@@ -62,8 +62,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`, the UBX
-  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`) and the parked ones below.
+- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`) and the parked
+  ones below.
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
@@ -105,14 +105,12 @@ objects plus the asm generated from the firmware file for everything not yet in 
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
   init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `getProgress`, `waitString` and `send`/`command`
-  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `waitBytes`, `writeBlock`
-  and the state machine `run` stay asm (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and
-  binds its C1 constructor by an `export` line; the C constructors reference the vtable (`0x08089158`, in the asm
-  run's `.rodata` with the typeinfo `0x0808916c`, base `GpsUpdate` typeinfo `0x08086340`, and the `UPD:` strings
-  `0x08089194`-`0x08089534`) by an `export` line too. Once `start` (the key function) is in C, the
-  `0x08056de0` object takes `.rodata=08089158` and the vtable export goes. The whole unit must end up in one
-  object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
+- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `start` (with the
+  vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes`, `send`/`command`, and
+  `writeBlock` are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); the state machine `run` stays asm
+  (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1 constructor by an `export`
+  line; the vtable references `run` (`0x08057820`) and base `GpsUpdate` typeinfo (`0x08086340`) by `export` lines.
+  The whole unit must end up in one object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
   `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
 - `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
@@ -127,18 +125,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 - `Sensors::AtmelGpsUpdate` drafts are in `src/vdev-flexgps/park/AtmelGpsUpdate.cpp` (the whole unit, not built;
   the matched members are the committed ones).
-  - `start` (`0x08056f20`), 7 of 96: the stores after the print in the order `m_loader`, `m_loaderLen`, `m_state`,
-    `m_fw`, `m_result`, `m_pos`, `m_fwLen`, `m_lastPos` and the chunk minimum as `n = 1024; if (m_txSize - 12 < n)
-    n = m_txSize - 12;`. Left: sched2 puts the `m_lastPos` store after the `+28`/`+16` stores ahead of the
-    `getTxBuffSize` call. A sweep over all 40320 orders of the eight stores found nothing better; the `if (n >
-    1024)` form is 17.
-  - `waitBytes` (`0x080570a0`), 10 of 64 with the deadline in a local stored last: sched2 order of the last three
-    stores. Tried every order of those stores (best 14), `waitString` inlined plus the count, and if/else for the
-    deadline (32).
-  - `writeBlock` (`0x08057280`, 1.4 KB), 210 of 736: erase, write and magic paths in that order, `n + 12 <= left`
-    with the NOWRITE print in the else, the magic checksum loop over `unsigned int i`. Left: register allocation
-    (the loop index in r13 vs ours r11, `m_dbg` in r2 vs r4) and 32 bytes less code. Tried the write path ahead of
-    the magic one, and the percentage computed ahead of the `m_dbg` test.
   - `run` (`0x08057820`, the 26-state machine), 2628 of 3488: same size and case contents; all `send`s inline only
     with unit-at-a-time. The original's frame is 128 with every array and char local in its own slot; ours is 100
     because the block-scoped arrays of different cases share temp slots. `sendByte(const char &)` puts the byte
@@ -155,50 +141,18 @@ objects plus the asm generated from the firmware file for everything not yet in 
   r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
   differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
   an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.
-- `FUN_0804d3a0` (main, 3776 bytes), 1178 of 1904 (draft `src/vdev-flexgps/park/main.c`, not built; 32 bytes
-  long): same string order. It inlines static copies of `hb_process_started`/`hb_process_terminated`,
-  `hb_version`, `hb_exit` and usbPowerMonitor's `hb_get_info` over `_QNX_info` (`s_08085458`), and
-  proc_scriptlauncher's signal loop. Arm order: `if (*cfgName == 0) hb_error(...); else { fopen ... }`. The
-  version strings print as `for (i = 11; v[i] != NULL; i++)`; a pointer loop goes out of line. `FILE *cfg = NULL`
-  at its declaration spills `cfg` to the original's frame slot (`0xc0`, frame 200); `cfg = NULL;` after `hb_info`
-  keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
-  at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
-  off from that.
 - `FUN_08042940` (version query, `park/FlexGPS_GPS_VersionenAbfragen.c`), 131 of 448: inlines static
   `getCoreVersion`, the version request (`s_080804d4`) and the UBX config read (`s_080804f8`); `int v` with
   `if (v < 0) print; else {...} return ret;`, the `x7c == -2` arm first, the cfgVersion/`strncpy` tail duplicated
-  with `else if (cfgUser == 1)`, and a 148-byte struct copy from `x78` (`__movstr_i4_odd`). Left: the original
-  stores the mode-6 zero fields from the spilled `ret` (cse across the join); a forced `ret` gives 97. Tried one
-  shared cfg tail (157), `ret = 0` at the join, arm-order and statement-swap sweeps.
-- `FUN_080433a0` (`FlexGPS_Telegramm_observe`, `park/FlexGPS_Telegramm_observe.c`), 660 of 880: commands 0/3/4 and
-  the periodic check over statics `d_0808e4b0`-`d_0808e504`, an inline static `FlexGPS_Timestamp`, `if (mode == 6)
-  ObsDiff = 0; else ObsDiff = diff;`, elapsed computed after the `nmeaDiff`/`ubxDiff` stores. Left: the original
-  keeps two copies of the `g_FlexGPS + 64` anchor (r13/r11). Tried other mode-6 store forms (673) and a
-  statement-swap sweep.
-- `FUN_08043b80` (`FlexGPS_Reset`, `park/FlexGPS_Reset.c`), 653 of 1136: the sim-reset tag, the hot/cold start
-  messages (`d_08080bf6`/`d_08080bfa`) and the PPLMG writes inline over one `buf[256]`, a separate `w` for the write
-  results, `n` as the FIONREAD target, `return ret == 0 ? 0 : -1;`. Left: callee-saved register choices from the
-  first call on. Tried static helpers per message (737), a `switch` on the reset kind (764) and a swap sweep.
-- `FUN_08047700` (config file reader, `park/FlexGPS_ReadConfigFile.c`), 388 of 496: decodes into
-  `d_08092c4c {buf, ok, len}` with the seed `d_0808d6d8`. Left: the original keeps `c` live in r13 and returns it
-  sign-extended; ours const-propagates it. Tried `int c`, the `(r & 0xff0000) >> 16` mask and `c` initialisations.
-- `FUN_08047ae0` (`initFlexGPS`, `park/initFlexGPS.c`), 537 of 768: `(fd, setBootMode, resetCb, x160, cfg)`, the
-  state-reset block duplicated for mode 6 (`verX20 = 1`) and the rest (`verX20 = 2`), thread errors through
-  `s_08081820`/`s_08081854`/`s_08081894`. Tried a static helper for the duplicated block and a swap sweep (its gains
-  all reorder calls or stores).
-- `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
-  ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
-  0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
-  _DEVCTL_DATA(msg->i)` and the iofunc result in its own local (spill slots `data` 4, `status` 8, `ret` 12,
-  `nbytes` 16 as in the original). The original has `ocb` in r8 and `msg` in r9 (ours swapped; dropping `data`
-  fixes that but loses its slot), its `4` for GET_INT_DRV_STATE in r8 across the first print, and its epilogue
-  reloads in r10-r14. Tried `__builtin_expect` on both early returns, `register`, the `ocb->attr->nbytes` forms,
-  declaration orders, a statement-swap sweep and the cse/gcse flags.
-- `FUN_08041ee0` (`FlexGPS_UBX_TelegrammEmpfangen`), 361 of 1024: same size and block layout. It inlines
-  `getCoreVersion` (static copy) and switches on it (`case 300: expLen = 60; hw.w[15] = 0;`, `304`, `500: model
-  == 5 ? 72 : 64`, default 72 with the warning). It reuses one address-taken `tmp` for every call result (the
-  `Aeltestes_read(&tmp, 4)` buffer) and needs `hwVersion` at `0x7c` and the four MON-VER strings at `0xa8` in
-  `struct FlexGPS`. Ours keeps the `g_FlexGPS + 0x13c` anchor as `r9 + 0x13c` from the inlined version read to
-  case 300, which takes r10 and spills `expLen` (frame 16, not 12); the original loads the anchor from the pool
-  twice. Pinning `expLen` to r10 gives 285. Tried `switch` on the class, the `sioNotInTel` update forms, the
-  HW-status length arms, `max-cse-path-length` and the gcse flags (`-fno-gcse-lm` 330), and a statement-swap sweep.
+  with `else if (cfgUser == 1)`, and a 148-byte struct copy from `x78` (`__movstr_i4_odd`). Left: (1) the original
+  stores the mode-6 zero fields from the spilled `ret` (`mov.w @(r0,r15), r3`, `0x8042b4e`) even though `ret = 0` is
+  stored before `if (x7c == -2)` (`0x804298c`); a forced `ret` gives 97 (fixing `0x8042b40`, `bf.s` at `0x8042ac2` and
+  `r11` at `0x80429cc`). Only `cse.c` (`06.cse`/`18.cse2`) turns `(const_int 0)` into `(subreg:HI (reg/v:SI ret) 0)`,
+  and `cse_end_of_basic_block` stops at the join `CODE_LABEL` (`0x80429a2`). (2) `bb 18` (`cfgUser == 1`, `0x8042ba8`)
+  jumps to `0x8042a02` (`*out = ...`) without duplicating it while `bb 16` (`getUbxConfig == -1`, `0x8042c4c`) does
+  duplicate `*out = ...`; in `bb-reorder.c`, the 12-byte `*out = ...` block is below SH4's `uncond_jump_length` (~24)
+  so `copy_bb_p(bb 21, 0)` returns `true` unconditionally. Tried one shared cfg tail (157), `ret = 0` at the join or
+  end (335/416), `ret = 0` in both arms of `x7c == -2` (156-337), inline `mode == 6` with `ret = 0` (282/512, 339/416),
+  `return ret;` in `v < 0`/`out == NULL`/`++i > 20`, duplicating `*out = ...` in `getUbxConfig == -1` and `else`
+  (265/432, stops `out` spilling), `__builtin_expect` on `cfgUser == 1`/`getUbxConfig == -1`, combining `FlexGPS_GetUbxConfig`
+  in the same TU, and arm-order/statement-swap sweeps.

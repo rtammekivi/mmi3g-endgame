@@ -5851,3 +5851,39 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   helper taking `&local` (`if (cl == NULL) return fn(&pl, ...);`) inside `for (pl = NULL; ; ...)` places a `call_insn`
   in the loop body, keeping `pl`/`cl` in stack slots and removing the post-loop null test (vdev-flexgps `0807c520`
   `_iofunc_lock_scoid`).
+- **`mov.l @(0,rN)` (`0x1N00`/`0x5N00`) marks a high-offset field inside a larger global struct**: when the original
+  loads/stores at displacement 0 using the 4-bit-displacement opcode `@(0,rN)` instead of `@rN`, the pool address is a
+  non-zero offset into a larger global struct (`g + 0x1bc`), not a separate global at that address. Modeling it as real
+  fields of the outer struct both restores `@(0,rN)` and stops GCSE from pinning that base in a callee-saved register;
+  using `break;` instead of an early `return c;` inside a `while` loop also prevents `gcse` from constant-propagating
+  `c = 0` at the post-loop `return c;` (vdev-flexgps `FlexGPS_ReadConfigFile`, 388 to 0).
+- **Block-local crossing a call claiming `r8` in `local-alloc` and `reload1.c` `last_spill_reg` parity across `switch`
+  cases**: a block-local variable kept across a call (e.g. `int baud = *(int *)data;` reused after a call) is allocated
+  to `r8` by `local-alloc`, adding a hard-reg `r8` conflict to outer live variables (`msg`) so a shorter-lived parameter
+  dead in that block (`ocb`) takes `r8` instead. Across `switch` cases, `reload1.c` cycles `last_spill_reg`
+  round-robin (`r1`/`r2`) in pre-reorder CFG order, so placing an odd-reload case ahead of a parity-resetting case
+  flips which reload register holds a spilled variable entering the join block — keeping a post-branch reload from
+  being eliminated by `postreload`'s `reload_cse_regs_1`. Reconstructing the pre-reorder `switch` case order
+  left-to-right by per-case byte match aligns both `reload` parity and `regrename` ticks (vdev-flexgps
+  `flexgps_io_devctl`, 235 to 0).
+- **Large duplicated post-`if`/`else` block with identical registers is `bb-reorder` duplication, plus `move2add`
+  triggering on offset constants**: when two arms after a branch share ~80 bytes of identical code and registers, write
+  one shared block after `if (...) x = 1; else x = 2;` (which fits `bb-reorder`'s `copy_bb_p` `8 * uncond_jump_length`).
+  Ordering an earlier-offset field store (`+0x13c + 60`) ahead of a large-immediate store (`115200`) on a higher-offset
+  base (`+0x17c`) prevents the immediate from clobbering `r1` between the `0x17c` and `0x13c` offset loads, letting
+  `postreload`'s `move2add` fold `0x13c` into `add #-64, r6` (vdev-flexgps `initFlexGPS`, 537 to 0).
+- **Pre-reorder `if`/`else` nesting depth from `regrename` LRU swaps (GCC 3.4.4)**: when two cold blocks or a cold error
+  block and a post-branch tail use each other's exact `regrename` register sets, swap their pre-reorder CFG order by
+  adjusting `if (p != NULL) { ... } else { err(); return -1; } tail;` nesting (`tail` after the `else` visits `else`
+  before `tail` in `30.rnreg`). Wrapping a local guard (`if (cb != NULL) { ... } else { err(); return -1; }`) around
+  only its dependent statements rather than the rest of the function puts its error block immediately after those
+  statements in `30.rnreg` (vdev-flexgps `FlexGPS_Reset`, 653 to 0).
+- **Disabling `PRED_CONST_RETURN`, avoiding post-`if` global reloads, and blocking `06.cse` across `else` (GCC 3.4.4)**:
+  - Writing `ret = 3; return ret;` instead of `return 3;` avoids `predict.c`'s `PRED_CONST_RETURN` (95% not taken), so
+    `PRED_CALL` (70% vs 30%) controls which arm `bb-reorder` keeps inline.
+  - Assigning `g = expr; if (cond) g = 0;` instead of `if (cond) g = 0; else g = expr;` keeps the value of `g` live in
+    a register across the join without reloading `g` from memory.
+  - Flipping `if (a > 10 || b > 100) { use_globals(); } else { err(); }` to `if (a <= 10 && b <= 100) { err(); } else {
+    use_globals(); }` places the call-clobbering `err()` block ahead of the `else` label in `06.cse`, forcing reloads
+    of globals in `else` and dropping the `exts.w` that GCSE's `HImode` CSE otherwise introduces (vdev-flexgps
+    `FlexGPS_Telegramm_observe`, 660 to 0).

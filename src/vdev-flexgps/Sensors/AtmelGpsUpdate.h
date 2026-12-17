@@ -17,7 +17,7 @@ short ubxPack(char *buf, int size, unsigned char cls, unsigned char id, const un
 
 class GpsUpdateAdapter {
 public:
-    virtual int getTime() = 0;
+    virtual unsigned long getTime() = 0;
     virtual void setPlainMode(int on) = 0;
     virtual const unsigned char *getPlainData(unsigned short *len) = 0;
     virtual int getTxBuffCount() = 0;
@@ -49,6 +49,7 @@ struct FlashSector {
 
 class AtmelGpsUpdate : public GpsUpdate {
 public:
+    enum State { ST_IDLE = 0, ST_START = 1, ST_WAIT = 24 };
     AtmelGpsUpdate();
     void start(const void *loader, int loaderLen, const void *fw, int fwLen, int hw);
     int run();
@@ -60,27 +61,27 @@ public:
     void command(int addr);
     void writeBlock();
 
-    int m_state;
-    int m_next;
+    State m_state;
+    State m_next;
     const void *m_loader;
-    int m_loaderLen;
+    long m_loaderLen;
     const void *m_fw;
-    int m_fwLen;
+    long m_fwLen;
     int m_txSize;
     int m_chunk;
     int m_loaderPos;
     int m_hw;
-    int m_deadline;
-    int m_timeout;
+    unsigned long m_deadline;
+    unsigned long m_timeout;
     const char *m_expect;
     int m_expectCount;
     int m_quiet;
-    int m_pos;
-    int m_lastPos;
-    int m_erased;
-    int m_cmdTime;
+    long m_pos;
+    long m_lastPos;
+    long m_erased;
+    unsigned long m_cmdTime;
     int m_pending;
-    int m_startTime;
+    unsigned long m_startTime;
     FlashSector m_sectors[4];
     int m_sector;
     int m_sectorUsed;
