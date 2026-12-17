@@ -139,12 +139,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 ## Parked
 
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
-  55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
-  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller, `current()`,
-  six `compare` shapes together with three `expect` shapes (none keeps `compare` matching and moves the call), and
-  the strncmp/strnicmp choice written out in `expect`. `-fno-guess-branch-probability` and `-fno-reorder-blocks`
-  are worse (75 of 112).
 - `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
   `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
   `s->nbits = have + 7; have = s->nbits;`; the draft's order (`s->p++` first at the end of the body) puts `have`

@@ -152,3 +152,17 @@ int Parser::compare(const char *a, const char *b, int n)
         return strncmp(a, b, n);
     return strnicmp(a, b, n);
 }
+
+int Parser::expect(const char *s)
+{
+    if (s) {
+        int n = strlen(s);
+        if (!compare(m_buf + m_pos, s, n)) {
+            m_pos += n;
+            skipDelims();
+            m_count++;
+            return 1;
+        }
+    }
+    return 0;
+}
