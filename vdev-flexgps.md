@@ -163,9 +163,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   values) comes out as `(d == 0) & (ca != 0)` with `bf`, and two separate exit tests stay two branches. Also tried
   `unsigned` and `unsigned char` locals and an inline fold helper.
 
-- `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
-  (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
-  Tried eight if-chain shapes and a `goto` to the common `return n`.
 - `FUN_0804c220` (`qtime` nanoseconds divided by 10000000; its sibling `FUN_0804c160` is in C), 17 of 96: the two loads of
   `qtime->nsec` in the re-read loop come out in the other registers.
 - `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
