@@ -1,5 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 #include "mediarm_io.h"
+#include "mediarm_ext.h"
 
 struct io_read {
     short type;
@@ -34,6 +35,7 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
     char line[256];
     struct MediaRm_dev *dev;
     struct MediaRm_buf *buf;
+    struct MediaRm_ext *st;
 
     ret = 22;
     if (ocb == 0)
@@ -55,6 +57,14 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
     }
     if (StarRec_PAL_MutexWait(dev->mutex) != 0) {
         ret = 14;
+        goto out;
+    }
+    st = MediaRm_Ext(dev);
+    if (st != 0 && st->ended) {
+        StarRec_PAL_MutexSignal(dev->mutex);
+        a2dp_dbg_eof(dev, 0, ((int *)ctp)[3], ((int *)ctp)[4]);
+        ctp->status = 0;
+        ret = 0;
         goto out;
     }
     if (MediaRm_RingGet(buf->ring, &data, msg->nbytes, &len) == 14) {

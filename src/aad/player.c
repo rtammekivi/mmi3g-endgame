@@ -45,7 +45,8 @@ static struct {
 	struct player_ocb *reader;
 	unsigned long wait_ms, stat_ms, max_wait;
 	unsigned long long put, got, lost;
-	unsigned reads, overruns, polls;
+	unsigned reads, overruns;
+	int ended;
 } d = { .lock = PTHREAD_MUTEX_INITIALIZER, .rcvid = -1 };
 
 static struct {
@@ -157,6 +158,9 @@ static void asked(resmgr_context_t *ctp)
 		logmsg("player: pid %d asks for the player for the first time, session %d", (int)ctp->info.pid, p.on);
 }
 
+static void pcm_clear(const char *why);
+static void pcm_set_ended(int ended);
+
 static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
 {
 	int r;
@@ -165,6 +169,8 @@ static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handl
 	if (!p.on)
 		return ENOENT;
 	r = iofunc_open_default(ctp, msg, handle, extra);
+	if (r == 0)
+		pcm_set_ended(0);
 	logmsg("player: opened by pid %d (%d)", (int)ctp->info.pid, r);
 	return r;
 }
@@ -185,8 +191,6 @@ static int do_notify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *o)
 		trig = _NOTIFY_COND_OBAND;
 	return iofunc_notify(ctp, msg, p.notify, trig, NULL, NULL);
 }
-
-static void pcm_clear(const char *why);
 
 static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 {
@@ -289,10 +293,12 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 		if (cmd == PLAYER_PLAY) {
 			p.want = 1;
 			p.state = p.flow ? ST_PLAYING : ST_PAUSED;
+			pcm_set_ended(0);
 		} else if (cmd == PLAYER_PAUSE && p.want) {
 			p.want = 2;
 		} else if (cmd == PLAYER_STOP) {
 			p.want = 0;
+			pcm_set_ended(1);
 		}
 		if (cmd == PLAYER_PAUSE || cmd == PLAYER_STOP)
 			pcm_clear("the player stops");
@@ -352,7 +358,6 @@ static void pcm_serve(unsigned long now)
 	if (MsgReplyv(d.rcvid, n, iov, k) == -1)
 		logmsg("pcm: read %u: reply of %u: %s", d.reads, (unsigned)n, strerror(errno));
 	d.rcvid = -1;
-	d.polls = 0;
 	d.rd = (d.rd + n) % d.cap;
 	d.len -= n;
 	d.got += n;
@@ -378,7 +383,17 @@ static void pcm_end(struct player_ocb *o, int error)
 		else
 			MsgReply(d.rcvid, 0, NULL, 0);
 		d.rcvid = -1;
-		d.polls = 0;
+	}
+	pthread_mutex_unlock(&d.lock);
+}
+
+static void pcm_set_ended(int ended)
+{
+	pthread_mutex_lock(&d.lock);
+	d.ended = ended;
+	if (ended && d.rcvid != -1) {
+		MsgReply(d.rcvid, 0, NULL, 0);
+		d.rcvid = -1;
 	}
 	pthread_mutex_unlock(&d.lock);
 }
@@ -411,10 +426,8 @@ void player_pcm(const uint8_t *pcm, size_t n)
 
 static int read_park(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
-	unsigned long now;
-
 	pthread_mutex_lock(&d.lock);
-	if (!live(o) || !d.ring || !msg->i.nbytes) {
+	if (!live(o) || !d.ring || !msg->i.nbytes || d.ended) {
 		pthread_mutex_unlock(&d.lock);
 		MsgReply(ctp->rcvid, 0, NULL, 0);
 		return _RESMGR_NOREPLY;
@@ -423,22 +436,19 @@ static int read_park(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 		pthread_mutex_unlock(&d.lock);
 		return EBUSY;
 	}
-	now = mono_ms();
+	d.wait_ms = mono_ms();
 	if (!o->reads++) {
 		logmsg("pcm: pid %d reads the phone's media audio, %u ms from before dropped", (int)ctp->info.pid,
 		       (unsigned)(d.len / d.ms));
 		d.len = 0;
 		d.rd = 0;
-		d.stat_ms = now;
+		d.stat_ms = d.wait_ms;
 		d.max_wait = 0;
-		d.polls = 0;
 	}
-	if (!d.polls)
-		d.wait_ms = now;
 	d.rcvid = ctp->rcvid;
 	d.want = msg->i.nbytes;
 	d.reader = o;
-	pcm_serve(now);
+	pcm_serve(d.wait_ms);
 	pthread_mutex_unlock(&d.lock);
 	return _RESMGR_NOREPLY;
 }
@@ -474,9 +484,7 @@ static int do_unblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *o)
 	pthread_mutex_lock(&d.lock);
 	ours = d.rcvid != -1 && d.rcvid == ctp->rcvid;
 	if (ours) {
-		if (!d.polls++)
-			logmsg("pcm: read %u waits for the phone's audio, its reader asks again after %lu ms", d.reads,
-			       mono_ms() - d.wait_ms);
+		logmsg("pcm: read %u unblocked after %lu ms", d.reads, mono_ms() - d.wait_ms);
 		MsgError(d.rcvid, EINTR);
 		d.rcvid = -1;
 	}
@@ -598,6 +606,8 @@ void player_session(int on)
 	if (!on) {
 		pcm_end(NULL, 0);
 		pcm_clear("the session ended");
+	} else {
+		pcm_set_ended(0);
 	}
 }
 

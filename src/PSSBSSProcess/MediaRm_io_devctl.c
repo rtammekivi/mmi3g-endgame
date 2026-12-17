@@ -87,6 +87,7 @@ int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
 void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_write(const char *line, int n);
+void MediaRm_SetEnded(struct MediaRm_dev *dev, int ended);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
 
 static __inline__ int MediaRm_SendCommand(struct MediaRm *m, int dcmd)
@@ -292,6 +293,10 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 int tid = ((int *)ctp)[4];
 
                 a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 1, 0, line));
+                if (msg->i.dcmd == 0x514)
+                    MediaRm_SetEnded(dev, 1);
+                else if (msg->i.dcmd == 0x50a || msg->i.dcmd == 0x50d)
+                    MediaRm_SetEnded(dev, 0);
                 if (m->state != 1)
                     status = 89;
                 else if (m->handle == -1)

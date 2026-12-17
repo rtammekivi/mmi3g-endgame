@@ -1,5 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 #include "mediarm_io.h"
+#include "mediarm_ext.h"
 
 struct MediaRm_ocb {
     struct MediaRm_dev *attr;
@@ -67,6 +68,32 @@ void MediaRm_EndParked(struct MediaRm_dev *dev)
     }
 }
 
+void MediaRm_SetEnded(struct MediaRm_dev *dev, int ended)
+{
+    struct MediaRm_ext *st;
+    struct ctp_info *a;
+    int rcvid = 0;
+    int pid = 0;
+    int tid = 0;
+
+    if (dev == 0 || StarRec_PAL_MutexWait(dev->mutex) != 0)
+        return;
+    if ((st = MediaRm_Ext(dev)) != 0)
+        st->ended = ended;
+    if (ended && dev->pending != 0) {
+        a = (struct ctp_info *)&dev->ctp;
+        rcvid = a->rcvid;
+        pid = a->pid;
+        tid = a->tid;
+        dev->pending = 0;
+    }
+    StarRec_PAL_MutexSignal(dev->mutex);
+    if (rcvid != 0) {
+        MsgReply(rcvid, 0, 0, 0);
+        a2dp_dbg_eof(dev, 1, pid, tid);
+    }
+}
+
 static int (*open_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra);
 static int (*stat_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb);
 
@@ -85,9 +112,14 @@ static int MediaRm_Linked(struct MediaRm_dev *dev)
 
 static int MediaRm_io_open(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra)
 {
+    int r;
+
     if (!MediaRm_Linked(dev))
         return 2;
-    return open_default(ctp, msg, dev, extra);
+    r = open_default(ctp, msg, dev, extra);
+    if (r == 0)
+        MediaRm_SetEnded(dev, 0);
+    return r;
 }
 
 static int MediaRm_io_stat(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb)

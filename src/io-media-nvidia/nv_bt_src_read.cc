@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c fprintf=0x0804557c */
+/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c fprintf=0x0804557c fread=0x08045894 */
 struct nv_trace {
     int x0;
     int x4;
@@ -15,7 +15,7 @@ extern "C" {
 int atexit(void (*fn)(void));
 void *_Znaj(unsigned int n);
 int fprintf(void *f, const char *fmt, ...);
-int nv_bt_read(void *fp, void *buf, unsigned size, unsigned *got);
+unsigned fread(void *buf, unsigned size, unsigned n, void *fp);
 }
 
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
@@ -107,7 +107,8 @@ struct NvFile {
     {
         if (!fp)
             return 0x8000000a;
-        return nv_bt_read(fp, buf, size, n);
+        *n = fread(buf, 1, size, fp);
+        return 0;
     }
 };
 
@@ -128,8 +129,6 @@ void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
 extern "C" int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len);
 extern "C" int a2dp_count_rd(unsigned len);
 extern "C" void a2dp_read_begin(void);
-extern "C" void a2dp_read_idle(void);
-extern "C" void a2dp_read_end(void);
 extern "C" void iom_dbg_line(const char *line, int len);
 
 bool nv_bt_src_read(NvBtSrc *s) __asm__("FUN_080f5d20");
@@ -174,7 +173,6 @@ bool nv_bt_src_read(NvBtSrc *s)
     if (__builtin_expect(NV_FAILED(r), 1)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
         iom_dbg_line("bt src read failed\n", 19);
-        a2dp_read_end();
         s->ptr.release();
         nv_src_notify(s, 0);
         ret = true;
@@ -186,15 +184,8 @@ bool nv_bt_src_read(NvBtSrc *s)
         ret = true;
         goto out;
     }
-    if (r == 1) {
-        a2dp_read_idle();
-        s->ptr.release();
-        ret = true;
-        goto out;
-    }
     nv_trace_print(nv_trace_get(), 3, s_bt_stopped);
     iom_dbg_line("bt src end of stream\n", 21);
-    a2dp_read_end();
     s->ptr.release();
     s->o.sink->vt->done(s->o.sink);
     nv_src_notify(s, 0);

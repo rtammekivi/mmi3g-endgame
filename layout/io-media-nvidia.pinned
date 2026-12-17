@@ -42,7 +42,6 @@
 080f5400 src/io-media-nvidia/nv_bt_src_parse.cc
 #: patch FUN_080f5400
 00000000 src/io-media-nvidia/nv_bt_src_latm.c
-00000000 src/io-media-nvidia/nv_bt_src_timed.c
 080604bc src/io-media-nvidia/nvaudio_send_command.c
 #: patch FUN_080604bc
 0808a020 src/io-media-nvidia/wms_poller.c

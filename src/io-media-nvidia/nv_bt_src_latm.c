@@ -1,5 +1,4 @@
-void *memcpy(void *d, const void *s, unsigned n);
-int nv_bt_read_some(void *fp, void *buf, unsigned size);
+unsigned fread(void *buf, unsigned size, unsigned n, void *fp);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -31,20 +30,6 @@ static struct {
     struct latm_cfg cfg;
     unsigned drops;
 } latm;
-
-enum { IN_CAP = 0x2000, AU_CAP = 0x10000 };
-
-static struct {
-    unsigned char in[IN_CAP];
-    unsigned pos;
-    unsigned end;
-    unsigned char au[AU_CAP];
-    unsigned have;
-    unsigned body;
-    unsigned skip;
-    int mark;
-    int unit;
-} rd;
 
 enum { LATM_NONE, LATM_INBAND, LATM_OOB };
 
@@ -323,8 +308,6 @@ void nv_bt_latm_reset(int rate)
     latm.state = LATM_NONE;
     latm.rate = rate;
     latm.drops = 0;
-    rd.pos = rd.end = rd.have = rd.body = rd.skip = 0;
-    rd.unit = 0;
     latm_log("reset", rate, 0);
 }
 
@@ -358,73 +341,39 @@ unsigned nv_bt_latm_depack(unsigned char *p, unsigned n)
     return 0;
 }
 
-static int latm_fill(void *fp)
-{
-    int n;
-
-    if (rd.pos != rd.end)
-        rd.in[0] = rd.in[rd.pos];
-    rd.end -= rd.pos;
-    rd.pos = 0;
-    n = nv_bt_read_some(fp, rd.in + rd.end, IN_CAP - rd.end);
-    if (n > 0)
-        rd.end += n;
-    return n;
-}
-
 int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
 {
-    unsigned n, k, au;
-    int r;
-
+    unsigned char hdr[2];
+    unsigned n, au, mark, have = 0;
     if (!fp)
         return 0x8000000a;
     *len = 0;
-    if (cap > AU_CAP)
-        cap = AU_CAP;
     for (;;) {
-        n = rd.end - rd.pos;
-        if (rd.skip) {
-            k = n < rd.skip ? n : rd.skip;
-            rd.pos += k;
-            rd.skip -= k;
-            if (!rd.skip)
-                continue;
-        } else if (rd.unit) {
-            k = n < rd.body ? n : rd.body;
-            memcpy(rd.au + rd.have, rd.in + rd.pos, k);
-            rd.pos += k;
-            rd.have += k;
-            rd.body -= k;
-            if (!rd.body) {
-                rd.unit = 0;
-                if (!rd.have || (!rd.mark && !latm_complete(rd.au, rd.have)))
-                    continue;
-                au = nv_bt_latm_depack(rd.au, rd.have);
-                rd.have = 0;
-                if (au) {
-                    memcpy(buf, rd.au, au);
-                    *len = au;
+        if (fread(hdr, 1, 2, fp) != 2)
+            return 0;
+        n = (hdr[0] & 0x7f) << 8 | hdr[1];
+        mark = hdr[0] & 0x80;
+        if (have + n > cap) {
+            latm_drop("toolong", have + n);
+            have = 0;
+            while (n) {
+                unsigned k = n < cap ? n : cap;
+                if (fread(buf, 1, k, fp) != k)
                     return 0;
-                }
-                continue;
-            }
-        } else if (n >= 2) {
-            k = (rd.in[rd.pos] & 0x7f) << 8 | rd.in[rd.pos + 1];
-            rd.mark = rd.in[rd.pos] & 0x80;
-            rd.pos += 2;
-            if (rd.have + k > cap) {
-                latm_drop("toolong", rd.have + k);
-                rd.have = 0;
-                rd.skip = k;
-            } else {
-                rd.body = k;
-                rd.unit = 1;
+                n -= k;
             }
             continue;
         }
-        r = latm_fill(fp);
-        if (r <= 0)
-            return r < 0;
+        if (n && fread(buf + have, 1, n, fp) != n)
+            return 0;
+        have += n;
+        if (!have || (!mark && !latm_complete(buf, have)))
+            continue;
+        au = nv_bt_latm_depack(buf, have);
+        have = 0;
+        if (au) {
+            *len = au;
+            return 0;
+        }
     }
 }

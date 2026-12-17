@@ -23,7 +23,7 @@ struct MediaRm_ext {
     int fetch;
     int stale;
     struct a2dp_absvol *absvol;
-    unsigned int quiet;
+    int ended;
 };
 
 struct MediaRm_ext *MediaRm_Ext(void *dev);

@@ -160,24 +160,17 @@ int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *line)
 {
     struct MediaRm_ext *d = MediaRm_Ext(dev);
-    int n;
 
     if (d == 0)
         return 0;
     d->reads++;
     d->rpid = pid;
     d->rtid = tid;
-    if (!parked) {
+    if (parked)
+        d->parked++;
+    else
         d->direct++;
-        return a2dp_dbg_line(dev, d, line);
-    }
-    d->parked++;
-    if (d->quiet == d->notify + 1)
-        return 0;
-    n = a2dp_dbg_line(dev, d, line);
-    if (n != 0)
-        d->quiet = d->notify + 1;
-    return n;
+    return a2dp_dbg_line(dev, d, line);
 }
 
 void a2dp_dbg_eof(struct MediaRm_dev *dev, int parked, int pid, int tid)
