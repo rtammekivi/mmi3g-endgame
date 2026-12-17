@@ -110,7 +110,7 @@
 0805a620 src/vdev-flexgps/navlibs-util/bitreader.cpp
 0805a6a0 src/vdev-flexgps/navlibs-util/endian.cpp
 0805a8e0 src/vdev-flexgps/navlibs-util/bitstream.cpp
-0805ab60 src/vdev-flexgps/navlibs-util/rle.cpp
+0805aa40 src/vdev-flexgps/navlibs-util/rle.cpp
 0805ab80 src/vdev-flexgps/navlibs-util/stricmp.cpp
 0805acc0 src/vdev-flexgps/navlibs-util/version.cpp .rodata=080896d8
 0805ad00 src/vdev-flexgps/navlibs-util/navassert.cpp .bss=0808e7b4
