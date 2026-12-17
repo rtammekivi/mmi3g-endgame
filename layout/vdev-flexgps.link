@@ -248,3 +248,5 @@ export __Bands 0808e1fc object 32
 export __nband 0808e21c object 4
 export _malloc_fill_area 08092d44 object 4
 export _amblksiz 0808df68 object 4
+export FlexGPS_DbgFd 08092c7c object 4
+export select 0806f1e0 function 0
