@@ -99,9 +99,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `_GLOBAL__I` wrapper of its own in GCC 3.4 C++ (7 of 32). The unit cannot be one object anyway while any of
   its functions is parked: unit-at-a-time emits every function of an object in its own order, and top-level asm
   comes out ahead of them. In `0x0804f0c0`-`0x08054280` one function is parked (`navSvinfo`).
-  `UbxGps`'s linkonce D1/D0 and `vf5` (`0x080541e0`-`0x08054240`) sit after the static init in the same asm
-  run. The static init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  `UbxGps`'s linkonce D1/D0 (both store the vptr and return: the deleting one inlines the empty `operator
+  delete`) and `vf5` (`return 0`) sit at `0x080541e0`-`0x08054240` after the static init in the same asm run, then
+  two empty functions at `0x08054240`/`0x08054260` that nothing references (no pool word or vtable slot holds
+  their address). A C run for `0x080541e0`-`0x08054280` has to emit the three UbxGps functions without the
+  vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
+  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
+- `Sensors::AtmelGpsUpdate` (`0x08056e80`-`0x080593c0`, all asm; the adapter models it as `GpsUpdater` in
+  `navlibs.h` and binds its constructor by an `export` line): the firmware updater for the ATR062x receivers, the
+  `UPD:` strings at `0x08089194`-`0x08089534`. Vtable `0x08089158` in the unit's `.rodata` (slots `0x08056f20`
+  start, `0x08057820` the 7 KB update state machine, `0x08056fe0` the progress in percent), typeinfo `0x0808916c`
+  (`__si_class_type_info`, base `GpsUpdate` at `0x08086340`). Members in order: the constructor (one copy, 160
+  bytes: GCC 3.4 emits C2 and C1, so the unit either had the other one removed or the class differs), start,
+  progress, two baud-rate/timing setters at `0x08057020`/`0x080570a0` (Ghidra starts them at the second
+  instruction), three senders through the adapter (`0x08057120`, `0x08057180`, `0x08057220`), the 1.4 KB
+  `0x08057280` and the state machine. The constructor zeroes `+0x08`-`+0x60` but `+0x50`, a 3-element array of `{int, int}`
+  at `+0x64` (a loop of its default constructors) and then stores `{1, 16}, {2, 8}, {1, 32}` into it, 15 at
+  `+0x7c`, 64 at `+0x80`, 115200 at `+0x8c` and -1 at `+0x04`/`+0x50`. The adapter's vtable slot 0 returns a
+  time, slot 1 is called with 1 ahead of each slot-8 `send(buf, len)`; `m_dbg`'s slot 2 is the print.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
   `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
 - `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
@@ -202,13 +218,16 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
 - `FUN_08052e20` (`GpsNormalizer::navSvinfo`, UBX NAV-SVINFO: per-channel elevation, azimuth, C/N0, flags, PRN
   and residual, quality counts, the residuals' `median` and mean: draft
-  `src/vdev-flexgps/park/GpsNormalizer_navSvinfo.cpp`, not built), 480 of 688. The frame is 8 bytes larger than the
+  `src/vdev-flexgps/park/GpsNormalizer_navSvinfo.cpp`, not built), 445 of 688. The frame is 8 bytes larger than the
   original's: loop.c's second pass (`-frerun-loop-opt`) hoists `this + 0x1aa`/`0x1ac` (the `> 4` and `== 7` counts)
-  out of the loop, where the original keeps only `&m_x2c`, `&m_satQ3` and `this + 0x13c`. The first pass leaves
-  them in the loop (`-dL`). `-fno-rerun-loop-opt` gives the original's frame and preheader (437, diagnosis only).
-  Indexing the payload as `msg.getData()[12 * i + k]` instead of a channel pointer saved one hoisted pointer
-  (224 to 216 bytes of frame). The elevation test is one `cmp/hi` (`e > 90 || e < 0` folded), the azimuth two
-  (`> 359`, `< 0`).
+  out of the loop, where the original keeps only `&m_x2c`, `&m_satQ3` and `this + 0x13c` and rebuilds the others
+  from `this` and a pool constant at each increment. The first pass leaves them in the loop (`-dL`).
+  `-fno-rerun-loop-opt` gives the original's frame and preheader (437, diagnosis only). Indexing the payload as
+  `msg.getData()[12 * i + k]` instead of a channel pointer saved one hoisted pointer (224 to 216 bytes of frame).
+  The elevation test is one `cmp/hi` (`e > 90 || e < 0` folded), the azimuth two (`> 359`, `< 0`). The order of
+  the six count zero stores ahead of the loop (720 builds) gave 480 to 445 with `m_satQ7` first and `m_satQ5`
+  ahead of `m_satQ3`/`m_satQ4`; the five count tests in other orders get 441 (the original tests them in source order, `> 0` to `== 7`),
+  and the frame stays 8 bytes larger in all of them.
 - `FUN_08054680` (`GpsStreamDecoder::decode`), 168 of 736 (draft `src/vdev-flexgps/park/GpsStreamDecoder_decode.cpp`,
   not built; it heads `GpsStreamDecoder.cpp`'s unit, which then needs `-fno-unit-at-a-time`): the jump table and
   block layout match with the cases in order 0-10, `m_plainMode` `unsigned short`, the `<=` arms first (plain-mode

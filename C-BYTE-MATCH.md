@@ -547,6 +547,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `char c; if (buf[pos]) { c = buf[pos]; ... } else { c = 0; ok = 0; } return c;`: the byte is tested as an
   expression of its own and copied into `c`. Testing `c = buf[pos]` itself gives the byte's register to the store
   (NavLibs Util `getChar`/`peekChar`, 45 and 7 to 0).
+- **Address-taken locals reloaded from their slots in a loop** (GCC 2.95 `-O2`), where ours keeps them in registers
+  and stores them at the exit: that is loop.c's `load_mems` (`-dL` prints `Hoisted regno N r/w from (mem ...)`); a
+  loop built from `goto`s gets no loop notes and keeps the slots, but also loses the `for` block layout (QNX libc
+  `_iofunc_lock_scoid`, parked).
 - **Zero stores from two alternating registers**: `mov #0,r3; mov #0,r2` and four stores alternating between them
   are an inline-expanded `memset(&s, 0, sizeof(s))`, not field stores (NavLibs Util bit reader constructor).
 - **Fields stored `r0`-indexed from `this` among scalar members**, where ours stores them through an address
