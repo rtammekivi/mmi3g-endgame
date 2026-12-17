@@ -327,6 +327,14 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   the HMI does not ask again when the history is as long as it was the last time it asked for removals
   (`connection_history_answer.cc`). On the car: no run of `updateTrustedDevices` lines in the slog, and `histrm`
   lines only at the start, if the list file holds such entries.
+- The HFP connect rejected at t=200 on that card: the HMI still had HFP as connected. `AM STOP 106..103`, which
+  follows an HFP disconnect within half a second on other cards, never came after the drop at t=187;
+  `isConnectionAllowed` rejects a request of the same priority as the connected service and `CBTTaskAcceptService`
+  one for a service that is connected. Which step lost the disconnect is not traced. One stock path is fixed:
+  `BssHfp_Callback` named a local disconnect (reason 22) `BSS_DISCONNECT_REASON_LOCAL_TERMINATED`, the enum that
+  `sPCtrl_EvntHfpDisconnected` parses it with has `..._TERMINATION`, so `BSS_HFP_DISCONNECTED` was dropped there
+  and the HMI never heard of it; it sends the enum's name now. The drop at t=187 was most likely the phone's
+  (reason 19), which that does not cover.
 - After an ignition cycle A2DP comes back only if the phone reconnects it: the car's reconnect list for the audio
   source stays empty on purpose (Connect) until its own connect can configure AAC.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),

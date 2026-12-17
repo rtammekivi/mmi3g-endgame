@@ -89,7 +89,6 @@ extern const char s_handle[] __asm__("s_0836cd50");
 extern const char msg_appendInt[] __asm__("s_0836e418");
 extern const char s_reasonRemote[] __asm__("s_0836e44c");
 extern const char s_reasonLinkLoss[] __asm__("s_0836e478");
-extern const char s_reasonLocal[] __asm__("s_0836e498");
 extern const char s_reasonOther[] __asm__("s_0836e4c0");
 extern const char s_reason[] __asm__("s_0836e4dc");
 extern const char msg_appendIdent[] __asm__("s_0836e4e4");
@@ -252,7 +251,7 @@ void BssHfp_Callback(struct BssHfpEvent *ev, void *p)
                     reason = s_reasonLinkLoss;
                     break;
                 case 22:
-                    reason = s_reasonLocal;
+                    reason = "BSS_DISCONNECT_REASON_LOCAL_TERMINATION";
                     break;
                 default:
                     reason = s_reasonOther;
