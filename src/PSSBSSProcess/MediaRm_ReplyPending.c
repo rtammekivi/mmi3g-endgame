@@ -162,6 +162,15 @@ int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *l
     return a2dp_dbg_line(dev, d, line);
 }
 
+void a2dp_dbg_eof(struct MediaRm_dev *dev, int parked, int pid, int tid)
+{
+    struct MediaRm_ext *d = MediaRm_Ext(dev);
+
+    if (d != 0)
+        d->eof++;
+    a2dp_dbg_conn("eof", parked, pid, tid);
+}
+
 void MediaRm_ReplyPending(struct MediaRm_dev *dev)
 {
     void *data = 0;

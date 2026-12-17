@@ -129,6 +129,7 @@ void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
 extern "C" int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len);
 extern "C" int a2dp_count_rd(unsigned len);
 extern "C" void a2dp_read_begin(void);
+extern "C" void iom_dbg_line(const char *line, int len);
 
 bool nv_bt_src_read(NvBtSrc *s) __asm__("FUN_080f5d20");
 bool nv_bt_src_read(NvBtSrc *s)
@@ -171,6 +172,7 @@ bool nv_bt_src_read(NvBtSrc *s)
         r = s->file.read(s->ptr->data, 0x2000, &s->ptr->len);
     if (__builtin_expect(NV_FAILED(r), 1)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
+        iom_dbg_line("bt src read failed\n", 19);
         s->ptr.release();
         nv_src_notify(s, 0);
         ret = true;
@@ -183,6 +185,7 @@ bool nv_bt_src_read(NvBtSrc *s)
         goto out;
     }
     nv_trace_print(nv_trace_get(), 3, s_bt_stopped);
+    iom_dbg_line("bt src end of stream\n", 21);
     s->ptr.release();
     s->o.sink->vt->done(s->o.sink);
     nv_src_notify(s, 0);

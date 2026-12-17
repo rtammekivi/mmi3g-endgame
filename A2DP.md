@@ -65,7 +65,13 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   `ENOENT` while no phone has A2DP up, so the slot is empty; `fstat` on a handle fails with `EBADF` once the link is
   gone, so MME ejects the mediastore (`MediaRm_io_open`, `MediaRm_io_stat` in front of the `iofunc` defaults, set by
   `MediaRm_ResMgr_Init` for the player device only; trace `slot <0|1>` when the answer changes). Handles io-media
-  holds keep working for devctls and reads until MME closes them.
+  holds keep working for devctls until MME closes them.
+- The stream ends with the link: when the connection state leaves 1, MediaRm answers the parked read with 0 bytes
+  (`MediaRm_EndParked`), and a read on an empty ring without the link returns 0 at once (trace `eof`). io-media's
+  reader takes 0 bytes as the end of the stream (`bt src end of stream`) and is free for the stop command that MME's
+  eject sends 2-4 s later. The stop (`nv_file_audio_play_stop` → `nv_src_send`) waits for the reader thread without
+  a timeout; on card `09e7ec3f07` the reader stayed in the parked read after the phone closed A2DP during play,
+  io-media never answered again and Android Auto had neither picture nor sound until the restart.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
   chosen (`isSourceSelectable` is `isLoaded`), source toggling skips it. When the mediastore goes while Bluetooth is
@@ -294,6 +300,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `a2dpopen`, `avrcpopen` | instance index busy count |
 | `connstate` | AVRCP state, handle, up |
 | `slot` | what MediaRm answers MME's slot check now: 1 the phone's media audio is up, 0 no device |
+| `eof` | a read ended with 0 bytes because the link is gone: 1 it was parked, pid, tid of the reader |
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
@@ -303,7 +310,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 `/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 

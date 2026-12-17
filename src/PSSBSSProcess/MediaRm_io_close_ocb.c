@@ -19,12 +19,14 @@ struct ctp_info {
 void iofunc_notify_remove(struct resmgr_context *ctp, void *nop) __asm__("FUN_08047f90");
 int iofunc_close_ocb_default(struct resmgr_context *ctp, void *reserved, struct MediaRm_ocb *ocb) __asm__("FUN_08048578");
 int MsgError(int rcvid, int err) __asm__("FUN_080478ac");
+int MsgReply(int rcvid, int status, const void *msg, int size) __asm__("FUN_08049110");
 int StarRec_PAL_MutexWait(void *m) __asm__("FUN_08046ca4");
 int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 
 int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct MediaRm_ocb *ocb) __asm__("FUN_081ff894");
 void a2dp_absvol_closed(void);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
+void a2dp_dbg_eof(struct MediaRm_dev *dev, int parked, int pid, int tid);
 
 static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ctp, int same_rcvid)
 {
@@ -40,6 +42,29 @@ static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ct
     }
     StarRec_PAL_MutexSignal(dev->mutex);
     return rcvid;
+}
+
+void MediaRm_EndParked(struct MediaRm_dev *dev)
+{
+    struct ctp_info *a;
+    int rcvid = 0;
+    int pid = 0;
+    int tid = 0;
+
+    if (dev == 0 || StarRec_PAL_MutexWait(dev->mutex) != 0)
+        return;
+    if (dev->pending != 0) {
+        a = (struct ctp_info *)&dev->ctp;
+        rcvid = a->rcvid;
+        pid = a->pid;
+        tid = a->tid;
+        dev->pending = 0;
+    }
+    StarRec_PAL_MutexSignal(dev->mutex);
+    if (rcvid != 0) {
+        MsgReply(rcvid, 0, 0, 0);
+        a2dp_dbg_eof(dev, 1, pid, tid);
+    }
 }
 
 static int (*open_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra);
