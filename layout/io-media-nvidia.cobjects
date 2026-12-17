@@ -2282,6 +2282,7 @@
 0824e180 src/io-media-nvidia/nv_vp1_dxva2_open.cc
 0824e680 src/io-media-nvidia/nv_vp1_dxva2_decode.cc
 0824e820 src/io-media-nvidia/nv_vp1_dxva2_slice.cc
+0824ecc0 src/io-media-nvidia/nv_vp1_dxva2_mbctrl.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc
 0824f3a0 src/io-media-nvidia/nv_vp1_dxva2_resid16.cc
 0824f5e0 src/io-media-nvidia/nv_vp1_dxva2_resid.cc
