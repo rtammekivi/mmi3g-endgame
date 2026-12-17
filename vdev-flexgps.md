@@ -15,7 +15,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
 | Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
-| NavLibs Sensors 4.14.0 (C++) | `0x0804e720`-`0x08059420` | asm |
+| NavLibs Sensors 4.14.0 (C++, `Sensors/`) | `0x0804e720`-`0x08059420` | Harman's flags as C++ (except `AtmelGpsUpdate::run` in asm) |
 | NavLibs Util 1.40.4 (C++, `navlibs-util/`): string parser, bit reader, byte-order helpers, version, assert hook | `0x08059420`-`0x0805adc0` | Harman's flags as C++ |
 | libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | `$GCC_3_4_4_SRC` with srv-drvflsh's runtime flags (`-supcxx`): the `.cc` files with `-ffunction-sections -fdata-sections`, `-drop=<section>` for what the original's `--gc-sections` removed |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
@@ -64,61 +64,31 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 - Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`) and the parked
   ones below.
-- NavLibs Sensors still in asm: the `GpsNormalizer` unit
-  (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
-  so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
-  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its first members at `0x0804f0c0`-`0x0804f5c0`
-  (`GpsNormalizer.cpp`, `-fno-builtin`: the constructor calls `memset` for a 32-byte clear that
-  the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
-  NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
-  `unsigned char` one. `GpsNormalizer_parseFix.cpp` (`0x0804f5c0`), `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
-  GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed), `GpsNormalizer_nav.cpp`
-  (`0x08052000`-`0x080525e0`: NAV-POSLLH, NAV-DOP, NAV-SOL), `GpsNormalizer_navTimeutc.cpp` (`0x080525e0`), `GpsNormalizer_velned.cpp` (`0x08052920`),
-  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_navSvinfo.cpp`
-  (`0x08052e20`), `GpsNormalizer_ubx.cpp`
-  (`0x08053380`-`0x080539c0`: the NAV dispatcher `handleNav`, which Ghidra misses and the UBX dispatcher after it
-  inlines, the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack array) and
-  `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
-  compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
-  and take the literals of earlier runs as `s_<address>`. The SjLj UBX handlers each have a 6-byte LSDA
-  (`0x0808d006` + 6 per handler, in address order) on their object's cobjects line. `GpsData`'s shorts at
-  `+0x198`-`+0x1a8` are NAV-VELNED's validity and velocities and NAV-SVINFO's satellite counts per quality. The rest is NMEA and UBX parsing with floats (`fpscr`
-  switched per function). The unit was built with unit-at-a-time: under it the static `qsort` comparator comes
-  after the last member and `__static_initialization_and_destruction_0` is inlined into the static init at
-  `0x080541c0` (`static const char *s = FUN_080593c0();`, matched as a draft), which `-fno-unit-at-a-time` emits as
-  two functions; every other run matches either way. The comparator is a global in its own file for now. The static
-  init stays asm. It stores the libsensors `version.cpp` ident string (`FUN_080593c0`) to `0x0808e6e0`, and nothing
-  else reads that word. GCC emits the file-static as `.local s; .comm s,4,4`, which gas puts in the object's own
-  `.bss`. In the firmware the word is the last of three, after libcpp's data-only `_New_hand`/`_Raise_handler`
-  members (`0x0808e6d8`/`0x0808e6dc`, their own `.bss`, not commons) and ahead of `GpsConfigurator`'s `.bss`
-  (`0x0808e6e4`). Every object loaded after `GpsConfigurator` has its `.bss` after `0x0808e6ec`, and this link
-  allocates commons at the end of `.bss` (the Harman C globals from `0x08092a7c`). So no split of the unit, a
-  single object included, puts the variable there. A constructor-attribute function writing the asm word gets a
-  `_GLOBAL__I` wrapper of its own in GCC 3.4 C++ (7 of 32). The unit cannot be one object anyway while any of
-  its functions is parked: unit-at-a-time emits every function of an object in its own order, and top-level asm
-  comes out ahead of them. In `0x0804f0c0`-`0x08054280` every member function is now in C++ (only the static init and linkonce tail stay asm).
-  `UbxGps`'s linkonce D1/D0 (both store the vptr and return: the deleting one inlines the empty `operator
-  delete`) and `vf5` (`return 0`) sit at `0x080541e0`-`0x08054240` after the static init in the same asm run, then
-  two empty functions at `0x08054240`/`0x08054260` that nothing references (no pool word or vtable slot holds
-  their address). A C run for `0x080541e0`-`0x08054280` has to emit the three UbxGps functions without the
-  vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
-  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
-  Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `start` (with the
-  vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes`, `send`/`command`, and
-  `writeBlock` are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); the state machine `run` stays asm
-  (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1 constructor by an `export`
-  line; the vtable references `run` (`0x08057820`) and base `GpsUpdate` typeinfo (`0x08086340`) by `export` lines.
-  The whole unit must end up in one object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
-- `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
-  `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
-- `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
-  `poll`/`ubxReceived` between `setMessageList` and the other virtuals).
-- `GpsUblox.cpp` and `GpsUBloxConfig.cpp` are whole units. `navlibs.h` declares the message classes in
-  `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
-  in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
-  their `__FILE__`/`__LINE__` from `#line`.
+- NavLibs Sensors: all units are in C++ under `src/vdev-flexgps/Sensors/` except `AtmelGpsUpdate::run` (`0x08057820`,
+  Parked).
+  - `GpsConfigurator.cpp` (`0x0804e720`-`0x0804efa0`) is a whole unit built `-fno-unit-at-a-time` (functions in
+    definition order, its non-virtual `poll`/`ubxReceived` between `setMessageList` and the other virtuals; no `.bss`).
+  - `GpsNormalizer.cpp` (`0x0804efa0`-`0x08054240`) is a whole unit built `-fno-builtin` with unit-at-a-time: it opens
+    with `setTxFunction`/`setRxFunction`/`tx`/`rx`/`sendUbx`, owns the three file-static `.bss` words at
+    `0x0808e6e0`-`0x0808e6ec` (`s_sensorsIdent`, `s_rx`, `s_tx`, emitted in reverse definition order), ends `.text` with
+    the static `qsort` comparator `compareDesc` (`0x080541a0`) and the static init (`0x080541c0`, `.ctors` `0x0808d0cc`),
+    and carries `UbxGps`'s linkonce vtable/typeinfo (`0x08086158`-`0x08086194`) and D1/D0/`vf5` (`0x080541e0`-`0x08054240`).
+    `sendNmea` calls `nmeaChecksum` through an `int`-returning declaration (no `extu.b` after the call), `checksum`
+    through the `unsigned char` one.
+  - `GpsUpdate.cpp` (`0x08054240`-`0x08054280`) emits the two unreferenced empty functions before `nmeaChecksumOk.cpp`
+    and `Sensors::GpsUpdate`'s linkonce typeinfo (`0x08086340`-`0x08086360`) via a dead `typeid(GpsUpdate)`.
+  - `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `start` (with the
+    vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes`, `send`/`command`, and
+    `writeBlock` are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); the state machine `run` stays asm
+    (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1 constructor by an `export`
+    line; the vtable references `run` (`0x08057820`) by an `export` line.
+    The whole unit must end up in one object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
+  - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
+    `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
+  - `GpsUblox.cpp` and `GpsUBloxConfig.cpp` are whole units. `navlibs.h` declares the message classes in
+    `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
+    in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
+    their `__FILE__`/`__LINE__` from `#line`.
 - libc: every member builds from source.
 
 ## Parked

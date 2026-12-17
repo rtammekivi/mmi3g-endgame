@@ -97,22 +97,9 @@
 0804e3a0 src/libcpp/newop.cpp .bss=0808e6cc .gnu.linkonce.r._ZTVSt9bad_alloc=0808608c .rodata.str1.4=080860a4 .gnu.linkonce.r._ZTISt9bad_alloc=080860b4 .gnu.linkonce.r._ZTSSt9bad_alloc=080860c0 .gnu.linkonce.t._ZNSt9bad_allocD0Ev=0804e4a0 .gnu.linkonce.t._ZNSt9bad_allocD1Ev=0804e4e0 .gnu.linkonce.t._ZNKSt9bad_alloc4whatEv=0804e520 .gnu.linkonce.t._ZNKSt9bad_alloc8_DoraiseEv=0804e540 -libcpp
 0804e560 src/libcpp/throw.cpp .rodata.str1.4=080860d0 -libcpp
 0804e600 src/libcpp/gccex.cpp .rodata=080860e8 .gnu.linkonce.r._ZTVSt9exception=080860ec .gnu.linkonce.r._ZTISt9exception=08086104 .gnu.linkonce.r._ZTSSt9exception=0808610c -libcpp
-0804e720 src/vdev-flexgps/Sensors/GpsConfigurator.cpp .rodata=0808611c .data=0808d740 .bss=0808e6e4 .gcc_except_table=0808cffa -fno-unit-at-a-time
-0804f0c0 src/vdev-flexgps/Sensors/GpsNormalizer.cpp .rodata=08086194 -fno-builtin
-0804f5c0 src/vdev-flexgps/Sensors/GpsNormalizer_parseFix.cpp -fno-builtin
-0804fa60 src/vdev-flexgps/Sensors/GpsNormalizer_rmc.cpp -fno-builtin
-0804fec0 src/vdev-flexgps/Sensors/GpsNormalizer_version.cpp .rodata=080861a4 -fno-builtin
-080505c0 src/vdev-flexgps/Sensors/GpsNormalizer_nmea.cpp .rodata=08086204 -fno-builtin
-08051960 src/vdev-flexgps/Sensors/GpsNormalizer_sats.cpp -fno-builtin
-08051e20 src/vdev-flexgps/Sensors/GpsNormalizer_mon.cpp .rodata=0808628c .gcc_except_table=0808d006 -fno-builtin
-08052000 src/vdev-flexgps/Sensors/GpsNormalizer_nav.cpp .gcc_except_table=0808d00c -fno-builtin
-080525e0 src/vdev-flexgps/Sensors/GpsNormalizer_navTimeutc.cpp .rodata=080862a0 .gcc_except_table=0808d01e -fno-builtin
-08052920 src/vdev-flexgps/Sensors/GpsNormalizer_velned.cpp .gcc_except_table=0808d024 -fno-builtin
-08052be0 src/vdev-flexgps/Sensors/GpsNormalizer_convertV1.cpp -fno-builtin
-08052d40 src/vdev-flexgps/Sensors/GpsNormalizer_median.cpp -fno-builtin
-08052e20 src/vdev-flexgps/Sensors/GpsNormalizer_navSvinfo.cpp .gcc_except_table=0808d02a -fno-builtin
-08053380 src/vdev-flexgps/Sensors/GpsNormalizer_ubx.cpp .rodata=080862ac -fno-builtin
-080541a0 src/vdev-flexgps/Sensors/GpsNormalizer_compare.cpp -fno-builtin
+0804e720 src/vdev-flexgps/Sensors/GpsConfigurator.cpp .rodata=0808611c .data=0808d740 .gcc_except_table=0808cffa -fno-unit-at-a-time
+0804efa0 src/vdev-flexgps/Sensors/GpsNormalizer.cpp .rodata=08086194 .bss=0808e6e0 .ctors=0808d0cc .gcc_except_table=0808d006 .gnu.linkonce.r._ZTVN7Sensors6UbxGpsE=08086158 .gnu.linkonce.r._ZTIN7Sensors6UbxGpsE=08086178 .gnu.linkonce.r._ZTSN7Sensors6UbxGpsE=08086180 .gnu.linkonce.t._ZN7Sensors6UbxGpsD1Ev=080541e0 .gnu.linkonce.t._ZN7Sensors6UbxGpsD0Ev=08054200 .gnu.linkonce.t._ZN7Sensors6UbxGps3vf5Ev=08054220 -fno-builtin
+08054240 src/vdev-flexgps/Sensors/GpsUpdate.cpp .gnu.linkonce.r._ZTIN7Sensors9GpsUpdateE=08086340 .gnu.linkonce.r._ZTSN7Sensors9GpsUpdateE=08086348
 08054280 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
 08054400 src/vdev-flexgps/Sensors/ubxFrame.cpp -fno-unit-at-a-time
 08054680 src/vdev-flexgps/Sensors/GpsStreamDecoder.cpp

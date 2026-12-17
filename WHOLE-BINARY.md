@@ -37,7 +37,12 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - Zero words in `.data` that no code references are unused initialized statics (`static int x = 0;` with
   `-fno-zero-initialized-in-bss`); GCC 3.4 emits them anyway, in definition order.
 - Referenced globals of a GCC 3.4 `-Os` unit come out in reverse definition order (ejecthandler: define them
-  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`.
+  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`. File-static `.bss` variables
+  (`.local`/`.comm`) in a unit-at-a-time GCC 3.4 C++ object come out in reverse definition order as well; when a
+  later unit's `.bss` word appears just ahead of the preceding unit's `.bss`, check whether the functions owning the
+  preceding unit's `.bss` actually open the later unit (vdev-flexgps `GpsNormalizer`'s `setTxFunction`..`sendUbx` and
+  `s_sensorsIdent`/`s_rx`/`s_tx`). A dead `if (0) (void)typeid(T);` (with `namespace std { class type_info {}; }`)
+  emits only `T`'s linkonce `_ZTI`/`_ZTS` without adding any code or vtable.
 - `linkso.py` opens each unit with `.global` for the late `.dynstr` names up to the last one the unit uses, so a
   name ld met through an asm unit's PC-relative call (devn-mlb's `__hwi_find_string` before `strcmp`, defined in
   a unit after slog) still comes first.
