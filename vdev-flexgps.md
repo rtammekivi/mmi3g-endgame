@@ -138,12 +138,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
 
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
-- `FUN_0804c720` (option parsing, getopt), 65 of 544: cases in ASCII order, nested `while (optind < argc) while
-  ((c = getopt(...)) != -1)`, `if (p != NULL) { strcpy; hb_info } else { hb_error; ret = -1; }` per path option,
-  `-r`'s second print passes the stored value, `-D` prints the config name (the original's bug). `getopt` pinned
-  to r12 (`register ... __asm__("r12")`) fixes the r11/r12 swap; a `volatile` store of the NMEA mode keeps it
-  ahead of the call. Left: the init stores scheduled before the `getopt` load, `DbgLvl`'s increment in r10 (the
-  original r1/r2) and per-case scratch picks. Tried pinning the struct pointer to r11 (87) and `c` to r12 (91).
 - `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
   size, jump tables, case-body order and string order as the original. It inlines static copies of
   `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
