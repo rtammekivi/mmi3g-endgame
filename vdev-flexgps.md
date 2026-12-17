@@ -111,18 +111,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
   differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
   an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.
-- `FUN_08042940` (version query, `park/FlexGPS_GPS_VersionenAbfragen.c`), 131 of 448: inlines static
-  `getCoreVersion`, the version request (`s_080804d4`) and the UBX config read (`s_080804f8`); `int v` with
-  `if (v < 0) print; else {...} return ret;`, the `x7c == -2` arm first, the cfgVersion/`strncpy` tail duplicated
-  with `else if (cfgUser == 1)`, and a 148-byte struct copy from `x78` (`__movstr_i4_odd`). Left: (1) the original
-  stores the mode-6 zero fields from the spilled `ret` (`mov.w @(r0,r15), r3`, `0x8042b4e`) even though `ret = 0` is
-  stored before `if (x7c == -2)` (`0x804298c`); a forced `ret` gives 97 (fixing `0x8042b40`, `bf.s` at `0x8042ac2` and
-  `r11` at `0x80429cc`). Only `cse.c` (`06.cse`/`18.cse2`) turns `(const_int 0)` into `(subreg:HI (reg/v:SI ret) 0)`,
-  and `cse_end_of_basic_block` stops at the join `CODE_LABEL` (`0x80429a2`). (2) `bb 18` (`cfgUser == 1`, `0x8042ba8`)
-  jumps to `0x8042a02` (`*out = ...`) without duplicating it while `bb 16` (`getUbxConfig == -1`, `0x8042c4c`) does
-  duplicate `*out = ...`; in `bb-reorder.c`, the 12-byte `*out = ...` block is below SH4's `uncond_jump_length` (~24)
-  so `copy_bb_p(bb 21, 0)` returns `true` unconditionally. Tried one shared cfg tail (157), `ret = 0` at the join or
-  end (335/416), `ret = 0` in both arms of `x7c == -2` (156-337), inline `mode == 6` with `ret = 0` (282/512, 339/416),
-  `return ret;` in `v < 0`/`out == NULL`/`++i > 20`, duplicating `*out = ...` in `getUbxConfig == -1` and `else`
-  (265/432, stops `out` spilling), `__builtin_expect` on `cfgUser == 1`/`getUbxConfig == -1`, combining `FlexGPS_GetUbxConfig`
-  in the same TU, and arm-order/statement-swap sweeps.

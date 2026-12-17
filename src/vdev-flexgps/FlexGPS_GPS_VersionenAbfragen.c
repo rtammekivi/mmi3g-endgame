@@ -82,24 +82,25 @@ int FlexGPS_GPS_VersionenAbfragen(struct FlexGPS_GpsVersion *out)
         } else {
             DbgLvlOut(DbgFd, DbgLvlInfo + 1, " GPS_Versionsinfo war bereits verf\xfc" "gbar\n");
         }
-        g_FlexGPS.x78 = g_FlexGPS.model;
-        g_FlexGPS.coreVersion = v;
-        if (getUbxConfig(v, &cfg) == -1) {
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS $ERR: GpsGetUbxConfigVersion() scheitert; Rev = %d -> %p.\n", v,
-                      GpsGetUbxConfigVersion(v));
-            g_FlexGPS.cfgVersion = 0;
-            strncpy(g_FlexGPS.cfgName, "-ERR-", 32);
-        } else {
-            if (g_FlexGPS.cfgUser == 1) {
-                GpsGetUbxConfig(g_FlexGPS.cfgUserVersion, &cfg);
-                g_FlexGPS.cfgVersion = (cfg.x20 << 16) | (cfg.x22 << 8) | cfg.x24;
-                strncpy(g_FlexGPS.cfgName, cfg.name, 32);
+        if (ret == 0) {
+            g_FlexGPS.x78 = g_FlexGPS.model;
+            g_FlexGPS.coreVersion = v;
+            if (getUbxConfig(v, &cfg) == -1) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS $ERR: GpsGetUbxConfigVersion() scheitert; Rev = %d -> %p.\n", v,
+                          GpsGetUbxConfigVersion(v));
+                g_FlexGPS.cfgVersion = 0;
+                strncpy(g_FlexGPS.cfgName, "-ERR-", 32);
             } else {
-                g_FlexGPS.cfgVersion = (cfg.x20 << 16) | (cfg.x22 << 8) | cfg.x24;
+                if (g_FlexGPS.cfgUser == 1) {
+                    GpsGetUbxConfig(g_FlexGPS.cfgUserVersion, &cfg);
+                    g_FlexGPS.cfgVersion = (cfg.x20 << 16) | (cfg.x22 << 8) | cfg.x24;
+                } else {
+                    g_FlexGPS.cfgVersion = (cfg.x20 << 16) | (cfg.x22 << 8) | cfg.x24;
+                }
                 strncpy(g_FlexGPS.cfgName, cfg.name, 32);
             }
+            *out = *(struct FlexGPS_GpsVersion *)&g_FlexGPS.x78;
         }
-        *out = *(struct FlexGPS_GpsVersion *)&g_FlexGPS.x78;
     }
     return ret;
 }

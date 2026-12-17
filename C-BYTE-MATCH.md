@@ -5887,3 +5887,15 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
     use_globals(); }` places the call-clobbering `err()` block ahead of the `else` label in `06.cse`, forcing reloads
     of globals in `else` and dropping the `exts.w` that GCSE's `HImode` CSE otherwise introduces (vdev-flexgps
     `FlexGPS_Telegramm_observe`, 660 to 0).
+- **Redundant `if (ret == 0)` feeding `06.cse` across a join, and one-block `bb-reorder` tail duplication (GCC 3.4.4)**:
+  - When a block after a join uses a spilled `ret` (e.g. `mov.w @(r0,r15), r3`) where the source writes `0`, even though
+    `ret = 0` was assigned before a loop/`if`/`else` whose join `CODE_LABEL` stops `cse_end_of_basic_block`, wrap the
+    post-join body in `if (ret == 0) { ... }`. `06.cse`'s `record_jump_equiv` records `ret == 0` inside the body (turning
+    `0` into `(subreg:HI (reg/v:SI ret) 0)`), and `08.gcse` (`cprop`/`bypass`) then folds the always-true `if (ret == 0)`
+    away completely.
+  - When `connect_traces` duplicates a tiny 1-block tail (`*out = ...`, <= `uncond_jump_length`) in one arm (`bb 16`)
+    but jumps to it from another (`bb 18`), look at what immediately precedes the jump in `bb 18`: if `bb 18` and `bb 20`
+    share a separate 1-block call (`strncpy`) with the same callee register (`r14`) right before `*out = ...`, hoist that
+    call out of `if`/`else` (`if (cond) { f(); a = ...; } else { a = ...; } strncpy(...);`). `connect_traces` duplicates
+    only 1 block (`strncpy`) onto `bb 18` and `break`s before `*out = ...`, leaving `bb 18` jumping to `*out = ...` while
+    `bb 16` still duplicates `*out = ...` (vdev-flexgps `FlexGPS_GPS_VersionenAbfragen`, 131 to 0).
