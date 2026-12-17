@@ -5565,3 +5565,33 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`case 0: A; case 1: B; case 2: B; default: B;`) emits `cmp/eq #1; bt; mov #1,r1; cmp/hs r1,r0; bf.s` even after
   `case 2` folds into `default`, whereas a 2-case `switch` (`0, 1`) collapses to `tst r0,r0`. Returning `int` vs `void`
   on an extern callee can also switch the call register between `r0` and `r1` (PSSBSSProcess `smlp_Process`).
+- **Pre-`if` `register` init for `bf.s`/`bt.s` delay-slot filling and `cmp/ge` against a zero register (GCC 3.4.4 `-Os`)**:
+  declaring `register int saved __asm__("r10") = state;` or `register int hit __asm__("r9") = 0;` ahead of `if (...)`
+  lets `reorg` fill the branch delay slot with `mov r2,r10` or compare `if (hit < n)` via `cmp/ge r1,r9` instead of
+  constant-folding `0 < n` to `cmp/pl r1` (MMI3GApplication `089b318c`, `08432bcc`, `08435624`, `08431994`).
+- **Advancing the `GENERAL_REGS` spill-register round-robin by one step without emitting instructions**: alongside
+  `{ register int z __asm__("r1"); __asm__ volatile("" : "=z"(z)); }` to include `r0` in the reload spill set,
+  `{ register int d __asm__("macl"); __asm__ volatile("" : "=r"(d)); }` consumes one `GENERAL_REGS` reload slot at that
+  point and is deleted by `flow2` because `d` is dead (MMI3GApplication `08431994`).
+- **`int operator==` instead of `bool operator==` on 8-byte value structs**: returning `bool` from an inline
+  `operator==` materializes a `0/1` register (`mov #0,r6; ... mov #1,r6; tst r6,r6`) in GCC 3.4.4 `-Os`, whereas
+  returning `int` branches directly on both `cmp/eq` tests while keeping the exact struct base-pointer loads
+  (MMI3GApplication `089bfc7c`, `089bf988`).
+- **Preventing CSE from folding a post-write field reload without adding a scheduling barrier on the load**: when a
+  function writes `*(int *)(p + 52) = 0` through `p = this + 0x17c` and then reloads `this + 0x1b0` via
+  `mov.w 0x1b0,r0; mov.l @(r0,r9),r5`, laundering `p` (`__asm__("" : "+r"(p))`) instead of `k` stops CSE from proving
+  aliasing while keeping `mov.w 0x1b0,r0` directly connected to the load for `sched2` (MMI3GApplication `089bfdb8`).
+- **Pre-loading variadic trace arguments into locals**: when the firmware loads several `CHBTrace::debug`/`info`
+  arguments into registers before `add #-N,r15` and pushing them (instead of interleaving field loads with stack pushes
+  or extra `extu.b` reloads), reading each argument into a local (`int m0 = a->m_0; ... const char *cs = str.p + 17;`)
+  right before the trace call reproduces the load-then-push schedule and callee-saved live ranges
+  (MMI3GApplication `089b43f8`, `08431884`).
+- **Tying an opaque launder to a later call's return value**: when `__asm__("" : "+r"(p))` on a pointer is hoisted by
+  `sched2` above an earlier `jsr`, preventing `dbr` from placing `add rA,rB` into that `jsr`'s delay slot, adding the
+  later call's result as an input (`__asm__("" : "+r"(p) : "r"(r))`) pins the launder after the second call so `dbr`
+  fills the first `jsr`'s delay slot (MMI3GApplication `08429c48`).
+- **Secondary-base multiple inheritance for `+20` virtual dispatch**: when a method calls virtual slots on `this + 20`
+  without `this + 20` folding or devirtualization, model the class with multiple inheritance (`struct Base { virtual void
+  b0(); char pad[16]; }; struct C : Base, Sub {};`) — the primary base must declare a `virtual` method so Itanium ABI
+  keeps `Sub` at `+20` rather than promoting it to offset 0 — and bind `Sub *sub = this;` in the branch where the
+  firmware keeps `this + 20` in a callee-saved register (MMI3GApplication `089bfdb8`, `089b7a94`).
