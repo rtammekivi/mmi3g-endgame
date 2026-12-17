@@ -1,10 +1,28 @@
 struct AmxStatHdr;
+struct AmxMode;
 struct AmxInChan;
 struct AmxOutChan;
 struct AmxExOutChan;
 
+struct AmxModeNode {
+    char *in;
+    char *out;
+    struct AmxModeNode *next;
+};
+
+struct AmxMode {
+    char *name;
+    struct AmxModeNode *nodes;
+    int count;
+    int f12;
+    int f16[3];
+    struct AmxMode *next;
+};
+
+typedef void (*AmxModeSwitchFn)(void *arg, const char *mode);
+
 struct AmxModeSwitchCb {
-    void *fn;
+    AmxModeSwitchFn fn;
     void *arg;
 };
 
@@ -26,7 +44,7 @@ struct AmxMatrix {
     struct AmxOutChan *outputs;
     struct AmxExOutChan *exoutputs;
     struct AmxStatHdr *stathdrs;
-    int f40;
+    struct AmxMode *modes;
     void *sema44;
     void *sema48;
     void *sema;
@@ -46,7 +64,7 @@ struct AmxInChan {
     void *arg;
     unsigned int prefix;
     struct AmxStatHdr *stathdr;
-    int f100;
+    int cbpending;
     struct AmxModeSwitchCb cb[2];
     struct AmxInChan *next;
 };
@@ -58,7 +76,7 @@ struct AmxOutChan {
     void *queue;
     unsigned int trace;
     unsigned int tracecnt;
-    int f76;
+    int cbpending;
     struct AmxModeSwitchCb cb[2];
     struct AmxOutChan *next;
 };
@@ -71,7 +89,7 @@ struct AmxExOutChan {
     int f28[2];
     unsigned int trace;
     unsigned int tracecnt;
-    int f44;
+    int cbpending;
     struct AmxModeSwitchCb cb[2];
     struct AmxExOutChan *next;
 };
