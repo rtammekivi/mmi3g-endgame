@@ -214,6 +214,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The `||` form (`cmp/eq; movt; cmp/eq; movt; or; tst` with no `extu.b`) came from an inline helper returning
   `int` (`static inline int anyOne(int a, int b) { return a == 1 || b == 1; }`), spelled inline it is a `bool`
   (MMI3GApplication `CAudioManagementPresCtrl` responses).
+  In C, `if (ret == 0 || ret == 3) { body }` gives `movt`/`or`; the original's `negc`/`negc`/`tst; bf` over the
+  body is `if ((ret != 0) & (ret != 3)) {} else { body }` (`&&`, `!(a && b)` and `== 0 | == 3` all give `movt`/`or`;
+  SSSProcess AudioMatrix_Remove*Channel).
+- **A parameter copied to a stack slot inside a block while the outer function keeps it in a register** (`mov.l
+  r4,@(4,r14)` mid-function, reloaded as an argument in a loop there): a `static` helper inlined at that point, its
+  parameters fresh pseudos (SSSProcess AudioMatrix_RemoveOutputChannel, the input-link loop).
 - **A branchy `a && b && c` test where ours folds `a && b` into `negc`/`movt`/`tst`** (and so hoists a `mov #-1`
   into a register for the whole loop): fold merges two leading comparisons of plain locals into one bitwise test.
   `a && (b && c)` keeps `a` as its own branch when `c` reads a global (pci-sh7785 `find_host_bridge`, 167 to 0
