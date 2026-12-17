@@ -4305,6 +4305,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r11/r8) come from regrename, which runs before block reordering, so the source order of the arms sets them:
     `if (out != NULL) { copy; return 0; } errno = E; return -1;` matched where `if (out == NULL) {...}` first did not
     (FlexGPS_GPS_HWStatusAbfragen, FlexGPS_Tx with `if (n != len)` first).
+  - A short arm that reloads a spilled pointer into a dead callee-saved register (`mov.l @(12,r15),r11` for `ctp`)
+    where ours takes r4 is last in the source: `if (nbytes > 0) { ... } else _IO_SET_READ_NBYTES(ctp, 0);` matched
+    where the `nbytes <= 0` arm first did not. Reload's register choice follows insn order, so the arm order moves
+    it although the block layout stays the same (vdev-flexgps `io_read`).
   - A stack-argument pop deferred past a following struct assignment to the next branch's delay slot: the assignment
     sat in an inner block through a pointer, `{ T *d = &g.x; *d = *u; }`; a plain `g.x = *u` flushes the pop before
     the copy (FlexGPS_startUpdate).
@@ -4369,6 +4373,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - `and #255` after `shlr16` is `(x & 0xff0000) >> 16`; `(x >> 16) & 0xff` gives `extu.b`. When r0 holds the
     return value the same source gives `mov.w 255,rN; and rN,rM`. A sum in the mask's register (`add rX,rMask`)
     is a new variable `y = x + mask`, not `x += mask` (the seed helpers after `FlexGPSExtAntennaStateThread`).
+  - A test that jumps straight to the final `return n` past the error check (`n` set to 0 in its delay slot) is
+    an empty then-arm around the whole body: `n = 0; if ((a > l) & (l != 3)) ; else { ... if (n < 0) ...; }
+    return n;`. An early `return n` or `if (!(...))` gives the `or` form or another layout. Arms that come out in
+    the other order matched as `if (l <= 10) { if (fd != 0) A; else B; } else C;` where the `else if` chain did
+    not; the last swap of two callee-saved registers (`n` against `fmt`) went with `register int n
+    __asm__("r9")` (DbgLvlOutput).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
@@ -5769,3 +5779,18 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   return value is unused but `mov.l r0,@(4,r15)` and `mov.l r13,@r15` are swapped (putting the wrong store in `jsr`'s
   delay slot), declaring the callee `extern int` instead of `extern void` attaches `r0` to `CALL_VALUE`, breaking the
   `sched2` tie so `mov.l r0,@(4,r15)` lands in `jsr`'s delay slot (MMI3GApplication `084320a4`).
+- **Inline byte getters steering `loop.c` Pass 1/Pass 2 hoisting and `extu.b + cmp/gt`**: in GCC 3.4.4 `-O3`
+  (`-frerun-loop-opt`), each `loop_optimize` pass checks `(threshold * savings * lifetime) >= insn_count` with
+  `threshold` starting at `33` (`1 + n_non_fixed_regs` on SH4A with a call) and decrementing by `3` per hoisted insn.
+  When an invariant pointer is hoisted *after* the strength-reduced GIVs in the preheader (Pass 2, not Pass 1) and
+  subsequent similar pointers stay in the loop, inline getters returning `unsigned char` (via a `getU8` helper) and
+  `short` for signed-compared fields both keep `extu.b` + signed `cmp/pl`/`cmp/gt` (preventing front-end narrowing to
+  `cmp/hi`) and add enough pre-`combine` RTL insns to push Pass 1 above `(33 - 3) * 8 = 240` and Pass 2 above
+  `(33 - 6) * 8 = 216`. Also check for a single shared post-`if/else` increment (`m_x2c++` after `if/else`): CSE forces
+  a reload in the join block (dropping `exts.w` inside both arms) and `bb-reorder` then duplicates the tiny join block
+  back into both arms (vdev-flexgps `GpsNormalizer::navSvinfo`).
+- **Pre-reorder CFG order of `if`/`else` arms steering `regrename` across a `switch`**: `regrename` advances its LRU
+  register ticks in pre-reorder basic-block order even when `bb-reorder` lays out the blocks identically. An empty
+  then-arm (`if (cond) {} else { body; break; }`) places `body` before the continuation in CFG order; writing the
+  natural `if (cond) { continuation } else { body }` and ordering `if (len != 0)` ahead of `else` puts the ticks in the
+  original order across the entire `switch` (vdev-flexgps `GpsStreamDecoder::decode`).

@@ -119,10 +119,7 @@ export _auxv 08092da0 object 0
 export _pls 08092db8 object 0
 export _argc 08092de0 object 0
 export _emulator_callout 0808e270 object 0
-export _iofunc_lock 0807c700 function 0
-export _iofunc_lock_find 0807c760 function 0
 export _iofunc_sleepon_default 0808dd54 object 0
-export _iofunc_unlock_scoid 0807c300 function 0
 export _key_count 0808dc4c object 0
 export _key_destructor 0808dc50 object 0
 export _key_mutex 0808dc54 object 0
@@ -252,3 +249,5 @@ export __Bands 0808e1fc object 32
 export __nband 0808e21c object 4
 export _malloc_fill_area 08092d44 object 4
 export _amblksiz 0808df68 object 4
+export FlexGPS_DbgFd 08092c7c object 4
+export select 0806f1e0 function 0

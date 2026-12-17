@@ -50,8 +50,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `s_<address>` externs too.
 - NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
   (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
-  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
-  (`FUN_0805ac00` for `strnicmp`, `FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
+  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm function by asm label
+  (`FUN_0805a920`). Ghidra misses `compare` (`0x0805a3a0`), the
   bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
   stream's init and ok (`0x0805a8e0`/`0x0805a900`), the decoder wrapper (`0x0805ab60`), the two `stricmp` copies
   (`0x0805ab80`/`0x0805abc0`), the hook setter (`0x0805ad00`) and the parser's default constructor pair
@@ -62,10 +62,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`,
-  `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
-  the read handler at `0x0804baa0`, the queue's `getLeer` at `0x08049600`), `TimeAccess_HiResTim`
-  (`0x0804c2c0`) and option parsing (`0x0804c720`).
+- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`, the UBX
+  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`), the version
+  query at `0x08042940` (inlines `getCoreVersion`, the version request and a config-version read), the observer at
+  `0x080433a0`, `FlexGPS_Reset` at `0x08043b80`, the RX task at `0x08046b00`, the config file reader at
+  `0x08047700`, `initFlexGPS` at `0x08047ae0`, and the parked ones below.
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
@@ -77,7 +78,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
   `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed), `GpsNormalizer_nav.cpp`
   (`0x08052000`-`0x080525e0`: NAV-POSLLH, NAV-DOP, NAV-SOL), `GpsNormalizer_navTimeutc.cpp` (`0x080525e0`), `GpsNormalizer_velned.cpp` (`0x08052920`),
-  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_ubx.cpp`
+  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_navSvinfo.cpp`
+  (`0x08052e20`), `GpsNormalizer_ubx.cpp`
   (`0x08053380`-`0x080539c0`: the NAV dispatcher `handleNav`, which Ghidra misses and the UBX dispatcher after it
   inlines, the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack array) and
   `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
@@ -98,13 +100,13 @@ objects plus the asm generated from the firmware file for everything not yet in 
   single object included, puts the variable there. A constructor-attribute function writing the asm word gets a
   `_GLOBAL__I` wrapper of its own in GCC 3.4 C++ (7 of 32). The unit cannot be one object anyway while any of
   its functions is parked: unit-at-a-time emits every function of an object in its own order, and top-level asm
-  comes out ahead of them. In `0x0804f0c0`-`0x08054280` one function is parked (`navSvinfo`).
+  comes out ahead of them. In `0x0804f0c0`-`0x08054280` every member function is now in C++ (only the static init and linkonce tail stay asm).
   `UbxGps`'s linkonce D1/D0 (both store the vptr and return: the deleting one inlines the empty `operator
   delete`) and `vf5` (`return 0`) sit at `0x080541e0`-`0x08054240` after the static init in the same asm run, then
   two empty functions at `0x08054240`/`0x08054260` that nothing references (no pool word or vtable slot holds
   their address). A C run for `0x080541e0`-`0x08054280` has to emit the three UbxGps functions without the
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
-  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `Sensors::AtmelGpsUpdate` (`0x08056e80`-`0x080593c0`, all asm; the adapter models it as `GpsUpdater` in
   `navlibs.h` and binds its constructor by an `export` line): the firmware updater for the ATR062x receivers, the
@@ -126,56 +128,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- libc: every member builds from source except `_iofunc_lock.c` (`0x0807be00`), whose functions all match but
-  `_iofunc_lock_scoid` (176 of 240). There the original keeps `pl` and `cl` (both address-taken) in their stack
-  slots across the scan loop; ours has loop.c's `load_mems` hoist both into registers and store them at the exit
-  (`-dL`: `Hoisted regno ... r/w`). The original also skips the `cl == NULL` test after a `break` (only the
-  exhausted loop reaches `_iofunc_lock_add(&pl, ...)`), so the 6.3.2 source differs from openQNX's. A `goto` loop
-  in the original's rotated shape (`goto test; scan: ...; test: if (cl) goto scan;`) keeps both in memory and gets
-  158; a `for` with `goto found` and the add after the loop changes the whole register allocation (227). No
-  2.95 flag changes it.
+- libc: every member builds from source.
 
 ## Parked
 
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
-  55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
-  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller, `current()`,
-  six `compare` shapes together with three `expect` shapes (none keeps `compare` matching and moves the call), and
-  the strncmp/strnicmp choice written out in `expect`. `-fno-guess-branch-probability` and `-fno-reorder-blocks`
-  are worse (75 of 112).
 - `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
   `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
   `s->nbits = have + 7; have = s->nbits;`; the draft's order (`s->p++` first at the end of the body) puts `have`
   in the original's r7. Left: `shift` and `s->p` swap r3/r0, and the constants 36/127 swap r8/r9. A sweep over the
   orders of the refill block, the body's tail and the final stores (1584 builds) found nothing better; also tried
   the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
-- `0x0805aa40` (Util RLE decoder: `0xa8` repeats the next byte 3 times, `0xa9` n times, `0xaa`.. that many `%`),
-  94 of 144: the original rereads `src[i]` for the `%` count (`const char *p = src + i++;` in the draft gives the
-  reread, other forms reuse the tested byte or let loop.c turn `i` into a pointer). Left: `len` in r9 where the
-  original has r10 and the `0xa9` constant in r9, and the 0xa9 arm's two loads. Tried `while (cnt-- > 0)` loops,
-  early returns, a result local, a `switch` on the byte, a `char c` local for the dispatch, `src[i++]`,
-  `i[src]`/`*(i + src)` and `unsigned char` casts of the pointer.
-- `0x0805ab80`-`0x0805acc0` (Util `stricmp` and `strnicmp`, two copies each), 20 of 32 and 28 of 48: the first
-  character is folded as `int` and narrowed to `unsigned char` after the `xor` (`extu.b r0,r2`), the second not, and
-  the loop leaves on `(d != 0) | (ca == 0)` as `negc`/`movt`/`or` with `bt` back to the top; every single-test form
-  (`do`/`while`, `for (;;)` with `break` or `return`, a `done` flag, a pre-tested `while` with constant initial
-  values) comes out as `(d == 0) & (ca != 0)` with `bf`, and two separate exit tests stay two branches. Also tried
-  `unsigned` and `unsigned char` locals and an inline fold helper.
 
-- `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
-  (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
-  Tried eight if-chain shapes and a `goto` to the common `return n`.
-- `FUN_0804c220` (`qtime` nanoseconds divided by 10000000; its sibling `FUN_0804c160` is in C), 17 of 96: the two loads of
-  `qtime->nsec` in the re-read loop come out in the other registers.
-- `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
-  two literals into r0/r2 in the original; ours loads one and reads `@r1+`, `@r1` (local-alloc moves the second
-  address next to its load, so both share r1). The init path matches with `(qt->cycles_per_sec >> 30)` and the read
-  as `(unsigned long long)d << 32 >> 30`. Tried locals, `in32()`, non-volatile pointers, `<< 2` (dmulu).
-- `FUN_0804c720` (option parsing, getopt), 78 of 544: structure matches (cases in ASCII order, nested
-  `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
-  alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
-  store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
+- Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
+- `FUN_0804c720` (option parsing, getopt), 65 of 544: cases in ASCII order, nested `while (optind < argc) while
+  ((c = getopt(...)) != -1)`, `if (p != NULL) { strcpy; hb_info } else { hb_error; ret = -1; }` per path option,
+  `-r`'s second print passes the stored value, `-D` prints the config name (the original's bug). `getopt` pinned
+  to r12 (`register ... __asm__("r12")`) fixes the r11/r12 swap; a `volatile` store of the NMEA mode keeps it
+  ahead of the call. Left: the init stores scheduled before the `getopt` load, `DbgLvl`'s increment in r10 (the
+  original r1/r2) and per-case scratch picks. Tried pinning the struct pointer to r11 (87) and `c` to r12 (91).
 - `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
   size, jump tables, case-body order and string order as the original. It inlines static copies of
   `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
@@ -211,28 +182,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   case 300, which takes r10 and spills `expLen` (frame 16, not 12); the original loads the anchor from the pool
   twice. Pinning `expLen` to r10 gives 285. Tried `switch` on the class, the `sioNotInTel` update forms, the
   HW-status length arms, `max-cse-path-length` and the gcse flags (`-fno-gcse-lm` 330), and a statement-swap sweep.
-- `FUN_0804baa0` (`io_read`, the read handler), 61 of 304: `__func__` is `io_read`; one return at the end with
-  `if (nbytes <= 0) _IO_SET_READ_NBYTES(ctp, 0); else { ... }`, `iofunc_read_verify(..., &nonblock)`, `if (total
-  == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
-  registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
-  `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
-- `FUN_08052e20` (`GpsNormalizer::navSvinfo`, UBX NAV-SVINFO: per-channel elevation, azimuth, C/N0, flags, PRN
-  and residual, quality counts, the residuals' `median` and mean: draft
-  `src/vdev-flexgps/park/GpsNormalizer_navSvinfo.cpp`, not built), 445 of 688. The frame is 8 bytes larger than the
-  original's: loop.c's second pass (`-frerun-loop-opt`) hoists `this + 0x1aa`/`0x1ac` (the `> 4` and `== 7` counts)
-  out of the loop, where the original keeps only `&m_x2c`, `&m_satQ3` and `this + 0x13c` and rebuilds the others
-  from `this` and a pool constant at each increment. The first pass leaves them in the loop (`-dL`).
-  `-fno-rerun-loop-opt` gives the original's frame and preheader (437, diagnosis only). Indexing the payload as
-  `msg.getData()[12 * i + k]` instead of a channel pointer saved one hoisted pointer (224 to 216 bytes of frame).
-  The elevation test is one `cmp/hi` (`e > 90 || e < 0` folded), the azimuth two (`> 359`, `< 0`). The order of
-  the six count zero stores ahead of the loop (720 builds) gave 480 to 445 with `m_satQ7` first and `m_satQ5`
-  ahead of `m_satQ3`/`m_satQ4`; the five count tests in other orders get 441 (the original tests them in source order, `> 0` to `== 7`),
-  and the frame stays 8 bytes larger in all of them.
-- `FUN_08054680` (`GpsStreamDecoder::decode`), 168 of 736 (draft `src/vdev-flexgps/park/GpsStreamDecoder_decode.cpp`,
-  not built; it heads `GpsStreamDecoder.cpp`'s unit, which then needs `-fno-unit-at-a-time`): the jump table and
-  block layout match with the cases in order 0-10, `m_plainMode` `unsigned short`, the `<=` arms first (plain-mode
-  store, UBX payload store) and the NMEA end test written as one `||` chain with an empty then-arm. What is left is
-  regrename's register choice per case (the original's `c` reloads and field addresses in r8/r10, `this + 21` built
-  in r4 itself); `-fno-rename-registers` gives 433. A greedy case-order sweep got 136 with an unnatural order
-  (regrename's ticks follow the pre-reorder block order); statement swaps found nothing that keeps each store on
-  its side of the calls. The file flags (gcse, cse, scheduling, if-conversion, reorder) are no better.
