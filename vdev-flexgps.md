@@ -106,8 +106,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `start` (with the
-  vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes` and `send`/`command`
-  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `writeBlock` and the state machine `run` stay asm
+  vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes`, `send`/`command`, and
+  `writeBlock` are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); the state machine `run` stays asm
   (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1 constructor by an `export`
   line; the vtable references `run` (`0x08057820`) and base `GpsUpdate` typeinfo (`0x08086340`) by `export` lines.
   The whole unit must end up in one object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
@@ -125,10 +125,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 - `Sensors::AtmelGpsUpdate` drafts are in `src/vdev-flexgps/park/AtmelGpsUpdate.cpp` (the whole unit, not built;
   the matched members are the committed ones).
-  - `writeBlock` (`0x08057280`, 1.4 KB), 210 of 736: erase, write and magic paths in that order, `n + 12 <= left`
-    with the NOWRITE print in the else, the magic checksum loop over `unsigned int i`. Left: register allocation
-    (the loop index in r13 vs ours r11, `m_dbg` in r2 vs r4) and 32 bytes less code. Tried the write path ahead of
-    the magic one, and the percentage computed ahead of the `m_dbg` test.
   - `run` (`0x08057820`, the 26-state machine), 2628 of 3488: same size and case contents; all `send`s inline only
     with unit-at-a-time. The original's frame is 128 with every array and char local in its own slot; ours is 100
     because the block-scoped arrays of different cases share temp slots. `sendByte(const char &)` puts the byte
@@ -151,16 +147,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   with `else if (cfgUser == 1)`, and a 148-byte struct copy from `x78` (`__movstr_i4_odd`). Left: the original
   stores the mode-6 zero fields from the spilled `ret` (cse across the join); a forced `ret` gives 97. Tried one
   shared cfg tail (157), `ret = 0` at the join, arm-order and statement-swap sweeps.
-- `FUN_080433a0` (`FlexGPS_Telegramm_observe`, `park/FlexGPS_Telegramm_observe.c`), 660 of 880: commands 0/3/4 and
-  the periodic check over statics `d_0808e4b0`-`d_0808e504`, an inline static `FlexGPS_Timestamp`, `if (mode == 6)
-  ObsDiff = 0; else ObsDiff = diff;`, elapsed computed after the `nmeaDiff`/`ubxDiff` stores. Left: the original
-  keeps two copies of the `g_FlexGPS + 64` anchor (r13/r11). Tried other mode-6 store forms (673) and a
-  statement-swap sweep.
-- `FUN_08043b80` (`FlexGPS_Reset`, `park/FlexGPS_Reset.c`), 653 of 1136: the sim-reset tag, the hot/cold start
-  messages (`d_08080bf6`/`d_08080bfa`) and the PPLMG writes inline over one `buf[256]`, a separate `w` for the write
-  results, `n` as the FIONREAD target, `return ret == 0 ? 0 : -1;`. Left: callee-saved register choices from the
-  first call on. Tried static helpers per message (737), a `switch` on the reset kind (764) and a swap sweep.
-- `FUN_08047ae0` (`initFlexGPS`, `park/initFlexGPS.c`), 537 of 768: `(fd, setBootMode, resetCb, x160, cfg)`, the
-  state-reset block duplicated for mode 6 (`verX20 = 1`) and the rest (`verX20 = 2`), thread errors through
-  `s_08081820`/`s_08081854`/`s_08081894`. Tried a static helper for the duplicated block and a swap sweep (its gains
-  all reorder calls or stores).

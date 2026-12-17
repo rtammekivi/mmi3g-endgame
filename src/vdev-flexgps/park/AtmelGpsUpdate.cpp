@@ -186,7 +186,7 @@ namespace Sensors {
 
 void AtmelGpsUpdate::writeBlock()
 {
-    if (m_adapter == 0 || m_fwLen == 0)
+    if (*(void **)&m_adapter == 0 || m_fwLen == 0)
         return;
     int n = m_fwLen - m_pos;
     if (n > m_chunk)
@@ -213,7 +213,8 @@ void AtmelGpsUpdate::writeBlock()
             const unsigned char *p = (const unsigned char *)m_fw + m_pos;
             send(p, n);
             unsigned char ck[2];
-            ck[0] = ck[1] = 0;
+            ck[0] = 0;
+            ck[1] = 0;
             for (int i = 0; i < n; i++) {
                 ck[0] += p[i];
                 ck[1] += ck[0];
@@ -234,7 +235,8 @@ void AtmelGpsUpdate::writeBlock()
         const unsigned char *p = (const unsigned char *)m_fw;
         send(p, 16);
         unsigned char ck[2];
-        ck[0] = ck[1] = 0;
+        ck[0] = 0;
+        ck[1] = 0;
         for (unsigned int i = 0; i < 16; i++) {
             ck[0] += p[i];
             ck[1] += ck[0];
