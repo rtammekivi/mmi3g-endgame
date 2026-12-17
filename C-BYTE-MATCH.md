@@ -220,6 +220,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A parameter copied to a stack slot inside a block while the outer function keeps it in a register** (`mov.l
   r4,@(4,r14)` mid-function, reloaded as an argument in a loop there): a `static` helper inlined at that point, its
   parameters fresh pseudos (SSSProcess AudioMatrix_RemoveOutputChannel, the input-link loop).
+- **`mov.b @rA; cmp/eq; extu.b; mov.w 0xff; cmp/eq` for a byte key with a `0xff` wildcard** where ours folds the
+  wildcard test into `cmp/eq #-1` and reloads the key: an inline helper over references,
+  `static inline int match(const unsigned char &x, const unsigned char &w) { return x == w || w == 0xff; }`
+  (MMI3GApplication 0x842a3a0); by-value, `char` or `int` parameters fold or reorder it.
+- **A search loop that leaves on `i < n` and then on a found flag with two branches** (`add #1; cmp/ge; bt.s; tst;
+  bt`) where ours folds `i < n && !done` into `movt`/`and`/`extu.b`: `while (i < n) { ...; i++; if (i >= n) break;
+  if (done) break; }` (0x8436a20). With the flag first, `!done && i < n` keeps branches in that order (0x8434394).
 - **A branchy `a && b && c` test where ours folds `a && b` into `negc`/`movt`/`tst`** (and so hoists a `mov #-1`
   into a register for the whole loop): fold merges two leading comparisons of plain locals into one bitwise test.
   `a && (b && c)` keeps `a` as its own branch when `c` reads a global (pci-sh7785 `find_host_bridge`, 167 to 0
