@@ -5823,3 +5823,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   &rfds, NULL, NULL, &tv)) { case -1: ... return; case 0: ... break; default: ... } }` keeps `0x400` in one callee-saved
   register shared between `&rfds` (above a 1024-byte `buf`) and `read(..., sizeof(buf))` instead of spilling `nfds` or
   folding `r15 + 0x404` (vdev-flexgps `doSelectRead`, 147 to 0).
+- **Block-local crossing a call claiming `r8` in `local-alloc` and `reload1.c` `last_spill_reg` parity across `switch`
+  cases**: a block-local variable kept across a call (e.g. `int baud = *(int *)data;` reused after a call) is allocated
+  to `r8` by `local-alloc`, adding a hard-reg `r8` conflict to outer live variables (`msg`) so a shorter-lived parameter
+  dead in that block (`ocb`) takes `r8` instead. Across `switch` cases, `reload1.c` cycles `last_spill_reg`
+  round-robin (`r1`/`r2`) in pre-reorder CFG order, so placing an odd-reload case ahead of a parity-resetting case
+  flips which reload register holds a spilled variable entering the join block — keeping a post-branch reload from
+  being eliminated by `postreload`'s `reload_cse_regs_1`. Reconstructing the pre-reorder `switch` case order
+  left-to-right by per-case byte match aligns both `reload` parity and `regrename` ticks (vdev-flexgps
+  `flexgps_io_devctl`, 235 to 0).
