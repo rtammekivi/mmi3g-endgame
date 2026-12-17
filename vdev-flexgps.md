@@ -62,8 +62,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`, the UBX
-  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`) and the parked ones below.
+- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`) and the parked
+  ones below.
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
@@ -165,26 +165,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   messages (`d_08080bf6`/`d_08080bfa`) and the PPLMG writes inline over one `buf[256]`, a separate `w` for the write
   results, `n` as the FIONREAD target, `return ret == 0 ? 0 : -1;`. Left: callee-saved register choices from the
   first call on. Tried static helpers per message (737), a `switch` on the reset kind (764) and a swap sweep.
-- `FUN_08047700` (config file reader, `park/FlexGPS_ReadConfigFile.c`), 388 of 496: decodes into
-  `d_08092c4c {buf, ok, len}` with the seed `d_0808d6d8`. Left: the original keeps `c` live in r13 and returns it
-  sign-extended; ours const-propagates it. Tried `int c`, the `(r & 0xff0000) >> 16` mask and `c` initialisations.
-- `FUN_08047ae0` (`initFlexGPS`, `park/initFlexGPS.c`), 537 of 768: `(fd, setBootMode, resetCb, x160, cfg)`, the
-  state-reset block duplicated for mode 6 (`verX20 = 1`) and the rest (`verX20 = 2`), thread errors through
-  `s_08081820`/`s_08081854`/`s_08081894`. Tried a static helper for the duplicated block and a swap sweep (its gains
-  all reorder calls or stores).
-- `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
-  ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
-  0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
-  _DEVCTL_DATA(msg->i)` and the iofunc result in its own local (spill slots `data` 4, `status` 8, `ret` 12,
-  `nbytes` 16 as in the original). The original has `ocb` in r8 and `msg` in r9 (ours swapped; dropping `data`
-  fixes that but loses its slot), its `4` for GET_INT_DRV_STATE in r8 across the first print, and its epilogue
-  reloads in r10-r14. Tried `__builtin_expect` on both early returns, `register`, the `ocb->attr->nbytes` forms,
-  declaration orders, a statement-swap sweep and the cse/gcse flags.
-- `FUN_08041ee0` (`FlexGPS_UBX_TelegrammEmpfangen`), 361 of 1024: same size and block layout. It inlines
-  `getCoreVersion` (static copy) and switches on it (`case 300: expLen = 60; hw.w[15] = 0;`, `304`, `500: model
-  == 5 ? 72 : 64`, default 72 with the warning). It reuses one address-taken `tmp` for every call result (the
-  `Aeltestes_read(&tmp, 4)` buffer) and needs `hwVersion` at `0x7c` and the four MON-VER strings at `0xa8` in
-  `struct FlexGPS`. Ours keeps the `g_FlexGPS + 0x13c` anchor as `r9 + 0x13c` from the inlined version read to
-  case 300, which takes r10 and spills `expLen` (frame 16, not 12); the original loads the anchor from the pool
-  twice. Pinning `expLen` to r10 gives 285. Tried `switch` on the class, the `sioNotInTel` update forms, the
-  HW-status length arms, `max-cse-path-length` and the gcse flags (`-fno-gcse-lm` 330), and a statement-swap sweep.
