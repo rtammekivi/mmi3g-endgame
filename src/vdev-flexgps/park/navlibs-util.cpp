@@ -48,10 +48,10 @@ int bitRead(BitStream *s, unsigned *out, int n)
             s->ok = 0;
             return -1;
         }
-        s->acc |= c << have;
-        s->nbits = have + 7;
-        have = s->nbits;
         s->p++;
+        s->nbits = have + 7;
+        s->acc |= c << have;
+        have = s->nbits;
     }
     *out = v | (s->acc & ((1u << n) - 1)) << shift;
     s->nbits = have - n;
@@ -85,8 +85,8 @@ char *rleDecode(const char *src, char *dst, int size, int *len)
                 n++;
             }
         } else if ((unsigned char)src[i] > 0xa9) {
-            int cnt = (unsigned char)src[i] - 0xa8;
-            i++;
+            const char *p = src + i++;
+            int cnt = (unsigned char)*p - 0xa8;
             while (cnt-- > 0) {
                 if (n < size)
                     dst[n] = '%';
