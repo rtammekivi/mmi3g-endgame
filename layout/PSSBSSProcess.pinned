@@ -56,3 +56,7 @@
 #: patch FUN_081dc940
 00000000 src/PSSBSSProcess/avrcp_keys.c
 00000000 src/PSSBSSProcess/avctp_idle.c
+081e10fc src/PSSBSSProcess/history_remove_entry.c
+#: patch FUN_081e10fc
+081e16a8 src/PSSBSSProcess/bt_devRemove.c
+#: patch FUN_081e16a8

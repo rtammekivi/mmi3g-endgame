@@ -315,8 +315,18 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   at t=200 was rejected (`gaprej 0 6 HFPGW`, HFP had been up since t=117) and nothing reconnected. Each update is
   one `setTrustedDevices` in `CBluetoothPresCtrl` (a device update from the stack, or an answer to
   `requestGetConnectionHistory`, which repeats itself while a history entry of an unpaired device is not removed).
-  Not traced: the GCF trace (`/HBpersistence/pss_monitor`) while it runs, a slog taken right after the pairing and
-  one before any link loss, the list file.
+  Read from the code, not yet seen in a trace: a stock loop. `responseGetConnectionHistory` asks the stack to remove
+  every history entry of an address that is not paired and asks for the history again. The entry's service went
+  through `CBTIdTable` as a UUID and comes back as the first name with that UUID (`SPPDUN` and `DUN` as `DUNGW`,
+  `SPP` as `SPPCRD`, `IrMC_SERVER` as `IrMC`, `SAP` as `SIMAP`, an unknown name as the empty string), the stack's
+  `history_remove_entry` wanted address and name exact, so such an entry stayed and the two went round for good.
+  Entries without a device were left by `bt_devRemove`, which removed the device and kept its history, so the
+  stock list file can hold them with an empty pairing list. Now `bt_devRemove` removes the address's history
+  too; `history_remove_entry` without an exact match removes the address's entries with a name of the same UUID,
+  and all of the address's entries when the name is empty or the address is not paired (trace `histrm`); and
+  the HMI does not ask again when the history is as long as it was the last time it asked for removals
+  (`connection_history_answer.cc`). On the car: no run of `updateTrustedDevices` lines in the slog, and `histrm`
+  lines only at the start, if the list file holds such entries.
 - After an ignition cycle A2DP comes back only if the phone reconnects it: the car's reconnect list for the audio
   source stays empty on purpose (Connect) until its own connect can configure AAC.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
@@ -344,6 +354,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
+| `histrm` | a history entry removal asked by the HMI: address, service name, 1 the exact entry was there, entries removed |
 | `meta`, `metafetch` | metadata devctl handle valid; fetch result calls valid (result 1 is a failed call) |
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
