@@ -1,6 +1,12 @@
+struct AmxStatHdr;
 struct AmxInChan;
 struct AmxOutChan;
-struct AmxNode;
+struct AmxExOutChan;
+
+struct AmxModeSwitchCb {
+    void *fn;
+    void *arg;
+};
 
 struct AmxMatrix {
     void *mutex;
@@ -10,8 +16,9 @@ struct AmxMatrix {
     void *queue;
     struct AmxInChan *inputs;
     struct AmxOutChan *outputs;
-    struct AmxNode *nodes;
-    int f36[5];
+    struct AmxExOutChan *exoutputs;
+    struct AmxStatHdr *stathdrs;
+    int f40[4];
     unsigned int f56;
 };
 
@@ -26,9 +33,10 @@ struct AmxInChan {
     int f80;
     void *f84;
     void *f88;
-    int f92[2];
+    int f92;
+    struct AmxStatHdr *stathdr;
     int f100;
-    int f104[4];
+    struct AmxModeSwitchCb cb[2];
     struct AmxInChan *next;
 };
 
@@ -39,11 +47,12 @@ struct AmxOutChan {
     void *queue;
     int f68;
     int f72;
-    int f76[5];
+    int f76;
+    struct AmxModeSwitchCb cb[2];
     struct AmxOutChan *next;
 };
 
-struct AmxNode {
+struct AmxExOutChan {
     int f0[4];
     struct AmxMatrix *matrix;
     char *name;
@@ -51,17 +60,32 @@ struct AmxNode {
     int f28[2];
     int f36;
     int f40;
-    int f44[5];
-    struct AmxNode *next;
+    int f44;
+    struct AmxModeSwitchCb cb[2];
+    struct AmxExOutChan *next;
+};
+
+struct AmxStatHdr {
+    int mux;
+    unsigned short rate;
+    unsigned short channels;
+    unsigned int framesize;
+    int refs;
+    struct AmxStatHdr *next;
 };
 
 struct AmxMsg {
     int f0[4];
     int state;
     unsigned int len;
-    int f24[3];
+    int f24[2];
+    struct AmxStatHdr *stathdr;
 };
 
+extern const char str_amx_file[] __asm__("s_08171f54");
+
+void CDC_ThrowMsg(void *d, const char *text, const char *file, int line, int type, int ret);
+void *internStarRec_PAL_calloc(unsigned int n, unsigned int size);
 int StarRec_PAL_MutexWait(void *m);
 int StarRec_PAL_MutexSignal(void *m);
 int StarRec_PAL_strcmp(const char *a, const char *b);
