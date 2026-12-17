@@ -96,6 +96,7 @@
 08052920 src/vdev-flexgps/Sensors/GpsNormalizer_velned.cpp .gcc_except_table=0808d024 -fno-builtin
 08052be0 src/vdev-flexgps/Sensors/GpsNormalizer_convertV1.cpp -fno-builtin
 08052d40 src/vdev-flexgps/Sensors/GpsNormalizer_median.cpp -fno-builtin
+08052e20 src/vdev-flexgps/Sensors/GpsNormalizer_navSvinfo.cpp .gcc_except_table=0808d02a -fno-builtin
 08053380 src/vdev-flexgps/Sensors/GpsNormalizer_ubx.cpp .rodata=080862ac -fno-builtin
 080541a0 src/vdev-flexgps/Sensors/GpsNormalizer_compare.cpp -fno-builtin
 08054280 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp

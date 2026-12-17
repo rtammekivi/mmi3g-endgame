@@ -78,7 +78,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
   `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed), `GpsNormalizer_nav.cpp`
   (`0x08052000`-`0x080525e0`: NAV-POSLLH, NAV-DOP, NAV-SOL), `GpsNormalizer_navTimeutc.cpp` (`0x080525e0`), `GpsNormalizer_velned.cpp` (`0x08052920`),
-  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_ubx.cpp`
+  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_navSvinfo.cpp`
+  (`0x08052e20`), `GpsNormalizer_ubx.cpp`
   (`0x08053380`-`0x080539c0`: the NAV dispatcher `handleNav`, which Ghidra misses and the UBX dispatcher after it
   inlines, the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack array) and
   `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
@@ -99,7 +100,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   single object included, puts the variable there. A constructor-attribute function writing the asm word gets a
   `_GLOBAL__I` wrapper of its own in GCC 3.4 C++ (7 of 32). The unit cannot be one object anyway while any of
   its functions is parked: unit-at-a-time emits every function of an object in its own order, and top-level asm
-  comes out ahead of them. In `0x0804f0c0`-`0x08054280` one function is parked (`navSvinfo`).
+  comes out ahead of them. In `0x0804f0c0`-`0x08054280` every member function is now in C++ (only the static init and linkonce tail stay asm).
   `UbxGps`'s linkonce D1/D0 (both store the vptr and return: the deleting one inlines the empty `operator
   delete`) and `vf5` (`return 0`) sit at `0x080541e0`-`0x08054240` after the static init in the same asm run, then
   two empty functions at `0x08054240`/`0x08054260` that nothing references (no pool word or vtable slot holds
@@ -219,15 +220,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
-- `FUN_08052e20` (`GpsNormalizer::navSvinfo`, UBX NAV-SVINFO: per-channel elevation, azimuth, C/N0, flags, PRN
-  and residual, quality counts, the residuals' `median` and mean: draft
-  `src/vdev-flexgps/park/GpsNormalizer_navSvinfo.cpp`, not built), 445 of 688. The frame is 8 bytes larger than the
-  original's: loop.c's second pass (`-frerun-loop-opt`) hoists `this + 0x1aa`/`0x1ac` (the `> 4` and `== 7` counts)
-  out of the loop, where the original keeps only `&m_x2c`, `&m_satQ3` and `this + 0x13c` and rebuilds the others
-  from `this` and a pool constant at each increment. The first pass leaves them in the loop (`-dL`).
-  `-fno-rerun-loop-opt` gives the original's frame and preheader (437, diagnosis only). Indexing the payload as
-  `msg.getData()[12 * i + k]` instead of a channel pointer saved one hoisted pointer (224 to 216 bytes of frame).
-  The elevation test is one `cmp/hi` (`e > 90 || e < 0` folded), the azimuth two (`> 359`, `< 0`). The order of
-  the six count zero stores ahead of the loop (720 builds) gave 480 to 445 with `m_satQ7` first and `m_satQ5`
-  ahead of `m_satQ3`/`m_satQ4`; the five count tests in other orders get 441 (the original tests them in source order, `> 0` to `== 7`),
-  and the frame stays 8 bytes larger in all of them.

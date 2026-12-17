@@ -343,7 +343,7 @@ public:
     void navSol(const UbxFrame *f);
     void navTimeutc(const UbxFrame *f);
     void navVelned(const UbxFrame *f);
-    void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
+    void navSvinfo(const UbxFrame *f);
     bool parseUbx(const UbxFrame *f, GpsData *out, int check);
     int median(int *a, int n);
     void parseResidualStats(Parser *p);

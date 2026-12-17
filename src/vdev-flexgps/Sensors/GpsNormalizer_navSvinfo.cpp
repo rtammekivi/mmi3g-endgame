@@ -38,51 +38,100 @@ inline int GpsNormalizer::median(int *a, int n)
     return a[3];
 }
 
+static inline unsigned char getU8(const unsigned char *p)
+{
+    return *p;
+}
+
+static inline long getITOW(UbxNavSVINFO &m)
+{
+    return getLong(m.getData());
+}
+
+static inline unsigned char getNumCh(UbxNavSVINFO &m)
+{
+    return getU8(m.getData() + 4);
+}
+
+static inline unsigned char getSvid(UbxNavSVINFO &m, int i)
+{
+    return getU8(m.getData() + 12 * i + 9);
+}
+
+static inline unsigned char getFlags(UbxNavSVINFO &m, int i)
+{
+    return getU8(m.getData() + 12 * i + 10);
+}
+
+static inline short getQuality(UbxNavSVINFO &m, int i)
+{
+    return getU8(m.getData() + 12 * i + 11);
+}
+
+static inline unsigned char getCno(UbxNavSVINFO &m, int i)
+{
+    return getU8(m.getData() + 12 * i + 12);
+}
+
+static inline unsigned char getElev(UbxNavSVINFO &m, int i)
+{
+    return getU8(m.getData() + 12 * i + 13);
+}
+
+static inline unsigned short getAzim(UbxNavSVINFO &m, int i)
+{
+    return getU16(m.getData() + 12 * i + 14);
+}
+
+static inline long getPrRes(UbxNavSVINFO &m, int i)
+{
+    return getLong(m.getData() + 12 * i + 16);
+}
+
 void GpsNormalizer::navSvinfo(const UbxFrame *const f)
 {
     UbxNavSVINFO msg(f->payload, f->len);
     int res[16];
-    setTime(21, getLong(msg.getData()));
-    m_data.m_resValid = 1;
+    setTime(21, getITOW(msg));
     m_data.m_satValid = 1;
+    m_data.m_resValid = 1;
     m_data.m_resMode = 0;
-    m_data.m_satCount = msg.getData()[4];
-    m_data.m_satQ7 = 0;
+    m_data.m_satCount = getNumCh(msg);
     m_data.m_x2a = 0;
     m_data.m_x2c = 0;
-    m_data.m_satQ5 = 0;
     m_data.m_satQ3 = 0;
     m_data.m_satQ4 = 0;
-    for (int i = 0; i < msg.getData()[4]; i++) {
+    m_data.m_satQ5 = 0;
+    m_data.m_satQ7 = 0;
+    for (int i = 0; i < getNumCh(msg); i++) {
         if (i > 15)
             break;
-        m_data.m_x8a[i] = msg.getData()[12 * i + 13];
-        m_data.m_xaa[i] = getU16(msg.getData() + 12 * i + 14);
-        m_data.m_elevation[i] = msg.getData()[12 * i + 12];
-        m_data.m_used[i] = msg.getData()[12 * i + 10];
-        m_data.m_prn[i] = msg.getData()[12 * i + 9];
-        m_data.m_residual[i] = getLong(msg.getData() + 12 * i + 16) / 100;
+        m_data.m_x8a[i] = getElev(msg, i);
+        m_data.m_xaa[i] = getAzim(msg, i);
+        m_data.m_elevation[i] = getCno(msg, i);
+        m_data.m_used[i] = getFlags(msg, i);
+        m_data.m_prn[i] = getSvid(msg, i);
+        m_data.m_residual[i] = getPrRes(msg, i) / 100;
         if (m_data.m_x8a[i] > 90 || m_data.m_x8a[i] < 0 || m_data.m_xaa[i] > 359 || m_data.m_xaa[i] < 0)
             m_data.m_used[i] |= 0x80;
-        if (msg.getData()[12 * i + 11] > 0)
+        if (getQuality(msg, i) > 0)
             m_data.m_x2a++;
-        if (msg.getData()[12 * i + 11] > 2)
+        if (getQuality(msg, i) > 2)
             m_data.m_satQ3++;
-        if (msg.getData()[12 * i + 11] > 3)
+        if (getQuality(msg, i) > 3)
             m_data.m_satQ4++;
-        if (msg.getData()[12 * i + 11] > 4)
+        if (getQuality(msg, i) > 4)
             m_data.m_satQ5++;
-        if (msg.getData()[12 * i + 11] == 7)
+        if (getQuality(msg, i) == 7)
             m_data.m_satQ7++;
         if (m_data.m_used[i] & 1) {
-            if (!(m_data.m_used[i] & 8)) {
-                res[m_data.m_x2c] = 0;
-                m_data.m_x2c++;
-            } else {
+            if (m_data.m_used[i] & 8) {
                 res[m_data.m_x2c] = abs(m_data.m_residual[i]);
                 m_data.m_resMode += res[m_data.m_x2c];
-                m_data.m_x2c++;
+            } else {
+                res[m_data.m_x2c] = 0;
             }
+            m_data.m_x2c++;
         }
     }
     m_data.m_resMax = median(res, m_data.m_x2c);
