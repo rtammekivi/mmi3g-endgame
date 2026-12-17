@@ -3642,3 +3642,12 @@ split src/MMI3GApplication/famtop/itemLookup.cc
 split src/MMI3GApplication/famtop/leafHelpers.cc
 split src/MMI3GApplication/famtop/statCounters.cc
 split src/MMI3GApplication/famtop/rangeLimits.cc
+split src/MMI3GApplication/bt/CSmsParkedI.cc
+split src/MMI3GApplication/bt/CBthsPhoneBookCtor.cc
+split src/MMI3GApplication/bt/CBthsPhoneBookCRC.cc
+split src/MMI3GApplication/bt/CSGBluetoothDeviceParked.cc
+split src/MMI3GApplication/bt/CSGBluetoothDevCb.cc
+split src/MMI3GApplication/bt/CTelDevInitProxyMain.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneApiParked.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneOpResp.cc
+split src/MMI3GApplication/bt/CSGObjectAccessCfg.cc
