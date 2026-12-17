@@ -1104,6 +1104,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   copy is emitted after `NOTE_INSN_FUNCTION_BEG`, where alias analysis no longer gives the argument register its
   base value, so `base_alias_check` cannot tell the store from the frame and sched2 keeps the order. It costs no
   code (MotHfp15_Poll, Hfp10Clcc_Poll).
+  The copy also moves a pointer parameter's callee-saved register against another value's (the parameter in r12
+  and a call result in r11 where the original has them the other way round, declaration orders and a named local
+  for the result no help): `struct X *d = c;` at the top, every access through `d` (SSSProcess
+  sAmxOutputChannel_CbGetNodeState, 8 to 0).
 - **A local struct's field reloaded after every store through a parameter**: where the original re-reads a word of a
   local message (`mov.l @(4,r3),r0` per bit-field, `r3` = `&msg + 16`) and ours loads it once, the reads go through a
   pointer local that is set twice (`struct S *s = 0;` at the top, `s = (struct S *)&m->f;` in the arm): a pseudo set

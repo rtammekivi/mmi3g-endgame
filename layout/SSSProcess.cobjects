@@ -154,9 +154,12 @@
 08053e20 src/SSSProcess/GdmDict_IsNumeric.c
 080f28c8 src/SSSProcess/AudioMatrix_HasInput.c
 080f2914 src/SSSProcess/sAmx_SetModeSwitchCb.c
+080f29d4 src/SSSProcess/sAmx_CallModeSwitchCbs.c
 080f2b3c src/SSSProcess/AudioMatrix_FindInput.c
 080f2bb0 src/SSSProcess/AudioMatrix_FindOutput.c
 080f2c24 src/SSSProcess/AudioMatrix_FindExOutput.c
+080f2ed0 src/SSSProcess/sAmx_GetMatrixMode.c
+080f2fcc src/SSSProcess/sAmx_CheckMatrixModeOverlap.c
 080f3134 src/SSSProcess/sAmxInputChannel_StatHdrFree.c
 080f320c src/SSSProcess/sAmx_MsgFree.c
 080f330c src/SSSProcess/sAmx_FlushQueue.c
@@ -167,6 +170,7 @@
 080f39ac src/SSSProcess/sAmxInputChannel_CbSetModeSwitchCb.c
 080f3ad8 src/SSSProcess/sAmx_SetOutputLink.c
 080f3b9c src/SSSProcess/sAmx_SetExOutputLink.c
+080f3e84 src/SSSProcess/sAmx_SetMatrixMode.c
 080f41e8 src/SSSProcess/sAmxInputChannel_CbSetModeNotification.c
 080f42d8 src/SSSProcess/sAmxInputChannel_MsgAlloc.c
 080f4360 src/SSSProcess/AmxInChan_Alloc.c
@@ -188,6 +192,7 @@
 080f5420 src/SSSProcess/sAmx_FindLinkedInput.c
 080f5718 src/SSSProcess/sAmxOutputChannel_CbSetModeNotification.c
 080f5808 src/SSSProcess/sAmxOutputChannel_CbSetModeSwitchCb.c
+080f5934 src/SSSProcess/sAmxOutputChannel_CbGetNodeState.c
 080f5a64 src/SSSProcess/sAmxOutputChannel_MsgAlloc.c
 080f5b0c src/SSSProcess/AmxOutChan_Release.c
 080f5b6c src/SSSProcess/AmxOutChan_TryReceive.c
@@ -200,6 +205,8 @@
 080f6228 src/SSSProcess/AmxExOutChan_SetMode.c
 080f6c60 src/SSSProcess/AudioMatrix_StartMatrix.c
 080f6cd8 src/SSSProcess/AudioMatrix_StopMatrix.c
+080f6d4c src/SSSProcess/AudioMatrix_GetMatrixModeState.c
+080f6eac src/SSSProcess/AudioMatrix_CheckMatrixModeOverlap.c
 080f7744 src/SSSProcess/AudioMatrix_SetMatrixNodeByName.c
 080f77ac src/SSSProcess/AudioMatrix_SetTrace.c
 080f78c0 src/SSSProcess/AudioMatrix_GetErrorText.c
