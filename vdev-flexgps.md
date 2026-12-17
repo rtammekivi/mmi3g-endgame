@@ -161,7 +161,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   ObsDiff = 0; else ObsDiff = diff;`, elapsed computed after the `nmeaDiff`/`ubxDiff` stores. Left: the original
   keeps two copies of the `g_FlexGPS + 64` anchor (r13/r11). Tried other mode-6 store forms (673) and a
   statement-swap sweep.
-- `FUN_08043b80` (`FlexGPS_Reset`, `park/FlexGPS_Reset.c`), 653 of 1136: the sim-reset tag, the hot/cold start
-  messages (`d_08080bf6`/`d_08080bfa`) and the PPLMG writes inline over one `buf[256]`, a separate `w` for the write
-  results, `n` as the FIONREAD target, `return ret == 0 ? 0 : -1;`. Left: callee-saved register choices from the
-  first call on. Tried static helpers per message (737), a `switch` on the reset kind (764) and a swap sweep.
