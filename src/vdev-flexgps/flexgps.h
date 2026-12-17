@@ -48,8 +48,9 @@ struct FlexGPS {
     int sioFd;
     int baud;
     int parity;
-    char pad1c[0x24 - 0x1c];
-    void (*setBootMode)(int rom);
+    short telPerSec;
+    int (*resetCb)(int on);
+    int (*setBootMode)(int rom);
     unsigned long telNr;
     unsigned int qElemCnt;
     struct FlexGPS_QElem *rxQueue;
@@ -63,9 +64,11 @@ struct FlexGPS {
     int decoderCnt;
     int txCnt;
     int unknownNmeaCnt;
-    char pad5c[0x64 - 0x5c];
+    int nmeaDiff;
+    unsigned int ubxDiff;
     int extraUbxCnt;
-    char pad68[0x70 - 0x68];
+    int lastDiff;
+    int lastDeint;
     int deintTooFew;
     int deintTooMany;
     int x78;
@@ -96,7 +99,8 @@ struct FlexGPS {
     int extAntState;
     long flashState;
     int hwStatusValid;
-    char pad1a8[0x1bc - 0x1a8];
+    int resetFlags;
+    char pad1ac[0x1bc - 0x1ac];
     int cfgUserVersion;
     int cfgUser;
 };
