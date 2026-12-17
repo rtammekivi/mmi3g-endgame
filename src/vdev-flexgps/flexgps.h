@@ -58,8 +58,8 @@ struct FlexGPS {
     int nmeaCnt;
     int ubxCnt;
     char pad40[4];
-    int sioCnt;
-    int sioSinceTel;
+    long sioCnt;
+    long sioSinceTel;
     int sioNotInTel;
     int decoderCnt;
     int txCnt;
