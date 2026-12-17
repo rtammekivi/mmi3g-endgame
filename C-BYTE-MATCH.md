@@ -5802,3 +5802,21 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   then-arm (`if (cond) {} else { body; break; }`) places `body` before the continuation in CFG order; writing the
   natural `if (cond) { continuation } else { body }` and ordering `if (len != 0)` ahead of `else` puts the ticks in the
   original order across the entire `switch` (vdev-flexgps `GpsStreamDecoder::decode`).
+- **GCSE `symbol_ref` hash order breaking `global.c` ties**: when two GCSE-hoisted global addresses have the exact same
+  `n_refs`, `freq`, and `live_length` (e.g. `DbgLvlOut` and `&DbgFd`), `global.c` breaks the tie by pseudo number, which
+  comes from the hash-bucket traversal order of `symbol_ref` assembler names in `gcse.c`. Using `__asm__("d_xxxxxxxx")`
+  gives a different hash bucket from the original C symbol name; exporting the symbol under its C name in the link file
+  fixes the callee-saved swap without pinning registers (vdev-flexgps `doSelectRead`, 16 to 0).
+- **QNX `ClockCycles()` in a `uint64_t` local**: reads of `0x7bff8014`/`0x7bff8018` followed by `sub` and a 64-bit
+  shift are QNX's `ClockCycles()` inline from `<sys/neutrino.h>`, whose `__asm__ __volatile__` keeps the two loads and
+  `sub` together. Assigning `uint64_t cc = ClockCycles(); return (cc >> 30) / div;` keeps `cc` in its own DI register
+  pair instead of coalescing it with the shifted result in `r4:r5` (vdev-flexgps `TimeAccess_HiResTim`, 71 to 0).
+- **Real struct fields vs cast-pointer indexing on a global struct**: `((unsigned char *)g.hw.w)[20]` folds into a
+  single `(symbol_ref + 0x120)` pool literal, while accessing a byte member at that offset emits `mov.w #0x120; add
+  rG` from the base symbol. Combining that with early return on the guard and `ret = f(); if (ret != -1 || errno != K)`
+  keeps `__get_errno_ptr` from being hoisted into a callee-saved register across both `errno` accesses (vdev-flexgps
+  `FlexGPS_GPS_AntennenStatusAbfragen`, 90 to 0).
+- **`switch (select(...))` inside `while (1)` sharing the buffer size with `&rfds`**: `while (1) { switch (select(fd + 1,
+  &rfds, NULL, NULL, &tv)) { case -1: ... return; case 0: ... break; default: ... } }` keeps `0x400` in one callee-saved
+  register shared between `&rfds` (above a 1024-byte `buf`) and `read(..., sizeof(buf))` instead of spilling `nfds` or
+  folding `r15 + 0x404` (vdev-flexgps `doSelectRead`, 147 to 0).
