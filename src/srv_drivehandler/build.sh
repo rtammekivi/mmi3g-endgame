@@ -62,8 +62,7 @@ done
 : > placement.txt
 : > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
-dhflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing
-          -fno-zero-initialized-in-bss)
+dhflags=(-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -108,7 +107,7 @@ while read -r addr src rest; do
             -ffunction-sections -S -o "cs/$base.s" "$path"
         sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$path" | tr ' ' '\n' | tr '=' ' ' |
             awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/$base.syms"
-        python3 -I "$root/tools/splitfuncs.py" --data=0x0808ad0c --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
+        python3 -I "$root/tools/splitfuncs.py" --data=0x080751ac --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
             "$link" "cs/$base.syms" > "cs/$base.split"
         "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"
         while read -r n o a; do
