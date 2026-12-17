@@ -101,8 +101,12 @@ struct FlexGPS {
     int hwStatusValid;
     int resetFlags;
     char pad1ac[0x1bc - 0x1ac];
-    int cfgUserVersion;
+    union {
+        int cfgUserVersion;
+        unsigned char *cfgBuf;
+    };
     int cfgUser;
+    int cfgLen;
 };
 
 extern struct FlexGPS g_FlexGPS __asm__("d_08092a90");
