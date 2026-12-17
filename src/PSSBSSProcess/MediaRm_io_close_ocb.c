@@ -24,7 +24,7 @@ int StarRec_PAL_MutexWait(void *m) __asm__("FUN_08046ca4");
 int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 
 int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct MediaRm_ocb *ocb) __asm__("FUN_081ff894");
-void a2dp_absvol_closed(void);
+void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_eof(struct MediaRm_dev *dev, int parked, int pid, int tid);
 
@@ -134,6 +134,6 @@ int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct Medi
     iofunc_notify_remove(ctp, dev->notify);
     rcvid = close_ocb(ctp, reserved, ocb);
     if (dev->buf->wring == 0 && *(unsigned short *)((char *)dev + 16) == 0)
-        a2dp_absvol_closed();
+        a2dp_absvol_car(dev->buf->gcfMsgMgr, 0x514);
     return rcvid;
 }

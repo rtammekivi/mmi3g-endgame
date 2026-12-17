@@ -271,10 +271,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   Bluetooth is the car's source (from its last play until its stop or the reader's close). It ends at the car's
   pause (also the pause of a source change), stop and the reader's close, so the volume of another source does not
   go to the phone or come from it. A SetAbsoluteVolume while not streaming leaves the car's volume and answers with
-  it. All of it changes under the stack lock; the car's play, pause and stop are passed from the devctl to the GCF
-  message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`), because the devctl runs with the device's
+  it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
+  the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
+  a stop, so they take effect in the order they came), because the handlers run with the device's
   attribute lock held and the stack's worker holds the stack lock while it waits for the play thread, which takes
-  the attribute lock to answer a parked read. The state hangs off
+  the attribute lock to answer a parked read. The phone's play state comes from
+  `MediaRm_GcfMsgMgr_Event_MediaStateCB` (`a2dp_absvol_phone`). The state hangs off
   the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags and
   the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),

@@ -11,7 +11,9 @@ struct resmgr_context {
 struct MediaRm_dev;
 
 struct MediaRm_buf {
-    char pad0[0x21c];
+    char pad0[0xc];
+    void *gcfMsgMgr;
+    char pad10[0x21c - 0x10];
     int state;
     char pad220[0x22c - 0x220];
     struct MediaRm_dev *dev;
