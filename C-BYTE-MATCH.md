@@ -438,6 +438,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r10,r7` before each) where ours reloads it from the pool per call is an inline parameter passed that constant
     (`PDI_Decode(..., 0x800, ...)` with `size` in the calls): a non-`const` parameter keeps its own pseudo. Fields
     loaded ahead of the inline's first tests are locals initialised from them at its top (PDI_ParseLines).
+  - One callee-saved register holding a different variable in each phase of a function (`ret` in a receive loop,
+    the dequeued command in the next loop, the index in the last) is one inlined helper per phase with its own
+    locals; declaration orders and shared variables stay off by a register (bt_coreRun, 457 to 0 halfwords).
+  - Frame addresses (`mov r14,r5; add #28,r5`) set up before a block's first test and used as pointers later are an
+    inline helper's out-parameters, and that test is inside the helper (bt_muxRxCmd's frame parse with its length
+    check). The parameter order follows the order the addresses are set up.
+  - A parameter copy (`mov r8,r10`) made on one branch whose uses in that branch's extended block still read the
+    original register is the same inline-parameter copy: cse canonicalises it to the older register, so only uses
+    past a join show the copy (bt_muxRxCmd's PN command helper).
   - An address-taken local the original loads ahead of a final `a && b` test (in the first test's delay slot) and
     stores in its body is an inline's argument: `putRx(m, rx, buf, len)` with both tests inside. Written in place,
     no dummy or flag reached it, and the dummies that came close were stale once the inline was in
@@ -455,6 +464,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   spellings. A step repeated at the loop bottom before the test (`n--; p++; cmp/pl` at entry and again before the
   back branch) is the step in the `for` header, `for (n--, p++; n > 0; n--, p++)`, not `n--; p++; if (n < 1) break;`
   inside `for (;;)` (PDI_ParseLines).
+- **Unsigned clamp without `extu`**: `mov.w @r3,r2; cmp/hi #127; bf; mov #127,r2; mov.w r2,@r3` on a field is
+  `short v = c->mtu; if (v < 0 || v > 127) v = 127; c->mtu = v;` (fold makes the range test unsigned). As a
+  one-armed `if` cse skips the block and keeps the struct pointer for a following call; the ternary `x > 127 ?
+  127 : x` builds a diamond and ours recomputed the pointer, and a conditional store reloaded it (bt_muxRxCmd, 32
+  to 0).
+- **`mul.l` against `mulu.w` for a `ushort` index**: `&g.conn[g.idx]` gives `mulu.w` with its own `mov #28`, while
+  field accesses `g.conn[g.idx].f` that share one `mov #28` give `extu.w` and `mul.l`; a `conn` pointer local for
+  some fields and indexed accesses for others reproduces a mix (bt_coreRun).
 - **Case ranges in a byte test**: `cmp/ge K; bf ok; cmp/gt K+1; bf hit; add #-L; cmp/hi #M; bt ok` on an `extu.b`
   value is a `switch` with consecutive labels (`case 0xc0: case 0xc1: case 0xf5: ... case 0xff:`), which GCC merges
   into ranges. A case that jumps past the default's flag test straight to its store repeats that store in its own
@@ -2167,6 +2184,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   union contains, so a pointer load the original hoists above an `int` store sits after it in ours when the union
   also holds that pointer type. Write the overlapping member as plain fields and reach the other view through a
   cast pointer (capture start's stats against its notifier, `nv_capture.cc`, 25 to 15).
+- **An array modelled inside a header union**: a load through a member of an anonymous union conflicts with every
+  store into the containing global, so ours reloads a table's pointer (`mov.l @r4,r4`) after a `short` store
+  through it where the original reuses it. A file-local non-union view of the same symbol with the real nesting
+  (`mux[m].dlc[j]` for btstack.h's union `dlc[m][j]`) fixes it, and GCC still folds `m * 0x760 + j * 16` into
+  `(m * 118 + j) << 4` (bt_muxRxCmd).
+- **Stores swapped by sched2**: a store to a `void *` field of a local event struct and one through an `unsigned
+  char *` field of a packet have different alias sets, so the scheduler may swap them; giving the event field the
+  same pointer type keeps the source order (bt_coreRun's `ev.p`).
 - **One field in alias set 0**: when a stack struct's stores sit in the wrong order against neighbouring loads, a
   union around the whole struct can order all its stores too strictly. Wrapping only the one field
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
