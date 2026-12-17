@@ -989,10 +989,11 @@ they wait for a separate agent with a fresh approach.
   (`p->e[i].b`). MP4 (libisomediafile) track helpers (`mp4_track_*.cc`): an unused stack slot is reproduced with an
   unused local and `__asm__("" : : "m"(x))` after the call.
   The library is err/goto-bail C; split parameter checks (`if (!t) return -2; if (!a) return -2;`) give the branchy
-  form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_0812d2c0`
-  (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it (`(a == 0) &
-  (b == 0)`, `int`/`u32` `z`, `z &= !b`, an `else` arm instead of `goto mdat` and split parameter tests don't
-  keep the `and`), and it keeps `t` in r8 and `n` in r9, ours the other way round;
+  form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order.
+  `mp4_track_add_udta.cc` (`FUN_0812d2c0`, 352B): matches with the sibling `-fno-optimize-sibling-calls -fno-strict-aliasing`
+  flags (dropping `-fno-regmove` and the 3 old asms); `z = !a && !b; __asm__("" : "+r" (z) : : "r1");` keeps
+  `and r6,r5; tst r5,r5` uncombined and bumps `r1`'s `regrename` tick so `!b` takes `r6`, `t->udta` takes `r7`, and
+  `t->add_atom` takes `r4`.
   `mp4_open.cc` and `mp4_open_avc.cc` take their a/b parameter registers from a volatile `__asm__ ("" : : "r" (b))`
   after `init(0)`; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`

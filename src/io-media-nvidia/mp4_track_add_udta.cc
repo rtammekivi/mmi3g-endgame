@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-optimize-sibling-calls -fno-strict-aliasing */
 /* asmtree-syms: __udivdi3_i4=0x08045bac */
 typedef unsigned u32;
 typedef unsigned long long u64;
@@ -95,14 +95,13 @@ int mp4_track_add_udta(Mp4Track *t, void *a, u32 b, int n, u64 v) __asm__("FUN_0
 int mp4_track_add_udta(Mp4Track *t, void *a, u32 b, int n, u64 v)
 {
     int err = 0;
-    __asm__ ("" : "+r" (err));
     Mp4Udta *udta;
     Mp4UdtaRec *rec;
     bool z;
 
     if (!t || n < 0 || n > 1)
         goto bad;
-    z = !a && !b;
+    z = !a && !b; __asm__("" : "+r" (z) : : "r1");
     if (z && n == 1) {
         if (v == 0)
             goto bad;
@@ -132,7 +131,6 @@ int mp4_track_add_udta(Mp4Track *t, void *a, u32 b, int n, u64 v)
 mdat:
     {
         void *mdat = t->moov->mdat;
-        __asm__ volatile ("" : : "r" (t));
         Mp4Mdia *mdia;
         Mp4Minf *minf;
         if (!mdat)
@@ -146,7 +144,6 @@ mdat:
         if (minf->mdat)
             goto bail;
         minf->mdat = mdat;
-        __asm__ volatile ("" : : "r" (mdat));
         if (!minf->mdat_set)
             minf->mdat_set = 1;
     }
