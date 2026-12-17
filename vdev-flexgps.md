@@ -127,14 +127,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- libc: every member builds from source except `_iofunc_lock.c` (`0x0807be00`), whose functions all match but
-  `_iofunc_lock_scoid` (176 of 240). There the original keeps `pl` and `cl` (both address-taken) in their stack
-  slots across the scan loop; ours has loop.c's `load_mems` hoist both into registers and store them at the exit
-  (`-dL`: `Hoisted regno ... r/w`). The original also skips the `cl == NULL` test after a `break` (only the
-  exhausted loop reaches `_iofunc_lock_add(&pl, ...)`), so the 6.3.2 source differs from openQNX's. A `goto` loop
-  in the original's rotated shape (`goto test; scan: ...; test: if (cl) goto scan;`) keeps both in memory and gets
-  158; a `for` with `goto found` and the add after the loop changes the whole register allocation (227). No
-  2.95 flag changes it.
+- libc: every member builds from source.
 
 ## Parked
 
