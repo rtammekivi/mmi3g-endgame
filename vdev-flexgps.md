@@ -169,10 +169,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   messages (`d_08080bf6`/`d_08080bfa`) and the PPLMG writes inline over one `buf[256]`, a separate `w` for the write
   results, `n` as the FIONREAD target, `return ret == 0 ? 0 : -1;`. Left: callee-saved register choices from the
   first call on. Tried static helpers per message (737), a `switch` on the reset kind (764) and a swap sweep.
-- `FUN_08047ae0` (`initFlexGPS`, `park/initFlexGPS.c`), 537 of 768: `(fd, setBootMode, resetCb, x160, cfg)`, the
-  state-reset block duplicated for mode 6 (`verX20 = 1`) and the rest (`verX20 = 2`), thread errors through
-  `s_08081820`/`s_08081854`/`s_08081894`. Tried a static helper for the duplicated block and a swap sweep (its gains
-  all reorder calls or stores).
 - `FUN_08041ee0` (`FlexGPS_UBX_TelegrammEmpfangen`), 361 of 1024: same size and block layout. It inlines
   `getCoreVersion` (static copy) and switches on it (`case 300: expLen = 60; hw.w[15] = 0;`, `304`, `500: model
   == 5 ? 72 : 64`, default 72 with the warning). It reuses one address-taken `tmp` for every call result (the
