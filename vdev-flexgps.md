@@ -145,15 +145,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
   differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
   an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.
-- `FUN_0804d3a0` (main, 3776 bytes), 1178 of 1904 (draft `src/vdev-flexgps/park/main.c`, not built; 32 bytes
-  long): same string order. It inlines static copies of `hb_process_started`/`hb_process_terminated`,
-  `hb_version`, `hb_exit` and usbPowerMonitor's `hb_get_info` over `_QNX_info` (`s_08085458`), and
-  proc_scriptlauncher's signal loop. Arm order: `if (*cfgName == 0) hb_error(...); else { fopen ... }`. The
-  version strings print as `for (i = 11; v[i] != NULL; i++)`; a pointer loop goes out of line. `FILE *cfg = NULL`
-  at its declaration spills `cfg` to the original's frame slot (`0xc0`, frame 200); `cfg = NULL;` after `hb_info`
-  keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
-  at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
-  off from that.
 - `FUN_08042940` (version query, `park/FlexGPS_GPS_VersionenAbfragen.c`), 131 of 448: inlines static
   `getCoreVersion`, the version request (`s_080804d4`) and the UBX config read (`s_080804f8`); `int v` with
   `if (v < 0) print; else {...} return ret;`, the `x7c == -2` arm first, the cfgVersion/`strncpy` tail duplicated

@@ -87,6 +87,7 @@
 0804c720 src/vdev-flexgps/FlexGPS_ParseOptions.c .rodata=0808522c
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
 0804d160 src/vdev-flexgps/ldc.c .rodata=080855f4
+0804d3a0 src/vdev-flexgps/main.c .rodata=08085750
 0804b000 src/vdev-flexgps/gpsSioOpen.c .rodata=08084608
 0804e260 src/vdev-flexgps/reopenDebugDevice.c .rodata=08086028
 0804e360 src/libcpp/delop.cpp -libcpp
