@@ -73,6 +73,7 @@
 0804be40 src/vdev-flexgps/GPS_ResetPinActivate.c .rodata=08084e80
 0804c020 src/vdev-flexgps/GPS_SetGPSBootMode.c .rodata=08084f70
 0804c160 src/vdev-flexgps/TimeAccess_GetTime.c
+0804c2c0 src/vdev-flexgps/TimeAccess_HiResTim.c .rodata=08084fe0
 0804c3e0 src/vdev-flexgps/TimeAccess_Info.c .rodata=08085000
 0804c4c0 src/vdev-flexgps/GPS_GetExt_GPSAntState.c .rodata=08085148
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
