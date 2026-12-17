@@ -1,20 +1,4 @@
-#include <string.h>
-#include "../navlibs-util/parser.h"
 #include "../navlibs-util/bitstream.h"
-
-int Parser::expect(const char *s)
-{
-    if (s) {
-        int n = strlen(s);
-        if (!compare(m_buf + m_pos, s, n)) {
-            m_pos += n;
-            skipDelims();
-            m_count++;
-            return 1;
-        }
-    }
-    return 0;
-}
 
 int bitRead(BitStream *s, unsigned *out, int n)
 {
