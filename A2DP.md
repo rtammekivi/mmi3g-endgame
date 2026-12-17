@@ -60,8 +60,8 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 - `CBTReconnect::updateReconnectLists` (`reconnect_update.cc`) takes the audio source off the reconnect lists
   after its reconnect failed 3 times while another service of that phone was connected: a phone with media audio
   switched off is there and says no, and stock only drops a task on an RFCOMM error. The count starts again with
-  another phone, a connected audio source or the drop; a failure with nothing of the phone connected does not
-  count. A lost link or the next start puts the task back. Each failed audio source reconnect is in the slog:
+  another connected phone's refusal, a connected audio source or the drop; a failure with nothing of the phone
+  connected does not count and leaves the count as it is. A lost link or the next start puts the task back. Each failed audio source reconnect is in the slog:
   `bt reconnect a2dp <address> error <result> present <0|1> refused <count>`.
 - The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2; `a2dp_aacSink`,
   set by `a2dp_addEndpoint` at start, since the endpoint lists belong to the stack's thread) and the service is

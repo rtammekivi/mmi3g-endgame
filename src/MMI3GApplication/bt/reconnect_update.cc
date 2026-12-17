@@ -40,15 +40,17 @@ void CBTReconnect::updateReconnectLists(const CHBString &address, const int &ser
         }
         if (service == ST_AUDIO_SOURCE && !success) {
             int present = m_presCtrl->isServiceConnected(address);
-            if (strcmp(refusedAddress, address.c_str()) != 0) {
-                strncpy(refusedAddress, address.c_str(), sizeof refusedAddress - 1);
-                refusedCount = 0;
+            int refused = 0;
+            if (present) {
+                if (strcmp(refusedAddress, address.c_str()) != 0) {
+                    strncpy(refusedAddress, address.c_str(), sizeof refusedAddress - 1);
+                    refusedCount = 0;
+                }
+                refused = ++refusedCount;
             }
-            if (present)
-                refusedCount++;
             slogf(10000, 2, "bt reconnect a2dp %s error %d present %d refused %d", address.c_str(), error, present,
-                  refusedCount);
-            if (refusedCount >= AUDIO_SOURCE_REFUSALS) {
+                  refused);
+            if (refused >= AUDIO_SOURCE_REFUSALS) {
                 refusedCount = 0;
                 mLists.deleteElement(address, ST_AUDIO_SOURCE);
             }
