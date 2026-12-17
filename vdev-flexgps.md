@@ -16,7 +16,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
 | NavLibs Sensors 4.14.0 (C++) | `0x0804e720`-`0x08059420` | asm |
-| NavLibs Util 1.40.4 (C++, `navlibs-util/`): string parser, bit reader, byte-order helpers, version, assert hook | `0x08059420`-`0x0805adc0`, the parked functions in asm | Harman's flags as C++ |
+| NavLibs Util 1.40.4 (C++, `navlibs-util/`): string parser, bit reader, byte-order helpers, version, assert hook | `0x08059420`-`0x0805adc0` | Harman's flags as C++ |
 | libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | `$GCC_3_4_4_SRC` with srv-drvflsh's runtime flags (`-supcxx`): the `.cc` files with `-ffunction-sections -fdata-sections`, `-drop=<section>` for what the original's `--gc-sections` removed |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
@@ -48,10 +48,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
-- NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
-  (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
-  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm function by asm label
-  (`FUN_0805a920`). Ghidra misses `compare` (`0x0805a3a0`), the
+- NavLibs Util's parser is split into `parser.cpp` (ends with `peekChar`), `parser-strings.cpp`
+  (`quoted`, `token`, `compare`, `expect`, built `-fno-builtin`, defining `skipDelims`/`skipToken` again as `inline`
+  for the copies it inlines), and `parser-pos.cpp` (takes the delimiter literal as `s_08089614`). Ghidra misses
+  `compare` (`0x0805a3a0`), the
   bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
   stream's init and ok (`0x0805a8e0`/`0x0805a900`), the decoder wrapper (`0x0805ab60`), the two `stricmp` copies
   (`0x0805ab80`/`0x0805abc0`), the hook setter (`0x0805ad00`) and the parser's default constructor pair
@@ -130,14 +130,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - libc: every member builds from source.
 
 ## Parked
-
-- NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
-  `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
-  `s->nbits = have + 7; have = s->nbits;`; the draft's order (`s->p++` first at the end of the body) puts `have`
-  in the original's r7. Left: `shift` and `s->p` swap r3/r0, and the constants 36/127 swap r8/r9. A sweep over the
-  orders of the refill block, the body's tail and the final stores (1584 builds) found nothing better; also tried
-  the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
 
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
 - `FUN_080468e0` (`doSelectRead`), 147 of 272: the original shares one `0x400` constant between the read size and
