@@ -2787,16 +2787,10 @@ they wait for a separate agent with a fresh approach.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dxva2_mbctrl.cc` (0x824ecc0, the 32-byte macroblock control record; 133 of 816
-  halfwords). Levers: the mb type tests and the switch read `pps->type` directly (a `short` local drops the
-  `extu.w`/`exts.w`), and the byte-1 bitfields are `unsigned short` (an `unsigned char` `type` narrows the load to
-  `mov.b`). Left: in the B_8x8 sub loop the original stores `c->p.ref` before loading `sp->shape` into r2, so
-  ifcvt hoists the `mov #1,r1`. Reading the shape first gets the hoist but schedules the load above the store.
-  Reading it after the store puts it in r1 and blocks the hoist. The loop constants also take other global
-  registers. The switch's empty default block lands after `case 0`, not after `case 34`; source label order and
-  explicit `case 1..31` don't move it. The `ri` byte copy renames differently. Ruled out: a switch for the
-  sub-shapes (it gives a decision tree), `int`/`~0xffff` masks, a `sh = j * 2` local, `v` declared earlier,
-  byte-pointer stores.
+- `nv_vp1_dxva2_mbctrl.cc` (0x824ecc0, 1632B): the `switch (pps->type)` only maps `-2, 35, 36, 64` to `c->type = 22`
+  (37..63 fall through to `default: break;`, matching the jump table and placing `default:` after `case 34:`);
+  writing `c->p.ref` before `register unsigned m __asm__("r11") = 0xffff0000; unsigned v = sp->shape & m; __asm__("" : "+r" (v));`
+  matches `v` in `r2`, the `mov #1,r1` crossjump hoist, and `r10..r14` (`#3`, `0xffff0000`, `0x08080000`, `104`, `0x5c0`) without `__builtin_expect`.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 94 of 704 halfwords after a statement-order sweep). Levers: the luma
   `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
   declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
