@@ -635,7 +635,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   is stored to the frame before the test in the firmware), 0x89b3cf4 (state load into `r0` before the pair copy), 0x89b4d04
   (`m_3c4` stored twice around a `mov.l @(r0,r8)` in the firmware, ours folds the offset), 0x89b5ddc (`movt` into the return value in the `bt.s` slot, ours takes r9 and pushes it),
   0x89b2324/0x89b3794 (not tried), 0x8363a3c, 0x8363a78,
-  0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before).
+  0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before), 0x89b21d8
+  (30 halfwords: the firmware computes `p+64`, then `add #36` and loads `@r1` in a delay slot, ours folds `add #100`; a preloaded
+  local, a sub-object accessor, a reference local and a reference to the field tried).
   Also parked: `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
   `&m_data[j]`, `base + r6` in the delay slot; struct, pointer and temporary spellings all keep the `j` address first).
 - iPod notes: a pointer to a member function is `{pfn, delta}` with the virtual bit in `pfn & 1`: spell it as raw
@@ -1096,7 +1098,7 @@ Parked:
 - `0911b388` (`audio/saListWrite.cc`): a list of `unsigned short` written as `const short &v = list[i]; opB(v);` (the temporary is the `mov.w r5,@r14` store ahead of the `exts.w`); `090d3410` (`audio/saWriteStrings.cc`) is `genlockedser3.py` output; the string-object static initializer 0x8363ec0 is in `audio/staticInitMixerName.cc`.
 - `090dcbe0` (`audio/saRead.cc`): the reader `FUN_086ffaec` returns `unsigned long long` into a 64-bit local, stored to an `unsigned` field after the lock check.
 - `0908a1d8` (`audio/saAttributeRequest.cc`): plain `int` members at 120-136 of the stub give both bases (`add #64` with `@(56)`/`@(60)`, `add #124` with `@(4)`...); no union is involved.
-- Parked: the 12 larger SA responders (`090f4260 091182bc 090d7094 0909d548 ...`: several `v == C` arms, message objects with constructor).
+- Parked: the 12 larger SA responders (`090f4260 091182bc 090d7094 0909d548 ...`: several `v == C` arms, message objects with constructor). `0907dc58` (xmlParser `GetNextToken`): one extra `extu.b` in the `(ch == '<') || (ch == '>') || (ch == '=')` test; `!= 0`, casts and `|` keep it or reorder the blocks. `0907ee54` (xmlParser `parseString`): the firmware calls `nChildNode()` once; with a local count only the block layout differs (GCC threads the `nc == 0` arm); `-fno-thread-jumps`, a `pure` attribute and `error = nc ? ...` tried. `09113f20` (traced sender): 2 halfwords, the firmware stores `m_4 = p` through `@(8,r14)` before the `mov.w` and the `jsr`, ours fills the delay slot with it; a volatile member, a reference local, `int op0` and statement orders tried. `0906cf98` (proxy response dispatcher): 14 halfwords, the firmware's attribute arms are `add #64,r2; mov r2,r5; add #48,r5; mov.l @r5,r5` where ours folds `add #112`; `p` in `r2` (register variable) fixed the rest; sub-object accessor, pointer and reference locals and a base class tried. `090854b4` (proxy handler): about 100 halfwords, `m_140` read as `mov.w 0x8c,r0; @(r0,r11)` (ours base plus offset), `d+84` unfolded in id `0x80000003`, the type spill before `bt.s`; the empty `case 0x80000000` stays in the table as `{ int unused = m.m_140; break; }`.
 - Untried: about 460 functions stay in asm in 0x9060000-0x9120000 (about 220 over 140 instructions; the trace-based SA writers with 9758/970c chains, 1000+ instruction switch handlers, the 84 enum-name returns calling `FUN_086fb7b4`, create-and-fill and byte-zero constructors at 0x9060xxx-0x9078xxx).
 ## Media leftovers, round 16 (mmi-med15)
 

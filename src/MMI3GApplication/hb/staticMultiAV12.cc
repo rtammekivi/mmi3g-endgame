@@ -2412,3 +2412,25 @@ void staticInit0906fe10(int initialize, int priority)
         cb08084e30(x0906fe10_0);
 }
 
+
+extern char x08609428_0[] __asm__("d_09ce30f4");
+extern char x08609428_1[] __asm__("s_095a5060");
+extern char x08609428_2[] __asm__("d_09ce30e8");
+extern char x08609428_3[] __asm__("FUN_086093f0");
+void staticInit08609428(int initialize, int priority) __asm__("FUN_08609428");
+
+void staticInit08609428(int initialize, int priority)
+{
+    int k = 0xffff;
+    int g = priority == k && initialize == 1;
+    if (int c = g)
+        cb08084e20(x08609428_0, x08609428_1);
+    if (int c = g)
+        cb0807c900(x08609428_2, x08609428_1, x08609428_3);
+    g = priority == k && initialize == 0;
+    if (int c = g)
+        cb0807c94c(x08609428_2);
+    if (int c = g)
+        cb08084e30(x08609428_0);
+}
+
