@@ -1157,8 +1157,6 @@ it scored nothing; it was not started this round.
   that assignment 218.
 
 - 08048b0c is a PLT-style jump stub, not C.
-- sVCardDyn_ExportCmd (080a4800, C in out/wip/ns4/a4800b.c, 932 insns both): 667 aligned lines differ; the original keeps `ret` in
-  r12 for the early returns (`register int ret __asm__("r12")`, 682 to 667) and a 0x10c frame where ours is 0x108.
 - sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned
   lines differ; the original holds m/c in r9/r13 and `ret = 1` in r11 across the whole function (ours folds it and spills c).
 - sDD_AnalyzeKey (0808f2f8, C in out/wip/ns4/f2f8b.c, 1074 insns both, single `ret = 1` at the top): 670 aligned lines differ;
