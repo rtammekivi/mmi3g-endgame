@@ -3651,3 +3651,5 @@ split src/MMI3GApplication/bt/CTelDevInitProxyMain.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneApiParked.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneOpResp.cc
 split src/MMI3GApplication/bt/CSGObjectAccessCfg.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneCallList.cc
+split src/MMI3GApplication/bt/CBthsPhoneBookReadLists.cc
