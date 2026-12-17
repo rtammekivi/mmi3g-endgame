@@ -593,15 +593,10 @@ they wait for a separate agent with a fresh approach.
   `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc (now in C), event
   routes (now in C), frame done and the probe (1221, moves across the switch) don't move. For frame done `fill`
   set by an `if`/`else` or a ternary gives 425 or more.
-- **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
-  puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
-  that and the `shld` tests. The read is `nv_ev_read` (`FUN_0819cb20`, 64-bit size and `unsigned long long *got`),
-  which gives the 0x250 frame and `&n` in r12, and `last` is `first + (size - first) / 188 * 188 - 188` (187 of
-  400 halfwords without pins, all after 0x80e93d4). Left: `&pcr` built as `mov r15,r9; add r5,r9` (one insn more, which shifts
-  the pool) where the original loads 0x240 into r9 and adds r15, and the backward loop starting from the `last`
-  loaded for `lim` where the original reloads it after the `lim` branch. Greedy hard-register occupation pins (r0
-  around the `lim` set, r3 around the `found` arm, r14 around `t.start = 0`) and a barrier after the `pcr` wrap take
-  it to 100. TS seek (`nv_ts_seek.cc`) needs
+- TS open (`nv_ts_open.cc`, `FUN_080e9260`): `-fno-strict-aliasing` (as in `nv_ts_src_probe.cc` and `nv_ts_seek.cc`),
+  `NV_FAILED` on every test, `last = first + (size - first) / 188 * 188 - 188`, and `unsigned long long lim;` assigned
+  in both arms of `if (s->i.last - s->i.first > 0x1cafc0) lim = s->i.last - 0x1cafc0; else lim = s->i.first;` (zero
+  pins/asms). TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
 - **Hard-parked.** Rounds h2, h4, h8, hp18, hp24, hp27, hp34. hp24, 442 (was 456): launder sweep, `key` x3. `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
@@ -1008,8 +1003,9 @@ they wait for a separate agent with a fresh approach.
   the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
   order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
   sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them; a
-  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't; hp23: the draft without its pins is 65, with `mp4_video_info.cc`'s `-fno-optimize-sibling-calls` 27; hp29: the virtual-base sweep, strict (57 without) or not, stays 27), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_0812ea20` (`park/mp4_rd_fill.cc`, `r->idx == r->count` 104 to 103: compare operand order and 64-bit maths
-  scheduling; 91 once the reader init left the file), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
+  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't; hp23: the draft without its pins is 65, with `mp4_video_info.cc`'s `-fno-optimize-sibling-calls` 27; hp29: the virtual-base sweep, strict (57 without) or not, stays 27).
+  `mp4_rd_fill.cc` (`FUN_0812ea20`): `-fno-strict-aliasing`, `u64 d = r->scale * dur / r->timescale;` before `mp4_media_find`, and `r->scale` on the left of all three 64-bit multiplies (`r->scale * (r->start + dur)`, `r->scale * dur`, `r->scale * r->start`).
+  `mp4_rd_read_prev.cc` (`FUN_0812f080`): `-fno-optimize-sibling-calls -fno-strict-aliasing` (as in `mp4_reader.cc`), `if (e) goto read;` inside `do { ... } while (f & 1);` so GCSE PRE duplicates `*flags` onto both loop-exit edges (`0x812f112` and `0x812f2a0`), and `first:` ordered before `if (dur)` so `regrename` picks `r10` in `first:` and `r3`/`r14`/`r2` in `if (dur)`.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is

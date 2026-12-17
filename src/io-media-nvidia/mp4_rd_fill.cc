@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: __udivdi3_i4=0x08045bac memcpy=0x0804524c */
 typedef unsigned u32;
 typedef unsigned long long u64;
@@ -97,6 +97,7 @@ int mp4_rd_fill(Mp4Rd *r)
     u64 dur;
     u64 t;
     u32 end;
+    u64 d;
     if (!s)
         goto out;
     for (;;) {
@@ -117,14 +118,13 @@ int mp4_rd_fill(Mp4Rd *r)
     e = mp4_media_find(r->media, t, &r->cur, 0, 0, 0);
     if (e)
         goto out;
-    r->end = (r->start + dur) * r->scale / r->timescale;
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
-    e = mp4_media_find(r->media, t + dur * r->scale / r->timescale, &end, 0, 0, 0);
+    r->end = r->scale * (r->start + dur) / r->timescale;
+    d = r->scale * dur / r->timescale;
+    e = mp4_media_find(r->media, t + d, &end, 0, 0, 0);
     if (e)
         goto out;
     r->nsamples = end - r->cur;
-    r->base = r->start * r->scale / r->timescale;
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    r->base = r->scale * r->start / r->timescale;
 out:
     return e;
 }
