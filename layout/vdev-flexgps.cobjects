@@ -38,6 +38,7 @@
 08046720 src/vdev-flexgps/FlexGPS_getPublicDrvState.c
 08046800 src/vdev-flexgps/FlexGPS_TestSuite.c .rodata=080825d0
 080468e0 src/vdev-flexgps/doSelectRead.c .rodata=08082664
+08046b00 src/vdev-flexgps/FlexGPS_RxTask.c .rodata=08082708
 080471c0 src/vdev-flexgps/SetFlexGPS_Managerstate_from_driver.c .rodata=080829f8
 080473c0 src/vdev-flexgps/FlexGPS_setUpdateBaudrate.c .rodata=08082b48
 08047480 src/vdev-flexgps/FlexGPSExtAntennaStateThread.c .rodata=08082bbc

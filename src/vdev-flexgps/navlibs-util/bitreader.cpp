@@ -19,7 +19,7 @@ BitReader::BitReader(const unsigned char *p)
 
 unsigned BitReader::read(int n)
 {
-    unsigned v;
+    unsigned long v;
     if (bitRead(&m_s, &v, n) < 0) {
         m_ok = 0;
         return 0;

@@ -108,7 +108,7 @@ void FlexGPS_RxTask(int mode)
             ts.tv_nsec = 16000000;
             nanosleep(&ts, NULL);
             if (ioctl(fd, FIONREAD, &n) == -1) {
-                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "Problem 2 $ERR: %d %d FD= %d AnzZeich %d", -1, errno, fd, n);
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "Problem 2 $ERR: %d %d FD= %d AnzZeich %d -> 0\n", -1, errno, fd, n);
                 n = 0;
             } else if (n <= 0) {
                 n = 1;
