@@ -1,0 +1,27 @@
+--- a/_iofunc_lock.c
++++ b/_iofunc_lock.c
+@@ -405,7 +405,10 @@
+     /*
+      *  Scan thru remaining locklist to find location for new request.
+      */
+-    for(pl = NULL;cl != NULL; pl = cl, cl = cl->next) {
++    for(pl = NULL; ; pl = cl, cl = cl->next) {
++        if(cl == NULL) {
++            return _iofunc_lock_add(&pl,scoid,type,start,end);
++        }
+         /*
+          *  If lock is owned by same process and overlaps, stop scan.
+          *  If more locks in range, skip to next.
+@@ -420,12 +423,6 @@
+             break;
+ 		}
+ 	}
+-	/*
+-	 *  Request is at end of list, so we can add the lock here.
+-	 */
+-	if(cl == NULL){
+-		return _iofunc_lock_add(&pl,scoid,type,start,end);
+-	}
+ 
+     /*
+      *  If we overlap & id's match

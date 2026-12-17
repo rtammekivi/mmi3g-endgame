@@ -118,10 +118,7 @@ export _auxv 08092da0 object 0
 export _pls 08092db8 object 0
 export _argc 08092de0 object 0
 export _emulator_callout 0808e270 object 0
-export _iofunc_lock 0807c700 function 0
-export _iofunc_lock_find 0807c760 function 0
 export _iofunc_sleepon_default 0808dd54 object 0
-export _iofunc_unlock_scoid 0807c300 function 0
 export _key_count 0808dc4c object 0
 export _key_destructor 0808dc50 object 0
 export _key_mutex 0808dc54 object 0

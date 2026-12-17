@@ -478,6 +478,7 @@
 0807b7c0 $OPENQNX/trunk/lib/c/ansi/xstold.c .rodata=0808bc40 -libc -patch=xstold
 0807ba40 $OPENQNX/trunk/lib/c/ansi/xstopfx.c -libc -patch=xstopfx
 0807bba0 $OPENQNX/trunk/lib/c/ansi/xstoxflt.c .rodata=0808bc60 -libc -patch=xstoxflt
+0807be00 $OPENQNX/trunk/lib/c/iofunc/_iofunc_lock.c -libc -patch=_iofunc_lock
 0807c800 $OPENQNX/trunk/lib/c/iofunc/_iofunc_open.c -libc
 0807ca40 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod.c -libc
 0807cb60 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown.c -libc
