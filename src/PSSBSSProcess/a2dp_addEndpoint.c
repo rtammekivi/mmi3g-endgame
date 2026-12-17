@@ -27,6 +27,8 @@ int a2dp_connRegister(int handle, int type, struct a2dp_ep *ep) __asm__("FUN_082
 
 int a2dp_addEndpoint(int type, struct a2dp_ep ep) __asm__("FUN_081d945c");
 
+int a2dp_aacSink = 0;
+
 int a2dp_addEndpoint(int type, struct a2dp_ep ep)
 {
     void *list = 0;
@@ -72,8 +74,11 @@ int a2dp_addEndpoint(int type, struct a2dp_ep ep)
                 ret = 13;
             else if (a2dp_connRegister(c->f4, type, e) != 0)
                 ret = 21;
-            else
+            else {
                 StarRec_LL_addLast(conns, c);
+                if (type == 0 && e->seid == 2)
+                    a2dp_aacSink = 1;
+            }
         }
     }
     } else

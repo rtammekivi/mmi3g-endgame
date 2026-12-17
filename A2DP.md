@@ -63,8 +63,9 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   another phone, a connected audio source or the drop; a failure with nothing of the phone connected does not
   count. A lost link or the next start puts the task back. Each failed audio source reconnect is in the slog:
   `bt reconnect a2dp <address> error <result> present <0|1> refused <count>`.
-- The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2) and the service
-  is the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
+- The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2; `a2dp_aacSink`,
+  set by `a2dp_addEndpoint` at start, since the endpoint lists belong to the stack's thread) and the service is
+  the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
   the configuration from `sMctrl_CalculateBestFeatureMatch` (MPEG-2 AAC LC, 44.1 before 48 kHz, stereo before
   mono, VBR if the phone has it, the phone's bit rate up to 256000; six bytes, the phone's capabilities against
   the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it connects again with SBC as before; a

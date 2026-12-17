@@ -59,19 +59,9 @@ int MCtrl_BssA2dpConfigure_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm_
 int MCtrl_BssA2dpStart_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822c118");
 int MCtrl_BssA2dpDisconnect_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822c7f0");
 unsigned int StarRec_PAL_strlen(const char *s) __asm__("FUN_080468d0");
-int StarRec_LL_getFirst(void *list, void *item) __asm__("FUN_080480fc");
-int StarRec_LL_getNext(void *list, void *item) __asm__("FUN_08047e5c");
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 
-struct a2dp_endpointConn {
-    int busy;
-    void *conn;
-    int type;
-    int seid;
-};
-
-extern void *a2dp_srcItems __asm__("d_083b8b68");
-extern void *a2dp_sinkItems __asm__("d_083b8b6c");
+extern int a2dp_aacSink;
 extern int a2dp_linkError;
 
 enum { CODEC_SBC = 0, CODEC_AAC = 2, SERVICE_A2DP_SOURCE = 2 };
@@ -213,18 +203,6 @@ static int sMctrl_CalculateBestFeatureMatch(struct MCtrl *m, struct MCtrl_inst *
             StarRec_PAL_sprintf(&pInstData->bestFeat[i * 2], fmt_hex2, best[i]);
     }
     return ret;
-}
-
-static int sMCtrl_HasAacEndpoint(void *items)
-{
-    struct a2dp_endpointConn *c = 0;
-
-    if (items != 0 && StarRec_LL_getFirst(items, &c) == 0)
-        do {
-            if (c->seid == CODEC_AAC)
-                return 1;
-        } while (StarRec_LL_getNext(items, &c) == 0);
-    return 0;
 }
 
 static int sMCtrl_A2dpOpen(struct MCtrl *m, struct MCtrl_inst *pInst, int codec)
@@ -424,8 +402,7 @@ static int sMCtrl_Connect(struct MCtrl *m, const char *BTAddress, const char *pS
                 int step = 1;
                 int reached = 1;
 
-                if (svcType == SERVICE_A2DP_SOURCE &&
-                    (sMCtrl_HasAacEndpoint(a2dp_srcItems) || sMCtrl_HasAacEndpoint(a2dp_sinkItems))) {
+                if (svcType == SERVICE_A2DP_SOURCE && a2dp_aacSink) {
                     step = sMCtrl_A2dpOpen(m, pInst, CODEC_AAC);
                     reached = step != 1 || a2dp_linkError == 0;
                 }
