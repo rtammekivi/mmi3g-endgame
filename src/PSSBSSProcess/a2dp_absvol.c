@@ -8,6 +8,7 @@ struct a2dp_absvol {
     int label;
     int vol;
     int streaming;
+    int car;
     int pending;
     struct avrcp *self;
     char *dest;
@@ -31,7 +32,9 @@ int avctp_vendor(struct avctp *c, struct avctp_req *r, unsigned char pdu, unsign
 int a2dp_absvol_register(struct avctp *c, unsigned char label);
 int a2dp_absvol_set(int v);
 void a2dp_absvol_init(void *dev);
-void a2dp_absvol_stream(int on);
+void a2dp_absvol_car(unsigned int dcmd);
+void a2dp_absvol_closed(void);
+void a2dp_absvol_phone(int state);
 int a2dp_absvol_gcfInit(struct avrcp *self);
 
 static const char str_register[] = "BSS_AVRCP_RegisterAbsoluteVolume";
@@ -120,25 +123,66 @@ int a2dp_absvol_set(int v)
 
     if (a == 0)
         return -1;
+    if (!a->streaming)
+        return a->vol;
     a->vol = v;
-    if (a->streaming)
-        absvol_event(a, v);
+    absvol_event(a, v);
     return v;
 }
 
-void a2dp_absvol_stream(int on)
+static void absvol_stream(struct a2dp_absvol *a, int on)
 {
-    struct a2dp_absvol *a = absvol_get();
-
-    if (a == 0 || a->streaming == on)
+    if (a->streaming == on)
         return;
     a->streaming = on;
-    if (on) {
-        bss_lock();
+    if (on)
         absvol_changed(a);
-        bss_unlock();
-        BSS_NotifyEvm();
+}
+
+void a2dp_absvol_car(unsigned int dcmd)
+{
+    struct a2dp_absvol *a;
+
+    bss_lock();
+    a = absvol_get();
+    if (a != 0) {
+        if (dcmd == 0x50a || dcmd == 0x50d) {
+            a->car = 1;
+            absvol_stream(a, 1);
+        } else if (dcmd == 0x50c)
+            absvol_stream(a, 0);
+        else if (dcmd == 0x514) {
+            a->car = 0;
+            absvol_stream(a, 0);
+        }
     }
+    bss_unlock();
+    BSS_NotifyEvm();
+}
+
+void a2dp_absvol_closed(void)
+{
+    struct a2dp_absvol *a;
+
+    bss_lock();
+    a = absvol_get();
+    if (a != 0) {
+        a->car = 0;
+        absvol_stream(a, 0);
+    }
+    bss_unlock();
+}
+
+void a2dp_absvol_phone(int state)
+{
+    struct a2dp_absvol *a;
+
+    bss_lock();
+    a = absvol_get();
+    if (a != 0 && a->car && state == 1)
+        absvol_stream(a, 1);
+    bss_unlock();
+    BSS_NotifyEvm();
 }
 
 static int absvol_respond(struct avrcp *self, void *req, const char *error, const char *reason)

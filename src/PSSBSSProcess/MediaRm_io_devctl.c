@@ -82,7 +82,7 @@ int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *valu
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
-void a2dp_absvol_stream(int on);
+void a2dp_absvol_car(unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_write(const char *line, int n);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
@@ -297,10 +297,8 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 else if (MediaRm_SendCommand(m, msg->i.dcmd) != 0)
                     status = 14;
                 a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 0, status, line));
-                if (msg->i.dcmd == 0x50a || msg->i.dcmd == 0x50d)
-                    a2dp_absvol_stream(1);
-                else if (msg->i.dcmd == 0x50c || msg->i.dcmd == 0x514)
-                    a2dp_absvol_stream(0);
+                if (status == 0)
+                    a2dp_absvol_car(msg->i.dcmd);
             }
             break;
         case 0x400405c8:
