@@ -43,7 +43,12 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   with a failure and the audio source is still there without AVRCP. Until AVRCP is up, play, skip and track info
   answer 89 in the stack.
 - The stack's SDP record says AVRCP 1.4 with the amplifier category, so phones send metadata and use absolute volume.
-- `history_event.c` keeps A2DP and AVRCP out of the connection history.
+- `history_event.c` keeps A2DP and AVRCP out of the connection history, and `db_load` drops such entries from the
+  device list file, which holds the history (`history_dropMedia`, trace `hist`). MMI3GApplication fills its
+  reconnect lists from the history at start (`responseGetConnectionHistory`; list 1 is the audio source) and would
+  open A2DP itself, and the car's own connect only offers SBC. Card `09e7ec3f07`, the first on the stock
+  `/addr_ul/bss.ddb` again: the car opened A2DP at start (`gapconn 0 1 A2DP_SOURCE` with no `conn48` before it) and
+  the session was SBC; on every earlier log the phone opened it and it was AAC.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
 
 ## Source
@@ -68,8 +73,13 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   holds keep working for devctls until MME closes them.
 - The stream ends with the link: when the connection state leaves 1, MediaRm answers the parked read with 0 bytes
   (`MediaRm_EndParked`), and a read on an empty ring without the link returns 0 at once (trace `eof`). io-media's
-  reader takes 0 bytes as the end of the stream (`bt src end of stream`) and is free for the stop command that MME's
-  eject sends 2-4 s later. The stop (`nv_file_audio_play_stop` → `nv_src_send`) waits for the reader thread without
+  reader takes 0 bytes as the end of the stream (`bt src end of stream`, stock "Bluetooth device has stopped
+  streaming") and is free for the stop command that MME's eject sends 2-4 s later. The 0-byte answer is the stock
+  stack's own: its `MediaRm_ReplyPending` answers the parked read on every ring notify, also the one
+  `MediaRm_RingFlush` sends when `a2dp_audioClose` runs (released, aborted, closed and suspended). Main keeps the
+  read parked while the ring is empty so that a pause on the phone (suspend) does not end the track, which had
+  taken the answer away for a lost link too. Stock io-media has no read timeout and no end-of-stream call at stop
+  (3G+ has both). The stop (`nv_file_audio_play_stop` → `nv_src_send`) waits for the reader thread without
   a timeout; on card `09e7ec3f07` the reader stayed in the parked read after the phone closed A2DP during play,
   io-media never answered again and Android Auto had neither picture nor sound until the restart.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
@@ -280,11 +290,15 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Card `09e7ec3f07`, after the phone closed A2DP during play (the io-media hang under Source): the HMI's
   `BluetoothDefaultListener#updateTrustedDevices` ran 25-40 times a second until the restart, PSSBSSProcess took
   about 20 % and MMI3GApplication about 40 % of the CPU, the phone's HFP connect 13 s later was rejected
-  (`gaprej 0 6 HFPGW`) and nothing reconnected. The CPU totals put the start near the link loss, not at boot. The
-  a2dp trace has no line for it. Not traced: a link loss on a card with the stream end, with the GCF trace on
-  (`/HBpersistence/pss_monitor`) if the updates still run.
-- No `A2DP_SINK` reconnect list in `CBluetoothPresCtrl`: after an ignition cycle A2DP comes back only if the phone
-  reconnects it.
+  (`gaprej 0 6 HFPGW`) and nothing reconnected. The a2dp trace has no line for it. Candidate:
+  `responseGetConnectionHistory` asks the stack to remove a history entry of a device that is not paired, asks for
+  the history again and publishes the trusted devices on every answer; an entry the stack cannot remove (it
+  matches address and service name exactly) keeps that going. The stock device list file may hold such entries
+  from the A2DP cards before `history_event.c` kept them out; `db_load` drops those now. Not traced: the `hist` line
+  at start (kept, dropped), the file itself, a link loss on a card with the stream end, and the GCF trace (`/HBpersistence/pss_monitor`) if the
+  updates still run.
+- After an ignition cycle A2DP comes back only if the phone reconnects it: the car's reconnect list for the audio
+  source stays empty on purpose (Connect) until its own connect can configure AAC.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
   disconnect while playing.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
@@ -307,6 +321,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `connstate` | AVRCP state, handle, up |
 | `slot` | what MediaRm answers MME's slot check now: 1 the phone's media audio is up, 0 no device |
 | `eof` | a read ended with 0 bytes because the link is gone: 1 it was parked, pid, tid of the reader |
+| `hist` | the connection history after the device list file was loaded: entries kept, A2DP and AVRCP entries dropped |
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
