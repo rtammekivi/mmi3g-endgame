@@ -1,5 +1,6 @@
 /* asmtree-cflags: -O2 -fdelayed-branch -fno-reorder-blocks -falign-jumps=1 -falign-labels=1 -falign-loops=1 -falign-functions=1 */
 extern const char service_sdap[] __asm__("s_08385ac4");
+extern int a2dp_connectFailed;
 
 int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804816c");
 int device_connected(unsigned device) __asm__("FUN_081e0af4");
@@ -24,7 +25,8 @@ void history_event(unsigned *event)
             history_add_entry(event[1], service);
         break;
     case 0x24:
-        device_disconnected(event[1]);
+        if (!a2dp_connectFailed)
+            device_disconnected(event[1]);
         break;
     default:
         return;

@@ -63,9 +63,10 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   mono, VBR if the phone has it, the phone's bit rate up to 256000; six bytes, the phone's capabilities against
   the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it connects again with SBC as before; a
   connection that got past its connect is disconnected first (the one stream slot), also when SBC is the one that
-  fails. No SBC try after an AAC connect that ended in a page timeout (reason 4): the phone is not there. The
-  failed AAC connect does not count the device's connections down (`a2dp_connEvent` sends the stack's
-  disconnected notification for a connect that never sent connected; stock does that for SBC too and it is left).
+  fails. No SBC try after an AAC connect that ended in a page timeout (reason 4): the phone is not there. A
+  failed connect does not count the device's connections down: `a2dp_connEvent` sends the stack's disconnected
+  notification for a connect that never sent connected, and stock counted it. The AAC one is not sent at all,
+  the SBC one is forwarded and `history_event` leaves the count alone for it.
   Media open then carries codec type 2 and MediaRm reports AAC as it does for a link the phone opened. Trace:
   `a2dpcodec <codec> <step that failed, 0 none> <AAC connect reason>`, `connfail <seid> <reason> <type>`. Not
   on the car yet; open there: a phone without AAC (whether SBC connects right after the failed AAC connect, or
