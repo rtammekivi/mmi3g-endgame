@@ -5866,3 +5866,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   being eliminated by `postreload`'s `reload_cse_regs_1`. Reconstructing the pre-reorder `switch` case order
   left-to-right by per-case byte match aligns both `reload` parity and `regrename` ticks (vdev-flexgps
   `flexgps_io_devctl`, 235 to 0).
+- **Large duplicated post-`if`/`else` block with identical registers is `bb-reorder` duplication, plus `move2add`
+  triggering on offset constants**: when two arms after a branch share ~80 bytes of identical code and registers, write
+  one shared block after `if (...) x = 1; else x = 2;` (which fits `bb-reorder`'s `copy_bb_p` `8 * uncond_jump_length`).
+  Ordering an earlier-offset field store (`+0x13c + 60`) ahead of a large-immediate store (`115200`) on a higher-offset
+  base (`+0x17c`) prevents the immediate from clobbering `r1` between the `0x17c` and `0x13c` offset loads, letting
+  `postreload`'s `move2add` fold `0x13c` into `add #-64, r6` (vdev-flexgps `initFlexGPS`, 537 to 0).
