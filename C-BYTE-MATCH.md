@@ -5829,3 +5829,25 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `haifa-sched.c`'s `rank_for_schedule`. Typing the struct fields `long` (matching `%ld` print formats) puts them in a
   distinct alias set, removing the anti-dependences so `INSN_LUID` keeps the field load first (vdev-flexgps
   `FlexGPS_RxTask`, 4 to 0).
+- **`-fno-builtin` and `PRED_CALL` around inlined helpers**: in GCC 3.4 `-O3`, builtin `strncmp`/`strlen` emit
+  `call_insn/u` (pure), which suppresses `predict.c`'s `PRED_CALL` and pulls an inlined callee's branch out of its
+  out-of-line position; compiling the unit with `-fno-builtin` restores normal calls and block layout
+  (vdev-flexgps `0805a420` `Parser::expect`).
+- **Output pointer type (`unsigned long *` vs `unsigned *`) under `-O3` strict aliasing**: on 32-bit SH-4,
+  `unsigned long` has a separate strict-aliasing set from `unsigned int`/`int`, so writing `*out = v` through an
+  `unsigned long *` lets `sched2` schedule `*out = v` ahead of `unsigned`/`int` struct field stores without forcing
+  reloads (vdev-flexgps `0805a920` `bitRead`).
+- **Nesting an upper-bound check inside a lower-bound `if`/`else`**: writing `if (c >= lo) { ... if (c > hi) return -1;
+  ... } else return -1;` instead of two sequential `if`s reverses the pre-reorder order of the two error exits, shifting
+  `regrename` ticks and register choices across the loop body (vdev-flexgps `0805a920` `bitRead`).
+- **Two-byte case-folding loops (`(d != 0) | (ca == 0)`)**: loading both bytes into `unsigned char` locals before
+  passing them through an inline `int` case-fold helper inside `for (;;) { ... if (d != 0 || ca == 0) break; }`
+  avoids the `r0` conflict on the folded pair and produces `(d != 0) | (ca == 0)` (`negc`/`movt`/`or`/`bt.s`) rather
+  than `(d == 0) & (ca != 0)` (vdev-flexgps `0805ab80`-`0805acc0` `stricmp`/`strnicmp`).
+- **Post-increment index loads (`i++; ch = src[i++];`)**: advancing an index step by step instead of `src[i + 1]` /
+  `i += 2` produces `@(r0,rBase)` indexed byte loads and matching register allocation (vdev-flexgps `0805aa40`
+  `rleDecode`).
+- **Stopping GCC 2.95 `loop.c` `load_mems` from hoisting address-taken locals**: moving a loop-exit check that calls a
+  helper taking `&local` (`if (cl == NULL) return fn(&pl, ...);`) inside `for (pl = NULL; ; ...)` places a `call_insn`
+  in the loop body, keeping `pl`/`cl` in stack slots and removing the post-loop null test (vdev-flexgps `0807c520`
+  `_iofunc_lock_scoid`).
