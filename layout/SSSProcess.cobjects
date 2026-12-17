@@ -203,6 +203,12 @@
 080f6098 src/SSSProcess/sAmxExOutputChannel_CbSetModeSwitchCb.c
 080f61c4 src/SSSProcess/AmxExOutChan_Release.c
 080f6228 src/SSSProcess/AmxExOutChan_SetMode.c
+080f63f8 src/SSSProcess/AudioMatrix_AddInputChannel.c
+080f656c src/SSSProcess/AudioMatrix_RemoveInputChannel.c
+080f66d8 src/SSSProcess/AudioMatrix_AddOutputChannel.c
+080f6898 src/SSSProcess/AudioMatrix_RemoveOutputChannel.c
+080f69f0 src/SSSProcess/AudioMatrix_AddExOutputChannel.c
+080f6b34 src/SSSProcess/AudioMatrix_RemoveExOutputChannel.c
 080f6c60 src/SSSProcess/AudioMatrix_StartMatrix.c
 080f6cd8 src/SSSProcess/AudioMatrix_StopMatrix.c
 080f6d4c src/SSSProcess/AudioMatrix_GetMatrixModeState.c
