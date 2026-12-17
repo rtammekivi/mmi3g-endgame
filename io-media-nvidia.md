@@ -2826,16 +2826,7 @@ they wait for a separate agent with a fresh approach.
   `stride * i + j` multiply order. The constructor's pointer-to-member table is two member arrays, `ops[16]` and
   `pred[14]` (the 4x4 intra prediction); one 30-entry array schedules `ops[15].a` too early.
 - The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
-  used2x2`: regrename's picks follow the store order. Parked in `park/`: **Hard-parked.** Rounds b26, m8, m9, m10, m11, hp6, hp20, hp23, hp29. `nv_gdc_mem.cc` (0x8255400 at 40 of 208
-  with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
-  `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93; m8, scored over the whole body: the draft was 36, and the request filled
-  `buf2, buf, idx, handle, used2, used, handle2, used2x2` gives 34, the best of the store orders a permutation
-  sweep reached; m9: `int used2x2`, a `"=z"` dummy before the stores and `used2` before `handle` give 29, and all
-  40320 orders of the eight stores after that are 29 or worse, so the order is not what is left: regrename's picks
-  in the head and around the `Submit`/`Free` calls are; m10: the original's `buf2` load takes r11 because `idx`
-  is dead by then (its `req.idx` store is block 5's first insn, in the `bra` slot); ours stores `idx` third, so
-  r11 is busy and `buf2` gets r7. `req.idx` first gives that slot but 50-54, and an empty asm before `Submit`
-  keeps the `g + 124` add behind the stores but `buf2` stays r7, 40; hp20: without the `"=z"` dummy and with `nv_gdc_mem_flush.cc`'s request order and call sequence (`size = 0` after `s->size = 0`) it is 30 (`out/wip/unpark-hp20/gm1.cc`): left the `g + 124` add issued before the request loads, `@(20,r9)` in r7 against r11, the `Alloc2` vptr in r11 against r0 and the success tail's load order; hp23: `gm1.cc` appended to `nv_gdc_mem_flush.cc` (its unit, `unsigned long used2x2`) 34; hp29: twins.py ranks the matched `nv_vp1_get.cc` (`CNvH264PredVP1::get`, 0.83, the same slot, request and vtable layout) first; its body ported verbatim without the `f` parameter is 128 (152 with its `"+r" (r)` asm): the original keeps a zero in r13 from entry and loads `out2` late, which only the draft's `size` local gives). Six
+  used2x2`: regrename's picks follow the store order. `nv_gdc_mem.cc` (`0x8255400`) matches cleanly with zero asms/pins once `he_slot::buf`/`buf2` are `unsigned char *` (matching `out`/`out2` TBAA) while `he_mem_req::buf`/`buf2` stay `void *` (separate alias set so `req.buf = s->buf` schedules right), with `req` stored in `idx, buf, buf2, used2, handle, used, handle2, used2x2` order and `size = 0` before `Free2`. Six
   large decode functions are left in asm.
 - Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,

@@ -16,20 +16,20 @@ struct he_mem {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual int Alloc(int *handle, void **buf, unsigned *size);
+    virtual int Alloc(int *handle, unsigned char **buf, unsigned *size);
     virtual int Free(int handle);
-    virtual int Alloc2(int *handle, void **buf, unsigned *size);
+    virtual int Alloc2(int *handle, unsigned char **buf, unsigned *size);
     virtual int Free2(int handle);
     virtual int Submit(he_mem_req *req);
 };
 
 struct he_slot {
-    void *buf;
+    unsigned char *buf;
     int handle;
     unsigned used;
     unsigned size;
     unsigned used2;
-    void *buf2;
+    unsigned char *buf2;
     int handle2;
     unsigned used2h;
     unsigned size2;
@@ -51,7 +51,6 @@ static inline int he_ok(int r)
     return r >= 0;
 }
 
-int he_gdc_mem_flush2(he_gdc *g) __asm__("FUN_08255360");
 int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char **out2)
 {
     he_slot *s = &g->slot[idx];
@@ -62,10 +61,9 @@ int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char
             if (idx > 1)
                 he_gdc_mem_flush2(g);
             he_mem_req req;
-            { int z_; __asm__ volatile ("" : "=z" (z_)); }
-            req.buf2 = s->buf2;
-            req.buf = s->buf;
             req.idx = idx;
+            req.buf = s->buf;
+            req.buf2 = s->buf2;
             req.used2 = s->used2;
             req.handle = s->handle;
             req.used = s->used;
@@ -83,20 +81,20 @@ int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char
         s->used2 = size;
         s->used = size;
         if (he_ok(r)) {
-            void *b;
+            unsigned char *b;
             r = g->mem->Alloc2(&s->handle2, &b, &s->size2);
             s->buf2 = b;
-            s->used2h = 0;
+            s->used2h = size;
             if ((unsigned)r >> 31) {
                 g->mem->Free(s->handle);
-                s->size = 0;
-                s->buf = 0;
+                s->size = size;
+                s->buf = (unsigned char *)size;
             }
         }
     }
     if (he_ok(r)) {
-        *out = (unsigned char *)s->buf + s->used;
-        *out2 = (unsigned char *)s->buf2 + s->used2h * 2;
+        *out = s->buf + s->used;
+        *out2 = s->buf2 + s->used2h * 2;
         return 0;
     }
     *out = 0;
