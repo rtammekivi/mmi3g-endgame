@@ -181,6 +181,9 @@ implements DSIBluetoothListener {
                 continue;
             }
             final boolean audioSourceConnected = array[i].getServiceType() == 1024 && array[i].getServiceActive() == 2 && !deviceAddressProfileMap.isAudioSourceConnected(array[i].getDeviceAddress());
+            if (!b && array[i].getServiceType() == 1024 && array[i].getServiceActive() != 2) {
+                this.audioProfileDevices.remove(array[i].getDeviceAddress());
+            }
             deviceAddressProfileMap.addProfile(array[i].getDeviceAddress(), array[i].getServiceType(), array[i].getServiceActive());
             if (audioSourceConnected && !b && !deviceAddressProfileMap.isAvrcpTargetConnected(array[i].getDeviceAddress())) {
                 this.checkAudioProfile(array[i].getDeviceAddress(), 1024, 2);

@@ -39,9 +39,10 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   HMI mask under AMI.
 - `BluetoothDefaultListener` connects AVRCP when the phone's audio source becomes active without it, through the
   stock `checkAudioProfile` (the one the profile commands' own updates leave out), so a link the phone opened is
-  followed up too; no timer. `ConnectAvrcpTarget2Command` repeats its request up to 3 times when the stack answers
-  with a failure and the audio source is still there without AVRCP. Until AVRCP is up, play, skip and track info
-  answer 89 in the stack.
+  followed up too; no timer. The address leaves `audioProfileDevices` when the audio source goes inactive, so a
+  later A2DP connection in the same boot gets AVRCP again. `ConnectAvrcpTarget2Command` repeats its request up to
+  3 times when the stack answers with a failure and the audio source is still there without AVRCP. Until AVRCP is
+  up, play, skip and track info answer 89 in the stack.
 - The stack's SDP record says AVRCP 1.4 with the amplifier category, so phones send metadata and use absolute volume.
 - `history_event.c` puts the phone's audio source (`A2DP_SOURCE`, the name the stack's connected notification
   carries for a link to the car's sink endpoints) into the connection history, which lives in the device list
