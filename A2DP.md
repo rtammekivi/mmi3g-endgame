@@ -52,6 +52,10 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   profiles, A2DP included. The stock connect only offers SBC (`sMCtrl_Connect` state 6, codec type 0): card
   `09e7ec3f07`, paired in that boot, `gapconn 0 1 A2DP_SOURCE` with no `conn48` before it, SBC. Every earlier
   log has the phone opening A2DP, and AAC.
+- `CReconnectListHandler::fetchReconnectingServices` counts list 1 too (`reconnecting_services.cc`). Stock left
+  it out, and `startReconnectTimer` stops reconnecting and empties every list when that mask is empty: the audio
+  source was only tried while a phone service was still waiting, not once HFP was up and not after a loss of
+  A2DP alone. The reconnect indicator now also stays on while only the audio source is waiting.
 - The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2) and the service
   is the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
   the configuration from `sMctrl_CalculateBestFeatureMatch` (MPEG-2 AAC LC, 44.1 before 48 kHz, stereo before
