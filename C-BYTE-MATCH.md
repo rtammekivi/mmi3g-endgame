@@ -693,6 +693,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   it: `case 0: if (resp.result != 0) ret = 0;` with `ret` already 0 there, which cse2 then deletes. The single-use
   temp of the other struct is still merged, so that struct gains refs and ranks higher in global allocation
   (DD_PhoneRegisterEvents_Call; `-fno-rerun-cse-after-loop` gives the same copy but changes the matched neighbours).
+- **Byte slots early, int slots late (SH, GCC 3.4)**: an address-taken `char`/`short` local or inline parameter
+  gets its frame slot during expansion, in source order with the arrays, because PROMOTE_MODE widens it and
+  ADDRESSOF needs the declared mode; an address-taken `int` waits for purge_addressof and lands above all of them.
+  A byte slot in that late group is a reference temporary: `void sendByte(const char &c) { send(&c, 1); }` called
+  with a constant, interleaved with the `int` ones in call order (AtmelGpsUpdate `run`).
+- **Base-class member initializers pick the constant registers**: when a derived constructor's `-1`/`0` stores take
+  different registers, moving the base members' initialization into an inline base constructor
+  (`GpsUpdate() : m_result(-1), m_dbg(0), m_adapter(0) {}`) changes their expansion order (AtmelGpsUpdate C1/C2).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
   Address-taken scalars and small structs get their slots in purge_addressof, before reload's spill slots, so a
@@ -4309,6 +4317,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     where ours takes r4 is last in the source: `if (nbytes > 0) { ... } else _IO_SET_READ_NBYTES(ctp, 0);` matched
     where the `nbytes <= 0` arm first did not. Reload's register choice follows insn order, so the arm order moves
     it although the block layout stays the same (vdev-flexgps `io_read`).
+  - A clamp that tests `cmp/gt` against `max - 1` and jumps with the constant in the `bt.s` slot to the code after
+    its `> 0` test (the clamped value is known positive) is `if (n > 54) len = 55; else len = n;` into a `short`;
+    `len = n > 54 ? 55 : n` and `len = n; if (...)` compare against 55 and test both paths (RX task draft, 13 to 4).
   - A stack-argument pop deferred past a following struct assignment to the next branch's delay slot: the assignment
     sat in an inner block through a pointer, `{ T *d = &g.x; *d = *u; }`; a plain `g.x = *u` flushes the pop before
     the copy (FlexGPS_startUpdate).
