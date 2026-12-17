@@ -381,7 +381,7 @@ public:
     virtual int frameLengthOk();
     virtual void otherReceived(int reason, const unsigned char *data, unsigned int len);
 
-    void decode(unsigned char c) __asm__("FUN_08054680");
+    void decode(unsigned char c);
     int getPlainData(unsigned short *data);
     void setPlainMode(int on);
     void reset();

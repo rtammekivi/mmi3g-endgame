@@ -105,7 +105,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   two empty functions at `0x08054240`/`0x08054260` that nothing references (no pool word or vtable slot holds
   their address). A C run for `0x080541e0`-`0x08054280` has to emit the three UbxGps functions without the
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
-  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `Sensors::AtmelGpsUpdate` (`0x08056e80`-`0x080593c0`, all asm; the adapter models it as `GpsUpdater` in
   `navlibs.h` and binds its constructor by an `export` line): the firmware updater for the ATR062x receivers, the
@@ -231,11 +231,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   the six count zero stores ahead of the loop (720 builds) gave 480 to 445 with `m_satQ7` first and `m_satQ5`
   ahead of `m_satQ3`/`m_satQ4`; the five count tests in other orders get 441 (the original tests them in source order, `> 0` to `== 7`),
   and the frame stays 8 bytes larger in all of them.
-- `FUN_08054680` (`GpsStreamDecoder::decode`), 168 of 736 (draft `src/vdev-flexgps/park/GpsStreamDecoder_decode.cpp`,
-  not built; it heads `GpsStreamDecoder.cpp`'s unit, which then needs `-fno-unit-at-a-time`): the jump table and
-  block layout match with the cases in order 0-10, `m_plainMode` `unsigned short`, the `<=` arms first (plain-mode
-  store, UBX payload store) and the NMEA end test written as one `||` chain with an empty then-arm. What is left is
-  regrename's register choice per case (the original's `c` reloads and field addresses in r8/r10, `this + 21` built
-  in r4 itself); `-fno-rename-registers` gives 433. A greedy case-order sweep got 136 with an unnatural order
-  (regrename's ticks follow the pre-reorder block order); statement swaps found nothing that keeps each store on
-  its side of the calls. The file flags (gcse, cse, scheduling, if-conversion, reorder) are no better.
