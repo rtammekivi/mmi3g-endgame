@@ -5540,3 +5540,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `dest_uid` from the post-`if` join; a later far `switch` default then redirects forward to `case 0/1`'s `bra` instead
   of backward to `e->status == 2`'s `bra`, and `dbr` steals `mov #1,r11` into `bra`'s slot (PSSBSSProcess
   `sPDIPropertyEventComposeFunc`).
+- **Dead scalar write keeping a `BARRIER` through `09.loop`, and 3-case `switch` median fold (GCC 3.4.4 `-Os -fno-gcse`)**:
+  a non-empty dead scalar write in an early-exit arm (`else if (cond) { i = 0; } else { ... }`) survives `04.jump` and
+  `09.loop`, keeping `bf Lbody; bra Lret; BARRIER` before the following loop so `loop.c` hoists loop-exit blocks after
+  that barrier instead of an earlier one; `19.life` then deletes the dead write and `dbr` steals the target's first
+  instruction (`mov #0,r11`) into `bf`'s annulled slot leaving `bra Lret; nop`. A 3-case `switch` on an `unsigned int`
+  (`case 0: A; case 1: B; case 2: B; default: B;`) emits `cmp/eq #1; bt; mov #1,r1; cmp/hs r1,r0; bf.s` even after
+  `case 2` folds into `default`, whereas a 2-case `switch` (`0, 1`) collapses to `tst r0,r0`. Returning `int` vs `void`
+  on an extern callee can also switch the call register between `r0` and `r1` (PSSBSSProcess `smlp_Process`).
