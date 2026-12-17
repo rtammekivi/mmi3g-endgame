@@ -5872,3 +5872,18 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   Ordering an earlier-offset field store (`+0x13c + 60`) ahead of a large-immediate store (`115200`) on a higher-offset
   base (`+0x17c`) prevents the immediate from clobbering `r1` between the `0x17c` and `0x13c` offset loads, letting
   `postreload`'s `move2add` fold `0x13c` into `add #-64, r6` (vdev-flexgps `initFlexGPS`, 537 to 0).
+- **Pre-reorder `if`/`else` nesting depth from `regrename` LRU swaps (GCC 3.4.4)**: when two cold blocks or a cold error
+  block and a post-branch tail use each other's exact `regrename` register sets, swap their pre-reorder CFG order by
+  adjusting `if (p != NULL) { ... } else { err(); return -1; } tail;` nesting (`tail` after the `else` visits `else`
+  before `tail` in `30.rnreg`). Wrapping a local guard (`if (cb != NULL) { ... } else { err(); return -1; }`) around
+  only its dependent statements rather than the rest of the function puts its error block immediately after those
+  statements in `30.rnreg` (vdev-flexgps `FlexGPS_Reset`, 653 to 0).
+- **Disabling `PRED_CONST_RETURN`, avoiding post-`if` global reloads, and blocking `06.cse` across `else` (GCC 3.4.4)**:
+  - Writing `ret = 3; return ret;` instead of `return 3;` avoids `predict.c`'s `PRED_CONST_RETURN` (95% not taken), so
+    `PRED_CALL` (70% vs 30%) controls which arm `bb-reorder` keeps inline.
+  - Assigning `g = expr; if (cond) g = 0;` instead of `if (cond) g = 0; else g = expr;` keeps the value of `g` live in
+    a register across the join without reloading `g` from memory.
+  - Flipping `if (a > 10 || b > 100) { use_globals(); } else { err(); }` to `if (a <= 10 && b <= 100) { err(); } else {
+    use_globals(); }` places the call-clobbering `err()` block ahead of the `else` label in `06.cse`, forcing reloads
+    of globals in `else` and dropping the `exts.w` that GCSE's `HImode` CSE otherwise introduces (vdev-flexgps
+    `FlexGPS_Telegramm_observe`, 660 to 0).
