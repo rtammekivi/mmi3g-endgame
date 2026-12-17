@@ -1,7 +1,7 @@
 #ifndef NAVLIBS_UTIL_PARSER_H
 #define NAVLIBS_UTIL_PARSER_H
 
-int strnicmp(const char *a, const char *b, int n) __asm__("FUN_0805ac00");
+int strnicmp(const char *a, const char *b, int n);
 
 class Parser {
 public:

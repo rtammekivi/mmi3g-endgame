@@ -107,38 +107,3 @@ char *rleDecode(const char *src, char *dst, int size, int *len)
     }
     return 0;
 }
-
-int stricmp(const char *a, const char *b)
-{
-    int d;
-    unsigned char ca;
-    do {
-        int c = (unsigned char)*a++;
-        int cb = (unsigned char)*b++;
-        if ((unsigned)(c - 'a') < 26)
-            c ^= 0x20;
-        ca = c;
-        if ((unsigned)(cb - 'a') < 26)
-            cb ^= 0x20;
-        d = ca - cb;
-    } while (!(d != 0 || ca == 0));
-    return d;
-}
-
-int strnicmp(const char *a, const char *b, int n)
-{
-    int d = 0;
-    while (n) {
-        unsigned char ca = *a++;
-        unsigned char cb = *b++;
-        if (ca >= 'a' && ca <= 'z')
-            ca ^= 0x20;
-        if (cb >= 'a' && cb <= 'z')
-            cb ^= 0x20;
-        d = ca - cb;
-        if (d != 0 || ca == 0)
-            break;
-        n--;
-    }
-    return d;
-}
