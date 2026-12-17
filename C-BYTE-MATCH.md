@@ -4353,6 +4353,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     hoisted by the second, which costs a frame slot in SjLj code. The `-dL` dump lists each pass's `moved to`
     lines. When the original keeps such addresses in the loop, compare its frame against
     `-fno-rerun-loop-opt` (diagnosis only) to see which pass differs (`navSvinfo`, parked).
+  - A load of a global the original schedules above a store to a field of another global, where ours keeps it
+    below, means the two types have different alias sets: `int` and `long` do not alias, so the field is `long`
+    (`FlexGPS_getGPSFlashStatus`: `DbgLvlInfo` loaded before the `flashState` store).
+  - A field read right after it is stored (`mov.l r0,@(32,r8); mov.l @(32,r8),r0`) is not necessarily `volatile`:
+    the stores in both arms of an `if`/`else` leave the join's read in place. A `volatile` read is never copied into
+    a branch's delay slot, so a read the original duplicates into a `bra` slot is a plain one
+    (`FlexGPSExtAntennaStateThread`).
+  - A `cmp/eq` chain over one value (4, 3, 2) is an `if`/`else if` chain on a local; a `switch` on three cases
+    gives a range test. A value compared and then stored elsewhere without a reload was read once into a local.
+  - `and #255` after `shlr16` is `(x & 0xff0000) >> 16`; `(x >> 16) & 0xff` gives `extu.b`. When r0 holds the
+    return value the same source gives `mov.w 255,rN; and rN,rM`. A sum in the mask's register (`add rX,rMask`)
+    is a new variable `y = x + mask`, not `x += mask` (the seed helpers after `FlexGPSExtAntennaStateThread`).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
