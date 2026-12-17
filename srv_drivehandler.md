@@ -12,4 +12,10 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `.ctors`/`.dtors` (80 entries each) are link sections: every static constructor is in the Harman objects.
 - Imports in `.dynsym` without a relocation (`clock_gettime`, `waitpid`, `spawnlp`, ...) and `__cxa_pure_virtual`
   (first seen through a vtable ahead of `SyncMutexLock_r`) take `namepos` lines at the first unit.
+- Harman's C++ is GCC 3.4.4 `-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop` (MMI3GApplication's
+  HB flags, frame pointer kept), not ndr's `-O2`; some units add `-fno-regmove` like their MMI3GApplication twins. A
+  source's `/* cflags: */` line overrides the default. The HB framework sources under `src/MMI3GApplication/hb` port
+  with their cflags and only their addresses changed. `tools/ndrcheck.py --bin srv_drivehandler <source>` is the
+  compare loop. A ported `asmtree-syms` line names no import and no libc.a function (`slogf`): the link has no
+  unit at those addresses.
 - `QNX_usage` is `srv_drivehandler.use`, packed with `qnx_info.py --usage-raw`.
