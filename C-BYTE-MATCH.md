@@ -5823,3 +5823,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   &rfds, NULL, NULL, &tv)) { case -1: ... return; case 0: ... break; default: ... } }` keeps `0x400` in one callee-saved
   register shared between `&rfds` (above a 1024-byte `buf`) and `read(..., sizeof(buf))` instead of spilling `nfds` or
   folding `r15 + 0x404` (vdev-flexgps `doSelectRead`, 147 to 0).
+- **TBAA alias set (`long` vs `int`) breaking `sched2` `depend_count` ties**: when an address-taken `int` local (`&n`
+  passed to `ioctl`) is loaded before a struct field (`g.f += n; g.g += n;`) where the original loads the field first,
+  typing both `int` adds `REG_DEP_ANTI` edges from the struct stores onto the `n` load, raising `n`'s `depend_count` in
+  `haifa-sched.c`'s `rank_for_schedule`. Typing the struct fields `long` (matching `%ld` print formats) puts them in a
+  distinct alias set, removing the anti-dependences so `INSN_LUID` keeps the field load first (vdev-flexgps
+  `FlexGPS_RxTask`, 4 to 0).

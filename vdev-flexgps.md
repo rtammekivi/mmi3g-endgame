@@ -175,13 +175,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
   at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
   off from that.
-- `FUN_08046b00` (RX task, `park/FlexGPS_RxTask.c`), 4 of 864: inlines a static copy of
-  `FlexGPS_GPS_TestStoergenRxModifiz` (`s_08080b10`.. literals, its NULL test folded away); the 55-byte clamp is
-  `if (n > 54) len = 55; else len = n;` with `short len` (a `?:` or `len = n; if (...)` compares against 55). Left:
-  in both copies of `sioCnt += n; sioSinceTel += n;` the original loads `sioCnt` before `n` and gives
-  `sioSinceTel` r7; ours reuses r1, so sched2 loads `n` first. Tried the `+=`, `x = x + n`, `n + x`, cast, swapped
-  and `-= -n` forms, a `struct FlexGPS *` local, `k = n` and temporaries (these renumber pseudos and move registers
-  all over), and the adds duplicated into both arms of the blocked-flag `if`.
 - `FUN_08042940` (version query, `park/FlexGPS_GPS_VersionenAbfragen.c`), 131 of 448: inlines static
   `getCoreVersion`, the version request (`s_080804d4`) and the UBX config read (`s_080804f8`); `int v` with
   `if (v < 0) print; else {...} return ret;`, the `x7c == -2` arm first, the cfgVersion/`strncpy` tail duplicated
