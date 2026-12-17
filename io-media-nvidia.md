@@ -1382,6 +1382,16 @@ they wait for a separate agent with a fresh approach.
   are C++ too. CBuffersHeap get without its `out` asm use is 8 (with it 2).
 - b28 over the same drafts: the argument registers set before each call match the original's in every draft (no
   missing callee argument), and toggling `-fno-strict-aliasing` moves no count down.
+- `FUN_0814f060` (`park/nvma_heap_alloc_pitched.cc`, NVMA pitched surface alloc, 22 of 288 halfwords): aligns
+  `*pitch` and the height (`unsigned short`, kept in memory by the reference inline), asks RM for the real pitch
+  and size (`FUN_0815b5a0` op 13), divides for the line count, then `nvma_heap_alloc`'s heap 2 message (type 6,
+  pitch/size/0x200 fields) written out in both `id` arms, each with its own `m[24]`. Frame, slots (`-fno-strict-aliasing`,
+  `id == 1` arm first), the heap base (`int heap = 2` under `-fno-gcse`) and the `type` spills match. Left: `mem`
+  and `id` swapped (original r13/r12, ours r12/r13: `mem` outranks `id` in global's order), and the original sets
+  `r0 = 0` in the entry block for the `kind != 2` exit, which ce2 does only when if-conversion is on, but then
+  ce2 also hoists `r0 = 0` above the four mask/send failure branches (114 instead of 22). `*const`/`int`/`unsigned`
+  `id`, `if (id == 0)`, `__builtin_expect` on every failure test (81 combinations), `int ret` exits, the body
+  wrapped in `if (kind == 2)` and single `-f` flags over 16 options don't move it.
 
 ## DSP health monitor (0x81409e0 on)
 
@@ -1487,8 +1497,7 @@ they wait for a separate agent with a fresh approach.
 
 - q3.3 C++, mostly with `-fno-strict-aliasing`. The atomic increment in `FUN_0814bb00` is SH-4A `movli.l`/`movco.l`,
   written as inline asm with `.short 0x0163`/`.short 0x0173` because build.sh assembles for plain SH-4. Ops pointers
-  whose result is ignored return `void`; `b | (a << 16)` operand order matters. Left in asm: `FUN_0814cbc0` (jump
-  table with case code in the .S data).
+  whose result is ignored return `void`; `b | (a << 16)` operand order matters.
 - Parked in `park/`:
   **Hard-parked.** Rounds h4, h5, h8, h10, hp14, hp19, hp22, hp27. hp22: the draft without its launders and `volatile` is 96/94 (and 92 for the download under `-fno-strict-aliasing`); `nvma_dev` in alias set 0 (an `NvVB` member in its first pad) takes the pair to 115 in sum (from 117), the flag sweep nothing. hp19: the upload's copy arm written in the original's evaluation order, `int off = r.y0 * s->pitch + r.x0 * 4; src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;` with `s->mem.addr + off` in the call, no launders and a plain `int pitch`, already has the original's 20-byte frame and `y0` spilled as a short at @16 (68; `short y0`/`int y0`/`dst` locals, `src +=` split or in the argument and source-first orders are 78-93); a greedy launder sweep over it gives 54 (`+r` of `s` and `rect` at the arm's top, of `src` after the clamp), but the plain `pitch` puts the download at 64, so the pair stays at 56/61. hp14: the copy arm written in matched `nvma_bsurf_upload.cc`'s shape (no launders, `p` or `y0` locals, plain or `volatile` `pitch`) is 94-99: every callee-saved pick moves one register. The original reads `s->pitch` once (r7, used for the multiply and the argument), while the draft's `volatile` reads it twice. `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 101/92: `rect = &r` before the default rect's stores (as
   in `nvma_bsurf_upload.cc`), a `short y0` local in the copy arm and `src += ...`/`dst += ...` before the call
@@ -1513,8 +1522,7 @@ they wait for a separate agent with a fresh approach.
 
 - q3.3 C++; RM control messages go through `FUN_0815a4a0`/`FUN_0815b060`/`FUN_0815b5a0`. `d_082c5438` is
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
-  `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
-  (same `clrt; movt` as `FUN_0814fa60`).
+  `FUN_0814e580`, `FUN_0814fde0` (large).
 - `nvma_heap_alloc.cc`: the `id == 1` arm out of line at 0x814f020 with its own caps compare is the plain test
   in `if (id == 1)`, the other arm `id = 1; unsigned int c = d->caps;` before the same test; `d->handle` is an `int`
   (as `long` its load no longer waits for the `int` store `m[0] = d->client`).

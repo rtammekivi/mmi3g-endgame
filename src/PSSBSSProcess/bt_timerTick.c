@@ -2,7 +2,7 @@
 
 #include "bttimer.h"
 
-void bt_timerLock(void) __asm__("FUN_081eb2cc");
+void bt_coreRun(void) __asm__("FUN_081eb2cc");
 void bt_timerFired(void) __asm__("FUN_081a93d0");
 
 void bt_timerTick(void) __asm__("FUN_081e9a60");
@@ -14,7 +14,7 @@ void bt_timerTick(void)
     struct bt_timer *t;
     unsigned int now;
 
-    bt_timerLock();
+    bt_coreRun();
     bt_os_stopHw();
     if (bt_timers.next != &bt_timers) {
         now = bt_os_getTime();

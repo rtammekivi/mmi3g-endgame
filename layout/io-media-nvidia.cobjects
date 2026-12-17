@@ -1261,6 +1261,7 @@
 0814c160 src/io-media-nvidia/nvma_rgb_surf_destroy.cc
 0814c720 src/io-media-nvidia/nvma_rgb_surf_map.cc
 0814c900 src/io-media-nvidia/nvma_rgb_surf_info.cc
+0814cbc0 src/io-media-nvidia/nvma_layer_ctl.cc
 0814cd80 src/io-media-nvidia/nvma_layer_flush.cc
 0814cfc0 src/io-media-nvidia/nvma_layer_sync.cc
 0814d0a0 src/io-media-nvidia/nvma_layer_surf_poll.cc
@@ -1282,6 +1283,7 @@
 0814ef40 src/io-media-nvidia/nvma_heap_alloc.cc
 0814f2a0 src/io-media-nvidia/nvma_heap_free.cc
 0814f5c0 src/io-media-nvidia/nvma_rm_obj_destroy.cc
+0814f680 src/io-media-nvidia/nvma_rm_pool_alloc.cc
 0814f880 src/io-media-nvidia/nvma_rm_ctl.cc
 0814fa60 src/io-media-nvidia/nvma_rm_heap_create.cc
 0814fbc0 src/io-media-nvidia/nvma_rm_heap.cc

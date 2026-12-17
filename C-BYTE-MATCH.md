@@ -259,6 +259,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
   block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
   function-scope local) or shared a variable with the earlier block.
+  Two `if`/`else` arms each with their own `int m[24]` after a smaller freed block: the arm expanded first gets a
+  new slot above it, the second the combined one at the bottom, so the arm order in the source picks which arm
+  gets which offset (io-media-nvidia `park/nvma_heap_alloc_pitched.cc`: `if (id == 1)` first).
+- **A `short` parameter stored to `@r15` at entry and reloaded with `mov.w`/`extu.w` at each use**: its address
+  is taken by an inline that takes a reference, `template <class T> void nv_align(T &v, unsigned m) { v = (v + m) &
+  ~m; }`; both masks are computed into locals before the first call when the original loads both fields before
+  the first store (io-media-nvidia `park/nvma_heap_alloc_pitched.cc`).
+- **A table base in a register with `add #16`/`add #17` for an entry's fields** (`mov.l tab,r3; mov r3,r7; add
+  #16,r7`, then `mov r3,r6; add #17,r6` in each arm) where ours loads `tab+16` as one constant: the index is a
+  variable (`int heap = 2; e = &tab[heap];`) and the unit has `-fno-gcse`; gcse's constant propagation folds the
+  `reg + 16` back into one constant.
+- **A value read before a call that may write memory** (`mov.l @r13,r12` ahead of a `memset` whose message gets it
+  later) is read into a local before the call in the source: `int hv = *h; memset(m, 0, sizeof m); ... m[13] = hv;`
+  (io-media-nvidia `nvma_rm_pool_alloc.cc`, 84 to 50).
+- **A `switch` whose call cases share `jsr @r0; tst r0,r0; mov r0,r7; bf out`**: each case writes `ret = f(); if
+  (!ret) err = 3;` and `break`s to a plain `return ret;`, and crossjumping merges the copies. One shared `if (!ret)`
+  after the `switch` tests the copy (`mov r0,r7; tst r7,r7`) and makes the flag-setting cases jump back to it
+  (io-media-nvidia `nvma_layer_ctl.cc`, with each bit test `__builtin_expect(..., 0)` for the out-of-line call).
 - **A virtual call's vptr loaded before a temporary's constructor** (`mov.l @r0,r8` right after the object's
   getter, the constructor call next, then `add #64,r8` and the slot load): the temporary's address is written in
   the argument list, `e.setElement(&CValue(t[i]), i)` (GCC 3.4 only warns "taking address of temporary"). A
@@ -4516,6 +4534,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
   another register likewise through an inline setter taking `const int &`. A store through a fully computed
   address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
+  GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
+  (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded
+  `add #116; @r1`. A base the compiler would not choose (`add #124; @(16,r1)`, `0xbc + @(12)`) is an explicit
+  sub-struct: `((int *)((char *)this + 124))[4]`, `((Sub *)((char *)this + 0xbc))->v`. A `long long` written as
+  `((long long *)((char *)this + K))[0] = *(const long long *)&v` keeps the DImode split
+  (`((K + 4) & ~60) - 4` base, so `0xfc + @(40)` for 0x124 and `@(0,r1)` for 0x1fc). Member-wise
+  `o.x = v.x; o.y = v.y;` reuses one register for both words where a struct copy loads both first (MMI3GApplication
+  `hb/guardSetterObj.cc`).
 - **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
   address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
   register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor

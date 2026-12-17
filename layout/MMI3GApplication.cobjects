@@ -2181,6 +2181,9 @@ split src/MMI3GApplication/fam9/fam9_g_genlocalstatic.cc
 split src/MMI3GApplication/fam9/fam9_g_genproxyctor.cc
 split src/MMI3GApplication/fam9/fam9_g_gensphsetter2.cc
 split src/MMI3GApplication/fam9/fam9_g_gensphsetterobj.cc
+split src/MMI3GApplication/hb/guardSetterObj.cc
+split src/MMI3GApplication/hb/stateNotify.cc
+split src/MMI3GApplication/hb/stateGuardHandlers.cc
 split src/MMI3GApplication/fam11/fam11_listdtor_p2.cc
 split src/MMI3GApplication/fam11/fam11_listdtor_mul.cc
 split src/MMI3GApplication/fam11/fam11_listdtor_virt.cc
