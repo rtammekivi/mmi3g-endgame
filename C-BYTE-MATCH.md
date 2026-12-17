@@ -4365,6 +4365,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - `and #255` after `shlr16` is `(x & 0xff0000) >> 16`; `(x >> 16) & 0xff` gives `extu.b`. When r0 holds the
     return value the same source gives `mov.w 255,rN; and rN,rM`. A sum in the mask's register (`add rX,rMask`)
     is a new variable `y = x + mask`, not `x += mask` (the seed helpers after `FlexGPSExtAntennaStateThread`).
+  - A test that jumps straight to the final `return n` past the error check (`n` set to 0 in its delay slot) is
+    an empty then-arm around the whole body: `n = 0; if ((a > l) & (l != 3)) ; else { ... if (n < 0) ...; }
+    return n;`. An early `return n` or `if (!(...))` gives the `or` form or another layout. Arms that come out in
+    the other order matched as `if (l <= 10) { if (fd != 0) A; else B; } else C;` where the `else if` chain did
+    not; the last swap of two callee-saved registers (`n` against `fmt`) went with `register int n
+    __asm__("r9")` (DbgLvlOutput).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
