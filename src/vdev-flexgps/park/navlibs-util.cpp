@@ -1,20 +1,4 @@
-#include <string.h>
-#include "../navlibs-util/parser.h"
 #include "../navlibs-util/bitstream.h"
-
-int Parser::expect(const char *s)
-{
-    if (s) {
-        int n = strlen(s);
-        if (!compare(m_buf + m_pos, s, n)) {
-            m_pos += n;
-            skipDelims();
-            m_count++;
-            return 1;
-        }
-    }
-    return 0;
-}
 
 int bitRead(BitStream *s, unsigned *out, int n)
 {
@@ -56,54 +40,5 @@ int bitRead(BitStream *s, unsigned *out, int n)
     *out = v | (s->acc & ((1u << n) - 1)) << shift;
     s->nbits = have - n;
     s->acc >>= n;
-    return 0;
-}
-
-char *rleDecode(const char *src, char *dst, int size, int *len)
-{
-    int n = 0;
-    int i = 0;
-    if (!src || !dst)
-        return 0;
-    while (src[i]) {
-        if (src[i] == '\xa8') {
-            char ch = src[i + 1];
-            int cnt = 3;
-            i += 2;
-            while (cnt-- > 0) {
-                if (n < size)
-                    dst[n] = ch;
-                n++;
-            }
-        } else if (src[i] == '\xa9') {
-            char ch = src[i + 1];
-            int cnt = (unsigned char)src[i + 2] - 0x21;
-            i += 3;
-            while (cnt-- > 0) {
-                if (n < size)
-                    dst[n] = ch;
-                n++;
-            }
-        } else if ((unsigned char)src[i] > 0xa9) {
-            const char *p = src + i++;
-            int cnt = (unsigned char)*p - 0xa8;
-            while (cnt-- > 0) {
-                if (n < size)
-                    dst[n] = '%';
-                n++;
-            }
-        } else {
-            if (n < size)
-                dst[n] = src[i];
-            n++;
-            i++;
-        }
-    }
-    if (len)
-        *len = n;
-    if (n < size) {
-        dst[n] = 0;
-        return dst;
-    }
     return 0;
 }

@@ -50,8 +50,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `s_<address>` externs too.
 - NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
   (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
-  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
-  (`FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
+  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm function by asm label
+  (`FUN_0805a920`). Ghidra misses `compare` (`0x0805a3a0`), the
   bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
   stream's init and ok (`0x0805a8e0`/`0x0805a900`), the decoder wrapper (`0x0805ab60`), the two `stricmp` copies
   (`0x0805ab80`/`0x0805abc0`), the hook setter (`0x0805ad00`) and the parser's default constructor pair
@@ -128,52 +128,22 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- libc: every member builds from source except `_iofunc_lock.c` (`0x0807be00`), whose functions all match but
-  `_iofunc_lock_scoid` (176 of 240). There the original keeps `pl` and `cl` (both address-taken) in their stack
-  slots across the scan loop; ours has loop.c's `load_mems` hoist both into registers and store them at the exit
-  (`-dL`: `Hoisted regno ... r/w`). The original also skips the `cl == NULL` test after a `break` (only the
-  exhausted loop reaches `_iofunc_lock_add(&pl, ...)`), so the 6.3.2 source differs from openQNX's. A `goto` loop
-  in the original's rotated shape (`goto test; scan: ...; test: if (cl) goto scan;`) keeps both in memory and gets
-  158; a `for` with `goto found` and the add after the loop changes the whole register allocation (227). No
-  2.95 flag changes it.
+- libc: every member builds from source.
 
 ## Parked
 
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
-  55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
-  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller, `current()`,
-  six `compare` shapes together with three `expect` shapes (none keeps `compare` matching and moves the call), and
-  the strncmp/strnicmp choice written out in `expect`. `-fno-guess-branch-probability` and `-fno-reorder-blocks`
-  are worse (75 of 112).
 - `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
   `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
   `s->nbits = have + 7; have = s->nbits;`; the draft's order (`s->p++` first at the end of the body) puts `have`
   in the original's r7. Left: `shift` and `s->p` swap r3/r0, and the constants 36/127 swap r8/r9. A sweep over the
   orders of the refill block, the body's tail and the final stores (1584 builds) found nothing better; also tried
   the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
-- `0x0805aa40` (Util RLE decoder: `0xa8` repeats the next byte 3 times, `0xa9` n times, `0xaa`.. that many `%`),
-  94 of 144: the original rereads `src[i]` for the `%` count (`const char *p = src + i++;` in the draft gives the
-  reread, other forms reuse the tested byte or let loop.c turn `i` into a pointer). Left: `len` in r9 where the
-  original has r10 and the `0xa9` constant in r9, and the 0xa9 arm's two loads. Tried `while (cnt-- > 0)` loops,
-  early returns, a result local, a `switch` on the byte, a `char c` local for the dispatch, `src[i++]`,
-  `i[src]`/`*(i + src)` and `unsigned char` casts of the pointer.
 
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
-- `FUN_08042de0` (`FlexGPS_GPS_AntennenStatusAbfragen`), 90 of 208: an if-order that matches the layout gives a
-  `g_FlexGPS + 0x13c` anchor the original does not have. Tried the anchor if-orders, byte-read forms and five
-  return/result shapes. Left: r2/r3 picks and where `errno`'s pointer is computed and kept.
 - `FUN_080468e0` (`doSelectRead`), 147 of 272: the original shares one `0x400` constant between the read size and
   `&rfds`, and has `DbgLvlOut`/`&DbgFd` in r13/r12 where ours swaps them. Tried `for (;;)` with `break`,
   declaration and statement orders (an `nfds` local), a pointer to `rfds` and an `else if`.
-- `FUN_080471c0` (`SetFlexGPS_Managerstate_from_driver`), 36 of 256: swapping the arms in case 11 matches the
-  layout. Left: `&MgrHold` loaded before the call in the HW-defect arm and register picks in the case-11 arms.
-  Tried direct returns, an if-chain instead of the `switch`, a shared tail, case orders and `unsigned` types.
-- `FUN_0804c2c0` (`TimeAccess_HiResTim`), 35 of 144: the two timer registers declared as `extern volatile`
-  symbols `d_7bff8014`/`d_7bff8018` (which need `export` lines) give the original's two literals; the read is
-  `d = TimerCount; d -= TimerStart; return ((uint64_t)d << 32 >> 30) / hiResDiv;`. Left: scheduling and the r8
-  use in the shift sequence. Tried the 64-bit shift forms, the subtraction forms, `in32()`, locals and
-  non-volatile pointers.
 - `FUN_0804c720` (option parsing, getopt), 65 of 544: cases in ASCII order, nested `while (optind < argc) while
   ((c = getopt(...)) != -1)`, `if (p != NULL) { strcpy; hb_info } else { hb_error; ret = -1; }` per path option,
   `-r`'s second print passes the stored value, `-D` prints the config name (the original's bug). `getopt` pinned
