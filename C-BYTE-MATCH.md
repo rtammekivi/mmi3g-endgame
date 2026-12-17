@@ -5540,6 +5540,23 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `dest_uid` from the post-`if` join; a later far `switch` default then redirects forward to `case 0/1`'s `bra` instead
   of backward to `e->status == 2`'s `bra`, and `dbr` steals `mov #1,r11` into `bra`'s slot (PSSBSSProcess
   `sPDIPropertyEventComposeFunc`).
+- **`extern const int` timeout globals and argument-list field stores in devctl wrappers (GCC 3.4.4 `-Os`)**:
+  when a global timeout passed on the stack is `extern const int tmo`, its load is `RTX_UNCHANGING_P` so `sched2`
+  schedules it ahead of local struct writes; writing the parameter-sourced field inside the first argument
+  (`devctl((m.a = b, self), cmd, &m, 8, 0, tmo)`) places `mov.l rN,@(4,r14)` after the stack argument push or into
+  `jsr`'s delay slot (MMI3GApplication `08430f14`, `08431350`, `08431558`, `08431b70`).
+- **Avoiding `add #124; @(4,r1)` / `0xbc + 44` offset splits with `register int k __asm__("r0")`**: when the firmware
+  loads or stores at offsets `0x80`–`0xf8` with `mov.w K,r0; mov.l @(r0,rN)` instead of splitting off `#124` or
+  hoisting `base + 0xbc`, declaring `register int k __asm__("r0") = K;` and accessing `*(int *)(p + k)` produces the
+  exact indexed load/store (MMI3GApplication `089bad70`, `08364308`).
+- **Pre-loading the second condition operand for a `bf.s` memory-load delay slot**: when the firmware computes
+  `add #100,r1; cmp/eq #2,r0; bf.s done; mov.l @r1,r1; tst r1,r1`, evaluating `char *q = o + 100; __asm__("" : "+r"(q));
+  int v = *(int *)q;` ahead of nested `if (st == 2) { if (v) ... }` prevents `&&` from folding to `movt`/`negc`/`and`
+  while letting `reorg` place `mov.l @r1,r1` in `bf.s`'s delay slot (MMI3GApplication `08426984`).
+- **Jump-threaded flag override (`if (flag) { ok = 1; goto body; } if (ok) { body: ... }`)**: when `if (flag) ok = 1;
+  if (ok)` skips the redundant `tst ok,ok` on the `flag != 0` path via `bt.s test; tst ok,ok; bra body; mov #1,ok;
+  test: bt skip; body:`, writing the explicit `goto body;` inside `if (flag)` reproduces the exact branch threading
+  (MMI3GApplication `08431350`, `08431558`).
 - **Dead scalar write keeping a `BARRIER` through `09.loop`, and 3-case `switch` median fold (GCC 3.4.4 `-Os -fno-gcse`)**:
   a non-empty dead scalar write in an early-exit arm (`else if (cond) { i = 0; } else { ... }`) survives `04.jump` and
   `09.loop`, keeping `bf Lbody; bra Lret; BARRIER` before the following loop so `loop.c` hoists loop-exit blocks after

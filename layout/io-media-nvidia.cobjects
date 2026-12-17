@@ -1914,6 +1914,7 @@
 081f1500 src/io-media-nvidia/nv_spu_render_fill.cc
 081f1700 src/io-media-nvidia/nv_spu_render_fill3.cc
 081f18a0 src/io-media-nvidia/nv_spu_render_fill_pal.cc
+081f1aa0 src/io-media-nvidia/nv_spu_render_ent.cc
 081f1e00 src/io-media-nvidia/nv_spu_render_hide.cc
 081f1e20 src/io-media-nvidia/nv_spu_item.cc
 081f1fe0 src/io-media-nvidia/nv_proxy_calls_0.cc .gcc_except_table=0837de94
@@ -2277,6 +2278,7 @@
 0824dd40 src/io-media-nvidia/nv_vp1_dxva2_pred.cc
 0824df00 src/io-media-nvidia/nv_vp1_dxva2_lock.cc
 0824e0c0 src/io-media-nvidia/nv_vp1_dxva2_end.cc
+0824e180 src/io-media-nvidia/nv_vp1_dxva2_open.cc
 0824e680 src/io-media-nvidia/nv_vp1_dxva2_decode.cc
 0824e820 src/io-media-nvidia/nv_vp1_dxva2_slice.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc
