@@ -63,7 +63,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 ## Open
 
 - Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`, the UBX
-  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`, the read handler at `0x0804baa0`), the version
+  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`), the version
   query at `0x08042940` (inlines `getCoreVersion`, the version request and a config-version read), the observer at
   `0x080433a0`, `FlexGPS_Reset` at `0x08043b80`, the RX task at `0x08046b00`, the config file reader at
   `0x08047700`, `initFlexGPS` at `0x08047ae0`, and the parked ones below.
@@ -176,8 +176,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   case 300, which takes r10 and spills `expLen` (frame 16, not 12); the original loads the anchor from the pool
   twice. Pinning `expLen` to r10 gives 285. Tried `switch` on the class, the `sioNotInTel` update forms, the
   HW-status length arms, `max-cse-path-length` and the gcse flags (`-fno-gcse-lm` 330), and a statement-swap sweep.
-- `FUN_0804baa0` (`io_read`, the read handler), 61 of 304: `__func__` is `io_read`; one return at the end with
-  `if (nbytes <= 0) _IO_SET_READ_NBYTES(ctp, 0); else { ... }`, `iofunc_read_verify(..., &nonblock)`, `if (total
-  == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
-  registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
-  `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.

@@ -4305,6 +4305,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r11/r8) come from regrename, which runs before block reordering, so the source order of the arms sets them:
     `if (out != NULL) { copy; return 0; } errno = E; return -1;` matched where `if (out == NULL) {...}` first did not
     (FlexGPS_GPS_HWStatusAbfragen, FlexGPS_Tx with `if (n != len)` first).
+  - A short arm that reloads a spilled pointer into a dead callee-saved register (`mov.l @(12,r15),r11` for `ctp`)
+    where ours takes r4 is last in the source: `if (nbytes > 0) { ... } else _IO_SET_READ_NBYTES(ctp, 0);` matched
+    where the `nbytes <= 0` arm first did not. Reload's register choice follows insn order, so the arm order moves
+    it although the block layout stays the same (vdev-flexgps `io_read`).
   - A stack-argument pop deferred past a following struct assignment to the next branch's delay slot: the assignment
     sat in an inner block through a pointer, `{ T *d = &g.x; *d = *u; }`; a plain `g.x = *u` flushes the pop before
     the copy (FlexGPS_startUpdate).
