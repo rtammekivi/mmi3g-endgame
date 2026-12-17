@@ -5581,3 +5581,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   function writes `*(int *)(p + 52) = 0` through `p = this + 0x17c` and then reloads `this + 0x1b0` via
   `mov.w 0x1b0,r0; mov.l @(r0,r9),r5`, laundering `p` (`__asm__("" : "+r"(p))`) instead of `k` stops CSE from proving
   aliasing while keeping `mov.w 0x1b0,r0` directly connected to the load for `sched2` (MMI3GApplication `089bfdb8`).
+- **Pre-loading variadic trace arguments into locals**: when the firmware loads several `CHBTrace::debug`/`info`
+  arguments into registers before `add #-N,r15` and pushing them (instead of interleaving field loads with stack pushes
+  or extra `extu.b` reloads), reading each argument into a local (`int m0 = a->m_0; ... const char *cs = str.p + 17;`)
+  right before the trace call reproduces the load-then-push schedule and callee-saved live ranges
+  (MMI3GApplication `089b43f8`, `08431884`).
+- **Tying an opaque launder to a later call's return value**: when `__asm__("" : "+r"(p))` on a pointer is hoisted by
+  `sched2` above an earlier `jsr`, preventing `dbr` from placing `add rA,rB` into that `jsr`'s delay slot, adding the
+  later call's result as an input (`__asm__("" : "+r"(p) : "r"(r))`) pins the launder after the second call so `dbr`
+  fills the first `jsr`'s delay slot (MMI3GApplication `08429c48`).
+- **Secondary-base multiple inheritance for `+20` virtual dispatch**: when a method calls virtual slots on `this + 20`
+  without `this + 20` folding or devirtualization, model the class with multiple inheritance (`struct Base { virtual void
+  b0(); char pad[16]; }; struct C : Base, Sub {};`) — the primary base must declare a `virtual` method so Itanium ABI
+  keeps `Sub` at `+20` rather than promoting it to offset 0 — and bind `Sub *sub = this;` in the branch where the
+  firmware keeps `this + 20` in a callee-saved register (MMI3GApplication `089bfdb8`, `089b7a94`).
