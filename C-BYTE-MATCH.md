@@ -262,6 +262,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Two `if`/`else` arms each with their own `int m[24]` after a smaller freed block: the arm expanded first gets a
   new slot above it, the second the combined one at the bottom, so the arm order in the source picks which arm
   gets which offset (io-media-nvidia `park/nvma_heap_alloc_pitched.cc`: `if (id == 1)` first).
+- **Byte members compared as one masked word**: `mov.l @(8,r4); and 0xffff` on both sides of an `operator==` is
+  two adjacent `unsigned m : 8;` bitfields (fold merges their compares; three give `0xffffff`). The same
+  bitfields copy byte by byte where `char` members of a three-byte tail fold into a `dt` copy loop
+  (MMI3GApplication `usb/usbDeviceRecord.cc`).
+- **An 8-byte argument above two `int` temporaries in the frame**: an aggregate local or temporary always gets the
+  lowest slot, whatever the declaration order; scalars whose address is taken get theirs later, in argument
+  evaluation order. When the two words of a `const &` argument sit above the scalar temporaries (`{36, 0}` at
+  `@(12)`/`@(16)` above `0` and `3`), the argument is a `long long` temporary: `o->req(3, 36LL, &m, 0)`
+  (MMI3GApplication `eng/levelRequest.cc`).
 - **A `short` parameter stored to `@r15` at entry and reloaded with `mov.w`/`extu.w` at each use**: its address
   is taken by an inline that takes a reference, `template <class T> void nv_align(T &v, unsigned m) { v = (v + m) &
   ~m; }`; both masks are computed into locals before the first call when the original loads both fields before
