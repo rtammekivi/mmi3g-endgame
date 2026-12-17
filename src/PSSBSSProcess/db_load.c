@@ -22,7 +22,6 @@ int StarRec_PAL_remove(const char *path) __asm__("FUN_08048888");
 void *backup_name(const char *src, char *dst, int max) __asm__("FUN_081e11e4");
 int db_init(void) __asm__("FUN_081e1e30");
 
-void history_dropMedia(void);
 int db_load(void) __asm__("FUN_081e1ef8");
 
 int db_load(void)
@@ -163,7 +162,6 @@ int db_load(void)
                 cleared = 1;
             }
         } while ((done | cleared) == 0);
-        history_dropMedia();
         if (!ok)
             ret = 1;
     }

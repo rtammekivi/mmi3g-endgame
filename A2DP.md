@@ -43,12 +43,12 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   with a failure and the audio source is still there without AVRCP. Until AVRCP is up, play, skip and track info
   answer 89 in the stack.
 - The stack's SDP record says AVRCP 1.4 with the amplifier category, so phones send metadata and use absolute volume.
-- `history_event.c` keeps A2DP and AVRCP out of the connection history, and `db_load` drops such entries from the
-  device list file, which holds the history (`history_dropMedia`, trace `hist`). MMI3GApplication fills its
-  reconnect lists from the history at start (`responseGetConnectionHistory`; list 1 is the audio source) and would
-  open A2DP itself, and the car's own connect only offers SBC. Card `09e7ec3f07`, the first on the stock
-  `/addr_ul/bss.ddb` again: the car opened A2DP at start (`gapconn 0 1 A2DP_SOURCE` with no `conn48` before it) and
-  the session was SBC; on every earlier log the phone opened it and it was AAC.
+- `history_event.c` keeps A2DP and AVRCP out of the connection history, which lives in the device list file.
+  MMI3GApplication fills its reconnect lists from the history at start (`responseGetConnectionHistory`; list 1 is
+  the audio source), so the car does not reconnect A2DP itself. After a pairing the HMI connects the phone's
+  profiles, A2DP included, and the car's own connect only offers SBC (`sMCtrl_Connect` state 6, `codecType = 0`):
+  card `09e7ec3f07`, paired in that boot, `gapconn 0 1 A2DP_SOURCE` with no `conn48` before it, SBC. Every earlier
+  log has the phone opening A2DP, and AAC.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
 
 ## Source
@@ -287,16 +287,16 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
 - A second A2DP connection in one boot can fail (configured, then released with no open). The
   `gapconn`/`gaprej`/`conn48`/`a2dpopen` trace lines show where.
-- Card `09e7ec3f07`, after the phone closed A2DP during play (the io-media hang under Source): the HMI's
-  `BluetoothDefaultListener#updateTrustedDevices` ran 25-40 times a second until the restart, PSSBSSProcess took
-  about 20 % and MMI3GApplication about 40 % of the CPU, the phone's HFP connect 13 s later was rejected
-  (`gaprej 0 6 HFPGW`) and nothing reconnected. The a2dp trace has no line for it. Candidate:
-  `responseGetConnectionHistory` asks the stack to remove a history entry of a device that is not paired, asks for
-  the history again and publishes the trusted devices on every answer; an entry the stack cannot remove (it
-  matches address and service name exactly) keeps that going. The stock device list file may hold such entries
-  from the A2DP cards before `history_event.c` kept them out; `db_load` drops those now. Not traced: the `hist` line
-  at start (kept, dropped), the file itself, a link loss on a card with the stream end, and the GCF trace (`/HBpersistence/pss_monitor`) if the
-  updates still run.
+- Card `09e7ec3f07`, the first on the stock `/addr_ul/bss.ddb` again, list empty, phone paired in that boot (car
+  opened A2DP at t=104, SBC): the HMI's `BluetoothDefaultListener#updateTrustedDevices` ran 25-40 times a second
+  with one device, PSSBSSProcess took about 20 % and MMI3GApplication about 40 % of the CPU. When it began is not
+  known: the slog ring was full of it and starts at t=340; the device list file was last written at t=240-299, so
+  what repeats does not save the list. The phone closed A2DP at t=187 (io-media hang under Source); its HFP connect
+  at t=200 was rejected (`gaprej 0 6 HFPGW`, HFP had been up since t=117) and nothing reconnected. Each update is
+  one `setTrustedDevices` in `CBluetoothPresCtrl` (a device update from the stack, or an answer to
+  `requestGetConnectionHistory`, which repeats itself while a history entry of an unpaired device is not removed).
+  Not traced: the GCF trace (`/HBpersistence/pss_monitor`) while it runs, a slog taken right after the pairing and
+  one before any link loss, the list file.
 - After an ignition cycle A2DP comes back only if the phone reconnects it: the car's reconnect list for the audio
   source stays empty on purpose (Connect) until its own connect can configure AAC.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
@@ -321,7 +321,6 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `connstate` | AVRCP state, handle, up |
 | `slot` | what MediaRm answers MME's slot check now: 1 the phone's media audio is up, 0 no device |
 | `eof` | a read ended with 0 bytes because the link is gone: 1 it was parked, pid, tid of the reader |
-| `hist` | the connection history after the device list file was loaded: entries kept, A2DP and AVRCP entries dropped |
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
