@@ -4309,6 +4309,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     where ours takes r4 is last in the source: `if (nbytes > 0) { ... } else _IO_SET_READ_NBYTES(ctp, 0);` matched
     where the `nbytes <= 0` arm first did not. Reload's register choice follows insn order, so the arm order moves
     it although the block layout stays the same (vdev-flexgps `io_read`).
+  - A clamp that tests `cmp/gt` against `max - 1` and jumps with the constant in the `bt.s` slot to the code after
+    its `> 0` test (the clamped value is known positive) is `if (n > 54) len = 55; else len = n;` into a `short`;
+    `len = n > 54 ? 55 : n` and `len = n; if (...)` compare against 55 and test both paths (RX task draft, 13 to 4).
   - A stack-argument pop deferred past a following struct assignment to the next branch's delay slot: the assignment
     sat in an inner block through a pointer, `{ T *d = &g.x; *d = *u; }`; a plain `g.x = *u` flushes the pop before
     the copy (FlexGPS_startUpdate).

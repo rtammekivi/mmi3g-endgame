@@ -63,10 +63,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 ## Open
 
 - Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`, the UBX
-  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`), the version
-  query at `0x08042940` (inlines `getCoreVersion`, the version request and a config-version read), the observer at
-  `0x080433a0`, `FlexGPS_Reset` at `0x08043b80`, the RX task at `0x08046b00`, the config file reader at
-  `0x08047700`, `initFlexGPS` at `0x08047ae0`, and the parked ones below.
+  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`) and the parked ones below.
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
@@ -160,6 +157,35 @@ objects plus the asm generated from the firmware file for everything not yet in 
   keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
   at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
   off from that.
+- `FUN_08046b00` (RX task, `park/FlexGPS_RxTask.c`), 4 of 864: inlines a static copy of
+  `FlexGPS_GPS_TestStoergenRxModifiz` (`s_08080b10`.. literals, its NULL test folded away); the 55-byte clamp is
+  `if (n > 54) len = 55; else len = n;` with `short len` (a `?:` or `len = n; if (...)` compares against 55). Left:
+  in both copies of `sioCnt += n; sioSinceTel += n;` the original loads `sioCnt` before `n` and gives
+  `sioSinceTel` r7; ours reuses r1, so sched2 loads `n` first. Tried the `+=`, `x = x + n`, `n + x`, cast, swapped
+  and `-= -n` forms, a `struct FlexGPS *` local, `k = n` and temporaries (these renumber pseudos and move registers
+  all over), and the adds duplicated into both arms of the blocked-flag `if`.
+- `FUN_08042940` (version query, `park/FlexGPS_GPS_VersionenAbfragen.c`), 131 of 448: inlines static
+  `getCoreVersion`, the version request (`s_080804d4`) and the UBX config read (`s_080804f8`); `int v` with
+  `if (v < 0) print; else {...} return ret;`, the `x7c == -2` arm first, the cfgVersion/`strncpy` tail duplicated
+  with `else if (cfgUser == 1)`, and a 148-byte struct copy from `x78` (`__movstr_i4_odd`). Left: the original
+  stores the mode-6 zero fields from the spilled `ret` (cse across the join); a forced `ret` gives 97. Tried one
+  shared cfg tail (157), `ret = 0` at the join, arm-order and statement-swap sweeps.
+- `FUN_080433a0` (`FlexGPS_Telegramm_observe`, `park/FlexGPS_Telegramm_observe.c`), 660 of 880: commands 0/3/4 and
+  the periodic check over statics `d_0808e4b0`-`d_0808e504`, an inline static `FlexGPS_Timestamp`, `if (mode == 6)
+  ObsDiff = 0; else ObsDiff = diff;`, elapsed computed after the `nmeaDiff`/`ubxDiff` stores. Left: the original
+  keeps two copies of the `g_FlexGPS + 64` anchor (r13/r11). Tried other mode-6 store forms (673) and a
+  statement-swap sweep.
+- `FUN_08043b80` (`FlexGPS_Reset`, `park/FlexGPS_Reset.c`), 653 of 1136: the sim-reset tag, the hot/cold start
+  messages (`d_08080bf6`/`d_08080bfa`) and the PPLMG writes inline over one `buf[256]`, a separate `w` for the write
+  results, `n` as the FIONREAD target, `return ret == 0 ? 0 : -1;`. Left: callee-saved register choices from the
+  first call on. Tried static helpers per message (737), a `switch` on the reset kind (764) and a swap sweep.
+- `FUN_08047700` (config file reader, `park/FlexGPS_ReadConfigFile.c`), 388 of 496: decodes into
+  `d_08092c4c {buf, ok, len}` with the seed `d_0808d6d8`. Left: the original keeps `c` live in r13 and returns it
+  sign-extended; ours const-propagates it. Tried `int c`, the `(r & 0xff0000) >> 16` mask and `c` initialisations.
+- `FUN_08047ae0` (`initFlexGPS`, `park/initFlexGPS.c`), 537 of 768: `(fd, setBootMode, resetCb, x160, cfg)`, the
+  state-reset block duplicated for mode 6 (`verX20 = 1`) and the rest (`verX20 = 2`), thread errors through
+  `s_08081820`/`s_08081854`/`s_08081894`. Tried a static helper for the duplicated block and a swap sweep (its gains
+  all reorder calls or stores).
 - `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
   ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
   0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
