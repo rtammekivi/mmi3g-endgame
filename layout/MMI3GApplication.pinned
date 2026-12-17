@@ -22,3 +22,5 @@
 #: patch FUN_087fe938
 00000000 src/MMI3GApplication/bt/reconnecting_services.cc
 #: patch FUN_0880f968
+00000000 src/MMI3GApplication/bt/reconnect_update.cc
+#: patch FUN_08809a60

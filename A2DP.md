@@ -57,6 +57,12 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   it out, and `startReconnectTimer` stops reconnecting and empties every list when that mask is empty: the audio
   source was only tried while a phone service was still waiting, not once HFP was up and not after a loss of
   A2DP alone. The reconnect indicator now also stays on while only the audio source is waiting.
+- `CBTReconnect::updateReconnectLists` (`reconnect_update.cc`) takes the audio source off the reconnect lists
+  after its reconnect failed 3 times while another service of that phone was connected: a phone with media audio
+  switched off is there and says no, and stock only drops a task on an RFCOMM error. The count starts again with
+  another phone, a connected audio source or the drop; a failure with nothing of the phone connected does not
+  count. A lost link or the next start puts the task back. Each failed audio source reconnect is in the slog:
+  `bt reconnect a2dp <address> error <result> present <0|1> refused <count>`.
 - The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2) and the service
   is the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
   the configuration from `sMctrl_CalculateBestFeatureMatch` (MPEG-2 AAC LC, 44.1 before 48 kHz, stereo before
@@ -366,7 +372,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
 - Not run on the car: the car's own A2DP reconnect (history entry, reconnect list 1, AAC first). To watch for:
   the car's connect and the phone's meeting at start, an SBC connect right after a failed AAC one, and a
-  trusted phone with media audio switched off, which the car keeps asking.
+  trusted phone with media audio switched off (three `bt reconnect a2dp` lines with `present 1`, then no more
+  and the reconnect indicator off; their `error` is the result a refusal gives, not known yet).
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
   disconnect while playing.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
