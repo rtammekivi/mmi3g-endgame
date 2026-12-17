@@ -1157,8 +1157,6 @@ it scored nothing; it was not started this round.
   that assignment 218.
 
 - 08048b0c is a PLT-style jump stub, not C.
-- smlp_Process (080b2200, 848 of 848 insns): 491 aligned lines differ; frame 0x25c against the original's 0x28c, the original keeps
-  more locals in the frame and its `ret` zero in r11.
 - sVCardDyn_ExportCmd (080a4800, C in out/wip/ns4/a4800b.c, 932 insns both): 667 aligned lines differ; the original keeps `ret` in
   r12 for the early returns (`register int ret __asm__("r12")`, 682 to 667) and a 0x10c frame where ours is 0x108.
 - sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned

@@ -759,6 +759,7 @@
 080e8ba0 src/io-media-nvidia/demux_raw_thunks.cc
 080e8dc0 src/io-media-nvidia/demux_mpgts_ctor.cc .gcc_except_table=0837bbe0
 080e9120 src/io-media-nvidia/nv_raw_src_open.cc
+080e9260 src/io-media-nvidia/nv_ts_open.cc
 080e9580 src/io-media-nvidia/nv_ts_src.cc
 080e95c0 src/io-media-nvidia/nv_ts_seek.cc
 080e9760 src/io-media-nvidia/nv_ts_src_ops.cc
@@ -1076,6 +1077,7 @@
 0812ea20 src/io-media-nvidia/mp4_rd_fill.cc
 0812ebc0 src/io-media-nvidia/mp4_rd_init.cc
 0812ec60 src/io-media-nvidia/mp4_reader.cc
+0812f080 src/io-media-nvidia/mp4_rd_read_prev.cc
 0812f2e0 src/io-media-nvidia/mp4_reader_frame.cc
 0812f480 src/io-media-nvidia/mp4_file.cc
 0812f840 src/io-media-nvidia/mp4_make_esd.cc

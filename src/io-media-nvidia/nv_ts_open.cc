@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: __udivdi3_i4=0x08045bac */
 static inline bool NV_FAILED(int r) { return r < 0; }
 struct NvTsPos {
@@ -77,9 +77,6 @@ int nv_ts_restart(NvTsSrc *s, void *arg, int x) __asm__("FUN_080ea5e0");
 int nv_ts_open(NvTsSrc *s, void *arg) __asm__("FUN_080e9260");
 int nv_ts_open(NvTsSrc *s, void *arg)
 {
-    register int pin_d0 __asm__ ("r0");
-    register int pin_d1 __asm__ ("r14");
-    register int pin_d2 __asm__ ("r3");
     int r = s->demux->open();
     if (NV_FAILED(r))
         return r;
@@ -114,12 +111,11 @@ int nv_ts_open(NvTsSrc *s, void *arg)
         if (NV_FAILED(r))
             return r;
         found = 0;
-        __asm__ ("" : "+r" (found));
-        __asm__ volatile ("" : "=r" (pin_d0));
-        unsigned long long lim = s->i.first;
+        unsigned long long lim;
         if (s->i.last - s->i.first > 0x1cafc0)
             lim = s->i.last - 0x1cafc0;
-            __asm__ ("" : : "r" (pin_d0));
+        else
+            lim = s->i.first;
         for (unsigned long long pos = s->i.last; pos >= lim && pos <= s->i.last; pos -= 188) {
             if (nv_ts_find_pcr(s, pos, &pcr)) {
                 found = 1;
@@ -133,7 +129,6 @@ int nv_ts_open(NvTsSrc *s, void *arg)
             goto next;
         }
     }
-    __asm__ volatile ("" : "=r" (pin_d1));
     s->t.start = 0;
 next:
     r = nv_ts_restart(s, arg, 1);
