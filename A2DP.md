@@ -277,6 +277,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
 - A second A2DP connection in one boot can fail (configured, then released with no open). The
   `gapconn`/`gaprej`/`conn48`/`a2dpopen` trace lines show where.
+- Card `09e7ec3f07`, after the phone closed A2DP during play (the io-media hang under Source): the HMI's
+  `BluetoothDefaultListener#updateTrustedDevices` ran 25-40 times a second until the restart, PSSBSSProcess took
+  about 20 % and MMI3GApplication about 40 % of the CPU, the phone's HFP connect 13 s later was rejected
+  (`gaprej 0 6 HFPGW`) and nothing reconnected. The CPU totals put the start near the link loss, not at boot. The
+  a2dp trace has no line for it. Not traced: a link loss on a card with the stream end, with the GCF trace on
+  (`/HBpersistence/pss_monitor`) if the updates still run.
 - No `A2DP_SINK` reconnect list in `CBluetoothPresCtrl`: after an ignition cycle A2DP comes back only if the phone
   reconnects it.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
