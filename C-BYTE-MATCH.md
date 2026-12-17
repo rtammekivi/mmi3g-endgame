@@ -4305,6 +4305,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r11/r8) come from regrename, which runs before block reordering, so the source order of the arms sets them:
     `if (out != NULL) { copy; return 0; } errno = E; return -1;` matched where `if (out == NULL) {...}` first did not
     (FlexGPS_GPS_HWStatusAbfragen, FlexGPS_Tx with `if (n != len)` first).
+  - A short arm that reloads a spilled pointer into a dead callee-saved register (`mov.l @(12,r15),r11` for `ctp`)
+    where ours takes r4 is last in the source: `if (nbytes > 0) { ... } else _IO_SET_READ_NBYTES(ctp, 0);` matched
+    where the `nbytes <= 0` arm first did not. Reload's register choice follows insn order, so the arm order moves
+    it although the block layout stays the same (vdev-flexgps `io_read`).
   - A stack-argument pop deferred past a following struct assignment to the next branch's delay slot: the assignment
     sat in an inner block through a pointer, `{ T *d = &g.x; *d = *u; }`; a plain `g.x = *u` flushes the pop before
     the copy (FlexGPS_startUpdate).
@@ -5775,6 +5779,39 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   return value is unused but `mov.l r0,@(4,r15)` and `mov.l r13,@r15` are swapped (putting the wrong store in `jsr`'s
   delay slot), declaring the callee `extern int` instead of `extern void` attaches `r0` to `CALL_VALUE`, breaking the
   `sched2` tie so `mov.l r0,@(4,r15)` lands in `jsr`'s delay slot (MMI3GApplication `084320a4`).
+- **Inline byte getters steering `loop.c` Pass 1/Pass 2 hoisting and `extu.b + cmp/gt`**: in GCC 3.4.4 `-O3`
+  (`-frerun-loop-opt`), each `loop_optimize` pass checks `(threshold * savings * lifetime) >= insn_count` with
+  `threshold` starting at `33` (`1 + n_non_fixed_regs` on SH4A with a call) and decrementing by `3` per hoisted insn.
+  When an invariant pointer is hoisted *after* the strength-reduced GIVs in the preheader (Pass 2, not Pass 1) and
+  subsequent similar pointers stay in the loop, inline getters returning `unsigned char` (via a `getU8` helper) and
+  `short` for signed-compared fields both keep `extu.b` + signed `cmp/pl`/`cmp/gt` (preventing front-end narrowing to
+  `cmp/hi`) and add enough pre-`combine` RTL insns to push Pass 1 above `(33 - 3) * 8 = 240` and Pass 2 above
+  `(33 - 6) * 8 = 216`. Also check for a single shared post-`if/else` increment (`m_x2c++` after `if/else`): CSE forces
+  a reload in the join block (dropping `exts.w` inside both arms) and `bb-reorder` then duplicates the tiny join block
+  back into both arms (vdev-flexgps `GpsNormalizer::navSvinfo`).
+- **Pre-reorder CFG order of `if`/`else` arms steering `regrename` across a `switch`**: `regrename` advances its LRU
+  register ticks in pre-reorder basic-block order even when `bb-reorder` lays out the blocks identically. An empty
+  then-arm (`if (cond) {} else { body; break; }`) places `body` before the continuation in CFG order; writing the
+  natural `if (cond) { continuation } else { body }` and ordering `if (len != 0)` ahead of `else` puts the ticks in the
+  original order across the entire `switch` (vdev-flexgps `GpsStreamDecoder::decode`).
+- **GCSE `symbol_ref` hash order breaking `global.c` ties**: when two GCSE-hoisted global addresses have the exact same
+  `n_refs`, `freq`, and `live_length` (e.g. `DbgLvlOut` and `&DbgFd`), `global.c` breaks the tie by pseudo number, which
+  comes from the hash-bucket traversal order of `symbol_ref` assembler names in `gcse.c`. Using `__asm__("d_xxxxxxxx")`
+  gives a different hash bucket from the original C symbol name; exporting the symbol under its C name in the link file
+  fixes the callee-saved swap without pinning registers (vdev-flexgps `doSelectRead`, 16 to 0).
+- **QNX `ClockCycles()` in a `uint64_t` local**: reads of `0x7bff8014`/`0x7bff8018` followed by `sub` and a 64-bit
+  shift are QNX's `ClockCycles()` inline from `<sys/neutrino.h>`, whose `__asm__ __volatile__` keeps the two loads and
+  `sub` together. Assigning `uint64_t cc = ClockCycles(); return (cc >> 30) / div;` keeps `cc` in its own DI register
+  pair instead of coalescing it with the shifted result in `r4:r5` (vdev-flexgps `TimeAccess_HiResTim`, 71 to 0).
+- **Real struct fields vs cast-pointer indexing on a global struct**: `((unsigned char *)g.hw.w)[20]` folds into a
+  single `(symbol_ref + 0x120)` pool literal, while accessing a byte member at that offset emits `mov.w #0x120; add
+  rG` from the base symbol. Combining that with early return on the guard and `ret = f(); if (ret != -1 || errno != K)`
+  keeps `__get_errno_ptr` from being hoisted into a callee-saved register across both `errno` accesses (vdev-flexgps
+  `FlexGPS_GPS_AntennenStatusAbfragen`, 90 to 0).
+- **`switch (select(...))` inside `while (1)` sharing the buffer size with `&rfds`**: `while (1) { switch (select(fd + 1,
+  &rfds, NULL, NULL, &tv)) { case -1: ... return; case 0: ... break; default: ... } }` keeps `0x400` in one callee-saved
+  register shared between `&rfds` (above a 1024-byte `buf`) and `read(..., sizeof(buf))` instead of spilling `nfds` or
+  folding `r15 + 0x404` (vdev-flexgps `doSelectRead`, 147 to 0).
 - **`-fno-builtin` and `PRED_CALL` around inlined helpers**: in GCC 3.4 `-O3`, builtin `strncmp`/`strlen` emit
   `call_insn/u` (pure), which suppresses `predict.c`'s `PRED_CALL` and pulls an inlined callee's branch out of its
   out-of-line position; compiling the unit with `-fno-builtin` restores normal calls and block layout
