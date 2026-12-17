@@ -2476,15 +2476,9 @@ they wait for a separate agent with a fresh approach.
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
 - `nv_spu_render_fill_pal.cc` (0x81f18a0/0x81f19a0) declares the converters `__attribute__((const))`.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6, hp23, hp29. `nv_spu_render_ent.cc` (0x81f1aa0, 85 of 432 by count with the same size: the original
-  sibcalls, so the draft lost `-fno-optimize-sibling-calls` (46 with it, but the tails are wrong). Left: the head
-  store schedule (all 24 orders of the four stores give 85-86) and the original crossjumping its two sibcall tails
-  (the second loads the target into r1 and branches into the first's `mov r9,r4 ... jmp @r1`; ours has two
-  epilogues with the address in r3). `s->mode` read into a local before the `used` byte store changes the size).
-  m9: 34 over the whole span with the `w`/`h` stores through a hard-register member offset (`r1`) and an `r_h` copy
-  of `r` for `sub`; the asm use of `e` after `gf_render_area` keeps that call out of sibcall position and scores
-  better than the sibcall (dropping it is 83: two epilogues, the address loads scheduled after `lds.l pr`, so they
-  do not crossjump); `throw()` on both tail callees changes nothing. hp23: without its pins and asms 77. hp29: virtual bases on `gf_ent`/`gf_rect` 32-131.
+- `nv_spu_render_ent.cc` (`FUN_081f1aa0`): `gf_render_area` takes two arguments `(r, e)` (matching the shared sibcall
+  epilogue with `gf_render_next`), `r->sub.mode` accessed directly through `r` (not a `gf_rsub *s` pointer, so TBAA
+  separates `r->sub.mode` from `r->last`), and `enum U8 used[9]` with `-fshort-enums` (zero pins/asms).
 - Parked **Hard-parked.** Rounds h2, h4, h12. `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
