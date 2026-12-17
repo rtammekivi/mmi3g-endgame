@@ -102,6 +102,7 @@ def compile_src(src, tmp, extra=()):
 
 
 UNRESOLVED = set()
+SUGGEST = []
 REAL = {"slogf", "vslogf", "__sdivsi3_i4", "__udivsi3_i4", "__divdi3_i4", "__udivdi3_i4", "__movstr_i4_even",
         "__movstr_i4_odd", "__movstrSI12_i4", "__set_fpscr"}
 
@@ -166,6 +167,7 @@ def compare(fw, name, data, want, ends):
                     diff += 2
             elif want[i] is not None and ov != want[i]:
                 diff += 2
+                SUGGEST.append((want[i], ov))
             i += 4
             continue
         if i + 2 > len(data) or data[i:i + 2] != orig[i:i + 2]:
@@ -181,6 +183,7 @@ def main():
     ap.add_argument("-q", action="store_true", help="only differing functions and the total")
     ap.add_argument("-f", action="append", default=[], help="extra compiler flag")
     ap.add_argument("--bin", default="ndr")
+    ap.add_argument("--suggest", action="store_true", help="print the firmware word for each mismatched named pool word")
     a = ap.parse_args()
     setup(a.bin)
     fw = open(BIN, "rb").read()
@@ -193,7 +196,11 @@ def main():
     good = 0
     for name in sorted(funcs):
         data, want = funcs[name]
-        diff, n, orig = compare(fw, name, data, want, ends)
+        try:
+            diff, n, orig = compare(fw, name, data, want, ends)
+        except (Exception, SystemExit):
+            print("%s absent" % name)
+            continue
         good += diff == 0
         if diff or not a.q:
             print("%s %s %d/%d" % (name, "ok" if diff == 0 else "DIFF", diff, n))
@@ -205,6 +212,9 @@ def main():
                 l = x[k] if k < len(x) else ""
                 r = y[k] if k < len(y) else ""
                 print("%s %-44s %s" % (" " if l.split("\t")[1:] == r.split("\t")[1:] else "*", l[:44], r))
+    if a.suggest:
+        for w, o in sorted(set(SUGGEST)):
+            print("suggest %08x %08x" % (w, o))
     for name in sorted(UNRESOLVED):
         print("unresolved:", name)
     print("%d of %d match" % (good, len(funcs)))

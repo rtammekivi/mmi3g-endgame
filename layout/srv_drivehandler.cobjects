@@ -4,3 +4,15 @@ split src/srv_drivehandler/hb/CHBTrace.cc
 split src/srv_drivehandler/hb/CHBTracer.cc
 split src/srv_drivehandler/hb/CHBTraceStream.cc
 split src/srv_drivehandler/hb/CHBFormatString.cc
+split src/srv_drivehandler/hb/CHBList.cc
+split src/srv_drivehandler/hb/CHBStringListCtor.cc
+split src/srv_drivehandler/hb/CHBStringListMembers.cc
+split src/srv_drivehandler/hb/CHBEventHandlerList.cc
+split src/srv_drivehandler/hb/CHBThread.cc
+split src/srv_drivehandler/hb/CHBWorkerThread.cc
+split src/srv_drivehandler/hb/CHBTimer.cc
+split src/srv_drivehandler/hb/CHBTraceCommand.cc
+split src/srv_drivehandler/hb/CHBComponentAddress.cc
+split src/srv_drivehandler/hb/hbGetProxy.cc
+split src/srv_drivehandler/hb/hbFatalError.cc
+split src/srv_drivehandler/hb/hbLog.cc

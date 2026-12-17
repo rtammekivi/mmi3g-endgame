@@ -16,5 +16,6 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   HB flags, frame pointer kept), not ndr's `-O2`; some units add `-fno-regmove` like their MMI3GApplication twins. A
   source's `/* cflags: */` line overrides the default. The HB framework sources under `src/MMI3GApplication/hb` port
   with their cflags and only their addresses changed. `tools/ndrcheck.py --bin srv_drivehandler <source>` is the
-  compare loop.
+  compare loop. A ported `asmtree-syms` line names no import and no libc.a function (`slogf`): the link has no
+  unit at those addresses.
 - `QNX_usage` is `srv_drivehandler.use`, packed with `qnx_info.py --usage-raw`.
