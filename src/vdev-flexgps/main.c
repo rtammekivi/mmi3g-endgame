@@ -113,8 +113,8 @@ int main(int argc, char *argv[])
     resmgr_attr_t resmgr_attr;
     pthread_attr_t attr;
     int dbgLvl;
-    FILE *cfg = NULL;
     dispatch_t *dpp;
+    FILE *cfg;
     char **names;
     dispatch_context_t *ctp;
     thread_pool_t *tpp;
@@ -126,6 +126,7 @@ int main(int argc, char *argv[])
     hb_process_started();
     hb_info("Label: %s QNX: %s built: %s Version: %s", hb_get_info("PLABEL"), hb_get_info("QNX_LABEL"),
             hb_get_info("DATE"), hb_version());
+    cfg = NULL;
     for (i = 0; signals[i]; i++) {
         if (signal(signals[i], hb_signal_handler) == SIG_ERR)
             hb_error(" Could not attach signal %d (entry %d) errno %d <%s>", signals[i], i, errno, strerror(errno));
@@ -155,12 +156,13 @@ int main(int argc, char *argv[])
     } else {
         TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0, "vdev-flexgps open GPS config file");
         cfg = fopen(FlexGPS_CfgName, s_rb);
-        if (cfg == NULL) {
+        if (cfg != NULL) {
+            hb_error("vdev-flexgps GPS config file %s opened handel = %d ", FlexGPS_CfgName, cfg);
+            TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0, "vdev-flexgps GPS config file opened");
+        } else {
             hb_error("Cannot open gps configuration file <%s> reason <%s>", FlexGPS_CfgName, strerror(errno));
             hb_exit(1);
         }
-        hb_error("vdev-flexgps GPS config file %s opened handel = %d ", FlexGPS_CfgName, cfg);
-        TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0, "vdev-flexgps GPS config file opened");
     }
     if (DbgLvlInfo + 3 < DbgLvl)
         DbgLvl = DbgLvlInfo + 3;
@@ -170,9 +172,8 @@ int main(int argc, char *argv[])
         printf("vdev-flexpgs: unable to start Gps driver - drivers pathname %s still exist\n", FlexGPS_DevPath);
         hb_exit(1);
     }
-    fd = open(FlexGPS_DbgName, O_RDWR, 0);
-    if (fd == -1) {
-        DbgFd = fileno(stdout);
+    if ((DbgFd = open(FlexGPS_DbgName, O_RDWR, 0)) == -1) {
+        DbgFd = stdout->_Handle;
         DbgLvlOut(DbgFd, DbgLvlInfo + 3, "$ERR open debug device %s errno (%d)", FlexGPS_DbgName, errno);
         hb_error("ERROR open specified debug device %s - DEBUG MESSAGES WERE DISABLED", FlexGPS_DbgName);
         dbgLvl = DbgLvl;
@@ -195,8 +196,7 @@ int main(int argc, char *argv[])
             return 1;
         }
     } else {
-        DbgFd = fd;
-        DbgLvlOut(fd, DbgLvlInfo + 1, "\nFlexGPS opened debug device '%s' as %d\n", FlexGPS_DbgName, fd);
+        DbgLvlOut(DbgFd, DbgLvlInfo + 1, "\nFlexGPS opened debug device '%s' as %d\n", FlexGPS_DbgName, DbgFd);
         DbgLvlOut(DbgFd, DbgLvlInfo + 3, "Debuglevel verbose %d (default is %d)\n", DbgLvl, 1);
     }
     if (strcmp(FlexGPS_DbgName, "/dev/null") == 0) {
@@ -225,7 +225,7 @@ int main(int argc, char *argv[])
                 hb_info("Driver uses %s %s", v[i], v[i + 1]);
             }
         }
-        for (i = 11; v[i] != NULL; i++)
+        for (; v[i] != NULL; i++)
             DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s\n", v[i]);
         DbgLvlOut(DbgFd, DbgLvlInfo + 1, " |Ende\n");
     } else {
@@ -254,24 +254,18 @@ int main(int argc, char *argv[])
         hb_process_terminated();
         return 1;
     }
-    resmgr_attr.flags = 0;
+    memset(&resmgr_attr, 0, sizeof(resmgr_attr));
     resmgr_attr.nparts_max = 3;
     resmgr_attr.msg_max_size = 512;
-    resmgr_attr.other_func = NULL;
-    resmgr_attr.reserved[0] = 0;
-    resmgr_attr.reserved[1] = 0;
-    resmgr_attr.reserved[2] = 0;
-    resmgr_attr.reserved[3] = 0;
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &FlexGPS_ConnectFuncs, _RESMGR_IO_NFUNCS, &FlexGPS_IoFuncs);
+    FlexGPS_ConnectFuncs.open = flexgps_io_open;
     FlexGPS_IoFuncs.devctl = flexgps_io_devctl;
+    FlexGPS_IoFuncs.close_ocb = flexgps_io_close_ocb;
     FlexGPS_IoFuncs.read = flexgps_io_read;
     FlexGPS_IoFuncs.write = flexgps_io_write;
-    names = FlexGPS_DevNames;
-    FlexGPS_ConnectFuncs.open = flexgps_io_open;
-    FlexGPS_IoFuncs.close_ocb = flexgps_io_close_ocb;
-    for (i = 0; i < 2; i++) {
+    for (i = 0, names = FlexGPS_DevNames; i < 2; i++, names++) {
         iofunc_attr_init(&FlexGPS_Attr[i], S_IFCHR | 0666, NULL, NULL);
-        id = resmgr_attach(dpp, &resmgr_attr, *names++, _FTYPE_ANY, 0, &FlexGPS_ConnectFuncs, &FlexGPS_IoFuncs,
+        id = resmgr_attach(dpp, &resmgr_attr, *names, _FTYPE_ANY, 0, &FlexGPS_ConnectFuncs, &FlexGPS_IoFuncs,
                            &FlexGPS_Attr[i]);
     }
     if (id == -1) {
@@ -312,10 +306,11 @@ int main(int argc, char *argv[])
     for (;;) {
         if ((ctp = dispatch_block(ctp)) == NULL)
             hb_error("dispatch_block failed: %s", strerror(errno));
-        if (dispatch_handler(ctp) != 0)
+        if (dispatch_handler(ctp) != 0) {
+            hb_error("dispatch_handler: %s ", strerror(errno));
             break;
+        }
     }
-    hb_error("dispatch_handler: %s ", strerror(errno));
     hb_process_terminated();
     return 0;
 }
