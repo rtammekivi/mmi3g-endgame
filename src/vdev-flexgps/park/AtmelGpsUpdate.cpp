@@ -46,6 +46,7 @@ struct FlashSector {
 
 class AtmelGpsUpdate : public GpsUpdate {
 public:
+    enum State { ST_IDLE = 0, ST_START = 1, ST_WAIT = 24 };
     AtmelGpsUpdate();
     void start(const void *loader, int loaderLen, const void *fw, int fwLen, int hw);
     int run() __asm__("FUN_08057820");
@@ -59,12 +60,12 @@ public:
     void sendByte(const char &c) { send(&c, 1); }
     void sendInt(int v) { send(&v, 4); }
 
-    int m_state;
-    int m_next;
+    State m_state;
+    State m_next;
     const void *m_loader;
-    int m_loaderLen;
+    long m_loaderLen;
     const void *m_fw;
-    int m_fwLen;
+    long m_fwLen;
     int m_txSize;
     int m_chunk;
     int m_loaderPos;
@@ -74,12 +75,12 @@ public:
     const char *m_expect;
     int m_expectCount;
     int m_quiet;
-    int m_pos;
-    int m_lastPos;
-    int m_erased;
-    int m_cmdTime;
+    long m_pos;
+    long m_lastPos;
+    long m_erased;
+    unsigned long m_cmdTime;
     int m_pending;
-    int m_startTime;
+    unsigned long m_startTime;
     FlashSector m_sectors[4];
     int m_sector;
     int m_sectorUsed;
@@ -88,7 +89,7 @@ public:
 };
 
 AtmelGpsUpdate::AtmelGpsUpdate()
-    : m_state(0), m_next(0), m_loader(0), m_loaderLen(0), m_fw(0), m_fwLen(0),
+    : m_state(ST_IDLE), m_next(ST_IDLE), m_loader(0), m_loaderLen(0), m_fw(0), m_fwLen(0),
       m_txSize(0), m_chunk(0), m_loaderPos(0), m_hw(0), m_deadline(0), m_timeout(0), m_expect(0), m_expectCount(0), m_quiet(0),
       m_pos(0), m_lastPos(-1), m_erased(0), m_cmdTime(0), m_pending(0), m_startTime(0), m_sector(0), m_sectorUsed(0), m_baudrate(115200),
       m_retries(0)
@@ -112,7 +113,7 @@ void AtmelGpsUpdate::start(const void *loader, int loaderLen, const void *fw, in
             m_dbg->print(2, "UPD:Start ,tsec %dms, GPS_HW=%d (4=ATR0620,5=ATR0621)\n", m_startTime, m_hw);
         m_loader = loader;
         m_loaderLen = loaderLen;
-        m_state = 1;
+        m_state = ST_START;
         m_fw = fw;
         m_result = -1;
         m_pos = 0;
@@ -120,9 +121,10 @@ void AtmelGpsUpdate::start(const void *loader, int loaderLen, const void *fw, in
         m_lastPos = -1;
         m_txSize = m_adapter->getTxBuffSize();
         m_retries = 0;
+        int s = m_txSize - 12;
         int n = 1024;
-        if (m_txSize - 12 < n)
-            n = m_txSize - 12;
+        if (n > s)
+            n = s;
         m_chunk = n & ~1;
     }
 }
@@ -136,8 +138,8 @@ int AtmelGpsUpdate::getProgress()
 
 void AtmelGpsUpdate::waitString(unsigned int ms, int next, const char *expect, int n)
 {
-    m_state = 24;
-    m_next = next;
+    m_state = ST_WAIT;
+    m_next = (State)next;
     m_timeout = ms / 10;
     m_deadline = m_adapter ? m_adapter->getTime() + m_timeout : 0;
     m_expect = expect;
@@ -147,8 +149,8 @@ void AtmelGpsUpdate::waitString(unsigned int ms, int next, const char *expect, i
 
 void AtmelGpsUpdate::waitBytes(unsigned int ms, int next, int count, int n)
 {
-    m_state = 24;
-    m_next = next;
+    m_state = ST_WAIT;
+    m_next = (State)next;
     m_timeout = ms / 10;
     m_deadline = m_adapter ? m_adapter->getTime() + m_timeout : 0;
     m_expect = 0;
