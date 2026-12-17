@@ -3,7 +3,7 @@ struct nv_file {
     int handle;
 };
 
-enum { READ_MS = 200, TIMEOUT_SEND = 1 << 4, TIMEOUT_REPLY = 1 << 6, EINTR = 4, ETIMEDOUT = 260 };
+enum { CLOCK_MONOTONIC = 2, READ_MS = 200, TIMEOUT_SEND = 1 << 4, TIMEOUT_REPLY = 1 << 6, EINTR = 4, ETIMEDOUT = 260 };
 
 int TimerTimeout(int id, int flags, void *notify, unsigned long long *ntime, unsigned long long *otime);
 int read(int fd, void *buf, unsigned n);
@@ -15,7 +15,7 @@ int nv_bt_read_some(void *fp, void *buf, unsigned size)
     unsigned long long t = READ_MS * 1000000ULL;
     int n, e;
 
-    TimerTimeout(0, TIMEOUT_SEND | TIMEOUT_REPLY, 0, &t, 0);
+    TimerTimeout(CLOCK_MONOTONIC, TIMEOUT_SEND | TIMEOUT_REPLY, 0, &t, 0);
     n = read(f->handle, buf, size);
     if (n >= 0)
         return n;
