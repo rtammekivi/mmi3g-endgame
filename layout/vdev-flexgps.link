@@ -55,6 +55,7 @@ export __udivdi3_i4 08062e00 function 0
 export ClockTime_r 08068c30 function 0
 export _syspage_ptr 08092d9c object 4
 export open 08064540 function 0
+export lseek 080644c0 function 0
 export _Stderr 0808deac object 0
 export iofunc_write_verify 08068a40 function 0
 export resmgr_msgread 0806a740 function 0

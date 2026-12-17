@@ -48,7 +48,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
-- NavLibs Util splits around its parked functions: `parser.cpp` ends before `getChar`, `parser-strings.cpp`
+- NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
   (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
   `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
   (`FUN_0805ac00` for `strnicmp`, `FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
@@ -110,37 +110,42 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- libc: every member builds from source except `_iofunc_lock_scoid`.
-- `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
-  and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
-  break. Same control flow; not tried further.
+- libc: every member builds from source except `_iofunc_lock.c` (`0x0807be00`), whose functions all match but
+  `_iofunc_lock_scoid` (176 of 240). There the original keeps `pl` and `cl` (both address-taken) in their stack
+  slots across the scan loop; ours has loop.c's `load_mems` hoist both into registers and store them at the exit
+  (`-dL`: `Hoisted regno ... r/w`). The original also skips the `cl == NULL` test after a `break` (only the
+  exhausted loop reaches `_iofunc_lock_add(&pl, ...)`), so the 6.3.2 source differs from openQNX's. A `goto` loop
+  in the original's rotated shape (`goto test; scan: ...; test: if (cl) goto scan;`) keeps both in memory and gets
+  158; a `for` with `goto found` and the add after the loop changes the whole register allocation (227). No
+  2.95 flag changes it.
 
 ## Parked
 
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x08059de0`/`0x08059e80` (Util parser `getChar`/`peekChar`), 45 of 80 and 7 of 16: on the empty-character path
-  the original stores `m_ok = 0` and returns 0 from a fresh `mov #0`; ours stores the tested byte (cse's jump
-  equivalence), and `peekChar` loads `m_buf` into r0 where ours loads `m_pos`. Tried if/else and early-return
-  shapes, `int`/`char`/`unsigned char` locals and return types, a second read for the return, `*(m_buf + m_pos)`,
-  `m_pos[m_buf]`, an inline accessor, a `bool` end flag, `return m_ok = 0`, a hard-register zero (`register int z
-  __asm__("r0")`) and a pinned byte register.
 - `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
   55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
-  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller and four
-  `compare` shapes.
-- `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 49 of 144: block layout matches with
+  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller, `current()`,
+  six `compare` shapes together with three `expect` shapes (none keeps `compare` matching and moves the call), and
+  the strncmp/strnicmp choice written out in `expect`. `-fno-guess-branch-probability` and `-fno-reorder-blocks`
+  are worse (75 of 112).
+- `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
   `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
-  `s->nbits = have + 7; have = s->nbits;`. The original has `have` in r7, `shift` in r3 and `s->p` in r0, and the
-  constants 36/127 in r8/r9; ours rotates them. Tried the declaration and final store orders, `unsigned`/`int`
-  types, a `p` local and four forms of the character range test.
+  `s->nbits = have + 7; have = s->nbits;`; the draft's order (`s->p++` first at the end of the body) puts `have`
+  in the original's r7. Left: `shift` and `s->p` swap r3/r0, and the constants 36/127 swap r8/r9. A sweep over the
+  orders of the refill block, the body's tail and the final stores (1584 builds) found nothing better; also tried
+  the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
 - `0x0805aa40` (Util RLE decoder: `0xa8` repeats the next byte 3 times, `0xa9` n times, `0xaa`.. that many `%`),
-  103 of 144: the original zeroes `n`, `i` and the result before the null tests, compares `0xa8`/`0xa9` signed and
-  the rest unsigned, and rereads `src[i]` for the `%` count. Tried `while (cnt-- > 0)` loops, early returns and a
-  result local.
+  94 of 144: the original rereads `src[i]` for the `%` count (`const char *p = src + i++;` in the draft gives the
+  reread, other forms reuse the tested byte or let loop.c turn `i` into a pointer). Left: `len` in r9 where the
+  original has r10 and the `0xa9` constant in r9, and the 0xa9 arm's two loads. Tried `while (cnt-- > 0)` loops,
+  early returns, a result local, a `switch` on the byte, a `char c` local for the dispatch, `src[i++]`,
+  `i[src]`/`*(i + src)` and `unsigned char` casts of the pointer.
 - `0x0805ab80`-`0x0805acc0` (Util `stricmp` and `strnicmp`, two copies each), 20 of 32 and 28 of 48: the first
   character is folded as `int` and narrowed to `unsigned char` after the `xor` (`extu.b r0,r2`), the second not, and
-  the loop leaves on `d != 0 || c == 0` as `negc`/`movt`/`or`. Tried `unsigned` and `unsigned char` locals, an
-  inline fold helper and `do`/`for` loops with both exit tests.
+  the loop leaves on `(d != 0) | (ca == 0)` as `negc`/`movt`/`or` with `bt` back to the top; every single-test form
+  (`do`/`while`, `for (;;)` with `break` or `return`, a `done` flag, a pre-tested `while` with constant initial
+  values) comes out as `(d == 0) & (ca != 0)` with `bf`, and two separate exit tests stay two branches. Also tried
+  `unsigned` and `unsigned char` locals and an inline fold helper.
 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.

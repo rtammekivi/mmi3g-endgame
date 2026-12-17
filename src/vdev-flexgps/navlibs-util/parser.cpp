@@ -216,3 +216,34 @@ long Parser::longValue()
     skipToken();
     return v;
 }
+
+char Parser::getChar()
+{
+    if (!m_ok)
+        return 0;
+    char c;
+    if (m_buf[m_pos]) {
+        c = m_buf[m_pos];
+        m_pos++;
+        m_count++;
+        skipDelims();
+    } else {
+        c = 0;
+        m_ok = 0;
+    }
+    return c;
+}
+
+char Parser::peekChar()
+{
+    if (!m_ok)
+        return 0;
+    char c;
+    if (m_buf[m_pos]) {
+        c = m_buf[m_pos];
+    } else {
+        c = 0;
+        m_ok = 0;
+    }
+    return c;
+}
