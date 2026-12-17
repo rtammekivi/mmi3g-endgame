@@ -19,20 +19,17 @@ extern struct FlexGPS_SioCfg FlexGPS_SioCfg __asm__("d_08092c58");
 void hb_error(const char *fmt, ...);
 void hb_info(const char *fmt, ...);
 
-int FlexGPS_ParseOptions(int argc, char *argv[]) __asm__("FUN_0804c720");
-
 int FlexGPS_ParseOptions(int argc, char *argv[])
 {
     int c;
     int ret = 0;
-    register int (*go)(int, char *const *, const char *) __asm__("r12") = getopt;
 
     FlexGPS_SioCfg.debugOn = 0;
     DbgLvl = 0;
     FlexGPS_SioCfg.waitMs = 0;
     FlexGPS_SioCfg.resetMode = 0;
     while (optind < argc) {
-        while ((c = go(argc, argv, "nvVc:r:d:t:g:D:")) != -1) {
+        while ((c = getopt(argc, argv, "nvVc:r:d:t:g:D:")) != -1) {
             switch (c) {
             case 'D':
                 if (optarg == NULL)
@@ -45,8 +42,23 @@ int FlexGPS_ParseOptions(int argc, char *argv[])
                     ret = -1;
                 }
                 break;
+            case 'v':
+                DbgLvl++;
+                break;
             case 'V':
                 FlexGPS_SioCfg.debugOn = 1;
+                break;
+            case 'n':
+                g_FlexGPS.mode = 6;
+                hb_info("start driver in standard NMEA mode - parameter -n");
+                break;
+            case 'r':
+                FlexGPS_SioCfg.resetMode = atoi(optarg);
+                hb_info("Driver was started with boot mode parameter -r%d (0=Flash, 1=ROM)", FlexGPS_SioCfg.resetMode);
+                if (__builtin_expect(FlexGPS_SioCfg.resetMode > 1, 1)) {
+                    hb_info("start driver Boot mode parameter set to %d (0=Flash, 1= ROM)", FlexGPS_SioCfg.resetMode);
+                    FlexGPS_SioCfg.resetMode = 0;
+                }
                 break;
             case 'c':
                 if (optarg == NULL)
@@ -56,16 +68,6 @@ int FlexGPS_ParseOptions(int argc, char *argv[])
                     hb_info("GPS sio device is set to %s", FlexGPS_SioName);
                 } else {
                     hb_error("Gps sio devicename pointed to zero - use default devicename");
-                    ret = -1;
-                }
-                break;
-            case 'd':
-                if (optarg == NULL)
-                    break;
-                if (FlexGPS_DbgName != NULL) {
-                    strcpy(FlexGPS_DbgName, optarg);
-                } else {
-                    hb_error("Debug devicename pointed to zero - use default devicename");
                     ret = -1;
                 }
                 break;
@@ -80,16 +82,14 @@ int FlexGPS_ParseOptions(int argc, char *argv[])
                     ret = -1;
                 }
                 break;
-            case 'n':
-                *(volatile int *)&g_FlexGPS.mode = 6;
-                hb_info("start driver in standard NMEA mode - parameter -n");
-                break;
-            case 'r':
-                FlexGPS_SioCfg.resetMode = atoi(optarg);
-                hb_info("Driver was started with boot mode parameter -r%d (0=Flash, 1=ROM)", FlexGPS_SioCfg.resetMode);
-                if (FlexGPS_SioCfg.resetMode > 1) {
-                    hb_info("start driver Boot mode parameter set to %d (0=Flash, 1= ROM)", FlexGPS_SioCfg.resetMode);
-                    FlexGPS_SioCfg.resetMode = 0;
+            case 'd':
+                if (optarg == NULL)
+                    break;
+                if (FlexGPS_DbgName != NULL) {
+                    strcpy(FlexGPS_DbgName, optarg);
+                } else {
+                    hb_error("Debug devicename pointed to zero - use default devicename");
+                    ret = -1;
                 }
                 break;
             case 't':
@@ -98,9 +98,6 @@ int FlexGPS_ParseOptions(int argc, char *argv[])
                 else
                     FlexGPS_SioCfg.waitMs = 50;
                 hb_error("Config delay =%d", FlexGPS_SioCfg.waitMs);
-                break;
-            case 'v':
-                DbgLvl++;
                 break;
             }
         }
