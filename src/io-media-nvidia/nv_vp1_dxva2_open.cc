@@ -212,8 +212,7 @@ int hp_dxva2::open(hp_src *src, hp_ctx *const ctx, hp_pps *pps, hp_fmt *fmt)
         int zz;
         __asm__ ("" : "=z" (zz));
         int idx = pp->cur.idx;
-        __asm__ ("" : "+r" (idx) : "z" (zz));
-        pp->cur_poc[0] = HP_VCALL("r2", src, 19, idx);
+        pp->cur_poc[0] = ({ register void **vt_ __asm__("r2") = *(void ***)(src); hp_src *s_ = src; __asm__ ("" : "+r" (s_) : "z" (zz)); ((hp_fn1)vt_[19])(s_, idx); });
     }
     pp->cur_poc[1] = src->bottom_poc(pp->cur.idx);
 done:

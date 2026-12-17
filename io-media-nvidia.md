@@ -2832,47 +2832,10 @@ they wait for a separate agent with a fresh approach.
   residual loops and the `k` compare in the first loop. Ruled out: the tail through a byte pointer, locals or
   `&slc->ent[k]`, `e` as a reference, `const`, a helper or `"+r"`, `"+r"` on `k`.
   Swap and flip sweeps: `nv_vp1_dec_x.cc` 316 to 293.
-- **Hard-parked.** Rounds b30, b35, b36, b38, b39, b40, hp1, hp5, hp11, hp14, hp19, hp22, hp27, hp32. hp32: the two
-  asms take cycles 4 and 5 (`=z` waits for a cycle start until then, the tie follows the `and`), so `add #28`
-  goes first. Tying `zz` to the vtable pointer instead (`int idx = pp->cur.idx; void **vt = *(void ***)src;
-  __asm__ ("" : "+r" (vt) : "z" (zz));`, the call through `vt[19]`) gives this block the original's order and
-  registers, but the top-POC arm's and the submit's vtable chains then pick r1/r6 for the original's r6/r3 (12,
-  `out/wip/unpark-hp32/vp_vt_tie2.cc`); pinning those two vptrs is 13-34. One merged asm, a `=z` alone, a volatile
-  r0 use (a sched2 barrier: the vptr load stays behind it), ties through `src`, `pp` or a raw `b` byte and the
-  function pointer tied are 7-49. hp22: a virtual base on `hp_src` (its vptr loads alias set 0) keeps 2 with the tie and 8 without; on `hp_dev` 22/28; no twin (best 0.24 similarity), and the flag sweep moves nothing. hp19: DXVA's `union { struct { ... }; unsigned short wBitFields; }` around the flag bit-fields changes nothing (2 with the tie, 9-10 without); the pic entries as a plain bit-field struct (no `bPicEntry` union, `0xff` as two bit-field stores) are 193. hp14: 133 asm-free and `"=z"`-tied variants of the non-field block (`idx` as int/unsigned/char/volatile bit-field/`b & 127`, plain virtual, function pointer, `int *cp`, a result temporary, `HP_VCALL` pinned r1-r9) are 8-10 without the tie and 2 with it: no asm-free form keeps the `& 127` constant out of r0. hp11: an asm insn issues only as the first insn of a sched2 cycle and takes one of the two issue slots; the non-field block fills cycles 0-4 with real insns, so any r0 tie there costs the `mov r7,r5`/`add #28` order. An enum-typed (`-fshort-enums`) read-modify-write of the `idx` byte with the long-term slot loaded first does land the store after the slot load, but sched2 then hoists the vptr load over it (87; plain enum store 8); `field_pic` read into a local and tied as the r0 operand is not allocated to r0 (101). hp5: in the asm-free draft the refs body renames the long-term vtable chain (closes at the slot load) before the `idx` byte chain (closes at its store), so r0 ticks before r5; the reverse needs the `idx` store after the slot load in the RTL, and sched2 would then have to hoist it back. The store through a comma in `long_term`'s argument (inside `hp_st`) does land after the slot load (81-105), but bitfield stores keep alias set 0 here (a plain `struct` instead of the union, `unsigned short` bit-fields), so sched2 keeps it there; `if`/`else` stores per arm fold the 127 into `or #127` (153-157). hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (2). b40 (replay over the tie-less draft): an r0 tick anywhere in blocks 16-19 (after the refs body, before the `field_pic` arms) fixes every pick, but no chain there can pick r0 (older registers are free), and the refs body's byte store cannot follow the vptr load (char store, alias set 0). The vptr pinned to r0-r7 and loaded before `idx`, or a function pointer local, are 8-15: the vptr chain is renamed before the `& 127` constant and frees r0. `!hp_st` as an argument comma, a `void **vt` local and the long-term slot loaded before the store are 74-152. Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 2 of 640
-  halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
-  __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
-  byte written whole (`refs[i].b = 0xff`), the long-term bit through an inline `bool` helper, the `CurrFieldOrderCnt`
-  tail shared by a `goto`, `int idx` before the non-field `top_poc`. Left: regrename picks in the non-field,
-  bottom-field and submit blocks. Replaying the diagnostic cc1plus's rename lines, every pick matches once the
-  non-field block's `src` vtable chain may take r1 (ours sits in r1 before renaming, the original's did not) and,
-  in the same block, either the `& 127` constant chain cannot take r0 or the refs body renamed its byte chain (r5)
-  before the long-term vtable chain (r0). Without `int idx` the vtable load comes first and the chain does get
-  r1, but the constant then takes r0 (10 halfwords). Ruled out: argument spellings and temporaries at each call,
-  parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
-  shapes of the refs body, `unsigned`/`char`/`b & 127` for `idx`, the `hp_desc` declared earlier, swapped
-  `poc`/`refs` statement orders. b30: `idx` pinned to r0-r7 is 9 or 47.
-  b35 (2): the non-field `top_poc` called through the vptr in an r2 `register` local (`HP_VCALL`, 8; r0/r3/r5/r6
-  also work), and r0 kept busy over `int idx = pp->cur.idx` by an `"=z"` def and a `"+r" (idx) : "z"` tie. The
-  `& 127` constant there then takes r5 instead of r0 (tick 106 against r5's 107, from the refs loop), and the
-  shared `bottom_poc` tail follows (byte r0, constant r2, vtable r6) with no pin of its own. Left: in the non-field
-  block sched2 puts `add #28,r8` before `mov r7,r5`, because the tie takes an issue slot between the `and` and the
-  move. Ruled out: the tie on `src`, on the vptr or on the loaded function pointer (7-30); the mask as the asm
-  operand (13-43); a byte local with the tie before the `and` (2, same order); `+z` forms (2-10); vptr pins on
-  every other `src` call (6 before the tie); the non-field block after the tail or after `done` via `goto` (25-43);
-  the `!field_pic` arm first (59); and a hard-register `r5` argument (44).
-  b36 (`-fsched-verbose=4`): an asm issues only as the first insn of a cycle, and an insn it feeds ranks below an
-  independent one (cost-0 dependence, class 1 against 3), so any asm between the `and` and `mov r7,r5` lets `add
-  #28,r8` in. The tie must follow the `and` for r0 to cover the constant's chain, and every target after it is
-  on the `mov`'s path or moves something else: the tie on `pp`, `this`, `src`, `&pp->cur` or as an input of those
-  (8-46), `"=r" : "0"` and `"+z"` forms (2-8), the `"=z"` def merged with a `"+r"` on `src` or `pp` to issue it
-  early (8-31), and a tie on the raw byte before the `& 127` (the constant then takes r0 again, 12-43).
-  b39 (replay over the tie-less `HP_VCALL` draft, 8): forcing only the `& 127` constant to r5 fixes every pick,
-  and no block order does; r0's tick 106 comes from the refs body's long-term vptr chain, renamed before the byte
-  store's chain (r5, 107) because the store closes first. The vptr and slot loaded into locals ahead of the store
-  (`hp_fn1 lt = vt[24]` before `refs[i].idx = u`) are 97-138; the vcall spelled as a function pointer local,
-  `vt` local or r0/r2 pins without the tie are 8-11.
-  hp27: strict aliasing alone is 2; an `NvVB` member in the first pad of `hp_ctx`, `hp_pps` or `hp_fmt` stays 2.
+- `nv_vp1_dxva2_open.cc` (`FUN_0824e180`, fills packed `DXVA_PicParams_H264`): matched by keeping the `r0` `"=z"` tie
+  on a fresh `hp_src *s_ = src;` copy *after* the `r2`-pinned `vt_ = *(void ***)src;` load inside the non-field
+  `top_poc` call, so `mov.l @r10,r1` is not blocked and `mov r7,r5` has no asm between `and r5,r7` and `jsr` and
+  therefore schedules before `add #28,r8`.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
