@@ -989,10 +989,11 @@ they wait for a separate agent with a fresh approach.
   (`p->e[i].b`). MP4 (libisomediafile) track helpers (`mp4_track_*.cc`): an unused stack slot is reproduced with an
   unused local and `__asm__("" : : "m"(x))` after the call.
   The library is err/goto-bail C; split parameter checks (`if (!t) return -2; if (!a) return -2;`) give the branchy
-  form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_0812d2c0`
-  (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it (`(a == 0) &
-  (b == 0)`, `int`/`u32` `z`, `z &= !b`, an `else` arm instead of `goto mdat` and split parameter tests don't
-  keep the `and`), and it keeps `t` in r8 and `n` in r9, ours the other way round;
+  form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order.
+  `mp4_track_add_udta.cc` (`FUN_0812d2c0`, 352B): matches with the sibling `-fno-optimize-sibling-calls -fno-strict-aliasing`
+  flags (dropping `-fno-regmove` and the 3 old asms); `z = !a && !b; __asm__("" : "+r" (z) : : "r1");` keeps
+  `and r6,r5; tst r5,r5` uncombined and bumps `r1`'s `regrename` tick so `!b` takes `r6`, `t->udta` takes `r7`, and
+  `t->add_atom` takes `r4`.
   `mp4_open.cc` and `mp4_open_avc.cc` take their a/b parameter registers from a volatile `__asm__ ("" : : "r" (b))`
   after `init(0)`; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
@@ -2825,16 +2826,7 @@ they wait for a separate agent with a fresh approach.
   `stride * i + j` multiply order. The constructor's pointer-to-member table is two member arrays, `ops[16]` and
   `pred[14]` (the 4x4 intra prediction); one 30-entry array schedules `ops[15].a` too early.
 - The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
-  used2x2`: regrename's picks follow the store order. Parked in `park/`: **Hard-parked.** Rounds b26, m8, m9, m10, m11, hp6, hp20, hp23, hp29. `nv_gdc_mem.cc` (0x8255400 at 40 of 208
-  with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
-  `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93; m8, scored over the whole body: the draft was 36, and the request filled
-  `buf2, buf, idx, handle, used2, used, handle2, used2x2` gives 34, the best of the store orders a permutation
-  sweep reached; m9: `int used2x2`, a `"=z"` dummy before the stores and `used2` before `handle` give 29, and all
-  40320 orders of the eight stores after that are 29 or worse, so the order is not what is left: regrename's picks
-  in the head and around the `Submit`/`Free` calls are; m10: the original's `buf2` load takes r11 because `idx`
-  is dead by then (its `req.idx` store is block 5's first insn, in the `bra` slot); ours stores `idx` third, so
-  r11 is busy and `buf2` gets r7. `req.idx` first gives that slot but 50-54, and an empty asm before `Submit`
-  keeps the `g + 124` add behind the stores but `buf2` stays r7, 40; hp20: without the `"=z"` dummy and with `nv_gdc_mem_flush.cc`'s request order and call sequence (`size = 0` after `s->size = 0`) it is 30 (`out/wip/unpark-hp20/gm1.cc`): left the `g + 124` add issued before the request loads, `@(20,r9)` in r7 against r11, the `Alloc2` vptr in r11 against r0 and the success tail's load order; hp23: `gm1.cc` appended to `nv_gdc_mem_flush.cc` (its unit, `unsigned long used2x2`) 34; hp29: twins.py ranks the matched `nv_vp1_get.cc` (`CNvH264PredVP1::get`, 0.83, the same slot, request and vtable layout) first; its body ported verbatim without the `f` parameter is 128 (152 with its `"+r" (r)` asm): the original keeps a zero in r13 from entry and loads `out2` late, which only the draft's `size` local gives). Six
+  used2x2`: regrename's picks follow the store order. `nv_gdc_mem.cc` (`0x8255400`) matches cleanly with zero asms/pins once `he_slot::buf`/`buf2` are `unsigned char *` (matching `out`/`out2` TBAA) while `he_mem_req::buf`/`buf2` stay `void *` (separate alias set so `req.buf = s->buf` schedules right), with `req` stored in `idx, buf, buf2, used2, handle, used, handle2, used2x2` order and `size = 0` before `Free2`. Six
   large decode functions are left in asm.
 - Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,

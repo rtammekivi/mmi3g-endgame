@@ -1066,6 +1066,7 @@
 0812ce80 src/io-media-nvidia/mp4_track_duration.cc
 0812cf80 src/io-media-nvidia/mp4_track_set_matrix.cc
 0812d000 src/io-media-nvidia/mp4_track_api.cc
+0812d2c0 src/io-media-nvidia/mp4_track_add_udta.cc
 0812d420 src/io-media-nvidia/mp4_track_udta.cc
 0812d5c0 src/io-media-nvidia/mp4_track_map_time.cc
 0812d700 src/io-media-nvidia/mp4_track_ops.cc
@@ -2303,6 +2304,7 @@
 08252d00 src/io-media-nvidia/nv_gdc_decode.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
 082552c0 src/io-media-nvidia/nv_gdc_mem_flush.cc
+08255400 src/io-media-nvidia/nv_gdc_mem.cc
 082555a0 src/io-media-nvidia/nv_ddsp_resid.cc
 08256840 src/io-media-nvidia/nv_ddsp_flush.cc
 08256a00 src/io-media-nvidia/nv_sei_vui_dtor.cc
