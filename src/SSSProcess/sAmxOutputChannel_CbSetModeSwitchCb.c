@@ -7,11 +7,11 @@ extern const char msg_type[] __asm__("s_08174bb8");
 extern const char msg_set[] __asm__("s_08174c00");
 extern const char msg_signal[] __asm__("s_08174c48");
 
-int sAmx_SetModeSwitchCb(struct AmxMatrix *m, struct AmxModeSwitchCb *cb, void *fn, void *arg, int option) __asm__("FUN_080f2914");
+int sAmx_SetModeSwitchCb(struct AmxMatrix *m, struct AmxModeSwitchCb *cb, AmxModeSwitchFn fn, void *arg, int option) __asm__("FUN_080f2914");
 
-int sAmxOutputChannel_CbSetModeSwitchCb(struct AmxOutChan *c, void *fn, void *arg, int type, int option) __asm__("FUN_080f5808");
+int sAmxOutputChannel_CbSetModeSwitchCb(struct AmxOutChan *c, AmxModeSwitchFn fn, void *arg, int type, int option) __asm__("FUN_080f5808");
 
-int sAmxOutputChannel_CbSetModeSwitchCb(struct AmxOutChan *c, void *fn, void *arg, int type, int option)
+int sAmxOutputChannel_CbSetModeSwitchCb(struct AmxOutChan *c, AmxModeSwitchFn fn, void *arg, int type, int option)
 {
     int ret = 0;
     struct AmxModeSwitchCb *cb = 0;

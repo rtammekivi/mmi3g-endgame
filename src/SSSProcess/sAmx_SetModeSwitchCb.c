@@ -7,9 +7,9 @@ extern const char msg_fn[] __asm__("s_08171fb8");
 extern const char msg_nofn[] __asm__("s_08171ff8");
 extern const char msg_option[] __asm__("s_08172038");
 
-int sAmx_SetModeSwitchCb(struct AmxMatrix *m, struct AmxModeSwitchCb *cb, void *fn, void *arg, int option) __asm__("FUN_080f2914");
+int sAmx_SetModeSwitchCb(struct AmxMatrix *m, struct AmxModeSwitchCb *cb, AmxModeSwitchFn fn, void *arg, int option) __asm__("FUN_080f2914");
 
-int sAmx_SetModeSwitchCb(struct AmxMatrix *m, struct AmxModeSwitchCb *cb, void *fn, void *arg, int option)
+int sAmx_SetModeSwitchCb(struct AmxMatrix *m, struct AmxModeSwitchCb *cb, AmxModeSwitchFn fn, void *arg, int option)
 {
     int ret = 0;
 
