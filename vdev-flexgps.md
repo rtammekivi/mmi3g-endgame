@@ -50,8 +50,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `s_<address>` externs too.
 - NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
   (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
-  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
-  (`FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
+  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm function by asm label
+  (`FUN_0805a920`). Ghidra misses `compare` (`0x0805a3a0`), the
   bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
   stream's init and ok (`0x0805a8e0`/`0x0805a900`), the decoder wrapper (`0x0805ab60`), the two `stricmp` copies
   (`0x0805ab80`/`0x0805abc0`), the hook setter (`0x0805ad00`) and the parser's default constructor pair
@@ -145,12 +145,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   in the original's r7. Left: `shift` and `s->p` swap r3/r0, and the constants 36/127 swap r8/r9. A sweep over the
   orders of the refill block, the body's tail and the final stores (1584 builds) found nothing better; also tried
   the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
-- `0x0805aa40` (Util RLE decoder: `0xa8` repeats the next byte 3 times, `0xa9` n times, `0xaa`.. that many `%`),
-  94 of 144: the original rereads `src[i]` for the `%` count (`const char *p = src + i++;` in the draft gives the
-  reread, other forms reuse the tested byte or let loop.c turn `i` into a pointer). Left: `len` in r9 where the
-  original has r10 and the `0xa9` constant in r9, and the 0xa9 arm's two loads. Tried `while (cnt-- > 0)` loops,
-  early returns, a result local, a `switch` on the byte, a `char c` local for the dispatch, `src[i++]`,
-  `i[src]`/`*(i + src)` and `unsigned char` casts of the pointer.
 
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
 - `FUN_08042de0` (`FlexGPS_GPS_AntennenStatusAbfragen`), 90 of 208: an if-order that matches the layout gives a
