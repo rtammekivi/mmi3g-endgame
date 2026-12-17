@@ -5851,3 +5851,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   helper taking `&local` (`if (cl == NULL) return fn(&pl, ...);`) inside `for (pl = NULL; ; ...)` places a `call_insn`
   in the loop body, keeping `pl`/`cl` in stack slots and removing the post-loop null test (vdev-flexgps `0807c520`
   `_iofunc_lock_scoid`).
+- **`mov.l @(0,rN)` (`0x1N00`/`0x5N00`) marks a high-offset field inside a larger global struct**: when the original
+  loads/stores at displacement 0 using the 4-bit-displacement opcode `@(0,rN)` instead of `@rN`, the pool address is a
+  non-zero offset into a larger global struct (`g + 0x1bc`), not a separate global at that address. Modeling it as real
+  fields of the outer struct both restores `@(0,rN)` and stops GCSE from pinning that base in a callee-saved register;
+  using `break;` instead of an early `return c;` inside a `while` loop also prevents `gcse` from constant-propagating
+  `c = 0` at the post-loop `return c;` (vdev-flexgps `FlexGPS_ReadConfigFile`, 388 to 0).
