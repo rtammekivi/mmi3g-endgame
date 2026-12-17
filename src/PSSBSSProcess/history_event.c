@@ -19,7 +19,8 @@ void history_event(unsigned *event)
         device_connected(event[1]);
         service = (const char *)event[2];
         if (StarRec_PAL_strcmp(service, service_sdap) != 0 &&
-            !(service[0] == 'A' && (service[1] == '2' || service[1] == 'V')))
+            StarRec_PAL_strcmp(service, "A2DP_SINK") != 0 &&
+            !(service[0] == 'A' && service[1] == 'V'))
             history_add_entry(event[1], service);
         break;
     case 0x24:

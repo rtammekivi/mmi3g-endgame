@@ -43,9 +43,12 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   with a failure and the audio source is still there without AVRCP. Until AVRCP is up, play, skip and track info
   answer 89 in the stack.
 - The stack's SDP record says AVRCP 1.4 with the amplifier category, so phones send metadata and use absolute volume.
-- `history_event.c` keeps A2DP and AVRCP out of the connection history, which lives in the device list file.
-  MMI3GApplication fills its reconnect lists from the history at start (`responseGetConnectionHistory`; list 1 is
-  the audio source), so the car does not reconnect A2DP itself. After a pairing the HMI connects the phone's
+- `history_event.c` puts the phone's audio source (`A2DP_SOURCE`, the name the stack's connected notification
+  carries for a link to the car's sink endpoints) into the connection history, which lives in the device list
+  file, and keeps `A2DP_SINK` and AVRCP out. MMI3GApplication fills its reconnect lists from the history at start
+  (`responseGetConnectionHistory`; list 1 is the audio source) and adds a lost service to them
+  (`handleBtConnectionLost`), so the car reconnects A2DP itself; AVRCP follows from the HMI as above. A phone
+  paired before gets its entry with its next A2DP connection. After a pairing the HMI connects the phone's
   profiles, A2DP included. The stock connect only offers SBC (`sMCtrl_Connect` state 6, codec type 0): card
   `09e7ec3f07`, paired in that boot, `gapconn 0 1 A2DP_SOURCE` with no `conn48` before it, SBC. Every earlier
   log has the phone opening A2DP, and AAC.
@@ -352,8 +355,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `sppch_chEvent` type 6 (the ACL is gone) frees the channel and calls the event handler with the type of the
   event before. The trace lines `spprf`, `sppev`, `hfpclose` and `hfpdisc` follow a disconnect through these:
   one the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
-- After an ignition cycle A2DP comes back only if the phone reconnects it: the car's reconnect list for the audio
-  source stays empty on purpose (Connect) until its own connect can configure AAC.
+- Not run on the car: the car's own A2DP reconnect (history entry, reconnect list 1, AAC first). To watch for:
+  the car's connect and the phone's meeting at start, an SBC connect right after a failed AAC one, and a
+  trusted phone with media audio switched off, which the car keeps asking.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
   disconnect while playing.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
