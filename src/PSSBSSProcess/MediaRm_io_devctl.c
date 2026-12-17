@@ -32,7 +32,9 @@ typedef union {
 } io_devctl_t;
 
 struct MediaRm {
-    char pad0[0x218];
+    char pad0[0xc];
+    void *gcfMsgMgr;
+    char pad10[0x218 - 0x10];
     int connectionState;
     int state;
     int mediaCommand;
@@ -82,7 +84,7 @@ int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *valu
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
-void a2dp_absvol_car(unsigned int dcmd);
+void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_write(const char *line, int n);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
@@ -298,7 +300,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     status = 14;
                 a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 0, status, line));
                 if (status == 0)
-                    a2dp_absvol_car(msg->i.dcmd);
+                    a2dp_absvol_car(m->gcfMsgMgr, msg->i.dcmd);
             }
             break;
         case 0x400405c8:

@@ -27,12 +27,14 @@ extern struct MediaRm_ringHead *MediaRm_rings[16] __asm__("d_083e929c");
 void MediaRm_ReplyPending(void *dev) __asm__("FUN_081fed0c");
 void *StarRec_PAL_memcpy(void *d, const void *s, unsigned int n) __asm__("FUN_08048e38");
 void BSS_NotifyEvm(void) __asm__("FUN_081a93d0");
+void *internStarRec_PAL_malloc(int n) __asm__("FUN_08047b68");
+int GCFMsgMgr_InsertEvent(void *mgr, void *ctx, void (*cb)(void *arg, int ok)) __asm__("FUN_08047d7c");
 int avctp_vendor(struct avctp *c, struct avctp_req *r, unsigned char pdu, unsigned char arg, unsigned char type) __asm__("FUN_0821ff54");
 
 int a2dp_absvol_register(struct avctp *c, unsigned char label);
 int a2dp_absvol_set(int v);
 void a2dp_absvol_init(void *dev);
-void a2dp_absvol_car(unsigned int dcmd);
+void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_absvol_closed(void);
 void a2dp_absvol_phone(int state);
 int a2dp_absvol_gcfInit(struct avrcp *self);
@@ -139,25 +141,43 @@ static void absvol_stream(struct a2dp_absvol *a, int on)
         absvol_changed(a);
 }
 
-void a2dp_absvol_car(unsigned int dcmd)
+static void absvol_carEvent(void *arg, int ok)
 {
+    unsigned int *dcmd = arg;
     struct a2dp_absvol *a;
 
-    bss_lock();
-    a = absvol_get();
-    if (a != 0) {
-        if (dcmd == 0x50a || dcmd == 0x50d) {
-            a->car = 1;
-            absvol_stream(a, 1);
-        } else if (dcmd == 0x50c)
-            absvol_stream(a, 0);
-        else if (dcmd == 0x514) {
-            a->car = 0;
-            absvol_stream(a, 0);
+    if (ok == 1) {
+        bss_lock();
+        a = absvol_get();
+        if (a != 0) {
+            if (*dcmd == 0x50a || *dcmd == 0x50d) {
+                a->car = 1;
+                absvol_stream(a, 1);
+            } else if (*dcmd == 0x50c)
+                absvol_stream(a, 0);
+            else {
+                a->car = 0;
+                absvol_stream(a, 0);
+            }
         }
+        bss_unlock();
+        BSS_NotifyEvm();
     }
-    bss_unlock();
-    BSS_NotifyEvm();
+    internStarRec_PAL_free(dcmd);
+}
+
+void a2dp_absvol_car(void *mgr, unsigned int dcmd)
+{
+    unsigned int *e;
+
+    if (dcmd != 0x50a && dcmd != 0x50c && dcmd != 0x50d && dcmd != 0x514)
+        return;
+    e = internStarRec_PAL_malloc(sizeof(*e));
+    if (e == 0)
+        return;
+    *e = dcmd;
+    if (GCFMsgMgr_InsertEvent(mgr, e, absvol_carEvent) != 0)
+        internStarRec_PAL_free(e);
 }
 
 void a2dp_absvol_closed(void)
