@@ -2,35 +2,6 @@
 #include "../navlibs-util/parser.h"
 #include "../navlibs-util/bitstream.h"
 
-char Parser::getChar()
-{
-    char c = 0;
-    if (m_ok) {
-        c = m_buf[m_pos];
-        if (c) {
-            m_pos++;
-            m_count++;
-            skipDelims();
-        } else {
-            m_ok = 0;
-            c = 0;
-        }
-    }
-    return c;
-}
-
-char Parser::peekChar()
-{
-    if (!m_ok)
-        return 0;
-    char c = m_buf[m_pos];
-    if (!c) {
-        m_ok = 0;
-        return 0;
-    }
-    return c;
-}
-
 int Parser::expect(const char *s)
 {
     if (s) {
