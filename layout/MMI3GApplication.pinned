@@ -18,8 +18,9 @@
 #: patch FUN_0876dd54
 00000000 src/MMI3GApplication/media_list_devices.cc
 #: patch FUN_08771638
-00000000 src/MMI3GApplication/bt/connection_history_answer.cc
-#: patch FUN_087fe938
+00000000 src/MMI3GApplication/bt/connection_history_names.cc
+#: patch FUN_08480c50
+#: patch FUN_0847ff28
 00000000 src/MMI3GApplication/bt/reconnecting_services.cc
 #: patch FUN_0880f968
 00000000 src/MMI3GApplication/bt/reconnect_update.cc

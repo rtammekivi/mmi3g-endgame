@@ -356,11 +356,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `history_remove_entry` wanted address and name exact, so such an entry stayed and the two went round for good.
   Entries without a device were left by `bt_devRemove`, which removed the device and kept its history, so the
   stock list file can hold them with an empty pairing list. Now `bt_devRemove` removes the address's history
-  too; `history_remove_entry` without an exact match removes the address's entries with a name of the same UUID,
-  and all of the address's entries when the name is empty or the address is not paired (trace `histrm`); and
-  the HMI does not ask again when the history is as long as it was the last time it asked for removals
-  (`connection_history_answer.cc`). On the car: no run of `updateTrustedDevices` lines in the slog, and `histrm`
-  lines only at the start, if the list file holds such entries.
+  too, and `CSGBluetoothDevice` (`connection_history_names.cc`) keeps the exact service names from
+  `Resp_BSS_GAP_ConnectionHistoryGet` (`0x08480c50`) and sends them back in `requestRemoveConnectionHistoryEntry`
+  (`0x0847ff28`), while `history_remove_entry` stays exact-match (with trace `histrm`). On the car: no run of
+  `updateTrustedDevices` lines in the slog, and `histrm` lines only at the start, if the list file holds such entries.
 - The HFP connect rejected at t=200 on that card: the HMI still had HFP as connected. `AM STOP 106..103`, which
   follows an HFP disconnect within half a second on other cards, never came after the drop at t=187;
   `isConnectionAllowed` rejects a request of the same priority as the connected service and `CBTTaskAcceptService`
