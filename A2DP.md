@@ -355,12 +355,15 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   one for a service that is connected. Which step lost the disconnect is not traced. One stock path is fixed:
   `BssHfp_Callback` named a local disconnect (reason 22) `BSS_DISCONNECT_REASON_LOCAL_TERMINATED`, the enum that
   `sPCtrl_EvntHfpDisconnected` parses it with has `..._TERMINATION`, so `BSS_HFP_DISCONNECTED` was dropped there
-  and the HMI never heard of it; it sends the enum's name now. The drop at t=187 was most likely the phone's
-  (reason 19), which that does not cover. Two more places can lose it, read from the code and left as they are
-  until a trace shows one: `sppch_rfEvent` type 4 in state 11 goes to state 2 without a disconnect or an event, and
-  `sppch_chEvent` type 6 (the ACL is gone) frees the channel and calls the event handler with the type of the
-  event before. The trace lines `spprf`, `sppev`, `hfpclose` and `hfpdisc` follow a disconnect through these:
-  one the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
+  and the HMI never heard of it; it sends the enum's name now. The handset (BTHS) and SPPCRD callbacks lost a local
+  disconnect the same way (`sRcCtrl_EvntDisconnected`, `sPCtrl_EvntSppDisconnected`); their string, and the IrMC,
+  PBAP and PBFTP ones, whose handlers ignore the reason, are changed in place (the `#: word` lines of
+  `layout/PSSBSSProcess.pinned`, the string's two end bytes had the room). The drop at t=187 was most likely the
+  phone's (reason 19), which that does not cover. Two more places can lose it, read from the code and left as they
+  are until a trace shows one: `sppch_rfEvent` type 4 in state 11 goes to state 2 without a disconnect or an event,
+  and `sppch_chEvent` type 6 (the ACL is gone) frees the channel and calls the event handler with the type of the
+  event before. The trace lines `spprf`, `sppev`, `hfpclose` and `hfpdisc` follow a disconnect through these: one
+  the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
 - Not run on the car: the car's own A2DP reconnect (history entry, reconnect list 1, AAC first). To watch for:
   the car's connect and the phone's meeting at start, an SBC connect right after a failed AAC one, and a
   trusted phone with media audio switched off, which the car keeps asking.

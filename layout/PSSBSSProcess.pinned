@@ -68,3 +68,7 @@
 #: patch FUN_081e92ac
 081d5074 src/PSSBSSProcess/btlink_hciEvent.c
 #: patch FUN_081d5074
+#: word 083708c0 004e4f49
+#: word 08372988 004e4f49
+#: word 08374a7c 004e4f49
+#: word 08377ab0 004e4f49
