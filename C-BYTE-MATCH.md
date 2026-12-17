@@ -542,6 +542,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Case order sets the constant registers**: in a `switch` whose cases each store their own constant, the
   registers of the constants follow the case order in the source; sweep the permutations (NavLibs Util escapes,
   12 to 6 with r, n, t, f).
+- **Zero path that sets the result before the flag store**: `mov #0,rC; mov.l rC,@(ok)` (a fresh zero into the
+  result register, then the flag stored from it), where ours stores the tested byte (cse's jump equivalence), is
+  `char c; if (buf[pos]) { c = buf[pos]; ... } else { c = 0; ok = 0; } return c;`: the byte is tested as an
+  expression of its own and copied into `c`. Testing `c = buf[pos]` itself gives the byte's register to the store
+  (NavLibs Util `getChar`/`peekChar`, 45 and 7 to 0).
 - **Zero stores from two alternating registers**: `mov #0,r3; mov #0,r2` and four stores alternating between them
   are an inline-expanded `memset(&s, 0, sizeof(s))`, not field stores (NavLibs Util bit reader constructor).
 - **Fields stored `r0`-indexed from `this` among scalar members**, where ours stores them through an address
