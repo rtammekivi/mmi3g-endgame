@@ -4504,6 +4504,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
   another register likewise through an inline setter taking `const int &`. A store through a fully computed
   address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
+  GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
+  (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded
+  `add #116; @r1`. A base the compiler would not choose (`add #124; @(16,r1)`, `0xbc + @(12)`) is an explicit
+  sub-struct: `((int *)((char *)this + 124))[4]`, `((Sub *)((char *)this + 0xbc))->v`. A `long long` written as
+  `((long long *)((char *)this + K))[0] = *(const long long *)&v` keeps the DImode split
+  (`((K + 4) & ~60) - 4` base, so `0xfc + @(40)` for 0x124 and `@(0,r1)` for 0x1fc). Member-wise
+  `o.x = v.x; o.y = v.y;` reuses one register for both words where a struct copy loads both first (MMI3GApplication
+  `hb/guardSetterObj.cc`).
 - **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
   address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
   register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor
