@@ -62,3 +62,9 @@
 #: patch FUN_081e16a8
 081b7210 src/PSSBSSProcess/BssHfp_Callback.c
 #: patch FUN_081b7210
+0814a7e8 src/PSSBSSProcess/sPCtrl_EvntHfpDisconnected.c
+#: patch FUN_0814a7e8
+081e92ac src/PSSBSSProcess/sppch_rfEvent.c
+#: patch FUN_081e92ac
+081d5074 src/PSSBSSProcess/btlink_hciEvent.c
+#: patch FUN_081d5074

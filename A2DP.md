@@ -334,7 +334,11 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `BssHfp_Callback` named a local disconnect (reason 22) `BSS_DISCONNECT_REASON_LOCAL_TERMINATED`, the enum that
   `sPCtrl_EvntHfpDisconnected` parses it with has `..._TERMINATION`, so `BSS_HFP_DISCONNECTED` was dropped there
   and the HMI never heard of it; it sends the enum's name now. The drop at t=187 was most likely the phone's
-  (reason 19), which that does not cover.
+  (reason 19), which that does not cover. Two more places can lose it, read from the code and left as they are
+  until a trace shows one: `sppch_rfEvent` type 4 in state 11 goes to state 2 without a disconnect or an event, and
+  `sppch_chEvent` type 6 (the ACL is gone) frees the channel and calls the event handler with the type of the
+  event before. The trace lines `spprf`, `sppev`, `hfpclose` and `hfpdisc` follow a disconnect through these:
+  one the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
 - After an ignition cycle A2DP comes back only if the phone reconnects it: the car's reconnect list for the audio
   source stays empty on purpose (Connect) until its own connect can configure AAC.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
@@ -363,6 +367,10 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
 | `histrm` | a history entry removal asked by the HMI: address, service name, 1 the exact entry was there, entries removed |
+| `spprf` | an RFCOMM event of the HFP channel: type (3 disconnect asked, 4 disconnected), channel (255 none), its state |
+| `sppev` | a channel event to the HFP link handler: type (1 up, 2 down), channel, reason; also a data event (27, 28) for a channel that is not in use |
+| `hfpclose` | the HFP profile's disconnect: reason (19 remote, 8 link loss, 22 local), handle, 1 a disconnect call was open, 2 a close call |
+| `hfpdisc` | `BSS_HFP_DISCONNECTED` at the phone control: 0 queued, 1 dropped; handle; reason name |
 | `meta`, `metafetch` | metadata devctl handle valid; fetch result calls valid (result 1 is a failed call) |
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
