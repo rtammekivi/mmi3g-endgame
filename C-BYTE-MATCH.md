@@ -5613,3 +5613,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   one hoisted pointer, bind `register int *lp0 __asm__("r1") = (int *)(self + K); int *lp = lp0; if (... < *lp0)` at
   entry and reassign `lp = (int *)(self + K); __asm__("" : "+r"(lp));` at the loop bottom (MMI3GApplication `084381d4`,
   `0860dae0`, `0860dbf8`, `08439034`).
+- **Declaring a `devctl` callee returning `int` vs `void` to order stack-argument stores**: when a callee's `r0`
+  return value is unused but `mov.l r0,@(4,r15)` and `mov.l r13,@r15` are swapped (putting the wrong store in `jsr`'s
+  delay slot), declaring the callee `extern int` instead of `extern void` attaches `r0` to `CALL_VALUE`, breaking the
+  `sched2` tie so `mov.l r0,@(4,r15)` lands in `jsr`'s delay slot (MMI3GApplication `084320a4`).
