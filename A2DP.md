@@ -46,9 +46,22 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 - `history_event.c` keeps A2DP and AVRCP out of the connection history, which lives in the device list file.
   MMI3GApplication fills its reconnect lists from the history at start (`responseGetConnectionHistory`; list 1 is
   the audio source), so the car does not reconnect A2DP itself. After a pairing the HMI connects the phone's
-  profiles, A2DP included, and the car's own connect only offers SBC (`sMCtrl_Connect` state 6, `codecType = 0`):
-  card `09e7ec3f07`, paired in that boot, `gapconn 0 1 A2DP_SOURCE` with no `conn48` before it, SBC. Every earlier
+  profiles, A2DP included. The stock connect only offers SBC (`sMCtrl_Connect` state 6, codec type 0): card
+  `09e7ec3f07`, paired in that boot, `gapconn 0 1 A2DP_SOURCE` with no `conn48` before it, SBC. Every earlier
   log has the phone opening A2DP, and AAC.
+- The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2) and the service
+  is the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
+  the configuration from `sMctrl_CalculateBestFeatureMatch` (MPEG-2 AAC LC, 44.1 before 48 kHz, stereo before
+  mono, VBR if the phone has it, the phone's bit rate up to 256000; six bytes, the phone's capabilities against
+  the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it connects again with SBC as before; a
+  connection that got past its connect is disconnected first (the one stream slot), also when SBC is the one that
+  fails. No SBC try after an AAC connect that ended in a page timeout (reason 4): the phone is not there. The
+  failed AAC connect does not count the device's connections down (`a2dp_connEvent` sends the stack's
+  disconnected notification for a connect that never sent connected; stock does that for SBC too and it is left).
+  Media open then carries codec type 2 and MediaRm reports AAC as it does for a link the phone opened. Trace:
+  `a2dpcodec <codec> <step that failed, 0 none> <AAC connect reason>`, `connfail <seid> <reason> <type>`. Not
+  on the car yet; open there: a phone without AAC (whether SBC connects right after the failed AAC connect, or
+  needs a pause), the car and the phone connecting at the same moment.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
 
 ## Source
@@ -357,6 +370,8 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | Tag | Fields |
 |---|---|
 | `connev`, `conn48` | `a2dp_connEvent`: type status state; index busy count |
+| `a2dpcodec` | the car's own A2DP connect: codec type (2 AAC, 0 SBC), the step that failed (0 none, 1 connect, 2 no common configuration, 3 configure, 4 start), the stack's reason of a failed AAC connect |
+| `connfail` | a connect the stack could not complete: endpoint seid, reason, type |
 | `swrite`, `iocb` | `a2dp_streamWrite` command slot result; `a2dp_ioCallback` type status active |
 | `gapconn`, `gaprej` | every GAP service connect (0 passed on, 1 busy, 4 record already there) and reject |
 | `a2dpopen`, `avrcpopen` | instance index busy count |
