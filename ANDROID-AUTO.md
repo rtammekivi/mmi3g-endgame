@@ -238,13 +238,12 @@ clients attach different interfaces of one device (untested). It follows adblink
 
 - Insertion callbacks only record the device per devno and generation; the main loop tries each insert once: an
   accessory is opened, anything else that is not a hub, Apple (`05ac`) or ASIX (`0b95`) gets the AOA probe.
-- Bulk transfers poll `usbd_urb_status` with 1-32 ms backoff (completions sometimes come without the callback), and
-  removal of the active device aborts the pipe and wakes the waiting transfer. A transfer claims its URB under the
-  lock before it touches the transfer buffer, so a send that finds the last one still running leaves that one's
-  data alone. Closing refuses new transfers, aborts each pipe and waits for its callback. libusbdi releases a pipe
-  only after the callback returns, so `usbd_close_pipe` and `usbd_detach` answer `EBUSY` for that moment and are
-  tried for up to 100 ms; after that the memory or the attachment is kept (`usb: a pipe stays busy`, `usb: the
-  device stays busy`).
+- A transfer claims its pipe under the lock before it touches the transfer buffer and waits on the URB callback;
+  a timeout, removal of the active device or a close wakes it, and the transfer itself aborts the pipe and waits
+  for the callback. Closing refuses new transfers and waits until no thread is inside a transfer. libusbdi
+  releases a pipe only after the callback returns (QNX's `iofs-usb-ipod.so` retries the same way), so
+  `usbd_close_pipe` and `usbd_detach` answer `EBUSY` for that moment and are tried for up to 100 ms; after that
+  the memory or the attachment is kept (`usb: a pipe stays busy`, `usb: the device stays busy`).
 - A zero-length packet follows a bulk OUT that is a multiple of the max packet size.
 - The control pipe is opened from the interface's endpoint-0 descriptor (`bmAttributes` 0), as `iofs-usb-ipod` and
   `iofs-pfs` do, falling back to the device descriptor.

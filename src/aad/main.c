@@ -1581,6 +1581,8 @@ static void run_session(void)
 		car_state(g.aa);
 	if (!g.aa || aa_start(g.aa) < 0) {
 		logmsg("session init failed");
+		aa_free(g.aa);
+		g.aa = NULL;
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}

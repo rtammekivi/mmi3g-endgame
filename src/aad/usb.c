@@ -19,18 +19,23 @@ struct devslot {
 	usbd_device_instance_t inst;
 };
 
+struct xfer_pipe {
+	struct usbd_pipe *pipe;
+	struct usbd_urb *urb;
+	uint8_t *buf;
+	unsigned mps;
+	int zlp_broken;
+	int caller_busy;
+	int io_pending;
+};
+
 static struct {
 	struct usbd_connection *conn;
 	struct usbd_device *dev;
-	struct usbd_pipe *in, *out;
-	struct usbd_urb *urb_in, *urb_out;
-	uint8_t *buf_in, *buf_out;
-	unsigned mps;
-	int zlp_broken;
+	struct xfer_pipe *in, *out;
 	pthread_mutex_t lock;
 	pthread_cond_t cond;
-	volatile int *in_busy, *out_busy;
-	volatile int gone;
+	int gone;
 	int closing;
 	int active_devno;
 } u;
@@ -77,12 +82,13 @@ static void removal(struct usbd_connection *c, usbd_device_instance_t *inst)
 	logmsg("usb remove devno %u %04x:%04x", inst->devno, inst->ident.vendor, inst->ident.device);
 	pthread_mutex_lock(&dev_lock);
 	devs[inst->devno & 127].present = 0;
-	if ((int)inst->devno == u.active_devno)
+	if ((int)inst->devno == u.active_devno) {
+		pthread_mutex_lock(&u.lock);
 		u.gone = 1;
+		pthread_cond_broadcast(&u.cond);
+		pthread_mutex_unlock(&u.lock);
+	}
 	pthread_mutex_unlock(&dev_lock);
-	pthread_mutex_lock(&u.lock);
-	pthread_cond_broadcast(&u.cond);
-	pthread_mutex_unlock(&u.lock);
 }
 
 static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint16_t type)
@@ -109,6 +115,7 @@ int usb_start(void)
 	pthread_cond_init(&u.cond, &attr);
 	pthread_condattr_destroy(&attr);
 	u.active_devno = -1;
+	u.closing = 1;
 	memset(&parm, 0, sizeof(parm));
 	parm.vusb = USB_VERSION;
 	parm.vusbd = USBD_VERSION;
@@ -122,107 +129,112 @@ int usb_start(void)
 
 static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
 {
+	struct xfer_pipe *p = handle;
+
 	(void)urb;
 	(void)pipe;
 	pthread_mutex_lock(&u.lock);
-	*(volatile int *)handle = 0;
+	p->io_pending = 0;
 	pthread_cond_broadcast(&u.cond);
 	pthread_mutex_unlock(&u.lock);
 }
 
-static unsigned long usb_ms(void)
+static void deadline_in(struct timespec *ts, int ms)
 {
-	struct timespec t;
-
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (unsigned long)t.tv_sec * 1000UL + t.tv_nsec / 1000000;
+	clock_gettime(CLOCK_MONOTONIC, ts);
+	ts->tv_sec += ms / 1000;
+	ts->tv_nsec += (long)(ms % 1000) * 1000000L;
+	if (ts->tv_nsec >= 1000000000L) {
+		ts->tv_sec++;
+		ts->tv_nsec -= 1000000000L;
+	}
 }
 
-static void urb_wait(volatile int *busy, int ms)
+static struct xfer_pipe *pipe_claim(struct xfer_pipe **slot, int *err)
 {
-	struct timespec ts;
+	struct xfer_pipe *p;
 
 	pthread_mutex_lock(&u.lock);
-	if (*busy) {
-		clock_gettime(CLOCK_MONOTONIC, &ts);
-		ts.tv_nsec += ms * 1000000;
-		if (ts.tv_nsec >= 1000000000) {
-			ts.tv_sec++;
-			ts.tv_nsec -= 1000000000;
-		}
-		pthread_cond_timedwait(&u.cond, &u.lock, &ts);
+	p = *slot;
+	if (u.closing || u.gone || !p) {
+		*err = ENODEV;
+		p = NULL;
+	} else if (p->caller_busy || p->io_pending) {
+		*err = EBUSY;
+		p = NULL;
+	} else {
+		p->caller_busy = 1;
+		*err = EOK;
 	}
+	pthread_mutex_unlock(&u.lock);
+	return p;
+}
+
+static void pipe_release(struct xfer_pipe *p)
+{
+	pthread_mutex_lock(&u.lock);
+	p->caller_busy = 0;
+	pthread_cond_broadcast(&u.cond);
 	pthread_mutex_unlock(&u.lock);
 }
 
-static int urb_abort(struct usbd_pipe *pipe, volatile int *busy)
-{
-	unsigned long t0 = usb_ms();
-
-	usbd_abort_pipe(pipe);
-	while (*busy) {
-		if (usb_ms() - t0 >= URB_ABORT_MS) {
-			logmsg("usb: an aborted transfer did not end in %u ms", URB_ABORT_MS);
-			return -1;
-		}
-		urb_wait(busy, 10);
-	}
-	return 0;
-}
-
-static int urb_claim(volatile int *busy)
-{
-	int rc = EOK;
-
-	pthread_mutex_lock(&u.lock);
-	if (u.closing || !busy)
-		rc = ENODEV;
-	else if (*busy)
-		rc = EBUSY;
-	else
-		*busy = 1;
-	pthread_mutex_unlock(&u.lock);
-	return rc;
-}
-
-static int bulk_claimed(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *busy, uint32_t dir, void *buf,
-			uint32_t len, uint32_t *got, int timeout_ms)
+static int pipe_xfer(struct xfer_pipe *p, uint32_t dir, uint32_t len, uint32_t *got, int timeout_ms)
 {
 	uint32_t status = 0, n = 0;
-	unsigned long t0 = usb_ms();
-	int step = 1, rc;
+	struct timespec deadline;
+	int rc, timed_out = 0, stop;
 
-	rc = usbd_setup_bulk(urb, dir, buf, len);
-	if (rc == EOK)
-		rc = usbd_io(urb, pipe, urb_cb, (void *)busy, USBD_TIME_INFINITY);
+	rc = usbd_setup_bulk(p->urb, dir, p->buf, len);
+	if (rc != EOK)
+		return rc;
+	pthread_mutex_lock(&u.lock);
+	if (u.closing || u.gone) {
+		pthread_mutex_unlock(&u.lock);
+		return ENODEV;
+	}
+	p->io_pending = 1;
+	pthread_mutex_unlock(&u.lock);
+	rc = usbd_io(p->urb, p->pipe, urb_cb, p, USBD_TIME_INFINITY);
+	pthread_mutex_lock(&u.lock);
 	if (rc != EOK) {
-		*busy = 0;
+		p->io_pending = 0;
+		pthread_cond_broadcast(&u.cond);
+		pthread_mutex_unlock(&u.lock);
 		return rc;
 	}
-	while (*busy) {
-		if (u.gone || (timeout_ms && usb_ms() - t0 >= (unsigned long)timeout_ms)) {
-			if (urb_abort(pipe, busy) < 0 || u.gone)
-				return -1;
-			return ETIMEDOUT;
+	if (timeout_ms)
+		deadline_in(&deadline, timeout_ms);
+	while (p->io_pending && !u.closing && !u.gone) {
+		if (!timeout_ms)
+			pthread_cond_wait(&u.cond, &u.lock);
+		else if (pthread_cond_timedwait(&u.cond, &u.lock, &deadline) == ETIMEDOUT) {
+			timed_out = 1;
+			break;
 		}
-		urb_wait(busy, step);
-		if (step < 32)
-			step *= 2;
 	}
-	rc = usbd_urb_status(urb, &status, &n);
+	if (p->io_pending) {
+		pthread_mutex_unlock(&u.lock);
+		usbd_abort_pipe(p->pipe);
+		pthread_mutex_lock(&u.lock);
+		deadline_in(&deadline, URB_ABORT_MS);
+		while (p->io_pending) {
+			if (pthread_cond_timedwait(&u.cond, &u.lock, &deadline) == ETIMEDOUT) {
+				pthread_mutex_unlock(&u.lock);
+				logmsg("usb: an aborted transfer did not end in %u ms", URB_ABORT_MS);
+				return -1;
+			}
+		}
+		stop = u.closing || u.gone;
+		pthread_mutex_unlock(&u.lock);
+		return !stop && timed_out ? ETIMEDOUT : -1;
+	}
+	pthread_mutex_unlock(&u.lock);
+	rc = usbd_urb_status(p->urb, &status, &n);
 	if (rc != EOK)
 		return rc;
 	if (got)
 		*got = n;
 	return (status & USBD_URB_STATUS_MASK) == USBD_STATUS_CMP ? EOK : (int)status;
-}
-
-static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *busy, uint32_t dir, void *buf,
-		uint32_t len, uint32_t *got, int timeout_ms)
-{
-	int rc = urb_claim(busy);
-
-	return rc == EOK ? bulk_claimed(pipe, urb, busy, dir, buf, len, got, timeout_ms) : rc;
 }
 
 static usbd_descriptors_t *control_endpoint(struct usbd_device *dev)
@@ -313,11 +325,27 @@ static void aoa_switch(usbd_device_instance_t *inst)
 	usbd_detach(dev);
 }
 
+static struct xfer_pipe *pipe_new(struct usbd_pipe *pipe, unsigned mps)
+{
+	struct xfer_pipe *p = calloc(1, sizeof(*p));
+
+	if (!p) {
+		usbd_close_pipe(pipe);
+		return NULL;
+	}
+	p->pipe = pipe;
+	p->mps = mps;
+	p->urb = usbd_alloc_urb(NULL);
+	p->buf = usbd_alloc(CHUNK);
+	return p;
+}
+
 static int open_accessory(const usbd_device_instance_t *inst)
 {
 	struct usbd_desc_node *dev_node, *cfg_node, *if_node, *ep_node;
 	usbd_device_instance_t ai = *inst;
 	usbd_descriptors_t *d;
+	struct xfer_pipe *in = NULL, *out = NULL;
 	int i, j, rc;
 
 	rc = usbd_attach(u.conn, &ai, 0, &u.dev);
@@ -338,34 +366,34 @@ static int open_accessory(const usbd_device_instance_t *inst)
 		if (d->interface.bInterfaceClass != 0xff || d->interface.bInterfaceSubClass != 0xff)
 			continue;
 		for (j = 0; j < 4; j++) {
-			struct usbd_pipe **pp;
+			struct xfer_pipe **pp;
+			struct usbd_pipe *pipe;
 
 			d = usbd_parse_descriptors(u.dev, if_node, USB_DESC_ENDPOINT, j, &ep_node);
 			if (!d)
 				break;
 			if ((d->endpoint.bmAttributes & 3) != 2)
 				continue;
-			pp = (d->endpoint.bEndpointAddress & 0x80) ? &u.in : &u.out;
-			if (!(d->endpoint.bEndpointAddress & 0x80))
-				u.mps = d->endpoint.wMaxPacketSize;
-			rc = usbd_open_pipe(u.dev, d, pp);
+			pp = (d->endpoint.bEndpointAddress & 0x80) ? &in : &out;
+			if (*pp)
+				continue;
+			rc = usbd_open_pipe(u.dev, d, &pipe);
 			logmsg("accessory endpoint %02x mps %u open: %d", d->endpoint.bEndpointAddress,
 			       d->endpoint.wMaxPacketSize, rc);
+			if (rc == EOK)
+				*pp = pipe_new(pipe, d->endpoint.wMaxPacketSize);
 		}
 		break;
 	}
-	if (!u.in || !u.out) {
+	pthread_mutex_lock(&u.lock);
+	u.in = in;
+	u.out = out;
+	pthread_mutex_unlock(&u.lock);
+	if (!in || !out) {
 		logmsg("accessory: no bulk pipes");
 		return -1;
 	}
-	u.urb_in = usbd_alloc_urb(NULL);
-	u.urb_out = usbd_alloc_urb(NULL);
-	u.buf_in = usbd_alloc(CHUNK);
-	u.buf_out = usbd_alloc(CHUNK);
-	u.in_busy = calloc(1, sizeof(*u.in_busy));
-	u.out_busy = calloc(1, sizeof(*u.out_busy));
-	u.zlp_broken = 0;
-	if (!u.urb_in || !u.urb_out || !u.buf_in || !u.buf_out || !u.in_busy || !u.out_busy)
+	if (!in->urb || !in->buf || !out->urb || !out->buf)
 		return -1;
 	pthread_mutex_lock(&u.lock);
 	u.closing = 0;
@@ -394,14 +422,18 @@ int usb_open(void)
 		devs[i].tried_gen = devs[i].gen;
 		inst = devs[i].inst;
 		u.active_devno = inst.devno;
+		pthread_mutex_lock(&u.lock);
 		u.gone = 0;
+		pthread_mutex_unlock(&u.lock);
 	}
 	pthread_mutex_unlock(&dev_lock);
 	if (i < 0)
 		return -1;
 	if (acc < 0) {
 		aoa_switch(&inst);
+		pthread_mutex_lock(&dev_lock);
 		u.active_devno = -1;
+		pthread_mutex_unlock(&dev_lock);
 		return -1;
 	}
 	if (open_accessory(&inst) < 0) {
@@ -413,48 +445,64 @@ int usb_open(void)
 
 int usb_send(const uint8_t *data, size_t len)
 {
+	struct xfer_pipe *p;
 	size_t done = 0;
 	int rc;
 
+	p = pipe_claim(&u.out, &rc);
+	if (!p) {
+		logmsg("bulk out failed: %d", rc);
+		return -1;
+	}
 	while (done < len) {
 		uint32_t n = len - done > CHUNK ? CHUNK : len - done;
 
-		rc = urb_claim(u.out_busy);
-		if (rc == EOK) {
-			memcpy(u.buf_out, data + done, n);
-			rc = bulk_claimed(u.out, u.urb_out, u.out_busy, URB_DIR_OUT, u.buf_out, n, NULL, 5000);
-		}
+		memcpy(p->buf, data + done, n);
+		rc = pipe_xfer(p, URB_DIR_OUT, n, NULL, 5000);
 		if (rc != EOK) {
 			logmsg("bulk out failed: %d", rc);
+			pipe_release(p);
 			return -1;
 		}
 		done += n;
 	}
-	if (len && u.mps && len % u.mps == 0 && !u.zlp_broken) {
-		rc = bulk(u.out, u.urb_out, u.out_busy, URB_DIR_OUT, u.buf_out, 0, NULL, 1000);
+	if (len && p->mps && len % p->mps == 0 && !p->zlp_broken) {
+		rc = pipe_xfer(p, URB_DIR_OUT, 0, NULL, 1000);
 		if (rc != EOK) {
 			logmsg("zero-length packet failed: %d", rc);
-			if (rc != ETIMEDOUT)
+			if (rc != ETIMEDOUT) {
+				pipe_release(p);
 				return -1;
-			u.zlp_broken = 1;
+			}
+			p->zlp_broken = 1;
 		}
 	}
+	pipe_release(p);
 	return (int)len;
 }
 
 int usb_recv(uint8_t *buf, size_t len)
 {
+	struct xfer_pipe *p;
 	uint32_t got = 0;
-	int rc;
+	int rc, gone;
 
 	if (len > CHUNK)
 		len = CHUNK;
-	rc = bulk(u.in, u.urb_in, u.in_busy, URB_DIR_IN | URB_SHORT_XFER_OK, u.buf_in, len, &got, 0);
+	p = pipe_claim(&u.in, &rc);
+	if (p) {
+		rc = pipe_xfer(p, URB_DIR_IN | URB_SHORT_XFER_OK, len, &got, 0);
+		if (rc == EOK)
+			memcpy(buf, p->buf, got);
+		pipe_release(p);
+	}
 	if (rc != EOK) {
-		logmsg(u.gone ? "accessory removed" : "bulk in failed: %d", rc);
+		pthread_mutex_lock(&u.lock);
+		gone = u.gone;
+		pthread_mutex_unlock(&u.lock);
+		logmsg(gone ? "accessory removed" : "bulk in failed: %d", rc);
 		return -1;
 	}
-	memcpy(buf, u.buf_in, got);
 	return (int)got;
 }
 
@@ -477,42 +525,50 @@ static int detach(void *p)
 	return usbd_detach(p);
 }
 
-static void pipe_close(struct usbd_pipe *pipe, struct usbd_urb *urb, uint8_t *buf, volatile int *busy)
+static int pipe_close(struct xfer_pipe *p)
 {
-	if (pipe && close_retry(close_pipe, pipe) == EBUSY) {
-		logmsg("usb: a pipe stays busy, its transfer memory is kept");
-		return;
-	}
-	if (busy && *busy) {
+	int pending;
+
+	if (!p)
+		return 0;
+	pthread_mutex_lock(&u.lock);
+	pending = p->io_pending;
+	pthread_mutex_unlock(&u.lock);
+	if (pending) {
 		logmsg("usb: a transfer never ended, its memory is kept");
-		return;
+		return -1;
 	}
-	if (urb)
-		usbd_free_urb(urb);
-	if (buf)
-		usbd_free(buf);
-	free((void *)busy);
+	if (close_retry(close_pipe, p->pipe) == EBUSY) {
+		logmsg("usb: a pipe stays busy, its transfer memory is kept");
+		return -1;
+	}
+	if (p->urb)
+		usbd_free_urb(p->urb);
+	if (p->buf)
+		usbd_free(p->buf);
+	free(p);
+	return 0;
 }
 
 void usb_close(void)
 {
+	struct xfer_pipe *in, *out;
+	int kept;
+
 	pthread_mutex_lock(&u.lock);
 	u.closing = 1;
-	pthread_mutex_unlock(&u.lock);
-	if (u.in && u.in_busy)
-		urb_abort(u.in, u.in_busy);
-	if (u.out && u.out_busy)
-		urb_abort(u.out, u.out_busy);
-	pipe_close(u.in, u.urb_in, u.buf_in, u.in_busy);
-	pipe_close(u.out, u.urb_out, u.buf_out, u.out_busy);
-	if (u.dev && close_retry(detach, u.dev) == EBUSY)
-		logmsg("usb: the device stays busy, its attachment is kept");
+	pthread_cond_broadcast(&u.cond);
+	while ((u.in && u.in->caller_busy) || (u.out && u.out->caller_busy))
+		pthread_cond_wait(&u.cond, &u.lock);
+	in = u.in;
+	out = u.out;
 	u.in = u.out = NULL;
-	u.urb_in = u.urb_out = NULL;
-	u.buf_in = u.buf_out = NULL;
-	u.in_busy = u.out_busy = NULL;
+	pthread_mutex_unlock(&u.lock);
+	kept = pipe_close(in) < 0;
+	kept |= pipe_close(out) < 0;
+	if (u.dev && (kept || close_retry(detach, u.dev) == EBUSY))
+		logmsg("usb: the device stays busy, its attachment is kept");
 	u.dev = NULL;
-	u.mps = 0;
 	pthread_mutex_lock(&dev_lock);
 	u.active_devno = -1;
 	pthread_mutex_unlock(&dev_lock);
