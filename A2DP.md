@@ -82,6 +82,19 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   (3G+ has both). The stop (`nv_file_audio_play_stop` → `nv_src_send`) waits for the reader thread without
   a timeout; on card `09e7ec3f07` the reader stayed in the parked read after the phone closed A2DP during play,
   io-media never answered again and Android Auto had neither picture nor sound until the restart.
+- The reader does not stay in a dry read. `nv_bt_src_read` reads the device itself instead of through `fread`
+  (`nv_bt_src_timed.c`: `TimerTimeout` for the send and reply states, 200 ms, then `read` on the handle of the
+  source's `FILE`). The device's unblock handler takes a timed-out read back with `EINTR` (`MediaRm_io_unblock`;
+  `do_unblock` in aad's `player.c` for `/dev/aad/player`, read by the same function). The reader then hands on what
+  it has, or returns without data and without ending the stream, so the source thread gets to its command queue
+  (`nv_src_process`) and a stop is answered within 200 ms while the link is up and the ring is empty: the phone
+  paused or the car paused, then a source change. Ending the parked read from the stop devctl instead would race
+  with a reader that is between two reads and parks again. It is 3G+'s mechanism (`NV_BT_READ_TIMEOUT`, 200 ms by
+  default) without its end of stream at the first timeout, since main keeps a paused track open; 3G+'s
+  end-of-stream devctl at stop is not needed with it. SBC and PCM are still read up to 8 KB, a timeout hands on the
+  part read so far; the AAC parser keeps its unit across timeouts (`rd` in `nv_bt_src_latm.c`, cleared at open).
+  The dry-source time of `a2dp_count_rd` runs from the first try. MediaRm's trace line is not written for a read
+  that parks again with no ring notify in between.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
   chosen (`isSourceSelectable` is `isLoaded`), source toggling skips it. When the mediastore goes while Bluetooth is
@@ -335,7 +348,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 `/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `read idle, the source is dry` (the first read of a dry spell that timed out) and `read idle ended after <ms>ms, <n> retries` (with the next data), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 

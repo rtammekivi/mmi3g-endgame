@@ -45,7 +45,7 @@ static struct {
 	struct player_ocb *reader;
 	unsigned long wait_ms, stat_ms, max_wait;
 	unsigned long long put, got, lost;
-	unsigned reads, overruns;
+	unsigned reads, overruns, polls;
 } d = { .lock = PTHREAD_MUTEX_INITIALIZER, .rcvid = -1 };
 
 static struct {
@@ -352,6 +352,7 @@ static void pcm_serve(unsigned long now)
 	if (MsgReplyv(d.rcvid, n, iov, k) == -1)
 		logmsg("pcm: read %u: reply of %u: %s", d.reads, (unsigned)n, strerror(errno));
 	d.rcvid = -1;
+	d.polls = 0;
 	d.rd = (d.rd + n) % d.cap;
 	d.len -= n;
 	d.got += n;
@@ -377,6 +378,7 @@ static void pcm_end(struct player_ocb *o, int error)
 		else
 			MsgReply(d.rcvid, 0, NULL, 0);
 		d.rcvid = -1;
+		d.polls = 0;
 	}
 	pthread_mutex_unlock(&d.lock);
 }
@@ -409,6 +411,8 @@ void player_pcm(const uint8_t *pcm, size_t n)
 
 static int read_park(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
+	unsigned long now;
+
 	pthread_mutex_lock(&d.lock);
 	if (!live(o) || !d.ring || !msg->i.nbytes) {
 		pthread_mutex_unlock(&d.lock);
@@ -419,19 +423,22 @@ static int read_park(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 		pthread_mutex_unlock(&d.lock);
 		return EBUSY;
 	}
-	d.wait_ms = mono_ms();
+	now = mono_ms();
 	if (!o->reads++) {
 		logmsg("pcm: pid %d reads the phone's media audio, %u ms from before dropped", (int)ctp->info.pid,
 		       (unsigned)(d.len / d.ms));
 		d.len = 0;
 		d.rd = 0;
-		d.stat_ms = d.wait_ms;
+		d.stat_ms = now;
 		d.max_wait = 0;
+		d.polls = 0;
 	}
+	if (!d.polls)
+		d.wait_ms = now;
 	d.rcvid = ctp->rcvid;
 	d.want = msg->i.nbytes;
 	d.reader = o;
-	pcm_serve(d.wait_ms);
+	pcm_serve(now);
 	pthread_mutex_unlock(&d.lock);
 	return _RESMGR_NOREPLY;
 }
@@ -467,7 +474,9 @@ static int do_unblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *o)
 	pthread_mutex_lock(&d.lock);
 	ours = d.rcvid != -1 && d.rcvid == ctp->rcvid;
 	if (ours) {
-		logmsg("pcm: read %u unblocked after %lu ms", d.reads, mono_ms() - d.wait_ms);
+		if (!d.polls++)
+			logmsg("pcm: read %u waits for the phone's audio, its reader asks again after %lu ms", d.reads,
+			       mono_ms() - d.wait_ms);
 		MsgError(d.rcvid, EINTR);
 		d.rcvid = -1;
 	}

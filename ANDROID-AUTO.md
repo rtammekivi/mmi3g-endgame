@@ -1406,7 +1406,10 @@ The pieces:
   ready to play`): 2.4 s after `setActiveMedia` on an idle unit, 11.7 s during the start (`CPU: 100 %`), which the
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
   `player.c` logs who opens, reads and closes `/dev/aad/player` (`player: opened by pid <n>`, `pcm: pid <n> reads the phone's
-  media audio`, `pcm: reader closed after <n> reads`, `player: closed by pid <n>`).
+  media audio`, `pcm: reader closed after <n> reads`, `player: closed by pid <n>`). io-media's read times out
+  after 200 ms without audio and comes again (A2DP.md, Source), so a stop of the track does not wait for the
+  phone; `pcm: read <n> waits for the phone's audio, its reader asks again after <ms> ms` is logged once per dry
+  spell and the wait in the `pcm:` statistics runs from the first try.
 - MED selects the source: a short MED during a session (`AndroidAutoLink.media`) also asks the media application
   for source 12 (`SourceController.mediaKey`): `source: MED pressed:
   source <n> -> 12`, the tuner keeps the audio until the source is ready to play as above, then media takes it,

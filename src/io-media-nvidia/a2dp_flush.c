@@ -45,6 +45,8 @@ static struct {
     int cushion;
     int primed;
     long begin_ms;
+    int reading;
+    int idle;
     int rd_bytes;
     int rd_bufs;
     int tx_bytes;
@@ -110,7 +112,21 @@ static void wake(struct a2dp *c)
 
 void a2dp_read_begin(void)
 {
-    fl.begin_ms = now_ms();
+    if (!fl.reading)
+        fl.begin_ms = now_ms();
+    fl.reading = 1;
+}
+
+void a2dp_read_idle(void)
+{
+    if (!fl.idle++)
+        iom_dbg_line("read idle, the source is dry\n", 29);
+}
+
+void a2dp_read_end(void)
+{
+    fl.reading = 0;
+    fl.idle = 0;
 }
 
 int a2dp_count_rd(unsigned len)
@@ -121,6 +137,10 @@ int a2dp_count_rd(unsigned len)
     long held = fl.rd_ms ? fl.begin_ms - fl.rd_ms : 0;
     int dry = fl.primed && wait > 2 * fl.iv + 150;
 
+    if (fl.idle)
+        iom_dbg_line(line, sprintf(line, "read idle ended after %ldms, %d retries\n", wait, fl.idle));
+    fl.reading = 0;
+    fl.idle = 0;
     if (wait < 1000)
         fl.iv = (3 * fl.iv + wait) / 4;
     if (held > 200)
