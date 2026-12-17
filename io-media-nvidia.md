@@ -1901,13 +1901,9 @@ they wait for a separate agent with a fresh approach.
   keeps inline is `__builtin_expect(r < 0, 1)`. The forwarders are in `nv_dev_fwd<id>.cc`, one source per run of
   matched neighbours; the hidden `return 0` functions at 0x8188140 and 0x818b360 are in them, 0x8188960 waits for its
   SjLj neighbours.
-- Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6, hp20, hp23. `FUN_0818a620` (`park/nv_dev_fwd27.cc`, id 27, `NvPtr` at +0x3e0, `->ctl(a, 0, 1, 0x4650, 0)`): all but
-  the argument setup matches; the original loads `a` with `mov #68,r0; @(r0,r15)` and shares one `mov #1,r7` with
-  the call-site store, ours goes through a `r15+64` base and loads 1 twice. Locals, `const`, `bool`/`long long`
-  argument types and an explicit `operator->()` don't move it. m9's `throw()` on `ctl` (36) dropped the call-site
-  store the original makes before the call; the draft is back to 59 with the difference above. The original's
-  `mov #68,r0; @(r0,r15)` is the form of an input reload of a spilled pseudo (the reload move goes through the move
-  expander), ours a stack-slot MEM substituted into the argument move (`LEGITIMIZE_RELOAD_ADDRESS`'s `r15+64` base). hp20: without the draft's pins and `"=z"` dummies, `return (*(NvPtr<fo_ctl> *)d->p3e0)->ctl(a, 0, 1, 0x4650, 0);` (as `nv_dev_fwd23.cc`) is 59 and matches all but that block: `a` through the `r15+64` base and the `1` loaded twice; a reference or pointer local for the `NvPtr`, an explicit `operator->()` and an `int r` result local are 59-64 (`out/wip/unpark-hp20/f27h.cc`). hp23: its twin is the matched `FUN_0818b0a0` (`nv_dev_fwd33.cc`, same one-liner); `a` as `short`, `char` or `bool` (130-140) or `long`, the last two arguments as one `long long` 18000 and an inline wrapper taking the arguments as parameters (97, it copies `a`) don't give the input reload; the call-site store's `1` is a pseudo set before the argument loads (`find_first_parameter_load`) and only shares `mov #1,r7` if it gets r7.
+- `nv_dev_fwd27.cc` (`FUN_0818a620`, id 27): `ctl` takes two 64-bit arguments `(unsigned long long a, long long d)`
+  (`a` passed as `unsigned`, `0x4650LL` passed on the stack per SH4 ABI skipping `r7`, which is `fc.call_site = 1`,
+  not a third argument; zero pins/asms).
 - Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6, hp20, hp29, hp33. `FUN_0818a9e0` (`park/nv_dev_fwd29.cc`, id 29, `FUN_08106c60(b)` gives a request whose `end` is
   `pos + len` or `nv_time_invalid`, `FUN_080e05a0(d->b, r)`, then `r->done()`): the frame (80) and slots
   match once `hr` is declared before `r`. The original writes `pos + len` back to `pos`'s stack slot; only a
