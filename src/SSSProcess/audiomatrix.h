@@ -8,32 +8,43 @@ struct AmxModeSwitchCb {
     void *arg;
 };
 
+struct AmxLink {
+    void *out;
+    struct AmxLink *next;
+};
+
+typedef int (*AmxInFn)(struct AmxInChan *c, void *arg, int a, int b);
+
 struct AmxMatrix {
     void *mutex;
     void *thread;
     int state;
-    int f12[2];
+    int f12;
+    void *memmgr;
     void *queue;
     struct AmxInChan *inputs;
     struct AmxOutChan *outputs;
     struct AmxExOutChan *exoutputs;
     struct AmxStatHdr *stathdrs;
-    int f40[4];
-    unsigned int f56;
+    int f40;
+    void *sema44;
+    void *sema48;
+    void *sema;
+    unsigned int traceperiod;
 };
 
 struct AmxInChan {
     void *vtbl[14];
     struct AmxMatrix *matrix;
     char *name;
-    void *queue;
-    int f68;
+    struct AmxLink *links;
+    struct AmxLink *exlinks;
     unsigned int mode;
-    int f76;
-    int f80;
-    void *f84;
-    void *f88;
-    int f92;
+    unsigned int trace;
+    unsigned int tracecnt;
+    AmxInFn fn;
+    void *arg;
+    unsigned int prefix;
     struct AmxStatHdr *stathdr;
     int f100;
     struct AmxModeSwitchCb cb[2];
@@ -45,8 +56,8 @@ struct AmxOutChan {
     struct AmxMatrix *matrix;
     char *name;
     void *queue;
-    int f68;
-    int f72;
+    unsigned int trace;
+    unsigned int tracecnt;
     int f76;
     struct AmxModeSwitchCb cb[2];
     struct AmxOutChan *next;
@@ -58,8 +69,8 @@ struct AmxExOutChan {
     char *name;
     unsigned int mode;
     int f28[2];
-    int f36;
-    int f40;
+    unsigned int trace;
+    unsigned int tracecnt;
     int f44;
     struct AmxModeSwitchCb cb[2];
     struct AmxExOutChan *next;
@@ -74,15 +85,26 @@ struct AmxStatHdr {
     struct AmxStatHdr *next;
 };
 
+typedef void (*AmxReleaseFn)(void *arg);
+
 struct AmxMsg {
-    int f0[4];
+    struct AmxInChan *owner;
+    unsigned int release;
+    unsigned int arg;
+    int type;
     int state;
     unsigned int len;
-    int f24[2];
+    unsigned int prefix;
+    int f28;
     struct AmxStatHdr *stathdr;
 };
 
 extern const char str_amx_file[] __asm__("s_08171f54");
+extern const char str_CH[] __asm__("d_08172720");
+extern const char str_AMX[] __asm__("s_08172724");
+
+typedef void (*AmxTraceFn)(const char *mod, unsigned int a, const char *tag, unsigned int n, const char *what,
+                           const char *name, const void *data);
 
 void CDC_ThrowMsg(void *d, const char *text, const char *file, int line, int type, int ret);
 void *internStarRec_PAL_calloc(unsigned int n, unsigned int size);
@@ -90,3 +112,14 @@ int StarRec_PAL_MutexWait(void *m);
 int StarRec_PAL_MutexSignal(void *m);
 int StarRec_PAL_strcmp(const char *a, const char *b);
 int MsgQueue_SendMsg(void *q, void *msg, int type);
+int MsgQueue_TrySendMsg(void *q, void *msg, int type);
+int MsgQueue_ReceiveMsg(void *q, char **msg);
+
+struct MsgQueueStatus {
+    int count;
+    int f4;
+    int f8;
+};
+
+int MsgQueue_GetStatus(void *q, struct MsgQueueStatus *st);
+void *memset(void *p, int c, unsigned int n);
