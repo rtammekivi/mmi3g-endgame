@@ -2608,3 +2608,10 @@ split src/MMI3GApplication/audio/audioParkedRetries4.cc
 split src/MMI3GApplication/audio/audioParkedRetries5.cc
 split src/MMI3GApplication/audio/audioParkedRetries6.cc
 split src/MMI3GApplication/audio/audioParkedRetries7.cc
+split src/MMI3GApplication/media/CPExternalMediaPlayerDiscInfo.cc
+split src/MMI3GApplication/media/CPExternalMediaPlayerTrackCount.cc
+split src/MMI3GApplication/media/CPExternalMediaPlayerPauseResume.cc
+split src/MMI3GApplication/media/CPlayerLastModesMgrStore.cc
+split src/MMI3GApplication/media/TMMEQueryExecutorExecute.cc
+split src/MMI3GApplication/media/CMediaDmsValuesChanged.cc
+split src/MMI3GApplication/media/CMediaResetSelection.cc
