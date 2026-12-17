@@ -31,6 +31,7 @@ static struct {
 	pthread_cond_t cond;
 	volatile int *in_busy, *out_busy;
 	volatile int gone;
+	int closing;
 	int active_devno;
 } u;
 
@@ -174,7 +175,9 @@ static int urb_claim(volatile int *busy)
 	int rc = EOK;
 
 	pthread_mutex_lock(&u.lock);
-	if (*busy)
+	if (u.closing || !busy)
+		rc = ENODEV;
+	else if (*busy)
 		rc = EBUSY;
 	else
 		*busy = 1;
@@ -362,7 +365,12 @@ static int open_accessory(const usbd_device_instance_t *inst)
 	u.in_busy = calloc(1, sizeof(*u.in_busy));
 	u.out_busy = calloc(1, sizeof(*u.out_busy));
 	u.zlp_broken = 0;
-	return u.urb_in && u.urb_out && u.buf_in && u.buf_out && u.in_busy && u.out_busy ? 0 : -1;
+	if (!u.urb_in || !u.urb_out || !u.buf_in || !u.buf_out || !u.in_busy || !u.out_busy)
+		return -1;
+	pthread_mutex_lock(&u.lock);
+	u.closing = 0;
+	pthread_mutex_unlock(&u.lock);
+	return 0;
 }
 
 int usb_open(void)
@@ -488,6 +496,13 @@ static void pipe_close(struct usbd_pipe *pipe, struct usbd_urb *urb, uint8_t *bu
 
 void usb_close(void)
 {
+	pthread_mutex_lock(&u.lock);
+	u.closing = 1;
+	pthread_mutex_unlock(&u.lock);
+	if (u.in && u.in_busy)
+		urb_abort(u.in, u.in_busy);
+	if (u.out && u.out_busy)
+		urb_abort(u.out, u.out_busy);
 	pipe_close(u.in, u.urb_in, u.buf_in, u.in_busy);
 	pipe_close(u.out, u.urb_out, u.buf_out, u.out_busy);
 	if (u.dev && close_retry(detach, u.dev) == EBUSY)

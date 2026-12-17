@@ -121,9 +121,7 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   play (`0x50a`/`0x50d`) or `open`. Because MME's stop runs `MmStop` (`0x514`) before `nv_file_audio_play_stop`
   (`PlayStop`), a paused or empty-ring reader exits cleanly instead of blocking `nv_src_send` without needing a read
   timeout. `aad`'s `/dev/aad/player` (`src/aad/player.c`) does the same on `PLAYER_STOP` (`pcm_set_ended(1)`),
-  cleared on `PLAYER_PLAY`, `open`, and session start. Note: `aad`'s USB close retry (`usbd_close_pipe`/`usbd_detach`
-  on `EBUSY`) stays because `libusbdi` calls the URB callback before releasing its pipe/device refs, which is outside
-  our code.
+  cleared on `PLAYER_PLAY`, `open`, and session start.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
   chosen (`isSourceSelectable` is `isLoaded`), source toggling skips it. When the mediastore goes while Bluetooth is
