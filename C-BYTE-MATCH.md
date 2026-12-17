@@ -5565,3 +5565,19 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`case 0: A; case 1: B; case 2: B; default: B;`) emits `cmp/eq #1; bt; mov #1,r1; cmp/hs r1,r0; bf.s` even after
   `case 2` folds into `default`, whereas a 2-case `switch` (`0, 1`) collapses to `tst r0,r0`. Returning `int` vs `void`
   on an extern callee can also switch the call register between `r0` and `r1` (PSSBSSProcess `smlp_Process`).
+- **Pre-`if` `register` init for `bf.s`/`bt.s` delay-slot filling and `cmp/ge` against a zero register (GCC 3.4.4 `-Os`)**:
+  declaring `register int saved __asm__("r10") = state;` or `register int hit __asm__("r9") = 0;` ahead of `if (...)`
+  lets `reorg` fill the branch delay slot with `mov r2,r10` or compare `if (hit < n)` via `cmp/ge r1,r9` instead of
+  constant-folding `0 < n` to `cmp/pl r1` (MMI3GApplication `089b318c`, `08432bcc`, `08435624`, `08431994`).
+- **Advancing the `GENERAL_REGS` spill-register round-robin by one step without emitting instructions**: alongside
+  `{ register int z __asm__("r1"); __asm__ volatile("" : "=z"(z)); }` to include `r0` in the reload spill set,
+  `{ register int d __asm__("macl"); __asm__ volatile("" : "=r"(d)); }` consumes one `GENERAL_REGS` reload slot at that
+  point and is deleted by `flow2` because `d` is dead (MMI3GApplication `08431994`).
+- **`int operator==` instead of `bool operator==` on 8-byte value structs**: returning `bool` from an inline
+  `operator==` materializes a `0/1` register (`mov #0,r6; ... mov #1,r6; tst r6,r6`) in GCC 3.4.4 `-Os`, whereas
+  returning `int` branches directly on both `cmp/eq` tests while keeping the exact struct base-pointer loads
+  (MMI3GApplication `089bfc7c`, `089bf988`).
+- **Preventing CSE from folding a post-write field reload without adding a scheduling barrier on the load**: when a
+  function writes `*(int *)(p + 52) = 0` through `p = this + 0x17c` and then reloads `this + 0x1b0` via
+  `mov.w 0x1b0,r0; mov.l @(r0,r9),r5`, laundering `p` (`__asm__("" : "+r"(p))`) instead of `k` stops CSE from proving
+  aliasing while keeping `mov.w 0x1b0,r0` directly connected to the load for `sched2` (MMI3GApplication `089bfdb8`).

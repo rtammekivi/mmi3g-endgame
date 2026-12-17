@@ -2578,3 +2578,5 @@ split src/MMI3GApplication/bt/CSmsParkedE.cc
 split src/MMI3GApplication/bt/CSmsParkedF.cc
 split src/MMI3GApplication/bt/CSmsParkedG.cc
 split src/MMI3GApplication/bt/CSmsParkedH.cc
+split src/MMI3GApplication/audio/audioParkedRetries3.cc
+split src/MMI3GApplication/audio/audioParkedNoGcse2.cc
