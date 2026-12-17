@@ -156,8 +156,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   with `else if (cfgUser == 1)`, and a 148-byte struct copy from `x78` (`__movstr_i4_odd`). Left: the original
   stores the mode-6 zero fields from the spilled `ret` (cse across the join); a forced `ret` gives 97. Tried one
   shared cfg tail (157), `ret = 0` at the join, arm-order and statement-swap sweeps.
-- `FUN_080433a0` (`FlexGPS_Telegramm_observe`, `park/FlexGPS_Telegramm_observe.c`), 660 of 880: commands 0/3/4 and
-  the periodic check over statics `d_0808e4b0`-`d_0808e504`, an inline static `FlexGPS_Timestamp`, `if (mode == 6)
-  ObsDiff = 0; else ObsDiff = diff;`, elapsed computed after the `nmeaDiff`/`ubxDiff` stores. Left: the original
-  keeps two copies of the `g_FlexGPS + 64` anchor (r13/r11). Tried other mode-6 store forms (673) and a
-  statement-swap sweep.

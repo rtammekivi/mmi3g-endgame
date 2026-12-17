@@ -13,8 +13,10 @@ extern int FlexGPS_ObsNmeaStart __asm__("d_0808e4d4");
 extern char FlexGPS_ObsFlag __asm__("d_0808e4d8");
 extern int FlexGPS_ObsDeintPlus __asm__("d_0808e4dc");
 extern int FlexGPS_ObsDeintMinus __asm__("d_0808e4e0");
-extern long long FlexGPS_ObsTimes[4] __asm__("d_0808e4e4");
-extern int FlexGPS_ObsTimesCnt __asm__("d_0808e504");
+extern struct {
+    long long times[4];
+    int cnt;
+} FlexGPS_ObsTimes __asm__("d_0808e4e4");
 extern const char s_UnknownNmea[] __asm__("s_0807ff20");
 
 static int FlexGPS_Timestamp(void)
@@ -31,7 +33,6 @@ int FlexGPS_Telegramm_observe(int cmd)
     unsigned int ts = 0;
     unsigned int elapsed;
     unsigned int age;
-    int diff;
 
     if (FlexGPS_TimestampCb != 0) {
         ts = FlexGPS_TimestampCb();
@@ -40,11 +41,11 @@ int FlexGPS_Telegramm_observe(int cmd)
         return 0;
     }
     if (cmd == 0) {
-        FlexGPS_ObsTimes[0] = 0;
-        FlexGPS_ObsTimes[1] = 0;
-        FlexGPS_ObsTimes[2] = 0;
-        FlexGPS_ObsTimes[3] = 0;
-        FlexGPS_ObsTimesCnt = 0;
+        FlexGPS_ObsTimes.times[0] = 0;
+        FlexGPS_ObsTimes.times[1] = 0;
+        FlexGPS_ObsTimes.times[2] = 0;
+        FlexGPS_ObsTimes.times[3] = 0;
+        FlexGPS_ObsTimes.cnt = 0;
         FlexGPS_ObsDiffMax = 0;
         FlexGPS_ObsDiffMin = 0;
         FlexGPS_ObsDiff = 0;
@@ -52,30 +53,29 @@ int FlexGPS_Telegramm_observe(int cmd)
         g_FlexGPS.ubxDiff = 0;
         g_FlexGPS.extraUbxCnt = 0;
         return 0;
-    }
-    if (cmd == 3) {
+    } else if (cmd == 3) {
         if (FlexGPS_TimestampCb != 0) {
+            FlexGPS_ObsStartTs = ts;
             g_FlexGPS.lastDeint = 0;
             FlexGPS_ObsNmeaStart = g_FlexGPS.nmeaCnt;
-            FlexGPS_ObsStartTs = ts;
             FlexGPS_ObsUbxStart = g_FlexGPS.ubxCnt - g_FlexGPS.extraUbxCnt;
             DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGPS_Obs. Ueberwachung gestartet ! \n");
             return 0;
+        } else {
+            if (FlexGPS_ObsFlag == 0) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGps_Obs. !!! Timestampcallback nicht gesetzt\n");
+                FlexGPS_ObsFlag = 1;
+            }
+            ret = 3;
+            return ret;
         }
-        if (FlexGPS_ObsFlag == 0) {
-            DbgLvlOut(DbgFd, DbgLvlInfo + 1, "FlexGps_Obs. !!! Timestampcallback nicht gesetzt\n");
-            FlexGPS_ObsFlag = 1;
-        }
-        return 3;
     }
     g_FlexGPS.nmeaDiff = g_FlexGPS.nmeaCnt - FlexGPS_ObsNmeaStart;
     g_FlexGPS.ubxDiff = g_FlexGPS.ubxCnt - FlexGPS_ObsUbxStart;
     elapsed = (ts - FlexGPS_ObsStartTs) / 100;
-    diff = g_FlexGPS.telPerSec * elapsed + g_FlexGPS.extraUbxCnt - g_FlexGPS.ubxDiff;
+    FlexGPS_ObsDiff = g_FlexGPS.telPerSec * elapsed + g_FlexGPS.extraUbxCnt - g_FlexGPS.ubxDiff;
     if (g_FlexGPS.mode == 6)
         FlexGPS_ObsDiff = 0;
-    else
-        FlexGPS_ObsDiff = diff;
     if ((unsigned int)abs(g_FlexGPS.lastDiff - FlexGPS_ObsDiff) > 15) {
         DbgLvlOut(DbgFd, DbgLvlInfo + 1,
                   "FlexGPS_Obs. TelegramDiffSchwelle ueberschr %d ****************************\n", FlexGPS_ObsDiff);
@@ -144,14 +144,14 @@ int FlexGPS_Telegramm_observe(int cmd)
             ret = 1;
     }
     if (FlexGPS_ObsDiff > 0 && g_FlexGPS.telPerSec > 0 && FlexGPS_ObsDiff > g_FlexGPS.telPerSec * 5) {
-        if (elapsed > 10 || g_FlexGPS.ubxDiff > 100) {
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3,
-                      "erw %d p. Sek -> erw zykl. Tele %ld - Diff %ld T. Telegramme n. reset %d\n",
-                      g_FlexGPS.telPerSec, g_FlexGPS.telPerSec * elapsed, FlexGPS_ObsDiff, g_FlexGPS.ubxDiff);
-        } else {
+        if (elapsed <= 10 && g_FlexGPS.ubxDiff <= 100) {
             DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                       "$ERR: GPS communication faulty, if serial GPS debug connetor connected\n");
             DbgLvlOut(DbgFd, DbgLvlInfo + 3, "$ERR: SH4-Tx and serial line driver collides - disconnect signal pin 3\n");
+        } else {
+            DbgLvlOut(DbgFd, DbgLvlInfo + 3,
+                      "erw %d p. Sek -> erw zykl. Tele %ld - Diff %ld T. Telegramme n. reset %d\n",
+                      g_FlexGPS.telPerSec, g_FlexGPS.telPerSec * elapsed, FlexGPS_ObsDiff, g_FlexGPS.ubxDiff);
         }
         ret = 1;
     }
