@@ -48,7 +48,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
-- NavLibs Util splits around its parked functions: `parser.cpp` ends before `getChar`, `parser-strings.cpp`
+- NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
   (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
   `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
   (`FUN_0805ac00` for `strnicmp`, `FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
@@ -118,12 +118,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 ## Parked
 
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x08059de0`/`0x08059e80` (Util parser `getChar`/`peekChar`), 45 of 80 and 7 of 16: on the empty-character path
-  the original stores `m_ok = 0` and returns 0 from a fresh `mov #0`; ours stores the tested byte (cse's jump
-  equivalence), and `peekChar` loads `m_buf` into r0 where ours loads `m_pos`. Tried if/else and early-return
-  shapes, `int`/`char`/`unsigned char` locals and return types, a second read for the return, `*(m_buf + m_pos)`,
-  `m_pos[m_buf]`, an inline accessor, a `bool` end flag, `return m_ok = 0`, a hard-register zero (`register int z
-  __asm__("r0")`) and a pinned byte register.
 - `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
   55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
   returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller and four
