@@ -1,0 +1,276 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN7SList16C1Ev=0x084a85ac _ZN7SList16D1Ev=0x084aae90 _ZN6S20ObjC1Ev=0x087323f0 _ZN6S20ObjD1Ev=0x087322e0 _ZN9SDialRespC1Ev=0x087370b8 _ZN9SDialRespD1Ev=0x08737078 _ZN7SFBListC1Ev=0x08732720 _ZN7SFBListD1Ev=0x08732308 _ZN6SFItemC1Ev=0x0907c17c */
+#include "CHBTrace.h"
+#include "CHBString.h"
+
+extern const CHBTraceInfo tr_09d06260 __asm__("d_09d06260");
+extern const CHBTraceInfo tr_09d06230 __asm__("d_09d06230");
+extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
+extern const char str_096f6b0c[] __asm__("s_096f6b0c");
+extern const char str_096f4c28[] __asm__("s_096f4c28");
+extern const char str_096f4c40[] __asm__("s_096f4c40");
+extern const char str_096f4c70[] __asm__("s_096f4c70");
+extern const char str_096f6b3c[] __asm__("s_096f6b3c");
+extern const char str_096f6b5c[] __asm__("s_096f6b5c");
+extern const char str_096f6b7c[] __asm__("s_096f6b7c");
+extern const char str_096f6b9c[] __asm__("s_096f6b9c");
+extern const char str_096f6bd0[] __asm__("s_096f6bd0");
+extern const char str_096f6c08[] __asm__("s_096f6c08");
+extern const char str_096f6c30[] __asm__("s_096f6c30");
+extern const char str_096f6c58[] __asm__("s_096f6c58");
+extern const char str_096f6c80[] __asm__("s_096f6c80");
+extern const char str_096f6ca8[] __asm__("s_096f6ca8");
+extern const char str_096f6cd0[] __asm__("s_096f6cd0");
+extern const char str_096f6cf8[] __asm__("s_096f6cf8");
+extern const char str_096f6d20[] __asm__("s_096f6d20");
+extern const char str_096f6d48[] __asm__("s_096f6d48");
+extern const char str_096f6d70[] __asm__("s_096f6d70");
+extern const char str_096f6d9c[] __asm__("s_096f6d9c");
+extern const char str_096f6dc8[] __asm__("s_096f6dc8");
+extern const char str_096f6df0[] __asm__("s_096f6df0");
+extern const char str_096f6e18[] __asm__("s_096f6e18");
+extern const char str_096f6e40[] __asm__("s_096f6e40");
+extern const char str_096f6e68[] __asm__("s_096f6e68");
+extern const char str_096f6e90[] __asm__("s_096f6e90");
+extern const char str_096f6eb8[] __asm__("s_096f6eb8");
+extern const char str_096f6ee4[] __asm__("s_096f6ee4");
+extern const char str_096f6814[] __asm__("s_096f6814");
+extern const char str_096f6f18[] __asm__("s_096f6f18");
+extern const char str_096f6f60[] __asm__("s_096f6f60");
+extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
+extern const CHBString g_str_09d06054 __asm__("d_09d06054");
+
+struct SList16 {
+    int m[4];
+    SList16();
+    ~SList16();
+    void append(const int &) __asm__("FUN_084c39d0");
+};
+
+struct S20Obj {
+    int m[5];
+    S20Obj();
+    ~S20Obj();
+};
+
+struct SFItem {
+    int m_0;
+    int m_4;
+    unsigned char m_8;
+    unsigned char pad[3];
+    SFItem();
+};
+
+struct SFBList {
+    int m[6];
+    SFBList();
+    ~SFBList();
+    void append(const SFItem &) __asm__("FUN_08980834");
+};
+
+struct SDialResp {
+    char pad0[48];
+    SFBList m_30;
+    char pad1[88 - 48 - 24];
+    SDialResp();
+    ~SDialResp();
+};
+
+struct SIntListA {
+    int count;
+    const int &at(int) const __asm__("FUN_0897f9a4");
+};
+
+struct SIntListB {
+    int count;
+    const int &at(int) const __asm__("FUN_0897fc34");
+};
+
+struct SIntListC {
+    int count;
+    const int &at(int) const __asm__("FUN_0897fa0c");
+};
+
+struct SSub6c {
+    int m_0;
+    int m_4;
+    int getMode() const { return m_4; }
+};
+
+struct CPhone804 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51();
+    virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void v55(const int &, const SDialResp &);
+    virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63();
+    virtual void v64(const S20Obj &, const int &);
+    virtual void v65();
+    virtual void v66(const SFBList &, const int &);
+    virtual void v67(const int &, const int &, const int &);
+    char pad0[0x6c - 4];
+    SSub6c m_6c;
+    char pad1[0x25c - 0x74];
+    char m_25c[0x4e4 - 0x25c];
+    void *m_4e4;
+    char pad2[0xd84 - 0x4e8];
+    char m_d84[0x1008 - 0xd84];
+    int m_1008;
+    void requestCallWaiting(const int &mode, const unsigned char &cls) __asm__("FUN_089804b4");
+    void requestCLIR(const int &state) __asm__("FUN_0897d4a4");
+    void callBarringResult(int err, int sub, int unused, const SIntListA *lA, const SIntListB *lB, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08980860");
+};
+
+extern "C" int F089838ac(void *) __asm__("FUN_089838ac");
+extern "C" int F08983ab4(void *, const int &, const SList16 &, const CHBString &) __asm__("FUN_08983ab4");
+extern "C" int F0897be4c(void *, const int &, const SList16 &) __asm__("FUN_0897be4c");
+extern "C" void F08588fe0(void *, int, int, int, int) __asm__("FUN_08588fe0");
+extern "C" void F0897baf8(void *) __asm__("FUN_0897baf8");
+extern "C" int F089839b0(void *, const int &, const int &, const CHBString &) __asm__("FUN_089839b0");
+extern "C" int F0897be90(void *, const int &, const int &) __asm__("FUN_0897be90");
+extern "C" int F0806d7e8(const CHBString &, const CHBString &) __asm__("FUN_0806d7e8");
+extern "C" int F087335b0(SFBList *, const SFBList &) __asm__("FUN_087335b0");
+extern "C" int F0898fa7c(void *, const int &, const int &) __asm__("FUN_0898fa7c");
+extern "C" int F0897de48(CPhone804 *, int) __asm__("FUN_0897de48");
+
+void CPhone804::requestCallWaiting(const int &mode, const unsigned char &cls) {
+    CHBTrace trace(&tr_09d06260);
+    trace.info(str_096f6b0c, mode, cls);
+    int m = 7;
+    switch (mode) {
+    case 0: m = 0; break;
+    case 1: m = 1; break;
+    case 2: m = 2; break;
+    }
+    SList16 list;
+    if (cls & 1)
+        list.append(0);
+    if ((cls >> 1) & 1)
+        list.append(1);
+    if ((cls >> 2) & 1)
+        list.append(2);
+    if ((cls >> 3) & 1)
+        list.append(3);
+    if (F089838ac(m_25c)) {
+        S20Obj obj;
+        v64(obj, 6);
+    } else {
+        F08983ab4(m_25c, m, list, CHBString(g_empty_09a6b4c0));
+        F0897be4c(m_4e4, m, list);
+    }
+}
+
+void CPhone804::requestCLIR(const int &state) {
+    CHBTrace trace(&tr_09d06230);
+    trace.info(str_096f4c28, state);
+    int a8 = 0;
+    int a12 = 2;
+    if (m_6c.getMode() == 3) {
+        v67(a8, a12, 7);
+        trace.error(str_096f4c40);
+        return;
+    }
+    int mode = 7;
+    int param = 0;
+    switch (state) {
+    case 0:
+        mode = 1;
+        param = 0;
+        F08588fe0(m_d84, 4, 0x30002, 0, 0);
+        F0897baf8(m_d84);
+        m_1008 = 0;
+        break;
+    case 1:
+        mode = 1;
+        param = 1;
+        F08588fe0(m_d84, 4, 0x30002, 0, 1);
+        F0897baf8(m_d84);
+        m_1008 = 1;
+        break;
+    case 2:
+        mode = 1;
+        param = 2;
+        F08588fe0(m_d84, 4, 0x30002, 0, 2);
+        F0897baf8(m_d84);
+        m_1008 = 2;
+        break;
+    case 3:
+        mode = 2;
+        param = 0;
+        break;
+    default:
+        v67(a8, a12, 7);
+        trace.error(str_096f4c70, state);
+        return;
+    }
+    if (F089838ac(m_25c)) {
+        v67(a8, a12, 6);
+    } else {
+        F089839b0(m_25c, mode, param, CHBString(g_empty_09a6b4c0));
+        F0897be90(m_4e4, mode, param);
+    }
+}
+
+void CPhone804::callBarringResult(int err, int sub, int unused, const SIntListA *lA, const SIntListB *lB, const SIntListC *lC, const CHBString *tag) {
+    CHBTrace trace(&tr_09d060ec);
+    SDialResp dialResp;
+    SFBList fbList;
+    trace.info(str_096f6b3c);
+    for (int i = 0; i < lA->count; ++i) {
+        SFItem item;
+        trace.info(str_096f6b5c);
+        trace.info(str_096f6b7c, i);
+        trace.info(str_096f6b5c);
+        if (lA->at(i) == 1) {
+            item.m_0 = 1;
+            trace.info(str_096f6b9c);
+        } else {
+            item.m_0 = 0;
+            trace.info(str_096f6bd0);
+        }
+        switch (lB->at(i)) {
+        case 0: item.m_4 = 1; trace.info(str_096f6c08); break;
+        case 1: item.m_4 = 2; trace.info(str_096f6c30); break;
+        case 2: item.m_4 = 3; trace.info(str_096f6c58); break;
+        case 3: item.m_4 = 4; trace.info(str_096f6c80); break;
+        case 4: item.m_4 = 5; trace.info(str_096f6ca8); break;
+        case 5: item.m_4 = 6; trace.info(str_096f6cd0); break;
+        case 6: item.m_4 = 7; trace.info(str_096f6cf8); break;
+        case 7: item.m_4 = 8; trace.info(str_096f6d20); break;
+        case 8: item.m_4 = 10; trace.info(str_096f6d48); break;
+        case 9: item.m_4 = 0; trace.info(str_096f6d70); break;
+        }
+        switch (lC->at(i)) {
+        case 0: item.m_8 = 1; trace.info(str_096f6d9c); break;
+        case 1: item.m_8 = 2; trace.info(str_096f6dc8); break;
+        case 2: item.m_8 = 4; trace.info(str_096f6df0); break;
+        case 3: item.m_8 = 8; trace.info(str_096f6e18); break;
+        case 4: item.m_8 = 16; trace.info(str_096f6e40); break;
+        case 5: item.m_8 = 32; trace.info(str_096f6e68); break;
+        case 6: item.m_8 = 64; trace.info(str_096f6e90); break;
+        case 7: item.m_8 = 128; trace.info(str_096f6eb8); break;
+        case 8: item.m_8 = 255; trace.info(str_096f6ee4); break;
+        }
+        fbList.append(item);
+    }
+    trace.info(str_096f6814);
+    if (F0806d7e8(*tag, g_str_09d06054)) {
+        F087335b0(&dialResp.m_30, fbList);
+        v55(F0898fa7c(m_4e4, err, sub), dialResp);
+        trace.info(str_096f6f18);
+    } else {
+        v66(fbList, F0897de48(this, err));
+        trace.info(str_096f6f60);
+    }
+}
