@@ -28,6 +28,8 @@ public:
     void sendVolume(int volume);
 };
 
+enum { CONNECTION_MEDIA = 20 };
+
 static CSGAvrcpVolumeApi *avrcpVolumeApi;
 static char *avrcpOwner;
 static const short *avrcpRange;
@@ -80,7 +82,7 @@ void CSGAvrcpVolumeApi::phoneVolume(int volume)
     int conn = *(int *)(avrcpOwner + 0x3b8);
     int min = avrcpRange[0];
     int range = avrcpRange[1] - min;
-    if (conn == 0 || range <= 0)
+    if (conn != CONNECTION_MEDIA || range <= 0)
         return;
     if (avrcpProxy == 0)
         avrcpProxy = getProxySPHSound("AudioManagementPresCtrl");
@@ -119,7 +121,7 @@ void avrcpVolumeOwner(char *owner, const short *range)
 
 void avrcpVolumeCar(int conn, int level)
 {
-    if (avrcpOwner == 0 || avrcpRange == 0 || conn != *(int *)(avrcpOwner + 0x3b8))
+    if (avrcpOwner == 0 || avrcpRange == 0 || conn != CONNECTION_MEDIA || conn != *(int *)(avrcpOwner + 0x3b8))
         return;
     int min = avrcpRange[0];
     int range = avrcpRange[1] - min;

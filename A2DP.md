@@ -268,7 +268,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   created and registered at link-up. Car → phone: hooks in `CPSoundSettingsHandler::responseVolumeInfo` (`FUN_087ef91c`)
   and `statusResponseVolumeLevel` (only for an external amplifier sink) map the entertainment volume to 0-127;
   `volumeRange` gives the range. Phone → car: the event goes to the `SPHSound` proxy's `setVolume`, the request the
-  HMI's volume makes.
+  HMI's volume makes. Both directions only act while the active entertainment connection is 20 (media): after a
+  change to the tuner the car's source flag is still set, and a phone that starts playing by itself turns streaming
+  on. Another media source on connection 20 (SD, USB, Android Auto) is not told apart there.
 
 ## Open
 
