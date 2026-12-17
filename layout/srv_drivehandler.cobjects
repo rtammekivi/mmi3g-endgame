@@ -33,3 +33,6 @@ split src/srv_drivehandler/hb/stubRequestInst.cc
 split src/srv_drivehandler/hb/staticTabInfo.cc
 split src/srv_drivehandler/hb/messagePostInst.cc
 split src/srv_drivehandler/hb/eqAll.cc
+split src/srv_drivehandler/emptyFunctions.cc
+split src/srv_drivehandler/forwarders.cc
+split src/srv_drivehandler/vtableCtorsDtors.cc
