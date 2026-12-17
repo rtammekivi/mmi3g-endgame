@@ -5608,3 +5608,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `m_10` *after* `send(...)` while keeping the temporary `S` alive until *after* `m_10->set(...)`, wrap the inner pair
   in an inline helper `static inline void set(Self *self, int x, const S &s) { int r = send(self, x, s); self->m_10->set(r); }`
   so the caller owns `S`'s temporary lifetime while `self->m_10` is loaded after `send` (MMI3GApplication `08424798`).
+- **Loop-bottom list-pointer recomputation (`mov.w K,r10; add self,r10`)**: when a loop over `self + K` computes
+  `r1 = self + K; mov r1,r10; mov.l @r1,r1` at entry and recomputes `r10 = self + K` at the bottom instead of keeping
+  one hoisted pointer, bind `register int *lp0 __asm__("r1") = (int *)(self + K); int *lp = lp0; if (... < *lp0)` at
+  entry and reassign `lp = (int *)(self + K); __asm__("" : "+r"(lp));` at the loop bottom (MMI3GApplication `084381d4`,
+  `0860dae0`, `0860dbf8`, `08439034`).
