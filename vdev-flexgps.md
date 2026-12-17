@@ -140,9 +140,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   the declaration orders, `unsigned`/`int` types, a `p` local, `c <= 36` and one `||` range test.
 
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
-- `FUN_08042de0` (`FlexGPS_GPS_AntennenStatusAbfragen`), 90 of 208: an if-order that matches the layout gives a
-  `g_FlexGPS + 0x13c` anchor the original does not have. Tried the anchor if-orders, byte-read forms and five
-  return/result shapes. Left: r2/r3 picks and where `errno`'s pointer is computed and kept.
 - `FUN_080468e0` (`doSelectRead`), 147 of 272: the original shares one `0x400` constant between the read size and
   `&rfds`, and has `DbgLvlOut`/`&DbgFd` in r13/r12 where ours swaps them. Tried `for (;;)` with `break`,
   declaration and statement orders (an `nfds` local), a pointer to `rfds` and an `else if`.
