@@ -3458,6 +3458,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `memcpy` call.
   - A value loaded into `r7` before a test (`mov.l @r11,r7; cmp/gt r10,r7`) is an extra variadic argument of a later
     trace call on a path with no call in between (`trace.warning(fmt, i, n)`), not a spare register.
+  - Two words stored into a frame local that is then passed by reference, all as `@(d,r14)` with the `&local`
+    `add #4,rN` in the call's delay slot, are one 8-byte value, not two `int` stores (those get rewritten to
+    `@(4,rN)` off the early `&local`): a by-value `struct { int a, b; }` parameter copied as a whole
+    (`p.m_cb = cb`), or a zero high word, `unsigned long long r = (unsigned)m_c8` for a `const unsigned long long &`.
+  - `i < l.count()` through an inline accessor gives `mov rA,r4; mov.l @rA` (the list address copied for the later
+    `at(i)` call) where `i < l.m_count` folds the load into `@(r0,rN)`.
+  - A 6-word argument split between `r7` and five stack words is six scalar arguments; a 24-byte struct by value goes
+    to the stack whole.
+  - Vtable loads `@(20,r12)` next to a `this + 20` register used for a non-virtual call are a second base class at
+    offset 20 (`class X : public A, public B`); a `B *b = (B *)((char *)this + 20)` local loads them through `@b`.
+  - `mov.w @r1,r0; shlr2 r0; and #1,r0` is `(m_8 >> 2) & 1` on an `unsigned short`; a 1-bit bitfield gives
+    `mov #4; and`.
   - Loads that happen after several `at(l, i)` calls (pointer spilled or kept in `r11`, `@(16,r11)` read at push time)
     are `const T &r = *(T *)(at(l, i) + K);` locals handed to the varargs call; value locals (`+ 17` strings)
     are computed at the call.
