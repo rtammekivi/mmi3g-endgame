@@ -62,6 +62,7 @@
 0804a4e0 src/vdev-flexgps/FlexGPS_CheckOpenFile.c .rodata=08083d28
 0804a680 src/vdev-flexgps/FlexGPS_initiate_GPS_Fw_Update.c .rodata=08083e4c
 0804a940 src/vdev-flexgps/FlexGPS_ReleaseFwBuffer.c .rodata=080840c0
+0804a9e0 src/vdev-flexgps/flexgps_io_devctl.c .rodata=08084140
 0804b200 src/vdev-flexgps/gpsSetRawMode.c .rodata=080847ec
 0804b300 src/vdev-flexgps/gpsSetBaudrate.c .rodata=0808484c
 0804b520 src/vdev-flexgps/gpsDevCreate.c .rodata=080849b8

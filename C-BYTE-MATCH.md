@@ -5851,3 +5851,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   helper taking `&local` (`if (cl == NULL) return fn(&pl, ...);`) inside `for (pl = NULL; ; ...)` places a `call_insn`
   in the loop body, keeping `pl`/`cl` in stack slots and removing the post-loop null test (vdev-flexgps `0807c520`
   `_iofunc_lock_scoid`).
+- **Block-local crossing a call claiming `r8` in `local-alloc` and `reload1.c` `last_spill_reg` parity across `switch`
+  cases**: a block-local variable kept across a call (e.g. `int baud = *(int *)data;` reused after a call) is allocated
+  to `r8` by `local-alloc`, adding a hard-reg `r8` conflict to outer live variables (`msg`) so a shorter-lived parameter
+  dead in that block (`ocb`) takes `r8` instead. Across `switch` cases, `reload1.c` cycles `last_spill_reg`
+  round-robin (`r1`/`r2`) in pre-reorder CFG order, so placing an odd-reload case ahead of a parity-resetting case
+  flips which reload register holds a spilled variable entering the join block — keeping a post-branch reload from
+  being eliminated by `postreload`'s `reload_cse_regs_1`. Reconstructing the pre-reorder `switch` case order
+  left-to-right by per-case byte match aligns both `reload` parity and `regrename` ticks (vdev-flexgps
+  `flexgps_io_devctl`, 235 to 0).
