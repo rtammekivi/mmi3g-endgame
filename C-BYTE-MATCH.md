@@ -4818,6 +4818,46 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   be likelier than the 50% of `if (flag) f3s_erase(...)`, and `if (!flag) goto program;` (the goto heuristic
   predicts the branch to a `goto` not taken) put every cold block in place. `__builtin_expect` on the condition
   is a quick way to test such a guess before looking for the source form.
+- **An extra `extu.b` after a C++ `||` chain**: a `bool`-valued `a || b || c` used as a condition gets a zero
+  extension the firmware lacks; `((a) || (b)) != 0 || (c)` drops it (statically linked xmlParser's
+  `XML_isSPACECHAR`).
+- **Two adds where ours folds one offset**: `add #64,rP; ...; add #48,rP` or `add #56; add #76` for a member of a
+  sub-object comes from an inline accessor that returns the sub-object, `A *a(char *self) { return &o->m_44; }` or
+  `const D &d() const { return *(const D *)&m_56; }`; the field read through it keeps both adds where a plain
+  member path, a pointer local or a reference local fold to one (0x8364cc4, proxy handler 0x9082040).
+- **Proxy notification handlers** (`setAttributeState` 0x8093098 and `dispatch` 0x8093a20): `switch (type)` with
+  `case 0x202: valid = 1; case 0x203: setAttributeState(id, valid ? 2 : 1); if (valid) switch (id) ...`, the groups
+  in the firmware's body order (0x202 before 0x200 when its bodies come first), `case 0x204: case 0x205:` the event
+  map `e = map.m_ids[id]; if (e < 0xc0000000) { setAttributeState(e, 1); id2 = e; }`, `id` read before `type`.
+  Id cases go in body order, not value order; `0xfffffffe` is `m_version = m.interfaceVersion();`. A body that
+  stores `m_N = m.m_44` when not valid is `if (!valid) ... else switch`. A jump table that keeps an entry for an
+  id with no body comes from a case whose code dies after expand (`{ int unused = m.f; break; }`); an empty
+  `case: break;` is dropped from the table.
+- **A run of word copies indexed by `r0`** (`mov.w #K,r0; mov.l @(r0,rS),r1; add #4,r0; ...`) whose source a field
+  or struct copy addresses as base plus offset: `register unsigned int off __asm__("r0") = K;` and
+  `*(const int *)(src + off)` with `off += 4` between the words; the destination stays a plain member
+  (`@(0,r2)` comes from reload splitting it).
+- **Member-wise assignment helpers**: a `void assign(const T &o)` that calls each member's out-of-line `operator=`
+  and ends in `jsr; nop` before the epilogue needs `-fno-optimize-sibling-calls` in the file's flags; a 16-byte
+  `char[16]` struct copy is `memcpy` (`asmtree-syms: memcpy=...`), a 12-byte `int` one `__movstrSI12_i4`, and a
+  sub-struct `{ T12 t; X x; }` copies the POD part with the helper and then calls `X::operator=`.
+- **Field copies grouped as `mov.l @a; mov.l @b; mov.l a; mov.l b`** among single load/store words (with
+  `-fno-strict-aliasing`): each group is an 8-byte `struct { int a, b; }` member and each single an `int`; plain
+  `int` fields copy strictly one at a time. Read the member layout off the grouping (0x90fc118).
+- **Entry copy through a second register** (`mov r4,r8; ...; mov r8,r9` where ours has `mov r4,r9`): a local
+  initialised from the parameter after a constructed local (`CHBTrace trace(...); char *ret = self;`), not before
+  it (0x8424fc4).
+- **Backward search loop tested at its head** (`add #-1,rI; cmp/eq #-1; bt out` at the top, the call, then `bt top`):
+  `i = n; do { if (--i == -1) break; } while (!eq(d[i]));`; `while (--i != -1)` is rotated with the test
+  duplicated before the loop (0x860ea70).
+- **Array element as `(p + 4*i) + K` with `K` in a register** (`mov r2,r1; add #4,r1; mov r1,r0; mov.l @(r0,r8)`,
+  `r8 = 0xa14`): an inline accessor taking the index, `int &done(int i) { return m_done[i]; }`, called with
+  constants; `m_done[1]` folds `0xa18` into one offset. A last test as `tst; movt; tst; bt` is a `bool` local,
+  `bool todo = !m_4->done(5); if (todo)` (0x835fe10).
+- **Copy constructor `C(const C &o) { *this = o; }`**: the default member constructors run first, then the
+  implicit `operator=` inlines member by member. GCC emits a `C2` and a `C1` copy: map the one at the address
+  (`_ZN...C2ERKS_`); asm labels on template members are ignored, so map `CHBList<T>::operator=` by its mangled
+  name too.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
