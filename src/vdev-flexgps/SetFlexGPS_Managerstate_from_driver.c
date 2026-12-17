@@ -24,19 +24,21 @@ int SetFlexGPS_Managerstate_from_driver(int req, unsigned int data)
         }
         break;
     case 11:
-        if (req != 0) {
+        if (req == 0) {
+            if (data == 0) {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "GPS HW reset request from external during state HW_DEFECT\n");
+                g_FlexGPS.x16c = 0;
+                FlexGPS_MgrHold = 0;
+            } else {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "GPS reset request from external - resettype [%d]", data);
+                g_FlexGPS.x16c = data;
+                FlexGPS_MgrHold = 0;
+            }
+        } else {
             DbgLvlOut(DbgFd, DbgLvlInfo + 3,
                       "ERROR SetFlexGPS_Managerstate_from_driver - driver not in state RUN, req. state [%d,] data %d", req,
                       data);
             ret = 11;
-        } else if (data == 0) {
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "GPS HW reset request from external during state HW_DEFECT\n");
-            FlexGPS_MgrHold = 0;
-            g_FlexGPS.x16c = 0;
-        } else {
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "GPS reset request from external - resettype [%d]", data);
-            g_FlexGPS.x16c = data;
-            FlexGPS_MgrHold = 0;
         }
         break;
     }
