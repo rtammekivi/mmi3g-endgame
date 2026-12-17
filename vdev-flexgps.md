@@ -105,18 +105,14 @@ objects plus the asm generated from the firmware file for everything not yet in 
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
   init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `Sensors::AtmelGpsUpdate` (`0x08056e80`-`0x080593c0`, all asm; the adapter models it as `GpsUpdater` in
-  `navlibs.h` and binds its constructor by an `export` line): the firmware updater for the ATR062x receivers, the
-  `UPD:` strings at `0x08089194`-`0x08089534`. Vtable `0x08089158` in the unit's `.rodata` (slots `0x08056f20`
-  start, `0x08057820` the 7 KB update state machine, `0x08056fe0` the progress in percent), typeinfo `0x0808916c`
-  (`__si_class_type_info`, base `GpsUpdate` at `0x08086340`). Members in order: the constructor (one copy, 160
-  bytes: GCC 3.4 emits C2 and C1, so the unit either had the other one removed or the class differs), start,
-  progress, two baud-rate/timing setters at `0x08057020`/`0x080570a0` (Ghidra starts them at the second
-  instruction), three senders through the adapter (`0x08057120`, `0x08057180`, `0x08057220`), the 1.4 KB
-  `0x08057280` and the state machine. The constructor zeroes `+0x08`-`+0x60` but `+0x50`, a 3-element array of `{int, int}`
-  at `+0x64` (a loop of its default constructors) and then stores `{1, 16}, {2, 8}, {1, 32}` into it, 15 at
-  `+0x7c`, 64 at `+0x80`, 115200 at `+0x8c` and -1 at `+0x04`/`+0x50`. The adapter's vtable slot 0 returns a
-  time, slot 1 is called with 1 ahead of each slot-8 `send(buf, len)`; `m_dbg`'s slot 2 is the print.
+- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`): the constructors, `waitString` and `send`/`command`
+  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `getProgress`, `waitBytes`, `writeBlock`
+  and the state machine `run` stay asm (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and
+  binds its C1 constructor by an `export` line; the C constructors reference the vtable (`0x08089158`, in the asm
+  run's `.rodata` with the typeinfo `0x0808916c`, base `GpsUpdate` typeinfo `0x08086340`, and the `UPD:` strings
+  `0x08089194`-`0x08089534`) by an `export` line too. Once `start` (the key function) is in C, the
+  `0x08056de0` object takes `.rodata=08089158` and the vtable export goes. The whole unit must end up in one
+  object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
   `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
 - `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
@@ -129,6 +125,28 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Parked
 
+- `Sensors::AtmelGpsUpdate` drafts are in `src/vdev-flexgps/park/AtmelGpsUpdate.cpp` (the whole unit, not built;
+  the matched members are the committed ones).
+  - `start` (`0x08056f20`), 7 of 96: the stores after the print in the order `m_loader`, `m_loaderLen`, `m_state`,
+    `m_fw`, `m_result`, `m_pos`, `m_fwLen`, `m_lastPos` and the chunk minimum as `n = 1024; if (m_txSize - 12 < n)
+    n = m_txSize - 12;`. Left: sched2 puts the `m_lastPos` store after the `+28`/`+16` stores ahead of the
+    `getTxBuffSize` call. A sweep over all 40320 orders of the eight stores found nothing better; the `if (n >
+    1024)` form is 17.
+  - `getProgress` (`0x08056fe0`), 10 of 32 with `if (m_state == 0 || m_fwLen == 0) return 0; return m_pos * 100 /
+    m_fwLen;`: only registers (the original has the result and call address in r7, `this + 64` in r3, `m_pos`
+    in r2). Tried a `p` local (25), nested ifs and ternaries.
+  - `waitBytes` (`0x080570a0`), 10 of 64 with the deadline in a local stored last: sched2 order of the last three
+    stores. Tried every order of those stores (best 14), `waitString` inlined plus the count, and if/else for the
+    deadline (32).
+  - `writeBlock` (`0x08057280`, 1.4 KB), 210 of 736: erase, write and magic paths in that order, `n + 12 <= left`
+    with the NOWRITE print in the else, the magic checksum loop over `unsigned int i`. Left: register allocation
+    (the loop index in r13 vs ours r11, `m_dbg` in r2 vs r4) and 32 bytes less code. Tried the write path ahead of
+    the magic one, and the percentage computed ahead of the `m_dbg` test.
+  - `run` (`0x08057820`, the 26-state machine), 2628 of 3488: same size and case contents; all `send`s inline only
+    with unit-at-a-time. The original's frame is 128 with every array and char local in its own slot; ours is 100
+    because the block-scoped arrays of different cases share temp slots. `sendByte(const char &)` puts the byte
+    temporaries in the late slot group interleaved with `command(int)`'s and `sendInt`'s address-taken ints, in the
+    original's order (`92`-`124`). `const` arrays change nothing for the sharing.
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
 - `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
   `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
