@@ -31,7 +31,23 @@ template <class T> struct CHBList {
     const T &operator[](int i) const;
     void insert(int index, int n, const T *values);
     void remove(int first, int last);
+    int indexOf(const T &value) const;
 };
+
+template <class T> int CHBList<T>::indexOf(const T &value) const
+{
+    int i = -1;
+    if (m_count > 0) {
+        i = m_count;
+        for (;;) {
+            if (--i == -1)
+                break;
+            if (value == m_data[i])
+                break;
+        }
+    }
+    return i;
+}
 
 template <class T> void CHBList<T>::insert(int index, int n, const T *values)
 {

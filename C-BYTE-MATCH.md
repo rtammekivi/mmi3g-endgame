@@ -3301,8 +3301,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   arrays and every later local sit in a nested block. A store whose value register is stored again without a
   reload is `*q = p->f = x`. Even at `-O0` a conditional branch to a `bra` is redirected to its target, so a
   branch out of a then-arm can land on the arm's final `goto` destination, and an out-of-range one takes a nearby
-  `bra` to the same place as a trampoline (`bt skip; bra L` is then a plain structured `if`). `tools/o0lift.py`
-  does all of this.
+  `bra` to the same place as a trampoline (`bt skip; bra L` is then a plain structured `if`). `lhs = c ? x : y`
+  saves the address of a non-trivial `lhs` in a temp slot, writes the arms to a second temp and stores it last;
+  temps sit above every declared local and are reached with `mov #64,rN; add r14,rN` where a local is reached
+  with `mov r14,rN; add #64,rN` (also the return-value slot, and a `register` local). `p[-6].f` keeps its `add
+  #-24` before `@(4,rN)`, and `p->f = v = 0` loads `p` before the store to `v` and reloads the constant.
+  `tools/o0lift.py` does all of this.
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
@@ -5305,6 +5309,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A pointer parameter the original stores through before copying it into the walking register** (`mov.l r5,@r4`
   then `add #4,r8` from `mov r4,r8`): keep the parameter and walk a copy (`int *p = block; if (block) { *block = n;
   p++; *p++ = ...; } return p;`). The same split moves the returned pointer into the parameter's register.
+- **`short` field addresses from the object, the last one taking its register** (`mov r4,r1; add #2,r1; add #4,r4`
+  for three `short` stores) where ours chains them (`add #2,r4` twice): the stores are a real member function
+  (constructor, `operator=`), not a free function taking the struct pointer. The same held for a constructor's
+  `+16`/`+18` stores after three stack arguments; a `char` parameter zero-extended in the callee (`extu.b r7`) before
+  an `int` store is `m = (unsigned char)c` (dev-mv2trace `staticInits.cc`).
+- **A pointer field reloaded right after it was stored** (`mov.l r5,@(8,r4)`, the count store, then `mov.l
+  @(8,r4),r2`) where ours forwards the stored value: the field is `volatile` (`E *volatile tail`), dev-mv2trace
+  `queuePush.cc`.
+- **A destructor whose last call stays `jsr`/`rts` while its constructor tail-calls**: the destructor is `virtual`
+  (map `_ZTV<class>` in `asmtree-syms`, drop the hand-written vptr stores in both). A base or member with an inline
+  empty destructor also stops the destructor's tail call, but it stops the constructor's as well
+  (dev-mv2trace `socketChannel.cc`). A static initializer whose constructor call is not a tail call although nothing
+  follows it had an inline empty destructor: add `if ((prio == 0xffff) & (init == 0)) emptyInline();`
+  (`staticInits.cc`).
+- **A linear search that reloads the list's data pointer and the key every pass, its test at the top**
+  (`add #-1; cmp/eq #-1; bt out`): `i = count; for (;;) { if (--i == -1) break; if (value == data[i]) break; }`
+  inside `if (count > 0)` with `i = -1` before; a `for` with the test in its header hoists the loads
+  (`CHBList::indexOf`, dev-mv2trace `hb/hbListFindInst.cc`). Which side of `cmp/eq` gets which register follows the
+  `==` operand order; load order follows a local taken first (`short a = m_id; return o.m_id == a;`).
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
