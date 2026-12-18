@@ -21,7 +21,7 @@ RODATA = None
 FLAGS = ("-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing "
          "-fno-zero-initialized-in-bss").split()
 HBFLAGS = "-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop".split()
-BINFLAGS = {"srv_drivehandler": HBFLAGS, "dev-irc": HBFLAGS}
+BINFLAGS = {"srv_drivehandler": HBFLAGS, "dev-irc": HBFLAGS, "dev-mv2trace": HBFLAGS}
 QNXDEFS = "-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__".split()
 ADDR = re.compile(r"^(?:FUN|d|s)_([0-9a-f]{8})$")
 

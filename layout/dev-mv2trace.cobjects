@@ -1,0 +1,5 @@
+split src/dev-mv2trace/emptyFunctions.cc
+split src/dev-mv2trace/constantReturns.cc
+split src/dev-mv2trace/fieldAccessors.cc
+split src/dev-mv2trace/forwarders.cc
+split src/dev-mv2trace/baseDtorCalls.cc
