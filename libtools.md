@@ -47,9 +47,6 @@ generated from the firmware file.
   constant into r7.
 - `ident_key2chars` (`0x2621c`) and `ident_chars2key` (`0x26346`): only the order of the constant loads and register
   numbers differ.
-- `StarRecSML_GetHeaderInformation` (`0x1f048`): the firmware ends the call with `bra` and the `add #12,r15` stack
-  pop in its slot, `mov #2,r0` after it and the frame pop `add #4,r14` at the join; ours pops before the `bra` and
-  duplicates `add #4,r14` into the slot. `return` and `rc` forms behave the same.
 - `FUN_000209fc` (`convert_malloc`, `0x209fc`): firmware keeps src in r11, conv in r13 and the second status in r8;
   ours shares r8 between src and the second status. Its wrappers `UTF8_To_Latin1_Malloc`, `Latin1_To_UTF8_Malloc`,
   `UTF8_To_UCS2_Malloc` and `UCS2_To_UTF8_Malloc` (`0x20bb4`, `0x20be8`, `0x20e04`, `0x20e38`) call it with `bsrf` and
@@ -127,7 +124,6 @@ generated from the firmware file.
   except the status register: r7 in ours, r2 in the firmware. A `register ... __asm__("r2")` pin changes the whole
   allocation (58 differ); unsigned/signed parameters, an `else if` chain, `sel == 1 || sel == 2` and an asm use of
   `sel` did not move it.
-- `FUN_00015a58` (TEF header getter, `0x15a58`, `SCF_GetHeaderInformation` with three stack arguments, six parameters): everything matches except the tail: the firmware ends the `rc = 2` path with `bra` and the `add #12,r14` frame pop in its slot, then the `rc = 3` block with its own pop before the shared pop; ours folds both. `if (h != 0) ... else rc = 3`, `return 3` and a leading `h == 0` block give the fold or a different preamble.
 - `read_lex_header` (`0x27370`): untried; the same shape as `check_uio_ident` (four `free; return -1` tails ahead of
   the loop). The header writers before it are in C (`write_header`).
 - `FUN_00035390` (the ANS encoder bit packer, `0x35390`, 148 lines with a two-level carry loop) and `FUN_00029e30` (CC time helper, 64-bit `dmuls.l`/`__divdi3_i4`) were read and not drafted.
@@ -184,14 +180,12 @@ generated from the firmware file.
   - `FUN_00023f94` (SRC set rate with ceil division): matches in shape; the firmware keeps `which` in r0 (`mov r5,r0` in a slot) where ours uses r3.
   - `ident_delete` (`0x26af8`), `ident_get` (`0x269f4`), `ident_init` (`0x263f4`): the 12-byte ident table at `.bss` `0x9247c` and the mutex/count/error words at `.data` `0x81de0`-`0x81dec` as hidden externs (`d_0009247c`, `d_00081de4`) give the firmware's GOTOFF; the loops differ in register numbers and `ident_init` shares the zero in r9 between the mutex reset and `i = 0`.
   - `FUN_00011e38` (path split), `FUN_00012164` (extension check), `Files_MakeFileName` (`0x22224`): the firmware spills `name` to the stack in the split, orders the frame set-up of `FUN_00012164` differently and keeps `dir` in r9 and the length in r10 (ours reversed); the strings `""` (`0x3dcac`) and `"/"` (`0x3dccc`) stay unowned.
-  - `StarRec_IoMemInit` (`0x1d364`): the firmware chains the four argument tests with `bt.s` to one `rc = 2` and holds the status in r9; ours folds them to `movt`/`negc`. The five handler addresses need `visibility("hidden")` externs to get GOTOFF.
   - `StarRec_CC_Reset` (`0x2a2ec`): with `int ok = h != 0; if (ok) {...; return 0;} return 4;`, a nested struct at 64
     of the record and the channel (`c->x.w48 = c->w40 * 100`, `add #60` for the fields from 124) and `src_queue_clear`
     called directly, the flow and offsets match; the firmware loads the zero constant afresh for most stores (`mov #0`
     into r1, r2 and r7 in turn), ours keeps one zero in r0/r1, the same difference as `ControlConfig_Normal`.
   - `StarRec_BStrFindBlock` (`0x19760`): the firmware has a 16-byte frame with the list cursor inlined and the status in r3.
   - `StarRec_SRC_getInfo` (`0x23d34`): same shape; register choices differ around the `+64` pairs (`r9` base against `r10`/`r13`).
-  - `StarRec_IoWriteUTF16` and `StarRec_IoWriteUTF32` (`0x1b4a0`, `0x1b5e0`): the firmware tests the arguments with an `else if` chain (`bt.s`, `mov #n` in the slot) where a `&&` chain gives `movt`/`negc`.
   - `StarRec_StrCodecMgrInit` (`0x2e2ac`): the firmware spills the arguments and keeps only the status in r11; the duplicate-name loop and the else-if nesting come out longer in ours.
 - `FUN_00024598` (SRC pad-after-read, `0x24598`): body and branches match; ours loads the `v` fill value after the `@(4,r1)` counter update and ends the fill loop on `cmp/ge`/`tst` where the firmware has `cmp/hi` with a copied counter and `r4 = s` for the counter base. It calls `FUN_00024f88(p76, in, n, &cnt)`.
 - `FUN_000258c0` (SRC buffer create, `0x258c0`): registers and flow match (`q` for the first calloc result, `r` for the second block); ours holds `b = a->src` in r7 where the firmware uses r4, which moves the loads of the `@(8,b)`/`@(12,b)` stores.
@@ -266,11 +260,6 @@ generated from the firmware file.
     and `*len` in the 12-byte frame); 21 of 166 halfwords differ: the firmware keeps `rc` in r10, `key` in r13 and the
     `GetKeyInfo` result in r11, ours r13/r11/r10 (all 120 declaration orders, `register`, a key copy and `goto` forms
     give the same), and one `mov r12,r5` lands in the first `strcmp` test's `bf.s` slot in ours.
-  - `StarRec_IoWrite` (`0x1b33c`, modes 3/5/6 call `h->fn`, mode 4 writes through `FUN_0001a6a0`/`FUN_0001a3c8`):
-    `int rc = 0;` declared ahead of the zeroed stack words gives the firmware's shared `mov #0,r3`, and the put loop
-    with `while ((i < n) & (rc == 0))` matches; the firmware sends the four argument tests to one `bra exit` block
-    placed right after them (`tst r7; bf body`), ours jumps straight to the exit (`else if` chain, `||`, `goto` and
-    early-return forms tried; `||` places the block but gives `movt`/`or`).
   - `FUN_000259cc` (4-channel float FIR on 16-bit samples, `0x259cc`): `(rc == 0) & (n != 0)`, the conversion loop as
     `for (i = 0; i < n; i++)` (threads the `n == 0` path to the `memmove`), the `x * c` operand order of the last tap
     and `&f->buf[f->pos + i]` give 129 of 196 differing halfwords; the firmware's tap loop is rotated (entry test plus
