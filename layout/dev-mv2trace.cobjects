@@ -36,3 +36,9 @@ split src/dev-mv2trace/registry.cc
 split src/dev-mv2trace/resmgr.c
 split src/dev-mv2trace/operators.cc
 split src/dev-mv2trace/fatal.cc
+split src/dev-mv2trace/hb/CHBThread.cc
+split src/dev-mv2trace/hbTwins.cc
+split src/dev-mv2trace/hbTwinsNosib.cc
+split src/dev-mv2trace/hbLog.cc
+split src/dev-mv2trace/hbClockStart.cc
+split src/dev-mv2trace/staticInitObjects.cc

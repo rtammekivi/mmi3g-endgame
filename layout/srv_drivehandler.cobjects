@@ -96,3 +96,4 @@ split src/srv_drivehandler/attributeRequest.cc
 split src/srv_drivehandler/listenerNotify.cc
 split src/srv_drivehandler/smallFunctions5.cc
 split src/srv_drivehandler/smallFunctionsNosib.cc
+split src/srv_drivehandler/smallFunctions6.cc
