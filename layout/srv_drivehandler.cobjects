@@ -108,3 +108,5 @@ split src/srv_drivehandler/hb/hbColorTable.cc
 split src/srv_drivehandler/commandTrace.cc
 split src/srv_drivehandler/sentinelArray.cc
 split src/srv_drivehandler/sigusr1Handler.cc
+split src/srv_drivehandler/CSPLoaderControlImplCtor.cc
+split src/srv_drivehandler/hb/hbListRemoveInst.cc

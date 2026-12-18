@@ -5458,6 +5458,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`negc` then `xor #1` storing a negated compare**: `bool ok = f() != -1; g = ok ^ true;` (`!ok`, `ok == false`,
   `? 0 : 1` and `1 - (...)` give `movt` or `negc` alone).
 - **`mov.w` constants in `ndrcheck`/fwasm comments are hex**: `! 300` is 768.
+- **Constructor body reaching a secondary base through its spilled address**: when the firmware adds a field offset
+  to the base subobject's pointer (`mov.l @r14,r4; add #108,r4`) rather than to `this`, the body called an inline
+  method of that base (`reset()` doing the inits); written in the derived body, GCC folds `this + 20 + 108`
+  (CSPLoaderControlImpl, whose eleven bases' vptrs all follow the last base constructor).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
