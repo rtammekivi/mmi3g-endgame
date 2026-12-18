@@ -18,7 +18,6 @@ struct feed_ocb;
 #include "feedrm.h"
 #include "usb.h"
 
-#define TICK_MS 10
 #define LOG_OPS 16
 #define LIVE_READS 64
 #define DSP_AU_BYTES 48
@@ -39,6 +38,8 @@ struct feed_ocb {
 
 static struct {
 	pthread_mutex_t lock;
+	pthread_cond_t cond;
+	uint64_t next_wake;
 	struct feed f;
 	struct feed_ocb *ocbs;
 	int ids;
@@ -138,6 +139,25 @@ static unsigned release_all(void)
 	return n;
 }
 
+static uint64_t next_due(void)
+{
+	struct feed_ocb *o;
+	uint64_t due = 0;
+
+	for (o = rm.ocbs; o; o = o->next)
+		if (o->rcvid != -1 && o->r.due_ms && (!due || o->r.due_ms < due))
+			due = o->r.due_ms;
+	return due;
+}
+
+static void wake_tick(void)
+{
+	uint64_t due = next_due();
+
+	if (due && (!rm.next_wake || due < rm.next_wake))
+		pthread_cond_signal(&rm.cond);
+}
+
 static void serve_all(void)
 {
 	struct feed_ocb *o;
@@ -178,6 +198,8 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 	if (o->rcvid != -1 && nonblock) {
 		MsgError(o->rcvid, EAGAIN);
 		o->rcvid = -1;
+	} else if (o->rcvid != -1 && o->r.due_ms) {
+		wake_tick();
 	}
 	pthread_mutex_unlock(&rm.lock);
 	return _RESMGR_NOREPLY;
@@ -259,11 +281,25 @@ static void *dispatch_thread(void *arg)
 static void *tick_thread(void *arg)
 {
 	(void)arg;
+	pthread_mutex_lock(&rm.lock);
 	for (;;) {
-		delay(TICK_MS);
-		pthread_mutex_lock(&rm.lock);
+		uint64_t due = next_due(), now;
+
+		if (!due) {
+			pthread_cond_wait(&rm.cond, &rm.lock);
+			continue;
+		}
+		now = now_ms();
+		if (due > now) {
+			struct timespec ts;
+
+			ts.tv_sec = (time_t)(due / 1000);
+			ts.tv_nsec = (long)((due % 1000) * 1000000ULL);
+			rm.next_wake = due;
+			pthread_cond_timedwait(&rm.cond, &rm.lock, &ts);
+			rm.next_wake = 0;
+		}
 		serve_all();
-		pthread_mutex_unlock(&rm.lock);
 	}
 	return NULL;
 }
@@ -272,9 +308,14 @@ int feedrm_start(const char *path, long long size, unsigned pad_ms)
 {
 	resmgr_attr_t rattr;
 	dispatch_context_t *ctp;
+	pthread_condattr_t ca;
 	pthread_t t;
 
 	pthread_mutex_init(&rm.lock, NULL);
+	pthread_condattr_init(&ca);
+	pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
+	pthread_cond_init(&rm.cond, &ca);
+	pthread_condattr_destroy(&ca);
 	if (feed_init(&rm.f, FEED_RING) < 0)
 		return -1;
 	rm.f.pad_ms = pad_ms;
@@ -319,6 +360,7 @@ void feedrm_put(const uint8_t *p, size_t n)
 	pthread_mutex_lock(&rm.lock);
 	feed_put(&rm.f, p, n, now_ms());
 	serve_all();
+	wake_tick();
 	pthread_mutex_unlock(&rm.lock);
 }
 

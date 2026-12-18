@@ -532,6 +532,7 @@ void feed_reader_seek(struct feed_reader *r, uint64_t off)
 	if (!off)
 		r->synced = 0;
 	r->waiting = 0;
+	r->due_ms = 0;
 }
 
 static int resync(struct feed *f, struct feed_reader *r, uint64_t pos, uint64_t ms)
@@ -614,6 +615,7 @@ long feed_read(struct feed *f, struct feed_reader *r, uint64_t off, size_t want,
 	int k = 0;
 
 	*niov = 0;
+	r->due_ms = 0;
 	free(r->old);
 	r->old = NULL;
 	if (!want)
@@ -704,8 +706,17 @@ long feed_read(struct feed *f, struct feed_reader *r, uint64_t off, size_t want,
 			r->waiting = 1;
 			r->wait_ms = ms;
 		}
-		if (!total || !f->pad_ms || ms - r->wait_ms + 1 < f->pad_ms || pad(f, want - total, iov, &k) < 0)
+		if (!total || !f->pad_ms || ms - r->wait_ms + 1 < f->pad_ms || pad(f, want - total, iov, &k) < 0) {
+			if (r->hold)
+				r->due_ms = r->hold_ms + FEED_HOLD_MS;
+			if (total && f->pad_ms > 1) {
+				uint64_t p = r->wait_ms + f->pad_ms - 1;
+
+				if (!r->due_ms || p < r->due_ms)
+					r->due_ms = p;
+			}
 			return FEED_WAIT;
+		}
 		r->pads++;
 		r->base += want - total;
 		total = want;
