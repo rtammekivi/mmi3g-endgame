@@ -3281,6 +3281,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **Lifting small GCC 3.4 `-Os` functions mechanically** (`tools/oslift.py`, SSSProcess): symbolic registers per
+  basic block, one label per jump target and `if (c) goto L;` in address order, a variable per register that differs
+  at a join (assigned on each incoming edge) and per register live into a loop header, match about one function in
+  six up to 150 instructions without hand work. A constant set in a branch's delay slot and carried to the join is a
+  variable initialised before the test (`r = 1; if (p == 0) r = 0; else ...; return r;`); assigned on the edge it
+  flips the branch. A call whose result is unused needs its callee `void` (`jsr @r1` rather than `@r0`). Loads stay
+  in registers only until the next store or call, else they move past it.
 - **Lifting GCC 3.4 `-O0` code statement by statement**: every value goes through its frame slot, so a mechanical
   lift of each store matches once the control flow and slot layout are right (SSSProcess `srec/`). Locals take
   slots ascending in declaration order after the parameters (arrays 4-aligned, shorts 2-aligned); the return
@@ -5390,6 +5397,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   shares one zero register is a `long long` member set to 0.
 - **A counter updated through `r0`**: `mov.l @(8,r8),r0; add #1,r0; mov.l r0,@(8,r8)` at the end of a function is
   `return ++count;`.
+
+- **A null test that skips only the constructor**: `tst r0,r0; bt.s` after `operator new` landing on the next call
+  (not the epilogue) is `X *x = new X(...); x->run();` with `operator new` declared `throw()`; the new-expression
+  tests for null, the later call does not.
+- **A class whose vtable lives in data asm**: declare an undefined `virtual void key();` before the destructor so
+  the TU does not emit the vtable, and map `_ZTV` to the vtable start (the vptr minus 8).
+
+- **`not; cmp/pz` sign test**: `mov.l @(20,r4),r1; not r1,r1; cmp/pz r1` is `if (~s->m20 >= 0)`; `m20 < 0` and
+  `m20 >= 0` give a bare `cmp/pz`.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
