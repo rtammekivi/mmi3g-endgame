@@ -112,13 +112,33 @@ public:
     bool setDriveSpeed(const MldrSpeed &req) __asm__("FUN_080645c8");
 };
 
+struct HandlerSlot {
+    char m_0[16];
+};
+
+struct HandlerSlot318 : HandlerSlot { void release() __asm__("FUN_08060db0"); };
+struct HandlerSlot328 : HandlerSlot { void release() __asm__("FUN_08060dcc"); };
+struct HandlerSlot338 : HandlerSlot { void release() __asm__("FUN_08060de8"); };
+struct HandlerSlot348 : HandlerSlot { void release() __asm__("FUN_08060e04"); };
+struct HandlerSlot358 : HandlerSlot { void release() __asm__("FUN_08060e58"); };
+struct HandlerSlot368 : HandlerSlot { void release() __asm__("FUN_08060e20"); };
+struct HandlerSlot378 { void release() __asm__("FUN_08060e3c"); int m_0; };
+struct HandlerSlot388 : HandlerSlot { void release() __asm__("FUN_08060e74"); };
+struct HandlerSlot398 : HandlerSlot { void release() __asm__("FUN_08060e90"); };
+
+int hbThreadJoin(unsigned short id) __asm__("FUN_08059ea8");
+
 struct CSPLoaderDrive {
-    char m_0[48];
+    char m_0[12];
+    HandlerSlot388 m_388;
+    HandlerSlot398 m_398;
+    unsigned short m_threadId;
     CPMldrWrapper *m_wrapper;
 };
 
 class CSPLoaderControlImpl {
 public:
+    void stop() __asm__("FUN_08060eb8");
     void processEventDoorStatus(const LoaderEvent &ev) __asm__("FUN_08061358");
     void processEventMechanicalStatus(const LoaderEvent &ev) __asm__("FUN_08061508");
     void processEventDiscStatus(const LoaderEvent &ev) __asm__("FUN_080615b0");
@@ -138,9 +158,33 @@ public:
 
     char m_0[20];
     LoaderStatus m_status;
-    char m_780[0x37c - 780];
+    char m_780[12];
+    HandlerSlot318 m_318;
+    HandlerSlot328 m_328;
+    HandlerSlot338 m_338;
+    HandlerSlot348 m_348;
+    HandlerSlot358 m_358;
+    HandlerSlot368 m_368;
+    HandlerSlot378 m_378;
     CSPLoaderDrive m_drive;
 };
+
+void CSPLoaderControlImpl::stop()
+{
+    CHBTrace trace(&traceLoaderCommands);
+    trace.info("-->Stop");
+    m_318.release();
+    m_328.release();
+    m_338.release();
+    m_348.release();
+    m_368.release();
+    m_378.release();
+    m_358.release();
+    m_drive.m_388.release();
+    m_drive.m_398.release();
+    if (hbThreadJoin(m_drive.m_threadId) != 1)
+        trace.error("CHBThread::join  returned with error");
+}
 
 void CSPLoaderControlImpl::retract()
 {

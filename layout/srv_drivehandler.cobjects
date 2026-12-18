@@ -79,3 +79,15 @@ split src/srv_drivehandler/CSPLoaderControlImpl.cc
 split src/srv_drivehandler/mldrNotify.cc
 split src/srv_drivehandler/mldrMessages.cc
 split src/srv_drivehandler/CPollingThread.cc
+split src/srv_drivehandler/CPTracePersistence.cc
+split src/srv_drivehandler/CPGui.cc
+split src/srv_drivehandler/smallFunctions4.cc
+split src/srv_drivehandler/refBufferCtors.cc
+split src/srv_drivehandler/hb/hbListCtorInst.cc
+split src/srv_drivehandler/CGRootServiceImpl.cc
+split src/srv_drivehandler/liftedTwins.cc
+split src/srv_drivehandler/liftedTwinsNosib.cc
+split src/srv_drivehandler/liftedGoto.cc
+split src/srv_drivehandler/liftedTwinsC.c
+split src/srv_drivehandler/hbTwins.cc
+split src/srv_drivehandler/hbTwinsNosib.cc

@@ -1,0 +1,3 @@
+/* cflags: -gcc=3.4 -Os */
+void V4_FUN_080583ac_08047160(int, int, int, int) __asm__("FUN_080583ac"); void FUN_08047160(int a, int b, int c, int d) { V4_FUN_080583ac_08047160(a, b, c, d); *(int *)(a + 12) = b; *(short *)(a + 8) = 32767; *(int *)(a + 16) = c; }
+int F2_FUN_0805e01c_08050824(int, int) __asm__("FUN_0805e01c"); int F4_FUN_0805d8f0_08050824(int, int, int, int) __asm__("FUN_0805d8f0"); int FUN_08050824(int a, int b, int c, int d) { int t1; int t2; *(signed char *)(a + 4) = c; *(signed char *)(a + 5) = 1; *(signed char *)((a + 5) + 1) = 0; *(int *)a = b; *(short *)(a + 8) = 0; t1 = F4_FUN_0805d8f0_08050824(a, b, c, d); t2 = F2_FUN_0805e01c_08050824(t1, a); *(short *)(a + 8) = t2; return t2; }

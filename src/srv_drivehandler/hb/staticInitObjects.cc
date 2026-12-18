@@ -7,6 +7,10 @@ extern char s_080758c8_[] __asm__("s_080758c8");
 void f08050870_w(const void *) __asm__("FUN_08050870");
 void f0805b3fc_w_w(const void *, const void *) __asm__("FUN_0805b3fc");
 extern char d_08080310_[] __asm__("d_08080310");
+extern char d_0808060c_[] __asm__("d_0808060c");
+extern char s_08076a04_[] __asm__("s_08076a04");
+extern char d_08080a50_[] __asm__("d_08080a50");
+extern char s_08079f8c_[] __asm__("s_08079f8c");
 extern char s_08075f70_[] __asm__("s_08075f70");
 void f080536d8_w_w_w(const void *, const void *, const void *) __asm__("FUN_080536d8");
 extern char d_08080304_[] __asm__("d_08080304");
@@ -1438,4 +1442,30 @@ void globalInit08074334() __asm__("FUN_08074398");
 void globalInit08074334()
 {
     staticInit08074334(1, 0xffff);
+}
+
+void staticInit0804e7fc(int initialize, int priority) __asm__("FUN_0804e7fc");
+
+void staticInit0804e7fc(int initialize, int priority)
+{
+    int k = 0xffff;
+    int g = priority == k && initialize == 1;
+    if (int c = g)
+        f0805b3fc_w_w(d_0808060c_, s_08076a04_);
+    g = priority == k && initialize == 0;
+    if (int c = g)
+        f0805b40c_w(d_0808060c_);
+}
+
+void staticInit08064e8c(int initialize, int priority) __asm__("FUN_08064e8c");
+
+void staticInit08064e8c(int initialize, int priority)
+{
+    int k = 0xffff;
+    int g = priority == k && initialize == 1;
+    if (int c = g)
+        f0805b3fc_w_w(d_08080a50_, s_08079f8c_);
+    g = priority == k && initialize == 0;
+    if (int c = g)
+        f0805b40c_w(d_08080a50_);
 }
