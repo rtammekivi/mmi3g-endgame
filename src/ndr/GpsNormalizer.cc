@@ -935,3 +935,12 @@ int convertV1(const GpsDataV1 *src, GpsData *dst)
     }
     return 0;
 }
+
+extern "C" const char *sensorsVersion(void) __asm__("FUN_0808056c");
+extern const char *sensorsIdent __asm__("d_080a3a00");
+void globalInit() __asm__("FUN_08080300");
+
+void globalInit()
+{
+    sensorsIdent = sensorsVersion();
+}

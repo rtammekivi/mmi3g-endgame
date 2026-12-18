@@ -287,6 +287,7 @@ class COperator : public CComponent {
 public:
     COperator(int id, const char *name, const char *b, const char *c);
     virtual ~COperator();
+    virtual int reconstruct(const CValue &v) __asm__("FUN_080883e8");
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08088afc");
     virtual void addOperand(CIOSObject *o) __asm__("FUN_08088c38");
     virtual void addOperator(int op) __asm__("FUN_08088c20");
@@ -303,6 +304,11 @@ COperator::COperator(int id, const char *name, const char *b, const char *c)
 
 COperator::~COperator()
 {
+}
+
+int COperator::reconstruct(const CValue &v)
+{
+    return 1;
 }
 
 void COperator::addOperand(CIOSObject *o)

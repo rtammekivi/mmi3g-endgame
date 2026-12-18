@@ -1,12 +1,14 @@
-/* asmtree-syms: _ZTV9CTransTel=0x08090ee0 _ZN9CTransTelC1Eiii=0x08064754 _ZN9CTransTelC1EiPKc=0x08064a00 _ZN9CTransTelD1Ev=0x08064a24 _ZN9CTransTelD0Ev=0x08064a60 _ZN9CTransTelaSERKS_=0x08064d10 */
+/* asmtree-syms: _ZTV9CTransTel=0x08090ee0 _ZN9CTransTelC1Eiii=0x08064754 _ZN9CTransTelC1EiPKc=0x08064a00 _ZN9CTransTelD1Ev=0x08064a24 _ZN9CTransTelD0Ev=0x08064a60 _ZN9CTransTelaSERKS_=0x08064d10 _ZN9CTransTelC1EiiiR6CValue=0x080647e0 */
 #include <stdlib.h>
 #include <string.h>
 #include "CTrace.h"
+#include "CValue.h"
 
 class CTransTel {
 public:
     CTransTel(int a, int b, int c);
     CTransTel(int size, const char *data);
+    CTransTel(int a, int b, int c, CValue &v);
     virtual ~CTransTel();
     CTransTel &operator=(const CTransTel &o);
     void setHeader(int id, int size, int a, int b, int c, int d) __asm__("FUN_080646cc");
@@ -36,6 +38,74 @@ CTransTel::CTransTel(int a, int b, int c)
         mSize = 24;
         setHeader(0x10001, 24, a, b, c, 0);
     }
+}
+
+CTransTel::CTransTel(int a, int b, int c, CValue &v)
+{
+    mSize = 0;
+    mData = 0;
+    int n = v.totalSize() + 24;
+    if (n > 0x7d00) {
+        mData = (char *)malloc(24);
+        mSize = 24;
+        if (mData == 0)
+            debugErr("CTransTel could not get required memory [%d Bytes]", 24);
+        else
+            setHeader(0x10001, 24, 0x100, b, c, 0);
+    } else {
+        mData = (char *)malloc(n);
+        if (mData != 0) {
+            mSize = n;
+            const char *p = (const char *)v.header();
+            if (p == 0) {
+                setHeader(0x10001, mSize, a, b, c, 0);
+            } else {
+                int len = v.totalSize();
+                setHeader(0x10001, mSize, a, b, c, len);
+                memcpy(mData + 24, p, len);
+            }
+        } else {
+            debugErr("CTransTel could not get required memory [%d Bytes]", n);
+        }
+    }
+}
+int CTransTel::assign(int size, const char *data)
+{
+    if (data == 0)
+        return -1;
+    int ret = -1;
+    if (size > 0x7d00) {
+        if (mData != 0) {
+            free(mData);
+            mData = 0;
+        }
+        mData = (char *)malloc(24);
+        mSize = 24;
+        if (mData == 0) {
+            debugErr("CTransTel could not get required memory [%d Bytes]", 24);
+        } else {
+            int b = 0;
+            memcpy(&b, data + 12, 4);
+            int c = 0;
+            memcpy(&c, data + 16, 4);
+            setHeader(0x10001, 24, 0x100, b, c, 0);
+            ret = 0;
+        }
+    } else {
+        if (mData != 0) {
+            free(mData);
+            mData = 0;
+        }
+        mData = (char *)malloc(size);
+        if (mData != 0) {
+            mSize = size;
+            memcpy(mData, data, size);
+            ret = 0;
+        } else {
+            debugErr("CTransTel could not get required memory [%d Bytes]", size);
+        }
+    }
+    return ret;
 }
 
 CTransTel::CTransTel(int size, const char *data)
