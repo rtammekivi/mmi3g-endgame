@@ -16,7 +16,7 @@ typedef struct {
     } sub;
 } Obj;
 
-extern void fn_27180(void *a, void *b) __asm__("FUN_00027180");
+extern void pool_free(void *a, void *b);
 extern void call_27180(void *a, void *b);
 
 int release_obj7(void *a, Obj **p, void **q)
@@ -28,19 +28,19 @@ int release_obj7(void *a, Obj **p, void **q)
         o = t;
         if (t->sub.f32 != 0) {
             for (i = 0; i < 32; i++)
-                fn_27180(a, o->sub.f32[i]);
-            fn_27180(a, o->sub.f32);
+                pool_free(a, o->sub.f32[i]);
+            pool_free(a, o->sub.f32);
         }
         call_27180(a, o->sub.f28);
-        fn_27180(a, o->sub380.f36);
-        fn_27180(a, o->sub380.f40);
-        fn_27180(a, o->sub380.f44);
-        fn_27180(a, o->f444);
-        fn_27180(a, o);
+        pool_free(a, o->sub380.f36);
+        pool_free(a, o->sub380.f40);
+        pool_free(a, o->sub380.f44);
+        pool_free(a, o->f444);
+        pool_free(a, o);
         *p = 0;
     }
     if (q != 0 && *q != 0) {
-        fn_27180(a, *q);
+        pool_free(a, *q);
         *q = 0;
     }
     return 0;

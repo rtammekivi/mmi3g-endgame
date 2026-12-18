@@ -65,3 +65,10 @@ split src/srv_drivehandler/memberDtors.cc
 split src/srv_drivehandler/liftedCalls.cc
 split src/srv_drivehandler/liftedCallsNosib.cc
 split src/srv_drivehandler/hb/CHBSortedList.cc
+split src/srv_drivehandler/interfaceCasts.cc
+split src/srv_drivehandler/CSPLoaderControlClientBase.cc
+split src/srv_drivehandler/CSPLoaderControlProxy.cc
+split src/srv_drivehandler/CSPLoaderControlProxyNosib.cc
+split src/srv_drivehandler/CSGDriveHandlerClientBase.cc
+split src/srv_drivehandler/CSGDriveHandlerStub.cc
+split src/srv_drivehandler/CSGDriveHandlerImpl.cc
