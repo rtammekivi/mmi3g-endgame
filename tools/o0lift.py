@@ -56,6 +56,7 @@ class E:
     def __init__(self, s, kind='v', off=None, t='int', base=None):
         E.seq += 1
         self.n = E.seq
+        self.n0 = self.n
         self.base = base
         self.s = s
         self.kind = kind
@@ -133,6 +134,16 @@ class Lifter:
             raise Skip('param order')
         return i
 
+    def bigslot(self, two):
+        (a1, m1, o1, v1), (a2, m2, o2, v2) = two
+        if m2 != 'add' or o2[0] != 'r14':
+            return None, None
+        if m1 == 'mov.w' and o1[1] == o2[1]:
+            return v1, o1[1]
+        if m1 == 'mov' and o1[0].startswith('#') and o1[1] == o2[1]:
+            return int(o1[0][1:]), o1[1]
+        return None, None
+
     def slot_of(self, op):
         m = re.match(r'@\((\d+),r14\)$', op)
         if m:
@@ -173,11 +184,19 @@ class Lifter:
         end = self.epilogue()
         body = self.ins[start:end]
         self.retslot = None
+        self.rmin = None
         if body and body[-1][1] == 'mov.l' and body[-1][2][1] == 'r0' and self.slot_of(body[-1][2][0]) is not None \
                 and self.opts.get('retslot', True):
             self.retslot = self.slot_of(body[-1][2][0])
             self.epi = body[-1][0]
             body = body[:-1]
+        elif len(body) >= 3 and self.opts.get('retslot', True) and body[-1][1] == 'mov.l' and body[-1][2][1] == 'r0':
+            k, ad_ = self.bigslot(body[-3:-1])
+            m = re.match(r'@\((\d+),(r\d+)\)$', body[-1][2][0])
+            if k is not None and m and m.group(2) == ad_:
+                self.retslot = k + int(m.group(1))
+                self.epi = body[-3][0]
+                body = body[:-3]
         for ad, mn, ops, v in body:
             if mn in ('bt', 'bf', 'bra', 'bt.s', 'bf.s'):
                 self.labels.add(int(ops[0], 16))
@@ -209,6 +228,7 @@ class Lifter:
         if r not in self.regs:
             raise Skip('undef %s' % r)
         e = self.regs[r]
+        self.rmin = e.n0 if self.rmin is None else min(self.rmin, e.n0)
         self.unread.discard(r)
         if e.kind == 'call':
             e.used = True
@@ -269,14 +289,20 @@ class Lifter:
         else:
             self.lines.append('%s = %s;' % (self.field(w, addr), self.val(e)))
 
-    def addr(self, op):
+    def addr(self, op, w=None):
         m = re.match(r'@\((\d+),(r\d+)\)$', op)
         if m:
             base = self.rd(m.group(2)) if m.group(2) != 'r14' else E('fp', 'frame', 0)
             return self.addk(base, int(m.group(1)))
         m = re.match(r'@(r\d+)$', op)
         if m:
-            return self.rd(m.group(1)) if m.group(1) != 'r14' else E('fp', 'frame', 0)
+            if m.group(1) == 'r14':
+                return E('fp', 'frame', 0)
+            e = self.rd(m.group(1))
+            if w == 'l' and e.kind == 'sum' and 0 < e.off <= 60 and e.off % 4 == 0 and e.base.kind != 'frame' \
+                    and self.opts.get('intadd', True):
+                return E('(%s + %d)' % (self.val(e.base), e.off))
+            return e
         m = re.match(r'@\(r0,(r\d+)\)$', op)
         if m:
             b = self.rd(m.group(1)) if m.group(1) != 'r14' else E('fp', 'frame', 0)
@@ -291,6 +317,8 @@ class Lifter:
     def setr(self, r, e):
         if r in ('r15', 'r14'):
             raise Skip('sp write')
+        if self.rmin is not None:
+            e.n0 = min(e.n0, self.rmin)
         self.regs[r] = e
         self.unread.add(r)
 
@@ -298,8 +326,12 @@ class Lifter:
         n = max([int(r[1:]) - 3 for r in self.unread if r in ('r4', 'r5', 'r6', 'r7')] or [0])
         return [self.val(self.rd('r%d' % (4 + k))) for k in range(n)]
 
+    def order(self, *es):
+        return sorted(es, key=lambda e: e.n0 if self.opts.get('order0', True) else e.n)
+
     def step(self, i):
         ad, mn, ops, v = self.body[i]
+        self.rmin = None
         R = self.regs
         g = lambda r: self.val(self.rd(r))
         if mn == 'mov' and ops[0].startswith('#'):
@@ -330,7 +362,7 @@ class Lifter:
             w = mn[-1]
             if ops[0].startswith('@-'):
                 raise Skip('predec')
-            a_ = self.addr(ops[0])
+            a_ = self.addr(ops[0], w)
             nx = self.body[i + 1] if i + 1 < len(self.body) else None
             if w in 'bw' and nx and nx[1] == 'extu.' + w and nx[2] == [ops[1], ops[1]] and nx[0] not in self.labels:
                 self.setr(ops[1], self.load(w.upper(), a_))
@@ -338,7 +370,15 @@ class Lifter:
             self.setr(ops[1], self.load(w, a_))
         elif mn.startswith('mov.') and ops[1].startswith('@') and not ops[1].startswith('@-'):
             w = mn[-1]
-            self.store(w, self.addr(ops[1]), self.rd(ops[0]))
+            nx = self.body[i + 1] if i + 1 < len(self.body) else None
+            base = re.sub(r'^@\((?:\d+,)?(r\d+)\)$|^@(r\d+)$', r'\1\2', ops[1])
+            if nx and nx[1] == mn and nx[2][0] == ops[1] and nx[0] not in self.labels and base not in ('r14', 'r0') \
+                    and nx[2][1] != base and self.opts.get('chain', True):
+                val = self.rd(ops[0])
+                a_ = self.addr(ops[1], w)
+                self.setr(nx[2][1], E('(%s = %s)' % (self.field(w, a_), self.val(val))))
+                return i + 2
+            self.store(w, self.addr(ops[1], w), self.rd(ops[0]))
         elif mn == 'add' and ops[1] == 'r15' and ops[0].startswith('#-'):
             self.outargs = {}
             self.regs['r15'] = E('sp', 'sp', 0)
@@ -346,7 +386,16 @@ class Lifter:
             self.regs.pop('r15', None)
         elif mn == 'add' and ops[0].startswith('#'):
             b = self.rd(ops[1])
-            self.setr(ops[1], self.addk(b, int(ops[0][1:])))
+            if b.kind == 'frame' and b.off and self.opts.get('fadd', True) and b.off < 64:
+                self.addr_taken.add(b.off)
+                self.setr(ops[1], E('((int)&v%d + %s)' % (b.off, ops[0][1:])))
+            else:
+                self.setr(ops[1], self.addk(b, int(ops[0][1:])))
+        elif mn == 'add' and ops[0] == ops[1]:
+            x = self.rd(ops[0])
+            e_ = E('(%s * 2)' % self.val(x))
+            e_.scale = (2, x)
+            self.setr(ops[1], e_)
         elif mn == 'add':
             x, y = self.rd(ops[1]), self.rd(ops[0])
             if x.kind == 'k':
@@ -354,9 +403,9 @@ class Lifter:
             elif y.kind == 'k':
                 self.setr(ops[1], self.addk(x, y.off))
             else:
-                x, y = sorted((x, y), key=lambda e: e.n)
+                x, y = self.order(x, y)
                 sc = [e for e in (x, y) if getattr(e, 'scale', None)]
-                if len(sc) == 1 and self.opts.get('ptrarith', True):
+                if len(sc) == 1 and self.opts.get('ptrarith', True) and sc[0].scale[0] > 0:
                     b_ = x if y is sc[0] else y
                     k_, idx = sc[0].scale
                     el = abs(k_)
@@ -370,13 +419,17 @@ class Lifter:
                 else:
                     self.setr(ops[1], E('(%s + %s)' % (self.val(x), self.val(y))))
         elif mn == 'sub':
-            self.setr(ops[1], E('(%s - %s)' % (g(ops[1]), g(ops[0]))))
+            x = self.rd(ops[1])
+            if x.kind == 'k' and x.off == 0:
+                self.setr(ops[1], E('(%s * -1)' % g(ops[0])))
+            else:
+                self.setr(ops[1], E('(%s - %s)' % (self.val(x), g(ops[0]))))
         elif mn in ('and', 'or', 'xor'):
             op = {'and': '&', 'or': '|', 'xor': '^'}[mn]
             if ops[0].startswith('#'):
                 self.setr(ops[1], E('(%s %s %d)' % (g(ops[1]), op, int(ops[0][1:]))))
             else:
-                x, y = sorted((self.rd(ops[1]), self.rd(ops[0])), key=lambda e: e.n)
+                x, y = self.order(self.rd(ops[1]), self.rd(ops[0]))
                 self.setr(ops[1], E('(%s %s %s)' % (self.val(x), op, self.val(y))))
         elif mn in ('shll', 'shll2', 'shll8', 'shll16', 'shar', 'shlr', 'shlr2', 'shlr8', 'shlr16'):
             n = {'shll': 1, 'shll2': 2, 'shll8': 8, 'shll16': 16, 'shar': 1, 'shlr': 1, 'shlr2': 2, 'shlr8': 8,
@@ -413,7 +466,7 @@ class Lifter:
             t = {'extu.b': 'unsigned char', 'extu.w': 'unsigned short', 'exts.b': 'signed char', 'exts.w': 'short'}[mn]
             self.setr(ops[1], E('(int)(%s)%s' % (t, g(ops[0]))))
         elif mn == 'mul.l':
-            x, y = sorted((self.rd(ops[1]), self.rd(ops[0])), key=lambda e: e.n)
+            x, y = self.order(self.rd(ops[1]), self.rd(ops[0]))
             self.macl = E('(%s * %s)' % (self.val(x), self.val(y)))
             k_ = [e for e in (x, y) if e.kind == 'k']
             if len(k_) == 1:
@@ -665,6 +718,8 @@ class Lifter:
                 self.notemp.add(int(vt[1:]))
             if vb:
                 self.notemp.add(int(vb[1:]))
+            if any(x[0] == 'cj' and '(unsigned)' in x[1] for x in disp) and not vb:
+                expr = '(unsigned)%s' % expr
             sw = ('switch', expr, cases, dflt if has_default else None, end, body)
             items[start:k_after + ke] = [sw]
             i = start + 1
@@ -926,7 +981,7 @@ class Lifter:
 
 
 VARIANTS = [{}, {'retslot': False}, {'padd': True}, {'ptrarith': False}, {'shmul': False}, {'urt': False},
-            {'retslot': False, 'padd': True}]
+            {'retslot': False, 'padd': True}, {'order0': False}, {'intadd': False}, {'chain': False}, {'fadd': False}]
 HEAD = '/* cflags: -gcc=3.4 -O0 */\n'
 PROTO = ('struct ', 'extern ', 'int FUN_', 'short FUN_', 'unsigned short FUN_', 'char FUN_', 'unsigned char FUN_')
 
@@ -935,7 +990,7 @@ def lift(a, work):
     import funcheck
     seen = set()
     first = None
-    for opts in VARIANTS:
+    for k, opts in enumerate(VARIANTS):
         try:
             src = Lifter(a, opts).run()
         except Skip as e:
@@ -949,7 +1004,7 @@ def lift(a, work):
         if src in seen:
             continue
         seen.add(src)
-        p = '%s/o0_%s.c' % (work, a)
+        p = '%s/o0_%s%s.c' % (work, a, '_%d' % k if k else '')
         open(p, 'w').write(HEAD + src)
         x = funcheck.check(p, quiet=True)
         if x is None:

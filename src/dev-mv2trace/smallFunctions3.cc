@@ -238,6 +238,21 @@ void copy08046ee0(R08046e60 **p, R08046e60 *const *o)
         atomic_add(&r->ref, 1);
 }
 
+R08046e60 **assign08047118(R08046e60 **p, R08046e60 *r) __asm__("FUN_08047118");
+
+R08046e60 **assign08047118(R08046e60 **p, R08046e60 *r)
+{
+    R08046e60 *old = *p;
+    if (old != r) {
+        if (old)
+            release08046e60(old);
+        *p = r;
+        if (r)
+            atomic_add(&r->ref, 1);
+    }
+    return p;
+}
+
 void reset08046f58(R08046e60 **p) __asm__("FUN_08046f58");
 
 void reset08046f58(R08046e60 **p)
@@ -499,6 +514,24 @@ void ctor08049a84(int *p)
     }
 }
 
+void lock0804a004(void *m) __asm__("FUN_080459e4");
+void unlock0804a004(void *m) __asm__("FUN_08045a3c");
+void push0804a004(int *q, void *e) __asm__("FUN_08049fd4");
+
+struct G0804a004 {
+    void *m;
+    G0804a004(void *p) : m(p) { lock0804a004(p); }
+    ~G0804a004() { unlock0804a004(m); }
+};
+
+bool put0804a004(char *t, void *e, int *q) __asm__("FUN_0804a004");
+
+bool put0804a004(char *t, void *e, int *q)
+{
+    G0804a004 g(t + 28);
+    push0804a004(q, e);
+    return *q == 1;
+}
 
 struct IO08049c68;
 
@@ -786,4 +819,19 @@ void stop0804928c(S0804928c *s)
     s->m20f8 = 0;
     post0804928c(s->m8, obj0804928c);
     join08049260(&s->m20a0);
+}
+
+extern char obj08046540[] __asm__("d_08051908");
+void ctor08046540(void *p, short a, int b, char c, bool d, short e, short f) __asm__("FUN_0804637c");
+void init08046540() __asm__("FUN_08046540");
+
+static void initObj08046540(int init, int priority)
+{
+    if (init == 1 && priority == 0xffff)
+        ctor08046540(obj08046540, 0x7fff, 0, -1, false, 0x7fff, 0x7fff);
+}
+
+void init08046540()
+{
+    initObj08046540(1, 0xffff);
 }

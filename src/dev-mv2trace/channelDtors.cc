@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZdlPv=0x08045790 _ZN9V0804ea10D2Ev=0x08047780 _ZN9V0804e9f0D2Ev=0x0804771c _ZTV9V0804e9b0=0x0804e9a8 _ZN9V0804e9b0D2Ev=0x08047648 _ZN9V0804e9b0D1Ev=0x08047688 _ZN9V0804e9b0D0Ev=0x080476c8 _ZThn4_N9V0804e9b0D1Ev=0x0804767c _ZThn4_N9V0804e9b0D0Ev=0x080476bc _ZTV9V0804e57c=0x0804e574 _ZN9V0804e57cD1Ev=0x08046d3c _ZN9V0804e57cD0Ev=0x08046d6c _ZThn4_N9V0804e57cD1Ev=0x08046d30 _ZThn4_N9V0804e57cD0Ev=0x08046d60 _ZN9V0804e57c2q5EPKvi=0x08043d64 _ZThn4_N9V0804e57c2q5EPKvi=0x08043d58 _ZN9V0804e57c2q2Ev=0x08043d80 _ZThn4_N9V0804e57c2q2Ev=0x08043d74 _ZN9V0804e57c2q3Ev=0x08043d9c _ZThn4_N9V0804e57c2q3Ev=0x08043d90 _ZN9R08046f585resetEv=0x08046f58 _ZN9R08046f58D1Ev=0x08046ebc _ZTV9V0804e93c=0x0804e934 _ZN9V0804e93cD2Ev=0x08046f80 _ZN9V0804e93cD1Ev=0x08046fdc _ZN9V0804e93cD0Ev=0x08047038 _ZThn4_N9V0804e93cD1Ev=0x08046fd0 _ZThn4_N9V0804e93cD0Ev=0x0804702c _ZN9V0804e93c2q2Ev=0x080471c8 _ZThn4_N9V0804e93c2q2Ev=0x080471bc _ZN9V0804e93c2q3Ev=0x080471e4 _ZThn4_N9V0804e93c2q3Ev=0x080471d8 _ZTV9V0804eb6c=0x0804eb64 _ZN9V0804eb6cD1Ev=0x080499b0 _ZN9V0804eb6cD0Ev=0x08049ac0 _ZThn4_N9V0804eb6cD1Ev=0x080499a4 _ZThn4_N9V0804eb6cD0Ev=0x08049ab4 _ZTV9V0804ed08=0x0804ed00 _ZN9V0804ed08D2Ev=0x0804bea8 _ZN9V0804ed08D1Ev=0x0804bed8 _ZN9V0804ed08D0Ev=0x0804bf08 _ZThn4_N9V0804ed08D1Ev=0x0804becc _ZThn4_N9V0804ed08D0Ev=0x0804befc _ZN9V0804ed082q2Ev=0x0804c010 _ZThn4_N9V0804ed082q2Ev=0x0804c004 _ZN9V0804ed082q3Ev=0x0804c02c _ZThn4_N9V0804ed082q3Ev=0x0804c020 _ZTV9V0804eb1c=0x0804eb14 _ZN9V0804eb1cD1Ev=0x080497c8 _ZN9V0804eb1cD0Ev=0x080497f8 _ZThn4_N9V0804eb1cD1Ev=0x080497bc _ZThn4_N9V0804eb1cD0Ev=0x080497ec _ZTV9V0804ec68=0x0804ec60 _ZN9V0804ec68D1Ev=0x0804aed8 _ZN9V0804ec68D0Ev=0x0804ae8c _ZThn4_N9V0804ec68D1Ev=0x0804aecc _ZThn4_N9V0804ec68D0Ev=0x0804ae80 _ZN9V0804ec685closeEv=0x0804ae30 _ZN9V0804ec682q2Ev=0x0804acf8 _ZThn4_N9V0804ec682q2Ev=0x0804acec _ZN9V0804e99cD2Ev=0x0804ce68 _ZTV9V0804e988=0x0804e980 _ZN9V0804e988D1Ev=0x08047508 _ZN9V0804e9b0C2Ev=0x08047614 _ZN9R08046f58C1EPv=0x08046e94 _ZN9V0804e93cC1Ei=0x08047414 _ZN9V0804e93cC2Ev=0x08047468 _ZN9V0804e93cC1Ev=0x080474b8 _ZN9T08049cd4C1Eci=0x08049cd4 _ZN9T08049cd4C1Ec=0x08049cf4 _ZN9T08049cd44sendEi=0x08045090 _ZN9L08047a00C1Ev=0x080479c8 _ZN9L08047a00C1Ei=0x08047bc0 _ZN9L08047a00C1ERKS_=0x08047b00 _ZN9L08047a00D1Ev=0x08047a00 _ZN9T08049cd4C1ERKS_=0x08049d14 _ZN9V0804e93cC1ERKS_=0x08046f0c _ZN9R08046f58C1ERKS_=0x08046ee0 _ZN9U08047a6cC1Eisi=0x08047bf0 _ZN9U08047a6cC1ERKS_=0x08047b54 _ZN9U08047a6cC1Ev=0x08047a6c _ZN9U08047a6cD1Ev=0x08047a28 _Z12send08047958ici=0x08047958 _ZN9T08049cd4aSERKS_=0x08049d38 _ZN9L08047a00aSERKS_=0x080484c4 _ZN9U08047a6caSERKS_=0x08048504 _Z5read4P9V0804ea10=0x08049c92 _Z5put16P9V0804e9b0t=0x08049b10 */
+/* asmtree-syms: _ZdlPv=0x08045790 _ZN9V0804ea10D2Ev=0x08047780 _ZN9V0804e9f0D2Ev=0x0804771c _ZTV9V0804e9b0=0x0804e9a8 _ZN9V0804e9b0D2Ev=0x08047648 _ZN9V0804e9b0D1Ev=0x08047688 _ZN9V0804e9b0D0Ev=0x080476c8 _ZThn4_N9V0804e9b0D1Ev=0x0804767c _ZThn4_N9V0804e9b0D0Ev=0x080476bc _ZTV9V0804e57c=0x0804e574 _ZN9V0804e57cD1Ev=0x08046d3c _ZN9V0804e57cD0Ev=0x08046d6c _ZThn4_N9V0804e57cD1Ev=0x08046d30 _ZThn4_N9V0804e57cD0Ev=0x08046d60 _ZN9V0804e57c2q5EPKvi=0x08043d64 _ZThn4_N9V0804e57c2q5EPKvi=0x08043d58 _ZN9V0804e57c2q2Ev=0x08043d80 _ZThn4_N9V0804e57c2q2Ev=0x08043d74 _ZN9V0804e57c2q3Ev=0x08043d9c _ZThn4_N9V0804e57c2q3Ev=0x08043d90 _ZN9R08046f585resetEv=0x08046f58 _ZN9R08046f58D1Ev=0x08046ebc _ZTV9V0804e93c=0x0804e934 _ZN9V0804e93cD2Ev=0x08046f80 _ZN9V0804e93cD1Ev=0x08046fdc _ZN9V0804e93cD0Ev=0x08047038 _ZThn4_N9V0804e93cD1Ev=0x08046fd0 _ZThn4_N9V0804e93cD0Ev=0x0804702c _ZN9V0804e93c2q2Ev=0x080471c8 _ZThn4_N9V0804e93c2q2Ev=0x080471bc _ZN9V0804e93c2q3Ev=0x080471e4 _ZThn4_N9V0804e93c2q3Ev=0x080471d8 _ZTV9V0804eb6c=0x0804eb64 _ZN9V0804eb6cD1Ev=0x080499b0 _ZN9V0804eb6cD0Ev=0x08049ac0 _ZThn4_N9V0804eb6cD1Ev=0x080499a4 _ZThn4_N9V0804eb6cD0Ev=0x08049ab4 _ZTV9V0804ed08=0x0804ed00 _ZN9V0804ed08D2Ev=0x0804bea8 _ZN9V0804ed08D1Ev=0x0804bed8 _ZN9V0804ed08D0Ev=0x0804bf08 _ZThn4_N9V0804ed08D1Ev=0x0804becc _ZThn4_N9V0804ed08D0Ev=0x0804befc _ZN9V0804ed082q2Ev=0x0804c010 _ZThn4_N9V0804ed082q2Ev=0x0804c004 _ZN9V0804ed082q3Ev=0x0804c02c _ZThn4_N9V0804ed082q3Ev=0x0804c020 _ZTV9V0804eb1c=0x0804eb14 _ZN9V0804eb1cD1Ev=0x080497c8 _ZN9V0804eb1cD0Ev=0x080497f8 _ZThn4_N9V0804eb1cD1Ev=0x080497bc _ZThn4_N9V0804eb1cD0Ev=0x080497ec _ZTV9V0804ec68=0x0804ec60 _ZN9V0804ec68D1Ev=0x0804aed8 _ZN9V0804ec68D0Ev=0x0804ae8c _ZThn4_N9V0804ec68D1Ev=0x0804aecc _ZThn4_N9V0804ec68D0Ev=0x0804ae80 _ZN9V0804ec685closeEv=0x0804ae30 _ZN9V0804ec682q2Ev=0x0804acf8 _ZThn4_N9V0804ec682q2Ev=0x0804acec _ZN9V0804e99cD2Ev=0x0804ce68 _ZTV9V0804e988=0x0804e980 _ZN9V0804e988D1Ev=0x08047508 _ZN9V0804e9b0C2Ev=0x08047614 _ZN9R08046f58C1EPv=0x08046e94 _ZN9V0804e93cC1Ei=0x08047414 _ZN9V0804e93cC2Ev=0x08047468 _ZN9V0804e93cC1Ev=0x080474b8 _ZN9T08049cd4C1Eci=0x08049cd4 _ZN9T08049cd4C1Ec=0x08049cf4 _ZN9T08049cd44sendEi=0x08045090 _ZN9L08047a00C1Ev=0x080479c8 _ZN9L08047a00C1Ei=0x08047bc0 _ZN9L08047a00C1ERKS_=0x08047b00 _ZN9L08047a00D1Ev=0x08047a00 _ZN9T08049cd4C1ERKS_=0x08049d14 _ZN9V0804e93cC1ERKS_=0x08046f0c _ZN9R08046f58C1ERKS_=0x08046ee0 _ZN9U08047a6cC1Eisi=0x08047bf0 _ZN9U08047a6cC1ERKS_=0x08047b54 _ZN9U08047a6cC1Ev=0x08047a6c _ZN9U08047a6cD1Ev=0x08047a28 _Z12send08047958ici=0x08047958 _ZN9T08049cd4aSERKS_=0x08049d38 _ZN9L08047a00aSERKS_=0x080484c4 _ZN9U08047a6caSERKS_=0x08048504 _Z5read4P9V0804ea10=0x08049c92 _Z5put16P9V0804e9b0t=0x08049b10 _ZN9V0804eb6cC1Ev=0x0804997c _ZN9W08049a84C1ERKS_=0x080499f0 _ZN9W08049a84C1Ecct=0x08049a3c _Z9putStringP9V0804e9b0PKcjj=0x08049bbc _ZN9W08049a84D1Ev=0x080499d4 _Z6reportP9Y0804a144=0x0804a144 _ZN9W08049a84C1Ev=0x08049a84 _Z7forwardP9T0804a88c=0x0804a88c _ZN9R08046f58aSEPv=0x08047118 _ZN9V0804e93caSERKS_=0x08047160 _ZN9V0804ed081xEv=0x0804bf38 _ZN9V0804ed086isOpenEv=0x0804bf4e _ZN9V0804ed082q5EPKvi=0x0804bf74 _ZThn4_N9V0804ed082q5EPKvi=0x0804bf68 _ZN9V0804ed082p5EPvi=0x0804bfbc _ZN9V0804ed082p2Ev=0x0804c04c _ZN9V0804ed082p3Ev=0x0804c06c */
 
 struct V0804ea10 {
     virtual ~V0804ea10();
@@ -43,6 +43,25 @@ void put16(V0804e9b0 *a, unsigned short v)
     a->q5(&c, 1);
 }
 
+extern "C" unsigned int strlen(const char *s);
+
+void putString(V0804e9b0 *a, const char *s, unsigned int max, unsigned int pad)
+{
+    if (!s)
+        return;
+    unsigned int n = strlen(s);
+    char zero = 0;
+    if (max && n > max - 1)
+        n = max - 1;
+    a->q5(s, n);
+    int k = (pad != 0 && pad > n) != 0 ? pad - n : 1;
+    for (;;) {
+        if (--k < 0)
+            break;
+        a->q5(&zero, 1);
+    }
+}
+
 struct V0804e57c : V0804e9b0 {
     virtual ~V0804e57c();
     virtual int p2();
@@ -76,6 +95,13 @@ struct R08046f58 {
     R08046f58(void *q);
     R08046f58(const R08046f58 &o);
     ~R08046f58();
+    R08046f58 &operator=(void *q);
+    R08046f58 &operator=(const R08046f58 &o)
+    {
+        if (p != o.p)
+            *this = o.p;
+        return *this;
+    }
     void reset();
 };
 
@@ -87,6 +113,7 @@ struct V0804e93c : V0804e9b0 {
     V0804e93c();
     V0804e93c(int n);
     V0804e93c(const V0804e93c &o);
+    V0804e93c &operator=(const V0804e93c &o);
     virtual ~V0804e93c();
     virtual int p2();
     virtual void p3();
@@ -199,6 +226,7 @@ U08047a6c::~U08047a6c()
 }
 
 struct V0804eb6c : V0804e93c {
+    V0804eb6c();
     virtual ~V0804eb6c();
 };
 
@@ -207,6 +235,9 @@ V0804eb6c::~V0804eb6c()
 }
 
 extern "C" int send0804c02c(int fd) __asm__("FUN_0804ccf8");
+extern "C" int wait0804c04c(int fd) __asm__("FUN_0804cc80");
+extern "C" int send0804cd88(int s, const void *buf, unsigned int len) __asm__("FUN_0804cd88");
+extern "C" int recv0804cda0(int s, void *buf, unsigned int len) __asm__("FUN_0804cda0");
 
 struct S0804ed08 {
     virtual void f0();
@@ -226,10 +257,37 @@ struct V0804ed08 : V0804e9b0 {
     virtual int q3();
     virtual int x();
     virtual int q5(const void *buf, int n);
+    int isOpen();
 };
 
 V0804ed08::~V0804ed08()
 {
+}
+
+int V0804ed08::x()
+{
+    return m8->run();
+}
+
+int V0804ed08::isOpen()
+{
+    return m8->fd != -1;
+}
+
+int V0804ed08::q5(const void *buf, int n)
+{
+    int r = 0;
+    if (isOpen())
+        r = send0804cd88(m8->fd, buf, n);
+    return r;
+}
+
+int V0804ed08::p5(void *buf, int n)
+{
+    int r = 0;
+    if (isOpen())
+        r = recv0804cda0(m8->fd, buf, n);
+    return r;
 }
 
 void V0804ed08::q2()
@@ -239,6 +297,15 @@ void V0804ed08::q2()
 int V0804ed08::q3()
 {
     return send0804c02c(m8->fd) > 0;
+}
+
+int V0804ed08::p2()
+{
+    return wait0804c04c(m8->fd) > 0;
+}
+
+void V0804ed08::p3()
+{
 }
 
 struct V0804eb1c : V0804ed08 {
@@ -287,4 +354,112 @@ struct V0804e988 : V0804e99c {
 
 V0804e988::~V0804e988()
 {
+}
+
+extern "C" void *copy08049a84(void *d, const void *s, unsigned int n) __asm__("memcpy");
+
+struct W08049a84 {
+    unsigned char m0[4];
+    V0804eb6c m4;
+    int m28;
+    W08049a84();
+    W08049a84(const W08049a84 &o);
+    W08049a84(char a, char b, unsigned short c);
+    ~W08049a84();
+};
+
+W08049a84::W08049a84(const W08049a84 &o)
+{
+    m28 = 0;
+    copy08049a84(this, &o, 4);
+    m4 = o.m4;
+}
+
+W08049a84::W08049a84(char x, char y, unsigned short z)
+{
+    m28 = 0;
+    m0[0] = x;
+    m0[1] = y;
+    m0[2] = z;
+    m0[3] = z >> 8;
+}
+
+extern "C" int sprintf(char *buf, const char *fmt, ...);
+void put32(V0804e9b0 *a, unsigned int v) __asm__("FUN_08049b54");
+int pid0804a144() __asm__("FUN_08046b30");
+
+struct X0804a454;
+void send0804a454(X0804a454 *x, W08049a84 *w) __asm__("FUN_0804a454");
+
+struct Y0804a144 {
+    X0804a454 *m0;
+    char m4[72];
+    int m76;
+};
+
+void report(Y0804a144 *t)
+{
+    char buf[256];
+    sprintf(buf, "%d trace messages lost!", t->m76);
+    W08049a84 w(17, 32, 0);
+    V0804e93c *s = &w.m4;
+    put32(s, 0);
+    put32(s, pid0804a144());
+    put32(s, 0);
+    put32(s, 0);
+    putString(s, buf, 400, 0);
+    unsigned short n = s->m16;
+    w.m0[2] = n;
+    w.m0[3] = n >> 8;
+    send0804a454(t->m0, &w);
+}
+
+struct I0804a88c {
+    virtual void f0() = 0;
+    virtual void f1() = 0;
+    virtual void handle(W08049a84 *w) = 0;
+};
+
+struct D0804a88c {
+    char m0[60];
+    unsigned short m60;
+    char m62[10];
+    int m72;
+    char m76[16];
+    unsigned char m92[8220];
+    I0804a88c *m8312;
+};
+
+struct T0804a88c {
+    int m0;
+    D0804a88c *m4;
+};
+
+D0804a88c *forward(T0804a88c *t)
+{
+    D0804a88c *d = t->m4;
+    unsigned char *p = d->m92 + d->m72;
+    W08049a84 w;
+    w.m0[0] = *p++;
+    w.m0[1] = *p;
+    unsigned short n = t->m4->m60 - 4;
+    w.m0[2] = n;
+    w.m0[3] = n >> 8;
+    V0804e9f0 *s = &w.m4;
+    s->q5(p + 3, t->m4->m60 - 4);
+    t->m4->m8312->handle(&w);
+    return d;
+}
+
+V0804e93c &V0804e93c::operator=(const V0804e93c &o)
+{
+    if (this != &o) {
+        if (o.m16) {
+            m8 = o.m8;
+            m12 = o.m12;
+        }
+        m16 = o.m16;
+        m20 = 0;
+    }
+    return *this;
 }
