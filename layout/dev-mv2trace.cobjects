@@ -29,3 +29,6 @@ split src/dev-mv2trace/server.cc
 split src/dev-mv2trace/stringFormat.cc
 split src/dev-mv2trace/staticInits.cc
 split src/dev-mv2trace/queuePush.cc
+split src/dev-mv2trace/hb/hbListFindInst.cc
+split src/dev-mv2trace/socketChannel.cc
+split src/dev-mv2trace/elapsed.cc
