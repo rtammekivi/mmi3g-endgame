@@ -170,6 +170,29 @@ char *reset0804a6bc(S0804a6bc *s)
     return r;
 }
 
+extern unsigned int init0804a730[] __asm__("d_080515ec");
+char *start0804a730(S0804a6bc *s) __asm__("FUN_0804a730");
+
+char *start0804a730(S0804a6bc *s)
+{
+    char *r = (char *)s;
+    if (has0804a6bc(s)) {
+        char *p = s->p;
+        short *d = (short *)(p + 60);
+        unsigned char *q = (unsigned char *)p + *(int *)(p + 68);
+        *d = q[91] | q[90] << 8;
+        *(int *)(s->p + 64) = 0;
+        *(int *)(s->p + 72) = *(int *)(s->p + 68);
+        char *c = s->p + 0x2068;
+        *(unsigned int *)(c + 8) = init0804a730[*(int *)(c + 4)];
+        char *t = s->p;
+        r = t + 24;
+        if (*(short *)(t + 60) > 8192u)
+            r = t;
+    }
+    return r;
+}
+
 char *match0804a83c(S0804a6bc *s) __asm__("FUN_0804a83c");
 
 char *match0804a83c(S0804a6bc *s)
@@ -546,4 +569,47 @@ int P08049df0::read(char *out, int n)
     if (l)
         copy08049df0(d, data08049df0(b), l);
     return 1;
+}
+
+struct V080494dc {
+    virtual ~V080494dc();
+};
+
+struct G080494dc;
+void ctor080494dc(void *p, G080494dc *g) __asm__("FUN_08049784");
+G080494dc *open080494dc(void *p, int fd) __asm__("FUN_0804c5ec");
+
+struct P080494dc {
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual void f3();
+    virtual void f4();
+    virtual int busy();
+    char m4[32];
+    V080494dc *m36;
+    int open(int fd) __asm__("FUN_080494dc");
+};
+
+int P080494dc::open(int fd)
+{
+    int r = 0;
+    if (busy() == 0) {
+        int v = fd;
+        if (fd == 0)
+            v = -1;
+        else if (fd == -1)
+            v = 0;
+        delete m36;
+        m36 = 0;
+        G080494dc *g = open080494dc(m4, v);
+        if (g) {
+            void *p = operator new(16);
+            if (p)
+                ctor080494dc(p, g);
+            m36 = (V080494dc *)p;
+            r = 1;
+        }
+    }
+    return r;
 }
