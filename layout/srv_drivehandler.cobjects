@@ -36,3 +36,10 @@ split src/srv_drivehandler/hb/eqAll.cc
 split src/srv_drivehandler/emptyFunctions.cc
 split src/srv_drivehandler/forwarders.cc
 split src/srv_drivehandler/vtableCtorsDtors.cc
+split src/srv_drivehandler/hb/staticInitTraceAll.cc
+split src/srv_drivehandler/baseDtorCalls.cc
+split src/srv_drivehandler/hb/hbListIndexInst.cc
+split src/srv_drivehandler/deletingDtors.cc
+split src/srv_drivehandler/virtualCalls.cc
+split src/srv_drivehandler/globalAccessors.cc
+split src/srv_drivehandler/constArgForwarders.cc
