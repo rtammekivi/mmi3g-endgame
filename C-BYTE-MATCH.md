@@ -1568,7 +1568,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
-  or `long long` return) keep the sibcall.
+  or `long long` return) keep the sibcall. With the address in `r0` and nothing after the call, the result was
+  tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
+  tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
+  that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **HB static initializers**: one statically constructed object per unit is
+  `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
+  initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
+  keeps the second `g = ...;` with no call after it, or the init call becomes a sibcall (srv_drivehandler
+  `hb/staticInitObjects.cc`, generated from the asm's call sequence).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
@@ -2250,6 +2258,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A failure arm kept apart from a shared cleanup tail**: its own `free(e); e = 0;` and a `bra` to the store,
   where ours crossjumps it into the tail the other failures share, is the same statements in another order: `free(e);
   e = 0; ret = 3;` against the tail's `ret = 3; free(e); e = 0;` (SAIPDevData_DevDataInitAMX).
+- **Which stack parameter gets the free callee-saved register**: of two stack-passed parameters each tested once and
+  stored once into a new object, the one whose store comes first in the source has the shorter live range and the
+  register; the other is reloaded from its slot at its test and store. When the original keeps the later-stored one
+  in the register, its partner's store is last in the source and sched2 hoists that load/store pair to where the
+  original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
+  tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
+  for the zero stores.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
