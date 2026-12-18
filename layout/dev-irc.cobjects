@@ -20,6 +20,13 @@ split src/dev-irc/hb/hbListInst.cc
 split src/dev-irc/hb/CHBTraceStream.cc
 split src/dev-irc/hb/CHBTracer.cc
 split src/dev-irc/hb/CHBTraceCommand.cc
+split src/dev-irc/hb/hbLog.cc
+split src/dev-irc/hb/hbFatal.cc
+split src/dev-irc/hb/hbClock.cc
+split src/dev-irc/hb/CHBMutex.cc
+split src/dev-irc/hb/CHBStringListCtor.cc
+split src/dev-irc/listenerNotify.cc
+split src/dev-irc/refBufferCtors.cc
 objend 08046264 080543a4 0805445e 0805496c 08054a26 08054f18 08054fd2 08055538
 objend 080555f2 08055af0 08055baa 080560c0 0805617a 0805666c 08056726 08056c34
 objend 08056cee 080571e0 0805729a 08057780 0805783a 08057d48 08057e02 080582f4
@@ -31,4 +38,4 @@ objend 0805de76 0805e0e0 0805e19a 0805e68c 0805e746 0805ec38 0805ecf2 0805f1e4
 objend 0805f29e 0805f4fc 0805f5b6 0805faa8 0805fb62 08060048 08060102 080605e8
 objend 080606a2 08060bb0 08060c6a 08061178 08061232 08067e8a 08068922 08069264
 objend 0806981e 0806a4fc 0806b098 0806bc24 0806bd94 0806c0a0 08069bcc 0806c274
-objend 0806d444
+objend 0806d444 0806ce54
