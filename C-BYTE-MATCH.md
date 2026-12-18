@@ -4399,7 +4399,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   assigned after that test (`inf = 0x7f800000;`); initialised at the top it is loaded ahead of the test. A
   parameter returned unchanged on the early path while the long path reuses its register is `if (c) return
   f(g(x)); return x;`, not `x = f(g(x));`. `cmp/hi` against a masked value needs the `(unsigned)` cast. Variable
-  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts.
+  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts. An exponent shifted in a
+  temporary and then copied (`mov r4,r1; add r1,r1; shlr16 r1; shlr8 r1; mov r1,r4; add #-126,r4`) is one statement
+  per step on an `unsigned` copy, `t = x; t += t; t >>= 24; e = (int)t - 126;` (`vgiFtoi`, `hgFloatScale`); and
+  `cmp/pz; movt; neg; and` is `e &= -(e >= 0);` (a `pos` local gives `not; shld #-31`).
 
 - **Status writers with a message buffer** (libtools SCF): `if (h == 0) rc = 2; else if (a == 0) { rc = 8; sprintf(...); } else if ...`
   as one chain gives the firmware's inline `h == 0` block ahead of the body and the status in a stack slot when the
