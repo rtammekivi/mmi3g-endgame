@@ -751,3 +751,43 @@ void GyroKalman::CheckGScale()
         }
     }
 }
+
+int GyroKalman::StillGal()
+{
+    if (mHistCount < gHistSize)
+        return 1;
+    int i = mHist36a;
+    int min = 999999;
+    int max = -999999;
+    float b = mHist[i].b;
+    unsigned short a = mHist[i].a;
+    i = (i + 1) % gHistSize;
+    for (int k = 1; k < mHistCount; k++) {
+        int d = (int)(mHist[i].b - b);
+        unsigned short dt = mHist[i].a - a;
+        if (abs(d) > 32767)
+            d = (short)d;
+        if (dt != 0) {
+            int r = d / dt;
+            if (r > max)
+                max = r;
+            if (r < min)
+                min = r;
+        }
+        b = mHist[i].b;
+        a = mHist[i].a;
+        i = (i + 1) % gHistSize;
+    }
+    if (max - min >= gSenCfg.mGalRange) {
+        senTrace(senTracer(), 6, "Move no GAL min:%d max:%d", min, max);
+        return 0;
+    }
+    if (mBiasUsed == 0)
+        return 1;
+    int cur = (int)(mBias * 5.0f / m39c);
+    if (abs(max - cur) > gSenCfg.mGalTol || abs(min - cur) > gSenCfg.mGalTol) {
+        senTrace(senTracer(), 6, "Move no GAL cur:%d min:%d max:%d", cur, min, max);
+        return 0;
+    }
+    return 1;
+}

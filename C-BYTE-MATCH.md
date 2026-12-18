@@ -223,6 +223,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Rounding written as `if (v >= 0) r = (int)(v + 0.5); else r = -(int)(-v + 0.5);`** gives the original's
   `fcmp/gt` with the positive arm inline; `if (v < 0)` first puts the negative arm inline, and one store after a
   `?:` or a join is 300 halfwords worse (ndr `process3DAcceleration`).
+- **`cmp/eq; movt; cmp/eq; movt; or; tst` without `extu.b` in C++**: `(int)(u == a) | (int)(u == b)` still folds
+  back to a `bool` or and adds `extu.b`; compute each compare into its own `int` local first (`int p = u == a; int
+  n = u == b; if (p | n)`). The constant register of an earlier `(u & e) == e` test reused by that later block's
+  `u == e` (ours reloads the pool word) is the constant held in a local (`unsigned long e = 0x7f800000;`)
+  (ndr `GyroKalman::CalibGps`).
+- **`bt` to one case, `bra` to another, the default inline**: `cmp/eq #4; bt; cmp/eq #5; bf; bra` with the default
+  body falling through is a `switch` with `case 4`, `case 5` and `default`; the `if`/`else if` chain puts the
+  default last and swaps the registers of the shared operands (ndr `GyroKalman::Correct`).
 - **Loop counters swapped between consecutive loops** (`r0` against `r6` for the same counter, the structure
   equal): each loop declared its own counter, `for (int j = 0; ...)` per loop instead of one `int j, l;` shared
   by all (ndr `CKalman::Measure`, 34 to 0); a later loop over another array may want a fresh name too.
@@ -6122,6 +6130,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   call address first, and twenty more functions of the same object matched on the first draft. When one scheduling
   order resists every source change, compile the draft with the other compilers before tuning (the `.comment`
   version is a hint even where most objects match another).
+- **An instruction the original places between two independent products** (`mul.l r4,r7; sts macl,r2; neg r0,r3;
+  mul.l r5,r7`, ours `neg` after the second `mul.l`): declare it as a pinned local between the two products,
+  `register int a __asm__("r2") = r * x; register int n __asm__("r3") = -s; int b = r * y;` and use `a >> -n`
+  (libhybrid `vgiNormalize`).
 - **PIC `bsrf` call address in the wrong register** (`mov.l pool,r2; bsrf r2` where ours takes `r1`): the register
   follows the callee's return mode, `void` gives `r0`, `int` `r1`, `long long` `r2` (libhybrid `hgFontRunWith`, whose
   interpreter returns `long long`; its caller `hgFontRunLocal` returns that on). When only one call site needs another

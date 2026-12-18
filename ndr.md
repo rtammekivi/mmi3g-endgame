@@ -799,6 +799,16 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   pairs, the `dmuls` spills). `GyroKalman::GpsUpdate` (0x80787e8): 1232 of 1268 on a first draft with all paths
   written out; the blocks are laid out differently from the `Has2D()` test on (the original returns through
   `bt`, ours falls through to a shared exit) and the frame is 72 bytes to the original's 60.
+- `GyroKalman::StillGal` (0x8076b6c, draft `src/ndr/park/GyroKalman.cc`; the tolerances are `gSenCfg` +0x18/+0x1a):
+  227 of 272, same blocks. In the loop the original keeps the 0x2d4 offset in r13 as a loop invariant and indexes
+  `@(r0 = this + i * 6, r13)`, ours loads 0x2d4 into r0 each time; it also reads the next sample's `a` through
+  `&mHist[i]` + 2 (0x2d0, then `add #2`). Declaring `i` before `min`/`max` (222) and a `TickRec *` for the second
+  read (244) tried.
+- `CGpsCheck::Set2` (0x8079a30, draft `src/ndr/park/GpsCheck.cc`, the GPS record with the same-time watchdog and
+  the position extrapolation): 333 of 402, same blocks with `g` pinned to r10 and the scale through an inline
+  `GyroKalman::LonScaleInv()`. The original holds `this` in r9 and `this + 0x1bc` in r11 (ours r11/r12), keeps 0.5
+  in fr15 across the `cosf` call (`a * sin` lands in `a`'s fr12) and spills `&m_minute`/`&m_hour` to an 8-byte
+  frame for the reset block. A `register` copy of `this` in r9 is worse (395).
 - `GyroKalman::StillCheck` (0x8076d88, draft `src/ndr/park/GyroKalman.cc`, calls `StillGal` 0x8076b6c): 82 of 126.
   The original keeps the moving path's `m36c` in r10 with `this` in r8 (ours r1 from r4), gives the off trace its own
   epilogue and puts the 2000-tick timeout trace out of line behind `bt.s` with `r9 = 1` in the slot; a result
