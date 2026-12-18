@@ -300,6 +300,14 @@ class Lifter:
             if b_.n < e.n and addr.kind != 'sum':
                 self.lines.append('%s = %s;' % (self.target(w, addr, e), self.val(e)))
                 return
+        if e.kind == 'sum' and e.off in (1, -1) and addr.kind != 'sp' and self.opts.get('postinc', True):
+            lv = self.var(addr.off, w) if addr.kind == 'frame' else self.field(w, addr)
+            keep = [r for r, x in self.regs.items() if x is e.base]
+            if e.base.s == lv and keep:
+                pe = E('%s%s' % (lv if re.match(r'^\w+$', lv) else '(%s)' % lv, '++' if e.off > 0 else '--'), t=e.base.t)
+                for r in keep:
+                    self.regs[r] = pe
+                return
         if addr.kind == 'sp':
             if w != 'l':
                 raise Skip('narrow stack arg')
@@ -325,6 +333,8 @@ class Lifter:
             if base.kind == 'sum' and base.off < 0 < int(m.group(1)) and base.base.kind not in ('frame', 'sp') and \
                     self.opts.get('negbase', True):
                 base = E('(%s - %d)' % (self.val(base.base), -base.off))
+            elif base.kind == 'sum' and base.off > 0 and base.base.kind not in ('frame', 'sp') and self.opts.get('sumbase'):
+                base = E('(%s + %d)' % (self.val(base.base), base.off))
             return self.addk(base, int(m.group(1)))
         m = re.match(r'@(r\d+)$', op)
         if m:
@@ -1210,7 +1220,7 @@ class Lifter:
 
 
 VARIANTS = [{}, {'retslot': False}, {'padd': True}, {'ptrarith': False}, {'shmul': False}, {'urt': False},
-            {'retslot': False, 'padd': True}, {'order0': False}, {'intadd': False}, {'chain': False}, {'fadd': False}, {'swend': False}, {'relax': True},
+            {'retslot': False, 'padd': True}, {'order0': False}, {'intadd': False}, {'chain': False}, {'fadd': False}, {'swend': False}, {'relax': True}, {'sumbase': True},
             {'relax': True, 'tramp': False}, {'thread': False}, {'relax': True, 'thread': False},
             {'tramp': 'all'}, {'tramp': 'all', 'relax': True}]
 HEAD = '/* cflags: -gcc=3.4 -O0 */\n'
