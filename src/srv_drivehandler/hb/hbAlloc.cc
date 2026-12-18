@@ -12,6 +12,30 @@ struct pthread_mutex_t {
     int count;
     unsigned int owner;
 };
+struct sched_param {
+    int sched_priority;
+    int sched_curpriority;
+    int reserved[8];
+};
+struct pthread_attr_t {
+    int flags;
+    unsigned stacksize;
+    void *stackaddr;
+    void (*exitfunc)(void *status);
+    int policy;
+    sched_param param;
+    unsigned guardsize;
+    unsigned prealloc;
+    int spare[2];
+};
+int pthread_attr_init(pthread_attr_t *attr);
+int pthread_attr_destroy(pthread_attr_t *attr);
+int pthread_attr_getschedparam(const pthread_attr_t *attr, sched_param *param);
+int pthread_attr_setschedparam(pthread_attr_t *attr, const sched_param *param);
+int pthread_attr_setinheritsched(pthread_attr_t *attr, int inherit);
+int pthread_attr_setschedpolicy(pthread_attr_t *attr, int policy);
+int pthread_attr_setstacksize(pthread_attr_t *attr, unsigned size);
+int pthread_create(int *tid, const pthread_attr_t *attr, void *(*entry)(void *), void *arg);
 int pthread_mutex_lock(pthread_mutex_t *mutex);
 int pthread_mutex_unlock(pthread_mutex_t *mutex);
 }
@@ -19,6 +43,19 @@ int pthread_mutex_unlock(pthread_mutex_t *mutex);
 struct HBAllocNode {
     HBAllocNode *m_prev;
     HBAllocNode *m_next;
+};
+
+struct HBSemaphoreData {
+    int m_0[8];
+};
+
+extern const HBSemaphoreData semaphoreInit __asm__("d_080775d0");
+
+struct HBSemaphore {
+    HBSemaphoreData m_data;
+    void create(int count, int a, int max) __asm__("FUN_08056d08");
+    void post() __asm__("FUN_08057000");
+    void destroy() __asm__("FUN_08056e10");
 };
 
 struct HBAllocHooks {
@@ -35,6 +72,9 @@ struct HBAllocHooks {
     pthread_mutex_t m_mutex;
     HBAllocNode *m_head;
     HBAllocNode *m_tail;
+    int m_thread;
+    int m_running;
+    HBSemaphore m_sem;
 };
 
 extern HBAllocHooks s_allocHooksData __asm__("d_0807f62c");
@@ -183,4 +223,64 @@ void *hbAlloc(unsigned int n)
             p = hooks->m_alloc(p, n, hooks);
     }
     return p;
+}
+
+struct HBAllocStats {
+    unsigned int m_used;
+    ~HBAllocStats() {}
+};
+
+HBAllocStats hbAllocStats() __asm__("FUN_08054de0");
+HBAllocStats hbAllocStats()
+{
+    HBAllocHooks *hooks = s_allocHooks;
+    if (!hooks)
+        hooks = hbAllocHooks();
+    HBAllocStats r;
+    r.m_used = hooks->m_used;
+    return r;
+}
+
+int hbAllocMonitorPriority() __asm__("FUN_080586d8");
+void *hbAllocMonitor(void *arg) __asm__("FUN_08054ac8");
+void hbAllocStartMonitor() __asm__("FUN_08054e10");
+void hbAllocStartMonitor()
+{
+    HBAllocHooks *hooks = s_allocHooks;
+    if (!hooks)
+        hooks = hbAllocHooks();
+    if ((hbAllocFlags() >> 3) & 1) {
+        hooks->m_sem.create(0, 1, 0);
+        pthread_attr_t attr;
+        sched_param param;
+        pthread_attr_init(&attr);
+        register int failed __asm__("r10") = 0;
+        pthread_attr_getschedparam(&attr, &param);
+        param.sched_priority = hbAllocMonitorPriority();
+        int bad = pthread_attr_setschedparam(&attr, &param) != 0;
+        if (bad || pthread_attr_setinheritsched(&attr, 2) != 0)
+            failed = 1;
+        register int failed2 __asm__("r11") = 0;
+        if (failed || pthread_attr_setschedpolicy(&attr, 2) != 0)
+            failed2 = 1;
+        int failed3 = 0;
+        if (failed2 || pthread_attr_setstacksize(&attr, 0x1000) != 0)
+            failed3 = 1;
+        hooks->m_running = 1;
+        int err;
+        do
+            err = pthread_create(&hooks->m_thread, &attr, hbAllocMonitor, 0);
+        while (err == 4);
+        if (failed3)
+            goto fail;
+        if (err) {
+        fail:
+            *__get_errno_ptr() = err;
+            hooks->m_running = 0;
+            hooks->m_sem.post();
+            hooks->m_sem.destroy();
+        }
+        pthread_attr_destroy(&attr);
+        hooks->m_sem.m_data = semaphoreInit;
+    }
 }
