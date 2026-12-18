@@ -2907,6 +2907,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Block-local zero in the first callee-saved register**: a call-crossing `mov #0` that local-alloc puts in r8,
   ahead of the global pointer the original keeps there, moves out of the way with the pointer pinned:
   `register MsgQueue *q __asm__ ("r8");` (`MsgQueue_DeInit`).
+- **Pointer tested in `r4`, copied to a callee-saved register after the test**: `mov.l @r4,r4; tst r4,r4; bt fail;
+  mov r4,r8` with the next load still through `r4` (`mov.l @(20,r4),r4` in the call's slot), where ours loads straight
+  into `r8`, is a hard-register local assigned in the guard and a plain copy in the next test:
+  `register T *t __asm__ ("r4"); ... else if ((t = *pp) == NULL) ... else if (s = t, f(t->m) != 0)`, `s` after the
+  call. An `asm` barrier on `t` instead gives the copy but cse rewrites the `r4` load to the copy (libscp_core
+  `IS*_DeInit`, `CDChannel_Send*2Router`, five parked rounds).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
