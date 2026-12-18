@@ -714,16 +714,15 @@ void GyroKalman::Print()
 
 void GyroKalman::CheckGScale()
 {
-    register float *scale __asm__ ("r11") = &m39c;
     CWScaleCalib *c = &mWCalib;
-    register float *init __asm__ ("r9") = &c->mVar;
-    if (fabsf(*scale - *init) > c->mSigma && (mReset & 1) == 0) {
+    float *init = &c->mVar;
+    if (fabsf(m39c - *init) > c->mSigma && (mReset & 1) == 0) {
         if (c->mQuality > 2) {
             mReset |= 1;
-            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", *scale, *init,
+            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", m39c, *init,
                      c->mSigma);
         } else {
-            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", *scale,
+            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", m39c,
                      *init, c->mSigma, c->mQuality);
             c->Init();
             mBiasKalman.Reset();
