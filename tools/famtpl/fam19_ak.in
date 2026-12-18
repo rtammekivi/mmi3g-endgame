@@ -1,0 +1,20 @@
+//@family 080d53f4
+//@head -fno-omit-frame-pointer
+//@syms _ZdaPv=0x0807e79c
+//@msyms _ZN9E@@A@@D1Ev=0x@@[x for x in S if x.startswith('FUN_')][0][4:]@@ _ZN9L@@A@@D1Ev=0x@@A@@
+struct E@@A@@ {
+    ~E@@A@@();
+    char pad[@@H12@@];
+};
+struct L@@A@@ {
+    int count;
+    int cap;
+    E@@A@@ *data;
+    E@@A@@ dflt;
+    ~L@@A@@();
+};
+L@@A@@::~L@@A@@()
+{
+    delete[] data;
+    data = 0;
+}

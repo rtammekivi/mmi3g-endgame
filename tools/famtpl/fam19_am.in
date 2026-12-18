@@ -1,0 +1,17 @@
+//@family 08205308
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int m0, m4, m8, m12; };
+int g1_@@A@@(int) __asm__("@@P0@@");
+int g2_@@A@@(int, int *) __asm__("@@P1@@");
+int g3_@@A@@(int, int) __asm__("@@P2@@");
+int f@@A@@(S@@A@@ *self, int a, int b) __asm__("FUN_@@A@@");
+int f@@A@@(S@@A@@ *self, int a, int b)
+{
+    if (self->m12 && g1_@@A@@(self->m4)) {
+        if (g2_@@A@@(self->m0, &a) && g3_@@A@@(self->m0, b))
+            self->m8++;
+        else
+            self->m12 = 0;
+    }
+    return self->m12;
+}

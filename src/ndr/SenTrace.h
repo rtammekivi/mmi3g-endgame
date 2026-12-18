@@ -39,6 +39,10 @@ public:
     virtual void GyroBias(float bias);
     virtual void WheelTick(unsigned short ct, unsigned short time);
     virtual void SetReverse(int on);
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void e28();
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     int UseManufacturerCalib() __asm__("FUN_0807125c");
@@ -63,7 +67,9 @@ public:
     int mReverse;
     char m105c[0x1060 - 0x105c];
     unsigned long mMilage;
-    char m1064[0x1088 - 0x1064];
+    char m1064[0x1080 - 0x1064];
+    int m1080;
+    char m1084[0x1088 - 0x1084];
     int mNoGps;
     short mMode;
     char m108e[0x10a0 - 0x108e];

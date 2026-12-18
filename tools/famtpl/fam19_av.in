@@ -1,0 +1,7 @@
+//@family 081fd6ba
+//@head -fno-omit-frame-pointer
+bool f@@A@@(const unsigned short *self, int m) __asm__("FUN_@@A@@");
+bool f@@A@@(const unsigned short *self, int m)
+{
+    return (*self & (unsigned short)m) != 0;
+}

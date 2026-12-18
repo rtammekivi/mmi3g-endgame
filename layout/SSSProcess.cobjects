@@ -174,6 +174,7 @@
 08078048 src/SSSProcess/SPMConvert_851.c
 080782e8 src/SSSProcess/SPMConvert_854.c
 08078e50 src/SSSProcess/SPMCheck_SetF28.c
+0807933c src/SSSProcess/SPMCheck_872.c
 08079a20 src/SSSProcess/SPMCheck_879.c
 0807ba7c src/SSSProcess/SPMCheck_LockedOp.c
 0807d168 src/SSSProcess/Matcher_LockedOp.c
@@ -202,6 +203,7 @@
 080826ac src/SSSProcess/SCLList_SetF4.c
 080826e0 src/SSSProcess/SCLList_970.c
 0808273a src/SSSProcess/SCLList_972.c
+08082c38 src/SSSProcess/SCLList_980.c
 08083030 src/SSSProcess/SCLList_ReadF8_2.c
 08083054 src/SSSProcess/SCLList_GetF12.c
 08083fd4 src/SSSProcess/SCLList_ReadF12.c
@@ -218,6 +220,7 @@
 08084a00 src/SSSProcess/SCLList_1032.c
 08084a64 src/SSSProcess/SCLList_ReadF82.c
 08090854 src/SSSProcess/SCLList_1100.c
+08090ca8 src/SSSProcess/SCLList_1103.c
 080910b0 src/SSSProcess/SCLList_1108.c
 08091e38 src/SSSProcess/SCLList_1120.c
 08092624 src/SSSProcess/SCLList_1130.c
@@ -243,6 +246,7 @@
 0809aba8 src/SSSProcess/SAIPSrc_SetF20.c
 0809ac68 src/SSSProcess/SAIPSrc_SetF44.c
 0809ad50 src/SSSProcess/SAIPSrc_1268.c
+0809b368 src/SSSProcess/SAIPSrc_1277.c
 0809e850 src/SSSProcess/SAIPSrc_CallOp8.c
 0809e898 src/SSSProcess/SAIPSrc_CallOp12.c
 0809e8d8 src/SSSProcess/SAIPSrc_CallOp16.c
@@ -367,6 +371,7 @@
 080cd358 src/SSSProcess/TtsUtil_Return02.c
 080cd378 src/SSSProcess/TtsUtil_1799.c
 080cd38c src/SSSProcess/TtsUtil_Return04.c
+080cd5c0 src/SSSProcess/TtsUtil_1803.c
 080cd678 src/SSSProcess/TtsUtil_1807.c
 080d19f8 src/SSSProcess/TtsUtil_1812.c
 080d2cdc src/SSSProcess/TtsUtil_1825.c
@@ -395,6 +400,7 @@
 080e2db0 src/SSSProcess/STTS_2014.c
 080e3754 src/SSSProcess/ExportChannel_ReadF24.c
 080e37e4 src/SSSProcess/ExportChannel_2024.c
+080e4df8 src/SSSProcess/ExportChannel_2045.c
 080e5d38 src/SSSProcess/ExportChannel_2055.c
 080e61b0 src/SSSProcess/ExportChannel_2061.c
 080e6468 src/SSSProcess/SSDsr_GetF12.c
@@ -518,6 +524,7 @@
 080f9396 src/SSSProcess/SAIPDevCBData_GetSampleSize.c
 080fc114 src/SSSProcess/SAIPDevCBData_2306.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
+080fd6d4 src/SSSProcess/SAIPDevCBData_2338.c
 080ffd68 src/SSSProcess/SAIPDevCBData_2357.c
 08100c94 src/SSSProcess/SAIPDevCBData_2375.c
 08100cbc src/SSSProcess/SAIPDevCBData_2376.c
@@ -529,6 +536,7 @@
 08105208 src/SSSProcess/DsrParam_2434.c
 08105264 src/SSSProcess/DsrParam_2436.c
 081052ec src/SSSProcess/DsrParam_MutexWait.c
+08105314 src/SSSProcess/DsrParam_2442.c
 08107a58 src/SSSProcess/DsrParam_2477.c
 0810816e src/SSSProcess/DsrParam_2487.c
 08108b34 src/SSSProcess/DsrParam_2498.c

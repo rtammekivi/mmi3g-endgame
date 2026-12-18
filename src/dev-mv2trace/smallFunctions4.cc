@@ -115,6 +115,50 @@ struct S0804a6bc {
 int has0804a6bc(S0804a6bc *s) __asm__("FUN_0804a624");
 char *reset0804a6bc(S0804a6bc *s) __asm__("FUN_0804a6bc");
 
+struct T0804a624 {
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual void f3();
+    virtual int f4();
+};
+
+struct O0804a624 {
+    virtual void f0();
+    virtual void f1();
+    virtual int f2(int v);
+    virtual void f3();
+    virtual void f4();
+    virtual int f5(char *p, int n);
+};
+
+T0804a624 *get0804a624() __asm__("FUN_08043f40");
+
+int has0804a6bc(S0804a6bc *s)
+{
+    O0804a624 *o = *(O0804a624 **)(s->p + 0x2064);
+    if (o->f2(get0804a624()->f4()) == 0) {
+        *(int *)(s->p + 0x2074) = 0;
+        return 0;
+    }
+    char *p = s->p;
+    int k = *(int *)(p + 88);
+    if (k == 0) {
+        O0804a624 *o2 = *(O0804a624 **)(p + 0x2064);
+        char *a = p + *(int *)(p + 68);
+        int r = o2->f5(a + 92, 1);
+        if (r != 1) {
+            *(int *)(s->p + 0x2074) = 0;
+            return 0;
+        }
+        *(int *)(s->p + 0x2074) = r;
+    } else {
+        *(int *)(p + 88) = k - 1;
+    }
+    (*(int *)(s->p + 68))++;
+    return 1;
+}
+
 char *reset0804a6bc(S0804a6bc *s)
 {
     char *r = (char *)s;
