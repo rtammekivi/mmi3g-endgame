@@ -111,3 +111,97 @@ void global0804bd2c()
 {
     init0804bd2c(1, 0xffff);
 }
+
+extern char obj08045eb0[] __asm__("d_080518fc");
+void ctor08045eb0(void *p) __asm__("FUN_08045f44");
+void dtor08045eb0(void *p) __asm__("FUN_08045f5c");
+void init08045eb0(int init, int prio) __asm__("FUN_08045eb0");
+
+void init08045eb0(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor08045eb0(obj08045eb0);
+    if ((prio == 0xffff) & (init == 0))
+        dtor08045eb0(obj08045eb0);
+}
+
+void global08045eb0() __asm__("FUN_08045f0c");
+
+void global08045eb0()
+{
+    init08045eb0(1, 0xffff);
+}
+
+int task08046164() __asm__("FUN_08045ff8");
+extern char obj08046164[] __asm__("d_08051904");
+void ctor08046164(void *p, int (*f)()) __asm__("FUN_0804611c");
+void dtor08046164(void *p) __asm__("FUN_08046154");
+void init08046164(int init, int prio) __asm__("FUN_08046164");
+
+void init08046164(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor08046164(obj08046164, task08046164);
+    if ((prio == 0xffff) & (init == 0))
+        dtor08046164(obj08046164);
+}
+
+void global08046164() __asm__("FUN_080461c8");
+
+void global08046164()
+{
+    init08046164(1, 0xffff);
+}
+
+extern char obj0804bac8[] __asm__("d_08051940");
+void ctor0804bac8(void *p, const char *s) __asm__("FUN_0804b80c");
+void dtor0804bac8(void *p) __asm__("FUN_0804ba58");
+void init0804bac8(int init, int prio) __asm__("FUN_0804bac8");
+
+void init0804bac8(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor0804bac8(obj0804bac8, "NoComponentInfoAvailable");
+    if ((prio == 0xffff) & (init == 0))
+        dtor0804bac8(obj0804bac8);
+}
+
+void global0804bac8() __asm__("FUN_0804bb2c");
+
+void global0804bac8()
+{
+    init0804bac8(1, 0xffff);
+}
+
+extern char obj0804bc70[] __asm__("d_08051a0c");
+void ctor0804bc70(void *p) __asm__("FUN_0804bc4c");
+void dtor0804bc70(void *p) __asm__("FUN_0804bc00");
+void init0804bc70(int init, int prio) __asm__("FUN_0804bc70");
+
+void init0804bc70(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor0804bc70(obj0804bc70);
+    if ((prio == 0xffff) & (init == 0))
+        dtor0804bc70(obj0804bc70);
+}
+
+void global0804bc70() __asm__("FUN_0804bccc");
+
+void global0804bc70()
+{
+    init0804bc70(1, 0xffff);
+}
+
+extern char obj0804417c[] __asm__("d_0805188c");
+void ctor0804417c(void *p) __asm__("FUN_08043dcc");
+void dtor0804417c(void *p) __asm__("FUN_08043e14");
+void init0804417c(int init, int prio) __asm__("FUN_0804417c");
+
+void init0804417c(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor0804417c(obj0804417c);
+    if ((prio == 0xffff) & (init == 0))
+        dtor0804417c(obj0804417c);
+}
