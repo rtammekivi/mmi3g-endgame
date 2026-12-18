@@ -12,6 +12,7 @@
 #: patch FUN_08089480
 08088ee0 src/io-media-nvidia/wms_device.c
 #: patch FUN_08088ee0
+#: patch FUN_08089040
 #: patch FUN_080890e0
 #: patch FUN_080892c0
 #: patch FUN_080893a0
