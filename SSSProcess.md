@@ -23,7 +23,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   PSSBSSProcess's `main.c`.
 - `080b3308`-`080cbb2c` (156 functions, the speech recognizer engine) is GCC 3.4 `-O0` (`rts; nop`, all
   arguments stored to frame slots); its C files in `srec/` carry `-gcc=3.4 -O0`, named `Srec_NNN` by ordinal in
-  the region. A function whose size plus 2 fills its slot ends its file, and a file followed by a zero halfword
+  the region. `tools/o0lift.py --region 080b3308 080cbb2c Srec src/SSSProcess/srec` lifts the rest statement by
+  statement, tries its option variants and writes the runs that match; `tools/accessorgen.py` does the same for
+  small `-Os` getters, setters and constant returns. A function whose size plus 2 fills its slot ends its file, and a file followed by a zero halfword
   rather than a `nop` takes `-nopad`.
 - The remaining `-O0` functions differ in: struct copies from a constant initializer, switch range tests compared
   unsigned (`cmp/hs`, `cmp/hi`), `neg` against `0 - x`, register choice of a temp (r3/r7, `shld` in r0), r8
