@@ -58,6 +58,12 @@ static uint64_t mono_us(void)
 	return (uint64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
+static void mono_ts(struct timespec *ts, uint64_t us)
+{
+	ts->tv_sec = (time_t)(us / 1000000ULL);
+	ts->tv_nsec = (long)((us % 1000000ULL) * 1000ULL);
+}
+
 static int pcm_open(const char *dev, int mode, snd_pcm_t **h)
 {
 	int card, device;
@@ -228,11 +234,14 @@ static void *out_thread(void *arg)
 			h = out_open(o, &frag);
 			pthread_mutex_lock(&o->lock);
 			if (!h) {
+				uint64_t until = mono_us() + 2000000ULL;
+
 				o->len = 0;
 				o->rd = 0;
-				clock_gettime(CLOCK_REALTIME, &ts);
-				ts.tv_sec += 2;
-				pthread_cond_timedwait(&o->cond, &o->lock, &ts);
+				mono_ts(&ts, until);
+				while (!o->flush && mono_us() < until)
+					if (pthread_cond_timedwait(&o->cond, &o->lock, &ts) == ETIMEDOUT)
+						break;
 				continue;
 			}
 			free(buf);
@@ -254,9 +263,10 @@ static void *out_thread(void *arg)
 			want = o->cap;
 		if (o->len < want && !(o->ended && o->len)) {
 			struct timespec ts;
-			uint64_t idle = mono_us() - last;
+			uint64_t idle_us = (uint64_t)o->cfg.idle_ms * 1000ULL;
+			uint64_t now = mono_us();
 
-			if (!o->len && idle > (uint64_t)o->cfg.idle_ms * 1000) {
+			if (!o->len && now - last >= idle_us) {
 				pthread_mutex_unlock(&o->lock);
 				out_close(o, h, 1);
 				h = NULL;
@@ -267,15 +277,13 @@ static void *out_thread(void *arg)
 				pthread_mutex_lock(&o->lock);
 				continue;
 			}
-			if (!o->len)
+			if (o->len) {
+				pthread_cond_wait(&o->cond, &o->lock);
+			} else {
 				prebuf = 1;
-			clock_gettime(CLOCK_REALTIME, &ts);
-			ts.tv_nsec += 10000000;
-			if (ts.tv_nsec >= 1000000000) {
-				ts.tv_sec++;
-				ts.tv_nsec -= 1000000000;
+				mono_ts(&ts, last + idle_us);
+				pthread_cond_timedwait(&o->cond, &o->lock, &ts);
 			}
-			pthread_cond_timedwait(&o->cond, &o->lock, &ts);
 			continue;
 		}
 		prebuf = 0;
@@ -503,8 +511,15 @@ static void *mic_thread(void *arg)
 				pthread_mutex_lock(&a.mic_lock);
 				a.mic_want = 0;
 				pthread_mutex_unlock(&a.mic_lock);
+			} else {
+				struct timespec ts;
+
+				mono_ts(&ts, mono_us() + 10000ULL);
+				pthread_mutex_lock(&a.mic_lock);
+				if (a.mic_want)
+					pthread_cond_timedwait(&a.mic_cond, &a.mic_lock, &ts);
+				pthread_mutex_unlock(&a.mic_lock);
 			}
-			delay(10);
 			continue;
 		}
 		reads++;
@@ -548,11 +563,14 @@ void audio_stats(void)
 
 void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb mic)
 {
+	pthread_condattr_t ca;
 	pthread_t t;
 	int i, j;
 
 	if (a.started)
 		return;
+	pthread_condattr_init(&ca);
+	pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
 	a.state = state;
 	a.mic_cb = mic;
 	for (i = 0; i < AUDIO_STREAMS; i++) {
@@ -563,7 +581,7 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		o->target = i;
 		o->gain = c->gain[i];
 		pthread_mutex_init(&o->lock, NULL);
-		pthread_cond_init(&o->cond, NULL);
+		pthread_cond_init(&o->cond, &ca);
 		if (o->cfg.dev[0] == '=') {
 			for (j = 0; j < AUDIO_STREAMS; j++)
 				if (j != i && !strcmp(o->cfg.dev + 1, names[j]) && c->out[j].dev[0] != '=')
@@ -607,7 +625,8 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 	logmsg("mic: %s %d Hz %d ch, using channel %d, conn %d", a.mic_dev, a.mic_rate, a.mic_voices, a.mic_chan,
 	       c->mic_conn);
 	pthread_mutex_init(&a.mic_lock, NULL);
-	pthread_cond_init(&a.mic_cond, NULL);
+	pthread_cond_init(&a.mic_cond, &ca);
+	pthread_condattr_destroy(&ca);
 	pthread_create(&t, NULL, mic_thread, NULL);
 	a.started = 1;
 }
