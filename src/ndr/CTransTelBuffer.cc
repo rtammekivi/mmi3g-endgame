@@ -139,3 +139,28 @@ void CTransTelBuffer::reset()
     mSize = 0;
     mNeed = 0;
 }
+
+void transTelInit(void *t, int a, int b, int c) __asm__("FUN_08064754");
+void transTelExit(void *t) __asm__("FUN_08064a24");
+
+void staticInit(int init, int prio) __asm__("FUN_08064630");
+void globalInit() __asm__("FUN_08064694");
+void globalExit() __asm__("FUN_080646b0");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        transTelInit(&transTelInvalid, 0, 0, 0);
+    if (int c = (prio == 0xffff) & (init == 0))
+        transTelExit(&transTelInvalid);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}
