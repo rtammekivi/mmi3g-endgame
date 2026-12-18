@@ -220,6 +220,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A parameter copied to a stack slot inside a block while the outer function keeps it in a register** (`mov.l
   r4,@(4,r14)` mid-function, reloaded as an argument in a loop there): a `static` helper inlined at that point, its
   parameters fresh pseudos (SSSProcess AudioMatrix_RemoveOutputChannel, the input-link loop).
+- **A step result tested in `r0` through a shared `tst r0,r0`** (`bf.s <tst>; mov #1,r0`, the next failure threaded
+  past that test straight to the error block) while the caller's own `ret` and arguments sit in callee-saved registers
+  that ours swaps: the steps are a `static __inline__` helper with its own `ret`, called as `else if (helper(s) != 0)`.
+  Written out in the caller the step result becomes one more callee-saved local (libscp_core `IS*_Init`, 23 diff
+  blocks to 0, and four siblings from the same text).
 - **`mov.b @rA; cmp/eq; extu.b; mov.w 0xff; cmp/eq` for a byte key with a `0xff` wildcard** where ours folds the
   wildcard test into `cmp/eq #-1` and reloads the key: an inline helper over references,
   `static inline int match(const unsigned char &x, const unsigned char &w) { return x == w || w == 0xff; }`
