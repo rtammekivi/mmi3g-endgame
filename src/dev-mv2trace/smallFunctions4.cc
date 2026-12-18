@@ -325,3 +325,124 @@ void X0804a3f0::set(char *s)
             notify0804a3f0(peer);
     }
 }
+
+struct D080452a0;
+D080452a0 *instance080452a0() __asm__("FUN_08047f6c");
+void release080452a0(D080452a0 *d, int id) __asm__("FUN_08048f70");
+int indexOfKey080452a0(void *map, const int *key) __asm__("FUN_08044944");
+int removeKey080452a0(void *map, const int *key) __asm__("FUN_08045264");
+void hbLog080452a0(int module, int level, const char *fmt, ...) __asm__("FUN_08046300");
+extern char map080452a0[] __asm__("d_080518cc");
+extern char mutex080452a0[] __asm__("d_080518f0");
+extern "C" int pthread_mutex_unlock(void *m);
+void unregister080452a0(int pid) __asm__("FUN_080452a0");
+
+void unregister080452a0(int pid)
+{
+    release080452a0(instance080452a0(), pid);
+    pthread_mutex_lock(mutex080452a0);
+    if (indexOfKey080452a0(map080452a0, &pid) != -1)
+        removeKey080452a0(map080452a0, &pid);
+    else
+        hbLog080452a0(0, 4, "Trying to unregister unknown PID: %d", pid);
+    pthread_mutex_unlock(mutex080452a0);
+}
+
+struct C080496b0 {
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual void f3();
+    virtual int ready();
+    virtual int closed();
+    void *m4;
+    int send(int ms) __asm__("FUN_080496b0");
+};
+
+int open0804adc4(void *p, const char *path, int mode) __asm__("FUN_0804adc4");
+void sleep080496b0(unsigned int ms) __asm__("FUN_08046ae4");
+
+int C080496b0::send(int ms)
+{
+    int r = 0;
+    if (ready() && !closed()) {
+        r = open0804adc4(m4, "/hbsystem/multicore/trace/0", 3);
+        if (!closed())
+            sleep080496b0(ms);
+    }
+    return r;
+}
+
+void push0804a7b0(void *q, unsigned char c) __asm__("FUN_0804bdf8");
+char *advance0804a7b0(S0804a6bc *s) __asm__("FUN_0804a7b0");
+
+char *advance0804a7b0(S0804a6bc *s)
+{
+    char *r = (char *)s;
+    if (has0804a6bc(s)) {
+        char *p = s->p;
+        unsigned char *q = (unsigned char *)p + *(int *)(p + 68);
+        push0804a7b0(p + 0x2068, q[91]);
+        (*(int *)(s->p + 64))++;
+        char *t = s->p;
+        if (*(unsigned int *)(t + 64) >= *(unsigned short *)(t + 60))
+            r = t + 32;
+    }
+    return r;
+}
+
+struct D0804837c {
+    char m0[0x20a0];
+    char m20a0[0x21a8 - 0x20a0];
+    unsigned long long timeout;
+    unsigned long long start;
+};
+
+void push0804837c(void *q, void *w) __asm__("FUN_0804a04c");
+unsigned long long elapsed0804837c(unsigned long long t) __asm__("FUN_0804ce04");
+void flush0804837c(D0804837c *d, int a, int b) __asm__("FUN_0804814c");
+void send0804837c(D0804837c *d, void *w) __asm__("FUN_0804837c");
+
+void send0804837c(D0804837c *d, void *w)
+{
+    push0804837c(d->m20a0, w);
+    if (d->timeout > 0) {
+        if (d->timeout < elapsed0804837c(d->start))
+            flush0804837c(d, 2, 0);
+    }
+}
+
+extern "C" int open(const char *path, int flags, ...);
+extern const int modes0804adc4[] __asm__("d_0804ecac");
+
+struct F0804adc4 {
+    int m0;
+    int m4;
+    int fd;
+    int err;
+    int open(const char *path, int mode) __asm__("FUN_0804adc4");
+};
+
+int F0804adc4::open(const char *path, int mode)
+{
+    err = 0;
+    if (fd != -1)
+        goto fail;
+    if (path == 0)
+        goto fail;
+    for (;;) {
+        fd = ::open(path, modes0804adc4[mode]);
+        if (fd >= 0)
+            goto done;
+        int e = *__get_errno_ptr();
+        if (e == 4)
+            continue;
+        if (e == 0)
+            goto done;
+        break;
+    }
+fail:
+    err = 3;
+done:
+    return err == 0;
+}

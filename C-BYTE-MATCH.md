@@ -5349,6 +5349,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A byte loaded straight into `r0` and `xor`ed with the running value there** (`mov.b @r4+,r0; xor r2,r0`) where
   ours loads into another register and copies the value into `r0`: the buffer is `const char *` and the byte comes
   first (`table[(*p++ ^ c) & 0xff]`, dev-mv2trace crc32).
+- **A `mov rThis,r4` in a conditional branch's delay slot, each successor adding its own member offset**, where
+  ours hoists the copy above the test (`for (;;) { if (list.count <= 0) break; delete *last(&list); }` then
+  `resize(&list, ...)`): gcse's code hoisting; that function was built with `-fno-gcse` (dev-mv2trace
+  `listClear.cc`).
+- **A `range test` the firmware keeps as two branches** (`cmp/pz; bf`, then `cmp/eq #-1; bt`) where ours folds
+  `ms >= 0 && ms != -1` to one: nest the tests (`if (ms >= 0) { if (ms != -1) {...} }`), dev-mv2trace
+  `hbDeadline`.
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
