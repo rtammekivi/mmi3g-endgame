@@ -2813,3 +2813,11 @@ split src/MMI3GApplication/fam18/fam18_n27.cc
 split src/MMI3GApplication/fam18/fam18_n28.cc
 split src/MMI3GApplication/fam18/fam18_n29.cc
 split src/MMI3GApplication/fam18/fam18_n30.cc
+split src/MMI3GApplication/ctorexpr/ctorExprA.cc
+split src/MMI3GApplication/ctorexpr/ctorExprB.cc
+split src/MMI3GApplication/ctorexpr/ctorExprC.cc
+split src/MMI3GApplication/ctorexpr/ctorExprD.cc
+split src/MMI3GApplication/ctorexpr/ctorExprE.cc
+split src/MMI3GApplication/ctorexpr/ctorExprF.cc
+split src/MMI3GApplication/ctorexpr/ctorExprG.cc
+split src/MMI3GApplication/ctorexpr/ctorExprH.cc

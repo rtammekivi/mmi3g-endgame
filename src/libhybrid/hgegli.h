@@ -242,6 +242,7 @@ extern void *hgeglContextCreateNative(HGEGLContext *share, HGEGLContext *first, 
     int version) __asm__("FUN_00023170");
 extern int hgeglConfigMaxSize(EGLConfig config, HGEGLState *s) __asm__("FUN_000232a8");
 extern void hgeglConfigGet(int *attrs, EGLConfig config, HGEGLState *s) __asm__("FUN_0002331c");
+extern int hgeglSurfaceBuffers(HGEGLSurface *sf, int on, HGEGLState *s) __asm__("FUN_0002396c");
 extern int hgeglConfigValid(EGLConfig config, HGEGLState *s) __asm__("FUN_00023500");
 extern int hgeglContextMatches(void *a, HGEGLContext *c, int api, int version) __asm__("FUN_00023580");
 extern int hgeglConfigCount(void) __asm__("FUN_00023610");

@@ -12,12 +12,6 @@ void empty08043d0e()
 {
 }
 
-void empty08043d80() __asm__("FUN_08043d80");
-
-void empty08043d80()
-{
-}
-
 void empty08043dbc() __asm__("FUN_08043dbc");
 
 void empty08043dbc()
@@ -84,12 +78,6 @@ void empty08046532()
 {
 }
 
-void empty080471c8() __asm__("FUN_080471c8");
-
-void empty080471c8()
-{
-}
-
 void empty0804720a() __asm__("FUN_0804720a");
 
 void empty0804720a()
@@ -105,12 +93,6 @@ void empty08049e72()
 void empty0804ac48() __asm__("FUN_0804ac48");
 
 void empty0804ac48()
-{
-}
-
-void empty0804acf8() __asm__("FUN_0804acf8");
-
-void empty0804acf8()
 {
 }
 
@@ -159,12 +141,6 @@ void empty0804b738()
 void empty0804b90c() __asm__("FUN_0804b90c");
 
 void empty0804b90c()
-{
-}
-
-void empty0804c010() __asm__("FUN_0804c010");
-
-void empty0804c010()
 {
 }
 
