@@ -29,6 +29,9 @@ split src/dev-irc/hb/CHBSortedList.cc
 split src/dev-irc/hb/hbSharedBuffer.cc
 split src/dev-irc/hb/hbArrayOwnerDtor.cc
 split src/dev-irc/hb/hbColorTable.cc
+split src/dev-irc/hb/hbVsnprintf.cc
+split src/dev-irc/hb/hbMutexInit.cc
+split src/dev-irc/hb/hbThreadSlot.cc
 split src/dev-irc/hb/CHBMutex.cc
 split src/dev-irc/hb/CHBStringListCtor.cc
 split src/dev-irc/listenerNotify.cc
