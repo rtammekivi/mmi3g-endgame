@@ -228,7 +228,9 @@ generated from the firmware file.
 - The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
   `hgfloat.c` runs on to `0x42598` with the floor and ceiling conversions (`vgiFtoi`, `vgiFtoiCeil`) and
-  `hgFloatScale`. Parked in asm: `0x422f8` (`hgFloatToFixed`: the original copies `sh` to `r2` first and keeps the
+  `hgFloatScale`. `hgfloatsquare.c` continues with `hgFixedToBits` (`0x420cc`) and `hgtrig.c` starts at
+  `hgIntToFloat` (`0x42a8c`); both normalise with the leading-zero ladder and shift with `m = a; if (sh < 0) m <<=
+  -sh; else m = a >> sh;`. Parked in asm: `0x422f8` (`hgFloatToFixed`: the original copies `sh` to `r2` first and keeps the
   exponent in `r5`, `m` built in `r1` and copied to `r2`, the sign in `r0`; step-by-step `t = x; t += t;`, a pinned
   `e` in `r5` with `sh` copied to a pinned `r2`, and `s ^ m` do not give it). `0x41e54` (float multiply): with the `hgFloatSquare` union and pins (`ma`
   `r2`, the constant `r3`, `hi` `r0`, `(unsigned long long)mb * ma`) and the exponent reusing `a`, everything matches but
@@ -245,7 +247,10 @@ spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x
 
 Parked in the fifth pass:
 
-- `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
+- `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five. Retried
+  `0x42738` with the `hgFloatSquare` union for both `dmuls.l` high words: everything else lines up, but the two
+  `long long` pairs land in `r8:r9` (the original reads `sts mach,r1` and `sts mach,r3`); pinning the high words to
+  `r1`/`r3` does not move the pairs.
 - `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
 - `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
   start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the
@@ -293,9 +298,7 @@ Facts from the fifth pass:
 Parked in the sixth pass:
 
 - 0x429ec (float times 1/ln2 fixed, hand-expanded 64-bit shift): structure matches in the first try but the original keeps the product halves in r1/r9 and the mantissa in r7, saves r8 unused, exponent in r3; ours r2/r3/r4/r5/r6/r7 differently allocated (76 vs 80 insns)
-- 0x2e7e4 (normalize two ints to a shared exponent, 12-byte struct returned through r2): leading-zero ladder is `if (v <= N) n += k; else v >>= k;` and matches; the original has a 24-byte frame with the shifted pair stored at 12/16 and the exponent at 8 and then copied out (x computed after y, x in r8), ours keeps 12 bytes and x/y in r8/r9; `ax`/`ay` locals, a pair struct and an inline pair-shift helper did not change it
-- 0x42a8c (int to float bits): the abs, count-leading-zeros ladder (`if (v <= N) n += k; else v >>= k;`) and shifts all match; the original keeps the absolute value in r7 and the argument's r4 untouched (`mov r1,r2; xor r4,r2; mov r2,r7; sub r1,r7`), ours folds it into r4 (an inline abs helper, an `x ^ s` temporary and the expression written twice give the same)
-- 0x420cc (float from mantissa and exponent, clamps to 0x7f7fffff and 0): everything matches in the second round except the position of one move: the original copies the mantissa (`mov r4,r3`) ahead of `cmp/pz r2; neg r2,r1`, ours after the `neg`; the `if (sh < 0) m = a << -sh; else m = a >> sh;` form, a ternary, `m = a` first and the reverse order do not change it or are worse; the clamp mask is `int pos = e > 0; r & -pos` and the abs is `t = s ^ x; a = t - s`; retried: `if (sh < 0) r = a << -sh; else r = a >> sh;` with `t = s ^ m; a = t - s` and `pos = e > 0; f & -pos` leaves only `mov r4,r3` after `cmp/pz r2; neg r2,r1` instead of before (about twelve shift forms tried)
+- 0x2e7e4 (normalize two ints to a shared exponent, 12-byte struct returned through r2): the ladder `if (v <= N) n += k; else v >>= k;` with `n` pinned to `r7`, `v = ((x >> 31) ^ x) | ((y >> 31) ^ y)`, `l = e & ~(e >> 31)`, `r = -e; r &= ~(r >> 31)` and the pair stored through a `{ int e; int x; int y; }` stack struct gets to 13 of 90 halfwords: the original keeps `l` in `r6` (ours `r3`), shifts `y` first and copies `x` to `r8` after it, and stores straight into the struct at 12/16 where ours stores a `VGIVec` at 0/4 and reloads it; `x` after `y` in a block and a packed `VGIVec` member in the struct are worse (24-27)
 - `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): matches under GCC 3.4.4 but
   for the copy loop: the original counts it down with `mov r9,r5; add #0,r5` (a doloop count with an unfolded `+ 0`) and
   computes `len` from the copy of `n` (`mov r9,r10`); `unsigned` or `int` counters, `<`, `!=`, `<=`, offset starts and
