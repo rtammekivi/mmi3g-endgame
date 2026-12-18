@@ -166,6 +166,11 @@ CContainer::CContainer(int id, const char *name, const char *b)
 {
 }
 
+TList<CIOSObject *> *CContainer::members()
+{
+    return &mMembers;
+}
+
 void CContainer::notifyMembers()
 {
     TList<CIOSObject *> *l = &mMembers;

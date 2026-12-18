@@ -171,7 +171,6 @@ CServerSocketTask::CServerSocketTask(int id, const char *name, const char *b, in
 
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
 
 CIOSObject *CComponent::cast(const CClassInfo *info)
