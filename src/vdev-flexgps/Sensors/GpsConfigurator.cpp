@@ -71,9 +71,6 @@ static UbxMsgEntry s_defaultList[64] = {
     {0, 0, 0x06, 0x04, 0, {0, 0}},
 };
 
-int (*GpsConfigurator::s_rx)(const char *, int);
-int (*GpsConfigurator::s_tx)(const char *, int);
-
 GpsConfigurator::GpsConfigurator(int version)
     : m_list(0), m_count(0), m_startTime(0), m_config(0), m_lastTime(0), m_info()
 {
@@ -230,36 +227,6 @@ int GpsConfigurator::filter(unsigned char cls, unsigned char id, const unsigned 
 
 void GpsConfigurator::configReady()
 {
-}
-
-void GpsConfigurator::setTxFunction(int (*tx)(const char *, int))
-{
-    s_tx = tx;
-}
-
-void GpsConfigurator::setRxFunction(int (*rx)(const char *, int))
-{
-    s_rx = rx;
-}
-
-void GpsConfigurator::tx()
-{
-    if (s_tx != 0)
-        ((void (*)())s_tx)();
-}
-
-void GpsConfigurator::rx()
-{
-    if (s_rx != 0)
-        ((void (*)())s_rx)();
-}
-
-void GpsConfigurator::sendUbx(unsigned char cls, unsigned char id, const void *data, short len)
-{
-    char buf[200];
-    int n = ubxPack(buf, 200, cls, id, (const unsigned char *)data, len);
-    if (s_tx != 0)
-        s_tx(buf, n);
 }
 
 }

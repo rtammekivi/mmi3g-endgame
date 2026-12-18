@@ -32,7 +32,9 @@ typedef union {
 } io_devctl_t;
 
 struct MediaRm {
-    char pad0[0x218];
+    char pad0[0xc];
+    void *gcfMsgMgr;
+    char pad10[0x218 - 0x10];
     int connectionState;
     int state;
     int mediaCommand;
@@ -82,8 +84,11 @@ int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *valu
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
+void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_write(const char *line, int n);
+void MediaRm_SetEnded(struct MediaRm_dev *dev, int ended);
+void MediaRm_StopReader(struct MediaRm_dev *dev, void *ocb, int stop);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
 
 static __inline__ int MediaRm_SendCommand(struct MediaRm *m, int dcmd)
@@ -289,6 +294,10 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 int tid = ((int *)ctp)[4];
 
                 a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 1, 0, line));
+                if (msg->i.dcmd == 0x514)
+                    MediaRm_SetEnded(dev, 1);
+                else if (msg->i.dcmd == 0x50a || msg->i.dcmd == 0x50d)
+                    MediaRm_SetEnded(dev, 0);
                 if (m->state != 1)
                     status = 89;
                 else if (m->handle == -1)
@@ -296,6 +305,8 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 else if (MediaRm_SendCommand(m, msg->i.dcmd) != 0)
                     status = 14;
                 a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 0, status, line));
+                if (msg->i.dcmd == 0x50c || msg->i.dcmd == 0x514 || m->state == 1)
+                    a2dp_absvol_car(m->gcfMsgMgr, msg->i.dcmd);
             }
             break;
         case 0x400405c8:
@@ -579,6 +590,12 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     }
                 nbytes = 12;
             }
+            break;
+        case 0x5fc:
+            MediaRm_StopReader(dev, ocb, 1);
+            break;
+        case 0x5fd:
+            MediaRm_StopReader(dev, ocb, 0);
             break;
         default:
             status = 25;

@@ -341,3 +341,43 @@ int CInGps::startTimer(int *handle, int ms)
     return *handle != -1;
 }
 
+
+void staticInit(int init, int prio) __asm__("FUN_08062440");
+void globalInit() __asm__("FUN_080624bc");
+void globalExit() __asm__("FUN_080624d8");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        inGpsType = newType();
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&inGpsClass, "CInGPS");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&inGpsClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}
+
+int CInGps::reopen(int fd, int flags)
+{
+    register int f __asm__ ("r5") = fd;
+    if (f == -1) {
+        CInGpsCfg *c = &mCfg;
+        fd = openDevice(f, flags);
+        if (fd == -1 && ++c->mReopens == 10) {
+            CTrace::instance();
+            CTrace::point(0x578, 14);
+            CTrace::log(5, "can't open a !gps device!\n");
+            c->mReopens = 0;
+        }
+    }
+    return fd;
+}

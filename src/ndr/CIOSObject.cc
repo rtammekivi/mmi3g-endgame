@@ -395,3 +395,32 @@ int TList2::keyAt(int i)
     return mData[i].key;
 }
 
+
+void mutexInit(CMutex *m, const char *name) __asm__("FUN_08081f10");
+void mutexExit(CMutex *m) __asm__("FUN_08081ffc");
+
+void staticInit(int init, int prio) __asm__("FUN_0804548c");
+void globalInit() __asm__("FUN_080456c4");
+void globalExit() __asm__("FUN_080456e0");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        mutexInit(&globalMutex, "global");
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&iosObjectClass, "CIOSObject");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&iosObjectClass);
+    if (int c = (prio == 0xffff) & (init == 0))
+        mutexExit(&globalMutex);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

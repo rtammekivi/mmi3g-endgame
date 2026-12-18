@@ -98,7 +98,7 @@ asm generated from the firmware file for the code not yet in C.
   pseudo's priority above the table base (r2/r3 swap).
 - AC75_GetParam: a call address the original loads into r3 instead of r0 is `register char *(*f)(...) __asm__("r3")`,
   with an empty `__asm__ volatile ("")` after the call to get the argument order.
-- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f4ba0.
+- `tools/fnrefs.py` lists the functions not yet converted.
 
 ## Names
 
@@ -1156,45 +1156,7 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b27): `ret = 0;` at the top of the BEGIN-success block is 205, and `ret` left uninitialised with
   that assignment 218.
 
-- ObjectAccessCore_Blob_Add (080c0ddc, 338 halfwords, frame 0x230, draft shaped on ObjectAccessCore_DevGroup_Add):
-  `else if` chain for the null checks (core, data, itemId) and `ret` r12 / `core` r13 match, and the size matches (338),
-  but 288 halfwords differ. The original holds one zero in r8 from the prologue (`mov #0,r8`) for the `err`, `rows`,
-  `res` and `cols` stores, keeps `&err` in a frame slot (0x22c) and copies the stack argument `itemId` to 0x224;
-  ours puts `&err`, `&res`, `&rows`, `&cols` in r8-r11 and zeroes through r1/r2. Chain assignments of the four zeros,
-  declaration/store orders, `char **perr = &err` (first GetTable and its FreeResult), `int *const itemId` (copies it, frame
-  0x22c) and `max-cse-path-length` 1/2 did not give the shared zero register.
-
-- sSimService_OpenCallback (08155aac, 808 of 816 halfwords, C in out/wip/pss-ns2): in the SimService callback style with
-  `register int ok __asm__("r11") = 0` the shared zero register and the frame slots for `msg`/`result` appear (op diff
-  84 to 59); left: the original has two alternating error tails (`dddc` loaded into r1 or r2) where ours merges them into one.
-- sPDIPropertyEventComposeFunc (080bc69c, 922 of 1052 halfwords, C in out/wip/pss-ns2, `else if` null chain, block-local
-  `s0..s6` per case, `ent = p->e` beside `p`): ours is 130 halfwords short; the original keeps `ret` in r10 and `valid`
-  in r11 (ours r11/r12) and loads each loop entry with `mov r3,r0; shld r1,r0; mov.l @(r0,r8)`.
 - 08048b0c is a PLT-style jump stub, not C.
-- DataAccess_Call_OpenCB (080ba5f0, 778 of 778 halfwords, twin of DataAccess_Call_CloseCB, `ctx->m->` style): 140 aligned lines
-  differ with `register const char *str __asm__("r13")` (177 without); the original holds `ctx->type` in r12 (stores it as the
-  constant 1 inside the `type == 1` arm) and `mov #0,r10` in the prologue.
-- smlp_Process (080b2200, 848 of 848 insns): 491 aligned lines differ; frame 0x25c against the original's 0x28c, the original keeps
-  more locals in the frame and its `ret` zero in r11.
-- RcCtrl_Init (08102038, `DataCtrl_Init` shape with the inlined `sRcCtrl_CheckDefValues` as a static inline, 1090 of 1090 insns):
-  the prologue matches, then 730 aligned lines differ: the original keeps pp, owner, ret, m, cfg, err, nrc and j in frame slots
-  where ours uses registers; a struct of those locals (837) and the early `return 1` through `ret` (728) don't move it.
-- RemoteCtrl_Init (080fd574, 900 of 900 insns, `if (m != 0)` guards around each error send): 430 aligned lines differ; the original
-  holds info/owner/cfg in r10/r11/r12 and pc in a frame slot, ours owner r10, info r11, cfg in the frame (pinning them is 494).
-- btmgr_onEvent (082012dc, `btmgr.h` types, `btmgr_notify` loop as a macro rather than an inline so `&ev` stays `r14`, per-case
-  `owner`/`state` locals, `struct bt_cod2 {u16, u16}` argument at +0xe, status `int`): 1070 of 1070 insns, 298 aligned lines
-  differ, almost all register swaps (the original's `btmgr` base in r10 where ours is r11, status r9 and the dev loop index r12);
-  pinning status/index to r9/r12 is 509. Fourth pass (C in out/wip/ns4/bt2_statusr9.c): moving the `0x65..0x68` cases before
-  `0x11` (the original's body order) and `register int status __asm__("r9")` give 227; left: the base pointer lands in r11 (the
-  original reuses r10, whose zero dies after `ev.type`), and pinning the loop index to r12 as well is 393.
-- sVCardDyn_ExportCmd (080a4800, C in out/wip/ns4/a4800b.c, 932 insns both): 667 aligned lines differ; the original keeps `ret` in
-  r12 for the early returns (`register int ret __asm__("r12")`, 682 to 667) and a 0x10c frame where ours is 0x108.
-- sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned
-  lines differ; the original holds m/c in r9/r13 and `ret = 1` in r11 across the whole function (ours folds it and spills c).
-- sDD_AnalyzeKey (0808f2f8, C in out/wip/ns4/f2f8b.c, 1074 insns both, single `ret = 1` at the top): 670 aligned lines differ;
-  the original has m/c/ret in r8/r9/r10 and an 84 byte frame (ours 92), early errors `ret = 5; goto end` did not help (692).
-- MergePlugin_CreateMerged (080a8c98, C in out/wip/ns4/a8c98c.c, 1448 insns both): 750 aligned lines differ; the original zeroes
-  the locals through r2/r3 as frame slots including `ret`, ours keeps `ret` zero in r13.
 - dproto_Decode (080b0fac, the vCard decode loop after dproto_Parse/dproto_ParseNode, C in out/wip/ns5/dproto_Decode_080b0fac.c;
   its four scanners are not ParseNode's: the group scan has no CR/LF folding and the value scans track only `cr`/`eq`): 1378
   insns both, 707 aligned lines differ; frame 0x2ac against 0x2b8, the original returns `result` through one frame-slot epilogue

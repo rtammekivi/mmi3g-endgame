@@ -1,0 +1,18 @@
+//@family 08bf4e9c
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+int g@@A@@(int) __asm__("@@P0@@");
+int h@@A@@(int, int) __asm__("@@P1@@");
+void k@@A@@(int) __asm__("@@P2@@");
+void m@@A@@(int, int) __asm__("@@P3@@");
+void f@@A@@(int *p) __asm__("FUN_@@A@@");
+void f@@A@@(int *p)
+{
+    if (p) {
+        int a = g@@A@@(*p);
+        int b = g@@A@@(*p);
+        int c = h@@A@@(b, a);
+        k@@A@@(b);
+        k@@A@@(a);
+        m@@A@@(*p, c);
+    }
+}

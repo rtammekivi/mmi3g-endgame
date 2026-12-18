@@ -24,6 +24,16 @@ int db_init(void) __asm__("FUN_081e1e30");
 
 int db_load(void) __asm__("FUN_081e1ef8");
 
+static int hist_str_ok(const char *s, unsigned cap)
+{
+    unsigned i;
+
+    for (i = 0; i < cap; i++)
+        if (s[i] == 0)
+            return i != 0;
+    return 0;
+}
+
 int db_load(void)
 {
     int ret = 0;
@@ -162,8 +172,25 @@ int db_load(void)
                 cleared = 1;
             }
         } while ((done | cleared) == 0);
-        if (!ok)
+        if (ok) {
+            unsigned w = 0;
+
+            for (i = 0; i < hist_entryCount; i++) {
+                if (hist_str_ok(hist_entries[i].addr, sizeof hist_entries[i].addr)
+                    && hist_str_ok(hist_entries[i].service, sizeof hist_entries[i].service)) {
+                    if (w != i)
+                        StarRec_PAL_memcpy(&hist_entries[w], &hist_entries[i], sizeof hist_entries[0]);
+                    w++;
+                }
+            }
+            if (w != hist_entryCount) {
+                StarRec_PAL_memset(&hist_entries[w], 0, (hist_entryCount - w) * sizeof hist_entries[0]);
+                hist_entryCount = w;
+                db_save();
+            }
+        } else {
             ret = 1;
+        }
     }
     return ret;
 }

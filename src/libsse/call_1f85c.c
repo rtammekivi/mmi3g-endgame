@@ -4,9 +4,9 @@ typedef struct {
     void *f28;
 } Arg;
 
-extern int fn_1f85c(void *a, void *b, void *c, void *d, void *e, void *f, void *g) __asm__("FUN_0001f85c");
+extern int read_array(void *a, void *b, void *c, void *d, void *e, void *f, void *g);
 
 int call_1f85c(void *a, void *b, void *c, void *d, void *e, Arg *f)
 {
-    return fn_1f85c(f->f28, f->f24, b, c, d, e, a);
+    return read_array(f->f28, f->f24, b, c, d, e, a);
 }

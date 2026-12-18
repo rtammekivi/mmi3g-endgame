@@ -51,6 +51,7 @@ struct feed_reader {
 	uint64_t live;
 	uint64_t base;
 	uint64_t wait_ms;
+	uint64_t due_ms;
 	int waiting;
 	unsigned resyncs;
 	unsigned overruns;

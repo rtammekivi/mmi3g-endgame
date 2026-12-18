@@ -516,3 +516,25 @@ int CProcessCh5_hfs::reconstruct(const CValue &v)
     }
     return 1;
 }
+
+void staticInit(int init, int prio) __asm__("FUN_0805c4a4");
+void globalInit() __asm__("FUN_0805c50c");
+void globalExit() __asm__("FUN_0805c528");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&processCh5HfsClass, "CProcessCh5_hfs");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&processCh5HfsClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

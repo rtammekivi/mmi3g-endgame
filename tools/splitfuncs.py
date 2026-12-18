@@ -4,7 +4,8 @@ hidden unless the exports list names it, so every function links as its own obje
 of an import's PLT entry or of an export, and to the d_ address of an imported object, use that name. An optional map of 'symbol address' lines first renames
 symbols GCC names itself (constructors, destructors, thunks, vtables) to their FUN_/d_ address; functions left
 without an address are dropped as unused; --data=ADDR is where d_ names start, --lits=FILE moves the
-literals GCC puts in .rodata into FILE as global __lit_ labels (tools/litresolve.py binds them). Prints 'name file address' lines for cplace.py."""
+literals GCC puts in .rodata into FILE as global __lit_ labels (tools/litresolve.py binds them), --objend=FILE lists the
+addresses of functions that end an original object: two zero bytes follow them. Prints 'name file address' lines for cplace.py."""
 import os
 import re
 import sys
@@ -15,9 +16,11 @@ DREF = re.compile(r"\bd_([0-9a-f]{8})\b")
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith(("--data=", "--lits="))]
+    args = [a for a in sys.argv[1:] if not a.startswith(("--data=", "--lits=", "--objend="))]
     data = int(next((a[7:] for a in sys.argv[1:] if a.startswith("--data=")), "0x093caf60"), 16)
     lits = next((a[7:] for a in sys.argv[1:] if a.startswith("--lits=")), None)
+    objend = next((a[9:] for a in sys.argv[1:] if a.startswith("--objend=")), None)
+    objend = set(open(objend).read().split()) if objend else set()
     src, outdir, exports, link = args[:4]
     syms = {}
     if len(args) > 4:
@@ -87,6 +90,8 @@ def main():
         path = os.path.join(outdir, "c_%s.s" % addr)
         with open(path, "w") as f:
             f.write("\n".join(head + body) + "\n")
+            if addr in objend:
+                f.write("\t.short 0\n")
             if not any(l.strip() == ".global\t" + name for l in body):
                 f.write("\t.global %s\n" % name)
             if name not in exported:

@@ -1,0 +1,6 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls -fomit-frame-pointer */
+extern "C" {
+int F4_FUN_0804b7cc_080af630(int, int, int, int) __asm__("FUN_0804b7cc"); int FUN_080af630(int a, int b, int c, int d) { *(int *)a = 0; *(int *)(a + 4) = 0; *(int *)(a + 8) = 0; int t1 = F4_FUN_0804b7cc_080af630((a + 12), 0, 8, d); return t1; }
+extern char R_d_093ddd44[] __asm__("d_093ddd44"); void V4_FUN_080757a0_080b43a4(int, int, int, int) __asm__("FUN_080757a0"); void FUN_080b43a4(int a, int b, int c, int d) { *(int *)a = (int)R_d_093ddd44; V4_FUN_080757a0_080b43a4(a, b, c, d); }
+extern char R_d_0982c028[] __asm__("d_0982c028"); void V1_FUN_080b6618_08cf2e74(int) __asm__("FUN_080b6618"); void V1_FUN_080b6b00_08cf2e74(int) __asm__("FUN_080b6b00"); void V4_FUN_08cf2c18_08cf2e74(int, int, int, int) __asm__("FUN_08cf2c18"); void FUN_08cf2e74(int a, int b, int c, int d) { *(int *)a = (int)R_d_0982c028; *(int *)(a + 28) = ((int)R_d_0982c028 + 60); V4_FUN_08cf2c18_08cf2e74(a, b, c, d); *(int *)((316 + a) + 32) = 0; *(int *)((316 + a) + 40) = 0; V1_FUN_080b6618_08cf2e74((a + 484)); V1_FUN_080b6b00_08cf2e74(a); }
+}

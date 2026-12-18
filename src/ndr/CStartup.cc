@@ -323,3 +323,25 @@ CStartup::CStartup(int id, const char *name, const char *b, int period)
     : CIOSObject(id, name, b, ""), mList((CIOSObject *)&errorObject, 20, 20), mTimer(-1), mPeriod(period)
 {
 }
+
+void staticInit(int init, int prio) __asm__("FUN_0804b988");
+void globalInit() __asm__("FUN_0804b9f0");
+void globalExit() __asm__("FUN_0804ba0c");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&startupClass, "CStartup");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&startupClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

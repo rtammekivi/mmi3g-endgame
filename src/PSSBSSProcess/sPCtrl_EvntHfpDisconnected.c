@@ -29,6 +29,7 @@ extern const char msg_mallocFailed[] __asm__("s_08344a98");
 extern const char msg_insertFailed[] __asm__("s_08344ad4");
 
 int sPCtrl_EvntHfpDisconnected(struct PhoneCtrl *c, void *ev) __asm__("FUN_0814a7e8");
+void a2dp_dbg_gap(const char *tag, int code, int handle, const char *service);
 
 int sPCtrl_EvntHfpDisconnected(struct PhoneCtrl *c, void *ev)
 {
@@ -66,5 +67,6 @@ int sPCtrl_EvntHfpDisconnected(struct PhoneCtrl *c, void *ev)
             }
         }
     }
+    a2dp_dbg_gap("hfpdisc", ret, handle != 0 ? *handle : -1, reasonStr);
     return ret;
 }

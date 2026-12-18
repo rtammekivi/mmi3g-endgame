@@ -1,0 +1,21 @@
+//@family 080efb24
+//@head -fno-omit-frame-pointer
+int find@@A@@(void *, unsigned int) __asm__("@@P1@@");
+int at@@A@@(char *, int) __asm__("@@P2@@");
+char *conv@@A@@(void *, int) __asm__("@@P3@@");
+void upd@@A@@(void *, int, char *) __asm__("@@P4@@");
+void f@@A@@(char *self, unsigned int key) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, unsigned int key)
+{
+    if (key == @@int(P0[2:], 16)@@u) {
+        *(int *)(self + @@I12 + I14@@) = @@I11@@;
+        int i = find@@A@@(self, key);
+        if (i >= 0) {
+            char *o = conv@@A@@(self, at@@A@@(self + @@I22@@, i));
+            int *p = (int *)(self + @@I28@@);
+            __asm__ volatile ("" : "+r"(p));
+            *(int *)(o + @@I33@@) = *p;
+            upd@@A@@(self, i, o);
+        }
+    }
+}

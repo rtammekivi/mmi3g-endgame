@@ -543,6 +543,7 @@ int avctp_vendorCmd(struct avctp *c, unsigned char ctype)
     struct avctp_req *q = &c->req;
     struct avctp_req *r = &c->rsp;
     int ret;
+    int v;
     unsigned char err = 0;
     unsigned char rcode = 9;
 
@@ -588,10 +589,10 @@ int avctp_vendorCmd(struct avctp *c, unsigned char ctype)
         c->rsp.cont = 0;
         if (q->len != 1)
             ret = avctp_vendor(c, &c->rsp, 10, q->len == 0 ? 3 : 2, c->label);
-        else if (a2dp_absvol_set(q->data[0] & 0x7f) < 0)
+        else if ((v = a2dp_absvol_set(q->data[0] & 0x7f)) < 0)
             ret = avctp_vendor(c, &c->rsp, 10, 1, c->label);
         else {
-            c->rsp.data[0] = q->data[0] & 0x7f;
+            c->rsp.data[0] = v;
             c->rsp.len = 1;
             ret = avctp_vendor(c, &c->rsp, 9, 0, c->label);
         }

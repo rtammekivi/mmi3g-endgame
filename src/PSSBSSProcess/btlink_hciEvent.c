@@ -2,6 +2,8 @@
 #include "btlink.h"
 
 void btlink_hciEvent(struct btlink_hci_event *ev) __asm__("FUN_081d5074");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
+int sppch_inuse(unsigned char idx);
 
 static inline struct btlink_chan *btlink_findChan(unsigned char handle)
 {
@@ -51,6 +53,8 @@ void btlink_hciEvent(struct btlink_hci_event *ev)
     struct btlink_msg msg;
 
     chan = btlink_findChan(ev->handle);
+    if ((ev->type != 27 && ev->type != 28) || !sppch_inuse(ev->handle))
+        a2dp_dbg_conn("sppev", ev->type, ev->handle, ev->arg);
     StarRec_PAL_memset(&msg, 0, sizeof msg);
     switch (ev->type) {
     case 1:

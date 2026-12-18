@@ -4,6 +4,7 @@
 void internStarRec_PAL_free(void *p) __asm__("FUN_08047b30");
 void *StarRec_PAL_memmove(void *d, const void *s, int n) __asm__("FUN_08049340");
 
+unsigned history_remove_device(const char *addr);
 int bt_devRemove(const char *addr) __asm__("FUN_081e16a8");
 
 int bt_devRemove(const char *addr)
@@ -25,6 +26,7 @@ int bt_devRemove(const char *addr)
             bt_devs[i].list2 = 0;
             bt_devs[i].n2 = 0;
         }
+        history_remove_device(bt_devs[i].addr);
         bt_devCount--;
         if (i < bt_devCount)
             StarRec_PAL_memmove(&bt_devs[i], &bt_devs[i + 1], (bt_devCount - i) * sizeof(struct bt_device_entry));

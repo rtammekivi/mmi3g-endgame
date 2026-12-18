@@ -55,6 +55,7 @@ export __udivdi3_i4 08062e00 function 0
 export ClockTime_r 08068c30 function 0
 export _syspage_ptr 08092d9c object 4
 export open 08064540 function 0
+export lseek 080644c0 function 0
 export _Stderr 0808deac object 0
 export iofunc_write_verify 08068a40 function 0
 export resmgr_msgread 0806a740 function 0
@@ -81,6 +82,7 @@ export _ZTVN10__cxxabiv117__class_type_infoE 0808db7c object 0
 export _ZTVN10__cxxabiv120__si_class_type_infoE 0808dbb4 object 0
 export _ZTVN7Sensors10UbxCreatorE 08088f30 object 0
 export _ZN7Sensors10GpsUpdaterC1Ev 08056e80 function 0
+export _ZN7Sensors14AtmelGpsUpdate3runEv 08057820 function 0
 export _ZN7Sensors16GpsStreamDecoderC2Ev 08054c20 function 0
 export _Ctype 0808e220 object 0
 export _Fgpos 0806b8e0 function 0
@@ -117,10 +119,7 @@ export _auxv 08092da0 object 0
 export _pls 08092db8 object 0
 export _argc 08092de0 object 0
 export _emulator_callout 0808e270 object 0
-export _iofunc_lock 0807c700 function 0
-export _iofunc_lock_find 0807c760 function 0
 export _iofunc_sleepon_default 0808dd54 object 0
-export _iofunc_unlock_scoid 0807c300 function 0
 export _key_count 0808dc4c object 0
 export _key_destructor 0808dc50 object 0
 export _key_mutex 0808dc54 object 0
@@ -189,8 +188,6 @@ export div 0807e9c0 function 0
 export access 08064240 function 0
 export isatty 080643e0 function 0
 export strcmp 0806d780 function 0
-export _ZTVN7Sensors6UbxGpsE 08086158 object 0
-export _ZTIN7Sensors6UbxGpsE 08086178 object 0
 export sscanf 0806b680 function 0
 export strchr 0806d740 function 0
 export _Tzset 0807afe0 function 0
@@ -250,3 +247,5 @@ export __Bands 0808e1fc object 32
 export __nband 0808e21c object 4
 export _malloc_fill_area 08092d44 object 4
 export _amblksiz 0808df68 object 4
+export FlexGPS_DbgFd 08092c7c object 4
+export select 0806f1e0 function 0

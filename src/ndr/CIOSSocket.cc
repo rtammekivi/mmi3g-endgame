@@ -55,3 +55,27 @@ int CIOSSocket::isA(const void *type)
         return 1;
     return CIOSObject::isA(type);
 }
+
+void staticInit(int init, int prio) __asm__("FUN_080605d8");
+void globalInit() __asm__("FUN_08060654");
+void globalExit() __asm__("FUN_08060670");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        iosSocketType = newType();
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&iosSocketClass, "CIOSSocket");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&iosSocketClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

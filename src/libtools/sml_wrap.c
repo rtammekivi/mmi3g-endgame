@@ -113,3 +113,18 @@ int StarRecSML_GetColumnDefByName(SML *h, void *name, void *a, void *b)
         rc = sml_err(StarRecSCF_GetColumnDefinitionByName(h->scf, name, a, b));
     return rc;
 }
+
+int StarRecSML_GetSortedColumnCnt(SML *h, int *out)
+{
+    int rc = 0;
+    int cnt = 0;
+    if (h != 0 && out != 0) {
+        if (h->mode == 2)
+            cnt = h->sorted_cnt;
+        else
+            rc = 3;
+        *out = cnt;
+    } else
+        rc = 2;
+    return rc;
+}

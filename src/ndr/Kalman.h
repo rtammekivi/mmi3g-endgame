@@ -34,6 +34,22 @@ public:
     float mV[N];
 };
 
+template <int N> CKalman<N>::CKalman() : mP(), mPold(), mA(), mDx(), mQ()
+{
+    int i, j;
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+            mP[i][j] = 0.0f;
+            mPold[i][j] = 0.0f;
+            mA[i][j] = 0.0f;
+            mH[i][j] = 0.0f;
+        }
+        mDx[i] = 0.0f;
+        mQ[i] = 0.0f;
+        mV[i] = 0.0f;
+    }
+}
+
 template <int N> void CKalman<N>::PredictState()
 {
     memcpy(mPold, mP, sizeof(mPold));

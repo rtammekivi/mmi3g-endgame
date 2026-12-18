@@ -1,7 +1,7 @@
 #ifndef NAVLIBS_UTIL_PARSER_H
 #define NAVLIBS_UTIL_PARSER_H
 
-int strnicmp(const char *a, const char *b, int n) __asm__("FUN_0805ac00");
+int strnicmp(const char *a, const char *b, int n);
 
 class Parser {
 public:
@@ -23,9 +23,9 @@ public:
     char *quoted(char *dst, unsigned size);
     char *token(char *dst, unsigned size);
     int compare(const char *a, const char *b, int n);
-    char getChar() __asm__("FUN_08059de0");
-    char peekChar() __asm__("FUN_08059e80");
-    int expect(const char *s) __asm__("FUN_0805a420");
+    char getChar();
+    char peekChar();
+    int expect(const char *s);
     void setSkip(int skip) { m_skip = skip; }
 private:
     const char *m_buf;

@@ -1,10 +1,20 @@
-/* asmtree-syms: _ZTV9CGpsCheck=0x080950ac _ZN9CGpsCheckD1Ev=0x08079284 _ZN9CGpsCheckD0Ev=0x0807929c */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZTV9CGpsCheck=0x080950ac _ZN9CGpsCheckC1EP12CWheelSensor=0x080791c0 _ZN9CGpsCheckD1Ev=0x08079284 _ZN9CGpsCheckD0Ev=0x0807929c */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdlib.h>
 #include <string.h>
 #include "CIFFDataBlock.h"
 #include "GpsCheck.h"
 #include "SenTrace.h"
+#include "WheelSensor.h"
+
+void gpsWatchdog(const char *why) __asm__("FUN_0807d548");
+
+CGpsCheck::CGpsCheck(CWheelSensor *w)
+    : mValid(0), mCount(0), mUsed(0), mNew(0), mGps(), m1c4(0), mWheel(w), m1cc(0), mHeights(), mHeightCount(0),
+      mLastHeight(-250000), mJumps(0), mJumpHeight(0), mJumpEnd(0), mJumpTime(0), mJumpEndTime(0), m1f4(0), m1f8(0),
+      m1fc(0), m200(0), m204(), m23c(0), m240(0), m244(0), m248(0), m24c(0)
+{
+}
 
 CGpsCheck::~CGpsCheck()
 {
@@ -123,4 +133,121 @@ int CGpsCheck::Accuracy()
     if (a > 1000)
         return 1000;
     return a;
+}
+
+void CGpsCheck::Tick()
+{
+    if (mValid != 0 && senPhalanx->Time() - m1f8 > 500) {
+        Reset();
+        mValid = 0;
+        senTrace(senTracer(), 4, "GPS NO DATA!");
+    }
+    if (senPhalanx->Time() - m1f8 > 3000) {
+        if (m1f8 != 0 && m200 <= 2) {
+            gpsWatchdog("No-Data-GPS-Watchdog (or invalid height)");
+            m200++;
+        }
+        m1f8 = senPhalanx->Time();
+    } else if (senPhalanx->Time() - m1fc > 30000) {
+        gpsWatchdog("No-Fix-GPS-Watchdog");
+        m1fc = senPhalanx->Time();
+    }
+}
+
+struct GpsRaw {
+    char m00;
+    char mHour;
+    char mMinute;
+    char mSecond;
+    char mMsec10;
+    char mDay;
+    char mMonth;
+    char mYear;
+    long mLon;
+    long mLat;
+    long mHeight;
+    long m14;
+    short m18;
+    short mHeading;
+    short mSpeed;
+    short m1e;
+    long m20;
+    long m24;
+    long m28;
+    short m2c;
+    short m2e;
+    short m30;
+    unsigned char m32;
+    unsigned char m33;
+    short m34;
+    unsigned short mTime;
+};
+
+void CGpsCheck::Set1(GpsData *g)
+{
+    const GpsRaw *m = (const GpsRaw *)g;
+    m1f8 = senPhalanx->Time();
+    if (m200 > 0)
+        m200--;
+    mCount++;
+    m1f8 = m->mTime;
+    mNew = 1;
+    *(GpsRaw *)m204 = *m;
+    mValid = 0;
+    switch (m->m33 & 3) {
+    case 3:
+        mGps.m_x38 = m->mHeight;
+        mGps.m_x3c = m->m14;
+    case 2:
+        m1fc = senPhalanx->Time();
+        mGps.m_x34 = m->mLat * 10 / 6;
+        mGps.m_x30 = m->mLon * 10 / 6;
+        mGps.m_x48 = m->mHeading;
+        mGps.m_x40 = m->mSpeed * 1852 / 100;
+        mGps.m_x50 = m->m2c < 10 ? 10 : m->m2c;
+        mGps.m_x4c = m->m2e < 10 ? 10 : m->m2e;
+        mGps.m_x4e = m->m30 < 10 ? 10 : m->m30;
+    case 1:
+        mGps.m_timeQuality = m->mTime;
+        mGps.m_msec = m->mMsec10 * 10;
+        mGps.m_second = m->mSecond;
+        mGps.m_minute = m->mMinute;
+        mGps.m_hour = m->mHour;
+        mGps.m_x20 = m->mDay;
+        mGps.m_x1e = m->mMonth;
+        mGps.m_x1c = m->mYear + 2000;
+        mValid = 1;
+        mUsed = 0;
+        m1c4 = mWheel->mTime;
+    case 0:
+        mGps.m_x0 = m->m24;
+        mGps.m_x2e = (unsigned char)m->m28;
+        if ((m->m32 & 0xf0) == 0x10) {
+            int f = m->m33 & 3;
+            switch (f) {
+            case 1:
+                mGps.m_x8 = f;
+                break;
+            case 2:
+                mGps.m_x8 = f;
+                break;
+            case 3:
+                mGps.m_x8 = f;
+                break;
+            default:
+                mGps.m_x8 = 0;
+                break;
+            }
+        } else {
+            mGps.m_x8 = 0;
+        }
+    }
+    if (mValid != 0) {
+        CheckHeight();
+        CheckRanges();
+    }
+    UpdateTime();
+    if (senPhalanx->UseManufacturerCalib())
+        Reset();
+    senPhalanx->SetGps(&mGps);
 }

@@ -43,6 +43,7 @@ void meta_tag_add_int(struct meta_tags *t, const char *key, int value) __asm__("
 
 void a2dp_flush_request(void *c, int reason);
 void a2dp_play_request(void);
+void a2dp_status_wake(void);
 int wms_cmd_510(struct wms_filter *f) __asm__("FUN_080895a0");
 int wms_cmd_511(struct wms_filter *f) __asm__("FUN_08089660");
 int wms_cmd_50d(struct wms_filter *f) __asm__("FUN_08089720");
@@ -110,6 +111,8 @@ int wms_cmd_50d(struct wms_filter *f)
     a2dp_play_request();
     if (scanning)
         a2dp_flush_request(0, 6);
+    else
+        a2dp_status_wake();
     return 0;
 }
 

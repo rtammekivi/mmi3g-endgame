@@ -166,6 +166,11 @@ CContainer::CContainer(int id, const char *name, const char *b)
 {
 }
 
+TList<CIOSObject *> *CContainer::members()
+{
+    return &mMembers;
+}
+
 void CContainer::notifyMembers()
 {
     TList<CIOSObject *> *l = &mMembers;
@@ -182,4 +187,26 @@ CClassInfo::CClassInfo(const char *name)
 CClassInfo::~CClassInfo()
 {
     mName = 0;
+}
+
+void staticInit(int init, int prio) __asm__("FUN_08046594");
+void globalInit() __asm__("FUN_080467b0");
+void globalExit() __asm__("FUN_080467cc");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&containerClass, "CContainer");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&containerClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

@@ -10,6 +10,8 @@
 #: patch FUN_08222720
 081ff894 src/PSSBSSProcess/MediaRm_io_close_ocb.c
 #: patch FUN_081ff894
+081ff7f4 src/PSSBSSProcess/MediaRm_io_notify.c
+#: patch FUN_081ff7f4
 081ffa94 src/PSSBSSProcess/MediaRm_ResMgr_Init.c
 #: patch FUN_081ffa94
 08205b5c src/PSSBSSProcess/a2dp_audioOpen.c
@@ -30,6 +32,7 @@
 #: patch FUN_081ccab0
 082300b0 src/PSSBSSProcess/MediaRm_GcfMsgMgr_Event_ConnectionStateCB.c
 #: patch FUN_082300b0
+#: patch FUN_08230120
 081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
 #: patch FUN_081b304c
 081b06e0 src/PSSBSSProcess/BssGap_CallServiceRejectCB.c
@@ -55,3 +58,68 @@
 #: patch FUN_081dc940
 00000000 src/PSSBSSProcess/avrcp_keys.c
 00000000 src/PSSBSSProcess/avctp_idle.c
+082216f8 src/PSSBSSProcess/avctp_cmd.c
+#: patch FUN_082216f8
+0821ff54 src/PSSBSSProcess/avctp_vendor.c
+#: patch FUN_0821ff54
+00000000 src/PSSBSSProcess/avctp_txbuf.c
+081e10fc src/PSSBSSProcess/history_remove_entry.c
+#: patch FUN_081e10fc
+081e1010 src/PSSBSSProcess/history_add_entry.c
+#: patch FUN_081e1010
+081e1ef8 src/PSSBSSProcess/db_load.c
+#: patch FUN_081e1ef8
+08203000 src/PSSBSSProcess/a2dp_connConnect.c
+#: patch FUN_08203000
+08202f48 src/PSSBSSProcess/a2dp_connAbort.c
+#: patch FUN_08202f48
+08202fa4 src/PSSBSSProcess/a2dp_connDiscover.c
+#: patch FUN_08202fa4
+082030b0 src/PSSBSSProcess/a2dp_connSendMsg.c
+#: patch FUN_082030b0
+08203138 src/PSSBSSProcess/a2dp_connMediaMsg.c
+#: patch FUN_08203138
+082031c4 src/PSSBSSProcess/a2dp_connMediaAbort.c
+#: patch FUN_082031c4
+08203220 src/PSSBSSProcess/a2dp_connMediaDiscover.c
+#: patch FUN_08203220
+08203280 src/PSSBSSProcess/a2dp_connStart.c
+#: patch FUN_08203280
+082032e0 src/PSSBSSProcess/a2dp_connStartAccept.c
+#: patch FUN_082032e0
+08203358 src/PSSBSSProcess/a2dp_connStartReject.c
+#: patch FUN_08203358
+082033bc src/PSSBSSProcess/a2dp_connSuspend.c
+#: patch FUN_082033bc
+08203414 src/PSSBSSProcess/a2dp_connDisconnect.c
+#: patch FUN_08203414
+0820346c src/PSSBSSProcess/a2dp_connRelease.c
+#: patch FUN_0820346c
+08203520 src/PSSBSSProcess/a2dp_connReject.c
+#: patch FUN_08203520
+081d86c0 src/PSSBSSProcess/a2dp_findByAddr.c
+#: patch FUN_081d86c0
+081db52c src/PSSBSSProcess/avrcp_findAddr.c
+#: patch FUN_081db52c
+081daffc src/PSSBSSProcess/avrcp_ctInit.c
+#: patch FUN_081daffc
+081db12c src/PSSBSSProcess/avrcp_tgInit.c
+#: patch FUN_081db12c
+082099f8 src/PSSBSSProcess/avrcp_connConnect.c
+#: patch FUN_082099f8
+081e16a8 src/PSSBSSProcess/bt_devRemove.c
+#: patch FUN_081e16a8
+081b7210 src/PSSBSSProcess/BssHfp_Callback.c
+#: patch FUN_081b7210
+0814a7e8 src/PSSBSSProcess/sPCtrl_EvntHfpDisconnected.c
+#: patch FUN_0814a7e8
+081e92ac src/PSSBSSProcess/sppch_rfEvent.c
+#: patch FUN_081e92ac
+081d5074 src/PSSBSSProcess/btlink_hciEvent.c
+#: patch FUN_081d5074
+08215370 src/PSSBSSProcess/btp_linkEvent.c
+#: patch FUN_08215370
+#: word 083708c0 004e4f49
+#: word 08372988 004e4f49
+#: word 08374a7c 004e4f49
+#: word 08377ab0 004e4f49

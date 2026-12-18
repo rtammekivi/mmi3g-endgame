@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV10GyroKalman=0x08094a98 _ZN10GyroKalmanC1Ev=0x080744e0 _ZN7CKalmanILi6EEC2Ev=0x08074408 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <math.h>
 #include <stdlib.h>
 #include "../CIFFDataBlock.h"
@@ -48,27 +48,6 @@ int CWScaleCalib::Set(float wscale, float var, unsigned short quality, float var
         Init();
     }
     return ok;
-}
-
-void GyroKalman::UpdateBias(short temp)
-{
-    if (temp == 0)
-        return;
-    CISGyroBiasKalman *k = &mBiasKalman;
-    if (k->SetTemp(temp) && mWheelOk != 0 && k->mValid != 0) {
-        if (mBiasReset != 0) {
-            if (gUseTempCalib != 0)
-                mBias = k->mBias;
-        } else if (gUseTempCalib != 0 && k->IsValid()) {
-            if (mWheelOk != 0) {
-                MeasureBias(k->mBias, k->mP[0][0], 1);
-            } else {
-                mBias = k->mBias;
-                mBiasUsed = 1;
-            }
-        }
-    }
-    mBiasReset = 0;
 }
 
 CAccum CAccum::Add(const float *d)
@@ -259,31 +238,6 @@ int GyroKalman::Load(CIFFDataBlock *b)
     if (!mBiasKalman.Load(b))
         return 0;
     return 1;
-}
-
-void GyroKalman::CheckHeading(const char *where)
-{
-    float h = mHeading;
-    if (fabsf(h) > 1000000.0f) {
-        senTrace(senTracer(), 3, "mHeading too big %f (%s)", h, where ? where : "");
-        mReset |= 16;
-    } else {
-        int n = (int)(h * 0.15915494f);
-        if (h < 0.0f)
-            n--;
-        if (n != 0) {
-            if (n < -2 || n > 2) {
-                senTrace(senTracer(), 3, "mHeading %f unexpected: %d (%s)", h, n, where ? where : "");
-                mReset |= 16;
-            }
-            h -= n * 6.2831855f;
-        }
-        if (h >= 6.2831855f)
-            h -= 6.2831855f;
-        else if (h < 0.0f)
-            h += 6.2831855f;
-    }
-    mHeading = h;
 }
 
 static inline int GpsOnly()
@@ -707,4 +661,112 @@ void GyroKalman::GpsUpdate(CGpsCheck *g)
         SetBias(b0, b1, used);
     }
     mReset = 0;
+}
+
+int GyroKalman::StillCheck(int moving)
+{
+    if (moving != 0) {
+        if (m36c != 0) {
+            m36c = 0;
+            senTrace(senTracer(), 6, "Move no GAL off\n");
+        }
+        return moving;
+    }
+    if (StillGal() == 0) {
+        if (m36c == 0) {
+            m384 = 1;
+            m380++;
+            senTrace(senTracer(), 6, "Move no GAL (%d/%d)\n", m37c, m380);
+        }
+        m36c = mTick;
+    }
+    unsigned short t = m36c;
+    if (t != 0) {
+        moving = 1;
+        if ((unsigned short)(mTick - t) > 2000) {
+            senTrace(senTracer(), 6, "Move no GAL timeout\n");
+            m36c = 0;
+        }
+    }
+    return moving;
+}
+
+void GyroKalman::Print()
+{
+    if (!UseGps())
+        return;
+    char buf[250];
+    m440 = 0;
+    senTrace(senTracer(), 1,
+             "SOP CPGYRO3 FACTOR %e BIAS %e WSCALE %e POS %d.%d HEADING %d On %d OFF %d FERRY %d INIT %d %e %e INIT2 %e",
+             m39c, mBias, mWScale, (int)(mLat.Get() * 57.295776f * 100000.0f),
+             (int)(mLon.Get() * 57.295776f * 100000.0f), (int)(mHeading * 57.295776f * 10.0f), m43c, m440,
+             m44c != 0, mWCalib.mQuality, mWCalib.mVar, mWCalib.mWScale, mWCalib.mVar2);
+    buf[0] = 0;
+    for (int i = 0; i < 6; i++) {
+        int n = strlen(buf);
+        snprintf(buf + n, 250 - n, " %e", mP[i][i]);
+    }
+    senTrace(senTracer(), 1, "SOP CVGYRO3 %d %s", 6, buf);
+    mBiasKalman.Print();
+    senTrace(senTracer(), 2, "Standstills %d/%d", m37c, m380);
+}
+
+void GyroKalman::CheckGScale()
+{
+    CWScaleCalib *c = &mWCalib;
+    float *init = &c->mVar;
+    if (fabsf(m39c - *init) > c->mSigma && (mReset & 1) == 0) {
+        if (c->mQuality > 2) {
+            mReset |= 1;
+            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", m39c, *init,
+                     c->mSigma);
+        } else {
+            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", m39c,
+                     *init, c->mSigma, c->mQuality);
+            c->Init();
+            mBiasKalman.Reset();
+            mBiasReset = 1;
+        }
+    }
+}
+
+int GyroKalman::StillGal()
+{
+    if (mHistCount < gHistSize)
+        return 1;
+    int i = mHist36a;
+    int min = 999999;
+    int max = -999999;
+    float b = mHist[i].b;
+    unsigned short a = mHist[i].a;
+    i = (i + 1) % gHistSize;
+    for (int k = 1; k < mHistCount; k++) {
+        int d = (int)(mHist[i].b - b);
+        unsigned short dt = mHist[i].a - a;
+        if (abs(d) > 32767)
+            d = (short)d;
+        if (dt != 0) {
+            int r = d / dt;
+            if (r > max)
+                max = r;
+            if (r < min)
+                min = r;
+        }
+        b = mHist[i].b;
+        a = mHist[i].a;
+        i = (i + 1) % gHistSize;
+    }
+    if (max - min >= gSenCfg.mGalRange) {
+        senTrace(senTracer(), 6, "Move no GAL min:%d max:%d", min, max);
+        return 0;
+    }
+    if (mBiasUsed == 0)
+        return 1;
+    int cur = (int)(mBias * 5.0f / m39c);
+    if (abs(max - cur) > gSenCfg.mGalTol || abs(min - cur) > gSenCfg.mGalTol) {
+        senTrace(senTracer(), 6, "Move no GAL cur:%d min:%d max:%d", cur, min, max);
+        return 0;
+    }
+    return 1;
 }

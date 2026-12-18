@@ -42,7 +42,9 @@ for name in "${objects[@]}"; do
     case $name in @*) continue ;; esac
     flags=$(awk -v n="$name" '$1=="cflags" && $2==n {$1=$2=""; print}' "$root/layout/libhybrid.link")
     flags=${flags:--fPIC}
-    "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
+    cc=$gcc
+    case " $flags " in *" -gcc=3.4 "*) cc=$GCC_3_4_4/gcc; flags=${flags/-gcc=3.4/} ;; esac
+    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
         -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss $flags -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
     "${as[@]}" -o objs/$name.o objs/$name.s

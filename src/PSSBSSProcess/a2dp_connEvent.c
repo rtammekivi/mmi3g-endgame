@@ -110,6 +110,8 @@ char a2dp_mapReason(unsigned char reason) __asm__("FUN_081da374");
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx) __asm__("FUN_081da514");
 
+int a2dp_connectFailed = 0;
+
 #define STATUS(ev, evt) \
     { \
         int st = (ev)->status; \
@@ -198,6 +200,7 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
                 ntf.list = list;
                 e = &evt;
                 a2dpctrl_notify(&ntf);
+                ctx->state = 2;
                 evt.status = st;
                 evt.reason = -1;
                 evt.conn = ctx->id;
@@ -213,6 +216,7 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
                 ntf.list = list;
                 e = &evt;
                 a2dpctrl_notify(&ntf);
+                ctx->state = 0;
                 evt.status = 1;
                 evt.reason = a2dp_mapReason(ev->reason);
                 evt.conn = ctx->id;
@@ -258,7 +262,12 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
                 ntf.addr = ctx->addr;
                 ntf.list = list;
                 e = &evt;
-                a2dpctrl_notify(&ntf);
+                a2dp_dbg_conn("connfail", ctx->seid, ev->reason, ctx->type);
+                if (ctx->seid != 2) {
+                    a2dp_connectFailed = 1;
+                    a2dpctrl_notify(&ntf);
+                    a2dp_connectFailed = 0;
+                }
                 evt.status = 1;
                 evt.reason = a2dp_mapReason(ev->reason);
                 evt.conn = ctx->id;
@@ -333,6 +342,7 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
         ntf.list = list;
         a2dpctrl_notify(&ntf);
         ctx->state = 0;
+        ctx->addr[0] = 0;
         break;
     case 12:
     case 53:

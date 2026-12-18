@@ -11,4 +11,52 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - `.ctors`/`.dtors` (19 entries each) are link sections.
 - Imports in `.dynsym` without a relocation (over 50), `__sdivsi3_i4`, `strcat` and `__cxa_pure_virtual` were first
   seen ahead of their first remaining reference: `namepos` lines at the first unit.
+- Harman's C++ is GCC 3.4.4 `-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop` (frame pointer
+  kept), srv_drivehandler's flags; a source's `/* cflags: */` line overrides them. HB framework sources under
+  `src/MMI3GApplication/hb` port with only their addresses changed, minus the members dev-irc does not have.
+  `tools/ndrcheck.py --bin dev-irc <source>` is the compare loop.
+- The log template (`irc/GIrcLogs.h`, one entry struct per log type in `GIrcLogEntries.h`) is instantiated in
+  `GIrcLogs.cc`; the `add` members of eight types come from other units (`dev-ircQNX`, `GIrcSLogFilters`,
+  `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode` (log vtable slot 0)
+  is a specialization in `GIrcLogDecode.cc` (with `CGIrcLogEntryFields::set`, the 3-byte RU timer reader) or still
+  asm; `GIrcLogDecode.cc` declares the ones it defines `extern template` at its end. Decodes of slog records read the
+  time as a packed 2-aligned word and the source from `d_08074d28`. `0804e8a0` is the watchdog handler, not a
+  decode. A unit
+  that sees a derived entry's `operator=` inline calls the base one (`E0804801c` in `GIrcLogs.cc`).
+- The entries' `read`/`write`/`operator=` (a base call plus per-field stream calls or copies) are in
+  `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The stream
+  primitives they call are in `GIrcStream.cc`. The entry constructors and destructors are in
+  `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`. Their members are typed in `GIrcLogEntryStreams.cc`: a
+  byte buffer (`IrcBuffer`, assigned by `FUN_08068824`) and an older `CHBList<unsigned short>` (`operator[]` assert
+  line 353, `resize` 330), whose own members are still asm.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
+- `objend` lines list the functions that end an original object (zero fill after them).
+- HB framework code ports from srv_drivehandler, dev-mv2trace and MMI3GApplication (`src/dev-irc/hb/hb*`, `mmi*`).
+
+## Parked
+
+- `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
+  of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`
+  declares the two specializations so the template does not emit them.
+
+- `CGIrcLog<E08048364>::decode` (`FUN_0804f5ec`): the type and message after `strlen(data + 9)` are read from
+  `(n + data) + 10` and `(n + data) + 11`, each sum computed afresh; ours shares `data + n` and post-increments it.
+  `n + 10` with `data[n++]` comes closest (8 diffs: the `+1` lands on the shared sum); `p[n + 1]`, `&data[n + 11]`,
+  `data + n` locals, two `strlen` calls and keeping `data` or `data + n` live did not.
+
+- Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
+  in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,
+  `FUN_0806b270` with stack arguments) and the firmware fills its `bt.s` slot from the fallthrough (`mov #1,r5`, or
+  leaves a plain `bt`), where ours steals the fini part's `tst rI,rI` from the target: dbr predicted that branch
+  not taken. `bool`/`int` return or parameter types, default arguments and an `if (g == 0) goto` did not move it.
+
+- `HBHashTable::init` (`FUN_0806b790`, `hb/hbHashTable.cc`): `m_mask = size - 1; m_size = size; m_shrink = size >
+  0x400 ? size >> 1 : 0; m_grow = m_size * 2;` then `new HBHashNode[m_size]` and a `next = 0` loop to a hoisted end
+  differs only in `m_grow`'s copy: the firmware takes `mov r5,r1` (the parameter), ours the reloaded `m_size` in r8.
+  `size * 2`, `size << 1`, `2 * size`, a `grow` local, `if`/`else` and reordered stores reschedule the whole block.
+
+- `HBColorTable::read` (`FUN_0806ca3c`, next to `write`/`set` in `hb/hbColorTable.cc`): a `CHBTrace`, a
+  `V08076fb8 buf(n * 3 + 1)` filled by the source's third virtual, then `buf >> valid` and `buf >> r >> g >> b` per
+  entry into `set`, `hbLog` plus `trace.info`/`trace.error` on a size of 0 or a wrong size. The firmware keeps
+  `this` and `id` in r12/r13 and spills `n` (`mov.w @(32,r14)` for the `mulu.w`); ours spills `this` and `id`.
+  `int`/`unsigned`/`unsigned short` `n` and recomputing the size did not change the allocation.

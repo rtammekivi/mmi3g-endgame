@@ -201,6 +201,12 @@ CCommandProcessor::~CCommandProcessor()
 {
 }
 
+void CCommandProcessor::notify(CIOSObject *src, int arg)
+{
+    int ok = 1;
+    ok &= mSem.post();
+}
+
 int CCommandProcessor::processMonitorAlias(int *t)
 {
     CIOSObject *obj = rootObject()->member(t[2]);

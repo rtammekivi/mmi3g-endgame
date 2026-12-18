@@ -116,3 +116,25 @@ CIOSObject *CGyroDiagBD315::cast(const CClassInfo *info)
         return this;
     return CSeAct::cast(info);
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08068c6c");
+void globalInit() __asm__("FUN_08068cd4");
+void globalExit() __asm__("FUN_08068cf0");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&gyroDiagClass, "CGyroDiagBD315");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&gyroDiagClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

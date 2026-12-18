@@ -505,3 +505,29 @@ extern unsigned long mcNoFree __asm__("d_0809a44c");
 extern int mcNoFreeWarned __asm__("d_0809a450");
 char *mcGetBuffer(void) __asm__("FUN_0806e610");
 
+
+#include <sys/neutrino.h>
+#include <sys/syspage.h>
+
+extern struct qtime_entry *mcQtime __asm__("d_080a39fc");
+unsigned mcNow(void) __asm__("FUN_0806f120");
+
+unsigned mcNow(void)
+{
+    struct qtime_entry *q = mcQtime;
+    long long ns;
+    long long t;
+    if (q == 0) {
+        mcQtime = SYSPAGE_ENTRY(qtime);
+        q = mcQtime;
+    }
+    do
+        ns = q->nsec;
+    while (ns != q->nsec);
+    if (q->nsec_inc != 0)
+        if (ns != -1)
+            return ns / 1000000;
+    if (ClockTime_r(CLOCK_MONOTONIC, 0, (unsigned long long *)&t) != 0)
+        return 0;
+    return t / 1000000;
+}

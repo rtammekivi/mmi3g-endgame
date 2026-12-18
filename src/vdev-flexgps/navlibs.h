@@ -71,7 +71,7 @@ public:
     virtual const char *getName() = 0;
     virtual int getClass() = 0;
     virtual int getId() = 0;
-    virtual int vf5() __asm__("FUN_08054220");
+    virtual int vf5() { return 0; }
 
     char *toString(char *buf, int size, int verbose);
     const unsigned char *getData() { return m_data; }
@@ -196,9 +196,6 @@ public:
     static void tx();
     static void rx();
     static void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
-
-    static int (*s_rx)(const char *, int);
-    static int (*s_tx)(const char *, int);
 
 private:
     UbxMsgEntry *m_list;
@@ -343,7 +340,7 @@ public:
     void navSol(const UbxFrame *f);
     void navTimeutc(const UbxFrame *f);
     void navVelned(const UbxFrame *f);
-    void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
+    void navSvinfo(const UbxFrame *f);
     bool parseUbx(const UbxFrame *f, GpsData *out, int check);
     int median(int *a, int n);
     void parseResidualStats(Parser *p);
@@ -381,7 +378,7 @@ public:
     virtual int frameLengthOk();
     virtual void otherReceived(int reason, const unsigned char *data, unsigned int len);
 
-    void decode(unsigned char c) __asm__("FUN_08054680");
+    void decode(unsigned char c);
     int getPlainData(unsigned short *data);
     void setPlainMode(int on);
     void reset();

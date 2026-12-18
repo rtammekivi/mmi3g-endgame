@@ -48,6 +48,32 @@ static __inline__ int hgRoundOut(int v)
     return i;
 }
 
+static __inline__ unsigned short hgRoundOutW(int v)
+{
+    int i = (short)(v >> 16);
+
+    if ((unsigned short)v != 0) {
+        if (i < 0)
+            i--;
+        else
+            i++;
+    }
+    return i;
+}
+
+static __inline__ unsigned short hgRoundOutR3(int v)
+{
+    register int i __asm__("r3") = (short)(v >> 16);
+
+    if ((unsigned short)v != 0) {
+        if (i < 0)
+            i--;
+        else
+            i++;
+    }
+    return i;
+}
+
 HGFontManager *hgFontManagerCreate(void *ctx, int n, HWGPathList *paths)
 {
     HGFontManager *m = hgAlloc(ctx, 16, 0, 0, 0);
@@ -127,4 +153,23 @@ void hgFontGetMetrics(HGFontFace *f, int *m)
     m[4] = hgRoundOut(s[27]);
     m[5] = hgRoundOut(s[29]);
     m[6] = hgRoundOut(s[32]);
+}
+
+void hgFontGetMaxGlyph(HGFontFace *f, int *w, int *h)
+{
+    int *s = f->scaler;
+    register int *b __asm__("r1");
+    unsigned ww;
+    register unsigned hh __asm__("r2");
+
+    if (s[25] != 0) {
+        ww = hgRoundOutW(s[32]);
+        b = s + 16;
+    } else {
+        ww = hgRoundOutW(s[47]);
+        b = s + 31;
+    }
+    hh = hgRoundOutR3(b[11] - b[13]);
+    *w = ww;
+    *h = hh;
 }

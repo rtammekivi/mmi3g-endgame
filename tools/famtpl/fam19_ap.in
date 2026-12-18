@@ -1,0 +1,15 @@
+//@family 08294528
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct P19ap { const char *name; int key; };
+struct S19ap { P19ap *arr; unsigned int n; };
+//@shared-end
+extern const char d@@A@@[] __asm__("@@P0@@");
+const char *f@@A@@(const S19ap *s, int k) __asm__("FUN_@@A@@");
+const char *f@@A@@(const S19ap *s, int k)
+{
+    for (unsigned int i = 0; i < s->n; i++)
+        if (s->arr[i].key == k)
+            return s->arr[i].name;
+    return d@@A@@;
+}

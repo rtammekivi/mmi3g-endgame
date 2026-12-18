@@ -265,3 +265,25 @@ const char *CStorage::pathName(int id)
     }
     return storagePath;
 }
+
+void staticInit(int init, int prio) __asm__("FUN_080568d8");
+void globalInit() __asm__("FUN_08056940");
+void globalExit() __asm__("FUN_0805695c");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&storageQueueClass, "CStorageQueue");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&storageQueueClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

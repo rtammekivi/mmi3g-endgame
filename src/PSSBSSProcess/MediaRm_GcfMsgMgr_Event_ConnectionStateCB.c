@@ -5,7 +5,9 @@ struct MediaRm {
     int connectionState;
     int f21c;
     int mediaCommand;
-    char pad224[0x23c - 0x224];
+    char pad224[0x22c - 0x224];
+    void *dev;
+    char pad230[0x23c - 0x230];
     int f23c;
     int f240;
     char pad244[0x268 - 0x244];
@@ -33,8 +35,12 @@ extern const char msg_startupAborted[] __asm__("s_08399ed0");
 extern const char msg_mediaCommandAborted[] __asm__("s_08399f24");
 
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
+void MediaRm_EndParked(void *dev);
+void MediaRm_SetEnded(void *dev, int ended);
 void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok) __asm__("FUN_082300b0");
 void MediaRm_GcfMsgMgr_Event_MediaStateCB(void *arg, int ok) __asm__("FUN_08230120");
+void a2dp_absvol_phone(int state);
+void a2dp_absvol_stop(void);
 void MediaRm_GcfMsgMgr_Event_StartupCB(void *arg, int ok) __asm__("FUN_08230180");
 void MediaRm_GcfMsgMgr_Event_MediaCommandCB(void *arg, int ok) __asm__("FUN_082301e0");
 
@@ -53,6 +59,12 @@ void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok)
             evt->rm->f23c = evt->f8;
             evt->rm->f26c = evt->f10;
             a2dp_dbg_conn("connstate", evt->f4, evt->f10, up);
+            if (evt->f4 != 1) {
+                MediaRm_EndParked(evt->rm->dev);
+                a2dp_absvol_stop();
+            } else {
+                MediaRm_SetEnded(evt->rm->dev, 0);
+            }
             if (up)
                 evt->rm->valid = 0;
             MediaRm_ResMgr_StatusChange(evt->rm, up ? 1 | 16 : 1);
@@ -71,6 +83,7 @@ void MediaRm_GcfMsgMgr_Event_MediaStateCB(void *arg, int ok)
     if (evt->rm != 0) {
         if (ok == 1) {
             evt->rm->connectionState = evt->f4;
+            a2dp_absvol_phone(evt->f4);
             MediaRm_ResMgr_StatusChange(evt->rm, 2);
         } else
             CDispatcher_SendInfo2Router(evt->rm->owner, msg_mediaStateAborted);

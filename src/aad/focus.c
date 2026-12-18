@@ -54,22 +54,29 @@ static void set(int slot, int st)
 	f.state[slot] = st;
 }
 
-static int slot_of(int conn)
+static int sharer(int slot)
 {
 	int i;
 
 	for (i = 0; i < FOCUS_SLOTS; i++)
-		if (conn_of(i) == conn && conn > 0)
+		if (i != slot && conn_of(i) == conn_of(slot) && f.state[i] != S_IDLE)
 			return i;
 	return -1;
 }
 
 static void request(int slot)
 {
+	int other;
+
 	if (!conn_of(slot) || !f.hmi || !f.session)
 		return;
 	if (f.state[slot] != S_IDLE)
 		return;
+	other = sharer(slot);
+	if (other >= 0) {
+		set(slot, f.state[other]);
+		return;
+	}
 	out("AM R %d\n", conn_of(slot));
 	set(slot, S_REQUESTED);
 }
@@ -78,7 +85,7 @@ static void release(int slot)
 {
 	if (!conn_of(slot) || f.state[slot] == S_IDLE)
 		return;
-	if (f.hmi)
+	if (f.hmi && sharer(slot) < 0)
 		out("AM X %d\n", conn_of(slot));
 	set(slot, S_IDLE);
 }
@@ -143,7 +150,7 @@ void focus_active(int slot, int on)
 void focus_am(const char *line)
 {
 	char ev[16];
-	int conn = 0, arg = 0, n, slot;
+	int conn = 0, arg = 0, n, slot, fade = 0;
 
 	n = sscanf(line, "AM %15s %d %d", ev, &conn, &arg);
 	if (n < 2)
@@ -162,28 +169,32 @@ void focus_am(const char *line)
 		flush();
 		return;
 	}
-	slot = slot_of(conn);
-	if (slot < 0) {
+	if (conn <= 0) {
 		flush();
 		return;
 	}
-	if (!strcmp(ev, "START")) {
-		if (f.state[slot] != S_IDLE) {
-			out("AM F %d\n", conn);
-			set(slot, S_STARTED);
-		}
-	} else if (!strcmp(ev, "FADED")) {
-		if (f.state[slot] != S_IDLE)
-			set(slot, S_AUDIBLE);
-	} else if (!strcmp(ev, "PAUSE")) {
-		out("AM D %d\n", conn);
-		if (f.state[slot] != S_IDLE)
-			set(slot, S_PAUSED);
-	} else if (!strcmp(ev, "STOP") || !strcmp(ev, "ERROR")) {
-		out("AM D %d\n", conn);
-		if (f.state[slot] != S_IDLE)
-			set(slot, S_IDLE);
+	if (!strcmp(ev, "PAUSE") || !strcmp(ev, "STOP") || !strcmp(ev, "ERROR")) {
+		for (slot = 0; slot < FOCUS_SLOTS && conn_of(slot) != conn; slot++)
+			;
+		if (slot < FOCUS_SLOTS)
+			out("AM D %d\n", conn);
 	}
+	for (slot = 0; slot < FOCUS_SLOTS; slot++) {
+		if (conn_of(slot) != conn || f.state[slot] == S_IDLE)
+			continue;
+		if (!strcmp(ev, "START")) {
+			fade = 1;
+			set(slot, S_STARTED);
+		} else if (!strcmp(ev, "FADED")) {
+			set(slot, S_AUDIBLE);
+		} else if (!strcmp(ev, "PAUSE")) {
+			set(slot, S_PAUSED);
+		} else if (!strcmp(ev, "STOP") || !strcmp(ev, "ERROR")) {
+			set(slot, S_IDLE);
+		}
+	}
+	if (fade)
+		out("AM F %d\n", conn);
 	flush();
 }
 

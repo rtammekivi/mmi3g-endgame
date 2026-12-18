@@ -1,6 +1,13 @@
-unsigned fread(void *buf, unsigned size, unsigned n, void *fp);
+struct nv_file {
+    unsigned mode;
+    int handle;
+};
+
+int read(int fd, void *buf, unsigned n);
+int *__get_errno_ptr(void);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
+int nv_bt_src_stopping(void *dev);
 
 struct latm_bits {
     const unsigned char *p;
@@ -341,7 +348,28 @@ unsigned nv_bt_latm_depack(unsigned char *p, unsigned n)
     return 0;
 }
 
-int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
+static int latm_read_exact(void *src, void *fp, unsigned char *dst, unsigned n)
+{
+    struct nv_file *f = fp;
+    unsigned got = 0;
+    while (got < n) {
+        int k;
+        if (nv_bt_src_stopping(src))
+            return 0;
+        k = read(f->handle, dst + got, n - got);
+        if (k < 0) {
+            if (*__get_errno_ptr() == 4 && !nv_bt_src_stopping(src))
+                continue;
+            return 0;
+        }
+        if (k == 0)
+            return 0;
+        got += (unsigned)k;
+    }
+    return 1;
+}
+
+int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len)
 {
     unsigned char hdr[2];
     unsigned n, au, mark, have = 0;
@@ -349,7 +377,7 @@ int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
         return 0x8000000a;
     *len = 0;
     for (;;) {
-        if (fread(hdr, 1, 2, fp) != 2)
+        if (!latm_read_exact(src, fp, hdr, 2))
             return 0;
         n = (hdr[0] & 0x7f) << 8 | hdr[1];
         mark = hdr[0] & 0x80;
@@ -358,13 +386,13 @@ int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
             have = 0;
             while (n) {
                 unsigned k = n < cap ? n : cap;
-                if (fread(buf, 1, k, fp) != k)
+                if (!latm_read_exact(src, fp, buf, k))
                     return 0;
                 n -= k;
             }
             continue;
         }
-        if (n && fread(buf + have, 1, n, fp) != n)
+        if (n && !latm_read_exact(src, fp, buf + have, n))
             return 0;
         have += n;
         if (!have || (!mark && !latm_complete(buf, have)))

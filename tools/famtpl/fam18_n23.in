@@ -1,0 +1,13 @@
+//@family 08daf120
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void base@@A@@(char *) __asm__("@@P0@@");
+int newa@@A@@(int) __asm__("@@P1@@");
+int fill@@A@@(char *, int, int) __asm__("@@P2@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    base@@A@@(self);
+    int n = newa@@A@@(*(int *)(self + 4) << @@I8@@);
+    *(int *)(self + 8) = n;
+    fill@@A@@(self + @@I15@@, @@I16@@, @@I18@@);
+}

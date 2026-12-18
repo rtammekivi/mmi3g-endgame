@@ -608,3 +608,28 @@ double CValue::asDouble()
     }
     return d;
 }
+
+void valueInit(CValue *v) __asm__("FUN_08048910");
+void valueExit(CValue *v) __asm__("FUN_08046a20");
+
+void staticInit(int init, int prio) __asm__("FUN_08048948");
+void globalInit() __asm__("FUN_080489a8");
+void globalExit() __asm__("FUN_080489c4");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        valueInit(&invalidValue);
+    if (int c = (prio == 0xffff) & (init == 0))
+        valueExit(&invalidValue);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

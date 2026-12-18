@@ -312,9 +312,16 @@ static __inline__ int a2dp_writeConnect(struct a2dp_wmsg *msg, struct a2dp_ref *
             dev->resp = msg->resp;
             s->active = dev;
             dev->slot = s;
-            StarRec_PAL_memcpy(dev->addr, msg->str, StarRec_PAL_strlen(msg->str));
+            {
+                unsigned int n = StarRec_PAL_strlen(msg->str);
+                if (n >= sizeof(dev->addr))
+                    n = sizeof(dev->addr) - 1;
+                StarRec_PAL_memcpy(dev->addr, msg->str, n);
+                dev->addr[n] = 0;
+            }
             r = a2dp_connConnect(dev->conn, msg->str, msg->name);
             if (r != 0) {
+                dev->addr[0] = 0;
                 ev.type = 4;
                 ev.status = 1;
                 ev.resp = msg->resp;
@@ -843,6 +850,8 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
 {
     struct a2dp_ref *ref;
     int ret = -1;
+    int type;
+    int idx;
 
     if (h == 0)
         return -1;
@@ -851,7 +860,9 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
     if (a2dp_srcActive == 0 && a2dp_sinkActive == 0)
         return -1;
     ref = h->handler;
-    switch (msg->type) {
+    type = msg->type;
+    idx = ref->idx;
+    switch (type) {
     case 0:
         ret = a2dp_writeAbortAddr(ref, msg);
         break;
@@ -904,6 +915,6 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
         ret = -1;
         break;
     }
-    a2dp_dbg_conn("swrite", msg->type, ref->idx, ret);
+    a2dp_dbg_conn("swrite", type, idx, ret);
     return ret;
 }

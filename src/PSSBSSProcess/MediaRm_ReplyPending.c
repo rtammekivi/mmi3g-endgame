@@ -136,6 +136,17 @@ void a2dp_dbg_gap(const char *tag, int code, int handle, const char *service)
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
 
+void a2dp_dbg_hist(const char *addr, const char *service, int exact, unsigned removed)
+{
+    char line[128];
+    int len;
+
+    if (!a2dp_dbg_on())
+        return;
+    len = sprintf(line, "t=%d histrm %.17s \"%.32s\" %d %u\n", time(0), addr, service, exact, removed);
+    a2dp_dbg_write(line, len > 0 ? len : 0);
+}
+
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 {
     int n;
@@ -160,6 +171,15 @@ int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *l
     else
         d->direct++;
     return a2dp_dbg_line(dev, d, line);
+}
+
+void a2dp_dbg_eof(struct MediaRm_dev *dev, int parked, int pid, int tid)
+{
+    struct MediaRm_ext *d = MediaRm_Ext(dev);
+
+    if (d != 0)
+        d->eof++;
+    a2dp_dbg_conn("eof", parked, pid, tid);
 }
 
 void MediaRm_ReplyPending(struct MediaRm_dev *dev)

@@ -18,7 +18,6 @@ struct feed_ocb;
 #include "feedrm.h"
 #include "usb.h"
 
-#define TICK_MS 10
 #define LOG_OPS 16
 #define LIVE_READS 64
 #define DSP_AU_BYTES 48
@@ -39,6 +38,8 @@ struct feed_ocb {
 
 static struct {
 	pthread_mutex_t lock;
+	pthread_cond_t cond;
+	uint64_t next_wake;
 	struct feed f;
 	struct feed_ocb *ocbs;
 	int ids;
@@ -52,6 +53,7 @@ static struct {
 	int rid;
 	int lost;
 	int closing;
+	void (*wake)(void);
 } rm;
 
 static uint64_t now_ms(void)
@@ -96,17 +98,18 @@ static void ocb_free(IOFUNC_OCB_T *o)
 	free(o);
 }
 
-static void serve(struct feed_ocb *o, uint64_t ms)
+static int serve(struct feed_ocb *o, uint64_t ms)
 {
 	struct feed_iov fi[FEED_IOV];
 	iov_t iov[FEED_IOV];
 	struct feed_reader b = o->r;
+	int had_idr = rm.f.want_idr;
 	long n;
 	int i, k;
 
 	n = feed_read(&rm.f, &o->r, o->pos, o->want, ms, fi, &k);
 	if (n == FEED_WAIT)
-		return;
+		return !had_idr && rm.f.want_idr;
 	if (!o->reads || (size_t)n < o->want || b.resyncs != o->r.resyncs || b.overruns != o->r.overruns ||
 	    b.jumps != o->r.jumps || b.switches != o->r.switches || b.fars != o->r.fars)
 		logmsg("feed %d: read %u at %lld want %u -> %ld (sync %u overrun %u jump %u switch %u far %u pad %u)",
@@ -120,6 +123,7 @@ static void serve(struct feed_ocb *o, uint64_t ms)
 	o->bytes += n;
 	o->reads++;
 	o->rcvid = -1;
+	return !had_idr && rm.f.want_idr;
 }
 
 static unsigned release_all(void)
@@ -138,14 +142,35 @@ static unsigned release_all(void)
 	return n;
 }
 
-static void serve_all(void)
+static uint64_t next_due(void)
+{
+	struct feed_ocb *o;
+	uint64_t due = 0;
+
+	for (o = rm.ocbs; o; o = o->next)
+		if (o->rcvid != -1 && o->r.due_ms && (!due || o->r.due_ms < due))
+			due = o->r.due_ms;
+	return due;
+}
+
+static void wake_tick(void)
+{
+	uint64_t due = next_due();
+
+	if (due && (!rm.next_wake || due < rm.next_wake))
+		pthread_cond_signal(&rm.cond);
+}
+
+static int serve_all(void)
 {
 	struct feed_ocb *o;
 	uint64_t ms = now_ms();
+	int woke = 0;
 
 	for (o = rm.ocbs; o; o = o->next)
 		if (o->rcvid != -1)
-			serve(o, ms);
+			woke |= serve(o, ms);
+	return woke;
 }
 
 static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
@@ -159,7 +184,7 @@ static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handl
 
 static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
-	int nonblock;
+	int nonblock, woke;
 
 	if (!(o->o.ioflag & _IO_FLAG_RD))
 		return EBADF;
@@ -174,12 +199,16 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 	}
 	o->rcvid = ctp->rcvid;
 	o->want = msg->i.nbytes;
-	serve(o, now_ms());
+	woke = serve(o, now_ms());
 	if (o->rcvid != -1 && nonblock) {
 		MsgError(o->rcvid, EAGAIN);
 		o->rcvid = -1;
+	} else if (o->rcvid != -1 && o->r.due_ms) {
+		wake_tick();
 	}
 	pthread_mutex_unlock(&rm.lock);
+	if (woke && rm.wake)
+		rm.wake();
 	return _RESMGR_NOREPLY;
 }
 
@@ -229,17 +258,23 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 
 static int do_close(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *o)
 {
+	int lost = 0;
+
 	pthread_mutex_lock(&rm.lock);
 	if (o->rcvid != -1) {
 		MsgReply(o->rcvid, 0, NULL, 0);
 		o->rcvid = -1;
 	}
-	if (o->reads >= LIVE_READS && rm.f.active && !o->eof && !rm.closing)
+	if (o->reads >= LIVE_READS && rm.f.active && !o->eof && !rm.closing) {
 		rm.lost = 1;
+		lost = 1;
+	}
 	logmsg("feed %d: close at %lld, %u reads, %llu bytes, sync %u overrun %u jump %u switch %u far %u pad %u",
 	       o->id, (long long)o->pos, o->reads, o->bytes, o->r.resyncs, o->r.overruns, o->r.jumps,
 	       o->r.switches, o->r.fars, o->r.pads);
 	pthread_mutex_unlock(&rm.lock);
+	if (lost && rm.wake)
+		rm.wake();
 	return iofunc_close_ocb_default(ctp, reserved, &o->o);
 }
 
@@ -259,11 +294,29 @@ static void *dispatch_thread(void *arg)
 static void *tick_thread(void *arg)
 {
 	(void)arg;
+	pthread_mutex_lock(&rm.lock);
 	for (;;) {
-		delay(TICK_MS);
-		pthread_mutex_lock(&rm.lock);
-		serve_all();
-		pthread_mutex_unlock(&rm.lock);
+		uint64_t due = next_due(), now;
+
+		if (!due) {
+			pthread_cond_wait(&rm.cond, &rm.lock);
+			continue;
+		}
+		now = now_ms();
+		if (due > now) {
+			struct timespec ts;
+
+			ts.tv_sec = (time_t)(due / 1000);
+			ts.tv_nsec = (long)((due % 1000) * 1000000ULL);
+			rm.next_wake = due;
+			pthread_cond_timedwait(&rm.cond, &rm.lock, &ts);
+			rm.next_wake = 0;
+		}
+		if (serve_all() && rm.wake) {
+			pthread_mutex_unlock(&rm.lock);
+			rm.wake();
+			pthread_mutex_lock(&rm.lock);
+		}
 	}
 	return NULL;
 }
@@ -272,9 +325,14 @@ int feedrm_start(const char *path, long long size, unsigned pad_ms)
 {
 	resmgr_attr_t rattr;
 	dispatch_context_t *ctp;
+	pthread_condattr_t ca;
 	pthread_t t;
 
 	pthread_mutex_init(&rm.lock, NULL);
+	pthread_condattr_init(&ca);
+	pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
+	pthread_cond_init(&rm.cond, &ca);
+	pthread_condattr_destroy(&ca);
 	if (feed_init(&rm.f, FEED_RING) < 0)
 		return -1;
 	rm.f.pad_ms = pad_ms;
@@ -319,6 +377,7 @@ void feedrm_put(const uint8_t *p, size_t n)
 	pthread_mutex_lock(&rm.lock);
 	feed_put(&rm.f, p, n, now_ms());
 	serve_all();
+	wake_tick();
 	pthread_mutex_unlock(&rm.lock);
 }
 
@@ -384,6 +443,11 @@ void feedrm_set_jump(unsigned ms)
 	pthread_mutex_lock(&rm.lock);
 	rm.f.lag_ms = ms;
 	pthread_mutex_unlock(&rm.lock);
+}
+
+void feedrm_set_wake(void (*fn)(void))
+{
+	rm.wake = fn;
 }
 
 int feedrm_take_lost(void)
