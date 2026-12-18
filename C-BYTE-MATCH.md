@@ -2907,6 +2907,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Block-local zero in the first callee-saved register**: a call-crossing `mov #0` that local-alloc puts in r8,
   ahead of the global pointer the original keeps there, moves out of the way with the pointer pinned:
   `register MsgQueue *q __asm__ ("r8");` (`MsgQueue_DeInit`).
+- **Pointer tested in `r4`, copied to a callee-saved register after the test**: `mov.l @r4,r4; tst r4,r4; bt fail;
+  mov r4,r8` with the next load still through `r4` (`mov.l @(20,r4),r4` in the call's slot), where ours loads straight
+  into `r8`, is a hard-register local assigned in the guard and a plain copy in the next test:
+  `register T *t __asm__ ("r4"); ... else if ((t = *pp) == NULL) ... else if (s = t, f(t->m) != 0)`, `s` after the
+  call. An `asm` barrier on `t` instead gives the copy but cse rewrites the `r4` load to the copy (libscp_core
+  `IS*_DeInit`, `CDChannel_Send*2Router`, five parked rounds).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
@@ -5931,6 +5937,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `StarRec_LL_*`), while the or-form is `StarRec_DynArray_Get`'s plain `||`: try both; a test through memory
   (`*out != NULL`) never folds. A `mov rX,r3` in the `bt.s` slot of a
   data compare, with r3 the result, is `if (n->data == data) res = n; else ...`, not `res = n` before an `!=` test.
+- **`mov #-1,r3; negc r3,r1; tst r1,r1` for a single null test** (the `-1` then reused by the stores) is the test
+  of a flag local, `int ok = h != 0; if (ok) {...}`; a plain `if (h != 0)` gives `tst r4,r4` (libtools
+  `StarRec_CC_ChannelConfig_Normal`). A run of constant stores to one struct scheduled out of field order matched
+  written in the firmware's store order.
+- **A nested `switch` that keeps one register or block order wrong**: sweep the permutations of its case blocks (and
+  `default` first or last) before touching registers; a function parked for a register swap matched with
+  `case 1` written ahead of `case 4` in the outer switch (libtools `StarRec_IoFormatWriteBOM`, `HaveBOM`).
 - **Two callee-saved locals that swap numbers in a function that is otherwise identical**: pin the one that should take
   the lower number with `register int rc __asm__("r9") = 0;` (libtools `FUN_0001d5a4`: status r9, direction r10;
   declaration order did not move them). A `switch` with `default:` first against last swaps which case block follows
