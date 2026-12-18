@@ -3306,7 +3306,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   temps sit above every declared local and are reached with `mov #64,rN; add r14,rN` where a local is reached
   with `mov r14,rN; add #64,rN` (also the return-value slot, and a `register` local). `p[-6].f` keeps its `add
   #-24` before `@(4,rN)`, and `p->f = v = 0` loads `p` before the store to `v` and reloads the constant.
-  `tools/o0lift.py` does all of this.
+  A load copied to a second register (`mov.l @r2,r1; mov r1,r3; add #1,r1; mov.l r1,@r2`) whose copy is stored
+  later is a post-increment `*q = v++`; `add #8; mov.l @(4,rN)` is `*(int *)(x + 8 + 4)` on an `int` sum (a
+  pointer-typed `x` folds both into `@(12,rN)`). `return c ? x : k;` writes the arms to a temp after the
+  return-value slot (a constant arm through `r3`) and copies it over; `if (c) v = x; else v = k; return v;` puts
+  `v` among the locals. `tools/o0lift.py` does all of this but the `return c ? x : k` temp.
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
