@@ -39,7 +39,7 @@ def parse(a):
         if m:
             ks.append(int(m.group(1)))
     uniq = lambda l: list(dict.fromkeys(l))
-    return ins, uniq(offs), uniq(ks)
+    return ins, uniq(offs), uniq(ks), re.findall(r'\.u?a?long (FUN_[0-9a-f]{8})', t)
 
 
 def width_types(ins):
@@ -53,8 +53,11 @@ def width_types(ins):
     return ts
 
 
-def templates(ins, O, K):
+def templates(ins, O, K, P):
     out = []
+    if len(ins) == 8 and ins[6].startswith('jmp') and len(P) == 1:
+        out.append('int NAME(int a, int b, int c, int d) { return %s(a, b, c, d); }' % P[0])
+        out.append('void NAME(int a, int b, int c, int d) { %s(a, b, c, d); }' % P[0])
     Ks = K + [k for k in (0, 1) if k not in K]
     T = width_types(ins)
     nofs = O or [0]
@@ -78,6 +81,9 @@ def templates(ins, O, K):
                         'int NAME(void *p, %(t)s *v) { int r = %(k1)d; if (p == 0 || v == 0) r = %(k0)d; else *v = F(p, %(o)d, %(t)s); return r; }',
                         'int NAME(void *p, %(t)s *v) { int r = %(k0)d; if (p != 0) { *v = F(p, %(o)d, %(t)s); r = %(k1)d; } return r; }',
                         'int NAME(void *p, %(t)s *v) { int r = %(k1)d; if (p == 0) r = %(k0)d; else *v = F(p, %(o)d, %(t)s); return r; }',
+                        'int NAME(void *p, %(t)s *v) { int r; if (p == 0 || v == 0) r = %(k0)d; else { *v = F(p, %(o)d, %(t)s); r = %(k1)d; } return r; }',
+                        'int NAME(void *p, %(t)s *v) { int r; if (p == 0) r = %(k0)d; else { *v = F(p, %(o)d, %(t)s); r = %(k1)d; } return r; }',
+                        'int NAME(void *p, %(t)s v) { int r; if (p == 0) r = %(k0)d; else { F(p, %(o)d, %(t)s) = v; r = %(k1)d; } return r; }',
                         'int NAME(void *p, %(t)s v) { int r = %(k1)d; if (p == 0) r = %(k0)d; else { F(p, %(o)d, %(t)s) = v; } return r; }',
                         'int NAME(int x, void *p, %(t)s v) { int r = %(k1)d; if (p == 0 || x == 0) r = %(k0)d; else F(p, %(o)d, %(t)s) = v; return r; }',
                         'int NAME(void *p, %(t)s v) { int r = %(k1)d; if (p == 0 || v == 0) r = %(k0)d; else F(p, %(o)d, %(t)s) = v; return r; }',
@@ -98,6 +104,8 @@ def search(addrs, work):
         path = '%s/accessorgen_%d.c' % (work, os.getpid())
         with open(path, 'w') as f:
             f.write(HEAD)
+            for c in sorted(set(x for _, body in chunk for x in re.findall(r'\b(FUN_[0-9a-f]{8})\(', body))):
+                f.write('int %s();\n' % c)
             for name, body in chunk:
                 f.write(body.split('{')[0].replace('NAME', 'f_' + name) + ' __asm__("%s");\n' % name)
                 f.write(body.replace('NAME', 'f_' + name) + '\n')
@@ -107,8 +115,8 @@ def search(addrs, work):
         chunk.clear()
 
     for a in addrs:
-        ins, O, K = parse(a)
-        for i, body in enumerate(templates(ins, O, K)):
+        ins, O, K, P = parse(a)
+        for i, body in enumerate(templates(ins, O, K, P)):
             name = 'FUN_%s__%d' % (a, i)
             srcs[name] = body
             chunk.append((name, body))
@@ -209,7 +217,9 @@ def fmt_stmt(st, ind):
         return out
     m2 = re.search(r';\s*else\s+', rest)
     if m2:
-        a, b = rest[:m2.start() + 1], rest[m2.end():]
+        a, b = rest[:m2.start() + 1], rest[m2.end():].strip()
+        if b.startswith('{'):
+            return [head + ' {'] + fmt_stmt(a, ind + 4) + [p + '} else {'] + fmt_block(b[1:-1], ind + 4) + [p + '}']
         return [head] + fmt_stmt(a, ind + 4) + [p + 'else'] + fmt_stmt(b, ind + 4)
     return [head] + fmt_stmt(rest, ind + 4)
 
@@ -219,7 +229,28 @@ def pretty(fn):
     return fn[:i].strip() + '\n{\n' + '\n'.join(fmt_block(fn[i + 1:fn.rindex('}')], 4)) + '\n}\n'
 
 
+def callee_names():
+    names = {}
+    for l in open('layout/SSSProcess.link'):
+        p = l.split()
+        if len(p) == 3 and p[0] == 'import':
+            names['FUN_' + p[2]] = p[1]
+    for f in glob.glob('src/SSSProcess/*.c') + glob.glob('src/SSSProcess/*/*.c'):
+        for n, a in re.findall(r'\b(\w+)\([^;]*\) __asm__\("(FUN_[0-9a-f]{8})"\)', open(f).read()):
+            names.setdefault(a, n)
+    return names
+
+
+CALLEES = {}
+
+
 def fname(t, body):
+    m = re.search(r'return (FUN_[0-9a-f]{8})\(|\{ (FUN_[0-9a-f]{8})\(', body)
+    if m:
+        if not CALLEES:
+            CALLEES.update(callee_names())
+        c = m.group(1) or m.group(2)
+        return t + '_' + re.sub(r'^(intern)?StarRec_PAL_', '', CALLEES.get(c, 'Wrap'))
     if body.startswith('int NAME(void) { return'):
         return t + '_Return' + re.search(r'return (-?\d+)', body).group(1).replace('-', 'M')
     if body.startswith('void NAME(void) {'):
@@ -256,7 +287,7 @@ def write(found, topic, outdir):
             n = base = fname(t, b)
             k = 2
             while n in used:
-                n = '%s%d' % (base, k)
+                n = '%s%s%d' % (base, '_' if base[-1].isdigit() else '', k)
                 k += 1
             used.add(n)
             for o, ty in re.findall(r'F\(p, (\d+), ([^)]+)\)', b):
@@ -264,6 +295,9 @@ def write(found, topic, outdir):
             fns.append((a, n, b))
         st = t + 'Data'
         out = '/* asmtree-cflags: %s */\n' % FLAGS
+        calls = sorted(set(c for _, _, b in fns for c in re.findall(r'\b(FUN_[0-9a-f]{8})\(', b)))
+        if calls:
+            out += '\n' + ''.join('int %s();\n' % c for c in calls)
         if fields:
             out += '\nstruct %s {\n' % st
             pos = 0
