@@ -1621,6 +1621,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r12,@g`): `int v = a == CHBString(x) || a == CHBString(y); if (v) g = 1; else g = 0;`. The assignment form stores
   before the cleanups, `if (a == ... || ...)` keeps the condition as a `bool` in the frame, and only the
   declaration gives the conditional-cleanup flags of the later operands alone (dev-irc `CGIrcLog::read`).
+- **Adjacent fields loaded from separate address registers** (`mov r8,r1; add #10,r1; mov.w @r1,r5`, then `add
+  #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
+  `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
+  `GIrcLogEntryStreams.cc`).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
