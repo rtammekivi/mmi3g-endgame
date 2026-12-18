@@ -38,3 +38,7 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   at the top and reloads `&count` every pass (`for (;;) { if (i >= count) break; ... }`, `while (1)`, a `goto` loop),
   or rotates the loop and hoists it (`for`/`while`). Tried `int`/`unsigned` index and count, a `volatile` count,
   a local count copy, the index declared in the block, and the file flags.
+- `FUN_08043698` (getopt loop counting `-v` into the verbose byte): the firmware enters the `optind < argc` loop
+  with a `bra` to its test at the bottom and keeps `&verbose`/`&optind` hoisted in `r9`/`r11`; ours copies the
+  test ahead of the loop (`while`, `for`, C or C++), and a `goto test` loop drops the hoisting. Tried `c` declared
+  outside, a `switch`, `continue`s, a `volatile optind`, the inner loop as `while (c != -1)`.
