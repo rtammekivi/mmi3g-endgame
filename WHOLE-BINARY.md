@@ -5785,3 +5785,8 @@ falls into the image into a symbol, constants included. So a changed binary is n
   `.eh_frame` and LSDAs are dropped: no exception may pass through a moved function.
 - `tools/pack_fw.sh` takes `efs+:<path>=<file>` for a file the stock efs-system does not have, and `FW_EXTRA`
   in a `build.mk` adds entries to `make fw`.
+
+- A lifter that compares its compile with the whole firmware section misses every function followed by padding
+  words: compare the start only (`got == want[:len(got)]`, `clscheck.py`) and let the full verify catch the rest.
+  Before building, check that every callee of a lifted function is a function start: a call into the middle of
+  another unit (a second entry point) stops the link with "is not in a unit".
