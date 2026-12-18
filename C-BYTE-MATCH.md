@@ -6122,6 +6122,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   call address first, and twenty more functions of the same object matched on the first draft. When one scheduling
   order resists every source change, compile the draft with the other compilers before tuning (the `.comment`
   version is a hint even where most objects match another).
+- **An instruction the original places between two independent products** (`mul.l r4,r7; sts macl,r2; neg r0,r3;
+  mul.l r5,r7`, ours `neg` after the second `mul.l`): declare it as a pinned local between the two products,
+  `register int a __asm__("r2") = r * x; register int n __asm__("r3") = -s; int b = r * y;` and use `a >> -n`
+  (libhybrid `vgiNormalize`).
 - **PIC `bsrf` call address in the wrong register** (`mov.l pool,r2; bsrf r2` where ours takes `r1`): the register
   follows the callee's return mode, `void` gives `r0`, `int` `r1`, `long long` `r2` (libhybrid `hgFontRunWith`, whose
   interpreter returns `long long`; its caller `hgFontRunLocal` returns that on). When only one call site needs another

@@ -183,6 +183,10 @@ generated from the firmware file.
   table's finish and flush), `vgbounds.c`, `vgpaintinit.c`, `vgpaintopaque.c`, `vgpendingflush.c`, `vgstatesetup.c`,
   `vgstatecreate.c`, `vgchainops.c`, `vgtargetcall.c`, `vgtargetcheck.c`, `vgfill.c`, and `hgeglbindvg.c`,
   `hgeglpost.c` in the EGL block.
+- `vgnormalize.c` (`0x2e9b0`-`0x2eaf0`) is `vgiNormalize` (unit vector as an 8-byte struct over the table at
+  `0x496d8`) and `vgiInvLength` (the length's reciprocal of a by-value `{x, y, e}`, table `0x497f8`). The result
+  pair is built in a block-scope struct copied out; the first product is pinned to `r2` and the negated shift to
+  `r3`, declared between the two products as the original schedules it; `vgiInvLength` keeps `r` pinned to `r7`.
 - `vgmappoint.c` (`0x3cc84`-`0x3ccf0`) is `vgiMapPoint`: the bounds test is two `vgiInRange` inlines, the shift
   difference is computed in a block with its own pointers and the first load pinned to `r2`, and the shift right
   is assigned inside the first store (`>> (k = ...)`). `vgfont.c` starts at `vgiFontCreate` (`0x431d4`), whose
@@ -241,10 +245,7 @@ spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x
 
 Parked in the fifth pass:
 
-- `0x2e9b0` (`vgiNormalize`, unit vector as an 8-byte struct): everything matches but the two products, the original
-  reads `mul.l r4,r7; sts macl,r2; neg r0,r3; mul.l r5,r7`, ours `sts macl,r3` and the `neg` after the second `mul.l`.
-  `0x2ea4c` (same with the exponent passed in a third word): the original keeps the squared length in `r6`, ours `r7`.
-  `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
+- `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
 - `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
 - `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
   start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the
