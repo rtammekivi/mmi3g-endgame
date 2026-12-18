@@ -1,0 +1,16 @@
+//@family 082575bc
+//@head -fno-omit-frame-pointer
+extern const char a@@A@@[] __asm__("@@P0@@");
+extern const char b@@A@@[] __asm__("@@P1@@");
+extern const char c@@A@@[] __asm__("@@P2@@");
+extern const char d@@A@@[] __asm__("@@P3@@");
+const char *f@@A@@(int v) __asm__("FUN_@@A@@");
+const char *f@@A@@(int v)
+{
+    switch (v) {
+    case 0: return b@@A@@;
+    case @@I3@@: return a@@A@@;
+    case @@I10@@: return c@@A@@;
+    }
+    return d@@A@@;
+}

@@ -30,6 +30,8 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   byte buffer (`IrcBuffer`, assigned by `FUN_08068824`) and an older `CHBList<unsigned short>` (`operator[]` assert
   line 353, `resize` 330), whose own members are still asm.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
+- `objend` lines list the functions that end an original object (zero fill after them).
+- HB framework code ports from srv_drivehandler, dev-mv2trace and MMI3GApplication (`src/dev-irc/hb/hb*`, `mmi*`).
 
 ## Parked
 

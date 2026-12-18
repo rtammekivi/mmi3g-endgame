@@ -4868,6 +4868,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
   another register likewise through an inline setter taking `const int &`. A store through a fully computed
   address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **One callee, one declaration**: a callee reached through two declarations with the same `__asm__` label (a
+  member constructor and a free function, say) gets two pool entries, since GCC compares the symbol strings by
+  pointer. Call it through one declaration: write the constructor as a real class with `asmtree-syms`.
+- **A field address CSE'd onto an earlier base**: when a later `self + K` load reuses the `add #64` base of an
+  earlier store (`@(44,r10)` and an extra callee-saved register) and the firmware recomputes `add #K; mov.l @r1`,
+  launder the pointer: `int *p = (int *)(self + K); __asm__ volatile ("" : "+r"(p)); ... *p`.
+- **`delete[]` of elements with a virtual destructor** calls vtable slot 0 on each element from the end
+  (`mov.l @r8,r1; mov.l @r1,r1; jsr @r1`) before `operator delete[](p - 4)`; a CHBList destructor is
+  `~L() { delete[] data; data = 0; }` with the default member's destructor after it.
 - **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
   GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
   (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded
@@ -5347,6 +5356,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A byte loaded straight into `r0` and `xor`ed with the running value there** (`mov.b @r4+,r0; xor r2,r0`) where
   ours loads into another register and copies the value into `r0`: the buffer is `const char *` and the byte comes
   first (`table[(*p++ ^ c) & 0xff]`, dev-mv2trace crc32).
+- **A `mov rThis,r4` in a conditional branch's delay slot, each successor adding its own member offset**, where
+  ours hoists the copy above the test (`for (;;) { if (list.count <= 0) break; delete *last(&list); }` then
+  `resize(&list, ...)`): gcse's code hoisting; that function was built with `-fno-gcse` (dev-mv2trace
+  `listClear.cc`).
+- **A `range test` the firmware keeps as two branches** (`cmp/pz; bf`, then `cmp/eq #-1; bt`) where ours folds
+  `ms >= 0 && ms != -1` to one: nest the tests (`if (ms >= 0) { if (ms != -1) {...} }`), dev-mv2trace
+  `hbDeadline`.
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
@@ -5376,6 +5392,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   destructor (`add #12,r4` in the slot) is the class destructor with the member destroyed implicitly. If the
   loaded pointer sits in `r8` and `this` in `r9`, the body is an inline member called from the destructor, with the
   pointer local read after the field stores (`FUN_0805e7b0`).
+
+- **Two `mov #0` for adjacent zero stores**: `mov #0,r1; mov.l r1,@(16,r8); mov #0,r2; mov.l r2,@(20,r8)` where ours
+  shares one zero register is a `long long` member set to 0.
+- **A counter updated through `r0`**: `mov.l @(8,r8),r0; add #1,r0; mov.l r0,@(8,r8)` at the end of a function is
+  `return ++count;`.
+
+- **A null test that skips only the constructor**: `tst r0,r0; bt.s` after `operator new` landing on the next call
+  (not the epilogue) is `X *x = new X(...); x->run();` with `operator new` declared `throw()`; the new-expression
+  tests for null, the later call does not.
+- **A class whose vtable lives in data asm**: declare an undefined `virtual void key();` before the destructor so
+  the TU does not emit the vtable, and map `_ZTV` to the vtable start (the vptr minus 8).
+
+- **`not; cmp/pz` sign test**: `mov.l @(20,r4),r1; not r1,r1; cmp/pz r1` is `if (~s->m20 >= 0)`; `m20 < 0` and
+  `m20 >= 0` give a bare `cmp/pz`.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

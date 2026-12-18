@@ -1,0 +1,16 @@
+//@family 08073e94
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct L19h { int count; int cap; int *data; };
+//@shared-end
+int f@@A@@(const L19h *l, const int *v) __asm__("FUN_@@A@@");
+int f@@A@@(const L19h *l, const int *v)
+{
+    int i = -1;
+    if (l->count > 0) {
+        i = l->count;
+        while (--i != -1 && *v != l->data[i])
+            ;
+    }
+    return i;
+}

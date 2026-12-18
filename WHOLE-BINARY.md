@@ -2511,6 +2511,16 @@ unchanged once its pool words (aligned by `mov.l`/`bsr` order) are mapped to our
 field offset or `new` size can differ (check the first divergence). In srv_drivehandler 558 of 643 asm functions
 had an MMI3GApplication twin, 136 of them already in C there. A twin can also settle a parked function: the drive
 notify handler matched with the stub's `anyClient()` inline helpers building the temporaries.
+To port a whole twin source, pair each asm function with its twin and map the twin's pool words, `mova` and `bsr`
+targets word by word to ours; every `FUN_`/`s_`/`d_` address in the source then translates, and a definition whose
+address has no pair is dropped (its section is not `FUN_`), so trial-removing each top-level item while the kept
+functions' assembly stays the same prunes the rest. Pitfalls: a mapped callee can already be C in our binary (two
+definitions at one address), two sources can each hold a twin of one function, a twin's `asmtree-syms` names externals
+as well as definitions, and identical C1/C2 or D1/D2 copies show as one twin matching two of our functions (name both).
+A vtable seen in the pool is its address point: `_ZTV` is 8 below.
+In a `split` build each function is its own object, so the 2 zero bytes that end an original object after a function
+ending at 2 mod 4 stay an asm unit; an `objend <address>...` line in the cobjects list makes `splitfuncs.py` append them
+to that function's object.
 A C reference to code that sits in another function's literal-pool block (`d_<address>` in the asm, a function the
 bodies missed) fails with `d_<address> is not in a unit` once the last asm function referencing it is C: the
 pruned pool takes the label with it. Convert the hidden function too, or leave its callers in asm.

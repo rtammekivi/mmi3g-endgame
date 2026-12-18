@@ -1,0 +1,16 @@
+//@family 080eac24
+//@head -fno-omit-frame-pointer
+void c@@A@@(int *) __asm__("@@P0@@");
+void s@@A@@(int *, unsigned short) __asm__("@@P3@@");
+void d@@A@@(int *) __asm__("@@P4@@");
+extern int n@@A@@ __asm__("@@P1@@");
+extern unsigned short k@@A@@ __asm__("@@P2@@");
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+    int t;
+    c@@A@@(&t);
+    t = ++n@@A@@;
+    s@@A@@(&t, k@@A@@);
+    d@@A@@(&t);
+}

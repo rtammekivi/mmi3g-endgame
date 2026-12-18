@@ -1,0 +1,13 @@
+//@family 08ce4a24
+//@head -fomit-frame-pointer
+void f@@A@@(int *s, int fmt, int w, unsigned int c, int h) __asm__("FUN_@@A@@");
+void f@@A@@(int *s, int fmt, int w, unsigned int c, int h)
+{
+    int t = (fmt == @@I2@@) | ((unsigned)(fmt - @@-I3@@) <= @@I5@@);
+    if (t || (unsigned)(fmt - @@-I11@@) <= @@I5@@)
+        s[1] = c;
+    else
+        s[1] = c >> 3;
+    s[0] = w;
+    s[2] = h;
+}

@@ -1,0 +1,16 @@
+//@family 08db25f4
+//@head -fno-omit-frame-pointer
+int chk@@A@@(void *, int, int, int) __asm__("@@[x for x in S if x.startswith('FUN_')][0]@@");
+void *cp@@A@@(void *, const void *, int) __asm__("@@[x for x in S if x.startswith('FUN_')][1]@@");
+struct E@@A@@ { char v[@@1 << I22@@]; };
+struct L@@A@@ { int count; int cap; E@@A@@ *data; };
+void f@@A@@(L@@A@@ *l, int from, int to) __asm__("FUN_@@A@@");
+void f@@A@@(L@@A@@ *l, int from, int to)
+{
+    if (chk@@A@@(l, from, to, @@H12@@)) {
+        int j = from;
+        for (int i = to + 1; i < l->count; i++, j++)
+            cp@@A@@(&l->data[j], &l->data[i], @@I28@@);
+        l->count = l->count + (from - to) - 1;
+    }
+}
