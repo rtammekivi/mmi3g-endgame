@@ -1,0 +1,88 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
+/* asmtree-syms: _ZN9S0804c8d4D1Ev=0x0804c8d4 _ZN9S0804c8d4C1Ev=0x0804c804 _ZTV9S0804c8d4=0x0804ed60 */
+
+extern "C" {
+int socket(int domain, int type, int protocol);
+void perror(const char *s);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+}
+
+int errno0804caec() __asm__("FUN_08046cf0");
+int open0804caec() __asm__("FUN_0804caec");
+
+int open0804caec()
+{
+    int s = socket(2, 1, 6);
+    if (s == -1) {
+        errno0804caec();
+        perror("socket");
+    }
+    return s;
+}
+
+extern int count0804c8d4 __asm__("d_0805161c");
+void unregister0804c8d4(void *owner, void *p) __asm__("FUN_0804c79c");
+void close0804c8d4(void *p) __asm__("FUN_0804c850");
+void last0804c8d4() __asm__("FUN_0804cadc");
+int first0804c8d4() __asm__("FUN_0804cacc");
+void open0804c8d4(void *p) __asm__("FUN_0804c7e4");
+
+struct S0804c8d4 {
+    int fd;
+    void *owner;
+    S0804c8d4();
+    virtual ~S0804c8d4();
+};
+
+S0804c8d4::S0804c8d4()
+{
+    fd = -1;
+    owner = 0;
+    if (count0804c8d4 == 0)
+        first0804c8d4();
+    count0804c8d4++;
+    open0804c8d4(this);
+}
+
+S0804c8d4::~S0804c8d4()
+{
+    if (owner)
+        unregister0804c8d4(owner, this);
+    close0804c8d4(this);
+    if (--count0804c8d4 == 0)
+        last0804c8d4();
+}
+
+extern char mutex0804519c[] __asm__("d_080518f0");
+extern char map0804519c[] __asm__("d_080518b0");
+int indexOfKey0804519c(void *map, const int *key) __asm__("FUN_08044844");
+void removeAt0804519c(void *map, int i) __asm__("FUN_08045078");
+void remove0804519c(int key) __asm__("FUN_0804519c");
+
+void remove0804519c(int key)
+{
+    pthread_mutex_lock(mutex0804519c);
+    int i = indexOfKey0804519c(map0804519c, &key);
+    if (i != -1)
+        removeAt0804519c(map0804519c, i);
+    pthread_mutex_unlock(mutex0804519c);
+}
+
+struct H080459a0 {
+    int *p;
+};
+
+void release080459a0(H080459a0 *h) __asm__("FUN_0804afb8");
+void attach080459a0(H080459a0 *h, int a, int b) __asm__("FUN_0804b018");
+H080459a0 *assign080459a0(H080459a0 *h, const H080459a0 *o) __asm__("FUN_080459a0");
+
+H080459a0 *assign080459a0(H080459a0 *h, const H080459a0 *o)
+{
+    if (h->p != o->p) {
+        release080459a0(h);
+        h->p = o->p;
+        attach080459a0(h, 0, o->p[1]);
+    }
+    return h;
+}

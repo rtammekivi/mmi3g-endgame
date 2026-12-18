@@ -5313,6 +5313,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A pointer field reloaded right after it was stored** (`mov.l r5,@(8,r4)`, the count store, then `mov.l
   @(8,r4),r2`) where ours forwards the stored value: the field is `volatile` (`E *volatile tail`), dev-mv2trace
   `queuePush.cc`.
+- **A destructor whose last call stays `jsr`/`rts` while its constructor tail-calls**: the destructor is `virtual`
+  (map `_ZTV<class>` in `asmtree-syms`, drop the hand-written vptr stores in both). A base or member with an inline
+  empty destructor also stops the destructor's tail call, but it stops the constructor's as well
+  (dev-mv2trace `socketChannel.cc`). A static initializer whose constructor call is not a tail call although nothing
+  follows it had an inline empty destructor: add `if ((prio == 0xffff) & (init == 0)) emptyInline();`
+  (`staticInits.cc`).
+- **A linear search that reloads the list's data pointer and the key every pass, its test at the top**
+  (`add #-1; cmp/eq #-1; bt out`): `i = count; for (;;) { if (--i == -1) break; if (value == data[i]) break; }`
+  inside `if (count > 0)` with `i = -1` before; a `for` with the test in its header hoists the loads
+  (`CHBList::indexOf`, dev-mv2trace `hb/hbListFindInst.cc`). Which side of `cmp/eq` gets which register follows the
+  `==` operand order; load order follows a local taken first (`short a = m_id; return o.m_id == a;`).
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
