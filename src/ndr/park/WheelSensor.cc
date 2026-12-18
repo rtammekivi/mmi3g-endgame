@@ -31,21 +31,6 @@ int CWheelSensor::Check(const WheelIn *d)
     return 1;
 }
 
-float CWheelSensor::Speed()
-{
-    float v = mW0;
-    if (mAxis2 == 0)
-        return v;
-    v += mW1;
-    float f = 0.5f;
-    if (mAxis3 != 0) {
-        v += mW2;
-        v += mW3;
-        f = 0.25f;
-    }
-    return v * f;
-}
-
 int CWheelSensor::CheckAxes()
 {
     int a = mCt0 != mCt2_0;
