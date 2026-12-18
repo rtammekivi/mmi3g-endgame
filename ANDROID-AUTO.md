@@ -667,6 +667,23 @@ Logs: `/tmp/aa-hmi.log`, `/tmp/aad.log`, `sloginfo`.
    again without another source in between; note which of the lines above appear (a running HMI covers and
    selects, a restarted one restores and waits).
 
+## Car test: start with the phone, hold until the unit has started
+
+Logs: `/tmp/aad.log`, `/tmp/aa-hmi.log`, `sloginfo`. Compare with `out/mmi/car-boot2` (session from 38 s, source
+ready at 108 s).
+
+1. Android Auto music playing, media the application, phone left connected; ignition off, lock the car, wait
+   until the unit is off, start again. Do not press anything. `aad.log`: `hold: Android Auto held back until the
+   unit has started (package START_RECLAIM runs)` near 38 s, no `connected to 127.0.0.1:37005` until `hold: the
+   unit has started after <ms> ms`, which comes with `sloginfo` `controlPackages: Package START_RECLAIM running`
+   (59 s without a session). Then `hold: MME asks ...` or no MME line, the session, `player: play` and the music
+   within about 10 s of the session's start. Note the times of `START_RECLAIM running`, `AM START 20`, `SESSION
+   1`, `[MC audio stream] playback state is s1` and `player: play`.
+2. The same with the radio as the last application: the radio plays from its usual time, Android Auto comes after
+   `the unit has started`, and the phone starting to play takes the audio.
+3. Running unit: unplug and plug the phone, and `slay aad`: no `hold: ... the unit has started` lines, Android
+   Auto at once.
+
 ## Car test: native source, keys, mute and prompts
 
 1. Android Auto shown, its music playing, next and previous on the MMI and on the wheel: `aa-hmi.log` `key 14 P
@@ -1439,6 +1456,25 @@ The pieces:
   `aad` sleeps on the request itself (`player_await`: a condition the player's open and stat handlers signal, on
   the monotonic clock), nothing polls. 180 s (`HOLD_MS`) are the backstop for a unit without MME; with MME running
   there is no wait (`aad` started on a running unit: 2 s at most).
+- Unit not started: MME asking is not the end of the start. On a start where MME is up early (asks at 38 s) the
+  session ran from 38 s with the video decoding, and the unit's own start, which is over at 59 s without a phone
+  (`out/mmi/car-native11`: last DSI service `SPHDiagHMIAttribs` 59.3 s, `CPU:` below 50 % from 71 s, `AM START
+  20` at 48.3 s), took until 118 s at `CPU: 100 %` (`out/mmi/car-boot2`): MMI3GApplication started no DSI service
+  from 54 to 79 s, passed MME's mediastore (inserted at 43 s) on to the HMI at 79.9 s, the audio management's
+  start-up rounds ended at 104.6 s (`AM START 20` 105.5 s) and playback state 1 came 27.6 s after
+  `setActiveMedia` (108 s; 1.7 s on the start of `out/mmi/car-d676-2`, where the session began at 70.9 s). The
+  car was silent with source 12 active for that long, and the radio and MED presses made in that time (97 to
+  124 s) each met a source that was not ready or just starting. The unit marks the end of its start itself:
+  MMI3GApplication asks the service starter for package `START_RECLAIM` (22, `mmi3g-flashctl`, the flash
+  reclaim it keeps out of the start) right after its last DSI service: 59 s without a phone, 74 s on
+  `car-d676-2`, 119 s on `car-boot2`. `media_hold` waits for that package first (`unit_hold`, `starter.c`): it
+  finds the package by name on `/dev/starter/start`, and while its state is not `RUN` (2) it sleeps in the service
+  starter's own wait for a package change (`DCMD_HBSRVSTR_WAIT_ALL_PACKAGES`, what `srv-starter-ClientQNX -P`
+  uses; the starter answers at once when a package changed since this handle last looked, so no change is
+  missed between the look and the wait) and looks again. Once per run of `aad`; the same 180 s limit as a kernel
+  timeout on the wait. `aad.log`: `hold: Android Auto held back until the unit has started (package START_RECLAIM
+  runs)`, `hold: the unit has started after <ms> ms`, then the MME lines above. On a running unit no line and no
+  wait.
 - Power stages: MMI3GApplication's on/off state machine (`COnOffFSMHandler`) has timers `StandByTimer`, `Off1Timer`,
   `Off2Timer`, `Off2PowerDownDelayTimer` and `PowerDownDelayTimer` (values from the general system settings
   dataset) before the final shutdown. The engineering screen `engdefs/OnOffTimer.esd` (efs) shows and sets them:
@@ -1519,8 +1555,8 @@ The pieces:
   to 124 s instead of the 32 to 53 s of the other starts, connection 20 started at 117 s and io-media opened the
   player at 134.8 s (`player: play` 139.6 s, 85 s after the phone asked). `sloginfo` of that time was lost. In the
   six starts logged so far the source played within 12 s only when the session began after those rounds
-  (`car-native9`), and at 95 to 147 s when it began before or during them, so the hold probably has to wait for
-  more than MME; what to wait for needs a `sloginfo` of 0 to 150 s.
+  (`car-native9`), and at 95 to 147 s when it began before or during them: the session during the unit's start
+  doubles the start ("Unit not started" above), so the hold waits for the end of the start.
 - Early MME, a switch for measuring only: with `/HBpersistence/mme_early` present, `PSSBSSProcess.sh` (package
   PHONE, near 24 s) asks the service starter for package 7, MME (`srv-starter-ClientQNX -p 7 -e`, output in
   `/tmp/mme_early.log`), instead of leaving it to MMI3GApplication at 44 to 64 s. Off without the file. To measure:

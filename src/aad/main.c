@@ -27,6 +27,7 @@
 #include "iom.h"
 #include "player.h"
 #include "stall.h"
+#include "starter.h"
 #include "usb.h"
 
 extern const char aa_hu_cert[];
@@ -62,6 +63,7 @@ extern const char aa_hu_key[];
 #define SRC_LINGER_MS 1500
 #define HOLD_MS 180000
 #define HOLD_FRESH_MS 6000
+#define HOLD_PACKAGE "START_RECLAIM"
 #define TRAIL_SWITCH "/HBpersistence/aa_trail"
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
@@ -1689,10 +1691,36 @@ static unsigned tune(const char *path, unsigned v)
 	return v;
 }
 
+static void unit_hold(void)
+{
+	static int started;
+	long ms;
+
+	if (started)
+		return;
+	started = 1;
+	ms = starter_await(HOLD_PACKAGE, 0);
+	if (!ms)
+		return;
+	if (ms == STARTER_LIMIT) {
+		logmsg("hold: Android Auto held back until the unit has started (package %s runs)", HOLD_PACKAGE);
+		ms = starter_await(HOLD_PACKAGE, HOLD_MS);
+	}
+	if (ms == STARTER_NONE)
+		logmsg("hold: the service starter does not answer for package %s, Android Auto starts without it",
+		       HOLD_PACKAGE);
+	else if (ms == STARTER_LIMIT)
+		logmsg("hold: backstop, package %s not running after %d ms, Android Auto starts without it",
+		       HOLD_PACKAGE, HOLD_MS);
+	else
+		logmsg("hold: the unit has started after %ld ms", ms);
+}
+
 static void media_hold(void)
 {
 	long ms;
 
+	unit_hold();
 	if (!g.native || player_await(HOLD_FRESH_MS, 0) >= 0)
 		return;
 	logmsg("hold: Android Auto held back until MME asks for the player (media system not up)");
