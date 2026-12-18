@@ -10,3 +10,7 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - 43 imports were referenced only by collected code (`gcname`; `wait` shares `pthread_cond_wait`'s string).
 - slog's globals are `-u` roots: the units reach it through raw addresses, so `--gc-sections` would drop it.
 - `qnx_info.py --load-paddr --fill-bss`, `QNX_usage` only (`--usage-raw`).
+- The C++ is srv_drivehandler's: GCC 3.4.4 `-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop`
+  (frame pointer kept), `split` sources in `layout/dev-mv2trace.cobjects`; `tools/ndrcheck.py --bin dev-mv2trace
+  <source>` is the compare loop. ndrcheck masks pool words that name no address: the `(0|1, 0xffff)` tail calls
+  (`_GLOBAL__D`/`_GLOBAL__I`) pass an `int`, not a `d_0000ffff` object, which only the link catches.
