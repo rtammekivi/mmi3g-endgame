@@ -238,6 +238,21 @@ void copy08046ee0(R08046e60 **p, R08046e60 *const *o)
         atomic_add(&r->ref, 1);
 }
 
+R08046e60 **assign08047118(R08046e60 **p, R08046e60 *r) __asm__("FUN_08047118");
+
+R08046e60 **assign08047118(R08046e60 **p, R08046e60 *r)
+{
+    R08046e60 *old = *p;
+    if (old != r) {
+        if (old)
+            release08046e60(old);
+        *p = r;
+        if (r)
+            atomic_add(&r->ref, 1);
+    }
+    return p;
+}
+
 void reset08046f58(R08046e60 **p) __asm__("FUN_08046f58");
 
 void reset08046f58(R08046e60 **p)
