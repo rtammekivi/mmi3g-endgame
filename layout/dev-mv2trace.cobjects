@@ -48,3 +48,4 @@ split src/dev-mv2trace/setBlocking.cc
 split src/dev-mv2trace/fillAddress.cc
 split src/dev-mv2trace/listClear.cc
 split src/dev-mv2trace/clientRead.cc
+split src/dev-mv2trace/serverRun.cc
