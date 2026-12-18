@@ -76,7 +76,9 @@ struct SenConfig {
     char m10[0x12 - 0x10];
     unsigned short mWheelFlags;
     short mWheelStart;
-    char m16[0x1c - 0x16];
+    char m16[0x18 - 0x16];
+    unsigned short mGalTol;
+    unsigned short mGalRange;
     short m1c;
     char m1e[0x20 - 0x1e];
     unsigned short mHistSize;
@@ -116,6 +118,7 @@ public:
     void ScaleUpdate() __asm__("FUN_08076afc");
     void ResetWScale() __asm__("FUN_080772ac");
     void CheckWScale() __asm__("FUN_08077300");
+    void CheckGScale() __asm__("FUN_08076f2c");
     void RequestReset() __asm__("FUN_08077630");
     void PredictStep() __asm__("FUN_08077700");
     void MeasureBias(float bias, float r, int force) __asm__("FUN_08077750");
@@ -156,6 +159,12 @@ public:
     int UseGps()
     {
         return mGpsMode != 0;
+    }
+    float LonScaleInv()
+    {
+        if (UseGps() && mLonScale != 0.0f)
+            return mLonScaleInv;
+        return 0.0f;
     }
 
     int mGpsMode;

@@ -61,7 +61,9 @@ public:
     int mStill;
     char m5a4[0xcac - 0x5a4];
     int mIgnition;
-    char mcb0[0x1054 - 0xcb0];
+    char mcb0[0xfc4 - 0xcb0];
+    short mSenTime;
+    char mfc6[0x1054 - 0xfc6];
     short mNmeaFilter;
     char m1056[0x1058 - 0x1056];
     int mReverse;
