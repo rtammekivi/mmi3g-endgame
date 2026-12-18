@@ -70,7 +70,8 @@ struct SenConfig {
     int mNoWheel;
     short mOdo;
     short mGpsOnlyCfg;
-    char m08[0x0e - 0x08];
+    char m08[0x0c - 0x08];
+    short mMinTicks;
     unsigned short mJitter;
     char m10[0x12 - 0x10];
     unsigned short mWheelFlags;
