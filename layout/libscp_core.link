@@ -395,8 +395,15 @@ object paco_init .text 00024efc 00025030
 object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
+object scfservice_setheaderinfocb .text 00025984 00025a0c .rodata 0004a598 0004a644
+object scfservice_setcolumndefcb .text 00026688 00026710 .rodata 0004affc 0004b0a4
+object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680
+object scfservice_setseparatorcb .text 00026f38 00026fc0 .rodata 0004b864 0004b8f8
+object scfservice_setdatacb .text 00027454 000274dc .rodata 0004bbd0 0004bc54
+object scfservice_deletedatalinecb .text 00027854 000278dc .rodata 0004bee0 0004bf78
 object strcmp_ref .text 00027b1c 00027b54
 object scfservice_evaluateerror .text 00027b54 00027cc8 .rodata 0004c1dc 0004c324
+object scfservice_unloadfilecb .text 00027ebc 00028020 .rodata 0004c324 0004c428
 object scfservice_deletefile .text 0002ad18 0002aed0 .rodata 0004eb50 0004eda8
 object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c
 object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
