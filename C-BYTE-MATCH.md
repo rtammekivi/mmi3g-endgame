@@ -5350,6 +5350,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   delay slot of `jsr g` passes a class temporary (`const Id &` with an inline `Id(int)`); an `unsigned` conversion
   temporary is created after `g`, a matching `const int &` binds the field directly.
 
+- **Frame pointer set before a flag load**: `mov r15,r14` ahead of the global's load and a plain `bt` (ours puts
+  the `mov` in the `bt.s` slot) is a `volatile` flag (srv_drivehandler `FUN_080462c8`).
+- **`negc`/`negc`/`tst` null checks**: `a && b` tested as `tst r1,r2` on two `negc` results without `and`/`extu.b`
+  is `int x = a != 0; int y = b != 0; if (x & y)`.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
