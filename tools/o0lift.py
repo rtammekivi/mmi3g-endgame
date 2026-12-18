@@ -308,13 +308,23 @@ class Lifter:
             self.lines.append(('ret', self.val(e)))
         elif addr.kind == 'frame':
             self.lines.append('%s = %s;' % (self.var(addr.off, w), self.val(e)))
+            self.last_store = (len(self.lines), E.seq, e)
         else:
+            b_ = addr.base if addr.kind == 'sum' else addr
+            ls = getattr(self, 'last_store', None)
+            if ls and ls[0] == len(self.lines) and e.kind == 'k' and ls[2].kind == 'k' and ls[2].off == e.off and \
+                    b_.n0 < ls[1] and self.opts.get('chain', True):
+                self.lines[-1] = '%s = (%s);' % (self.field(w, addr), self.lines[-1][:-1])
+                return
             self.lines.append('%s = %s;' % (self.field(w, addr), self.val(e)))
 
     def addr(self, op, w=None):
         m = re.match(r'@\((\d+),(r\d+)\)$', op)
         if m:
             base = self.rd(m.group(2)) if m.group(2) != 'r14' else E('fp', 'frame', 0)
+            if base.kind == 'sum' and base.off < 0 < int(m.group(1)) and base.base.kind not in ('frame', 'sp') and \
+                    self.opts.get('negbase', True):
+                base = E('(%s - %d)' % (self.val(base.base), -base.off))
             return self.addk(base, int(m.group(1)))
         m = re.match(r'@(r\d+)$', op)
         if m:
@@ -708,6 +718,47 @@ class Lifter:
             return 'return;'
         return ('g', tgt)
 
+    def ternary(self, items):
+        def refs(v, skip):
+            return sum(len(re.findall(r'\b%s\b' % v, repr(x))) for k, x in enumerate(items) if k not in skip)
+
+        def labref(l, skip):
+            return any(self.tgt(x) == l for k, x in enumerate(items) if k not in skip)
+        i = 0
+        while i + 6 < len(items):
+            w = items[i:i + 8]
+            m0 = re.match(r'^(v\d+) = (.*);$', w[0][1]) if w[0][0] == 's' else None
+            k = 1 if m0 else 0
+            if m0 and w[1][0] != 'cj':
+                m0, k = None, 0
+            w = items[i + k:i + k + 7]
+            if len(w) < 7 or w[0][0] != 'cj' or [x[0] for x in w[1:]] != ['s', 'g', 'L', 's', 'L', 's']:
+                i += 1
+                continue
+            mt = re.match(r'^(v\d+) = (.*);$', w[1][1])
+            me = re.match(r'^(v\d+) = (.*);$', w[4][1])
+            if not (mt and me and mt.group(1) == me.group(1) and w[3][1] == w[0][3] and w[5][1] == w[2][1]):
+                i += 1
+                continue
+            vt = mt.group(1)
+            last = w[6][1]
+            span = set(range(i, i + k + 7))
+            if not last.endswith(' = %s;' % vt) or refs(vt, span) or labref(w[3][1], span) or labref(w[5][1], span):
+                i += 1
+                continue
+            lhs = last[:-len(' = %s;' % vt)]
+            if m0:
+                va = m0.group(1)
+                if len(re.findall(r'\b%s\b' % va, lhs)) != 1 or refs(va, span):
+                    i += 1
+                    continue
+                lhs = re.sub(r'\b%s\b' % va, '(%s)' % m0.group(2) if not re.match(r'^\w+$', m0.group(2)) else m0.group(2), lhs)
+                self.notemp.add(int(va[1:]))
+            self.notemp.add(int(vt[1:]))
+            items[i:i + k + 7] = [('s', '%s = %s ? %s : %s;' % (lhs, w[0][2], mt.group(2), me.group(2)))]
+            i += 1
+        return items
+
     def switches(self, items):
         items = [('cj', x[1], '!(%s)' % x[1], x[2][1], 'fj') if x[0] == 'fj' and isinstance(x[2], tuple) else x for x in items]
         items = self.switches1(items)
@@ -1053,6 +1104,8 @@ class Lifter:
                 break
             self.topinit.add(it[1])
         items = [it for it in items if not (it[0] == 'init' and it[1] in self.topinit)]
+        if self.opts.get('ternary', True):
+            items = self.ternary(items)
         items = self.switches(items)
         tree = self.build(items)
         tree = self.truthval(tree)

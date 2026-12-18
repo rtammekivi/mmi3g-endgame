@@ -136,7 +136,7 @@ def check(src, dis=(), quiet=False, first=False, bin_="SSSProcess"):
                 print("%s %s %d/%d halfwords differ, size %d want %d" %
                       (fn[0], "OK" if diff == 0 and okl else "--", diff, size // 2, size, want))
             if fn[0] in dis:
-                show(om.disasm(bytes(d[fo:fo + max(size, want)]), a), om.disasm(bytes(ours), a), first)
+                show(om.disasm(bytes(orig) + d[fo + size:fo + want], a), om.disasm(bytes(ours), a), first)
     return res
 
 
