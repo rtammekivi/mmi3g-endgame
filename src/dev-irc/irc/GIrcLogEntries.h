@@ -266,6 +266,7 @@ struct E080487a8 : CGIrcLogEntry {
 
 struct E0804883c : CGIrcLogEntry {
     E0804883c();
+    virtual int read(CGIrcStream &s);
     ~E0804883c();
     E0804883c &operator=(const E0804883c &e);
     static const int s_logId;
@@ -274,6 +275,7 @@ struct E0804883c : CGIrcLogEntry {
 
 struct E08048bb0 : CGIrcLogEntry {
     E08048bb0();
+    virtual int read(CGIrcStream &s);
     ~E08048bb0();
     E08048bb0 &operator=(const E08048bb0 &e);
     static const int s_logId;
