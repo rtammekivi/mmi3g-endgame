@@ -274,6 +274,7 @@ static __inline__ int avrcp_writeConnect(struct avrcp_wmsg *msg, struct a2dp_ref
             }
             r = avrcp_connConnect(dev->conn, msg->str);
             if (r != 0) {
+                dev->addr[0] = 0;
                 ev.type = 3;
                 ev.status = 1;
                 ev.resp = msg->resp;

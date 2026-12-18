@@ -15,6 +15,8 @@ int a2dp_connStart(struct a2dp_conn *c)
         c->nsent++;
         r = a2dp_mediaStart(&c->media);
         if (r != 2) {
+            c->nstart--;
+            c->nsent--;
             switch (r) {
             case 5:
                 ret = 9;

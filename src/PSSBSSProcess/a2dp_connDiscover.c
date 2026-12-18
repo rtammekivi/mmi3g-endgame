@@ -15,6 +15,8 @@ int a2dp_connDiscover(struct a2dp_conn *c)
         c->nsent++;
         r = avdtp_signal(c, 0x81, 1);
         if (r != 2) {
+            c->ncmds--;
+            c->nsent--;
             switch (r) {
             case 17:
                 ret = 12;

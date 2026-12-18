@@ -19,6 +19,8 @@ int a2dp_connSendMsg(struct a2dp_conn *c, void *p, int b)
         c->nsent++;
         r = avdtp_signalMsg(c, &msg, 0);
         if (r != 2) {
+            c->nsignalMsg--;
+            c->nsent--;
             switch (r) {
             case 13:
                 ret = 14;

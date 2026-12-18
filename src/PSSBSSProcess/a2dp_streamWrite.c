@@ -321,6 +321,7 @@ static __inline__ int a2dp_writeConnect(struct a2dp_wmsg *msg, struct a2dp_ref *
             }
             r = a2dp_connConnect(dev->conn, msg->str, msg->name);
             if (r != 0) {
+                dev->addr[0] = 0;
                 ev.type = 4;
                 ev.status = 1;
                 ev.resp = msg->resp;

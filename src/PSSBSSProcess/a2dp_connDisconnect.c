@@ -15,6 +15,8 @@ int a2dp_connDisconnect(struct a2dp_conn *c)
         c->nsent++;
         r = avdtp_disconnect(c);
         if (r != 2) {
+            c->ndisconnect--;
+            c->nsent--;
             switch (r) {
             case 17:
                 ret = 12;

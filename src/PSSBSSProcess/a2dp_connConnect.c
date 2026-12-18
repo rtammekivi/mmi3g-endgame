@@ -25,6 +25,8 @@ int a2dp_connConnect(struct a2dp_conn *c, const char *addr, const char *name)
         c->nsent++;
         r = avdtp_connect(c, a);
         if (r != 2) {
+            c->nconnect--;
+            c->nsent--;
             switch (r) {
             case 5:
                 ret = 9;

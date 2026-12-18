@@ -19,6 +19,8 @@ int a2dp_connMediaMsg(struct a2dp_conn *c, void *p, int b)
         c->nsent++;
         r = a2dp_mediaMsg(&c->media, &msg, 0);
         if (r != 2) {
+            c->nmediaMsg--;
+            c->nsent--;
             switch (r) {
             case 13:
                 ret = 14;

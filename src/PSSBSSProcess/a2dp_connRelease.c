@@ -13,6 +13,8 @@ int a2dp_connRelease(struct a2dp_conn *c)
         c->nsent++;
         r = avdtp_respond(c, 1);
         if (r != 2) {
+            c->nrelease--;
+            c->nsent--;
             switch (r) {
             case 13:
                 ret = 14;

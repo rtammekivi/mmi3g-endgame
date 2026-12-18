@@ -15,6 +15,8 @@ int a2dp_connSuspend(struct a2dp_conn *c)
         c->nsent++;
         r = a2dp_mediaSuspend(&c->media);
         if (r != 2) {
+            c->nsuspend--;
+            c->nsent--;
             switch (r) {
             case 13:
                 ret = 14;
