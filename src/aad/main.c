@@ -2031,7 +2031,23 @@ int main(int argc, char **argv)
 			break;
 		media_hold();
 		if (transport_open() < 0) {
-			delay(g.tcp ? RECONNECT_MS : 200);
+			if (g.tcp) {
+				delay(RECONNECT_MS);
+			} else {
+				int wait_ms = 0;
+
+				if (seconds) {
+					uint64_t el = now_us(NULL) - start;
+					uint64_t lim = (uint64_t)seconds * 1000000;
+					uint64_t rem;
+
+					if (el >= lim)
+						break;
+					rem = (lim - el) / 1000 + 1;
+					wait_ms = rem > 2000000000ULL ? 2000000000 : (int)rem;
+				}
+				usb_wait(wait_ms);
+			}
 			continue;
 		}
 		run_session();

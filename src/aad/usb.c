@@ -42,6 +42,7 @@ static struct {
 
 static struct devslot devs[128];
 static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t dev_cond;
 
 static const char *aoa_strings[] = {
 	"Android", "Android Auto", "Android Auto", "2.0.1", "https://github.com", "mmi3g-aa",
@@ -71,6 +72,7 @@ static void insertion(struct usbd_connection *c, usbd_device_instance_t *inst)
 		d->present = 1;
 		d->gen++;
 		d->inst = *inst;
+		pthread_cond_broadcast(&dev_cond);
 	} else if (is_adb(&d->inst) && !is_adb(inst))
 		d->inst = *inst;
 	pthread_mutex_unlock(&dev_lock);
@@ -113,6 +115,7 @@ int usb_start(void)
 	pthread_condattr_init(&attr);
 	pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
 	pthread_cond_init(&u.cond, &attr);
+	pthread_cond_init(&dev_cond, &attr);
 	pthread_condattr_destroy(&attr);
 	u.active_devno = -1;
 	u.closing = 1;
@@ -135,6 +138,22 @@ static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
 	(void)pipe;
 	pthread_mutex_lock(&u.lock);
 	p->io_pending = 0;
+	pthread_cond_broadcast(&u.cond);
+	pthread_mutex_unlock(&u.lock);
+}
+
+struct ctrl_wait {
+	int pending;
+};
+
+static void ctrl_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
+{
+	struct ctrl_wait *w = handle;
+
+	(void)urb;
+	(void)pipe;
+	pthread_mutex_lock(&u.lock);
+	w->pending = 0;
 	pthread_cond_broadcast(&u.cond);
 	pthread_mutex_unlock(&u.lock);
 }
@@ -258,31 +277,68 @@ static int control(struct usbd_device *dev, struct usbd_pipe *pipe, uint32_t dir
 {
 	struct usbd_urb *urb = usbd_alloc_urb(NULL);
 	uint8_t *buf = usbd_alloc(256);
+	struct ctrl_wait *w = calloc(1, sizeof(*w));
+	struct timespec deadline;
 	uint32_t got = 0, status = 0;
-	int rc, tries;
+	int rc, timed_out = 0, gone;
 
 	(void)dev;
-	if (!urb || !buf) {
+	if (!urb || !buf || !w) {
 		rc = ENOMEM;
 		goto out;
 	}
 	if (len)
 		memcpy(buf, data, len);
 	rc = usbd_setup_vendor(urb, dir, req, rtype, 0, index, buf, len);
-	if (rc == EOK)
-		rc = usbd_io(urb, pipe, NULL, NULL, 0);
-	for (tries = 0; rc == EOK && tries < 50; tries++) {
-		rc = usbd_urb_status(urb, &status, &got);
-		if (rc != EBUSY)
-			break;
-		rc = EOK;
-		delay(20);
+	if (rc != EOK)
+		goto out;
+	pthread_mutex_lock(&u.lock);
+	if (u.gone) {
+		pthread_mutex_unlock(&u.lock);
+		rc = ENODEV;
+		goto out;
 	}
+	w->pending = 1;
+	pthread_mutex_unlock(&u.lock);
+	rc = usbd_io(urb, pipe, ctrl_cb, w, USBD_TIME_INFINITY);
+	pthread_mutex_lock(&u.lock);
+	if (rc != EOK) {
+		w->pending = 0;
+		pthread_mutex_unlock(&u.lock);
+		goto out;
+	}
+	deadline_in(&deadline, 1000);
+	while (w->pending && !u.gone) {
+		if (pthread_cond_timedwait(&u.cond, &u.lock, &deadline) == ETIMEDOUT) {
+			timed_out = 1;
+			break;
+		}
+	}
+	if (w->pending) {
+		pthread_mutex_unlock(&u.lock);
+		usbd_abort_pipe(pipe);
+		pthread_mutex_lock(&u.lock);
+		deadline_in(&deadline, URB_ABORT_MS);
+		while (w->pending) {
+			if (pthread_cond_timedwait(&u.cond, &u.lock, &deadline) == ETIMEDOUT) {
+				pthread_mutex_unlock(&u.lock);
+				logmsg("usb: an aborted control transfer did not end in %u ms", URB_ABORT_MS);
+				return ETIMEDOUT;
+			}
+		}
+		gone = u.gone;
+		pthread_mutex_unlock(&u.lock);
+		rc = !gone && timed_out ? ETIMEDOUT : ENODEV;
+		goto out;
+	}
+	pthread_mutex_unlock(&u.lock);
+	rc = usbd_urb_status(urb, &status, &got);
 	if (rc == EOK && (status & USBD_URB_STATUS_MASK) != USBD_STATUS_CMP)
 		rc = EIO;
 	if (rc == EOK && (dir & URB_DIR_IN))
 		memcpy(data, buf, got < len ? got : len);
 out:
+	free(w);
 	if (buf)
 		usbd_free(buf);
 	if (urb)
@@ -401,23 +457,49 @@ static int open_accessory(const usbd_device_instance_t *inst)
 	return 0;
 }
 
-int usb_open(void)
+static int pick_dev_locked(int *is_acc)
 {
-	usbd_device_instance_t inst;
-	int i, acc = -1, probe = -1;
+	int i, probe = -1;
 
-	pthread_mutex_lock(&dev_lock);
 	for (i = 0; i < 128; i++) {
 		if (!devs[i].present || devs[i].tried_gen == devs[i].gen)
 			continue;
 		if (is_accessory(&devs[i].inst)) {
-			acc = i;
-			break;
+			if (is_acc)
+				*is_acc = 1;
+			return i;
 		}
 		if (probe < 0 && devs[i].inst.ident.vendor != 0x05ac && devs[i].inst.ident.vendor != 0x0b95)
 			probe = i;
 	}
-	i = acc >= 0 ? acc : probe;
+	if (is_acc)
+		*is_acc = 0;
+	return probe;
+}
+
+void usb_wait(int timeout_ms)
+{
+	struct timespec deadline;
+
+	pthread_mutex_lock(&dev_lock);
+	if (timeout_ms > 0)
+		deadline_in(&deadline, timeout_ms);
+	while (pick_dev_locked(NULL) < 0) {
+		if (timeout_ms <= 0)
+			pthread_cond_wait(&dev_cond, &dev_lock);
+		else if (pthread_cond_timedwait(&dev_cond, &dev_lock, &deadline) == ETIMEDOUT)
+			break;
+	}
+	pthread_mutex_unlock(&dev_lock);
+}
+
+int usb_open(void)
+{
+	usbd_device_instance_t inst;
+	int i, acc = 0;
+
+	pthread_mutex_lock(&dev_lock);
+	i = pick_dev_locked(&acc);
 	if (i >= 0) {
 		devs[i].tried_gen = devs[i].gen;
 		inst = devs[i].inst;
@@ -429,7 +511,7 @@ int usb_open(void)
 	pthread_mutex_unlock(&dev_lock);
 	if (i < 0)
 		return -1;
-	if (acc < 0) {
+	if (!acc) {
 		aoa_switch(&inst);
 		pthread_mutex_lock(&dev_lock);
 		u.active_devno = -1;
