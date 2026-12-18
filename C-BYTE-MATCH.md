@@ -4792,6 +4792,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A call result changed in place on `r0` before it is passed on** (`xor r8,r0; mov r0,r5`): the calls are nested
   (`f(a, g(b) ^ k)`); with `t = g(b); t = f(a, t ^ k);` the `xor` writes the argument register.
 
+- **`mov.l rX,@(0,rN)` where ours has `@rN`**: the store is through the original base with an offset past 60
+  (`fmt[16]`), which legitimizes to `fmt + 64` plus `0` and shares the base register; through a pointer already
+  built as `fmt + 16` it is `@rN`.
+- **A stack argument read from its slot at every use** is a parameter pseudo that lost the last callee-saved
+  register and lives in its incoming slot; the winner is decided by reference count (`floor_log2(refs) * refs`),
+  so one extra use (a null test) keeps it in a register.
+
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
 - **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
