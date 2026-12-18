@@ -297,6 +297,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   difference needs its own `mW[2] - mW[3]` and `mW[0] - mW[1]` arms (a pointer to the pair lets reorg steal the
   `add #26` and fix the other arm with `add #-4`), and `m3c` is read into a local before the `Speed()` call.
   `Scale` (0x807ae18) is a member: `Accept` passes `this` to it.
+- `WheelData` (`WheelData.cc`, 0x807a44c-0x807a9b8, the sensor object's +0x4f4 record that `CWheelSensor` fills as
+  `WheelOut`) keeps a 10-entry ring of speed, tick and time samples (+0x2c, +0x54, +0x7c; count +0xa4, index +0xa6)
+  that `Average` (0x807a5a4, tail-called by `Set`) turns into the smoothed speed and acceleration; `CStill` lives in
+  the same unit. The ring arrays are value-initialized in the constructor's mem-initializers (`m2c()`), which g++
+  clears in 8-byte pairs of zero registers.
 - `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
   (0x807bc1c, parked), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
   NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and

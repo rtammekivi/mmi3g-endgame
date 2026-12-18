@@ -4523,6 +4523,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A float pool word one or two ulps from the textbook value**: the source wrote a rounded literal
   (`0.00981f` for g/1000, `57.2957764f`, `0.101936795f` for 1/9.81). Print the word with `%.9g` and use that
   (ndr `CSensorPhalanx::Msg27`).
+- **A member array cleared by pairs of `mov.l` from two zero registers** (`mov #0,r5; mov #0,r2`, alternating, with
+  the base re-legitimized at each array start): the array is value-initialized in the constructor's mem-initializer
+  list (`m2c()`), cleared by pieces in DImode; element stores or a `long long` array put the base elsewhere (ndr
+  `WheelData`).
+- **A varargs trace whose `this` loads before the stack argument is pushed**: the call is a member call on the
+  object (`tracer()->Trace(...)`), not a free function given the object as first argument (ndr `WheelData::Set`).
 - **An error call reached by a branch while the success path falls through**, crossjumped with another copy
   of the same call: write the test positive with the error last, `if (p != 0) { ... } else err(...);`
   (ndr `CTransTel` constructor).
