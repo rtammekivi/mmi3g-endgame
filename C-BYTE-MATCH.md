@@ -1598,7 +1598,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
   initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
   keeps the second `g = ...;` with no call after it, or the init call becomes a sibcall (srv_drivehandler
-  `hb/staticInitObjects.cc`, generated from the asm's call sequence).
+  `hb/staticInitObjects.cc`, generated from the asm's call sequence). Where the guard is recomputed every ten
+  objects (cse's path length) or the compare sits in the call's delay slot, each object takes its own
+  `if (int c = priority == 0xffff && initialize == 1)`; `(a) & (b)` or a plain `if (a && b)` recompute the `and`
+  per object. An array of objects whose destructor is empty leaves `cmp/eq begin,p; bf.s; add #-size,p`, which is
+  `T *p = arr + n; for (;;) { if (p == arr) break; --p; }`; a `while` loop is rotated into decrement-then-compare
+  (`hb/staticInitGuards.cc`).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
