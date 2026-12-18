@@ -167,15 +167,15 @@ generated from the firmware file.
 - `StarRec_IoSeek` (`0x1c000`): the firmware keeps the offset in r10 and the whence in r9 and shares the single `seek` call of the buffer-adjust and plain paths; ours swaps r9/r10 and orders the `sub` before the call.
 - `StarRec_IoReadUTF16` (`0x1b144`) and `IoReadUTF32` (`0x1b240`): the body matches with a `volatile int done` (the firmware keeps the flag at `@(4,r14)` and the character at `@r14`; ours swaps the slots whatever the declaration order) and `i`/`buf` in r10/r9 (ours r9/r10).
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
-  `FUN_00015e00`, the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
+  `FUN_00015e00`, the BStr and Io readers/writers (`IoRead`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
   data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
-  `FUN_0002480c`, `FUN_000255d0`, `FUN_000259cc`, `FUN_00025124`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
-  the ident functions `ident_check`, `ident_copy`, `ident_free`, the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
+  `FUN_0002480c`, `FUN_000255d0`, `FUN_00025124`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
+  the ident functions `ident_check` and `ident_copy`, the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
   `CC_ChannelAdd`, `CC_Init`, the two `*Processing`, `CC_FinalErrorString`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`, `Base64Decode`,
-  `write_selected_IDs`, `check_uio_*` and `FUN_00016d9c`.
+  `write_selected_IDs` and `check_uio_*`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
   - `FUN_00022690` (`ud_find`, binary search of 16-byte ranges, `0x22690`): with the tail tests nested under
     `if (e->first != code)` the registers and the loop match; the firmware ends with `bt` to a separate `mov #0,r0`
@@ -268,6 +268,22 @@ generated from the firmware file.
   - `StarRec_CC_InputProcessing` (`0x2b54c`, 5240 bytes): complete draft with the log macro (`cc_level` at `.bss` `0x93384`, clock through the pointer at `0x93394`, `" VL%d %6d.%06d %s"`), overrun detection, equalise and init passes, the 2000 us margin cut, init frequency, and the per-channel adjustment loop with the hard/soft rate correction and the retry loop; ours 2541 against 2620; the prologue differs first (the firmware zeroes `r2` ahead of the callee-saved pushes) and the channel loops keep `iStack_*` counters in stack slots where ours uses registers.
   - `StarRec_CC_OutputProcessing` (`0x2c9c4`, 5168 bytes): complete draft (same log macro; pending/reference tests over the channels, discard after init, the 64-bit discarded-sample accounting by `addc` forms, correction/underrun detection, hard and soft frequency adjustment through `StarRec_SRC_Write_getParam`/`setParam`, the used-entries minimum tracking, final `Write_process` with the retry), ours 2479 against 2584; the two log strings for the used-entries minimum (`.rodata` `0x7955c`, `0x79594`) are not read and the status of the early flags is approximate.
   - `FUN_00024244` (SRC open, `0x24244`, calls `FUN_00024b94`, `FUN_000255d0`, `FUN_00025bb4`, `FUN_000258c0`, `FUN_00024148`): complete draft including the filter branch (`SrcQ` for `FUN_000255d0` with rin, rout, the length and a 1/2 direction word, `FUN_00025bb4(&h->w88, rin, rout)`, `SrcR` for `FUN_000258c0` with the `flt + 16` pointer and the `rout / rin * rin` check); ours 351 against 426 halfwords. The parameter check is an inlined helper returning `v` in r0 (`rc = check(p)` copies it to r13), the firmware also copies `p` into r3 for it where ours uses r8 directly, and the first `cmp/hi` takes r1/r2 where ours has r7/r1; the status/`ok` pair after the allocations is not yet laid out as the firmware's branches.
+
+- Sixteenth pass: drafts compiled and parked (the C is not kept):
+  - `FUN_00016d9c` (TEF key info with the phonetic alphabet fallback, `0x16d9c`): single exit with
+    `if (h != 0) {...} else rc = 3;` and `rc = 12` ahead of the `p != 0` test gives the layout and frame (`out`, `len`
+    and `*len` in the 12-byte frame); 21 of 166 halfwords differ: the firmware keeps `rc` in r10, `key` in r13 and the
+    `GetKeyInfo` result in r11, ours r13/r11/r10 (all 120 declaration orders, `register`, a key copy and `goto` forms
+    give the same), and one `mov r12,r5` lands in the first `strcmp` test's `bf.s` slot in ours.
+  - `StarRec_IoWrite` (`0x1b33c`, modes 3/5/6 call `h->fn`, mode 4 writes through `FUN_0001a6a0`/`FUN_0001a3c8`):
+    `int rc = 0;` declared ahead of the zeroed stack words gives the firmware's shared `mov #0,r3`, and the put loop
+    with `while ((i < n) & (rc == 0))` matches; the firmware sends the four argument tests to one `bra exit` block
+    placed right after them (`tst r7; bf body`), ours jumps straight to the exit (`else if` chain, `||`, `goto` and
+    early-return forms tried; `||` places the block but gives `movt`/`or`).
+  - `FUN_000259cc` (4-channel float FIR on 16-bit samples, `0x259cc`): `(rc == 0) & (n != 0)`, the conversion loop as
+    `for (i = 0; i < n; i++)` (threads the `n == 0` path to the `memmove`), the `x * c` operand order of the last tap
+    and `&f->buf[f->pos + i]` give 129 of 196 differing halfwords; the firmware's tap loop is rotated (entry test plus
+    `bf.s` at the bottom), ours tests at the top with a `bra` back (a `taps` local and `cf[k]` indexing made it worse).
 
 ## Build facts for C objects
 
