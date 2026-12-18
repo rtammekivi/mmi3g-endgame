@@ -700,9 +700,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
-- `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
-  the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
-  4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
 - `CGpsCheck` constructor (0x80791c0, a `memset` of `mGps` and zero stores): 72 of 94 at best; the original
   stores the seven 8-byte zeros at +0x204 unrolled from a register pair (r4/r3) that also feeds `mHeights[0]` and
   `[1]`; a loop, `long long`/`double` elements and their order against `mHeights` tried. Its wheel pointer is
