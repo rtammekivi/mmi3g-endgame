@@ -92,3 +92,7 @@ split src/srv_drivehandler/liftedTwinsC.c
 split src/srv_drivehandler/hbTwins.cc
 split src/srv_drivehandler/hbTwinsNosib.cc
 split src/srv_drivehandler/driveNotifyRequest.cc
+split src/srv_drivehandler/attributeRequest.cc
+split src/srv_drivehandler/listenerNotify.cc
+split src/srv_drivehandler/smallFunctions5.cc
+split src/srv_drivehandler/smallFunctionsNosib.cc
