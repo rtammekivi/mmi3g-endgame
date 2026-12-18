@@ -4820,6 +4820,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Nested `if (a) if (b)` and `if (a && b)` differ**: the `&&` form lets jump optimisation share the failure
   target differently; keep each test its own `if` when the original branches to two places (libhybrid
   `hgeglContextDestroy`).
+- **Zero stores alternating between two registers** (`mov #0,r1; mov #0,r2; mov.l r1,@r0; mov.l r1,@(8,r0);
+  mov.l r2,@(12,r0)...`): `memset(p, 0, sizeof *p)` expanded inline as DImode pieces; field-by-field zeroing shares one
+  register (libhybrid `hgeglDisplayFor`).
+- **Two flags combined with `movt`/`movt`/`or` before one branch**: a non-short-circuit `(a == 0) | (b > 2)` test.
 
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
@@ -5012,6 +5016,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   traced message next to it uses too (srv_drivehandler `CPollingThread::reopen`).
 - **`tst r0,r0; bt.s A; cmp/eq #3,r0; bt B; bra C`** after a call is a `switch` on the result with `case 0`,
   `case 3` and `default` in source order, not an `if`/`else if` chain.
+- **libc calls the firmware keeps that GCC would fold or CSE** (`sprintf(buf, "%s", "")` as a call, `strlen(s)` as a
+  call where ours tests `*s`, the `memset` address reloaded per call): declare them under their own name with an asm
+  label, `int guiSprintf(char *, const char *, ...) __asm__("sprintf")`, which takes them out of the builtins
+  (srv_drivehandler `CPGui.cc`).
+- **`tst a; movt r2; tst b; negc; and; tst; bf.s` without `extu.b`** guarding an `else` block placed after the
+  `then` block: `if ((a == 0 && b != 0) == 0) { then } else { ... }`; `!(...)` and `||` forms give `or` and `extu.b`.
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local

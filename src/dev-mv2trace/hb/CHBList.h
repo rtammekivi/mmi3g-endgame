@@ -20,8 +20,10 @@ template <class T> struct CHBList {
     T m_default;
 
     CHBList(int capacity);
+    CHBList(const CHBList &o);
     ~CHBList();
     void swap(CHBList &other);
+    CHBList &operator=(const CHBList &o);
     void resize(int n, const T &fill);
     void reserve(int n);
     int count() const { return m_count; }
@@ -69,6 +71,15 @@ template <class T> void CHBList<T>::swap(CHBList &other)
     T *data = m_data;
     m_data = other.m_data;
     other.m_data = data;
+}
+
+template <class T> CHBList<T> &CHBList<T>::operator=(const CHBList &o)
+{
+    if (this != &o) {
+        CHBList tmp(o);
+        swap(tmp);
+    }
+    return *this;
 }
 
 template <class T> CHBList<T>::~CHBList()

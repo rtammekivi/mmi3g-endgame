@@ -137,8 +137,8 @@ generated from the firmware file.
   A range test branched on with `cmp/hs` and `bf` into the body is the `hgeglInRange` inline. Many functions
   start at `2 mod 4`; a C object may only end on a 4-aligned one, or the next unit moves.
 - The OpenVG API from `0x295a8` (`vgpathquery.c`, `vgpaintapi.c`) and the colour and pixel format helpers
-  (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context (`0x247a0`), the API lock
-  (`0x24688`/`0x24714`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
+  (`vgformat.c`, `0x2a150`-`0x2a6ec`, ending in zero fill) use `vgi.h`: the context and the API lock
+  (`vgilock.c`), the error setter and the handle checks. Pixel formats are bitfield descriptors in an asm
   `.rodata` table, colours four `1.14` fixed-point `unsigned short`s. A pointer argument computed before the stack
   argument is pushed (`ctx->pathCache`) is a local; `return -1.0f` after the context test reuses the constant
   loaded for the first return when the result variable is initialised after the test.
@@ -223,8 +223,7 @@ generated from the firmware file.
   and the exponent to `r5` gives the original's start `mov r5,r2` but still `mov r4,r5; add r5,r5` without the temporary) all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
   ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
   `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
-  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. `vgiLock`, `vgiUnlock` and `vgiGetContext` (`0x24688`-`0x2481c`)
-  match mnemonic for mnemonic but four bytes differ. Parked in the fourth pass: `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
+  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
 `!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
 ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
