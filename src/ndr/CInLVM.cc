@@ -140,7 +140,6 @@ CInLVM::~CInLVM()
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
 
 extern CIOSObject inLVMInvalid __asm__("d_0809ac94");
@@ -185,4 +184,26 @@ int CInLVM::requestPackage()
         mState++;
     }
     return ret;
+}
+
+void staticInit(int init, int prio) __asm__("FUN_08056130");
+void globalInit() __asm__("FUN_0805643c");
+void globalExit() __asm__("FUN_08056458");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&inLVMClass, "CInLVM");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&inLVMClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

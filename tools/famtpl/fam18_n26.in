@@ -1,0 +1,15 @@
+//@family 0804e7c0
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9T@@A@@C1Eh=0x@@P3[4:]@@ _Znwj=0x0807e738
+int g@@A@@() __asm__("@@P1@@");
+class T@@A@@ {
+public:
+    T@@A@@(unsigned char k);
+    char m_0[@@H9@@];
+};
+T@@A@@ *f@@A@@() __asm__("FUN_@@A@@");
+T@@A@@ *f@@A@@()
+{
+    int k = g@@A@@();
+    return new T@@A@@(k);
+}

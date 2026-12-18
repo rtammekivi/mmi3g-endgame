@@ -15,6 +15,8 @@ int a2dp_connMediaAbort(struct a2dp_conn *c)
         c->nsent++;
         r = a2dp_mediaCmd(&c->media, 0, 1);
         if (r != 2) {
+            c->nmediaCmd--;
+            c->nsent--;
             switch (r) {
             case 13:
                 ret = 14;

@@ -405,10 +405,8 @@ static void avrcp_onKey(struct avrcp_conn *c, struct avrcp_ev *e)
 {
     unsigned char st;
 
-    if (c->nsent > 0) {
+    if (c->nsent > 0 && c->nkey > 0) {
         c->nsent--;
-        if (c->nkey <= 0)
-            return;
         c->nkey--;
         st = 4;
     } else

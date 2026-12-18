@@ -1,0 +1,7 @@
+//@family 08c4081c
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+int f@@A@@(int *p) __asm__("FUN_@@A@@");
+int f@@A@@(int *p)
+{
+    return p ? *p : 0;
+}

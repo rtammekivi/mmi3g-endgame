@@ -37,7 +37,12 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - Zero words in `.data` that no code references are unused initialized statics (`static int x = 0;` with
   `-fno-zero-initialized-in-bss`); GCC 3.4 emits them anyway, in definition order.
 - Referenced globals of a GCC 3.4 `-Os` unit come out in reverse definition order (ejecthandler: define them
-  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`.
+  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`. File-static `.bss` variables
+  (`.local`/`.comm`) in a unit-at-a-time GCC 3.4 C++ object come out in reverse definition order as well; when a
+  later unit's `.bss` word appears just ahead of the preceding unit's `.bss`, check whether the functions owning the
+  preceding unit's `.bss` actually open the later unit (vdev-flexgps `GpsNormalizer`'s `setTxFunction`..`sendUbx` and
+  `s_sensorsIdent`/`s_rx`/`s_tx`). A dead `if (0) (void)typeid(T);` (with `namespace std { class type_info {}; }`)
+  emits only `T`'s linkonce `_ZTI`/`_ZTS` without adding any code or vtable.
 - `linkso.py` opens each unit with `.global` for the late `.dynstr` names up to the last one the unit uses, so a
   name ld met through an asm unit's PC-relative call (devn-mlb's `__hwi_find_string` before `strcmp`, defined in
   a unit after slog) still comes first.
@@ -573,6 +578,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - no `.align 5` before functions or labels → `-falign-*=1`;
    - `mov r12,rX; add rY,rX` for GOT-relative addresses instead of `mov.l c,rX; add r12,rX` → `-fno-regmove`;
    - PLT call scratch registers that rotate and include already-saved callee-saved registers → `-frename-registers`;
+   - `-frename-registers` in a GCC 3.4 unit may be `-O3` without `-finline-functions`: also try `-fweb` and
+     `-funswitch-loops`. A loop-invariant flag tested once before two copies of a loop is unswitching; parked
+     register swaps across a whole unit that no source shape moves can be `-fweb` (ndr's NavLibs DR block).
    - stack pop after a call scheduled ahead of the next store → `-fno-defer-pop`. When only some calls pop
      before the result move (`tst r0,r0; add #4,r15; mov r0,r9`), those calls sit inside a statement expression
      (`({ devctl(...); })`, a macro), which inhibits the deferred pop for that call alone.
@@ -2277,7 +2285,9 @@ with `linkasm.py --align-units` aligns the unit section that starts on that boun
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
 for libraries linked at 0. An import whose name is a suffix of another shares its string and is missing from a
 `.dynstr` diff (dev-mv2trace's `wait` in `pthread_cond_wait`): compare `.dynsym` too. Units reach slog and libgcc
-through raw addresses, so under `--gc-sections` their globals need `-u` roots. Static constructors are
+through raw addresses, so under `--gc-sections` their globals need `-u` roots. A `-u` root enters ld's symbol hash
+first, so an exported name defined by a C object (`_Znaj`) must not be one: it moves ahead of an import in its
+bucket and swaps two `.dynsym` entries (dev-mv2trace keeps exports out of the C objects' roots). Static constructors are
 `.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
 Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
 (`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
@@ -2302,7 +2312,9 @@ pointing inside an exported object (a vtable's `+8`) as a reference to that obje
 another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
 link description, which moves its first sighting there. A `namepos` must point into an asm unit: once its function
 is C the line places nothing, so move it to the end of the nearest asm unit before it with no first sightings in
-between. A C++ object's vtables and other `.gnu.linkonce` copies are
+between. A `gcname` whose address went to C moves too: when the C function also makes a first sighting
+at that address (a pool word naming `__movstrSI12_i4`, the `gcname` at the same address with `1`), the name goes to the
+start of the next asm unit, after the C object (dev-mv2trace `pthread_attr_getschedparam`). A C++ object's vtables and other `.gnu.linkonce` copies are
 kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
 weak references (`drop_linkonce.py`). A unit that calls another unit's copy of a template (no copy of its own between
 its functions) declares `extern template class T<...>;` so the compiler emits none, and maps the members it calls
@@ -2415,7 +2427,8 @@ reloc section (`.rela.data`, `.rela.data.rel.local`), created in `check_relocs` 
 objects then keep GCC's `.data.rel*` under that one name (libtools' `@fixtypes`). A unit's `.text` is aligned
 to its start address up to 32 bytes, so a unit at an 8-byte boundary raises the output `.text` alignment and moves
 it off the original's start; `textalign 2` in the link description caps it. A unit built with other flags (a non-PIC tail, say) takes a
-`cflags <object> <flags>` line, which build.sh appends to the default `-fPIC`; a later flag overrides an earlier one. A GOT symbol of a real
+`cflags <object> <flags>` line, which build.sh appends to the default `-fPIC`; a later flag overrides an earlier one, and
+`-gcc=3.4` there builds the object with GCC 3.4.4 (libhybrid's non-PIC client tail). A GOT symbol of a real
 object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
@@ -2489,6 +2502,31 @@ gives the ifs-root form; its `--usage` takes the usage text as a `#ifdef __USAGE
 unit's literals continue at 2-aligned addresses after a function's strings. A literal one C object emitted and another reaches as `s_<address>` (an
 inlined copy of a function in the first object) is not in a unit: `tools/cobjsym.py placement.txt need.txt c`
 defines such names in the owning object and drops them from `need.txt`.
+
+HB binaries (srv_drivehandler, dev-irc, dev-mv2trace) share most of their framework code with MMI3GApplication.
+Compare each asm function's code with the other binaries' `bodies` ranges, masking `mov.l`/`mov.w` pool
+displacements, `mova` and `bsr` targets: a masked-identical twin that is already C there ports with its cflags
+unchanged once its pool words (aligned by `mov.l`/`bsr` order) are mapped to ours. MMI3GApplication's lifted twins
+(`leaf/*.cc`, `leaf/ns2/s34_*.c`) build without `-fno-rerun-cse-after-loop`; twins written for GCC 3.3
+(`-gcc=3.3`, `g33*`/`s33*`) do not carry over to a GCC 3.4 binary. Masking hides `mov.w` constants, so a ported
+field offset or `new` size can differ (check the first divergence). In srv_drivehandler 558 of 643 asm functions
+had an MMI3GApplication twin, 136 of them already in C there. A twin can also settle a parked function: the drive
+notify handler matched with the stub's `anyClient()` inline helpers building the temporaries.
+Recheck the HB binaries against each other after one lands new C: dev-irc's and dev-mv2trace's debug allocator,
+`hbListCopy`, clock and colour table ports settled four parked srv_drivehandler functions unchanged.
+To port a whole twin source, pair each asm function with its twin and map the twin's pool words, `mova` and `bsr`
+targets word by word to ours; every `FUN_`/`s_`/`d_` address in the source then translates, and a definition whose
+address has no pair is dropped (its section is not `FUN_`), so trial-removing each top-level item while the kept
+functions' assembly stays the same prunes the rest. Pitfalls: a mapped callee can already be C in our binary (two
+definitions at one address), two sources can each hold a twin of one function, a twin's `asmtree-syms` names externals
+as well as definitions, and identical C1/C2 or D1/D2 copies show as one twin matching two of our functions (name both).
+A vtable seen in the pool is its address point: `_ZTV` is 8 below.
+In a `split` build each function is its own object, so the 2 zero bytes that end an original object after a function
+ending at 2 mod 4 stay an asm unit; an `objend <address>...` line in the cobjects list makes `splitfuncs.py` append them
+to that function's object.
+A C reference to code that sits in another function's literal-pool block (`d_<address>` in the asm, a function the
+bodies missed) fails with `d_<address> is not in a unit` once the last asm function referencing it is C: the
+pruned pool takes the label with it. Convert the hidden function too, or leave its callers in asm.
 
 A small non-PIC stripped executable, whose library imports all show in `.dynsym` as PLT addresses, can go to
 source one unit at a time with raw bytes instead of fwasm (showScreen, `tools/unitasm.py` and
@@ -3007,7 +3045,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 - A function whose code uses registers nobody set (`cmp/eq r1,r2` right after the prologue) starts earlier than
   `layout/PSSBSSProcess.bodies` says: the loads sit in what was taken for the previous literal pool. Look for the
   address passed as a callback (here 081d9348, a list-search comparator) and move the `F`/`R` lines to the real
-  start.
+  start. GCC 3.4's complete-object destructor (D1) right after D2 starts with the vtable `mov.l`, which the bodies
+  often give to D2's pool (53 in srv_drivehandler); a `mov.l @r15+,r14` before a start is the previous delay slot.
+  A static initializer's first two instructions (`mov.l #0xffff,r1; mov r4,r0`) are often a function of their
+  own: the C function goes at that address and the build's prune drops the body entry, no `bodies` change needed.
+  A function that opens with `sts macl` reading a multiply nobody did starts one `mul.l` earlier, in the previous
+  function's pool padding (libtools' `0x257ca`, whose address the GOTOFF constants of its user give).
 - Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
   asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
   halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
@@ -5206,6 +5249,9 @@ and its choices say what the source was.
   their functions, not functions emitted late; a matched object keeps them out with `-linkonce=` when they are in
   another object. Deferred inline functions come out at the end of the file in the order they were deferred (an
   implicit destructor when first used), each followed by its thunks.
+- In a split build, a family of linkonce constructors and destructors scattered over many units comes from one source
+  of out-of-line `X::X() {}` / `X::~X() {}` mapped by name: where both identical copies survive, the one a derived
+  class calls is C2/D2. A virtual declared and left undefined as the first in each class keeps the vtables out.
 - To emit a class's implicit D1/D0 with nothing else, make every virtual inline (no key function) and explicitly
   instantiate a template that constructs it in place (`template <int N> void mk(void *p) { new (p) X; } template
   void mk<0>(void *);`): the constructor, vtable and `mk` are linkonce and `-linkonce=<D1>,<D0>` keeps only the
@@ -5498,6 +5544,14 @@ and its choices say what the source was.
   declared: specialize `assign`/`copy` inline where the original inlines them. A call the original keeps out of
   line though the header inlines it (`allocator<char>::allocate`) goes through an `__asm__`-named declaration of
   the exported symbol.
+- A class template instantiated for many element types (dev-irc's 38 `CGIrcLog<T>`/`CGIrcRingBuffer<T>` logs, 19
+  functions each) is one source: the template, one empty struct per type with only its size (`char m_data[N]`), its
+  constructor and its `static const` members declared, and `template class X<T>;` per type. The `asmtree-syms` line
+  maps each instance's mangled members, its `_ZTV` and the type's externals to their addresses; the C2/D2 copies the
+  explicit instantiation adds stay unnamed and `splitfuncs.py` drops them. Find the instances through a member
+  with a unique shape (a vtable slot returning `this + K`), then each role through the vtable slots and the callees
+  in their pools; the element size is the multiplier before `operator new[]`. Instance functions missing from
+  `bodies` (taken as data) get `F`/`R` lines with the length of the same role in another instance.
 - To emit one constructor clone of a template class (C1 only, no LSDA), instantiate a linkonce template that
   constructs it through a tagged placement `operator new` with no matching delete, and keep the clone with
   `-linkonce=<C1>=FUN_<addr>`; an explicit instantiation emits C2 too, and `<new>`'s placement new adds a cleanup
@@ -5577,7 +5631,9 @@ and its choices say what the source was.
   (`nv_ts_parser_ctor.cc`). Constant indexes then still fold at tree level (`0x1fc` base plus displacement).
 - A static initializer (`__static_initialization_and_destruction_0`, a 4-byte frame and `prio == 0xffff` tested
   before `init`) is matched as a plain function with one `if (prio == 0xffff && init == 1)` per global, as g++
-  emits them. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
+  emits them. Under FSF 3.4 at `-O2` (ndr) g++'s own `&&` adds an `extu.b` the firmware lacks: write each test as
+  `if (int c = (prio == 0xffff) & (init == 1))`, which keeps the `and` result in one register and its re-test
+  after each constructor call. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
   taking `const std::allocator<T> &` gives the frame word, a placement `new` adds a null test; an own inline
   `operator new(std::size_t, T *)` without `throw()` has none and constructs a real `std::map` in place
   (`nv_dev_static_init.cc`). `_GLOBAL__I`/`_D` are tail calls to it, and vcall-offset thunks (`this += *(vptr -
@@ -5756,6 +5812,15 @@ falls into the image into a symbol, constants included. So a changed binary is n
   `#: sym <name> <address>` defines a name the objects need, `#: word <address> <symbol or value>` writes a word.
 - A data section with an address on the object line is not copied; it must come out equal to the stock bytes
   there, so the object cannot add or reorder statics. Without the address, read-only data moves with the code.
+  New zeroed statics (`.bss`) go after the stock `.bss`. Other new writable data must be put in a `.newdata`
+  section (`__attribute__((section(".newdata")))`, e.g. a `PTHREAD_MUTEX_INITIALIZER`: a zeroed QNX mutex is not
+  created by the kernel on contention); it follows the new `.bss`, and the data segment's file part grows over
+  the stock `.bss` to hold it.
   `.eh_frame` and LSDAs are dropped: no exception may pass through a moved function.
 - `tools/pack_fw.sh` takes `efs+:<path>=<file>` for a file the stock efs-system does not have, and `FW_EXTRA`
   in a `build.mk` adds entries to `make fw`.
+
+- A lifter that compares its compile with the whole firmware section misses every function followed by padding
+  words: compare the start only (`got == want[:len(got)]`, `clscheck.py`) and let the full verify catch the rest.
+  Before building, check that every callee of a lifted function is a function start: a call into the middle of
+  another unit (a second entry point) stops the link with "is not in a unit".

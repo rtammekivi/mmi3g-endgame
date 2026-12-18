@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile an ndr source with -ffunction-sections (flags from its cflags comment or the ndr defaults, names from its
+"""Compile an ndr (or --bin <name>: another ndr-layout binary) source with -ffunction-sections (flags from its cflags comment or the ndr defaults, names from its
 asmtree-syms comment) and compare every FUN_xxxxxxxx function with the firmware at its address. Pool words that
 name an address (FUN_/d_/s_, local labels) must hold that address; words naming anything else are masked.
 Prints one line per function; --dis FUN prints both disassemblies side by side."""
@@ -15,17 +15,32 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from objmatch import sections, symbols, disasm, v2o
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/ndr")
-RODATA = 0x0808ad0c
+NAME = "ndr"
+BIN = None
+RODATA = None
 FLAGS = ("-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing "
          "-fno-zero-initialized-in-bss").split()
+HBFLAGS = "-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop".split()
+BINFLAGS = {"srv_drivehandler": HBFLAGS, "dev-irc": HBFLAGS, "dev-mv2trace": HBFLAGS}
 QNXDEFS = "-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__".split()
 ADDR = re.compile(r"^(?:FUN|d|s)_([0-9a-f]{8})$")
 
 
+def setup(name):
+    global NAME, BIN, RODATA
+    NAME = name
+    for line in open(os.path.join(ROOT, "src/%s/build.mk" % name)):
+        if line.startswith(name + ".orig :="):
+            BIN = os.path.join(ROOT, "firmware", line.split(":=", 1)[1].strip())
+    for line in open(os.path.join(ROOT, "layout/%s.link" % name)):
+        p = line.split()
+        if p[:2] == ["section", ".rodata"]:
+            RODATA = int(p[2], 16)
+
+
 def imports():
     out = {}
-    for line in open(os.path.join(ROOT, "layout/ndr.link")):
+    for line in open(os.path.join(ROOT, "layout/%s.link" % NAME)):
         p = line.split("#", 1)[0].split()
         if len(p) >= 3 and p[0] in ("import", "export"):
             out.setdefault(p[1], int(p[2], 16))
@@ -36,7 +51,7 @@ def bodies():
     ends = {}
     starts = []
     cur = None
-    for line in open(os.path.join(ROOT, "layout/ndr.bodies")):
+    for line in open(os.path.join(ROOT, "layout/%s.bodies" % NAME)):
         p = line.split()
         if p[0] == "F":
             cur = int(p[1], 16)
@@ -59,7 +74,7 @@ def symmap(text):
 def compile_src(src, tmp, extra=()):
     text = open(src).read()
     m = re.search(r"^/\* cflags: (.*) \*/$", text, re.M)
-    flags = m.group(1).split() if m else FLAGS + (["-fno-exceptions", "-fno-rtti", "-fno-builtin"] if src.endswith(".cc") else [])
+    flags = [f for f in m.group(1).split() if f != "-gcc=3.4"] if m else BINFLAGS.get(NAME, FLAGS) + (["-fno-exceptions", "-fno-rtti", "-fno-builtin"] if src.endswith(".cc") else [])
     inc = os.environ["QNX_INCLUDE"]
     if src.endswith(".cc"):
         incs = ["-nostdinc", "-nostdinc++", "-I" + inc + "/cpp/c", "-I" + inc + "/cpp", "-I" + inc]
@@ -88,6 +103,7 @@ def compile_src(src, tmp, extra=()):
 
 
 UNRESOLVED = set()
+SUGGEST = []
 REAL = {"slogf", "vslogf", "__sdivsi3_i4", "__udivsi3_i4", "__divdi3_i4", "__udivdi3_i4", "__movstr_i4_even",
         "__movstr_i4_odd", "__movstrSI12_i4", "__set_fpscr"}
 
@@ -152,6 +168,7 @@ def compare(fw, name, data, want, ends):
                     diff += 2
             elif want[i] is not None and ov != want[i]:
                 diff += 2
+                SUGGEST.append((want[i], ov))
             i += 4
             continue
         if i + 2 > len(data) or data[i:i + 2] != orig[i:i + 2]:
@@ -166,7 +183,10 @@ def main():
     ap.add_argument("--dis", action="append", default=[])
     ap.add_argument("-q", action="store_true", help="only differing functions and the total")
     ap.add_argument("-f", action="append", default=[], help="extra compiler flag")
+    ap.add_argument("--bin", default="ndr")
+    ap.add_argument("--suggest", action="store_true", help="print the firmware word for each mismatched named pool word")
     a = ap.parse_args()
+    setup(a.bin)
     fw = open(BIN, "rb").read()
     ends = bodies()
     with tempfile.TemporaryDirectory() as tmp:
@@ -177,7 +197,11 @@ def main():
     good = 0
     for name in sorted(funcs):
         data, want = funcs[name]
-        diff, n, orig = compare(fw, name, data, want, ends)
+        try:
+            diff, n, orig = compare(fw, name, data, want, ends)
+        except (Exception, SystemExit):
+            print("%s absent" % name)
+            continue
         good += diff == 0
         if diff or not a.q:
             print("%s %s %d/%d" % (name, "ok" if diff == 0 else "DIFF", diff, n))
@@ -189,6 +213,9 @@ def main():
                 l = x[k] if k < len(x) else ""
                 r = y[k] if k < len(y) else ""
                 print("%s %-44s %s" % (" " if l.split("\t")[1:] == r.split("\t")[1:] else "*", l[:44], r))
+    if a.suggest:
+        for w, o in sorted(set(SUGGEST)):
+            print("suggest %08x %08x" % (w, o))
     for name in sorted(UNRESOLVED):
         print("unresolved:", name)
     print("%d of %d match" % (good, len(funcs)))

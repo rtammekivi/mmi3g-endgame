@@ -57,6 +57,14 @@ int MCtrl_BssA2dpAccept_Call(struct MCtrl *m, struct MCtrl_inst *inst, int *out)
 int MCtrl_BssA2dpConnect_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822b3cc");
 int MCtrl_BssA2dpConfigure_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822b808");
 int MCtrl_BssA2dpStart_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822c118");
+int MCtrl_BssA2dpDisconnect_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822c7f0");
+unsigned int StarRec_PAL_strlen(const char *s) __asm__("FUN_080468d0");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
+
+extern int a2dp_aacSink;
+extern int a2dp_linkError;
+
+enum { CODEC_SBC = 0, CODEC_AAC = 2, SERVICE_A2DP_SOURCE = 2 };
 int MCtrl_BssAvrcpAccept_Call(struct MCtrl *m, struct MCtrl_inst *inst, int *out) __asm__("FUN_0822ce30");
 int MCtrl_BssAvrcpConnect_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822d128");
 int MCtrl_MediaOpen_Call(struct MCtrl *m, struct MCtrl_inst *inst, int reopen) __asm__("FUN_0822d640");
@@ -160,13 +168,66 @@ static int sMctrl_CalculateBestFeatureMatch(struct MCtrl *m, struct MCtrl_inst *
                 best[3] = local[3];
                 best[2] = local[3];
             }
+        } else if (pInstData->codecType == CODEC_AAC) {
+            unsigned int rate;
+
+            len = 6;
+            rate = (remote[3] & 0x7f) << 16 | remote[4] << 8 | remote[5];
+            if (rate == 0 || rate > 256000)
+                rate = 256000;
+            best[0] = 0x80;
+            if (remote[1] & 0x01)
+                best[1] = 0x01;
+            else if (remote[2] & 0x80)
+                best[2] = 0x80;
+            else
+                ret = 1;
+            if (remote[2] & 0x04)
+                best[2] |= 0x04;
+            else if (remote[2] & 0x08)
+                best[2] |= 0x08;
+            else
+                ret = 1;
+            best[3] = (remote[3] & 0x80) | rate >> 16;
+            best[4] = rate >> 8;
+            best[5] = rate;
+            if (StarRec_PAL_strlen(pInstData->remoteFeat) < 12 || !(remote[0] & 0x80))
+                ret = 1;
+            if (ret != 0)
+                CDispatcher_SendError2Router(m->owner, msg_calcCodec);
         } else {
+            ret = 1;
             CDispatcher_SendError2Router(m->owner, msg_calcCodec);
         }
-        for (i = 0; i < len; i++)
+        for (i = 0; ret == 0 && i < len; i++)
             StarRec_PAL_sprintf(&pInstData->bestFeat[i * 2], fmt_hex2, best[i]);
     }
     return ret;
+}
+
+static int sMCtrl_A2dpOpen(struct MCtrl *m, struct MCtrl_inst *pInst, int codec)
+{
+    int step = 1;
+
+    pInst->codecType = codec;
+    a2dp_linkError = 0;
+    if (MCtrl_BssA2dpConnect_Call(m, pInst) == 0) {
+        step = 2;
+        if (sMctrl_CalculateBestFeatureMatch(m, pInst) == 0) {
+            step = 3;
+            if (MCtrl_BssA2dpConfigure_Call(m, pInst) == 0) {
+                step = 4;
+                if (MCtrl_BssA2dpStart_Call(m, pInst) == 0)
+                    step = 0;
+            }
+        }
+        if (step != 0) {
+            MCtrl_BssA2dpDisconnect_Call(m, pInst);
+            pInst->a2dpHandle = -1;
+        }
+    }
+    a2dp_dbg_conn("a2dpcodec", codec, step, a2dp_linkError);
+    return step;
 }
 
 static int sMCtrl_Connect(struct MCtrl *m, const char *BTAddress, const char *pService, const char *pInstance, int handle)
@@ -337,25 +398,31 @@ static int sMCtrl_Connect(struct MCtrl *m, const char *BTAddress, const char *pS
                 state = 0;
                 err = 1;
                 CDispatcher_SendError2Router(m->owner, msg_invalidInst);
-            } else if (pInst->codecType = 0, MCtrl_BssA2dpConnect_Call(m, pInst) != 0) {
-                pInst->a2dpConnected = 0;
-                state = 11;
-                err = 1;
-            } else if (sMctrl_CalculateBestFeatureMatch(m, pInst) != 0) {
-                pInst->a2dpConnected = 0;
-                state = 11;
-                err = 1;
-            } else if (MCtrl_BssA2dpConfigure_Call(m, pInst) != 0) {
-                pInst->a2dpConnected = 0;
-                state = 11;
-                err = 1;
-            } else if (MCtrl_BssA2dpStart_Call(m, pInst) != 0) {
-                pInst->a2dpConnected = 0;
-                state = 11;
-                err = 1;
             } else {
-                pInst->a2dpConnected = 1;
-                state = 7;
+                int step = 1;
+                int reached = 1;
+
+                if (svcType == SERVICE_A2DP_SOURCE && a2dp_aacSink) {
+                    step = sMCtrl_A2dpOpen(m, pInst, CODEC_AAC);
+                    reached = step != 1 || a2dp_linkError == 0;
+                    if (step != 0 && reached) {
+                        int accepted = MCtrl_BssA2dpAccept_Call(m, pInst, &a2dpAcc) == 0;
+
+                        a2dp_dbg_conn("a2dpaccept", accepted, a2dpAcc, 0);
+                        if (accepted)
+                            step = 0;
+                    }
+                }
+                if (step != 0 && reached)
+                    step = sMCtrl_A2dpOpen(m, pInst, CODEC_SBC);
+                if (step != 0) {
+                    pInst->a2dpConnected = 0;
+                    state = 11;
+                    err = 1;
+                } else {
+                    pInst->a2dpConnected = 1;
+                    state = 7;
+                }
             }
             break;
         case 7:

@@ -15,6 +15,8 @@ int a2dp_connReject(struct a2dp_conn *c)
         c->nsent++;
         r = avdtp_respond(c, 0);
         if (r != 2) {
+            c->nreject--;
+            c->nsent--;
             switch (r) {
             case 13:
                 ret = 14;

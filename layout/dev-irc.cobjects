@@ -1,1 +1,81 @@
 0806d5a0 $GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++/pure.cc .rodata.str1.4=080738f4 -gcc=q3.3 -Isrc/ndr/supc++ -I$GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++ -I$CC/include -O2 -fno-delayed-branch -fPIC -weak=__cxa_pure_virtual
+split src/dev-irc/hb/CHBString.cc
+split src/dev-irc/hb/CHBFormatString.cc
+split src/dev-irc/hb/CHBTrace.cc
+split src/dev-irc/irc/GIrcLogs.cc
+split src/dev-irc/irc/CGIrcLogEntry.cc
+split src/dev-irc/irc/dev-ircQNX.cc
+split src/dev-irc/irc/GIrcSLogFilters.cc
+split src/dev-irc/irc/ircUSBSDReader.cc
+split src/dev-irc/irc/ircDRIVEReader.cc
+split src/dev-irc/staticInitObjects.cc
+split src/dev-irc/smallFunctions.cc
+split src/dev-irc/smallCalls.cc
+split src/dev-irc/ctorsDtors.cc
+split src/dev-irc/irc/GIrcLogEntryStreams.cc
+split src/dev-irc/irc/GIrcLogDecode.cc
+split src/dev-irc/irc/GIrcStream.cc
+split src/dev-irc/hb/CHBList.cc
+split src/dev-irc/hb/hbListInst.cc
+split src/dev-irc/hb/CHBTraceStream.cc
+split src/dev-irc/hb/CHBTracer.cc
+split src/dev-irc/hb/CHBTraceCommand.cc
+split src/dev-irc/hb/hbLog.cc
+split src/dev-irc/hb/hbFatal.cc
+split src/dev-irc/hb/hbClock.cc
+split src/dev-irc/hb/hbTraceEvent.cc
+split src/dev-irc/hb/hbHashTable.cc
+split src/dev-irc/hb/CHBSortedList.cc
+split src/dev-irc/hb/hbSharedBuffer.cc
+split src/dev-irc/hb/hbArrayOwnerDtor.cc
+split src/dev-irc/hb/hbColorTable.cc
+split src/dev-irc/hb/hbVsnprintf.cc
+split src/dev-irc/hb/hbMutexInit.cc
+split src/dev-irc/hb/hbThreadSlot.cc
+split src/dev-irc/hb/CHBMutex.cc
+split src/dev-irc/hb/CHBStringListCtor.cc
+split src/dev-irc/listenerNotify.cc
+split src/dev-irc/refBufferCtors.cc
+split src/dev-irc/hb/hbSmallFunctions.cc
+split src/dev-irc/hb/hbSmallFunctions2.cc
+split src/dev-irc/hb/hbSmallFunctions3.cc
+split src/dev-irc/hb/hbSmallFunctions4.cc
+split src/dev-irc/hb/hbLiftedCalls.cc
+split src/dev-irc/hb/hbLiftedCallsNosib.cc
+split src/dev-irc/hb/hbLiftedTwins.cc
+split src/dev-irc/hb/hbLiftedTwinsC.c
+split src/dev-irc/hb/hbStaticInitGuards.cc
+split src/dev-irc/hb/hbSmallFunctions5.cc
+split src/dev-irc/hb/hbSmallFunctions6.cc
+split src/dev-irc/hb/hbChannelDtors.cc
+split src/dev-irc/hb/hbOperators.cc
+split src/dev-irc/hb/hbRegistry.cc
+split src/dev-irc/hb/hbStringFormat.cc
+split src/dev-irc/hb/hbTraceSmall3.cc
+split src/dev-irc/hb/hbTraceSmall4.cc
+split src/dev-irc/hb/hbResmgr.c
+split src/dev-irc/hb/mmiCalls.cc
+split src/dev-irc/hb/mmiFields.cc
+split src/dev-irc/hb/mmiGoto.cc
+split src/dev-irc/hb/mmiCallsNosib.cc
+split src/dev-irc/hb/mmiGoto4.cc
+split src/dev-irc/hb/mmiListIndex.cc
+split src/dev-irc/hb/mmiRingDtor.cc
+split src/dev-irc/hb/hbListDtorInst.cc
+split src/dev-irc/hb/hbAlloc.cc
+split src/dev-irc/hb/hbListRemoveInst.cc
+split src/dev-irc/hb/hbCommandTrace.cc
+split src/dev-irc/hb/hbListCtorInst.cc
+split src/dev-irc/hb/hbListAssignInst.cc
+objend 08046264 080543a4 0805445e 0805496c 08054a26 08054f18 08054fd2 08055538
+objend 080555f2 08055af0 08055baa 080560c0 0805617a 0805666c 08056726 08056c34
+objend 08056cee 080571e0 0805729a 08057780 0805783a 08057d48 08057e02 080582f4
+objend 080583ae 08058810 080588ca 08058dd0 08058e8a 0805937c 08059436 08059928
+objend 080599e2 08059f4c 0805a006 0805a4f0 0805a5aa 0805aa90 0805ab4a 0805b060
+objend 0805b11a 0805b614 0805b6ce 0805bbc0 0805bc7a 0805c16c 0805c226 0805c718
+objend 0805c7d2 0805ccc4 0805cd7e 0805d270 0805d32a 0805d810 0805d8ca 0805ddbc
+objend 0805de76 0805e0e0 0805e19a 0805e68c 0805e746 0805ec38 0805ecf2 0805f1e4
+objend 0805f29e 0805f4fc 0805f5b6 0805faa8 0805fb62 08060048 08060102 080605e8
+objend 080606a2 08060bb0 08060c6a 08061178 08061232 08067e8a 08068922 08069264
+objend 0806981e 0806a4fc 0806b098 0806bc24 0806bd94 0806c0a0 0806c274
+objend 0806d444 0806ce54

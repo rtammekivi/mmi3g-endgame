@@ -66,3 +66,27 @@ int CSeAct::update(const CValue &v, int id)
     }
     return CIOSObject::update(v, -1);
 }
+
+void staticInit(int init, int prio) __asm__("FUN_0808830c");
+void globalInit() __asm__("FUN_08088388");
+void globalExit() __asm__("FUN_080883a4");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        seActType = newType();
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&seActClass, "CSeAct");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&seActClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

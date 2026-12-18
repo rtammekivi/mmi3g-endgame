@@ -32,6 +32,10 @@ extern const char msgSetSurroundOnOff[] __asm__("s_094957dc");
 extern const char msgSetSurroundOnOffInvalid[] __asm__("s_09495824");
 extern const char msgSetSoundSet[] __asm__("s_094958c4");
 extern const char msgSetSoundSetInvalid[] __asm__("s_09495904");
+extern const char msgGetSetting[] __asm__("s_094953bc");
+extern const char msgGetNotCfg[] __asm__("s_09495400");
+extern const char msgSetSetting[] __asm__("s_09495488");
+extern const char msgSetNotCfg[] __asm__("s_094954dc");
 
 int findSourceSink(const int &src, const int &sink, int &index) __asm__("FUN_08381d78");
 
@@ -63,6 +67,8 @@ public:
     void requestSetAudiopilot(const int &src, const int &sink, const int &value) __asm__("FUN_08366fec");
     void requestSetSurroundOnOff(const int &src, const int &sink, const int &value) __asm__("FUN_08367164");
     void requestSetSoundSet(const int &src, const int &sink, const int &value) __asm__("FUN_083672dc");
+    void requestGetSetting(const int &src, const int &sink, const int &settingType) __asm__("FUN_08366b0c");
+    void requestSetSetting(const int &src, const int &sink, const int &settingType, const short &value) __asm__("FUN_08366bf4");
 
 private:
     char m_pad[0x17c];
@@ -339,5 +345,53 @@ void CPAudioManagementDevCtrl::requestSetSoundSet(const int &src, const int &sin
         }
     } else {
         trace.error(msgSetSoundSetInvalid);
+    }
+}
+
+void CPAudioManagementDevCtrl::requestGetSetting(const int &src, const int &sink, const int &settingType)
+{
+    CHBTrace trace(&traceDevCtrl);
+    trace.info(msgGetSetting, settingType);
+    int setting = 0x3ff;
+    int index = -1;
+    switch (settingType) {
+    case 0: setting = 1; break;
+    case 1: setting = 2; break;
+    case 2: setting = 21; break;
+    case 3: setting = 22; break;
+    default: trace.error(msgGetNotCfg, settingType); break;
+    }
+    if (findSourceSink(src, sink, index)) {
+        if (m_audio.m_state == 1) {
+            if (m_audio.m_manager)
+                m_audio.m_manager->getSetting(index, setting);
+        } else {
+            trace.warning(msgNotAvailable);
+        }
+    }
+}
+
+void CPAudioManagementDevCtrl::requestSetSetting(const int &src, const int &sink, const int &settingType, const short &value)
+{
+    CHBTrace trace(&traceDevCtrl);
+    trace.info(msgSetSetting, settingType, value);
+    int setting = 0x3ff;
+    int index = -1;
+    switch (settingType) {
+    case 0: setting = 1; break;
+    case 1: setting = 2; break;
+    case 2: setting = 21; break;
+    case 3: setting = 22; break;
+    default: trace.error(msgSetNotCfg, settingType); break;
+    }
+    if (findSourceSink(src, sink, index)) {
+        if (m_audio.m_state == 1) {
+            if (m_audio.m_manager)
+                m_audio.m_manager->setSetting(index, setting, value);
+        } else {
+            trace.warning(msgNotAvailable);
+        }
+    } else {
+        trace.error(msgInvalidSet);
     }
 }

@@ -162,5 +162,35 @@ CDiagnosis::~CDiagnosis()
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
+
+extern CDiagNull diagNull __asm__("d_0809bd20");
+void diagNullInit(CDiagNull *n, int id) __asm__("FUN_08067410");
+
+void staticInit(int init, int prio) __asm__("FUN_08068428");
+void globalInit() __asm__("FUN_080688a4");
+void globalExit() __asm__("FUN_080688c0");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        diagnosisType = newType();
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&diagnosisClass, "CDiagnosis");
+    if (int c = (prio == 0xffff) & (init == 1))
+        diagNullInit(&diagNull, -1);
+    if (int c = (prio == 0xffff) & (init == 0))
+        diagNull.~CDiagNull();
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&diagnosisClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

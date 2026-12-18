@@ -89,7 +89,6 @@ extern const char s_handle[] __asm__("s_0836cd50");
 extern const char msg_appendInt[] __asm__("s_0836e418");
 extern const char s_reasonRemote[] __asm__("s_0836e44c");
 extern const char s_reasonLinkLoss[] __asm__("s_0836e478");
-extern const char s_reasonLocal[] __asm__("s_0836e498");
 extern const char s_reasonOther[] __asm__("s_0836e4c0");
 extern const char s_reason[] __asm__("s_0836e4dc");
 extern const char msg_appendIdent[] __asm__("s_0836e4e4");
@@ -153,6 +152,7 @@ int StarRec_StrCodecMgrEncode(void *mgr, const char *codec, const void *data, in
     __asm__("FUN_08049244");
 
 void BssHfp_Callback(struct BssHfpEvent *ev, void *p) __asm__("FUN_081b7210");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 
 void BssHfp_Callback(struct BssHfpEvent *ev, void *p)
 {
@@ -210,6 +210,7 @@ void BssHfp_Callback(struct BssHfpEvent *ev, void *p)
         break;
     case 2:
         inst->connected = 0;
+        a2dp_dbg_conn("hfpclose", ev->u.reason, inst->id, inst->discResp != 0 ? 1 : inst->closeResp != 0 ? 2 : 0);
         CDispatcher_SendInfo2Router(self->owner, msg_evDisconnected);
         if (inst->discResp != 0) {
             if (BssHfp_SendGCFResp(self, inst->discResp, s_error, s_errNone) != 0) {
@@ -252,7 +253,7 @@ void BssHfp_Callback(struct BssHfpEvent *ev, void *p)
                     reason = s_reasonLinkLoss;
                     break;
                 case 22:
-                    reason = s_reasonLocal;
+                    reason = "BSS_DISCONNECT_REASON_LOCAL_TERMINATION";
                     break;
                 default:
                     reason = s_reasonOther;

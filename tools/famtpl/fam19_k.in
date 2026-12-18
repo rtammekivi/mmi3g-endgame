@@ -1,0 +1,13 @@
+//@family 08eb37b0
+//@head -fno-omit-frame-pointer
+extern short g@@A@@ __asm__("@@P0@@");
+int h@@A@@() __asm__("@@P1@@");
+struct S@@A@@ { char pad[@@H14@@]; int v; };
+extern S@@A@@ *p@@A@@ __asm__("@@P2@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    if (g@@A@@ == 0 && !h@@A@@())
+        return 0;
+    return p@@A@@->v;
+}

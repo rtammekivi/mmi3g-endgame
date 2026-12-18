@@ -1,0 +1,14 @@
+//@family 08e73794
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9T@@A@@C1Ei=0x@@P0[4:]@@
+class T@@A@@ {
+public:
+    T@@A@@(int k);
+    T@@A@@(const T@@A@@ &o);
+    int m_0;
+};
+T@@A@@ f@@A@@() __asm__("FUN_@@A@@");
+T@@A@@ f@@A@@()
+{
+    return T@@A@@(@@I5@@);
+}

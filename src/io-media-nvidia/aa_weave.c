@@ -3,6 +3,8 @@ int read(int fd, void *buf, unsigned n);
 int close(int fd);
 
 int clock_gettime(int id, void *ts);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
 
 int aa_weave(void *cap);
 void aa_switches(void);
@@ -73,7 +75,7 @@ void aa_switches(void)
         shift = -3;
     aa_vstock = read_int("/fs/tmpfs/aa_vpoll", 1) == 0;
     field = read_int("/fs/tmpfs/aa_vfield", 0) == 1;
-    one = field || read_int("/fs/tmpfs/aa_vone", 0) == 1;
+    one = field || read_int("/fs/tmpfs/aa_vone", 1) == 1;
     aa_vfield = field && weave && shift == 0;
     t = read_int("/fs/tmpfs/aa_vtrace", 0);
     if (t > 0 && !trace_armed)
@@ -119,10 +121,15 @@ static int ring_queued(void *sink)
 }
 
 static void *early[8];
+static struct {
+    int count;
+    unsigned owner;
+} early_lock __attribute__((section(".newdata"))) = { 0x80000000, 0xffffffff };
 
 void aa_early_mark(void *surf, int on)
 {
     unsigned i, at = 8;
+    pthread_mutex_lock(&early_lock);
     for (i = 0; i < 8; i++) {
         if (early[i] == surf) {
             at = i;
@@ -133,16 +140,20 @@ void aa_early_mark(void *surf, int on)
     }
     if (at < 8)
         early[at] = on ? surf : 0;
+    pthread_mutex_unlock(&early_lock);
 }
 
 int aa_early_skip(void *sink, void *surf)
 {
     unsigned i;
+    pthread_mutex_lock(&early_lock);
     for (i = 0; i < 8 && early[i] != surf; i++)
         ;
+    if (i < 8)
+        early[i] = 0;
+    pthread_mutex_unlock(&early_lock);
     if (i == 8)
         return 0;
-    early[i] = 0;
     if (ring_queued(sink) < 1)
         return 0;
     skipped++;
@@ -176,8 +187,16 @@ static struct {
     unsigned at[64];
     unsigned pushed, prev, lone;
     int armed, ok, off;
-    unsigned last, seen, fresh, same, n, sum, min, max, moved;
+    unsigned last, last_ms, seen, fresh, same, n, sum, min, max, moved;
 } ls;
+
+static void lat_calibrate(int off)
+{
+    if (!ls.ok || ls.off != off)
+        ls.moved++;
+    ls.off = off;
+    ls.ok = 1;
+}
 
 void aa_lat_reset(void)
 {
@@ -194,7 +213,10 @@ void aa_lat_push(unsigned k, unsigned len)
         trace--;
         iom_dbg_line(line, sprintf(line, "tp %u k %u len %u\n", now, k, len));
     }
-    if (!k || now - ls.prev >= 300) {
+    if (k && now - ls.prev >= 500 && ls.seen && ls.last_ms - ls.prev < now - ls.prev && now - ls.last_ms >= 100) {
+        lat_calibrate(ls.last - (k - 1));
+        ls.armed = 0;
+    } else if (!k || (!ls.ok && now - ls.prev >= 500)) {
         ls.lone = k;
         ls.armed = 1;
     }
@@ -211,7 +233,8 @@ void aa_lat_cap(void *worker)
     if (trace > 0) {
         char line[64];
         trace--;
-        iom_dbg_line(line, sprintf(line, "tc %u id %u %s\n", mono_ms(), id, ls.seen && id == ls.last ? "same" : "new"));
+        iom_dbg_line(line, sprintf(line, "tc %u id %u %s\n", mono_ms(), id,
+                                   ls.seen && id == ls.last ? "same" : "new"));
     }
     if (ls.seen && id == ls.last) {
         ls.same++;
@@ -221,14 +244,11 @@ void aa_lat_cap(void *worker)
     ls.last = id;
     ls.fresh++;
     now = mono_ms();
+    ls.last_ms = now;
     if (ls.armed && now - ls.at[ls.lone & 63] >= 40) {
         ls.armed = 0;
-        if (now - ls.at[ls.lone & 63] < 400) {
-            if (!ls.ok || ls.off != (int)(id - ls.lone))
-                ls.moved++;
-            ls.off = id - ls.lone;
-            ls.ok = 1;
-        }
+        if (now - ls.at[ls.lone & 63] < 400)
+            lat_calibrate(id - ls.lone);
     }
     if (!ls.ok)
         return;

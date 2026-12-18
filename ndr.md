@@ -21,6 +21,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `pure.o` is QNX's GCC 3.3.5 `-O2 -fno-delayed-branch -fPIC` with libsupc++'s `pure.cc` as it is (its `std::fputs`
   becomes `fwrite`, `terminate` is `noreturn`); its `_Stderr` GOT slot and `terminate` PLT entry are the only PIC
   pieces. `__cxa_pure_virtual` is weak.
+- `main`'s object ends with the linkonce copies of `CIOSObject`'s inline `mode()` and `reconstruct()` (0x8043568,
+  0x804357a) that every vtable uses: `CIOSObject_inline.cc`, an object of its own after `main.cc`.
 - `htonl` sits in `.dynsym` without any relocation; `namepos htonl` gives it its `.dynstr` position, and `namepos
   strcmp` moves `strcmp` ahead of its only references (symbol-table order of the original object).
 - The object at `0x8081258` (tokenizer, pair list, id encoding) is C, not C++: `a == 0 || b < 1` comes out as
@@ -237,8 +239,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   hoists `~CValue` and the 0x1b4 offset. The "-40 C" format has a non-ASCII byte and is used as
   `d_0808fb94`.
 - The NavLibs dead-reckoning block (0x806f760-0x807c62c) is built like `GpsNormalizer.cc` but with inlining on:
-  `-fno-rerun-cse-after-loop` on top of the ndr flags (the `cflags` comment and the `layout/ndr.cobjects` line of
-  each of its sources). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
+  `-fno-rerun-cse-after-loop -funswitch-loops -fweb` on top of the ndr flags (the `cflags` comment and the
+  `layout/ndr.cobjects` line of each of its sources), which with `-frename-registers` is GCC 3.4's `-O3` without
+  `-finline-functions`. `-fweb` splits a variable's independent live ranges (the `va_start` walker of `CSenGps::Log`,
+  `CheckHeading`'s range copy); `iffChecksum`'s `swap` test sits before two loops (unswitching). Harman's units
+  are not built with them (`-fweb` breaks one function each in `CResMgr.cc` and `CHfsNodes.cc`). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
   arguments arrive in fr5, fr4, fr7, fr6 order. Its persistent classes derive from a three-slot interface
   (`Save`, `Clear`, `Load`; `GyroBiasKalman.cc`'s `CPersistent`), which a Kalman class carries as a second base:
   GCC's `this`-adjusting thunks then sit in the previous function's pool and stay asm.
@@ -265,7 +270,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CIFFEncoder`/`CIFFDecoder` (`IFFCoder.cc`, vtables 0x8094144/0x8094164) wrap `CIFFDataBlock` for one direction
   each; `CCalibEncoder`/`CCalibDecoder` (vtables 0x8094134/0x8094154) derive from them for the calibration file.
 - `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
-  record (a `GpsData` at +0x14, `GpsNormalizer.h`) and checks it: ranges, a three-sample height jump filter, the
+  record (a `GpsData` at +0x14, `GpsNormalizer.h`; its constructor value-initializes it, `mHeights` and `m204`) and checks it: ranges, a three-sample height jump filter, the
   fix time and the last good height (id 0x514). Its `Clear` (0x8079358) was an orphan range of FUN_080707b0 in
   `layout/ndr.bodies` and now has its own start. The sensor object's slot 16 takes that record
   (`CSenPhalanx`, `SenTrace.h`).
@@ -295,8 +300,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   difference needs its own `mW[2] - mW[3]` and `mW[0] - mW[1]` arms (a pointer to the pair lets reorg steal the
   `add #26` and fix the other arm with `add #-4`), and `m3c` is read into a local before the `Speed()` call.
   `Scale` (0x807ae18) is a member: `Accept` passes `this` to it.
+- `WheelData` (`WheelData.cc`, 0x807a44c-0x807a9b8, the sensor object's +0x4f4 record that `CWheelSensor` fills as
+  `WheelOut`) keeps a 10-entry ring of speed, tick and time samples (+0x2c, +0x54, +0x7c; count +0xa4, index +0xa6)
+  that `Average` (0x807a5a4, tail-called by `Set`) turns into the smoothed speed and acceleration; `CStill` lives in
+  the same unit. The ring arrays are value-initialized in the constructor's mem-initializers (`m2c()`), which g++
+  clears in 8-byte pairs of zero registers.
 - `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
-  (0x807bc1c, parked), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
+  (0x807bc1c), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
   NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and
   reset the sensor object's `GyroKalman`.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
@@ -356,6 +366,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
+  The static initializer and its `_GLOBAL__I`/`_D` wrappers are plain functions at the end of each source
+  (`staticInit(init, prio)`), one `if (int c = (prio == 0xffff) & (init == 1))` per object; a type token is
+  `newType()` (counter 0x80994c8). Most of them start four bytes before the entry `ndr.bodies` had (its pool's
+  `0xffff` load and `mov r4,r0` were an orphan range of the `_GLOBAL__I`).
 
 ## Parked
 
@@ -367,14 +381,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
   `objOfKey` (0x8045622) and `findKey` (0x80455ec, counter and capacity registers swapped) stay in asm in every
   `TList` copy, as explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
+  Also tried on the 18 copies: `__builtin_expect` on each of the three `findKey` tests (all 26 combinations), a
+  capacity local, `while`, a pointer walk, a result variable and `&&` in the loop test; `removeObj` with `n = i = 0`,
+  `i = n` and an early `return n` (the original's `mov r12,r10` copy never survives cse).
   `TList2::removeAt` and `setArg` match with the copied fields pinned to r0/r1/r2 by local register variables.
 - `CContainer::set` (0x8046014, an iterator over a list value) is not written.
 - `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
   original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
   that struct with a body store after the others (the base address then changes) were tried.
-- `CInGps::reopen` (0x8061b04): 34 of 62; the original passes the incoming `fd` to `openDevice` in `r5` where cse1
-  replaces it with the `-1` it was just compared with (`mov #-1,r5`). Early return, `__builtin_expect`, a copy of
-  `fd`, and the cse flags left it unchanged.
 
 - `CProcessGPS_hfs::setSats` (0x8059508, the 16-entry satellite loop): 5 halfwords with the stores in the order
   id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
@@ -556,8 +570,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), `asBool` (0x8046ba0) 11 of 74 (temporaries only), the
   copy of `getTime` (0x8047b80) 5 of 70 (see `getTime`), and `member`, `at`, `add`, `resize`, `append`, `setAt`
   and the list constructor (0x80477b8, 0x80478c8, 0x80479e0, 0x8047cdc, 0x8047e18, 0x8047f74, 0x80487c0) on
-  first drafts (frame layout and case-body order). The static initializer (0x804894c) and the error value
-  0x809ac94 stay asm. The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
+  first drafts (frame layout and case-body order). The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
 - `CIOSRoot::start` (0x8048b50): the original addresses `mStarted` (+0x210) as `@(r0,this)` at every use and
   reloads it after the store; ours shares a `this + 0x1fc` base. `volatile` (field or casts) keeps the base.
@@ -684,22 +697,23 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
-- `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
-  the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
-  4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
-- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
-  the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
-  members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
-  orders and moving the `-1` store tried.
+- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 32 of 52;
+  the original stores every zero, `short` and `long`, from one register. Reset takes it from `register int zero
+  __asm__ ("r6") = 0;` (45 before); left is the original keeping `this + 64` in r7 for the five `long` zeros and
+  `m_x2c` where ours continues the `add #n` chain (a `GpsPos` overlay struct gives the same, an asm-laundered base
+  43). Init keeps a second zero for the `short` members and rotates the memset, base and -1 registers by one; a
+  zero pinned to r1 after the `memset`s and the -1 to r9 put those right but cost 50 (the original loads `#56`
+  before the 0x204 offset and stores `m204[9] = -1` in the second `memset`'s delay slot). A shared `int z`,
+  assignment chains in both orders and moving the `-1` store tried.
 - `GyroKalman::HeadingDeg` (0x806f40c, draft `src/ndr/park/GyroKalman.cc`): 13 of 52 with the gps test through an
   inline `UseGps()` and `d = 90 - d` after the branch; the original reloads `__fpscr_values` for the mode restore
   where ours reuses the pointer (`add #-4`/`add #4`). A `Compass()` helper and negated forms tried.
   `CWScaleCalib::Init` (0x8074358) 55 of 88: the original stores the scale through the `mQuality` address minus 8
   and reloads it for `fabsf`, ours passes the stored value (a local and the direct form tried). `CWScaleCalib::Set`
-  (0x8074e5c) 53 of 120 with `int ok = (v > 0.0f) & (q >= 1 && q <= 10)`; the original builds the range flag with
-  `subc`/`not`, ours with `cmp/hs`/`movt`, and stores the fields in another order. `GyroKalman::UpdateBias`
-  (0x8077804) 72 of 108 with a `CISGyroBiasKalman *k` local: the original reads `k->mValid` as `@(r0=k, r5=0x1d8)`,
-  ours `@(r0=0x1d8, k)`, and the registers shift from there; inline accessors tried.
+  (0x8074e5c) 49 of 120 with `int ok = (v > 0.0f) & (q >= 1 && q <= 10)` and the stores in the order `mWScale`,
+  `mVar2`, `mQuality`, `mVar`; the original builds the range flag first, with `cmp/hi; subc; not` (`-(x <= 9)`),
+  ours with `cmp/hs`/`movt`. The range test written first gives the original's order but still `movt` (86); `!`,
+  `== 0`, `^ 1`, `-(...)`, `!= 0` and `if (...) ok = 0;`/`r = 0` store-flag forms tried (86-119).
   `CAccum::Add` (0x8074158, a float accumulator returned by value): 23 of 46, the original copies `*this` out with
   `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
   `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
@@ -709,11 +723,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   to `gps`, inline `CWScaleCalib::Save` and flag forms tried. `GyroKalman::Load` (0x807556c): 154 of 478 with one
   `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
-  result variable and `?:` tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
-  in the original, ours r7, and the registers after it follow); arm orders, `n` forms and the range test tried.
+  result variable and `?:` tried.
 - `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Check` (0x807aef0) 98 of 146: the
   `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
-  forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
+  forms tried.
   `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
   `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
   left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the
@@ -722,9 +735,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `+ mTime` of both arms (operand orders, `short` copies tried). `Accept` (0x807b24c, the dt/kmh/acceleration
   plausibility check) 535 of 558 on a first draft: same blocks, but ours shares one `return 0` epilogue where the
   original has three, has three more `fpscr` switches and keeps `c0` in r9 instead of r10.
-- `CSenGps` drafts in `src/ndr/park/SenGps.cc` (it carries `SenGps.cc`'s declarations): `Log` (0x807bc1c,
-  `Log(const char *fmt, ...)` handing a `va_list` to the sensor's slot 10) 23 of 68, same frame and stores; the
-  original keeps the register-save walker in r3 and `&ap` in r2, ours the other way round (helper forms tried).
+- `CSenGps` drafts in `src/ndr/park/SenGps.cc` (it carries `SenGps.cc`'s declarations):
   `Handle` (0x807c38c, routes a message: type 5 text through `CNmeaOut::Parse` 0x807cba4, the GPSB parser and the
   SIM commands, then types 4/21/28 into a type-23 `GpsData` message copied to the output, type 5 to
   `KalmanCommand`; returns the message to send or 0) 311 of 320: the head is `if (t != 5) Nmea(); if (t == 5)`;
@@ -734,7 +745,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   117 halfwords longer than the original's 527: the keyword values live in stack slots and fr12-fr15 in another
   assignment (`factor` in fr12 in the original), and the polarity goes through a `CWheelPolarity` pointer
   (+0x4cc).
-- `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154; the original adds the last
+- `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154 without `-fweb`, 38 with it; the original adds the last
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
   `layout/ndr.bodies` (NavLibs Sensors range): give it one before building this in C.
@@ -789,6 +800,30 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   pairs, the `dmuls` spills). `GyroKalman::GpsUpdate` (0x80787e8): 1232 of 1268 on a first draft with all paths
   written out; the blocks are laid out differently from the `Has2D()` test on (the original returns through
   `bt`, ours falls through to a shared exit) and the frame is 72 bytes to the original's 60.
+- `GyroKalman::StillGal` (0x8076b6c, draft `src/ndr/park/GyroKalman.cc`; the tolerances are `gSenCfg` +0x18/+0x1a):
+  227 of 272, same blocks. In the loop the original keeps the 0x2d4 offset in r13 as a loop invariant and indexes
+  `@(r0 = this + i * 6, r13)`, ours loads 0x2d4 into r0 each time; it also reads the next sample's `a` through
+  `&mHist[i]` + 2 (0x2d0, then `add #2`). Declaring `i` before `min`/`max` (222) and a `TickRec *` for the second
+  read (244) tried.
+- `CGpsCheck::Set2` (0x8079a30, draft `src/ndr/park/GpsCheck.cc`, the GPS record with the same-time watchdog and
+  the position extrapolation): 333 of 402, same blocks with `g` pinned to r10 and the scale through an inline
+  `GyroKalman::LonScaleInv()`. The original holds `this` in r9 and `this + 0x1bc` in r11 (ours r11/r12), keeps 0.5
+  in fr15 across the `cosf` call (`a * sin` lands in `a`'s fr12) and spills `&m_minute`/`&m_hour` to an 8-byte
+  frame for the reset block. A `register` copy of `this` in r9 is worse (395).
+- `GyroKalman::StillCheck` (0x8076d88, draft `src/ndr/park/GyroKalman.cc`, calls `StillGal` 0x8076b6c): 82 of 126.
+  The original keeps the moving path's `m36c` in r10 with `this` in r8 (ours r1 from r4), gives the off trace its own
+  epilogue and puts the 2000-tick timeout trace out of line behind `bt.s` with `r9 = 1` in the slot; a result
+  variable, `moving = 1`, early returns, an `unsigned short t` copy, `__builtin_expect` and a `<= 2000` early
+  return tried; a `register short` copy of `m36c` pinned to r10 is not honoured (90) and an `unsigned short *` to
+  `m36c` gives 92. `GyroKalman::Print` (0x8075004, same draft, the `SOP CPGYRO3` dump with 13 varargs): 187 of 228; the
+  original computes the heading before lat/lon, switches `fpscr` around each conversion and jumps over the body
+  with `bra` (its body is out of `bf` range) where ours returns inline; argument locals make it worse.
+- `GyroKalman::CheckGScale` (0x8076f2c, draft `src/ndr/park/GyroKalman.cc`): 20 of 144 with `float *init =
+  &c->mVar`; the original holds `&mVar` in r9 and `&m39c` in r11, ours the other way. Plain member access, a
+  `CWScaleCalib` inline `Outside(v)`, a `float *scale` local in either declaration order, `else`/early-return arms
+  and a `d` local tried. Pinning both pointers (`register float *scale __asm__ ("r11")` before `c`, `init` in r9)
+  puts them right but gives 24: the original then loads `*init` before `*scale` and keeps the `mSigma` pointer in
+  r2 and the `mReset` byte in r3 (ours r3/r2).
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
@@ -896,6 +931,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `mcPutV`): 252 of 296 with `len = 0` declared before the `mcGetBuffer` call; the original copies `p` into the
   register of `flags` for the `memcpy` source and keeps `room - n` and `p + n` apart; a `msg` copy, `end` pointer
   and declaration orders tried.
+- `CBinaryParser` (`-fno-rerun-cse-after-loop`, draft `src/ndr/park/CBinaryParser.cc`): `next` (0x806b624, a
+  `switch` on the record type 16-83 into the readers, `memset` of the 0x411c-byte token first): the head matches
+  with `return r` for the early exits, `len` read straight from `*(short *)mPos`, `char *p = mPos` declared ahead of
+  the `len > 0 && p + len <= mEnd` test and the data as `d = p + 2`; left is the case layout (the original puts
+  case 82 and the join first, then 16, 22, 49, default, 52, 83, 50, 48, 80, 55, 53; ours 49 first with the default
+  in `bt` reach), which the source order of the cases does not move. `readStr2`/`readStr4` (0x806b530, 0x806b59c)
+  33 of 52 and 46 of 66: the original stores the first field through `r5` (the token is not yet copied out), ours
+  takes `r5` for the value; `&d[n]`, `n + d`, `d += n` and `short *` forms tried.
 - `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
   `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
   predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.

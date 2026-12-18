@@ -7,6 +7,7 @@ void bt_memcpy(void *d, const void *s, int n) __asm__("FUN_081d5c38");
 void bt_putBE16(unsigned char *p, unsigned short v) __asm__("FUN_081ea0d2");
 int avct_send(struct avct_chan *c, struct avct_pkt *b) __asm__("FUN_0821b2cc");
 unsigned char avctp_allocLabel(struct avctp *c) __asm__("FUN_0821f7e4");
+unsigned char *avctp_txBuf(struct avctp *c, int rsp);
 
 int avctp_cmd(struct avctp *c, struct avctp_req *r) __asm__("FUN_082216f8");
 int avctp_abortContinue(struct avctp *c, unsigned char pdu) __asm__("FUN_0822183c");
@@ -16,6 +17,7 @@ int avctp_cmd(struct avctp *c, struct avctp_req *r)
 {
     int ret;
     struct avct_pkt *p = &c->cpkt;
+    unsigned char *buf;
 
     if (c == 0)
         return 18;
@@ -23,7 +25,12 @@ int avctp_cmd(struct avctp *c, struct avctp_req *r)
         return 18;
     if (r->len != 0 && r->data == 0)
         return 18;
+    if (r->len > AVCTP_TXBUF)
+        return 18;
     if (c->cbusy == 0) {
+        buf = avctp_txBuf(c, 0);
+        if (buf == 0)
+            return 13;
         switch (r->pdu) {
         case 0x10:
         case 0x11:
@@ -58,8 +65,9 @@ int avctp_cmd(struct avctp *c, struct avctp_req *r)
         p->data[4] = 0;
         r->cont = 0;
         bt_putBE16(&p->data[5], r->len);
+        bt_memcpy(buf, r->data, r->len);
         p->f14 = r->len;
-        p->f18 = (int)r->data;
+        p->f18 = (int)buf;
         p->f8 = avctp_allocLabel(c);
         ret = avct_send(&c->ch, p);
         if (ret == 2)

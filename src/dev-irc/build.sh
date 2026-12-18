@@ -60,10 +60,10 @@ done
 : > placement.txt
 : > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
-dhflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing
-          -fno-zero-initialized-in-bss)
+awk '$1=="objend" {for (i = 2; i <= NF; i++) print $i}' "$cobjects" > objend.txt
+dhflags=(-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop)
 while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
+    case $addr in ''|'#'*|objend) continue ;; esac
     name=c_$addr
     sections=
     flags=
@@ -75,6 +75,7 @@ while read -r addr src rest; do
     done
     src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
+    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
     if [ -z "$flags" ]; then
         flags="${dhflags[*]}"
         case $path in *.cc) flags+=" -fno-exceptions -fno-rtti -fno-builtin" ;; esac
@@ -87,6 +88,7 @@ while read -r addr src rest; do
     for f in $flags; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
+            -gcc=3.4) ;;
             -gcc=q3.3) cc=$GCC_3_3_QNX/gcc ;;
             -I\$GCC_3_3_QNX_SRC/*) incs+=("-I$GCC_3_3_QNX_SRC/${f#-I\$GCC_3_3_QNX_SRC/}") ;;
             -I\$CC/*) incs+=("-I$cc/${f#-I\$CC/}") ;;
@@ -106,7 +108,7 @@ while read -r addr src rest; do
             -ffunction-sections -S -o "cs/$base.s" "$path"
         sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$path" | tr ' ' '\n' | tr '=' ' ' |
             awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/$base.syms"
-        python3 -I "$root/tools/splitfuncs.py" --data=0x0808ad0c --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
+        python3 -I "$root/tools/splitfuncs.py" --data=0x0806e28c --lits="cs/$base.lits.s" --objend=objend.txt "cs/$base.s" cs exports.txt \
             "$link" "cs/$base.syms" > "cs/$base.split"
         "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"
         while read -r n o a; do

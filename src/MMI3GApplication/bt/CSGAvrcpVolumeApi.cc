@@ -26,6 +26,7 @@ public:
     virtual void onApiConnected();
     void phoneVolume(int volume);
     void sendVolume(int volume);
+    void sendStop();
 };
 
 static CSGAvrcpVolumeApi *avrcpVolumeApi;
@@ -39,6 +40,7 @@ static int avrcpCarVolume;
 void avrcpVolumeLink(CGScpApi *link);
 void avrcpVolumeOwner(char *owner, const short *range);
 void avrcpVolumeCar(int conn, int level);
+void avrcpVolumeStop();
 
 CSGAvrcpVolumeApi::CSGAvrcpVolumeApi(CGScpApi *link) : CGcfApiBase(link, CHBString("BSS_AVRCP_"), 0)
 {
@@ -69,6 +71,17 @@ void CSGAvrcpVolumeApi::sendVolume(int volume)
     if (msg != 0) {
         if (msg->setInt("volume", volume))
             m_client->send(msg->gcf(), 0);
+        delete msg;
+    }
+}
+
+void CSGAvrcpVolumeApi::sendStop()
+{
+    if (m_state != 2)
+        return;
+    CGcfMessage *msg = createCall("StopAbsoluteVolume");
+    if (msg != 0) {
+        m_client->send(msg->gcf(), 0);
         delete msg;
     }
 }
@@ -139,4 +152,10 @@ void avrcpVolumeCar(int conn, int level)
     avrcpCarVolume = volume + 1;
     if (avrcpVolumeApi != 0)
         avrcpVolumeApi->sendVolume(volume);
+}
+
+void avrcpVolumeStop()
+{
+    if (avrcpVolumeApi != 0)
+        avrcpVolumeApi->sendStop();
 }

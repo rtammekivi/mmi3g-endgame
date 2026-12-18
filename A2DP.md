@@ -39,11 +39,50 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   HMI mask under AMI.
 - `BluetoothDefaultListener` connects AVRCP when the phone's audio source becomes active without it, through the
   stock `checkAudioProfile` (the one the profile commands' own updates leave out), so a link the phone opened is
-  followed up too; no timer. `ConnectAvrcpTarget2Command` repeats its request up to 3 times when the stack answers
-  with a failure and the audio source is still there without AVRCP. Until AVRCP is up, play, skip and track info
-  answer 89 in the stack.
+  followed up too; no timer. The address leaves `audioProfileDevices` when the audio source goes inactive, so a
+  later A2DP connection in the same boot gets AVRCP again. `ConnectAvrcpTarget2Command` repeats its request up to
+  3 times when the stack answers with a failure and the audio source is still there without AVRCP. Until AVRCP is
+  up, play, skip and track info answer 89 in the stack.
 - The stack's SDP record says AVRCP 1.4 with the amplifier category, so phones send metadata and use absolute volume.
-- `history_event.c` keeps A2DP and AVRCP out of the connection history.
+- `history_event.c` puts the phone's audio source (`A2DP_SOURCE`, the name the stack's connected notification
+  carries for a link to the car's sink endpoints) into the connection history, which lives in the device list
+  file, and keeps `A2DP_SINK` and AVRCP out. MMI3GApplication fills its reconnect lists from the history at start
+  (`responseGetConnectionHistory`; list 1 is the audio source) and adds a lost service to them
+  (`handleBtConnectionLost`), so the car reconnects A2DP itself; AVRCP follows from the HMI as above. A phone
+  paired before gets its entry with its next A2DP connection. After a pairing the HMI connects the phone's
+  profiles, A2DP included. The stock connect only offers SBC (`sMCtrl_Connect` state 6, codec type 0): card
+  `09e7ec3f07`, paired in that boot, `gapconn 0 1 A2DP_SOURCE` with no `conn48` before it, SBC. Every earlier
+  log has the phone opening A2DP, and AAC.
+- `CReconnectListHandler::fetchReconnectingServices` counts list 1 too (`reconnecting_services.cc`). Stock left
+  it out, and `startReconnectTimer` stops reconnecting and empties every list when that mask is empty: the audio
+  source was only tried while a phone service was still waiting, not once HFP was up and not after a loss of
+  A2DP alone. The reconnect indicator now also stays on while only the audio source is waiting.
+- `CBTReconnect::updateReconnectLists` (`reconnect_update.cc`) takes the audio source off the reconnect lists
+  after its reconnect failed 3 times while another service of that phone was connected: a phone with media audio
+  switched off is there and says no, and stock only drops a task on an RFCOMM error. The count starts again with
+  another connected phone's refusal, a connected audio source or the drop; a failure with nothing of the phone
+  connected does not count and leaves the count as it is. A lost link or the next start puts the task back. Each failed audio source reconnect is in the slog:
+  `bt reconnect a2dp <address> error <result> present <0|1> refused <count>`.
+- The car's own connect asks for AAC first when the AAC endpoint is there (`pss_aac.cfg`, seid 2; `a2dp_aacSink`,
+  set by `a2dp_addEndpoint` at start, since the endpoint lists belong to the stack's thread) and the service is
+  the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
+  the configuration from `sMctrl_CalculateBestFeatureMatch` (MPEG-2 AAC LC, 44.1 before 48 kHz, stereo before
+  mono, VBR if the phone has it, the phone's bit rate up to 256000; six bytes, the phone's capabilities against
+  the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it first asks the stack again for a connection
+  the phone opened meanwhile (`MCtrl_BssA2dpAccept_Call`, as state 5 does; trace `a2dpaccept <accepted> <reason>`)
+  and takes that one with the phone's codec; otherwise it connects again with SBC as before; a
+  connection that got past its connect is disconnected first (the one stream slot), also when SBC is the one that
+  fails. No SBC try when the link to the phone did not open for the AAC connect (`btp_linkEvent` with an error,
+  kept in `a2dp_linkError`): the phone is not there and a second connect would page it again. The stack's own
+  reason for a failed connect says nothing, `a2dp_evReleased` always gives 254. A
+  failed connect does not count the device's connections down: `a2dp_connEvent` sends the stack's disconnected
+  notification for a connect that never sent connected, and stock counted it. The AAC one is not sent at all,
+  the SBC one is forwarded and `history_event` leaves the count alone for it.
+  Media open then carries codec type 2 and MediaRm reports AAC as it does for a link the phone opened. Trace:
+  `a2dpcodec <codec> <step that failed, 0 none> <link error>`, `btplink <error> <status>`,
+  `connfail <seid> <reason> <type>`. Not
+  on the car yet; open there: a phone without AAC (whether SBC connects right after the failed AAC connect, or
+  needs a pause), the car and the phone connecting at the same moment.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
 
 ## Source
@@ -65,7 +104,32 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   `ENOENT` while no phone has A2DP up, so the slot is empty; `fstat` on a handle fails with `EBADF` once the link is
   gone, so MME ejects the mediastore (`MediaRm_io_open`, `MediaRm_io_stat` in front of the `iofunc` defaults, set by
   `MediaRm_ResMgr_Init` for the player device only; trace `slot <0|1>` when the answer changes). Handles io-media
-  holds keep working for devctls and reads until MME closes them.
+  holds keep working for devctls until MME closes them.
+- The stream ends with the link: when the connection state leaves 1, MediaRm answers the parked read with 0 bytes
+  (`MediaRm_EndParked`), and a read on an empty ring without the link returns 0 at once (trace `eof`). io-media's
+  reader takes 0 bytes as the end of the stream (`bt src end of stream`, stock "Bluetooth device has stopped
+  streaming") and is free for the stop command that MME's eject sends 2-4 s later. The 0-byte answer is the stock
+  stack's own: its `MediaRm_ReplyPending` answers the parked read on every ring notify, also the one
+  `MediaRm_RingFlush` sends when `a2dp_audioClose` runs (released, aborted, closed and suspended). Main keeps the
+  read parked while the ring is empty so that a pause on the phone (suspend) does not end the track, which had
+  taken the answer away for a lost link too. Stock io-media has no read timeout and no end-of-stream call at stop
+  (3G+ has both). The stop (`nv_file_audio_play_stop` → `nv_src_send`) waits for the reader thread without
+  a timeout; on card `09e7ec3f07` the reader stayed in the parked read after the phone closed A2DP during play,
+  io-media never answered again and Android Auto had neither picture nor sound until the restart.
+- The stream also ends on stop (`0x514`) and on reader stop (`0x5fc`): when MediaRm handles `0x514`,
+  `MediaRm_SetEnded(dev, 1)` sets `ended` under `dev->mutex` and answers any parked read with 0 bytes until the next
+  play (`0x50a`/`0x50d`), connection start, or reader start (`0x5fd`); unrelated `open()` calls do not clear `ended`.
+  Before `nv_dev_slot` stops or closes a `BT@` demuxer (`type == 40`), `nv_bt_src_stop_begin` marks the reader
+  stopping and sends devctl `0x5fc` directly on the reader's own fd (`0x5fd` on start), which marks only that reader
+  OCB stopped and replies 0 bytes to its parked read without sending AVRCP/AA commands (`iom_dbg.txt` `bt src stop
+  read`). `wms_bt_rate` returns -2 when the device node is gone (`open` fails with `ENOENT`: MediaRm without the
+  A2DP link, `/dev/aad/player` without a session), and `nv_track_prepare` returns at once without waiting on -2.
+  While the device is there but not ready (-1 not connected, 0 no format yet), `nv_track_prepare` waits on a monotonic
+  condvar (`wms_rate_wait`, 15 s safety limit; `iom_dbg.txt` `prepare rate=<r> after <ms>ms (<w> wakes)`) instead of
+  polling with `sleep(1)`: `PSSBSSProcess` emits a MediaRm stream status change (event 4) when
+  `a2dp_ringOutOpen`/`a2dp_streamOutOpen` open the ring, and `wms_poller` wakes the condvar on connection, media and
+  stream events (bits 1, 2, 4) and on exit. `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
+  per-OCB stop/start and keeps `d.ended` across unrelated `open()` calls.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
   chosen (`isSourceSelectable` is `isLoaded`), source toggling skips it. When the mediastore goes while Bluetooth is
@@ -97,10 +161,20 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 Phone → stack (AVDTP, `a2dp_evMediaData`) → MediaRm ring `/dev/wms/player10` → io-media `nv_bt_src_read` → DSP
 decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
-- `nv_bt_src_read` reads 8 KB at a time.
+- `nv_bt_src_read` and `nv_bt_src_latm.c` read directly from `fp->_Handle` with `read()`, bypassing QNX stdio's
+  1024-byte `BUFSIZ` buffer and sticky EOF flag in `fread`.
+- Live audio thread priorities in io-media: `CMediaAudioBase` (the audio decoder thread that writes directly to the
+  DM642 DSP ring buffer in `dsp_ring_write`) is raised to 17 in `nv_file_audio_configure.cc` (for all `CFileAudio`
+  audio sources; video `CMediaVideoBase` is untouched); `CDemuxBts` (`BT@` live source reader for A2DP and Android
+  Auto) is set to 16 in `nv_bt_src_parse.cc`, and `PSSBSSProcess`'s and `aad`'s read-serving threads inherit 16
+  through QNX message passing. Every audio stage is above all video, including the stock 15 display/VIP/IPC threads
+  (`NEDLDisplayThread`, `NvVideoIpcThread`, `VipCaptureThread`), and above the HMI's working threads, with downstream
+  DSP feeding (17) above upstream reading (16).
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps
-  the connection name, `a2dp_reserve` stops at the table count, and `MediaRm_ReplyPending`/`MediaRm_io_read` take
-  `dev->mutex` around the parked read.
+  the connection name, `a2dp_reserve` stops at the table count, `MediaRm_ReplyPending`/`MediaRm_io_read` take
+  `dev->mutex` around the parked read, `MediaRm_io_notify` (`#: patch FUN_081ff7f4`) holds `dev->mutex` across
+  `iofunc_notify` (stock unlocked before registering, racing with `MediaRm_ResMgr_StatusChange` and losing OBAND
+  wakeups), and `MediaRm_io_close_ocb` serializes `iofunc_notify_remove` under `dev->mutex`.
 - AAC: the accepted configuration carries the codec type to MediaRm, and `0x400c0520` reports it (SBC 1, AAC 3). AAC
   media packets keep the RTP payload behind a 2-byte prefix (bit 15 the RTP marker, bits 0-14 the length);
   `nv_bt_src_latm.c` joins them into AudioMuxElements, reads the StreamMuxConfig and delivers one raw AU per buffer to
@@ -136,15 +210,18 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     0.8 s to start playing after its first data and its ring holds a third of a second, so at every start and
     after every flush the reader is held for about half a second and the source keeps that much ahead from then
     on (`aad`'s `waiting`, the stack's ring for Bluetooth). Counting that as dry added 250 ms waits on top and
-    `aad`'s 1 s ring ran over twice at each start (card `f96b69d19a`). Trace: `cushion 250ms before <n> bytes,
+    `aad`'s 1 s ring ran over twice at each start (card `f96b69d19a`). The wait uses a monotonic condvar woken immediately
+    by reader stop (`nv_bt_src_stop_begin`), a new flush request or graph teardown (`a2dp_flush_end`), dropping the block
+    instead of holding stop/unplug (`cushion aborted, <n> bytes dropped`). Trace: `cushion 250ms before <n> bytes,
     the source was dry|after a flush`.
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
     command and done by the status thread, which the request wakes. Trace: `flush req reason=...`, `flush
     reason=... dropped=<bytes>`.
   - Car NEXT/PREV (`nVAudio_send_command` after `0x50e`/`0x50f`) or the device's own skip (event 256): flush, and
     the reader discards what it reads until the device reports the new track (event 16, which the stack raises for
-    the AVRCP track change and again when the track's info is fetched) or reports playing again (event 2), at most
-    600 ms (`discard end skip: the device reports the new track|backstop, the device reported no new track`). The
+    the AVRCP track change and again when the track's info is fetched), reports playing again (event 2), or reports
+    a backward position jump (`wms_poller` position read, e.g. PREV restarting the same track), at most
+    600 ms (`discard end skip: the device reports the new track|the device jumped back|backstop, the device reported no new track`). The
     phone keeps sending the old track until it has acted on the key: card 1126 saw 12-13 AAC frames (260-300 ms)
     after NEXT.
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's
@@ -154,12 +231,19 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   - A track change, seek or pause made on the phone flushes nothing: what is buffered (the cushion) plays out, a
     natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
-- The status thread is the stock one, every 500 ms or when a flush request wakes it. Position and duration come
-  with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
+- `a2dp_status_thread` waits on its condition variable without a 500 ms poll: `a2dp_status_wake()` wakes it whenever
+  `h->priv->flags` changes (`wms_play`, `wms_stop`, `wms_cmd_50d`, `wms_poller` play/pause updates) or a
+  flush request arrives. `wms_poller` is event-driven via `ionotify` (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`)
+  delivering QNX pulses to a private `ChannelCreate(0)` channel (`MsgReceivePulse`, `iom_dbg.txt` `player poller: event-driven on <path>`),
+  replacing stock's 200 us `select` loop (`io-media`'s dispatch channel already owns the process's sole `_NTO_CHF_COID_DISCONNECT` flag); a monotonic `TimerTimeout` is armed only while the 1.5 s phone-pause delay is
+  pending, `wms_destroy` (`#: patch FUN_08089040`) sends a quit pulse and destroys the channel after `pthread_join`,
+  and `EBADF` or a failed devctl ends the thread cleanly when the device disappears.
+  Position and duration come with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
   (trace `pos event <ms> <length>`); the track info comes with the track event (`a2dp_track_event`).
-- The device record (`struct wms_priv`) is 16 bytes longer than the firmware's: position, length, the time a
-  phone's pause is due and the clock offset of the position follow the stock 0x870 bytes. `wms_create` allocates it, so that function is ours too
-  (`#: patch FUN_08088ee0`). Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
+- The device record (`struct wms_priv`) is 24 bytes longer than the firmware's: position, length, the time a
+  phone's pause is due, the clock offset of the position, and the poller's pulse channel (`chid` at `0x880`, `coid` at
+  `0x884`) follow the stock 0x870 bytes (`0x888` total). `wms_create` (`#: patch FUN_08088ee0`) allocates it and
+  `wms_open` (`#: patch FUN_080890e0`) creates the pulse channel. Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
   the block: the length landed on the size word of the next heap block, and io-media died in `free` when that
   block was released (`run fault ... ip` in libc's `__flist_dequeue_bin`, Android Auto's video reader at an unplug
   with music playing, `out/mmi/car-native12`). A field added to a record needs its allocation checked: `calloc`
@@ -171,9 +255,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
-  command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
-  signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
-  registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
+  command at a time and rejects a second one) is repeated when the next AVCTP event has come or after 2 s
+  without one (`avctp_idle.c`, blocking on a self-pipe `select` with a 2 s timeout and signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go
+  before its own pending registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
   is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
 - Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per
   connection (`avrcpdev_write` stored it, `avrcp_connNotify` cleared it after every event it passed up), so an
@@ -187,6 +271,19 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   register can meet the GetMediaInfo the track change starts and fail busy (11); stock then dropped the event for the
   rest of the connection. `avrcp_connAvctpEvent` keeps it pending and retries after each AVCTP event (trace
   `avrcpreg <event> <result> <pending mask>`).
+- Stack: a key call counts once but gets two replies, for the press and for the release. Stock `avrcp_onKey` took
+  the release's reply off the count of whatever call still waited, so a GetMediaInfo sent between a key and its
+  release reply found the count at 0 when its own reply came and dropped it: the caller waited its 60 s (card
+  `abff`: play, the fetch 18 ms later, no `BSS_AVRCP_APP_EVENT_KEY_INDICATION` for the release, track info after a
+  minute). A reply with no key call waiting is the key indication, whatever else waits.
+- Stack: AVCTP queues a packet by pointer and the link reads the payload when it has room to send. Stock built
+  every command in the connection's one request buffer before the busy check, and the phone's commands to the car
+  (absolute volume) are copied into the same buffer, so a register that failed busy rewrote the register still
+  queued: on card `abff` each `avrcpreg 5 11` followed another event's register, which went out as a second
+  event 5 and never fired again (play status at 91 s, so absolute volume stayed off; track change at 93 s, so a
+  skip kept the old length). Replies to the phone shared the response buffer with the phone's replies the same
+  way. `avctp_cmd` and `avctp_vendor` copy the payload into a buffer the connection keeps for that packet
+  (`avctp_txbuf.c`).
 - io-media: `a2dp_load_metadata` reads the control filter's `MediaMetadataReader` into the track's tags. The track event
   reloads it and sends event 14 when title or artist changed; the stack raises that event for the AVRCP track change
   and again when its fetch of the new track's info is done.
@@ -235,16 +332,31 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## Absolute volume
 
 - Stack (`avctp_vendorCmd`, `a2dp_absvol.c`): GetCapabilities lists event `0x0d`; RegisterNotification `0x0d` answers
-  INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Two GCF calls added to the AVRCP table:
-  `BSS_AVRCP_RegisterAbsoluteVolume` (where events go) and `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
-  phone as CHANGED while streaming); the phone's volume comes back as `BSS_AVRCP_ABSOLUTE_VOLUME`. The state hangs off
-  the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags and
-  the volume state, reached through `MediaRm_Ext`).
+  INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Three GCF calls added to the AVRCP table:
+  `BSS_AVRCP_RegisterAbsoluteVolume` (where events go), `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
+  phone as CHANGED while Bluetooth is the car's active source), and `BSS_AVRCP_StopAbsoluteVolume` (the HMI telling the stack that media
+  connection 20 is no longer the active entertainment source); the phone's volume comes back as
+  `BSS_AVRCP_ABSOLUTE_VOLUME`. Both directions only depend on Bluetooth being the car's active source (`a->car`), not
+  on the phone's play status, as AVRCP 1.4 has the sink own the volume at any time. `a->car` is set by `0x50a`/`0x50d` and cleared by `0x514` (even if
+  AVRCP fails), by the audio reader's close (`MediaRm_io_read` records the reader OCB; `MediaRm_io_close_ocb` clears
+  it so long-lived control fds on `/dev/wms/player10` do not hide the close), by A2DP link loss
+  (`MediaRm_GcfMsgMgr_Event_ConnectionStateCB` → `a2dp_absvol_stop`), and by `BSS_AVRCP_StopAbsoluteVolume` on a
+  BT → tuner switch (which only reaches MediaRm as `0x50c` pause); `0x50c` itself leaves it set. Becoming active
+  sends the car's volume to the phone. A SetAbsoluteVolume while not active leaves the car's volume and answers
+  with it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
+  the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
+  a stop, so they take effect in the order they came), because the handlers run with the device's
+  attribute lock held and the stack's worker holds the stack lock while it waits for the play thread, which takes
+  the attribute lock to answer a parked read. The state hangs off
+  the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags, the
+  reader/ended state and the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),
   created and registered at link-up. Car → phone: hooks in `CPSoundSettingsHandler::responseVolumeInfo` (`FUN_087ef91c`)
   and `statusResponseVolumeLevel` (only for an external amplifier sink) map the entertainment volume to 0-127;
   `volumeRange` gives the range. Phone → car: the event goes to the `SPHSound` proxy's `setVolume`, the request the
-  HMI's volume makes.
+  HMI's volume makes. `CAudioManagementPresCtrl::requestRequestConnection` (`FUN_087e5538`),
+  `CAMPresCtrlResp::responseCurrentEntAudioSource` (`FUN_087ea0e0`) and `responseStopAudioSource` (`FUN_087e8e04`)
+  call `avrcpVolumeStop` (`BSS_AVRCP_StopAbsoluteVolume`) whenever entertainment connection 20 stops or switches away.
 
 ## Open
 
@@ -264,10 +376,56 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Not yet on the car: the reply keys (`avrcp_keys.c`). `a2dp_dbg.txt`: `metafetch 0 1 1` after each track change
   (result, calls, valid), and `sloginfo` has no `error when appending result`. Skip twenty times with music
   playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
+- Not yet on the car: the key reply count and the packet buffers (Track info). `a2dp_dbg.txt`: `metafetch 0 1 1`
+  within a second of the first play and no `avrcpkey overlap`; after an `avrcpreg 5 11` the event registered just
+  before it still fires (`avrcpnot 1 1` when the phone plays; `absvolst 10 1 <vol>` at the car's play and `absvolset <v> <v> 1`
+  for the phone's volume keys, also while paused; `avrcpnot 2` and a `metafetch` after every skip). `psslog`: a
+  `KEY_INDICATION ... RELEASE` after every `BSS_AVRCP_SendKeyCmd`, no `timeout (60000 ms)`.
 - A second A2DP connection in one boot can fail (configured, then released with no open). The
   `gapconn`/`gaprej`/`conn48`/`a2dpopen` trace lines show where.
-- No `A2DP_SINK` reconnect list in `CBluetoothPresCtrl`: after an ignition cycle A2DP comes back only if the phone
-  reconnects it.
+- Card `09e7ec3f07`, the first on the stock `/addr_ul/bss.ddb` again, list empty, phone paired in that boot (car
+  opened A2DP at t=104, SBC): the HMI's `BluetoothDefaultListener#updateTrustedDevices` ran 25-40 times a second
+  with one device, PSSBSSProcess took about 20 % and MMI3GApplication about 40 % of the CPU. When it began is not
+  known: the slog ring was full of it and starts at t=340; the device list file was last written at t=240-299, so
+  what repeats does not save the list. The phone closed A2DP at t=187 (io-media hang under Source); its HFP connect
+  at t=200 was rejected (`gaprej 0 6 HFPGW`, HFP had been up since t=117) and nothing reconnected. Each update is
+  one `setTrustedDevices` in `CBluetoothPresCtrl` (a device update from the stack, or an answer to
+  `requestGetConnectionHistory`, which repeats itself while a history entry of an unpaired device is not removed).
+  Read from the code, not yet seen in a trace: a stock loop. `responseGetConnectionHistory` asks the stack to remove
+  every history entry of an address that is not paired and asks for the history again. The entry's service went
+  through `CBTIdTable` as a UUID and comes back as the first name with that UUID (`SPPDUN` and `DUN` as `DUNGW`,
+  `SPP` as `SPPCRD`, `IrMC_SERVER` as `IrMC`, `SAP` as `SIMAP`, an unknown name as the empty string), the stack's
+  `history_remove_entry` wanted address and name exact, so such an entry stayed and the two went round for good.
+  Entries without a device were left by `bt_devRemove`, which removed the device and kept its history, so the
+  stock list file can hold them with an empty pairing list. Now `bt_devRemove` removes the address's history
+  too, and `CSGBluetoothDevice` (`connection_history_names.cc`) keeps the exact service names from
+  `Resp_BSS_GAP_ConnectionHistoryGet` (`0x08480c50`) and sends them back in `requestRemoveConnectionHistoryEntry`
+  (`0x0847ff28`), while `history_remove_entry` stays exact-match (with trace `histrm`). Outgoing A2DP/AVRCP connects
+  (`a2dp_streamWrite`, `avrcpdev_write`, `a2dp_connConnect`, `avrcp_connConnect`) also copied the address with
+  `memcpy(..., strlen(...))` without the NUL byte into uninitialized `malloc` memory, so `history_add_entry` persisted
+  unterminated `addr[18]` records into `bss.ddb` (`FC:41:...:DFtA2DP_SOURCE`) that `CBTDevice::setAddress` rejected as
+  `""` and looped `histrm  "A2DP_SOURCE" 0 0` at 100% CPU; all four now NUL-terminate, `history_add_entry` rejects
+  oversized fields, and `db_load` drops malformed history entries and resaves. On the car: no run of
+  `updateTrustedDevices` lines in the slog, and `histrm` lines only at the start, if the list file holds such entries.
+- The HFP connect rejected at t=200 on that card: the HMI still had HFP as connected. `AM STOP 106..103`, which
+  follows an HFP disconnect within half a second on other cards, never came after the drop at t=187;
+  `isConnectionAllowed` rejects a request of the same priority as the connected service and `CBTTaskAcceptService`
+  one for a service that is connected. Which step lost the disconnect is not traced. One stock path is fixed:
+  `BssHfp_Callback` named a local disconnect (reason 22) `BSS_DISCONNECT_REASON_LOCAL_TERMINATED`, the enum that
+  `sPCtrl_EvntHfpDisconnected` parses it with has `..._TERMINATION`, so `BSS_HFP_DISCONNECTED` was dropped there
+  and the HMI never heard of it; it sends the enum's name now. The handset (BTHS) and SPPCRD callbacks lost a local
+  disconnect the same way (`sRcCtrl_EvntDisconnected`, `sPCtrl_EvntSppDisconnected`); their string, and the IrMC,
+  PBAP and PBFTP ones, whose handlers ignore the reason, are changed in place (the `#: word` lines of
+  `layout/PSSBSSProcess.pinned`, the string's two end bytes had the room). The drop at t=187 was most likely the
+  phone's (reason 19), which that does not cover. Two more places can lose it, read from the code and left as they
+  are until a trace shows one: `sppch_rfEvent` type 4 in state 11 goes to state 2 without a disconnect or an event,
+  and `sppch_chEvent` type 6 (the ACL is gone) frees the channel and calls the event handler with the type of the
+  event before. The trace lines `spprf`, `sppev`, `hfpclose` and `hfpdisc` follow a disconnect through these: one
+  the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
+- Not run on the car: the car's own A2DP reconnect (history entry, reconnect list 1, AAC first). To watch for:
+  the car's connect and the phone's meeting at start, an SBC connect right after a failed AAC one, and a
+  trusted phone with media audio switched off (three `bt reconnect a2dp` lines with `present 1`, then no more
+  and the reconnect indicator off; their `error` is the result a refusal gives, not known yet).
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
   disconnect while playing.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
@@ -284,21 +442,36 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | Tag | Fields |
 |---|---|
 | `connev`, `conn48` | `a2dp_connEvent`: type status state; index busy count |
+| `a2dpcodec` | the car's own A2DP connect: codec type (2 AAC, 0 SBC), the step that failed (0 none, 1 connect, 2 no common configuration, 3 configure, 4 start), the error of the link open when the phone was not reached |
+| `btplink` | the result of opening the link to the phone for an A2DP connect: 0 when it opened, else 1; the link's status byte |
+| `a2dpaccept` | after a failed AAC connect: 1 when the phone had opened a connection itself and it was accepted, the stack's reason |
+| `connfail` | a connect the stack could not complete: endpoint seid, reason, type |
 | `swrite`, `iocb` | `a2dp_streamWrite` command slot result; `a2dp_ioCallback` type status active |
 | `gapconn`, `gaprej` | every GAP service connect (0 passed on, 1 busy, 4 record already there) and reject |
 | `a2dpopen`, `avrcpopen` | instance index busy count |
 | `connstate` | AVRCP state, handle, up |
 | `slot` | what MediaRm answers MME's slot check now: 1 the phone's media audio is up, 0 no device |
+| `eof` | a read ended with 0 bytes because the link is gone: 1 it was parked, pid, tid of the reader |
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
+| `absvolreg` | phone registered event `0x0d`: label, car volume returned in INTERIM, `car` |
+| `absvolset` | phone sent SetAbsoluteVolume: requested volume, replied volume, `car` |
+| `absvolchg` | car tried to send `0x0d` CHANGED: volume, result (1 sent, 0 busy/pending, -1 not registered), `car` |
+| `absvolst` | absolute volume state transition: source (`10`/`12`/`13`/`20` = devctl `0x50a`/`0x50c`/`0x50d`/`0x514`, `0` link loss, `1` HMI stop), `car`, car volume (`0` on link loss and HMI stop) |
+| `histrm` | a history entry removal asked by the HMI: address, service name, 1 the exact entry was there, entries removed |
+| `spprf` | an RFCOMM event of the HFP channel: type (3 disconnect asked, 4 disconnected), channel (255 none), its state |
+| `sppev` | a channel event to the HFP link handler: type (1 up, 2 down), channel, reason; also a data event (27, 28) for a channel that is not in use |
+| `hfpclose` | the HFP profile's disconnect: reason (19 remote, 8 link loss, 22 local), handle, 1 a disconnect call was open, 2 a close call |
+| `hfpdisc` | `BSS_HFP_DISCONNECTED` at the phone control: 0 queued, 1 dropped; handle; reason name |
 | `meta`, `metafetch` | metadata devctl handle valid; fetch result calls valid (result 1 is a failed call) |
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
-`/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev` (track info),
+`/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `player poller: event-driven on <path>`, `stream event`,
+`prepare rate=<r> after <ms>ms (<w> wakes)`, `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back`), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 

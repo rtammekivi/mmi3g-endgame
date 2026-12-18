@@ -48,8 +48,9 @@ struct FlexGPS {
     int sioFd;
     int baud;
     int parity;
-    char pad1c[0x24 - 0x1c];
-    void (*setBootMode)(int rom);
+    short telPerSec;
+    int (*resetCb)(int on);
+    int (*setBootMode)(int rom);
     unsigned long telNr;
     unsigned int qElemCnt;
     struct FlexGPS_QElem *rxQueue;
@@ -57,15 +58,17 @@ struct FlexGPS {
     int nmeaCnt;
     int ubxCnt;
     char pad40[4];
-    int sioCnt;
-    int sioSinceTel;
+    long sioCnt;
+    long sioSinceTel;
     int sioNotInTel;
     int decoderCnt;
     int txCnt;
     int unknownNmeaCnt;
-    char pad5c[0x64 - 0x5c];
+    int nmeaDiff;
+    unsigned int ubxDiff;
     int extraUbxCnt;
-    char pad68[0x70 - 0x68];
+    int lastDiff;
+    int lastDeint;
     int deintTooFew;
     int deintTooMany;
     int x78;
@@ -93,11 +96,17 @@ struct FlexGPS {
     struct FlexGPS_UpdateInfo update;
     int updBaudrate;
     unsigned int antState;
-    char pad19c[0x1a4 - 0x19c];
+    int extAntState;
+    long flashState;
     int hwStatusValid;
-    char pad1a8[0x1bc - 0x1a8];
-    int cfgUserVersion;
+    int resetFlags;
+    char pad1ac[0x1bc - 0x1ac];
+    union {
+        int cfgUserVersion;
+        unsigned char *cfgBuf;
+    };
     int cfgUser;
+    int cfgLen;
 };
 
 extern struct FlexGPS g_FlexGPS __asm__("d_08092a90");

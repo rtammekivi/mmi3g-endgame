@@ -152,6 +152,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
                 ntf.addr = ctx->addr;
                 ntf.list = list;
                 avrcpctrl_notify(&ntf);
+                ctx->state = 2;
                 evt.status = st;
                 evt.reason = -2;
                 evt.conn = ctx->id;
@@ -162,6 +163,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
                 ntf.addr = ctx->addr;
                 ntf.list = list;
                 avrcpctrl_notify(&ntf);
+                ctx->state = 0;
                 FAIL(evt)
                 evt.conn = ctx->id;
                 evt.type = 4;
@@ -277,6 +279,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
         ntf.list = list;
         avrcpctrl_notify(&ntf);
         ctx->state = 0;
+        ctx->addr[0] = 0;
         break;
     case 0xa6:
         if (ev->status == 0) {

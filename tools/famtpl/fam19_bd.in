@@ -1,0 +1,11 @@
+//@family 08294310
+//@head -fno-omit-frame-pointer
+void f@@A@@(int *self, int i, int j) __asm__("FUN_@@A@@");
+void f@@A@@(int *self, int i, int j)
+{
+    if (i != j) {
+        int t = self[1 + i];
+        self[1 + i] = self[1 + j];
+        self[1 + j] = t;
+    }
+}

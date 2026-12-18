@@ -1,0 +1,18 @@
+//@family 080a5dea
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct S19bc { int a, b, c; };
+//@shared-end
+S19bc *f@@A@@(S19bc *self, const S19bc *o) __asm__("FUN_@@A@@");
+S19bc *f@@A@@(S19bc *self, const S19bc *o)
+{
+    if (self != o) {
+        int a = o->a;
+        int b = o->b;
+        self->a = a;
+        int c = o->c;
+        self->b = b;
+        self->c = c;
+    }
+    return self;
+}

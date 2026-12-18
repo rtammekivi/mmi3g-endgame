@@ -811,6 +811,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     public void stopConnection(int n) {
+        this.held.removeElement(new Integer(n));
         this.amEvent("AM STOP " + n);
     }
 
@@ -823,6 +824,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     }
 
     public void errorConnection(int n, int n2) {
+        this.held.removeElement(new Integer(n));
         this.amEvent("AM ERROR " + n + " " + n2);
     }
 

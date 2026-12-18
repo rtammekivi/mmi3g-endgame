@@ -1,0 +1,13 @@
+//@family 08268088
+//@head -fno-omit-frame-pointer
+struct R@@A@@ {
+    int v;
+    R@@A@@(const R@@A@@ &);
+};
+void *get@@A@@(void *) __asm__("@@P0@@");
+R@@A@@ mk@@A@@(void *) __asm__("@@P1@@");
+R@@A@@ f@@A@@(void *self) __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@(void *self)
+{
+    return mk@@A@@(get@@A@@(self));
+}

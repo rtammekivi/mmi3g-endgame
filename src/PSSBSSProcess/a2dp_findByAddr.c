@@ -2,7 +2,8 @@
 #include "a2dpdev.h"
 
 struct a2dp_dev {
-    int pad[4];
+    int state;
+    int pad[3];
     char addr[18];
 };
 
@@ -22,9 +23,9 @@ struct a2dp_dev *a2dp_findByAddr(const char *key, void *list)
         len = StarRec_PAL_strlen(key);
         if (StarRec_LL_getFirst(list, &dev) == 0) {
             do {
-                if (dev->addr && len == StarRec_PAL_strlen(dev->addr)) {
+                if (dev->state == 1 && len == StarRec_PAL_strlen(dev->addr)) {
                     mismatch = 0;
-                    for (; i < len; i++) {
+                    for (i = 0; i < len; i++) {
                         if (mismatch)
                             continue;
                         if ((unsigned)((key[i] & 0xdf) - 'A') <= 5 && (key[i] & 0xdf) == (dev->addr[i] & 0xdf))

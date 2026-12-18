@@ -19,9 +19,20 @@ extern "C" char *strchr(const char *s, int c);
 extern "C" char *strncpy(char *d, const char *s, unsigned n);
 extern "C" int atoi(const char *s);
 extern "C" int strcmp(const char *a, const char *b);
+extern "C" int sprintf(char *s, const char *fmt, ...);
+extern "C" int pthread_getschedparam(int tid, int *policy, void *param);
+extern "C" int pthread_setschedparam(int tid, int policy, const void *param);
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 extern "C" void nv_bt_latm_reset(int rate);
+extern "C" void nv_bt_src_clear_stop(void *dev);
+extern "C" void iom_dbg_line(const char *line, int len);
+
+struct nv_sched_param {
+    int sched_priority;
+    int sched_curpriority;
+    int reserved[8];
+};
 
 extern const char s_bt_prefix[] __asm__("s_082afb48");
 extern const char s_bt_bad_format[] __asm__("s_082afb4c");
@@ -71,7 +82,9 @@ struct NvBtFmt {
 
 struct NvBtSrc {
     void *vt;
-    char pad4[0x78];
+    char pad4[0x0c];
+    int thread;
+    char pad14[0x68];
     NvBtFmt f;
 };
 
@@ -173,6 +186,19 @@ int nv_bt_src_parse(NvBtSrc *const s, const char *p)
     off += n + 1;
     p = name + off;
     ((NvStr *)((char *)s + 0x90))->assign(p);
+    nv_bt_src_clear_stop(s);
+    if (s->thread) {
+        int policy;
+        nv_sched_param sp;
+        if (pthread_getschedparam(s->thread, &policy, &sp) == 0 && sp.sched_priority != 16) {
+            int was = sp.sched_priority;
+            sp.sched_priority = 16;
+            if (pthread_setschedparam(s->thread, policy, &sp) == 0) {
+                char line[64];
+                iom_dbg_line(line, sprintf(line, "bt src tid %d prio %d->16\n", s->thread, was));
+            }
+        }
+    }
     nv_trace_print(nv_trace_get(), 3, s_bt_opening, p, f->rate, f->bits, f->channels);
     return 0;
 }

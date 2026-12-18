@@ -12,6 +12,7 @@
 #: patch FUN_08089480
 08088ee0 src/io-media-nvidia/wms_device.c
 #: patch FUN_08088ee0
+#: patch FUN_08089040
 #: patch FUN_080890e0
 #: patch FUN_080892c0
 #: patch FUN_080893a0
@@ -72,3 +73,9 @@
 #: patch FUN_0809c0e0
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 #: patch FUN_0809f660
+08105880 src/io-media-nvidia/nv_dev_slot.cc
+#: patch FUN_081058a0
+#: patch FUN_081058e0
+#: patch FUN_08105940
+#: patch FUN_08105a20
+#: patch FUN_08105aa0

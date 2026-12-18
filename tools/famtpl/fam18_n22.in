@@ -1,0 +1,25 @@
+//@family 08d6c530
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char dbg@@A@@[] __asm__("@@P4@@");
+class T@@A@@ {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual CHBString v5();
+    void f() __asm__("FUN_@@A@@");
+};
+void T@@A@@::f()
+{
+    CHBTrace trace(&trace@@A@@);
+    if (trace.isEnabled(64))
+        trace.debug(dbg@@A@@, v5().c_str());
+}

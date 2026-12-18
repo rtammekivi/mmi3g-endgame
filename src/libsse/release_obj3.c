@@ -11,7 +11,7 @@ typedef struct {
     void *f4;
 } Aux;
 
-extern void fn_27180(void *a, void *b) __asm__("FUN_00027180");
+extern void pool_free(void *a, void *b);
 
 int release_obj3(void *a, Obj **p, Aux **q)
 {
@@ -22,15 +22,15 @@ int release_obj3(void *a, Obj **p, Aux **q)
         o = t;
         if (t->sub.f44 != 0) {
             for (i = 0; i < 32; i++)
-                fn_27180(a, o->sub.f44[i]);
-            fn_27180(a, o->sub.f44);
+                pool_free(a, o->sub.f44[i]);
+            pool_free(a, o->sub.f44);
         }
-        fn_27180(a, o);
+        pool_free(a, o);
         *p = 0;
     }
     if (q != 0 && *q != 0) {
-        fn_27180(a, (*q)->f4);
-        fn_27180(a, *q);
+        pool_free(a, (*q)->f4);
+        pool_free(a, *q);
         *q = 0;
     }
     return 0;

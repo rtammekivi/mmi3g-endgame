@@ -5,6 +5,8 @@
 
 struct avctp;
 
+enum { AVCTP_TXBUF = 0x200 };
+
 struct avctp_req {
     unsigned char pdu;
     unsigned char f1;

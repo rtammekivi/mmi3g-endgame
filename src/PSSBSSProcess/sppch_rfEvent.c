@@ -42,6 +42,12 @@ int sppch_disconnect(unsigned char idx) __asm__("FUN_081e86ec");
 int bt_lnkRelease(void *r, void *l, unsigned char op, int x) __asm__("FUN_081f0674");
 
 void sppch_rfEvent(void *c, struct sppch_rfev *ev) __asm__("FUN_081e92ac");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
+
+int sppch_inuse(unsigned char idx)
+{
+    return idx >= 2 || sppch.ch[idx].inuse;
+}
 
 void sppch_rfEvent(void *c, struct sppch_rfev *ev)
 {
@@ -55,6 +61,8 @@ void sppch_rfEvent(void *c, struct sppch_rfev *ev)
     unsigned char disc;
 
     idx = sppch_findL2(c);
+    if (ev->type == 3 || ev->type == 4)
+        a2dp_dbg_conn("spprf", ev->type, idx, idx != 0xff ? sppch.ch[idx].state : -1);
     switch (ev->type) {
     case 1:
         idx = sppch_find(bt_chMuxGet(c), 0);

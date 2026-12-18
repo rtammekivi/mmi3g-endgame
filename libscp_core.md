@@ -89,7 +89,7 @@ generated from the firmware file.
   `else if (d = t, d->state != 1)` (`CDChannel_Run`).
 - The original's two-arm `else if (x == NULL)` / `else if (*x == NULL)` guards that return through a shared tail with
   `mov #N,rK` in the call's delay slot and `ret` kept in a callee-saved register came out right as an ordinary else-if
-  chain in every case except `FUN_000362f4` and `FUN_00036b4c` (parked).
+  chain with each `ret = N;` written ahead of its error send (`sEventMgr_AppendNewDest`, `sEventMgr_ChkRemoveEvtFromList`).
 - `ret == 0 && n != NULL` and `n != NULL && ret == 0` give the two `negc`/`movt` operand orders: the original's order
   decides which (`Tracer_GetTraceObjects`: `ret == 0 && n != NULL`; `hashlist_remove`: `cur != NULL && ret != 0`).
 - A struct pointer derived from a call result (`s = &o->data` after `o = calloc(...)`) is hoisted into the test's slot as
@@ -100,8 +100,23 @@ generated from the firmware file.
   hidden `const char name[]` and `extern`ed in the user; a `d_<addr>` alias only works for symbols in an asm unit.
 - A first guard `tst r4,r4` whose `mov r4,r8` the original places after `mov #0,r9` is `__asm__ ("" : "+r" (ret));` before
   the guards (`iscore_cbcheckabrt.c`).
-- `d` kept in `r4` and copied in the state test's slot: see `CDChannel_Run`; the same shape for `CDChannel_Stop` and the
-  `Send*2Router` functions is still open.
+- A pointer the original loads into `r4`, tests there and copies to a callee-saved register only after the test (`mov.l @r4,r4;
+  tst r4,r4; ... mov r4,r8`, later loads still through `r4`) is `register T *d __asm__ ("r4");` assigned in the guard, with
+  a second plain local `e = d` in the next test and `e` used after the first call (`IS*_DeInit`, `CDChannel_SendError2Router`,
+  `CDChannel_Send*2Router`, `CDChannel_DeInit`; `sCDChannel_Stop` declares `e` first and tests `e->state`).
+- A copy the original makes in the `bf.s` slot of the second guard (`tst r5,r5; bf.s; mov r4,r8`) while the failure block
+  still reads the parameter (`mov.l @r4,r4`) is a local pinned to the callee-saved register, assigned in that test:
+  `register T *c __asm__ ("r8"); ... else if (c = s, call == NULL)` (the SCFService setters, `UnloadFileCallback`).
+- Parameter copies the original issues in an unusual order (`mov r5,r9` before `mov r4,r8`) are plain locals initialised
+  in that order, `const char *n = name; T *cc = c;`, with `cc` used throughout and `n` passed on (`ISCore_SetDefVerNum`,
+  `ISCore_CheckNeedVerNum`); a result whose `0` path the original places right after the test and the error send last
+  is `switch (ret) { case 0: ...; case 6: ...; default: send }`.
+- `ret` and a copied parameter swapped against the original (`ret` `r10`, `name` `r11`) settle when the copy is pinned:
+  `register const char *n __asm__ ("r11") = name;` (`ISCore_AddPostCheck`, `CheckDefVerNum`, `SetCheckResult`). A
+  `c + 64` base the original keeps in a callee-saved register for fields past `@(60,rN)` is an explicit pointer to a
+  sub-struct at offset 64, pinned and assigned in the test that first needs it (`p = &cc->t, f(p->list, ...)`); a field
+  the original loads into an argument register (`mov.l @(56,r10),r5; cmp/pl r5`) is a block-local `register int on
+  __asm__ ("r5") = p->timerOn;` (`ISCore_SetCheckResult`).
 - Parameters and counters stored in the frame (`mov.l r5,@(4,r14)`) are register-allocation spills of a function that already
   holds six values in `r8`-`r13`, not `volatile` or address-taken locals: write plain locals (`ConfigMgr_GetPrefixElem`).
 - A `ret = 0;` that sits in the delay slot of the test of a later field (`bt.s`, `mov #0,r9`) is assigned ahead of that test
@@ -169,6 +184,17 @@ generated from the firmware file.
 - A list head reloaded in the loop body with a callee-saved register saved and never used (`r8`) is `o->l.head` written
   out at every use; a `l = &o->l` local keeps the test's load for the body (`FUN_000160c4`).
 
+- An error path reached through a value the original keeps in `r0` (`bf.s <test>; mov #1,r0` into a shared `tst r0,r0`, a
+  later failure threaded straight to the error block) is a `static __inline__` helper returning its own `ret`; written inline
+  in the caller, the result becomes a callee-saved local and swaps the caller's registers (`IS*_Init`:
+  `sX_RegisterToISCore`/`sX_RegisterToCDispatcher`, `ISCommon_Init` included).
+
+- A zero the original keeps in `ret`'s register for the locals' `NULL` stores before `ret` gets its real start value
+  (`mov #0,r9`, three `mov.l r9,@(n,r14)`, `mov #2,r9`) is `int ret = 0;` with the `NULL`s as statements after it and
+  `ret = 2;` last (`sCDispatcher_AddStdNotificationCb`); `int ret = 2;` with `= NULL` initialisers takes a scratch zero.
+- An inlined helper's own `ret` that also stores its zero (`*g = r8` after `free`) starts as `int ret = 0;` in the helper,
+  with no `ret = 0;` in the success arm (`sSharedLock_DeInit` in `SSSConfigMgr_Free`); an early `return 2;` for two
+  guards is two `if (...) return 2;` statements, `||` puts the return block between them.
 ## Parked
 
 - `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
@@ -187,44 +213,27 @@ generated from the firmware file.
   `mov #0,r4` in the first `bf.s` slot and `movt r1` first in the second guard. Its `"CONFIG"` is the shared string at
   `0x42010` (outside the unit's `.rodata` span); `extern const char k[] __asm__("d_00042010")` with hidden visibility
   links it.
-- `CDChannel_SendError2Router` (`0x11988`), `CDChannel_SendInfo2Router` (`0x11fc8`), `CDChannel_SendMsg2Router`
-  (`0x11ef4`), `CDChannel_DeInit` (`0x1214c`): the draft with `CDChannel` -> `d = chan->d` (`rif`, `ident`, `state` at
-  16/0/24/28), `||` of the null checks and `d->rif->sendError(d->rif, chan, d->ident->id, text)` has the original's
-  blocks, but the original keeps `d` in `r4` and copies it (`mov r4,r1` in a `bf.s` slot) for the later `d->ident` load
-  while `chan` sits in `r3`; ours puts `d` in `r3`/`r9` and `chan` in `r6`, no copy. Locals for `d`/`rif`, a chain of
-  `else if`, `chan->d` spelled out each time and a second `d = chan->d` after the test did not change it. `DeInit` has the
-  same copy (`mov r4,r8`) plus `r1 = *pp` held across the `->d` load.
-- `GCFRouter_SetDefaultChannel` (`0xb91c`): logic matches (`FindChannel` is `FUN_00008e98`, `SemaWait`/`SemaSignal` on
-  `data->sema`), but `ret` gets `r9` and `data` `r8` where the original has `ret` in `r8`; declaration order and
-  `ret = 12;` before the wait did not move it.
 - `ConfigMgr_DeInit` (`0x1068c`): all but the section loop matches; the original keeps the chain in `r1` with
   `mov.l @r1,r5` ahead of the pool load, ours uses `r5` for the section and the load lands in the `bsrf` slot.
 - `FUN_00038470` (pool pop-tail under the mutex): 3 bytes; the original has `mov r1,r2` in the `bt.s` slot before
-  `mov r1,r9`, ours has the two swapped; source order did not change it.
+  `mov r1,r9`, ours has the two swapped; source order did not change it. Draft: early `return NULL`s, `if (pool->head
+  != NULL) { last = cur = pool->head; while (cur != NULL) { prev = last; last = cur; cur = cur->next; } if (last !=
+  pool->head) prev->next = cur; else pool->head = cur; }` (the `cmp/eq` operand order needs `last != pool->head`);
+  pinning `cur` to `r2` or `last` to `r9` and a barrier on the `cur` copy did not reorder the two copies.
 - `FUN_000125bc` (entry add, calloc 16): original `o` in `r13`, `c` in `r11`; field store permutations match either
   the registers or the store order, not both.
-- `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`.
+- `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`. Field store orders, `item->a0 = ret`, a block-local pointer copy for the stores, a memory clobber and an `__asm__ ("" : "+r" (item))` before the push do not move the copy behind the first store.
 - `FUN_000178c4` (locked op with out param): original `ret` r8, `o` r9, `out` r10, `a` r11; ours allocates differently.
-- `FUN_00025984`, `FUN_00026688`, `FUN_00026c5c`, `FUN_00026f38`, `FUN_00027454`, `FUN_00027854` (SCFService setters
-  sending `SCF_SERVICE_ERROR` through `FUN_000257c8`): the nested `svc == NULL` / `text == NULL` / `SendGCFResp != 0`
-  form has the original's blocks; the original has `mov r4,r8` in the `bf.s` slot and `mov r12,r6` later, ours copies
-  `r4` early and puts `mov r12,r6` in the slot.
-- `ISCommon_DeInit` (`0x32158`), `ISGcfGdm_DeInit` (`0x329b0`), `ISPrompter_DeInit` (`0x33b64`), `ISRecognizer_DeInit`
-  (`0x34874`), `ISSpm_DeInit` (`0x33274`): chain `pp == NULL`, `*pp == NULL`, `MutexWait(s->mutex)`, `sX_Reset(s)`,
-  `MutexDeInit(&s->mutex)`, each failure sending `X_DeInit(): ... failed.` through `CDispatcher_SendError2Router(s->disp, ...)`
-  with `ret = 1`, else `free(s); *pp = NULL`. The original loads `*pp` into `r4`, tests it and copies to `r8` after the
-  test (the mutex arg reads `r4`), ours loads straight into `r8`; `s = *pp` placement, `(*pp)->mutex` and a `&&` guard
-  did not change it (the `&&` form swaps `ret`/`pp` registers).
 - `FUN_0002d148` (`svc_setmode`): the zero stored to the stack local lands in `r1`, the original uses `r0`; the
   `mov r4,r8` / `mov r6,r9` order differs.
-- `FUN_000376f4` (pool add waiter): pool and waiter registers are swapped (ours `r8`/`r9`, original `r9`/`r8`) and the
-  field store order differs.
+- `FUN_000376f4` (pool add waiter, `(arg, owner)`): `arg == NULL || o == NULL` (`movt`/`or` flag reused as the zero
+  for `w->a0`), `p = o->pool` and `p->active` (`@40`) guards, `calloc(1, 12)`, push on `p->waiters` (`@52`) under
+  `p->mutex` (`@48`), then `SemaSignal(p->sema)` (`@44`) even when the calloc failed. Declared `int` with no `return`
+  it keeps the final call (a `void` one is a sibcall), 12 halfwords: pool and waiter registers swapped (ours
+  `r8`/`r9`, original `r9`/`r8`); pinning the pool to `r9` fixes them but loads `p->mutex` into `r1` and copies it
+  (41), pinning the waiter, initialisers, declaration order and a barrier on the pool do not help.
 - `FUN_0002ccb0` / `FUN_0002cc00` (register update/set calling `FUN_000313f8`): the original keeps zero in `r11` for the
   stack args and has `mov #1,r0` in the guard slot with zero in `r0` for the local; ours matches neither.
-- `PaCo_ReleaseSamplesForChannel` (`0x254a4`): logic matches (`FUN_00024bb8` release under the mutex, `totals[channel - 1]
-  += amount`, `x == NULL ? state == 0 : state != 0` guard), but `ret` takes `r10` and `channel` `r9` where the original has
-  `r9`/`r10`; the ternary guard, a nested `x == NULL &&` / `x != NULL &&` chain and `__asm__ ("" : "+r" (ret))` did not
-  swap them.
 - `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
   comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
   sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
@@ -238,51 +247,33 @@ generated from the firmware file.
   assigned to `ret` before `if (rc != 0)` has every block; the original issues `mov #0,r9` ahead of `mov r4,r8` in the
   prologue and has the `pending = 0` store in the `bf.s` slot ahead of the `GCFStruct_Init` address load; ours puts the
   store after it (declaration order of `ret`/`rc`/`gcf` and the order of the `gcf = NULL` / `pending = 0` stores did not
-  move it).
+  move it). The send as a `static __inline__` helper with its own `ret` and `gcf` local (free on failure inside it), `int`
+  `value` fields, `d = s->disp;` ahead of the field stores and `if (s->pending == 1) { s->pending = 0; if (s->active == 1)
+  ret = helper(s); }` gets all but the prologue: 2 halfwords, `mov r4,r8` scheduled ahead of `mov #0,r9` (an
+  `__asm__ ("" : "+r" (ret))`, a `t = s` copy, `const` parameters and `ret = 0;` as a statement did not swap them).
 - `FUN_0000c0e0`, `FUN_0000c230` (hash list add/remove by name through `FUN_0000be80`/`FUN_0000beac`): not tried beyond
   reading; the removal has the `negc` chains of a `n != NULL && found == 0` loop with a carried `prev`.
-- `FUN_00024b04` (`0x24b04`, ring drain: `cb != NULL` calls `cb(slots[tail].pkg, arg)`, else `*out = slots[tail].pkg`, clears the slot, `FUN_00024ad0(p, &p->tail)`, repeats while `slots[tail].state == 2 && cb == NULL`): the loop body is identical; the guard (`p == NULL`, `out == NULL` needing `cb != NULL`, `out != NULL` needing `cb == NULL`, each failure `ret = 2`) differs. The original jumps from the `out != NULL` arm into the loop past its `mov.l @(4,r9),r3` (the header's load and test copied into the arm), ours puts `mov #2,r11` ahead of the failure join; a guard + `if (ret == 0)`, an else-if chain with `&&` and a nested form with `goto drain` all gave other orders.
 - `FUN_0000e264` (`0xe264`, count elements: `FUN_0000e1b8(o, prefix, key, i, &text, &len)` for `i = 0, 1, ...` while the result is `0`, `*count += 1` per hit, result `9` with `i != 0` ends with `0`; `o == NULL` -> 1, `key == NULL`, `*key == 0`, `count == NULL`, `*count != 0` -> 2): the draft has every block, but the original keeps `ret` in `r2` with the locals' zero (`mov #0,r2` first, `mov r0,r2` after the call) and the "ended" flag at `@(8,r14)` reloaded at the loop test as `!flag & (ret == 0)`; ours puts the zeros and `ret` in `r0` (`rc` local, nested `rc == 9` / `i != 0` tests and plain locals give 44 differing instructions), a `volatile` flag moves the loop counter to `r10` and reorders the whole prologue.
 - `FUN_00035e14` (`0x35e14`, event queue dispatch loop): `SemaWait(q->sema)`, `state == 1` ends, `MutexWait(q->mutex)`, take `items[head]` (16-byte items: `arg`, `cb`, `kind`), clear them, `head = (head + 1) % size`, `count--`, `MutexSignal`, `kind == 1 && cb != NULL` calls `cb(arg, 1)`; returns 0. The nested form has every block and the load/store set (30 differing instructions); the original has the stop flag in `r9`, `cb` in `r10`, `kind` in `r11`, loads `@4`, `@8`, `@12` of the item in that order and stores the zeros after them as `@8`, `@4`, `@12`; ours swaps `stop`/`cb` and stores `@12` before `@4`. No order of the six declarations changed the count.
-- `FUN_00011c94` (`0x11c94`, `CDChannel_Stop`: `chan->d` null -> 2, `d->state != 2` -> 4, `MsgQueue_SendMsg(d->queue, NULL, 0)`, `StarRec_PAL_ThreadWait(d->thread, &tmp)`, `CDispatcher_DeInit(&d->a8)` each failing through `CDChannel_SendError2Router(chan, "CDChannel_Stop(): ... failed.")` with 4, else `d->state = 1`): the draft has every block, but as in the `CDChannel_Send*2Router` family the original keeps `chan->d` in `r4` (`mov.l @(16,r4),r4`, state read through `r4`) and copies it to `r8` after the `MsgQueue_SendMsg` argument setup began; ours loads straight into `r8` (a `||` chain with the assignment in the test and a separate `chan->d == NULL` test with `d = chan->d` in the else both gave this).
-- `FUN_0001f2d0` (`0x1f2d0`, SSSMonitor message free: `sssMonitor == NULL` -> 1, `pmsg == NULL` / `*pmsg == NULL` -> 2, `mem = msg->type == 0 ? sssMonitor->@16 : sssMonitor->@12`, `MutexWait(sssMonitor->@4)`, `MemMgr_Free__(mem, &msg->@12)`, `&msg->@4`, `&msg`, `*pmsg = NULL`, `MutexSignal`; failures 3): with `msg` declared first, then `rc`, `ret`, `mem` the registers match and only the stack zero differs (`mov #0,r1; mov.l r1,@r14` where the original stores the shared `ret` zero `mov.l r13,@r14`); declaring `ret` first or `msg = NULL;` later or an `__asm__ ("" : "+r" (ret))` shares the zero but puts `ret` in `r9` and `pmsg` in `r11` (original `r13` and `r10`).
-- `FUN_00011c94` (`0x11c94`, `CDChannel_Stop`: `chan->d` null -> 2, `d->state != 2` -> 4, `MsgQueue_SendMsg(d->queue, NULL, 0)`, `StarRec_PAL_ThreadWait(d->thread, &tmp)`, `CDispatcher_DeInit(&d->a8)` each failing through `CDChannel_SendError2Router(chan, "CDChannel_Stop(): ... failed.")` with 4, else `d->state = 1`): the `d = t, d->state` form of `CDChannel_Run` (`mov r4,r8` in the state test's slot) does not give the copy here; ours loads `chan->d` straight into `r8` where the original keeps it in `r4` for the `queue` load and copies it.
-- `CDChannel_SendError2Router` family, second look (`d = t, d->state != 2` after `(t = chan->d), t == NULL || text == NULL`, which fixed `CDChannel_Run`): ours still puts `chan` in `r6` and `d` in `r3` (no `mov r4,r3` first, no `mov r4,r1` copy in the `bf.s` slot); the original has `chan` in `r3`, `d` in `r4`, the copy for `d->ident` in `r1`.
-- `FUN_00038b2c` (`0x38b2c`, speech service release of `SrHandle **pp`: `d = (*pp)->d` else `ret = 4`, drain `d->jobs` through `FUN_00038400(d, job)`, `GCFParse_DeInit(&d->parser)` -> 5, two `SemaDeInit` -> 6, `MutexDeInit(&d->mutex)` -> 7, free `d->buffer`, free `*pp` and null it): logic and blocks match, but the original has `pp` in `r9`, `ret` in `r10` and the first-test failure falling into a second `tst r8,r8` after `mov #4,r10`; ours puts `ret` in `r9`, `pp` in `r10` and merges the two (declaration order, the `d` test as else-if or after, and an `__asm__ ("" : "+r" (ret))` did not move it).
-- `FUN_000362f4` (`0x362f4`, `sEventMgr_AppendNewDest(m, item, dest)`: `m == NULL` -> 2, `item == NULL` / `dest == NULL` send `CDispatcher_SendError2Router(m->disp, "sEventMgr_AppendNewDest(), invalid parameter \"pEvtItem\"." / "...\"pEventDestination\".")` -> 2, `calloc(strlen(dest) + 1, 1)` failing sends `... StarRec_PAL_calloc(2) failed.` -> 1, `StarRec_LL_addLast(item->list, copy)` failing sends `... StarRec_LL_addLast() failed.` -> 1, else `strcpy(copy, dest)`): the else-if chain has every call and string; the original keeps `ret` in `r13` (`item` `r11`, `dest` `r10`) with each error block ending `bra <end>; mov r13,r0` in the order of the source (the `m == NULL` block right after the first test), where ours has `ret` in `r11`, `item` in `r13` and the error blocks after the success path (`goto done`, early `return ret`, which propagates the constant, did not give it).
-- `FUN_00036b4c` (`0x36b4c`, `sEventMgr_ChkRemoveEvtFromList`: `m == NULL` -> 2, `item == NULL` sends an error -> 2, `StarRec_LL_isEmpty(item->list, &empty)` failing -> 1, `empty == 1` then `StarRec_LL_deInit(&item->list)`, `StarRec_LL_remove(m->list, item)`, two `free`s): not tried beyond reading; same shape as `FUN_000362f4` (error blocks in source order, each `bra <end>` with `ret` in a register, no constant propagated into the return).
-- `FUN_0000e980`, `FUN_0000c5e4`, `FUN_0000ea80`, `Tracer_GetElem` (`0x24390`), `FUN_0001c7f4`, `FUN_00038540`: only read, not matched. Parameters and loop counters in the frame (`mov.l r5,@(4,r14)`) are spills of a function that uses all six callee-saved registers; plain locals reproduce them (`ConfigMgr_GetPrefixElem`).
-- `SAM_Reset` (`0x2104c`): wait/deinit the old thread, `ThreadInit`/`ThreadCreate(sSAM_ResetThread)`/`SemaWait` with a `ThreadDeInit` per failure, then a final `ret != 0` cleanup: code matches except the cleanup's `mov r8,r4` precedes the pool load in the original and follows it in ours (12 bytes of layout shift).
-- `PaCo_ReleaseSamples` (`0x253ec`): guard (`p == NULL`, `pkg == p->releaseArray`, `x == NULL ? state != 0 : state == 0` ok) then `ret = 7`, `MutexWait`, add loop, `memset`, `FUN_00024bb8`, `MutexSignal`; the original's failure block is a shared `bra end; mov #2,r9` with `ret = 7` set after the guards, ours inlines the epilogue (`bra`/`mov r9,r0`) with `||` and with a positive guard.
-- `FUN_0001c8ec` (`monitorSetRouterCallbackCb`, `0x1c8ec`: `s == NULL` -> 1, `msg == NULL` / `msg->type != 1` send errors -> 1, `s->state == 0` calls `GCFRouter_SetMonitorCallback(s->router, FUN_000191dc, s)`, then `FUN_0001afb0(s, msg, "monitor_error", "MONITOR_OK", 0, 0)`; the two keys are hidden `d_00043fdc` / `d_00043f08` externs): every block matches; the original has `ret` in `r9`, the service copy in `r8` (`mov r4,r8` in the `msg` test's `bf.s` slot), `type` in `r11` and `msg` in `r13`; ours puts `ret` in `r10` and the copy in `r9` (`d = s` at the top, in the `else if (d = s, ...)` test and after the tests did not move it).
+- `FUN_0000e980`, `FUN_0000c5e4`, `FUN_0000ea80`, `Tracer_GetElem` (`0x24390`), `FUN_00038540`: only read, not matched. Parameters and loop counters in the frame (`mov.l r5,@(4,r14)`) are spills of a function that uses all six callee-saved registers; plain locals reproduce them (`ConfigMgr_GetPrefixElem`).
 - `FUN_00031648` (`0x31648`, prepend a name/value node: `pp`/`name`/`*name` guards -> 1, `calloc(1, 16)`, name and optional value `strlen + 1` callocs and `strcpy`, failures -> 5, link `n->next = *pp; *pp = n; n = NULL`, else free `n->name`, `n->value`, `n`): the else-if guards and `__asm__ ("" : "+r" (ret))` give the original's registers (`ret` `r10`, `value` `r11`); the original keeps a second `tst r10,r10` after the link block and a `bra` over the value block from the name failure, ours threads `ret == 0` and is 9 instructions shorter (`&&` of `ret != 0` and `n != NULL` gives `negc` chains).
-- `FUN_0002fe70` (`ISCore_SetDefVerNum(c, name, a, b, e)`, always returns 0: `c == NULL`, `name == NULL` / `*name == 0` and `MutexWait` failures send and `return 0`, `state` not 1 or 2 sends, else `FUN_0002cc00(c, name, a, b, e)` failing sends, `MutexSignal`): the body inside `if (c != NULL)` with early `return 0` matches except the prologue, where the original copies `r5` to `r9` before `r4` to `r8` (ours `r8` first, 4 bytes of layout).
-- `FUN_00030198` (`ISCore_SetNeedVerNum`, same shape as `FUN_0002fe70` with `FUN_0002ccb0` and the `sISCore_SetDefVerNum() failed.` text): same prologue copy order; `__asm__ ("" : "+r" (name))` at the top fixes the order but then tests `r9` instead of `r5` and moves the `c == NULL` target by 2 bytes.
-- `FUN_000361d8` (`sEventMgr_GetEvtItem(m, name, pp)`: `m == NULL` -> 2, `name` / `pp` NULL send errors with `ret = 2` ahead of the call, `*pp = NULL`, `StarRec_LL_getFirst(m->list, &cur)` and `StarRec_LL_getNext` failing when `rc != 0 && rc != 3` (`cur = NULL`, send, 1), loop `strcmp(name, cur->name) == 0` stores `*pp = cur`): every block and the negc tests match; the original stores the failure path's `cur = NULL` through a fresh `mov #0,r1` where ours reuses the `ret` zero in `r9` (5 instructions of difference in total).
-- `FUN_0002fd1c` (`ISCore_AddPostCheck(c, name, a, b)`, sibling of `ISCore_AddCheckComp`: `c == NULL` -> 1, `name == NULL` / `*name == 0` / `a == NULL` send and return 1, `MutexWait` -> 7, `state != 1` -> 7, `FUN_0003131c(&c->list, name, &elem) != 6` -> 7, `FUN_00031254(&c->list, name, a, b)` failing sets 5 ahead of the send, `MutexSignal` -> 7): every block matches; the original has `ret` in `r10` shared with the `elem = NULL` frame store and `name` in `r11`, ours `ret` `r11` and `name` `r10` (`__asm__ ("" : "+r" (ret))` and declaring `elem` first did not swap them).
-- `ConfigMgr_FreeKey` (`0x10008`): draft with `const unsigned char *prefix` (gives the `extu.b`) and the `do { ... } while ((s = c->head) != NULL && ret == 0)` section loop has every block; the original has `c` in `r10`, `prefix` in `r9`, ours the two swapped, and `__asm__ ("" : "+r" (prefix))` swaps them but moves `mov r4,r10` behind the `r12` push and turns two `bt` into `bt.s`.
 - `CDChannel_Init` (`0x11d5c`): every block matches (`CiRouter` fields `0`..`28`, hidden `FUN_00011b0c`/`b44`/`c20`/`c94` addresses as `@GOTOFF`); the original stores `ident` (`@24`) before `state` (`@28`) and `a14` (`@20`) in the `SSSConfigMgr_Request` call's slots, ours emits `state`, `a14`, `ident` for any source order and for a `long ident` field.
 - `GCFRouter_RemoveChannel` (`0xb6e4`), `FUN_0000e7bc`, `ConfigMgr_GetValueArrayEx`, `FUN_000108c4` (jump table over the `ConfigMgr_LoadFile` result), `FUN_0001644c`, `FUN_00016c98`: read, not drafted (callees in other objects, recursion or a result switch).
-- `FUN_000391d8` (`0x391d8`, `|` separated field copy by index): only the loop entry differs: the original has `bt.s fail; bf.s loop` after the null test, ours a single `bf.s`.
-- `SysCallMgr_AbortSysCall` (`0x35728`): all instructions match except register naming: original `mgr` r8, `rc` r9, `ret` r11, offset r13, ours `mgr` r9, `rc` r8, `ret` r13, offset r11 (declaration order, `__asm__ ("" : "+r" (mgr))`, no `rc` reuse for the header result did not swap them).
+- `FUN_000391d8` (`0x391d8`, `|` separated field copy by index): only the loop entry differs: the original has `bt.s fail; bf.s loop` after the null test, ours a single `bf.s`. `if (s == NULL) ret = 4; else for (i = 0; i <= idx; i++)`, a `while`, a `do`/`while` and `goto` loops all give the single `bf.s`; `if (s != NULL) { loop } else ret = 4;` puts the failure block after the loop (27 halfwords). The original sets `i` (`r8`) to zero ahead of `ret` (`r13`) in the prologue.
 - `FUN_0003b63c` (`0x3b63c`, `sRmss_ChStop`): matches except the first block: the original has `bsrf; mov #2,r10; bra <second block tail>; nop` (the `bra` targets the second block's own `bra end; add #8,r15`), ours has its own `bra end; add #8,r15` in the slot (`ret = 2` before the throw and `p = c->priv` in the state test were needed for the rest).
 - `FUN_0002bda0` (`0x2bda0`, `sAlive_CBSendEvent(unused, ev)`: `GCFStruct_CreateEvnt`, `GCFStruct_InitListFV(&lst, "error_call_list")`, `GCFStruct_AppendFV`, `CDispatcher_SendGCFStruct2Router`, each failing through `CDispatcher_SendError2Router` and a shared free tail, always `return 0`): matches except the slot filling of the two `ev->svc` null tests: the original has `bt.s cleanup+2; mov.l @r14,r4` on the first and `bt.s cleanup+4; tst r4,r4` on the second, ours a plain `bt` on the first (goto cleanup, `||` and nested forms alike).
-- `FUN_000302a8` (`0x302a8`, `ISCore_CheckNeedVerNum(core, name, kind, ver, out)`: `name`/`*name`/`out` null send `ISCore_CheckNeedVerNum(): invalid parameter.`, `MutexWait` -> 7, `*out = 3`, `FUN_000314e8(core->list, name, &elem)`, `elem->kind == kind && elem->ver >= ver` sets `*out = 1`, `!= 6` sends, `MutexSignal` -> 7): every block matches as an else-if chain with `ret = 1` ahead of it; the original has `ret` in `r9` sharing the zero with `elem` and `name` in `r10`, ours the two swapped (`ret`/`elem` declaration order and `__asm__ ("" : "+r" (ret))` did not move it).
-- `FUN_0002fb78` (`0x2fb78`, `ISCore_SetCheckResult(core, name, result)`, strings `0x51e9c`-`0x5200c`): every block matches (`int ret = 0; elem = NULL; ret = 1;` ahead of the else-if chain, `__asm__ ("" : "+r" (ret));` before the redundant `ret = 1;` of the `*name == 0` and `result > 3` blocks keeps the original's slot stores, `ret == 0 && (ret = FUN_0002d078(c)) != 0` for the timer flag); the original has `ret` in `r9` and the `c + 64` base in `r10`, ours the two swapped.
 - `FUN_0002eb3c`, `FUN_0002ece8` (`sISCore_CBGetErrorList` / `CBGetWarningList`: `call->messageType == 1`, `GCFStruct_CreateRespHeader`, `MutexWait`, `state != 4` sends with `code = 2`, else `FUN_0002d8b0(core, "error_list", 3, &list)` failing with `code = 7`, `FUN_0002d988(core, "error_list", list, "geterrorlist_error", code)` on success clears both, `MutexSignal`, one shared `ret = 1` tail that frees `hdr`/`list`): the nested form with `goto done` has every block; the original tests `r4` before copying it to `r8` and holds the zero shared with `hdr`/`list` in `r9` (`ret`) with `code` in `r10` separately, ours copies `r4` first and shares the zero in `r10` (`__asm__ ("" : "+r" (ret))` at either position did not change it).
 - `FUN_0002d988`, `FUN_0002da90` (`sISCore_SendListFV(core, hdr, name, list, resp, code)`: guards `core`, `hdr`, `name == NULL && list == NULL`, `name != NULL && *name == 0 && list == NULL`, `resp`, `*resp == 0` -> 1, `list == NULL` builds one through `GCFStruct_InitListFV(&tmp, name)` (the `2da90` one also appends an empty list), `ret = 7` then `GCFStruct_AppendFV(hdr, lst)`, `FUN_0002ca2c(core, code, &text)`, `GCFStruct_AppendIdentFV(hdr, resp, text)`, `CDispatcher_SendGCFStruct2Router`, free `tmp` on failure): the guard else-if chain and the `InitListFV` block match; the original joins the failed `AppendFV` and the failed `ret = 7` paths through a `tst r8,r8` (`bsrf; mov #7,r8; tst r0,r0; bf.s; tst r8,r8`) where ours has `mov.l @r14,r4` in that slot (several nestings and an early `return ret` tried).
 - `FUN_0003cc58` (`0x3cc58`, `sRmssSub_ChSendMsg(c, gcf)`, strings `0x57ab8`-`0x57ce8`, file string `d_000572c0` from `rmss_chsetrouter.c`): the else-if chain with `ret` after each throw has every block (`c->priv->sub`, `router == NULL` -> 2, `MsgQueue_SendMsg(sub->queue, NULL, 0)` -> 4, `MutexWait`, `state == 1` then `FUN_0003ca08(sub, sub->msg, &sub->rcvid, sub->size)` and `MsgReply`, `MutexSignal`); the original keeps `ret` in `r10` and `sub` in `r11` (it pushes `r8`, `r10`, `r11`) and its first throw block loads the call target into `r0` (`bsrf r0`), ours uses fewer callee-saved registers (an early `return 2` form did not change that).
 - `EventMgr_DeRegisterEvent` (`0x36c40`, strings `0x558bc`-`0x559d0`): every block and string match (`ret = 2` ahead of the error send, `StarRec_LL_getFirst`/`getNext` with `rc == 3` -> `cur = NULL`, `rc != 0` -> 1 and send, `strcmp` loop calling `FUN_00036a08` then `FUN_00036b4c`); ours is 8 bytes short: the first `getFirst` `rc == 3` path is cross-jumped into the `getNext` `rc == 3` block (`ret = 0; cur = NULL`), the original has its own `bra end; mov.l r9,@r14` (the `cur = NULL` store uses the zero `ret`); the nested `rc != 3 { rc == 0 { loop } else { send } }` form and the `rc == 3` / `rc != 0` / loop form give the same merge.
-- `PaCo_Reset` (`0x25030`): the `FUN_00024b04` guard (`out == NULL ? cb == NULL : cb != NULL`, also as a `&&` chain); ret takes `r10` where the original has `r11` and the slot stride `12` in `r8`.
 - `itostr` (`0x22b2c`): `if (out == NULL || *out != NULL) ret = 0;`, an uninitialised `ret`, `*p = ...; p--;` and a `numerals` array in `.data` get everything but the scheduling of the sign ternary (the original's negative arm has the `mov.b @(r0,r5),r1` in its `bra` slot).
 - `FUN_0001f39c` (`0x1f39c`, SSSMonitor message send): `pm = &sssMonitor`, `ret` before `msg` before `buf`, `size = size + 7 + f()` match all but the `bt.s` slot of the `b != 0` skip (the original has `mov r12,r5`, ours hoists `tst r13,r13`).
 - `StarRec_Rmss_DeInit` (`0x3bb7c`): every block and string match (`CDM_ThrowMsg` lines 2366-2428, file `d_00055c2c`); the private fields at `0x12c`/`0x130`/`0x138`/`0x144` come out as `base + 52` on a hoisted `p + 0xfc` and `p + 0x114` with one more callee-saved register (`ret` `r11`, `pp` `r13`), the original indexes `@(r0,r9)` with `ret` `r10`, `pp` `r11`.
-- `SSSConfigMgr_Free` (`0x21560`), `FUN_000198f0`, `FUN_0002ca98`, `FUN_0003a17c`, `ISGcfGdm_Init` family, `ConfigMgr_SetValueIntegerList`, `strtoi`, `PaCo_Init`, `SAM_DeInit`, `CDispatcher_AddCallMsgNotification`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
+- `FUN_0002ca98`, `FUN_0003a17c`, `strtoi`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
 - Eleventh pass parked drafts (ret/param register swaps unless noted): `ConfigSvc_PrefixListCb`, `ConfigSvc_KeyListCb`, `ConfigSvc_GetValueCb`, `ConfigSvc_Init`, `Monitor_GetTcpData`, `Queue_Add`, `ISCore_CheckDefVerNum`, `ISCore_GetDefVerNum` (ISCore `ret`/param register swap), `SasMsg_Event`, `GCFString_Escape`, `GCFRouter_RemoveChannel`, `PaCo_StoreSamplePackage`, `Rmss_RmClose`, `PosixQ_Open`, `SAM_StopWorkers`, `Config_StoreEntry`, `SCFService_EvalError`.
 - Eleventh pass matched: `Tracer_DeleteTraceObject`, `sSAM_StopInternal`, `SSSConfigMgr_RequestEx`, ConfigSvc LoadFile and StoreFile callbacks, `sSSS_GetValueArray`.
 - Patterns: a switch over `{0, 5, 9}` gives the `movt` bit test; `default:` written last restores the original block order; `7 - (rc == 9)` compiles to `subc`; a pointer field plus `GCFRouter_DeInit(&sam->router)` models an embedded router; shared strings inside a C object's span are named hidden globals, not `d_<addr>` labels.
 - Twelfth pass parked drafts (compiled, one difference each):
-  - FUN_00027ebc sSCFService_UnloadFileCallback (0x27ebc): sibling of DeleteFileCallback, every block and string match; the original copies s to r8 in the bf.s slot of the call == NULL test, ours at the top (18 lines; a p = s comma test adds a register).
   - FUN_0002ef80 sISCore_CBCheckTimeout (0x2ef80): blocks match; the stack zero is in r8 shared with core where ours is r1 (c = NULL local then c = core gets r8 but moves tst/bt.s order).
   - FUN_0001778c hashmap add (0x1778c): original keeps m twice (r11 and r9 copy) and spills value and rc to the frame; a p = m copy is propagated away.
   - FUN_00018c04 sMonitorSvc_ToFileCloseElem (0x18c04): every block matches (strings via monitorFile hidden global from monitorsvc_cmp.c); the fclose-failure block has ret = 1 after the pushed constants: ours reuses r9 for the pushed 1s (4 bytes shorter); ret = 1 plus an asm barrier gets the pushes right but puts mov.l @r10,r4 ahead of the add instead of the bsrf slot.
@@ -298,15 +289,21 @@ generated from the firmware file.
 - Thirteenth pass parked drafts (compiled):
   - FUN_00019a40 (0x19a40, drain list under mutex with `StarRec_LL_isEmpty`/`getFirst`/`remove`, frees item `+12`/`+8` fields): every block matches; the free call's pool load takes `r0` where the original has `r1` (3 sites).
   - FUN_00038764 (0x38764, `EVNT SAC NAME=` text builder pushing a 12-byte item through `FUN_000384e4`, failure through `rif->sendInfo`): every block and string match; the final `r4` reload sits ahead of the item field stores in ours, in the `bsrf` slot in the original.
-  - FUN_000303e4 (0x303e4, `ISCore_CheckDefVerNum` with `unsigned char` major/minor, `sNameListC_Find` then version-chain walk): every block and string match; `ret`/`name` registers swapped (ours `r10`/`r9`, original `r9`/`r10`) and the `ret = 1` leaves the `bt.s` slot.
-  - FUN_0003af94 (0x3af94, `sRmss_RmClose`: `iofunc_attr_lock`, `iofunc_ocb_detach`, `attr_unlock`, `FUN_0003ad84(attr, &ocb)`): every block, string and line number match; the original tests `ocb->attr` in `r4` and copies to `r8` after, ours loads straight into `r8`.
+  - FUN_0003af94 (0x3af94, `sRmss_RmClose`: `iofunc_attr_lock`, `iofunc_ocb_detach`, `attr_unlock`, `FUN_0003ad84(attr, &ocb)`):
+    with `m = t->msg, a = t, ctp == NULL` in the third test (`t` pinned to `r4`) the `&attr->msg` in `r11` and the `mov r4,r8`
+    copy match; the first two throws differ: ours passes the `NULL` through a prologue `mov r6,r4` (cse takes `ocb`, known
+    zero) and sets `ret = 22` in the `bsrf` slot, the original has `mov #0,r4` there and `mov #22,r9` in the `bra` slot
+    (`NULL`, `ocb` or `t` as the argument and `ret` before the throw did not change it).
 - Thirteenth pass matched: `sSCFService_EvaluateSCFError`, `sMonitorSvc_CBStart`.
   - FUN_00034fc4 (0x34fc4, sSysCallMgr_ProcessThread: sema wait loop over groups of 20-byte slots, countdown at +16 signals sema at +8; 368 bytes): draft has every block and string; original keeps done/pending/group index in the frame (16-byte frame) and mgr in r9, ours 17 diff blocks from the prologue.
-  - FUN_00030998 (0x30998, ISCore_GetDefVerNum(core, name, a, b, c) copying three version bytes): every block and string match; same ret/name register swap as FUN_000303e4 (ours ret r10 name r9, original ret r9 name r10).
   - PaCo_DeInit (0x24d94, 408 bytes): draft has the slot drain loop, cb/out hand-off and free chain; original loads paco into r9 and tests out first with the cb test nested per arm (bt.s/bf at 0x24dca), ours keeps paco in r8 and merges the two arms; 15+ diff blocks.
   - FUN_0000e428 (0xe428, config add of name/key/value: sKeyList_Find FUN_0000df90, sChain_Append FUN_0000e320, sPrefixList_Find FUN_0000e050, dynstring_deInit swap or sChain4_Append FUN_0000e3a0; 456 bytes): else-if chain draft has every block; original spills value (r7) to the frame and keeps cfg in r10, name in r8, ours keeps value in r13/key in r11 (prologue register order differs).
   - GCFString_Unescape (0x229a8, 480 bytes, escape decoder with 24-byte buffer flushed every >20 bytes through dynstring_append, escapes n t r v a b f quote backslash and x hex pair): switch draft has every escape; original keeps four callee-saved registers with the write pointer in r6, ours five and the pointer in r8.
-  - FUN_0001c9f0 (0x1c9f0, monitorStopCb: type check, mode==0 reply OK, resp pending reply ERROR, CreateRespHeader, sSSSMonitor_Dispatch(0, "STOP", ...), mode = 0, reply OK; 392 bytes): else-if draft has every block and string (shared strings as hidden externs); original hoists "MONITOR_OK" into r13 once and copies s to r9 in the msg test bf.s slot, ours loads the string at each use and copies s at the top.
+  - FUN_0001c9f0 (0x1c9f0, monitorStopCb): `else if (s->cfg->mode != 0) { if (s->hdr != NULL) error reply; else if
+    (CreateRespHeader(msg, &d->hdr)) ...; else if (sSSSMonitor_Dispatch(0, "STOP", ...) != 0) { mode = 0; ok reply } } else
+    ok reply` with `d = s` in the `msg == NULL` test has every block and register; only the `mov r4,r9` copy sits in the
+    prologue where the original has it in the `bf.s` slot of the `msg` test (17 halfwords). `d` pinned to `r9`, an asm
+    barrier on `d` or `s`, the copy in the type test and a pinned `r4` copy of `s` all shift every register.
 - Thirteenth pass matched (continued): `sMQueue_Close`, `GCFChannel_SendCtrlRegf`, `GCFChannel_SendCtrlRack`. A string used by several C objects whose first user sits in the middle of its span (`gcfchannel_tools.c` file literal, `";"`) is a named hidden global between `static const char[] aligned(4)` arrays of that object, in memory order; the other objects declare it `extern`. A single-unit diff must mask only pc-relative pool loads: a wrong field offset (`mov.l @(60,r8)` against `@(56,r8)`) passes a diff that masks every `mov.l`.
   - FUN_00009b08 (0x9b08, `sRouterCtrl_ShutMsgReceived(o, chan, msg, res)`: guards send `ERROR sGCFRouterCtrl_CtrlShutMsgReceived(): ...` through `FUN_0000982c`, `"*"` broadcasts through `FUN_00009504` and resets the table with `FUN_0000c7a4`, else `FUN_0000c1d8` lookup, `FUN_0000c230` removal, `FUN_00009310` notify): else-if chain has every block and string; the original keeps `ret` in `r9` and `chan` in the frame, ours keeps `msg` in the frame and `ret` in `r10` (shared zero).
   - FUN_00039cd8, FUN_00037818, FUN_000162d8 (0x39cd8 queue request-connection close, 0x37818 speech server thread, 0x162d8 monitor start): read, not drafted.
@@ -366,6 +363,14 @@ generated from the firmware file.
 - `FUN_000274dc` (`0x274dc`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_SearchDataCallback`, `GCFStruct_InitFV`): ours/original 359/338 insns, 89 diff blocks; Ghidra-shaped draft compiles, ours is 21 insns long (extra copies and temporaries).
 
 
+- `FUN_000198f0` (`0x198f0`, `monitorSvcGetTcpData(dec, s)`: `ReadGCFMsg` loop with `len`/`buf` frame locals,
+  `RequestRouterMsgBuffer`, a second `ReadGCFMsg`, `SendRouterMsgBuffer(d, &buf, 256)` with an error counter at
+  `d_00059c48` capped at 9, `ReleaseRouterMsgBuffer(d, &buf)`, `do ... while (ret == 0)`): every block and string match
+  except the prologue. The original stores `len` from `ret`'s zero (`r8`) and `buf` from a second zero in `r9`, which
+  becomes `s` after the guard (`mov r5,r9` in the loop entry); ours shares one zero for both and copies `s` in the
+  prologue, and crossjumping then merges the loop test with the guard. `int ret = 0; len = ret;`, declaration orders,
+  `ret = len` and `(void *)len` forms and a `while (ret == 0)` loop all keep one shared zero or give `r1`/`r8`.
+
 ## Fourteenth pass (high)
 
 Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (0x34930).
@@ -375,7 +380,6 @@ Parked drafts (instruction count ours/original, main difference):
 - `SysCallMgr_RecvResp` (0x34e28): 161/164; original keeps mgr/resp/ret in r9/r10/r11 with the slot in r8 and separate epilogue paths, ours mgr r8, ret r10.
 - `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
 - `ISSpm_Init` (0x33068), `ISPrompter_Init` (0x33958), `ISRecognizer_Init` (0x34668): 202/203; original keeps `out` spilled to the frame and `ret` in r10, ours ret in r11/r13.
-- `ISCommon_Init` (0x31f58): 199/199 insns, 23 diff blocks; callee-saved assignment only: original `disp` r9, `svc` r10, `ret` r11, `comp` r13, ours `svc` r9, `disp` r10, `comp` r11, `ret` r13 (`register ... __asm__ ("r11")` pins on `ret` or all four keep 23-25 blocks).
 - `FUN_00032da8` (0x32da8, `sISSpm_CbGetVersionInfo`), `FUN_00033698` (0x33698, prompter `CbCheckOtd`), `FUN_000343a8` (0x343a8, recognizer `CbCheckDsr`, its NeedVerStr text says `sISSpm_CbGetVersionInfo`), `FUN_000324e4` (0x324e4, `sISGcfGdm_CbGetDlgVerInfo`), `FUN_00031c90` (0x31c90, `sISCommon_CbCommon`, decrements the pending count): 256/256 (259/259), 9 diff blocks; original stores `r4` to r8 after the r14 push and keeps `pair` in r1 with `pair->text` loaded first, ours reloads through r2 (a `pair` local, `cur->val` spelled out, `(pair = cur->val) != NULL` in the test and `t = pair->text` / `hv = pair->head->val` comma forms all leave the same 9 blocks: ours loads `pair->head` first and `pair->text` in the `bsrf` slot).
 - `FUN_00032260` (0x32260, ISGcfGdm GDD name request): 178/171; original holds `ret` in r9 and builds the `GCFStruct_AppendStringFV` call differently.
 - `FUN_0003c7f8` (0x3c7f8, `sRmssSub_ChStop`): 204/214; original keeps sub in r9, ret r11, rc r10 and an extra r13, spills the `CDM_ThrowMsg` first argument.

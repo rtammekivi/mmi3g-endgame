@@ -27,22 +27,26 @@ enum { CUSHION_MS = 250, SKIP_MS = 600 };
 
 int sprintf(char *s, const char *fmt, ...);
 int clock_gettime(int clock, struct timespec *ts);
-unsigned delay(unsigned ms);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int pthread_cond_signal(void *c);
+int pthread_cond_broadcast(void *c);
+int pthread_cond_wait(void *c, void *m);
+int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
 void iom_dbg_line(const char *line, int len);
 int nv_file_audio_flush(void *audio);
 int nv_file_audio_resume(void *audio);
 
 static struct {
     struct a2dp *ctx;
-    int req;
+    volatile int req;
+    volatile unsigned gen;
     long req_ms;
     int discard;
     long discard_ms;
     int discard_bytes;
     int cushion;
+    unsigned cushion_abort;
     int primed;
     long begin_ms;
     int rd_bytes;
@@ -53,10 +57,27 @@ static struct {
     long iv;
 } fl;
 
+static struct {
+    int count;
+    unsigned owner;
+} fl_lock __attribute__((section(".newdata"))) = { 0x80000000, 0xffffffff };
+
+static struct {
+    int count;
+    unsigned owner;
+} rate_cond __attribute__((section(".newdata"))) = { -5, 0xffffffff };
+
+static struct {
+    int count;
+    unsigned owner;
+} cushion_cond __attribute__((section(".newdata"))) = { -5, 0xffffffff };
+
+static unsigned rate_gen;
+
 static long now_ms(void)
 {
     struct timespec ts;
-    clock_gettime(0, &ts);
+    clock_gettime(2, &ts);
     return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
@@ -128,10 +149,34 @@ int a2dp_count_rd(unsigned len)
         return 1;
     }
     if (dry || fl.cushion) {
+        unsigned abort_gen;
+        long end;
+        int aborted;
+
         iom_dbg_line(line, sprintf(line, "cushion %dms before %u bytes, %s\n", CUSHION_MS, len,
                                    fl.cushion ? "after a flush" : "the source was dry"));
+        pthread_mutex_lock(&fl_lock);
         fl.cushion = 0;
-        delay(CUSHION_MS);
+        abort_gen = fl.cushion_abort;
+        end = now_ms() + CUSHION_MS;
+        while (fl.cushion_abort == abort_gen && !fl.discard) {
+            long rem = end - now_ms();
+            unsigned long long ns;
+
+            if (rem <= 0)
+                break;
+            ns = (unsigned long long)rem * 1000000ULL;
+            TimerTimeout(2, 0x4000, 0, &ns, 0);
+            if (pthread_cond_wait(&cushion_cond, &fl_lock) == 260)
+                break;
+        }
+        aborted = fl.cushion_abort != abort_gen || fl.discard != 0;
+        pthread_mutex_unlock(&fl_lock);
+        if (aborted) {
+            iom_dbg_line(line, sprintf(line, "cushion aborted, %u bytes dropped\n", len));
+            fl.rd_ms = now_ms();
+            return 1;
+        }
     }
     fl.primed = 1;
     fl.rd_ms = now_ms();
@@ -155,8 +200,6 @@ void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
 
-    if (!c)
-        c = fl.ctx;
     if (reason == TRACK) {
         if (fl.discard == SKIPPING)
             discard_end("the device reports the new track");
@@ -168,11 +211,103 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         fl.discard_ms = now_ms();
         fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
     }
+    pthread_mutex_lock(&fl_lock);
+    if (!c)
+        c = fl.ctx;
     fl.req_ms = now_ms();
     fl.req = reason;
+    fl.gen++;
+    fl.cushion_abort++;
+    pthread_cond_broadcast(&cushion_cond);
+    wake(c);
+    pthread_mutex_unlock(&fl_lock);
     iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d discard=%d\n", reason_name(reason), c != 0,
                                fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs, fl.discard));
-    wake(c);
+}
+
+int a2dp_flush_pending(void)
+{
+    return fl.req != 0;
+}
+
+unsigned a2dp_status_begin(struct a2dp *c)
+{
+    unsigned gen;
+
+    pthread_mutex_lock(&fl_lock);
+    if (fl.ctx != c) {
+        fl.ctx = c;
+        fl.req = 0;
+    }
+    gen = fl.gen;
+    pthread_mutex_unlock(&fl_lock);
+    return gen;
+}
+
+unsigned a2dp_status_gen(void)
+{
+    return fl.gen;
+}
+
+void a2dp_status_wake(void)
+{
+    pthread_mutex_lock(&fl_lock);
+    fl.gen++;
+    wake(fl.ctx);
+    pthread_mutex_unlock(&fl_lock);
+}
+
+long a2dp_mono_ms(void)
+{
+    return now_ms();
+}
+
+unsigned wms_rate_gen(void)
+{
+    unsigned gen;
+
+    pthread_mutex_lock(&fl_lock);
+    gen = rate_gen;
+    pthread_mutex_unlock(&fl_lock);
+    return gen;
+}
+
+void wms_rate_wake(void)
+{
+    pthread_mutex_lock(&fl_lock);
+    rate_gen++;
+    pthread_cond_broadcast(&rate_cond);
+    pthread_mutex_unlock(&fl_lock);
+}
+
+int wms_rate_wait(unsigned gen, long deadline_ms)
+{
+    unsigned long long ns;
+    long rem;
+    int r = 0;
+
+    pthread_mutex_lock(&fl_lock);
+    while (rate_gen == gen) {
+        rem = deadline_ms - now_ms();
+        if (rem <= 0) {
+            r = 260;
+            break;
+        }
+        ns = (unsigned long long)rem * 1000000ULL;
+        TimerTimeout(2, 0x4000, 0, &ns, 0);
+        r = pthread_cond_wait(&rate_cond, &fl_lock);
+        if (r == 260)
+            break;
+    }
+    pthread_mutex_unlock(&fl_lock);
+    return r;
+}
+
+void a2dp_prepare_log(int rate, long ms, int waits)
+{
+    char line[80];
+
+    iom_dbg_line(line, sprintf(line, "prepare rate=%d after %ldms (%d wakes)\n", rate, ms, waits));
 }
 
 void a2dp_play_request(void)
@@ -189,6 +324,20 @@ void a2dp_phone_plays(void)
         a2dp_flush_request(0, TRACK);
 }
 
+void a2dp_position_jump(void)
+{
+    if (fl.discard == SKIPPING)
+        discard_end("the device jumped back");
+}
+
+void a2dp_cushion_abort(void)
+{
+    pthread_mutex_lock(&fl_lock);
+    fl.cushion_abort++;
+    pthread_cond_broadcast(&cushion_cond);
+    pthread_mutex_unlock(&fl_lock);
+}
+
 void a2dp_flush_run(struct a2dp *c)
 {
     char line[128];
@@ -198,15 +347,16 @@ void a2dp_flush_run(struct a2dp *c)
     int r;
     long t0;
 
+    pthread_mutex_lock(&fl_lock);
     if (fl.ctx != c) {
         fl.ctx = c;
         fl.req = 0;
-        return;
     }
     reason = fl.req;
+    fl.req = 0;
+    pthread_mutex_unlock(&fl_lock);
     if (!reason)
         return;
-    fl.req = 0;
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
     if ((c->state != 4 && (reason != PAUSE || c->state != 2)) || !c->graph || !c->graph->audio) {
@@ -233,12 +383,16 @@ void a2dp_flush_run(struct a2dp *c)
 
 void a2dp_flush_end(struct a2dp *c)
 {
+    pthread_mutex_lock(&fl_lock);
     if (fl.ctx == c) {
         fl.ctx = 0;
         fl.req = 0;
         fl.rd_ms = 0;
         fl.discard = 0;
         fl.cushion = 0;
+        fl.cushion_abort++;
         fl.primed = 0;
+        pthread_cond_broadcast(&cushion_cond);
     }
+    pthread_mutex_unlock(&fl_lock);
 }

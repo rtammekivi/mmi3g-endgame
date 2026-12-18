@@ -21,8 +21,30 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   `ghidra-analyzeHeadless` with a project directory elsewhere.
 - `main` (`0804b2ac`, 1072 bytes) and the `.rodata` that starts with the `#-- HOSTAGENT` text have the shape of
   PSSBSSProcess's `main.c`.
+- `080b3308`-`080cbb2c` (156 functions, the speech recognizer engine) is GCC 3.4 `-O0` (`rts; nop`, all
+  arguments stored to frame slots); its C files in `srec/` carry `-gcc=3.4 -O0`, named `Srec_NNN` by ordinal in
+  the region. `tools/o0lift.py --region 080b3308 080cbb2c Srec src/SSSProcess/srec` lifts the rest statement by
+  statement, tries its option variants and writes the runs that match; `tools/accessorgen.py` does the same for
+  small `-Os` getters, setters and constant returns; `tools/oslift.py` lifts small `-Os` functions with forward
+  branches and calls (the `<topic>_<index>` sources). A generated source that ends before a zero halfword rather
+  than a `nop` takes `-nopad`. Of the asm functions up to 150 instructions it leaves about 600 that compile but
+  differ (register choice, branch layout, loads it keeps in registers too long) and about 400 it skips: variable
+  shifts (`shld`/`shad`), `negc`/`subc`, the FPU, `dmuls`, `mova` jump tables, a T bit set in another block,
+  incoming stack arguments read through other registers, and argument registers live across a join. A function whose size plus 2 fills its slot ends its file, and a file followed by a zero halfword
+  rather than a `nop` takes `-nopad`.
+- The remaining `-O0` functions differ in: struct copies from a constant initializer, switch range tests compared
+  unsigned (`cmp/hs`, `cmp/hi`), `neg` against `0 - x`, register choice of a temp (r3/r7, `shld` in r0), r8
+  base-first stores of call results; others use `dmuls`, the FPU, `mova` jump tables, `subc` or variable shifts.
 
 ## Parked
+
+- `Srec_058` (`080bb054`, `-O0`): `tools/o0lift.py`'s draft plus a `case 0: break;` arm ahead of `case 0xcc10`
+  in the result switch has every instruction right; only the first literal pool sits one barrier early (after the
+  `bra` at `080bb13e` where the original waits for the one at `080bb17a`), so `find_barrier`'s `count_hi` runs out
+  sooner in the draft. Not tried: other spellings of the two range tests and the `goto` to the shared exit.
+- `Srec_088` (`080bf79c`, `-O0`, a switch on a byte of `@(0x228)` that returns a name string): the draft's two early
+  exits jump to the shared epilogue where the original jumps to the `bra` that ends `case 0` (`080bf886`), and its
+  first literal pool sits one barrier early (24 of 188 halfwords). Not moved by `o0lift`'s option variants.
 
 - `GcfGdmData_Create` (`0804dd7c`, malloc 80, mutex, params, timer, pending list): ahead of its own failure
   blocks the original keeps `*out` (known zero), `d` and the `MutexInit` result in r10, r9 and r8 and loads the
@@ -70,3 +92,14 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   slot and `d` in r12 where the original spills `d` and keeps `ret` in r11. Ruled out for the step: an inlined helper
   with pointer parameters for all eight outputs (the `ret = 2` stores sit before the `r` test in the original, which
   needs one function), every position of `d`, `ret` and `r` among the locals, and `default:`/`case 5:` arms.
+- `SAIPDevCBData_OpenPAL` (`080f9120`, fills the 40-byte `StarRec_PAL_AudioIn_Open_Device` parameter block from the
+  device data, mode 0/1 from `flags`, else 6): the original stores the mode-0 value from r9, a register set to 0 in
+  the entry block and live across the `memset`, and so keeps `ret`, `cb` and `out` in r10-r12; the draft stores the
+  zero-tested `flags` register and has `ret`, `cb`, `out` in r9-r11 (77 of 90 halfwords). Not moved by: a `mode = 0`
+  local (before or after `ret`, or as the `memset` value), a `switch`, `p.mode = d->flags` in both arms.
+- `SAIPDevCBData_AMXPacketCapturedCB` (`080f88ec`, AMX capture callback: switch on the message type, case 0 dumps,
+  demultiplexes and stores samples, cases 4/5 walk the source list, case 2/3 set the capture state): the structure
+  matches (the PAL twin `SAIPDevCBData_PALPacketCapturedCB` shows the shape); only `ret`, `size` and `msg` sit in
+  r12/r10/r11 where the original has r10/r11/r12 (24 of 438 halfwords). Not moved by: declaration order of `ret`
+  and `c`, setting `ret = 1` before `c = 0`, a local copy of `size`, `return ret` in the null tests (an `||` of the
+  null tests breaks the structure).

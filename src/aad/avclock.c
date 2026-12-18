@@ -75,6 +75,8 @@ static struct codec_debug *dbg;
 static struct sched_debug *sched;
 static struct avclock *out;
 static pthread_mutex_t meter_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t active_cond = PTHREAD_COND_INITIALIZER;
+static int active;
 static struct avmeter meter;
 static int chan = -1;
 static uint32_t prev_get[CHANNELS];
@@ -209,10 +211,19 @@ static void *poll_thread(void *arg)
 	int run = 0, armed = 0;
 
 	(void)arg;
+	pthread_mutex_lock(&meter_lock);
 	for (;;) {
 		uint32_t state, in_buf, cache = 0, push = 0, total;
 		int c = -1;
+		struct timespec ts;
 
+		while (!active) {
+			last_ms = 0;
+			run = 0;
+			primed = 0;
+			pthread_cond_wait(&active_cond, &meter_lock);
+		}
+		pthread_mutex_unlock(&meter_lock);
 		if (!(++turns % 200) && !access(REGS_FILE, F_OK)) {
 			unlink(REGS_FILE);
 			dump_regs();
@@ -286,10 +297,25 @@ static void *poll_thread(void *arg)
 		meter.chan = c;
 		meter.dropped = out->dropped;
 		meter.last_video_pts = out->last_video_pts;
-		pthread_mutex_unlock(&meter_lock);
-		usleep(POLL_US);
+		if (!active)
+			continue;
+		clock_gettime(CLOCK_MONOTONIC, &ts);
+		ts.tv_nsec += POLL_US * 1000L;
+		if (ts.tv_nsec >= 1000000000L) {
+			ts.tv_sec++;
+			ts.tv_nsec -= 1000000000L;
+		}
+		pthread_cond_timedwait(&active_cond, &meter_lock, &ts);
 	}
 	return NULL;
+}
+
+void avclock_active(int on)
+{
+	pthread_mutex_lock(&meter_lock);
+	active = on != 0;
+	pthread_cond_signal(&active_cond);
+	pthread_mutex_unlock(&meter_lock);
 }
 
 void avclock_meter(struct avmeter *m)
@@ -327,6 +353,7 @@ int avclock_start(void)
 	struct { unsigned client, dev; } da;
 	struct nv_mem_param map;
 	int fd;
+	pthread_condattr_t cattr;
 	pthread_t t;
 
 	memset(&ca, 0, sizeof(ca));
@@ -358,6 +385,10 @@ int avclock_start(void)
 		return -1;
 	}
 	memset(out, 0, sizeof(*out));
+	pthread_condattr_init(&cattr);
+	pthread_condattr_setclock(&cattr, CLOCK_MONOTONIC);
+	pthread_cond_init(&active_cond, &cattr);
+	pthread_condattr_destroy(&cattr);
 	pthread_create(&t, NULL, poll_thread, NULL);
 	logmsg("avclock: DSP debug area at %p, scheduler at %p, publishing %s", (void *)dbg, (void *)sched, AVCLOCK_SHM);
 	return 0;

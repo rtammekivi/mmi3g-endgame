@@ -13,7 +13,7 @@ struct a2dp_conn {
     int f4;
     int type;
     int seid;
-    int pad[5];
+    char addr[20];
     int f36;
     int f40;
 };
@@ -26,6 +26,8 @@ int a2dp_connCreate(int *handle, void (*cb)(void *ev), void *ctx) __asm__("FUN_0
 int a2dp_connRegister(int handle, int type, struct a2dp_ep *ep) __asm__("FUN_082052d8");
 
 int a2dp_addEndpoint(int type, struct a2dp_ep ep) __asm__("FUN_081d945c");
+
+int a2dp_aacSink = 0;
 
 int a2dp_addEndpoint(int type, struct a2dp_ep ep)
 {
@@ -68,12 +70,16 @@ int a2dp_addEndpoint(int type, struct a2dp_ep ep)
             c->f0 = 0;
             c->f36 = 0;
             c->seid = e->seid;
+            c->addr[0] = 0;
             if (a2dp_connCreate(&c->f4, a2dp_connEvent, c) != 0)
                 ret = 13;
             else if (a2dp_connRegister(c->f4, type, e) != 0)
                 ret = 21;
-            else
+            else {
                 StarRec_LL_addLast(conns, c);
+                if (type == 0 && e->seid == 2)
+                    a2dp_aacSink = 1;
+            }
         }
     }
     } else

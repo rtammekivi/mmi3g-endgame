@@ -1,6 +1,6 @@
 #include "hgegli.h"
 
-extern int hgeglConfigBefore(EGLConfig a, EGLConfig b, const int *wanted, HGEGLState *s) __asm__("FUN_000249fc");
+extern int hgeglConfigBefore(EGLConfig a, EGLConfig b, const int *wanted, HGEGLState *s);
 
 void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s)
 {

@@ -5,7 +5,7 @@ struct avrcp_conn_item {
     int f0;
     int handle;
     int type;
-    int pad[5];
+    char addr[20];
     int f32;
     int f36;
 };
@@ -56,6 +56,7 @@ int avrcp_ctInit(void *cfg)
                                 c->f0 = 0;
                                 c->f32 = 0;
                                 c->type = 1;
+                                c->addr[0] = 0;
                                 if (avrcp_connCreate(&c->handle, avrcp_connEvent, c) != 0)
                                     break;
                                 if (avrcp_connRegister(c->handle, c->type) != 0)

@@ -17,8 +17,8 @@ typedef struct HWGResource {
     unsigned data[1];
 } HWGResource;
 
-extern int hgResourceSize(int id, int *size) __asm__("FUN_00047804");
-extern int hgResourceRead(int id, void *buf, int *got, int size) __asm__("FUN_00047768");
+extern int hgResourceSize(int id, int *size);
+extern int hgResourceRead(int id, void *buf, int *got, int size);
 
 static __inline__ int HWGBitmap_keep(HWGBitmapImpl *b)
 {

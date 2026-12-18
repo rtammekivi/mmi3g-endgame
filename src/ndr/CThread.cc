@@ -5,6 +5,9 @@
 #include <sys/neutrino.h>
 #include <sys/siginfo.h>
 #include "CThread.h"
+#include "CIOSObject.h"
+
+extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
 
 CThread::CThread(int prio, int policy)
 {
@@ -108,4 +111,26 @@ int CThreadOwner::threadLoops()
 pthread_t CThreadOwner::threadId()
 {
     return thread()->mTid;
+}
+
+void staticInit(int init, int prio) __asm__("FUN_08044254");
+void globalInit() __asm__("FUN_080442bc");
+void globalExit() __asm__("FUN_080442d8");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&threadOwnerClass, "CIOSObject");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&threadOwnerClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

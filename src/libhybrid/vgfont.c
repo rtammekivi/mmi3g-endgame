@@ -9,6 +9,27 @@ typedef struct VGIHolder {
     VGIHolderObj *obj;
 } VGIHolder;
 
+extern void *vgiChainOpsCreate(void);
+
+static __inline__ int vgiFontOk(void *p)
+{
+    return p != 0;
+}
+
+void *vgiFontCreate(void)
+{
+    VGIHolder *h = vgiAllocTagged(VGI_QUEUE_TAG, 4);
+
+    if (h == 0)
+        return 0;
+    h->obj = 0;
+    h->obj = vgiChainOpsCreate();
+    if (vgiFontOk(h->obj))
+        return h;
+    vgiFontDestroy(h);
+    return 0;
+}
+
 void vgiFontDestroy(void *font)
 {
     VGIHolder *h = font;

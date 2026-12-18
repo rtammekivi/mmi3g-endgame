@@ -1153,6 +1153,13 @@ int aa_tick(struct aa_session *s)
 	return 0;
 }
 
+uint64_t aa_next_tick_us(const struct aa_session *s)
+{
+	if (!s || s->state != ST_RUNNING)
+		return 0;
+	return s->last_ping ? s->last_ping + 1000001ULL : 1;
+}
+
 int aa_running(const struct aa_session *s)
 {
 	return s->state != ST_STOPPED;

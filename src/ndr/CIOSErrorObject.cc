@@ -4,6 +4,7 @@
 
 extern CClassInfo iosObjectClass __asm__("d_0809abf8");
 extern CClassInfo errorObjectClass __asm__("d_0809ac8c");
+extern CIOSErrorObject errorObject __asm__("d_0809ac10");
 
 const char *CIOSErrorObject::className()
 {
@@ -61,4 +62,33 @@ int CIOSErrorObject::rebuild()
 {
     debugErr("ERROR OBJECT::reconstruct()\n");
     return 0;
+}
+
+void errorObjectInit(CIOSErrorObject *o) __asm__("FUN_0804574c");
+void errorObjectExit(CIOSErrorObject *o) __asm__("FUN_08045794");
+
+void staticInit(int init, int prio) __asm__("FUN_080458bc");
+void globalInit() __asm__("FUN_08045950");
+void globalExit() __asm__("FUN_0804596c");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&errorObjectClass, "CIOSErrorObject");
+    if (int c = (prio == 0xffff) & (init == 1))
+        errorObjectInit(&errorObject);
+    if (int c = (prio == 0xffff) & (init == 0))
+        errorObjectExit(&errorObject);
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&errorObjectClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

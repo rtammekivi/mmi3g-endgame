@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV7CSenGps=0x08095744 _ZN7CSenGpsC1Ev=0x0807bae8 _ZN8CNmeaOutC1Ev=0x0807c62c _ZN13GpsNormalizerC1Ev=0x0807d570 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdarg.h>
 #include <string.h>
 #include "GpsNormalizer.h"
@@ -131,4 +131,17 @@ void CSenGps::Nmea(NmeaMsg *m, int n)
 void SetNmeaState()
 {
     gNmeaStatePtr = &gNmeaState;
+}
+
+static inline void senVLog(CSenPhalanx *s, const char *fmt, va_list ap)
+{
+    s->Log(0, fmt, ap);
+}
+
+void CSenGps::Log(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    senVLog(senPhalanx, fmt, ap);
+    va_end(ap);
 }

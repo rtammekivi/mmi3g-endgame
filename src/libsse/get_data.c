@@ -17,7 +17,7 @@ extern const char g_empty[] __attribute__((visibility("hidden")));
 extern int g_pcount __asm__("d_0003b29c");
 extern ParamEntry g_params[] __asm__("d_0003b2a0");
 extern int param_get(SSE *h, int i, void *buf, int *size, int e) __asm__("FUN_00005180");
-extern void set_error(SSE *h, int code) __asm__("FUN_00001a14");
+extern void set_error(SSE *h, int code);
 
 int sseGetData(SSE *h, int id, void *buf, int *size, int e)
 {

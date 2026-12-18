@@ -27,6 +27,7 @@
 #include "iom.h"
 #include "player.h"
 #include "stall.h"
+#include "starter.h"
 #include "usb.h"
 
 extern const char aa_hu_cert[];
@@ -45,7 +46,6 @@ extern const char aa_hu_key[];
 #define ACK_MAX_MS 1000
 #define ACK_PACE_MS 150
 #define ACK_POLL_MS 5
-#define RECV_POLL_MS 20
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
@@ -62,6 +62,7 @@ extern const char aa_hu_key[];
 #define SRC_LINGER_MS 1500
 #define HOLD_MS 180000
 #define HOLD_FRESH_MS 6000
+#define HOLD_PACKAGE "START_RECLAIM"
 #define TRAIL_SWITCH "/HBpersistence/aa_trail"
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
@@ -77,6 +78,7 @@ static struct {
 
 	const char *tcp;
 	int sock;
+	int wake[2];
 
 	const char *feed_path;
 	long long feed_size;
@@ -181,6 +183,19 @@ static struct {
 	unsigned key_big_n;
 } g;
 
+static pthread_mutex_t play_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static int play_take(int to)
+{
+	int was;
+
+	pthread_mutex_lock(&play_lock);
+	was = g.play_held;
+	g.play_held = to;
+	pthread_mutex_unlock(&play_lock);
+	return was;
+}
+
 static uint64_t now_us(void *ctx)
 {
 	struct timespec ts;
@@ -213,9 +228,11 @@ static void trail(const char *line, int len)
 		trail_len = 0;
 	}
 	if (trail_fd >= 0) {
+		stall_trail(pthread_self());
 		if (write(trail_fd, line, len) == len)
 			trail_len += len;
 		fsync(trail_fd);
+		stall_trail(0);
 	}
 	pthread_mutex_unlock(&trail_lock);
 }
@@ -288,21 +305,87 @@ static int send_cb(void *ctx, const uint8_t *data, size_t len)
 	return (int)len;
 }
 
+static void session_wake(void)
+{
+	uint8_t b = 1;
+
+	if (g.wake[1] >= 0)
+		(void)write(g.wake[1], &b, 1);
+}
+
+static void due_min(uint64_t *best, uint64_t t)
+{
+	if (t && (!*best || t < *best))
+		*best = t;
+}
+
+static uint64_t next_tick_us(uint64_t now)
+{
+	uint64_t best = 0;
+
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa)
+		due_min(&best, aa_next_tick_us(g.aa));
+	if (g.ack_wait_us)
+		due_min(&best, now + ACK_POLL_MS * 1000ULL);
+	if (g.meter_ms)
+		due_min(&best, g.meter_us + (uint64_t)g.meter_ms * 1000ULL);
+	if (g.key_us)
+		due_min(&best, g.key_us + KEY_WINDOW_US);
+	if (g.native) {
+		if (g.src_ask_us)
+			due_min(&best, g.src_ask_us + (uint64_t)(g.src_loading ? SRC_LOAD_MS : SRC_WAIT_MS) * 1000ULL);
+		if (g.src_drop_us)
+			due_min(&best, g.src_drop_us);
+	}
+	if (g.warm_at_us)
+		due_min(&best, g.warm_at_us);
+	pthread_mutex_unlock(&g.aa_lock);
+	return best;
+}
+
 static int recv_cb(uint8_t *buf, size_t len)
 {
 	ssize_t n;
 
-	if (g.sock < 0)
-		return usb_recv(buf, len);
+	if (g.sock < 0) {
+		stall_step(STALL_MAIN, "session: receive", 0);
+		n = usb_recv(buf, len);
+		stall_step(STALL_MAIN, "session: work", 1);
+		return n;
+	}
 	{
 		fd_set rs;
-		struct timeval tv;
+		struct timeval tv, *tvp = NULL;
+		uint64_t now = now_us(NULL), due = next_tick_us(now);
+		int maxfd = g.sock, r;
 
 		FD_ZERO(&rs);
 		FD_SET(g.sock, &rs);
-		tv.tv_sec = 0;
-		tv.tv_usec = (g.ack_wait_us ? ACK_POLL_MS : RECV_POLL_MS) * 1000;
-		if (select(g.sock + 1, &rs, NULL, NULL, &tv) == 0)
+		if (g.wake[0] >= 0) {
+			FD_SET(g.wake[0], &rs);
+			if (g.wake[0] > maxfd)
+				maxfd = g.wake[0];
+		}
+		if (due) {
+			uint64_t rem = due > now ? due - now : 0;
+
+			tv.tv_sec = (long)(rem / 1000000ULL);
+			tv.tv_usec = (long)(rem % 1000000ULL);
+			tvp = &tv;
+		}
+		stall_step(STALL_MAIN, "session: receive", 0);
+		r = select(maxfd + 1, &rs, NULL, NULL, tvp);
+		stall_step(STALL_MAIN, "session: work", 1);
+		if (r < 0)
+			return errno == EINTR ? 0 : -1;
+		if (g.wake[0] >= 0 && FD_ISSET(g.wake[0], &rs)) {
+			uint8_t drain[32];
+
+			while (read(g.wake[0], drain, sizeof(drain)) > 0)
+				;
+		}
+		if (r == 0 || !FD_ISSET(g.sock, &rs))
 			return 0;
 	}
 	n = recv(g.sock, buf, len, 0);
@@ -466,6 +549,7 @@ static void key_sent(uint64_t t)
 	g.key_n = 1;
 	g.key_first_n = g.key_big_n = 0;
 	g.key_first_ms = g.key_big_ms = 0;
+	session_wake();
 }
 
 static int hmi_age(long stamp)
@@ -791,13 +875,12 @@ static void media_conn(int up, const char *why)
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}
-	if (g.play_held && g.aa) {
+	if (play_take(0) && g.aa) {
 		logmsg("player: the media connection is up, the phone gets the audio focus");
 		aa_audio_focus(g.aa, AA_FOCUS_GAIN);
 		if (!g.media_flow && g.audio.media_playkey)
 			tap(g.audio.media_playkey);
 	}
-	g.play_held = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 }
 
@@ -820,12 +903,12 @@ static void media_read(void)
 
 	if (g.play_held != PLAY_HELD)
 		return;
-	pthread_mutex_lock(&g.aa_lock);
+	pthread_mutex_lock(&play_lock);
 	if (g.play_held == PLAY_HELD) {
 		g.play_held = PLAY_ASKED;
 		send = 1;
 	}
-	pthread_mutex_unlock(&g.aa_lock);
+	pthread_mutex_unlock(&play_lock);
 	if (send) {
 		logmsg("player: io-media reads, asking the MMI for the media connection");
 		hmi_send("PLAYS\n");
@@ -838,8 +921,11 @@ static void source_answer(const char *s)
 		media_conn(1, "the MMI's answer");
 		return;
 	}
-	if (!g.src_ask_us)
+	pthread_mutex_lock(&g.aa_lock);
+	if (!g.src_ask_us) {
+		pthread_mutex_unlock(&g.aa_lock);
 		return;
+	}
 	g.src_answered = 1;
 	if (!strcmp(s, "LOADING")) {
 		if (!g.src_loading)
@@ -849,6 +935,7 @@ static void source_answer(const char *s)
 		logmsg("source: the MMI selects Android Auto");
 		g.src_loading = 0;
 		g.src_ask_us = now_us(NULL);
+		session_wake();
 	} else if (!strcmp(s, "SELECTED")) {
 		logmsg("source: Android Auto is the MMI's source already");
 		g.src_ask_us = 0;
@@ -856,11 +943,10 @@ static void source_answer(const char *s)
 		logmsg("source: the MMI does not select Android Auto, the phone loses the media focus");
 		g.src_ask_us = 0;
 		g.src_drop_us = 0;
-		pthread_mutex_lock(&g.aa_lock);
 		if (g.aa)
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
-		pthread_mutex_unlock(&g.aa_lock);
 	}
+	pthread_mutex_unlock(&g.aa_lock);
 }
 
 static void source_played(void)
@@ -1247,8 +1333,10 @@ static void player_command(int cmd)
 		case PLAYER_PLAY:
 			source_played();
 			if (!g.media_conn) {
-				g.play_held = PLAY_HELD;
+				play_take(PLAY_HELD);
 				logmsg("player: play before the media connection, the phone's audio focus waits for it");
+				if (player_reading())
+					media_read();
 				break;
 			}
 			aa_audio_focus(g.aa, AA_FOCUS_GAIN);
@@ -1256,12 +1344,12 @@ static void player_command(int cmd)
 				tap(g.audio.media_playkey);
 			break;
 		case PLAYER_PAUSE:
-			g.play_held = 0;
+			play_take(0);
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS_TRANSIENT);
 			break;
 		case PLAYER_STOP:
 		case PLAYER_CLOSED:
-			g.play_held = 0;
+			play_take(0);
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
 			break;
 		case PLAYER_NEXT:
@@ -1434,7 +1522,9 @@ static void *hmi_thread(void *arg)
 				if (in[i] == '\n') {
 					line[len] = 0;
 					len = 0;
+					stall_step(STALL_HMI, "line", 1);
 					hmi_line(line);
+					stall_step(STALL_HMI, "receive", 0);
 				} else if (len < (int)sizeof(line) - 1) {
 					line[len++] = in[i];
 				}
@@ -1565,11 +1655,14 @@ static void run_session(void)
 		car_state(g.aa);
 	if (!g.aa || aa_start(g.aa) < 0) {
 		logmsg("session init failed");
+		aa_free(g.aa);
+		g.aa = NULL;
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}
 	pthread_mutex_unlock(&g.aa_lock);
 	focus_session(1);
+	avclock_active(1);
 
 	for (;;) {
 		uint8_t buf[XFER_SIZE];
@@ -1636,22 +1729,33 @@ static void run_session(void)
 			request_graph();
 		}
 	}
+	stall_step(STALL_MAIN, "end: aa_free", 1);
+	stall_ends++;
 	pthread_mutex_lock(&g.aa_lock);
 	aa_free(g.aa);
 	g.aa = NULL;
+	g.src_ask_us = 0;
+	g.src_drop_us = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
 	g.media_flow = 0;
-	g.play_held = 0;
-	g.src_ask_us = 0;
-	g.src_drop_us = 0;
+	stall_step(STALL_MAIN, "end: play_take", 1);
+	play_take(0);
+	stall_step(STALL_MAIN, "end: player_session", 1);
 	player_session(0);
+	stall_step(STALL_MAIN, "end: feedrm_stop", 1);
 	feedrm_stop();
+	stall_step(STALL_MAIN, "end: avclock_active", 1);
+	avclock_active(0);
+	stall_step(STALL_MAIN, "end: focus_session", 1);
 	focus_session(0);
 	g.voice_session = 0;
 	g.mic_open = 0;
+	stall_step(STALL_MAIN, "end: voice_route", 1);
 	voice_route();
+	stall_step(STALL_MAIN, "end: audio_flush_all", 1);
 	audio_flush_all();
+	stall_step(STALL_MAIN, "end: audio_stats", 1);
 	audio_stats();
 	logmsg("session ended, video bytes %lu", g.video_bytes);
 }
@@ -1663,14 +1767,23 @@ static void *signal_thread(void *arg)
 
 	while (sigwait(set, &sig) != 0)
 		;
+	stall_step(STALL_EXIT, "signal", 1);
 	logmsg("signal %d, shutting down", sig);
 	g.closing = 1;
+	stall_step(STALL_EXIT, "feedrm_close", 1);
 	feedrm_close();
+	stall_step(STALL_EXIT, "SESSION 0", 1);
 	if (g.announced)
 		hmi_send("SESSION 0\n");
+	stall_step(STALL_EXIT, "player_session", 1);
+	player_session(0);
+	stall_step(STALL_EXIT, "stop_graph", 1);
 	stop_graph();
+	stall_step(STALL_EXIT, "feedrm_detach", 1);
 	feedrm_detach();
+	stall_step(STALL_EXIT, "player_detach", 1);
 	player_detach();
+	stall_step(STALL_EXIT, "exit", 1);
 	logmsg("aad exit");
 	_exit(0);
 	return NULL;
@@ -1689,10 +1802,36 @@ static unsigned tune(const char *path, unsigned v)
 	return v;
 }
 
+static void unit_hold(void)
+{
+	static int started;
+	long ms;
+
+	if (started)
+		return;
+	started = 1;
+	ms = starter_await(HOLD_PACKAGE, 0);
+	if (!ms)
+		return;
+	if (ms == STARTER_LIMIT) {
+		logmsg("hold: Android Auto held back until the unit has started (package %s runs)", HOLD_PACKAGE);
+		ms = starter_await(HOLD_PACKAGE, HOLD_MS);
+	}
+	if (ms == STARTER_NONE)
+		logmsg("hold: the service starter does not answer for package %s, Android Auto starts without it",
+		       HOLD_PACKAGE);
+	else if (ms == STARTER_LIMIT)
+		logmsg("hold: backstop, package %s not running after %d ms, Android Auto starts without it",
+		       HOLD_PACKAGE, HOLD_MS);
+	else
+		logmsg("hold: the unit has started after %ld ms", ms);
+}
+
 static void media_hold(void)
 {
 	long ms;
 
+	unit_hold();
 	if (!g.native || player_await(HOLD_FRESH_MS, 0) >= 0)
 		return;
 	logmsg("hold: Android Auto held back until MME asks for the player (media system not up)");
@@ -1763,6 +1902,7 @@ int main(int argc, char **argv)
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
 	g.sock = -1;
+	g.wake[0] = g.wake[1] = -1;
 	audio_defaults(&g.audio);
 	if (audio_cfg_load(&g.audio, AUDIO_CFG_SAVED) > 0)
 		logmsg("audio: settings from %s", AUDIO_CFG_SAVED);
@@ -1801,7 +1941,7 @@ int main(int argc, char **argv)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
-		else if (!strcmp(argv[i], "-A") && i + 1 < argc)
+		else if (!strcmp(argv[i], "-Y") && i + 1 < argc)
 			g.ack_lag_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			g.fps_code = atoi(argv[++i]);
@@ -1887,6 +2027,11 @@ int main(int argc, char **argv)
 	pthread_mutex_init(&g.graph_lock, NULL);
 	pthread_cond_init(&g.graph_cond, NULL);
 	pthread_mutex_init(&g.hmi_lock, NULL);
+	if (pipe(g.wake) == 0) {
+		fcntl(g.wake[0], F_SETFL, O_NONBLOCK);
+		fcntl(g.wake[1], F_SETFL, O_NONBLOCK);
+	}
+	feedrm_set_wake(session_wake);
 
 	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
 	       g.graph_type ? g.graph_type : "-", g.url);
@@ -1931,8 +2076,7 @@ int main(int argc, char **argv)
 		pthread_create(&t, NULL, gps_thread, NULL);
 	if (g.ch5_dev)
 		pthread_create(&t, NULL, ch5_thread, NULL);
-	if (trail_fd >= 0)
-		stall_start();
+	stall_start();
 	if (!g.tcp && usb_start() < 0)
 		return 1;
 
@@ -1940,20 +2084,44 @@ int main(int argc, char **argv)
 	for (;;) {
 		if (seconds && now_us(NULL) - start > (uint64_t)seconds * 1000000)
 			break;
+		stall_step(STALL_MAIN, "waiting for the phone", 0);
 		media_hold();
 		if (transport_open() < 0) {
-			delay(g.tcp ? RECONNECT_MS : 200);
+			if (g.tcp) {
+				delay(RECONNECT_MS);
+			} else {
+				int wait_ms = 0;
+
+				if (seconds) {
+					uint64_t el = now_us(NULL) - start;
+					uint64_t lim = (uint64_t)seconds * 1000000;
+					uint64_t rem;
+
+					if (el >= lim)
+						break;
+					rem = (lim - el) / 1000 + 1;
+					wait_ms = rem > 2000000000ULL ? 2000000000 : (int)rem;
+				}
+				usb_wait(wait_ms);
+			}
 			continue;
 		}
+		stall_step(STALL_MAIN, "session: start", 1);
 		run_session();
+		stall_step(STALL_MAIN, "end: transport_close", 1);
 		transport_close();
+		stall_step(STALL_MAIN, "end: SESSION 0", 1);
 		if (g.announced) {
 			g.announced = 0;
 			hmi_send("SESSION 0\n");
 		}
+		stall_step(STALL_MAIN, "end: nav_line", 1);
 		nav_line(-1, "");
+		stall_step(STALL_MAIN, "end: stop_graph", 1);
 		stop_graph();
+		stall_step(STALL_MAIN, "end: shown", 1);
 		shown(0);
+		stall_step(STALL_MAIN, "waiting for the phone", 0);
 		if (g.tcp)
 			delay(RECONNECT_MS);
 	}

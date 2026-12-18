@@ -58,7 +58,8 @@ public class SourceController
     private static final int WAITS = 1;
     private static final int AHEAD = 2;
     private static final int TAKES = 3;
-    private volatile int handover;
+    private int handover;
+    private final Object handoverLock = new Object();
     private Timer audioTimer;
     private static volatile int phoneWant = -1;
     private boolean byKey;
@@ -212,28 +213,28 @@ public class SourceController
     private boolean select(boolean bl3, boolean bl5) {
         boolean bl = this.mediaPlayer.audioMgr.hasAudioFocus();
         boolean bl2 = !bl && TunerStatus.hasAudioFocus;
-        this.byKey = bl5;
         this.note((bl5 ? "MED pressed" : bl3 ? "the phone plays" : "last source") + ": source " + this.activeSource + " -> 12, audio focus media " + bl + " tuner " + bl2);
         boolean bl4 = bl2 && !(this.activeSource == 12 && AbstractMultiMediaContent.ready());
-        this.handover = 0;
+        this.setHandover(bl4 ? WAITS : 0);
         this.audioTimer.cancel();
         if (bl4) {
-            this.handover = WAITS;
             this.audioTimer.restart();
             this.note("the tuner keeps the audio until source 12 is ready to play");
         } else if (!bl) {
             this.audioToMedia();
         }
-        boolean bl6 = true;
         if (this.activeSource == 12) {
             this.reactivateSource();
         } else if (!this.activateSource(12)) {
             this.note("source 12 not activated");
-            bl6 = false;
+            this.setHandover(0);
+            this.audioTimer.cancel();
+            return false;
         }
+        this.byKey = bl5;
         this.byPhone = !bl5 && (bl3 || bl2);
         this.tunerBefore = bl2;
-        return bl6;
+        return true;
     }
 
     private void audioToMedia() {
@@ -246,8 +247,21 @@ public class SourceController
         ATIPServices.getHMIService().fireSMEvent(0, 1085);
     }
 
+    private void setHandover(int n) {
+        synchronized (this.handoverLock) {
+            this.handover = n;
+        }
+    }
+
+    private int handover() {
+        synchronized (this.handoverLock) {
+            return this.handover;
+        }
+    }
+
     private boolean waits() {
-        return this.handover == WAITS || this.handover == AHEAD;
+        int n = this.handover();
+        return n == WAITS || n == AHEAD;
     }
 
     private boolean audible() {
@@ -255,8 +269,11 @@ public class SourceController
     }
 
     private void endHandover(boolean bl) {
-        boolean bl2 = this.handover >= AHEAD && this.activeSource == 12;
-        this.handover = bl && bl2 ? TAKES : 0;
+        boolean bl2;
+        synchronized (this.handoverLock) {
+            bl2 = this.handover >= AHEAD && this.activeSource == 12;
+            this.handover = bl && bl2 ? TAKES : 0;
+        }
         this.audioTimer.cancel();
         if (bl2 && !bl && !this.audible()) {
             this.note("source 12 started ahead of the audio and does not get it, pausing it");
@@ -276,27 +293,33 @@ public class SourceController
     }
 
     public static void sourceReady() {
-        AndroidAutoLink.later(new Runnable(){
-
-            public void run() {
-                SourceController sourceController = instance;
-                if (sourceController != null) {
-                    sourceController.ready();
-                }
-            }
-        });
+        SourceController sourceController = instance;
+        if (sourceController != null) {
+            sourceController.ready();
+        }
     }
 
     private void ready() {
-        if (this.handover == WAITS && this.activeSource == 12) {
-            this.handover = AHEAD;
+        boolean bl;
+        synchronized (this.handoverLock) {
+            bl = this.handover == WAITS && this.activeSource == 12;
+            if (bl) {
+                this.handover = AHEAD;
+            }
+        }
+        if (bl) {
             this.note("source 12 is ready to play, it starts while the tuner keeps the audio");
         }
     }
 
     public static boolean startsAhead() {
         SourceController sourceController = instance;
-        return sourceController != null && sourceController.handover >= AHEAD && sourceController.activeSource == 12;
+        if (sourceController == null) {
+            return false;
+        }
+        synchronized (sourceController.handoverLock) {
+            return sourceController.handover >= AHEAD && sourceController.activeSource == 12;
+        }
     }
 
     public static void playerPlays() {
@@ -304,13 +327,14 @@ public class SourceController
         if (sourceController == null) {
             return;
         }
-        if (sourceController.handover == AHEAD) {
+        int n = sourceController.handover();
+        if (n == AHEAD) {
             sourceController.audioAfterWait("plays");
         } else if (sourceController.activeSource == 12 && sourceController.audible()) {
             sourceController.note("the player plays and source 12 has its audio connection");
             AndroidAutoLink.tell("SRC AUDIO");
         } else {
-            sourceController.note("the player plays, source " + sourceController.activeSource + " has no audio connection, handover " + sourceController.handover);
+            sourceController.note("the player plays, source " + sourceController.activeSource + " has no audio connection, handover " + n);
         }
     }
 
@@ -319,8 +343,17 @@ public class SourceController
 
             public void run() {
                 SourceController sourceController = instance;
-                if (sourceController != null && sourceController.handover == TAKES) {
-                    sourceController.handover = 0;
+                if (sourceController == null) {
+                    return;
+                }
+                boolean bl;
+                synchronized (sourceController.handoverLock) {
+                    bl = sourceController.handover == TAKES;
+                    if (bl) {
+                        sourceController.handover = 0;
+                    }
+                }
+                if (bl) {
                     sourceController.note("source 12 has its audio connection, the handover is over");
                 }
             }
