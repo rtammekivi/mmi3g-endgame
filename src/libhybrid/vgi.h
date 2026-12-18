@@ -233,7 +233,7 @@ extern void vgiColorSet(unsigned short *c, unsigned rgba, const VGIFormat *f) __
 extern float vgiByteToFloat(unsigned char b) __asm__("FUN_0002d100");
 extern void vgiPaintUsed(VGIContext *ctx, VGIPaint *p) __asm__("FUN_0002b9f8");
 extern unsigned vgiColorPack(const unsigned short *c, const VGIFormat *f) __asm__("FUN_0002a6ec");
-extern int vgiFtoi(int bits) __asm__("FUN_00042490");
+extern int vgiFtoi(int bits);
 extern int vgiFormatEqual(const VGIFormat *a, const VGIFormat *b) __asm__("FUN_0002a150");
 extern void vgiColorUnpremultiply(unsigned short *c) __asm__("FUN_0002a240");
 extern VGIColor16 vgiColorLerp(const unsigned short *a, const unsigned short *b, unsigned short t)

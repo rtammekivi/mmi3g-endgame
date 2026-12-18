@@ -218,11 +218,13 @@ generated from the firmware file.
   key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
 - The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
-  Parked in asm: `0x42490`, `0x424ec` and `0x42548` (float to int rounding either way, scale by a power of two) and
-  `0x422f8` (retried: the result variable and the sign mask are one register, `r = (int)x >> 31; ... r ^= v;`, and pinning the parameter copy to `r2`
-  and the exponent to `r5` gives the original's start `mov r5,r2` but still `mov r4,r5; add r5,r5` without the temporary) all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
-  ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
-  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
+  `hgfloat.c` runs on to `0x42598` with the floor and ceiling conversions (`vgiFtoi`, `vgiFtoiCeil`) and
+  `hgFloatScale`. Parked in asm: `0x422f8` (`hgFloatToFixed`: the original copies `sh` to `r2` first and keeps the
+  exponent in `r5`, `m` built in `r1` and copied to `r2`, the sign in `r0`; step-by-step `t = x; t += t;`, a pinned
+  `e` in `r5` with `sh` copied to a pinned `r2`, and `s ^ m` do not give it). `0x41e54` (float multiply): with the `hgFloatSquare` union and pins (`ma`
+  `r2`, the constant `r3`, `hi` `r0`, `(unsigned long long)mb * ma`) and the exponent reusing `a`, everything matches but
+  the sign `a ^ b`, which the original keeps in `r7` and ours in a saved `r8`; pinned to `r7` it pushes the product
+  pair to `r8:r9`, and the highpart form adds a `nop` after `sts mach`. Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
   allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
 `!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
