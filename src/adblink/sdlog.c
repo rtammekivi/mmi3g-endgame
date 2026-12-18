@@ -63,6 +63,16 @@ static void append(const char *p, unsigned n)
 	}
 }
 
+static void *tick_thread(void *arg)
+{
+	(void)arg;
+	for (;;) {
+		delay(TICK_MS);
+		tick();
+	}
+	return NULL;
+}
+
 static void *sdlog_thread(void *arg)
 {
 	unsigned n, gone;
@@ -70,8 +80,6 @@ static void *sdlog_thread(void *arg)
 	(void)arg;
 	for (;;) {
 		delay(TICK_MS);
-		if (tick)
-			tick();
 		pthread_mutex_lock(&pend_lock);
 		n = npend;
 		gone = lost;
@@ -92,5 +100,7 @@ void sdlog_start(void (*fn)(void))
 	pthread_t t;
 
 	tick = fn;
+	if (tick)
+		pthread_create(&t, NULL, tick_thread, NULL);
 	pthread_create(&t, NULL, sdlog_thread, NULL);
 }

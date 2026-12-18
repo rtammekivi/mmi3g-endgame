@@ -33,6 +33,7 @@ void logmsg(const char *fmt, ...);
 #define TRAIL_MS 3000
 #define SAMPLE_MS 1000
 #define AGAIN_MS 15000
+#define AFTER_END_MS 3000
 #define EPISODE_RECORDS 4
 #define RECORDS 16
 #define THREADS 1536
@@ -61,6 +62,7 @@ struct age {
 struct stall_mark stall_marks[STALL_SLOTS];
 volatile int stall_trail_tid;
 volatile unsigned stall_trail_seq;
+volatile unsigned stall_ends;
 
 static const char *const sd_mounts[] = { "/mnt/sdcard10t12", "/mnt/sdcard20t12", "/mnt/sdcard10t11",
 					 "/mnt/sdcard20t11", "/mnt/sdcard10t6",	 "/mnt/sdcard20t6" };
@@ -73,8 +75,9 @@ static struct top top[TOP];
 static int ntop;
 static uint64_t busy_ns;
 static char head[HEAD_MAX];
+static char quick[HEAD_MAX];
 static char text[TEXT_MAX];
-static size_t nhead, ntext;
+static size_t nhead, ntext, nquick;
 static int nthreads, cut;
 static pid_t self_pid;
 
@@ -233,11 +236,14 @@ static void blocked_on(int fd, const procfs_status *st, char *out, size_t n)
 		snprintf(out, n, "chid %d", (int)st->blocked.channel.chid);
 		break;
 	case STATE_JOIN:
+	case STATE_WAITTHREAD:
 		snprintf(out, n, "tid %d", (int)st->blocked.join.tid);
 		break;
 	case STATE_MUTEX:
 		if (lseek(fd, (off_t)st->blocked.sync.sync, SEEK_SET) != -1 && read(fd, &mu, sizeof(mu)) == sizeof(mu)) {
-			if (((mu.owner >> 16) & 0xfff) == ((unsigned)st->pid & 0xfff))
+			if ((mu.owner & _NTO_SYNC_OWNER_MASK) == 0)
+				snprintf(out, n, "mutex 0x%lx with no owner", (unsigned long)st->blocked.sync.sync);
+			else if (((mu.owner >> 16) & 0xfff) == ((unsigned)st->pid & 0xfff))
 				snprintf(out, n, "mutex 0x%lx of tid %u", (unsigned long)st->blocked.sync.sync,
 					 mu.owner & 0xffff);
 			else
@@ -247,7 +253,8 @@ static void blocked_on(int fd, const procfs_status *st, char *out, size_t n)
 			snprintf(out, n, "mutex 0x%lx", (unsigned long)st->blocked.sync.sync);
 		break;
 	case STATE_CONDVAR:
-		snprintf(out, n, "condvar 0x%lx", (unsigned long)st->blocked.sync.sync);
+		snprintf(out, n, "condvar 0x%x of mutex 0x%lx", (unsigned)st->blocked.sync.id,
+			 (unsigned long)st->blocked.sync.sync);
 		break;
 	case STATE_SEM:
 		snprintf(out, n, "sem 0x%x", (unsigned)st->blocked.sync.id);
@@ -360,22 +367,23 @@ static void walk(int second)
 	closedir(d);
 }
 
-static void marks(const struct age *ages, const struct age *trail, unsigned cpu_ms, int self_prio, uint64_t now)
+static void marks(char *buf, size_t *len, const struct age *ages, const struct age *trail, unsigned cpu_ms,
+		  int self_prio, uint64_t now)
 {
 	int i, tid = stall_trail_tid;
 
-	put(head, HEAD_MAX, &nhead, "  cpu: threads at priority %d last ran %u ms ago\n", self_prio, cpu_ms);
+	put(buf, HEAD_MAX, len, "  cpu: threads at priority %d last ran %u ms ago\n", self_prio, cpu_ms);
 	for (i = 0; i < STALL_SLOTS; i++) {
 		const char *step = stall_marks[i].step;
 
-		put(head, HEAD_MAX, &nhead, "  %s: %s, %s for %lu ms\n", slot_names[i], step ? step : "not started",
+		put(buf, HEAD_MAX, len, "  %s: %s, %s for %lu ms\n", slot_names[i], step ? step : "not started",
 		    stall_marks[i].busy ? "working" : "waiting", (unsigned long)(now - ages[i].since_ms));
 	}
 	if (tid)
-		put(head, HEAD_MAX, &nhead, "  trail: write %u in flight in tid %d for %lu ms\n", stall_trail_seq / 2 + 1, tid,
+		put(buf, HEAD_MAX, len, "  trail: write %u in flight in tid %d for %lu ms\n", stall_trail_seq / 2 + 1, tid,
 		    (unsigned long)(now - trail->since_ms));
 	else
-		put(head, HEAD_MAX, &nhead, "  trail: no write in flight, %u done, the last %lu ms ago\n",
+		put(buf, HEAD_MAX, len, "  trail: no write in flight, %u done, the last %lu ms ago\n",
 		    stall_trail_seq / 2, (unsigned long)(now - trail->since_ms));
 }
 
@@ -386,20 +394,24 @@ static void record(const char *why, unsigned nrecord, const struct age *ages, co
 	uint64_t now = mono_ms();
 	int i;
 
+	nquick = 0;
+	put(quick, HEAD_MAX, &nquick, "stall record %u at %lu.%03lu s: %s\n", nrecord, (unsigned long)(now / 1000),
+	    (unsigned long)(now % 1000), why);
+	marks(quick, &nquick, ages, trail, cpu_ms, self_prio, now);
+	write(1, quick, nquick);
 	pthread_mutex_lock(&sd_lock);
 	if (sd_busy) {
 		now -= sd_since_ms;
 		pthread_mutex_unlock(&sd_lock);
-		note("stall: %s; no record, the SD write of the one before has not ended after %lu ms", why,
+		note("stall: no thread list, the SD write of the record before has not ended after %lu ms",
 		     (unsigned long)now);
 		return;
 	}
 	pthread_mutex_unlock(&sd_lock);
-	nhead = ntext = 0;
+	memcpy(head, quick, nquick);
+	nhead = nquick;
+	ntext = 0;
 	nthreads = cut = 0;
-	put(head, HEAD_MAX, &nhead, "stall record %u at %lu.%03lu s: %s\n", nrecord, (unsigned long)(now / 1000),
-	    (unsigned long)(now % 1000), why);
-	marks(ages, trail, cpu_ms, self_prio, now);
 	walk(0);
 	delay(SAMPLE_MS);
 	ntop = 0;
@@ -410,7 +422,7 @@ static void record(const char *why, unsigned nrecord, const struct age *ages, co
 	    (unsigned long)(busy_ns / 1000000), SAMPLE_MS, columns);
 	for (i = 0; i < ntop; i++)
 		thread_line(head, HEAD_MAX, &nhead, &top[i].st, top[i].blocked, top[i].ns, top[i].name);
-	write(1, head, nhead);
+	write(1, head + nquick, nhead - nquick);
 	put(head, HEAD_MAX, &nhead, " all threads:\n%s", columns);
 	if (cut)
 		put(text, TEXT_MAX, &ntext, " %d more threads left out\n", cut);
@@ -435,8 +447,9 @@ static void *watch_thread(void *arg)
 	struct age ages[STALL_SLOTS], trail, cpu;
 	char why[160];
 	unsigned records = 0, episode = 0, cpu_ms;
-	uint64_t next_ms = 0, began_ms = 0, t;
+	uint64_t next_ms = 0, began_ms = 0, end_ms = 0, t;
 	int self_prio = (int)(intptr_t)arg, stalled = 0, i;
+	unsigned ends = stall_ends;
 
 	t = mono_ms();
 	cpu.seq = beat;
@@ -470,6 +483,18 @@ static void *watch_thread(void *arg)
 						 step ? step : "?", (unsigned long)(t - ages[i].since_ms));
 					break;
 				}
+		if (ends != stall_ends) {
+			ends = stall_ends;
+			end_ms = t;
+		}
+		if (!why[0] && end_ms && t - end_ms >= AFTER_END_MS) {
+			end_ms = 0;
+			if (records < RECORDS) {
+				records++;
+				record("3 s after a session end", records, ages, &trail, cpu_ms, self_prio);
+			}
+			continue;
+		}
 		if (!why[0]) {
 			if (stalled)
 				note("stall over after %lu ms", (unsigned long)(t - began_ms));

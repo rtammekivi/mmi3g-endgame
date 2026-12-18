@@ -12,6 +12,7 @@ struct stall_mark {
 extern struct stall_mark stall_marks[STALL_SLOTS];
 extern volatile int stall_trail_tid;
 extern volatile unsigned stall_trail_seq;
+extern volatile unsigned stall_ends;
 
 static inline void stall_step(int slot, const char *step, int busy)
 {

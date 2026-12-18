@@ -1730,6 +1730,7 @@ static void run_session(void)
 		}
 	}
 	stall_step(STALL_MAIN, "end: aa_free", 1);
+	stall_ends++;
 	pthread_mutex_lock(&g.aa_lock);
 	aa_free(g.aa);
 	g.aa = NULL;

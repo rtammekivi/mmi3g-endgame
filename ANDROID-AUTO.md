@@ -1572,11 +1572,13 @@ The pieces:
   which thread. It records when the count stands for 4 s (`threads at priority 11 got no CPU for <ms> ms`), when a
   trail write has not ended after 3 s (`a trail write in tid <t> has not ended after <ms> ms`) or when a thread
   stands in one working step for 5 s (`main thread stands in "end: feedrm_stop" for <ms> ms`; a step that waits
-  for the phone or the HMI does not count). A record reads every thread of every process from `/proc/<pid>/as`
+  for the phone or the HMI does not count), and once 3 s after every session end (`3 s after a session end`), for
+  a hang outside the marked threads. A record reads every thread of every process from `/proc/<pid>/as`
   (`DCMD_PROC_TIDSTATUS`), again 1 s later, and goes to `aalog/stall.log` on the SD card (`/mnt/sdcard10t12`, then
   the second slot and the other partition types; `aalog` is made if missing; 2 MB, then one `stall.old`): opened,
   written, `fsync`ed and closed per record by a second priority 40 thread, so a write that hangs costs the later
-  records' card copy (`aad.log` `no record, the SD write of the one before has not ended`) and not the watcher.
+  records' thread lists (`aad.log` `no thread list, the SD write of the record before has not ended`) and not the
+  watcher. The cause and the marks go to `aad.log` before the threads are read.
   Nothing of it touches `/HBpersistence`, and a card that is missing or read-only is passed over silently; the
   card is mounted read-only at every start, so `mount -uw /mnt/sdcard10t12` before a drive. A record:
   `stall record <n> at <s> s: <cause>`, then the marks (`cpu: ... last ran <ms> ms ago`, `main: <step>,
@@ -1587,7 +1589,8 @@ The pieces:
   in that second, program counter, process name. Blocked on: `pid <p> chid <c> coid <n>` for SEND and REPLY (the
   server that has not answered: look up that pid's RECEIVE and REPLY threads in turn), `chid <c>` for RECEIVE,
   `mutex 0x<address> of tid <t>` (the owner, in the same process unless `pid index <n>`, the low 12 bits of a
-  pid, follows), `condvar 0x<address>`, `sem`, `tid <t>` for JOIN. A unit hung by a flash write would show the trail
+  pid, follows), `mutex ... with no owner`, `condvar 0x<address> of mutex 0x<address>`, `sem`, `tid <t>` for JOIN and
+  WAITTHREAD. A unit hung by a flash write would show the trail
   mark in flight, that thread in REPLY on `devf-generic`'s pid and the others of `aad` in MUTEX behind it; the
   same chain is read for the HMI's j9 threads. The head of each record, up to the ten threads, is in `aad.log`
   too. Again every 15 s while it lasts, four records per stall and 16 per run of `aad`, then `aad.log` `stall over
@@ -1596,7 +1599,7 @@ The pieces:
 - adblink's log on the card: every line of `/tmp/adblink.log` is also appended to `aalog/adblink.log` on the SD
   card (same places and rules as `stall.log`; 1 MB, then one `adblink.old`), by a thread of its own within a
   second (`<n> lines not copied to the SD card` when more than 16 KB waited for a card that did not answer), so
-  the log of the minutes before a reset is kept. The same thread looks at the bulk transfers once a second (each
+  the log of the minutes before a reset is kept. Another thread looks at the bulk transfers once a second (each
   pipe has one URB, so outstanding is 0 or 1) and logs when the phone has sent nothing for 8 s of an open session,
   then every 60 s: `usb in: nothing from the phone for <ms> ms: in outstanding (<n> submitted, <n> completed, <n>
   bytes), out idle (<n> submitted, <n> completed, <n> bytes, the last <ms> ms ago)`, and `usb in: data again
