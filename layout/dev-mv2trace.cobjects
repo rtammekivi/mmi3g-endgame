@@ -16,3 +16,6 @@ split src/dev-mv2trace/hb/hbListDtorInst.cc
 split src/dev-mv2trace/hb/hbListRemoveInst.cc
 split src/dev-mv2trace/hb/hbListInsertInst.cc
 split src/dev-mv2trace/hb/hbListMembersInst.cc
+split src/dev-mv2trace/hb/hbListCopyInst.cc
+split src/dev-mv2trace/smallFunctions2.cc
+split src/dev-mv2trace/sleep.cc
