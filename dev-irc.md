@@ -17,8 +17,11 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   `tools/ndrcheck.py --bin dev-irc <source>` is the compare loop.
 - The log template (`irc/GIrcLogs.h`, one entry struct per log type in `GIrcLogEntries.h`) is instantiated in
   `GIrcLogs.cc`; the `add` members of eight types come from other units (`dev-ircQNX`, `GIrcSLogFilters`,
-  `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode`
-  (log vtable slot 0) is still asm; `0804e550`-`0804e8a0` in the bodies held an `add` pair and two of them. A unit
+  `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode` (log vtable slot 0)
+  is a specialization in `GIrcLogDecode.cc` (with `CGIrcLogEntryFields::set`, the 3-byte RU timer reader) or still
+  asm; `GIrcLogDecode.cc` declares the ones it defines `extern template` at its end. Decodes of slog records read the
+  time as a packed 2-aligned word and the source from `d_08074d28`. `0804e8a0` is the watchdog handler, not a
+  decode. A unit
   that sees a derived entry's `operator=` inline calls the base one (`E0804801c` in `GIrcLogs.cc`).
 - The entries' `read`/`write`/`operator=` (a base call plus per-field stream calls or copies) are in
   `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The stream
@@ -33,6 +36,11 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
   of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`
   declares the two specializations so the template does not emit them.
+
+- `CGIrcLog<E08048364>::decode` (`FUN_0804f5ec`): the type and message after `strlen(data + 9)` are read from
+  `(n + data) + 10` and `(n + data) + 11`, each sum computed afresh; ours shares `data + n` and post-increments it.
+  `n + 10` with `data[n++]` comes closest (8 diffs: the `+1` lands on the shared sum); `p[n + 1]`, `&data[n + 11]`,
+  `data + n` locals, two `strlen` calls and keeping `data` or `data + n` live did not.
 
 - Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
   in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,

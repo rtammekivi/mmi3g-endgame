@@ -31,3 +31,9 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   `CSGDriveHandlerImpl.cc` with three ids and the virtuals one slot lower): the firmware keeps `this`/`msg`/kind in
   `r11`/`r12`/`r13`, gives the default `CHBProcess` temporary its own slot (`r14+36`, frame 60) and recomputes
   `r14+16` at each use; the twin's source shape caches it in `r13` and shares the slot (frame 56).
+- `FUN_08061400` (`CSPLoaderControlImpl::processEventSlotInfo`, slot loop between the two status loops of
+  `CSPLoaderControlImpl.cc`): the second loop and the `changed` store match with an inline `LoaderInfo
+  &getInfo()` on the status (`status.getInfo().slots[i] = lookup(si.status[i])`, the exit store reusing the loop's
+  `r12`). The first loop keeps `i` in `r8` unreduced (`shll2; add si; @(4,r1)`, `add #1` before the print); ours
+  either copies `i`/`i + 1` through `r2` (`for` with `i + 1`, `int i`, a `slot` local) or strength-reduces to
+  `@r10+` (`i++` before the print, `do`/`while`, `++i` argument, a `const int *` walk).
