@@ -2,48 +2,9 @@
 /* asmtree-syms: _ZN13CGIrcLogEntry4readER11CGIrcStream=0x080620f4 _ZN13CGIrcLogEntry5writeER11CGIrcStream=0x080621bc _ZN13CGIrcLogEntryaSERKS_=0x08062260 */
 extern const char ircSourceFile[] __asm__("s_08070534");
 
-#include "GIrcLogs.h"
-
-struct IrcBuffer {
-    IrcBuffer &operator=(const IrcBuffer &o) __asm__("FUN_08068824");
-    void *m_p;
-};
-
-class IrcStream {
-public:
-    int read(IrcBuffer &v, unsigned int n) __asm__("FUN_08046510");
-    int write(const IrcBuffer &v, unsigned int n) __asm__("FUN_0804634c");
-    int read(unsigned char &v) __asm__("FUN_080463cc");
-    int read(char &v) __asm__("FUN_080463e2");
-    int read(unsigned short &v) __asm__("FUN_080463f8");
-    int read(int &v) __asm__("FUN_08046428");
-    int read(unsigned int &v) __asm__("FUN_08046470");
-    int read(long long &v) __asm__("FUN_080464b8");
-    int read(CHBString &v) __asm__("FUN_08045fe0");
-    int write(unsigned char v) __asm__("FUN_08046228");
-    int write(char v) __asm__("FUN_08046246");
-    int write(unsigned short v) __asm__("FUN_08046264");
-    int write(int v) __asm__("FUN_0804628c");
-    int write(unsigned int v) __asm__("FUN_080462cc");
-    int write(long long v) __asm__("FUN_0804630c");
-    int write(const CHBString &v) __asm__("FUN_08045f24");
-};
+#include "GIrcLogEntryFields.h"
 
 extern int ircFileVersion2 __asm__("d_080761e0");
-void *ircMemcpy(void *d, const void *s, int n) __asm__("FUN_080424cc");
-
-static inline unsigned int swap32(unsigned int x)
-{
-    return (x & 0xff) << 24 | (x & 0xff00) << 8 | (x & 0xff0000) >> 8 | x >> 24;
-}
-
-struct CGIrcLogEntryFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_080620f4");
-    int write(IrcStream &s) __asm__("FUN_080621bc");
-    CGIrcLogEntryFields &operator=(const CGIrcLogEntryFields &o) __asm__("FUN_08062260");
-    unsigned int m_4;
-    unsigned short m_8;
-};
 
 int CGIrcLogEntryFields::read(IrcStream &s)
 {
@@ -52,16 +13,16 @@ int CGIrcLogEntryFields::read(IrcStream &s)
     if (ircFileVersion2) {
         int t = 0;
         n = s.read(t);
-        m_8 = t & 0xff;
-        m_4 = (unsigned int)t >> 8;
+        m_source = t & 0xff;
+        m_time = (unsigned int)t >> 8;
     } else {
         n = s.read(b[1]);
         n += s.read(b[2]);
         n += s.read(b[3]);
         unsigned int u;
         ircMemcpy(&u, b, 4);
-        m_4 = swap32(u);
-        n += s.read(m_8);
+        m_time = swap32(u);
+        n += s.read(m_source);
     }
     return n;
 }
@@ -70,30 +31,21 @@ int CGIrcLogEntryFields::write(IrcStream &s)
 {
     int n = 0;
     unsigned char b[4] = { 0, 0, 0, 0 };
-    unsigned int u = swap32(m_4);
+    unsigned int u = swap32(m_time);
     ircMemcpy(b, &u, 4);
     n = s.write(b[1]);
     n += s.write(b[2]);
     n += s.write(b[3]);
-    n += s.write(m_8);
+    n += s.write(m_source);
     return n;
 }
 
 CGIrcLogEntryFields &CGIrcLogEntryFields::operator=(const CGIrcLogEntryFields &o)
 {
     if (this != &o)
-        ircMemcpy(&m_4, &o.m_4, 6);
+        ircMemcpy(&m_time, &o.m_time, 6);
     return *this;
 }
-
-struct E08043d44Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062484");
-    int write(IrcStream &s) __asm__("FUN_080624cc");
-    E08043d44Fields &operator=(const E08043d44Fields &o) __asm__("FUN_0806251c");
-    char m_pad10[6];
-    unsigned short m_10;
-    unsigned short m_12;
-};
 
 E08043d44Fields &E08043d44Fields::operator=(const E08043d44Fields &o)
 {
@@ -120,22 +72,6 @@ int E08043d44Fields::write(IrcStream &s)
     n += s.write(m_12);
     return n;
 }
-
-struct E080445ccFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_080650c4");
-    int write(IrcStream &s) __asm__("FUN_08065150");
-    E080445ccFields &operator=(const E080445ccFields &o) __asm__("FUN_080651e4");
-    char m_pad10[6];
-    unsigned char m_10;
-    unsigned char m_11;
-    unsigned char m_12;
-    unsigned char m_13;
-    char m_pad16[2];
-    unsigned int m_16;
-    unsigned int m_20;
-    unsigned int m_24;
-    unsigned int m_28;
-};
 
 E080445ccFields &E080445ccFields::operator=(const E080445ccFields &o)
 {
@@ -181,19 +117,6 @@ int E080445ccFields::write(IrcStream &s)
     return n;
 }
 
-struct E08044d6cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_080637c0");
-    int write(IrcStream &s) __asm__("FUN_08063838");
-    E08044d6cFields &operator=(const E08044d6cFields &o) __asm__("FUN_080638b8");
-    char m_pad12[8];
-    int m_12;
-    int m_16;
-    unsigned char m_20;
-    unsigned char m_21;
-    unsigned char m_22;
-    unsigned char m_23;
-};
-
 E08044d6cFields &E08044d6cFields::operator=(const E08044d6cFields &o)
 {
     if (this != &o) {
@@ -232,16 +155,6 @@ int E08044d6cFields::write(IrcStream &s)
     return n;
 }
 
-struct E08044da4Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063914");
-    int write(IrcStream &s) __asm__("FUN_0806396c");
-    E08044da4Fields &operator=(const E08044da4Fields &o) __asm__("FUN_080639c8");
-    char m_pad12[8];
-    int m_12;
-    unsigned char m_16;
-    unsigned char m_17;
-};
-
 E08044da4Fields &E08044da4Fields::operator=(const E08044da4Fields &o)
 {
     if (this != &o) {
@@ -271,15 +184,6 @@ int E08044da4Fields::write(IrcStream &s)
     return n;
 }
 
-struct E08046e1cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062ca0");
-    int write(IrcStream &s) __asm__("FUN_08062ce8");
-    E08046e1cFields &operator=(const E08046e1cFields &o) __asm__("FUN_08062d30");
-    char m_pad12[8];
-    CHBString m_12;
-    CHBString m_16;
-};
-
 E08046e1cFields &E08046e1cFields::operator=(const E08046e1cFields &o)
 {
     if (this != &o) {
@@ -306,14 +210,6 @@ int E08046e1cFields::write(IrcStream &s)
     return n;
 }
 
-struct E08046e78Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063c48");
-    int write(IrcStream &s) __asm__("FUN_08063c84");
-    E08046e78Fields &operator=(const E08046e78Fields &o) __asm__("FUN_08063cc0");
-    char m_pad10[6];
-    unsigned char m_10;
-};
-
 E08046e78Fields &E08046e78Fields::operator=(const E08046e78Fields &o)
 {
     if (this != &o) {
@@ -336,19 +232,6 @@ int E08046e78Fields::write(IrcStream &s)
     n += s.write(m_10);
     return n;
 }
-
-struct E08046eb0Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_0806255c");
-    int write(IrcStream &s) __asm__("FUN_080625d0");
-    E08046eb0Fields &operator=(const E08046eb0Fields &o) __asm__("FUN_08062640");
-    char m_pad12[8];
-    CHBString m_12;
-    int m_16;
-    int m_20;
-    unsigned char m_24;
-    char m_pad28[3];
-    int m_28;
-};
 
 E08046eb0Fields &E08046eb0Fields::operator=(const E08046eb0Fields &o)
 {
@@ -385,19 +268,6 @@ int E08046eb0Fields::write(IrcStream &s)
     return n;
 }
 
-struct E080481d4Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062900");
-    int write(IrcStream &s) __asm__("FUN_0806296c");
-    E080481d4Fields &operator=(const E080481d4Fields &o) __asm__("FUN_080629e8");
-    char m_pad10[6];
-    unsigned char m_10;
-    unsigned char m_11;
-    unsigned char m_12;
-    unsigned char m_13;
-    char m_pad16[2];
-    long long m_16;
-};
-
 E080481d4Fields &E080481d4Fields::operator=(const E080481d4Fields &o)
 {
     if (this != &o) {
@@ -433,14 +303,6 @@ int E080481d4Fields::write(IrcStream &s)
     return n;
 }
 
-struct E0804823cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062a44");
-    int write(IrcStream &s) __asm__("FUN_08062a80");
-    E0804823cFields &operator=(const E0804823cFields &o) __asm__("FUN_08062abc");
-    char m_pad10[6];
-    unsigned short m_10;
-};
-
 E0804823cFields &E0804823cFields::operator=(const E0804823cFields &o)
 {
     if (this != &o) {
@@ -464,14 +326,6 @@ int E0804823cFields::write(IrcStream &s)
     return n;
 }
 
-struct E08048274Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062af4");
-    int write(IrcStream &s) __asm__("FUN_08062b30");
-    E08048274Fields &operator=(const E08048274Fields &o) __asm__("FUN_08062b68");
-    char m_pad12[8];
-    int m_12;
-};
-
 E08048274Fields &E08048274Fields::operator=(const E08048274Fields &o)
 {
     if (this != &o) {
@@ -494,17 +348,6 @@ int E08048274Fields::write(IrcStream &s)
     n += s.write(m_12);
     return n;
 }
-
-struct E080482ccFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062b98");
-    int write(IrcStream &s) __asm__("FUN_08062bf0");
-    E080482ccFields &operator=(const E080482ccFields &o) __asm__("FUN_08062c4c");
-    char m_pad12[8];
-    CHBString m_12;
-    unsigned char m_16;
-    char m_pad20[3];
-    CHBString m_20;
-};
 
 E080482ccFields &E080482ccFields::operator=(const E080482ccFields &o)
 {
@@ -535,15 +378,6 @@ int E080482ccFields::write(IrcStream &s)
     return n;
 }
 
-struct E080483d4Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062d78");
-    int write(IrcStream &s) __asm__("FUN_08062dc0");
-    E080483d4Fields &operator=(const E080483d4Fields &o) __asm__("FUN_08062e10");
-    char m_pad10[6];
-    unsigned char m_10;
-    unsigned char m_11;
-};
-
 E080483d4Fields &E080483d4Fields::operator=(const E080483d4Fields &o)
 {
     if (this != &o) {
@@ -569,16 +403,6 @@ int E080483d4Fields::write(IrcStream &s)
     n += s.write(m_11);
     return n;
 }
-
-struct E0804840cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063098");
-    int write(IrcStream &s) __asm__("FUN_080630ec");
-    E0804840cFields &operator=(const E0804840cFields &o) __asm__("FUN_08063138");
-    char m_pad12[8];
-    int m_12;
-    int m_16;
-    int m_20;
-};
 
 E0804840cFields &E0804840cFields::operator=(const E0804840cFields &o)
 {
@@ -608,17 +432,6 @@ int E0804840cFields::write(IrcStream &s)
     n += s.write(m_20);
     return n;
 }
-
-struct E08048444Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063170");
-    int write(IrcStream &s) __asm__("FUN_080631d4");
-    E08048444Fields &operator=(const E08048444Fields &o) __asm__("FUN_08063234");
-    char m_pad12[8];
-    int m_12;
-    CHBString m_16;
-    CHBString m_20;
-    CHBString m_24;
-};
 
 E08048444Fields &E08048444Fields::operator=(const E08048444Fields &o)
 {
@@ -651,29 +464,6 @@ int E08048444Fields::write(IrcStream &s)
     n += s.write(m_24);
     return n;
 }
-
-struct E080484a8Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_0806328c");
-    int write(IrcStream &s) __asm__("FUN_08063360");
-    E080484a8Fields &operator=(const E080484a8Fields &o) __asm__("FUN_08063418");
-    char m_pad12[8];
-    int m_12;
-    int m_16;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_32;
-    int m_36;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_52;
-    int m_56;
-    int m_60;
-    int m_64;
-    int m_68;
-    int m_72;
-};
 
 E080484a8Fields &E080484a8Fields::operator=(const E080484a8Fields &o)
 {
@@ -743,16 +533,6 @@ int E080484a8Fields::write(IrcStream &s)
     return n;
 }
 
-struct E080484e0Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_0806348c");
-    int write(IrcStream &s) __asm__("FUN_080634d8");
-    E080484e0Fields &operator=(const E080484e0Fields &o) __asm__("FUN_08063528");
-    char m_pad10[6];
-    unsigned char m_10;
-    char m_pad12[1];
-    CHBString m_12;
-};
-
 E080484e0Fields &E080484e0Fields::operator=(const E080484e0Fields &o)
 {
     if (this != &o) {
@@ -778,16 +558,6 @@ int E080484e0Fields::write(IrcStream &s)
     n += s.write(m_12);
     return n;
 }
-
-struct E08048530Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063570");
-    int write(IrcStream &s) __asm__("FUN_080635bc");
-    E08048530Fields &operator=(const E08048530Fields &o) __asm__("FUN_0806360c");
-    char m_pad10[6];
-    unsigned char m_10;
-    char m_pad12[1];
-    CHBString m_12;
-};
 
 E08048530Fields &E08048530Fields::operator=(const E08048530Fields &o)
 {
@@ -815,15 +585,6 @@ int E08048530Fields::write(IrcStream &s)
     return n;
 }
 
-struct E080486bcFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063b70");
-    int write(IrcStream &s) __asm__("FUN_08063bb8");
-    E080486bcFields &operator=(const E080486bcFields &o) __asm__("FUN_08063c08");
-    char m_pad10[6];
-    unsigned char m_10;
-    unsigned char m_11;
-};
-
 E080486bcFields &E080486bcFields::operator=(const E080486bcFields &o)
 {
     if (this != &o) {
@@ -850,16 +611,6 @@ int E080486bcFields::write(IrcStream &s)
     return n;
 }
 
-struct E080486f4Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063df4");
-    int write(IrcStream &s) __asm__("FUN_08063e40");
-    E080486f4Fields &operator=(const E080486f4Fields &o) __asm__("FUN_08063e90");
-    char m_pad10[6];
-    unsigned char m_10;
-    char m_pad12[1];
-    CHBString m_12;
-};
-
 E080486f4Fields &E080486f4Fields::operator=(const E080486f4Fields &o)
 {
     if (this != &o) {
@@ -885,16 +636,6 @@ int E080486f4Fields::write(IrcStream &s)
     n += s.write(m_12);
     return n;
 }
-
-struct E08048744Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063cf8");
-    int write(IrcStream &s) __asm__("FUN_08063d4c");
-    E08048744Fields &operator=(const E08048744Fields &o) __asm__("FUN_08063da0");
-    char m_pad12[8];
-    CHBString m_12;
-    CHBString m_16;
-    CHBString m_20;
-};
 
 E08048744Fields &E08048744Fields::operator=(const E08048744Fields &o)
 {
@@ -924,17 +665,6 @@ int E08048744Fields::write(IrcStream &s)
     n += s.write(m_20);
     return n;
 }
-
-struct E08048910Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_0806476c");
-    int write(IrcStream &s) __asm__("FUN_080647d0");
-    E08048910Fields &operator=(const E08048910Fields &o) __asm__("FUN_08064830");
-    char m_pad12[8];
-    int m_12;
-    int m_16;
-    CHBString m_20;
-    CHBString m_24;
-};
 
 E08048910Fields &E08048910Fields::operator=(const E08048910Fields &o)
 {
@@ -968,15 +698,6 @@ int E08048910Fields::write(IrcStream &s)
     return n;
 }
 
-struct E080489f4Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08064e40");
-    int write(IrcStream &s) __asm__("FUN_08064e94");
-    E080489f4Fields &operator=(const E080489f4Fields &o) __asm__("FUN_08064edc");
-    char m_pad12[8];
-    int m_12;
-    int m_16;
-};
-
 E080489f4Fields &E080489f4Fields::operator=(const E080489f4Fields &o)
 {
     if (this != &o) {
@@ -1004,16 +725,6 @@ int E080489f4Fields::write(IrcStream &s)
     n += s.write(m_16);
     return n;
 }
-
-struct E0804814cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062694");
-    int write(IrcStream &s) __asm__("FUN_08062720");
-    E0804814cFields &operator=(const E0804814cFields &o) __asm__("FUN_080627ac");
-    char m_pad12[8];
-    int m_12;
-    unsigned char m_16;
-    int m_20;
-};
 
 int E0804814cFields::read(IrcStream &s)
 {
@@ -1068,16 +779,6 @@ E0804814cFields &E0804814cFields::operator=(const E0804814cFields &o)
     return *this;
 }
 
-struct E08048184Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_080627ec");
-    int write(IrcStream &s) __asm__("FUN_08062850");
-    E08048184Fields &operator=(const E08048184Fields &o) __asm__("FUN_080628bc");
-    char m_pad12[8];
-    int m_12;
-    unsigned char m_16;
-    unsigned char m_17;
-};
-
 int E08048184Fields::read(IrcStream &s)
 {
     int n = CGIrcLogEntry::read(*(CGIrcStream *)&s);
@@ -1110,16 +811,6 @@ E08048184Fields &E08048184Fields::operator=(const E08048184Fields &o)
     }
     return *this;
 }
-
-struct E08048580Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063654");
-    int write(IrcStream &s) __asm__("FUN_080636c4");
-    E08048580Fields &operator=(const E08048580Fields &o) __asm__("FUN_08063734");
-    char m_pad12[8];
-    CHBString m_12[20];
-    CHBString m_92[20];
-    CHBString m_172[20];
-};
 
 int E08048580Fields::read(IrcStream &s)
 {
@@ -1155,19 +846,6 @@ E08048580Fields &E08048580Fields::operator=(const E08048580Fields &o)
     }
     return *this;
 }
-
-struct E08048660Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063a0c");
-    int write(IrcStream &s) __asm__("FUN_08063a9c");
-    E08048660Fields &operator=(const E08048660Fields &o) __asm__("FUN_08063b18");
-    char m_pad12[8];
-    CHBString m_12;
-    int m_16;
-    int m_20;
-    int m_24;
-    CHBString m_28;
-    int m_32;
-};
 
 int E08048660Fields::read(IrcStream &s)
 {
@@ -1216,23 +894,6 @@ E08048660Fields &E08048660Fields::operator=(const E08048660Fields &o)
     }
     return *this;
 }
-
-struct E080487a8Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08063ed8");
-    int write(IrcStream &s) __asm__("FUN_08063fac");
-    E080487a8Fields &operator=(const E080487a8Fields &o) __asm__("FUN_0806407c");
-    char m_pad12[8];
-    CHBString m_12;
-    CHBString m_16;
-    CHBString m_20;
-    CHBString m_24;
-    CHBString m_28;
-    CHBString m_32;
-    CHBString m_36;
-    CHBString m_40;
-    CHBString m_44;
-    int m_48;
-};
 
 int E080487a8Fields::read(IrcStream &s)
 {
@@ -1306,23 +967,6 @@ E080487a8Fields &E080487a8Fields::operator=(const E080487a8Fields &o)
     return *this;
 }
 
-struct E0804883cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08064110");
-    int write(IrcStream &s) __asm__("FUN_080641cc");
-    E0804883cFields &operator=(const E0804883cFields &o) __asm__("FUN_0806429c");
-    char m_pad12[8];
-    CHBString m_12;
-    unsigned char m_16;
-    unsigned char m_17;
-    unsigned char m_18;
-    unsigned char m_19;
-    int m_20;
-    unsigned char m_24;
-    IrcBuffer m_28;
-    unsigned char m_32;
-    IrcBuffer m_36;
-};
-
 int E0804883cFields::read(IrcStream &s)
 {
     int n = CGIrcLogEntry::read(*(CGIrcStream *)&s);
@@ -1372,35 +1016,6 @@ E0804883cFields &E0804883cFields::operator=(const E0804883cFields &o)
     }
     return *this;
 }
-
-struct E080488d8Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08064338");
-    int write(IrcStream &s) __asm__("FUN_08064530");
-    E080488d8Fields &operator=(const E080488d8Fields &o) __asm__("FUN_080646b4");
-    char m_pad12[8];
-    unsigned int m_12;
-    unsigned int m_16;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_32;
-    unsigned char m_36;
-    unsigned char m_37;
-    unsigned char m_38;
-    unsigned char m_39;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_52;
-    unsigned char m_56;
-    unsigned char m_57;
-    int m_60;
-    int m_64;
-    int m_68;
-    unsigned char m_72;
-    int m_76;
-    int m_80;
-};
 
 int E080488d8Fields::read(IrcStream &s)
 {
@@ -1582,53 +1197,6 @@ E080488d8Fields &E080488d8Fields::operator=(const E080488d8Fields &o)
     }
     return *this;
 }
-
-struct E0804896cPart {
-    unsigned int m_0;
-    unsigned char m_4;
-    unsigned char m_5;
-};
-
-struct E0804896cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08064880");
-    int write(IrcStream &s) __asm__("FUN_08064acc");
-    E0804896cFields &operator=(const E0804896cFields &o) __asm__("FUN_08064d14");
-    char m_pad10[6];
-    char m_10;
-    char m_11;
-    CHBString m_12;
-    CHBString m_16;
-    CHBString m_20;
-    CHBString m_24;
-    unsigned int m_28;
-    unsigned int m_32;
-    unsigned int m_36;
-    unsigned int m_40;
-    char m_44;
-    CHBString m_48;
-    int m_52;
-    int m_56;
-    int m_60;
-    CHBString m_64;
-    E0804896cPart m_68;
-    unsigned int m_76;
-    char m_80;
-    unsigned int m_84;
-    unsigned int m_88;
-    unsigned int m_92;
-    unsigned int m_96;
-    unsigned int m_100;
-    unsigned int m_104;
-    char m_108;
-    unsigned int m_112;
-    int m_116;
-    CHBString m_120;
-    unsigned char m_124;
-    unsigned char m_125;
-    int m_128;
-    int m_132;
-    int m_136;
-};
 
 int E0804896cFields::read(IrcStream &s)
 {
@@ -1823,28 +1391,6 @@ E0804896cFields &E0804896cFields::operator=(const E0804896cFields &o)
     return *this;
 }
 
-struct E08048a2cPair {
-    char m_0;
-    char m_1;
-};
-
-struct E08048a2cFields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08064f10");
-    int write(IrcStream &s) __asm__("FUN_08064fc4");
-    E08048a2cFields &operator=(const E08048a2cFields &o) __asm__("FUN_08065088");
-    char m_pad10[6];
-    char m_10;
-    char m_11;
-    char m_12;
-    char m_13;
-    char m_14;
-    char m_15;
-    char m_16;
-    char m_17;
-    char m_18;
-    E08048a2cPair m_19[10];
-};
-
 int E08048a2cFields::read(IrcStream &s)
 {
     int n = CGIrcLogEntry::read(*(CGIrcStream *)&s);
@@ -1892,30 +1438,6 @@ E08048a2cFields &E08048a2cFields::operator=(const E08048a2cFields &o)
     return *this;
 }
 
-struct IrcUShortList {
-    int m_count;
-    int m_capacity;
-    unsigned short *m_data;
-    unsigned short m_default;
-    int count() const { return m_count; }
-    unsigned short &operator[](int i) __asm__("FUN_08065308");
-    IrcUShortList &operator=(const IrcUShortList &o) __asm__("FUN_080653f8");
-    void append(const unsigned short &v) __asm__("FUN_08052d68");
-    void resize(int n, const unsigned short &fill) __asm__("FUN_0806529c");
-    void reserve(int n) __asm__("FUN_08048c00");
-    void clear() { resize(0, 0); }
-};
-
-struct E08048bb0Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08065488");
-    int write(IrcStream &s) __asm__("FUN_0806533c");
-    E08048bb0Fields &operator=(const E08048bb0Fields &o) __asm__("FUN_08065438");
-    char m_pad10[6];
-    unsigned char m_10;
-    unsigned short m_12;
-    IrcUShortList m_16;
-};
-
 E08048bb0Fields &E08048bb0Fields::operator=(const E08048bb0Fields &o)
 {
     if (this != &o) {
@@ -1957,21 +1479,6 @@ int E08048bb0Fields::write(IrcStream &s)
         n += s.write(m_16[i]);
     return n;
 }
-
-struct E08047e74Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062288");
-    int write(IrcStream &s) __asm__("FUN_08062338");
-    E08047e74Fields &operator=(const E08047e74Fields &o) __asm__("FUN_080623f8");
-    char m_pad10[6];
-    unsigned short m_10;
-    unsigned char m_12;
-    unsigned char m_13;
-    unsigned char m_14;
-    unsigned char m_15;
-    unsigned char m_16;
-    CHBString m_20;
-    char m_24[14];
-};
 
 int E08047e74Fields::read(IrcStream &s)
 {
@@ -2022,11 +1529,6 @@ E08047e74Fields &E08047e74Fields::operator=(const E08047e74Fields &o)
     return *this;
 }
 
-struct E08047ef4Fields : E08047e74Fields {
-    int read(IrcStream &s) __asm__("FUN_08062f04");
-    int write(IrcStream &s) __asm__("FUN_08062fb4");
-};
-
 int E08047ef4Fields::read(IrcStream &s)
 {
     int n = CGIrcLogEntry::read(*(CGIrcStream *)&s);
@@ -2059,14 +1561,6 @@ int E08047ef4Fields::write(IrcStream &s)
     n += s.write(m_20);
     return n;
 }
-
-struct E08046f00Fields : CGIrcLogEntry {
-    int read(IrcStream &s) __asm__("FUN_08062e50");
-    int write(IrcStream &s) __asm__("FUN_08062e8c");
-    E08046f00Fields &operator=(const E08046f00Fields &o) __asm__("FUN_08062ec8");
-    char m_pad12[8];
-    CHBString m_12;
-};
 
 int E08046f00Fields::read(IrcStream &s)
 {

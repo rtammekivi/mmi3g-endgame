@@ -1654,6 +1654,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
   `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
   `GIrcLogEntryStreams.cc`).
+- **Offsets of an argument pointer recomputed as `mov r8,rN; add #C,rN`** where ours steps one register with
+  post-increments or `add #2,rN`: the pointer dies at its last offset, so regmove folds cse's `data + C` registers
+  into it. `__asm__ volatile ("" : : "r" (data));` before the return keeps it live; only where the firmware needs it
+  (dev-irc `GIrcLogDecode.cc`). `-fno-regmove` fixes these but breaks the rest of the unit.
+- **An unaligned 32-bit load as `mov.w @r1+; mov.w @r1; extu.w; shll16; or`** is a field of a
+  `struct { unsigned int v; } __attribute__((packed, aligned(2)))` (dev-irc decode's time record).
+- **The swapped value passed on to a call is `extu.w` before its store**: assign it to an `unsigned short` local, store
+  the local and pass the local, not the member re-read (dev-irc `CGIrcLog<E0804801c>::decode`).
 - **A zero stored to a local from the register that later holds the result** (`mov #0,r9; mov.l r9,@r14`, then
   `mov r0,r9` after the first call): the result is initialised, `int n = 0; unsigned char b[4] = { 0, 0, 0, 0 };`,
   and cse reuses its zero (dev-irc `CGIrcLogEntry::read`).
