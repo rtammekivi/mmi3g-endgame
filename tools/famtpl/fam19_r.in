@@ -1,0 +1,16 @@
+//@family 08062e54
+//@head -fno-omit-frame-pointer
+char *rd@@A@@(char *, int *) __asm__("@@P0@@");
+char *el@@A@@(char *, char *) __asm__("@@P1@@");
+void rs@@A@@(char *, int) __asm__("@@P2@@");
+char *f@@A@@(char *list, char *s) __asm__("FUN_@@A@@");
+char *f@@A@@(char *list, char *s)
+{
+    int n = 0;
+    el@@A@@(rd@@A@@(s, &n), list + @@I22@@);
+    rs@@A@@(list, n);
+    for (int i = 0; i < n; i++)
+        el@@A@@(s, *(char **)(list + @@I30@@) + i * 4);
+    *(int *)list = n;
+    return s;
+}

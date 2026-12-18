@@ -1,0 +1,13 @@
+//@family 0818c190
+//@head -fno-omit-frame-pointer
+char *get@@A@@(void *, void *, int, int, int *) __asm__("@@P0@@");
+int fail@@A@@() __asm__("@@P1@@");
+int f@@A@@(void *a, void *b) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, void *b)
+{
+    int ok = 0;
+    char *p = get@@A@@(a, b, @@I8@@, @@I11@@, &ok);
+    if (p && ok)
+        return (*(int (**)(char *))(*(char **)p + @@I20 + I21@@))(p);
+    return fail@@A@@();
+}

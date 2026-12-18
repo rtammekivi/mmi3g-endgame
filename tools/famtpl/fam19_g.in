@@ -1,0 +1,9 @@
+//@family 08064af4
+//@head -fno-omit-frame-pointer
+int f@@A@@(void *self, const unsigned short *a, const unsigned short *b) __asm__("FUN_@@A@@");
+int f@@A@@(void *self, const unsigned short *a, const unsigned short *b)
+{
+    if (*a > *b)
+        return -1;
+    return *a < *b;
+}

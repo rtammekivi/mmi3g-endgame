@@ -4861,6 +4861,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
   another register likewise through an inline setter taking `const int &`. A store through a fully computed
   address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **One callee, one declaration**: a callee reached through two declarations with the same `__asm__` label (a
+  member constructor and a free function, say) gets two pool entries, since GCC compares the symbol strings by
+  pointer. Call it through one declaration: write the constructor as a real class with `asmtree-syms`.
+- **A field address CSE'd onto an earlier base**: when a later `self + K` load reuses the `add #64` base of an
+  earlier store (`@(44,r10)` and an extra callee-saved register) and the firmware recomputes `add #K; mov.l @r1`,
+  launder the pointer: `int *p = (int *)(self + K); __asm__ volatile ("" : "+r"(p)); ... *p`.
+- **`delete[]` of elements with a virtual destructor** calls vtable slot 0 on each element from the end
+  (`mov.l @r8,r1; mov.l @r1,r1; jsr @r1`) before `operator delete[](p - 4)`; a CHBList destructor is
+  `~L() { delete[] data; data = 0; }` with the default member's destructor after it.
 - **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
   GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
   (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded
