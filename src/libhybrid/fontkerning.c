@@ -11,7 +11,7 @@ extern void T2K_TransformXFunits(int *t, int v, int *x, int *y);
 extern void T2K_TransformYFunits(int *t, int v, int *x, int *y);
 extern void tsi_DeAllocMem(int mem, void *p);
 extern int hgHasError(void *ctx);
-extern int hgFixedToBits(int v, int shift) __asm__("FUN_000420cc");
+extern int hgFixedToBits(int v, int shift);
 
 static __inline__ float hgFixedToFloat(int v, int shift)
 {

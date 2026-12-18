@@ -4417,7 +4417,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts. An exponent shifted in a
   temporary and then copied (`mov r4,r1; add r1,r1; shlr16 r1; shlr8 r1; mov r1,r4; add #-126,r4`) is one statement
   per step on an `unsigned` copy, `t = x; t += t; t >>= 24; e = (int)t - 126;` (`vgiFtoi`, `hgFloatScale`); and
-  `cmp/pz; movt; neg; and` is `e &= -(e >= 0);` (a `pos` local gives `not; shld #-31`).
+  `cmp/pz; movt; neg; and` is `e &= -(e >= 0);` (a `pos` local gives `not; shld #-31`). A shift either way with the copy
+  ahead of the test (`mov r7,r3; cmp/pz r2; neg r2,r1; shld r1,r3; bf; mov r7,r3; shld r1,r3`) is `m = a; if (sh <
+  0) m <<= -sh; else m = a >> sh;` (`hgIntToFloat`, `hgFixedToBits`; both arms as `m = a ...` put the copy after
+  the `neg`).
 
 - **Status writers with a message buffer** (libtools SCF): `if (h == 0) rc = 2; else if (a == 0) { rc = 8; sprintf(...); } else if ...`
   as one chain gives the firmware's inline `h == 0` block ahead of the body and the status in a stack slot when the
