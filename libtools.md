@@ -82,8 +82,6 @@ generated from the firmware file.
 - `StarRec_CC_ControlConfig_Normal` (`0x2a038`) and `StarRec_CC_ChannelConfig_Normal` (`0x2a474`): the firmware
   hoists `mov #-1,r3` and tests `negc r3,r1`/`tst r1,r1` for the pointer; ours is a plain `tst`/`bt.s` with the
   stores scheduled in another order.
-- `UC_LetterNumberOther` (`0x22704`): the firmware ends with `mov #64,r2; and r2,r1; tst; movt r2; add #1,r2`;
-  ours folds `(flags & 64) == 0` into `shld`/`xor #1`/`and #1`, also with a signed `flags`.
 - uio (`uio` object, `0x27504`-`0x28d64`): one object owns the 64-record table (`.bss` `0x92784`, 40 bytes), the
   256-byte skip buffer (`0x93184`), the last-error/verbose/init words (`.data` `0x81df4`) and the strings from
   `0x78dbc`. Functions still raw sit in the C file as `PARK(name);` stubs and `layout/libtools.park` holds one section per
@@ -180,7 +178,10 @@ generated from the firmware file.
   `CC_ChannelAdd`, `CC_Init`, the two `*Processing`, `CC_FinalErrorString`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`, `Base64Decode`,
   `write_selected_IDs`, `check_uio_*` and `FUN_00016d9c`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
-  - `FUN_00022690` (`ud_find`, binary search of 16-byte ranges, `0x22690`): the firmware keeps the upper bound in r3 and the entry pointer in r7 (ours the reverse) and tests `flags & 1` as `and #1; tst`; declaration order (hi first, or entry pointer first) did not move it either.
+  - `FUN_00022690` (`ud_find`, binary search of 16-byte ranges, `0x22690`): with the tail tests nested under
+    `if (e->first != code)` the registers and the loop match; the firmware ends with `bt` to a separate `mov #0,r0`
+    block (from the `>=` and `flags & 2` tests) behind a `bra; mov r7,r0` for `return e`, ours returns 0 through the
+    `bt.s` slots. `return e` placed first, `e = 0` and a result variable flip hi/e to r7/r3.
   - `FUN_0001f988` (UCS2 string to UTF-8 length): matches except `s++` (`add #2,r8`) lands after `mov r0,r3` in the `bf.s` slot in ours; a result temporary was worse.
   - `FUN_0001f6a0` (strict UTF-8 decode returning `0x594`): the firmware copies `pos` to r8 and keeps the minimum in r4; ours keeps `pos` in r4 and the minimum in r8 (a `pos` copy coalesces).
   - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
