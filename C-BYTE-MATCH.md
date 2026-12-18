@@ -1572,6 +1572,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
   tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
   that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **A constructor whose last member constructor is a `jsr`, not a sibcall**: zero stores then `jsr` to the member's
+  constructor at `this + K` is a class with a base that has a user-declared empty destructor (`struct B { ~B() {} };
+  struct L : B { int a, b, c; M m; L(); }`): the base's cleanup keeps the call out of tail position. Without the base
+  the call becomes `jmp` (dev-mv2trace `listCtors.cc`). A destructor's base or member destructor call is never a
+  sibcall; in C the same body tail-calls, so write those as C++ destructors.
 - **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
   folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
   (srv_drivehandler `FUN_080547c0`).
