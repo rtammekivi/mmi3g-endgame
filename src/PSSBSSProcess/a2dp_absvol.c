@@ -7,7 +7,6 @@ struct a2dp_absvol {
     struct avctp *c;
     int label;
     int vol;
-    int streaming;
     int car;
     int pending;
     struct avrcp *self;
@@ -36,7 +35,6 @@ int a2dp_absvol_register(struct avctp *c, unsigned char label);
 int a2dp_absvol_set(int v);
 void a2dp_absvol_init(void *dev);
 void a2dp_absvol_car(void *mgr, unsigned int dcmd);
-void a2dp_absvol_phone(int state);
 void a2dp_absvol_stop(void);
 int a2dp_absvol_gcfInit(struct avrcp *self);
 
@@ -84,7 +82,7 @@ static void absvol_changed(struct a2dp_absvol *a)
     int ok;
 
     if (!absvol_live(a)) {
-        a2dp_dbg_conn("absvolchg", a->vol, -1, a->streaming);
+        a2dp_dbg_conn("absvolchg", a->vol, -1, a->car);
         return;
     }
     a->buf[0] = 0x0d;
@@ -100,7 +98,7 @@ static void absvol_changed(struct a2dp_absvol *a)
     } else {
         a->pending = 1;
     }
-    a2dp_dbg_conn("absvolchg", a->vol, ok, a->streaming);
+    a2dp_dbg_conn("absvolchg", a->vol, ok, a->car);
 }
 
 static void absvol_event(struct a2dp_absvol *a, int v)
@@ -124,7 +122,7 @@ int a2dp_absvol_register(struct avctp *c, unsigned char label)
     a->c = c;
     a->label = label;
     a->pending = 0;
-    a2dp_dbg_conn("absvolreg", label, a->vol, a->streaming);
+    a2dp_dbg_conn("absvolreg", label, a->vol, a->car);
     return a->vol;
 }
 
@@ -134,7 +132,7 @@ int a2dp_absvol_set(int v)
 
     if (a == 0)
         return -1;
-    if (!a->streaming) {
+    if (!a->car) {
         a2dp_dbg_conn("absvolset", v, a->vol, 0);
         return a->vol;
     }
@@ -144,11 +142,11 @@ int a2dp_absvol_set(int v)
     return v;
 }
 
-static int absvol_stream(struct a2dp_absvol *a, int on)
+static int absvol_active(struct a2dp_absvol *a, int on)
 {
-    if (a->streaming == on)
+    if (a->car == on)
         return 0;
-    a->streaming = on;
+    a->car = on;
     if (on)
         absvol_changed(a);
     return on;
@@ -162,26 +160,21 @@ static void absvol_carEvent(void *arg, int ok)
 
     if (ok == 1) {
         int car = -1;
-        int streaming = -1;
+        int vol = -1;
 
         bss_lock();
         a = absvol_get();
         if (a != 0) {
-            if (*dcmd == 0x50a || *dcmd == 0x50d) {
-                a->car = 1;
-                sent = absvol_stream(a, 1);
-            } else if (*dcmd == 0x50c)
-                absvol_stream(a, 0);
-            else {
-                a->car = 0;
-                absvol_stream(a, 0);
-            }
+            if (*dcmd == 0x50a || *dcmd == 0x50d)
+                sent = absvol_active(a, 1);
+            else if (*dcmd != 0x50c)
+                absvol_active(a, 0);
             car = a->car;
-            streaming = a->streaming;
+            vol = a->vol;
         }
         bss_unlock();
         if (car >= 0)
-            a2dp_dbg_conn("absvolst", *dcmd & 0xff, car, streaming);
+            a2dp_dbg_conn("absvolst", *dcmd & 0xff, car, vol);
         if (sent)
             BSS_NotifyEvm();
     }
@@ -202,32 +195,6 @@ void a2dp_absvol_car(void *mgr, unsigned int dcmd)
         internStarRec_PAL_free(e);
 }
 
-void a2dp_absvol_phone(int state)
-{
-    struct a2dp_absvol *a;
-    int sent = 0;
-    int car = -1;
-    int streaming = -1;
-
-    bss_lock();
-    a = absvol_get();
-    if (a != 0) {
-        if (a->car) {
-            if (state == 1)
-                sent = absvol_stream(a, 1);
-            else if (state == 2 || state == 3)
-                absvol_stream(a, 0);
-        }
-        car = a->car;
-        streaming = a->streaming;
-    }
-    bss_unlock();
-    if (car >= 0)
-        a2dp_dbg_conn("absvolst", 100 + state, car, streaming);
-    if (sent)
-        BSS_NotifyEvm();
-}
-
 void a2dp_absvol_stop(void)
 {
     struct a2dp_absvol *a;
@@ -236,8 +203,7 @@ void a2dp_absvol_stop(void)
     bss_lock();
     a = absvol_get();
     if (a != 0) {
-        a->car = 0;
-        absvol_stream(a, 0);
+        absvol_active(a, 0);
         had = 1;
     }
     bss_unlock();
@@ -315,7 +281,7 @@ static int absvol_callSet(struct avrcp *self, void *req)
     else if (GCFStruct_GetInteger(req, str_volume, &v) == 0 && v != 0 && *v >= 0 && *v <= 127) {
         if (a->vol != *v || a->pending) {
             a->vol = *v;
-            if (a->streaming)
+            if (a->car)
                 absvol_changed(a);
         }
         error = BSS_AVRCP_OK;
@@ -341,8 +307,7 @@ static int absvol_callStop(struct avrcp *self, void *req)
     }
     a = absvol_get();
     if (a != 0) {
-        a->car = 0;
-        absvol_stream(a, 0);
+        absvol_active(a, 0);
         error = BSS_AVRCP_OK;
         reason = BSS_AVRCP_REASON_DEFAULT;
     }

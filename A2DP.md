@@ -334,17 +334,16 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Stack (`avctp_vendorCmd`, `a2dp_absvol.c`): GetCapabilities lists event `0x0d`; RegisterNotification `0x0d` answers
   INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Three GCF calls added to the AVRCP table:
   `BSS_AVRCP_RegisterAbsoluteVolume` (where events go), `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
-  phone as CHANGED while streaming), and `BSS_AVRCP_StopAbsoluteVolume` (the HMI telling the stack that media
+  phone as CHANGED while Bluetooth is the car's active source), and `BSS_AVRCP_StopAbsoluteVolume` (the HMI telling the stack that media
   connection 20 is no longer the active entertainment source); the phone's volume comes back as
-  `BSS_AVRCP_ABSOLUTE_VOLUME`. Streaming starts with the car's play (`0x50a`/`0x50d`, while A2DP is up) and toggles
-  with the phone's play/pause/stop state (`MediaRm_GcfMsgMgr_Event_MediaStateCB` → `a2dp_absvol_phone`) only while
-  Bluetooth is the car's active source (`a->car`). `a->car` is set by `0x50a`/`0x50d` and cleared by `0x514` (even if
+  `BSS_AVRCP_ABSOLUTE_VOLUME`. Both directions only depend on Bluetooth being the car's active source (`a->car`), not
+  on the phone's play status, as AVRCP 1.4 has the sink own the volume at any time. `a->car` is set by `0x50a`/`0x50d` and cleared by `0x514` (even if
   AVRCP fails), by the audio reader's close (`MediaRm_io_read` records the reader OCB; `MediaRm_io_close_ocb` clears
   it so long-lived control fds on `/dev/wms/player10` do not hide the close), by A2DP link loss
   (`MediaRm_GcfMsgMgr_Event_ConnectionStateCB` → `a2dp_absvol_stop`), and by `BSS_AVRCP_StopAbsoluteVolume` on a
-  BT → tuner switch (which only reaches MediaRm as `0x50c` pause). Streaming also pauses on `0x50c` while leaving
-  `a->car` set. A SetAbsoluteVolume while not streaming leaves the car's volume and answers with
-  it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
+  BT → tuner switch (which only reaches MediaRm as `0x50c` pause); `0x50c` itself leaves it set. Becoming active
+  sends the car's volume to the phone. A SetAbsoluteVolume while not active leaves the car's volume and answers
+  with it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
   the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
   a stop, so they take effect in the order they came), because the handlers run with the device's
   attribute lock held and the stack's worker holds the stack lock while it waits for the play thread, which takes
@@ -379,8 +378,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
 - Not yet on the car: the key reply count and the packet buffers (Track info). `a2dp_dbg.txt`: `metafetch 0 1 1`
   within a second of the first play and no `avrcpkey overlap`; after an `avrcpreg 5 11` the event registered just
-  before it still fires (`avrcpnot 1 1` when the phone plays, then `absvolst 101 1 1` and `absvolset <v> <v> 1`
-  for the phone's volume keys; `avrcpnot 2` and a `metafetch` after every skip). `psslog`: a
+  before it still fires (`avrcpnot 1 1` when the phone plays; `absvolst 10 1 <vol>` at the car's play and `absvolset <v> <v> 1`
+  for the phone's volume keys, also while paused; `avrcpnot 2` and a `metafetch` after every skip). `psslog`: a
   `KEY_INDICATION ... RELEASE` after every `BSS_AVRCP_SendKeyCmd`, no `timeout (60000 ms)`.
 - A second A2DP connection in one boot can fail (configured, then released with no open). The
   `gapconn`/`gaprej`/`conn48`/`a2dpopen` trace lines show where.
@@ -456,10 +455,10 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
-| `absvolreg` | phone registered event `0x0d`: label, car volume returned in INTERIM, streaming |
-| `absvolset` | phone sent SetAbsoluteVolume: requested volume, replied volume, streaming |
-| `absvolchg` | car tried to send `0x0d` CHANGED: volume, result (1 sent, 0 busy/pending, -1 not registered), streaming |
-| `absvolst` | absolute volume state transition: source (`10`/`12`/`13`/`20` = devctl `0x50a`/`0x50c`/`0x50d`/`0x514`, `0` link loss, `1` HMI stop, `100+state` phone media state), `car`, `streaming` |
+| `absvolreg` | phone registered event `0x0d`: label, car volume returned in INTERIM, `car` |
+| `absvolset` | phone sent SetAbsoluteVolume: requested volume, replied volume, `car` |
+| `absvolchg` | car tried to send `0x0d` CHANGED: volume, result (1 sent, 0 busy/pending, -1 not registered), `car` |
+| `absvolst` | absolute volume state transition: source (`10`/`12`/`13`/`20` = devctl `0x50a`/`0x50c`/`0x50d`/`0x514`, `0` link loss, `1` HMI stop), `car`, car volume (`0` on link loss and HMI stop) |
 | `histrm` | a history entry removal asked by the HMI: address, service name, 1 the exact entry was there, entries removed |
 | `spprf` | an RFCOMM event of the HFP channel: type (3 disconnect asked, 4 disconnected), channel (255 none), its state |
 | `sppev` | a channel event to the HFP link handler: type (1 up, 2 down), channel, reason; also a data event (27, 28) for a channel that is not in use |
