@@ -153,6 +153,7 @@ for x in $order; do
 done
 roots=$(sed -n 's/^\(__unit[0-9]*_[a-z]*\):$/-u \1/p' units/unit*.s)
 roots+=$(sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk 'NF==3 {printf " -u %s", $3}')
+roots+=$(awk '{printf " -u %s", $1}' defined.txt)
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc --gc-sections $roots -o dev-mv2trace.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
 python3 "$root/tools/qnx_info.py" --paddr 0x0cdef000 --size 0x13000 --load-paddr --fill-bss \

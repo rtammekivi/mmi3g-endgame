@@ -14,3 +14,13 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   (frame pointer kept), `split` sources in `layout/dev-mv2trace.cobjects`; `tools/ndrcheck.py --bin dev-mv2trace
   <source>` is the compare loop. ndrcheck masks pool words that name no address: the `(0|1, 0xffff)` tail calls
   (`_GLOBAL__D`/`_GLOBAL__I`) pass an `int`, not a `d_0000ffff` object, which only the link catches.
+- Every symbol the C objects define is a `-u` root: some matched template instances (`CHBList` members) are
+  unreferenced in the firmware, and `--gc-sections` would drop them.
+- HB's `CHBList` (`hb/CHBList.h`) is a release build: the check helpers return without asserting, with other line
+  numbers than srv_drivehandler's. Its units build without `-fno-crossjumping`.
+
+## Parked
+
+- `CHBList::insert` for `char` (`FUN_08048558`) and for the 8/16/64-byte element classes (`FUN_08044a20`,
+  `FUN_08044d9c`, `FUN_0804885c`): the class ones put the `new[]` cookie store ahead of the count copy (ours after
+  it), the `char` one rotates the shifting loop differently. The template matches the `int`/`unsigned` instances.

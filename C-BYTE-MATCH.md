@@ -1582,6 +1582,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   struct L : B { int a, b, c; M m; L(); }`): the base's cleanup keeps the call out of tail position. Without the base
   the call becomes `jmp` (dev-mv2trace `listCtors.cc`). A destructor's base or member destructor call is never a
   sibcall; in C the same body tail-calls, so write those as C++ destructors.
+- **A template whose scalar instances keep a loop unrotated** (test at the top, `bra` back) while the class instances
+  rotate it: the unit is built with cross-jumping (drop `-fno-crossjumping`), which merges the copied exit test
+  back. Sweep the unit's flags before reshaping the loop; the copy loop then also needs the increments in the
+  element access (`m_data[j++] = m_data[i++]`) to fix their order in both kinds (dev-mv2trace `CHBList::remove`).
 - **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
   folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
   (srv_drivehandler `FUN_080547c0`).
