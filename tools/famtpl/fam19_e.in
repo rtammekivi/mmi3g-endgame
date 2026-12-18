@@ -1,0 +1,11 @@
+//@family 0806d82e
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct P8 { int a, b; };
+//@shared-end
+void f@@A@@(P8 *d, const P8 *s) __asm__("FUN_@@A@@");
+void f@@A@@(P8 *d, const P8 *s)
+{
+    d->a = s->a;
+    d->b = s->b;
+}

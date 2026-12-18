@@ -1,0 +1,16 @@
+//@family 08080b58
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct L19t { int count; int cap; int *data; };
+//@shared-end
+int chk@@A@@(void *, int, int, int) __asm__("@@[x for x in S if x.startswith('FUN_')][0]@@");
+void f@@A@@(L19t *l, int from, int to) __asm__("FUN_@@A@@");
+void f@@A@@(L19t *l, int from, int to)
+{
+    if (chk@@A@@(l, from, to, @@H9@@)) {
+        int j = from;
+        for (int i = to + 1; i < l->count; i++, j++)
+            l->data[j] = l->data[i];
+        l->count = l->count + (from - to) - 1;
+    }
+}
