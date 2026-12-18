@@ -231,6 +231,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   In C, `if (ret == 0 || ret == 3) { body }` gives `movt`/`or`; the original's `negc`/`negc`/`tst; bf` over the
   body is `if ((ret != 0) & (ret != 3)) {} else { body }` (`&&`, `!(a && b)` and `== 0 | == 3` all give `movt`/`or`;
   SSSProcess AudioMatrix_Remove*Channel).
+  A loop whose back edge computes `negc`/`movt`/`tst r2,r1` and `bra`s to the entry's plain `tst; bt end` is
+  `if (s != NULL) do { ... } while ((s = head) != NULL & ret == 0);`; the `&&` form branches twice
+  (libscp_core `ConfigMgr_FreeKey`).
 - **A parameter copied to a stack slot inside a block while the outer function keeps it in a register** (`mov.l
   r4,@(4,r14)` mid-function, reloaded as an argument in a loop there): a `static` helper inlined at that point, its
   parameters fresh pseudos (SSSProcess AudioMatrix_RemoveOutputChannel, the input-link loop).
@@ -2918,6 +2921,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register const char *n __asm__ ("r11") = name;`, and leave `ret` alone (pinning `ret` shifts everything). A plain
   copy `const char *n = name; T *cc = c;` instead fixes only the order of the prologue moves (`mov r5,r9` before `mov
   r4,r8`). libscp_core `ISCore_*`: five functions parked for the swap matched this way.
+  Pinning `ret` is right when the swap is `ret` against a pointer the guards test (`register int ret __asm__
+  ("r9");`, `PaCo_ReleaseSamplesForChannel`).
+- **A fresh `mov #0,r1` for `p = NULL` in an error block where ours reuses `ret`'s zero register**: the source
+  assigns `ret = 1;` before `p = NULL;` and the delay-slot filler moves the `mov #1` into the next call's slot.
+  The same holds for `ret = 2;` written ahead of an error send (libscp_core `sEventMgr_GetEvtItem`).
+- **A guard pairing two pointers, `x == NULL` needing `y != NULL` and the reverse** (`tst x; bt.s` to the `x == NULL`
+  arm, each arm testing `y`, and with a following `do`/`while` the loop test copied into one arm): one `||` chain
+  with a ternary, `if (p == NULL || (x != NULL ? p->cb != NULL : p->cb == NULL)) ret = 2;`. The `x == NULL ? ...`
+  spelling flips the first branch; nested ifs, `&&` chains and `goto` give other orders (libscp_core
+  `PaCo_ReleaseSamples*`, `sPaCo_Drain`).
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
