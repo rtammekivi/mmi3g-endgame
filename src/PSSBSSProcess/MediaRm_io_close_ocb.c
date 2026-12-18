@@ -38,9 +38,13 @@ static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ct
 
     if (StarRec_PAL_MutexWait(dev->mutex) != 0)
         return 0;
-    if (was_reader != 0 && (st = MediaRm_Ext(dev)) != 0 && st->reader == ocb) {
-        st->reader = 0;
-        *was_reader = 1;
+    if (ocb != 0 && (st = MediaRm_Ext(dev)) != 0) {
+        if (st->stopped == ocb)
+            st->stopped = 0;
+        if (was_reader != 0 && st->reader == ocb) {
+            st->reader = 0;
+            *was_reader = 1;
+        }
     }
     if (dev->pending != 0 && (same_rcvid ? a->rcvid == b->rcvid : a->scoid == b->scoid && a->coid == b->coid)) {
         rcvid = a->rcvid;
@@ -99,6 +103,39 @@ void MediaRm_SetEnded(struct MediaRm_dev *dev, int ended)
     }
 }
 
+void MediaRm_StopReader(struct MediaRm_dev *dev, void *ocb, int stop)
+{
+    struct MediaRm_ext *st;
+    struct ctp_info *a;
+    int rcvid = 0;
+    int pid = 0;
+    int tid = 0;
+
+    if (dev == 0 || StarRec_PAL_MutexWait(dev->mutex) != 0)
+        return;
+    if ((st = MediaRm_Ext(dev)) != 0) {
+        if (stop) {
+            st->stopped = ocb;
+            if (dev->pending != 0 && (st->reader == ocb || st->reader == 0)) {
+                a = (struct ctp_info *)&dev->ctp;
+                rcvid = a->rcvid;
+                pid = a->pid;
+                tid = a->tid;
+                dev->pending = 0;
+            }
+        } else {
+            if (st->stopped == ocb)
+                st->stopped = 0;
+            st->ended = 0;
+        }
+    }
+    StarRec_PAL_MutexSignal(dev->mutex);
+    if (rcvid != 0) {
+        MsgReply(rcvid, 0, 0, 0);
+        a2dp_dbg_eof(dev, 1, pid, tid);
+    }
+}
+
 static int (*open_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra);
 static int (*stat_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb);
 
@@ -117,14 +154,9 @@ static int MediaRm_Linked(struct MediaRm_dev *dev)
 
 static int MediaRm_io_open(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra)
 {
-    int r;
-
     if (!MediaRm_Linked(dev))
         return 2;
-    r = open_default(ctp, msg, dev, extra);
-    if (r == 0)
-        MediaRm_SetEnded(dev, 0);
-    return r;
+    return open_default(ctp, msg, dev, extra);
 }
 
 static int MediaRm_io_stat(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb)

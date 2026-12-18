@@ -34,6 +34,7 @@ struct player_ocb {
 	int told;
 	int player;
 	int reads;
+	int ended;
 };
 
 static struct {
@@ -169,8 +170,6 @@ static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handl
 	if (!p.on)
 		return ENOENT;
 	r = iofunc_open_default(ctp, msg, handle, extra);
-	if (r == 0)
-		pcm_set_ended(0);
 	logmsg("player: opened by pid %d (%d)", (int)ctp->info.pid, r);
 	return r;
 }
@@ -282,6 +281,21 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 	case 0x4004057a:
 	case 0x4004057b:
 		nbytes = 4;
+		break;
+	case 0x5fc:
+		pthread_mutex_lock(&d.lock);
+		o->ended = 1;
+		if (d.rcvid != -1 && d.reader == o) {
+			MsgReply(d.rcvid, 0, NULL, 0);
+			d.rcvid = -1;
+		}
+		pthread_mutex_unlock(&d.lock);
+		break;
+	case 0x5fd:
+		pthread_mutex_lock(&d.lock);
+		o->ended = 0;
+		d.ended = 0;
+		pthread_mutex_unlock(&d.lock);
 		break;
 	default:
 		return ENOTTY;
@@ -427,7 +441,7 @@ void player_pcm(const uint8_t *pcm, size_t n)
 static int read_park(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
 	pthread_mutex_lock(&d.lock);
-	if (!live(o) || !d.ring || !msg->i.nbytes || d.ended) {
+	if (!live(o) || !d.ring || !msg->i.nbytes || o->ended || d.ended) {
 		pthread_mutex_unlock(&d.lock);
 		MsgReply(ctp->rcvid, 0, NULL, 0);
 		return _RESMGR_NOREPLY;

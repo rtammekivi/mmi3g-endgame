@@ -36,6 +36,7 @@ extern const char msg_mediaCommandAborted[] __asm__("s_08399f24");
 
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void MediaRm_EndParked(void *dev);
+void MediaRm_SetEnded(void *dev, int ended);
 void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok) __asm__("FUN_082300b0");
 void MediaRm_GcfMsgMgr_Event_MediaStateCB(void *arg, int ok) __asm__("FUN_08230120");
 void a2dp_absvol_phone(int state);
@@ -61,6 +62,8 @@ void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok)
             if (evt->f4 != 1) {
                 MediaRm_EndParked(evt->rm->dev);
                 a2dp_absvol_stop();
+            } else {
+                MediaRm_SetEnded(evt->rm->dev, 0);
             }
             if (up)
                 evt->rm->valid = 0;

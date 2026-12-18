@@ -27,6 +27,8 @@ struct nv_dev_slot {
 
 int nv_sdev_create(int type, nv_sdev **out) __asm__("FUN_08113620");
 int nv_dev_slot_set_type(nv_dev_slot *s, int type) __asm__("FUN_08105c60");
+extern "C" void nv_bt_src_stop_begin(void *dev);
+extern "C" void nv_bt_src_start_begin(void *dev);
 
 void nv_dev_slot_init(nv_dev_slot *s) __asm__("FUN_08105880");
 void nv_dev_slot_init(nv_dev_slot *s)
@@ -38,6 +40,8 @@ void nv_dev_slot_free(nv_dev_slot *s) __asm__("FUN_081058a0");
 void nv_dev_slot_free(nv_dev_slot *s)
 {
     if (s->dev) {
+        if (s->type == 40)
+            nv_bt_src_stop_begin(s->dev);
         s->dev->release();
         s->dev = 0;
     }
@@ -47,6 +51,8 @@ void nv_dev_slot_free2(nv_dev_slot *s) __asm__("FUN_081058e0");
 void nv_dev_slot_free2(nv_dev_slot *s)
 {
     if (s->dev) {
+        if (s->type == 40)
+            nv_bt_src_stop_begin(s->dev);
         s->dev->release();
         s->dev = 0;
     }
@@ -64,6 +70,8 @@ int nv_dev_slot_close(nv_dev_slot *s)
 {
     int r = 0;
     if (s->dev) {
+        if (s->type == 40)
+            nv_bt_src_stop_begin(s->dev);
         r = s->dev->busy();
         if (r)
             return r;
@@ -94,8 +102,11 @@ int nv_dev_slot_f7(nv_dev_slot *s)
 int nv_dev_slot_f8(nv_dev_slot *s) __asm__("FUN_08105a20");
 int nv_dev_slot_f8(nv_dev_slot *s)
 {
-    if (s->dev)
+    if (s->dev) {
+        if (s->type == 40)
+            nv_bt_src_start_begin(s->dev);
         return s->dev->f8();
+    }
     return 0;
 }
 
@@ -110,8 +121,11 @@ int nv_dev_slot_f9(nv_dev_slot *s)
 int nv_dev_slot_f10(nv_dev_slot *s) __asm__("FUN_08105aa0");
 int nv_dev_slot_f10(nv_dev_slot *s)
 {
-    if (s->dev)
+    if (s->dev) {
+        if (s->type == 40)
+            nv_bt_src_stop_begin(s->dev);
         return s->dev->f10();
+    }
     return 0;
 }
 

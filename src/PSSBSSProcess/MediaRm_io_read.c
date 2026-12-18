@@ -62,7 +62,7 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
     st = MediaRm_Ext(dev);
     if (st != 0) {
         st->reader = ocb;
-        if (st->ended) {
+        if (st->ended || st->stopped == ocb) {
             StarRec_PAL_MutexSignal(dev->mutex);
             a2dp_dbg_eof(dev, 0, ((int *)ctp)[3], ((int *)ctp)[4]);
             ctp->status = 0;

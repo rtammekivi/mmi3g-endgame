@@ -22,6 +22,7 @@ extern "C" int strcmp(const char *a, const char *b);
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 extern "C" void nv_bt_latm_reset(int rate);
+extern "C" void nv_bt_src_clear_stop(void *dev);
 
 extern const char s_bt_prefix[] __asm__("s_082afb48");
 extern const char s_bt_bad_format[] __asm__("s_082afb4c");
@@ -173,6 +174,7 @@ int nv_bt_src_parse(NvBtSrc *const s, const char *p)
     off += n + 1;
     p = name + off;
     ((NvStr *)((char *)s + 0x90))->assign(p);
+    nv_bt_src_clear_stop(s);
     nv_trace_print(nv_trace_get(), 3, s_bt_opening, p, f->rate, f->bits, f->channels);
     return 0;
 }

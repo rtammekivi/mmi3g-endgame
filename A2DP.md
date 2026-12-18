@@ -116,12 +116,16 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   (3G+ has both). The stop (`nv_file_audio_play_stop` → `nv_src_send`) waits for the reader thread without
   a timeout; on card `09e7ec3f07` the reader stayed in the parked read after the phone closed A2DP during play,
   io-media never answered again and Android Auto had neither picture nor sound until the restart.
-- The stream also ends on stop (`0x514`): when MediaRm handles `0x514`, `MediaRm_SetEnded(dev, 1)` sets `ended`
-  under `dev->mutex` and answers any parked read with 0 bytes, and any later read returns 0 at once until the next
-  play (`0x50a`/`0x50d`) or `open`. Because MME's stop runs `MmStop` (`0x514`) before `nv_file_audio_play_stop`
-  (`PlayStop`), a paused or empty-ring reader exits cleanly instead of blocking `nv_src_send` without needing a read
-  timeout. `aad`'s `/dev/aad/player` (`src/aad/player.c`) does the same on `PLAYER_STOP` (`pcm_set_ended(1)`),
-  cleared on `PLAYER_PLAY`, `open`, and session start.
+- The stream also ends on stop (`0x514`) and on reader stop (`0x5fc`): when MediaRm handles `0x514`,
+  `MediaRm_SetEnded(dev, 1)` sets `ended` under `dev->mutex` and answers any parked read with 0 bytes until the next
+  play (`0x50a`/`0x50d`), connection start, or reader start (`0x5fd`); unrelated `open()` calls do not clear `ended`.
+  Before `nv_dev_slot` stops or closes a `BT@` demuxer (`type == 40`), `nv_bt_src_stop_begin` marks the reader
+  stopping and sends devctl `0x5fc` directly on the reader's own fd (`0x5fd` on start), which marks only that reader
+  OCB stopped and replies 0 bytes to its parked read without sending AVRCP/AA commands (`iom_dbg.txt` `bt src stop
+  read`). `nv_track_free` also calls `MmStop(t->graph)` before `MmDestroyGraph(t->graph)`, and `nv_track_prepare`
+  stops retrying immediately when `wms_bt_rate` returns `< 0` (disconnected/gone) instead of sleeping 15 s on
+  io-media's single dispatch thread. `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
+  per-OCB stop/start and keeps `d.ended` across unrelated `open()` calls.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
   chosen (`isSourceSelectable` is `isLoaded`), source toggling skips it. When the mediastore goes while Bluetooth is
@@ -153,8 +157,8 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 Phone → stack (AVDTP, `a2dp_evMediaData`) → MediaRm ring `/dev/wms/player10` → io-media `nv_bt_src_read` → DSP
 decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
-- `nv_bt_src_read` reads 8 KB at a time directly from `fp->_Handle` with `read()`, bypassing QNX stdio's 1024-byte
-  `BUFSIZ` buffer in `fread` (which split every 8 KB read into eight 1 KB IPCs).
+- `nv_bt_src_read` and `nv_bt_src_latm.c` read directly from `fp->_Handle` with `read()`, bypassing QNX stdio's
+  1024-byte `BUFSIZ` buffer and sticky EOF flag in `fread`.
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps
   the connection name, `a2dp_reserve` stops at the table count, and `MediaRm_ReplyPending`/`MediaRm_io_read` take
   `dev->mutex` around the parked read.

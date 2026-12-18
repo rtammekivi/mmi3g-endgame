@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c fprintf=0x0804557c read=0x08045714 */
+/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c fprintf=0x0804557c read=0x08045714 devctl=0x08045690 __get_errno_ptr=0x08045684 */
 struct nv_trace {
     int x0;
     int x4;
@@ -16,6 +16,8 @@ int atexit(void (*fn)(void));
 void *_Znaj(unsigned int n);
 int fprintf(void *f, const char *fmt, ...);
 int read(int fd, void *buf, unsigned n);
+int devctl(int fd, int dcmd, void *data, unsigned nbytes, int *info);
+int *__get_errno_ptr(void);
 }
 
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
@@ -106,16 +108,25 @@ struct NvStdio {
     int handle;
 };
 
+static void *volatile bt_stop_src;
+
 struct NvFile {
     NvStdio *fp;
-    int read(void *buf, unsigned size, unsigned *n)
+    int read(void *src, void *buf, unsigned size, unsigned *n)
     {
         if (!fp)
             return 0x8000000a;
         unsigned got = 0;
         while (got < size) {
+            if (bt_stop_src == src)
+                break;
             int k = ::read(fp->handle, (char *)buf + got, size - got);
-            if (k <= 0)
+            if (k < 0) {
+                if (*__get_errno_ptr() == 4 && bt_stop_src != src)
+                    continue;
+                break;
+            }
+            if (k == 0)
                 break;
             got += (unsigned)k;
         }
@@ -138,16 +149,54 @@ struct NvBtSrc {
 
 int nv_bq_get(void *q, NvBuf **out) __asm__("FUN_08106bc0");
 void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
-extern "C" int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len);
+extern "C" int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len);
 extern "C" int a2dp_count_rd(unsigned len);
 extern "C" void a2dp_read_begin(void);
 extern "C" void iom_dbg_line(const char *line, int len);
+
+extern "C" void nv_bt_src_stop_begin(void *dev)
+{
+    NvBtSrc *s = (NvBtSrc *)dev;
+    if (!dev || bt_stop_src == dev)
+        return;
+    bt_stop_src = dev;
+    __asm__ volatile("" ::: "memory");
+    if (s->file.fp && s->file.fp->handle >= 0) {
+        iom_dbg_line("bt src stop read\n", 17);
+        devctl(s->file.fp->handle, 0x5fc, 0, 0, 0);
+    }
+}
+
+extern "C" void nv_bt_src_start_begin(void *dev)
+{
+    NvBtSrc *s = (NvBtSrc *)dev;
+    if (bt_stop_src == dev)
+        bt_stop_src = 0;
+    __asm__ volatile("" ::: "memory");
+    if (s && s->file.fp && s->file.fp->handle >= 0)
+        devctl(s->file.fp->handle, 0x5fd, 0, 0, 0);
+}
+
+extern "C" int nv_bt_src_stopping(void *dev)
+{
+    return bt_stop_src == dev;
+}
+
+extern "C" void nv_bt_src_clear_stop(void *dev)
+{
+    if (bt_stop_src == dev)
+        bt_stop_src = 0;
+}
 
 bool nv_bt_src_read(NvBtSrc *s) __asm__("FUN_080f5d20");
 bool nv_bt_src_read(NvBtSrc *s)
 {
     bool ret;
     int r;
+    if (bt_stop_src == s) {
+        s->ptr.release();
+        return false;
+    }
     if (s->ptr.get()) {
         r = s->o.sink->vt->deliver(s->o.sink, s->ptr.get());
         if (r == (int)0x80000012) {
@@ -179,9 +228,13 @@ bool nv_bt_src_read(NvBtSrc *s)
     s->ptr->len = 0;
     a2dp_read_begin();
     if (s->codec == 32)
-        r = nv_bt_latm_read(s->file.fp, (unsigned char *)s->ptr->data, 0x10000, &s->ptr->len);
+        r = nv_bt_latm_read(s, s->file.fp, (unsigned char *)s->ptr->data, 0x10000, &s->ptr->len);
     else
-        r = s->file.read(s->ptr->data, 0x2000, &s->ptr->len);
+        r = s->file.read(s, s->ptr->data, 0x2000, &s->ptr->len);
+    if (bt_stop_src == s) {
+        s->ptr.release();
+        return false;
+    }
     if (__builtin_expect(NV_FAILED(r), 1)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
         iom_dbg_line("bt src read failed\n", 19);

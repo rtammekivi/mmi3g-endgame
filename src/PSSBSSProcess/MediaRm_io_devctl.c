@@ -88,6 +88,7 @@ void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_write(const char *line, int n);
 void MediaRm_SetEnded(struct MediaRm_dev *dev, int ended);
+void MediaRm_StopReader(struct MediaRm_dev *dev, void *ocb, int stop);
 int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081ff080");
 
 static __inline__ int MediaRm_SendCommand(struct MediaRm *m, int dcmd)
@@ -589,6 +590,12 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     }
                 nbytes = 12;
             }
+            break;
+        case 0x5fc:
+            MediaRm_StopReader(dev, ocb, 1);
+            break;
+        case 0x5fd:
+            MediaRm_StopReader(dev, ocb, 0);
             break;
         default:
             status = 25;
