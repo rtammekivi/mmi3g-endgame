@@ -222,7 +222,7 @@ void hgeglStateInit(HGEGLState *s)
 
 extern void vgiBackendInit(void *b);
 
-void *hgeglBackendInit(int api)
+void *hgeglBackendInit(int api, HGEGLState *s)
 {
     void *r = 0;
     if (api == 1)

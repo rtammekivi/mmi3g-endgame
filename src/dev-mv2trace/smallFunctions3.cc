@@ -726,3 +726,64 @@ void close0804c850f(D0804c850 *d)
         d->fd = -1;
     }
 }
+
+extern "C" {
+int signal(int sig, int handler);
+int pthread_mutexattr_init(void *attr);
+int pthread_mutexattr_setrecursive(void *attr, int recursive);
+int pthread_mutex_init(void *m, const void *attr);
+int pthread_mutexattr_destroy(void *attr);
+}
+
+struct A08044210 {
+    int m[8];
+};
+
+extern char mutex08044210[] __asm__("d_080518f0");
+int start08044210() __asm__("FUN_08047f6c");
+void init08044210() __asm__("FUN_08044210");
+
+void init08044210()
+{
+    A08044210 attr;
+    signal(13, 1);
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_setrecursive(&attr, 2);
+    pthread_mutex_init(mutex08044210, &attr);
+    pthread_mutexattr_destroy(&attr);
+    start08044210();
+}
+
+struct S08049260 {
+    char m_d[84];
+    int m84;
+};
+
+void stop08049260(S08049260 *s) __asm__("FUN_08049ee8");
+void join08049260(S08049260 *s) __asm__("FUN_08049260");
+
+void join08049260(S08049260 *s)
+{
+    stop08049260(s);
+    join08049238(s->m84);
+    s->m84 = 0;
+}
+
+struct S0804928c {
+    char m_d[8];
+    char m8[0x20a0 - 8];
+    S08049260 m20a0;
+    char m_e[0x20f8 - 0x20a0 - 88];
+    int m20f8;
+};
+
+extern char obj0804928c[] __asm__("d_08051920");
+void post0804928c(void *p, void *o) __asm__("FUN_0804a3f0");
+void stop0804928c(S0804928c *s) __asm__("FUN_0804928c");
+
+void stop0804928c(S0804928c *s)
+{
+    s->m20f8 = 0;
+    post0804928c(s->m8, obj0804928c);
+    join08049260(&s->m20a0);
+}
