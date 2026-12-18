@@ -201,7 +201,11 @@ int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct Medi
         return 22;
     if ((rcvid = MediaRm_DropParked(dev, ctp, 0, ocb, &was_reader)) != 0)
         MsgError(rcvid, 9);
-    iofunc_notify_remove(ctp, dev->notify);
+    if (StarRec_PAL_MutexWait(dev->mutex) == 0) {
+        iofunc_notify_remove(ctp, dev->notify);
+        StarRec_PAL_MutexSignal(dev->mutex);
+    } else
+        iofunc_notify_remove(ctp, dev->notify);
     rcvid = close_ocb(ctp, reserved, ocb);
     if (dev->buf->wring == 0 && (was_reader || *(unsigned short *)((char *)dev + 16) == 0))
         a2dp_absvol_car(dev->buf->gcfMsgMgr, 0x514);

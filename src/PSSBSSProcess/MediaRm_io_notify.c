@@ -34,10 +34,9 @@ int MediaRm_io_notify(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb 
     else {
         if (dev->avail != 0)
             trig = 0x40000000;
+        ret = iofunc_notify(ctp, msg, dev->notify, trig, 0, 0);
         if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
             ret = 14;
-        else
-            ret = iofunc_notify(ctp, msg, dev->notify, trig, 0, 0);
     }
 out:
     return ret;

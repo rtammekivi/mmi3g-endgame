@@ -10,6 +10,8 @@
 #: patch FUN_08222720
 081ff894 src/PSSBSSProcess/MediaRm_io_close_ocb.c
 #: patch FUN_081ff894
+081ff7f4 src/PSSBSSProcess/MediaRm_io_notify.c
+#: patch FUN_081ff7f4
 081ffa94 src/PSSBSSProcess/MediaRm_ResMgr_Init.c
 #: patch FUN_081ffa94
 08205b5c src/PSSBSSProcess/a2dp_audioOpen.c
