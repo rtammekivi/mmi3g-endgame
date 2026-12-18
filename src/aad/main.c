@@ -574,8 +574,14 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	if (g.level && n > 7 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7 &&
 	    p[7] > g.level)
 		((uint8_t *)p)[7] = (uint8_t)g.level;
-	if (n > 4 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7)
-		logmsg("video codec config, %u bytes", (unsigned)n);
+	if (n > 4 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7) {
+		char hex[2 * 64 + 1];
+		size_t i, k = n < 64 ? n : 64;
+
+		for (i = 0; i < k; i++)
+			sprintf(hex + 2 * i, "%02x", p[i]);
+		logmsg("video codec config, %u bytes: %s", (unsigned)n, hex);
+	}
 	g.video_bytes += n;
 	if (g.dump_fd >= 0)
 		write(g.dump_fd, p, n);

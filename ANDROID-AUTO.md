@@ -498,6 +498,53 @@ Car test:
    pictures a second) until the decoder itself is changed.
 4. `aa_vfield` (first-field hand-off, 17 ms) has never been tried on the car: step 3 of the test above still stands.
 
+Sixth desk pass, 2026-12-19: is the 100 ms a reorder buffer in the decoder core (pictures held until a DPB of the
+level's size is full, because the SPS does not say how small it may be)? No. Nothing in the DSP image or in the
+stream was changed.
+
+- The phone's SPS already says it. `67 42 00 1f da 03 20 f6 9a 80 80 80 83 c5 0a a8`, PPS `68 ce 0d 88` (the car
+  dump `out/mmi/live.264` of 2026-12-13 and two host captures; all 171 codec configs in the car logs of 2026-12-18
+  are 28 bytes long, as this one is): Baseline, no constraint flags, level 3.1, POC type 2, `num_ref_frames` 1, 50 x 30 macroblocks,
+  frames only, no cropping, CAVLC, and a VUI with colour description and `bitstream_restriction`:
+  `num_reorder_frames` 0, `max_dec_frame_buffering` 1. There is nothing a rewrite could lower.
+- The core would not read it anyway. Its SPS parser calls a VUI parser (0x8092bf28, called at 0x809292c0 with
+  SPS + 1084) that stores `num_reorder_frames` and `max_dec_frame_buffering` in VUI words 163 and 164 (0x8092c46c,
+  0x8092c480). No other code in the decoder's records (0x8091c9a0-0x8093ede0) addresses the VUI block or uses those
+  indexes. The wrapper's create call passes no delay or output-order field that was recognised: maximum height and
+  width, a 2 at +24, a 5 at +28 (kept at state word 93, no reader found) and two flag bytes at +244 and +245.
+- `process()` (0x80938280) calls the core's decode (0x8093b60c) and, in the same call, its display fetch
+  (0x8093b82c), which takes one entry from the core's display queue (state + 1556) or reports none; the picture
+  count the wrapper tests (outArgs + 40) is state word 461. The core is built as commands and replies between two
+  halves (commands at state + 1444, decode replies + 1640, display replies + 1556), and the rule by which its
+  decoding half puts a picture on the display queue was not traced.
+- The car logs bound what it can be. The serial is incremented before it is stored (0x807b3f44), so the first
+  picture out is 1 and `off 1` means every push has put a picture out. After every quiet gap the logs read `off 0`:
+  the pictures put out trail the pushes by one, never by more. A buffer of N pictures would read `off` 1 - N.
+- The time is not a count of pictures either. `push-cap` with `off 0`, by pictures per second in the 5 s window
+  (`car-abff-6..8`, `car-d676-1..3`, `car-boot2`, `car-4c3c-1`):
+
+  | Pictures a second | Windows | Shortest (median) | Average (median) | Longest (median) |
+  |---|---|---|---|---|
+  | under 8 | 17 | 104 ms, under 130 in 13 windows | 222 | 283 |
+  | 8 to 20 | 4 | 190 | 222 | 329 |
+  | 20 and more | 29 | 186 | 232 | 283 |
+
+  A hold of N pictures would grow with the gap between them; the average is the same at 5 and at 30 a second. And on
+  a quiet screen single pictures come through in 77-110 ms, which is the located sum at its lower end (decode 22, port 50 and
+  up), while the average stays at 222. So the missing 100 ms is not a fixed hold: some pictures do not pay it.
+  It is a wait that most pictures meet and a few miss, between the push and the display queue or between the video
+  port and the VIP's frame-complete report.
+
+What stays open is the one picture: the last picture before a pause either waits for the next push or one push of
+every session puts out nothing. `aa_vaud` and the still-screen key press of the test above tell which. Next
+candidates for the 100 ms, in the order the trace separates them: the way from the push to the decoder task's wake
+(host ring, PCI transfer, the 100 ms data request) on `tp` to `dspt`, then the VIP reporting a frame complete late
+on `dspt` to `tc`. `push-cap` to expect is unchanged, 170-190 / 224-234 / 260-300 ms with `off 0`.
+
+`aad.log` now carries the codec config itself, start codes included:
+`video codec config, 28 bytes: 000000016742001fda0320f69a80808083c50aa80000000168ce0d88`. Any other bytes mean
+another phone or Android Auto version sends another SPS, and the fields above have to be read again from it.
+
 ## Car test: native rework (card of 2026-12-16)
 
 One card with everything since `08045d807a`: Android Auto as a state of the HMI state machine, the media audio
