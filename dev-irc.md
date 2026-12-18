@@ -18,5 +18,6 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - The log template (`irc/GIrcLogs.h`, one entry struct per log type in `GIrcLogEntries.h`) is instantiated in
   `GIrcLogs.cc`; the `add` members of eight types come from other units (`dev-ircQNX`, `GIrcSLogFilters`,
   `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode`
-  (vtable slot 0, partly inside other bodies) and `read` are still asm.
+  (vtable slot 0, partly inside other bodies) and `read` are still asm. The entry constructors and destructors are in
+  `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`, whose members are other classes not yet typed.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
