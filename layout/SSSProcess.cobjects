@@ -362,6 +362,7 @@
 080c61a0 src/SSSProcess/srec/Srec_142.c
 080c6284 src/SSSProcess/srec/Srec_143.c
 080c738c src/SSSProcess/srec/Srec_147.c
+080ca884 src/SSSProcess/srec/Srec_151.c
 080cbb2c src/SSSProcess/srec/Srec_156.c
 080cbc64 src/SSSProcess/TtsUtil_1770.c
 080cc178 src/SSSProcess/TtsUtil_1778.c
@@ -485,6 +486,7 @@
 080f7cf4 src/SSSProcess/SAIPDevData_StartPALDevices.c
 080f7d9c src/SSSProcess/SAIPDevData_DevDataInitPAL.c
 080f7e5c src/SSSProcess/SAIPDevData_DevDataInitAMX.c
+080f7f3c src/SSSProcess/SAIPDevData_InitDevices.c .rodata=08176174
 080f8320 src/SSSProcess/SAIPDevData_DevDataListInit.c
 080f8368 src/SSSProcess/SAIPDevData_DevDataListFind.c
 080f8428 src/SSSProcess/SAIPDevData_DevDataListGetElemCnt.c
