@@ -205,3 +205,24 @@ void init0804417c(int init, int prio)
     if ((prio == 0xffff) & (init == 0))
         dtor0804417c(obj0804417c);
 }
+
+extern char hookObj080458e8[] __asm__("d_080518f8");
+extern char poolObj080458e8[] __asm__("d_080518f9");
+void hook080458e8(void *p) __asm__("FUN_08045f98");
+void *pool080458e8() __asm__("FUN_08045628");
+void once080458e8(void *p, void *(*f)()) __asm__("FUN_080456c8");
+void done080458e8(void *p) __asm__("FUN_080458d8");
+void init080458e8(int init, int prio) __asm__("FUN_080458e8");
+
+void init080458e8(int init, int prio)
+{
+    int k = 0xffff;
+    int g = prio == k && init == 1;
+    if (int c = g)
+        hook080458e8(hookObj080458e8);
+    if (int c = g)
+        once080458e8(poolObj080458e8, pool080458e8);
+    g = prio == k && init == 0;
+    if (int c = g)
+        done080458e8(poolObj080458e8);
+}
