@@ -433,16 +433,21 @@ object list5_freeall .text 00031888 0003191c
 object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
 object iscommon_cbdummy .text 00031f18 00031f58 .rodata 00052ea4 00052ed0
+object iscommon_init .text 00031f58 00032158 .rodata 00052ed0 00052fc8
 object resource_reset .text 00032214 00032260
 object isgcfgdm_cbdummy .text 00032764 000327a4 .rodata 000532d0 000532fc
+object isgcfgdm_init .text 000327a4 000329b0 .rodata 000532fc 000533f4
 object resource_clear .text 00032a6c 00032abc
 object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754
+object isspm_init .text 00033068 00033274 .rodata 00053754 00053838
 object resource3_reset .text 00033330 00033384
 object isprompter_cbdummy .text 00033918 00033958 .rodata 00053b60 00053b90
+object isprompter_init .text 00033958 00033b64 .rodata 00053b90 00053c94
 object config_dupstring .text 00033c20 00033cb4
 object sss_getvaluearray .text 00033cb4 00033e08
 object resultset_free .text 00033e08 00033ed4
 object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
+object isrecognizer_init .text 00034668 00034874 .rodata 00054074 00054188
 object syscallmgr_deinit .text 00034930 00034b20 .rodata 00054234 00054390
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
