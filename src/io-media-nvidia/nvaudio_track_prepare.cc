@@ -137,8 +137,11 @@ void free(void *p);
 char *strdup(const char *s);
 unsigned strlen(const char *s);
 unsigned __stackavail(void);
-unsigned sleep(unsigned s);
 int atoi(const char *s);
+long a2dp_mono_ms(void);
+unsigned wms_rate_gen(void);
+int wms_rate_wait(unsigned gen, long deadline_ms);
+void a2dp_prepare_log(int rate, long ms, int waits);
 }
 int wms_bt_rate(const char *url, int *mode) __asm__("FUN_0805e828");
 int nv_set_format(int fmt, int a, int b) __asm__("FUN_080bc600");
@@ -163,7 +166,6 @@ int nv_track_prepare(struct nv_track *t, int x)
     int fmt = t->b.format;
     int mode;
     int rate;
-    int retries;
     long long unused;
 
     TRACE(0, fmt_s, msg_prep);
@@ -171,9 +173,22 @@ int nv_track_prepare(struct nv_track *t, int x)
     conf.b = 0;
     conf.uid = t->pos.uid;
     if (t->src->state == 2) {
-        retries = 15;
-        while (--retries != -1 && ((rate = wms_bt_rate(t->a.next_path, &mode)) == 0 || rate == -1))
-            sleep(1);
+        long t0 = a2dp_mono_ms();
+        long deadline = t0 + 15000;
+        unsigned gen;
+        int waits = 0;
+
+        for (;;) {
+            gen = wms_rate_gen();
+            rate = wms_bt_rate(t->a.next_path, &mode);
+            if (rate != 0 && rate != -1)
+                break;
+            if (wms_rate_wait(gen, deadline) == 260)
+                break;
+            waits++;
+        }
+        if (waits)
+            a2dp_prepare_log(rate, a2dp_mono_ms() - t0, waits);
         if (rate <= 0)
             return 0x40001;
         free(t->a.bt_path);

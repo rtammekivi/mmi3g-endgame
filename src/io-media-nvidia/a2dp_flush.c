@@ -31,6 +31,9 @@ unsigned delay(unsigned ms);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int pthread_cond_signal(void *c);
+int pthread_cond_broadcast(void *c);
+int pthread_cond_wait(void *c, void *m);
+int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
 void iom_dbg_line(const char *line, int len);
 int nv_file_audio_flush(void *audio);
 int nv_file_audio_resume(void *audio);
@@ -58,6 +61,13 @@ static struct {
     int count;
     unsigned owner;
 } fl_lock __attribute__((section(".newdata"))) = { 0x80000000, 0xffffffff };
+
+static struct {
+    int count;
+    unsigned owner;
+} rate_cond __attribute__((section(".newdata"))) = { -5, 0xffffffff };
+
+static unsigned rate_gen;
 
 static long now_ms(void)
 {
@@ -214,6 +224,59 @@ void a2dp_status_wake(void)
     fl.gen++;
     wake(fl.ctx);
     pthread_mutex_unlock(&fl_lock);
+}
+
+long a2dp_mono_ms(void)
+{
+    return now_ms();
+}
+
+unsigned wms_rate_gen(void)
+{
+    unsigned gen;
+
+    pthread_mutex_lock(&fl_lock);
+    gen = rate_gen;
+    pthread_mutex_unlock(&fl_lock);
+    return gen;
+}
+
+void wms_rate_wake(void)
+{
+    pthread_mutex_lock(&fl_lock);
+    rate_gen++;
+    pthread_cond_broadcast(&rate_cond);
+    pthread_mutex_unlock(&fl_lock);
+}
+
+int wms_rate_wait(unsigned gen, long deadline_ms)
+{
+    unsigned long long ns;
+    long rem;
+    int r = 0;
+
+    pthread_mutex_lock(&fl_lock);
+    while (rate_gen == gen) {
+        rem = deadline_ms - now_ms();
+        if (rem <= 0) {
+            r = 260;
+            break;
+        }
+        ns = (unsigned long long)rem * 1000000ULL;
+        TimerTimeout(2, 0x4000, 0, &ns, 0);
+        r = pthread_cond_wait(&rate_cond, &fl_lock);
+        if (r == 260)
+            break;
+    }
+    pthread_mutex_unlock(&fl_lock);
+    return r;
+}
+
+void a2dp_prepare_log(int rate, long ms, int waits)
+{
+    char line[80];
+
+    iom_dbg_line(line, sprintf(line, "prepare rate=%d after %ldms (%d wakes)\n", rate, ms, waits));
 }
 
 void a2dp_play_request(void)

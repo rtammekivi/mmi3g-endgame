@@ -76,6 +76,7 @@ int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
 void a2dp_phone_plays(void);
 void a2dp_status_wake(void);
+void wms_rate_wake(void);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -179,7 +180,7 @@ void *wms_poller(struct wms *h)
     for (;;) {
         pause_apply(h);
         if (h->priv->quit != 0)
-            return 0;
+            goto exit;
         if (!armed) {
             memset(&ev, 0, sizeof(ev));
             ev.sigev_notify = 4;
@@ -193,10 +194,10 @@ void *wms_poller(struct wms *h)
                 if (r == 9) {
                     iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
                     AoLog(2, msg_thread_exit);
-                    return 0;
+                    goto exit;
                 }
                 if (h->priv->quit != 0)
-                    return 0;
+                    goto exit;
                 ns = 100000000ULL;
                 TimerTimeout(2, 0x20, 0, &ns, 0);
                 MsgReceivePulse(h->priv->chid, &pulse, sizeof(pulse), 0);
@@ -222,15 +223,15 @@ void *wms_poller(struct wms *h)
                     continue;
                 AoLog(2, msg_select, h->priv->path, r);
                 if (h->priv->quit != 0)
-                    return 0;
+                    goto exit;
                 continue;
             }
             if (h->priv->quit != 0 || pulse.code == 2)
-                return 0;
+                goto exit;
             if (pulse.code == -35 && pulse.value == h->priv->fd) {
                 iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
                 AoLog(2, msg_thread_exit);
-                return 0;
+                goto exit;
             }
             if (pulse.code != 1)
                 continue;
@@ -241,13 +242,15 @@ void *wms_poller(struct wms *h)
         if (wms_dcmd(h->priv, 0x400405c8, &state, 4) != 0) {
             AoLog(2, msg_thread_exit);
             pthread_mutex_unlock(&h->priv->mutex);
-            return 0;
+            goto exit;
         }
         pthread_mutex_unlock(&h->priv->mutex);
         if (state == 0)
             continue;
-        if (state & 4)
+        if (state & 4) {
             AoLog(2, msg_stream);
+            iom_dbg_line(line, sprintf(line, "stream event\n"));
+        }
         if (state & 32)
             AoLog(2, msg_position);
         if (state & (16 | 32))
@@ -269,7 +272,7 @@ void *wms_poller(struct wms *h)
             if (wms_dcmd(h->priv, 0x4004051e, &conn, 4) != 0) {
                 AoLog(2, msg_thread_exit);
                 pthread_mutex_unlock(&h->priv->mutex);
-                return 0;
+                goto exit;
             }
             h->priv->connected = conn;
             pthread_mutex_unlock(&h->priv->mutex);
@@ -280,7 +283,7 @@ void *wms_poller(struct wms *h)
             if (wms_dcmd(h->priv, 0x4004051f, &media, 4) != 0) {
                 AoLog(2, msg_thread_exit);
                 pthread_mutex_unlock(&h->priv->mutex);
-                return 0;
+                goto exit;
             }
             wms_media_set(h, media);
             old = h->priv->flags;
@@ -298,6 +301,8 @@ void *wms_poller(struct wms *h)
             }
             iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));
         }
+        if (state & (1 | 2 | 4))
+            wms_rate_wake();
         if (state & 64) {
             AoLog(2, msg_battery);
             pthread_mutex_lock(&h->priv->mutex);
@@ -315,7 +320,7 @@ void *wms_poller(struct wms *h)
             else {
                 AoLog(2, msg_thread_exit);
                 pthread_mutex_unlock(&h->priv->mutex);
-                return 0;
+                goto exit;
             }
             pthread_mutex_unlock(&h->priv->mutex);
         }
@@ -323,6 +328,9 @@ void *wms_poller(struct wms *h)
         if (r)
             AoLog(2, msg_params, r);
         if (h->priv->quit != 0)
-            return 0;
+            goto exit;
     }
+exit:
+    wms_rate_wake();
+    return 0;
 }
