@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: __movstrSI12_i4=0x08074460 _ZN9S0806a710C1ERK9T0806a710RKi=0x0806a710 _ZN9S08048918C1Eiiii=0x08048918 _ZN9M08048918C1Ei=0x08048b1c _ZN9S080672d8C1Ev=0x080672d8 _ZN9R0804688cC1Ev=0x080589c8 _ZN9R0804688c4initEv=0x08045698 _Z4make=0x0804688c _ZN9S0806b064aSERKS_=0x0806b064 _ZN9V0805b324C1Eiii=0x0805b324 _ZN9V0805b324C1Eii=0x0805b33e _ZN9V0805b324C1ERKS_=0x0805b35a _ZN9P080480683putERK9I08048068=0x08047ce2 _ZN9S0804c364C1Esi=0x0804c364 _ZN9S0805a794C1Ev=0x0805a794 _ZN9X080711d83setERK9V080711d8=0x080711d8 _ZNK9S0804c364eqERKS_=0x0804c300 _ZN9B08048630C2Ev=0x08058d68 _ZTV9S08048630=0x08075ff4 _ZN9S08048630C1Esi=0x08048630 _ZNK9S0804c938eqERKS_=0x0804c938 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZN9T08049064C1Ev=0x08049038 _ZN9T08049064D1Ev=0x08049138 _ZN9T08062664C1Ei=0x08065554 _ZN9T08062664D1Ev=0x080653d8 _ZN9T080709d0C1Ei=0x08070aa0 _ZN9T080709d0D1Ev=0x08070ad4 _ZN9V08071200C1Eiii=0x0805b324 _ZNK9S080712004getVEv=0x08071200 _ZN9T08045488C1Eiii=0x08048970 _ZN9T08045488D1Ev=0x08048a00 _ZN9T08045444C1Eiii=0x08047704 _ZN9T08045444D1Ev=0x080471fc _ZN9E08044a98D1Ev=0x0804e0bc _ZN9B080672fcaSERKS_=0x080457b0 _ZN9A080672fcaSERKS_=0x080672fc _ZN9L0805d3f65clearEv=0x0805d3f6 _ZN9P0805b1483runEv=0x0805b148 _ZN9P080543b0aSEPv=0x080543b0 _ZN9R080468b8C1ERK9S080468b8=0x08058bac _ZN9S0805e7b0D1Ev=0x0805e7b0 _ZN9M0805e7b0D1Ev=0x080583c4 _ZN9L080525c8D1Ev=0x080525a0 _ZdlPv=0x08054dcc _ZN9S08058b64C1Ev=0x08058b64 _ZN9C0804afbcC1ERKS_=0x0804afbc _ZN9S0804afbcC1ERKS_=0x0804c9ca _ZN9C080536d8C1Eii=0x080536d8 _ZN9C08058b182atEi=0x08058b18 */
+/* asmtree-syms: __movstrSI12_i4=0x08074460 _ZN9S0806a710C1ERK9T0806a710RKi=0x0806a710 _ZN9S08048918C1Eiiii=0x08048918 _ZN9M08048918C1Ei=0x08048b1c _ZN9S080672d8C1Ev=0x080672d8 _ZN9R0804688cC1Ev=0x080589c8 _ZN9R0804688c4initEv=0x08045698 _Z4make=0x0804688c _ZN9S0806b064aSERKS_=0x0806b064 _ZN9V0805b324C1Eiii=0x0805b324 _ZN9V0805b324C1Eii=0x0805b33e _ZN9V0805b324C1ERKS_=0x0805b35a _ZN9P080480683putERK9I08048068=0x08047ce2 _ZN9S0804c364C1Esi=0x0804c364 _ZN9S0805a794C1Ev=0x0805a794 _ZN9X080711d83setERK9V080711d8=0x080711d8 _ZNK9S0804c364eqERKS_=0x0804c300 _ZN9B08048630C2Ev=0x08058d68 _ZTV9S08048630=0x08075ff4 _ZN9S08048630C1Esi=0x08048630 _ZNK9S0804c938eqERKS_=0x0804c938 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZN9T08049064C1Ev=0x08049038 _ZN9T08049064D1Ev=0x08049138 _ZN9T08062664C1Ei=0x08065554 _ZN9T08062664D1Ev=0x080653d8 _ZN9T080709d0C1Ei=0x08070aa0 _ZN9T080709d0D1Ev=0x08070ad4 _ZN9V08071200C1Eiii=0x0805b324 _ZNK9S080712004getVEv=0x08071200 _ZN9T08045488C1Eiii=0x08048970 _ZN9T08045488D1Ev=0x08048a00 _ZN9T08045444C1Eiii=0x08047704 _ZN9T08045444D1Ev=0x080471fc _ZN9E08044a98D1Ev=0x0804e0bc _ZN9B080672fcaSERKS_=0x080457b0 _ZN9A080672fcaSERKS_=0x080672fc _ZN9L0805d3f65clearEv=0x0805d3f6 _ZN9P0805b1483runEv=0x0805b148 _ZN9P080543b0aSEPv=0x080543b0 _ZN9R080468b8C1ERK9S080468b8=0x08058bac _ZN9S0805e7b0D1Ev=0x0805e7b0 _ZN9M0805e7b0D1Ev=0x080583c4 _ZN9L080525c8D1Ev=0x080525a0 _ZdlPv=0x08054dcc _ZN9S08058b64C1Ev=0x08058b64 _ZN9C0804afbcC1ERKS_=0x0804afbc _ZN9S0804afbcC1ERKS_=0x0804c9ca _ZN9C080536d8C1Eii=0x080536d8 _ZN9C08058b182atEi=0x08058b18 _ZTV9L0805986c=0x08077a3c _ZN9L0805986cC1Ev=0x0805986c _ZN9L0805986cD2Ev=0x080598cc _ZN9L0805986cD1Ev=0x08059918 _ZN9L0805986cD0Ev=0x08059964 _ZN9E08044924C1ERK9V08044924=0x0804e088 _Znwj=0x080550a0 _ZN9X080486f4C1Eti=0x0805b8ac _ZN9S080486f45spawnEi=0x080486f4 str08076d20=0x08076d20 str08076d24=0x08076d24 str08076d28=0x08076d28 str08076d2c=0x08076d2c str08076d30=0x08076d30 str08076d34=0x08076d34 */
 #include "CHBString.h"
 extern "C" {
 void pthread_exit(void *value);
@@ -1357,4 +1357,184 @@ E08058b18 &C08058b18::at(int i)
         return tbl->e[i];
     hbAssertFailed(0x8d, file08058b18);
     return def;
+}
+
+struct L0805986c {
+    virtual void key();
+    virtual ~L0805986c();
+    L0805986c *prev;
+    L0805986c *next;
+    int id;
+    L0805986c();
+};
+extern int disabled0805986c __asm__("d_0807fad8");
+extern int counter0805986c __asm__("d_0807fadc");
+extern L0805986c *tail0805986c __asm__("d_0807fae0");
+extern L0805986c *head0805986c __asm__("d_0807fae4");
+L0805986c::L0805986c() : prev(0), next(0), id(-1)
+{
+    if (!disabled0805986c) {
+        id = counter0805986c++;
+        prev = tail0805986c;
+        if (!head0805986c)
+            head0805986c = this;
+        if (tail0805986c)
+            tail0805986c->next = this;
+        tail0805986c = this;
+    }
+}
+L0805986c::~L0805986c()
+{
+    if (id >= 0) {
+        if (prev)
+            prev->next = next;
+        else
+            head0805986c = next;
+        if (next)
+            next->prev = prev;
+        else
+            tail0805986c = prev;
+    }
+    next = 0;
+    prev = 0;
+}
+
+struct K08062938 { int a; int b; char c[8]; };
+bool cmp0804c3c0(const char *a, const char *b) __asm__("FUN_0804c3c0");
+bool gt08062938(const K08062938 &x, const K08062938 &y) __asm__("FUN_08062938");
+bool gt08062938(const K08062938 &x, const K08062938 &y)
+{
+    if (x.a != y.a)
+        return x.a > y.a;
+    if (x.b != -1 && y.b != -1) {
+        if (x.b != y.b)
+            return x.b > y.b;
+        return cmp0804c3c0(x.c, y.c);
+    }
+    return false;
+}
+
+struct A08063680 { char m[0x10c]; };
+struct B08063680 { char m[0x17c]; };
+struct S08063680 {
+    A08063680 a;
+    B08063680 b;
+    int x;
+};
+void copy08063680(S08063680 *d, const S08063680 *s) __asm__("FUN_08063680");
+void copy08063680(S08063680 *d, const S08063680 *s)
+{
+    d->a = s->a;
+    d->b = s->b;
+    d->x = s->x;
+}
+
+extern "C" void *memset(void *, int, unsigned);
+extern "C" unsigned atomic_sub_value(volatile unsigned *loc, unsigned decr);
+inline void *operator new(unsigned, void *p) throw() { return p; }
+void *operator new(unsigned) throw();
+
+struct V08044924;
+struct E08044924 { E08044924(const V08044924 &v); char m[0x9c]; };
+void construct08044924(E08044924 *p, int n, const V08044924 &v) __asm__("FUN_08044924");
+void construct08044924(E08044924 *p, int n, const V08044924 &v)
+{
+    if (p) {
+        E08044924 *end = p + n;
+        for (; p != end; p++)
+            new (p) E08044924(v);
+    }
+}
+
+struct S080456bc { short m0; int m4; int m8; int m12; long long m16; char *m24; char m28; };
+struct O080456bc {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5(int a, S080456bc *s);
+};
+extern O080456bc *obj080456bc __asm__("d_0807f4dc");
+void f080456bc(int a, S080456bc *s) __asm__("FUN_080456bc");
+void f080456bc(int a, S080456bc *s)
+{
+    if (obj080456bc) {
+        s->m4 = -2;
+        s->m0 = 0x7fff;
+        s->m8 = 0;
+        s->m12 = -1;
+        s->m16 = 0;
+        s->m24 = 0;
+        s->m28 = 0;
+        obj080456bc->v5(a, s);
+    }
+}
+
+struct X080486f4 {
+    X080486f4(unsigned short id, int b);
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void run();
+    char m[24];
+};
+struct S080486f4 { int m0; unsigned short id; void spawn(int b); };
+void S080486f4::spawn(int b)
+{
+    X080486f4 *x = new X080486f4(id, b);
+    x->run();
+}
+
+extern const char str08076d20[], str08076d24[], str08076d28[], str08076d2c[], str08076d30[], str08076d34[];
+const char *name080519c8(int v) __asm__("FUN_080519c8");
+const char *name080519c8(int v)
+{
+    switch (v) {
+    case 8:
+        return str08076d20;
+    case 2:
+        return str08076d24;
+    case 4:
+        return str08076d28;
+    case 32:
+        return str08076d2c;
+    case 64:
+        return str08076d30;
+    default:
+        return str08076d34;
+    }
+}
+
+struct T08052914 { char m[12]; };
+struct A08052914 { int m[4]; int m16; int m20; };
+struct S08052914 { A08052914 *m0; void *m4; };
+void g08052898(void *p, int z, T08052914 *t) __asm__("FUN_08052898");
+void f08052914(S08052914 *s) __asm__("FUN_08052914");
+void f08052914(S08052914 *s)
+{
+    void *p = s->m4;
+    if (p) {
+        T08052914 t;
+        memset(&t, 0, sizeof t);
+        g08052898(p, 0, &t);
+    }
+    if (s->m0) {
+        s->m0->m20 = 0;
+        s->m0->m16 = 0;
+    }
+}
+
+struct P080548ac { int m0; volatile unsigned used; int m8; unsigned extra; int m16[4]; unsigned unit; int fill; };
+void *free080548ac(void *p, P080548ac *pool) __asm__("FUN_080548ac");
+void *free080548ac(void *p, P080548ac *pool)
+{
+    char *h = (char *)p;
+    if (p) {
+        h -= 4;
+        unsigned n = *(unsigned *)h;
+        atomic_sub_value(&pool->used, n);
+        memset(h, pool->fill, (n + pool->extra) * pool->unit);
+    }
+    return h;
 }

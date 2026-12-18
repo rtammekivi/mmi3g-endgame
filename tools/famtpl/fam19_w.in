@@ -1,0 +1,22 @@
+//@family 08688608
+//@head -fno-omit-frame-pointer -fcheck-new -fno-optimize-sibling-calls
+//@syms _Znaj=0x0807e760
+//@msyms _ZN9E@@A@@C1Ei=0x@@P2[4:]@@ _ZN9B@@A@@C2Ev=0x@@P0[4:]@@ _ZN9S@@A@@C1Ev=0x@@A@@
+struct E@@A@@ {
+    int v;
+    E@@A@@(int x = 0);
+    ~E@@A@@();
+};
+struct B@@A@@ {
+    int count;
+    int cap;
+    B@@A@@();
+};
+struct S@@A@@ : B@@A@@ {
+    E@@A@@ *data;
+    E@@A@@ dflt;
+    S@@A@@();
+};
+S@@A@@::S@@A@@() : data(new E@@A@@[cap])
+{
+}

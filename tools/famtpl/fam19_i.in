@@ -1,0 +1,12 @@
+//@family 08060afc
+//@head -fno-omit-frame-pointer
+int less@@A@@(const void *, const void *) __asm__("@@P0@@");
+int f@@A@@(void *self, const void *a, const void *b) __asm__("FUN_@@A@@");
+int f@@A@@(void *self, const void *a, const void *b)
+{
+    if (less@@A@@(a, b))
+        return -1;
+    if (less@@A@@(b, a))
+        return 1;
+    return 0;
+}
