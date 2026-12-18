@@ -55,3 +55,25 @@ void CProcessGPS::notify(CIOSObject *src, int arg)
     notifyListeners();
     clearMembers();
 }
+
+void staticInit(int init, int prio) __asm__("FUN_0805abf4");
+void globalInit() __asm__("FUN_0805ac5c");
+void globalExit() __asm__("FUN_0805ac78");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&processGpsClass, "CProcessGPS");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&processGpsClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

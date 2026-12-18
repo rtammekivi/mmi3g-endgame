@@ -179,3 +179,27 @@ int CInCh5::threadRun()
     unlock();
     return 1;
 }
+
+void staticInit(int init, int prio) __asm__("FUN_080612e0");
+void globalInit() __asm__("FUN_0806135c");
+void globalExit() __asm__("FUN_08061378");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        inCh5Type = newType();
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&inCh5Class, "CInCh5");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&inCh5Class);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}
