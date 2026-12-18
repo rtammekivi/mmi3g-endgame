@@ -72,7 +72,22 @@ struct SenRec {
     float f[8];
     float speed;
     float pos[2];
-    char m40[0x48 - 0x40];
+    float m40[2];
+};
+
+struct PosIn {
+    unsigned int time;
+    long lat;
+    long lon;
+    short m0c;
+    short mode;
+};
+
+struct AccIn {
+    short m00;
+    short flags;
+    int m04;
+    long acc;
 };
 
 struct GpsWheel {
@@ -236,12 +251,12 @@ public:
     virtual void SetDirection(int dir, int axis) __asm__("FUN_0806f49e");
     virtual void e18(float a, float b, float c) __asm__("FUN_0806f4ac");
     virtual void v19() __asm__("FUN_08064de2");
-    virtual void v20() __asm__("FUN_08064df0");
+    virtual int v20() __asm__("FUN_08064df0");
     virtual void v21() __asm__("FUN_08064e00");
     virtual void v22() __asm__("FUN_08064e0e");
     virtual void v23() __asm__("FUN_08064e1c");
     virtual void e24() __asm__("FUN_0806f4ba");
-    virtual void e25() __asm__("FUN_0806f4c8");
+    virtual void e25(int on) __asm__("FUN_0806f4c8");
     virtual void e26(int age) __asm__("FUN_0806f4d6");
     virtual void e27() __asm__("FUN_0806f4e4");
     virtual void e28() __asm__("FUN_0806f4f2");
@@ -393,7 +408,7 @@ void CSensorPhalanx::e24()
 {
 }
 
-void CSensorPhalanx::e25()
+void CSensorPhalanx::e25(int on)
 {
 }
 
@@ -857,6 +872,49 @@ void CSensorPhalanx::Start()
     PrintInfo();
     normStart(&mGps.mNorm);
     Finish();
+}
+
+void CSensorPhalanx::Finish()
+{
+    int m = senPhalanx->mMode == 1;
+    if (m)
+        gUseTempCalib = 0;
+    if (gSenCfg.mMinTicks >= 0 && gSenCfg.mMinTicks <= 5 && gSenCfg.mNoWheel != 0)
+        gSenCfg.mMinTicks = 6;
+    if (gSenCfg.mNoWheel != 0 || senPhalanx->mMode == 1)
+        gSenCfg.m1c = 0;
+    e25(gSenCfg.mNoWheel != 0);
+}
+
+void CSensorPhalanx::Msg27(const void *p)
+{
+    const AccIn *a = (const AccIn *)p;
+    int valid = a->flags & 1;
+    if (valid == 0)
+        return;
+    long v = a->acc;
+    if (v > 999)
+        return;
+    if (v <= -1000)
+        return;
+    float f = v * 0.00981f;
+    float s = (((float *)m10a4)[m10b8] * 4.0f + f) * 0.2f;
+    if (++m10b8 > 4)
+        m10b8 = 0;
+    float x = (m50c - ((float *)m10a4)[m10b8]) * 0.101936795f;
+    ((float *)m10a4)[m10b8] = s;
+    if (x > 1.0f || x < -1.0f)
+        return;
+    mRec.m40[1] = asinf(x) * -57.2957764f;
+}
+void CSensorPhalanx::Msg26(const void *p)
+{
+    const PosIn *m = (const PosIn *)p;
+    if (v20() != 0)
+        return;
+    if ((unsigned short)(mTick - m->time) > 50)
+        return;
+    mKalman.GpsCheck(m->lat, m->lon, m->m0c, m->mode != 0);
 }
 
 void CSensorPhalanx::Data(const void *p, int n)

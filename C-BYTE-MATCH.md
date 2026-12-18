@@ -1572,6 +1572,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
   tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
   that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
+  folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
+  (srv_drivehandler `FUN_080547c0`).
 - **HB static initializers**: one statically constructed object per unit is
   `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
   initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
@@ -2265,6 +2268,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
   tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
   for the zero stores.
+- **A pointer copy in a delay slot after the null test**: when the original moves the parameter into another
+  register in the delay slot of its null-test branch and works from that copy, write the copy as a comma in the
+  next test, `else if (c = d, err == 0)`; a copy before the tests or none keeps the parameter's register
+  (SAIPDevCBData_PALPacketCapturedCB).
+- **A `mov #0` argument in a delay slot is a literal 0**: an argument register loaded with `#0` in the call's delay
+  slot, not copied from a zero-holding register, means the source passes the constant there, not a local that is 0.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
@@ -4520,6 +4529,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call is read back through `mov.w off,r0; mov.l @(r0,r14)` where ours keeps the address in a callee-saved register,
   and when `&buf[i + 1]` of a global array loads `buf+1` from the pool where ours adds 1 to the register holding
   `buf` (ndr `COutDeadReckoning::notify`, `consoleInput`).
+- **A float pool word one or two ulps from the textbook value**: the source wrote a rounded literal
+  (`0.00981f` for g/1000, `57.2957764f`, `0.101936795f` for 1/9.81). Print the word with `%.9g` and use that
+  (ndr `CSensorPhalanx::Msg27`).
+- **An error call reached by a branch while the success path falls through**, crossjumped with another copy
+  of the same call: write the test positive with the error last, `if (p != 0) { ... } else err(...);`
+  (ndr `CTransTel` constructor).
+- **A store under `== 1` moved out of line to the function's end**: the equality is predicted false. Naming the
+  test, `int m = x == 1; if (m) g = 0;`, keeps the store inline (ndr `CSensorPhalanx::Finish`). Likewise
+  `int valid = a->flags & 1; if (valid == 0) return;` gives `and #1; tst; bt` where `if (!(a->flags & 1))`
+  folds to `tst #1` (`Msg27`), and two separate `if (v > 999) return; if (v <= -1000) return;` keep the two
+  compares that `||` folds into one range test.
 - **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
   (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
 - **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
