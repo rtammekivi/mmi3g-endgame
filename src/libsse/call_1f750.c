@@ -3,9 +3,9 @@ typedef struct {
     void *f24;
 } Arg;
 
-extern int fn_1f750(void *a, void *b, void *c, void *d, void *e) __asm__("FUN_0001f750");
+extern int read_types(void *a, void *b, void *c, void *d, void *e);
 
 int call_1f750(void *a, void *b, void *c, void *d, Arg *e)
 {
-    return fn_1f750(e->f24, b, c, d, a);
+    return read_types(e->f24, b, c, d, a);
 }
