@@ -50,27 +50,6 @@ int CWScaleCalib::Set(float wscale, float var, unsigned short quality, float var
     return ok;
 }
 
-void GyroKalman::UpdateBias(short temp)
-{
-    if (temp == 0)
-        return;
-    CISGyroBiasKalman *k = &mBiasKalman;
-    if (k->SetTemp(temp) && mWheelOk != 0 && k->mValid != 0) {
-        if (mBiasReset != 0) {
-            if (gUseTempCalib != 0)
-                mBias = k->mBias;
-        } else if (gUseTempCalib != 0 && k->IsValid()) {
-            if (mWheelOk != 0) {
-                MeasureBias(k->mBias, k->mP[0][0], 1);
-            } else {
-                mBias = k->mBias;
-                mBiasUsed = 1;
-            }
-        }
-    }
-    mBiasReset = 0;
-}
-
 CAccum CAccum::Add(const float *d)
 {
     mLo += *d;
@@ -735,15 +714,16 @@ void GyroKalman::Print()
 
 void GyroKalman::CheckGScale()
 {
+    register float *scale __asm__ ("r11") = &m39c;
     CWScaleCalib *c = &mWCalib;
-    float *init = &c->mVar;
-    if (fabsf(m39c - *init) > c->mSigma && (mReset & 1) == 0) {
+    register float *init __asm__ ("r9") = &c->mVar;
+    if (fabsf(*scale - *init) > c->mSigma && (mReset & 1) == 0) {
         if (c->mQuality > 2) {
             mReset |= 1;
-            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", m39c, *init,
+            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", *scale, *init,
                      c->mSigma);
         } else {
-            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", m39c,
+            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", *scale,
                      *init, c->mSigma, c->mQuality);
             c->Init();
             mBiasKalman.Reset();
