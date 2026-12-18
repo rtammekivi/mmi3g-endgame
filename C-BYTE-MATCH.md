@@ -3276,6 +3276,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **Lifting GCC 3.4 `-O0` code statement by statement**: every value goes through its frame slot, so a mechanical
+  lift of each store matches once the control flow and slot layout are right (SSSProcess `srec/`). Locals take
+  slots ascending in declaration order after the parameters (arrays 4-aligned, shorts 2-aligned); the return
+  value pseudo and switch temps get spill slots after them. A field load `@(d,rN)` is a struct member
+  (`((struct s *)p)->f`); `int`/`char *` arithmetic gives a separate `add`. A conditional branch straight to its
+  target is a structured `if`; `bf skip; bra L` is `if (c) goto L`; a backward conditional branch is a do-while and
+  a top-test loop is `L: if (c) { ...; goto L; }`. `return a && b` sets a temp to 0, then 1, then loads it.
+  `p->f = g()` loads `p` into r8 before the call; `*p = g()` and a callee returning `unsigned short` call first.
+  Switch dispatch is a compare tree or a bit test (`1 << v & mask` after `(unsigned)v > max`).
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
@@ -5007,6 +5016,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   traced message next to it uses too (srv_drivehandler `CPollingThread::reopen`).
 - **`tst r0,r0; bt.s A; cmp/eq #3,r0; bt B; bra C`** after a call is a `switch` on the result with `case 0`,
   `case 3` and `default` in source order, not an `if`/`else if` chain.
+- **libc calls the firmware keeps that GCC would fold or CSE** (`sprintf(buf, "%s", "")` as a call, `strlen(s)` as a
+  call where ours tests `*s`, the `memset` address reloaded per call): declare them under their own name with an asm
+  label, `int guiSprintf(char *, const char *, ...) __asm__("sprintf")`, which takes them out of the builtins
+  (srv_drivehandler `CPGui.cc`).
+- **`tst a; movt r2; tst b; negc; and; tst; bf.s` without `extu.b`** guarding an `else` block placed after the
+  `then` block: `if ((a == 0 && b != 0) == 0) { then } else { ... }`; `!(...)` and `||` forms give `or` and `extu.b`.
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local

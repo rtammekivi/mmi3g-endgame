@@ -79,3 +79,5 @@ split src/srv_drivehandler/CSPLoaderControlImpl.cc
 split src/srv_drivehandler/mldrNotify.cc
 split src/srv_drivehandler/mldrMessages.cc
 split src/srv_drivehandler/CPollingThread.cc
+split src/srv_drivehandler/CPTracePersistence.cc
+split src/srv_drivehandler/CPGui.cc
