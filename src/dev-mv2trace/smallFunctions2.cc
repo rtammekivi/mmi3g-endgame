@@ -681,14 +681,6 @@ int open0804bf4e(S0804bf4e *s)
     return s->q->fd != -1;
 }
 
-int send0804c02c(int fd) __asm__("FUN_0804ccf8");
-int ok0804c02c(S0804bf4e *s) __asm__("FUN_0804c02c");
-
-int ok0804c02c(S0804bf4e *s)
-{
-    return send0804c02c(s->q->fd) > 0;
-}
-
 int recv0804c04c(int fd) __asm__("FUN_0804cc80");
 int ok0804c04c(S0804bf4e *s) __asm__("FUN_0804c04c");
 

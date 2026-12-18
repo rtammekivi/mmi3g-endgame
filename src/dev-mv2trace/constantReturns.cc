@@ -7,20 +7,6 @@ int ret08043d48()
     return 0;
 }
 
-int ret08043d64() __asm__("FUN_08043d64");
-
-int ret08043d64()
-{
-    return 0;
-}
-
-int ret08043d9c() __asm__("FUN_08043d9c");
-
-int ret08043d9c()
-{
-    return 0;
-}
-
 int ret08043dac() __asm__("FUN_08043dac");
 
 int ret08043dac()
@@ -34,13 +20,6 @@ void *get08043f40() __asm__("FUN_08043f40");
 void *get08043f40()
 {
     return obj08043f40;
-}
-
-int ret080471e4() __asm__("FUN_080471e4");
-
-int ret080471e4()
-{
-    return 1;
 }
 
 int ret080478c8() __asm__("FUN_080478c8");
