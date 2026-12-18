@@ -1660,6 +1660,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
   `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
   `GIrcLogEntryStreams.cc`).
+- **Offsets of an argument pointer recomputed as `mov r8,rN; add #C,rN`** where ours steps one register with
+  post-increments or `add #2,rN`: the pointer dies at its last offset, so regmove folds cse's `data + C` registers
+  into it. `__asm__ volatile ("" : : "r" (data));` before the return keeps it live; only where the firmware needs it
+  (dev-irc `GIrcLogDecode.cc`). `-fno-regmove` fixes these but breaks the rest of the unit.
+- **An unaligned 32-bit load as `mov.w @r1+; mov.w @r1; extu.w; shll16; or`** is a field of a
+  `struct { unsigned int v; } __attribute__((packed, aligned(2)))` (dev-irc decode's time record).
+- **The swapped value passed on to a call is `extu.w` before its store**: assign it to an `unsigned short` local, store
+  the local and pass the local, not the member re-read (dev-irc `CGIrcLog<E0804801c>::decode`).
 - **A zero stored to a local from the register that later holds the result** (`mov #0,r9; mov.l r9,@r14`, then
   `mov r0,r9` after the first call): the result is initialised, `int n = 0; unsigned char b[4] = { 0, 0, 0, 0 };`,
   and cse reuses its zero (dev-irc `CGIrcLogEntry::read`).
@@ -4763,6 +4771,33 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`jsr` + `rts` where every shape gives a tail `jmp`**: the unit was built with `-fno-optimize-sibling-calls`
   (0x87ae6d4, 0x8f630ec).
 
+- **Float parameters kept in `fr12`-`fr15` in a rotated order** (`fmov fr5,fr15; fmov fr4,fr12; ...`): pass them
+  on to a `static __inline__` helper that uses them (`vgiColorToQ14(c, r, g, b, a)`); the helper's parameter
+  copies change the allocation order (libhybrid `vgiStateSetPaint`).
+- **A pointer loaded into `r4` for a call where the firmware uses `r3`**: the local is reused later for another
+  pointer; give each use its own (block-scope) local.
+- **A float load whose address is built only after the other operand is loaded** (`add #4,r1; fmov @r1,fr2; mov
+  r0,r1; add #4,r1; fmov @r1,fr1`): the comparison goes through an inline `feq(a, b)` (parameters loaded in order);
+  written as `x[1] == y[1]` both addresses come first. Its `negc`-free branch stays as long as it is tested in an
+  `if`.
+- **An argument computed after the earlier argument's inline helper ran** (`flds` before a shift): inline calls in
+  an argument list are evaluated first; the firmware's right-to-left order comes from a plain local assigned before
+  the call.
+- **A `return 0` block reached both from a test before the float code and from the float tests, placed before the
+  rest**: `if (a && b) { ...; if (float tests) goto match; } return 0; match: ...` (libhybrid `vgiStateEqual`).
+  Early `return 0`s merge with the later integer failures instead and move the block to the end.
+
+- **A final boolean computed with a fresh `mov #-1` after `movt`/`tst`** (`movt r1; tst r1,r1; mov #-1,r1; negc
+  r1,r0`): `if (cond) return 0; return 1;`. The store-flag sequence comes from if-conversion after CSE, so its
+  constant is not shared; `return !cond;` reuses the earlier `-1` (libhybrid `hgeglConfigMatches`).
+- **A constant reloaded at each group of tests** (`mov #-1,r3` at the start of some `||` chains only): each group is
+  its own `if (...) return 0;`; one long `||` keeps the constant in one register throughout.
+- **Two memory operands loaded after both addresses are built** (`add #64,r1; add #64,r3; mov.l @(40,r1),r2;
+  mov.l @(40,r3),r0`) where single loads alternate: the two loads are operands of one binary expression (`a & b`
+  passed to the helper), not separate helper parameters.
+- **A call result changed in place on `r0` before it is passed on** (`xor r8,r0; mov r0,r5`): the calls are nested
+  (`f(a, g(b) ^ k)`); with `t = g(b); t = f(a, t ^ k);` the `xor` writes the argument register.
+
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
 - **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
@@ -4935,6 +4970,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
   a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
   differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **A local declared ahead of or behind a `CHBTrace` object** gets another register: the `bool ok = true` of a
+  traced wrapper and a `Status &s = m_status` reference swap registers with a reference parameter when declared on
+  the wrong side of the trace, though the code otherwise stays the same. Try both sides before anything else, and
+  for three locals all six orders (srv_drivehandler `CPMldrWrapper.cc`, `CSPLoaderControlImpl.cc`).
+- **A `mov #0,rN` in the prologue reused for constant zero stores to a local struct**: an `int err = 0` declared
+  at the top and assigned a call's result later; cse substitutes the pseudo for the constants, the way it
+  substitutes a still-true `ok = 1` for a stored 1 (`CPMldrWrapper::init`).
+- **`mov.b @rN,r5` without `extu.b` for an `unsigned char &` argument** (the trace call next to it extends): the
+  callee takes `signed char` (a function pointer's parameter type).
+- **A sub-struct base (`this + K`) computed after a call, or reused by a store after a loop**: the field is reached
+  through an inline accessor returning a reference (`s.getInfo().slots[i] = f(x)`): `expand_assignment` calls `f`
+  before expanding the accessor, and cse hands the loop body's base register to the next `getInfo()` after the loop.
+- **A struct copy loaded and stored at `+4`, `+8`, `+12` and then `+0`**: field assignments in that order; a whole
+  `*this = t` copy goes to `memcpy` (srv_drivehandler `mldrMessages.cc`).
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local

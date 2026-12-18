@@ -226,6 +226,7 @@ object hgjmemory .text 0001d508 0001d904 .rodata 00048a44 00048ab0
 object hgjobject .text 0001d904 0001dc5c .rodata 00048ab0 00048ac8
 object hgjstring .text 0001dc5c 0001e774
 object hgegl .text 0001e774 00023714 .rodata 00048ac8 00048b3c
+object hgeglmatch .text 00023714 0002396c
 object hgeglbindvg .text 00023f74 0002404c
 object hgeglpost .text 0002404c 00024124
 object hgegl2 .text 00024124 000241d8
@@ -277,12 +278,14 @@ object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathinit .text 00034574 000345ac
 object vgcopy .text 00035ae4 00035b18
+object vgrampbase .text 00035b18 00035d70
 object vgrowbytes .text 000371e8 00037200
-object vgstatesetup .text 00037200 0003728c
+object vgstatesetup .text 00037200 000375a4
 object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 0003794c
 object vgtable .text 000379c4 00037b1c
 object vgrelease .text 00037cb0 00037d00
+object vgstateequal .text 00037d00 00037ef8
 object vgpathfree .text 00038054 000380c4
 object vgpendingflush .text 000380c4 00038204
 object vgpathidentity .text 00038608 000386ac
@@ -308,6 +311,7 @@ object hgfloatsquare .text 00042074 000420cc
 object hgunittobyte .text 0004229c 000422f8
 object hgfloat .text 00042440 00042490
 object hgtrig .text 00042b24 00042bbc
+object hgacos .text 00042bbc 00042ea8
 object hgfloatclean .text 00042ea8 00042f20
 object vgfont .text 0004323c 00043290
 object vgpixelcolor .text 00043290 000432fc
