@@ -2177,3 +2177,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   far base such as `this + 0xfc` reused for two stores, sub-object pointers kept in a callee-saved register across
   the destructor calls) and 102 without a frame pointer, which all have the unmatched `add #-4,r15` around the
   call (section "C objects").
+
+## Round mmi-padded (lifter re-run with the prefix compare, `leaf/padded/`)
+
+- `liftstraight.py` and `liftgoto.py` compared a compile with the whole section (code, pool and what follows up to
+  the next function, at most a 2-byte pad), so a function followed by padding words never matched however right its
+  lift was (`return a + 260` at `0813731c`). `--prefix` accepts the start of the section, as `clscheck.py` and the
+  generators do; `--extra` adds flags to every variant (`-fno-omit-frame-pointer -fno-rerun-cse-after-loop`: the
+  frame-pointer leaves that save `pr` need it), `--swaps` (straight lifter) also tries every adjacent store pair
+  swapped. `liftauto.py` gained the `-fno-omit-frame-pointer` flag sets.
+- Matched (1108): passes over the whole pruned tree in parallel address ranges, straight then goto, each with the
+  frame-pointer flags, the plain variants and `--nodelay`, then `liftauto.py` on the rest; outputs merged by flag
+  header (`leaf/padded/<kind>_<flags>.cc`, callee names suffixed with the caller's address so `liftauto.py`'s
+  pointer-typed variants can share a file).
+- Dropped after a match: `088a1638 08b8cfe8 08a7fce8 08a7f718 08d1d2e0 08da94b4 08dd4dd4 08ea2ba4 08f3f010
+  088d127c` call an address inside another unit (`088a161c 08bc4f08 08beca8c 08bf0388 08d1dd3c 08d66b98 08ddef00
+  08ea2b58 08f3f05c 09027cfc`, second entry points), which the link rejects ("is not in a unit").

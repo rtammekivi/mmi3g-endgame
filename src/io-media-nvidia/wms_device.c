@@ -15,7 +15,7 @@ struct wms_attrs {
 struct wms_priv {
     int fd;
     char path[0x800];
-    int quit;
+    volatile int quit;
     struct { int x[2]; } mutex;
     int tid;
     int state;
@@ -33,6 +33,8 @@ struct wms_priv {
     int dur;
     long pause_due;
     long base;
+    int chid;
+    int coid;
 };
 
 struct wms {
@@ -65,9 +67,15 @@ int open(const char *path, int flags, ...);
 int close(int fd);
 int *__get_errno_ptr(void);
 void AoLog(int level, const char *fmt, ...);
+int ChannelCreate(unsigned flags);
+int ChannelDestroy(int chid);
+int ConnectAttach(unsigned nd, int pid, int chid, unsigned index, int flags);
+int ConnectDetach(int coid);
+int MsgSendPulse(int coid, int priority, int code, int value);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void *wms_poller(void *arg) __asm__("FUN_0808a020");
 void a2dp_flush_request(void *c, int reason);
+void a2dp_status_wake(void);
 void iom_dbg_line(const char *line, int len);
 void wms_media_set(struct wms *h, int media);
 
@@ -100,6 +108,8 @@ struct wms *wms_create(void)
     for (a = h->priv->attrs; a->name; a++)
         a->offset = (int)h->priv + a->offset;
     h->priv->fd = -1;
+    h->priv->chid = -1;
+    h->priv->coid = -1;
     h->priv->attr838 = 0;
     h->priv->attr83c = 0;
     h->priv->flags = 16;
@@ -117,7 +127,17 @@ int wms_destroy(struct wms *h)
     if (h->priv) {
         if (h->priv->fd != -1) {
             h->priv->quit = 1;
+            if (h->priv->coid != -1)
+                MsgSendPulse(h->priv->coid, -1, 2, 0);
             pthread_join(h->priv->tid, 0);
+            if (h->priv->coid != -1) {
+                ConnectDetach(h->priv->coid);
+                h->priv->coid = -1;
+            }
+            if (h->priv->chid != -1) {
+                ChannelDestroy(h->priv->chid);
+                h->priv->chid = -1;
+            }
             pthread_mutex_destroy(&h->priv->mutex);
             close(h->priv->fd);
             h->priv->fd = -1;
@@ -147,10 +167,34 @@ int wms_open(struct wms *h)
             return 2;
         }
         AoLog(2, msg_opened, h->priv->path);
+        h->priv->chid = ChannelCreate(0x40);
+        if (h->priv->chid == -1) {
+            err = *__get_errno_ptr();
+            AoLog(2, msg_thread_failed, err);
+            close(h->priv->fd);
+            h->priv->fd = fd;
+            pthread_mutex_unlock(&h->priv->mutex);
+            return err;
+        }
+        h->priv->coid = ConnectAttach(0, 0, h->priv->chid, 0x40000000, 0);
+        if (h->priv->coid == -1) {
+            err = *__get_errno_ptr();
+            AoLog(2, msg_thread_failed, err);
+            ChannelDestroy(h->priv->chid);
+            h->priv->chid = -1;
+            close(h->priv->fd);
+            h->priv->fd = fd;
+            pthread_mutex_unlock(&h->priv->mutex);
+            return err;
+        }
         h->priv->quit = 0;
         err = pthread_create(&h->priv->tid, 0, wms_poller, h);
         if (err) {
             AoLog(2, msg_thread_failed, err);
+            ConnectDetach(h->priv->coid);
+            h->priv->coid = -1;
+            ChannelDestroy(h->priv->chid);
+            h->priv->chid = -1;
             close(h->priv->fd);
             h->priv->fd = fd;
             pthread_mutex_unlock(&h->priv->mutex);
@@ -165,6 +209,7 @@ int wms_open(struct wms *h)
         h->priv->state = 3;
         h->priv->flags = 64;
         pthread_mutex_unlock(&h->priv->mutex);
+        a2dp_status_wake();
         return 0;
     }
     pthread_mutex_unlock(&h->priv->mutex);
@@ -189,6 +234,7 @@ int wms_play(struct wms *h)
     h->priv->state = 3;
     h->priv->flags = 16;
     pthread_mutex_unlock(&h->priv->mutex);
+    a2dp_status_wake();
     return 0;
 }
 
