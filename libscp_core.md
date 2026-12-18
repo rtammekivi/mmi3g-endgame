@@ -174,6 +174,12 @@ generated from the firmware file.
   in the caller, the result becomes a callee-saved local and swaps the caller's registers (`IS*_Init`:
   `sX_RegisterToISCore`/`sX_RegisterToCDispatcher`, `ISCommon_Init` included).
 
+- A zero the original keeps in `ret`'s register for the locals' `NULL` stores before `ret` gets its real start value
+  (`mov #0,r9`, three `mov.l r9,@(n,r14)`, `mov #2,r9`) is `int ret = 0;` with the `NULL`s as statements after it and
+  `ret = 2;` last (`sCDispatcher_AddStdNotificationCb`); `int ret = 2;` with `= NULL` initialisers takes a scratch zero.
+- An inlined helper's own `ret` that also stores its zero (`*g = r8` after `free`) starts as `int ret = 0;` in the helper,
+  with no `ret = 0;` in the success arm (`sSharedLock_DeInit` in `SSSConfigMgr_Free`); an early `return 2;` for two
+  guards is two `if (...) return 2;` statements, `||` puts the return block between them.
 ## Parked
 
 - `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
@@ -285,7 +291,7 @@ generated from the firmware file.
 - `itostr` (`0x22b2c`): `if (out == NULL || *out != NULL) ret = 0;`, an uninitialised `ret`, `*p = ...; p--;` and a `numerals` array in `.data` get everything but the scheduling of the sign ternary (the original's negative arm has the `mov.b @(r0,r5),r1` in its `bra` slot).
 - `FUN_0001f39c` (`0x1f39c`, SSSMonitor message send): `pm = &sssMonitor`, `ret` before `msg` before `buf`, `size = size + 7 + f()` match all but the `bt.s` slot of the `b != 0` skip (the original has `mov r12,r5`, ours hoists `tst r13,r13`).
 - `StarRec_Rmss_DeInit` (`0x3bb7c`): every block and string match (`CDM_ThrowMsg` lines 2366-2428, file `d_00055c2c`); the private fields at `0x12c`/`0x130`/`0x138`/`0x144` come out as `base + 52` on a hoisted `p + 0xfc` and `p + 0x114` with one more callee-saved register (`ret` `r11`, `pp` `r13`), the original indexes `@(r0,r9)` with `ret` `r10`, `pp` `r11`.
-- `SSSConfigMgr_Free` (`0x21560`), `FUN_000198f0`, `FUN_0002ca98`, `FUN_0003a17c`, `ConfigMgr_SetValueIntegerList`, `strtoi`, `PaCo_Init`, `SAM_DeInit`, `CDispatcher_AddCallMsgNotification`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
+- `FUN_0002ca98`, `FUN_0003a17c`, `strtoi`, `CDispatcher_AddCallMsgNotification`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
 - Eleventh pass parked drafts (ret/param register swaps unless noted): `ConfigSvc_PrefixListCb`, `ConfigSvc_KeyListCb`, `ConfigSvc_GetValueCb`, `ConfigSvc_Init`, `Monitor_GetTcpData`, `Queue_Add`, `ISCore_CheckDefVerNum`, `ISCore_GetDefVerNum` (ISCore `ret`/param register swap), `SasMsg_Event`, `GCFString_Escape`, `GCFRouter_RemoveChannel`, `PaCo_StoreSamplePackage`, `Rmss_RmClose`, `PosixQ_Open`, `SAM_StopWorkers`, `Config_StoreEntry`, `SCFService_EvalError`.
 - Eleventh pass matched: `Tracer_DeleteTraceObject`, `sSAM_StopInternal`, `SSSConfigMgr_RequestEx`, ConfigSvc LoadFile and StoreFile callbacks, `sSSS_GetValueArray`.
 - Patterns: a switch over `{0, 5, 9}` gives the `movt` bit test; `default:` written last restores the original block order; `7 - (rc == 9)` compiles to `subc`; a pointer field plus `GCFRouter_DeInit(&sam->router)` models an embedded router; shared strings inside a C object's span are named hidden globals, not `d_<addr>` labels.
@@ -373,6 +379,14 @@ generated from the firmware file.
 - `FUN_00026fc0` (`0x26fc0`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_GetDataCallback`, `GCFStruct_InitListFV`): ours/original 553/561 insns, 74 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
 - `FUN_000274dc` (`0x274dc`, strings and calls `CDispatcher_SendError2Router`, `sSCFService_SearchDataCallback`, `GCFStruct_InitFV`): ours/original 359/338 insns, 89 diff blocks; Ghidra-shaped draft compiles, ours is 21 insns long (extra copies and temporaries).
 
+
+- `FUN_000198f0` (`0x198f0`, `monitorSvcGetTcpData(dec, s)`: `ReadGCFMsg` loop with `len`/`buf` frame locals,
+  `RequestRouterMsgBuffer`, a second `ReadGCFMsg`, `SendRouterMsgBuffer(d, &buf, 256)` with an error counter at
+  `d_00059c48` capped at 9, `ReleaseRouterMsgBuffer(d, &buf)`, `do ... while (ret == 0)`): every block and string match
+  except the prologue. The original stores `len` from `ret`'s zero (`r8`) and `buf` from a second zero in `r9`, which
+  becomes `s` after the guard (`mov r5,r9` in the loop entry); ours shares one zero for both and copies `s` in the
+  prologue, and crossjumping then merges the loop test with the guard. `int ret = 0; len = ret;`, declaration orders,
+  `ret = len` and `(void *)len` forms and a `while (ret == 0)` loop all keep one shared zero or give `r1`/`r8`.
 
 ## Fourteenth pass (high)
 
