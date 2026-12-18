@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV14CWheelPolarity=0x080953e8 _ZN14CWheelPolarityC1Ev=0x0807a9b8 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdlib.h>
 #include "CIFFDataBlock.h"
 #include "SenTrace.h"
