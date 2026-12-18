@@ -4998,6 +4998,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before expanding the accessor, and cse hands the loop body's base register to the next `getInfo()` after the loop.
 - **A struct copy loaded and stored at `+4`, `+8`, `+12` and then `+0`**: field assignments in that order; a whole
   `*this = t` copy goes to `memcpy` (srv_drivehandler `mldrMessages.cc`).
+- **`fprintf(stream, s)` where the firmware passes the stream in `r4` and the literal in `r5`**: GCC folds a
+  literal format without `%` into `fputs`; the string goes through a local (`const char *msg = "..."`) that the
+  traced message next to it uses too (srv_drivehandler `CPollingThread::reopen`).
+- **`tst r0,r0; bt.s A; cmp/eq #3,r0; bt B; bra C`** after a call is a `switch` on the result with `case 0`,
+  `case 3` and `default` in source order, not an `if`/`else if` chain.
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local

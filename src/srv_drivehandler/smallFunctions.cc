@@ -726,14 +726,6 @@ void f08060884(int *p)
     p[2]++;
 }
 
-extern char d0808091c[] __asm__("d_0808091c");
-int g08064148(void *p) __asm__("FUN_08064148");
-int f08060c54() __asm__("FUN_08060c54");
-int f08060c54()
-{
-    return g08064148(d0808091c);
-}
-
 int g080636cc(void *a, void *b) __asm__("FUN_080636cc");
 int f08063714(void *a, void *b) __asm__("FUN_08063714");
 int f08063714(void *a, void *b)
