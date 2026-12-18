@@ -85,3 +85,5 @@ split src/srv_drivehandler/smallFunctions4.cc
 split src/srv_drivehandler/refBufferCtors.cc
 split src/srv_drivehandler/hb/hbListCtorInst.cc
 split src/srv_drivehandler/CGRootServiceImpl.cc
+split src/srv_drivehandler/liftedTwins.cc
+split src/srv_drivehandler/liftedTwinsNosib.cc
