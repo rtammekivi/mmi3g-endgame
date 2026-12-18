@@ -116,7 +116,11 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   text matches, but the string's `.rodata` follows `table_lookup`'s while the function sits before it, so no unit order
   places both.
 - `0x1e8c8` header reader with checksums (`check_params(c, 1, 0)`, magic `0x0a0d0a00` test, `read32`/`skip4`/`read32n`, byte checksum over the 36-byte info and the name, `memcpy(c + 4, a, 36)`): every arm assigns `ret` and the original keeps it in `r10`, `s = c + 48` in `r13`, `sum` in `r11`, `count` in `r9`; all 5040 declaration orders of the locals leave `ret`/`s` in other registers.
-- `0x1ec34` magic and version check (`read32`, `l & 0xffffff00 == 0x0a0d0a00 && l == m`, second `read32`, `ver != l[1]` gives `0x308`, errors `0x309`/`0x30c`): the original lays the second `read32` error block inline and the first one out of line; the nested `if` forms emit both out of line.
+- `0x1ec34` magic and version check (`read32`, `l & 0xffffff00 == 0x0a0d0a00 && l == m`, second `read32`, `ver != l[1]`
+  gives `0x308`, errors `0x309`/`0x30c`): the layout matches with `if (read32(s, &l[0]) != 1) goto fail;` and the label
+  on the second read's `ret = 0x309` arm (10 of 70 left); `s` (`c + 48`) and `ret` take `r8`/`r9` where the original
+  has `r9`/`r8` (`s`: 3 uses over 16 insns, `ret`: 5 over 62). Ruled out: `s` as a local, an inline helper taking
+  `s`, declaration orders, `ret = 0` in the success arm, `__builtin_expect` on each test, `int` operands.
 - `0x215d8` has no `r4`: it takes its argument in `r0` (bit tests of `r0` against constants, returns 0 to 2); not a C function.
 - `0x25c24` rms of shorts (`e += p[i] * p[i]`, `e / n` through `__sdivsi3_i4`, bitwise integer sqrt, clamp to `0x7fff`): the original keeps `e` in `r8` (the divide result lands in `fpul`); ours leaves it in `r6`; an inlined `isqrt`, a separate quotient local and a count-down loop did not move it.
 - `0x21580` (second function of the `0x2153c` file) (`index_find`: scan `g_table` for `key`, store the index byte, `i = g_count` to stop): the original keeps the count pointer in `r6` and the bound in `r3`; `n = g_count`, `cp = &g_count` variants leave the table pointer in `r6` instead of `r8`.
