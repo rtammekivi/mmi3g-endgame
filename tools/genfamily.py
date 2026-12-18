@@ -143,9 +143,9 @@ def clscheck_names(path):
     import contextlib
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        clscheck.check(path, None, True)
+        ok = clscheck.check(path, None, True)
     t = buf.getvalue()
-    if "error" in t:
+    if "error" in t or (not ok and "differs" not in t):
         print(t[:2000])
         sys.exit(1)
     return set(re.findall(r"differs: (FUN_[0-9a-f]{8})", t))
