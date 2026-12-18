@@ -2193,3 +2193,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Dropped after a match: `088a1638 08b8cfe8 08a7fce8 08a7f718 08d1d2e0 08da94b4 08dd4dd4 08ea2ba4 08f3f010
   088d127c` call an address inside another unit (`088a161c 08bc4f08 08beca8c 08bf0388 08d1dd3c 08d66b98 08ddef00
   08ea2b58 08f3f05c 09027cfc`, second entry points), which the link rejects ("is not in a unit").
+
+## Round mmi-liftauto (`lift/`, `hb/sortedListFind.cc`)
+
+- Matched (194): `liftauto.py` `--nodelay` (no-delay code) and `--gcc33` (GCC 3.3.5) over the pruned tree, 52 in
+  `lift/liftedCalls*.cc` (its other matches came in with round mmi-padded), and 142 `CHBSortedList<T, C>::find`
+  instances by `tools/gensortedlist.py` (comparator copy or empty comparator, count, `at(0)` when not empty, lower
+  bound).
