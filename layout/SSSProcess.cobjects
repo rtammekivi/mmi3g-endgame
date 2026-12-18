@@ -192,6 +192,7 @@
 080b3a30 src/SSSProcess/srec/Srec_009.c
 080b5230 src/SSSProcess/srec/Srec_013.c
 080b5cc4 src/SSSProcess/srec/Srec_019.c
+080b5d18 src/SSSProcess/srec/Srec_020.c
 080b688c src/SSSProcess/srec/Srec_022.c
 080b6b00 src/SSSProcess/srec/Srec_026.c
 080b7958 src/SSSProcess/srec/Srec_031.c
@@ -234,6 +235,7 @@
 080c1610 src/SSSProcess/srec/Srec_130.c
 080c18cc src/SSSProcess/srec/Srec_132.c
 080c3cb8 src/SSSProcess/srec/Srec_137.c
+080c3fa8 src/SSSProcess/srec/Srec_138.c
 080c61a0 src/SSSProcess/srec/Srec_142.c
 080c6284 src/SSSProcess/srec/Srec_143.c
 080c738c src/SSSProcess/srec/Srec_147.c
