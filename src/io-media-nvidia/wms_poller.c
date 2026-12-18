@@ -75,6 +75,7 @@ void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
 void a2dp_phone_plays(void);
+void a2dp_position_jump(void);
 void a2dp_status_wake(void);
 void wms_rate_wake(void);
 int sprintf(char *s, const char *fmt, ...);
@@ -117,8 +118,12 @@ static void position(struct wms *h)
     int tp[2];
     char line[64];
     int r;
+    int had;
+    int old;
 
     pthread_mutex_lock(&h->priv->mutex);
+    had = h->priv->dur > 0;
+    old = h->priv->media == 1 ? h->priv->base + mono_ms() : h->priv->pos;
     r = wms_dcmd(h->priv, 0x4008056e, tp, 8);
     if (r == 0) {
         h->priv->pos = tp[0];
@@ -127,9 +132,11 @@ static void position(struct wms *h)
     } else
         h->priv->dur = 0;
     pthread_mutex_unlock(&h->priv->mutex);
-    if (r == 0)
+    if (r == 0) {
+        if (had && tp[0] >= 0 && (tp[0] + 1000 < old || (tp[0] == 0 && old > 0)))
+            a2dp_position_jump();
         iom_dbg_line(line, sprintf(line, "pos event %d %d\n", tp[0], tp[1]));
-    else
+    } else
         iom_dbg_line(line, sprintf(line, "pos event r=%d\n", r));
 }
 

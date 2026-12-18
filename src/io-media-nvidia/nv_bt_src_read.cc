@@ -152,6 +152,7 @@ void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
 extern "C" int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len);
 extern "C" int a2dp_count_rd(unsigned len);
 extern "C" void a2dp_read_begin(void);
+extern "C" void a2dp_cushion_abort(void);
 extern "C" void iom_dbg_line(const char *line, int len);
 
 extern "C" void nv_bt_src_stop_begin(void *dev)
@@ -161,6 +162,7 @@ extern "C" void nv_bt_src_stop_begin(void *dev)
         return;
     bt_stop_src = dev;
     __asm__ volatile("" ::: "memory");
+    a2dp_cushion_abort();
     if (s->file.fp && s->file.fp->handle >= 0) {
         iom_dbg_line("bt src stop read\n", 17);
         devctl(s->file.fp->handle, 0x5fc, 0, 0, 0);
@@ -244,8 +246,11 @@ bool nv_bt_src_read(NvBtSrc *s)
         goto out;
     }
     if (s->ptr->len != 0) {
-        if (a2dp_count_rd(s->ptr->len))
+        if (a2dp_count_rd(s->ptr->len) || bt_stop_src == s) {
             s->ptr.release();
+            if (bt_stop_src == s)
+                return false;
+        }
         ret = true;
         goto out;
     }

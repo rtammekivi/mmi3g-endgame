@@ -27,7 +27,6 @@ enum { CUSHION_MS = 250, SKIP_MS = 600 };
 
 int sprintf(char *s, const char *fmt, ...);
 int clock_gettime(int clock, struct timespec *ts);
-unsigned delay(unsigned ms);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int pthread_cond_signal(void *c);
@@ -47,6 +46,7 @@ static struct {
     long discard_ms;
     int discard_bytes;
     int cushion;
+    unsigned cushion_abort;
     int primed;
     long begin_ms;
     int rd_bytes;
@@ -66,6 +66,11 @@ static struct {
     int count;
     unsigned owner;
 } rate_cond __attribute__((section(".newdata"))) = { -5, 0xffffffff };
+
+static struct {
+    int count;
+    unsigned owner;
+} cushion_cond __attribute__((section(".newdata"))) = { -5, 0xffffffff };
 
 static unsigned rate_gen;
 
@@ -144,10 +149,34 @@ int a2dp_count_rd(unsigned len)
         return 1;
     }
     if (dry || fl.cushion) {
+        unsigned abort_gen;
+        long end;
+        int aborted;
+
         iom_dbg_line(line, sprintf(line, "cushion %dms before %u bytes, %s\n", CUSHION_MS, len,
                                    fl.cushion ? "after a flush" : "the source was dry"));
+        pthread_mutex_lock(&fl_lock);
         fl.cushion = 0;
-        delay(CUSHION_MS);
+        abort_gen = fl.cushion_abort;
+        end = now_ms() + CUSHION_MS;
+        while (fl.cushion_abort == abort_gen && !fl.discard) {
+            long rem = end - now_ms();
+            unsigned long long ns;
+
+            if (rem <= 0)
+                break;
+            ns = (unsigned long long)rem * 1000000ULL;
+            TimerTimeout(2, 0x4000, 0, &ns, 0);
+            if (pthread_cond_wait(&cushion_cond, &fl_lock) == 260)
+                break;
+        }
+        aborted = fl.cushion_abort != abort_gen || fl.discard != 0;
+        pthread_mutex_unlock(&fl_lock);
+        if (aborted) {
+            iom_dbg_line(line, sprintf(line, "cushion aborted, %u bytes dropped\n", len));
+            fl.rd_ms = now_ms();
+            return 1;
+        }
     }
     fl.primed = 1;
     fl.rd_ms = now_ms();
@@ -188,6 +217,8 @@ void a2dp_flush_request(struct a2dp *c, int reason)
     fl.req_ms = now_ms();
     fl.req = reason;
     fl.gen++;
+    fl.cushion_abort++;
+    pthread_cond_broadcast(&cushion_cond);
     wake(c);
     pthread_mutex_unlock(&fl_lock);
     iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d discard=%d\n", reason_name(reason), c != 0,
@@ -293,6 +324,20 @@ void a2dp_phone_plays(void)
         a2dp_flush_request(0, TRACK);
 }
 
+void a2dp_position_jump(void)
+{
+    if (fl.discard == SKIPPING)
+        discard_end("the device jumped back");
+}
+
+void a2dp_cushion_abort(void)
+{
+    pthread_mutex_lock(&fl_lock);
+    fl.cushion_abort++;
+    pthread_cond_broadcast(&cushion_cond);
+    pthread_mutex_unlock(&fl_lock);
+}
+
 void a2dp_flush_run(struct a2dp *c)
 {
     char line[128];
@@ -345,7 +390,9 @@ void a2dp_flush_end(struct a2dp *c)
         fl.rd_ms = 0;
         fl.discard = 0;
         fl.cushion = 0;
+        fl.cushion_abort++;
         fl.primed = 0;
+        pthread_cond_broadcast(&cushion_cond);
     }
     pthread_mutex_unlock(&fl_lock);
 }
