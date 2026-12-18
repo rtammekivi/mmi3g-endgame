@@ -4897,6 +4897,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
   a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
   differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
+  virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
+  in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local
+  assigned per case (one 4-byte frame slot; casts in the call give a slot each); the case bodies follow the source
+  order, which need not be numeric (srv_drivehandler `CSPLoaderControlClientBase.cc`).
 - **HB sorted lists** (`CHBSortedList<T, C>`: `hbLowerBound`, `find`, `indexOf`, `insert`; `CHBMap::indexOfKey` building
   a `T(key, 0)` temporary) port from MMI3GApplication's `bt/CBTSortedList.cc`. A `find` without the `CHBCompare`
   copy constructor call (still `add #-4,r15` for the local) is a comparator without a declared copy constructor;
