@@ -35,9 +35,13 @@ class Skip(Exception):
     pass
 
 
+SEQ = itertools.count()
+
+
 class X:
     def __init__(self, s, base=None, k=0, mem=False, kval=None):
         self.s, self.base, self.k, self.mem, self.kval = s, base, k, mem, kval
+        self.seq = next(SEQ)
 
 
 def K(v):
@@ -56,6 +60,7 @@ class Lift:
         self.written = set()
         self.lines = []
         self.temps = 0
+        self.fps = 0
         self.decl = set()
         self.T = None
         self.ncall = 0
@@ -83,6 +88,10 @@ class Lift:
             raise Skip('fp write')
         if x.kval is not None and not hasattr(x, 'org'):
             x.org = (self.curblk, len(self.lines))
+        if x.mem:
+            for y in self.regs.values():
+                if y.mem and y.s in x.s:
+                    x.seq = min(x.seq, y.seq)
         self.regs[r] = x
         self.written.add(r)
         if r in ('r4', 'r5', 'r6', 'r7'):
@@ -116,11 +125,13 @@ class Lift:
         return 'F(%s, %d, %s)' % (b.s, k, TY[w])
 
     def flush(self):
-        for r, x in list(self.regs.items()):
-            if x.mem:
+        self.flushed = {}
+        for r, x in sorted(self.regs.items(), key=lambda z: (z[1].seq if getattr(self, 'loadorder', False) else 0)):
+            if x.mem and r != 'T':
                 self.temps += 1
                 t = 't%d' % self.temps
                 self.decl.add(t)
+                self.flushed[x.s] = t
                 self.lines.append('%s = %s;' % (t, x.s))
                 for r2, x2 in list(self.regs.items()):
                     if x2 is x:
@@ -149,6 +160,10 @@ class Lift:
         if name.startswith('FUN_'):
             self.decl.add('fn:' + name)
         c = '%s(%s)' % (name, ', '.join(args))
+        if not tail and self.nosib(ad) and not name.startswith('(('):
+            self.fps += 1
+            self.decl.add('fp%d' % self.fps)
+            c = '(fp%d = %s)(%s)' % (self.fps, name, ', '.join(args))
         if tail:
             if self.rettype == 'void':
                 self.lines.append('%s;' % c)
@@ -160,10 +175,17 @@ class Lift:
         t = 't%d' % self.temps
         self.decl.add(t)
         self.lines.append('%s = %s;' % (t, c))
-        for r in ('r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'):
+        for r in ('r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'T'):
             self.regs.pop(r, None)
             self.written.add(r)
+        self.T = None
         self.regs['r0'] = X(t)
+
+    def nosib(self, ad):
+        k = next(i for i, x in enumerate(self.ins) if x[0] == ad) + 2
+        while k < len(self.ins) and self.isnop(k):
+            k += 1
+        return k < len(self.ins) and self.ins[k][1] == 'rts'
 
     def step(self, mn, ops, v, ad):
         R = self.rd
@@ -235,6 +257,13 @@ class Lift:
                 return
             if ops[1] in ('r15', 'r14'):
                 raise Skip('frame')
+            if getattr(self, 'addrtemp', False) and abs(int(ops[0][1:])) > 60 and R(ops[1]).kval is None:
+                self.temps += 1
+                t = 't%d' % self.temps
+                self.decl.add(t)
+                self.lines.append('%s = %s;' % (t, self.add(R(ops[1]), int(ops[0][1:])).s))
+                self.wr(ops[1], X(t))
+                return
             self.wr(ops[1], self.add(R(ops[1]), int(ops[0][1:])))
         elif mn in ('add', 'sub', 'and', 'or', 'xor') and not ops[0].startswith('#'):
             x, y = R(ops[1]), R(ops[0])
@@ -287,6 +316,26 @@ class Lift:
             x = self.add(R(ops[0]), -1)
             self.wr(ops[0], x)
             self.T = '(%s == 0)' % x.s
+        elif mn in ('shld', 'shad'):
+            c, x = R(ops[0]), R(ops[1])
+            u = '(unsigned)' if mn == 'shld' else ''
+            if c.kval is not None:
+                e = '(%s << %d)' % (x.s, c.kval) if c.kval >= 0 else '(%s%s >> %d)' % (u, x.s, -c.kval)
+            elif c.s.startswith('-'):
+                e = '(%s%s >> %s)' % (u, x.s, c.s[1:])
+            else:
+                e = '(%s << %s)' % (x.s, c.s)
+            self.wr(ops[1], X(e, mem=x.mem or c.mem))
+        elif mn == 'negc':
+            if self.T is None:
+                raise Skip('negc')
+            x = R(ops[0])
+            e = '!%s' % self.T if x.kval == -1 else '(-%s - %s)' % (x.s, self.T)
+            self.wr(ops[1], X(e, mem=True))
+        elif mn == 'subc' and ops[0] == ops[1]:
+            if self.T is None:
+                raise Skip('subc')
+            self.wr(ops[1], X('-%s' % self.T, mem=True))
         elif mn == 'mul.l':
             self.macl = X('(%s * %s)' % (R(ops[1]).s, R(ops[0]).s), mem=True)
         elif mn == 'sts' and ops[0] == 'macl':
@@ -355,8 +404,14 @@ class Lift:
         self.out = [None] * len(self.blocks)
         self.ncall = 0
 
+        npred = {}
+        for n_ in succ:
+            for m_ in succ[n_]:
+                npred[m_] = npred.get(m_, 0) + 1
+
         def edge(n, e, tg):
-            self.flush()
+            if not (getattr(self, 'lazy', False) and npred.get(tg) == 1 and rpo[tg] > rpo[n]):
+                self.flush()
             if rpo[tg] <= rpo[n]:
                 asg = []
                 for r, t in sorted(self.lhdr[tg].items()):
@@ -379,11 +434,15 @@ class Lift:
                 ps = preds[n]
                 self.regs = self.merge(ps)
                 self.T = ps[0][3] if all(p[3] == ps[0][3] for p in ps) else None
+                if self.T is None and 'T' in self.regs:
+                    self.T = self.regs['T'].s
             if n in hdr:
                 if n == 0:
                     raise Skip('loop at entry')
                 self.T = None
                 lv = {}
+                if not self.needs_t(n):
+                    self.regs.pop('T', None)
                 for r, x in sorted(self.regs.items()):
                     if r in ('r14', 'r15'):
                         continue
@@ -395,6 +454,8 @@ class Lift:
                     lv[r] = t
                     self.regs[r] = X(t)
                 self.lhdr[n] = lv
+                if 'T' in lv:
+                    self.T = lv['T']
             k = st
             term = None
             while k < en:
@@ -409,6 +470,8 @@ class Lift:
                         if k + 1 < len(ins) and not self.isnop(k + 1):
                             d = ins[k + 1]
                             self.step(d[1], d[2], d[3], d[0])
+                            if self.T is not None and mn not in ('jsr', 'jmp'):
+                                self.regs['T'] = X(self.T)
                     if mn == 'jsr':
                         self.call(self.rd(ops[0][1:]), False, ad)
                         k += 2
@@ -435,10 +498,15 @@ class Lift:
                             if self.T is None:
                                 raise Skip('no T')
                             c = self.T if mn.startswith('bt') else '!' + self.T
-                            edge(n, 1, tg)
+                            if getattr(self, 'dowhile', False) and rpo[tg] <= rpo[n]:
+                                c = self.backjump(tg, mn)
+                            else:
+                                edge(n, 1, tg)
                             term = ('cj', c, tg)
                     break
                 self.step(mn, ops, v, ad)
+                if self.T is not None:
+                    self.regs['T'] = X(self.T)
                 k += 1
             if term is None or term[0] == 'cj':
                 if n + 1 >= len(self.blocks):
@@ -449,8 +517,50 @@ class Lift:
             raise Skip('arity')
         return max(self.read) + 1 if self.read else 0
 
+    def backjump(self, tg, mn):
+        asg = [(t, self.regs[r].s) for r, t in sorted(self.lhdr[tg].items())
+               if r in self.regs and r != 'T' and self.regs[r].s != t]
+        c = self.T
+        if asg:
+            self.regs.pop('T', None)
+            self.flush()
+            for x, t in sorted(self.flushed.items(), key=lambda z: -len(z[0])):
+                c = c.replace(x, t)
+            if 'F(' in c or any(re.search(r'\b%s\b' % t, c) for t, _ in asg):
+                self.temps += 1
+                tc = 't%d' % self.temps
+                self.decl.add(tc)
+                self.lines.append('%s = %s;' % (tc, c))
+                c = tc
+            self.T = c
+            for k2, (t, x) in enumerate(asg):
+                if any(re.search(r'\b%s\b' % t0, x) for t0, _ in asg[:k2]):
+                    raise Skip('parallel')
+            self.lines += ['%s = %s;' % a for a in asg]
+            m = dict((x, t) for t, x in asg)
+            for r, v in list(self.regs.items()):
+                if v.s in m:
+                    self.regs[r] = X(m[v.s])
+                elif any(re.search(r'\b%s\b' % t, v.s) for t, _ in asg):
+                    raise Skip('dowhile live')
+            self.regs['T'] = X(c)
+        return c if mn.startswith('bt') else '!' + c
+
+    def needs_t(self, n):
+        st, en = self.blocks[n]
+        for k in range(st, en):
+            mn = self.ins[k][1]
+            if mn in ('bt', 'bf', 'bt.s', 'bf.s', 'movt', 'negc', 'subc'):
+                return True
+            if mn == 'tst' or mn == 'dt' or mn.startswith('cmp/') or mn in ('jsr', 'jmp', 'rts', 'bra'):
+                return False
+        return False
+
     def merge(self, ps):
         regs = {}
+        if not self.needs_t(self.curblk):
+            for p in ps:
+                p[2].pop('T', None)
         for r in ps[0][2]:
             xs = [p[2].get(r) for p in ps]
             if any(x is None for x in xs):
@@ -505,15 +615,28 @@ class Lift:
             out += ['    ' + l for l in self.edge.get((n, 0), [])]
         return out
 
+    def ptrok(self, i, used):
+        a = 'a%d' % i
+        for m in re.finditer(r'\b%s\b' % a, used):
+            pre = used[:m.start()].rstrip()[-2:]
+            post = used[m.end():].lstrip()[:2]
+            if (pre and pre[-1] in '*&|^~/%-') or pre in ('<<', '>>') or (post and post[0] in '*&|^/%') or post in ('<<', '>>'):
+                return False
+            if re.match(r'\+ \(?a\d\b', used[m.end():].lstrip()) or re.search(r'\ba\d\)? \+ $', used[:m.start()]):
+                return False
+        return True
+
     def text(self, name, nparam, label=None):
-        params = ', '.join('int a%d' % i for i in range(nparam)) or 'void'
-        head = '%s %s(%s)' % (self.rettype, name, params)
         lines = self.body()
+        used = '\n'.join(lines)
+        params = ', '.join(('void *a%d' if getattr(self, 'ptrp', False) and self.ptrok(i, used) else 'int a%d') % i
+                           for i in range(nparam)) or 'void'
+        head = '%s %s(%s)' % (self.rettype, name, params)
         if lines and lines[-1].strip() == 'return;':
             lines.pop()
         if lines and lines[-1].endswith(':'):
             lines.append('    ;')
-        call = re.compile(r'FUN_[0-9a-f]{8}(_v)?\(|\(\*\)\(\)')
+        call = re.compile(r'FUN_[0-9a-f]{8}(_v)?\)?\(|\(\*\)\(\)')
         while True:
             used = '\n'.join(lines)
             drop = None
@@ -540,6 +663,9 @@ class Lift:
                 if m:
                     self.vused.add(m.group(2))
                     lines[k] = '%s%s_v(%s);' % m.groups()
+                m = re.match(r'(\s*)(\(fp\d+ = FUN_[0-9a-f]{8}\))\((.*)\);$', l)
+                if m:
+                    lines[k] = '%s((void (*)())%s)(%s);' % m.groups()
         lines = [l for l in lines if not (l.rstrip().endswith(';') and ' = ' not in l and not call.search(l) and
                                           not re.match(r'\s*(return|goto|;)', l))]
         nl = []
@@ -559,6 +685,8 @@ class Lift:
                 temps.remove(t)
         body = ['    int fr[%d];' % (self.frame // 4)] if self.frame else []
         body += ['    int %s;' % ', '.join(temps)] if temps else []
+        fps = sorted(d for d in self.decl if re.match(r'fp\d+$', d))
+        body += ['    int %s;' % ', '.join('(*%s)()' % f for f in fps)] if fps else []
         proto = head + (' __asm__("%s");' % label if label else ';')
         return proto, head + '\n{\n' + '\n'.join(body + lines) + '\n}\n'
 
@@ -610,28 +738,42 @@ def variants(a):
         if mn in ('jsr', 'jmp'):
             fn = regs.get(ops[0][1:], '')
             calls.append(nparams(fn[4:]) if fn.startswith('FUN_') else None)
-    if len(calls) > 3:
+    if len(calls) > 12:
         return
-    order = [sorted(range(5), key=lambda k: (abs(k - h), k)) if h is not None else ['n', 0, 1, 2, 3, 4] for h in calls]
+    order = [list(dict.fromkeys([h, 'n'])) if h is not None else ['n'] for h in calls]
+    if len(calls) <= 3:
+        ars = list(itertools.product(*order))
+    else:
+        base = [o[0] for o in order]
+        ars = [tuple(base), tuple('n' for _ in calls)]
+        for i, o in enumerate(order):
+            for alt in o[1:3]:
+                ars.append(tuple(base[:i] + [alt] + base[i + 1:]))
+        ars = list(dict.fromkeys(ars))
     seen = set()
-    for ar in itertools.product(*order):
-        for rt, org in itertools.product(('void', 'int'), (False, True)):
+    big = [False, True] if any(mn == 'add' and o0lift.fix_ops(ops)[0].startswith('#') and
+                               abs(int(o0lift.fix_ops(ops)[0][1:])) > 60 for _, mn, ops, _ in ins) else [False]
+    at_ = dict((x[0], k) for k, x in enumerate(ins))
+    br = [(k, at_.get(int(o0lift.fix_ops(ops)[0], 16))) for k, (_, mn, ops, _) in enumerate(ins) if mn in BR]
+    dws = [False, True] if any(t is not None and t <= k for k, t in br) else [False]
+    lzs = [False, True] if any(ins[k][1] != 'bra' for k, _ in br) else [False]
+    for ar in ars:
+        for rt, org, lazy, dw, at in itertools.product(('void', 'int'), (False, True), lzs, dws, big):
             try:
                 L = Lift(a, ar, rt)
-                L.origin = org
+                L.origin, L.lazy, L.dowhile, L.loadorder, L.addrtemp = org, lazy, dw, lazy, at
                 n = L.run()
             except (Skip, KeyError, ValueError, IndexError) as e:
                 WHY[a] = '%s: %s' % (type(e).__name__, e)
                 continue
-            for vc, ho in ((False, False), (True, False), (False, True), (True, True)):
+            for vc, ho, pp in itertools.product((False, True), (False, True), (False, True)):
                 L2 = copy.copy(L)
-                L2.vcall, L2.hoist = vc, ho
-                t = L2.text('f', 0)
+                L2.vcall, L2.hoist, L2.ptrp = vc, ho, pp
+                t = L2.text('f', n)
                 if t in seen:
                     continue
                 seen.add(t)
-                for np_ in range(n, 5):
-                    yield L2, np_
+                yield L2, n
 
 
 def main():
@@ -645,6 +787,7 @@ def main():
     addrs = a.addr
     found = {}
     first = {}
+    best = {}
     chunk, src = [], {}
     k = 0
 
@@ -664,6 +807,9 @@ def main():
             return
         for name, (diff, size, want, okl) in res.items():
             ad = name[4:12]
+            if ad not in best or diff + (0 if okl else 1000) < best[ad][0]:
+                best[ad] = (diff + (0 if okl else 1000), name)
+            src[name] = src[name][:3] + (size, want)
             if diff == 0 and okl and (ad not in found or src[name][2] < found[ad][2]):
                 found[ad] = src[name]
 
@@ -689,9 +835,10 @@ def main():
     flush()
     for ad in addrs:
         if ad not in found:
-            print('miss %s %s' % (ad, WHY.get(ad, 'differs')), file=sys.stderr)
+            print('miss %s %s%s' % (ad, WHY.get(ad, 'differs'), ' best %d' % best[ad][0] if ad in best else ''),
+                  file=sys.stderr)
             if a.diff and ad in first:
-                L, n = first[ad]
+                L, n = src[best[ad][1]][:2] if ad in best else first[ad]
                 p, t = L.text('f_' + ad, n, 'FUN_' + ad)
                 os.makedirs(a.diff, exist_ok=True)
                 open('%s/%s.c' % (a.diff, ad), 'w').write(HEAD + '\n'.join(L.decls()) + '\n' + p + '\n' + t)
@@ -705,7 +852,9 @@ def main():
 
 
 def write(found, outdir, topics):
-    starts = funcheck.binary('SSSProcess').starts
+    os.makedirs(outdir, exist_ok=True)
+    b = funcheck.binary('SSSProcess')
+    starts = b.starts
     idx = {s_: i for i, s_ in enumerate(starts)}
     cob = sorted((int(l.split()[0], 16), os.path.basename(l.split()[1])[:-2])
                  for l in open('layout/SSSProcess.cobjects') if l[:1] != '#' and l.strip())
@@ -717,7 +866,8 @@ def write(found, outdir, topics):
         return cob[k][1].split('_')[0]
     runs, cur = [], []
     for ad in sorted(found):
-        if cur and idx[int(cur[-1], 16)] == idx[int(ad, 16)] - 1 and topic(ad) == topic(cur[-1]):
+        if cur and idx[int(cur[-1], 16)] == idx[int(ad, 16)] - 1 and topic(ad) == topic(cur[-1]) and \
+                found[cur[-1]][3] == found[cur[-1]][4]:
             cur.append(ad)
         else:
             if cur:
@@ -754,7 +904,10 @@ def write(found, outdir, topics):
             raise SystemExit('name taken: ' + names[run[0]])
         decl = sorted(set(d for ad in run for d in found[ad][0].decls() if d.split()[-1].rstrip('();[]') not in
                           ['FUN_' + x for x in run]))
-        txt = '/* asmtree-cflags: %s */\n#define F(p, o, t) (*(t *)((char *)(p) + (o)))\n' % FLAGS
+        size, want = found[run[-1]][3:5]
+        fo = b.off(int(run[-1], 16)) + size
+        nopad = ' -nopad' if size + 2 == want and b.data[fo:fo + 2] == b'\0\0' else ''
+        txt = '/* asmtree-cflags: %s%s */\n#define F(p, o, t) (*(t *)((char *)(p) + (o)))\n' % (FLAGS, nopad)
         if decl:
             txt += '\n' + '\n'.join(decl) + '\n'
         texts = [found[ad][0].text(names[ad], found[ad][1], 'FUN_' + ad) for ad in run]

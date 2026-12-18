@@ -21,34 +21,32 @@ struct CGpsHolder {
 
 void CGpsCheck::Init()
 {
-    register int m1 __asm__ ("r9") = -1;
     memset(m204, 0, sizeof(m204));
-    ((CGpsHolder *)this)->m228 = m1;
+    ((CGpsHolder *)this)->m228 = -1;
     memset(&mGps, 0, sizeof(mGps));
-    register int zero __asm__ ("r1") = 0;
-    m1c4 = zero;
-    m1cc = zero;
-    mHeightCount = zero;
-    mJumpTime = zero;
-    mGps.m_x0 = m1;
-    mValid = zero;
-    mCount = zero;
-    mUsed = zero;
-    mNew = zero;
-    mJumpEndTime = zero;
+    m1c4 = 0;
+    m1cc = 0;
+    mHeightCount = 0;
+    mJumpTime = 0;
+    mGps.m_x0 = -1;
+    mValid = 0;
+    mCount = 0;
+    mUsed = 0;
+    mNew = 0;
+    mJumpEndTime = 0;
     mLastHeight = -250000;
-    mJumps = zero;
-    mJumpHeight = zero;
-    mJumpEnd = zero;
-    m1f4 = zero;
-    m1f8 = zero;
-    m1fc = zero;
-    m200 = zero;
-    m23c = zero;
-    m240 = zero;
-    m244 = zero;
-    m248 = zero;
-    m24c = zero;
+    mJumps = 0;
+    mJumpHeight = 0;
+    mJumpEnd = 0;
+    m1f4 = 0;
+    m1f8 = 0;
+    m1fc = 0;
+    m200 = 0;
+    m23c = 0;
+    m240 = 0;
+    m244 = 0;
+    m248 = 0;
+    m24c = 0;
 }
 
 

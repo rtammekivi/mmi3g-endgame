@@ -697,19 +697,23 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
-- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 50 of 80 and 32 of 52
-  with the zeros from `register int zero __asm__ ("r1")` (declared after the two `memset`s; r6 in `Reset`) and the
-  -1 pinned to r9. Init: left is scheduling, the original loads `#56` before the 0x204 offset and stores
-  `m204[9] = -1` in the second `memset`'s delay slot. Reset: the original keeps `this + 64` in r7 for the five
-  `long` zeros and `m_x2c` where ours continues the `add #n` chain; a `GpsPos` overlay struct (32) and an
-  asm-laundered base pointer (43, 46) tried.
+- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 32 of 52;
+  the original stores every zero, `short` and `long`, from one register. Reset takes it from `register int zero
+  __asm__ ("r6") = 0;` (45 before); left is the original keeping `this + 64` in r7 for the five `long` zeros and
+  `m_x2c` where ours continues the `add #n` chain (a `GpsPos` overlay struct gives the same, an asm-laundered base
+  43). Init keeps a second zero for the `short` members and rotates the memset, base and -1 registers by one; a
+  zero pinned to r1 after the `memset`s and the -1 to r9 put those right but cost 50 (the original loads `#56`
+  before the 0x204 offset and stores `m204[9] = -1` in the second `memset`'s delay slot). A shared `int z`,
+  assignment chains in both orders and moving the `-1` store tried.
 - `GyroKalman::HeadingDeg` (0x806f40c, draft `src/ndr/park/GyroKalman.cc`): 13 of 52 with the gps test through an
   inline `UseGps()` and `d = 90 - d` after the branch; the original reloads `__fpscr_values` for the mode restore
   where ours reuses the pointer (`add #-4`/`add #4`). A `Compass()` helper and negated forms tried.
   `CWScaleCalib::Init` (0x8074358) 55 of 88: the original stores the scale through the `mQuality` address minus 8
   and reloads it for `fabsf`, ours passes the stored value (a local and the direct form tried). `CWScaleCalib::Set`
-  (0x8074e5c) 53 of 120 with `int ok = (v > 0.0f) & (q >= 1 && q <= 10)`; the original builds the range flag with
-  `subc`/`not`, ours with `cmp/hs`/`movt`, and stores the fields in another order.
+  (0x8074e5c) 49 of 120 with `int ok = (v > 0.0f) & (q >= 1 && q <= 10)` and the stores in the order `mWScale`,
+  `mVar2`, `mQuality`, `mVar`; the original builds the range flag first, with `cmp/hi; subc; not` (`-(x <= 9)`),
+  ours with `cmp/hs`/`movt`. The range test written first gives the original's order but still `movt` (86); `!`,
+  `== 0`, `^ 1`, `-(...)`, `!= 0` and `if (...) ok = 0;`/`r = 0` store-flag forms tried (86-119).
   `CAccum::Add` (0x8074158, a float accumulator returned by value): 23 of 46, the original copies `*this` out with
   `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
   `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
@@ -814,10 +818,12 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `m36c` gives 92. `GyroKalman::Print` (0x8075004, same draft, the `SOP CPGYRO3` dump with 13 varargs): 187 of 228; the
   original computes the heading before lat/lon, switches `fpscr` around each conversion and jumps over the body
   with `bra` (its body is out of `bf` range) where ours returns inline; argument locals make it worse.
-- `GyroKalman::CheckGScale` (0x8076f2c, draft `src/ndr/park/GyroKalman.cc`): 24 of 144 with `register float *scale __asm__ ("r11") = &m39c;` declared before
-  `c` and `&c->mVar` pinned to r9. Left: the original loads `*init` before `*scale` for the `fabsf` and keeps the
-  `mSigma` pointer in r2 and the `mReset` byte in r3 (ours r3/r2). `-(*init - *scale)`, `-*init + *scale`, a
-  `float *sigma` local (124) and a pinned `mReset` read (60) tried.
+- `GyroKalman::CheckGScale` (0x8076f2c, draft `src/ndr/park/GyroKalman.cc`): 20 of 144 with `float *init =
+  &c->mVar`; the original holds `&mVar` in r9 and `&m39c` in r11, ours the other way. Plain member access, a
+  `CWScaleCalib` inline `Outside(v)`, a `float *scale` local in either declaration order, `else`/early-return arms
+  and a `d` local tried. Pinning both pointers (`register float *scale __asm__ ("r11")` before `c`, `init` in r9)
+  puts them right but gives 24: the original then loads `*init` before `*scale` and keeps the `mSigma` pointer in
+  r2 and the `mReset` byte in r3 (ours r3/r2).
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
