@@ -70,3 +70,5 @@ split src/srv_drivehandler/CSPLoaderControlClientBase.cc
 split src/srv_drivehandler/CSPLoaderControlProxy.cc
 split src/srv_drivehandler/CSPLoaderControlProxyNosib.cc
 split src/srv_drivehandler/CSGDriveHandlerClientBase.cc
+split src/srv_drivehandler/CSGDriveHandlerStub.cc
+split src/srv_drivehandler/CSGDriveHandlerImpl.cc
