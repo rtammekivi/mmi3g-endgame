@@ -228,6 +228,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   n = u == b; if (p | n)`). The constant register of an earlier `(u & e) == e` test reused by that later block's
   `u == e` (ours reloads the pool word) is the constant held in a local (`unsigned long e = 0x7f800000;`)
   (ndr `GyroKalman::CalibGps`).
+- **An argument left in its incoming register where ours loads the constant it was compared with** (`cmp/eq #-1`
+  on the parameter, then a call with no `mov #-1,r5`): pin the parameter at the top and test the pinned copy,
+  `register int f __asm__ ("r5") = fd; if (f == -1) fd = open(f, flags);`. Pinned inside the branch cse has already
+  replaced it by the constant; an empty `asm` on it keeps the register but moves the test behind the prologue
+  (ndr `CInGps::reopen`).
+- **A call address in a free low register where ours renames it into a callee-saved one**: call through
+  `register void (*m)(T *, float, float, int) __asm__ ("r6") = fn; m(this, a, b, 1);` with `fn` the member
+  function's own symbol declared as a free function; an empty `asm` on `m` moves the load behind the arguments.
+  The same function took `@(r0 = k, r5 = 0x1d8)` from `({ register int o __asm__ ("r5") = 0x1d8; *(int *)((char *)k
+  + o); })` and its shared `= 0`/`= 1` stores from pinned locals with an empty `asm` (ndr `GyroKalman::UpdateBias`).
 - **`bt` to one case, `bra` to another, the default inline**: `cmp/eq #4; bt; cmp/eq #5; bf; bra` with the default
   body falling through is a `switch` with `case 4`, `case 5` and `default`; the `if`/`else if` chain puts the
   default last and swaps the registers of the shared operands (ndr `GyroKalman::Correct`).

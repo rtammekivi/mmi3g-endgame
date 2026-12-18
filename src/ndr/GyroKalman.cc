@@ -794,3 +794,31 @@ void GyroKalman::CalibGps()
         }
     }
 }
+
+void gkMeasureBias(GyroKalman *k, float bias, float r, int force) __asm__("FUN_08077750");
+
+void GyroKalman::UpdateBias(short temp)
+{
+    if (temp == 0)
+        return;
+    CISGyroBiasKalman *k = &mBiasKalman;
+    if (k->SetTemp(temp) && mWheelOk != 0 && ({ register int o __asm__ ("r5") = 0x1d8; *(int *)((char *)k + o); }) != 0) {
+        if (mBiasReset != 0) {
+            if (gUseTempCalib != 0)
+                mBias = k->mBias;
+        } else if (gUseTempCalib != 0 && k->IsValid()) {
+            if (mWheelOk != 0) {
+                register void (*m)(GyroKalman *, float, float, int) __asm__ ("r6") = gkMeasureBias;
+                m(this, k->mBias, k->mP[0][0], 1);
+            } else {
+                mBias = k->mBias;
+                register int one __asm__ ("r9") = 1;
+                __asm__ ("" : "+r" (one));
+                mBiasUsed = one;
+            }
+        }
+    }
+    register int z __asm__ ("r4") = 0;
+    __asm__ ("" : "+r" (z));
+    mBiasReset = z;
+}
