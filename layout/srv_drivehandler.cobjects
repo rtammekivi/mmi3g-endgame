@@ -91,3 +91,4 @@ split src/srv_drivehandler/liftedGoto.cc
 split src/srv_drivehandler/liftedTwinsC.c
 split src/srv_drivehandler/hbTwins.cc
 split src/srv_drivehandler/hbTwinsNosib.cc
+split src/srv_drivehandler/driveNotifyRequest.cc

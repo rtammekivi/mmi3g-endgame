@@ -128,3 +128,23 @@ void f080715d0(char *self)
     *(int *)(self + 8) = 0;
     edtor080715d0(self + 12);
 }
+
+void edtor0806a790(char *) __asm__("FUN_0806a72c");
+void del0806a790(char *) __asm__("FUN_08055104");
+void f0806a790(char *self) __asm__("FUN_0806a790");
+void f0806a790(char *self)
+{
+    char *p = *(char **)(self + 8);
+    if (p) {
+        char *e = p + 16 * ((int *)(p + -64))[15];
+        for (;;) {
+            if (*(char **)(self + 8) == e)
+                break;
+            e -= 16;
+            edtor0806a790(e);
+        }
+        del0806a790(*(char **)(self + 8) -4);
+    }
+    *(int *)(self + 8) = 0;
+    edtor0806a790(self + 12);
+}
