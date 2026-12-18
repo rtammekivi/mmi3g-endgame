@@ -112,6 +112,7 @@ generated from the firmware file.
   `StarRecSCF_SetColumnDefinition` (`0x1470c`), `FUN_000122f0` (`0x122f0`), `FUN_00012794` (`0x12794`),
   `FUN_0001285c` (`0x1285c`), `FUN_00012618` (`0x12618`), `FUN_00012958` (`0x12958`), `FUN_00012c10` (`0x12c10`).
 - `StarRec_CC_GetControlValue` (`0x2a788`): 8 of 44 differ with `int x` set per case, case 2 `*v = h->w8; return 0;` and one `*v = x` after the switch: `x` ties to r4 (the handle) where the firmware loads into r1. A store per case gives r1 but merges case 2 into the shared store (27+ whatever case 2's place or form); `long`/`unsigned`/`volatile` x, an r1 pin and a `CCs *` local do not help.
+- SRC process (`FUN_00025124`, `0x25124`): 95 of 224 differ. The stack argument `count` is read in the firmware as `mov #64,r1; add r14,r1; mov.l @(12,r1)`, ours as `mov #76,r0; mov.l @(r0,r14)`, which shifts everything after it by a halfword; the tail schedules the `memcpy` arguments differently.
 - FIR dot products over a stored table (`0x25734`, `0x25780`, `0x257ca`, `0x25820`; the last two start with `mul.l r7,r6` one halfword before the prologue, `pos = (frac * step) >> 15`, and are what `src_create` stores as GOTOFF pointers): `FUN_00025734(short *x, FT *t, unsigned pos)` is 22 of 38 with `n = t->n`, `pos >>= 8`, `p = t->tab + pos`, `tab = t->tab`, `acc = 0` and `for (; pos < n; p = tab + pos) { int b = *p; int a = *x--; pos += 128; acc += (b * a) >> 8; }`: the accumulator lands in r0, which keeps `p` out of `@(r0,rn)` addressing as in the firmware (an `__asm__("r0")` pin on it does the same but costs a copy). Left is global allocation: the firmware puts `n` in r7, `tab` in r2 with the copy in r3, `0x80` in r5 and `-8` in r8; ours `n` r3, `p` r2, `0x80` r8, `-8` r5. Statement order, `n`/`pos` types and the multiply order do not move it.
 - `FUN_0001a21c` (Io get one character, `0x1a21c`): everything matches (size switch with the default block first, then cases 0, 2, 1) except the one-byte case, where the firmware keeps the pointer in r2 and the byte in r1 and ours swaps them (`*s->ptr++`, a pointer local and a value local all give ours).
 - `read_lex_header` (`0x27370`): untried; the same shape as `check_uio_ident` (four `free; return -1` tails ahead of
@@ -150,7 +151,7 @@ generated from the firmware file.
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
   data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
-  `FUN_0002480c`, `FUN_00025124`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
+  `FUN_0002480c`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
   the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
   `CC_ChannelAdd`, `CC_Init`, the two `*Processing`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`,
   `write_selected_IDs` and `check_uio_*`.
