@@ -519,6 +519,7 @@ export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object crc_wrap .text 00011e0c 00011e38
 object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
+object tef_get_header .text 00015a58 00015afc
 object tef_close .text 00015d74 00015e00
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
@@ -575,6 +576,7 @@ object io_fmt_get .text 0001aa38 0001aa90
 object io_fmt_sync .text 0001aa90 0001ab38
 object io_fmt_default .text 0001ab38 0001ab94
 object io_buf .text 0001ae9c 0001aef4
+object io_write .text 0001b33c 0001b71c
 object io_tell .text 0001c0ec 0001c134
 object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810
@@ -588,6 +590,7 @@ object io_fileinit .text 0001d094 0001d194
 object io_mem .text 0001d194 0001d2ac
 object io_mem_seek .text 0001d2ac 0001d308
 object io_mem_get .text 0001d308 0001d364
+object io_mem_init .text 0001d364 0001d45c
 object io_mem_close .text 0001d45c 0001d4ac
 object io_pipe .text 0001d4ac 0001d55c
 object io_stub .text 0001d55c 0001d5a4
@@ -603,7 +606,7 @@ object sml_openex .text 0001e238 0001e3e0
 object sml_close .text 0001e3e0 0001e46c
 object sml_wrap .text 0001e6d8 0001e9d8
 object sml_cols .text 0001e9d8 0001eac0
-object sml_hdr .text 0001f0c4 0001f1e4
+object sml_hdr .text 0001f048 0001f1e4
 object sml_info2 .text 0001f1e4 0001f344
 object sml_state .text 0001f640 0001f6a0
 object utf8_count .text 0001f8bc 0001f8f0
