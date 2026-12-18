@@ -2913,6 +2913,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register T *t __asm__ ("r4"); ... else if ((t = *pp) == NULL) ... else if (s = t, f(t->m) != 0)`, `s` after the
   call. An `asm` barrier on `t` instead gives the copy but cse rewrites the `r4` load to the copy (libscp_core
   `IS*_DeInit`, `CDChannel_Send*2Router`, five parked rounds).
+- **`ret` and a parameter copy swapped between two callee-saved registers**: when declaration orders, barriers and
+  `ret` placement do not move them, pin the parameter's copy to the original's register,
+  `register const char *n __asm__ ("r11") = name;`, and leave `ret` alone (pinning `ret` shifts everything). A plain
+  copy `const char *n = name; T *cc = c;` instead fixes only the order of the prologue moves (`mov r5,r9` before `mov
+  r4,r8`). libscp_core `ISCore_*`: five functions parked for the swap matched this way.
 - **Pointer reloaded after every narrow store**: a record pointer read from an `int` field (`(T *)ev->link`) that
   the original reloads before each `mov.w`/`mov.b` store through it, where ours keeps it in one register, means
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
