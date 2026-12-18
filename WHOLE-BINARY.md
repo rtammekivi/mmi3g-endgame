@@ -2285,7 +2285,9 @@ with `linkasm.py --align-units` aligns the unit section that starts on that boun
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
 for libraries linked at 0. An import whose name is a suffix of another shares its string and is missing from a
 `.dynstr` diff (dev-mv2trace's `wait` in `pthread_cond_wait`): compare `.dynsym` too. Units reach slog and libgcc
-through raw addresses, so under `--gc-sections` their globals need `-u` roots. Static constructors are
+through raw addresses, so under `--gc-sections` their globals need `-u` roots. A `-u` root enters ld's symbol hash
+first, so an exported name defined by a C object (`_Znaj`) must not be one: it moves ahead of an import in its
+bucket and swaps two `.dynsym` entries (dev-mv2trace keeps exports out of the C objects' roots). Static constructors are
 `.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
 Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
 (`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
