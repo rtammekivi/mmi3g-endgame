@@ -252,7 +252,10 @@ generated from the firmware file.
   assigned to `ret` before `if (rc != 0)` has every block; the original issues `mov #0,r9` ahead of `mov r4,r8` in the
   prologue and has the `pending = 0` store in the `bf.s` slot ahead of the `GCFStruct_Init` address load; ours puts the
   store after it (declaration order of `ret`/`rc`/`gcf` and the order of the `gcf = NULL` / `pending = 0` stores did not
-  move it).
+  move it). The send as a `static __inline__` helper with its own `ret` and `gcf` local (free on failure inside it), `int`
+  `value` fields, `d = s->disp;` ahead of the field stores and `if (s->pending == 1) { s->pending = 0; if (s->active == 1)
+  ret = helper(s); }` gets all but the prologue: 2 halfwords, `mov r4,r8` scheduled ahead of `mov #0,r9` (an
+  `__asm__ ("" : "+r" (ret))`, a `t = s` copy, `const` parameters and `ret = 0;` as a statement did not swap them).
 - `FUN_0000c0e0`, `FUN_0000c230` (hash list add/remove by name through `FUN_0000be80`/`FUN_0000beac`): not tried beyond
   reading; the removal has the `negc` chains of a `n != NULL && found == 0` loop with a carried `prev`.
 - `FUN_00024b04` (`0x24b04`, ring drain: `cb != NULL` calls `cb(slots[tail].pkg, arg)`, else `*out = slots[tail].pkg`, clears the slot, `FUN_00024ad0(p, &p->tail)`, repeats while `slots[tail].state == 2 && cb == NULL`): the loop body is identical; the guard (`p == NULL`, `out == NULL` needing `cb != NULL`, `out != NULL` needing `cb == NULL`, each failure `ret = 2`) differs. The original jumps from the `out != NULL` arm into the loop past its `mov.l @(4,r9),r3` (the header's load and test copied into the arm), ours puts `mov #2,r11` ahead of the failure join; a guard + `if (ret == 0)`, an else-if chain with `&&` and a nested form with `goto drain` all gave other orders.
