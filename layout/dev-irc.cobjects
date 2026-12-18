@@ -2,3 +2,4 @@
 split src/dev-irc/hb/CHBString.cc
 split src/dev-irc/hb/CHBFormatString.cc
 split src/dev-irc/hb/CHBTrace.cc
+split src/dev-irc/irc/GIrcLogs.cc

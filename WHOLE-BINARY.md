@@ -5506,6 +5506,14 @@ and its choices say what the source was.
   declared: specialize `assign`/`copy` inline where the original inlines them. A call the original keeps out of
   line though the header inlines it (`allocator<char>::allocate`) goes through an `__asm__`-named declaration of
   the exported symbol.
+- A class template instantiated for many element types (dev-irc's 38 `CGIrcLog<T>`/`CGIrcRingBuffer<T>` logs, 19
+  functions each) is one source: the template, one empty struct per type with only its size (`char m_data[N]`), its
+  constructor and its `static const` members declared, and `template class X<T>;` per type. The `asmtree-syms` line
+  maps each instance's mangled members, its `_ZTV` and the type's externals to their addresses; the C2/D2 copies the
+  explicit instantiation adds stay unnamed and `splitfuncs.py` drops them. Find the instances through a member
+  with a unique shape (a vtable slot returning `this + K`), then each role through the vtable slots and the callees
+  in their pools; the element size is the multiplier before `operator new[]`. Instance functions missing from
+  `bodies` (taken as data) get `F`/`R` lines with the length of the same role in another instance.
 - To emit one constructor clone of a template class (C1 only, no LSDA), instantiate a linkonce template that
   constructs it through a tagged placement `operator new` with no matching delete, and keep the clone with
   `-linkonce=<C1>=FUN_<addr>`; an explicit instantiation emits C2 too, and `<new>`'s placement new adds a cleanup
