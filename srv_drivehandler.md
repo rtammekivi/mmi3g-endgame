@@ -31,3 +31,15 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   `CSGDriveHandlerImpl.cc` with three ids and the virtuals one slot lower): the firmware keeps `this`/`msg`/kind in
   `r11`/`r12`/`r13`, gives the default `CHBProcess` temporary its own slot (`r14+36`, frame 60) and recomputes
   `r14+16` at each use; the twin's source shape caches it in `r13` and shares the slot (frame 56).
+- `FUN_08061400` (`CSPLoaderControlImpl::processEventSlotInfo`, slot loop between the two status loops of
+  `CSPLoaderControlImpl.cc`): the second loop and the `changed` store match with an inline `LoaderInfo
+  &getInfo()` on the status (`status.getInfo().slots[i] = lookup(si.status[i])`, the exit store reusing the loop's
+  `r12`). The first loop keeps `i` in `r8` unreduced (`shll2; add si; @(4,r1)`, `add #1` before the print); ours
+  either copies `i`/`i + 1` through `r2` (`for` with `i + 1`, `int i`, a `slot` local) or strength-reduces to
+  `@r10+` (`i++` before the print, `do`/`while`, `++i` argument, a `const int *` walk).
+- `FUN_08065554` (`CPollingThread` constructor: `CHBWorkerThread` base, `m_state(0)`, `m_frequency(cfg.frequency)`,
+  `m_wrapper(CPMldrWrapper::instance())`, `m_count(0)`, retries `1000 / f * 180` and `* 3` or 1000 and 5, a local
+  `MldrSettings` from the config passed to `configure`, then `reopen()`): the firmware computes `&cfg.mode` into `r11`
+  in the prologue and `this + 64` into `r7` only before the branch; ours hoists `this + 64` into `r11` and `&cfg.mode`
+  into `r12` (one more saved register). A `const unsigned char &` for the mode and a pointer local for the second
+  retry count change nothing.

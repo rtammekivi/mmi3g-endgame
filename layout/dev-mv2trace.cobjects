@@ -20,3 +20,7 @@ split src/dev-mv2trace/hb/hbListCopyInst.cc
 split src/dev-mv2trace/smallFunctions2.cc
 split src/dev-mv2trace/sleep.cc
 split src/dev-mv2trace/smallFunctions3.cc
+split src/dev-mv2trace/channelDtors.cc
+split src/dev-mv2trace/baseMemberCtors.cc
+split src/dev-mv2trace/hb/CHBSortedList.cc
+split src/dev-mv2trace/ownerClasses.cc

@@ -2161,3 +2161,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (`n26`), no-delay call chains (`n21`, `-fno-delayed-branch`), trace + `debug` of a `CHBString` returned by a
   virtual (`n22`), `new[]` plus `memset` init (`n23`, `-fno-optimize-sibling-calls`), flag setters and getter +
   vcall shapes (`n25`, `n27`-`n29`), a 20-byte guard local destroyed on both return paths (`n30`).
+
+## Round mmi-ctorexpr (branch-free constructors and destructors over the whole binary, `ctorexpr/`)
+
+- Matched (790): `tools/genctorexpr.py` run on every still-asm function with a call, in 10 parallel chunks
+  (`<seg0> <out.cc> addr...`, 40k candidates in under a minute). Among them the 37 view constructors of 94
+  instructions on the `08c59114` base (`base(self, mk(ctx()))`, then the header stores at 16, 20, 0xe8, 24, 28),
+  and 520 more of the 822 still-asm functions that call `08c59114`.
+- The lifter now follows the frame pointer set in a delay slot (spilled sub-object pointers), reads `this` fields,
+  passes a stack functor temporary (`vptr` stored in a frame slot, passed by reference, destroyed by `08077774`)
+  as `T()` with its destructor mapped in `asmtree-syms`, and retries each function with: store runs sorted by
+  offset, each adjacent pair of stores swapped, indexed stores (`@(r0,rN)`) through a laundered offset or a
+  `register int k __asm__("r0")`, `jsr @r0` callees declared `int`, repeated store constants in one local.
+- Left: 481 that lift but differ (register allocation of the store groups: a shared zero register set earlier, a
+  far base such as `this + 0xfc` reused for two stores, sub-object pointers kept in a callee-saved register across
+  the destructor calls) and 102 without a frame pointer, which all have the unmatched `add #-4,r15` around the
+  call (section "C objects").

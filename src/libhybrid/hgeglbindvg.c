@@ -1,8 +1,6 @@
 #include <string.h>
 #include "hgegli.h"
 
-extern int hgeglSurfaceVGMatch(HGEGLSurface *sf, int on, HGEGLState *s) __asm__("FUN_0002396c");
-
 int hgeglBindVG(void *vg, HGEGLSurface *sf, int on, HGEGLThread *t)
 {
     HGEGLState *s = t->state;
@@ -12,7 +10,7 @@ int hgeglBindVG(void *vg, HGEGLSurface *sf, int on, HGEGLThread *t)
         return 0;
     memset(buf, 0, 96);
     hgeglConfigGet(buf + 24, sf->config, s);
-    if (!hgeglSurfaceVGMatch(sf, on, s)) {
+    if (!hgeglSurfaceBuffers(sf, on, s)) {
         ((int (*)(void *, int *))s->vg->unk10)(vg, buf);
         return 0;
     }

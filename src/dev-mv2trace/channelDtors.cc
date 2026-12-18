@@ -1,0 +1,251 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZdlPv=0x08045790 _ZN9V0804ea10D2Ev=0x08047780 _ZN9V0804e9f0D2Ev=0x0804771c _ZTV9V0804e9b0=0x0804e9a8 _ZN9V0804e9b0D2Ev=0x08047648 _ZN9V0804e9b0D1Ev=0x08047688 _ZN9V0804e9b0D0Ev=0x080476c8 _ZThn4_N9V0804e9b0D1Ev=0x0804767c _ZThn4_N9V0804e9b0D0Ev=0x080476bc _ZTV9V0804e57c=0x0804e574 _ZN9V0804e57cD1Ev=0x08046d3c _ZN9V0804e57cD0Ev=0x08046d6c _ZThn4_N9V0804e57cD1Ev=0x08046d30 _ZThn4_N9V0804e57cD0Ev=0x08046d60 _ZN9V0804e57c2q5Ev=0x08043d64 _ZThn4_N9V0804e57c2q5Ev=0x08043d58 _ZN9V0804e57c2q2Ev=0x08043d80 _ZThn4_N9V0804e57c2q2Ev=0x08043d74 _ZN9V0804e57c2q3Ev=0x08043d9c _ZThn4_N9V0804e57c2q3Ev=0x08043d90 _ZN9R08046f585resetEv=0x08046f58 _ZN9R08046f58D1Ev=0x08046ebc _ZTV9V0804e93c=0x0804e934 _ZN9V0804e93cD2Ev=0x08046f80 _ZN9V0804e93cD1Ev=0x08046fdc _ZN9V0804e93cD0Ev=0x08047038 _ZThn4_N9V0804e93cD1Ev=0x08046fd0 _ZThn4_N9V0804e93cD0Ev=0x0804702c _ZN9V0804e93c2q2Ev=0x080471c8 _ZThn4_N9V0804e93c2q2Ev=0x080471bc _ZN9V0804e93c2q3Ev=0x080471e4 _ZThn4_N9V0804e93c2q3Ev=0x080471d8 _ZTV9V0804eb6c=0x0804eb64 _ZN9V0804eb6cD1Ev=0x080499b0 _ZN9V0804eb6cD0Ev=0x08049ac0 _ZThn4_N9V0804eb6cD1Ev=0x080499a4 _ZThn4_N9V0804eb6cD0Ev=0x08049ab4 _ZTV9V0804ed08=0x0804ed00 _ZN9V0804ed08D2Ev=0x0804bea8 _ZN9V0804ed08D1Ev=0x0804bed8 _ZN9V0804ed08D0Ev=0x0804bf08 _ZThn4_N9V0804ed08D1Ev=0x0804becc _ZThn4_N9V0804ed08D0Ev=0x0804befc _ZN9V0804ed082q2Ev=0x0804c010 _ZThn4_N9V0804ed082q2Ev=0x0804c004 _ZN9V0804ed082q3Ev=0x0804c02c _ZThn4_N9V0804ed082q3Ev=0x0804c020 _ZTV9V0804eb1c=0x0804eb14 _ZN9V0804eb1cD1Ev=0x080497c8 _ZN9V0804eb1cD0Ev=0x080497f8 _ZThn4_N9V0804eb1cD1Ev=0x080497bc _ZThn4_N9V0804eb1cD0Ev=0x080497ec _ZTV9V0804ec68=0x0804ec60 _ZN9V0804ec68D1Ev=0x0804aed8 _ZN9V0804ec68D0Ev=0x0804ae8c _ZThn4_N9V0804ec68D1Ev=0x0804aecc _ZThn4_N9V0804ec68D0Ev=0x0804ae80 _ZN9V0804ec685closeEv=0x0804ae30 _ZN9V0804ec682q2Ev=0x0804acf8 _ZThn4_N9V0804ec682q2Ev=0x0804acec _ZN9V0804e99cD2Ev=0x0804ce68 _ZTV9V0804e988=0x0804e980 _ZN9V0804e988D1Ev=0x08047508 _ZN9V0804e9b0C2Ev=0x08047614 _ZN9R08046f58C1EPv=0x08046e94 _ZN9V0804e93cC1Ei=0x08047414 _ZN9V0804e93cC2Ev=0x08047468 _ZN9V0804e93cC1Ev=0x080474b8 _ZN9T08049cd4C1Eci=0x08049cd4 _ZN9T08049cd4C1Ec=0x08049cf4 _ZN9T08049cd44sendEi=0x08045090 _ZN9S080479c8C1Ev=0x080479c8 _ZN9L08047a00D1Ev=0x08047a00 _ZN9U08047a6cC1Ev=0x08047a6c _ZN9W08047a28D1Ev=0x08047a28 _Z12send08047958ici=0x08047958 */
+
+struct V0804ea10 {
+    virtual ~V0804ea10();
+    virtual int p2() = 0;
+    virtual void p3() = 0;
+    virtual void p4();
+    virtual int p5() = 0;
+};
+
+struct V0804e9f0 {
+    virtual ~V0804e9f0();
+    virtual void q2() = 0;
+    virtual int q3() = 0;
+    virtual void q4();
+    virtual int q5() = 0;
+};
+
+struct V0804e9b0 : V0804ea10, V0804e9f0 {
+    V0804e9b0();
+    virtual ~V0804e9b0();
+};
+
+V0804e9b0::~V0804e9b0()
+{
+}
+
+struct V0804e57c : V0804e9b0 {
+    virtual ~V0804e57c();
+    virtual int p2();
+    virtual void p3();
+    virtual int p5();
+    virtual void q2();
+    virtual int q3();
+    virtual int q5();
+};
+
+V0804e57c::~V0804e57c()
+{
+}
+
+int V0804e57c::q5()
+{
+    return 0;
+}
+
+void V0804e57c::q2()
+{
+}
+
+int V0804e57c::q3()
+{
+    return 0;
+}
+
+struct R08046f58 {
+    void *p;
+    R08046f58(void *q);
+    ~R08046f58();
+    void reset();
+};
+
+struct V0804e93c : V0804e9b0 {
+    R08046f58 m8;
+    int m12;
+    int m16;
+    int m20;
+    V0804e93c();
+    V0804e93c(int n);
+    virtual ~V0804e93c();
+    virtual int p2();
+    virtual void p3();
+    virtual int p5();
+    virtual void q2();
+    virtual int q3();
+    virtual int q5();
+};
+
+void *alloc08047238(int n) __asm__("FUN_08047238");
+
+V0804e93c::V0804e93c(int n) : m8(alloc08047238(n)), m12(n), m16(0), m20(0)
+{
+}
+
+V0804e93c::V0804e93c() : m8(alloc08047238(0)), m12(0), m16(0), m20(0)
+{
+}
+
+V0804e93c::~V0804e93c()
+{
+    m8.reset();
+    m12 = 0;
+    m16 = 0;
+    m20 = 0;
+}
+
+void V0804e93c::q2()
+{
+}
+
+int V0804e93c::q3()
+{
+    return 1;
+}
+
+struct T08049cd4 {
+    char m0;
+    int m4;
+    int m8;
+    V0804e93c m12;
+    T08049cd4(char a, int b);
+    T08049cd4(char a);
+    void send(int to);
+};
+
+void send08047958(int to, char a, int b)
+{
+    T08049cd4 t(a, b);
+    t.send(to);
+}
+
+struct S080479c8 {
+    int a;
+    int b;
+    int c;
+    char d;
+    S080479c8();
+};
+
+struct U08047a6c {
+    int m0;
+    short m4;
+    short m6;
+    T08049cd4 m8;
+    S080479c8 m44;
+    U08047a6c();
+};
+
+U08047a6c::U08047a6c() : m0(0), m4(0), m6(0), m8(9)
+{
+}
+
+struct L08047a00 {
+    int m_count;
+    int m_capacity;
+    void *m_data;
+    ~L08047a00();
+};
+
+struct W08047a28 {
+    char m_d[20];
+    V0804e93c m20;
+    L08047a00 m44;
+    ~W08047a28();
+};
+
+W08047a28::~W08047a28()
+{
+}
+
+struct V0804eb6c : V0804e93c {
+    virtual ~V0804eb6c();
+};
+
+V0804eb6c::~V0804eb6c()
+{
+}
+
+extern "C" int send0804c02c(int fd) __asm__("FUN_0804ccf8");
+
+struct S0804ed08 {
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual int run();
+    int fd;
+};
+
+struct V0804ed08 : V0804e9b0 {
+    S0804ed08 *m8;
+    virtual ~V0804ed08();
+    virtual int p2();
+    virtual void p3();
+    virtual int p5();
+    virtual void q2();
+    virtual int q3();
+    virtual int x();
+    virtual int q5();
+};
+
+V0804ed08::~V0804ed08()
+{
+}
+
+void V0804ed08::q2()
+{
+}
+
+int V0804ed08::q3()
+{
+    return send0804c02c(m8->fd) > 0;
+}
+
+struct V0804eb1c : V0804ed08 {
+    int m12;
+    virtual ~V0804eb1c();
+    virtual int p5();
+    virtual int x();
+};
+
+V0804eb1c::~V0804eb1c()
+{
+}
+
+struct V0804ec68 : V0804e9b0 {
+    int m8;
+    int m12;
+    virtual ~V0804ec68();
+    virtual int p2();
+    virtual void p3();
+    virtual int p5();
+    virtual void q2();
+    virtual int q3();
+    virtual int q5();
+    int close();
+};
+
+V0804ec68::~V0804ec68()
+{
+    close();
+    m8 = -1;
+}
+
+void V0804ec68::q2()
+{
+}
+
+struct V0804e99c {
+    virtual ~V0804e99c() = 0;
+    virtual void f() = 0;
+};
+
+struct V0804e988 : V0804e99c {
+    virtual ~V0804e988();
+    virtual void f();
+};
+
+V0804e988::~V0804e988()
+{
+}
