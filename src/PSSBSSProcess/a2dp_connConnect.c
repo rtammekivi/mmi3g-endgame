@@ -13,7 +13,13 @@ int a2dp_connConnect(struct a2dp_conn *c, const char *addr, const char *name)
         ret = 11;
     else {
         StarRec_PAL_strcpy(c->name, name);
-        StarRec_PAL_memcpy(c->addr, addr, StarRec_PAL_strlen(addr));
+        {
+            unsigned int n = StarRec_PAL_strlen(addr);
+            if (n >= sizeof(c->addr))
+                n = sizeof(c->addr) - 1;
+            StarRec_PAL_memcpy(c->addr, addr, n);
+            c->addr[n] = 0;
+        }
         bt_parseAddr(addr, a);
         c->nconnect++;
         c->nsent++;

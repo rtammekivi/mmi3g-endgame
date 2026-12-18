@@ -12,7 +12,13 @@ int avrcp_connConnect(struct avrcp_conn *c, const char *addr)
     if (c == 0)
         ret = 11;
     else {
-        StarRec_PAL_memcpy(c->addr, addr, StarRec_PAL_strlen(addr));
+        {
+            unsigned int n = StarRec_PAL_strlen(addr);
+            if (n >= sizeof(c->addr))
+                n = sizeof(c->addr) - 1;
+            StarRec_PAL_memcpy(c->addr, addr, n);
+            c->addr[n] = 0;
+        }
         bt_parseAddr(addr, a);
         c->active = r;
         r = avctp_connect(c, a);

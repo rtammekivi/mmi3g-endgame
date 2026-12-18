@@ -7,9 +7,12 @@ int history_add_entry(const char *addr, const char *service)
 {
     unsigned i;
 
-    if (addr == 0)
+    if (addr == 0 || service == 0)
         return 3;
-    if (service == 0)
+    if (addr[0] == 0 || service[0] == 0)
+        return 3;
+    if ((unsigned)StarRec_PAL_strlen(addr) >= sizeof(hist_entries[0].addr)
+        || (unsigned)StarRec_PAL_strlen(service) >= sizeof(hist_entries[0].service))
         return 3;
     i = 0;
     if (i < hist_entryCount) {
@@ -28,6 +31,7 @@ int history_add_entry(const char *addr, const char *service)
         StarRec_PAL_memmove(&hist_entries[0], &hist_entries[1], 319 * sizeof(struct hist_entry));
         hist_entryCount--;
     }
+    StarRec_PAL_memset(&hist_entries[hist_entryCount], 0, sizeof(hist_entries[0]));
     StarRec_PAL_strcpy(hist_entries[hist_entryCount].addr, addr);
     StarRec_PAL_strcpy(hist_entries[hist_entryCount].service, service);
     hist_entryCount++;

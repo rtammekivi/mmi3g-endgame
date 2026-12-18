@@ -312,7 +312,13 @@ static __inline__ int a2dp_writeConnect(struct a2dp_wmsg *msg, struct a2dp_ref *
             dev->resp = msg->resp;
             s->active = dev;
             dev->slot = s;
-            StarRec_PAL_memcpy(dev->addr, msg->str, StarRec_PAL_strlen(msg->str));
+            {
+                unsigned int n = StarRec_PAL_strlen(msg->str);
+                if (n >= sizeof(dev->addr))
+                    n = sizeof(dev->addr) - 1;
+                StarRec_PAL_memcpy(dev->addr, msg->str, n);
+                dev->addr[n] = 0;
+            }
             r = a2dp_connConnect(dev->conn, msg->str, msg->name);
             if (r != 0) {
                 ev.type = 4;

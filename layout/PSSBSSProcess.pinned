@@ -58,6 +58,14 @@
 00000000 src/PSSBSSProcess/avctp_idle.c
 081e10fc src/PSSBSSProcess/history_remove_entry.c
 #: patch FUN_081e10fc
+081e1010 src/PSSBSSProcess/history_add_entry.c
+#: patch FUN_081e1010
+081e1ef8 src/PSSBSSProcess/db_load.c
+#: patch FUN_081e1ef8
+08203000 src/PSSBSSProcess/a2dp_connConnect.c
+#: patch FUN_08203000
+082099f8 src/PSSBSSProcess/avrcp_connConnect.c
+#: patch FUN_082099f8
 081e16a8 src/PSSBSSProcess/bt_devRemove.c
 #: patch FUN_081e16a8
 081b7210 src/PSSBSSProcess/BssHfp_Callback.c

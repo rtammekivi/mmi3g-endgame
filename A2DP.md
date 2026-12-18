@@ -356,7 +356,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   stock list file can hold them with an empty pairing list. Now `bt_devRemove` removes the address's history
   too, and `CSGBluetoothDevice` (`connection_history_names.cc`) keeps the exact service names from
   `Resp_BSS_GAP_ConnectionHistoryGet` (`0x08480c50`) and sends them back in `requestRemoveConnectionHistoryEntry`
-  (`0x0847ff28`), while `history_remove_entry` stays exact-match (with trace `histrm`). On the car: no run of
+  (`0x0847ff28`), while `history_remove_entry` stays exact-match (with trace `histrm`). Outgoing A2DP/AVRCP connects
+  (`a2dp_streamWrite`, `avrcpdev_write`, `a2dp_connConnect`, `avrcp_connConnect`) also copied the address with
+  `memcpy(..., strlen(...))` without the NUL byte into uninitialized `malloc` memory, so `history_add_entry` persisted
+  unterminated `addr[18]` records into `bss.ddb` (`FC:41:...:DFtA2DP_SOURCE`) that `CBTDevice::setAddress` rejected as
+  `""` and looped `histrm  "A2DP_SOURCE" 0 0` at 100% CPU; all four now NUL-terminate, `history_add_entry` rejects
+  oversized fields, and `db_load` drops malformed history entries and resaves. On the car: no run of
   `updateTrustedDevices` lines in the slog, and `histrm` lines only at the start, if the list file holds such entries.
 - The HFP connect rejected at t=200 on that card: the HMI still had HFP as connected. `AM STOP 106..103`, which
   follows an HFP disconnect within half a second on other cards, never came after the drop at t=187;
