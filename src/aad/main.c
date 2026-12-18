@@ -45,7 +45,6 @@ extern const char aa_hu_key[];
 #define ACK_MAX_MS 1000
 #define ACK_PACE_MS 150
 #define ACK_POLL_MS 5
-#define RECV_POLL_MS 20
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
@@ -77,6 +76,7 @@ static struct {
 
 	const char *tcp;
 	int sock;
+	int wake[2];
 
 	const char *feed_path;
 	long long feed_size;
@@ -301,6 +301,45 @@ static int send_cb(void *ctx, const uint8_t *data, size_t len)
 	return (int)len;
 }
 
+static void session_wake(void)
+{
+	uint8_t b = 1;
+
+	if (g.wake[1] >= 0)
+		(void)write(g.wake[1], &b, 1);
+}
+
+static void due_min(uint64_t *best, uint64_t t)
+{
+	if (t && (!*best || t < *best))
+		*best = t;
+}
+
+static uint64_t next_tick_us(uint64_t now)
+{
+	uint64_t best = 0;
+
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa)
+		due_min(&best, aa_next_tick_us(g.aa));
+	if (g.ack_wait_us)
+		due_min(&best, now + ACK_POLL_MS * 1000ULL);
+	if (g.meter_ms)
+		due_min(&best, g.meter_us + (uint64_t)g.meter_ms * 1000ULL);
+	if (g.key_us)
+		due_min(&best, g.key_us + KEY_WINDOW_US);
+	if (g.native) {
+		if (g.src_ask_us)
+			due_min(&best, g.src_ask_us + (uint64_t)(g.src_loading ? SRC_LOAD_MS : SRC_WAIT_MS) * 1000ULL);
+		if (g.src_drop_us)
+			due_min(&best, g.src_drop_us);
+	}
+	if (g.warm_at_us)
+		due_min(&best, g.warm_at_us);
+	pthread_mutex_unlock(&g.aa_lock);
+	return best;
+}
+
 static int recv_cb(uint8_t *buf, size_t len)
 {
 	ssize_t n;
@@ -309,13 +348,34 @@ static int recv_cb(uint8_t *buf, size_t len)
 		return usb_recv(buf, len);
 	{
 		fd_set rs;
-		struct timeval tv;
+		struct timeval tv, *tvp = NULL;
+		uint64_t now = now_us(NULL), due = next_tick_us(now);
+		int maxfd = g.sock, r;
 
 		FD_ZERO(&rs);
 		FD_SET(g.sock, &rs);
-		tv.tv_sec = 0;
-		tv.tv_usec = (g.ack_wait_us ? ACK_POLL_MS : RECV_POLL_MS) * 1000;
-		if (select(g.sock + 1, &rs, NULL, NULL, &tv) == 0)
+		if (g.wake[0] >= 0) {
+			FD_SET(g.wake[0], &rs);
+			if (g.wake[0] > maxfd)
+				maxfd = g.wake[0];
+		}
+		if (due) {
+			uint64_t rem = due > now ? due - now : 0;
+
+			tv.tv_sec = (long)(rem / 1000000ULL);
+			tv.tv_usec = (long)(rem % 1000000ULL);
+			tvp = &tv;
+		}
+		r = select(maxfd + 1, &rs, NULL, NULL, tvp);
+		if (r < 0)
+			return errno == EINTR ? 0 : -1;
+		if (g.wake[0] >= 0 && FD_ISSET(g.wake[0], &rs)) {
+			uint8_t drain[32];
+
+			while (read(g.wake[0], drain, sizeof(drain)) > 0)
+				;
+		}
+		if (r == 0 || !FD_ISSET(g.sock, &rs))
 			return 0;
 	}
 	n = recv(g.sock, buf, len, 0);
@@ -479,6 +539,7 @@ static void key_sent(uint64_t t)
 	g.key_n = 1;
 	g.key_first_n = g.key_big_n = 0;
 	g.key_first_ms = g.key_big_ms = 0;
+	session_wake();
 }
 
 static int hmi_age(long stamp)
@@ -864,6 +925,7 @@ static void source_answer(const char *s)
 		logmsg("source: the MMI selects Android Auto");
 		g.src_loading = 0;
 		g.src_ask_us = now_us(NULL);
+		session_wake();
 	} else if (!strcmp(s, "SELECTED")) {
 		logmsg("source: Android Auto is the MMI's source already");
 		g.src_ask_us = 0;
@@ -1784,6 +1846,7 @@ int main(int argc, char **argv)
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
 	g.sock = -1;
+	g.wake[0] = g.wake[1] = -1;
 	audio_defaults(&g.audio);
 	if (audio_cfg_load(&g.audio, AUDIO_CFG_SAVED) > 0)
 		logmsg("audio: settings from %s", AUDIO_CFG_SAVED);
@@ -1908,6 +1971,11 @@ int main(int argc, char **argv)
 	pthread_mutex_init(&g.graph_lock, NULL);
 	pthread_cond_init(&g.graph_cond, NULL);
 	pthread_mutex_init(&g.hmi_lock, NULL);
+	if (pipe(g.wake) == 0) {
+		fcntl(g.wake[0], F_SETFL, O_NONBLOCK);
+		fcntl(g.wake[1], F_SETFL, O_NONBLOCK);
+	}
+	feedrm_set_wake(session_wake);
 
 	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
 	       g.graph_type ? g.graph_type : "-", g.url);
