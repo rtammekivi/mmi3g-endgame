@@ -198,11 +198,8 @@ void *wms_poller(struct wms *h)
             if (r == -1) {
                 r = *__get_errno_ptr();
                 AoLog(2, msg_select, h->priv->path, r);
-                if (r == 9) {
-                    iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
-                    AoLog(2, msg_thread_exit);
-                    goto exit;
-                }
+                if (r == 9)
+                    goto gone;
                 if (h->priv->quit != 0)
                     goto exit;
                 ns = 100000000ULL;
@@ -235,11 +232,6 @@ void *wms_poller(struct wms *h)
             }
             if (h->priv->quit != 0 || pulse.code == 2)
                 goto exit;
-            if (pulse.code == -35 && pulse.value == h->priv->fd) {
-                iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
-                AoLog(2, msg_thread_exit);
-                goto exit;
-            }
             if (pulse.code != 1)
                 continue;
             armed = 0;
@@ -247,9 +239,8 @@ void *wms_poller(struct wms *h)
         state = 0;
         pthread_mutex_lock(&h->priv->mutex);
         if (wms_dcmd(h->priv, 0x400405c8, &state, 4) != 0) {
-            AoLog(2, msg_thread_exit);
             pthread_mutex_unlock(&h->priv->mutex);
-            goto exit;
+            goto gone;
         }
         pthread_mutex_unlock(&h->priv->mutex);
         if (state == 0)
@@ -277,9 +268,8 @@ void *wms_poller(struct wms *h)
             AoLog(2, msg_connect);
             pthread_mutex_lock(&h->priv->mutex);
             if (wms_dcmd(h->priv, 0x4004051e, &conn, 4) != 0) {
-                AoLog(2, msg_thread_exit);
                 pthread_mutex_unlock(&h->priv->mutex);
-                goto exit;
+                goto gone;
             }
             h->priv->connected = conn;
             pthread_mutex_unlock(&h->priv->mutex);
@@ -288,9 +278,8 @@ void *wms_poller(struct wms *h)
             AoLog(2, msg_media);
             pthread_mutex_lock(&h->priv->mutex);
             if (wms_dcmd(h->priv, 0x4004051f, &media, 4) != 0) {
-                AoLog(2, msg_thread_exit);
                 pthread_mutex_unlock(&h->priv->mutex);
-                goto exit;
+                goto gone;
             }
             wms_media_set(h, media);
             old = h->priv->flags;
@@ -325,9 +314,8 @@ void *wms_poller(struct wms *h)
             if (wms_dcmd(h->priv, 0x4004057b, &sys, 4) == 0)
                 h->priv->system = sys;
             else {
-                AoLog(2, msg_thread_exit);
                 pthread_mutex_unlock(&h->priv->mutex);
-                goto exit;
+                goto gone;
             }
             pthread_mutex_unlock(&h->priv->mutex);
         }
@@ -337,6 +325,9 @@ void *wms_poller(struct wms *h)
         if (h->priv->quit != 0)
             goto exit;
     }
+gone:
+    iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
+    AoLog(2, msg_thread_exit);
 exit:
     wms_rate_wake();
     return 0;

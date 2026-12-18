@@ -1507,10 +1507,10 @@ The pieces:
   display/VIP/IPC and the HMI; logged in `iom_dbg.txt` as `audio dec tid <n> prio <old>->17` and `bt src tid <n>
   prio <old>->16`).
 - Guards and event-driven waits. io-media's player poller (`wms_poller.c`, priority 12) now arms `ionotify`
-  (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`) into a private QNX pulse channel (`MsgReceivePulse`) instead of
+  (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`) into a private `ChannelCreate(0)` QNX pulse channel (`MsgReceivePulse`) instead of
   stock's 200 us `select` loop (`iom_dbg.txt` `player poller: event-driven on <path>`), only arming a monotonic
   `TimerTimeout` while the 1.5 s phone-pause delay is pending, waking on `wms_destroy`'s quit pulse, and exiting on
-  `_PULSE_CODE_COIDDEATH` or `EBADF`. A
+  `EBADF` or a failed devctl. A
   device that signals with no event bit set would send it round as well; that cannot last, since the player's
   event mask read (`0x400405c8`) clears every bit that has no devctl of its own (4, 8, 16, 32, 256, 512; stock
   MediaRm left 4, 8 and 32 set for good). `aad`'s TCP receive loop (`recv_cb`) selects on the socket and a non-blocking
@@ -1558,7 +1558,7 @@ The pieces:
   from `select` on the dead device, logged it and went round without a pause; the console output held the log
   lock, the status thread waited for it with the player mutex, and the main thread and MME behind that, so the
   unit had no media until a restart (`pidin`: io-media threads 14 and 15 `READY`, 13 `MUTEX` on 14, 1 and 19 on
-  13). The poller now ends on `_PULSE_CODE_COIDDEATH` or `EBADF` the way it does when a devctl fails (`iom_dbg.txt` `player poller: device
+  13). The poller now ends on `EBADF` or a failed devctl (`iom_dbg.txt` `player poller: device
   gone, thread ends`). The stop MME sends next hung as well: the player filter's stop (`wms_device.c`) returned
   when its stop devctl (`0x514`) failed and left the filter playing, and the graph's stop (`graph_stop`) waits
   with the track's stop lock until every filter reports stopped (`pidin`: thread 1 `CONDVAR` on the graph, 13, 17

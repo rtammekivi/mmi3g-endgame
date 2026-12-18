@@ -157,20 +157,24 @@ int wms_open(struct wms *h)
     int fd;
     int err;
     int mode;
+    char line[80];
 
     pthread_mutex_lock(&h->priv->mutex);
     fd = h->priv->fd;
     if (fd == -1) {
         if ((h->priv->fd = open(h->priv->path, 0)) == -1) {
-            AoLog(2, msg_open_failed, h->priv->path, *__get_errno_ptr());
+            err = *__get_errno_ptr();
+            AoLog(2, msg_open_failed, h->priv->path, err);
+            iom_dbg_line(line, sprintf(line, "player open: open failed errno=%d\n", err));
             pthread_mutex_unlock(&h->priv->mutex);
             return 2;
         }
         AoLog(2, msg_opened, h->priv->path);
-        h->priv->chid = ChannelCreate(0x40);
+        h->priv->chid = ChannelCreate(0);
         if (h->priv->chid == -1) {
             err = *__get_errno_ptr();
             AoLog(2, msg_thread_failed, err);
+            iom_dbg_line(line, sprintf(line, "player open: ChannelCreate failed errno=%d\n", err));
             close(h->priv->fd);
             h->priv->fd = fd;
             pthread_mutex_unlock(&h->priv->mutex);
@@ -180,6 +184,7 @@ int wms_open(struct wms *h)
         if (h->priv->coid == -1) {
             err = *__get_errno_ptr();
             AoLog(2, msg_thread_failed, err);
+            iom_dbg_line(line, sprintf(line, "player open: ConnectAttach failed errno=%d\n", err));
             ChannelDestroy(h->priv->chid);
             h->priv->chid = -1;
             close(h->priv->fd);
@@ -191,6 +196,7 @@ int wms_open(struct wms *h)
         err = pthread_create(&h->priv->tid, 0, wms_poller, h);
         if (err) {
             AoLog(2, msg_thread_failed, err);
+            iom_dbg_line(line, sprintf(line, "player open: pthread_create failed err=%d\n", err));
             ConnectDetach(h->priv->coid);
             h->priv->coid = -1;
             ChannelDestroy(h->priv->chid);
@@ -209,7 +215,6 @@ int wms_open(struct wms *h)
         h->priv->state = 3;
         h->priv->flags = 64;
         pthread_mutex_unlock(&h->priv->mutex);
-        a2dp_status_wake();
         return 0;
     }
     pthread_mutex_unlock(&h->priv->mutex);

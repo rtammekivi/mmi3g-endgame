@@ -125,7 +125,7 @@ void *a2dp_status_thread(void *arg)
         }
         if (speed != c->speed) {
             mutex_lock_dbg(c->stop_mutex, msg_gr_stop_mutex, src_file, 544);
-            if (c->speed == cur) {
+            if (c->filter && c->speed == cur && MmStatus(filter) == status) {
                 iom_dbg_line(line, sprintf(line, "bt status=%x speed %d->%d state=%d\n", status, cur, speed, c->state));
                 c->speed = speed;
                 if (c->state == 2 || c->state == 4)

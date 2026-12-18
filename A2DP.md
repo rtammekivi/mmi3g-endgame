@@ -232,12 +232,12 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
 - `a2dp_status_thread` waits on its condition variable without a 500 ms poll: `a2dp_status_wake()` wakes it whenever
-  `h->priv->flags` changes (`wms_open`, `wms_play`, `wms_stop`, `wms_cmd_50d`, `wms_poller` play/pause updates) or a
+  `h->priv->flags` changes (`wms_play`, `wms_stop`, `wms_cmd_50d`, `wms_poller` play/pause updates) or a
   flush request arrives. `wms_poller` is event-driven via `ionotify` (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`)
-  delivering QNX pulses to a private channel (`MsgReceivePulse`, `iom_dbg.txt` `player poller: event-driven on <path>`),
-  replacing stock's 200 us `select` loop; a monotonic `TimerTimeout` is armed only while the 1.5 s phone-pause delay is
+  delivering QNX pulses to a private `ChannelCreate(0)` channel (`MsgReceivePulse`, `iom_dbg.txt` `player poller: event-driven on <path>`),
+  replacing stock's 200 us `select` loop (`io-media`'s dispatch channel already owns the process's sole `_NTO_CHF_COID_DISCONNECT` flag); a monotonic `TimerTimeout` is armed only while the 1.5 s phone-pause delay is
   pending, `wms_destroy` (`#: patch FUN_08089040`) sends a quit pulse and destroys the channel after `pthread_join`,
-  and `_PULSE_CODE_COIDDEATH` ends the thread cleanly when the device disappears.
+  and `EBADF` or a failed devctl ends the thread cleanly when the device disappears.
   Position and duration come with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
   (trace `pos event <ms> <length>`); the track info comes with the track event (`a2dp_track_event`).
 - The device record (`struct wms_priv`) is 24 bytes longer than the firmware's: position, length, the time a
