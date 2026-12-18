@@ -72,3 +72,25 @@ int CProcessGPSbyNavLibs::setUbx(const void *buf, unsigned n)
     memcpy(&mMsg.len, buf, n);
     return 1;
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08058560");
+void globalInit() __asm__("FUN_080585c8");
+void globalExit() __asm__("FUN_080585e4");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&navLibsClass, "CProcessGPSbyNavLibs");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&navLibsClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

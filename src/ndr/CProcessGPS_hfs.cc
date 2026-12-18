@@ -297,3 +297,25 @@ CValue &CProcessGPS_hfs::getChangedValue(int id)
 {
     return value(id);
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08059f7c");
+void globalInit() __asm__("FUN_08059fe4");
+void globalExit() __asm__("FUN_0805a000");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&processGpsHfsClass, "CProcessGPS_hfs");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&processGpsHfsClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

@@ -356,6 +356,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
+  The static initializer and its `_GLOBAL__I`/`_D` wrappers are plain functions at the end of each source
+  (`staticInit(init, prio)`), one `if (int c = (prio == 0xffff) & (init == 1))` per object; a type token is
+  `newType()` (counter 0x80994c8). Most of them start four bytes before the entry `ndr.bodies` had (its pool's
+  `0xffff` load and `mov r4,r0` were an orphan range of the `_GLOBAL__I`).
 
 ## Parked
 

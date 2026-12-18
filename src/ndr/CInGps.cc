@@ -341,3 +341,27 @@ int CInGps::startTimer(int *handle, int ms)
     return *handle != -1;
 }
 
+
+void staticInit(int init, int prio) __asm__("FUN_08062440");
+void globalInit() __asm__("FUN_080624bc");
+void globalExit() __asm__("FUN_080624d8");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        inGpsType = newType();
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&inGpsClass, "CInGPS");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&inGpsClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}
