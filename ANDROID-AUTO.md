@@ -1497,7 +1497,10 @@ The pieces:
   and microphone threads, DSP meter, ch5, HMI link, focus, mixer route), io-media (player poller, status
   thread, flush, player filter), the HMI (`AndroidAutoLink` threads, `SESSION 0`, cluster lines and screens,
   `navEnd`, `ClusterService.setExternalGuidance`, `showScreen` hook, `leaveSource`, the audio handover). `aad` sets
-  no priorities; its resource manager threads work at their client's.
+  no priorities; its resource manager threads work at their client's (13 when serving io-media's `CDemuxBts` live
+  audio reader, while io-media's `CMediaAudioBase` DSP audio feeder runs at 14, below stock 15 display/VIP/IPC and
+  above video 11-12 and HMI 10-11; logged in `iom_dbg.txt` as `audio dec tid <n> prio <old>->14` and `bt src tid <n>
+  prio <old>->13`).
 - Guards from that reading. io-media's player poller (priority 12) went straight round again when `select` failed
   with anything but `EBADF`, logging to the console each time; it now waits 100 ms after a failed `select`. A
   device that signals with no event bit set would send it round as well; that cannot last, since the player's

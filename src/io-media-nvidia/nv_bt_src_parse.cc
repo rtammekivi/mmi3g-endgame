@@ -190,12 +190,12 @@ int nv_bt_src_parse(NvBtSrc *const s, const char *p)
     if (s->thread) {
         int policy;
         nv_sched_param sp;
-        if (pthread_getschedparam(s->thread, &policy, &sp) == 0 && sp.sched_priority < 15) {
+        if (pthread_getschedparam(s->thread, &policy, &sp) == 0 && sp.sched_priority != 13) {
             int was = sp.sched_priority;
-            sp.sched_priority = 15;
+            sp.sched_priority = 13;
             if (pthread_setschedparam(s->thread, policy, &sp) == 0) {
                 char line[64];
-                iom_dbg_line(line, sprintf(line, "bt src tid %d prio %d->15\n", s->thread, was));
+                iom_dbg_line(line, sprintf(line, "bt src tid %d prio %d->13\n", s->thread, was));
             }
         }
     }
