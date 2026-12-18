@@ -805,6 +805,13 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   pairs, the `dmuls` spills). `GyroKalman::GpsUpdate` (0x80787e8): 1232 of 1268 on a first draft with all paths
   written out; the blocks are laid out differently from the `Has2D()` test on (the original returns through
   `bt`, ours falls through to a shared exit) and the frame is 72 bytes to the original's 60.
+- `GyroKalman::StillCheck` (0x8076d88, draft `src/ndr/park/GyroKalman.cc`, calls `StillGal` 0x8076b6c): 82 of 126.
+  The original keeps the moving path's `m36c` in r10 with `this` in r8 (ours r1 from r4), gives the off trace its own
+  epilogue and puts the 2000-tick timeout trace out of line behind `bt.s` with `r9 = 1` in the slot; a result
+  variable, `moving = 1`, early returns, an `unsigned short t` copy, `__builtin_expect` and a `<= 2000` early
+  return tried. `GyroKalman::Print` (0x8075004, same draft, the `SOP CPGYRO3` dump with 13 varargs): 187 of 228; the
+  original computes the heading before lat/lon, switches `fpscr` around each conversion and jumps over the body
+  with `bra` (its body is out of `bf` range) where ours returns inline; argument locals make it worse.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
