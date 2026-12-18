@@ -850,6 +850,8 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
 {
     struct a2dp_ref *ref;
     int ret = -1;
+    int type;
+    int idx;
 
     if (h == 0)
         return -1;
@@ -858,7 +860,9 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
     if (a2dp_srcActive == 0 && a2dp_sinkActive == 0)
         return -1;
     ref = h->handler;
-    switch (msg->type) {
+    type = msg->type;
+    idx = ref->idx;
+    switch (type) {
     case 0:
         ret = a2dp_writeAbortAddr(ref, msg);
         break;
@@ -911,6 +915,6 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
         ret = -1;
         break;
     }
-    a2dp_dbg_conn("swrite", msg->type, ref->idx, ret);
+    a2dp_dbg_conn("swrite", type, idx, ret);
     return ret;
 }
