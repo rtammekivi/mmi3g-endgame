@@ -207,9 +207,9 @@ typedef struct VGIColor16 {
     unsigned short c[4];
 } VGIColor16;
 
-extern VGIContext *vgiGetContext(int lock) __asm__("FUN_000247a0");
-extern void vgiLock(int lock) __asm__("FUN_00024688");
-extern void vgiUnlock(int lock) __asm__("FUN_00024714");
+extern VGIContext *vgiGetContext(unsigned api);
+extern void vgiLock(unsigned api);
+extern void vgiUnlock(unsigned api);
 extern void vgiSetError(VGIContext *ctx, int error) __asm__("FUN_0002521c");
 extern int vgiIsAligned(const void *p, int align) __asm__("FUN_00025236");
 extern int vgiIsPath(VGIContext *ctx, VGPath path) __asm__("FUN_0002b86c");
