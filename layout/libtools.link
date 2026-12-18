@@ -620,9 +620,9 @@ object te_realloc .text 00020514 000205c4
 object te_hex .text 0002073c 000207bc
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
-object latin1 .text 00020a7c 00020bb4
+object latin1 .text 00020a7c 00020c1c
 object latin1_size .text 00020c1c 00020cd4
-object ucs2 .text 00020cd4 00020e04
+object ucs2 .text 00020cd4 00020e6c
 object ucs2_size .text 00020e6c 00020f18
 object ucs2_misc .text 00020f18 00021020
 object utf8_char .text 00021020 000210ac
@@ -672,9 +672,11 @@ object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
+object ident_init .text 000263f4 0002650c
 object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
 object ident_free .text 000266dc 000267b0
-object ident_read_b .text 000267b0 000268b4
+object ident_read_b .text 000267b0 0002691c
+object ident_copy .text 0002691c 00026bb0
 object write_header .text 00026f1c 00027310
 object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
 object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e28 .bss 00092784 00093284
