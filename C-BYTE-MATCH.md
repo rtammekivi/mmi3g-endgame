@@ -460,6 +460,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Template container instances need the element's real shape**: in `CHBList<T>::insert`, an element with a declared
+  constructor and `operator=` gives the `new T[n]` constructor loop and the out-of-line copy calls; an 8-byte element as
+  `char m[8]` copies through `memcpy` and shifts the register allocation, as `int m[2]` it is two `mov.l` pairs; a
+  user-declared destructor (even empty) adds the array cookie, so leave it out when `delete[]` takes the bare pointer
+  (srv_drivehandler `hb/CHBSortedList.cc`, three instances 140 to 0).
 - **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
   on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
 - **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
@@ -5304,6 +5309,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A pointer parameter the original stores through before copying it into the walking register** (`mov.l r5,@r4`
   then `add #4,r8` from `mov r4,r8`): keep the parameter and walk a copy (`int *p = block; if (block) { *block = n;
   p++; *p++ = ...; } return p;`). The same split moves the returned pointer into the parameter's register.
+- **`short` field addresses from the object, the last one taking its register** (`mov r4,r1; add #2,r1; add #4,r4`
+  for three `short` stores) where ours chains them (`add #2,r4` twice): the stores are a real member function
+  (constructor, `operator=`), not a free function taking the struct pointer. The same held for a constructor's
+  `+16`/`+18` stores after three stack arguments; a `char` parameter zero-extended in the callee (`extu.b r7`) before
+  an `int` store is `m = (unsigned char)c` (dev-mv2trace `staticInits.cc`).
+- **A pointer field reloaded right after it was stored** (`mov.l r5,@(8,r4)`, the count store, then `mov.l
+  @(8,r4),r2`) where ours forwards the stored value: the field is `volatile` (`E *volatile tail`), dev-mv2trace
+  `queuePush.cc`.
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
