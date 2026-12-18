@@ -1,0 +1,10 @@
+//@family 0833d234
+//@head -fno-omit-frame-pointer
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    if (v)
+        *(unsigned int *)(self + @@I3@@) |= @@int(P0[2:], 16)@@u;
+    else
+        *(unsigned int *)(self + @@I3@@) &= @@int(P1[2:], 16)@@u;
+}
