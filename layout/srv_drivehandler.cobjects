@@ -43,3 +43,7 @@ split src/srv_drivehandler/deletingDtors.cc
 split src/srv_drivehandler/virtualCalls.cc
 split src/srv_drivehandler/globalAccessors.cc
 split src/srv_drivehandler/constArgForwarders.cc
+split src/srv_drivehandler/hb/staticInitObjects.cc
+split src/srv_drivehandler/hb/hbListDtorInst.cc
+split src/srv_drivehandler/zeroPairCtors.cc
+split src/srv_drivehandler/pointerSetters.cc

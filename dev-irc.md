@@ -11,4 +11,8 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - `.ctors`/`.dtors` (19 entries each) are link sections.
 - Imports in `.dynsym` without a relocation (over 50), `__sdivsi3_i4`, `strcat` and `__cxa_pure_virtual` were first
   seen ahead of their first remaining reference: `namepos` lines at the first unit.
+- Harman's C++ is GCC 3.4.4 `-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop` (frame pointer
+  kept), srv_drivehandler's flags; a source's `/* cflags: */` line overrides them. HB framework sources under
+  `src/MMI3GApplication/hb` port with only their addresses changed, minus the members dev-irc does not have.
+  `tools/ndrcheck.py --bin dev-irc <source>` is the compare loop.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
