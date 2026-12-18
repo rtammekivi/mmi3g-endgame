@@ -61,6 +61,24 @@ int a2dp_pcmWriteBytes(struct a2dp_conn *c, const void *src, unsigned int n, int
 unsigned short sbc_frameLen(void *s) __asm__("FUN_0821546c");
 int bt_addrFormat(unsigned lap, unsigned short nap, char *buf) __asm__("FUN_0820230c");
 unsigned int avdtp_respond(struct a2dp_conn *c, int accept) __asm__("FUN_082142c8");
+void MediaRm_ReplyPending(void *dev) __asm__("FUN_081fed0c");
+int MediaRm_ResMgr_StatusChange(void *rm, int status) __asm__("FUN_081ffd38");
+
+struct MediaRm_ringHead {
+    char pad0[0x34];
+    void (*notify)(void *arg);
+    void *notifyArg;
+};
+
+static void a2dp_notifyStream(void *ring)
+{
+    struct MediaRm_ringHead *r = ring;
+    char *dev;
+
+    if (r == 0 || r->notify != MediaRm_ReplyPending || (dev = r->notifyArg) == 0)
+        return;
+    MediaRm_ResMgr_StatusChange(*(void **)(dev + 0x12c), 4);
+}
 
 static inline int a2dp_reserve(struct a2dp_conn *c, const char *name)
 {
@@ -214,6 +232,7 @@ static inline unsigned char a2dp_ringOutOpen(struct a2dp_conn *c, struct a2dp_co
         a2dp_connData(c, buf);
         return 1;
     }
+    a2dp_notifyStream(c->encoder->ring);
     if (c->encoder->resample == 1)
         StarRec_PAL_sprintf(buf, "Media output device opened successfully (A2DP: %i Hz, Audio device: %i Hz, %s)",
                             c->encoder->maxRate, c->encoder->rate, a2dp_channelModeStr(info->cfg[0]));
@@ -288,6 +307,7 @@ static inline unsigned char a2dp_streamOutOpen(struct a2dp_conn *c, struct a2dp_
                 a2dp_connData(c, buf);
                 ret = 1;
             } else {
+                a2dp_notifyStream(c->encoder->ring);
                 StarRec_PAL_sprintf(buf, "Audio output device opened successfully");
                 a2dp_connData(c, buf);
                 c->encoder->f40 = 1;
