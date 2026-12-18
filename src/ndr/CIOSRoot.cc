@@ -188,3 +188,25 @@ static void iosRootDestroy()
 {
     iosRoot.~CIOSRoot();
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08049280");
+void globalInit() __asm__("FUN_080492e8");
+void globalExit() __asm__("FUN_08049304");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&iosRootClass, "CIOSRoot");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&iosRootClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

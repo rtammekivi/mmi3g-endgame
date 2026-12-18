@@ -230,3 +230,29 @@ int CHfsDevice::nameLen()
 {
     return mNameLen;
 }
+
+extern CHfsTree hfsTree __asm__("d_080a3d10");
+void hfsTreeInit(CHfsTree *t) __asm__("FUN_08084964");
+void hfsTreeExit(CHfsTree *t) __asm__("FUN_08084984");
+
+void staticInit(int init, int prio) __asm__("FUN_0808453c");
+void globalInit() __asm__("FUN_0808459c");
+void globalExit() __asm__("FUN_080845b8");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        hfsTreeInit(&hfsTree);
+    if (int c = (prio == 0xffff) & (init == 0))
+        hfsTreeExit(&hfsTree);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

@@ -7,12 +7,12 @@
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
 
 extern CClassInfo threadInfoClass __asm__("d_0809aec8");
 extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
 extern CThreadInfo errorThread __asm__("d_0809aecc");
+extern CIOSObject errorObject __asm__("d_0809ac10");
 
 CThreadInfo::CThreadInfo(int id, CIOSObject *obj, const char *name, int loops)
 {
@@ -62,4 +62,30 @@ CThreadSupervision::CThreadSupervision(int id, const char *name, const char *b, 
 {
     mLoops = 0;
     mTid = 0;
+}
+
+void threadInfoInit(CThreadInfo *t, int id, CIOSObject *obj, const char *name, int loops) __asm__("FUN_08049320");
+
+void staticInit(int init, int prio) __asm__("FUN_08049a94");
+void globalInit() __asm__("FUN_08049dd0");
+void globalExit() __asm__("FUN_08049dec");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        threadInfoInit(&errorThread, -1, &errorObject, "ErrorThread", 0);
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&threadInfoClass, "CThreadInfo");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&threadInfoClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

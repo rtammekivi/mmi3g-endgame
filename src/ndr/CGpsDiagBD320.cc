@@ -53,3 +53,25 @@ CIOSObject *CGpsDiagBD320::cast(const CClassInfo *info)
         return this;
     return CSeAct::cast(info);
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08068fc4");
+void globalInit() __asm__("FUN_0806902c");
+void globalExit() __asm__("FUN_08069048");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&gpsDiagClass, "CGpsDiagBD320");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&gpsDiagClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

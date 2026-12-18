@@ -84,3 +84,25 @@ void CDummyCh5::threadExit(int timeout)
 {
     mThread.stop(-1);
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08060a84");
+void globalInit() __asm__("FUN_08060aec");
+void globalExit() __asm__("FUN_08060b08");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&dummyCh5Class, "CDummyCh5");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&dummyCh5Class);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

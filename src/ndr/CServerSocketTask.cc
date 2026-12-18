@@ -171,7 +171,6 @@ CServerSocketTask::CServerSocketTask(int id, const char *name, const char *b, in
 
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
 
 CIOSObject *CComponent::cast(const CClassInfo *info)
@@ -186,4 +185,33 @@ CIOSObject *CSeAct::cast(const CClassInfo *info)
     if (__builtin_expect(info == &seActClass, 1))
         return this;
     return CComponent::cast(info);
+}
+
+void iosSocketInit(CIOSSocket *s, int id) __asm__("FUN_0805fdec");
+void iosSocketExit(CIOSSocket *s) __asm__("FUN_0805feb4");
+
+void staticInit(int init, int prio) __asm__("FUN_08057e20");
+void globalInit() __asm__("FUN_0805807c");
+void globalExit() __asm__("FUN_08058098");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&serverSocketTaskClass, "CServerSocketTask");
+    if (int c = (prio == 0xffff) & (init == 1))
+        iosSocketInit(&invalidSocket, -1);
+    if (int c = (prio == 0xffff) & (init == 0))
+        iosSocketExit(&invalidSocket);
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&serverSocketTaskClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

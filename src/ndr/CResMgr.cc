@@ -187,7 +187,6 @@ CResMgr *CResMgr::instance()
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
 
 int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
@@ -373,4 +372,29 @@ int sendReadReply(int rcvid, CDevice *d, DevOcb *ocb)
         debugErr("CResMgr::resmgrSendReadReply with negative data length (%d Bytes), waiting for next data ...\n", n);
     }
     return ret;
+}
+
+void deviceInit(CIOSObject *d, int id) __asm__("FUN_080847c8");
+void deviceExit(CIOSObject *d) __asm__("FUN_08084814");
+
+void staticInit(int init, int prio) __asm__("FUN_08083a9c");
+void globalInit() __asm__("FUN_08083da0");
+void globalExit() __asm__("FUN_08083dbc");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        deviceInit(&resmgrInvalid, -1);
+    if (int c = (prio == 0xffff) & (init == 0))
+        deviceExit(&resmgrInvalid);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
 }

@@ -81,3 +81,25 @@ CThread *CDebug::thread()
 {
     return &mThread;
 }
+
+void staticInit(int init, int prio) __asm__("FUN_08089634");
+void globalInit() __asm__("FUN_0808969c");
+void globalExit() __asm__("FUN_080896b8");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&debugClass, "CDebug");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&debugClass);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}
