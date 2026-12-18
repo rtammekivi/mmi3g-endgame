@@ -934,3 +934,34 @@ void T08049cd4::send(int to)
     }
     pthread_mutex_unlock(mutex08045090);
 }
+
+V0804e9f0 *putByte08047ff8(V0804e9f0 *s, const void *p) __asm__("FUN_0804791a");
+V0804e9f0 *putShort08047ff8(V0804e9f0 *s, const void *p) __asm__("FUN_08047938");
+char *typeAt08047ff8(void *list, int i) __asm__("FUN_08047fc4");
+void append08047ff8(void *s, V0804ea10 *src, int n) __asm__("FUN_08049dc4");
+
+struct X08047ff8 {
+    int m0;
+    short m4;
+    short m6;
+    char m8[36];
+    int m44;
+    void add(char id, short x, V0804ea10 *src, unsigned short len) __asm__("FUN_08047ff8");
+};
+
+void X08047ff8::add(char id, short x, V0804ea10 *src, unsigned short len)
+{
+    char i = id;
+    int *l = &m44;
+    if (i < *l) {
+        V0804e93c buf(5);
+        V0804e9f0 *os = &buf;
+        putShort08047ff8(putByte08047ff8(os, &id), &x);
+        char t = *typeAt08047ff8(l, i);
+        if (t == 2 || t == 3)
+            putShort08047ff8(os, &len);
+        append08047ff8(m8, &buf, buf.m16);
+        append08047ff8(m8, src, len);
+    }
+    m6++;
+}
