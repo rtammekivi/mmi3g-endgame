@@ -81,12 +81,12 @@ int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg)
             if (tid) {
                 int policy;
                 nv_sched_param sp;
-                if (pthread_getschedparam(tid, &policy, &sp) == 0 && sp.sched_priority != 14) {
+                if (pthread_getschedparam(tid, &policy, &sp) == 0 && sp.sched_priority != 17) {
                     int was = sp.sched_priority;
-                    sp.sched_priority = 14;
+                    sp.sched_priority = 17;
                     if (pthread_setschedparam(tid, policy, &sp) == 0) {
                         char line[64];
-                        iom_dbg_line(line, sprintf(line, "audio dec tid %d prio %d->14\n", tid, was));
+                        iom_dbg_line(line, sprintf(line, "audio dec tid %d prio %d->17\n", tid, was));
                     }
                 }
             }
