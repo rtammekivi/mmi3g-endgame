@@ -3,3 +3,10 @@ split src/dev-mv2trace/constantReturns.cc
 split src/dev-mv2trace/fieldAccessors.cc
 split src/dev-mv2trace/forwarders.cc
 split src/dev-mv2trace/baseDtorCalls.cc
+split src/dev-mv2trace/zeroFields.cc
+split src/dev-mv2trace/listCtors.cc
+split src/dev-mv2trace/vtableStores.cc
+split src/dev-mv2trace/memberDtors.cc
+split src/dev-mv2trace/listDtors.cc
+split src/dev-mv2trace/smallFunctions.cc
+split src/dev-mv2trace/virtualDtors.cc
