@@ -26,3 +26,4 @@ split src/dev-mv2trace/hb/CHBSortedList.cc
 split src/dev-mv2trace/ownerClasses.cc
 split src/dev-mv2trace/selectWait.cc
 split src/dev-mv2trace/server.cc
+split src/dev-mv2trace/stringFormat.cc
