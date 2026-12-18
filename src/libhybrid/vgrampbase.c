@@ -17,7 +17,7 @@ typedef struct VGIRampState {
     int shift;
 } VGIRampState;
 
-extern int hgFixedToBits(int v, int shift) __asm__("FUN_000420cc");
+extern int hgFixedToBits(int v, int shift);
 extern int hgFrac(int x) __asm__("FUN_00042f20");
 extern int hgBitsToFixed(int x, int shift) __asm__("FUN_000422f8");
 
