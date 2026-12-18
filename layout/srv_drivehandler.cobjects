@@ -97,3 +97,11 @@ split src/srv_drivehandler/listenerNotify.cc
 split src/srv_drivehandler/smallFunctions5.cc
 split src/srv_drivehandler/smallFunctionsNosib.cc
 split src/srv_drivehandler/smallFunctions6.cc
+split src/srv_drivehandler/hb/hbAlloc.cc
+split src/srv_drivehandler/hb/hbNewOrDie.cc
+split src/srv_drivehandler/hb/hbContextInfo.cc
+split src/srv_drivehandler/hb/hbBufferFill.cc
+split src/srv_drivehandler/hb/hbClock.cc
+split src/srv_drivehandler/hb/hbVsnprintf.cc
+split src/srv_drivehandler/hb/hbThreadSlot.cc
+split src/srv_drivehandler/hb/hbColorTable.cc
