@@ -159,13 +159,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - `nv_bt_src_read` and `nv_bt_src_latm.c` read directly from `fp->_Handle` with `read()`, bypassing QNX stdio's
   1024-byte `BUFSIZ` buffer and sticky EOF flag in `fread`.
-- Live audio thread priorities in io-media: stock display/VIP/IPC threads (`NEDLDisplayThread`, `NvVideoIpcThread`,
-  `VipCaptureThread`) stay at 15; `CMediaAudioBase` (the audio decoder thread that writes directly to the DM642 DSP
-  ring buffer in `dsp_ring_write`) is raised to 14 in `nv_file_audio_configure.cc` (for all `CFileAudio` audio
-  sources; video `CMediaVideoBase` is untouched); `CDemuxBts` (`BT@` live source reader for A2DP and Android Auto) is
-  set to 13 in `nv_bt_src_parse.cc`, and `PSSBSSProcess`'s and `aad`'s read-serving threads inherit 13 through QNX
-  message passing. Every audio stage stays above video (11-12) and the HMI (10-11), with downstream DSP feeding (14)
-  strictly above upstream reading (13).
+- Live audio thread priorities in io-media: `CMediaAudioBase` (the audio decoder thread that writes directly to the
+  DM642 DSP ring buffer in `dsp_ring_write`) is raised to 17 in `nv_file_audio_configure.cc` (for all `CFileAudio`
+  audio sources; video `CMediaVideoBase` is untouched); `CDemuxBts` (`BT@` live source reader for A2DP and Android
+  Auto) is set to 16 in `nv_bt_src_parse.cc`, and `PSSBSSProcess`'s and `aad`'s read-serving threads inherit 16
+  through QNX message passing. Every audio stage is above all video, including the stock 15 display/VIP/IPC threads
+  (`NEDLDisplayThread`, `NvVideoIpcThread`, `VipCaptureThread`), and above the HMI's working threads, with downstream
+  DSP feeding (17) above upstream reading (16).
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps
   the connection name, `a2dp_reserve` stops at the table count, and `MediaRm_ReplyPending`/`MediaRm_io_read` take
   `dev->mutex` around the parked read.
@@ -433,7 +433,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 `/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->14` and `bt src tid <n> prio <old>->13` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
