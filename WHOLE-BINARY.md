@@ -3048,6 +3048,8 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   often give to D2's pool (53 in srv_drivehandler); a `mov.l @r15+,r14` before a start is the previous delay slot.
   A static initializer's first two instructions (`mov.l #0xffff,r1; mov r4,r0`) are often a function of their
   own: the C function goes at that address and the build's prune drops the body entry, no `bodies` change needed.
+  A function that opens with `sts macl` reading a multiply nobody did starts one `mul.l` earlier, in the previous
+  function's pool padding (libtools' `0x257ca`, whose address the GOTOFF constants of its user give).
 - Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
   asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
   halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
