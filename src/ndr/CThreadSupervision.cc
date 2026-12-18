@@ -7,7 +7,6 @@
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
 
 extern CClassInfo threadInfoClass __asm__("d_0809aec8");
