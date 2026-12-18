@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV7CKalmanILi5EE=0x08094950 _ZN7CKalmanILi5EEC2Ev=0x08073394 _ZN7CKalmanILi5EE12PredictStateEv=0x08073d40 _ZN7CKalmanILi5EE6AddRowEii=0x08073d5c _ZN7CKalmanILi5EE10PredictCovEv=0x08073e00 _ZN7CKalmanILi5EE6AddColEii=0x08073e38 _ZN7CKalmanILi5EE8AddNoiseEi=0x08073f1c _ZN7CKalmanILi5EE7PredictEi=0x08073f5c _ZN7CKalmanILi5EE7MeasureEiff=0x080739e8 _ZTV17CISGyroBiasKalman=0x08094918 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <math.h>
 #include "CIFFDataBlock.h"
 #include "GyroBiasKalman.h"
