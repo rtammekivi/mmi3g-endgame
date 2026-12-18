@@ -5432,6 +5432,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Several new values stored only after all are computed**: when the firmware loads every field before the first
   store and the argument registers sit in another order, compute each result into its own local and store them
   afterwards (`float a = ...; float b = ...; mVar = a; mWScale = b;`).
+- **A global's address loaded ahead of the `if` that guards every use**: `register T *t __asm__("r8") = &g;` at the
+  top with `__asm__ volatile ("" : : "r"(t));` at the end keeps the load above the `bt.s` and its delay slot free;
+  an asm barrier right after the load blocks the delay-slot fill, and without the trailing use a later local takes
+  `r8` (srv_drivehandler's sentinel table init). Two such pins on `failed` flags also settled a pthread attribute
+  chain whose `failed`/`failed2` locals shared registers with the attribute pointers.
+- **`negc` then `xor #1` storing a negated compare**: `bool ok = f() != -1; g = ok ^ true;` (`!ok`, `ok == false`,
+  `? 0 : 1` and `1 - (...)` give `movt` or `negc` alone).
+- **`mov.w` constants in `ndrcheck`/fwasm comments are hex**: `! 300` is 768.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

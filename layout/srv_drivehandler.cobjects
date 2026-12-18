@@ -105,3 +105,6 @@ split src/srv_drivehandler/hb/hbClock.cc
 split src/srv_drivehandler/hb/hbVsnprintf.cc
 split src/srv_drivehandler/hb/hbThreadSlot.cc
 split src/srv_drivehandler/hb/hbColorTable.cc
+split src/srv_drivehandler/commandTrace.cc
+split src/srv_drivehandler/sentinelArray.cc
+split src/srv_drivehandler/sigusr1Handler.cc
