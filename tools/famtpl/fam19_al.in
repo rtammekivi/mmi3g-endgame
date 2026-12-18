@@ -1,0 +1,17 @@
+//@family 0900bc08
+//@head -fno-omit-frame-pointer
+char *get@@A@@(char *, int, int, int, int, int *) __asm__("@@P0@@");
+int reg@@A@@(char *, char **, int *) __asm__("@@P1@@");
+int f@@A@@(char *self, int a, int b, int c, int s0) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int c, int s0)
+{
+    int r = 0;
+    char *p;
+    int k;
+    p = get@@A@@(self, a, b, c, @@I1@@, &k);
+    if (p) {
+        r = (*(int (**)(char *, int))(*(char **)p + @@I21@@))(p, s0);
+        reg@@A@@(self + @@H26@@, &p, &k);
+    }
+    return r;
+}
