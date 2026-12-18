@@ -142,6 +142,13 @@ void call08046e14()
     target08046e14(0, 0xffff);
 }
 
+void call08046df8() __asm__("FUN_08046df8");
+
+void call08046df8()
+{
+    target08046e14(1, 0xffff);
+}
+
 void target080475f8(int x, int y) __asm__("FUN_08047580");
 void call080475f8() __asm__("FUN_080475f8");
 
@@ -150,12 +157,26 @@ void call080475f8()
     target080475f8(0, 0xffff);
 }
 
+void call080475dc() __asm__("FUN_080475dc");
+
+void call080475dc()
+{
+    target080475f8(1, 0xffff);
+}
+
 void target08047848(int x, int y) __asm__("FUN_080477cc");
 void call08047848() __asm__("FUN_08047848");
 
 void call08047848()
 {
     target08047848(0, 0xffff);
+}
+
+void call0804782c() __asm__("FUN_0804782c");
+
+void call0804782c()
+{
+    target08047848(1, 0xffff);
 }
 
 void target08048138(int a, int b, int c, int d) __asm__("FUN_08048104");

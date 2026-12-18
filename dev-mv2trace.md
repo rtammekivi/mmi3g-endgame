@@ -19,21 +19,12 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - HB's `CHBList` (`hb/CHBList.h`) is a release build: the check helpers return without asserting, with other line
   numbers than srv_drivehandler's. Its units build without `-fno-crossjumping`, as do `hb/CHBSortedList.cc` (for
   `hbLowerBound`) and `channelDtors.cc` (the channel reads share one `jsr @r0` between `memcpy` and `memset`).
-- The `_GLOBAL__I`/`_GLOBAL__D` pairs at `0x08046df8` and `0x080475dc` tail-call an out-of-line
-  `__static_initialization_and_destruction_0` that starts at `0x08046d9c`/`0x08047580`, 4 bytes ahead of the
-  layout's `FUN_08046da0`/`FUN_08047584` label; matching them needs that function start fixed in the layout first.
 
 ## Parked
 
 - `CHBList::insert` for `char` (`FUN_08048558`) and for the 8/16/64-byte element classes (`FUN_08044a20`,
   `FUN_08044d9c`, `FUN_0804885c`): the class ones put the `new[]` cookie store ahead of the count copy (ours after
   it), the `char` one rotates the shifting loop differently. The template matches the `int`/`unsigned` instances.
-- `FUN_080442a4`, `FUN_08049fd4` (append to an intrusive queue): the firmware reloads `tail` after storing it and
-  before the count store; ours forwards the stored element. Statement orders not tried.
-- `FUN_08043d1c` (three-`short` assignment with a self test): the firmware reads the third field through a fresh
-  `src + 4`; field-wise copy reuses `src`, a struct copy differs more.
-- `FUN_0804637c` (constructor with three stack arguments): the last two `short` stores use `p + 16` and `p + 18`
-  separately with the last value in `r0`; ours chains the addresses.
 - `FUN_08047b00` (`CHBList<char>` copy constructor): the firmware keeps the `hbListCopy` call as `jsr`/`rts`, not a
   tail call, and loads `m_count` after the `m_data`/`m_default` stores. Tried `m_count > 0`, `count()`, an explicit
   `return;`.
