@@ -395,17 +395,6 @@ void f080698f0(char *p)
     FUN_080424e8_6574(p + 4, 1);
 }
 
-void f08069bcc() __asm__("FUN_08069bcc");
-void f08069bcc()
-{
-}
-
-int f08069be8() __asm__("FUN_08069be8");
-int f08069be8()
-{
-    return 1;
-}
-
 bool f08069bf8(unsigned *p) __asm__("FUN_08069bf8");
 bool f08069bf8(unsigned *p)
 {

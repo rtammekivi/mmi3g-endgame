@@ -3346,6 +3346,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   variable initialised before the test (`r = 1; if (p == 0) r = 0; else ...; return r;`); assigned on the edge it
   flips the branch. A call whose result is unused needs its callee `void` (`jsr @r1` rather than `@r0`). Loads stay
   in registers only until the next store or call, else they move past it.
+- **Loads scheduled above `sts.l pr,@-r15`** (and the `r14` push) come from pointer-typed parameters: an `int`
+  parameter used as an address keeps no argument base in alias analysis, so sched2 cannot move its loads above the
+  prologue stores. Declare it `void *` or a struct pointer (SSSProcess `oslift.py` tries both).
+- **A call followed only by the epilogue that stays `jsr` + `rts`** instead of a `jmp` tail call has no known callee
+  decl (`sh_function_ok_for_sibcall` wants one): call through a pointer value, `(fp = f)(a)`.
+- **An inlined helper's `== 0` test of a `&local` argument** folds away only in RTL, after fold has paired the
+  `||` operands around it: `a == 0 || b == 0 || p == 0 || c == 0 || d == 0` with `p = &local` gives one `or` of
+  the `a`/`b` setccs and separate branches for `c` and `d` (SSSProcess `SAIPDevData_InitDevices`).
 - **Lifting GCC 3.4 `-O0` code statement by statement**: every value goes through its frame slot, so a mechanical
   lift of each store matches once the control flow and slot layout are right (SSSProcess `srec/`). Locals take
   slots ascending in declaration order after the parameters (arrays 4-aligned, shorts 2-aligned); the return
