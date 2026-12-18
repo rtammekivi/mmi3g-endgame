@@ -54,3 +54,18 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `FUN_0806cafc` (`this == &o` or `a == o.a` and `memcmp(b, o.b, 0xbc) == 0`): the firmware returns the `bf.s`
   slot's `movt r0` with `a` in `r2`; `bool r = a == o.a; if (!r) return r;` gives the `movt` with `a` in `r1`, an
   `int r` the registers with `mov #0,r0`.
+- `FUN_0804a708`: the firmware spills a global's address to a stack slot across the calls; a struct with an inline
+  destructor holding it gives 25 differences.
+- `FUN_0804ea9c`: one difference, the `cmp/eq` operand order of `(unsigned short)e->m8` against `m120`; swapped
+  operands, a local and member forms don't flip it.
+- `FUN_0804aeb0` (`if (!*find(reg.list)) add(&reg, v)` with a `const int &` temporary): the firmware's `bf.s` takes
+  `add #4,r14` from the epilogue and the fall-through undoes it with `add #-4,r14`, so its fall-through was not
+  ownable; an early `return`, a block-scoped temporary and `long`/`unsigned` reference types fill it from the
+  fall-through.
+- `FUN_08058a78` (`if (p && --p->ref == 0) { empty count-down loop over p->n; FUN_08054dcc(p); }`, member at 96, no
+  sibcall): the firmware's loop has its exit test copied in front (`n - 1 == -1` once, then the loop on `n - 2`);
+  `while (n--)`, `while (--i != -1)`, an `i < n` loop and a loop over an element array with an inline empty
+  destructor all give the single-block loop.
+- `FUN_0804b8ec` (`h = *find(reg.list)`; `use(h, v)` or `hbAssertFailed(89, file)`, both sibcalls): the firmware
+  fills the `bf.s` with the target's `mov r8,r5` and loads the file before the line; ours leaves `bf` unfilled and
+  loads the line first. `if (*p)`/`if (!*p) return`/`if (h == 0) ... else` forms all give ours.

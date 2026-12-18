@@ -5332,6 +5332,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   inside `if (count > 0)` with `i = -1` before; a `for` with the test in its header hoists the loads
   (`CHBList::indexOf`, dev-mv2trace `hb/hbListFindInst.cc`). Which side of `cmp/eq` gets which register follows the
   `==` operand order; load order follows a local taken first (`short a = m_id; return o.m_id == a;`).
+- **Two arms ending in the same tail call where only the `mov rN,r1`/epilogue/`jmp` is shared**, in a unit built
+  with `-fno-crossjumping`: that function was built without the flag (`if (b) return f(fd, 4, f(fd, 3, 0) & ~m);
+  else return f(fd, 4, f(fd, 3, 0) | m);`, dev-mv2trace `setBlocking.cc`).
+- **A call to an empty member the firmware keeps** where ours inlines it (same-TU definition, even through a
+  devirtualised `m.q2()`): call it by its `FUN_` name from a plain declaration.
+- **A byte loaded straight into `r0` and `xor`ed with the running value there** (`mov.b @r4+,r0; xor r2,r0`) where
+  ours loads into another register and copies the value into `r0`: the buffer is `const char *` and the byte comes
+  first (`table[(*p++ ^ c) & 0xff]`, dev-mv2trace crc32).
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
@@ -5349,6 +5357,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A temporary stored before the first call**: `h(g(b, a), b->m16)` that loads `m16` into a stack slot in the
   delay slot of `jsr g` passes a class temporary (`const Id &` with an inline `Id(int)`); an `unsigned` conversion
   temporary is created after `g`, a matching `const int &` binds the field directly.
+
+- **Frame pointer set before a flag load**: `mov r15,r14` ahead of the global's load and a plain `bt` (ours puts
+  the `mov` in the `bt.s` slot) is a `volatile` flag (srv_drivehandler `FUN_080462c8`).
+- **`negc`/`negc`/`tst` null checks**: `a && b` tested as `tst r1,r2` on two `negc` results without `and`/`extu.b`
+  is `int x = a != 0; int y = b != 0; if (x & y)`.
+
+- **A store kept out of a call's delay slot**: `mov.l r8,@(20,r4); jsr @r0; nop` where ours puts the store in the
+  slot is a `volatile` member (srv_drivehandler `FUN_08056638`).
+- **Last call not a sibcall, `this` in the higher register**: a function ending in a plain `jsr` to a member's
+  destructor (`add #12,r4` in the slot) is the class destructor with the member destroyed implicitly. If the
+  loaded pointer sits in `r8` and `this` in `r9`, the body is an inline member called from the destructor, with the
+  pointer local read after the field stores (`FUN_0805e7b0`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
