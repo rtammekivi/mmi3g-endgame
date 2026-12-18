@@ -56,6 +56,7 @@ void logmsg(const char *fmt, ...)
 	if (n > (int)sizeof(line) - 1)
 		n = sizeof(line) - 1;
 	write(1, line, n);
+	sdlog_add(line, n);
 }
 
 void own_fd(int fd, int nonblock)

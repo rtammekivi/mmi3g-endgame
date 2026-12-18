@@ -28,6 +28,8 @@
 #define USB_ALIVE_S 5
 #define URB_ABORT_MS 1000
 #define CLOSE_BUSY_MS 100
+#define IN_QUIET_MS 8000
+#define IN_AGAIN_MS 60000
 
 struct forward {
 	int port;
@@ -38,6 +40,11 @@ struct devslot {
 	int present;
 	unsigned gen, failed_gen, fails;
 	usbd_device_instance_t inst;
+};
+
+struct xfer_count {
+	unsigned submitted, completed;
+	unsigned long bytes;
 };
 
 struct xfer_pipe {
@@ -62,6 +69,7 @@ static struct {
 	int active_devno;
 	usbd_device_instance_t inst;
 	unsigned xfers;
+	struct xfer_count count[2];
 
 	struct adb_service svc[MAX_SVC];
 	int nsvc;
@@ -132,6 +140,7 @@ static void pipe_release(struct xfer_pipe *p)
 
 static int pipe_xfer(struct xfer_pipe *p, uint32_t dir, uint32_t len, uint32_t *got, int timeout_ms)
 {
+	struct xfer_count *count = &g.count[dir & URB_DIR_IN ? 0 : 1];
 	uint32_t status = 0, n = 0;
 	struct timespec deadline;
 	int rc, timed_out = 0, stop;
@@ -145,6 +154,7 @@ static int pipe_xfer(struct xfer_pipe *p, uint32_t dir, uint32_t len, uint32_t *
 		return ENODEV;
 	}
 	p->io_pending = 1;
+	count->submitted++;
 	pthread_mutex_unlock(&g.usb_lock);
 	rc = usbd_io(p->urb, p->pipe, urb_cb, p, USBD_TIME_INFINITY);
 	pthread_mutex_lock(&g.usb_lock);
@@ -181,10 +191,12 @@ static int pipe_xfer(struct xfer_pipe *p, uint32_t dir, uint32_t len, uint32_t *
 		return !stop && timed_out ? ETIMEDOUT : -1;
 	}
 	g.xfers++;
+	count->completed++;
 	pthread_mutex_unlock(&g.usb_lock);
 	rc = usbd_urb_status(p->urb, &status, &n);
 	if (rc != EOK)
 		return rc;
+	count->bytes += n;
 	if (got)
 		*got = n;
 	return (status & USBD_URB_STATUS_MASK) == USBD_STATUS_CMP ? EOK : (int)status;
@@ -228,6 +240,56 @@ static int t_send(void *ctx, const void *p, size_t len)
 	}
 	pipe_release(out);
 	return (int)len;
+}
+
+static const char *pipe_state(const struct xfer_pipe *p)
+{
+	return !p ? "closed" : p->io_pending ? "outstanding" : p->caller_busy ? "claimed" : "idle";
+}
+
+static void usb_watch(void)
+{
+	static struct xfer_count last[2];
+	static uint64_t since[2], next;
+	static int quiet;
+	struct xfer_count now[2];
+	const char *state[2];
+	struct timespec ts;
+	uint64_t t;
+	int i, open, waiting;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	t = (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+	pthread_mutex_lock(&g.usb_lock);
+	memcpy(now, g.count, sizeof(now));
+	state[0] = pipe_state(g.in);
+	state[1] = pipe_state(g.out);
+	open = g.in && !g.closing && !g.gone;
+	waiting = open && g.in->io_pending;
+	pthread_mutex_unlock(&g.usb_lock);
+	for (i = 0; i < 2; i++)
+		if (now[i].completed != last[i].completed || !since[i]) {
+			if (!i && quiet)
+				logmsg("usb in: data again after %lu ms", (unsigned long)(t - since[0]));
+			if (!i)
+				quiet = 0;
+			last[i] = now[i];
+			since[i] = t;
+		}
+	if (!open) {
+		since[0] = t;
+		quiet = 0;
+		return;
+	}
+	if (t - since[0] < IN_QUIET_MS || (quiet && t < next))
+		return;
+	quiet = 1;
+	next = t + IN_AGAIN_MS;
+	logmsg("usb in: nothing from the phone for %lu ms%s: in %s (%u submitted, %u completed, %lu bytes), out %s (%u "
+	       "submitted, %u completed, %lu bytes, the last %lu ms ago)",
+	       (unsigned long)(t - since[0]), waiting ? "" : ", no transfer waiting for it", state[0], now[0].submitted,
+	       now[0].completed, now[0].bytes, state[1], now[1].submitted, now[1].completed, now[1].bytes,
+	       (unsigned long)(t - since[1]));
 }
 
 static void t_log(void *ctx, const char *msg)
@@ -804,6 +866,7 @@ int main(int argc, char **argv)
 	pthread_mutex_init(&g.adb_lock, NULL);
 	g.closing = 1;
 	g.active_devno = -1;
+	sdlog_start(usb_watch);
 	for (i = 0; i < g.nfwd; i++) {
 		pthread_t t;
 

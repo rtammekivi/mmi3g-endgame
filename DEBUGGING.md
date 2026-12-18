@@ -8,7 +8,7 @@ The logs live in RAM on the MMI and a restart wipes them, so fetch them before r
 | `/fs/tmpfs/a2dp_dbg.txt` | PSS A2DP and AVRCP trace: connects, track changes, positions, media info fetches |
 | `/fs/tmpfs/iom_dbg.txt` | io-media trace: Bluetooth reads, decoder, flushes and latency |
 | `/tmp/psslog_0*.log` | The Bluetooth stack's own log (holds phonebook entries: keep it out of commits) |
-| `/tmp/adblink.log` | adblink's USB and session log |
+| `/tmp/adblink.log` | adblink's USB and session log; copied line by line to `aalog/adblink.log` on a writable SD card (`ANDROID-AUTO.md`, adblink's log on the card) |
 
 Three of them are off unless a switch file exists; each is read once when its process starts, so create the file
 and restart the unit:

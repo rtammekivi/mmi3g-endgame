@@ -814,12 +814,13 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    the hang. `rm /HBpersistence/aa_trail /HBpersistence/aad_trail.* /HBpersistence/aa-hmi_trail.*` afterwards.
    Card `08045d807a` hung the whole unit at the second unplug of a run (navigation active on the phone, the audio
    taken from the radio by the phone) and left nothing behind.
-7. The hang itself, with the trail on (step 6; the same file starts the stall recorder, `aad.log` `stall: watching
-   at priority 40 ...`): radio playing, session running, music and a route guidance on the phone (turn arrow in the
-   cluster), unplug; plug in again after 30 s, a few rounds. If the unit hangs, leave it for a minute before the
-   reset, then read `/HBpersistence/aa_stall.log` (the threads that had the CPU, with process, priority and
-   address), the two trails and `ls -la /HBpersistence/core` (the firmware's `dumper` writes there: a core of the
-   time of the hang names a process that died).
+7. The hang itself, with the trail on (step 6) and the SD card writable (`mount -uw /mnt/sdcard10t12` after every
+   start; the stall recorder always runs, `aad.log` `stall: watching at priority 40 ...`): radio playing, session
+   running, music and a route guidance on the phone (turn arrow in the cluster), unplug; plug in again after 30 s,
+   a few rounds; also a next-track key about half a second before the unplug. If the unit hangs, leave it for a
+   minute before the reset, then read `aalog/stall.log` and `aalog/adblink.log` on the card (stall recorder below),
+   the two trails and `ls -la /HBpersistence/core` (the firmware's `dumper` writes there: a core of the time of the
+   hang names a process that died).
 8. The same end of a session without touching the cable: `(sleep 2; slay adblink) &` from the relay shell. `aad`
    loses its connection as on an unplug (`connection closed`, `player: gone`, HMI `SESSION 0`), `PSSBSSProcess.sh`
    starts adblink again after 5 s and the session comes back. With guidance running on the phone this is the case
@@ -827,8 +828,9 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
 9. What a busy thread just above adblink looks like, and a check of the recorder: a loop that ends by itself at
    priority 13 for 20 s (`on -p 13 ksh -c 'while [ $SECONDS -lt 20 ]; do :; done'`; `on` and its `-p` on the unit
    are not checked). Expected: the HMI stands, the relay does not answer, USB is slow, all back after 20 s;
-   `/HBpersistence/aa_stall.log` has `stall at <s> s: threads at priority 11 got no CPU for 5000 ms` with the
-   `ksh` at priority 13 first, and `aad.log` `stall over: ...`.
+   `aalog/stall.log` on the card has `stall record 1 at <s> s: threads at priority 11 got no CPU for 4<nnn> ms`
+   with the `ksh` at priority 13 first under `most of it`, and `aad.log` the same head and `stall over after <ms>
+   ms`.
 10. Handover from the radio: radio playing, session running, music started on the phone (or short MED). HMI `source:
    the tuner keeps the audio until source 12 is ready to play`, `source 12 is ready to play, it starts while the
    tuner keeps the audio`; `aad.log` `player: play`, `player: play before the media connection, the phone's audio
@@ -1475,7 +1477,8 @@ The pieces:
   state and went round again (`out/mmi/car-native10`, 158 to 168 s). `AudioStreamContent.audioSuspended` now pauses
   the Android Auto track once per suspension (`audioPaused`, cleared when the audio is resumed or audible). Where
   MMI3GApplication or MME turns the second pause into a play is not found yet.
-- Trail, a switch for hangs only: with `/HBpersistence/aa_trail` present at its start `aad` also appends every log
+- Trail, a switch for hangs only (and a suspect for them: its writes wait for the flash, see the stall recorder
+  below): with `/HBpersistence/aa_trail` present at its start `aad` also appends every log
   line to `/HBpersistence/aad_trail.log`, and the HMI every `aa-hmi.log` line to `/HBpersistence/aa-hmi_trail.log`,
   each written through to the flash at once (`fsync`), 128 KB per file with one `.old` before it. Off without the
   file: it writes to the persistence flash about 300 KB an hour and a log call waits for the flash.
@@ -1522,15 +1525,48 @@ The pieces:
   variable instead of polling `usbd_urb_status`, wakes waiters on USB removal and session end, aborts in-flight URBs
   and waits for their callbacks before freeing or closing pipes (with a short `EBUSY` retry on close/detach), matching
   `src/aad/usb.c`.
-- Stall recorder, with the trail switch only: `aad` (`stall.c`) runs a thread at its own priority that counts
-  every 500 ms and one at priority 40 that looks at the count every second. When the count stands for 4 s it reads
-  every thread's CPU time from `/proc/<pid>/as` (`DCMD_PROC_TIDSTATUS`), again 1 s later, and appends the ten
-  threads that ran most in that second to `/HBpersistence/aa_stall.log` (`fsync`, 64 KB at most) and to `aad.log`:
-  `stall at <s> s: threads at priority 11 got no CPU for <ms> ms; all threads ran <ms> ms of the last 1000 ms,
-  most of it:` and per thread `<ms> ms pid <p> tid <t> priority <n><r|f|o> <state>[ on pid <p>] ip 0x<address>
-  <path>`. The address is the thread's program counter, to look up in the binary's layout. Again every 15 s while
-  it lasts, six records per run of `aad`, then `stall over: threads at priority 11 run again after <ms> ms`. A
-  thread at 40 or above that never blocks is not seen by it.
+- Stall recorder, always on: `aad` (`stall.c`) runs a thread at its own priority that counts every 500 ms and
+  one at priority 40 that wakes every second and reads marks the working threads leave as they pass (a pointer
+  and a counter each, no call): the step of the main thread (`session: receive` while it waits in `select`,
+  `session: work`, then one per call of the session end: `end: aa_free`, `play_take`, `player_session`,
+  `feedrm_stop`, `avclock_active`, `focus_session`, `voice_route`, `audio_flush_all`, `audio_stats`,
+  `transport_close`, `SESSION 0`, `nav_line`, `stop_graph`, `shown`), of the HMI link thread (`line` while one HMI
+  line is handled) and of the signal thread's exit, and whether a trail write with its `fsync` is under way and in
+  which thread. It records when the count stands for 4 s (`threads at priority 11 got no CPU for <ms> ms`), when a
+  trail write has not ended after 3 s (`a trail write in tid <t> has not ended after <ms> ms`) or when a thread
+  stands in one working step for 5 s (`main thread stands in "end: feedrm_stop" for <ms> ms`; a step that waits
+  for the phone or the HMI does not count). A record reads every thread of every process from `/proc/<pid>/as`
+  (`DCMD_PROC_TIDSTATUS`), again 1 s later, and goes to `aalog/stall.log` on the SD card (`/mnt/sdcard10t12`, then
+  the second slot and the other partition types; `aalog` is made if missing; 2 MB, then one `stall.old`): opened,
+  written, `fsync`ed and closed per record by a second priority 40 thread, so a write that hangs costs the later
+  records' card copy (`aad.log` `no record, the SD write of the one before has not ended`) and not the watcher.
+  Nothing of it touches `/HBpersistence`, and a card that is missing or read-only is passed over silently; the
+  card is mounted read-only at every start, so `mount -uw /mnt/sdcard10t12` before a drive. A record:
+  `stall record <n> at <s> s: <cause>`, then the marks (`cpu: ... last ran <ms> ms ago`, `main: <step>,
+  working|waiting for <ms> ms`, `hmi:`, `exit:`, `trail: write <n> in flight in tid <t> for <ms> ms` or `no write
+  in flight, <n> done`; the times are since the watcher first saw that state, so up to 1 s short), `aad`'s own
+  threads, the ten threads that ran most in that second, and under `all threads:` one line per thread as `pidin -F
+  "%a %b %N %p %J %B"` gives it: pid, tid, priority with `r`, `f` or `o`, state, what it is blocked on, ms of CPU
+  in that second, program counter, process name. Blocked on: `pid <p> chid <c> coid <n>` for SEND and REPLY (the
+  server that has not answered: look up that pid's RECEIVE and REPLY threads in turn), `chid <c>` for RECEIVE,
+  `mutex 0x<address> of tid <t>` (the owner, in the same process unless `pid index <n>`, the low 12 bits of a
+  pid, follows), `condvar 0x<address>`, `sem`, `tid <t>` for JOIN. A unit hung by a flash write would show the trail
+  mark in flight, that thread in REPLY on `devf-generic`'s pid and the others of `aad` in MUTEX behind it; the
+  same chain is read for the HMI's j9 threads. The head of each record, up to the ten threads, is in `aad.log`
+  too. Again every 15 s while it lasts, four records per stall and 16 per run of `aad`, then `aad.log` `stall over
+  after <ms> ms`. A thread at 40 or above that never blocks is not seen by it, and with the kernel or the card
+  driver standing nothing is written.
+- adblink's log on the card: every line of `/tmp/adblink.log` is also appended to `aalog/adblink.log` on the SD
+  card (same places and rules as `stall.log`; 1 MB, then one `adblink.old`), by a thread of its own within a
+  second (`<n> lines not copied to the SD card` when more than 16 KB waited for a card that did not answer), so
+  the log of the minutes before a reset is kept. The same thread looks at the bulk transfers once a second (each
+  pipe has one URB, so outstanding is 0 or 1) and logs when the phone has sent nothing for 8 s of an open session,
+  then every 60 s: `usb in: nothing from the phone for <ms> ms: in outstanding (<n> submitted, <n> completed, <n>
+  bytes), out idle (<n> submitted, <n> completed, <n> bytes, the last <ms> ms ago)`, and `usb in: data again
+  after <ms> ms`. `in outstanding` with `out` completing means io-usb took our sends and the phone answers
+  nothing; `out outstanding` means the phone does not take data either; `, no transfer waiting for it` means
+  adblink itself is not reading (`in claimed` or `idle`). The counts run from adblink's start. A phone with no
+  stream open is silent too, so the line alone is no fault: it is one when a session was running (`aad.log`).
 - Start without the phone (`out/mmi/car-native11`, card `08045d807a`): source 12 stayed the silent last source at
   30.5 s as meant, then went to the Jukebox at 45.6 s with no session ever there (`source 12 lost its media`,
   `back to source 6`): on that card every list update of changer 9 with no medium was taken for the medium

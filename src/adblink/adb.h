@@ -44,6 +44,8 @@ int adb_service_parse(struct adb_service *s, const char *arg);
 const struct adb_service *adb_service_find(const struct adb_service *s, int n, const char *dest);
 
 void logmsg(const char *fmt, ...);
+void sdlog_add(const char *line, int n);
+void sdlog_start(void (*fn)(void));
 void own_fd(int fd, int nonblock);
 void chan_services(const struct adb_service *s, int n);
 int chan_open(void *ctx, const char *dest, int *rfd, int *wfd);

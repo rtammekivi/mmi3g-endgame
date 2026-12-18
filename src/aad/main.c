@@ -226,9 +226,11 @@ static void trail(const char *line, int len)
 		trail_len = 0;
 	}
 	if (trail_fd >= 0) {
+		stall_trail(pthread_self());
 		if (write(trail_fd, line, len) == len)
 			trail_len += len;
 		fsync(trail_fd);
+		stall_trail(0);
 	}
 	pthread_mutex_unlock(&trail_lock);
 }
@@ -344,8 +346,12 @@ static int recv_cb(uint8_t *buf, size_t len)
 {
 	ssize_t n;
 
-	if (g.sock < 0)
-		return usb_recv(buf, len);
+	if (g.sock < 0) {
+		stall_step(STALL_MAIN, "session: receive", 0);
+		n = usb_recv(buf, len);
+		stall_step(STALL_MAIN, "session: work", 1);
+		return n;
+	}
 	{
 		fd_set rs;
 		struct timeval tv, *tvp = NULL;
@@ -366,7 +372,9 @@ static int recv_cb(uint8_t *buf, size_t len)
 			tv.tv_usec = (long)(rem % 1000000ULL);
 			tvp = &tv;
 		}
+		stall_step(STALL_MAIN, "session: receive", 0);
 		r = select(maxfd + 1, &rs, NULL, NULL, tvp);
+		stall_step(STALL_MAIN, "session: work", 1);
 		if (r < 0)
 			return errno == EINTR ? 0 : -1;
 		if (g.wake[0] >= 0 && FD_ISSET(g.wake[0], &rs)) {
@@ -1512,7 +1520,9 @@ static void *hmi_thread(void *arg)
 				if (in[i] == '\n') {
 					line[len] = 0;
 					len = 0;
+					stall_step(STALL_HMI, "line", 1);
 					hmi_line(line);
+					stall_step(STALL_HMI, "receive", 0);
 				} else if (len < (int)sizeof(line) - 1) {
 					line[len++] = in[i];
 				}
@@ -1717,6 +1727,7 @@ static void run_session(void)
 			request_graph();
 		}
 	}
+	stall_step(STALL_MAIN, "end: aa_free", 1);
 	pthread_mutex_lock(&g.aa_lock);
 	aa_free(g.aa);
 	g.aa = NULL;
@@ -1725,15 +1736,23 @@ static void run_session(void)
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
 	g.media_flow = 0;
+	stall_step(STALL_MAIN, "end: play_take", 1);
 	play_take(0);
+	stall_step(STALL_MAIN, "end: player_session", 1);
 	player_session(0);
+	stall_step(STALL_MAIN, "end: feedrm_stop", 1);
 	feedrm_stop();
+	stall_step(STALL_MAIN, "end: avclock_active", 1);
 	avclock_active(0);
+	stall_step(STALL_MAIN, "end: focus_session", 1);
 	focus_session(0);
 	g.voice_session = 0;
 	g.mic_open = 0;
+	stall_step(STALL_MAIN, "end: voice_route", 1);
 	voice_route();
+	stall_step(STALL_MAIN, "end: audio_flush_all", 1);
 	audio_flush_all();
+	stall_step(STALL_MAIN, "end: audio_stats", 1);
 	audio_stats();
 	logmsg("session ended, video bytes %lu", g.video_bytes);
 }
@@ -1745,15 +1764,23 @@ static void *signal_thread(void *arg)
 
 	while (sigwait(set, &sig) != 0)
 		;
+	stall_step(STALL_EXIT, "signal", 1);
 	logmsg("signal %d, shutting down", sig);
 	g.closing = 1;
+	stall_step(STALL_EXIT, "feedrm_close", 1);
 	feedrm_close();
+	stall_step(STALL_EXIT, "SESSION 0", 1);
 	if (g.announced)
 		hmi_send("SESSION 0\n");
+	stall_step(STALL_EXIT, "player_session", 1);
 	player_session(0);
+	stall_step(STALL_EXIT, "stop_graph", 1);
 	stop_graph();
+	stall_step(STALL_EXIT, "feedrm_detach", 1);
 	feedrm_detach();
+	stall_step(STALL_EXIT, "player_detach", 1);
 	player_detach();
+	stall_step(STALL_EXIT, "exit", 1);
 	logmsg("aad exit");
 	_exit(0);
 	return NULL;
@@ -2020,8 +2047,7 @@ int main(int argc, char **argv)
 		pthread_create(&t, NULL, gps_thread, NULL);
 	if (g.ch5_dev)
 		pthread_create(&t, NULL, ch5_thread, NULL);
-	if (trail_fd >= 0)
-		stall_start();
+	stall_start();
 	if (!g.tcp && usb_start() < 0)
 		return 1;
 
@@ -2029,6 +2055,7 @@ int main(int argc, char **argv)
 	for (;;) {
 		if (seconds && now_us(NULL) - start > (uint64_t)seconds * 1000000)
 			break;
+		stall_step(STALL_MAIN, "waiting for the phone", 0);
 		media_hold();
 		if (transport_open() < 0) {
 			if (g.tcp) {
@@ -2050,15 +2077,22 @@ int main(int argc, char **argv)
 			}
 			continue;
 		}
+		stall_step(STALL_MAIN, "session: start", 1);
 		run_session();
+		stall_step(STALL_MAIN, "end: transport_close", 1);
 		transport_close();
+		stall_step(STALL_MAIN, "end: SESSION 0", 1);
 		if (g.announced) {
 			g.announced = 0;
 			hmi_send("SESSION 0\n");
 		}
+		stall_step(STALL_MAIN, "end: nav_line", 1);
 		nav_line(-1, "");
+		stall_step(STALL_MAIN, "end: stop_graph", 1);
 		stop_graph();
+		stall_step(STALL_MAIN, "end: shown", 1);
 		shown(0);
+		stall_step(STALL_MAIN, "waiting for the phone", 0);
 		if (g.tcp)
 			delay(RECONNECT_MS);
 	}
