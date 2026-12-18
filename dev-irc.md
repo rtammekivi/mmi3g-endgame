@@ -15,6 +15,8 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   kept), srv_drivehandler's flags; a source's `/* cflags: */` line overrides them. HB framework sources under
   `src/MMI3GApplication/hb` port with only their addresses changed, minus the members dev-irc does not have.
   `tools/ndrcheck.py --bin dev-irc <source>` is the compare loop.
-- `src/dev-irc/irc/GIrcLogs.cc` is the log template for all 38 log types; each type's `decode` (vtable slot 0,
-  partly inside other bodies) and `read` are still asm.
+- The log template (`irc/GIrcLogs.h`, one entry struct per log type in `GIrcLogEntries.h`) is instantiated in
+  `GIrcLogs.cc`; the `add` members of eight types come from other units (`dev-ircQNX`, `GIrcSLogFilters`,
+  `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode`
+  (vtable slot 0, partly inside other bodies) and `read` are still asm.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
