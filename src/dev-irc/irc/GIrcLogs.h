@@ -25,6 +25,7 @@ public:
     CGIrcLogEntry() {}
     virtual int read(CGIrcStream &s);
     virtual int write(CGIrcStream &s);
+    CGIrcLogEntry &operator=(const CGIrcLogEntry &e);
     virtual ~CGIrcLogEntry();
 };
 
