@@ -25,8 +25,6 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `FUN_0804c32c`, `FUN_0804c964` (8-byte struct copied from a global into `*r4`) and `FUN_0805aea4` (table lookup
   forwarded to `FUN_08055810`): the firmware loads the pool word ahead of the `r14` push; ours after it. A
   constructor member init, a by-value return and a local temporary did not move it.
-- `FUN_0805b324`, `FUN_0805b33e` (three `short` stores): the firmware steps `r4` by 2 between stores, ours uses
-  `r1 = r4 + 2` and `r4 + 4`; `p[i]` and `*p++` give the same.
 - `FUN_08061400` (`CSPLoaderControlImpl::processEventSlotInfo`, slot loop between the two status loops of
   `CSPLoaderControlImpl.cc`): the second loop and the `changed` store match with an inline `LoaderInfo
   &getInfo()` on the status (`status.getInfo().slots[i] = lookup(si.status[i])`, the exit store reusing the loop's
@@ -44,3 +42,15 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   error, `fclose`): the code is the same but the firmware also saves `r12`, which nothing uses. A `char *p = data`
   pointer, `n` outside the loop, `while`/`> 0` forms and a `written` local do not add it.
 - `FUN_08049010`: the lifted twin's body list has stray extra ranges; the port diffs throughout.
+- `FUN_0804c9a4` (`S(short s, int id)`: zero the word at 4, store the short there, `id`, `-1` for `0x7fff`): the
+  firmware zeroes through `r2`, ours `r1`; a union, an `int` field with a `short` cast, a function form, a `P()`
+  value-initialized member and a zero local all give `r1`.
+- `FUN_08050f36` (`a == o.a && b >= o.b` on two `unsigned short`): the firmware computes `this + 2`, loads, then
+  `&o + 2` into the same `r1`; ours computes both addresses first. Member and free forms, `short` casts, `!(b <
+  o.b)` and an asm barrier after the first load do not change it.
+- `FUN_08062980` (ctor: base `FUN_080718cc(name, 13)`, vptr, `m2f8 = 0`, an 8-byte member zeroed): the firmware
+  stores the second member's low word as `mov.l r2,@(0,r1)`; two `int` stores, a pair struct with an inline ctor
+  give `@r1`, a `long long` member gives `@(0,rN)` but its own zero registers and the high word first.
+- `FUN_0806cafc` (`this == &o` or `a == o.a` and `memcmp(b, o.b, 0xbc) == 0`): the firmware returns the `bf.s`
+  slot's `movt r0` with `a` in `r2`; `bool r = a == o.a; if (!r) return r;` gives the `movt` with `a` in `r1`, an
+  `int r` the registers with `mov #0,r0`.
