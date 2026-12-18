@@ -4773,6 +4773,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   rest**: `if (a && b) { ...; if (float tests) goto match; } return 0; match: ...` (libhybrid `vgiStateEqual`).
   Early `return 0`s merge with the later integer failures instead and move the block to the end.
 
+- **A final boolean computed with a fresh `mov #-1` after `movt`/`tst`** (`movt r1; tst r1,r1; mov #-1,r1; negc
+  r1,r0`): `if (cond) return 0; return 1;`. The store-flag sequence comes from if-conversion after CSE, so its
+  constant is not shared; `return !cond;` reuses the earlier `-1` (libhybrid `hgeglConfigMatches`).
+- **A constant reloaded at each group of tests** (`mov #-1,r3` at the start of some `||` chains only): each group is
+  its own `if (...) return 0;`; one long `||` keeps the constant in one register throughout.
+- **Two memory operands loaded after both addresses are built** (`add #64,r1; add #64,r3; mov.l @(40,r1),r2;
+  mov.l @(40,r3),r0`) where single loads alternate: the two loads are operands of one binary expression (`a & b`
+  passed to the helper), not separate helper parameters.
+- **A call result changed in place on `r0` before it is passed on** (`xor r8,r0; mov r0,r5`): the calls are nested
+  (`f(a, g(b) ^ k)`); with `t = g(b); t = f(a, t ^ k);` the `xor` writes the argument register.
+
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
 - **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
