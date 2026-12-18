@@ -2500,6 +2500,19 @@ unit's literals continue at 2-aligned addresses after a function's strings. A li
 inlined copy of a function in the first object) is not in a unit: `tools/cobjsym.py placement.txt need.txt c`
 defines such names in the owning object and drops them from `need.txt`.
 
+HB binaries (srv_drivehandler, dev-irc, dev-mv2trace) share most of their framework code with MMI3GApplication.
+Compare each asm function's code with the other binaries' `bodies` ranges, masking `mov.l`/`mov.w` pool
+displacements, `mova` and `bsr` targets: a masked-identical twin that is already C there ports with its cflags
+unchanged once its pool words (aligned by `mov.l`/`bsr` order) are mapped to ours. MMI3GApplication's lifted twins
+(`leaf/*.cc`, `leaf/ns2/s34_*.c`) build without `-fno-rerun-cse-after-loop`; twins written for GCC 3.3
+(`-gcc=3.3`, `g33*`/`s33*`) do not carry over to a GCC 3.4 binary. Masking hides `mov.w` constants, so a ported
+field offset or `new` size can differ (check the first divergence). In srv_drivehandler 558 of 643 asm functions
+had an MMI3GApplication twin, 136 of them already in C there. A twin can also settle a parked function: the drive
+notify handler matched with the stub's `anyClient()` inline helpers building the temporaries.
+A C reference to code that sits in another function's literal-pool block (`d_<address>` in the asm, a function the
+bodies missed) fails with `d_<address> is not in a unit` once the last asm function referencing it is C: the
+pruned pool takes the label with it. Convert the hidden function too, or leave its callers in asm.
+
 A small non-PIC stripped executable, whose library imports all show in `.dynsym` as PLT addresses, can go to
 source one unit at a time with raw bytes instead of fwasm (showScreen, `tools/unitasm.py` and
 `layout/showScreen.units`): a unit without its C file is written from address ranges, only words holding a PLT

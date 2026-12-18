@@ -5275,6 +5275,33 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   across it and claims a callee-saved register (libsse `read_table.c`, 25 to 0).
 - **`mul.l` of a `short` element where ours emits `muls.w`**, and two `case` arms that the original cross-jumps on the
   product: read the element into an `int` temporary first (`t = ((short *)buf)[a]; c = t * 6 + 1;`) in every arm.
+- **Non-virtual thunks** (`mov.l L,r3; jmp @r3; add #-4,r4; nop; .long target`) come from a class with two
+  polymorphic bases: write the real hierarchy and map the `_ZThn4_...` names in `asmtree-syms`, even when the thunk
+  sits in the previous function's literal pool. A virtual call that the firmware makes through the second base
+  (`add #4,r4` and that base's slot) is a call through a pointer of the second base's type (`Q *s = &w.m4;
+  s->q5(...)`); a call on the member object itself is resolved statically (dev-mv2trace channels).
+- **A `.ctors` function with `clrt; movt` for a `false` argument and an `add #N,r15` pop right after the call**: the
+  inlined `__static_initialization_and_destruction_0`, `static void init(int i, int p) { if (i == 1 && p ==
+  0xffff) ctor(&g, ..., false, ...); }` called as `init(1, 0xffff)` (dev-mv2trace `FUN_08046540`).
+- **A `bt.s` that hoists the join's first argument setup into its slot while the fall-through path calls a function
+  that never sets it**: that callee is `noreturn`; declare it `__attribute__((noreturn))` (a `die(0, "corrupted
+  memory block detected")` before the join).
+- **A store the original puts in a call's delay slot and ours keeps before the call with a `nop` slot**: the field is
+  `volatile` in ours; reorg never moves a volatile access into a slot. Keep the field plain and let the atomic helper's
+  `volatile` parameter convert the pointer.
+- **Unrotated count-down loop** (`add #-1; cmp/pz; bf out` at the top, the body's `bra` back to the `cmp/pz` with
+  `add #-1` in its slot) is `for (;;) { if (--k < 0) break; ...; }`; `while (--k >= 0)` rotates the test to the
+  bottom. A retry loop around `close()` with the same unrotated shape and one branch per `errno` value is
+  `for (;;) { if (close(fd) >= 0) break; e = errno; if (e == 4) continue; if (e == 89) break; if (e != 0) err = 3;
+  break; }`.
+- **A global's address the original loads before a call's address, kept apart from the returned pointer** (two
+  registers, `mov r9,r10`): name it in a local first (`P *g = &glob; pool = g; p = g; g->m4 = 0; flags = f();`).
+  Stores through the global directly or `p = g` merged into one register put the call address first in the pool.
+- **A pointer parameter the original stores through before copying it into the walking register** (`mov.l r5,@r4`
+  then `add #4,r8` from `mov r4,r8`): keep the parameter and walk a copy (`int *p = block; if (block) { *block = n;
+  p++; *p++ = ...; } return p;`). The same split moves the returned pointer into the parameter's register.
+- **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
+  a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

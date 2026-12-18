@@ -27,10 +27,6 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   constructor member init, a by-value return and a local temporary did not move it.
 - `FUN_0805b324`, `FUN_0805b33e` (three `short` stores): the firmware steps `r4` by 2 between stores, ours uses
   `r1 = r4 + 2` and `r4 + 4`; `p[i]` and `*p++` give the same.
-- `FUN_0806e7dc` (drive notification handler, twin of `CSGDriveHandlerImpl::onNotify` in
-  `CSGDriveHandlerImpl.cc` with three ids and the virtuals one slot lower): the firmware keeps `this`/`msg`/kind in
-  `r11`/`r12`/`r13`, gives the default `CHBProcess` temporary its own slot (`r14+36`, frame 60) and recomputes
-  `r14+16` at each use; the twin's source shape caches it in `r13` and shares the slot (frame 56).
 - `FUN_08061400` (`CSPLoaderControlImpl::processEventSlotInfo`, slot loop between the two status loops of
   `CSPLoaderControlImpl.cc`): the second loop and the `changed` store match with an inline `LoaderInfo
   &getInfo()` on the status (`status.getInfo().slots[i] = lookup(si.status[i])`, the exit store reusing the loop's
