@@ -183,6 +183,10 @@ generated from the firmware file.
   table's finish and flush), `vgbounds.c`, `vgpaintinit.c`, `vgpaintopaque.c`, `vgpendingflush.c`, `vgstatesetup.c`,
   `vgstatecreate.c`, `vgchainops.c`, `vgtargetcall.c`, `vgtargetcheck.c`, `vgfill.c`, and `hgeglbindvg.c`,
   `hgeglpost.c` in the EGL block.
+- `vgmappoint.c` (`0x3cc84`-`0x3ccf0`) is `vgiMapPoint`: the bounds test is two `vgiInRange` inlines, the shift
+  difference is computed in a block with its own pointers and the first load pinned to `r2`, and the shift right
+  is assigned inside the first store (`>> (k = ...)`). `vgfont.c` starts at `vgiFontCreate` (`0x431d4`), whose
+  `negc` test of the stored object is an inline `p != 0`.
 - `vgrecip.c` (`0x2d1f8`-`0x2d2f0`) is the fixed-point reciprocal over the table at `0x49678`: the struct result is
   built in one local and copied to another, the early `return o;` of the zero branch keeps its own copy of the
   result (cross-jumping merges only the tail), and the first table load goes into the result variable
@@ -225,13 +229,12 @@ generated from the firmware file.
   `r2`, the constant `r3`, `hi` `r0`, `(unsigned long long)mb * ma`) and the exponent reusing `a`, everything matches but
   the sign `a ^ b`, which the original keeps in `r7` and ours in a saved `r8`; pinned to `r7` it pushes the product
   pair to `r8:r9`, and the highpart form adds a `nop` after `sts mach`. Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
-  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
-`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x45d90`
+  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
-ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
-over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first; retried with the compare
-before the mask, `x + x` kept live by an `__asm__` use so that it is copied (`mov r1,r7`) and a pinned `r0`: the mask goes to `r4` and `~mask & s` to `r2` in
-the original, ours `r1`/`r2`/`r7`),
+ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x4306c` (`hgFloor`
+over the float bits; one statement per step with a copy `r = x` and the mask pinned to `r4` leaves only the exponent:
+the original subtracts 126 in `r3` and copies it to the clamped shift in `r2`, ours computes in `r2` and copies back,
+with the clamp written five ways and `e` pinned to `r3`),
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
 spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), most of the engine at `0x25xxx`-`0x3exxx`.
 
