@@ -2114,3 +2114,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Thunk `_ZThn20_` of requestSetPhoneFieldStrength at 0x88c07ec-0x88c07f8 and the 2-byte padding `d_09172cba` stay in
   asm.
 
+
+## Round mmi-fam14 (0x8040000-0x8400000: HB framework and navigation, `fam14/`)
+
+- Method: candidates from `tools/famdefs.py` on a fresh build's `asm/seg0`; `GEN_ASM` = a farm of the candidates plus
+  every template's family head taken from the unpruned `.cache/fwasm/MMI3GApplication-*` tree (a fresh build has the
+  heads in C, so its pruned tree lacks them); every `tools/famtpl` template run with `GEN_ONLY` = candidates, each
+  function then given to the template with the most members (one `fam14_<template>.cc` each).
+- Matched (637 over 54 templates): the `g12`/`f13` field reset family (65 in the 0x8187-0x81a8 nav block), `f11`,
+  `f12`, `fam2_l/m`, `fam4_av`, `f76`, `f80`, `f75` and smaller ones.
