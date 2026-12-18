@@ -3014,6 +3014,8 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   address passed as a callback (here 081d9348, a list-search comparator) and move the `F`/`R` lines to the real
   start. GCC 3.4's complete-object destructor (D1) right after D2 starts with the vtable `mov.l`, which the bodies
   often give to D2's pool (53 in srv_drivehandler); a `mov.l @r15+,r14` before a start is the previous delay slot.
+  A static initializer's first two instructions (`mov.l #0xffff,r1; mov r4,r0`) are often a function of their
+  own: the C function goes at that address and the build's prune drops the body entry, no `bodies` change needed.
 - Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
   asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
   halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).

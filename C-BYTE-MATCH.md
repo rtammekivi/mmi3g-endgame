@@ -1568,7 +1568,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
-  or `long long` return) keep the sibcall.
+  or `long long` return) keep the sibcall. With the address in `r0` and nothing after the call, the result was
+  tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
+  tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
+  that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
+  folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
+  (srv_drivehandler `FUN_080547c0`).
+- **HB static initializers**: one statically constructed object per unit is
+  `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
+  initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
+  keeps the second `g = ...;` with no call after it, or the init call becomes a sibcall (srv_drivehandler
+  `hb/staticInitObjects.cc`, generated from the asm's call sequence).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
@@ -4518,6 +4529,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call is read back through `mov.w off,r0; mov.l @(r0,r14)` where ours keeps the address in a callee-saved register,
   and when `&buf[i + 1]` of a global array loads `buf+1` from the pool where ours adds 1 to the register holding
   `buf` (ndr `COutDeadReckoning::notify`, `consoleInput`).
+- **A float pool word one or two ulps from the textbook value**: the source wrote a rounded literal
+  (`0.00981f` for g/1000, `57.2957764f`, `0.101936795f` for 1/9.81). Print the word with `%.9g` and use that
+  (ndr `CSensorPhalanx::Msg27`).
+- **An error call reached by a branch while the success path falls through**, crossjumped with another copy
+  of the same call: write the test positive with the error last, `if (p != 0) { ... } else err(...);`
+  (ndr `CTransTel` constructor).
+- **A store under `== 1` moved out of line to the function's end**: the equality is predicted false. Naming the
+  test, `int m = x == 1; if (m) g = 0;`, keeps the store inline (ndr `CSensorPhalanx::Finish`). Likewise
+  `int valid = a->flags & 1; if (valid == 0) return;` gives `and #1; tst; bt` where `if (!(a->flags & 1))`
+  folds to `tst #1` (`Msg27`), and two separate `if (v > 999) return; if (v <= -1000) return;` keep the two
+  compares that `||` folds into one range test.
 - **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
   (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
 - **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
