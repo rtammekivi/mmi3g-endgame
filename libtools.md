@@ -185,7 +185,7 @@ generated from the firmware file.
     block (from the `>=` and `flags & 2` tests) behind a `bra; mov r7,r0` for `return e`, ours returns 0 through the
     `bt.s` slots. `return e` placed first, `e = 0` and a result variable flip hi/e to r7/r3.
   - `FUN_0001f988` (UCS2 string to UTF-8 length): matches except `s++` (`add #2,r8`) lands after `mov r0,r3` in the `bf.s` slot in ours; a result temporary was worse.
-  - `FUN_0001f6a0` (strict UTF-8 decode returning `0x594`): the firmware copies `pos` to r8 and keeps the minimum in r4; ours keeps `pos` in r4 and the minimum in r8 (a `pos` copy coalesces).
+  - `FUN_0001f6a0` (strict UTF-8 decode returning `0x594`): all but the registers match with `n--` ahead of the byte test and a `rc = 0x594; if (*out >= min) rc = 0;` tail; the firmware copies `pp` to r8 and keeps the minimum in r4, ours the reverse. Ruled out: declaration orders, a `pp` copy local, `**const pp`, a signed minimum, `(*pp)++` in place of a cursor local, reading the lead byte through a cursor.
   - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
   - `FUN_000170a4` (hash probe by key, 12-byte entries, `__udivsi3_i4` through the GOT): same shape; the firmware has the table in r10 and the state byte through `mov.b r1` then `extu.b r0`.
   - `FUN_000175c0` (hash insert): the firmware keeps `h` in a register copy with the key and value spilled to `@r14`, `@(4,r14)`; ours spills `h` too.
