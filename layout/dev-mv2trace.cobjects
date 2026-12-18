@@ -34,3 +34,5 @@ split src/dev-mv2trace/socketChannel.cc
 split src/dev-mv2trace/elapsed.cc
 split src/dev-mv2trace/registry.cc
 split src/dev-mv2trace/resmgr.c
+split src/dev-mv2trace/operators.cc
+split src/dev-mv2trace/fatal.cc
