@@ -365,3 +365,19 @@ void globalExit()
 {
     staticInit(0, 0xffff);
 }
+
+int CInGps::reopen(int fd, int flags)
+{
+    register int f __asm__ ("r5") = fd;
+    if (f == -1) {
+        CInGpsCfg *c = &mCfg;
+        fd = openDevice(f, flags);
+        if (fd == -1 && ++c->mReopens == 10) {
+            CTrace::instance();
+            CTrace::point(0x578, 14);
+            CTrace::log(5, "can't open a !gps device!\n");
+            c->mReopens = 0;
+        }
+    }
+    return fd;
+}
