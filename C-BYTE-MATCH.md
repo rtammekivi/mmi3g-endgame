@@ -4678,6 +4678,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the base re-legitimized at each array start): the array is value-initialized in the constructor's mem-initializer
   list (`m2c()`), cleared by pieces in DImode; element stores or a `long long` array put the base elsewhere (ndr
   `WheelData`).
+- **`memset` calls at the head of a constructor followed by zero stores the body repeats**: the arrays are
+  value-initialized in the mem-initializer list (`mP(), mPold(), mA(), mDx(), mQ()`): the large ones become
+  `memset`, the small ones paired zero-register stores, all ahead of the body (ndr `CKalman<5>`/`<6>`). The order
+  of the body's stores to members past the `add #imm` range decides which pool offset loads into which register.
 - **A varargs trace whose `this` loads before the stack argument is pushed**: the call is a member call on the
   object (`tracer()->Trace(...)`), not a free function given the object as first argument (ndr `WheelData::Set`).
 - **An error call reached by a branch while the success path falls through**, crossjumped with another copy
