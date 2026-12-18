@@ -191,6 +191,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`switch` case order in a compare chain**: a two-case `switch` on non-dense ids is a compare chain whose arms
   are laid out in source order, and the order also picks the delay-slot fill of the first test: the `if`
   chain and the other case order were 18-28 halfwords off (ndr `CProcessCh5_hfs::notify`).
+  The same holds behind a range dispatch (`cmp/eq #8; cmp/ge; add #-11; cmp/hi #1`): the arm that falls through
+  from the dispatch is the first case in the source (dev-irc `E0804814c`: `case 11: case 12:` before `case 8:`).
+- **Two fields loaded into `r1`/`r2` before either store** in a member-by-member `operator=` that copies every other
+  field load-store: those 8 bytes are one struct (`{ unsigned int; unsigned char; unsigned char; }`) copied as a
+  DImode pair. An `int` plus a 4-byte struct schedules a fresh `this + N` into `r2` there instead (dev-irc
+  `E0804896c`, 9 to 0).
+- **A 0/1 or 1/2 byte argument without `extu.b`**: `write((unsigned char)(m ? 1 : 2))` keeps the zero-extension;
+  `unsigned char t; if (m) t = 1; else t = 2; write(t);` passes `movt; add #1` (`subc; add #1` for 1/0) as is. A
+  read into a flag `int` that stores `r0` on one arm (`cmp/eq #1; bf.s; mov #0,r1; bra; mov.l r0,@(N)`) is `if (t ==
+  1) m = 1; else m = 0;`; `m = t == 1` is a `movt` (dev-irc entry streams).
 - **`and #N; tst; negc rM,rN` for a flag where ours shifts**: `(v & 0x10) != 0` written in place is folded at parse
   time into `(v >> 4) & 1` (`shlr2; shlr2; and`). The original's `tst`/`negc` (`movnegt`) form comes from the same
   test inside an inline function: inlined trees are not folded again, so the `!= 0` reaches expand as a compare
@@ -4912,6 +4922,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
   a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
   differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
+  virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
+  in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local
+  assigned per case (one 4-byte frame slot; casts in the call give a slot each); the case bodies follow the source
+  order, which need not be numeric (srv_drivehandler `CSPLoaderControlClientBase.cc`).
 - **HB sorted lists** (`CHBSortedList<T, C>`: `hbLowerBound`, `find`, `indexOf`, `insert`; `CHBMap::indexOfKey` building
   a `T(key, 0)` temporary) port from MMI3GApplication's `bt/CBTSortedList.cc`. A `find` without the `CHBCompare`
   copy constructor call (still `add #-4,r15` for the local) is a comparator without a declared copy constructor;
@@ -5132,6 +5147,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unit has `-fno-rerun-cse-after-loop`, which leaves the copies of the reference's pointer and reloads a struct
   count (`t->n`) for the `dt` loop. When the store of the last header field lands in the branch's delay slot where
   the original copies the pointer there, read that field as `t->n = d[0]; d++;` (ndr `CBinaryParser` readers).
+
+- **A zero store to an address-taken local that waits until after the argument tests, in `ret`'s register**: the
+  original's `mov #0,r3; ... mov.l r3,@r14` after `movt`/`or` (then `r3 = 0x101`) comes from a dead `int ret = 0;`
+  declared before `T *s = 0;`: cse gives the frame store `ret`'s zero. With `ret` uninitialised the zero is its own
+  pseudo, loaded first, and the prologue schedule differs (libsse `cb_register.c`, 17 to 0).
+- **An error arm that jumps straight to the final `mov rN,r0`** where ours lands on a later `tst rN,rN`: the follow-up
+  `if (ret == 0) {...}` sits inside the `else` of that first test (`if (pp == 0) ret = 2; else { ...; if (ret == 0)
+  {...} }`), not after it (libsse `spec_new.c`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

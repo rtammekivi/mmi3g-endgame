@@ -120,6 +120,8 @@ def main():
         return
     tmp = "out/to_try.cc"
     for rnd in range(3):
+        if not good:
+            break
         open(tmp, "w").write(headfor(head, msyms_by, good) + "\n".join(good[a] for a in sorted(good)))
         res = clscheck_names(tmp)
         bad = [a for a in good if "FUN_" + a in res]
