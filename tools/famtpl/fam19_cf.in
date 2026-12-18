@@ -1,0 +1,10 @@
+//@family 08e5e69c
+//@head -fno-omit-frame-pointer
+void f@@A@@(char **self, char **o) __asm__("FUN_@@A@@");
+void f@@A@@(char **self, char **o)
+{
+    char *p = *o;
+    *self = p;
+    if (p)
+        ++*(int *)(p + 4);
+}

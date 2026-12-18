@@ -555,6 +555,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
   callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
+- **Rotated `&` condition with a clean entry test**: a loop whose bottom test is `cmp/hi; movt; tst; negc; and; tst; bf top` while the entry is a bare `cmp/hi; bf.s exit` (the first iteration's `d != 0` known true) and the body reuses the entry's load is `int d = 1; while (((len > got) & (d != 0)) != 0)`. Without the outer `!= 0` the loop stays unrotated (`movt; extu.b; tst` at the top, `bra` back); a separate flag (`more = d != 0`) turns the bottom `&` into branches (dev-mv2trace FUN_080498fc).
 - **Search loop with a found flag (3.4 `-O3`)**: the flag tested in the compare's delay slot (`cmp/eq; bf.s next;
   tst rF,rF`) and again after `mov #1,rF`, with the next element's end test after it, is `while (!found && a[i]) {
   if (c == a[i]) found = 1; i++; }`: the flag first. `a[i] && !found` gives another loop, and `for` with `break`
@@ -3281,6 +3282,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **Lifting small GCC 3.4 `-Os` functions mechanically** (`tools/oslift.py`, SSSProcess): symbolic registers per
+  basic block, one label per jump target and `if (c) goto L;` in address order, a variable per register that differs
+  at a join (assigned on each incoming edge) and per register live into a loop header, match about one function in
+  six up to 150 instructions without hand work. A constant set in a branch's delay slot and carried to the join is a
+  variable initialised before the test (`r = 1; if (p == 0) r = 0; else ...; return r;`); assigned on the edge it
+  flips the branch. A call whose result is unused needs its callee `void` (`jsr @r1` rather than `@r0`). Loads stay
+  in registers only until the next store or call, else they move past it.
 - **Lifting GCC 3.4 `-O0` code statement by statement**: every value goes through its frame slot, so a mechanical
   lift of each store matches once the control flow and slot layout are right (SSSProcess `srec/`). Locals take
   slots ascending in declaration order after the parameters (arrays 4-aligned, shorts 2-aligned); the return
