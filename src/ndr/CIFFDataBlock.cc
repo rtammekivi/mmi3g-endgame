@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV13CIFFDataBlock=0x080951f8 _ZN13CIFFDataBlockC1Ev=0x08079ecc _ZN13CIFFDataBlockD2Ev=0x0807a03c _ZN13CIFFDataBlockD1Ev=0x0807a084 _ZN13CIFFDataBlockD0Ev=0x0807a09c */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <string.h>
 #include "navutil.h"
 #include "CIFFDataBlock.h"
@@ -119,6 +119,33 @@ float CIFFDataBlock::GetFloat()
     unsigned long v = GetULong();
     memcpy(&f, &v, 4);
     return f;
+}
+
+unsigned long iffChecksum(const void *p, unsigned long size, int swap)
+{
+    unsigned long sum = 0;
+    const unsigned long *b = (const unsigned long *)p;
+    unsigned long n = size;
+    unsigned long w;
+    while (n > 3) {
+        if ((long)sum < 0)
+            sum = (sum << 1) ^ 0x4c11db7;
+        else
+            sum <<= 1;
+        sum += 0xc7;
+        w = get32(b++);
+        if (swap)
+            swap32(&w);
+        sum += w;
+        n -= 4;
+    }
+    if (n > 0) {
+        const unsigned char *q = (const unsigned char *)b;
+        do {
+            sum += *q++;
+        } while (--n != 0);
+    }
+    return sum;
 }
 
 int CIFFDataBlock::FinishCoding(void **buf, unsigned long *size, unsigned long *sum)

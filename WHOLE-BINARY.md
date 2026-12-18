@@ -578,6 +578,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - no `.align 5` before functions or labels → `-falign-*=1`;
    - `mov r12,rX; add rY,rX` for GOT-relative addresses instead of `mov.l c,rX; add r12,rX` → `-fno-regmove`;
    - PLT call scratch registers that rotate and include already-saved callee-saved registers → `-frename-registers`;
+   - `-frename-registers` in a GCC 3.4 unit may be `-O3` without `-finline-functions`: also try `-fweb` and
+     `-funswitch-loops`. A loop-invariant flag tested once before two copies of a loop is unswitching; parked
+     register swaps across a whole unit that no source shape moves can be `-fweb` (ndr's NavLibs DR block).
    - stack pop after a call scheduled ahead of the next store → `-fno-defer-pop`. When only some calls pop
      before the result move (`tst r0,r0; add #4,r15; mov r0,r9`), those calls sit inside a statement expression
      (`({ devctl(...); })`, a macro), which inhibits the deferred pop for that call alone.

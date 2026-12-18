@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -107,19 +107,6 @@ void CSenGps::SendSats(GpsData *g)
         memmove(t, t + 1, n);
         Nmea(&m, n - 1 + 6);
     }
-}
-
-static inline void senVLog(CSenPhalanx *s, const char *fmt, va_list ap)
-{
-    s->Log(0, fmt, ap);
-}
-
-void CSenGps::Log(const char *fmt, ...)
-{
-    va_list ap;
-    va_start(ap, fmt);
-    senVLog(senPhalanx, fmt, ap);
-    va_end(ap);
 }
 
 NmeaMsg *CSenGps::Handle(NmeaMsg *m, int n, NmeaMsg *out)

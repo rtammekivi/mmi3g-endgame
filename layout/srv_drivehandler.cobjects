@@ -60,3 +60,4 @@ split src/srv_drivehandler/smallFunctions.cc
 split src/srv_drivehandler/hb/globalInitCalls.cc
 split src/srv_drivehandler/smallFunctions2.cc
 split src/srv_drivehandler/smallFunctions3.cc
+split src/srv_drivehandler/hb/staticInitGuards.cc
