@@ -2307,7 +2307,9 @@ pointing inside an exported object (a vtable's `+8`) as a reference to that obje
 another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
 link description, which moves its first sighting there. A `namepos` must point into an asm unit: once its function
 is C the line places nothing, so move it to the end of the nearest asm unit before it with no first sightings in
-between. A C++ object's vtables and other `.gnu.linkonce` copies are
+between. A `gcname` whose address went to C moves too: when the C function also makes a first sighting
+at that address (a pool word naming `__movstrSI12_i4`, the `gcname` at the same address with `1`), the name goes to the
+start of the next asm unit, after the C object (dev-mv2trace `pthread_attr_getschedparam`). A C++ object's vtables and other `.gnu.linkonce` copies are
 kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
 weak references (`drop_linkonce.py`). A unit that calls another unit's copy of a template (no copy of its own between
 its functions) declares `extern template class T<...>;` so the compiler emits none, and maps the members it calls
