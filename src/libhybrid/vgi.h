@@ -233,7 +233,7 @@ extern void vgiColorSet(unsigned short *c, unsigned rgba, const VGIFormat *f) __
 extern float vgiByteToFloat(unsigned char b) __asm__("FUN_0002d100");
 extern void vgiPaintUsed(VGIContext *ctx, VGIPaint *p) __asm__("FUN_0002b9f8");
 extern unsigned vgiColorPack(const unsigned short *c, const VGIFormat *f) __asm__("FUN_0002a6ec");
-extern int vgiFtoi(int bits) __asm__("FUN_00042490");
+extern int vgiFtoi(int bits);
 extern int vgiFormatEqual(const VGIFormat *a, const VGIFormat *b) __asm__("FUN_0002a150");
 extern void vgiColorUnpremultiply(unsigned short *c) __asm__("FUN_0002a240");
 extern VGIColor16 vgiColorLerp(const unsigned short *a, const unsigned short *b, unsigned short t)
@@ -246,12 +246,12 @@ extern void vgiImageRelease(VGITableNode *image, int how) __asm__("FUN_00037858"
 extern VGIImageRef *vgiPaintImage(void *p) __asm__("FUN_0002fcc6");
 extern int vgiQueuePop(VGIQueue *q, int wait) __asm__("FUN_0002ab6c");
 extern unsigned vgiTableHash(unsigned h) __asm__("FUN_000378d4");
-extern void vgiTableDestroy(VGITable *table, int kind) __asm__("FUN_0003794c");
+extern void vgiTableDestroy(VGITable *table, int kind);
 extern void vgiFontDestroy(void *font);
 extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 extern void *vgiTableCreate(void) __asm__("FUN_000378fc");
-extern void *vgiFontCreate(void) __asm__("FUN_000431d4");
+extern void *vgiFontCreate(void);
 extern void vgiFenceWait(void *fence);
 extern void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask)
     __asm__("FUN_0002a858");

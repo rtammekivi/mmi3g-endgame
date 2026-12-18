@@ -4406,7 +4406,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   assigned after that test (`inf = 0x7f800000;`); initialised at the top it is loaded ahead of the test. A
   parameter returned unchanged on the early path while the long path reuses its register is `if (c) return
   f(g(x)); return x;`, not `x = f(g(x));`. `cmp/hi` against a masked value needs the `(unsigned)` cast. Variable
-  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts.
+  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts. An exponent shifted in a
+  temporary and then copied (`mov r4,r1; add r1,r1; shlr16 r1; shlr8 r1; mov r1,r4; add #-126,r4`) is one statement
+  per step on an `unsigned` copy, `t = x; t += t; t >>= 24; e = (int)t - 126;` (`vgiFtoi`, `hgFloatScale`); and
+  `cmp/pz; movt; neg; and` is `e &= -(e >= 0);` (a `pos` local gives `not; shld #-31`).
 
 - **Status writers with a message buffer** (libtools SCF): `if (h == 0) rc = 2; else if (a == 0) { rc = 8; sprintf(...); } else if ...`
   as one chain gives the firmware's inline `h == 0` block ahead of the body and the status in a stack slot when the
@@ -5993,7 +5996,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `default` first or last) before touching registers; a function parked for a register swap matched with
   `case 1` written ahead of `case 4` in the outer switch (libtools `StarRec_IoFormatWriteBOM`, `HaveBOM`).
 - **A wrapper that calls with `bsrf` and returns where ours sibcalls (`jmp` through the GOT)**: keep the result and put an empty `__asm__ volatile ("" : : "r"(rc))` before `return rc` (libtools' `*_Malloc` wrappers). A variadic caller also stops the sibcall; a variadic or unprototyped callee, a `void` wrapper and wider return types do not match.
-- **A store the firmware puts in a later branch's delay slot, ours keeps ahead of a global load**: type-based aliasing blocks the move when the store and the global share a type. Give the global its real type (`void *` for a mutex handle instead of `int`): libtools' `ident_init` matched once `ident_mutex` was `void *`.
+- **A store the firmware puts in a later branch's delay slot, ours keeps ahead of a global load**: type-based aliasing blocks the move when the store and the global share a type. Give the global its real type (`void *` for a mutex handle instead of `int`): libtools' `ident_init` matched once `ident_mutex` was `void *`, `src_setup` once its config
+  fields were `unsigned long` against the `unsigned int` result fields.
+- **A conditional constant (`mov #0,r0` in a `bf.s` slot, the constant on the fall-through) with the branch sense flipped**: write the arms the other way round, `r = x <= K ? 0 : E` against `r = x > K ? E : 0` (libtools' `src_create`), and an `if (out != 0) { ... *out = h; }` wrap in place of an early `return` moves a store past the shared epilogue.
 - **Two callee-saved locals that swap numbers in a function that is otherwise identical**: pin the one that should take
   the lower number with `register int rc __asm__("r9") = 0;` (libtools `FUN_0001d5a4`: status r9, direction r10;
   declaration order did not move them). A `switch` with `default:` first against last swaps which case block follows
@@ -6117,6 +6122,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   call address first, and twenty more functions of the same object matched on the first draft. When one scheduling
   order resists every source change, compile the draft with the other compilers before tuning (the `.comment`
   version is a hint even where most objects match another).
+- **PIC `bsrf` call address in the wrong register** (`mov.l pool,r2; bsrf r2` where ours takes `r1`): the register
+  follows the callee's return mode, `void` gives `r0`, `int` `r1`, `long long` `r2` (libhybrid `hgFontRunWith`, whose
+  interpreter returns `long long`; its caller `hgFontRunLocal` returns that on). When only one call site needs another
+  mode, cast the callee at that call, `((void (*)(T *, void *, int))f)(t, n, k);` (`vgiTableDestroy`), and leave the
+  declaration for the other callers.
 - **A shared `mov #-1,r0` tail the original keeps in both arms** (crossjumped in ours: one arm branches into the
   other's last instruction): order the failure arm's statements so the tails differ before sched2, `r = -1; *out =
   0;` in one arm and `*out = 0; r = -1;` in the other (`hgResourceRead`).

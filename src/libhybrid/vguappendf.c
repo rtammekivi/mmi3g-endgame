@@ -1,6 +1,6 @@
 #include "vg.h"
 
-extern int vgiFtoi(int bits) __asm__("FUN_00042490");
+extern int vgiFtoi(int bits);
 extern float vgGetParameterf(VGHandle h, int type);
 
 static __inline__ int vgiBitsX(float f)
