@@ -4811,6 +4811,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Nested `if (a) if (b)` and `if (a && b)` differ**: the `&&` form lets jump optimisation share the failure
   target differently; keep each test its own `if` when the original branches to two places (libhybrid
   `hgeglContextDestroy`).
+- **Zero stores alternating between two registers** (`mov #0,r1; mov #0,r2; mov.l r1,@r0; mov.l r1,@(8,r0);
+  mov.l r2,@(12,r0)...`): `memset(p, 0, sizeof *p)` expanded inline as DImode pieces; field-by-field zeroing shares one
+  register (libhybrid `hgeglDisplayFor`).
+- **Two flags combined with `movt`/`movt`/`or` before one branch**: a non-short-circuit `(a == 0) | (b > 2)` test.
 
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
