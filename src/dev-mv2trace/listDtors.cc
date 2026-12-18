@@ -1,20 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
 
-void del08047a00(void *p) __asm__("FUN_080458b0");
-struct L08047a00 {
-    int m_count;
-    int m_capacity;
-    void *m_data;
-};
-void dtor08047a00(L08047a00 *l) __asm__("FUN_08047a00");
-
-void dtor08047a00(L08047a00 *l)
-{
-    if (l->m_data)
-        del08047a00(l->m_data);
-    l->m_data = 0;
-}
-
 void del08047d14(void *p) __asm__("FUN_080458b0");
 struct L08047d14 {
     int m_count;
