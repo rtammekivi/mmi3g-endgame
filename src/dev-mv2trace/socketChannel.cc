@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
-/* asmtree-syms: _ZN9S0804c8d4D1Ev=0x0804c8d4 _ZN9S0804c8d4C1Ev=0x0804c804 _ZTV9S0804c8d4=0x0804ed60 */
+/* asmtree-syms: _ZN9S0804c8d4D0Ev=0x0804c87c _ZN9S0804c8d4D1Ev=0x0804c8d4 _ZN9S0804c8d4C1Ev=0x0804c804 _ZTV9S0804c8d4=0x0804ed60 */
 
 extern "C" {
 int socket(int domain, int type, int protocol);
@@ -85,4 +85,19 @@ H080459a0 *assign080459a0(H080459a0 *h, const H080459a0 *o)
         attach080459a0(h, 0, o->p[1]);
     }
     return h;
+}
+
+extern "C" int atomic_sub_value(volatile int *p, int v);
+extern int empty0804afb8[] __asm__("d_080505cc");
+void free0804afb8(void *p) __asm__("FUN_08045790");
+
+void release080459a0(H080459a0 *h)
+{
+    if (h->p != empty0804afb8 && *h->p != 0) {
+        int busy = atomic_sub_value(h->p, 1) != 1;
+        if (!busy) {
+            free0804afb8(h->p);
+            h->p = empty0804afb8;
+        }
+    }
 }
