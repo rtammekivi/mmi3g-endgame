@@ -1572,6 +1572,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
   tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
   that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
+  folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
+  (srv_drivehandler `FUN_080547c0`).
 - **HB static initializers**: one statically constructed object per unit is
   `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
   initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
