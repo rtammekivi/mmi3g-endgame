@@ -1486,8 +1486,9 @@ The pieces:
   `car-d676-2`, 119 s on `car-boot2`. `media_hold` waits for that package first (`unit_hold`, `starter.c`): it
   finds the package by name on `/dev/starter/start`, and while its state is not `RUN` (2) it sleeps in the service
   starter's own wait for a package change (`DCMD_HBSRVSTR_WAIT_ALL_PACKAGES`, what `srv-starter-ClientQNX -P`
-  uses; the starter answers at once when a package changed since this handle last looked, so no change is
-  missed between the look and the wait) and looks again. Once per run of `aad`; the same 180 s limit as a kernel
+  uses; the starter answers at once when a package entered or left `RUN` since this handle last looked, so a
+  start between the look and the wait is not missed, except on the handle's first wait: the starter's own
+  per-handle flags are only partly initialised) and looks again. Once per run of `aad`; the same 180 s limit as a kernel
   timeout on the wait. `aad.log`: `hold: Android Auto held back until the unit has started (package START_RECLAIM
   runs)`, `hold: the unit has started after <ms> ms`, then the MME lines above. On a running unit no line and no
   wait.

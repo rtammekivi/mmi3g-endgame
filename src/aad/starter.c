@@ -79,7 +79,10 @@ long starter_await(const char *package, unsigned limit_ms)
 			break;
 		}
 		ns = (uint64_t)(limit_ms - ms) * 1000000;
-		TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &ns, NULL);
+		if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &ns, NULL) == -1) {
+			ms = STARTER_NONE;
+			break;
+		}
 		n = devctl(fd, DCMD_STARTER_WAIT_CHANGE, &changed, sizeof(changed), NULL);
 		if (n != EOK) {
 			ms = n == ETIMEDOUT ? STARTER_LIMIT : STARTER_NONE;
