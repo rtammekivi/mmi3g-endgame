@@ -715,3 +715,82 @@ float GyroKalman::StillBias()
     m6c0 = mTick;
     return r;
 }
+
+void GyroKalman::Correct(int i)
+{
+    m39c += mDx[0];
+    mBias += mDx[1];
+    mWScale += mDx[2];
+    mHeading += mDx[3];
+    CheckHeading("SystemElementCorrection");
+    if (m490 > 0.0f) {
+        CheckGScale();
+        CheckWScale();
+    }
+    if (i == 1)
+        return;
+    mCos = sinf(mHeading);
+    mSin = cosf(mHeading);
+    if (mGpsMode != 2)
+        return;
+    float dx = mDx[4];
+    float dy = mDx[5];
+    switch (i) {
+    case 4: {
+        float a = mSin * dx * 7.85244438e-08f;
+        mLat.Add(&a);
+        float b = mCos * dx * 7.85244438e-08f * mLonScaleInv;
+        mLon.Add(&b);
+        break;
+    }
+    case 5: {
+        float a = -dy * mCos * 7.85244438e-08f;
+        mLat.Add(&a);
+        float b = mSin * dy * 7.85244438e-08f * mLonScaleInv;
+        mLon.Add(&b);
+        break;
+    }
+    default: {
+        float a = (mSin * dx - mCos * dy) * 7.85244438e-08f;
+        mLat.Add(&a);
+        float b = (mCos * dx + mSin * dy) * 7.85244438e-08f * mLonScaleInv;
+        mLon.Add(&b);
+        break;
+    }
+    }
+}
+
+static inline int Illegal(const float *f)
+{
+    unsigned long u = *(const unsigned long *)f;
+    int bad = 0;
+    unsigned long e = 0x7f800000;
+    if ((u & e) == e && (u & 0x7fffff) != 0) {
+        bad = 1;
+    } else {
+        int pos = u == e;
+        int neg = u == 0xff800000;
+        if (pos | neg)
+            bad = 1;
+    }
+    return bad;
+}
+
+void GyroKalman::CalibGps()
+{
+    if (mGpsMode != 2)
+        return;
+    if (Illegal(&mLonScale)) {
+        senTrace(senTracer(), 4, "GyroKalman: Reset because of illegal number '%f' ?", mLonScale);
+        Reinit(0);
+    } else if (Illegal(&mHeading) || Illegal(&mBias) || Illegal(&m39c) || Illegal(&mWScale)) {
+        senTrace(senTracer(), 4, "GyroKalman: Reset because of illegal number");
+        Reinit(0);
+    }
+    for (int i = 0; i < 6; i++) {
+        if (mP[i][i] < 0.0f) {
+            senTrace(senTracer(), 4, "GyroKalman: negative Variances");
+            Reinit(0);
+        }
+    }
+}
