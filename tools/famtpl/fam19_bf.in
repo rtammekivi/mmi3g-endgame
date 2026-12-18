@@ -1,0 +1,10 @@
+//@family 08b196ac
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+int f@@A@@(void **self, int a) __asm__("FUN_@@A@@");
+int f@@A@@(void **self, int a)
+{
+    char *t = (char *)*self;
+    if (*(int *)t == -1)
+        t += @@H9@@;
+    return (*(int (**)(void *, void *, int))(t + @@I11@@))(*self, self + 1, a);
+}

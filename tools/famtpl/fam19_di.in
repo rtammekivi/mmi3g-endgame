@@ -1,0 +1,7 @@
+//@family 0828a4a0
+//@head -fno-omit-frame-pointer
+int f@@A@@(const unsigned int *self, unsigned int m) __asm__("FUN_@@A@@");
+int f@@A@@(const unsigned int *self, unsigned int m)
+{
+    return (*self & m) != 0;
+}

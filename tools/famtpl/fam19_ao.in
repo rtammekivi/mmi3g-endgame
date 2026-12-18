@@ -1,0 +1,9 @@
+//@family 080670c8
+//@head -fno-omit-frame-pointer
+int f@@A@@(void *self, const unsigned char *a, const unsigned char *b) __asm__("FUN_@@A@@");
+int f@@A@@(void *self, const unsigned char *a, const unsigned char *b)
+{
+    if (*a > *b)
+        return -1;
+    return *a < *b;
+}
