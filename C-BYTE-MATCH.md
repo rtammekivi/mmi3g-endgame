@@ -5335,6 +5335,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
+- **Stores through `this` against a pointer parameter**: three `short` stores at 0, 2 and 4 as `mov.w r5,@r4; r1 =
+  r4 + 2; add #4,r4` are a constructor or member function (`V(int a, int b, int c) { major = a; ... }`, a copy
+  constructor for loads from the source); the same assignments through a plain pointer parameter step `r4` by 2
+  (srv_drivehandler `FUN_0805b324`, `FUN_0805b35a`).
+- **Store before the next load**: a copy of three fields that stores each before loading the next goes to members
+  of another type (`m48 = s.a; m50 = s.b;`); fields of one struct type on both sides (`v.a = s.a`, `v = s`) let
+  the scheduler hoist the second load, since different fields of one type cannot overlap.
+- **Stack-argument pop after the last call**: `jsr; ...; add #4,r15` before the epilogue, where ours leaves the
+  pop to `mov r14,r15`, is the body of an inlined member function (`b->post(a, c, d)` with `post` calling
+  `h.call(a, c, d, a->get())`), in a `-fno-optimize-sibling-calls` unit; a plain call, a block, a `return` or a
+  local with a destructor do not emit it.
+- **A temporary stored before the first call**: `h(g(b, a), b->m16)` that loads `m16` into a stack slot in the
+  delay slot of `jsr g` passes a class temporary (`const Id &` with an inline `Id(int)`); an `unsigned` conversion
+  temporary is created after `g`, a matching `const int &` binds the field directly.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
