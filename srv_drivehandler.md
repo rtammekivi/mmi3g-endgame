@@ -19,6 +19,9 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   compare loop. A ported `asmtree-syms` line names no import and no libc.a function (`slogf`): the link has no
   unit at those addresses.
 - `QNX_usage` is `srv_drivehandler.use`, packed with `qnx_info.py --usage-raw`.
+- The asm count misses code hidden in literal pools: 59 units still carry about 100 raw function bodies after their
+  pool words (`FUN_08050ddc` holds `CHBTraceStream`'s `writeLong` at `08050e20`), most with dev-irc,
+  dev-mv2trace or MMI3GApplication twins. Convert each with its unit and name it at its own address.
 
 ## Parked
 
