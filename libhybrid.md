@@ -190,6 +190,10 @@ generated from the firmware file.
   parameter accessors (`vgiParamGeti` and friends). A float read passed to the engine's integer helpers goes
   through an inline `vgiBits(float)`; written as a union at the call the load is folded into an integer load.
   A store whose address is computed ahead of the call on its right side is `(int *)((i << 2) + (int)a)`.
+- `vgrampbase.c` (`0x35b18`-`0x35d70`) is the ramp texel base, `vgstateequal.c` (`0x37d00`-`0x37ef8`) the render
+  state comparison, and `vgstatesetup.c` (`0x37200`-`0x375a4`) also sets the paint, its matrix and the colour.
+  A value passed as the shift of two calls and computed again for the second (`neg; sub; add #22` twice) is one
+  local assigned before each call (`k = 22 - s - e;`): GCC builds it in place, so CSE has nothing to reuse.
 - `vgtablecreate.c` (`0x37858`-`0x3794c`) and `vgtable.c` (`0x379c4`-`0x37b1c`) are the handle tables behind the
   render queue (256 buckets hashed by `(p >> 2) % 255`, nodes of `refs`, `obj`, `next`, the count at `0x400`). The
   queue functions called `Add` and `Remove` were each other's: the table's `Add` (`0x37a10`) allocates the node,
@@ -396,7 +400,7 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - 0x42f20 (hgFrac, float fractional part): the original tests (x+x)>>24 with signed compares and keeps the exponent in r3; ours differs from the third instruction (cmp/hi against a mask, different register for e), 166 vs 156 lines
 
 - Lessons: add a new object before `@libimg` in the link file (address order); switch callers from the `__asm__("FUN_...")` label to the C name (hidden visibility when `@GOTOFF` is used); a jump-table switch needs five case labels; a clamp `~(pos >> 31) ^ 0xc0000000` matches where a ternary does not; a volatile union stack pair reproduces a 64-bit fetch kept in memory; sub-block pointers as `(char *)p + off` recomputed per use.
-- Still untried: `0x46420`, `0x37d00`, `0x35b18` and the longer engine functions from `0x3728c` up (`0x33fd4`, `0x31964`, `0x43cec`, `0x40618`, `0x3bf88`, `0x346e0`, `0x3aefc`, `0x3d904`, `0x3fe5c` and the rest of the list).
+- Still untried: `0x46420` and the longer engine functions (`0x33fd4`, `0x31964`, `0x43cec`, `0x40618`, `0x3bf88`, `0x346e0`, `0x3aefc`, `0x3d904`, `0x3fe5c` and the rest of the list).
 
 Eleventh pass (sweep; each entry one draft plus at most two shape changes, no match):
 
@@ -442,10 +446,7 @@ Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled;
 
 Thirteenth pass (last sweep; each entry one compiled draft plus at most two shape changes, no match):
 
-- 0x37d00 (render state equality: two words, three 3x3 float rows through the pointer at +0xc against b[2], a 5-float block at +0x30 against c, then kind 2 shortcut or the nine mixed words and the float array loop): draft 248 vs 252; the original keeps the row pointers in r4/r0 and builds each float address with mov/add into r1 where ours uses r1/r2 pairs, and the early failure shares one return
-- 0x35b18 (ramp texel base: two int to float conversions through 0x420cc, projected w = x*p + y*q + z, shifts by 22 minus the level from +0xc0 >> 14 through 0x42f20/0x422f8 per mode 0x1c01/0x1c02/other, other clamps the exponent of the larger scaled sum to 0..31 and stores it at +0xc4, then the vtable call at +0x24): draft 297 vs 300; same code, the original keeps the context in r9 and the level in r10 (ours r10/r8)
 - 0x23726 (EGL config match: wanted -1 means any, per field wanted > have or have != wanted or mask test, the second block at +64 through its own base): draft 286 vs 291 with non-short-circuit `&` inline helpers (helper argument order have, wanted gives the original's load order) and the +64 block recomputed per use; remaining: the original keeps -1 in r3 across fields and normalises the final result through movt/tst/negc
-- 0x3728c (paint state set: copy a 3x3 float block field by field to +0x21c, refcount the paint through 0x2fcc6, 0x2f650 check for kinds 0x1b01/0x1b02, four colour floats scaled by 16384 and clamped to ushort through 0x42490 bits at +0x2ac, 0x2a60c with a table entry, mode 4/2/1 from a flag word, 0x2cb60 for mode 4): draft 391 vs 396; only the float argument registers (original fr15, fr12, fr13, fr14 for the four colours, ours rotated by one) and one pointer copy differ
 - 0x33fd4 (dash walk: skip leading segments whose flag byte `& 0x1e` is 2, 0x32de0 to build the cumulative table, binary search over the lengths with a clz ladder start, per-segment 0x30ab4 or 0x305c4 loop in steps of 3 points, normalise the tangent through 0x42ee4/0x4269c): draft 387 vs 412; the original keeps the zero constants loaded together before the loop (fmov @r0+ twice) and the max(x,0)+base as one test with the add shared, ours splits the add per branch
 - 0x31964 (cubic bezier extrema: derivative coefficients of the four control points in a 12-float frame, two quadratic root solves through 0x3188c, each root in [0,1) evaluated by 0x2fd60 and emitted by 0x31598, or four 0x31630 point calls when the context flag is set): draft 403 vs 440 with a volatile float frame array; the original keeps the coefficients in the frame addressed from r14 with fewer reloads
 - 0x43cec (surface row blit with conversion: flag 0 copies by memcpy of rows or per pixel 0x2c974 fetch, 0x2a40c pattern, 0x2ca00 store; flag 1 reduces each of the four 16-bit channels to the format's bit counts with a 4x4 ordered dither table, replicated bits through a doubling loop): draft 515 vs 522; frame 48 against 44 and the argument loads in the original go through r11/r13 with the flag tested first
