@@ -806,6 +806,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   return tried. `GyroKalman::Print` (0x8075004, same draft, the `SOP CPGYRO3` dump with 13 varargs): 187 of 228; the
   original computes the heading before lat/lon, switches `fpscr` around each conversion and jumps over the body
   with `bra` (its body is out of `bf` range) where ours returns inline; argument locals make it worse.
+- `GyroKalman::CheckGScale` (0x8076f2c, draft `src/ndr/park/GyroKalman.cc`; needs `void CheckGScale()
+  __asm__("FUN_08076f2c");`): 20 of 144 with `float *init = &c->mVar`; the original holds `&mVar` in r9 and
+  `&m39c` in r11, ours the other way. Plain member access, a `CWScaleCalib` inline `Outside(v)`, a `float *scale`
+  local in either declaration order, `else`/early-return arms and a `d` local tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
