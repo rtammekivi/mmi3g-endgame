@@ -1,0 +1,19 @@
+//@family 09240988
+//@head -fno-omit-frame-pointer
+//@shared-begin
+void flagSet(char *, int) __asm__("FUN_0809b566");
+//@shared-end
+int get@@A@@() __asm__("@@P0@@");
+int sub@@A@@(int, int) __asm__("@@P2@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    int r = 0;
+    int o = get@@A@@();
+    if (o) {
+        flagSet((char *)o + @@I15@@, @@I13@@);
+        char *p = (char *)sub@@A@@(o + @@I20@@, @@I17@@);
+        r = (*(int (**)(char *))(*(char **)p + @@I23 + I24@@))(p);
+    }
+    return r;
+}
