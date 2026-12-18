@@ -664,7 +664,7 @@ object src_queue .text 00024b94 00025124
 object src_get_len .text 000252e4 00025358
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
-object src_create .text 000255d0 00025734
+object src_conv .text 00025414 00025734
 object free_rec24 .text 00025878 000258c0
 object src_clear .text 0002598c 000259cc
 object free_pair_ptr .text 00025b58 00025bb4

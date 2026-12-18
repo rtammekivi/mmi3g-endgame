@@ -5986,7 +5986,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `default` first or last) before touching registers; a function parked for a register swap matched with
   `case 1` written ahead of `case 4` in the outer switch (libtools `StarRec_IoFormatWriteBOM`, `HaveBOM`).
 - **A wrapper that calls with `bsrf` and returns where ours sibcalls (`jmp` through the GOT)**: keep the result and put an empty `__asm__ volatile ("" : : "r"(rc))` before `return rc` (libtools' `*_Malloc` wrappers). A variadic caller also stops the sibcall; a variadic or unprototyped callee, a `void` wrapper and wider return types do not match.
-- **A store the firmware puts in a later branch's delay slot, ours keeps ahead of a global load**: type-based aliasing blocks the move when the store and the global share a type. Give the global its real type (`void *` for a mutex handle instead of `int`): libtools' `ident_init` matched once `ident_mutex` was `void *`.
+- **A store the firmware puts in a later branch's delay slot, ours keeps ahead of a global load**: type-based aliasing blocks the move when the store and the global share a type. Give the global its real type (`void *` for a mutex handle instead of `int`): libtools' `ident_init` matched once `ident_mutex` was `void *`, `src_setup` once its config
+  fields were `unsigned long` against the `unsigned int` result fields.
 - **A conditional constant (`mov #0,r0` in a `bf.s` slot, the constant on the fall-through) with the branch sense flipped**: write the arms the other way round, `r = x <= K ? 0 : E` against `r = x > K ? E : 0` (libtools' `src_create`), and an `if (out != 0) { ... *out = h; }` wrap in place of an early `return` moves a store past the shared epilogue.
 - **Two callee-saved locals that swap numbers in a function that is otherwise identical**: pin the one that should take
   the lower number with `register int rc __asm__("r9") = 0;` (libtools `FUN_0001d5a4`: status r9, direction r10;
