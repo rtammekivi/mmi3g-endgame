@@ -19,6 +19,8 @@
 #define CHAN_PUSH 4
 #define SCAN_WORDS 0xfffff
 #define REGS_FILE "/fs/tmpfs/aa_dspregs"
+#define TRACE_FILE "/fs/tmpfs/aa_vtrace"
+#define TRACE_MAX 3000
 #define TIMER0_PRD 0x140004
 #define TIMER0_CNT 0x140008
 
@@ -203,8 +205,8 @@ static void dump_regs(void)
 
 static void *poll_thread(void *arg)
 {
-	unsigned turns = 0, run_ms = 0, last_ms = 0;
-	int run = 0;
+	unsigned turns = 0, run_ms = 0, last_ms = 0, trace = 0, t_state = ~0u, t_dropped = 0;
+	int run = 0, armed = 0;
 
 	(void)arg;
 	for (;;) {
@@ -214,6 +216,13 @@ static void *poll_thread(void *arg)
 		if (!(++turns % 200) && !access(REGS_FILE, F_OK)) {
 			unlink(REGS_FILE);
 			dump_regs();
+		}
+		if (!(turns % 200)) {
+			int on = !access(TRACE_FILE, F_OK);
+
+			if (on && !armed)
+				trace = TRACE_MAX;
+			armed = on;
 		}
 		invalidate(&dbg->frames_dropped, 6 * 4);
 		invalidate(&dbg->task[TASK_H264BP][0], 11 * 4);
@@ -240,6 +249,13 @@ static void *poll_thread(void *arg)
 		out->state = state;
 		out->seq++;
 		backlog = total;
+		if (trace && armed && (state != t_state || out->dropped != t_dropped)) {
+			trace--;
+			t_state = state;
+			t_dropped = out->dropped;
+			logmsg("dspt %u state %u in %u cache %u push %u dropped %u", out->ms, state, in_buf, cache, push,
+			       out->dropped);
+		}
 		pthread_mutex_lock(&meter_lock);
 		meter.samples++;
 		if (last_ms && out->ms - last_ms > meter.gap)

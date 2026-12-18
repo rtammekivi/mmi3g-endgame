@@ -392,7 +392,7 @@ Log lines every ~5 s in `iom_dbg.txt`: `cap ... one <0|1> field <0|1> early <n> 
 early copies dropped) and `lat <s>s new <n> same <n> push-cap <min>/<avg>/<max> ms of <n> (off <d>, moved <n>) ring
 <avg> max <n> wait <avg>/<max> ms of <n>`: time from the push into the decoder to the capture hand-off per picture,
 matched by the serial the DSP writes into each frame (`off` is serial minus push index, found when a picture arrives
-after a 0.3 s gap; `moved` counts its changes, a wrong `off` shifts the times by 33 ms until the next gap), `ring` the layer buffers still
+after a 0.3 s gap; `moved` counts its changes; 1 measures a picture from its own push, 0 from the push of the next one, see the car result below), `ring` the layer buffers still
 waiting for the compositor when a picture is rendered (-1: sink not recognised), `wait` the time blocked on a layer
 buffer.
 
@@ -422,6 +422,70 @@ Car test (new card for io-media, new `aad`):
    count yet) the 30 windows of 238 with `longest` of 300 ms and more had the same 150 pictures in 5 s and the
    same drop count as the others (median 17 against 19) but twice the largest queue (median 72 KB against 37 KB;
    115 KB for the 718 ms at 998.8 s, just after the guidance ended and the map was drawn anew).
+
+Car, 2026-12-18 (`out/mmi/car-abff-6..8`, `car-d676-1..3`, `car-boot2`, `car-4c3c-1`): `push-cap` is 205-225 / 255-270
+/ 300-330 ms with `off 1` and 170-190 / 224-234 / 260-300 ms with `off 0`, on every active screen, with `ring 0.0`,
+`late` 4-25 of 150 and `drop` 0. The plan said 90-140. Fifth desk pass, what the code and the logs give:
+
+- The serial is sound. It is one counter (0x8080b88c), zeroed when the frame pool is set up (0x807b374c) and
+  incremented once per picture the decoder puts out, when the picture's first field descriptor is queued (0x807b3f34).
+  The display driver writes it into the frame at the field-1 interrupt that selects the frame (0x807836a0 calls
+  0x80783244 on the next-frame slot), 17 ms before the frame's first line. A picture the newest-frame word drops has
+  used its serial and never reaches the port, so drops do not shift the match, and a frame shown twice counts as
+  `same`. io-media copies the 20 bytes out of the VIP buffer it has just found complete (`nvma_vip_blit`), and `late`
+  says it reads nearly every frame as it completes. The match cannot be 3-5 frames out.
+- `off` can be one out, and is. A session starts with `off 1` (the first serial is 1, the first push index 0). Every
+  new match after a quiet gap gave `off 0` (three sessions): 0.3 s after the last push, the first new frame captured
+  after the lone picture k has serial k, the picture before the gap. So the last picture is held until the next one
+  is pushed. With `off 1` the line measures a picture from its own push, with `off 0` from the push of its successor:
+  33 ms less at 30 pictures a second, as logged. On a screen with 12 pictures a second (`car-d676-3`, 290-325 s)
+  `off 1` reads 212-240 / 330-390 / 570-625 ms, each picture waiting for the next, where `off 0` reads the same
+  213-228 ms average as at 30 a second (`car-boot2`).
+- So a picture is captured about 225 ms (170-300) after the push of the picture after it, at any picture rate.
+
+| Stage | ms | Basis |
+|---|---|---|
+| Push to the decoder's buffer | 0-50 | aad's `dsp:` lines: nothing queued in 116 of 192 samples, `oldest` under 50 ms in 178 |
+| Decode | 22 | `decoding` 67-78 % at 30 pictures a second, 24-29 % at 12 |
+| Held until the next picture is pushed | 33 at 30 a second, the gap otherwise | `off` 1 at the start and 0 after every gap, the 12 a second windows. Not found in the code: the H264BP wrapper queues a frame only when `process()` reports one (count at outArgs +40, 0x807b166c) and has a loop that fetches held frames at end of stream (0x807b193c), so the core can hold pictures back |
+| Display queue to the field-1 interrupt | 0-33 | 0x80782d40: the head descriptor is taken at the interrupt of its field; with the newest-frame word a picture is shown when no newer one is queued behind its own second field |
+| Field 1 one field later, field 2 after it | 50 | the EDMA ring is two entries, R0 (field 1, tcc 0) and R2 (field 2, tcc 1), each linked to the other (0x80781468); the interrupt of one rewrites the entry that runs after the current one |
+| VIP frame complete to the hand-off | 0-2 | `late` |
+| Sum from the successor's push | 80-160 | |
+| Not located | about 100 | 225 measured |
+
+Ruled out for the missing 100 ms: the bitstream queues (aad's meter), the frame pool (`waiting for a frame` 0 %),
+the display queue and the EDMA ring (code above), a stamp or AV sync wait (pts 0, the decision at 0x807a04e4 goes
+straight to the patched branch), the capture read (the buffer just completed) and the compositor (after the
+measuring point). Left: the decoder core putting a picture out later than the call after its own, or the VIP
+reporting a frame complete late. One more sign of pictures arriving at the display queue in clumps: at 12 pictures
+a second, pushed at least 33 ms apart, the newest-frame word still drops half (27 of 57 per 5 s).
+
+No DSP word changes yet: the logs give 5 s sums only and cannot tell these apart. Two switches to find out, both off
+by default:
+
+| File | Effect |
+|---|---|
+| `aa_vtrace` | a number n: io-media logs the next n events, `tp <ms> k <index> len <bytes>` for a push and `tc <ms> id <serial> new\|same` for a capture hand-off (at most 4000), and aad logs every change of the H264BP task's state or drop count, `dspt <ms> state <n> in <bytes> cache <bytes> push <bytes> dropped <n>` (2, 3 waiting for data, 6, 7 for a frame, 12-15 decoding; 5 ms steps, at most 3000 lines). All three in `CLOCK_MONOTONIC` ms. Both start within 2 s; remove the file and write it again for another run |
+| `aa_vaud` | 1: io-media ends every picture it pushes with an access unit delimiter. If the core finishes a picture only when the next NAL arrives, the hold goes. Read when the graph starts (`slay aad`); `vid vclock ... vaud 1` in `iom_dbg.txt` |
+
+Car test:
+
+1. On a moving map: `echo 600 > /fs/tmpfs/aa_vtrace`, wait 20 s. Then on a screen that stands still: remove the file,
+   write it again, press one key, wait 5 s, press it again. Pull `iom_dbg.txt` and `aad.log`.
+   Reading it: a `tp` more than 300 ms after the one before is a lone picture k. If the first `tc ... new` after it
+   has id k + 1, nothing is held and `off 1` is right; id k is the picture before, held until now. The time from a
+   `tp` to the `dspt` line that returns to state 2 is transfer plus decode (30-50 ms expected); from there to the
+   `tc` with that picture's id is display plus capture (50-85 ms expected). Whichever is 100 ms over is where the
+   pictures wait. `dropped` rising in steps of two or more within one frame period means pictures leave the decoder
+   in clumps.
+2. `echo 1 > /fs/tmpfs/aa_vaud; slay aad`: the picture must look the same and aad's `dsp:` lines must keep their
+   picture count. Then `off` stays 1 after a pause and `push-cap` at 12 pictures a second equals the 30 a second
+   figure; nothing else moves if the hold is elsewhere. Broken or frozen picture: `rm /fs/tmpfs/aa_vaud; slay aad`.
+3. `push-cap` to expect once both are found: 205-225 / 255-270 now (`off 1`); 190 / 230 / 270 without the hold;
+   90-140 without the 100 ms as well. `dsp:` lines stay as they are (70-78 % decoding, 20-30 dropped per 5 s at 30
+   pictures a second) until the decoder itself is changed.
+4. `aa_vfield` (first-field hand-off, 17 ms) has never been tried on the car: step 3 of the test above still stands.
 
 ## Car test: native rework (card of 2026-12-16)
 
@@ -935,6 +999,8 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vpoll` | 1 | `1` or no file: after a source 1 frame the capture worker goes back into the VIP read after 1 ms instead of 22 ms, for at most four empty 10 ms reads; `0` the stock loop. Read about once a second |
 | `aa_vone` | 0 | `1`: with weave, one render per captured frame instead of two with the same picture. See "Latency: key to screen" |
 | `aa_vfield` | 0 | `1`: `aa_vone`, and a picture is also handed on after its first field. See "Latency: key to screen" |
+| `aa_vtrace` | absent | a number: per-picture push and capture lines for that many events, with aad's decoder state lines. See "Latency: key to screen" |
+| `aa_vaud` | 0 | `1`: every pushed picture ends with an access unit delimiter (probe for the decoder holding the last picture). Read when the graph starts |
 | `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs. Car, card 1123: 0 is best, ±1 and 3 worse |
 | `aa_vcap800` | 1 (since card 1124) | `0` (or an empty file): 720 as stock; `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each video mode (each aad start) and capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |

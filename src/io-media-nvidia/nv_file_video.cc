@@ -22,7 +22,7 @@ int atoi(const char *s);
 void iom_dbg_line(const char *line, int len);
 int nv_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
 void aa_lat_reset(void);
-void aa_lat_push(unsigned k);
+void aa_lat_push(unsigned k, unsigned len);
 }
 
 inline void *operator new(unsigned, void *p) { return p; }
@@ -305,6 +305,7 @@ struct CFileVideo {
     int cfg_queue;
     int cfg_buf;
     int cfg_nots;
+    int cfg_aud;
     int cfg_latemax;
     int cfg_leadmax;
     int over;
@@ -516,7 +517,8 @@ void CFileVideo::Emit(unsigned n)
 {
     if (n == 0)
         return;
-    VidBuf *b = (VidBuf *)malloc(sizeof(VidBuf) + n);
+    unsigned tail_n = cfg_aud && raw ? 5 : 0;
+    VidBuf *b = (VidBuf *)malloc(sizeof(VidBuf) + n + tail_n);
     if (b) {
         memset(b, 0, sizeof(VidBuf));
         new (b) VidBuf;
@@ -524,9 +526,11 @@ void CFileVideo::Emit(unsigned n)
         b->refs = 1;
         b->data = (unsigned char *)(b + 1);
         b->pos = b->data;
-        b->size = n;
-        b->len = n;
+        b->size = n + tail_n;
+        b->len = n + tail_n;
         memcpy(b->data, au, n);
+        if (tail_n)
+            memcpy(b->data + n, "\0\0\1\x09\xf0", 5);
         int drop = 0;
         long long pts = Stamp(&drop);
         if (drop) {
@@ -681,13 +685,14 @@ int CFileVideo::Flush()
             if (waited)
                 throttled++;
         }
+        unsigned len = head->len;
         int r = nv_holder_push(&holder, head);
         if (r == (int)0x80000012)
             return r;
         if (r < 0)
             Log("vid push au failed %x\n", r);
         else if (raw)
-            aa_lat_push(lat_k++);
+            aa_lat_push(lat_k++, len);
         VidBuf *b = head;
         head = b->next;
         if (!head)
@@ -866,6 +871,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     cfg_latemax = n >= 0 ? n : 1000;
     n = read_tune("/fs/tmpfs/aa_vnots", 0, 1);
     cfg_nots = n > 0;
+    n = read_tune("/fs/tmpfs/aa_vaud", 0, 1);
+    cfg_aud = n > 0;
     n = read_tune("/fs/tmpfs/aa_vbuf", 0, 1000000);
     cfg_buf = n >= 0 ? n : 0;
     n = read_tune("/fs/tmpfs/aa_vqueue", 0, 5000);
@@ -879,8 +886,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     speed = 0.0f;
     clock->SetRate(0.0f);
     Log("vid configured, clock scale %d/1000 latency %d ms rate %d\n", scale_pm, lat / 90, rate100);
-    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d vqueue %d vbuf %d vnots %d\n", cfg_clock, cfg_drop,
-        cfg_skip, cfg_skipmax, cfg_gap, cfg_pull, cfg_queue, cfg_buf, cfg_nots);
+    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d vqueue %d vbuf %d vnots %d vaud %d\n", cfg_clock,
+        cfg_drop, cfg_skip, cfg_skipmax, cfg_gap, cfg_pull, cfg_queue, cfg_buf, cfg_nots, cfg_aud);
     return 0;
 }
 

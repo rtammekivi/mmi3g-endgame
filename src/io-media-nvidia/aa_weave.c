@@ -12,8 +12,10 @@ void aa_early_mark(void *surf, int on);
 void aa_wait_begin(void *sink);
 void aa_wait_end(void);
 void aa_lat_reset(void);
-void aa_lat_push(unsigned k);
+void aa_lat_push(unsigned k, unsigned len);
 void aa_lat_cap(void *worker);
+int sprintf(char *s, const char *fmt, ...);
+void iom_dbg_line(const char *line, int len);
 
 int aa_vfshift = 0;
 int aa_vstock = 0;
@@ -30,6 +32,8 @@ static int field;
 static int single;
 static unsigned calls;
 static unsigned skipped;
+static int trace;
+static int trace_armed;
 
 static unsigned mono_ms(void)
 {
@@ -60,6 +64,7 @@ static int read_int(const char *path, int dflt)
 
 void aa_switches(void)
 {
+    int t;
     weave = read_int("/fs/tmpfs/aa_vweave", 1) == 1;
     shift = read_int("/fs/tmpfs/aa_vfshift", 0);
     if (shift > 3)
@@ -70,6 +75,10 @@ void aa_switches(void)
     field = read_int("/fs/tmpfs/aa_vfield", 0) == 1;
     one = field || read_int("/fs/tmpfs/aa_vone", 0) == 1;
     aa_vfield = field && weave && shift == 0;
+    t = read_int("/fs/tmpfs/aa_vtrace", 0);
+    if (t > 0 && !trace_armed)
+        trace = t > 4000 ? 4000 : t;
+    trace_armed = t > 0;
 }
 
 int aa_weave(void *cap)
@@ -177,9 +186,14 @@ void aa_lat_reset(void)
     ls.armed = 0;
 }
 
-void aa_lat_push(unsigned k)
+void aa_lat_push(unsigned k, unsigned len)
 {
     unsigned now = mono_ms();
+    if (trace > 0) {
+        char line[64];
+        trace--;
+        iom_dbg_line(line, sprintf(line, "tp %u k %u len %u\n", now, k, len));
+    }
     if (!k || now - ls.prev >= 300) {
         ls.lone = k;
         ls.armed = 1;
@@ -194,6 +208,11 @@ void aa_lat_cap(void *worker)
     unsigned a, id, c, now, k, d;
     if (nv_parse_id(worker, &a, &id, &c) < 0)
         return;
+    if (trace > 0) {
+        char line[64];
+        trace--;
+        iom_dbg_line(line, sprintf(line, "tc %u id %u %s\n", mono_ms(), id, ls.seen && id == ls.last ? "same" : "new"));
+    }
     if (ls.seen && id == ls.last) {
         ls.same++;
         return;
@@ -228,8 +247,6 @@ void aa_lat_cap(void *worker)
 }
 
 long time(long *t);
-int sprintf(char *s, const char *fmt, ...);
-void iom_dbg_line(const char *line, int len);
 
 void aa_capstat(void *cap);
 
