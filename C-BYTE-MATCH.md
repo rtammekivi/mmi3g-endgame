@@ -3284,7 +3284,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   target is a structured `if`; `bf skip; bra L` is `if (c) goto L`; a backward conditional branch is a do-while and
   a top-test loop is `L: if (c) { ...; goto L; }`. `return a && b` sets a temp to 0, then 1, then loads it.
   `p->f = g()` loads `p` into r8 before the call; `*p = g()` and a callee returning `unsigned short` call first.
-  Switch dispatch is a compare tree or a bit test (`1 << v & mask` after `(unsigned)v > max`).
+  Switch dispatch is a compare tree or a bit test (`1 << v & mask` after `(unsigned)v > max`); a tree with
+  `cmp/hi`/`cmp/hs` range tests switches on `(unsigned)v`. `mov #0; sub` is `x * -1` (`0 - x` and `-x` give `neg`),
+  `add rN,rN` is `x * 2`, `mul.l` by a negative constant before an `add` is `p + i * -8` (a pointer minus an index
+  shifts and subtracts). `add #4; add #2` on the frame pointer is `(int)&v4 + 2` (`&v4[2]` folds), and `add #16;
+  mov.l @rN` is `*(int *)(p + 16)` where a struct field gives `@(16,rN)`. A store through a register followed by a
+  load of the same operand is a chained `v = p->f = g()`. Operands go in the order their first load appears, not
+  the order of the instruction that finishes them. `tools/o0lift.py` does all of this.
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
