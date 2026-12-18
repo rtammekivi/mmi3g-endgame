@@ -17,6 +17,7 @@ private:
 class CGIrcStream {
 public:
     int write(const CHBString &s) __asm__("FUN_08045f24");
+    int read(CHBString &s) __asm__("FUN_08045fe0");
 };
 
 class CGIrcLogEntry {
@@ -53,6 +54,7 @@ private:
 extern int ircTraceLevel __asm__("d_08074d44");
 extern CHBString ircFileNameFormat __asm__("d_080761fc");
 void ircTrace(const char *fmt, ...) __asm__("FUN_08067750");
+void ircError(const char *fmt, ...) __asm__("FUN_080676bc");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_0806bc78");
 extern const char msgBufferTooSmall[] __asm__("s_080709cc");
 extern const char fileNameSuffix[] __asm__("s_080709f0");
@@ -62,6 +64,14 @@ extern const char textAllowed[] __asm__("s_08071894");
 extern const char textIgnored[] __asm__("s_0807189c");
 extern const char textIrcFile[] __asm__("s_0807180c");
 extern const char textIrcVersion[] __asm__("s_0807188c");
+extern const char textIrcVersion2[] __asm__("s_08071818");
+extern const char textIrcVersion3[] __asm__("s_08071820");
+extern const char textIrcVersion4[] __asm__("s_08071828");
+extern const char msgWrongType[] __asm__("s_08071830");
+extern const char msgWrongSignature[] __asm__("s_0807185c");
+extern int ircFileVersion2 __asm__("d_080761e0");
+extern int ircFileVersion3 __asm__("d_080761dc");
+extern int ircFileVersion4 __asm__("d_080761d8");
 
 template <class T> class CGIrcRingBuffer {
 public:
@@ -246,6 +256,48 @@ template <class T> int CGIrcLog<T>::write(CGIrcStream &s)
         n += k;
     }
     m_buffer.unlock();
+    return n;
+}
+
+template <class T> int CGIrcLog<T>::read(CGIrcStream &s)
+{
+    T e;
+    CHBString signature;
+    int n = s.read(signature);
+    if (signature == CHBString(textIrcFile)) {
+        CHBString version;
+        n += s.read(version);
+        if (version == CHBString(textIrcVersion2))
+            ircFileVersion2 = 1;
+        else
+            ircFileVersion2 = 0;
+        int v3 = version == CHBString(textIrcVersion3) || version == CHBString(textIrcVersion2);
+        if (v3)
+            ircFileVersion3 = 1;
+        else
+            ircFileVersion3 = 0;
+        int v4 = version == CHBString(textIrcVersion4) || version == CHBString(textIrcVersion3) ||
+                 version == CHBString(textIrcVersion2);
+        if (v4)
+            ircFileVersion4 = 1;
+        else
+            ircFileVersion4 = 0;
+        CHBString type;
+        n += s.read(type);
+        if (name() == type) {
+            m_buffer.lock();
+            for (;;) {
+                int k = e.read(s);
+                if (k <= 0)
+                    break;
+                n += k;
+                m_buffer.add(&e);
+            }
+            m_buffer.unlock();
+        } else if (ircTraceLevel > 0)
+            ircError(msgWrongType, name().c_str(), type.c_str());
+    } else if (ircTraceLevel > 0)
+        ircError(msgWrongSignature, name().c_str(), signature.c_str());
     return n;
 }
 
