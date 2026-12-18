@@ -3301,8 +3301,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   arrays and every later local sit in a nested block. A store whose value register is stored again without a
   reload is `*q = p->f = x`. Even at `-O0` a conditional branch to a `bra` is redirected to its target, so a
   branch out of a then-arm can land on the arm's final `goto` destination, and an out-of-range one takes a nearby
-  `bra` to the same place as a trampoline (`bt skip; bra L` is then a plain structured `if`). `tools/o0lift.py`
-  does all of this.
+  `bra` to the same place as a trampoline (`bt skip; bra L` is then a plain structured `if`). `lhs = c ? x : y`
+  saves the address of a non-trivial `lhs` in a temp slot, writes the arms to a second temp and stores it last;
+  temps sit above every declared local and are reached with `mov #64,rN; add r14,rN` where a local is reached
+  with `mov r14,rN; add #64,rN` (also the return-value slot, and a `register` local). `p[-6].f` keeps its `add
+  #-24` before `@(4,rN)`, and `p->f = v = 0` loads `p` before the store to `v` and reloads the constant.
+  `tools/o0lift.py` does all of this.
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).

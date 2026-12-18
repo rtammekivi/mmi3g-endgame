@@ -159,15 +159,19 @@
 0807d1c4 src/SSSProcess/Matcher_GetF36.c
 080808e4 src/SSSProcess/SPMResult_SetF8.c
 080817a4 src/SSSProcess/SCLList_GetF0.c
+0808187c src/SSSProcess/SCLList_ReadF0.c
 08082190 src/SSSProcess/SCLList_ReadF28.c
 080821f8 src/SSSProcess/SCLList_ReadF8.c
 080822c8 src/SSSProcess/SCLList_ReadF40.c
 08082330 src/SSSProcess/SCLList_ReadF44.c
 080826ac src/SSSProcess/SCLList_SetF4.c
+08083030 src/SSSProcess/SCLList_ReadF8_2.c
 08083054 src/SSSProcess/SCLList_GetF12.c
+08083fd4 src/SSSProcess/SCLList_ReadF12.c
 080844dc src/SSSProcess/SCLList_SetF28.c
 08084788 src/SSSProcess/SCLList_SetF32.c
 08084888 src/SSSProcess/SCLList_ReadF282.c
+080848de src/SSSProcess/SCLList_ReadF44_2.c
 08084a64 src/SSSProcess/SCLList_ReadF82.c
 0809425a src/SSSProcess/SAIP_SetF28.c
 0809429c src/SSSProcess/SAIP_SetF60.c
@@ -183,7 +187,11 @@
 080a3b08 src/SSSProcess/DecoderWbd11_Return03.c
 080a4558 src/SSSProcess/EncoderWbe11_Return0.c
 080a4868 src/SSSProcess/EncoderWbe11_Return02.c
+080a4b1c src/SSSProcess/EncoderWbe11_ReadF36.c
+080a7d14 src/SSSProcess/EncoderWbe11_calloc.c
+080a8014 src/SSSProcess/EncoderWbe11_Wrap.c
 080b26c8 src/SSSProcess/TtsTab_SetF48.c
+080b27d4 src/SSSProcess/TtsTab_Wrap.c
 080b3308 src/SSSProcess/srec/Srec_001.c
 080b3358 src/SSSProcess/srec/Srec_002.c
 080b33a8 src/SSSProcess/srec/Srec_003.c
@@ -192,6 +200,7 @@
 080b3a30 src/SSSProcess/srec/Srec_009.c
 080b5230 src/SSSProcess/srec/Srec_013.c
 080b5cc4 src/SSSProcess/srec/Srec_019.c
+080b5d18 src/SSSProcess/srec/Srec_020.c
 080b688c src/SSSProcess/srec/Srec_022.c
 080b6b00 src/SSSProcess/srec/Srec_026.c
 080b7958 src/SSSProcess/srec/Srec_031.c
@@ -234,6 +243,7 @@
 080c1610 src/SSSProcess/srec/Srec_130.c
 080c18cc src/SSSProcess/srec/Srec_132.c
 080c3cb8 src/SSSProcess/srec/Srec_137.c
+080c3fa8 src/SSSProcess/srec/Srec_138.c
 080c61a0 src/SSSProcess/srec/Srec_142.c
 080c6284 src/SSSProcess/srec/Srec_143.c
 080c738c src/SSSProcess/srec/Srec_147.c
@@ -242,6 +252,7 @@
 080cd332 src/SSSProcess/TtsUtil_Return0.c
 080cd358 src/SSSProcess/TtsUtil_Return02.c
 080cd38c src/SSSProcess/TtsUtil_Return04.c
+080db21c src/SSSProcess/TtsUtil_Wrap.c
 080dc170 src/SSSProcess/STTS_Return0.c
 080dcab8 src/SSSProcess/STTS_Return02.c
 080dd188 src/SSSProcess/STTS_Nop.c
@@ -365,6 +376,7 @@
 080f937c src/SSSProcess/SAIPDevCBData_SetSampleSize.c
 080f9396 src/SSSProcess/SAIPDevCBData_GetSampleSize.c
 0810466c src/SSSProcess/DsrParam_GetF12.c
+081052ec src/SSSProcess/DsrParam_MutexWait.c
 0810a1d4 src/SSSProcess/DsrPhase_GetF0.c
 0810b4cc src/SSSProcess/DsrPhase_GetF4.c
 0810b914 src/SSSProcess/DsrPhase_GetF16.c
