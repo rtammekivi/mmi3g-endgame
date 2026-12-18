@@ -5949,6 +5949,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A pointer reloaded into the argument register (`mov.l @(28,r4),r4`) and copied to a callee-saved one only right
   before a call**: an empty `__asm__ volatile ("" : : "r"(b))` right after the call on the first copy, with the
   later uses on a second local `q = b` (libtools `io_fmt_default`, `FUN_0001ab38`).
+- **A const status mapper around a call with stack arguments (`rc = map(f(...))`) whose stack pop sits in the
+  `bra` slot after both calls**: give the inner result its own block-scoped local, `{ int r = f(...); rc = map(r); }`
+  in the `then` arm and `rc = 2` in the `else`; the nested call or early returns pop before the `bra` (libtools
+  `StarRecSML_GetHeaderInformation`).
+- **Several branches parked on block order matched once the `else` arm moved**: an Io writer's
+  `if (full == 1) i++; else {...}` against the firmware's `if (full != 1) {...} else i++;`, and the error store
+  `else *out = total;` after the success arm (libtools `StarRec_IoWrite`, `IoWriteUTF16`/`32`). When a parked note
+  says "only the argument chain differs", redraft the whole function: the rest may be what moved.
 - **A nested `switch` that keeps one register or block order wrong**: sweep the permutations of its case blocks (and
   `default` first or last) before touching registers; a function parked for a register swap matched with
   `case 1` written ahead of `case 4` in the outer switch (libtools `StarRec_IoFormatWriteBOM`, `HaveBOM`).
