@@ -253,6 +253,7 @@ object gcfrouter_postmsg .text 0000b230 0000b39c .rodata 0003debc 0003dec8
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_addchannel .text 0000b400 0000b5d4
 object gcfrouter_adddefault .text 0000b5d4 0000b6e4
+object gcfrouter_setdefault .text 0000b91c 0000b99c
 object gcfrouter_config .text 0000b99c 0000bb68
 object gcfrouter_checkmsg .text 0000bb68 0000bc10
 object gcfrouter_routectrlmsg .text 0000bc10 0000bcb8
@@ -293,6 +294,7 @@ object configmgr_setvalueintegerlist .text 0000fca4 0000fdbc
 object configmgr_getprefixelem .text 0000fdbc 0000fe8c
 object configmgr_getkeyelem .text 0000fe8c 0000ff98
 object configmgr_deletekey .text 0000ff98 00010008
+object configmgr_freekey .text 00010008 0001017c
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_getprefixarray .text 000101e4 00010350
 object configmgr_getvaluearray .text 00010350 0001048c
@@ -360,6 +362,7 @@ object sssmonitor_gethandle .text 0001ef2c 0001ef68
 object msghdr_build .text 0001ef68 0001f12c .rodata 00048550 0004857c
 object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
+object sssmonitor_freemsg .text 0001f2d0 0001f39c
 object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object sssmonitor_deinit .text 0001f91c 0001fa5c
@@ -393,10 +396,12 @@ object tracer_deletetraceobject .text 00023e70 00023f84
 object tracer_save .text 00024680 00024778 .rodata 000486f4 00048720
 object tracer_gettraceobjects .text 00024778 0002488c
 object index_next .text 00024ad0 00024b04
+object paco_drain .text 00024b04 00024bb8
 object paco_init .text 00024efc 00025030
 object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
+object paco_releasesamples .text 000253ec 00025550
 object scfservice_setheaderinfocb .text 00025984 00025a0c .rodata 0004a598 0004a644
 object scfservice_setcolumndefcb .text 00026688 00026710 .rodata 0004affc 0004b0a4
 object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680
@@ -433,10 +438,14 @@ object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object iscore_addcheckcomp .text 0002f880 0002f96c .rodata 00051b94 00051c9c
 object iscore_addabortcheck .text 0002f96c 0002fa3c .rodata 00051c9c 00051d84
 object iscore_addcheck .text 0002fa3c 0002fb78 .rodata 00051d84 00051e9c
+object iscore_setcheckresult .text 0002fb78 0002fd1c .rodata 00051e9c 0005200c
+object iscore_addpostcheck .text 0002fd1c 0002fe70 .rodata 0005200c 0005214c
 object iscore_setdefvernum .text 0002fe70 0002ff80 .rodata 0005214c 0005224c
 object iscore_setneedvernum .text 00030198 000302a8 .rodata 000523bc 000524bc
 object iscore_checkneedvernum .text 000302a8 000303e4 .rodata 000524bc 000525a8
+object iscore_checkdefvernum .text 000303e4 00030540 .rodata 000525a8 0005268c
 object iscore_checkverstr .text 00030540 00030998 .rodata 0005268c 00052950
+object iscore_getdefvernum .text 00030998 00030b28 .rodata 00052950 00052a94
 object list_pushfree .text 00030dac 00030f2c
 object typednode_push .text 00030f2c 00030ff0
 object namelist_find_a .text 00030ff0 00031070
@@ -483,6 +492,7 @@ object syscallmgr_abortall .text 00035160 00035208 .rodata 00054960 00054994
 object gcfstruct_build .text 00035208 000352c0
 object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
+object syscallmgr_abortsyscall .text 00035728 00035864 .rodata 00054d84 00054dc4
 object gcfmsgmgr_discardall .text 00035864 000358ec
 object gcfmsgmgr_deinit .text 000358ec 000359f0
 object gcfmsgmgr_init .text 000359f0 00035b20
@@ -493,6 +503,7 @@ object gcfmsgmgr_abortall .text 00035d8c 00035e14
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object eventmgr_init .text 00035f38 00036018 .rodata 00054dc4 00054ea4
 object eventmgr_deinit .text 00036018 000361d8 .rodata 00054ea4 00055024
+object eventmgr_getevtitem .text 000361d8 000362f4 .rodata 00055024 0005511c
 object eventmgr_appendnewdest .text 000362f4 000363e0 .rodata 0005511c 0005522c
 object eventmgr_newevtitem .text 000363e0 00036620 .rodata 0005522c 00055404
 object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
@@ -507,6 +518,7 @@ object speechapiserver_stop .text 00038358 00038400
 object msg_dispose .text 00038400 00038470
 object pool_push .text 000384e4 00038540
 object sasmsg_report .text 00038624 00038764 .rodata 00055a44 00055a64
+object speechsvc_release .text 00038b2c 00038c2c
 object setfield28 .text 00038c2c 00038c4c
 object sema_signal2 .text 00038c4c 00038cb4
 object pool_shutdown .text 00038d30 00038dc4
