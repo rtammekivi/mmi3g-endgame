@@ -1,5 +1,8 @@
 extern int UTF8_Decode(const char **pos, unsigned int *code);
 extern int UTF8_Code(unsigned int code, char **out, int *avail);
+extern int UTF8_To_Latin1_Size(const char *s, int *size);
+extern int Latin1_To_UTF8_Size(const char *s, int *size);
+extern int convert_malloc(const void *src, void *out, void *size, void *conv) __asm__("FUN_000209fc") __attribute__((visibility("hidden")));
 
 int UTF8_To_Latin1(const char *src, char *out, int n)
 {
@@ -43,4 +46,18 @@ int Latin1_To_UTF8(const char *src, char *out, int n)
     }
     *out = 0;
     return 0;
+}
+
+int UTF8_To_Latin1_Malloc(const char *src, char **out)
+{
+    int rc = convert_malloc(src, out, UTF8_To_Latin1_Size, UTF8_To_Latin1);
+    __asm__ volatile ("" : : "r"(rc));
+    return rc;
+}
+
+int Latin1_To_UTF8_Malloc(const char *src, char **out)
+{
+    int rc = convert_malloc(src, out, Latin1_To_UTF8_Size, Latin1_To_UTF8);
+    __asm__ volatile ("" : : "r"(rc));
+    return rc;
 }
