@@ -2136,3 +2136,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - The templates written after mmi-fam1..13 (`fam6_*`, `fam11_*`, `fam13_*`) and the older ones re-run over this
   range's untried list: 115 matched over 32 templates.
+
+## Round mmi-fam17 (new templates for 0x8040000-0x8400000 and 0x8a00000-0x9400000, `fam17/`, `tools/famtpl/fam17_*.in`)
+
+- Matched (513): `fam2staticpair3.py` event info/creator static initializers (128), `genstreamlist.py` (2), and new
+  frame-pointer templates (`-fno-omit-frame-pointer`, most of the navigation code is built so): trace + `debug` +
+  forward to `self + K` (`n1`, with a `CHBString` returned by value as the debug argument `n2a`), trace + vcall
+  test with a warning pair else (`n3`), `castObj` attribute setters with and without the `0809b520`/`0809b566` flag
+  pair (`n4`-`n6`), `08c57c08` flag setters (`n15`), struct returns through a constructor (`n8`: a class with a
+  declared copy constructor, constructor mapped by `msyms`), the two-vptr destructors with one or two member
+  destructors (`n9`-`n14`; the complete ones with `-fno-optimize-sibling-calls`), and getter + vcall (`n17`).
+- Parked: the `08db2200` family (15: `if (m_20) m_20->v4(m_12);` then a pointer-to-member call on `m_24`; the
+  native `(o->*pmf)()` tests the virtual bit inverted (`xor #1`), the hand-decoded call matches except that the
+  firmware keeps the object in `r7` and copies it to `r4`, ours loads it into `r4` directly).
+- Left by `n17`: `0923b148 0923b188 0923f5ac 0923f5ec 0923f62c 0923f66c`; by `n8`: `08da1ad4 08e741d4 08e741f8
+  08e744dc 08fa516c` (other constructor arguments).
