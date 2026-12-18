@@ -49,3 +49,4 @@ split src/dev-mv2trace/fillAddress.cc
 split src/dev-mv2trace/listClear.cc
 split src/dev-mv2trace/clientRead.cc
 split src/dev-mv2trace/serverRun.cc
+split src/dev-mv2trace/traceOptions.cc
