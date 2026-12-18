@@ -166,7 +166,6 @@ generated from the firmware file.
 - `StarRec_BStrEndBlock` (`0x186f0`): everything but the flag `h->f20 <= 0` (the firmware forms it as `cmp/pl`, `subc`, `not`, `and r0` with `mov #1,r0` in the delay slot of the seek test; ours is `movt`).
 - `StarRec_IoSeek` (`0x1c000`): the firmware keeps the offset in r10 and the whence in r9 and shares the single `seek` call of the buffer-adjust and plain paths; ours swaps r9/r10 and orders the `sub` before the call.
 - `StarRec_IoReadUTF16` (`0x1b144`) and `IoReadUTF32` (`0x1b240`): the body matches with a `volatile int done` (the firmware keeps the flag at `@(4,r14)` and the character at `@r14`; ours swaps the slots whatever the declaration order) and `i`/`buf` in r10/r9 (ours r9/r10).
-- `FUN_0001dff0` (SML key check, `0x1dff0`) shares `"SML"` (`0x3e9cc`) with `StarRecSML_SetHeaderInformation`: its text is not contiguous with the `sml_hdr` object, so it stays asm until both are one object.
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
   `FUN_00015e00`, the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
@@ -174,7 +173,7 @@ generated from the firmware file.
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
   data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
   `FUN_0002480c`, `FUN_000255d0`, `FUN_000259cc`, `FUN_00025124`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
-  `FUN_0001df24`, the ident functions `ident_check`, `ident_copy`, `ident_free`, the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
+  the ident functions `ident_check`, `ident_copy`, `ident_free`, the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
   `CC_ChannelAdd`, `CC_Init`, the two `*Processing`, `CC_FinalErrorString`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`, `Base64Decode`,
   `write_selected_IDs`, `check_uio_*` and `FUN_00016d9c`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
