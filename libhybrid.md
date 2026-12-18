@@ -305,7 +305,7 @@ Parked in the sixth pass:
 - `0x47644`, `0x476e0`, `0x47768`, `0x47804` (devctl): the original loads the call address before the stack push
   and puts the failure exit at the end with its own store (`cmp/hi` for the length test in `0x47768`); ours
   crossjumps the store and orders the pool loads differently. `0x47804` is closest.
-- Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float), `0x241d8` (540 bytes).
+- Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
 
@@ -412,7 +412,6 @@ Eleventh pass (sweep; each entry one draft plus at most two shape changes, no ma
 
 - 0x42190 (long long to float bits with exponent: sign, negate through `negc`, clz ladder, shift split on the 31 test): ours folds the 64-bit abs and the sign copy into other registers (`mov r4,r9` first, `or` on a zero pair); a branch on `hi < 0` form is closer but still copies the pair
 - 0x2430c (path coordinate append: allocate segments, size by datatype 0/1/other, copy, cleaner loop for floats, free old, `FUN_0003157e`): the original keeps its seven locals in the frame (16 bytes) with coords in `fr12`; ours promotes them
-- 0x241d8 (`hgeglContextDestroy`): the original has a 20-byte frame with the surface fields held in stack slots and tests `a == native` and `a != 0` as two branches; nested ifs gave 199 against 204 with the frame at 16
 - 0x386d4 (clip rectangles to a bounds box, `0x40324` set, floats of the box): ours 195 against 210; the original spills the running maximum to the frame and uses `r10`/`r11` for the minima
 - 0x432fc (texel fetch with wrap modes `0x1d00`-`0x1d02`, border colour copied to a return buffer, `vgiPixelColor`): 259 against 264, the original builds the border in the frame before loading the constants
 - 0x31cd4 (segment extents through identity matrix and two callees): 191 against 202, the original saves `fr12` for the second argument
@@ -436,7 +435,6 @@ Twelfth pass: matched vguAppend (`0x3df40`). Retried and parked (draft compiled;
 - 0x3ca18 (set the winding flag and four matrix products at 0x78..0x94 with <<-shift, store 0x210..0x21c, three 0x3df00 calls or 0x3ddc8): draft 245 vs 310; the original zero-initialises eight pair locals and passes them as stack arguments, ours omits them
 - 0x3ac50 (stroke start: three segment deltas, degenerate case to 0x3a598, perpendicular through 0x2e7e4/0x2e9b0, 0x3bed4 or 0x3b384): draft 245 vs 342; the original zero-initialises six pair locals and passes them to the callees
 - 0x28390 (vgClear: lock, bounds check, saturating x+w and y+h as floats, 0x37200/0x375a4/0x37728 setup, rectangle job through 0x38608): draft 267 vs 324; the original keeps the 0x288/0x290 pair as a 64-bit fetch and builds the job through frame temporaries before the stores
-- 0x243f4 (hgegl table getter: kind 0..2, lazily allocate 0x3c/0x40 byte tables, init through the function from 0x251d4, check with 0x24370/0x2439a, free on failure): draft 285 vs 330 with one guarded block; with the early return and the duplicated unlock returns 325 vs 330 (original branches kind > 2 to the end)
 - 0x3a980 (stroke segment: 0x3ac50 shape with the third-of-delta products through 0x55555555 and 0x3c3ec): draft 315 vs 360; the original zero-initialises pair locals and keeps the stack argument pairs in the frame
 - 0x3e73c (coverage mask of one cell row: 16-way fall-through switch of compare bits, byte-wise saturating adds from the table at 0x49b40, optional second sample mask from sixteen offsets): draft 580 vs 500; the original uses a 8-byte frame and keeps the running offsets in registers, ours spills the sixteen sums
 - 0x3eb24 (coverage of one raster row: collect the pending edges into the list, per edge the span in 1/16 units with the 0x49b40 byte-wise adds or the winding sum, shrink the active x range, store minx/maxx): draft 424 vs 426; not compared further

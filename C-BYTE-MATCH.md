@@ -4804,6 +4804,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A stack argument read from its slot at every use** is a parameter pseudo that lost the last callee-saved
   register and lives in its incoming slot; the winner is decided by reference count (`floor_log2(refs) * refs`),
   so one extra use (a null test) keeps it in a register.
+- **One pointer copied to a callee-saved register at a loop body's start while the others are used in place**
+  (`mov r8,r11` and `r11` used throughout, but the outer parameter and the state stay in `r9`/`fr12`): the body is an
+  `always_inline` helper; its parameters become fresh copies unless both the helper's parameter and the caller's
+  variable are `const`-qualified (`HGEGLState *const s`), which substitutes the caller's variable.
+- **Nested `if (a) if (b)` and `if (a && b)` differ**: the `&&` form lets jump optimisation share the failure
+  target differently; keep each test its own `if` when the original branches to two places (libhybrid
+  `hgeglContextDestroy`).
 
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
