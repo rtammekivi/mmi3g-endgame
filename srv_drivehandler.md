@@ -54,3 +54,11 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `FUN_0806cafc` (`this == &o` or `a == o.a` and `memcmp(b, o.b, 0xbc) == 0`): the firmware returns the `bf.s`
   slot's `movt r0` with `a` in `r2`; `bool r = a == o.a; if (!r) return r;` gives the `movt` with `a` in `r1`, an
   `int r` the registers with `mov #0,r0`.
+- `FUN_0804a708`: the firmware spills a global's address to a stack slot across the calls; a struct with an inline
+  destructor holding it gives 25 differences.
+- `FUN_0804ea9c`: one difference, the `cmp/eq` operand order of `(unsigned short)e->m8` against `m120`; swapped
+  operands, a local and member forms don't flip it.
+- `FUN_0804aeb0` (`if (!*find(reg.list)) add(&reg, v)` with a `const int &` temporary): the firmware's `bf.s` takes
+  `add #4,r14` from the epilogue and the fall-through undoes it with `add #-4,r14`, so its fall-through was not
+  ownable; an early `return`, a block-scoped temporary and `long`/`unsigned` reference types fill it from the
+  fall-through.
