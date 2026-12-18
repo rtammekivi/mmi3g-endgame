@@ -526,3 +526,173 @@ I08063a66 *call08063a66(I08063a66 *i, int a)
     i->v5(a, 4);
     return i;
 }
+
+struct I0804bf60 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0804bf60 *call0804bf60(I0804bf60 *i, int a) __asm__("FUN_0804bf60");
+
+I0804bf60 *call0804bf60(I0804bf60 *i, int a)
+{
+    i->v5(a, 8);
+    return i;
+}
+
+struct I0804bf7e {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0804bf7e *call0804bf7e(I0804bf7e *i, int a) __asm__("FUN_0804bf7e");
+
+I0804bf7e *call0804bf7e(I0804bf7e *i, int a)
+{
+    i->v5(a, 8);
+    return i;
+}
+
+struct I0804c45c {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0804c45c *call0804c45c(I0804c45c *i, int a) __asm__("FUN_0804c45c");
+
+I0804c45c *call0804c45c(I0804c45c *i, int a)
+{
+    i->v5(a, 8);
+    return i;
+}
+
+struct I0804c47a {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0804c47a *call0804c47a(I0804c47a *i, int a) __asm__("FUN_0804c47a");
+
+I0804c47a *call0804c47a(I0804c47a *i, int a)
+{
+    i->v5(a, 8);
+    return i;
+}
+
+struct I0806ce90 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0806ce90 *call0806ce90(I0806ce90 *i, int a) __asm__("FUN_0806ce90");
+
+I0806ce90 *call0806ce90(I0806ce90 *i, int a)
+{
+    i->v5(a, 8);
+    return i;
+}
+
+struct I0806ceae {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0806ceae *call0806ceae(I0806ceae *i, int a) __asm__("FUN_0806ceae");
+
+I0806ceae *call0806ceae(I0806ceae *i, int a)
+{
+    i->v5(a, 8);
+    return i;
+}
+
+struct I0806ce10 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0806ce10 *call0806ce10(I0806ce10 *i, int a) __asm__("FUN_0806ce10");
+
+I0806ce10 *call0806ce10(I0806ce10 *i, int a)
+{
+    i->v5(a, 268);
+    return i;
+}
+
+struct I0806ce30 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0806ce30 *call0806ce30(I0806ce30 *i, int a) __asm__("FUN_0806ce30");
+
+I0806ce30 *call0806ce30(I0806ce30 *i, int a)
+{
+    i->v5(a, 268);
+    return i;
+}
+
+struct I0806ce50 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0806ce50 *call0806ce50(I0806ce50 *i, int a) __asm__("FUN_0806ce50");
+
+I0806ce50 *call0806ce50(I0806ce50 *i, int a)
+{
+    i->v5(a, 380);
+    return i;
+}
+
+struct I0806ce70 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual long long v5(int a, int n);
+};
+
+I0806ce70 *call0806ce70(I0806ce70 *i, int a) __asm__("FUN_0806ce70");
+
+I0806ce70 *call0806ce70(I0806ce70 *i, int a)
+{
+    i->v5(a, 380);
+    return i;
+}

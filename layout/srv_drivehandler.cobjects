@@ -47,3 +47,12 @@ split src/srv_drivehandler/hb/staticInitObjects.cc
 split src/srv_drivehandler/hb/hbListDtorInst.cc
 split src/srv_drivehandler/zeroPairCtors.cc
 split src/srv_drivehandler/pointerSetters.cc
+split src/srv_drivehandler/returnArgCalls.cc
+split src/srv_drivehandler/intPairs.cc
+split src/srv_drivehandler/constantReturns.cc
+split src/srv_drivehandler/vtableMemberCtors.cc
+split src/srv_drivehandler/hb/hbListDtorInst2.cc
+split src/srv_drivehandler/fieldAccessors.cc
+split src/srv_drivehandler/baseCtorCalls.cc
+split src/srv_drivehandler/chainedCalls.cc
+split src/srv_drivehandler/pairTableLookups.cc
