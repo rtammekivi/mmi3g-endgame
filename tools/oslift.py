@@ -26,6 +26,7 @@ HEAD = accessorgen.HEAD
 NOP = re.compile(r'^(mov\.l r(8|9|1[0-4]),@-r15|sts\.l pr,@-r15|mov r15,r14|mov r14,r15|lds\.l @r15\+,pr|'
                  r'mov\.l @r15\+,r(8|9|1[0-4])|nop)$')
 TY = {'l': 'int', 'w': 'short', 'b': 'char'}
+DATA = (0x0817f4d0, 0x08180fd8)
 BR = ('bt', 'bf', 'bt.s', 'bf.s', 'bra')
 DS = ('bt.s', 'bf.s', 'bra')
 
@@ -177,7 +178,11 @@ class Lift:
                 s = self.pool.get(int(ops[0], 16))
                 if s is None:
                     raise Skip('pool')
-                if s.startswith('0x'):
+                if s.startswith('0x') and DATA[0] <= int(s, 16) < DATA[1]:
+                    s = 'd_%08x' % int(s, 16)
+                    self.decl.add('ext:' + s)
+                    self.wr(ops[1], X('(int)%s' % s))
+                elif s.startswith('0x'):
                     vv = int(s, 16)
                     self.wr(ops[1], K(vv if vv < 0x80000000 else vv - 0x100000000))
                 elif s.startswith('FUN_'):
