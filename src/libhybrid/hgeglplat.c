@@ -146,14 +146,14 @@ int hgeglValidPixmap(void *pixmap)
     return r;
 }
 
-void hgeglNop2(void)
+void hgeglWindowSize(HGEGLSurface *sf, int *w, int *h)
 {
 }
 
-void hgeglWindowSize(int *src, int *w, int *h)
+void hgeglPixmapSize(const int *pixmap, int *w, int *h)
 {
-    *w = src[0];
-    *h = src[1];
+    *w = pixmap[0];
+    *h = pixmap[1];
 }
 
 void hgeglSurfaceResolve(HGEGLSurface *sf)
@@ -168,7 +168,7 @@ void hgeglPixmapRelease(HGEGLSurface *sf)
 {
 }
 
-int hgeglPixmapAttach(HGEGLSurface *sf)
+int hgeglPixmapAttach(HGEGLSurface *sf, int on)
 {
     if (sf->type == 2) {
         HGEGLPixmap *p = sf->u4c.pixmap;
@@ -190,7 +190,7 @@ void hgeglConfigPatch(int *a, HGEGLState *s)
     }
 }
 
-void hgeglPixmapChannels(int *a, HGEGLSurface *sf)
+void hgeglPixmapChannels(int *a, HGEGLSurface *sf, HGEGLState *s)
 {
     if (sf->type == 2) {
         const unsigned char *p = sf->u4c.pixmap;
