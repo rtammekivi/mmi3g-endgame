@@ -65,6 +65,10 @@ class Lift:
         self.loops = True
         self.argw = set()
         self.frame = 0
+        self.outargs = None
+        self.r14set = False
+        self.nsaved = sum(1 for _, mn, ops, _ in self.ins if mn == 'sts.l' or (mn == 'mov.l' and len(ops) > 1 and
+                                                                             ops[1] == '@-r15'))
 
     def rd(self, r):
         if r not in self.regs:
@@ -133,7 +137,14 @@ class Lift:
             n = max([int(r[1]) - 3 for r in self.argw] or [0])
         self.argw = set()
         self.ncall += 1
+        if self.outargs:
+            if sorted(self.outargs) != list(range(0, 4 * len(self.outargs), 4)):
+                raise Skip('outargs')
+            n = 4
         args = [self.rd('r%d' % (4 + i)).s for i in range(n)]
+        if self.outargs:
+            args += [self.outargs[d] for d in sorted(self.outargs)]
+            self.outargs = None
         if name.startswith('FUN_'):
             self.decl.add('fn:' + name)
         c = '%s(%s)' % (name, ', '.join(args))
@@ -179,6 +190,16 @@ class Lift:
             self.wr(ops[1], X(self.lval(mn[-1], b), mem=True))
             if ops[1] != ops[0][1:-1]:
                 self.wr(ops[0][1:-1], self.add(b, {'l': 4, 'w': 2, 'b': 1}[mn[-1]]))
+        elif mn == 'mov.l' and re.match(r'@\((\d+),r14\)$', ops[0]) and \
+                int(ops[0][2:].split(',')[0]) >= self.frame + 4 * self.nsaved:
+            k = 4 + (int(ops[0][2:].split(',')[0]) - self.frame - 4 * self.nsaved) // 4
+            self.read.add(k)
+            self.wr(ops[1], X('a%d' % k))
+        elif mn.startswith('mov.') and len(ops) == 2 and (ops[1] == '@r15' or re.match(r'@\((\d+),r15\)$', ops[1])):
+            if mn != 'mov.l' or self.outargs is None:
+                raise Skip('stack')
+            d = int(ops[1][2:].split(',')[0]) if ops[1] != '@r15' else 0
+            self.outargs[d] = R(ops[0]).s
         elif mn.startswith('mov.') and ops[0].startswith('@') and not ops[0].endswith('+'):
             if ops[0].startswith('@-'):
                 raise Skip('predec')
@@ -198,9 +219,12 @@ class Lift:
                     break
             self.lines.append('%s = %s;' % (lv, val.s))
         elif mn == 'add' and ops[0].startswith('#'):
-            if ops[1] == 'r15' and int(ops[0][1:]) < 0 and not self.frame and not self.lines:
+            if ops[1] == 'r15' and int(ops[0][1:]) < 0 and not self.r14set and not self.frame:
                 self.frame = -int(ops[0][1:])
                 self.regs['r14'] = X('(int)fr')
+                return
+            if ops[1] == 'r15' and self.r14set:
+                self.outargs = {}
                 return
             if ops[1] == 'r14' and self.frame and int(ops[0][1:]) == self.frame:
                 return
@@ -371,6 +395,8 @@ class Lift:
             while k < en:
                 ad, mn, ops, v = ins[k]
                 if self.isnop(k):
+                    if mn == 'mov' and ops == ['r15', 'r14']:
+                        self.r14set = True
                     k += 1
                     continue
                 if mn in ('jsr', 'jmp', 'rts') or mn in BR:
