@@ -1654,6 +1654,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
   `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
   `GIrcLogEntryStreams.cc`).
+- **Offsets of an argument pointer recomputed as `mov r8,rN; add #C,rN`** where ours steps one register with
+  post-increments or `add #2,rN`: the pointer dies at its last offset, so regmove folds cse's `data + C` registers
+  into it. `__asm__ volatile ("" : : "r" (data));` before the return keeps it live; only where the firmware needs it
+  (dev-irc `GIrcLogDecode.cc`). `-fno-regmove` fixes these but breaks the rest of the unit.
+- **An unaligned 32-bit load as `mov.w @r1+; mov.w @r1; extu.w; shll16; or`** is a field of a
+  `struct { unsigned int v; } __attribute__((packed, aligned(2)))` (dev-irc decode's time record).
+- **The swapped value passed on to a call is `extu.w` before its store**: assign it to an `unsigned short` local, store
+  the local and pass the local, not the member re-read (dev-irc `CGIrcLog<E0804801c>::decode`).
 - **A zero stored to a local from the register that later holds the result** (`mov #0,r9; mov.l r9,@r14`, then
   `mov r0,r9` after the first call): the result is initialised, `int n = 0; unsigned char b[4] = { 0, 0, 0, 0 };`,
   and cse reuses its zero (dev-irc `CGIrcLogEntry::read`).
@@ -4756,6 +4764,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `mov.w off,r0; mov.l @(r0,rN),..` for a far field is a `const int &` inline getter (0x87857ac).
 - **`jsr` + `rts` where every shape gives a tail `jmp`**: the unit was built with `-fno-optimize-sibling-calls`
   (0x87ae6d4, 0x8f630ec).
+
+- **Float parameters kept in `fr12`-`fr15` in a rotated order** (`fmov fr5,fr15; fmov fr4,fr12; ...`): pass them
+  on to a `static __inline__` helper that uses them (`vgiColorToQ14(c, r, g, b, a)`); the helper's parameter
+  copies change the allocation order (libhybrid `vgiStateSetPaint`).
+- **A pointer loaded into `r4` for a call where the firmware uses `r3`**: the local is reused later for another
+  pointer; give each use its own (block-scope) local.
+- **A float load whose address is built only after the other operand is loaded** (`add #4,r1; fmov @r1,fr2; mov
+  r0,r1; add #4,r1; fmov @r1,fr1`): the comparison goes through an inline `feq(a, b)` (parameters loaded in order);
+  written as `x[1] == y[1]` both addresses come first. Its `negc`-free branch stays as long as it is tested in an
+  `if`.
+- **An argument computed after the earlier argument's inline helper ran** (`flds` before a shift): inline calls in
+  an argument list are evaluated first; the firmware's right-to-left order comes from a plain local assigned before
+  the call.
+- **A `return 0` block reached both from a test before the float code and from the float tests, placed before the
+  rest**: `if (a && b) { ...; if (float tests) goto match; } return 0; match: ...` (libhybrid `vgiStateEqual`).
+  Early `return 0`s merge with the later integer failures instead and move the block to the end.
 
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 

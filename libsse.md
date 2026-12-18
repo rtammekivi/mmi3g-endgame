@@ -314,3 +314,10 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   operand order, a local for `g[j]`, `*g`/`*g++`, `const` and an inline helper.
 - `0x1f32c` (array reader with checksum over `read_i1`/`read_i4` per element, two loops for type 11 and the rest, seven
   frame slots) and `0x24b40` (biquad cascade with five spilled pointers): read only.
+- `0x2df48` parameter get (`h`, `idx`, `cnt`, `buf`; `e = &g_params[idx]`, `cnt` checked against `e->s40 * size(e->f36)`,
+  `0x1600`-`0x1606` and `0x1401`-`0x1404` cases reading `h->f28`/`h->f32` sub-blocks, `log(x) * k` rounded half away from
+  zero): 2 halfwords off; the original issues `mul.l` after `sts.l pr`, ours one slot before. Tried `g_params + idx`,
+  split assignments, unsigned `idx`, short `size`, a sized array and 70 placements of the uninitialised locals.
+- `0x2e214` parameter set (inverse of `0x2df48` through `level_exp` at `0x2482c`, `0x10b` default): 95 of 334 halfwords
+  off in a first draft; `buf`/`h` swap `r10`/`r11`, the `0x1600` case stores through a copied pointer with a
+  `bt.s`/`mov #1`/`mov #0` select where ours uses `movt`, and the literal pool sits after the switch table.
