@@ -374,3 +374,28 @@ int sendReadReply(int rcvid, CDevice *d, DevOcb *ocb)
     }
     return ret;
 }
+
+void deviceInit(CIOSObject *d, int id) __asm__("FUN_080847c8");
+void deviceExit(CIOSObject *d) __asm__("FUN_08084814");
+
+void staticInit(int init, int prio) __asm__("FUN_08083a9c");
+void globalInit() __asm__("FUN_08083da0");
+void globalExit() __asm__("FUN_08083dbc");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        deviceInit(&resmgrInvalid, -1);
+    if (int c = (prio == 0xffff) & (init == 0))
+        deviceExit(&resmgrInvalid);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}
