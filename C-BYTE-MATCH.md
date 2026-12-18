@@ -1572,6 +1572,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
   tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
   that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **A constructor whose last member constructor is a `jsr`, not a sibcall**: zero stores then `jsr` to the member's
+  constructor at `this + K` is a class with a base that has a user-declared empty destructor (`struct B { ~B() {} };
+  struct L : B { int a, b, c; M m; L(); }`): the base's cleanup keeps the call out of tail position. Without the base
+  the call becomes `jmp` (dev-mv2trace `listCtors.cc`). A destructor's base or member destructor call is never a
+  sibcall; in C the same body tail-calls, so write those as C++ destructors.
 - **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
   folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
   (srv_drivehandler `FUN_080547c0`).
@@ -2268,6 +2273,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
   tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
   for the zero stores.
+- **A pointer copy in a delay slot after the null test**: when the original moves the parameter into another
+  register in the delay slot of its null-test branch and works from that copy, write the copy as a comma in the
+  next test, `else if (c = d, err == 0)`; a copy before the tests or none keeps the parameter's register
+  (SAIPDevCBData_PALPacketCapturedCB).
+- **A `mov #0` argument in a delay slot is a literal 0**: an argument register loaded with `#0` in the call's delay
+  slot, not copied from a zero-holding register, means the source passes the constant there, not a local that is 0.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
@@ -4526,6 +4537,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A float pool word one or two ulps from the textbook value**: the source wrote a rounded literal
   (`0.00981f` for g/1000, `57.2957764f`, `0.101936795f` for 1/9.81). Print the word with `%.9g` and use that
   (ndr `CSensorPhalanx::Msg27`).
+- **A member array cleared by pairs of `mov.l` from two zero registers** (`mov #0,r5; mov #0,r2`, alternating, with
+  the base re-legitimized at each array start): the array is value-initialized in the constructor's mem-initializer
+  list (`m2c()`), cleared by pieces in DImode; element stores or a `long long` array put the base elsewhere (ndr
+  `WheelData`).
+- **A varargs trace whose `this` loads before the stack argument is pushed**: the call is a member call on the
+  object (`tracer()->Trace(...)`), not a free function given the object as first argument (ndr `WheelData::Set`).
 - **An error call reached by a branch while the success path falls through**, crossjumped with another copy
   of the same call: write the test positive with the error last, `if (p != 0) { ... } else err(...);`
   (ndr `CTransTel` constructor).

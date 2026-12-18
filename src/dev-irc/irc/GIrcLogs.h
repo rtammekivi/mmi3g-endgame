@@ -21,7 +21,7 @@ public:
 
 class CGIrcLogEntry {
 public:
-    CGIrcLogEntry();
+    CGIrcLogEntry() {}
     virtual int read(CGIrcStream &s);
     virtual int write(CGIrcStream &s);
     virtual ~CGIrcLogEntry();
