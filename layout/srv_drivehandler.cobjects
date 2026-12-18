@@ -67,3 +67,5 @@ split src/srv_drivehandler/liftedCallsNosib.cc
 split src/srv_drivehandler/hb/CHBSortedList.cc
 split src/srv_drivehandler/interfaceCasts.cc
 split src/srv_drivehandler/CSPLoaderControlClientBase.cc
+split src/srv_drivehandler/CSPLoaderControlProxy.cc
+split src/srv_drivehandler/CSPLoaderControlProxyNosib.cc
