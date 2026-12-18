@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN9Y08049668C1Ev=0x0804ad94 _Znwj=0x0804584c _Znaj=0x08045874 */
+/* asmtree-syms: _ZN9Y08049668C1Ev=0x0804ad94 _Znwj=0x0804584c _Znaj=0x08045874 _ZN9D08047dacD1Ev=0x08047d54 _ZdlPv=0x08045790 */
 
 extern char empty0804b360[] __asm__("d_080505cc");
 
@@ -445,4 +445,61 @@ fail:
     err = 3;
 done:
     return err == 0;
+}
+
+struct D08047dac {
+    char m0[0x2100];
+    int thread;
+    ~D08047dac();
+};
+
+extern D08047dac *instance08047dac __asm__("d_080504c8");
+void stop08047dac(D08047dac *d) __asm__("FUN_0804928c");
+int join08047dac(int t) __asm__("FUN_08047c34");
+void destroy08047dac(int force) __asm__("FUN_08047dac");
+
+void destroy08047dac(int force)
+{
+    D08047dac *d = instance08047dac;
+    if (d) {
+        stop08047dac(d);
+        if (join08047dac(d->thread))
+            d->thread = 0;
+        if (force) {
+            instance08047dac = 0;
+            delete d;
+        }
+    }
+}
+
+extern "C" void *copy08049df0(void *d, const void *s, unsigned int n) __asm__("memcpy");
+char *data08049df0(void *p) __asm__("FUN_080471a8");
+
+struct B08049df0 {
+    char m0[16];
+    int len;
+};
+
+struct P08049df0 {
+    char type;
+    int id;
+    int m8;
+    B08049df0 m12;
+    int read(char *out, int n) __asm__("FUN_08049df0");
+};
+
+int P08049df0::read(char *out, int n)
+{
+    B08049df0 *b = &m12;
+    if (b->len + 5 != n)
+        return 0;
+    if (out == 0)
+        return 0;
+    copy08049df0(out, this, 1);
+    copy08049df0(out + 1, &id, 4);
+    char *d = out + 5;
+    int l = b->len;
+    if (l)
+        copy08049df0(d, data08049df0(b), l);
+    return 1;
 }
