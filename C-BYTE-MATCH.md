@@ -440,6 +440,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
+  on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
+- **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
+  registers hold function addresses was declared at the top with its initializer (`T *e = 0;` before the string
+  temporaries), not right before the loop that uses it (dev-irc `CGIrcLog<T>::write`).
+- **Index searched in two branches, then one `cmp/pz` test before the element address**: `int i = -1;` before the
+  emptiness test, every failure as `i = -1` in an `else`, and `if (i >= 0) e = &a[i]; else e = 0;` at the end; a
+  separate `k` for the second branch, `?:` or a hoisted capacity local move the index into `r0` (dev-irc
+  `CGIrcRingBuffer<T>::next`).
 - **Real C++ class members instead of `char *` pointer arithmetic in code-switch handlers**: replacing raw
   `SubH *s = (SubH *)(self + 124)` and `char *p` with a real class member `T *m_stub` at offset 180, `const R &p`,
   `const H &h = p.m_head`, and `long long` for 64-bit payload fields lets SH-4 `legitimize_address` and register
@@ -1559,7 +1568,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
-  or `long long` return) keep the sibcall.
+  or `long long` return) keep the sibcall. With the address in `r0` and nothing after the call, the result was
+  tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
+  tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
+  that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
+  folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
+  (srv_drivehandler `FUN_080547c0`).
+- **HB static initializers**: one statically constructed object per unit is
+  `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
+  initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
+  keeps the second `g = ...;` with no call after it, or the init call becomes a sibcall (srv_drivehandler
+  `hb/staticInitObjects.cc`, generated from the asm's call sequence).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
@@ -2241,6 +2261,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A failure arm kept apart from a shared cleanup tail**: its own `free(e); e = 0;` and a `bra` to the store,
   where ours crossjumps it into the tail the other failures share, is the same statements in another order: `free(e);
   e = 0; ret = 3;` against the tail's `ret = 3; free(e); e = 0;` (SAIPDevData_DevDataInitAMX).
+- **Which stack parameter gets the free callee-saved register**: of two stack-passed parameters each tested once and
+  stored once into a new object, the one whose store comes first in the source has the shorter live range and the
+  register; the other is reloaded from its slot at its test and store. When the original keeps the later-stored one
+  in the register, its partner's store is last in the source and sched2 hoists that load/store pair to where the
+  original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
+  tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
+  for the zero stores.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
@@ -4496,6 +4523,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call is read back through `mov.w off,r0; mov.l @(r0,r14)` where ours keeps the address in a callee-saved register,
   and when `&buf[i + 1]` of a global array loads `buf+1` from the pool where ours adds 1 to the register holding
   `buf` (ndr `COutDeadReckoning::notify`, `consoleInput`).
+- **A float pool word one or two ulps from the textbook value**: the source wrote a rounded literal
+  (`0.00981f` for g/1000, `57.2957764f`, `0.101936795f` for 1/9.81). Print the word with `%.9g` and use that
+  (ndr `CSensorPhalanx::Msg27`).
+- **An error call reached by a branch while the success path falls through**, crossjumped with another copy
+  of the same call: write the test positive with the error last, `if (p != 0) { ... } else err(...);`
+  (ndr `CTransTel` constructor).
+- **A store under `== 1` moved out of line to the function's end**: the equality is predicted false. Naming the
+  test, `int m = x == 1; if (m) g = 0;`, keeps the store inline (ndr `CSensorPhalanx::Finish`). Likewise
+  `int valid = a->flags & 1; if (valid == 0) return;` gives `and #1; tst; bt` where `if (!(a->flags & 1))`
+  folds to `tst #1` (`Msg27`), and two separate `if (v > 999) return; if (v <= -1000) return;` keep the two
+  compares that `||` folds into one range test.
 - **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
   (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
 - **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame

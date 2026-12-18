@@ -3014,6 +3014,8 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   address passed as a callback (here 081d9348, a list-search comparator) and move the `F`/`R` lines to the real
   start. GCC 3.4's complete-object destructor (D1) right after D2 starts with the vtable `mov.l`, which the bodies
   often give to D2's pool (53 in srv_drivehandler); a `mov.l @r15+,r14` before a start is the previous delay slot.
+  A static initializer's first two instructions (`mov.l #0xffff,r1; mov r4,r0`) are often a function of their
+  own: the C function goes at that address and the build's prune drops the body entry, no `bodies` change needed.
 - Switch case code reached only through a `braf` table can be missing from `bodies` (taken as data, so the generated
   asm has a hole after the dispatch): disassemble the table, take the case starts from `braf`'s PC + 4 plus each
   halfword, and add `R` ranges for the cases with the literal pools left out (PB_GcfMsgMgr_Call_OpenCB).
@@ -5504,6 +5506,14 @@ and its choices say what the source was.
   declared: specialize `assign`/`copy` inline where the original inlines them. A call the original keeps out of
   line though the header inlines it (`allocator<char>::allocate`) goes through an `__asm__`-named declaration of
   the exported symbol.
+- A class template instantiated for many element types (dev-irc's 38 `CGIrcLog<T>`/`CGIrcRingBuffer<T>` logs, 19
+  functions each) is one source: the template, one empty struct per type with only its size (`char m_data[N]`), its
+  constructor and its `static const` members declared, and `template class X<T>;` per type. The `asmtree-syms` line
+  maps each instance's mangled members, its `_ZTV` and the type's externals to their addresses; the C2/D2 copies the
+  explicit instantiation adds stay unnamed and `splitfuncs.py` drops them. Find the instances through a member
+  with a unique shape (a vtable slot returning `this + K`), then each role through the vtable slots and the callees
+  in their pools; the element size is the multiplier before `operator new[]`. Instance functions missing from
+  `bodies` (taken as data) get `F`/`R` lines with the length of the same role in another instance.
 - To emit one constructor clone of a template class (C1 only, no LSDA), instantiate a linkonce template that
   constructs it through a tagged placement `operator new` with no matching delete, and keep the clone with
   `-linkonce=<C1>=FUN_<addr>`; an explicit instantiation emits C2 too, and `<new>`'s placement new adds a cleanup
