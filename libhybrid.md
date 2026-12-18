@@ -202,13 +202,11 @@ generated from the firmware file.
   block-scope in each arm with the store written in both (cross-jumped), or it takes `r2` instead of `r1`. `hgacos.c` (`0x42bbc`-`0x42ea8`) is the soft-float arc cosine: calls whose result is negated
   for the next call are nested (`f(a, g(b) ^ 0x80000000)`, `xor` in place on `r0`), and which value lands in which
   `fr12`-`fr15` (integers parked in float registers) follows the reuse of the result variables.
-- `vgtablecreate.c` (`0x37858`-`0x3794c`) and `vgtable.c` (`0x379c4`-`0x37b1c`) are the handle tables behind the
+- `vgtablecreate.c` (`0x37858`-`0x379c4`) and `vgtable.c` (`0x379c4`-`0x37b1c`) are the handle tables behind the
   render queue (256 buckets hashed by `(p >> 2) % 255`, nodes of `refs`, `obj`, `next`, the count at `0x400`). The
   queue functions called `Add` and `Remove` were each other's: the table's `Add` (`0x37a10`) allocates the node,
-  `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` (`0x3794c`) stays asm between the two
-  objects: it matches except for the call address of its `vgiTableRemove` call, `bsrf r0` in the firmware and
-  `r1` here. With `vgiTableRemove` declared `void` it matches, but `vgiQueueRemove`'s three calls then take `r0`
-  where the firmware has `r1`.
+  `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` calls it through a `void` function pointer
+  cast (`bsrf r0`); `vgiQueueRemove` uses its `int` result (`bsrf r1`).
 - `fontface.c` (`0x6dd4`-`0x709c`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
   `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
   scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 5 lines
@@ -295,8 +293,6 @@ Parked in the sixth pass:
   for the copy loop: the original counts it down with `mov r9,r5; add #0,r5` (a doloop count with an unfolded `+ 0`) and
   computes `len` from the copy of `n` (`mov r9,r10`); `unsigned` or `int` counters, `<`, `!=`, `<=`, offset starts and
   five ways of writing the length did not give the `add #0`.
-- `0x46b1c`, `0x46b70` (wrappers of `0x46420` with `q = p + 0x100`, `r = q + 0x200`): the original loads the call
-  address into `r2` and copies `q` to `r0`; ours uses `r1` and holds `q` and `r` in other registers.
 - Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
@@ -397,6 +393,8 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - 0x427d0 and 0x428d4 (sine and cosine polynomial cores on 64-bit products of the reduced angle): drafted from the Ghidra shape with long long products; the original keeps three zeroed 8-byte stack locals (frame 24) holding every dmulu result and reloads them, ours keeps the products in registers (frame 72-80), far from a match
 - 0x42f20 (hgFrac, float fractional part): the original tests (x+x)>>24 with signed compares and keeps the exponent in r3; ours differs from the third instruction (cmp/hi against a mask, different register for e), 166 vs 156 lines
 
+- `fontrun.c` (`0x46b1c`-`0x46bbc`) wraps the font bytecode interpreter `0x46420` with its two work areas carved from
+  one buffer; the interpreter returns `long long` (the `bsrf` address takes `r2`).
 - Lessons: add a new object before `@libimg` in the link file (address order); switch callers from the `__asm__("FUN_...")` label to the C name (hidden visibility when `@GOTOFF` is used); a jump-table switch needs five case labels; a clamp `~(pos >> 31) ^ 0xc0000000` matches where a ternary does not; a volatile union stack pair reproduces a 64-bit fetch kept in memory; sub-block pointers as `(char *)p + off` recomputed per use.
 - Still untried: `0x46420` and the longer engine functions (`0x33fd4`, `0x31964`, `0x43cec`, `0x40618`, `0x3bf88`, `0x346e0`, `0x3aefc`, `0x3d904`, `0x3fe5c` and the rest of the list).
 

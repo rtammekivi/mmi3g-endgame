@@ -6110,6 +6110,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   call address first, and twenty more functions of the same object matched on the first draft. When one scheduling
   order resists every source change, compile the draft with the other compilers before tuning (the `.comment`
   version is a hint even where most objects match another).
+- **PIC `bsrf` call address in the wrong register** (`mov.l pool,r2; bsrf r2` where ours takes `r1`): the register
+  follows the callee's return mode, `void` gives `r0`, `int` `r1`, `long long` `r2` (libhybrid `hgFontRunWith`, whose
+  interpreter returns `long long`; its caller `hgFontRunLocal` returns that on). When only one call site needs another
+  mode, cast the callee at that call, `((void (*)(T *, void *, int))f)(t, n, k);` (`vgiTableDestroy`), and leave the
+  declaration for the other callers.
 - **A shared `mov #-1,r0` tail the original keeps in both arms** (crossjumped in ours: one arm branches into the
   other's last instruction): order the failure arm's statements so the tails differ before sched2, `r = -1; *out =
   0;` in one arm and `*out = 0; r = -1;` in the other (`hgResourceRead`).
