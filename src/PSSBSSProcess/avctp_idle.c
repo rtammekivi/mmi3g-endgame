@@ -1,37 +1,73 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
-int StarRec_PAL_SemaInit(void **s, int n) __asm__("FUN_08047120");
-int StarRec_PAL_SemaTryWait(void *s) __asm__("FUN_08048524");
-int StarRec_PAL_SemaSignal(void *s) __asm__("FUN_08047e24");
-void StarRec_PAL_msleep(int ms) __asm__("FUN_08046b70");
+#include <fcntl.h>
+#include <pthread.h>
+#include <sys/select.h>
+#include <unistd.h>
 
-enum { WAIT_POLLS = 100, WAIT_POLL_MS = 20 };
+enum { WAIT_SEC = 2 };
 
-static void *sem;
-static volatile int waiting;
+static int ready;
+static int pfd[2];
+static pthread_mutex_t mu;
+static int waiting;
 
 void avctp_idleInit(void)
 {
-    if (sem == 0 && StarRec_PAL_SemaInit(&sem, 0) != 0)
-        sem = 0;
+    int fl;
+
+    if (ready)
+        return;
+    if (pipe(pfd) != 0)
+        return;
+    fl = fcntl(pfd[0], F_GETFL, 0);
+    if (fl >= 0)
+        fcntl(pfd[0], F_SETFL, fl | O_NONBLOCK);
+    fl = fcntl(pfd[1], F_GETFL, 0);
+    if (fl >= 0)
+        fcntl(pfd[1], F_SETFL, fl | O_NONBLOCK);
+    pthread_mutex_init(&mu, 0);
+    ready = 1;
 }
 
 int avctp_idleSignal(void)
 {
-    if (!waiting)
+    unsigned char b = 1;
+    int woke = 0;
+
+    if (!ready)
         return 0;
-    waiting = 0;
-    StarRec_PAL_SemaSignal(sem);
-    return 1;
+    pthread_mutex_lock(&mu);
+    if (waiting) {
+        waiting = 0;
+        woke = 1;
+    }
+    pthread_mutex_unlock(&mu);
+    if (woke)
+        write(pfd[1], &b, 1);
+    return woke;
 }
 
 void avctp_idleWait(void)
 {
-    int i;
+    fd_set rfds;
+    struct timeval tv;
+    unsigned char b[16];
 
-    if (sem == 0)
+    if (!ready)
         return;
+    pthread_mutex_lock(&mu);
+    while (read(pfd[0], b, sizeof(b)) > 0)
+        ;
     waiting = 1;
-    for (i = 0; i < WAIT_POLLS && StarRec_PAL_SemaTryWait(sem) == 1; i++)
-        StarRec_PAL_msleep(WAIT_POLL_MS);
+    pthread_mutex_unlock(&mu);
+    FD_ZERO(&rfds);
+    FD_SET(pfd[0], &rfds);
+    tv.tv_sec = WAIT_SEC;
+    tv.tv_usec = 0;
+    select(pfd[0] + 1, &rfds, 0, 0, &tv);
+    pthread_mutex_lock(&mu);
     waiting = 0;
+    while (read(pfd[0], b, sizeof(b)) > 0)
+        ;
+    pthread_mutex_unlock(&mu);
 }
