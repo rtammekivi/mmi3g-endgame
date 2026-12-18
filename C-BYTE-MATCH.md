@@ -225,6 +225,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that ours swaps: the steps are a `static __inline__` helper with its own `ret`, called as `else if (helper(s) != 0)`.
   Written out in the caller the step result becomes one more callee-saved local (libscp_core `IS*_Init`, 23 diff
   blocks to 0, and four siblings from the same text).
+- **An inlined helper's argument kept in the caller's own register from the prologue** (`mov r7,r13` among the
+  saves) while the other arguments get copies inside the call's block: that parameter is `const` in both the helper
+  and the caller (`void *const cb`). GCC 3.4's tree inliner substitutes a read-only argument variable for a read-only
+  parameter instead of making a copy, which also changes which value the allocator spills (libscp_core
+  `CDispatcher_AddCallMsgNotification`, 57 halfwords to 0).
 - **`mov.b @rA; cmp/eq; extu.b; mov.w 0xff; cmp/eq` for a byte key with a `0xff` wildcard** where ours folds the
   wildcard test into `cmp/eq #-1` and reloads the key: an inline helper over references,
   `static inline int match(const unsigned char &x, const unsigned char &w) { return x == w || w == 0xff; }`
