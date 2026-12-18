@@ -37,6 +37,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Check each callee's prototype against its own draft too: values computed into `r5`/`r6` just before a call (a
   stored width, a product) are its arguments even when the callee is still parked (`gd_alloc_pics(d, w, hc)`,
   io-media-nvidia `nv_h264_decode_c_sps.cc`, 27 to 0).
+- **A C++ definition that misses its `__asm__` declaration**: when the earlier `__asm__("FUN_x")` prototype has other
+  parameter types than the definition, the definition is a new overload with a mangled name, the asm keeps
+  `FUN_x`, and both the per-function check and the full verify still pass. Confirm the function left the generated
+  asm (dev-mv2trace FUN_0804b018 was declared `(H *, int, int)` and defined `(H *, int, unsigned)`).
 - **A matched sibling's body, verbatim**: for a function of a family (the `*_PhoneRegisterEvents_Call` of each
   module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
   statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
@@ -555,6 +559,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
   callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
+- **A compare materialized inside an `&&` chain**: `cmp/eq; mov #-1; negc; tst; bt` as one operand of an `if (a && b)` (the 0/1 value built, then tested) is an inline function returning `int` (`return x->state != none;`). A plain `!=` branches directly; an inline returning `bool` adds `extu.b` before the `tst` (dev-mv2trace FUN_0804a200).
+- **Rotated `&` condition with a clean entry test**: a loop whose bottom test is `cmp/hi; movt; tst; negc; and; tst; bf top` while the entry is a bare `cmp/hi; bf.s exit` (the first iteration's `d != 0` known true) and the body reuses the entry's load is `int d = 1; while (((len > got) & (d != 0)) != 0)`. Without the outer `!= 0` the loop stays unrotated (`movt; extu.b; tst` at the top, `bra` back); a separate flag (`more = d != 0`) turns the bottom `&` into branches (dev-mv2trace FUN_080498fc).
 - **Search loop with a found flag (3.4 `-O3`)**: the flag tested in the compare's delay slot (`cmp/eq; bf.s next;
   tst rF,rF`) and again after `mov #1,rF`, with the next element's end test after it, is `while (!found && a[i]) {
   if (c == a[i]) found = 1; i++; }`: the flag first. `a[i] && !found` gives another loop, and `for` with `break`
@@ -4672,6 +4678,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the base re-legitimized at each array start): the array is value-initialized in the constructor's mem-initializer
   list (`m2c()`), cleared by pieces in DImode; element stores or a `long long` array put the base elsewhere (ndr
   `WheelData`).
+- **`memset` calls at the head of a constructor followed by zero stores the body repeats**: the arrays are
+  value-initialized in the mem-initializer list (`mP(), mPold(), mA(), mDx(), mQ()`): the large ones become
+  `memset`, the small ones paired zero-register stores, all ahead of the body (ndr `CKalman<5>`/`<6>`). The order
+  of the body's stores to members past the `add #imm` range decides which pool offset loads into which register.
 - **A varargs trace whose `this` loads before the stack argument is pushed**: the call is a member call on the
   object (`tracer()->Trace(...)`), not a free function given the object as first argument (ndr `WheelData::Set`).
 - **An error call reached by a branch while the success path falls through**, crossjumped with another copy
@@ -5406,6 +5416,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 
 - **`not; cmp/pz` sign test**: `mov.l @(20,r4),r1; not r1,r1; cmp/pz r1` is `if (~s->m20 >= 0)`; `m20 < 0` and
   `m20 >= 0` give a bare `cmp/pz`.
+
+- **A global's address split into `mov.l` of a lower symbol and `add #32`**: the global is a member of a struct
+  global past the 30-byte `mov.w @(disp,Rn)` range (`gSenCfg.mHistSize`, `0x809a870 + 0x20`); a plain `extern`
+  at the member's own address puts the member address in the pool instead.
+- **One store at the join of an `if`/`else` constant**: a register preloaded with the else constant, overwritten in
+  the then arm and stored once after (`fmov fr1,@r2`) is `x = c ? a : b;`; an `if`/`else` or a preset local stores
+  in each arm.
+- **Several new values stored only after all are computed**: when the firmware loads every field before the first
+  store and the argument registers sit in another order, compute each result into its own local and store them
+  afterwards (`float a = ...; float b = ...; mVar = a; mWScale = b;`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

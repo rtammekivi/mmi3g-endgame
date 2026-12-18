@@ -1,10 +1,17 @@
-/* asmtree-syms: _ZTV9CGpsCheck=0x080950ac _ZN9CGpsCheckD1Ev=0x08079284 _ZN9CGpsCheckD0Ev=0x0807929c */
+/* asmtree-syms: _ZTV9CGpsCheck=0x080950ac _ZN9CGpsCheckC1EP12CWheelSensor=0x080791c0 _ZN9CGpsCheckD1Ev=0x08079284 _ZN9CGpsCheckD0Ev=0x0807929c */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdlib.h>
 #include <string.h>
 #include "CIFFDataBlock.h"
 #include "GpsCheck.h"
 #include "SenTrace.h"
+
+CGpsCheck::CGpsCheck(CWheelSensor *w)
+    : mValid(0), mCount(0), mUsed(0), mNew(0), mGps(), m1c4(0), mWheel(w), m1cc(0), mHeights(), mHeightCount(0),
+      mLastHeight(-250000), mJumps(0), mJumpHeight(0), mJumpEnd(0), mJumpTime(0), mJumpEndTime(0), m1f4(0), m1f8(0),
+      m1fc(0), m200(0), m204(), m23c(0), m240(0), m244(0), m248(0), m24c(0)
+{
+}
 
 CGpsCheck::~CGpsCheck()
 {

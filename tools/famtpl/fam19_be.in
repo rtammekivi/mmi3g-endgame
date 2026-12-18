@@ -1,0 +1,8 @@
+//@family 08bccfcc
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+int g@@A@@(char *) __asm__("@@[x for x in S if x.startswith('FUN_')][0]@@");
+int f@@A@@(char *self) __asm__("FUN_@@A@@");
+int f@@A@@(char *self)
+{
+    return g@@A@@(self) == *(int *)(self + @@H8@@);
+}

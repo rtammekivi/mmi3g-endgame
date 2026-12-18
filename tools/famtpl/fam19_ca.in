@@ -1,0 +1,7 @@
+//@family 08ee2368
+//@head -fno-omit-frame-pointer
+float f@@A@@(char *self) __asm__("FUN_@@A@@");
+float f@@A@@(char *self)
+{
+    return *(float *)(self + @@I1@@);
+}

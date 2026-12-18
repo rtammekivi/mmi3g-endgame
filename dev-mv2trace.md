@@ -42,3 +42,21 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   with a `bra` to its test at the bottom and keeps `&verbose`/`&optind` hoisted in `r9`/`r11`; ours copies the
   test ahead of the loop (`while`, `for`, C or C++), and a `goto test` loop drops the hoisting. Tried `c` declared
   outside, a `switch`, `continue`s, a `volatile optind`, the inner loop as `while (c != -1)`.
+- `FUN_080466d4` (`CHBSemaphore` init: clamp, mutex/cond attrs, mutex and cond init): the firmware keeps an `ok`
+  flag (`mov #1,r9` in `pthread_mutex_init`'s delay slot, `tst r9` after a successful `pthread_cond_init`) and
+  recomputes `&condattr` as `r14+32` for `pthread_cond_init`. Ours folds the flag away (cse knows it is 1) and keeps
+  `&condattr` in a callee-saved register. The `pshared` argument needs an inline `if (s) return 1; return 0;`
+  helper per call (the `tst; subc; add #1` idiom, not cse'd). Tried a plain `bool ok` cleared on each failure,
+  `int ok = 0` shared with the zero stores, `else if (ok)` after the cond init, and the helper.
+- `FUN_080465cc` (`hbLogV`: `"pid %d: "` prefix, `vsnprintf`, `slogf`, `fprintf` to stderr on failure): 8 of 132
+  halfwords. The source (`int n = sprintf(buf, "pid %d: ", getpid()); if (n >= 0) n = vsnprintf(...)`, the two
+  `fprintf(&_Stderr, ..., getpid(), strerror(errno))` tails crossjumped, so no `-fno-crossjumping`) matches except
+  the `slogf` code `module << 20 | 10000`: the firmware loads the count into `r0` (`mov #20,r0; shld r0,r10`) ahead
+  of the `slogf` address, ours into `r1` after it. Tried `+`, operand order, `unsigned`, the code in a local (in the
+  branch or at the top), `module <<= 20`, a non-variadic `slogf`, `-fno-schedule-insns`/`-fno-regmove`.
+- `FUN_0804a04c` (`M08049f30::post`: types 17/38 go to the bounded low queue, the rest to the high one, a full low
+  queue overwrites its oldest entry and counts a loss): a `switch` with `default` first gives the firmware's tests,
+  and the two `if (enqueue(this, new W(*w), &q)) post(&m36);` calls crossjump. The firmware keeps the merged call
+  after the loss path at the end of the function, with `this+4` for the loss path in `r12`; ours merges it into the
+  `default` arm. Tried the enqueue as an inline helper, `goto send` with locals, the queue pointer as a local
+  (it then shares the register with the enqueue's queue argument).

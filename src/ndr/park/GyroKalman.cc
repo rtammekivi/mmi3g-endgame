@@ -683,3 +683,71 @@ void GyroKalman::GpsUpdate(CGpsCheck *g)
     }
     mReset = 0;
 }
+
+int GyroKalman::StillCheck(int moving)
+{
+    if (moving != 0) {
+        if (m36c != 0) {
+            m36c = 0;
+            senTrace(senTracer(), 6, "Move no GAL off\n");
+        }
+        return moving;
+    }
+    if (StillGal() == 0) {
+        if (m36c == 0) {
+            m384 = 1;
+            m380++;
+            senTrace(senTracer(), 6, "Move no GAL (%d/%d)\n", m37c, m380);
+        }
+        m36c = mTick;
+    }
+    unsigned short t = m36c;
+    if (t != 0) {
+        moving = 1;
+        if ((unsigned short)(mTick - t) > 2000) {
+            senTrace(senTracer(), 6, "Move no GAL timeout\n");
+            m36c = 0;
+        }
+    }
+    return moving;
+}
+
+void GyroKalman::Print()
+{
+    if (!UseGps())
+        return;
+    char buf[250];
+    m440 = 0;
+    senTrace(senTracer(), 1,
+             "SOP CPGYRO3 FACTOR %e BIAS %e WSCALE %e POS %d.%d HEADING %d On %d OFF %d FERRY %d INIT %d %e %e INIT2 %e",
+             m39c, mBias, mWScale, (int)(mLat.Get() * 57.295776f * 100000.0f),
+             (int)(mLon.Get() * 57.295776f * 100000.0f), (int)(mHeading * 57.295776f * 10.0f), m43c, m440,
+             m44c != 0, mWCalib.mQuality, mWCalib.mVar, mWCalib.mWScale, mWCalib.mVar2);
+    buf[0] = 0;
+    for (int i = 0; i < 6; i++) {
+        int n = strlen(buf);
+        snprintf(buf + n, 250 - n, " %e", mP[i][i]);
+    }
+    senTrace(senTracer(), 1, "SOP CVGYRO3 %d %s", 6, buf);
+    mBiasKalman.Print();
+    senTrace(senTracer(), 2, "Standstills %d/%d", m37c, m380);
+}
+
+void GyroKalman::CheckGScale()
+{
+    CWScaleCalib *c = &mWCalib;
+    float *init = &c->mVar;
+    if (fabsf(m39c - *init) > c->mSigma && (mReset & 1) == 0) {
+        if (c->mQuality > 2) {
+            mReset |= 1;
+            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", m39c, *init,
+                     c->mSigma);
+        } else {
+            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", m39c,
+                     *init, c->mSigma, c->mQuality);
+            c->Init();
+            mBiasKalman.Reset();
+            mBiasReset = 1;
+        }
+    }
+}

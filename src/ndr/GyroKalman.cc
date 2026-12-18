@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV10GyroKalman=0x08094a98 _ZN10GyroKalmanC1Ev=0x080744e0 _ZN7CKalmanILi6EEC2Ev=0x08074408 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
+/* asmtree-syms: _ZTV10GyroKalman=0x08094a98 _ZN10GyroKalmanC1Ev=0x080744e0 _ZN7CKalmanILi6EEC2Ev=0x08074408 _ZTV7CKalmanILi6EE=0x08094ad4 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <math.h>
 #include <stdlib.h>
@@ -182,6 +182,25 @@ int CWScaleCalib::Tick()
     }
     Init();
     return 1;
+}
+
+void CWScaleCalib::Update(float bias, float b0, float wscale)
+{
+    senTrace(senTracer(), 1, "SOP InitCalibValues old: %d/%e/%e/%e", mQuality, mVar, mWScale, mVar2);
+    if (mQuality < 10)
+        mQuality++;
+    senTrace(senTracer(), 1, "SOP InitCalibValues new: %d/%e/%e/%e", mQuality, b0, bias, wscale);
+    unsigned short n = mQuality;
+    float k = n - 1;
+    float nw = (mWScale * k + bias) / n;
+    float nv = (mVar * k + b0) / n;
+    float nv2 = (mVar2 * k + wscale) / n;
+    mVar = nv;
+    mWScale = nw;
+    mVar2 = nv2;
+    mSigma = fabsf(mVar * 0.1f / n);
+    mSigma2 = fabsf(mVar2 * 0.1f / mQuality);
+    senTrace(senTracer(), 1, "SOP InitCalibValues res: %d/%e/%e/%e", mQuality, mVar, mWScale, mVar2);
 }
 
 void GyroKalman::SetBias(float b0, float b1, int used)
@@ -596,3 +615,103 @@ void GyroKalman::CheckHeading(const char *where)
 template void CKalman<6>::AddNoise(int);
 template void CKalman<6>::Predict(int);
 template void CKalman<6>::Measure(int, float, float);
+
+void GyroKalman::ResetState(int wscale)
+{
+    if (mGpsMode > 1)
+        mGpsMode = 1;
+    m298 = 0;
+    mBiasUsed = 0;
+    m29c = 0.0f;
+    m39c = gWheelDist > 0.0f ? 25.0f / gWheelDist * 0.16f * 0.0174532924f : 0.00270000007f;
+    mBias = 0.0f;
+    mWScale = 0.00499999989f;
+    if (gCfg898 != 0.0f) {
+        m484 ^= 1;
+        if (m484 != 0)
+            mBias = gCfg898;
+    }
+    CWScaleCalib *c = &mWCalib;
+    if (c->mQuality > 1) {
+        m39c = c->mVar;
+        mBias = c->mWScale;
+        mWScale = c->mVar2;
+    }
+    CISGyroBiasKalman *k = &mBiasKalman;
+    if (k->mValid != 0) {
+        mBias = k->mBias;
+        mBiasUsed = 1;
+    }
+    if (wscale != 0)
+        mWScale = wscale * 6.10351562e-05f;
+}
+
+void GyroKalman::SetPosition(long lon, long lat, long heading)
+{
+    mLat.Set(lat * 0.0174532924f * 9.99999975e-06f);
+    mLon.Set(lon * 0.0174532924f * 9.99999975e-06f);
+    mLonScale = cosf(mLat.Get());
+    if (mLonScale != 0.0f)
+        mLonScaleInv = 1.0f / mLonScale;
+    mHeading = heading * 0.0174532924f;
+    CheckHeading("Init");
+    mCos = sinf(mHeading);
+    mSin = cosf(mHeading);
+    m3c4 = mCos + mCos;
+    m3c8 = mSin + mSin;
+    mTurnAcc = 0.0f;
+    mDistAcc = 0.0f;
+    ResetHistory();
+    m2c0 = 0.0f;
+    m2c4 = 0.0f;
+    for (int i = 0; i < 6; i++)
+        mU[i] = 0.0f;
+    mPredict = 0;
+    m2b0 = 0;
+    mGpsMode = 2;
+    senTrace(senTracer(), 2, "GyroKalman: Init lat %d lon %d head %d", lat, lon, heading);
+    CSenPhalanx *p = senPhalanx;
+    p->m1080 = 0;
+    p->e28();
+}
+
+void GyroKalman::GyroStill(TickRec *t)
+{
+    mHist[mHistIdx] = *t;
+    mHistIdx = (mHistIdx + 1) % gHistSize;
+    if (mHistCount < gHistSize - 1) {
+        mHistCount++;
+        return;
+    }
+    mLastTick = mHist[mHist36a].tick;
+    mTick = mHist[mHist36a].tick;
+    mLastA = mHist[mHist36a].a;
+    mLastB = mHist[mHist36a].b;
+    mHist36a = (mHist36a + 1) % gHistSize;
+}
+
+float GyroKalman::StillBias()
+{
+    unsigned short n = 0;
+    float s = 0.0f;
+    while (mHistCount > gSenCfg.mHistMin) {
+        float d = mHist[mHist36a].b - mLastB;
+        if (d < -32000.0f)
+            d += 65536.0f;
+        else if (d > 32000.0f)
+            d -= 65536.0f;
+        s += d;
+        int i = mHist36a;
+        n += mHist[i].a - mLastA;
+        short t = mHist[i].tick;
+        mTick = t;
+        mLastB = mHist[i].b;
+        mLastTick = t;
+        mLastA = mHist[i].a;
+        mHistCount--;
+        mHist36a = (i + 1) % gSenCfg.mHistSize;
+    }
+    float r = s / n * m39c * 0.2f;
+    m6c0 = mTick;
+    return r;
+}
