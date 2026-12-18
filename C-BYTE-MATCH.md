@@ -440,6 +440,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
+  on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
+- **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
+  registers hold function addresses was declared at the top with its initializer (`T *e = 0;` before the string
+  temporaries), not right before the loop that uses it (dev-irc `CGIrcLog<T>::write`).
+- **Index searched in two branches, then one `cmp/pz` test before the element address**: `int i = -1;` before the
+  emptiness test, every failure as `i = -1` in an `else`, and `if (i >= 0) e = &a[i]; else e = 0;` at the end; a
+  separate `k` for the second branch, `?:` or a hoisted capacity local move the index into `r0` (dev-irc
+  `CGIrcRingBuffer<T>::next`).
 - **Real C++ class members instead of `char *` pointer arithmetic in code-switch handlers**: replacing raw
   `SubH *s = (SubH *)(self + 124)` and `char *p` with a real class member `T *m_stub` at offset 180, `const R &p`,
   `const H &h = p.m_head`, and `long long` for 64-bit payload fields lets SH-4 `legitimize_address` and register
