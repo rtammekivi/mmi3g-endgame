@@ -129,7 +129,7 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x10858` ring complex multiply-accumulate (zero `c` pairs, per `m` rows `c[2j] += x0*u0 - x1*u1`, `c[2j+1] += x1*u0 + x0*u1` with `x = a[idx] + 2 * d[j]`, `idx = (idx == 0 ? m : idx) - 1`): loops and arithmetic match; the original copies `b` to `r2` at entry (the stack argument `idx` overwrites `r5`), keeps `n` in `r9` and spills `a`, `c`, `d` and the row pointer; ours spills `b` and keeps `n` in `r8`.
 - `0x2f8b8` peak test (`x = v[a] - v[b]`, `y = v[a] - v[c]`, both above `(float)d`, `k = c - b` within `2 < k <= h`, `a - b` and `c - a` at most `(h + 1) >> 1`, curvature `2 * v[a] - (v[a + 1] + v[a - 1]) >= 600.0f`, `(x + y) * 0.5f * s->f108[k] > e`): every comparison and constant matches; the original loads the `short` stack argument `e` at its use (`mov.w @(r0,r14),r1` before `float`), keeps `a`/`c` in `r9`/`r8`, `h` in `r10` and `(h + 1) >> 1` in `r5` ahead of the first compare; ours loads `e` into `r10` at entry and numbers the other locals differently.
 - `0x1a850` parameter query (`g_entries[idx]` of 44 bytes at `0x3b2a0`, errors `0x102`/`0x101`/`0x119a`/`0x10e` with an unsigned `cmp/hi`, `switch` on type `0x6804` (three halfwords: two `(f * 1000 + (r >> 1)) / r` through `__sdivsi3_i4`, one clamp to `short`) before `0x6800` (`*out = o->f36 != 0`), `0x701` when the byte at `+116` is 0, else `0x10b`): the branch layout and constants match with the cases in that order; the original keeps `o`/`cnt` in `r8`/`r9` and the count in `r11` with the limit in `r10` (ours `r9`/`r8`, `r10`/`r11`), clamps with `r1` holding `-32768` and the compare reversed, and steps `out` once with the third halfword through `r7 = out + 2`; declaration orders and `q = out + 1` spills the frame.
-- `0x1ead4` (through `0x1ec1c`, with the entry `0x1eafe` inside it) is one checksum function over the 36-byte info (word loop with four byte adds per word, then a byte tail; a second arm multiplies the count by `0x32`-sized entries); read only. `0x1d3f8`, `0x28c8c` and `0x18888` were read only: long error-code ladders and ring loops of the parked kinds.
+- `0x1ead4` (through `0x1ec1c`, with the entry `0x1eafe` inside it) is one checksum function over the 36-byte info (word loop with four byte adds per word, then a byte tail; a second arm multiplies the count by `0x32`-sized entries); read only. 
 - `0x28b74` rate export (`out->f0 = in->fe2`, floats from `+0xd4`/`+0xd0`, halfword runs at `+32`, `+48`, `+76`, three `mode == 2` tests): the original loads `mode` before the first constant store and keeps `ret` in `r7` with `0x1800` in `r3`; ours loads `mode` after them, `ret` in `r3`; a shared `int a = 0x1800` did not move it.
 - `0x483c` sseDeRegisterCallback (`id` as `int`, `0x4258(h, (unsigned short)id)`, `cnt--`, 20-slot loop with `i = 20` after the release, free the array at `cnt == 0`): matches until the loop; the original has `mov #0,r9` (`i`) before the `0x4258` call with `r11 = i << 2` copied in the loop and `p + 0x2bc` in `r8`; ours puts `i` in `r11` and the offset in `r8`; `int i = 0` at the top did not move it.
 - `0x19964` ring apply (`0x30dc0(*a++, c, b[d], e)` `n` times, `if (d == 0) d = n; d--`): matches except that the original copies the stack argument `e` into a second frame slot (`@(4,r14)`, 8-byte frame); ours reads it from the caller slot (4-byte frame); same as the `0x198f8` ring loops.
@@ -301,3 +301,23 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   `memset(r->f32, 0, 8)` and an optional `f28`): 5 halfwords off with `f44, s60, f40, s64, s62` (draft order); the original
   stores `s64`, `s62` and then `f40`, `f44` with one zero register, ours either splits the short zero or schedules `f44`
   first; all 120 orders of those five stores and a zero local tried.
+- `0x28c8c` (`0x28c8c`-`0x28f34` with the `0x28d6a` entry) `init_types` member for 22 or 23 entries (`type` 3 gives 22,
+  4 adds `set_type(22, 2, ...)` first; `0x302` otherwise, `0x118` arm last): the values are address differences
+  (`(char *)&a->fNN - base`, `base` a copy of `a` made after the `strcmp`), which the original keeps as `a - base` in
+  every call, the first included; ours folds the first (type 4) to the constant `80` and places the literal pool at the
+  end instead of after the `0x101` arm. A `switch` with `case 4:` falling into `case 3:` after `n = 23; if (type == 3)
+  n = 22;` matches the rest of the layout; `Rates *o = a`, int casts and `base` at the declaration did not keep the
+  first difference.
+- `0x18888` weighted sum (`fill_float(out, 0.0f, n)`, per row `g = w[i]`, `r = rows[i]`, `out[2j] += g[j] * r[2j]`,
+  `out[2j+1] += g[j] * r[2j+1]`, then `copy_complex(out + 2n, rows[0] + 2n, total - n)` as a GOT sibcall; `(m, rows, out, w, n,
+  total)`): 2 halfwords off; the original loads `g[j]` before `r[2j]` in the first statement, ours the reverse with every
+  operand order, a local for `g[j]`, `*g`/`*g++`, `const` and an inline helper.
+- `0x1f32c` (array reader with checksum over `read_i1`/`read_i4` per element, two loops for type 11 and the rest, seven
+  frame slots) and `0x24b40` (biquad cascade with five spilled pointers): read only.
+- `0x2df48` parameter get (`h`, `idx`, `cnt`, `buf`; `e = &g_params[idx]`, `cnt` checked against `e->s40 * size(e->f36)`,
+  `0x1600`-`0x1606` and `0x1401`-`0x1404` cases reading `h->f28`/`h->f32` sub-blocks, `log(x) * k` rounded half away from
+  zero): 2 halfwords off; the original issues `mul.l` after `sts.l pr`, ours one slot before. Tried `g_params + idx`,
+  split assignments, unsigned `idx`, short `size`, a sized array and 70 placements of the uninitialised locals.
+- `0x2e214` parameter set (inverse of `0x2df48` through `level_exp` at `0x2482c`, `0x10b` default): 95 of 334 halfwords
+  off in a first draft; `buf`/`h` swap `r10`/`r11`, the `0x1600` case stores through a copied pointer with a
+  `bt.s`/`mov #1`/`mov #0` select where ours uses `movt`, and the literal pool sits after the switch table.

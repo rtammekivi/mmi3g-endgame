@@ -1363,6 +1363,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Byte parameter spilled in one arm**: an `unsigned char` parameter stored with `mov.l` to a frame slot inside one `switch` arm and reloaded there without `extu.b` is that arm's inline helper taking it as `int`. A delay slot in another arm that loads the argument register (`mov r10,r4`) early for a shared tail call, where ours loads it at each exit, is also an inline helper around that arm's if chain (bt_muxRxFrame).
 - **Separate compares for same-bodied cases**: case labels that share one body get merged into ranges (`add #-64; cmp/hi`). If the original tests every value with its own `cmp/eq` and then joins, each case stores its own constant (`case 0x40: a = 0x40; break;`); cse turns the constants into the switch value and crossjumping merges the arms. The same goes for an `else if` arm the original keeps that does the same thing as the `else`: write it as a `switch` with both labels.
 - **`tst #0,r0` on a computed value**: `cmp/eq; subc rX,rX; not rX,rX; mov rX,r0; tst #0,r0; bt` is `if (v & m)` where `m` is assigned once, `m = 0`, on a path to the test but uninitialized on another (`int m;`, set inside an earlier `if`). Live at entry, combine cannot fold it; local-alloc gives it a REG_EQUIV constant and reload substitutes `#0`. With `int m = 0;` combine folds the test away, with `m = 0` after the test flow deletes the store and `m` is a stack load. The `subc; not` value is `f() == 2 ? 0 : -1` (bt_onStackEvent draft).
+- **`cmp/hs; subc; not; and` as a status**: `rc = K; if (x >= min) rc = 0; return rc;` (GCC 3.4 `-Os`) if-converts to the
+  store-flag mask; `return x < min ? K : 0;` and `((x >= min) - 1) & K` keep a branch.
 - **`cmp/eq #1; movt; add #-1` as a status**: an `if (f() != 1) return -1; return 0;` tail (GCC 3.4 `-Os`, libtools's
   uio header writers); `f() == 1 ? 0 : -1`, `!= 1 ? -1 : 0`, `(f() == 1) - 1` and `-(f() != 1)` give `subc; not`.
 - **`!(f & 1)` against `(f & 1) == 0`** (GCC 3.4, `unsigned char f`): in an early-`return` chain `if ((f & 1) == 0)
@@ -1372,6 +1374,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A length copy after the branch, not in its slot**: `bf L; ...; L: mov.l @(20,r9),r4; mov r0,r8; ...; add #8,r8`
   (the call result copied after the next load) is `n = strlen(s); if (n == 0) {...} len = n + 8;` with a second
   variable; `len += 8` on the same one hoists the copy into a `bf.s` slot (libtools `FUN_0001df24`).
+- **Base or index in `r0` of `@(r0,rN)`**: `out[pos++] = x` puts `pos` in `r0` (`mov r5,r0; mov.b r1,@(r0,r6)`);
+  `out[pos] = x; pos++;` puts the base there (`mov r6,r0; mov.b r1,@(r0,r5)`), likewise `t[p[i]]; i++;` against
+  `t[p[i++]]` for loads (libtools `StarRec_Base64Encode`/`Decode`).
+- **A loop counter copied from a parameter**: `n` kept in `r0` for the tests and the size computation and the counter
+  in `r3` (`mov r0,r3` early) is `i = n;` written right after the last other use of `n`, not at the loop; with `n`
+  itself decremented, or the copy at the loop, the parameter and the counter share a register (Base64Encode). A
+  value's register reused for the next one (`r2` for the first and third characters) is one variable assigned
+  twice (`a`/`b` for the four characters of Base64Decode).
 - **Constant loop test, `mov #1,rX; tst rX,rX; bf top`**: a back edge testing a rematerialised 1, with the loop's success path jumping straight to the exit, is `int failed = 1; while (failed) { ...; if (ok) { ...; failed = 0; } else ...; }`. Jump threading sends the `failed = 0` path to the exit, flow deletes that store, and the one set left gives `failed` a REG_EQUIV 1 that reload loads at the test. A flag set only to 1 (before or in the loop), `while (1)` and `break` forms get folded by gcse cprop or cse to a plain `bra` (`atapi_send_cmd.c`).
 - **Variable reuse for register conflicts**: a value in a later callee-saved register than ours conflicts in the original with the pseudo that holds ours. Reusing that pseudo's variable for an earlier result (`if (id != 0 && (c = lookup(id, l)) != 0) return;`) creates the conflict; two values the original keeps in one register back to back (`id`, then a length `n`) can be one variable, whose summed refs raise its global priority (bt_l2sigReq). The reverse holds too: reusing a loop variable after the loop makes it conflict with everything live there, so two values that share a register in the original (`q` and `n` in r8) end up apart; a fresh variable or one the original already shares (the tail's string in `name`'s register) fixes it. The `-dl` `.lreg` dump gives each pseudo's uses and live length (priority is `log2(uses) * uses / length`), the `-dg` `.greg` dump the conflicts and allocation order (io-media-nvidia `mpa_genre.c`, 2.95 `-O2`). Loop counters that sit in one register across several loops of one function are a guide to which loops share a counter variable: in a hot loop a counter of its own outranks a loop-hoisted invariant that the original gives the lower register, while one shared with a sibling branch's loop is long enough to lose (`nv_h264p_pps.cc`, two counters for four loops). The same holds for a temporary: a byte the original keeps in one register through three loops of a row is one variable declared at the row's top, and per-loop declarations let the head loop's counter outrank it (`nv_spu_blit2_16.cc`).
 - **A hand-hoisted constant cse folds into an earlier register (2.95)**: cse's block runs through the fall-through of
@@ -4755,6 +4765,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`jsr` + `rts` where every shape gives a tail `jmp`**: the unit was built with `-fno-optimize-sibling-calls`
   (0x87ae6d4, 0x8f630ec).
 
+- **Float parameters kept in `fr12`-`fr15` in a rotated order** (`fmov fr5,fr15; fmov fr4,fr12; ...`): pass them
+  on to a `static __inline__` helper that uses them (`vgiColorToQ14(c, r, g, b, a)`); the helper's parameter
+  copies change the allocation order (libhybrid `vgiStateSetPaint`).
+- **A pointer loaded into `r4` for a call where the firmware uses `r3`**: the local is reused later for another
+  pointer; give each use its own (block-scope) local.
+- **A float load whose address is built only after the other operand is loaded** (`add #4,r1; fmov @r1,fr2; mov
+  r0,r1; add #4,r1; fmov @r1,fr1`): the comparison goes through an inline `feq(a, b)` (parameters loaded in order);
+  written as `x[1] == y[1]` both addresses come first. Its `negc`-free branch stays as long as it is tested in an
+  `if`.
+- **An argument computed after the earlier argument's inline helper ran** (`flds` before a shift): inline calls in
+  an argument list are evaluated first; the firmware's right-to-left order comes from a plain local assigned before
+  the call.
+- **A `return 0` block reached both from a test before the float code and from the float tests, placed before the
+  rest**: `if (a && b) { ...; if (float tests) goto match; } return 0; match: ...` (libhybrid `vgiStateEqual`).
+  Early `return 0`s merge with the later integer failures instead and move the block to the end.
+
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
 - **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
@@ -4816,6 +4842,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Registers**: one `int` declared at the top and shared by all cases keeps one register in a tail-calling
   switch; a constant 1 in a callee-saved register used by later compares is a dead `int one = 1` used earlier as an
   index; one loop counter shared by successive loops; siblings that differ only in tail calls go to a `_nosib` file.
+- **Frames and `new`**: with the HMI flags GCC 3.4 saves `r14` and `pr` even in a leaf; a leaf without them needs
+  `-fomit-frame-pointer`, a `mov r15,r14` in a non-leaf `-fno-omit-frame-pointer` (most navigation code). A `new`
+  whose constructor call is skipped on a null result while the stores after it are not is `-fcheck-new` with the
+  stores written after the `new` expression; a placement constructor storing `p ? p : 0` is
+  `T *t = 0; if (p) { ...; t = p; } *out = t;`.
 - **Classes**: `mov.l @(20,rThis)` then `add #20,r4` is a virtual call through a second base at +20 (a member
   object there is called directly); GCC 3.4 devirtualises base virtuals on `this` inside a constructor; a virtual
   call on a static local that loads the vptr goes through an inline non-virtual member of the declaring base. Whole
@@ -5155,6 +5186,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An error arm that jumps straight to the final `mov rN,r0`** where ours lands on a later `tst rN,rN`: the follow-up
   `if (ret == 0) {...}` sits inside the `else` of that first test (`if (pp == 0) ret = 2; else { ...; if (ret == 0)
   {...} }`), not after it (libsse `spec_new.c`).
+
+- **An error constant loaded right after a call into a callee-saved register** (`bsrf pool_free; ...; mov.w 0x304,r11`)
+  where ours uses a caller-saved one and spills an argument differently: the assignment comes before the call in the
+  source (`ret = 0x304; pool_free(m, buf); buf = 0;`); sched2 moves the load past the call, but the value then lives
+  across it and claims a callee-saved register (libsse `read_table.c`, 25 to 0).
+- **`mul.l` of a `short` element where ours emits `muls.w`**, and two `case` arms that the original cross-jumps on the
+  product: read the element into an `int` temporary first (`t = ((short *)buf)[a]; c = t * 6 + 1;`) in every arm.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

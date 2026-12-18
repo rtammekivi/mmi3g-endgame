@@ -1,0 +1,16 @@
+//@family 08fecb28
+//@head -fno-omit-frame-pointer
+//@shared-begin
+void flagSet(char *, int) __asm__("FUN_0809b566");
+//@shared-end
+int c@@A@@(char *, int, int) __asm__("@@P1@@");
+int f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a)
+{
+    int r = 0;
+    if (c@@A@@(self + @@H8@@, a, @@I1@@)) {
+        flagSet(self + @@H15@@, @@I16@@);
+        r = 1;
+    }
+    return r;
+}

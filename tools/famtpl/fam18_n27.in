@@ -1,0 +1,9 @@
+//@family 081cb700
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void f@@A@@(char *a, char *b) __asm__("FUN_@@A@@");
+void f@@A@@(char *a, char *b)
+{
+    char *p = *(char **)(a + 20) + @@H5@@;
+    if (*(int *)(b + 20) == @@I4@@)
+        (*(void (**)(char *, char *, char *))(*(char **)a + @@I10@@))(a, b, p);
+}

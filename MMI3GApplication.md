@@ -2151,3 +2151,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware keeps the object in `r7` and copies it to `r4`, ours loads it into `r4` directly).
 - Left by `n17`: `0923b148 0923b188 0923f5ac 0923f5ec 0923f62c 0923f66c`; by `n8`: `08da1ad4 08e741d4 08e741f8
   08e744dc 08fa516c` (other constructor arguments).
+
+## Round mmi-fam18 (more templates for the same ranges, `fam18/`, `tools/famtpl/fam18_*.in`)
+
+- Matched (187): deleting destructors with two vptrs (`n18`) or one without a frame (`n24`,
+  `-fomit-frame-pointer`), placement constructors returning the new object or 0 (`n19`, leaf: without
+  `-fomit-frame-pointer` GCC 3.4 here still saves `r14`/`pr` in a leaf), `new A; new B(a)` registration factories
+  (`n20`, `-fcheck-new`; the two stores after the second `new` are unconditional), `new T((unsigned char)g())`
+  (`n26`), no-delay call chains (`n21`, `-fno-delayed-branch`), trace + `debug` of a `CHBString` returned by a
+  virtual (`n22`), `new[]` plus `memset` init (`n23`, `-fno-optimize-sibling-calls`), flag setters and getter +
+  vcall shapes (`n25`, `n27`-`n29`), a 20-byte guard local destroyed on both return paths (`n30`).
