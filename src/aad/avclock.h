@@ -38,6 +38,7 @@ struct avmeter {
 };
 
 int avclock_start(void);
+void avclock_active(int on);
 void avclock_meter(struct avmeter *m);
 unsigned avclock_backlog(void);
 void avclock_total(int on);

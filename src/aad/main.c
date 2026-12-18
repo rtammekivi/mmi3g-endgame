@@ -1588,6 +1588,7 @@ static void run_session(void)
 	}
 	pthread_mutex_unlock(&g.aa_lock);
 	focus_session(1);
+	avclock_active(1);
 
 	for (;;) {
 		uint8_t buf[XFER_SIZE];
@@ -1665,6 +1666,7 @@ static void run_session(void)
 	play_take(0);
 	player_session(0);
 	feedrm_stop();
+	avclock_active(0);
 	focus_session(0);
 	g.voice_session = 0;
 	g.mic_open = 0;
