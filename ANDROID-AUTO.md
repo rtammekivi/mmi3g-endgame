@@ -51,7 +51,7 @@ its own stream that starts with the retained SPS, PPS and newest IDR, then the l
 jumps to a new IDR (aad asks the phone for one by re-sending video focus); seeking to 0 restarts at SPS/PPS/IDR. Reads
 at the live edge are answered later (`_RESMGR_NOREPLY`), so the dispatch thread never blocks. io-media's
 `nv_file_read_buf` (`0x8171340`) reads 64 KB at a time and sets EOF for good on any short read, so a read is held until
-64 KB are there or the `-P` time passed with data (1 ms: answered as soon as data is there), and the rest is filled with one H.264 filler NAL (type 12). At session end
+64 KB are there or the `-P` time passed with data (1 ms: answered as soon as data is there), and the rest is filled with one H.264 filler NAL (type 12). `feedrm.c`'s deadline thread waits on a monotonic condition variable for the earliest pending hold/pad deadline and stays asleep with no periodic tick in the default `-P 1` mode. At session end
 pending reads get EOF before the graph is stopped, and the video graph's stop first ends the pending reads of
 the file the graph has open and answers later reads on them with EOF, so `iom_stop` never waits on a read that only
 new phone data would answer. Reads past 2^31 are served (aad keeps its own 64-bit position
@@ -236,11 +236,12 @@ accessory's bulk pipes (`src/aad/usb.c`). With USB debugging on, the phone re-en
 the accessory and interface 1 adb, so adblink can stay connected during an Android Auto session if io-usb lets two
 clients attach different interfaces of one device (untested). It follows adblink's USB handling:
 
-- Insertion callbacks only record the device per devno and generation; the main loop tries each insert once: an
+- Insertion callbacks record the device per devno and generation and broadcast a monotonic condition variable;
+  the main loop waits in `usb_wait()` instead of polling every 200 ms, and tries each insert once: an
   accessory is opened, anything else that is not a hub, Apple (`05ac`) or ASIX (`0b95`) gets the AOA probe.
-- A transfer claims its pipe under the lock before it touches the transfer buffer and waits on the URB callback;
-  a timeout, removal of the active device or a close wakes it, and the transfer itself aborts the pipe and waits
-  for the callback. Closing refuses new transfers and waits until no thread is inside a transfer. libusbdi
+- Bulk and AOA control transfers wait on `usbd_io` completion callbacks and a monotonic condition variable (no
+  `usbd_urb_status` polling): a bulk transfer claims its pipe under the lock before touching its buffer, and a timeout,
+  removal of the active device or close wakes the wait, aborts the pipe and waits for the callback before freeing. Closing refuses new transfers and waits until no thread is inside a transfer. libusbdi
   releases a pipe only after the callback returns (QNX's `iofs-usb-ipod.so` retries the same way), so
   `usbd_close_pipe` and `usbd_detach` answer `EBUSY` for that moment and are tried for up to 100 ms; after that
   the memory or the attachment is kept (`usb: a pipe stays busy`, `usb: the device stays busy`).
@@ -919,7 +920,8 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   demux slot (`0x8105880`…, callback slots put video 2, audio 3, started 4, closed 5, error 6), an `NvAvSync` clock
   (`0x8179f40`) and the video decoder holder (`0x80de7a0`…; `configure` `0x80dea00` creates the decoder by fourcc,
   `CMedia::push` through `0x80de980`, end of stream `0x80de940`). The decoder's callback is need-data 2 (kicks the
-  demux), error 3, end 4. Late-frame errors (`0x8000001f`) are only counted. `nv_codec_open` now allows 800×576.
+  demux and broadcasts the EOF drain condition variable so `VidDemuxCb::Closed()` waits on decoder completions rather
+  than polling with `delay(10)`), error 3, end 4. Late-frame errors (`0x8000001f`) are only counted. `nv_codec_open` now allows 800×576.
   Log lines `vid ...` go to `/fs/tmpfs/iom_dbg.txt`. `/fs/tmpfs/aa_vrate` (500-4000, per mille) scales the clock rate
   at the next configure, for live latency tuning. For `.264` the player splits the 2 KB blocks into access units
   (a new one at AUD/SEI/SPS/PPS or a slice with `first_mb_in_slice` 0 after a picture, or at a filler NAL, which is
@@ -969,7 +971,8 @@ proto; checked on the car with a Pixel 9a), and aad logs every 5 s how many fram
 the phone's clock (`video: phone N frames in ...; delay N ms over the session minimum`); `-J <ms>` (default 150) is the
 feed's jump-to-IDR threshold. Car test 2026-12-13 with these defaults: about 1 s from the phone to the screen (6 s
 without padding). aad maps the DSP debug area like dspwatch (`src/dspwatch/tsapi.c`) and publishes the
-AVSync Current Time, last video PTS and dropped frames every 5 ms (`avclock: DSP debug area at ...` in its log).
+AVSync Current Time, last video PTS and dropped frames every 5 ms while an Android Auto session is active (the sampler
+sleeps on a monotonic condition variable when idle, as the DM642 debug area has no interrupt or driver notification; `avclock: DSP debug area at ...` in its log).
 It also reads the DSP's transfer scheduler area and logs every `-m` ms (default 5000, 1000 with `-V`, 0 off)
 `dsp: N B queued (in A cache B push C, max M avg K KB), D+U pictures, oldest T ms; decoding P% waiting for a frame Q%
 idle R%; ...`: the bitstream the H264BP task has not decoded yet (its own buffer, the DSP cache ring, the host ring),
@@ -1276,7 +1279,9 @@ to a device is only heard while a connection with that device as its source is a
 
 `aad` (`audio.c`) runs one thread per output with a ring buffer (`resample.c`: linear, 48000→44100 and
 16000→22050), opens the device when data arrives (after `prebuf` ms) and closes it after `idle` ms without data, so
-SSSProcess gets `navi` and `tones1` back between prompts. The mic thread opens the capture device while the phone
+SSSProcess gets `navi` and `tones1` back between prompts; output and mic threads wait on `CLOCK_MONOTONIC` condition
+variables for data and exact idle/retry deadlines without 10 ms polling loops, and open-failure backoff waits out its
+2 s deadline (or flush) without waking on incoming packets. The mic thread opens the capture device while the phone
 has the mic open (`AV_INPUT_OPEN_REQUEST`), takes one channel, resamples 11025→16000 and sends it on channel 7.
 
 `focus.c` (portable, tested by `aa_loop`) drives the connections of speech, voice and the mic through the HMI: each
@@ -1501,11 +1506,16 @@ The pieces:
   audio reader, while io-media's `CMediaAudioBase` DSP audio feeder runs at 17, above all video including stock 15
   display/VIP/IPC and the HMI; logged in `iom_dbg.txt` as `audio dec tid <n> prio <old>->17` and `bt src tid <n>
   prio <old>->16`).
-- Guards from that reading. io-media's player poller (priority 12) went straight round again when `select` failed
-  with anything but `EBADF`, logging to the console each time; it now waits 100 ms after a failed `select`. A
+- Guards and event-driven waits. io-media's player poller (`wms_poller.c`, priority 12) now arms `ionotify`
+  (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`) into a private QNX pulse channel (`MsgReceivePulse`) instead of
+  stock's 200 us `select` loop (`iom_dbg.txt` `player poller: event-driven on <path>`), only arming a monotonic
+  `TimerTimeout` while the 1.5 s phone-pause delay is pending, waking on `wms_destroy`'s quit pulse, and exiting on
+  `_PULSE_CODE_COIDDEATH` or `EBADF`. A
   device that signals with no event bit set would send it round as well; that cannot last, since the player's
   event mask read (`0x400405c8`) clears every bit that has no devctl of its own (4, 8, 16, 32, 256, 512; stock
-  MediaRm left 4, 8 and 32 set for good).
+  MediaRm left 4, 8 and 32 set for good). `aad`'s TCP receive loop (`recv_cb`) selects on the socket and a non-blocking
+  wake pipe (`session_wake`, also rung by `feedrm` on IDR/loss events) with the exact earliest active deadline
+  (`aa_next_tick_us`, meter, key window, source/warm timers) instead of polling every 20 ms.
   `aad`'s GPS thread
   read on without a wait when the device returned 0 bytes; it now closes and opens again after the retry time.
   `adblink` (`src/adblink/main.c`) tracks per-pipe transfer ownership and `io_pending`, waits on a monotonic condition
@@ -1548,7 +1558,7 @@ The pieces:
   from `select` on the dead device, logged it and went round without a pause; the console output held the log
   lock, the status thread waited for it with the player mutex, and the main thread and MME behind that, so the
   unit had no media until a restart (`pidin`: io-media threads 14 and 15 `READY`, 13 `MUTEX` on 14, 1 and 19 on
-  13). The poller now ends on `EBADF` the way it does when a devctl fails (`iom_dbg.txt` `player poller: device
+  13). The poller now ends on `_PULSE_CODE_COIDDEATH` or `EBADF` the way it does when a devctl fails (`iom_dbg.txt` `player poller: device
   gone, thread ends`). The stop MME sends next hung as well: the player filter's stop (`wms_device.c`) returned
   when its stop devctl (`0x514`) failed and left the filter playing, and the graph's stop (`graph_stop`) waits
   with the track's stop lock until every filter reports stopped (`pidin`: thread 1 `CONDVAR` on the graph, 13, 17

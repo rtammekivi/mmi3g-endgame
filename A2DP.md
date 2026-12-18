@@ -123,8 +123,12 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   stopping and sends devctl `0x5fc` directly on the reader's own fd (`0x5fd` on start), which marks only that reader
   OCB stopped and replies 0 bytes to its parked read without sending AVRCP/AA commands (`iom_dbg.txt` `bt src stop
   read`). `wms_bt_rate` returns -2 when the device node is gone (`open` fails with `ENOENT`: MediaRm without the
-  A2DP link, `/dev/aad/player` without a session) and `nv_track_prepare` waits its 15 s on io-media's dispatch thread
-  only while the device is there but not ready (-1 not connected, 0 no format yet). `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
+  A2DP link, `/dev/aad/player` without a session), and `nv_track_prepare` returns at once without waiting on -2.
+  While the device is there but not ready (-1 not connected, 0 no format yet), `nv_track_prepare` waits on a monotonic
+  condvar (`wms_rate_wait`, 15 s safety limit; `iom_dbg.txt` `prepare rate=<r> after <ms>ms (<w> wakes)`) instead of
+  polling with `sleep(1)`: `PSSBSSProcess` emits a MediaRm stream status change (event 4) when
+  `a2dp_ringOutOpen`/`a2dp_streamOutOpen` open the ring, and `wms_poller` wakes the condvar on connection, media and
+  stream events (bits 1, 2, 4) and on exit. `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
   per-OCB stop/start and keeps `d.ended` across unrelated `open()` calls.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
@@ -167,8 +171,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   (`NEDLDisplayThread`, `NvVideoIpcThread`, `VipCaptureThread`), and above the HMI's working threads, with downstream
   DSP feeding (17) above upstream reading (16).
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps
-  the connection name, `a2dp_reserve` stops at the table count, and `MediaRm_ReplyPending`/`MediaRm_io_read` take
-  `dev->mutex` around the parked read.
+  the connection name, `a2dp_reserve` stops at the table count, `MediaRm_ReplyPending`/`MediaRm_io_read` take
+  `dev->mutex` around the parked read, `MediaRm_io_notify` (`#: patch FUN_081ff7f4`) holds `dev->mutex` across
+  `iofunc_notify` (stock unlocked before registering, racing with `MediaRm_ResMgr_StatusChange` and losing OBAND
+  wakeups), and `MediaRm_io_close_ocb` serializes `iofunc_notify_remove` under `dev->mutex`.
 - AAC: the accepted configuration carries the codec type to MediaRm, and `0x400c0520` reports it (SBC 1, AAC 3). AAC
   media packets keep the RTP payload behind a 2-byte prefix (bit 15 the RTP marker, bits 0-14 the length);
   `nv_bt_src_latm.c` joins them into AudioMuxElements, reads the StreamMuxConfig and delivers one raw AU per buffer to
@@ -204,15 +210,18 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     0.8 s to start playing after its first data and its ring holds a third of a second, so at every start and
     after every flush the reader is held for about half a second and the source keeps that much ahead from then
     on (`aad`'s `waiting`, the stack's ring for Bluetooth). Counting that as dry added 250 ms waits on top and
-    `aad`'s 1 s ring ran over twice at each start (card `f96b69d19a`). Trace: `cushion 250ms before <n> bytes,
+    `aad`'s 1 s ring ran over twice at each start (card `f96b69d19a`). The wait uses a monotonic condvar woken immediately
+    by reader stop (`nv_bt_src_stop_begin`), a new flush request or graph teardown (`a2dp_flush_end`), dropping the block
+    instead of holding stop/unplug (`cushion aborted, <n> bytes dropped`). Trace: `cushion 250ms before <n> bytes,
     the source was dry|after a flush`.
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
     command and done by the status thread, which the request wakes. Trace: `flush req reason=...`, `flush
     reason=... dropped=<bytes>`.
   - Car NEXT/PREV (`nVAudio_send_command` after `0x50e`/`0x50f`) or the device's own skip (event 256): flush, and
     the reader discards what it reads until the device reports the new track (event 16, which the stack raises for
-    the AVRCP track change and again when the track's info is fetched) or reports playing again (event 2), at most
-    600 ms (`discard end skip: the device reports the new track|backstop, the device reported no new track`). The
+    the AVRCP track change and again when the track's info is fetched), reports playing again (event 2), or reports
+    a backward position jump (`wms_poller` position read, e.g. PREV restarting the same track), at most
+    600 ms (`discard end skip: the device reports the new track|the device jumped back|backstop, the device reported no new track`). The
     phone keeps sending the old track until it has acted on the key: card 1126 saw 12-13 AAC frames (260-300 ms)
     after NEXT.
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's
@@ -222,12 +231,19 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   - A track change, seek or pause made on the phone flushes nothing: what is buffered (the cushion) plays out, a
     natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
-- The status thread is the stock one, every 500 ms or when a flush request wakes it. Position and duration come
-  with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
+- `a2dp_status_thread` waits on its condition variable without a 500 ms poll: `a2dp_status_wake()` wakes it whenever
+  `h->priv->flags` changes (`wms_open`, `wms_play`, `wms_stop`, `wms_cmd_50d`, `wms_poller` play/pause updates) or a
+  flush request arrives. `wms_poller` is event-driven via `ionotify` (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`)
+  delivering QNX pulses to a private channel (`MsgReceivePulse`, `iom_dbg.txt` `player poller: event-driven on <path>`),
+  replacing stock's 200 us `select` loop; a monotonic `TimerTimeout` is armed only while the 1.5 s phone-pause delay is
+  pending, `wms_destroy` (`#: patch FUN_08089040`) sends a quit pulse and destroys the channel after `pthread_join`,
+  and `_PULSE_CODE_COIDDEATH` ends the thread cleanly when the device disappears.
+  Position and duration come with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
   (trace `pos event <ms> <length>`); the track info comes with the track event (`a2dp_track_event`).
-- The device record (`struct wms_priv`) is 16 bytes longer than the firmware's: position, length, the time a
-  phone's pause is due and the clock offset of the position follow the stock 0x870 bytes. `wms_create` allocates it, so that function is ours too
-  (`#: patch FUN_08088ee0`). Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
+- The device record (`struct wms_priv`) is 24 bytes longer than the firmware's: position, length, the time a
+  phone's pause is due, the clock offset of the position, and the poller's pulse channel (`chid` at `0x880`, `coid` at
+  `0x884`) follow the stock 0x870 bytes (`0x888` total). `wms_create` (`#: patch FUN_08088ee0`) allocates it and
+  `wms_open` (`#: patch FUN_080890e0`) creates the pulse channel. Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
   the block: the length landed on the size word of the next heap block, and io-media died in `free` when that
   block was released (`run fault ... ip` in libc's `__flist_dequeue_bin`, Android Auto's video reader at an unplug
   with music playing, `out/mmi/car-native12`). A field added to a record needs its allocation checked: `calloc`
@@ -240,7 +256,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
   command at a time and rejects a second one) is repeated when the next AVCTP event has come or after 2 s
-  without one (`avctp_idle.c`, signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go
+  without one (`avctp_idle.c`, blocking on a self-pipe `select` with a 2 s timeout and signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go
   before its own pending registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
   is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
 - Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per
@@ -430,10 +446,11 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `meta`, `metafetch` | metadata devctl handle valid; fetch result calls valid (result 1 is a failed call) |
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
-`/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev` (track info),
+`/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `player poller: event-driven on <path>`, `stream event`,
+`prepare rate=<r> after <ms>ms (<w> wakes)`, `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion`, `discard end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back`), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
