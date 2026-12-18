@@ -690,3 +690,39 @@ void release2104(D08048f70 *d, int id)
     w.m0[3] = n >> 8;
     send0804837c(d, &w);
 }
+
+int readAll080498fc(V0804ea10 *s, void *p, unsigned int n) __asm__("FUN_080498b0");
+V0804ea10 *readMessage(V0804ea10 *s, W08049a84 *w) __asm__("FUN_080498fc");
+
+V0804ea10 *readMessage(V0804ea10 *s, W08049a84 *w)
+{
+    unsigned int len = 0;
+    if (readAll080498fc(s, w->m0, 4) && readAll080498fc(s, &len, 4)) {
+        unsigned int got = 0;
+        int d = 1;
+        while (((len > got) & (d != 0)) != 0) {
+            w->m4.fill(s, len - got);
+            unsigned int now = w->m4.m16;
+            d = now - got;
+            got = now;
+        }
+    }
+    return s;
+}
+
+D08048f70 *instance080440b8() __asm__("FUN_08047f6c");
+int write080440b8(const void *data, int n) __asm__("FUN_080440b8");
+
+int write080440b8(const void *data, int n)
+{
+    int r = -1;
+    V0804e93c buf(n);
+    V0804e9f0 *o = &buf;
+    if (n == o->q5(data, n)) {
+        r = n;
+        W08049a84 w;
+        readMessage(&buf, &w);
+        send0804837c(instance080440b8(), &w);
+    }
+    return r;
+}
