@@ -21,6 +21,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `pure.o` is QNX's GCC 3.3.5 `-O2 -fno-delayed-branch -fPIC` with libsupc++'s `pure.cc` as it is (its `std::fputs`
   becomes `fwrite`, `terminate` is `noreturn`); its `_Stderr` GOT slot and `terminate` PLT entry are the only PIC
   pieces. `__cxa_pure_virtual` is weak.
+- `main`'s object ends with the linkonce copies of `CIOSObject`'s inline `mode()` and `reconstruct()` (0x8043568,
+  0x804357a) that every vtable uses: `CIOSObject_inline.cc`, an object of its own after `main.cc`.
 - `htonl` sits in `.dynsym` without any relocation; `namepos htonl` gives it its `.dynstr` position, and `namepos
   strcmp` moves `strcmp` ahead of its only references (symbol-table order of the original object).
 - The object at `0x8081258` (tokenizer, pair list, id encoding) is C, not C++: `a == 0 || b < 1` comes out as
