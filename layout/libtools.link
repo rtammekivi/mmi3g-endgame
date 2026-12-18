@@ -612,7 +612,7 @@ object sml_state .text 0001f640 0001f6a0
 object utf8_count .text 0001f8bc 0001f8f0
 object utf8_count_inc .text 0001f8f0 0001f924
 object utf8_units .text 0001f924 0001f950
-object utf8_count_ucs2 .text 0001f950 0001f988
+object utf8_count_ucs2 .text 0001f950 0001fa04
 object uniconv_close .text 0001fa04 0001fa68
 object uniconv_init .text 0001fee8 0001ff60
 object uniconv_info .text 0002049c 00020514
@@ -670,7 +670,7 @@ object free_pair_ptr .text 00025b58 00025bb4
 object src_clear_buf .text 00025de4 00025e58
 object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
-object ident_str .text 00026294 00026346 .bss 0009277c 00092784
+object ident_str .text 0002621c 000263b8 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
 object ident_init .text 000263f4 0002650c
 object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
