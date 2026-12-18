@@ -56,8 +56,7 @@ int pthread_detach(int t);
 int MmStatus(void *filter);
 void free(void *p);
 char *strdup(const char *s);
-int clock_gettime(int clock, struct timespec *ts);
-int pthread_cond_timedwait(void *cond, void *mutex, const struct timespec *ts);
+int pthread_cond_wait(void *cond, void *mutex);
 int mutex_lock_dbg(void *m, const char *name, const char *file, int line) __asm__("FUN_08062710");
 int mutex_unlock_dbg(void *m, const char *name) __asm__("FUN_08062830");
 void io_log(const char *module, int level, const char *fmt, ...) __asm__("FUN_0807c420");
@@ -67,6 +66,8 @@ void nvaudio_emit_status(struct a2dp *c) __asm__("FUN_08050a24");
 void a2dp_flush_run(struct a2dp *c);
 void a2dp_flush_end(struct a2dp *c);
 int a2dp_flush_pending(void);
+unsigned a2dp_status_begin(struct a2dp *c);
+unsigned a2dp_status_gen(void);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -75,8 +76,7 @@ void *a2dp_status_thread(void *arg) __asm__("FUN_08050cf4");
 void *a2dp_status_thread(void *arg)
 {
     struct a2dp *c = arg;
-    struct timespec ts;
-    unsigned long long ns;
+    unsigned gen;
     int state;
     int status;
     int speed;
@@ -85,6 +85,7 @@ void *a2dp_status_thread(void *arg)
     void *filter;
 
     while ((filter = c->filter)) {
+        gen = a2dp_status_begin(c);
         a2dp_flush_run(c);
         state = 4;
         cur = speed = c->speed;
@@ -150,13 +151,9 @@ void *a2dp_status_thread(void *arg)
                 mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
             }
         }
-        clock_gettime(0, &ts);
-        ns = ts.tv_nsec + 500000000;
-        ts.tv_nsec = ns % 1000000000;
-        ts.tv_sec += ns / 1000000000;
         mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 571);
-        if (c->filter && !a2dp_flush_pending())
-            pthread_cond_timedwait(c->cond, c->bt_mutex, &ts);
+        if (c->filter && !a2dp_flush_pending() && a2dp_status_gen() == gen)
+            pthread_cond_wait(c->cond, c->bt_mutex);
         mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
     }
     a2dp_flush_end(c);

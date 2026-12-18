@@ -75,6 +75,7 @@ void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
 void a2dp_phone_plays(void);
+void a2dp_status_wake(void);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -106,6 +107,7 @@ static void pause_apply(struct wms *h)
     if (h->priv->media == 2 || h->priv->media == 3)
         h->priv->flags = 64;
     pthread_mutex_unlock(&h->priv->mutex);
+    a2dp_status_wake();
     iom_dbg_line(line, sprintf(line, "phone pause applied flags=%x\n", h->priv->flags));
 }
 
@@ -290,8 +292,10 @@ void *wms_poller(struct wms *h)
                 h->priv->pause_due = h->priv->pause_due == -1 ? 1 : h->priv->pause_due + 1500;
             }
             pthread_mutex_unlock(&h->priv->mutex);
-            if (media == 1)
+            if (media == 1) {
                 a2dp_phone_plays();
+                a2dp_status_wake();
+            }
             iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));
         }
         if (state & 64) {

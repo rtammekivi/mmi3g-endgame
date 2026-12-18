@@ -75,6 +75,7 @@ int MsgSendPulse(int coid, int priority, int code, int value);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void *wms_poller(void *arg) __asm__("FUN_0808a020");
 void a2dp_flush_request(void *c, int reason);
+void a2dp_status_wake(void);
 void iom_dbg_line(const char *line, int len);
 void wms_media_set(struct wms *h, int media);
 
@@ -208,6 +209,7 @@ int wms_open(struct wms *h)
         h->priv->state = 3;
         h->priv->flags = 64;
         pthread_mutex_unlock(&h->priv->mutex);
+        a2dp_status_wake();
         return 0;
     }
     pthread_mutex_unlock(&h->priv->mutex);
@@ -232,6 +234,7 @@ int wms_play(struct wms *h)
     h->priv->state = 3;
     h->priv->flags = 16;
     pthread_mutex_unlock(&h->priv->mutex);
+    a2dp_status_wake();
     return 0;
 }
 

@@ -37,7 +37,8 @@ int nv_file_audio_resume(void *audio);
 
 static struct {
     struct a2dp *ctx;
-    int req;
+    volatile int req;
+    volatile unsigned gen;
     long req_ms;
     int discard;
     long discard_ms;
@@ -176,6 +177,7 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         c = fl.ctx;
     fl.req_ms = now_ms();
     fl.req = reason;
+    fl.gen++;
     wake(c);
     pthread_mutex_unlock(&fl_lock);
     iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d discard=%d\n", reason_name(reason), c != 0,
@@ -185,6 +187,33 @@ void a2dp_flush_request(struct a2dp *c, int reason)
 int a2dp_flush_pending(void)
 {
     return fl.req != 0;
+}
+
+unsigned a2dp_status_begin(struct a2dp *c)
+{
+    unsigned gen;
+
+    pthread_mutex_lock(&fl_lock);
+    if (fl.ctx != c) {
+        fl.ctx = c;
+        fl.req = 0;
+    }
+    gen = fl.gen;
+    pthread_mutex_unlock(&fl_lock);
+    return gen;
+}
+
+unsigned a2dp_status_gen(void)
+{
+    return fl.gen;
+}
+
+void a2dp_status_wake(void)
+{
+    pthread_mutex_lock(&fl_lock);
+    fl.gen++;
+    wake(fl.ctx);
+    pthread_mutex_unlock(&fl_lock);
 }
 
 void a2dp_play_request(void)
