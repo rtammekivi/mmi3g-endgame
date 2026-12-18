@@ -23,6 +23,12 @@ split src/dev-irc/hb/CHBTraceCommand.cc
 split src/dev-irc/hb/hbLog.cc
 split src/dev-irc/hb/hbFatal.cc
 split src/dev-irc/hb/hbClock.cc
+split src/dev-irc/hb/hbTraceEvent.cc
+split src/dev-irc/hb/hbHashTable.cc
+split src/dev-irc/hb/CHBSortedList.cc
+split src/dev-irc/hb/hbSharedBuffer.cc
+split src/dev-irc/hb/hbArrayOwnerDtor.cc
+split src/dev-irc/hb/hbColorTable.cc
 split src/dev-irc/hb/CHBMutex.cc
 split src/dev-irc/hb/CHBStringListCtor.cc
 split src/dev-irc/listenerNotify.cc
