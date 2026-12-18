@@ -62,3 +62,10 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   `add #4,r14` from the epilogue and the fall-through undoes it with `add #-4,r14`, so its fall-through was not
   ownable; an early `return`, a block-scoped temporary and `long`/`unsigned` reference types fill it from the
   fall-through.
+- `FUN_08058a78` (`if (p && --p->ref == 0) { empty count-down loop over p->n; FUN_08054dcc(p); }`, member at 96, no
+  sibcall): the firmware's loop has its exit test copied in front (`n - 1 == -1` once, then the loop on `n - 2`);
+  `while (n--)`, `while (--i != -1)`, an `i < n` loop and a loop over an element array with an inline empty
+  destructor all give the single-block loop.
+- `FUN_0804b8ec` (`h = *find(reg.list)`; `use(h, v)` or `hbAssertFailed(89, file)`, both sibcalls): the firmware
+  fills the `bf.s` with the target's `mov r8,r5` and loads the file before the line; ours leaves `bf` unfilled and
+  loads the line first. `if (*p)`/`if (!*p) return`/`if (h == 0) ... else` forms all give ours.

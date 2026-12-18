@@ -5355,6 +5355,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`negc`/`negc`/`tst` null checks**: `a && b` tested as `tst r1,r2` on two `negc` results without `and`/`extu.b`
   is `int x = a != 0; int y = b != 0; if (x & y)`.
 
+- **A store kept out of a call's delay slot**: `mov.l r8,@(20,r4); jsr @r0; nop` where ours puts the store in the
+  slot is a `volatile` member (srv_drivehandler `FUN_08056638`).
+- **Last call not a sibcall, `this` in the higher register**: a function ending in a plain `jsr` to a member's
+  destructor (`add #12,r4` in the slot) is the class destructor with the member destroyed implicitly. If the
+  loaded pointer sits in `r8` and `this` in `r9`, the body is an inline member called from the destructor, with the
+  pointer local read after the field stores (`FUN_0805e7b0`).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
