@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin */
 /* asmtree-syms: _ZN9S0804c8d4D0Ev=0x0804c87c _ZN9S0804c8d4D1Ev=0x0804c8d4 _ZN9S0804c8d4C1Ev=0x0804c804 _ZTV9S0804c8d4=0x0804ed60 */
 
 extern "C" {
@@ -74,7 +74,7 @@ struct H080459a0 {
 };
 
 void release080459a0(H080459a0 *h) __asm__("FUN_0804afb8");
-void attach080459a0(H080459a0 *h, int a, int b) __asm__("FUN_0804b018");
+void attach080459a0(H080459a0 *h, int copy, unsigned int n) __asm__("FUN_0804b018");
 H080459a0 *assign080459a0(H080459a0 *h, const H080459a0 *o) __asm__("FUN_080459a0");
 
 H080459a0 *assign080459a0(H080459a0 *h, const H080459a0 *o)
@@ -108,20 +108,57 @@ void *new0804b018(unsigned int n) __asm__("FUN_0804584c");
 
 void attach080459a0(H080459a0 *h, int copy, unsigned int n)
 {
-    if (copy == 0 && (unsigned int)h->p[1] >= n) {
+    if (copy != 0 || (unsigned int)h->p[1] < n) {
+        if ((unsigned int)h->p[0] > 1 || (unsigned int)h->p[1] < n) {
+            unsigned int size = n + 20;
+            int *np = (int *)new0804b018(size);
+            int *old = h->p;
+            unsigned int len = old[1];
+            if (n >= len)
+                memcpy(np, old, len + 20);
+            else if (old != empty0804afb8)
+                memcpy(np, old, size);
+            else
+                memcpy(np, old, 20);
+            np[0] = 1;
+            np[1] = n;
+            release080459a0(h);
+            h->p = np;
+        }
+    } else {
         atomic_add((unsigned int *)h->p, 1);
-    } else if ((unsigned int)h->p[0] > 1 || (unsigned int)h->p[1] < n) {
-        unsigned int size = n + 20;
-        int *np = (int *)new0804b018(size);
-        int *old = h->p;
-        unsigned int len = old[1];
-        if (n >= len)
-            memcpy(np, old, len + 20);
-        else
-            memcpy(np, old, old == empty0804afb8 ? 20 : size);
-        np[0] = 1;
-        np[1] = n;
-        release080459a0(h);
-        h->p = np;
+    }
+}
+
+extern unsigned char utf8Len0804b0c4[] __asm__("d_080504cc");
+void assign0804b0c4(H080459a0 *h, const char *s, unsigned int n) __asm__("FUN_0804b0c4");
+
+void assign0804b0c4(H080459a0 *h, const char *s, unsigned int n)
+{
+    attach080459a0(h, 1, n);
+    unsigned int len = 0;
+    const char *p = s;
+    while (len < n) {
+        unsigned char k = utf8Len0804b0c4[(unsigned char)*p++];
+        unsigned int next = len + k;
+        if (((next > n) | (k == 0xff)) != 0)
+            break;
+        if (k > 1) {
+            unsigned char m = k - 1;
+            while (m-- != 0) {
+                if (*p >= 0)
+                    break;
+                p++;
+            }
+            if (++m != 0)
+                break;
+        }
+        len = next;
+        h->p[3]++;
+    }
+    h->p[2] = len;
+    if (len) {
+        memcpy((char *)h->p + 17, s, h->p[2]);
+        ((char *)h->p)[17 + h->p[2]] = 0;
     }
 }

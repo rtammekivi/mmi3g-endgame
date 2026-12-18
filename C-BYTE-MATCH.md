@@ -37,6 +37,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Check each callee's prototype against its own draft too: values computed into `r5`/`r6` just before a call (a
   stored width, a product) are its arguments even when the callee is still parked (`gd_alloc_pics(d, w, hc)`,
   io-media-nvidia `nv_h264_decode_c_sps.cc`, 27 to 0).
+- **A C++ definition that misses its `__asm__` declaration**: when the earlier `__asm__("FUN_x")` prototype has other
+  parameter types than the definition, the definition is a new overload with a mangled name, the asm keeps
+  `FUN_x`, and both the per-function check and the full verify still pass. Confirm the function left the generated
+  asm (dev-mv2trace FUN_0804b018 was declared `(H *, int, int)` and defined `(H *, int, unsigned)`).
 - **A matched sibling's body, verbatim**: for a function of a family (the `*_PhoneRegisterEvents_Call` of each
   module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
   statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
