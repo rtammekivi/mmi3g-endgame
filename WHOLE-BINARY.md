@@ -2511,6 +2511,8 @@ unchanged once its pool words (aligned by `mov.l`/`bsr` order) are mapped to our
 field offset or `new` size can differ (check the first divergence). In srv_drivehandler 558 of 643 asm functions
 had an MMI3GApplication twin, 136 of them already in C there. A twin can also settle a parked function: the drive
 notify handler matched with the stub's `anyClient()` inline helpers building the temporaries.
+Recheck the HB binaries against each other after one lands new C: dev-irc's and dev-mv2trace's debug allocator,
+`hbListCopy`, clock and colour table ports settled four parked srv_drivehandler functions unchanged.
 To port a whole twin source, pair each asm function with its twin and map the twin's pool words, `mova` and `bsr`
 targets word by word to ours; every `FUN_`/`s_`/`d_` address in the source then translates, and a definition whose
 address has no pair is dropped (its section is not `FUN_`), so trial-removing each top-level item while the kept
