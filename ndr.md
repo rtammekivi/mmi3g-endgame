@@ -703,7 +703,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
   the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
   4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
-- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
+- `CGpsCheck` constructor (0x80791c0, a `memset` of `mGps` and zero stores): 72 of 94 at best; the original
+  stores the seven 8-byte zeros at +0x204 unrolled from a register pair (r4/r3) that also feeds `mHeights[0]` and
+  `[1]`; a loop, `long long`/`double` elements and their order against `mHeights` tried. Its wheel pointer is
+  +0x1c8. `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
   the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
   members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
   orders and moving the `-1` store tried.
@@ -728,8 +731,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   result variable and `?:` tried.
 - `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Check` (0x807aef0) 98 of 146: the
   `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
-  forms tried. `Speed` (0x807b1d4) 11 of 60 with `-fweb` (39 without): the original converts count 0 into fr2
-  and copies it to the result.
+  forms tried.
   `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
   `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
   left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the

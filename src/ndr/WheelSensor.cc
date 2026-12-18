@@ -137,3 +137,17 @@ void CWheelSensor::Process(const WheelIn *d, WheelOut *o)
     }
     Shift(ok, o);
 }
+
+float CWheelSensor::Speed()
+{
+    float v = mW0;
+    if (mAxis2 == 0)
+        return v;
+    v += mW1;
+    if (mAxis3 != 0) {
+        v += mW2;
+        v += mW3;
+        return v * 0.25f;
+    }
+    return v * 0.5f;
+}
