@@ -284,7 +284,7 @@ object vgrampbase .text 00035b18 00035d70
 object vgrowbytes .text 000371e8 00037200
 object vgstatesetup .text 00037200 000375a4
 object vgfield .text 00037728 0003773c
-object vgtablecreate .text 00037858 0003794c
+object vgtablecreate .text 00037858 000379c4
 object vgtable .text 000379c4 00037b1c
 object vgrelease .text 00037cb0 00037d00
 object vgstateequal .text 00037d00 00037ef8
@@ -329,14 +329,21 @@ object wordbits .text 00046118 000461e4
 object hgeval .text 000461e4 000462d0
 object pairfind .text 000462d0 00046304
 object hgpatchfield .text 00046304 00046420
+object fontrun .text 00046b1c 00046bbc
 object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
 object hgsconnect .text 00046bf0 00046d3c
+object hgsentry .text 00046d3c 00046e04
+object hgscmd .text 00046ed0 000474ec
 object hgsfd .text 000474ec 00047570
 object hgssend .text 00047570 00047644 .rodata 0004a820 0004a830
+object hgsdev .text 00047644 00047884
 textalign 2
 gotwalk single
-cflags hgsfree -Os -fdelayed-branch
-cflags hgsconnect -Os -fdelayed-branch
-cflags hgsfd -Os -fdelayed-branch
-cflags hgssend -Os -fdelayed-branch
+cflags hgsfree -gcc=3.4 -Os -fdelayed-branch
+cflags hgsconnect -gcc=3.4 -Os -fdelayed-branch
+cflags hgsentry -gcc=3.4 -Os -fdelayed-branch
+cflags hgscmd -gcc=3.4 -Os -fdelayed-branch
+cflags hgsfd -gcc=3.4 -Os -fdelayed-branch
+cflags hgssend -gcc=3.4 -Os -fdelayed-branch
+cflags hgsdev -gcc=3.4 -Os -fdelayed-branch

@@ -18,8 +18,10 @@ generated from the firmware file.
   objects keep their own copies of `"Null array"` and the like, so no string is merged across objects. `0x46bbc` to
   the end is a separately
   built non-PIC object (filled delay slots, text relocations): a resource-manager client keeping its connection in
-  pthread-specific data (`hgsfree.c`, `hgsconnect.c`, `hgsfd.c`). Those objects carry `cflags <object> -Os
-  -fdelayed-branch` in the link description; `-O2` gives 32-byte function alignment, `-Os` the original's 4.
+  pthread-specific data (`hgsfree.c`, `hgsconnect.c`, `hgsentry.c`, `hgscmd.c`, `hgsfd.c`, `hgssend.c`) and the
+  resource reader over its own device (`hgsdev.c`). It is GCC 3.4.4, the version in `.comment`, not the QNX 3.3 of
+  the engine: those objects carry `cflags <object> -gcc=3.4 -Os -fdelayed-branch` in the link description (3.3 loads
+  a command constant ahead of the call address). `-O2` gives 32-byte function alignment, `-Os` the original's 4.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
   Wrappers are `if (h == -1) return 0;` (`||` for two handles), `ctx = *(void **)h`, the `HGJArray`/`HGJString`
@@ -200,13 +202,11 @@ generated from the firmware file.
   block-scope in each arm with the store written in both (cross-jumped), or it takes `r2` instead of `r1`. `hgacos.c` (`0x42bbc`-`0x42ea8`) is the soft-float arc cosine: calls whose result is negated
   for the next call are nested (`f(a, g(b) ^ 0x80000000)`, `xor` in place on `r0`), and which value lands in which
   `fr12`-`fr15` (integers parked in float registers) follows the reuse of the result variables.
-- `vgtablecreate.c` (`0x37858`-`0x3794c`) and `vgtable.c` (`0x379c4`-`0x37b1c`) are the handle tables behind the
+- `vgtablecreate.c` (`0x37858`-`0x379c4`) and `vgtable.c` (`0x379c4`-`0x37b1c`) are the handle tables behind the
   render queue (256 buckets hashed by `(p >> 2) % 255`, nodes of `refs`, `obj`, `next`, the count at `0x400`). The
   queue functions called `Add` and `Remove` were each other's: the table's `Add` (`0x37a10`) allocates the node,
-  `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` (`0x3794c`) stays asm between the two
-  objects: it matches except for the call address of its `vgiTableRemove` call, `bsrf r0` in the firmware and
-  `r1` here. With `vgiTableRemove` declared `void` it matches, but `vgiQueueRemove`'s three calls then take `r0`
-  where the firmware has `r1`.
+  `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` calls it through a `void` function pointer
+  cast (`bsrf r0`); `vgiQueueRemove` uses its `int` result (`bsrf r1`).
 - `fontface.c` (`0x6dd4`-`0x709c`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
   `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
   scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 5 lines
@@ -289,21 +289,10 @@ Parked in the sixth pass:
 - 0x2e7e4 (normalize two ints to a shared exponent, 12-byte struct returned through r2): leading-zero ladder is `if (v <= N) n += k; else v >>= k;` and matches; the original has a 24-byte frame with the shifted pair stored at 12/16 and the exponent at 8 and then copied out (x computed after y, x in r8), ours keeps 12 bytes and x/y in r8/r9; `ax`/`ay` locals, a pair struct and an inline pair-shift helper did not change it
 - 0x42a8c (int to float bits): the abs, count-leading-zeros ladder (`if (v <= N) n += k; else v >>= k;`) and shifts all match; the original keeps the absolute value in r7 and the argument's r4 untouched (`mov r1,r2; xor r4,r2; mov r2,r7; sub r1,r7`), ours folds it into r4 (an inline abs helper, an `x ^ s` temporary and the expression written twice give the same)
 - 0x420cc (float from mantissa and exponent, clamps to 0x7f7fffff and 0): everything matches in the second round except the position of one move: the original copies the mantissa (`mov r4,r3`) ahead of `cmp/pz r2; neg r2,r1`, ours after the `neg`; the `if (sh < 0) m = a << -sh; else m = a >> sh;` form, a ternary, `m = a` first and the reverse order do not change it or are worse; the clamp mask is `int pos = e > 0; r & -pos` and the abs is `t = s ^ x; a = t - s`; retried: `if (sh < 0) r = a << -sh; else r = a >> sh;` with `t = s ^ m; a = t - s` and `pos = e > 0; f & -pos` leaves only `mov r4,r3` after `cmp/pz r2; neg r2,r1` instead of before (about twelve shift forms tried)
-- The tail command family (`0x46d8c`, `0x46e04`, `0x46ed0`, `0x46f20`, `0x46f84`, `0x46ffc`, `0x4704c`, `0x4709c`,
-  `0x470ec`, `0x4715c`, `0x471d0`, `0x47240`, `0x472b0`, `0x47358`, `0x473c8`, `0x47418`, `0x47484`): shape is
-  `if (t == 0 || *t == -1) return 4; if (hgsSend(*t, cmd, &m, n) == 0) return 3; return 0;`. The only difference is
-  that the original loads the call address of `0x47570` right after `mov r0,r4`, ahead of the command constant in
-  `r5`; ours loads `r5` first. Return types, an unprototyped or variadic declaration, a function pointer, hidden
-  visibility, `-fno-function-cse` and `-O2` did not change it. Retried (`0x46d8c`, whose draft is exact but for that order): the address pseudo is reloaded right before the call after
-  `r4`..`r7` are set and sched2 puts `r5` first; a pinned `r5` or `r0`, a function pointer local, an `__asm__` laundered address, `fd = *t` in a
-  local, `-fno-schedule-insns`/`-fno-schedule-insns2` and the other `-fno-*` passes leave it.
-- `0x46d3c`, `0x46d50`, `0x46d64`, `0x46d78`: the original saves `pr` and a frame before the `jmp` tail call, ours
-  is a plain tail call.
-- `0x46b1c`, `0x46b70` (wrappers of `0x46420` with `q = p + 0x100`, `r = q + 0x200`): the original loads the call
-  address into `r2` and copies `q` to `r0`; ours uses `r1` and holds `q` and `r` in other registers.
-- `0x47644`, `0x476e0`, `0x47768`, `0x47804` (devctl): the original loads the call address before the stack push
-  and puts the failure exit at the end with its own store (`cmp/hi` for the length test in `0x47768`); ours
-  crossjumps the store and orders the pool loads differently. `0x47804` is closest.
+- `0x46e04` (`hgs` command 5: copy `n` words after a two-word header into a `malloc`ed message): matches under GCC 3.4.4 but
+  for the copy loop: the original counts it down with `mov r9,r5; add #0,r5` (a doloop count with an unfolded `+ 0`) and
+  computes `len` from the copy of `n` (`mov r9,r10`); `unsigned` or `int` counters, `<`, `!=`, `<=`, offset starts and
+  five ways of writing the length did not give the `add #0`.
 - Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float).
 
 Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
@@ -404,6 +393,8 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - 0x427d0 and 0x428d4 (sine and cosine polynomial cores on 64-bit products of the reduced angle): drafted from the Ghidra shape with long long products; the original keeps three zeroed 8-byte stack locals (frame 24) holding every dmulu result and reloads them, ours keeps the products in registers (frame 72-80), far from a match
 - 0x42f20 (hgFrac, float fractional part): the original tests (x+x)>>24 with signed compares and keeps the exponent in r3; ours differs from the third instruction (cmp/hi against a mask, different register for e), 166 vs 156 lines
 
+- `fontrun.c` (`0x46b1c`-`0x46bbc`) wraps the font bytecode interpreter `0x46420` with its two work areas carved from
+  one buffer; the interpreter returns `long long` (the `bsrf` address takes `r2`).
 - Lessons: add a new object before `@libimg` in the link file (address order); switch callers from the `__asm__("FUN_...")` label to the C name (hidden visibility when `@GOTOFF` is used); a jump-table switch needs five case labels; a clamp `~(pos >> 31) ^ 0xc0000000` matches where a ternary does not; a volatile union stack pair reproduces a 64-bit fetch kept in memory; sub-block pointers as `(char *)p + off` recomputed per use.
 - Still untried: `0x46420` and the longer engine functions (`0x33fd4`, `0x31964`, `0x43cec`, `0x40618`, `0x3bf88`, `0x346e0`, `0x3aefc`, `0x3d904`, `0x3fe5c` and the rest of the list).
 

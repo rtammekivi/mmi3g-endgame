@@ -56,11 +56,11 @@ extern void gf_context_free(gf_context_t ctx);
 extern int gf_context_set_surface(gf_context_t ctx, gf_surface_t surf);
 extern void gf_context_init(gf_context_t ctx);
 
-extern int hgfInit(void) __asm__("FUN_00046d3c");
-extern void hgfDone(void) __asm__("FUN_00046d50");
-extern int hgfSurfaceInfo(void *s, unsigned *info) __asm__("FUN_00046f84");
-extern int hgfSurfaceCreate(void *s, int w, int h, int flags) __asm__("FUN_00046d8c");
-extern int hgfSurfaceSync(void *s) __asm__("FUN_00046ffc");
+extern int hgfInit(void);
+extern void hgfDone(void);
+extern int hgfSurfaceInfo(void *s, unsigned *info);
+extern int hgfSurfaceCreate(void *s, int w, int h, int flags);
+extern int hgfSurfaceSync(void *s);
 
 typedef struct HGFPlatform {
     void *ctx;
