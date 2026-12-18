@@ -472,3 +472,25 @@ int CProcessCh5::reconstruct(const CValue &v)
     }
     return 1;
 }
+
+void staticInit(int init, int prio) __asm__("FUN_0805ed20");
+void globalInit() __asm__("FUN_0805ed88");
+void globalExit() __asm__("FUN_0805eda4");
+
+void staticInit(int init, int prio)
+{
+    if (int c = (prio == 0xffff) & (init == 1))
+        classInfoInit(&processCh5Class, "CProcessCh5");
+    if (int c = (prio == 0xffff) & (init == 0))
+        classInfoExit(&processCh5Class);
+}
+
+void globalInit()
+{
+    staticInit(1, 0xffff);
+}
+
+void globalExit()
+{
+    staticInit(0, 0xffff);
+}

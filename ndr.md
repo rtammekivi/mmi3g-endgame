@@ -356,6 +356,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
+  The static initializer and its `_GLOBAL__I`/`_D` wrappers are plain functions at the end of each source
+  (`staticInit(init, prio)`), one `if (int c = (prio == 0xffff) & (init == 1))` per object; a type token is
+  `newType()` (counter 0x80994c8). Most of them start four bytes before the entry `ndr.bodies` had (its pool's
+  `0xffff` load and `mov r4,r0` were an orphan range of the `_GLOBAL__I`).
 
 ## Parked
 
@@ -556,8 +560,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), `asBool` (0x8046ba0) 11 of 74 (temporaries only), the
   copy of `getTime` (0x8047b80) 5 of 70 (see `getTime`), and `member`, `at`, `add`, `resize`, `append`, `setAt`
   and the list constructor (0x80477b8, 0x80478c8, 0x80479e0, 0x8047cdc, 0x8047e18, 0x8047f74, 0x80487c0) on
-  first drafts (frame layout and case-body order). The static initializer (0x804894c) and the error value
-  0x809ac94 stay asm. The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
+  first drafts (frame layout and case-body order). The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
 - `CIOSRoot::start` (0x8048b50): the original addresses `mStarted` (+0x210) as `@(r0,this)` at every use and
   reloads it after the store; ours shares a `this + 0x1fc` base. `volatile` (field or casts) keeps the base.
