@@ -1,0 +1,10 @@
+//@family 0833d5f6
+//@head -fno-omit-frame-pointer
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    if (v)
+        *(unsigned int *)(self + @@I3@@) |= @@H6@@;
+    else
+        *(unsigned int *)(self + @@I3@@) &= ~@@H6@@u;
+}

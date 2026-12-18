@@ -78,7 +78,10 @@ struct SenConfig {
     short mWheelStart;
     char m16[0x1c - 0x16];
     short m1c;
-    char m1e[0x2c - 0x1e];
+    char m1e[0x20 - 0x1e];
+    unsigned short mHistSize;
+    unsigned short mHistMin;
+    char m24[0x2c - 0x24];
     short mGpsOnly;
 };
 
@@ -86,6 +89,7 @@ extern SenConfig gSenCfg __asm__("d_0809a870");
 extern short gGyroExternal __asm__("d_0809a8a4");
 extern short gUseTempCalib __asm__("d_0809a88e");
 extern float gWheelDist __asm__("d_0809a8a0");
+extern float gCfg898 __asm__("d_0809a898");
 extern unsigned short gHistSize __asm__("d_0809a890");
 extern unsigned short gStillTicks __asm__("d_0809a894");
 extern short gResetOnStart __asm__("d_0809a8a6");
@@ -107,7 +111,7 @@ public:
     void ResetState(int keep) __asm__("FUN_08074bf0");
     void InitInput(int a) __asm__("FUN_080751e8");
     void SetBias(float b0, float b1, int used) __asm__("FUN_080751c8");
-    void SetPosition(long lat, long lon, long heading) __asm__("FUN_08075924");
+    void SetPosition(long lon, long lat, long heading) __asm__("FUN_08075924");
     void InitAll() __asm__("FUN_080752f0");
     void ScaleUpdate() __asm__("FUN_08076afc");
     void ResetWScale() __asm__("FUN_080772ac");
@@ -133,6 +137,7 @@ public:
     float StillBias() __asm__("FUN_08076918");
     void Settle() __asm__("FUN_080780ac");
     int StillCheck(int moving) __asm__("FUN_08076d88");
+    int StillGal() __asm__("FUN_08076b6c");
     void GpsCheck(long lat, long lon, int unused, int mode) __asm__("FUN_08078730");
     void SetPosition(long lat, long lon, short heading) __asm__("FUN_08075924");
     void MissMatch(int v) __asm__("FUN_0807608c");
@@ -177,7 +182,7 @@ public:
     unsigned short mHistCount;
     unsigned short mHistIdx;
     unsigned short mHist36a;
-    short m36c;
+    unsigned short m36c;
     float m370;
     int m374;
     int mBiasReset;

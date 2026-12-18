@@ -1,0 +1,9 @@
+//@family 0820815c
+//@head -fno-omit-frame-pointer
+int f@@A@@(void *a, int (*fn)(void *, int)) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, int (*fn)(void *, int))
+{
+    if (!fn)
+        return 0;
+    return fn(a, @@I8@@) == 0;
+}

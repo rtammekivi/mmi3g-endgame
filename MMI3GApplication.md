@@ -2215,3 +2215,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the asm tree reads as a pool word of the unit before, so a C body at `A-4` duplicates those bytes. The
   `0807b500` static initializer family and 155 others that `genstaticany.py` lifts but that differ (delay-slot
   filling around an argument loaded before the function address, more callee-saved registers for the guard).
+- Second pass (fam19 `ae`-`dn`): 287 more from templates over clusters of five or more: bit tests and
+  setters (`(*self & m) != 0`, `|=`/`&=~` on char, short and int fields), float and `long long` stores, null-checked
+  field reads, pair-array lookups, local statics through an extern guard, `char t[N]` temporaries, CHBList copy
+  constructors and destructors with non-virtual elements, `g(a, 2147483647.0)`-style double literal calls (`-fno-delayed-branch`).
+- Parked from that pass: `08baf69c` (base register order), `080bbd00` (registers for the zero stores),
+  `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
+  `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
+  `080d6c14` (CHBList insert, not tried).

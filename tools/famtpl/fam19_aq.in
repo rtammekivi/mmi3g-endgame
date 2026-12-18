@@ -1,0 +1,15 @@
+//@family 08235994
+//@head -fno-omit-frame-pointer
+extern char guard@@A@@ __asm__("@@P0@@");
+extern void *inst@@A@@ __asm__("@@P2@@");
+void *mk@@A@@() __asm__("@@P1@@");
+int use@@A@@(void *, int) __asm__("@@P3@@");
+int f@@A@@(int a) __asm__("FUN_@@A@@");
+int f@@A@@(int a)
+{
+    if (!guard@@A@@) {
+        inst@@A@@ = mk@@A@@();
+        guard@@A@@ = 1;
+    }
+    return use@@A@@(inst@@A@@, a);
+}

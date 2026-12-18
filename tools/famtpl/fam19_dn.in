@@ -1,0 +1,8 @@
+//@family 08bf7340
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+int g@@A@@(void *, double) __asm__("@@P2@@");
+int f@@A@@(void *a) __asm__("FUN_@@A@@");
+int f@@A@@(void *a)
+{
+    return g@@A@@(a, @@'%.17g' % __import__('struct').unpack('<d', __import__('struct').pack('<II', int(P0[2:], 16), int(P1[2:], 16)))[0]@@);
+}

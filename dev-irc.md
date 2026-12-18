@@ -49,3 +49,14 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   `FUN_0806b270` with stack arguments) and the firmware fills its `bt.s` slot from the fallthrough (`mov #1,r5`, or
   leaves a plain `bt`), where ours steals the fini part's `tst rI,rI` from the target: dbr predicted that branch
   not taken. `bool`/`int` return or parameter types, default arguments and an `if (g == 0) goto` did not move it.
+
+- `HBHashTable::init` (`FUN_0806b790`, `hb/hbHashTable.cc`): `m_mask = size - 1; m_size = size; m_shrink = size >
+  0x400 ? size >> 1 : 0; m_grow = m_size * 2;` then `new HBHashNode[m_size]` and a `next = 0` loop to a hoisted end
+  differs only in `m_grow`'s copy: the firmware takes `mov r5,r1` (the parameter), ours the reloaded `m_size` in r8.
+  `size * 2`, `size << 1`, `2 * size`, a `grow` local, `if`/`else` and reordered stores reschedule the whole block.
+
+- `HBColorTable::read` (`FUN_0806ca3c`, next to `write`/`set` in `hb/hbColorTable.cc`): a `CHBTrace`, a
+  `V08076fb8 buf(n * 3 + 1)` filled by the source's third virtual, then `buf >> valid` and `buf >> r >> g >> b` per
+  entry into `set`, `hbLog` plus `trace.info`/`trace.error` on a size of 0 or a wrong size. The firmware keeps
+  `this` and `id` in r12/r13 and spills `n` (`mov.w @(32,r14)` for the `mulu.w`); ours spills `this` and `id`.
+  `int`/`unsigned`/`unsigned short` `n` and recomputing the size did not change the allocation.
