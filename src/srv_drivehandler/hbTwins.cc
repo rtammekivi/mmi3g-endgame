@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZN9M0806e79cC1EPcii=0x0806eab8 */
 
 int h08044640(char *) __asm__("FUN_08044108");
 void g08044640(char *, int, int) __asm__("FUN_080445c8");
@@ -72,4 +73,75 @@ void CList8644::removeRange(int first, int last) {
             m_data[j++] = m_data[i++];
         m_count -= (last - first + 1);
     }
+}
+
+int g0804ae44(int *, int *) __asm__("FUN_0804c9e0");
+int *f0804ae44(int *a, int *b) __asm__("FUN_0804ae44");
+int *f0804ae44(int *a, int *b)
+{
+    if (a != b) {
+        g0804ae44(a, b);
+        a[2] = b[2];
+    }
+    return a;
+}
+
+struct IntList0804cb1c {
+    int m_count;
+    int m_cap;
+    int *m_data;
+    int lastIndexOf(const int &v) const __asm__("FUN_0804cb1c");
+};
+
+int IntList0804cb1c::lastIndexOf(const int &v) const
+{
+    int i = -1;
+    if (m_count > 0) {
+        i = m_count;
+        do {
+            i--;
+        } while (i != -1 && v != m_data[i]);
+    }
+    return i;
+}
+
+struct IntList08052c48 {
+    int m_count;
+    int m_cap;
+    int *m_data;
+    int lastIndexOf(const int &v) const __asm__("FUN_08052c48");
+};
+
+int IntList08052c48::lastIndexOf(const int &v) const
+{
+    int i = -1;
+    if (m_count > 0) {
+        i = m_count;
+        do {
+            i--;
+        } while (i != -1 && v != m_data[i]);
+    }
+    return i;
+}
+
+struct M0806e79c {
+    char m[60];
+    static void *operator new(unsigned) throw() __asm__("FUN_080550a0");
+    M0806e79c(char *b, int kind, int a);
+};
+M0806e79c *f0806e79c(int unused, char *ctx) __asm__("FUN_0806e79c");
+M0806e79c *f0806e79c(int unused, char *ctx)
+{
+    return new M0806e79c(ctx + 8, 514, *(int *)ctx);
+}
+
+void *opnew08062b38(unsigned) __asm__("FUN_080550a0");
+void ctor08062b38(void *, char *, int, int) __asm__("FUN_08063778");
+void *f08062b38(char *, char *) __asm__("FUN_08062b38");
+void *f08062b38(char *, char *a)
+{
+    void *p = opnew08062b38(708);
+    if (p)
+        ctor08062b38(p, a + 8, 514, *(int *)a);
+    return p;
 }
