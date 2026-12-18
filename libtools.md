@@ -45,8 +45,6 @@ generated from the firmware file.
   `fmov @r4+`.
 - `avn_Scale` (`0x29920`): the firmware loads `0x7fff` inside the loop and forms -32768 with `not`; ours hoists the
   constant into r7.
-- `ident_key2chars` (`0x2621c`) and `ident_chars2key` (`0x26346`): only the order of the constant loads and register
-  numbers differ.
 - `FUN_000209fc` (`convert_malloc`, `0x209fc`): firmware keeps src in r11, conv in r13 and the second status in r8;
   ours shares r8 between src and the second status.
 - `CS_Trim` (`0x205c4`): the firmware keeps the length in r9 (callee-saved) and copies the tail pointer into r2 inside
@@ -140,7 +138,7 @@ generated from the firmware file.
 - `FUN_00012958` (`0x12958`): the firmware duplicates `tst r11,r11` into the `bra` slots of the error blocks and tests the character size 1, then below 1, then 2; ours differs in both (`switch` with `default` first tried).
 - `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
 - `FUN_00012618` (`0x12618`): the table growth with `add = (idx - cols) * 20` computed ahead of the `realloc` matches; the firmware keeps `idx` in r8, the table pointer in r9, `cols` in r10 and 20 in r11 with a 16-byte frame, ours r11/r8/r9/r10 and 20 bytes.
-- `FUN_0001f810` (UTF-8 encode one character, `0x1f810`): firmware keeps the shift in r3 and the lead byte in r7, status r8, mask r9; ours swaps shift/lead (r7/r3) and the status/mask pair whatever the declaration order.
+- `FUN_0001f810` (`utf8_put(unsigned c, char **p, int *avail)`, UTF-8 encode one character, `0x1f810`): 2 of 86 differ with `register int rc __asm__("r8") = 0` declared first, then `lead`, `shift`, `mask = 0xff`, `start`, the `c > 0x7f` chain (`else rc = 0x594`), `start = *avail` and a `for (; shift >= 0; shift -= 6)` loop storing `lead | (mask & (c >> shift))`; with the pin `rc = 0` is scheduled ahead of `shift = 0`, the firmware sets it after `lead`. Without the pin all 120 declaration orders give rc r9 and the mask r8 (13 differ); statement inits in any order and `rc = 0` per arm do not move it.
 - `StarRec_HexCodecEncode` (`0x2e008`) and `Decode` (`0x2e0cc`): Encode (the digits as a 17-byte struct copy of the hidden
   `s_00079710`, `in == 0` and `outlen == 0` as two `else if` arms, `n != 0` before the `n == 0` block, a `len = n`
   copy for the loop) is 20 halfwords off: n/outlen in r8/r9 (firmware r9/r8) and `*outlen = n * 2 + 1` computed in
@@ -158,7 +156,7 @@ generated from the firmware file.
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
   data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
   `FUN_0002480c`, `FUN_000255d0`, `FUN_00025124`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
-  `ident_check`, the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
+  the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
   `CC_ChannelAdd`, `CC_Init`, the two `*Processing`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`,
   `write_selected_IDs` and `check_uio_*`.
 - Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
@@ -166,7 +164,6 @@ generated from the firmware file.
     `if (e->first != code)` the registers and the loop match; the firmware ends with `bt` to a separate `mov #0,r0`
     block (from the `>=` and `flags & 2` tests) behind a `bra; mov r7,r0` for `return e`, ours returns 0 through the
     `bt.s` slots. `return e` placed first, `e = 0` and a result variable flip hi/e to r7/r3.
-  - `FUN_0001f988` (UCS2 string to UTF-8 length): matches except `s++` (`add #2,r8`) lands after `mov r0,r3` in the `bf.s` slot in ours; a result temporary was worse.
   - `FUN_0001f6a0` (strict UTF-8 decode returning `0x594`): all but the registers match with `n--` ahead of the byte test and a `rc = 0x594; if (*out >= min) rc = 0;` tail; the firmware copies `pp` to r8 and keeps the minimum in r4, ours the reverse. Ruled out: declaration orders, a `pp` copy local, `**const pp`, a signed minimum, `(*pp)++` in place of a cursor local, reading the lead byte through a cursor.
   - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
   - `FUN_000170a4` (hash probe by key, 12-byte entries, `__udivsi3_i4` through the GOT): same shape; the firmware has the table in r10 and the state byte through `mov.b r1` then `extu.b r0`.
@@ -186,6 +183,7 @@ generated from the firmware file.
 - `FUN_00024598` (SRC pad-after-read, `0x24598`): body and branches match; ours loads the `v` fill value after the `@(4,r1)` counter update and ends the fill loop on `cmp/ge`/`tst` where the firmware has `cmp/hi` with a copied counter and `r4 = s` for the counter base. It calls `FUN_00024f88(p76, in, n, &cnt)`.
 - `FUN_000258c0` (SRC buffer create, `0x258c0`): registers and flow match (`q` for the first calloc result, `r` for the second block); ours holds `b = a->src` in r7 where the firmware uses r4, which moves the loads of the `@(8,b)`/`@(12,b)` stores.
 - `FUN_0001770c` (table resize, `0x1770c`): flow, frame (`P` and the loop index live in the 7-word local with the copy at `@(0,r14)`) and `rc` in r13 match; ours loads the second `FUN_00016ee8` pool address and the calloc argument in another order (scheduling around `P`/`q`) and ends one instruction short.
+- `ident_check` (`0x2650c`, `(id, int *list, int count)`, pairs): 88 of 214 differ. Shape: `int j; int rc = 0;` (j at `@(8,r14)`, rc at `@(12,r14)`), the mutex as in `ident_copy.c`, per pair `found`/`i`; if bit 24 of `list[j]` the masked-key search sets `found = 1`, else the masked search sets `found = 1` and `rc = i + 1` when `list[j + 1]` differs from `.b`; `!found` calls a `static inline` add (`id < 0 || id >= ident_count || key == 0` sets `ident_err = 1`, `n >= key` sets 3, else `e = &data[n]; e->a = a; e->b = b; n++`), returning its -1 after a signal. Left: the list cursor in r9 (firmware r8), the second search loads `list[j]` before `data[i].a` either operand order, and `@(8,r14)` loads early ahead of the add; size 424 against 428.
 - `check_uio_old_uio` (`0x26cf4`): the draft (calloc of `2 * id_tab[id].a` ints, `uio_hasExtensions`, then a `ident_getExtensionType` loop: type 2 reads with `read_ni4` and checks with `ident_check`, anything else `skip_ni4`) differs in layout: the firmware has five separate `free; return -1` tails placed ahead of the loop body (`mov #1,r1` flag in the `ident_check` slot, `cmp/eq #1` then `#2` chain), ours inlines them behind the tests and shares or reorders the blocks; the error store is `d_00081de0 = 2`.
 - `StarRecSML_GetColumnSubentriesByIndex` (`0x1f4f0`): the draft (status `st` apart from `rc`, whitespace split loops, `rc = 7` on a failed `realloc` that keeps looping) has the firmware's frame and arguments; the firmware puts the `st != 0` error block (`FUN_0001ddec`) at the end behind a `bf` and merges the split test with the first character load, ours puts the error block inline and uses `negc` for the token end test where the firmware does `movt`/`or`.
 - `StarRecSML_GetColumnSubentries` (`0x1f344`): same body as `GetColumnSubentriesByIndex` with the column looked up by name and the split flag set by `strcmp` against the `.rodata` names at `0x3e9f0`/`0x3e9f4`; the firmware keeps `out` and the status in the stack struct next to the two `GetColumnDataByName` results and reloads them, ours keeps them in registers (a `volatile` `out` field did not move it) and the frame loads/ stores come out in another order.
