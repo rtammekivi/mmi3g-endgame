@@ -2257,6 +2257,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
   tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
   for the zero stores.
+- **A pointer copy in a delay slot after the null test**: when the original moves the parameter into another
+  register in the delay slot of its null-test branch and works from that copy, write the copy as a comma in the
+  next test, `else if (c = d, err == 0)`; a copy before the tests or none keeps the parameter's register
+  (SAIPDevCBData_PALPacketCapturedCB).
+- **A `mov #0` argument in a delay slot is a literal 0**: an argument register loaded with `#0` in the call's delay
+  slot, not copied from a zero-holding register, means the source passes the constant there, not a local that is 0.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local

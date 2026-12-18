@@ -75,3 +75,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   the entry block and live across the `memset`, and so keeps `ret`, `cb` and `out` in r10-r12; the draft stores the
   zero-tested `flags` register and has `ret`, `cb`, `out` in r9-r11 (77 of 90 halfwords). Not moved by: a `mode = 0`
   local (before or after `ret`, or as the `memset` value), a `switch`, `p.mode = d->flags` in both arms.
+- `SAIPDevCBData_AMXPacketCapturedCB` (`080f88ec`, AMX capture callback: switch on the message type, case 0 dumps,
+  demultiplexes and stores samples, cases 4/5 walk the source list, case 2/3 set the capture state): the structure
+  matches (the PAL twin `SAIPDevCBData_PALPacketCapturedCB` shows the shape); only `ret`, `size` and `msg` sit in
+  r12/r10/r11 where the original has r10/r11/r12 (24 of 438 halfwords). Not moved by: declaration order of `ret`
+  and `c`, setting `ret = 1` before `c = 0`, a local copy of `size`, `return ret` in the null tests (an `||` of the
+  null tests breaks the structure).
