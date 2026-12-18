@@ -21,3 +21,11 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   (vtable slot 0, partly inside other bodies) and `read` are still asm. The entry constructors and destructors are in
   `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`, whose members are other classes not yet typed.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
+
+## Parked
+
+- Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
+  in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,
+  `FUN_0806b270` with stack arguments) and the firmware fills its `bt.s` slot from the fallthrough (`mov #1,r5`, or
+  leaves a plain `bt`), where ours steals the fini part's `tst rI,rI` from the target: dbr predicted that branch
+  not taken. `bool`/`int` return or parameter types, default arguments and an `if (g == 0) goto` did not move it.
