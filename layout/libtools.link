@@ -557,6 +557,7 @@ object bstr_extversion .text 000196c0 00019724
 object bstr_length .text 00019724 00019760
 object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
+object bstr_readint16 .text 000199d8 00019a70
 object bstr_read .text 00019a70 00019bd8
 object bstr_arrayinfo .text 00019bd8 00019c98
 object bstr_readint8array .text 00019c98 00019d58
@@ -570,9 +571,12 @@ object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
 object io_fmt .text 0001a880 0001a8d4
 object io_bom_detect .text 0001a8d4 0001aa38
+object io_fmt_get .text 0001aa38 0001aa90
 object io_fmt_sync .text 0001aa90 0001ab38
+object io_fmt_default .text 0001ab38 0001ab94
 object io_buf .text 0001ae9c 0001aef4
 object io_tell .text 0001c0ec 0001c134
+object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810
 object io_fmt_endian_get .text 0001c810 0001c898
 object io_fmt_csize .text 0001c898 0001c8e4
@@ -682,7 +686,8 @@ object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 
 object cc_max .text 00029dc0 00029e30
 object cc_time_a .text 00029f54 00029fac
 object cc_time_b .text 00029fac 0002a038
-object cc_chan_cfg .text 0002a474 0002a4b0
+object cc_final_error .text 0002a220 0002a2ec
+object cc_deinit .text 0002a3dc 0002a4b0
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
 object base64 .text 0002ddf4 0002e008
