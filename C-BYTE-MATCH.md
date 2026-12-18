@@ -4523,6 +4523,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call is read back through `mov.w off,r0; mov.l @(r0,r14)` where ours keeps the address in a callee-saved register,
   and when `&buf[i + 1]` of a global array loads `buf+1` from the pool where ours adds 1 to the register holding
   `buf` (ndr `COutDeadReckoning::notify`, `consoleInput`).
+- **A float pool word one or two ulps from the textbook value**: the source wrote a rounded literal
+  (`0.00981f` for g/1000, `57.2957764f`, `0.101936795f` for 1/9.81). Print the word with `%.9g` and use that
+  (ndr `CSensorPhalanx::Msg27`).
+- **An error call reached by a branch while the success path falls through**, crossjumped with another copy
+  of the same call: write the test positive with the error last, `if (p != 0) { ... } else err(...);`
+  (ndr `CTransTel` constructor).
+- **A store under `== 1` moved out of line to the function's end**: the equality is predicted false. Naming the
+  test, `int m = x == 1; if (m) g = 0;`, keeps the store inline (ndr `CSensorPhalanx::Finish`). Likewise
+  `int valid = a->flags & 1; if (valid == 0) return;` gives `and #1; tst; bt` where `if (!(a->flags & 1))`
+  folds to `tst #1` (`Msg27`), and two separate `if (v > 999) return; if (v <= -1000) return;` keep the two
+  compares that `||` folds into one range test.
 - **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
   (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
 - **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
