@@ -378,6 +378,9 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
   `objOfKey` (0x8045622) and `findKey` (0x80455ec, counter and capacity registers swapped) stay in asm in every
   `TList` copy, as explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
+  Also tried on the 18 copies: `__builtin_expect` on each of the three `findKey` tests (all 26 combinations), a
+  capacity local, `while`, a pointer walk, a result variable and `&&` in the loop test; `removeObj` with `n = i = 0`,
+  `i = n` and an early `return n` (the original's `mov r12,r10` copy never survives cse).
   `TList2::removeAt` and `setArg` match with the copied fields pinned to r0/r1/r2 by local register variables.
 - `CContainer::set` (0x8046014, an iterator over a list value) is not written.
 - `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
@@ -906,6 +909,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `mcPutV`): 252 of 296 with `len = 0` declared before the `mcGetBuffer` call; the original copies `p` into the
   register of `flags` for the `memcpy` source and keeps `room - n` and `p + n` apart; a `msg` copy, `end` pointer
   and declaration orders tried.
+- `CBinaryParser` (`-fno-rerun-cse-after-loop`, draft `src/ndr/park/CBinaryParser.cc`): `next` (0x806b624, a
+  `switch` on the record type 16-83 into the readers, `memset` of the 0x411c-byte token first): the head matches
+  with `return r` for the early exits, `len` read straight from `*(short *)mPos`, `char *p = mPos` declared ahead of
+  the `len > 0 && p + len <= mEnd` test and the data as `d = p + 2`; left is the case layout (the original puts
+  case 82 and the join first, then 16, 22, 49, default, 52, 83, 50, 48, 80, 55, 53; ours 49 first with the default
+  in `bt` reach), which the source order of the cases does not move. `readStr2`/`readStr4` (0x806b530, 0x806b59c)
+  33 of 52 and 46 of 66: the original stores the first field through `r5` (the token is not yet copied out), ours
+  takes `r5` for the value; `&d[n]`, `n + d`, `d += n` and `short *` forms tried.
 - `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
   `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
   predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.

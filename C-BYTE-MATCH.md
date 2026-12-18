@@ -1591,6 +1591,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   rotate it: the unit is built with cross-jumping (drop `-fno-crossjumping`), which merges the copied exit test
   back. Sweep the unit's flags before reshaping the loop; the copy loop then also needs the increments in the
   element access (`m_data[j++] = m_data[i++]`) to fix their order in both kinds (dev-mv2trace `CHBList::remove`).
+- **Two pointer tests as `tst r1,r2` without `and`/`extu.b`** (`tst r4; negc -1 -> r2; tst r5; negc -> r1; tst r1,r2`),
+  then a range test the next one makes redundant (`cmp/pz n` before `cmp/pl n`): a `bool` local, `bool ok = dst != 0
+  && src != 0 && n >= 0; if (ok) { if (n > 0) ... }`. Testing the `&&` directly adds `and; extu.b` and folds `n >= 0`
+  away (dev-mv2trace `hbListCopy`). A call result compared and materialised before the branch (`cmp/eq #1,r0; mov
+  #-1,r1; negc r1,r1; tst r1,r1; bf`) is the same: `bool alive = f() != 1; if (!alive) ...`.
 - **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
   folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
   (srv_drivehandler `FUN_080547c0`).
@@ -5069,6 +5074,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   implicit `operator=` inlines member by member. GCC emits a `C2` and a `C1` copy: map the one at the address
   (`_ZN...C2ERKS_`); asm labels on template members are ignored, so map `CHBList<T>::operator=` by its mangled
   name too.
+
+- **`mov.l @r6+,r0; mov r6,r1; mov.l @r1+,r3 ...; mov r1,r6` (the read pointer copied after the first post-increment
+  and back before a loop)**: the reads go through an inline `static inline int rd(int *&p) { return *p++; }` and the
+  unit has `-fno-rerun-cse-after-loop`, which leaves the copies of the reference's pointer and reloads a struct
+  count (`t->n`) for the `dt` loop. When the store of the last header field lands in the branch's delay slot where
+  the original copies the pointer there, read that field as `t->n = d[0]; d++;` (ndr `CBinaryParser` readers).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
