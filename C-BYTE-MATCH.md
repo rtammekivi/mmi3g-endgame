@@ -4976,6 +4976,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A sub-struct base (`this + K`) computed after a call, or reused by a store after a loop**: the field is reached
   through an inline accessor returning a reference (`s.getInfo().slots[i] = f(x)`): `expand_assignment` calls `f`
   before expanding the accessor, and cse hands the loop body's base register to the next `getInfo()` after the loop.
+- **A struct copy loaded and stored at `+4`, `+8`, `+12` and then `+0`**: field assignments in that order; a whole
+  `*this = t` copy goes to `memcpy` (srv_drivehandler `mldrMessages.cc`).
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local
