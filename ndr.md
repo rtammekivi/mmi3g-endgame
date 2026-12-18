@@ -270,7 +270,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CIFFEncoder`/`CIFFDecoder` (`IFFCoder.cc`, vtables 0x8094144/0x8094164) wrap `CIFFDataBlock` for one direction
   each; `CCalibEncoder`/`CCalibDecoder` (vtables 0x8094134/0x8094154) derive from them for the calibration file.
 - `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
-  record (a `GpsData` at +0x14, `GpsNormalizer.h`) and checks it: ranges, a three-sample height jump filter, the
+  record (a `GpsData` at +0x14, `GpsNormalizer.h`; its constructor value-initializes it, `mHeights` and `m204`) and checks it: ranges, a three-sample height jump filter, the
   fix time and the last good height (id 0x514). Its `Clear` (0x8079358) was an orphan range of FUN_080707b0 in
   `layout/ndr.bodies` and now has its own start. The sensor object's slot 16 takes that record
   (`CSenPhalanx`, `SenTrace.h`).
@@ -700,10 +700,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
-- `CGpsCheck` constructor (0x80791c0, a `memset` of `mGps` and zero stores): 72 of 94 at best; the original
-  stores the seven 8-byte zeros at +0x204 unrolled from a register pair (r4/r3) that also feeds `mHeights[0]` and
-  `[1]`; a loop, `long long`/`double` elements and their order against `mHeights` tried. Its wheel pointer is
-  +0x1c8. `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
+- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
   the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
   members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
   orders and moving the `-1` store tried.
@@ -809,6 +806,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   return tried. `GyroKalman::Print` (0x8075004, same draft, the `SOP CPGYRO3` dump with 13 varargs): 187 of 228; the
   original computes the heading before lat/lon, switches `fpscr` around each conversion and jumps over the body
   with `bra` (its body is out of `bf` range) where ours returns inline; argument locals make it worse.
+- `GyroKalman::CheckGScale` (0x8076f2c, draft `src/ndr/park/GyroKalman.cc`; needs `void CheckGScale()
+  __asm__("FUN_08076f2c");`): 20 of 144 with `float *init = &c->mVar`; the original holds `&mVar` in r9 and
+  `&m39c` in r11, ours the other way. Plain member access, a `CWScaleCalib` inline `Outside(v)`, a `float *scale`
+  local in either declaration order, `else`/early-return arms and a `d` local tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
