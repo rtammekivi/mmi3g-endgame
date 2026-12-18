@@ -42,3 +42,4 @@ split src/dev-mv2trace/hbTwinsNosib.cc
 split src/dev-mv2trace/hbLog.cc
 split src/dev-mv2trace/hbClockStart.cc
 split src/dev-mv2trace/staticInitObjects.cc
+split src/dev-mv2trace/hb/CHBTraceStream.cc

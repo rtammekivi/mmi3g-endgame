@@ -36,9 +36,6 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `FUN_08046574` (`C08046574` constructor: 32-byte default `memcpy`, then the `init(a != 0, true, b)` tail call):
   the firmware builds `a != 0` as `tst; subc r5,r5; add #1`, ours as `mov #-1; negc`. Tried `a ? 1 : 0`, `!!a`,
   `1 - (a == 0)`, a `bool` parameter.
-- `FUN_08049b54` (`put32` through `Q::q5`): the firmware computes `v >> 8` in a temporary, then `v >> 16` into `r8`
-  and shifts that by 8; ours chains the `>> 8` shifts. Tried `unsigned short` halves, `v >>= 16`, a `hi` local, an
-  inline `put16` called twice (that also stops `FUN_08049b10` being emitted).
 - `FUN_08042d5c` (read reply listing the attached devices): the firmware keeps the loop test at the top (`bra` back
   with the count load in its slot) and still holds `&count` in `r11` from before the loop; ours either keeps the test
   at the top and reloads `&count` every pass (`for (;;) { if (i >= count) break; ... }`, `while (1)`, a `goto` loop),
