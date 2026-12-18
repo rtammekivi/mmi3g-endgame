@@ -101,3 +101,27 @@ void release080459a0(H080459a0 *h)
         }
     }
 }
+
+extern "C" void atomic_add(volatile unsigned int *p, unsigned int v);
+extern "C" void *memcpy(void *d, const void *s, unsigned int n);
+void *new0804b018(unsigned int n) __asm__("FUN_0804584c");
+
+void attach080459a0(H080459a0 *h, int copy, unsigned int n)
+{
+    if (copy == 0 && (unsigned int)h->p[1] >= n) {
+        atomic_add((unsigned int *)h->p, 1);
+    } else if ((unsigned int)h->p[0] > 1 || (unsigned int)h->p[1] < n) {
+        unsigned int size = n + 20;
+        int *np = (int *)new0804b018(size);
+        int *old = h->p;
+        unsigned int len = old[1];
+        if (n >= len)
+            memcpy(np, old, len + 20);
+        else
+            memcpy(np, old, old == empty0804afb8 ? 20 : size);
+        np[0] = 1;
+        np[1] = n;
+        release080459a0(h);
+        h->p = np;
+    }
+}
