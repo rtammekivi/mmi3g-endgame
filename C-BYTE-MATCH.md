@@ -63,6 +63,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   registers (a dead callee-saved parameter register reused for the `jsr` address, r0 where the original has r5) may
   see the logger as `void` while its definition returns `int`: ndr's `CConfigLogger::print` as `void` in `CConfig.cc`
   turned three handlers from 43-72 off into matches. Declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
+  A function whose last statement is a call that the original makes with `bsrf` and a normal epilogue, where
+  ours makes a sibcall (`jmp`), is an `int` function with no `return` statement (libscp_core `sPool_Push`,
+  `FUN_000376f4`).
   Sweep it on the near variants too, not only on the best draft: a shape that fixes the first block but scores
   worse can be the one a `void` callee finishes. io-media-nvidia's frame done moved nothing at 99, while its
   175 variant (first block right) went to 78 with `nv_iqueue_put` as `void`.
