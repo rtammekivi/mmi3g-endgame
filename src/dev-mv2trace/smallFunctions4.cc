@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN9Y08049668C1Ev=0x0804ad94 _Znwj=0x0804584c */
+/* asmtree-syms: _ZN9Y08049668C1Ev=0x0804ad94 _Znwj=0x0804584c _Znaj=0x08045874 */
 
 extern char empty0804b360[] __asm__("d_080505cc");
 
@@ -91,4 +91,99 @@ int X08049668::ensure()
     if (f4() == 0)
         m4 = new Y08049668;
     return f4();
+}
+
+extern "C" void *pthread_getspecific(int key);
+extern int key08046c70 __asm__("d_0805191c");
+extern int count08046c70 __asm__("d_080504b8");
+int *slot08046c70(int i) __asm__("FUN_08046c70");
+
+int *slot08046c70(int i)
+{
+    int *r = 0;
+    char *base = (char *)pthread_getspecific(key08046c70);
+    if (i >= 0 && (i < count08046c70) & (base != 0))
+        r = (int *)(base + 0x118) + i;
+    return r;
+}
+
+struct S0804a6bc {
+    int a;
+    char *p;
+};
+
+int has0804a6bc(S0804a6bc *s) __asm__("FUN_0804a624");
+char *reset0804a6bc(S0804a6bc *s) __asm__("FUN_0804a6bc");
+
+char *reset0804a6bc(S0804a6bc *s)
+{
+    char *r = (char *)s;
+    *(short *)(s->p + 60) = 0;
+    s->p[92] = 113;
+    *(int *)(s->p + 68) = 0;
+    if (has0804a6bc(s) && s->p[92] == -128)
+        r = s->p + 8;
+    return r;
+}
+
+char *match0804a83c(S0804a6bc *s) __asm__("FUN_0804a83c");
+
+char *match0804a83c(S0804a6bc *s)
+{
+    char *r = (char *)s;
+    if (has0804a6bc(s)) {
+        char *p = s->p;
+        unsigned char *q = (unsigned char *)p + *(int *)(p + 68);
+        unsigned int v = q[91] | q[90] << 8;
+        r = p + 48;
+        if (*(unsigned int *)(p + 8304) != v)
+            r = p;
+    }
+    return r;
+}
+
+extern "C" {
+unsigned int strlen(const char *s);
+char *strcpy(char *d, const char *s);
+}
+void *operator new[](unsigned int n) throw();
+
+struct M0804c0b0 {
+    int a;
+    int b;
+    char *s;
+};
+
+void init0804c0b0(M0804c0b0 *m, int a, int b, const char *s) __asm__("FUN_0804c0b0");
+
+void init0804c0b0(M0804c0b0 *m, int a, int b, const char *s)
+{
+    m->a = a;
+    m->b = b;
+    m->s = 0;
+    if (s) {
+        m->s = new char[strlen(s) + 1];
+        strcpy(m->s, s);
+    }
+}
+
+struct W080498b0 {
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual void f3();
+    virtual void f4();
+    virtual int write(const char *p, unsigned int n);
+    int writeAll(const char *p, unsigned int n) __asm__("FUN_080498b0");
+};
+
+int W080498b0::writeAll(const char *p, unsigned int n)
+{
+    unsigned int done = 0;
+    int r;
+    do {
+        r = write(p + done, n - done);
+        done += r;
+    } while ((done < n) & (r != 0));
+    return done == n;
 }

@@ -192,3 +192,16 @@ void global0804bc70()
 {
     init0804bc70(1, 0xffff);
 }
+
+extern char obj0804417c[] __asm__("d_0805188c");
+void ctor0804417c(void *p) __asm__("FUN_08043dcc");
+void dtor0804417c(void *p) __asm__("FUN_08043e14");
+void init0804417c(int init, int prio) __asm__("FUN_0804417c");
+
+void init0804417c(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor0804417c(obj0804417c);
+    if ((prio == 0xffff) & (init == 0))
+        dtor0804417c(obj0804417c);
+}
