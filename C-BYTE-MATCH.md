@@ -4818,6 +4818,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Registers**: one `int` declared at the top and shared by all cases keeps one register in a tail-calling
   switch; a constant 1 in a callee-saved register used by later compares is a dead `int one = 1` used earlier as an
   index; one loop counter shared by successive loops; siblings that differ only in tail calls go to a `_nosib` file.
+- **Frames and `new`**: with the HMI flags GCC 3.4 saves `r14` and `pr` even in a leaf; a leaf without them needs
+  `-fomit-frame-pointer`, a `mov r15,r14` in a non-leaf `-fno-omit-frame-pointer` (most navigation code). A `new`
+  whose constructor call is skipped on a null result while the stores after it are not is `-fcheck-new` with the
+  stores written after the `new` expression; a placement constructor storing `p ? p : 0` is
+  `T *t = 0; if (p) { ...; t = p; } *out = t;`.
 - **Classes**: `mov.l @(20,rThis)` then `add #20,r4` is a virtual call through a second base at +20 (a member
   object there is called directly); GCC 3.4 devirtualises base virtuals on `this` inside a constructor; a virtual
   call on a static local that loads the vptr goes through an inline non-virtual member of the declaring base. Whole
