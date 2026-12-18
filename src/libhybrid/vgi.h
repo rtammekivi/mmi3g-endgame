@@ -251,7 +251,7 @@ extern void vgiFontDestroy(void *font);
 extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 extern void *vgiTableCreate(void) __asm__("FUN_000378fc");
-extern void *vgiFontCreate(void) __asm__("FUN_000431d4");
+extern void *vgiFontCreate(void);
 extern void vgiFenceWait(void *fence);
 extern void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask)
     __asm__("FUN_0002a858");
