@@ -58,6 +58,11 @@
 #: patch FUN_081dc940
 00000000 src/PSSBSSProcess/avrcp_keys.c
 00000000 src/PSSBSSProcess/avctp_idle.c
+082216f8 src/PSSBSSProcess/avctp_cmd.c
+#: patch FUN_082216f8
+0821ff54 src/PSSBSSProcess/avctp_vendor.c
+#: patch FUN_0821ff54
+00000000 src/PSSBSSProcess/avctp_txbuf.c
 081e10fc src/PSSBSSProcess/history_remove_entry.c
 #: patch FUN_081e10fc
 081e1010 src/PSSBSSProcess/history_add_entry.c

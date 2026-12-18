@@ -271,6 +271,19 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   register can meet the GetMediaInfo the track change starts and fail busy (11); stock then dropped the event for the
   rest of the connection. `avrcp_connAvctpEvent` keeps it pending and retries after each AVCTP event (trace
   `avrcpreg <event> <result> <pending mask>`).
+- Stack: a key call counts once but gets two replies, for the press and for the release. Stock `avrcp_onKey` took
+  the release's reply off the count of whatever call still waited, so a GetMediaInfo sent between a key and its
+  release reply found the count at 0 when its own reply came and dropped it: the caller waited its 60 s (card
+  `abff`: play, the fetch 18 ms later, no `BSS_AVRCP_APP_EVENT_KEY_INDICATION` for the release, track info after a
+  minute). A reply with no key call waiting is the key indication, whatever else waits.
+- Stack: AVCTP queues a packet by pointer and the link reads the payload when it has room to send. Stock built
+  every command in the connection's one request buffer before the busy check, and the phone's commands to the car
+  (absolute volume) are copied into the same buffer, so a register that failed busy rewrote the register still
+  queued: on card `abff` each `avrcpreg 5 11` followed another event's register, which went out as a second
+  event 5 and never fired again (play status at 91 s, so absolute volume stayed off; track change at 93 s, so a
+  skip kept the old length). Replies to the phone shared the response buffer with the phone's replies the same
+  way. `avctp_cmd` and `avctp_vendor` copy the payload into a buffer the connection keeps for that packet
+  (`avctp_txbuf.c`).
 - io-media: `a2dp_load_metadata` reads the control filter's `MediaMetadataReader` into the track's tags. The track event
   reloads it and sends event 14 when title or artist changed; the stack raises that event for the AVRCP track change
   and again when its fetch of the new track's info is done.
@@ -364,6 +377,11 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Not yet on the car: the reply keys (`avrcp_keys.c`). `a2dp_dbg.txt`: `metafetch 0 1 1` after each track change
   (result, calls, valid), and `sloginfo` has no `error when appending result`. Skip twenty times with music
   playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
+- Not yet on the car: the key reply count and the packet buffers (Track info). `a2dp_dbg.txt`: `metafetch 0 1 1`
+  within a second of the first play and no `avrcpkey overlap`; after an `avrcpreg 5 11` the event registered just
+  before it still fires (`avrcpnot 1 1` when the phone plays, then `absvolst 101 1 1` and `absvolset <v> <v> 1`
+  for the phone's volume keys; `avrcpnot 2` and a `metafetch` after every skip). `psslog`: a
+  `KEY_INDICATION ... RELEASE` after every `BSS_AVRCP_SendKeyCmd`, no `timeout (60000 ms)`.
 - A second A2DP connection in one boot can fail (configured, then released with no open). The
   `gapconn`/`gaprej`/`conn48`/`a2dpopen` trace lines show where.
 - Card `09e7ec3f07`, the first on the stock `/addr_ul/bss.ddb` again, list empty, phone paired in that boot (car
