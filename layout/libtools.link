@@ -609,6 +609,7 @@ object sml_cols .text 0001e9d8 0001eac0
 object sml_hdr .text 0001f048 0001f1e4
 object sml_info2 .text 0001f1e4 0001f344
 object sml_state .text 0001f640 0001f6a0
+object utf8_put .text 0001f810 0001f8bc
 object utf8_count .text 0001f8bc 0001f8f0
 object utf8_count_inc .text 0001f8f0 0001f924
 object utf8_units .text 0001f924 0001f950

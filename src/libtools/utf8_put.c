@@ -19,8 +19,8 @@ int utf8_put(unsigned int c, char **p, int *avail)
     if (rc == 0) {
         for (; shift >= 0; shift -= 6) {
             int n = *avail - 1;
-            if (n == -1) { rc = 0x581; *p = *p - start; break; }
             *avail = n;
+            if (n == -1) { rc = 0x581; *p = *p - start; break; }
             __asm__ volatile("");
             if (p != 0) {
                 char *q = *p;
