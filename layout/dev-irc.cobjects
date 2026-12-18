@@ -27,6 +27,15 @@ split src/dev-irc/hb/CHBMutex.cc
 split src/dev-irc/hb/CHBStringListCtor.cc
 split src/dev-irc/listenerNotify.cc
 split src/dev-irc/refBufferCtors.cc
+split src/dev-irc/hb/hbSmallFunctions.cc
+split src/dev-irc/hb/hbSmallFunctions2.cc
+split src/dev-irc/hb/hbSmallFunctions3.cc
+split src/dev-irc/hb/hbSmallFunctions4.cc
+split src/dev-irc/hb/hbLiftedCalls.cc
+split src/dev-irc/hb/hbLiftedCallsNosib.cc
+split src/dev-irc/hb/hbLiftedTwins.cc
+split src/dev-irc/hb/hbLiftedTwinsC.c
+split src/dev-irc/hb/hbStaticInitGuards.cc
 objend 08046264 080543a4 0805445e 0805496c 08054a26 08054f18 08054fd2 08055538
 objend 080555f2 08055af0 08055baa 080560c0 0805617a 0805666c 08056726 08056c34
 objend 08056cee 080571e0 0805729a 08057780 0805783a 08057d48 08057e02 080582f4
