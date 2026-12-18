@@ -60,8 +60,7 @@ done
 : > placement.txt
 : > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
-dhflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing
-          -fno-zero-initialized-in-bss)
+dhflags=(-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -75,6 +74,7 @@ while read -r addr src rest; do
     done
     src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
+    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
     if [ -z "$flags" ]; then
         flags="${dhflags[*]}"
         case $path in *.cc) flags+=" -fno-exceptions -fno-rtti -fno-builtin" ;; esac
@@ -87,6 +87,7 @@ while read -r addr src rest; do
     for f in $flags; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
+            -gcc=3.4) ;;
             -gcc=q3.3) cc=$GCC_3_3_QNX/gcc ;;
             -I\$GCC_3_3_QNX_SRC/*) incs+=("-I$GCC_3_3_QNX_SRC/${f#-I\$GCC_3_3_QNX_SRC/}") ;;
             -I\$CC/*) incs+=("-I$cc/${f#-I\$CC/}") ;;
