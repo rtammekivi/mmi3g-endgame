@@ -4885,6 +4885,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
   `throw()` `operator new`. Case bodies after a `braf` table are dumped as `.long` in `asm/seg0`: disassemble the
   firmware range instead.
+- **`tools/liftauto.py` on a whole binary**: run it on every remaining `FUN_` of a ndr-layout binary's asm tree
+  (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
+  a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
+  differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **HB sorted lists** (`CHBSortedList<T, C>`: `hbLowerBound`, `find`, `indexOf`, `insert`; `CHBMap::indexOfKey` building
+  a `T(key, 0)` temporary) port from MMI3GApplication's `bt/CBTSortedList.cc`. A `find` without the `CHBCompare`
+  copy constructor call (still `add #-4,r15` for the local) is a comparator without a declared copy constructor;
+  `m_compare`'s offset is `sizeof(T) + 16` (srv_drivehandler `hb/CHBSortedList.cc`).
 - **A stack-argument `add #-4,r15` before an earlier call**: that call is evaluated inside the argument list of the
   later one (`f(a, b, g(x), c, d)`, its result a `const int &` temporary); written as a local first, the stack
   adjustment follows it (MMI3GApplication `087e7f28`).
