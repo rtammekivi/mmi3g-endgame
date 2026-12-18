@@ -183,6 +183,14 @@ generated from the firmware file.
   table's finish and flush), `vgbounds.c`, `vgpaintinit.c`, `vgpaintopaque.c`, `vgpendingflush.c`, `vgstatesetup.c`,
   `vgstatecreate.c`, `vgchainops.c`, `vgtargetcall.c`, `vgtargetcheck.c`, `vgfill.c`, and `hgeglbindvg.c`,
   `hgeglpost.c` in the EGL block.
+- `vgnormalize.c` (`0x2e9b0`-`0x2eaf0`) is `vgiNormalize` (unit vector as an 8-byte struct over the table at
+  `0x496d8`) and `vgiInvLength` (the length's reciprocal of a by-value `{x, y, e}`, table `0x497f8`). The result
+  pair is built in a block-scope struct copied out; the first product is pinned to `r2` and the negated shift to
+  `r3`, declared between the two products as the original schedules it; `vgiInvLength` keeps `r` pinned to `r7`.
+- `vgmappoint.c` (`0x3cc84`-`0x3ccf0`) is `vgiMapPoint`: the bounds test is two `vgiInRange` inlines, the shift
+  difference is computed in a block with its own pointers and the first load pinned to `r2`, and the shift right
+  is assigned inside the first store (`>> (k = ...)`). `vgfont.c` starts at `vgiFontCreate` (`0x431d4`), whose
+  `negc` test of the stored object is an inline `p != 0`.
 - `vgrecip.c` (`0x2d1f8`-`0x2d2f0`) is the fixed-point reciprocal over the table at `0x49678`: the struct result is
   built in one local and copied to another, the early `return o;` of the zero branch keeps its own copy of the
   result (cross-jumping merges only the tail), and the first table load goes into the result variable
@@ -207,38 +215,37 @@ generated from the firmware file.
   queue functions called `Add` and `Remove` were each other's: the table's `Add` (`0x37a10`) allocates the node,
   `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` calls it through a `void` function pointer
   cast (`bsrf r0`); `vgiQueueRemove` uses its `int` result (`bsrf r1`).
-- `fontface.c` (`0x6dd4`-`0x709c`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
+- `fontface.c` (`0x6dd4`-`0x7124`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
   `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
-  scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 5 lines
-  with an `unsigned short` helper and `p` pinned to `r1`, the last rounding pinned to `r3`; the original ends `extu.w r3,r2` where ours uses `r1`; the original keeps `b` in `r1` (`mov r3,r1; add #64,r1`, then `r2 = b[11]; r1 = b[13]`),
-  ours in `r2`. `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
+  scaler's `int` array at `face + 0x42c`). `hgFontGetMaxGlyph` (to `0x7124`) rounds through an `unsigned short` copy of the helper, with the row pointer and
+  the second result pinned to `r1`/`r2` and the last rounding's `i` to `r3` (a second helper). `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
   accessors, free-run list helpers and lookup. `hgHeapRehash` (`0x40d0c`) stays asm: the original copies the bucket
   base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
-  address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. The
+  address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. Retried:
+  a loop pointer `p` with `HGHeapNode *n = p;` in the body gives the original's per-node copy (`mov r7,r6`) and its
+  hoists, `t = h->buckets` after the `memset` still leaves `h` and the base swapped (`r9`/`r8`) and no `mov r9,r4`. The
   key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
 - The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
-  Parked in asm: `0x42490`, `0x424ec` and `0x42548` (float to int rounding either way, scale by a power of two) and
-  `0x422f8` (retried: the result variable and the sign mask are one register, `r = (int)x >> 31; ... r ^= v;`, and pinning the parameter copy to `r2`
-  and the exponent to `r5` gives the original's start `mov r5,r2` but still `mov r4,r5; add r5,r5` without the temporary) all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
-  ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
-  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
-  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
-`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x45d90`
+  `hgfloat.c` runs on to `0x42598` with the floor and ceiling conversions (`vgiFtoi`, `vgiFtoiCeil`) and
+  `hgFloatScale`. Parked in asm: `0x422f8` (`hgFloatToFixed`: the original copies `sh` to `r2` first and keeps the
+  exponent in `r5`, `m` built in `r1` and copied to `r2`, the sign in `r0`; step-by-step `t = x; t += t;`, a pinned
+  `e` in `r5` with `sh` copied to a pinned `r2`, and `s ^ m` do not give it). `0x41e54` (float multiply): with the `hgFloatSquare` union and pins (`ma`
+  `r2`, the constant `r3`, `hi` `r0`, `(unsigned long long)mb * ma`) and the exponent reusing `a`, everything matches but
+  the sign `a ^ b`, which the original keeps in `r7` and ours in a saved `r8`; pinned to `r7` it pushes the product
+  pair to `r8:r9`, and the highpart form adds a `nop` after `sts mach`. Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
+  allocation or `sts mach` reads differ), `vguRect`, `vguPolygon`, `vgiUnk371e8`. Parked in the fourth pass: `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
-ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
-over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first; retried with the compare
-before the mask, `x + x` kept live by an `__asm__` use so that it is copied (`mov r1,r7`) and a pinned `r0`: the mask goes to `r4` and `~mask & s` to `r2` in
-the original, ours `r1`/`r2`/`r7`),
+ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x4306c` (`hgFloor`
+over the float bits; one statement per step with a copy `r = x` and the mask pinned to `r4` leaves only the exponent:
+the original subtracts 126 in `r3` and copies it to the clamped shift in `r2`, ours computes in `r2` and copies back,
+with the clamp written five ways and `e` pinned to `r3`),
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
 spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), most of the engine at `0x25xxx`-`0x3exxx`.
 
 Parked in the fifth pass:
 
-- `0x2e9b0` (`vgiNormalize`, unit vector as an 8-byte struct): everything matches but the two products, the original
-  reads `mul.l r4,r7; sts macl,r2; neg r0,r3; mul.l r5,r7`, ours `sts macl,r3` and the `neg` after the second `mul.l`.
-  `0x2ea4c` (same with the exponent passed in a third word): the original keeps the squared length in `r6`, ours `r7`.
-  `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
+- `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
 - `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
 - `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
   start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the

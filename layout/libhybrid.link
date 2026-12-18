@@ -188,7 +188,7 @@ export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000c2e8 function 52
 object fontname .text 000063f4 0000652c
 object fontfileread .text 00006628 00006724 .rodata 00047918 0004791c
 object fontfacedestroy .text 00006838 00006944
-object fontface .text 00006dd4 0000709c
+object fontface .text 00006dd4 00007124
 object fontkerning .text 00007124 00007278
 object fontpurge .text 00007538 0000758c
 object jni .text 0000758c 0000c31c .rodata 00047960 0004797c
@@ -269,6 +269,7 @@ object vgmath .text 0002d034 0002d1f8
 object vgrecip .text 0002d1f8 0002d2f0
 object vgbisect .text 0002d514 0002d610
 object vgfixed .text 0002d610 0002d64c
+object vgnormalize .text 0002e9b0 0002eaf0
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgpaintinit .text 0002f4a4 0002f580
 object vgpaintopaque .text 0002f580 0002f650
@@ -299,6 +300,7 @@ object vgfree .text 00038b4c 00038b7c
 object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
 object vgstrokeedge .text 0003bdf8 0003bed4
+object vgmappoint .text 0003cc84 0003ccf0
 object vgtargetcall .text 0003df00 0003df40
 object vguappendf .text 0003df40 0003e178
 object vgu .text 0003e178 0003e220
@@ -311,11 +313,11 @@ object hgjpool .text 00041b98 00041cb0
 object vgfill .text 00041cb0 00041d14
 object hgfloatsquare .text 00042074 000420cc
 object hgunittobyte .text 0004229c 000422f8
-object hgfloat .text 00042440 00042490
+object hgfloat .text 00042440 00042598
 object hgtrig .text 00042b24 00042bbc
 object hgacos .text 00042bbc 00042ea8
 object hgfloatclean .text 00042ea8 00042f20
-object vgfont .text 0004323c 00043290
+object vgfont .text 000431d4 00043290
 object vgpixelcolor .text 00043290 000432fc
 object texelrow .text 000448d0 0004499c
 

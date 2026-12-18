@@ -5,7 +5,7 @@ extern void *hgFontOpen(void *impl, const jchar *name, int n, int style);
 extern const jchar *hgFontFamilyName(void *face, int *len);
 extern int hgFontStyle(void *face);
 extern void hgFontGetMetrics(void *face, int *m);
-extern void hgFontGetMaxGlyph(void *face, int *w, int *h) __asm__("FUN_0000709c");
+extern void hgFontGetMaxGlyph(void *face, int *w, int *h);
 extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky);
 extern int hgFloor(int x) __asm__("FUN_0004306c");
 extern int hgFloatToInt(int x);

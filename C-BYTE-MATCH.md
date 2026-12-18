@@ -1310,6 +1310,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pointer: a by-value struct (`fpm_nibs col`) became `const fpm_nibs *const col` (io-media-nvidia
   `park/nv_spu_set_rect.cc`, now 6 halfwords off). Unchanging loads also drop their dependences on stores, so `const`
   on scalar stack parameters moves their loads (see the entry above).
+- **A frame slot reloaded after each store that is neither `volatile` nor address-taken** is a pseudo global
+  alloc spilled: spill slots follow every declared local, while `volatile` and `char` locals take the first slots
+  and address-taken ints follow in first-use order. Which of two long-lived pseudos spills follows their priority
+  (uses over live length), so start the cheaper one's live range later: libsse `0x31e04` kept `err` in memory
+  once `acc = 0` moved after the first call's test. A stack parameter spilled to a fresh slot rather than read from
+  its argument slot is `const` and used at least twice (a loop bound counts twice before loop optimization; an
+  inline call's single use does not): libsse `0x10710`'s `const int m`, 134 to 41.
 - **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
   for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
   `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which
@@ -4407,7 +4414,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   assigned after that test (`inf = 0x7f800000;`); initialised at the top it is loaded ahead of the test. A
   parameter returned unchanged on the early path while the long path reuses its register is `if (c) return
   f(g(x)); return x;`, not `x = f(g(x));`. `cmp/hi` against a masked value needs the `(unsigned)` cast. Variable
-  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts.
+  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts. An exponent shifted in a
+  temporary and then copied (`mov r4,r1; add r1,r1; shlr16 r1; shlr8 r1; mov r1,r4; add #-126,r4`) is one statement
+  per step on an `unsigned` copy, `t = x; t += t; t >>= 24; e = (int)t - 126;` (`vgiFtoi`, `hgFloatScale`); and
+  `cmp/pz; movt; neg; and` is `e &= -(e >= 0);` (a `pos` local gives `not; shld #-31`).
 
 - **Status writers with a message buffer** (libtools SCF): `if (h == 0) rc = 2; else if (a == 0) { rc = 8; sprintf(...); } else if ...`
   as one chain gives the firmware's inline `h == 0` block ahead of the body and the status in a stack slot when the
@@ -6120,6 +6130,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   call address first, and twenty more functions of the same object matched on the first draft. When one scheduling
   order resists every source change, compile the draft with the other compilers before tuning (the `.comment`
   version is a hint even where most objects match another).
+- **An instruction the original places between two independent products** (`mul.l r4,r7; sts macl,r2; neg r0,r3;
+  mul.l r5,r7`, ours `neg` after the second `mul.l`): declare it as a pinned local between the two products,
+  `register int a __asm__("r2") = r * x; register int n __asm__("r3") = -s; int b = r * y;` and use `a >> -n`
+  (libhybrid `vgiNormalize`).
 - **PIC `bsrf` call address in the wrong register** (`mov.l pool,r2; bsrf r2` where ours takes `r1`): the register
   follows the callee's return mode, `void` gives `r0`, `int` `r1`, `long long` `r2` (libhybrid `hgFontRunWith`, whose
   interpreter returns `long long`; its caller `hgFontRunLocal` returns that on). When only one call site needs another
