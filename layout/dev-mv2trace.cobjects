@@ -43,3 +43,5 @@ split src/dev-mv2trace/hbLog.cc
 split src/dev-mv2trace/hbClockStart.cc
 split src/dev-mv2trace/staticInitObjects.cc
 split src/dev-mv2trace/hb/CHBTraceStream.cc
+split src/dev-mv2trace/smallFunctions4.cc
+split src/dev-mv2trace/setBlocking.cc
