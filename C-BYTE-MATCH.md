@@ -1302,6 +1302,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pointer: a by-value struct (`fpm_nibs col`) became `const fpm_nibs *const col` (io-media-nvidia
   `park/nv_spu_set_rect.cc`, now 6 halfwords off). Unchanging loads also drop their dependences on stores, so `const`
   on scalar stack parameters moves their loads (see the entry above).
+- **A frame slot reloaded after each store that is neither `volatile` nor address-taken** is a pseudo global
+  alloc spilled: spill slots follow every declared local, while `volatile` and `char` locals take the first slots
+  and address-taken ints follow in first-use order. Which of two long-lived pseudos spills follows their priority
+  (uses over live length), so start the cheaper one's live range later: libsse `0x31e04` kept `err` in memory
+  once `acc = 0` moved after the first call's test. A stack parameter spilled to a fresh slot rather than read from
+  its argument slot is `const` and used at least twice (a loop bound counts twice before loop optimization; an
+  inline call's single use does not): libsse `0x10710`'s `const int m`, 134 to 41.
 - **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
   for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
   `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which
