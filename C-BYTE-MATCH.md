@@ -460,6 +460,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Template container instances need the element's real shape**: in `CHBList<T>::insert`, an element with a declared
+  constructor and `operator=` gives the `new T[n]` constructor loop and the out-of-line copy calls; an 8-byte element as
+  `char m[8]` copies through `memcpy` and shifts the register allocation, as `int m[2]` it is two `mov.l` pairs; a
+  user-declared destructor (even empty) adds the array cookie, so leave it out when `delete[]` takes the bare pointer
+  (srv_drivehandler `hb/CHBSortedList.cc`, three instances 140 to 0).
 - **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
   on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
 - **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
@@ -3276,6 +3281,32 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **Lifting GCC 3.4 `-O0` code statement by statement**: every value goes through its frame slot, so a mechanical
+  lift of each store matches once the control flow and slot layout are right (SSSProcess `srec/`). Locals take
+  slots ascending in declaration order after the parameters (arrays 4-aligned, shorts 2-aligned); the return
+  value pseudo and switch temps get spill slots after them. A field load `@(d,rN)` is a struct member
+  (`((struct s *)p)->f`); `int`/`char *` arithmetic gives a separate `add`. A conditional branch straight to its
+  target is a structured `if`; `bf skip; bra L` is `if (c) goto L`; a backward conditional branch is a do-while and
+  a top-test loop is `L: if (c) { ...; goto L; }`. `return a && b` sets a temp to 0, then 1, then loads it.
+  `p->f = g()` loads `p` into r8 before the call; `*p = g()` and a callee returning `unsigned short` call first.
+  Switch dispatch is a compare tree or a bit test (`1 << v & mask` after `(unsigned)v > max`); a tree with
+  `cmp/hi`/`cmp/hs` range tests switches on `(unsigned)v`. `mov #0; sub` is `x * -1` (`0 - x` and `-x` give `neg`),
+  `add rN,rN` is `x * 2`, `mul.l` by a negative constant before an `add` is `p + i * -8` (a pointer minus an index
+  shifts and subtracts). `add #4; add #2` on the frame pointer is `(int)&v4 + 2` (`&v4[2]` folds), and `add #16;
+  mov.l @rN` is `*(int *)(p + 16)` where a struct field gives `@(16,rN)`. A store through a register followed by a
+  load of the same operand is a chained `v = p->f = g()`. Operands go in the order their first load appears, not
+  the order of the instruction that finishes them. Word copies from a `.rodata` string into a frame slot
+  (`mov.l @r7,r1; mov.l @(4,r7),r2; mov.l r1,@r3; ...`, then a `mov.w`/`mov.b` tail) are `char buf[18] =
+  "literal";` (the literal goes to `.rodata`, so the source takes a `.rodata=` address); after an early return the
+  arrays and every later local sit in a nested block. A store whose value register is stored again without a
+  reload is `*q = p->f = x`. Even at `-O0` a conditional branch to a `bra` is redirected to its target, so a
+  branch out of a then-arm can land on the arm's final `goto` destination, and an out-of-range one takes a nearby
+  `bra` to the same place as a trampoline (`bt skip; bra L` is then a plain structured `if`). `lhs = c ? x : y`
+  saves the address of a non-trivial `lhs` in a temp slot, writes the arms to a second temp and stores it last;
+  temps sit above every declared local and are reached with `mov #64,rN; add r14,rN` where a local is reached
+  with `mov r14,rN; add #64,rN` (also the return-value slot, and a `register` local). `p[-6].f` keeps its `add
+  #-24` before `@(4,rN)`, and `p->f = v = 0` loads `p` before the store to `v` and reloads the constant.
+  `tools/o0lift.py` does all of this.
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
@@ -4798,6 +4829,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A call result changed in place on `r0` before it is passed on** (`xor r8,r0; mov r0,r5`): the calls are nested
   (`f(a, g(b) ^ k)`); with `t = g(b); t = f(a, t ^ k);` the `xor` writes the argument register.
 
+- **`mov.l rX,@(0,rN)` where ours has `@rN`**: the store is through the original base with an offset past 60
+  (`fmt[16]`), which legitimizes to `fmt + 64` plus `0` and shares the base register; through a pointer already
+  built as `fmt + 16` it is `@rN`.
+- **A stack argument read from its slot at every use** is a parameter pseudo that lost the last callee-saved
+  register and lives in its incoming slot; the winner is decided by reference count (`floor_log2(refs) * refs`),
+  so one extra use (a null test) keeps it in a register.
+- **One pointer copied to a callee-saved register at a loop body's start while the others are used in place**
+  (`mov r8,r11` and `r11` used throughout, but the outer parameter and the state stay in `r9`/`fr12`): the body is an
+  `always_inline` helper; its parameters become fresh copies unless both the helper's parameter and the caller's
+  variable are `const`-qualified (`HGEGLState *const s`), which substitutes the caller's variable.
+- **Nested `if (a) if (b)` and `if (a && b)` differ**: the `&&` form lets jump optimisation share the failure
+  target differently; keep each test its own `if` when the original branches to two places (libhybrid
+  `hgeglContextDestroy`).
+- **Zero stores alternating between two registers** (`mov #0,r1; mov #0,r2; mov.l r1,@r0; mov.l r1,@(8,r0);
+  mov.l r2,@(12,r0)...`): `memset(p, 0, sizeof *p)` expanded inline as DImode pieces; field-by-field zeroing shares one
+  register (libhybrid `hgeglDisplayFor`).
+- **Two flags combined with `movt`/`movt`/`or` before one branch**: a non-short-circuit `(a == 0) | (b > 2)` test.
+
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
 - **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
@@ -4984,6 +5033,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before expanding the accessor, and cse hands the loop body's base register to the next `getInfo()` after the loop.
 - **A struct copy loaded and stored at `+4`, `+8`, `+12` and then `+0`**: field assignments in that order; a whole
   `*this = t` copy goes to `memcpy` (srv_drivehandler `mldrMessages.cc`).
+- **`fprintf(stream, s)` where the firmware passes the stream in `r4` and the literal in `r5`**: GCC folds a
+  literal format without `%` into `fputs`; the string goes through a local (`const char *msg = "..."`) that the
+  traced message next to it uses too (srv_drivehandler `CPollingThread::reopen`).
+- **`tst r0,r0; bt.s A; cmp/eq #3,r0; bt B; bra C`** after a call is a `switch` on the result with `case 0`,
+  `case 3` and `default` in source order, not an `if`/`else if` chain.
+- **libc calls the firmware keeps that GCC would fold or CSE** (`sprintf(buf, "%s", "")` as a call, `strlen(s)` as a
+  call where ours tests `*s`, the `memset` address reloaded per call): declare them under their own name with an asm
+  label, `int guiSprintf(char *, const char *, ...) __asm__("sprintf")`, which takes them out of the builtins
+  (srv_drivehandler `CPGui.cc`).
+- **`tst a; movt r2; tst b; negc; and; tst; bf.s` without `extu.b`** guarding an `else` block placed after the
+  `then` block: `if ((a == 0 && b != 0) == 0) { then } else { ... }`; `!(...)` and `||` forms give `or` and `extu.b`.
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local
@@ -5224,6 +5284,52 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   across it and claims a callee-saved register (libsse `read_table.c`, 25 to 0).
 - **`mul.l` of a `short` element where ours emits `muls.w`**, and two `case` arms that the original cross-jumps on the
   product: read the element into an `int` temporary first (`t = ((short *)buf)[a]; c = t * 6 + 1;`) in every arm.
+- **Non-virtual thunks** (`mov.l L,r3; jmp @r3; add #-4,r4; nop; .long target`) come from a class with two
+  polymorphic bases: write the real hierarchy and map the `_ZThn4_...` names in `asmtree-syms`, even when the thunk
+  sits in the previous function's literal pool. A virtual call that the firmware makes through the second base
+  (`add #4,r4` and that base's slot) is a call through a pointer of the second base's type (`Q *s = &w.m4;
+  s->q5(...)`); a call on the member object itself is resolved statically (dev-mv2trace channels).
+- **A `.ctors` function with `clrt; movt` for a `false` argument and an `add #N,r15` pop right after the call**: the
+  inlined `__static_initialization_and_destruction_0`, `static void init(int i, int p) { if (i == 1 && p ==
+  0xffff) ctor(&g, ..., false, ...); }` called as `init(1, 0xffff)` (dev-mv2trace `FUN_08046540`).
+- **A `bt.s` that hoists the join's first argument setup into its slot while the fall-through path calls a function
+  that never sets it**: that callee is `noreturn`; declare it `__attribute__((noreturn))` (a `die(0, "corrupted
+  memory block detected")` before the join).
+- **A store the original puts in a call's delay slot and ours keeps before the call with a `nop` slot**: the field is
+  `volatile` in ours; reorg never moves a volatile access into a slot. Keep the field plain and let the atomic helper's
+  `volatile` parameter convert the pointer.
+- **Unrotated count-down loop** (`add #-1; cmp/pz; bf out` at the top, the body's `bra` back to the `cmp/pz` with
+  `add #-1` in its slot) is `for (;;) { if (--k < 0) break; ...; }`; `while (--k >= 0)` rotates the test to the
+  bottom. A retry loop around `close()` with the same unrotated shape and one branch per `errno` value is
+  `for (;;) { if (close(fd) >= 0) break; e = errno; if (e == 4) continue; if (e == 89) break; if (e != 0) err = 3;
+  break; }`.
+- **A global's address the original loads before a call's address, kept apart from the returned pointer** (two
+  registers, `mov r9,r10`): name it in a local first (`P *g = &glob; pool = g; p = g; g->m4 = 0; flags = f();`).
+  Stores through the global directly or `p = g` merged into one register put the call address first in the pool.
+- **A pointer parameter the original stores through before copying it into the walking register** (`mov.l r5,@r4`
+  then `add #4,r8` from `mov r4,r8`): keep the parameter and walk a copy (`int *p = block; if (block) { *block = n;
+  p++; *p++ = ...; } return p;`). The same split moves the returned pointer into the parameter's register.
+- **`short` field addresses from the object, the last one taking its register** (`mov r4,r1; add #2,r1; add #4,r4`
+  for three `short` stores) where ours chains them (`add #2,r4` twice): the stores are a real member function
+  (constructor, `operator=`), not a free function taking the struct pointer. The same held for a constructor's
+  `+16`/`+18` stores after three stack arguments; a `char` parameter zero-extended in the callee (`extu.b r7`) before
+  an `int` store is `m = (unsigned char)c` (dev-mv2trace `staticInits.cc`).
+- **A pointer field reloaded right after it was stored** (`mov.l r5,@(8,r4)`, the count store, then `mov.l
+  @(8,r4),r2`) where ours forwards the stored value: the field is `volatile` (`E *volatile tail`), dev-mv2trace
+  `queuePush.cc`.
+- **A destructor whose last call stays `jsr`/`rts` while its constructor tail-calls**: the destructor is `virtual`
+  (map `_ZTV<class>` in `asmtree-syms`, drop the hand-written vptr stores in both). A base or member with an inline
+  empty destructor also stops the destructor's tail call, but it stops the constructor's as well
+  (dev-mv2trace `socketChannel.cc`). A static initializer whose constructor call is not a tail call although nothing
+  follows it had an inline empty destructor: add `if ((prio == 0xffff) & (init == 0)) emptyInline();`
+  (`staticInits.cc`).
+- **A linear search that reloads the list's data pointer and the key every pass, its test at the top**
+  (`add #-1; cmp/eq #-1; bt out`): `i = count; for (;;) { if (--i == -1) break; if (value == data[i]) break; }`
+  inside `if (count > 0)` with `i = -1` before; a `for` with the test in its header hoists the loads
+  (`CHBList::indexOf`, dev-mv2trace `hb/hbListFindInst.cc`). Which side of `cmp/eq` gets which register follows the
+  `==` operand order; load order follows a local taken first (`short a = m_id; return o.m_id == a;`).
+- **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
+  a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

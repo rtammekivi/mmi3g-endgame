@@ -20,8 +20,10 @@ template <class T> struct CHBList {
     T m_default;
 
     CHBList(int capacity);
+    CHBList(const CHBList &o);
     ~CHBList();
     void swap(CHBList &other);
+    CHBList &operator=(const CHBList &o);
     void resize(int n, const T &fill);
     void reserve(int n);
     int count() const { return m_count; }
@@ -29,7 +31,23 @@ template <class T> struct CHBList {
     const T &operator[](int i) const;
     void insert(int index, int n, const T *values);
     void remove(int first, int last);
+    int indexOf(const T &value) const;
 };
+
+template <class T> int CHBList<T>::indexOf(const T &value) const
+{
+    int i = -1;
+    if (m_count > 0) {
+        i = m_count;
+        for (;;) {
+            if (--i == -1)
+                break;
+            if (value == m_data[i])
+                break;
+        }
+    }
+    return i;
+}
 
 template <class T> void CHBList<T>::insert(int index, int n, const T *values)
 {
@@ -69,6 +87,15 @@ template <class T> void CHBList<T>::swap(CHBList &other)
     T *data = m_data;
     m_data = other.m_data;
     other.m_data = data;
+}
+
+template <class T> CHBList<T> &CHBList<T>::operator=(const CHBList &o)
+{
+    if (this != &o) {
+        CHBList tmp(o);
+        swap(tmp);
+    }
+    return *this;
 }
 
 template <class T> CHBList<T>::~CHBList()

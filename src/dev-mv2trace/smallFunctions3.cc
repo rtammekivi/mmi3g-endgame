@@ -9,6 +9,10 @@ void atomic_add(volatile unsigned int *p, unsigned int v);
 int pthread_join(int t, void **value);
 int pthread_create(int *t, const void *attr, void *(*func)(void *), void *arg);
 void *memset(void *p, int c, unsigned int n);
+int *__get_errno_ptr();
+void *malloc(unsigned int n);
+void free(void *p);
+int memcmp(const void *a, const void *b, unsigned int n);
 int dispatch_unblock(void *ctp);
 int pthread_cond_destroy(void *c);
 int pthread_mutex_destroy(void *m);
@@ -236,6 +240,21 @@ void copy08046ee0(R08046e60 **p, R08046e60 *const *o)
     *p = r;
     if (r)
         atomic_add(&r->ref, 1);
+}
+
+R08046e60 **assign08047118(R08046e60 **p, R08046e60 *r) __asm__("FUN_08047118");
+
+R08046e60 **assign08047118(R08046e60 **p, R08046e60 *r)
+{
+    R08046e60 *old = *p;
+    if (old != r) {
+        if (old)
+            release08046e60(old);
+        *p = r;
+        if (r)
+            atomic_add(&r->ref, 1);
+    }
+    return p;
 }
 
 void reset08046f58(R08046e60 **p) __asm__("FUN_08046f58");
@@ -499,6 +518,24 @@ void ctor08049a84(int *p)
     }
 }
 
+void lock0804a004(void *m) __asm__("FUN_080459e4");
+void unlock0804a004(void *m) __asm__("FUN_08045a3c");
+void push0804a004(int *q, void *e) __asm__("FUN_08049fd4");
+
+struct G0804a004 {
+    void *m;
+    G0804a004(void *p) : m(p) { lock0804a004(p); }
+    ~G0804a004() { unlock0804a004(m); }
+};
+
+bool put0804a004(char *t, void *e, int *q) __asm__("FUN_0804a004");
+
+bool put0804a004(char *t, void *e, int *q)
+{
+    G0804a004 g(t + 28);
+    push0804a004(q, e);
+    return *q == 1;
+}
 
 struct IO08049c68;
 
@@ -725,4 +762,208 @@ void close0804c850f(D0804c850 *d)
         close0804c850(d->fd);
         d->fd = -1;
     }
+}
+
+extern "C" {
+int signal(int sig, int handler);
+int pthread_mutexattr_init(void *attr);
+int pthread_mutexattr_setrecursive(void *attr, int recursive);
+int pthread_mutex_init(void *m, const void *attr);
+int pthread_mutexattr_destroy(void *attr);
+}
+
+struct A08044210 {
+    int m[8];
+};
+
+extern char mutex08044210[] __asm__("d_080518f0");
+int start08044210() __asm__("FUN_08047f6c");
+void init08044210() __asm__("FUN_08044210");
+
+void init08044210()
+{
+    A08044210 attr;
+    signal(13, 1);
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_setrecursive(&attr, 2);
+    pthread_mutex_init(mutex08044210, &attr);
+    pthread_mutexattr_destroy(&attr);
+    start08044210();
+}
+
+struct S08049260 {
+    char m_d[84];
+    int m84;
+};
+
+void stop08049260(S08049260 *s) __asm__("FUN_08049ee8");
+void join08049260(S08049260 *s) __asm__("FUN_08049260");
+
+void join08049260(S08049260 *s)
+{
+    stop08049260(s);
+    join08049238(s->m84);
+    s->m84 = 0;
+}
+
+struct S0804928c {
+    char m_d[8];
+    char m8[0x20a0 - 8];
+    S08049260 m20a0;
+    char m_e[0x20f8 - 0x20a0 - 88];
+    int m20f8;
+};
+
+extern char obj0804928c[] __asm__("d_08051920");
+void post0804928c(void *p, void *o) __asm__("FUN_0804a3f0");
+void stop0804928c(S0804928c *s) __asm__("FUN_0804928c");
+
+void stop0804928c(S0804928c *s)
+{
+    s->m20f8 = 0;
+    post0804928c(s->m8, obj0804928c);
+    join08049260(&s->m20a0);
+}
+
+extern char obj08046540[] __asm__("d_08051908");
+void ctor08046540(void *p, short a, int b, char c, bool d, short e, short f) __asm__("FUN_0804637c");
+void init08046540() __asm__("FUN_08046540");
+
+static void initObj08046540(int init, int priority)
+{
+    if (init == 1 && priority == 0xffff)
+        ctor08046540(obj08046540, 0x7fff, 0, -1, false, 0x7fff, 0x7fff);
+}
+
+void init08046540()
+{
+    initObj08046540(1, 0xffff);
+}
+
+struct P08045514 {
+    unsigned int m0;
+    unsigned int m4;
+    int m8;
+    int *(*stamp)(int *p, int n, P08045514 *pool);
+    int *(*release)(int *p, P08045514 *pool);
+    unsigned int m20;
+    unsigned int m24;
+    int m28;
+    int m32;
+};
+
+void *copy08045560(void *d, const void *s, unsigned int n) __asm__("memcpy");
+int *release08045514(int *p, P08045514 *pool) __asm__("FUN_08045514");
+int *stamp08045560(int *p, int n, P08045514 *pool) __asm__("FUN_08045560");
+
+int *release08045514(int *block, P08045514 *pool)
+{
+    int *p = block;
+    if (block) {
+        p--;
+        int n = *p;
+        atomic_sub_value(&pool->m4, n);
+        memset(p, pool->m32, (n + pool->m8) * pool->m28);
+    }
+    return p;
+}
+
+int *stamp08045560(int *block, int n, P08045514 *pool)
+{
+    int *p = block;
+    if (block) {
+        *block = n;
+        p++;
+        *p++ = pool->m20;
+        copy08045560((char *)p + n, &pool->m24, 4);
+        atomic_add_value(&pool->m4, n);
+    }
+    return p;
+}
+
+void die080455b0(int a, const char *what) __asm__("FUN_080462dc") __attribute__((noreturn));
+int *check080455b0(int *block, P08045514 *pool) __asm__("FUN_080455b0");
+
+int *check080455b0(int *block, P08045514 *pool)
+{
+    int *p = block;
+    if (block) {
+        p--;
+        unsigned int guard = *p;
+        p--;
+        int n = *p;
+        if (guard != pool->m20 || memcmp((char *)block + n, &pool->m24, 4) != 0)
+            die080455b0(0, "corrupted memory block detected");
+        atomic_sub_value(&pool->m4, n);
+        memset(p, pool->m32, (n + pool->m8) * pool->m28);
+    }
+    return p;
+}
+
+extern P08045514 *pool08045628 __asm__("d_08050088");
+P08045514 *init08045628() __asm__("FUN_08045628");
+void *alloc080456d8(unsigned int n) __asm__("FUN_080456d8");
+void free08045740(int *p) __asm__("FUN_08045740");
+
+void *alloc080456d8(unsigned int n)
+{
+    void *r = 0;
+    *__get_errno_ptr() = 0;
+    if (n) {
+        P08045514 *pool = pool08045628;
+        if (!pool)
+            pool = init08045628();
+        r = malloc(n + pool->m8);
+        if (pool->stamp)
+            r = pool->stamp((int *)r, n, pool);
+    }
+    return r;
+}
+
+void free08045740(int *p)
+{
+    if (p) {
+        P08045514 *pool = pool08045628;
+        if (!pool)
+            pool = init08045628();
+        if (pool->release)
+            p = pool->release(p, pool);
+        free(p);
+    }
+}
+
+extern P08045514 pool08050064 __asm__("d_08050064");
+unsigned int flags08045628() __asm__("FUN_0804612c");
+
+P08045514 *init08045628()
+{
+    P08045514 *p = pool08045628;
+    if (!p) {
+        P08045514 *g = &pool08050064;
+        pool08045628 = g;
+        p = g;
+        g->m4 = 0;
+        unsigned int flags = flags08045628();
+        g->m0 = flags;
+        g->m8 = 0;
+        g->stamp = 0;
+        g->release = 0;
+        g->m28 = 0;
+        g->m32 = 0xcd;
+        if (flags) {
+            g->m20 = 0xabbaaffe;
+            g->m24 = 0xdeadbeef;
+            g->m8 = 4;
+            g->stamp = (int *(*)(int *, int, P08045514 *))ref080454e8;
+            g->release = release08045514;
+            if (flags >> 1 & 1) {
+                g->m8 = 12;
+                g->stamp = stamp08045560;
+                g->release = check080455b0;
+            }
+            if (p->m0 >> 2 & 1)
+                p->m28 = 1;
+        }
+    }
+    return p;
 }

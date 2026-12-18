@@ -69,6 +69,25 @@ CHBStringIterator CHBString::find(const CHBString &s) const
     return find(CHBStringIterator(m_p + 17), s, 1);
 }
 
+CHBStringIterator CHBString::end() const
+{
+    return CHBStringIterator(m_p + size() + 17);
+}
+
+CHBString &CHBString::append(const CHBString &s)
+{
+    if (s.length())
+        return *this += s;
+    return *this;
+}
+
+CHBString &CHBString::append(const char *s)
+{
+    if (s && *s)
+        return *this += s;
+    return *this;
+}
+
 CHBString operator+(const CHBString &a, const CHBString &b)
 {
     CHBString s(a);

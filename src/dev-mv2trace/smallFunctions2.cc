@@ -639,55 +639,10 @@ void ctor0804bd9c(int *p, int i)
     p[2] = tab0804bd9c[i];
 }
 
-struct O0804bf38;
-
-struct OV0804bf38 {
-    void *f[3];
-    int (*run)(O0804bf38 *o);
-};
-
-struct O0804bf38 {
-    OV0804bf38 *vt;
-};
-
-struct S0804bf38 {
-    int a;
-    int b;
-    O0804bf38 *o;
-};
-
-void run0804bf38(S0804bf38 *s) __asm__("FUN_0804bf38");
-
-void run0804bf38(S0804bf38 *s)
-{
-    s->o->vt->run(s->o);
-}
-
 struct Q0804bf4e {
     int a;
     int fd;
 };
-
-struct S0804bf4e {
-    int a;
-    int b;
-    Q0804bf4e *q;
-};
-
-int open0804bf4e(S0804bf4e *s) __asm__("FUN_0804bf4e");
-
-int open0804bf4e(S0804bf4e *s)
-{
-    return s->q->fd != -1;
-}
-
-int recv0804c04c(int fd) __asm__("FUN_0804cc80");
-int ok0804c04c(S0804bf4e *s) __asm__("FUN_0804c04c");
-
-int ok0804c04c(S0804bf4e *s)
-{
-    return recv0804c04c(s->q->fd) > 0;
-}
 
 void base0804c26c(int *p, int n) __asm__("FUN_0804c23c");
 void ctor0804c26c(int *p, int n) __asm__("FUN_0804c26c");

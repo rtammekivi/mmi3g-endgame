@@ -227,13 +227,15 @@ object hgjobject .text 0001d904 0001dc5c .rodata 00048ab0 00048ac8
 object hgjstring .text 0001dc5c 0001e774
 object hgegl .text 0001e774 00023714 .rodata 00048ac8 00048b3c
 object hgeglmatch .text 00023714 0002396c
+object hgeglbuffers .text 0002396c 00023e30
 object hgeglbindvg .text 00023f74 0002404c
 object hgeglpost .text 0002404c 00024124
-object hgegl2 .text 00024124 000241d8
-object hgegltable .text 00024370 000243f4
-object hgegldisplay .text 00024908 000249a4
+object hgegl2 .text 00024124 00024370
+object hgegltable .text 00024370 00024688
+object vgilock .text 00024688 0002481c
+object hgegldisplay .text 0002481c 000249a4
 object hgeglcaveat .text 000249a4 000249e2
-object hgeglconformant .text 000249e2 000249fc
+object hgeglconformant .text 000249e2 00024be8
 object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
 object vgimageparam .text 00026a14 00026b08
