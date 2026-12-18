@@ -19,3 +19,4 @@ split src/dev-mv2trace/hb/hbListMembersInst.cc
 split src/dev-mv2trace/hb/hbListCopyInst.cc
 split src/dev-mv2trace/smallFunctions2.cc
 split src/dev-mv2trace/sleep.cc
+split src/dev-mv2trace/smallFunctions3.cc

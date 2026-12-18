@@ -24,3 +24,9 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `CHBList::insert` for `char` (`FUN_08048558`) and for the 8/16/64-byte element classes (`FUN_08044a20`,
   `FUN_08044d9c`, `FUN_0804885c`): the class ones put the `new[]` cookie store ahead of the count copy (ours after
   it), the `char` one rotates the shifting loop differently. The template matches the `int`/`unsigned` instances.
+- `FUN_080442a4`, `FUN_08049fd4` (append to an intrusive queue): the firmware reloads `tail` after storing it and
+  before the count store; ours forwards the stored element. Statement orders not tried.
+- `FUN_08043d1c` (three-`short` assignment with a self test): the firmware reads the third field through a fresh
+  `src + 4`; field-wise copy reuses `src`, a struct copy differs more.
+- `FUN_0804637c` (constructor with three stack arguments): the last two `short` stores use `p + 16` and `p + 18`
+  separately with the last value in `r0`; ours chains the addresses.
