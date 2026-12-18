@@ -1625,6 +1625,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
   `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
   `GIrcLogEntryStreams.cc`).
+- **A zero stored to a local from the register that later holds the result** (`mov #0,r9; mov.l r9,@r14`, then
+  `mov r0,r9` after the first call): the result is initialised, `int n = 0; unsigned char b[4] = { 0, 0, 0, 0 };`,
+  and cse reuses its zero (dev-irc `CGIrcLogEntry::read`).
+- **A counter kept as `extu.w` of `size - 1` in another register** where ours decrements the argument register in
+  place and allocates the loop registers in another order: the parameter is the `unsigned short` counter itself
+  (`size--;` before the loop), not an `int` copied into a local (dev-irc `GIrcStream.cc` `readString`).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
