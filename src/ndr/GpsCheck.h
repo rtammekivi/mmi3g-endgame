@@ -39,7 +39,8 @@ public:
     int mNew;
     GpsData mGps;
     short m1c4;
-    char m1c6[6];
+    char m1c6[2];
+    CWheelSensor *mWheel;
     short m1cc;
     char m1ce[2];
     long mHeights[3];
@@ -55,7 +56,7 @@ public:
     long m1f8;
     long m1fc;
     long m200;
-    char m204[0x38];
+    long m204[14];
     long m23c;
     short m240;
     long m244;
