@@ -171,6 +171,7 @@ struct T08049cd4 {
     T08049cd4(const T08049cd4 &o);
     T08049cd4 &operator=(const T08049cd4 &o);
     void send(int to);
+    int read(char *out, int n) __asm__("FUN_08049df0");
 };
 
 void send08047958(int to, char a, int b)
@@ -783,7 +784,7 @@ struct C08049f30 {
 };
 
 struct M08049f30 {
-    void *m0;
+    X0804a454 *m0;
     Q08049f30 m4;
     Q08049f30 m16;
     Y08049f30 m28;
@@ -794,6 +795,7 @@ struct M08049f30 {
     int m80;
     int m84;
     ~M08049f30();
+    void run() __asm__("FUN_0804a200");
 };
 
 void stop08049f30(M08049f30 *m) __asm__("FUN_08049ee8");
@@ -845,4 +847,90 @@ int devctl08043f54(int cmd, void *data, unsigned int len)
         }
     }
     return r;
+}
+
+void lock0804a200(Y08049f30 *m) __asm__("FUN_080459e4");
+void unlock0804a200(Y08049f30 *m) __asm__("FUN_08045a3c");
+int wait0804a200(C08049f30 *s, int ms) __asm__("FUN_080467f4");
+extern char none0804a200[] __asm__("d_08051920");
+
+struct G0804a200 {
+    Y08049f30 *m;
+    G0804a200(Y08049f30 *x) : m(x) { lock0804a200(x); }
+    ~G0804a200() { unlock0804a200(m); }
+};
+
+static inline int up0804a200(X0804a454 *x)
+{
+    return *(char **)((char *)x + 0x2064) != none0804a200;
+}
+
+void M08049f30::run()
+{
+    while (m68) {
+        Q08049f30 *a = &m16;
+        Q08049f30 *b = &m4;
+        bool hi = a->count > 0;
+        bool lo = b->count > 0;
+        if ((hi || lo) && up0804a200(m0)) {
+            Q08049f30 *q = hi ? a : b;
+            if (m76) {
+                report((Y0804a144 *)this);
+                m76 = 0;
+            } else {
+                W08049a84 *w;
+                {
+                    G0804a200 g(&m28);
+                    w = pop08049f30(q);
+                }
+                if (w) {
+                    send0804a454(m0, w);
+                    delete w;
+                }
+            }
+        } else {
+            wait0804a200(&m36, -1);
+        }
+    }
+}
+
+extern "C" {
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+void *malloc(unsigned int n);
+}
+void *operator new(unsigned int n) throw();
+extern char mutex08045090[] __asm__("d_080518f0");
+extern char pending08045090[] __asm__("d_080518b0");
+extern char clients08045090[] __asm__("d_080518cc");
+int pendingIndex08045090(void *map, const int *key) __asm__("FUN_08044844");
+int *pendingAt08045090(void *map, int i) __asm__("FUN_08044594");
+void pendingRemove08045090(void *map, int i) __asm__("FUN_08045078");
+int clientIndex08045090(void *map, const int *key) __asm__("FUN_08044944");
+void *clientAt08045090(void *map, int i) __asm__("FUN_080445e0");
+void push08045090(void *q, T08049cd4 *t) __asm__("FUN_080442a4");
+void readReply08045090(void *ocb, char *buf, int len) __asm__("FUN_08042ca0");
+void hbLog08045090(int module, int level, const char *fmt, ...) __asm__("FUN_08046300");
+
+void T08049cd4::send(int to)
+{
+    pthread_mutex_lock(mutex08045090);
+    int i = pendingIndex08045090(pending08045090, &to);
+    if (i != -1) {
+        void *ocb = (void *)pendingAt08045090(pending08045090, i)[1];
+        pendingRemove08045090(pending08045090, i);
+        int n = m12.m16 + 5;
+        char *buf = (char *)malloc(n);
+        if (buf && read(buf, n))
+            readReply08045090(ocb, buf, n);
+    } else {
+        int j = clientIndex08045090(clients08045090, &to);
+        if (j != -1) {
+            T08049cd4 *t = new T08049cd4(*this);
+            push08045090(clientAt08045090(clients08045090, j), t);
+        } else {
+            hbLog08045090(0, 2, "Received msg for unknown PID: %d", to);
+        }
+    }
+    pthread_mutex_unlock(mutex08045090);
 }

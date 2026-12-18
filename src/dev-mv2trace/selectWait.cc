@@ -10,7 +10,7 @@ struct F0804cc08 {
 
 struct T0804c950 {
     unsigned long long m_start;
-    unsigned long long m_timeout;
+    long long m_timeout;
     int m_tv[2];
     void reset(int ms);
     void *timeval();
@@ -21,6 +21,26 @@ void T0804c950::reset(int ms)
     unsigned long long scale = 1000000;
     m_start = 0;
     m_timeout = ms * scale;
+}
+
+unsigned long long now0804c998(unsigned long long *t) __asm__("FUN_08046b08");
+
+void *T0804c950::timeval()
+{
+    if (m_timeout > 0) {
+        if (m_start > 0) {
+            unsigned long long now = now0804c998(0);
+            m_timeout -= now - m_start;
+            if (m_timeout < 0)
+                m_timeout = 0;
+            m_start = now;
+        } else {
+            m_start = now0804c998(0);
+        }
+    }
+    m_tv[0] = m_timeout / 1000000000;
+    m_tv[1] = (unsigned int)(m_timeout / 1000) % 1000000;
+    return m_tv;
 }
 
 int waitRead_cc(int fd, int ms)
