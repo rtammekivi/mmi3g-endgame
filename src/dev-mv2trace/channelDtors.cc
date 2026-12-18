@@ -1,9 +1,9 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZdlPv=0x08045790 _ZN9V0804ea10D2Ev=0x08047780 _ZN9V0804e9f0D2Ev=0x0804771c _ZTV9V0804e9b0=0x0804e9a8 _ZN9V0804e9b0D2Ev=0x08047648 _ZN9V0804e9b0D1Ev=0x08047688 _ZN9V0804e9b0D0Ev=0x080476c8 _ZThn4_N9V0804e9b0D1Ev=0x0804767c _ZThn4_N9V0804e9b0D0Ev=0x080476bc _ZTV9V0804e57c=0x0804e574 _ZN9V0804e57cD1Ev=0x08046d3c _ZN9V0804e57cD0Ev=0x08046d6c _ZThn4_N9V0804e57cD1Ev=0x08046d30 _ZThn4_N9V0804e57cD0Ev=0x08046d60 _ZN9V0804e57c2q5EPKvi=0x08043d64 _ZThn4_N9V0804e57c2q5EPKvi=0x08043d58 _ZN9V0804e57c2q2Ev=0x08043d80 _ZThn4_N9V0804e57c2q2Ev=0x08043d74 _ZN9V0804e57c2q3Ev=0x08043d9c _ZThn4_N9V0804e57c2q3Ev=0x08043d90 _ZN9R08046f585resetEv=0x08046f58 _ZN9R08046f58D1Ev=0x08046ebc _ZTV9V0804e93c=0x0804e934 _ZN9V0804e93cD2Ev=0x08046f80 _ZN9V0804e93cD1Ev=0x08046fdc _ZN9V0804e93cD0Ev=0x08047038 _ZThn4_N9V0804e93cD1Ev=0x08046fd0 _ZThn4_N9V0804e93cD0Ev=0x0804702c _ZN9V0804e93c2q2Ev=0x080471c8 _ZThn4_N9V0804e93c2q2Ev=0x080471bc _ZN9V0804e93c2q3Ev=0x080471e4 _ZThn4_N9V0804e93c2q3Ev=0x080471d8 _ZTV9V0804eb6c=0x0804eb64 _ZN9V0804eb6cD1Ev=0x080499b0 _ZN9V0804eb6cD0Ev=0x08049ac0 _ZThn4_N9V0804eb6cD1Ev=0x080499a4 _ZThn4_N9V0804eb6cD0Ev=0x08049ab4 _ZTV9V0804ed08=0x0804ed00 _ZN9V0804ed08D2Ev=0x0804bea8 _ZN9V0804ed08D1Ev=0x0804bed8 _ZN9V0804ed08D0Ev=0x0804bf08 _ZThn4_N9V0804ed08D1Ev=0x0804becc _ZThn4_N9V0804ed08D0Ev=0x0804befc _ZN9V0804ed082q2Ev=0x0804c010 _ZThn4_N9V0804ed082q2Ev=0x0804c004 _ZN9V0804ed082q3Ev=0x0804c02c _ZThn4_N9V0804ed082q3Ev=0x0804c020 _ZTV9V0804eb1c=0x0804eb14 _ZN9V0804eb1cD1Ev=0x080497c8 _ZN9V0804eb1cD0Ev=0x080497f8 _ZThn4_N9V0804eb1cD1Ev=0x080497bc _ZThn4_N9V0804eb1cD0Ev=0x080497ec _ZTV9V0804ec68=0x0804ec60 _ZN9V0804ec68D1Ev=0x0804aed8 _ZN9V0804ec68D0Ev=0x0804ae8c _ZThn4_N9V0804ec68D1Ev=0x0804aecc _ZThn4_N9V0804ec68D0Ev=0x0804ae80 _ZN9V0804ec685closeEv=0x0804ae30 _ZN9V0804ec682q2Ev=0x0804acf8 _ZThn4_N9V0804ec682q2Ev=0x0804acec _ZN9V0804e99cD2Ev=0x0804ce68 _ZTV9V0804e988=0x0804e980 _ZN9V0804e988D1Ev=0x08047508 _ZN9V0804e9b0C2Ev=0x08047614 _ZN9R08046f58C1EPv=0x08046e94 _ZN9V0804e93cC1Ei=0x08047414 _ZN9V0804e93cC2Ev=0x08047468 _ZN9V0804e93cC1Ev=0x080474b8 _ZN9T08049cd4C1Eci=0x08049cd4 _ZN9T08049cd4C1Ec=0x08049cf4 _ZN9T08049cd44sendEi=0x08045090 _ZN9L08047a00C1Ev=0x080479c8 _ZN9L08047a00C1Ei=0x08047bc0 _ZN9L08047a00C1ERKS_=0x08047b00 _ZN9L08047a00D1Ev=0x08047a00 _ZN9T08049cd4C1ERKS_=0x08049d14 _ZN9V0804e93cC1ERKS_=0x08046f0c _ZN9R08046f58C1ERKS_=0x08046ee0 _ZN9U08047a6cC1Eisi=0x08047bf0 _ZN9U08047a6cC1ERKS_=0x08047b54 _ZN9U08047a6cC1Ev=0x08047a6c _ZN9U08047a6cD1Ev=0x08047a28 _Z12send08047958ici=0x08047958 _ZN9T08049cd4aSERKS_=0x08049d38 _ZN9L08047a00aSERKS_=0x080484c4 _ZN9U08047a6caSERKS_=0x08048504 _Z5read4P9V0804ea10=0x08049c92 _Z5put16P9V0804e9b0t=0x08049b10 _ZN9V0804eb6cC1Ev=0x0804997c _ZN9W08049a84C1ERKS_=0x080499f0 _ZN9W08049a84C1Ecct=0x08049a3c _Z9putStringP9V0804e9b0PKcjj=0x08049bbc _ZN9W08049a84D1Ev=0x080499d4 _Z6reportP9Y0804a144=0x0804a144 _ZN9W08049a84C1Ev=0x08049a84 _Z7forwardP9T0804a88c=0x0804a88c _ZN9R08046f58aSEPv=0x08047118 _ZN9V0804e93caSERKS_=0x08047160 _ZN9V0804ed081xEv=0x0804bf38 _ZN9V0804ed086isOpenEv=0x0804bf4e _ZN9V0804ed082q5EPKvi=0x0804bf74 _ZThn4_N9V0804ed082q5EPKvi=0x0804bf68 _ZN9V0804ed082p5EPvi=0x0804bfbc _ZN9V0804ed082p2Ev=0x0804c04c _ZN9V0804ed082p3Ev=0x0804c06c */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZdlPv=0x08045790 _ZN9V0804ea10D2Ev=0x08047780 _ZN9V0804e9f0D2Ev=0x0804771c _ZTV9V0804e9b0=0x0804e9a8 _ZN9V0804e9b0D2Ev=0x08047648 _ZN9V0804e9b0D1Ev=0x08047688 _ZN9V0804e9b0D0Ev=0x080476c8 _ZThn4_N9V0804e9b0D1Ev=0x0804767c _ZThn4_N9V0804e9b0D0Ev=0x080476bc _ZTV9V0804e57c=0x0804e574 _ZN9V0804e57cD1Ev=0x08046d3c _ZN9V0804e57cD0Ev=0x08046d6c _ZThn4_N9V0804e57cD1Ev=0x08046d30 _ZThn4_N9V0804e57cD0Ev=0x08046d60 _ZN9V0804e57c2q5EPKvi=0x08043d64 _ZThn4_N9V0804e57c2q5EPKvi=0x08043d58 _ZN9V0804e57c2q2Ev=0x08043d80 _ZThn4_N9V0804e57c2q2Ev=0x08043d74 _ZN9V0804e57c2q3Ei=0x08043d9c _ZThn4_N9V0804e57c2q3Ei=0x08043d90 _ZN9R08046f585resetEv=0x08046f58 _ZN9R08046f58D1Ev=0x08046ebc _ZTV9V0804e93c=0x0804e934 _ZN9V0804e93cD2Ev=0x08046f80 _ZN9V0804e93cD1Ev=0x08046fdc _ZN9V0804e93cD0Ev=0x08047038 _ZThn4_N9V0804e93cD1Ev=0x08046fd0 _ZThn4_N9V0804e93cD0Ev=0x0804702c _ZN9V0804e93c2q2Ev=0x080471c8 _ZThn4_N9V0804e93c2q2Ev=0x080471bc _ZN9V0804e93c2q3Ei=0x080471e4 _ZThn4_N9V0804e93c2q3Ei=0x080471d8 _ZTV9V0804eb6c=0x0804eb64 _ZN9V0804eb6cD1Ev=0x080499b0 _ZN9V0804eb6cD0Ev=0x08049ac0 _ZThn4_N9V0804eb6cD1Ev=0x080499a4 _ZThn4_N9V0804eb6cD0Ev=0x08049ab4 _ZTV9V0804ed08=0x0804ed00 _ZN9V0804ed08D2Ev=0x0804bea8 _ZN9V0804ed08D1Ev=0x0804bed8 _ZN9V0804ed08D0Ev=0x0804bf08 _ZThn4_N9V0804ed08D1Ev=0x0804becc _ZThn4_N9V0804ed08D0Ev=0x0804befc _ZN9V0804ed082q2Ev=0x0804c010 _ZThn4_N9V0804ed082q2Ev=0x0804c004 _ZN9V0804ed082q3Ei=0x0804c02c _ZThn4_N9V0804ed082q3Ei=0x0804c020 _ZTV9V0804eb1c=0x0804eb14 _ZN9V0804eb1cD1Ev=0x080497c8 _ZN9V0804eb1cD0Ev=0x080497f8 _ZThn4_N9V0804eb1cD1Ev=0x080497bc _ZThn4_N9V0804eb1cD0Ev=0x080497ec _ZTV9V0804ec68=0x0804ec60 _ZN9V0804ec68D1Ev=0x0804aed8 _ZN9V0804ec68D0Ev=0x0804ae8c _ZThn4_N9V0804ec68D1Ev=0x0804aecc _ZThn4_N9V0804ec68D0Ev=0x0804ae80 _ZN9V0804ec685closeEv=0x0804ae30 _ZN9V0804ec682q2Ev=0x0804acf8 _ZThn4_N9V0804ec682q2Ev=0x0804acec _ZN9V0804e99cD2Ev=0x0804ce68 _ZTV9V0804e988=0x0804e980 _ZN9V0804e988D1Ev=0x08047508 _ZN9V0804e9b0C2Ev=0x08047614 _ZN9R08046f58C1EPv=0x08046e94 _ZN9V0804e93cC1Ei=0x08047414 _ZN9V0804e93cC2Ev=0x08047468 _ZN9V0804e93cC1Ev=0x080474b8 _ZN9T08049cd4C1Eci=0x08049cd4 _ZN9T08049cd4C1Ec=0x08049cf4 _ZN9T08049cd44sendEi=0x08045090 _ZN9L08047a00C1Ev=0x080479c8 _ZN9L08047a00C1Ei=0x08047bc0 _ZN9L08047a00C1ERKS_=0x08047b00 _ZN9L08047a00D1Ev=0x08047a00 _ZN9T08049cd4C1ERKS_=0x08049d14 _ZN9V0804e93cC1ERKS_=0x08046f0c _ZN9R08046f58C1ERKS_=0x08046ee0 _ZN9U08047a6cC1Eisi=0x08047bf0 _ZN9U08047a6cC1ERKS_=0x08047b54 _ZN9U08047a6cC1Ev=0x08047a6c _ZN9U08047a6cD1Ev=0x08047a28 _Z12send08047958ici=0x08047958 _ZN9T08049cd4aSERKS_=0x08049d38 _ZN9L08047a00aSERKS_=0x080484c4 _ZN9U08047a6caSERKS_=0x08048504 _Z5read4P9V0804ea10=0x08049c92 _Z5put16P9V0804e9b0t=0x08049b10 _ZN9V0804eb6cC1Ev=0x0804997c _ZN9W08049a84C1ERKS_=0x080499f0 _ZN9W08049a84C1Ecct=0x08049a3c _Z9putStringP9V0804e9b0PKcjj=0x08049bbc _ZN9W08049a84D1Ev=0x080499d4 _Z6reportP9Y0804a144=0x0804a144 _ZN9W08049a84C1Ev=0x08049a84 _Z7forwardP9T0804a88c=0x0804a88c _ZN9R08046f58aSEPv=0x08047118 _ZN9V0804e93caSERKS_=0x08047160 _ZN9V0804ed081xEv=0x0804bf38 _ZN9V0804ed086isOpenEv=0x0804bf4e _ZN9V0804ed082q5EPKvi=0x0804bf74 _ZThn4_N9V0804ed082q5EPKvi=0x0804bf68 _ZN9V0804ed082p5EPvi=0x0804bfbc _ZN9V0804ed082p2Ei=0x0804c04c _ZN9V0804ed082p3Ev=0x0804c06c _ZN9V0804e93c2p5EPvi=0x08047090 _ZN9V0804e93c2q5EPKvi=0x080473a0 _ZThn4_N9V0804e93c2q5EPKvi=0x08047394 _ZN9V0804e93c7reserveEib=0x08047270 _ZN9V0804ec682p2Ei=0x0804af10 _ZN9V0804ec682q3Ei=0x0804ad14 _ZThn4_N9V0804ec682q3Ei=0x0804ad08 _ZN9V0804ec682p5EPvi=0x0804abd4 _ZN9V0804ec682q5EPKvi=0x0804ac64 _ZThn4_N9V0804ec682q5EPKvi=0x0804ac58 */
 
 struct V0804ea10 {
     virtual ~V0804ea10();
-    virtual int p2() = 0;
+    virtual int p2(int ms) = 0;
     virtual void p3() = 0;
     virtual void p4();
     virtual int p5(void *buf, int n) = 0;
@@ -12,7 +12,7 @@ struct V0804ea10 {
 struct V0804e9f0 {
     virtual ~V0804e9f0();
     virtual void q2() = 0;
-    virtual int q3() = 0;
+    virtual int q3(int ms) = 0;
     virtual void q4();
     virtual int q5(const void *buf, int n) = 0;
 };
@@ -44,6 +44,8 @@ void put16(V0804e9b0 *a, unsigned short v)
 }
 
 extern "C" unsigned int strlen(const char *s);
+extern "C" void *memcpy(void *d, const void *s, unsigned int n);
+extern "C" void *memset(void *p, int c, unsigned int n);
 
 void putString(V0804e9b0 *a, const char *s, unsigned int max, unsigned int pad)
 {
@@ -64,11 +66,11 @@ void putString(V0804e9b0 *a, const char *s, unsigned int max, unsigned int pad)
 
 struct V0804e57c : V0804e9b0 {
     virtual ~V0804e57c();
-    virtual int p2();
+    virtual int p2(int ms);
     virtual void p3();
     virtual int p5(void *buf, int n);
     virtual void q2();
-    virtual int q3();
+    virtual int q3(int ms);
     virtual int q5(const void *buf, int n);
 };
 
@@ -85,10 +87,12 @@ void V0804e57c::q2()
 {
 }
 
-int V0804e57c::q3()
+int V0804e57c::q3(int)
 {
     return 0;
 }
+
+unsigned int refs08047090(void *p) __asm__("FUN_08046e4e");
 
 struct R08046f58 {
     void *p;
@@ -103,6 +107,7 @@ struct R08046f58 {
         return *this;
     }
     void reset();
+    unsigned int refs() const { return refs08047090(p); }
 };
 
 struct V0804e93c : V0804e9b0 {
@@ -115,12 +120,13 @@ struct V0804e93c : V0804e9b0 {
     V0804e93c(const V0804e93c &o);
     V0804e93c &operator=(const V0804e93c &o);
     virtual ~V0804e93c();
-    virtual int p2();
+    virtual int p2(int ms);
     virtual void p3();
     virtual int p5(void *buf, int n);
     virtual void q2();
-    virtual int q3();
+    virtual int q3(int ms);
     virtual int q5(const void *buf, int n);
+    void reserve(int size, bool unique);
 };
 
 void *alloc08047238(int n) __asm__("FUN_08047238");
@@ -149,7 +155,7 @@ void V0804e93c::q2()
 {
 }
 
-int V0804e93c::q3()
+int V0804e93c::q3(int)
 {
     return 1;
 }
@@ -234,8 +240,8 @@ V0804eb6c::~V0804eb6c()
 {
 }
 
-extern "C" int send0804c02c(int fd) __asm__("FUN_0804ccf8");
-extern "C" int wait0804c04c(int fd) __asm__("FUN_0804cc80");
+extern "C" int send0804c02c(int fd, int ms) __asm__("FUN_0804ccf8");
+extern "C" int wait0804c04c(int fd, int ms) __asm__("FUN_0804cc80");
 extern "C" int send0804cd88(int s, const void *buf, unsigned int len) __asm__("FUN_0804cd88");
 extern "C" int recv0804cda0(int s, void *buf, unsigned int len) __asm__("FUN_0804cda0");
 
@@ -250,11 +256,11 @@ struct S0804ed08 {
 struct V0804ed08 : V0804e9b0 {
     S0804ed08 *m8;
     virtual ~V0804ed08();
-    virtual int p2();
+    virtual int p2(int ms);
     virtual void p3();
     virtual int p5(void *buf, int n);
     virtual void q2();
-    virtual int q3();
+    virtual int q3(int ms);
     virtual int x();
     virtual int q5(const void *buf, int n);
     int isOpen();
@@ -294,14 +300,14 @@ void V0804ed08::q2()
 {
 }
 
-int V0804ed08::q3()
+int V0804ed08::q3(int ms)
 {
-    return send0804c02c(m8->fd) > 0;
+    return send0804c02c(m8->fd, ms) > 0;
 }
 
-int V0804ed08::p2()
+int V0804ed08::p2(int ms)
 {
-    return wait0804c04c(m8->fd) > 0;
+    return wait0804c04c(m8->fd, ms) > 0;
 }
 
 void V0804ed08::p3()
@@ -323,11 +329,11 @@ struct V0804ec68 : V0804e9b0 {
     int m8;
     int m12;
     virtual ~V0804ec68();
-    virtual int p2();
+    virtual int p2(int ms);
     virtual void p3();
     virtual int p5(void *buf, int n);
     virtual void q2();
-    virtual int q3();
+    virtual int q3(int ms);
     virtual int q5(const void *buf, int n);
     int close();
 };
@@ -340,6 +346,118 @@ V0804ec68::~V0804ec68()
 
 void V0804ec68::q2()
 {
+}
+
+struct F0804af10 {
+    unsigned int bits[8];
+};
+
+struct TV0804af10 {
+    int sec;
+    int usec;
+};
+
+extern "C" {
+int select(int n, void *readfds, void *writefds, void *exceptfds, void *timeout);
+int read(int fd, void *buf, unsigned int n);
+int write(int fd, const void *buf, unsigned int n);
+int *__get_errno_ptr();
+}
+
+int closeFd0804ae30(int fd) __asm__("close");
+
+int V0804ec68::close()
+{
+    m12 = 0;
+    for (;;) {
+        if (closeFd0804ae30(m8) >= 0)
+            break;
+        int e = *__get_errno_ptr();
+        if (e == 4)
+            continue;
+        if (e == 89)
+            break;
+        if (e != 0)
+            m12 = 3;
+        break;
+    }
+    m8 = -1;
+    return m12 == 0;
+}
+
+int V0804ec68::p2(int ms)
+{
+    int r = 0;
+    if (m8 > 0) {
+        F0804af10 set;
+        TV0804af10 tv;
+        memset(&set, 0, sizeof(set));
+        set.bits[(unsigned int)m8 / 32] |= 1u << ((unsigned int)m8 % 32);
+        tv.sec = 0;
+        tv.usec = ms * 1000;
+        int n = select(m8 + 1, &set, 0, 0, &tv);
+        if (n < 0)
+            close();
+        r = n == 1;
+    }
+    return r;
+}
+
+int V0804ec68::q3(int ms)
+{
+    int r = 0;
+    if (m8 > 0) {
+        F0804af10 set;
+        TV0804af10 tv;
+        memset(&set, 0, sizeof(set));
+        set.bits[(unsigned int)m8 / 32] |= 1u << ((unsigned int)m8 % 32);
+        tv.sec = 0;
+        tv.usec = ms * 1000;
+        r = select(m8 + 1, 0, &set, 0, &tv) == 1;
+    }
+    return r;
+}
+
+int V0804ec68::p5(void *buf, int len)
+{
+    int n;
+    int err;
+    do {
+        err = 0;
+        n = read(m8, buf, len);
+        if (n <= 0)
+            break;
+        err = *__get_errno_ptr();
+    } while (err == 4);
+    m12 = 0;
+    if (err == 260) {
+        m12 = 1;
+        if (n < 0)
+            n = 0;
+    } else if (err != 0)
+        m12 = 3;
+    return n;
+}
+
+int V0804ec68::q5(const void *buf, int len)
+{
+    int err = 0;
+    int n = 0;
+    if ((m8 > 0 && buf != 0) != 0) {
+        do {
+            n = write(m8, buf, len);
+            if (n < 0)
+                err = *__get_errno_ptr();
+        } while (err == 4);
+        m12 = 0;
+        if (err == 260) {
+            m12 = 1;
+            if (n < 0)
+                n = 0;
+        } else if (err != 0)
+            m12 = 3;
+    }
+    return n;
 }
 
 struct V0804e99c {
@@ -462,4 +580,45 @@ V0804e93c &V0804e93c::operator=(const V0804e93c &o)
         m20 = 0;
     }
     return *this;
+}
+
+struct D08047090 {
+    void *vt;
+    int ref;
+    char data[1];
+};
+
+int V0804e93c::p5(void *buf, int n)
+{
+    int r = 0;
+    D08047090 *d;
+    if ((n != 0 && buf != 0) != 0 && (d = (D08047090 *)m8.p) != 0) {
+        if ((unsigned int)(m20 + n) <= (unsigned int)m16) {
+            r = n;
+            memcpy(buf, d->data + m20, n);
+        } else {
+            if ((unsigned int)m16 > (unsigned int)m20) {
+                r = m16 - m20;
+                memcpy(buf, d->data + m20, r);
+            }
+            memset((char *)buf + r, 0, n - r);
+        }
+        m20 += r;
+    }
+    return r;
+}
+
+int V0804e93c::q5(const void *buf, int n)
+{
+    int r = 0;
+    if ((n != 0 && buf != 0) != 0) {
+        reserve(m16 + n, m8.refs() > 1);
+        D08047090 *d = (D08047090 *)m8.p;
+        if (d) {
+            memcpy(d->data + m16, buf, n);
+            m16 += n;
+            r = n;
+        }
+    }
+    return r;
 }

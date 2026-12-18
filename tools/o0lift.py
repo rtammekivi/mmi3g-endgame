@@ -92,6 +92,8 @@ class Lifter:
         self.rtypes = {}
         self.unread = set()
         self.structs = {}
+        self.strinit = {}
+        self.rodata = []
 
     def sym(self, val, ad):
         if val is None:
@@ -326,6 +328,73 @@ class Lifter:
         n = max([int(r[1:]) - 3 for r in self.unread if r in ('r4', 'r5', 'r6', 'r7')] or [0])
         return [self.val(self.rd('r%d' % (4 + k))) for k in range(n)]
 
+    def rosym(self, e):
+        m = re.match(r'^\(int\)s_([0-9a-f]{8})$', e.s)
+        if m:
+            return int(m.group(1), 16)
+        if e.kind == 'k' and 0x08110000 <= e.off < 0x08180000:
+            return e.off
+        return None
+
+    def strcopy(self, i):
+        m = re.match(r'@(?:\((\d+),)?(r\d+)\)?$', self.body[i][2][0])
+        if not m or m.group(2) not in self.regs or self.rosym(self.regs[m.group(2)]) is None:
+            return None
+        src = self.rosym(self.regs[m.group(2)])
+        st = {'r14': ('d', 0)}
+        for r, e in self.regs.items():
+            if e.kind == 'frame':
+                st[r] = ('d', e.off)
+            elif self.rosym(e) == src:
+                st[r] = ('s', 0)
+        copies = []
+        j = i
+        while j < len(self.body):
+            ad, mn, ops, v = self.body[j]
+            if j > i and ad in self.labels:
+                break
+            mm = re.match(r'@(?:\((\d+),)?(r\d+)\)?$', ops[0]) if ops else None
+            md = re.match(r'@(?:\((\d+),)?(r\d+)\)?$', ops[1]) if len(ops) > 1 else None
+            if mn in ('mov.l', 'mov.w', 'mov.b') and mm and st.get(mm.group(2), ('',))[0] == 's':
+                st[ops[1]] = ('v', st[mm.group(2)][1] + int(mm.group(1) or 0), SIZES[mn[-1]])
+            elif mn in ('mov.l', 'mov.w', 'mov.b') and md and st.get(md.group(2), ('',))[0] == 'd' and \
+                    st.get(ops[0], ('',))[0] == 'v' and st[ops[0]][2] == SIZES[mn[-1]]:
+                copies.append((st[md.group(2)][1] + int(md.group(1) or 0), st[ops[0]][1], st[ops[0]][2]))
+                last = j + 1
+            elif mn == 'mov' and ops[0] in st and st[ops[0]][0] in 'sd':
+                st[ops[1]] = st[ops[0]]
+            elif mn == 'add' and ops[0].startswith('#') and ops[1] in st and st[ops[1]][0] in 'sd':
+                st[ops[1]] = (st[ops[1]][0], st[ops[1]][1] + int(ops[0][1:]))
+            else:
+                break
+            j += 1
+        if not copies:
+            return None
+        j = last
+        delta = copies[0][0] - copies[0][1]
+        n = max(c[1] + c[2] for c in copies)
+        cover = set()
+        for d_, s_, z in copies:
+            if d_ - s_ != delta:
+                return None
+            cover |= set(range(s_, s_ + z))
+        import funcheck
+        b = funcheck.binary('SSSProcess')
+        fo = b.off(src)
+        data = b.data[fo:fo + n]
+        if cover != set(range(n)) or len(copies) < 1 or not data.endswith(b'\0') or b'\0' in data[:-1] or \
+                any(c < 32 or c > 126 for c in data[:-1]) or delta < 0:
+            return None
+        txt = data[:-1].decode().replace('\\', '\\\\').replace('"', '\\"')
+        self.strinit[delta] = (n, txt)
+        self.rodata.append((src, n))
+        self.lines.append(('init', delta))
+        for r in list(self.regs):
+            if r != 'r14' and r in st:
+                self.regs.pop(r)
+                self.unread.discard(r)
+        return j
+
     def order(self, *es):
         return sorted(es, key=lambda e: e.n0 if self.opts.get('order0', True) else e.n)
 
@@ -334,6 +403,10 @@ class Lifter:
         self.rmin = None
         R = self.regs
         g = lambda r: self.val(self.rd(r))
+        if mn.startswith('mov.') and ops[0].startswith('@') and self.opts.get('strinit', True):
+            j = self.strcopy(i)
+            if j is not None:
+                return j
         if mn == 'mov' and ops[0].startswith('#'):
             self.setr(ops[1], num(int(ops[0][1:])))
         elif mn == 'mov' and ops[0] == 'r14':
@@ -378,6 +451,17 @@ class Lifter:
                 a_ = self.addr(ops[1], w)
                 self.setr(nx[2][1], E('(%s = %s)' % (self.field(w, a_), self.val(val))))
                 return i + 2
+            if nx and nx[1].startswith('mov.') and nx[2][0] == ops[0] and nx[2][1].startswith('@') and \
+                    not nx[2][1].startswith('@-') and nx[0] not in self.labels and self.opts.get('chain', True):
+                val = self.rd(ops[0])
+                a1 = self.addr(ops[1], w)
+                if a1.kind in ('frame', 'sum', 'v') and not (a1.kind == 'frame' and a1.off == self.retslot) and \
+                        not getattr(val, 'iscall', False):
+                    lhs = self.var(a1.off, w) if a1.kind == 'frame' else self.field(w, a1)
+                    self.store(nx[1][-1], self.addr(nx[2][1], nx[1][-1]), E('(%s = %s)' % (lhs, self.val(val))))
+                    return i + 2
+                self.store(w, a1, val)
+                return i + 1
             self.store(w, self.addr(ops[1], w), self.rd(ops[0]))
         elif mn == 'add' and ops[1] == 'r15' and ops[0].startswith('#-'):
             self.outargs = {}
@@ -834,6 +918,8 @@ class Lifter:
                 self.refs(it[1], acc)
             elif it[0] == 'switch':
                 self.refs(it[5], acc)
+            elif it[0] == 'block':
+                self.refs(it[1], acc)
         return acc
 
     def render(self, items, ind, used):
@@ -877,6 +963,13 @@ class Lifter:
                 out.append(p + 'return %s;' % it[1])
             elif k == 'cj':
                 out.append(p + 'if (%s) goto L%x;' % (it[1], it[3]))
+            elif k == 'init':
+                raise Skip('late init')
+            elif k == 'block':
+                out.append(p + '{')
+                out += [p + '    ' + d for d in self.inner]
+                out += self.render(it[1], ind + 1, used)
+                out.append(p + '}')
         fixed = []
         for k, l in enumerate(out):
             fixed.append(l)
@@ -913,11 +1006,27 @@ class Lifter:
 
     def emit(self):
         items = [l if isinstance(l, tuple) else ('s', l) for l in self.lines] + [('L', self.epi)]
+        self.topinit = set()
+        for it in items:
+            if it[0] != 'init':
+                break
+            self.topinit.add(it[1])
+        items = [it for it in items if not (it[0] == 'init' and it[1] in self.topinit)]
         items = self.switches(items)
         tree = self.build(items)
         tree = self.truthval(tree)
+        self.blockk = None
+        t = next((k for k, it in enumerate(tree) if it[0] == 'init'), None)
+        if t is not None:
+            n = t
+            while n < len(tree) and tree[n][0] == 'init':
+                self.topinit.add(tree[n][1])
+                n += 1
+            self.blockk = tree[t][1]
+            tree = tree[:t] + [('block', tree[n:])]
+        if 'init' in repr([x for x in tree if x[0] != 'block']) or ("('init'," in repr(tree[-1:]) and t is None):
+            raise Skip('late init')
         used = self.refs(tree, set())
-        lines = self.render(tree, 1, used)
         nparams = len(self.params)
         pslots = {k for r, k, w in self.params}
         decl = []
@@ -925,7 +1034,19 @@ class Lifter:
         top = self.frame
         if self.retslot is not None:
             self.notemp.add(self.retslot)
-        allk = sorted(set(offs) | self.addr_taken | self.notemp)
+        allk = sorted(set(offs) | self.addr_taken | self.notemp | self.topinit)
+        sbase = top + 8 + 4 * len(self.saved)
+        stack = [k for k in allk if k >= sbase]
+        allk = [k for k in allk if k < sbase]
+        sparams = []
+        if stack:
+            if len(self.params) != 4 or any((k - sbase) % 4 for k in stack):
+                raise Skip('stack params')
+            for k in range(sbase, max(stack) + 4, 4):
+                ws = self.slots.get(k, {'l'})
+                if len(ws) != 1:
+                    raise Skip('stack param type')
+                sparams.append('%s v%d' % (TYPES[list(ws)[0]], k))
         self.ptypes = {}
         cover = 0
         for r, k, w in self.params:
@@ -942,6 +1063,13 @@ class Lifter:
             if k in self.notemp:
                 cover = max(cover, k + 4)
                 continue
+            if k in self.topinit:
+                if k > (cover + 3) // 4 * 4 and self.opts.get('pad', True):
+                    decl += self.pads(cover, k)
+                n_, txt = self.strinit[k]
+                decl.append('char v%d[%d] = "%s";' % (k, n_, txt))
+                cover = k + n_
+                continue
             al = {1: 1, 2: 2}.get(SIZES[list(ws)[0]], 4) if len(ws) == 1 else 4
             c2 = (cover + al - 1) // al * al
             if k > c2 and self.opts.get('pad', True):
@@ -957,7 +1085,12 @@ class Lifter:
                 raise Skip('mixed slot %d' % k)
         if top > (cover + 3) // 4 * 4 and self.opts.get('pad', True):
             decl += self.pads(cover, top)
-        params = ', '.join('%s v%d' % (self.ptypes.get(k) or TYPES[w], k) for r, k, w in self.params) or 'void'
+        if self.blockk is not None:
+            kof = lambda d: int(re.search(r'\b(?:v|pad)(\d+)\b', d).group(1))
+            self.inner = [d for d in decl if kof(d) >= self.blockk]
+            decl = [d for d in decl if kof(d) < self.blockk]
+        lines = self.render(tree, 1, used)
+        params = ', '.join(['%s v%d' % (self.ptypes.get(k) or TYPES[w], k) for r, k, w in self.params] + sparams) or 'void'
         rt = 'void' if self.ret_void else 'int'
         name = 'FUN_%s' % self.a
         out = []
@@ -966,8 +1099,10 @@ class Lifter:
                 out.append('struct %s { char b[%d]; };' % (st, t))
                 continue
             out.append(('struct %s { char p[%d]; %s f; };' % (st, off, t)) if off else ('struct %s { %s f; };' % (st, t)))
+        text = '\n'.join(lines)
         for s in sorted(self.externs):
-            out.append('extern char %s[];' % s)
+            if s in text or any(s in d for d in decl):
+                out.append('extern char %s[];' % s)
         for f in sorted(self.funcs):
             if f != name:
                 out.append('%s %s();' % (self.rtypes.get(f, 'int'), f))
@@ -992,7 +1127,11 @@ def lift(a, work):
     first = None
     for k, opts in enumerate(VARIANTS):
         try:
-            src = Lifter(a, opts).run()
+            L = Lifter(a, opts)
+            src = L.run()
+            ro = L.rodata
+            if any(ro[k + 1][0] != (ro[k][0] + ro[k][1] + 3) & ~3 for k in range(len(ro) - 1)):
+                raise Skip('rodata gap')
         except Skip as e:
             if first is None:
                 return 'skip ' + str(e), None
@@ -1012,7 +1151,7 @@ def lift(a, work):
         else:
             dd, size, want, okl = x.get('FUN_' + a, (999, 0, 0, False))
             if dd == 0 and okl:
-                return 'ok', (src, size, want)
+                return 'ok', (src, size, want, ro[0][0] if ro else None)
             res = 'differ %d' % dd
         if first is None:
             first = res
@@ -1040,7 +1179,8 @@ def region(lo, hi, prefix, outdir, work, report):
             print('%s %s' % (a, res), file=sys.stderr)
     runs, cur = [], []
     for x in sorted(ok):
-        if cur and idx[x] == idx[cur[-1]] + 1 and ok[cur[-1]][1] == ok[cur[-1]][2]:
+        if cur and idx[x] == idx[cur[-1]] + 1 and ok[cur[-1]][1] == ok[cur[-1]][2] and ok[x][3] is None and \
+                ok[cur[-1]][3] is None:
             cur.append(x)
         else:
             if cur:
@@ -1060,7 +1200,7 @@ def region(lo, hi, prefix, outdir, work, report):
                 else:
                     body.append(l)
         last = run[-1]
-        src, size, want = ok[last]
+        src, size, want, ro = ok[last]
         fo = b.off(last) + size
         nopad = size + 2 == want and b.data[fo:fo + 2] == b'\0\0'
         text = '/* asmtree-cflags: -gcc=3.4 -O0%s */\n' % (' -nopad' if nopad else '')
@@ -1076,7 +1216,7 @@ def region(lo, hi, prefix, outdir, work, report):
         if os.path.exists(path):
             sys.exit('%s exists' % path)
         open(path, 'w').write(text)
-        print('%08x %s' % (run[0], path))
+        print('%08x %s%s' % (run[0], path, ' .rodata=%08x' % ro if ro else ''))
 
 
 def main():

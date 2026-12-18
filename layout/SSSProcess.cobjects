@@ -204,11 +204,13 @@
 080bac78 src/SSSProcess/srec/Srec_056.c
 080bb1f4 src/SSSProcess/srec/Srec_059.c
 080bb2fc src/SSSProcess/srec/Srec_061.c
+080bb49c src/SSSProcess/srec/Srec_062.c .rodata=08161584
 080bb648 src/SSSProcess/srec/Srec_063.c
 080bc34c src/SSSProcess/srec/Srec_066.c
 080bcdcc src/SSSProcess/srec/Srec_071.c
 080beca8 src/SSSProcess/srec/Srec_076.c
 080bf4ac src/SSSProcess/srec/Srec_080.c
+080bf508 src/SSSProcess/srec/init_string_lists.c .rodata=08161698
 080bf570 src/SSSProcess/srec/Srec_083.c
 080bf6dc src/SSSProcess/srec/Srec_085.c
 080bf708 src/SSSProcess/srec/Srec_086.c
@@ -217,6 +219,7 @@
 080bfa10 src/SSSProcess/srec/Srec_092.c
 080bfb9c src/SSSProcess/srec/Srec_094.c
 080bfd5c src/SSSProcess/srec/Srec_096.c
+080bfe90 src/SSSProcess/srec/Srec_GetEnrolledPatternList.c .rodata=08161714
 080bffb8 src/SSSProcess/srec/Srec_099.c
 080c032c src/SSSProcess/srec/Srec_106.c
 080c0ef4 src/SSSProcess/srec/Srec_111.c
