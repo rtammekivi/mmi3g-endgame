@@ -1056,6 +1056,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and leave the rest literal (MMI3GApplication `setDeviceIsReadyForPlayback`, 2 to 0). A `long long` field set to 0
   takes its own pair (`r1`/`r2`); the `int` zero stores beside it sharing a third register are one
   `register int z __asm__("r3") = 0;` stored by all of them, then sweep the store order (`onMediumRemoved`).
+- **Generated constructors: retry the store order before anything else**: a branch-free constructor lifted in asm
+  order often differs only in a run of field stores between two calls, where the scheduler moved one store past
+  its neighbour (MMI3GApplication view constructors: asm order 20, 16, 0xe8, 24, 28, source order 16, 20, 0xe8,
+  24, 28). Trying every single adjacent swap of the run is cheap and finds most of them; a far vptr store indexed
+  through `r0` that the laundered offset does not give comes from `register int k __asm__("r0") = off;` declared
+  at the top of the function (`tools/genctorexpr.py` tries both).
 - **A store at `+128` as `mov.w #128,r0; mov.l r1,@(r0,r8)`** where ours folds it into `add #124` and `@(4,rN)` with
   its neighbours: index through a laundered offset, `int k = 128; __asm__("" : "+r"(k)); *(char **)((char *)self +
   k) = vtbl;` (a `register int k __asm__("r0")` also gives the indexed store but moves `this` to another register).
