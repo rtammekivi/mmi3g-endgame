@@ -1,0 +1,18 @@
+//@family 08cead2c
+//@head -fomit-frame-pointer
+extern char vt@@A@@[] __asm__("@@P0@@");
+int f@@A@@(int a, char **pp, char **out, int *err) __asm__("FUN_@@A@@");
+int f@@A@@(int a, char **pp, char **out, int *err)
+{
+    char *p = *pp;
+    char *t = 0;
+    if (p) {
+        *(int *)(p + 4) = a;
+        *(char **)p = vt@@A@@;
+        t = p;
+    }
+    *out = t;
+    *pp += 8;
+    *err = 0;
+    return 1;
+}
