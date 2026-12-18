@@ -211,14 +211,15 @@ generated from the firmware file.
   queue functions called `Add` and `Remove` were each other's: the table's `Add` (`0x37a10`) allocates the node,
   `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` calls it through a `void` function pointer
   cast (`bsrf r0`); `vgiQueueRemove` uses its `int` result (`bsrf r1`).
-- `fontface.c` (`0x6dd4`-`0x709c`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
+- `fontface.c` (`0x6dd4`-`0x7124`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
   `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
-  scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 5 lines
-  with an `unsigned short` helper and `p` pinned to `r1`, the last rounding pinned to `r3`; the original ends `extu.w r3,r2` where ours uses `r1`; the original keeps `b` in `r1` (`mov r3,r1; add #64,r1`, then `r2 = b[11]; r1 = b[13]`),
-  ours in `r2`. `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
+  scaler's `int` array at `face + 0x42c`). `hgFontGetMaxGlyph` (to `0x7124`) rounds through an `unsigned short` copy of the helper, with the row pointer and
+  the second result pinned to `r1`/`r2` and the last rounding's `i` to `r3` (a second helper). `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
   accessors, free-run list helpers and lookup. `hgHeapRehash` (`0x40d0c`) stays asm: the original copies the bucket
   base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
-  address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. The
+  address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. Retried:
+  a loop pointer `p` with `HGHeapNode *n = p;` in the body gives the original's per-node copy (`mov r7,r6`) and its
+  hoists, `t = h->buckets` after the `memset` still leaves `h` and the base swapped (`r9`/`r8`) and no `mov r9,r4`. The
   key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
 - The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
