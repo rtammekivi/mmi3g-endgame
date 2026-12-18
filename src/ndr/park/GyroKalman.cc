@@ -732,3 +732,22 @@ void GyroKalman::Print()
     mBiasKalman.Print();
     senTrace(senTracer(), 2, "Standstills %d/%d", m37c, m380);
 }
+
+void GyroKalman::CheckGScale()
+{
+    CWScaleCalib *c = &mWCalib;
+    float *init = &c->mVar;
+    if (fabsf(m39c - *init) > c->mSigma && (mReset & 1) == 0) {
+        if (c->mQuality > 2) {
+            mReset |= 1;
+            senTrace(senTracer(), 3, "Request Kalman Reset (GScale): scale=%e init=%e range=%e", m39c, *init,
+                     c->mSigma);
+        } else {
+            senTrace(senTracer(), 3, "Clear Initial Kalman Data: scale=%e init=%e range=%e quality:%d", m39c,
+                     *init, c->mSigma, c->mQuality);
+            c->Init();
+            mBiasKalman.Reset();
+            mBiasReset = 1;
+        }
+    }
+}
