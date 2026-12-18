@@ -309,7 +309,21 @@ class Lifter:
             return
         raise Bail()
 
-    def source(self, name, ret):
+    def swapped(self):
+        st = self.stmts
+        for i in range(len(st) - 1):
+            if all(x not in self.callinfo and x not in self.temps for x in st[i:i + 2]):
+                yield st[:i] + [st[i + 1], st[i]] + st[i + 2:]
+
+    def source(self, name, ret, stmts=None):
+        if stmts is not None:
+            keep = self.stmts
+            self.stmts = stmts
+            try:
+                return self.source(name, ret)
+            finally:
+                self.stmts = keep
+
         def expr(s):
             if s in self.callinfo:
                 return " ".join([self.callinfo[s][1]] + self.callinfo[s][2])
@@ -417,7 +431,15 @@ def main():
     ap.add_argument("--c", metavar="FLAGS", help="emit C (.c, no wrapper) and compile with these flags and --cc")
     ap.add_argument("--gcc", default="2.95", help="-gcc= value written to the output header")
     ap.add_argument("--range", default="0-ffffffff", help="lo-hi hex address range of candidates")
+    ap.add_argument("--swaps", action="store_true", help="also try every adjacent pair of stores swapped")
+    ap.add_argument("--extra", default="", help="flags added to every variant")
+    ap.add_argument("--only", help="file of names to lift (default: all)")
+    ap.add_argument("--prefix", action="store_true", help="accept code that matches the start of the section, as clscheck.py")
     args = ap.parse_args()
+    if args.extra:
+        for k in VARIANTS:
+            VARIANTS[k] += " " + args.extra
+    only = set(open(args.only).read().split()) if args.only else None
     lo, hi = (int(x, 16) for x in args.range.split("-"))
     if args.nodelay:
         use_nodelay()
@@ -434,7 +456,7 @@ def main():
             continue
         for f in sorted(os.listdir(d)):
             for name, base, ins, data, pool in functions(os.path.join(d, f)):
-                if name in skip or not (lo <= int(name[4:], 16) < hi):
+                if name in skip or not (lo <= int(name[4:], 16) < hi) or only is not None and name not in only:
                     continue
                 try:
                     lf = Lifter(ins, base, data, pool)
@@ -443,11 +465,17 @@ def main():
                     continue
                 srcs = [lf.source(name, r0)] if r0 is not None else []
                 srcs.append(lf.source(name, None))
+                if args.swaps:
+                    for st in lf.swapped():
+                        if r0 is not None:
+                            srcs.append(lf.source(name, r0, st))
+                        srcs.append(lf.source(name, None, st))
                 cands[name] = (data, srcs, "calls" if lf.calls else "fields")
     found = {}
     misses = {}
     with tempfile.TemporaryDirectory() as tmp:
-        for suffix, v in [(x, y) for x in VARIANTS for y in range(2)]:
+        nv = max([len(c[1]) for c in cands.values()] or [0])
+        for suffix, v in [(x, y) for x in VARIANTS for y in range(nv)]:
             todo = [(n, c) for n, c in cands.items() if n not in found and len(c[1]) > v]
             for k in range(0, len(todo), 4000):
                 chunk = todo[k:k + 4000]
@@ -470,7 +498,8 @@ def main():
                 subprocess.run([args.asm_bin, "-little", "--isa=sh4", "-o", o, s], check=True)
                 got = sections(o, args.objdump)
                 for n, c in chunk:
-                    if same(got.get(n), c[0]):
+                    g = got.get(n)
+                    if same(g, c[0]) or args.prefix and g and c[0].startswith(g):
                         found[n] = (c[2] + suffix, c[1][v])
                     elif v == 0 and not suffix:
                         misses[n] = (c[1][0], got.get(n), c[0])

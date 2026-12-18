@@ -428,12 +428,17 @@ def main():
     ap.add_argument("--c", metavar="FLAGS", help="emit C (.c, no wrapper) and compile with these flags and --cc")
     ap.add_argument("--gcc", default="2.95", help="-gcc= value written to the output header")
     ap.add_argument("--range", default="0-ffffffff", help="lo-hi hex address range of candidates")
+    ap.add_argument("--extra", default="", help="flags added to every variant")
+    ap.add_argument("--prefix", action="store_true", help="accept code that matches the start of the section, as clscheck.py")
     args = ap.parse_args()
     lo, hi = (int(x, 16) for x in args.range.split("-"))
     if args.nodelay:
         use_nodelay()
     if args.c:
         use_c(args.gcc, args.c)
+    if args.extra:
+        for k in VARIANTS:
+            VARIANTS[k] += " " + args.extra
     skip = set(open(args.exclude).read().split()) if args.exclude else set()
     for f in os.listdir(args.outdir):
         if f.endswith((".cc", ".c")):
@@ -479,7 +484,8 @@ def main():
                 subprocess.run([args.asm_bin, "-little", "--isa=sh4", "-o", o, s], check=True)
                 got = sections(o, args.objdump)
                 for n, c in chunk:
-                    if same(got.get(n), c[0]):
+                    g = got.get(n)
+                    if same(g, c[0]) or args.prefix and g and c[0].startswith(g):
                         found[n] = ("goto" + suffix, c[1][v])
                     elif v == 0 and not suffix:
                         misses[n] = (c[1][0], got.get(n), c[0])

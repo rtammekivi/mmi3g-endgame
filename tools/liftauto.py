@@ -96,7 +96,9 @@ for seg in sorted(os.listdir(ASM)):
             cands[name] = (data, variants)
 
 FL = {'': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing',
-      '_nosib': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls'}
+      '_nosib': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls',
+      '_fp': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-omit-frame-pointer',
+      '_nosib_fp': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls -fno-omit-frame-pointer'}
 found = {}
 with tempfile.TemporaryDirectory() as tmp:
     for suffix in FL:

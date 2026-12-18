@@ -43,7 +43,4 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   `fread` into a 256-byte buffer, `break` on 0, the buffer's `CHBStream` base `write(data, n) != n` traced as an
   error, `fclose`): the code is the same but the firmware also saves `r12`, which nothing uses. A `char *p = data`
   pointer, `n` outside the loop, `while`/`> 0` forms and a `written` local do not add it.
-- `FUN_0805139c`, `FUN_080516ec`: their MMI3GApplication lifted twins match, but both call code at `0x08050e20` that
-  sits inside `FUN_08050ddc`'s literal pool; once their asm goes, `d_08050e20` has no unit and linkasm fails. They
-  wait for `FUN_08050ddc` and the hidden function in C.
 - `FUN_08049010`: the lifted twin's body list has stray extra ranges; the port diffs throughout.
