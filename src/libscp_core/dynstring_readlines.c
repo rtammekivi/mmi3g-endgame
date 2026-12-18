@@ -6,6 +6,8 @@ int dynstring_append(void *ds, const char *format, ...);
 int StarRec_IoLineGet(void *io, char *buf, int size);
 int sDynString_ReadLines(void *io, void *ds) __asm__("FUN_0000dad4");
 
+const char stringFormat[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "%s";
+
 int sDynString_ReadLines(void *io, void *ds)
 {
     int ret = 2;
@@ -24,7 +26,7 @@ int sDynString_ReadLines(void *io, void *ds)
                         break;
                     }
                 }
-                if (dynstring_append(ds, "%s", buf) != 0) {
+                if (dynstring_append(ds, stringFormat, buf) != 0) {
                     ret = 10;
                 }
             } while (ret == 6);
