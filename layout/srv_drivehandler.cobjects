@@ -64,3 +64,4 @@ split src/srv_drivehandler/hb/staticInitGuards.cc
 split src/srv_drivehandler/memberDtors.cc
 split src/srv_drivehandler/liftedCalls.cc
 split src/srv_drivehandler/liftedCallsNosib.cc
+split src/srv_drivehandler/hb/CHBSortedList.cc

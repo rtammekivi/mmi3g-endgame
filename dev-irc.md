@@ -20,8 +20,9 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
   `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode`
   (log vtable slot 0) is still asm; `0804e550`-`0804e8a0` in the bodies held an `add` pair and two of them. A unit
   that sees a derived entry's `operator=` inline calls the base one (`E0804801c` in `GIrcLogs.cc`).
-- The entries' own `read`/`write` (a base call plus a sum of per-field stream calls) are in
-  `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The entry constructors and destructors are in
+- The entries' `read`/`write`/`operator=` (a base call plus per-field stream calls or copies) are in
+  `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The stream
+  primitives they call are in `GIrcStream.cc`. The entry constructors and destructors are in
   `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`, whose members are other classes not yet typed.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
 

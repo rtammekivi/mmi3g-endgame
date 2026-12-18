@@ -1631,6 +1631,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
   `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
   `GIrcLogEntryStreams.cc`).
+- **A zero stored to a local from the register that later holds the result** (`mov #0,r9; mov.l r9,@r14`, then
+  `mov r0,r9` after the first call): the result is initialised, `int n = 0; unsigned char b[4] = { 0, 0, 0, 0 };`,
+  and cse reuses its zero (dev-irc `CGIrcLogEntry::read`).
+- **A counter kept as `extu.w` of `size - 1` in another register** where ours decrements the argument register in
+  place and allocates the loop registers in another order: the parameter is the `unsigned short` counter itself
+  (`size--;` before the loop), not an `int` copied into a local (dev-irc `GIrcStream.cc` `readString`).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
@@ -4891,6 +4897,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
   `throw()` `operator new`. Case bodies after a `braf` table are dumped as `.long` in `asm/seg0`: disassemble the
   firmware range instead.
+- **`tools/liftauto.py` on a whole binary**: run it on every remaining `FUN_` of a ndr-layout binary's asm tree
+  (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
+  a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
+  differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **HB sorted lists** (`CHBSortedList<T, C>`: `hbLowerBound`, `find`, `indexOf`, `insert`; `CHBMap::indexOfKey` building
+  a `T(key, 0)` temporary) port from MMI3GApplication's `bt/CBTSortedList.cc`. A `find` without the `CHBCompare`
+  copy constructor call (still `add #-4,r15` for the local) is a comparator without a declared copy constructor;
+  `m_compare`'s offset is `sizeof(T) + 16` (srv_drivehandler `hb/CHBSortedList.cc`).
 - **A stack-argument `add #-4,r15` before an earlier call**: that call is evaluated inside the argument list of the
   later one (`f(a, b, g(x), c, d)`, its result a `const int &` temporary); written as a local first, the stack
   adjustment follows it (MMI3GApplication `087e7f28`).

@@ -13,3 +13,4 @@ split src/dev-irc/smallFunctions.cc
 split src/dev-irc/smallCalls.cc
 split src/dev-irc/ctorsDtors.cc
 split src/dev-irc/irc/GIrcLogEntryStreams.cc
+split src/dev-irc/irc/GIrcStream.cc
