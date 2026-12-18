@@ -187,3 +187,93 @@ int W080498b0::writeAll(const char *p, unsigned int n)
     } while ((done < n) & (r != 0));
     return done == n;
 }
+
+extern "C" {
+int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
+int ClockTime(int id, const unsigned long long *nsec, unsigned long long *old);
+int *__get_errno_ptr();
+}
+
+int hbTimeoutAt(unsigned long long deadline, int flags) __asm__("FUN_08046a38");
+
+int hbTimeoutAt(unsigned long long deadline, int flags)
+{
+    int r;
+    do
+        r = TimerTimeout(2, flags, 0, &deadline, 0);
+    while (r == -1 && *__get_errno_ptr() == 4);
+    return r != -1;
+}
+
+unsigned long long hbClockGet(int id) __asm__("FUN_08046a90");
+
+unsigned long long hbClockGet(int id)
+{
+    unsigned long long t = 0;
+    int failed = ClockTime(id, 0, &t) == -1;
+    if (t == 0)
+        t++;
+    if (failed)
+        return 0;
+    return t;
+}
+
+extern "C" {
+void *memset(void *p, int c, unsigned int n);
+unsigned short htons(unsigned short v);
+unsigned int inet_addr(const char *s);
+int setsockopt(int s, int level, int name, const void *val, int len);
+int bind(int s, const void *addr, int len);
+int pthread_mutexattr_init(void *attr);
+int pthread_mutexattr_setrecursive(void *attr, int r);
+int pthread_mutexattr_setpshared(void *attr, int s);
+int pthread_mutex_init(void *m, const void *attr);
+int pthread_mutex_lock(void *m);
+int pthread_mutexattr_destroy(void *attr);
+}
+
+struct C0804ca68 {
+    int family;
+    int port;
+    const char *addr;
+};
+
+struct A0804ca68 {
+    unsigned char len;
+    unsigned char family;
+    unsigned short port;
+    unsigned short addr[2];
+    char zero[8];
+};
+
+void fillAddress(const C0804ca68 *c, A0804ca68 *a) __asm__("FUN_0804ca68");
+
+int bindReuse(int fd, const C0804ca68 *c) __asm__("FUN_0804cb8c");
+
+int bindReuse(int fd, const C0804ca68 *c)
+{
+    A0804ca68 a;
+    int on = 1;
+    setsockopt(fd, 0xffff, 4, &on, 4);
+    fillAddress(c, &a);
+    return bind(fd, &a, 16) != -1;
+}
+
+void initMutex(void *m, int unlocked, int shared) __asm__("FUN_0804cea8");
+
+void initMutex(void *m, int unlocked, int shared)
+{
+    char attr[32];
+    pthread_mutexattr_init(attr);
+    pthread_mutexattr_setrecursive(attr, 2);
+    int f;
+    if (shared != 0)
+        f = 1;
+    else
+        f = 0;
+    pthread_mutexattr_setpshared(attr, f);
+    pthread_mutex_init(m, attr);
+    if (unlocked == 0)
+        pthread_mutex_lock(m);
+    pthread_mutexattr_destroy(attr);
+}

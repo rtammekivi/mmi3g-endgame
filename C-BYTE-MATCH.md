@@ -5332,6 +5332,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   inside `if (count > 0)` with `i = -1` before; a `for` with the test in its header hoists the loads
   (`CHBList::indexOf`, dev-mv2trace `hb/hbListFindInst.cc`). Which side of `cmp/eq` gets which register follows the
   `==` operand order; load order follows a local taken first (`short a = m_id; return o.m_id == a;`).
+- **Two arms ending in the same tail call where only the `mov rN,r1`/epilogue/`jmp` is shared**, in a unit built
+  with `-fno-crossjumping`: that function was built without the flag (`if (b) return f(fd, 4, f(fd, 3, 0) & ~m);
+  else return f(fd, 4, f(fd, 3, 0) | m);`, dev-mv2trace `setBlocking.cc`).
+- **A call to an empty member the firmware keeps** where ours inlines it (same-TU definition, even through a
+  devirtualised `m.q2()`): call it by its `FUN_` name from a plain declaration.
+- **A byte loaded straight into `r0` and `xor`ed with the running value there** (`mov.b @r4+,r0; xor r2,r0`) where
+  ours loads into another register and copies the value into `r0`: the buffer is `const char *` and the byte comes
+  first (`table[(*p++ ^ c) & 0xff]`, dev-mv2trace crc32).
 - **A 64-bit product the firmware builds with the generic doubleword multiply instead of a widening one**: multiply by
   a local, `unsigned long long scale = 1000000; t = ms * scale;`; the literal folds to a widening multiply.
 
