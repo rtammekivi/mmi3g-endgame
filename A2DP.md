@@ -122,7 +122,9 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   Before `nv_dev_slot` stops or closes a `BT@` demuxer (`type == 40`), `nv_bt_src_stop_begin` marks the reader
   stopping and sends devctl `0x5fc` directly on the reader's own fd (`0x5fd` on start), which marks only that reader
   OCB stopped and replies 0 bytes to its parked read without sending AVRCP/AA commands (`iom_dbg.txt` `bt src stop
-  read`). `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
+  read`). `wms_bt_rate` returns -2 when the device node is gone (`open` fails with `ENOENT`: MediaRm without the
+  A2DP link, `/dev/aad/player` without a session) and `nv_track_prepare` waits its 15 s on io-media's dispatch thread
+  only while the device is there but not ready (-1 not connected, 0 no format yet). `aad`'s `/dev/aad/player` (`src/aad/player.c`) implements the same `0x5fc`/`0x5fd`
   per-OCB stop/start and keeps `d.ended` across unrelated `open()` calls.
 - The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
   `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be

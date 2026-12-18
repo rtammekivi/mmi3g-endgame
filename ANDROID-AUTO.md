@@ -1505,9 +1505,10 @@ The pieces:
   MediaRm left 4, 8 and 32 set for good).
   `aad`'s GPS thread
   read on without a wait when the device returned 0 bytes; it now closes and opens again after the retry time.
-  Left as they are: adblink's `bulk` takes a completion flag set by a late callback of an aborted transfer as its
-  own and then polls the transfer's state without waiting until it completes or `timeout_ms` is counted down
-  (priority 11, ends by itself, changing it costs every transfer a wait if callbacks come before the state).
+  `adblink` (`src/adblink/main.c`) tracks per-pipe transfer ownership and `io_pending`, waits on a monotonic condition
+  variable instead of polling `usbd_urb_status`, wakes waiters on USB removal and session end, aborts in-flight URBs
+  and waits for their callbacks before freeing or closing pipes (with a short `EBUSY` retry on close/detach), matching
+  `src/aad/usb.c`.
 - Stall recorder, with the trail switch only: `aad` (`stall.c`) runs a thread at its own priority that counts
   every 500 ms and one at priority 40 that looks at the count every second. When the count stands for 4 s it reads
   every thread's CPU time from `/proc/<pid>/as` (`DCMD_PROC_TIDSTATUS`), again 1 s later, and appends the ten

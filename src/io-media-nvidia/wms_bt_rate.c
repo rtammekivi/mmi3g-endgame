@@ -38,6 +38,7 @@ char *strdup(const char *s);
 char *str_rchr(const char *s, int c) __asm__("FUN_08062de0");
 int open(const char *path, int flags, ...);
 int devctl(int fd, int dcmd, void *data, int size, int *info);
+int *__get_errno_ptr(void);
 int close(int fd);
 void free(void *p);
 
@@ -87,6 +88,8 @@ int wms_bt_rate(const char *url, int *mode)
                 }
             }
             close(fd);
+        } else if (*__get_errno_ptr() == 2) {
+            rate = -2;
         }
         free(dev);
     }

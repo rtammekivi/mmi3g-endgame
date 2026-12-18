@@ -172,7 +172,7 @@ int nv_track_prepare(struct nv_track *t, int x)
     conf.uid = t->pos.uid;
     if (t->src->state == 2) {
         retries = 15;
-        while (--retries != -1 && (rate = wms_bt_rate(t->a.next_path, &mode)) <= 0)
+        while (--retries != -1 && ((rate = wms_bt_rate(t->a.next_path, &mode)) == 0 || rate == -1))
             sleep(1);
         if (rate <= 0)
             return 0x40001;
