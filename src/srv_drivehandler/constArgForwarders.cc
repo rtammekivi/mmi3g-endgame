@@ -300,3 +300,132 @@ int call080718b4(void *p)
 {
     return target080718b4(p, 0);
 }
+
+extern char obj08047a70[] __asm__("d_08080310");
+int target08047a70(void *obj, int x) __asm__("FUN_0804ec74");
+int call08047a70(int x) __asm__("FUN_08047a70");
+
+int call08047a70(int x)
+{
+    return target08047a70(obj08047a70, x);
+}
+
+extern char obj0805b94c[] __asm__("d_08080750");
+int target0805b94c(void *obj, int x) __asm__("FUN_0804ec74");
+int call0805b94c(int x) __asm__("FUN_0805b94c");
+
+int call0805b94c(int x)
+{
+    return target0805b94c(obj0805b94c, x);
+}
+
+extern char obj0805bd44[] __asm__("d_08080760");
+int target0805bd44(void *obj, int x) __asm__("FUN_0804ec74");
+int call0805bd44(int x) __asm__("FUN_0805bd44");
+
+int call0805bd44(int x)
+{
+    return target0805bd44(obj0805bd44, x);
+}
+
+extern char obj0805efe0[] __asm__("d_080807e8");
+int target0805efe0(void *obj, int x) __asm__("FUN_0804ec74");
+int call0805efe0(int x) __asm__("FUN_0805efe0");
+
+int call0805efe0(int x)
+{
+    return target0805efe0(obj0805efe0, x);
+}
+
+extern char obj08060db0[] __asm__("d_08080a68");
+int target08060db0(void *obj, int x) __asm__("FUN_0804ec74");
+int call08060db0(int x) __asm__("FUN_08060db0");
+
+int call08060db0(int x)
+{
+    return target08060db0(obj08060db0, x);
+}
+
+extern char obj08060dcc[] __asm__("d_08080a5c");
+int target08060dcc(void *obj, int x) __asm__("FUN_0804ec74");
+int call08060dcc(int x) __asm__("FUN_08060dcc");
+
+int call08060dcc(int x)
+{
+    return target08060dcc(obj08060dcc, x);
+}
+
+extern char obj08073410[] __asm__("d_08080d4c");
+int target08073410(void *obj, int x) __asm__("FUN_0804ec74");
+int call08073410(int x) __asm__("FUN_08073410");
+
+int call08073410(int x)
+{
+    return target08073410(obj08073410, x);
+}
+
+extern char obj08047aa8[] __asm__("d_08080310");
+void *target08047aa8(void *p, void *q) __asm__("FUN_0804e740");
+void *call08047aa8(void *p, void *q) __asm__("FUN_08047aa8");
+
+void *call08047aa8(void *p, void *q)
+{
+    if (q == obj08047aa8)
+        return p;
+    return target08047aa8(p, q);
+}
+
+extern char obj0804c148[] __asm__("d_080804f4");
+void *target0804c148(void *p, void *q) __asm__("FUN_0804e740");
+void *call0804c148(void *p, void *q) __asm__("FUN_0804c148");
+
+void *call0804c148(void *p, void *q)
+{
+    if (q == obj0804c148)
+        return p;
+    return target0804c148(p, q);
+}
+
+extern char obj0804c6a4[] __asm__("d_08080500");
+void *target0804c6a4(void *p, void *q) __asm__("FUN_0804e740");
+void *call0804c6a4(void *p, void *q) __asm__("FUN_0804c6a4");
+
+void *call0804c6a4(void *p, void *q)
+{
+    if (q == obj0804c6a4)
+        return p;
+    return target0804c6a4(p, q);
+}
+
+extern char obj0805b984[] __asm__("d_08080750");
+void *target0805b984(void *p, void *q) __asm__("FUN_0804e740");
+void *call0805b984(void *p, void *q) __asm__("FUN_0805b984");
+
+void *call0805b984(void *p, void *q)
+{
+    if (q == obj0805b984)
+        return p;
+    return target0805b984(p, q);
+}
+
+extern char obj0805bd7c[] __asm__("d_08080760");
+void *target0805bd7c(void *p, void *q) __asm__("FUN_0804e740");
+void *call0805bd7c(void *p, void *q) __asm__("FUN_0805bd7c");
+
+void *call0805bd7c(void *p, void *q)
+{
+    if (q == obj0805bd7c)
+        return p;
+    return target0805bd7c(p, q);
+}
+
+extern char obj0805f018[] __asm__("d_080807e8");
+void *target0805f018(void *p, void *q) __asm__("FUN_0804e740");
+void *call0805f018(void *p, void *q) __asm__("FUN_0805f018");
+
+void *call0805f018(void *p, void *q)
+{
+    if (q == obj0805f018)
+        return p;
+    return target0805f018(p, q);
+}
