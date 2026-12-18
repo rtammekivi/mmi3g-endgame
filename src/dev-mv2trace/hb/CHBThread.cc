@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZN12CHBSemaphoreC1Eii=0x08046574 */
 
 struct sync_t {
     int count;
@@ -22,6 +23,7 @@ int SyncMutexUnlock_r(sync_t *sync);
 int pthread_mutex_lock(sync_t *mutex);
 int pthread_mutex_unlock(sync_t *mutex);
 int pthread_cond_signal(pthread_cond_t *cond);
+void *hbCopy(void *d, const void *s, unsigned n) __asm__("memcpy");
 }
 
 static __inline__ unsigned __attribute__((__unused__))
@@ -82,6 +84,7 @@ private:
 
 class CHBSemaphore {
 public:
+    CHBSemaphore(int initial, int max);
     void post() __asm__("FUN_080469a4");
 
 private:
@@ -118,4 +121,18 @@ void CHBSemaphore::post()
             signal = 0;
         }
     }
+}
+
+extern const char hbSemaphoreDefault[32] __asm__("d_0804e914");
+void hbSemaphoreInit(CHBSemaphore *s, int shared, int initial, int max) __asm__("FUN_080466d4");
+
+CHBSemaphore::CHBSemaphore(int initial, int max)
+{
+    hbCopy(this, hbSemaphoreDefault, 32);
+    int f;
+    if (initial != 0)
+        f = 1;
+    else
+        f = 0;
+    hbSemaphoreInit(this, f, 1, max);
 }
