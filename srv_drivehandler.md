@@ -43,3 +43,7 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   in the prologue and `this + 64` into `r7` only before the branch; ours hoists `this + 64` into `r11` and `&cfg.mode`
   into `r12` (one more saved register). A `const unsigned char &` for the mode and a pointer local for the second
   retry count change nothing.
+- `FUN_08060908` (`CPTracePersistence::read`: `m_size = 0`, `sprintf` the path, `fopen "rb"`, a `for (;;)` loop of
+  `fread` into a 256-byte buffer, `break` on 0, the buffer's `CHBStream` base `write(data, n) != n` traced as an
+  error, `fclose`): the code is the same but the firmware also saves `r12`, which nothing uses. A `char *p = data`
+  pointer, `n` outside the loop, `while`/`> 0` forms and a `written` local do not add it.
