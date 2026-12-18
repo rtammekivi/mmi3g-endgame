@@ -5214,6 +5214,9 @@ and its choices say what the source was.
   their functions, not functions emitted late; a matched object keeps them out with `-linkonce=` when they are in
   another object. Deferred inline functions come out at the end of the file in the order they were deferred (an
   implicit destructor when first used), each followed by its thunks.
+- In a split build, a family of linkonce constructors and destructors scattered over many units comes from one source
+  of out-of-line `X::X() {}` / `X::~X() {}` mapped by name: where both identical copies survive, the one a derived
+  class calls is C2/D2. A virtual declared and left undefined as the first in each class keeps the vtables out.
 - To emit a class's implicit D1/D0 with nothing else, make every virtual inline (no key function) and explicitly
   instantiate a template that constructs it in place (`template <int N> void mk(void *p) { new (p) X; } template
   void mk<0>(void *);`): the constructor, vtable and `mk` are linkonce and `-linkonce=<D1>,<D0>` keeps only the
