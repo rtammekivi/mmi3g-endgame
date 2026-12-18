@@ -1,0 +1,19 @@
+//@family 08dfd1c0
+//@head -fno-omit-frame-pointer
+extern char va@@A@@[] __asm__("@@P2@@");
+extern char vb@@A@@[] __asm__("@@P3@@");
+void s1@@A@@(char *) __asm__("@@P4@@");
+void s2@@A@@(char *) __asm__("@@P5@@");
+void base@@A@@(char *) __asm__("@@P6@@");
+void del@@A@@(char *) __asm__("@@P7@@");
+void d@@A@@(char *self) __asm__("FUN_@@A@@");
+void d@@A@@(char *self)
+{
+    *(char **)self = va@@A@@;
+    register int k __asm__("r0") = @@H5@@;
+    *(char **)(self + k) = vb@@A@@;
+    s1@@A@@(self + @@H9@@);
+    s2@@A@@(self + @@H14@@);
+    base@@A@@(self);
+    del@@A@@(self);
+}

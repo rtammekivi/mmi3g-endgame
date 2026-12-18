@@ -1,0 +1,20 @@
+//@family 0818c118
+//@head -fno-omit-frame-pointer
+//@shared-begin
+char *castObj(char *, int, int, int, char **) __asm__("FUN_08c65998");
+int flagTest(char *, int) __asm__("FUN_0809b520");
+void flagSet(char *, int) __asm__("FUN_0809b566");
+//@shared-end
+int f@@A@@(char *self, int a, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int c)
+{
+    int r = 0;
+    char *v = (char *)r;
+    char *o = castObj(self, a, @@I12@@, @@I1@@, &v);
+    if (o && v) {
+        r = (*(int (**)(char *, int))(*(char **)o + @@I25 + I26@@))(o, c);
+        if (!flagTest(v + @@H24@@, @@I32@@) && r)
+            flagSet(v + @@H24@@, @@I32@@);
+    }
+    return r;
+}

@@ -1,0 +1,16 @@
+//@family 08df6728
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern char va@@A@@[] __asm__("@@P2@@");
+extern char vb@@A@@[] __asm__("@@P3@@");
+void sub@@A@@(char *) __asm__("@@P4@@");
+void base@@A@@(char *) __asm__("@@P5@@");
+void d@@A@@(char *self) __asm__("FUN_@@A@@");
+void d@@A@@(char *self)
+{
+    *(char **)self = va@@A@@;
+    register int k __asm__("r0") = @@H6@@;
+    *(char **)(self + k) = vb@@A@@;
+    sub@@A@@(self + @@H12@@);
+    sub@@A@@(self + @@H15@@);
+    base@@A@@(self);
+}

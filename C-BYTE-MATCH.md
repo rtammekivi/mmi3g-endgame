@@ -1355,6 +1355,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst #0,r0` on a computed value**: `cmp/eq; subc rX,rX; not rX,rX; mov rX,r0; tst #0,r0; bt` is `if (v & m)` where `m` is assigned once, `m = 0`, on a path to the test but uninitialized on another (`int m;`, set inside an earlier `if`). Live at entry, combine cannot fold it; local-alloc gives it a REG_EQUIV constant and reload substitutes `#0`. With `int m = 0;` combine folds the test away, with `m = 0` after the test flow deletes the store and `m` is a stack load. The `subc; not` value is `f() == 2 ? 0 : -1` (bt_onStackEvent draft).
 - **`cmp/eq #1; movt; add #-1` as a status**: an `if (f() != 1) return -1; return 0;` tail (GCC 3.4 `-Os`, libtools's
   uio header writers); `f() == 1 ? 0 : -1`, `!= 1 ? -1 : 0`, `(f() == 1) - 1` and `-(f() != 1)` give `subc; not`.
+- **`!(f & 1)` against `(f & 1) == 0`** (GCC 3.4, `unsigned char f`): in an early-`return` chain `if ((f & 1) == 0)
+  return 2;` becomes `xor #1; and #1; tst; bf`, `if (!(f & 1))` keeps `and #1; tst; bt` (libtools
+  `UC_NORMSUPPORT_LNOC`). `tst; movt; add #1` for a 1/2 value is `v = (f & 64) ? 1 : 2;`; `!(f & 64) + 1` gives
+  `subc; not; add #2` (`UC_LetterNumberOther`).
+- **A length copy after the branch, not in its slot**: `bf L; ...; L: mov.l @(20,r9),r4; mov r0,r8; ...; add #8,r8`
+  (the call result copied after the next load) is `n = strlen(s); if (n == 0) {...} len = n + 8;` with a second
+  variable; `len += 8` on the same one hoists the copy into a `bf.s` slot (libtools `FUN_0001df24`).
 - **Constant loop test, `mov #1,rX; tst rX,rX; bf top`**: a back edge testing a rematerialised 1, with the loop's success path jumping straight to the exit, is `int failed = 1; while (failed) { ...; if (ok) { ...; failed = 0; } else ...; }`. Jump threading sends the `failed = 0` path to the exit, flow deletes that store, and the one set left gives `failed` a REG_EQUIV 1 that reload loads at the test. A flag set only to 1 (before or in the loop), `while (1)` and `break` forms get folded by gcse cprop or cse to a plain `bra` (`atapi_send_cmd.c`).
 - **Variable reuse for register conflicts**: a value in a later callee-saved register than ours conflicts in the original with the pseudo that holds ours. Reusing that pseudo's variable for an earlier result (`if (id != 0 && (c = lookup(id, l)) != 0) return;`) creates the conflict; two values the original keeps in one register back to back (`id`, then a length `n`) can be one variable, whose summed refs raise its global priority (bt_l2sigReq). The reverse holds too: reusing a loop variable after the loop makes it conflict with everything live there, so two values that share a register in the original (`q` and `n` in r8) end up apart; a fresh variable or one the original already shares (the tail's string in `name`'s register) fixes it. The `-dl` `.lreg` dump gives each pseudo's uses and live length (priority is `log2(uses) * uses / length`), the `-dg` `.greg` dump the conflicts and allocation order (io-media-nvidia `mpa_genre.c`, 2.95 `-O2`). Loop counters that sit in one register across several loops of one function are a guide to which loops share a counter variable: in a hot loop a counter of its own outranks a loop-hoisted invariant that the original gives the lower register, while one shared with a sibling branch's loop is long enough to lose (`nv_h264p_pps.cc`, two counters for four loops). The same holds for a temporary: a byte the original keeps in one register through three loops of a row is one variable declared at the row's top, and per-loop declarations let the head loop's counter outrank it (`nv_spu_blit2_16.cc`).
 - **A hand-hoisted constant cse folds into an earlier register (2.95)**: cse's block runs through the fall-through of
@@ -1627,6 +1634,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   #12,r8; mov.w @r8,r5`) where ours loads `mov.w @r8+,r5`: the fields are members (`m_10`, `m_12`); writing them as
   `*(short *)((char *)p + 10)` lets flow merge the two addresses into a post-increment (dev-irc
   `GIrcLogEntryStreams.cc`).
+- **A zero stored to a local from the register that later holds the result** (`mov #0,r9; mov.l r9,@r14`, then
+  `mov r0,r9` after the first call): the result is initialised, `int n = 0; unsigned char b[4] = { 0, 0, 0, 0 };`,
+  and cse reuses its zero (dev-irc `CGIrcLogEntry::read`).
+- **A counter kept as `extu.w` of `size - 1` in another register** where ours decrements the argument register in
+  place and allocates the loop registers in another order: the parameter is the `unsigned short` counter itself
+  (`size--;` before the loop), not an `int` copied into a local (dev-irc `GIrcStream.cc` `readString`).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
@@ -4887,6 +4900,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
   `throw()` `operator new`. Case bodies after a `braf` table are dumped as `.long` in `asm/seg0`: disassemble the
   firmware range instead.
+- **`tools/liftauto.py` on a whole binary**: run it on every remaining `FUN_` of a ndr-layout binary's asm tree
+  (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
+  a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
+  differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
+  virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
+  in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local
+  assigned per case (one 4-byte frame slot; casts in the call give a slot each); the case bodies follow the source
+  order, which need not be numeric (srv_drivehandler `CSPLoaderControlClientBase.cc`).
+- **HB sorted lists** (`CHBSortedList<T, C>`: `hbLowerBound`, `find`, `indexOf`, `insert`; `CHBMap::indexOfKey` building
+  a `T(key, 0)` temporary) port from MMI3GApplication's `bt/CBTSortedList.cc`. A `find` without the `CHBCompare`
+  copy constructor call (still `add #-4,r15` for the local) is a comparator without a declared copy constructor;
+  `m_compare`'s offset is `sizeof(T) + 16` (srv_drivehandler `hb/CHBSortedList.cc`).
 - **A stack-argument `add #-4,r15` before an earlier call**: that call is evaluated inside the argument list of the
   later one (`f(a, b, g(x), c, d)`, its result a `const int &` temporary); written as a local first, the stack
   adjustment follows it (MMI3GApplication `087e7f28`).

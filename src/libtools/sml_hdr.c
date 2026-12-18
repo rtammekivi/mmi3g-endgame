@@ -12,7 +12,7 @@ extern int sml_err(int rc) __asm__("FUN_0001ddec") __attribute__((const));
 extern int StarRecSCF_SetHeaderInformation(void *scf, const char *s, int a, int b, void *c, void *d, void *e);
 extern unsigned StarRec_PAL_strlen(const char *s);
 
-static const char sml_str[4] = "SML";
+extern const char sml_str[] __asm__("s_0003e9cc") __attribute__((visibility("hidden")));
 
 int StarRecSML_SetHeaderInformation(SML *h, void *a, void *b, void *c)
 {
