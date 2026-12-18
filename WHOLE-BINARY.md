@@ -5583,7 +5583,9 @@ and its choices say what the source was.
   (`nv_ts_parser_ctor.cc`). Constant indexes then still fold at tree level (`0x1fc` base plus displacement).
 - A static initializer (`__static_initialization_and_destruction_0`, a 4-byte frame and `prio == 0xffff` tested
   before `init`) is matched as a plain function with one `if (prio == 0xffff && init == 1)` per global, as g++
-  emits them. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
+  emits them. Under FSF 3.4 at `-O2` (ndr) g++'s own `&&` adds an `extu.b` the firmware lacks: write each test as
+  `if (int c = (prio == 0xffff) & (init == 1))`, which keeps the `and` result in one register and its re-test
+  after each constructor call. A vector's default constructor is three zero stores plus its allocator temporary: an inline helper
   taking `const std::allocator<T> &` gives the frame word, a placement `new` adds a null test; an own inline
   `operator new(std::size_t, T *)` without `throw()` has none and constructs a real `std::map` in place
   (`nv_dev_static_init.cc`). `_GLOBAL__I`/`_D` are tail calls to it, and vcall-offset thunks (`this += *(vptr -
