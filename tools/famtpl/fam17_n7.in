@@ -1,0 +1,11 @@
+//@family 080e2040
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+CHBString f@@A@@(const CHBString *s) __asm__("FUN_@@A@@");
+CHBString f@@A@@(const CHBString *s)
+{
+    return *s;
+}
