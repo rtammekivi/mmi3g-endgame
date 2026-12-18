@@ -1,0 +1,290 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* asmtree-syms: _ZTV9V08075f4c=0x08075f44 _ZN9V08075f4cD1Ev=0x080479ec _ZN9V08075f4cD0Ev=0x08047a1c _ZN9M08075f4cD1Ev=0x08047df0 _ZN9B08075f4cD2Ev=0x0804e6d4 _ZTV9V080783fc=0x080783f4 _ZN9V080783fcD1Ev=0x0805ef5c _ZN9V080783fcD0Ev=0x0805ef8c _ZN9M080783fcD1Ev=0x0805c0e0 _ZN9B080783fcD2Ev=0x0804e6d4 _ZTV9V08078468=0x08078460 _ZN9V08078468D2Ev=0x0805f420 _ZN9V08078468D1Ev=0x0805f580 _ZN9V08078468D0Ev=0x0805f5b0 _ZN9M08078468D1Ev=0x0805f6be _ZN9B08078468D2Ev=0x0804e190 _ZTV9V08079500=0x080794f8 _ZN9V08079500D1Ev=0x08063be8 _ZN9V08079500D0Ev=0x08063c18 _ZN9M08079500D1Ev=0x08063a98 _ZN9B08079500D2Ev=0x08049aec _ZTV9V0807a068=0x0807a060 _ZN9V0807a068D2Ev=0x08065688 _ZN9V0807a068D1Ev=0x08066934 _ZN9V0807a068D0Ev=0x08066964 _ZN9M0807a068D1Ev=0x080653ba _ZN9B0807a068D2Ev=0x0804e190 _ZTV9V0807a0a0=0x0807a098 _ZN9V0807a0a0D2Ev=0x080657fc _ZN9V0807a0a0D1Ev=0x080668cc _ZN9V0807a0a0D0Ev=0x080668fc _ZN9M0807a0a0D1Ev=0x080653ac _ZN9B0807a0a0D2Ev=0x0804e190 _ZTV9V0807a0d8=0x0807a0d0 _ZN9V0807a0d8D2Ev=0x080659b8 _ZN9V0807a0d8D1Ev=0x08066864 _ZN9V0807a0d8D0Ev=0x08066894 _ZN9M0807a0d8D1Ev=0x08065390 _ZN9B0807a0d8D2Ev=0x0804e190 _ZTV9V0807a110=0x0807a108 _ZN9V0807a110D2Ev=0x08065ba0 _ZN9V0807a110D1Ev=0x080667fc _ZN9V0807a110D0Ev=0x0806682c _ZN9M0807a110D1Ev=0x0806539e _ZN9B0807a110D2Ev=0x0804e190 _ZTV9V0807a148=0x0807a140 _ZN9V0807a148D2Ev=0x08065d4c _ZN9V0807a148D1Ev=0x08066794 _ZN9V0807a148D0Ev=0x080667c4 _ZN9M0807a148D1Ev=0x08065366 _ZN9B0807a148D2Ev=0x0804e190 _ZTV9V0807a180=0x0807a178 _ZN9V0807a180D2Ev=0x08065f0c _ZN9V0807a180D1Ev=0x0806672c _ZN9V0807a180D0Ev=0x0806675c _ZN9M0807a180D1Ev=0x08065382 _ZN9B0807a180D2Ev=0x0804e190 _ZTV9V0807a1b8=0x0807a1b0 _ZN9V0807a1b8D2Ev=0x08066074 _ZN9V0807a1b8D1Ev=0x080666c4 _ZN9V0807a1b8D0Ev=0x080666f4 _ZN9M0807a1b8D1Ev=0x08065358 _ZN9B0807a1b8D2Ev=0x0804e190 _ZTV9V0807a1f0=0x0807a1e8 _ZN9V0807a1f0D2Ev=0x080661dc _ZN9V0807a1f0D1Ev=0x0806665c _ZN9V0807a1f0D0Ev=0x0806668c _ZN9M0807a1f0D1Ev=0x08065374 _ZN9B0807a1f0D2Ev=0x0804e190 _ZTV9V0807a228=0x0807a220 _ZN9V0807a228D2Ev=0x08066344 _ZN9V0807a228D1Ev=0x080665f4 _ZN9V0807a228D0Ev=0x08066624 _ZN9M0807a228D1Ev=0x080653c8 _ZN9B0807a228D2Ev=0x0804e190 _ZTV9V0807b284=0x0807b27c _ZN9V0807b284D2Ev=0x08068fcc _ZN9V0807b284D1Ev=0x08069020 _ZN9V0807b284D0Ev=0x08069050 _ZN9M0807b284D1Ev=0x08068f8a _ZN9B0807b284D2Ev=0x0804e190 _ZTV9V0807b354=0x0807b34c _ZN9V0807b354D1Ev=0x08069640 _ZN9V0807b354D0Ev=0x08069670 _ZN9M0807b354D1Ev=0x08069550 _ZN9B0807b354D2Ev=0x08049aec _ZTV9V0807df88=0x0807df80 _ZN9V0807df88D2Ev=0x080740dc _ZN9V0807df88D1Ev=0x08074130 _ZN9V0807df88D0Ev=0x08074160 _ZN9M0807df88D1Ev=0x0807409a _ZN9B0807df88D2Ev=0x0804e190 _ZdlPv=0x08054dcc */
+
+struct M08075f4c {
+    ~M08075f4c();
+};
+
+struct B08075f4c {
+    virtual ~B08075f4c();
+    int m_4[5];
+};
+
+struct V08075f4c : B08075f4c {
+    M08075f4c m_24;
+    virtual ~V08075f4c();
+};
+
+V08075f4c::~V08075f4c()
+{
+}
+
+struct M080783fc {
+    ~M080783fc();
+};
+
+struct B080783fc {
+    virtual ~B080783fc();
+    int m_4[5];
+};
+
+struct V080783fc : B080783fc {
+    M080783fc m_24;
+    virtual ~V080783fc();
+};
+
+V080783fc::~V080783fc()
+{
+}
+
+struct M08078468 {
+    ~M08078468();
+};
+
+struct B08078468 {
+    virtual ~B08078468();
+    int m_4[4];
+};
+
+struct V08078468 : B08078468 {
+    M08078468 m_20;
+    virtual ~V08078468();
+};
+
+V08078468::~V08078468()
+{
+}
+
+struct M08079500 {
+    ~M08079500();
+};
+
+struct B08079500 {
+    virtual ~B08079500();
+    int m_4[13];
+};
+
+struct V08079500 : B08079500 {
+    M08079500 m_56;
+    virtual ~V08079500();
+};
+
+V08079500::~V08079500()
+{
+}
+
+struct M0807a068 {
+    ~M0807a068();
+};
+
+struct B0807a068 {
+    virtual ~B0807a068();
+    int m_4[4];
+};
+
+struct V0807a068 : B0807a068 {
+    M0807a068 m_20;
+    virtual ~V0807a068();
+};
+
+V0807a068::~V0807a068()
+{
+}
+
+struct M0807a0a0 {
+    ~M0807a0a0();
+};
+
+struct B0807a0a0 {
+    virtual ~B0807a0a0();
+    int m_4[4];
+};
+
+struct V0807a0a0 : B0807a0a0 {
+    M0807a0a0 m_20;
+    virtual ~V0807a0a0();
+};
+
+V0807a0a0::~V0807a0a0()
+{
+}
+
+struct M0807a0d8 {
+    ~M0807a0d8();
+};
+
+struct B0807a0d8 {
+    virtual ~B0807a0d8();
+    int m_4[4];
+};
+
+struct V0807a0d8 : B0807a0d8 {
+    M0807a0d8 m_20;
+    virtual ~V0807a0d8();
+};
+
+V0807a0d8::~V0807a0d8()
+{
+}
+
+struct M0807a110 {
+    ~M0807a110();
+};
+
+struct B0807a110 {
+    virtual ~B0807a110();
+    int m_4[4];
+};
+
+struct V0807a110 : B0807a110 {
+    M0807a110 m_20;
+    virtual ~V0807a110();
+};
+
+V0807a110::~V0807a110()
+{
+}
+
+struct M0807a148 {
+    ~M0807a148();
+};
+
+struct B0807a148 {
+    virtual ~B0807a148();
+    int m_4[4];
+};
+
+struct V0807a148 : B0807a148 {
+    M0807a148 m_20;
+    virtual ~V0807a148();
+};
+
+V0807a148::~V0807a148()
+{
+}
+
+struct M0807a180 {
+    ~M0807a180();
+};
+
+struct B0807a180 {
+    virtual ~B0807a180();
+    int m_4[4];
+};
+
+struct V0807a180 : B0807a180 {
+    M0807a180 m_20;
+    virtual ~V0807a180();
+};
+
+V0807a180::~V0807a180()
+{
+}
+
+struct M0807a1b8 {
+    ~M0807a1b8();
+};
+
+struct B0807a1b8 {
+    virtual ~B0807a1b8();
+    int m_4[4];
+};
+
+struct V0807a1b8 : B0807a1b8 {
+    M0807a1b8 m_20;
+    virtual ~V0807a1b8();
+};
+
+V0807a1b8::~V0807a1b8()
+{
+}
+
+struct M0807a1f0 {
+    ~M0807a1f0();
+};
+
+struct B0807a1f0 {
+    virtual ~B0807a1f0();
+    int m_4[4];
+};
+
+struct V0807a1f0 : B0807a1f0 {
+    M0807a1f0 m_20;
+    virtual ~V0807a1f0();
+};
+
+V0807a1f0::~V0807a1f0()
+{
+}
+
+struct M0807a228 {
+    ~M0807a228();
+};
+
+struct B0807a228 {
+    virtual ~B0807a228();
+    int m_4[4];
+};
+
+struct V0807a228 : B0807a228 {
+    M0807a228 m_20;
+    virtual ~V0807a228();
+};
+
+V0807a228::~V0807a228()
+{
+}
+
+struct M0807b284 {
+    ~M0807b284();
+};
+
+struct B0807b284 {
+    virtual ~B0807b284();
+    int m_4[4];
+};
+
+struct V0807b284 : B0807b284 {
+    M0807b284 m_20;
+    virtual ~V0807b284();
+};
+
+V0807b284::~V0807b284()
+{
+}
+
+struct M0807b354 {
+    ~M0807b354();
+};
+
+struct B0807b354 {
+    virtual ~B0807b354();
+    int m_4[13];
+};
+
+struct V0807b354 : B0807b354 {
+    M0807b354 m_56;
+    virtual ~V0807b354();
+};
+
+V0807b354::~V0807b354()
+{
+}
+
+struct M0807df88 {
+    ~M0807df88();
+};
+
+struct B0807df88 {
+    virtual ~B0807df88();
+    int m_4[4];
+};
+
+struct V0807df88 : B0807df88 {
+    M0807df88 m_20;
+    virtual ~V0807df88();
+};
+
+V0807df88::~V0807df88()
+{
+}
