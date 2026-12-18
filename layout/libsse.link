@@ -98,6 +98,9 @@ object check_fields .text 0001ecc0 0001ed44
 object check_size .text 0001ed44 0001edb4
 object read_call .text 0001ef44 0001f16c
 object mask_test .text 0001f16c 0001f194
+object read_typed .text 0001f54c 0001f750
+object read_types .text 0001f750 0001f85c
+object read_array .text 0001f85c 0001f9f4
 object mstream .text 0001f9f4 0001fecc
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
