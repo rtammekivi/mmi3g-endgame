@@ -191,6 +191,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`switch` case order in a compare chain**: a two-case `switch` on non-dense ids is a compare chain whose arms
   are laid out in source order, and the order also picks the delay-slot fill of the first test: the `if`
   chain and the other case order were 18-28 halfwords off (ndr `CProcessCh5_hfs::notify`).
+  The same holds behind a range dispatch (`cmp/eq #8; cmp/ge; add #-11; cmp/hi #1`): the arm that falls through
+  from the dispatch is the first case in the source (dev-irc `E0804814c`: `case 11: case 12:` before `case 8:`).
+- **Two fields loaded into `r1`/`r2` before either store** in a member-by-member `operator=` that copies every other
+  field load-store: those 8 bytes are one struct (`{ unsigned int; unsigned char; unsigned char; }`) copied as a
+  DImode pair. An `int` plus a 4-byte struct schedules a fresh `this + N` into `r2` there instead (dev-irc
+  `E0804896c`, 9 to 0).
+- **A 0/1 or 1/2 byte argument without `extu.b`**: `write((unsigned char)(m ? 1 : 2))` keeps the zero-extension;
+  `unsigned char t; if (m) t = 1; else t = 2; write(t);` passes `movt; add #1` (`subc; add #1` for 1/0) as is. A
+  read into a flag `int` that stores `r0` on one arm (`cmp/eq #1; bf.s; mov #0,r1; bra; mov.l r0,@(N)`) is `if (t ==
+  1) m = 1; else m = 0;`; `m = t == 1` is a `movt` (dev-irc entry streams).
 - **`and #N; tst; negc rM,rN` for a flag where ours shifts**: `(v & 0x10) != 0` written in place is folded at parse
   time into `(v >> 4) & 1` (`shlr2; shlr2; and`). The original's `tst`/`negc` (`movnegt`) form comes from the same
   test inside an inline function: inlined trees are not folded again, so the `!= 0` reaches expand as a compare
