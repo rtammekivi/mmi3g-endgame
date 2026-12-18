@@ -16,9 +16,14 @@ ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument('asm')
 ap.add_argument('outdir')
 ap.add_argument('names', help='file of FUN_ names to lift')
+ap.add_argument('--nodelay', action='store_true', help='functions built with -fno-delayed-branch')
+ap.add_argument('--gcc33', action='store_true', help='compile with GCC 3.3.5')
 args = ap.parse_args()
+if args.nodelay:
+    ls.use_nodelay()
 ASM = args.asm
-GCC = os.environ['GCC_3_4_4'] + '/gcc'
+GCC = os.environ['GCC_3_3_5' if args.gcc33 else 'GCC_3_4_4'] + '/gcc'
+GCCV = '3.3' if args.gcc33 else '3.4'
 only = set(open(args.names).read().split())
 outdir = args.outdir
 EXTRA = ['-fno-rerun-cse-after-loop']
@@ -99,6 +104,8 @@ FL = {'': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno
       '_nosib': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls',
       '_fp': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-omit-frame-pointer',
       '_nosib_fp': '-Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls -fno-omit-frame-pointer'}
+if args.nodelay:
+    FL = {k: v.replace('-fdelayed-branch', '-fno-delayed-branch') for k, v in FL.items()}
 found = {}
 with tempfile.TemporaryDirectory() as tmp:
     for suffix in FL:
@@ -132,11 +139,12 @@ with tempfile.TemporaryDirectory() as tmp:
                         found[n] = (suffix, c[1][v])
 byk = {}
 for n, (suffix, src) in found.items():
+    src = re.sub(r'\b([FV]\d_FUN_[0-9a-f]{8})\b', lambda m: '%s_%s' % (m.group(1), n[4:]), src)
     byk.setdefault(suffix, []).append((n, src))
 os.makedirs(outdir, exist_ok=True)
 for suffix, lst in byk.items():
     path = os.path.join(outdir, 'calls%s.cc' % suffix)
     with open(path, 'w') as f:
-        f.write('/* asmtree-cflags: -gcc=3.4 %s %s */\n' % (FL[suffix], ' '.join(EXTRA)) + 'extern "C" {\n' + '\n'.join(s for _, s in sorted(lst)) + '\n}\n')
+        f.write('/* asmtree-cflags: -gcc=%s %s %s */\n' % (GCCV, FL[suffix], ' '.join(EXTRA)) + 'extern "C" {\n' + '\n'.join(s for _, s in sorted(lst)) + '\n}\n')
     print(path, len(lst))
 print(len(cands), 'cands', len(found), 'found')
