@@ -27,6 +27,3 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   constructor member init, a by-value return and a local temporary did not move it.
 - `FUN_0805b324`, `FUN_0805b33e` (three `short` stores): the firmware steps `r4` by 2 between stores, ours uses
   `r1 = r4 + 2` and `r4 + 4`; `p[i]` and `*p++` give the same.
-- Static initializers with stack arguments or more than one `g` block (`FUN_080447c8`, `FUN_08046310`,
-  `FUN_0804a9e4`, `FUN_08050684`, `FUN_080522f8`, `FUN_0805a6cc`, `FUN_080626a0`, `FUN_0806699c`, `FUN_080681ac`,
-  `FUN_0806c570`): not tried by hand; the generated single-`g` shape differs from the first stack-argument call.

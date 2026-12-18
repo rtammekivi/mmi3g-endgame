@@ -225,6 +225,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that ours swaps: the steps are a `static __inline__` helper with its own `ret`, called as `else if (helper(s) != 0)`.
   Written out in the caller the step result becomes one more callee-saved local (libscp_core `IS*_Init`, 23 diff
   blocks to 0, and four siblings from the same text).
+- **An inlined helper's argument kept in the caller's own register from the prologue** (`mov r7,r13` among the
+  saves) while the other arguments get copies inside the call's block: that parameter is `const` in both the helper
+  and the caller (`void *const cb`). GCC 3.4's tree inliner substitutes a read-only argument variable for a read-only
+  parameter instead of making a copy, which also changes which value the allocator spills (libscp_core
+  `CDispatcher_AddCallMsgNotification`, 57 halfwords to 0).
 - **`mov.b @rA; cmp/eq; extu.b; mov.w 0xff; cmp/eq` for a byte key with a `0xff` wildcard** where ours folds the
   wildcard test into `cmp/eq #-1` and reloads the key: an inline helper over references,
   `static inline int match(const unsigned char &x, const unsigned char &w) { return x == w || w == 0xff; }`
@@ -1586,6 +1591,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   rotate it: the unit is built with cross-jumping (drop `-fno-crossjumping`), which merges the copied exit test
   back. Sweep the unit's flags before reshaping the loop; the copy loop then also needs the increments in the
   element access (`m_data[j++] = m_data[i++]`) to fix their order in both kinds (dev-mv2trace `CHBList::remove`).
+- **Two pointer tests as `tst r1,r2` without `and`/`extu.b`** (`tst r4; negc -1 -> r2; tst r5; negc -> r1; tst r1,r2`),
+  then a range test the next one makes redundant (`cmp/pz n` before `cmp/pl n`): a `bool` local, `bool ok = dst != 0
+  && src != 0 && n >= 0; if (ok) { if (n > 0) ... }`. Testing the `&&` directly adds `and; extu.b` and folds `n >= 0`
+  away (dev-mv2trace `hbListCopy`). A call result compared and materialised before the branch (`cmp/eq #1,r0; mov
+  #-1,r1; negc r1,r1; tst r1,r1; bf`) is the same: `bool alive = f() != 1; if (!alive) ...`.
 - **Two pointer tests before a tail call, taken as branches**: `if (p != x && p != 0) operator delete[](p);`
   folds into `negc`/`and`/`extu.b` and one test; `if (p == x) return; if (p != 0) ...` gives the two `bt`s
   (srv_drivehandler `FUN_080547c0`).
@@ -1593,7 +1603,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
   initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
   keeps the second `g = ...;` with no call after it, or the init call becomes a sibcall (srv_drivehandler
-  `hb/staticInitObjects.cc`, generated from the asm's call sequence).
+  `hb/staticInitObjects.cc`, generated from the asm's call sequence). Where the guard is recomputed every ten
+  objects (cse's path length) or the compare sits in the call's delay slot, each object takes its own
+  `if (int c = priority == 0xffff && initialize == 1)`; `(a) & (b)` or a plain `if (a && b)` recompute the `and`
+  per object. An array of objects whose destructor is empty leaves `cmp/eq begin,p; bf.s; add #-size,p`, which is
+  `T *p = arr + n; for (;;) { if (p == arr) break; --p; }`; a `while` loop is rotated into decrement-then-compare
+  (`hb/staticInitGuards.cc`).
+  Where the last init call has constant arguments (`f(obj, 1, 0, 0)`), dev-irc's firmware fills its `bt.s` slot
+  from the fallthrough (`mov #1,r5`) and ours steals the fini part's `tst` from the target; not solved (`dev-irc.md`).
+- **A final call that is neither a sibcall nor a C++ cdtor shape**: a call through a local function pointer
+  (`void (*g)(void *) = f; ...; g(p + 12);`) is never a sibcall on SH, and cse turns it back into the same
+  `mov.l`/`jsr` (dev-irc `ctorsDtors.cc`).
+- **A stack-argument pop right after the call** (`add #4,r15` before the following stores) where ours defers it to
+  the epilogue: a label after the call flushes the pending adjustment (`f(a, b, c, d, e); goto l; l: ...`), as a
+  constructor's own labels do (dev-irc `ctorsDtors.cc`).
+- **A flag stored by branches after the temporaries die** (`tst r12; bt; mov #1; bra; mov.l r1,@g` / `mov.l
+  r12,@g`): `int v = a == CHBString(x) || a == CHBString(y); if (v) g = 1; else g = 0;`. The assignment form stores
+  before the cleanups, `if (a == ... || ...)` keeps the condition as a `bool` in the frame, and only the
+  declaration gives the conditional-cleanup flags of the later operands alone (dev-irc `CGIrcLog::read`).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
