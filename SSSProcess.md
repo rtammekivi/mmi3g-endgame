@@ -27,7 +27,10 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   statement, tries its option variants and writes the runs that match; `tools/accessorgen.py` does the same for
   small `-Os` getters, setters and constant returns; `tools/oslift.py` lifts small `-Os` functions with forward
   branches and calls (the `<topic>_<index>` sources). A generated source that ends before a zero halfword rather
-  than a `nop` takes `-nopad`. A function whose size plus 2 fills its slot ends its file, and a file followed by a zero halfword
+  than a `nop` takes `-nopad`. Of the asm functions up to 150 instructions it leaves about 600 that compile but
+  differ (register choice, branch layout, loads it keeps in registers too long) and about 400 it skips: variable
+  shifts (`shld`/`shad`), `negc`/`subc`, the FPU, `dmuls`, `mova` jump tables, a T bit set in another block,
+  incoming stack arguments read through other registers, and argument registers live across a join. A function whose size plus 2 fills its slot ends its file, and a file followed by a zero halfword
   rather than a `nop` takes `-nopad`.
 - The remaining `-O0` functions differ in: struct copies from a constant initializer, switch range tests compared
   unsigned (`cmp/hs`, `cmp/hi`), `neg` against `0 - x`, register choice of a temp (r3/r7, `shld` in r0), r8
