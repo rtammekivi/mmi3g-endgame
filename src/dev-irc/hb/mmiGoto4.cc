@@ -1,0 +1,5 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
+extern "C" {
+extern char R_FUN_080424cc[] __asm__("FUN_080424cc"); int C4_FUN_080424cc(int, int, int, int) __asm__("FUN_080424cc"); int FUN_080687e0(int r4, int r5, int r6, int r7) { int r0, r1, r2, r8, t; r2 = r5; r8 = 0; r4 = *(int *)(r4); r1 = *(int *)(r4 + 4); t = (unsigned)r1 > (unsigned)r7;  if (!t) goto L8c7ab9e; t = (r5 & r5) == 0; if (t) goto L8c7ab9e; r8 = r1; r8 -= r7; t = (unsigned)r8 > (unsigned)r6; if (!t) goto L8c7ab8e; r8 = r6; L8c7ab8e:; t = (r8 & r8) == 0; r6 = r8; if (t) goto L8c7ab9e; r0 = (int)R_FUN_080424cc; r5 = *(int *)(r4 + 8); r4 = r2; r5 += r7; r0 = C4_FUN_080424cc(r4, r5, r6, r7); L8c7ab9e:; r0 = r8;  return r0; }
+extern char R_FUN_080695c8[] __asm__("FUN_080695c8"); void C4v_FUN_080695c8(int, int, int, int) __asm__("FUN_080695c8"); void FUN_0806cbe8(int r4, int r5, int r6, int r7) { int r0, r1, t, fr[1]; r1 = (int)R_FUN_080695c8; *(int *)((int)fr + 0) = r5; r5 = (int)fr; C4v_FUN_080695c8(r4, r5, r6, r7);  return; }
+}

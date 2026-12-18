@@ -8,6 +8,7 @@ oslift.py [--topic ADDR=NAME]... [--print] <dir> <addr>... Run in nix develop. A
 unmatched functions go to stderr with the reason."""
 import argparse
 import bisect
+import copy
 import glob
 import itertools
 import os
@@ -58,6 +59,12 @@ class Lift:
         self.T = None
         self.ncall = 0
         self.edge = {}
+        self.at = {}
+        self.curblk = 0
+        self.origin = False
+        self.loops = True
+        self.argw = set()
+        self.frame = 0
 
     def rd(self, r):
         if r not in self.regs:
@@ -69,8 +76,12 @@ class Lift:
     def wr(self, r, x):
         if r in ('r14', 'r15'):
             raise Skip('fp write')
+        if x.kval is not None and not hasattr(x, 'org'):
+            x.org = (self.curblk, len(self.lines))
         self.regs[r] = x
         self.written.add(r)
+        if r in ('r4', 'r5', 'r6', 'r7'):
+            self.argw.add(r)
 
     def add(self, x, k):
         if x.kval is not None:
@@ -110,14 +121,17 @@ class Lift:
                     if x2 is x:
                         self.regs[r2] = X(t)
 
-    def call(self, fn, tail):
+    def call(self, fn, tail, ad):
         if fn.s.startswith('FUN_') or fn.s.startswith('&'):
             name = fn.s.lstrip('&')
         else:
             name = '((int (*)())%s)' % fn.s
-        if self.ncall >= len(self.arity):
+        if self.callidx[ad] >= len(self.arity):
             raise Skip('arity')
-        n = self.arity[self.ncall]
+        n = self.arity[self.callidx[ad]]
+        if n == 'n':
+            n = max([int(r[1]) - 3 for r in self.argw] or [0])
+        self.argw = set()
         self.ncall += 1
         args = [self.rd('r%d' % (4 + i)).s for i in range(n)]
         if name.startswith('FUN_'):
@@ -168,12 +182,12 @@ class Lift:
         elif mn.startswith('mov.') and ops[0].startswith('@') and not ops[0].endswith('+'):
             if ops[0].startswith('@-'):
                 raise Skip('predec')
-            if 'r15' in ops[0] or 'r14' in ops[0]:
+            if 'r15' in ops[0] or ('r14' in ops[0] and not self.frame):
                 raise Skip('stack')
             a = self.addr(ops[0])
             self.wr(ops[1], X(self.lval(mn[-1], a), mem=True))
         elif mn.startswith('mov.') and ops[1].startswith('@') and not ops[1].startswith('@-'):
-            if 'r15' in ops[1] or 'r14' in ops[1]:
+            if 'r15' in ops[1] or ('r14' in ops[1] and not self.frame):
                 raise Skip('stack')
             val = R(ops[0])
             a = self.addr(ops[1])
@@ -184,7 +198,13 @@ class Lift:
                     break
             self.lines.append('%s = %s;' % (lv, val.s))
         elif mn == 'add' and ops[0].startswith('#'):
-            if ops[1] == 'r15':
+            if ops[1] == 'r15' and int(ops[0][1:]) < 0 and not self.frame and not self.lines:
+                self.frame = -int(ops[0][1:])
+                self.regs['r14'] = X('(int)fr')
+                return
+            if ops[1] == 'r14' and self.frame and int(ops[0][1:]) == self.frame:
+                return
+            if ops[1] in ('r15', 'r14'):
                 raise Skip('frame')
             self.wr(ops[1], self.add(R(ops[1]), int(ops[0][1:])))
         elif mn in ('add', 'sub', 'and', 'or', 'xor') and not ops[0].startswith('#'):
@@ -234,6 +254,10 @@ class Lift:
             if self.T is None:
                 raise Skip('movt')
             self.wr(ops[0], X(self.T, mem=True))
+        elif mn == 'dt':
+            x = self.add(R(ops[0]), -1)
+            self.wr(ops[0], x)
+            self.T = '(%s == 0)' % x.s
         elif mn == 'mul.l':
             self.macl = X('(%s * %s)' % (R(ops[1]).s, R(ops[0]).s), mem=True)
         elif mn == 'sts' and ops[0] == 'macl':
@@ -254,7 +278,7 @@ class Lift:
                 t = int(ops[0], 16)
                 if t not in at:
                     raise Skip('branch out')
-                if at[t] <= k:
+                if at[t] <= k and not self.loops:
                     raise Skip('loop')
                 lead.add(at[t])
                 lead.add(k + (2 if mn in DS else 1))
@@ -267,21 +291,81 @@ class Lift:
             en = lead[n + 1] if n + 1 < len(lead) else len(ins)
             bid[st] = n
             self.blocks.append([st, en])
-        preds = {n: [] for n in range(len(lead))}
-        self.out = []
-        self.targets = set()
-        self.ncall = 0
+        self.callidx = {ad: i for i, ad in enumerate(ad for ad, mn, _, _ in ins if mn in ('jsr', 'jmp'))}
+        succ = {}
         for n, (st, en) in enumerate(self.blocks):
-            if n == 0:
-                pass
+            ss = []
+            last = None
+            for k in range(st, en):
+                if ins[k][1] in BR or ins[k][1] in ('rts', 'jmp'):
+                    last = k
+                    break
+            if last is None:
+                ss.append(n + 1)
+            elif ins[last][1] in BR:
+                ss.append(bid[at[int(ins[last][2][0], 16)]])
+                if ins[last][1] != 'bra':
+                    ss.append(n + 1)
+            succ[n] = [x for x in ss if x < len(self.blocks)]
+        order, seen = [], set()
+
+        def dfs(n):
+            seen.add(n)
+            for m in succ[n]:
+                if m not in seen:
+                    dfs(m)
+            order.append(n)
+        dfs(0)
+        order.reverse()
+        if len(order) != len(self.blocks):
+            raise Skip('dead block')
+        rpo = {n: i for i, n in enumerate(order)}
+        hdr = set(m for n in succ for m in succ[n] if rpo[m] <= rpo[n])
+        preds = {n: [] for n in range(len(self.blocks))}
+        self.lhdr = {}
+        self.out = [None] * len(self.blocks)
+        self.ncall = 0
+
+        def edge(n, e, tg):
+            self.flush()
+            if rpo[tg] <= rpo[n]:
+                asg = []
+                for r, t in sorted(self.lhdr[tg].items()):
+                    if r not in self.regs:
+                        continue
+                    if self.regs[r].s != t:
+                        asg.append((t, self.regs[r].s))
+                for k2, (t, x) in enumerate(asg):
+                    if any(re.search(r'\b%s\b' % t0, x) for t0, _ in asg[:k2]):
+                        raise Skip('parallel')
+                self.edge.setdefault((n, e), []).extend('%s = %s;' % x for x in asg)
             else:
-                ps = preds[n]
-                if not ps:
-                    raise Skip('dead block')
-                self.regs = self.merge(ps)
-                if len(ps) > 1 or ps[0][0] != n - 1:
-                    self.T = None
+                preds[tg].append((n, e, dict(self.regs), self.T))
+
+        for n in order:
+            st, en = self.blocks[n]
+            self.curblk = n
             self.lines = []
+            if n != 0:
+                ps = preds[n]
+                self.regs = self.merge(ps)
+                self.T = ps[0][3] if all(p[3] == ps[0][3] for p in ps) else None
+            if n in hdr:
+                if n == 0:
+                    raise Skip('loop at entry')
+                self.T = None
+                lv = {}
+                for r, x in sorted(self.regs.items()):
+                    if r in ('r14', 'r15'):
+                        continue
+                    self.temps += 1
+                    t = 't%d' % self.temps
+                    self.decl.add(t)
+                    for (pb, e, regs, _) in preds[n]:
+                        self.edge.setdefault((pb, e), []).append('%s = %s;' % (t, regs[r].s))
+                    lv[r] = t
+                    self.regs[r] = X(t)
+                self.lhdr[n] = lv
             k = st
             term = None
             while k < en:
@@ -295,7 +379,7 @@ class Lift:
                             d = ins[k + 1]
                             self.step(d[1], d[2], d[3], d[0])
                     if mn == 'jsr':
-                        self.call(self.rd(ops[0][1:]), False)
+                        self.call(self.rd(ops[0][1:]), False, ad)
                         k += 2
                         continue
                     if mn == 'rts':
@@ -307,31 +391,29 @@ class Lift:
                             self.lines.append('return;')
                         term = 'ret'
                     elif mn == 'jmp':
-                        self.call(self.rd(ops[0][1:]), True)
+                        self.call(self.rd(ops[0][1:]), True, ad)
                         if self.rettype == 'void':
                             self.lines.append('return;')
                         term = 'ret'
                     else:
                         tg = bid[at[int(ops[0], 16)]]
-                        self.flush()
                         if mn == 'bra':
-                            preds[tg].append((n, 0, dict(self.regs)))
+                            edge(n, 0, tg)
                             term = ('goto', tg)
                         else:
                             if self.T is None:
                                 raise Skip('no T')
                             c = self.T if mn.startswith('bt') else '!' + self.T
-                            preds[tg].append((n, 1, dict(self.regs)))
+                            edge(n, 1, tg)
                             term = ('cj', c, tg)
                     break
                 self.step(mn, ops, v, ad)
                 k += 1
             if term is None or term[0] == 'cj':
-                self.flush()
                 if n + 1 >= len(self.blocks):
                     raise Skip('fall off')
-                preds[n + 1].append((n, 0, dict(self.regs)))
-            self.out.append([self.lines, term])
+                edge(n, 0, n + 1)
+            self.out[n] = [self.lines, term]
         if self.ncall != len(self.arity):
             raise Skip('arity')
         return max(self.read) + 1 if self.read else 0
@@ -348,7 +430,10 @@ class Lift:
             self.temps += 1
             t = 't%d' % self.temps
             self.decl.add(t)
-            for (pb, e, _), x in zip(ps, xs):
+            for (pb, e, _, _), x in zip(ps, xs):
+                if self.origin and getattr(x, 'org', None) and x.org[0] != pb:
+                    self.at.setdefault(x.org, []).append('%s = %s;' % (t, x.s))
+                    continue
                 self.edge.setdefault((pb, e), []).append('%s = %s;' % (t, x.s))
             regs[r] = X(t)
         return regs
@@ -362,6 +447,10 @@ class Lift:
         for n, (lines, term) in enumerate(self.out):
             if n in tg:
                 out.append('L%d:' % n)
+            lines = list(lines)
+            for (b, pos), al in sorted(self.at.items(), reverse=True):
+                if b == n:
+                    lines[pos:pos] = al
             out += ['    ' + l for l in lines]
             if term == 'ret':
                 continue
@@ -371,6 +460,9 @@ class Lift:
                 continue
             if term and term[0] == 'cj':
                 ea = self.edge.get((n, 1), [])
+                if ea and getattr(self, 'hoist', False):
+                    out += ['    ' + l for l in ea]
+                    ea = []
                 if ea:
                     out.append('    if (%s) {' % term[1])
                     out += ['        ' + l for l in ea]
@@ -388,7 +480,9 @@ class Lift:
         lines = self.body()
         if lines and lines[-1].strip() == 'return;':
             lines.pop()
-        call = re.compile(r'FUN_[0-9a-f]{8}\(|\(\*\)\(\)')
+        if lines and lines[-1].endswith(':'):
+            lines.append('    ;')
+        call = re.compile(r'FUN_[0-9a-f]{8}(_v)?\(|\(\*\)\(\)')
         while True:
             used = '\n'.join(lines)
             drop = None
@@ -408,8 +502,15 @@ class Lift:
                 elif not m:
                     nl.append(l)
             lines = nl
+        self.vused = set()
+        if getattr(self, 'vcall', False):
+            for k, l in enumerate(lines):
+                m = re.match(r'(\s*)(FUN_[0-9a-f]{8})\((.*)\);$', l)
+                if m:
+                    self.vused.add(m.group(2))
+                    lines[k] = '%s%s_v(%s);' % m.groups()
         lines = [l for l in lines if not (l.rstrip().endswith(';') and ' = ' not in l and not call.search(l) and
-                                          not re.match(r'\s*(return|goto)\b', l))]
+                                          not re.match(r'\s*(return|goto|;)', l))]
         nl = []
         for k, l in enumerate(lines):
             if l.strip() == '}' and k >= 2 and lines[k - 2].rstrip().endswith('{') and lines[k - 2].strip().startswith('if'):
@@ -425,12 +526,14 @@ class Lift:
                 temps.remove(t)
             elif len(re.findall(r'\b%s\b' % t, used)) == 0:
                 temps.remove(t)
-        body = ['    int %s;' % ', '.join(temps)] if temps else []
+        body = ['    int fr[%d];' % (self.frame // 4)] if self.frame else []
+        body += ['    int %s;' % ', '.join(temps)] if temps else []
         proto = head + (' __asm__("%s");' % label if label else ';')
         return proto, head + '\n{\n' + '\n'.join(body + lines) + '\n}\n'
 
     def decls(self):
-        out = []
+        self.text('f', 0)
+        out = ['void %s_v() __asm__("%s");' % (f, f) for f in sorted(self.vused)]
         for d in sorted(self.decl):
             if d.startswith('fn:'):
                 out.append('int %s();' % d[3:])
@@ -443,6 +546,8 @@ WHY = {}
 
 
 def nparams(a):
+    if a < '0804b2ac':
+        return None
     try:
         ins, _ = o0lift.parse(a)
     except FileNotFoundError:
@@ -476,28 +581,39 @@ def variants(a):
             calls.append(nparams(fn[4:]) if fn.startswith('FUN_') else None)
     if len(calls) > 3:
         return
-    order = [sorted(range(5), key=lambda k: (abs(k - h) if h is not None else 0, k)) for h in calls]
+    order = [sorted(range(5), key=lambda k: (abs(k - h), k)) if h is not None else ['n', 0, 1, 2, 3, 4] for h in calls]
+    seen = set()
     for ar in itertools.product(*order):
-        for rt in ('void', 'int'):
+        for rt, org in itertools.product(('void', 'int'), (False, True)):
             try:
                 L = Lift(a, ar, rt)
+                L.origin = org
                 n = L.run()
             except (Skip, KeyError, ValueError, IndexError) as e:
                 WHY[a] = '%s: %s' % (type(e).__name__, e)
                 continue
-            for np_ in range(n, 5):
-                yield L, np_
+            for vc, ho in ((False, False), (True, False), (False, True), (True, True)):
+                L2 = copy.copy(L)
+                L2.vcall, L2.hoist = vc, ho
+                t = L2.text('f', 0)
+                if t in seen:
+                    continue
+                seen.add(t)
+                for np_ in range(n, 5):
+                    yield L2, np_
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--topic', action='append', default=[])
     ap.add_argument('--print', action='store_true')
+    ap.add_argument('--diff')
     ap.add_argument('dir')
     ap.add_argument('addr', nargs='*')
     a = ap.parse_args()
     addrs = a.addr
     found = {}
+    first = {}
     chunk, src = [], {}
     k = 0
 
@@ -530,6 +646,8 @@ def main():
             vs = list(variants(ad))
         except FileNotFoundError:
             continue
+        if vs:
+            first[ad] = vs[0]
         for L, n in vs:
             k += 1
             lab = 'FUN_%s__%d' % (ad, k)
@@ -541,6 +659,11 @@ def main():
     for ad in addrs:
         if ad not in found:
             print('miss %s %s' % (ad, WHY.get(ad, 'differs')), file=sys.stderr)
+            if a.diff and ad in first:
+                L, n = first[ad]
+                p, t = L.text('f_' + ad, n, 'FUN_' + ad)
+                os.makedirs(a.diff, exist_ok=True)
+                open('%s/%s.c' % (a.diff, ad), 'w').write(HEAD + '\n'.join(L.decls()) + '\n' + p + '\n' + t)
     if a.print:
         for ad in sorted(found):
             L, n = found[ad][:2]

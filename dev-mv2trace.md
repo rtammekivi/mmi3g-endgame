@@ -33,14 +33,12 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   64-bit `x->f9() * 1000000000` product into a stack frame; the firmware uses `mov #0` locally and `r12`/`r13` for
   the product. `m211c` needs `x->f8() ^ 1` (int) for `xor` without `extu.b`. Tried `!x->f8()`, a ternary,
   `== false`, an inline nanosecond helper, member structs with inline constructors.
-- `FUN_08046574` (`C08046574` constructor: 32-byte default `memcpy`, then the `init(a != 0, true, b)` tail call):
-  the firmware builds `a != 0` as `tst; subc r5,r5; add #1`, ours as `mov #-1; negc`. Tried `a ? 1 : 0`, `!!a`,
-  `1 - (a == 0)`, a `bool` parameter.
-- `FUN_08049b54` (`put32` through `Q::q5`): the firmware computes `v >> 8` in a temporary, then `v >> 16` into `r8`
-  and shifts that by 8; ours chains the `>> 8` shifts. Tried `unsigned short` halves, `v >>= 16`, a `hi` local, an
-  inline `put16` called twice (that also stops `FUN_08049b10` being emitted).
 - `FUN_08042d5c` (read reply listing the attached devices): the firmware keeps the loop test at the top (`bra` back
   with the count load in its slot) and still holds `&count` in `r11` from before the loop; ours either keeps the test
   at the top and reloads `&count` every pass (`for (;;) { if (i >= count) break; ... }`, `while (1)`, a `goto` loop),
   or rotates the loop and hoists it (`for`/`while`). Tried `int`/`unsigned` index and count, a `volatile` count,
   a local count copy, the index declared in the block, and the file flags.
+- `FUN_08043698` (getopt loop counting `-v` into the verbose byte): the firmware enters the `optind < argc` loop
+  with a `bra` to its test at the bottom and keeps `&verbose`/`&optind` hoisted in `r9`/`r11`; ours copies the
+  test ahead of the loop (`while`, `for`, C or C++), and a `goto test` loop drops the hoisting. Tried `c` declared
+  outside, a `switch`, `continue`s, a `volatile optind`, the inner loop as `while (c != -1)`.
