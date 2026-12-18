@@ -1,0 +1,20 @@
+//@family 091fd74c
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9L@@A@@C1Ev=0x@@P0[4:]@@ _ZN9L@@A@@D1Ev=0x@@P2[4:]@@
+class L@@A@@ {
+public:
+    L@@A@@();
+    ~L@@A@@();
+    char m_0[20];
+};
+char *cast@@A@@(char *, int, int) __asm__("@@P1@@");
+int g@@A@@() __asm__("@@P3@@");
+int f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a)
+{
+    L@@A@@ l;
+    char *o = cast@@A@@(self, a, @@I16@@);
+    if (o)
+        return (*(int (**)(char *))(*(char **)o + @@I21 + I22@@))(o);
+    return g@@A@@();
+}

@@ -4818,6 +4818,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Registers**: one `int` declared at the top and shared by all cases keeps one register in a tail-calling
   switch; a constant 1 in a callee-saved register used by later compares is a dead `int one = 1` used earlier as an
   index; one loop counter shared by successive loops; siblings that differ only in tail calls go to a `_nosib` file.
+- **Frames and `new`**: with the HMI flags GCC 3.4 saves `r14` and `pr` even in a leaf; a leaf without them needs
+  `-fomit-frame-pointer`, a `mov r15,r14` in a non-leaf `-fno-omit-frame-pointer` (most navigation code). A `new`
+  whose constructor call is skipped on a null result while the stores after it are not is `-fcheck-new` with the
+  stores written after the `new` expression; a placement constructor storing `p ? p : 0` is
+  `T *t = 0; if (p) { ...; t = p; } *out = t;`.
 - **Classes**: `mov.l @(20,rThis)` then `add #20,r4` is a virtual call through a second base at +20 (a member
   object there is called directly); GCC 3.4 devirtualises base virtuals on `this` inside a constructor; a virtual
   call on a static local that loads the vptr goes through an inline non-virtual member of the declaring base. Whole
@@ -5157,6 +5162,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An error arm that jumps straight to the final `mov rN,r0`** where ours lands on a later `tst rN,rN`: the follow-up
   `if (ret == 0) {...}` sits inside the `else` of that first test (`if (pp == 0) ret = 2; else { ...; if (ret == 0)
   {...} }`), not after it (libsse `spec_new.c`).
+
+- **An error constant loaded right after a call into a callee-saved register** (`bsrf pool_free; ...; mov.w 0x304,r11`)
+  where ours uses a caller-saved one and spills an argument differently: the assignment comes before the call in the
+  source (`ret = 0x304; pool_free(m, buf); buf = 0;`); sched2 moves the load past the call, but the value then lives
+  across it and claims a callee-saved register (libsse `read_table.c`, 25 to 0).
+- **`mul.l` of a `short` element where ours emits `muls.w`**, and two `case` arms that the original cross-jumps on the
+  product: read the element into an `int` temporary first (`t = ((short *)buf)[a]; c = t * 6 + 1;`) in every arm.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -1,0 +1,12 @@
+//@family 080b1bc8
+//@head -fomit-frame-pointer
+extern char vt@@A@@[] __asm__("@@P0@@");
+void base@@A@@(char *) __asm__("@@P1@@");
+void del@@A@@(char *) __asm__("@@P2@@");
+void d@@A@@(char *self) __asm__("FUN_@@A@@");
+void d@@A@@(char *self)
+{
+    *(char **)self = vt@@A@@;
+    base@@A@@(self);
+    del@@A@@(self);
+}

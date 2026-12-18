@@ -13,7 +13,7 @@ extern char *g_name1c4 __asm__("d_0003ea78");
 extern int StarRec_PAL_strcmp(const char *a, const char *b);
 extern void set_type(int i, int type, int val, char *types, int *vals);
 extern int call_1f750(void *a, void *b, void *c, void *d, void *e);
-extern int fn_1d3f8(void *out, int n, int d, int one, void *e) __asm__("FUN_0001d3f8");
+extern int read_table(void *out, unsigned type, unsigned d, int check, void *e);
 
 int init_types_multi(Obj *a, char *name, int type, int d, void *e)
 {
@@ -42,7 +42,7 @@ int init_types_multi(Obj *a, char *name, int type, int d, void *e)
         }
     } else if (StarRec_PAL_strcmp(name, g_name0cc) == 0) {
         tmp = 0;
-        ret = fn_1d3f8(&tmp, 6, d, 1, e);
+        ret = read_table(&tmp, 6, d, 1, e);
         if (ret == 0)
             a->f32 = tmp;
     } else if (StarRec_PAL_strcmp(name, g_name200) == 0) {
@@ -58,11 +58,11 @@ int init_types_multi(Obj *a, char *name, int type, int d, void *e)
             ret = call_1f750(a, (void *)6, types2, vals2, e);
         }
     } else if (StarRec_PAL_strcmp(name, g_name2a0) == 0)
-        ret = fn_1d3f8((char *)a + 84, 6, d, 1, e);
+        ret = read_table((char *)a + 84, 6, d, 1, e);
     else if (StarRec_PAL_strcmp(name, g_name0e4) == 0)
-        ret = fn_1d3f8((char *)a + 88, 6, d, 1, e);
+        ret = read_table((char *)a + 88, 6, d, 1, e);
     else if (StarRec_PAL_strcmp(name, g_name1c4) == 0)
-        ret = fn_1d3f8((char *)a + 92, 6, d, 1, e);
+        ret = read_table((char *)a + 92, 6, d, 1, e);
     else
         ret = 0x118;
     return ret;

@@ -88,6 +88,7 @@ object call_1f750 .text 0001c708 0001c734
 object call_1f85c .text 0001c734 0001c774
 object dispatch_call .text 0001d31c 0001d388
 object dispatch_call2 .text 0001d388 0001d3f8
+object read_table .text 0001d3f8 0001d518
 object reader_open .text 0001e71c 0001e79c
 object reader_reset .text 0001e79c 0001e7d8
 object check_params .text 0001e848 0001e88c
