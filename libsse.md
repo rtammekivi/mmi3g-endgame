@@ -60,10 +60,13 @@
 - `set_level_pair.c` (parameter getters and setters of `(h, idx, cnt, buf)`): `PEntry *e = &g_params[idx]` read late (`e->t.type` in the `switch`, not hoisted into a local), `ret` a plain `int` in a callee-saved register, the size test written `cnt != size * table_lookup(e->f36)`; a `switch` of two cases `0x5c00`, `0x5c02` reproduces the `cmp/eq` ladder.
 - `db_gain.c`: a lone `float` argument arrives in `fr5`, and of two `float` arguments the first is `fr5`, the second `fr4`; `_Log(y, 0)` is the libm `_Log` import (`level_db.c`).
 - `layout/libsse.bodies` can split a body into more entries (`F 000043d8 FUN_000043d8` inside `sseGetVersion`'s range): the build stays identical and C can name the entry with `__asm__("FUN_000043d8")`, `static` for an `@GOTOFF` address.
-- `read_typed.c`, `read_types.c`, `read_array.c` (`0x1f54c`-`0x1f9f4`): C callees in other objects (`check_fields`,
+- `read_item.c`, `read_elems.c`, `read_typed.c`, `read_types.c`, `read_array.c` (`0x1edb4`-`0x1ef44`, `0x1f54c`-`0x1f9f4`): C callees in other objects (`check_fields`,
   `mask_test`, `mem_alloc`, `pool_free`, `read_typed`) are declared `static` without a definition so the call is a direct
   `bsrf`; the `mstream_*` readers are function pointers through their GOT slots. The callers of `0x1f750`/`0x1f85c`
-  (`call_1f750.c`, `call_1f85c.c`) name them `read_types`/`read_array`.
+  (`call_1f750.c`, `call_1f85c.c`, `read_call.c`) name them `read_types`, `read_array`, `read_item`, `read_elems`.
+  A result the original keeps in a scratch register is set after the last call (`if (cb(...) != n) ret = 0x309; else
+  ...`), and `read_elems.c` needs a CSE-flushing `__asm__ volatile ("" : : "r"(size))` before the callback so the
+  `c + 76` address of `cnt` is computed twice, as in the original.
 - `spec_free.c` (`0x30fec`, the tail of `pool_init`'s unit): `if (pp && *pp && !(*pp)->f8) {...}` as one condition;
   separate tests put the shared `mov #0,r0` in the wrong delay slot.
 Parked (a few tries each; drafts matched the structure, not the registers or schedule):
@@ -114,7 +117,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   places both.
 - `0x1e8c8` header reader with checksums (`check_params(c, 1, 0)`, magic `0x0a0d0a00` test, `read32`/`skip4`/`read32n`, byte checksum over the 36-byte info and the name, `memcpy(c + 4, a, 36)`): every arm assigns `ret` and the original keeps it in `r10`, `s = c + 48` in `r13`, `sum` in `r11`, `count` in `r9`; all 5040 declaration orders of the locals leave `ret`/`s` in other registers.
 - `0x1ec34` magic and version check (`read32`, `l & 0xffffff00 == 0x0a0d0a00 && l == m`, second `read32`, `ver != l[1]` gives `0x308`, errors `0x309`/`0x30c`): the original lays the second `read32` error block inline and the first one out of line; the nested `if` forms emit both out of line.
-- `0x1edb4` array reader (`1ecc0`, `1ed44`, callback `cb(&c->s, p, n)`, `1ead4`): matches except that the original copies the second call's result `r0` to `r2` before testing it (`mov r0,r2; tst r2,r2; bf.s; mov r2,r0`) and tests the first directly; `t`/`ret` splits and early returns all give the direct test twice.
 - `0x215d8` has no `r4`: it takes its argument in `r0` (bit tests of `r0` against constants, returns 0 to 2); not a C function.
 - `0x25c24` rms of shorts (`e += p[i] * p[i]`, `e / n` through `__sdivsi3_i4`, bitwise integer sqrt, clamp to `0x7fff`): the original keeps `e` in `r8` (the divide result lands in `fpul`); ours leaves it in `r6`; an inlined `isqrt`, a separate quotient local and a count-down loop did not move it.
 - `0x21580` (second function of the `0x2153c` file) (`index_find`: scan `g_table` for `key`, store the index byte, `i = g_count` to stop): the original keeps the count pointer in `r6` and the bound in `r3`; `n = g_count`, `cp = &g_count` variants leave the table pointer in `r6` instead of `r8`.
@@ -193,7 +195,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x1b95c` setter of types `0x6200` (`s28`), `0x6000` (`s26`, `s30` and `s28` through `(s34 * v + 25) / 50`, `v > 50` second slope), `0x6201` (`s30`, limit 30): one draft; the original keeps `ret` in a frame slot (`volatile int ret`) and saves all registers up front.
 - `0x316e8` channel verifier (`read_i4` magic `0x0a0d0a00` gives `7`/`4`, `read_i4` checksum, `slot_free(h)` is `0x31428` on the `8`/`7` errors, word-sum arm and row arm): one draft; the original spills `mult` (`r7`) and takes `h` in `r9`, `buf` in `r8`.
 - `0x1338c` ring convolution (`vec_mul`/`vec_mac` over one to three ring segments, `dst[0] = dst[k]` last): one draft of `(pos, len, ring, k, cnt, x, y, dst)`; the original keeps four values in the frame and `k` in `r7`.
-- `0x1ee44` array element reader (`check_fields(c, a, b)`, `check_size(c, 0)`, `c->cnt > 39` gives `0x100`, `mem_alloc(m, c->f28, size, out)`, callback `cb(c + 48, *out, n)`, `0x1ead4`, `call_27180` on failure, `err` at `+0xf0`): one draft; frame size 4 against 12 in ours, the original keeps `size` in `r13`.
 - `0x15e68` row runner (`0x1920c` per 72-byte row with the ten-argument stack list, `0x1959c`, two `vec_cmp`, four optional callbacks `fn(id, 0, 1, 6, p, ctx)` from a four-slot table, `ctr++`): one draft; the original loads `f12` before the loop and uses `r10` as the row counter.
 - `0x26164` three-bin spectrum (`(int)in[0..2]`, mode `0x100`/`0x200`/`0x300` else `0x115`, `s` doubled while `0x100 > n`, two 256-sample loops over `g_b` (`0x3d530`) and `g_a` (`0x3d12c`), results scaled by `+-1/512`): one draft; scheduling and `r9 = 0x100` hoisting differ.
 - `0x312e8` radix-2 FFT of `(x, scale, n, tw1, tw2)` (bit reversal from `j = n/2 + 1`, `0x100 >> stage` twiddle step, `wi = tw2[idx] * (float)scale`): one draft, 156 against 160 lines; the original unrolls the first reversal step.
