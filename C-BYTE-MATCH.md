@@ -1260,6 +1260,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
   into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
   the slot empty (GPhoneSrv_LookupOperName).
+- **Plain `bt` where the original's slot holds the last insn of the target-less side**: dbr's backward scan stops at
+  the insn before the branch, so the slot is the insn right before it; the original's is further back. Make that
+  insn the last one on the fall-through side of the test: move the store ahead of the `if (n == -1)` test it feeds,
+  `int n = *avail - 1; *avail = n; if (n == -1) {...}` (utf8_put). The store is then the first insn of the branch's
+  fall-through block, so dbr wraps the branch in a SEQUENCE with it as the slot and emits `bt/s`; with the store
+  after the test, `tst` (the first insn after the branch) took the slot and the branch stayed plain `bt`.
 - **Plain `bt` where ours steals a target insn into the slot** (`bt.s` with the target's `mov r14,r6`): make that
   register live on the fall-through path, which dbr's `opposite_needed` then protects: `register int z
   __asm__("r6"); __asm__ volatile ("" : : "r" (z));` in the fall-through block (after its first load, so the
