@@ -460,6 +460,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Template container instances need the element's real shape**: in `CHBList<T>::insert`, an element with a declared
+  constructor and `operator=` gives the `new T[n]` constructor loop and the out-of-line copy calls; an 8-byte element as
+  `char m[8]` copies through `memcpy` and shifts the register allocation, as `int m[2]` it is two `mov.l` pairs; a
+  user-declared destructor (even empty) adds the array cookie, so leave it out when `delete[]` takes the bare pointer
+  (srv_drivehandler `hb/CHBSortedList.cc`, three instances 140 to 0).
 - **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
   on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
 - **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
