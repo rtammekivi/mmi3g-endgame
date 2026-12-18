@@ -14,8 +14,8 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   (frame pointer kept), `split` sources in `layout/dev-mv2trace.cobjects`; `tools/ndrcheck.py --bin dev-mv2trace
   <source>` is the compare loop. ndrcheck masks pool words that name no address: the `(0|1, 0xffff)` tail calls
   (`_GLOBAL__D`/`_GLOBAL__I`) pass an `int`, not a `d_0000ffff` object, which only the link catches.
-- Every symbol the C objects define is a `-u` root: some matched template instances (`CHBList` members) are
-  unreferenced in the firmware, and `--gc-sections` would drop them.
+- Every symbol the C objects define, exports aside, is a `-u` root: some matched template instances (`CHBList`
+  members) are unreferenced in the firmware, and `--gc-sections` would drop them.
 - HB's `CHBList` (`hb/CHBList.h`) is a release build: the check helpers return without asserting, with other line
   numbers than srv_drivehandler's. Its units build without `-fno-crossjumping`, as do `hb/CHBSortedList.cc` (for
   `hbLowerBound`) and `channelDtors.cc` (the channel reads share one `jsr @r0` between `memcpy` and `memset`).

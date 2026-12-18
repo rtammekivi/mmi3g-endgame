@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: _Znaj=0x080550c8 _ZdaPv=0x08055104 __movstrSI12_i4=0x08074460 _ZN9I0804d380C1Ev=0x0804cedc _ZN9I0804d380D1Ev=0x08043f44 _Z10hbListCopyI9I0804d380EvPT_PKS1_i=0x0804d304 _ZN7CHBListI9I0804d380E6insertEiiPKS0_=0x0804d380 _ZN9I0804d6a4C1Ev=0x0804cdb8 _ZN9I0804d6a4D1Ev=0x08043e14 _Z10hbListCopyI9I0804d6a4EvPT_PKS1_i=0x0804d628 _ZN7CHBListI9I0804d6a4E6insertEiiPKS0_=0x0804d6a4 _ZN9I08053dd0C1Ev=0x08053984 _ZN9I08053dd0D1Ev=0x08053962 _Z10hbListCopyI9I08053dd0EvPT_PKS1_i=0x08053d54 _ZN7CHBListI9I08053dd0E6insertEiiPKS0_=0x08053dd0 _ZN9I0805aba4C1Ev=0x0805a794 _ZN9I0805aba4D1Ev=0x0805a7c4 _Z10hbListCopyI9I0805aba4EvPT_PKS1_i=0x0805a99c _ZN7CHBListI9I0805aba4E6insertEiiPKS0_=0x0805aba4 _ZN9I0806b440C1Ev=0x0806a840 _ZN9I0806b440D1Ev=0x0806a72c _Z10hbListCopyI9I0806b440EvPT_PKS1_i=0x0806b3c4 _ZN7CHBListI9I0806b440E6insertEiiPKS0_=0x0806b440 _ZN9I0806bfd8C1Ev=0x0806a90c _ZN9I0806bfd8D1Ev=0x0806a782 _Z10hbListCopyI9I0806bfd8EvPT_PKS1_i=0x0806bf5c _ZN7CHBListI9I0806bfd8E6insertEiiPKS0_=0x0806bfd8 */
+/* asmtree-syms: _Znaj=0x080550c8 _ZdaPv=0x08055104 __movstrSI12_i4=0x08074460 _ZN9I0804d380C1Ev=0x0804cedc _ZN9I0804d380D1Ev=0x08043f44 _Z10hbListCopyI9I0804d380EvPT_PKS1_i=0x0804d304 _ZN7CHBListI9I0804d380E6insertEiiPKS0_=0x0804d380 _ZN9I0804d6a4C1Ev=0x0804cdb8 _ZN9I0804d6a4D1Ev=0x08043e14 _Z10hbListCopyI9I0804d6a4EvPT_PKS1_i=0x0804d628 _ZN7CHBListI9I0804d6a4E6insertEiiPKS0_=0x0804d6a4 _ZN9I08053dd0C1Ev=0x08053984 _ZN9I08053dd0D1Ev=0x08053962 _Z10hbListCopyI9I08053dd0EvPT_PKS1_i=0x08053d54 _ZN7CHBListI9I08053dd0E6insertEiiPKS0_=0x08053dd0 _ZN9I0805aba4C1Ev=0x0805a794 _ZN9I0805aba4D1Ev=0x0805a7c4 _Z10hbListCopyI9I0805aba4EvPT_PKS1_i=0x0805a99c _ZN7CHBListI9I0805aba4E6insertEiiPKS0_=0x0805aba4 _ZN9I0806b440C1Ev=0x0806a840 _ZN9I0806b440D1Ev=0x0806a72c _Z10hbListCopyI9I0806b440EvPT_PKS1_i=0x0806b3c4 _ZN7CHBListI9I0806b440E6insertEiiPKS0_=0x0806b440 _ZN9I0806bfd8C1Ev=0x0806a90c _ZN9I0806bfd8D1Ev=0x0806a782 _Z10hbListCopyI9I0806bfd8EvPT_PKS1_i=0x0806bf5c _ZN7CHBListI9I0806bfd8E6insertEiiPKS0_=0x0806bfd8 _ZN9I0804bad0C1ERK10CHBChanneli=0x0804ae20 _Z10hbListCopyI9I0804bad0EvPT_PKS1_i=0x0804ba54 _ZN7CHBListI9I0804bad0E6insertEiiPKS0_=0x0804bad0 */
 #include "CHBList.h"
 
 template <class T> void CHBList<T>::append(const T &value)
@@ -55,3 +55,14 @@ struct I0806bfd8 {
     char m_d[8];
 };
 template void CHBList<I0806bfd8>::insert(int index, int n, const I0806bfd8 *values);
+
+struct CHBChannel;
+extern const CHBChannel hbInvalidChannel __asm__("d_08080504");
+
+struct I0804bad0 {
+    I0804bad0(const CHBChannel &channel = hbInvalidChannel, int id = -1);
+    ~I0804bad0() {}
+    I0804bad0 &operator=(const I0804bad0 &e) __asm__("FUN_0804ae44");
+    char m_d[12];
+};
+template void CHBList<I0804bad0>::insert(int index, int n, const I0804bad0 *values);

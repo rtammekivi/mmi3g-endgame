@@ -11,7 +11,7 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
   `divdi` (its two constants in `.rodata` ahead of `__clz_tab`), `libc.so.2`, libc.a's `slog.o`, `crtend crtn`.
 - `.ctors`/`.dtors` (80 entries each) are link sections: every static constructor is in the Harman objects.
 - Imports in `.dynsym` without a relocation (`clock_gettime`, `waitpid`, `spawnlp`, ...) and `__cxa_pure_virtual`
-  (first seen through a vtable ahead of `SyncMutexLock_r`) take `namepos` lines at the first unit.
+  (first seen through a vtable ahead of `SyncMutexLock_r`) take `namepos` lines at the first asm unit (`FUN_0804378c`; the first function is C).
 - Harman's C++ is GCC 3.4.4 `-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop` (MMI3GApplication's
   HB flags, frame pointer kept), not ndr's `-O2`; some units add `-fno-regmove` like their MMI3GApplication twins. A
   source's `/* cflags: */` line overrides the default. The HB framework sources under `src/MMI3GApplication/hb` port
