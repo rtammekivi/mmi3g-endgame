@@ -9,7 +9,7 @@ struct SAIPDevCBData {
     int sampleSize;
     int captureMode;
     void *f36;
-    int f40;
+    void *f40;
     void *trace;
     int f48;
     void *srcList;
@@ -59,6 +59,7 @@ int StarRec_PAL_strcmp(const char *a, const char *b);
 int SAIPDevCBData_GetDevType(struct SAIPDevCBData *d, int *v) __asm__("FUN_080f8fa6");
 int SAIPDevCBData_GetDevId(struct SAIPDevCBData *d, const char **v) __asm__("FUN_080f8fc2");
 int SAIPDevCBData_Trace(struct SAIPDevCBData *d, const char *msg) __asm__("FUN_080f9248");
+int SAIPDevCBData_GetPaCo(struct SAIPDevCBData *d, void **v) __asm__("FUN_080f92da");
 int SAIPDevCBData_InitPaCo(struct SAIPDevCBData *d) __asm__("FUN_080f90d0");
 int SAIPDevCBData_OpenPAL(struct SAIPDevCBData *d, void *cb, void **out) __asm__("FUN_080f9120");
 int SAIPDevCBData_AddAmxChannel(struct SAIPDevCBData *d, void *cb, void **out, void *amx) __asm__("FUN_080f91d8");

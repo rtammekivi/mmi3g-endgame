@@ -2250,6 +2250,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A failure arm kept apart from a shared cleanup tail**: its own `free(e); e = 0;` and a `bra` to the store,
   where ours crossjumps it into the tail the other failures share, is the same statements in another order: `free(e);
   e = 0; ret = 3;` against the tail's `ret = 3; free(e); e = 0;` (SAIPDevData_DevDataInitAMX).
+- **Which stack parameter gets the free callee-saved register**: of two stack-passed parameters each tested once and
+  stored once into a new object, the one whose store comes first in the source has the shorter live range and the
+  register; the other is reloaded from its slot at its test and store. When the original keeps the later-stored one
+  in the register, its partner's store is last in the source and sched2 hoists that load/store pair to where the
+  original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
+  tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
+  for the zero stores.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
