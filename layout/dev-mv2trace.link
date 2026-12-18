@@ -224,5 +224,5 @@ gcname ClockId 08046988 1
 gcname pthread_attr_setschedpolicy 08042f14 1
 gcname TimerSettime 080460f8 1
 gcname pthread_attr_setschedparam 080460f8 2
-gcname pthread_attr_getschedparam 080442f0 1
+gcname pthread_attr_getschedparam 0804430c 1
 gcname wait 08045d64 3
