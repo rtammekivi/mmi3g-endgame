@@ -60,9 +60,10 @@ done
 : > placement.txt
 : > cplace.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
+awk '$1=="objend" {for (i = 2; i <= NF; i++) print $i}' "$cobjects" > objend.txt
 dhflags=(-Os -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop)
 while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
+    case $addr in ''|'#'*|objend) continue ;; esac
     name=c_$addr
     sections=
     flags=
@@ -107,7 +108,7 @@ while read -r addr src rest; do
             -ffunction-sections -S -o "cs/$base.s" "$path"
         sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$path" | tr ' ' '\n' | tr '=' ' ' |
             awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/$base.syms"
-        python3 -I "$root/tools/splitfuncs.py" --data=0x0806e28c --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
+        python3 -I "$root/tools/splitfuncs.py" --data=0x0806e28c --lits="cs/$base.lits.s" --objend=objend.txt "cs/$base.s" cs exports.txt \
             "$link" "cs/$base.syms" > "cs/$base.split"
         "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"
         while read -r n o a; do

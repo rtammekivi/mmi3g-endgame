@@ -9,17 +9,17 @@ object @LIBS .text 080743e0 080743e0 .rodata 0807e000 0807e000 .ctors 0807f27c 0
 object @LIBE .text 08074420 08074ce0 .rodata 0807e01c 0807e12c .ctors 0807f27c 0807f27c .dtors 0807f3bc 0807f3bc .data 0807fcb0 0807fcb8 .bss 08080d7c 08080d7c
 object @LIBC .text 08074ce0 08075120 .rodata 0807e12c 0807e138 .ctors 0807f27c 0807f27c .dtors 0807f3bc 0807f3bc .data 0807fcb8 0807fcc4 .bss 08080d7c 08080d7c
 hashorder split
-namepos __cxa_pure_virtual 0804375c
-namepos clock_gettime 0804375c
-namepos waitpid 0804375c
-namepos spawnlp 0804375c
-namepos kill 0804375c
-namepos memchr 0804375c
-namepos wait 0804375c
-namepos TimerTimeout_r 0804375c
-namepos sem_trywait 0804375c
-namepos MsgReceivePulse 0804375c
-namepos spawnp 0804375c
+namepos __cxa_pure_virtual 0804378c
+namepos clock_gettime 0804378c
+namepos waitpid 0804378c
+namepos spawnlp 0804378c
+namepos kill 0804378c
+namepos memchr 0804378c
+namepos wait 0804378c
+namepos TimerTimeout_r 0804378c
+namepos sem_trywait 0804378c
+namepos MsgReceivePulse 0804378c
+namepos spawnp 0804378c
 import free 080436c4
 import dispatch_block 080436a8
 import pthread_setspecific 0804368c
