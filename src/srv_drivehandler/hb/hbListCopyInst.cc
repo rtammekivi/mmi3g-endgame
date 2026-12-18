@@ -14,6 +14,10 @@ extern const char file_08077b54[] __asm__("s_08077b54");
 extern const char file_0807948c[] __asm__("s_0807948c");
 extern const char file_0807b3c0[] __asm__("s_0807b3c0");
 extern const char file_0807dc1c[] __asm__("s_0807dc1c");
+extern const char file_08075dbc[] __asm__("s_08075dbc");
+extern const char file_08075df0[] __asm__("s_08075df0");
+extern const char file_080762c8[] __asm__("s_080762c8");
+extern "C" void *memcpy(void *dst, const void *src, unsigned int n);
 
 struct E08044168 {
     E08044168 &operator=(const E08044168 &e) __asm__("FUN_0804414c");
@@ -210,4 +214,48 @@ void copy080728cc(E080728cc *dst, const E080728cc *src, int n)
     }
     while (n-- > 0)
         dst[n] = src[n];
+}
+
+void copy08046bac(short *dst, const short *src, int n) __asm__("FUN_08046bac");
+void copy08046bac(short *dst, const short *src, int n)
+{
+    if ((dst == 0 || src == 0 || n < 0) != 0) {
+        hbAssertFailed(131, file_08075dbc);
+        return;
+    }
+    if (n > 0)
+        memcpy(dst, src, n * sizeof(short));
+}
+
+void copy08047084(int *dst, const int *src, int n) __asm__("FUN_08047084");
+void copy08047084(int *dst, const int *src, int n)
+{
+    if ((dst == 0 || src == 0 || n < 0) != 0) {
+        hbAssertFailed(159, file_08075df0);
+        return;
+    }
+    if (n > 0)
+        memcpy(dst, src, n * sizeof(int));
+}
+
+void copy080490b8(int *dst, const int *src, int n) __asm__("FUN_080490b8");
+void copy080490b8(int *dst, const int *src, int n)
+{
+    if ((dst == 0 || src == 0 || n < 0) != 0) {
+        hbAssertFailed(145, file_080762c8);
+        return;
+    }
+    if (n > 0)
+        memcpy(dst, src, n * sizeof(int));
+}
+
+void copy0804adac(int *dst, const int *src, int n) __asm__("FUN_0804adac");
+void copy0804adac(int *dst, const int *src, int n)
+{
+    if ((dst == 0 || src == 0 || n < 0) != 0) {
+        hbAssertFailed(173, file_0807664c);
+        return;
+    }
+    if (n > 0)
+        memcpy(dst, src, n * sizeof(int));
 }

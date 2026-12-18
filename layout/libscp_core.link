@@ -304,11 +304,15 @@ object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
 object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
 object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
 object configsvc_deinit .text 00011904 00011988 .rodata 000418c8 000418f8
+object cdchannel_senderror .text 00011988 000119d4
 object cdchannel_thread .text 000119d4 00011b0c .rodata 000418f8 00041a28
 object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_run .text 00011b44 00011c20 .rodata 00041a28 00041a88
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
+object cdchannel_stop .text 00011c94 00011d5c .rodata 00041ab8 00041b4c
+object cdchannel_send2router .text 00011ef4 0001203c .rodata 00041b60 00041c04
 object cdchannel_buffer .text 0001203c 0001214c
+object cdchannel_deinit .text 0001214c 000121fc
 object hash_name .text 000121fc 0001222c
 object hashlist_find4 .text 0001222c 000122d4
 object array_set .text 000122d4 00012314
@@ -391,8 +395,15 @@ object paco_init .text 00024efc 00025030
 object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
+object scfservice_setheaderinfocb .text 00025984 00025a0c .rodata 0004a598 0004a644
+object scfservice_setcolumndefcb .text 00026688 00026710 .rodata 0004affc 0004b0a4
+object scfservice_setkeyinfocb .text 00026c5c 00026ce4 .rodata 0004b5f4 0004b680
+object scfservice_setseparatorcb .text 00026f38 00026fc0 .rodata 0004b864 0004b8f8
+object scfservice_setdatacb .text 00027454 000274dc .rodata 0004bbd0 0004bc54
+object scfservice_deletedatalinecb .text 00027854 000278dc .rodata 0004bee0 0004bf78
 object strcmp_ref .text 00027b1c 00027b54
 object scfservice_evaluateerror .text 00027b54 00027cc8 .rodata 0004c1dc 0004c324
+object scfservice_unloadfilecb .text 00027ebc 00028020 .rodata 0004c324 0004c428
 object scfservice_deletefile .text 0002ad18 0002aed0 .rodata 0004eb50 0004eda8
 object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c
 object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
@@ -441,20 +452,25 @@ object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
 object iscommon_cbdummy .text 00031f18 00031f58 .rodata 00052ea4 00052ed0
 object iscommon_init .text 00031f58 00032158 .rodata 00052ed0 00052fc8
+object iscommon_deinit .text 00032158 00032214 .rodata 00052fc8 00053064
 object resource_reset .text 00032214 00032260
 object isgcfgdm_cbdummy .text 00032764 000327a4 .rodata 000532d0 000532fc
 object isgcfgdm_init .text 000327a4 000329b0 .rodata 000532fc 000533f4
+object isgcfgdm_deinit .text 000329b0 00032a6c .rodata 000533f4 00053490
 object resource_clear .text 00032a6c 00032abc
 object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754
 object isspm_init .text 00033068 00033274 .rodata 00053754 00053838
+object isspm_deinit .text 00033274 00033330 .rodata 00053838 000538c4
 object resource3_reset .text 00033330 00033384
 object isprompter_cbdummy .text 00033918 00033958 .rodata 00053b60 00053b90
 object isprompter_init .text 00033958 00033b64 .rodata 00053b90 00053c94
+object isprompter_deinit .text 00033b64 00033c20 .rodata 00053c94 00053d38
 object config_dupstring .text 00033c20 00033cb4
 object sss_getvaluearray .text 00033cb4 00033e08
 object resultset_free .text 00033e08 00033ed4
 object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
 object isrecognizer_init .text 00034668 00034874 .rodata 00054074 00054188
+object isrecognizer_deinit .text 00034874 00034930 .rodata 00054188 00054234
 object syscallmgr_deinit .text 00034930 00034b20 .rodata 00054234 00054390
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160

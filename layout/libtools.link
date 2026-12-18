@@ -557,6 +557,7 @@ object bstr_extversion .text 000196c0 00019724
 object bstr_length .text 00019724 00019760
 object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
+object bstr_readint16 .text 000199d8 00019a70
 object bstr_read .text 00019a70 00019bd8
 object bstr_arrayinfo .text 00019bd8 00019c98
 object bstr_readint8array .text 00019c98 00019d58
@@ -570,13 +571,16 @@ object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
 object io_fmt .text 0001a880 0001a8d4
 object io_bom_detect .text 0001a8d4 0001aa38
+object io_fmt_get .text 0001aa38 0001aa90
 object io_fmt_sync .text 0001aa90 0001ab38
+object io_fmt_default .text 0001ab38 0001ab94
 object io_buf .text 0001ae9c 0001aef4
 object io_tell .text 0001c0ec 0001c134
+object io_fmt_getset .text 0001c670 0001c7c4
 object io_fmt_endian .text 0001c7c4 0001c810
 object io_fmt_endian_get .text 0001c810 0001c898
 object io_fmt_csize .text 0001c898 0001c8e4
-object io_fmt_csize_get .text 0001c8e4 0001c96c
+object io_fmt_csize_get .text 0001c8e4 0001ca80
 object io_basic .text 0001ca80 0001cb68
 object io_file .text 0001cb68 0001ccc0
 object io_seek .text 0001ccc0 0001ce84
@@ -597,7 +601,7 @@ object sml_key_check .text 0001dff0 0001e09c
 object sml_open .text 0001e09c 0001e238
 object sml_openex .text 0001e238 0001e3e0
 object sml_close .text 0001e3e0 0001e46c
-object sml_wrap .text 0001e6d8 0001e9a0
+object sml_wrap .text 0001e6d8 0001e9d8
 object sml_cols .text 0001e9d8 0001eac0
 object sml_hdr .text 0001f0c4 0001f1e4
 object sml_info2 .text 0001f1e4 0001f344
@@ -638,7 +642,7 @@ object mempool_alloc .text 00022e78 00023214
 object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
 object @fixtypes .data 00081dcc 00081dcc
 object @fixtypes_end .data 00081ddc 00081ddc
-object str_case .text 00023444 000235b6
+object str_case .text 00023444 000235e0
 object str_edit .text 000235e0 00023810
 object str_buf .text 00023810 00023a2c
 object field_value .text 00023a2c 00023ab4
@@ -682,6 +686,8 @@ object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 
 object cc_max .text 00029dc0 00029e30
 object cc_time_a .text 00029f54 00029fac
 object cc_time_b .text 00029fac 0002a038
+object cc_final_error .text 0002a220 0002a2ec
+object cc_deinit .text 0002a3dc 0002a4b0
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
 object base64 .text 0002ddf4 0002e008
