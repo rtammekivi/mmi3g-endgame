@@ -1,0 +1,27 @@
+//@family 080ec1a8
+//@head -fno-omit-frame-pointer -fcheck-new
+//@syms _Znaj=0x0807e760
+//@msyms _ZN9E@@A@@C1Ev=0x@@P1[4:]@@ _ZN9E@@A@@C1ERKS_=0x@@P2[4:]@@ _ZN9L@@A@@C1ERKS_=0x@@A@@
+struct E@@A@@ {
+    E@@A@@();
+    E@@A@@(const E@@A@@ &);
+    ~E@@A@@();
+    char pad[@@H18@@];
+};
+struct L@@A@@ {
+    int count;
+    int cap;
+    E@@A@@ *data;
+    E@@A@@ dflt;
+    L@@A@@(const L@@A@@ &o);
+};
+static inline E@@A@@ *alloc@@A@@(int n)
+{
+    return n ? new E@@A@@[n] : 0;
+}
+void copyN@@A@@(E@@A@@ *, const E@@A@@ *, int) __asm__("@@P3@@");
+L@@A@@::L@@A@@(const L@@A@@ &o) : count(o.count), cap(o.cap), data(alloc@@A@@(o.cap)), dflt(o.dflt)
+{
+    if (count)
+        copyN@@A@@(data, o.data, count);
+}
