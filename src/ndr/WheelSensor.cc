@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include "WheelSensor.h"
 
 float CWheelSensor::Scale()
@@ -136,4 +136,18 @@ void CWheelSensor::Process(const WheelIn *d, WheelOut *o)
         o->Set(t3c, diff, Speed());
     }
     Shift(ok, o);
+}
+
+float CWheelSensor::Speed()
+{
+    float v = mW0;
+    if (mAxis2 == 0)
+        return v;
+    v += mW1;
+    if (mAxis3 != 0) {
+        v += mW2;
+        v += mW3;
+        return v * 0.25f;
+    }
+    return v * 0.5f;
 }

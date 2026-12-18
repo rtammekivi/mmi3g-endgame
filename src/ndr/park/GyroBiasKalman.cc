@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV7CKalmanILi5EE=0x08094950 _ZN7CKalmanILi5EEC2Ev=0x08073394 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include "../Kalman.h"
 
 template <int N> CKalman<N>::CKalman()

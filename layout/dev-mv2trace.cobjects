@@ -10,3 +10,13 @@ split src/dev-mv2trace/memberDtors.cc
 split src/dev-mv2trace/listDtors.cc
 split src/dev-mv2trace/smallFunctions.cc
 split src/dev-mv2trace/virtualDtors.cc
+split src/dev-mv2trace/hb/CHBList.cc
+split src/dev-mv2trace/hb/hbListIndexInst.cc
+split src/dev-mv2trace/hb/hbListDtorInst.cc
+split src/dev-mv2trace/hb/hbListRemoveInst.cc
+split src/dev-mv2trace/hb/hbListInsertInst.cc
+split src/dev-mv2trace/hb/hbListMembersInst.cc
+split src/dev-mv2trace/hb/hbListCopyInst.cc
+split src/dev-mv2trace/smallFunctions2.cc
+split src/dev-mv2trace/sleep.cc
+split src/dev-mv2trace/smallFunctions3.cc

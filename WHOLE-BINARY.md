@@ -578,6 +578,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
    - no `.align 5` before functions or labels → `-falign-*=1`;
    - `mov r12,rX; add rY,rX` for GOT-relative addresses instead of `mov.l c,rX; add r12,rX` → `-fno-regmove`;
    - PLT call scratch registers that rotate and include already-saved callee-saved registers → `-frename-registers`;
+   - `-frename-registers` in a GCC 3.4 unit may be `-O3` without `-finline-functions`: also try `-fweb` and
+     `-funswitch-loops`. A loop-invariant flag tested once before two copies of a loop is unswitching; parked
+     register swaps across a whole unit that no source shape moves can be `-fweb` (ndr's NavLibs DR block).
    - stack pop after a call scheduled ahead of the next store → `-fno-defer-pop`. When only some calls pop
      before the result move (`tst r0,r0; add #4,r15; mov r0,r9`), those calls sit inside a statement expression
      (`({ devctl(...); })`, a macro), which inhibits the deferred pop for that call alone.
@@ -2307,7 +2310,9 @@ pointing inside an exported object (a vtable's `+8`) as a reference to that obje
 another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
 link description, which moves its first sighting there. A `namepos` must point into an asm unit: once its function
 is C the line places nothing, so move it to the end of the nearest asm unit before it with no first sightings in
-between. A C++ object's vtables and other `.gnu.linkonce` copies are
+between. A `gcname` whose address went to C moves too: when the C function also makes a first sighting
+at that address (a pool word naming `__movstrSI12_i4`, the `gcname` at the same address with `1`), the name goes to the
+start of the next asm unit, after the C object (dev-mv2trace `pthread_attr_getschedparam`). A C++ object's vtables and other `.gnu.linkonce` copies are
 kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
 weak references (`drop_linkonce.py`). A unit that calls another unit's copy of a template (no copy of its own between
 its functions) declares `extern template class T<...>;` so the compiler emits none, and maps the members it calls

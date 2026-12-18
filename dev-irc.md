@@ -18,6 +18,22 @@ links firmware asm with the C objects of `layout/dev-irc.cobjects`.
 - The log template (`irc/GIrcLogs.h`, one entry struct per log type in `GIrcLogEntries.h`) is instantiated in
   `GIrcLogs.cc`; the `add` members of eight types come from other units (`dev-ircQNX`, `GIrcSLogFilters`,
   `ircUSBSDReader`, `ircDRIVEReader`), told apart by the source file string of their assert. Each type's `decode`
-  (vtable slot 0, partly inside other bodies) and `read` are still asm. The entry constructors and destructors are in
+  (log vtable slot 0) is still asm; `0804e550`-`0804e8a0` in the bodies held an `add` pair and two of them. A unit
+  that sees a derived entry's `operator=` inline calls the base one (`E0804801c` in `GIrcLogs.cc`).
+- The entries' `read`/`write`/`operator=` (a base call plus per-field stream calls or copies) are in
+  `GIrcLogEntryStreams.cc` on per-type field structs; `char *` offset access gives post-increment loads. The stream
+  primitives they call are in `GIrcStream.cc`. The entry constructors and destructors are in
   `CGIrcLogEntry.cc`, except `E0804883c` and `E08048bb0`, whose members are other classes not yet typed.
 - `QNX_usage` is `dev-irc.use`, packed with `qnx_info.py --usage-raw`.
+
+## Parked
+
+- `CGIrcLog<E08051b08>::read` and `CGIrcLog<E08051cbc>::read` (`FUN_08061370`, `FUN_080616a0`): they call an `add`
+  of another ring buffer template (`FUN_080612c4`, `FUN_080615f8`, assert line 131 instead of 305); `GIrcLogs.cc`
+  declares the two specializations so the template does not emit them.
+
+- Static initializers `FUN_08052eb8`, `FUN_08069364`, `FUN_0806cc08`, `FUN_0806b434` (their `_GLOBAL__I/D` thunks are
+  in C): the last init call has constant arguments (`FUN_0806b4fc(obj, 1, 0)`, `FUN_0806bc90(obj, 1, 0, 0)`,
+  `FUN_0806b270` with stack arguments) and the firmware fills its `bt.s` slot from the fallthrough (`mov #1,r5`, or
+  leaves a plain `bt`), where ours steals the fini part's `tst rI,rI` from the target: dbr predicted that branch
+  not taken. `bool`/`int` return or parameter types, default arguments and an `if (g == 0) goto` did not move it.

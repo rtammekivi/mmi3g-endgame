@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV10GyroKalman=0x08094a98 _ZN10GyroKalmanC1Ev=0x080744e0 _ZN7CKalmanILi6EEC2Ev=0x08074408 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <math.h>
 #include <stdlib.h>
 #include "../CIFFDataBlock.h"
@@ -259,31 +259,6 @@ int GyroKalman::Load(CIFFDataBlock *b)
     if (!mBiasKalman.Load(b))
         return 0;
     return 1;
-}
-
-void GyroKalman::CheckHeading(const char *where)
-{
-    float h = mHeading;
-    if (fabsf(h) > 1000000.0f) {
-        senTrace(senTracer(), 3, "mHeading too big %f (%s)", h, where ? where : "");
-        mReset |= 16;
-    } else {
-        int n = (int)(h * 0.15915494f);
-        if (h < 0.0f)
-            n--;
-        if (n != 0) {
-            if (n < -2 || n > 2) {
-                senTrace(senTracer(), 3, "mHeading %f unexpected: %d (%s)", h, n, where ? where : "");
-                mReset |= 16;
-            }
-            h -= n * 6.2831855f;
-        }
-        if (h >= 6.2831855f)
-            h -= 6.2831855f;
-        else if (h < 0.0f)
-            h += 6.2831855f;
-    }
-    mHeading = h;
 }
 
 static inline int GpsOnly()
