@@ -18,7 +18,7 @@ extern int g_pcount __asm__("d_0003b29c");
 extern ParamEntry g_params[] __asm__("d_0003b2a0");
 extern const char g_empty[] __attribute__((visibility("hidden")));
 extern int param_set(SSE *h, int i, void *buf, int size, void *e) __asm__("FUN_00007390");
-extern void set_error(SSE *h, int code) __asm__("FUN_00001a14");
+extern void set_error(SSE *h, int code);
 
 int sseSetData(SSE *h, int id, void *buf, int size, void *e)
 {
