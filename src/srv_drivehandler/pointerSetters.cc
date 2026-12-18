@@ -49,3 +49,31 @@ void set080652ac(void **p, void *v)
 {
     *p = v;
 }
+
+void clear08049138(void **p) __asm__("FUN_08049138");
+
+void clear08049138(void **p)
+{
+    *p = 0;
+}
+
+void clear0805b40c(void **p) __asm__("FUN_0805b40c");
+
+void clear0805b40c(void **p)
+{
+    *p = 0;
+}
+
+void clear08068f8a(void **p) __asm__("FUN_08068f8a");
+
+void clear08068f8a(void **p)
+{
+    *p = 0;
+}
+
+void clear0807409a(void **p) __asm__("FUN_0807409a");
+
+void clear0807409a(void **p)
+{
+    *p = 0;
+}

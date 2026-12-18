@@ -440,6 +440,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
+  on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
+- **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
+  registers hold function addresses was declared at the top with its initializer (`T *e = 0;` before the string
+  temporaries), not right before the loop that uses it (dev-irc `CGIrcLog<T>::write`).
+- **Index searched in two branches, then one `cmp/pz` test before the element address**: `int i = -1;` before the
+  emptiness test, every failure as `i = -1` in an `else`, and `if (i >= 0) e = &a[i]; else e = 0;` at the end; a
+  separate `k` for the second branch, `?:` or a hoisted capacity local move the index into `r0` (dev-irc
+  `CGIrcRingBuffer<T>::next`).
 - **Real C++ class members instead of `char *` pointer arithmetic in code-switch handlers**: replacing raw
   `SubH *s = (SubH *)(self + 124)` and `char *p` with a real class member `T *m_stub` at offset 180, `const R &p`,
   `const H &h = p.m_head`, and `long long` for 64-bit payload fields lets SH-4 `legitimize_address` and register
@@ -1559,7 +1568,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
-  or `long long` return) keep the sibcall.
+  or `long long` return) keep the sibcall. With the address in `r0` and nothing after the call, the result was
+  tested by an empty `if`, an assert compiled out: `int r = pthread_mutex_lock(m); if (r != 0) {}` (`(void)r` still
+  tail-calls; srv_drivehandler `smallFunctions.cc`). A discarded result with the address in `r0` in a function
+  that returns something else (`mov r8,r0` after the call, virtual calls too) is a `long long` callee.
+- **HB static initializers**: one statically constructed object per unit is
+  `int k = 0xffff; int g = priority == k && initialize == 1; if (int c = g) init(&obj, name); g = priority == k &&
+  initialize == 0; if (int c = g) fini(&obj);`, several objects share each `g`. An object without a destructor
+  keeps the second `g = ...;` with no call after it, or the init call becomes a sibcall (srv_drivehandler
+  `hb/staticInitObjects.cc`, generated from the asm's call sequence).
 - **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
   to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
   fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
@@ -2232,6 +2249,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `--param max-cse-path-length=2` besides (cse's followed jump otherwise knows `p != 0`); writing the entry test as one
   `||` instead turns it into `movt`/`or` (ObjectAccessCore_DevGroup_Add).
 - **Status setter skipped by one branch**: `mov #4,r9; bra L; <load from L>` where ours puts `mov #4,r9` in the `bra` slot: check where the branches into the block land. If one lands on the `bra` itself, that path keeps the callee's status and only the other sets 4 (`if ((ret = f()) != 1) ; else if (n != m) ret = 4; else ...`); the merged `f() != 1 || n != m` sets 4 on both (ObjectAccessCore_OICmplx_Add).
+- **`ret` and a pointer parameter swapped between callee-saved registers**: `if (t == 0 || f(&x) == 1 || g() != 0)
+  ret = 3;` sets `ret` once; the same tests as an `else if` chain with `ret = 3;` in every arm give it more sets and
+  the higher allocation priority the original has (SAIPDevData_TracePALError). A list head loaded into a temporary,
+  tested and copied to the cursor in the delay slot (`mov.l @r4,r1; tst r1,r1; bf.s; mov r1,r8`) is `if (l->head ==
+  0) ret = 3; else { e = l->head; ...` with the cursor initialized to 0 before the other zeroed locals, whose stores
+  then reuse its register (SAIPDevData_DevDataListFind).
+- **A failure arm kept apart from a shared cleanup tail**: its own `free(e); e = 0;` and a `bra` to the store,
+  where ours crossjumps it into the tail the other failures share, is the same statements in another order: `free(e);
+  e = 0; ret = 3;` against the tail's `ret = 3; free(e); e = 0;` (SAIPDevData_DevDataInitAMX).
+- **Which stack parameter gets the free callee-saved register**: of two stack-passed parameters each tested once and
+  stored once into a new object, the one whose store comes first in the source has the shorter live range and the
+  register; the other is reloaded from its slot at its test and store. When the original keeps the later-stored one
+  in the register, its partner's store is last in the source and sched2 hoists that load/store pair to where the
+  original has it (SAIPDevCBData_Init: `d->f72 = f72;` written after `d->f48 = f48;`, stored before it). The null
+  tests there are an `else if` chain: an `||` chain folds pairs into `movt`/`or`, whose zero result cse then reuses
+  for the zero stores.
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
