@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZTV18CPTracePersistence=0x080789e8 _ZN18CPTracePersistenceC1Ev=0x080607e4 _ZN9B080789f0C2Ev=0x0806ef28 _Znwj=0x080550a0 */
 #include "CHBTrace.h"
 
 typedef struct _FILE FILE;
@@ -30,11 +30,41 @@ struct CHBBuffer {
     unsigned m_size;
 };
 
-class CPTracePersistence {
+struct B080789f0 {
+    B080789f0();
+    ~B080789f0();
+};
+
+class CPTracePersistence : public B080789f0 {
 public:
+    CPTracePersistence();
+    virtual ~CPTracePersistence();
+    static CPTracePersistence *instance() __asm__("FUN_08060b10");
     void write(const char *name, const CHBBuffer &buffer) __asm__("FUN_080609d8");
     void reset(const char *name) __asm__("FUN_08060a8c");
+
+    int m_4;
+    int m_8;
+    int m_12;
+    int m_16;
+    int m_20;
 };
+
+extern bool tracePersistenceCreated __asm__("d_08080884");
+extern CPTracePersistence *tracePersistenceInstance __asm__("d_0808088c");
+
+CPTracePersistence::CPTracePersistence() : m_4(0), m_8(0), m_12(0), m_16(0), m_20(0)
+{
+}
+
+CPTracePersistence *CPTracePersistence::instance()
+{
+    if (!tracePersistenceCreated) {
+        tracePersistenceInstance = new CPTracePersistence;
+        tracePersistenceCreated = true;
+    }
+    return tracePersistenceInstance;
+}
 
 void CPTracePersistence::write(const char *name, const CHBBuffer &buffer)
 {
