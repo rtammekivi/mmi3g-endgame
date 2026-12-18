@@ -239,8 +239,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   hoists `~CValue` and the 0x1b4 offset. The "-40 C" format has a non-ASCII byte and is used as
   `d_0808fb94`.
 - The NavLibs dead-reckoning block (0x806f760-0x807c62c) is built like `GpsNormalizer.cc` but with inlining on:
-  `-fno-rerun-cse-after-loop` on top of the ndr flags (the `cflags` comment and the `layout/ndr.cobjects` line of
-  each of its sources). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
+  `-fno-rerun-cse-after-loop -funswitch-loops -fweb` on top of the ndr flags (the `cflags` comment and the
+  `layout/ndr.cobjects` line of each of its sources), which with `-frename-registers` is GCC 3.4's `-O3` without
+  `-finline-functions`. `-fweb` splits a variable's independent live ranges (the `va_start` walker of `CSenGps::Log`,
+  `CheckHeading`'s range copy); `iffChecksum`'s `swap` test sits before two loops (unswitching). Harman's units
+  are not built with them (`-fweb` breaks one function each in `CResMgr.cc` and `CHfsNodes.cc`). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
   arguments arrive in fr5, fr4, fr7, fr6 order. Its persistent classes derive from a three-slot interface
   (`Save`, `Clear`, `Load`; `GyroBiasKalman.cc`'s `CPersistent`), which a Kalman class carries as a second base:
   GCC's `this`-adjusting thunks then sit in the previous function's pool and stay asm.
@@ -303,7 +306,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   the same unit. The ring arrays are value-initialized in the constructor's mem-initializers (`m2c()`), which g++
   clears in 8-byte pairs of zero registers.
 - `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
-  (0x807bc1c, parked), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
+  (0x807bc1c), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
   NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and
   reset the sensor object's `GyroKalman`.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
@@ -700,7 +703,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
   the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
   4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
-- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
+- `CGpsCheck` constructor (0x80791c0, a `memset` of `mGps` and zero stores): 72 of 94 at best; the original
+  stores the seven 8-byte zeros at +0x204 unrolled from a register pair (r4/r3) that also feeds `mHeights[0]` and
+  `[1]`; a loop, `long long`/`double` elements and their order against `mHeights` tried. Its wheel pointer is
+  +0x1c8. `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
   the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
   members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
   orders and moving the `-1` store tried.
@@ -722,11 +728,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   to `gps`, inline `CWScaleCalib::Save` and flag forms tried. `GyroKalman::Load` (0x807556c): 154 of 478 with one
   `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
-  result variable and `?:` tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
-  in the original, ours r7, and the registers after it follow); arm orders, `n` forms and the range test tried.
+  result variable and `?:` tried.
 - `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Check` (0x807aef0) 98 of 146: the
   `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
-  forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
+  forms tried.
   `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
   `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
   left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the
@@ -735,9 +740,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `+ mTime` of both arms (operand orders, `short` copies tried). `Accept` (0x807b24c, the dt/kmh/acceleration
   plausibility check) 535 of 558 on a first draft: same blocks, but ours shares one `return 0` epilogue where the
   original has three, has three more `fpscr` switches and keeps `c0` in r9 instead of r10.
-- `CSenGps` drafts in `src/ndr/park/SenGps.cc` (it carries `SenGps.cc`'s declarations): `Log` (0x807bc1c,
-  `Log(const char *fmt, ...)` handing a `va_list` to the sensor's slot 10) 23 of 68, same frame and stores; the
-  original keeps the register-save walker in r3 and `&ap` in r2, ours the other way round (helper forms tried).
+- `CSenGps` drafts in `src/ndr/park/SenGps.cc` (it carries `SenGps.cc`'s declarations):
   `Handle` (0x807c38c, routes a message: type 5 text through `CNmeaOut::Parse` 0x807cba4, the GPSB parser and the
   SIM commands, then types 4/21/28 into a type-23 `GpsData` message copied to the output, type 5 to
   `KalmanCommand`; returns the message to send or 0) 311 of 320: the head is `if (t != 5) Nmea(); if (t == 5)`;
@@ -747,7 +750,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   117 halfwords longer than the original's 527: the keyword values live in stack slots and fr12-fr15 in another
   assignment (`factor` in fr12 in the original), and the polarity goes through a `CWheelPolarity` pointer
   (+0x4cc).
-- `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154; the original adds the last
+- `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154 without `-fweb`, 38 with it; the original adds the last
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
   `layout/ndr.bodies` (NavLibs Sensors range): give it one before building this in C.

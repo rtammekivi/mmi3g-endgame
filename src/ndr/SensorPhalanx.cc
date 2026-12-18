@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV14CSensorPhalanx=0x080940a8 _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZN14CSensorPhalanxD1Ev=0x0806f53c _ZN14CSensorPhalanxD0Ev=0x0806f560 _ZN9CGpsCheckD1Ev=0x08079284 _ZTV7CSenLog=0x08094128 _ZN7CSenLogC1Ev=0x0806f500 _ZN7CSenGpsC1Ev=0x0807bae8 _ZN13CCalibDecoderC1EPvm=0x0806f33c _ZN13CCalibDecoderD1Ev=0x08070490 _ZN13CCalibEncoderC1EPvm=0x0806f2ac _ZN13CCalibEncoderD1Ev=0x08070764 _ZN8CSenNameC1Ev=0x08071d48 _ZN14CSensorPhalanxC2Ev=0x08071dbc _ZN9CGpsCheckC1EP12CWheelSensor=0x080791c0 _ZN12CWheelSensorC1Ev=0x0807ae3c _ZN9CWheelPolC1Ev=0x0807a9b8 _ZN9WheelDataC1Ev=0x0807a4ec _ZN6CStillC1Ev=0x0807a44c _ZN10GyroKalmanC1Ev=0x080744e0 */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include "GpsCheck.h"
 #include <math.h>
 #include <stdio.h>

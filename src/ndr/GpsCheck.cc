@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZTV9CGpsCheck=0x080950ac _ZN9CGpsCheckD1Ev=0x08079284 _ZN9CGpsCheckD0Ev=0x0807929c */
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <stdlib.h>
 #include <string.h>
 #include "CIFFDataBlock.h"
@@ -123,4 +123,25 @@ int CGpsCheck::Accuracy()
     if (a > 1000)
         return 1000;
     return a;
+}
+
+void gpsWatchdog(const char *why) __asm__("FUN_0807d548");
+
+void CGpsCheck::Tick()
+{
+    if (mValid != 0 && senPhalanx->Time() - m1f8 > 500) {
+        Reset();
+        mValid = 0;
+        senTrace(senTracer(), 4, "GPS NO DATA!");
+    }
+    if (senPhalanx->Time() - m1f8 > 3000) {
+        if (m1f8 != 0 && m200 <= 2) {
+            gpsWatchdog("No-Data-GPS-Watchdog (or invalid height)");
+            m200++;
+        }
+        m1f8 = senPhalanx->Time();
+    } else if (senPhalanx->Time() - m1fc > 30000) {
+        gpsWatchdog("No-Fix-GPS-Watchdog");
+        m1fc = senPhalanx->Time();
+    }
 }

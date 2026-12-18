@@ -1,4 +1,4 @@
-/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -funswitch-loops -fweb */
 #include <math.h>
 #include "../WheelSensor.h"
 
@@ -29,21 +29,6 @@ int CWheelSensor::Check(const WheelIn *d)
     mValid = 0;
     mBad = 0;
     return 1;
-}
-
-float CWheelSensor::Speed()
-{
-    float v = mW0;
-    if (mAxis2 == 0)
-        return v;
-    v += mW1;
-    float f = 0.5f;
-    if (mAxis3 != 0) {
-        v += mW2;
-        v += mW3;
-        f = 0.25f;
-    }
-    return v * f;
 }
 
 int CWheelSensor::CheckAxes()
