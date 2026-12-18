@@ -613,3 +613,33 @@ int P080494dc::open(int fd)
     }
     return r;
 }
+
+extern unsigned int crcXor0804bdf8[] __asm__("d_0805160c");
+extern int crcReflect0804bdf8[] __asm__("d_080515fc");
+extern unsigned short crcWidth0804bdf8[] __asm__("d_080515e4");
+extern unsigned int crcTable0804bdf8[][256] __asm__("d_080505e4");
+
+struct C0804bdf8 {
+    int m0;
+    int type;
+    unsigned int crc;
+};
+
+void update0804bdf8(C0804bdf8 *c, unsigned char b) __asm__("FUN_0804bdf8");
+
+void update0804bdf8(C0804bdf8 *c, unsigned char b)
+{
+    int t = c->type;
+    unsigned int crc = c->crc ^ crcXor0804bdf8[t];
+    unsigned char i;
+    if (crcReflect0804bdf8[t]) {
+        i = crc;
+        crc >>= 8;
+    } else {
+        i = crc >> (crcWidth0804bdf8[t] - 8);
+        crc <<= 8;
+    }
+    crc ^= crcTable0804bdf8[t][(unsigned char)(i ^ b)];
+    c->crc = crc ^ crcXor0804bdf8[t];
+    c->crc &= 0xffffffffu >> (32 - crcWidth0804bdf8[t]);
+}
