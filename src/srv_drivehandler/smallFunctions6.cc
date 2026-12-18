@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: __movstrSI12_i4=0x08074460 _ZN9S0806a710C1ERK9T0806a710RKi=0x0806a710 _ZN9S08048918C1Eiiii=0x08048918 _ZN9M08048918C1Ei=0x08048b1c _ZN9S080672d8C1Ev=0x080672d8 _ZN9R0804688cC1Ev=0x080589c8 _ZN9R0804688c4initEv=0x08045698 _Z4make=0x0804688c _ZN9S0806b064aSERKS_=0x0806b064 _ZN9V0805b324C1Eiii=0x0805b324 _ZN9V0805b324C1Eii=0x0805b33e _ZN9V0805b324C1ERKS_=0x0805b35a _ZN9P080480683putERK9I08048068=0x08047ce2 _ZN9S0804c364C1Esi=0x0804c364 _ZN9S0805a794C1Ev=0x0805a794 _ZN9X080711d83setERK9V080711d8=0x080711d8 _ZNK9S0804c364eqERKS_=0x0804c300 _ZN9B08048630C2Ev=0x08058d68 _ZTV9S08048630=0x08075ff4 _ZN9S08048630C1Esi=0x08048630 _ZNK9S0804c938eqERKS_=0x0804c938 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZN9T08049064C1Ev=0x08049038 _ZN9T08049064D1Ev=0x08049138 _ZN9T08062664C1Ei=0x08065554 _ZN9T08062664D1Ev=0x080653d8 _ZN9T080709d0C1Ei=0x08070aa0 _ZN9T080709d0D1Ev=0x08070ad4 _ZN9V08071200C1Eiii=0x0805b324 _ZNK9S080712004getVEv=0x08071200 _ZN9T08045488C1Eiii=0x08048970 _ZN9T08045488D1Ev=0x08048a00 _ZN9T08045444C1Eiii=0x08047704 _ZN9T08045444D1Ev=0x080471fc _ZN9E08044a98D1Ev=0x0804e0bc */
+/* asmtree-syms: __movstrSI12_i4=0x08074460 _ZN9S0806a710C1ERK9T0806a710RKi=0x0806a710 _ZN9S08048918C1Eiiii=0x08048918 _ZN9M08048918C1Ei=0x08048b1c _ZN9S080672d8C1Ev=0x080672d8 _ZN9R0804688cC1Ev=0x080589c8 _ZN9R0804688c4initEv=0x08045698 _Z4make=0x0804688c _ZN9S0806b064aSERKS_=0x0806b064 _ZN9V0805b324C1Eiii=0x0805b324 _ZN9V0805b324C1Eii=0x0805b33e _ZN9V0805b324C1ERKS_=0x0805b35a _ZN9P080480683putERK9I08048068=0x08047ce2 _ZN9S0804c364C1Esi=0x0804c364 _ZN9S0805a794C1Ev=0x0805a794 _ZN9X080711d83setERK9V080711d8=0x080711d8 _ZNK9S0804c364eqERKS_=0x0804c300 _ZN9B08048630C2Ev=0x08058d68 _ZTV9S08048630=0x08075ff4 _ZN9S08048630C1Esi=0x08048630 _ZNK9S0804c938eqERKS_=0x0804c938 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZN9T08049064C1Ev=0x08049038 _ZN9T08049064D1Ev=0x08049138 _ZN9T08062664C1Ei=0x08065554 _ZN9T08062664D1Ev=0x080653d8 _ZN9T080709d0C1Ei=0x08070aa0 _ZN9T080709d0D1Ev=0x08070ad4 _ZN9V08071200C1Eiii=0x0805b324 _ZNK9S080712004getVEv=0x08071200 _ZN9T08045488C1Eiii=0x08048970 _ZN9T08045488D1Ev=0x08048a00 _ZN9T08045444C1Eiii=0x08047704 _ZN9T08045444D1Ev=0x080471fc _ZN9E08044a98D1Ev=0x0804e0bc _ZN9B080672fcaSERKS_=0x080457b0 _ZN9A080672fcaSERKS_=0x080672fc _ZN9L0805d3f65clearEv=0x0805d3f6 _ZN9P0805b1483runEv=0x0805b148 _ZN9P080543b0aSEPv=0x080543b0 _ZN9R080468b8C1ERK9S080468b8=0x08058bac _ZN9S0805e7b0D1Ev=0x0805e7b0 _ZN9M0805e7b0D1Ev=0x080583c4 */
 #include "CHBString.h"
 extern "C" {
 void pthread_exit(void *value);
@@ -745,4 +745,411 @@ int f08049448(void *x, const char *a, const char *b)
 {
     CHBString s = make0804933c(a, b);
     return use08049160(x, s.c_str());
+}
+
+extern "C" int TraceEvent(int, ...);
+extern "C" void *memcpy(void *, const void *, unsigned);
+
+struct M0804d0ec;
+int idx0804d0ec(M0804d0ec *m, const int &key) __asm__("FUN_0804d0a8");
+int *at0804d0ec(M0804d0ec *m, int i) __asm__("FUN_0804cbd8");
+int get0804d0ec(char *o, int key) __asm__("FUN_0804d0ec");
+int get0804d0ec(char *o, int key)
+{
+    M0804d0ec *m = (M0804d0ec *)(o + 32);
+    int i = idx0804d0ec(m, key);
+    int r = key;
+    if (i != -1)
+        r = at0804d0ec(m, i)[1];
+    return r;
+}
+int get0804d12c(char *o, int key) __asm__("FUN_0804d12c");
+int get0804d12c(char *o, int key)
+{
+    M0804d0ec *m = (M0804d0ec *)(o + 0x90);
+    int i = idx0804d0ec(m, key);
+    int r = key;
+    if (i != -1)
+        r = at0804d0ec(m, i)[1];
+    return r;
+}
+int get0804d16c(char *o, int key) __asm__("FUN_0804d16c");
+int get0804d16c(char *o, int key)
+{
+    M0804d0ec *m = (M0804d0ec *)(o + 4);
+    int i = idx0804d0ec(m, key);
+    int r = key;
+    if (i != -1)
+        r = at0804d0ec(m, i)[1];
+    return r;
+}
+
+int err08056134() __asm__("FUN_08058394");
+int f08056134(int a, int b, int c) __asm__("FUN_08056134");
+int f08056134(int a, int b, int c)
+{
+    int r = 0;
+    if (TraceEvent(0x4000001e, a, b, c) != -1 || err08056134() == 48)
+        r = 1;
+    return r;
+}
+int f08056178(int a, int b) __asm__("FUN_08056178");
+int f08056178(int a, int b)
+{
+    int r = 0;
+    if (b) {
+        if (TraceEvent(0x30000020, a, b) != -1 || err08056134() == 48)
+            r = 1;
+    }
+    return r;
+}
+
+extern const char tmpl0805ae2c[32] __asm__("d_080775d0");
+void init08056d08(void *a, int b, int c, int d) __asm__("FUN_08056d08");
+void f0805ae2c(void *a, int b, int c) __asm__("FUN_0805ae2c");
+void f0805ae2c(void *a, int b, int c)
+{
+    memcpy(a, tmpl0805ae2c, 32);
+    int f;
+    if (b != 0)
+        f = 1;
+    else
+        f = 0;
+    init08056d08(a, f, 1, c);
+}
+
+struct C080672fc { char c; };
+struct B080672fc { int m0; B080672fc &operator=(const B080672fc &o); };
+struct A080672fc : B080672fc {
+    C080672fc m4;
+    int m8;
+    int m12;
+    A080672fc &operator=(const A080672fc &o);
+};
+A080672fc &A080672fc::operator=(const A080672fc &o)
+{
+    if (&o != this) {
+        B080672fc::operator=(o);
+        m4 = o.m4;
+        m8 = o.m8;
+        m12 = o.m12;
+    }
+    return *this;
+}
+
+struct V0805d3f6 { virtual ~V0805d3f6(); int m4; V0805d3f6 *next; };
+struct L0805d3f6 { V0805d3f6 *head; V0805d3f6 *tail; void clear(); };
+void L0805d3f6::clear()
+{
+    V0805d3f6 *n = head;
+    while (n) {
+        head = n->next;
+        delete n;
+        n = head;
+    }
+    head = 0;
+    tail = 0;
+}
+
+struct K080699f4 { unsigned long long t; unsigned s; };
+bool gt080699f4(const K080699f4 &a, const K080699f4 &b) __asm__("FUN_080699f4");
+bool gt080699f4(const K080699f4 &a, const K080699f4 &b)
+{
+    bool r = false;
+    if (&a != &b) {
+        if (a.s > b.s)
+            r = true;
+        else if (a.s == b.s)
+            r = a.t > b.t;
+    }
+    return r;
+}
+
+struct K08071a68 { int a; int b; unsigned c; };
+bool gt08071a68(const K08071a68 &x, const K08071a68 &y) __asm__("FUN_08071a68");
+bool gt08071a68(const K08071a68 &x, const K08071a68 &y)
+{
+    if (x.a != y.a)
+        return x.a > y.a;
+    if (x.b != -1 && y.b != -1) {
+        if (x.b != y.b)
+            return x.b > y.b;
+        return x.c > y.c;
+    }
+    return false;
+}
+
+struct A0804ae74 { int m0; int m4; int m8; };
+int g0804ae74(A0804ae74 *a, A0804ae74 *b) __asm__("FUN_0804c938");
+int f0804ae74(A0804ae74 *a, A0804ae74 *b) __asm__("FUN_0804ae74");
+int f0804ae74(A0804ae74 *a, A0804ae74 *b)
+{
+    int r = 0;
+    if (g0804ae74(a, b) && (a->m8 < 0 || a->m8 == b->m8))
+        r = 1;
+    return r;
+}
+
+struct P0805b148;
+void (**fn0805b130(P0805b148 *p))() __asm__("FUN_0805b130");
+void next0805b0a4(P0805b148 *p) __asm__("FUN_0805b0a4");
+struct P0805b148 { unsigned n; void run(); };
+void P0805b148::run()
+{
+    unsigned c = n;
+    for (unsigned i = 0; i < c; i++) {
+        (*fn0805b130(this))();
+        next0805b0a4(this);
+    }
+}
+
+#include <sys/types.h>
+extern "C" void *memset(void *, int, unsigned);
+extern "C" int sem_getvalue(void *sem, int *v);
+extern "C" int sem_post(void *sem);
+extern "C" pid_t getpid(void);
+extern "C" int SignalKill(unsigned nd, pid_t pid, int tid, int signo, int code, int value);
+extern "C" int ClockId(pid_t pid, int tid);
+
+void release0805413c(void *p) __asm__("FUN_0805413c");
+void addref08054124(void *p) __asm__("FUN_08054124");
+struct P080543b0 {
+    void *m;
+    P080543b0 &operator=(void *p);
+};
+P080543b0 &P080543b0::operator=(void *p)
+{
+    if (m != p) {
+        if (m)
+            release0805413c(m);
+        m = p;
+        if (p)
+            addref08054124(p);
+    }
+    return *this;
+}
+
+struct S0805647c { int m0; char sem[16]; };
+bool post0805647c(S0805647c *s) __asm__("FUN_0805647c");
+bool post0805647c(S0805647c *s)
+{
+    int v = 0;
+    int r = sem_getvalue(s->sem, &v);
+    if (r == 0 && v <= 0)
+        r = sem_post(s->sem);
+    return r == 0;
+}
+
+struct S08056638 { int m0; int m4; int tid; int m12; int m16; volatile int pending; };
+void f08056638(S08056638 *s) __asm__("FUN_08056638");
+void f08056638(S08056638 *s)
+{
+    if (s->pending) {
+        s->pending = 0;
+        SignalKill(0, getpid(), s->tid, 18, 0, 0);
+    }
+}
+
+struct S08057930 { char pad[108]; int tid; };
+long long time080570b8(int id) __asm__("FUN_080570b8");
+long long f08057930(S08057930 *s) __asm__("FUN_08057930");
+long long f08057930(S08057930 *s)
+{
+    long long r = 0;
+    int id = ClockId(0, s->tid);
+    if (id != -1)
+        r = time080570b8(id);
+    return r;
+}
+
+extern int trace0807fa98 __asm__("d_0807fa98");
+void send080561bc(int id, void *data, int len) __asm__("FUN_080561bc");
+struct T0805c028 { int a; int b; int c; };
+struct S0805c028 { char pad[28]; int m28; unsigned short m32; char pad2[10]; int m44; int m48; };
+void f0805c028(S0805c028 *s) __asm__("FUN_0805c028");
+void f0805c028(S0805c028 *s)
+{
+    if (trace0807fa98) {
+        T0805c028 t;
+        t.a = s->m32 | (s->m28 << 16);
+        t.b = s->m48;
+        t.c = s->m44;
+        send080561bc(12, &t, 12);
+    }
+}
+struct K0805c06c { int m0; unsigned short m4; };
+struct S0805c06c { char pad[32]; int m32; int m36; };
+void f0805c06c(S0805c06c *s, K0805c06c *k) __asm__("FUN_0805c06c");
+void f0805c06c(S0805c06c *s, K0805c06c *k)
+{
+    if (trace0807fa98) {
+        T0805c028 t;
+        t.a = k->m4 | (k->m0 << 16);
+        t.b = s->m36;
+        t.c = s->m32;
+        send080561bc(13, &t, 12);
+    }
+}
+
+int a0806ce10(void *a, const char *b) __asm__("FUN_0806ce10");
+int b0806ce50(void *a, const char *b) __asm__("FUN_0806ce50");
+int c08063644(void *a, const char *b) __asm__("FUN_08063644");
+void *f080636cc(void *a, const char *b) __asm__("FUN_080636cc");
+void *f080636cc(void *a, const char *b)
+{
+    a0806ce10(a, b);
+    b0806ce50(a, b + 0x10c);
+    c08063644(a, b + 0x288);
+    return a;
+}
+int a0806ce30(void *a, const char *b) __asm__("FUN_0806ce30");
+int b0806ce70(void *a, const char *b) __asm__("FUN_0806ce70");
+int c08063662(void *a, const char *b) __asm__("FUN_08063662");
+void *f08063730(void *a, const char *b) __asm__("FUN_08063730");
+void *f08063730(void *a, const char *b)
+{
+    a0806ce30(a, b);
+    b0806ce70(a, b + 0x10c);
+    c08063662(a, b + 0x288);
+    return a;
+}
+
+struct K0806f088 { unsigned a; int b; unsigned c; };
+int cmp0806f088(const K0806f088 &x, const K0806f088 &y) __asm__("FUN_0806f088");
+int cmp0806f088(const K0806f088 &x, const K0806f088 &y)
+{
+    int r = 1;
+    if (x.a > y.a)
+        r = -1;
+    else if (x.a == y.a) {
+        if (x.b > y.b)
+            r = -1;
+        else if (x.b == y.b) {
+            if (x.c > y.c)
+                r = -1;
+            else if (x.c == y.c)
+                r = 0;
+        }
+    }
+    return r;
+}
+
+struct S080468b8 { char m[96]; };
+struct R080468b8 { R080468b8(const S080468b8 &s); char m[16]; };
+void fill080456bc(void *a, S080468b8 *s) __asm__("FUN_080456bc");
+R080468b8 f080468b8(void *a) __asm__("FUN_080468b8");
+R080468b8 f080468b8(void *a)
+{
+    S080468b8 s;
+    memset(&s, 0, sizeof s);
+    fill080456bc(a, &s);
+    return R080468b8(s);
+}
+
+extern "C" char *strerror(int);
+extern "C" void abort(void) __attribute__((noreturn));
+extern "C" int pthread_key_delete(int key);
+void hbAssertFailed(int line, const char *file) __asm__("FUN_0805b30c");
+
+struct X0804eb48 {
+    virtual ~X0804eb48();
+    int m[3];
+    int m16;
+};
+extern char reg0804eb48[] __asm__("d_08080604");
+int add0804eb48(void *reg, X0804eb48 *x, int v, int z) __asm__("FUN_0804e4dc");
+void f0804eb48(X0804eb48 *x, int id) __asm__("FUN_0804eb48");
+void f0804eb48(X0804eb48 *x, int id)
+{
+    if (id == 0xffff)
+        id = (unsigned short)x->m16;
+    if (!add0804eb48(reg0804eb48, x, id, 0) && x)
+        delete x;
+}
+void f0804eb90(X0804eb48 *x, int id, int z) __asm__("FUN_0804eb90");
+void f0804eb90(X0804eb48 *x, int id, int z)
+{
+    if (id == 0xffff)
+        id = (unsigned short)x->m16;
+    if (!add0804eb48(reg0804eb48, x, id, z) && x)
+        delete x;
+}
+
+int *get080540cc() __asm__("FUN_08053b00");
+int set08054090(int *p, int v) __asm__("FUN_08054090");
+void start08053a58() __asm__("FUN_08053a58");
+void f080540cc(int v) __asm__("FUN_080540cc");
+void f080540cc(int v)
+{
+    set08054090(get080540cc(), v);
+    if (!*get080540cc())
+        start08053a58();
+}
+
+extern const char unknown08056514[] __asm__("s_080774f8");
+extern const char fmt08056514[] __asm__("s_08077524");
+void log08056514(int a, int b, const char *fmt, ...) __asm__("FUN_08059664");
+void fatal08056514(int a, int err, const char *what) __asm__("FUN_08056514");
+void fatal08056514(int a, int err, const char *what)
+{
+    const char *s = strerror(err);
+    if (!s)
+        s = unknown08056514;
+    log08056514(a, 1, fmt08056514, what, err, s);
+    abort();
+}
+
+extern int created08057764 __asm__("d_0807fa9c");
+extern int key08057764 __asm__("d_080806d0");
+extern const char file08057764[] __asm__("s_0807770c");
+void f08057764() __asm__("FUN_08057764");
+void f08057764()
+{
+    if (created08057764) {
+        if (pthread_key_delete(key08057764) != 0)
+            hbAssertFailed(0xa3, file08057764);
+        created08057764 = 0;
+    }
+}
+
+struct E0805ddd4 { char m[4]; char m4; char m5; };
+struct T0805ddd4 { int m[4]; int m16; };
+E0805ddd4 *at0805dda8(T0805ddd4 *t, unsigned i) __asm__("FUN_0805dda8");
+void f0805ddd4(T0805ddd4 *t, unsigned from, unsigned to, char v) __asm__("FUN_0805ddd4");
+void f0805ddd4(T0805ddd4 *t, unsigned from, unsigned to, char v)
+{
+    for (unsigned i = from; i <= to; i++)
+        at0805dda8(t, i)->m5 = v;
+    t->m16 = 0;
+}
+void f0805de18(T0805ddd4 *t, unsigned from, unsigned to, char v) __asm__("FUN_0805de18");
+void f0805de18(T0805ddd4 *t, unsigned from, unsigned to, char v)
+{
+    for (unsigned i = from; i <= to; i++)
+        at0805dda8(t, i)->m4 = v;
+    t->m16 = 0;
+}
+
+void close08059b2c(void *p) __asm__("FUN_08059b2c");
+void free08054dcc(void *p) __asm__("FUN_08054dcc");
+struct M0805e7b0 { ~M0805e7b0(); char m[16]; };
+struct S0805e7b0 { void *p; int m4; int m8; M0805e7b0 m12; int m28; int m[2]; int m40; ~S0805e7b0();
+    void reset()
+    {
+        m8 = 0;
+        m4 = 0;
+        m28 = 0;
+        m40 = 0;
+        void *q = p;
+        if (q) {
+            close08059b2c(q);
+            free08054dcc(q);
+        }
+    }
+};
+void close08059b2c(void *p) __asm__("FUN_08059b2c");
+void free08054dcc(void *p) __asm__("FUN_08054dcc");
+S0805e7b0::~S0805e7b0()
+{
+    reset();
 }
