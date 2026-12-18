@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: __movstrSI12_i4=0x08074460 _ZN9S0806a710C1ERK9T0806a710RKi=0x0806a710 _ZN9S08048918C1Eiiii=0x08048918 _ZN9M08048918C1Ei=0x08048b1c _ZN9S080672d8C1Ev=0x080672d8 _ZN9R0804688cC1Ev=0x080589c8 _ZN9R0804688c4initEv=0x08045698 _Z4make=0x0804688c _ZN9S0806b064aSERKS_=0x0806b064 _ZN9V0805b324C1Eiii=0x0805b324 _ZN9V0805b324C1Eii=0x0805b33e _ZN9V0805b324C1ERKS_=0x0805b35a _ZN9P080480683putERK9I08048068=0x08047ce2 _ZN9S0804c364C1Esi=0x0804c364 _ZN9S0805a794C1Ev=0x0805a794 _ZN9X080711d83setERK9V080711d8=0x080711d8 _ZNK9S0804c364eqERKS_=0x0804c300 _ZN9B08048630C2Ev=0x08058d68 _ZTV9S08048630=0x08075ff4 _ZN9S08048630C1Esi=0x08048630 _ZNK9S0804c938eqERKS_=0x0804c938 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZN9T08049064C1Ev=0x08049038 _ZN9T08049064D1Ev=0x08049138 _ZN9T08062664C1Ei=0x08065554 _ZN9T08062664D1Ev=0x080653d8 _ZN9T080709d0C1Ei=0x08070aa0 _ZN9T080709d0D1Ev=0x08070ad4 _ZN9V08071200C1Eiii=0x0805b324 _ZNK9S080712004getVEv=0x08071200 _ZN9T08045488C1Eiii=0x08048970 _ZN9T08045488D1Ev=0x08048a00 _ZN9T08045444C1Eiii=0x08047704 _ZN9T08045444D1Ev=0x080471fc _ZN9E08044a98D1Ev=0x0804e0bc _ZN9B080672fcaSERKS_=0x080457b0 _ZN9A080672fcaSERKS_=0x080672fc _ZN9L0805d3f65clearEv=0x0805d3f6 _ZN9P0805b1483runEv=0x0805b148 _ZN9P080543b0aSEPv=0x080543b0 _ZN9R080468b8C1ERK9S080468b8=0x08058bac _ZN9S0805e7b0D1Ev=0x0805e7b0 _ZN9M0805e7b0D1Ev=0x080583c4 */
+/* asmtree-syms: __movstrSI12_i4=0x08074460 _ZN9S0806a710C1ERK9T0806a710RKi=0x0806a710 _ZN9S08048918C1Eiiii=0x08048918 _ZN9M08048918C1Ei=0x08048b1c _ZN9S080672d8C1Ev=0x080672d8 _ZN9R0804688cC1Ev=0x080589c8 _ZN9R0804688c4initEv=0x08045698 _Z4make=0x0804688c _ZN9S0806b064aSERKS_=0x0806b064 _ZN9V0805b324C1Eiii=0x0805b324 _ZN9V0805b324C1Eii=0x0805b33e _ZN9V0805b324C1ERKS_=0x0805b35a _ZN9P080480683putERK9I08048068=0x08047ce2 _ZN9S0804c364C1Esi=0x0804c364 _ZN9S0805a794C1Ev=0x0805a794 _ZN9X080711d83setERK9V080711d8=0x080711d8 _ZNK9S0804c364eqERKS_=0x0804c300 _ZN9B08048630C2Ev=0x08058d68 _ZTV9S08048630=0x08075ff4 _ZN9S08048630C1Esi=0x08048630 _ZNK9S0804c938eqERKS_=0x0804c938 _ZN9CHBStringC1EPKc=0x08050088 _ZN9CHBStringD1Ev=0x0804fd4c _ZN9T08049064C1Ev=0x08049038 _ZN9T08049064D1Ev=0x08049138 _ZN9T08062664C1Ei=0x08065554 _ZN9T08062664D1Ev=0x080653d8 _ZN9T080709d0C1Ei=0x08070aa0 _ZN9T080709d0D1Ev=0x08070ad4 _ZN9V08071200C1Eiii=0x0805b324 _ZNK9S080712004getVEv=0x08071200 _ZN9T08045488C1Eiii=0x08048970 _ZN9T08045488D1Ev=0x08048a00 _ZN9T08045444C1Eiii=0x08047704 _ZN9T08045444D1Ev=0x080471fc _ZN9E08044a98D1Ev=0x0804e0bc _ZN9B080672fcaSERKS_=0x080457b0 _ZN9A080672fcaSERKS_=0x080672fc _ZN9L0805d3f65clearEv=0x0805d3f6 _ZN9P0805b1483runEv=0x0805b148 _ZN9P080543b0aSEPv=0x080543b0 _ZN9R080468b8C1ERK9S080468b8=0x08058bac _ZN9S0805e7b0D1Ev=0x0805e7b0 _ZN9M0805e7b0D1Ev=0x080583c4 _ZN9L080525c8D1Ev=0x080525a0 _ZdlPv=0x08054dcc _ZN9S08058b64C1Ev=0x08058b64 _ZN9C0804afbcC1ERKS_=0x0804afbc _ZN9S0804afbcC1ERKS_=0x0804c9ca _ZN9C080536d8C1Eii=0x080536d8 _ZN9C08058b182atEi=0x08058b18 */
 #include "CHBString.h"
 extern "C" {
 void pthread_exit(void *value);
@@ -1152,4 +1152,209 @@ void free08054dcc(void *p) __asm__("FUN_08054dcc");
 S0805e7b0::~S0805e7b0()
 {
     reset();
+}
+
+extern "C" void *memset(void *, int, unsigned);
+extern "C" void *memcpy(void *, const void *, unsigned);
+extern "C" int iofunc_time_update(void *attr);
+void hbAssertFailed(int line, const char *file) __asm__("FUN_0805b30c");
+
+int valid08059ea8(unsigned short v) __asm__("FUN_08059ea8");
+bool f08046bf8(void *self, unsigned short *id) __asm__("FUN_08046bf8");
+bool f08046bf8(void *self, unsigned short *id)
+{
+    bool r = true;
+    if (*id != 0x7fff) {
+        r = false;
+        if (*id != 0xffff && valid08059ea8(*id))
+            r = true;
+        *id = 0x7fff;
+    }
+    return r;
+}
+
+struct V080525c8 { virtual ~V080525c8(); };
+struct L080525c8 { ~L080525c8(); int m[4]; };
+struct S080525c8 { V080525c8 *m0; L080525c8 *m4; void clear(); };
+void clear080525c8(S080525c8 *s) __asm__("FUN_080525c8");
+void clear080525c8(S080525c8 *s)
+{
+    delete s->m4;
+    s->m4 = 0;
+    delete s->m0;
+    s->m0 = 0;
+}
+
+extern char str08058b64[] __asm__("d_0807798c");
+struct S08058b64 {
+    short m0;
+    int m4;
+    int m8;
+    int m12;
+    long long m16;
+    char *m24;
+    char m28;
+    char pad[67];
+    S08058b64();
+};
+S08058b64::S08058b64()
+{
+    memset(this, 0, sizeof *this);
+    m0 = 0x7fff;
+    m4 = -2;
+    m8 = 0;
+    m12 = -1;
+    m28 = 0;
+    m16 = 0;
+    m24 = str08058b64;
+}
+
+struct S0805fa58 { int m0; int m4; };
+int find0805f9e8(int a, int b, const int *key, int z) __asm__("FUN_0805f9e8");
+int check0805f98c(S0805fa58 *s, int i, int key) __asm__("FUN_0805f98c");
+int f0805fa58(S0805fa58 *s, int key) __asm__("FUN_0805fa58");
+int f0805fa58(S0805fa58 *s, int key)
+{
+    int i = find0805f9e8(s->m0, s->m4, &key, 0);
+    if (!check0805f98c(s, i, key))
+        i = s->m4;
+    return i;
+}
+
+struct E08069ba8 { char m[0x10c]; };
+struct S08069ba8 { int m0; int m4; int idx; int m12; E08069ba8 *data; };
+extern const char file08069ba8[] __asm__("s_0807b3c0");
+void f08069ba8(S08069ba8 *s, const E08069ba8 *p) __asm__("FUN_08069ba8");
+void f08069ba8(S08069ba8 *s, const E08069ba8 *p)
+{
+    int a = !s->data;
+    int b = !p;
+    if (a | b) {
+        hbAssertFailed(0xb6, file08069ba8);
+        return;
+    }
+    E08069ba8 *d = s->data + s->idx;
+    memcpy(d, p, 0x10c);
+}
+
+struct E0806fbf4 { char m[48]; };
+struct T0806fbf4 { unsigned count; int m4; E0806fbf4 e[1]; };
+struct S0806fbf4 { T0806fbf4 *tbl; };
+int fallback0806fab0(S0806fbf4 *s) __asm__("FUN_0806fab0");
+int f0806fbf4(S0806fbf4 *s, const void *src, unsigned i) __asm__("FUN_0806fbf4");
+int f0806fbf4(S0806fbf4 *s, const void *src, unsigned i)
+{
+    int r = 1;
+    if (s->tbl && i < s->tbl->count)
+        memcpy(&s->tbl->e[i], src, sizeof(E0806fbf4));
+    else
+        r = fallback0806fab0(s);
+    return r;
+}
+
+struct A08070ea0 { int m0; int flags; };
+struct S08070ea0 { char pad[0xe8]; A08070ea0 attr; };
+void f08070ea0(S08070ea0 *s, int rd, int wr) __asm__("FUN_08070ea0");
+void f08070ea0(S08070ea0 *s, int rd, int wr)
+{
+    if (rd)
+        s->attr.flags |= 2;
+    else if (!wr)
+        return;
+    if (wr)
+        s->attr.flags |= 5;
+    iofunc_time_update(&s->attr);
+}
+
+extern "C" void *memcpy(void *, const void *, unsigned);
+void hbAssertFailed(int line, const char *file) __asm__("FUN_0805b30c");
+
+struct K08048438 { int m[5]; volatile int pending; };
+struct S08048438 { int m0; int m4; K08048438 m8; char m32[8]; char m40[8]; int *m48; };
+void lock080470d0(void *m) __asm__("FUN_080470d0");
+void unlock08047128(void *m) __asm__("FUN_08047128");
+void wake08056638(K08048438 *k) __asm__("FUN_08056638");
+void f08048438(S08048438 *s, int v) __asm__("FUN_08048438");
+void f08048438(S08048438 *s, int v)
+{
+    lock080470d0(s->m40);
+    if (*s->m48 == 0)
+        *s->m48 = v;
+    unlock08047128(s->m40);
+    wake08056638(&s->m8);
+}
+
+struct S0804afbc { S0804afbc(const S0804afbc &o); int a; int b; };
+struct C0804afbc {
+    int m0;
+    S0804afbc m4;
+    int m12;
+    int m16;
+    int m20;
+    short m24;
+    short m26;
+    C0804afbc(const C0804afbc &o);
+};
+C0804afbc::C0804afbc(const C0804afbc &o)
+    : m0(o.m0), m4(o.m4), m12(o.m12), m16(o.m16), m20(o.m20), m24(o.m24), m26(o.m26)
+{
+}
+
+extern const char file0804ec24[] __asm__("s_08076a5c");
+int get0804ec10() __asm__("FUN_0804ec10");
+void a0804ea9c(int x, int a, int b) __asm__("FUN_0804ea9c");
+void b0804eadc(int x, int a, int b) __asm__("FUN_0804eadc");
+void f0804ec24(int a, int b) __asm__("FUN_0804ec24");
+void f0804ec24(int a, int b)
+{
+    int x = get0804ec10();
+    if (!x) {
+        hbAssertFailed(0x9f, file0804ec24);
+        return;
+    }
+    a0804ea9c(x, a, b);
+}
+void f0804ec74(int a, int b) __asm__("FUN_0804ec74");
+void f0804ec74(int a, int b)
+{
+    int x = get0804ec10();
+    if (!x) {
+        hbAssertFailed(0xa8, file0804ec24);
+        return;
+    }
+    b0804eadc(x, a, b);
+}
+
+extern const char file080536d8[] __asm__("s_08076f20");
+struct C080536d8;
+void start08053fe8(C080536d8 *c) __asm__("FUN_08053fe8");
+struct C080536d8 {
+    int m0;
+    int m4;
+    int m8;
+    C080536d8(int a, int b);
+};
+C080536d8::C080536d8(int a, int b) : m0(a), m4(b), m8(-1)
+{
+    if (!b)
+        hbAssertFailed(39, file080536d8);
+    if (!a)
+        hbAssertFailed(40, file080536d8);
+    start08053fe8(this);
+}
+
+extern const char file08058b18[] __asm__("s_08077974");
+struct E08058b18 { char m[96]; };
+struct T08058b18 { int m0; int count; E08058b18 e[1]; };
+struct C08058b18 {
+    E08058b18 def;
+    T08058b18 *tbl;
+    E08058b18 &at(int i);
+};
+E08058b18 &C08058b18::at(int i)
+{
+    if (i >= 0 && tbl && i < tbl->count)
+        return tbl->e[i];
+    hbAssertFailed(0x8d, file08058b18);
+    return def;
 }
