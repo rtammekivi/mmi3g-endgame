@@ -25,9 +25,10 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `CHBList::insert` for `char` (`FUN_08048558`) and for the 8/16/64-byte element classes (`FUN_08044a20`,
   `FUN_08044d9c`, `FUN_0804885c`): the class ones put the `new[]` cookie store ahead of the count copy (ours after
   it), the `char` one rotates the shifting loop differently. The template matches the `int`/`unsigned` instances.
-- `FUN_08047b00` (`CHBList<char>` copy constructor): the firmware keeps the `hbListCopy` call as `jsr`/`rts`, not a
-  tail call, and loads `m_count` after the `m_data`/`m_default` stores. Tried `m_count > 0`, `count()`, an explicit
-  `return;`.
+- `FUN_08047b00` (`CHBList<char>` copy constructor): a base with an inline empty destructor gives the `jsr`/`rts`
+  ending and `o.m_capacity` read twice gives the capacity reload, but the firmware still loads `m_count` after the
+  `m_data`/`m_default` stores where ours schedules it ahead of them. Tried `m_count > 0`, `count()`, `int n`, a
+  `volatile` read, an explicit `return;`.
 - `FUN_08047ebc` (the server constructor): ours keeps the zero constant in callee-saved `r12`, which pushes the
   64-bit `x->f9() * 1000000000` product into a stack frame; the firmware uses `mov #0` locally and `r12`/`r13` for
   the product. `m211c` needs `x->f8() ^ 1` (int) for `xor` without `extu.b`. Tried `!x->f8()`, a ternary,

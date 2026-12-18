@@ -89,3 +89,25 @@ C0804637c::C0804637c(short a, int b, char c, int d, short e, short f)
     m16 = e;
     m18 = f;
 }
+
+extern char obj0804bd2c[] __asm__("d_08051a1c");
+
+static inline void done0804bd2c()
+{
+}
+void init0804bd2c(int init, int prio) __asm__("FUN_0804bd2c");
+
+void init0804bd2c(int init, int prio)
+{
+    if ((prio == 0xffff) & (init == 1))
+        ctor080477cc(obj0804bd2c, 0, 0, 0);
+    if ((prio == 0xffff) & (init == 0))
+        done0804bd2c();
+}
+
+void global0804bd2c() __asm__("FUN_0804bd64");
+
+void global0804bd2c()
+{
+    init0804bd2c(1, 0xffff);
+}
