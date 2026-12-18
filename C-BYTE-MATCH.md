@@ -5432,6 +5432,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Several new values stored only after all are computed**: when the firmware loads every field before the first
   store and the argument registers sit in another order, compute each result into its own local and store them
   afterwards (`float a = ...; float b = ...; mVar = a; mWScale = b;`).
+- **A global's address loaded ahead of the `if` that guards every use**: `register T *t __asm__("r8") = &g;` at the
+  top with `__asm__ volatile ("" : : "r"(t));` at the end keeps the load above the `bt.s` and its delay slot free;
+  an asm barrier right after the load blocks the delay-slot fill, and without the trailing use a later local takes
+  `r8` (srv_drivehandler's sentinel table init). Two such pins on `failed` flags also settled a pthread attribute
+  chain whose `failed`/`failed2` locals shared registers with the attribute pointers.
+- **`negc` then `xor #1` storing a negated compare**: `bool ok = f() != -1; g = ok ^ true;` (`!ok`, `ok == false`,
+  `? 0 : 1` and `1 - (...)` give `movt` or `negc` alone).
+- **`mov.w` constants in `ndrcheck`/fwasm comments are hex**: `! 300` is 768.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
@@ -5933,6 +5941,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   of a flag local, `int ok = h != 0; if (ok) {...}`; a plain `if (h != 0)` gives `tst r4,r4` (libtools
   `StarRec_CC_ChannelConfig_Normal`). A run of constant stores to one struct scheduled out of field order matched
   written in the firmware's store order.
+- **A run of `negc` flag tests and early returns with no stack pop after the last call**: each test is its own flag,
+  `int ok = h != 0; if (!ok) return 4; ok = out != 0; if (!ok) return 4; ok = 1 >= h->state; if (!ok) return 4;`
+  (`ok = 1 >= x` gives `cmp/ge r2,r1` where `x > 1` gives `cmp/gt`), and the success path ends in its own
+  `return 0;` after the `sprintf` with stack arguments, so the pending pop is dropped instead of flushed at the join
+  of a status variable (libtools `StarRec_CC_FinalErrorString`).
+- **A pointer reloaded into the argument register (`mov.l @(28,r4),r4`) and copied to a callee-saved one only right
+  before a call**: an empty `__asm__ volatile ("" : : "r"(b))` right after the call on the first copy, with the
+  later uses on a second local `q = b` (libtools `io_fmt_default`, `FUN_0001ab38`).
 - **A nested `switch` that keeps one register or block order wrong**: sweep the permutations of its case blocks (and
   `default` first or last) before touching registers; a function parked for a register swap matched with
   `case 1` written ahead of `case 4` in the outer switch (libtools `StarRec_IoFormatWriteBOM`, `HaveBOM`).
