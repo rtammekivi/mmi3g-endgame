@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-strict-aliasing -fno-rerun-cse-after-loop */
 
 int printf(const char *fmt, ...);
 void *calloc(unsigned int n, unsigned int size);
@@ -156,4 +156,44 @@ void readReply(Ocb *ocb, char *buf, int len)
     }
     if (nbytes > 0)
         ocb->attr->flags |= 2;
+}
+
+typedef struct IoRead {
+    unsigned short type;
+    unsigned short combine_len;
+    int nbytes;
+    unsigned int xtype;
+} IoRead;
+
+int iofunc_read_verify(void *ctp, void *msg, void *ocb, int *nonblock);
+void readDevices(int pid, Ocb *ocb) __asm__("FUN_08042d5c");
+void readOther(int pid, Ocb *ocb) __asm__("FUN_08044c14");
+int ioRead(Ctp *ctp, IoRead *msg, Ocb *ocb) __asm__("FUN_08042e04");
+
+int ioRead(Ctp *ctp, IoRead *msg, Ocb *ocb)
+{
+    int status;
+    if (ctp == 0 || msg == 0 || ocb == 0)
+        return 22;
+    if (verbose08042b7c > 3)
+        printf("%s: in io_read, offset= %lld, requested bytes= %d\n", progname08042b7c, ocb->offset, msg->nbytes);
+    if ((status = iofunc_read_verify(ctp, msg, ocb, 0)) != 0)
+        return status;
+    if ((msg->xtype & 0xff) != 0)
+        return 89;
+    Attr *attr = ocb->attr;
+    char *buf = ocb->buffer;
+    int device = attr->device;
+    ocb->rcvid = ctp->rcvid;
+    ocb->nbytes = msg->nbytes;
+    if (buf == 0) {
+        ocb->offset = 0;
+        if (device == 0)
+            readDevices(ctp->pid, ocb);
+        else
+            readOther(ctp->pid, ocb);
+    } else {
+        readReply(ocb, buf, ocb->m28);
+    }
+    return (int)0x80000000;
 }
