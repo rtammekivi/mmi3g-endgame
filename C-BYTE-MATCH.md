@@ -4757,6 +4757,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`jsr` + `rts` where every shape gives a tail `jmp`**: the unit was built with `-fno-optimize-sibling-calls`
   (0x87ae6d4, 0x8f630ec).
 
+- **Float parameters kept in `fr12`-`fr15` in a rotated order** (`fmov fr5,fr15; fmov fr4,fr12; ...`): pass them
+  on to a `static __inline__` helper that uses them (`vgiColorToQ14(c, r, g, b, a)`); the helper's parameter
+  copies change the allocation order (libhybrid `vgiStateSetPaint`).
+- **A pointer loaded into `r4` for a call where the firmware uses `r3`**: the local is reused later for another
+  pointer; give each use its own (block-scope) local.
+- **A float load whose address is built only after the other operand is loaded** (`add #4,r1; fmov @r1,fr2; mov
+  r0,r1; add #4,r1; fmov @r1,fr1`): the comparison goes through an inline `feq(a, b)` (parameters loaded in order);
+  written as `x[1] == y[1]` both addresses come first. Its `negc`-free branch stays as long as it is tested in an
+  `if`.
+- **An argument computed after the earlier argument's inline helper ran** (`flds` before a shift): inline calls in
+  an argument list are evaluated first; the firmware's right-to-left order comes from a plain local assigned before
+  the call.
+- **A `return 0` block reached both from a test before the float code and from the float tests, placed before the
+  rest**: `if (a && b) { ...; if (float tests) goto match; } return 0; match: ...` (libhybrid `vgiStateEqual`).
+  Early `return 0`s merge with the later integer failures instead and move the block to the end.
+
 ### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
 
 - **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
