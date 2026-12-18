@@ -136,6 +136,19 @@ class Lifter:
             raise Skip('param order')
         return i
 
+    def trampolines(self, body):
+        at = {x[0]: k for k, x in enumerate(body)}
+        out = []
+        for ad, mn, ops, v in body:
+            if mn in ('bt', 'bf') and int(ops[0], 16) in at:
+                k = at[int(ops[0], 16)]
+                if body[k][1] == 'bra' and k + 1 < len(body) and body[k + 1][1] == 'nop' and k > 0 and (
+                        self.opts.get('tramp') == 'all' or
+                        body[k - 1][1] in ('bt', 'bf') and int(body[k - 1][2][0], 16) == body[k + 2][0]):
+                    ops = [body[k][2][0]]
+            out.append((ad, mn, ops, v))
+        return out
+
     def bigslot(self, two):
         (a1, m1, o1, v1), (a2, m2, o2, v2) = two
         if m2 != 'add' or o2[0] != 'r14':
@@ -199,6 +212,8 @@ class Lifter:
                 self.retslot = k + int(m.group(1))
                 self.epi = body[-3][0]
                 body = body[:-3]
+        if self.opts.get('tramp', True):
+            body = self.trampolines(body)
         for ad, mn, ops, v in body:
             if mn in ('bt', 'bf', 'bra', 'bt.s', 'bf.s'):
                 self.labels.add(int(ops[0], 16))
@@ -271,14 +286,19 @@ class Lifter:
             return E(self.var(addr.off, w), 'v', t=t)
         return E(self.field(w, addr), 'v', t=t)
 
+    def target(self, w, addr, e):
+        if getattr(e, 'iscall', False) and addr.kind not in ('frame', 'sp', 'sum') and addr.n < e.n:
+            self.structs['o0_' + w] = (0, TYPES[w])
+            return '((struct o0_%s *)%s)->f' % (w, self.ptr(addr))
+        return self.field(w, addr)
+
     def store(self, w, addr, e):
         if getattr(e, 'iscall', False) and w != 'l' and e.fn:
             self.rtypes[e.fn] = TYPES[w.upper() if self.opts.get('urt', True) else w]
         if getattr(e, 'iscall', False) and addr.kind not in ('frame', 'sp'):
             b_ = addr.base if addr.kind == 'sum' else addr
             if b_.n < e.n and addr.kind != 'sum':
-                self.lines.append('((struct o0_%s *)%s)->f = %s;' % (w, self.ptr(b_), self.val(e)))
-                self.structs['o0_' + w] = (0, TYPES[w])
+                self.lines.append('%s = %s;' % (self.target(w, addr, e), self.val(e)))
                 return
         if addr.kind == 'sp':
             if w != 'l':
@@ -449,7 +469,7 @@ class Lifter:
                     and nx[2][1] != base and self.opts.get('chain', True):
                 val = self.rd(ops[0])
                 a_ = self.addr(ops[1], w)
-                self.setr(nx[2][1], E('(%s = %s)' % (self.field(w, a_), self.val(val))))
+                self.setr(nx[2][1], E('(%s = %s)' % (self.target(w, a_, val), self.val(val))))
                 return i + 2
             if nx and nx[1].startswith('mov.') and nx[2][0] == ops[0] and nx[2][1].startswith('@') and \
                     not nx[2][1].startswith('@-') and nx[0] not in self.labels and self.opts.get('chain', True):
@@ -594,6 +614,10 @@ class Lifter:
             if nxt and nxt[1] == 'bra' and i + 3 <= len(self.body) and self.body[i + 2][1] == 'nop' and \
                     (i + 3 < len(self.body) and self.body[i + 3][0] == tgt) and nxt[0] not in self.labels:
                 cond = self.T[1] if mn == 'bt' else self.T[0]
+                if self.opts.get('relax') and int(nxt[2][0], 16) != self.epi:
+                    self.lines.append(('cj', cond, self.T[0] if mn == 'bt' else self.T[1], int(nxt[2][0], 16)))
+                    self.T = None
+                    return i + 3
                 gt = self.goto(int(nxt[2][0], 16))
                 self.lines.append(('fj', cond, gt))
                 self.T = None
@@ -780,12 +804,16 @@ class Lifter:
             if not body_labels <= set(addrs):
                 raise Skip('switch labels')
             last_case = max(body_labels)
-            if dflt in addrs and dflt <= max(addrs) and any(x[0] == 'g' and x[1] > max(body_labels | {dflt}) for x in rest):
+            end, has_default = dflt, False
+            if dflt in addrs and self.opts.get('swend', True):
+                kd = rest.index(('L', dflt))
+                beyond = [self.tgt(x) for x in rest[:kd] if self.tgt(x) is not None and self.tgt(x) > dflt and
+                          ('L', self.tgt(x)) in rest]
+                if beyond:
+                    end, has_default = min(beyond), True
+            elif dflt in addrs and dflt <= max(addrs) and any(x[0] == 'g' and x[1] > max(body_labels | {dflt}) for x in rest):
                 end = min(x[1] for x in rest if x[0] == 'g' and x[1] > max(body_labels | {dflt}) and ('L', x[1]) in rest)
                 has_default = True
-            else:
-                end = dflt
-                has_default = False
             if ('L', end) not in rest:
                 raise Skip('switch end')
             ke = rest.index(('L', end))
@@ -804,12 +832,12 @@ class Lifter:
                 self.notemp.add(int(vb[1:]))
             if any(x[0] == 'cj' and '(unsigned)' in x[1] for x in disp) and not vb:
                 expr = '(unsigned)%s' % expr
-            sw = ('switch', expr, cases, dflt if has_default else None, end, body)
+            sw = ('switch', expr, cases, dflt if has_default else None, end, self.switches1(body))
             items[start:k_after + ke] = [sw]
             i = start + 1
         return items
 
-    def build(self, items, end=None):
+    def build(self, items, end=None, exit=None):
         items = list(items)
         changed = True
         while changed:
@@ -841,6 +869,19 @@ class Lifter:
             if it[0] == 'cj':
                 tgt = it[3]
                 j = next((k for k in range(i + 1, len(items)) if items[k] == ('L', tgt)), None)
+                if j is None and self.opts.get('thread', True) and (
+                        tgt == exit or (items[-1][0] == 'g' and items[-1][1] == tgt and len(items) - 1 > i)):
+                    self.syn = getattr(self, 'syn', 1 << 41) + 1
+                    if tgt == exit:
+                        items.append(('L', self.syn))
+                    else:
+                        items.insert(len(items) - 1, ('L', self.syn))
+                    for m in range(i, len(items)):
+                        if items[m][0] == 'cj' and items[m][3] == tgt:
+                            items[m] = items[m][:3] + (self.syn,)
+                    it = items[i]
+                    tgt = self.syn
+                    j = next(k for k in range(i + 1, len(items)) if items[k] == ('L', tgt))
                 if j is None and tgt == end:
                     out.append(('if', it[2], self.build(items[i + 1:], end), None))
                     break
@@ -851,10 +892,10 @@ class Lifter:
                     y = region[-1][1]
                     k = next((m for m in range(j + 1, len(items)) if items[m] == ('L', y)), None)
                     if k is not None:
-                        out.append(('if', it[2], self.build(region[:-1], tgt), self.build(items[j:k], y)))
+                        out.append(('if', it[2], self.build(region[:-1], tgt, y), self.build(items[j:k], y)))
                         i = k
                         continue
-                out.append(('if', it[2], self.build(region, tgt), None))
+                out.append(('if', it[2], self.build(region, tgt, exit if j == len(items) - 1 else None), None))
                 i = j
                 continue
             if it[0] == 'switch':
@@ -1116,7 +1157,9 @@ class Lifter:
 
 
 VARIANTS = [{}, {'retslot': False}, {'padd': True}, {'ptrarith': False}, {'shmul': False}, {'urt': False},
-            {'retslot': False, 'padd': True}, {'order0': False}, {'intadd': False}, {'chain': False}, {'fadd': False}]
+            {'retslot': False, 'padd': True}, {'order0': False}, {'intadd': False}, {'chain': False}, {'fadd': False}, {'swend': False}, {'relax': True},
+            {'relax': True, 'tramp': False}, {'thread': False}, {'relax': True, 'thread': False},
+            {'tramp': 'all'}, {'tramp': 'all', 'relax': True}]
 HEAD = '/* cflags: -gcc=3.4 -O0 */\n'
 PROTO = ('struct ', 'extern ', 'int FUN_', 'short FUN_', 'unsigned short FUN_', 'char FUN_', 'unsigned char FUN_')
 
@@ -1133,12 +1176,10 @@ def lift(a, work):
             if any(ro[k + 1][0] != (ro[k][0] + ro[k][1] + 3) & ~3 for k in range(len(ro) - 1)):
                 raise Skip('rodata gap')
         except Skip as e:
-            if first is None:
-                return 'skip ' + str(e), None
+            first = first or 'skip ' + str(e)
             continue
         except Exception as e:
-            if first is None:
-                return 'error %s %s' % (type(e).__name__, e), None
+            first = first or 'error %s %s' % (type(e).__name__, e)
             continue
         if src in seen:
             continue
@@ -1231,7 +1272,7 @@ def main():
         lo, hi, prefix, outdir = a.region
         region(int(lo, 16), int(hi, 16), prefix, outdir, a.work, a.report)
         return
-    opts = dict((k, v == '1') for k, v in (o.split('=') for o in a.opts.split(',') if o))
+    opts = dict((k, {'1': True, '0': False}.get(v, v)) for k, v in (o.split('=') for o in a.opts.split(',') if o))
     for x in a.addr:
         try:
             print(Lifter(x, opts).run())
