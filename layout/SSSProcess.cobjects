@@ -184,11 +184,14 @@
 080a4558 src/SSSProcess/EncoderWbe11_Return0.c
 080a4868 src/SSSProcess/EncoderWbe11_Return02.c
 080b26c8 src/SSSProcess/TtsTab_SetF48.c
+080b3308 src/SSSProcess/srec/Srec_001.c
 080b3560 src/SSSProcess/srec/Srec_004.c
 080b3718 src/SSSProcess/srec/Srec_006.c
+080b3a30 src/SSSProcess/srec/Srec_009.c
 080b5230 src/SSSProcess/srec/Srec_013.c
 080b5cc4 src/SSSProcess/srec/Srec_019.c
 080b688c src/SSSProcess/srec/Srec_022.c
+080b7958 src/SSSProcess/srec/Srec_031.c
 080b7a50 src/SSSProcess/srec/Srec_032.c
 080b8854 src/SSSProcess/srec/Srec_034.c
 080b896c src/SSSProcess/srec/Srec_036.c
@@ -196,6 +199,7 @@
 080b93a0 src/SSSProcess/srec/Srec_048.c
 080bb1f4 src/SSSProcess/srec/Srec_059.c
 080bb648 src/SSSProcess/srec/Srec_063.c
+080bc34c src/SSSProcess/srec/Srec_066.c
 080bcdcc src/SSSProcess/srec/Srec_071.c
 080beca8 src/SSSProcess/srec/Srec_076.c
 080bf4ac src/SSSProcess/srec/Srec_080.c
@@ -208,6 +212,7 @@
 080bffb8 src/SSSProcess/srec/Srec_099.c
 080c032c src/SSSProcess/srec/Srec_106.c
 080c0ef4 src/SSSProcess/srec/Srec_111.c
+080c1064 src/SSSProcess/srec/Srec_114.c
 080c10bc src/SSSProcess/srec/Srec_115.c
 080c114c src/SSSProcess/srec/Srec_119.c
 080c11ac src/SSSProcess/srec/Srec_121.c
