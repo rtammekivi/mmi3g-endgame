@@ -124,3 +124,24 @@ int CGpsCheck::Accuracy()
         return 1000;
     return a;
 }
+
+void gpsWatchdog(const char *why) __asm__("FUN_0807d548");
+
+void CGpsCheck::Tick()
+{
+    if (mValid != 0 && senPhalanx->Time() - m1f8 > 500) {
+        Reset();
+        mValid = 0;
+        senTrace(senTracer(), 4, "GPS NO DATA!");
+    }
+    if (senPhalanx->Time() - m1f8 > 3000) {
+        if (m1f8 != 0 && m200 <= 2) {
+            gpsWatchdog("No-Data-GPS-Watchdog (or invalid height)");
+            m200++;
+        }
+        m1f8 = senPhalanx->Time();
+    } else if (senPhalanx->Time() - m1fc > 30000) {
+        gpsWatchdog("No-Fix-GPS-Watchdog");
+        m1fc = senPhalanx->Time();
+    }
+}
