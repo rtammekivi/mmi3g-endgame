@@ -243,6 +243,7 @@
 080f8750 src/SSSProcess/SAIPDevData_DevDataListFree.c
 080f87c8 src/SSSProcess/SAIPDevData_ResetAMXPckts.c
 080f8874 src/SSSProcess/SAIPDevCBData_Demultiplex.c
+080f8c58 src/SSSProcess/SAIPDevCBData_PALPacketCapturedCB.c
 080f8df4 src/SSSProcess/SAIPDevCBData_DeInit.c
 080f8ed8 src/SSSProcess/SAIPDevCBData_Init.c
 080f8f8c src/SSSProcess/SAIPDevCBData_SetDevType.c

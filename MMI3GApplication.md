@@ -2123,3 +2123,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   function then given to the template with the most members (one `fam14_<template>.cc` each).
 - Matched (637 over 54 templates): the `g12`/`f13` field reset family (65 in the 0x8187-0x81a8 nav block), `f11`,
   `f12`, `fam2_l/m`, `fam4_av`, `f76`, `f80`, `f75` and smaller ones.
+
+## Round mmi-fam15 (0x8a00000-0x9400000, `fam15/`)
+
+- Method as mmi-fam14 over 0x8a00000-0x9400000; 821 matched over 53 templates, mostly in the navigation and map
+  blocks 0x8c5-0x904 and 0x91d-0x93c.
+- Dropped from `fam4_d`: `08dc7b38` (pool word is no constant), `08dd49cc 08e46c48 08e47ce8 08e481e0 08e486d8
+  08e48bd0 08e490c8 08e495c0 08e49ab8 08fe6718 092a346c` (the constant is a `.data` address: the template's
+  literal does not match).
