@@ -135,7 +135,6 @@ int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int pthread_cond_signal(void *c);
 int MmDestroyGraph(void *graph);
-int MmStop(void *graph);
 void *memset(void *d, int c, unsigned n);
 int MmPause(void *x);
 int MmResume(void *x);
@@ -201,7 +200,6 @@ void nv_track_free(struct nv_track *t)
         pthread_cond_signal(t->ev_cond);
         pthread_mutex_unlock(t->ev_mutex);
         pthread_join(t->status_thread, 0);
-        MmStop(t->graph);
         MmDestroyGraph(t->graph);
         t->graph = 0;
     }
