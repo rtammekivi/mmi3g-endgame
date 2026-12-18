@@ -10,6 +10,11 @@ int pthread_mutex_init(void *m, const void *attr);
 int pthread_mutex_destroy(void *m);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
+int pthread_cond_init(void *c, const void *attr);
+int pthread_cond_destroy(void *c);
+int pthread_cond_wait(void *c, void *m);
+int pthread_cond_broadcast(void *c);
+int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
 int clock_gettime(int id, void *ts);
 int shm_open(const char *name, int oflag, int mode);
 void *mmap(void *addr, unsigned len, int prot, int flags, int fd, long off);
@@ -320,6 +325,9 @@ struct CFileVideo {
     unsigned lat_k;
     unsigned put_ms;
     unsigned stat_full;
+    int drain_lock[2];
+    int drain_cond[2];
+    unsigned need_gen;
 };
 
 struct NvTimespec {
@@ -737,6 +745,8 @@ int CFileVideo::Release()
             clock->Release();
         if (av)
             munmap((void *)av, sizeof(AvClock));
+        pthread_cond_destroy(drain_cond);
+        pthread_mutex_destroy(drain_lock);
         free(this);
     }
     return n;
@@ -894,7 +904,10 @@ int CFileVideo::PlayStop()
 {
     if (!running)
         return 0;
+    pthread_mutex_lock(drain_lock);
     stopping = 1;
+    pthread_cond_broadcast(drain_cond);
+    pthread_mutex_unlock(drain_lock);
     clock->Stop();
     nv_demux_stop(&demux);
     running = 0;
@@ -964,8 +977,29 @@ int VidDemuxCb::Closed()
     v->Log("vid end of input after %u\n", v->puts);
     if (v->raw)
         v->End();
-    for (int i = 0; i < 1000 && !v->stopping && v->Flush() == (int)0x80000012; i++)
-        delay(10);
+    long long end = mono_ms() + 10000;
+    for (;;) {
+        pthread_mutex_lock(v->drain_lock);
+        unsigned gen = v->need_gen;
+        int stop = v->stopping;
+        pthread_mutex_unlock(v->drain_lock);
+        if (stop || v->Flush() != (int)0x80000012)
+            break;
+        pthread_mutex_lock(v->drain_lock);
+        while (!v->stopping && v->need_gen == gen) {
+            long long rem = end - mono_ms();
+            if (rem <= 0)
+                break;
+            unsigned long long ns = (unsigned long long)rem * 1000000ULL;
+            TimerTimeout(2, 0x4000, 0, &ns, 0);
+            if (pthread_cond_wait(v->drain_cond, v->drain_lock) == 260)
+                break;
+        }
+        int done = v->stopping || mono_ms() >= end;
+        pthread_mutex_unlock(v->drain_lock);
+        if (done)
+            break;
+    }
     nv_holder_eos(&v->holder);
     return 0;
 }
@@ -988,6 +1022,10 @@ void VidMediaCb::d0()
 
 int VidMediaCb::Need()
 {
+    pthread_mutex_lock(v->drain_lock);
+    v->need_gen++;
+    pthread_cond_broadcast(v->drain_cond);
+    pthread_mutex_unlock(v->drain_lock);
     return nv_demux_kick(&v->demux);
 }
 
@@ -1055,6 +1093,8 @@ int nv_video_prepare(void *g, const char *url, int fmt, unsigned long long *dur)
     v->ccb.v = v;
     v->refs = 1;
     v->scale = 1.0f;
+    pthread_mutex_init(v->drain_lock, 0);
+    pthread_cond_init(v->drain_cond, 0);
     nv_demux_init(&v->demux);
     nv_holder_init(&v->holder);
     int r = nv_avsync_create(&v->clock);
