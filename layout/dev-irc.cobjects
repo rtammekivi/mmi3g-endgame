@@ -8,3 +8,4 @@ split src/dev-irc/irc/dev-ircQNX.cc
 split src/dev-irc/irc/GIrcSLogFilters.cc
 split src/dev-irc/irc/ircUSBSDReader.cc
 split src/dev-irc/irc/ircDRIVEReader.cc
+split src/dev-irc/staticInitObjects.cc
