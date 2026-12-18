@@ -34,3 +34,16 @@ void *vgiTableCreate(void)
     memset(t, 0, 0x404);
     return t;
 }
+
+void vgiTableDestroy(VGITable *t, int kind)
+{
+    int i;
+
+    for (i = 0; i < 256; i++) {
+        VGITableNode *n;
+
+        while ((n = t->bucket[i]) != 0)
+            ((void (*)(VGITable *, void *, int))vgiTableRemove)(t, n, kind);
+    }
+    vgiFreeTagged(VGI_QUEUE_TAG, t);
+}
