@@ -69,3 +69,10 @@ srv_drivehandler` links firmware asm with the C objects of `layout/srv_drivehand
 - `FUN_0804b8ec` (`h = *find(reg.list)`; `use(h, v)` or `hbAssertFailed(89, file)`, both sibcalls): the firmware
   fills the `bf.s` with the target's `mov r8,r5` and loads the file before the line; ours leaves `bf` unfilled and
   loads the line first. `if (*p)`/`if (!*p) return`/`if (h == 0) ... else` forms all give ours.
+- `FUN_0805d42c` (`int Q::append(N *n)`: assert `*tail == 0` at line 60, `n->next = *tail; *tail = n; tail =
+  &n->next; return ++count;`): matches except that the firmware keeps `this` in `r8` and `n` in `r9` and builds
+  `&n->next` in `r1`; ours swaps them and steps `r8`. A free function, a `nx` local and statement orders keep ours.
+- `FUN_08047084` (int `hbListCopy` through `memcpy`: return on a null pointer, assert line `0x9f` on `n < 0`,
+  `memcpy(dst, src, n * 4)` on `n > 0`): one difference. `int a = dst == 0; int b = src == 0; if (a | b) return;`
+  gives the code, but our null branch goes straight to the return while the firmware's lands on the later `bf.s`
+  (`n > 0`) that falls to it. A shared `bad` flag and nested `if (dst && src)` are far off.

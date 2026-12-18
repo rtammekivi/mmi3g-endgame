@@ -277,3 +277,51 @@ void initMutex(void *m, int unlocked, int shared)
         pthread_mutex_lock(m);
     pthread_mutexattr_destroy(attr);
 }
+
+unsigned long long hbDeadline(int ms) __asm__("FUN_08046b98");
+
+unsigned long long hbDeadline(int ms)
+{
+    unsigned long long r = ~0ULL;
+    if (ms >= 0) {
+        if (ms != -1) {
+            r = hbClockGet(2);
+            int bad = r == 0;
+            r += (unsigned long long)(unsigned int)ms * 1000000;
+            if (bad)
+                return 0;
+        }
+    }
+    return r;
+}
+
+void lock0804a3f0(void *m) __asm__("FUN_0804a378");
+void unlock0804a3f0(void *m) __asm__("FUN_0804a390");
+void notify0804a3f0(void *p) __asm__("FUN_0804a2e0");
+extern char none0804a3f0[] __asm__("d_08051920");
+
+struct G0804a3f0 {
+    void *m;
+    G0804a3f0(void *x) : m(x) { lock0804a3f0(x); }
+    ~G0804a3f0() { unlock0804a3f0(m); }
+};
+
+struct X0804a3f0 {
+    char m0[76];
+    char m76[8192];
+    char m8268[24];
+    char *state;
+    char m8296[44];
+    void *peer;
+    void set(char *s) __asm__("FUN_0804a3f0");
+};
+
+void X0804a3f0::set(char *s)
+{
+    if (state != s) {
+        G0804a3f0 g(m76);
+        state = s;
+        if (s != none0804a3f0 && peer)
+            notify0804a3f0(peer);
+    }
+}
