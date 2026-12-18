@@ -22,11 +22,13 @@ export sseProcess 0000bf30 function 572
 object errormsg .text 00001834 000018b8
 object create_ctx .text 000018b8 000019ac .rodata 0003320c 00033238
 object create .text 000019ac 00001a14
+object set_error .text 00001a14 00001cdc .rodata 00033238 00033588
 object frameinfo .text 0000232c 00002474
 object export_all .text 000027f8 00002a80
 object in_range3 .text 00002a80 00002a98
-object empty_str .rodata 00033588 0003358c
+object empty_str .rodata 00033588 0003359c
 object alloc_io .text 000037c0 000038e8 .rodata 00034024 000340b0
+object cb_register .text 00004168 00004258
 object get_version .text 00004388 000043d8 .rodata 000340b0 000340d8
 object version_table .rodata 00034e7c 00034e8c
 object get_data .text 00005674 00005770
@@ -127,6 +129,7 @@ object init_ramp .text 00026844 000268b0
 object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
+object pool_free .text 00027180 000271c0
 object free_all .text 000271c0 0002722c
 object free_all2 .text 0002722c 000272d0
 object call_27180 .text 000272d0 00027308
@@ -172,6 +175,7 @@ object fill_float .text 00030d40 00030d64
 object complex_scale .text 00030d64 00030dc0
 object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
+object spec_new .text 00030eb4 00030f44
 object pool_init .text 00030f80 00030fec
 object get_word .text 00031044 00031060
 object transform_copy .text 000311c4 00031258
