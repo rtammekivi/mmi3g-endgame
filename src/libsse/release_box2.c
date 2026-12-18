@@ -2,13 +2,13 @@ typedef struct {
     void *f0;
 } Box;
 
-static void fn_27180(void *a, void *b) __asm__("FUN_00027180");
+static void pool_free(void *a, void *b);
 
 int release_box2(void *a, Box **pp)
 {
     if (pp != 0 && *pp != 0) {
-        fn_27180(a, (*pp)->f0);
-        fn_27180(a, *pp);
+        pool_free(a, (*pp)->f0);
+        pool_free(a, *pp);
         *pp = 0;
     }
     return 0;

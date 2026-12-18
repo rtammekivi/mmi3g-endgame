@@ -5104,6 +5104,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   count (`t->n`) for the `dt` loop. When the store of the last header field lands in the branch's delay slot where
   the original copies the pointer there, read that field as `t->n = d[0]; d++;` (ndr `CBinaryParser` readers).
 
+- **A zero store to an address-taken local that waits until after the argument tests, in `ret`'s register**: the
+  original's `mov #0,r3; ... mov.l r3,@r14` after `movt`/`or` (then `r3 = 0x101`) comes from a dead `int ret = 0;`
+  declared before `T *s = 0;`: cse gives the frame store `ret`'s zero. With `ret` uninitialised the zero is its own
+  pseudo, loaded first, and the prologue schedule differs (libsse `cb_register.c`, 17 to 0).
+- **An error arm that jumps straight to the final `mov rN,r0`** where ours lands on a later `tst rN,rN`: the follow-up
+  `if (ret == 0) {...}` sits inside the `else` of that first test (`if (pp == 0) ret = 2; else { ...; if (ret == 0)
+  {...} }`), not after it (libsse `spec_new.c`).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.

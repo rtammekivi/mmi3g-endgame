@@ -9,7 +9,7 @@ typedef struct {
 } Tree;
 
 int release_box(void *a, void *pp);
-static void fn_27180(void *a, void *b) __asm__("FUN_00027180");
+static void pool_free(void *a, void *b);
 
 void release_tree(void *a, Tree **pp)
 {
@@ -19,10 +19,10 @@ void release_tree(void *a, Tree **pp)
         release_box(a, t->f32);
         release_box(a, t->f24);
         release_box(a, t->f16);
-        fn_27180(a, t->f44);
-        fn_27180(a, t->f36);
-        fn_27180(a, t->f40);
-        fn_27180(a, t);
+        pool_free(a, t->f44);
+        pool_free(a, t->f36);
+        pool_free(a, t->f40);
+        pool_free(a, t);
         *pp = 0;
     }
 }
