@@ -3276,6 +3276,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **Lifting GCC 3.4 `-O0` code statement by statement**: every value goes through its frame slot, so a mechanical
+  lift of each store matches once the control flow and slot layout are right (SSSProcess `srec/`). Locals take
+  slots ascending in declaration order after the parameters (arrays 4-aligned, shorts 2-aligned); the return
+  value pseudo and switch temps get spill slots after them. A field load `@(d,rN)` is a struct member
+  (`((struct s *)p)->f`); `int`/`char *` arithmetic gives a separate `add`. A conditional branch straight to its
+  target is a structured `if`; `bf skip; bra L` is `if (c) goto L`; a backward conditional branch is a do-while and
+  a top-test loop is `L: if (c) { ...; goto L; }`. `return a && b` sets a temp to 0, then 1, then loads it.
+  `p->f = g()` loads `p` into r8 before the call; `*p = g()` and a callee returning `unsigned short` call first.
+  Switch dispatch is a compare tree or a bit test (`1 << v & mask` after `(unsigned)v > max`).
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
