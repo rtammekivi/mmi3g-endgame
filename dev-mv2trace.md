@@ -39,3 +39,8 @@ link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `FUN_08049b54` (`put32` through `Q::q5`): the firmware computes `v >> 8` in a temporary, then `v >> 16` into `r8`
   and shifts that by 8; ours chains the `>> 8` shifts. Tried `unsigned short` halves, `v >>= 16`, a `hi` local, an
   inline `put16` called twice (that also stops `FUN_08049b10` being emitted).
+- `FUN_08042d5c` (read reply listing the attached devices): the firmware keeps the loop test at the top (`bra` back
+  with the count load in its slot) and still holds `&count` in `r11` from before the loop; ours either keeps the test
+  at the top and reloads `&count` every pass (`for (;;) { if (i >= count) break; ... }`, `while (1)`, a `goto` loop),
+  or rotates the loop and hoists it (`for`/`while`). Tried `int`/`unsigned` index and count, a `volatile` count,
+  a local count copy, the index declared in the block, and the file flags.
