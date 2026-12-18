@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/srv_drivehandler/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN9CHBStringD1Ev=0x0804fd4c _ZdlPv=0x08054dcc _ZTV13CPMldrWrapper=0x08079544 _ZN13CPMldrWrapperD1Ev=0x08064148 _ZN13CPMldrWrapperD0Ev=0x080640dc */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08050968 _ZN8CHBTraceD1Ev=0x0805091c _ZN9CHBStringD1Ev=0x0804fd4c _ZdlPv=0x08054dcc _ZTV13CPMldrWrapper=0x08079544 _ZN13CPMldrWrapperD1Ev=0x08064148 _ZN13CPMldrWrapperD0Ev=0x080640dc _ZN13CPMldrWrapperC1Ev=0x08063e14 _ZZN13CPMldrWrapper8instanceEvE8instance=0x0808091c _ZGVZN13CPMldrWrapper8instanceEvE8instance=0x08080890 __tcf_0=0x08060c54 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 
@@ -29,6 +29,7 @@ extern const CHBTraceInfo traceMldrDriveAccess __asm__("d_080809ac");
 extern const CHBTraceInfo traceMldrDriveSpeed __asm__("d_080809a0");
 extern const CHBTraceInfo traceMldrPoll __asm__("d_08080994");
 extern const CHBTraceInfo traceMldrInit __asm__("d_08080a18");
+extern const CHBTraceInfo traceMldrConfigure __asm__("d_08080a24");
 
 struct MldrConfig {
     unsigned char mode;
@@ -58,9 +59,22 @@ struct MldrSettings {
     int arg;
 };
 
+struct MldrVersion {
+    unsigned short major;
+    unsigned short minor;
+    char date[32];
+    char time[32];
+};
+
 class CPMldrWrapper {
 public:
+    CPMldrWrapper();
     virtual ~CPMldrWrapper();
+
+    static CPMldrWrapper *instance() __asm__("FUN_08060c70");
+    void configure(const MldrSettings &settings) __asm__("FUN_08063e9c");
+    bool checkVersion() __asm__("FUN_08063ef8");
+    int openDll() __asm__("FUN_08064908");
 
     bool shutdown() __asm__("FUN_08063fd8");
     int state() __asm__("FUN_080641a8");
@@ -81,7 +95,7 @@ public:
     void *m_funcHandle;
     int (*m_initDll)(void **handle, MldrConfig *cfg, int arg);
     int (*m_shutdown)(void *handle);
-    int (*m_getVersionInfo)(void *handle);
+    int (*m_getVersionInfo)(void *handle, MldrVersion *version);
     int (*m_eject)(void *handle);
     int (*m_retract)(void *handle);
     int (*m_load)(void *handle);
@@ -350,7 +364,7 @@ bool CPMldrWrapper::init()
     if (m_drvHandle) {
         m_initDll = (int (*)(void **, MldrConfig *, int))dlsym(m_drvHandle, "mldr_init");
         m_shutdown = (int (*)(void *))dlsym(m_drvHandle, "mldr_shutdown");
-        m_getVersionInfo = (int (*)(void *))dlsym(m_drvHandle, "mldr_get_version_info");
+        m_getVersionInfo = (int (*)(void *, MldrVersion *))dlsym(m_drvHandle, "mldr_get_version_info");
         m_eject = (int (*)(void *))dlsym(m_drvHandle, "mldr_eject");
         m_retract = (int (*)(void *))dlsym(m_drvHandle, "mldr_retract");
         m_load = (int (*)(void *))dlsym(m_drvHandle, "mldr_load");
@@ -386,4 +400,79 @@ bool CPMldrWrapper::init()
         ok = false;
     }
     return ok;
+}
+
+CPMldrWrapper *CPMldrWrapper::instance()
+{
+    static CPMldrWrapper instance;
+    return &instance;
+}
+
+void CPMldrWrapper::configure(const MldrSettings &settings)
+{
+    CHBTrace trace(&traceMldrConfigure);
+    m_settings.mode = settings.mode;
+    m_settings.path = settings.path;
+    m_settings.allFlags = settings.allFlags;
+    m_settings.arg = settings.arg;
+}
+
+bool CPMldrWrapper::checkVersion()
+{
+    bool ok = true;
+    CHBTrace trace(&traceMldrInit);
+    if (m_funcHandle) {
+        if (m_getVersionInfo) {
+            MldrVersion version;
+            int err = m_getVersionInfo(m_funcHandle, &version);
+            if (err == 0) {
+                trace.info("DLL version: %d.%d %s %s", version.major, version.minor, version.date, version.time);
+                if (version.major < 1 || version.minor < 64) {
+                    trace.error("Not compatible version of DLL! Version %d.%d or later is required.", 1, 64);
+                    ok = false;
+                }
+            } else {
+                trace.warning("mldr_get_version_info returned error %d", err);
+                ok = false;
+            }
+        } else {
+            trace.error("Error: handle mFptrGetVersionInfo not initialized");
+            ok = false;
+        }
+    } else {
+        trace.error("Error: handle mFuncHandle not initialized");
+        ok = false;
+    }
+    return ok;
+}
+
+int CPMldrWrapper::openDll()
+{
+    int ret;
+    CHBTrace trace(&traceMldrInit);
+    if (m_state == 0) {
+        if (open()) {
+            if (init()) {
+                trace.info("DLL initialized successfully!");
+                m_state = 1;
+                if (checkVersion()) {
+                    trace.info("DLL version OK!");
+                    ret = 0;
+                } else {
+                    trace.error("Wrong DLL version!");
+                    ret = 3;
+                }
+            } else {
+                trace.warning("Error initializing the DLL!");
+                ret = 2;
+            }
+        } else {
+            trace.warning("Error opening DLL!");
+            ret = 2;
+        }
+    } else {
+        trace.warning("DLL already open!");
+        ret = 1;
+    }
+    return ret;
 }
