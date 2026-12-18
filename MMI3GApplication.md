@@ -2200,3 +2200,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `lift/liftedCalls*.cc` (its other matches came in with round mmi-padded), and 142 `CHBSortedList<T, C>::find`
   instances by `tools/gensortedlist.py` (comparator copy or empty comparator, count, `at(0)` when not empty, lower
   bound).
+
+## Round mmi-fam19 (whole binary, `hb/staticInitHelpers.cc`, `fam19/`, `tools/famtpl/fam19_*.in`)
+
+- Matched (1045): `tools/genstaticany.py` (571 static initializers that call any helper with literal arguments:
+  arguments are the r4-r7 loads since the previous call, a guard recompute at each `movt` after `cmp/eq #1,r0`
+  (initialize 1), a `tst` (0) or a `priority` compare (same kind), label `A` or `A-4` tried both, non-address pool
+  words passed as integers), and 474 from new templates over the 43.6k still-asm candidates: sorted-list
+  comparators, interface getters, list stream readers and writers, CHBList range removal (`l->data[j++] =
+  l->data[i]` for assignment elements), `new E[cap]` list constructors (`-fcheck-new`), CHBList destructors with
+  virtual elements, struct returns through a copy or default constructor, string switches and constant getters.
+  The older `tools/famtpl` templates gave 3 more (`fam19_fam17_n*.cc`).
+- Parked: the `08e8bb8c` family (40, `fam19_q` draft dropped): the function starts at `A-4`, whose two instructions
+  the asm tree reads as a pool word of the unit before, so a C body at `A-4` duplicates those bytes. The
+  `0807b500` static initializer family and 155 others that `genstaticany.py` lifts but that differ (delay-slot
+  filling around an argument loaded before the function address, more callee-saved registers for the guard).

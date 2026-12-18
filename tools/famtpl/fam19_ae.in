@@ -1,0 +1,20 @@
+//@family 0808290c
+//@head -fno-omit-frame-pointer
+void c1_@@A@@(int *) __asm__("@@P0@@");
+void c2_@@A@@(int *, void *, int *) __asm__("@@P1@@");
+int g_@@A@@(void *, int *) __asm__("@@P2@@");
+void d1_@@A@@(int *) __asm__("@@P3@@");
+void d2_@@A@@(int *) __asm__("@@P4@@");
+int f@@A@@(void *a, void *b) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, void *b)
+{
+    int t2[@@(-I8 - I11) // 4@@];
+    int *p2 = t2;
+    int t1[@@I11 // 4@@];
+    c1_@@A@@(p2);
+    c2_@@A@@(t1, b, p2);
+    int r = g_@@A@@(a, t1);
+    d1_@@A@@(t1);
+    d2_@@A@@(p2);
+    return r;
+}
