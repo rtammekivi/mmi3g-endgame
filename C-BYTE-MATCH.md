@@ -460,6 +460,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Template container instances need the element's real shape**: in `CHBList<T>::insert`, an element with a declared
+  constructor and `operator=` gives the `new T[n]` constructor loop and the out-of-line copy calls; an 8-byte element as
+  `char m[8]` copies through `memcpy` and shifts the register allocation, as `int m[2]` it is two `mov.l` pairs; a
+  user-declared destructor (even empty) adds the array cookie, so leave it out when `delete[]` takes the bare pointer
+  (srv_drivehandler `hb/CHBSortedList.cc`, three instances 140 to 0).
 - **`add #K,r4` then `@(d,r4)` for a field of an embedded member**: an inline accessor of the member's class called
   on it (`return m_buffer.changed();`); naming the field directly (`m_buffer.m_changed`) folds to one `@(K+d)`.
 - **Local spilled to the frame from the prologue on**: a pointer kept in `@(4,r14)` across calls while the callee-saved
@@ -3294,7 +3299,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`mov.l @r7,r1; mov.l @(4,r7),r2; mov.l r1,@r3; ...`, then a `mov.w`/`mov.b` tail) are `char buf[18] =
   "literal";` (the literal goes to `.rodata`, so the source takes a `.rodata=` address); after an early return the
   arrays and every later local sit in a nested block. A store whose value register is stored again without a
-  reload is `*q = p->f = x`. `tools/o0lift.py` does all of this.
+  reload is `*q = p->f = x`. Even at `-O0` a conditional branch to a `bra` is redirected to its target, so a
+  branch out of a then-arm can land on the arm's final `goto` destination, and an out-of-range one takes a nearby
+  `bra` to the same place as a trampoline (`bt skip; bra L` is then a plain structured `if`). `tools/o0lift.py`
+  does all of this.
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
