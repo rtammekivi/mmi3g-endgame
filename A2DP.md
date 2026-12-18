@@ -438,6 +438,10 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
+| `absvolreg` | phone registered event `0x0d`: label, car volume returned in INTERIM, streaming |
+| `absvolset` | phone sent SetAbsoluteVolume: requested volume, replied volume, streaming |
+| `absvolchg` | car tried to send `0x0d` CHANGED: volume, result (1 sent, 0 busy/pending, -1 not registered), streaming |
+| `absvolst` | absolute volume state transition: source (`10`/`12`/`13`/`20` = devctl `0x50a`/`0x50c`/`0x50d`/`0x514`, `0` link loss, `1` HMI stop, `100+state` phone media state), `car`, `streaming` |
 | `histrm` | a history entry removal asked by the HMI: address, service name, 1 the exact entry was there, entries removed |
 | `spprf` | an RFCOMM event of the HFP channel: type (3 disconnect asked, 4 disconnected), channel (255 none), its state |
 | `sppev` | a channel event to the HFP link handler: type (1 up, 2 down), channel, reason; also a data event (27, 28) for a channel that is not in use |

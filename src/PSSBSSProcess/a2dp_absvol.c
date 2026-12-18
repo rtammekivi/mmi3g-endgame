@@ -30,6 +30,7 @@ void BSS_NotifyEvm(void) __asm__("FUN_081a93d0");
 void *internStarRec_PAL_malloc(int n) __asm__("FUN_08047b68");
 int GCFMsgMgr_InsertEvent(void *mgr, void *ctx, void (*cb)(void *arg, int ok)) __asm__("FUN_08047d7c");
 int avctp_vendor(struct avctp *c, struct avctp_req *r, unsigned char pdu, unsigned char arg, unsigned char type) __asm__("FUN_0821ff54");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 
 int a2dp_absvol_register(struct avctp *c, unsigned char label);
 int a2dp_absvol_set(int v);
@@ -80,21 +81,26 @@ static int absvol_live(struct a2dp_absvol *a)
 static void absvol_changed(struct a2dp_absvol *a)
 {
     struct avctp *c = a->c;
+    int ok;
 
-    if (!absvol_live(a))
+    if (!absvol_live(a)) {
+        a2dp_dbg_conn("absvolchg", a->vol, -1, a->streaming);
         return;
+    }
     a->buf[0] = 0x0d;
     a->buf[1] = a->vol;
     a->req.pdu = 0x31;
     a->req.len = 2;
     a->req.data = a->buf;
     a->req.cont = 0;
-    if (avctp_vendor(c, &a->req, 13, 0, a->label) == 2) {
+    ok = avctp_vendor(c, &a->req, 13, 0, a->label) == 2;
+    if (ok) {
         a->c = 0;
         a->pending = 0;
     } else {
         a->pending = 1;
     }
+    a2dp_dbg_conn("absvolchg", a->vol, ok, a->streaming);
 }
 
 static void absvol_event(struct a2dp_absvol *a, int v)
@@ -118,6 +124,7 @@ int a2dp_absvol_register(struct avctp *c, unsigned char label)
     a->c = c;
     a->label = label;
     a->pending = 0;
+    a2dp_dbg_conn("absvolreg", label, a->vol, a->streaming);
     return a->vol;
 }
 
@@ -127,9 +134,12 @@ int a2dp_absvol_set(int v)
 
     if (a == 0)
         return -1;
-    if (!a->streaming)
+    if (!a->streaming) {
+        a2dp_dbg_conn("absvolset", v, a->vol, 0);
         return a->vol;
+    }
     a->vol = v;
+    a2dp_dbg_conn("absvolset", v, v, 1);
     absvol_event(a, v);
     return v;
 }
@@ -151,6 +161,9 @@ static void absvol_carEvent(void *arg, int ok)
     int sent = 0;
 
     if (ok == 1) {
+        int car = -1;
+        int streaming = -1;
+
         bss_lock();
         a = absvol_get();
         if (a != 0) {
@@ -163,8 +176,12 @@ static void absvol_carEvent(void *arg, int ok)
                 a->car = 0;
                 absvol_stream(a, 0);
             }
+            car = a->car;
+            streaming = a->streaming;
         }
         bss_unlock();
+        if (car >= 0)
+            a2dp_dbg_conn("absvolst", *dcmd & 0xff, car, streaming);
         if (sent)
             BSS_NotifyEvm();
     }
@@ -189,16 +206,24 @@ void a2dp_absvol_phone(int state)
 {
     struct a2dp_absvol *a;
     int sent = 0;
+    int car = -1;
+    int streaming = -1;
 
     bss_lock();
     a = absvol_get();
-    if (a != 0 && a->car) {
-        if (state == 1)
-            sent = absvol_stream(a, 1);
-        else if (state == 2 || state == 3)
-            absvol_stream(a, 0);
+    if (a != 0) {
+        if (a->car) {
+            if (state == 1)
+                sent = absvol_stream(a, 1);
+            else if (state == 2 || state == 3)
+                absvol_stream(a, 0);
+        }
+        car = a->car;
+        streaming = a->streaming;
     }
     bss_unlock();
+    if (car >= 0)
+        a2dp_dbg_conn("absvolst", 100 + state, car, streaming);
     if (sent)
         BSS_NotifyEvm();
 }
@@ -206,14 +231,18 @@ void a2dp_absvol_phone(int state)
 void a2dp_absvol_stop(void)
 {
     struct a2dp_absvol *a;
+    int had = 0;
 
     bss_lock();
     a = absvol_get();
     if (a != 0) {
         a->car = 0;
         absvol_stream(a, 0);
+        had = 1;
     }
     bss_unlock();
+    if (had)
+        a2dp_dbg_conn("absvolst", 0, 0, 0);
 }
 
 static int absvol_respond(struct avrcp *self, void *req, const char *error, const char *reason)
@@ -319,6 +348,8 @@ static int absvol_callStop(struct avrcp *self, void *req)
     }
     ret = absvol_respond(self, req, error, reason);
     bss_unlock();
+    if (a != 0)
+        a2dp_dbg_conn("absvolst", 1, 0, 0);
     return ret;
 }
 
