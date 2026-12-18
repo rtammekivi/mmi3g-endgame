@@ -169,6 +169,11 @@ generated from the firmware file.
 - A list head reloaded in the loop body with a callee-saved register saved and never used (`r8`) is `o->l.head` written
   out at every use; a `l = &o->l` local keeps the test's load for the body (`FUN_000160c4`).
 
+- An error path reached through a value the original keeps in `r0` (`bf.s <test>; mov #1,r0` into a shared `tst r0,r0`, a
+  later failure threaded straight to the error block) is a `static __inline__` helper returning its own `ret`; written inline
+  in the caller, the result becomes a callee-saved local and swaps the caller's registers (`IS*_Init`:
+  `sX_RegisterToISCore`/`sX_RegisterToCDispatcher`, `ISCommon_Init` included).
+
 ## Parked
 
 - `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
@@ -214,7 +219,10 @@ generated from the firmware file.
   `MutexDeInit(&s->mutex)`, each failure sending `X_DeInit(): ... failed.` through `CDispatcher_SendError2Router(s->disp, ...)`
   with `ret = 1`, else `free(s); *pp = NULL`. The original loads `*pp` into `r4`, tests it and copies to `r8` after the
   test (the mutex arg reads `r4`), ours loads straight into `r8`; `s = *pp` placement, `(*pp)->mutex` and a `&&` guard
-  did not change it (the `&&` form swaps `ret`/`pp` registers).
+  did not change it (the `&&` form swaps `ret`/`pp` registers). `if (pp == NULL) ret = 1; else if ((t = *pp) == NULL)
+  ret = 1; else if (s = t, ...)` gives the original's `ret` `r9`/`pp` `r10`; adding `({ __asm__ ("" : "+r" (t)); })` ahead of
+  `s = t` also gives the `mov r4,r8` copy, and only the `MutexWait` argument load reads `@(20,r8)` where the original reads
+  `@(20,r4)` (1 halfword): cse rewrites `t` to the longer-lived `s`.
 - `FUN_0002d148` (`svc_setmode`): the zero stored to the stack local lands in `r1`, the original uses `r0`; the
   `mov r4,r8` / `mov r6,r9` order differs.
 - `FUN_000376f4` (pool add waiter): pool and waiter registers are swapped (ours `r8`/`r9`, original `r9`/`r8`) and the
@@ -277,7 +285,7 @@ generated from the firmware file.
 - `itostr` (`0x22b2c`): `if (out == NULL || *out != NULL) ret = 0;`, an uninitialised `ret`, `*p = ...; p--;` and a `numerals` array in `.data` get everything but the scheduling of the sign ternary (the original's negative arm has the `mov.b @(r0,r5),r1` in its `bra` slot).
 - `FUN_0001f39c` (`0x1f39c`, SSSMonitor message send): `pm = &sssMonitor`, `ret` before `msg` before `buf`, `size = size + 7 + f()` match all but the `bt.s` slot of the `b != 0` skip (the original has `mov r12,r5`, ours hoists `tst r13,r13`).
 - `StarRec_Rmss_DeInit` (`0x3bb7c`): every block and string match (`CDM_ThrowMsg` lines 2366-2428, file `d_00055c2c`); the private fields at `0x12c`/`0x130`/`0x138`/`0x144` come out as `base + 52` on a hoisted `p + 0xfc` and `p + 0x114` with one more callee-saved register (`ret` `r11`, `pp` `r13`), the original indexes `@(r0,r9)` with `ret` `r10`, `pp` `r11`.
-- `SSSConfigMgr_Free` (`0x21560`), `FUN_000198f0`, `FUN_0002ca98`, `FUN_0003a17c`, `ISGcfGdm_Init` family, `ConfigMgr_SetValueIntegerList`, `strtoi`, `PaCo_Init`, `SAM_DeInit`, `CDispatcher_AddCallMsgNotification`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
+- `SSSConfigMgr_Free` (`0x21560`), `FUN_000198f0`, `FUN_0002ca98`, `FUN_0003a17c`, `ConfigMgr_SetValueIntegerList`, `strtoi`, `PaCo_Init`, `SAM_DeInit`, `CDispatcher_AddCallMsgNotification`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
 - Eleventh pass parked drafts (ret/param register swaps unless noted): `ConfigSvc_PrefixListCb`, `ConfigSvc_KeyListCb`, `ConfigSvc_GetValueCb`, `ConfigSvc_Init`, `Monitor_GetTcpData`, `Queue_Add`, `ISCore_CheckDefVerNum`, `ISCore_GetDefVerNum` (ISCore `ret`/param register swap), `SasMsg_Event`, `GCFString_Escape`, `GCFRouter_RemoveChannel`, `PaCo_StoreSamplePackage`, `Rmss_RmClose`, `PosixQ_Open`, `SAM_StopWorkers`, `Config_StoreEntry`, `SCFService_EvalError`.
 - Eleventh pass matched: `Tracer_DeleteTraceObject`, `sSAM_StopInternal`, `SSSConfigMgr_RequestEx`, ConfigSvc LoadFile and StoreFile callbacks, `sSSS_GetValueArray`.
 - Patterns: a switch over `{0, 5, 9}` gives the `movt` bit test; `default:` written last restores the original block order; `7 - (rc == 9)` compiles to `subc`; a pointer field plus `GCFRouter_DeInit(&sam->router)` models an embedded router; shared strings inside a C object's span are named hidden globals, not `d_<addr>` labels.
@@ -375,7 +383,6 @@ Parked drafts (instruction count ours/original, main difference):
 - `SysCallMgr_RecvResp` (0x34e28): 161/164; original keeps mgr/resp/ret in r9/r10/r11 with the slot in r8 and separate epilogue paths, ours mgr r8, ret r10.
 - `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
 - `ISSpm_Init` (0x33068), `ISPrompter_Init` (0x33958), `ISRecognizer_Init` (0x34668): 202/203; original keeps `out` spilled to the frame and `ret` in r10, ours ret in r11/r13.
-- `ISCommon_Init` (0x31f58): 199/199 insns, 23 diff blocks; callee-saved assignment only: original `disp` r9, `svc` r10, `ret` r11, `comp` r13, ours `svc` r9, `disp` r10, `comp` r11, `ret` r13 (`register ... __asm__ ("r11")` pins on `ret` or all four keep 23-25 blocks).
 - `FUN_00032da8` (0x32da8, `sISSpm_CbGetVersionInfo`), `FUN_00033698` (0x33698, prompter `CbCheckOtd`), `FUN_000343a8` (0x343a8, recognizer `CbCheckDsr`, its NeedVerStr text says `sISSpm_CbGetVersionInfo`), `FUN_000324e4` (0x324e4, `sISGcfGdm_CbGetDlgVerInfo`), `FUN_00031c90` (0x31c90, `sISCommon_CbCommon`, decrements the pending count): 256/256 (259/259), 9 diff blocks; original stores `r4` to r8 after the r14 push and keeps `pair` in r1 with `pair->text` loaded first, ours reloads through r2 (a `pair` local, `cur->val` spelled out, `(pair = cur->val) != NULL` in the test and `t = pair->text` / `hv = pair->head->val` comma forms all leave the same 9 blocks: ours loads `pair->head` first and `pair->text` in the `bsrf` slot).
 - `FUN_00032260` (0x32260, ISGcfGdm GDD name request): 178/171; original holds `ret` in r9 and builds the `GCFStruct_AppendStringFV` call differently.
 - `FUN_0003c7f8` (0x3c7f8, `sRmssSub_ChStop`): 204/214; original keeps sub in r9, ret r11, rc r10 and an extra r13, spills the `CDM_ThrowMsg` first argument.

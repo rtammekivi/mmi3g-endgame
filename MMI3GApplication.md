@@ -2131,3 +2131,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Dropped from `fam4_d`: `08dc7b38` (pool word is no constant), `08dd49cc 08e46c48 08e47ce8 08e481e0 08e486d8
   08e48bd0 08e490c8 08e495c0 08e49ab8 08fe6718 092a346c` (the constant is a `.data` address: the template's
   literal does not match).
+
+## Round mmi-fam16 (0x8400000-0x8a00000 template re-run, `fam16/`)
+
+- The templates written after mmi-fam1..13 (`fam6_*`, `fam11_*`, `fam13_*`) and the older ones re-run over this
+  range's untried list: 115 matched over 32 templates.
