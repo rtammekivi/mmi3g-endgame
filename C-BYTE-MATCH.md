@@ -63,6 +63,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   registers (a dead callee-saved parameter register reused for the `jsr` address, r0 where the original has r5) may
   see the logger as `void` while its definition returns `int`: ndr's `CConfigLogger::print` as `void` in `CConfig.cc`
   turned three handlers from 43-72 off into matches. Declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
+  A function whose last statement is a call that the original makes with `bsrf` and a normal epilogue, where
+  ours makes a sibcall (`jmp`), is an `int` function with no `return` statement (libscp_core `sPool_Push`,
+  `FUN_000376f4`).
   Sweep it on the near variants too, not only on the best draft: a shape that fixes the first block but scores
   worse can be the one a `void` callee finishes. io-media-nvidia's frame done moved nothing at 99, while its
   175 variant (first block right) went to 78 with `nv_iqueue_put` as `void`.
@@ -6103,10 +6106,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   .word X` and continues with `stc`/`sts` lines is the pool decoded as instructions, but an earlier hunk with real
   instructions can sit just before it. Run `make <name> <name>-verify` before calling a draft matched.
 - **`mov.l addr,r0` after `mov r0,r4` but ours loads `mov.l cmd,r5` first** (tail command family of `libhybrid`,
-  `-Os -fdelayed-branch`): reload puts the call address pseudo right before the call (it cannot take `r0`
-  while the argument value lives there), after `r4`..`r7` were set, and sched2 then moves the `r5` constant above
-  it. A pinned `r5`, a function pointer local, a laundered address, `-fno-schedule-insns` and the argument in a
-  local did not change the order.
+  `-Os -fdelayed-branch`): the object is GCC 3.4.4, not the QNX 3.3 of the rest of the library; 3.4 orders the
+  call address first, and twenty more functions of the same object matched on the first draft. When one scheduling
+  order resists every source change, compile the draft with the other compilers before tuning (the `.comment`
+  version is a hint even where most objects match another).
+- **A shared `mov #-1,r0` tail the original keeps in both arms** (crossjumped in ours: one arm branches into the
+  other's last instruction): order the failure arm's statements so the tails differ before sched2, `r = -1; *out =
+  0;` in one arm and `*out = 0; r = -1;` in the other (`hgResourceRead`).
 
 - **A spilled parameter the firmware tests straight from its argument register (`tst r5,r5` where ours reloads `mov.l
   @(4,r14),r0; tst r0,r0`)**: the first test is on a pinned copy, `register void *t __asm__("r5") = buf;` and `else if

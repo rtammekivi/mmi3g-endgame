@@ -226,8 +226,12 @@ generated from the firmware file.
 - `FUN_000178c4` (locked op with out param): original `ret` r8, `o` r9, `out` r10, `a` r11; ours allocates differently.
 - `FUN_0002d148` (`svc_setmode`): the zero stored to the stack local lands in `r1`, the original uses `r0`; the
   `mov r4,r8` / `mov r6,r9` order differs.
-- `FUN_000376f4` (pool add waiter): pool and waiter registers are swapped (ours `r8`/`r9`, original `r9`/`r8`) and the
-  field store order differs.
+- `FUN_000376f4` (pool add waiter, `(arg, owner)`): `arg == NULL || o == NULL` (`movt`/`or` flag reused as the zero
+  for `w->a0`), `p = o->pool` and `p->active` (`@40`) guards, `calloc(1, 12)`, push on `p->waiters` (`@52`) under
+  `p->mutex` (`@48`), then `SemaSignal(p->sema)` (`@44`) even when the calloc failed. Declared `int` with no `return`
+  it keeps the final call (a `void` one is a sibcall), 12 halfwords: pool and waiter registers swapped (ours
+  `r8`/`r9`, original `r9`/`r8`); pinning the pool to `r9` fixes them but loads `p->mutex` into `r1` and copies it
+  (41), pinning the waiter, initialisers, declaration order and a barrier on the pool do not help.
 - `FUN_0002ccb0` / `FUN_0002cc00` (register update/set calling `FUN_000313f8`): the original keeps zero in `r11` for the
   stack args and has `mov #1,r0` in the guard slot with zero in `r0` for the local; ours matches neither.
 - `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
