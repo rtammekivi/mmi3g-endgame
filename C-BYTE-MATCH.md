@@ -4929,6 +4929,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (srv_drivehandler: 191 of 251 branch-free candidates). Its `calls.cc` and `calls_nosib.cc` compile each function in
   a separate chunk, so one file needs the alias names made unique per function (`V1_FUN_x_<fn>`, prototypes
   differ) and `cflags:` in place of `asmtree-cflags:`; decimal image addresses read better as `d_`/`FUN_` names.
+- **A local declared ahead of or behind a `CHBTrace` object** gets another register: the `bool ok = true` of a
+  traced wrapper and a `Status &s = m_status` reference swap registers with a reference parameter when declared on
+  the wrong side of the trace, though the code otherwise stays the same. Try both sides before anything else, and
+  for three locals all six orders (srv_drivehandler `CPMldrWrapper.cc`, `CSPLoaderControlImpl.cc`).
+- **A `mov #0,rN` in the prologue reused for constant zero stores to a local struct**: an `int err = 0` declared
+  at the top and assigned a call's result later; cse substitutes the pseudo for the constants, the way it
+  substitutes a still-true `ok = 1` for a stored 1 (`CPMldrWrapper::init`).
+- **`mov.b @rN,r5` without `extu.b` for an `unsigned char &` argument** (the trace call next to it extends): the
+  callee takes `signed char` (a function pointer's parameter type).
+- **A sub-struct base (`this + K`) computed after a call, or reused by a store after a loop**: the field is reached
+  through an inline accessor returning a reference (`s.getInfo().slots[i] = f(x)`): `expand_assignment` calls `f`
+  before expanding the accessor, and cse hands the loop body's base register to the next `getInfo()` after the loop.
 - **HB ClientBase `onMessage`**: `switch (id)` over the message ids, inner `switch (code)` calling the class's own
   virtuals. The three message words are loaded ahead of the `m_24` store, so they are locals (`id`, `code`, `status`
   in that order: other orders swap `r5`/`r6`/`r7`); a value passed as `const E &` from a broker word is one local

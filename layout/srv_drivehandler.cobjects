@@ -73,3 +73,6 @@ split src/srv_drivehandler/CSGDriveHandlerClientBase.cc
 split src/srv_drivehandler/CSGDriveHandlerStub.cc
 split src/srv_drivehandler/CSGDriveHandlerImpl.cc
 split src/srv_drivehandler/streamOperators.cc
+split src/srv_drivehandler/nameTables.cc
+split src/srv_drivehandler/CPMldrWrapper.cc
+split src/srv_drivehandler/CSPLoaderControlImpl.cc
