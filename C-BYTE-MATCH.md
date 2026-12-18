@@ -2232,6 +2232,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `--param max-cse-path-length=2` besides (cse's followed jump otherwise knows `p != 0`); writing the entry test as one
   `||` instead turns it into `movt`/`or` (ObjectAccessCore_DevGroup_Add).
 - **Status setter skipped by one branch**: `mov #4,r9; bra L; <load from L>` where ours puts `mov #4,r9` in the `bra` slot: check where the branches into the block land. If one lands on the `bra` itself, that path keeps the callee's status and only the other sets 4 (`if ((ret = f()) != 1) ; else if (n != m) ret = 4; else ...`); the merged `f() != 1 || n != m` sets 4 on both (ObjectAccessCore_OICmplx_Add).
+- **`ret` and a pointer parameter swapped between callee-saved registers**: `if (t == 0 || f(&x) == 1 || g() != 0)
+  ret = 3;` sets `ret` once; the same tests as an `else if` chain with `ret = 3;` in every arm give it more sets and
+  the higher allocation priority the original has (SAIPDevData_TracePALError). A list head loaded into a temporary,
+  tested and copied to the cursor in the delay slot (`mov.l @r4,r1; tst r1,r1; bf.s; mov r1,r8`) is `if (l->head ==
+  0) ret = 3; else { e = l->head; ...` with the cursor initialized to 0 before the other zeroed locals, whose stores
+  then reuse its register (SAIPDevData_DevDataListFind).
+- **A failure arm kept apart from a shared cleanup tail**: its own `free(e); e = 0;` and a `bra` to the store,
+  where ours crossjumps it into the tail the other failures share, is the same statements in another order: `free(e);
+  e = 0; ret = 3;` against the tail's `ret = 3; free(e); e = 0;` (SAIPDevData_DevDataInitAMX).
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
