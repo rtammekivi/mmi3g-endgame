@@ -153,7 +153,8 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 Phone → stack (AVDTP, `a2dp_evMediaData`) → MediaRm ring `/dev/wms/player10` → io-media `nv_bt_src_read` → DSP
 decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
-- `nv_bt_src_read` reads 8 KB at a time.
+- `nv_bt_src_read` reads 8 KB at a time directly from `fp->_Handle` with `read()`, bypassing QNX stdio's 1024-byte
+  `BUFSIZ` buffer in `fread` (which split every 8 KB read into eight 1 KB IPCs).
 - Stack: the play and passthrough threads put back a buffer they hold when the other get fails, `a2dp_audioClose` keeps
   the connection name, `a2dp_reserve` stops at the table count, and `MediaRm_ReplyPending`/`MediaRm_io_read` take
   `dev->mutex` around the parked read.

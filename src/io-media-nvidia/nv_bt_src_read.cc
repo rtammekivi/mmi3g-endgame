@@ -1,5 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c fprintf=0x0804557c fread=0x08045894 */
+/* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c fprintf=0x0804557c read=0x08045714 */
 struct nv_trace {
     int x0;
     int x4;
@@ -15,7 +15,7 @@ extern "C" {
 int atexit(void (*fn)(void));
 void *_Znaj(unsigned int n);
 int fprintf(void *f, const char *fmt, ...);
-unsigned fread(void *buf, unsigned size, unsigned n, void *fp);
+int read(int fd, void *buf, unsigned n);
 }
 
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
@@ -101,13 +101,25 @@ struct NvBtOwner {
     NvSink *sink;
 };
 
+struct NvStdio {
+    unsigned mode;
+    int handle;
+};
+
 struct NvFile {
-    void *fp;
+    NvStdio *fp;
     int read(void *buf, unsigned size, unsigned *n)
     {
         if (!fp)
             return 0x8000000a;
-        *n = fread(buf, 1, size, fp);
+        unsigned got = 0;
+        while (got < size) {
+            int k = ::read(fp->handle, (char *)buf + got, size - got);
+            if (k <= 0)
+                break;
+            got += (unsigned)k;
+        }
+        *n = got;
         return 0;
     }
 };
