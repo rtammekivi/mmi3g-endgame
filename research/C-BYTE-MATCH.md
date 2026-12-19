@@ -1017,6 +1017,28 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `-dg` dump. If it lists every hard reg r8-r13, local-alloc gave block-local pseudos crossing calls all callee-saved
   registers in one long straight block. An inline helper's parameters do that (`bit(p, n)` keeps `p` and each shift
   count as user variables); writing the expression out per statement frees them (car processStatusBordcomputer).
+- **Call result copied or stored before the argument pop** (`mov r0,r9; bf.s; add #4,r15`, or the store ahead of
+  the `add #4,r15` that lands in the next `jsr` slot) where the same call through an inline helper gives the pop
+  first: the inlined `return` jumps to a label, which flushes the pending pop before the result is copied. Write that
+  one call out directly, with the arguments in locals so they are still evaluated before the stack slot is made:
+  `(bits = f(p), e = g(p), dispatch(&m, 29, bits, e))` (car processStatusInteriorLight, processStatusDoorLocking).
+- **A struct member past the displacement range stored through `add rC,rB; mov.l r0,@rB` and read through
+  `@(r0,rC)`, with the base loaded before the value's call**: the original reached the member through an inline
+  accessor returning a reference (`m_listener->caps().numberOfDoors = ...`); the plain member path splits the offset
+  into a base add and a displacement instead (car processStatusDoorLocking).
+- **`not r0,r0; and #1; tst` before a `? 0 : x`**: the negated bit kept as a value, `int no = ~v & 1; y = no ? 0 :
+  x;`; written inside the condition, fold turns it into `and #1; tst` with the arms swapped. Likewise `and #32; tst`
+  where a direct `(v & 32) ? x : 0` gives `shld`/`and #1`: put `v & 32` in a local first.
+- **A pointer argument (`this + 36`) held in a callee-saved register across an argument's call**, where the
+  original builds it straight in `r5` after that call: the call argument was a local, `unsigned char e =
+  propByte(p); f(&m, e);`. The same local also decided which of `this` and `&m` took r12 and r13 when both were
+  long-lived (car processStatusUnitMaster). Likewise a `const int &` argument whose `mov #1,r2` and stack store come after the
+  vtable load is a literal bound to a temporary (`l->update(1)`), not a named local (car processStatusACMaster).
+- **A stack argument's call made before the register arguments are set up** (the `propByte` call ahead of a
+  reference temporary's `mov.b` that the register arguments need): register arguments are expanded before stack
+  arguments, so a call inside a stack argument comes after them. The original computed that argument into a local
+  first, `int available = propByte(p) == 0; f(id, bits, state, &cap, available, 1);`; an `a && b` local still gets
+  its own stack slot there (car Kombi processStatusCapabilities).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
