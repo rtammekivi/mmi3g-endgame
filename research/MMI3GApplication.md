@@ -2524,6 +2524,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   0887df54(b, c, d, e, f); 09124e48 (0912509c)(this + 20, a..f); flush(this + 0x570)`): the firmware loads the stack
   arguments `d`, `e` into r12/r13 and copies `f` into a new frame slot before the trace constructor; ours leaves `f`
   in its incoming slot and loads after the constructor. `short`, `char` and `bool` types for `f` make it worse.
+- Parked: `08873b10` (find the service, then add or remove the stage listener). After `svc.service = find()` and the null
+  test on r0, firmware reloads the pointer: the add branch via `@(0x24c,self)`, the remove branch through a fresh
+  `self+0x23c` base. Plain fields CSE the return value. A `const &` accessor or a `volatile` field reload through a
+  computed `r4` address. An asm offset barrier reshuffles r9/r10.
+- Parked: `0884afb8` (four propByte reads, `combineFlags` 0884ae14 on bit 0 of the fourth, listener `vt[11]`, trace
+  with `0884ae50`). Firmware loads the listener into r9 before the branch, then loads its vptr into r8 after the combine
+  call. `l->setFlags(combine())` loads the vptr before the call. `int v = combine(); l->setFlags(v)` puts l in r8 and
+  the vptr in r1, and moves each `extu.b` ahead of its offset load. `~off & 1` gives the `not; and #1`.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the

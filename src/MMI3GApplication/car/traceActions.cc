@@ -327,3 +327,91 @@ int remap8(void *self, unsigned int v)
     trace.warning(sRemap8Unknown);
     return 0;
 }
+
+struct SNameList {
+    int count;
+    int size() const { return count; }
+};
+
+extern const CHBTraceInfo traceNameList __asm__("d_09cff4c8");
+extern const char sNameList[] __asm__("s_096815a0");
+extern const char sNameListItem[] __asm__("s_096814e0");
+void postNameList(void *client, SNameList *list, const int &arg) __asm__("FUN_09125314");
+char *nameListAt(SNameList *list, int i) __asm__("FUN_0883c2e0");
+long long nameListId(char *item) __asm__("FUN_0907311a");
+char **nameListName(char *item) __asm__("FUN_09073158");
+void sendNameList(SAttachOwner *self, SNameList *list, const int &arg) __asm__("FUN_0887e788");
+
+void sendNameList(SAttachOwner *self, SNameList *list, const int &arg)
+{
+    CHBTrace trace(&traceNameList);
+    postNameList(self->client, list, arg);
+    trace.info(sNameList);
+    for (int i = 0; i < list->count; i++) {
+        if (trace.isEnabled(64)) {
+            long long id = nameListId(nameListAt(list, i));
+            char *name = *nameListName(nameListAt(list, i));
+            trace.debug(sNameListItem, id, name + 17);
+        }
+    }
+    startTimer(self->timer);
+}
+
+struct SKeyListOwner {
+    char pad[20];
+    char client[0x37c - 20];
+    SNameList list;
+    char pad2[0x570 - 0x37c - sizeof(SNameList)];
+    char timer[4];
+};
+
+extern const CHBTraceInfo traceKeyList __asm__("d_09cff390");
+extern const char sKeyList[] __asm__("s_096815c8");
+void postKeyList(void *client, SNameList *list) __asm__("FUN_09124108");
+char *keyListAt(SNameList *list, int i) __asm__("FUN_0887e870");
+long long keyListId(char *item) __asm__("FUN_085bd450");
+char **keyListName(char *item) __asm__("FUN_085bd3c4");
+void sendKeyList(SKeyListOwner *self) __asm__("FUN_0887e8ac");
+
+void sendKeyList(SKeyListOwner *self)
+{
+    CHBTrace trace(&traceKeyList);
+    postKeyList(self->client, &self->list);
+    trace.info(sKeyList);
+    for (int i = 0; i < self->list.size(); i++) {
+        if (trace.isEnabled(64)) {
+            long long id = keyListId(keyListAt(&self->list, i));
+            char *name = *keyListName(keyListAt(&self->list, i));
+            trace.debug(sNameListItem, id, name + 17);
+        }
+    }
+    startTimer(self->timer);
+}
+
+struct SAddrList {
+    int count;
+};
+
+extern const CHBTraceInfo traceAddrListInfo __asm__("d_09cff360");
+extern const char sAddrList[] __asm__("s_096814a0");
+extern const char sAddrListYes[] __asm__("s_09681498");
+extern const char sAddrListNo[] __asm__("s_0968149c");
+char *addrListAt(SAddrList *list, int i) __asm__("FUN_0883bbec");
+long long addrListId(char *item) __asm__("FUN_09073316");
+char **addrListName(char *item) __asm__("FUN_09073384");
+void traceAddrList(SAddrList *list, const int &kind, char *const &from, char *const &to, const int &flag)
+    __asm__("FUN_0887df54");
+
+void traceAddrList(SAddrList *list, const int &kind, char *const &from, char *const &to, const int &flag)
+{
+    CHBTrace trace(&traceAddrListInfo);
+    if (trace.isEnabled(64))
+        trace.debug(sAddrList, kind, from + 17, to + 17, flag ? sAddrListYes : sAddrListNo);
+    for (int i = 0; i < list->count; i++) {
+        if (trace.isEnabled(64)) {
+            long long id = addrListId(addrListAt(list, i));
+            char *name = *addrListName(addrListAt(list, i));
+            trace.debug(sNameListItem, id, name + 17);
+        }
+    }
+}
