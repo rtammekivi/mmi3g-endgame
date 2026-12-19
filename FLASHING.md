@@ -8,6 +8,8 @@ How a card built here gets onto the 3G High (K0257).
   `ifs-root` and `efs-system` only.
 - The update only offers a module whose version differs from the installed one, so `version.txt` gets a new
   `ifs-root`/`efs-system` number for every card.
+- `make release` (with `xdelta3` on the path) writes `out/build/mmi3g-endgame-<ifs-root version>.zip`: xdelta3
+  patches of the changed files against the stock update, `apply.sh`, and the hashes of the stock files and the card.
 - Start from an empty FAT32 SD card. Copy the contents of the card directory to its root and compare every file
   afterwards.
 

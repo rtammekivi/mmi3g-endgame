@@ -21,7 +21,7 @@ VERIFIED = $(foreach c,$(COMPONENTS),$(if $($c.orig),$c))
 TOOLCHAIN := flake.nix flake.lock $(wildcard nix/* qnx/libgcc/* qnx/crt/* qnx/slog/*)
 
 .DEFAULT_GOAL := all
-.PHONY: all trees firmware fw verify fw-verify clean list $(COMPONENTS) $(VERIFIED:%=%-verify) $(TREES:%=%.ref) $(QNX_PROGS:%=qnx-%)
+.PHONY: all trees firmware fw release verify fw-verify clean list $(COMPONENTS) $(VERIFIED:%=%-verify) $(TREES:%=%.ref) $(QNX_PROGS:%=qnx-%)
 
 FIRMWARE := firmware/$(word 2,$(shell head -1 layout/firmware.sha256))
 reads_fw = $(shell grep -lqs 'firmware/' $1 && echo $(FIRMWARE))
@@ -65,6 +65,9 @@ trees: $(TREES:%=%.ref)
 
 fw: $(foreach f,$(FW_FILES),$(lastword $(subst =, ,$f))) version.txt
 	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW_FILES)
+
+release: fw
+	tools/release.sh "$(FW_PKG)" $O/fw/card $O/mmi3g-endgame-$(shell sed -n 's/^ifs-root=//p' version.txt).zip
 
 firmware $(FIRMWARE):
 	tools/unpack_fw.sh "$(FW_PKG)" $(CURDIR)/firmware
