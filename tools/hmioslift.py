@@ -11,6 +11,7 @@ import multiprocessing as mp
 import glob
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -69,8 +70,162 @@ def _parse(path):
 o0lift.parse = parse
 
 
+FARGS = ('fr5', 'fr4', 'fr7', 'fr6', 'fr9', 'fr8', 'fr11', 'fr10')
+FOPS = {'fadd': '+', 'fsub': '-', 'fmul': '*', 'fdiv': '/'}
+
+
 class HLift(oslift.Lift):
     vreg = True
+
+    def __init__(self, a, arity, rettype):
+        oslift.Lift.__init__(self, a, arity, rettype)
+        if rettype == 'float':
+            self.retreg = 'fr0'
+        self.fread = set()
+        for i, r in enumerate(FARGS):
+            self.regs[r] = oslift.X('fa%d' % i)
+
+    def rd(self, r):
+        if r in FARGS and r not in self.written:
+            self.fread.add(FARGS.index(r))
+        return oslift.Lift.rd(self, r)
+
+    def faddr(self, op):
+        m = re.match(r'@(r\d+)\+$', op)
+        if m:
+            b = self.rd(m.group(1))
+            self.wr(m.group(1), self.add(b, 4))
+            return b
+        return self.addr(op)
+
+    def step(self, mn, ops, v, ad):
+        m = re.match(r'@(?:\((\d+),)?\(?r15\)?$', ops[0]) if mn in ('mov.w', 'mov.b', 'mov.l') and len(ops) == 2 else None
+        if m and not self.frame and not self.r14set:
+            d = int(m.group(1) or 0) - 4 * self.nsaved
+            if d < 0 or d % 4:
+                raise oslift.Skip('stack')
+            k = 4 + d // 4
+            self.read.add(k)
+            if mn != 'mov.l':
+                self.stype = dict(getattr(self, 'stype', {}))
+                self.stype[k] = {'w': 'short', 'b': 'char'}[mn[-1]]
+            self.wr(ops[1], oslift.X('a%d' % k))
+            return
+        if mn in ('mov.w', 'mov.b', 'mov.l') and len(ops) == 2 and ops[0] == '@(r0,r14)' and \
+                self.regs.get('r0') is not None and self.regs['r0'].kval is not None:
+            d = self.regs['r0'].kval - self.frame - 4 * self.nsaved
+            if d < 0 or d % 4:
+                raise oslift.Skip('stack')
+            k = 4 + d // 4
+            self.read.add(k)
+            self.stype = dict(getattr(self, 'stype', {}))
+            self.stype[k] = {'w': 'short', 'b': 'char', 'l': 'int'}[mn[-1]]
+            self.wr(ops[1], oslift.X('a%d' % k))
+            return
+        if mn == 'lds.l' and ops == ['@r1+', 'fpscr'] or mn == 'lds.l' and ops[1] == 'fpscr':
+            r = ops[0][1:-1]
+            self.wr(r, self.add(self.rd(r), 4))
+            return
+        if mn == 'mova':
+            mv = oslift.X('mova')
+            mv.mova = int(ops[0], 16)
+            self.wr('r0', mv)
+            return
+        if mn in ('fmov', 'fmov.s') and re.match(r'@r\d+\+?$', ops[0]) and \
+                getattr(self.regs.get(ops[0].strip('@+')), 'mova', None) is not None:
+            r = ops[0].strip('@+')
+            a = self.regs[r].mova
+            w = self.pool.get(a)
+            if w is None or not re.fullmatch(r'0x[0-9a-f]+', w):
+                raise oslift.Skip('fpool')
+            f = struct.unpack('<f', struct.pack('<I', int(w, 16)))[0]
+            if f != f or f in (float('inf'), float('-inf')):
+                raise oslift.Skip('fpool')
+            lit = '%.9g' % f
+            if '.' not in lit and 'e' not in lit:
+                lit += '.0'
+            self.wr(ops[1], oslift.X('%sf' % lit))
+            if ops[0].endswith('+'):
+                nx = oslift.X('mova')
+                nx.mova = a + 4
+                self.wr(r, nx)
+            return
+        if mn in ('fmov', 'fmov.s'):
+            s, d = ops
+            if s.startswith('fr') and d.startswith('fr'):
+                self.wr(d, self.rd(s))
+            elif s.startswith('@'):
+                if s.startswith('@-') or 'r15' in s or 'r14' in s:
+                    raise oslift.Skip('stack')
+                a = self.faddr(s)
+                b, k = (a.base, a.k) if a.base is not None else (a, 0)
+                self.wr(d, oslift.X('F(%s, %d, float)' % (b.s, k), mem=True))
+            elif d.startswith('@') and s.startswith('fr'):
+                if d.startswith('@-') or 'r15' in d or 'r14' in d:
+                    raise oslift.Skip('stack')
+                val = self.rd(s)
+                a = self.addr(d)
+                b, k = (a.base, a.k) if a.base is not None else (a, 0)
+                for r, x in list(self.regs.items()):
+                    if x.mem and x is not val:
+                        self.flush()
+                        break
+                self.lines.append('F(%s, %d, float) = %s;' % (b.s, k, val.s))
+            else:
+                raise oslift.Skip('fmov')
+            return
+        if mn in ('fldi0', 'fldi1'):
+            self.wr(ops[0], oslift.X('%s.0f' % mn[-1]))
+            return
+        if mn in FOPS:
+            x, y = self.rd(ops[1]), self.rd(ops[0])
+            self.wr(ops[1], oslift.X('(%s %s %s)' % (x.s, FOPS[mn], y.s), mem=x.mem or y.mem))
+            return
+        if mn in ('fneg', 'fabs'):
+            x = self.rd(ops[0])
+            self.wr(ops[0], oslift.X('-%s' % x.s if mn == 'fneg' else '__builtin_fabsf(%s)' % x.s, mem=x.mem))
+            return
+        if mn in ('fcmp/gt', 'fcmp/eq'):
+            x, y = self.rd(ops[1]), self.rd(ops[0])
+            self.T = '(%s %s %s)' % (x.s, '>' if mn == 'fcmp/gt' else '==', y.s)
+            return
+        if mn == 'lds' and ops[1] == 'fpul':
+            self.wr('fpul', self.rd(ops[0]))
+            return
+        if mn == 'float':
+            self.wr(ops[1], oslift.X('(float)%s' % self.rd('fpul').s, mem=self.rd('fpul').mem))
+            return
+        if mn == 'ftrc':
+            x = self.rd(ops[0])
+            self.wr('fpul', oslift.X('(int)%s' % x.s, mem=x.mem))
+            return
+        if mn == 'sts' and ops[0] == 'fpul':
+            self.wr(ops[1], self.rd('fpul'))
+            return
+        if mn.startswith('f') or any(o in ('fpul', 'fpscr') or o.startswith('dr') or o.startswith('xd') for o in ops):
+            raise oslift.Skip('insn %s' % mn)
+        return oslift.Lift.step(self, mn, ops, v, ad)
+
+    def ftemps(self, body):
+        m = re.search(r'\n    int (t\d+(?:, t\d+)*);\n', body)
+        if not m:
+            return body
+        ts = m.group(1).split(', ')
+        fl = set()
+        while True:
+            n = len(fl)
+            for t in ts:
+                for e in re.findall(r'\b%s = (.*);' % t, body):
+                    if re.search(r'\bfa\d|float\)|\d\.0f|__builtin_fabsf', e) or any(re.search(r'\b%s\b' % f, e) for f in fl):
+                        if not e.startswith('(int)'):
+                            fl.add(t)
+            if len(fl) == n:
+                break
+        if not fl:
+            return body
+        ints = [t for t in ts if t not in fl]
+        decl = ('    int %s;\n' % ', '.join(ints) if ints else '') + '    float %s;\n' % ', '.join(t for t in ts if t in fl)
+        return body[:m.start() + 1] + decl + body[m.end():]
 
     def call(self, fn, tail, ad):
         k = self.callidx[ad]
@@ -106,11 +261,15 @@ class HLift(oslift.Lift):
     def text(self, name, nparam, label=None):
         c = self.__dict__.setdefault('_tc', {})
         if 'body' not in c:
-            c['body'] = oslift.Lift.text(self, 'NAME__', 0)[1]
+            c['body'] = self.ftemps(oslift.Lift.text(self, 'NAME__', 0)[1])
             c['vused'] = self.vused
         self.vused = c['vused']
         ptr = getattr(self, 'ptrp', False)
-        ps = ', '.join(('void *a%d' if ptr and self.ptrok(i, c['body']) else 'int a%d') % i for i in range(nparam))
+        st = getattr(self, 'stype', {})
+        ps = ', '.join(('%s a%%d' % st[i] if i in st else 'void *a%d' if ptr and self.ptrok(i, c['body']) else 'int a%d') % i
+                       for i in range(nparam))
+        nf = max(self.fread) + 1 if self.fread else 0
+        ps = ', '.join([x for x in (ps, ', '.join('float fa%d' % i for i in range(nf))) if x])
         t = c['body'].replace('NAME__(void)', 'NAME__(%s)' % (ps or 'void'))
         t = t.replace('NAME__', name)
         head = t.split('\n', 1)[0]
@@ -160,9 +319,10 @@ def variants(a, maxv):
     big = [False, True] if any(mn == 'add' and o0lift.fix_ops(ops)[0].startswith('#') and
                                abs(int(o0lift.fix_ops(ops)[0][1:])) > 60 for _, mn, ops, _ in ins) else [False]
     vrs = (True, False) if calls else (True,)
+    rts = ('int', 'void', 'float') if any('fr0' in o0lift.fix_ops(ops)[-1:] for _, mn, ops, _ in ins) else ('int', 'void')
     for ords in (order, order2):
         for ar in itertools.product(*ords):
-            for vr, rt, org, lazy, dw, at in itertools.product(vrs, ('int', 'void'), (False, True), lzs, dws, big):
+            for vr, rt, org, lazy, dw, at in itertools.product(vrs, rts, (False, True), lzs, dws, big):
                 tries += 1
                 if tries > 400:
                     return
@@ -186,7 +346,7 @@ def variants(a, maxv):
                     if t in seen:
                         continue
                     seen.add(t)
-                    for np_ in range(n, 5):
+                    for np_ in range(n, max(n, 4) + 1):
                         yield L2, np_
                         nout += 1
                         if nout >= maxv:
@@ -232,6 +392,7 @@ def compile_chunk(items, flags, tmp, tag):
         if not items:
             return {}
     subprocess.run([os.environ['BINUTILS_2_16_1'] + '/gas/as-new', '-little', '--isa=sh4', '-o', o, s], check=True)
+    subprocess.run(['sh4-unknown-linux-gnu-objcopy', '--redefine-sym', '__fpscr_values=d_09a61230', o], check=True)
     return ls.sections(o, OBJDUMP)
 
 

@@ -1044,3 +1044,16 @@ int f_08f172f8(void *a0, void *a1)
 L4:
     return t1;
 }
+
+int f_09274374(void *a0, void *a1) __asm__("FUN_09274374");
+int f_09274374(void *a0, void *a1)
+{
+    int t2;
+    if ((a0 == a1))
+        goto L2;
+    t2 = F(a1, 4, int);
+    F(a0, 0, float) = F(a1, 0, float);
+    F(a0, 4, int) = t2;
+L2:
+    return a0;
+}

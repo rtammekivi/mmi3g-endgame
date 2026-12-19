@@ -2,6 +2,7 @@
 #define F(p, o, t) (*(t *)((char *)(p) + (o)))
 extern char d_093de588[];
 extern char d_09827aa4[];
+extern char d_0982bd38[];
 extern char d_09a318d0[];
 extern char d_09a318d4[];
 extern char d_09a318e0[];
@@ -899,4 +900,53 @@ int f_08cc73d4(void *a0) __asm__("FUN_08cc73d4");
 int f_08cc73d4(void *a0)
 {
     return (F(a0, 0, int) - F((204 + a0), 0, int));
+}
+
+void f_08caebf8(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_08caebf8");
+void f_08caebf8(void *a0, void *a1, void *a2, void *a3, void *a4)
+{
+    F(a1, 0, int) = F(a0, 0, int);
+    F(a2, 0, int) = F(a0, 4, int);
+    F(a3, 0, int) = F(a0, 8, int);
+    F(a4, 0, int) = F(a0, 12, int);
+}
+
+void f_08cb3d14(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_08cb3d14");
+void f_08cb3d14(void *a0, void *a1, void *a2, void *a3, void *a4)
+{
+    F(a0, 32, int) = a1;
+    F(a0, 36, int) = a2;
+    F(a0, 40, int) = a3;
+    F(a0, 44, int) = a4;
+}
+
+void f_08cb75d0(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_08cb75d0");
+void f_08cb75d0(void *a0, void *a1, void *a2, void *a3, void *a4)
+{
+    F(a0, 252, int) = a1;
+    F(a0, 256, int) = a2;
+    F(a0, 260, int) = a3;
+    F(a0, 264, int) = a4;
+}
+
+void f_08cc2880(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_08cc2880");
+void f_08cc2880(void *a0, void *a1, void *a2, void *a3, void *a4)
+{
+    F(a0, 0, int) = a1;
+    F(a0, 12, int) = a4;
+    F(a0, 24, int) = a4;
+    F(a0, 4, int) = a2;
+    F(a0, 8, int) = a3;
+    F(a0, 20, int) = a3;
+    F(a0, 36, int) = 0;
+}
+
+void f_08cf17f0(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_08cf17f0");
+void f_08cf17f0(void *a0, void *a1, void *a2, void *a3, void *a4)
+{
+    F(a0, 4, int) = a1;
+    F(a0, 0, int) = (int)d_0982bd38;
+    F(a0, 8, int) = a2;
+    F(a0, 12, int) = a3;
+    F(a0, 16, int) = a4;
 }
