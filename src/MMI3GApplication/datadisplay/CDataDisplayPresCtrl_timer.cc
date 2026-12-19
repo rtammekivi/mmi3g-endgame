@@ -14,6 +14,10 @@ extern const char s_0969ceb4[] __asm__("s_0969ceb4");
 extern const char s_0969cedc[] __asm__("s_0969cedc");
 
 class CDDTimer;
+class CDataDisplayPresCtrl;
+
+extern CDDTimer *g_ddRawTimer __asm__("g_ddRawTimer");
+void ddRawPoll(CDataDisplayPresCtrl *ctrl) __asm__("ddRawPoll");
 
 int isTimer(void *source, CDDTimer *timer) __asm__("FUN_080949b0");
 
@@ -89,6 +93,10 @@ public:
 
 void CDataDisplayPresCtrl::processEventTimer(const CDDTimerEvent &evt)
 {
+    if (isTimer(evt.m_source, g_ddRawTimer)) {
+        ddRawPoll(this);
+        return;
+    }
     CHBTrace trace(&traceProcessEventTimer);
     if (isTimer(evt.m_source, m_timers[0])) {
         trace.info(s_0969cda0);

@@ -30,3 +30,9 @@
 087ea0e0 src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
 #: patch FUN_087ea0e0
 #: patch FUN_087e8e04
+00000000 src/MMI3GApplication/datadisplay/rawRequest.cc
+#: word 099e0d38 ddRawProcessMost
+00000000 src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_ctrl.cc
+#: patch FUN_088bcdfc
+00000000 src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_timer.cc
+#: patch FUN_088c5d94

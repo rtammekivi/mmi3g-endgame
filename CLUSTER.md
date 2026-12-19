@@ -68,7 +68,7 @@ sign, text colour and font, still predefined elements). 0x390 and 0x394 are regi
 - The car's version reply (frame version, bitmap version, colour depth, interface version): read it in the green
   menu.
 - Whether the cluster accepts opcodes the MMI never sends (`38`, `3E`, `90`, `94` appear in the reject mapper as
-  not handled). Sending one needs a MOST message from inside `MMI3GApplication`; no shell tool does that.
+  not handled): see "Raw DataDisplay requests".
 - Which node owns the TP2.0 channel.
 - Character set of the cluster font beyond the table at `d_096989c8`.
 
@@ -108,3 +108,61 @@ Car result, 2026-12-19 (colour cluster, parked): the test above works. The navig
 with its exit right and the side roads drawn by the cluster, `800m`, `4,2km`, arrival `14:11` and `OWN TEXT 1234`
 as the street, under the audio source's status line (`Jukebox`). The same cluster shows the gear (`P`) from its
 own bus data.
+
+## Raw DataDisplay requests (`/tmp/ddraw.req`)
+
+`MMI3GApplication` on `main` sends any DataDisplay function with any payload on request from the shell and logs
+what comes back (`src/MMI3GApplication/datadisplay/rawRequest.cc`). It is part of the flashed binary: it goes on
+the next card. It was not tried from RAM: the binary is 30 MB, `/fs/tmpfs` 23 MB, and restarting it under the
+running HMI is not a safe test. Built, not yet on the car.
+
+- Request: one line `<function ID> <op type> [payload]`, all hex, written to `/tmp/ddraw.req`. Function ID is
+  0x300 + DDP opcode, at most `fff`; op type is MOST's (0 Set, 1 Get, 2 SetGet; the MMI writes elements with Set
+  and asks with Get); payload at most 128 bytes, spaces allowed between bytes.
+- The cluster controller looks for the file every 500 ms on its own thread (a fifth timer started when the
+  DataDisplay device connects), deletes it and sends the request through the function object of 0x394 (which the
+  stock code never sends), with its function ID swapped for the call. Same device, same address, same queue to the
+  MOST stack as the MMI's own requests; no second channel.
+- It sends only when the stock code could: display initialised (`main` 4), cluster power on (2) and
+  `canSendToFBlock` true (free elements above 1, nothing queued). A sent request takes one element of the cluster's
+  transmit buffer in the MMI's count, like a stock one. Otherwise the log line says why it was not sent and the
+  request is dropped; write it again.
+- Log, `/tmp/ddraw.log`: `<time> tx fid=338 op=0 len=2 data=0102 sent=1 free=17 pending=0`, and from the first
+  request on every message the DataDisplay device receives, before the stock code handles it: `<time> rx fid=302
+  op=c kind=<a>/<b> hdr=<address, FBlock, instance, function, op type, length> len=12 data=...`. Op type `c` is a
+  status (the answer), `f` an error: `data` is then the error code and its info (`20 c0 <reason> <opcode>` is the
+  cluster's reject, `20 01` message too large, `20 02` queue full, `20 03` no TP2.0, `06` parameter wrong).
+- The stock code drops an answer to a function it has no object for (`CHBLogDevBase::processMOSTMessage` finds
+  none), so `338` and `33e` are only logged. An answer on a stock function (`302`, `390`, `394`, `3dc`...) also
+  reaches the stock handler: an error there can make the MMI send its frames again or initialise the cluster
+  display again (frames blank for a few seconds).
+- What the firmware's own model says about the two it knows: 0x394 takes three one-byte parameters, 0x390 four
+  parameters (sizes not read out). Not sent by any stock code.
+
+```sh
+tools/mmi.sh run 'echo "302 1" > /tmp/ddraw.req; sleep 2; cat /tmp/ddraw.log'
+tools/mmi.sh run 'echo "338 0" > /tmp/ddraw.req; sleep 2; tail -5 /tmp/ddraw.log'
+tools/mmi.sh run 'echo "394 0 00 00 00" > /tmp/ddraw.req; sleep 2; tail -5 /tmp/ddraw.log'
+tools/mmi.sh pull /tmp/ddraw.log
+tools/mmi.sh log
+```
+
+- First `302 1`: the version reply, proof that the path works and the car's frame version, bitmap version and
+  colour depth (the last three payload bytes, if the reply follows the field order in "What the interface
+  carries").
+- Then one opcode at a time, empty payload first, parked, with the cluster on a page the MMI fills (audio or
+  navigation), watching the cluster's centre display and the next `rx` lines. No `tx` line at all: the unit runs a
+  `MMI3GApplication` without the hook. `sent=0`: the device is not connected.
+- `sloginfo` (`tools/mmi.sh log`) has the MMI's own `[DD]` lines with `/HBpersistence/hmi_trace` set.
+- Recovery: the MMI re-initialises the cluster display by itself after 20 missed frame answers or an error it
+  handles that way. If the cluster's display stays wrong, restart the unit, then switch the ignition off and on.
+
+### Results
+
+| Request | Answer | Cluster |
+|---|---|---|
+| `302 1` | | |
+| `338 0` | | |
+| `33e 0` | | |
+| `390 0` | | |
+| `394 0` | | |
