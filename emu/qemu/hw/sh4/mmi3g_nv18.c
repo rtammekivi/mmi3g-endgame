@@ -7,6 +7,7 @@
 #include "qapi/error.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
+#include "hw/sh4/mmi3g_nv18.h"
 #include "qemu/module.h"
 #include "qom/object.h"
 
@@ -33,7 +34,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GNV18, MMI3G_NV18)
 #define RAMFC_SIZE 64
 #define NV18_BOOT_0 0x018000a2
 #define FB_SIZE (32 * MiB)
-#define NR_CHANNELS 32
+#define NR_CHANNELS NV18_NR_CHANNELS
 #define NR_SUBCH 8
 
 #define PMC_INTR_0 0x000100
@@ -96,6 +97,8 @@ struct MMI3GNV18 {
     Channel ch[NR_CHANNELS];
     uint32_t pgraph_intr, crtc_intr[2];
     QEMUTimer *vblank;
+    NV18Gr *gr;
+    NV18Disp *disp;
 };
 
 static uint32_t pmc_intr(MMI3GNV18 *s)
@@ -219,6 +222,32 @@ static uint32_t ramht_lookup(MMI3GNV18 *s, unsigned chid, uint32_t handle)
     return 0;
 }
 
+uint32_t nv18_obj_inst(MMI3GNV18 *s, unsigned chid, uint32_t handle)
+{
+    return (ramht_lookup(s, chid, handle) & 0xffff) << 4;
+}
+
+bool nv18_dma_addr(MMI3GNV18 *s, uint32_t inst, uint32_t off,
+                   uint64_t *addr, bool *vram)
+{
+    return dma_addr(s, inst, off, addr, vram);
+}
+
+uint32_t nv18_reg(MMI3GNV18 *s, hwaddr addr)
+{
+    return ldl_le_p(s->store + addr);
+}
+
+uint8_t nv18_crtc(MMI3GNV18 *s, unsigned head, uint8_t index)
+{
+    return s->vga[2 + head][index];
+}
+
+MemoryRegion *nv18_vram(MMI3GNV18 *s)
+{
+    return &s->vram;
+}
+
 static void write_notifier(MMI3GNV18 *s, uint32_t inst)
 {
     uint64_t ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
@@ -302,6 +331,7 @@ static void fifo_method(MMI3GNV18 *s, unsigned chid, unsigned subc,
     if (mthd == MTHD_NOTIFY) {
         sc->notify_pending = val + 1;
     }
+    nv18_gr_method(s->gr, chid, sc->class, mthd, val);
 }
 
 static uint32_t channel_pushbuf(MMI3GNV18 *s, unsigned chid)
@@ -490,6 +520,8 @@ static void nv18_realize(PCIDevice *d, Error **errp)
     pci_register_bar(d, 0, PCI_BASE_ADDRESS_SPACE_MEMORY, &s->regs);
     pci_register_bar(d, 1, PCI_BASE_ADDRESS_SPACE_MEMORY |
                      PCI_BASE_ADDRESS_MEM_PREFETCH, &s->vram);
+    s->gr = nv18_gr_new(s);
+    s->disp = nv18_disp_new(s, DEVICE(d));
 }
 
 static void nv18_class_init(ObjectClass *klass, const void *data)

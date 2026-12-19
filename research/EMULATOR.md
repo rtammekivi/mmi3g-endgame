@@ -41,12 +41,31 @@ real hardware and is the reference for what each step should print.
   Everything else keeps what is written and logs under `-d unimp`. That is enough for devg-NVMiniRM, GPIOSet and
   devg-NVTS; NVRM waits out 200000 polls of an idle PFIFO.
 - NV18 FIFO: a PUT write to a channel's USER block (0x800000 + chid * 0x10000) walks its pushbuffer (the ctxdma
-  in CACHE1 for the active channel, else RAMFC) up to PUT, with jump, call and return. Methods are logged, not
-  executed, except OBJECT (RAMHT lookup), SET_REF, SET_DMA_NOTIFY (into the object's word 1, bits 16-31, as the
+  in CACHE1 for the active channel, else RAMFC) up to PUT, with jump, call and return. Methods are logged; PFIFO
+  handles OBJECT (RAMHT lookup), SET_REF, SET_DMA_NOTIFY (into the object's word 1, bits 16-31, as the
   chip does) and NOTIFY. A pending NOTIFY writes the notifier at the next method; with awaken (1) it also traps that
   next method for the RM: NSOURCE 1, PGRAPH_NOTIFY (0x400718) 0x110000, TRAPPED_ADDR/DATA the next method (the RM
   drops traps on 0x104 and 0x180), CTX_SWITCH1-4 and CTX_USER from the object, and PGRAPH FIFO access (0x400720)
   off until the RM sets it again, which stalls every channel. The RM then signals the client's event.
+- NV18 PGRAPH (`mmi3g_nv18_gr.c`) runs the methods the display chain sends, per channel, into VRAM ctxdmas:
+  surf2d (0x042, 0x062: format, pitches, offsets), GDI rectangle (0x04a, unclipped fills), image blit (0x05f,
+  0x09f), PFIFO semaphores (0x60-0x6c, release only) and celsius (0x056/0x096/0x099) axis-aligned QUADS from
+  `VERTEX_POS_3I` (0xc28 x|y, 0xc2c emits), `COL_4I` and `TX0_2I` (integer texels of a linear `_RECT` texture
+  0), nearest sampling, texture times vertex colour, optional blending, into an A8R8G8B8/X8R8G8B8/R5G6B5 linear
+  target. Other primitives log `celsius primitive ... not drawn`, surfaces in system memory `gr surface in system
+  memory`.
+- NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
+  CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
+  CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
+  800x480 32 bpp, pitch 3200, and flips between 0x1e59000 and 0x1ce2000. PVIDEO and head 1 are not used.
+- How the splash gets on screen (io-display, then `layermanager -c /etc/layermanager_nvidia.cfg`): io-display (ch0
+  and ch3 handles 0xded15000+, VRAM ctxdma 0xded02000) fills its back buffer white with GDI, layermanager
+  writes the decoded `/HBpersistence/Splashscreen.png` into a layer at VRAM 0xa20000 (pitch 3584) with the CPU,
+  copies it on ch3 with a celsius textured quad into its composition buffer 0xd68000 and notifies; io-display on
+  ch0 draws 0xd68000 as a textured quad over the back buffer 0x1ce2000 (blending off) and flips PCRTC_START to it.
+  ch1 (handles 0x10b...) clears 720x480 Y8 + 360x240 Y16 (0x10/0x8080, black NV12-style video buffers) with GDI
+  and 800x480 layers to 0 with celsius quads. The screendump matches `startup_generic.png` pixel for pixel.
+  `-display none -monitor unix:/tmp/x.sock,server,nowait` and `screendump f.png -f png` on the monitor capture it.
 - NV18 interrupts: PGRAPH and both PCRTC heads through PMC_INTR_0, a 60 Hz vblank, the raster position and VGA
   status. QEMU's SH4A `fldi0`/`fldi1` no longer fault with FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
 - FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
@@ -134,7 +153,7 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), the INIC behind
   the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
 - The display chain that MMI3GApplication waits for: io-display and layermanager come up when started by hand
-  (`/dev/io-display`, `/dev/layermanager`), with no drawing (2D/3D methods are only logged). dev-videoctrl stops
+  (`/dev/io-display`, `/dev/layermanager`) and show the splash screen. dev-videoctrl stops
   at the ADV7180 video decoder (I2C 0x40 on the NV18's I2C bus): "Chip identification of VP 0 failed".
 - io-media-nvidia registers `/dev/io-media` but never answers on it: its init waits on the NVIDIA chip's media DSP
   (`/dev/nvdsprm0`), which runs `NvDspCodecs.elf` (`.nvidia.dspcode`, not SH code). Without it the display chain
@@ -142,5 +161,5 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   never come up.
 - The DM642's registers for NVLOADER, USB devices.
 - CPG: the car reports 792 MHz, the emulator 594 MHz.
-- Then the display (a devg driver of our own on a QEMU framebuffer, libffb drawing), keys through the IOC model, and
+- Then keys through the IOC model, the NV18 3D paths the HMI needs beyond quads (triangles, swizzled textures), and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.
