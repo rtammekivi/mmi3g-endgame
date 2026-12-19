@@ -7,6 +7,12 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
 
 ## Added features
 
+<p>
+  <img src="docs/images/android-auto.jpg" width="32%" alt="Android Auto on the MMI screen: Spotify and Waze">
+  <img src="docs/images/cluster-navigation.jpg" width="32%" alt="Android Auto turn arrow and street in the instrument cluster">
+  <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
+</p>
+
 - **Android Auto (wired)**: an Android phone on the car's USB starts Android Auto by itself. The picture fills the
   800x480 screen, and the MMI knob, joystick and keys work as Android Auto input.
   - Its audio is a media source of its own, next to radio, SD and Bluetooth, with title, artist and progress on the
