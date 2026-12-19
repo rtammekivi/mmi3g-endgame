@@ -293,3 +293,175 @@ void applyPairB(SPairApply *self, int on)
         commitPair(resolvePair(self->target), 0);
     }
 }
+
+struct SPairApplyB {
+    int pad[5];
+    int first;
+    int target;
+    int second;
+};
+
+extern const CHBTraceInfo traceModeA __asm__("d_09cfe320");
+extern const char sModeA[] __asm__("s_09671444");
+extern const CHBTraceInfo traceModeB __asm__("d_09cfe314");
+extern const char sModeB[] __asm__("s_09671490");
+extern const CHBTraceInfo traceModeC __asm__("d_09cfe308");
+extern const char sModeC[] __asm__("s_096714d8");
+int resolveModeA(int target) __asm__("FUN_091f371e");
+int setModeA(int obj, int mode) __asm__("FUN_0885b390");
+int setModeB(int obj, int mode) __asm__("FUN_0885b3d4");
+int setModeC(int obj, int mode) __asm__("FUN_0885b418");
+void applyModeA(SPairApplyB *self, unsigned int v) __asm__("FUN_0885b568");
+void applyModeB(SPairApply *self, unsigned int v) __asm__("FUN_0885b6b4");
+void applyModeC(SPairApply *self, int v) __asm__("FUN_0885b784");
+
+void applyModeA(SPairApplyB *self, unsigned int v)
+{
+    CHBTrace trace(&traceModeA);
+    trace.info(sModeA, !self->first ? sPairOff1 : sPairOn1, !self->second ? sPairOff2 : sPairOn2);
+    if (self->first == 1 && self->second == 1) {
+        int mode = 0;
+        switch (v) {
+        case 0:
+            mode = 0;
+            break;
+        case 1:
+            mode = 1;
+            break;
+        case 2:
+            mode = 2;
+            break;
+        case 3:
+            mode = 3;
+            break;
+        }
+        setModeA(resolveModeA(self->target), mode);
+        commitPair(resolveModeA(self->target), 0);
+    }
+}
+
+void applyModeB(SPairApply *self, unsigned int v)
+{
+    CHBTrace trace(&traceModeB);
+    trace.info(sModeB, !self->first ? sPairOff1 : sPairOn1, !self->second ? sPairOff2 : sPairOn2);
+    if (self->first == 1 && self->second == 1) {
+        int mode = 0;
+        switch (v) {
+        case 0:
+            mode = 0;
+            break;
+        case 1:
+            mode = 1;
+            break;
+        case 2:
+            mode = 2;
+            break;
+        case 3:
+            mode = 3;
+            break;
+        }
+        preparePair(self);
+        setModeB(resolvePair(self->target), mode);
+        commitPair(resolvePair(self->target), 0);
+    }
+}
+
+void applyModeC(SPairApply *self, int v)
+{
+    CHBTrace trace(&traceModeC);
+    trace.info(sModeC, !self->first ? sPairOff1 : sPairOn1, !self->second ? sPairOff2 : sPairOn2);
+    if (self->first == 1 && self->second == 1) {
+        int mode = 0;
+        switch (v) {
+        case 1:
+            mode = 2;
+            break;
+        case 2:
+            mode = 1;
+            break;
+        case 0:
+            mode = 0;
+            break;
+        }
+        preparePair(self);
+        setModeC(resolvePair(self->target), mode);
+        commitPair(resolvePair(self->target), 0);
+    }
+}
+
+struct SPairApplyC {
+    int pad[5];
+    int first;
+    int target;
+    int pad2[2];
+    int second;
+};
+
+extern const CHBTraceInfo traceKombiModeA __asm__("d_09cfe260");
+extern const char sKombiModeA[] __asm__("s_096700dc");
+extern const CHBTraceInfo traceKombiModeB __asm__("d_09cfe284");
+extern const char sKombiModeB[] __asm__("s_0966fff8");
+extern const char sKombiOff1[] __asm__("s_0966feac");
+extern const char sKombiOn1[] __asm__("s_0966feb4");
+extern const char sKombiOff2[] __asm__("s_0966feb8");
+extern const char sKombiOn2[] __asm__("s_0966fec0");
+int resolveKombiModeA(int target) __asm__("FUN_091e4416");
+int resolveKombiModeB(int target) __asm__("FUN_091e46e0");
+int setKombiModeA(int obj, int mode) __asm__("FUN_088585d8");
+int setKombiModeB(int obj, int mode) __asm__("FUN_08858898");
+int commitKombi(int obj, int a, int b) __asm__("FUN_08c5c738");
+void applyKombiModeA(SPairApplyB *self, unsigned int v) __asm__("FUN_08858f34");
+void applyKombiModeB(SPairApplyC *self, int v) __asm__("FUN_08858d08");
+
+void applyKombiModeA(SPairApplyB *self, unsigned int v)
+{
+    CHBTrace trace(&traceKombiModeA);
+    trace.info(sKombiModeA, !self->first ? sKombiOff1 : sKombiOn1, !self->second ? sKombiOff2 : sKombiOn2);
+    if (self->first == 1 && self->second == 1) {
+        int obj = resolveKombiModeA(self->target);
+        int mode;
+        switch (v) {
+        case 1:
+            mode = 2;
+            break;
+        case 2:
+            mode = 3;
+            break;
+        case 3:
+            mode = 4;
+            break;
+        case 0:
+            mode = 1;
+            break;
+        default:
+            return;
+        }
+        setKombiModeA(obj, mode);
+        commitKombi(obj, 0, 2);
+    }
+}
+
+void applyKombiModeB(SPairApplyC *self, int v)
+{
+    CHBTrace trace(&traceKombiModeB);
+    trace.info(sKombiModeB, !self->first ? sKombiOff1 : sKombiOn1, !self->second ? sKombiOff2 : sKombiOn2);
+    if (self->first == 1 && self->second == 1) {
+        int mode = 0;
+        switch (v) {
+        case 1:
+            mode = 1;
+            break;
+        case 2:
+            mode = 2;
+            break;
+        case 3:
+            mode = 3;
+            break;
+        case 4:
+            mode = 4;
+            break;
+        }
+        setKombiModeB(resolveKombiModeB(self->target), mode);
+        commitKombi(resolveKombiModeB(self->target), 0, 3);
+    }
+}

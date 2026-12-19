@@ -10,6 +10,7 @@ struct SLevelLight {
     int connected;
     int ready;
     int active;
+    int on;
 };
 
 extern const CHBTraceInfo traceLevelLight __asm__("d_09cfedb4");
@@ -134,5 +135,143 @@ void applyLightCopy(SLevelLight *self, const int &v)
         setLightCopyByte(resolveLightCopy(self->handle), b);
         setLightCopyValue(resolveLightCopy(self->handle), v);
         commitLevelLight(resolveLightCopy(self->handle), 0);
+    }
+}
+
+extern const CHBTraceInfo traceLightClamp __asm__("d_09cfea6c");
+extern const char sLightClamp[] __asm__("s_09676044");
+int propValue(const void *element) __asm__("FUN_0809e6ec");
+void clampLightCopy(SLevelLight *self, const int &v) __asm__("FUN_08867130");
+
+void clampLightCopy(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceLightClamp);
+    traceLightSwitch(self, 1, sLightClamp, self->active);
+    if (self->enabled == 1 && self->active == 1) {
+        unsigned char b = v;
+        if (b > 60)
+            b = 60;
+        setLightCopyByte(resolveLightCopy(self->handle), b);
+        int value = propValue((char *)resolveLightCopy(self->handle) + 0x1c0);
+        setLightCopyValue(resolveLightCopy(self->handle), value);
+        commitLevelLight(resolveLightCopy(self->handle), 0);
+    }
+}
+
+extern const CHBTraceInfo traceDimA __asm__("d_09cfea48");
+extern const char sDimA[] __asm__("s_096760c0");
+extern const CHBTraceInfo traceDimB __asm__("d_09cfea30");
+extern const char sDimB[] __asm__("s_096760f8");
+extern const CHBTraceInfo traceDimC __asm__("d_09cfea3c");
+extern const char sDimC[] __asm__("s_096760dc");
+extern const CHBTraceInfo traceDimD __asm__("d_09cfea54");
+extern const char sDimD[] __asm__("s_09676080");
+char *resolveDim(int handle) __asm__("FUN_091f3836");
+int setDimA(char *obj, int v) __asm__("FUN_08867030");
+int setDimB(char *obj, int v) __asm__("FUN_08867070");
+int setDimC(char *obj, int v) __asm__("FUN_088670b0");
+int setDimD(char *obj, unsigned char v) __asm__("FUN_088670f0");
+void applyDimA(SLevelLight *self, const int &v) __asm__("FUN_08867358");
+void applyDimB(SLevelLight *self, const int &v) __asm__("FUN_088674d4");
+void applyDimC(SLevelLight *self, const int &v) __asm__("FUN_08867414");
+void applyDimD(SLevelLight *self, const int &v) __asm__("FUN_08867290");
+
+void applyDimA(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceDimA);
+    traceLightSwitch(self, 1, sDimA, self->on);
+    if (self->enabled == 1 && self->on == 1) {
+        char *obj = resolveDim(self->handle);
+        setDimA(obj, v);
+        setDimB(obj, propValue(obj + 0x1d0));
+        setDimC(obj, propValue(obj + 0x1f8));
+        setDimD(obj, 0);
+        commitLevelLight((int)obj, 0);
+    }
+}
+
+void applyDimB(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceDimB);
+    traceLightSwitch(self, 1, sDimB, self->on);
+    if (self->enabled == 1 && self->on == 1) {
+        char *obj = resolveDim(self->handle);
+        setDimA(obj, v);
+        setDimB(obj, propValue(obj + 0x1d0));
+        setDimC(obj, propValue(obj + 0x1f8));
+        setDimD(obj, 0);
+        commitLevelLight((int)obj, 0);
+    }
+}
+
+void applyDimC(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceDimC);
+    traceLightSwitch(self, 1, sDimC, self->on);
+    if (self->enabled == 1 && self->on == 1) {
+        char *obj = resolveDim(self->handle);
+        setDimA(obj, propValue(obj + 0x1a8));
+        setDimB(obj, v);
+        setDimC(obj, propValue(obj + 0x1f8));
+        setDimD(obj, 0);
+        commitLevelLight((int)obj, 0);
+    }
+}
+
+void applyDimD(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceDimD);
+    char *obj = resolveDim(self->handle);
+    if (self->enabled == 1 && self->on == 1) {
+        trace.info(sDimD, v);
+        setDimA(obj, propValue(obj + 0x1a8));
+        setDimB(obj, propValue(obj + 0x1d0));
+        setDimC(obj, propValue(obj + 0x1f8));
+        setDimD(obj, v);
+        commitLevelLight((int)obj, 0);
+    }
+}
+
+extern const CHBTraceInfo traceAmbient __asm__("d_09cfea24");
+extern const char sAmbient[] __asm__("s_09676118");
+int resolveAmbient(int handle) __asm__("FUN_091f37fa");
+int setAmbientMode(int obj, int mode) __asm__("FUN_08866dd8");
+int commitAmbient(int obj, int a) __asm__("FUN_08c5b6ac");
+void applyAmbient(SLevelLight *self, const int &v) __asm__("FUN_08867590");
+
+void applyAmbient(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceAmbient);
+    traceLightSwitch(self, 1, sAmbient, self->connected);
+    if (self->enabled == 1 && self->connected == 1) {
+        int mode = 0;
+        switch (v) {
+        case 1:
+            mode = 1;
+            break;
+        case 2:
+            mode = 1;
+            break;
+        case 3:
+            mode = 2;
+            break;
+        case 4:
+            mode = 3;
+            break;
+        case 5:
+            mode = 4;
+            break;
+        case 6:
+            mode = 5;
+            break;
+        case 7:
+            mode = 6;
+            break;
+        case 0:
+            mode = 0;
+            break;
+        }
+        setAmbientMode(resolveAmbient(self->handle), mode);
+        commitAmbient(resolveAmbient(self->handle), 0);
     }
 }
