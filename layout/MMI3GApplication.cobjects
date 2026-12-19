@@ -2569,6 +2569,11 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc
+split src/MMI3GApplication/car/kombiLanguageName.cc
+split src/MMI3GApplication/car/kombiTraceHelpers.cc
+split src/MMI3GApplication/car/lightTraceHelpers.cc
+split src/MMI3GApplication/car/lightSwitchTrace.cc
+split src/MMI3GApplication/car/smallHelpers.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
