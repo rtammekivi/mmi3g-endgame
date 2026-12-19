@@ -1049,6 +1049,9 @@ extends AbstractMediaSource {
                             }
                             case 9: {
                                 mediaSlot.setMedia(13, mediaInfo.getUniqueMediaID(), string, flags, l, l2);
+                                if (n3 == 9 || n3 == 10) {
+                                    mediaSlot.setStream();
+                                }
                                 break;
                             }
                             case 7: {

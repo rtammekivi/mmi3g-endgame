@@ -18,6 +18,7 @@ public class MediaSlot {
     private Flags mediaFlags = new Flags();
     private long dsiDeviceID = 0L;
     private long dsiMediaID = 0L;
+    private boolean stream = false;
 
     public String toString() {
         StringBuffer stringBuffer = new StringBuffer(200);
@@ -126,11 +127,14 @@ public class MediaSlot {
                 n = 1;
                 break;
             }
+            case 13: {
+                n = this.stream ? 7 : 1;
+                break;
+            }
             case 8: {
                 n = 8;
                 break;
             }
-            case 13: 
             case 14: 
             case 15: {
                 n = 7;
@@ -139,6 +143,10 @@ public class MediaSlot {
             default:
         }
         return n;
+    }
+
+    public void setStream() {
+        this.stream = true;
     }
 
     public int getMediaType() {
@@ -158,7 +166,7 @@ public class MediaSlot {
     }
 
     public boolean isScanFinished() {
-        return this.mediaFlags.scanFinished || this.mediaType == 13 || !this.mediaFlags.dataAvailable;
+        return this.mediaFlags.scanFinished || this.stream || !this.mediaFlags.dataAvailable;
     }
 
     public boolean isUnreadable() {

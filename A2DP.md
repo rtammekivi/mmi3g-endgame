@@ -94,7 +94,8 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   (`FUN_08771638`: slot type 9 → DSI Bluetooth device, an unknown type → AUX). Only the mediastore ID
   (`mss_bluetooth_getid`, constant `01234 bluetooth`) is the same for every such path.
 - `SysConstManager` defaults `media.config.bt` to installed.
-- `MediaSlot.getContentType()` maps slot type 13 (only the Bluetooth slot reports it) to content 7,
+- `MediaSlot.getContentType()` maps slot type 13 (DSI RCP) to content 7 only for the Bluetooth and Android Auto slots
+  (`setStream`); an iPod reports RCP too and stays on content 1 with browsing and next/previous. Content 7 is
   `AudioStreamContent`: the AUX screen `mediaMvAuxMain`, no browsing, and c20 fades in without waiting for a playing
   state.
 - The SETUP key on that screen goes to the Bluetooth settings for source 11.
