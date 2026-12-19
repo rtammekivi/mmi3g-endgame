@@ -1,0 +1,14 @@
+//@family 0904768c
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9X@@A@@C1Eii=0x@@P1[4:]@@ _Znwj=0x0807e738
+struct X@@A@@ {
+    X@@A@@(int c, int b);
+    char m[@@I14@@];
+};
+void reg@@A@@(void *, X@@A@@ *) __asm__("@@P2@@");
+void f@@A@@(void *a, int b, int c) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, int b, int c)
+{
+    if (b)
+        reg@@A@@(a, new X@@A@@(c, b));
+}

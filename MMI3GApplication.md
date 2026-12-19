@@ -2223,3 +2223,24 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
   `080d6c14` (CHBList insert, not tried).
+
+## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
+
+- Matched (244): HB twins found by masked byte comparison against srv_drivehandler, dev-irc and dev-mv2trace
+  (`hb/hbTwins.cc`, `hbTwinsNosib.cc`, `hbListTwins.cc`: CHBList range removal, reserve, insert, copy and destructor,
+  hash `contains`, `lastIndexOf`; `hb/clientBaseTwins.cc`: three ClientBase constructor/destructor/request sets),
+  27 mutex-guarded forwarders (`famhi/mutexGuarded.cc`, `mutexLocked.cc`) and `genfamily.py` templates over
+  clusters of five or more: flag test-and-set, CHBTrace wrappers, interface getters with a vcall, `new` plus
+  constructor factories, list destructors with secondary vtables (`famhi_g`/`famhi_h`).
+- Parked:
+  - `08dfcaf4` and `08dfd988` families (14 + 14): GCC keeps the sub-callee `FUN_0809e138` in `r11` (cse) and
+    assigns the parameters other registers; `-fno-function-cse`, a second declaration and `volatile` did not help.
+  - `08de656c` constructor family (16): the first stores are scheduled differently (`mov r8,r2; add #16` before
+    `mov #0,r3`); an `r0` pin and a laundered offset fix the indexed store but not the order.
+  - `08f51f6c` family (7): the vcall block sits after the early return with its own epilogue and uses `r3`/`r2`.
+  - `08e73728` (8), `08e30fa4` (7), `08e2068c` (7) families: parameter and callee-saved register assignment.
+  - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
+    the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
+  - `08ff02f4` family (6): first template differs, not diffed.
+  - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `09247250` (unmatched `add #-4,r15`), `08dfc7e8`
+    (read as data), the IRC client module `09027604`-`09029ac8` (about 60 functions, still asm in dev-irc too).

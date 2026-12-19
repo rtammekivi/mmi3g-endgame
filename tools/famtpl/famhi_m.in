@@ -1,0 +1,7 @@
+//@family 08e7f11c
+//@head -fno-omit-frame-pointer
+int f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int c)
+{
+    return (*(int (**)(char *, int, int, int, int))(*(char **)self + @@I6@@))(self, a, b, (int)@@'0x%xu' % H7@@, c);
+}
