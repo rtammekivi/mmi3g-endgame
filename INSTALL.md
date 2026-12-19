@@ -75,17 +75,22 @@ MU9308/
 
 Keep the ignition on for the whole update, with a battery charger connected if you can.
 
-1. Start the car and wait until the MMI has fully booted. Insert the SD card into slot 1.
-2. Hold SETUP + RETURN to open the red engineering menu, then Update → SD1 → Standard. `ifs-root` and `efs-system`
-   are selected.
-3. Start download. The unit restarts into the update. If it shows "Unable to read Metainfo, Errorcode 0", press
-   Retry.
-4. The unit flashes and restarts by itself. Do not switch it off or remove the card meanwhile.
-5. The summary shows every device updated, then the unit restarts into the MMI by itself. If a device failed, the
-   summary stays: press Continue, then on "Start Diagnosis Tester: Main Unit/ Version Update" press Abort
-   documentation.
+1. Start the car and wait until the MMI has fully booted.
+2. Insert the SD card into slot 1.
+3. Hold SETUP + RETURN to open the red engineering menu.
+4. Select Update → SD1 → Standard. `ifs-root` and `efs-system` are selected.
+5. Select Start download. The unit restarts into the update.
+6. If it shows "Unable to read Metainfo, Errorcode 0", press Retry.
+7. Wait while the unit flashes and restarts by itself. Do not switch it off or remove the card.
+8. The summary shows every device updated, then the unit restarts into the MMI by itself.
+9. Remove the SD card.
 
-Remove the SD card. The first time an Android phone is connected over USB it asks "Allow USB debugging?" once; allow
+If a device failed, the summary stays on screen:
+
+1. Press Continue.
+2. On "Start Diagnosis Tester: Main Unit/ Version Update", press Abort documentation.
+
+The first time an Android phone is connected over USB it asks "Allow USB debugging?" once; allow
 it.
 
 ## Updating to a newer release
