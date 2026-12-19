@@ -232,6 +232,7 @@ void clearKombiFlags(SKombiSwitch *self) __asm__("FUN_08861f10");
 int setKombi3Bits(int target, int v) __asm__("FUN_08860c58");
 int setKombi3Byte2(int target, unsigned char v) __asm__("FUN_08860cb0");
 void applyKombi3b(SKombiSwitch *self, const SKombi3 &v) __asm__("FUN_088625a8");
+int clearKombi16(int target, int v) __asm__("FUN_08860af8");
 struct SClockTime2 {
     unsigned char hours;
     unsigned char minutes;
@@ -990,4 +991,20 @@ void applyKombi16b(SKombiSwitch *self, const SKombi16 &v)
         setKombi16Bits3(resolveKombi(self->f[6]), bits);
         commitKombi(resolveKombi(self->f[6]), 0, -1);
     }
+}
+
+int isKombiReady3(SKombiSwitch *self)
+{
+    if (!self->f[5] || !self->f[7])
+        return 0;
+    int target = resolveKombi(self->f[6]);
+    clearKombi16(target, 0);
+    setKombi16Bits1(target, 0);
+    setKombi16Bits2(target, 0);
+    setKombi16Bits3(target, 0);
+    setKombi3Bits(target, 0);
+    setKombi3Byte2(target, 0);
+    setKombiSwitch1(target, 0);
+    clearKombiFlags(self);
+    return 1;
 }

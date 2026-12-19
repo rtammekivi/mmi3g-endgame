@@ -378,6 +378,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
   condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
   local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
+- **`xor #1; and #1; tst; bf` on a shifted bit**: `!isClear(i)` through an inline `bool isClear() { return !((d[i >> 3]
+  >> (i & 7)) & 1); }`; testing the bit in place gives `and #1; tst; bt`. The bound before it, `cmp/hi rIdx,rLim; bf`,
+  is `lim > idx` (`idx < lim` gives `cmp/hs; bt`) (MMI3GApplication car bit dispatchers, `0x088632e8`).
 - **A compare constant one register above the value it is compared with** (`cmp/hi r3,r2` with the constant in
   r3, ours in r2): the constant was a local set before the expression, `unsigned int lim = 1000; if ((unsigned
   short)(a - b) > lim)`; its longer life lowers its local-alloc priority (ndr `GyroKalman::TempUpdate`).

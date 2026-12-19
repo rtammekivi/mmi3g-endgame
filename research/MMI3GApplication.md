@@ -2463,6 +2463,29 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
   `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
   `return` and a `bool` local don't give it.
+- Parked: `0886c62c` (`if (m20 == 1) { const Body &b = m.body; if (b.id == 0x443) handle(this, b.value, arg); else
+  trace.warning(s); }`): the firmware widens the id with `extu.w` into r6 and compares that; ours compares the `mov.w`
+  value. An `int`/`unsigned short` local, a `switch` with `default`, a `short` field cast to `unsigned short` and the
+  inverted `if` don't give it.
+- Parked: `08870284` (`st = propByte(resolve(h) + 0x3b8); if (both(v == 2 || v == 3, st == 1)) send(this, 2); if
+  (both(v == 1, st != 1)) send(this, 1);` with an inline `int both(int a, int b) { return a & b; }`): the inline gets the
+  `movt`/`and`/`tst` shape; left are the `st == 1` compare, scheduled after the range test in the firmware, and
+  `!on` as `mov #1; sub` (ours `xor #1`) with `1` kept in r11. Plain `&`, `bool` locals, `1 - on` and swapped
+  arguments don't give it.
+- Parked: `0887a920`, `0887ac74` (`CHBTrace t; t.info(s, p.a, p.b); post(&queue, new CTask(this, p.a, p.b));`, `p` a
+  `const` pair of ints, the `0887af68` shape with two fields): the firmware keeps `this` in r10, `p` in r11 and the
+  queue in r9; ours puts `p` in r9 and `this` in r11. A queue local, a member function and the pair passed by value
+  don't change it.
+  `0887b4f8`, `0887b5b8` (`if (t.isEnabled(64)) t.debug(s, p.a, p.b, kindName(kind)); post(&queue, new CTask(this,
+  p.a, p.b, kind));`) swap the same way (firmware: `kind` r10, `this` r11, `p` r12); the name in a local first
+  doesn't help.
+- Parked: `08869eb8` (`count = 0; state = resolve(h); for (unsigned char i = 0; i < 6; i++) if (dispatchLightBit(this,
+  &m68, index[i], propBits(state + 0x1ac), (unsigned char)propByte(state + 0x1f0))) count++; return count;`): the
+  firmware indexes `index[i]` with `shll2` each pass and adds 68 to `this` in the call's delay slot; ours
+  strength-reduces the index to a pointer and hoists `this + 68`. A `goto` loop is further off.
+- Parked: `088771b0` (`switch (mode)` mapping 4..7 to 1..4, 1..3 to 5..7, 8..10 to themselves, otherwise return; then
+  `set(resolve(h), level); commit(resolve(h), 0, 1);`): the firmware's table starts at 0 with case 0 on the return;
+  ours drops case 0 and subtracts 1. `case 0:` on the `default` and its own `case 0: return;` both get dropped.
 - Parked: `0887604c` (`log(this, 1, s, m28); if (m20 == 1 && m28 == 1) { set(resolve(m24), remap(this, *v)); set2(resolve(m24), 0); }`):
   for the `remap` call the firmware loads `*v` into r5 before `jsr` and puts `mov r10,r4` in the delay slot; ours swaps
   them. Locals for the target or the value and a nested call don't change it.
