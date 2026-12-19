@@ -742,11 +742,11 @@ static int ch5_test(void)
 
 	memset(&c, 0, sizeof(c));
 	a = ch5_record(&c, single, sizeof(single));
-	if (a != CH5_REVERSE || !c.reverse)
+	if (a != (CH5_REVERSE | CH5_RAW) || !c.reverse)
 		return 0;
 	b = ch5_record(&c, list, sizeof(list));
 	printf("ch5: single=%d list=%d reverse=%d temp=0x%02x\n", a, b, c.reverse, c.outside_temp_raw);
-	return b == (CH5_REVERSE | CH5_OUTSIDE_TEMP) && !c.reverse && c.outside_temp_raw == 0x5a &&
+	return b == (CH5_REVERSE | CH5_OUTSIDE_TEMP | CH5_RAW) && !c.reverse && c.outside_temp_raw == 0x5a &&
 	       ch5_record(&c, list, 3) == -1 && aa_set_gear(hu, AA_GEAR_REVERSE) == 0;
 }
 
