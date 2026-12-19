@@ -264,10 +264,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
 - A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
   `resmgr_msgwrite` itself). Stock `MediaRm_ReplyData` took the lock there only to mark the access time, on the
-  thread that put data into the ring or flushed it, which for a flush is the stack's worker inside
-  `a2dp_audioClose` with the stack lock held. The transport devctls run with the attribute lock held and wait up
-  to 60 s for the stack to send their AVRCP key, so a suspend from the phone during a play devctl stopped the
-  whole stack: the worker waited for the attribute lock, the devctl for the worker. Card `3d3a`
+  thread that put data into the ring: the media-out thread (`a2dp_encThread`). The transport devctls run with the
+  attribute lock held and wait up to 60 s for the stack to send their AVRCP key, so a suspend from the phone during
+  a play devctl stopped the whole stack: the media-out thread waited for the attribute lock, the stack's worker in
+  `a2dp_audioClose` (stack lock held) for the media-out thread, and the devctl for the worker. Card `3d3a`
   (`out/mmi/car-3d3a-2`): a source change to the radio at 368.6 (`0x50c`, the reader discarding, so a read stayed
   parked), back at 371.9 (`0x50a`, `CALL MediaPlayer:4 BSS_AVRCP_SendKeyCmd` with no `RESP`), and the Pixel's AVDTP
   suspend, which it sends about 3 s after a pause, in the same moment (`avdtp ev=11` with no `connev 52` after
@@ -408,7 +408,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
   a stop, so they take effect in the order they came), because the handlers run with the device's
   attribute lock held and must not wait for the stack lock, which the stack's worker holds while it waits for the
-  play thread. The state hangs off
+  media-out thread (`a2dp_encThread`). The state hangs off
   the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags, the
   reader/ended state and the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),
