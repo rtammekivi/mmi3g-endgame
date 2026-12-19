@@ -163,10 +163,17 @@ tools/mmi.sh log
 
 ### Results
 
+Car, card 4c782, 2026-12-19, parked, cluster on the audio and navigation pages while the requests went out:
+
 | Request | Answer | Cluster |
 |---|---|---|
-| `302 1` | | |
-| `338 0` | | |
-| `33e 0` | | |
-| `390 0` | | |
-| `394 0` | | |
+| `302 1` | `43 08 16 01 42 38 48 00 00 01 02 00 00 00 10` | nothing seen |
+| `338 1` | error `03` (function ID not available) | nothing seen |
+| `33e 1` | error `03` | nothing seen |
+| `390 1`, `394 1` | error `04 01` (op type Get not available) | nothing seen |
+| `394 0 xx yy zz` | accepted, no answer, for `xx` 00-02 (`yy`, `zz` 00 or 01); reject `20 c0 1a 94` for `xx` 03-06 and ff | nothing seen |
+| `390 0` with 1-6 or 8 zero bytes | reject `20 c0 19 90` for every length | nothing seen |
+
+- 0x38 and 0x3E do not exist in this cluster. 0x90 and 0x94 do and take Set only.
+- 0x94: the first byte is a value 0-2 (reason 0x1a for the rest, likely out of range); no visible effect.
+- 0x90: reason 0x19 whatever the length, so not the length; perhaps not allowed in the current state.
