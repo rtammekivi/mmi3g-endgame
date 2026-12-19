@@ -5523,6 +5523,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   to the base subobject's pointer (`mov.l @r14,r4; add #108,r4`) rather than to `this`, the body called an inline
   method of that base (`reset()` doing the inits); written in the derived body, GCC folds `this + 20 + 108`
   (CSPLoaderControlImpl, whose eleven bases' vptrs all follow the last base constructor).
+- **One load copied into a second register before a branch**: `mov.l @r5,r1; ...; mov r1,r8; bt` then `tst r1,r1`
+  and `mov.l @r1,r1` in one arm is a value read in both arms of an `if`/`else` into different variables (`char *s =
+  *src; r = s ? g(s) : 0;` against `r = *src;`); GCC hoists the common load. One variable for both gives a single
+  load into r8.
+- **`mov r13,r0` instead of `mov #0,r0` on an early exit**: the exit joins the final `return res;` (`if (!y)
+  assert(); else if (...) { res = ...; }`); a `return res;` inside the arm lets CSE substitute the known zero.
+- **Error arm first, sibling call last**: `if (a != X || b != Y) { ...; return def; } return g(p);`; the positive
+  test `if (a == X && b == Y) return g(p);` puts the sibling call first.
+- **`delete[]` loop calling a destructor at `e + K`**: the element has no destructor of its own; its member at offset
+  K has one (`struct E { E(); char a[K]; M m; char b[...]; };`). `mov #0,r5` before the element constructor in a
+  `new[]` loop is a constructor `E(int v = 0)`.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -2224,6 +2224,34 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
   `080d6c14` (CHBList insert, not tried).
 
+## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
+
+- Candidates: the build's `asm/seg0` keeps every unit's asm, also of functions a C source defines; the still-asm
+  set is its `FUN_` files minus `out/build/MMI3GApplication/defined.txt` (43.5k of 50.4k at the start of the round).
+- Every `tools/famtpl` template and every `tools/gen*.py` re-run over the candidates (each generator in a directory
+  of its own with symlinks, since they share scratch paths such as `out/to_try.cc`; `genfamily.py` takes
+  `GEN_TMP`) gave 280: CHBList copy constructors, list destructors, constructors with members, list reserve, message
+  queue and event builders, FSM transitions. Generator outputs can define addresses besides their targets (element
+  constructors), and the leaf round's `leaf/os/oslift_*.c` matched 19 of the same functions in parallel: compare a
+  batch's sections with the latest `defined.txt` before landing.
+- `tools/twinclone.py` (one-line definitions) and `tools/twinblock.py` (generated blocks: the paragraphs naming the
+  twin and its asmtree-syms entries) copy a matched function's source onto still-asm functions with the same
+  instructions, mapping the twin's address, pool symbols and member names.
+- New templates: CHBList `insert` with an element whose destructor is a member's at offset K (`add #K,r4` before
+  the destructor call in the `delete[]` loop; the element has no destructor of its own), in `mul.l` and `shld`
+  size encodings (`ins`, `ins2`); `hbListCopy` with the frame pointer (`copy`); list destructors with virtual
+  elements in `shld` and `mov.w` encodings (`ldtor`, `ldtorw`); elements constructed as `E(int v = 0)` (`mov #0,r5`
+  in the `new[]` loop) for `insert`, `reserve` and `squeeze` (`ins0`, `res0`, `sq0`); the no-delay browser
+  converters at 0x8b19xxx (`conv`, `conv2`, `reg`, `chk`); a getter, lookup and virtual test with an assert
+  (`vget`); the trace + virtual test handler of `fam17_n3` with a `const int &` argument (`n3a`).
+- Shapes: a flag bit tested through a bitfield gives `and #2`/`tst`, `x & 2` gives `shlr`/`and #1`.
+  `char *s = *src; r = s ? g(*(char **)s + 16, ...) : 0;` in one arm and `r = *src` in the other loads `*src`
+  once before the branch into r1 and copies it to r8 (one variable for both gives a single r8 load).
+  `if (!y) assert(...); else if (y->test(c)) { ... res = run(); } return res;` keeps `mov r13,r0` on the assert
+  path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
+  return g(self + 8);` puts the error arm first and the sibling call last.
+- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), not looked at.
+
 ## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
 
 - Matched (200): HB twins found by masked byte comparison against srv_drivehandler, dev-irc and dev-mv2trace
