@@ -21,8 +21,10 @@ real hardware and is the reference for what each step should print.
   keeps as NVRAM (0x5e100000), the same lines and total (504365056) as the car.
 - Startup sets PASCR.SE, 32-bit physical addressing: TLB entries keep all 32 bits of the PPN. P1/P2 still drop the
   top 3 bits instead of going through the PMB the IPL set up.
-- Flash: 128 MB at 0, a CFI AMD-command-set part with 256 KB sectors, 32 bits wide (the car has two interleaved x16
-  chips; devf-generic probes either). The efs partitions use 256 KB units. efs-persist is the factory image the
+- Flash: 128 MB at 0, a CFI AMD-command-set part with 256 KB sectors and a 16-bit command interface, which is how
+  devf-generic ends up driving it (16-bit program cycles at 0xaaa/0x554; the car has two interleaved x16
+  chips). As on the car, devf-generic mounts the efs partitions read-only (`-R`) and MMI3GApplication runs
+  `mount_efs_rw.sh` (`mount -u`) to make efs-persist and efs-extended writable. The efs partitions use 256 KB units. efs-persist is the factory image the
   update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
   `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
   from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks.

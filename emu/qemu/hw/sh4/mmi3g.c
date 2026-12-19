@@ -155,7 +155,7 @@ static void mmi3g_init(MachineState *machine)
     flash = drive_get(IF_PFLASH, 0, 0);
     pflash_cfi02_register(0, "mmi3g.flash", FLASH_SIZE,
                           flash ? blk_by_legacy_dinfo(flash) : NULL,
-                          256 * KiB, 1, 4, 0x0001, 0x227e, 0x2223, 0x2201,
+                          256 * KiB, 1, 2, 0x0001, 0x227e, 0x2223, 0x2201,
                           0x555, 0x2aa, 0);
     create_unimplemented_device("area4-6", 0x10000000, 0x0c000000);
     create_unimplemented_device("area7", 0x1c000000, 0x04000000);
