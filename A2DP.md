@@ -245,7 +245,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     last 230 ms arrive in one burst 0.28 s after the key.
   - Car FF/REW (`0x510`/`0x511`) and the resume after a scan flush once.
   - Pause or stop on the phone (media state 2 or 3, AAC): the phone's status only arms the reader
-    (`a2dp_phone_pauses`), and the first silent access unit after it asks for one flush (`reason=phone`), so what
+    (`a2dp_phone_pauses`), and three silent access units in a row after it ask for one flush (`reason=phone`), so what
     the DSP still holds is dropped and the silence plays from there. The report alone proves nothing (a skip reports a
     pause for ~150 ms, a live stream may report one while its audio goes on), and neither does silence alone (a
     quiet passage, the gap between two tracks); both together are a player that stopped. Playing again (state 1),
