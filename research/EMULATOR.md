@@ -69,31 +69,71 @@ real hardware and is the reference for what each step should print.
   EMPTY, DMA_PUSH (0x3220) EMPTY and not BUSY, DMA_CTL (0x3230) VALID (bit 31). NVRM's channel switch clears
   VALID and waits up to 4 s for the chip to set it, polling PTIMER every 20 µs.
 - NV18 FIFO: a PUT write to a channel's USER block (0x800000 + chid * 0x10000) walks its pushbuffer (the ctxdma
-  in CACHE1 for the active channel, else RAMFC) up to PUT, with jump, call and return. Methods are logged; PFIFO
+  in CACHE1 for the active channel, else RAMFC) up to PUT, with jump (old `0x20000000 | addr` and new
+  `addr | 1`), call and return. The RM's RAMFC writes of DMA_PUT/DMA_GET (+0/+4) reset the channel's pusher when
+  it hands a channel to a new client. Methods are logged; PFIFO
   handles OBJECT (RAMHT lookup), SET_REF, SET_DMA_NOTIFY (into the object's word 1, bits 16-31, as the
   chip does) and NOTIFY. A pending NOTIFY writes the notifier at the next method; with awaken (1) it also traps that
   next method for the RM: NSOURCE 1, PGRAPH_NOTIFY (0x400718) 0x110000, TRAPPED_ADDR/DATA the next method (the RM
   drops traps on 0x104 and 0x180), CTX_SWITCH1-4 and CTX_USER from the object, and PGRAPH FIFO access (0x400720)
   off until the RM sets it again, which stalls every channel. The RM then signals the client's event.
-- NV18 PGRAPH (`mmi3g_nv18_gr.c`) runs the methods the display chain sends, per channel, into VRAM ctxdmas:
-  surf2d (0x042, 0x062: format, pitches, offsets), GDI rectangle (0x04a, unclipped fills), image blit (0x05f,
-  0x09f), PFIFO semaphores (0x60-0x6c, release only) and celsius (0x056/0x096/0x099) axis-aligned QUADS from
-  `VERTEX_POS_3I` (0xc28 x|y, 0xc2c emits), `COL_4I` and `TX0_2I` (integer texels of a linear `_RECT` texture
-  0), nearest sampling, texture times vertex colour, optional blending, into an A8R8G8B8/X8R8G8B8/R5G6B5 linear
-  target. Other primitives log `celsius primitive ... not drawn`, surfaces in system memory `gr surface in system
-  memory`.
+- NV18 PGRAPH runs the methods per channel (context state per channel and class, as the chip keeps it in PGRAPH):
+  `mmi3g_nv18_gr.c` dispatch, surfaces and pixel formats, PFIFO semaphores (0x60-0x6c); `mmi3g_nv18_2d.c` the
+  2D classes; `mmi3g_nv18_celsius.c` the 3D class. Unknown methods of a class log `method ... not implemented`,
+  unmodelled features of a draw log once per channel (`celsius depth test not drawn`, `... face culling ignored`,
+  `sifm bilinear filter drawn as point sampling` and the like), surfaces outside VRAM `gr surface in system memory`.
+- NV18 2D: surf2d (0x042, 0x062), swizzled surface (0x052: format bits 0-7, log2 width 16-23, log2 height 24-31;
+  texel (x, y) at the Morton index with x in the low bit), beta (0x012) and beta4 (0x072) values, pattern (0x044,
+  stored only), GDI (0x04a: unclipped rectangles 0x400-0x4fc and clipped ones 0x600-0x6fc inside CLIP_B
+  0x5f4/0x5f8 with COLOR1_B), image blit (0x05f, 0x09f), texture upload (0x07b), IFC (0x061, 0x065, 0x08a),
+  SIFM (0x077, 0x089: scaled, from a ctxdma in either memory, nearest) and M2MF (0x039: lines from DMA_BUFFER_IN to
+  DMA_BUFFER_OUT at BUF_NOTIFY 0x328). Operations: SRCCOPY copies raw when the formats match, SRCCOPY_PREMULT
+  scales by beta4, BLEND_PREMULT is premultiplied over, BLEND_AND blends by beta1 times source alpha. io-display
+  clears its back buffer with GDI colour 0xffffffff, operation SRCCOPY_PREMULT and beta4 0, i.e. to transparent
+  black.
+- Texture upload (0x07b, the HMI's 212k methods per boot): SURFACE 0x184 binds a surf2d or swizzled surface,
+  POINT 0x304, SIZE 0x308 (w | h << 16), CLIP_HORIZONTAL 0x30c and CLIP_VERTICAL 0x310 (start | size << 16,
+  inclusive: the HMI clips a 158-pixel row with size 157), then pixels at 0x400+ in the surface's own format, rows
+  padded to 32 bits, addressed linearly as offset + y * pitch + x * bpp without wrapping x at the pitch. The HMI
+  points surf2d at a 64-byte aligned offset with pitch 64 and streams images as 256-pixel 1-row pieces or one row
+  at a time with POINT/CLIP shifting the start; glyphs go into Y8 atlases (pitch 512) the same way.
+- NV18 celsius (0x056/0x096/0x099) as the HMI drives it: vertices inline at VTXBUF_DATA (0x1800+) laid out by
+  VTXBUF_FMT (0xd04 + attr * 8: type bits 0-3, fields 4-7, stride 8-15) in the order colour, secondary colour,
+  tex0, tex1, normal, weight, fog and position last (the HMI sends tex0 s,t then x,y); immediate vertices
+  (0xc00-0xcec, POS_3F/4F/3I emit) and vertex buffers (DMA_VTXBUF 0x18c, VTXBUF_OFFSET, ELEMENT_U16/U32, BATCH)
+  too. With VIEW_MATRIX_ENABLE (0x3e8) bit 2 the position goes through PROJECTION_MATRIX (0x500, row-major: the
+  HMI puts its translation in elements 3 and 7), divided by w, plus VIEWPORT_TRANSLATE (0x6e8) + 2048 per axis;
+  without it (io-display, layermanager: value 1) positions are window pixels. RT_HORIZ/RT_VERT (0x200/0x204,
+  x | w << 16) are the scissor: the HMI sets them to each element's rectangle. Triangles, strips, fans, quads,
+  quad strips and polygons rasterise at pixel centres with top-left fill and perspective-correct attributes; flat
+  shading (0x37c 0x1d00) takes the last vertex's colours. Textures: format bits 7-11 (0x00 Y8, 0x01 AY8, 0x02
+  A1R5G5B5, 0x04 A4R4G4B4, 0x05 R5G6B5, 0x06 A8R8G8B8, 0x07 X8R8G8B8 swizzled with BASE_SIZE log2 sizes and
+  normalised coordinates; 0x10/0x11/0x12/0x13 linear `_RECT` with NPOT_PITCH/NPOT_SIZE (w << 16 | h) and texel
+  coordinates; 0x03 is the HMI's 8-bit glyph atlas, linear with NPOT size, sampled as intensity), wrap
+  repeat/mirror/clamp, nearest or bilinear. Register combiners (two general stages, the second enabled by
+  RC_OUT_RGB(1) bit 29, then the final combiner) compute the colour; alpha test, blending (factors, equations,
+  blend colour) and the colour mask follow, into an R5G6B5/X8R8G8B8/A8R8G8B8 linear target. Depth, stencil,
+  culling, logic op, lighting, fog and texgen are not modelled; the HMI's 2D screens use none of them except one
+  culling enable.
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
   800x480 32 bpp, pitch 3200, and flips between 0x1e59000 and 0x1ce2000. PVIDEO and head 1 are not used.
 - How the splash gets on screen (io-display, then `layermanager -c /etc/layermanager_nvidia.cfg`): io-display (ch0
-  and ch3 handles 0xded15000+, VRAM ctxdma 0xded02000) fills its back buffer white with GDI, layermanager
+  and ch3 handles 0xded15000+, VRAM ctxdma 0xded02000) clears its back buffer with GDI, layermanager
   writes the decoded `/HBpersistence/Splashscreen.png` into a layer at VRAM 0xa20000 (pitch 3584) with the CPU,
   copies it on ch3 with a celsius textured quad into its composition buffer 0xd68000 and notifies; io-display on
   ch0 draws 0xd68000 as a textured quad over the back buffer 0x1ce2000 (blending off) and flips PCRTC_START to it.
   ch1 (handles 0x10b...) clears 720x480 Y8 + 360x240 Y16 (0x10/0x8080, black NV12-style video buffers) with GDI
   and 800x480 layers to 0 with celsius quads. The screendump matches `startup_generic.png` pixel for pixel.
   `-display none -monitor unix:/tmp/x.sock,server,nowait` and `screendump f.png -f png` on the monitor capture it.
+- How the HMI gets on screen: MMI3GApplication (ch7, handles 0xbeef....) clears one of two 800x480 A8R8G8B8
+  buffers (0x6574000, 0x6718000, pitch 3584) with a clipped GDI rectangle, uploads images and glyphs with 0x07b
+  and draws each element as celsius triangles (premultiplied: blend ONE, ONE_MINUS_SRC_ALPHA; glyphs as atlas
+  alpha times the vertex colour through the combiners). io-display on ch0 then composites that buffer over its
+  cleared back buffer with a two-stage combiner (tex0 + tex1 * (1 - tex0.a), blending off) and flips. An
+  unattended boot without icount shows the radio screen with "Please wait..." at 90 s and Radio FM (Memory,
+  Waveband, Tuning, Sound, 88.3 MHz) by 120 s.
 - NV18 interrupts: PGRAPH and both PCRTC heads through PMC_INTR_0, a 60 Hz vblank, the raster position and VGA
   status. QEMU's SH4A `fldi0`/`fldi1` no longer fault with FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
 - NV18 I2C: NVRM bit-bangs its three DDC ports through VGA CRTC registers (either head), sense/drive pairs
@@ -227,5 +267,6 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   ring; USB devices.
 - dev-ipc logs `RX watchdog elapsed` every second (the car never does), and the HMI's first screen comes at 79 s
   (car 17 s), after `exception activating screen 203` and a `Drawbackend error`.
-- Then keys through the IOC model, the NV18 3D paths the HMI needs beyond quads (triangles, swizzled textures), and
-  Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.
+- Then keys through the IOC model, the NV18 3D paths other screens may need (depth/stencil for the map, culling,
+  lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
+  controller.
