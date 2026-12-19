@@ -2415,3 +2415,17 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`famlo_zm`): not diffed.
   - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
     `081820b8`, `083276fc`), unmatched `add #-4,r15` (`080b0080`, `080b0320`, `080b3838`).
+
+## MOST devices (`CHBLogDevBase`)
+
+- 35 vtables share `CHBLogDevBase`'s slots 2-13 (slot 10 0x8c6ec38, 11 0x8c6f830, 13 0x8c6e4d0). Slot 12
+  `processMOSTMessage(logDev, msg)` is 0x8c6f7a4 in 33 of them; `CHBMOSTDispatchDataBase` (0x98584d4) and
+  `CHBMOSTOverIPProxyLogDev` (0x985a884) override it. `main`'s `car/mostLog.cc` points the 33 slots at its logger
+  (`DEBUGGING.md`, "MOST log").
+- 0x8c6f7a4 reads the function ID from `msg[44..45]`, looks it up with `FUN_08c6f0ec(logDev, fid)` and calls the
+  function object's slot 4 with `msg + 40`. The lookup searches a vector at `logDev + 32` (count at +0, data at
+  +8, 8-byte entries `{u16 fid; func *}`, element `FUN_08c6e7f0(vector, index)`); a miss asks vtable slot 13 to
+  create the object, which returns none in the base, so an unknown ID is dropped without a trace.
+- The car functions reach the HMI through `CCar<Area>CDEFHandler` and `CCar<Area>BAPHandler` (0x88431ec-0x8879180;
+  "Connected to LogDevCarCDEF" at 0x87e4f3c), each logging "Unexpected Status of function ID" for an ID it has an
+  object for but no case.
