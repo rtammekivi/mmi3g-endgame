@@ -14,7 +14,7 @@ def main():
     for path in args[1:]:
         t = open(path).read()
         head, _, rest = t.partition('\n\n')
-        blocks = rest.rstrip('\n').split('\n\n') if rest.strip() else []
+        blocks = [b.strip('\n') for b in rest.split('\n\n') if b.strip()]
         keep = []
         for b in blocks:
             m = re.search(r'__asm__\("(FUN_[0-9a-f]{8})"\);', b.split('\n', 1)[0])
