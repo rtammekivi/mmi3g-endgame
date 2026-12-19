@@ -1,0 +1,30 @@
+//@family 088e7c50
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+class CHBTimer;
+int hbTimerEquals(CHBTimer *a, CHBTimer *b) __asm__("FUN_080949b0");
+struct CHBTimerStop {
+    void stop() __asm__("FUN_08094a38");
+};
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char m@@A@@[] __asm__("@@P7@@");
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(I42 // 4))@@    virtual void run(const int &);
+};
+void f@@A@@(char *self, char *ev) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, char *ev)
+{
+    CHBTrace t(&ti@@A@@);
+    char *sub = self + @@I14@@;
+    CHBTimer *tm = *(CHBTimer **)(sub + @@I15@@);
+    if (!tm)
+        return;
+    if (hbTimerEquals(*(CHBTimer **)(ev + @@I25@@), tm)) {
+        ((CHBTimerStop *)*(CHBTimer **)(sub + @@I15@@))->stop();
+        t.info(m@@A@@);
+        O@@A@@ *o = (O@@A@@ *)(*(char **)(self + @@I37@@) + @@H35@@);
+        o->run(@@I39@@);
+    }
+}

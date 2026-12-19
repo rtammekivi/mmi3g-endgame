@@ -1,0 +1,30 @@
+//@family 08db266c
+//@head -fno-omit-frame-pointer
+struct L@@A@@ { int *at(int) __asm__("@@P0@@"); void set(int, int) __asm__("@@P1@@"); };
+struct V@@A@@ { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(int); };
+typedef void (*F@@A@@)(char *, int);
+struct S@@A@@ {
+    char pad[12];
+    int m12;
+    int m16;
+    char pad2[16];
+    V@@A@@ *m36;
+    char *obj;
+    int ptr;
+    int adj;
+    L@@A@@ l;
+    void f() __asm__("FUN_@@A@@");
+};
+void S@@A@@::f()
+{
+    m16 = *l.at(0);
+    l.set(0, 0);
+    if (m36)
+        m36->v4(m12);
+    if (obj && ptr) {
+        F@@A@@ fn = (F@@A@@)ptr;
+        if (ptr & 1)
+            fn = *(F@@A@@ *)(*(char **)(obj + adj) + ptr - 1);
+        fn(obj + adj, m16);
+    }
+}

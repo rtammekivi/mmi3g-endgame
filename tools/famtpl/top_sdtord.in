@@ -1,0 +1,39 @@
+//@family 0922ee4c
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414
+//@shared-begin
+#include "CHBString.h"
+void release(void *p) __asm__("FUN_0807e3c4");
+void baseDtor(char *self) __asm__("FUN_089ec67c");
+struct StrRec {
+    int m_0[4];
+    CHBString *a;
+    CHBString *b;
+    CHBString *c;
+    char **list;
+    CHBString *d;
+};
+//@shared-end
+extern char vt@@A@@[] __asm__("@@P0@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    StrRec *r = (StrRec *)(self + 124);
+    CHBString *a = r->a;
+    *(char **)self = vt@@A@@;
+    if (a)
+        delete a;
+    if (r->b)
+        delete r->b;
+    if (r->c)
+        delete r->c;
+    if (r->d)
+        delete r->d;
+    if (r->list) {
+        for (int i = 0; r->list[i]; i++)
+            release(r->list[i]);
+        release(r->list);
+    }
+    baseDtor(self);
+    operator delete(self);
+}

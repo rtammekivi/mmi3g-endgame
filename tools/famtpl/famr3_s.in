@@ -1,0 +1,24 @@
+//@family 08699d28
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct Pin {
+    char pad[28];
+    char *m28;
+};
+void pset1(void *p, int a) __asm__("FUN_08099c64");
+int pcommit(void *p) __asm__("FUN_08099b1a");
+//@shared-end
+int chk3@@A@@(void *p, bool b) __asm__("@@P0@@");
+struct P@@A@@ {
+    char pad[64];
+    Pin in;
+    int c(int a, int b) __asm__("FUN_@@A@@");
+};
+int P@@A@@::c(int a, int b)
+{
+    if (!chk3@@A@@(in.m28 + @@H13@@, b == 1))
+        return 0;
+    pset1(in.m28 + @@H13@@, a);
+    pcommit(in.m28 + @@H13@@);
+    return 1;
+}

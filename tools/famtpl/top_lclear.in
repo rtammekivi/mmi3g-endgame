@@ -1,0 +1,29 @@
+//@family 0922b584
+//@head -fno-omit-frame-pointer
+//@syms _ZdlPv=0x0807e414
+//@shared-begin
+struct PtrList {
+    int count;
+    void **at(int i) __asm__("FUN_0805f3e4");
+    void resize(int n, const int &fill) __asm__("FUN_080774b0");
+};
+//@shared-end
+struct S@@A@@ {
+    int m_0[3];
+    int m_12;
+    void *m_16;
+    PtrList m_list;
+};
+void f@@A@@(S@@A@@ *self) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *self)
+{
+    PtrList *l = &self->m_list;
+    for (int i = 0; i < self->m_list.count; i++)
+        operator delete(*l->at(i));
+    l->resize(0, 0);
+    if (self->m_16) {
+        operator delete(self->m_16);
+        self->m_16 = 0;
+    }
+    self->m_12 = 0;
+}

@@ -1,0 +1,18 @@
+//@family 086b6280
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void base@@A@@(void *self, const char *s) __asm__("@@P0@@");
+extern char vt0@@A@@[] __asm__("@@P1@@");
+void scopy@@A@@(void *dst, const void *src) __asm__("@@P2@@");
+void *reg@@A@@() __asm__("@@P3@@");
+void regAdd@@A@@(void *r, void *name, void *iface) __asm__("@@P4@@");
+void ctor@@A@@(char *self, char **y) __asm__("FUN_@@A@@");
+void ctor@@A@@(char *self, char **y)
+{
+    base@@A@@(self, *y + 17);
+    *(char **)self = vt0@@A@@;
+    *(char **)(self + 16) = vt0@@A@@ + @@I17@@;
+    *(char **)(self + 28) = vt0@@A@@ + @@I17@@ + @@I19@@;
+    char *i = self + 28;
+    scopy@@A@@(self + 32, y);
+    regAdd@@A@@(reg@@A@@(), self + 32, i);
+}

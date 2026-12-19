@@ -1,0 +1,9 @@
+//@family 08277c40
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void *h@@A@@() __asm__("@@P0@@");
+int g@@A@@(void *h, int a, int b, int c, int d) __asm__("@@P1@@");
+void f@@A@@(int a, int b, int c, int d) __asm__("FUN_@@A@@");
+void f@@A@@(int a, int b, int c, int d)
+{
+    g@@A@@(h@@A@@(), a, b, c, d);
+}

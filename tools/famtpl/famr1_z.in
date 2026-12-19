@@ -1,0 +1,13 @@
+//@family 081138e8
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int m[3]; int k; int isSet() const { return k != 0; } };
+void a@@A@@(S@@A@@ *s) __asm__("@@P0@@");
+void b@@A@@(S@@A@@ *s, int v, int one) __asm__("@@P1@@");
+void f@@A@@(char *p, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, int v)
+{
+    S@@A@@ *s = (S@@A@@ *)(p + 20);
+    if (s->isSet() == 1)
+        a@@A@@(s);
+    b@@A@@(s, v, 1);
+}

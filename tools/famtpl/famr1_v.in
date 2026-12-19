@@ -1,0 +1,14 @@
+//@family 0825bcb4
+//@head -fno-omit-frame-pointer
+void f@@A@@(void *, char *d, unsigned n, const char *s) __asm__("FUN_@@A@@");
+void f@@A@@(void *, char *d, unsigned n, const char *s)
+{
+    if (n > 1) {
+        while (*s) {
+            *d++ = *s++;
+            if (--n <= 1)
+                break;
+        }
+    }
+    *d = 0;
+}

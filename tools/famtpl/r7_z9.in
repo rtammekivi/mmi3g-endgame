@@ -1,0 +1,15 @@
+//@family 09076228
+//@head -fno-omit-frame-pointer
+void a@@A@@(char *, char *) __asm__("@@S[0]@@");
+int b@@A@@(char *, char *) __asm__("@@S[1]@@");
+int c@@A@@(char *, char *) __asm__("@@S[2]@@");
+int d@@A@@(char *, char *) __asm__("@@S[3]@@");
+char *f@@A@@(char *self, char *src) __asm__("FUN_@@A@@");
+char *f@@A@@(char *self, char *src)
+{
+    a@@A@@(src, self);
+    b@@A@@(self, src + @@I15@@);
+    c@@A@@(self, src + @@I20@@);
+    d@@A@@(self, src + @@I25@@);
+    return self;
+}

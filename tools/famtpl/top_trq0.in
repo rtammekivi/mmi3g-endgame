@@ -1,0 +1,15 @@
+//@family 09229dbc
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+struct Q;
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char tag@@A@@[] __asm__("@@P3@@");
+int g@@A@@(int a, int b, const char *t, Q *q, int one) __asm__("@@P2@@");
+int f@@A@@(int a, int b) __asm__("FUN_@@A@@");
+int f@@A@@(int a, int b)
+{
+    CHBTrace t(&trace@@A@@);
+    return g@@A@@(a, b, tag@@A@@, 0, 0);
+}

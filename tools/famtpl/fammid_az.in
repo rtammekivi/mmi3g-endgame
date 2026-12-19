@@ -1,0 +1,31 @@
+//@family 083cfa00
+//@head -fno-omit-frame-pointer
+int f@@A@@(unsigned v) __asm__("FUN_@@A@@");
+int f@@A@@(unsigned v)
+{
+    int r;
+    switch (v) {
+    case 0:
+        r = @@I11@@;
+        break;
+    case 2:
+        r = @@I13@@;
+        break;
+    case 3:
+        r = @@I15@@;
+        break;
+    case 4:
+        r = @@I17@@;
+        break;
+    case 5:
+        r = @@I19@@;
+        break;
+    case 6:
+        r = @@I21@@;
+        break;
+    default:
+        r = @@I22@@;
+        break;
+    }
+    return r;
+}

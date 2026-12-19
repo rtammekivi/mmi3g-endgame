@@ -1,0 +1,16 @@
+//@family 08f71310
+//@head -fno-omit-frame-pointer
+int look@@A@@(int, const char *, int *) __asm__("@@S[-2]@@");
+int g@@A@@(void *, int, void *) __asm__("@@S[-1]@@");
+int f@@A@@(char *self, const char *name, void *out) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, const char *name, void *out)
+{
+    char *p = *(char **)(self + @@I7@@);
+    int c = (p != 0) & (name != 0);
+    if (c && out) {
+        int h = 0;
+        if (look@@A@@(*(int *)(p + @@I23@@), name, &h) == 0)
+            return g@@A@@(self, h, out);
+    }
+    return 0;
+}

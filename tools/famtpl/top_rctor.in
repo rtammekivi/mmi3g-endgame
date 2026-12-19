@@ -1,0 +1,23 @@
+//@family 0922e0a4
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+void baseCtor(char *self) __asm__("FUN_089eab48");
+void attach(char *self, void *d) __asm__("FUN_089eb700");
+void memberInit(char *m, int a, int b) __asm__("FUN_08084800");
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P5@@");
+extern char vt@@A@@[] __asm__("@@P2@@");
+void f@@A@@(char *self, int b, void *d) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int b, void *d)
+{
+    baseCtor(self);
+    *(char **)self = vt@@A@@;
+    { register int k __asm__("r0") = 0x8c; *(char **)(self + k) = vt@@A@@ + @@I20@@; }
+    *(int *)(self + 124 + 20) = 0;
+    memberInit(self + 0x94, 1, 0);
+    *(int *)(self + 124 + 56) = 0;
+    *(int *)(self + 124 + 60) = 0;
+    CHBTrace t(&trace@@A@@);
+    attach(self, d);
+}

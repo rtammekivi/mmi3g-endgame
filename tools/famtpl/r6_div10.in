@@ -1,0 +1,8 @@
+//@family 08e78b74
+//@head -fno-omit-frame-pointer
+unsigned g@@A@@(char *) __asm__("@@P0@@");
+short f@@A@@(char *self) __asm__("FUN_@@A@@");
+short f@@A@@(char *self)
+{
+    return (short)(g@@A@@(*(char **)(self + 4) + @@I8@@) / 10);
+}

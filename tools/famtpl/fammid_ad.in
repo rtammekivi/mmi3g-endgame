@@ -1,0 +1,10 @@
+//@family 0828b50c
+//@head -fno-omit-frame-pointer
+int f@@A@@(char *p) __asm__("FUN_@@A@@");
+int f@@A@@(char *p)
+{
+    int v = *(int *)(p + @@H3@@);
+    if (v == @@-I6@@ || v == @@-I6 + 1@@)
+        return 1;
+    return 0;
+}

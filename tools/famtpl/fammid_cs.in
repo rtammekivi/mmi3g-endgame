@@ -1,0 +1,24 @@
+//@family 08329510
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9L@@A@@C1Ev=0x@@P1[4:]@@ _ZN9L@@A@@D1Ev=0x@@P6[4:]@@
+struct L@@A@@ {
+    L@@A@@();
+    ~L@@A@@();
+    int v;
+};
+void init@@A@@(char *r) __asm__("@@P0@@");
+void fill@@A@@(void *a, void *b, L@@A@@ *t) __asm__("@@P2@@");
+void *get@@A@@(L@@A@@ *t) __asm__("@@P3@@");
+int conv@@A@@(void *p) __asm__("@@P4@@");
+void done@@A@@(char *r) __asm__("@@P5@@");
+void f@@A@@(char *r, void *a, void *b) __asm__("FUN_@@A@@");
+void f@@A@@(char *r0, void *a, void *b)
+{
+    register char *r __asm__("r10") = r0;
+    init@@A@@(r);
+    *r = @@I12@@;
+    L@@A@@ t;
+    fill@@A@@(a, b, &t);
+    *(int *)(r + 4) = conv@@A@@(get@@A@@(&t));
+    done@@A@@(r);
+}

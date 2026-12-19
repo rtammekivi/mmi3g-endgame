@@ -1,0 +1,22 @@
+//@family 083dff18
+//@head -fno-omit-frame-pointer
+extern char k1@@A@@[] __asm__("@@P0@@");
+extern char k2@@A@@[] __asm__("@@P2@@");
+extern char *gp@@A@@ __asm__("@@P3@@");
+void get@@A@@(void *a, void *b, int *v) __asm__("@@P1@@");
+void *find@@A@@(char *k) __asm__("@@P4@@");
+void set@@A@@(void *x, const long long *v) __asm__("@@P5@@");
+void rel@@A@@(void *x) __asm__("@@P6@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    int v = 0;
+    get@@A@@(k1@@A@@, k2@@A@@, &v);
+    void *x = find@@A@@(gp@@A@@ + @@I16@@);
+    if (x) {
+        long long t = v;
+        set@@A@@(x, &t);
+        rel@@A@@(x);
+    }
+    return 0;
+}

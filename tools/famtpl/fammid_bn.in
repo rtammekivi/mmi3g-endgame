@@ -1,0 +1,28 @@
+//@family 08294fe0
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9E@@A@@D1Ev=0x@@P1[4:]@@
+struct E@@A@@ {
+    ~E@@A@@();
+    char m[@@-I17@@];
+};
+struct X@@A@@ {
+    int vp;
+    E@@A@@ e[@@(H11 - 4) // -I17@@];
+};
+void del@@A@@(void *p) __asm__("@@P2@@");
+void f@@A@@(X@@A@@ *x) __asm__("FUN_@@A@@");
+void f@@A@@(X@@A@@ *x)
+{
+    x->vp = @@hex(int(P0[2:], 16))@@;
+    if (x->e) {
+        E@@A@@ *p = x->e + @@(H11 - 4) // -I17@@;
+    top:
+        if (x->e == p)
+            goto done;
+        --p;
+        p->~E@@A@@();
+        goto top;
+    done:;
+    }
+    del@@A@@(x);
+}

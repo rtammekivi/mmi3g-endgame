@@ -1,0 +1,24 @@
+//@family 08316400
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9E@@A@@C1Ei=0x@@P2[4:]@@ _ZN9H@@A@@C1EP9E@@A@@=0x@@P3[4:]@@ _ZN9H@@A@@D1Ev=0x@@P7[4:]@@ _Znwj=0x0807e738
+struct E@@A@@ {
+    E@@A@@(int v);
+    char m[@@I15@@];
+};
+struct H@@A@@ {
+    H@@A@@(E@@A@@ *e);
+    ~H@@A@@();
+    E@@A@@ *get() __asm__("@@P4@@");
+    void *p;
+};
+int mk@@A@@(void *a) __asm__("@@P0@@");
+void set@@A@@(E@@A@@ *e, void *b) __asm__("@@P5@@");
+int add@@A@@(void *a, H@@A@@ &h) __asm__("@@P6@@");
+void f@@A@@(void *a, void *b) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, void *b)
+{
+    int v = mk@@A@@(a);
+    H@@A@@ h(new E@@A@@(v));
+    set@@A@@(h.get(), b);
+    add@@A@@(a, h);
+}

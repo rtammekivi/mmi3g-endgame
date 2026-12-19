@@ -1,0 +1,21 @@
+//@family 090279a0
+//@head -fno-omit-frame-pointer
+struct M@@A@@ {
+    char h[6];
+    short code;
+    int pad;
+    char b;
+    char pad2[3];
+    int a;
+    char rest[@@H3@@ - 20];
+};
+void s@@A@@(void *, int, int, int) __asm__("@@[x for x in S if x[:4]=='FUN_'][0]@@");
+void f@@A@@(int a, int b, int c) __asm__("FUN_@@A@@");
+void f@@A@@(int a, int b, int c)
+{
+    M@@A@@ m;
+    m.a = a;
+    m.code = @@H5@@;
+    m.b = @@I15@@;
+    s@@A@@(&m, @@I6@@, b, c);
+}

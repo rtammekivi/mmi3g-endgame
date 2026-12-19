@@ -1,0 +1,21 @@
+//@family 08294e14
+//@head -fno-omit-frame-pointer
+unsigned sl@@A@@(const char *s) __asm__("@@P1@@");
+void as@@A@@(int c, const char *f, int l) __asm__("@@P2@@");
+extern const char fl@@A@@[] __asm__("@@P3@@");
+char *sc@@A@@(char *d, const char *s) __asm__("@@P4@@");
+char *sn@@A@@(char *d, const char *s, unsigned n) __asm__("@@P5@@");
+void f@@A@@(char *d, const char *s) __asm__("FUN_@@A@@");
+void f@@A@@(char *d, const char *s)
+{
+    if (s) {
+        if (sl@@A@@(s) > @@int(P0[2:], 16) & 0xffff@@)
+            as@@A@@(0, fl@@A@@, @@int(P0[2:], 16) >> 16@@);
+        if (sl@@A@@(s) <= @@int(P0[2:], 16) & 0xffff@@)
+            sc@@A@@(d, s);
+        else {
+            sn@@A@@(d, s, @@int(P0[2:], 16) & 0xffff@@);
+            d[@@int(P0[2:], 16) & 0xffff@@] = 0;
+        }
+    }
+}

@@ -1,0 +1,10 @@
+//@family 080fa8ec
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int a, b; unsigned c; int d, e; int k; };
+int f@@A@@(const S@@A@@ *a, const S@@A@@ *b) __asm__("FUN_@@A@@");
+int f@@A@@(const S@@A@@ *a, const S@@A@@ *b)
+{
+    if (a->k != b->k)
+        return b->k > a->k;
+    return a->c > b->c;
+}

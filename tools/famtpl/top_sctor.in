@@ -1,0 +1,47 @@
+//@family 0922ec80
+//@head -fno-omit-frame-pointer -fcheck-new
+//@syms _ZN9CHBStringC1EPKc=0x08078040 _Znwj=0x0807e738
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+void baseCtor(char *self) __asm__("FUN_089eab48");
+struct StrRecC {
+    int m_0[4];
+    CHBString *a;
+    CHBString *b;
+    CHBString *c;
+    char **list;
+    CHBString *d;
+};
+//@shared-end
+extern char vt@@A@@[] __asm__("@@P1@@");
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P2@@");
+extern const char info@@A@@[] __asm__("@@P5@@");
+extern const char err1@@A@@[] __asm__("@@P7@@");
+extern const char err2@@A@@[] __asm__("@@P10@@");
+extern const char ext@@A@@[] __asm__("@@P12@@");
+void f@@A@@(char *self, int b, const char *c, const char *d) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int b, const char *c, const char *d)
+{
+    baseCtor(self);
+    *(char **)self = vt@@A@@;
+    StrRecC *r = (StrRecC *)(self + 124);
+    r->a = 0;
+    r->b = 0;
+    r->c = 0;
+    r->list = 0;
+    r->d = 0;
+    CHBTrace t(&trace@@A@@);
+    t.info(info@@A@@, b, c, d);
+    if (((c == 0) | (d == 0)) != 0)
+        t.error(err1@@A@@);
+    else {
+        r->a = new CHBString(c);
+        r->b = new CHBString(d);
+        r->c = new CHBString(c);
+        if (!r->a || !r->b || !r->c)
+            t.error(err2@@A@@);
+        else
+            *r->c += ext@@A@@;
+    }
+}

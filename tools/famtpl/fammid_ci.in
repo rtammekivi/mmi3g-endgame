@@ -1,0 +1,18 @@
+//@family 0845c1ac
+//@head -fno-omit-frame-pointer
+struct P@@A@@ {
+    int x;
+    int y;
+};
+char *mk@@A@@(void *a, int n) __asm__("@@P0@@");
+int set@@A@@(char *p, int v) __asm__("@@P1@@");
+void add@@A@@(void *a, char *n) __asm__("@@P2@@");
+void f@@A@@(void *a, const P@@A@@ *b, int c) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, const P@@A@@ *b, int c)
+{
+    char *n = mk@@A@@(a, @@I4@@);
+    char *m = n + @@I16@@;
+    *(P@@A@@ *)(m + @@I20@@) = *b;
+    set@@A@@(m + @@I23@@, c);
+    add@@A@@(a, n);
+}

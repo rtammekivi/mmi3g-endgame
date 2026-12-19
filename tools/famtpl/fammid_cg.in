@@ -1,0 +1,11 @@
+//@family 082bc99c
+//@head -fno-omit-frame-pointer
+void *at@@A@@(char *p, unsigned i) __asm__("@@P0@@");
+void put@@A@@(void *p, int v) __asm__("@@P1@@");
+unsigned cnt@@A@@(char *p) __asm__("@@P2@@");
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    for (unsigned i = 0; i < cnt@@A@@(self + @@I21@@); i++)
+        put@@A@@(at@@A@@(self + @@I21@@, i), v);
+}

@@ -1,0 +1,17 @@
+//@family 08324918
+//@head -fno-omit-frame-pointer
+struct X@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(6))@@    virtual int ready();
+    int m[8];
+    int h;
+};
+extern char cb@@A@@[] __asm__("@@P1@@");
+int g@@A@@(int h, void *cb, int a) __asm__("@@P0@@");
+int f@@A@@(X@@A@@ *x, int a) __asm__("FUN_@@A@@");
+int f@@A@@(X@@A@@ *x, int a)
+{
+    if (!x->ready())
+        return 0;
+    g@@A@@(x->h, cb@@A@@, a);
+    return 1;
+}

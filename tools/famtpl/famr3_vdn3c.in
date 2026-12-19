@@ -1,0 +1,52 @@
+//@family 0850e138
+//@head -fno-omit-frame-pointer
+//@syms _ZN2PLD1Ev=0x0805f374 _ZdlPv=0x0807e414
+//@msyms _ZN10VB@@A@@D2Ev=0x@@S[S.index('FUN_08c59a58') + 1][4:]@@ _ZTV9V@@A@@=@@'0x%08x' % (int([x for x in S if x.startswith('d_09')][0][2:], 16) - 8)@@ _ZN9V@@A@@D1Ev=0x@@A@@
+//@shared-begin
+struct O {
+    virtual ~O();
+};
+struct PL {
+    O **at(int i) __asm__("FUN_0805f3e4");
+    void remove(int a, int b) __asm__("FUN_080772e0");
+    ~PL();
+    char b[16];
+};
+void *vctx() __asm__("FUN_08c59114");
+void vunreg(void *c, int h) __asm__("FUN_08c59a58");
+//@shared-end
+struct VB@@A@@ {
+    virtual ~VB@@A@@();
+    char pad[132];
+    int m136;
+    char pad2[286];
+    unsigned char n;
+    char pad3[13];
+};
+struct V@@A@@ : VB@@A@@ {
+    virtual void key();
+    ~V@@A@@();
+    PL l0;
+    PL l1;
+    PL l2;
+};
+V@@A@@::~V@@A@@()
+{
+    int i;
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l0.at(i);
+        l0.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l1.at(i);
+        l1.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l2.at(i);
+        l2.remove(i, i);
+        delete o;
+    }
+    vunreg(vctx(), m136);
+}

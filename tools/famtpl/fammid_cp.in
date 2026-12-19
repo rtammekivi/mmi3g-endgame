@@ -1,0 +1,19 @@
+//@family 08331c48
+//@head -fno-omit-frame-pointer
+struct P@@A@@ {
+    int x;
+    int y;
+};
+void *g@@A@@(void *a, int b, int c) __asm__("@@P0@@");
+int cnt@@A@@(void *a) __asm__("@@P1@@");
+int h@@A@@(void *x, int n, P@@A@@ *t) __asm__("@@P2@@");
+int f@@A@@(void *a, P@@A@@ *out) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, P@@A@@ *out)
+{
+    void *x = g@@A@@(a, 0, 0);
+    P@@A@@ t = { 0, 0 };
+    int r = h@@A@@(x, cnt@@A@@(a) - 1, &t);
+    if (r)
+        *out = t;
+    return r;
+}

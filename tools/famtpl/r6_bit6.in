@@ -1,0 +1,12 @@
+//@family 08d659f8
+//@head -fno-omit-frame-pointer
+struct B@@A@@ { unsigned f : 6; unsigned r : 26; };
+struct P@@A@@ { char pad[32]; B@@A@@ s; };
+void f@@A@@(void *self, P@@A@@ *p, int on) __asm__("FUN_@@A@@");
+void f@@A@@(void *self, P@@A@@ *p, int on)
+{
+    if (on)
+        p->s.f |= @@I8@@;
+    else
+        p->s.f &= ~@@I8@@;
+}

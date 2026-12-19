@@ -1,0 +1,15 @@
+//@family 08f6f3c4
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringC1EPKc=0x08078040
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+const CHBString &at@@A@@(int *, int) __asm__("@@S[-4]@@");
+extern const char s@@A@@[] __asm__("d_@@S[-1][2:]@@");
+CHBString f@@A@@(int *l, int i) __asm__("FUN_@@A@@");
+CHBString f@@A@@(int *l, int i)
+{
+    if (i >= *l)
+        return CHBString(s@@A@@);
+    return at@@A@@(l, i);
+}

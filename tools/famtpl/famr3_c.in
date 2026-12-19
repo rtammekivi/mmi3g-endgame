@@ -1,0 +1,21 @@
+//@family 0868e11c
+//@head -fno-omit-frame-pointer
+struct L@@A@@;
+int cnt@@A@@(L@@A@@ *l) __asm__("@@P0@@");
+void *at@@A@@(L@@A@@ *l, int i) __asm__("@@P1@@");
+char *obj@@A@@(void *p) __asm__("@@P2@@");
+struct T@@A@@ {
+    int m0;
+    unsigned char m4;
+    char pad[11];
+    char l_[28];
+    int m44;
+    L@@A@@ *l() { return (L@@A@@ *)((char *)this + 16); }
+    int a() __asm__("FUN_@@A@@");
+};
+int T@@A@@::a()
+{
+    if (m44 < cnt@@A@@(l()))
+        return *(int *)(obj@@A@@(at@@A@@(l(), m44)) + @@I22@@);
+    return 0;
+}

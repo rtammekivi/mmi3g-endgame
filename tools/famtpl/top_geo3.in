@@ -1,0 +1,13 @@
+//@family 092565a2
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct P { unsigned x, y; };
+typedef unsigned long long U;
+//@shared-end
+unsigned char f@@A@@(const P &a, const P &b, const P &c, const P &d) __asm__("FUN_@@A@@");
+unsigned char f@@A@@(const P &a, const P &b, const P &c, const P &d)
+{
+    U l = (U)(a.y - c.y) * (b.x - d.x);
+    U r = (U)(b.y - a.y) * (d.x - c.x);
+    return l <= r ? 255 : 0;
+}

@@ -1,0 +1,20 @@
+//@family 082abd6c
+//@head -fno-omit-frame-pointer
+void lg@@A@@(int lv, const char *s, ...) __asm__("@@P0@@");
+int chk@@A@@() __asm__("@@P3@@");
+extern const char s@@A@@[] __asm__("@@P1@@");
+extern char *G@@A@@ __asm__("@@P2@@");
+int f@@A@@(void *a, int *b) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, int *b)
+{
+    int tmp;
+    int *volatile q = b ? b : &tmp;
+    lg@@A@@(0, s@@A@@);
+    int (*fp)(void *, int *) = *(int (**)(void *, int *))(G@@A@@ + @@I18@@);
+    if (fp) {
+        int r = fp(a, q);
+        if (!chk@@A@@())
+            return r;
+    }
+    return 0;
+}

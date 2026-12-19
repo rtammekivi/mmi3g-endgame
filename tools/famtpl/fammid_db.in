@@ -1,0 +1,25 @@
+//@family 0834393c
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9T@@A@@C1Ev=0x@@P0[4:]@@ _ZN9T@@A@@D1Ev=0x@@P2[4:]@@ _ZN9U@@A@@D1Ev=0x@@P5[4:]@@
+struct T@@A@@ {
+    T@@A@@();
+    ~T@@A@@();
+    int v[@@(-I9 - 8) // 4@@];
+};
+struct U@@A@@ {
+    ~U@@A@@();
+    int v[2];
+};
+int chk@@A@@(void *a, void *b, T@@A@@ *t) __asm__("@@P1@@");
+U@@A@@ conv@@A@@(T@@A@@ *t) __asm__("@@P3@@");
+int use@@A@@(void *c, const U@@A@@ &u) __asm__("@@P4@@");
+int f@@A@@(void *a, void *b, void *c) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, void *b, void *c)
+{
+    T@@A@@ t;
+    if (chk@@A@@(a, b, &t)) {
+        use@@A@@(c, conv@@A@@(&t));
+        return 1;
+    }
+    return 0;
+}

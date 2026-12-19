@@ -1,0 +1,23 @@
+//@family 082ec6a8
+//@head -fno-omit-frame-pointer
+char *sncpy@@A@@(char *d, const char *s, unsigned n) __asm__("@@P0@@");
+unsigned cnt@@A@@(char *self) __asm__("@@P1@@");
+void f@@A@@(char *self, int (*pred)(char *)) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int (*pred)(char *))
+{
+    if (!pred)
+        return;
+    char *s = self + 4;
+    int n = 0;
+    unsigned i = 0;
+    char *d = s;
+    for (; i < cnt@@A@@(self); i++, s += @@I31@@) {
+        if (!pred(s)) {
+            char *t = d;
+            n++;
+            d += @@I27@@;
+            sncpy@@A@@(t, s, @@I29@@);
+        }
+    }
+    *(int *)(self + @@H37@@) = n;
+}

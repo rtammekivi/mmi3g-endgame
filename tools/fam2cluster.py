@@ -11,7 +11,7 @@ lo, hi = int(sys.argv[1], 16), int(sys.argv[2], 16)
 mode = os.environ.get("SIGMODE", "mn")
 
 txt = ""
-for f in ["MMI3GApplication.md"] + glob.glob("src/MMI3GApplication/**/*.park", recursive=True):
+for f in ["research/MMI3GApplication.md"] + glob.glob("src/MMI3GApplication/**/*.park", recursive=True):
     txt += open(f).read()
 parked = set(re.findall(r"\b0?8[0-9a-f]{6}\b", txt))
 parked = set(("0" + p)[-8:] for p in parked)

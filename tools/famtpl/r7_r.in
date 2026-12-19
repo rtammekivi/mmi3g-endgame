@@ -1,0 +1,10 @@
+//@family 08f5397c
+//@head -fno-omit-frame-pointer
+void d@@A@@(void *) __asm__("@@P1@@");
+void f@@A@@(int *self) __asm__("FUN_@@A@@");
+void f@@A@@(int *self)
+{
+    register int v __asm__("r0") = @@hex(int(P0[2:], 16))@@;
+    *self = v;
+    d@@A@@(self);
+}

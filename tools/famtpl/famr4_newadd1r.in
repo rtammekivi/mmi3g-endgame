@@ -1,0 +1,21 @@
+//@family 088915b8
+//@head -fno-omit-frame-pointer
+//@msyms _ZN@@len("M" + A)@@M@@A@@C1EPcRKi=0x@@P6[4:]@@
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char m@@A@@[] __asm__("@@P4@@");
+struct M@@A@@ {
+    char m[@@I23@@];
+    static void *operator new(unsigned) throw() __asm__("FUN_0807e738");
+    M@@A@@(char *owner, const int &a);
+};
+void add@@A@@(char *, M@@A@@ *) __asm__("@@P7@@");
+void f@@A@@(char *self, const int &a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const int &a)
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m@@A@@, a);
+    add@@A@@(self + @@H12@@, new M@@A@@(self, a));
+}

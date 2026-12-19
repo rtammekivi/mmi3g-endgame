@@ -1,0 +1,21 @@
+//@family 0887e108
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+extern const char s@@A@@[] __asm__("@@P2@@");
+struct V@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range((I15 + I16) // 4))@@    virtual void run();
+};
+void g@@A@@(char *, const int &, char &, const int &, const CHBString &, const CHBString &, const int &) __asm__("@@P3@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    V@@A@@ *p = *(V@@A@@ **)(self + @@H8@@);
+    if (p) {
+        p->run();
+        return;
+    }
+    g@@A@@(self, @@I22@@, *(self + @@H23@@), 0, CHBString(s@@A@@), CHBString(s@@A@@), 0);
+}

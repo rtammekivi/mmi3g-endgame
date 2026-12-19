@@ -1,0 +1,14 @@
+//@family 0832b6fc
+//@head -fno-omit-frame-pointer
+struct W@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(14))@@    virtual int put(int n, const void *p);
+    int m4, m8, m12, m16, m20, m24;
+    int f(int v) __asm__("FUN_@@A@@");
+};
+int W@@A@@::f(int v)
+{
+    if (m24 + @@I5@@ > m8)
+        return 0;
+    int t = v;
+    return put(@@I15@@, &t);
+}

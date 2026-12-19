@@ -1,0 +1,20 @@
+//@family 08347828
+//@head -fno-omit-frame-pointer
+void reg@@A@@(char *self, int *v) __asm__("@@P1@@");
+char *get@@A@@(int k) __asm__("@@P2@@");
+int chk@@A@@(char *p) __asm__("@@P3@@");
+void put@@A@@(char *p, int *v) __asm__("@@P4@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    int a = @@I1@@;
+    reg@@A@@(self, &a);
+    int r = chk@@A@@(get@@A@@(*(int *)(self + @@H11@@)) + @@H18@@);
+    if (!r) {
+        int b = r;
+        put@@A@@(self + @@H25@@, &b);
+    } else {
+        int c = 1;
+        put@@A@@(self + @@H25@@, &c);
+    }
+}

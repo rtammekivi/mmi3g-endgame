@@ -1,0 +1,28 @@
+//@family 09229e94
+//@head -fno-omit-frame-pointer
+//@syms memset=0x0804b7cc
+//@shared-begin
+#include "CHBTrace.h"
+extern "C" void *memset(void *, int, unsigned);
+struct Q {
+    const char *name;
+    int kind;
+    int value;
+    int pad;
+};
+//@shared-end
+extern const char name@@A@@[] __asm__("@@P1@@");
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P2@@");
+extern const char tag@@A@@[] __asm__("@@P5@@");
+int g@@A@@(int a, int b, const char *t, Q *q, int one) __asm__("@@P4@@");
+int f@@A@@(int a, int b, int *p) __asm__("FUN_@@A@@");
+int f@@A@@(int a, int b, int *p)
+{
+    Q q;
+    memset(&q, 0, sizeof q);
+    q.name = name@@A@@;
+    q.kind = @@I21@@;
+    q.value = *p + @@I24@@;
+    CHBTrace t(&trace@@A@@);
+    return g@@A@@(a, b, tag@@A@@, &q, @@I31@@);
+}

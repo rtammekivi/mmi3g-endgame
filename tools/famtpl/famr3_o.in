@@ -1,0 +1,23 @@
+//@family 08698718
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct Sr {
+    virtual int v0();
+    virtual int v1();
+    virtual int read(unsigned char *b);
+};
+//@shared-end
+struct T@@A@@ {
+    int read(Sr *s) __asm__("FUN_@@A@@");
+};
+int T@@A@@::read(Sr *s)
+{
+    unsigned char b;
+    if (!s->read(&b))
+        return 0;
+    if (b == 0)
+        *(int *)((char *)this + @@I20@@) = b;
+    else if (b == 1)
+        *(int *)((char *)this + @@I22@@) = b;
+    return 1;
+}

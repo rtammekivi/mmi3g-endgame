@@ -1,0 +1,38 @@
+//@family 0868e964
+//@head -fno-omit-frame-pointer
+//@syms _ZN2RbC1EPKc=0x08609af8 _ZN2RbC1ERKS_=0x08609b84
+//@shared-begin
+struct Rb {
+    Rb(const char *s);
+    Rb(const Rb &p);
+    ~Rb();
+    int m;
+};
+//@shared-end
+struct L@@A@@;
+int cnt@@A@@(L@@A@@ *l) __asm__("@@P0@@");
+void *at@@A@@(L@@A@@ *l, int i) __asm__("@@P1@@");
+char *obj@@A@@(void *p) __asm__("@@P2@@");
+int cnt2@@A@@(char *l) __asm__("@@P3@@");
+void *at2@@A@@(char *l, int i) __asm__("@@P6@@");
+char *obj2@@A@@(void *p) __asm__("@@P7@@");
+extern const char str@@A@@[] __asm__("@@P4@@");
+struct T@@A@@ {
+    int m0;
+    unsigned char m4;
+    char pad[11];
+    char l_[28];
+    int m44;
+    L@@A@@ *l() { return (L@@A@@ *)((char *)this + 16); }
+    Rb a(int j, int i) __asm__("FUN_@@A@@");
+};
+Rb T@@A@@::a(int j, int i)
+{
+    if (i == -1)
+        i = (signed char)m44;
+    if (i < cnt@@A@@(l())) {
+        if (j < cnt2@@A@@(obj@@A@@(at@@A@@(l(), i)) + 48))
+            return *(Rb *)(obj2@@A@@(at2@@A@@(obj@@A@@(at@@A@@(l(), i)) + 48, j)));
+    }
+    return Rb(str@@A@@);
+}

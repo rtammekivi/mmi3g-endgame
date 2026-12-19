@@ -1,0 +1,11 @@
+//@family 08f589d4
+//@head -fno-omit-frame-pointer
+extern const char s@@A@@[] __asm__("@@P1@@");
+const char *f@@A@@() __asm__("FUN_@@A@@");
+const char *f@@A@@()
+{
+    const char *p = *(const char **)@@hex(int(P0[2:], 16))@@;
+    if (p)
+        return p;
+    return s@@A@@;
+}

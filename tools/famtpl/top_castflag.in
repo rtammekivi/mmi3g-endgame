@@ -1,0 +1,19 @@
+//@family 091f8650
+//@shared-begin
+int flagTest(char *a, int k) __asm__("FUN_0809b520");
+void flagSet(char *a, int k) __asm__("FUN_0809b566");
+char *castObj(char *self, int a, int k, int t, char **v) __asm__("FUN_08c65998");
+//@shared-end
+int f@@A@@(char *self, int a, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int c)
+{
+    int r = 0;
+    char *v = (char *)r;
+    char *o = castObj(self, a, @@I12@@, @@I1@@, &v);
+    if (o && v) {
+        r = (*(int (**)(char *, int))(*(char **)o + @@I25@@))(o, (unsigned char)c);
+        if (!flagTest(v + @@H24@@, @@I32@@) && r)
+            flagSet(v + @@H24@@, @@I39@@);
+    }
+    return r;
+}

@@ -1,0 +1,14 @@
+//@family 0904cd4c
+//@head -fno-omit-frame-pointer
+long long g@@A@@() __asm__("@@P1@@");
+void f@@A@@(char *s) __asm__("FUN_@@A@@");
+void f@@A@@(char *s)
+{
+    *(int *)s = @@hex(int(P0[2:], 16))@@;
+    *(int *)(s + 4) = 0;
+    *(short *)(s + 8) = 0;
+    *(int *)(s + 12) = 0;
+    *(int *)(s + 16) = 0;
+    *(long long *)(s + 20) = g@@A@@();
+    ++*(unsigned long long *)@@hex(int(P2[2:], 16))@@;
+}

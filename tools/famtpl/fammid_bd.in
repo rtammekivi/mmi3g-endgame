@@ -1,0 +1,14 @@
+//@family 0826b0b0
+//@head -fno-omit-frame-pointer
+int f@@A@@(unsigned x) __asm__("FUN_@@A@@");
+int f@@A@@(unsigned x)
+{
+    int r = 0;
+    if (x & 1)
+        r = 1;
+    if ((x >> 1) & 1)
+        r |= 2;
+    if ((x >> 2) & 1)
+        r |= 4;
+    return r;
+}

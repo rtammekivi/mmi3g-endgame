@@ -1,0 +1,17 @@
+//@family 082c254e
+//@head -fno-omit-frame-pointer
+struct E@@A@@ { int a, b; };
+struct L@@A@@ {
+    int h;
+    E@@A@@ e[@@I1 + 1@@];
+    char pad[@@H0 - 4 - 8 * (I1 + 1)@@];
+    unsigned n;
+};
+void f@@A@@(L@@A@@ *l, const E@@A@@ &e) __asm__("FUN_@@A@@");
+void f@@A@@(L@@A@@ *l, const E@@A@@ &e)
+{
+    if (l->n < @@I1 + 1@@) {
+        l->e[l->n] = e;
+        l->n++;
+    }
+}
