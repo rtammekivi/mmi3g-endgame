@@ -64,7 +64,7 @@ def wait(proc, out, needle, timeout):
 
 def format_partitions(qemu, ifs, flash, path):
     cmd = [qemu, "-M", "mmi3g", "-kernel", ifs,
-           "-drive", f"if=pflash,format=raw,file={flash},snapshot=on",
+           "-drive", f"if=pflash,format=raw,file={flash}",
            "-drive", f"if=ide,bus=1,unit=1,format=raw,file={path}",
            "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio"]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -73,6 +73,8 @@ def format_partitions(qemu, ifs, flash, path):
         wait(proc, out, b"# ", 300)
         script = ["waitfor /dev/hd0t187.2 60"]
         script += [f"mkqnx6fs -q /dev/{d}" for d in DEVICES]
+        script += ["waitfor /mnt/efs-persist 60", "mount -u /mnt/efs-persist", "/usr/bin/adb_prep.sh",
+                   "mount -ur /mnt/efs-persist"]
         script += ["echo mkhdd-done"]
         proc.stdin.write(("\n".join(script) + "\n").encode())
         proc.stdin.flush()

@@ -6,6 +6,7 @@ ifs=${1:-out/build/fw/card/MU9308/ifs-root/41/default/ifs-root.ifs}
 flash=out/emu/flash.bin
 if [ ! -f "$flash" ]; then
   mkdir -p out/emu
+  rm -f out/emu/hdd.img
   nix develop -c python3 emu/mkflash.py fw/metainfo2.txt fw/MU9308 "$flash" efs-persist=fw/efs-persist.efs
 fi
 hdd=out/emu/hdd.img

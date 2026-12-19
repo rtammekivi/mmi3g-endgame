@@ -24,7 +24,12 @@ real hardware and is the reference for what each step should print.
 - Flash: 128 MB at 0, a CFI AMD-command-set part with 256 KB sectors and a 16-bit command interface, which is how
   devf-generic ends up driving it (16-bit program cycles at 0xaaa/0x554; the car has two interleaved x16
   chips). As on the car, devf-generic mounts the efs partitions read-only (`-R`) and MMI3GApplication runs
-  `mount_efs_rw.sh` (`mount -u`) to make efs-persist and efs-extended writable. The efs partitions use 256 KB units. efs-persist is the factory image the
+  `mount_efs_rw.sh` (`mount -u`) only on its production path (`/HBpersistence/SWDL/checkFfsWriteableAlways.txt`
+  present and `checkEfs.txt` not writable). In normal operation the flash stays read-only, and production has
+  already left `EarlyPersistencyFiles` and `NormalPersistencyFiles` there, which MMI3GApplication's
+  `readOnlyReady()` waits for. The factory image predates that, so `emu/mkhdd.py`'s first boot (it also formats the
+  HDD) writes the flash: `mount -u`, the stock `/usr/bin/adb_prep.sh`, `mount -ur`. `emu/run.sh` reruns it whenever
+  it rebuilds the flash. The efs partitions use 256 KB units. efs-persist is the factory image the
   update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
   `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
   from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks.
