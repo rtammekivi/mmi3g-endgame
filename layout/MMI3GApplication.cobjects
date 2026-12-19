@@ -3056,3 +3056,9 @@ split src/MMI3GApplication/fam20/fam20_tw5_hb_hbListTwins.cc
 split src/MMI3GApplication/fam20/fam20_tw5_hb_hbTwins.cc
 split src/MMI3GApplication/fam20/fam20_tw5_media_CMed9Nosib.cc
 split src/MMI3GApplication/fam20/fam20_tw5_sa_msgPayloadNosib.cc
+split src/MMI3GApplication/fsm/triggerArms.cc
+split src/MMI3GApplication/fsm/isInState.cc
+split src/MMI3GApplication/fsm/isInStateSub.cc
+split src/MMI3GApplication/fsm/enterState.cc
+split src/MMI3GApplication/bt/bssCallTemps.cc
+split src/MMI3GApplication/fsm/resetInitial.cc

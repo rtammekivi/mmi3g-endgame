@@ -2263,14 +2263,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   members in namespaces breaks their asmtree-syms (the mangled names change) and passes vacuously.
 - Static initialisers (`086c4b7c` family) load their pool words from a neighbour's pool, so a template per
   function cannot reproduce them.
-- BSS calls left: `08488884 084a349c 08488a20 084bf1d8 084bf42c 084a3638 084bf5dc 084b63c4` (argument objects
-  built and destroyed around the checks), not tried.
 - `reserve` of elements with a `shld` size (`rescs`); telephony FSM triggers in the `CTelFSMTriggersAll` layout
   with one owner-slot arm (`fsmtrig`) and with two `transition(p, f, t)` arms (`fsmtrig2t`; `fsmtrig2tb` when the
   illegal-call message names a string other than the trace's). The `genfsmtrigger*.py` generators need their
   reference functions in `GEN_ASM`: run them on the full asm tree with `GEN_ONLY` for the candidates.
-  About 150 triggers in 140 other arm combinations are left (functions calling both `0807eebc` and `0806dd60`);
-  a generator that reads the arms from the asm would cover them better than one template per combination.
+  The other arm combinations are generated from the asm by `tools/genfsmarms.py` (round mmi-fsm).
 
 ## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
 
@@ -2330,3 +2327,38 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     flow; the loop loads the byte into `r1` where the original uses `r0` (four operand orders tried).
   - `081cfdb2` (zero stores to two ints and two shorts): the original computes `p + 8` in `r1` and `p + 10` in place
     and keeps zero in `r2` (struct fields and a shared `short` zero tried).
+
+## Round mmi-fsm (FSM triggers and state helpers, `fsm/`, `bt/bssCallTemps.cc`)
+
+- `tools/genfsmarms.py` runs a forward data-flow pass over a function's asm (register values merged at labels,
+  stack slots as memory, `tst x,x` fixing `x` to 0 on the branch where it is zero, `braf` jump tables read from the
+  firmware) and emits C++ from the events. Three kinds (`FSM_KIND`):
+  - triggers (default): trace, state assert, illegal-call check, run-once loop whose arms are conjunctions of
+    atoms (calls returning `int`, field tests, `cmp/eq`/`cmp/gt`/`cmp/hi` compares, `int *` parameters) and action
+    lists (member calls declared `void`, owner vcalls, field stores, trace lines with stack arguments, incoming
+    stack parameters forwarded). Stack temporaries passed by address become `const int &` arguments.
+  - `enter` (`fsm/enterState.cc`): trace of the state name, a `switch` of entry actions (table or compare tree;
+    `TOP` reports an error), then `m_state = s` or `enter(m_initial[s])`.
+  - `reset` (`fsm/resetInitial.cc`): recursion into the initial substate first, then a `switch` that writes
+    `m_initial[state] = X`; four emit variants (index `state` or the case constant, with or without an empty asm
+    barrier on `state` after the switch), the first that matches is kept.
+- `tools/famtpl/fsm_isin.in`, `fsm_isinsub.in`: `isInState` parent-table walks with the frame pointer
+  (`fsm/isInState.cc`, `isInStateSub.cc`; the `Sub` form reaches the state through `add #64`).
+- `tools/genbssobj.py` (`bt/bssCallTemps.cc`): BSS calls that construct argument objects from reference parameters
+  before a chain of handle checks (`int okN = 0; if (okN-1 && check(...)) okN = 1;`), temporaries destroyed after
+  `send`. A parameter spilled to the frame takes the top slot, so the last temporary's size ends below it.
+- Matched 227: 164 triggers, 14 `isInState` (`fsm_isinw.in`: state offset over 60 loaded with `mov.w`), 22 `enter`,
+  19 `resetInitial`, 8 BSS calls.
+- Parked (generated, differ):
+  - `0834d40c 08973334 088eca98`: two arms test the same field first; the original's failed test jumps to the next
+    arm's start, ours past that arm's identical test (GCC threads the jump).
+  - `08402498 08403df0`: the original copies an incoming stack parameter into the frame (`mov.l @(52,r1),r2;
+    mov.l r2,@(8,r1)`), a by-value parameter; ours has no copy and a 4-byte smaller frame.
+  - `0841ac50 088ecec4 088ed3d0`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
+    registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
+  - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
+- Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
+  `085a7960` (address of an uninitialised local passed), `08406438` `08406758` (argument register gap), `0840509c`
+  `088ed6c0` (branch with no compare), `088ed0b8` `088edbac` `088ee40c` (other header shapes); `enter` `0834c91c`
+  (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
+  `0863ec4c` (jump table not decoded).
