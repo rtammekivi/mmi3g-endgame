@@ -1,0 +1,11 @@
+//@family 08e64f78
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int v[2]; S@@A@@(const S@@A@@ &); };
+struct I@@A@@ {
+@@"".join("    virtual void p%d();\n" % k for k in range(I6 // 4))@@    virtual S@@A@@ get();
+};
+S@@A@@ f@@A@@(char *self) __asm__("FUN_@@A@@");
+S@@A@@ f@@A@@(char *self)
+{
+    return (*(I@@A@@ **)(self + @@I4@@))->get();
+}
