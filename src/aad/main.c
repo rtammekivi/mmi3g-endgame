@@ -1130,6 +1130,32 @@ static void *gps_thread(void *arg)
 	return NULL;
 }
 
+#define CH5_WATCH (1u << 3 | 1u << 6 | 1u << 7 | 1u << 14)
+#define CH5_LOG_MAX 3000
+
+static void ch5_log_raw(struct ch5 *c)
+{
+	static unsigned lines;
+	char hex[CH5_RAW_MAX * 3 + 1];
+	unsigned tag, i;
+
+	for (tag = 0; tag < CH5_TAGS; tag++) {
+		unsigned bit = 1u << tag;
+
+		if (!(c->raw_changed & bit))
+			continue;
+		if ((c->raw_new & bit) || ((CH5_WATCH & bit) && lines < CH5_LOG_MAX)) {
+			for (i = 0; i < c->raw_len[tag]; i++)
+				snprintf(hex + i * 3, 4, " %02x", c->raw[tag][i]);
+			hex[i * 3] = 0;
+			logmsg("ch5: tag %u%s%s", tag, c->raw_new & bit ? " first" : "", hex);
+			lines++;
+		}
+	}
+	c->raw_new = 0;
+	c->raw_changed = 0;
+}
+
 static void *ch5_thread(void *arg)
 {
 	static uint8_t rec[CH5_RECORD_MAX];
@@ -1162,6 +1188,8 @@ static void *ch5_thread(void *arg)
 			changed = ch5_record(&ch5, rec, n);
 			if (changed <= 0)
 				continue;
+			if (changed & CH5_RAW)
+				ch5_log_raw(&ch5);
 			if (changed & CH5_OUTSIDE_TEMP)
 				logmsg("ch5: outside temperature raw 0x%02x", ch5.outside_temp_raw);
 			if (changed & CH5_REVERSE) {
