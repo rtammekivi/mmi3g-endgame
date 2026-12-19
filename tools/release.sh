@@ -23,9 +23,10 @@ cp "$root/layout/fw.sha256" "$out/stock.sha256"
 echo "$want" | while read -r f; do
     cmp -s "$pkg/$f" "$card/$f" && continue
     mkdir -p "$out/patches/$(dirname "$f")"
-    xdelta3 -e -9 -S djw -s "$pkg/$f" "$card/$f" "$out/patches/$f.xdelta"
+    xdelta3 -e -9 -S none -s "$pkg/$f" "$card/$f" "$out/patches/$f.xdelta"
 done
 install -m 755 "$root/tools/release_apply.sh" "$out/apply.sh"
+sed 's/$/\r/' "$root/tools/release_apply.bat" > "$out/apply.bat"
 cp "$root/version.txt" "$out/version.txt"
 
 rm -f "$zip"

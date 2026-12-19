@@ -10,8 +10,12 @@ files.
 - The car, with the MMI on HNav_EU_K0257_6_D1. On another version, flash the stock K0257_6 update first (step 5
   with the stock folder instead of `card`).
 - An SD card and a way to format it FAT32.
-- A computer with Linux, macOS or Windows with WSL, and `xdelta3`: `sudo apt install xdelta3` (Debian, Ubuntu,
-  WSL), `brew install xdelta` (macOS), `nix shell nixpkgs#xdelta`.
+- A computer with `xdelta3`:
+  - Windows: `xdelta3-3.1.0-x86_64.exe.zip` from the
+    [xdelta releases](https://github.com/jmacd/xdelta-gpl/releases/tag/v3.1.0). Extract it and rename the exe to
+    `xdelta3.exe`; step 3 says where it goes.
+  - Linux and WSL: `sudo apt install xdelta3` (Debian, Ubuntu) or `nix shell nixpkgs#xdelta`.
+  - macOS: `brew install xdelta`.
 
 ## 1. Stock update
 
@@ -26,11 +30,21 @@ Download `mmi3g-endgame-<version>.zip` from the release and extract it.
 
 ## 3. Build the card
 
+Windows: put `xdelta3.exe` into the extracted `mmi3g-endgame-<version>` folder, open a Command Prompt there and run
+`apply.bat` with the stock folder and a new folder for the card:
+
+```bat
+cd C:\Users\me\Downloads\mmi3g-endgame-<version>
+apply.bat "C:\Users\me\Downloads\B8 firmware package to 0257_6\0257_6 - 5th" C:\Users\me\Downloads\card
+```
+
+Linux, macOS and WSL:
+
 ```sh
 bash mmi3g-endgame-<version>/apply.sh "<extracted rar>/0257_6 - 5th" card
 ```
 
-It checks every stock file, patches `metainfo2.txt`, `ifs-root` and `efs-system`, and checks every file of the card
+Both check every stock file, patch `metainfo2.txt`, `ifs-root` and `efs-system`, and check every file of the card
 it writes. "not the stock HNav_EU_K0257_6_D1 update" means the folder is not the exact stock one: extract the rar
 again and point at `0257_6 - 5th` itself.
 
