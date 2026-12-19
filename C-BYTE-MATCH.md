@@ -5568,8 +5568,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Destructors of classes with member destructors** (`tools/gendtormembers.py`): write the real class with one
   member type per destructor callee (members sharing a type let GCC keep the callee's address in a register across
   calls) and a first `virtual void key();` so the vtable stays external.
-- **Pointer+offset `add` operand order in list copy loops**: an element `operator=` calling `memcpy` inline gives
-  `add r1,r0` where a plain struct assignment gives the other order.
+- **`add r1,r0` keeping a call result as the sum**: `char *p = o + k; __asm__("" : "+r"(p));` before the load
+  through `p`; without it GCC adds into `k`'s register (`add r0,r1`). In list copy loops an element `operator=`
+  calling `memcpy` inline does the same. A field reached by copying `this` first (`mov r8,r1; add #16,r1; mov.w
+  @r1,r1`) after a call is `char *q = self; __asm__("" : "+r"(q)); q += 16;`.
+- **Two callee-saved registers swapped between a parameter and a call result**: an empty `__asm__("" : "+r"(r));`
+  just before `return r;` raises the result's priority so it gets the lower register (`r8`).
 - **`jsr @r1` vs `jsr @r0`**: a callee whose result is unused and that is called through `r1` is declared `void`;
   declaring it `int` makes GCC load the address into `r0`.
 - **Temporary stored after the object pointer is loaded**: `p->f(2)` with a `const int &` parameter loads `p` (and

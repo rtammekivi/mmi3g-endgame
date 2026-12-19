@@ -1,0 +1,11 @@
+//@family 08c866bc
+//@head -fomit-frame-pointer
+//@msyms _ZdaPv=0x0807e79c
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    void *p = *(void **)(self + @@I3@@);
+    if (p)
+        operator delete[](p);
+    *(void **)(self + @@I3@@) = 0;
+}

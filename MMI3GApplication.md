@@ -2362,3 +2362,30 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `088ed6c0` (branch with no compare), `088ed0b8` `088edbac` `088ee40c` (other header shapes); `enter` `0834c91c`
   (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
   `0863ec4c` (jump table not decoded).
+
+## Round mmi-hi2 (non-leaf, 0x85f7448 and up, `famhi2/`, `tools/famtpl/famhi2_*.in`, `tools/gendtormembers.py`)
+
+- Candidates: non-leaf functions still in asm, minus every function sharing a mnemonic signature with an address
+  parked in this file (about 24400).
+- Matched 747: 341 lifts by `hmioslift.py` (4 dropped that call an address inside a C object), 86 destructors of
+  classes with member destructors (`gendtormembers.py`), 15 twins (`twinblock.py`) and 305 from templates: stream
+  readers, null-checked releases, bit set/clear, sorted find/insert, trace-guarded releases, value getters with
+  defaults, browser record lookups and constructions through the 16-bit offset at `self + 16`, list copy
+  constructors and pops, `new` plus constructor and register.
+- Parked:
+  - `08d62d74` family (6, `CHBList<E20>::remove` with `memcpy`): an element `operator=` fixes the add order, but
+    the loop keeps the induction variable in `r8` where ours uses `r9` (nine loop forms tried).
+  - `08ad0d58` family (6): the looked-up value stays in `r0` and doubles as the zero return; ours loads it into
+    `r2` and returns `mov #0,r0`, and indexes the table through `@(r0,r8)` (four return shapes tried).
+  - `08acfab4` family (3): record construction plus a call with `0x80000000`; the original sets `r7` after the
+    stack store (`int`, `long long` argument tried).
+  - `08dc0b64` family (4): constructor storing four parameters; the original gives the first parameter `r11`,
+    ours `r9` (statement order tried).
+  - `08a3b7fc` family (4): two sibling calls sharing one `jmp @r1` tail; a function pointer gives `jsr`, two
+    `return`s give two tails.
+  - `08a450f0` family (4): bit flip then sibling call; the original copies the loaded word to `r0` before the
+    `and`, ours loads into `r0` (barriers on the word and on the result tried).
+  - `08892704` family (4): the global's address is loaded above the `r14` push.
+  - Skipped: `08daf0b8` constructor family (13) and `08dc0ce4`, `08daffdc`, `08dc0d4c` families (zero kept in
+    several registers, like the parked `08daf050`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
+    `08eb8e58` and `08c8e240` families (start mid-function), `08fbc2d2` (2-aligned).
