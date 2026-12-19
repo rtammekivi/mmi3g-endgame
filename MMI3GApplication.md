@@ -2250,7 +2250,21 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `if (!y) assert(...); else if (y->test(c)) { ... res = run(); } return res;` keeps `mov r13,r0` on the assert
   path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
   return g(self + 8);` puts the error arm first and the sibling call last.
-- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), not looked at.
+- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), `08152e78 0847521c` (`sdtor`), not looked at.
+- Later templates: list destructors of elements with a CHBString member (`sdtor`), `reserve` of `-fcheck-new`
+  elements (`resc`), array compare (`eqarr`), list stream writer and reader (`lio`, `lio2`), `lastIndexOf`
+  (`flast`), copy-and-swap `operator=` in four frame encodings (`swapeq`: two adds, `swapeqw`: `mov.w`+`sub`,
+  `swapeq1`/`swapeq1b`: one add, `swapeqn`: no frame pointer), message build and send (`msgset`), and the
+  CSGBluetoothApi-style BSS calls of the other API classes (`bss*`, `bssobj` with a temporary argument object).
+  The BSS calls take a local handle class whose check functions take a forward-declared type: the reference
+  type does not change the code, so one template covers `check`, `checkInt` and `checkObj` members.
+- `twinblock.py` checks each half of a failing group alone, so members that redefine the same struct names pass
+  alone and clash together: it re-checks the merged file and writes members one per file when it fails. Wrapping
+  members in namespaces breaks their asmtree-syms (the mangled names change) and passes vacuously.
+- Static initialisers (`086c4b7c` family) load their pool words from a neighbour's pool, so a template per
+  function cannot reproduce them.
+- BSS calls left: `08488884 084a349c 08488a20 084bf1d8 084bf42c 084a3638 084bf5dc 084b63c4` (argument objects
+  built and destroyed around the checks), not tried.
 
 ## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
 

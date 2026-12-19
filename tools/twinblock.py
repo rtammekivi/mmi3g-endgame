@@ -156,9 +156,7 @@ def main():
         def write(good):
             ss = s.gsyms + [y for x in sorted(good) for y in good[x][1]]
             head = [s.cflags] + (["/* asmtree-syms: %s */" % " ".join(ss)] if ss else [])
-            incs = sorted(set(l for x in good for l in good[x][0].split("\n") if l.startswith("#include")))
-            body = ["namespace n%s {\n%s\n}" % (x, "\n".join(l for l in good[x][0].split("\n") if not l.startswith("#include"))) for x in sorted(good)]
-            open(name, "w").write("\n".join(head) + "\n" + "\n\n".join(s.pre + incs + body) + "\n")
+            open(name, "w").write("\n".join(head) + "\n" + "\n\n".join(s.pre + [good[x][0] for x in sorted(good)]) + "\n")
 
         def failing(good):
             write(good)
@@ -172,11 +170,12 @@ def main():
                 return failing({k: good[k] for k in ks[:h]}) | failing({k: good[k] for k in ks[h:]})
             bad = set()
             for x in good:
-                if "FUN_" + x in res[0]:
+                if "FUN_" + x in res[0] or x not in res[1]:
                     bad.add(x)
             for y in res[1]:
                 if y not in cands:
-                    bad |= set(x for x in good if y in good[x][0] or any(y in z for z in good[x][1]))
+                    owners = set(x for x in good if y in good[x][0] or any(y in z for z in good[x][1]))
+                    bad |= owners or set(good)
             return bad
 
         good = dict(mem)
@@ -188,7 +187,18 @@ def main():
                 break
             for x in bad:
                 good.pop(x, None)
-        if good:
+        if good and failing(good):
+            base = name
+            for x in sorted(good):
+                name = base[:-3] + "_" + x + ".cc"
+                if not failing({x: good[x]}):
+                    write({x: good[x]})
+                    total += 1
+                    print(name, 1, "of", len(mem), x, flush=True)
+            name = base
+            if os.path.exists(name):
+                os.remove(name)
+        elif good:
             write(good)
             total += len(good)
             print(name, len(good), "of", len(mem), " ".join(sorted(good)), flush=True)

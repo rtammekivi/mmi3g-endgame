@@ -1,0 +1,20 @@
+//@family 080dd230
+//@head -fno-omit-frame-pointer
+//@syms _ZdaPv=0x0807e79c
+//@msyms _ZN9E@@A@@D1Ev=0x@@P2[4:]@@ _ZN9L@@A@@D1Ev=0x@@A@@
+struct E@@A@@ {
+    virtual ~E@@A@@();
+    char pad[@@H12 - 4@@];
+};
+struct L@@A@@ {
+    int count;
+    int cap;
+    E@@A@@ *data;
+    E@@A@@ dflt;
+    ~L@@A@@();
+};
+L@@A@@::~L@@A@@()
+{
+    delete[] data;
+    data = 0;
+}

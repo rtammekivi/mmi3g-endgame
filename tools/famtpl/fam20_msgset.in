@@ -1,0 +1,12 @@
+//@family 0846fcd8
+char *mk@@A@@(char *, int) __asm__("@@P0@@");
+int set@@A@@(char *, void *) __asm__("@@P1@@");
+void snd@@A@@(char *, char *) __asm__("@@P2@@");
+void f@@A@@(char *self, void *a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, void *a)
+{
+    char *m = mk@@A@@(self, @@I6@@);
+    char *q = m + 56;
+    set@@A@@(q + @@I17@@, a);
+    snd@@A@@(self, m);
+}
