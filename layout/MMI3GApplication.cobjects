@@ -2555,6 +2555,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkIstDruck.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkSollDruck.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkReifenTemperatur.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkStatus.cc
+split src/MMI3GApplication/car/CCarClimateCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtProfil.cc

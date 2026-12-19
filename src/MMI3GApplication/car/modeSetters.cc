@@ -1206,3 +1206,47 @@ void resetLightSink(SLightResetOwner *self)
         self->sink->vt[42](self->sink, 0);
     }
 }
+
+struct SClimaUnitBits;
+
+struct SClimaUnitOwner {
+    int pad[5];
+    int handle;
+    int pad2[3];
+    unsigned char which;
+};
+
+extern const CHBTraceInfo traceClimaUnit __asm__("d_09cfdb50");
+extern const char sClimaUnitMismatch[] __asm__("s_09669f44");
+extern const char sClimaUnitNotCoded[] __asm__("s_09669fa0");
+const SClimaUnitBits *climaUnitBits(char *p) __asm__("FUN_0809baa4");
+int dispatchClimaUnitBit(SClimaUnitOwner *self, const unsigned char *which, unsigned int idx, const SClimaUnitBits *bits, int e) __asm__("FUN_0884c288");
+void sendClimaUnitRange(SClimaUnitOwner *self, SClimaState *st, int fahrenheit) __asm__("FUN_0884b2f8");
+void onClimaUnit(SClimaUnitOwner *self) __asm__("FUN_0884c7b4");
+
+void onClimaUnit(SClimaUnitOwner *self)
+{
+    CHBTrace trace(&traceClimaUnit);
+    char *obj = resolveRange(self->handle);
+    SClimaState st;
+    const SClimaUnitBits *lb = climaUnitBits(obj + 0x1ac);
+    unsigned char le = propByte(obj + 0x1f0);
+    int left = dispatchClimaUnitBit(self, &self->which, 35, lb, le);
+    const SClimaUnitBits *rb = climaUnitBits(obj + 0x1ac);
+    unsigned char re = propByte(obj + 0x1f0);
+    int right = dispatchClimaUnitBit(self, &self->which, 41, rb, re);
+    if (((left != 0) & (right != 0)) != 0) {
+        int l = propByte(obj + 0x478);
+        int r = propByte(obj + 0x568);
+        if ((unsigned char)l == (unsigned char)r)
+            sendClimaUnitRange(self, &st, (unsigned char)propByte(obj + 0x568));
+        else
+            trace.info(sClimaUnitMismatch);
+    } else if (((left == 0) & (right != 0)) != 0) {
+        sendClimaUnitRange(self, &st, (unsigned char)propByte(obj + 0x568));
+    } else if (((left != 0) & (right == 0)) != 0) {
+        sendClimaUnitRange(self, &st, (unsigned char)propByte(obj + 0x478));
+    } else {
+        trace.info(sClimaUnitNotCoded);
+    }
+}
