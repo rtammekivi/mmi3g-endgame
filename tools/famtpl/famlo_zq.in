@@ -1,0 +1,20 @@
+//@family 0821bdb8
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9T@@A@@C1EPviih=0x@@P1[4:]@@ _Znwj=0x0807e738
+struct T@@A@@ {
+    T@@A@@(void *a, int b, int c, unsigned char d);
+    char m[@@I6@@];
+};
+void add@@A@@(char *l, T@@A@@ *t) __asm__("@@P3@@");
+extern char ctx@@A@@[] __asm__("@@P4@@");
+extern const char fmt@@A@@[] __asm__("@@P5@@");
+void trace@@A@@(void *ctx, const char *fmt, ...) __asm__("@@P6@@");
+void f@@A@@(char *p, int b, int c, unsigned char d) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, int b, int c, unsigned char d)
+{
+    T@@A@@ *t = new T@@A@@(p, b, c, d);
+    if (t)
+        add@@A@@(p + 0x@@P2[2:]@@, t);
+    else
+        trace@@A@@(ctx@@A@@, fmt@@A@@);
+}

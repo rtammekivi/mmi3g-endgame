@@ -1,0 +1,13 @@
+//@family 0821119c
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9T@@A@@C1EPci=0x@@P0[4:]@@
+struct T@@A@@ {
+    T@@A@@(char *p, int k);
+    ~T@@A@@();
+    int m[2];
+};
+T@@A@@ f@@A@@(char *p) __asm__("FUN_@@A@@");
+T@@A@@ f@@A@@(char *p)
+{
+    return T@@A@@(p + @@I5@@, @@I10@@);
+}

@@ -2389,3 +2389,29 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - Skipped: `08daf0b8` constructor family (13) and `08dc0ce4`, `08daffdc`, `08dc0d4c` families (zero kept in
     several registers, like the parked `08daf050`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
     `08eb8e58` and `08c8e240` families (start mid-function), `08fbc2d2` (2-aligned).
+
+## Round mmi-famlo (non-leaf below 0x85f7448, `famlo/`, `tools/famtpl/famlo_*.in`)
+
+- Matched 198 with `genfamily.py` templates over clusters of two or more: trace-wrapped forwarders, vcall getters,
+  `new` plus constructor factories (`-fcheck-new`), struct copies through `__movstrSI12_i4`, CHBTrace message
+  builders (`log`, `mk`, field stores, `send`), mutex-guarded calls, array constructor loops after a vptr store,
+  and complete and deleting destructors of a class with a member array of virtual-destructor elements. Complete and
+  base destructors share one vtable, so each pair is split over two templates with `//@only`.
+- `hmioslift.py` over the remaining candidates (up to 400 instructions) matched 192 more (`famlo/oslift_<set>.c`,
+  `oslift2_<set>.c`, the template matches dropped). Turning `__movstrSI12_i4` calls into struct assignments in the
+  lifter matched nothing new.
+- Parked:
+  - `082d43b8` family (8): range-checked table lookup; the original keeps `k` in `r3` across both arms and loads
+    `mov #0,r0` outside the `bra` slot (8 variants: `short`/`int` `k`, nested `if`s, a ternary, a local table).
+  - `0839556c` family (4): the original assigns the first argument `r9` among the callee-saved registers (store
+    orders, references and a local base tried).
+  - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
+  - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
+    pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
+    variants).
+  - `08175f90` family: the original loads the stack argument before the first of two field stores (store order,
+    a struct copy, an indexed pointer and a temporary tried).
+  - `082d0890`, `082d0d84` (`famlo_n` shape with six cases over four blocks), `082207b8` (`famlo_y`), `08082cb8`
+    (`famlo_zm`): not diffed.
+  - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
+    `081820b8`, `083276fc`), unmatched `add #-4,r15` (`080b0080`, `080b0320`, `080b3838`).
