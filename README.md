@@ -13,7 +13,7 @@ A5, Q5; head units 8R0 906 961, MU9308, QNX 6.3.2 on SH-4) is rebuilt from sourc
   <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
 </p>
 
-- **Android Auto (wired)**: plug an Android phone into the AMI socket (with an
+- **Android Auto (wired)**: now the MMI 3G mogs the 3G+. Plug an Android phone into the AMI socket (with an
   [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
   with the MMI knob, joystick and keys.
   - Its audio is a real MMI source next to radio, SD and Bluetooth, with title, artist and progress on the screen
