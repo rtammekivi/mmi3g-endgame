@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11SLightStateC1Ev=0x091444fc _ZN11SLightStateD1Ev=0x09144532 _ZN9SAuxStateC1Ev=0x091446e2 _ZN9SAuxStateD1Ev=0x09144734 _ZN11SClimaStateC1Ev=0x0914442c _ZN11SClimaStateD1Ev=0x09144484 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11SLightStateC1Ev=0x091444fc _ZN11SLightStateD1Ev=0x09144532 _ZN9SAuxStateC1Ev=0x091446e2 _ZN9SAuxStateD1Ev=0x09144734 _ZN11SClimaStateC1Ev=0x0914442c _ZN11SClimaStateD1Ev=0x09144484 _ZN14ACCapabilitiesC1Ev=0x0914421c _ZN14ACCapabilitiesD1Ev=0x09144304 _ZN10SClimaModeC1Ev=0x091443b8 _ZN10SClimaModeD1Ev=0x091443ee */
 #include "CHBTrace.h"
 
 struct SModeOwner {
@@ -259,6 +259,10 @@ struct SSeatTarget {
     int ready;
     int pad2[8];
     int enabled;
+    int pad3[3];
+    int mirrorA;
+    int mirrorB;
+    int mirrorC;
 };
 
 extern const CHBTraceInfo traceSeatA __asm__("d_09cfda68");
@@ -602,6 +606,74 @@ int setMirrorE(char *obj, unsigned char v) __asm__("FUN_0884273c");
 int setMirrorF(char *obj, unsigned char v) __asm__("FUN_0884277c");
 int setMirrorG(char *obj, unsigned char v) __asm__("FUN_088427bc");
 int setMirrorH(char *obj, unsigned char v) __asm__("FUN_088427fc");
+extern const CHBTraceInfo tracePrepareMirror __asm__("d_09cfd954");
+int setMirror2A(char *obj, int v) __asm__("FUN_0884283c");
+int setMirror2B(char *obj, unsigned char v) __asm__("FUN_08842880");
+int setMirror2C(char *obj, unsigned char v) __asm__("FUN_088428c0");
+int setMirror2D(char *obj, int v) __asm__("FUN_08842900");
+int setMirror2E(char *obj, unsigned char v) __asm__("FUN_08842944");
+int setMirror2F(char *obj, unsigned char v) __asm__("FUN_08842984");
+int setMirror2G(char *obj, unsigned char v) __asm__("FUN_088429c4");
+int setMirror2H(char *obj, unsigned char v) __asm__("FUN_08842a04");
+int setMirror3A(char *obj, int v) __asm__("FUN_08842a44");
+int setMirror3B(char *obj, unsigned char v) __asm__("FUN_08842a88");
+int setMirror3C(char *obj, unsigned char v) __asm__("FUN_08842ac8");
+int setMirror3D(char *obj, int v) __asm__("FUN_08842b08");
+int setMirror3E(char *obj, unsigned char v) __asm__("FUN_08842b4c");
+int setMirror3F(char *obj, unsigned char v) __asm__("FUN_08842b8c");
+int setMirror3G(char *obj, unsigned char v) __asm__("FUN_08842bcc");
+int setMirror3H(char *obj, unsigned char v) __asm__("FUN_08842c0c");
+char *resolveMirror2(int handle) __asm__("FUN_091f36ba");
+char *resolveMirror3(int handle) __asm__("FUN_091f36ce");
+
+int prepareMirror(SSeatTarget *self, int a)
+{
+    CHBTrace trace(&tracePrepareMirror);
+    if (self->ready && self->mirrorA && self->mirrorB && self->mirrorC) {
+        switch (a) {
+        case 1: {
+            char *obj = resolveMirror(self->handle);
+            setMirrorA(obj, propByte(obj + 0x1a8));
+            setMirrorB(obj, propByte(obj + 0x1c0));
+            setMirrorC(obj, propByte(obj + 0x1d8));
+            setMirrorD(obj, propByte(obj + 0x1f0));
+            setMirrorE(obj, propByte(obj + 0x208));
+            setMirrorF(obj, propByte(obj + 0x220));
+            setMirrorG(obj, propByte(obj + 0x238));
+            setMirrorH(obj, propByte(obj + 0x250));
+            return 1;
+        }
+        case 2: {
+            char *obj = resolveMirror2(self->handle);
+            setMirror2A(obj, propByte(obj + 0x1a8));
+            setMirror2B(obj, propByte(obj + 0x1c0));
+            setMirror2C(obj, propByte(obj + 0x1d8));
+            setMirror2D(obj, propByte(obj + 0x1f0));
+            setMirror2E(obj, propByte(obj + 0x208));
+            setMirror2F(obj, propByte(obj + 0x220));
+            setMirror2G(obj, propByte(obj + 0x238));
+            setMirror2H(obj, propByte(obj + 0x250));
+            return 1;
+        }
+        case 3: {
+            char *obj = resolveMirror3(self->handle);
+            setMirror3A(obj, propByte(obj + 0x1a8));
+            setMirror3B(obj, propByte(obj + 0x1c0));
+            setMirror3C(obj, propByte(obj + 0x1d8));
+            setMirror3D(obj, propByte(obj + 0x1f0));
+            setMirror3E(obj, propByte(obj + 0x208));
+            setMirror3F(obj, propByte(obj + 0x220));
+            setMirror3G(obj, propByte(obj + 0x238));
+            setMirror3H(obj, propByte(obj + 0x250));
+            return 1;
+        }
+        default:
+            return 0;
+        }
+    }
+    return 0;
+}
+
 void applyMirror(SSeatTarget *self, int v) __asm__("FUN_08843c9c");
 
 void applyMirror(SSeatTarget *self, int v)
@@ -1048,6 +1120,90 @@ void applyLightOffset(SLightCopy *self, int v)
     }
 }
 
+extern const CHBTraceInfo traceLuftSend __asm__("d_09cfd984");
+extern const char sLuftSend[] __asm__("s_09668518");
+const char *luftZoneName(SLightCopy *self, int which) __asm__("FUN_0884568c");
+int luftLevel(SLightCopy *self, unsigned int level) __asm__("FUN_08845c5c");
+void sendKlimaLuftVerteilung(SLightCopy *self, int mode, int which, unsigned char level) __asm__("FUN_08845ca4");
+
+void sendKlimaLuftVerteilung(SLightCopy *self, int mode, int which, unsigned char level)
+{
+    CHBTrace trace(&traceLuftSend);
+    if (self->ready == 1 && self->enabled == 1) {
+        char *obj = resolveLight(self->handle);
+        char *clima = resolveClima(self->handle);
+        setLightA(obj, propByte(obj + 0x1a8));
+        setLightB(obj, propByte(obj + 0x1c0));
+        setLightC(obj, propByte(obj + 0x1d8));
+        setLightD(obj, propByte(obj + 0x1f0));
+        setLightE(obj, propValue(obj + 0x208));
+        setLightF(obj, propValue(obj + 0x21c));
+        setLightG(obj, propValue(obj + 0x230));
+        setLightH(obj, propValue(obj + 0x244));
+        setLightI(obj, propByte(obj + 0x258));
+        setLightOffset(obj, propByte(obj + 0x288));
+        switch (mode) {
+        case 0:
+            if (level > 12)
+                level = 12;
+            setLightI(obj, level);
+            break;
+        case 1:
+            trace.info(sLuftSend, luftZoneName(self, which), level);
+            if ((unsigned int)(which - 1) <= 1 && (propByte(clima + 0x1d4) > 0 || climaUnit != 0))
+                which = 5;
+            switch (which) {
+            case 1:
+                setLightA(obj, luftLevel(self, level));
+                if (!level)
+                    setLightE(obj, 1);
+                else
+                    setLightE(obj, 0);
+                break;
+            case 2:
+                setLightB(obj, luftLevel(self, level));
+                if (!level)
+                    setLightF(obj, 1);
+                else
+                    setLightF(obj, 0);
+                break;
+            case 3:
+                setLightC(obj, luftLevel(self, level));
+                if (!level)
+                    setLightG(obj, 1);
+                else
+                    setLightG(obj, 0);
+                break;
+            case 4:
+                setLightD(obj, luftLevel(self, level));
+                if (!level)
+                    setLightH(obj, 1);
+                else
+                    setLightH(obj, 0);
+                break;
+            case 5: {
+                int v = luftLevel(self, level);
+                setLightA(obj, v);
+                setLightB(obj, v);
+                if (!level) {
+                    setLightE(obj, 1);
+                    setLightF(obj, 1);
+                } else {
+                    setLightE(obj, 0);
+                    setLightF(obj, 0);
+                }
+            }
+            default:
+                return;
+            }
+            break;
+        default:
+            return;
+        }
+        commitSeat(obj, 0);
+    }
+}
+
 extern const CHBTraceInfo traceMirrorSel __asm__("d_09cfda5c");
 extern const char sMirrorSel[] __asm__("s_09667abc");
 char *resolveMirrorB(int handle) __asm__("FUN_091f36ba");
@@ -1341,6 +1497,156 @@ void processStatusKlimaTemperatur(SKlimaTempOwner *self, int error)
                 self->sink->setTempRight(right);
             }
             trace.info(sKlimaTemp, left, right);
+        }
+    }
+}
+
+class ACCapabilities {
+public:
+    ACCapabilities();
+    ~ACCapabilities();
+    int econ;
+    int airCirculation;
+    int rearHandling;
+    int solar;
+    int setupButton;
+    int indirectAirVentilation;
+    int middleExhaustion;
+    int syncMode;
+    int present[8];
+    int zone[8];
+    int rearDefrost;
+    int pad;
+};
+
+class SClimaMode {
+public:
+    SClimaMode();
+    ~SClimaMode();
+    int a;
+    int b;
+    int c;
+};
+
+class SKlimaConfigSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void setMode(const SClimaMode &mode);
+    virtual void setCapabilities(const ACCapabilities &caps);
+};
+
+struct SKlimaConfigState {
+    int pad[3];
+    int received;
+    int pad2[3];
+    int rearPresent;
+};
+
+struct SKlimaConfigOwner {
+    int pad[4];
+    SKlimaConfigSink *sink;
+    int pad1[8];
+    int handle;
+    int pad2[2];
+    SKlimaConfigState state;
+};
+
+extern const CHBTraceInfo traceKlimaConfig __asm__("d_09cfd9e4");
+extern const char sKlimaConfig[] __asm__("s_09667d50");
+extern const char sKlimaConfigInvalid[] __asm__("s_09667d80");
+extern const char sKlimaConfigModel[] __asm__("s_09667ddc");
+extern const char sCapEcon[] __asm__("s_09667e20");
+extern const char sCapAirCirculation[] __asm__("s_09667e54");
+extern const char sCapRearHandling[] __asm__("s_09667e8c");
+extern const char sCapSolar[] __asm__("s_09667ec0");
+extern const char sCapSetupButton[] __asm__("s_09667eec");
+extern const char sCapIndirect[] __asm__("s_09667f20");
+extern const char sCapMiddle[] __asm__("s_09667f60");
+extern const char sCapSync[] __asm__("s_09667f98");
+extern int klimaRegion __asm__("d_09a3bad8");
+char *resolveKlimaConfig(int handle) __asm__("FUN_091f3656");
+char *resolveKlimaRear(int handle) __asm__("FUN_091f3692");
+void processStatusKlimaConfig(SKlimaConfigOwner *self, int error) __asm__("FUN_08844a7c");
+
+void processStatusKlimaConfig(SKlimaConfigOwner *self, int error)
+{
+    CHBTrace trace(&traceKlimaConfig);
+    trace.info(sKlimaConfig, error);
+    if (error == 0) {
+        SKlimaConfigState *st = &self->state;
+        st->received = 1;
+        if (self->sink) {
+            char *obj = resolveKlimaConfig(self->handle);
+            char *rear = resolveKlimaRear(self->handle);
+            if (carVariant != 3) {
+                trace.info(sKlimaConfigInvalid);
+                return;
+            }
+            ACCapabilities caps;
+            SClimaMode mode;
+            caps.econ = propValue(obj + 0x1e4) ? 2 : 0;
+            caps.airCirculation = propValue(obj + 0x1a8) ? 2 : 0;
+            caps.rearHandling = propValue(obj + 0x1bc) ? 2 : 0;
+            caps.solar = propValue(obj + 0x1d0) ? 2 : 0;
+            caps.setupButton = propValue(obj + 0x224) ? 2 : 0;
+            caps.indirectAirVentilation = propValue(obj + 0x238) ? 2 : 0;
+            caps.middleExhaustion = propValue(obj + 0x210) ? 2 : 0;
+            caps.syncMode = propByte(obj + 0x1f8) ? 2 : 0;
+            trace.info(sKlimaConfigModel, klimaRegion);
+            caps.present[7] = 1;
+            caps.present[0] = 1;
+            caps.present[6] = 1;
+            caps.present[4] = 1;
+            caps.present[5] = 1;
+            caps.present[2] = 1;
+            caps.present[1] = 1;
+            caps.present[3] = 1;
+            if (klimaRegion == 0) {
+                caps.zone[7] = 0;
+                caps.zone[0] = 1;
+                caps.zone[6] = 1;
+                caps.zone[4] = 1;
+                caps.zone[5] = 1;
+                caps.zone[2] = 0;
+                caps.zone[1] = 0;
+                caps.zone[3] = 0;
+            } else if (klimaRegion == 4) {
+                caps.zone[7] = 1;
+                caps.zone[0] = 1;
+                caps.zone[6] = 1;
+                caps.zone[4] = 1;
+                caps.zone[5] = 1;
+                caps.zone[2] = 1;
+                caps.zone[1] = 1;
+                caps.zone[3] = 1;
+            } else {
+                caps.zone[7] = 0;
+                caps.zone[0] = 0;
+                caps.zone[6] = 0;
+                caps.zone[4] = 0;
+                caps.zone[5] = 0;
+                caps.zone[2] = 0;
+                caps.zone[1] = 0;
+                caps.zone[3] = 0;
+            }
+            if (st->rearPresent == 1)
+                caps.rearDefrost = propValue(rear + 0x20c) ? 2 : 0;
+            trace.info(sCapEcon, caps.econ);
+            trace.info(sCapAirCirculation, caps.airCirculation);
+            trace.info(sCapRearHandling, caps.rearHandling);
+            trace.info(sCapSolar, caps.solar);
+            trace.info(sCapSetupButton, caps.setupButton);
+            trace.info(sCapIndirect, caps.indirectAirVentilation);
+            trace.info(sCapMiddle, caps.middleExhaustion);
+            trace.info(sCapSync, caps.syncMode);
+            self->sink->setCapabilities(caps);
+            mode.a = 0;
+            mode.b = 2;
+            mode.c = 1;
+            self->sink->setMode(mode);
         }
     }
 }
