@@ -1,0 +1,22 @@
+//@family 08e5c728
+//@head -fno-omit-frame-pointer
+struct X@@A@@ {
+    int a;
+    int ref;
+};
+void release@@A@@(X@@A@@ *) __asm__("@@P0@@");
+struct P@@A@@ {
+    X@@A@@ *p;
+    P@@A@@ &operator=(X@@A@@ *q) __asm__("FUN_@@A@@");
+};
+P@@A@@ &P@@A@@::operator=(X@@A@@ *q)
+{
+    if (p != q) {
+        if (p)
+            release@@A@@(p);
+        p = q;
+        if (q)
+            q->ref++;
+    }
+    return *this;
+}

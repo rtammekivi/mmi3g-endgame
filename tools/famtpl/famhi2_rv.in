@@ -1,0 +1,11 @@
+//@family 08d0bab8
+//@head -fno-omit-frame-pointer
+struct S@@A@@ {
+    int a, b, c;
+};
+S@@A@@ g@@A@@(char *, char *) __asm__("@@P0@@");
+S@@A@@ f@@A@@(char *self) __asm__("FUN_@@A@@");
+S@@A@@ f@@A@@(char *self)
+{
+    return g@@A@@(self + @@I5@@, self);
+}

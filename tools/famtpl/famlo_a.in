@@ -1,0 +1,25 @@
+//@family 081e88b8
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct IntListL {
+    int d[4];
+    IntListL(int cap);
+    ~IntListL();
+    void insert(int index, int n, const int *values) __asm__("FUN_0806dee8");
+};
+//@shared-end
+//@syms _ZN8IntListLC1Ei=0x080728b0 _ZN8IntListLD1Ev=0x080728e0
+extern const int tab@@A@@[] __asm__("@@P2@@");
+extern char glob@@A@@[] __asm__("@@P4@@");
+int on@@A@@(void *g, IntListL &l, void *o) __asm__("@@P3@@");
+int off@@A@@(void *g, IntListL &l, void *o) __asm__("@@P5@@");
+void f@@A@@(void *o, int on) __asm__("FUN_@@A@@");
+void f@@A@@(void *o, int on)
+{
+    IntListL l(@@I3@@);
+    l.insert(@@I14@@, @@I17@@, tab@@A@@);
+    if (!on)
+        on@@A@@(glob@@A@@, l, o);
+    else
+        off@@A@@(glob@@A@@, l, o);
+}

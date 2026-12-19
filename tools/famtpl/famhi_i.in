@@ -1,0 +1,26 @@
+//@family 08e46d84
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9X@@A@@C1Ei=0x@@A@@ _ZTV9X@@A@@=0x@@'%08x' % (int(P2[2:], 16) - 8)@@ _ZN9B@@A@@C2Ei=0x@@P0[4:]@@ _ZN9C@@A@@C2Ev=0x@@P1[4:]@@
+struct B@@A@@ {
+    B@@A@@(int a);
+    virtual ~B@@A@@();
+@@''.join('    virtual void v%d();\n' % i for i in range((I15 - 8) // 4 - 2))@@    void m2() __asm__("@@P6@@");
+    char m[@@I6 - 4@@];
+};
+struct C@@A@@ {
+    C@@A@@();
+    virtual ~C@@A@@();
+    void m1() __asm__("@@P3@@");
+};
+struct X@@A@@ : B@@A@@, C@@A@@ {
+    X@@A@@(int a);
+    ~X@@A@@();
+};
+extern short g@@A@@ __asm__("@@P5@@");
+int h@@A@@() __asm__("@@P4@@");
+X@@A@@::X@@A@@(int a) : B@@A@@(a)
+{
+    m1();
+    g@@A@@ = h@@A@@();
+    m2();
+}

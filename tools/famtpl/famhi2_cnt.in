@@ -1,0 +1,19 @@
+//@family 08c5aa40
+//@head -fno-omit-frame-pointer
+int g@@A@@(char *, int) __asm__("@@P1@@");
+int count@@A@@(char *) __asm__("@@P2@@");
+bool test@@A@@(char *, int) __asm__("@@P3@@");
+int f@@A@@(char *self) __asm__("FUN_@@A@@");
+int f@@A@@(char *self)
+{
+    int ok = 0;
+    int n = 0;
+    if (g@@A@@(self, @@I1@@) && count@@A@@(self + @@H20@@) > 0) {
+        for (int i = 0; i < count@@A@@(self + @@H20@@); i++)
+            if (test@@A@@(self + @@H30@@, i))
+                n++;
+        if (n == count@@A@@(self + @@H20@@))
+            ok = 1;
+    }
+    return ok;
+}

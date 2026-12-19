@@ -1,0 +1,15 @@
+//@family 0925c668
+//@head -fno-omit-frame-pointer
+void **get@@A@@(char *, int) __asm__("@@'FUN_%08x' % H10@@");
+typedef char *(*vf@@A@@)(void *);
+char *f@@A@@(char *self) __asm__("FUN_@@A@@");
+char *f@@A@@(char *self)
+{
+    char *p = self + @@H1@@;
+    char *r = self + @@H4@@;
+    if (*(int *)p) {
+        void *o = *get@@A@@(p, @@I13@@);
+        r = (*(vf@@A@@ *)(*(char **)o + @@I16@@))(o) + @@I19@@;
+    }
+    return r;
+}

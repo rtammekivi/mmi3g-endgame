@@ -1,0 +1,12 @@
+//@family 080d0f78
+//@head -fcheck-new
+//@syms _Znaj=0x0807e760 _ZdaPv=0x0807e79c
+//@msyms _ZN9E@@A@@C1Ev=0x@@P1[4:]@@ _Z10hbListCopyI9E@@A@@EvPT_PKS1_i=0x@@P2[4:]@@ _ZN7CHBListI9E@@A@@E7reserveEi=0x@@A@@
+//@shared-begin
+#include "CHBList.h"
+//@shared-end
+struct E@@A@@ {
+    E@@A@@();
+    char m_d[@@I14@@];
+};
+template void CHBList<E@@A@@>::reserve(int n);

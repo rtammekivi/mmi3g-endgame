@@ -1,0 +1,56 @@
+//@family 084a47dc
+//@syms _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c
+//@msyms _ZN9M@@A@@C1EP9B@@A@@13CBSSMessageId=0x@@P5[4:]@@ _ZN9T@@A@@C1ERK9X@@A@@=0x@@P8[4:]@@ _ZN9T@@A@@D1Ev=0x@@P11[4:]@@
+//@shared-begin
+#include "CHBTrace.h"
+struct CBSSMessageId {
+    int id;
+    int sub;
+};
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char msg@@A@@[] __asm__("@@P3@@");
+extern const CBSSMessageId id@@A@@ __asm__("@@P4@@");
+extern const char name@@A@@[] __asm__("@@P7@@");
+extern const char arg@@A@@[] __asm__("@@P10@@");
+struct X@@A@@;
+struct T@@A@@ {
+    T@@A@@(const X@@A@@ &a);
+    ~T@@A@@();
+    char m_d[@@-I12-20@@];
+};
+class H@@A@@ {
+public:
+    virtual ~H@@A@@();
+    int check(const char *name, const T@@A@@ *a) __asm__("@@P9@@");
+};
+class B@@A@@;
+class M@@A@@ {
+public:
+    M@@A@@(B@@A@@ *api, CBSSMessageId id);
+private:
+    int m_0[4];
+};
+class B@@A@@ {
+public:
+    int call(const X@@A@@ &a, int b) __asm__("FUN_@@A@@");
+private:
+    H@@A@@ *lookup(const char *name) __asm__("FUN_08f71c00");
+    int send(H@@A@@ *handle, int a, M@@A@@ *msg) __asm__("FUN_08f735c8");
+};
+
+int B@@A@@::call(const X@@A@@ &a, int b)
+{
+    CHBTrace trace(&trace@@A@@);
+    trace.info(msg@@A@@);
+    M@@A@@ msg(this, id@@A@@);
+    H@@A@@ *handle = lookup(name@@A@@);
+    if (handle != 0) {
+        T@@A@@ t(a);
+        if (handle->check(arg@@A@@, &t) == 0) {
+            delete handle;
+            handle = 0;
+        }
+    }
+    return send(handle, b, &msg);
+}

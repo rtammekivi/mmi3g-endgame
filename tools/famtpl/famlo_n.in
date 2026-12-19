@@ -1,0 +1,32 @@
+//@family 082cf2a8
+//@head -fno-omit-frame-pointer
+struct X@@A@@ {
+    int m0;
+    int kind;
+};
+void put@@A@@(void *q, const char *s) __asm__("@@P0@@");
+extern const char s0@@A@@[] __asm__("@@P2@@");
+extern const char s1@@A@@[] __asm__("@@P3@@");
+extern const char s2@@A@@[] __asm__("@@P4@@");
+extern const char s3@@A@@[] __asm__("@@P5@@");
+void other@@A@@(X@@A@@ *p, void *q) __asm__("@@P6@@");
+void f@@A@@(X@@A@@ *p, void *q) __asm__("FUN_@@A@@");
+void f@@A@@(X@@A@@ *p, void *q)
+{
+    switch (p->kind) {
+    case @@-I4@@:
+        put@@A@@(q, s0@@A@@);
+        break;
+    case @@-I4 + 1@@:
+        put@@A@@(q, s1@@A@@);
+        break;
+    case @@-I4 + 2@@:
+        put@@A@@(q, s2@@A@@);
+        break;
+    case @@-I4 + 3@@:
+        put@@A@@(q, s3@@A@@);
+        break;
+    default:
+        other@@A@@(p, q);
+    }
+}

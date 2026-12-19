@@ -1,0 +1,18 @@
+//@family 0933ee0c
+//@head -fno-omit-frame-pointer
+//@shared-begin
+int lockMutex(void *) __asm__("FUN_0804c770");
+int unlockMutex(void *) __asm__("FUN_0804bd28");
+struct MutexGuard {
+    void *m;
+    MutexGuard(void *p) : m(p) { lockMutex(p); }
+    ~MutexGuard() { unlockMutex(m); }
+};
+//@shared-end
+void g@@A@@(char *, int) __asm__("@@[x for x in S if x.startswith('FUN_') and x not in ('FUN_0804c770', 'FUN_0804bd28')][0]@@");
+void f@@A@@(char *self, int a0) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a0)
+{
+    MutexGuard g(self + @@[int(x[-4:], 16) for x in S if x.startswith('0x')][0] if [x for x in S if x.startswith('0x')] else 0x304@@);
+    return g@@A@@(self + 12, a0);
+}
