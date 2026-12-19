@@ -495,3 +495,19 @@ void stepChain(SLogged *self)
         }
     }
 }
+
+extern const CHBTraceInfo traceLogState __asm__("d_09cfe0d4");
+extern const char sLogState[] __asm__("s_0966f34c");
+extern const char sLogKind0[] __asm__("s_0966f328");
+extern const char sLogKind1[] __asm__("s_0966f32c");
+extern const char sLogReady0[] __asm__("s_0966f334");
+extern const char sLogReady1[] __asm__("s_0966f33c");
+extern const char sLogValue0[] __asm__("s_0966f340");
+extern const char sLogValue1[] __asm__("s_0966f348");
+
+void logState(SLogged *self, int kind, const char *msg, int v)
+{
+    CHBTrace trace(&traceLogState);
+    trace.info(sLogState, !kind ? sLogKind0 : sLogKind1, msg, !self->f[9] ? sLogReady0 : sLogReady1,
+               !v ? sLogValue0 : sLogValue1);
+}

@@ -128,6 +128,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `x = y = 18` or literals load them next to the stores (libsse `export_levels.c`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
   A three-case `switch` on an unsigned index (`cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2`, case 0 reached by `bf` with no test) is `unsigned int kind`; a signed one gives `cmp/gt #1; tst` (vguAppend).
+  The same `cmp/eq #1; bt; cmp/gt r1(=1); bf; cmp/eq #2` with no test for 0 at all comes from a `case 0:` that stores
+  what the default already holds (`case 1: m = 2; case 2: m = 1; case 0: m = 0;`); without it GCC tests 1 and 2 only
+  (MMI3GApplication `0x0885b784`).
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
   (ours moves it to r7 or a callee-saved register, which looks like a register swap) means an `unsigned` operand
@@ -384,6 +387,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A constant stored to a fresh frame slot right before each call, its address passed**: a `const int &` parameter
   bound to a literal (`vt(obj, a, b, 0)`); each call gets its own slot. A local `int r = 0;` passed as `&r` stores
   it earlier, ahead of the argument loads (MMI3GApplication `0x088412dc`).
+  The slot is written after the `vt` load only when the call names the slot directly (`sink->vtRef[24](sink, 0)`
+  through a union member typed for `const int &`); an inline `send(const int &v)` helper binds it before (`0x08846c8c`).
 - **`xor #1; and #1; tst; bf` on a shifted bit**: `!isClear(i)` through an inline `bool isClear() { return !((d[i >> 3]
   >> (i & 7)) & 1); }`; testing the bit in place gives `and #1; tst; bt`. The bound before it, `cmp/hi rIdx,rLim; bf`,
   is `lim > idx` (`idx < lim` gives `cmp/hs; bt`) (MMI3GApplication car bit dispatchers, `0x088632e8`).

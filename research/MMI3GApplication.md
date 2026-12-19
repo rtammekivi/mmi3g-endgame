@@ -2488,6 +2488,22 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   trace.info(s, st.level, st.mode, activeName(this, st.active))`): the firmware allocates the stack slot before
   `activeName` and loads `level`/`mode` after it. Inline, ours loads `mode` into r8 before the call; with the name in a
   local the `add #-4,r15` lands after the call.
+- Parked: `0884c67c` (`obj = resolve(m20); SAuxState st(m16->state)` (copy ctor `09144720`); `handleSeatBit(this,
+  &m36, propByte(obj + 0x1f0))`; `st.front = dispatchSeatBit(this, &m36, 39, propBits(obj + 0x1ac), (uchar)propByte(..))`,
+  `st.rear = 0`, `st.left` the same with 40, `st.right = 0`; `trace.info(s, name(front), name(rear), name(left),
+  name(right))`; `m16->vt[34](m16, st)`): the firmware keeps `&m36` in r12 and evaluates `propBits` before the stack
+  argument; ours spills `&m36` to the frame. Inline arguments and `bits`/name locals both stay 30+ lines apart.
+- Parked: `0884c34c` (sibling of `0884c67c`: `if (m32 == 1 && m16) { SWinState st(m16->state)` (copy ctor `091445c0`);
+  four `dispatchSeatBit(this, &m37, 24/26/25/29, propBits(obj + 0x1ac), (uchar)propByte(obj + 0x1f0))` into `st.a..d`;
+  four `trace.info(s, name(st.x))`; `m16->vt[26](m16, st)`): with `bits` and `e` locals only register numbers differ
+  (the firmware has `this` r13, `&m37` r12, `propBits` r11; ours r12, r11, r10). A `which` local is further off.
+- Parked: `08846f28` (`if (link->m28 == 0x80000001) { info = m128; if (info->kind(0x94) == 3 && info->error(0xa0) == 0)
+  { if (key(long long, 0x98) == 0x100002) { d_09a3badc = value(0xa4) != 0; d_09a3bae0 |= 1; } else if (key == 0x100006)
+  { d_09a3bad8 = value; d_09a3bae0 |= 2; } if (d_09a3bae0 == 3) { if (m76) 08844a7c(this, 0); if (m72) 08846c8c(this, 0);
+  if (m64) 08842e4c(this, 0); } } 08719618(m128, this + 36); if (!d_09a3bab9) { if (m128) { 087196d0(m128, 3, 0x100006, 0);
+  ...0x100002...; trace.info(s); } d_09a3bab9 = 1; } }`): the firmware loads all five fields up front through
+  `mov.w 0x94`/`0xa0`/`0xa4` index registers and `info + 0x98` for the key, and ands two `movt`s without `extu.b`; ours
+  addresses them from `info + 124`. Field locals and a `long long` key leave 14 lines apart.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

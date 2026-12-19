@@ -352,3 +352,83 @@ void routeClima(SClimaRouter *self, const SCarMsg *msg, int data)
         }
     }
 }
+
+struct SCodeSink {
+    void (**vt)(SCodeSink *, const int &);
+};
+
+struct SCodeFan {
+    char pad[0x250];
+    SCodeSink *first;
+    SCodeSink *second;
+};
+
+extern const CHBTraceInfo traceCodeFan __asm__("d_09cfe398");
+extern const char sCodeFan[] __asm__("s_09672108");
+const char *codeName(int code) __asm__("FUN_08865068");
+void fanCode(SCodeFan *self, const int &code) __asm__("FUN_0885d284");
+
+void fanCode(SCodeFan *self, const int &code)
+{
+    CHBTrace trace(&traceCodeFan);
+    trace.info(sCodeFan, codeName(code));
+    self->first->vt[16](self->first, code);
+    self->second->vt[16](self->second, code);
+}
+
+struct SNamedEntry {
+    char name[4];
+    int value[3];
+};
+
+struct SNamedTarget {
+    void (**vt)(SNamedTarget *, const int *);
+};
+
+extern const unsigned char namedCount __asm__("s_09674970");
+extern SNamedEntry namedTable[] __asm__("d_09cfe6e8");
+int sameName(const char *a, const char *b) __asm__("FUN_0806d7e8");
+void selectNamed(SNamedTarget *self, const char *name) __asm__("FUN_0885f240");
+
+void selectNamed(SNamedTarget *self, const char *name)
+{
+    for (unsigned char i = 0; i < namedCount; i++) {
+        if (sameName(name, namedTable[i].name)) {
+            self->vt[11](self, namedTable[i].value);
+            return;
+        }
+    }
+    self->vt[11](self, namedTable[0].value);
+}
+
+struct SFlags4 {
+    int a;
+    int b;
+    int c;
+    int d;
+};
+
+struct SFlags4Sink {
+    void (**vt)(SFlags4Sink *, const SFlags4 &);
+};
+
+struct SFlags4Fan {
+    char pad[0x2c8];
+    SFlags4Sink *first;
+    SFlags4Sink *second;
+};
+
+extern const CHBTraceInfo traceFlags4Fan __asm__("d_09cfdc78");
+extern const char sFlags4Fan[] __asm__("s_0966b3c4");
+extern const char *sTrueName __asm__("d_09a3baec");
+extern const char *sFalseName __asm__("d_09a3baf0");
+void fanFlags4(SFlags4Fan *self, const SFlags4 &f) __asm__("FUN_0884e998");
+
+void fanFlags4(SFlags4Fan *self, const SFlags4 &f)
+{
+    CHBTrace trace(&traceFlags4Fan);
+    trace.info(sFlags4Fan, !f.a ? sFalseName : sTrueName, !f.b ? sFalseName : sTrueName, !f.c ? sFalseName : sTrueName,
+               !f.d ? sFalseName : sTrueName);
+    self->first->vt[19](self->first, f);
+    self->second->vt[19](self->second, f);
+}
