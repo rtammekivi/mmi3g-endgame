@@ -27,9 +27,15 @@ real hardware and is the reference for what each step should print.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
-- PCI devices as on the car: FPGA in slot 0, the NV18 graphics chip (10DE:0187: 16 MB registers, 128 MB VRAM)
-  in 1, the Philips USB host (two OHCI, one EHCI) in 2, the DM642 DSP (104C:9065) in 4. The graphics chip and the
-  DSP are register stores for now that log their accesses under `-d unimp`.
+- PCI devices as on the car: FPGA in slot 0, the NV18 graphics chip (10DE:0187: 16 MB registers, 128 MB VRAM
+  prefetchable) in 1, the Philips ISP1561 USB host (two OHCI 1131:1561, one EHCI 1131:1562: QEMU's controllers
+  with the car's IDs; their BARs are QEMU's sizes, 256 bytes and 4 KB, the other way round from the car) in 2, the
+  DM642 DSP (104C:9065) in 4, a register store that logs its accesses under `-d unimp`.
+- NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
+  PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (32 MB, a guess), the VGA sequencer, graphics
+  and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
+  Everything else keeps what is written and logs under `-d unimp`. That is enough for devg-NVMiniRM, GPIOSet and
+  devg-NVTS; NVRM waits out 200000 polls of an idle PFIFO.
 - FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
@@ -116,8 +122,11 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
 - The display chain that MMI3GApplication waits for: devg-NVMiniRM, GPIOSet, io-media-nvidia, io-display,
   layermanager, dev-videoctrl.
-- The NV18's registers for NVMiniRM (GPIOSet fails with `Unable to create client` while PMC_BOOT_0 reads 0), the
-  DSP's for NVLOADER, USB devices.
+- io-media-nvidia registers `/dev/io-media` but never answers on it: its init waits on the NVIDIA chip's media DSP
+  (`/dev/nvdsprm0`), which runs `NvDspCodecs.elf` (`.nvidia.dspcode`, not SH code). Without it the display chain
+  (io-display, layermanager, dev-videoctrl, MMI3GApplication) and so the Java HMI's DSIStartup/DSIPersistence
+  never come up.
+- The DM642's registers for NVLOADER, USB devices.
 - CPG: the car reports 792 MHz, the emulator 594 MHz.
 - Then the display (a devg driver of our own on a QEMU framebuffer, libffb drawing), keys through the IOC model, and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.

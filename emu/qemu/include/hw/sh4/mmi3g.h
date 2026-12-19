@@ -6,6 +6,9 @@
 
 #define TYPE_MMI3G_FPGA "mmi3g-fpga"
 #define TYPE_MMI3G_PCI_STUB "mmi3g-pci-stub"
+#define TYPE_MMI3G_NV18 "mmi3g-nv18"
+#define TYPE_MMI3G_OHCI "isp1561-ohci"
+#define TYPE_MMI3G_EHCI "isp1561-ehci"
 
 typedef struct MMI3GIOC MMI3GIOC;
 
