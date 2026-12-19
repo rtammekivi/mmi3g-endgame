@@ -1,0 +1,14 @@
+//@family 08231e8c
+//@head -fno-omit-frame-pointer
+struct Y@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(I15 // 4))@@
+    virtual int test(char *p, int v);
+};
+int f@@A@@(char *p, Y@@A@@ *q) __asm__("FUN_@@A@@");
+int f@@A@@(char *p, Y@@A@@ *q)
+{
+    int r = 0;
+    if (*(int *)(p + @@I4@@) && *(int *)(p + @@I10@@) && q->test(p, *(int *)(p + @@I10@@)))
+        r = 1;
+    return r;
+}

@@ -1,0 +1,8 @@
+//@family 08e5a660
+//@head -fno-omit-frame-pointer
+typedef int (*vf@@A@@)(void *);
+bool f@@A@@(void *o) __asm__("FUN_@@A@@");
+bool f@@A@@(void *o)
+{
+    return (*(vf@@A@@ *)(*(char **)o + @@I3@@))(o) != 0;
+}

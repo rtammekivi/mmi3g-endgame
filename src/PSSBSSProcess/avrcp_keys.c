@@ -59,6 +59,8 @@ void *avrcp_keyTake(void *conn, int ev)
     if (command >= 0) {
         key = tab[i].key[command];
         tab[i].key[command] = 0;
+        if (key == 0)
+            a2dp_dbg_conn("avrcpkey none", ev, 0, 0);
     }
     if (ev == 5 || ev == 49)
         for (k = 0; k < COMMANDS; k++)

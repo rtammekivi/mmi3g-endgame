@@ -1,0 +1,9 @@
+//@family 09275af8
+//@head -fno-omit-frame-pointer
+void g@@A@@(char *) __asm__("@@'FUN_%08x' % H3@@");
+bool f@@A@@(char *self) __asm__("FUN_@@A@@");
+bool f@@A@@(char *self)
+{
+    g@@A@@(self);
+    return *(int *)(self + @@I7@@) != 0;
+}

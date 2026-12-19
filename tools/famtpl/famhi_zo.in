@@ -1,0 +1,22 @@
+//@family 08e0ce68
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9X@@A@@D0Ev=0x@@A@@ _ZN9A@@A@@D2Ev=0x@@P5[4:]@@ _ZN9M@@A@@D1Ev=0x@@P4[4:]@@ _ZTV9X@@A@@=0x@@'%08x' % (int(P2[2:], 16) - 8)@@ _ZdlPv=0x0807e414
+struct M@@A@@ { int v; ~M@@A@@(); };
+struct A@@A@@ {
+    virtual ~A@@A@@();
+@@"".join("    virtual void p%d();\n" % k for k in range((int(P3[2:], 16) - int(P2[2:], 16) - 8) // 4 - 3))@@    char a[@@H6 - 4@@];
+};
+struct B@@A@@ { virtual void b(); };
+struct X@@A@@ : A@@A@@, B@@A@@ {
+    char p0[@@H19 - H6 - 4@@];
+    M@@A@@ m1;
+    char p1[@@H15 - H19 - 4@@];
+    M@@A@@ m2;
+    char p2[@@H12 - H15 - 4@@];
+    M@@A@@ m3;
+    virtual void key();
+    virtual ~X@@A@@();
+};
+X@@A@@::~X@@A@@()
+{
+}

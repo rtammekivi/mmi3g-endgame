@@ -1,0 +1,23 @@
+//@family 08fbfa90
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9O@@A@@C1Ei=0x@@P5[4:]@@ _Znwj=0x0807e738
+//@shared-begin
+#include "CHBTrace.h"
+void *operator new(unsigned int) throw();
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char e1@@A@@[] __asm__("@@P3@@");
+extern const char e2@@A@@[] __asm__("@@P6@@");
+struct O@@A@@ { char b[@@I18@@]; O@@A@@(int); };
+typedef int (*vf@@A@@)(void *, O@@A@@ *);
+void f@@A@@(void *self, void *p, int x) __asm__("FUN_@@A@@");
+void f@@A@@(void *self, void *p, int x)
+{
+    CHBTrace trace(&trace@@A@@);
+    if (p) {
+        if (!x)
+            trace.error(e1@@A@@);
+        else if (((vf@@A@@ *)(*(char **)p + @@I29@@))[@@I36@@ / 4](p, new O@@A@@(x)) != 1)
+            trace.error(e2@@A@@);
+    }
+}

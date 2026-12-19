@@ -118,7 +118,7 @@ def main():
     if os.environ.get("KEEPALL"):
         open(out, "w").write(headfor(head, msyms_by, good) + "\n".join(good[a] for a in sorted(good)))
         return
-    tmp = "out/to_try.cc"
+    tmp = os.environ.get("GEN_TMP", "out/to_try.cc")
     for rnd in range(3):
         if not good:
             break

@@ -1,0 +1,28 @@
+//@family 08d40bf8
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+extern char g1@@A@@[] __asm__("@@'d_' + P1[2:]@@");
+extern char g2@@A@@[] __asm__("@@'d_' + P3[2:]@@");
+extern char g3@@A@@[] __asm__("@@'d_' + P10[2:]@@");
+extern const char m1@@A@@[] __asm__("@@'s_' + P9[2:] if P9.startswith('0x') else P9.replace('d_', 's_')@@");
+extern const char m2@@A@@[] __asm__("@@P11.replace('d_', 's_')@@");
+void get@@A@@(void *, void *, CHBString *) __asm__("@@P2@@");
+void put@@A@@(void *, void *, const CHBString &) __asm__("@@P6@@");
+void *find@@A@@(const char *) __asm__("@@P5@@");
+void use@@A@@(void *) __asm__("@@P8@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    CHBString s;
+    get@@A@@(g1@@A@@, g2@@A@@, &s);
+    void *r = find@@A@@(s.c_str());
+    if (r) {
+        use@@A@@(r);
+        put@@A@@(g1@@A@@, g3@@A@@, CHBString(m1@@A@@));
+    } else
+        put@@A@@(g1@@A@@, g3@@A@@, CHBString(m2@@A@@));
+    return 0;
+}

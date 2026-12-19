@@ -1,0 +1,30 @@
+//@family 08c694a4
+//@head -fno-omit-frame-pointer
+//@shared-begin
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+//@shared-end
+struct Y@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range((I35 + I36) // 4))@@
+    virtual int test(int c);
+};
+extern const char file@@A@@[] __asm__("@@P4@@");
+char *get@@A@@() __asm__("@@P1@@");
+Y@@A@@ *find@@A@@(char *p, int k) __asm__("@@P2@@");
+void flag@@A@@(char *p, int v) __asm__("@@P5@@");
+int run@@A@@(int a, int b, Y@@A@@ *y) __asm__("@@P6@@");
+int f@@A@@(int a, int b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(int a, int b, int c)
+{
+    int res = 0;
+    char *x = get@@A@@();
+    if (x) {
+        Y@@A@@ *y = find@@A@@(x + @@I20@@, @@I22@@);
+        if (!y)
+            hbAssertFailed(@@H27@@, file@@A@@);
+        else if (y->test(c)) {
+            flag@@A@@(x + @@H42@@, @@I46@@);
+            res = run@@A@@(a, b, y);
+        }
+    }
+    return res;
+}

@@ -1,0 +1,15 @@
+//@family 08d98d48
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+//@msyms _ZdaPv=0x0807e79c
+struct E@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(I21 // 4))@@    virtual ~E@@A@@();
+    char x[@@I12 - 4@@];
+};
+void g@@A@@(char *) __asm__("@@P1@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    delete[] *(E@@A@@ **)(self + @@I5@@);
+    *(E@@A@@ **)(self + @@I5@@) = 0;
+    g@@A@@(self + @@I34@@);
+}

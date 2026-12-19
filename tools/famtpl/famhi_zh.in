@@ -1,0 +1,21 @@
+//@family 092fc010
+//@head -fno-omit-frame-pointer
+int lt@@A@@(const char *, const char *) __asm__("@@P0@@");
+int f@@A@@(const char *b, int n, const char *key) __asm__("FUN_@@A@@");
+int f@@A@@(const char *b, int n, const char *key)
+{
+    int lo = 0;
+    while (n > 0) {
+        int half = n / 2;
+        int m = half;
+        const char *mid = b + (lo + half) * @@I23@@;
+        if (!lt@@A@@(mid, key) && lt@@A@@(key, mid)) {
+            m = half + 1;
+            n -= m;
+            lo += m;
+            m = n;
+        }
+        n = m;
+    }
+    return lo;
+}

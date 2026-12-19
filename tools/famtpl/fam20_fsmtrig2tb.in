@@ -1,0 +1,55 @@
+//@family 08401980
+//@syms _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN15CHBFormatStringC1EPKcz=0x0806dd60 _ZN15CHBFormatStringD1Ev=0x0806da00
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+void hbErrorMsg(int line, const char *file, const char *msg) __asm__("FUN_0807eebc");
+//@shared-end
+extern const CHBTraceInfo tr@@A@@ __asm__("@@P1@@");
+extern const char *const names@@A@@[] __asm__("@@P18@@");
+extern const char s0@@A@@[] __asm__("@@P4@@");
+extern const char s1@@A@@[] __asm__("@@P5@@");
+extern const char file@@A@@[] __asm__("@@P7@@");
+extern const char f0@@A@@[] __asm__("@@P10@@");
+extern const char f1@@A@@[] __asm__("@@P11@@");
+extern const char f2@@A@@[] __asm__("@@P9@@");
+extern const char u@@A@@[] __asm__("@@P19@@");
+class F@@A@@ {
+public:
+    void trigger() __asm__("FUN_@@A@@");
+    int isInState(int s) __asm__("@@P15@@");
+    void transition(int p, int f, int t) __asm__("@@P16@@");
+    char m_pad[@@64+I22@@];
+    int m_state;
+    int m_inAction;
+};
+void F@@A@@::trigger()
+{
+    CHBTrace trace(&tr@@A@@);
+    trace.info(s0@@A@@, s1@@A@@);
+    if (m_state == @@I23@@) {
+        hbAssertFailed(@@H26@@, file@@A@@);
+    } else if (m_inAction) {
+        CHBFormatString msg(f0@@A@@, f1@@A@@, f2@@A@@);
+        hbErrorMsg(@@H48@@, file@@A@@, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (isInState(@@I60@@)) {
+                transition(@@I67@@, @@I68@@, @@I70@@);
+            } else if (isInState(@@I74@@)) {
+                transition(@@I79@@, @@I80@@, @@I82@@);
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(u@@A@@, names@@A@@[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}
