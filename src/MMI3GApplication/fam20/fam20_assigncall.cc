@@ -22,28 +22,6 @@ S0834c48c &S0834c48c::operator=(const S0834c48c &o)
     return *this;
 }
 
-struct A0851ab04 {
-    char m[72];
-    A0851ab04 &operator=(const A0851ab04 &) __asm__("FUN_08c7b90c");
-};
-struct E0851ab04 {
-    char m[12];
-    E0851ab04 &operator=(const E0851ab04 &) __asm__("FUN_0807d6b4");
-};
-struct S0851ab04 {
-    A0851ab04 a;
-    E0851ab04 e;
-    S0851ab04 &operator=(const S0851ab04 &o) __asm__("FUN_0851ab04");
-};
-S0851ab04 &S0851ab04::operator=(const S0851ab04 &o)
-{
-    if (this != &o) {
-        a = o.a;
-        e = o.e;
-    }
-    return *this;
-}
-
 struct A0868b7f0 {
     char m[4];
     A0868b7f0 &operator=(const A0868b7f0 &) __asm__("FUN_080641d0");

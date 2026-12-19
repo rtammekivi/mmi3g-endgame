@@ -2926,15 +2926,12 @@ split src/MMI3GApplication/fam19/fam19_dm.cc
 split src/MMI3GApplication/fam19/fam19_dn.cc
 split src/MMI3GApplication/fam20/fam20_fam19_aa.cc
 split src/MMI3GApplication/fam20/fam20_fam19_ak.cc
-split src/MMI3GApplication/fam20/fam20_fam19_f.cc
 split src/MMI3GApplication/fam20/fam20_fam19_t.cc
-split src/MMI3GApplication/fam20/fam20_fam2_c.cc
 split src/MMI3GApplication/fam20/fam20_fam2_g.cc
 split src/MMI3GApplication/fam20/fam20_fam2_h.cc
 split src/MMI3GApplication/fam20/fam20_fam2_i.cc
 split src/MMI3GApplication/fam20/fam20_fam2_u.cc
 split src/MMI3GApplication/fam20/fam20_fam4_au.cc
-split src/MMI3GApplication/fam20/fam20_twin_leaf_calls.cc
 split src/MMI3GApplication/fam20/fam20_twin_leaf_hand2_h2_p.cc
 split src/MMI3GApplication/fam20/fam20_assigncall.cc
 split src/MMI3GApplication/fam20/fam20_copymembers.cc

@@ -24,17 +24,6 @@ void f0808a2fc(void *self, const short *p1, const int *p2)
     post0808a2fc(self, m);
 }
 
-char *create0808a344(void *self, int kind) __asm__("FUN_0808a0d4");
-void post0808a344(void *self, char *m) __asm__("FUN_08093164");
-void f0808a344(void *self, const char *p1) __asm__("FUN_0808a344");
-void f0808a344(void *self, const char *p1)
-{
-    char *m = create0808a344(self, 8);
-    char *q = m + 56;
-    *(char *)(q + 68) = *p1;
-    post0808a344(self, m);
-}
-
 char *create0808a37c(void *self, int kind) __asm__("FUN_0808a0d4");
 void post0808a37c(void *self, char *m) __asm__("FUN_08093164");
 void f0808a37c(void *self, const short *p1, const short *p2) __asm__("FUN_0808a37c");
