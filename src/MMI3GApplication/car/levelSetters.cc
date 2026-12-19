@@ -900,3 +900,288 @@ void syncChime(SChimeOwner *self)
     if (chimeMode && self->active)
         self->sink->setChime(chimeMode);
 }
+
+class SParkAidSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void setParkingMode(const int &mode);
+    virtual void setFront(unsigned char v);
+    virtual void setRear(unsigned char v);
+    virtual void setVolumeFront(unsigned char v);
+    virtual void setVolumeRear(unsigned char v);
+    virtual void setTone(int v);
+
+    char pad[0x8c - 4];
+    int front;
+    int rear;
+    int volumeFront;
+    int volumeRear;
+    int frontTone;
+    char pad2[0xc4 - 0xa0];
+    int rearTone;
+};
+
+struct SParkAidOwner {
+    int pad[4];
+    SParkAidSink *sink;
+    int pad2;
+    int handle;
+    int pad3;
+    int received;
+};
+
+extern const CHBTraceInfo traceParkAid __asm__("d_09cfed60");
+extern const char sParkAidMode[] __asm__("s_096794b0");
+extern const char sParkAidDebug[] __asm__("s_09679524");
+int isParkAidOn(SParkAidOwner *self) __asm__("FUN_0886cc10");
+int isParkAidIdle(SParkAidOwner *self) __asm__("FUN_0886ccb8");
+int restoreParkAid(SParkAidOwner *self) __asm__("FUN_0886cd78");
+const char *frontToneName(int v) __asm__("FUN_0887220c");
+const char *rearToneName(int v) __asm__("FUN_088721b4");
+void processStatusEinParkHilfe(SParkAidOwner *self, int error) __asm__("FUN_0886d478");
+
+void processStatusEinParkHilfe(SParkAidOwner *self, int error)
+{
+    CHBTrace trace(&traceParkAid);
+    if (error == 0) {
+        self->received = 1;
+        if (self->sink) {
+            char *obj = (char *)resolveLevelLight(self->handle);
+            unsigned char front = propByte(obj + 0x1c0);
+            self->sink->setFront(front);
+            unsigned char rear = propByte(obj + 0x1a8);
+            self->sink->setRear(rear);
+            unsigned char volumeFront = propByte(obj + 0x1f0);
+            self->sink->setVolumeFront(volumeFront);
+            unsigned char volumeRear = propByte(obj + 0x1d8);
+            self->sink->setVolumeRear(volumeRear);
+            if (isParkAidOn(self) && !isParkAidIdle(self)) {
+                int mode = 0;
+                switch (propByte(obj + 0x208)) {
+                case 1:
+                    mode = 1;
+                    break;
+                case 2:
+                    mode = 2;
+                    break;
+                case 3:
+                    mode = 3;
+                    break;
+                }
+                int tone = propValue(obj + 0x220);
+                self->sink->setTone(tone);
+                trace.info(sParkAidMode, mode);
+                if (mode == 3) {
+                    restoreParkAid(self);
+                    setLevelPreset(resolveLevelLight(self->handle), 2);
+                    commitLevelLight(resolveLevelLight(self->handle), 0);
+                }
+                self->sink->setParkingMode(mode);
+            }
+            if (trace.isEnabled(64)) {
+                const int &a = self->sink->front;
+                const int &b = self->sink->rear;
+                const int &c = self->sink->volumeFront;
+                const int &d = self->sink->volumeRear;
+                const int &t = self->sink->frontTone;
+                const char *ft = frontToneName(t);
+                const char *rt = rearToneName(self->sink->rearTone);
+                trace.debug(sParkAidDebug, a, b, c, d, ft, rt);
+            }
+        }
+    }
+}
+
+class SSoundInfoBase {
+public:
+    virtual void b0();
+    char pad[16];
+};
+
+class SBlowerSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void setBlowerActive(int on);
+    virtual void setApsActive(int on);
+};
+
+struct SSoundInfoLink {
+    int pad[5];
+    int handle;
+    int pad2[5];
+    int received;
+};
+
+struct SSoundInfoOwner : SSoundInfoBase, SBlowerSink {
+    char pad[0x1fc - 24];
+    SSoundInfoLink link;
+};
+
+extern const CHBTraceInfo traceSoundInfo __asm__("d_09cff090");
+extern const char sSoundInfoValid[] __asm__("s_0967c854");
+extern const char sMotorRevOn[] __asm__("s_0967c88c");
+extern const char sMotorRevOff[] __asm__("s_0967c8ac");
+extern const char sMotorRevDebug[] __asm__("s_0967c8d0");
+extern const char sApsActive[] __asm__("s_0967c910");
+extern const char sApsInactive[] __asm__("s_0967c928");
+extern unsigned short lastMotorRev __asm__("d_09a3bb74");
+extern unsigned short motorRevActive __asm__("d_09a3bb76");
+char *resolveSoundInfo(int handle) __asm__("FUN_091f7a3a");
+int propWord(const void *element) __asm__("FUN_0809d2a8");
+void processStatusSoundInfo(SSoundInfoOwner *self, int error) __asm__("FUN_08872d24");
+
+void processStatusSoundInfo(SSoundInfoOwner *self, int error)
+{
+    CHBTrace trace(&traceSoundInfo);
+    if (error == 0) {
+        trace.info(sSoundInfoValid);
+        self->link.received = 1;
+        if ((unsigned short)propWord(resolveSoundInfo(self->link.handle) + 0x1c0) != lastMotorRev) {
+            unsigned short rev = propWord(resolveSoundInfo(self->link.handle) + 0x1c0);
+            if (rev) {
+                motorRevActive = 1;
+                self->setBlowerActive(1);
+                if (trace.isEnabled(64))
+                    trace.debug(sMotorRevOn, (unsigned short)propWord(resolveSoundInfo(self->link.handle) + 0x1c0));
+            } else {
+                motorRevActive = rev;
+                self->setBlowerActive(0);
+                if (trace.isEnabled(64))
+                    trace.debug(sMotorRevOff, (unsigned short)propWord(resolveSoundInfo(self->link.handle) + 0x1c0));
+            }
+            lastMotorRev = propWord(resolveSoundInfo(self->link.handle) + 0x1c0);
+        }
+        if (trace.isEnabled(64)) {
+            int rev = (unsigned short)propWord(resolveSoundInfo(self->link.handle) + 0x1c0);
+            unsigned char blower = propByte(resolveSoundInfo(self->link.handle) + 0x1a8);
+            int back = propByte(resolveSoundInfo(self->link.handle) + 0x1f0);
+            int front = propByte(resolveSoundInfo(self->link.handle) + 0x1d8);
+            trace.debug(sMotorRevDebug, rev, blower, back, front);
+        }
+        if (propByte(resolveSoundInfo(self->link.handle) + 0x1d8) == 2
+            || propByte(resolveSoundInfo(self->link.handle) + 0x1f0) == 2) {
+            trace.info(sApsActive);
+            self->setApsActive(1);
+        } else {
+            trace.info(sApsInactive);
+            self->setApsActive(0);
+        }
+    }
+}
+
+struct SRvcListener {
+    struct VT {
+        void *pad[17];
+        void (*setRvc)(SRvcListener *self, const int &state);
+        void *pad2[16];
+        void (*setRvcOff)(SRvcListener *self, const int &state);
+    } *vt;
+    char pad[108 - 4];
+    SLevelPushSub sub;
+};
+
+struct SRvcOwner {
+    int pad[4];
+    SRvcListener *listener;
+    int enabled;
+    int handle;
+    int handle2;
+    int connected;
+    int ready;
+    int active;
+    SLevelLight *peer;
+    char pad2;
+    unsigned char dark;
+};
+
+extern const CHBTraceInfo traceRvc __asm__("d_09cfee74");
+extern const char sRvcBap[] __asm__("s_0967ab10");
+extern const char sRvcStandalone[] __asm__("s_0967ab68");
+extern const char sRvcWait[] __asm__("s_0967abc8");
+extern const char sRvcOff[] __asm__("s_0967ac24");
+extern const char sRvcInvalid[] __asm__("s_0967ac64");
+extern unsigned char rvcFlags __asm__("d_09a3bb5c");
+extern int rvcState __asm__("d_09a3bb68");
+int resolveRvc(int handle) __asm__("FUN_091e44de");
+int isRvcReady(SRvcOwner *self) __asm__("FUN_0886ead4");
+int isRvcFree(SRvcOwner *self) __asm__("FUN_0886eea0");
+void syncRvcDim(SRvcOwner *self) __asm__("FUN_0886f854");
+void playRvcChime(SRvcOwner *self, const unsigned char &v) __asm__("FUN_0886f54c");
+void notifyRvc(SRvcListener *listener, int id) __asm__("FUN_0915d290");
+void handleRvcRequestForBapOps(SRvcOwner *self) __asm__("FUN_08870acc");
+
+void handleRvcRequestForBapOps(SRvcOwner *self)
+{
+    CHBTrace trace(&traceRvc);
+    trace.info(sRvcBap);
+    char *obj = (char *)resolveRvc(self->handle);
+    if (!self->ready)
+        return;
+    if (propByte(obj + 0x2c8) == 1) {
+        rvcFlags |= 1;
+        if (((rvcFlags >> 1) & 1) || !isRvcReady(self) || isRvcFree(self)) {
+            if ((rvcFlags >> 1) & 1) {
+                if (rvcState == 0) {
+                    rvcState = 2;
+                    self->listener->vt->setRvc(self->listener, rvcState);
+                    syncRvcDim(self);
+                }
+            } else {
+                trace.info(sRvcStandalone);
+                SLevelPushSub &sub = self->listener->sub;
+                pushLevel((SLevelPush *)self, 0);
+                if (!isRvcReady(self)) {
+                    sub.a = 0;
+                    sub.d = 0;
+                    sub.c = 0;
+                    sub.b = 0;
+                }
+                sub.mode = self->dark == 0 ? 2 : 1;
+                notifyRvc(self->listener, 0xc0000000);
+                if ((unsigned char)propByte((char *)resolveLevelIdleB(self->handle) + 0x1a8)) {
+                    rvcState = 2;
+                    self->listener->vt->setRvc(self->listener, rvcState);
+                    syncRvcDim(self);
+                } else if (!isRvcReady(self) || isRvcFree(self)) {
+                    unsigned char v = 4;
+                    playRvcChime(self, v);
+                }
+            }
+        } else {
+            trace.info(sRvcWait);
+        }
+    } else {
+        int v = propByte(obj + 0x2c8);
+        if (v == 0) {
+            if (!isRvcReady(self) || isRvcFree(self)) {
+                trace.info(sRvcOff);
+                self->listener->vt->setRvcOff(self->listener, rvcState);
+                rvcState = v;
+                self->listener->vt->setRvc(self->listener, rvcState);
+                syncRvcDim(self);
+                self->active = v;
+            }
+            rvcFlags &= ~1;
+        } else if (trace.isEnabled(64)) {
+            trace.debug(sRvcInvalid, propByte(obj + 0x2c8));
+        }
+    }
+}

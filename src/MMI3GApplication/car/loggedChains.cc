@@ -567,3 +567,59 @@ void stepSeatPosition(SLogged *self)
         }
     }
 }
+
+extern const CHBTraceInfo traceSeatStart __asm__("d_09cfdee8");
+void startSeatPosition(SLogged *self, const unsigned &mode) __asm__("FUN_0884fb54");
+
+void startSeatPosition(SLogged *self, const unsigned &mode)
+{
+    CHBTrace trace(&traceSeatStart);
+    if (self->f[9] == 1 && self->f[28] == 1) {
+        int obj = resolveSeatPos(self->f[15]);
+        setSeatPosA(obj, propByte((char *)obj + 0x1a8));
+        setSeatPosB(obj, propByte((char *)obj + 0x1c0));
+        seatPosMode = mode;
+        switch (mode) {
+        case 1:
+            setSeatPos1(obj, propValue((char *)obj + 0x1d8));
+            setSeatPos2(obj, propValue((char *)obj + 0x1ec));
+            setSeatPos3(obj, 1);
+            armChainTimer(self, 100);
+            chainPhase = 0;
+            seatPosTime = seatPosTicks();
+            commitState(obj, 0);
+            seatPosTime = seatPosTicks();
+            break;
+        case 2:
+            setSeatPos1(obj, propValue((char *)obj + 0x1d8));
+            setSeatPos2(obj, 1);
+            setSeatPos3(obj, propValue((char *)obj + 0x1ec));
+            commitState(obj, 0);
+            armChainTimer(self, 100);
+            chainPhase = 0;
+            seatPosTime = seatPosTicks();
+            break;
+        case 3:
+            setSeatPos1(obj, 1);
+            setSeatPos2(obj, propValue((char *)obj + 0x1ec));
+            setSeatPos3(obj, propValue((char *)obj + 0x200));
+            commitState(obj, 0);
+            armChainTimer(self, 100);
+            chainPhase = 0;
+            seatPosTime = seatPosTicks();
+            break;
+        case 0:
+            if ((unsigned)(seatPosTicks() - seatPosTime) <= 49) {
+                finishChain(self);
+                armChainTimer(self, 50);
+            } else {
+                finishChain(self);
+                setSeatPos1(obj, 0);
+                setSeatPos2(obj, 0);
+                setSeatPos3(obj, 0);
+                commitState(obj, 0);
+            }
+            break;
+        }
+    }
+}

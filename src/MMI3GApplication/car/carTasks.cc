@@ -509,6 +509,7 @@ class CCarArgList {
 public:
     CCarArgList(int capacity);
     ~CCarArgList();
+    void append(const CHBString &s) __asm__("FUN_08064d54");
     int m[3];
     CHBString m_default;
 };
@@ -526,17 +527,42 @@ struct SQueryLink {
     CCarQueryService *service;
 };
 
-struct SQueryOwner {
-    char pad[0x168];
+class SAdbStateSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void setAdbState(const int &state);
+};
+
+class SQueryOwnerBase {
+public:
+    virtual void b0();
+    char pad[16];
+};
+
+struct SQueryOwner : SQueryOwnerBase, SAdbStateSink {
+    char pad[0x168 - 24];
     char name[0x17c - 0x168];
     SQueryLink link;
     char pad2[0x208 - 0x17c - sizeof(SQueryLink)];
     SPendingList pending;
     int busy;
-    char pad4[0x4fc - 0x220];
+    int countQuery;
+    char pad4[0x4fc - 0x224];
     SLimit limit;
+    char pad5[0x560 - 0x500];
+    int verbose;
+    char pad6[0x570 - 0x564];
+    char queue[4];
 
     void runQuery() __asm__("FUN_0887ea98");
+    void onAdbState(const int &state, const int &kind) __asm__("FUN_0887f888");
 };
 
 extern const char sQueryWhat[] __asm__("s_096815f4");
@@ -596,4 +622,46 @@ void syncKey(void *self, CCarKeySrc *src)
     lookupKey(carKeyDir(), keyRecNameB(&rec), &value, &a, &b);
     setKeyRecValueB(&rec, value);
     storeKeyRec(src, &rec);
+}
+
+extern const CHBTraceInfo traceAdbState __asm__("d_09cff450");
+extern const char sAdbStateDebug[] __asm__("s_09681600");
+extern const char sAdbTable[] __asm__("s_09681620");
+extern const char sAdbCount[] __asm__("s_0968162c");
+extern const char sAdbStateHmi[] __asm__("s_09681644");
+const char *adbKindName(int kind) __asm__("FUN_0887c770");
+const char *adbStateName(int state) __asm__("FUN_0887c7b0");
+void prepareAdb(SQueryOwner *self) __asm__("FUN_0887c91c");
+void flushAdbQueue(void *queue) __asm__("FUN_08883070");
+
+void SQueryOwner::onAdbState(const int &state, const int &kind)
+{
+    CHBTrace trace(&traceAdbState);
+    if (verbose && trace.isEnabled(64))
+        trace.debug(sAdbStateDebug, adbKindName(kind), adbStateName(state));
+    if (kind == 2) {
+        int v = state;
+        switch (v) {
+        case 0:
+            setAdbState((int)v);
+            break;
+        case 1: {
+            prepareAdb(this);
+            setAdbState((int)v);
+            flushAdbQueue(queue);
+            CCarArgList args(1);
+            args.append(CHBString(sAdbTable));
+            countQuery = link.service->query(name, CHBString(sAdbCount), 0, -1, &args, 0, 0, -1);
+            break;
+        }
+        case 2:
+            setAdbState((int)v);
+            break;
+        default:
+            setAdbState(0);
+            break;
+        }
+        if (trace.isEnabled(64))
+            trace.debug(sAdbStateHmi, adbStateName(state));
+    }
 }
