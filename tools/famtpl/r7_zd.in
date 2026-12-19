@@ -1,0 +1,13 @@
+//@family 08fd6500
+//@head -fno-omit-frame-pointer
+void *h@@A@@(char *, int) __asm__("@@P0@@");
+int g@@A@@(void *) __asm__("@@P1@@");
+int f@@A@@(char *s) __asm__("FUN_@@A@@");
+int f@@A@@(char *s)
+{
+    int sum = 0;
+    char *l = s + @@I9@@;
+    for (unsigned short i = 0; i != *(unsigned *)(s + @@I11@@); i++)
+        sum += g@@A@@(h@@A@@(l, i));
+    return sum;
+}

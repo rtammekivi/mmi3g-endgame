@@ -1,0 +1,24 @@
+//@family 08fb2cf4
+//@head -fno-omit-frame-pointer
+void lg@@A@@(char *, int, int, int) __asm__("@@P1@@");
+char *al@@A@@(char *, int) __asm__("@@P2@@");
+void sn@@A@@(char *, char *) __asm__("@@P3@@");
+static inline void setc@@A@@(char *p, const char &v)
+{
+    *p = v;
+}
+int f@@A@@(char *s, int a, int *b, char c) __asm__("FUN_@@A@@");
+int f@@A@@(char *s, int a, int *b, char c)
+{
+    lg@@A@@(s, @@hex(int(P0[2:], 16))@@, ++*(int *)(s + 16), a);
+    char *e = al@@A@@(s, @@I20@@);
+    char *p1 = e + @@I23@@;
+    __asm__ ("" : "+r"(p1));
+    *(int *)(p1 + @@I25@@) = *b;
+    char *p2 = e + @@I26@@;
+    __asm__ ("" : "+r"(p2));
+    setc@@A@@(p2 + @@I28@@, c);
+    *(int *)(e + @@I32@@) = *(int *)(s + 16);
+    sn@@A@@(s, e);
+    return *(int *)(s + 16);
+}

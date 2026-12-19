@@ -1,0 +1,20 @@
+//@family 08094920
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int a, b, c, d; };
+extern char mtx@@A@@[] __asm__("@@P1@@");
+extern unsigned cnt@@A@@ __asm__("@@P2@@");
+extern unsigned peak@@A@@ __asm__("@@P3@@");
+void lock@@A@@(void *m) __asm__("@@P0@@");
+void unlock@@A@@(void *m) __asm__("@@P4@@");
+void f@@A@@(S@@A@@ *p, int a) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *p, int a)
+{
+    p->b = 0;
+    p->c = 0;
+    p->d = 0;
+    p->a = a;
+    lock@@A@@(mtx@@A@@);
+    if (++cnt@@A@@ > peak@@A@@)
+        peak@@A@@ = cnt@@A@@;
+    unlock@@A@@(mtx@@A@@);
+}

@@ -1,0 +1,48 @@
+//@family 0884dec0
+//@family 0884df88
+//@head -fno-omit-frame-pointer
+//@msyms _ZN@@len("C" + A)@@C@@A@@@@"D0" if any(i.startswith("jmp") for i in INS) else "D1"@@Ev=0x@@A@@ _ZTV@@len("C" + A)@@C@@A@@=0x@@"%08x" % (int(P1[2:], 16) - 8)@@ _ZN@@len("B" + A)@@B@@A@@D2Ev=0x@@P9[4:]@@ _ZN@@len("Q" + A)@@Q@@A@@D2Ev=0x@@P8[4:]@@ _ZN@@len("R" + A)@@R@@A@@D2Ev=0x@@P7[4:]@@ _ZdlPv=0x0807e414
+//@shared-begin
+void famr4Dtor3First();
+void famr4Dtor3First()
+{
+}
+//@shared-end
+struct B@@A@@ {
+    virtual ~B@@A@@();
+    char pad[16];
+};
+struct Q@@A@@ {
+    virtual ~Q@@A@@();
+@@''.join('    virtual void q%d();\n' % i for i in range((int(P3[2:], 16) - int(P2[2:], 16) - 8) // 4 - 2))@@    char pad[@@H13 - 24@@];
+};
+struct R@@A@@ {
+    virtual ~R@@A@@();
+};
+struct I@@A@@ {
+    virtual ~I@@A@@();
+};
+struct M@@A@@ {
+    void remove(R@@A@@ *r) __asm__("@@P4@@");
+    static void log(const char *s) __asm__("@@P5@@");
+};
+extern const char s@@A@@[] __asm__("@@P6@@");
+struct C@@A@@ : B@@A@@, Q@@A@@, R@@A@@ {
+    virtual void k();
+@@''.join('    virtual void k%d();\n' % i for i in range((int(P2[2:], 16) - int(P1[2:], 16) - 8) // 4 - 3))@@    ~C@@A@@();
+    char pad2[@@H15 + I20 - H13 - 4@@];
+    I@@A@@ *a;
+    I@@A@@ *b;
+    M@@A@@ *m;
+};
+C@@A@@::~C@@A@@()
+{
+    delete a;
+    a = 0;
+    delete b;
+    b = 0;
+    if (m) {
+        m->remove(this);
+        M@@A@@::log(s@@A@@);
+    }
+}

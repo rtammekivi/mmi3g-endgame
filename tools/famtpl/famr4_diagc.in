@@ -1,0 +1,28 @@
+//@family 0885ec18
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m@@A@@[] __asm__("@@P3@@");
+extern const char m2@@A@@[] __asm__("@@P9@@");
+void tr@@A@@(char *, int, const char *, int) __asm__("@@P2@@");
+int ok@@A@@(char *) __asm__("@@P4@@");
+char *ga@@A@@(int) __asm__("@@P5@@");
+void st@@A@@(char *, int) __asm__("@@P6@@");
+const char *nm@@A@@(int) __asm__("@@P7@@");
+int up@@A@@(char *, int) __asm__("@@P10@@");
+void f@@A@@(char *self, const int &v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const int &v)
+{
+    CHBTrace t(&ti@@A@@);
+    tr@@A@@(self, @@I15@@, m@@A@@, *(int *)(self + @@I18@@));
+    if (ok@@A@@(self) == 1) {
+        if (v == 1)
+            st@@A@@(ga@@A@@(*(int *)(self + @@I29@@)), 1);
+        else
+            st@@A@@(ga@@A@@(*(int *)(self + @@I29@@)), 0);
+        t.info(m2@@A@@, nm@@A@@(v));
+        up@@A@@(ga@@A@@(*(int *)(self + @@I52@@)), @@I56@@);
+    }
+}

@@ -1,0 +1,12 @@
+//@family 081cfbb4
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int a, b; char c; S@@A@@ &operator=(const S@@A@@ &o) __asm__("FUN_@@A@@"); };
+S@@A@@ &S@@A@@::operator=(const S@@A@@ &o)
+{
+    if (&o != this) {
+        a = o.a;
+        b = o.b;
+        c = o.c;
+    }
+    return *this;
+}

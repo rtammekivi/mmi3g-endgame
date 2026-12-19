@@ -1,0 +1,36 @@
+//@family 083298cc
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9L@@A@@C1Ev=0x@@P2[4:]@@ _ZN9L@@A@@D1Ev=0x@@P5[4:]@@
+struct L@@A@@ {
+    L@@A@@();
+    ~L@@A@@();
+    int v[@@-I14//4@@];
+};
+void *get@@A@@(char *m) __asm__("@@P0@@");
+unsigned cnt@@A@@(void *p) __asm__("@@P1@@");
+int at@@A@@(void *p, unsigned i, L@@A@@ *t) __asm__("@@P3@@");
+int app@@A@@(L@@A@@ *t, void *o) __asm__("@@P4@@");
+int f@@A@@(char *self, void **o) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, void **o)
+{
+    register unsigned i __asm__("r10") = 0;
+    char *m = self + 4;
+    unsigned n = cnt@@A@@(get@@A@@(m));
+    if (!(*(int (**)(void *, unsigned))((char *)*o + 28))(o, n))
+        goto out;
+    if (i >= n)
+        goto out;
+    int r;
+top:
+    {
+        L@@A@@ t;
+        at@@A@@(get@@A@@(m), i++, &t);
+        r = app@@A@@(&t, o);
+    }
+    if (!r)
+        goto out;
+    if (i < n)
+        goto top;
+out:
+    return 1;
+}

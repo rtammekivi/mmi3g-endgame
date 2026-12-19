@@ -1,0 +1,20 @@
+//@family 083df25c
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9E@@A@@C1Eixx=0x@@P6[4:]@@ _Znwj=0x0807e738
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+struct E@@A@@ {
+    E@@A@@(int a, long long b, long long c);
+    char m[@@I23@@];
+};
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char m@@A@@[] __asm__("@@P4@@");
+void post@@A@@(int o, E@@A@@ *e) __asm__("@@P7@@");
+void f@@A@@(char *self, const long long &v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const long long &v)
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m@@A@@, v);
+    post@@A@@(*(int *)(self + @@H19@@), new E@@A@@(@@I34@@, v, 0));
+}

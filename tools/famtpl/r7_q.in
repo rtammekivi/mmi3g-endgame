@@ -1,0 +1,43 @@
+//@family 08fc5334
+//@head -fno-omit-frame-pointer
+//@msyms _ZN@@len("X" + A)@@X@@A@@C1Ei=0x@@S[S.index('FUN_0807e738')+1][4:]@@ _ZN@@len("X" + A)@@X@@A@@nwEj=0x0807e738
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("d_@@S[S.index('FUN_08079758')+1][2:]@@");
+extern const char m1@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][0]@@");
+extern const char m2@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][1]@@");
+extern const char m3@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][2]@@");
+extern const char m4@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][3]@@");
+extern const char m5@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][4]@@");
+int look1@@A@@(int, const char *, int **) __asm__("@@S[S.index([x for x in S if x[:2]=='s_'][1])-1]@@");
+int look2@@A@@(int, const char *, int **) __asm__("@@S[S.index([x for x in S if x[:2]=='s_'][2])-1]@@");
+int cvt@@A@@(int, int *) __asm__("@@S[S.index([x for x in S if x[:2]=='s_'][3])+1]@@");
+struct X@@A@@ {
+    int a, b;
+    X@@A@@(int v);
+    static void *operator new(unsigned) throw();
+};
+void f@@A@@(void *self, char **o, int v) __asm__("FUN_@@A@@");
+void f@@A@@(void *self, char **o, int v)
+{
+    CHBTrace t(&ti@@A@@);
+    if (o) {
+        if (!v)
+            t.error(m1@@A@@);
+        else {
+            int *h1 = 0;
+            int *h2 = 0;
+            if (look1@@A@@(v, m2@@A@@, &h1) != 0 || look2@@A@@(v, m3@@A@@, &h2) != 0)
+                t.error(m4@@A@@);
+            else {
+                char *vt = *o + @@H52@@;
+                int r = cvt@@A@@(@@hex(int(S[S.index([x for x in S if x[:2]=='s_'][3])+2][2:], 16))@@, h1);
+                int *p = h2;
+                X@@A@@ *x = new X@@A@@(v);
+                if (((int (*)(char **, int, int, X@@A@@ *))*(void **)(vt + @@I70@@))(o, r, *p, x) != 1)
+                    t.error(m5@@A@@);
+            }
+        }
+    }
+}

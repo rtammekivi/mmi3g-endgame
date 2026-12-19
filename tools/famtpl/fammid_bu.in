@@ -1,0 +1,15 @@
+//@family 083e5a08
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m@@A@@[] __asm__("@@P3@@");
+void g@@A@@(int o, const long long &v) __asm__("@@P4@@");
+void f@@A@@(char *self, const long long &v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const long long &v)
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m@@A@@, v);
+    g@@A@@(*(int *)(self + @@I5 + I22@@), v);
+}

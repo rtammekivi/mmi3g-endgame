@@ -1,0 +1,26 @@
+//@family 0831b2d4
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+//@msyms _ZN9T@@A@@C1Ei=0x@@P0[4:]@@
+struct T@@A@@ {
+    T@@A@@(int v);
+    int v;
+};
+void base@@A@@(char *self, int a, int b, const T@@A@@ &t, int k) __asm__("@@P2@@");
+void lst@@A@@(char *p, int v) __asm__("@@P4@@");
+void str@@A@@(char *p, const int &s) __asm__("@@P5@@");
+static inline void init@@A@@(char *self, int a, int b)
+{
+    base@@A@@(self, a, b, T@@A@@(@@I5@@), @@hex(int(P1[2:], 16))@@);
+}
+void f@@A@@(char *self, int a, int b, int c, int d, int e, int g, int h, const int &s) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b, int c, int d, int e, int g, int h, const int &s)
+{
+    init@@A@@(self, a, b);
+    *(int *)self = @@hex(int(P3[2:], 16))@@;
+    *(int *)(self + @@I31@@) = c;
+    *(int *)(self + @@I32@@) = e;
+    lst@@A@@(self + @@I35@@, d);
+    *(int *)(self + @@I39@@) = g;
+    *(int *)(self + @@I41@@) = h;
+    str@@A@@(self + @@I44@@, s);
+}

@@ -1,0 +1,11 @@
+//@family 08f7970c
+//@head -fno-omit-frame-pointer
+int f@@A@@(char *self, unsigned *v) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, unsigned *v)
+{
+    unsigned x = *v;
+    if (x > 1)
+        return 1;
+    *(unsigned *)(*(char **)(self + @@I9@@) + @@H8@@) = x;
+    return 0;
+}

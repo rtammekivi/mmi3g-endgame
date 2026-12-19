@@ -1,0 +1,30 @@
+//@family 08df6bdc
+//@head -fno-optimize-sibling-calls
+extern char G@@A@@[] __asm__("@@P5@@");
+void V@@A@@_08098884(int) __asm__("FUN_08098884");
+void V@@A@@_0809b69c(int, int, int) __asm__("FUN_0809b69c");
+void V@@A@@_0809b8c0(int, int) __asm__("FUN_0809b8c0");
+void V@@A@@_0809e120(int, int) __asm__("FUN_0809e120");
+void V@@A@@_0809e178(int, int) __asm__("FUN_0809e178");
+void F@@A@@(int a) __asm__("FUN_@@A@@");
+void F@@A@@(int a)
+{
+    V@@A@@_08098884(a);
+    *(int *)(a + 0) = (int)G@@A@@;
+    V@@A@@_0809b8c0((332 + a), @@H13@@);
+    *(int *)(a + 4) = 1;
+    *(int *)((188 + a) + 4) = 1;
+    *(int *)(a + 8) = 0;
+    *(int *)((188 + a) + 12) = 1;
+    *(int *)(a + 12) = 1;
+    *(short *)(a + 16) = @@H34@@;
+    *(int *)((188 + a) + 8) = 0;
+    *(int *)((188 + a) + 16) = 0;
+    *(int *)(a + 20) = 36866;
+    V@@A@@_0809e120((140 + a), 1);
+    V@@A@@_0809e178((140 + a), (332 + a));
+    V@@A@@_0809e120((272 + a), 0);
+    V@@A@@_0809e120((252 + a), 0);
+    V@@A@@_0809e120((232 + a), 1);
+    V@@A@@_0809b69c((180 + a), 1, 0);
+}

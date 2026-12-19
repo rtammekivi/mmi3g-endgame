@@ -1,0 +1,8 @@
+//@family 082c32a4
+//@head -fno-omit-frame-pointer
+void f@@A@@(int *p) __asm__("FUN_@@A@@");
+void f@@A@@(int *p)
+{
+    for (int i = 0; i < @@I3@@; i++)
+        p[i] = 0;
+}

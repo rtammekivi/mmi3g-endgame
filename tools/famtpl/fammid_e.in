@@ -1,0 +1,14 @@
+//@family 082d0468
+//@head -fno-omit-frame-pointer
+extern const char s0@@A@@[] __asm__("@@P2@@");
+extern const char s1@@A@@[] __asm__("@@P3@@");
+extern const char s2@@A@@[] __asm__("@@P4@@");
+void g@@A@@(void *x, const char *s) __asm__("@@P0@@");
+void d@@A@@(void *o, void *x) __asm__("@@P5@@");
+void f@@A@@(void *o, void *x) __asm__("FUN_@@A@@");
+void f@@A@@(void *o, void *x)
+{
+    switch (*(int *)((char *)o + @@I3@@)) {
+@@"".join("".join("    case %d:\n" % (-I4 + i) for i in range(4) if ((int(P1[2:], 16) >> (8 * i)) & 255) == 10 + 12 * k) + "        g%s(x, s%d%s);\n        return;\n" % (A, k, A) for k in range(3))@@    }
+    d@@A@@(o, x);
+}

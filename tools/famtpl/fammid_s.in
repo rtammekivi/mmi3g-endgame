@@ -1,0 +1,17 @@
+//@family 0831b358
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void base@@A@@(char *self, int a, int b, int c, int d) __asm__("@@P0@@");
+void lst@@A@@(char *p, int n) __asm__("@@P2@@");
+void str@@A@@(char *p, const int &s) __asm__("@@P3@@");
+void f@@A@@(char *self, int a, int b, int c, int d, volatile int e, volatile int g, const int &h) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b, int c, int d, volatile int e, volatile int g, const int &h)
+{
+    base@@A@@(self, a, b, c, d);
+    *(int *)(self + @@I14@@) = -1;
+    *(int *)self = @@hex(int(P1[2:], 16))@@;
+    *(int *)(self + @@I19@@) = e;
+    lst@@A@@(self + @@I17@@, @@I22@@);
+    *(int *)(self + @@I25@@) = -1;
+    *(int *)(self + @@I27@@) = g;
+    str@@A@@(self + @@I26@@, h);
+}

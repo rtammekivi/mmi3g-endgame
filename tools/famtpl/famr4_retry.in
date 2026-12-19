@@ -1,0 +1,53 @@
+//@family 086e90b4
+//@family 086e822c
+//@family 086e835c
+//@family 086e91e8
+//@family 086e932c
+//@family 086ea12c
+//@family 086ea25c
+//@family 086e7b80
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+int *__get_errno_ptr(void) __asm__("FUN_0804acc0") __attribute__((const));
+void hbSleepMs(int ms) __asm__("FUN_08080784");
+int hbSlog(const char *fmt, ...) __asm__("FUN_08048fc4");
+static inline int retryErrno(int e)
+{
+    return e == 4 || e == 11;
+}
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m1@@A@@[] __asm__("@@P5@@");
+extern const char nm@@A@@[] __asm__("@@P6@@");
+extern const char m2@@A@@[] __asm__("@@P8@@");
+extern const char m3@@A@@[] __asm__("@@P11@@");
+extern const char m4@@A@@[] __asm__("@@P13@@");
+int g@@A@@(@@", ".join(["int"] * len([i for i in INS if i.startswith('mov.l @(') and ',r14),' in i]))@@) __asm__("@@P10@@");
+int f@@A@@(@@", ".join("int a%d" % k for k in range(len([i for i in INS if i.startswith('mov.l @(') and ',r14),' in i])))@@) __asm__("FUN_@@A@@");
+int f@@A@@(@@", ".join("int a%d" % k for k in range(len([i for i in INS if i.startswith('mov.l @(') and ',r14),' in i])))@@)
+{
+    CHBTrace t(&ti@@A@@);
+    int tries = 0;
+    int err = 0;
+    int ret;
+    do {
+        if (tries > 0 && tries % 10 == 0)
+            hbSleepMs(100);
+        if (tries > 0 && tries % 10 == 0) {
+            t.info(m1@@A@@, tries, nm@@A@@, err);
+            hbSlog(m2@@A@@, tries, nm@@A@@, err);
+            *__get_errno_ptr() = err;
+        }
+        tries++;
+        *__get_errno_ptr() = 0;
+        ret = g@@A@@(@@", ".join("a%d" % k for k in range(len([i for i in INS if i.startswith('mov.l @(') and ',r14),' in i])))@@);
+        err = *__get_errno_ptr();
+    } while (@@"ret == -1" if any(i.startswith("cmp/eq #-1,r0") for i in INS) else "ret == 0" if any(INS[k].startswith("tst r0,r0") and INS[k + 2].startswith("bf") for k in range(len(INS) - 2)) else "ret != 0"@@ && retryErrno(err) && tries < 100);
+    if (tries > 1 && tries < 100)
+        t.info(m3@@A@@, tries);
+    if (tries > 99)
+        t.error(m4@@A@@, tries);
+    *__get_errno_ptr() = err;
+    return ret;
+}

@@ -1,0 +1,25 @@
+//@family 08f5c7d4
+//@head -fno-omit-frame-pointer
+struct T@@A@@ {
+    int v[3];
+};
+int g@@A@@(void *, char *) __asm__("@@P0@@");
+void mk@@A@@(T@@A@@ *, int, int, int) __asm__("@@P1@@");
+int post@@A@@(char *, T@@A@@ *) __asm__("@@P3@@");
+int f@@A@@(char *s, int a) __asm__("FUN_@@A@@");
+int f@@A@@(char *s, int a)
+{
+    void *p = *(void **)(s + @@I8@@);
+    if (!p)
+        return -1;
+    *(int *)(s + @@I16@@ + @@I17@@) = -1;
+    *(int *)(s + @@I22@@) = g@@A@@(p, s);
+    if (a) {
+        T@@A@@ t;
+        mk@@A@@(&t, @@hex(int(P2[2:], 16))@@, *(int *)(s + @@I22@@), a);
+        char *q = s;
+        q += @@I31@@;
+        post@@A@@(q, &t);
+    }
+    return *(int *)(s + @@I22@@);
+}

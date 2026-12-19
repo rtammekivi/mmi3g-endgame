@@ -1,0 +1,12 @@
+//@family 0824c45c
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int m0, m4, m8; unsigned b0 : 1, b1 : 1; };
+extern void *glob@@A@@ __asm__("@@P0@@");
+void cb@@A@@() __asm__("@@P2@@");
+void h@@A@@(S@@A@@ *p, int a, void (*f)(), void *g, int z) __asm__("@@P1@@");
+void f@@A@@(S@@A@@ *p) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *p)
+{
+    if (p->b1 && glob@@A@@)
+        h@@A@@(p, 1, cb@@A@@, glob@@A@@, 0);
+}

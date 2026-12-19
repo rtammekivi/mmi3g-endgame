@@ -1,0 +1,14 @@
+//@family 08f573e8
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void g@@A@@(char *) __asm__("@@P2@@");
+void h@@A@@(char *) __asm__("@@P1@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    *(int *)self = @@hex(int(P0[2:], 16))@@;
+    if (*(int *)(self + @@I4@@) == @@I7@@) {
+        g@@A@@(self);
+        h@@A@@(self + @@I13@@);
+    } else
+        h@@A@@(self + @@I13@@);
+}

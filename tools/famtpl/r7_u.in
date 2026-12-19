@@ -1,0 +1,16 @@
+//@family 08f43f28
+//@head -fno-omit-frame-pointer
+struct E@@A@@ {
+    int v[4];
+};
+struct S@@A@@ {
+    char pad[@@I16@@];
+    E@@A@@ e[1];
+};
+int g@@A@@(void *, int, int) __asm__("@@P0@@");
+void f@@A@@(S@@A@@ *self, int i, int v) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *self, int i, int v)
+{
+    if (g@@A@@(self, i, v))
+        self->e[i].v[0] = v;
+}

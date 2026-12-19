@@ -1,0 +1,19 @@
+//@family 082c1d30
+//@head -fno-omit-frame-pointer
+struct L@@A@@ {
+    int h;
+    int e[1];
+};
+unsigned cnt@@A@@(L@@A@@ *l) __asm__("@@P0@@");
+int f@@A@@(L@@A@@ *l, void *k, int (*cmp)(int *, void *), unsigned i) __asm__("FUN_@@A@@");
+int f@@A@@(L@@A@@ *l, void *k, int (*cmp)(int *, void *), unsigned i)
+{
+    if (cmp) {
+        unsigned j = i;
+        int *p = &l->e[i];
+        for (; j < cnt@@A@@(l); j++, p++)
+            if (cmp(p, k))
+                return j;
+    }
+    return -1;
+}

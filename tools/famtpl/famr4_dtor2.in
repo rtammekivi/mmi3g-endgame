@@ -1,0 +1,34 @@
+//@family 08857bd8
+//@family 08857c54
+//@head -fno-omit-frame-pointer
+//@msyms _ZN@@len("C" + A)@@C@@A@@@@"D0" if any(i.startswith("jmp") for i in INS) else "D1"@@Ev=0x@@A@@ _ZTV@@len("C" + A)@@C@@A@@=0x@@"%08x" % (int(P0[2:], 16) - 8)@@ _ZN@@len("B" + A)@@B@@A@@D2Ev=0x@@P3[4:]@@ _ZN@@len("Q" + A)@@Q@@A@@D2Ev=0x@@P2[4:]@@ _ZdlPv=0x0807e414
+//@shared-begin
+void famr4Dtor2First();
+void famr4Dtor2First()
+{
+}
+//@shared-end
+struct B@@A@@ {
+    virtual ~B@@A@@();
+    char pad[16];
+};
+struct Q@@A@@ {
+    virtual ~Q@@A@@();
+};
+struct I@@A@@ {
+    virtual ~I@@A@@();
+};
+struct C@@A@@ : B@@A@@, Q@@A@@ {
+    virtual void k();
+@@''.join('    virtual void k%d();\n' % i for i in range((int(P1[2:], 16) - int(P0[2:], 16) - 8) // 4 - 3))@@    ~C@@A@@();
+    char pad2[@@H12 + I15 - 24@@];
+    I@@A@@ *a;
+    I@@A@@ *b;
+};
+C@@A@@::~C@@A@@()
+{
+    delete a;
+    a = 0;
+    delete b;
+    b = 0;
+}

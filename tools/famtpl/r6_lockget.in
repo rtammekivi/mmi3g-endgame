@@ -1,0 +1,16 @@
+//@family 08d3a540
+//@head -fno-omit-frame-pointer
+int lock@@A@@(char *) __asm__("@@P2@@");
+int unlock@@A@@(char *) __asm__("@@P5@@");
+int get@@A@@(char *) __asm__("@@P3@@");
+void h@@A@@(char *, int) __asm__("@@P6@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    char *b = self + @@H4@@;
+    lock@@A@@(b + @@H6@@);
+    int r = get@@A@@(b + @@H16@@);
+    unlock@@A@@(b + @@H6@@);
+    if (r)
+        h@@A@@(self, 0);
+}

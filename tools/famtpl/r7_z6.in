@@ -1,0 +1,14 @@
+//@family 08f76a80
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("d_@@S[S.index('FUN_08079758')+1][2:]@@");
+extern const char m1@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][0]@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m1@@A@@);
+    char *p = self + @@I17@@;
+    ((void (*)(char *, char *))*(void **)(*(char **)p + @@I18@@))(p, self + @@H19@@);
+}

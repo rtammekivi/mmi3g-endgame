@@ -1,0 +1,12 @@
+//@family 08f54a90
+//@head -fno-omit-frame-pointer
+extern const char s@@A@@[] __asm__("@@P0@@");
+int f@@A@@(void *self, int *a, int *b, const char **c) __asm__("FUN_@@A@@");
+int f@@A@@(void *self, int *a, int *b, const char **c)
+{
+    *a = @@I1@@;
+    *b = 0;
+    if (c)
+        *c = s@@A@@;
+    return 0;
+}

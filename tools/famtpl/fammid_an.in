@@ -1,0 +1,13 @@
+//@family 0829c76c
+//@head -fno-omit-frame-pointer
+struct G@@A@@ { int a, b; };
+extern G@@A@@ g@@A@@ __asm__("@@P0@@");
+int f@@A@@(int *pa, int *pb) __asm__("FUN_@@A@@");
+int f@@A@@(int *pa, int *pb)
+{
+    if (pb)
+        *pb = g@@A@@.b;
+    if (pa)
+        *pa = g@@A@@.a;
+    return g@@A@@.b != 0;
+}

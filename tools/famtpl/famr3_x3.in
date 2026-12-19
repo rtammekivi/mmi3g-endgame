@@ -1,0 +1,12 @@
+//@family 086c2dbc
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+char *g2@@A@@(char *, int) __asm__("@@P0@@");
+void g4@@A@@(char *, char *) __asm__("@@P1@@");
+void h@@A@@(char *self, int *p, int q) __asm__("FUN_@@A@@");
+void h@@A@@(char *self, int *p, int q)
+{
+    char *o = g2@@A@@(self, @@I3@@);
+    *(int *)(o + 56) = *p;
+    *(int *)(o + 60) = q;
+    g4@@A@@(self, o);
+}

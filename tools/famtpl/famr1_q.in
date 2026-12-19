@@ -1,0 +1,13 @@
+//@family 0820ecc4
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int a; int *data; int count; int cap; };
+int f@@A@@(S@@A@@ *s, const int *v) __asm__("FUN_@@A@@");
+int f@@A@@(S@@A@@ *s, const int *v)
+{
+    int n = s->count;
+    if (n == s->cap)
+        return 0;
+    s->data[n] = *v;
+    s->count = n + 1;
+    return 1;
+}

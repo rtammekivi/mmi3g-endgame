@@ -1,0 +1,11 @@
+//@family 0851d2ac
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9E@@A@@aSERKS_=0x@@P2[4:]@@ _ZN7CHBListI9E@@A@@E6removeEii=0x@@A@@
+//@shared-begin
+#include "CHBList.h"
+//@shared-end
+struct E@@A@@ {
+    E@@A@@ &operator=(const E@@A@@ &o);
+    char m_d[@@H22@@];
+};
+template void CHBList<E@@A@@>::remove(int first, int last);

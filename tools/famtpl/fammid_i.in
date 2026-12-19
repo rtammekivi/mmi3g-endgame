@@ -1,0 +1,29 @@
+//@family 083ce194
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char m1@@A@@[] __asm__("@@P4@@");
+extern const char m2@@A@@[] __asm__("@@P8@@");
+int snd@@A@@(void *q, int id, int a, int b, int c, int d) __asm__("@@P5@@");
+int *en@@A@@() __asm__("@@P6@@");
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(22))@@    virtual void fail(const int &e);
+    char pad[@@(int(P0[2:], 16) & 0xffff) - 4@@];
+    char m[4];
+    char q[@@0xc4 - (int(P0[2:], 16) & 0xffff) - 4@@];
+    int h;
+    void f() __asm__("FUN_@@A@@");
+};
+void O@@A@@::f()
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m1@@A@@);
+    if (!snd@@A@@(m, @@int(P0[2:], 16) >> 16@@, 0, 0, 0, h)) {
+        int e = *en@@A@@();
+        t.error(m2@@A@@, e);
+        if (e == 13)
+            fail(8);
+    }
+}

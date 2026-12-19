@@ -1,0 +1,27 @@
+//@family 08f53f54
+//@head -fno-omit-frame-pointer
+typedef int (*V@@A@@)(void *, int *, int *, int *);
+void lk@@A@@(void *, int) __asm__("@@P0@@");
+void ul@@A@@(void *) __asm__("@@P1@@");
+int f@@A@@(char *s, int *a, int *b, int *c) __asm__("FUN_@@A@@");
+int f@@A@@(char *s, int *a, int *b, int *c)
+{
+    int r = 0;
+    lk@@A@@(s + @@I3@@, -1);
+    void *o = *(void **)(s + @@I17@@);
+    if (!o) {
+        *a = 0;
+        *b = 0;
+        if (c)
+            *c = 0;
+        char *m = s;
+        __asm__ ("" : "+r"(m));
+        ul@@A@@(m + @@I3@@);
+        return r;
+    }
+    r = (*(V@@A@@ *)(*(char **)o + @@I42@@))(o, a, b, c);
+    char *m = s;
+    __asm__ ("" : "+r"(m));
+    ul@@A@@(m + @@I3@@);
+    return r;
+}

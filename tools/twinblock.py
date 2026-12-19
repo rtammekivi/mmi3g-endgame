@@ -69,7 +69,7 @@ def main():
     defined = set(l.strip()[4:] for l in open(a.defined) if l.startswith("FUN_"))
     pr = set(os.path.basename(f)[4:12] for f in glob.glob(a.pruned + "/FUN_*.S")) - defined
     excl = set()
-    for t in open("MMI3GApplication.md"):
+    for t in open("research/MMI3GApplication.md"):
         excl.update(re.findall(r"\b0[0-9a-f]{7}\b", t))
     keep = set(open(a.only).read().split()) if a.only else None
     cands = set(x for x in pr if lo <= int(x, 16) < hi and x not in excl and (keep is None or x in keep))

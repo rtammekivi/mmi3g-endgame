@@ -1,0 +1,24 @@
+//@family 08338950
+//@head -fno-omit-frame-pointer
+struct B@@A@@ {
+    int w[4];
+};
+struct A@@A@@ {
+    B@@A@@ b;
+    char c;
+};
+void f@@A@@(char *self, const A@@A@@ &a, int x, int y, int z, int u) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const A@@A@@ &a, int x, int y, int z, int u)
+{
+    *(int *)self = @@hex(int(P0[2:], 16))@@;
+    B@@A@@ *d = (B@@A@@ *)(self + 4);
+    ((A@@A@@ *)d)->c = a.c;
+    d->w[0] = a.b.w[0];
+    d->w[1] = a.b.w[1];
+    d->w[2] = a.b.w[2];
+    d->w[3] = a.b.w[3];
+    *(int *)(self + 24) = x;
+    *(int *)(self + 28) = y;
+    *(int *)(self + 32) = z;
+    *(int *)(self + 36) = u;
+}

@@ -10,7 +10,7 @@ from collections import defaultdict
 d, lo, hi = sys.argv[1], int(sys.argv[2], 16), int(sys.argv[3], 16)
 mx = int(sys.argv[4]) if len(sys.argv) > 4 else 10000
 excl = set()
-for t in open("MMI3GApplication.md"):
+for t in open("research/MMI3GApplication.md"):
     excl.update(re.findall(r"\b0[0-9a-f]{7}\b", t))
 for f in glob.glob("src/MMI3GApplication/**/*.park", recursive=True) + glob.glob("src/MMI3GApplication/**/parked.cc", recursive=True):
     excl.update(re.findall(r"\b0[0-9a-f]{7}\b", open(f).read()))

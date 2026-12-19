@@ -1,0 +1,18 @@
+//@family 086b62f0
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern char vt0@@A@@[] __asm__("@@P0@@");
+void *reg@@A@@() __asm__("@@P1@@");
+void regDel@@A@@(void *r, void *name, void *iface) __asm__("@@P2@@");
+void sdtor@@A@@(void *s) __asm__("@@P3@@");
+void baseD@@A@@(void *self) __asm__("@@P4@@");
+void dtor@@A@@(char *self) __asm__("FUN_@@A@@");
+void dtor@@A@@(char *self)
+{
+    char *i = self + 28;
+    *(char **)self = vt0@@A@@;
+    *(char **)(self + 16) = vt0@@A@@ + @@I14@@;
+    *(char **)(self + 28) = vt0@@A@@ + @@I14@@ + @@I16@@;
+    regDel@@A@@(reg@@A@@(), self + 32, i);
+    sdtor@@A@@(self + 32);
+    baseD@@A@@(self);
+}

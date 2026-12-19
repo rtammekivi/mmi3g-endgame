@@ -1,0 +1,20 @@
+//@family 08231fd0
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int m0, m4, m8, m12, m16, m20, m24, m28; };
+int f@@A@@(S@@A@@ *p, int k) __asm__("FUN_@@A@@");
+int f@@A@@(S@@A@@ *p, int k)
+{
+    int r = 0;
+    switch (k) {
+    case 0:
+        r = p->m12;
+        break;
+    case 1:
+        r = p->m16;
+        break;
+    case 2:
+        r = p->m28;
+        break;
+    }
+    return r;
+}

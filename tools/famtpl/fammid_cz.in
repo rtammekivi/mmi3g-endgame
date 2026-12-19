@@ -1,0 +1,23 @@
+//@family 082a554c
+//@head -fno-omit-frame-pointer -fno-if-conversion
+struct O@@A@@ {
+    virtual void v0();
+    virtual void v1();
+    virtual void set(int c, int z);
+};
+extern O@@A@@ *G@@A@@ __asm__("@@P0@@");
+int run@@A@@(char *a, int c, int d, int e) __asm__("@@P1@@");
+int f@@A@@(char *a, int b, int c, int d, int e) __asm__("FUN_@@A@@");
+int f@@A@@(char *a, int b, int c, int d, int e)
+{
+    int z = (b == 0) | (a == 0);
+    if (z)
+        return 0;
+    int old = *(int *)(a + 4);
+    G@@A@@->set(c, @@I25@@);
+    if (!run@@A@@(a, c, d, e))
+        return 0;
+    if (old == *(int *)(a + 4))
+        return 0;
+    return 1;
+}

@@ -1,0 +1,15 @@
+//@family 0834cdcc
+//@head -fno-omit-frame-pointer
+extern const char s1@@A@@[] __asm__("@@P3@@");
+extern const char s2@@A@@[] __asm__("@@P4@@");
+int chk@@A@@(int v, char *p) __asm__("@@P1@@");
+void g@@A@@(char *self) __asm__("@@P2@@");
+void as@@A@@(int line, const char *a, const char *b) __asm__("@@P5@@");
+void f@@A@@(char *self, char *o) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, char *o)
+{
+    if (chk@@A@@(*(int *)(o + @@I5@@), self + @@I9@@))
+        g@@A@@(self);
+    else
+        as@@A@@(@@int(P0[2:], 16) & 0xffff@@, s1@@A@@, s2@@A@@);
+}

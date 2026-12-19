@@ -1,0 +1,31 @@
+//@family 0900ead0
+//@head -fno-optimize-sibling-calls
+void b@@A@@(int) __asm__("@@S[S.index('FUN_0809ca50')-4]@@");
+void m@@A@@(int, int, int) __asm__("@@S[S.index('FUN_0809ca50')+0]@@");
+void e@@A@@(int, int) __asm__("@@S[S.index('FUN_0809ca50')+1]@@");
+void e2@@A@@(int, int) __asm__("@@S[S.index('FUN_0809ca50')+3]@@");
+void c@@A@@(int, int, int) __asm__("@@S[S.index('FUN_0809ca50')+4]@@");
+void f@@A@@(int a) __asm__("FUN_@@A@@");
+void f@@A@@(int a)
+{
+    b@@A@@(a);
+    *(int *)(a + 0) = @@hex(int(S[S.index('FUN_0809ca50')-3][2:], 16))@@;
+    register int k __asm__("r0") = @@H14@@;
+    *(int *)(a + k) = @@hex(int(S[S.index('FUN_0809ca50')-2][2:], 16))@@;
+    m@@A@@((@@H9@@ + a), 0, @@hex(int(S[S.index('FUN_0809ca50')-1][2:], 16))@@);
+    *(int *)(a + 4) = 1;
+    *(int *)(a + 8) = 0;
+    *(int *)(a + 12) = 1;
+    *(short *)(a + 16) = @@H29@@;
+    *(int *)((@@H35@@ + a) + @@H32@@ - @@H35@@) = 0;
+    *(int *)((@@H35@@ + a) + 40) = 0;
+    *(int *)((@@H35@@ + a) + 60) = 0;
+    *(int *)(a + 20) = @@hex(int(S[S.index('FUN_0809ca50')+2][2:], 16))@@;
+    e@@A@@((@@H46@@ + a), 1);
+    e@@A@@((@@H22@@ + a), 1);
+    e2@@A@@((@@H22@@ + a), (@@H9@@ + a));
+    e@@A@@((@@H55@@ + a), 1);
+    e2@@A@@((@@H55@@ + a), (@@H9@@ + a));
+    e@@A@@((@@H63@@ + a), 0);
+    c@@A@@((@@H68@@ + a), 1, 0);
+}

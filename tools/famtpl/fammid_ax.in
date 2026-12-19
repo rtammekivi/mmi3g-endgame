@@ -1,0 +1,14 @@
+//@family 082cf95c
+//@head -fno-omit-frame-pointer
+extern int fl@@A@@ __asm__("@@P0@@");
+extern long long tab@@A@@[] __asm__("@@P2@@");
+void init@@A@@(long long *t) __asm__("@@P1@@");
+long long f@@A@@(int i) __asm__("FUN_@@A@@");
+long long f@@A@@(int i)
+{
+    if (fl@@A@@) {
+        fl@@A@@ = 0;
+        init@@A@@(tab@@A@@);
+    }
+    return tab@@A@@[i];
+}

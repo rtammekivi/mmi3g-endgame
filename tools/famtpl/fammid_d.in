@@ -1,0 +1,17 @@
+//@family 082d4404
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern const int tab@@A@@[] __asm__("@@P0@@");
+extern const char s1@@A@@[] __asm__("@@P3@@");
+extern const char s2@@A@@[] __asm__("@@P4@@");
+int g@@A@@(void *p, int v) __asm__("@@P1@@");
+void h@@A@@(void *p, const char *a, const char *b, int x) __asm__("@@P2@@");
+int f@@A@@(void *p, unsigned short x) __asm__("FUN_@@A@@");
+int f@@A@@(void *p, unsigned short x)
+{
+    if (x >= 1 && x <= @@I3 + 1@@) {
+        register const int *t __asm__("r0") = tab@@A@@;
+        return g@@A@@(p, t[x]);
+    }
+    h@@A@@(p, s1@@A@@, s2@@A@@, x);
+    return 0;
+}

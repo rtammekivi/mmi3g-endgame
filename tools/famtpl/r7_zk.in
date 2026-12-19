@@ -1,0 +1,13 @@
+//@family 08fbbd92
+//@head -fno-omit-frame-pointer
+typedef int (*V@@A@@)(void *, int, int, int, int);
+int f@@A@@(char *p, int x) __asm__("FUN_@@A@@");
+int f@@A@@(char *p, int x)
+{
+    if (*(int *)(p + @@I2@@)) {
+        void *o = *(void **)(p + @@I6@@);
+        if (o)
+            (*(V@@A@@ *)(*(char **)o + @@I13+I15@@))(o, 0, 0, @@I17@@, x);
+    }
+    return 1;
+}

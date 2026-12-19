@@ -1,0 +1,21 @@
+//@family 08185a54
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int m[7]; int k; };
+void a@@A@@(void *o, S@@A@@ *p) __asm__("@@P0@@");
+void b@@A@@(void *o, S@@A@@ *p) __asm__("@@P1@@");
+void err@@A@@(int line, const char *file) __asm__("@@P3@@");
+extern const char file@@A@@[] __asm__("@@P2@@");
+void f@@A@@(void *o, S@@A@@ *p) __asm__("FUN_@@A@@");
+void f@@A@@(void *o, S@@A@@ *p)
+{
+    switch (p->k) {
+    case 2:
+        a@@A@@(o, p);
+        break;
+    case 5:
+        b@@A@@(o, p);
+        break;
+    default:
+        err@@A@@(@@H20@@, file@@A@@);
+    }
+}

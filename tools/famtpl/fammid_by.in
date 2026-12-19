@@ -1,0 +1,50 @@
+//@family 083299bc
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9L@@A@@C1Ev=0x@@P1[4:]@@ _ZN9L@@A@@D1Ev=0x@@P4[4:]@@ _ZN9H@@A@@C1EPv=0x@@P5[4:]@@ _ZN9H@@A@@D1Ev=0x@@P7[4:]@@
+struct L@@A@@ {
+    L@@A@@();
+    ~L@@A@@();
+    int v[@@I16//4@@];
+};
+struct H@@A@@ {
+    H@@A@@(void *p);
+    ~H@@A@@();
+    int v[@@I16//4@@];
+};
+void *mk@@A@@(int a, int b) __asm__("@@P0@@");
+int rd@@A@@(L@@A@@ *t, void *o) __asm__("@@P2@@");
+int add@@A@@(void *p, L@@A@@ *t) __asm__("@@P3@@");
+void set@@A@@(char *self, H@@A@@ *h) __asm__("@@P6@@");
+int f@@A@@(char *self, void **o) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, void **o)
+{
+    unsigned n;
+    int r = (*(int (**)(void *, unsigned *))((char *)*o + 32))(o, &n);
+    if (!r)
+        goto out;
+    {
+        void *p = mk@@A@@(1, 1);
+        unsigned i = 0;
+        if (i >= n)
+            goto end;
+top:
+        {
+            L@@A@@ t;
+            r = rd@@A@@(&t, o);
+            if (r)
+                add@@A@@(p, &t);
+        }
+        i++;
+        if (!r)
+            goto out;
+        if (i < n)
+            goto top;
+end:
+        if (r) {
+            H@@A@@ h(p);
+            set@@A@@(self, &h);
+        }
+    }
+out:
+    return r;
+}

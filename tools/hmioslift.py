@@ -38,6 +38,7 @@ SETS = {
 DELAYED = ('rts', 'jsr', 'jmp', 'bra', 'bt.s', 'bf.s')
 FILES = {}
 MAXV = 48
+MAXCALLS = 8
 
 
 def parse(a):
@@ -261,10 +262,23 @@ class HLift(oslift.Lift):
         decl = ('    int %s;\n' % ', '.join(ints) if ints else '') + '    float %s;\n' % ', '.join(t for t in ts if t in fl)
         return body[:m.start() + 1] + decl + body[m.end():]
 
+    def r0read(self, ad):
+        k = next(i for i, x in enumerate(self.ins) if x[0] == ad) + 2
+        for _, mn, ops, _ in self.ins[k:]:
+            ops = o0lift.fix_ops(ops)
+            if mn in ('jsr', 'jmp', 'rts') or mn in oslift.BR:
+                return mn in ('jsr', 'jmp') and ops[0] == '@r0'
+            src = ops[:-1] if mn in ('mov', 'mov.l', 'mov.w', 'mov.b', 'movt', 'sts', 'mova') else ops
+            if any(re.search(r'\br0\b', o) for o in src):
+                return True
+            if ops and ops[-1] == 'r0':
+                return False
+        return False
+
     def call(self, fn, tail, ad):
         k = self.callidx[ad]
         reg = next(ops[0][1:] for a_, mn, ops, _ in self.ins if a_ == ad)
-        if tail or not self.vreg or reg == 'r0':
+        if tail or not self.vreg or reg == 'r0' or (reg not in ('r1', 'r2', 'r3') and self.r0read(ad)):
             return oslift.Lift.call(self, fn, tail, ad)
         if fn.s.startswith('FUN_') or fn.s.startswith('&'):
             name = fn.s.lstrip('&') + '_v'
@@ -335,7 +349,7 @@ def variants(a, maxv):
         if mn in ('jsr', 'jmp'):
             fn = regs.get(ops[0][1:], '')
             calls.append(oslift.nparams(fn[4:]) if fn.startswith('FUN_') else None)
-    if len(calls) > 8:
+    if len(calls) > MAXCALLS:
         return
     wide = 3 if len(calls) <= 2 else 2 if len(calls) <= 4 else 1
     order = [(sorted(range(5), key=lambda k: (abs(k - h), k)) if h is not None else ['n', 0, 1, 2, 3, 4])[:wide]
@@ -462,6 +476,7 @@ def main():
     ap.add_argument('--range', default='0-ffffffff')
     ap.add_argument('--max-ins', type=int, default=150)
     ap.add_argument('--variants', type=int, default=48)
+    ap.add_argument('--max-calls', type=int, default=8)
     ap.add_argument('--objdump', default='sh4-unknown-linux-gnu-objdump')
     ap.add_argument('--chunk', type=int, default=3000)
     ap.add_argument('--jobs', type=int, default=12)
@@ -480,8 +495,9 @@ def main():
             ad = name[4:]
             if ad in FILES and len(ins) <= a.max_ins:
                 want[ad] = data
-    global MAXV
+    global MAXV, MAXCALLS
     MAXV = a.variants
+    MAXCALLS = a.max_calls
     cands = {}
     sets = {}
     with mp.get_context('fork').Pool(a.jobs) as pool:

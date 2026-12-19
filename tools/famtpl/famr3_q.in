@@ -1,0 +1,27 @@
+//@family 08699518
+//@head -fno-omit-frame-pointer
+//@syms _ZN2SbC1EPKv=0x08609b1c _ZN2SbD1Ev=0x08609ae0
+//@shared-begin
+struct Sb {
+    Sb(const void *p);
+    ~Sb();
+    int m[3];
+};
+void *sbAssign(void *dst, const Sb &src) __asm__("FUN_08609dd0");
+struct Pin {
+    char pad[28];
+    char *m28;
+};
+//@shared-end
+const void *get1@@A@@(void *p) __asm__("@@P1@@");
+int get2@@A@@(void *p) __asm__("@@P5@@");
+struct P@@A@@ {
+    char pad[64];
+    Pin in;
+    void a(void *out, int *res) __asm__("FUN_@@A@@");
+};
+void P@@A@@::a(void *out, int *res)
+{
+    sbAssign(out, Sb(get1@@A@@(in.m28 + @@H14@@)));
+    *res = get2@@A@@(in.m28 + @@H14@@);
+}

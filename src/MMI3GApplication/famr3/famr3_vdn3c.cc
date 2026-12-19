@@ -1,0 +1,120 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
+/* asmtree-syms: _ZN10VB0850e138D2Ev=0x08c603d4 _ZTV9V0850e138=0x0954862c _ZN9V0850e138D1Ev=0x0850e138 _ZN10VB0850e378D2Ev=0x08c603d4 _ZTV9V0850e378=0x09547424 _ZN9V0850e378D1Ev=0x0850e378 _ZN10VB0850edb8D2Ev=0x08c603d4 _ZTV9V0850edb8=0x095476a4 _ZN9V0850edb8D1Ev=0x0850edb8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN2PLD1Ev=0x0805f374 _ZdlPv=0x0807e414 */
+struct O {
+    virtual ~O();
+};
+struct PL {
+    O **at(int i) __asm__("FUN_0805f3e4");
+    void remove(int a, int b) __asm__("FUN_080772e0");
+    ~PL();
+    char b[16];
+};
+void *vctx() __asm__("FUN_08c59114");
+void vunreg(void *c, int h) __asm__("FUN_08c59a58");
+struct VB0850e138 {
+    virtual ~VB0850e138();
+    char pad[132];
+    int m136;
+    char pad2[286];
+    unsigned char n;
+    char pad3[13];
+};
+struct V0850e138 : VB0850e138 {
+    virtual void key();
+    ~V0850e138();
+    PL l0;
+    PL l1;
+    PL l2;
+};
+V0850e138::~V0850e138()
+{
+    int i;
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l0.at(i);
+        l0.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l1.at(i);
+        l1.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l2.at(i);
+        l2.remove(i, i);
+        delete o;
+    }
+    vunreg(vctx(), m136);
+}
+
+struct VB0850e378 {
+    virtual ~VB0850e378();
+    char pad[132];
+    int m136;
+    char pad2[286];
+    unsigned char n;
+    char pad3[13];
+};
+struct V0850e378 : VB0850e378 {
+    virtual void key();
+    ~V0850e378();
+    PL l0;
+    PL l1;
+    PL l2;
+};
+V0850e378::~V0850e378()
+{
+    int i;
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l0.at(i);
+        l0.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l1.at(i);
+        l1.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l2.at(i);
+        l2.remove(i, i);
+        delete o;
+    }
+    vunreg(vctx(), m136);
+}
+
+struct VB0850edb8 {
+    virtual ~VB0850edb8();
+    char pad[132];
+    int m136;
+    char pad2[286];
+    unsigned char n;
+    char pad3[13];
+};
+struct V0850edb8 : VB0850edb8 {
+    virtual void key();
+    ~V0850edb8();
+    PL l0;
+    PL l1;
+    PL l2;
+};
+V0850edb8::~V0850edb8()
+{
+    int i;
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l0.at(i);
+        l0.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l1.at(i);
+        l1.remove(i, i);
+        delete o;
+    }
+    for (i = n - 1; i >= 0; i--) {
+        O *o = *l2.at(i);
+        l2.remove(i, i);
+        delete o;
+    }
+    vunreg(vctx(), m136);
+}

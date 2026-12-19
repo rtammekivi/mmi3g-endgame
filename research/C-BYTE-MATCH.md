@@ -472,6 +472,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   mov.l @(4,r5),r1; mov.l r2,@(8,r4); mov.l r1,@(4,r4)`): an `int` followed by a `long long` member, each assigned
   on its own; three `int` members or a 12-byte struct copy give other orders or a `__movstrSI12_i4` call
   (MMI3GApplication `audio/recordCopy.cc`).
+- **Zero stores with a fresh `mov #0,rN` each where the others share one register**: a `long long` member assigned
+  0. The 64-bit zero is split after cse into two word moves, each with its own constant load (or one taken from a
+  register reload cse already holds), so a constructor that stores one shared zero from a callee-saved register and
+  two pairs of fresh zeros has `int` members and `long long` ones (`m44(0)` with `long long m44`). The same holds for
+  the high word stored first and the low word last (MMI3GApplication `famr6/r6_ctorll*.cc`, `r6_dtorll*.cc`).
+- **A `short` parameter spilled to the frame at entry and reloaded after a call**, where ours keeps it in a
+  callee-saved register: the parameter is passed by `const T &` to an inline setter (`put(m + K, a)`), which makes it
+  addressable (MMI3GApplication `famr6/msgBuilders.cc`).
 - **`add #N,r15` right after a call, ahead of plain stores**, where ours leaves the pop to the epilogue's `mov
   r14,r15`: the statements after the call belong to an inlined function. Expanding an inlined body flushes the
   pending stack adjustment even when the body is empty: a member with an inline empty constructor after a base
@@ -5001,6 +5009,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stored vptr minus 8 and declare an undefined `virtual void k();` before the destructor: the first declared
   non-inline virtual is the key function, so the vtable stays external. The base
   and complete destructors share that vtable, so put each in its own file.
+- **Consecutive loops over the same bound share one induction variable**: `int i; for (i = 0; ...) ...;
+  for (i = 0; ...) ...;` lets GCC thread the exit of an empty first loop past the second loop's test and keep the
+  bound's offset in `r0` (`mov.b @(r0,r8)` without a fresh `mov.w`); `for (int i ...)` per loop re-tests and reloads.
+- **A handle zeroed after the trace object**: `int h; CHBTrace t(&ti); h = 0;` stores the zero after the trace
+  constructor (often in a branch delay slot) and keeps `h` above `t` in the frame; `int h = 0;` before `t` stores it
+  first.
+- **A vptr store through `r0`** (`mov.l pool,r0; ...; mov.l r0,@r4` after the next pool load) is
+  `register int v __asm__("r0") = VT; *(int *)self = v;`; a plain store uses `r1` and stores at once.
 - **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
   GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
   (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded
@@ -5010,6 +5026,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`((K + 4) & ~60) - 4` base, so `0xfc + @(40)` for 0x124 and `@(0,r1)` for 0x1fc). Member-wise
   `o.x = v.x; o.y = v.y;` reuses one register for both words where a struct copy loads both first (MMI3GApplication
   `hb/guardSetterObj.cc`).
+- **A vcall with a constant `const int &` argument**: `o->run(4)` loads the vtable slot before the temporary's
+  store (`mov.l @r4,r2; mov.l r1,@(4,r14); mov.l @(56,r2),r1`); a named `int v = 4; o->run(v);` stores first.
+  Compute the object pointer into a local before the call either way.
+- **Two-way bit update**: `if (!on) b &= ~K; else b |= K;` puts the clear in the fall-through and the set at the
+  `bf.s` target; the positive test orders them the other way.
+- **A three-way mapping** (`v == 1 ? 1 : v == 2 ? 2 : 0`) as an `if`/`else if` chain becomes `movt`/`add`; a
+  `switch` with a `default` keeps the `cmp/eq; bt.s mov #k` chain.
+- **`delete m; m = 0;` in a destructor** without an explicit `if (m)` matches the firmware's register use; the
+  explicit test adds its own branch shape.
+- **An `||` of compares in a loop condition** (`while (ret == -1 && (e == 4 || e == 11))`) gets an `extu.b` after
+  the `movt`/`or`; an inline `int` predicate (`static inline int again(int e) { return e == 4 || e == 11; }`) does
+  not.
 - **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
   address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
   register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor
@@ -5598,8 +5626,43 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Reading branches in `-fdelayed-branch` code**: a `bt.s`/`bf.s` tests the T bit set before it; the compare in its
   delay slot sets T for the branch at the target (`switch` compare trees chain them that way). Pair each branch with
   the last compare executed before it, not the one printed before it.
+- **One counter over several loops**: three loops over the same array with the counter in one register and reset
+  by `mov #0` each time can also be one `unsigned i;` declared once and reused (MMI3GApplication `0922bee0`); with a
+  counter per loop the second and third got new registers. Try both against the ndr rule above.
+- **A 0/1 flag chain with `mov #0; jsr; tst r0,r0; bt; mov #1`**: `int a = 0; if (f()) a = 1; int b = a && g(x);
+  int c = b && h(x); return c;` (MMI3GApplication `092394c4`); `bool a = f() != 0` gives `negc`, and the argument
+  needed an `r9` pin to land where the original keeps it.
+- **An assert flag built with `negc` and tested with `tst`**: `bool ok = v != MIN; if (!ok) fail();`; a direct
+  `if (v == MIN)` branches on the compare (MMI3GApplication `Fixed::operator-`).
+- **A byte read-modify-write whose load sits above an unrelated store**: `mov.b @r1,r0` before a float store, `or
+  #7` and `mov.b` after it, is the source order `char b = *f; *v = n; *f = b | 7;`; `*f |= 7` after the store keeps
+  the load below it (`-fno-strict-aliasing`).
+- **Both conversions before both stores**: `lds; float; lds; float; fmov; fmov` for two `int` to `float` members is
+  `float a = p[0]; float b = p[1]; d->a = a; d->b = b;`; member-by-member assignment interleaves them.
+- **A switch's range check comparing against a fresh constant** where ours compares against the register that holds
+  the same initial value (`int rc = 11; switch (v) {... case 11: rc = 11; }`): launder the initial value,
+  `__asm__ ("" : "+r" (rc));`, so cse cannot reuse it.
+- **Float vector operators returned through `r2`**: a small `V2`/`V3` with a user copy constructor comes back
+  through the hidden pointer; without it an 8-byte `V2` returns in `r0`/`r1`.
+- **Leaf float helpers without `mov r15,r14`** need `-fomit-frame-pointer` in the cflags header; MMI3GApplication
+  units default to a frame pointer.
 - **Generated sources: a compile error is not a match**: `clscheck.check` reports no `differs:` line when the source
   does not compile, so a generator that drops only the `differs:` functions keeps everything. Check its return value.
+
+- **Sibling countdown loops with one shared `int i;`**: `for (i = n - 1; i >= 0; i--)` over several lists with a
+  single `int i` lets jump threading send the first loop's failed entry check past every later loop; the original
+  checks each loop on entry, which separate `int i` declarations per loop give (MMI3GApplication view destructors).
+- **`bool t; if (f()) t = 1; else t = 0; return t;`** gives `tst; subc rX,rX; add #1`; `f() != 0`, `!!f()` and a
+  ternary give `mov #-1; negc` (MMI3GApplication `086cedd8`).
+- **A count stored and then passed to a call**: cse forwards the stored value into the argument register; storing it
+  through `((char *)this)[off] = v` instead of the field reloads it, as the original does (MMI3GApplication view
+  constructors).
+- **Two `char` parameters copied to a frame array and then to fields**: `unsigned char v[2]; *v = b; v[1] = c; o[73] =
+  v[0]; o[74] = c;` keeps the original's schedule; `v[0] = b` does not.
+- **Two-step constant adds (`add` of `0x1f60`, then `0x1b0`)** stay unfolded when the second comes from an inline
+  member `char *at(int k) { return (char *)this + k; }` of the first's type.
+- **A stack argument at an offset one word higher than the parameters explain** is an unused parameter before it:
+  add a dummy `int` so the later stack offsets shift (MMI3GApplication `086d0374`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -1,0 +1,15 @@
+//@family 08f59278
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void d@@A@@(char *) __asm__("@@S[0]@@");
+void e@@A@@(char *) __asm__("@@S[2]@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    register int v __asm__("r0") = @@hex(int(S[1][2:], 16))@@;
+    *(int *)self = v;
+    d@@A@@(self + @@I10@@);
+    d@@A@@(self + @@I13@@);
+    d@@A@@(self + @@I16@@);
+    d@@A@@(self + @@I19@@);
+    e@@A@@(self + @@I23@@);
+}

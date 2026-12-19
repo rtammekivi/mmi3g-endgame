@@ -1,0 +1,14 @@
+//@family 0833df4c
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int a; unsigned b; unsigned c; };
+void f@@A@@(S@@A@@ *s, int on) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *s, int on)
+{
+    unsigned *p = (unsigned *)((char *)s + @@I2@@);
+    unsigned *q = (unsigned *)((char *)s + @@I9@@);
+    *p |= @@hex(int(P0[2:], 16))@@u;
+    if (on)
+        *q |= @@hex(int(P1[2:], 16))@@u;
+    else
+        *q &= @@hex(int(P2[2:], 16))@@u;
+}

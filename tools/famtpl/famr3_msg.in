@@ -1,0 +1,37 @@
+//@family 086b5a5c
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct S;
+struct P;
+//@shared-end
+void *find@@A@@(void *p) __asm__("@@P0@@");
+void mk@@A@@(void *m, void *x, int k) __asm__("@@P1@@");
+S &put@@A@@(void *s, void *v) __asm__("@@P2@@");
+S &putk@@A@@(void *s, const int &k) __asm__("@@P3@@");
+void oc@@A@@(void *o, const P &p) __asm__("@@P5@@");
+S &wr@@A@@(void *o, S &s) __asm__("@@P6@@");
+S &putc@@A@@(S &s, const unsigned char &v) __asm__("@@P7@@");
+void od@@A@@(void *o) __asm__("@@P8@@");
+void send@@A@@(void *m, int k) __asm__("@@P9@@");
+void fin@@A@@(void *m) __asm__("@@P10@@");
+void f@@A@@(char *self, const P &p, unsigned char b, unsigned char c) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const P &p, unsigned char b, unsigned char c)
+{
+    unsigned char v[2];
+    *v = b;
+    v[1] = c;
+    void *x = find@@A@@(self + 28);
+    if (x) {
+        char m[44];
+        mk@@A@@(m, x, 0);
+        put@@A@@(m + 4, self + 32);
+        int k = (int)0x@@P4[2:]@@;
+        S &s = putk@@A@@(m + 4, k);
+        char o[16];
+        oc@@A@@(o, p);
+        putc@@A@@(putc@@A@@(wr@@A@@(o, s), v[0]), v[1]);
+        od@@A@@(o);
+        send@@A@@(m, 0);
+        fin@@A@@(m);
+    }
+}

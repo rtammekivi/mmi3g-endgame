@@ -1,0 +1,33 @@
+//@family 08fc8fc8
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("d_@@S[S.index('FUN_08079758')+1][2:]@@");
+extern const char m1@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][0]@@");
+extern const char m2@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][1]@@");
+extern const char m3@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][2]@@");
+extern const char m4@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][3]@@");
+int look@@A@@(void *, int, const char *) __asm__("@@S[S.index([x for x in S if x[:2]=='s_'][0])+1]@@");
+int cmp@@A@@(int, const char *, int) __asm__("@@S[S.index([x for x in S if x[:2]=='s_'][2])-1]@@");
+int f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int v)
+{
+    int h;
+    CHBTrace t(&ti@@A@@);
+    {
+        register int k __asm__("r0") = @@H12@@;
+        h = look@@A@@(self, *(int *)(self + k) + @@I18@@, m1@@A@@);
+    }
+    if (h == 0) {
+        t.error(m2@@A@@);
+        goto fail;
+    }
+    if (cmp@@A@@(h, m3@@A@@, v) != 0) {
+        t.error(m4@@A@@);
+        goto fail;
+    }
+    return ((int (*)(char *, int *))*(void **)(*(char **)self + @@H43@@))(self, &h);
+fail:
+    ((int (*)(char *, int *))*(void **)(*(char **)self + @@H54@@))(self, &h);
+    return 0;
+}

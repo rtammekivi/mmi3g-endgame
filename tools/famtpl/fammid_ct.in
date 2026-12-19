@@ -1,0 +1,18 @@
+//@family 08281800
+//@head -fno-omit-frame-pointer
+int g@@A@@(char *p, int n) __asm__("@@P0@@");
+int cnt@@A@@(char *p) __asm__("@@P1@@");
+char *f@@A@@(char *p, int n) __asm__("FUN_@@A@@");
+char *f@@A@@(char *p, int n)
+{
+    char *b = 0;
+    char *r = 0;
+    if (p)
+        b = p + g@@A@@(p + @@I14@@, @@I16@@);
+    int c = (b != 0) & (n > 0);
+    if (c) {
+        if (n < cnt@@A@@(p))
+            r = b + n * @@I32@@;
+    }
+    return r;
+}

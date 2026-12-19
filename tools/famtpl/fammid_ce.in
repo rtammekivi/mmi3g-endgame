@@ -1,0 +1,16 @@
+//@family 08304f58
+//@head -fno-omit-frame-pointer
+void lg@@A@@(char *p, int lv, const char *s, int a, int b) __asm__("@@P2@@");
+extern const char s@@A@@[] __asm__("@@P3@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    unsigned char *p = *(unsigned char **)(self + @@H4@@) + @@H5@@;
+    unsigned char *q = (unsigned char *)self + @@H7@@;
+    int a = *p;
+    int b = *q;
+    if (a != b) {
+        lg@@A@@(self + @@H17@@, @@I24@@, s@@A@@, b, a);
+        *q = *p;
+    }
+}

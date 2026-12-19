@@ -1,0 +1,24 @@
+//@family 090551e4
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+extern char k@@A@@ __asm__("@@S[S.index([x for x in S if x[:4]=='FUN_'][2])+1]@@");
+extern const char m@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][0]@@");
+void as@@A@@(int, const char *) __asm__("@@[x for x in S if x[:4]=='FUN_'][0]@@");
+void g@@A@@(void *, int) __asm__("@@[x for x in S if x[:4]=='FUN_'][1]@@");
+int h@@A@@(void *) __asm__("@@[x for x in S if x[:4]=='FUN_'][2]@@");
+void f@@A@@(void *p, int *v) __asm__("FUN_@@A@@");
+void f@@A@@(void *p, int *v)
+{
+    if (!p)
+        as@@A@@(@@H12@@, m@@A@@);
+    g@@A@@(p, v[0]);
+    if (h@@A@@(&k@@A@@) != -1)
+        return;
+    g@@A@@(p, v[1]);
+    if (h@@A@@(&k@@A@@) != -1)
+        return;
+    g@@A@@(p, v[2]);
+    if (h@@A@@(&k@@A@@) != -1)
+        return;
+    g@@A@@(p, v[3]);
+    h@@A@@(&k@@A@@);
+}
