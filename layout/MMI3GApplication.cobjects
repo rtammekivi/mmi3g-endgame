@@ -2547,6 +2547,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_zentralVerriegelung.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_funkSchluesselMemory.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_sitzMemoryCodierung.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_wischen.cc
+split src/MMI3GApplication/car/CCarComfortBAPHandler_doorLocking.cc
 split src/MMI3GApplication/car/CCarComfortBAPHandler_wiper.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_frontSitze.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_fondSitze.cc
@@ -2557,6 +2558,8 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkSollDruck.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkReifenTemperatur.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkStatus.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_processCarKombiEvent.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_acMaster.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_auxTimerStatus.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtProfil.cc
@@ -2569,10 +2572,13 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerAnzeige.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtDaten.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_fahrlicht.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_exteriorLight.cc
+split src/MMI3GApplication/car/CCarLightBAPHandler_interiorLight.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
+split src/MMI3GApplication/car/CCarKombiBAPHandler_unitMaster.cc
+split src/MMI3GApplication/car/CCarKombiBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_sia.cc
 split src/MMI3GApplication/car/kombiLanguageName.cc
