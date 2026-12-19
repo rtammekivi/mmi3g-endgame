@@ -37,7 +37,7 @@ and add anything general a function teaches to it. Build mechanics, layouts and 
 - Notes on a binary that is still partly in asm (build facts, gotchas, parked functions) go in
   `research/<binary>.md` (`PSSBSSProcess.md`, `mme-becker.md`, `libhybrid.md`), not under `src/<dir>/`,
   where any file retriggers that component's build. Drop an entry when its function is in C.
-- `PLAN.md` is open work only: goal and method per binary. No finished binaries and no progress or parked lists; the
+- `research/PLAN.md` is open work only: goal and method per binary. No finished binaries and no progress or parked lists; the
   asm a build generates from the firmware file (`out/<name>/asm`) shows what is left.
 - `src/README.md` gives each finished binary one line: its name and a 3-5 word description. No build commands,
   sources or open work there; what is unfinished goes in its `research/<binary>.md`.

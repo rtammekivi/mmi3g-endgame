@@ -2,7 +2,7 @@
 
 Firmware for the Audi MMI 3G High (MU9308, QNX 6.3.2 on SH-4): the K0257_6 update (HNav_EU_K0257_6_D1) for the
 B8-platform cars, Audi A4 B8, A5 and Q5 (head units 8R0 906 961), with the features below added to it. The stock
-firmware is rebuilt from source first (`SOURCE.md`: setup, build and how each component is rebuilt byte for byte);
+firmware is rebuilt from source first (`research/SOURCE.md`: setup, build and how each component is rebuilt byte for byte);
 the features are changes to that source. `FLASHING.md` describes getting a card onto the car.
 
 ## Added features
@@ -46,7 +46,7 @@ firmware itself. [`INSTALL.md`](INSTALL.md) goes from the downloads to the flash
 
 ## Build
 
-Setup is in `SOURCE.md` (Nix and the stock K0257_6 update in the Nix store). Then:
+Setup is in `research/SOURCE.md` (Nix and the stock K0257_6 update in the Nix store). Then:
 
 ```sh
 nix develop
