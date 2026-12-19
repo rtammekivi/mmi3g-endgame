@@ -2418,14 +2418,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Car CDEF handlers
 
-- Parked: `088679b8` (`CCarLightCDEFHandler` InnenLichtDaten, draft with bytes in locals before each listener call:
-  shape matches, 169/254). The firmware reloads the `propByte` address into r1 before every `jsr @r1; nop`; ours keeps
-  it in r2 for some calls and fills the delay slot, 4 bytes short. `-fno-function-cse` changes nothing.
-- Parked: `08867fb4` (`CCarLightCDEFHandler` ComingLeavingTime, 15/190). The service fields at `+0xc4`/`+0xc8` need
-  laundered offsets (`int k = 0xc4; __asm__("" : "+r"(k));`, the `+0xc4` one declared before the second getter).
-  Left: the two record pointers swap r10/r11 (the firmware puts the first getter's record in r11), and the
-  firmware tests `error` with `bt.s` over a `bra` to the end where ours puts the `bra` after the service test.
-  Declaring the second record first and early `return`s don't help. `08867dbc` (Fahrlicht) has the same shape, not tried.
+- Shapes that matched: each getter value computed into a local before the virtual listener call; far service fields
+  read through inline `const int &` accessors (`mov.w #K,r0; mov.l @(r0,rN)` per field, where plain members share an
+  `add` base); a `CVMValue` returned by value bound to a `const CVMValue &` keeps the virtual call; byte compares of
+  several fields merge into one masked word compare when written as `a.x != b.x || ...` in the `if` itself.
+- Parked: `08867fb4` (`CCarLightCDEFHandler` ComingLeavingTime). With `const int &` accessors for `+0xc4`/`+0xc8` and
+  the getter values in locals, only the record registers swap: the firmware puts the first getter's record in r11 and
+  the second in r10, ours the other way. Local-alloc gives the first record the higher priority (6 refs over 88 insns
+  against 3 over 49); one more reference to the second record flips it (`__asm__("" : : "r"(fl))` after `a5 = 0`
+  fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

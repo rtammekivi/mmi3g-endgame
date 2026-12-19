@@ -5646,6 +5646,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   through the hidden pointer; without it an 8-byte `V2` returns in `r0`/`r1`.
 - **Leaf float helpers without `mov r15,r14`** need `-fomit-frame-pointer` in the cflags header; MMI3GApplication
   units default to a frame pointer.
+- **Two locals in swapped callee-saved registers**: compile with `-dl -dg` and read `*.lreg` (`Register N used K
+  times across L insns`) and the `;; Register dispositions` in `*.greg`. Locals that live in one block are
+  local-allocated in order of `floor_log2(refs) * refs / life`; the first gets the lower register. A swap means the
+  original had one more (or one less) reference to one of them, not a different statement order.
+- **A virtual call's target in r1 where the firmware has r0** (`mov.l @(20,r1),r0; jsr @r0`): the return type is
+  wrong; a `void` method returning `bool` or `int` moves the target to r0.
 - **Generated sources: a compile error is not a match**: `clscheck.check` reports no `differs:` line when the source
   does not compile, so a generator that drops only the `differs:` functions keeps everything. Check its return value.
 
