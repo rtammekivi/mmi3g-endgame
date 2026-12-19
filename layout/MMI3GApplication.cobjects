@@ -3042,6 +3042,10 @@ split src/MMI3GApplication/fam20/fam20_bssobj.cc
 split src/MMI3GApplication/fam20/fam20_bss3b.cc
 split src/MMI3GApplication/fam20/fam20_bss4.cc
 split src/MMI3GApplication/fam20/fam20_bss3c.cc
+split src/MMI3GApplication/fam20/fam20_rescs.cc
+split src/MMI3GApplication/fam20/fam20_fsmtrig.cc
+split src/MMI3GApplication/fam20/fam20_fsmtrig2t.cc
+split src/MMI3GApplication/fam20/fam20_fsmtrig2tb.cc
 split src/MMI3GApplication/fam20/fam20_tw5_audio_audioParkedRetries.cc
 split src/MMI3GApplication/fam20/fam20_tw5_av30_AV30K.cc
 split src/MMI3GApplication/fam20/fam20_tw5_bt_CBTCountLeft.cc

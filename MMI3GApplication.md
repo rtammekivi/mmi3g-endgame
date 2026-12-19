@@ -2265,6 +2265,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   function cannot reproduce them.
 - BSS calls left: `08488884 084a349c 08488a20 084bf1d8 084bf42c 084a3638 084bf5dc 084b63c4` (argument objects
   built and destroyed around the checks), not tried.
+- `reserve` of elements with a `shld` size (`rescs`); telephony FSM triggers in the `CTelFSMTriggersAll` layout
+  with one owner-slot arm (`fsmtrig`) and with two `transition(p, f, t)` arms (`fsmtrig2t`; `fsmtrig2tb` when the
+  illegal-call message names a string other than the trace's). The `genfsmtrigger*.py` generators need their
+  reference functions in `GEN_ASM`: run them on the full asm tree with `GEN_ONLY` for the candidates.
+  About 150 triggers in 140 other arm combinations are left (functions calling both `0807eebc` and `0806dd60`);
+  a generator that reads the arms from the asm would cover them better than one template per combination.
 
 ## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
 
