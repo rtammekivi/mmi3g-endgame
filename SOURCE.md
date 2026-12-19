@@ -14,7 +14,7 @@ Q5 (head units 8R0 906 961). The 3G High units of the A6 C6, A8 D3 and Q7 run ot
   the libraries and tools among them.
 - Five binaries link byte for byte from C/C++ plus asm generated from the firmware file for what is not converted yet:
   `MMI3GApplication`, `mme-becker`, `io-media-nvidia`, `PSSBSSProcess` and `libpdiparser`.
-  `PLAN.md` has the goal for each, `<binary>.md` the working notes.
+  `PLAN.md` has the goal for each, `research/<binary>.md` the working notes.
 - The Java HMI (`de.audi`, `com.harmanbecker`, `org.dsi`) compiles from source to identical or provably equivalent
   bytecode. `DSITracer.jar` is byte identical; `lsd.jxe` is romized by IBM's own tool and differs only in bytes the
   romizer leaves unwritten.
@@ -69,7 +69,7 @@ its sources, `layout/<name>.*`, the tools its script uses or the toolchain chang
 
 ## Native binaries
 
-`WHOLE-BINARY.md` is the procedure: reading the object structure from the symbol table, finding the compiler and
+`research/WHOLE-BINARY.md` is the procedure: reading the object structure from the symbol table, finding the compiler and
 flags, the QNX runtime objects, writing the build script, the source shapes each compiler needs, and stock QNX code
 from openQNX.
 
@@ -83,7 +83,7 @@ Sources use readable names (from log strings, PLT names or what the code does) b
 labels (`int _msgnext(...) __asm__("FUN_081b4740");`).
 
 A changed function in a partly-asm binary cannot be relinked at the stock addresses; `layout/<name>.pinned` links the
-changed objects below the stock image and jumps to them (`WHOLE-BINARY.md` section 9).
+changed objects below the stock image and jumps to them (`research/WHOLE-BINARY.md` section 9).
 
 Tools for matching single functions:
 
@@ -98,7 +98,7 @@ tools/ghidra.sh decompile <binary> <addr>...    # Ghidra's decompile (export: th
 ## Java HMI (lsd.jxe)
 
 `lsd.jxe` is a J9 2.3 ROM image (Foundation 1.0, startup class `de.dreisoft.lsd.LSD`) holding the HMI and the
-libraries it runs on. `JAVA-BYTE-MATCH.md` is the procedure for matching it.
+libraries it runs on. `research/JAVA-BYTE-MATCH.md` is the procedure for matching it.
 
 | Part | Packages | In lsd.jar |
 |---|---|---|
@@ -152,8 +152,8 @@ buildfile syntax, and the staging tree's `ifs.fixups` restores the few bytes mki
 | `tools/` | Build, matching, image and Java tools |
 | `nix/`, `patches/` | Toolchain builds and the patches that reproduce QNX's compilers, binutils and mkxfs |
 | `qnx/` | QNX 6.3.2 interface headers, runtime stubs and helper programs |
-| `WHOLE-BINARY.md`, `JAVA-BYTE-MATCH.md` | Procedures for rebuilding a native binary or Java code byte for byte |
-| `PLAN.md`, `<binary>.md` | Open work, and notes on the binaries still partly in asm |
+| `research/WHOLE-BINARY.md`, `research/JAVA-BYTE-MATCH.md` | Procedures for rebuilding a native binary or Java code byte for byte |
+| `PLAN.md`, `research/<binary>.md` | Open work, and notes on the binaries still partly in asm |
 | `FLASHING.md` | Flashing a built card to the car |
 | `sdcard/` | Tools run from the SD card (showScreen), built like `src/` |
 | `fw/`, `firmware/`, `orig/`, `out/`, `.cache/` | Stock update, its unpacked images, SD-card originals, build output, fetched sources (ignored) |
