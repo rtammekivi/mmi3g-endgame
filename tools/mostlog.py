@@ -15,6 +15,9 @@ def main():
     ap.add_argument("log")
     ap.add_argument("-f", "--fblock", action="append", help="only these FBlock IDs (hex)")
     ap.add_argument("-a", "--all", action="store_true", help="every message, not only changes")
+    ap.add_argument("-p", "--probe", action="store_true",
+                    help="print /tmp/mostlog.req lines: FktIDs Get for FBlocks not listed yet, then Get for each "
+                         "listed function ID never received")
     args = ap.parse_args()
     only = {int(f, 16) for f in args.fblock or []}
 
@@ -55,12 +58,38 @@ def main():
             diff = " changed bytes " + ",".join(str(i // 2) for i in range(0, len(data), 2) if old[i:i + 2] != data[i:i + 2])
         events.append((t, "%02x.%s %03x%s op=%x len=%s %s%s" % (fb, inst, fid, mark, op, ln, data, diff)))
 
+    if args.probe:
+        probe(known, last, only)
+        return
+
     for t, text in events:
         print(t, text)
     print()
     print("messages per FBlock/function/op ('!' = no object in the MMI):")
     for (fb, fid, op), n in sorted(counts.items()):
         print("  %02x %03x%s op=%x  %d" % (fb, fid, "" if fid in known.get(fb, ()) else "!", op, n))
+
+
+def fktids(data):
+    nibbles = data[:len(data) // 3 * 3]
+    return {int(nibbles[i:i + 3], 16) for i in range(0, len(nibbles), 3)} - {0}
+
+
+def probe(known, last, only):
+    received = {}
+    lists = {}
+    for (fb, fid, op), data in last.items():
+        received.setdefault(fb, set()).add(fid)
+        if fid == 0 and op == 0xc:
+            lists[fb] = fktids(data)
+    for fb in sorted(set(known) | set(lists)):
+        if only and fb not in only:
+            continue
+        if fb not in lists:
+            print("%02x 000 1" % fb)
+            continue
+        for fid in sorted(lists[fb] - received.get(fb, set())):
+            print("%02x %03x 1" % (fb, fid))
 
 
 if __name__ == "__main__":
