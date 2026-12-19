@@ -262,6 +262,20 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   - A track change or seek made on the phone flushes nothing: what is buffered (the cushion) plays out, a
     natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
+- A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
+  `resmgr_msgwrite` itself). Stock `MediaRm_ReplyData` took the lock there only to mark the access time, on the
+  thread that put data into the ring or flushed it, which for a flush is the stack's worker inside
+  `a2dp_audioClose` with the stack lock held. The transport devctls run with the attribute lock held and wait up
+  to 60 s for the stack to send their AVRCP key, so a suspend from the phone during a play devctl stopped the
+  whole stack: the worker waited for the attribute lock, the devctl for the worker. Card `3d3a`
+  (`out/mmi/car-3d3a-2`): a source change to the radio at 368.6 (`0x50c`, the reader discarding, so a read stayed
+  parked), back at 371.9 (`0x50a`, `CALL MediaPlayer:4 BSS_AVRCP_SendKeyCmd` with no `RESP`), and the Pixel's AVDTP
+  suspend, which it sends about 3 s after a pause, in the same moment (`avdtp ev=11` with no `connev 52` after
+  it). Until the key call's limit ran out at 424.2 no Bluetooth call was answered (`BSS_HFP_Write` timeouts every
+  3 s, the volume calls), the suspend got no reply, and the phone closed A2DP, AVRCP and HFP and played on its
+  own speaker. Only then came `cmd=50a end ... status=14`, `Media stream output device closed`,
+  `BSS_A2DP_SUSPENDED` and the late `RESP`. It needs the return to Bluetooth to fall on the phone's suspend, so a
+  source change of about 3 s; a reconnect later in that boot played.
 - `a2dp_status_thread` waits on its condition variable without a 500 ms poll: `a2dp_status_wake()` wakes it whenever
   `h->priv->flags` changes (`wms_play`, `wms_stop`, `wms_cmd_50d`, `wms_poller` play/pause updates) or a
   flush request arrives. `wms_poller` is event-driven via `ionotify` (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`)
@@ -393,8 +407,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   with it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
   the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
   a stop, so they take effect in the order they came), because the handlers run with the device's
-  attribute lock held and the stack's worker holds the stack lock while it waits for the play thread, which takes
-  the attribute lock to answer a parked read. The state hangs off
+  attribute lock held and must not wait for the stack lock, which the stack's worker holds while it waits for the
+  play thread. The state hangs off
   the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags, the
   reader/ended state and the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),
@@ -422,6 +436,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   flush`, then the first `send` lines show `len=32` blocks before the new track's ~400-byte ones (no ~450-byte run
   before them as in car-1040-1). A `backstop, no silence ...` line with its `smallest block` dump means that phone's
   silence is not recognised: keep the dump.
+- Not yet on the car: the parked read without the attribute lock (Transport and flush). Bluetooth playing, change
+  to the radio and back after 2, 3 and 4 s, ten times each: the music resumes every time. `a2dp_dbg.txt`: every
+  `cmd=50a start` has its `end ... status=0` in the same second, and an `avdtp ev=11` is followed by `connev 52`
+  at once; `psslog`: no `timeout (60000 ms)` and no `BSS_HFP_Write` timeouts.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).

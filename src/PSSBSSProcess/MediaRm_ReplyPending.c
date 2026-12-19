@@ -3,6 +3,7 @@
 #include "mediarm_ext.h"
 
 int MsgReply(int rcvid, int status, const void *msg, int size) __asm__("FUN_08049110");
+int resmgr_msgwrite(struct resmgr_context *ctp, const void *msg, int size, int offset) __asm__("FUN_08048b0c");
 int StarRec_PAL_MutexWait(void *m) __asm__("FUN_08046ca4");
 int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 void *StarRec_PAL_memcpy(void *d, const void *s, int n) __asm__("FUN_08048e38");
@@ -232,7 +233,8 @@ void MediaRm_ReplyPending(struct MediaRm_dev *dev)
     dev->pending = 0;
     n = a2dp_dbg_line(dev, d, line);
     StarRec_PAL_MutexSignal(dev->mutex);
-    MediaRm_ReplyData(dev, &ctp, data, len);
+    if (resmgr_msgwrite(&ctp, data, len, 0) == len)
+        ctp.status = len;
     MediaRm_RingRelease(buf->ring);
     MsgReply(ctp.rcvid, ctp.status, 0, 0);
     a2dp_dbg_write(line, n);
