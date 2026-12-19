@@ -511,3 +511,59 @@ void logState(SLogged *self, int kind, const char *msg, int v)
     trace.info(sLogState, !kind ? sLogKind0 : sLogKind1, msg, !self->f[9] ? sLogReady0 : sLogReady1,
                !v ? sLogValue0 : sLogValue1);
 }
+
+extern const CHBTraceInfo traceSeatPosition __asm__("d_09cfdef4");
+extern unsigned seatPosMode __asm__("d_09a3bafc");
+extern int seatPosTime __asm__("d_09a3baf8");
+int resolveSeatPos(int handle) __asm__("FUN_091f3a16");
+int setSeatPosA(int target, unsigned char v) __asm__("FUN_0884fa14");
+int setSeatPosB(int target, unsigned char v) __asm__("FUN_0884fa54");
+int setSeatPos1(int target, int v) __asm__("FUN_0884fa94");
+int setSeatPos2(int target, int v) __asm__("FUN_0884fad4");
+int setSeatPos3(int target, int v) __asm__("FUN_0884fb14");
+int seatPosTicks() __asm__("FUN_080807ac");
+void stepSeatPosition(SLogged *self) __asm__("FUN_0884fd5c");
+
+void stepSeatPosition(SLogged *self)
+{
+    CHBTrace trace(&traceSeatPosition);
+    if (self->f[9] == 1 && self->f[28] == 1) {
+        int obj = resolveSeatPos(self->f[15]);
+        setSeatPosA(obj, propByte((char *)obj + 0x1a8));
+        setSeatPosB(obj, propByte((char *)obj + 0x1c0));
+        switch (seatPosMode) {
+        case 1:
+            setSeatPos1(obj, propValue((char *)obj + 0x1d8));
+            setSeatPos2(obj, propValue((char *)obj + 0x1ec));
+            setSeatPos3(obj, 1);
+            commitState(obj, 0);
+            seatPosTime = seatPosTicks();
+            break;
+        case 2:
+            setSeatPos1(obj, propValue((char *)obj + 0x1d8));
+            setSeatPos2(obj, 1);
+            setSeatPos3(obj, propValue((char *)obj + 0x1ec));
+            commitState(obj, 0);
+            seatPosTime = seatPosTicks();
+            break;
+        case 3:
+            setSeatPos1(obj, 1);
+            setSeatPos2(obj, propValue((char *)obj + 0x1ec));
+            setSeatPos3(obj, propValue((char *)obj + 0x200));
+            commitState(obj, 0);
+            seatPosTime = seatPosTicks();
+            break;
+        case 0:
+            if (!chainPhase) {
+                finishChain(self);
+                setSeatPos1(obj, 0);
+                setSeatPos2(obj, 0);
+                setSeatPos3(obj, 0);
+                commitState(obj, 0);
+            } else {
+                chainPhase--;
+            }
+            break;
+        }
+    }
+}

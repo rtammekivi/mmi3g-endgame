@@ -967,6 +967,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`const SLightEvent &e`), not a pointer. Reordering cases, accessors and sub-struct refs don't help (car `0887227c`).
   For `self` the same shape (`mov.w K,r8; add r9,r8` against ours `add r1,r12`) means the function is a member
   function and `self` is `this` (car `0887ea98`).
+- **`movt`/`negc` truth value tested without `extu.b`**: the condition comes from an inline function returning `int`
+  (`int isRunning() const { return running != 0; }`, `return which == -1 || which == g;`). A `bool` return, a
+  `bool` local or a plain `||` in the `if` zero-extends the QImode result first (car `08874724`).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.

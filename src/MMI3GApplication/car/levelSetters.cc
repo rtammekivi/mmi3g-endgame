@@ -554,3 +554,349 @@ void syncDoorLight(SDoorLight *self)
         }
     }
 }
+
+struct SAmbientSub {
+    int pad[6];
+    int mode;
+};
+
+struct SAmbientListener {
+    struct VT {
+        void *pad[4];
+        void (*update)(SAmbientListener *self, SAmbientSub *sub);
+        void *pad2[13];
+        void (*setOn)(SAmbientListener *self, const int *on);
+        void *pad3[17];
+        void (*setLevel)(SAmbientListener *self, const int *level);
+    } *vt;
+    char pad[108 - 4];
+    SAmbientSub sub;
+};
+
+struct SAmbientOwner {
+    struct VT {
+        void *pad[20];
+        void (*refresh)(SAmbientOwner *self);
+    } *vt;
+    int pad[3];
+    SAmbientListener *listener;
+    int pad2;
+    int handle;
+    int ready;
+    unsigned char dark;
+    char pad3[8];
+    unsigned char flags;
+};
+
+extern const CHBTraceInfo traceAmbientSync __asm__("d_09cfecd0");
+extern const char sAmbientSync[] __asm__("s_09678794");
+extern const char sAmbientOn[] __asm__("s_096787d4");
+extern const char sAmbientOff[] __asm__("s_0967881c");
+extern const char sAmbientLevel[] __asm__("s_0967886c");
+extern int ambientState __asm__("d_09a3bb60");
+int resolveAmbientSync(int handle) __asm__("FUN_091e4506");
+void syncAmbient(SAmbientOwner *self) __asm__("FUN_0886c298");
+
+void syncAmbient(SAmbientOwner *self)
+{
+    CHBTrace trace(&traceAmbientSync);
+    trace.info(sAmbientSync);
+    char *obj = (char *)resolveAmbientSync(self->handle);
+    if (!self->ready)
+        return;
+    SAmbientSub &sub = self->listener->sub;
+    sub.mode = self->dark == 0 ? 2 : 1;
+    self->listener->vt->update(self->listener, &sub);
+    char *p = obj + 0x2c8;
+    if (propByte(p) == 1) {
+        ambientState = 1;
+        self->listener->vt->setOn(self->listener, &ambientState);
+        self->vt->refresh(self);
+        trace.info(sAmbientOn);
+    } else {
+        int v = propByte(p);
+        if (!v) {
+            trace.info(sAmbientOff);
+            self->listener->vt->setLevel(self->listener, &ambientState);
+            ambientState = v;
+            self->listener->vt->setOn(self->listener, &ambientState);
+            self->vt->refresh(self);
+            self->flags &= ~4;
+        } else if (trace.isEnabled(64)) {
+            trace.debug(sAmbientLevel, propByte(p));
+        }
+    }
+}
+
+struct SLevelLink {
+    int pad[5];
+    int enabled;
+    int handle;
+    int handle2;
+    int connected;
+    int ready;
+    int active;
+    SLevelLight *peer;
+};
+
+extern const CHBTraceInfo traceLevelLink __asm__("d_09cfef7c");
+extern const char sLevelLink[] __asm__("s_0967a478");
+void traceKombiSwitch(char *self, int set, const char *where, int value) __asm__("FUN_08872378");
+int resolveLevelLink(int handle) __asm__("FUN_091e44ca");
+int setLevelLinkMode(int target, int mode) __asm__("FUN_0886e9ac");
+void applyLevelLink(SLevelLink *self, const int &v) __asm__("FUN_0886ef64");
+
+void applyLevelLink(SLevelLink *self, const int &v)
+{
+    CHBTrace trace(&traceLevelLink);
+    traceKombiSwitch((char *)self, 0, sLevelLink, self->connected);
+    if (self->enabled && self->ready &&
+        (!isLevelLightOn(self->peer) || (isLevelLightOn(self->peer) && isLevelIdle(self->peer))) &&
+        (!isLevelBusyReady((SLevelLight *)self) || isLevelFree((SLevelLight *)self))) {
+        char *obj = (char *)resolveLevelIdleB(self->handle);
+        int level = 0;
+        if (v != 0) {
+            if (v >= 0) {
+                if (v <= 3)
+                    level = 1;
+            }
+        }
+        setLevelSeedB(obj, propByte(obj + 0x1c0));
+        setLevelSeedA(obj, level);
+        commitLevelLight((int)obj, 0);
+    } else if (self->enabled == 1 && self->connected == 1) {
+        int mode = 0;
+        switch (v) {
+        case 1:
+            mode = 1;
+            break;
+        case 2:
+            mode = 2;
+            break;
+        case 3:
+            mode = 3;
+            break;
+        }
+        setLevelLinkMode(resolveLevelLink(self->handle), mode);
+        commitTarget(resolveLevelLink(self->handle), 0, 8);
+    }
+}
+
+struct SLevelPushSub {
+    int a;
+    int b;
+    int c;
+    int mode;
+    int d;
+};
+
+struct SLevelPushListener {
+    struct VT {
+        void *pad[4];
+        void (*update)(SLevelPushListener *self, SLevelPushSub *sub);
+        void (*setStatus)(SLevelPushListener *self, const int &status);
+    } *vt;
+    char pad[108 - 4];
+    SLevelPushSub sub;
+};
+
+struct SLevelPush {
+    int pad[4];
+    SLevelPushListener *listener;
+    int enabled;
+    int handle;
+    int handle2;
+    int connected;
+    int ready;
+    int active;
+    SLevelLight *peer;
+    char pad2;
+    unsigned char dark;
+};
+
+extern const CHBTraceInfo traceLevelPush __asm__("d_09cfeeb0");
+extern const char sLevelPush[] __asm__("s_0967aa1c");
+extern const char sLevelPushStatus[] __asm__("s_0967aaa8");
+extern int levelPushBlocked __asm__("d_09a3bb54");
+void pushLevel(SLevelPush *self, int v) __asm__("FUN_08870958");
+
+void pushLevel(SLevelPush *self, int v)
+{
+    CHBTrace trace(&traceLevelPush);
+    char *obj = (char *)resolveLevelIdleB(self->handle);
+    trace.info(sLevelPush, v, (unsigned char)propByte(obj + 0x1c0));
+    if (v == 0) {
+        levelBusyState = 1;
+        if (self->enabled && self->ready &&
+            (!isLevelLightOn(self->peer) || (isLevelLightOn(self->peer) && isLevelIdle(self->peer))) &&
+            (!isLevelBusyReady((SLevelLight *)self) || isLevelFree((SLevelLight *)self))) {
+            int status = v;
+            int busy = isLevelBusyReady((SLevelLight *)self);
+            SLevelPushSub &sub = self->listener->sub;
+            if (!busy && !isLevelLightOn(self->peer)) {
+                sub.a = 0;
+                sub.d = 0;
+                sub.c = 0;
+                sub.b = 0;
+            }
+            sub.mode = self->dark == 0 ? 2 : 1;
+            self->listener->vt->update(self->listener, &sub);
+            if ((unsigned char)propByte(obj + 0x1a8))
+                status = 2;
+            trace.info(sLevelPushStatus, status);
+            self->listener->vt->setStatus(self->listener, status);
+            levelPushBlocked = 0;
+        } else if (!self->ready) {
+            levelPushBlocked = 1;
+        }
+        if (isLevelLightOn(self->peer))
+            syncDoorLight((SDoorLight *)self->peer);
+        else
+            seedLevel((SLevelLight *)self);
+    }
+}
+
+extern const CHBTraceInfo traceLevelRestore __asm__("d_09cfed24");
+extern const char sLevelRestore[] __asm__("s_0967909c");
+extern const char sLevelRestoreClamp1[] __asm__("s_096790bc");
+extern const char sLevelRestoreClamp4[] __asm__("s_09679108");
+extern const char sLevelRestoreClamp3[] __asm__("s_09679150");
+extern const char sLevelRestoreClamp2[] __asm__("s_09679198");
+int restoreLevels(SLevelLight *self) __asm__("FUN_0886cd78");
+
+int restoreLevels(SLevelLight *self)
+{
+    CHBTrace trace(&traceLevelRestore);
+    traceKombiSwitch((char *)self, 1, sLevelRestore, self->connected);
+    if (self->enabled == 1 && self->connected == 1) {
+        char *obj = (char *)resolveLevelLight(self->handle);
+        if ((unsigned char)propByte(obj + 0x1a8) > 9) {
+            setLevelLight((int)obj, 9);
+            trace.warning(sLevelRestoreClamp1);
+        } else {
+            setLevelLight((int)obj, propByte(obj + 0x1a8));
+        }
+        if ((unsigned char)propByte(obj + 0x1d8) > 9) {
+            setLevelLight4((int)obj, 9);
+            trace.warning(sLevelRestoreClamp4);
+        } else {
+            setLevelLight4((int)obj, propByte(obj + 0x1d8));
+        }
+        if ((unsigned char)propByte(obj + 0x1f0) > 9) {
+            setLevelLight3((int)obj, 9);
+            trace.warning(sLevelRestoreClamp3);
+        } else {
+            setLevelLight3((int)obj, propByte(obj + 0x1f0));
+        }
+        if ((unsigned char)propByte(obj + 0x1c0) > 9) {
+            setLevelLight2((int)obj, 9);
+            trace.warning(sLevelRestoreClamp2);
+        } else {
+            setLevelLight2((int)obj, propByte(obj + 0x1c0));
+        }
+        setLevelPreset((int)obj, propByte(obj + 0x208));
+        return 1;
+    }
+    return 0;
+}
+
+class CChimeSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void setChime(const int &mode);
+};
+
+struct SChimeOwner {
+    int pad[4];
+    CChimeSink *sink;
+    int enabled;
+    int handle;
+    int pad2[3];
+    int active;
+    int pad3[2];
+    int mode;
+};
+
+extern const CHBTraceInfo traceChime __asm__("d_09cfee50");
+extern const char sChime[] __asm__("s_0967a8cc");
+extern int chimeRaw __asm__("d_09a3bb48");
+extern int chimeSeen __asm__("d_09a3bb44");
+extern int chimeMode __asm__("d_09a3bb68");
+int isChimeReady(SChimeOwner *self) __asm__("FUN_0886ead4");
+int isChimeFree(SChimeOwner *self) __asm__("FUN_0886eea0");
+int askChime(SChimeOwner *self, const int &v) __asm__("FUN_0887038c");
+void sendChime(SChimeOwner *self, const unsigned char &v) __asm__("FUN_0886f10c");
+void syncChime(SChimeOwner *self) __asm__("FUN_088703b0");
+
+void syncChime(SChimeOwner *self)
+{
+    CHBTrace trace(&traceChime);
+    char *obj = (char *)resolveLevelBusy(self->handle);
+    if (!self->sink)
+        return;
+    if (!isChimeReady(self) || isChimeFree(self))
+        return;
+    if ((unsigned)(self->mode - 4) <= 1)
+        return;
+    if (propByte(obj + 952) != chimeRaw) {
+        if (propByte(obj + 952) == 3) {
+            if (askChime(self, 1))
+                sendChime(self, 4);
+        }
+        chimeRaw = propByte(obj + 952);
+    }
+    if (chimeSeen == chimeMode)
+        return;
+    chimeSeen = chimeMode;
+    switch (propByte(obj + 952)) {
+    case 1:
+        chimeMode = 1;
+        break;
+    case 2:
+        chimeMode = 2;
+        break;
+    case 3:
+        chimeMode = 3;
+        break;
+    default:
+        chimeMode = 0;
+        break;
+    }
+    trace.info(sChime, 1998, chimeMode);
+    if (chimeMode && self->active)
+        self->sink->setChime(chimeMode);
+}

@@ -2546,6 +2546,52 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   with `0884ae50`). Firmware loads the listener into r9 before the branch, then loads its vptr into r8 after the combine
   call. `l->setFlags(combine())` loads the vptr before the call. `int v = combine(); l->setFlags(v)` puts l in r8 and
   the vptr in r1, and moves each `extu.b` ahead of its offset load. `~off & 1` gives the `not; and #1`.
+- Parked: `0886f908` (seat status push: `which == -1 || which == 3/4/5` groups, listener `vt[14]`/`vt[15]` with
+  0/1, three bits of propByte(obj+0x250) into listener+0xcc, notify `0915d290` `0xc000000c`). An inline
+  `int seatGroup(which, g) { return which == -1 || which == g; }` removes the `extu.b`, and `(unsigned)` gives the
+  `shlr`. Left: the firmware recomputes `obj + 0x250` into r4 before each propByte, with obj in r10 and the flags
+  base in r8. Ours keeps the address in r8, obj in r9 and the flags base in r10.
+- Parked: `08869308` (light mode set: six `setLightModeBit`, saved-restore, six zeroing calls, switch on `mode` 1..7,
+  `commitTarget(obj,0,-1)`): only allocation differs. The firmware calls 08868a4c via r1 (ours r0) and loads the
+  spilled `mode` ref into r0 (ours r1). A local copy of `mode` and merging cases 1 and 2 don't help.
+- Parked: `0887f664` and its 64-bit twin `0887f428` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
+  meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
+  `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
+  Everything matches with `SColumnStatus` holding an `int` plus a ctor, an empty dtor (to return in memory) and
+  `int operator!=` returning `o.code != code`, except the compare: the firmware loads the temp into r1 and the
+  returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
+  `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
+  (grows the frame by 8).
+- Parked: `08870524` (RVC/OPS `sendCancelPopup(self, int, const int &v)`: trace, `logChime` 08872378, then if
+  `enabled == 1`: `mode = 0`; if `isChimeReady` and any of 0886f368/0887038c/0886f3fc/0886f460 with `1`, then
+  `cancelChime(self, (uchar)1)`, `active = 0`, `d_09a3bb64 = 0`, `if (0886eae8) hideChime(self, 1)`, return; else if
+  0886eae8, the same four checks with `2` or 0886f5d4, then `hideChime(self, 2)`, `active = 0`, `d_09a3bb64 = 0`).
+  With `goto` ladders everything matches except three delay slots: the firmware takes `mov #0,r1` (the `mode = 0`
+  value) into the `enabled == 1` `bt.s`, and `mov #2,r1` into the first `2` check's `bf.s` and the 0886f5d4 `bt.s`.
+  Ours leaves them unfilled or fills them with `mov r9,r4`. Ruled out: `||` chains, an early `return` on
+  `enabled != 1`, passing the loaded `enabled` as the argument (frame grows), and a `bool` `isChimeReady`.
+- Parked: `0884c4e8` (`processStatusStandheizung(self, int which, int error)`: on error `trace.warning`, else
+  `received = 1` and, with a sink, per record position (`which == -1 || which == pos`, an inline returning `int`):
+  1 or 0 calls 0884c34c, 2 and 5 pass `propByte(091e43da(handle) + 0x208/0x250) & 1` to sink vt[27]/vt[28], 3 passes
+  the byte at +0x220 to vt[32] and traces the sink's +0x198, and 8..26 calls 0884b3bc). Ours computes
+  `which == -1` once into r13 and reuses it in every test. The firmware recomputes it per block and shares it only
+  between the last two tests, so its register use differs throughout. Ruled out: `-fno-gcse` in a separate unit (same
+  output), and bool `||` spelled inline (adds `extu.b`).
+- Parked: `08872fd4` (DrivingState signal, `SSubOwner` in `forwarders.cc`: on no error, `switch` on the byte at
+  `091f7a4e(state.handle) + 0x1d8` (1 and 2 call listener vt[13] with 0 and 1), an `isEnabled(64)` debug of
+  +0x1a8 (word), +0x1d8, +0x1c0, (uchar)+0x1f0 and (uchar)+0x208, then listener vt[19]/vt[20] with
+  `(uchar)byte != 0` of +0x208/+0x1f0, and `state+36 = 1`). All matches except the last block's three callee-saved
+  registers: the firmware has the listener in r10, the resolver in r11 and the byte reader in r12, while ours has
+  the resolver, the reader and the listener. Ruled out: no listener local, a reference or pointer inline helper,
+  swapping the `state`/listener locals, and `bool` or uncached arguments.
+- Parked: `08844d1c` (`processStatusKlimaStandConfig(self, int error)`: trace the error; on none `received@92 = 1`
+  and, with a sink, fill an `SAuxCapabilities` (ctor 09144570, dtor 091445d4) with `propValue(091f3692(handle) +
+  0x1a8/0x1bc/0x1d0/0x1e4) ? 2 : 0` and `+24 = 0`, call sink vt[26] with it, and if `propValue(+0x20c) ? 2 : 0`
+  differs from the sink's `+216` store it and call 09145a24(sink, 0xc0000004), then trace the six values). The
+  firmware keeps `sink + 120` (r10) and `sink + 184` (r11) both live from before the first property read, using r11
+  for the compare and store and `r10 + 64` for the trace. Ours folds them into one register and caches `propValue`'s
+  address in the freed ones, so the registers differ throughout. Ruled out: a sub-object reference at +184, a group
+  at +120 holding it, and reading the value into a local before the compare.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
