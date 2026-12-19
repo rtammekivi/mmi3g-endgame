@@ -1687,7 +1687,7 @@ The pieces:
   which thread. It records when the count stands for 4 s (`threads at priority 11 got no CPU for <ms> ms`), when a
   trail write has not ended after 3 s (`a trail write in tid <t> has not ended after <ms> ms`) or when a thread
   stands in one working step for 5 s (`main thread stands in "end: feedrm_stop" for <ms> ms`; a step that waits
-  for the phone or the HMI does not count), and once 3 s after every session end (`3 s after a session end`), for
+  for the phone or the HMI does not count), and once 3 s after the end of every session that was announced to the HMI (`3 s after a session end`), for
   a hang outside the marked threads. A record reads every thread of every process from `/proc/<pid>/as`
   (`DCMD_PROC_TIDSTATUS`), again 1 s later, and goes to `aalog/stall.log` on the SD card (`/mnt/sdcard10t12`, then
   the second slot and the other partition types; `aalog` is made if missing; 2 MB, then one `stall.old`): opened,
