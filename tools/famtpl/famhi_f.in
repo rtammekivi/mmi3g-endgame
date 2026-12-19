@@ -1,0 +1,15 @@
+//@family 08e7148c
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9X@@A@@C1Ev=0x@@P2[4:]@@ _Znwj=0x0807e738
+struct X@@A@@ {
+    X@@A@@();
+    char m[@@I11@@];
+};
+extern X@@A@@ *inst@@A@@ __asm__("@@P0@@");
+X@@A@@ *f@@A@@() __asm__("FUN_@@A@@");
+X@@A@@ *f@@A@@()
+{
+    if (!inst@@A@@)
+        inst@@A@@ = new X@@A@@;
+    return inst@@A@@;
+}

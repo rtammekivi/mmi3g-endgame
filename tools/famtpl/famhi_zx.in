@@ -1,0 +1,14 @@
+//@family 092e3c60
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9S@@A@@C1ERK9P@@A@@S2_=0x@@P0[4:]@@
+struct P@@A@@ { int x, y; P@@A@@(int a, int b) : x(a), y(b) {} };
+struct S@@A@@ {
+    int v[4];
+    S@@A@@(const P@@A@@ &, const P@@A@@ &);
+    S@@A@@(const S@@A@@ &);
+};
+S@@A@@ f@@A@@() __asm__("FUN_@@A@@");
+S@@A@@ f@@A@@()
+{
+    return S@@A@@(P@@A@@(0, 0), P@@A@@(@@I1@@, @@I1@@));
+}

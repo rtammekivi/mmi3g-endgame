@@ -1,0 +1,16 @@
+//@family 08fb8114
+//@head -fno-omit-frame-pointer
+//@shared-begin
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+//@shared-end
+extern const char file@@A@@[] __asm__("@@P0@@");
+void g@@A@@(void *, void *) __asm__("@@'FUN_%08x' % H14@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    void *m = *(void **)(self + @@I3@@);
+    if (!m)
+        hbAssertFailed(@@I8@@, file@@A@@);
+    else
+        g@@A@@(m, self);
+}

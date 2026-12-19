@@ -1,0 +1,16 @@
+//@family 08e8e08c
+//@head -fno-omit-frame-pointer
+void log@@A@@(void *, const char *, int, int, unsigned) __asm__("@@P0@@");
+extern char obj@@A@@[] __asm__("@@P1@@");
+extern const char str@@A@@[] __asm__("@@P2@@");
+int f@@A@@(char *self, unsigned i) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, unsigned i)
+{
+    int r;
+    if (i > @@I1@@) {
+        log@@A@@(obj@@A@@, str@@A@@, @@I13@@, @@H11@@, i);
+        r = 0;
+    } else
+        r = *(int *)(*(char **)(self + @@I18@@) + i * @@I17@@ + @@I22@@);
+    return r;
+}

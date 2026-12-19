@@ -1,0 +1,20 @@
+//@family 08e9f298
+//@head -fno-omit-frame-pointer
+extern const char s@@A@@[] __asm__("@@P4@@");
+struct T@@A@@ { int v; T@@A@@(); };
+int g@@A@@(void *, int, int, T@@A@@ *) __asm__("@@P1@@");
+unsigned char *get@@A@@(T@@A@@ *) __asm__("@@P3@@");
+struct Y@@A@@ {
+@@"".join("    virtual void p%d();\n" % k for k in range(I31 // 4))@@    virtual int call(unsigned char, const char *);
+};
+Y@@A@@ *conv@@A@@(int) __asm__("@@P2@@");
+//@msyms _ZN9T@@A@@C1Ev=0x@@P0[4:]@@
+void f@@A@@(void *a, int b, int c, int d) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, int b, int c, int d)
+{
+    T@@A@@ t;
+    g@@A@@(a, b, c, &t);
+    Y@@A@@ *y = conv@@A@@(d);
+    unsigned char v = *get@@A@@(&t);
+    y->call(v, s@@A@@);
+}
