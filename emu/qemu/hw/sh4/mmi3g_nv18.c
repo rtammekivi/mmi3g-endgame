@@ -26,7 +26,10 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GNV18, MMI3G_NV18)
 #define USER_DMA_GET 0x44
 #define USER_REF 0x48
 #define PFIFO_CACHE1_PUSH1 0x003204
+#define PFIFO_CACHE1_STATUS 0x003214
+#define PFIFO_CACHE1_DMA_PUSH 0x003220
 #define PFIFO_CACHE1_DMA_INSTANCE 0x00322c
+#define PFIFO_CACHE1_DMA_CTL 0x003230
 #define PRAMIN 0x700000
 #define RAMHT 0x10000
 #define RAMHT_ENTRIES 2048
@@ -443,6 +446,12 @@ static uint64_t nv18_read(void *opaque, hwaddr addr, unsigned size)
         return ns & 0xffffffe0;
     case PTIMER_TIME_1:
         return ns >> 32;
+    case PFIFO_CACHE1_STATUS:
+        return (ldl_le_p(s->store + addr) & ~0x111u) | 0x10;
+    case PFIFO_CACHE1_DMA_PUSH:
+        return (ldl_le_p(s->store + addr) & ~0x10u) | 0x100;
+    case PFIFO_CACHE1_DMA_CTL:
+        return ldl_le_p(s->store + addr) | 1u << 31;
     }
     v = ldn_le_p(s->store + addr, size);
     qemu_log_mask(LOG_UNIMP, "nv18: read 0x%06" HWADDR_PRIx "/%u -> 0x%"

@@ -30,6 +30,7 @@
 #define IFS_SIGNATURE 0x00ff7eeb
 #define STARTUP_INFO_MEM 0x8004
 #define STARTUP_INFO_ENV 0x8001
+#define STARTUP_INFO_CLOCK 0x8002
 #define DBG_IF "DBG_IF=scif.0xffeb0000.115200.1843200.16"
 
 typedef struct {
@@ -74,7 +75,11 @@ static uint32_t load_ifs(const char *file)
     stw_le_p(img + 0x5c, STARTUP_INFO_ENV);
     stw_le_p(img + 0x5e, 8);
     stl_le_p(img + 0x60, 0x80000000 | (paddr + 0x80));
-    stl_le_p(img + 0x64, 0);
+    stw_le_p(img + 0x64, STARTUP_INFO_CLOCK);
+    stw_le_p(img + 0x66, 12);
+    stl_le_p(img + 0x68, SH7785_PCK_HZ);
+    stl_le_p(img + 0x6c, SH7785_ICK_HZ);
+    stl_le_p(img + 0x70, 0);
     memset(img + 0x80, 0, 0x80);
     pstrcpy((char *)img + 0x80, 0x7e, DBG_IF);
 

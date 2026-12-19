@@ -7,7 +7,8 @@
 #define TYPE_SH7785_SCIF "sh7785-scif"
 #define TYPE_SH7785_PCI "sh7785-pci"
 
-#define SH7785_PCK_HZ 50000000
+#define SH7785_ICK_HZ 792000000
+#define SH7785_PCK_HZ 44000000
 
 typedef struct SH7785State SH7785State;
 

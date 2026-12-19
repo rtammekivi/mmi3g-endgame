@@ -77,7 +77,17 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          urc = 0;
      env->mmucr = (env->mmucr & 0xffff03ff) | (urc << 10);
  }
-@@ -332,18 +333,18 @@
+@@ -285,9 +286,6 @@
+     tlb_t * ientry;
+     itlb = itlb_replacement(env);
+     ientry = &env->itlb[itlb];
+-    if (ientry->v) {
+-        tlb_flush_page(env_cpu(env), ientry->vpn << 10);
+-    }
+     *ientry = env->utlb[utlb];
+     update_itlb_use(env, itlb);
+     return itlb;
+@@ -332,18 +330,18 @@
  */
  static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
                             int *prot, vaddr address,
@@ -99,7 +109,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                  n = MMU_ITLB_VIOLATION;
              } else {
                  *prot = PAGE_EXEC;
-@@ -353,7 +354,7 @@
+@@ -353,7 +351,7 @@
              if (n >= 0) {
                  n = copy_utlb_entry_itlb(env, n);
                  matching = &env->itlb[n];
@@ -108,7 +118,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                      n = MMU_ITLB_VIOLATION;
                  } else {
                      *prot = PAGE_READ | PAGE_EXEC;
-@@ -371,7 +372,7 @@
+@@ -371,7 +369,7 @@
          n = find_utlb_entry(env, address, use_asid);
          if (n >= 0) {
              matching = &env->utlb[n];
@@ -117,7 +127,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                  n = (access_type == MMU_DATA_STORE)
                      ? MMU_DTLB_VIOLATION_WRITE : MMU_DTLB_VIOLATION_READ;
              } else if ((access_type == MMU_DATA_STORE) && !(matching->pr & 1)) {
-@@ -397,13 +398,18 @@
+@@ -397,13 +395,18 @@
      return n;
  }
  
@@ -138,7 +148,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                  && (address < 0xe0000000 || address >= 0xe4000000)) {
              /* Unauthorized access in user mode (only store queues are available) */
              qemu_log_mask(LOG_GUEST_ERROR, "Unauthorized access\n");
-@@ -433,7 +439,7 @@
+@@ -433,7 +436,7 @@
      }
  
      /* We need to resort to the MMU */
@@ -147,7 +157,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
  }
  
  hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
-@@ -441,8 +447,8 @@
+@@ -441,8 +444,8 @@
      hwaddr physical;
      int prot;
  
@@ -158,7 +168,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          return physical;
      }
  
-@@ -465,7 +471,7 @@
+@@ -465,7 +468,7 @@
      entry->asid = (uint8_t)cpu_pteh_asid(env->pteh);
      entry->vpn  = cpu_pteh_vpn(env->pteh);
      entry->v    = (uint8_t)cpu_ptel_v(env->ptel);
@@ -167,7 +177,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
      entry->sz   = (uint8_t)cpu_ptel_sz(env->ptel);
      switch (entry->sz) {
      case 0: /* 00 */
-@@ -578,7 +584,7 @@
+@@ -578,7 +581,7 @@
              vaddr address = entry->vpn << 10;
              tlb_flush_page(env_cpu(s), address);
          }
@@ -176,7 +186,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
-@@ -724,7 +730,7 @@
+@@ -724,7 +727,7 @@
              vaddr address = entry->vpn << 10;
              tlb_flush_page(env_cpu(s), address);
          }
@@ -185,7 +195,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
-@@ -808,7 +814,8 @@
+@@ -808,7 +811,8 @@
      hwaddr physical;
      int prot;
  

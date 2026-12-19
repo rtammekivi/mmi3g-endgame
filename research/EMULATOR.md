@@ -64,7 +64,10 @@ real hardware and is the reference for what each step should print.
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (32 MB, a guess), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
   Everything else keeps what is written and logs under `-d unimp`. That is enough for devg-NVMiniRM, GPIOSet and
-  devg-NVTS; NVRM waits out 200000 polls of an idle PFIFO.
+  devg-NVTS.
+- NV18 PFIFO CACHE1 reads as an idle pusher, since the model runs pushbuffers at the PUT write: STATUS (0x3214)
+  EMPTY, DMA_PUSH (0x3220) EMPTY and not BUSY, DMA_CTL (0x3230) VALID (bit 31). NVRM's channel switch clears
+  VALID and waits up to 4 s for the chip to set it, polling PTIMER every 20 µs.
 - NV18 FIFO: a PUT write to a channel's USER block (0x800000 + chid * 0x10000) walks its pushbuffer (the ctxdma
   in CACHE1 for the active channel, else RAMFC) up to PUT, with jump, call and return. Methods are logged; PFIFO
   handles OBJECT (RAMHT lookup), SET_REF, SET_DMA_NOTIFY (into the object's word 1, bits 16-31, as the
@@ -140,7 +143,8 @@ real hardware and is the reference for what each step should print.
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
-  50 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each).
+  44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
+  792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
 - Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DMAC, DBSC).
@@ -156,6 +160,9 @@ Harman's startup (`startup-sh7785`, built-in args `-n31M -v -C910,0`) reads reco
   `DBG_IF=scif.0xffeb0000.115200.1843200.16` gives startup and the kernel their debug output on SCIF1. The built-in
   default device, `0xFFE00000.115200.1843200.16`, is no SH7785 SCIF. `PLABEL`, `DATE`, `USER` and `HOST` are printed
   after `Startup:`.
+- 0x8002, clocks: +4 Pck, +8 CPU clock in Hz, passed as 44 MHz and 792 MHz. Without it startup takes 594 MHz,
+  prints `calculate peripheral clock` and makes Pck CPU / 12 (FRQCR0 & 15 = 0), so QNX's clock ran 1% off the TMU
+  and the syspage said 594 MHz.
 - 3, time: not passed yet.
 
 The header's `imagefs_paddr` (+0x28) has to point at the compressed imagefs. With 0, startup copies the compressed
@@ -180,6 +187,26 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
+- An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
+  code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
+  replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
+
+## Timing
+
+Run without `-icount`: guest time is host time, and the boot follows the car's slog (MMI3GApplication at 6 s,
+car 7 s; `JDSI is avaiblable` at 9.8 s, car 9.4 s), with no DSI startup timeout. The Java HMI's earlier timeouts
+came from NVRM's 4 s PFIFO wait at the same moment, not from CPU speed.
+
+`-icount shift=0,sleep=off` runs ahead of the car (MMI3GApplication at 1 s, JDSI at 2.4 s) and reaches only
+6-8 s of guest time per 60 s of wall time. The guest is not idle-bound: every MMIO access that is not the last
+instruction of a TB rewinds and retranslates it (`cpu_io_recompile`), and the guest makes many of them: QNX's
+TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000 misses per second), the syscall and exception
+entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA data register per 16-bit word in PIO. That PIO
+takes 30-60% of the guest CPU in the first 40 s of a boot, without icount too; the car uses DMA.
+
+Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
+registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;
+`log exec,nochain` on the monitor for a fraction of a second lists the TBs actually run.
 
 ## Debugging
 
@@ -191,12 +218,14 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
   processes do not run yet.
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
-- The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), the INIC behind
-  the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
+- The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
+  blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
+  access the car reports.
 - The display chain that MMI3GApplication waits for: srv-starter brings up io-display, layermanager and
   dev-videoctrl (`/dev/io-display`, `/dev/layermanager`, `/dev/videoctrl`), which show the splash screen.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
-- CPG: the car reports 792 MHz, the emulator 594 MHz.
+- dev-ipc logs `RX watchdog elapsed` every second (the car never does), and the HMI's first screen comes at 79 s
+  (car 17 s), after `exception activating screen 203` and a `Drawbackend error`.
 - Then keys through the IOC model, the NV18 3D paths the HMI needs beyond quads (triangles, swizzled textures), and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.
