@@ -32,6 +32,7 @@
 #define IN_QUIET_MS 8000
 #define IN_AGAIN_MS 60000
 #define AOA_LEAVE_MS 5000
+#define AOA_HOLDOFF_MS 60000
 
 struct forward {
 	int port;
@@ -496,6 +497,17 @@ static int open_adb(void)
 
 	for (pass = 0;; pass++) {
 		rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
+		if (rc == EBUSY && !pass && AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) &&
+		    !is_adb(&g.inst)) {
+			logmsg("devno %u interface %u is held, attaching the accessory's adb interface 1", g.inst.devno,
+			       g.inst.iface);
+			g.inst.iface = 1;
+			g.inst.ident.dclass = 0xff;
+			g.inst.ident.subclass = 0x42;
+			g.inst.ident.protocol = 1;
+			rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
+			pass = 1;
+		}
 		if (rc != EOK) {
 			logmsg("attach devno %u gen %u if %u failed: %d %s", g.inst.devno, g.inst.generation,
 			       g.inst.iface, rc, strerror(rc));
@@ -748,15 +760,27 @@ static usbd_descriptors_t *control_endpoint(void)
 
 static int aoa_wanted(unsigned gen)
 {
+	static struct timespec last;
 	struct devslot *d = &devs[g.inst.devno & 127];
+	struct timespec now;
+	long ms;
 	int want;
 
-	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device))
+	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) ||
+	    access("/tmp/adblink.noaoa", F_OK) == 0)
 		return 0;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	ms = (now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
+	if ((last.tv_sec || last.tv_nsec) && ms < AOA_HOLDOFF_MS) {
+		logmsg("aoa: devno %u switched %ld ms ago, adb only", g.inst.devno, ms);
+		return 0;
+	}
 	pthread_mutex_lock(&dev_lock);
 	want = d->gen == gen && d->aoa_gen != gen;
 	d->aoa_gen = gen;
 	pthread_mutex_unlock(&dev_lock);
+	if (want)
+		last = now;
 	return want;
 }
 
