@@ -2441,6 +2441,31 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the second in r10, ours the other way. Local-alloc gives the first record the higher priority (6 refs over 88 insns
   against 3 over 49); one more reference to the second record flips it (`__asm__("" : : "r"(fl))` after `a5 = 0`
   fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
+- Parked: `08865300` (kombi trace dump, trace `d_09cfe8a4`): ours loads `d.a1` before the stack arguments are stored,
+  the firmware after them. Locals, an `unsigned`/`long` field and a pointer to the record don't move it.
+- Parked: `08849808` (set bit `bit` in the 7-byte flag array at `+38`, cleared by `0884b770`): the firmware keeps
+  `this` in r4 and the byte index in r2, ours copies `this` to r2 and puts the index in r4. Tried `/ 8` and `>> 3`,
+  `unsigned`/`int`/`unsigned char` index, a pointer or reference to the byte, the mask in a local, a member function
+  and an inline `Bits::set`.
+- Parked: `0887b294` (`p = this->m_144; return p->m_144 == 2 && p->m_120`): the firmware reads both fields off one
+  base (`add #124`, `@(20)`, `add #-4`, `@r1`), ours from separate bases; a nested record at `+120` doesn't change it.
+- Parked: `0884423c` (`CHBTrace`, then `if (!done) m_88 = 1`): the firmware copies `this` to r2 before `add #64`,
+  ours adds to r9 in place. `== 0`, a local copy, a pointer to the field and a nested record at `+64` don't change it.
+- Parked: `0886f0b8` (`g = propByte(model + 0x3b8)`, true for mode 2/3 with `g == 1` or mode 1 with `g != 1`): the
+  firmware evaluates both tests branch-free (`cmp/hs; movt; cmp/eq #1; movt; and`, then `1 - on`), ours branches.
+  `&&`/`||` in one return, `&` on bools and ints, and the two tests in either order don't give it.
+- Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
+  `return` and a `Status &` taken before the `if` only the register differs, the firmware holds `&status` in r5 and
+  ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
+- Parked: `08843388` (`if (ready() == 1) { set(resolve(m_52), (on ? 1 : 0) * 2 & 254); commit(...); }`): only the
+  `mov.w #0xfe` is scheduled one slot earlier in ours. `?:` with `& 254`, `<< 1` and a local don't give it.
+- Parked: `0887aa74` (`if (!p.b && !p.a) { clear(state); apply(this, 2, state); } else { m_19c = 1; ... }`): the
+  firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
+  `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
+  `return` and a `bool` local don't give it.
+- Parked: `0887604c` (`log(this, 1, s, m28); if (m20 == 1 && m28 == 1) { set(resolve(m24), remap(this, *v)); set2(resolve(m24), 0); }`):
+  for the `remap` call the firmware loads `*v` into r5 before `jsr` and puts `mov r10,r4` in the delay slot; ours swaps
+  them. Locals for the target or the value and a nested call don't change it.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 
