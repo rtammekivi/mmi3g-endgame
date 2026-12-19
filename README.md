@@ -26,7 +26,6 @@ A5, Q5; head units 8R0 906 961, MU9308, QNX 6.3.2 on SH-4) is rebuilt from sourc
   one, so your phone list survives.
 - **adblink**: a root shell and file transfers on the MMI through an Android phone on the same USB, even while
   Android Auto runs on it. No laptop in the car needed.
-- **Log card**: an SD card that grabs the debug logs off the MMI by itself.
 - **Display off key**: hold the top-left soft key for 0.8 s on any screen and the display goes dark (the same as
   SETUP's "Switch off display"); hold it again or press any application key to wake it. The radio's band list in
   the cluster gets a "Display off" entry too.
@@ -63,4 +62,4 @@ make fw                # the card in out/build/fw/card: metainfo2.txt, MU9307, M
 
 ## Debugging
 
-Something off? `DEBUGGING.md` has the logs on the MMI, the log card and the shell on the car through the phone.
+Something off? `DEBUGGING.md` has the logs on the MMI and the shell on the car through the phone.
