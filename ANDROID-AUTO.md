@@ -2099,7 +2099,7 @@ new session. Service discovery advertises driving status and night always, and l
   `velocity = %d`, the unit is not confirmed.
 
 Park and parking brake (for Android Auto's parked apps: driving status 0, gear PARK 101 and, on some phone
-versions, parking brake sensor 7 true) have no known source yet:
+versions, parking brake sensor 7 true) have no known source:
 
 - HMI: no DSI interface carries a gear, selector lever or parking brake. `DSICarService` has attributes 1-25 (clamp
   S/15/X/50, velocity, revolution, `MovingIsActive` 20, the velocity thresholds 16, 17, 21-25); `DSICarParkingSystem`
@@ -2108,9 +2108,13 @@ versions, parking brake sensor 7 true) have no known source yet:
   The stock TV/DVD lock is the speed threshold alone (`updateTVVelocityThreshold`), no handbrake.
 - `MMI3GApplication`: its only gear strings are the navigation's reverse flag (`CCISSotGpsMost::SLOT_ChangeRearGear:
   gear = %d, movement = %d`) and `SPHCarService::ATST_movingIsActive`; nothing for park or a handbrake.
-- IOC channel 5: tag 14 bytes 0-8 and tags 6 and 7 are the only candidates (table above). Next step on the car: have
-  `aad` log each of tags 6, 7 and 14 raw when it changes, then move the selector through P/R/N/D and pull and release
-  the parking brake. That also settles whether the second reader gets data.
+- IOC channel 5: not on this car. `aad` logs each new tag and every change of tags 3, 6, 7 and 14 (`ch5: tag <n>
+  [first] <bytes>`). Car 2026-12-19 (card 1040, stationary, engine on): `aad`'s reader got tags 1, 2, 3, 15 and 16,
+  and nothing else while the selector went P/R/N/D and back and the parking brake was pulled and released: no tag 6,
+  7, 12 or 14 at all, matching `ndr -rev=wheel`.
+- Not checked: whether the gateway passes gear or parking brake to the MMI over MOST.
+- Left for later: a derived park (speed 0 for a few seconds) is a policy choice, since it also unlocks parked apps at
+  a red light.
 
 Delivery, once a signal is known: `aad`'s own channel 5 reader if it gets data (no other process involved); else an
 `hfs.cfg` line and a blocking read of `/dev/ndr/name/...`. The HMI control socket has nothing to forward here.
