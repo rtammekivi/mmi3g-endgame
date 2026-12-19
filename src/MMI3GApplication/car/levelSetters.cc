@@ -275,3 +275,141 @@ void applyAmbient(SLevelLight *self, const int &v)
         commitAmbient(resolveAmbient(self->handle), 0);
     }
 }
+
+extern const CHBTraceInfo traceDimLevels __asm__("d_09cfe97c");
+extern const char sDimLevels[] __asm__("s_09676138");
+int resolveDimLevels(int handle) __asm__("FUN_091f380e");
+int setDimLevel0(int obj, int v) __asm__("FUN_08866e30");
+int setDimLevel1(int obj, int v) __asm__("FUN_08866e70");
+int setDimLevel2(int obj, int v) __asm__("FUN_08866eb0");
+int setDimLevel3(int obj, int v) __asm__("FUN_08866ef0");
+int setDimLevel4(int obj, int v) __asm__("FUN_08866f30");
+int setDimLevel5(int obj, int v) __asm__("FUN_08866f70");
+void applyDimLevel(SLevelLight *self, int zone, int level) __asm__("FUN_0886764c");
+
+void applyDimLevel(SLevelLight *self, int zone, int level)
+{
+    CHBTrace trace(&traceDimLevels);
+    if (self->enabled == 1 && self->ready == 1) {
+        int obj = resolveDimLevels(self->handle);
+        unsigned char v = level * 10;
+        int l0 = (unsigned char)propByte((char *)obj + 0x1a8);
+        int l1 = (unsigned char)propByte((char *)obj + 0x1c0);
+        int l2 = (unsigned char)propByte((char *)obj + 0x1d8);
+        int l3 = (unsigned char)propByte((char *)obj + 0x1f0);
+        int l4 = (unsigned char)propByte((char *)obj + 0x208);
+        int l5 = (unsigned char)propByte((char *)obj + 0x220);
+        if (v > 200)
+            v = 200;
+        switch (zone) {
+        case 0:
+        case 1:
+            l0 = v;
+            break;
+        case 2:
+            l1 = v;
+            break;
+        case 3:
+            l2 = v;
+            break;
+        case 4:
+            l3 = v;
+            break;
+        case 5:
+            l4 = v;
+            break;
+        case 6:
+            l5 = v;
+            break;
+        }
+        setDimLevel0(obj, l0);
+        setDimLevel1(obj, l1);
+        setDimLevel2(obj, l2);
+        setDimLevel3(obj, l3);
+        setDimLevel4(obj, l4);
+        setDimLevel5(obj, l5);
+        commitLevelLight(obj, 0);
+        trace.info(sDimLevels, l0, l1, l2, l3, l4, l5);
+    }
+}
+
+extern const CHBTraceInfo traceLightMode __asm__("d_09cfeb2c");
+extern const char sLightMode[] __asm__("s_09676b3c");
+int setLightMode(int target, int mode) __asm__("FUN_08868f1c");
+void applyLightMode(SLevelLight *self, const int &v) __asm__("FUN_08869088");
+
+void applyLightMode(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceLightMode);
+    traceLightSwitch(self, 0, sLightMode, self->connected);
+    if (self->enabled == 1 && self->connected == 1) {
+        int mode = 1;
+        switch (v) {
+        case 0:
+            mode = 0;
+            break;
+        case 2:
+            mode = 2;
+            break;
+        }
+        setLightMode(resolveLightLevel(self->handle), mode);
+        commitTarget(resolveLightLevel(self->handle), 0, 6);
+    }
+}
+
+void traceMixSwitch(SLevelLight *self, int set, const char *where, int value) __asm__("FUN_08879994");
+int resolveMix(int handle) __asm__("FUN_091f376e");
+int setMixA(int obj, int v) __asm__("FUN_08875ea8");
+int setMixB(int obj, int v) __asm__("FUN_08875ee8");
+int setMixC(int obj, int v) __asm__("FUN_08875f28");
+
+extern const CHBTraceInfo traceapplyMixA __asm__("d_09cff258");
+extern const char sapplyMixA[] __asm__("s_0967e640");
+void applyMixA(SLevelLight *self, const int &v) __asm__("FUN_088760e0");
+
+void applyMixA(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceapplyMixA);
+    traceMixSwitch(self, 1, sapplyMixA, self->ready);
+    int obj = resolveMix(self->handle);
+    if (self->enabled == 1 && self->ready == 1) {
+        setMixC(obj, propValue((char *)obj + 0x1f8));
+        setMixB(obj, propValue((char *)obj + 0x1a8));
+        setMixA(obj, v);
+        commitLevelLight(obj, 0);
+    }
+}
+
+extern const CHBTraceInfo traceapplyMixB __asm__("d_09cff24c");
+extern const char sapplyMixB[] __asm__("s_0967e660");
+void applyMixB(SLevelLight *self, const int &v) __asm__("FUN_08876194");
+
+void applyMixB(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceapplyMixB);
+    traceMixSwitch(self, 1, sapplyMixB, self->ready);
+    int obj = resolveMix(self->handle);
+    if (self->enabled == 1 && self->ready == 1) {
+        setMixA(obj, propValue((char *)obj + 0x1bc));
+        setMixC(obj, propValue((char *)obj + 0x1f8));
+        setMixB(obj, v);
+        commitLevelLight(obj, 0);
+    }
+}
+
+extern const CHBTraceInfo traceapplyMixC __asm__("d_09cff240");
+extern const char sapplyMixC[] __asm__("s_0967e680");
+void applyMixC(SLevelLight *self, const int &v) __asm__("FUN_08876248");
+
+void applyMixC(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceapplyMixC);
+    traceMixSwitch(self, 1, sapplyMixC, self->ready);
+    int obj = resolveMix(self->handle);
+    if (self->enabled == 1 && self->ready == 1) {
+        setMixA(obj, propValue((char *)obj + 0x1bc));
+        setMixB(obj, propValue((char *)obj + 0x1a8));
+        setMixC(obj, v);
+        commitLevelLight(obj, 0);
+    }
+}

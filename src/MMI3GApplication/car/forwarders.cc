@@ -787,3 +787,248 @@ void onClimaPersistRead(SClimaPersist *self, const SPersistMsg *msg)
         }
     }
 }
+
+struct SClearOwner {
+    int pad[5];
+    int enabled;
+    int handle;
+    int pad2;
+    int connected;
+};
+
+int resolveClearObj(int handle) __asm__("FUN_091e45f6");
+int clearField0(int obj, int v) __asm__("FUN_08860e68");
+int clearField1(int obj, int v) __asm__("FUN_08860ec0");
+int clearField2(int obj, int v) __asm__("FUN_08860f18");
+int clearField3(int obj, int v) __asm__("FUN_08860f70");
+int clearField4(int obj, int v) __asm__("FUN_08860fc8");
+int clearField5(int obj, int v) __asm__("FUN_08861020");
+int clearField6(int obj, int v) __asm__("FUN_08861078");
+int clearField7(int obj, int v) __asm__("FUN_088610d0");
+int clearField8(int obj, int v) __asm__("FUN_08861128");
+int clearField9(int obj, int v) __asm__("FUN_08861180");
+int clearField10(int obj, int v) __asm__("FUN_088611d8");
+int clearField11(int obj, int v) __asm__("FUN_08861230");
+int clearField12(int obj, int v) __asm__("FUN_08861288");
+int clearField13(int obj, int v) __asm__("FUN_088612e0");
+int clearField14(int obj, int v) __asm__("FUN_08861338");
+int clearField15(int obj, int v) __asm__("FUN_08861390");
+int clearField16(int obj, int v) __asm__("FUN_088613e8");
+int clearField17(int obj, int v) __asm__("FUN_08861440");
+int clearField18(int obj, int v) __asm__("FUN_08861498");
+int clearField19(int obj, int v) __asm__("FUN_088614f0");
+int clearField20(int obj, int v) __asm__("FUN_08861548");
+int clearField21(int obj, int v) __asm__("FUN_088615a0");
+int clearField22(int obj, int v) __asm__("FUN_088615f8");
+int clearField23(int obj, int v) __asm__("FUN_08861650");
+int clearField24(int obj, int v) __asm__("FUN_088616a8");
+int clearField25(int obj, int v) __asm__("FUN_08861700");
+int clearField26(int obj, int v) __asm__("FUN_08861758");
+int clearField27(int obj, int v) __asm__("FUN_088617b0");
+int clearField28(int obj, int v) __asm__("FUN_08861808");
+int clearField29(int obj, int v) __asm__("FUN_08861860");
+void clearDone(SClearOwner *self) __asm__("FUN_08861f10");
+int clearAll(SClearOwner *self) __asm__("FUN_0886217c");
+
+int clearAll(SClearOwner *self)
+{
+    if (!self->enabled || !self->connected)
+        return 0;
+    int obj = resolveClearObj(self->handle);
+    clearField0(obj, 0);
+    clearField1(obj, 0);
+    clearField2(obj, 0);
+    clearField3(obj, 0);
+    clearField4(obj, 0);
+    clearField5(obj, 0);
+    clearField6(obj, 0);
+    clearField7(obj, 0);
+    clearField8(obj, 0);
+    clearField9(obj, 0);
+    clearField10(obj, 0);
+    clearField11(obj, 0);
+    clearField12(obj, 0);
+    clearField13(obj, 0);
+    clearField14(obj, 0);
+    clearField15(obj, 0);
+    clearField16(obj, 0);
+    clearField17(obj, 0);
+    clearField18(obj, 0);
+    clearField19(obj, 0);
+    clearField20(obj, 0);
+    clearField21(obj, 0);
+    clearField22(obj, 0);
+    clearField23(obj, 0);
+    clearField24(obj, 0);
+    clearField25(obj, 0);
+    clearField26(obj, 0);
+    clearField27(obj, 0);
+    clearField28(obj, 0);
+    clearField29(obj, 0);
+    clearDone(self);
+    return 1;
+}
+
+struct SSubListener {
+    void (**vt)(SSubListener *, int);
+};
+
+struct SSubState {
+    char pad[20];
+    int handle;
+    char pad2[52 - 24];
+    int armed;
+};
+
+struct SSubOwner {
+    int pad[5];
+    SSubListener listener;
+    char pad2[0x1fc - 24];
+    SSubState state;
+};
+
+extern const CHBTraceInfo traceSubOwner __asm__("d_09cff078");
+extern const char sSubOwner[] __asm__("s_0967c7fc");
+int resolveSubObj(int handle) __asm__("FUN_091f7a26");
+int subPropByte(char *p) __asm__("FUN_0809d03c");
+void onSubState(SSubOwner *self, int v) __asm__("FUN_08872984");
+
+void onSubState(SSubOwner *self, int v)
+{
+    CHBTrace trace(&traceSubOwner);
+    if (v == 0) {
+        trace.info(sSubOwner);
+        SSubState &s = self->state;
+        s.armed = 1;
+        char *obj = (char *)resolveSubObj(s.handle);
+        unsigned char on = subPropByte(obj + 0x1a8);
+        SSubListener *l = &self->listener;
+        if (on)
+            l->vt[21](l, 1);
+        else
+            l->vt[21](l, 0);
+    }
+}
+
+struct SCarKey {
+    SCarKey &operator=(const SCarKey &k) __asm__("FUN_085be3e0");
+    int m[4];
+};
+
+struct SKeyQueue {
+    char pad[40];
+    void *sink;
+};
+
+struct SKeyHolder {
+    char pad[0x22c];
+    SCarKey key;
+    char pad2[0x53c - 0x22c - sizeof(SCarKey)];
+    SKeyQueue queue;
+};
+
+long long carKeyValue(const SCarKey *k) __asm__("FUN_085bd450");
+void clearCarKey(SCarKey *k) __asm__("FUN_085be108");
+void postKeyState(SKeyHolder *self, const int &state, const SCarKey *k) __asm__("FUN_0887abb0");
+void prepareKey(SCarKey *k) __asm__("FUN_0887d2c4");
+int keyNeedsSync(SKeyHolder *self) __asm__("FUN_0887a840");
+void syncKey(SKeyHolder *self, const SCarKey *k) __asm__("FUN_0887d34c");
+void queueKey(void *sink, SKeyQueue *queue, const SCarKey *k) __asm__("FUN_08883740");
+void setCarKey(SKeyHolder *self, const SCarKey &k) __asm__("FUN_0887d430");
+
+void setCarKey(SKeyHolder *self, const SCarKey &k)
+{
+    SCarKey *key = &self->key;
+    *key = k;
+    if (carKeyValue(key) == 0) {
+        clearCarKey(key);
+        postKeyState(self, 2, key);
+        return;
+    }
+    prepareKey(key);
+    if (keyNeedsSync(self))
+        syncKey(self, key);
+    queueKey(self->queue.sink, &self->queue, key);
+}
+
+struct SLightRouter2 {
+    int pad[5];
+    int ready;
+};
+
+extern const CHBTraceInfo traceLightRouter2 __asm__("d_09cfea9c");
+extern const char sLightRouter2Unknown[] __asm__("s_09676f54");
+void onLight417(SLightRouter2 *self, int arg, int data) __asm__("FUN_08869f4c");
+void onLight419(SLightRouter2 *self, int arg, int data) __asm__("FUN_08869ad4");
+void routeLight2(SLightRouter2 *self, const SChimeMsg *msg, int data) __asm__("FUN_0886a5b4");
+
+void routeLight2(SLightRouter2 *self, const SChimeMsg *msg, int data)
+{
+    CHBTrace trace(&traceLightRouter2);
+    if (self->ready == 1) {
+        const SChimeBody &b = msg->body;
+        switch (msg->body.id) {
+        case 0x417:
+            onLight417(self, b.arg, data);
+            break;
+        case 0x419:
+            onLight419(self, b.arg, data);
+            break;
+        default:
+            trace.warning(sLightRouter2Unknown, msg->body.id);
+            break;
+        }
+    }
+}
+
+struct SNamedService {
+    int pad[25];
+    unsigned value;
+    int pad2;
+    int state;
+    const unsigned &valueRef() const { return value; }
+};
+
+struct SServiceEvent {
+    int pad[6];
+    int id;
+    int kind;
+};
+
+struct SServiceFlagOwner {
+    char pad[0x259];
+    bool flag;
+};
+
+extern const CHBTraceInfo traceServiceFlag __asm__("d_09cff000");
+extern const char sServiceFlagName[] __asm__("s_0967cbfc");
+extern const char sServiceFlag[] __asm__("s_0967cc10");
+extern const char sServiceFlagBad[] __asm__("s_0967cc48");
+SNamedService *findNamedService(const char *name) __asm__("FUN_091b7230");
+void onServiceFlag(SServiceFlagOwner *self, const SServiceEvent *e) __asm__("FUN_08873a44");
+
+void onServiceFlag(SServiceFlagOwner *self, const SServiceEvent *e)
+{
+    CHBTrace trace(&traceServiceFlag);
+    if (e->id == 0x202 && e->kind == (int)0xc0000000) {
+        SNamedService *s = findNamedService(sServiceFlagName);
+        int state = s->state;
+        unsigned v = s->valueRef();
+        if (state == 2) {
+            trace.info(sServiceFlag, v);
+            switch (v) {
+            case 2:
+            case 3:
+                self->flag = 1;
+                break;
+            case 0:
+            case 1:
+                self->flag = 0;
+                break;
+            default:
+                trace.error(sServiceFlagBad);
+                break;
+            }
+        }
+    }
+}
