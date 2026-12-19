@@ -962,6 +962,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Stack arguments copied to frame slots at entry**: stack-passed pointer parameters loaded from the incoming area
   and stored to new frame slots in the prologue (`mov.l @(52,r14),r1; mov.l r1,@(4,r14)`) where ours reads the
   incoming slots where used are reference parameters (`int &p3`), not pointers (`CAudioChannelContext::getChannel`).
+- **Field address built in a scratch register, not in the dead parameter's**: the firmware has `mov r8,r1; add #26,r1;
+  mov.w @r1,r6` in a switch arm where ours has `add #26,r8; mov.w @r8,r6`. The parameter is a reference
+  (`const SLightEvent &e`), not a pointer. Reordering cases, accessors and sub-struct refs don't help (car `0887227c`).
+  For `self` the same shape (`mov.w K,r8; add r9,r8` against ours `add r1,r12`) means the function is a member
+  function and `self` is `this` (car `0887ea98`).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.

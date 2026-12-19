@@ -1274,3 +1274,522 @@ void routeKombi4(SKombiRouter4 *self, const SChimeMsg *msg, int data)
         }
     }
 }
+
+struct SModeSink {
+    char pad[0xfc];
+    int mode;
+};
+
+struct SSubModeOwner {
+    int pad[5];
+    SModeSink sink;
+    char pad2[0x20c - 20 - sizeof(SModeSink)];
+    int handle;
+    char pad3[0x240 - 0x210];
+    int armed;
+};
+
+extern const CHBTraceInfo traceSubMode __asm__("d_09cff108");
+extern const char sSubMode[] __asm__("s_0967cb40");
+extern const char sSubModeBad[] __asm__("s_0967cb60");
+extern const char sSubModeSet[] __asm__("s_0967cb90");
+int resolveSubMode(int handle) __asm__("FUN_091f39b2");
+void notifyModeSink(SModeSink *sink, unsigned id) __asm__("FUN_09160c30");
+void onSubMode(SSubModeOwner *self, int v) __asm__("FUN_0887351c");
+
+void onSubMode(SSubModeOwner *self, int v)
+{
+    CHBTrace trace(&traceSubMode);
+    if (v == 0) {
+        trace.info(sSubMode);
+        SModeSink *sink = &self->sink;
+        int &mode = sink->mode;
+        self->armed = 1;
+        unsigned k = subPropByte((char *)resolveSubMode(self->handle) + 0x1a8);
+        switch (k) {
+        case 0: mode = 0; break;
+        case 1: mode = 1; break;
+        case 2: mode = 2; break;
+        case 3: mode = 3; break;
+        case 4: mode = 4; break;
+        default:
+            trace.info(sSubModeBad);
+            return;
+        }
+        trace.info(sSubModeSet, mode);
+        notifyModeSink(sink, 0xc000000e);
+    }
+}
+
+struct STimerEvent {
+    char pad[20];
+    void *timer;
+};
+
+struct SSubTimerOwner {
+    int pad[5];
+    SSubListener listener;
+    char pad2[0x1fc - 24];
+    SSubState state;
+    char pad3[0x250 - 0x1fc - sizeof(SSubState)];
+    void *retryTimer;
+    void *applyTimer;
+    unsigned char levelA;
+    unsigned char levelB;
+};
+
+extern const CHBTraceInfo traceSubTimer __asm__("d_09cff048");
+extern unsigned char subRetryCount __asm__("d_09a3bb72");
+int timerMatches(void *a, void *b) __asm__("FUN_080949b0");
+int resolveSubRetry(int handle) __asm__("FUN_091f79fe");
+int resolveSubApply(int handle) __asm__("FUN_091f7a8a");
+int setSubActive(int obj, int on) __asm__("FUN_08c5ae20");
+void retrySub(SSubTimerOwner *self) __asm__("FUN_08872ab4");
+int applySubLevelA(int obj, unsigned char v) __asm__("FUN_08872634");
+int applySubLevelB(int obj, unsigned char v) __asm__("FUN_08872674");
+void onSubTimer(SSubTimerOwner *self, STimerEvent *ev) __asm__("FUN_08872b0c");
+
+void onSubTimer(SSubTimerOwner *self, STimerEvent *ev)
+{
+    CHBTrace trace(&traceSubTimer);
+    if (timerMatches(ev->timer, self->retryTimer)) {
+        if (subRetryCount <= 4) {
+            setSubActive(resolveSubRetry(self->state.handle), 1);
+        } else {
+            retrySub(self);
+            subRetryCount = 0;
+        }
+    }
+    if (timerMatches(ev->timer, self->applyTimer)) {
+        SSubState &s = self->state;
+        applySubLevelA(resolveSubApply(s.handle), self->levelA);
+        applySubLevelB(resolveSubApply(s.handle), self->levelB);
+        setSubActive(resolveSubApply(s.handle), 0);
+        self->levelA = 0;
+    }
+}
+
+struct SStageOwner;
+
+extern const CHBTraceInfo traceStage __asm__("d_09cfeff4");
+extern const char sStage[] __asm__("s_0967cd38");
+void applyStage(SStageOwner *self, const int &on) __asm__("FUN_08873b10");
+void onStage(SStageOwner *self, const int &stage) __asm__("FUN_08873c18");
+
+void onStage(SStageOwner *self, const int &stage)
+{
+    CHBTrace trace(&traceStage);
+    trace.info(sStage, stage);
+    switch (stage) {
+    case 0: applyStage(self, 0); break;
+    case 1: applyStage(self, 0); break;
+    case 2: applyStage(self, 0); break;
+    case 3: applyStage(self, 1); break;
+    case 4: applyStage(self, 1); break;
+    case 5: applyStage(self, 0); break;
+    default: applyStage(self, 0); break;
+    }
+}
+
+struct SLightRouter3 {
+    int pad[13];
+    int seen;
+};
+
+extern const CHBTraceInfo traceLightRouter3 __asm__("d_09cfed6c");
+extern const char sLightRouter3Seen[] __asm__("s_09679a4c");
+extern const char sLightRouter3Unknown[] __asm__("s_09679ab4");
+void onLight480(SLightRouter3 *self, int data) __asm__("FUN_0886d478");
+void onLight481(SLightRouter3 *self, int data) __asm__("FUN_0886d7b8");
+void onLight482(SLightRouter3 *self, int data) __asm__("FUN_0886d708");
+void onLight483(SLightRouter3 *self, int data) __asm__("FUN_0886d658");
+void onLight484(SLightRouter3 *self, int data) __asm__("FUN_0886db40");
+void routeLight3(SLightRouter3 *self, const SChimeMsg *msg, int data) __asm__("FUN_0886ddbc");
+
+void routeLight3(SLightRouter3 *self, const SChimeMsg *msg, int data)
+{
+    CHBTrace trace(&traceLightRouter3);
+    switch (msg->body.id) {
+    case 0x480:
+        onLight480(self, data);
+        break;
+    case 0x481:
+        onLight481(self, data);
+        break;
+    case 0x482:
+        onLight482(self, data);
+        break;
+    case 0x483:
+        onLight483(self, data);
+        break;
+    case 0x484:
+        onLight484(self, data);
+        break;
+    case 0x43b:
+        if (!data) {
+            trace.info(sLightRouter3Seen, self->seen);
+            self->seen = 1;
+        }
+        break;
+    default:
+        trace.warning(sLightRouter3Unknown, msg->body.id);
+        break;
+    }
+}
+
+struct SLightEventBody {
+    int kind;
+    short pad;
+    unsigned short id;
+};
+
+struct SLightEvent {
+    int pad[5];
+    SLightEventBody body;
+};
+
+class CLightEventSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void onEvent(const SLightEvent *e, int on);
+};
+
+extern const CHBTraceInfo traceLightEvent __asm__("d_09cfefdc");
+extern const char sLightEvent14[] __asm__("s_0967c384");
+extern const char sLightEvent10[] __asm__("s_0967c3ac");
+extern const char sLightEvent8[] __asm__("s_0967c3d4");
+extern const char sLightEvent9[] __asm__("s_0967c3fc");
+void onLightEvent11(CLightEventSink *self) __asm__("FUN_0887222c");
+void onLightEvent12(CLightEventSink *self) __asm__("FUN_088720c8");
+void routeLightEvent(CLightEventSink *self, const SLightEvent &e) __asm__("FUN_0887227c");
+
+void routeLightEvent(CLightEventSink *self, const SLightEvent &e)
+{
+    CHBTrace trace(&traceLightEvent);
+    switch (e.body.kind) {
+    case 11:
+        onLightEvent11(self);
+        break;
+    case 12:
+        onLightEvent12(self);
+        break;
+    case 1:
+        self->onEvent(&e, 0);
+        break;
+    case 4:
+        self->onEvent(&e, 1);
+        break;
+    case 14:
+        trace.warning(sLightEvent14, e.body.id);
+        break;
+    case 10:
+        trace.warning(sLightEvent10, e.body.id);
+        break;
+    case 8:
+        trace.warning(sLightEvent8, e.body.id);
+        break;
+    case 9:
+        trace.warning(sLightEvent9, e.body.id);
+        break;
+    case 2:
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+    case 13:
+        break;
+    }
+}
+
+struct SRangeOwner;
+
+extern const CHBTraceInfo traceRangeCheck __asm__("d_09cff27c");
+extern const char sRangeCheck[] __asm__("s_0967ece8");
+extern const char sRangeCheckOff[] __asm__("s_0967ed20");
+extern const char sRangeCheckNarrow[] __asm__("s_0967ed38");
+extern const char sRangeCheckBoth[] __asm__("s_0967ed4c");
+extern const char sRangeCheckOne[] __asm__("s_0967ed68");
+int rangeAllowed(SRangeOwner *self, int a, int b) __asm__("FUN_0887794c");
+int rangeWide(SRangeOwner *self, const unsigned char *v) __asm__("FUN_08877998");
+int rangeFull(SRangeOwner *self, const unsigned char *v) __asm__("FUN_088779e8");
+void checkRange(SRangeOwner *self, int a, int b, const unsigned char *v, int *result, int full, int enabled)
+    __asm__("FUN_088779fc");
+
+void checkRange(SRangeOwner *self, int a, int b, const unsigned char *v, int *result, int full, int enabled)
+{
+    CHBTrace trace(&traceRangeCheck);
+    trace.info(sRangeCheck, a, *v, full);
+    if (!rangeAllowed(self, a, b) || !enabled) {
+        trace.info(sRangeCheckOff);
+        *result = 0;
+        return;
+    }
+    if (!rangeWide(self, v)) {
+        trace.info(sRangeCheckNarrow);
+        return;
+    }
+    if (rangeFull(self, v) && full) {
+        trace.info(sRangeCheckBoth);
+        *result = 2;
+    } else {
+        trace.info(sRangeCheckOne);
+        *result = 1;
+    }
+}
+
+class CTaskEventSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void onEvent(const SLightEvent *e, int on);
+};
+
+extern const CHBTraceInfo traceTaskEvent __asm__("d_09cff30c");
+extern const char sTaskEvent14[] __asm__("s_096800c4");
+extern const char sTaskEvent10[] __asm__("s_096800e4");
+extern const char sTaskEvent8[] __asm__("s_09680104");
+extern const char sTaskEvent9[] __asm__("s_09680124");
+void onTaskEvent11(CTaskEventSink *self) __asm__("FUN_088796c0");
+void onTaskEvent12(CTaskEventSink *self) __asm__("FUN_08879700");
+void routeTaskEvent(CTaskEventSink *self, const SLightEvent &e) __asm__("FUN_0887974c");
+
+void routeTaskEvent(CTaskEventSink *self, const SLightEvent &e)
+{
+    CHBTrace trace(&traceTaskEvent);
+    switch (e.body.kind) {
+    case 11:
+        onTaskEvent11(self);
+        break;
+    case 12:
+        onTaskEvent12(self);
+        break;
+    case 1:
+        self->onEvent(&e, 0);
+        break;
+    case 4:
+        self->onEvent(&e, 1);
+        break;
+    case 14:
+        trace.warning(sTaskEvent14, e.body.id);
+        break;
+    case 10:
+        trace.warning(sTaskEvent10, e.body.id);
+        break;
+    case 8:
+        trace.warning(sTaskEvent8, e.body.id);
+        break;
+    case 9:
+        trace.warning(sTaskEvent9, e.body.id);
+        break;
+    case 2:
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+    case 13:
+        break;
+    }
+}
+
+extern const CHBTraceInfo traceTempToF __asm__("d_09cfdd50");
+int tempToFahrenheit(void *self, int raw) __asm__("FUN_08852830");
+
+int tempToFahrenheit(void *self, int raw)
+{
+    CHBTrace trace(&traceTempToF);
+    int c = raw - 60;
+    int f = (int)(c * 1.8) + 32;
+    int sign = f >= 0 ? 1 : -1;
+    f *= sign;
+    int frac = (int)((c * 1.8 + 32.0) * 100.0 * sign) - f * 100;
+    int r = frac > 50;
+    r += f;
+    f = r * sign;
+    return f;
+}
+
+struct SLight2EventBody {
+    int kind;
+    unsigned short group;
+    unsigned short id;
+};
+
+struct SLight2Event {
+    int pad[5];
+    SLight2EventBody body;
+};
+
+class CLight2EventSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void onEvent(const SLight2Event *e, int on);
+};
+
+extern const CHBTraceInfo traceLight2Event __asm__("d_09cfeb98");
+extern const char sLight2Event14[] __asm__("s_09677670");
+extern const char sLight2Event10[] __asm__("s_0967769c");
+extern const char sLight2Event8[] __asm__("s_096776c8");
+extern const char sLight2Event9[] __asm__("s_096776f4");
+void onLight2Event11(CLight2EventSink *self) __asm__("FUN_0886aa3c");
+void onLight2Event12(CLight2EventSink *self) __asm__("FUN_0886aa7c");
+void routeLight2Event(CLight2EventSink *self, const SLight2Event &e) __asm__("FUN_0886aac8");
+
+void routeLight2Event(CLight2EventSink *self, const SLight2Event &e)
+{
+    CHBTrace trace(&traceLight2Event);
+    switch (e.body.kind) {
+    case 11:
+        onLight2Event11(self);
+        break;
+    case 12:
+        onLight2Event12(self);
+        break;
+    case 1:
+        self->onEvent(&e, 0);
+        break;
+    case 4:
+        self->onEvent(&e, 1);
+        break;
+    case 14:
+        trace.warning(sLight2Event14, e.body.group, e.body.id);
+        break;
+    case 10:
+        trace.warning(sLight2Event10, e.body.group, e.body.id);
+        break;
+    case 8:
+        trace.warning(sLight2Event8, e.body.group, e.body.id);
+        break;
+    case 9:
+        trace.warning(sLight2Event9, e.body.group, e.body.id);
+        break;
+    case 2:
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+    case 13:
+        break;
+    }
+}
+
+struct SKombiEvent {
+    int pad[5];
+    int kind;
+};
+
+struct SKombiEventOwner;
+
+extern const CHBTraceInfo traceKombiEvent __asm__("d_09cff0f0");
+extern const char sKombiEvent7[] __asm__("s_0967d090");
+extern const char sKombiEvent6[] __asm__("s_0967d0a8");
+extern const char sKombiEvent15[] __asm__("s_0967d0c4");
+extern const char sKombiEvent16[] __asm__("s_0967d0e4");
+extern const char sKombiEvent14[] __asm__("s_0967d104");
+extern const char sKombiEvent10[] __asm__("s_0967d124");
+extern const char sKombiEvent8[] __asm__("s_0967d144");
+extern const char sKombiEvent9[] __asm__("s_0967d164");
+void onKombiEvent11(SKombiEventOwner *self) __asm__("FUN_088726e4");
+void onKombiEvent12(SKombiEventOwner *self) __asm__("FUN_088727b8");
+void onKombiEvent7(SKombiEventOwner *self, const SKombiEvent &e) __asm__("FUN_088736f4");
+void onKombiEvent1(SKombiEventOwner *self, const SKombiEvent &e) __asm__("FUN_08874a58");
+void onKombiEventFail(SKombiEventOwner *self, const SKombiEvent &e) __asm__("FUN_08873640");
+void onKombiEvent4(SKombiEventOwner *self, const SKombiEvent &e) __asm__("FUN_08874888");
+void routeKombiEvent(SKombiEventOwner *self, const SKombiEvent &e) __asm__("FUN_08874c38");
+
+void routeKombiEvent(SKombiEventOwner *self, const SKombiEvent &e)
+{
+    CHBTrace trace(&traceKombiEvent);
+    switch (e.kind) {
+    case 11:
+        onKombiEvent11(self);
+        break;
+    case 12:
+        onKombiEvent12(self);
+        break;
+    case 7:
+        trace.error(sKombiEvent7);
+        onKombiEvent7(self, e);
+        break;
+    case 1:
+        onKombiEvent1(self, e);
+        break;
+    case 6:
+        trace.error(sKombiEvent6);
+        onKombiEventFail(self, e);
+        break;
+    case 4:
+        onKombiEvent4(self, e);
+        break;
+    case 15:
+        trace.error(sKombiEvent15);
+        break;
+    case 16:
+        trace.error(sKombiEvent16);
+        break;
+    case 14:
+        trace.error(sKombiEvent14);
+        break;
+    case 10:
+        trace.error(sKombiEvent10);
+        break;
+    case 8:
+        trace.error(sKombiEvent8);
+        onKombiEventFail(self, e);
+        break;
+    case 9:
+        trace.error(sKombiEvent9);
+        break;
+    case 2:
+    case 3:
+    case 5:
+    case 13:
+        break;
+    }
+}

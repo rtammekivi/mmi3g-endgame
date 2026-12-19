@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 _ZN14CCarLinkWorkerC1EPvRKi=0x0888560c _ZN15CCarLinkWorker2C1EPvRKi=0x08886d8c _ZN11CCarKeyTaskC1EP10STaskOwnerRK6SNamed=0x08879f58 _ZN9CCarValueC1Ev=0x08328cc4 _ZN9CCarValueD1Ev=0x08305d40 _ZN11CCarArgTaskC1EP10STaskOwnerRK7SCarArg=0x0887d794 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 _ZN14CCarLinkWorkerC1EPvRKi=0x0888560c _ZN15CCarLinkWorker2C1EPvRKi=0x08886d8c _ZN11CCarKeyTaskC1EP10STaskOwnerRK6SNamed=0x08879f58 _ZN9CCarValueC1Ev=0x08328cc4 _ZN9CCarValueD1Ev=0x08305d40 _ZN11CCarArgListC1Ei=0x0806c468 _ZN11CCarArgListD1Ev=0x0804d4b0 _ZN11CCarArgTaskC1EP10STaskOwnerRK7SCarArg=0x0887d794 _ZN10CCarKeyRecC1Ev=0x085bf8a4 _ZN10CCarKeyRecD1Ev=0x085bf930 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CHBList.h"
@@ -280,6 +280,30 @@ void forwardLink(SLinkWorkerOwner *self, int a, int b)
     self->slot.target->vt[15](self->slot.target, a, b);
 }
 
+struct SLinkSlot3 {
+    int pad[5];
+    union {
+        CCarLinkWorker *worker;
+        SLinkTarget *target;
+    };
+};
+
+struct SLinkWorkerOwner3 {
+    char pad[0x174];
+    char base[0x53c - 0x174];
+    SLinkSlot3 slot;
+};
+
+void forwardLink3(SLinkWorkerOwner3 *self, int a, int b) __asm__("FUN_0887b944");
+
+void forwardLink3(SLinkWorkerOwner3 *self, int a, int b)
+{
+    SLinkSlot3 &s = self->slot;
+    if (!s.worker)
+        s.worker = new CCarLinkWorker(self->base, 2);
+    self->slot.target->vt[15](self->slot.target, a, b);
+}
+
 class CCarLinkWorker2 {
 public:
     CCarLinkWorker2(void *owner, const int &mode);
@@ -408,6 +432,38 @@ void checkName(SNameCheckOwner *self, const int &busy)
     }
 }
 
+struct SNameCheckOwner2 {
+    char pad[0x14c];
+    char sink[0x56c - 0x14c];
+    CHBString name;
+};
+
+extern const CHBTraceInfo traceNameCheck2 __asm__("d_09cff414");
+extern const char sNameCheck2Busy[] __asm__("s_096811bc");
+extern const char sNameCheck2Pattern[] __asm__("s_09681178");
+extern const char sNameCheck2Found[] __asm__("s_09681190");
+void reportName2(SNameCheckOwner2 *self, const CHBString &name, const int &found) __asm__("FUN_0887c5bc");
+int postNameFound(void *sink, const int &status) __asm__("FUN_08879c80");
+void checkName2(SNameCheckOwner2 *self, const int &busy) __asm__("FUN_0887c664");
+
+void checkName2(SNameCheckOwner2 *self, const int &busy)
+{
+    CHBTrace trace(&traceNameCheck2);
+    if (!busy) {
+        unsigned found = findNamed(self->name.c_str(), sNameCheck2Pattern);
+        if (found) {
+            trace.info(sNameCheck2Found, self->name.c_str());
+            postNameFound(self->sink, 0);
+        } else {
+            trace.error(sNameCheckMissing, self->name.c_str());
+            reportName2(self, carEmptyString, found);
+        }
+    } else {
+        trace.error(sNameCheck2Busy);
+        reportName2(self, carEmptyString, 0);
+    }
+}
+
 class CCarValue {
 public:
     CCarValue();
@@ -439,4 +495,105 @@ void postArgTask(STaskOwner *self, const SCarArg &arg)
     if (trace.isEnabled(64))
         trace.debug(sArgTask, text.c_str());
     postTask(&self->queue, new CCarArgTask(self, arg));
+}
+
+struct SPendingList {
+    int m_count;
+    int m_capacity;
+    long long *m_data;
+    int m_default[2];
+    int count() const { return m_count; }
+};
+
+class CCarArgList {
+public:
+    CCarArgList(int capacity);
+    ~CCarArgList();
+    int m[3];
+    CHBString m_default;
+};
+
+class CCarQueryService {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual int query(const void *name, const CHBString &what, int a, int b, CCarArgList *args, int kind,
+                      CCarValue *value, int c);
+};
+
+struct SQueryLink {
+    int pad[9];
+    CCarQueryService *service;
+};
+
+struct SQueryOwner {
+    char pad[0x168];
+    char name[0x17c - 0x168];
+    SQueryLink link;
+    char pad2[0x208 - 0x17c - sizeof(SQueryLink)];
+    SPendingList pending;
+    int busy;
+    char pad4[0x4fc - 0x220];
+    SLimit limit;
+
+    void runQuery() __asm__("FUN_0887ea98");
+};
+
+extern const char sQueryWhat[] __asm__("s_096815f4");
+void applyQueryPolicy(SQueryOwner *self, const int &on, SLimit *limit) __asm__("FUN_0887aebc");
+long long *pendingAt(SPendingList *list, int i) __asm__("FUN_08788888");
+void pendingRemove(SPendingList *list, int first, int last) __asm__("FUN_087889a4");
+void setCarValue(CCarValue *v, long long x) __asm__("FUN_08329510");
+
+void SQueryOwner::runQuery()
+{
+    SPendingList &list = pending;
+    if (!list.count()) {
+        applyQueryPolicy(this, 0, &limit);
+    } else if (!busy && link.service) {
+        CCarValue value;
+        setCarValue(&value, *pendingAt(&list, 0));
+        pendingRemove(&list, 0, 0);
+        CCarArgList args(1);
+        busy = link.service->query(name, CHBString(sQueryWhat), 0, -1, &args, 4, &value, -1);
+    } else {
+        applyQueryPolicy(this, 1, &limit);
+    }
+}
+
+class CCarKeyRec {
+public:
+    CCarKeyRec();
+    ~CCarKeyRec();
+
+private:
+    int m_vt;
+    CHBString m_s[6];
+};
+
+class CCarKeySrc;
+class CCarKeyDir;
+
+void loadKeyRec(const CCarKeySrc *src, CCarKeyRec *rec) __asm__("FUN_085bd434");
+void storeKeyRec(CCarKeySrc *src, const CCarKeyRec *rec) __asm__("FUN_085bd41c");
+CCarKeyDir *carKeyDir() __asm__("FUN_0889021c");
+void lookupKey(CCarKeyDir *dir, const CHBString *name, CHBString *value, CHBString *a, CHBString *b) __asm__("FUN_08890248");
+const CHBString *keyRecNameA(CCarKeyRec *rec) __asm__("FUN_085bfb4c");
+void setKeyRecValueA(CCarKeyRec *rec, const CHBString &v) __asm__("FUN_085bfb34");
+const CHBString *keyRecNameB(CCarKeyRec *rec) __asm__("FUN_085bfba0");
+void setKeyRecValueB(CCarKeyRec *rec, const CHBString &v) __asm__("FUN_085bfb88");
+void syncKey(void *self, CCarKeySrc *src) __asm__("FUN_0887d34c");
+
+void syncKey(void *self, CCarKeySrc *src)
+{
+    CCarKeyRec rec;
+    CHBString value;
+    CHBString a;
+    CHBString b;
+    loadKeyRec(src, &rec);
+    lookupKey(carKeyDir(), keyRecNameA(&rec), &value, &a, &b);
+    setKeyRecValueA(&rec, value);
+    lookupKey(carKeyDir(), keyRecNameB(&rec), &value, &a, &b);
+    setKeyRecValueB(&rec, value);
+    storeKeyRec(src, &rec);
 }

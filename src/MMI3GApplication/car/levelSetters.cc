@@ -512,3 +512,45 @@ void seedLevel(SLevelLight *self)
         trace.info(sLevelSeedSkip);
     }
 }
+
+struct SDoorLight {
+    int pad[6];
+    int doorHandle;
+    int lightHandle;
+    int pad2;
+    int active;
+};
+
+extern const CHBTraceInfo traceDoorLight __asm__("d_09cfed0c");
+extern const char sDoorLight[] __asm__("s_096795b8");
+extern const char sDoorLightSent[] __asm__("s_09679608");
+extern int doorLightSent __asm__("d_09a3bb50");
+int resolveDoor(int handle) __asm__("FUN_091f385e");
+int resolveDoorLight(int handle) __asm__("FUN_091e4728");
+int setDoorLightByte(int target, unsigned char v) __asm__("FUN_0886cb90");
+int setDoorLightOpen(int target, unsigned char v) __asm__("FUN_0886cbd0");
+void syncDoorLight(SDoorLight *self) __asm__("FUN_0886e1a0");
+
+void syncDoorLight(SDoorLight *self)
+{
+    CHBTrace trace(&traceDoorLight);
+    if (self->active) {
+        int other = 0;
+        char *door = (char *)resolveDoor(self->doorHandle);
+        int light = resolveDoorLight(self->lightHandle);
+        if (!propValue(door + 0x1e4) && (propValue(door + 0x1a8) || propValue(door + 0x1bc)))
+            other = 1;
+        char *open = door + 0x1e4;
+        int isOpen = propValue(open);
+        trace.info(sDoorLight, 0x358, isOpen, other);
+        if (propValue(open) == 1 || other) {
+            if (!doorLightSent) {
+                setDoorLightByte(light, propByte((char *)light + 0x1a8));
+                setDoorLightOpen(light, propValue(open));
+                commitLevelLight(light, 0);
+                doorLightSent = 1;
+                trace.info(sDoorLightSent, 0x360, propValue(open));
+            }
+        }
+    }
+}
