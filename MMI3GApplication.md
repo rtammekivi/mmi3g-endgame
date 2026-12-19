@@ -2110,15 +2110,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   large, 2 queue full, 3 no TP2.0, 0xc0 reject (`[1]` reason, `[2]` rejected opcode). Opcodes the reject mapper
   knows: 0x00, 0x02, 0x30, 0x32, 0x34, 0x36, 0xdc, 0xde, 0xe2, 0xe4 (re-sent), and 0x38, 0x3e, 0xe0, 0x90, 0x94 (not
   handled). No element in this code draws pixels or bitmaps.
-- The model is the HB MOST device (`CHBLogDevBase`, 0x1bcc bytes, vtable 0x99e0d08, slot 12
-  `processMOSTMessage`): function objects (`CHBLogFuncBase`) for 0x300, 0x302, 0x330, 0x332, 0x336, 0x3dc, 0x3de,
-  0x3da, 0x3e0, 0x3e2, 0x3e4, 0x390, 0x394, 0x405 at +0x5c, 0x264, 0x52c, 0x71c, 0x90c, 0xacc, 0xcd0, 0xe90, 0x1038,
-  0x1254, 0x1414, 0x15ec, 0x181c, 0x1a0c. A function object keeps its ID as u16 at +24; `sendMessage(buffer, op
-  type)` (0x8c6e1b0, vtable slot 8) reads it per call and builds the MOST header (address, FBlock, instance,
-  function, op type, length; 12 bytes, at +40 of a received message, its payload buffer at +52). The byte buffer
-  holds its data at `*(+8) + 8`, the size at +16 and the read position at +20. A received function ID without an
-  object is dropped without a trace. `main` adds `rawRequest.cc` on top of this (`CLUSTER.md`, "Raw DataDisplay
-  requests").
 - `FUN_088c79e4` after the unit's `_GLOBAL__I/D` is `CDiagHMIImpl`'s constructor (assert file "CDiagHMIImpl.cpp").
 - Thunk `_ZThn20_` of requestSetPhoneFieldStrength at 0x88c07ec-0x88c07f8 and the 2-byte padding `d_09172cba` stay in
   asm.

@@ -2,9 +2,6 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CDDPowerStatusC1ERKS_=0x0915fd18 _ZN14CDDPowerStatusD1Ev=0x0915fd2c */
 #include "CHBTrace.h"
 
-class CDataDisplayPresCtrl;
-void ddRawArm(CDataDisplayPresCtrl *ctrl) __asm__("ddRawArm");
-
 class CDDTimer {
 public:
     void start(int ms, int count) __asm__("FUN_08094afc");
@@ -278,7 +275,6 @@ void CDataDisplayPresCtrl::onConnected()
     m_model->attr3f4a()->addListener(m_listener);
     m_model->attr3f5e()->addListener(m_listener);
     m_model->txBufferFreeElements()->addListener(m_listener);
-    ddRawArm(this);
 }
 
 void CDataDisplayPresCtrl::startTimer(int id, int ms)
