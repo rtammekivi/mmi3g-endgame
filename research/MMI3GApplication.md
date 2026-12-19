@@ -2532,6 +2532,22 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   with `0884ae50`). Firmware loads the listener into r9 before the branch, then loads its vptr into r8 after the combine
   call. `l->setFlags(combine())` loads the vptr before the call. `int v = combine(); l->setFlags(v)` puts l in r8 and
   the vptr in r1, and moves each `extu.b` ahead of its offset load. `~off & 1` gives the `not; and #1`.
+- Parked: `0886f908` (seat status push: `which == -1 || which == 3/4/5` groups, listener `vt[14]`/`vt[15]` with
+  0/1, three bits of propByte(obj+0x250) into listener+0xcc, notify `0915d290` `0xc000000c`). An inline
+  `int seatGroup(which, g) { return which == -1 || which == g; }` removes the `extu.b`, and `(unsigned)` gives the
+  `shlr`. Left: the firmware recomputes `obj + 0x250` into r4 before each propByte, with obj in r10 and the flags
+  base in r8. Ours keeps the address in r8, obj in r9 and the flags base in r10.
+- Parked: `08869308` (light mode set: six `setLightModeBit`, saved-restore, six zeroing calls, switch on `mode` 1..7,
+  `commitTarget(obj,0,-1)`): only allocation differs. The firmware calls 08868a4c via r1 (ours r0) and loads the
+  spilled `mode` ref into r0 (ours r1). A local copy of `mode` and merging cases 1 and 2 don't help.
+- Parked: `0887f664` (`unsigned collectColumnValues(rs, const CHBString &name, list &out)`: rows = rs->count(),
+  meta = rs->vfn36 (assert 1999 if null), `out.resize(0, 0)` (0814b1e0), per row `rs->row(i, row)` and per column
+  `if (SColumnStatus(0) != meta->column(c, info))` assert 2015, `if (info.name == name) out.append(row.get(c).toUInt())`).
+  Everything matches with `SColumnStatus` holding an `int` plus a ctor, an empty dtor (to return in memory) and
+  `int operator!=` returning `o.code != code`, except the compare: the firmware loads the temp into r1 and the
+  returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
+  `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
+  (grows the frame by 8).
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the

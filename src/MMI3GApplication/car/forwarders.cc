@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN11CLazyWorkerC1EP10SLazyOwner=0x088878d8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10SPairValueC1ERKS_=0x0914467c _ZN10SPairValueD1Ev=0x09144690 _ZN9CCarAttrAC1ERKS_=0x08707990 _ZN9CCarAttrAD1Ev=0x087079a4 _ZN9CCarAttrBC1ERKS_=0x0870792c _ZN9CCarAttrBD1Ev=0x08707940 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN11CLazyWorkerC1EP10SLazyOwner=0x088878d8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10SPairValueC1ERKS_=0x0914467c _ZN10SPairValueD1Ev=0x09144690 _ZN9CCarAttrAC1ERKS_=0x08707990 _ZN9CCarAttrAD1Ev=0x087079a4 _ZN9CCarAttrBC1ERKS_=0x0870792c _ZN9CCarAttrBD1Ev=0x08707940 _ZN12CCarByteListC1Ev=0x08085636 _ZN12CCarByteListD1Ev=0x0808588c _ZN13CCarSubStatusC1Ev=0x0915fb94 _ZN13CCarSubStatusD1Ev=0x0915fc1e */
 #include "CHBTrace.h"
 void *operator new(unsigned int size) throw();
 
@@ -1332,7 +1332,11 @@ struct SSubTimerOwner {
     char pad2[0x1fc - 24];
     SSubState state;
     char pad3[0x250 - 0x1fc - sizeof(SSubState)];
-    void *retryTimer;
+    struct STimerState {
+        int pad[3];
+        int running;
+        int isRunning() const { return running != 0; }
+    } *retryTimer;
     void *applyTimer;
     unsigned char levelA;
     unsigned char levelB;
@@ -1790,6 +1794,416 @@ void routeKombiEvent(SKombiEventOwner *self, const SKombiEvent &e)
     case 3:
     case 5:
     case 13:
+        break;
+    }
+}
+
+struct SSubModeListener {
+    struct VT {
+        void *pad[8];
+        void (*setMode)(SSubModeListener *self, const int &mode);
+        void (*setBusy)(SSubModeListener *self, int busy);
+    } *vt;
+};
+
+struct SSubModeState {
+    char pad[16];
+    int handle;
+    char pad2[60 - 20];
+    int armed;
+};
+
+struct SSubModeOwner2 {
+    int pad[5];
+    SSubModeListener listener;
+    char pad2[0x1fc - 24];
+    SSubModeState state;
+};
+
+extern const CHBTraceInfo traceSubMode2 __asm__("d_09cff060");
+extern const char sSubMode2[] __asm__("s_0967c828");
+int resolveSubMode2(int handle) __asm__("FUN_091f399e");
+void onSubMode2(SSubModeOwner2 *self, int v) __asm__("FUN_08872bf8");
+
+void onSubMode2(SSubModeOwner2 *self, int v)
+{
+    CHBTrace trace(&traceSubMode2);
+    if (v == 0) {
+        if (trace.isEnabled(64))
+            trace.debug(sSubMode2, subPropByte((char *)resolveSubMode2(self->state.handle) + 0x1a8));
+        SSubModeState &s = self->state;
+        s.armed = 1;
+        SSubModeListener *l = &self->listener;
+        l->vt->setBusy(l, 0);
+        int mode;
+        switch (subPropByte((char *)resolveSubMode2(s.handle) + 0x1a8)) {
+        case 0: mode = 0; break;
+        case 1: mode = 1; break;
+        case 2: mode = 2; break;
+        case 3: mode = 3; break;
+        case 4: mode = 4; break;
+        case 5: mode = 5; break;
+        case 6: mode = 6; break;
+        case 7: mode = 7; break;
+        case 8: mode = 8; break;
+        case 9: mode = 9; break;
+        case 10: mode = 10; break;
+        case 11: mode = 11; break;
+        case 12: mode = 12; break;
+        default: mode = 13; break;
+        }
+        self->listener.vt->setMode(l, mode);
+    }
+}
+
+class CCarByteList {
+public:
+    CCarByteList();
+    ~CCarByteList();
+    void append(const unsigned char &b) __asm__("FUN_08066ae0");
+    int m[4];
+};
+
+class CCarByteSource {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int read(unsigned char *buf, int n);
+};
+
+struct SByteListener {
+    void (**vt)(SByteListener *, const CCarByteList &);
+};
+
+extern const CHBTraceInfo traceSubCode __asm__("d_09cff138");
+extern const char sSubCode[] __asm__("s_0967cdac");
+extern const char sSubCodeByte[] __asm__("s_0967cdb8");
+void *fillBytes(void *p, int c, unsigned n) __asm__("FUN_0804b7cc");
+int compareBytes(const void *a, const void *b, unsigned n) __asm__("FUN_0804b44c");
+CCarByteSource *subCodeSource(char *p) __asm__("FUN_0809baa4");
+void startSubRetry(SSubTimerOwner *self, int ms) __asm__("FUN_08872a64");
+void readSubCode(SSubTimerOwner *self, int v) __asm__("FUN_08874724");
+
+void readSubCode(SSubTimerOwner *self, int v)
+{
+    CHBTrace trace(&traceSubCode);
+    if (v == 0) {
+        unsigned char buf[17];
+        unsigned char zero[17];
+        fillBytes(zero, 0, 17);
+        CCarByteList list;
+        subCodeSource((char *)resolveSubRetry(self->state.handle) + 0x1a8)->read(buf, 17);
+        trace.info(sSubCode);
+        if (compareBytes(zero, buf, 17)) {
+            for (unsigned char i = 0; i < 17; i++) {
+                trace.info(sSubCodeByte, buf[i]);
+                list.append(buf[i]);
+            }
+            SByteListener *l = (SByteListener *)&self->listener;
+            l->vt[6](l, list);
+            if (self->retryTimer->isRunning())
+                retrySub(self);
+        } else {
+            for (unsigned char i = 0; i < 17; i++)
+                trace.info(sSubCodeByte, buf[i]);
+            if (!self->retryTimer->isRunning())
+                startSubRetry(self, 1000);
+            subRetryCount++;
+        }
+    }
+}
+
+class CCarSubStatus {
+public:
+    CCarSubStatus();
+    ~CCarSubStatus();
+    unsigned char state;
+    unsigned char percent;
+    int values[13];
+};
+
+struct SSubStatusListener {
+    void (**vt)(SSubStatusListener *, int);
+};
+
+struct SSubStatusState {
+    int pad[5];
+    int handle;
+    int pad2[8];
+    int armed;
+};
+
+struct SSubStatusOwner {
+    int pad[5];
+    SSubStatusListener listener;
+    char pad2[0x1fc - 24];
+    SSubStatusState state;
+};
+
+extern const CHBTraceInfo traceSubStatus __asm__("d_09cff06c");
+extern const char sSubStatus[] __asm__("s_0967cb0c");
+extern const unsigned char subStatusPercent[9] __asm__("s_0967cb37");
+void *copyBytes(void *dst, const void *src, unsigned n) __asm__("FUN_08049910");
+int resolveSubStatus(int handle) __asm__("FUN_091f7a76");
+int subPropValue(char *p) __asm__("FUN_0809e6ec");
+void onSubStatus(SSubStatusOwner *self, int v) __asm__("FUN_088733a0");
+
+void onSubStatus(SSubStatusOwner *self, int v)
+{
+    CHBTrace trace(&traceSubStatus);
+    if (v == 0) {
+        trace.info(sSubStatus);
+        SSubStatusListener *l = &self->listener;
+        SSubStatusState &s = self->state;
+        s.armed = 1;
+        self->listener.vt[9](l, 1);
+        CCarSubStatus st;
+        char *obj = (char *)resolveSubStatus(s.handle);
+        st.state = subPropByte(obj + 0x260);
+        unsigned char percent[9];
+        copyBytes(percent, subStatusPercent, 9);
+        st.percent = percent[(unsigned char)subPropByte(obj + 0x1a8)];
+        st.values[0] = subPropValue(obj + 0x1c0);
+        st.values[1] = subPropValue(obj + 0x1d4);
+        st.values[2] = subPropValue(obj + 0x1e8);
+        st.values[3] = subPropValue(obj + 0x2a0);
+        st.values[4] = subPropValue(obj + 0x224);
+        st.values[5] = subPropValue(obj + 0x238);
+        st.values[6] = subPropValue(obj + 0x24c);
+        st.values[7] = subPropValue(obj + 0x278);
+        st.values[8] = subPropValue(obj + 0x28c);
+        st.values[9] = subPropValue(obj + 0x210);
+        st.values[10] = subPropValue(obj + 0x1fc);
+        st.values[11] = subPropValue(obj + 0x2b4);
+        st.values[12] = subPropValue(obj + 0x2b4);
+        ((void (*)(SSubStatusListener *, CCarSubStatus *))self->listener.vt[7])(l, &st);
+    }
+}
+
+struct SKombiUnits {
+    int speed;
+    int distance;
+    int consumption;
+    int clock;
+    int temperature;
+};
+
+struct SKombiUnitSink {
+    char pad[0xe8];
+    SKombiUnits units;
+};
+
+struct SKombiPersistOwner {
+    int pad[5];
+    SKombiUnitSink sink;
+    char pad2[0x244 - 20 - sizeof(SKombiUnitSink)];
+    SPersistBroker *broker;
+};
+
+extern unsigned char kombiPersistFlags __asm__("d_09a3bb71");
+extern unsigned char kombiPersistSeen __asm__("d_09a3bb70");
+void notifyKombiUnitSink(SKombiUnitSink *sink, unsigned id) __asm__("FUN_09160c30");
+void onKombiPersistRead(SKombiPersistOwner *self, const SPersistMsg *msg) __asm__("FUN_088737ec");
+
+void onKombiPersistRead(SKombiPersistOwner *self, const SPersistMsg *msg)
+{
+    if (msg->type != (int)0x80000001)
+        return;
+    SPersistBroker *b = self->broker;
+    int result = b->resultRef();
+    long long key = b->keyRef();
+    int value = b->valueRef();
+    int error = b->errorRef();
+    if ((error == 0) & (result == 3)) {
+        switch (key) {
+        case 0x100032:
+            kombiPersistFlags |= value != 0;
+            kombiPersistSeen |= 1;
+            break;
+        case 0x100033:
+            kombiPersistFlags |= value ? 2 : 0;
+            kombiPersistSeen |= 2;
+            break;
+        case 0x100031:
+            kombiPersistFlags |= value ? 4 : 0;
+            kombiPersistSeen |= 4;
+            break;
+        case 0x100006:
+            kombiPersistSeen |= 8;
+            break;
+        }
+        if (kombiPersistSeen == 15) {
+            SKombiUnitSink *s = &self->sink;
+            SKombiUnits &u = s->units;
+            u.clock = 2;
+            u.consumption = (kombiPersistFlags & 1) ? 2 : 1;
+            u.temperature = (kombiPersistFlags & 8) ? 2 : 0;
+            u.distance = (kombiPersistFlags & 2) ? 2 : 1;
+            u.speed = (kombiPersistFlags & 4) ? 2 : 1;
+            notifyKombiUnitSink(s, 0xc000000d);
+            self->broker->detach((char *)self + 0x1bc);
+        }
+    }
+}
+
+
+struct SCarSignalMsg {
+    char pad[24];
+    unsigned short group;
+    unsigned short signal;
+};
+
+struct SCarSignalOwner;
+
+extern const CHBTraceInfo traceCarSignalError __asm__("d_09cff0cc");
+extern const char sClampEnergyError[] __asm__("s_0967cdc8");
+extern const char sExteriorLightsError[] __asm__("s_0967cde8");
+extern const char sInteriorLightsError[] __asm__("s_0967ce08");
+extern const char sSoundInfoError[] __asm__("s_0967ce28");
+extern const char sDrivingStateError[] __asm__("s_0967ce44");
+extern const char sDrivingInfoError[] __asm__("s_0967ce60");
+extern const char sCarVinError[] __asm__("s_0967ce7c");
+extern const char sGatewayError[] __asm__("s_0967cea0");
+extern const char sOilLevelError[] __asm__("s_0967cec4");
+extern const char sInfotainmentStatusError[] __asm__("s_0967cedc");
+void onClampEnergy(SCarSignalOwner *self, int error) __asm__("FUN_08873164");
+void onExteriorLights(SCarSignalOwner *self, int error) __asm__("FUN_08872930");
+void onInteriorLights(SCarSignalOwner *self, int error) __asm__("FUN_08872984");
+void onSoundInfo(SCarSignalOwner *self, int error) __asm__("FUN_08872d24");
+void onDrivingState(SCarSignalOwner *self, int error) __asm__("FUN_08872fd4");
+void onDrivingInfo(SCarSignalOwner *self, int error) __asm__("FUN_08872f20");
+void onCarVin(SCarSignalOwner *self, int error) __asm__("FUN_08874724");
+void onGateway(SCarSignalOwner *self, int error) __asm__("FUN_088733a0");
+void onOilLevel(SCarSignalOwner *self, int error) __asm__("FUN_08872bf8");
+void onInfotainmentStatus(SCarSignalOwner *self, int error) __asm__("FUN_0887351c");
+struct SCarSignalOwner {
+    void onSignalError(const SCarSignalMsg &msg) __asm__("FUN_08874888");
+    void onSignalReceived(const SCarSignalMsg &msg) __asm__("FUN_08874a58");
+};
+
+void SCarSignalOwner::onSignalError(const SCarSignalMsg &msg)
+{
+    SCarSignalOwner *self = this;
+    CHBTrace trace(&traceCarSignalError);
+    switch (msg.group) {
+    case 0xda01:
+        switch (msg.signal) {
+        case 0xc0a:
+            onClampEnergy(self, 1);
+            trace.info(sClampEnergyError);
+            break;
+        case 0xc0c:
+            onExteriorLights(self, 1);
+            trace.info(sExteriorLightsError);
+            break;
+        case 0xc0d:
+            onInteriorLights(self, 1);
+            trace.info(sInteriorLightsError);
+            break;
+        case 0xc0e:
+            onSoundInfo(self, 1);
+            trace.info(sSoundInfoError);
+            break;
+        case 0xc10:
+            onDrivingState(self, 1);
+            trace.info(sDrivingStateError);
+            break;
+        case 0xc11:
+            onDrivingInfo(self, 1);
+            trace.info(sDrivingInfoError);
+            break;
+        case 0xc1d:
+            onCarVin(self, 1);
+            trace.info(sCarVinError);
+            break;
+        case 0xc12:
+            onGateway(self, 1);
+            trace.info(sGatewayError);
+            break;
+        }
+        break;
+    case 0xd901:
+        switch (msg.signal) {
+        case 0x531:
+            onOilLevel(self, 1);
+            trace.info(sOilLevelError);
+            break;
+        case 0x540:
+            onInfotainmentStatus(self, 1);
+            trace.info(sInfotainmentStatusError);
+            break;
+        }
+        break;
+    }
+}
+
+extern const CHBTraceInfo traceCarSignalReceived __asm__("d_09cff0d8");
+extern const char sClampEnergyReceived[] __asm__("s_0967cf08");
+extern const char sExteriorLightsReceived[] __asm__("s_0967cf30");
+extern const char sInteriorLightsReceived[] __asm__("s_0967cf54");
+extern const char sSoundInfoReceived[] __asm__("s_0967cf78");
+extern const char sDrivingStateReceived[] __asm__("s_0967cf9c");
+extern const char sDrivingInfoReceived[] __asm__("s_0967cfc0");
+extern const char sCarVinReceived[] __asm__("s_0967cfe4");
+extern const char sGatewayReceived[] __asm__("s_0967d00c");
+extern const char sOilLevelReceived[] __asm__("s_0967d030");
+extern const char sInfotainmentStatusReceived[] __asm__("s_0967d060");
+
+void SCarSignalOwner::onSignalReceived(const SCarSignalMsg &msg)
+{
+    SCarSignalOwner *self = this;
+    CHBTrace trace(&traceCarSignalReceived);
+    switch (msg.group) {
+    case 0xda01:
+        switch (msg.signal) {
+        case 0xc0a:
+            onClampEnergy(self, 0);
+            trace.info(sClampEnergyReceived);
+            break;
+        case 0xc0c:
+            onExteriorLights(self, 0);
+            trace.info(sExteriorLightsReceived);
+            break;
+        case 0xc0d:
+            onInteriorLights(self, 0);
+            trace.info(sInteriorLightsReceived);
+            break;
+        case 0xc0e:
+            onSoundInfo(self, 0);
+            trace.info(sSoundInfoReceived);
+            break;
+        case 0xc10:
+            onDrivingState(self, 0);
+            trace.info(sDrivingStateReceived);
+            break;
+        case 0xc11:
+            onDrivingInfo(self, 0);
+            trace.info(sDrivingInfoReceived);
+            break;
+        case 0xc1d:
+            onCarVin(self, 0);
+            trace.info(sCarVinReceived);
+            break;
+        case 0xc12:
+            onGateway(self, 0);
+            trace.info(sGatewayReceived);
+            break;
+        }
+        break;
+    case 0xd901:
+        switch (msg.signal) {
+        case 0x531:
+            onOilLevel(self, 0);
+            trace.info(sOilLevelReceived);
+            break;
+        case 0x540:
+            onInfotainmentStatus(self, 0);
+            trace.info(sInfotainmentStatusReceived);
+            break;
+        }
         break;
     }
 }
