@@ -1,0 +1,14 @@
+//@family 088adc74
+//@head -fno-omit-frame-pointer
+extern int g@@A@@ __asm__("@@P0@@");
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range((I12 + I13) // 4))@@    virtual void set(const int &);
+};
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    if (g@@A@@ != v) {
+        g@@A@@ = v;
+        ((O@@A@@ *)(self + @@I15@@))->set(v);
+    }
+}
