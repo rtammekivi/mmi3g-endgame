@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN11CLazyWorkerC1EP10SLazyOwner=0x088878d8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10SPairValueC1ERKS_=0x0914467c _ZN10SPairValueD1Ev=0x09144690 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN11CLazyWorkerC1EP10SLazyOwner=0x088878d8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10SPairValueC1ERKS_=0x0914467c _ZN10SPairValueD1Ev=0x09144690 _ZN9CCarAttrAC1ERKS_=0x08707990 _ZN9CCarAttrAD1Ev=0x087079a4 _ZN9CCarAttrBC1ERKS_=0x0870792c _ZN9CCarAttrBD1Ev=0x08707940 */
 #include "CHBTrace.h"
 void *operator new(unsigned int size) throw();
 
@@ -876,7 +876,9 @@ struct SSubListener {
 struct SSubState {
     char pad[20];
     int handle;
-    char pad2[52 - 24];
+    char pad2[40 - 24];
+    int pending;
+    char pad3[52 - 44];
     int armed;
 };
 
@@ -1029,6 +1031,246 @@ void onServiceFlag(SServiceFlagOwner *self, const SServiceEvent *e)
                 trace.error(sServiceFlagBad);
                 break;
             }
+        }
+    }
+}
+
+extern const CHBTraceInfo traceSubLevel __asm__("d_09cff09c");
+extern const char sSubLevel[] __asm__("s_0967c944");
+int resolveSubLevel(int handle) __asm__("FUN_091f7a62");
+void onSubLevel(SSubOwner *self, int v) __asm__("FUN_08872f20");
+
+void onSubLevel(SSubOwner *self, int v)
+{
+    CHBTrace trace(&traceSubLevel);
+    if (v == 0) {
+        if (trace.isEnabled(64))
+            trace.debug(sSubLevel, subPropByte((char *)resolveSubLevel(self->state.handle) + 0x1a8));
+        SSubState &s = self->state;
+        s.pending = 1;
+        unsigned level = subPropByte((char *)resolveSubLevel(s.handle) + 0x1a8);
+        SSubListener *l = &self->listener;
+        if (level <= 1)
+            l->vt[12](l, 0);
+        else
+            l->vt[12](l, 1);
+    }
+}
+
+extern const CHBTraceInfo traceRetryRequest __asm__("d_09cff33c");
+extern const char sRetryRequestBad[] __asm__("s_09680f20");
+void postRetryState(SRetryOwner *self, const int &state) __asm__("FUN_0887be60");
+void onRetryRequest(SRetryOwner *self, const int &req) __asm__("FUN_0887bedc");
+
+void onRetryRequest(SRetryOwner *self, const int &req)
+{
+    CHBTrace trace(&traceRetryRequest);
+    SRetry &r = self->retry;
+    if (!r.active) {
+        postRetryState(self, 2);
+    } else if (req == 1) {
+        switch (r.state) {
+        case 0:
+        case 1:
+            self->retry.waiting = 2;
+            postRetryState(self, 0);
+            break;
+        case 2:
+        case 3:
+            self->retry.waiting = 1;
+            break;
+        }
+    } else {
+        r.waiting = 0;
+        postRetryState(self, 0);
+        if (r.state == 1) {
+            stopRetry(r.handle);
+            r.state = 2;
+        } else {
+            trace.error(sRetryRequestBad);
+        }
+    }
+}
+
+struct SDimTarget {
+    void (**vt)(SDimTarget *, const int &);
+    char pad[0xd8 - 4];
+    int state;
+    int dimmed;
+    const int &stateRef() const { return state; }
+    const int &dimmedRef() const { return dimmed; }
+};
+
+struct SDimOwner {
+    int pad[4];
+    SDimTarget *target;
+};
+
+extern const CHBTraceInfo traceDimSync __asm__("d_09cfec94");
+extern const char sDimSync[] __asm__("s_09678ba4");
+extern int dimSyncBlocked __asm__("d_09a3bb4c");
+void syncDim(SDimOwner *self) __asm__("FUN_0886c6a8");
+
+void syncDim(SDimOwner *self)
+{
+    CHBTrace trace(&traceDimSync);
+    if (dimSyncBlocked)
+        return;
+    SDimTarget *t = self->target;
+    if (t->stateRef() == 3 || t->stateRef() == 2) {
+        if (t->dimmedRef() == 1) {
+            t->vt[19](t, 1);
+            if (trace.isEnabled(64))
+                trace.debug(sDimSync);
+        } else {
+            t->vt[19](t, 0);
+        }
+    } else {
+        t->vt[19](t, 0);
+    }
+}
+
+extern const CHBTraceInfo traceDimSync2 __asm__("d_09cfedf0");
+extern const char sDimSync2[] __asm__("s_0967a714");
+void syncDim2(SDimOwner *self) __asm__("FUN_0886f854");
+
+void syncDim2(SDimOwner *self)
+{
+    CHBTrace trace(&traceDimSync2);
+    if (dimSyncBlocked)
+        return;
+    SDimTarget *t = self->target;
+    if (t->dimmedRef() == 1) {
+        if (t->stateRef() == 3 || t->stateRef() == 2) {
+            t->vt[19](t, 2);
+            if (trace.isEnabled(64))
+                trace.debug(sDimSync2);
+        } else {
+            t->vt[19](t, 0);
+        }
+    } else {
+        t->vt[19](t, 0);
+    }
+}
+
+extern const CHBTraceInfo traceKombiRouter3 __asm__("d_09cfeed4");
+extern const char sKombiRouter3Unknown[] __asm__("s_0967b414");
+void onKombi41b(SLightRouter2 *self, int arg, int data) __asm__("FUN_08871258");
+void onKombi41d(SLightRouter2 *self, int arg, int data) __asm__("FUN_08870fa4");
+void onKombi43b(SLightRouter2 *self, int data) __asm__("FUN_08870958");
+void routeKombi3(SLightRouter2 *self, const SChimeMsg *msg, int data) __asm__("FUN_088718cc");
+
+void routeKombi3(SLightRouter2 *self, const SChimeMsg *msg, int data)
+{
+    CHBTrace trace(&traceKombiRouter3);
+    if (self->ready == 1) {
+        const SChimeBody &b = msg->body;
+        switch (msg->body.id) {
+        case 0x41b:
+            onKombi41b(self, b.arg, data);
+            break;
+        case 0x41d:
+            onKombi41d(self, b.arg, data);
+            break;
+        case 0x43b:
+            onKombi43b(self, data);
+            break;
+        default:
+            trace.warning(sKombiRouter3Unknown, msg->body.id);
+            break;
+        }
+    }
+}
+
+class CCarAttrA {
+public:
+    CCarAttrA(const CCarAttrA &a);
+    ~CCarAttrA();
+    int data[3];
+};
+
+class CCarAttrB {
+public:
+    CCarAttrB(const CCarAttrB &b);
+    ~CCarAttrB();
+    int data[2];
+    int value;
+};
+
+struct SAttrService {
+    char pad[100];
+    CCarAttrB b;
+    CCarAttrA a;
+    int stateB;
+    int stateA;
+};
+
+struct SAttrCountOwner {
+    char pad[0x248];
+    SAttrService *service;
+    char pad2[0x258 - 0x24c];
+    unsigned char count;
+};
+
+extern const CHBTraceInfo traceAttrCount __asm__("d_09cff00c");
+void onAttrCount(SAttrCountOwner *self, const SServiceEvent *e) __asm__("FUN_08873968");
+
+void onAttrCount(SAttrCountOwner *self, const SServiceEvent *e)
+{
+    CHBTrace trace(&traceAttrCount);
+    if (e->id == 0x202) {
+        if (e->kind == (int)0xc0000001) {
+            SAttrService *s = self->service;
+            int state = s->stateA;
+            CCarAttrA a(s->a);
+            if (state == 2)
+                self->count++;
+        }
+        if (e->kind == (int)0xc0000000) {
+            SAttrService *s = self->service;
+            int state = s->stateB;
+            CCarAttrB b(s->b);
+            if (state == 2 && b.value == 1)
+                self->count++;
+        }
+    }
+}
+
+struct SKombiRouter4 {
+    int pad[5];
+    int ready;
+    int pad2;
+    int handle;
+};
+
+extern const CHBTraceInfo traceKombiRouter4 __asm__("d_09cff294");
+extern const char sKombiRouter4Unknown[] __asm__("s_0967fbfc");
+int resolveKombi4(int handle) __asm__("FUN_091f79ec");
+int kombi4PropByte(char *p) __asm__("FUN_0809d03c");
+void onKombi433(SKombiRouter4 *self, int arg, int data) __asm__("FUN_0887823c");
+void onKombi440(SKombiRouter4 *self, int arg, int data) __asm__("FUN_08877af0");
+void onKombiC0a(SKombiRouter4 *self) __asm__("FUN_088776e4");
+void routeKombi4(SKombiRouter4 *self, const SChimeMsg *msg, int data) __asm__("FUN_088790b0");
+
+void routeKombi4(SKombiRouter4 *self, const SChimeMsg *msg, int data)
+{
+    CHBTrace trace(&traceKombiRouter4);
+    if (self->ready == 1) {
+        const SChimeBody &b = msg->body;
+        switch (msg->body.id) {
+        case 0x433:
+            onKombi433(self, b.arg, data);
+            break;
+        case 0x440:
+            onKombi440(self, b.arg, data);
+            break;
+        case 0xc0a:
+            if (kombi4PropByte((char *)resolveKombi4(self->handle) + 0x1c0) == 1)
+                onKombiC0a(self);
+            break;
+        default:
+            trace.warning(sKombiRouter4Unknown, msg->body.id);
+            break;
         }
     }
 }

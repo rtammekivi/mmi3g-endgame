@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 _ZN14CCarLinkWorkerC1EPvRKi=0x0888560c _ZN15CCarLinkWorker2C1EPvRKi=0x08886d8c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 _ZN14CCarLinkWorkerC1EPvRKi=0x0888560c _ZN15CCarLinkWorker2C1EPvRKi=0x08886d8c _ZN11CCarKeyTaskC1EP10STaskOwnerRK6SNamed=0x08879f58 _ZN9CCarValueC1Ev=0x08328cc4 _ZN9CCarValueD1Ev=0x08305d40 _ZN11CCarArgTaskC1EP10STaskOwnerRK7SCarArg=0x0887d794 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CHBList.h"
@@ -313,4 +313,130 @@ void forwardLink2(SLinkWorkerOwner2 *self, int a, int b)
     if (!s.worker)
         s.worker = new CCarLinkWorker2(self->base, 1);
     self->slot.target->vt[14](self->slot.target, a, b);
+}
+
+extern const CHBTraceInfo traceKeyPolicyA __asm__("d_09cff5dc");
+extern const char sKeyPolicyA[] __asm__("s_096809b4");
+extern const CHBTraceInfo traceKeyPolicyB __asm__("d_09cff5ac");
+extern const char sKeyPolicyB[] __asm__("s_09680a78");
+long long namedKey(const SNamed *named) __asm__("FUN_085bd450");
+void updateKeyPolicyA(SPolicy *policy, const unsigned int &on, const SNamed *key) __asm__("FUN_09124a78");
+void updateKeyPolicyB(SPolicy *policy, const unsigned int &on, const SNamed *key) __asm__("FUN_09124920");
+void applyKeyPolicyA(STaskOwner *self, const int &on) __asm__("FUN_0887a85c");
+void applyKeyPolicyB(STaskOwner *self, const int &on) __asm__("FUN_0887abb0");
+
+void applyKeyPolicyA(STaskOwner *self, const int &on)
+{
+    CHBTrace trace(&traceKeyPolicyA);
+    updateKeyPolicyA(&self->policy, on, &self->named);
+    if (trace.isEnabled(64))
+        trace.debug(sKeyPolicyA, !on ? sPolicyOff : sPolicyOn, namedKey(&self->named));
+    flushQueue(&self->queue);
+}
+
+void applyKeyPolicyB(STaskOwner *self, const int &on)
+{
+    CHBTrace trace(&traceKeyPolicyB);
+    updateKeyPolicyB(&self->policy, on, &self->named);
+    if (trace.isEnabled(64))
+        trace.debug(sKeyPolicyB, !on ? sPolicyOff : sPolicyOn, namedKey(&self->named));
+    flushQueue(&self->queue);
+}
+
+class CCarKeyTask : public CCarTask {
+public:
+    CCarKeyTask(STaskOwner *owner, const SNamed &key);
+    char more[0x15c - 12];
+};
+
+extern const CHBTraceInfo traceKeyTask __asm__("d_09cff5b8");
+extern const char sKeyTask[] __asm__("s_09680a44");
+extern const char sKeyTaskOn[] __asm__("s_09680a34");
+extern const char sKeyTaskOff[] __asm__("s_09680a3c");
+void postKeyTask(STaskOwner *self, const SNamed &key, const int &on) __asm__("FUN_0887aaf4");
+
+void postKeyTask(STaskOwner *self, const SNamed &key, const int &on)
+{
+    CHBTrace trace(&traceKeyTask);
+    if (trace.isEnabled(64))
+        trace.debug(sKeyTask, namedKey(&key), on ? sKeyTaskOn : sKeyTaskOff);
+    postTask(&self->queue, new CCarKeyTask(self, key));
+}
+
+extern const CHBTraceInfo traceKeyPolicyC __asm__("d_09cff5c4");
+extern const char sKeyPolicyC[] __asm__("s_09680a00");
+void updateKeyPolicyC(SPolicy *policy, const unsigned int &on, const SNamed *key) __asm__("FUN_091249cc");
+void applyKeyPolicyC(STaskOwner *self, const int &on) __asm__("FUN_0887a9a8");
+
+void applyKeyPolicyC(STaskOwner *self, const int &on)
+{
+    CHBTrace trace(&traceKeyPolicyC);
+    updateKeyPolicyC(&self->policy, on, &self->named);
+    if (trace.isEnabled(64))
+        trace.debug(sKeyPolicyC, !on ? sPolicyOff : sPolicyOn, namedText(&self->named).c_str(), namedKey(&self->named));
+    flushQueue(&self->queue);
+}
+
+struct SNameCheckOwner {
+    char pad[0x568];
+    CHBString name;
+};
+
+extern const CHBTraceInfo traceNameCheck __asm__("d_09cff420");
+extern const char sNameCheckBusy[] __asm__("s_096810bc");
+extern const char sNameCheckPath[] __asm__("s_096810d0");
+extern const char sNameCheckMissing[] __asm__("s_096810f0");
+extern const CHBString carEmptyString __asm__("d_09a6b4c0");
+int findNamed(const char *path, const char *name) __asm__("FUN_085d0b34");
+void reportName(SNameCheckOwner *self, const CHBString &name, const int &found) __asm__("FUN_0887c350");
+void checkName(SNameCheckOwner *self, const int &busy) __asm__("FUN_0887c3e4");
+
+void checkName(SNameCheckOwner *self, const int &busy)
+{
+    CHBTrace trace(&traceNameCheck);
+    if (busy) {
+        trace.error(sNameCheckBusy);
+        reportName(self, carEmptyString, 0);
+    } else {
+        unsigned found = findNamed(sNameCheckPath, self->name.c_str());
+        if (found) {
+            reportName(self, carEmptyString, 1);
+        } else {
+            trace.error(sNameCheckMissing, self->name.c_str());
+            reportName(self, carEmptyString, found);
+        }
+    }
+}
+
+class CCarValue {
+public:
+    CCarValue();
+    ~CCarValue();
+    int data[2];
+};
+
+struct SCarArg {
+    int pad;
+};
+
+class CCarArgTask : public CCarTask {
+public:
+    CCarArgTask(STaskOwner *owner, const SCarArg &arg);
+    char more[28 - 12];
+};
+
+extern const CHBTraceInfo traceArgTask __asm__("d_09cff474");
+extern const char sArgTask[] __asm__("s_096813f8");
+void argText(const SCarArg &arg, CHBString &out) __asm__("FUN_0887da50");
+void postArgTask(STaskOwner *self, const SCarArg &arg) __asm__("FUN_0887dac4");
+
+void postArgTask(STaskOwner *self, const SCarArg &arg)
+{
+    CHBTrace trace(&traceArgTask);
+    CCarValue value;
+    CHBString text;
+    argText(arg, text);
+    if (trace.isEnabled(64))
+        trace.debug(sArgTask, text.c_str());
+    postTask(&self->queue, new CCarArgTask(self, arg));
 }

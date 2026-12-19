@@ -2530,6 +2530,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   CHBString(s_09681134), 0, 0, 0);`): the firmware keeps `this` in r8 and builds `this + 0x17c` and `this + 0x168` in
   r10/r9 with the vtable in r12; ours adds `0x168` into `this`'s own register and keeps one callee-saved register
   less. A vtable local and taking both addresses before the assignment give the same or worse.
+- Parked: `0886f194` (`info(f40); if (propByte(resolve(f24) + 0x2b0) == 0xff && propByte(resolve(f24) + 0x2c8) == 1
+  && (unsigned)(f52 - 2) <= 1 && f40) { info(ok); return 1; } info(no, f52); return 0;`): the firmware loads `f52`
+  into r6 and copies it to r1 for the range test, ours loads it straight into r1. Nested ifs with an `m` local and
+  `f52 == 2 || f52 == 3` give the same.
+- Parked: `0887e04c`, `0887e238` (`forwardKind2`/`forwardOther(this, a..f)`: `trace; if (isEnabled(64)) debug(s);
+  0887df54(b, c, d, e, f); 09124e48 (0912509c)(this + 20, a..f); flush(this + 0x570)`): the firmware loads the stack
+  arguments `d`, `e` into r12/r13 and copies `f` into a new frame slot before the trace constructor; ours leaves `f`
+  in its incoming slot and loads after the constructor. `short`, `char` and `bool` types for `f` make it worse.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the

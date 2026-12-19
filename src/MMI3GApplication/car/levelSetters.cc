@@ -6,11 +6,13 @@ struct SLevelLight {
     int pad[5];
     int enabled;
     int handle;
-    int pad2;
+    int handle2;
     int connected;
     int ready;
     int active;
     int on;
+    int pad3;
+    int mode;
 };
 
 extern const CHBTraceInfo traceLevelLight __asm__("d_09cfedb4");
@@ -411,5 +413,102 @@ void applyMixC(SLevelLight *self, const int &v)
         setMixB(obj, propValue((char *)obj + 0x1a8));
         setMixC(obj, v);
         commitLevelLight(obj, 0);
+    }
+}
+
+extern const CHBTraceInfo traceLevelIdle __asm__("d_09cfed18");
+extern const char sLevelIdle[] __asm__("s_09679020");
+int resolveLevelIdleA(int handle) __asm__("FUN_091f385e");
+int resolveLevelIdleB(int handle) __asm__("FUN_091e4728");
+int isLevelIdle(SLevelLight *self) __asm__("FUN_0886ccb8");
+
+int isLevelIdle(SLevelLight *self)
+{
+    CHBTrace trace(&traceLevelIdle);
+    char *a = (char *)resolveLevelIdleA(self->handle);
+    char *b = (char *)resolveLevelIdleB(self->handle2) + 0x1c0;
+    unsigned char flag = propByte(b);
+    a += 0x1e4;
+    int value = propValue(a);
+    trace.info(sLevelIdle, 822, flag, value, self->mode);
+    if (propValue(a) || (unsigned char)propByte(b))
+        return 0;
+    return 1;
+}
+
+extern const CHBTraceInfo traceLevelPreset __asm__("d_09cfedd8");
+int isLevelLightOn(SLevelLight *self) __asm__("FUN_0886cc10");
+int setLevelPreset(int target, int v) __asm__("FUN_0886cac8");
+void applyLevelPreset(SLevelLight *self, const int &v) __asm__("FUN_0886cef8");
+
+void applyLevelPreset(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceLevelPreset);
+    if (isLevelLightReady(self) == 1 && isLevelLightOn(self) && !isLevelIdle(self)) {
+        int preset = 0;
+        switch (v) {
+        case 1:
+            preset = 1;
+            break;
+        case 2:
+            preset = 2;
+            break;
+        case 3:
+            preset = 3;
+            break;
+        }
+        setLevelPreset(resolveLevelLight(self->handle), preset);
+        commitLevelLight(resolveLevelLight(self->handle), 0);
+    }
+}
+
+extern const CHBTraceInfo traceLevelBusy __asm__("d_09cfee68");
+extern const char sLevelBusy[] __asm__("s_0967a3fc");
+extern int levelBusyState __asm__("d_09a3bb58");
+int resolveLevelBusy(int handle) __asm__("FUN_091e44b6");
+int isLevelBusyReady(SLevelLight *self) __asm__("FUN_0886ead4");
+int isLevelFree(SLevelLight *self) __asm__("FUN_0886eea0");
+
+int isLevelFree(SLevelLight *self)
+{
+    CHBTrace trace(&traceLevelBusy);
+    if (isLevelBusyReady(self)) {
+        char *a = (char *)resolveLevelBusy(self->handle);
+        char *b = (char *)resolveLevelIdleB(self->handle) + 0x1c0;
+        unsigned char flag = propByte(b);
+        a += 0x208;
+        unsigned char value = propByte(a);
+        trace.info(sLevelBusy, 1895, flag, value, levelBusyState);
+        if ((propByte(a) & 12) || (propByte(b) & 12))
+            return 0;
+    }
+    return 1;
+}
+
+extern const CHBTraceInfo traceLevelSeed __asm__("d_09cfedfc");
+extern const char sLevelSeed[] __asm__("s_0967a814");
+extern const char sLevelSeedSkip[] __asm__("s_0967a9bc");
+extern int levelSeedReady __asm__("d_09a3bb40");
+extern int levelSeedDone __asm__("d_09a3bb50");
+int setLevelSeedA(char *obj, unsigned char v) __asm__("FUN_0886cb90");
+int setLevelSeedB(char *obj, unsigned char v) __asm__("FUN_0886cbd0");
+void seedLevel(SLevelLight *self) __asm__("FUN_08870868");
+
+void seedLevel(SLevelLight *self)
+{
+    CHBTrace trace(&traceLevelSeed);
+    char *a = (char *)resolveLevelIdleB(self->handle);
+    char *b = (char *)resolveLevelBusy(self->handle);
+    if (levelSeedReady && levelBusyState) {
+        char *p = b + 0x208;
+        if ((unsigned char)propByte(p) && !levelSeedDone) {
+            setLevelSeedA(a, propByte(a + 0x1a8));
+            setLevelSeedB(a, propByte(p));
+            commitLevelLight((int)a, 0);
+            levelSeedDone = 1;
+            trace.info(sLevelSeed, 2026, (unsigned char)propByte(p));
+        }
+    } else {
+        trace.info(sLevelSeedSkip);
     }
 }
