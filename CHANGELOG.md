@@ -4,6 +4,8 @@
 
 - Android Auto names the car on the phone after the unit's coding: Audi A4, A4 Avant, A5 Coupé, A5 Cabriolet, their S
   and RS models, Q5 or SQ5. A phone may ask to set the car up again after the update.
+- A "Navigation maps" checkbox in SETUP MMI keeps the stock navigation's map database from starting after the next
+  restart. Android Auto's navigation and its cluster arrows keep working.
 
 ## 2000
 
