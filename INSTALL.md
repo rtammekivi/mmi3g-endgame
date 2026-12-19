@@ -50,8 +50,26 @@ again and point at `0257_6 - 5th` itself.
 
 ## 4. SD card
 
-Format the SD card FAT32 and copy the contents of `card` (`metainfo2.txt`, `MU9307`, `MU9308`) to its root, not the
-`card` folder itself.
+Format the SD card FAT32 and copy the contents of `card` to its root. The SD card then holds:
+
+```
+metainfo2.txt
+MU9307/
+    postUpdateScript
+    preUpdateScript
+MU9308/
+    efs-system/41/default/efs-system.efs
+    fpga/41/default/SystemFPGA.hbbin
+    fpga-emg/41/default/SystemFPGA.hbbin
+    ifs-emg/41/default/ifs-emg.ifs
+    ifs-root/41/default/ifs-root.ifs
+    postUpdateScript
+    preUpdateScript
+    tools/
+        EIH
+        run_EIH_always
+        sqlite.xml
+```
 
 ## 5. Flash
 
