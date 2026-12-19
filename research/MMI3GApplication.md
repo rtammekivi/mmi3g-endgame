@@ -2489,6 +2489,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `0887604c` (`log(this, 1, s, m28); if (m20 == 1 && m28 == 1) { set(resolve(m24), remap(this, *v)); set2(resolve(m24), 0); }`):
   for the `remap` call the firmware loads `*v` into r5 before `jsr` and puts `mov r10,r4` in the delay slot; ours swaps
   them. Locals for the target or the value and a nested call don't change it.
+- Parked: `0884a2e0` (`obj = resolve(m20); SRangeState st; st.kind = 0; st.level = (uchar)propByte(obj + 0x220);
+  st.active = (uchar)propByte(obj + 0x298) != 0; trace.info(s, st.level, activeName(this, st.active)); m16->vt[4](m16, st);`,
+  ctor `091443b8`, empty dtor `091443ee`): the firmware reloads `st.level` after `activeName` into r8 and copies it to r6;
+  ours loads it straight into r6 (name in a local, a level local) or before the call into r8 (inline).
+- Parked: `0884aec8` (three `(uchar)propByte` of `resolve(m20)` + 0x5b0/0x5c8/0x5e0, then `if (~prop(0x5f8) & 1)
+  m16->vt[12](m16, mix(this, a, b, c)); else ...(mix(this, 0, 0, 0)); trace.info(s, modeName(this, m16->m104))`,
+  `vt` taking `const int &`): the firmware loads `m16` once into r9 before the branch and each `vt` into r8 after `mix`.
+  A `sink` local puts the sink in r8 and moves the `extu.b`s; value locals or `vt` locals don't fix it.
+- Parked: `0884b16c`, `0884b234` (`SLightState st` (ctor `091444fc`, empty dtor `09144532`): `level`, `mode` =
+  `(uchar)propByte`, `active = ((unsigned)propByte(..) >> 1) & 1`; `m16->vt[16 or 15](m16, st);
+  trace.info(s, st.level, st.mode, activeName(this, st.active))`): the firmware allocates the stack slot before
+  `activeName` and loads `level`/`mode` after it. Inline, ours loads `mode` into r8 before the call; with the name in a
+  local the `add #-4,r15` lands after the call.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

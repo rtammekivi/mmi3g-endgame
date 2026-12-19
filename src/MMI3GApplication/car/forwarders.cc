@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN11CLazyWorkerC1EP10SLazyOwner=0x088878d8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN11CLazyWorkerC1EP10SLazyOwner=0x088878d8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10SPairValueC1ERKS_=0x0914467c _ZN10SPairValueD1Ev=0x09144690 */
 #include "CHBTrace.h"
 void *operator new(unsigned int size) throw();
 
@@ -212,4 +212,143 @@ void handleCodes(SCodeOwner *self, const SCodeList *list)
         }
     }
     onCodeDefault(self->target, list);
+}
+
+class SPairValue {
+public:
+    SPairValue(const SPairValue &o);
+    ~SPairValue();
+    int d[5];
+};
+
+struct SPairSink {
+    void (**vt)(SPairSink *, int, SPairValue);
+};
+
+struct SPairOwner {
+    char pad[0x2f8];
+    SPairSink *first;
+    SPairSink *second;
+};
+
+extern const CHBTraceInfo tracePairSinks __asm__("d_09cfd790");
+void sendPairBoth(SPairOwner *self, const int &key, const SPairValue &v) __asm__("FUN_08840e8c");
+
+void sendPairBoth(SPairOwner *self, const int &key, const SPairValue &v)
+{
+    CHBTrace trace(&tracePairSinks);
+    self->first->vt[28](self->first, key, v);
+    self->second->vt[28](self->second, key, v);
+}
+
+struct SFanSink {
+    void (**vt)(SFanSink *, int, int, int, int, int);
+};
+
+struct SFanOwner {
+    char pad[0x2f8];
+    SFanSink *first;
+    SFanSink *second;
+};
+
+extern const CHBTraceInfo traceFanFlag __asm__("d_09cfd79c");
+extern const char sFanFlag[] __asm__("s_09666850");
+extern const CHBTraceInfo traceFanFive __asm__("d_09cfd73c");
+void fanFour(SFanOwner *self, int a, int b, int c, int d) __asm__("FUN_088413d8");
+void fanFlag(SFanOwner *self, const int &v) __asm__("FUN_08841500");
+void fanFive(SFanOwner *self, int a, int b, int c, int d, int e) __asm__("FUN_088415c0");
+
+void fanFour(SFanOwner *self, int a, int b, int c, int d)
+{
+    ((void (*)(SFanSink *, int, int, int, int))self->first->vt[41])(self->first, a, b, c, d);
+    ((void (*)(SFanSink *, int, int, int, int))self->second->vt[41])(self->second, a, b, c, d);
+}
+
+void fanFlag(SFanOwner *self, const int &v)
+{
+    CHBTrace trace(&traceFanFlag);
+    trace.info(sFanFlag, v);
+    ((void (*)(SFanSink *, int))self->first->vt[21])(self->first, v != 0);
+    ((void (*)(SFanSink *, int))self->second->vt[21])(self->second, v != 0);
+}
+
+void fanFive(SFanOwner *self, int a, int b, int c, int d, int e)
+{
+    CHBTrace trace(&traceFanFive);
+    self->first->vt[39](self->first, a, b, c, d, e);
+    self->second->vt[39](self->second, a, b, c, d, e);
+}
+
+struct SClimaRouter {
+    int pad[14];
+    int ready;
+};
+
+struct SCarMsg {
+    char pad[26];
+    unsigned short id;
+};
+
+void onClimaStatus(SClimaRouter *self, int data) __asm__("FUN_0884444c");
+void onClimaTemps(SClimaRouter *self, int data) __asm__("FUN_08842e4c");
+void onClimaAir(SClimaRouter *self, int data) __asm__("FUN_08846134");
+void onClimaZones(SClimaRouter *self, int data) __asm__("FUN_08846c8c");
+void onClimaRear(SClimaRouter *self, int data) __asm__("FUN_08844a7c");
+void onClimaSeat(SClimaRouter *self, int data) __asm__("FUN_08844158");
+void onClimaSeatHeat(SClimaRouter *self, int data) __asm__("FUN_0884423c");
+void onClimaSeatVent(SClimaRouter *self, int data) __asm__("FUN_08844d1c");
+void onClimaPropsA(SClimaRouter *self, int data) __asm__("FUN_08844280");
+void onClimaPropsB(SClimaRouter *self, int data) __asm__("FUN_0884434c");
+void onClimaAux(SClimaRouter *self, int data) __asm__("FUN_08845250");
+void onClimaProfile(SClimaRouter *self, int data, int profile) __asm__("FUN_08844ec8");
+void routeClima(SClimaRouter *self, const SCarMsg *msg, int data) __asm__("FUN_08846de8");
+
+void routeClima(SClimaRouter *self, const SCarMsg *msg, int data)
+{
+    if (self->ready == 1) {
+        switch (msg->id) {
+        case 0x405:
+            onClimaStatus(self, data);
+            break;
+        case 0x406:
+            onClimaTemps(self, data);
+            break;
+        case 0x407:
+            onClimaAir(self, data);
+            break;
+        case 0x408:
+            onClimaZones(self, data);
+            break;
+        case 0x409:
+            onClimaRear(self, data);
+            break;
+        case 0x410:
+            onClimaSeat(self, data);
+            break;
+        case 0x411:
+            onClimaSeatHeat(self, data);
+            break;
+        case 0x412:
+            onClimaSeatVent(self, data);
+            break;
+        case 0x414:
+            onClimaProfile(self, data, 1);
+            break;
+        case 0x415:
+            onClimaProfile(self, data, 2);
+            break;
+        case 0x416:
+            onClimaProfile(self, data, 3);
+            break;
+        case 0x420:
+            onClimaPropsA(self, data);
+            break;
+        case 0x421:
+            onClimaPropsB(self, data);
+            break;
+        case 0x422:
+            onClimaAux(self, data);
+            break;
+        }
+    }
 }
