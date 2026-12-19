@@ -987,6 +987,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Constant loaded before a spilled base's spill store**: when `self + 64` is spilled right after its `add` and the
   original loads the stored constant only after that spill (`mov.l r2,@(r0,r14); mov #1,r1; mov.l r1,@(12,r2)`), the
   fields behind the base are a nested struct reached through a named pointer: `S *st = &self->state; st->f = 1;`.
+- **Calls in the arguments of a call with stack arguments**: where the firmware makes the argument calls first and
+  only then `add #-N,r15` and the cheap arguments (`this+48`, a global load), the original held the call results in
+  locals (or an inline helper's locals) before the call; written inline, ours adjusts the stack and computes the
+  cheap arguments first. The stack pop after such a call also tells the form apart: a pop right after the `jsr`
+  is the call returning through an inline helper, a pop after the result's store is the call written out in the
+  function (`handleBapParkingSystemCapabilities`).
+- **A constant in `r0` where a sibling statement uses `r1`**: `mov #1,r0; mov.l r0,@(4,r12)` for one of two
+  identical `if (...) x = 1;` stores was the constant shared with an earlier `self->received = 1`: cse keeps one
+  pseudo for both, it gets no hard register over that range and reload puts it in `r0`. A local `int one = 1;` used
+  by both stores reproduces it (`processStatusACC`).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.

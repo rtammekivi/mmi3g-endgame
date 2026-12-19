@@ -2592,6 +2592,26 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   18/19) with awvSystemName(+0xd4)/awvWarningName(+0xd8)). Firmware shares `mov #-1,r8` for two `negc` (`!= 0`) and loads
   0xd4/0xd8 with `mov.w X,r0; mov.l @(r0,r1)`. With `!= 0` ours keeps self in r12 (fw r11) and CSEs the 0xbc base of both
   loads into r9; if/else gets the registers close but branches instead of `negc`. Inline accessors did not help.
+- Parked: `08845368` sendKindTo(self, kind, const int &a, &b, &c, &d) (trace d_09cfd99c; if ready@56 and active@60
+  == 1: target = 091f3608(handle@52), bits = propByte(+0x264), each of a..d mapped by an 8-case identity switch with
+  default 0; `switch (kind)` case 0: unless skip@120, clear bit 0 if a||c and bit 1 if b||d, call 08841edc/f1c/f5c
+  with propByte +0x208/+0x220/+0x238, 08841dcc/08841e54 with +0x1a8/+0x1d8 if bit 0 else 0, 08841e10/08841e98 with
+  +0x1c0/+0x1f0 if bit 1 else 0, 08841f9c(bits), 08c5ae20(target, 0), then skip = 0; case 3: set the bits instead,
+  08841f9c(bits), the three +0x208.. setters, then dcc/e10/e54/e98 with the four levels, 08c5ae20. Callees declared
+  returning `int`). All but one diff matches: the levels of a and b are spilled to `@(12,r14)` and `@(8,r14)` in the
+  firmware, ours swaps the two slots. Declaration order (separate, combined, at function top), written-out
+  switches, a struct pair and an inline helper with an `int &` out parameter were ruled out (the last two change the
+  whole frame).
+- Parked: `0886d7b8` CCarParkingSystemCDEFHandler::processStatusEinParkHilfeConfig (trace d_09cfed54; on error 0:
+  received@36 = 1, cfg = sink@16 + 108; door = 091f385e(@24), light = 091e4728(@28); info s_09679554 line 0x193
+  with propByte(light+0x1c0), propValue(door+0x1e4), @52; the syncDoorLight (0886e1a0) block with the d_09a3bb58
+  test and s_09679644 else-trace at line 0x19e/0x1a8; debug s_096796b8 under isEnabled(64) with +0x1d0, +0x1e4,
+  +0x1a8, +0x1bc, +0x1f8; cfg words 5, 4, 2, 0, 1 = (value ? 2 : 0), word 3 = 2 if 08870198(@56) else +0x1f8;
+  clear @48 if cfg[2] != 2; 0915d290(sink, 0xc0000000); unless 0886ccb8(self) or !@32: mode by switch
+  propByte(091f384a(@24)+0x208) cases 1-3, mode 3 calls 0886cd78 then 0886cac8(.., 2) and 08c5ae20, sink vt slot 5
+  (&mode) and slot 10 (propValue +0x220), info s_09679740 mode). The logic matches; ours CSEs the propValue address
+  into r12 for the whole function and spills `other`, where the firmware reloads it from the pool up to the `other`
+  join, then holds it in r11 and later r8, and spills cfg to `@(8,r14)` instead. Late cfg, early returns were tried.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
