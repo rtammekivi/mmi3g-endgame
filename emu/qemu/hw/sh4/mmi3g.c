@@ -83,6 +83,40 @@ static uint32_t load_ifs(const char *file)
     return entry;
 }
 
+static PCIDevice *pci_stub(PCIBus *bus, int devfn, const char *name,
+                           uint16_t vendor, uint16_t device, uint32_t class)
+{
+    PCIDevice *d = pci_new(devfn, TYPE_MMI3G_PCI_STUB);
+
+    qdev_prop_set_string(DEVICE(d), "name", name);
+    qdev_prop_set_uint16(DEVICE(d), "vendor", vendor);
+    qdev_prop_set_uint16(DEVICE(d), "device", device);
+    qdev_prop_set_uint32(DEVICE(d), "class", class);
+    return d;
+}
+
+static void mmi3g_pci_devices(PCIBus *bus)
+{
+    PCIDevice *d;
+
+    d = pci_stub(bus, PCI_DEVFN(1, 0), "goforce", 0x10de, 0x0187, 0x030000);
+    qdev_prop_set_uint32(DEVICE(d), "bar0", 16 * MiB);
+    qdev_prop_set_uint32(DEVICE(d), "bar1", 128 * MiB);
+    qdev_prop_set_uint32(DEVICE(d), "ram-bars", 1 << 1);
+    pci_realize_and_unref(d, bus, &error_fatal);
+
+    pci_create_simple_multifunction(bus, PCI_DEVFN(2, 0), "pci-ohci");
+    pci_create_simple_multifunction(bus, PCI_DEVFN(2, 1), "pci-ohci");
+    pci_create_simple_multifunction(bus, PCI_DEVFN(2, 2), "usb-ehci");
+
+    d = pci_stub(bus, PCI_DEVFN(4, 0), "dm642", 0x104c, 0x9065, 0xff0000);
+    qdev_prop_set_uint32(DEVICE(d), "bar0", 4 * MiB);
+    qdev_prop_set_uint32(DEVICE(d), "bar1", 8 * MiB);
+    qdev_prop_set_uint32(DEVICE(d), "bar2", 16);
+    qdev_prop_set_uint32(DEVICE(d), "io-bars", 1 << 2);
+    pci_realize_and_unref(d, bus, &error_fatal);
+}
+
 static void mmi3g_init(MachineState *machine)
 {
     MemoryRegion *sysmem = get_system_memory();
@@ -114,6 +148,7 @@ static void mmi3g_init(MachineState *machine)
     pci_realize_and_unref(fpga, PCI_BUS(qdev_get_child_bus(pcic, "pci")),
                           &error_fatal);
     qdev_connect_gpio_out_named(DEVICE(fpga), "irl", 0, sh7785_irl(soc));
+    mmi3g_pci_devices(PCI_BUS(qdev_get_child_bus(pcic, "pci")));
     for (int i = 0; i < ARRAY_SIZE(slot_irq); i++) {
         qdev_connect_gpio_out(pcic, i,
                               qdev_get_gpio_in(DEVICE(fpga), slot_irq[i]));

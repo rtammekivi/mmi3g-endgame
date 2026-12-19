@@ -11,6 +11,7 @@
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
 #include "hw/char/serial-mm.h"
+#include "system/blockdev.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
 #include "qemu/module.h"
@@ -18,10 +19,13 @@
 
 OBJECT_DECLARE_SIMPLE_TYPE(MMI3GFPGAState, MMI3G_FPGA)
 
-#define BAR_SIZE 0x01000000
+#define BAR_SIZE 0x08000000
 #define FPGA_VERSION 0x00040001
 #define NR_LINES 15
 #define UART_CLOCK 66000000
+
+static const uint32_t cd_modules[] = { 0x08004000, 0x10008000, 0xffffffff };
+static const uint32_t hdd_modules[] = { 0xffffffff };
 
 static const uint8_t uart_id[8] = { 0x0e, 2, 2, 1, 0x08, 0x51, 0x1a, 0 };
 
@@ -237,6 +241,10 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     s->ioc = mmi3g_ioc_init(OBJECT(s), &s->bar, 0xb0000,
                             fpga_irq_source(s, 10), &s->ioc_chr);
     fpga_uarts_init(s);
+    mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),
+                    cd_modules, drive_get(IF_IDE, 0, 0), NULL);
+    mmi3g_eide_init(OBJECT(s), &s->bar, 0x800000, fpga_irq_source(s, 12),
+                    hdd_modules, NULL, drive_get(IF_IDE, 1, 1));
 }
 
 static void fpga_reset_hold(Object *obj, ResetType type)
@@ -278,7 +286,8 @@ static void fpga_class_init(ObjectClass *klass, const void *data)
     k->realize = fpga_realize;
     k->vendor_id = 0x10ee;
     k->device_id = 0x9308;
-    k->class_id = PCI_CLASS_OTHERS;
+    k->class_id = 0x0780;
+    k->revision = 1;
     rc->phases.hold = fpga_reset_hold;
     rc->phases.exit = fpga_reset_exit;
     device_class_set_props(dc, fpga_properties);

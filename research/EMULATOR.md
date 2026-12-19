@@ -27,7 +27,10 @@ real hardware and is the reference for what each step should print.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
-- FPGA (Xilinx 10EE:9308) in slot 0, BAR0 16 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
+- PCI devices as on the car: FPGA in slot 0, the NV18 graphics chip (10DE:0187: 16 MB registers, 128 MB VRAM)
+  in 1, the Philips USB host (two OHCI, one EHCI) in 2, the DM642 DSP (104C:9065) in 4. The graphics chip and the
+  DSP are register stores for now that log their accesses under `-d unimp`.
+- FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
   interrupt group 1 is these IRL levels: id reads INTEVT (0x200 + 0x20 * n), masks via INTMSK2 and FPGA +0x18.
@@ -41,6 +44,14 @@ real hardware and is the reference for what each step should print.
   for others XON/XOFF. Channel 1 is the IOC's alive message, which restarts dev-ipc's watchdog; the model sends one
   every 200 ms. IOC data frames toggle bit 7 of the channel byte (one sequence bit for all channels). The model
   ACKs every data frame and passes channels 2+ to `-chardev ...,id=ioc` as `[ch][len][data]`, both ways.
+- FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a
+  QEMU IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
+  (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
+  CD channel, ended by 0xffffffff). +0x0c bit 0 latches INTRQ's rising edge and is write-1-to-clear: the driver
+  checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. DMA (+0x70000,
+  +0x810000) is not modelled; the driver falls back to PIO. `-drive if=ide,bus=0,unit=0,media=cdrom` and
+  `-drive if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both, with a sparse 40 GB
+  `out/emu/hdd.img`.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
@@ -88,11 +99,12 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
   processes do not run yet.
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
-- FPGA blocks: the eide channels (+0x60000 and +0x800000, `/dev/hd0`, CD-ROM and HDD), SD (+0x420000), MOST
+- The HDD's partitions and filesystems as the car has them; eide DMA. FPGA blocks: SD (+0x420000), MOST
   (dev-mlb, +0x80000, which io-audio needs), audio, the UARTs' FIFO counter and 32-bit access the car reports.
 - The display chain that MMI3GApplication waits for: devg-NVMiniRM, GPIOSet, io-media-nvidia, io-display,
   layermanager, dev-videoctrl.
-- GoForce (10DE:0187) and the USB host on PCI; the DM642 DSP NVLOADER looks for.
+- The NV18's registers for NVMiniRM (GPIOSet fails with `Unable to create client` while PMC_BOOT_0 reads 0), the
+  DSP's for NVLOADER, USB devices.
 - CPG: the car reports 792 MHz, the emulator 594 MHz.
 - Then the display (a devg driver of our own on a QEMU framebuffer, libffb drawing), keys through the IOC model, and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.

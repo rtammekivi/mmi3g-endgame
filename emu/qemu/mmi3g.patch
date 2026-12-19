@@ -15,7 +15,7 @@ diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
 diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 --- a/hw/sh4/Kconfig
 +++ b/hw/sh4/Kconfig
-@@ -18,3 +18,14 @@
+@@ -18,3 +18,17 @@
      select SH_INTC
      select SH_SCI
      select SH_TIMER
@@ -29,6 +29,9 @@ diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 +    select PCI
 +    select PFLASH_CFI02
 +    select SERIAL_MM
++    select IDE_MMIO
++    select USB_OHCI_PCI
++    select USB_EHCI_PCI
 +    select UNIMP
 diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 --- a/hw/sh4/meson.build
@@ -37,7 +40,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
    'sh7750_regnames.c',
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
-+sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_ioc.c',
++sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_pcistub.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
  hw_arch += {'sh4': sh4_ss}
