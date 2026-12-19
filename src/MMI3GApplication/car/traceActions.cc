@@ -415,3 +415,31 @@ void traceAddrList(SAddrList *list, const int &kind, char *const &from, char *co
         }
     }
 }
+
+extern const CHBTraceInfo traceAddrFlagsInfo __asm__("d_09cff36c");
+extern const char sAddrFlags[] __asm__("s_09681544");
+extern const char sAddrFlagA[] __asm__("s_09681534");
+extern const char sAddrFlagNo[] __asm__("s_09681538");
+extern const char sAddrFlagB[] __asm__("s_0968153c");
+extern const char sAddrFlagC[] __asm__("s_09681540");
+int addrListKind(char *item) __asm__("FUN_0907333a");
+int addrListFlagA(char *item) __asm__("FUN_090733ba");
+int addrListFlagB(char *item) __asm__("FUN_090733dc");
+int addrListFlagC(char *item) __asm__("FUN_090733fe");
+void traceAddrFlags(SAddrList *list) __asm__("FUN_0887e484");
+
+void traceAddrFlags(SAddrList *list)
+{
+    CHBTrace trace(&traceAddrFlagsInfo);
+    for (int i = 0; i < list->count; i++) {
+        if (trace.isEnabled(64)) {
+            int kind = addrListKind(addrListAt(list, i));
+            long long id = addrListId(addrListAt(list, i));
+            char *name = *addrListName(addrListAt(list, i)) + 17;
+            const char *a = addrListFlagA(addrListAt(list, i)) > 0 ? sAddrFlagA : sAddrFlagNo;
+            const char *b = addrListFlagB(addrListAt(list, i)) > 0 ? sAddrFlagB : sAddrFlagNo;
+            const char *c = addrListFlagC(addrListAt(list, i)) > 0 ? sAddrFlagC : sAddrFlagNo;
+            trace.debug(sAddrFlags, kind, name, id, a, b, c);
+        }
+    }
+}
