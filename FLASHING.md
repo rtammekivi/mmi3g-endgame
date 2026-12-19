@@ -63,8 +63,21 @@ Files left in the kept places survive the flash; a binary that reads a hook or o
 
 ## If it does not boot
 
-- **Emergency update:** hold SETUP + control knob + top-right soft key until the emergency screen, then flash the
-  stock K0257_6 root update from SD slot 1. The same three keys restart a running MMI.
+- **Broken ifs-root** (boot loop with only the disk spinning up and down; IPL `scan` prints `DATA CHECKSUM ERROR`
+  under the IFS at 0x80780000). The emergency IFS does not update by itself: it checks the application FPGA, prints
+  "Emergency application will do nothing!" and shuts down after about a minute. Write ifs-root from its shell
+  (2026-12-19, card 3d3a after a relay flash was cut off; serial over a phone with a USB-TTL adapter and a
+  serial-to-TCP bridge app works as well as a laptop):
+  1. A card on SD slot 1 with the image in `MU9308/ifs-root/41/default/ifs-root.ifs` (the card from `make fw`).
+  2. Short MMI RxD (top pin 5) to GND and restart with SETUP + control knob + top-right soft key; IPL stops at `=>`.
+     Remove the short and connect the adapter.
+  3. `boot 1c0000` starts the emergency IFS; "Emergency shell started" and a `#` prompt follow. Start `ksh`, then
+     `echo dummy > /HBpersistence/DeveloperMode` before the shutdown comes.
+  4. `/usr/bin/flashit -p /dev/fs0 -a 0x780000 -d -f /mnt/sdcard10t12/MU9308/ifs-root/41/default/ifs-root.ifs`
+     (erase, program, verify; about 10 min). The emergency IFS has no `cksum`, `head`, `shutdown` or qnx6 driver, so
+     the image staged on the HDD is out of reach.
+  5. `rm /HBpersistence/DeveloperMode`, then restart with the three keys and no short.
+- **Emergency update:** the same three keys restart a running MMI.
 - **Serial console:** ser1 gives a root shell in the normal boot, a few minutes after power-up. The default shell has
   no `;` or `$?`; start `ksh` first.
   - Pins: MMI RxD = top pin 5, TxD = bottom pin 5, GND = bottom pin 10. 3.3 V TTL, 115200 8N1.
