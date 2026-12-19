@@ -75,6 +75,7 @@ void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
 void a2dp_phone_plays(void);
+void a2dp_phone_pauses(void);
 void a2dp_position_jump(void);
 void a2dp_status_wake(void);
 void wms_rate_wake(void);
@@ -294,7 +295,8 @@ void *wms_poller(struct wms *h)
             if (media == 1) {
                 a2dp_phone_plays();
                 a2dp_status_wake();
-            }
+            } else if (media == 2 || media == 3)
+                a2dp_phone_pauses();
             iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));
         }
         if (state & (1 | 2 | 4))

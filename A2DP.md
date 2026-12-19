@@ -244,9 +244,38 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     play (`0x50a`/`0x50d`) or the device reports playing (`discard end pause: play|the device plays`). 1126 saw the
     last 230 ms arrive in one burst 0.28 s after the key.
   - Car FF/REW (`0x510`/`0x511`) and the resume after a scan flush once.
-  - A track change, seek or pause made on the phone flushes nothing: what is buffered (the cushion) plays out, a
+  - Pause or stop on the phone (media state 2 or 3, AAC): the phone's status only arms the reader
+    (`a2dp_phone_pauses`), and three silent access units in a row after it ask for one flush (`reason=phone`), so what
+    the DSP still holds is dropped and the silence plays from there. The report alone proves nothing (a skip reports a
+    pause for ~150 ms, a live stream may report one while its audio goes on), and neither does silence alone (a
+    quiet passage, the gap between two tracks); both together are a player that stopped. Playing again (state 1),
+    the car's play, and any car key that starts a discard disarm it, so a skip made on the phone, whose pause ends
+    before its silence comes, flushes nothing. Nothing is discarded and no time limit is involved: the silence is
+    passed on, and the resume plays behind it like after a skip. Card 3d3a (YouTube live stream stopped on
+    the phone): the stop came at 514.308, full-size frames went on to about 514.43 and 32-byte silent AUs
+    followed at the steady 43/s (`stack pkts` 44/s with 11.5 KB in that second, then 2.3 KB/s; `dspfill` `sent`
+    23.4 KB/s, then 1.4 KB/s), no read ran dry (`cushion` none) and the status reached the HMI only at 515.809:
+    the car played what it had buffered, heard as a tail of about a second. Trace: `phone quiet: silence <ms>ms
+    after the phone's pause, <bytes> bytes passed`, then `flush req reason=phone` and `flush reason=phone`. With
+    SBC there is no silence check and the buffer plays out as before. A player that reports stopped after its last
+    track loses the buffered end of that track the same way.
+  - A track change or seek made on the phone flushes nothing: what is buffered (the cushion) plays out, a
     natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
+- A parked read is answered without the device's attribute lock (`MediaRm_ReplyPending` writes the data with
+  `resmgr_msgwrite` itself). Stock `MediaRm_ReplyData` took the lock there only to mark the access time, on the
+  thread that put data into the ring: the media-out thread (`a2dp_encThread`). The transport devctls run with the
+  attribute lock held and wait up to 60 s for the stack to send their AVRCP key, so a suspend from the phone during
+  a play devctl stopped the whole stack: the media-out thread waited for the attribute lock, the stack's worker in
+  `a2dp_audioClose` (stack lock held) for the media-out thread, and the devctl for the worker. Card `3d3a`
+  (`out/mmi/car-3d3a-2`): a source change to the radio at 368.6 (`0x50c`, the reader discarding, so a read stayed
+  parked), back at 371.9 (`0x50a`, `CALL MediaPlayer:4 BSS_AVRCP_SendKeyCmd` with no `RESP`), and the Pixel's AVDTP
+  suspend, which it sends about 3 s after a pause, in the same moment (`avdtp ev=11` with no `connev 52` after
+  it). Until the key call's limit ran out at 424.2 no Bluetooth call was answered (`BSS_HFP_Write` timeouts every
+  3 s, the volume calls), the suspend got no reply, and the phone closed A2DP, AVRCP and HFP and played on its
+  own speaker. Only then came `cmd=50a end ... status=14`, `Media stream output device closed`,
+  `BSS_A2DP_SUSPENDED` and the late `RESP`. It needs the return to Bluetooth to fall on the phone's suspend, so a
+  source change of about 3 s; a reconnect later in that boot played.
 - `a2dp_status_thread` waits on its condition variable without a 500 ms poll: `a2dp_status_wake()` wakes it whenever
   `h->priv->flags` changes (`wms_play`, `wms_stop`, `wms_cmd_50d`, `wms_poller` play/pause updates) or a
   flush request arrives. `wms_poller` is event-driven via `ionotify` (`_NOTIFY_ACTION_POLLARM`, `_NOTIFY_COND_OBAND`)
@@ -378,8 +407,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   with it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
   the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
   a stop, so they take effect in the order they came), because the handlers run with the device's
-  attribute lock held and the stack's worker holds the stack lock while it waits for the play thread, which takes
-  the attribute lock to answer a parked read. The state hangs off
+  attribute lock held and must not wait for the stack lock, which the stack's worker holds while it waits for the
+  media-out thread (`a2dp_encThread`). The state hangs off
   the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags, the
   reader/ended state and the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),
@@ -407,6 +436,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   flush`, then the first `send` lines show `len=32` blocks before the new track's ~400-byte ones (no ~450-byte run
   before them as in car-1040-1). A `backstop, no silence ...` line with its `smallest block` dump means that phone's
   silence is not recognised: keep the dump.
+- Not yet on the car: the parked read without the attribute lock (Transport and flush). Bluetooth playing, change
+  to the radio and back after 2, 3 and 4 s, ten times each: the music resumes every time. `a2dp_dbg.txt`: every
+  `cmd=50a start` has its `end ... status=0` in the same second, and an `avdtp ev=11` is followed by `connev 52`
+  at once; `psslog`: no `timeout (60000 ms)` and no `BSS_HFP_Write` timeouts.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
@@ -511,7 +544,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 `prepare rate=<r> after <ms>ms (<w> wakes)`, `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back` and `silence between the tracks`), `skip signal` and `smallest block` (AAC skip), `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back` and `silence between the tracks`), `skip signal` and `smallest block` (AAC skip), `phone quiet` (silence after the phone's pause or stop, before its flush), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
