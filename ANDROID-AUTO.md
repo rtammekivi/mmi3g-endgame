@@ -464,7 +464,7 @@ Car, 2026-12-18 (`out/mmi/car-abff-6..8`, `car-d676-1..3`, `car-boot2`, `car-4c3
 | Field 1 one field later, field 2 after it | 50 | the EDMA ring is two entries, R0 (field 1, tcc 0) and R2 (field 2, tcc 1), each linked to the other (0x80781468); the interrupt of one rewrites the entry that runs after the current one |
 | VIP frame complete to the hand-off | 0-2 | `late` |
 | Sum from the push that brings the frame out | 80-160 | |
-| Not located | about 100 | 225 measured. Found in the seventh pass below: pictures held in the decoder core |
+| Not located | about 100 | 225 measured. Seventh pass below: the core holds four or five pictures; display delay 0 does not release them |
 
 Ruled out for the missing 100 ms: the bitstream queues (aad's meter), the frame pool (`waiting for a frame` 0 %),
 the display queue and the EDMA ring (code above), a stamp or AV sync wait (pts 0, the decision at 0x807a04e4 goes
@@ -543,7 +543,8 @@ on `dspt` to `tc`. `push-cap` to expect is unchanged, 170-190 / 224-234 / 260-30
 
 Seventh pass, 2026-12-19, with the `aa_vtrace` run of card 1040 (`out/mmi/car-1040-2`, moving map, 617.99-643.07 s):
 the 100 ms are found. The Ittiam core holds decoded pictures back, four or five of them, because the H264BP
-wrapper creates it with a display delay of 5. `patches.txt` now creates it with 0. Built, not on the car.
+wrapper creates it with a display delay of 5. Creating it with 0 broke the picture on the car and made it later
+(car result below); the word is back to 5.
 
 What the trace gives:
 
@@ -607,16 +608,16 @@ Baseline streams have no B pictures, so decode order is display order for every 
 No switch on the unit: the value is an immediate the DSP reads once when a decoder is created. Going back is the
 image without the word (the `/etc/NvDspCodecs.elf` of the card before, copied back, reboot).
 
-Car test:
+Car result, 2026-12-19 (`out/mmi/car-dspfix-1`, card 1040 with only this word changed in `/etc/NvDspCodecs.elf`):
 
-1. Picture as before on the map, a list and after hiding and showing Android Auto; `dsp:` lines keep 150 pictures
-   in 5 s. No picture, or `dsp:` lines without pictures: the core refused the value, go back.
-2. `echo 800 > /fs/tmpfs/aa_vtrace` on a moving map, 25 s. Per `tc ... new`, the `k` of the last `tp` before it minus
-   the `id`: 2-3 instead of 6-7. `lat` lines: `push-cap` about 130 ms lower. `dropped` in the `dspt` lines rises as
-   before, in steps of one.
-3. A screen that stands still, one key press: the change shows with that press, and `off` in the next `lat` line
-   may now read 1 (serial 1 is push 0 when nothing is held).
-4. A 240 fps phone video of knob and screen, as before the change: four frame periods less.
+- The picture breaks up: blocks of the map are smeared and stay wrong until the next large picture. The core puts a
+  picture out while it still predicts from it, so +28 sets how long it keeps its reference pictures, not only when it
+  shows them.
+- Later, not earlier: `push-cap` 325 / 400 / 512 ms (`off 1`) against 209 / 258 / 337 before. `dsp:` lines: 148-149
+  pictures in 5 s, `dropped` 152-173 per 5 s, decoding 71-75 %.
+
+So 0 is wrong for this stream, and the 4-5 pictures are not removed by this word. Values between 0 and 5 were not
+tried.
 
 `aad.log` now carries the codec config itself, start codes included:
 `video codec config, 28 bytes: 000000016742001fda0320f69a80808083c50aa80000000168ce0d88`. Any other bytes mean
@@ -1390,8 +1391,6 @@ to the display decision is about 1.2 s now on the traced 30 fps screen, 75 ms wi
 807b3bb4 00000000 323ca2f4 H264BP hook, spare slot: [!b0] stw .D2T1 a4,*+b15(20): request threshold 36 bytes for H264BP
 807a04f0 006b8120 00508120 presentation decision, no time: bnop 0x807a068c (show) -> bnop 0x807a0620 (late: shown if alone, dropped if a newer frame is queued)
 ```
-
-The display delay word (0x807b0b54, 5 to 0) came later: see the seventh pass in "Latency: key to screen".
 
 The first wakes the task for any data (H264BP only; `80786ef0 018000e8 01801028` does it for every codec of that
 task, MPEG-2 included). The second makes the display take the newest decoded frame; it skips a frame whenever two
