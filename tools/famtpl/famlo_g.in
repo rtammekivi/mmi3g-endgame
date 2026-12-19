@@ -1,0 +1,35 @@
+//@family 0812a128
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+//@shared-end
+struct V@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(I37 // 4))@@
+    virtual int test();
+};
+struct W@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(I45 // 4))@@
+    virtual void put(int v);
+};
+extern const CHBTraceInfo info@@A@@ __asm__("@@P2@@");
+CHBString str@@A@@(int v) __asm__("@@P4@@");
+extern const char fmt1@@A@@[] __asm__("@@P6@@");
+extern const char fmt2@@A@@[] __asm__("@@P9@@");
+extern const char fmt3@@A@@[] __asm__("@@P10@@");
+void fail@@A@@(char *p, int code) __asm__("@@P11@@");
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    CHBTrace t(&info@@A@@);
+    if (t.isEnabled(@@I16@@))
+        t.debug(fmt1@@A@@, str@@A@@(v).c_str());
+    if ((*(V@@A@@ **)(self + @@H34@@))->test())
+        (*(W@@A@@ **)(self + @@H42@@))->put(v);
+    else {
+        t.warning(fmt2@@A@@, str@@A@@(v).c_str());
+        t.warning(fmt3@@A@@);
+        fail@@A@@(self + @@I72@@, @@I70@@);
+    }
+}

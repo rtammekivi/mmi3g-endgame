@@ -1,0 +1,12 @@
+//@family 088f7d60
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void b@@A@@(char *) __asm__("@@P0@@");
+void *nw@@A@@(unsigned) __asm__("@@P1@@");
+void *ms@@A@@(void *, int, unsigned) __asm__("@@P2@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    b@@A@@(self);
+    *(void **)(self + @@I13@@) = nw@@A@@(*(int *)(self + @@I7@@) * @@I8@@);
+    ms@@A@@(self + @@I16@@, 0, @@I19@@);
+}

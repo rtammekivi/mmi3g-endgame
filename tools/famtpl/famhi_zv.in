@@ -1,0 +1,19 @@
+//@family 092f2308
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9X@@A@@D2Ev=0x@@A@@ _ZN9B@@A@@D2Ev=0x@@'%08x' % H24@@ _ZN9N@@A@@D1Ev=0x@@'%08x' % H15@@ _ZTV9X@@A@@=0x@@'%08x' % (H8 - 8)@@ _ZdlPv=0x0807e414
+struct N@@A@@ { int v; N@@A@@ *next; ~N@@A@@(); };
+struct B@@A@@ { virtual ~B@@A@@(); };
+struct X@@A@@ : B@@A@@ {
+    @@"char pad[%d];" % (I6 - 4) if I6 > 4 else ""@@
+    N@@A@@ *head;
+    virtual void key();
+    virtual ~X@@A@@();
+};
+X@@A@@::~X@@A@@()
+{
+    for (N@@A@@ *n = head; n; ) {
+        N@@A@@ *nx = n->next;
+        delete n;
+        n = nx;
+    }
+}

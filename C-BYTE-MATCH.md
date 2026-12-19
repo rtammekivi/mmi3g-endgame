@@ -147,6 +147,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Array-index `while` loop vs pointer walk**: `int i = 0; while (tab[i].in != val && ...) i++;` lets GCC 3.4 `-Os` strength-reduce `&tab[i]` into `r0` with `bra enter; mov r9,r0` and hoist sentinel constants cleanly, whereas `const Entry *p = tab; while (...) p++;` peels the first iteration (`CBthsConverter::fromBthsConverter` 0x08835f9c).
 - **`unsigned long long` argument zero-extension across a following argument call**: when a function passes an `unsigned int a` to an `unsigned long long` parameter followed by a call argument (`f(p, a, g(...))`), GCC zero-extends `a` into `(rA, rB=0)` before calling `g`, leaving `mov #0, rB` in a callee-saved register across `g` (`CBthsPhoneBook::onAddressBookWindow` 0x088376dc). Similarly, a `long long` first member in a struct interleaves the first two word loads (`mov.l @r5,r1; mov.l @(4,r5),r2`) in a copy constructor (`0x08837ef0`).
 - **Key method on classes with external vtables (`_ZTV...` in `asmtree-syms`)**: in a `split` `.cc` file, if a polymorphic class has no out-of-line virtual declared on itself (or defines its first declared virtual in the TU, such as `~T()`), GCC 3.4 emits `.gnu.linkonce.r.d_xxxxxxxx`, which fails `cplace.py` at full link. Declare an out-of-line virtual override (e.g. `virtual void v0();` before `~T()`) on the class without defining it in the TU so no vtable comdat is emitted.
+- **Pad virtuals before the destructor**: when a secondary base needs N slots before its destructor to place the
+  `_ZThn` thunk offset, declare the pads (undefined) before `virtual ~T()`; the first declared virtual is then an
+  undefined pad, so it stays the key method and no vtable is emitted (MMI3GApplication `hb/clientBaseTwins.cc`).
+- **Lock/unlock pairs around one call**: `lock(m); f(...); unlock(m);` written as plain calls keeps `m` in a different
+  callee-saved register than the original; a guard object `struct G { void *m; G(void *p) : m(p) { lock(p); } ~G() {
+  unlock(m); } };` with `G g(self + off);` gives the original's copy and epilogue (MMI3GApplication
+  `famhi/mutexGuarded.cc`, 27 functions).
+- **vptr load after an argument call**: in `y->f(*get(&t), s)` GCC loads `y`'s vptr before calling `get`; when the
+  original loads it after, the argument was a named local (`unsigned char v = *get(&t); y->f(v, s);`). A vcall through
+  `r0` returns a value, through `r1` returns `void` (MMI3GApplication `famhi/famhi_zl.cc`).
+- **Temporary passed by `const S&`**: a call taking the address of a stack temporary whose other arguments are
+  loaded first is `const S&` with the arguments computed into named locals before the temporary is built; building
+  the temporary first moves its stores ahead of the argument loads.
 - **Multiple inheritance bases vs flat member structs in ctors/dtors**: writing secondary vtable bases as real base classes with matching virtual slot counts lets GCC emit the exact multi-vptr stores, register allocation, and `mov r15,r14` delay-slot placement (`0x084a6fe4`, `0x08988080`, `0x0898cd2c`, `0x0897e3ec`, `0x089767cc`).
 - **`if (*p != 0) cnt++;` vs `cnt += (*p != 0);` and `switch` on `unsigned long long`**: on SH-4 GCC 3.4 `-Os`, `if (*p != 0) cnt++;` emits `tst; subc; add #1; add` (`0x0897e8a8`), while `cnt += (*p != 0)` emits `mov #-1; negc`. A `switch` on `unsigned long long` checks both cases before entering either body (`0x089875c8`), whereas `if / else if` emits the first body inline.
 - **Inline member getters (`m_list.size()`) exposing `(plus this off)` to GCSE**: reading `m_list.m_count` directly produces `(mem (plus this off))`, whereas calling an inline `m_list.size() const { return m_count; }` evaluates `this_list = this + off` first, exposing `(plus this off)` to `hoist_code()` and avoiding `sh_legitimize_address` `(this + 124) + delta` folding (`0x08987f3c`, `0x0898cf60`).
@@ -3355,6 +3368,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Loads scheduled above `sts.l pr,@-r15`** (and the `r14` push) come from pointer-typed parameters: an `int`
   parameter used as an address keeps no argument base in alias analysis, so sched2 cannot move its loads above the
   prologue stores. Declare it `void *` or a struct pointer (SSSProcess `oslift.py` tries both).
+  A parameter that is also compared with `<`/`>` stays `int`: as a pointer the test turns unsigned (`cmp/hi`, and
+  `p > 0` becomes `tst`). MMI3GApplication's `hmioslift.py` matched about 200 leaves this way that `int`
+  parameters had missed (`mov.l @(44,r4),r0` between the `r14` and `pr` pushes).
+- **`swap.b` and `swap.b; swap.w; swap.b`** are QNX's `ENDIAN_RET16`/`ENDIAN_RET32` (`<sh/cpuinline.h>`), inline
+  asm with the value tied to the output (`"=r"(r) : "0"(x)`); a C rotate `(x << 8) | (x >> 8)` gives shifts and
+  an `or` under GCC 3.4.
+- **SH4 `-m4` float code**: the default mode is double precision, so single-precision arithmetic is wrapped in
+  `lds.l @r1+,fpscr` switches through `__fpscr_values` (an import of libc), and float constants, `0.0f` included,
+  come from the literal pool by `mova L,r0; fmov @r0+,frN` (no `fldi0`). Float arguments go to `fr5`, `fr4`,
+  `fr7`, `fr6` (each pair swapped, little endian), the float return in `fr0`.
+- **`mov #8,r0; mov.w @(r0,r14),rN`** after two pushes is a fifth parameter declared `short` (an `int` one is read
+  with `mov.l @(8,r14)`); in frameless code the same slot is `@(d,r15)` past the pushes.
 - **A call followed only by the epilogue that stays `jsr` + `rts`** instead of a `jmp` tail call has no known callee
   decl (`sh_function_ok_for_sibcall` wants one): call through a pointer value, `(fp = f)(a)`.
 - **An inlined helper's `== 0` test of a `&local` argument** folds away only in RTL, after fold has paired the
@@ -4956,6 +4981,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A field address CSE'd onto an earlier base**: when a later `self + K` load reuses the `add #64` base of an
   earlier store (`@(44,r10)` and an extra callee-saved register) and the firmware recomputes `add #K; mov.l @r1`,
   launder the pointer: `int *p = (int *)(self + K); __asm__ volatile ("" : "+r"(p)); ... *p`.
+- **A narrow parameter spilled to the frame** (`mov.w r6,@r14` before the first call, `mov.w @r14,r1` reloaded
+  for a store after it) is passed by `const short &` to an inline setter, which makes it addressable; a plain
+  `short` store keeps it in a callee-saved register.
+- **`__movstrSI12_i4` keeps r4-r7**: a message pointer held in `r7` across the 12-byte struct copy is GCC's own
+  choice. A later `add #K,r4` on the copy's destination, or `r7 = m + 56` set before the copy, is a local base
+  (`char *d = m + 56; *(S12 *)d = *b; set(d + K, c);`); `m + 56 + K` recomputes from `m`.
+- **A small class returned through `r2`**: an 8-byte struct comes back in `r0`/`r1`; a declared destructor makes it
+  non-POD and returned through the hidden `r2` pointer (`T f(char *p) { return T(p + 4, 1); }`).
 - **`delete[]` of elements with a virtual destructor** calls vtable slot 0 on each element from the end
   (`mov.l @r8,r1; mov.l @r1,r1; jsr @r1`) before `operator delete[](p - 4)`; a CHBList destructor is
   `~L() { delete[] data; data = 0; }` with the default member's destructor after it.
@@ -5510,6 +5543,50 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   to the base subobject's pointer (`mov.l @r14,r4; add #108,r4`) rather than to `this`, the body called an inline
   method of that base (`reset()` doing the inits); written in the derived body, GCC folds `this + 20 + 108`
   (CSPLoaderControlImpl, whose eleven bases' vptrs all follow the last base constructor).
+- **One load copied into a second register before a branch**: `mov.l @r5,r1; ...; mov r1,r8; bt` then `tst r1,r1`
+  and `mov.l @r1,r1` in one arm is a value read in both arms of an `if`/`else` into different variables (`char *s =
+  *src; r = s ? g(s) : 0;` against `r = *src;`); GCC hoists the common load. One variable for both gives a single
+  load into r8.
+- **`mov r13,r0` instead of `mov #0,r0` on an early exit**: the exit joins the final `return res;` (`if (!y)
+  assert(); else if (...) { res = ...; }`); a `return res;` inside the arm lets CSE substitute the known zero.
+- **Error arm first, sibling call last**: `if (a != X || b != Y) { ...; return def; } return g(p);`; the positive
+  test `if (a == X && b == Y) return g(p);` puts the sibling call first.
+- **`delete[]` loop calling a destructor at `e + K`**: the element has no destructor of its own; its member at offset
+  K has one (`struct E { E(); char a[K]; M m; char b[...]; };`). `mov #0,r5` before the element constructor in a
+  `new[]` loop is a constructor `E(int v = 0)`.
+- **`mov r4,r8; mov.w #K,r1; add r1,r8`**: `this` copied first, offset added afterwards: `char *s = self;
+  __asm__("" : "+r"(s)); s += K;`. Without the barrier GCC folds the offset into the copy.
+- **`and r0,r1` with the constant as destination**: `int m = ~1; m &= x; x = m;`; `x &= ~1` puts the constant in
+  the source operand.
+- **vptr loaded above a temporary's constructor**: `O *o = *p; return o->get(T(a));` reads the object (and GCC
+  hoists the function pointer) before `T` is built; `(*p)->get(T(a))` builds the temporary first.
+- **`char` parameter spilled to a frame slot at entry**: it is passed by `const char &` to an inline helper
+  (`static inline void put(char *p, const char &v) { *p = v; }`).
+- **`tst; subc r1,r1; add #1,r1` counting**: `if (f()) n++;` with `f` returning `bool`.
+- **One result register on a shared failure path**: `goto fail` arms ending in `fail: r = -1; out: return r;`;
+  separate `return -1;` statements give each arm its own constant load.
+- **Destructors of classes with member destructors** (`tools/gendtormembers.py`): write the real class with one
+  member type per destructor callee (members sharing a type let GCC keep the callee's address in a register across
+  calls) and a first `virtual void key();` so the vtable stays external.
+- **Pointer+offset `add` operand order in list copy loops**: an element `operator=` calling `memcpy` inline gives
+  `add r1,r0` where a plain struct assignment gives the other order.
+- **`jsr @r1` vs `jsr @r0`**: a callee whose result is unused and that is called through `r1` is declared `void`;
+  declaring it `int` makes GCC load the address into `r0`.
+- **Temporary stored after the object pointer is loaded**: `p->f(2)` with a `const int &` parameter loads `p` (and
+  its vtable) before the `mov #2` store to the frame slot; a named `int t = 2;` declared ahead stores first. Pass the
+  constant straight to a `const int &` parameter.
+- **A value tested zero reused as an argument**: after `tst r0,r0; bt` the taken path knows the register is 0, so a
+  literal `0` argument on that path comes out as `mov.l r11,@r5` from the register holding the tested result.
+- **Parameter register reused in place after a `switch`**: the original copies the parameter (`mov r8,r1; shll2 r1`)
+  where ours shifts `r8` itself because it is dead after the switch; an empty `__asm__ volatile ("" : : "r"(x))`
+  after the switch keeps it live.
+- **Local sizes from the frame**: locals sit in declaration order upward from the frame pointer, and a parameter
+  spilled to the frame takes the top slot, so the last local's size ends below the spill, not at the frame size.
+- **Reading branches in `-fdelayed-branch` code**: a `bt.s`/`bf.s` tests the T bit set before it; the compare in its
+  delay slot sets T for the branch at the target (`switch` compare trees chain them that way). Pair each branch with
+  the last compare executed before it, not the one printed before it.
+- **Generated sources: a compile error is not a match**: `clscheck.check` reports no `differs:` line when the source
+  does not compile, so a generator that drops only the `differs:` functions keeps everything. Check its return value.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

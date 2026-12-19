@@ -1,0 +1,17 @@
+//@family 089feeac
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+char *g@@A@@(void *, const void *, int) __asm__("@@P0@@");
+char *h@@A@@(char *, char *) __asm__("@@P2@@");
+extern char @@P1@@[];
+int f@@A@@(@@"" if A == "089feeac" else "void *, "@@char *self) __asm__("FUN_@@A@@");
+int f@@A@@(@@"" if A == "089feeac" else "void *, "@@char *self)
+{
+    char *s = self + @@I6@@;
+    char *r = g@@A@@(*(void **)(s + @@I8@@), @@P1@@, *(int *)(self + @@H5@@));
+    if (!r)
+        return 0;
+    char *b = h@@A@@(*(char **)(s + @@I20@@) + @@I21@@, r);
+    char *p = b + *(short *)(*(char **)(s + @@I24@@) + @@I25@@);
+    __asm__("" : "+r"(p));
+    return *(int *)(p + @@I28@@);
+}

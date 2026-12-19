@@ -1,0 +1,22 @@
+//@family 080ed0d4
+//@head -fno-optimize-sibling-calls
+struct L@@A@@ {
+    int m_0;
+    int m_4;
+    char *m_8;
+    int m_12;
+};
+int io1_@@A@@(int s, int *n) __asm__("@@P0@@");
+void io2_@@A@@(int s, void *p) __asm__("@@P1@@");
+void res_@@A@@(L@@A@@ *self, int n) __asm__("@@P2@@");
+int f@@A@@(L@@A@@ *self, int s) __asm__("FUN_@@A@@");
+int f@@A@@(L@@A@@ *self, int s)
+{
+    int n = 0;
+    io2_@@A@@(io1_@@A@@(s, &n), &self->m_12);
+    res_@@A@@(self, n);
+    for (int i = 0; i < n; i++)
+        io2_@@A@@(s, self->m_8 + i * @@H30@@);
+    self->m_0 = n;
+    return s;
+}

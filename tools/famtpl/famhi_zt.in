@@ -1,0 +1,19 @@
+//@family 08e67f64
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+//@shared-begin
+void *hashFind(char *, int) __asm__("FUN_08c7c230");
+void *hashInsert(char *, int, void *) __asm__("FUN_08c7c1bc");
+void *hashValue(char *, void *) __asm__("FUN_08c7c438");
+//@shared-end
+int key@@A@@(void *) __asm__("@@'FUN_%08x' % H8@@");
+void *alloc@@A@@(char *) __asm__("@@'FUN_%08x' % H19@@");
+void *f@@A@@(char *table, void *k) __asm__("FUN_@@A@@");
+void *f@@A@@(char *table, void *k)
+{
+    void *n = hashFind(table, key@@A@@(k));
+    if (!n) {
+        void *e = alloc@@A@@(table + @@I22@@);
+        n = hashInsert(table, key@@A@@(k), e);
+    }
+    return hashValue(table, n);
+}

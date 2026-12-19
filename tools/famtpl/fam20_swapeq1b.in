@@ -1,0 +1,18 @@
+//@family 0833f130
+//@msyms _ZN9S@@A@@C1ERKS_=0x@@P0[4:]@@ _ZN9S@@A@@D1Ev=0x@@P2[4:]@@
+struct S@@A@@ {
+    S@@A@@(const S@@A@@ &o);
+    ~S@@A@@();
+    void swap(S@@A@@ &o) __asm__("@@P1@@");
+    S@@A@@ &operator=(const S@@A@@ &o) __asm__("FUN_@@A@@");
+    char m_0[@@-I5@@];
+};
+
+S@@A@@ &S@@A@@::operator=(const S@@A@@ &o)
+{
+    if (this != &o) {
+        S@@A@@ tmp(o);
+        swap(tmp);
+    }
+    return *this;
+}

@@ -1,0 +1,13 @@
+//@family 090276e4
+//@head -fno-omit-frame-pointer
+struct M@@A@@ { char h[@@I11@@]; short n; char p[@@I13 - 2@@]; char k; char d[@@I16 - 1@@]; char v; char e[@@H3 - I11 - I13 - I16 - 1@@]; };
+void g@@A@@(M@@A@@ *, int, int, int) __asm__("@@P1@@");
+void f@@A@@(char v, int b, int c) __asm__("FUN_@@A@@");
+void f@@A@@(char v, int b, int c)
+{
+    M@@A@@ m;
+    m.n = @@H5@@;
+    m.k = @@I14@@;
+    m.v = v;
+    g@@A@@(&m, @@I6@@, b, c);
+}

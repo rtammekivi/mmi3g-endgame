@@ -1,0 +1,14 @@
+//@family 08c25610
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+void d@@A@@(void *) __asm__("@@P0@@");
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    char *s = self;
+    __asm__("" : "+r"(s));
+    s += @@H3@@;
+    void *p = *(void **)(*(char **)(s + @@I7@@) + @@I8@@);
+    if (p)
+        d@@A@@(p);
+    *(void **)(*(char **)(s + @@I7@@) + @@I8@@) = 0;
+}

@@ -2223,3 +2223,142 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
   `080d6c14` (CHBList insert, not tried).
+
+## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
+
+- Candidates: the build's `asm/seg0` keeps every unit's asm, also of functions a C source defines; the still-asm
+  set is its `FUN_` files minus `out/build/MMI3GApplication/defined.txt` (43.5k of 50.4k at the start of the round).
+- Every `tools/famtpl` template and every `tools/gen*.py` re-run over the candidates (each generator in a directory
+  of its own with symlinks, since they share scratch paths such as `out/to_try.cc`; `genfamily.py` takes
+  `GEN_TMP`) gave 280: CHBList copy constructors, list destructors, constructors with members, list reserve, message
+  queue and event builders, FSM transitions. Generator outputs can define addresses besides their targets (element
+  constructors), and the leaf round's `leaf/os/oslift_*.c` matched 19 of the same functions in parallel: compare a
+  batch's sections with the latest `defined.txt` before landing.
+- `tools/twinclone.py` (one-line definitions) and `tools/twinblock.py` (generated blocks: the paragraphs naming the
+  twin and its asmtree-syms entries) copy a matched function's source onto still-asm functions with the same
+  instructions, mapping the twin's address, pool symbols and member names.
+- New templates: CHBList `insert` with an element whose destructor is a member's at offset K (`add #K,r4` before
+  the destructor call in the `delete[]` loop; the element has no destructor of its own), in `mul.l` and `shld`
+  size encodings (`ins`, `ins2`); `hbListCopy` with the frame pointer (`copy`); list destructors with virtual
+  elements in `shld` and `mov.w` encodings (`ldtor`, `ldtorw`); elements constructed as `E(int v = 0)` (`mov #0,r5`
+  in the `new[]` loop) for `insert`, `reserve` and `squeeze` (`ins0`, `res0`, `sq0`); the no-delay browser
+  converters at 0x8b19xxx (`conv`, `conv2`, `reg`, `chk`); a getter, lookup and virtual test with an assert
+  (`vget`); the trace + virtual test handler of `fam17_n3` with a `const int &` argument (`n3a`).
+- Shapes: a flag bit tested through a bitfield gives `and #2`/`tst`, `x & 2` gives `shlr`/`and #1`.
+  `char *s = *src; r = s ? g(*(char **)s + 16, ...) : 0;` in one arm and `r = *src` in the other loads `*src`
+  once before the branch into r1 and copies it to r8 (one variable for both gives a single r8 load).
+  `if (!y) assert(...); else if (y->test(c)) { ... res = run(); } return res;` keeps `mov r13,r0` on the assert
+  path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
+  return g(self + 8);` puts the error arm first and the sibling call last.
+- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), `08152e78 0847521c` (`sdtor`), not looked at.
+- Later templates: list destructors of elements with a CHBString member (`sdtor`), `reserve` of `-fcheck-new`
+  elements (`resc`), array compare (`eqarr`), list stream writer and reader (`lio`, `lio2`), `lastIndexOf`
+  (`flast`), copy-and-swap `operator=` in four frame encodings (`swapeq`: two adds, `swapeqw`: `mov.w`+`sub`,
+  `swapeq1`/`swapeq1b`: one add, `swapeqn`: no frame pointer), message build and send (`msgset`), and the
+  CSGBluetoothApi-style BSS calls of the other API classes (`bss*`, `bssobj` with a temporary argument object).
+  The BSS calls take a local handle class whose check functions take a forward-declared type: the reference
+  type does not change the code, so one template covers `check`, `checkInt` and `checkObj` members.
+- `twinblock.py` checks each half of a failing group alone, so members that redefine the same struct names pass
+  alone and clash together: it re-checks the merged file and writes members one per file when it fails. Wrapping
+  members in namespaces breaks their asmtree-syms (the mangled names change) and passes vacuously.
+- Static initialisers (`086c4b7c` family) load their pool words from a neighbour's pool, so a template per
+  function cannot reproduce them.
+- `reserve` of elements with a `shld` size (`rescs`); telephony FSM triggers in the `CTelFSMTriggersAll` layout
+  with one owner-slot arm (`fsmtrig`) and with two `transition(p, f, t)` arms (`fsmtrig2t`; `fsmtrig2tb` when the
+  illegal-call message names a string other than the trace's). The `genfsmtrigger*.py` generators need their
+  reference functions in `GEN_ASM`: run them on the full asm tree with `GEN_ONLY` for the candidates.
+  The other arm combinations are generated from the asm by `tools/genfsmarms.py` (round mmi-fsm).
+
+## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
+
+- Matched (200): HB twins found by masked byte comparison against srv_drivehandler, dev-irc and dev-mv2trace
+  (`hb/hbTwins.cc`, `hbTwinsNosib.cc`, `hbListTwins.cc`: CHBList range removal, reserve, insert, copy and destructor,
+  hash `contains`, `lastIndexOf`; `hb/clientBaseTwins.cc`: three ClientBase constructor/destructor/request sets),
+  27 mutex-guarded forwarders (`famhi/mutexGuarded.cc`, `mutexLocked.cc`) and `genfamily.py` templates over
+  clusters of five or more: flag test-and-set, CHBTrace wrappers, interface getters with a vcall, `new` plus
+  constructor factories, list destructors with secondary vtables (`famhi_g`/`famhi_h`).
+- Second batch (64, `famhi_zc`-`famhi_zzb`): vcall getters behind a lookup, trace-wrapped `new` plus vcall and
+  vcall triples, a lower bound with two comparator calls, `operator=` with a self check, deleting and complete
+  destructors (member `delete`, three member destructors under a secondary vptr, a node list), a hash
+  find-or-insert (`-fno-optimize-sibling-calls`), struct returns through a vcall or a two-pair constructor, and
+  small forwarders.
+- Parked:
+  - `08dfcaf4` and `08dfd988` families (14 + 14): GCC keeps the sub-callee `FUN_0809e138` in `r11` (cse) and
+    assigns the parameters other registers; `-fno-function-cse`, a second declaration and `volatile` did not help.
+  - `08de656c` constructor family (16): the first stores are scheduled differently (`mov r8,r2; add #16` before
+    `mov #0,r3`); an `r0` pin and a laundered offset fix the indexed store but not the order.
+  - `08f51f6c` family (7): the vcall block sits after the early return with its own epilogue and uses `r3`/`r2`.
+  - `08e73728` (8), `08e30fa4` (7), `08e2068c` (7) families: parameter and callee-saved register assignment.
+  - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
+    the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
+  - `08ff02f4` family (6): first template differs, not diffed.
+  - `0923faf0` family (5): three forwarders with the same arguments; the original keeps the parameters in `r10`,
+    `r8`, `r9` and the stack argument in `r11`, ours in `r9`-`r11` and `r8` (a local copy, `g1(a, b, c)` and a
+    `return` tried).
+  - `08f52770` family (3): list copy constructor; the original zeroes through `r2` and stores the vptr from `r3`
+    after the first zero store (initializer list, plain stores, an inline base constructor tried).
+  - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
+    `add #16,r4` into the first branch's delay slot (`&&`, nested `if`s, a named list pointer tried).
+  - `08e5b768` family (4): deleting destructor that releases a member; not diffed.
+  - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `09247250` (unmatched `add #-4,r15`), `08dfc7e8`
+    (read as data), the IRC client module `09027604`-`09029ac8` (about 60 functions, still asm in dev-irc too).
+
+## Round mmi-leaf-os (`tools/hmioslift.py`, `leaf/os/oslift_<set>.c`)
+
+- `hmioslift.py` runs SSSProcess's `oslift.py` symbolic lifter over the asm tree under the HMI flag sets and keeps
+  what compiles to the original bytes; one `split` source per flag set. `tools/osdrop.py` removes lifted functions
+  by address, or (`--calls`) every function calling one of the listed addresses.
+- Matched 4392: the first pass over the whole binary (4061, any function up to 150 instructions; 9 dropped that call
+  an address inside another C object, "is not in a unit"), then leaf passes over the 2982 leaf candidates (no
+  `jsr`/`jmp`/`bsr`/`braf`, parked addresses excluded): `void *` parameters except where an argument is compared
+  with `<`/`>` (262), single-precision floats with `mova` pool constants and narrow stack arguments read through
+  `r14` or `r15` (59), QNX `ENDIAN_RET16/32` inline asm for `swap.b`/`swap.w` and `muls.w`/`mulu.w` (10).
+- Tried without effect on the leaf misses: default strict aliasing, `-fno-rerun-cse-after-loop` with
+  `-fno-delayed-branch`, GCC 3.3 for every set.
+- Left (about 2600 leaves): register allocation and scheduling in loops and longer bodies (the lift keeps one
+  variable per register and `goto` control flow), 64-bit `dmulu.l`/`dmuls.l`/`addc`/`subc` arithmetic, double
+  precision (`fcnvsd`), frameless functions with stack locals (`add #-N,r15`), and fixed shapes below.
+- Parked:
+  - `08065a30` family (2-short field copies, `mov.w @r5+`): the original loads between the `r14` and `pr` pushes;
+    `int`, pointer and struct parameters, post-increment pointers and GCC 3.3 all load above both pushes.
+  - `08258cc0` (global struct fields): the original keeps the global's base in `r1` with `@(52,r1)` and loads above
+    both pushes; a struct global gives the base and displacement but still loads after the pushes.
+  - `0807e9c0` (CRC-32 over a table): `if (p) { if (n) { do ... while (--n); } } return ~c;` matches the control
+    flow; the loop loads the byte into `r1` where the original uses `r0` (four operand orders tried).
+  - `081cfdb2` (zero stores to two ints and two shorts): the original computes `p + 8` in `r1` and `p + 10` in place
+    and keeps zero in `r2` (struct fields and a shared `short` zero tried).
+
+## Round mmi-fsm (FSM triggers and state helpers, `fsm/`, `bt/bssCallTemps.cc`)
+
+- `tools/genfsmarms.py` runs a forward data-flow pass over a function's asm (register values merged at labels,
+  stack slots as memory, `tst x,x` fixing `x` to 0 on the branch where it is zero, `braf` jump tables read from the
+  firmware) and emits C++ from the events. Three kinds (`FSM_KIND`):
+  - triggers (default): trace, state assert, illegal-call check, run-once loop whose arms are conjunctions of
+    atoms (calls returning `int`, field tests, `cmp/eq`/`cmp/gt`/`cmp/hi` compares, `int *` parameters) and action
+    lists (member calls declared `void`, owner vcalls, field stores, trace lines with stack arguments, incoming
+    stack parameters forwarded). Stack temporaries passed by address become `const int &` arguments.
+  - `enter` (`fsm/enterState.cc`): trace of the state name, a `switch` of entry actions (table or compare tree;
+    `TOP` reports an error), then `m_state = s` or `enter(m_initial[s])`.
+  - `reset` (`fsm/resetInitial.cc`): recursion into the initial substate first, then a `switch` that writes
+    `m_initial[state] = X`; four emit variants (index `state` or the case constant, with or without an empty asm
+    barrier on `state` after the switch), the first that matches is kept.
+- `tools/famtpl/fsm_isin.in`, `fsm_isinsub.in`: `isInState` parent-table walks with the frame pointer
+  (`fsm/isInState.cc`, `isInStateSub.cc`; the `Sub` form reaches the state through `add #64`).
+- `tools/genbssobj.py` (`bt/bssCallTemps.cc`): BSS calls that construct argument objects from reference parameters
+  before a chain of handle checks (`int okN = 0; if (okN-1 && check(...)) okN = 1;`), temporaries destroyed after
+  `send`. A parameter spilled to the frame takes the top slot, so the last temporary's size ends below it.
+- Matched 227: 164 triggers, 14 `isInState` (`fsm_isinw.in`: state offset over 60 loaded with `mov.w`), 22 `enter`,
+  19 `resetInitial`, 8 BSS calls.
+- Parked (generated, differ):
+  - `0834d40c 08973334 088eca98`: two arms test the same field first; the original's failed test jumps to the next
+    arm's start, ours past that arm's identical test (GCC threads the jump).
+  - `08402498 08403df0`: the original copies an incoming stack parameter into the frame (`mov.l @(52,r1),r2;
+    mov.l r2,@(8,r1)`), a by-value parameter; ours has no copy and a 4-byte smaller frame.
+  - `0841ac50 088ecec4 088ed3d0`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
+    registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
+  - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
+- Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
+  `085a7960` (address of an uninitialised local passed), `08406438` `08406758` (argument register gap), `0840509c`
+  `088ed6c0` (branch with no compare), `088ed0b8` `088edbac` `088ee40c` (other header shapes); `enter` `0834c91c`
+  (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
+  `0863ec4c` (jump table not decoded).
