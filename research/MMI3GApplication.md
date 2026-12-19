@@ -2638,6 +2638,33 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the delay slot), and it loads rec ahead of `mov #1,r8` before the present stores. Member-function name helpers,
   `throw()` on them, a `const ACCapabilities &` alias, inline trace helpers, `int one`, a loop for present and moving
   z[9] were ruled out.
+- Parked: `088551e4` CCarComfortBAPHandler::processStatusSeat (trace d_09cfdf30; rec = 091e45ba(m_model@44);
+  info s_0966dc48 pos; @60 = 1; 08854994(&m_seat@67, propByte(+0x1f0)); with the listener@32: for pos -1..2, 4, 5, 6
+  (`(unsigned)(pos + 1) <= 3` then pairs) eight caps at listener+0x6c from 088550f0 dispatches gated on bits of
+  +0x238/+0x208 (idx 24, 26, 27 with caps[0], 0, 27 with caps[0], 26, then 26 into [7] or [6] by 08854a00(self)),
+  setAttributeValid(0xc0000000); pos 6: slot 13 (&2 or &1 by +0x268 == 0); pos 5: slot 15 (0/1 by +0x250); pos 7:
+  slot 14 (&mode 0..4 from the first set bit of +0x280); pos -1: listener+0xbc words 0,0,0,0,1,1,1,1 and
+  0xc000000d; pos 2: slot 5 (&3, &1 or &0 by (uchar)+0x328 == 1/2); pos 8, 9, 11, 12: slots 6, 7, 9, 8 with
+  `propByte(..) != 0` (+0x298, +0x2b0, +0x2e0, +0x2f8); pos 10: slots 11, 12, 10 with bits 0-2 of +0x2c8; else
+  warning s_0966dc78). Bit tests are `(unsigned int)propByte(..) >> n & 1` and the caps test a parameterised
+  helper. Ours hoists the propByte address (gcse code hoisting at -Os) into a callee-saved register for the whole
+  caps block; the firmware rematerialises it per call (spilled hoist) and keeps `rec + 0x1f0` in r13 up to the first
+  dispatch, self in r10. A `zone` local for `rec + 0x1f0` (also in the first dispatch), an `unsigned char`
+  propByte and `-fno-gcse` were tried.
+- Parked: `08864244` CCarKombiCDEFHandler::processStatusBordcomputer (trace d_09cfe5e8; rec = 091e457e(m_model@24);
+  info s_09673fdc pos; @28 = 1; with m_service@16: for pos -1..1, 3, 1 (`(unsigned)(pos + 1) <= 2` and a two-constant
+  helper) 08862f6c(&bits@80, propByte(+0x1f0)), BC caps at service+0x130 = 088632e8 dispatches 27, 26, then 24 gated on
+  bits 0 and 1 of +0x220 as `cond ? dispatch : 0`, 0xc0000011, 088658ec(s_09674014, caps), menue caps at +0x188 = 2 in
+  source order 8, 10, 0, 4, 1, 5, 12, 9, 11, 2, 6, 3, 7 and 13-15 = 0, 0xc0000014; for -1, 4, 5, 6 sixteen words at
+  +0xbc = bits 1-6 of +0x238/+0x250 and 0-2 of +0x268 written `(((uchar)propByte(..) >> n) & 1) ? 1 : 0` (the ternary
+  keeps cse from sharing `rec + 0x238`), [12] = 0, 0xc0000005, 08865620; for -1, 7, 8 the speed warning at +0xfc
+  (active bit 0 of +0x280, km/h = !bit 1, an `int speed` byte of +0x298 rounded up to 5 (max 150) or 10 (max 240)),
+  0xc0000008, 08865858; for -1, 9 slot 11 with a local `propByte(+0x2b0) != 0` and the info s_09674030 with
+  08865220(service@0x108) through a `const int &` accessor). Left: the caps block swaps r10/r13 between `this + 80`
+  and `rec + 0x1ac`, and the speed block keeps `rec + 0x280` cse'd with propByte in r9 where the firmware reloads the
+  offset, holds propByte in r8 and computes `&w->speed` into r9 before the first call; the rounding subtracts the
+  extended remainder (`sub r1`) where the firmware subtracts the raw one (`sub r3`). A `&w->speed` pointer local,
+  ternaries on the two flag words and `w->speed`-based rounding forms were tried.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
