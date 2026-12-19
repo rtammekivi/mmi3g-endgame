@@ -1,0 +1,13 @@
+//@family 08fbc938
+//@head -fno-omit-frame-pointer
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(H11 // 4))@@    virtual int run(int, int, int, int);
+};
+int f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int c)
+{
+    O@@A@@ *o;
+    if (*(int *)(self + @@I2@@) && (o = *(O@@A@@ **)(self + @@I6@@)))
+        o->run(0, 0, 2, c);
+    return 1;
+}
