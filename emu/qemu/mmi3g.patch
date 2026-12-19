@@ -1,0 +1,62 @@
+diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
+--- a/hw/intc/sh_intc.c
++++ b/hw/intc/sh_intc.c
+@@ -81,6 +81,10 @@
+ {
+     unsigned int i;
+ 
++    if (desc->get_pending) {
++        return desc->get_pending(desc, imask);
++    }
++
+     /* slow: use a linked lists of pending sources instead */
+     /* wrong: take interrupt priority into account (one list per priority) */
+ 
+diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
+--- a/hw/sh4/Kconfig
++++ b/hw/sh4/Kconfig
+@@ -18,3 +18,11 @@
+     select SH_INTC
+     select SH_SCI
+     select SH_TIMER
++
++config MMI3G
++    bool
++    default y
++    depends on SH4
++    select SH_INTC
++    select SH_TIMER
++    select UNIMP
+diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
+--- a/hw/sh4/meson.build
++++ b/hw/sh4/meson.build
+@@ -4,5 +4,6 @@
+   'sh7750_regnames.c',
+ ))
+ sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
++sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'sh7785.c', 'sh7785_scif.c'))
+ 
+ hw_arch += {'sh4': sh4_ss}
+diff -ru a/include/hw/sh4/sh_intc.h b/include/hw/sh4/sh_intc.h
+--- a/include/hw/sh4/sh_intc.h
++++ b/include/hw/sh4/sh_intc.h
+@@ -55,6 +55,7 @@
+     struct intc_prio_reg *prio_regs;
+     int nr_prio_regs;
+     int pending; /* number of interrupt sources that has pending set */
++    int (*get_pending)(struct intc_desc *desc, int imask);
+ };
+ 
+ int sh_intc_get_pending_vector(struct intc_desc *desc, int imask);
+diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -270,7 +270,7 @@
+     urb = ((env->mmucr) >> 18) & 0x3f;
+     urc = ((env->mmucr) >> 10) & 0x3f;
+     urc++;
+-    if ((urb > 0 && urc > urb) || urc > (UTLB_SIZE - 1))
++    if ((urb > 0 && urc >= urb) || urc > (UTLB_SIZE - 1))
+         urc = 0;
+     env->mmucr = (env->mmucr & 0xffff03ff) | (urc << 10);
+ }

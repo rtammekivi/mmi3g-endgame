@@ -14,7 +14,8 @@
     in
     {
       packages = nixpkgs.lib.genAttrs [ "x86_64-linux" ]
-        (system: import ./nix/toolchains.nix { pkgs = nixpkgs.legacyPackages.${system}; inherit openqnx; });
+        (system: import ./nix/toolchains.nix { pkgs = nixpkgs.legacyPackages.${system}; inherit openqnx; }
+          // { qemu-mmi3g = import ./emu/qemu.nix { pkgs = nixpkgs.legacyPackages.${system}; }; });
 
       devShells = forAllSystems (pkgs:
         let

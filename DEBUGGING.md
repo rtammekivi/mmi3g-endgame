@@ -91,6 +91,9 @@ the test and leaves through Linux's exit (`mov #1,r3; trapa #0x10`, result in `r
 functions it uses, then run it with `nix shell nixpkgs#qemu-user -c qemu-sh4 <file>`; the exit status is the test's
 result. `aad`'s mbedTLS objects were checked this way (AES-128-GCM and ChaCha20-Poly1305 against known sums).
 
+A whole IFS boots on the laptop in `emu/run.sh`, a QEMU machine for the unit, to the boot script's shell on the
+console. What it models and what is still missing is in `research/EMULATOR.md`.
+
 ### adblink from RAM
 
 adblink is the way in, so a new one is tried from RAM before a card carries it. `tools/adblink-ram.sh` runs on the
