@@ -2612,6 +2612,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (&mode) and slot 10 (propValue +0x220), info s_09679740 mode). The logic matches; ours CSEs the propValue address
   into r12 for the whole function and spills `other`, where the firmware reloads it from the pool up to the `other`
   join, then holds it in r11 and later r8, and spills cfg to `@(8,r14)` instead. Late cfg, early returns were tried.
+- Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
+  `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
+  econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))
+  through an inline helper with `bits`/`e` locals, setupButton = 0, then 33/28/29; idx 50 written out with the same
+  locals and stored through `int *z = caps.zone` (z[8] = result, `if (z[8] && (propByte(+0x6a0) & 1)) z[8] = 1;`,
+  z[9] = 0); present[0..7] = 1; v/w = propByte +0x238/+0x250, zone[0] = 1, zone[1..7] = `(v & m) == m && (w & m) == m`
+  for 5, 1, 3, bit 1, 6, bit 2, 7 (no `? 1 : 0`); traces s_09669ff8..s_0966a114 through 0884a398 and the Fond ones
+  s_0966a138..s_0966a228 through 0884a2c0; sink vt slot 5 (&caps)). Only scheduling differs: after each trace call
+  the firmware loads the field into r5 before `mov r12,r4` (ours keeps the prototype order, the r5 load lands in
+  the delay slot), and it loads rec ahead of `mov #1,r8` before the present stores. Member-function name helpers,
+  `throw()` on them, a `const ACCapabilities &` alias, inline trace helpers, `int one`, a loop for present and moving
+  z[9] were ruled out.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
