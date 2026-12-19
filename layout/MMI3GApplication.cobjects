@@ -2568,6 +2568,7 @@ split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerAnzeige.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtDaten.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_fahrlicht.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
+split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc

@@ -287,3 +287,161 @@ void processStatusAWV(SAwvOwner *self, int pos, int error)
         trace.warning(sAwvError, pos);
     }
 }
+
+struct SAccCaps {
+    int gong;
+    int timeGap;
+    int program;
+};
+
+class SAccSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void setGongVolume(const int &v);
+    virtual void setTimeGap(const int &v);
+    virtual void setDrivingProgram(const int &v);
+
+    char pad[0xb0 - 4];
+    SAccCaps caps;
+    int pad1;
+    int gongVolume;
+    int timeGap;
+    int drivingProgram;
+};
+
+struct SAccOwner {
+    int pad[4];
+    SAccSink *sink;
+    int pad1;
+    int handle;
+    int received;
+    int pad2[7];
+    unsigned char a;
+    unsigned char b;
+    unsigned char c;
+    unsigned char d;
+};
+
+extern const CHBTraceInfo traceAcc __asm__("d_09cfe224");
+extern const char sAccRecord[] __asm__("s_096704b8");
+extern const char sAccRecordError[] __asm__("s_09670554");
+extern const char sAccGong[] __asm__("s_096704e8");
+extern const char sAccTimeGap[] __asm__("s_0967050c");
+extern const char sAccProgram[] __asm__("s_0967052c");
+char *resolveAcc(int handle) __asm__("FUN_091e4402");
+unsigned char lookupAccC(SAccOwner *self, const unsigned char *which, unsigned char e) __asm__("FUN_088592a8");
+int dispatchAccBit(SAccOwner *self, const unsigned char *which, unsigned int idx, const SBits *bits, int e) __asm__("FUN_08859858");
+const SBits *accBits(const void *element) __asm__("FUN_0809baa4");
+void notifyAcc(SAccSink *sink, unsigned int id) __asm__("FUN_091512f0");
+const char *accStateName(int v) __asm__("FUN_0885c364");
+const char *gongName(int v) __asm__("FUN_0885c3d4");
+const char *accTimeGapName(int v) __asm__("FUN_0885c424");
+const char *accProgramName(int v) __asm__("FUN_0885c474");
+void processStatusACC(SAccOwner *self, int pos, int error) __asm__("FUN_08859ff0");
+
+static inline int isAccPos(int pos, int x)
+{
+    return pos == -1 || pos == x;
+}
+
+static inline int isAccCapsPos(int pos)
+{
+    return pos == -1 || pos == 0 || pos == 1 || pos == 6 || pos == 8;
+}
+
+void processStatusACC(SAccOwner *self, int pos, int error)
+{
+    CHBTrace trace(&traceAcc);
+    if (error == 0) {
+        char *obj = resolveAcc(self->handle);
+        trace.info(sAccRecord, pos);
+        int one = 1;
+        self->received = one;
+        if (self->sink) {
+            if (isAccCapsPos(pos)) {
+                SAccCaps *caps = &self->sink->caps;
+                lookupAccC(self, &self->c, propByte(obj + 0x1f0));
+                const SBits *gongBits = accBits(obj + 0x1ac);
+                unsigned char gongE = propByte(obj + 0x1f0);
+                caps->gong = dispatchAccBit(self, &self->c, 25, gongBits, gongE);
+                const SBits *gapBits = accBits(obj + 0x1ac);
+                unsigned char gapE = propByte(obj + 0x1f0);
+                caps->timeGap = dispatchAccBit(self, &self->c, 27, gapBits, gapE);
+                if ((propByte(obj + 0x268) & 1) && caps->timeGap)
+                    caps->timeGap = one;
+                const SBits *programBits = accBits(obj + 0x1ac);
+                unsigned char programE = propByte(obj + 0x1f0);
+                caps->program = dispatchAccBit(self, &self->c, 28, programBits, programE);
+                if ((propByte(obj + 0x298) & 1) && caps->program)
+                    caps->program = 1;
+                notifyAcc(self->sink, 0xc000000a);
+                trace.info(sAccGong, accStateName(caps->gong));
+                trace.info(sAccTimeGap, accStateName(caps->timeGap));
+                trace.info(sAccProgram, accStateName(caps->program));
+            }
+            if (isAccPos(pos, 3)) {
+                switch ((unsigned char)propByte(obj + 0x220)) {
+                case 1:
+                    self->sink->setGongVolume(0);
+                    break;
+                case 2:
+                    self->sink->setGongVolume(1);
+                    break;
+                case 3:
+                    self->sink->setGongVolume(2);
+                    break;
+                case 4:
+                    self->sink->setGongVolume(3);
+                    break;
+                }
+                trace.info(sAccGong, gongName(self->sink->gongVolume));
+            }
+            if (isAccPos(pos, 5)) {
+                switch ((unsigned char)propByte(obj + 0x250)) {
+                case 0:
+                    self->sink->setTimeGap(0);
+                    break;
+                case 1:
+                    self->sink->setTimeGap(1);
+                    break;
+                case 2:
+                    self->sink->setTimeGap(2);
+                    break;
+                default:
+                    self->sink->setTimeGap(3);
+                    break;
+                }
+                trace.info(sAccTimeGap, accTimeGapName(self->sink->timeGap));
+            }
+            if (isAccPos(pos, 7)) {
+                switch (propByte(obj + 0x280)) {
+                case 0:
+                    self->sink->setDrivingProgram(0);
+                    break;
+                case 1:
+                    self->sink->setDrivingProgram(1);
+                    break;
+                case 2:
+                    self->sink->setDrivingProgram(2);
+                    break;
+                }
+                trace.info(sAccProgram, accProgramName(self->sink->drivingProgram));
+            }
+        }
+    } else {
+        trace.warning(sAccRecordError, pos);
+    }
+}
