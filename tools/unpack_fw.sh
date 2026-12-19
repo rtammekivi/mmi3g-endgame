@@ -7,7 +7,7 @@ pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}")
 dest=${2:?$usage}
 prefix=3gh-k0257/0257_6---5th_3_MU9308_
 
-[ -f "$pkg/metainfo2.txt" ] || { echo "no K0257_6 update at $pkg (SOURCE.md: Setup)" >&2; exit 1; }
+[ -f "$pkg/metainfo2.txt" ] || { echo "no K0257_6 update at $pkg (research/SOURCE.md: Setup)" >&2; exit 1; }
 (cd "$pkg" && sha256sum -c --quiet "$root/layout/fw.sha256") || { echo "$pkg: not the stock K0257_6 update (layout/fw.sha256)" >&2; exit 1; }
 [ ! -L "$dest" ] || { echo "$dest is a symlink; remove it to unpack the update there" >&2; exit 1; }
 

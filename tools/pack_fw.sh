@@ -9,7 +9,7 @@ shift 2
 ifs=MU9308/ifs-root/41/default/ifs-root.ifs
 efs=MU9308/efs-system/41/default/efs-system.efs
 
-[ -f "$pkg/metainfo2.txt" ] && [ -f "$pkg/$ifs" ] && [ -f "$pkg/$efs" ] || { echo "no K0257_6 update at $pkg (SOURCE.md: Setup)" >&2; exit 1; }
+[ -f "$pkg/metainfo2.txt" ] && [ -f "$pkg/$ifs" ] && [ -f "$pkg/$efs" ] || { echo "no K0257_6 update at $pkg (research/SOURCE.md: Setup)" >&2; exit 1; }
 (cd "$pkg" && sha256sum -c --quiet "$root/layout/fw.sha256") || { echo "$pkg: not the stock K0257_6 update (layout/fw.sha256)" >&2; exit 1; }
 
 ifs_args=() efs_args=() efs_new=()
