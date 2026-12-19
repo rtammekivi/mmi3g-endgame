@@ -32,6 +32,7 @@
 #define IN_QUIET_MS 8000
 #define IN_AGAIN_MS 60000
 #define AOA_LEAVE_MS 5000
+#define AOA_HOLDOFF_MS 60000
 
 struct forward {
 	int port;
@@ -496,6 +497,17 @@ static int open_adb(void)
 
 	for (pass = 0;; pass++) {
 		rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
+		if (rc == EBUSY && !pass && AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) &&
+		    !is_adb(&g.inst)) {
+			logmsg("devno %u interface %u is held, attaching the accessory's adb interface 1", g.inst.devno,
+			       g.inst.iface);
+			g.inst.iface = 1;
+			g.inst.ident.dclass = 0xff;
+			g.inst.ident.subclass = 0x42;
+			g.inst.ident.protocol = 1;
+			rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
+			pass = 1;
+		}
 		if (rc != EOK) {
 			logmsg("attach devno %u gen %u if %u failed: %d %s", g.inst.devno, g.inst.generation,
 			       g.inst.iface, rc, strerror(rc));
@@ -641,33 +653,15 @@ static void close_adb(void)
 	g.mps = 0;
 }
 
-struct ctrl_wait {
-	int pending;
-};
-
-static void ctrl_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
-{
-	struct ctrl_wait *w = handle;
-
-	(void)urb;
-	(void)pipe;
-	pthread_mutex_lock(&g.usb_lock);
-	w->pending = 0;
-	pthread_cond_broadcast(&g.usb_cond);
-	pthread_mutex_unlock(&g.usb_lock);
-}
-
 static int control(struct usbd_pipe *pipe, uint32_t dir, uint8_t req, uint8_t rtype, uint16_t index, void *data,
 		   uint32_t len)
 {
 	struct usbd_urb *urb = usbd_alloc_urb(NULL);
 	uint8_t *buf = usbd_alloc(256);
-	struct ctrl_wait *w = calloc(1, sizeof(*w));
-	struct timespec deadline;
 	uint32_t got = 0, status = 0;
-	int rc, timed_out = 0, gone;
+	int rc, st = EOK, gone, tries;
 
-	if (!urb || !buf || !w || len > 256) {
+	if (!urb || !buf || len > 256) {
 		rc = ENOMEM;
 		goto out;
 	}
@@ -677,52 +671,24 @@ static int control(struct usbd_pipe *pipe, uint32_t dir, uint8_t req, uint8_t rt
 	if (rc != EOK)
 		goto out;
 	pthread_mutex_lock(&g.usb_lock);
-	if (g.gone) {
-		pthread_mutex_unlock(&g.usb_lock);
+	gone = g.gone;
+	pthread_mutex_unlock(&g.usb_lock);
+	if (gone) {
 		rc = ENODEV;
 		goto out;
 	}
-	w->pending = 1;
-	pthread_mutex_unlock(&g.usb_lock);
-	rc = usbd_io(urb, pipe, ctrl_cb, w, USBD_TIME_INFINITY);
-	pthread_mutex_lock(&g.usb_lock);
-	if (rc != EOK) {
-		w->pending = 0;
-		pthread_mutex_unlock(&g.usb_lock);
-		goto out;
-	}
-	deadline_in(&deadline, 1000);
-	while (w->pending && !g.gone) {
-		if (pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) == ETIMEDOUT) {
-			timed_out = 1;
-			break;
-		}
-	}
-	if (w->pending) {
-		pthread_mutex_unlock(&g.usb_lock);
-		usbd_abort_pipe(pipe);
-		pthread_mutex_lock(&g.usb_lock);
-		deadline_in(&deadline, URB_ABORT_MS);
-		while (w->pending) {
-			if (pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) == ETIMEDOUT) {
-				pthread_mutex_unlock(&g.usb_lock);
-				logmsg("usb: an aborted control transfer did not end in %u ms", URB_ABORT_MS);
-				return ETIMEDOUT;
-			}
-		}
-		gone = g.gone;
-		pthread_mutex_unlock(&g.usb_lock);
-		rc = !gone && timed_out ? ETIMEDOUT : ENODEV;
-		goto out;
-	}
-	pthread_mutex_unlock(&g.usb_lock);
-	rc = usbd_urb_status(urb, &status, &got);
+	rc = usbd_io(urb, pipe, NULL, NULL, USBD_TIME_DEFAULT);
+	for (tries = 0; rc == EOK && (st = usbd_urb_status(urb, &status, &got)) == EBUSY && tries < 10; tries++)
+		delay(100);
+	logmsg("usb: control request %u index %u: io %d, status %d %#x, %u of %u bytes", req, index, rc, st,
+	       (unsigned)status, (unsigned)got, (unsigned)len);
+	if (rc == EOK)
+		rc = st;
 	if (rc == EOK && (status & USBD_URB_STATUS_MASK) != USBD_STATUS_CMP)
 		rc = EIO;
 	if (rc == EOK && (dir & URB_DIR_IN))
 		memcpy(data, buf, got < len ? got : len);
 out:
-	free(w);
 	if (buf)
 		usbd_free(buf);
 	if (urb)
@@ -748,15 +714,27 @@ static usbd_descriptors_t *control_endpoint(void)
 
 static int aoa_wanted(unsigned gen)
 {
+	static struct timespec last;
 	struct devslot *d = &devs[g.inst.devno & 127];
+	struct timespec now;
+	long ms;
 	int want;
 
-	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device))
+	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) ||
+	    access("/tmp/adblink.noaoa", F_OK) == 0)
 		return 0;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	ms = (now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
+	if ((last.tv_sec || last.tv_nsec) && ms < AOA_HOLDOFF_MS) {
+		logmsg("aoa: devno %u switched %ld ms ago, adb only", g.inst.devno, ms);
+		return 0;
+	}
 	pthread_mutex_lock(&dev_lock);
 	want = d->gen == gen && d->aoa_gen != gen;
 	d->aoa_gen = gen;
 	pthread_mutex_unlock(&dev_lock);
+	if (want)
+		last = now;
 	return want;
 }
 

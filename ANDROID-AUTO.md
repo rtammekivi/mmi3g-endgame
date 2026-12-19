@@ -239,15 +239,29 @@ on one phone" below; not yet tried on the car). It follows adblink's USB handlin
 - Insertion callbacks record the device per devno and generation and broadcast a monotonic condition variable;
   the main loop waits in `usb_wait()` instead of polling every 200 ms, and tries each insert once: an
   accessory is opened, anything else that is not a hub, Apple (`05ac`) or ASIX (`0b95`) gets the AOA probe.
-- Bulk and AOA control transfers wait on `usbd_io` completion callbacks and a monotonic condition variable (no
-  `usbd_urb_status` polling): a bulk transfer claims its pipe under the lock before touching its buffer, and a timeout,
+- Bulk transfers wait on `usbd_io` completion callbacks and a monotonic condition variable (no
+  `usbd_urb_status` polling): a transfer claims its pipe under the lock before touching its buffer, and a timeout,
   removal of the active device or close wakes the wait, aborts the pipe and waits for the callback before freeing. Closing refuses new transfers and waits until no thread is inside a transfer. libusbdi
   releases a pipe only after the callback returns (QNX's `iofs-usb-ipod.so` retries the same way), so
   `usbd_close_pipe` and `usbd_detach` answer `EBUSY` for that moment and are tried for up to 100 ms; after that
   the memory or the attachment is kept (`usb: a pipe stays busy`, `usb: the device stays busy`).
+- Control transfers are synchronous and get no callback. `usbd_io` in `lib/libusbdi.so.2` (`0x92a0`) tests the
+  pipe's endpoint address at `0x9392`: for endpoint 0 it sets `0xc0000` in the request's flags, sends it with a
+  reply buffer (`usbdi_sendcmd`, `0x93ba`), copies the status and the length from the reply into the urb and
+  returns; the callback and handle it was given are stored in the urb and never used. Other endpoints are sent
+  without a reply buffer (`0x9400`) and complete through the callback. `iofs-usb-ipod.so` does its vendor request
+  that way (`0x136e`-`0x13b0`): `usbd_setup_vendor(urb, URB_DIR_OUT, 9, 0x21, ...)`, `usbd_io(urb, pipe, NULL,
+  handle, USBD_TIME_DEFAULT)`, then `usbd_urb_status`, tried again after `delay(100)` while it answers `EBUSY`.
+  `control()` in adblink and `aad` does the same and logs `usb: control request <n> index <i>: io <rc>, status
+  <errno> <urb status>, <got> of <len> bytes` (a good one: `io 0, status 0 0x1000000`). Until 2026-12-19 both waited
+  for a callback: the car logged `usb: an aborted control transfer did not end in 1000 ms` and `does not speak AOA
+  (260)` 2 s after the insertion for a request the phone had answered within milliseconds.
+- The direction of a control request comes from the `URB_DIR_*` flag: libusbdi's own `usbd_descriptor` passes
+  request type 0 with `URB_DIR_IN` (`0x9748`). `0xc0` with `URB_DIR_IN` for AOA request 51 says the same twice.
 - A zero-length packet follows a bulk OUT that is a multiple of the max packet size.
-- The control pipe is opened from the interface's endpoint-0 descriptor (`bmAttributes` 0), as `iofs-usb-ipod` and
-  `iofs-pfs` do, falling back to the device descriptor.
+- The control pipe is opened from the device descriptor: `usbd_open_pipe` (`0x58c0`) takes a device descriptor
+  (endpoint 0, control, `bMaxPacketSize0`) or an endpoint descriptor and answers `EINVAL` for anything else. An
+  interface's control endpoint descriptor is preferred when there is one; a phone's adb interface has none.
 - Who owns the phone: `vdev-medialaunch`'s PFS rule starts `io-fs-media` (`iofs-pfs`, MTP) for any device. Whether
   it attaches `18d1:2d00`/`2d01` is not logged yet; if it does, `aad` logs `accessory devno <n> interface 0 attach
   failed: 16 Resource busy` and `ignore=18d12d00 ignore=18d12d01` on that rule keeps it off the accessory.
@@ -261,16 +275,16 @@ ff/42/1 if 0`, then `devno 1: attach for AOA failed: 16 Resource busy`. What io-
 - `usbd_attach` sends the 36-byte `usbd_device_instance_t` (path, devno, generation, vendor, device, class,
   subclass, protocol, config, iface, alternate) to io-usb. For a client that connected with callbacks (`funcs`
   set: connect flags 7) io-usb checks the generation and vendor/device against the device and changes nothing else
-  in it; config, iface and alternate are not checked. It then walks the attachments of every other callback client
-  and answers `EBUSY` when one holds a byte-identical instance (`memcmp` over the 36 bytes, at `0x804fb34`).
+  in it; config, iface and alternate are not checked. It then walks the attachments of every callback client, the
+  attaching one included, and answers `EBUSY` when one holds a byte-identical instance (`memcmp` over the 36 bytes, at `0x804fb34`).
   Nothing else refuses an attach; the device itself only counts them.
 - So the lock is per interface as reported, not per device: adblink and `aad` both attached the instance of the
   insertion `class ff/42/1 if 0` and the second one got `EBUSY`. Two clients that attach different interfaces of one
   device both succeed. Pipes are opened per endpoint afterwards.
 - An insertion carries one interface (its number and, for a device of class 0, its class). That a device with two
   interfaces is reported once per interface is QNX's documented behaviour and what both daemons are written for,
-  but the car has only shown one-interface phones so far (`4ee7`). Neither daemon depends on it: each attaches the
-  interface it uses, also when io-usb reported the device as the other one.
+  but the car has only shown one-interface phones so far (`4ee7`). If the accessory is reported only as interface 0
+  and `aad` attaches it first, adblink's attach of that instance gets `EBUSY` and it attaches interface 1 instead.
 
 The design that follows from it:
 
@@ -289,6 +303,13 @@ The design that follows from it:
 - Not used: `aad` could also attach the phone for the switch next to adblink by sending an instance that differs
   in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
   interfaces.
+
+Car, 2026-12-19 (`out/mmi/aoa-3`, Pixel 9a, RAM `adblink -a` and `aad -w -n 6` of d90ee055da): request 51 answered
+AOA 2 in 5 ms, the six strings and 53 went through, the phone left 100 ms later and came back after 1.1 s as
+`18d1:2d01`, reported once per interface (`ff/ff/0 if 0`, `ff/42/1 if 1`). adblink attached interface 0 first
+(`devno 1 was reported as interface 0 ...`) and moved to interface 1; `aad` waited 0.7 s on `attached by another
+driver`, opened both accessory endpoints and got version 1.7, TLS and all channels. The relay and Android Auto ran
+together, without the head unit server.
 
 #### RAM test over the relay
 
@@ -325,13 +346,15 @@ Both daemons from RAM, nothing flashed; a restart of the unit brings back the fl
 
    Expected in `/tmp/adblink.log`, in this order: `adblink-ram: ... starting /fs/tmpfs/adblink -a`, `adblink:
    connected to io-usb, 4 services, AOA switch on`, `usb insert devno 1 gen <n> 18d1:4ee7 class ff/42/1 if 0`,
-   `interface 0 class ff/42/1`, two `endpoint ... open: 0`, `aoa: devno 1 18d1:4ee7 speaks AOA 2, switching it to
-   accessory mode`, `aoa: devno 1: start: 0` (another value is fine when the next two lines follow), `usb remove
+   `interface 0 class ff/42/1`, two `endpoint ... open: 0`, `usb: control request 51 index 0: io 0, status 0 0x1000000, 2 of 2 bytes`, `aoa: devno 1
+   18d1:4ee7 speaks AOA 2, switching it to accessory mode`, six `usb: control request 52 index <0-5>: io 0, status 0
+   0x1000000, <n> of <n> bytes`, `usb: control request 53 index 0: ...`, `aoa: devno 1: start: 0` (another value is fine when the next two lines follow), `usb remove
    devno 1 ... 18d1:4ee7`, `aoa: devno 1 left, waiting for it as an accessory`, then `usb insert ... 18d1:2d01 class
    ff/ff/0 if 0` and `usb insert ... 18d1:2d01 class ff/42/1 if 1`, `interface 0 class ff/ff/0`, `interface 1 class
    ff/42/1`, two `endpoint ... open: 0`, `session start, mps 512`, `adb: online: ...` and the four `reverse:forward`
    lines. `devno 1 was reported as interface 0 class ff/ff/0, attaching its adb interface 1 instead` may come
-   before the interface lines. The phone opens Android Auto.
+   after the interface lines, or `devno 1 interface 0 is held, attaching the accessory's adb interface 1` before
+   them. The phone opens Android Auto.
 
    Expected in `/tmp/aad.log`: `usb remove devno 1 18d1:4ee7`, `usb insert devno 1 18d1:2d01 class ff/ff/0 if 0`
    (and `... class ff/42/1 if 1`), two `accessory endpoint ... open: 0`, `aa: sending version request 1.1`, `aa:
@@ -343,21 +366,22 @@ Both daemons from RAM, nothing flashed; a restart of the unit brings back the fl
 
    | Log | Meaning | Relay |
    |---|---|---|
-   | adblink: `aoa: ... does not speak AOA (<n>), adb only` or `string <n> failed` | the phone refused the requests; adb session on `4ee7` as before | stays |
+   | adblink: `aoa: ... does not speak AOA (<n>), adb only` or `string <n> failed` | the phone refused the requests: the `usb: control request` line before it has io-usb's answer; adb session on `4ee7` as before | stays |
+   | adblink: no `aoa:` and no `usb: control request` line, session on `4ee7` | `/tmp/adblink.noaoa` exists, or adblink runs without `-a` | stays |
    | adblink: `aoa: devno 1 is still there after 5000 ms, adb only` | the phone took request 53 and did not switch | stays |
    | adblink: only one `usb insert ... 18d1:2d01` line | io-usb reports a device once, not per interface; adblink still finds interface 1 | stays |
    | adblink: `attach devno 1 ... if 1 failed: 16 Resource busy` three times, `ignoring devno 1 until it is replugged` | another driver holds the adb interface | lost: replug, then restart the unit |
    | aad: `accessory devno 1 interface 0 attach failed: 16 Resource busy` | another driver holds the accessory: compare `pidin -p io-fs-media arg` with step 1, and look for adblink's `the device stays busy` | stays |
    | aad: `accessory: no bulk pipes` or `accessory endpoint ... open: <not 0>` | io-usb refuses the pipes next to adblink's | stays |
-   | no link 30 s after step 3 | adblink did not get its session back | replug the phone once (the copy switches it again); if still none, restart the unit |
+   | no link 30 s after step 3 | adblink did not get its session back | restart the unit |
 
 5. Replug with both running: `usb remove` in both logs, adblink `session ended`, `aad` `session ended, video
    bytes <n>`; plug in: step 3's lines from `usb insert ... 18d1:4ee7` on, in both logs, and the link and Android
    Auto come back without a command.
 
-6. Back to the flashed pair without a restart: `tools/mmi.sh run 'slay adblink'` (the script starts the flashed
-   adblink; it logs in on the accessory's adb interface), `tools/mmi.sh run 'rm /tmp/aad.hold; slay aad'` (the
-   start loop runs `aad -c` again within 5 s), then replug the phone so that it leaves accessory mode.
+6. Back to the flashed pair without a restart: `tools/mmi.sh run 'rm /tmp/aad.hold; slay aad'` first, so the
+   accessory's interface 0 is free, then `tools/mmi.sh run 'slay adblink'` (the script starts the flashed adblink),
+   then replug the phone so that it leaves accessory mode (the start loop has run `aad -c` again by then).
 
 Plan: route 1 first, since it tells whether the video path (io-media from HTTP, the DM642 at 800x480 level 3.1,
 latency) works at all; then route 2. The protocol core is shared by both.
