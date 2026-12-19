@@ -539,6 +539,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 
 ## 4. Read C idioms directly from SH-4 patterns
 
+- **Getter result before a virtual call**: when the firmware calls the getter, then loads the listener and its vtable,
+  the value was computed into a local first: `int v = propInt(rec + 0x1e4); m_listener->f(v);`. Passing the call
+  as the argument loads the listener first and shifts every register after it. A byte getter that ends in `extu.b`
+  returns `int` and is cast at the call: `(unsigned char)propByte(...)` (MMI3GApplication car CDEF handlers).
 - **Inline helpers**:
   - An inlined loop helper that comes out straight-line for a 1-byte call but as a loop for a 2-byte local array
     is called once per byte on separate locals: `ubxChecksum(&lo, 1, ...); ubxChecksum(&hi, 1, ...)` (cse folds the
