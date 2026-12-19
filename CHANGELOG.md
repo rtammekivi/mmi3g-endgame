@@ -1,5 +1,10 @@
 # Changelog
 
+## 2001
+
+- Android Auto names the car on the phone after the unit's coding: Audi A4, A4 Avant, A5 Coupé, A5 Cabriolet, their S
+  and RS models, Q5 or SQ5. A phone may ask to set the car up again after the update.
+
 ## 2000
 
 First release, on top of the stock HNav_EU_K0257_6_D1.

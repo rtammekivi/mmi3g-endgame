@@ -499,7 +499,7 @@ static int send_service_discovery(struct aa_session *s)
 	pbw_str(&w, 5, "0001");
 	pbw_bool(&w, 6, s->cfg.left_hand_drive);
 	pbw_str(&w, 7, "mmi3g-aa");
-	pbw_str(&w, 8, s->cfg.model);
+	pbw_str(&w, 8, "MMI 3G High");
 	pbw_str(&w, 9, "1");
 	pbw_str(&w, 10, "0.1");
 	pbw_bool(&w, 11, 0);

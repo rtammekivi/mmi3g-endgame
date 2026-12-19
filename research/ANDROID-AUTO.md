@@ -2369,6 +2369,15 @@ configuration (reference voltage, bits, sensitivity; `ndr` value 0x2064a) whose 
 and speedo pulses need the wheel circumference, and CarService already gives the speed; steering angle and the
 others have no Android Auto sensor in aasdk.
 
+### Car name
+
+Service discovery names the car `Audi` with the model from the unit's coding. `AndroidAutoLink` decodes `SysConst`
+30 (platform: 3 B8, 4 Q5), 27 (body: 0 sedan, 1 Avant, 2 Cabriolet, 3 Coupé) and 49 (line: 1 S, 2 RS) into `A4`,
+`A4 Avant`, `A5 Cabriolet`, `A5 Coupé`, their S and RS models, `Q5` or `SQ5`, and writes it to `/HBpersistence/aa_car`
+when `aad` connects, only when it changed. `aad` reads the file at each session start, so the name the phone keeps
+stays the same; without the file (first start, body codes 4-6, other platforms) the model is `MMI 3G`. The head unit
+model is `MMI 3G High`.
+
 ### Sensors
 
 `AndroidAutoLink` forwards car data to `aad` on the control socket; `aad` keeps the last values and hands them to each

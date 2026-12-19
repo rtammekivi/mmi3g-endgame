@@ -6,6 +6,7 @@ import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.atip.hmi.event.TimerSyncer;
 import de.audi.atip.statemachine.SMEvent;
 import de.audi.atip.sysapp.SysApp;
+import de.audi.atip.sysapp.SysConst;
 import de.audi.atip.timer.Timer;
 import de.audi.atip.timer.TimerListener;
 import de.audi.tghu.media.app.SourceController;
@@ -14,6 +15,7 @@ import de.audi.tghu.navi.app.command.DSIResponseContainer;
 import de.audi.tghu.navi.app.guidance.ClusterService;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -41,6 +43,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     static final int BARGRAPH_METERS = 300;
     static final int SOUND_KEY = 12;
     static final String OFF_FILE = "/HBpersistence/aa_off";
+    static final String CAR_FILE = "/HBpersistence/aa_car";
     private static AndroidAutoLink instance;
     private boolean skipShown;
     private static volatile boolean off = new File(OFF_FILE).exists();
@@ -493,6 +496,64 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         }
     }
 
+    static String carModel() {
+        int n = SysConst.getSysConst(30);
+        int n2 = SysConst.getSysConst(27);
+        int n3 = SysConst.getSysConst(49);
+        if (n == 4) {
+            return n3 == 1 ? "SQ5" : "Q5";
+        }
+        if (n != 3) {
+            return null;
+        }
+        String string = n3 == 1 ? "S" : (n3 == 2 ? "RS" : "A");
+        switch (n2) {
+            case 0: {
+                return string + "4";
+            }
+            case 1: {
+                return string + "4 Avant";
+            }
+            case 2: {
+                return string + "5 Cabriolet";
+            }
+            case 3: {
+                return string + "5 Coup\u00e9";
+            }
+        }
+        return null;
+    }
+
+    private void saveCar() {
+        String string = AndroidAutoLink.carModel();
+        File file = new File(CAR_FILE);
+        try {
+            if (string == null) {
+                if (file.delete()) {
+                    this.log("car unknown");
+                }
+                return;
+            }
+            byte[] byArray = string.getBytes("UTF-8");
+            if (file.length() == (long)byArray.length) {
+                byte[] byArray2 = new byte[byArray.length];
+                FileInputStream fileInputStream = new FileInputStream(file);
+                int n = fileInputStream.read(byArray2);
+                fileInputStream.close();
+                if (n == byArray.length && new String(byArray2, "UTF-8").equals(string)) {
+                    return;
+                }
+            }
+            FileOutputStream fileOutputStream = new FileOutputStream(file);
+            fileOutputStream.write(byArray);
+            fileOutputStream.close();
+            this.log("car " + string);
+        }
+        catch (Throwable throwable) {
+            this.log("car file: " + throwable);
+        }
+    }
+
     public void run() {
         ServerSocket serverSocket;
         try {
@@ -531,6 +592,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             this.log("android auto off, QUIT");
             this.send("QUIT");
         }
+        this.saveCar();
         this.amListen();
         this.sendState();
         try {

@@ -67,6 +67,7 @@ extern const char aa_hu_key[];
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
 #define TRAIL_MAX 131072
+#define CAR_FILE "/HBpersistence/aa_car"
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
@@ -1640,9 +1641,25 @@ static void meter(void)
 	g.meter_aus = 0;
 }
 
+static const char *car_model(void)
+{
+	static char model[32];
+	int fd = open(CAR_FILE, O_RDONLY);
+	ssize_t n = fd < 0 ? -1 : read(fd, model, sizeof(model) - 1);
+
+	if (fd >= 0)
+		close(fd);
+	while (n > 0 && (model[n - 1] == '\n' || model[n - 1] == ' '))
+		n--;
+	if (n <= 0)
+		return "MMI 3G";
+	model[n] = 0;
+	return model;
+}
+
 static void run_session(void)
 {
-	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
+	struct aa_config cfg = { "Audi", car_model(), 0, 140, 0, 0,
 				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC |
 				   AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS | AA_FEAT_MEDIA_BROWSER, 800, 480, 1 };
 	struct aa_io io;
@@ -1684,7 +1701,7 @@ static void run_session(void)
 	g.pause_wait_idr = 0;
 	if (g.crop_w && g.crop_w < cfg.touch_w)
 		cfg.margin_w = cfg.touch_w - g.crop_w;
-	logmsg("sensors 0x%x", cfg.sensors);
+	logmsg("sensors 0x%x, car %s %s", cfg.sensors, cfg.name, cfg.model);
 	g.aa = aa_new(&cfg, &io, aa_hu_cert, aa_hu_key);
 	if (g.aa)
 		car_state(g.aa);
