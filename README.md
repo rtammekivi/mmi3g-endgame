@@ -1,9 +1,9 @@
 # MMI 3G High endgame
 
-Firmware for the Audi MMI 3G High (MU9308, QNX 6.3.2 on SH-4): the K0257_6 update (HNav_EU_K0257_6_D1) for the
-B8-platform cars, Audi A4 B8, A5 and Q5 (head units 8R0 906 961), with the features below added to it. The stock
-firmware is rebuilt from source first (`research/SOURCE.md`: setup, build and how each component is rebuilt byte for byte);
-the features are changes to that source. `FLASHING.md` describes getting a card onto the car.
+The Audi MMI 3G High was left behind: no Bluetooth audio, no phone projection, while the 3G+ next door got
+all the nice things. This is its comeback. The stock K0257_6 firmware (HNav_EU_K0257_6_D1) for the B8 cars (A4 B8,
+A5, Q5; head units 8R0 906 961, MU9308, QNX 6.3.2 on SH-4) is rebuilt from source first, byte for byte
+(`research/SOURCE.md`), and the features below are changes to that source. `FLASHING.md` gets a card onto the car.
 
 ## Added features
 
@@ -13,40 +13,38 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
   <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
 </p>
 
-- **Android Auto (wired)**: an Android phone on the car's USB (the AMI socket, with an
-  [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) starts Android Auto by itself. The picture fills the 800x480
-  screen, and the MMI knob, joystick and keys work as Android Auto input.
-  - Its audio is a media source of its own, next to radio, SD and Bluetooth, with title, artist and progress on the
-    screen and in the cluster.
-  - Navigation from the phone goes to the cluster's navigation page: turn arrow, distance to the turn and the
-    street.
-  - The phone gets car data: GPS position, speed, RPM, headlights for night mode, low fuel, reverse gear and the
-    driving status.
-  - A checkbox in SETUP MMI turns it off.
-- **Bluetooth audio (A2DP)**: music from the phone, with SBC and AAC, track info, play/pause/next/previous and
-  volume in both directions. The paired phone list is the stock one.
-- **adblink**: a shell and file transfers on the MMI through an Android phone on the car's USB, also while Android
-  Auto runs on the same phone.
-- **Log card**: an SD card that copies the debug logs off the MMI, without a PC.
-- **Display off key**: holding the top-left soft key for 0.8 s on any screen switches the display off, as SETUP's
-  "Switch off display" does; holding it again, or an application key, switches it back on. The radio's band rows
-  in the instrument cluster end with "Display off", which does the same.
-- **Unattended update**: after Start download the update needs no more presses. The restart into the update retries
-  the SD card until it is mounted, and a clean update leaves the summary by itself and restarts into the MMI
-  (`FLASHING.md`).
+- **Android Auto (wired)**: plug an Android phone into the AMI socket (with an
+  [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
+  with the MMI knob, joystick and keys.
+  - Its audio is a real MMI source next to radio, SD and Bluetooth, with title, artist and progress on the screen
+    and in the cluster.
+  - Turn-by-turn from Google Maps or Waze lands in the cluster: arrow, distance to the turn and the street name.
+  - The phone gets the car's GPS, speed, RPM, headlights (night mode), low fuel, reverse gear and driving status.
+  - Not today? One checkbox in SETUP MMI turns it off.
+- **Bluetooth audio (A2DP)**: finally the MMI 3G is not getting mogged by the 3G+. Music from the phone in SBC or
+  AAC, track info on the screen, play/pause/next/previous, and volume synced both ways. Pairing stays the stock
+  one, so your phone list survives.
+- **adblink**: a root shell and file transfers on the MMI through an Android phone on the same USB, even while
+  Android Auto runs on it. No laptop in the car needed.
+- **Log card**: an SD card that grabs the debug logs off the MMI by itself.
+- **Display off key**: hold the top-left soft key for 0.8 s on any screen and the display goes dark (the same as
+  SETUP's "Switch off display"); hold it again or press any application key to wake it. The radio's band list in
+  the cluster gets a "Display off" entry too.
+- **Unattended update**: press Start download and walk away. The restart into the update waits for the SD card,
+  and a clean update closes the summary and restarts into the MMI by itself (`FLASHING.md`).
 
-Stock features stay as they were, iPods and USB storage included. The research notes are in `research/`:
-`research/ANDROID-AUTO.md` for Android Auto, `research/A2DP.md` for Bluetooth audio, `research/CLUSTER.md` for what the cluster can show.
-`FLASHING.md` has the update's details.
+Everything stock keeps working, iPods and USB sticks included. The deep dives live in `research/`:
+`ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio, `CLUSTER.md` for what the cluster can show.
 
 ## Install
 
-A [release](https://github.com/rtammekivi/mmi3g-endgame/releases) holds patches against the stock update, not the
-firmware itself. [`INSTALL.md`](INSTALL.md) goes from the downloads to the flashed car and back to stock.
+A [release](https://github.com/rtammekivi/mmi3g-endgame/releases) is a set of patches against the stock update, not
+Audi's firmware itself: you bring the stock update, the patch turns it into the card. [`INSTALL.md`](INSTALL.md)
+walks from the downloads to the flashed car, and back to stock if you change your mind.
 
 ## Build
 
-Setup is in `research/SOURCE.md` (Nix and the stock K0257_6 update in the Nix store). Then:
+All you need is Nix and the stock K0257_6 update in the Nix store (`research/SOURCE.md`). Then:
 
 ```sh
 nix develop
@@ -65,4 +63,4 @@ make fw                # the card in out/build/fw/card: metainfo2.txt, MU9307, M
 
 ## Debugging
 
-`DEBUGGING.md`: the logs on the MMI, the log card and the shell on the car through the phone.
+Something off? `DEBUGGING.md` has the logs on the MMI, the log card and the shell on the car through the phone.
