@@ -119,6 +119,14 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
 - `increment_urc` let URC reach URB, so `ldtlb` overwrote the first wired UTLB entry. QNX wires the cpupage there
   (user 0x7bff0000), and every process died with SIGSEGV in libc.
 - The UTLB/ITLB PPN is 32 bits on SH4A (PTEL and the mapped arrays), for 32-bit physical mode.
+- The MMU checks privilege by the access's mmu_idx, not SR.MD. The instruction in an RTE delay slot is fetched
+  privileged after SR=SSR; with SR.MD the fetch of procnto's `rte; nop` (0x8804de9a) raised an address error
+  whenever QEMU's TLB had dropped the page, killing the process with SIGSEGV fltno=6 ref=8804de9c.
+- ocbp/ocbwb (read) and ocbi (write) translate their address and raise TLB miss/protection/address errors.
+  procnto emulates user `stc sr,r0; and; ldc r0,sr` (devf-generic's interrupt lock) in its illegal-instruction
+  handler: it runs `ocbp @spc` and `@spc+4` to load the TLB, sets SR.RB and then reads the instructions, where a
+  TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
+  (SIGSEGV fltno=11) on its first efs write.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
 
 ## Debugging
