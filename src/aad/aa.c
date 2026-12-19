@@ -932,7 +932,15 @@ static int handle_nav(struct aa_session *s, int id, const uint8_t *p, size_t n)
 		if (pb_sub(f.data, f.len, 2, &g) && pb_sub(g.data, g.len, 1, &g))
 			pb_str(&g, nav.road, sizeof(nav.road));
 		break;
-	case MSG_NAV_POSITION:
+	case MSG_NAV_POSITION: {
+		char hex[3 * 48 + 1];
+		size_t i;
+
+		for (i = 0; i < n && i < 48; i++)
+			sprintf(hex + 3 * i, " %02x", p[i]);
+		hex[3 * i] = 0;
+		aalog(s, "nav position (%u bytes):%s", (unsigned)n, hex);
+	}
 		if (pb_sub(p, n, 1, &f)) {
 			nav.has |= AA_NAV_DIST;
 			pb_sub_uint(f.data, f.len, 1, 1, &v);

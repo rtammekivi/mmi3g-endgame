@@ -183,8 +183,10 @@ its side open until adblink closes the stream (no `nc -N`: socat turns a half-cl
 - `-a`: before the adb session adblink switches a phone to accessory mode (AOA requests 51, 52, 53 with the strings
   in `src/adblink/aoa.h`, which `aad` shares). The phone leaves and comes back as `18d1:2d01`; adblink then logs in
   on its adb interface. A phone that does not answer request 51, or is still there 5 s after request 53, gets the
-  adb session as it is (`aoa: ... adb only`). At most one switch a minute, and none while `/tmp/adblink.noaoa`
-  exists, so a phone that keeps coming back as a non-accessory keeps its adb session.
+  adb session as it is (`aoa: ... adb only`). Within a minute of a switch whose accessory session did not last 30 s
+  the phone is not switched again, and none while `/tmp/adblink.noaoa` exists, so a phone that keeps coming back as
+  a non-accessory keeps its adb session while a replug after a normal session switches at once. `PSSBSSProcess.sh`
+  starts adblink with `-a`.
 - Session end: every stream, also one still `opening` (OPEN sent, no OKAY yet), is marked dead and woken; its
   thread shuts the service's socket down (the forward's client, `aad`, reads EOF), logs `stream <n> (<dest>)
   closed` and is waited for; then `usb: <n> transfers`, `session ended`. The session's mutexes and condition

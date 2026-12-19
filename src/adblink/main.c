@@ -33,6 +33,7 @@
 #define IN_AGAIN_MS 60000
 #define AOA_LEAVE_MS 5000
 #define AOA_HOLDOFF_MS 60000
+#define AOA_KEPT_MS 30000
 
 struct forward {
 	int port;
@@ -712,9 +713,19 @@ static usbd_descriptors_t *control_endpoint(void)
 	return usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node);
 }
 
+static struct timespec aoa_last;
+static int aoa_kept;
+
+static long mono_ms_since(const struct timespec *t)
+{
+	struct timespec now;
+
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	return (now.tv_sec - t->tv_sec) * 1000 + (now.tv_nsec - t->tv_nsec) / 1000000;
+}
+
 static int aoa_wanted(unsigned gen)
 {
-	static struct timespec last;
 	struct devslot *d = &devs[g.inst.devno & 127];
 	struct timespec now;
 	long ms;
@@ -724,17 +735,20 @@ static int aoa_wanted(unsigned gen)
 	    access("/tmp/adblink.noaoa", F_OK) == 0)
 		return 0;
 	clock_gettime(CLOCK_MONOTONIC, &now);
-	ms = (now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
-	if ((last.tv_sec || last.tv_nsec) && ms < AOA_HOLDOFF_MS) {
-		logmsg("aoa: devno %u switched %ld ms ago, adb only", g.inst.devno, ms);
+	ms = mono_ms_since(&aoa_last);
+	if ((aoa_last.tv_sec || aoa_last.tv_nsec) && !aoa_kept && ms < AOA_HOLDOFF_MS) {
+		logmsg("aoa: devno %u switched %ld ms ago without a lasting accessory session, adb only", g.inst.devno,
+		       ms);
 		return 0;
 	}
 	pthread_mutex_lock(&dev_lock);
 	want = d->gen == gen && d->aoa_gen != gen;
 	d->aoa_gen = gen;
 	pthread_mutex_unlock(&dev_lock);
-	if (want)
-		last = now;
+	if (want) {
+		aoa_last = now;
+		aoa_kept = 0;
+	}
 	return want;
 }
 
@@ -998,6 +1012,7 @@ int main(int argc, char **argv)
 	usbd_funcs_t funcs = { _USBDI_NFUNCS, insertion, removal, event };
 	usbd_connect_parm_t parm;
 	pthread_condattr_t attr;
+	struct timespec t0;
 	const char *device = "/HBpersistence/adbkey", *efs = "/mnt/efs-system/etc/adbkey";
 	unsigned gen;
 	int i, rc, usbfd, gone;
@@ -1081,9 +1096,13 @@ int main(int argc, char **argv)
 				pthread_mutex_unlock(&dev_lock);
 				continue;
 			}
+			clock_gettime(CLOCK_MONOTONIC, &t0);
 			run_session();
 			close_adb();
 			logmsg("session ended");
+			if (AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) &&
+			    mono_ms_since(&t0) >= AOA_KEPT_MS)
+				aoa_kept = 1;
 			pthread_mutex_lock(&dev_lock);
 			g.active_devno = -1;
 			pthread_mutex_unlock(&dev_lock);
