@@ -1039,6 +1039,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   arguments, so a call inside a stack argument comes after them. The original computed that argument into a local
   first, `int available = propByte(p) == 0; f(id, bits, state, &cap, available, 1);`; an `a && b` local still gets
   its own stack slot there (car Kombi processStatusCapabilities).
+- **One byte slot shared by `const unsigned char &` calls**: an `unsigned char state` local gives one frame byte every
+  by-reference call reuses; an `int state` makes a new temporary per call.
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
@@ -5166,6 +5168,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   moves it. Try it before an asm barrier (`commonHandlingOfEvents`, 0x88c3440).
 - **A virtual call whose argument is a call** loads the adjusted `this` and the vtable entry before the argument's
   call; when the firmware loads them after, the argument is a named local.
+- **A stack-argument pop deferred past later calls**: every ordinary call flushes the pending `add #N,r15`
+  (`must_preallocate` on SH), so a pop that waits past a helper call means the helper was `const`: a same-TU helper
+  compiled first gets marked const by GCC 3.4 itself. Declare it `__asm__("FUN_x") __attribute__((const))`
+  (`processStatusSitzHeizung`, 0x884444c, `toCode` 0x8844404).
+- **A global's address loaded before the call that is stored into it** (`mov.l &g,rN` hoisted into a register that
+  is free before the call, where ours loads it after into another): the right-hand side is not a bare call, so
+  `expand_assignment` expands the left side first. A sign change does it: `unsigned int g; g = intCall();`.
 - **Argument order**: a varargs argument loaded before the ones ahead of it comes from an inline by-value accessor
   (computed first by expand_call); a load after a by-value class copy is an inline ctor taking the scalar by
   `const &`; naming a struct returned by value (hidden pointer in r2) moves the stack-argument push after the call.
