@@ -13,8 +13,9 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
   <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
 </p>
 
-- **Android Auto (wired)**: an Android phone on the car's USB starts Android Auto by itself. The picture fills the
-  800x480 screen, and the MMI knob, joystick and keys work as Android Auto input.
+- **Android Auto (wired)**: an Android phone on the car's USB (the AMI socket, with an
+  [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) starts Android Auto by itself. The picture fills the 800x480
+  screen, and the MMI knob, joystick and keys work as Android Auto input.
   - Its audio is a media source of its own, next to radio, SD and Bluetooth, with title, artist and progress on the
     screen and in the cluster.
   - Navigation from the phone goes to the cluster's navigation page: turn arrow, distance to the turn and the
