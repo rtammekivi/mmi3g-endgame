@@ -276,6 +276,22 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   release reply found the count at 0 when its own reply came and dropped it: the caller waited its 60 s (card
   `abff`: play, the fetch 18 ms later, no `BSS_AVRCP_APP_EVENT_KEY_INDICATION` for the release, track info after a
   minute). A reply with no key call waiting is the key indication, whatever else waits.
+- Stack: the key a reply is matched by also went up with the key indication. `avrcpdev_write` puts each call's
+  key into the connection (`id`), and `avrcp_connEvent` (0x081dc940) passed that `id` on with the indication for a
+  key reply that no key call waits for (event 51) and for a key from the phone (52). `avrcpGcfCallback`
+  (0x081cfb24) takes any event's key out of the pending list before it looks at the type, so the release
+  indication of a play removed the response of the GetMediaInfo sent between the play's reply and its release,
+  and the phone's answer 50 ms later had nothing to fill: `avrcpGcfCallback(): error when appending result` and
+  `reason`, no RESP, MediaRm's serialised calls held for the 60 s limit (card `1040`, 342.290 to 402.437). It
+  only worked when another notification came in between, since `avrcp_connNotify` clears `id` after every event
+  (254.867 on the same card, a position change). Key indications carry no key now.
+- Stack: a disconnect fails every waiting call, but stock answered the Disconnect and ChanClose calls first; that
+  reply drops all keys and closes the GCF stream, so a call waiting beside them got no answer. `avrcp_onDisconnect`
+  answers those two last.
+- Car test: a play, pause or skip followed at once by `CALL ... BSS_AVRCP_GetMediaInfo` shows
+  `BSS_AVRCP_APP_EVENT_KEY_INDICATION ... RELEASE` and then the call's `RESP` in `psslog`, with no
+  `error when appending` and no `SysCallMgr_Send(), timeout` line; `a2dp_dbg` has no `avrcpkey none` (a reply
+  that found no key, with its event number) and `metafetch 0 ...` after each key.
 - Stack: AVCTP queues a packet by pointer and the link reads the payload when it has room to send. Stock built
   every command in the connection's one request buffer before the busy check, and the phone's commands to the car
   (absolute volume) are copied into the same buffer, so a register that failed busy rewrote the register still
@@ -452,6 +468,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `connstate` | AVRCP state, handle, up |
 | `slot` | what MediaRm answers MME's slot check now: 1 the phone's media audio is up, 0 no device |
 | `eof` | a read ended with 0 bytes because the link is gone: 1 it was parked, pid, tid of the reader |
+| `avrcpkey` | `overlap` command: a command went out while its kind still waited for a reply; `none` event: a reply came with no key stored for it; `full` command: no free connection row |
 | `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
 | `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
 | `avrcpnot` | a notification that fired: event, value, the event registered last |
