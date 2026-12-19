@@ -83,33 +83,14 @@ static uint32_t load_ifs(const char *file)
     return entry;
 }
 
-static PCIDevice *pci_stub(PCIBus *bus, int devfn, const char *name,
-                           uint16_t vendor, uint16_t device, uint32_t class)
-{
-    PCIDevice *d = pci_new(devfn, TYPE_MMI3G_PCI_STUB);
-
-    qdev_prop_set_string(DEVICE(d), "name", name);
-    qdev_prop_set_uint16(DEVICE(d), "vendor", vendor);
-    qdev_prop_set_uint16(DEVICE(d), "device", device);
-    qdev_prop_set_uint32(DEVICE(d), "class", class);
-    return d;
-}
-
 static void mmi3g_pci_devices(PCIBus *bus)
 {
-    PCIDevice *d;
-
     pci_create_simple(bus, PCI_DEVFN(1, 0), TYPE_MMI3G_NV18);
     pci_create_simple_multifunction(bus, PCI_DEVFN(2, 0), TYPE_MMI3G_OHCI);
     pci_create_simple_multifunction(bus, PCI_DEVFN(2, 1), TYPE_MMI3G_OHCI);
     pci_create_simple_multifunction(bus, PCI_DEVFN(2, 2), TYPE_MMI3G_EHCI);
 
-    d = pci_stub(bus, PCI_DEVFN(4, 0), "dm642", 0x104c, 0x9065, 0xff0000);
-    qdev_prop_set_uint32(DEVICE(d), "bar0", 4 * MiB);
-    qdev_prop_set_uint32(DEVICE(d), "bar1", 8 * MiB);
-    qdev_prop_set_uint32(DEVICE(d), "bar2", 16);
-    qdev_prop_set_uint32(DEVICE(d), "io-bars", 1 << 2);
-    pci_realize_and_unref(d, bus, &error_fatal);
+    pci_create_simple(bus, PCI_DEVFN(4, 0), TYPE_MMI3G_DM642);
 }
 
 static void mmi3g_init(MachineState *machine)
