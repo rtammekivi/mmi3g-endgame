@@ -1,0 +1,21 @@
+//@family 08b19488
+//@head -fno-delayed-branch -fno-omit-frame-pointer
+struct F@@A@@ { char m_pad[@@I5@@]; unsigned @@("m_lo : %d, " % (I8.bit_length() - 1)) if I8 > 1 else ""@@m_b : 1; };
+extern char def@@A@@[] __asm__("@@P1@@");
+char *g@@A@@(char *p, int v) __asm__("@@P0@@");
+void h@@A@@(char *p, int *dst) __asm__("@@P2@@");
+char *f@@A@@(F@@A@@ *self, char **src, int *dst) __asm__("FUN_@@A@@");
+char *f@@A@@(F@@A@@ *self, char **src, int *dst)
+{
+    char *r;
+    if (self->m_b) {
+        char *s = *src;
+        r = s ? g@@A@@(*(char **)s + @@I18@@, (*(int **)s)[@@I17 // 4@@]) : 0;
+    } else
+        r = *src;
+    if (!r)
+        r = def@@A@@;
+    if (dst)
+        h@@A@@(r, dst);
+    return r;
+}

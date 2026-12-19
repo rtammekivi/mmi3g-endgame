@@ -1,0 +1,24 @@
+//@family 08b19634
+//@head -fno-delayed-branch -fno-omit-frame-pointer
+//@shared-begin
+struct T08b19634 {
+    char m_d[44];
+};
+//@shared-end
+void build@@A@@(T08b19634 *t, int a, int b, void *c, void *s0, void *s1, void *s2, void *s3, void *s4, void *s5,
+                void *s6, int s7) __asm__("@@P6@@");
+void reg@@A@@(void *self, T08b19634 *t) __asm__("@@P8@@");
+extern char c@@A@@[] __asm__("@@P7@@");
+extern char f0@@A@@[] __asm__("@@P0@@");
+extern char f1@@A@@[] __asm__("@@P1@@");
+extern char f2@@A@@[] __asm__("@@P2@@");
+extern char f3@@A@@[] __asm__("@@P3@@");
+extern char f4@@A@@[] __asm__("@@P4@@");
+extern char f5@@A@@[] __asm__("@@P5@@");
+void f@@A@@(void *self, int x) __asm__("FUN_@@A@@");
+void f@@A@@(void *self, int x)
+{
+    T08b19634 t;
+    build@@A@@(&t, @@I22@@, @@I1@@, c@@A@@, f0@@A@@, f2@@A@@, f1@@A@@, f3@@A@@, f2@@A@@, f4@@A@@, f5@@A@@, x);
+    reg@@A@@(self, &t);
+}
