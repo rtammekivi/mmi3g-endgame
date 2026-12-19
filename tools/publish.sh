@@ -17,14 +17,12 @@ git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "HEAD is not origin/main; push first" >&2; exit 1; }
 ! git rev-parse -q --verify "refs/tags/$tag" > /dev/null || { echo "$tag already exists; bump version.txt" >&2; exit 1; }
 
+changes=$(awk -v h="## $ver" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md | sed '/./,$!d')
+[ -n "$changes" ] || { echo "CHANGELOG.md: no section \"## $ver\"" >&2; exit 1; }
+
 notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
-cat > "$notes" <<EOF
-Card version $ver (ifs-root and efs-system) for the MMI 3G High with HNav_EU_K0257_6_D1 (A4 B8, A5, Q5). The zip
-holds patches against the stock update, not the firmware.
-
-Install and back to stock: [INSTALL.md](https://github.com/rtammekivi/mmi3g-endgame/blob/$tag/INSTALL.md).
-EOF
+printf '%s\n\n[Install](https://github.com/rtammekivi/mmi3g-endgame/blob/%s/INSTALL.md)\n' "$changes" "$tag" > "$notes"
 
 git tag "$tag"
 git push origin "$tag"

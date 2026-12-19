@@ -1,0 +1,14 @@
+# Changelog
+
+## 2000
+
+First release, on top of the stock HNav_EU_K0257_6_D1.
+
+- Android Auto (wired) on the car's USB, full screen, controlled with the MMI knob, joystick and keys. Its audio is a
+  media source of its own, navigation goes to the cluster, and the phone gets GPS, speed and other car data. A
+  checkbox in SETUP MMI turns it off.
+- Bluetooth audio (A2DP) with SBC and AAC, track info, play/pause/next/previous and volume in both directions.
+- adblink: a shell and file transfers on the MMI through an Android phone on the car's USB.
+- Display off: hold the top-left soft key for 0.8 s, or pick "Display off" at the end of the radio's band rows in
+  the cluster.
+- Unattended update: after Start download the update needs no more presses.
