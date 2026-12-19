@@ -464,7 +464,7 @@ Car, 2026-12-18 (`out/mmi/car-abff-6..8`, `car-d676-1..3`, `car-boot2`, `car-4c3
 | Field 1 one field later, field 2 after it | 50 | the EDMA ring is two entries, R0 (field 1, tcc 0) and R2 (field 2, tcc 1), each linked to the other (0x80781468); the interrupt of one rewrites the entry that runs after the current one |
 | VIP frame complete to the hand-off | 0-2 | `late` |
 | Sum from the push that brings the frame out | 80-160 | |
-| Not located | about 100 | 225 measured |
+| Not located | about 100 | 225 measured. Found in the seventh pass below: pictures held in the decoder core |
 
 Ruled out for the missing 100 ms: the bitstream queues (aad's meter), the frame pool (`waiting for a frame` 0 %),
 the display queue and the EDMA ring (code above), a stamp or AV sync wait (pts 0, the decision at 0x807a04e4 goes
@@ -540,6 +540,83 @@ every session puts out nothing. `aa_vaud` and the still-screen key press of the 
 candidates for the 100 ms, in the order the trace separates them: the way from the push to the decoder task's wake
 (host ring, PCI transfer, the 100 ms data request) on `tp` to `dspt`, then the VIP reporting a frame complete late
 on `dspt` to `tc`. `push-cap` to expect is unchanged, 170-190 / 224-234 / 260-300 ms with `off 0`.
+
+Seventh pass, 2026-12-19, with the `aa_vtrace` run of card 1040 (`out/mmi/car-1040-2`, moving map, 617.99-643.07 s):
+the 100 ms are found. The Ittiam core holds decoded pictures back, four or five of them, because the H264BP
+wrapper creates it with a display delay of 5. `patches.txt` now creates it with 0. Built, not on the car.
+
+What the trace gives:
+
+- 749 pushes (k 366-1114) and 751 captures, 630 `new` and 121 `same`, serials 359-1106. `dropped` went 57 to 175 in
+  118 steps of one, each at a serial the captures skip.
+- The input side is prompt. A decode starts 10-20 ms after a push with that picture alone in `in` (k 432, 212
+  bytes, pushed at 620199: `state 12 in 212` at 620218), state 12 covers 16.9 of the 25.1 s (22.6 ms a picture) and
+  the task waits for data between pictures. `cache` is of no use here: with music playing aad's meter took the
+  audio channel for most of the window (steps of 8240 bytes).
+- The display side is prompt. The serial after a dropped one is captured 39-48 ms (median 44) after `dropped` counts,
+  which is the port's 17 + 33 ms less the 5 ms poll. Every drop is a single one: at no field-1 interrupt were more
+  than two pictures queued.
+- In between, pictures wait by count. At every drop the newest serial in the display queue is 5 behind the newest
+  push (97 of 118; 4 in 15, 6 or 7 in 6) and 4 behind the last push decoded when the task is idle. At a capture the
+  newest push is 6 (400), 7 (198) or 5 (27) ahead of the serial shown.
+- One pause shows it directly. At 622916 the task waits for data with picture 512 still in the host's push ring
+  (`push 1058`), and decodes again at 623023 (`state 3` at 623016, then `in 3084`, three pictures). Pushes up to 511
+  were decoded before the pause. The captures show serial 505, 506, 507 and then 507 three more times; 508 is
+  dropped at 623075 and 509 captured at 623119, when two pictures have been decoded after the pause. The pictures
+  decoded before the pause did not come out during it: each decode puts out the picture four or five decodes back.
+- `push-cap` of the window is 176 / 224 / 304 ms with `off 0` and 209 / 258 / 337 with `off 1` (what the `lat`
+  lines print: this session never paused, so `off` is still its first guess).
+
+What the code gives:
+
+- The display queue cannot hold them. The field interrupt's selection (0x80782d40) runs the decision on the head
+  picture, and with the newest-frame word a late picture is put aside (0x80783114) and the loop runs again
+  (0x80782d7c) until the picture left is alone: one interrupt empties the queue down to the newest. A picture that
+  was shown goes back to the pool at the next interrupt (0x80783b64, 0x80783c68).
+- Nothing sits between the wrapper and that queue: `process()` returns a picture count (outArgs + 40, 0x807b166c),
+  the wrapper stamps the frame it passed in and submits it (0x807b46c0, 0x807b3dec, driver command 129 at
+  0x80780570 puts it on the queue at once).
+- The frame the wrapper queues is the one it passed in with that call, so the core writes a picture into it when
+  it puts it out, and what it holds is in its own store, not in the pool of 6: `waiting for a frame` stays 0 %.
+- Create parameters (wrapper + 520): height 480 at +4, width at +8, 2 at +24, and 5 at +28 (0x807b0b54). The core
+  keeps +28 at state word 93 and hands it to its decoding half with the height and width (read at 0x809371a4, stored at
+  0x8093d878); the reader was not traced. The same decoder (function table 0x8093e6c0) is created at two more
+  places: 0x807a1144 passes 5 (576 x 720), 0x807b73e4 passes 0. So 0 is a value the firmware uses, and 5 is what
+  the trace counts.
+- Why a pause looked like `off 0` before: the wrapper has a flush (control command 5, then `process()` without
+  input until no picture comes, 0x807b193c). When it runs was not traced; the logs say the held pictures are out
+  0.5 s after the last push.
+
+```
+807b0b54 0214a358 0200a358 H.264 BP create params display delay (+28): mvk .L1 5,a4 -> 0,a4
+```
+
+Expected: a picture comes out of the `process()` call that decodes it. Push to capture is then the wait for the
+task (10-20 ms), decode (22), the field-1 interrupt (0-33), the port (17 + 33) and the hand-off (0-2): 85-125 ms,
+about 105 on average, longer behind a large picture. Against today that is four or five frame periods less:
+
+| | Card 1040 | Expected |
+|---|---|---|
+| Newest push minus serial at a capture | 6-7 | 2-3 (1-2 if five were held) |
+| `push-cap`, `off 0` | 176 / 224 / 304 ms | about 80 / 95 / 170 |
+| `dropped` | 118 in 25 s | the same: a drop is two decodes ending in one frame period, the hold did not change when they end |
+| `same` | 121 of 751 | the same |
+
+Baseline streams have no B pictures, so decode order is display order for every file this decoder plays.
+
+No switch on the unit: the value is an immediate the DSP reads once when a decoder is created. Going back is the
+image without the word (the `/etc/NvDspCodecs.elf` of the card before, copied back, reboot).
+
+Car test:
+
+1. Picture as before on the map, a list and after hiding and showing Android Auto; `dsp:` lines keep 150 pictures
+   in 5 s. No picture, or `dsp:` lines without pictures: the core refused the value, go back.
+2. `echo 800 > /fs/tmpfs/aa_vtrace` on a moving map, 25 s. Per `tc ... new`, the `k` of the last `tp` before it minus
+   the `id`: 2-3 instead of 6-7. `lat` lines: `push-cap` about 130 ms lower. `dropped` in the `dspt` lines rises as
+   before, in steps of one.
+3. A screen that stands still, one key press: the change shows with that press, and `off` in the next `lat` line
+   may now read 1 (serial 1 is push 0 when nothing is held).
+4. A 240 fps phone video of knob and screen, as before the change: four frame periods less.
 
 `aad.log` now carries the codec config itself, start codes included:
 `video codec config, 28 bytes: 000000016742001fda0320f69a80808083c50aa80000000168ce0d88`. Any other bytes mean
@@ -1313,6 +1390,8 @@ to the display decision is about 1.2 s now on the traced 30 fps screen, 75 ms wi
 807b3bb4 00000000 323ca2f4 H264BP hook, spare slot: [!b0] stw .D2T1 a4,*+b15(20): request threshold 36 bytes for H264BP
 807a04f0 006b8120 00508120 presentation decision, no time: bnop 0x807a068c (show) -> bnop 0x807a0620 (late: shown if alone, dropped if a newer frame is queued)
 ```
+
+The display delay word (0x807b0b54, 5 to 0) came later: see the seventh pass in "Latency: key to screen".
 
 The first wakes the task for any data (H264BP only; `80786ef0 018000e8 01801028` does it for every codec of that
 task, MPEG-2 included). The second makes the display take the newest decoded frame; it skips a frame whenever two
