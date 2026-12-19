@@ -2600,6 +2600,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the `2` of `askChime(self, 2)` in r9 and reuses it for `hideChime(self, 2)`, while the firmware loads `mov #2,r1`
   for each (one copy in a `bt.s` slot). Ruled out: `||` and `&&` forms (bool `extu.b`), an `int busy` local, and
   `-fno-gcse` (worse).
+- Parked: `0885baa8` processStatusZeitLuecke (sets sink zeit@0xb0 system/warning/gap from propValue +0x1d8/+0x1ec/+0x200,
+  notify 0xc000000a, gap switch on propByte +0x1a8, program switch +0x1c0 (0->0, 1->2, else 1), AWV state from
+  +0x228/+0x23c and +0x264/+0x278, notify 0xc000000b, then setSystemOff/setWarningOff from +0x214/+0x250 (vtable slots
+  18/19) with awvSystemName(+0xd4)/awvWarningName(+0xd8)). Firmware shares `mov #-1,r8` for two `negc` (`!= 0`) and loads
+  0xd4/0xd8 with `mov.w X,r0; mov.l @(r0,r1)`. With `!= 0` ours keeps self in r12 (fw r11) and CSEs the 0xbc base of both
+  loads into r9; if/else gets the registers close but branches instead of `negc`. Inline accessors did not help.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the

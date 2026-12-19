@@ -984,6 +984,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
+- **Constant loaded before a spilled base's spill store**: when `self + 64` is spilled right after its `add` and the
+  original loads the stored constant only after that spill (`mov.l r2,@(r0,r14); mov #1,r1; mov.l r1,@(12,r2)`), the
+  fields behind the base are a nested struct reached through a named pointer: `S *st = &self->state; st->f = 1;`.
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
