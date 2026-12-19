@@ -2505,7 +2505,17 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   14/10/8/9 `trace.warning(s, e->m26)` (ushort), in that block order): only the warnings differ; the firmware forms
   `e + 26` in r1 (`mov r8,r1; add #26,r1`) where ours adds into the dead r8. An inline getter, a `body` sub-struct
   (which fixed the sibling router `08856a80`), a reference local and an inline `warn(trace, s, e)` helper give the same.
-  `0885c248` and `088573f8` have the same shape and are parked with it.
+  `0885c248` and `088573f8` have the same shape and are parked with it, as is `08873640` (`if (e->m20 == 6) { if
+  (e->s24 == (short)0xd901 && e->s26 == 0x541) 08873604(this, 0); } else same with 1`), where plain field reads also
+  fold the two `short` tests into one `mov.l`; inline getters and an inline test helper keep them apart but still add
+  into the dead r8.
+- Parked: `0887e638`, `0887e744` (`c = this->f548 (f544); if (c) c->vt[15](c); else 0887e5bc (0887e67c)(this, 3 by
+  reference, this + 0x4fc);`): the firmware keeps `this` in r2 and copies it to r6 for the third argument, ours puts it
+  in r6 from the start. A local `this` copy, an inline helper, `(char *)this + 0x4fc` and no `c` local give the same.
+- Parked: `0887c544` (`this->f56c = name; c = this->f1a0; this->f1b8 = c->vt[3](c, this + 0x168,
+  CHBString(s_09681134), 0, 0, 0);`): the firmware keeps `this` in r8 and builds `this + 0x17c` and `this + 0x168` in
+  r10/r9 with the vtable in r12; ours adds `0x168` into `this`'s own register and keeps one callee-saved register
+  less. A vtable local and taking both addresses before the assignment give the same or worse.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the

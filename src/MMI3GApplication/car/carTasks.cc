@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 _ZN14CCarLinkWorkerC1EPvRKi=0x0888560c _ZN15CCarLinkWorker2C1EPvRKi=0x08886d8c */
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CHBList.h"
@@ -244,4 +244,73 @@ void stopClients(SClientOwner *self, int reason)
         trace.debug(sStopClients, reasonName(reason));
     policyStop(&self->policy, reason);
     clientsStopped(self);
+}
+
+class CCarLinkWorker {
+public:
+    CCarLinkWorker(void *owner, const int &mode);
+    char data[0x140];
+};
+
+struct SLinkTarget {
+    void (**vt)(SLinkTarget *, int, int);
+};
+
+struct SLinkSlot {
+    int pad[4];
+    union {
+        CCarLinkWorker *worker;
+        SLinkTarget *target;
+    };
+};
+
+struct SLinkWorkerOwner {
+    char pad[0x174];
+    char base[0x53c - 0x174];
+    SLinkSlot slot;
+};
+
+void forwardLink(SLinkWorkerOwner *self, int a, int b) __asm__("FUN_0887b81c");
+
+void forwardLink(SLinkWorkerOwner *self, int a, int b)
+{
+    SLinkSlot &s = self->slot;
+    if (!s.worker)
+        s.worker = new CCarLinkWorker(self->base, 1);
+    self->slot.target->vt[15](self->slot.target, a, b);
+}
+
+class CCarLinkWorker2 {
+public:
+    CCarLinkWorker2(void *owner, const int &mode);
+    char data[0xe0];
+};
+
+struct SLinkSlot2 {
+    int pad[2];
+    union {
+        CCarLinkWorker2 *worker;
+        SLinkTarget *target;
+    };
+};
+
+struct SLinkWorkerOwner2 {
+    char pad[0x130];
+    char queue[0x170 - 0x130];
+    char base[0x53c - 0x170];
+    SLinkSlot2 slot;
+};
+
+int linkReady(SLinkWorkerOwner2 *self) __asm__("FUN_0887b294");
+void startLinkQueue(void *queue) __asm__("FUN_08879c10");
+void forwardLink2(SLinkWorkerOwner2 *self, int a, int b) __asm__("FUN_0887b2c0");
+
+void forwardLink2(SLinkWorkerOwner2 *self, int a, int b)
+{
+    if (!linkReady(self))
+        startLinkQueue(self->queue);
+    SLinkSlot2 &s = self->slot;
+    if (!s.worker)
+        s.worker = new CCarLinkWorker2(self->base, 1);
+    self->slot.target->vt[14](self->slot.target, a, b);
 }

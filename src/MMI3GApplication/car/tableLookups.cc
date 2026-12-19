@@ -55,3 +55,51 @@ unsigned char lookup8(void *self, unsigned char *out, unsigned char want)
     }
     return *out;
 }
+
+int carLevelKind(void *self) __asm__("FUN_0887734c");
+int mapLevelA(void *self, unsigned v) __asm__("FUN_08877378");
+int mapLevelB(void *self, unsigned v) __asm__("FUN_08877728");
+
+int mapLevelA(void *self, unsigned v)
+{
+    if ((unsigned)carLevelKind(self) > 3) {
+        switch (v) {
+        case 0: return 0;
+        case 1: return 3;
+        case 2: return 2;
+        case 3: return 1;
+        case 4: return 4;
+        case 5: return 5;
+        }
+    } else {
+        switch (v) {
+        case 0: return 0;
+        case 2: return 1;
+        case 1: return 2;
+        case 3: return 3;
+        }
+    }
+    return 0;
+}
+
+int mapLevelB(void *self, unsigned v)
+{
+    if ((unsigned)carLevelKind(self) > 3) {
+        switch (v) {
+        case 0: return 0;
+        case 3: return 1;
+        case 2: return 2;
+        case 1: return 3;
+        case 4: return 4;
+        case 5: return 5;
+        }
+    } else {
+        switch (v) {
+        case 0: return 0;
+        case 1: return 2;
+        case 2: return 1;
+        case 3: return 3;
+        }
+    }
+    return 0;
+}

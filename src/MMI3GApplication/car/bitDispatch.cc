@@ -156,3 +156,19 @@ int dispatchKombiBit(SKombiBits *self, const unsigned char *which, unsigned int 
     }
     return r;
 }
+
+struct SBitMask {
+    char pad[36];
+    unsigned char bits[7];
+};
+
+void setMaskBit(SBitMask *self, unsigned n) __asm__("FUN_08869284");
+
+void setMaskBit(SBitMask *self, unsigned n)
+{
+    unsigned i = n >> 3;
+    if (i <= 6) {
+        int m = 1 << (n & 7);
+        self->bits[i] |= m;
+    }
+}
