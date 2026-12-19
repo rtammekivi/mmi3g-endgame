@@ -5,6 +5,8 @@ int read(int fd, void *buf, unsigned n);
 int write(int fd, const void *buf, unsigned n);
 int close(int fd);
 int unlink(const char *path);
+int access(const char *path, int mode);
+long lseek(int fd, long off, int whence);
 int snprintf(char *buf, unsigned n, const char *fmt, ...);
 unsigned long strtoul(const char *s, char **end, int base);
 long time(long *t);
@@ -57,6 +59,7 @@ static int g_ddRawLog;
 
 static const char requestPath[] = "/tmp/ddraw.req";
 static const char logPath[] = "/tmp/ddraw.log";
+static const char switchPath[] = "/HBpersistence/ddraw";
 
 static int hexDump(char *out, int room, const unsigned char *data, unsigned len)
 {
@@ -66,17 +69,22 @@ static int hexDump(char *out, int room, const unsigned char *data, unsigned len)
     return n;
 }
 
-static void logLine(const char *line, int len)
+static int logLine(const char *line, int len, int create)
 {
-    int fd = open(logPath, 01 | 010 | 0400, 0644);
+    int fd = open(logPath, 01 | 010 | (create ? 0400 : 0), 0644);
     if (fd < 0)
-        return;
-    write(fd, line, len);
+        return 0;
+    int room = lseek(fd, 0, 2) < 0x100000;
+    if (room)
+        write(fd, line, len);
     close(fd);
+    return room;
 }
 
 void ddRawArm(CDDPresCtrl *ctrl)
 {
+    if (access(switchPath, 0))
+        return;
     if (!g_ddRawTimer) {
         CDDTimer *timer = (CDDTimer *)hbNew(sizeof(CDDTimer));
         if (!timer)
@@ -154,24 +162,29 @@ void ddRawPoll(CDDPresCtrl *ctrl)
         n += snprintf(line + n, sizeof(line) - n, " sent=%d free=%u pending=%u\n", sent, ctrl->m_numFreeElems,
                       ctrl->m_numPendingElems);
     }
-    logLine(line, n);
+    logLine(line, n, 1);
+}
+
+static void __attribute__((noinline)) logReceived(const char *msg)
+{
+    char line[700];
+    const unsigned char *h = (const unsigned char *)msg + 40;
+    const CDDByteBuf *buf = (const CDDByteBuf *)(msg + 52);
+    int n = snprintf(line, sizeof(line), "%ld rx fid=%03x op=%x kind=%d/%d hdr=", time(0), h[4] << 8 | h[5], h[6],
+                     *(int *)(msg + 76), *(int *)(msg + 80));
+    n += hexDump(line + n, sizeof(line) - n - 300, h, 12);
+    n += snprintf(line + n, sizeof(line) - n, " len=%u data=", buf->m_size);
+    if (buf->m_block && buf->m_size <= 0x1000)
+        n += hexDump(line + n, sizeof(line) - n - 2, (const unsigned char *)buf->m_block + 8,
+                     buf->m_size > 128 ? 128 : buf->m_size);
+    line[n++] = '\n';
+    if (!logLine(line, n, 0))
+        g_ddRawLog = 0;
 }
 
 void ddRawProcessMost(void *logDev, char *msg)
 {
-    if (g_ddRawLog) {
-        char line[700];
-        const unsigned char *h = (const unsigned char *)msg + 40;
-        const CDDByteBuf *buf = (const CDDByteBuf *)(msg + 52);
-        int n = snprintf(line, sizeof(line), "%ld rx fid=%03x op=%x kind=%d/%d hdr=", time(0), h[4] << 8 | h[5], h[6],
-                         *(int *)(msg + 76), *(int *)(msg + 80));
-        n += hexDump(line + n, sizeof(line) - n - 300, h, 12);
-        n += snprintf(line + n, sizeof(line) - n, " len=%u data=", buf->m_size);
-        if (buf->m_block && buf->m_size <= 0x1000)
-            n += hexDump(line + n, sizeof(line) - n - 2, (const unsigned char *)buf->m_block + 8,
-                         buf->m_size > 128 ? 128 : buf->m_size);
-        line[n++] = '\n';
-        logLine(line, n);
-    }
+    if (g_ddRawLog)
+        logReceived(msg);
     logDevProcessMost(logDev, msg);
 }

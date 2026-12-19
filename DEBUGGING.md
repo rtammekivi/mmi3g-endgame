@@ -19,6 +19,7 @@ and restart the unit:
 | `/HBpersistence/iom_dbg` | `/fs/tmpfs/iom_dbg.txt` |
 | `/HBpersistence/pss_monitor` | `/tmp/psslog_0*.log`: the stack starts with `pss_mon.cfg` or `pss_aac_mon.cfg` (GCF monitoring costs performance) |
 | `/HBpersistence/hmi_trace` | the HMI's media, Bluetooth and tone channels in `sloginfo` (`[MC audio stream]` and the like) |
+| `/HBpersistence/ddraw` | `/tmp/ddraw.log`: raw cluster DataDisplay requests from `/tmp/ddraw.req` and the replies (`CLUSTER.md`), capped at 1 MB |
 
 `touch /HBpersistence/a2dp_dbg /HBpersistence/iom_dbg /HBpersistence/pss_monitor /HBpersistence/hmi_trace` before a
 test session, `rm` them after it.
