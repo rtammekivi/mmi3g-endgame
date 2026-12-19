@@ -21,7 +21,7 @@ struct a2dp {
     int speed;
 };
 
-enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PAUSE = 9, TRACK };
+enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PHONE, PAUSE, TRACK };
 enum { SKIPPING = 1, PAUSED };
 enum { CUSHION_MS = 250, SKIP_MS = 600 };
 
@@ -51,6 +51,9 @@ static struct {
     int heard;
     unsigned small_len;
     unsigned char small[24];
+    int quiet;
+    long quiet_ms;
+    int quiet_bytes;
     int cushion;
     unsigned cushion_abort;
     int primed;
@@ -104,6 +107,8 @@ static const char *reason_name(int reason)
         return "scanend";
     case SEEK:
         return "seek";
+    case PHONE:
+        return "phone";
     case PAUSE:
         return "pause";
     }
@@ -160,6 +165,8 @@ static void wake(struct a2dp *c)
     }
 }
 
+void a2dp_flush_request(struct a2dp *c, int reason);
+
 void a2dp_read_begin(void)
 {
     fl.begin_ms = now_ms();
@@ -201,6 +208,15 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
         fl.discard_bytes += len;
         fl.rd_ms = t;
         return 1;
+    }
+    if (fl.quiet) {
+        if (silent > 0) {
+            fl.quiet = 0;
+            iom_dbg_line(line, sprintf(line, "phone quiet: silence %ldms after the phone's pause, %d bytes passed\n",
+                                       t - fl.quiet_ms, fl.quiet_bytes));
+            a2dp_flush_request(0, PHONE);
+        } else
+            fl.quiet_bytes += len;
     }
     if (dry || fl.cushion) {
         unsigned abort_gen;
@@ -260,6 +276,7 @@ void a2dp_flush_request(struct a2dp *c, int reason)
     }
     if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
         discard_end("superseded");
+        fl.quiet = 0;
         fl.discard_bytes = 0;
         fl.signal = 0;
         fl.heard = 0;
@@ -368,16 +385,27 @@ void a2dp_prepare_log(int rate, long ms, int waits)
 
 void a2dp_play_request(void)
 {
+    fl.quiet = 0;
     if (fl.discard == PAUSED)
         discard_end("play");
 }
 
 void a2dp_phone_plays(void)
 {
+    fl.quiet = 0;
     if (fl.discard == PAUSED)
         discard_end("the device plays");
     else if (fl.discard == SKIPPING)
         a2dp_flush_request(0, TRACK);
+}
+
+void a2dp_phone_pauses(void)
+{
+    if (fl.discard || fl.quiet)
+        return;
+    fl.quiet_bytes = 0;
+    fl.quiet_ms = now_ms();
+    fl.quiet = 1;
 }
 
 void a2dp_position_jump(void)
@@ -444,6 +472,7 @@ void a2dp_flush_end(struct a2dp *c)
         fl.req = 0;
         fl.rd_ms = 0;
         fl.discard = 0;
+        fl.quiet = 0;
         fl.cushion = 0;
         fl.cushion_abort++;
         fl.primed = 0;

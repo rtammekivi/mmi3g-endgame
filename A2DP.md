@@ -244,7 +244,22 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     play (`0x50a`/`0x50d`) or the device reports playing (`discard end pause: play|the device plays`). 1126 saw the
     last 230 ms arrive in one burst 0.28 s after the key.
   - Car FF/REW (`0x510`/`0x511`) and the resume after a scan flush once.
-  - A track change, seek or pause made on the phone flushes nothing: what is buffered (the cushion) plays out, a
+  - Pause or stop on the phone (media state 2 or 3, AAC): the phone's status only arms the reader
+    (`a2dp_phone_pauses`), and the first silent access unit after it asks for one flush (`reason=phone`), so what
+    the DSP still holds is dropped and the silence plays from there. The report alone proves nothing (a skip reports a
+    pause for ~150 ms, a live stream may report one while its audio goes on), and neither does silence alone (a
+    quiet passage, the gap between two tracks); both together are a player that stopped. Playing again (state 1),
+    the car's play, and any car key that starts a discard disarm it, so a skip made on the phone, whose pause ends
+    before its silence comes, flushes nothing. Nothing is discarded and no time limit is involved: the silence is
+    passed on, and the resume plays behind it like after a skip. Card 3d3a (YouTube live stream stopped on
+    the phone): the stop came at 514.308, full-size frames went on to about 514.43 and 32-byte silent AUs
+    followed at the steady 43/s (`stack pkts` 44/s with 11.5 KB in that second, then 2.3 KB/s; `dspfill` `sent`
+    23.4 KB/s, then 1.4 KB/s), no read ran dry (`cushion` none) and the status reached the HMI only at 515.809:
+    the car played what it had buffered, heard as a tail of about a second. Trace: `phone quiet: silence <ms>ms
+    after the phone's pause, <bytes> bytes passed`, then `flush req reason=phone` and `flush reason=phone`. With
+    SBC there is no silence check and the buffer plays out as before. A player that reports stopped after its last
+    track loses the buffered end of that track the same way.
+  - A track change or seek made on the phone flushes nothing: what is buffered (the cushion) plays out, a
     natural track end stays gapless, and the stack does not guess a skip from positions and durations any more
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
 - `a2dp_status_thread` waits on its condition variable without a 500 ms poll: `a2dp_status_wake()` wakes it whenever
@@ -511,7 +526,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 `prepare rate=<r> after <ms>ms (<w> wakes)`, `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back` and `silence between the tracks`), `skip signal` and `smallest block` (AAC skip), `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back` and `silence between the tracks`), `skip signal` and `smallest block` (AAC skip), `phone quiet` (silence after the phone's pause or stop, before its flush), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
