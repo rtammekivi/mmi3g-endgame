@@ -224,6 +224,21 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     600 ms (`discard end skip: the device reports the new track|the device jumped back|backstop, the device reported no new track`). The
     phone keeps sending the old track until it has acted on the key: card 1126 saw 12-13 AAC frames (260-300 ms)
     after NEXT.
+  - With AAC the device's signal is not the audio boundary. The phone raises the AVRCP position or track event when
+    its player starts the new track, but the old track it already mixed is still in its audio and Bluetooth queues
+    and arrives after it: card 1040 (Pixel 9a) passed 6-10 old AAC frames (140-230 ms, ~450 bytes each) after the
+    signal, a short audible piece of the old track, then 4-12 frames of digital silence (32-byte access units, the
+    phone's mixer between the tracks), then the new track. The stream has no other boundary: no AVDTP suspend, no
+    RTP sequence gap (`gaps=0`), packets at the steady 44/s throughout (`stack pkts`), and the stack hands the
+    reader the RTP payload only. So for AAC (`codec` 32) the signal only logs (`skip signal: <why> after <ms>ms,
+    <bytes> bytes; discarding to the silence`) and the skip discard ends at the first silent access unit, which is
+    passed on: `nv_bt_aac_silent` (`nv_bt_src_latm.c`) parses the raw AU's elements and calls it silent when every
+    channel's sections use the zero codebook (no spectral data; fill and data elements skipped), as encoders code
+    digital silence whatever the bitrate mode; checked against fdk-aac CBR and VBR, mono and stereo (a -60 dB tone is
+    not silent). Trace: `discard end skip: silence between the tracks|silence before the device's signal`. Without
+    a silent AU within 600 ms of the key the backstop ends it (`backstop, no silence after the device's signal|no
+    silence and no signal`) and logs the smallest block it dropped (`smallest block <len>:<first 24 bytes hex>`) to
+    check the parser against that phone's encoder. SBC and Android Auto's PCM still end at the device's signal.
   - Car pause (`wms_pause` after `0x50c`, also at a source change): flush, and the reader discards until MME's
     play (`0x50a`/`0x50d`) or the device reports playing (`discard end pause: play|the device plays`). 1126 saw the
     last 230 ms arrive in one burst 0.28 s after the key.
@@ -368,6 +383,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   on the phone: the old track plays out for about a quarter second, then the new one. `iom_dbg.txt`: `cushion 250ms`
   at the start, `flush req reason=next|prev|pause ...`, `flush reason=...`, `discard end skip: the device reports the new
   track` (`backstop` means the phone sent no track event within 600 ms), `discard end pause: play`.
+- Not yet on the car: the AAC skip ending at the silence between the tracks. NEXT and PREV on the car twenty times
+  with AAC: no piece of the old track after the change, the new track's start not cut. `iom_dbg.txt` per skip:
+  `flush req reason=next ... discard=1`, `skip signal: the device jumped back|the device reports the new track after
+  ~150ms`, `discard end skip: silence between the tracks, <bytes> bytes in ~350ms`, `cushion 250ms ... after a
+  flush`, then the first `send` lines show `len=32` blocks before the new track's ~400-byte ones (no ~450-byte run
+  before them as in car-1040-1). A `backstop, no silence ...` line with its `smallest block` dump means that phone's
+  silence is not recognised: keep the dump.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
@@ -471,7 +493,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 `prepare rate=<r> after <ms>ms (<w> wakes)`, `meta load`/`meta trackev` (track info),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back`), `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back` and `silence between the tracks`), `skip signal` and `smallest block` (AAC skip), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
