@@ -136,6 +136,16 @@ void nextChainSequence(SLogged *self) __asm__("FUN_08854d58");
 void startChain(SLogged *self, int kind) __asm__("FUN_08854e30");
 void armChainTimer(SLogged *self, int ms) __asm__("FUN_08857574");
 void chain_08854f24(SLogged *self, const int &v) __asm__("FUN_08854f24");
+void finishChain(SLogged *self) __asm__("FUN_088575c0");
+void stepChain(SLogged *self) __asm__("FUN_08854fdc");
+int resetState_08853a2c(int target, unsigned char v) __asm__("FUN_08853a2c");
+int resetState_088538cc(int target, int v) __asm__("FUN_088538cc");
+int resetState_0885381c(int target, int v) __asm__("FUN_0885381c");
+int resetState_08853924(int target, int v) __asm__("FUN_08853924");
+int resetState_0885397c(int target, int v) __asm__("FUN_0885397c");
+int resetState_088539d4(int target, int v) __asm__("FUN_088539d4");
+int resetState_08853a84(int target, int v) __asm__("FUN_08853a84");
+int resetStates(SLogged *self) __asm__("FUN_08854d9c");
 
 
 void chain_0884ff20(SLogged *self, const int &v)
@@ -443,4 +453,61 @@ void chain_08854f24(SLogged *self, const int &v)
             break;
         }
     }
+}
+
+int resetStates(SLogged *self)
+{
+    if (!self->f[9] || !self->f[15])
+        return 0;
+    int state = resolveState_091e45ce(self->f[11]);
+    resetState_08853a2c(state, 0xff);
+    resetState_088538cc(state, 0);
+    setStateBits_08853874(state, 0);
+    resetState_0885381c(state, 0);
+    resetState_08853924(state, 0);
+    resetState_0885397c(state, 0);
+    resetState_088539d4(state, 0);
+    resetState_08853a84(state, 0);
+    return 1;
+}
+
+void stepChain(SLogged *self)
+{
+    if (self->f[9] == 1 && self->f[15] == 1) {
+        switch (lastChainMode) {
+        case 0:
+            if (!chainPhase) {
+                nextChainSequence(self);
+                finishChain(self);
+                startChain(self, 0);
+            } else {
+                chainPhase--;
+            }
+            break;
+        case 3:
+            nextChainSequence(self);
+            startChain(self, 1);
+            break;
+        case 1:
+            nextChainSequence(self);
+            startChain(self, 2);
+            break;
+        }
+    }
+}
+
+extern const CHBTraceInfo traceLogState __asm__("d_09cfe0d4");
+extern const char sLogState[] __asm__("s_0966f34c");
+extern const char sLogKind0[] __asm__("s_0966f328");
+extern const char sLogKind1[] __asm__("s_0966f32c");
+extern const char sLogReady0[] __asm__("s_0966f334");
+extern const char sLogReady1[] __asm__("s_0966f33c");
+extern const char sLogValue0[] __asm__("s_0966f340");
+extern const char sLogValue1[] __asm__("s_0966f348");
+
+void logState(SLogged *self, int kind, const char *msg, int v)
+{
+    CHBTrace trace(&traceLogState);
+    trace.info(sLogState, !kind ? sLogKind0 : sLogKind1, msg, !self->f[9] ? sLogReady0 : sLogReady1,
+               !v ? sLogValue0 : sLogValue1);
 }

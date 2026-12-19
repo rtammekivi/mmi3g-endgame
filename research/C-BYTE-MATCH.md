@@ -128,6 +128,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `x = y = 18` or literals load them next to the stores (libsse `export_levels.c`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
   A three-case `switch` on an unsigned index (`cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2`, case 0 reached by `bf` with no test) is `unsigned int kind`; a signed one gives `cmp/gt #1; tst` (vguAppend).
+  The same `cmp/eq #1; bt; cmp/gt r1(=1); bf; cmp/eq #2` with no test for 0 at all comes from a `case 0:` that stores
+  what the default already holds (`case 1: m = 2; case 2: m = 1; case 0: m = 0;`); without it GCC tests 1 and 2 only
+  (MMI3GApplication `0x0885b784`).
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
   (ours moves it to r7 or a callee-saved register, which looks like a register swap) means an `unsigned` operand
@@ -378,6 +381,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
   condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
   local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
+- **`mov.l @(0,rN)` where the firmware has `mov.l @rN`**: `rN` holds `&this->member` (CSE'd from passing its
+  address) and the read was `this->member`; reading it through an inline getter on a member struct (`limit.get()`)
+  gives `@rN`. A pointer or reference local moves the allocation instead (MMI3GApplication `0x0887aebc`).
+- **A constant stored to a fresh frame slot right before each call, its address passed**: a `const int &` parameter
+  bound to a literal (`vt(obj, a, b, 0)`); each call gets its own slot. A local `int r = 0;` passed as `&r` stores
+  it earlier, ahead of the argument loads (MMI3GApplication `0x088412dc`).
+  The slot is written after the `vt` load only when the call names the slot directly (`sink->vtRef[24](sink, 0)`
+  through a union member typed for `const int &`); an inline `send(const int &v)` helper binds it before (`0x08846c8c`).
+- **`xor #1; and #1; tst; bf` on a shifted bit**: `!isClear(i)` through an inline `bool isClear() { return !((d[i >> 3]
+  >> (i & 7)) & 1); }`; testing the bit in place gives `and #1; tst; bt`. The bound before it, `cmp/hi rIdx,rLim; bf`,
+  is `lim > idx` (`idx < lim` gives `cmp/hs; bt`) (MMI3GApplication car bit dispatchers, `0x088632e8`).
 - **A compare constant one register above the value it is compared with** (`cmp/hi r3,r2` with the constant in
   r3, ours in r2): the constant was a local set before the expression, `unsigned int lim = 1000; if ((unsigned
   short)(a - b) > lim)`; its longer life lowers its local-alloc priority (ndr `GyroKalman::TempUpdate`).
@@ -505,6 +519,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r1,@(r0,r3)`, ours `mov.w #184,r0; @(r0,r9)`): the payload is a real member struct (`msg->m_data`) and every field
   is stored through its inline setters taking `const T &` (`msg->m_data.setC(c)`). A cast accessor to the payload
   (`*(Data *)((char *)msg + 56)`) or direct member stores fold the two offsets.
+  Reads work the same way: a router whose cases pass `@(12,r3)` with `r3 = msg + 20` reads `b.arg` through
+  `const Body &b = msg->body` while switching on `msg->body.id` directly; switching on `b.id` moves the registers
+  (MMI3GApplication `0x08856a80`).
 - **`new T[n]` in a constructor's member initializer list with `-fcheck-new`**: `bt` (not `bt.s`) skipping the array
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
@@ -963,6 +980,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (MemBlock *)c;`, MemMgr_GC). An offset added to a pointer that cse knows as `base + k` (`blk = bp->base` after
   `bp->base = bp + 16`) folds into `bp + (k + 12)`; `c = (char *)blk; c += 12; *ref = c;` keeps the `add #12` on
   the pointer's own register (MemMgr_Malloc).
+- **Far fields loaded through `@(r0,rB)` with the index stepped by `add #16,r0`/`add #-4,r0`**, where ours adds
+  `#124` to the base and uses displacements: each field is read through an inline accessor returning a `const int &`
+  (`int v = b->valueRef();`). A `const long long &` accessor gives the firmware's `add rB,r1; mov.l @r1; mov.l
+  @(4,r1)` (car `0885cae4`). The same accessor keeps `f == 3 || f == 2` as two `cmp/eq` tests with a reload, where a
+  plain field (or a `switch`) folds into `add #-2; cmp/hi` (car `0886c6a8`).
 - **A far field stored through `@(r0,rB)` and its address recomputed in every later arm**, where ours forms
   `rB + 0x2ad` once and reuses it: the store sits in each arm of the test that guards it, `if (o->f2a4 == 2)
   o->f2ad = 2; else if (o->f2a4 == 3) o->f2ad = 3; else goto out;`. The join after the arms starts a new cse block,

@@ -2463,9 +2463,88 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
   `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
   `return` and a `bool` local don't give it.
+- Parked: `0886c62c` (`if (m20 == 1) { const Body &b = m.body; if (b.id == 0x443) handle(this, b.value, arg); else
+  trace.warning(s); }`): the firmware widens the id with `extu.w` into r6 and compares that; ours compares the `mov.w`
+  value. An `int`/`unsigned short` local, a `switch` with `default`, a `short` field cast to `unsigned short` and the
+  inverted `if` don't give it.
+- Parked: `08870284` (`st = propByte(resolve(h) + 0x3b8); if (both(v == 2 || v == 3, st == 1)) send(this, 2); if
+  (both(v == 1, st != 1)) send(this, 1);` with an inline `int both(int a, int b) { return a & b; }`): the inline gets the
+  `movt`/`and`/`tst` shape; left are the `st == 1` compare, scheduled after the range test in the firmware, and
+  `!on` as `mov #1; sub` (ours `xor #1`) with `1` kept in r11. Plain `&`, `bool` locals, `1 - on` and swapped
+  arguments don't give it.
+- Parked: `0887a920`, `0887ac74` (`CHBTrace t; t.info(s, p.a, p.b); post(&queue, new CTask(this, p.a, p.b));`, `p` a
+  `const` pair of ints, the `0887af68` shape with two fields): the firmware keeps `this` in r10, `p` in r11 and the
+  queue in r9; ours puts `p` in r9 and `this` in r11. A queue local, a member function and the pair passed by value
+  don't change it.
+  `0887b4f8`, `0887b5b8` (`if (t.isEnabled(64)) t.debug(s, p.a, p.b, kindName(kind)); post(&queue, new CTask(this,
+  p.a, p.b, kind));`) swap the same way (firmware: `kind` r10, `this` r11, `p` r12); the name in a local first
+  doesn't help.
+- Parked: `08869eb8` (`count = 0; state = resolve(h); for (unsigned char i = 0; i < 6; i++) if (dispatchLightBit(this,
+  &m68, index[i], propBits(state + 0x1ac), (unsigned char)propByte(state + 0x1f0))) count++; return count;`): the
+  firmware indexes `index[i]` with `shll2` each pass and adds 68 to `this` in the call's delay slot; ours
+  strength-reduces the index to a pointer and hoists `this + 68`. A `goto` loop is further off.
+- Parked: `088771b0` (`switch (mode)` mapping 4..7 to 1..4, 1..3 to 5..7, 8..10 to themselves, otherwise return; then
+  `set(resolve(h), level); commit(resolve(h), 0, 1);`): the firmware's table starts at 0 with case 0 on the return;
+  ours drops case 0 and subtracts 1. `case 0:` on the `default` and its own `case 0: return;` both get dropped.
 - Parked: `0887604c` (`log(this, 1, s, m28); if (m20 == 1 && m28 == 1) { set(resolve(m24), remap(this, *v)); set2(resolve(m24), 0); }`):
   for the `remap` call the firmware loads `*v` into r5 before `jsr` and puts `mov r10,r4` in the delay slot; ours swaps
   them. Locals for the target or the value and a nested call don't change it.
+- Parked: `0884a2e0` (`obj = resolve(m20); SRangeState st; st.kind = 0; st.level = (uchar)propByte(obj + 0x220);
+  st.active = (uchar)propByte(obj + 0x298) != 0; trace.info(s, st.level, activeName(this, st.active)); m16->vt[4](m16, st);`,
+  ctor `091443b8`, empty dtor `091443ee`): the firmware reloads `st.level` after `activeName` into r8 and copies it to r6;
+  ours loads it straight into r6 (name in a local, a level local) or before the call into r8 (inline).
+- Parked: `0884aec8` (three `(uchar)propByte` of `resolve(m20)` + 0x5b0/0x5c8/0x5e0, then `if (~prop(0x5f8) & 1)
+  m16->vt[12](m16, mix(this, a, b, c)); else ...(mix(this, 0, 0, 0)); trace.info(s, modeName(this, m16->m104))`,
+  `vt` taking `const int &`): the firmware loads `m16` once into r9 before the branch and each `vt` into r8 after `mix`.
+  A `sink` local puts the sink in r8 and moves the `extu.b`s; value locals or `vt` locals don't fix it.
+- Parked: `0884b16c`, `0884b234` (`SLightState st` (ctor `091444fc`, empty dtor `09144532`): `level`, `mode` =
+  `(uchar)propByte`, `active = ((unsigned)propByte(..) >> 1) & 1`; `m16->vt[16 or 15](m16, st);
+  trace.info(s, st.level, st.mode, activeName(this, st.active))`): the firmware allocates the stack slot before
+  `activeName` and loads `level`/`mode` after it. Inline, ours loads `mode` into r8 before the call; with the name in a
+  local the `add #-4,r15` lands after the call.
+- Parked: `0884c67c` (`obj = resolve(m20); SAuxState st(m16->state)` (copy ctor `09144720`); `handleSeatBit(this,
+  &m36, propByte(obj + 0x1f0))`; `st.front = dispatchSeatBit(this, &m36, 39, propBits(obj + 0x1ac), (uchar)propByte(..))`,
+  `st.rear = 0`, `st.left` the same with 40, `st.right = 0`; `trace.info(s, name(front), name(rear), name(left),
+  name(right))`; `m16->vt[34](m16, st)`): the firmware keeps `&m36` in r12 and evaluates `propBits` before the stack
+  argument; ours spills `&m36` to the frame. Inline arguments and `bits`/name locals both stay 30+ lines apart.
+- Parked: `0884c34c` (sibling of `0884c67c`: `if (m32 == 1 && m16) { SWinState st(m16->state)` (copy ctor `091445c0`);
+  four `dispatchSeatBit(this, &m37, 24/26/25/29, propBits(obj + 0x1ac), (uchar)propByte(obj + 0x1f0))` into `st.a..d`;
+  four `trace.info(s, name(st.x))`; `m16->vt[26](m16, st)`): with `bits` and `e` locals only register numbers differ
+  (the firmware has `this` r13, `&m37` r12, `propBits` r11; ours r12, r11, r10). A `which` local is further off.
+- Parked: `08854e30` (`if (resetStates(this) == 1) { mark(11..13); if (has(this, 4) == 1) 088537c4(resolve(f11),
+  &f19); 08854cd0(this); 08853924(resolve(f11), level(this, v)); 088539d4(resolve(f11), d_09a3bb00); 0885397c(resolve(f11),
+  v); commit(resolve(f11), 0, -1); }`): only the `mov.l` of the `resolve` address into r8 differs; ours hoists it above the
+  `08854cd0` call, the firmware loads it after. A `state` local or the nested form give the same.
+- Parked: `08864d94` (`switch (e->m20)`: 11 `08864d08(this)`, 12 `08864d48(this)`, 1/4 `this->vt[21](this, e, 0/1)`,
+  14/10/8/9 `trace.warning(s, e->m26)` (ushort), in that block order): only the warnings differ; the firmware forms
+  `e + 26` in r1 (`mov r8,r1; add #26,r1`) where ours adds into the dead r8. An inline getter, a `body` sub-struct
+  (which fixed the sibling router `08856a80`), a reference local and an inline `warn(trace, s, e)` helper give the same.
+  `0885c248` and `088573f8` have the same shape and are parked with it, as is `08873640` (`if (e->m20 == 6) { if
+  (e->s24 == (short)0xd901 && e->s26 == 0x541) 08873604(this, 0); } else same with 1`), where plain field reads also
+  fold the two `short` tests into one `mov.l`; inline getters and an inline test helper keep them apart but still add
+  into the dead r8.
+- Parked: `0887e638`, `0887e744` (`c = this->f548 (f544); if (c) c->vt[15](c); else 0887e5bc (0887e67c)(this, 3 by
+  reference, this + 0x4fc);`): the firmware keeps `this` in r2 and copies it to r6 for the third argument, ours puts it
+  in r6 from the start. A local `this` copy, an inline helper, `(char *)this + 0x4fc` and no `c` local give the same.
+- Parked: `0887c544` (`this->f56c = name; c = this->f1a0; this->f1b8 = c->vt[3](c, this + 0x168,
+  CHBString(s_09681134), 0, 0, 0);`): the firmware keeps `this` in r8 and builds `this + 0x17c` and `this + 0x168` in
+  r10/r9 with the vtable in r12; ours adds `0x168` into `this`'s own register and keeps one callee-saved register
+  less. A vtable local and taking both addresses before the assignment give the same or worse.
+- Parked: `0886f194` (`info(f40); if (propByte(resolve(f24) + 0x2b0) == 0xff && propByte(resolve(f24) + 0x2c8) == 1
+  && (unsigned)(f52 - 2) <= 1 && f40) { info(ok); return 1; } info(no, f52); return 0;`): the firmware loads `f52`
+  into r6 and copies it to r1 for the range test, ours loads it straight into r1. Nested ifs with an `m` local and
+  `f52 == 2 || f52 == 3` give the same.
+- Parked: `0887e04c`, `0887e238` (`forwardKind2`/`forwardOther(this, a..f)`: `trace; if (isEnabled(64)) debug(s);
+  0887df54(b, c, d, e, f); 09124e48 (0912509c)(this + 20, a..f); flush(this + 0x570)`): the firmware loads the stack
+  arguments `d`, `e` into r12/r13 and copies `f` into a new frame slot before the trace constructor; ours leaves `f`
+  in its incoming slot and loads after the constructor. `short`, `char` and `bool` types for `f` make it worse.
+- Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
+  { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
+  0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
+  firmware keeps `this` in r10, `obj` in r12, the constant 1 in r13 (set right after the `v` test) and loads every
+  `propByte` call into r0 with no `extu.b` on the `||`; ours `this` r11, `obj` r13, 1 rematerialised, the `propByte`
+  address CSE'd into r1. An `on = !v` local, an asm-pinned 1, `|`/`+` for the `||` and a second `propByte` declaration
+  give the same or worse.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

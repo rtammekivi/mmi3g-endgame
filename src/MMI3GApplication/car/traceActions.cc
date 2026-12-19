@@ -109,6 +109,9 @@ void reset(SResetOwner *self) __asm__("FUN_08853f28");
 void handleId430(SIdOwner *self, int v) __asm__("FUN_0885b9ac");
 void handleId431(SIdOwner *self, int v) __asm__("FUN_0885baa8");
 void dispatchId(SIdOwner *self, const SIdMsg &m, int v) __asm__("FUN_0885bd5c");
+extern const CHBTraceInfo traceRemap8 __asm__("d_09cfd948");
+extern const char sRemap8Unknown[] __asm__("s_09668564");
+int remap8(void *self, unsigned int v) __asm__("FUN_08846094");
 
 void setupClient(void *client, int a, const int &b) __asm__("FUN_091242fc");
 void setup(SAttachOwner *self, int a, const int &b) __asm__("FUN_0887c350");
@@ -298,4 +301,29 @@ void wake2(SWakeOwner *self)
         setWake(resolveWake(self->handle), 2);
         setWakeState(resolveWake(self->handle), 0);
     }
+}
+
+int remap8(void *self, unsigned int v)
+{
+    CHBTrace trace(&traceRemap8);
+    switch (v) {
+    case 0:
+        return 0;
+    case 1:
+        return 2;
+    case 2:
+        return 4;
+    case 3:
+        return 3;
+    case 4:
+        return 6;
+    case 5:
+        return 1;
+    case 6:
+        return 5;
+    case 7:
+        return 7;
+    }
+    trace.warning(sRemap8Unknown);
+    return 0;
 }

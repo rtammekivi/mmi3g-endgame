@@ -2584,6 +2584,12 @@ split src/MMI3GApplication/car/traceSetters.cc
 split src/MMI3GApplication/car/levelSetters.cc
 split src/MMI3GApplication/car/kombiSwitchSetters.cc
 split src/MMI3GApplication/car/loggedChains.cc
+split src/MMI3GApplication/car/bitDispatch.cc
+split src/MMI3GApplication/car/tableLookups.cc
+split src/MMI3GApplication/car/carTasks.cc
+split src/MMI3GApplication/car/carInitTask.cc
+split src/MMI3GApplication/car/lightLogSetters.cc
+split src/MMI3GApplication/car/carLinkReset.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
