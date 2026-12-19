@@ -1,0 +1,12 @@
+//@family 0829bb30
+//@head -fno-omit-frame-pointer
+struct X@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(I10 // 4))@@
+    virtual int run(int v);
+};
+extern X@@A@@ *obj@@A@@ __asm__("@@P0@@");
+int f@@A@@(int a, int b) __asm__("FUN_@@A@@");
+int f@@A@@(int a, int b)
+{
+    return obj@@A@@->run(a | (b == 1)) ? 0 : -1;
+}

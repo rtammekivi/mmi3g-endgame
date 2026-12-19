@@ -1,0 +1,32 @@
+//@family 0804d990
+//@head -fno-omit-frame-pointer -fcheck-new
+//@msyms _ZN9A@@A@@C1Ev=0x@@P2[4:]@@ _ZN9B@@A@@C1EP9A@@A@@=0x@@P3[4:]@@ _Znwj=0x0807e738
+class A@@A@@ {
+public:
+    A@@A@@();
+    char m_0[@@I1@@];
+};
+struct X@@A@@ {
+    char m_x[@@H25@@];
+};
+struct Y@@A@@ {
+    int m_0;
+    void *m_4;
+    int m_8;
+    A@@A@@ *m_12;
+};
+class B@@A@@ : public X@@A@@, public Y@@A@@ {
+public:
+    B@@A@@(A@@A@@ *a);
+    char m_r[@@H14@@ - @@H25@@ - 16];
+};
+extern char fn@@A@@[] __asm__("@@P4@@");
+Y@@A@@ *f@@A@@() __asm__("FUN_@@A@@");
+Y@@A@@ *f@@A@@()
+{
+    A@@A@@ *a = new A@@A@@;
+    Y@@A@@ *b = new B@@A@@(a);
+    b->m_12 = a;
+    b->m_4 = fn@@A@@;
+    return b;
+}
