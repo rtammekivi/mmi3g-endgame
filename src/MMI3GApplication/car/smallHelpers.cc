@@ -1,6 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
 struct SLookupOwner;
 
+struct SChime;
+
 struct SSender {
     int pad[5];
     int handle;
@@ -127,6 +129,8 @@ extern const char sourceName10[] __asm__("s_096801cc");
 extern const char sourceName11[] __asm__("s_096801d4");
 extern const char sourceName12[] __asm__("s_096801dc");
 extern const char *const sourceNameUnknown __asm__("d_09a3bb80");
+extern int lastSendContext __asm__("d_09a3babc");
+extern int chimeMode __asm__("d_09a3bb68");
 extern unsigned char sequenceCounter __asm__("d_09a3bb00");
 
 unsigned char lookupCode1(SLookupOwner *self, unsigned char *out, unsigned char v) __asm__("FUN_0884a1c8");
@@ -212,12 +216,17 @@ int clearSetting56(int target, int value) __asm__("FUN_08848c90");
 void handleA(SDispatch *self, int v) __asm__("FUN_0884cd2c");
 void handleB(SDispatch *self, int v) __asm__("FUN_0884c4e8");
 void dispatch(SDispatch *self, const SMsg &m) __asm__("FUN_0884d364");
+int isChimeAvailable(SChime *self) __asm__("FUN_0886eae8");
+void playChimeOn(SChime *self, const unsigned char &v) __asm__("FUN_0886f24c");
+void playChimeOff(SChime *self, const unsigned char &v) __asm__("FUN_0886f54c");
+bool playChime(SChime *self, int on) __asm__("FUN_0886fb1c");
 void clearSenderFlags(SSender *self) __asm__("FUN_0884b770");
 int isSenderReady(SSender *self) __asm__("FUN_0884bc18");
 int resolveHandle(int handle) __asm__("FUN_091e43c6");
 void setKind(int target, int kind) __asm__("FUN_08848c38");
 void commitTarget(int target, int a, int b) __asm__("FUN_08c5c738");
 void sendKind(SSender *self, unsigned int kind, int a, int b, int c, int d) __asm__("FUN_0884a064");
+void sendKind0(SSender *self, int a, int b, int c, int d, const int &context) __asm__("FUN_0884bf90");
 void sendKind3(SSender *self, int a, int b, int c, int d) __asm__("FUN_0884bef8");
 void sendKind2(SSender *self, int a, int b, int c, int d) __asm__("FUN_0884bf44");
 void sendKind1(SSender *self, int a, int b, int c, int d) __asm__("FUN_0884bff8");
@@ -804,4 +813,25 @@ void dispatch(SDispatch *self, const SMsg &m)
             break;
         }
     }
+}
+
+void sendKind0(SSender *self, int a, int b, int c, int d, const int &context)
+{
+    lastSendContext = context;
+    if (isSenderReady(self) == 1)
+        sendKind(self, 0, a, b, c, d);
+}
+
+bool playChime(SChime *self, int on)
+{
+    if (isChimeAvailable(self)) {
+        if (chimeMode == 2 || chimeMode == 3) {
+            if (on)
+                playChimeOn(self, 4);
+            else
+                playChimeOff(self, 5);
+            return true;
+        }
+    }
+    return false;
 }
