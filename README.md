@@ -40,17 +40,7 @@ Stock features stay as they were, iPods and USB storage included. `ANDROID-AUTO.
 ## Install
 
 A [release](https://github.com/rtammekivi/mmi3g-endgame/releases) holds patches against the stock update, not the
-firmware itself:
-
-1. Download "B8 firmware package to 0257_6.rar" from the
-   [A5OC firmware thread](https://www.a5oc.com/threads/mmi-3g-3gp-navigation-6-36-0-and-firmware-updates-currently-2023-europe.176144/)
-   and extract it.
-2. Extract the release zip and run `bash apply.sh "<extracted>/0257_6 - 5th" card` (Linux, macOS or WSL, with
-   `xdelta3` installed). It checks the stock files, patches them and checks the card it writes.
-3. Copy the contents of `card` to the root of an empty FAT32 SD card and flash it as in `FLASHING.md`.
-
-Back to stock: flash the extracted `0257_6 - 5th` folder the same way. The update offers a module whose version
-differs from the installed one, so the stock version 1076 replaces any release.
+firmware itself. [`INSTALL.md`](INSTALL.md) goes from the downloads to the flashed car and back to stock.
 
 ## Build
 

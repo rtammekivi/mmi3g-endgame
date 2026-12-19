@@ -1,6 +1,6 @@
 # Flashing a build to the car
 
-How a card built here gets onto the 3G High (K0257).
+How a card built here gets onto the 3G High (K0257). Installing a release is in `INSTALL.md`.
 
 ## Card
 
