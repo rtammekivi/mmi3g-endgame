@@ -304,6 +304,13 @@ The design that follows from it:
   in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
   interfaces.
 
+Car, 2026-12-19 (`out/mmi/aoa-3`, Pixel 9a, RAM `adblink -a` and `aad -w -n 6` of d90ee055da): request 51 answered
+AOA 2 in 5 ms, the six strings and 53 went through, the phone left 100 ms later and came back after 1.1 s as
+`18d1:2d01`, reported once per interface (`ff/ff/0 if 0`, `ff/42/1 if 1`). adblink attached interface 0 first
+(`devno 1 was reported as interface 0 ...`) and moved to interface 1; `aad` waited 0.7 s on `attached by another
+driver`, opened both accessory endpoints and got version 1.7, TLS and all channels. The relay and Android Auto ran
+together, without the head unit server.
+
 #### RAM test over the relay
 
 Both daemons from RAM, nothing flashed; a restart of the unit brings back the flashed adblink (no `-a`) and `aad -c`
