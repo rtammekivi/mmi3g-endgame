@@ -3124,3 +3124,16 @@ split src/MMI3GApplication/fsm/isInStateSub.cc
 split src/MMI3GApplication/fsm/enterState.cc
 split src/MMI3GApplication/bt/bssCallTemps.cc
 split src/MMI3GApplication/fsm/resetInitial.cc
+split src/MMI3GApplication/famhi2/famhi2_na.cc
+split src/MMI3GApplication/famhi2/famhi2_cc.cc
+split src/MMI3GApplication/famhi2/famhi2_rs.cc
+split src/MMI3GApplication/famhi2/famhi2_pop.cc
+split src/MMI3GApplication/famhi2/famhi2_lcc.cc
+split src/MMI3GApplication/famhi2/famhi2_vg.cc
+split src/MMI3GApplication/famhi2/famhi2_vg2.cc
+split src/MMI3GApplication/famhi2/famhi2_tz.cc
+split src/MMI3GApplication/famhi2/famhi2_tc.cc
+split src/MMI3GApplication/famhi2/famhi2_pn.cc
+split src/MMI3GApplication/famhi2/famhi2_br1.cc
+split src/MMI3GApplication/famhi2/famhi2_br2.cc
+split src/MMI3GApplication/famhi2/famhi2_lk.cc

@@ -1,0 +1,23 @@
+//@family 08e9f604
+//@head -fno-omit-frame-pointer
+struct T@@A@@ {
+    int x;
+};
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(I30 // 4))@@    virtual void m(short, const void *);
+};
+extern char @@P4@@[];
+void c0@@A@@(T@@A@@ *) __asm__("@@P0@@");
+int c1@@A@@(void *, void *, void *, T@@A@@ *) __asm__("@@P1@@");
+O@@A@@ *c2@@A@@(void *) __asm__("@@P2@@");
+short *c3@@A@@(T@@A@@ *) __asm__("@@P3@@");
+void f@@A@@(void *a, void *b, void *c, void *d) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, void *b, void *c, void *d)
+{
+    T@@A@@ t;
+    c0@@A@@(&t);
+    c1@@A@@(a, b, c, &t);
+    O@@A@@ *o = c2@@A@@(d);
+    short *k = c3@@A@@(&t);
+    o->m(*k, @@P4@@);
+}
