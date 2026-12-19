@@ -2578,6 +2578,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   for the compare and store and `r10 + 64` for the trace. Ours folds them into one register and caches `propValue`'s
   address in the freed ones, so the registers differ throughout. Ruled out: a sub-object reference at +184, a group
   at +120 holding it, and reading the value into a local before the compare.
+- Parked: `088706b0` (RVC/OPS `sendShowPopup(self, const int &v)`, sibling of 08870524: `mode = v`, then with
+  `enabled == 1` and `isChimeReady || 0886eae8`: trace, `if (!active) 0886f2d4(self, 1)`, else return on v 4/5,
+  `if (0886f0b8(v)) 08870284(v)`, a ready block for v 1, and a shown block for v 2 (`askChime(2)` or 0886f194 then
+  `hideChime(1)`) and v 3 (`askChime(1)` then `sendChime(3)`; `askChime(2)` or 0886f194, then unless
+  0886cc10(+44) `hideChime(2)`), then `active = 1`). With `goto` ladders all matches except the v 3 block: ours keeps
+  the `2` of `askChime(self, 2)` in r9 and reuses it for `hideChime(self, 2)`, while the firmware loads `mov #2,r1`
+  for each (one copy in a `bt.s` slot). Ruled out: `||` and `&&` forms (bool `extu.b`), an `int busy` local, and
+  `-fno-gcse` (worse).
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
