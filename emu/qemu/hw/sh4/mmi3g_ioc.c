@@ -2,6 +2,7 @@
 
 #include "qemu/osdep.h"
 #include "qemu/log.h"
+#include "qemu/bswap.h"
 #include "qemu/timer.h"
 #include "hw/core/irq.h"
 #include "chardev/char-fe.h"
@@ -15,6 +16,21 @@
 #define CHANNELS 10
 #define CH_ONOFF 2
 #define CH_MOST 3
+#define CH_MOSTMSG 4
+#define MOST_NODE 0x0100
+#define MOST_TEL_MAX 0xf0
+#define FB_IOC 0xfb
+#define FKT_RPC 0xd08
+#define FKT_TX_STATUS 0xffff
+#define OP_SET 0x0
+#define OP_GET 0x1
+#define OP_STATUS 0xc
+#define TX_OK 0x10
+#define RPC_WRITE 0x100
+#define RPC_DATASET 0x31
+#define RPC_IDS 0x80
+#define DATASETS 0x40
+#define VALUE_MAX 0x80
 
 static const uint8_t ident[8] = { 'V', 0x02, 0x00, 0x00, 0x20, 0x08, 0x04, 0x18 };
 
@@ -26,11 +42,34 @@ static const uint8_t onoff_status[20] = {
 
 static const uint8_t most_net_ready[] = { 0x01, 0x00, 0x18 };
 static const uint8_t most_net_on[] = { 0x01, 0x00, 0x02, 0x00, 0x01, 0x00, 0x0f };
+static const uint8_t most_mpr[] = { 0x01, 0x00, 0x20, 0x01, 0x00 };
+static const uint8_t most_ioc_fblocks[] = { 0x00, 0x00, FB_IOC, 0x01 };
+
+static const uint8_t rpc_default_len[RPC_IDS] = {
+    [0x21] = 2,
+    [0x30] = 4,
+    [0x3b] = 2,
+};
 
 typedef struct {
     uint8_t len;
     uint8_t data[FRAME_MAX];
 } Frame;
+
+typedef struct {
+    bool valid;
+    uint8_t len;
+    uint8_t data[VALUE_MAX];
+} Value;
+
+typedef struct {
+    uint16_t addr;
+    uint8_t fblock, inst;
+    uint16_t fkt;
+    uint8_t op;
+    uint16_t len;
+    const uint8_t *data;
+} Telegram;
 
 struct MMI3GIOC {
     MemoryRegion mr;
@@ -50,6 +89,10 @@ struct MMI3GIOC {
 
     uint8_t in[FRAME_MAX + 2];
     unsigned in_len;
+
+    uint8_t most_cnt;
+    Value rpc[RPC_IDS];
+    Value dataset[DATASETS];
 };
 
 static void ioc_update(MMI3GIOC *s)
@@ -111,6 +154,190 @@ static void ioc_flow(MMI3GIOC *s)
     ioc_queue(s, 0, f, sizeof(f));
 }
 
+static void most_send(MMI3GIOC *s, const Telegram *t)
+{
+    uint8_t f[FRAME_MAX];
+    unsigned n = 9 + t->len;
+
+    if (t->len > MOST_TEL_MAX) {
+        qemu_log_mask(LOG_UNIMP, "ioc: MOST telegram of %u bytes\n", t->len);
+        return;
+    }
+    f[0] = s->most_cnt++;
+    f[1] = 1;
+    f[2] = n;
+    f[3] = t->addr >> 8;
+    f[4] = t->addr;
+    f[5] = t->fblock;
+    f[6] = t->inst;
+    f[7] = t->fkt >> 8;
+    f[8] = t->fkt;
+    f[9] = t->op;
+    f[10] = t->len >> 8;
+    f[11] = t->len;
+    memcpy(f + 12, t->data, t->len);
+    f[3 + n] = 0xfa;
+    f[4 + n] = 0xde;
+    ioc_queue(s, CH_MOSTMSG, f, n + 5);
+}
+
+static void most_status(MMI3GIOC *s, const Telegram *req, const uint8_t *data,
+                        unsigned len)
+{
+    Telegram t = *req;
+
+    t.addr = MOST_NODE;
+    t.op = OP_STATUS;
+    t.data = data;
+    t.len = len;
+    most_send(s, &t);
+}
+
+static uint16_t most_crc(const uint8_t *p, unsigned n)
+{
+    uint16_t crc = 0xffff;
+
+    while (n--) {
+        crc ^= *p++ << 8;
+        for (int i = 0; i < 8; i++) {
+            crc = crc & 0x8000 ? crc << 1 ^ 0x1021 : crc << 1;
+        }
+    }
+    return crc;
+}
+
+static void value_set(Value *v, const uint8_t *p, unsigned n)
+{
+    v->valid = true;
+    v->len = MIN(n, VALUE_MAX);
+    memcpy(v->data, p, v->len);
+}
+
+static void rpc_read_dataset(MMI3GIOC *s, const Telegram *t, uint8_t *r,
+                             unsigned *n)
+{
+    const uint8_t *q = t->data + 2;
+    unsigned len, data;
+    Value *v;
+
+    if (t->len < 7 || q[0] >= DATASETS || q[4] < 2) {
+        return;
+    }
+    len = MIN(q[4], VALUE_MAX - 8);
+    data = len - 2;
+    v = &s->dataset[q[0]];
+    memcpy(r + *n, q, 5);
+    *n += 5;
+    memset(r + *n, 0, data);
+    if (v->valid) {
+        memcpy(r + *n, v->data, MIN(v->len, data));
+    }
+    stw_be_p(r + *n + data, most_crc(r + *n, data));
+    *n += len;
+}
+
+static void rpc_read(MMI3GIOC *s, const Telegram *t, unsigned id, uint8_t *r,
+                     unsigned *n)
+{
+    Value *v = &s->rpc[id];
+    unsigned len;
+
+    if (id == RPC_DATASET) {
+        rpc_read_dataset(s, t, r, n);
+    } else if (v->valid) {
+        memcpy(r + *n, v->data, v->len);
+        *n += v->len;
+    } else {
+        len = rpc_default_len[id] ? rpc_default_len[id] : 1;
+        memset(r + *n, 0, len);
+        *n += len;
+    }
+}
+
+static void rpc_write(MMI3GIOC *s, const Telegram *t, unsigned id, uint8_t *r,
+                      unsigned *n)
+{
+    const uint8_t *q = t->data + 2;
+    unsigned len = t->len - 2;
+
+    if (id == RPC_DATASET) {
+        if (len >= 7 && q[0] < DATASETS) {
+            value_set(&s->dataset[q[0]], q + 5, len - 7);
+        }
+    } else {
+        value_set(&s->rpc[id], q, len);
+    }
+    memcpy(r + *n, q, len);
+    *n += len;
+}
+
+static void most_rpc(MMI3GIOC *s, const Telegram *t)
+{
+    uint8_t r[VALUE_MAX + 2];
+    unsigned word, id, n = 2;
+
+    if (t->len < 2 || t->len > VALUE_MAX) {
+        return;
+    }
+    word = lduw_be_p(t->data);
+    id = word & 0xff;
+    if (id >= RPC_IDS) {
+        return;
+    }
+    stw_be_p(r, word);
+    if (t->op == OP_GET && !(word & RPC_WRITE)) {
+        rpc_read(s, t, id, r, &n);
+    } else if (t->op == OP_SET && (word & RPC_WRITE)) {
+        rpc_write(s, t, id, r, &n);
+    } else {
+        return;
+    }
+    most_status(s, t, r, n);
+}
+
+static void most_telegram(MMI3GIOC *s, const Telegram *t)
+{
+    uint8_t st[4] = { TX_OK, (t->fkt >> 8) & 0x0f, t->fkt, t->op };
+    Telegram ack = *t;
+
+    ack.fkt = FKT_TX_STATUS;
+    ack.op = OP_STATUS;
+    ack.data = st;
+    ack.len = sizeof(st);
+    most_send(s, &ack);
+    if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {
+        most_rpc(s, t);
+    }
+}
+
+static void most_messages(MMI3GIOC *s, const uint8_t *p, unsigned n)
+{
+    unsigned count, i = 2;
+
+    if (n < 2) {
+        return;
+    }
+    count = p[1] & 0x7f;
+    while (count-- && i + 1 < n) {
+        unsigned len = p[i];
+        const uint8_t *m = p + i + 1;
+        Telegram t;
+
+        if (len < 9 || i + 3 + len > n) {
+            break;
+        }
+        t.addr = lduw_be_p(m);
+        t.fblock = m[2];
+        t.inst = m[3];
+        t.fkt = lduw_be_p(m + 4);
+        t.op = m[6];
+        t.len = MIN(lduw_be_p(m + 7), len - 9);
+        t.data = m + 9;
+        most_telegram(s, &t);
+        i += len + 3;
+    }
+}
+
 static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
 {
     for (unsigned i = 2; i + 2 < n && i < 2 + 4u * p[1]; i += 4) {
@@ -122,6 +349,8 @@ static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
         if (ch == CH_MOST && !s->clients[ch] && p[i + 1]) {
             ioc_queue(s, CH_MOST, most_net_ready, sizeof(most_net_ready));
             ioc_queue(s, CH_MOST, most_net_on, sizeof(most_net_on));
+            ioc_queue(s, CH_MOST, most_mpr, sizeof(most_mpr));
+            ioc_queue(s, CH_MOST, most_ioc_fblocks, sizeof(most_ioc_fblocks));
         }
         s->clients[ch] = p[i + 1];
     }
@@ -164,6 +393,8 @@ static void ioc_transmit(MMI3GIOC *s)
         s->pending_flow = true;
     } else if (ch == CH_ONOFF) {
         ioc_queue(s, CH_ONOFF, onoff_status, sizeof(onoff_status));
+    } else if (ch == CH_MOSTMSG) {
+        most_messages(s, s->tx + 2, n);
     }
     if (ch >= 2) {
         if (qemu_chr_fe_backend_connected(s->chr)) {
@@ -301,6 +532,7 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     s->seq = 0;
     s->pending_flow = false;
     memset(s->clients, 0, sizeof(s->clients));
+    s->most_cnt = 0;
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
     ioc_update(s);

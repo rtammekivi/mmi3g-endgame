@@ -132,15 +132,26 @@ real hardware and is the reference for what each step should print.
     hardware sample/variant, 0xf voltage (0 normal), 0x11 IOC index, 0x12 final shutdown, 0x13 log event. The model
     answers every SH4 frame with terminal 15 on and everything else 0 (0x11 = 0x10).
   - 3 and 4: the MOST network layer (NAL); the IOC hosts the INIC. Ch 3 carries events, ch 4 messages as
-    `[cnt][n | 0x80 more][len][len bytes][0xfa 0xde]...`. IOC events on ch 3 are `[1][id hi][id lo][data]`: 0x18
-    NetReady, 0x19 NetNotReady, 2 with sub 0 NetOn (`[0][MPR][-][SBC]`), 1 NetOff, 3 Start; 8 node address. Network
-    init (`COnOffPresCtrl::responseInitNetwork`, which subscribes to OnOff and starts DSI) needs NetReady: without
-    any event it fails after the 5 s client wait. The model sends NetReady and NetOn (MPR 1, SBC 0x0f) when the SH4
-    opens ch 3. Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a
-    received one with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`, 0x10 OK). After NetOn the SH4
-    sends one NetBlock status to 0x03c8 and nothing more, and an OK status for it changes nothing. IOC-held settings
-    (`CIOCPresCtrlPersistence`) go over MOST to the IOC's own FBlocks; the Java HMI stops after DSIPersistence
-    ("Upgrading to 1") with its DSI thread waiting on MMI3GApplication.
+    `[cnt][n | 0x80 more][len][len bytes][0xfa 0xde]...`; the receiver wants cnt to step by 1. IOC frames on ch 3
+    start with a type: 0 an FBlock list (`[0][0][fblock][inst]...` pairs; the SH4 sends the same to register its
+    own FBlocks), 1 an event `[1][id hi][id lo][data]`, 2 a fragment. Events: 0x18 NetReady, 0x19 NetNotReady,
+    2 with sub 0 NetOn (`[0][MPR][-][SBC]`), 1 NetOff, 3 Start; 8 node address; 0x20 MPR changed (`[MPR][x]`).
+    Network init (`COnOffPresCtrl::responseInitNetwork`, which subscribes to OnOff and starts DSI) needs NetReady:
+    without any event it fails after the 5 s client wait. MMI3GApplication is the network master (node 0x0100):
+    its device scanner starts on NetOn, scans on MPR changed, then broadcasts NetworkMaster.Configuration OK and
+    connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. The model
+    sends NetReady, NetOn (MPR 1, SBC 0x0f), MPR changed (1) and the FBlock list `FB 01` when the SH4 opens ch 3.
+    Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
+    to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
+    0x10 OK); the model acks every SH4 telegram with one.
+  - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
+    0xD00-0xD11. 0xD08 is an RpC by id: Get `[00 id]` is answered by Status `[00 id][value]`, Set `[01 id][data]`
+    by Status echoing it. Id 0x31 is a dataset: Get `[00 31][ds 0 0 0 len]` returns those 5 bytes, len-2 data
+    bytes and their CRC-16/CCITT-FALSE (big endian; a bad CRC makes the SH4 use its defaults), and a dataset Set
+    is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
+    <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]`. The model keeps written values in RAM and answers unwritten
+    ones with zeros, as a fresh unit; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
+    2-3 s after SPHPersistence (the car: 1 s).
   - 5: vehicle sensors (ndr). 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
     answers). 6, 7: SWDL.
@@ -248,8 +259,9 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 
 - The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
   processes do not run yet.
-- The IOC's other channels: vehicle data (5), presentation-control answers (9), MOST messages (4) and their
-  transmit status.
+- The IOC's other channels: vehicle data (5), presentation-control answers (9). On ch 4 the SH4 polls FBlock 0xFB
+  0xD02-0xD05 and 0xD09 every second and gets no answer, and its Notification sets, 0xD0E Gets and 0xD07/0xD0C/
+  0xD0F Sets are only acked; no other node is on the ring (MPR 1).
 - The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
   blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
   access the car reports.
