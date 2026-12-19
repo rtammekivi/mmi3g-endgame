@@ -1,0 +1,12 @@
+//@family 08688ff4
+//@head -fcheck-new
+//@syms _Znaj=0x0807e760 _ZdaPv=0x0807e79c
+//@msyms _ZN9E@@A@@C1Ei=0x@@P3[4:]@@ _ZN9E@@A@@D1Ev=0x@@P6[4:]@@ _Z10hbListCopyI9E@@A@@EvPT_PKS1_i=0x@@P4[4:]@@ _ZN7CHBListI9E@@A@@E6insertEiiPKS0_=0x@@A@@
+#include "CHBList.h"
+struct E@@A@@ {
+    E@@A@@(int v = 0);
+    ~E@@A@@();
+    E@@A@@ &operator=(const E@@A@@ &e) __asm__("@@P5@@");
+    char m_d[4];
+};
+template void CHBList<E@@A@@>::insert(int index, int n, const E@@A@@ *values);

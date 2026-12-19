@@ -1,0 +1,17 @@
+//@family 08b196dc
+//@head -fno-delayed-branch -fno-omit-frame-pointer
+extern char msg@@A@@[] __asm__("@@P0@@");
+extern char def@@A@@[] __asm__("@@P2@@");
+char *g@@A@@(char *p) __asm__("@@P1@@");
+char *f@@A@@(char *self, int *err) __asm__("FUN_@@A@@");
+char *f@@A@@(char *self, int *err)
+{
+    if (**(int **)self != @@I5@@ || **(int **)(self + @@I7@@) != @@I9@@) {
+        if (err) {
+            err[0] = (int)msg@@A@@;
+            err[1] = @@I15@@;
+        }
+        return def@@A@@;
+    }
+    return g@@A@@(self + @@I20@@);
+}
