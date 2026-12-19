@@ -2497,13 +2497,22 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   four `dispatchSeatBit(this, &m37, 24/26/25/29, propBits(obj + 0x1ac), (uchar)propByte(obj + 0x1f0))` into `st.a..d`;
   four `trace.info(s, name(st.x))`; `m16->vt[26](m16, st)`): with `bits` and `e` locals only register numbers differ
   (the firmware has `this` r13, `&m37` r12, `propBits` r11; ours r12, r11, r10). A `which` local is further off.
-- Parked: `08846f28` (`if (link->m28 == 0x80000001) { info = m128; if (info->kind(0x94) == 3 && info->error(0xa0) == 0)
-  { if (key(long long, 0x98) == 0x100002) { d_09a3badc = value(0xa4) != 0; d_09a3bae0 |= 1; } else if (key == 0x100006)
-  { d_09a3bad8 = value; d_09a3bae0 |= 2; } if (d_09a3bae0 == 3) { if (m76) 08844a7c(this, 0); if (m72) 08846c8c(this, 0);
-  if (m64) 08842e4c(this, 0); } } 08719618(m128, this + 36); if (!d_09a3bab9) { if (m128) { 087196d0(m128, 3, 0x100006, 0);
-  ...0x100002...; trace.info(s); } d_09a3bab9 = 1; } }`): the firmware loads all five fields up front through
-  `mov.w 0x94`/`0xa0`/`0xa4` index registers and `info + 0x98` for the key, and ands two `movt`s without `extu.b`; ours
-  addresses them from `info + 124`. Field locals and a `long long` key leave 14 lines apart.
+- Parked: `08854e30` (`if (resetStates(this) == 1) { mark(11..13); if (has(this, 4) == 1) 088537c4(resolve(f11),
+  &f19); 08854cd0(this); 08853924(resolve(f11), level(this, v)); 088539d4(resolve(f11), d_09a3bb00); 0885397c(resolve(f11),
+  v); commit(resolve(f11), 0, -1); }`): only the `mov.l` of the `resolve` address into r8 differs; ours hoists it above the
+  `08854cd0` call, the firmware loads it after. A `state` local or the nested form give the same.
+- Parked: `08864d94` (`switch (e->m20)`: 11 `08864d08(this)`, 12 `08864d48(this)`, 1/4 `this->vt[21](this, e, 0/1)`,
+  14/10/8/9 `trace.warning(s, e->m26)` (ushort), in that block order): only the warnings differ; the firmware forms
+  `e + 26` in r1 (`mov r8,r1; add #26,r1`) where ours adds into the dead r8. An inline getter, a `body` sub-struct
+  (which fixed the sibling router `08856a80`), a reference local and an inline `warn(trace, s, e)` helper give the same.
+  `0885c248` and `088573f8` have the same shape and are parked with it.
+- Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
+  { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
+  0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the
+  firmware keeps `this` in r10, `obj` in r12, the constant 1 in r13 (set right after the `v` test) and loads every
+  `propByte` call into r0 with no `extu.b` on the `||`; ours `this` r11, `obj` r13, 1 rematerialised, the `propByte`
+  address CSE'd into r1. An `on = !v` local, an asm-pinned 1, `|`/`+` for the `||` and a second `propByte` declaration
+  give the same or worse.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

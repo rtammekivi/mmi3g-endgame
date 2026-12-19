@@ -465,3 +465,84 @@ void applyKombiModeB(SPairApplyC *self, int v)
         commitKombi(resolveKombiModeB(self->target), 0, 3);
     }
 }
+
+char *resolveKombiCopy(int target) __asm__("FUN_091f393a");
+int propByte(const void *element) __asm__("FUN_0809d03c");
+int setKombiCopyA(char *obj, int v) __asm__("FUN_0885df60");
+int setKombiCopyB(char *obj, int v) __asm__("FUN_0885dfe8");
+int setKombiCopyC(char *obj, int v) __asm__("FUN_0885dfa4");
+int setKombiCopyD(char *obj, int v) __asm__("FUN_0885e0b4");
+int setKombiCopyE(char *obj, int v) __asm__("FUN_0885e02c");
+int setKombiCopyF(char *obj, int v) __asm__("FUN_0885e070");
+int setKombiCopyG(char *obj, int v) __asm__("FUN_0885e0f8");
+int copyKombi(SPairApplyC *self) __asm__("FUN_0885ea2c");
+
+int copyKombi(SPairApplyC *self)
+{
+    if (self->first == 1 && self->second == 1) {
+        char *obj = resolveKombiCopy(self->target);
+        setKombiCopyA(obj, propByte(obj + 0x1a8));
+        setKombiCopyB(obj, propByte(obj + 0x1d8));
+        setKombiCopyC(obj, propByte(obj + 0x1c0));
+        setKombiCopyD(obj, propByte(obj + 0x220));
+        setKombiCopyE(obj, propByte(obj + 0x1f0));
+        setKombiCopyF(obj, propByte(obj + 0x208));
+        setKombiCopyG(obj, propByte(obj + 0x238));
+        setKombiCopyF(obj, propByte(obj + 0x208));
+        return 1;
+    }
+    return 0;
+}
+
+struct SModeSink {
+    void (**vt)(SModeSink *, const int &);
+    char pad[0xac];
+    int heat;
+};
+
+struct SModeOwner {
+    int pad[4];
+    SModeSink *sink;
+    int pad1;
+    int target;
+    int sent;
+};
+
+extern const CHBTraceInfo traceModeSend __asm__("d_09cfe2d8");
+extern const char sModeSend[] __asm__("s_096715b8");
+int propValue(const void *element) __asm__("FUN_0809e6ec");
+void notifySink(SModeSink *sink, unsigned int code) __asm__("FUN_091512f0");
+const char *heatName(int heat) __asm__("FUN_0885c364");
+const char *modeName(int mode) __asm__("FUN_0885c3d4");
+void sendMode(SModeOwner *self, int v) __asm__("FUN_0885b9ac");
+
+void sendMode(SModeOwner *self, int v)
+{
+    CHBTrace trace(&traceModeSend);
+    if (v == 0) {
+        self->sent = 1;
+        if (self->sink) {
+            int *heat = &self->sink->heat;
+            *heat = propValue((char *)resolveModeA(self->target) + 0x1c0) ? 2 : 0;
+            notifySink(self->sink, 0xc000000a);
+            trace.info(sModeSend, heatName(*heat));
+            int mode;
+            switch (propByte((char *)resolveModeA(self->target) + 0x1a8)) {
+            case 1:
+                mode = 1;
+                break;
+            case 2:
+                mode = 2;
+                break;
+            case 3:
+                mode = 3;
+                break;
+            default:
+                mode = 0;
+                break;
+            }
+            self->sink->vt[14](self->sink, mode);
+            trace.info(sModeSend, modeName(mode));
+        }
+    }
+}

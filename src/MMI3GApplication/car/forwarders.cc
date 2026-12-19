@@ -432,3 +432,358 @@ void fanFlags4(SFlags4Fan *self, const SFlags4 &f)
     self->first->vt[19](self->first, f);
     self->second->vt[19](self->second, f);
 }
+
+struct SLightRouter {
+    int pad[5];
+    int ready;
+};
+
+struct SLightMsg {
+    char pad[26];
+    unsigned short id;
+    int pad2;
+    int arg;
+};
+
+extern const CHBTraceInfo traceLightRouter __asm__("d_09cfe5f4");
+extern const char sLightRouterUnknown[] __asm__("s_0967405c");
+void onLightA(SLightRouter *self, int arg, int data) __asm__("FUN_08864244");
+void onLightB(SLightRouter *self, int data) __asm__("FUN_08862edc");
+void onLightC(SLightRouter *self, int arg, int data) __asm__("FUN_08863d60");
+void onLightD(SLightRouter *self, int arg, int data) __asm__("FUN_0886396c");
+void onLightE(SLightRouter *self, int data) __asm__("FUN_08862f24");
+void onLightF(SLightRouter *self, int arg, int data) __asm__("FUN_08863358");
+void routeLight(SLightRouter *self, const SLightMsg *msg, int data) __asm__("FUN_08864698");
+
+void routeLight(SLightRouter *self, const SLightMsg *msg, int data)
+{
+    CHBTrace trace(&traceLightRouter);
+    if (self->ready == 1) {
+        switch (msg->id) {
+        case 0x425:
+            onLightA(self, msg->arg, data);
+            break;
+        case 0x427:
+            onLightB(self, data);
+            break;
+        case 0x42a:
+            onLightC(self, msg->arg, data);
+            break;
+        case 0x42c:
+            onLightD(self, msg->arg, data);
+            break;
+        case 0x42e:
+            onLightE(self, data);
+            break;
+        case 0x42f:
+            onLightF(self, msg->arg, data);
+            break;
+        default:
+            trace.warning(sLightRouterUnknown, msg->id);
+            break;
+        }
+    }
+}
+
+extern const CHBTraceInfo traceKeyCheck __asm__("d_09cfe1b8");
+extern const char sKeyCheck[] __asm__("s_09670594");
+extern const char sKeyNoMatch[] __asm__("s_096705cc");
+extern const char sKeyNoSlot[] __asm__("s_096705e4");
+extern const char sKeyBoth[] __asm__("s_096705f8");
+extern const char sKeyOne[] __asm__("s_09670614");
+int matchKey(void *self, int a, int b) __asm__("FUN_0885a508");
+int hasKeySlot(void *self, const unsigned char *slot) __asm__("FUN_0885a554");
+int keySlotUsed(void *self, const unsigned char *slot) __asm__("FUN_0885a5b4");
+void checkKey(void *self, int a, int b, const unsigned char *slot, int *out, int both) __asm__("FUN_0885a5c8");
+
+void checkKey(void *self, int a, int b, const unsigned char *slot, int *out, int both)
+{
+    CHBTrace trace(&traceKeyCheck);
+    trace.info(sKeyCheck, a, *slot, both);
+    int r = matchKey(self, a, b);
+    if (r == 0) {
+        trace.info(sKeyNoMatch);
+        *out = 0;
+        return;
+    }
+    if (hasKeySlot(self, slot) == 0) {
+        trace.info(sKeyNoSlot);
+        return;
+    }
+    if (keySlotUsed(self, slot) && both) {
+        trace.info(sKeyBoth);
+        *out = 2;
+    } else {
+        trace.info(sKeyOne);
+        *out = 1;
+    }
+}
+
+struct SChimeBody {
+    char pad[6];
+    unsigned short id;
+    int pad2;
+    int arg;
+};
+
+struct SChimeMsg {
+    int pad[5];
+    SChimeBody body;
+};
+
+struct SChimeRouter {
+    int pad[9];
+    int ready;
+};
+
+extern const CHBTraceInfo traceChimeRouter __asm__("d_09cfdf78");
+extern const char sChimeRouterUnknown[] __asm__("s_0966e2e4");
+void onChime411(SChimeRouter *self, int arg, int data) __asm__("FUN_0885616c");
+void onChime415(SChimeRouter *self, int data) __asm__("FUN_088548f4");
+void onChime416(SChimeRouter *self, int data) __asm__("FUN_0885493c");
+void onChime41f(SChimeRouter *self, int arg, int data) __asm__("FUN_08855dc0");
+void onChime421(SChimeRouter *self, int arg, int data) __asm__("FUN_08855750");
+void onChime428(SChimeRouter *self, int arg, int data) __asm__("FUN_088551e4");
+void routeChime(SChimeRouter *self, const SChimeMsg *msg, int data) __asm__("FUN_08856a80");
+
+void routeChime(SChimeRouter *self, const SChimeMsg *msg, int data)
+{
+    CHBTrace trace(&traceChimeRouter);
+    if (self->ready == 1) {
+        const SChimeBody &b = msg->body;
+        switch (msg->body.id) {
+        case 0x411:
+            onChime411(self, b.arg, data);
+            break;
+        case 0x415:
+            onChime415(self, data);
+            break;
+        case 0x416:
+            onChime416(self, data);
+            break;
+        case 0x41f:
+            onChime41f(self, b.arg, data);
+            break;
+        case 0x421:
+            onChime421(self, b.arg, data);
+            break;
+        case 0x428:
+            onChime428(self, b.arg, data);
+            break;
+        default:
+            trace.warning(sChimeRouterUnknown, msg->body.id);
+            break;
+        }
+    }
+}
+
+struct SPersistBroker {
+    char pad[0x94];
+    int result;
+    long long key;
+    int error;
+    int value;
+    const int &resultRef() const { return result; }
+    const long long &keyRef() const { return key; }
+    const int &errorRef() const { return error; }
+    const int &valueRef() const { return value; }
+    void detach(void *client) __asm__("FUN_08719618");
+    void requestReadInt(int nameSpace, long long key) __asm__("FUN_087196d0");
+};
+
+struct SPersistMsg {
+    int pad[7];
+    int type;
+};
+
+struct SPersistLink {
+    int pad[6];
+    int owner;
+    SPersistBroker *broker;
+};
+
+struct SPersistOwner {
+    char pad[0x23c];
+    SPersistLink link;
+};
+
+extern const CHBTraceInfo tracePersistRead __asm__("d_09cfe35c");
+extern const char sPersistRequested[] __asm__("s_09671f28");
+extern int persistFlags __asm__("d_09a3bb18");
+extern bool persistRequested __asm__("d_09a3bb1c");
+extern unsigned char persistSeen __asm__("d_09a3bb1d");
+extern int persistResult __asm__("d_09a3bb30");
+void applyPersistFlags(int owner) __asm__("FUN_0885f99c");
+void onPersistRead(SPersistOwner *self, const SPersistMsg *msg) __asm__("FUN_0885cae4");
+
+void onPersistRead(SPersistOwner *self, const SPersistMsg *msg)
+{
+    CHBTrace trace(&tracePersistRead);
+    if (msg->type == (int)0x80000001) {
+        SPersistBroker *b = self->link.broker;
+        int result = b->resultRef();
+        long long key = b->keyRef();
+        int value = b->valueRef();
+        int error = b->errorRef();
+        if ((error == 0) & (result == 3)) {
+            switch (key) {
+            case 0x100002:
+                persistFlags |= value != 0;
+                persistSeen |= 1;
+                break;
+            case 0x100006:
+                if (!value)
+                    persistFlags |= 2;
+                persistSeen |= 2;
+                break;
+            }
+            if (persistSeen == 3) {
+                SPersistLink &l = self->link;
+                persistResult = persistFlags;
+                applyPersistFlags(l.owner);
+                l.broker->detach((char *)self + 0x240);
+            }
+        }
+        if (!persistRequested) {
+            SPersistLink &l = self->link;
+            if (l.broker) {
+                l.broker->requestReadInt(3, 0x100006);
+                l.broker->requestReadInt(3, 0x100002);
+                trace.info(sPersistRequested);
+            }
+            persistRequested = true;
+        }
+    }
+}
+
+struct SPersistTarget {
+    void (**vt)(SPersistTarget *);
+};
+
+struct SPersistLinkB {
+    int pad[3];
+    void *state;
+    SPersistTarget *target;
+    SPersistBroker *broker;
+};
+
+struct SPersistOwnerB {
+    char pad[0x2bc];
+    SPersistLinkB link;
+};
+
+extern const CHBTraceInfo tracePersistReadB __asm__("d_09cfdc00");
+extern const char sPersistRequestedB[] __asm__("s_0966b0ac");
+extern unsigned char persistFlagsB __asm__("d_09a3baf4");
+extern bool persistRequestedB __asm__("d_09a3baf5");
+extern unsigned char persistSeenB __asm__("d_09a3baf6");
+extern int persistResultB __asm__("d_09a3bb0c");
+void setPersistState(void *state, const int &v) __asm__("FUN_08856b8c");
+void onPersistReadB(SPersistOwnerB *self, const SPersistMsg *msg) __asm__("FUN_0884e07c");
+
+void onPersistReadB(SPersistOwnerB *self, const SPersistMsg *msg)
+{
+    CHBTrace trace(&tracePersistReadB);
+    if (msg->type == (int)0x80000001) {
+        SPersistBroker *b = self->link.broker;
+        int result = b->resultRef();
+        long long key = b->keyRef();
+        int value = b->valueRef();
+        int error = b->errorRef();
+        if ((error == 0) & (result == 3)) {
+            switch (key) {
+            case 0x100002: {
+                persistFlagsB |= value != 0;
+                persistSeenB |= 1;
+                setPersistState(self->link.state, !value);
+                break;
+            }
+            case 0x100006:
+                if (!value)
+                    persistFlagsB |= 2;
+                persistSeenB |= 2;
+                break;
+            }
+            if (persistSeenB == 3) {
+                SPersistLinkB &l = self->link;
+                persistResultB = persistFlagsB;
+                l.target->vt[35](l.target);
+                l.broker->detach((char *)self + 0x2b8);
+            }
+        }
+        if (!persistRequestedB) {
+            SPersistLinkB &l = self->link;
+            if (l.broker) {
+                l.broker->requestReadInt(3, 0x100002);
+                l.broker->requestReadInt(3, 0x100006);
+                trace.info(sPersistRequestedB);
+            }
+            persistRequestedB = true;
+        }
+    }
+}
+
+struct SClimaPersistLink {
+    int pad;
+    SPersistBroker *broker;
+};
+
+struct SClimaPersist {
+    int pad[16];
+    int temps;
+    int pad2;
+    int zones;
+    int rear;
+    int pad3[11];
+    SClimaPersistLink link;
+};
+
+extern const CHBTraceInfo traceClimaPersist __asm__("d_09cfd930");
+extern const char sClimaPersistRequested[] __asm__("s_0966876c");
+extern int climaPersistValue __asm__("d_09a3bad8");
+extern int climaPersistOn __asm__("d_09a3badc");
+extern unsigned char climaPersistSeen __asm__("d_09a3bae0");
+extern bool climaPersistRequested __asm__("d_09a3bab9");
+void onClimaPersistRead(SClimaPersist *self, const SPersistMsg *msg) __asm__("FUN_08846f28");
+
+void onClimaPersistRead(SClimaPersist *self, const SPersistMsg *msg)
+{
+    CHBTrace trace(&traceClimaPersist);
+    if (msg->type == (int)0x80000001) {
+        SPersistBroker *b = self->link.broker;
+        int result = b->resultRef();
+        long long key = b->keyRef();
+        int value = b->valueRef();
+        int error = b->errorRef();
+        if ((error == 0) & (result == 3)) {
+            switch (key) {
+            case 0x100002:
+                climaPersistOn = value != 0;
+                climaPersistSeen |= 1;
+                break;
+            case 0x100006:
+                climaPersistValue = value;
+                climaPersistSeen |= 2;
+                break;
+            }
+            if (climaPersistSeen == 3) {
+                if (self->rear)
+                    onClimaRear((SClimaRouter *)self, 0);
+                if (self->zones)
+                    onClimaZones((SClimaRouter *)self, 0);
+                if (self->temps)
+                    onClimaTemps((SClimaRouter *)self, 0);
+                self->link.broker->detach((char *)self + 36);
+            }
+        }
+        if (!climaPersistRequested) {
+            SClimaPersistLink &l = self->link;
+            if (l.broker) {
+                l.broker->requestReadInt(3, 0x100006);
+                l.broker->requestReadInt(3, 0x100002);
+                trace.info(sClimaPersistRequested);
+            }
+            climaPersistRequested = true;
+        }
+    }
+}
