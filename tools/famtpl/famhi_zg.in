@@ -1,0 +1,29 @@
+//@family 08fbf664
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char s1@@A@@[] __asm__("@@P4@@");
+extern const char s2@@A@@[] __asm__("@@P7@@");
+extern const char s3@@A@@[] __asm__("@@P9@@");
+extern int tab@@A@@[] __asm__("@@P5@@");
+int c1@@A@@(void *, const char *, int) __asm__("@@P3@@");
+int c2@@A@@(void *, const char *, int) __asm__("@@P6@@");
+typedef void *(*vg@@A@@)(void *, int);
+typedef int (*vr@@A@@)(void *, void **);
+int f@@A@@(void *self, int a, int idx, int key) __asm__("FUN_@@A@@");
+int f@@A@@(void *self, int a, int idx, int key)
+{
+    void *h = 0;
+    CHBTrace trace(&trace@@A@@);
+    h = (*(vg@@A@@ *)(*(char **)self + @@H17 + I23@@))(self, key);
+    if (h) {
+        if (c1@@A@@(h, s1@@A@@, a) || c2@@A@@(h, s2@@A@@, tab@@A@@[idx]))
+            trace.error(s3@@A@@);
+        else
+            return (*(vr@@A@@ *)(*(char **)self + @@H17 + I56@@))(self, &h);
+    }
+    (*(vr@@A@@ *)(*(char **)self + @@H65@@))(self, &h);
+    return 0;
+}

@@ -2251,3 +2251,37 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
   return g(self + 8);` puts the error arm first and the sibling call last.
 - Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), not looked at.
+
+## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
+
+- Matched (200): HB twins found by masked byte comparison against srv_drivehandler, dev-irc and dev-mv2trace
+  (`hb/hbTwins.cc`, `hbTwinsNosib.cc`, `hbListTwins.cc`: CHBList range removal, reserve, insert, copy and destructor,
+  hash `contains`, `lastIndexOf`; `hb/clientBaseTwins.cc`: three ClientBase constructor/destructor/request sets),
+  27 mutex-guarded forwarders (`famhi/mutexGuarded.cc`, `mutexLocked.cc`) and `genfamily.py` templates over
+  clusters of five or more: flag test-and-set, CHBTrace wrappers, interface getters with a vcall, `new` plus
+  constructor factories, list destructors with secondary vtables (`famhi_g`/`famhi_h`).
+- Second batch (64, `famhi_zc`-`famhi_zzb`): vcall getters behind a lookup, trace-wrapped `new` plus vcall and
+  vcall triples, a lower bound with two comparator calls, `operator=` with a self check, deleting and complete
+  destructors (member `delete`, three member destructors under a secondary vptr, a node list), a hash
+  find-or-insert (`-fno-optimize-sibling-calls`), struct returns through a vcall or a two-pair constructor, and
+  small forwarders.
+- Parked:
+  - `08dfcaf4` and `08dfd988` families (14 + 14): GCC keeps the sub-callee `FUN_0809e138` in `r11` (cse) and
+    assigns the parameters other registers; `-fno-function-cse`, a second declaration and `volatile` did not help.
+  - `08de656c` constructor family (16): the first stores are scheduled differently (`mov r8,r2; add #16` before
+    `mov #0,r3`); an `r0` pin and a laundered offset fix the indexed store but not the order.
+  - `08f51f6c` family (7): the vcall block sits after the early return with its own epilogue and uses `r3`/`r2`.
+  - `08e73728` (8), `08e30fa4` (7), `08e2068c` (7) families: parameter and callee-saved register assignment.
+  - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
+    the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
+  - `08ff02f4` family (6): first template differs, not diffed.
+  - `0923faf0` family (5): three forwarders with the same arguments; the original keeps the parameters in `r10`,
+    `r8`, `r9` and the stack argument in `r11`, ours in `r9`-`r11` and `r8` (a local copy, `g1(a, b, c)` and a
+    `return` tried).
+  - `08f52770` family (3): list copy constructor; the original zeroes through `r2` and stores the vptr from `r3`
+    after the first zero store (initializer list, plain stores, an inline base constructor tried).
+  - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
+    `add #16,r4` into the first branch's delay slot (`&&`, nested `if`s, a named list pointer tried).
+  - `08e5b768` family (4): deleting destructor that releases a member; not diffed.
+  - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `09247250` (unmatched `add #-4,r15`), `08dfc7e8`
+    (read as data), the IRC client module `09027604`-`09029ac8` (about 60 functions, still asm in dev-irc too).

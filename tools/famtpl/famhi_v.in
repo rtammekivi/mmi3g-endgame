@@ -1,0 +1,29 @@
+//@family 08e27a64
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+//@msyms _ZN9S@@A@@C1Ei=0x@@P5[4:]@@ _ZN9S@@A@@D1Ev=0x@@P7[4:]@@
+struct S@@A@@ {
+    S@@A@@(int);
+    ~S@@A@@();
+    char d[24];
+};
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P1@@");
+extern const char fmt@@A@@[] __asm__("@@P9@@");
+void g@@A@@(int) __asm__("@@P2@@");
+int h@@A@@(int) __asm__("@@P3@@");
+int k@@A@@(int) __asm__("@@P4@@");
+int m@@A@@(int, const S@@A@@ &) __asm__("@@P6@@");
+int f@@A@@(char *self, int a) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a)
+{
+    char *p = self + @@I5@@;
+    CHBTrace trace(&trace@@A@@);
+    g@@A@@(a);
+    int x = k@@A@@(h@@A@@(*(int *)(p + @@I17@@)) + @@H23@@);
+    int r = m@@A@@(a, S@@A@@(x));
+    if (!r)
+        trace.info(fmt@@A@@);
+    return r;
+}

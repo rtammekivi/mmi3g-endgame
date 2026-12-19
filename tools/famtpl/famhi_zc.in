@@ -1,0 +1,16 @@
+//@family 0923b148
+//@head -fno-omit-frame-pointer
+typedef int (*vf@@A@@)(void *);
+void *a@@A@@() __asm__("@@P0@@");
+void *b@@A@@(void *, int) __asm__("@@P1@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    int r = 0;
+    char *p = (char *)a@@A@@();
+    if (p) {
+        void *q = b@@A@@(p + @@I11@@, @@I13@@);
+        r = ((vf@@A@@ *)(*(char **)q + @@I16@@))[@@I17@@ / 4](q);
+    }
+    return r;
+}

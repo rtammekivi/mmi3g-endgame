@@ -1,0 +1,19 @@
+//@family 08e46fa0
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9T@@A@@C1Ev=0x@@P0[4:]@@ _ZN9T@@A@@D1Ev=0x@@P4[4:]@@
+struct T@@A@@ {
+    T@@A@@();
+    ~T@@A@@();
+    int a;
+    int b;
+};
+extern int cnt@@A@@ __asm__("@@P1@@");
+extern unsigned short g@@A@@ __asm__("@@P2@@");
+void use@@A@@(T@@A@@ *, unsigned short) __asm__("@@P3@@");
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+    T@@A@@ t;
+    t.b = ++cnt@@A@@;
+    use@@A@@(&t, g@@A@@);
+}
