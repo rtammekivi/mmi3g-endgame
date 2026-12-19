@@ -172,3 +172,118 @@ void setMaskBit(SBitMask *self, unsigned n)
         self->bits[i] |= m;
     }
 }
+
+struct SAwvState {
+    int system;
+    int warning;
+};
+
+class SAwvSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void setSystemOff(const int &off);
+    virtual void setWarningOff(const int &off);
+
+    char pad[0xcc - 4];
+    SAwvState state;
+    int systemState;
+    int warningState;
+};
+
+struct SAwvOwner {
+    int pad[4];
+    SAwvSink *sink;
+    int pad1;
+    int handle;
+    int pad2[3];
+    int received;
+    char pad3[63 - 44];
+    unsigned char which;
+};
+
+extern const CHBTraceInfo traceAwv __asm__("d_09cfe200");
+extern const char sAwvRecord[] __asm__("s_09670314");
+extern const char sAwvSystem[] __asm__("s_09670344");
+extern const char sAwvWarning[] __asm__("s_09670364");
+extern const char sAwvError[] __asm__("s_09670384");
+char *resolveAwv(int handle) __asm__("FUN_091e46f8");
+int propByte(const void *element) __asm__("FUN_0809d03c");
+const SBits *awvBits(const void *element) __asm__("FUN_0809baa4");
+unsigned char lookupAwv(SAwvOwner *self, const unsigned char *which, unsigned char e) __asm__("FUN_088593b4");
+int dispatchAwv(SAwvOwner *self, const unsigned char *which, unsigned int idx, const SBits *bits, int e) __asm__("FUN_08859858");
+void notifyAwv(SAwvSink *sink, unsigned int id) __asm__("FUN_091512f0");
+const char *awvStateName(int v) __asm__("FUN_0885c364");
+const char *awvSystemName(int v) __asm__("FUN_0885c3a8");
+const char *awvWarningName(int v) __asm__("FUN_0885c4b8");
+void processStatusAWV(SAwvOwner *self, int pos, int error) __asm__("FUN_0885995c");
+
+static inline int isAwvPos(int pos, int which)
+{
+    return pos == -1 || pos == which;
+}
+
+static inline int isAwvStatePos(int pos)
+{
+    return (unsigned int)(pos + 1) <= 2 || pos == 6;
+}
+
+void processStatusAWV(SAwvOwner *self, int pos, int error)
+{
+    CHBTrace trace(&traceAwv);
+    if (error == 0) {
+        char *obj = resolveAwv(self->handle);
+        trace.info(sAwvRecord, pos);
+        self->received = 1;
+        if (self->sink) {
+            if (isAwvStatePos(pos)) {
+                SAwvState *st = &self->sink->state;
+                unsigned char c = propByte(obj + 0x1f0);
+                lookupAwv(self, &self->which, c);
+                const SBits *bits = awvBits(obj + 0x1ac);
+                unsigned char e = propByte(obj + 0x1f0);
+                st->system = dispatchAwv(self, &self->which, 24, bits, e);
+                const SBits *bits2 = awvBits(obj + 0x1ac);
+                unsigned char e2 = propByte(obj + 0x1f0);
+                st->warning = dispatchAwv(self, &self->which, 27, bits2, e2);
+                if ((propByte(obj + 0x268) & 1) && st->warning)
+                    st->warning = 1;
+                notifyAwv(self->sink, 0xc000000b);
+                trace.info(sAwvSystem, awvStateName(st->system));
+                trace.info(sAwvWarning, awvStateName(st->warning));
+            }
+            if (isAwvPos(pos, 2)) {
+                if (propByte(obj + 0x208) & 1)
+                    self->sink->setSystemOff(0);
+                else
+                    self->sink->setSystemOff(1);
+                trace.info(sAwvSystem, awvSystemName(self->sink->systemState));
+            }
+            if (isAwvPos(pos, 5)) {
+                if (propByte(obj + 0x250) & 1)
+                    self->sink->setWarningOff(0);
+                else
+                    self->sink->setWarningOff(1);
+                trace.info(sAwvWarning, awvWarningName(self->sink->warningState));
+            }
+        }
+    } else {
+        trace.warning(sAwvError, pos);
+    }
+}

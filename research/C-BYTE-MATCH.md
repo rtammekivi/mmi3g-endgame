@@ -981,6 +981,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`const` on an extern global moves its load**: a `const int` global's load can be scheduled differently from a
   plain `int` one, around neighbouring `sts mach`/`sts macl` and stores. When only that load sits in the wrong slot,
   declare the global without `const` (a second name for the same symbol is fine).
+- **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
+  directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
+  `T obj = f(); T *p = &obj; p->method();`.
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
