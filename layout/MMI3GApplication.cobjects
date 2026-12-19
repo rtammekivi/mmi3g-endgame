@@ -66,6 +66,16 @@ split src/MMI3GApplication/leaf/ns3/sdefn_calls.cc
 split src/MMI3GApplication/leaf/ns3/sdefn_fields.cc
 split src/MMI3GApplication/leaf/ns3/s33n_calls.c
 split src/MMI3GApplication/leaf/ns3/s33n_fields.c
+split src/MMI3GApplication/leaf/os/oslift_g33.c
+split src/MMI3GApplication/leaf/os/oslift_g33_nd.c
+split src/MMI3GApplication/leaf/os/oslift_g33_nosib.c
+split src/MMI3GApplication/leaf/os/oslift_nd.c
+split src/MMI3GApplication/leaf/os/oslift_nd_nosib.c
+split src/MMI3GApplication/leaf/os/oslift_nofp.c
+split src/MMI3GApplication/leaf/os/oslift_nosib.c
+split src/MMI3GApplication/leaf/os/oslift_nosib_cse.c
+split src/MMI3GApplication/leaf/os/oslift_nosib_nofp.c
+split src/MMI3GApplication/leaf/os/oslift_sib.c
 split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
