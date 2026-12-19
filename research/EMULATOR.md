@@ -112,12 +112,43 @@ real hardware and is the reference for what each step should print.
   modelled keep what is written and log every access under `-d unimp`.
 - FPGA IPC core (+0xb0000, interrupt 10), the link to the IOC: +0x40 data (32-bit FIFO, bytes little-endian),
   +0x44 commands (0x01 rewind RX, 0x02 clear TX, 0x10 send, 0x40 RX done, 0x20/0x80 acknowledge), +0x48 status
-  (0x80 frame received, 0x20 sent), +0x4c enables, +0x50 index/ID ('V' 0x02: the newer core, picked because +0x34
-  reads 0). Frames are `[len][ch | seq][len bytes]`; dev-ipc runs protocol 1.0 (0x10). Channel 0 is link control:
-  `[0x10][n]` and n entries `{ch, prio, state, 0}`, where for ch 0 state 1/0 is ACK/NACK of the last data frame and
-  for others XON/XOFF. Channel 1 is the IOC's alive message, which restarts dev-ipc's watchdog; the model sends one
-  every 200 ms. IOC data frames toggle bit 7 of the channel byte (one sequence bit for all channels). The model
-  ACKs every data frame and passes channels 2+ to `-chardev ...,id=ioc` as `[ch][len][data]`, both ways.
+  (0x20 frame received, 0x80 sent; the send-done interrupt is also the ACK of a data frame), +0x4c enables, +0x50
+  index/ID ('V' 0x02: the newer core, picked because +0x34 reads 0). Frames are `[len][ch | seq][len bytes]`;
+  dev-ipc runs protocol 1.0 (0x10). Channel 0 is flow control, sent by both sides whenever their client counts
+  change: `[0x10][n]` and n entries `{ch, clients, state, 0}`. The entry for ch 0 with state 1 switches
+  communication on (0 resets the link); for the others state is XON (1) / XOFF (0), and dev-ipc sends nothing on a
+  channel before XON. `clients` is the sender's open count; dev-ipc's `-c8` gives 10 entries, and its readers can
+  wait for the remote count (the MOST layer does, 5 s). Channel 1 is the alive message, which restarts the
+  peer's 1 s RX watchdog; dev-ipc sends its own after 500 ms without transmitting. IOC data frames toggle bit 7 of
+  the channel byte (one sequence bit for all channels, not checked on ch 0/1). The model answers each channel 0
+  frame with all channels on, one client each, sends an alive every 200 ms and passes channels 2+ to
+  `-chardev ...,id=ioc` as `[ch][len][data]`, both ways.
+- IOC channels (`/dev/ipc/chN`, users in MMI3GApplication unless noted):
+  - 2: OnOff (`COnOffDevCtrl`). The SH4 sends 10 bytes every 500 ms (0x22, MMI state, display, shutdown request,
+    -, BIOS result, MOST restart, SWDL/Q mode, echo of the IOC's byte 0x11); the IOC answers 20 bytes that
+    `processEvent` diffs against the last frame: 0 interface version 0x22, 1 key (1 on/off, 2/3/7 on request,
+    6 diag, 8 SWDL request, 9 display key), 2 terminal (1 S off, 2 S on, 3 15 off, 4 15 on), 3 MOST light (0 off,
+    1 on, 2 critical unlock), 4 shutdown request, 5 MOST shutdown state, 0xc special mode (0 normal), 0xd/0xe
+    hardware sample/variant, 0xf voltage (0 normal), 0x11 IOC index, 0x12 final shutdown, 0x13 log event. The model
+    answers every SH4 frame with terminal 15 on and everything else 0 (0x11 = 0x10).
+  - 3 and 4: the MOST network layer (NAL); the IOC hosts the INIC. Ch 3 carries events, ch 4 messages as
+    `[cnt][n | 0x80 more][len][len bytes][0xfa 0xde]...`. IOC events on ch 3 are `[1][id hi][id lo][data]`: 0x18
+    NetReady, 0x19 NetNotReady, 2 with sub 0 NetOn (`[0][MPR][-][SBC]`), 1 NetOff, 3 Start; 8 node address. Network
+    init (`COnOffPresCtrl::responseInitNetwork`, which subscribes to OnOff and starts DSI) needs NetReady: without
+    any event it fails after the 5 s client wait. The model sends NetReady and NetOn (MPR 1, SBC 0x0f) when the SH4
+    opens ch 3. Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a
+    received one with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`, 0x10 OK). After NetOn the SH4
+    sends one NetBlock status to 0x03c8 and nothing more, and an OK status for it changes nothing. IOC-held settings
+    (`CIOCPresCtrlPersistence`) go over MOST to the IOC's own FBlocks; the Java HMI stops after DSIPersistence
+    ("Upgrading to 1") with its DSI thread waiting on MMI3GApplication.
+  - 5: vehicle sensors (ndr). 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
+    presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
+    answers). 6, 7: SWDL.
+  - Ch 8 key frames are 26 bytes. Byte 0 bits 0-7: radio, media, name, tel, nav, info, car, setup; byte 1: next,
+    soft keys NW/SW, prev, NE/SE, back, knob push; byte 2: volume push, eject, display. Keys are edges against the
+    previous frame. Bytes 4/5 count volume knob up/down steps and 6/7 the control knob's; each frame with a count
+    fires. Byte 9 is the key source (0 the front panel). `emu/ioc-key.py` sends them through
+    `-chardev socket,id=ioc,path=...,server=on,wait=off`.
 - FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a
   QEMU IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
   (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
@@ -217,7 +248,8 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 
 - The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
   processes do not run yet.
-- The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
+- The IOC's other channels: vehicle data (5), presentation-control answers (9), MOST messages (4) and their
+  transmit status.
 - The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
   blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
   access the car reports.
@@ -225,7 +257,5 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   dev-videoctrl (`/dev/io-display`, `/dev/layermanager`, `/dev/videoctrl`), which show the splash screen.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
-- dev-ipc logs `RX watchdog elapsed` every second (the car never does), and the HMI's first screen comes at 79 s
-  (car 17 s), after `exception activating screen 203` and a `Drawbackend error`.
-- Then keys through the IOC model, the NV18 3D paths the HMI needs beyond quads (triangles, swizzled textures), and
+- Then the NV18 3D paths the HMI needs beyond quads (triangles, swizzled textures), and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.

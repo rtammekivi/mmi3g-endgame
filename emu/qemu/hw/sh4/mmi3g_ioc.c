@@ -8,12 +8,24 @@
 #include "hw/sh4/mmi3g.h"
 
 #define IPC_VERSION 0x10
-#define INT_TX 0x20
-#define INT_RX 0x80
+#define INT_TX 0x80
+#define INT_RX 0x20
 #define FRAME_MAX 260
 #define ALIVE_MS 200
+#define CHANNELS 10
+#define CH_ONOFF 2
+#define CH_MOST 3
 
 static const uint8_t ident[8] = { 'V', 0x02, 0x00, 0x00, 0x20, 0x08, 0x04, 0x18 };
+
+static const uint8_t onoff_status[20] = {
+    [0] = 0x22,
+    [2] = 4,
+    [0x11] = 0x10,
+};
+
+static const uint8_t most_net_ready[] = { 0x01, 0x00, 0x18 };
+static const uint8_t most_net_on[] = { 0x01, 0x00, 0x02, 0x00, 0x01, 0x00, 0x0f };
 
 typedef struct {
     uint8_t len;
@@ -33,7 +45,8 @@ struct MMI3GIOC {
     Frame *cur;
     unsigned rd;
     uint8_t seq;
-    bool pending_ack;
+    bool pending_flow;
+    uint8_t clients[CHANNELS];
 
     uint8_t in[FRAME_MAX + 2];
     unsigned in_len;
@@ -86,16 +99,42 @@ void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n)
     ioc_queue(s, ch, p, n);
 }
 
+static void ioc_flow(MMI3GIOC *s)
+{
+    uint8_t f[2 + 4 * CHANNELS] = { IPC_VERSION, CHANNELS };
+
+    for (int ch = 0; ch < CHANNELS; ch++) {
+        f[2 + 4 * ch] = ch;
+        f[3 + 4 * ch] = 1;
+        f[4 + 4 * ch] = 1;
+    }
+    ioc_queue(s, 0, f, sizeof(f));
+}
+
+static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
+{
+    for (unsigned i = 2; i + 2 < n && i < 2 + 4u * p[1]; i += 4) {
+        unsigned ch = p[i];
+
+        if (ch >= CHANNELS) {
+            continue;
+        }
+        if (ch == CH_MOST && !s->clients[ch] && p[i + 1]) {
+            ioc_queue(s, CH_MOST, most_net_ready, sizeof(most_net_ready));
+            ioc_queue(s, CH_MOST, most_net_on, sizeof(most_net_on));
+        }
+        s->clients[ch] = p[i + 1];
+    }
+}
+
 static void ioc_tx_done(void *opaque)
 {
     MMI3GIOC *s = opaque;
 
     s->status |= INT_TX;
-    if (s->pending_ack) {
-        static const uint8_t ack[] = { IPC_VERSION, 1, 0, 0, 1, 0 };
-
-        s->pending_ack = false;
-        ioc_queue(s, 0, ack, sizeof(ack));
+    if (s->pending_flow) {
+        s->pending_flow = false;
+        ioc_flow(s);
     }
     ioc_update(s);
 }
@@ -120,8 +159,13 @@ static void ioc_transmit(MMI3GIOC *s)
         n = s->tx_len >= 2 ? s->tx_len - 2 : 0;
     }
     ioc_log("tx", ch, s->tx + 2, n);
+    if (ch == 0) {
+        ioc_clients(s, s->tx + 2, n);
+        s->pending_flow = true;
+    } else if (ch == CH_ONOFF) {
+        ioc_queue(s, CH_ONOFF, onoff_status, sizeof(onoff_status));
+    }
     if (ch >= 2) {
-        s->pending_ack = true;
         if (qemu_chr_fe_backend_connected(s->chr)) {
             uint8_t hdr[2] = { ch, n };
 
@@ -199,6 +243,7 @@ static void ioc_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
     case 0x4c:
         if ((val & INT_RX) && !(s->ien & INT_RX) &&
             !timer_pending(s->alive_timer)) {
+            ioc_flow(s);
             ioc_alive(s);
         }
         s->ien = val;
@@ -254,7 +299,8 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     s->status = s->ien = s->idx = 0;
     s->tx_len = s->in_len = 0;
     s->seq = 0;
-    s->pending_ack = false;
+    s->pending_flow = false;
+    memset(s->clients, 0, sizeof(s->clients));
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
     ioc_update(s);
