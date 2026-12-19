@@ -2563,6 +2563,12 @@ split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLSetup.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_datum.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_uhrConfig.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerAnzeige.cc
+split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtDaten.cc
+split src/MMI3GApplication/car/CCarLightCDEFHandler_fahrlicht.cc
+split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
+split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
+split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
+split src/MMI3GApplication/car/CCarKombiCDEFHandler_siaDaten.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
