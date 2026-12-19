@@ -42,8 +42,9 @@ host the HMI boots through every bundle and the JDSI registrations, then waits o
   dispatch for that pc (`X<n>`), or returns (`XP`). Null, bounds and divide checks are explicit.
 - Objects: `J2cObject` header (class, lock, identity hash) then the fields of every superclass in order;
   `S_<class>` structs, `K_<class>` class records with vtable, flattened interface list and itables.
-- Natives are `src/j2c/rt/natives.c`, named as the translator names them; a reached native with no implementation
-  is a weak stub that stops with `native not implemented`.
+- Natives are `src/j2c/rt/natives*.c`, named as the translator names them; a reached native with no implementation
+  is a weak stub that prints `native not implemented` and throws `UnsatisfiedLinkError`. A `synchronized native`
+  is called through a wrapper (`MS_`) that holds the monitor.
 - Reflection: a reached string constant that names a class, or a package ending in `.` (every class below it), makes
   the class a root: initialised and, with a `()V` constructor, instantiated for `Class.newInstance` (`ctor0` in the
   class record). Properties files that reached code names (`"resources/bundles"`) are read for such names too.
@@ -62,6 +63,10 @@ host the HMI boots through every bundle and the JDSI registrations, then waits o
   native state, which the collector does not wait for.
 - References: a `WeakReference` or `PhantomReference` does not keep its referent alive; the collector clears it and
   a daemon thread enqueues it. A `SoftReference` is cleared only by the last collection before `OutOfMemoryError`.
+  Objects of a class with a non-empty `finalize()` (`J2C_FINALIZE`) are listed at allocation; one the marking does
+  not reach is kept alive and queued for a daemon finalizer thread.
+- Thread priorities map Java 1..10 onto QNX around the main thread's priority (5 is unchanged); `J2C_PRIORITIES=0`
+  turns them off. Objects JNI code creates stay GC roots until the native call returns.
 - Member reflection: every used class carries its field table (`MF_`), and reflected or serializable classes their
   method table (`MM_`) with an invoker per signature shape that unboxes the arguments. Natives of classes outside
   the class library are JNI: the wrapper finds `Java_...` with `dlsym` in the libraries `System.loadLibrary`

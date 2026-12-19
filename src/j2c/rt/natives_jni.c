@@ -15,12 +15,26 @@ void *j2c_jni_adata(void *a) { return J2C_ADATA((jobj)a); }
 int j2c_jni_slen(void *s) { return STR((jobj)s)->f_count; }
 const jchar *j2c_jni_schars(void *s) { return STR_CHARS((jobj)s); }
 
+static jobj local_ref(J2cThread *t, jobj r)
+{
+    if (!r) return 0;
+    if (t->njlocal == t->capjlocal) {
+        int cap = t->capjlocal ? t->capjlocal * 2 : 16;
+        jobj *p = realloc(t->jlocal, cap * sizeof *p);
+        if (!p) return r;
+        t->jlocal = p;
+        t->capjlocal = cap;
+    }
+    t->jlocal[t->njlocal++] = r;
+    return r;
+}
+
 void *j2c_jni_string(void *env, const jchar *u, int n)
 {
     J2cThread *t = ENV_THREAD(env);
     void *r;
     j2c_leave_native(t);
-    r = j2c_string(t, u, n);
+    r = local_ref(t, j2c_string(t, u, n));
     j2c_enter_native(t);
     return r;
 }
@@ -30,7 +44,7 @@ void *j2c_jni_class(void *env, void *o)
     J2cThread *t = ENV_THREAD(env);
     void *r;
     j2c_leave_native(t);
-    r = j2c_class_object(t, ((jobj)o)->cls);
+    r = local_ref(t, j2c_class_object(t, ((jobj)o)->cls));
     j2c_enter_native(t);
     return r;
 }

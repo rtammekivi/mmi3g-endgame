@@ -65,6 +65,7 @@ ROOT_CALLS = [
     ("java/lang/Thread", "<init>", "(Ljava/lang/String;Ljava/lang/Object;IZ)V", "j2c_call_thread_init", False),
     ("java/lang/ThreadGroup", "<init>", "()V", "j2c_call_threadgroup_init", False),
     ("java/lang/ref/Reference", "enqueueImpl", "()Z", "j2c_call_ref_enqueue", False),
+    ("java/lang/Object", "finalize", "()V", "j2c_call_finalize", True),
 ]
 
 
@@ -1180,6 +1181,12 @@ class Gen:
         self.arefs = {}
         self.fieldnames = {}
 
+    def finalizes(self, n):
+        m = self.p.impl(n, self.p.find_method("java/lang/Object", "finalize", "()V"))
+        if m is None or m.owner.name == "java/lang/Object" or id(m) not in self.reach.methods or m.code is None:
+            return False
+        return [i.op for i in decode(m.code)] != ["return"]
+
     def fn(self, m):
         return ("MS" + mname(m)[1:]) if sync_native(m) else mname(m)
 
@@ -1316,6 +1323,7 @@ class Gen:
         out = ["static void *%s;" % fp, "%s %s(%s) {" % (rt, mname(m), ", ".join(named))]
         out.append("  jobj c = %s;" % ("j2c_class_object(t, &K_%s)" % cid(m.owner.name) if m.static else "a0"))
         out.append("  volatile jobj keep[%d];" % (len(objs) + 1))
+        out.append("  int jl;")
         if rt != "void":
             out.append("  %s r;" % rt)
         out.append("  if (!c) return%s;" % ("" if rt == "void" else " 0"))
@@ -1324,9 +1332,11 @@ class Gen:
         out.append("  if (!%s) %s = j2c_jni_lookup(\"%s\", \"%s\");" % (fp, fp, first, second))
         out.append("  if (!%s) { j2c_throw_unsatisfied(t, \"%s\"); return%s; }" % (
             fp, first, "" if rt == "void" else " 0"))
+        out.append("  jl = t->njlocal;")
         out.append("  j2c_enter_native(t);")
         out.append("  %s%s;" % ("" if rt == "void" else "r = (%s)" % rt, call))
         out.append("  j2c_leave_native(t);")
+        out.append("  t->njlocal = jl;")
         out.append("  (void)keep[0];")
         out.append("  return%s;" % ("" if rt == "void" else " r"))
         out.append("}")
@@ -1531,6 +1541,8 @@ class Gen:
                 flags.append("J2C_INTERFACE")
             if cl.flags & ACC_ABSTRACT:
                 flags.append("J2C_ABSTRACT")
+            elif not iface and self.finalizes(n):
+                flags.append("J2C_FINALIZE")
             c.append("J2cClass K_%s = { \"%s\", %s, %s, %s, %d, %s, %s, %d, %s, %d, %s%s };" % (
                 cid(n), n.replace("/", "."), "&K_" + cid(cl.super) if cl.super else "0",
                 " | ".join(flags) or "0", "sizeof(S_%s)" % cid(n), cl.flags,

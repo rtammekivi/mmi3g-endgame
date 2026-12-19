@@ -50,6 +50,8 @@ typedef struct J2cThread {
     int daemon;
     int id;
     jobj keep[4];
+    jobj *jlocal;
+    int njlocal, capjlocal;
     void (*body)(struct J2cThread *);
 } J2cThread;
 
@@ -88,6 +90,7 @@ typedef struct J2cMember {
 #define J2C_PRIMITIVE 8
 #define J2C_WEAK 16
 #define J2C_SOFT 32
+#define J2C_FINALIZE 64
 
 struct J2cClass {
     const char *name;

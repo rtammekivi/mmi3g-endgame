@@ -34,9 +34,8 @@ void j2c_missing_method(void)
 
 void j2c_unimplemented(J2cThread *t, const char *what)
 {
-    (void)t;
     fprintf(stderr, "j2c: native not implemented: %s\n", what);
-    exit(71);
+    j2c_throw_unsatisfied(t, what);
 }
 
 jfloat j2c_frem(jfloat a, jfloat b) { return fmodf(a, b); }
@@ -50,7 +49,10 @@ static void throw(J2cThread *t, jobj e)
 jobj j2c_new(J2cThread *t, J2cClass *c)
 {
     J2cObject *o = j2c_alloc(t, c->size);
-    if (o) o->cls = c;
+    if (o) {
+        o->cls = c;
+        if (c->flags & J2C_FINALIZE) j2c_gc_register_final(o);
+    }
     return o;
 }
 

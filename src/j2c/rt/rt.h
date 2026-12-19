@@ -14,6 +14,7 @@ J2cThread *j2c_thread_main(void *top);
 J2cThread *j2c_thread_start(J2cThread *t, jobj jthread, int daemon, int prio);
 J2cThread *j2c_thread_spawn(J2cThread *t, jobj jthread, void (*body)(J2cThread *), int daemon, int prio);
 void j2c_refs_start(J2cThread *t);
+void j2c_gc_register_final(jobj o);
 void j2c_thread_run(J2cThread *t);
 void j2c_thread_end(J2cThread *t);
 void j2c_wait_nondaemon(J2cThread *t);

@@ -18,7 +18,7 @@ cd "$out/obj"
 mkdir -p classes
 for t in "$@"; do
     d=$root/out/j2c/$t
-    [ -f "$d/gen.c" ] || { echo "skip $t: not translated"; continue; }
+    [ -f "$d/gen_000.c" ] || { echo "skip $t: not translated"; continue; }
     "$root/tools/j2c_sh4.sh" "$d" "$out/obj/$t"
     cp "$out/obj/$t" "$pkg/$t"
     cp "$d/expected.txt" "$pkg/$t.expected"

@@ -271,11 +271,17 @@ jint M_java_lang_Class__isPrimitive___4Z(J2cThread *t, jobj c)
 void M_com_ibm_oti_vm_VM__dumpString__Ljava_lang_String_2_4V(J2cThread *t, jobj s)
 {
     jint n, i;
-    (void)t;
+    char small[256], *b;
     if (!s) return;
     n = STR(s)->f_count;
-    for (i = 0; i < n; i++) fputc(STR_CHARS(s)[i] & 0xff, stdout);
+    b = n <= (jint)sizeof small ? small : malloc(n);
+    if (!b) return;
+    for (i = 0; i < n; i++) b[i] = (char)(STR_CHARS(s)[i] & 0xff);
+    j2c_enter_native(t);
+    fwrite(b, 1, n, stdout);
     fflush(stdout);
+    j2c_leave_native(t);
+    if (b != small) free(b);
 }
 
 jint M_com_ibm_oti_io_NativeCharacterConverter__supportsNativeCharConv___4Z(J2cThread *t)

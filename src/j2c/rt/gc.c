@@ -36,8 +36,9 @@ static size_t msp, mcap;
 static int gc_count, stats;
 static long gc_ms;
 static jobj oome;
-static jobj *wrefs, *pending;
-static size_t nwrefs, wcap, npending, pcap;
+static jobj *wrefs, *pending, *finals, *finq;
+static size_t nwrefs, wcap, npending, pcap, nfinals, fcap, nfinq, fqcap;
+static pthread_cond_t fin_cond = PTHREAD_COND_INITIALIZER;
 static int clear_soft, classes_flagged;
 static pthread_mutex_t ref_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t ref_cond = PTHREAD_COND_INITIALIZER;
@@ -145,6 +146,8 @@ static void *raw_alloc(size_t n)
     return p;
 }
 
+static int collect(J2cThread *t, int soft);
+
 void *j2c_alloc(J2cThread *t, size_t n)
 {
     void *p;
@@ -155,9 +158,7 @@ void *j2c_alloc(J2cThread *t, size_t n)
         p = raw_alloc(n);
     }
     if (!p) {
-        clear_soft = 1;
-        j2c_gc_collect(t);
-        clear_soft = 0;
+        if (!collect(t, 1)) collect(t, 1);
         p = raw_alloc(n);
     }
     if (!p) {
@@ -371,6 +372,49 @@ static void process_refs(void)
 #endif
 }
 
+void j2c_gc_register_final(jobj o)
+{
+    pthread_mutex_lock(&ref_lock);
+    push(&finals, &nfinals, &fcap, o);
+    pthread_mutex_unlock(&ref_lock);
+}
+
+static void process_finals(void)
+{
+    size_t i, k = 0, first;
+    pthread_mutex_lock(&ref_lock);
+    first = nfinq;
+    for (i = 0; i < nfinals; i++) {
+        if (is_marked(finals[i])) finals[k++] = finals[i];
+        else push(&finq, &nfinq, &fqcap, finals[i]);
+    }
+    nfinals = k;
+    for (i = first; i < nfinq; i++) mark(finq[i]);
+    if (nfinq > first) pthread_cond_signal(&fin_cond);
+    pthread_mutex_unlock(&ref_lock);
+    drain();
+}
+
+static void finalizer(J2cThread *t)
+{
+    for (;;) {
+        jobj o;
+        j2c_enter_native(t);
+        pthread_mutex_lock(&ref_lock);
+        while (!nfinq) pthread_cond_wait(&fin_cond, &ref_lock);
+        pthread_mutex_unlock(&ref_lock);
+        j2c_leave_native(t);
+        pthread_mutex_lock(&ref_lock);
+        o = nfinq ? finq[--nfinq] : 0;
+        t->keep[0] = o;
+        pthread_mutex_unlock(&ref_lock);
+        if (!o) continue;
+        j2c_call_finalize(t, o);
+        t->keep[0] = 0;
+        t->exc = 0;
+    }
+}
+
 static void ref_handler(J2cThread *t)
 {
 #ifdef J2C_HAS_java_lang_ref_Reference
@@ -398,6 +442,7 @@ static void ref_handler(J2cThread *t)
 void j2c_refs_start(J2cThread *t)
 {
     j2c_thread_spawn(t, 0, ref_handler, 1, 5);
+    j2c_thread_spawn(t, 0, finalizer, 1, 5);
 }
 
 static void mark_roots(void)
@@ -414,12 +459,14 @@ static void mark_roots(void)
     if (oome) mark(oome);
     pthread_mutex_lock(&ref_lock);
     for (i = 0; i < (int)npending; i++) mark(pending[i]);
+    for (i = 0; i < (int)nfinq; i++) mark(finq[i]);
     pthread_mutex_unlock(&ref_lock);
     j2c_rt_roots(mark);
     for (t = j2c_threads; t; t = t->next) {
         mark(t->exc);
         mark(t->jthread);
         for (i = 0; i < 4; i++) mark(t->keep[i]);
+        for (i = 0; i < t->njlocal; i++) mark(t->jlocal[i]);
         mark_range(&t->regs, (char *)&t->regs + sizeof t->regs);
         if (t->sp && t->top) mark_range(t->sp, t->top);
         drain();
@@ -427,16 +474,19 @@ static void mark_roots(void)
     drain();
 }
 
-void j2c_gc_collect(J2cThread *t)
+static int collect(J2cThread *t, int soft)
 {
     struct timeval a, b;
-    if (!j2c_stop_world(t)) return;
+    if (!j2c_stop_world(t)) return 0;
     if (stats) gettimeofday(&a, 0);
     pthread_mutex_lock(&heap_lock);
+    clear_soft = soft;
     if (!classes_flagged) flag_classes();
     mark_roots();
+    process_finals();
     process_refs();
     sweep();
+    clear_soft = 0;
     pthread_mutex_unlock(&heap_lock);
     gc_count++;
     if (stats) {
@@ -445,6 +495,12 @@ void j2c_gc_collect(J2cThread *t)
         fprintf(stderr, "j2c: gc %d: %lu bytes live, %ld ms total\n", gc_count, (unsigned long)live_bytes, gc_ms);
     }
     j2c_start_world(t);
+    return 1;
+}
+
+void j2c_gc_collect(J2cThread *t)
+{
+    collect(t, 0);
 }
 
 void j2c_gc_set_oome(jobj e)

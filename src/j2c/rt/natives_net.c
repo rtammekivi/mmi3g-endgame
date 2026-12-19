@@ -135,7 +135,7 @@ static int wait_readable(J2cThread *t, int fd, int ms)
     fd_set r;
     struct timeval tv;
     int n;
-    if (ms <= 0) return 1;
+    if (ms <= 0 || fd >= FD_SETSIZE) return 1;
     do {
         FD_ZERO(&r);
         FD_SET(fd, &r);

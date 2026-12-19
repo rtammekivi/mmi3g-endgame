@@ -52,21 +52,25 @@ static void lock_native(J2cThread *t, pthread_mutex_t *m)
 void j2c_enter_native(J2cThread *t)
 {
     char here;
+    int e = errno;
     setjmp(t->regs);
     t->sp = &here;
     pthread_mutex_lock(&vm_lock);
     t->state = NATIVE;
     if (--nrunning == 0 && j2c_gc_pending) pthread_cond_signal(&stopped);
     pthread_mutex_unlock(&vm_lock);
+    errno = e;
 }
 
 void j2c_leave_native(J2cThread *t)
 {
+    int e = errno;
     pthread_mutex_lock(&vm_lock);
     while (j2c_gc_pending) pthread_cond_wait(&gc_done, &vm_lock);
     t->state = RUNNING;
     nrunning++;
     pthread_mutex_unlock(&vm_lock);
+    errno = e;
 }
 
 void j2c_safepoint(J2cThread *t)
@@ -152,7 +156,10 @@ J2cThread *j2c_thread_main(void *top)
     t->id = ++next_id;
     nrunning = 1;
     j2c_threads = t;
-    if (getenv("J2C_PRIORITIES") && !pthread_getschedparam(t->pt, &policy, &sp)) prio_base = sp.sched_priority;
+    {
+        const char *pr = getenv("J2C_PRIORITIES");
+        if ((!pr || atoi(pr)) && !pthread_getschedparam(t->pt, &policy, &sp)) prio_base = sp.sched_priority;
+    }
     return t;
 }
 
@@ -445,6 +452,7 @@ static void *thread_start(void *arg)
     j2c_thread_end(t);
     pthread_mutex_destroy(&t->wlock);
     pthread_cond_destroy(&t->wcond);
+    free(t->jlocal);
     free(t);
     return 0;
 }
