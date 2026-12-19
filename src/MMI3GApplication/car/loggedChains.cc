@@ -136,6 +136,8 @@ void nextChainSequence(SLogged *self) __asm__("FUN_08854d58");
 void startChain(SLogged *self, int kind) __asm__("FUN_08854e30");
 void armChainTimer(SLogged *self, int ms) __asm__("FUN_08857574");
 void chain_08854f24(SLogged *self, const int &v) __asm__("FUN_08854f24");
+void finishChain(SLogged *self) __asm__("FUN_088575c0");
+void stepChain(SLogged *self) __asm__("FUN_08854fdc");
 int resetState_08853a2c(int target, unsigned char v) __asm__("FUN_08853a2c");
 int resetState_088538cc(int target, int v) __asm__("FUN_088538cc");
 int resetState_0885381c(int target, int v) __asm__("FUN_0885381c");
@@ -467,4 +469,29 @@ int resetStates(SLogged *self)
     resetState_088539d4(state, 0);
     resetState_08853a84(state, 0);
     return 1;
+}
+
+void stepChain(SLogged *self)
+{
+    if (self->f[9] == 1 && self->f[15] == 1) {
+        switch (lastChainMode) {
+        case 0:
+            if (!chainPhase) {
+                nextChainSequence(self);
+                finishChain(self);
+                startChain(self, 0);
+            } else {
+                chainPhase--;
+            }
+            break;
+        case 3:
+            nextChainSequence(self);
+            startChain(self, 1);
+            break;
+        case 1:
+            nextChainSequence(self);
+            startChain(self, 2);
+            break;
+        }
+    }
 }

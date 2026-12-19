@@ -8,6 +8,8 @@ struct SLevelLight {
     int handle;
     int pad2;
     int connected;
+    int ready;
+    int active;
 };
 
 extern const CHBTraceInfo traceLevelLight __asm__("d_09cfedb4");
@@ -40,6 +42,13 @@ void setLevelLight3(int target, unsigned char v) __asm__("FUN_0886ca88");
 void applyLevel3(SLevelLight *self, const int &v) __asm__("FUN_0886d0f0");
 void setLevelLight4(int target, unsigned char v) __asm__("FUN_0886ca48");
 void applyLevel4(SLevelLight *self, const int &v) __asm__("FUN_0886d194");
+extern const CHBTraceInfo traceLightCopy __asm__("d_09cfea60");
+extern const char sLightCopy[] __asm__("s_09676060");
+int resolveLightCopy(int handle) __asm__("FUN_091f3822");
+int propByte(const void *element) __asm__("FUN_0809d03c");
+int setLightCopyByte(int target, unsigned char v) __asm__("FUN_08866fb0");
+int setLightCopyValue(int target, int v) __asm__("FUN_08866ff0");
+void applyLightCopy(SLevelLight *self, const int &v) __asm__("FUN_088671e4");
 void applyLightLevel(SLevelLight *self, const int &v) __asm__("FUN_08868f74");
 
 void applyLevel(SLevelLight *self, const int &v)
@@ -116,3 +125,14 @@ void applyLevel4(SLevelLight *self, const int &v)
     }
 }
 
+void applyLightCopy(SLevelLight *self, const int &v)
+{
+    CHBTrace trace(&traceLightCopy);
+    traceLightSwitch(self, 1, sLightCopy, self->active);
+    if (self->enabled == 1 && self->active == 1) {
+        unsigned char b = propByte((char *)resolveLightCopy(self->handle) + 0x1a8);
+        setLightCopyByte(resolveLightCopy(self->handle), b);
+        setLightCopyValue(resolveLightCopy(self->handle), v);
+        commitLevelLight(resolveLightCopy(self->handle), 0);
+    }
+}

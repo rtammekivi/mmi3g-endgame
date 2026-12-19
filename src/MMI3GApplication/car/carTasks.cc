@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN12CCarIntTaskAC1EP10STaskOwneri=0x08879ff4 _ZN12CCarRefTaskAC1EP10STaskOwnerRKi=0x08879ee0 _ZN12CCarIntTaskBC1EP10STaskOwneri=0x0887a598 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN13CCarValueTaskC1EP10STaskOwnerRKi=0x0887d888 _ZN12CCarPairListC1EP10STaskOwnerPKv=0x0887d96c _ZN14CCarStringListC1EP10STaskOwnerPKv=0x0887d7d8 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CHBList.h"
@@ -14,12 +14,25 @@ struct SNamed {
     int pad;
 };
 
+struct SPolicy {
+    int pad;
+};
+
+struct SLimit {
+    int value;
+    int get() const { return value; }
+};
+
 struct STaskOwner {
-    char pad[0x198];
+    char pad0[20];
+    SPolicy policy;
+    char pad[0x198 - 24];
     int timer;
     char pad2[0x22c - 0x19c];
     SNamed named;
-    char pad3[0x570 - 0x230];
+    char pad3[0x4fc - 0x230];
+    SLimit limit;
+    char pad4[0x570 - 0x500];
     STaskQueue queue;
 };
 
@@ -64,6 +77,23 @@ public:
     char more[16];
 };
 
+struct SConnector {
+    int (**vt)(SConnector *, void *, const CHBString &, int, int, int, int, int, int);
+};
+
+struct SConnection {
+    char pad[36];
+    SConnector *connector;
+    int handle;
+};
+
+struct SConnectOwner {
+    char pad[0x168];
+    int endpoint;
+    char pad2[0x17c - 0x16c];
+    SConnection connection;
+};
+
 struct SIntPair {
     int a;
     int b;
@@ -86,6 +116,15 @@ extern const CHBTraceInfo traceStringList __asm__("d_09cff4d4");
 extern const char sStringList[] __asm__("s_09681470");
 
 void postTask(STaskQueue *queue, CCarTask *task) __asm__("FUN_08883278");
+extern const CHBTraceInfo tracePolicy __asm__("d_09cff4b0");
+extern const char sPolicy[] __asm__("s_09680b28");
+extern const char sPolicyOff[] __asm__("s_096809a8");
+extern const char sPolicyOn[] __asm__("s_096809ac");
+void updatePolicy(SPolicy *policy, const unsigned int &on, SLimit *limit) __asm__("FUN_09124fec");
+void flushQueue(STaskQueue *queue) __asm__("FUN_08883070");
+void applyPolicy(STaskOwner *self, const int &on) __asm__("FUN_0887aebc");
+extern const char sConnectName[] __asm__("s_09680ea4");
+void connectOnce(SConnectOwner *self) __asm__("FUN_0887bcb4");
 void joinPairs(const CHBList<SIntPair> &list, CHBString &out) __asm__("FUN_0887dcf4");
 void joinStrings(const CHBList<CHBString> &list, CHBString &out) __asm__("FUN_0887de30");
 void postValueTask(STaskOwner *self, const int &v) __asm__("FUN_0887d8d8");
@@ -147,4 +186,62 @@ void postStringList(STaskOwner *self, const CHBList<CHBString> &list)
     if (trace.isEnabled(64))
         trace.debug(sStringList, text.c_str());
     postTask(&self->queue, new CCarStringList(self, &list));
+}
+
+void connectOnce(SConnectOwner *self)
+{
+    SConnection &c = self->connection;
+    int handle = c.handle;
+    if (!handle) {
+        SConnector *conn = c.connector;
+        if (conn)
+            c.handle = conn->vt[2](conn, &self->endpoint, CHBString(sConnectName), 0, -1, 0, 0, 0, -1);
+    }
+}
+
+void applyPolicy(STaskOwner *self, const int &on)
+{
+    CHBTrace trace(&tracePolicy);
+    updatePolicy(&self->policy, on, &self->limit);
+    if (trace.isEnabled(64))
+        trace.debug(sPolicy, self->limit.get(), !on ? sPolicyOff : sPolicyOn);
+    flushQueue(&self->queue);
+}
+
+struct SClient {
+    void (**vt)(SClient *);
+};
+
+struct SClientSet {
+    int pad[2];
+    SClient *first;
+    SClient *second;
+};
+
+struct SClientOwner {
+    char pad0[20];
+    SPolicy policy;
+    char pad[0x53c - 24];
+    SClientSet clients;
+};
+
+extern const CHBTraceInfo traceStopClients __asm__("d_09cff444");
+extern const char sStopClients[] __asm__("s_096812d8");
+const char *reasonName(int reason) __asm__("FUN_0887c7f0");
+void policyStop(SPolicy *policy, int reason) __asm__("FUN_09124758");
+void clientsStopped(SClientOwner *self) __asm__("FUN_0887c91c");
+void stopClients(SClientOwner *self, int reason) __asm__("FUN_0887c980");
+
+void stopClients(SClientOwner *self, int reason)
+{
+    CHBTrace trace(&traceStopClients);
+    SClientSet &c = self->clients;
+    if (c.first)
+        c.first->vt[16](c.first);
+    if (c.second)
+        c.second->vt[16](c.second);
+    if (trace.isEnabled(64))
+        trace.debug(sStopClients, reasonName(reason));
+    policyStop(&self->policy, reason);
+    clientsStopped(self);
 }
