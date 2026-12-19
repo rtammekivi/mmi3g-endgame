@@ -1,0 +1,18 @@
+//@family 08106704
+//@head -fno-omit-frame-pointer
+void log@@A@@(char *p, int code, int seq, int a) __asm__("@@P1@@");
+char *mk@@A@@(char *p, int k) __asm__("@@P3@@");
+int asg@@A@@(char *d, const void *s) __asm__("@@P4@@");
+void send@@A@@(char *p, char *m) __asm__("@@P5@@");
+int f@@A@@(char *p, int a, const void *b, int c) __asm__("FUN_@@A@@");
+int f@@A@@(char *p, int a, const void *b, int c)
+{
+    log@@A@@(p, (int)0x@@P2[2:]@@, ++*(int *)(p + @@I14@@), a);
+    char *m = mk@@A@@(p, @@I22@@);
+    char *d = m + @@I26@@;
+    asg@@A@@(d + @@H27@@, b);
+    *(int *)(d + @@H32@@) = c;
+    *(int *)(m + @@I36@@) = *(int *)(p + @@I14@@);
+    send@@A@@(p, m);
+    return *(int *)(p + @@I14@@);
+}

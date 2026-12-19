@@ -1,0 +1,16 @@
+//@family 0822c12c
+//@only 0822c310 082a70b0
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9C@@A@@D1Ev=0x@@A@@ _ZTV9C@@A@@=0x@@"%08x" % (int(P1[2:], 16) - 8)@@
+struct E@@A@@ {
+    virtual ~E@@A@@();
+    char m[@@0x10000 - H17 - 4@@];
+};
+struct C@@A@@ {
+    virtual void k();
+    virtual ~C@@A@@();
+    E@@A@@ arr[@@(H11 - 4) // (0x10000 - H17)@@];
+};
+C@@A@@::~C@@A@@()
+{
+}

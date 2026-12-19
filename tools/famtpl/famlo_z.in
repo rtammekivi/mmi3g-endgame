@@ -1,0 +1,14 @@
+//@family 08208248
+//@head -fno-omit-frame-pointer
+//@syms __movstrSI12_i4=0x0804d180
+//@msyms _ZN9S@@A@@C1EPKc=0x@@P0[4:]@@
+struct S@@A@@ {
+    S@@A@@(const char *s);
+    int a, b, c;
+};
+extern const char str@@A@@[] __asm__("@@P1@@");
+void f@@A@@(S@@A@@ *d) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *d)
+{
+    *d = S@@A@@(str@@A@@);
+}

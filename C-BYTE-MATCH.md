@@ -4992,6 +4992,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`delete[]` of elements with a virtual destructor** calls vtable slot 0 on each element from the end
   (`mov.l @r8,r1; mov.l @r1,r1; jsr @r1`) before `operator delete[](p - 4)`; a CHBList destructor is
   `~L() { delete[] data; data = 0; }` with the default member's destructor after it.
+- **A destructor that stores the vptr and walks a member array backwards** calling each element's slot 0 is an
+  empty `C::~C() {}` of a class with a member array `E arr[N]` whose `E` has a virtual destructor. Map `_ZTV` to the
+  stored vptr minus 8 and declare an undefined `virtual void k();` before the destructor: the first declared
+  non-inline virtual is the key function, so the vtable stays external. The base
+  and complete destructors share that vtable, so put each in its own file.
 - **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
   GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
   (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded

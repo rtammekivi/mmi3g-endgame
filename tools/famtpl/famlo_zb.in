@@ -1,0 +1,11 @@
+//@family 08308524
+//@head -fno-omit-frame-pointer
+struct X@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(I9 // 4))@@
+    virtual void set(const int &v);
+};
+void f@@A@@(char *p) __asm__("FUN_@@A@@");
+void f@@A@@(char *p)
+{
+    ((X@@A@@ *)(p + @@H2@@))->set(@@I1@@);
+}

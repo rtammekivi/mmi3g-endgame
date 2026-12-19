@@ -1,0 +1,13 @@
+//@family 080fa910
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+extern const char fmt@@A@@[] __asm__("@@P2@@");
+CHBString f@@A@@(const char *p) __asm__("FUN_@@A@@");
+CHBString f@@A@@(const char *p)
+{
+    CHBString s;
+    s.format(fmt@@A@@, *(int *)(p + @@I8@@));
+    return s;
+}
