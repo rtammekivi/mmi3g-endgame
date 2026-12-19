@@ -7,7 +7,8 @@
 
 ## 2000
 
-First release, on top of the stock HNav_EU_K0257_6_D1.
+First release, on top of the stock HNav_EU_K0257_6_D1. It is early and has only run on one car, so expect bugs.
+Going back to stock is in INSTALL.md.
 
 - Android Auto (wired) on the car's USB, full screen, controlled with the MMI knob, joystick and keys. Its audio is a
   media source of its own, navigation goes to the cluster, and the phone gets GPS, speed and other car data. A
