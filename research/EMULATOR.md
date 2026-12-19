@@ -3,21 +3,40 @@
 `emu/` is a QEMU machine for the 3G High (`-M mmi3g`): the SH7785 with its on-chip devices, and in time the board's
 chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh [ifs]` boots an
 IFS (default: the built card's `ifs-root.ifs`, else the stock one) with the console on SCIF1 at stdio; Ctrl-A x quits.
+The NOR flash is `out/emu/flash.bin`, which `emu/mkflash.py` builds from the stock partitions on first run; it keeps
+what the firmware writes to it, so delete it for a fresh unit.
 The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with `emu/qemu/mmi3g.patch` and the files under `emu/qemu/`.
 
-It boots to the boot script's `fesh -i` shell: procnto, devc-sersci, slogger, srv-starter-QNX and srv-hddmgr run,
-and the starter stops at `Unable to access /dev/hd0`.
+It boots to the boot script's `fesh -i` shell, and srv-starter brings up pci-sh7785, devf-generic with the efs
+partitions, io-net, devg-NVMEM and the Java HMI, which gets as far as its storage (`DSIStorageProvider` throws a
+NullPointerException: no persistence yet).
+
+A serial log from the car (`out/a2dp/serial-card1096-*.log` in the main checkout, not in git) shows the same boot on
+real hardware and is the reference for what each step should print.
 
 ## The board
 
-- RAM: 128 MB at 0x08000000, the DDR area in 29-bit mode. Startup's `-n31M` keeps the top 31 MB as NVRAM
-  (0x0e100000), so the OS gets 97 MB.
+- RAM: 512 MB of DDR at 0x40000000; 0x48000000-0x4fffffff also shows at 0x08000000, where the IFS loads. The IPL
+  hands startup 128 MB @0x08000000, 128 MB @0x40000000 and 256 MB @0x50000000, the last 31 MB of which `-n31M`
+  keeps as NVRAM (0x5e100000), the same lines and total (504365056) as the car.
+- Startup sets PASCR.SE, 32-bit physical addressing: TLB entries keep all 32 bits of the PPN. P1/P2 still drop the
+  top 3 bits instead of going through the PMB the IPL set up.
+- Flash: 128 MB at 0, a CFI AMD-command-set part with 256 KB sectors, 32 bits wide (the car has two interleaved x16
+  chips; devf-generic probes either). The efs partitions use 256 KB units. Erased efs-extended and efs-persist get
+  an empty filesystem from mkefs, as `checkPersistence` would otherwise format them with a `flashctl` the IFS lacks.
+- PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
+  windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
+  so devices sit at PCI 0xc0000000.
+- FPGA (Xilinx 10EE:9308) in slot 0, BAR0 16 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
+  0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
+  `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
+  interrupt group 1 is these IRL levels: id reads INTEVT (0x200 + 0x20 * n), masks via INTMSK2 and FPGA +0x18. Its
+  blocks are not modelled yet; the BAR keeps what is written and logs every access under `-d unimp`.
 - SH7785: CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   50 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
-  inputs with INTPRI and INTMSK0. IRL mode is not modelled.
-- Everything else reads 0 and shows under `-d unimp`: area 0-1 (flash), area 4-6 (FPGA, GoForce) and the rest of P4
-  (CPG, WDT, DMAC, DBSC, PCI).
+  inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
+- Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DMAC, DBSC).
 
 ## What the IPL hands startup
 
@@ -44,6 +63,7 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
 
 - `increment_urc` let URC reach URB, so `ldtlb` overwrote the first wired UTLB entry. QNX wires the cpupage there
   (user 0x7bff0000), and every process died with SIGSEGV in libc.
+- The UTLB/ITLB PPN is 32 bits on SH4A (PTEL and the mapped arrays), for 32-bit physical mode.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
 
 ## Debugging
@@ -53,8 +73,10 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 
 ## Open work
 
-- srv-hddmgr waits for `/dev/hd0`; floater reports `Failed to grow the shared object 89`.
-- Next, so srv-starter can bring the system up: the IOC behind dev-ipc (power state, keys), dev-sysregs, dev-nvram
-  and the SD host in the FPGA.
+- FPGA blocks: dev-ipc (`Can't start driver '/dev/ipc/onoff'`, IOC at +0xb0000), dev-sysregs (+0x1000),
+  dev-nvram (signalling register +0x40), the eide channels (+0x60000 and +0x800000, `/dev/hd0`), SD (+0x420000),
+  the 8250 UARTs, MOST (+0x80000), audio.
+- GoForce (10DE:0187) and the USB host on PCI; the DM642 DSP NVLOADER looks for.
+- CPG: the car reports 792 MHz, the emulator 594 MHz.
 - Then the display (a devg driver of our own on a QEMU framebuffer, libffb drawing), keys through the IOC model, and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.

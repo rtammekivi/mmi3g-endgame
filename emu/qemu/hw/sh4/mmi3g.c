@@ -9,12 +9,22 @@
 #include "hw/core/loader.h"
 #include "hw/misc/unimp.h"
 #include "hw/sh4/sh.h"
+#include "hw/block/flash.h"
+#include "hw/sh4/mmi3g.h"
+#include "system/blockdev.h"
 #include "hw/sh4/sh7785.h"
+#include "hw/pci/pci.h"
+#include "hw/core/qdev-properties.h"
 #include "system/address-spaces.h"
 #include "system/reset.h"
 #include "target/sh4/cpu.h"
 
-#define RAM_BASE 0x08000000
+#define FLASH_SIZE (128 * MiB)
+#define DDR_BASE 0x40000000
+#define DDR_SIZE (512 * MiB)
+#define LOW_BASE 0x08000000
+#define LOW_SIZE (128 * MiB)
+#define LOW_DDR 0x48000000
 #define IFS_SIGNATURE 0x00ff7eeb
 #define STARTUP_INFO_MEM 0x8004
 #define STARTUP_INFO_ENV 0x8001
@@ -33,7 +43,7 @@ static void mmi3g_reset(void *opaque)
     b->cpu->env.pc = b->entry;
 }
 
-static uint32_t load_ifs(const char *file, uint32_t ram_size)
+static uint32_t load_ifs(const char *file)
 {
     g_autofree uint8_t *img = NULL;
     gsize len;
@@ -48,17 +58,21 @@ static uint32_t load_ifs(const char *file, uint32_t ram_size)
     paddr = ldl_le_p(img + 0x14);
 
     startup_size = ldl_le_p(img + 0x20);
-    stored = QEMU_ALIGN_DOWN(RAM_BASE + ram_size - len, MiB);
+    stored = QEMU_ALIGN_DOWN(LOW_BASE + LOW_SIZE - len, MiB);
     stl_le_p(img + 0x28, stored + startup_size);
 
     stw_le_p(img + 0x40, STARTUP_INFO_MEM);
-    stw_le_p(img + 0x42, 4 + 8);
-    stl_le_p(img + 0x44, RAM_BASE);
-    stl_le_p(img + 0x48, ram_size);
-    stw_le_p(img + 0x4c, STARTUP_INFO_ENV);
-    stw_le_p(img + 0x4e, 8);
-    stl_le_p(img + 0x50, 0x80000000 | (paddr + 0x80));
-    stl_le_p(img + 0x54, 0);
+    stw_le_p(img + 0x42, 4 + 3 * 8);
+    stl_le_p(img + 0x44, LOW_BASE);
+    stl_le_p(img + 0x48, LOW_SIZE);
+    stl_le_p(img + 0x4c, DDR_BASE);
+    stl_le_p(img + 0x50, 128 * MiB);
+    stl_le_p(img + 0x54, DDR_BASE + 256 * MiB);
+    stl_le_p(img + 0x58, 256 * MiB);
+    stw_le_p(img + 0x5c, STARTUP_INFO_ENV);
+    stw_le_p(img + 0x5e, 8);
+    stl_le_p(img + 0x60, 0x80000000 | (paddr + 0x80));
+    stl_le_p(img + 0x64, 0);
     memset(img + 0x80, 0, 0x80);
     pstrcpy((char *)img + 0x80, 0x7e, DBG_IF);
 
@@ -71,14 +85,39 @@ static void mmi3g_init(MachineState *machine)
 {
     MemoryRegion *sysmem = get_system_memory();
     MMI3GBoot *boot = g_new0(MMI3GBoot, 1);
+    static const int slot_irq[] = { 4, 9, 4, 2, 2 };
+    SH7785State *soc;
+    DeviceState *pcic;
+    PCIDevice *fpga;
+    DriveInfo *flash;
+    MemoryRegion *low = g_new(MemoryRegion, 1);
 
     boot->cpu = SUPERH_CPU(cpu_create(machine->cpu_type));
     qemu_register_reset(mmi3g_reset, boot);
 
-    memory_region_add_subregion(sysmem, RAM_BASE, machine->ram);
-    sh7785_init(boot->cpu, sysmem);
+    if (machine->ram_size != DDR_SIZE) {
+        error_report("mmi3g: the unit has 512 MB of RAM");
+        exit(1);
+    }
+    memory_region_add_subregion(sysmem, DDR_BASE, machine->ram);
+    memory_region_init_alias(low, NULL, "mmi3g.ram-low", machine->ram,
+                             LOW_DDR - DDR_BASE, LOW_SIZE);
+    memory_region_add_subregion(sysmem, LOW_BASE, low);
+    soc = sh7785_init(boot->cpu, sysmem);
+    pcic = sh7785_pci_init(sysmem);
+    fpga = pci_create_simple(PCI_BUS(qdev_get_child_bus(pcic, "pci")),
+                             PCI_DEVFN(0, 0), TYPE_MMI3G_FPGA);
+    qdev_connect_gpio_out_named(DEVICE(fpga), "irl", 0, sh7785_irl(soc));
+    for (int i = 0; i < ARRAY_SIZE(slot_irq); i++) {
+        qdev_connect_gpio_out(pcic, i,
+                              qdev_get_gpio_in(DEVICE(fpga), slot_irq[i]));
+    }
 
-    create_unimplemented_device("area0-1", 0x00000000, 0x08000000);
+    flash = drive_get(IF_PFLASH, 0, 0);
+    pflash_cfi02_register(0, "mmi3g.flash", FLASH_SIZE,
+                          flash ? blk_by_legacy_dinfo(flash) : NULL,
+                          256 * KiB, 1, 4, 0x0001, 0x227e, 0x2223, 0x2201,
+                          0x555, 0x2aa, 0);
     create_unimplemented_device("area4-6", 0x10000000, 0x0c000000);
     create_unimplemented_device("area7", 0x1c000000, 0x04000000);
     create_unimplemented_device("p4", 0xfc000000, 0x04000000);
@@ -87,7 +126,7 @@ static void mmi3g_init(MachineState *machine)
         error_report("mmi3g: -kernel <ifs-root.ifs> is required");
         exit(1);
     }
-    boot->entry = load_ifs(machine->kernel_filename, machine->ram_size);
+    boot->entry = load_ifs(machine->kernel_filename);
 }
 
 static void mmi3g_machine_init(MachineClass *mc)
@@ -95,7 +134,7 @@ static void mmi3g_machine_init(MachineClass *mc)
     mc->desc = "Harman/Becker MMI 3G High (SH7785)";
     mc->init = mmi3g_init;
     mc->default_cpu_type = TYPE_SH7785_CPU;
-    mc->default_ram_size = 128 * MiB;
+    mc->default_ram_size = DDR_SIZE;
     mc->default_ram_id = "mmi3g.ram";
 }
 

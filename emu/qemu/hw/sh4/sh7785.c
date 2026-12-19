@@ -107,7 +107,9 @@ struct SH7785State {
     uint32_t icr0, icr1, intpri, intreq, intmsk0, intmsk1, intmsk2;
     uint32_t int2pri[10], int2mskr, int2gpic;
     bool asserted[NR_LINES];
+    int irl;
     qemu_irq *irqs;
+    qemu_irq irl_in;
 };
 
 static int line_level(SH7785State *s, int i)
@@ -128,10 +130,23 @@ static int line_level(SH7785State *s, int i)
     return ((s->int2pri[modules[m].pri] >> modules[m].shift) & 0x1f) >> 1;
 }
 
+static int irl_level(SH7785State *s)
+{
+    if (s->irl >= 15 || (s->intmsk1 & 0x80000000) ||
+        (s->intmsk2 & (1u << (31 - s->irl)))) {
+        return 0;
+    }
+    return 15 - s->irl;
+}
+
 static int intc_pending(struct intc_desc *desc, int imask)
 {
     SH7785State *s = container_of(desc, SH7785State, desc);
     int best = -1, best_level = imask;
+
+    if (irl_level(s) > imask) {
+        return 0x200 + 0x20 * s->irl;
+    }
 
     for (int i = 0; i < NR_LINES; i++) {
         if (s->asserted[i]) {
@@ -148,7 +163,7 @@ static int intc_pending(struct intc_desc *desc, int imask)
 
 static void intc_update(SH7785State *s)
 {
-    bool any = false;
+    bool any = irl_level(s) > 0;
 
     for (int i = 0; i < NR_LINES; i++) {
         if (s->asserted[i] && line_level(s, i)) {
@@ -171,9 +186,22 @@ static void intc_set_irq(void *opaque, int n, int level)
     intc_update(s);
 }
 
+static void intc_set_irl(void *opaque, int n, int code)
+{
+    SH7785State *s = opaque;
+
+    s->irl = code;
+    intc_update(s);
+}
+
 qemu_irq sh7785_irq_pin(SH7785State *s, int n)
 {
     return s->irqs[LINE_IRQ0 + n];
+}
+
+qemu_irq sh7785_irl(SH7785State *s)
+{
+    return s->irl_in;
 }
 
 static uint32_t int2a(SH7785State *s, bool masked)
@@ -203,7 +231,7 @@ static uint64_t intc1_read(void *opaque, hwaddr addr, unsigned size)
     case 0x1c:
         return s->icr1;
     case 0x24:
-        return s->intreq;
+        return s->intreq | (s->irl < 15 ? 0x80000000 : 0);
     case 0x44:
         return s->intmsk0;
     case 0x48:
@@ -541,6 +569,8 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem)
     s->desc.get_pending = intc_pending;
     cpu->env.intc_handle = &s->desc;
     s->irqs = qemu_allocate_irqs(intc_set_irq, s, NR_LINES);
+    s->irl_in = qemu_allocate_irq(intc_set_irl, s, 0);
+    s->irl = 15;
     s->intmsk0 = 0xff000000;
     s->intmsk1 = 0xff000000;
     s->intmsk2 = 0xffffffff;
