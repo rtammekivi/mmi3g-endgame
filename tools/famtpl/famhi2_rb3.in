@@ -1,0 +1,20 @@
+//@family 08d1c842
+//@head -fno-omit-frame-pointer
+struct R@@A@@ {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual int read(int, unsigned **);
+};
+unsigned f@@A@@(R@@A@@ *s, int k, unsigned **pp) __asm__("FUN_@@A@@");
+unsigned f@@A@@(R@@A@@ *s, int k, unsigned **pp)
+{
+    unsigned n = 0;
+    unsigned *p = (unsigned *)n;
+    if (s->read(k, &p) == 1) {
+        unsigned *q = p;
+        n = *q++ * 4 / 16;
+        *pp = q;
+    }
+    return n;
+}

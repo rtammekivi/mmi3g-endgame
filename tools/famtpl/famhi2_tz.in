@@ -1,0 +1,39 @@
+//@family 0889ae8c
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m1@@A@@[] __asm__("@@P3.replace('d_', 's_')@@");
+extern const char m2@@A@@[] __asm__("@@P4.replace('d_', 's_')@@");
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(I25 // 4))@@    virtual void rel();
+@@''.join('    virtual void w%d();\n' % i for i in range(I25 // 4 + 1, (I50 + I51) // 4))@@    virtual void stop();
+};
+struct P@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range((I31 + I32) // 4))@@    virtual void set(int);
+};
+void f@@A@@(char *self, O@@A@@ **pp) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, O@@A@@ **pp)
+{
+    CHBTrace t(&ti@@A@@);
+    O@@A@@ *v = *pp;
+    int e = v == 0;
+    if (e) {
+        t.@@{'FUN_08079c54': 'error', 'FUN_08079d18': 'warning', 'FUN_08079ddc': 'info', 'FUN_08079b9c': 'debug'}[P2]@@(m1@@A@@);
+        O@@A@@ *o = *(O@@A@@ **)(self + @@I21@@);
+        if (o) {
+            o->rel();
+            *(O@@A@@ **)(self + @@I21@@) = 0;
+        }
+        (*(P@@A@@ **)(self + @@I29@@))->set(1);
+    } else {
+        t.@@{'FUN_08079c54': 'error', 'FUN_08079d18': 'warning', 'FUN_08079ddc': 'info', 'FUN_08079b9c': 'debug'}[P2]@@(m2@@A@@);
+        (*(P@@A@@ **)(self + @@I29@@))->set(0);
+        if (*(O@@A@@ **)(self + @@I21@@)) {
+            (*(O@@A@@ **)(self + @@I21@@))->stop();
+            (*(O@@A@@ **)(self + @@I21@@))->rel();
+            *(O@@A@@ **)(self + @@I21@@) = 0;
+        }
+    }
+}

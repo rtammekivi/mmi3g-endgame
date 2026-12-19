@@ -1,0 +1,19 @@
+//@family 086fc450
+//@head -fno-omit-frame-pointer
+void *nx@@A@@(void *) __asm__("@@P0@@");
+void sn@@A@@(void *, void *) __asm__("@@P1@@");
+void *f@@A@@(void **l) __asm__("FUN_@@A@@");
+void *f@@A@@(void **l)
+{
+    void *r = 0;
+    if (*(int *)l > 0) {
+        r = l[1];
+        void *n = nx@@A@@(r);
+        l[1] = n;
+        if (!n)
+            l[2] = n;
+        --*(int *)l;
+        sn@@A@@(r, 0);
+    }
+    return r;
+}
