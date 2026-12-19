@@ -39,7 +39,27 @@ real hardware and is the reference for what each step should print.
 - PCI devices as on the car: FPGA in slot 0, the NV18 graphics chip (10DE:0187: 16 MB registers, 128 MB VRAM
   prefetchable) in 1, the Philips ISP1561 USB host (two OHCI 1131:1561, one EHCI 1131:1562: QEMU's controllers
   with the car's IDs; their BARs are QEMU's sizes, 256 bytes and 4 KB, the other way round from the car) in 2, the
-  DM642 DSP (104C:9065) in 4, a register store that logs its accesses under `-d unimp`.
+  TI DM642 DSP (104C:9065) in 4.
+- DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
+  engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
+  window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
+  0x01800000 with the host registers HSR (+0x41fff0: bit 0 interrupt pending, write 1 to clear; bit 2 masks),
+  HDCR (+0x41fff4: bit 0 warm reset, bit 1 DSPINT) and DSPP (+0x41fff8); BAR2 the same three in I/O space. Memory
+  is 256 KB L2 at 0 and 32 MB SDRAM at 0x80000000 (EMIF CE0). NvElfLoader runs once and exits, as on the car: warm
+  reset, EMIF setup, then the `{addr, size, data}` records of `NvDspCodecs.elf`'s `.nvidia.dspcode` (C64x code)
+  into L2 and SDRAM with the CPU held in reset; devg-NVTS memtests 0x80001000. No DSP code runs; the model answers
+  as the firmware would:
+  - Boot: devg-NVTS writes 0xc0c0 to 0x80000000 and sets DSPINT, then polls +4 for `0xbabX` and reads the
+    0x80-byte boot block: +0x0c the queue count, from +0x10 16-byte entries `{u8 dir, u8 prio, u16 len, msgs,
+    write index, read index}` (DSP addresses in the first 4 MB page), dir 0 host to DSP, 1 DSP to host. +0x78
+    points at a 0x48c-byte status block that io-media maps: +0x464 a counter the DSP keeps moving, +0x468 set
+    while io-media's watchdog is on (with it set and the counter still for 2 s, io-media restarts the DSP).
+  - Messages are 48 bytes: u16 id, u16 sequence, then data; devg-NVTS puts the client's OCB at +0x10 and every
+    message on the dir 0 prio 0 ring, then DSPINT. Ids with 0x4000 want a reply, `(id & 0x3fff) | 0x80` (`| 0x40`
+    is a failure), on the dir 1 prio 0 ring with +0x10 echoed and the PCI interrupt raised; the 0x3000 group
+    (devg-NVTS's own) answers on prio 1 instead. io-media's init: 0x1700 start watchdog (+8 period in ms), 0x26
+    API version (reply +8 = 1005), 0x800 open mixer (reply +4 handle), 0x802 mixer info (reply +8 its DSP
+    address, +0xc u16 size), 0xfd stop watchdog. Other ids are answered with their data unchanged.
 - NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (32 MB, a guess), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
@@ -165,14 +185,11 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
 - The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), the INIC behind
   the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
-- The display chain that MMI3GApplication waits for: io-display and layermanager come up when started by hand
-  (`/dev/io-display`, `/dev/layermanager`) and show the splash screen. dev-videoctrl stops
+- The display chain that MMI3GApplication waits for: srv-starter brings up io-display and layermanager
+  (`/dev/io-display`, `/dev/layermanager`), which show the splash screen. dev-videoctrl stops
   at the ADV7180 video decoder (I2C 0x40 on the NV18's I2C bus): "Chip identification of VP 0 failed".
-- io-media-nvidia registers `/dev/io-media` but never answers on it: its init waits on the NVIDIA chip's media DSP
-  (`/dev/nvdsprm0`), which runs `NvDspCodecs.elf` (`.nvidia.dspcode`, not SH code). Without it the display chain
-  (io-display, layermanager, dev-videoctrl, MMI3GApplication) and so the Java HMI's DSIStartup/DSIPersistence
-  never come up.
-- The DM642's registers for NVLOADER, USB devices.
+- The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
+  ring; USB devices.
 - CPG: the car reports 792 MHz, the emulator 594 MHz.
 - Then keys through the IOC model, the NV18 3D paths the HMI needs beyond quads (triangles, swizzled textures), and
   Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual controller.
