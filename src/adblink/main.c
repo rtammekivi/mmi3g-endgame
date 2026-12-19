@@ -633,8 +633,10 @@ static void run_session(void)
 	for (i = 0; i < g.nsvc; i++)
 		rev[i] = g.svc[i].spec;
 	a = adb_new(&ops, rev, g.nsvc);
-	if (!a)
+	if (!a) {
+		logmsg("no adb session state");
 		return;
+	}
 	pthread_mutex_lock(&g.adb_lock);
 	g.adb = a;
 	pthread_mutex_unlock(&g.adb_lock);

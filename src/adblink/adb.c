@@ -140,10 +140,17 @@ struct adb *adb_new(const struct adb_ops *ops, const char *const *reverse, int n
 	a->nreverse = nreverse;
 	a->next_id = 1;
 	a->maxdata = ADB_MAXDATA;
-	pthread_mutex_init(&a->lock, NULL);
-	pthread_cond_init(&a->cond, NULL);
-	pthread_mutex_init(&a->tx, NULL);
-	return a;
+	if (!pthread_mutex_init(&a->lock, NULL)) {
+		if (!pthread_cond_init(&a->cond, NULL)) {
+			if (!pthread_mutex_init(&a->tx, NULL))
+				return a;
+			pthread_cond_destroy(&a->cond);
+		}
+		pthread_mutex_destroy(&a->lock);
+	}
+	free(a->payload);
+	free(a);
+	return NULL;
 }
 
 int adb_start(struct adb *a)
@@ -751,6 +758,9 @@ void adb_free(struct adb *a)
 	if (!a)
 		return;
 	adb_disconnect(a);
+	pthread_mutex_destroy(&a->tx);
+	pthread_cond_destroy(&a->cond);
+	pthread_mutex_destroy(&a->lock);
 	free(a->payload);
 	free(a);
 }

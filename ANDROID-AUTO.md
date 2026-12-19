@@ -971,6 +971,12 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    until the switch; the silence is the switch of the two connections only (about 1 s; card `08045d807a`: 2.8 s
    from `AM STOP 12` to the first read in `out/mmi/car-native11`). The same with the phone paused and MED: the
    track starts from where it was paused, nothing of it lost.
+11. Unplug while the Android Auto stream is still opening: session running, unplug, plug in again, and as soon as
+   `/tmp/adblink.log` has `adb: stream <n> (tcp:5277) opening` with no Android Auto on the phone's screen yet
+   (within 20 s), unplug again. Expected right after `bulk in failed: 19`: `adb: stream <n> (tcp:5277) closed`,
+   `usb: <n> transfers`, `session ended`, `usb remove`; `aad.log` `connection closed` and `session ended, video
+   bytes <n>`; the HMI keeps answering. Repeat it a few times without restarting the unit: the hang came on a
+   later session than the first.
 
 ## Open
 
@@ -1677,6 +1683,11 @@ The pieces:
   variable instead of polling `usbd_urb_status`, wakes waiters on USB removal and session end, aborts in-flight URBs
   and waits for their callbacks before freeing or closing pipes (with a short `EBUSY` retry on close/detach), matching
   `src/aad/usb.c`.
+- HMI frozen, radio playing, after an unplug while `aad`'s `tcp:5277` stream was still `opening` (card 1040,
+  `out/mmi/car-1040-3` and `-4`: replug, the phone left the OPEN unanswered for 20-26 s, unplug): adblink's
+  session end spun at priority 11 on a condition variable that a later session had at the address of an earlier
+  one and that `pthread_cond_init` refused with `EBUSY` (never destroyed); details under "How adblink works" in
+  `DEBUGGING.md`. adblink now destroys them at session end, so `aad` reads EOF and its session ends.
 - Stall recorder, always on: `aad` (`stall.c`) runs a thread at its own priority that counts every 500 ms and
   one at priority 40 that wakes every second and reads marks the working threads leave as they pass (a pointer
   and a counter each, no call): the step of the main thread (`session: receive` while it waits in `select`,
