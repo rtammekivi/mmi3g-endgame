@@ -55,6 +55,16 @@ real hardware and is the reference for what each step should print.
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
   `mkqnx6fs`, as `format-hdd` does.
+- FPGA MLB core (+0x80000, interrupt 8), dev-mlb's link to the MOST INIC. +0x00 control (bit 0 holds the INIC in
+  reset, bit 1 the core), +0x1c an index register whose bytes 0-3 are the core version (0x5701xxxx: dev-mlb accepts
+  0x5501, 0x5502 and 0x5701; the last two swap the FIFO words, so data is big-endian on the bus). Modules follow
+  every 0x20 bytes from +0x20 until one whose +0x0c top byte is 0: +0x00 data FIFO, +0x04 tag, +0x08 MLB channel,
+  +0x0c type << 24 | buffers << 16 | size in words (types 1-3 control, async, sync receiver, 5-7 transmitters),
+  +0x18 interrupt source (bit 0, write 1 to clear) and +0x1c enable. A tag is bit 18 start, bit 17 data, bit 16
+  end, bit 19 error and the word count; the driver writes the words, then the tag, and waits for the interrupt.
+  The model has four modules as dev-mlb's clients expect: control rx/tx (mod0/1), async rx/tx (mod2/3, devn-mlb's
+  MOST packet channel). `-chardev ...,id=mlb` carries `[mod][len16 LE][bytes]` both ways, and `[0xff][0][0]` when
+  the INIC leaves reset.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
@@ -102,8 +112,8 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
   processes do not run yet.
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
-- The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), MOST
-  (dev-mlb, +0x80000, which io-audio needs), audio, the UARTs' FIFO counter and 32-bit access the car reports.
+- The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), the INIC behind
+  the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
 - The display chain that MMI3GApplication waits for: devg-NVMiniRM, GPIOSet, io-media-nvidia, io-display,
   layermanager, dev-videoctrl.
 - The NV18's registers for NVMiniRM (GPIOSet fails with `Unable to create client` while PMC_BOOT_0 reads 0), the

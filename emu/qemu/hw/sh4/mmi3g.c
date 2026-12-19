@@ -145,6 +145,9 @@ static void mmi3g_init(MachineState *machine)
     if (qemu_chr_find("ioc")) {
         qdev_prop_set_chr(DEVICE(fpga), "ioc", qemu_chr_find("ioc"));
     }
+    if (qemu_chr_find("mlb")) {
+        qdev_prop_set_chr(DEVICE(fpga), "mlb", qemu_chr_find("mlb"));
+    }
     pci_realize_and_unref(fpga, PCI_BUS(qdev_get_child_bus(pcic, "pci")),
                           &error_fatal);
     qdev_connect_gpio_out_named(DEVICE(fpga), "irl", 0, sh7785_irl(soc));

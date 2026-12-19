@@ -14,6 +14,13 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
                          qemu_irq irq, CharFrontend *chr);
 void mmi3g_ioc_reset(MMI3GIOC *s);
 
+typedef struct MMI3GMLB MMI3GMLB;
+
+MMI3GMLB *mmi3g_mlb_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                         qemu_irq irq, CharFrontend *chr);
+void mmi3g_mlb_reset(MMI3GMLB *s);
+void mmi3g_mlb_send(MMI3GMLB *s, uint8_t m, const uint8_t *p, unsigned n);
+
 typedef struct MMI3GEide MMI3GEide;
 
 MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,

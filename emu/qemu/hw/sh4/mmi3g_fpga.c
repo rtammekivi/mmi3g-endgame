@@ -54,8 +54,9 @@ struct MMI3GFPGAState {
     FPGAUart uart[ARRAY_SIZE(uarts)];
     uint32_t top_regs[0x400];
     uint8_t *store;
-    CharFrontend ioc_chr;
+    CharFrontend ioc_chr, mlb_chr;
     MMI3GIOC *ioc;
+    MMI3GMLB *mlb;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -240,6 +241,8 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     pci_register_bar(d, 0, PCI_BASE_ADDRESS_SPACE_MEMORY, &s->bar);
     s->ioc = mmi3g_ioc_init(OBJECT(s), &s->bar, 0xb0000,
                             fpga_irq_source(s, 10), &s->ioc_chr);
+    s->mlb = mmi3g_mlb_init(OBJECT(s), &s->bar, 0x80000,
+                            fpga_irq_source(s, 8), &s->mlb_chr);
     fpga_uarts_init(s);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),
                     cd_modules, drive_get(IF_IDE, 0, 0), NULL);
@@ -255,6 +258,7 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     s->pending = 0;
     memset(s->top_regs, 0, sizeof(s->top_regs));
     mmi3g_ioc_reset(s->ioc);
+    mmi3g_mlb_reset(s->mlb);
 }
 
 static void fpga_reset_exit(Object *obj, ResetType type)
@@ -274,6 +278,7 @@ MemoryRegion *mmi3g_fpga_bar(PCIDevice *d)
 
 static const Property fpga_properties[] = {
     DEFINE_PROP_CHR("ioc", MMI3GFPGAState, ioc_chr),
+    DEFINE_PROP_CHR("mlb", MMI3GFPGAState, mlb_chr),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)
