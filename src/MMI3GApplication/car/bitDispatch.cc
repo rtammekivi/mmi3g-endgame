@@ -1,4 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+#include "CHBTrace.h"
 
 struct SBits {
     int pad[4];
@@ -48,6 +50,33 @@ int dispatchChimeBit(void *self, int a, unsigned int idx, const SBits *bits, int
         r = 2;
         if (handleChimeBit(self, a, e))
             r = 1;
+    }
+    return r;
+}
+
+struct SSeatBits {
+    char pad[36];
+    unsigned char front;
+    unsigned char rear;
+};
+
+extern const CHBTraceInfo traceSeatBit __asm__("d_09cfdacc");
+extern const char sSeatBitUnknown[] __asm__("s_09669cfc");
+int handleSeatBit(SSeatBits *self, const unsigned char *which, unsigned char e) __asm__("FUN_0884a1c8");
+int dispatchSeatBit(SSeatBits *self, const unsigned char *which, unsigned int idx, const SBits *bits, int e) __asm__("FUN_0884c288");
+
+int dispatchSeatBit(SSeatBits *self, const unsigned char *which, unsigned int idx, const SBits *bits, int e)
+{
+    int r = 0;
+    CHBTrace trace(&traceSeatBit);
+    if (bits->count * 8 > idx && !isClear(bits, idx)) {
+        r = 2;
+        if (which == &self->front || which == &self->rear) {
+            if (handleSeatBit(self, which, e) != 0 && handleSeatBit(self, which, e) != 2)
+                r = 1;
+        } else {
+            trace.warning(sSeatBitUnknown);
+        }
     }
     return r;
 }
