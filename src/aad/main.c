@@ -159,6 +159,7 @@ static struct {
 
 	struct audio_cfg audio;
 	int audio_off;
+	int usb_wait_only;
 	int voice_session;
 	int mic_open;
 	int native;
@@ -2040,6 +2041,8 @@ int main(int argc, char **argv)
 				logmsg("audio: unknown setting '%s'", argv[i]);
 		} else if (!strcmp(argv[i], "-A"))
 			g.audio_off = 1;
+		else if (!strcmp(argv[i], "-w"))
+			g.usb_wait_only = 1;
 	}
 	if (!g.url) {
 		snprintf(url, sizeof(url), "file:%s", g.feed_path);
@@ -2068,8 +2071,8 @@ int main(int argc, char **argv)
 	}
 	feedrm_set_wake(session_wake);
 
-	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
-	       g.graph_type ? g.graph_type : "-", g.url);
+	logmsg("aad starting: transport=%s graph=%s url=%s",
+	       g.tcp ? g.tcp : g.usb_wait_only ? "usb accessory" : "usb", g.graph_type ? g.graph_type : "-", g.url);
 	logmsg("video crop %u wide, keys %s", g.crop_w, g.key_hold ? "as pressed and released" : "tapped on the press");
 	turn_mode(now_us(NULL));
 	if (feedrm_start(g.feed_path, g.feed_size, g.pad_ms) < 0)
@@ -2112,7 +2115,7 @@ int main(int argc, char **argv)
 	if (g.ch5_dev)
 		pthread_create(&t, NULL, ch5_thread, NULL);
 	stall_start();
-	if (!g.tcp && usb_start() < 0)
+	if (!g.tcp && usb_start(!g.usb_wait_only) < 0)
 		return 1;
 
 	start = now_us(NULL);

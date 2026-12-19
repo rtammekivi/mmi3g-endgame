@@ -233,8 +233,8 @@ mmi pull /tmp/aad.log
 
 `aad` without `-c` switches the phone with AOA control requests 51/52/53 and opens the `18d1:2d00`/`2d01`
 accessory's bulk pipes (`src/aad/usb.c`). With USB debugging on, the phone re-enumerates as `2d01` with interface 0
-the accessory and interface 1 adb, so adblink can stay connected during an Android Auto session if io-usb lets two
-clients attach different interfaces of one device (untested). It follows adblink's USB handling:
+the accessory and interface 1 adb, and adblink keeps its adb session next to the Android Auto session ("Two drivers
+on one phone" below; not yet tried on the car). It follows adblink's USB handling:
 
 - Insertion callbacks record the device per devno and generation and broadcast a monotonic condition variable;
   the main loop waits in `usb_wait()` instead of polling every 200 ms, and tries each insert once: an
@@ -248,10 +248,116 @@ clients attach different interfaces of one device (untested). It follows adblink
 - A zero-length packet follows a bulk OUT that is a multiple of the max packet size.
 - The control pipe is opened from the interface's endpoint-0 descriptor (`bmAttributes` 0), as `iofs-usb-ipod` and
   `iofs-pfs` do, falling back to the device descriptor.
-- Untested: whether io-usb lets `aad` attach the phone while adblink holds it for the AOA switch.
-- Who owns the phone: `vdev-medialaunch`'s PFS rule starts `io-fs-media` (`iofs-pfs`, MTP) for any device. Whether it
-  holds the phone while adblink works, and whether it grabs `18d1:2d00`/`2d01`, is not logged yet; `ignore=18d12d00
-  ignore=18d12d01` on that rule keeps it off the accessory.
+- Who owns the phone: `vdev-medialaunch`'s PFS rule starts `io-fs-media` (`iofs-pfs`, MTP) for any device. Whether
+  it attaches `18d1:2d00`/`2d01` is not logged yet; if it does, `aad` logs `accessory devno <n> interface 0 attach
+  failed: 16 Resource busy` and `ignore=18d12d00 ignore=18d12d01` on that rule keeps it off the accessory.
+
+#### Two drivers on one phone
+
+Car, card 3d3a: `aad -v -C 2 -W 0` (no `-c`) next to the running adblink logged `usb insert devno 1 18d1:4ee7 class
+ff/42/1 if 0`, then `devno 1: attach for AOA failed: 16 Resource busy`. What io-usb does, read from the firmware's
+`sbin/io-usb` and `lib/libusbdi.so.2`:
+
+- `usbd_attach` sends the 36-byte `usbd_device_instance_t` (path, devno, generation, vendor, device, class,
+  subclass, protocol, config, iface, alternate) to io-usb. For a client that connected with callbacks (`funcs`
+  set: connect flags 7) io-usb checks the generation and vendor/device against the device and changes nothing else
+  in it; config, iface and alternate are not checked. It then walks the attachments of every other callback client
+  and answers `EBUSY` when one holds a byte-identical instance (`memcmp` over the 36 bytes, at `0x804fb34`).
+  Nothing else refuses an attach; the device itself only counts them.
+- So the lock is per interface as reported, not per device: adblink and `aad` both attached the instance of the
+  insertion `class ff/42/1 if 0` and the second one got `EBUSY`. Two clients that attach different interfaces of one
+  device both succeed. Pipes are opened per endpoint afterwards.
+- An insertion carries one interface (its number and, for a device of class 0, its class). That a device with two
+  interfaces is reported once per interface is QNX's documented behaviour and what both daemons are written for,
+  but the car has only shown one-interface phones so far (`4ee7`). Neither daemon depends on it: each attaches the
+  interface it uses, also when io-usb reported the device as the other one.
+
+The design that follows from it:
+
+- adblink owns the phone before the switch, so `adblink -a` sends the switch itself, before its adb session (no
+  session to tear down), and waits up to 5 s for the phone to leave. The identification strings are in
+  `src/adblink/aoa.h`, used by both. A phone that refuses keeps its adb session, so the relay stays.
+- The phone comes back as `18d1:2d01`. adblink attaches interface 1 (adb) and logs in again; the relay's reverse
+  forwards are set up by every session.
+- `aad -w` sends no AOA requests and touches nothing that is not `18d1:2d00`/`2d01`; it attaches interface 0 of the
+  accessory. An `EBUSY` is tried again for 2 s (adblink holds a device it was told about as interface 0 for a
+  moment before it moves to the adb interface), in the probing mode without `-w` as well.
+- Replug: the phone returns in its normal mode (`4ee7`), adblink switches it again. A restart of `aad` alone leaves
+  the phone in accessory mode with a closed Android Auto connection; whether the phone starts a new session on it
+  is not known, so replug after restarting `aad`.
+- Without adblink (a phone with USB debugging off, the product case) `aad` without `-w` does the switch as before.
+- Not used: `aad` could also attach the phone for the switch next to adblink by sending an instance that differs
+  in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
+  interfaces.
+
+#### RAM test over the relay
+
+Both daemons from RAM, nothing flashed; a restart of the unit brings back the flashed adblink (no `-a`) and `aad -c`
+(route 1) and wipes `/fs/tmpfs` and `/tmp/aad.hold`. The phone is plugged in with USB debugging on and unlocked,
+`mmi relay` runs. The head unit server is not needed.
+
+1. Build: `src/aad/build.sh <dir>` (devbox) and `ADBLINK_EFS_KEY=0 src/adblink/build.sh <dir>` (the binary alone, no
+   key). Push and note the state before:
+
+   ```sh
+   tools/mmi.sh push <dir>/aad /fs/tmpfs/aad
+   tools/mmi.sh push <dir>/adblink /fs/tmpfs/adblink
+   tools/mmi.sh push tools/adblink-ram.sh /tmp/adblink-ram.sh
+   tools/mmi.sh run 'pidin -p adblink arg; pidin -p aad arg; pidin -p io-fs-media arg'
+   ```
+
+2. `aad` first, so that it is waiting when the phone switches:
+
+   ```sh
+   tools/mmi.sh run 'touch /tmp/aad.hold; slay aad; sleep 1; /fs/tmpfs/aad -v -C 2 -W 0 -w > /tmp/aad.log 2>&1 < /dev/null &'
+   tools/mmi.sh run 'pidin -p aad arg; grep -e starting -e usb /tmp/aad.log'
+   ```
+
+   Expected in `/tmp/aad.log`: `aad starting: transport=usb accessory`, `usbd_connect: 0 No error`, `usb insert devno
+   1 18d1:4ee7 class ff/42/1 if 0`, and no `attach for AOA` line. Nothing changes for adblink.
+
+3. adblink with the switch. The link drops here and must come back by itself within about 20 s:
+
+   ```sh
+   tools/mmi.sh run 'sh /tmp/adblink-ram.sh /fs/tmpfs/adblink -a > /dev/null 2>&1 < /dev/null &'
+   tools/mmi.sh run 'pidin -p adblink arg; cat /tmp/adblink-ram.log; tail -40 /tmp/adblink.log; tail -30 /tmp/aad.log; pidin -p io-fs-media arg'
+   ```
+
+   Expected in `/tmp/adblink.log`, in this order: `adblink-ram: ... starting /fs/tmpfs/adblink -a`, `adblink:
+   connected to io-usb, 4 services, AOA switch on`, `usb insert devno 1 gen <n> 18d1:4ee7 class ff/42/1 if 0`,
+   `interface 0 class ff/42/1`, two `endpoint ... open: 0`, `aoa: devno 1 18d1:4ee7 speaks AOA 2, switching it to
+   accessory mode`, `aoa: devno 1: start: 0` (another value is fine when the next two lines follow), `usb remove
+   devno 1 ... 18d1:4ee7`, `aoa: devno 1 left, waiting for it as an accessory`, then `usb insert ... 18d1:2d01 class
+   ff/ff/0 if 0` and `usb insert ... 18d1:2d01 class ff/42/1 if 1`, `interface 0 class ff/ff/0`, `interface 1 class
+   ff/42/1`, two `endpoint ... open: 0`, `session start, mps 512`, `adb: online: ...` and the four `reverse:forward`
+   lines. `devno 1 was reported as interface 0 class ff/ff/0, attaching its adb interface 1 instead` may come
+   before the interface lines. The phone opens Android Auto.
+
+   Expected in `/tmp/aad.log`: `usb remove devno 1 18d1:4ee7`, `usb insert devno 1 18d1:2d01 class ff/ff/0 if 0`
+   (and `... class ff/42/1 if 1`), two `accessory endpoint ... open: 0`, `aa: sending version request 1.1`, `aa:
+   version response 1.7 status 0`, `aa: tls established: ...`, `aa: service discovery request`, and the session
+   on the screen as over route 1. `devno 1 interface 0 is attached by another driver, trying for 2000 ms` once
+   before the endpoint lines is fine.
+
+4. What the other outcomes mean:
+
+   | Log | Meaning | Relay |
+   |---|---|---|
+   | adblink: `aoa: ... does not speak AOA (<n>), adb only` or `string <n> failed` | the phone refused the requests; adb session on `4ee7` as before | stays |
+   | adblink: `aoa: devno 1 is still there after 5000 ms, adb only` | the phone took request 53 and did not switch | stays |
+   | adblink: only one `usb insert ... 18d1:2d01` line | io-usb reports a device once, not per interface; adblink still finds interface 1 | stays |
+   | adblink: `attach devno 1 ... if 1 failed: 16 Resource busy` three times, `ignoring devno 1 until it is replugged` | another driver holds the adb interface | lost: replug, then restart the unit |
+   | aad: `accessory devno 1 interface 0 attach failed: 16 Resource busy` | another driver holds the accessory: compare `pidin -p io-fs-media arg` with step 1, and look for adblink's `the device stays busy` | stays |
+   | aad: `accessory: no bulk pipes` or `accessory endpoint ... open: <not 0>` | io-usb refuses the pipes next to adblink's | stays |
+   | no link 30 s after step 3 | adblink did not get its session back | replug the phone once (the copy switches it again); if still none, restart the unit |
+
+5. Replug with both running: `usb remove` in both logs, adblink `session ended`, `aad` `session ended, video
+   bytes <n>`; plug in: step 3's lines from `usb insert ... 18d1:4ee7` on, in both logs, and the link and Android
+   Auto come back without a command.
+
+6. Back to the flashed pair without a restart: `tools/mmi.sh run 'slay adblink'` (the script starts the flashed
+   adblink; it logs in on the accessory's adb interface), `tools/mmi.sh run 'rm /tmp/aad.hold; slay aad'` (the
+   start loop runs `aad -c` again within 5 s), then replug the phone so that it leaves accessory mode.
 
 Plan: route 1 first, since it tells whether the video path (io-media from HTTP, the DM642 at 800x480 level 3.1,
 latency) works at all; then route 2. The protocol core is shared by both.
@@ -1075,9 +1181,11 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
 - `vdev-medialaunch -f/etc/umass-enum.cfg` starts drivers by vendor/device ID. The last rules are wildcards:
   `type=PFS` → `io-fs-media` (`iofs-pfs.so` = **MTP** client; `ignore=0b951720 ignore=0b957720` in its args), then
   `type=MSD` → `devb-umass`. A phone in MTP mode will be claimed by io-fs-media; vdev-medialaunch also accepts `-I` ignore lists.
-- Plan: add `ignore=18d12d00 ignore=18d12d01` (AOA accessory, accessory+ADB) to the PFS rule so our daemon owns the
-  accessory device. Open: whether we can send the AOA switch to a phone that io-fs-media has already attached (MTP).
-  Fallback: set the phone's USB mode to "charging only"/no MTP, or add its pre-switch ID to the ignore list.
+- io-usb locks an attach per reported interface between callback clients, not per device ("Two drivers on one
+  phone"): a driver that holds the phone's MTP interface does not keep another from the control pipe or from another
+  interface.
+- Plan, if io-fs-media turns out to attach the accessory interface: add `ignore=18d12d00 ignore=18d12d01` (AOA
+  accessory, accessory+ADB) to the PFS rule.
 
 ## Video
 
