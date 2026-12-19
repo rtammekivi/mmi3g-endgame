@@ -1,0 +1,20 @@
+//@family 080d77d8
+//@head -fno-omit-frame-pointer
+//@shared-begin
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+//@shared-end
+extern const char file@@A@@[] __asm__("@@P0@@");
+struct E@@A@@ {
+    E@@A@@ &operator=(const E@@A@@ &e) __asm__("@@P2@@");
+    char m_d[@@H31@@];
+};
+void hbListCopy@@A@@(E@@A@@ *dst, const E@@A@@ *src, int n) __asm__("FUN_@@A@@");
+void hbListCopy@@A@@(E@@A@@ *dst, const E@@A@@ *src, int n)
+{
+    if ((dst == 0 || src == 0 || n < 0) != 0) {
+        hbAssertFailed(51, file@@A@@);
+        return;
+    }
+    while (n-- > 0)
+        dst[n] = src[n];
+}

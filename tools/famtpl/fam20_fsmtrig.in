@@ -1,0 +1,57 @@
+//@family 080e6154
+//@syms _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN15CHBFormatStringC1EPKcz=0x0806dd60 _ZN15CHBFormatStringD1Ev=0x0806da00
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+void hbErrorMsg(int line, const char *file, const char *msg) __asm__("FUN_0807eebc");
+//@shared-end
+extern const CHBTraceInfo tr@@A@@ __asm__("@@P2@@");
+extern const char *const names@@A@@[] __asm__("@@P20@@");
+extern const char s0@@A@@[] __asm__("@@P5@@");
+extern const char s1@@A@@[] __asm__("@@P6@@");
+extern const char file@@A@@[] __asm__("@@P8@@");
+extern const char f0@@A@@[] __asm__("@@P10@@");
+extern const char f1@@A@@[] __asm__("@@P11@@");
+extern const char t0@@A@@[] __asm__("@@P16@@");
+extern const char t1@@A@@[] __asm__("@@P17@@");
+extern const char t2@@A@@[] __asm__("@@P18@@");
+extern const char u@@A@@[] __asm__("@@P21@@");
+class F@@A@@ {
+public:
+    void trigger(int a1) __asm__("FUN_@@A@@");
+    int isInState(int s) __asm__("@@P15@@");
+    char m_pad0[@@I74@@];
+    char *m_owner;
+    char m_pad1[@@64+I23-I74-4@@];
+    int m_state;
+    int m_inAction;
+};
+void F@@A@@::trigger(int a1)
+{
+    CHBTrace trace(&tr@@A@@);
+    trace.info(s0@@A@@, s1@@A@@);
+    if (m_state == @@I24@@) {
+        hbAssertFailed(@@H27@@, file@@A@@);
+    } else if (m_inAction) {
+        CHBFormatString msg(f0@@A@@, f1@@A@@, s1@@A@@);
+        hbErrorMsg(@@H49@@, file@@A@@, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (isInState(@@I61@@)) {
+                trace.info(t2@@A@@, t1@@A@@, t1@@A@@, t0@@A@@);
+                (*(void (**)(char *, int))(*(char **)m_owner + @@I77+I78@@))(m_owner, a1);
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(u@@A@@, names@@A@@[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}

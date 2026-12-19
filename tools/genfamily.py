@@ -3,7 +3,8 @@
 template's family address. Run in nix develop: genfamily.py <template.cc.in> <out.cc> [--keep-all].
 The template starts with `//@family <addr>` lines (one or more families), `//@head <text>` lines for the generated file head,
 then the member body; `@@expr@@` is a Python expression over A (address), I<k> (first integer of instruction k), P<k> (pool
-entry k, `FUN_`/`d_`/`s_` form) and `S` (list of all pool entries). Only functions that match are kept."""
+entry k, `FUN_`/`d_`/`s_` form) and `S` (list of all pool entries). Only functions that match are kept.
+`//@only <addr>...` limits the members to the listed addresses."""
 import glob
 import os
 import re
@@ -85,6 +86,10 @@ def main():
     if only:
         keep = set(open(only).read().split())
         members = [a for a in members if a in keep]
+    tonly = re.findall(r"^//@only (.*)", tpl, re.M)
+    if tonly:
+        keep = set(" ".join(tonly).split())
+        members = [a for a in members if a in keep]
     chunks = {}
     for a in members:
         ins, pool = info[a]
@@ -118,7 +123,7 @@ def main():
     if os.environ.get("KEEPALL"):
         open(out, "w").write(headfor(head, msyms_by, good) + "\n".join(good[a] for a in sorted(good)))
         return
-    tmp = "out/to_try.cc"
+    tmp = os.environ.get("GEN_TMP", "out/to_try.cc")
     for rnd in range(3):
         if not good:
             break

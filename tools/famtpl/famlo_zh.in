@@ -1,0 +1,16 @@
+//@family 080a7ca8
+//@head -fno-omit-frame-pointer
+struct K@@A@@ {
+    int a, b;
+};
+int find@@A@@(char *l, const K@@A@@ &k) __asm__("@@P1@@");
+char *at@@A@@(char *l, int i) __asm__("@@P2@@");
+int f@@A@@(char *p, K@@A@@ k) __asm__("FUN_@@A@@");
+int f@@A@@(char *p, K@@A@@ k)
+{
+    int r = 0;
+    int i = find@@A@@(p + @@H5@@, k);
+    if (i != -1)
+        r = *(int *)(at@@A@@(p + @@H5@@, i) + @@I21@@);
+    return r;
+}

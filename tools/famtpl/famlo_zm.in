@@ -1,0 +1,27 @@
+//@family 08082b24
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct MutexGuardL {
+    void *m;
+    MutexGuardL(void *p) : m(p) { lock(p); }
+    ~MutexGuardL() { unlock(m); }
+    static void lock(void *) __asm__("FUN_0806b8b0");
+    static void unlock(void *) __asm__("FUN_0806b908");
+};
+//@shared-end
+struct X@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(I20 // 4))@@
+    virtual int get();
+};
+extern char mtx@@A@@[] __asm__("@@P0@@");
+X@@A@@ *find@@A@@(void *a) __asm__("@@P2@@");
+int f@@A@@(void *a) __asm__("FUN_@@A@@");
+int f@@A@@(void *a)
+{
+    MutexGuardL g(mtx@@A@@);
+    int r = 0;
+    X@@A@@ *x = find@@A@@(a);
+    if (x)
+        r = x->get();
+    return r;
+}

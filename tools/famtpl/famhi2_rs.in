@@ -1,0 +1,22 @@
+//@family 086936b8
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9S@@A@@C1EPKc=0x@@P2[4:]@@ _ZN9S@@A@@C1ERKS_=0x@@P5[4:]@@
+struct S@@A@@ {
+    S@@A@@(const char *);
+    S@@A@@(const S@@A@@ &);
+    char *p;
+};
+extern const char m@@A@@[] __asm__("@@'s_' + P1[2:]@@");
+int count@@A@@(char *) __asm__("@@P0@@");
+void *at@@A@@(char *, int) __asm__("@@P3@@");
+char *get@@A@@(void *) __asm__("@@P4@@");
+S@@A@@ f@@A@@(char *self, int k) __asm__("FUN_@@A@@");
+S@@A@@ f@@A@@(char *self, int k)
+{
+    if (k == -1)
+        k = (signed char)*(int *)(self + @@I12 + I13@@);
+    char *l = self + @@I17@@;
+    if (k < count@@A@@(l))
+        return *(S@@A@@ *)(get@@A@@(at@@A@@(l, k)) + @@I44@@);
+    return S@@A@@(m@@A@@);
+}

@@ -1,0 +1,12 @@
+//@family 0821c8dc
+//@head -fno-omit-frame-pointer
+int test@@A@@(void *a, void *b) __asm__("@@P0@@");
+void set@@A@@(void *c, int v) __asm__("@@P1@@");
+void f@@A@@(void *a, void *b, void *c) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, void *b, void *c)
+{
+    if (test@@A@@(a, b))
+        set@@A@@(c, 0);
+    else
+        set@@A@@(c, -1);
+}

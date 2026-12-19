@@ -1,0 +1,10 @@
+//@family 08131f20
+//@head -fno-omit-frame-pointer
+int ok@@A@@(char *p, int i, int k) __asm__("@@P1@@");
+char *f@@A@@(char *p, int i) __asm__("FUN_@@A@@");
+char *f@@A@@(char *p, int i)
+{
+    if (!ok@@A@@(p, i, @@H7@@))
+        return p + @@I13@@;
+    return *(char **)(p + @@I15@@) + i * @@H14@@;
+}

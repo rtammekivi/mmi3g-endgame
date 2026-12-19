@@ -1,0 +1,12 @@
+//@family 083246dc
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+extern const char str@@A@@[] __asm__("@@P1@@");
+CHBString f@@A@@(const char *p) __asm__("FUN_@@A@@");
+CHBString f@@A@@(const char *p)
+{
+    return *(const CHBString *)(p + @@I5@@) + CHBString(str@@A@@);
+}

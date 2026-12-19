@@ -1,0 +1,8 @@
+//@family 08204348
+//@head -fno-omit-frame-pointer
+void g@@A@@(char *p, const int &v, int w) __asm__("@@P0@@");
+void f@@A@@(char *p, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, int v)
+{
+    g@@A@@(p + @@I11@@, v, *(int *)(p + @@H3@@));
+}

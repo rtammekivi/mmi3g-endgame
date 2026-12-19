@@ -1766,7 +1766,7 @@ The pieces:
   which thread. It records when the count stands for 4 s (`threads at priority 11 got no CPU for <ms> ms`), when a
   trail write has not ended after 3 s (`a trail write in tid <t> has not ended after <ms> ms`) or when a thread
   stands in one working step for 5 s (`main thread stands in "end: feedrm_stop" for <ms> ms`; a step that waits
-  for the phone or the HMI does not count), and once 3 s after every session end (`3 s after a session end`), for
+  for the phone or the HMI does not count), and once 3 s after the end of every session that was announced to the HMI (`3 s after a session end`), for
   a hang outside the marked threads. A record reads every thread of every process from `/proc/<pid>/as`
   (`DCMD_PROC_TIDSTATUS`), again 1 s later, and goes to `aalog/stall.log` on the SD card (`/mnt/sdcard10t12`, then
   the second slot and the other partition types; `aalog` is made if missing; 2 MB, then one `stall.old`): opened,
@@ -2110,8 +2110,40 @@ Tags: 1 gyro, 2 wheel ticks (RIZ), 3 wheel direction, 4 steering angle, 5 extern
 14 gear position, 15 gyro temperature, 16 3D acceleration, 0xf0 time/date, 0xff protocol.
 
 `aad` (`src/aad/ch5.c`) takes tag 12 (reverse gear, byte 0 nonzero) for the gear sensor and logs tag 8's raw byte
-(`ch5: outside temperature raw 0x..`), whose scale is unknown: `ndr` itself ignores it and stores -80. Like
-`/dev/flexgps`, the channel is `ndr`'s while it runs; `aad` retries the open every 10 s.
+(`ch5: outside temperature raw 0x..`), whose scale is unknown: `ndr` itself ignores it and stores -80.
+
+Unlike `/dev/flexgps`, the channel takes several readers. `dev-ipc` (asm, K0257) gives each read open its own
+cursor into the channel's receive ring: its OCB allocator (0x8049f00) calls 0x8047f60, which takes a free 12-byte
+reader slot and starts it at the ring's write position; `io_read` (0x8049c60) returns the message at that cursor
+(0x8048160) and advances only that cursor (0x80481e0). No open is refused for a second client ("Client count
+changed (ch:%u, old:%u, new:%u)" is its trace). On the car `aad` logs `ch5: reading /dev/ipc/ioc/ch5` at every
+start with `ndr` running (all logs of 2026-12-16) and never an open or read error. It has not logged `ch5: reverse`
+or the temperature yet, so either this car's IOC does not send tags 8 and 12 (`ndr` runs with `-rev=wheel`, the
+direction from tag 3) or the second reader gets no data: not told apart yet.
+
+What `ndr` does with the gear and brake tags (data offsets after the 4-byte header):
+
+| Tag | Length | Layout | `ndr` |
+|---|---|---|---|
+| 3 wheel direction | 1-4 | one byte per wheel the subtag's bits 0-3 name; 2 = backwards | any wheel 2: reverse 1 to 0x200da; the bytes to 0x200e3-0x200e6 (`processRev`, 0x805d7e0) |
+| 6 brake light/ESP | 2 | byte 0, byte 1 (trace `BrESP <ts> <b0> <b1>`) | values 0x20395, 0x20396 (0x805d6a8) |
+| 7 traction/brake | 1 | four 2-bit fields: bits 0-1, 2-3, 4-5, 6-7 (trace `TrBrk`) | values 0x20398-0x2039b (`processTractionBrake`) |
+| 12 reverse gear | 1 | byte 0: reverse | 0x200da |
+| 14 gear position | 10 | byte 9: reverse; bytes 0-8 never read | 0x200da, the same value as tags 3 and 12 (`processGearPosition`; `CProcessCh5_hfs::processId14`) |
+
+`ndr` only wants the driving direction: tag 14 is one more source of the reverse flag, and nothing in it says which
+of bytes 0-8 holds P/R/N/D or what a manual gearbox sends. Tags 6 and 7 are decoded into values no code reads: the
+startup creates 0x20395-0x2039b on the root but does not add them to the Ch5 processor, whose `member(id)` then
+returns the error object, so only the trace line is left. Their field meanings (which bit is the brake light, whether
+any is a handbrake) are not in `ndr`, and the IOC firmware is not in the update package.
+
+`ndr` already exports values as files: `/etc/hfs.cfg` (`<id> <path> [type] [+][W]`) names root values, served under
+`/dev/ndr/name/<path>` and `/dev/ndr/id/<hex id>` (raw) and `/dev/ndr/debug/...` (hex text). A read blocks until the
+value changes (`hfsReadFile`, `CIDNode::notifyRead`) and `select` works (`hfsNotify`), with any number of opens. The
+stock file has `0x00021006 sensor/ReverseGear` (8 bytes: time ms, 0, 0, reverse, pad; fed by tags 3, 12 and 14) and
+the GPS values (`sensor/GPS/Latitude` ... `AllGps`), which `aad` could read with `ndr` holding `/dev/flexgps`. A
+line added to `hfs.cfg` exports any other root id (`CIDNode::openAttr` looks it up with `root->member(id)`), the
+dead-reckoning outputs included, with no change to `ndr`.
 
 Not used: the gyro is a raw ADC value whose bias `ndr` estimates with a Kalman filter; the accelerometer needs an ADC
 configuration (reference voltage, bits, sensitivity; `ndr` value 0x2064a) whose source is not found yet; wheel ticks
@@ -2132,7 +2164,7 @@ new session. Service discovery advertises driving status and night always, and l
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
-| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged, else drive (100); park is not distinguishable | (`aad`) |
+| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged, else drive (100); park not found (below) | (`aad`) |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
@@ -2145,7 +2177,31 @@ new session. Service discovery advertises driving status and night always, and l
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
   `velocity = %d`, the unit is not confirmed.
 
-Not available, so not sent: parking brake, fuel level and range, outside temperature (channel 5 has it, scale
+Park and parking brake (for Android Auto's parked apps: driving status 0, gear PARK 101 and, on some phone
+versions, parking brake sensor 7 true) have no known source:
+
+- HMI: no DSI interface carries a gear, selector lever or parking brake. `DSICarService` has attributes 1-25 (clamp
+  S/15/X/50, velocity, revolution, `MovingIsActive` 20, the velocity thresholds 16, 17, 21-25); `DSICarParkingSystem`
+  has the parking aid and rear camera state (`RVCInfo`: trailer, trunk, speed too high), `DSICarKombi` only the
+  shift-up indication setting, `CharismaCapabilities.automaticGear` only whether drive select can set the gearbox.
+  The stock TV/DVD lock is the speed threshold alone (`updateTVVelocityThreshold`), no handbrake.
+- `MMI3GApplication`: its only gear strings are the navigation's reverse flag (`CCISSotGpsMost::SLOT_ChangeRearGear:
+  gear = %d, movement = %d`) and `SPHCarService::ATST_movingIsActive`; nothing for park or a handbrake.
+- IOC channel 5: not on this car. `aad` logs each new tag and every change of tags 3, 6, 7 and 14 (`ch5: tag <n>
+  [first] <bytes>`). Car 2026-12-19 (card 1040, stationary, engine on): `aad`'s reader got tags 1, 2, 3, 15 and 16,
+  and nothing else while the selector went P/R/N/D and back and the parking brake was pulled and released: no tag 6,
+  7, 12 or 14 at all, matching `ndr -rev=wheel`.
+- Not checked: whether the gateway passes gear or parking brake to the MMI over MOST.
+- Left for later: a derived park (speed 0 for a few seconds) is a policy choice, since it also unlocks parked apps at
+  a red light.
+
+Delivery, once a signal is known: `aad`'s own channel 5 reader if it gets data (no other process involved); else an
+`hfs.cfg` line and a blocking read of `/dev/ndr/name/...`. The HMI control socket has nothing to forward here.
+Protocol side: advertise sensor types 7 and 8 in the sensor service, answer their start requests, then send
+`SensorEventIndication` field 7 `ParkingBrake { bool parking_brake = 1 }` and field 8 `Gear { gear = 1 }`
+(0 neutral, 1-10, 100 drive, 101 park, 102 reverse).
+
+Not available, so not sent: fuel level and range, outside temperature (channel 5 has it, scale
 unknown), odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
 `DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the

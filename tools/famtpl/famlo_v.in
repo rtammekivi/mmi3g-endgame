@@ -1,0 +1,14 @@
+//@family 082b5fb8
+//@head -fno-omit-frame-pointer
+int get@@A@@(int k, int l) __asm__("@@P0@@");
+extern const char dflt@@A@@[] __asm__("@@P1@@");
+extern char ctx@@A@@[] __asm__("@@P2@@");
+extern const char fmt@@A@@[] __asm__("@@P3@@");
+void trace@@A@@(void *ctx, const char *fmt, ...) __asm__("@@P4@@");
+void f@@A@@(const char *x) __asm__("FUN_@@A@@");
+void f@@A@@(const char *x)
+{
+    int r = get@@A@@(@@I5@@, @@I1@@);
+    if (r)
+        trace@@A@@(ctx@@A@@, fmt@@A@@, x ? x : dflt@@A@@, r);
+}
