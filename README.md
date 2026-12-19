@@ -35,8 +35,9 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
   the SD card until it is mounted, and a clean update leaves the summary by itself and restarts into the MMI
   (`FLASHING.md`).
 
-Stock features stay as they were, iPods and USB storage included. `ANDROID-AUTO.md` has the Android Auto details,
-`A2DP.md` the A2DP ones, `CLUSTER.md` what the cluster can show, `FLASHING.md` the update's.
+Stock features stay as they were, iPods and USB storage included. The research notes are in `research/`:
+`ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio, `CLUSTER.md` for what the cluster can show.
+`FLASHING.md` has the update's details.
 
 ## Install
 

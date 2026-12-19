@@ -8,7 +8,7 @@ The logs live in RAM on the MMI and a restart wipes them, so fetch them before r
 | `/fs/tmpfs/a2dp_dbg.txt` | PSS A2DP and AVRCP trace: connects, track changes, positions, media info fetches |
 | `/fs/tmpfs/iom_dbg.txt` | io-media trace: Bluetooth reads, decoder, flushes and latency |
 | `/tmp/psslog_0*.log` | The Bluetooth stack's own log (holds phonebook entries: keep it out of commits) |
-| `/tmp/adblink.log` | adblink's USB and session log; copied line by line to `aalog/adblink.log` on a writable SD card (`ANDROID-AUTO.md`, adblink's log on the card) |
+| `/tmp/adblink.log` | adblink's USB and session log; copied line by line to `aalog/adblink.log` on a writable SD card (`research/ANDROID-AUTO.md`, adblink's log on the card) |
 
 Three of them are off unless a switch file exists; each is read once when its process starts, so create the file
 and restart the unit:
@@ -175,7 +175,7 @@ its side open until adblink closes the stream (no `nc -N`: socat turns a half-cl
   is not lost. An attach is tried 3 times per insert, and CNXN is resent when the phone is silent for 5 s.
 - Interface: adblink holds the adb interface only. When io-usb reported the device as another interface (`devno <n>
   was reported as interface <n> class ..., attaching its adb interface <n> instead`), it detaches and attaches again
-  as the adb interface, so another driver can attach the rest of the phone (`ANDROID-AUTO.md`, route 2).
+  as the adb interface, so another driver can attach the rest of the phone (`research/ANDROID-AUTO.md`, route 2).
 - `-a`: before the adb session adblink switches a phone to accessory mode (AOA requests 51, 52, 53 with the strings
   in `src/adblink/aoa.h`, which `aad` shares). The phone leaves and comes back as `18d1:2d01`; adblink then logs in
   on its adb interface. A phone that does not answer request 51, or is still there 5 s after request 53, gets the
@@ -190,7 +190,7 @@ its side open until adblink closes the stream (no `nc -N`: socat turns a half-cl
   `pthread_*_destroy`; an init on such an address returns `EBUSY` and leaves a zeroed object whose
   `pthread_cond_wait` returns at once without releasing the lock. `adb_new` fails when an init fails and keeps
   that memory, and `adb_free` keeps the state when a destroy fails, so `calloc` never hands such an address to
-  the next session. Symptom and evidence: `ANDROID-AUTO.md`, the card 1040 unplug freeze.
+  the next session. Symptom and evidence: `research/ANDROID-AUTO.md`, the card 1040 unplug freeze.
 
 ### The key adblink logs in with
 

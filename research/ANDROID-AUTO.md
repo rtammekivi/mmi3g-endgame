@@ -2085,7 +2085,7 @@ The pieces:
   does for Bluetooth, and `MediaController.updateSlotInfo` turns a list of empty slots into the row with state 0,
   which the list widget draws grey with its no-device text and which cannot be chosen (the AMI row without a device
   is the same row, added by `updateSlotInfo` itself). The Bluetooth row is that row too while no phone has media
-  audio connected: its slot follows the A2DP link (A2DP.md, Source). The mediastore going is an edge
+  audio connected: its slot follows the A2DP link (`A2DP.md`, Source). The mediastore going is an edge
   (`SourceController.filled`), so list updates while source 12 waits without media do nothing. `AudioStreamContent`
   treats it as
   a player like Bluetooth (title, artist, album, progress, skip keys, volume lock) without the A2DP link state, and
