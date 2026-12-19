@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9SAuxStateC1Ev=0x091446e2 _ZN9SAuxStateD1Ev=0x09144734 _ZN11SClimaStateC1Ev=0x0914442c _ZN11SClimaStateD1Ev=0x09144484 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11SLightStateC1Ev=0x091444fc _ZN11SLightStateD1Ev=0x09144532 _ZN9SAuxStateC1Ev=0x091446e2 _ZN9SAuxStateD1Ev=0x09144734 _ZN11SClimaStateC1Ev=0x0914442c _ZN11SClimaStateD1Ev=0x09144484 */
 #include "CHBTrace.h"
 
 struct SModeOwner {
@@ -1157,4 +1157,52 @@ void sendRearRange(SRearClimaOwner *self, SClimaState *st, int fahrenheit)
     }
     trace.info(sRearRange, st->unit ? sRearUnitF : sRearUnitC, (double)st->min, (double)st->max, st->steps);
     self->sink->vt[10](self->sink, *st);
+}
+
+class SLightState {
+public:
+    SLightState();
+    ~SLightState();
+    int level;
+    int active;
+    int mode;
+};
+
+struct SLightResetSink {
+    union {
+        void (**vt)(SLightResetSink *, int);
+        void (**vtRef)(SLightResetSink *, const int &);
+        void (**vtState)(SLightResetSink *, const SLightState &);
+    };
+};
+
+struct SLightResetOwner {
+    int pad[4];
+    SLightResetSink *sink;
+};
+
+void resetLightSink(SLightResetOwner *self) __asm__("FUN_0884b0a8");
+
+void resetLightSink(SLightResetOwner *self)
+{
+    if (self->sink) {
+        int off = 0;
+        self->sink->vt[8](self->sink, 0);
+        self->sink->vt[9](self->sink, 0);
+        self->sink->vtRef[13](self->sink, 0);
+        self->sink->vtRef[14](self->sink, 0);
+        SLightState st;
+        st.level = off;
+        st.active = !off;
+        st.mode = off;
+        self->sink->vtState[17](self->sink, st);
+        st.level = off;
+        st.active = !off;
+        st.mode = off;
+        self->sink->vtState[18](self->sink, st);
+        self->sink->vt[37](self->sink, 0);
+        self->sink->vt[38](self->sink, 0);
+        self->sink->vt[41](self->sink, 0);
+        self->sink->vt[42](self->sink, 0);
+    }
 }

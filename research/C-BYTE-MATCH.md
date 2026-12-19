@@ -519,6 +519,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r1,@(r0,r3)`, ours `mov.w #184,r0; @(r0,r9)`): the payload is a real member struct (`msg->m_data`) and every field
   is stored through its inline setters taking `const T &` (`msg->m_data.setC(c)`). A cast accessor to the payload
   (`*(Data *)((char *)msg + 56)`) or direct member stores fold the two offsets.
+  Reads work the same way: a router whose cases pass `@(12,r3)` with `r3 = msg + 20` reads `b.arg` through
+  `const Body &b = msg->body` while switching on `msg->body.id` directly; switching on `b.id` moves the registers
+  (MMI3GApplication `0x08856a80`).
 - **`new T[n]` in a constructor's member initializer list with `-fcheck-new`**: `bt` (not `bt.s`) skipping the array
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
@@ -977,6 +980,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (MemBlock *)c;`, MemMgr_GC). An offset added to a pointer that cse knows as `base + k` (`blk = bp->base` after
   `bp->base = bp + 16`) folds into `bp + (k + 12)`; `c = (char *)blk; c += 12; *ref = c;` keeps the `add #12` on
   the pointer's own register (MemMgr_Malloc).
+- **Far fields loaded through `@(r0,rB)` with the index stepped by `add #16,r0`/`add #-4,r0`**, where ours adds
+  `#124` to the base and uses displacements: each field is read through an inline accessor returning a `const int &`
+  (`int v = b->valueRef();`). A `const long long &` accessor gives the firmware's `add rB,r1; mov.l @r1; mov.l
+  @(4,r1)` (car `0885cae4`).
 - **A far field stored through `@(r0,rB)` and its address recomputed in every later arm**, where ours forms
   `rB + 0x2ad` once and reuses it: the store sits in each arm of the test that guards it, `if (o->f2a4 == 2)
   o->f2ad = 2; else if (o->f2a4 == 3) o->f2ad = 3; else goto out;`. The join after the arms starts a new cse block,
