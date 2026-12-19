@@ -4981,6 +4981,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A field address CSE'd onto an earlier base**: when a later `self + K` load reuses the `add #64` base of an
   earlier store (`@(44,r10)` and an extra callee-saved register) and the firmware recomputes `add #K; mov.l @r1`,
   launder the pointer: `int *p = (int *)(self + K); __asm__ volatile ("" : "+r"(p)); ... *p`.
+- **A narrow parameter spilled to the frame** (`mov.w r6,@r14` before the first call, `mov.w @r14,r1` reloaded
+  for a store after it) is passed by `const short &` to an inline setter, which makes it addressable; a plain
+  `short` store keeps it in a callee-saved register.
+- **`__movstrSI12_i4` keeps r4-r7**: a message pointer held in `r7` across the 12-byte struct copy is GCC's own
+  choice. A later `add #K,r4` on the copy's destination, or `r7 = m + 56` set before the copy, is a local base
+  (`char *d = m + 56; *(S12 *)d = *b; set(d + K, c);`); `m + 56 + K` recomputes from `m`.
+- **A small class returned through `r2`**: an 8-byte struct comes back in `r0`/`r1`; a declared destructor makes it
+  non-POD and returned through the hidden `r2` pointer (`T f(char *p) { return T(p + 4, 1); }`).
 - **`delete[]` of elements with a virtual destructor** calls vtable slot 0 on each element from the end
   (`mov.l @r8,r1; mov.l @r1,r1; jsr @r1`) before `operator delete[](p - 4)`; a CHBList destructor is
   `~L() { delete[] data; data = 0; }` with the default member's destructor after it.

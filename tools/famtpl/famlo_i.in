@@ -1,0 +1,22 @@
+//@family 081d0924
+//@head -fno-omit-frame-pointer
+//@syms __movstrSI12_i4=0x0804d180
+//@shared-begin
+struct S12 {
+    int a, b, c;
+};
+inline void put(short *d, const short &s)
+{
+    *d = s;
+}
+//@shared-end
+char *mk@@A@@(void *a, int k) __asm__("@@P0@@");
+void send@@A@@(void *a, char *m) __asm__("@@P2@@");
+void f@@A@@(void *a, const S12 *b, short c) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, const S12 *b, short c)
+{
+    char *m = mk@@A@@(a, @@I3@@);
+    *(S12 *)(m + @@I17@@) = *b;
+    put((short *)(m + @@I20@@), c);
+    send@@A@@(a, m);
+}
