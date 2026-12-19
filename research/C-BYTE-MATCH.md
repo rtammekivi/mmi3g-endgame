@@ -1008,6 +1008,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   climate capabilities).
 - **`a && b` stored as 0/1**: `mov #0,r2` in the first test's `bf.s` slot and `mov #1,r2` after the second is plain
   `x = (v & m) == m && (w & m) == m;`; the same with `? 1 : 0` sets 0 at the join instead.
+- **A `pos == -1` result kept across two `pos == -1 || pos == N` blocks** (`movt r12` in one test, `or r1,r12` in
+  the next) where the original recomputes `cmp/eq #-1` and has a register to spare: cse's skip-blocks path jumped over
+  a straight-line body. A branch in that body at cse time stops it, even one combine folds away later:
+  `int off = (propByte(p) & 1) ? 1 : 0;` compiles to the same `and #1` (car processStatusLDW). The freed register
+  can decide which long-lived pointer gets spilled.
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.

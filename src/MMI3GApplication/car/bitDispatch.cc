@@ -288,6 +288,174 @@ void processStatusAWV(SAwvOwner *self, int pos, int error)
     }
 }
 
+struct SSwaState {
+    int brightness;
+    int warningTime;
+    int frequency;
+    int system;
+};
+
+class SSwaSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void setSystemOff(const int &off);
+    virtual void setWarningTime(const int &v);
+    virtual void setBrightness(const int &v);
+    virtual void setFrequency(const int &v);
+
+    char pad[0x90 - 4];
+    SSwaState state;
+    int systemState;
+    int warningTimeState;
+    int brightnessState;
+    int frequencyState;
+
+    const int &systemRef() const { return systemState; }
+    const int &warningTimeRef() const { return warningTimeState; }
+    const int &brightnessRef() const { return brightnessState; }
+    const int &frequencyRef() const { return frequencyState; }
+};
+
+struct SSwaOwner {
+    int pad[4];
+    SSwaSink *sink;
+    int pad1;
+    int handle;
+    int pad2[2];
+    int received;
+    char pad3[61 - 40];
+    unsigned char which;
+};
+
+extern const CHBTraceInfo traceSwa __asm__("d_09cfe20c");
+extern const char sSwaRecord[] __asm__("s_096703b0");
+extern const char sSwaOpState[] __asm__("s_096703e0");
+extern const char sSwaBrightness[] __asm__("s_09670400");
+extern const char sSwaWarningTime[] __asm__("s_09670424");
+extern const char sSwaFrequency[] __asm__("s_09670448");
+extern const char sSwaSystem[] __asm__("s_0967046c");
+extern const char sSwaError[] __asm__("s_0967048c");
+char *resolveSwa(int handle) __asm__("FUN_091e46c8");
+unsigned char lookupSwa(SSwaOwner *self, const unsigned char *which, unsigned char e) __asm__("FUN_08859338");
+int dispatchSwa(SSwaOwner *self, const unsigned char *which, unsigned int idx, const SBits *bits, int e) __asm__("FUN_08859858");
+void notifySwa(SSwaSink *sink, unsigned int id) __asm__("FUN_091512f0");
+const char *swaStateName(int v) __asm__("FUN_0885c364");
+const char *swaSystemName(int v) __asm__("FUN_0885c3a8");
+const char *swaBrightnessName(int v) __asm__("FUN_0885c56c");
+const char *swaWarningTimeName(int v) __asm__("FUN_0885c5c8");
+const char *swaFrequencyName(int v) __asm__("FUN_0885c60c");
+void processStatusSWA(SSwaOwner *self, int pos, int error) __asm__("FUN_08859bb4");
+
+static inline int isSwaPos(int pos, int which)
+{
+    return pos == -1 || pos == which;
+}
+
+static inline int isSwaStatePos(int pos)
+{
+    return (unsigned int)(pos + 1) <= 2 || pos == 5 || pos == 7;
+}
+
+void processStatusSWA(SSwaOwner *self, int pos, int error)
+{
+    CHBTrace trace(&traceSwa);
+    if (error == 0) {
+        char *obj = resolveSwa(self->handle);
+        trace.info(sSwaRecord, pos);
+        int one = 1;
+        self->received = one;
+        if (self->sink) {
+            if (isSwaStatePos(pos)) {
+                SSwaState *st = &self->sink->state;
+                unsigned char c = propByte(obj + 0x1f0);
+                lookupSwa(self, &self->which, c);
+                const SBits *bits = awvBits(obj + 0x1ac);
+                unsigned char e = propByte(obj + 0x1f0);
+                st->system = dispatchSwa(self, &self->which, 27, bits, e);
+                const SBits *bits2 = awvBits(obj + 0x1ac);
+                unsigned char e2 = propByte(obj + 0x1f0);
+                st->brightness = dispatchSwa(self, &self->which, 25, bits2, e2);
+                if ((propByte(obj + 0x250) & 1) && st->brightness)
+                    st->brightness = one;
+                const SBits *bits3 = awvBits(obj + 0x1ac);
+                unsigned char e3 = propByte(obj + 0x1f0);
+                st->warningTime = dispatchSwa(self, &self->which, 26, bits3, e3);
+                if ((propByte(obj + 0x280) & 1) && st->warningTime)
+                    st->warningTime = 1;
+                const SBits *bits4 = awvBits(obj + 0x1ac);
+                unsigned char e4 = propByte(obj + 0x1f0);
+                st->frequency = dispatchSwa(self, &self->which, 24, bits4, e4);
+                notifySwa(self->sink, 0xc0000008);
+                trace.info(sSwaOpState, (unsigned char)propByte(obj + 0x1f0));
+                trace.info(sSwaBrightness, swaStateName(st->brightness));
+                trace.info(sSwaWarningTime, swaStateName(st->warningTime));
+                trace.info(sSwaFrequency, swaStateName(st->frequency));
+                trace.info(sSwaSystem, swaStateName(st->system));
+            }
+            if (isSwaPos(pos, 2)) {
+                int off = (unsigned char)propByte(obj + 0x208) == 0;
+                self->sink->setSystemOff(off);
+                trace.info(sSwaSystem, swaSystemName(self->sink->systemRef()));
+            }
+            if (isSwaPos(pos, 3)) {
+                switch (propByte(obj + 0x220)) {
+                case 0:
+                    self->sink->setFrequency(0);
+                    break;
+                case 1:
+                    self->sink->setFrequency(1);
+                    break;
+                }
+                trace.info(sSwaFrequency, swaFrequencyName(self->sink->frequencyRef()));
+            }
+            if (isSwaPos(pos, 4)) {
+                switch (propByte(obj + 0x238)) {
+                case 0:
+                    self->sink->setBrightness(0);
+                    break;
+                case 1:
+                    self->sink->setBrightness(1);
+                    break;
+                case 2:
+                    self->sink->setBrightness(2);
+                    break;
+                case 3:
+                    self->sink->setBrightness(3);
+                    break;
+                case 4:
+                    self->sink->setBrightness(4);
+                    break;
+                }
+                trace.info(sSwaBrightness, swaBrightnessName(self->sink->brightnessRef()));
+            }
+            if (isSwaPos(pos, 6)) {
+                switch (propByte(obj + 0x268)) {
+                case 0:
+                    self->sink->setWarningTime(0);
+                    break;
+                case 1:
+                    self->sink->setWarningTime(1);
+                    break;
+                case 2:
+                    self->sink->setWarningTime(2);
+                    break;
+                }
+                trace.info(sSwaWarningTime, swaWarningTimeName(self->sink->warningTimeRef()));
+            }
+        }
+    } else {
+        trace.warning(sSwaError, pos);
+    }
+}
+
 struct SAccCaps {
     int gong;
     int timeGap;
@@ -443,5 +611,230 @@ void processStatusACC(SAccOwner *self, int pos, int error)
         }
     } else {
         trace.warning(sAccRecordError, pos);
+    }
+}
+
+struct SLdwState {
+    int system;
+    int warningTime;
+    int steeringVibration;
+    int hcaSteeringVibration;
+    int hcaIntervention;
+    int mode;
+};
+
+class SLdwSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void setWarningTime(const int &v);
+    virtual void setSteeringVibration(const int &v);
+    virtual void setSystemOff(const int &v);
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void setHcaSteeringVibration(int v);
+    virtual void setHcaWarningTime(const int &v);
+
+    char pad[0x6c - 4];
+    SLdwState state;
+    int warningTimeState;
+    int steeringVibrationState;
+    int systemState;
+
+    const int &warningTimeRef() const { return warningTimeState; }
+    const int &steeringVibrationRef() const { return steeringVibrationState; }
+    const int &systemRef() const { return systemState; }
+};
+
+struct SLdwOwner {
+    int pad[4];
+    SLdwSink *sink;
+    int pad1;
+    int handle;
+    int pad2;
+    int received;
+    int pad3[4];
+    unsigned char setup;
+};
+
+extern const CHBTraceInfo traceLdw __asm__("d_09cfe218");
+extern const char sLdwRecord[] __asm__("s_096706bc");
+extern const char sLdwControlCode[] __asm__("s_096706ec");
+extern const char sLdwSetup[] __asm__("s_0967071c");
+extern const char sLdwStrength[] __asm__("s_09670744");
+extern const char sLdwStrengthDisable[] __asm__("s_09670770");
+extern const char sLdwSensity[] __asm__("s_096707a4");
+extern const char sLdwSensityDisable[] __asm__("s_096707d0");
+extern const char sLdwMajor[] __asm__("s_09670800");
+extern const char sLdwSetupValue[] __asm__("s_09670828");
+extern const char sLdwSetupInvalid[] __asm__("s_09670834");
+extern const char sLdwControlCodeValue[] __asm__("s_0967087c");
+extern const char sLdwSystem[] __asm__("s_0967088c");
+extern const char sLdwStrengthValue[] __asm__("s_096708ac");
+extern const char sLdwSteeringVibration[] __asm__("s_096708bc");
+extern const char sLdwSensityValue[] __asm__("s_096708ec");
+extern const char sLdwWarningTime[] __asm__("s_096708f8");
+extern const char sLdwHcaSteeringVibration[] __asm__("s_0967091c");
+extern const char sLdwHcaIntervention[] __asm__("s_09670948");
+extern const char sLdwError[] __asm__("s_0967097c");
+char *resolveLdw(int handle) __asm__("FUN_091e4698");
+int ldwSetupChanged(SLdwOwner *self) __asm__("FUN_0885a420");
+void ldwSetupDone(SLdwOwner *self) __asm__("FUN_08859324");
+int ldwIsHca(SLdwOwner *self) __asm__("FUN_0885a468");
+int ldwIsLdw(SLdwOwner *self) __asm__("FUN_0885a4b8");
+void ldwCheckKey(SLdwOwner *self, int idx, const SBits *bits, const unsigned char *setup, int *out, int both) __asm__("FUN_0885a5c8");
+void notifyLdw(SLdwSink *sink, unsigned int id) __asm__("FUN_091512f0");
+const char *ldwStateName(int v) __asm__("FUN_0885c364");
+const char *ldwSystemName(int v) __asm__("FUN_0885c3a8");
+const char *ldwWarningTimeName(int v) __asm__("FUN_0885c4e4");
+const char *ldwVibrationName(int v) __asm__("FUN_0885c528");
+void processStatusLDW(SLdwOwner *self, int pos, int error) __asm__("FUN_0885a7d4");
+
+static inline int isLdwPos(int pos, int which)
+{
+    return pos == -1 || pos == which;
+}
+
+static inline int isLdwStatePos(int pos)
+{
+    return (unsigned int)(pos + 1) <= 2 || pos == 3 || pos == 5 || pos == 2 || pos == 4 || pos == 6 || pos == 12;
+}
+
+void processStatusLDW(SLdwOwner *self, int pos, int error)
+{
+    CHBTrace trace(&traceLdw);
+    if (error == 0) {
+        char *obj = resolveLdw(self->handle);
+        const SBits *bits = awvBits(obj + 0x1ac);
+        unsigned char setup = propByte(obj + 0x1f0);
+        trace.info(sLdwRecord, pos);
+        trace.info(sLdwControlCode, (unsigned char)propByte(obj + 0x268));
+        trace.info(sLdwSetup, (unsigned char)propByte(obj + 0x2f8));
+        trace.info(sLdwStrength, propByte(obj + 0x208));
+        trace.info(sLdwStrengthDisable, (unsigned char)propByte(obj + 0x220));
+        trace.info(sLdwSensity, propByte(obj + 0x238));
+        trace.info(sLdwSensityDisable, (unsigned char)propByte(obj + 0x250));
+        trace.info(sLdwSetup, (unsigned char)propByte(obj + 0x2f8));
+        trace.info(sLdwMajor, (unsigned char)propByte(obj + 0x2e0));
+        self->received = 1;
+        if (isLdwPos(pos, 10)) {
+            if (ldwSetupChanged(self)) {
+                self->setup = 0;
+                ldwSetupDone(self);
+            }
+        }
+        if (isLdwPos(pos, 12)) {
+            trace.info(sLdwSetupValue, (unsigned char)propByte(obj + 0x2f8));
+            self->setup = propByte(obj + 0x2f8);
+            if ((self->setup & 3) == 3 || self->setup == 0) {
+                trace.info(sLdwSetupInvalid);
+                self->setup = 1;
+            }
+            ldwSetupDone(self);
+        }
+        if (isLdwPos(pos, 6)) {
+            trace.info(sLdwControlCodeValue, (unsigned char)propByte(obj + 0x268));
+            int off = (propByte(obj + 0x268) & 1) ? 1 : 0;
+            self->sink->setSystemOff(off);
+            trace.info(sLdwSystem, ldwSystemName(self->sink->systemRef()));
+        }
+        if (isLdwPos(pos, 2)) {
+            trace.info(sLdwStrengthValue, propByte(obj + 0x208));
+            if (!ldwIsHca(self)) {
+                switch (propByte(obj + 0x208)) {
+                case 0:
+                    self->sink->setSteeringVibration(0);
+                    break;
+                case 1:
+                    self->sink->setSteeringVibration(1);
+                    break;
+                case 2:
+                    self->sink->setSteeringVibration(2);
+                    break;
+                }
+                trace.info(sLdwSteeringVibration, ldwVibrationName(self->sink->steeringVibrationRef()));
+            }
+            if (ldwIsHca(self)) {
+                if (propByte(obj + 0x208) == 0)
+                    self->sink->setHcaSteeringVibration(0);
+                if (propByte(obj + 0x208) == 1 || propByte(obj + 0x208) == 2)
+                    self->sink->setHcaSteeringVibration(1);
+            }
+        }
+        if (isLdwPos(pos, 4)) {
+            trace.info(sLdwSensityValue, propByte(obj + 0x238));
+            if (!ldwIsHca(self)) {
+                switch (propByte(obj + 0x238)) {
+                case 0:
+                    self->sink->setWarningTime(0);
+                    break;
+                case 1:
+                    self->sink->setWarningTime(1);
+                    break;
+                case 2:
+                    self->sink->setWarningTime(2);
+                    break;
+                }
+                trace.info(sLdwWarningTime, ldwWarningTimeName(self->sink->warningTimeRef()));
+            }
+            if (ldwIsHca(self)) {
+                if (propByte(obj + 0x238) == 0)
+                    self->sink->setHcaWarningTime(0);
+                else
+                    self->sink->setHcaWarningTime(1);
+            }
+            trace.info(sLdwWarningTime, ldwWarningTimeName(self->sink->warningTimeRef()));
+        }
+        if (self->sink && isLdwStatePos(pos)) {
+            SLdwState *st = &self->sink->state;
+            ldwCheckKey(self, 21, bits, &setup, &st->system, 1);
+            st->mode = 0;
+            if (int ldw = ldwIsLdw(self)) {
+                {
+                    int both = (unsigned char)propByte(obj + 0x220) == 0;
+                    ldwCheckKey(self, 24, bits, &setup, &st->steeringVibration, both);
+                }
+                {
+                    int both = (unsigned char)propByte(obj + 0x250) == 0;
+                    ldwCheckKey(self, 25, bits, &setup, &st->warningTime, both);
+                }
+                st->mode = 1;
+                st->hcaSteeringVibration = 0;
+                st->hcaIntervention = 0;
+            } else if (ldwIsHca(self)) {
+                {
+                    int both = (unsigned char)propByte(obj + 0x220) == 0;
+                    ldwCheckKey(self, 26, bits, &setup, &st->hcaSteeringVibration, both);
+                }
+                {
+                    int both = (unsigned char)propByte(obj + 0x250) == 0;
+                    ldwCheckKey(self, 25, bits, &setup, &st->hcaIntervention, both);
+                }
+                st->steeringVibration = ldw;
+                st->mode = 2;
+                st->warningTime = ldw;
+            }
+            notifyLdw(self->sink, 0xc0000009);
+            trace.info(sLdwSystem, ldwStateName(st->system));
+            trace.info(sLdwWarningTime, ldwStateName(st->warningTime));
+            trace.info(sLdwSteeringVibration, ldwStateName(st->steeringVibration));
+            trace.info(sLdwHcaSteeringVibration, ldwStateName(st->hcaSteeringVibration));
+            trace.info(sLdwHcaIntervention, ldwStateName(st->hcaIntervention));
+        }
+    } else {
+        trace.warning(sLdwError, pos);
     }
 }
