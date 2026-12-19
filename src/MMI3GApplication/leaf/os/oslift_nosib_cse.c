@@ -557,3 +557,41 @@ int f_09383088(void)
 L2:
     return t3;
 }
+
+int f_08e7ffc2(int a0, int a1) __asm__("FUN_08e7ffc2");
+int f_08e7ffc2(int a0, int a1)
+{
+    int t1, t2, t4, t5;
+    t5 = 0;
+    if ((a1 == 0))
+        goto L4;
+    t1 = ((unsigned char)F(a1, 0, char) - 97);
+    t2 = (unsigned char)F(a1, 0, char);
+    t4 = t2;
+    if (((unsigned)(unsigned char)t1 > (unsigned)25))
+        goto L3;
+    t4 = (32 ^ t2);
+L3:
+    t5 = (unsigned char)t4;
+L4:
+    return t5;
+}
+
+int f_08e7ff96(int a0, int a1) __asm__("FUN_08e7ff96");
+int f_08e7ff96(int a0, int a1)
+{
+    int t1, t2, t4, t5;
+    t5 = 0;
+    if ((a1 == 0))
+        goto L4;
+    t1 = ((unsigned char)F(a1, 0, char) - 65);
+    t2 = (unsigned char)F(a1, 0, char);
+    t4 = t2;
+    if (((unsigned)(unsigned char)t1 > (unsigned)25))
+        goto L3;
+    t4 = (32 | t2);
+L3:
+    t5 = (unsigned char)t4;
+L4:
+    return t5;
+}

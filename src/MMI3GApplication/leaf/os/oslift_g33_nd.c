@@ -488,3 +488,45 @@ int f_08c4c2dc(int a0, int a1, int a2)
 L2:
     return t2;
 }
+
+int f_08b298b0(int a0, int a1) __asm__("FUN_08b298b0");
+int f_08b298b0(int a0, int a1)
+{
+    int t1;
+    if (!(((F(a0, 28, int) ^ 1) & 1) == 0)) {
+        t1 = 1;
+        goto L4;
+    }
+    if ((a1 == 0))
+        goto L3;
+    if (!((((unsigned)F(a1, 8, int) >> 13) & 1) == 0)) {
+        t1 = 1;
+        goto L4;
+    }
+L3:
+    t1 = 0;
+L4:
+    return t1;
+}
+
+int f_08a5a140(void *a0, void *a1, void *a2) __asm__("FUN_08a5a140");
+int f_08a5a140(void *a0, void *a1, void *a2)
+{
+    int t1;
+    if ((a1 == 0))
+        goto L3;
+    if (!(a2 == 0)) {
+        t1 = 1128;
+        goto L5;
+    }
+    t1 = 1120;
+    goto L5;
+L3:
+    if (!(a2 == 0)) {
+        t1 = 1124;
+        goto L5;
+    }
+    t1 = 1116;
+L5:
+    return F((a0 + t1), 0, int);
+}
