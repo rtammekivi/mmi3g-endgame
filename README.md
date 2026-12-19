@@ -29,14 +29,8 @@ The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice 
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
 `CLUSTER.md` for what the cluster can show.
 
-## Install
+## Docs
 
-See [`INSTALL.md`](INSTALL.md).
-
-## Build
-
-See [`BUILD.md`](BUILD.md).
-
-## Debugging
-
-Something off? `DEBUGGING.md` has the logs on the MMI and the shell on the car through the phone.
+- [`INSTALL.md`](INSTALL.md): installing a release
+- [`BUILD.md`](BUILD.md): building a card
+- [`DEBUGGING.md`](DEBUGGING.md): logs on the MMI and a shell on the car through the phone
