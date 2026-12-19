@@ -983,7 +983,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Far fields loaded through `@(r0,rB)` with the index stepped by `add #16,r0`/`add #-4,r0`**, where ours adds
   `#124` to the base and uses displacements: each field is read through an inline accessor returning a `const int &`
   (`int v = b->valueRef();`). A `const long long &` accessor gives the firmware's `add rB,r1; mov.l @r1; mov.l
-  @(4,r1)` (car `0885cae4`).
+  @(4,r1)` (car `0885cae4`). The same accessor keeps `f == 3 || f == 2` as two `cmp/eq` tests with a reload, where a
+  plain field (or a `switch`) folds into `add #-2; cmp/hi` (car `0886c6a8`).
 - **A far field stored through `@(r0,rB)` and its address recomputed in every later arm**, where ours forms
   `rB + 0x2ad` once and reuses it: the store sits in each arm of the test that guards it, `if (o->f2a4 == 2)
   o->f2ad = 2; else if (o->f2a4 == 3) o->f2ad = 3; else goto out;`. The join after the arms starts a new cse block,
