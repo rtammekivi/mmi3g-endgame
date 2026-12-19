@@ -49437,3 +49437,155 @@ void f_09381dd4(void *a0)
     F(a0, 32, int) = 0;
     F(a0, 36, int) = 0;
 }
+
+int f_082814ec(void *a0, int a1) __asm__("FUN_082814ec");
+int f_082814ec(void *a0, int a1)
+{
+    return (unsigned short)({ unsigned short __r; __asm__("swap.b %0, %0;" : "=r"(__r) : "0"(F((F(a0, 4, int) + (a1 * 6)), 0, short))); __r; });
+}
+
+int f_08285cd8(void *a0, int a1) __asm__("FUN_08285cd8");
+int f_08285cd8(void *a0, int a1)
+{
+    return (unsigned short)({ unsigned short __r; __asm__("swap.b %0, %0;" : "=r"(__r) : "0"(F((F(a0, 4, int) + (a1 * 6)), 0, short))); __r; });
+}
+
+void f_089f0a52(void *a0, void *a1, void *a2, int a3) __asm__("FUN_089f0a52");
+void f_089f0a52(void *a0, void *a1, void *a2, int a3)
+{
+    int t2;
+    t2 = ((unsigned short)a3 * (unsigned short)a2);
+    F(a0, 0, short) = ((unsigned)((unsigned short)a3 * (unsigned short)a2) >> 16);
+    F(a1, 0, short) = t2;
+}
+
+int f_08f05114(void *a0, int a1) __asm__("FUN_08f05114");
+int f_08f05114(void *a0, int a1)
+{
+    int t1, t3;
+    if (((unsigned)(unsigned short)(a1 - 1) > (unsigned)7)) {
+        t3 = 0;
+        goto L2;
+    }
+    t1 = ((((unsigned short)a1 * (unsigned short)3796) + a0) - 3796);
+    t3 = t1;
+L2:
+    return t3;
+}
+
+int f_08f221dc(void *a0, int a1) __asm__("FUN_08f221dc");
+int f_08f221dc(void *a0, int a1)
+{
+    int t1, t3;
+    if (((unsigned)a1 > (unsigned)29)) {
+        t3 = (a0 + 16);
+        goto L2;
+    }
+    t1 = ((((unsigned short)a1 * (unsigned short)124) + a0) + 16);
+    t3 = t1;
+L2:
+    return t3;
+}
+
+int f_08f221fe(void *a0, int a1) __asm__("FUN_08f221fe");
+int f_08f221fe(void *a0, int a1)
+{
+    int t1, t3;
+    if (((unsigned)a1 > (unsigned)29)) {
+        t3 = 136;
+        goto L2;
+    }
+    t1 = (((unsigned short)a1 * (unsigned short)124) + 136);
+    t3 = t1;
+L2:
+    return F((a0 + t3), 0, int);
+}
+
+int f_08f30428(void *a0, int a1) __asm__("FUN_08f30428");
+int f_08f30428(void *a0, int a1)
+{
+    int t2, t4;
+    if (((unsigned)a1 >= (unsigned)F(a0, 8, int))) {
+        t4 = 0;
+        goto L2;
+    }
+    t2 = (F(a0, 0, int) + ((unsigned short)a1 * (unsigned short)24));
+    t4 = t2;
+L2:
+    return t4;
+}
+
+int f_08f3e888(void *a0, void *a1, void *a2, void *a3, void *a4) __asm__("FUN_08f3e888");
+int f_08f3e888(void *a0, void *a1, void *a2, void *a3, void *a4)
+{
+    int t1, t4;
+    t1 = F(a0, 0, int);
+    if (!(F(a0, 0, int) == 0))
+        goto L2;
+    F(a1, 0, int) = t1;
+    F(a2, 0, int) = t1;
+    F(a3, 0, int) = t1;
+    F(a4, 0, int) = t1;
+    t4 = 0;
+    goto L3;
+L2:
+    F(a1, 0, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(t1, 36, int))); __r; });
+    F(a2, 0, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(F(a0, 0, int), 40, int))); __r; });
+    F(a3, 0, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(F(a0, 0, int), 44, int))); __r; });
+    F(a4, 0, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(F(a0, 0, int), 48, int))); __r; });
+    t4 = 1;
+L3:
+    return t4;
+}
+
+void f_08f3e8da(void *a0) __asm__("FUN_08f3e8da");
+void f_08f3e8da(void *a0)
+{
+    int t1;
+    t1 = F(a0, 0, int);
+    F(a0, 32, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(F(a0, 0, int), 56, int))); __r; });
+    F(a0, 36, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(t1, 60, int))); __r; });
+    F(a0, 40, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(t1, 64, int))); __r; });
+    F(a0, 44, int) = ({ unsigned __r; __asm__("swap.b %0, %0;" "swap.w %0, %0;" "swap.b %0, %0;" : "=r"(__r) : "0"(F(t1, 68, int))); __r; });
+}
+
+void f_0821c50c(void *a0, int a1) __asm__("FUN_0821c50c");
+void f_0821c50c(void *a0, int a1)
+{
+    if (!(a1 >= 0))
+        goto L2;
+    F(a0, 41304, int) = a1;
+    goto L3;
+L2:
+    F(a0, 41304, int) = 0;
+L3:
+    ;
+}
+
+void f_0821fb84(void *a0, int a1) __asm__("FUN_0821fb84");
+void f_0821fb84(void *a0, int a1)
+{
+    if (!(a1 >= 0))
+        goto L2;
+    F(a0, 8080, int) = a1;
+    goto L3;
+L2:
+    F(a0, 8080, int) = 0;
+L3:
+    ;
+}
+
+int f_08f33198(void *a0, int a1, int a2) __asm__("FUN_08f33198");
+int f_08f33198(void *a0, int a1, int a2)
+{
+    int t4;
+    if (((unsigned)a2 >= (unsigned)F(a0, 12, int))) {
+        t4 = 0;
+        goto L2;
+    }
+    F((a2 + F(a0, 0, int)), 0, char) = ((unsigned)a1 >> 8);
+    F((F(a0, 0, int) + a2), 1, char) = a1;
+    t4 = 1;
+L2:
+    return t4;
+}

@@ -77,6 +77,15 @@ FOPS = {'fadd': '+', 'fsub': '-', 'fmul': '*', 'fdiv': '/'}
 class HLift(oslift.Lift):
     vreg = True
 
+    def ptrok(self, i, used):
+        a = 'a%d' % i
+        for m in re.finditer(r'\b%s\b' % a, used):
+            post = used[m.end():].lstrip()
+            pre = used[:m.start()].rstrip()
+            if re.match(r'(<|>)(?![<>])', post) or re.search(r'(?<![<>-])(<|>)=?$', pre) or pre.endswith('(unsigned)'):
+                return False
+        return oslift.Lift.ptrok(self, i, used)
+
     def __init__(self, a, arity, rettype):
         oslift.Lift.__init__(self, a, arity, rettype)
         if rettype == 'float':
@@ -201,6 +210,31 @@ class HLift(oslift.Lift):
             return
         if mn == 'sts' and ops[0] == 'fpul':
             self.wr(ops[1], self.rd('fpul'))
+            return
+        if mn in ('muls.w', 'mulu.w'):
+            ty = 'short' if mn == 'muls.w' else 'unsigned short'
+            self.macl = oslift.X('((%s)%s * (%s)%s)' % (ty, self.rd(ops[1]).s, ty, self.rd(ops[0]).s), mem=True)
+            return
+        if mn == 'swap.b':
+            x = self.rd(ops[0])
+            sw = getattr(x, 'sw', None)
+            if sw and sw[0] == 'w':
+                e = oslift.X('({ unsigned __r; __asm__("swap.b %%0, %%0;" "swap.w %%0, %%0;" "swap.b %%0, %%0;" : "=r"(__r) '
+                             ': "0"(%s)); __r; })' % sw[1].s, mem=True)
+            else:
+                e = oslift.X('({ unsigned short __r; __asm__("swap.b %%0, %%0;" : "=r"(__r) : "0"(%s)); __r; })' % x.s,
+                             mem=True)
+                e.sw = ('b', x)
+            self.wr(ops[1], e)
+            return
+        if mn == 'swap.w':
+            x = self.rd(ops[0])
+            sw = getattr(x, 'sw', None)
+            if not sw or sw[0] != 'b':
+                raise oslift.Skip('swap.w')
+            e = oslift.X('0', mem=True)
+            e.sw = ('w', sw[1])
+            self.wr(ops[1], e)
             return
         if mn.startswith('f') or any(o in ('fpul', 'fpscr') or o.startswith('dr') or o.startswith('xd') for o in ops):
             raise oslift.Skip('insn %s' % mn)
@@ -359,8 +393,11 @@ def nodelay(ins):
 
 
 def sets_for(ins):
+    leaf = not any(mn in ('jsr', 'jmp') for _, mn, _, _ in ins)
     if nodelay(ins):
-        return ['nd_nosib', 'nd', 'g33_nd']
+        return ['nd', 'g33_nd'] if leaf else ['nd_nosib', 'nd', 'g33_nd']
+    if leaf:
+        return ['nosib', 'nosib_nofp', 'nosib_cse', 'g33']
     return ['nosib', 'sib', 'nosib_nofp', 'nofp', 'nosib_cse', 'g33', 'g33_nosib']
 
 

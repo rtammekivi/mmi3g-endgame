@@ -3368,6 +3368,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Loads scheduled above `sts.l pr,@-r15`** (and the `r14` push) come from pointer-typed parameters: an `int`
   parameter used as an address keeps no argument base in alias analysis, so sched2 cannot move its loads above the
   prologue stores. Declare it `void *` or a struct pointer (SSSProcess `oslift.py` tries both).
+  A parameter that is also compared with `<`/`>` stays `int`: as a pointer the test turns unsigned (`cmp/hi`, and
+  `p > 0` becomes `tst`). MMI3GApplication's `hmioslift.py` matched about 200 leaves this way that `int`
+  parameters had missed (`mov.l @(44,r4),r0` between the `r14` and `pr` pushes).
+- **`swap.b` and `swap.b; swap.w; swap.b`** are QNX's `ENDIAN_RET16`/`ENDIAN_RET32` (`<sh/cpuinline.h>`), inline
+  asm with the value tied to the output (`"=r"(r) : "0"(x)`); a C rotate `(x << 8) | (x >> 8)` gives shifts and
+  an `or` under GCC 3.4.
+- **SH4 `-m4` float code**: the default mode is double precision, so single-precision arithmetic is wrapped in
+  `lds.l @r1+,fpscr` switches through `__fpscr_values` (an import of libc), and float constants, `0.0f` included,
+  come from the literal pool by `mova L,r0; fmov @r0+,frN` (no `fldi0`). Float arguments go to `fr5`, `fr4`,
+  `fr7`, `fr6` (each pair swapped, little endian), the float return in `fr0`.
+- **`mov #8,r0; mov.w @(r0,r14),rN`** after two pushes is a fifth parameter declared `short` (an `int` one is read
+  with `mov.l @(8,r14)`); in frameless code the same slot is `@(d,r15)` past the pushes.
 - **A call followed only by the epilogue that stays `jsr` + `rts`** instead of a `jmp` tail call has no known callee
   decl (`sh_function_ok_for_sibcall` wants one): call through a pointer value, `(fp = f)(a)`.
 - **An inlined helper's `== 0` test of a `&local` argument** folds away only in RTL, after fold has paired the

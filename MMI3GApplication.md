@@ -2305,3 +2305,28 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08e5b768` family (4): deleting destructor that releases a member; not diffed.
   - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `09247250` (unmatched `add #-4,r15`), `08dfc7e8`
     (read as data), the IRC client module `09027604`-`09029ac8` (about 60 functions, still asm in dev-irc too).
+
+## Round mmi-leaf-os (`tools/hmioslift.py`, `leaf/os/oslift_<set>.c`)
+
+- `hmioslift.py` runs SSSProcess's `oslift.py` symbolic lifter over the asm tree under the HMI flag sets and keeps
+  what compiles to the original bytes; one `split` source per flag set. `tools/osdrop.py` removes lifted functions
+  by address, or (`--calls`) every function calling one of the listed addresses.
+- Matched 4392: the first pass over the whole binary (4061, any function up to 150 instructions; 9 dropped that call
+  an address inside another C object, "is not in a unit"), then leaf passes over the 2982 leaf candidates (no
+  `jsr`/`jmp`/`bsr`/`braf`, parked addresses excluded): `void *` parameters except where an argument is compared
+  with `<`/`>` (262), single-precision floats with `mova` pool constants and narrow stack arguments read through
+  `r14` or `r15` (59), QNX `ENDIAN_RET16/32` inline asm for `swap.b`/`swap.w` and `muls.w`/`mulu.w` (10).
+- Tried without effect on the leaf misses: default strict aliasing, `-fno-rerun-cse-after-loop` with
+  `-fno-delayed-branch`, GCC 3.3 for every set.
+- Left (about 2600 leaves): register allocation and scheduling in loops and longer bodies (the lift keeps one
+  variable per register and `goto` control flow), 64-bit `dmulu.l`/`dmuls.l`/`addc`/`subc` arithmetic, double
+  precision (`fcnvsd`), frameless functions with stack locals (`add #-N,r15`), and fixed shapes below.
+- Parked:
+  - `08065a30` family (2-short field copies, `mov.w @r5+`): the original loads between the `r14` and `pr` pushes;
+    `int`, pointer and struct parameters, post-increment pointers and GCC 3.3 all load above both pushes.
+  - `08258cc0` (global struct fields): the original keeps the global's base in `r1` with `@(52,r1)` and loads above
+    both pushes; a struct global gives the base and displacement but still loads after the pushes.
+  - `0807e9c0` (CRC-32 over a table): `if (p) { if (n) { do ... while (--n); } } return ~c;` matches the control
+    flow; the loop loads the byte into `r1` where the original uses `r0` (four operand orders tried).
+  - `081cfdb2` (zero stores to two ints and two shorts): the original computes `p + 8` in `r1` and `p + 10` in place
+    and keeps zero in `r2` (struct fields and a shared `short` zero tried).
