@@ -103,3 +103,8 @@ Risk: the HMI sends what it sends for a stock maneuver, through the stock queue 
 and the bus see ordinary traffic. A symbol or arm list the cluster does not know is answered with a reject, which
 the MMI logs and survives (worst case it re-initialises the cluster display: frames blank for a few seconds). If
 the page stays, `slay aaudio` ends it; a restart of the unit clears everything. Do it parked.
+
+Car result, 2026-12-19 (colour cluster, parked): the test above works. The navigation frame showed a roundabout
+with its exit right and the side roads drawn by the cluster, `800m`, `4,2km`, arrival `14:11` and `OWN TEXT 1234`
+as the street, under the audio source's status line (`Jukebox`). The same cluster shows the gear (`P`) from its
+own bus data.
