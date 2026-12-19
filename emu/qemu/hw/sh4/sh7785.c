@@ -92,13 +92,16 @@ static const struct {
 };
 
 #define NR_LINES ARRAY_SIZE(lines)
+#define SH7785_PRR 0x240
+#define FRQMR1_CLK_MODE20 0x133735fa
 #define LINE_IRQ0 (NR_LINES - 8)
 
 struct SH7785State {
     SuperHCPU *cpu;
     struct intc_desc desc;
 
-    MemoryRegion ccn, ccn_a7, mmct, intc1, intc2;
+    MemoryRegion ccn, ccn_a7, mmct, intc1, intc2, cpg;
+    uint32_t cpg_regs[0x40];
 
     uint32_t ccr, qacr[2], ramcr, pascr, irmcr;
     uint32_t ccn_other[64];
@@ -381,7 +384,7 @@ static uint64_t ccn_read(void *opaque, hwaddr addr, unsigned size)
     case 0x40:
         return scc->cvr;
     case 0x44:
-        return scc->prr;
+        return SH7785_PRR;
     case 0x70:
         return s->pascr;
     case 0x74:
@@ -453,6 +456,30 @@ static void ccn_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
                   " = 0x%" PRIx64 "\n", addr, val);
     s->ccn_other[addr / 4] = val;
 }
+
+static uint64_t cpg_read(void *opaque, hwaddr addr, unsigned size)
+{
+    SH7785State *s = opaque;
+
+    return s->cpg_regs[addr / 4];
+}
+
+static void cpg_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
+{
+    SH7785State *s = opaque;
+
+    qemu_log_mask(LOG_UNIMP, "sh7785-cpg: write 0xffc800%02" HWADDR_PRIx
+                  " = 0x%" PRIx64 "\n", addr, val);
+    s->cpg_regs[addr / 4] = val;
+}
+
+static const MemoryRegionOps cpg_ops = {
+    .read = cpg_read,
+    .write = cpg_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .impl.min_access_size = 4,
+    .impl.max_access_size = 4,
+};
 
 static const MemoryRegionOps ccn_ops = {
     .read = ccn_read,
@@ -578,6 +605,10 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem)
 
     memory_region_init_io(&s->ccn, NULL, &ccn_ops, s, "sh7785-ccn", 0x100);
     map_p4_a7(sysmem, &s->ccn, NULL, 0xff000000);
+
+    s->cpg_regs[0x14 / 4] = FRQMR1_CLK_MODE20;
+    memory_region_init_io(&s->cpg, NULL, &cpg_ops, s, "sh7785-cpg", 0x100);
+    map_p4_a7(sysmem, &s->cpg, NULL, 0xffc80000);
 
     memory_region_init_io(&s->mmct, NULL, &mmct_ops, s, "sh7785-mmct",
                           0x08000000);

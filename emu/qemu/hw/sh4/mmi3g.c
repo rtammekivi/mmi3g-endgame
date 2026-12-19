@@ -15,6 +15,8 @@
 #include "hw/sh4/sh7785.h"
 #include "hw/pci/pci.h"
 #include "hw/core/qdev-properties.h"
+#include "hw/core/qdev-properties-system.h"
+#include "chardev/char.h"
 #include "system/address-spaces.h"
 #include "system/reset.h"
 #include "target/sh4/cpu.h"
@@ -105,8 +107,12 @@ static void mmi3g_init(MachineState *machine)
     memory_region_add_subregion(sysmem, LOW_BASE, low);
     soc = sh7785_init(boot->cpu, sysmem);
     pcic = sh7785_pci_init(sysmem);
-    fpga = pci_create_simple(PCI_BUS(qdev_get_child_bus(pcic, "pci")),
-                             PCI_DEVFN(0, 0), TYPE_MMI3G_FPGA);
+    fpga = pci_new(PCI_DEVFN(0, 0), TYPE_MMI3G_FPGA);
+    if (qemu_chr_find("ioc")) {
+        qdev_prop_set_chr(DEVICE(fpga), "ioc", qemu_chr_find("ioc"));
+    }
+    pci_realize_and_unref(fpga, PCI_BUS(qdev_get_child_bus(pcic, "pci")),
+                          &error_fatal);
     qdev_connect_gpio_out_named(DEVICE(fpga), "irl", 0, sh7785_irl(soc));
     for (int i = 0; i < ARRAY_SIZE(slot_irq); i++) {
         qdev_connect_gpio_out(pcic, i,

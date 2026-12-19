@@ -30,9 +30,21 @@ real hardware and is the reference for what each step should print.
 - FPGA (Xilinx 10EE:9308) in slot 0, BAR0 16 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
-  interrupt group 1 is these IRL levels: id reads INTEVT (0x200 + 0x20 * n), masks via INTMSK2 and FPGA +0x18. Its
-  blocks are not modelled yet; the BAR keeps what is written and logs every access under `-d unimp`.
-- SH7785: CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
+  interrupt group 1 is these IRL levels: id reads INTEVT (0x200 + 0x20 * n), masks via INTMSK2 and FPGA +0x18.
+  +0x24 is the version dev-sysregs matches (0x000400xx, the 09324A configuration the car runs). Blocks not
+  modelled keep what is written and log every access under `-d unimp`.
+- FPGA IPC core (+0xb0000, interrupt 10), the link to the IOC: +0x40 data (32-bit FIFO, bytes little-endian),
+  +0x44 commands (0x01 rewind RX, 0x02 clear TX, 0x10 send, 0x40 RX done, 0x20/0x80 acknowledge), +0x48 status
+  (0x80 frame received, 0x20 sent), +0x4c enables, +0x50 index/ID ('V' 0x02: the newer core, picked because +0x34
+  reads 0). Frames are `[len][ch | seq][len bytes]`; dev-ipc runs protocol 1.0 (0x10). Channel 0 is link control:
+  `[0x10][n]` and n entries `{ch, prio, state, 0}`, where for ch 0 state 1/0 is ACK/NACK of the last data frame and
+  for others XON/XOFF. Channel 1 is the IOC's alive message, which restarts dev-ipc's watchdog; the model sends one
+  every 200 ms. IOC data frames toggle bit 7 of the channel byte (one sequence bit for all channels). The model
+  ACKs every data frame and passes channels 2+ to `-chardev ...,id=ioc` as `[ch][len][data]`, both ways.
+- FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
+  clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
+  `-chardev ...,id=serfpga1` (to 3) connects them.
+- SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   50 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
@@ -73,9 +85,13 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 
 ## Open work
 
-- FPGA blocks: dev-ipc (`Can't start driver '/dev/ipc/onoff'`, IOC at +0xb0000), dev-sysregs (+0x1000),
-  dev-nvram (signalling register +0x40), the eide channels (+0x60000 and +0x800000, `/dev/hd0`), SD (+0x420000),
-  the 8250 UARTs, MOST (+0x80000), audio.
+- The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
+  processes do not run yet.
+- The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
+- FPGA blocks: the eide channels (+0x60000 and +0x800000, `/dev/hd0`, CD-ROM and HDD), SD (+0x420000), MOST
+  (dev-mlb, +0x80000, which io-audio needs), audio, the UARTs' FIFO counter and 32-bit access the car reports.
+- The display chain that MMI3GApplication waits for: devg-NVMiniRM, GPIOSet, io-media-nvidia, io-display,
+  layermanager, dev-videoctrl.
 - GoForce (10DE:0187) and the USB host on PCI; the DM642 DSP NVLOADER looks for.
 - CPG: the car reports 792 MHz, the emulator 594 MHz.
 - Then the display (a devg driver of our own on a QEMU framebuffer, libffb drawing), keys through the IOC model, and

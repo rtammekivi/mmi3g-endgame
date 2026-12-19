@@ -3,6 +3,14 @@
 #include "qemu/osdep.h"
 #include "qemu/log.h"
 #include "hw/core/irq.h"
+#include "hw/core/sysbus.h"
+#include "qapi/error.h"
+#include "system/memory.h"
+#include "hw/core/qdev-properties.h"
+#include "hw/core/qdev-properties-system.h"
+#include "chardev/char-fe.h"
+#include "chardev/char.h"
+#include "hw/char/serial-mm.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
 #include "qemu/module.h"
@@ -11,6 +19,26 @@
 OBJECT_DECLARE_SIMPLE_TYPE(MMI3GFPGAState, MMI3G_FPGA)
 
 #define BAR_SIZE 0x01000000
+#define FPGA_VERSION 0x00040001
+#define NR_LINES 15
+#define UART_CLOCK 66000000
+
+static const uint8_t uart_id[8] = { 0x0e, 2, 2, 1, 0x08, 0x51, 0x1a, 0 };
+
+static const struct {
+    hwaddr base;
+    const char *chardev;
+} uarts[] = {
+    { 0x010000, "serfpga1" },
+    { 0x500000, "serfpga2" },
+    { 0x520000, "serfpga3" },
+};
+
+typedef struct {
+    MemoryRegion id;
+    SerialMM *smm;
+    uint8_t idx;
+} FPGAUart;
 
 struct MMI3GFPGAState {
     PCIDevice parent_obj;
@@ -18,8 +46,12 @@ struct MMI3GFPGAState {
     MemoryRegion bar, top, rest;
     qemu_irq irl;
     uint32_t pending, mask;
+    uint32_t sources[NR_LINES], nsources[NR_LINES];
+    FPGAUart uart[ARRAY_SIZE(uarts)];
     uint32_t top_regs[0x400];
     uint8_t *store;
+    CharFrontend ioc_chr;
+    MMI3GIOC *ioc;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -41,6 +73,87 @@ static void fpga_set_irq(void *opaque, int n, int level)
     fpga_update(s);
 }
 
+static void fpga_source_irq(void *opaque, int n, int level)
+{
+    MMI3GFPGAState *s = opaque;
+    int line = n & 0xff;
+    uint32_t bit = 1u << (n >> 8);
+
+    if (level) {
+        s->sources[line] |= bit;
+    } else {
+        s->sources[line] &= ~bit;
+    }
+    fpga_set_irq(s, line, s->sources[line] != 0);
+}
+
+static qemu_irq fpga_irq_source(MMI3GFPGAState *s, int line)
+{
+    return qemu_allocate_irq(fpga_source_irq, s,
+                             line | (s->nsources[line]++ << 8));
+}
+
+static uint64_t uart_id_read(void *opaque, hwaddr addr, unsigned size)
+{
+    FPGAUart *u = opaque;
+    uint64_t v = 0;
+
+    if (u->smm->serial.lcr & 0x80) {
+        return u->idx < sizeof(uart_id) ? uart_id[u->idx] : 0;
+    }
+    memory_region_dispatch_read(sysbus_mmio_get_region(SYS_BUS_DEVICE(u->smm),
+                                                       0),
+                                0x1c, &v, size_memop(size),
+                                MEMTXATTRS_UNSPECIFIED);
+    return v;
+}
+
+static void uart_id_write(void *opaque, hwaddr addr, uint64_t val,
+                          unsigned size)
+{
+    FPGAUart *u = opaque;
+
+    if (u->smm->serial.lcr & 0x80) {
+        u->idx = val;
+        return;
+    }
+    memory_region_dispatch_write(sysbus_mmio_get_region(SYS_BUS_DEVICE(u->smm),
+                                                        0),
+                                 0x1c, val, size_memop(size),
+                                 MEMTXATTRS_UNSPECIFIED);
+}
+
+static const MemoryRegionOps uart_id_ops = {
+    .read = uart_id_read,
+    .write = uart_id_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid.min_access_size = 1,
+    .valid.max_access_size = 4,
+};
+
+static void fpga_uarts_init(MMI3GFPGAState *s)
+{
+    for (int i = 0; i < ARRAY_SIZE(uarts); i++) {
+        FPGAUart *u = &s->uart[i];
+        DeviceState *dev = qdev_new(TYPE_SERIAL_MM);
+
+        qdev_prop_set_uint8(dev, "regshift", 2);
+        qdev_prop_set_uint32(dev, "baudbase", UART_CLOCK / 16);
+        qdev_prop_set_chr(dev, "chardev", qemu_chr_find(uarts[i].chardev));
+        qdev_prop_set_uint8(dev, "endianness", DEVICE_LITTLE_ENDIAN);
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, fpga_irq_source(s, 11));
+        u->smm = SERIAL_MM(dev);
+        memory_region_add_subregion(&s->bar, uarts[i].base,
+                                    sysbus_mmio_get_region(SYS_BUS_DEVICE(dev),
+                                                           0));
+        memory_region_init_io(&u->id, OBJECT(s), &uart_id_ops, u,
+                              "fpga-uart-id", 4);
+        memory_region_add_subregion_overlap(&s->bar, uarts[i].base + 0x1c,
+                                            &u->id, 1);
+    }
+}
+
 static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
 {
     MMI3GFPGAState *s = opaque;
@@ -48,6 +161,8 @@ static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
     switch (addr) {
     case 0x18:
         return s->mask;
+    case 0x24:
+        return FPGA_VERSION;
     }
     qemu_log_mask(LOG_UNIMP, "fpga: read 0x%06" HWADDR_PRIx "/%u\n",
                   addr, size);
@@ -109,7 +224,7 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     MMI3GFPGAState *s = MMI3G_FPGA(d);
 
     s->store = g_malloc0(BAR_SIZE);
-    qdev_init_gpio_in(DEVICE(d), fpga_set_irq, 15);
+    qdev_init_gpio_in(DEVICE(d), fpga_set_irq, NR_LINES);
     qdev_init_gpio_out_named(DEVICE(d), &s->irl, "irl", 1);
     memory_region_init(&s->bar, OBJECT(s), "fpga", BAR_SIZE);
     memory_region_init_io(&s->rest, OBJECT(s), &rest_ops, s, "fpga-unimp",
@@ -119,6 +234,9 @@ static void fpga_realize(PCIDevice *d, Error **errp)
                           0x1000);
     memory_region_add_subregion(&s->bar, 0, &s->top);
     pci_register_bar(d, 0, PCI_BASE_ADDRESS_SPACE_MEMORY, &s->bar);
+    s->ioc = mmi3g_ioc_init(OBJECT(s), &s->bar, 0xb0000,
+                            fpga_irq_source(s, 10), &s->ioc_chr);
+    fpga_uarts_init(s);
 }
 
 static void fpga_reset_hold(Object *obj, ResetType type)
@@ -128,6 +246,7 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     s->mask = 0xffffffff;
     s->pending = 0;
     memset(s->top_regs, 0, sizeof(s->top_regs));
+    mmi3g_ioc_reset(s->ioc);
 }
 
 static void fpga_reset_exit(Object *obj, ResetType type)
@@ -145,8 +264,14 @@ MemoryRegion *mmi3g_fpga_bar(PCIDevice *d)
     return &MMI3G_FPGA(d)->bar;
 }
 
+static const Property fpga_properties[] = {
+    DEFINE_PROP_CHR("ioc", MMI3GFPGAState, ioc_chr),
+};
+
 static void fpga_class_init(ObjectClass *klass, const void *data)
 {
+    DeviceClass *dc = DEVICE_CLASS(klass);
+
     PCIDeviceClass *k = PCI_DEVICE_CLASS(klass);
     ResettableClass *rc = RESETTABLE_CLASS(klass);
 
@@ -156,6 +281,7 @@ static void fpga_class_init(ObjectClass *klass, const void *data)
     k->class_id = PCI_CLASS_OTHERS;
     rc->phases.hold = fpga_reset_hold;
     rc->phases.exit = fpga_reset_exit;
+    device_class_set_props(dc, fpga_properties);
 }
 
 static const TypeInfo fpga_types[] = {
