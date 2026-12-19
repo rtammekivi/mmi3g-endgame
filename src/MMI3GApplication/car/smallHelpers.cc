@@ -1,13 +1,31 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
 struct SLookupOwner;
 
-struct SFlags36 {
-    char pad[36];
+struct SSender {
+    int pad[5];
+    int handle;
+    int enabled;
+    int connected;
+    char pad2[6];
     unsigned char flags[7];
 };
 
-struct SFlags38 {
-    char pad[38];
+struct SMsgBody {
+    short pad[3];
+    unsigned short id;
+    int pad2;
+    int value;
+};
+struct SMsg {
+    int pad[5];
+    SMsgBody body;
+};
+struct SDispatch {
+    int pad[6];
+    int enabled;
+};
+struct SFlags36 {
+    char pad[36];
     unsigned char flags[7];
 };
 
@@ -135,7 +153,74 @@ bool isKnownRange(void *self, const unsigned char *v) __asm__("FUN_0885a554");
 int sameIndex(void *self, unsigned int v) __asm__("FUN_088765cc");
 const char *sourceText(unsigned int v) __asm__("FUN_0887988c");
 const char *sourceTextLong(unsigned int v) __asm__("FUN_088798f4");
-void clearFlags38(SFlags38 *self) __asm__("FUN_0884b770");
+int clearSetting1(int target, int value) __asm__("FUN_088479a8");
+int clearSetting2(int target, int value) __asm__("FUN_08847a00");
+int clearSetting3(int target, int value) __asm__("FUN_08847a58");
+int clearSetting4(int target, int value) __asm__("FUN_08847ab0");
+int clearSetting5(int target, int value) __asm__("FUN_08847b08");
+int clearSetting6(int target, int value) __asm__("FUN_08847b60");
+int clearSetting7(int target, int value) __asm__("FUN_08847bb8");
+int clearSetting8(int target, int value) __asm__("FUN_08847c10");
+int clearSetting9(int target, int value) __asm__("FUN_08847c68");
+int clearSetting10(int target, int value) __asm__("FUN_08847cc0");
+int clearSetting11(int target, int value) __asm__("FUN_08847d18");
+int clearSetting12(int target, int value) __asm__("FUN_08847d70");
+int clearSetting13(int target, int value) __asm__("FUN_08847dc8");
+int clearSetting14(int target, int value) __asm__("FUN_08847e20");
+int clearSetting15(int target, int value) __asm__("FUN_08847e78");
+int clearSetting16(int target, int value) __asm__("FUN_08847ed0");
+int clearSetting17(int target, int value) __asm__("FUN_08847f28");
+int clearSetting18(int target, int value) __asm__("FUN_08847f80");
+int clearSetting19(int target, int value) __asm__("FUN_08847fd8");
+int clearSetting20(int target, int value) __asm__("FUN_08848030");
+int clearSetting21(int target, int value) __asm__("FUN_08848088");
+int clearSetting22(int target, int value) __asm__("FUN_088480e0");
+int clearSetting23(int target, int value) __asm__("FUN_08848138");
+int clearSetting24(int target, int value) __asm__("FUN_08848190");
+int clearSetting25(int target, int value) __asm__("FUN_088481e8");
+int clearSetting26(int target, int value) __asm__("FUN_08848240");
+int clearSetting27(int target, int value) __asm__("FUN_08848298");
+int clearSetting28(int target, int value) __asm__("FUN_088482f0");
+int clearSetting29(int target, int value) __asm__("FUN_08848348");
+int clearSetting30(int target, int value) __asm__("FUN_088483a0");
+int clearSetting31(int target, int value) __asm__("FUN_088483f8");
+int clearSetting32(int target, int value) __asm__("FUN_08848450");
+int clearSetting33(int target, int value) __asm__("FUN_088484a8");
+int clearSetting34(int target, int value) __asm__("FUN_08848500");
+int clearSetting35(int target, int value) __asm__("FUN_08848558");
+int clearSetting36(int target, int value) __asm__("FUN_088485b0");
+int clearSetting37(int target, int value) __asm__("FUN_08848608");
+int clearSetting38(int target, int value) __asm__("FUN_08848660");
+int clearSetting39(int target, int value) __asm__("FUN_088486b8");
+int clearSetting40(int target, int value) __asm__("FUN_08848710");
+int clearSetting41(int target, int value) __asm__("FUN_08848768");
+int clearSetting42(int target, int value) __asm__("FUN_088487c0");
+int clearSetting43(int target, int value) __asm__("FUN_08848818");
+int clearSetting44(int target, int value) __asm__("FUN_08848870");
+int clearSetting45(int target, int value) __asm__("FUN_088488c8");
+int clearSetting46(int target, int value) __asm__("FUN_08848920");
+int clearSetting47(int target, int value) __asm__("FUN_08848978");
+int clearSetting48(int target, int value) __asm__("FUN_088489d0");
+int clearSetting49(int target, int value) __asm__("FUN_08848a28");
+int clearSetting50(int target, int value) __asm__("FUN_08848a80");
+int clearSetting51(int target, int value) __asm__("FUN_08848ad8");
+int clearSetting52(int target, int value) __asm__("FUN_08848b30");
+int clearSetting53(int target, int value) __asm__("FUN_08848b88");
+int clearSetting54(int target, int value) __asm__("FUN_08848be0");
+int clearSetting55(int target, int value) __asm__("FUN_08848c38");
+int clearSetting56(int target, int value) __asm__("FUN_08848c90");
+void handleA(SDispatch *self, int v) __asm__("FUN_0884cd2c");
+void handleB(SDispatch *self, int v) __asm__("FUN_0884c4e8");
+void dispatch(SDispatch *self, const SMsg &m) __asm__("FUN_0884d364");
+void clearSenderFlags(SSender *self) __asm__("FUN_0884b770");
+int isSenderReady(SSender *self) __asm__("FUN_0884bc18");
+int resolveHandle(int handle) __asm__("FUN_091e43c6");
+void setKind(int target, int kind) __asm__("FUN_08848c38");
+void commitTarget(int target, int a, int b) __asm__("FUN_08c5c738");
+void sendKind(SSender *self, unsigned int kind, int a, int b, int c, int d) __asm__("FUN_0884a064");
+void sendKind3(SSender *self, int a, int b, int c, int d) __asm__("FUN_0884bef8");
+void sendKind2(SSender *self, int a, int b, int c, int d) __asm__("FUN_0884bf44");
+void sendKind1(SSender *self, int a, int b, int c, int d) __asm__("FUN_0884bff8");
 void clearFlags68(SFlags68 *self) __asm__("FUN_08854cd0");
 void nextSequence() __asm__("FUN_08854d58");
 void clearFlags44(SFlags44 *self) __asm__("FUN_08861f10");
@@ -146,7 +231,7 @@ void forwardIfOwner(SHandleOwner *self, int id, const SHandle &h) __asm__("FUN_0
 void postTarget(SPostTarget *target, const int &a, const int &b) __asm__("FUN_091219c8");
 void postDefault(SPostOwner *self) __asm__("FUN_0887cce8");
 
-void clearFlags38(SFlags38 *self)
+void clearSenderFlags(SSender *self)
 {
     for (unsigned int i = 1; i < 7; i++)
         self->flags[i] = 0;
@@ -600,5 +685,123 @@ const char *sourceTextLong(unsigned int v)
         return sourceName12;
     default:
         return sourceNameUnknown;
+    }
+}
+
+void sendKind3(SSender *self, int a, int b, int c, int d)
+{
+    if (isSenderReady(self) == 1)
+        sendKind(self, 3, a, b, c, d);
+}
+
+void sendKind2(SSender *self, int a, int b, int c, int d)
+{
+    if (isSenderReady(self) == 1)
+        sendKind(self, 2, a, b, c, d);
+}
+
+void sendKind1(SSender *self, int a, int b, int c, int d)
+{
+    if (isSenderReady(self) == 1)
+        sendKind(self, 1, a, b, c, d);
+}
+
+void sendKind(SSender *self, unsigned int kind, int a, int b, int c, int d)
+{
+    int target = resolveHandle(self->handle);
+    switch (kind) {
+    case 0:
+        setKind(target, 0);
+        break;
+    case 1:
+        setKind(target, 1);
+        break;
+    case 2:
+        setKind(target, 2);
+        break;
+    case 3:
+        setKind(target, 3);
+        break;
+    }
+    commitTarget(target, 0, 55);
+}
+
+int isSenderReady(SSender *self)
+{
+    if (!self->enabled || !self->connected)
+        return 0;
+    int target = resolveHandle(self->handle);
+    clearSetting1(target, 0);
+    clearSetting2(target, 0);
+    clearSetting3(target, 0);
+    clearSetting4(target, 0);
+    clearSetting5(target, 0);
+    clearSetting6(target, 0);
+    clearSetting7(target, 0);
+    clearSetting8(target, 0);
+    clearSetting9(target, 15);
+    clearSetting10(target, 0);
+    clearSetting11(target, 0);
+    clearSetting12(target, 0);
+    clearSetting13(target, 0);
+    clearSetting14(target, 0);
+    clearSetting15(target, 15);
+    clearSetting16(target, 0);
+    clearSetting17(target, 0);
+    clearSetting18(target, 0);
+    clearSetting19(target, 0);
+    clearSetting20(target, 0);
+    clearSetting21(target, 0);
+    clearSetting22(target, 0);
+    clearSetting23(target, 0);
+    clearSetting24(target, 0);
+    clearSetting25(target, 0);
+    clearSetting26(target, 0);
+    clearSetting27(target, 0);
+    clearSetting28(target, 0);
+    clearSetting29(target, 0);
+    clearSetting30(target, 0);
+    clearSetting31(target, 0);
+    clearSetting32(target, 0);
+    clearSetting33(target, 0);
+    clearSetting34(target, 0);
+    clearSetting35(target, 0);
+    clearSetting36(target, 0);
+    clearSetting37(target, 0);
+    clearSetting38(target, 0);
+    clearSetting39(target, 0);
+    clearSetting40(target, 0);
+    clearSetting41(target, 0);
+    clearSetting42(target, 0);
+    clearSetting43(target, 0);
+    clearSetting44(target, 0);
+    clearSetting45(target, 0);
+    clearSetting46(target, 0);
+    clearSetting47(target, 0);
+    clearSetting48(target, 0);
+    clearSetting49(target, 0);
+    clearSetting50(target, 0);
+    clearSetting51(target, 0);
+    clearSetting52(target, 0);
+    clearSetting53(target, 0);
+    clearSetting54(target, 0);
+    clearSetting55(target, 0);
+    clearSetting56(target, 0);
+    clearSenderFlags(self);
+    return 1;
+}
+
+void dispatch(SDispatch *self, const SMsg &m)
+{
+    if (self->enabled == 1) {
+        const SMsgBody &b = m.body;
+        switch (b.id) {
+        case 0x0405:
+            handleA(self, b.value);
+            break;
+        case 0x0409:
+            handleB(self, b.value);
+            break;
+        }
     }
 }

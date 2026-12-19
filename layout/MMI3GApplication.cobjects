@@ -2574,6 +2574,11 @@ split src/MMI3GApplication/car/kombiTraceHelpers.cc
 split src/MMI3GApplication/car/lightTraceHelpers.cc
 split src/MMI3GApplication/car/lightSwitchTrace.cc
 split src/MMI3GApplication/car/smallHelpers.cc
+split src/MMI3GApplication/car/modeSetters.cc
+split src/MMI3GApplication/car/traceActions.cc
+split src/MMI3GApplication/car/joinStrings.cc
+split src/MMI3GApplication/car/diagSetters.cc
+split src/MMI3GApplication/car/forwarders.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
