@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN9C08fb7f2cC2EPv=0x08fb7f2c _ZN9C08fb7f2cD2Ev=0x08fb7f98 _ZN9C08fb7f2cD1Ev=0x08fb8018 _ZN9C08fb7f2cD0Ev=0x08fb8098 _ZTV9C08fb7f2c=0x099523c8 _ZN9B08fb7f2cC2Ev=0x084709d4 _ZN9B08fb7f2cD2Ev=0x084709f8 _ZN9L08fb7f2cC2Ev=0x08071044 _ZN9L08fb7f2cD2Ev=0x0807105c _ZdlPv=0x0807e414 _ZN9C08fe0c70C2EPv=0x08fe0c70 _ZN9C08fe0c70D2Ev=0x08fe0cdc _ZN9C08fe0c70D1Ev=0x08fe0d5c _ZN9C08fe0c70D0Ev=0x08fe0ddc _ZTV9C08fe0c70=0x0997050c _ZN9B08fe0c70C2Ev=0x084d9348 _ZN9B08fe0c70D2Ev=0x084d936c _ZN9L08fe0c70C2Ev=0x08071044 _ZN9L08fe0c70D2Ev=0x0807105c _ZdlPv=0x0807e414 _ZN9C09032aecC2EPv=0x09032aec _ZN9C09032aecD2Ev=0x09032b58 _ZN9C09032aecD1Ev=0x09032bd8 _ZN9C09032aecD0Ev=0x09032c58 _ZTV9C09032aec=0x0997d448 _ZN9B09032aecC2Ev=0x0852ce94 _ZN9B09032aecD2Ev=0x0852ceb8 _ZN9L09032aecC2Ev=0x08071044 _ZN9L09032aecD2Ev=0x0807105c _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN9C08fb7f2cD2Ev=0x08fb7f98 _ZN9C08fb7f2cD1Ev=0x08fb8018 _ZN9C08fb7f2cD0Ev=0x08fb8098 _ZTV9C08fb7f2c=0x099523c8 _ZN9B08fb7f2cC2Ev=0x084709d4 _ZN9B08fb7f2cD2Ev=0x084709f8 _ZN9L08fb7f2cC2Ev=0x08071044 _ZN9L08fb7f2cD2Ev=0x0807105c _ZdlPv=0x0807e414 _ZN9C08fe0c70D2Ev=0x08fe0cdc _ZN9C08fe0c70D1Ev=0x08fe0d5c _ZN9C08fe0c70D0Ev=0x08fe0ddc _ZTV9C08fe0c70=0x0997050c _ZN9B08fe0c70C2Ev=0x084d9348 _ZN9B08fe0c70D2Ev=0x084d936c _ZN9L08fe0c70C2Ev=0x08071044 _ZN9L08fe0c70D2Ev=0x0807105c _ZdlPv=0x0807e414 _ZN9C09032aecD2Ev=0x09032b58 _ZN9C09032aecD1Ev=0x09032bd8 _ZN9C09032aecD0Ev=0x09032c58 _ZTV9C09032aec=0x0997d448 _ZN9B09032aecC2Ev=0x0852ce94 _ZN9B09032aecD2Ev=0x0852ceb8 _ZN9L09032aecC2Ev=0x08071044 _ZN9L09032aecD2Ev=0x0807105c _ZdlPv=0x0807e414 */
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 class B08fb7f2c;
@@ -126,14 +126,6 @@ private:
     int m_24;
 };
 extern const char sourceFile08fb7f2c[] __asm__("s_09952550");
-C08fb7f2c::C08fb7f2c(void *context)
-{
-    m_broker = 0;
-    m_24 = 0;
-    m_broker = K08fb7f2c::attach(context, this);
-    if (m_broker == 0)
-        hbAssertFailed(41, sourceFile08fb7f2c);
-}
 C08fb7f2c::~C08fb7f2c()
 {
     if (m_broker == 0) {
@@ -144,18 +136,6 @@ C08fb7f2c::~C08fb7f2c()
         m_broker = 0;
     }
 }
-void C08fb7f2c::request(int id, bool start)
-{
-    if (m_broker == 0) {
-        hbAssertFailed(73, sourceFile08fb7f2c);
-        return;
-    }
-    if (start)
-        m_broker->request(id, this);
-    else
-        m_broker->cancel(id, this);
-}
-
 class B08fe0c70;
 class L08fe0c70;
 class K08fe0c70 {
@@ -304,14 +284,6 @@ private:
     int m_24;
 };
 extern const char sourceFile08fe0c70[] __asm__("s_099706f4");
-C08fe0c70::C08fe0c70(void *context)
-{
-    m_broker = 0;
-    m_24 = 0;
-    m_broker = K08fe0c70::attach(context, this);
-    if (m_broker == 0)
-        hbAssertFailed(41, sourceFile08fe0c70);
-}
 C08fe0c70::~C08fe0c70()
 {
     if (m_broker == 0) {
@@ -322,18 +294,6 @@ C08fe0c70::~C08fe0c70()
         m_broker = 0;
     }
 }
-void C08fe0c70::request(int id, bool start)
-{
-    if (m_broker == 0) {
-        hbAssertFailed(73, sourceFile08fe0c70);
-        return;
-    }
-    if (start)
-        m_broker->request(id, this);
-    else
-        m_broker->cancel(id, this);
-}
-
 class B09032aec;
 class L09032aec;
 class K09032aec {
@@ -420,14 +380,6 @@ private:
     int m_24;
 };
 extern const char sourceFile09032aec[] __asm__("d_0997d538");
-C09032aec::C09032aec(void *context)
-{
-    m_broker = 0;
-    m_24 = 0;
-    m_broker = K09032aec::attach(context, this);
-    if (m_broker == 0)
-        hbAssertFailed(41, sourceFile09032aec);
-}
 C09032aec::~C09032aec()
 {
     if (m_broker == 0) {
@@ -438,15 +390,3 @@ C09032aec::~C09032aec()
         m_broker = 0;
     }
 }
-void C09032aec::request(int id, bool start)
-{
-    if (m_broker == 0) {
-        hbAssertFailed(73, sourceFile09032aec);
-        return;
-    }
-    if (start)
-        m_broker->request(id, this);
-    else
-        m_broker->cancel(id, this);
-}
-

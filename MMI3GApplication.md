@@ -2226,7 +2226,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Round mmi-high (non-leaf, 0x8de1a7c and up, `famhi/`, `hb/*Twins*.cc`, `tools/famtpl/famhi_*.in`)
 
-- Matched (244): HB twins found by masked byte comparison against srv_drivehandler, dev-irc and dev-mv2trace
+- Matched (200): HB twins found by masked byte comparison against srv_drivehandler, dev-irc and dev-mv2trace
   (`hb/hbTwins.cc`, `hbTwinsNosib.cc`, `hbListTwins.cc`: CHBList range removal, reserve, insert, copy and destructor,
   hash `contains`, `lastIndexOf`; `hb/clientBaseTwins.cc`: three ClientBase constructor/destructor/request sets),
   27 mutex-guarded forwarders (`famhi/mutexGuarded.cc`, `mutexLocked.cc`) and `genfamily.py` templates over

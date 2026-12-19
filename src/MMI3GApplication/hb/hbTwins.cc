@@ -187,24 +187,6 @@ S0936167c &S0936167c::operator=(const S0936167c &o)
 struct D0931b9e0 { ~D0931b9e0() {} int m_d[4]; };
 template CHBList<D0931b9e0>::~CHBList();
 
-struct B08e7810c {
-    int m[15];
-};
-struct S08e7810c {
-    short a;
-    B08e7810c b;
-};
-B08e7810c *assignb08e7810c(B08e7810c *t, const B08e7810c *o) __asm__("FUN_08e6c818");
-S08e7810c *assign08e7810c(S08e7810c *t, const S08e7810c *o) __asm__("FUN_08e7810c");
-S08e7810c *assign08e7810c(S08e7810c *t, const S08e7810c *o)
-{
-    if (t != o) {
-        t->a = o->a;
-        assignb08e7810c(&t->b, &o->b);
-    }
-    return t;
-}
-
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const char sourceFile0936a5f4[] __asm__("d_09a183d0");
