@@ -653,33 +653,15 @@ static void close_adb(void)
 	g.mps = 0;
 }
 
-struct ctrl_wait {
-	int pending;
-};
-
-static void ctrl_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
-{
-	struct ctrl_wait *w = handle;
-
-	(void)urb;
-	(void)pipe;
-	pthread_mutex_lock(&g.usb_lock);
-	w->pending = 0;
-	pthread_cond_broadcast(&g.usb_cond);
-	pthread_mutex_unlock(&g.usb_lock);
-}
-
 static int control(struct usbd_pipe *pipe, uint32_t dir, uint8_t req, uint8_t rtype, uint16_t index, void *data,
 		   uint32_t len)
 {
 	struct usbd_urb *urb = usbd_alloc_urb(NULL);
 	uint8_t *buf = usbd_alloc(256);
-	struct ctrl_wait *w = calloc(1, sizeof(*w));
-	struct timespec deadline;
 	uint32_t got = 0, status = 0;
-	int rc, timed_out = 0, gone;
+	int rc, st = EOK, gone, tries;
 
-	if (!urb || !buf || !w || len > 256) {
+	if (!urb || !buf || len > 256) {
 		rc = ENOMEM;
 		goto out;
 	}
@@ -689,52 +671,24 @@ static int control(struct usbd_pipe *pipe, uint32_t dir, uint8_t req, uint8_t rt
 	if (rc != EOK)
 		goto out;
 	pthread_mutex_lock(&g.usb_lock);
-	if (g.gone) {
-		pthread_mutex_unlock(&g.usb_lock);
+	gone = g.gone;
+	pthread_mutex_unlock(&g.usb_lock);
+	if (gone) {
 		rc = ENODEV;
 		goto out;
 	}
-	w->pending = 1;
-	pthread_mutex_unlock(&g.usb_lock);
-	rc = usbd_io(urb, pipe, ctrl_cb, w, USBD_TIME_INFINITY);
-	pthread_mutex_lock(&g.usb_lock);
-	if (rc != EOK) {
-		w->pending = 0;
-		pthread_mutex_unlock(&g.usb_lock);
-		goto out;
-	}
-	deadline_in(&deadline, 1000);
-	while (w->pending && !g.gone) {
-		if (pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) == ETIMEDOUT) {
-			timed_out = 1;
-			break;
-		}
-	}
-	if (w->pending) {
-		pthread_mutex_unlock(&g.usb_lock);
-		usbd_abort_pipe(pipe);
-		pthread_mutex_lock(&g.usb_lock);
-		deadline_in(&deadline, URB_ABORT_MS);
-		while (w->pending) {
-			if (pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) == ETIMEDOUT) {
-				pthread_mutex_unlock(&g.usb_lock);
-				logmsg("usb: an aborted control transfer did not end in %u ms", URB_ABORT_MS);
-				return ETIMEDOUT;
-			}
-		}
-		gone = g.gone;
-		pthread_mutex_unlock(&g.usb_lock);
-		rc = !gone && timed_out ? ETIMEDOUT : ENODEV;
-		goto out;
-	}
-	pthread_mutex_unlock(&g.usb_lock);
-	rc = usbd_urb_status(urb, &status, &got);
+	rc = usbd_io(urb, pipe, NULL, NULL, USBD_TIME_DEFAULT);
+	for (tries = 0; rc == EOK && (st = usbd_urb_status(urb, &status, &got)) == EBUSY && tries < 10; tries++)
+		delay(100);
+	logmsg("usb: control request %u index %u: io %d, status %d %#x, %u of %u bytes", req, index, rc, st,
+	       (unsigned)status, (unsigned)got, (unsigned)len);
+	if (rc == EOK)
+		rc = st;
 	if (rc == EOK && (status & USBD_URB_STATUS_MASK) != USBD_STATUS_CMP)
 		rc = EIO;
 	if (rc == EOK && (dir & URB_DIR_IN))
 		memcpy(data, buf, got < len ? got : len);
 out:
-	free(w);
 	if (buf)
 		usbd_free(buf);
 	if (urb)
