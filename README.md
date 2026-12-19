@@ -7,9 +7,19 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
 
 ## Added features
 
+- **Android Auto (wired)**: an Android phone on the car's USB starts Android Auto by itself. The picture fills the
+  800x480 screen, and the MMI knob, joystick and keys work as Android Auto input.
+  - Its audio is a media source of its own, next to radio, SD and Bluetooth, with title, artist and progress on the
+    screen and in the cluster.
+  - Navigation from the phone goes to the cluster's navigation page: turn arrow, distance to the turn and the
+    street.
+  - The phone gets car data: GPS position, speed, RPM, headlights for night mode, low fuel, reverse gear and the
+    driving status.
+  - A checkbox in SETUP MMI turns it off.
 - **Bluetooth audio (A2DP)**: music from the phone, with SBC and AAC, track info, play/pause/next/previous and
-  volume in both directions.
-- **adblink**: a shell and file transfers on the MMI through an Android phone on the car's USB.
+  volume in both directions. The paired phone list is the stock one.
+- **adblink**: a shell and file transfers on the MMI through an Android phone on the car's USB, also while Android
+  Auto runs on the same phone.
 - **Log card**: an SD card that copies the debug logs off the MMI, without a PC.
 - **Display off key**: holding the top-left soft key for 0.8 s on any screen switches the display off, as SETUP's
   "Switch off display" does; holding it again, or an application key, switches it back on. The radio's band rows
@@ -18,7 +28,8 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
   the SD card until it is mounted, and a clean update leaves the summary by itself and restarts into the MMI
   (`FLASHING.md`).
 
-`A2DP.md` has the A2DP details, `FLASHING.md` the update's.
+Stock features stay as they were, iPods and USB storage included. `ANDROID-AUTO.md` has the Android Auto details,
+`A2DP.md` the A2DP ones, `CLUSTER.md` what the cluster can show, `FLASHING.md` the update's.
 
 ## Build
 
