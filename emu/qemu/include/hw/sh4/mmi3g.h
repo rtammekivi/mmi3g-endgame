@@ -3,12 +3,14 @@
 
 #include "hw/pci/pci.h"
 #include "chardev/char-fe.h"
+#include "hw/i2c/i2c.h"
 
 #define TYPE_MMI3G_FPGA "mmi3g-fpga"
 #define TYPE_MMI3G_PCI_STUB "mmi3g-pci-stub"
 #define TYPE_MMI3G_NV18 "mmi3g-nv18"
 #define TYPE_MMI3G_OHCI "isp1561-ohci"
 #define TYPE_MMI3G_EHCI "isp1561-ehci"
+#define TYPE_ADV7180 "adv7180"
 
 typedef struct MMI3GIOC MMI3GIOC;
 
@@ -30,5 +32,14 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
                            qemu_irq irq, const uint32_t *modules,
                            DriveInfo *master, DriveInfo *slave);
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
+
+#define MMI3G_NV18_I2C_PORTS 3
+
+typedef struct MMI3GNV18I2C MMI3GNV18I2C;
+
+MMI3GNV18I2C *mmi3g_nv18_i2c_init(DeviceState *owner);
+I2CBus *mmi3g_nv18_i2c_bus(MMI3GNV18I2C *s, int port);
+bool mmi3g_nv18_i2c_read(MMI3GNV18I2C *s, uint8_t index, uint8_t *v);
+bool mmi3g_nv18_i2c_write(MMI3GNV18I2C *s, uint8_t index, uint8_t v);
 
 #endif
