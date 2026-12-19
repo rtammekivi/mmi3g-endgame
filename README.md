@@ -16,7 +16,7 @@ The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice 
   [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
   with the MMI knob, joystick and keys.
   - Its audio is a source next to radio, SD and Bluetooth, with title, artist and progress on the screen and in
-    the cluster. It comes over the cable as uncompressed 48 kHz 16-bit stereo PCM: no Bluetooth codec in between.
+    the cluster. Uncompressed 48 kHz 16-bit stereo PCM.
   - Turn-by-turn from Google Maps or Waze lands in the cluster: arrow, distance to the turn and the street name.
   - The phone gets the car's GPS, speed, RPM, headlights (night mode), low fuel, reverse gear and driving status.
 - **adblink**: an ADB server runs on the MMI, and the phone on the USB reaches it through reverse TCP tunnels:
