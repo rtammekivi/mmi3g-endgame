@@ -1,0 +1,25 @@
+//@family 080ed7e4
+//@head -fcheck-new
+struct Elem@@A@@ {
+    char m_b[@@1 << I29@@];
+    int equals(const Elem@@A@@ &o) const __asm__("@@P0@@");
+};
+int equalArray@@A@@(const Elem@@A@@ *a, const Elem@@A@@ *b, int n) __asm__("FUN_@@A@@");
+int equalArray@@A@@(const Elem@@A@@ *a, const Elem@@A@@ *b, int n)
+{
+    int ok = a == b;
+    if (!ok) {
+        int c = (a != 0) & (b != 0);
+        if (c) {
+            if (n >= 0) {
+                ok = 1;
+                if (n-- > 0) {
+                    do {
+                        ok &= -(a[n].equals(b[n]) != 0);
+                    } while (n-- > 0 && ok);
+                }
+            }
+        }
+    }
+    return ok;
+}

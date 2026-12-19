@@ -1,0 +1,13 @@
+//@family 08052a70
+//@syms _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN9CHBStringD1Ev=0x08077774
+//@msyms _ZN7CHBListI9R@@A@@ED1Ev=0x@@A@@
+//@shared-begin
+#include "CHBList.h"
+#include "CHBString.h"
+//@shared-end
+struct R@@A@@ {
+    char m_a[@@I22@@];
+    CHBString m_s;
+    char m_pad[@@(1 << I12) - I22 - 4@@];
+};
+template CHBList<R@@A@@>::~CHBList();
