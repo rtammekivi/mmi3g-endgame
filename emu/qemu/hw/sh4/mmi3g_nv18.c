@@ -99,6 +99,7 @@ struct MMI3GNV18 {
     QEMUTimer *vblank;
     NV18Gr *gr;
     NV18Disp *disp;
+    MMI3GNV18I2C *i2c;
 };
 
 static uint32_t pmc_intr(MMI3GNV18 *s)
@@ -401,7 +402,12 @@ static uint64_t nv18_read(void *opaque, hwaddr addr, unsigned size)
     uint64_t v;
     bool data;
     int bank = size == 1 ? vga_port(addr, &data) : -1;
+    uint8_t b;
 
+    if (bank >= 2 && data &&
+        mmi3g_nv18_i2c_read(s->i2c, s->vga_index[bank], &b)) {
+        return b;
+    }
     if (bank >= 0) {
         v = data ? s->vga[bank][s->vga_index[bank]] : s->vga_index[bank];
         if (data) {
@@ -450,6 +456,10 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
     bool data;
     int bank = size == 1 ? vga_port(addr, &data) : -1;
 
+    if (bank >= 2 && data &&
+        mmi3g_nv18_i2c_write(s->i2c, s->vga_index[bank], val)) {
+        return;
+    }
     if (bank >= 0) {
         if (data) {
             qemu_log_mask(LOG_UNIMP, "nv18: vga%d[0x%02x] = 0x%02" PRIx64
@@ -511,6 +521,9 @@ static void nv18_realize(PCIDevice *d, Error **errp)
     pci_set_byte(d->config + PCI_MIN_GNT, 5);
     pci_set_byte(d->config + PCI_MAX_LAT, 1);
     s->store = g_malloc0(REGS_SIZE);
+    s->i2c = mmi3g_nv18_i2c_init(DEVICE(d));
+    i2c_slave_create_simple(mmi3g_nv18_i2c_bus(s->i2c, 2), TYPE_ADV7180,
+                            0x20);
     s->vblank = timer_new_ns(QEMU_CLOCK_VIRTUAL, nv18_vblank, s);
     timer_mod(s->vblank, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + FRAME_NS);
     memory_region_init_io(&s->regs, OBJECT(s), &nv18_ops, s, "nv18-regs",

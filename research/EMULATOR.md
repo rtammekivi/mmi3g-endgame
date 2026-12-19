@@ -93,6 +93,14 @@ real hardware and is the reference for what each step should print.
   `-display none -monitor unix:/tmp/x.sock,server,nowait` and `screendump f.png -f png` on the monitor capture it.
 - NV18 interrupts: PGRAPH and both PCRTC heads through PMC_INTR_0, a 60 Hz vblank, the raster position and VGA
   status. QEMU's SH4A `fldi0`/`fldi1` no longer fault with FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
+- NV18 I2C: NVRM bit-bangs its three DDC ports through VGA CRTC registers (either head), sense/drive pairs
+  0x36/0x37 (port 0), 0x3e/0x3f (port 1) and 0x50/0x51 (port 2), as nouveau's nv04 i2c: drive bit 5 SCL, bit 4
+  SDA, bit 0 enable; sense bit 2 SCL, bit 3 SDA. They run QEMU's bitbang_i2c. Port 2 carries the ADV7180 video
+  decoder at 0x20 (0x40/0x41 on the wire; dev-videoctrl's `addrI2C=0x40`): the user map with the Rev. B
+  datasheet's reset values and the interrupt/VDP sub map behind 0x0e bit 5. dev-videoctrl accepts only IDENT
+  (0x11) 0x1b, the value in Rev. B's register table (its text says 0x18; later silicon reads 0x1c/0x1e), then
+  writes `VPInit` from `videoctrl-Audi3G.cfg`. Status 1-3 read 0: no video. dev-videoctrl then serves
+  `/dev/videoctrl` and logs what the car does.
 - FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
@@ -185,9 +193,8 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
 - The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), the INIC behind
   the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
-- The display chain that MMI3GApplication waits for: srv-starter brings up io-display and layermanager
-  (`/dev/io-display`, `/dev/layermanager`), which show the splash screen. dev-videoctrl stops
-  at the ADV7180 video decoder (I2C 0x40 on the NV18's I2C bus): "Chip identification of VP 0 failed".
+- The display chain that MMI3GApplication waits for: srv-starter brings up io-display, layermanager and
+  dev-videoctrl (`/dev/io-display`, `/dev/layermanager`, `/dev/videoctrl`), which show the splash screen.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
 - CPG: the car reports 792 MHz, the emulator 594 MHz.

@@ -15,7 +15,7 @@ diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
 diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 --- a/hw/sh4/Kconfig
 +++ b/hw/sh4/Kconfig
-@@ -18,3 +18,17 @@
+@@ -18,3 +18,18 @@
      select SH_INTC
      select SH_SCI
      select SH_TIMER
@@ -33,6 +33,7 @@ diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 +    select USB_OHCI_PCI
 +    select USB_EHCI_PCI
 +    select UNIMP
++    select BITBANG_I2C
 diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 --- a/hw/sh4/meson.build
 +++ b/hw/sh4/meson.build
@@ -40,7 +41,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
    'sh7750_regnames.c',
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
-+sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
++sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_nv18_i2c.c', 'mmi3g_adv7180.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
 +                                                 'mmi3g_dm642.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
