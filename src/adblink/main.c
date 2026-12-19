@@ -18,6 +18,7 @@
 #include <unistd.h>
 
 #include "adb.h"
+#include "aoa.h"
 
 #define MAX_SVC 8
 #define MAX_FWD 4
@@ -30,6 +31,7 @@
 #define CLOSE_BUSY_MS 100
 #define IN_QUIET_MS 8000
 #define IN_AGAIN_MS 60000
+#define AOA_LEAVE_MS 5000
 
 struct forward {
 	int port;
@@ -38,7 +40,7 @@ struct forward {
 
 struct devslot {
 	int present;
-	unsigned gen, failed_gen, fails;
+	unsigned gen, failed_gen, fails, aoa_gen;
 	usbd_device_instance_t inst;
 };
 
@@ -78,6 +80,7 @@ static struct {
 	struct adb *adb;
 	pthread_mutex_t adb_lock;
 	const char *self;
+	int aoa;
 } g;
 
 extern char **environ;
@@ -461,51 +464,97 @@ static void attempt_failed(unsigned gen, int permanent)
 	pthread_mutex_unlock(&dev_lock);
 }
 
+static int close_retry(int (*fn)(void *), void *arg)
+{
+	int rc = EBUSY, waited = 0;
+
+	while ((rc = fn(arg)) == EBUSY && waited < CLOSE_BUSY_MS) {
+		delay(5);
+		waited += 5;
+	}
+	return rc;
+}
+
+static int close_pipe_fn(void *p)
+{
+	return usbd_close_pipe(p);
+}
+
+static int detach_dev_fn(void *p)
+{
+	return usbd_detach(p);
+}
+
 static int open_adb(void)
 {
-	struct usbd_desc_node *dev_node, *cfg_node, *if_node, *ep_node;
+	struct usbd_desc_node *dev_node, *cfg_node, *if_node = NULL, *ep_node;
 	usbd_descriptors_t *d;
 	struct usbd_pipe *pin = NULL, *pout = NULL;
 	struct xfer_pipe *in = NULL, *out = NULL;
-	unsigned mps = 0;
-	int i, j, rc;
+	unsigned mps = 0, ifnum = 0;
+	int i, j, rc, pass, found;
 
-	rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
-	if (rc != EOK) {
-		logmsg("attach devno %u gen %u failed: %d %s", g.inst.devno, g.inst.generation, rc, strerror(rc));
-		g.dev = NULL;
-		return -1;
-	}
-	if (!usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node) ||
-	    !usbd_parse_descriptors(g.dev, dev_node, USB_DESC_CONFIGURATION, 0, &cfg_node)) {
-		logmsg("no configuration descriptor");
-		return -1;
-	}
-	for (i = 0; i < 16; i++) {
-		d = usbd_parse_descriptors(g.dev, cfg_node, USB_DESC_INTERFACE, i, &if_node);
-		if (!d)
-			break;
-		logmsg("interface %u class %x/%x/%x", d->interface.bInterfaceNumber, d->interface.bInterfaceClass,
-		       d->interface.bInterfaceSubClass, d->interface.bInterfaceProtocol);
-		if (d->interface.bInterfaceClass != 0xff || d->interface.bInterfaceSubClass != 0x42 ||
-		    d->interface.bInterfaceProtocol != 0x01)
-			continue;
-		for (j = 0; j < 4; j++) {
-			struct usbd_pipe **pp;
-
-			d = usbd_parse_descriptors(g.dev, if_node, USB_DESC_ENDPOINT, j, &ep_node);
+	for (pass = 0;; pass++) {
+		rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
+		if (rc != EOK) {
+			logmsg("attach devno %u gen %u if %u failed: %d %s", g.inst.devno, g.inst.generation,
+			       g.inst.iface, rc, strerror(rc));
+			g.dev = NULL;
+			return -1;
+		}
+		if (!usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node) ||
+		    !usbd_parse_descriptors(g.dev, dev_node, USB_DESC_CONFIGURATION, 0, &cfg_node)) {
+			logmsg("no configuration descriptor");
+			return -1;
+		}
+		found = 0;
+		for (i = 0; i < 16 && !found; i++) {
+			d = usbd_parse_descriptors(g.dev, cfg_node, USB_DESC_INTERFACE, i, &if_node);
 			if (!d)
 				break;
-			if ((d->endpoint.bmAttributes & 3) != 2)
+			if (!pass)
+				logmsg("interface %u class %x/%x/%x", d->interface.bInterfaceNumber,
+				       d->interface.bInterfaceClass, d->interface.bInterfaceSubClass,
+				       d->interface.bInterfaceProtocol);
+			if (d->interface.bInterfaceClass != 0xff || d->interface.bInterfaceSubClass != 0x42 ||
+			    d->interface.bInterfaceProtocol != 0x01)
 				continue;
-			pp = (d->endpoint.bEndpointAddress & 0x80) ? &pin : &pout;
-			if (!(d->endpoint.bEndpointAddress & 0x80))
-				mps = d->endpoint.wMaxPacketSize;
-			rc = usbd_open_pipe(g.dev, d, pp);
-			logmsg("endpoint %02x mps %u open: %d", d->endpoint.bEndpointAddress, d->endpoint.wMaxPacketSize,
-			       rc);
+			ifnum = d->interface.bInterfaceNumber;
+			found = 1;
 		}
-		break;
+		if (!found) {
+			logmsg("no adb interface with bulk pipes");
+			return -2;
+		}
+		if (pass || (is_adb(&g.inst) && g.inst.iface == ifnum))
+			break;
+		logmsg("devno %u was reported as interface %u class %x/%x/%x, attaching its adb interface %u instead",
+		       g.inst.devno, g.inst.iface, g.inst.ident.dclass, g.inst.ident.subclass, g.inst.ident.protocol,
+		       ifnum);
+		if (close_retry(detach_dev_fn, g.dev) == EBUSY) {
+			logmsg("usb: the device stays busy, its attachment is kept");
+			g.dev = NULL;
+			return -1;
+		}
+		g.dev = NULL;
+		g.inst.iface = ifnum;
+		g.inst.ident.dclass = 0xff;
+		g.inst.ident.subclass = 0x42;
+		g.inst.ident.protocol = 1;
+	}
+	for (j = 0; j < 4; j++) {
+		struct usbd_pipe **pp;
+
+		d = usbd_parse_descriptors(g.dev, if_node, USB_DESC_ENDPOINT, j, &ep_node);
+		if (!d)
+			break;
+		if ((d->endpoint.bmAttributes & 3) != 2)
+			continue;
+		pp = (d->endpoint.bEndpointAddress & 0x80) ? &pin : &pout;
+		if (!(d->endpoint.bEndpointAddress & 0x80))
+			mps = d->endpoint.wMaxPacketSize;
+		rc = usbd_open_pipe(g.dev, d, pp);
+		logmsg("endpoint %02x mps %u open: %d", d->endpoint.bEndpointAddress, d->endpoint.wMaxPacketSize, rc);
 	}
 	if (!pin || !pout) {
 		if (pin)
@@ -543,27 +592,6 @@ static int open_adb(void)
 	g.closing = 0;
 	pthread_mutex_unlock(&g.usb_lock);
 	return 0;
-}
-
-static int close_retry(int (*fn)(void *), void *arg)
-{
-	int rc = EBUSY, waited = 0;
-
-	while ((rc = fn(arg)) == EBUSY && waited < CLOSE_BUSY_MS) {
-		delay(5);
-		waited += 5;
-	}
-	return rc;
-}
-
-static int close_pipe_fn(void *p)
-{
-	return usbd_close_pipe(p);
-}
-
-static int detach_dev_fn(void *p)
-{
-	return usbd_detach(p);
 }
 
 static int pipe_close(struct xfer_pipe *p)
@@ -611,6 +639,172 @@ static void close_adb(void)
 		logmsg("usb: the device stays busy, its attachment is kept");
 	g.dev = NULL;
 	g.mps = 0;
+}
+
+struct ctrl_wait {
+	int pending;
+};
+
+static void ctrl_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
+{
+	struct ctrl_wait *w = handle;
+
+	(void)urb;
+	(void)pipe;
+	pthread_mutex_lock(&g.usb_lock);
+	w->pending = 0;
+	pthread_cond_broadcast(&g.usb_cond);
+	pthread_mutex_unlock(&g.usb_lock);
+}
+
+static int control(struct usbd_pipe *pipe, uint32_t dir, uint8_t req, uint8_t rtype, uint16_t index, void *data,
+		   uint32_t len)
+{
+	struct usbd_urb *urb = usbd_alloc_urb(NULL);
+	uint8_t *buf = usbd_alloc(256);
+	struct ctrl_wait *w = calloc(1, sizeof(*w));
+	struct timespec deadline;
+	uint32_t got = 0, status = 0;
+	int rc, timed_out = 0, gone;
+
+	if (!urb || !buf || !w || len > 256) {
+		rc = ENOMEM;
+		goto out;
+	}
+	if (len && !(dir & URB_DIR_IN))
+		memcpy(buf, data, len);
+	rc = usbd_setup_vendor(urb, dir, req, rtype, 0, index, buf, len);
+	if (rc != EOK)
+		goto out;
+	pthread_mutex_lock(&g.usb_lock);
+	if (g.gone) {
+		pthread_mutex_unlock(&g.usb_lock);
+		rc = ENODEV;
+		goto out;
+	}
+	w->pending = 1;
+	pthread_mutex_unlock(&g.usb_lock);
+	rc = usbd_io(urb, pipe, ctrl_cb, w, USBD_TIME_INFINITY);
+	pthread_mutex_lock(&g.usb_lock);
+	if (rc != EOK) {
+		w->pending = 0;
+		pthread_mutex_unlock(&g.usb_lock);
+		goto out;
+	}
+	deadline_in(&deadline, 1000);
+	while (w->pending && !g.gone) {
+		if (pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) == ETIMEDOUT) {
+			timed_out = 1;
+			break;
+		}
+	}
+	if (w->pending) {
+		pthread_mutex_unlock(&g.usb_lock);
+		usbd_abort_pipe(pipe);
+		pthread_mutex_lock(&g.usb_lock);
+		deadline_in(&deadline, URB_ABORT_MS);
+		while (w->pending) {
+			if (pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) == ETIMEDOUT) {
+				pthread_mutex_unlock(&g.usb_lock);
+				logmsg("usb: an aborted control transfer did not end in %u ms", URB_ABORT_MS);
+				return ETIMEDOUT;
+			}
+		}
+		gone = g.gone;
+		pthread_mutex_unlock(&g.usb_lock);
+		rc = !gone && timed_out ? ETIMEDOUT : ENODEV;
+		goto out;
+	}
+	pthread_mutex_unlock(&g.usb_lock);
+	rc = usbd_urb_status(urb, &status, &got);
+	if (rc == EOK && (status & USBD_URB_STATUS_MASK) != USBD_STATUS_CMP)
+		rc = EIO;
+	if (rc == EOK && (dir & URB_DIR_IN))
+		memcpy(data, buf, got < len ? got : len);
+out:
+	free(w);
+	if (buf)
+		usbd_free(buf);
+	if (urb)
+		usbd_free_urb(urb);
+	return rc;
+}
+
+static usbd_descriptors_t *control_endpoint(void)
+{
+	struct usbd_desc_node *dev_node, *cfg_node, *if_node, *ep_node;
+	usbd_descriptors_t *d;
+	int i;
+
+	if (!usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node) ||
+	    !usbd_parse_descriptors(g.dev, dev_node, USB_DESC_CONFIGURATION, 0, &cfg_node) ||
+	    !usbd_parse_descriptors(g.dev, cfg_node, USB_DESC_INTERFACE, 0, &if_node))
+		return NULL;
+	for (i = 0; (d = usbd_parse_descriptors(g.dev, if_node, USB_DESC_ENDPOINT, i, &ep_node)); i++)
+		if ((d->endpoint.bmAttributes & 3) == 0)
+			return d;
+	return usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node);
+}
+
+static int aoa_wanted(unsigned gen)
+{
+	struct devslot *d = &devs[g.inst.devno & 127];
+	int want;
+
+	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device))
+		return 0;
+	pthread_mutex_lock(&dev_lock);
+	want = d->gen == gen && d->aoa_gen != gen;
+	d->aoa_gen = gen;
+	pthread_mutex_unlock(&dev_lock);
+	return want;
+}
+
+static int aoa_switch(void)
+{
+	struct usbd_pipe *pipe = NULL;
+	usbd_descriptors_t *ep = control_endpoint();
+	struct timespec deadline;
+	uint8_t ver[2] = { 0, 0 };
+	unsigned i;
+	int rc, gone;
+
+	rc = ep ? usbd_open_pipe(g.dev, ep, &pipe) : ENODEV;
+	if (rc != EOK) {
+		logmsg("aoa: devno %u: no control pipe: %d", g.inst.devno, rc);
+		return 0;
+	}
+	rc = control(pipe, URB_DIR_IN | URB_SHORT_XFER_OK, AOA_GET_PROTOCOL, 0xc0, 0, ver, 2);
+	if (rc != EOK || !(ver[0] | ver[1] << 8)) {
+		logmsg("aoa: devno %u %04x:%04x does not speak AOA (%d), adb only", g.inst.devno, g.inst.ident.vendor,
+		       g.inst.ident.device, rc);
+		close_retry(close_pipe_fn, pipe);
+		return 0;
+	}
+	logmsg("aoa: devno %u %04x:%04x speaks AOA %d, switching it to accessory mode", g.inst.devno,
+	       g.inst.ident.vendor, g.inst.ident.device, ver[0] | ver[1] << 8);
+	for (i = 0; i < sizeof(aoa_strings) / sizeof(aoa_strings[0]) && rc == EOK; i++)
+		rc = control(pipe, URB_DIR_OUT, AOA_SEND_STRING, 0x40, i, (void *)aoa_strings[i],
+			     strlen(aoa_strings[i]) + 1);
+	if (rc != EOK) {
+		logmsg("aoa: devno %u: string %u failed: %d, adb only", g.inst.devno, i - 1, rc);
+		close_retry(close_pipe_fn, pipe);
+		return 0;
+	}
+	rc = control(pipe, URB_DIR_OUT, AOA_START, 0x40, 0, NULL, 0);
+	logmsg("aoa: devno %u: start: %d", g.inst.devno, rc);
+	close_retry(close_pipe_fn, pipe);
+	pthread_mutex_lock(&g.usb_lock);
+	deadline_in(&deadline, AOA_LEAVE_MS);
+	while (!g.gone && pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &deadline) != ETIMEDOUT)
+		;
+	gone = g.gone;
+	pthread_mutex_unlock(&g.usb_lock);
+	if (gone)
+		logmsg("aoa: devno %u left, waiting for it as an accessory", g.inst.devno);
+	else
+		logmsg("aoa: devno %u is still there after %u ms, adb only", g.inst.devno, AOA_LEAVE_MS);
+	return gone;
 }
 
 static void run_session(void)
@@ -811,7 +1005,7 @@ static void keygen_start(const char *path)
 
 static void usage(void)
 {
-	logmsg("usage: adblink [-d device key] [-k efs key] [-r phoneport=pty|sh|xfer|mmiport]..."
+	logmsg("usage: adblink [-a] [-d device key] [-k efs key] [-r phoneport=pty|sh|xfer|mmiport]..."
 	       " [-f mmiport=tcp:phoneport]...");
 	logmsg("       adblink -g <new key file>");
 	exit(2);
@@ -834,7 +1028,9 @@ int main(int argc, char **argv)
 		return generate(argv[2]);
 	g.self = argv[0];
 	for (i = 1; i < argc; i++) {
-		if (!strcmp(argv[i], "-k") && i + 1 < argc)
+		if (!strcmp(argv[i], "-a"))
+			g.aoa = 1;
+		else if (!strcmp(argv[i], "-k") && i + 1 < argc)
 			efs = argv[++i];
 		else if (!strcmp(argv[i], "-d") && i + 1 < argc)
 			device = argv[++i];
@@ -888,7 +1084,7 @@ int main(int argc, char **argv)
 		logmsg("usbd_connect: %d %s, retrying", rc, strerror(rc));
 		sleep(5);
 	}
-	logmsg("adblink: connected to io-usb, %d services", g.nsvc);
+	logmsg("adblink: connected to io-usb, %d services%s", g.nsvc, g.aoa ? ", AOA switch on" : "");
 	usbfd = open("/dev/io-usb/io-usb", O_RDONLY);
 	if (usbfd >= 0)
 		fcntl(usbfd, F_SETFD, FD_CLOEXEC);
@@ -900,6 +1096,13 @@ int main(int argc, char **argv)
 		}
 		rc = open_adb();
 		if (rc == 0) {
+			if (aoa_wanted(gen) && aoa_switch()) {
+				close_adb();
+				pthread_mutex_lock(&dev_lock);
+				g.active_devno = -1;
+				pthread_mutex_unlock(&dev_lock);
+				continue;
+			}
 			run_session();
 			close_adb();
 			logmsg("session ended");

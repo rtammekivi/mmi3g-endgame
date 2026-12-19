@@ -6,12 +6,13 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "../adblink/aoa.h"
 #include "usb.h"
 
-#define GOOGLE_VID 0x18d1
 #define CHUNK 16384
 #define URB_ABORT_MS 1000
 #define CLOSE_BUSY_MS 100
+#define ATTACH_BUSY_MS 2000
 
 struct devslot {
 	int present;
@@ -38,19 +39,16 @@ static struct {
 	int gone;
 	int closing;
 	int active_devno;
+	int probe;
 } u;
 
 static struct devslot devs[128];
 static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t dev_cond;
 
-static const char *aoa_strings[] = {
-	"Android", "Android Auto", "Android Auto", "2.0.1", "https://github.com", "mmi3g-aa",
-};
-
 static int is_accessory(const usbd_device_instance_t *inst)
 {
-	return inst->ident.vendor == GOOGLE_VID && (inst->ident.device & 0xfffe) == 0x2d00;
+	return AOA_IS_ACCESSORY(inst->ident.vendor, inst->ident.device);
 }
 
 static int is_adb(const usbd_device_instance_t *inst)
@@ -100,7 +98,7 @@ static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint1
 	(void)type;
 }
 
-int usb_start(void)
+int usb_start(int probe)
 {
 	usbd_device_ident_t ident = {
 		USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD,
@@ -119,6 +117,7 @@ int usb_start(void)
 	pthread_condattr_destroy(&attr);
 	u.active_devno = -1;
 	u.closing = 1;
+	u.probe = probe;
 	memset(&parm, 0, sizeof(parm));
 	parm.vusb = USB_VERSION;
 	parm.vusbd = USBD_VERSION;
@@ -346,6 +345,20 @@ out:
 	return rc;
 }
 
+static int attach_retry(usbd_device_instance_t *inst, struct usbd_device **dev)
+{
+	int rc, waited = 0;
+
+	while ((rc = usbd_attach(u.conn, inst, 0, dev)) == EBUSY && waited < ATTACH_BUSY_MS) {
+		if (!waited)
+			logmsg("devno %u interface %u is attached by another driver, trying for %u ms", inst->devno,
+			       inst->iface, ATTACH_BUSY_MS);
+		delay(100);
+		waited += 100;
+	}
+	return rc;
+}
+
 static void aoa_switch(usbd_device_instance_t *inst)
 {
 	struct usbd_device *dev = NULL;
@@ -354,7 +367,7 @@ static void aoa_switch(usbd_device_instance_t *inst)
 	uint8_t ver[2] = { 0, 0 };
 	int i, rc;
 
-	rc = usbd_attach(u.conn, inst, 0, &dev);
+	rc = attach_retry(inst, &dev);
 	if (rc != EOK) {
 		logmsg("devno %u: attach for AOA failed: %d %s", inst->devno, rc, strerror(rc));
 		return;
@@ -366,13 +379,14 @@ static void aoa_switch(usbd_device_instance_t *inst)
 		usbd_detach(dev);
 		return;
 	}
-	rc = control(dev, pipe, URB_DIR_IN | URB_SHORT_XFER_OK, 51, 0xc0, 0, ver, 2);
+	rc = control(dev, pipe, URB_DIR_IN | URB_SHORT_XFER_OK, AOA_GET_PROTOCOL, 0xc0, 0, ver, 2);
 	if (rc == EOK && (ver[0] | ver[1] << 8)) {
 		logmsg("devno %u %04x:%04x speaks AOA %d, switching", inst->devno, inst->ident.vendor,
 		       inst->ident.device, ver[0] | ver[1] << 8);
 		for (i = 0; i < 6; i++)
-			control(dev, pipe, URB_DIR_OUT, 52, 0x40, i, (void *)aoa_strings[i], strlen(aoa_strings[i]) + 1);
-		rc = control(dev, pipe, URB_DIR_OUT, 53, 0x40, 0, NULL, 0);
+			control(dev, pipe, URB_DIR_OUT, AOA_SEND_STRING, 0x40, i, (void *)aoa_strings[i],
+				strlen(aoa_strings[i]) + 1);
+		rc = control(dev, pipe, URB_DIR_OUT, AOA_START, 0x40, 0, NULL, 0);
 		logmsg("devno %u: AOA start: %d", inst->devno, rc);
 	} else {
 		logmsg("devno %u %04x:%04x: no AOA (%d)", inst->devno, inst->ident.vendor, inst->ident.device, rc);
@@ -404,9 +418,15 @@ static int open_accessory(const usbd_device_instance_t *inst)
 	struct xfer_pipe *in = NULL, *out = NULL;
 	int i, j, rc;
 
-	rc = usbd_attach(u.conn, &ai, 0, &u.dev);
+	if (is_adb(&ai)) {
+		ai.iface = 0;
+		ai.ident.dclass = 0xff;
+		ai.ident.subclass = 0xff;
+		ai.ident.protocol = 0;
+	}
+	rc = attach_retry(&ai, &u.dev);
 	if (rc != EOK) {
-		logmsg("accessory attach failed: %d %s", rc, strerror(rc));
+		logmsg("accessory devno %u interface %u attach failed: %d %s", ai.devno, ai.iface, rc, strerror(rc));
 		u.dev = NULL;
 		return -1;
 	}
@@ -469,7 +489,8 @@ static int pick_dev_locked(int *is_acc)
 				*is_acc = 1;
 			return i;
 		}
-		if (probe < 0 && devs[i].inst.ident.vendor != 0x05ac && devs[i].inst.ident.vendor != 0x0b95)
+		if (probe < 0 && u.probe && devs[i].inst.ident.vendor != 0x05ac &&
+		    devs[i].inst.ident.vendor != 0x0b95)
 			probe = i;
 	}
 	if (is_acc)

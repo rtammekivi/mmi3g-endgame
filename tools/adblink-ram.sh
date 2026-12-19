@@ -1,5 +1,7 @@
 #!/bin/sh
 new=${1:-/fs/tmpfs/adblink}
+test $# -gt 0 && shift
+extra="$*"
 old=/mnt/efs-system/bin/adblink
 args="-r 2323=pty -r 2324=sh -r 2325=23 -r 2326=xfer -f 37005=tcp:5277"
 log=/tmp/adblink.log
@@ -28,8 +30,8 @@ sleep 1
 cd /tmp
 export PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin:/mnt/efs-system/bin:/mnt/efs-system/usr/bin
 export TERM=vt100 HOME=/tmp
-echo "adblink-ram: start loop $loop and adblink $pid stopped, starting $new" >> $log
-$new $args >> $log 2>&1
+echo "adblink-ram: start loop $loop and adblink $pid stopped, starting $new $extra" >> $log
+$new $args $extra >> $log 2>&1
 echo "adblink-ram: $new exited: $?, back to $old" >> $log
 while true ; do
     waitfor /dev/io-usb/io-usb 120
