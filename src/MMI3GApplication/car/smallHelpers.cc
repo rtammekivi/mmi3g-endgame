@@ -22,6 +22,10 @@ struct SMsg {
     int pad[5];
     SMsgBody body;
 };
+struct SDispatch5 {
+    int pad[5];
+    int enabled;
+};
 struct SDispatch {
     int pad[6];
     int enabled;
@@ -216,6 +220,12 @@ int clearSetting56(int target, int value) __asm__("FUN_08848c90");
 void handleA(SDispatch *self, int v) __asm__("FUN_0884cd2c");
 void handleB(SDispatch *self, int v) __asm__("FUN_0884c4e8");
 void dispatch(SDispatch *self, const SMsg &m) __asm__("FUN_0884d364");
+void handle40d(SDispatch5 *self, int v) __asm__("FUN_08859ff0");
+void handle435(SDispatch5 *self, int v) __asm__("FUN_0885a7d4");
+void handle437(SDispatch5 *self, int v) __asm__("FUN_08859bb4");
+void handle439(SDispatch5 *self, int v) __asm__("FUN_0885995c");
+void handle445(SDispatch5 *self, int v) __asm__("FUN_0885a6b8");
+void dispatch5(SDispatch5 *self, const SMsg &m) __asm__("FUN_0885adbc");
 int isChimeAvailable(SChime *self) __asm__("FUN_0886eae8");
 void playChimeOn(SChime *self, const unsigned char &v) __asm__("FUN_0886f24c");
 void playChimeOff(SChime *self, const unsigned char &v) __asm__("FUN_0886f54c");
@@ -834,4 +844,28 @@ bool playChime(SChime *self, int on)
         }
     }
     return false;
+}
+
+void dispatch5(SDispatch5 *self, const SMsg &m)
+{
+    if (self->enabled == 1) {
+        const SMsgBody &b = m.body;
+        switch (b.id) {
+        case 0x040d:
+            handle40d(self, b.value);
+            break;
+        case 0x0435:
+            handle435(self, b.value);
+            break;
+        case 0x0437:
+            handle437(self, b.value);
+            break;
+        case 0x0439:
+            handle439(self, b.value);
+            break;
+        case 0x0445:
+            handle445(self, b.value);
+            break;
+        }
+    }
 }

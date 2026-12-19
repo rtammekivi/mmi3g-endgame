@@ -10,6 +10,10 @@ struct SLight {
     int connected;
 };
 
+struct SFlagT {
+    int f[16];
+};
+
 struct SDiagT {
     int pad[5];
     int handle;
@@ -65,6 +69,16 @@ void applyOnOff3(SLight *self, const int &v) __asm__("FUN_088594dc");
 int resolveFlags2(int handle) __asm__("FUN_091e4416");
 int setFlags2(int target, unsigned char v) __asm__("FUN_08858630");
 void applyFlags2(SDiagT *self, int v) __asm__("FUN_08859000");
+extern const CHBTraceInfo traceFlags3 __asm__("d_09cfe26c");
+extern const char sFlags3[] __asm__("s_09670090");
+int resolveFlags3(int handle) __asm__("FUN_091e46e0");
+int setFlags3(int target, int v) __asm__("FUN_08858840");
+void applyFlags3(SFlagT *self, int v) __asm__("FUN_08858e88");
+extern const CHBTraceInfo traceFlags4 __asm__("d_09cfe1ac");
+extern const char sFlags4[] __asm__("s_09670288");
+int resolveFlags4(int handle) __asm__("FUN_091e46b0");
+int setFlags4(int target, int v) __asm__("FUN_08858738");
+void applyFlags4(SFlagT *self, const int &v) __asm__("FUN_08859430");
 void applyLightA(SLight *self, const int &v) __asm__("FUN_0886c100");
 void applyLightB(SLight *self, const int &v) __asm__("FUN_0886c188");
 void applyLightC(SLight *self, const int &v) __asm__("FUN_0886c210");
@@ -200,5 +214,82 @@ void applyFlags2(SDiagT *self, int v)
     if (self->handle == 1 && self->connected == 1) {
         setFlags2(resolveFlags2(self->enabled), v);
         commitTarget(resolveFlags2(self->enabled), 0, 4);
+    }
+}
+
+void applyFlags3(SFlagT *self, int v)
+{
+    CHBTrace trace(&traceFlags3);
+    trace.info(sFlags3, !self->f[5] ? sFlagAOff : sFlagAOn, !self->f[9] ? sFlagBOff : sFlagBOn);
+    if (self->f[5] == 1 && self->f[9] == 1) {
+        int flag;
+        if (v != 0)
+            flag = 1;
+        else
+            flag = 0;
+        setFlags3(resolveFlags3(self->f[6]), flag);
+        commitTarget(resolveFlags3(self->f[6]), 0, 2);
+    }
+}
+
+void applyFlags4(SFlagT *self, const int &v)
+{
+    CHBTrace trace(&traceFlags4);
+    trace.info(sFlags4, !self->f[5] ? sFlagAOff : sFlagAOn, !self->f[8] ? sFlagBOff : sFlagBOn);
+    if (self->f[5] == 1 && self->f[8] == 1) {
+        int target = resolveFlags4(self->f[6]);
+        int flag;
+        if (v != 0)
+            flag = 1;
+        else
+            flag = 0;
+        setFlags4(target, flag);
+        commitTarget(resolveFlags4(self->f[6]), 0, 2);
+    }
+}
+
+struct SPairApply {
+    int pad[5];
+    int first;
+    int target;
+    int pad2;
+    int second;
+};
+
+extern const CHBTraceInfo tracePairA __asm__("d_09cfe2fc");
+extern const CHBTraceInfo tracePairB __asm__("d_09cfe2f0");
+extern const char sPairA[] __asm__("s_09671528");
+extern const char sPairB[] __asm__("s_09671570");
+extern const char sPairOff1[] __asm__("s_0967142c");
+extern const char sPairOn1[] __asm__("s_09671434");
+extern const char sPairOff2[] __asm__("s_09671438");
+extern const char sPairOn2[] __asm__("s_09671440");
+void preparePair(SPairApply *self) __asm__("FUN_0885b630");
+int resolvePair(int target) __asm__("FUN_091f3732");
+int setPairA(int obj, int on) __asm__("FUN_0885b45c");
+int setPairB(int obj, int on) __asm__("FUN_0885b49c");
+int commitPair(int obj, int a) __asm__("FUN_08c5ae20");
+void applyPairA(SPairApply *self, int on) __asm__("FUN_0885b84c");
+void applyPairB(SPairApply *self, int on) __asm__("FUN_0885b8fc");
+
+void applyPairA(SPairApply *self, int on)
+{
+    CHBTrace trace(&tracePairA);
+    trace.info(sPairA, !self->first ? sPairOff1 : sPairOn1, !self->second ? sPairOff2 : sPairOn2);
+    if (self->first == 1 && self->second == 1) {
+        preparePair(self);
+        setPairA(resolvePair(self->target), on != 0);
+        commitPair(resolvePair(self->target), 0);
+    }
+}
+
+void applyPairB(SPairApply *self, int on)
+{
+    CHBTrace trace(&tracePairB);
+    trace.info(sPairB, !self->first ? sPairOff1 : sPairOn1, !self->second ? sPairOff2 : sPairOn2);
+    if (self->first == 1 && self->second == 1) {
+        preparePair(self);
+        setPairB(resolvePair(self->target), on != 0);
+        commitPair(resolvePair(self->target), 0);
     }
 }

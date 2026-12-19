@@ -378,6 +378,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
   condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
   local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
+- **`mov.l @(0,rN)` where the firmware has `mov.l @rN`**: `rN` holds `&this->member` (CSE'd from passing its
+  address) and the read was `this->member`; reading it through an inline getter on a member struct (`limit.get()`)
+  gives `@rN`. A pointer or reference local moves the allocation instead (MMI3GApplication `0x0887aebc`).
+- **A constant stored to a fresh frame slot right before each call, its address passed**: a `const int &` parameter
+  bound to a literal (`vt(obj, a, b, 0)`); each call gets its own slot. A local `int r = 0;` passed as `&r` stores
+  it earlier, ahead of the argument loads (MMI3GApplication `0x088412dc`).
 - **`xor #1; and #1; tst; bf` on a shifted bit**: `!isClear(i)` through an inline `bool isClear() { return !((d[i >> 3]
   >> (i & 7)) & 1); }`; testing the bit in place gives `and #1; tst; bt`. The bound before it, `cmp/hi rIdx,rLim; bf`,
   is `lim > idx` (`idx < lim` gives `cmp/hs; bt`) (MMI3GApplication car bit dispatchers, `0x088632e8`).

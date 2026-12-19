@@ -43,6 +43,33 @@ struct SFanOut {
     SFanTarget *second;
 };
 
+struct SQueryTarget {
+    void (**vt)(SQueryTarget *, int, int, int, int, const int &);
+};
+
+struct SQueryFanOut {
+    char pad[0x2f8];
+    SQueryTarget *first;
+    SQueryTarget *second;
+};
+
+struct SCallList {
+    int count;
+};
+
+struct SCallOwner {
+    char pad[0x19c];
+    int state;
+    char pad2[0x1f4 - 0x1a0];
+    SCallList calls;
+    char pad3[0x22c - 0x1f8];
+    int named;
+    char pad4[0x37c - 0x230];
+    int pending;
+    char pad5[0x564 - 0x380];
+    int notifier;
+};
+
 struct SMatchEntry {
     int key;
     int value[3];
@@ -56,6 +83,14 @@ extern int lastKindContext __asm__("d_09a3bab0");
 void sendKindTo(SKindSender *self, int kind, int a, int b, int c, int d) __asm__("FUN_08845368");
 void sendKindZero(SKindSender *self, int a, int b, int c, int d, const int &context) __asm__("FUN_08846a14");
 void fanOut(SFanOut *self, int a, int b, int c, int d) __asm__("FUN_08841254");
+void finishCalls(SCallOwner *self, int *pending) __asm__("FUN_0887e8ac");
+int callAt(SCallList *calls, int i) __asm__("FUN_08788888");
+void setNamed(int *named, int v) __asm__("FUN_085bd384");
+void notifyNamed(int notifier, int *named) __asm__("FUN_088836f0");
+void removeCall(SCallList *calls, int i, int n) __asm__("FUN_087889a4");
+void nextCall(SCallOwner *self) __asm__("FUN_0887ea0c");
+extern const CHBTraceInfo traceQueryFanOut __asm__("d_09cfd898");
+void queryFanOut(SQueryFanOut *self, int a, int b, int c, int d) __asm__("FUN_088412dc");
 extern SMatchEntry matchEntries[] __asm__("d_09cfe6e8");
 extern const unsigned char matchEntryCount __asm__("d_09674970");
 int keyEquals(const void *name, const void *key) __asm__("FUN_0806d7e8");
@@ -121,4 +156,60 @@ void selectMatch(SMatcher *self, const void *name)
         }
     }
     self->vt[11](self, matchEntries[0].value);
+}
+
+void queryFanOut(SQueryFanOut *self, int a, int b, int c, int d)
+{
+    CHBTrace trace(&traceQueryFanOut);
+    self->first->vt[39](self->first, a, b, c, d, 0);
+    self->second->vt[39](self->second, a, b, c, d, 0);
+}
+
+void nextCall(SCallOwner *self)
+{
+    SCallList *calls = &self->calls;
+    if (!calls->count) {
+        self->state = 0;
+        finishCalls(self, &self->pending);
+        return;
+    }
+    self->state = 3;
+    int call = callAt(calls, 0);
+    setNamed(&self->named, call);
+    notifyNamed(self->notifier, &self->named);
+    removeCall(calls, 0, 0);
+}
+
+struct SCodeList {
+    int count;
+};
+
+struct SCodeOwner {
+    char pad[0x53c];
+    int peer;
+    int pad2[9];
+    int target;
+};
+
+const int &codeAt(const SCodeList *list, int i) __asm__("FUN_080d3950");
+void onCodeDefault(int target, const SCodeList *list) __asm__("FUN_08883824");
+void onCodeCancel(int target) __asm__("FUN_08883874");
+void onCodeReject(int target, int peer) __asm__("FUN_088838b0");
+void handleCodes(SCodeOwner *self, const SCodeList *list) __asm__("FUN_0887dc44");
+
+void handleCodes(SCodeOwner *self, const SCodeList *list)
+{
+    if (list->count == 1) {
+        int code = codeAt(list, 0);
+        if (code != -3) {
+            if (code == -2) {
+                onCodeReject(self->target, self->peer);
+                return;
+            }
+        } else {
+            onCodeCancel(self->target);
+            return;
+        }
+    }
+    onCodeDefault(self->target, list);
 }

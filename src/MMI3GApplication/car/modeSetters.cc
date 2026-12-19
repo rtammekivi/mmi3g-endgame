@@ -39,6 +39,10 @@ int isClampReady(SModeOwner *self) __asm__("FUN_0886ead4");
 int resolveClampTarget(int handle) __asm__("FUN_091e44ca");
 int setClampState(int target, int v) __asm__("FUN_0886e954");
 void sendClampState(SModeOwner *self, const int &state) __asm__("FUN_088701fc");
+int resolveClampA(int handle) __asm__("FUN_091e44b6");
+int resolveClampB(int handle) __asm__("FUN_091e44de");
+int propByte(const void *element) __asm__("FUN_0809d03c");
+int clampBits(SModeOwner *self) __asm__("FUN_08870304");
 void checkIdent(void *self, const SIdent &id) __asm__("FUN_088736f4");
 
 void applyModeB(SModeOwner *self, const int &mode)
@@ -117,5 +121,56 @@ void sendClampState(SModeOwner *self, const int &state)
         }
         setClampState(resolveClampTarget(self->handle), value);
         commitTarget(resolveClampTarget(self->handle), 0, 7);
+    }
+}
+
+int clampBits(SModeOwner *self)
+{
+    int bits = 0;
+    if (propByte((char *)resolveClampA(self->handle) + 0x370) == 2 && propByte((char *)resolveClampA(self->handle) + 0x388) == 1)
+        bits = 1;
+    if (propByte((char *)resolveClampB(self->handle) + 0x2b0) == 2 && propByte((char *)resolveClampB(self->handle) + 0x2c8) == 1)
+        bits |= 2;
+    return bits;
+}
+
+struct SSendTarget {
+    int (**vt)(SSendTarget *, unsigned char *, int);
+};
+
+struct SKindSender {
+    int pad[5];
+    int target;
+    int pad2[3];
+    char pad2b[2];
+    unsigned char kind;
+    char pad3[9];
+    int lock;
+    SSendTarget sink;
+};
+
+void takeSendLock(int *lock) __asm__("FUN_0807a1cc");
+int resolveKind7(int target) __asm__("FUN_091e43c6");
+int resolveKind5(int target) __asm__("FUN_091e43ee");
+int sendKind7(int obj, int *lock) __asm__("FUN_08847950");
+int sendKind5(int obj, int *lock) __asm__("FUN_08848ce8");
+void clearSenderFlags(SKindSender *self) __asm__("FUN_0884b770");
+void sendKind(SKindSender *self, int v) __asm__("FUN_0884b790");
+
+void sendKind(SKindSender *self, int v)
+{
+    int is7 = v == 7;
+    int is5 = v == 5;
+    if (is7 || is5) {
+        takeSendLock(&self->lock);
+        unsigned char *kind = &self->kind;
+        *kind = v;
+        if (self->sink.vt[5](&self->sink, kind, v) == v) {
+            if (is7 > 0)
+                sendKind7(resolveKind7(self->target), &self->lock);
+            else if (is5 > 0)
+                sendKind5(resolveKind5(self->target), &self->lock);
+        }
+        clearSenderFlags(self);
     }
 }
