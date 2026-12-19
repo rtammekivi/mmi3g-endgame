@@ -49,6 +49,9 @@ firmware itself:
    `xdelta3` installed). It checks the stock files, patches them and checks the card it writes.
 3. Copy the contents of `card` to the root of an empty FAT32 SD card and flash it as in `FLASHING.md`.
 
+Back to stock: flash the extracted `0257_6 - 5th` folder the same way. The update offers a module whose version
+differs from the installed one, so the stock version 1076 replaces any release.
+
 ## Build
 
 Setup is in `SOURCE.md` (Nix and the stock K0257_6 update in the Nix store). Then:
