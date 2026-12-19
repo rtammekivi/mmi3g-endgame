@@ -1,7 +1,6 @@
 # MMI 3G High endgame
 
-The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice things. This is its comeback: the
-stock K0257_6 firmware rebuilt from source byte for byte (`research/SOURCE.md`), plus the features below.
+The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice things. This is its comeback.
 
 ## Added features
 
@@ -25,8 +24,7 @@ stock K0257_6 firmware rebuilt from source byte for byte (`research/SOURCE.md`),
 - **Display off shortcut**: hold the top-left soft key for 0.8 s on any screen and the display goes dark; hold it
   again or press any application key to wake it. The radio's band list in the cluster gets a "Display off" entry
   too.
-- **Unattended update**: press Start download and walk away. The restart into the update waits for the SD card,
-  and a clean update closes the summary and restarts into the MMI by itself (`FLASHING.md`).
+- **Unattended update**: no more waiting around to press OK; the update runs through and restarts by itself.
 
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
 `CLUSTER.md` for what the cluster can show.
