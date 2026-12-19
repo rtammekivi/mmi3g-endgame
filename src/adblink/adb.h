@@ -64,7 +64,7 @@ int rsa_public(const uint8_t *key, char *out, size_t cap);
 int rsa_generate(uint8_t *key, void (*random)(void *ctx, uint8_t *p, size_t n), void *ctx, unsigned *tried,
 		 unsigned *tested);
 
-int auth_start(const char *device, const char *efs);
+int auth_start(const char *device);
 int auth_ready(void);
 int auth_refresh(void);
 const char *auth_begin(void);

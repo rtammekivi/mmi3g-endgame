@@ -12,9 +12,9 @@
 static struct pool pool;
 static uint8_t sent[4096];
 static size_t nsent;
-static char dir[200], devpath[256], efspath[256], offer[280];
-static uint8_t devkey[RSA_KEY], efskey[RSA_KEY];
-static char devpub[RSA_PUB], efspub[RSA_PUB];
+static char dir[200], devpath[256];
+static uint8_t devkey[RSA_KEY];
+static char devpub[RSA_PUB];
 static int failed;
 
 void logmsg(const char *fmt, ...)
@@ -85,7 +85,7 @@ static void save(const char *path, const void *data, size_t n)
 	fclose(f);
 }
 
-static void session(int knows_device, int knows_efs, int allows, char *trail)
+static void session(int knows_device, int allows, char *trail)
 {
 	struct adb_ops ops;
 	struct adb *a;
@@ -109,13 +109,12 @@ static void session(int knows_device, int knows_efs, int allows, char *trail)
 		}
 		if (get32(sent + 4) == 2 && get32(sent + 12) == 256) {
 			int by_device = rsa_verify_sha1(devkey, token, body) == 0;
-			int by_efs = rsa_verify_sha1(efskey, token, body) == 0;
 
-			strcat(trail, by_device ? "d" : by_efs ? "e" : "x");
-			if ((by_device && knows_device) || (by_efs && knows_efs))
+			strcat(trail, by_device ? "d" : "x");
+			if (by_device && knows_device)
 				tell(a, A_CNXN, 0x01000001, "device::", 9);
 		} else if (get32(sent + 4) == 3) {
-			strcat(trail, !strcmp((const char *)body, devpub) ? "D" : !strcmp((const char *)body, efspub) ? "E" : "X");
+			strcat(trail, !strcmp((const char *)body, devpub) ? "D" : "X");
 			if (!allows)
 				break;
 			tell(a, A_CNXN, 0x01000001, "device::", 9);
@@ -130,11 +129,11 @@ static void session(int knows_device, int knows_efs, int allows, char *trail)
 	adb_free(a);
 }
 
-static void expect(const char *name, int knows_device, int knows_efs, int allows, const char *want)
+static void expect(const char *name, int knows_device, int allows, const char *want)
 {
 	char trail[32];
 
-	session(knows_device, knows_efs, allows, trail);
+	session(knows_device, allows, trail);
 	if (strcmp(trail, want)) {
 		printf("FAIL %s: %s, want %s\n", name, trail, want);
 		failed = 1;
@@ -166,11 +165,7 @@ int main(int argc, char **argv)
 
 	snprintf(dir, sizeof(dir), "%s", argc > 1 ? argv[1] : ".");
 	snprintf(devpath, sizeof(devpath), "%s/key_test.device", dir);
-	snprintf(efspath, sizeof(efspath), "%s/key_test.efs", dir);
-	snprintf(offer, sizeof(offer), "%s_offer", devpath);
 	unlink(devpath);
-	unlink(efspath);
-	unlink(offer);
 
 	sha256_init(&s);
 	sha256_update(&s, "abc", 3);
@@ -181,47 +176,24 @@ int main(int argc, char **argv)
 
 	pool_seed(&pool, sources, sizeof(sources));
 	make(devkey, devpub);
-	make(efskey, efspub);
-	check(memcmp(devkey, efskey, RSA_KEY) != 0, "two keys differ");
 
-	check(auth_start(devpath, efspath) == 1 && !auth_ready(), "no key at first");
-	save(efspath, efskey, RSA_KEY);
-	check(auth_start(devpath, efspath) == 1 && auth_ready(), "the efs key alone is enough");
-	expect("efs key alone, known", 0, 1, 0, "e+");
-	expect("efs key alone, unknown", 0, 0, 0, "eE");
-
+	check(auth_start(devpath) == 1 && !auth_ready(), "no key at first");
 	save(devpath, devkey, RSA_KEY - 1);
 	check(!auth_is_key(devpath), "a short file is no key");
+	check(!auth_refresh(), "a short file is not loaded");
 	save(devpath, devkey, RSA_KEY);
 	check(auth_is_key(devpath), "the device key file is a key");
-	expect("device key appears, phone knows the efs key", 0, 1, 0, "de+");
-	save(offer, "", 0);
-	expect("offer, not answered", 0, 1, 0, "dD");
-	check(access(offer, F_OK) < 0, "the offer is used up");
-	expect("after an unanswered offer", 0, 1, 0, "de+");
-	save(offer, "", 0);
-	expect("offer, allowed", 0, 1, 1, "dD+");
-	expect("device key known", 1, 1, 0, "d+");
-	save(offer, "", 0);
-	expect("device key known, offer left over", 1, 1, 0, "d+");
-	check(access(offer, F_OK) < 0, "a left over offer is removed");
-	expect("neither key known", 0, 0, 0, "deD");
-	expect("neither key known, allowed", 0, 0, 1, "deD+");
-
-	check(auth_start(devpath, "") == 0 && auth_ready(), "the device key alone is enough");
-	expect("device key alone, known", 1, 0, 0, "d+");
-	expect("device key alone, unknown", 0, 0, 0, "dD");
-	save(offer, "", 0);
-	expect("device key alone, unknown, offer", 0, 0, 1, "dD+");
-
-	unlink(devpath);
-	check(auth_start(devpath, "") == 1 && !auth_ready(), "no key again");
-	save(devpath, devkey, RSA_KEY);
 	check(auth_refresh(), "the device key is found once it is written");
+	expect("device key known", 1, 0, "d+");
+	expect("device key unknown", 0, 0, "dD");
+	expect("device key unknown, allowed", 0, 1, "dD+");
+
+	check(auth_start(devpath) == 0 && auth_ready(), "the device key at start");
+	expect("device key known after a restart", 1, 0, "d+");
 
 	unlink(devpath);
-	unlink(efspath);
-	unlink(offer);
+	check(auth_start(devpath) == 1 && !auth_ready(), "no key again");
+
 	printf(failed ? "key_test FAILED\n" : "key_test ok\n");
 	return failed;
 }

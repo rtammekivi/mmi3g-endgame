@@ -196,7 +196,7 @@ int main(int argc, char **argv)
 	int n;
 
 	if (argc != 4) {
-		fprintf(stderr, "usage: adbfwd <adbkey from out/build/adblink> <port> <tcp:phoneport>\n");
+		fprintf(stderr, "usage: adbfwd <adbkey from tools/adbkey.py> <port> <tcp:phoneport>\n");
 		return 2;
 	}
 	g.port = atoi(argv[2]);

@@ -45,4 +45,3 @@ done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o "$out/adblink" \
     crt1.o crti.o crtbegin.o "${objs[@]}" libgcc.a "${libs[@]}" crtend.o crtn.o
 
-[ "${ADBLINK_EFS_KEY:-1}" = 0 ] || python3 -I "$root/tools/adbkey.py" "$root/.cache/adbkey" "$out"

@@ -1,11 +1,10 @@
 #include <fcntl.h>
-#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "adb.h"
 
-enum { AUTH_NONE, AUTH_DEVICE, AUTH_EFS, AUTH_PUBLIC };
+enum { AUTH_NONE, AUTH_DEVICE, AUTH_PUBLIC };
 
 struct key {
 	const char *path;
@@ -14,8 +13,7 @@ struct key {
 	char pub[RSA_PUB];
 };
 
-static struct key device, efs;
-static char offer[256];
+static struct key device;
 static int step;
 
 static int load(struct key *k)
@@ -42,11 +40,6 @@ static int load(struct key *k)
 	return k->loaded;
 }
 
-static const struct key *shown(void)
-{
-	return device.loaded ? &device : &efs;
-}
-
 int auth_is_key(const char *path)
 {
 	static struct key k;
@@ -59,60 +52,44 @@ int auth_is_key(const char *path)
 
 int auth_ready(void)
 {
-	return device.loaded || efs.loaded;
+	return device.loaded;
 }
 
 int auth_refresh(void)
 {
-	load(&device);
-	return auth_ready();
+	return load(&device);
 }
 
-int auth_start(const char *devpath, const char *efspath)
+int auth_start(const char *path)
 {
 	memset(&device, 0, sizeof(device));
-	memset(&efs, 0, sizeof(efs));
-	device.path = *devpath ? devpath : NULL;
-	efs.path = *efspath ? efspath : NULL;
-	snprintf(offer, sizeof(offer), "%s_offer", devpath);
-	load(&efs);
-	load(&device);
-	if (!auth_ready())
-		logmsg("no key in %s or %s yet: phones wait for the first one", devpath, efspath);
-	return device.path && !device.loaded;
+	device.path = path;
+	if (!load(&device))
+		logmsg("no key in %s yet: phones wait for it", path);
+	return !device.loaded;
 }
 
 const char *auth_begin(void)
 {
 	load(&device);
 	step = AUTH_NONE;
-	return shown()->pub;
+	return device.pub;
 }
 
 int auth_sign(void *ctx, const uint8_t *token, size_t n, uint8_t *sig)
 {
-	const struct key *k = NULL;
 	int len;
 
 	(void)ctx;
 	if (step == AUTH_NONE && device.loaded) {
 		step = AUTH_DEVICE;
-		k = &device;
-	} else if (step == AUTH_DEVICE && efs.loaded && unlink(offer) == 0) {
-		logmsg("auth: the phone does not know the device key, %s asks to offer it: %s is not tried", offer,
-		       efs.path);
-	} else if (step <= AUTH_DEVICE && efs.loaded) {
-		step = AUTH_EFS;
-		k = &efs;
-	}
-	if (k) {
-		logmsg("auth: signing with %s", k->path);
-		len = rsa_sign_sha1(k->rsa, token, n, sig);
+		logmsg("auth: signing with %s", device.path);
+		len = rsa_sign_sha1(device.rsa, token, n, sig);
 		if (len > 0)
 			return len;
 	}
 	step = AUTH_PUBLIC;
-	logmsg("auth: the phone gets the public key of %s", shown()->path);
+	logmsg("auth: the phone gets the public key of %s", device.path);
 	return 0;
 }
 
@@ -121,20 +98,9 @@ void auth_accepted(void)
 	switch (step) {
 	case AUTH_DEVICE:
 		logmsg("auth: the phone knows the device key %s", device.path);
-		if (unlink(offer) == 0)
-			logmsg("auth: %s removed, there is nothing to offer", offer);
-		break;
-	case AUTH_EFS:
-		if (device.loaded)
-			logmsg("auth: the phone knows %s, not the device key: touch %s and plug it in again to offer it",
-			       efs.path, offer);
-		else
-			logmsg("auth: the phone knows %s, there is no device key yet", efs.path);
 		break;
 	case AUTH_PUBLIC:
-		logmsg("auth: the phone allowed the public key of %s", shown()->path);
-		if (device.loaded)
-			unlink(offer);
+		logmsg("auth: the phone allowed the public key of %s", device.path);
 		break;
 	default:
 		logmsg("auth: the phone asked for no key");

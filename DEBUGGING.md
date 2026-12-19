@@ -46,8 +46,7 @@ Once per phone:
    the phone's `Download/mmi/`.
 4. In Termux: `sh /sdcard/Download/mmi/install.sh` (installs `socat`, `netcat-openbsd`, `net-tools`, `curl` and `mmi`).
 5. Plug the phone into the car's USB and tap Always allow on the "Allow USB debugging?" prompt for `mmi3g@adblink`.
-   The prompt shows the unit's own key (`/HBpersistence/adbkey`), or the card's key (`.cache/adbkey`) while the unit
-   has not made its own yet; see "The key adblink logs in with".
+   The prompt shows the unit's own key (`/HBpersistence/adbkey`); see "The key adblink logs in with".
 
 On the phone (Termux):
 
@@ -117,9 +116,6 @@ changes nothing when it finds no adblink or the parent is not a shell (`adblink-
 
 What to look for in `/tmp/adblink.log` with the adblink after card 08045d807a:
 
-- `keygen: no key in /HBpersistence/adbkey, process <pid> makes one` on its first start, then `keygen: key made in
-  ...` and `keygen: /HBpersistence/adbkey and /HBpersistence/adbkey.pub written`. The phone still logs in with the
-  card's key; add `-d ''` to the arguments in the script to leave the unit's own key out of the test.
 - Unplug the phone: `usb remove`, `session ended`, `idle: waiting for a USB device` once and nothing after it (the
   loop sleeps until io-usb reports a device). Plug it in: `usb insert ...`, `woken for devno <n> gen <n>`, `session
   start`, and the link is back within the time it took before.
@@ -199,19 +195,13 @@ its side open until adblink closes the stream (no `nc -N`: socat turns a half-cl
 
 ### The key adblink logs in with
 
-adblink has up to two RSA-2048 keys, each a 768-byte file of n, d and R^2 mod n (little-endian); the public key
-adbd wants is derived from it.
+adblink logs in with one RSA-2048 key, the unit's own `/HBpersistence/adbkey` (`-d`), made on the unit once by
+`adblink -g`: a 768-byte file of n, d and R^2 mod n (little-endian); the public key adbd wants is derived from it.
+The card carries no key.
 
-| Key | Made | Use |
-|---|---|---|
-| `/HBpersistence/adbkey` (device key, `-d`) | on the unit, once, by `adblink -g` | first signature of every login |
-| `/mnt/efs-system/etc/adbkey` (efs key, `-k`) | on the laptop (`tools/adbkey.py`, `.cache/adbkey`), packed into the card | second signature |
-
-- Login: adbd sends a token; adblink signs it with the device key. adbd answers a signature it does not know with a
-  new token; that one is signed with the efs key. After a third token the phone gets the public key of the device
-  key (of the efs key while there is no device key) and shows the prompt. A phone that knows only the efs key
-  therefore connects as before, one signature (about 0.5 s) later. With no key at all adblink leaves phones alone
-  and looks for the device key every 5 s.
+- Login: adbd sends a token; adblink signs it with the key. adbd answers a signature it does not know with a new
+  token, and the phone gets the public key and shows the "Allow USB debugging?" prompt for `mmi3g@adblink`; tap
+  Always allow once per phone. Until the key exists adblink leaves phones alone and looks for it every 5 s.
 - Making the device key: when adblink starts and `/HBpersistence/adbkey` is missing or not a key, it starts itself
   as `adblink -g /HBpersistence/adbkey`, a separate process at priority 5, so the search uses idle time only and a
   fault in it cannot take adblink down. It draws 1024-bit primes (top two bits set, not 1 mod 65537; trial division
@@ -224,40 +214,11 @@ adbd wants is derived from it.
   clock and `ClockCycles()` at 512 timer wake-ups 1 ms apart, the pids, and again clock and cycle counter at every
   draw; drawing is hash of pool and counter, after which the pool is hashed on. The log line `keygen: random numbers
   from ...` says how much each source gave.
-- Offer: `touch /HBpersistence/adbkey_offer` makes the next login skip the efs key once: when the phone rejects the
-  device key's signature, adblink removes the file and sends the device key's public key, and the phone asks. Tap
-  Always allow. If the prompt is not answered that connection stays without a shell; at the next plug-in the file
-  is gone and the efs key logs in again.
-- `make fw ADBLINK_EFS_KEY=0` builds a card without `etc/adbkey`; such a card needs no `.cache/adbkey`. Only for
-  units whose device key every phone in use has accepted: without the efs key an unknown device key means the
-  prompt, which needs someone at the phone.
-- `tools/aa-host.sh test` runs `key_test`: it makes two keys, checks signature and public key, and plays a phone
-  against the login code (known, unknown, offered, left-over offer, each key alone).
+- `tools/aa-host.sh test` runs `key_test`: it makes a key, checks signature and public key, and plays a phone
+  against the login code (no key, key known, unknown, unknown and allowed).
 
-Test on the unit, all from the phone's Termux (`mmi run`, `mmi pull /tmp/adblink.log`); nothing of it is tried yet:
-
-1. First boot with the new adblink, phone plugged in. Expected in `/tmp/adblink.log`: `key
-   /mnt/efs-system/etc/adbkey loaded`, `keygen: no key in /HBpersistence/adbkey, process <n> makes one`, then the
-   login as before with `auth: signing with /mnt/efs-system/etc/adbkey` and `auth: the phone knows
-   /mnt/efs-system/etc/adbkey, there is no device key yet`. The shell must work while the key is made.
-2. Wait for `keygen: random numbers from 0 bytes of /dev/urandom, 0 of /dev/random, the states of <n> threads, the
-   clocks at 512 wake-ups, gathered in <ms> ms`, `keygen: key made in <s> s, <ms> ms of CPU: <n> numbers tried, <n>
-   prime tests`, `keygen: signed and checked with the new key in <ms> ms`, `keygen: /HBpersistence/adbkey and
-   /HBpersistence/adbkey.pub written`, `keygen: process <n> ended with 0`. Note the times: expected about 10 s of
-   CPU (5 to 25 s, the number of prime tests varies from 50 to 250), and longer on the clock during the first
-   minutes after power on, when the HMI start leaves little idle time. `ls -l /HBpersistence/adbkey*`: 768 and 715
-   bytes.
-3. Time on an idle unit: `adblink -g /HBpersistence/adbkey_try; rm /HBpersistence/adbkey_try*` (output on the
-   terminal; `/tmp` does not do: no rename there).
-4. Unplug and plug the phone in. Expected: `key /HBpersistence/adbkey loaded`, `auth: signing with
-   /HBpersistence/adbkey`, `auth: signing with /mnt/efs-system/etc/adbkey`, `auth: the phone knows
-   /mnt/efs-system/etc/adbkey, not the device key: touch /HBpersistence/adbkey_offer and plug it in again to offer
-   it`. The shell works.
-5. Offer that is not answered: `mmi run 'touch /HBpersistence/adbkey_offer'`, plug the phone in again, cancel the
-   prompt. No shell in this connection. Plug in again: shell back through the efs key, and
-   `ls /HBpersistence/adbkey_offer` finds nothing.
-6. Offer that is answered: `touch` again, plug in again, tick Always allow and allow. Expected: `auth: the phone
-   does not know the device key, /HBpersistence/adbkey_offer asks to offer it: ...`, `auth: the phone gets the
-   public key of /HBpersistence/adbkey`, `auth: the phone allowed the public key of /HBpersistence/adbkey`. Plug in
-   once more: `auth: the phone knows the device key /HBpersistence/adbkey` after one signature.
-7. Power cycle: the key is still loaded from `/HBpersistence` and no `keygen:` line appears.
+On the unit (`/tmp/adblink.log`): `key /HBpersistence/adbkey loaded`, `auth: signing with /HBpersistence/adbkey`,
+`auth: the phone knows the device key /HBpersistence/adbkey`. A unit without the key first logs `keygen: no key in
+/HBpersistence/adbkey, process <pid> makes one`, then `keygen: key made in <s> s, <ms> ms of CPU: ...` (about 10 s of
+CPU, longer on the clock right after power on) and `keygen: /HBpersistence/adbkey and /HBpersistence/adbkey.pub
+written`; the phone then asks once.

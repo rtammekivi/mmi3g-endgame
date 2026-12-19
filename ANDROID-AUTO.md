@@ -317,7 +317,7 @@ Both daemons from RAM, nothing flashed; a restart of the unit brings back the fl
 (route 1) and wipes `/fs/tmpfs` and `/tmp/aad.hold`. The phone is plugged in with USB debugging on and unlocked,
 `mmi relay` runs. The head unit server is not needed.
 
-1. Build: `src/aad/build.sh <dir>` (devbox) and `ADBLINK_EFS_KEY=0 src/adblink/build.sh <dir>` (the binary alone, no
+1. Build: `src/aad/build.sh <dir>` (devbox) and `src/adblink/build.sh <dir>` (the binary alone, no
    key). Push and note the state before:
 
    ```sh

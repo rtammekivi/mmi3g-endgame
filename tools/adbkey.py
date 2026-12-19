@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the RSA-2048 key adblink logs in to the phone's adbd with, and write it for the firmware image.
+"""Keep an RSA-2048 key for adbfwd to log in to the phone's adbd with, in adblink's format.
 
 usage: adbkey.py <key file> <outdir>
 The key file (n and d in hex) is made on first use and kept: a new key makes the phone ask again.

@@ -997,7 +997,7 @@ static void keygen_start(const char *path)
 
 static void usage(void)
 {
-	logmsg("usage: adblink [-a] [-d device key] [-k efs key] [-r phoneport=pty|sh|xfer|mmiport]..."
+	logmsg("usage: adblink [-a] [-d device key] [-r phoneport=pty|sh|xfer|mmiport]..."
 	       " [-f mmiport=tcp:phoneport]...");
 	logmsg("       adblink -g <new key file>");
 	exit(2);
@@ -1013,7 +1013,7 @@ int main(int argc, char **argv)
 	usbd_connect_parm_t parm;
 	pthread_condattr_t attr;
 	struct timespec t0;
-	const char *device = "/HBpersistence/adbkey", *efs = "/mnt/efs-system/etc/adbkey";
+	const char *device = "/HBpersistence/adbkey";
 	unsigned gen;
 	int i, rc, usbfd, gone;
 
@@ -1023,9 +1023,7 @@ int main(int argc, char **argv)
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-a"))
 			g.aoa = 1;
-		else if (!strcmp(argv[i], "-k") && i + 1 < argc)
-			efs = argv[++i];
-		else if (!strcmp(argv[i], "-d") && i + 1 < argc)
+		else if (!strcmp(argv[i], "-d") && i + 1 < argc && *argv[i + 1])
 			device = argv[++i];
 		else if (!strcmp(argv[i], "-r") && i + 1 < argc && g.nsvc < MAX_SVC) {
 			if (adb_service_parse(&g.svc[g.nsvc], argv[++i]) < 0)
@@ -1044,7 +1042,7 @@ int main(int argc, char **argv)
 		adb_service_parse(&g.svc[g.nsvc++], "2326=xfer");
 	}
 	signal(SIGPIPE, SIG_IGN);
-	if (auth_start(device, efs))
+	if (auth_start(device))
 		keygen_start(device);
 
 	cksum_init();
