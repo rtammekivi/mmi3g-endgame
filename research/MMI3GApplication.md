@@ -2606,6 +2606,65 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   18/19) with awvSystemName(+0xd4)/awvWarningName(+0xd8)). Firmware shares `mov #-1,r8` for two `negc` (`!= 0`) and loads
   0xd4/0xd8 with `mov.w X,r0; mov.l @(r0,r1)`. With `!= 0` ours keeps self in r12 (fw r11) and CSEs the 0xbc base of both
   loads into r9; if/else gets the registers close but branches instead of `negc`. Inline accessors did not help.
+- Parked: `08845368` sendKindTo(self, kind, const int &a, &b, &c, &d) (trace d_09cfd99c; if ready@56 and active@60
+  == 1: target = 091f3608(handle@52), bits = propByte(+0x264), each of a..d mapped by an 8-case identity switch with
+  default 0; `switch (kind)` case 0: unless skip@120, clear bit 0 if a||c and bit 1 if b||d, call 08841edc/f1c/f5c
+  with propByte +0x208/+0x220/+0x238, 08841dcc/08841e54 with +0x1a8/+0x1d8 if bit 0 else 0, 08841e10/08841e98 with
+  +0x1c0/+0x1f0 if bit 1 else 0, 08841f9c(bits), 08c5ae20(target, 0), then skip = 0; case 3: set the bits instead,
+  08841f9c(bits), the three +0x208.. setters, then dcc/e10/e54/e98 with the four levels, 08c5ae20. Callees declared
+  returning `int`). All but one diff matches: the levels of a and b are spilled to `@(12,r14)` and `@(8,r14)` in the
+  firmware, ours swaps the two slots. Declaration order (separate, combined, at function top), written-out
+  switches, a struct pair and an inline helper with an `int &` out parameter were ruled out (the last two change the
+  whole frame).
+- Parked: `0886d7b8` CCarParkingSystemCDEFHandler::processStatusEinParkHilfeConfig (trace d_09cfed54; on error 0:
+  received@36 = 1, cfg = sink@16 + 108; door = 091f385e(@24), light = 091e4728(@28); info s_09679554 line 0x193
+  with propByte(light+0x1c0), propValue(door+0x1e4), @52; the syncDoorLight (0886e1a0) block with the d_09a3bb58
+  test and s_09679644 else-trace at line 0x19e/0x1a8; debug s_096796b8 under isEnabled(64) with +0x1d0, +0x1e4,
+  +0x1a8, +0x1bc, +0x1f8; cfg words 5, 4, 2, 0, 1 = (value ? 2 : 0), word 3 = 2 if 08870198(@56) else +0x1f8;
+  clear @48 if cfg[2] != 2; 0915d290(sink, 0xc0000000); unless 0886ccb8(self) or !@32: mode by switch
+  propByte(091f384a(@24)+0x208) cases 1-3, mode 3 calls 0886cd78 then 0886cac8(.., 2) and 08c5ae20, sink vt slot 5
+  (&mode) and slot 10 (propValue +0x220), info s_09679740 mode). The logic matches; ours CSEs the propValue address
+  into r12 for the whole function and spills `other`, where the firmware reloads it from the pool up to the `other`
+  join, then holds it in r11 and later r8, and spills cfg to `@(8,r14)` instead. Late cfg, early returns were tried.
+- Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
+  `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
+  econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))
+  through an inline helper with `bits`/`e` locals, setupButton = 0, then 33/28/29; idx 50 written out with the same
+  locals and stored through `int *z = caps.zone` (z[8] = result, `if (z[8] && (propByte(+0x6a0) & 1)) z[8] = 1;`,
+  z[9] = 0); present[0..7] = 1; v/w = propByte +0x238/+0x250, zone[0] = 1, zone[1..7] = `(v & m) == m && (w & m) == m`
+  for 5, 1, 3, bit 1, 6, bit 2, 7 (no `? 1 : 0`); traces s_09669ff8..s_0966a114 through 0884a398 and the Fond ones
+  s_0966a138..s_0966a228 through 0884a2c0; sink vt slot 5 (&caps)). Only scheduling differs: after each trace call
+  the firmware loads the field into r5 before `mov r12,r4` (ours keeps the prototype order, the r5 load lands in
+  the delay slot), and it loads rec ahead of `mov #1,r8` before the present stores. Member-function name helpers,
+  `throw()` on them, a `const ACCapabilities &` alias, inline trace helpers, `int one`, a loop for present and moving
+  z[9] were ruled out.
+- Parked: `088551e4` CCarComfortBAPHandler::processStatusSeat (trace d_09cfdf30; rec = 091e45ba(m_model@44);
+  info s_0966dc48 pos; @60 = 1; 08854994(&m_seat@67, propByte(+0x1f0)); with the listener@32: for pos -1..2, 4, 5, 6
+  (`(unsigned)(pos + 1) <= 3` then pairs) eight caps at listener+0x6c from 088550f0 dispatches gated on bits of
+  +0x238/+0x208 (idx 24, 26, 27 with caps[0], 0, 27 with caps[0], 26, then 26 into [7] or [6] by 08854a00(self)),
+  setAttributeValid(0xc0000000); pos 6: slot 13 (&2 or &1 by +0x268 == 0); pos 5: slot 15 (0/1 by +0x250); pos 7:
+  slot 14 (&mode 0..4 from the first set bit of +0x280); pos -1: listener+0xbc words 0,0,0,0,1,1,1,1 and
+  0xc000000d; pos 2: slot 5 (&3, &1 or &0 by (uchar)+0x328 == 1/2); pos 8, 9, 11, 12: slots 6, 7, 9, 8 with
+  `propByte(..) != 0` (+0x298, +0x2b0, +0x2e0, +0x2f8); pos 10: slots 11, 12, 10 with bits 0-2 of +0x2c8; else
+  warning s_0966dc78). Bit tests are `(unsigned int)propByte(..) >> n & 1` and the caps test a parameterised
+  helper. Ours hoists the propByte address (gcse code hoisting at -Os) into a callee-saved register for the whole
+  caps block; the firmware rematerialises it per call (spilled hoist) and keeps `rec + 0x1f0` in r13 up to the first
+  dispatch, self in r10. A `zone` local for `rec + 0x1f0` (also in the first dispatch), an `unsigned char`
+  propByte and `-fno-gcse` were tried.
+- Parked: `08864244` CCarKombiCDEFHandler::processStatusBordcomputer (trace d_09cfe5e8; rec = 091e457e(m_model@24);
+  info s_09673fdc pos; @28 = 1; with m_service@16: for pos -1..1, 3, 1 (`(unsigned)(pos + 1) <= 2` and a two-constant
+  helper) 08862f6c(&bits@80, propByte(+0x1f0)), BC caps at service+0x130 = 088632e8 dispatches 27, 26, then 24 gated on
+  bits 0 and 1 of +0x220 as `cond ? dispatch : 0`, 0xc0000011, 088658ec(s_09674014, caps), menue caps at +0x188 = 2 in
+  source order 8, 10, 0, 4, 1, 5, 12, 9, 11, 2, 6, 3, 7 and 13-15 = 0, 0xc0000014; for -1, 4, 5, 6 sixteen words at
+  +0xbc = bits 1-6 of +0x238/+0x250 and 0-2 of +0x268 written `(((uchar)propByte(..) >> n) & 1) ? 1 : 0` (the ternary
+  keeps cse from sharing `rec + 0x238`), [12] = 0, 0xc0000005, 08865620; for -1, 7, 8 the speed warning at +0xfc
+  (active bit 0 of +0x280, km/h = !bit 1, an `int speed` byte of +0x298 rounded up to 5 (max 150) or 10 (max 240)),
+  0xc0000008, 08865858; for -1, 9 slot 11 with a local `propByte(+0x2b0) != 0` and the info s_09674030 with
+  08865220(service@0x108) through a `const int &` accessor). Left: the caps block swaps r10/r13 between `this + 80`
+  and `rec + 0x1ac`, and the speed block keeps `rec + 0x280` cse'd with propByte in r9 where the firmware reloads the
+  offset, holds propByte in r8 and computes `&w->speed` into r9 before the first call; the rounding subtracts the
+  extended remainder (`sub r1`) where the firmware subtracts the raw one (`sub r3`). A `&w->speed` pointer local,
+  ternaries on the two flag words and `w->speed`-based rounding forms were tried.
 - Parked: `0885a6b8` (`if (!v) { obj = 091e4770(f24); info(a); f44 = 1; if (f16 && (unsigned)(a + 1) <= 2)
   { checkKey(this, 21, 0809baa4(obj + 0x1ac), &(uchar)propByte(obj + 0x1f0), &f16->fe4, 1); 091512f0(f16,
   0xc0000012); if (a == -1 || a == 2) f16->vt[23](f16, propByte(obj + 0x208) >> 4 & 1); } else warning(a) }`): the

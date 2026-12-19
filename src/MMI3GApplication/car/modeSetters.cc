@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11SLightStateC1Ev=0x091444fc _ZN11SLightStateD1Ev=0x09144532 _ZN9SAuxStateC1Ev=0x091446e2 _ZN9SAuxStateD1Ev=0x09144734 _ZN11SClimaStateC1Ev=0x0914442c _ZN11SClimaStateD1Ev=0x09144484 _ZN14ACCapabilitiesC1Ev=0x0914421c _ZN14ACCapabilitiesD1Ev=0x09144304 _ZN10SClimaModeC1Ev=0x091443b8 _ZN10SClimaModeD1Ev=0x091443ee */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11SLightStateC1Ev=0x091444fc _ZN11SLightStateD1Ev=0x09144532 _ZN9SAuxStateC1Ev=0x091446e2 _ZN9SAuxStateD1Ev=0x09144734 _ZN11SClimaStateC1Ev=0x0914442c _ZN11SClimaStateD1Ev=0x09144484 _ZN14ACCapabilitiesC1Ev=0x0914421c _ZN14ACCapabilitiesD1Ev=0x09144304 _ZN10SClimaModeC1Ev=0x091443b8 _ZN10SClimaModeD1Ev=0x091443ee _ZN13SAuxTimerDataC1Ev=0x0914463a _ZN13SAuxTimerDataD1Ev=0x09144690 */
 #include "CHBTrace.h"
 
 struct SModeOwner {
@@ -695,6 +695,9 @@ void applyMirror(SSeatTarget *self, int v)
 }
 
 struct SAuxTimerData {
+    SAuxTimerData();
+    ~SAuxTimerData();
+
     int hour;
     int minute;
     int day;
@@ -1852,5 +1855,109 @@ void onClimaUnit(SClimaUnitOwner *self)
         sendClimaUnitRange(self, &st, (unsigned char)propByte(obj + 0x478));
     } else {
         trace.info(sClimaUnitNotCoded);
+    }
+}
+
+struct SAuxTimerSink {
+    struct VT {
+        void *pad[32];
+        void (*setTimerBD)(SAuxTimerSink *self, int bd);
+        void (*setTimerActive)(SAuxTimerSink *self, const int &timer);
+        void *pad1[9];
+        void (*setTimer1)(SAuxTimerSink *self, const SAuxTimerData &data);
+        void (*setTimer2)(SAuxTimerSink *self, const SAuxTimerData &data);
+        void (*setTimer3)(SAuxTimerSink *self, const SAuxTimerData &data);
+    } *vt;
+};
+
+struct SAuxTimerOwner {
+    int pad[4];
+    SAuxTimerSink *sink;
+    int pad1[8];
+    int handle;
+    int pad2[13];
+    int timerA;
+    int timerB;
+    int timerC;
+};
+
+extern const CHBTraceInfo traceAuxTimerStatus __asm__("d_09cfd9cc");
+extern const char sAuxTimerStatus1[] __asm__("s_096681c4");
+extern const char sAuxTimerStatus2[] __asm__("s_09668228");
+extern const char sAuxTimerStatus3[] __asm__("s_0966828c");
+void processStatusTimer(SAuxTimerOwner *self, int error, int which) __asm__("FUN_08844ec8");
+
+void processStatusTimer(SAuxTimerOwner *self, int error, int which)
+{
+    CHBTrace trace(&traceAuxTimerStatus);
+    char *a = resolveMirror(self->handle);
+    char *b = resolveMirror2(self->handle);
+    char *c = resolveMirror3(self->handle);
+    SAuxTimerData data;
+    if (error == 0) {
+        switch (which) {
+        case 1:
+            self->timerA = 1;
+            if (self->sink) {
+                data.hour = (unsigned char)propByte(a + 0x1c0);
+                data.minute = (unsigned char)propByte(a + 0x1d8);
+                data.day = (unsigned char)propByte(a + 0x208);
+                data.month = (unsigned char)propByte(a + 0x220);
+                data.year = auxTimerYear + (unsigned char)propByte(a + 0x238);
+                self->sink->vt->setTimer1(self->sink, data);
+                unsigned char bd = propByte(a + 0x250);
+                self->sink->vt->setTimerBD(self->sink, bd);
+                if (trace.isEnabled(64)) {
+                    int status = propByte(a + 0x1a8);
+                    unsigned char bd2 = propByte(a + 0x250);
+                    trace.debug(sAuxTimerStatus1, data.hour, data.minute, data.day, data.month, data.year, status, bd2);
+                }
+            }
+            break;
+        case 2:
+            self->timerB = 1;
+            if (self->sink) {
+                data.hour = (unsigned char)propByte(b + 0x1c0);
+                data.minute = (unsigned char)propByte(b + 0x1d8);
+                data.day = (unsigned char)propByte(b + 0x208);
+                data.month = (unsigned char)propByte(b + 0x220);
+                data.year = auxTimerYear + (unsigned char)propByte(b + 0x238);
+                self->sink->vt->setTimer2(self->sink, data);
+                unsigned char bd = propByte(b + 0x250);
+                self->sink->vt->setTimerBD(self->sink, bd);
+                if (trace.isEnabled(64)) {
+                    int status = propByte(b + 0x1a8);
+                    unsigned char bd2 = propByte(b + 0x250);
+                    trace.debug(sAuxTimerStatus2, data.hour, data.minute, data.day, data.month, data.year, status, bd2);
+                }
+            }
+            break;
+        case 3:
+            self->timerC = 1;
+            if (self->sink) {
+                data.hour = (unsigned char)propByte(c + 0x1c0);
+                data.minute = (unsigned char)propByte(c + 0x1d8);
+                data.day = (unsigned char)propByte(c + 0x208);
+                data.month = (unsigned char)propByte(c + 0x220);
+                data.year = auxTimerYear + (unsigned char)propByte(c + 0x238);
+                self->sink->vt->setTimer3(self->sink, data);
+                unsigned char bd = propByte(c + 0x250);
+                self->sink->vt->setTimerBD(self->sink, bd);
+                if (trace.isEnabled(64)) {
+                    int status = propByte(c + 0x1a8);
+                    unsigned char bd2 = propByte(c + 0x250);
+                    trace.debug(sAuxTimerStatus3, data.hour, data.minute, data.day, data.month, data.year, status, bd2);
+                }
+            }
+            break;
+        }
+        if (propByte(a + 0x1a8) == 1)
+            self->sink->vt->setTimerActive(self->sink, 1);
+        else if (propByte(b + 0x1a8) == 1)
+            self->sink->vt->setTimerActive(self->sink, 2);
+        else if (propByte(c + 0x1a8) == 1)
+            self->sink->vt->setTimerActive(self->sink, 3);
+        else
+            self->sink->vt->setTimerActive(self->sink, 0);
     }
 }
