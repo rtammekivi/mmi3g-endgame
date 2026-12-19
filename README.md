@@ -31,9 +31,7 @@ The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md
 
 ## Install
 
-A [release](https://github.com/rtammekivi/mmi3g-endgame/releases) is a set of patches against the stock update, not
-Audi's firmware itself: you bring the stock update, the patch turns it into the card. [`INSTALL.md`](INSTALL.md)
-walks from the downloads to the flashed car, and back to stock if you change your mind.
+See [`INSTALL.md`](INSTALL.md).
 
 ## Build
 
