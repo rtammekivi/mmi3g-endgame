@@ -50,8 +50,11 @@ real hardware and is the reference for what each step should print.
   CD channel, ended by 0xffffffff). +0x0c bit 0 latches INTRQ's rising edge and is write-1-to-clear: the driver
   checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. DMA (+0x70000,
   +0x810000) is not modelled; the driver falls back to PIO. `-drive if=ide,bus=0,unit=0,media=cdrom` and
-  `-drive if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both, with a sparse 40 GB
-  `out/emu/hdd.img`.
+  `-drive if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds
+  the sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
+  (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
+  srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
+  `mkqnx6fs`, as `format-hdd` does.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
@@ -99,7 +102,7 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
   processes do not run yet.
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
-- The HDD's partitions and filesystems as the car has them; eide DMA. FPGA blocks: SD (+0x420000), MOST
+- The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), MOST
   (dev-mlb, +0x80000, which io-audio needs), audio, the UARTs' FIFO counter and 32-bit access the car reports.
 - The display chain that MMI3GApplication waits for: devg-NVMiniRM, GPIOSet, io-media-nvidia, io-display,
   layermanager, dev-videoctrl.
