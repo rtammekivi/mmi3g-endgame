@@ -237,6 +237,47 @@ bool nv18_dma_addr(MMI3GNV18 *s, uint32_t inst, uint32_t off,
     return dma_addr(s, inst, off, addr, vram);
 }
 
+uint32_t nv18_inst_class(MMI3GNV18 *s, uint32_t inst)
+{
+    return inst ? pramin_rd(s, inst) & 0xfff : 0;
+}
+
+bool nv18_dma_rw(MMI3GNV18 *s, uint32_t inst, uint32_t off, void *buf,
+                 uint32_t len, bool write)
+{
+    uint8_t *b = buf;
+
+    while (len) {
+        uint32_t n = MIN(len, 0x1000 - (off & 0xfff));
+        uint64_t addr;
+        bool vram;
+
+        if (!inst || !dma_addr(s, inst, off + n - 1, &addr, &vram) ||
+            !dma_addr(s, inst, off, &addr, &vram)) {
+            return false;
+        }
+        if (vram) {
+            if (addr + n > VRAM_SIZE) {
+                return false;
+            }
+            if (write) {
+                memcpy(memory_region_get_ram_ptr(&s->vram) + addr, b, n);
+                memory_region_set_dirty(&s->vram, addr, n);
+            } else {
+                memcpy(b, memory_region_get_ram_ptr(&s->vram) + addr, n);
+            }
+        } else if (write) {
+            pci_dma_write(PCI_DEVICE(s), addr, b, n);
+        } else {
+            pci_dma_read(PCI_DEVICE(s), addr, b, n);
+        }
+        b += n;
+        off += n;
+        len -= n;
+    }
+    return true;
+}
+
 uint32_t nv18_reg(MMI3GNV18 *s, hwaddr addr)
 {
     return ldl_le_p(s->store + addr);
@@ -371,6 +412,8 @@ static void fifo_kick(MMI3GNV18 *s, unsigned chid)
             }
         } else if ((hdr & 0xe0000003) == 0x20000000) {
             c->get = hdr & 0x1ffffffc;
+        } else if ((hdr & 3) == 1) {
+            c->get = hdr & ~3u;
         } else if ((hdr & 3) == 2) {
             c->call_ret = c->get + 4;
             c->get = hdr & ~3u;
@@ -507,6 +550,17 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
                (addr & 0xffff) == USER_DMA_GET) {
         s->ch[(addr - USER_BASE) >> 16].get = val;
         s->ch[(addr - USER_BASE) >> 16].count = 0;
+    } else if (addr >= PRAMIN + RAMFC &&
+               addr < PRAMIN + RAMFC + NR_CHANNELS * RAMFC_SIZE &&
+               (addr & (RAMFC_SIZE - 1)) <= 4) {
+        Channel *c = &s->ch[(addr - PRAMIN - RAMFC) / RAMFC_SIZE];
+
+        if (addr & 4) {
+            c->get = val;
+            c->count = 0;
+        } else {
+            c->put = val;
+        }
     } else if (addr == PGRAPH_FIFO && (val & 1)) {
         for (unsigned chid = 0; chid < NR_CHANNELS; chid++) {
             fifo_kick(s, chid);

@@ -42,7 +42,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
 +sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_nv18_i2c.c', 'mmi3g_adv7180.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
-+                                                 'mmi3g_dm642.c',
++                                                 'mmi3g_dm642.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
  hw_arch += {'sh4': sh4_ss}
