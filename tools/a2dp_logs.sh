@@ -16,6 +16,7 @@ mkdir $d >> $t 2>&1
 echo "mkdir $d rc=$?" >> $t
 cp /fs/tmpfs/*.txt $d/
 cp /tmp/psslog* $d/
+cp /tmp/mostlog.log $d/
 cat /etc/version/ifs-root-version.txt > $d/version.txt
 date > $d/date.txt
 ls -l /HBpersistence > $d/hbpersistence.txt

@@ -30,3 +30,37 @@
 087ea0e0 src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
 #: patch FUN_087ea0e0
 #: patch FUN_087e8e04
+00000000 src/MMI3GApplication/car/mostLog.cc
+#: word 094091cc mostLogProcessMost
+#: word 0940b18c mostLogProcessMost
+#: word 09418c94 mostLogProcessMost
+#: word 094990dc mostLogProcessMost
+#: word 0951a868 mostLogProcessMost
+#: word 09543b30 mostLogProcessMost
+#: word 095456d4 mostLogProcessMost
+#: word 09548748 mostLogProcessMost
+#: word 095542d4 mostLogProcessMost
+#: word 095e1944 mostLogProcessMost
+#: word 095e21d4 mostLogProcessMost
+#: word 095e4f78 mostLogProcessMost
+#: word 09728284 mostLogProcessMost
+#: word 09804cf8 mostLogProcessMost
+#: word 0986bbfc mostLogProcessMost
+#: word 09971230 mostLogProcessMost
+#: word 09972d50 mostLogProcessMost
+#: word 099752c4 mostLogProcessMost
+#: word 09976904 mostLogProcessMost
+#: word 09976c8c mostLogProcessMost
+#: word 0997c0dc mostLogProcessMost
+#: word 09981bf8 mostLogProcessMost
+#: word 09985c50 mostLogProcessMost
+#: word 099dd848 mostLogProcessMost
+#: word 099df334 mostLogProcessMost
+#: word 099df844 mostLogProcessMost
+#: word 099e06bc mostLogProcessMost
+#: word 099e0d38 mostLogProcessMost
+#: word 099e1634 mostLogProcessMost
+#: word 099e1d08 mostLogProcessMost
+#: word 099e2168 mostLogProcessMost
+#: word 099e2450 mostLogProcessMost
+#: word 099e3af8 mostLogProcessMost

@@ -19,6 +19,7 @@ and restart the unit:
 | `/HBpersistence/iom_dbg` | `/fs/tmpfs/iom_dbg.txt` |
 | `/HBpersistence/pss_monitor` | `/tmp/psslog_0*.log`: the stack starts with `pss_mon.cfg` or `pss_aac_mon.cfg` (GCF monitoring costs performance) |
 | `/HBpersistence/hmi_trace` | the HMI's media, Bluetooth and tone channels in `sloginfo` (`[MC audio stream]` and the like) |
+| `/HBpersistence/mostlog` | `/tmp/mostlog.log`: every MOST message MMI3GApplication's devices receive, and requests from `/tmp/mostlog.req` (below) |
 
 `touch /HBpersistence/a2dp_dbg /HBpersistence/iom_dbg /HBpersistence/pss_monitor /HBpersistence/hmi_trace` before a
 test session, `rm` them after it.
@@ -31,6 +32,26 @@ Two ways to get them:
   of an empty FAT32 SD card. On insert the MMI shows a blue "Copying" screen, then green "Copied" or red "Failed",
   and the card holds `logs/<n>/` with every log above and `slog.txt`. A card holding `copie_scr.sh` is never
   played as a media source.
+
+## MOST log
+
+`MMI3GApplication` on `main` logs every MOST message that reaches one of its devices (`CHBLogDevBase`, 33 classes:
+the car's CDEF FBlocks, cluster, amplifier, tuners, phone...) before the stock code handles it, including function
+IDs it has no object for and would drop (`src/MMI3GApplication/car/mostLog.cc`). It is in the flashed binary.
+
+- Switch: `/HBpersistence/mostlog`, read once at the first message after a restart. Empty logs every FBlock; hex
+  FBlock IDs in it (`echo 'f0 a1' > /HBpersistence/mostlog`) log only those. The log starts empty at each restart and
+  stops at 4 MB or when deleted.
+- `<sec.ms> dev <ptr> vt=<vtable> fblock=.. inst=.. funcs=N: <IDs>` once per device at its first message: the
+  function IDs the MMI knows on that FBlock. `<sec.ms> rx fblock=.. inst=.. fid=... op=. kind=a/b hdr=<12 header
+  bytes> len=N data=<up to 256 bytes>`: op `c` status, `f` error, `9` result.
+- Requests: lines `<fblock> <function ID> <op type> [payload]`, all hex, in `/tmp/mostlog.req`. Within a second of
+  the next received message the file is read, deleted and each line sent through a device seen on that FBlock (its
+  first function object, ID swapped for the call). `echo 'f0 000 1' > /tmp/mostlog.req` asks for the FBlock's
+  function list (FktIDs, Get); `echo 'f0 0a3 1' > /tmp/mostlog.req` reads one property. The `tx` line logs the result.
+- Fetch with `tools/mmi.sh pull /tmp/mostlog.log` (the log card copies it too) and read it with
+  `tools/mostlog.py <log> [-f <fblock>]...`: each status whose payload changed, with the changed byte positions,
+  and a count per function; `!` marks IDs the MMI has no object for.
 
 ## Shell on the car through the phone
 
