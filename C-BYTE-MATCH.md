@@ -5554,8 +5554,6 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`delete[]` loop calling a destructor at `e + K`**: the element has no destructor of its own; its member at offset
   K has one (`struct E { E(); char a[K]; M m; char b[...]; };`). `mov #0,r5` before the element constructor in a
   `new[]` loop is a constructor `E(int v = 0)`.
-- **Callee called through `r0` (`mov.l .L,r0; jsr @r0`)**: the callee returns `int` or a pointer, even when the
-  result is unused; a `void` declaration loads the address into another register.
 - **`mov r4,r8; mov.w #K,r1; add r1,r8`**: `this` copied first, offset added afterwards: `char *s = self;
   __asm__("" : "+r"(s)); s += K;`. Without the barrier GCC folds the offset into the copy.
 - **`and r0,r1` with the constant as destination**: `int m = ~1; m &= x; x = m;`; `x &= ~1` puts the constant in
@@ -5572,6 +5570,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   calls) and a first `virtual void key();` so the vtable stays external.
 - **Pointer+offset `add` operand order in list copy loops**: an element `operator=` calling `memcpy` inline gives
   `add r1,r0` where a plain struct assignment gives the other order.
+- **`jsr @r1` vs `jsr @r0`**: a callee whose result is unused and that is called through `r1` is declared `void`;
+  declaring it `int` makes GCC load the address into `r0`.
+- **Temporary stored after the object pointer is loaded**: `p->f(2)` with a `const int &` parameter loads `p` (and
+  its vtable) before the `mov #2` store to the frame slot; a named `int t = 2;` declared ahead stores first. Pass the
+  constant straight to a `const int &` parameter.
+- **A value tested zero reused as an argument**: after `tst r0,r0; bt` the taken path knows the register is 0, so a
+  literal `0` argument on that path comes out as `mov.l r11,@r5` from the register holding the tested result.
+- **Parameter register reused in place after a `switch`**: the original copies the parameter (`mov r8,r1; shll2 r1`)
+  where ours shifts `r8` itself because it is dead after the switch; an empty `__asm__ volatile ("" : : "r"(x))`
+  after the switch keeps it live.
+- **Local sizes from the frame**: locals sit in declaration order upward from the frame pointer, and a parameter
+  spilled to the frame takes the top slot, so the last local's size ends below the spill, not at the frame size.
+- **Reading branches in `-fdelayed-branch` code**: a `bt.s`/`bf.s` tests the T bit set before it; the compare in its
+  delay slot sets T for the branch at the target (`switch` compare trees chain them that way). Pair each branch with
+  the last compare executed before it, not the one printed before it.
+- **Generated sources: a compile error is not a match**: `clscheck.check` reports no `differs:` line when the source
+  does not compile, so a generator that drops only the `differs:` functions keeps everything. Check its return value.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

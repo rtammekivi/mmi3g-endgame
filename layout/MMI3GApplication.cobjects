@@ -3118,3 +3118,9 @@ split src/MMI3GApplication/famhi2/oslift_g33_nd.c
 split src/MMI3GApplication/famhi2/oslift_nd.c
 split src/MMI3GApplication/famhi2/oslift_nosib.c
 split src/MMI3GApplication/famhi2/oslift_sib.c
+split src/MMI3GApplication/fsm/triggerArms.cc
+split src/MMI3GApplication/fsm/isInState.cc
+split src/MMI3GApplication/fsm/isInStateSub.cc
+split src/MMI3GApplication/fsm/enterState.cc
+split src/MMI3GApplication/bt/bssCallTemps.cc
+split src/MMI3GApplication/fsm/resetInitial.cc
