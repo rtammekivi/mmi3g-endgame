@@ -1013,6 +1013,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   a straight-line body. A branch in that body at cse time stops it, even one combine folds away later:
   `int off = (propByte(p) & 1) ? 1 : 0;` compiles to the same `and #1` (car processStatusLDW). The freed register
   can decide which long-lived pointer gets spilled.
+- **`this` spilled from the prologue on although it has the most uses**: check `;; N conflicts` for the pseudo in the
+  `-dg` dump. If it lists every hard reg r8-r13, local-alloc gave block-local pseudos crossing calls all callee-saved
+  registers in one long straight block. An inline helper's parameters do that (`bit(p, n)` keeps `p` and each shift
+  count as user variables); writing the expression out per statement frees them (car processStatusBordcomputer).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
