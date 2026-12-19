@@ -180,13 +180,10 @@ its side open until adblink closes the stream (no `nc -N`: socat turns a half-cl
   thread shuts the service's socket down (the forward's client, `aad`, reads EOF), logs `stream <n> (<dest>)
   closed` and is waited for; then `usb: <n> transfers`, `session ended`. The session's mutexes and condition
   variable are destroyed with it. On QNX the kernel keeps a sync object per address until
-  `pthread_*_destroy`: a later session whose state `calloc` puts at the same address got `EBUSY` from
-  `pthread_mutex_init`/`pthread_cond_init`, left zeroed, and its `pthread_cond_wait` returned `EINVAL` at once,
-  still holding the lock. Session end then spun at priority 11 in `while (a->threads) pthread_cond_wait(...)`
-  while the stream's thread waited for that lock (card 1040, `out/mmi/car-1040-4`: last lines `bulk in failed:
-  19`, `bulk out failed: 19`, then adblink tid 1 READY at 949 ms CPU per second on the `SyncCondvarWait` trap,
-  tid 6 in MUTEX on it; the HMI stood). A stream with traffic usually ended before the main thread waited, so
-  only an `opening` one showed it. Reproduced on the QNX 6.3.0 VM; `adb_new` now fails when an init fails.
+  `pthread_*_destroy`; an init on such an address returns `EBUSY` and leaves a zeroed object whose
+  `pthread_cond_wait` returns at once without releasing the lock. `adb_new` fails when an init fails and keeps
+  that memory, and `adb_free` keeps the state when a destroy fails, so `calloc` never hands such an address to
+  the next session. Symptom and evidence: `ANDROID-AUTO.md`, the card 1040 unplug freeze.
 
 ### The key adblink logs in with
 

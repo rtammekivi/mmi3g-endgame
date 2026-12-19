@@ -1765,7 +1765,8 @@ The pieces:
   `out/mmi/car-1040-3` and `-4`: replug, the phone left the OPEN unanswered for 20-26 s, unplug): adblink's
   session end spun at priority 11 on a condition variable that a later session had at the address of an earlier
   one and that `pthread_cond_init` refused with `EBUSY` (never destroyed); details under "How adblink works" in
-  `DEBUGGING.md`. adblink now destroys them at session end, so `aad` reads EOF and its session ends.
+  `DEBUGGING.md`. adblink tid 1 READY at 949 ms CPU per second on the `SyncCondvarWait` trap, tid 6 in MUTEX
+  on it. Fixed: adblink destroys them at session end, so `aad` reads EOF and its session ends.
 - Stall recorder, always on: `aad` (`stall.c`) runs a thread at its own priority that counts every 500 ms and
   one at priority 40 that wakes every second and reads marks the working threads leave as they pass (a pointer
   and a counter each, no call): the step of the main thread (`session: receive` while it waits in `select`,

@@ -149,7 +149,6 @@ struct adb *adb_new(const struct adb_ops *ops, const char *const *reverse, int n
 		pthread_mutex_destroy(&a->lock);
 	}
 	free(a->payload);
-	free(a);
 	return NULL;
 }
 
@@ -758,10 +757,9 @@ void adb_free(struct adb *a)
 	if (!a)
 		return;
 	adb_disconnect(a);
-	pthread_mutex_destroy(&a->tx);
-	pthread_cond_destroy(&a->cond);
-	pthread_mutex_destroy(&a->lock);
 	free(a->payload);
+	if (pthread_mutex_destroy(&a->tx) | pthread_cond_destroy(&a->cond) | pthread_mutex_destroy(&a->lock))
+		return;
 	free(a);
 }
 
