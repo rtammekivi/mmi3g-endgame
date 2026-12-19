@@ -154,6 +154,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-saved register than the original; a guard object `struct G { void *m; G(void *p) : m(p) { lock(p); } ~G() {
   unlock(m); } };` with `G g(self + off);` gives the original's copy and epilogue (MMI3GApplication
   `famhi/mutexGuarded.cc`, 27 functions).
+- **vptr load after an argument call**: in `y->f(*get(&t), s)` GCC loads `y`'s vptr before calling `get`; when the
+  original loads it after, the argument was a named local (`unsigned char v = *get(&t); y->f(v, s);`). A vcall through
+  `r0` returns a value, through `r1` returns `void` (MMI3GApplication `famhi/famhi_zl.cc`).
 - **Temporary passed by `const S&`**: a call taking the address of a stack temporary whose other arguments are
   loaded first is `const S&` with the arguments computed into named locals before the temporary is built; building
   the temporary first moves its stores ahead of the argument loads.

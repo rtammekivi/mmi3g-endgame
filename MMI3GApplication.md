@@ -2232,6 +2232,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   27 mutex-guarded forwarders (`famhi/mutexGuarded.cc`, `mutexLocked.cc`) and `genfamily.py` templates over
   clusters of five or more: flag test-and-set, CHBTrace wrappers, interface getters with a vcall, `new` plus
   constructor factories, list destructors with secondary vtables (`famhi_g`/`famhi_h`).
+- Second batch (64, `famhi_zc`-`famhi_zzb`): vcall getters behind a lookup, trace-wrapped `new` plus vcall and
+  vcall triples, a lower bound with two comparator calls, `operator=` with a self check, deleting and complete
+  destructors (member `delete`, three member destructors under a secondary vptr, a node list), a hash
+  find-or-insert (`-fno-optimize-sibling-calls`), struct returns through a vcall or a two-pair constructor, and
+  small forwarders.
 - Parked:
   - `08dfcaf4` and `08dfd988` families (14 + 14): GCC keeps the sub-callee `FUN_0809e138` in `r11` (cse) and
     assigns the parameters other registers; `-fno-function-cse`, a second declaration and `volatile` did not help.
@@ -2242,5 +2247,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
     the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
   - `08ff02f4` family (6): first template differs, not diffed.
+  - `0923faf0` family (5): three forwarders with the same arguments; the original keeps the parameters in `r10`,
+    `r8`, `r9` and the stack argument in `r11`, ours in `r9`-`r11` and `r8` (a local copy, `g1(a, b, c)` and a
+    `return` tried).
+  - `08f52770` family (3): list copy constructor; the original zeroes through `r2` and stores the vptr from `r3`
+    after the first zero store (initializer list, plain stores, an inline base constructor tried).
+  - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
+    `add #16,r4` into the first branch's delay slot (`&&`, nested `if`s, a named list pointer tried).
+  - `08e5b768` family (4): deleting destructor that releases a member; not diffed.
   - Skipped: `08e8eae2` family and `08de4a0c` (start at `A-4`), `09247250` (unmatched `add #-4,r15`), `08dfc7e8`
     (read as data), the IRC client module `09027604`-`09029ac8` (about 60 functions, still asm in dev-irc too).
