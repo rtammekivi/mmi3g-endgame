@@ -58,7 +58,15 @@ diff -ru a/include/hw/sh4/sh_intc.h b/include/hw/sh4/sh_intc.h
 diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
 --- a/target/sh4/helper.c
 +++ b/target/sh4/helper.c
-@@ -270,7 +270,7 @@
+@@ -25,6 +25,7 @@
+ #include "exec/target_page.h"
+ #include "exec/log.h"
+ #include "accel/tcg/cpu-loop.h"
++#include "accel/tcg/cpu-mmu-index.h"
+ #include "qemu/plugin.h"
+ 
+ #if !defined(CONFIG_USER_ONLY)
+@@ -270,7 +271,7 @@
      urb = ((env->mmucr) >> 18) & 0x3f;
      urc = ((env->mmucr) >> 10) & 0x3f;
      urc++;
@@ -67,7 +75,47 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          urc = 0;
      env->mmucr = (env->mmucr & 0xffff03ff) | (urc << 10);
  }
-@@ -397,6 +397,11 @@
+@@ -332,18 +333,18 @@
+ */
+ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
+                            int *prot, vaddr address,
+-                           MMUAccessType access_type)
++                           MMUAccessType access_type, bool md)
+ {
+     int use_asid, n;
+     tlb_t *matching = NULL;
+ 
+-    use_asid = !(env->mmucr & MMUCR_SV) || !(env->sr & (1u << SR_MD));
++    use_asid = !(env->mmucr & MMUCR_SV) || !md;
+ 
+     if (access_type == MMU_INST_FETCH) {
+         n = find_itlb_entry(env, address, use_asid);
+         if (n >= 0) {
+             matching = &env->itlb[n];
+-            if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
++            if (!md && !(matching->pr & 2)) {
+                 n = MMU_ITLB_VIOLATION;
+             } else {
+                 *prot = PAGE_EXEC;
+@@ -353,7 +354,7 @@
+             if (n >= 0) {
+                 n = copy_utlb_entry_itlb(env, n);
+                 matching = &env->itlb[n];
+-                if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
++                if (!md && !(matching->pr & 2)) {
+                     n = MMU_ITLB_VIOLATION;
+                 } else {
+                     *prot = PAGE_READ | PAGE_EXEC;
+@@ -371,7 +372,7 @@
+         n = find_utlb_entry(env, address, use_asid);
+         if (n >= 0) {
+             matching = &env->utlb[n];
+-            if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
++            if (!md && !(matching->pr & 2)) {
+                 n = (access_type == MMU_DATA_STORE)
+                     ? MMU_DTLB_VIOLATION_WRITE : MMU_DTLB_VIOLATION_READ;
+             } else if ((access_type == MMU_DATA_STORE) && !(matching->pr & 1)) {
+@@ -397,13 +398,18 @@
      return n;
  }
  
@@ -78,8 +126,37 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
 +
  static int get_physical_address(CPUSH4State *env, hwaddr* physical,
                                  int *prot, vaddr address,
-                                 MMUAccessType access_type)
-@@ -465,7 +470,7 @@
+-                                MMUAccessType access_type)
++                                MMUAccessType access_type, bool md)
+ {
+     /* P1, P2 and P4 areas do not use translation */
+     if ((address >= 0x80000000 && address < 0xc0000000) || address >= 0xe0000000) {
+-        if (!(env->sr & (1u << SR_MD))
++        if (!md
+                 && (address < 0xe0000000 || address >= 0xe4000000)) {
+             /* Unauthorized access in user mode (only store queues are available) */
+             qemu_log_mask(LOG_GUEST_ERROR, "Unauthorized access\n");
+@@ -433,7 +439,7 @@
+     }
+ 
+     /* We need to resort to the MMU */
+-    return get_mmu_address(env, physical, prot, address, access_type);
++    return get_mmu_address(env, physical, prot, address, access_type, md);
+ }
+ 
+ hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
+@@ -441,8 +447,8 @@
+     hwaddr physical;
+     int prot;
+ 
+-    if (get_physical_address(cpu_env(cs), &physical, &prot, addr, MMU_DATA_LOAD)
+-            == MMU_OK) {
++    if (get_physical_address(cpu_env(cs), &physical, &prot, addr, MMU_DATA_LOAD,
++                             cpu_mmu_index(cs, false) == 0) == MMU_OK) {
+         return physical;
+     }
+ 
+@@ -465,7 +471,7 @@
      entry->asid = (uint8_t)cpu_pteh_asid(env->pteh);
      entry->vpn  = cpu_pteh_vpn(env->pteh);
      entry->v    = (uint8_t)cpu_ptel_v(env->ptel);
@@ -88,7 +165,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
      entry->sz   = (uint8_t)cpu_ptel_sz(env->ptel);
      switch (entry->sz) {
      case 0: /* 00 */
-@@ -578,7 +583,7 @@
+@@ -578,7 +584,7 @@
              vaddr address = entry->vpn << 10;
              tlb_flush_page(env_cpu(s), address);
          }
@@ -97,7 +174,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
-@@ -724,7 +729,7 @@
+@@ -724,7 +730,7 @@
              vaddr address = entry->vpn << 10;
              tlb_flush_page(env_cpu(s), address);
          }
@@ -106,10 +183,73 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
+@@ -808,7 +814,8 @@
+     hwaddr physical;
+     int prot;
+ 
+-    ret = get_physical_address(env, &physical, &prot, address, access_type);
++    ret = get_physical_address(env, &physical, &prot, address, access_type,
++                               mmu_idx == 0);
+ 
+     if (ret == MMU_OK) {
+         address &= TARGET_PAGE_MASK;
+diff -ru a/target/sh4/helper.h b/target/sh4/helper.h
+--- a/target/sh4/helper.h
++++ b/target/sh4/helper.h
+@@ -10,6 +10,7 @@
+ DEF_HELPER_3(movcal, void, env, i32, i32)
+ DEF_HELPER_1(discard_movcal_backup, void, env)
+ DEF_HELPER_2(ocbi, void, env, i32)
++DEF_HELPER_2(ocbp, void, env, i32)
+ 
+ DEF_HELPER_3(macl, void, env, s32, s32)
+ DEF_HELPER_3(macw, void, env, s32, s32)
+diff -ru a/target/sh4/op_helper.c b/target/sh4/op_helper.c
+--- a/target/sh4/op_helper.c
++++ b/target/sh4/op_helper.c
+@@ -21,6 +21,7 @@
+ #include "exec/helper-proto.h"
+ #include "accel/tcg/cpu-ldst.h"
+ #include "accel/tcg/cpu-loop.h"
++#include "accel/tcg/probe.h"
+ #include "fpu/softfloat.h"
+ 
+ #ifndef CONFIG_USER_ONLY
+@@ -135,11 +136,19 @@
+     }
+ }
+ 
++void helper_ocbp(CPUSH4State *env, uint32_t address)
++{
++    probe_access(env, address, 1, MMU_DATA_LOAD,
++                 cpu_mmu_index(env_cpu(env), false), GETPC());
++}
++
+ void helper_ocbi(CPUSH4State *env, uint32_t address)
+ {
+     unsigned mmu_idx = cpu_mmu_index(env_cpu(env), false);
+     MemOpIdx oi = make_memop_idx(MO_TE | MO_UL | MO_UNALN, mmu_idx);
+     memory_content **current = &(env->movcal_backup);
++
++    probe_access(env, address, 1, MMU_DATA_STORE, mmu_idx, GETPC());
+     while (*current)
+     {
+         uint32_t a = (*current)->address;
 diff -ru a/target/sh4/translate.c b/target/sh4/translate.c
 --- a/target/sh4/translate.c
 +++ b/target/sh4/translate.c
-@@ -1720,12 +1720,16 @@
+@@ -1575,9 +1575,7 @@
+         return;
+     case 0x00a3: /* ocbp @Rn */
+     case 0x00b3: /* ocbwb @Rn */
+-        /* These instructions are supposed to do nothing in case of
+-           a cache miss. Given that we only partially emulate caches
+-           it is safe to simply ignore them. */
++        gen_helper_ocbp(tcg_env, REG(B11_8));
+         return;
+     case 0x0083: /* pref @Rn */
+         return;
+@@ -1720,12 +1718,16 @@
          break;
      case 0xf08d: /* fldi0 FRn - FPSCR: R[PR] */
          CHECK_FPU_ENABLED
