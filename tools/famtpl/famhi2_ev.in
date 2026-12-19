@@ -1,0 +1,18 @@
+//@family 08731b44
+//@head -fno-omit-frame-pointer
+void g1@@A@@(char *, int, int, int) __asm__("@@P0@@");
+char *g2@@A@@(char *, int) __asm__("@@P2@@");
+int g3@@A@@(char *, int) __asm__("@@P3@@");
+void g4@@A@@(char *, char *) __asm__("@@P4@@");
+int f@@A@@(char *self, int a, int b, int *c) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int a, int b, int *c)
+{
+    g1@@A@@(self, @@int(P1[2:], 16) - (1 << 32) if int(P1[2:], 16) >= 1 << 31 else int(P1[2:], 16)@@, ++*(int *)(self + @@I14@@), a);
+    char *o = g2@@A@@(self, @@I22@@);
+    char *s = o + @@I30@@;
+    g3@@A@@(o + @@I28@@, b);
+    *(int *)(s + @@I33@@) = *c;
+    *(int *)(o + @@I35@@) = *(int *)(self + @@I14@@);
+    g4@@A@@(self, o);
+    return *(int *)(self + @@I14@@);
+}

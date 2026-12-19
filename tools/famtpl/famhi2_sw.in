@@ -1,0 +1,22 @@
+//@family 08857648
+//@head -fno-omit-frame-pointer
+extern const char s1@@A@@[] __asm__("@@P1.replace('d_', 's_')@@");
+extern const char s2@@A@@[] __asm__("@@P2.replace('d_', 's_')@@");
+extern const char s3@@A@@[] __asm__("@@P3.replace('d_', 's_')@@");
+extern const char s4@@A@@[] __asm__("@@P4.replace('d_', 's_')@@");
+extern const char *dflt@@A@@ __asm__("@@'d_' + P5[2:]@@");
+const char *f@@A@@(unsigned v) __asm__("FUN_@@A@@");
+const char *f@@A@@(unsigned v)
+{
+    switch (v) {
+    case 0:
+        return s1@@A@@;
+    case 1:
+        return s2@@A@@;
+    case 2:
+        return s3@@A@@;
+    case 3:
+        return s4@@A@@;
+    }
+    return dflt@@A@@;
+}

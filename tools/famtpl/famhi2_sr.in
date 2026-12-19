@@ -1,0 +1,25 @@
+//@family 08e73df0
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9T@@A@@C1Ei=0x@@P2[4:]@@ _ZN9T@@A@@D1Ev=0x@@P3[4:]@@
+extern int g1@@A@@ __asm__("@@'d_' + P0[2:]@@");
+extern int g2@@A@@ __asm__("@@'d_' + P1[2:]@@");
+struct T@@A@@ {
+    T@@A@@(int);
+    ~T@@A@@();
+    int x;
+};
+struct S@@A@@ {
+    S@@A@@(const S@@A@@ &);
+    int v;
+};
+struct O@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range((I19 + I21) // 4))@@    virtual S@@A@@ get(const T@@A@@ &);
+};
+S@@A@@ f@@A@@(int a, O@@A@@ **p, int x, int y) __asm__("FUN_@@A@@");
+S@@A@@ f@@A@@(int a, O@@A@@ **p, int x, int y)
+{
+    g1@@A@@ = y;
+    g2@@A@@ = x;
+    O@@A@@ *o = *p;
+    return o->get(T@@A@@(a));
+}

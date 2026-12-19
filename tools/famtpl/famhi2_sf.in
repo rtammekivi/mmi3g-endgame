@@ -1,0 +1,26 @@
+//@family 08cf7704
+//@head -fno-omit-frame-pointer
+void *at@@A@@(int *, int) __asm__("@@P0@@");
+int lb@@A@@(void *, int, void *, int *) __asm__("@@P1@@");
+int lt@@A@@(void *, void *) __asm__("@@P2@@");
+int f@@A@@(int *l, void *k) __asm__("FUN_@@A@@");
+int f@@A@@(int *l, void *k)
+{
+    int idx;
+    int n = *l;
+    void *d = n > 0 ? at@@A@@(l, 0) : 0;
+    int r = lb@@A@@(d, n, k, &idx);
+    if (r >= *l)
+        goto fail;
+    {
+        void *e = at@@A@@(l, r);
+        if (lt@@A@@(e, k))
+            goto fail;
+        if (!lt@@A@@(k, e))
+            goto out;
+    }
+fail:
+    r = -1;
+out:
+    return r;
+}
