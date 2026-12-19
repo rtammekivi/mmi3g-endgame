@@ -1,9 +1,7 @@
 # MMI 3G High endgame
 
-The Audi MMI 3G High was left behind: no Bluetooth audio, no phone projection, while the 3G+ next door got
-all the nice things. This is its comeback. The stock K0257_6 firmware (HNav_EU_K0257_6_D1) for the B8 cars (A4 B8,
-A5, Q5; head units 8R0 906 961, MU9308, QNX 6.3.2 on SH-4) is rebuilt from source first, byte for byte
-(`research/SOURCE.md`), and the features below are changes to that source. `FLASHING.md` gets a card onto the car.
+The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice things. This is its comeback: the
+stock K0257_6 firmware rebuilt from source byte for byte (`research/SOURCE.md`), plus the features below.
 
 ## Added features
 
@@ -13,27 +11,25 @@ A5, Q5; head units 8R0 906 961, MU9308, QNX 6.3.2 on SH-4) is rebuilt from sourc
   <img src="docs/images/bluetooth-audio.jpg" width="32%" alt="Bluetooth audio with title, artist and progress on the MMI">
 </p>
 
+- **Bluetooth audio (A2DP)**: finally the MMI 3G is not getting mogged by the 3G+. Music from the phone in SBC or
+  AAC, track info on the screen, play/pause/next/previous, and volume synced both ways.
 - **Android Auto (wired)**: now the MMI 3G mogs the 3G+. Plug an Android phone into the AMI socket (with an
   [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
   with the MMI knob, joystick and keys.
-  - Its audio is a real MMI source next to radio, SD and Bluetooth, with title, artist and progress on the screen
-    and in the cluster.
+  - Its audio is a source next to radio, SD and Bluetooth, with title, artist and progress on the screen and in
+    the cluster.
   - Turn-by-turn from Google Maps or Waze lands in the cluster: arrow, distance to the turn and the street name.
   - The phone gets the car's GPS, speed, RPM, headlights (night mode), low fuel, reverse gear and driving status.
-  - Not today? One checkbox in SETUP MMI turns it off.
-- **Bluetooth audio (A2DP)**: finally the MMI 3G is not getting mogged by the 3G+. Music from the phone in SBC or
-  AAC, track info on the screen, play/pause/next/previous, and volume synced both ways. Pairing stays the stock
-  one, so your phone list survives.
-- **adblink**: a root shell and file transfers on the MMI through an Android phone on the same USB, even while
-  Android Auto runs on it. No laptop in the car needed.
-- **Display off key**: hold the top-left soft key for 0.8 s on any screen and the display goes dark (the same as
-  SETUP's "Switch off display"); hold it again or press any application key to wake it. The radio's band list in
-  the cluster gets a "Display off" entry too.
+- **adblink**: an ADB server runs on the MMI, and the phone on the USB reaches it through reverse TCP tunnels:
+  shell and file transfer, even while Android Auto runs on the same phone.
+- **Display off shortcut**: hold the top-left soft key for 0.8 s on any screen and the display goes dark; hold it
+  again or press any application key to wake it. The radio's band list in the cluster gets a "Display off" entry
+  too.
 - **Unattended update**: press Start download and walk away. The restart into the update waits for the SD card,
   and a clean update closes the summary and restarts into the MMI by itself (`FLASHING.md`).
 
-Everything stock keeps working, iPods and USB sticks included. The deep dives live in `research/`:
-`ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio, `CLUSTER.md` for what the cluster can show.
+The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
+`CLUSTER.md` for what the cluster can show.
 
 ## Install
 
