@@ -48,6 +48,7 @@ static struct {
     int discard_bytes;
     int detect;
     const char *signal;
+    int heard;
     unsigned small_len;
     unsigned char small[24];
     int cushion;
@@ -178,7 +179,9 @@ int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
     if (held > 200)
         iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
     fl.detect = silent >= 0;
-    if (fl.discard == SKIPPING && silent > 0)
+    if (fl.discard == SKIPPING && silent == 0)
+        fl.heard = 1;
+    if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard))
         discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
     if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS) {
         if (fl.detect)
@@ -259,6 +262,7 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         discard_end("superseded");
         fl.discard_bytes = 0;
         fl.signal = 0;
+        fl.heard = 0;
         fl.small_len = 0;
         fl.discard_ms = now_ms();
         fl.discard = reason == PAUSE ? PAUSED : SKIPPING;

@@ -232,7 +232,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     RTP sequence gap (`gaps=0`), packets at the steady 44/s throughout (`stack pkts`), and the stack hands the
     reader the RTP payload only. So for AAC (`codec` 32) the signal only logs (`skip signal: <why> after <ms>ms,
     <bytes> bytes; discarding to the silence`) and the skip discard ends at the first silent access unit, which is
-    passed on: `nv_bt_aac_silent` (`nv_bt_src_latm.c`) parses the raw AU's elements and calls it silent when every
+    passed on (before the signal only once a non-silent AU came after the key, so the rest of a silence queued
+    before the key, as after a quick second skip or a resume, does not end it): `nv_bt_aac_silent` (`nv_bt_src_latm.c`) parses the raw AU's elements and calls it silent when every
     channel's sections use the zero codebook (no spectral data; fill and data elements skipped), as encoders code
     digital silence whatever the bitrate mode; checked against fdk-aac CBR and VBR, mono and stereo (a -60 dB tone is
     not silent). Trace: `discard end skip: silence between the tracks|silence before the device's signal`. Without
