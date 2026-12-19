@@ -1,0 +1,26 @@
+//@family 08acf870
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+struct S@@A@@ {
+    const void *vt;
+    int a, b, c;
+};
+extern char @@P2@@[];
+char *g@@A@@(char *, int) __asm__("@@P0@@");
+char *h@@A@@(char *, char *) __asm__("@@P1@@");
+char *f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+char *f@@A@@(char *self, int a, int b, int c)
+{
+    char *r = g@@A@@(self, @@I6@@);
+    if (r) {
+        char *o = h@@A@@(self, r);
+        char *q = self;
+        __asm__("" : "+r"(q));
+        q += @@I25@@;
+        S@@A@@ *s = (S@@A@@ *)(o + *(short *)q);
+        s->a = a;
+        s->vt = @@P2@@;
+        s->b = b;
+        s->c = c;
+    }
+    return r;
+}

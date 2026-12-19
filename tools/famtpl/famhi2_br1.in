@@ -1,0 +1,20 @@
+//@family 08ad0d08
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+extern char @@P2@@[];
+char *h@@A@@(char *, char *) __asm__("@@P1@@");
+char *h2@@A@@(char *, char *, int) __asm__("@@P3@@");
+char *f@@A@@(char *self, char *k) __asm__("FUN_@@A@@");
+char *f@@A@@(char *self, char *k)
+{
+    char *o = h@@A@@(self, k);
+    char *q = self;
+    __asm__("" : "+r"(q));
+    q += @@I9@@;
+    char *p = o + *(short *)q;
+    __asm__("" : "+r"(p));
+    char *e = *(char **)(p + @@I12@@);
+    if (!e)
+        return @@P2@@;
+    self += @@H16@@;
+    return h2@@A@@(self, e, 0) + *(short *)(self + @@I21@@);
+}
