@@ -1,0 +1,17 @@
+//@family 092a5214
+//@msyms _ZN9S@@A@@aSERKS_=0x@@A@@ _ZN9U@@A@@aSERKS_=0x@@P1[4:]@@ __movstrSI12_i4=0x0804d180
+struct T@@A@@ { int m[3]; };
+struct U@@A@@ { int x; U@@A@@ &operator=(const U@@A@@ &); };
+struct S@@A@@ {
+    T@@A@@ t;
+    U@@A@@ u;
+    S@@A@@ &operator=(const S@@A@@ &o);
+};
+S@@A@@ &S@@A@@::operator=(const S@@A@@ &o)
+{
+    if (this != &o) {
+        t = o.t;
+        u = o.u;
+    }
+    return *this;
+}

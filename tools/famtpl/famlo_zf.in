@@ -1,0 +1,12 @@
+//@family 08121f70
+//@head -fno-omit-frame-pointer
+void set@@A@@(int o, int on, int v) __asm__("@@P0@@");
+void f@@A@@(char *p, const int *q) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, const int *q)
+{
+    if (*q == 1)
+        set@@A@@(*(int *)(p + @@I11@@), 1, -1);
+    else
+        set@@A@@(*(int *)(p + @@I11@@), 0, -1);
+    *(int *)(p + @@I21@@) = *q;
+}

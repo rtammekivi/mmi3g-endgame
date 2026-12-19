@@ -150,7 +150,7 @@ struct NvBtSrc {
 int nv_bq_get(void *q, NvBuf **out) __asm__("FUN_08106bc0");
 void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
 extern "C" int nv_bt_latm_read(void *src, void *fp, unsigned char *buf, unsigned cap, unsigned *len);
-extern "C" int a2dp_count_rd(unsigned len);
+extern "C" int a2dp_count_rd(const unsigned char *data, unsigned len, int codec);
 extern "C" void a2dp_read_begin(void);
 extern "C" void a2dp_cushion_abort(void);
 extern "C" void iom_dbg_line(const char *line, int len);
@@ -246,7 +246,7 @@ bool nv_bt_src_read(NvBtSrc *s)
         goto out;
     }
     if (s->ptr->len != 0) {
-        if (a2dp_count_rd(s->ptr->len) || bt_stop_src == s) {
+        if (a2dp_count_rd((const unsigned char *)s->ptr->data, s->ptr->len, s->codec) || bt_stop_src == s) {
             s->ptr.release();
             if (bt_stop_src == s)
                 return false;

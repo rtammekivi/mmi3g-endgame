@@ -1,0 +1,19 @@
+//@family 085a4078
+//@head -fno-omit-frame-pointer
+extern const int parent@@A@@[] __asm__("@@P0@@");
+
+struct C@@A@@ {
+    bool isInState(int state) const __asm__("FUN_@@A@@");
+    char m_0[@@H3@@];
+    int m_state;
+};
+
+bool C@@A@@::isInState(int state) const
+{
+    bool r = state == 0;
+    for (int s = m_state; !r && s != @@I9@@; s = parent@@A@@[s]) {
+        if (state == s)
+            r = true;
+    }
+    return r;
+}

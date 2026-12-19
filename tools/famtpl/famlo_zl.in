@@ -1,0 +1,16 @@
+//@family 082a6db4
+//@head -fno-omit-frame-pointer
+extern char vt@@A@@[] __asm__("@@P0@@");
+void ctor@@A@@(char *p) __asm__("@@P1@@");
+void init@@A@@(char *p, void *b) __asm__("@@P2@@");
+void f@@A@@(char *p, void *b) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, void *b)
+{
+    *(char **)p = vt@@A@@;
+    char *q = p + @@I3@@;
+    for (int i = @@I7@@; i != -1; i--) {
+        ctor@@A@@(q);
+        q += @@I18@@;
+    }
+    init@@A@@(p, b);
+}

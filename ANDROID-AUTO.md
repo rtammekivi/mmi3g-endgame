@@ -464,7 +464,7 @@ Car, 2026-12-18 (`out/mmi/car-abff-6..8`, `car-d676-1..3`, `car-boot2`, `car-4c3
 | Field 1 one field later, field 2 after it | 50 | the EDMA ring is two entries, R0 (field 1, tcc 0) and R2 (field 2, tcc 1), each linked to the other (0x80781468); the interrupt of one rewrites the entry that runs after the current one |
 | VIP frame complete to the hand-off | 0-2 | `late` |
 | Sum from the push that brings the frame out | 80-160 | |
-| Not located | about 100 | 225 measured |
+| Not located | about 100 | 225 measured. Seventh pass below: the core holds four or five pictures; display delay 0 does not release them |
 
 Ruled out for the missing 100 ms: the bitstream queues (aad's meter), the frame pool (`waiting for a frame` 0 %),
 the display queue and the EDMA ring (code above), a stamp or AV sync wait (pts 0, the decision at 0x807a04e4 goes
@@ -540,6 +540,84 @@ every session puts out nothing. `aa_vaud` and the still-screen key press of the 
 candidates for the 100 ms, in the order the trace separates them: the way from the push to the decoder task's wake
 (host ring, PCI transfer, the 100 ms data request) on `tp` to `dspt`, then the VIP reporting a frame complete late
 on `dspt` to `tc`. `push-cap` to expect is unchanged, 170-190 / 224-234 / 260-300 ms with `off 0`.
+
+Seventh pass, 2026-12-19, with the `aa_vtrace` run of card 1040 (`out/mmi/car-1040-2`, moving map, 617.99-643.07 s):
+the 100 ms are found. The Ittiam core holds decoded pictures back, four or five of them, because the H264BP
+wrapper creates it with a display delay of 5. Creating it with 0 broke the picture on the car and made it later
+(car result below); the word is back to 5.
+
+What the trace gives:
+
+- 749 pushes (k 366-1114) and 751 captures, 630 `new` and 121 `same`, serials 359-1106. `dropped` went 57 to 175 in
+  118 steps of one, each at a serial the captures skip.
+- The input side is prompt. A decode starts 10-20 ms after a push with that picture alone in `in` (k 432, 212
+  bytes, pushed at 620199: `state 12 in 212` at 620218), state 12 covers 16.9 of the 25.1 s (22.6 ms a picture) and
+  the task waits for data between pictures. `cache` is of no use here: with music playing aad's meter took the
+  audio channel for most of the window (steps of 8240 bytes).
+- The display side is prompt. The serial after a dropped one is captured 39-48 ms (median 44) after `dropped` counts,
+  which is the port's 17 + 33 ms less the 5 ms poll. Every drop is a single one: at no field-1 interrupt were more
+  than two pictures queued.
+- In between, pictures wait by count. At every drop the newest serial in the display queue is 5 behind the newest
+  push (97 of 118; 4 in 15, 6 or 7 in 6) and 4 behind the last push decoded when the task is idle. At a capture the
+  newest push is 6 (400), 7 (198) or 5 (27) ahead of the serial shown.
+- One pause shows it directly. At 622916 the task waits for data with picture 512 still in the host's push ring
+  (`push 1058`), and decodes again at 623023 (`state 3` at 623016, then `in 3084`, three pictures). Pushes up to 511
+  were decoded before the pause. The captures show serial 505, 506, 507 and then 507 three more times; 508 is
+  dropped at 623075 and 509 captured at 623119, when two pictures have been decoded after the pause. The pictures
+  decoded before the pause did not come out during it: each decode puts out the picture four or five decodes back.
+- `push-cap` of the window is 176 / 224 / 304 ms with `off 0` and 209 / 258 / 337 with `off 1` (what the `lat`
+  lines print: this session never paused, so `off` is still its first guess).
+
+What the code gives:
+
+- The display queue cannot hold them. The field interrupt's selection (0x80782d40) runs the decision on the head
+  picture, and with the newest-frame word a late picture is put aside (0x80783114) and the loop runs again
+  (0x80782d7c) until the picture left is alone: one interrupt empties the queue down to the newest. A picture that
+  was shown goes back to the pool at the next interrupt (0x80783b64, 0x80783c68).
+- Nothing sits between the wrapper and that queue: `process()` returns a picture count (outArgs + 40, 0x807b166c),
+  the wrapper stamps the frame it passed in and submits it (0x807b46c0, 0x807b3dec, driver command 129 at
+  0x80780570 puts it on the queue at once).
+- The frame the wrapper queues is the one it passed in with that call, so the core writes a picture into it when
+  it puts it out, and what it holds is in its own store, not in the pool of 6: `waiting for a frame` stays 0 %.
+- Create parameters (wrapper + 520): height 480 at +4, width at +8, 2 at +24, and 5 at +28 (0x807b0b54). The core
+  keeps +28 at state word 93 and hands it to its decoding half with the height and width (read at 0x809371a4, stored at
+  0x8093d878); the reader was not traced. The same decoder (function table 0x8093e6c0) is created at two more
+  places: 0x807a1144 passes 5 (576 x 720), 0x807b73e4 passes 0. So 0 is a value the firmware uses, and 5 is what
+  the trace counts.
+- Why a pause looked like `off 0` before: the wrapper has a flush (control command 5, then `process()` without
+  input until no picture comes, 0x807b193c). When it runs was not traced; the logs say the held pictures are out
+  0.5 s after the last push.
+
+```
+807b0b54 0214a358 0200a358 H.264 BP create params display delay (+28): mvk .L1 5,a4 -> 0,a4
+```
+
+Expected: a picture comes out of the `process()` call that decodes it. Push to capture is then the wait for the
+task (10-20 ms), decode (22), the field-1 interrupt (0-33), the port (17 + 33) and the hand-off (0-2): 85-125 ms,
+about 105 on average, longer behind a large picture. Against today that is four or five frame periods less:
+
+| | Card 1040 | Expected |
+|---|---|---|
+| Newest push minus serial at a capture | 6-7 | 2-3 (1-2 if five were held) |
+| `push-cap`, `off 0` | 176 / 224 / 304 ms | about 80 / 95 / 170 |
+| `dropped` | 118 in 25 s | the same: a drop is two decodes ending in one frame period, the hold did not change when they end |
+| `same` | 121 of 751 | the same |
+
+Baseline streams have no B pictures, so decode order is display order for every file this decoder plays.
+
+No switch on the unit: the value is an immediate the DSP reads once when a decoder is created. Going back is the
+image without the word (the `/etc/NvDspCodecs.elf` of the card before, copied back, reboot).
+
+Car result, 2026-12-19 (`out/mmi/car-dspfix-1`, card 1040 with only this word changed in `/etc/NvDspCodecs.elf`):
+
+- The picture breaks up: blocks of the map are smeared and stay wrong until the next large picture. The core puts a
+  picture out while it still predicts from it, so +28 sets how long it keeps its reference pictures, not only when it
+  shows them.
+- Later, not earlier: `push-cap` 325 / 400 / 512 ms (`off 1`) against 209 / 258 / 337 before. `dsp:` lines: 148-149
+  pictures in 5 s, `dropped` 152-173 per 5 s, decoding 71-75 %.
+
+So 0 is wrong for this stream, and the 4-5 pictures are not removed by this word. Values between 0 and 5 were not
+tried.
 
 `aad.log` now carries the codec config itself, start codes included:
 `video codec config, 28 bytes: 000000016742001fda0320f69a80808083c50aa80000000168ce0d88`. Any other bytes mean
@@ -1698,7 +1776,7 @@ The pieces:
   which thread. It records when the count stands for 4 s (`threads at priority 11 got no CPU for <ms> ms`), when a
   trail write has not ended after 3 s (`a trail write in tid <t> has not ended after <ms> ms`) or when a thread
   stands in one working step for 5 s (`main thread stands in "end: feedrm_stop" for <ms> ms`; a step that waits
-  for the phone or the HMI does not count), and once 3 s after every session end (`3 s after a session end`), for
+  for the phone or the HMI does not count), and once 3 s after the end of every session that was announced to the HMI (`3 s after a session end`), for
   a hang outside the marked threads. A record reads every thread of every process from `/proc/<pid>/as`
   (`DCMD_PROC_TIDSTATUS`), again 1 s later, and goes to `aalog/stall.log` on the SD card (`/mnt/sdcard10t12`, then
   the second slot and the other partition types; `aalog` is made if missing; 2 MB, then one `stall.old`): opened,
@@ -2042,8 +2120,40 @@ Tags: 1 gyro, 2 wheel ticks (RIZ), 3 wheel direction, 4 steering angle, 5 extern
 14 gear position, 15 gyro temperature, 16 3D acceleration, 0xf0 time/date, 0xff protocol.
 
 `aad` (`src/aad/ch5.c`) takes tag 12 (reverse gear, byte 0 nonzero) for the gear sensor and logs tag 8's raw byte
-(`ch5: outside temperature raw 0x..`), whose scale is unknown: `ndr` itself ignores it and stores -80. Like
-`/dev/flexgps`, the channel is `ndr`'s while it runs; `aad` retries the open every 10 s.
+(`ch5: outside temperature raw 0x..`), whose scale is unknown: `ndr` itself ignores it and stores -80.
+
+Unlike `/dev/flexgps`, the channel takes several readers. `dev-ipc` (asm, K0257) gives each read open its own
+cursor into the channel's receive ring: its OCB allocator (0x8049f00) calls 0x8047f60, which takes a free 12-byte
+reader slot and starts it at the ring's write position; `io_read` (0x8049c60) returns the message at that cursor
+(0x8048160) and advances only that cursor (0x80481e0). No open is refused for a second client ("Client count
+changed (ch:%u, old:%u, new:%u)" is its trace). On the car `aad` logs `ch5: reading /dev/ipc/ioc/ch5` at every
+start with `ndr` running (all logs of 2026-12-16) and never an open or read error. It has not logged `ch5: reverse`
+or the temperature yet, so either this car's IOC does not send tags 8 and 12 (`ndr` runs with `-rev=wheel`, the
+direction from tag 3) or the second reader gets no data: not told apart yet.
+
+What `ndr` does with the gear and brake tags (data offsets after the 4-byte header):
+
+| Tag | Length | Layout | `ndr` |
+|---|---|---|---|
+| 3 wheel direction | 1-4 | one byte per wheel the subtag's bits 0-3 name; 2 = backwards | any wheel 2: reverse 1 to 0x200da; the bytes to 0x200e3-0x200e6 (`processRev`, 0x805d7e0) |
+| 6 brake light/ESP | 2 | byte 0, byte 1 (trace `BrESP <ts> <b0> <b1>`) | values 0x20395, 0x20396 (0x805d6a8) |
+| 7 traction/brake | 1 | four 2-bit fields: bits 0-1, 2-3, 4-5, 6-7 (trace `TrBrk`) | values 0x20398-0x2039b (`processTractionBrake`) |
+| 12 reverse gear | 1 | byte 0: reverse | 0x200da |
+| 14 gear position | 10 | byte 9: reverse; bytes 0-8 never read | 0x200da, the same value as tags 3 and 12 (`processGearPosition`; `CProcessCh5_hfs::processId14`) |
+
+`ndr` only wants the driving direction: tag 14 is one more source of the reverse flag, and nothing in it says which
+of bytes 0-8 holds P/R/N/D or what a manual gearbox sends. Tags 6 and 7 are decoded into values no code reads: the
+startup creates 0x20395-0x2039b on the root but does not add them to the Ch5 processor, whose `member(id)` then
+returns the error object, so only the trace line is left. Their field meanings (which bit is the brake light, whether
+any is a handbrake) are not in `ndr`, and the IOC firmware is not in the update package.
+
+`ndr` already exports values as files: `/etc/hfs.cfg` (`<id> <path> [type] [+][W]`) names root values, served under
+`/dev/ndr/name/<path>` and `/dev/ndr/id/<hex id>` (raw) and `/dev/ndr/debug/...` (hex text). A read blocks until the
+value changes (`hfsReadFile`, `CIDNode::notifyRead`) and `select` works (`hfsNotify`), with any number of opens. The
+stock file has `0x00021006 sensor/ReverseGear` (8 bytes: time ms, 0, 0, reverse, pad; fed by tags 3, 12 and 14) and
+the GPS values (`sensor/GPS/Latitude` ... `AllGps`), which `aad` could read with `ndr` holding `/dev/flexgps`. A
+line added to `hfs.cfg` exports any other root id (`CIDNode::openAttr` looks it up with `root->member(id)`), the
+dead-reckoning outputs included, with no change to `ndr`.
 
 Not used: the gyro is a raw ADC value whose bias `ndr` estimates with a Kalman filter; the accelerometer needs an ADC
 configuration (reference voltage, bits, sensitivity; `ndr` value 0x2064a) whose source is not found yet; wheel ticks
@@ -2064,7 +2174,7 @@ new session. Service discovery advertises driving status and night always, and l
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
-| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged, else drive (100); park is not distinguishable | (`aad`) |
+| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged, else drive (100); park not found (below) | (`aad`) |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
@@ -2077,7 +2187,31 @@ new session. Service discovery advertises driving status and night always, and l
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
   `velocity = %d`, the unit is not confirmed.
 
-Not available, so not sent: parking brake, fuel level and range, outside temperature (channel 5 has it, scale
+Park and parking brake (for Android Auto's parked apps: driving status 0, gear PARK 101 and, on some phone
+versions, parking brake sensor 7 true) have no known source:
+
+- HMI: no DSI interface carries a gear, selector lever or parking brake. `DSICarService` has attributes 1-25 (clamp
+  S/15/X/50, velocity, revolution, `MovingIsActive` 20, the velocity thresholds 16, 17, 21-25); `DSICarParkingSystem`
+  has the parking aid and rear camera state (`RVCInfo`: trailer, trunk, speed too high), `DSICarKombi` only the
+  shift-up indication setting, `CharismaCapabilities.automaticGear` only whether drive select can set the gearbox.
+  The stock TV/DVD lock is the speed threshold alone (`updateTVVelocityThreshold`), no handbrake.
+- `MMI3GApplication`: its only gear strings are the navigation's reverse flag (`CCISSotGpsMost::SLOT_ChangeRearGear:
+  gear = %d, movement = %d`) and `SPHCarService::ATST_movingIsActive`; nothing for park or a handbrake.
+- IOC channel 5: not on this car. `aad` logs each new tag and every change of tags 3, 6, 7 and 14 (`ch5: tag <n>
+  [first] <bytes>`). Car 2026-12-19 (card 1040, stationary, engine on): `aad`'s reader got tags 1, 2, 3, 15 and 16,
+  and nothing else while the selector went P/R/N/D and back and the parking brake was pulled and released: no tag 6,
+  7, 12 or 14 at all, matching `ndr -rev=wheel`.
+- Not checked: whether the gateway passes gear or parking brake to the MMI over MOST.
+- Left for later: a derived park (speed 0 for a few seconds) is a policy choice, since it also unlocks parked apps at
+  a red light.
+
+Delivery, once a signal is known: `aad`'s own channel 5 reader if it gets data (no other process involved); else an
+`hfs.cfg` line and a blocking read of `/dev/ndr/name/...`. The HMI control socket has nothing to forward here.
+Protocol side: advertise sensor types 7 and 8 in the sensor service, answer their start requests, then send
+`SensorEventIndication` field 7 `ParkingBrake { bool parking_brake = 1 }` and field 8 `Gear { gear = 1 }`
+(0 neutral, 1-10, 100 drive, 101 park, 102 reverse).
+
+Not available, so not sent: fuel level and range, outside temperature (channel 5 has it, scale
 unknown), odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
 `DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the

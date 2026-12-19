@@ -1,0 +1,25 @@
+//@family 0806db68
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+struct W@@A@@ {
+    int eq(const W@@A@@ &w) const __asm__("@@P0@@");
+    char m_[@@1<<I15@@];
+};
+struct L@@A@@ {
+    int m_count;
+    int m_capacity;
+    W@@A@@ *m_data;
+    int lastIndexOf(const W@@A@@ &w) const __asm__("FUN_@@A@@");
+};
+
+int L@@A@@::lastIndexOf(const W@@A@@ &w) const
+{
+    int i = -1;
+    if (m_count > 0) {
+        i = m_count;
+        do {
+            if (--i == -1)
+                break;
+        } while (!w.eq(m_data[i]));
+    }
+    return i;
+}

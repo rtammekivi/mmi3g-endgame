@@ -1,0 +1,13 @@
+//@family 08068f70
+//@head -fno-omit-frame-pointer
+int find@@A@@(char *l, const short &k) __asm__("@@P0@@");
+int *at@@A@@(char *l, int i) __asm__("@@P1@@");
+int f@@A@@(char *p, short k) __asm__("FUN_@@A@@");
+int f@@A@@(char *p, short k)
+{
+    int r = 0;
+    int i = find@@A@@(p + @@I3@@, k);
+    if (i != -1)
+        r = at@@A@@(p + @@I3@@, i)[1];
+    return r;
+}

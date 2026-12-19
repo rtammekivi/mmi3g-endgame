@@ -228,24 +228,6 @@ static void avrcp_onDisconnect(struct avrcp_conn *c, struct avrcp_ev *e)
 
     sent = 0;
     if (c->nsent > 0) {
-        while (c->ndisconnect > 0) {
-            c->ndisconnect--;
-            c->nsent--;
-            c->msg.status = 5;
-            c->msg.err = 0;
-            c->msg.code = 0;
-            sent = 1;
-            avrcp_connMsgNotify(c);
-        }
-        while (c->nchanClose > 0) {
-            c->nchanClose--;
-            c->nsent--;
-            c->msg.status = 3;
-            c->msg.err = 0;
-            c->msg.code = 0;
-            sent = 1;
-            avrcp_connMsgNotify(c);
-        }
         while (c->nconnect > 0) {
             c->nconnect--;
             c->nsent--;
@@ -350,6 +332,24 @@ static void avrcp_onDisconnect(struct avrcp_conn *c, struct avrcp_ev *e)
             c->msg.status = 0xa9;
             c->msg.err = 1;
             c->msg.code = 3;
+            avrcp_connMsgNotify(c);
+        }
+        while (c->ndisconnect > 0) {
+            c->ndisconnect--;
+            c->nsent--;
+            c->msg.status = 5;
+            c->msg.err = 0;
+            c->msg.code = 0;
+            sent = 1;
+            avrcp_connMsgNotify(c);
+        }
+        while (c->nchanClose > 0) {
+            c->nchanClose--;
+            c->nsent--;
+            c->msg.status = 3;
+            c->msg.err = 0;
+            c->msg.code = 0;
+            sent = 1;
             avrcp_connMsgNotify(c);
         }
         if (sent == 0) {

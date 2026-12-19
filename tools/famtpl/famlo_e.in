@@ -1,0 +1,17 @@
+//@family 0820df14
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+void base@@A@@(void *, unsigned char) __asm__("@@P0@@");
+extern char vt@@A@@[] __asm__("@@P1@@");
+void g@@A@@(int) __asm__("@@P2@@");
+void h@@A@@(int, int) __asm__("@@P3@@");
+void f@@A@@(char *p, int a, int b, int c, unsigned char d) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, int a, int b, int c, unsigned char d)
+{
+    base@@A@@(p, d);
+    *(int *)(p + @@I18@@) = a;
+    *(char **)p = vt@@A@@;
+    *(int *)(p + @@I21@@) = b;
+    *(int *)(p + @@I23@@) = c;
+    g@@A@@(c);
+    h@@A@@(*(int *)(p + @@I23@@), *(int *)(p + @@I27@@));
+}

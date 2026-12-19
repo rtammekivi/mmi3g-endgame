@@ -1,0 +1,15 @@
+//@family 08c0a924
+//@head -fno-omit-frame-pointer -fno-delayed-branch
+struct G@@A@@ {
+    int a, b, c, d;
+};
+extern G@@A@@ g@@A@@ __asm__("@@P0@@");
+int c0@@A@@(void *, void *, void *, char *) __asm__("@@P1@@");
+int c1@@A@@(void *, void *, void *, char *) __asm__("@@P2@@");
+int f@@A@@(void *a, void *b, void *c, char *d) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, void *b, void *c, char *d)
+{
+    if (*(int *)(d + @@I4@@) - *(int *)(d + @@I2@@) >= g@@A@@.d)
+        return c0@@A@@(a, b, c, d);
+    return c1@@A@@(a, b, c, d);
+}

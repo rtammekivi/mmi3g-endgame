@@ -478,9 +478,10 @@ class Lift:
                         continue
                     if mn == 'rts':
                         if self.rettype != 'void':
-                            if 'r0' not in self.written:
+                            rr = getattr(self, 'retreg', 'r0')
+                            if rr not in self.written:
                                 raise Skip('no r0')
-                            self.lines.append('return %s;' % self.rd('r0').s)
+                            self.lines.append('return %s;' % self.rd(rr).s)
                         else:
                             self.lines.append('return;')
                         term = 'ret'

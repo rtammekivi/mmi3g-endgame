@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ch5.h"
 
 #define HDR 4
@@ -10,9 +12,26 @@ static unsigned le16(const uint8_t *p)
 	return p[0] | p[1] << 8;
 }
 
+static unsigned raw(struct ch5 *c, int tag, const uint8_t *msg, unsigned len)
+{
+	unsigned n = len < CH5_RAW_MAX ? len : CH5_RAW_MAX;
+
+	if (tag < 0 || tag >= CH5_TAGS)
+		return 0;
+	if (!(c->seen & 1u << tag)) {
+		c->seen |= 1u << tag;
+		c->raw_new |= 1u << tag;
+	} else if (n == c->raw_len[tag] && !memcmp(c->raw[tag], msg, n))
+		return 0;
+	memcpy(c->raw[tag], msg, n);
+	c->raw_len[tag] = n;
+	c->raw_changed |= 1u << tag;
+	return CH5_RAW;
+}
+
 static unsigned item(struct ch5 *c, int tag, const uint8_t *msg, unsigned len)
 {
-	unsigned changed = 0;
+	unsigned changed = raw(c, tag, msg, len);
 
 	if (tag == TAG_REV_GEAR && len >= 1) {
 		int rev = msg[0] != 0;

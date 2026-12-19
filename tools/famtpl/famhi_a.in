@@ -1,0 +1,14 @@
+//@family 08dfcf64
+//@head -fno-omit-frame-pointer
+int get@@A@@() __asm__("@@P0@@");
+int fail@@A@@() __asm__("@@P1@@");
+int sub@@A@@(int, int) __asm__("@@P2@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    int o = get@@A@@();
+    if (!o)
+        return fail@@A@@();
+    char *p = (char *)sub@@A@@(o + @@I16@@, @@I7@@);
+    return (*(int (**)(char *))(*(char **)p + @@I19 + I20@@))(p);
+}

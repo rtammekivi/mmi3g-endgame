@@ -1,0 +1,18 @@
+//@family 0820dde4
+//@head -fno-omit-frame-pointer
+extern char guard@@A@@ __asm__("@@P0@@");
+extern char obj@@A@@[] __asm__("@@P2@@");
+extern void *gp@@A@@ __asm__("@@P5@@");
+void ctor@@A@@(void *) __asm__("@@P1@@");
+int reg@@A@@(void (*)()) __asm__("@@P3@@");
+void tcf@@A@@() __asm__("@@P4@@");
+void f@@A@@() __asm__("FUN_@@A@@");
+void f@@A@@()
+{
+    if (!guard@@A@@) {
+        ctor@@A@@(obj@@A@@);
+        guard@@A@@ = 1;
+        reg@@A@@(tcf@@A@@);
+    }
+    gp@@A@@ = obj@@A@@;
+}

@@ -310,6 +310,107 @@ static int latm_complete(const unsigned char *p, unsigned n)
     return end <= b.end && b.end - end < 8;
 }
 
+struct aac_ics {
+    int eight;
+    int max_sfb;
+    int groups;
+};
+
+static int aac_ics_info(struct latm_bits *b, struct aac_ics *s)
+{
+    int i;
+    bits_get(b, 1);
+    s->eight = bits_get(b, 2) == 2;
+    bits_get(b, 1);
+    s->groups = 1;
+    if (s->eight) {
+        s->max_sfb = bits_get(b, 4);
+        for (i = 0; i < 7; i++)
+            if (!bits_get(b, 1))
+                s->groups++;
+        return 0;
+    }
+    s->max_sfb = bits_get(b, 6);
+    return bits_get(b, 1) ? -1 : 0;
+}
+
+static int aac_ics_silent(struct latm_bits *b, struct aac_ics *s, int common)
+{
+    int g, k, len, inc, esc;
+    bits_get(b, 8);
+    if (!common && aac_ics_info(b, s) < 0)
+        return 0;
+    esc = s->eight ? 7 : 31;
+    for (g = 0; g < s->groups; g++)
+        for (k = 0; k < s->max_sfb; k += len) {
+            if (bits_get(b, 4) != 0)
+                return 0;
+            len = 0;
+            do {
+                inc = bits_get(b, s->eight ? 3 : 5);
+                len += inc;
+            } while (inc == esc && !b->over);
+            if (len == 0)
+                return 0;
+        }
+    if (bits_get(b, 1) || bits_get(b, 1) || bits_get(b, 1))
+        return 0;
+    return !b->over && b->pos <= b->end;
+}
+
+int nv_bt_aac_silent(const unsigned char *p, unsigned n)
+{
+    struct latm_bits b = { p, 0, n * 8, 0 };
+    struct aac_ics s;
+    int chans = 0, cnt, i;
+
+    while (!b.over && b.pos + 3 <= b.end) {
+        switch (bits_get(&b, 3)) {
+        case 0:
+        case 3:
+            bits_get(&b, 4);
+            if (!aac_ics_silent(&b, &s, 0))
+                return 0;
+            chans++;
+            break;
+        case 1:
+            bits_get(&b, 4);
+            if (bits_get(&b, 1)) {
+                if (aac_ics_info(&b, &s) < 0)
+                    return 0;
+                if (bits_get(&b, 2) == 1)
+                    b.pos += s.groups * s.max_sfb;
+                if (!aac_ics_silent(&b, &s, 1) || !aac_ics_silent(&b, &s, 1))
+                    return 0;
+            } else if (!aac_ics_silent(&b, &s, 0) || !aac_ics_silent(&b, &s, 0))
+                return 0;
+            chans++;
+            break;
+        case 4:
+            bits_get(&b, 4);
+            i = bits_get(&b, 1);
+            cnt = bits_get(&b, 8);
+            if (cnt == 255)
+                cnt += bits_get(&b, 8);
+            if (i)
+                b.pos = (b.pos + 7) & ~7u;
+            b.pos += cnt * 8;
+            break;
+        case 6:
+            cnt = bits_get(&b, 4);
+            if (cnt == 15)
+                cnt += bits_get(&b, 8) - 1;
+            b.pos += cnt * 8;
+            break;
+        case 7:
+            return chans > 0;
+        default:
+            return 0;
+        }
+    }
+    return 0;
+}
+
 void nv_bt_latm_reset(int rate)
 {
     latm.state = LATM_NONE;

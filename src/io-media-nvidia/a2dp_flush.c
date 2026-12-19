@@ -34,6 +34,7 @@ int pthread_cond_broadcast(void *c);
 int pthread_cond_wait(void *c, void *m);
 int TimerTimeout(int id, int flags, const void *notify, const unsigned long long *ntime, unsigned long long *otime);
 void iom_dbg_line(const char *line, int len);
+int nv_bt_aac_silent(const unsigned char *p, unsigned n);
 int nv_file_audio_flush(void *audio);
 int nv_file_audio_resume(void *audio);
 
@@ -45,6 +46,11 @@ static struct {
     int discard;
     long discard_ms;
     int discard_bytes;
+    int detect;
+    const char *signal;
+    int heard;
+    unsigned small_len;
+    unsigned char small[24];
     int cushion;
     unsigned cushion_abort;
     int primed;
@@ -116,6 +122,36 @@ static void discard_end(const char *why)
                                fl.discard_bytes, now_ms() - fl.discard_ms));
 }
 
+static void skip_signal(const char *why)
+{
+    char line[112];
+
+    if (fl.discard != SKIPPING)
+        return;
+    if (!fl.detect) {
+        discard_end(why);
+        return;
+    }
+    if (fl.signal)
+        return;
+    fl.signal = why;
+    iom_dbg_line(line, sprintf(line, "skip signal: %s after %ldms, %d bytes; discarding to the silence\n", why,
+                               now_ms() - fl.discard_ms, fl.discard_bytes));
+}
+
+static void small_log(void)
+{
+    char line[96];
+    char *o = line;
+    unsigned i, n = fl.small_len < sizeof fl.small ? fl.small_len : sizeof fl.small;
+
+    o += sprintf(o, "smallest block %u:", fl.small_len);
+    for (i = 0; i < n; i++)
+        o += sprintf(o, "%02x", fl.small[i]);
+    *o++ = '\n';
+    iom_dbg_line(line, o - line);
+}
+
 static void wake(struct a2dp *c)
 {
     if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
@@ -129,21 +165,39 @@ void a2dp_read_begin(void)
     fl.begin_ms = now_ms();
 }
 
-int a2dp_count_rd(unsigned len)
+int a2dp_count_rd(const unsigned char *data, unsigned len, int codec)
 {
     char line[96];
     long t = now_ms();
     long wait = t - fl.begin_ms;
     long held = fl.rd_ms ? fl.begin_ms - fl.rd_ms : 0;
     int dry = fl.primed && wait > 2 * fl.iv + 150;
+    int silent = codec == 32 ? nv_bt_aac_silent(data, len) : -1;
 
     if (wait < 1000)
         fl.iv = (3 * fl.iv + wait) / 4;
     if (held > 200)
         iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
-    if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS)
-        discard_end("backstop, the device reported no new track");
+    fl.detect = silent >= 0;
+    if (fl.discard == SKIPPING && silent == 0)
+        fl.heard = 1;
+    if (fl.discard == SKIPPING && silent > 0 && (fl.signal || fl.heard))
+        discard_end(fl.signal ? "silence between the tracks" : "silence before the device's signal");
+    if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS) {
+        if (fl.detect)
+            small_log();
+        discard_end(!fl.detect ? "backstop, the device reported no new track"
+                    : fl.signal  ? "backstop, no silence after the device's signal"
+                                 : "backstop, no silence and no signal");
+    }
     if (fl.discard) {
+        if (fl.discard == SKIPPING && (!fl.small_len || len < fl.small_len)) {
+            unsigned i;
+
+            fl.small_len = len;
+            for (i = 0; i < len && i < sizeof fl.small; i++)
+                fl.small[i] = data[i];
+        }
         fl.discard_bytes += len;
         fl.rd_ms = t;
         return 1;
@@ -201,13 +255,15 @@ void a2dp_flush_request(struct a2dp *c, int reason)
     char line[96];
 
     if (reason == TRACK) {
-        if (fl.discard == SKIPPING)
-            discard_end("the device reports the new track");
+        skip_signal("the device reports the new track");
         return;
     }
     if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
         discard_end("superseded");
         fl.discard_bytes = 0;
+        fl.signal = 0;
+        fl.heard = 0;
+        fl.small_len = 0;
         fl.discard_ms = now_ms();
         fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
     }
@@ -326,8 +382,7 @@ void a2dp_phone_plays(void)
 
 void a2dp_position_jump(void)
 {
-    if (fl.discard == SKIPPING)
-        discard_end("the device jumped back");
+    skip_signal("the device jumped back");
 }
 
 void a2dp_cushion_abort(void)

@@ -1,0 +1,26 @@
+//@family 0812ab44
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo trace@@A@@ __asm__("@@P2@@");
+extern const char dbg@@A@@[] __asm__("@@P5@@");
+extern const char w1@@A@@[] __asm__("@@P7@@");
+extern const char w2@@A@@[] __asm__("@@P8@@");
+void h@@A@@(char *, int) __asm__("@@P9@@");
+void f@@A@@(char *self, const int &a) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, const int &a)
+{
+    CHBTrace trace(&trace@@A@@);
+    if (trace.isEnabled(64))
+        trace.debug(dbg@@A@@, a);
+    char *p = *(char **)(self + @@H23@@);
+    if ((*(int (**)(char *))(*(char **)p + @@I26@@))(p)) {
+        char *q = *(char **)(self + @@H31@@);
+        (*(void (**)(char *, int))(*(char **)q + @@I34@@))(q, a);
+    } else {
+        trace.warning(w1@@A@@);
+        trace.warning(w2@@A@@);
+        h@@A@@(self + @@I50@@, @@I48@@);
+    }
+}

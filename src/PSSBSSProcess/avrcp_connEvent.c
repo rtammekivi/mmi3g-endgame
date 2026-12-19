@@ -191,7 +191,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
     case 51:
         if (ev->status == 0) {
             OK(evt)
-            evt.conn = ctx->id;
+            evt.conn = 0;
             evt.type = 48;
             avrcp_keyName(ev->u.w.p, &evt.u.key.name);
             if (*(int *)ev->u.w.f12 == 0)
@@ -201,7 +201,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
             avrcp_connNotify(ctx, &evt);
         } else {
             FAIL(evt)
-            evt.conn = ctx->id;
+            evt.conn = 0;
             evt.type = 48;
             avrcp_connNotify(ctx, &evt);
         }
@@ -209,7 +209,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
     case 52:
         if (ev->status == 0) {
             OK(evt)
-            evt.conn = ctx->id;
+            evt.conn = 0;
             evt.type = 48;
             avrcp_keyName(ev->u.w.p, &evt.u.key.name);
             if (ev->u.w.f12 == 0)
@@ -223,7 +223,7 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
             avrcp_connNotify(ctx, &evt);
         } else {
             FAIL(evt)
-            evt.conn = ctx->id;
+            evt.conn = 0;
             evt.type = 48;
             avrcp_connNotify(ctx, &evt);
         }
