@@ -2443,6 +2443,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
   `return` and a `Status &` taken before the `if` only the register differs, the firmware holds `&status` in r5 and
   ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
+- Parked: `08843388` (`if (ready() == 1) { set(resolve(m_52), (on ? 1 : 0) * 2 & 254); commit(...); }`): only the
+  `mov.w #0xfe` is scheduled one slot earlier in ours. `?:` with `& 254`, `<< 1` and a local don't give it.
+- Parked: `0887aa74` (`if (!p.b && !p.a) { clear(state); apply(this, 2, state); } else { m_19c = 1; ... }`): the
+  firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
+  `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
+  `return` and a `bool` local don't give it.
+- Parked: `0887604c` (`log(this, 1, s, m28); if (m20 == 1 && m28 == 1) { set(resolve(m24), remap(this, *v)); set2(resolve(m24), 0); }`):
+  for the `remap` call the firmware loads `*v` into r5 before `jsr` and puts `mov r10,r4` in the delay slot; ours swaps
+  them. Locals for the target or the value and a nested call don't change it.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 
