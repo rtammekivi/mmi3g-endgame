@@ -1,0 +1,25 @@
+//@family 08ff06c4
+//@head -fno-omit-frame-pointer
+//@shared-begin
+int flagTest(char *, int) __asm__("FUN_0809b520");
+void flagSet(char *, int) __asm__("FUN_0809b566");
+//@shared-end
+char **at@@A@@(char *, int) __asm__("@@P2@@");
+int f@@A@@(char *self, int i, int v) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int i, int v)
+{
+    int r = 0;
+    if (i < *(unsigned char *)(self + @@H11@@)) {
+        (*(void (**)(char *, unsigned char))(*(char **)self + @@I19 + I20@@))(self, i + 1);
+        char *o = *at@@A@@(self + @@H25@@, i);
+        if ((*(int (**)(char *, unsigned char))(*(char **)o + @@I31 + I32@@))(o, v)) {
+            char *fl = self + @@H39@@;
+            unsigned char *n = (unsigned char *)(self + @@H38@@);
+            if (!flagTest(fl, i * *n + @@I49@@)) {
+                flagSet(fl, i * *n + @@I49@@);
+                r = 1;
+            }
+        }
+    }
+    return r;
+}

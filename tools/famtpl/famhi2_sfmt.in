@@ -1,0 +1,16 @@
+//@family 08d6b488
+//@head -fno-omit-frame-pointer
+//@syms _ZN9CHBStringD1Ev=0x08077774
+//@shared-begin
+#include "CHBString.h"
+//@shared-end
+extern const char m@@A@@[] __asm__("@@P2.replace('d_', 's_')@@");
+struct O@@A@@ {
+@@''.join(('    virtual CHBString vs();\n' if i == I13 // 4 else '    virtual int vi%d();\n' % i) for i in range(max(I13, I26, I20 + I21) // 4 + 1))@@};
+CHBString f@@A@@(O@@A@@ *o) __asm__("FUN_@@A@@");
+CHBString f@@A@@(O@@A@@ *o)
+{
+    CHBString r;
+    r.format(m@@A@@, o->vs().c_str(), o->vi@@(I20 + I21) // 4@@(), o->vi@@I26 // 4@@());
+    return r;
+}

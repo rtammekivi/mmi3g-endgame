@@ -5554,6 +5554,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`delete[]` loop calling a destructor at `e + K`**: the element has no destructor of its own; its member at offset
   K has one (`struct E { E(); char a[K]; M m; char b[...]; };`). `mov #0,r5` before the element constructor in a
   `new[]` loop is a constructor `E(int v = 0)`.
+- **Callee called through `r0` (`mov.l .L,r0; jsr @r0`)**: the callee returns `int` or a pointer, even when the
+  result is unused; a `void` declaration loads the address into another register.
+- **`mov r4,r8; mov.w #K,r1; add r1,r8`**: `this` copied first, offset added afterwards: `char *s = self;
+  __asm__("" : "+r"(s)); s += K;`. Without the barrier GCC folds the offset into the copy.
+- **`and r0,r1` with the constant as destination**: `int m = ~1; m &= x; x = m;`; `x &= ~1` puts the constant in
+  the source operand.
+- **vptr loaded above a temporary's constructor**: `O *o = *p; return o->get(T(a));` reads the object (and GCC
+  hoists the function pointer) before `T` is built; `(*p)->get(T(a))` builds the temporary first.
+- **`char` parameter spilled to a frame slot at entry**: it is passed by `const char &` to an inline helper
+  (`static inline void put(char *p, const char &v) { *p = v; }`).
+- **`tst; subc r1,r1; add #1,r1` counting**: `if (f()) n++;` with `f` returning `bool`.
+- **One result register on a shared failure path**: `goto fail` arms ending in `fail: r = -1; out: return r;`;
+  separate `return -1;` statements give each arm its own constant load.
+- **Destructors of classes with member destructors** (`tools/gendtormembers.py`): write the real class with one
+  member type per destructor callee (members sharing a type let GCC keep the callee's address in a register across
+  calls) and a first `virtual void key();` so the vtable stays external.
+- **Pointer+offset `add` operand order in list copy loops**: an element `operator=` calling `memcpy` inline gives
+  `add r1,r0` where a plain struct assignment gives the other order.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
