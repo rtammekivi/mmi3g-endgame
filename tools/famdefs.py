@@ -43,7 +43,7 @@ for f in glob.glob("src/MMI3GApplication/**/*.cc", recursive=True) + glob.glob("
 park = set()
 for f in glob.glob("src/MMI3GApplication/**/*.park", recursive=True) + glob.glob("src/MMI3GApplication/**/parked*.cc", recursive=True):
     park.update(re.findall(r"\b0[0-9a-f]{7}\b", open(f).read()))
-md = open("MMI3GApplication.md").read()
+md = open("research/MMI3GApplication.md").read()
 for para in re.split(r"\n(?=- )", md):
     if "Parked" in para[:40]:
         park.update(re.findall(r"\b0[0-9a-f]{7}\b", para))
@@ -52,5 +52,5 @@ for f in sorted(glob.glob(d + "/FUN_*.S")):
     a = os.path.basename(f)[4:12]
     if lo <= int(a, 16) < hi and a not in defs and a not in park and "%08x" % (int(a, 16) - 4) not in defs:
         out.append(a)
-open("out/cand.txt", "w").write("\n".join(out) + "\n")
+open(os.environ.get("CAND_OUT", "out/cand.txt"), "w").write("\n".join(out) + "\n")
 print(len(out), "candidates;", len(defs), "defs;", len(park), "parked")

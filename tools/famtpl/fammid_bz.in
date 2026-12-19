@@ -1,0 +1,9 @@
+//@family 0833a2a8
+//@head -fno-omit-frame-pointer
+@@"".join('extern const char p%d_%s[] __asm__("%s");\n' % (k, A, S[k]) for k in range(2, len(S)))@@const char *f@@A@@(int v) __asm__("FUN_@@A@@");
+const char *f@@A@@(int v)
+{
+    switch (v) {
+@@(lambda t: "".join("".join("    case %d:\n" % i for i, b in enumerate(t) if b == u) + "        return p%d_%s;\n" % (k + 2, A) for k, u in enumerate(sorted(set(t))[:-1])))((lambda a: list(__import__("classdb").fw[__import__("classdb").off(a):__import__("classdb").off(a) + I1 + 1]))(int(__import__("re").search(r"mova 0x([0-9a-f]+),r0", open(__import__("os").environ.get("GEN_ASM", "") + "FUN_%s.S" % A).read()).group(1), 16)))@@    }
+    return p@@len(S) - 1@@_@@A@@;
+}

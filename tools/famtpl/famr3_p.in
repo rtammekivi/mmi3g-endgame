@@ -1,0 +1,20 @@
+//@family 08698fd0
+//@head -fno-omit-frame-pointer
+//@syms _ZN2RbC1EPKc=0x08609af8 _ZN2RbC1ERKS_=0x08609b84
+//@shared-begin
+struct Rb {
+    Rb(const char *s);
+    Rb(const Rb &p);
+    ~Rb();
+    int m;
+};
+//@shared-end
+void ensure@@A@@(void *p) __asm__("@@P0@@");
+struct T@@A@@ {
+    Rb get() __asm__("FUN_@@A@@");
+};
+Rb T@@A@@::get()
+{
+    ensure@@A@@(this);
+    return *(Rb *)((char *)this + @@I13@@);
+}

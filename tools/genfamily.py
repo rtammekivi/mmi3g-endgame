@@ -100,6 +100,7 @@ def main():
         for k, x in enumerate(pool):
             env["P%d" % k] = x
         env["S"] = pool
+        env["INS"] = ins
         try:
             chunks[a] = re.sub(r"@@(.*?)@@", lambda m: str(eval(m.group(1), env)), body)
         except Exception:
@@ -115,6 +116,7 @@ def main():
         for k, x in enumerate(pool):
             env["P%d" % k] = x
         env["S"] = pool
+        env["INS"] = ins
         try:
             msyms_by[a] = " ".join(re.sub(r"@@(.*?)@@", lambda m: str(eval(m.group(1), env)), x) for x in msyms)
         except Exception:

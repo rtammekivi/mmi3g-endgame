@@ -1,0 +1,14 @@
+//@family 082bffa4
+//@head -fno-omit-frame-pointer
+struct S@@A@@ {
+    int h;
+    unsigned char c[@@I10 + 1@@];
+    S@@A@@ &operator=(const S@@A@@ &o) __asm__("FUN_@@A@@");
+};
+S@@A@@ &S@@A@@::operator=(const S@@A@@ &o)
+{
+    if (this != &o)
+        for (unsigned i = 0; i < @@I10 + 1@@; i++)
+            c[i] = o.c[i];
+    return *this;
+}

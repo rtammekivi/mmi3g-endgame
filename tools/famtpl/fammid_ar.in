@@ -1,0 +1,12 @@
+//@family 082a2dec
+//@head -fno-omit-frame-pointer
+extern const char s@@A@@[] __asm__("@@P1@@");
+extern const unsigned char t@@A@@[] __asm__("@@P2@@");
+int g@@A@@(int c, const char *s) __asm__("@@P0@@");
+int f@@A@@(int c) __asm__("FUN_@@A@@");
+int f@@A@@(int c)
+{
+    if (!g@@A@@(c, s@@A@@))
+        return 0;
+    return (t@@A@@[c] >> @@-I15@@) & 1;
+}

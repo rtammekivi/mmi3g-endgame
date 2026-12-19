@@ -1,0 +1,18 @@
+//@family 082bec3c
+//@head -fno-omit-frame-pointer
+struct E@@A@@ {
+    char m[@@H11@@];
+    E@@A@@ &operator=(const E@@A@@ &o) __asm__("@@P0@@");
+};
+struct X@@A@@ {
+    int h;
+    E@@A@@ e[@@I22 + 1@@];
+    X@@A@@ &operator=(const X@@A@@ &o) __asm__("FUN_@@A@@");
+};
+X@@A@@ &X@@A@@::operator=(const X@@A@@ &o)
+{
+    if (this != &o)
+        for (unsigned i = 0; i < @@I22 + 1@@; i++)
+            e[i] = o.e[i];
+    return *this;
+}

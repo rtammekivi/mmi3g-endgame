@@ -1,0 +1,30 @@
+//@family 0850b514
+//@head -fno-omit-frame-pointer
+//@shared-begin
+struct PL {
+    void **at(int i) __asm__("FUN_0805f3e4");
+    char b[16];
+};
+//@shared-end
+void base@@A@@(void *p) __asm__("@@[x for x in S if x.startswith('FUN_')][0]@@");
+void each@@A@@(void *e) __asm__("@@[x for x in S if x.startswith('FUN_')][2]@@");
+struct V@@A@@ {
+    char pad[426];
+    unsigned char n;
+    char pad3[13];
+    PL l0;
+    PL l1;
+    PL l2;
+    void f() __asm__("FUN_@@A@@");
+};
+void V@@A@@::f()
+{
+    base@@A@@(this);
+    int i;
+    for (i = 0; i < n; i++)
+        each@@A@@(*l0.at(i));
+    for (i = 0; i < n; i++)
+        each@@A@@(*l1.at(i));
+    for (i = 0; i < n; i++)
+        each@@A@@(*l2.at(i));
+}

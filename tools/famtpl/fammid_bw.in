@@ -1,0 +1,27 @@
+//@family 082dc06c
+//@head -fno-omit-frame-pointer
+int a@@A@@(char *self, int k, int b) __asm__("@@P0@@");
+int sep@@A@@(char *self, const char *s) __asm__("@@P1@@");
+int c@@A@@(char *self, int b) __asm__("@@P3@@");
+int d@@A@@(char *self, int b, void *x, void *y) __asm__("@@P4@@");
+extern const char s@@A@@[] __asm__("@@P2@@");
+extern char x@@A@@[] __asm__("@@P5@@");
+extern char y@@A@@[] __asm__("@@P6@@");
+int f@@A@@(char *self, int b, unsigned fl) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int b, unsigned fl)
+{
+    int r = 0;
+    if (fl & 1)
+        r = a@@A@@(self, *(short *)(self + 4), b) > 0;
+    if (fl & 2) {
+        if (r)
+            sep@@A@@(self, s@@A@@);
+        r = c@@A@@(self, b) > 0;
+    }
+    if (fl & 4) {
+        if (r)
+            sep@@A@@(self, s@@A@@);
+        d@@A@@(self, b, x@@A@@, y@@A@@);
+    }
+    return 1;
+}

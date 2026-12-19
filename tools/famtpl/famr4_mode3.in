@@ -1,0 +1,34 @@
+//@family 08858af8
+//@head -fno-omit-frame-pointer
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P1@@");
+extern const char m@@A@@[] __asm__("@@P7@@");
+extern const char a@@A@@[] __asm__("@@P2@@");
+extern const char b@@A@@[] __asm__("@@P4@@");
+char *ga@@A@@(int) __asm__("@@P8@@");
+int st@@A@@(char *, int) __asm__("@@P9@@");
+int up@@A@@(char *, int, int) __asm__("@@P10@@");
+void f@@A@@(char *self, int v) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int v)
+{
+    CHBTrace t(&ti@@A@@);
+    t.info(m@@A@@, *(int *)(self + @@I13@@) ? a@@A@@ + @@int(P3[2:], 16) - int(P2[2:], 16)@@ : a@@A@@, *(int *)(self + @@I18@@) ? b@@A@@ + @@int(P5[2:], 16) - int(P4[2:], 16)@@ : b@@A@@);
+    if (*(int *)(self + @@I27@@) == 1 && *(int *)(self + @@I30@@) == 1) {
+        int mode;
+        switch (v) {
+        case @@I34@@:
+            mode = @@I36@@;
+            break;
+        case @@I37@@:
+            mode = @@I39@@;
+            break;
+        default:
+            mode = @@I40@@;
+            break;
+        }
+        st@@A@@(ga@@A@@(*(int *)(self + @@I43@@)), mode);
+        up@@A@@(ga@@A@@(*(int *)(self + @@I49@@)), @@I52@@, @@I54@@);
+    }
+}

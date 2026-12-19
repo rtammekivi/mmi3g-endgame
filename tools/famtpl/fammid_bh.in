@@ -1,0 +1,17 @@
+//@family 0831cf64
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9R@@A@@C1Ev=0x@@P0[4:]@@
+struct R@@A@@ {
+    R@@A@@();
+    R@@A@@(const R@@A@@ &o);
+    int m;
+};
+void *get@@A@@(char *p) __asm__("@@P1@@");
+int fill@@A@@(void *o, int b, R@@A@@ &r) __asm__("@@P2@@");
+R@@A@@ f@@A@@(char *self, int b) __asm__("FUN_@@A@@");
+R@@A@@ f@@A@@(char *self, int b)
+{
+    R@@A@@ r;
+    fill@@A@@(get@@A@@(self + @@I15@@), b, r);
+    return r;
+}

@@ -1,0 +1,15 @@
+//@family 083d430c
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9L@@A@@C1Eii=0x@@P0[4:]@@ _ZN9L@@A@@D1Ev=0x@@P2[4:]@@
+struct L@@A@@ {
+    L@@A@@(int a, int b);
+    ~L@@A@@();
+    char m[@@2 * I6 * -1@@];
+};
+void g@@A@@(void *q, L@@A@@ *l) __asm__("@@P1@@");
+void f@@A@@(const int *p, void *q) __asm__("FUN_@@A@@");
+void f@@A@@(const int *p, void *q)
+{
+    L@@A@@ l(p[0], p[1]);
+    g@@A@@(q, &l);
+}

@@ -1,0 +1,11 @@
+//@family 082981b0
+//@head -fno-omit-frame-pointer
+int chk@@A@@(void *a, int b) __asm__("@@P0@@");
+unsigned *get@@A@@(void *a, int b) __asm__("@@P1@@");
+int f@@A@@(void *a, int b) __asm__("FUN_@@A@@");
+int f@@A@@(void *a, int b)
+{
+    if (chk@@A@@(a, b) < 0)
+        return @@I11@@;
+    return (get@@A@@(a, b)[@@I16 // 4@@] >> @@-I17@@) & @@I19@@;
+}

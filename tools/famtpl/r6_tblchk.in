@@ -1,0 +1,13 @@
+//@family 08ea387c
+//@head -fno-omit-frame-pointer
+struct C@@A@@ { char p[@@H6@@]; short n; };
+extern C@@A@@ *g1@@A@@ __asm__("@@P1@@");
+extern char *g2@@A@@ __asm__("@@P2@@");
+int f@@A@@(short i) __asm__("FUN_@@A@@");
+int f@@A@@(short i)
+{
+    if (i < 0 || i > g1@@A@@->n)
+        return 0;
+    int k = i * @@H13@@;
+    return *(int *)(g2@@A@@ + k + @@H18@@);
+}

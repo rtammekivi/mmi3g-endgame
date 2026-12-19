@@ -1,0 +1,11 @@
+//@family 082cf31c
+//@head -fno-omit-frame-pointer
+@@"".join('extern const char s%d%s[] __asm__("%s");\n' % (k, A, x) for k, x in enumerate(S[2:-1]))@@void g@@A@@(void *x, const char *s) __asm__("@@P0@@");
+void d@@A@@(void *o, void *x) __asm__("@@S[-1]@@");
+void f@@A@@(void *o, void *x) __asm__("FUN_@@A@@");
+void f@@A@@(void *o, void *x)
+{
+    switch (*(int *)((char *)o + @@I3@@)) {
+@@"".join("    case %d:\n        g%s(x, s%d%s);\n        return;\n" % (-I4 + k, A, k, A) for k in range(len(S) - 3))@@    }
+    d@@A@@(o, x);
+}

@@ -1,0 +1,21 @@
+//@family 08335f20
+//@head -fno-omit-frame-pointer
+int f@@A@@(const int *a, const int *b, int n) __asm__("FUN_@@A@@");
+int f@@A@@(const int *a, const int *b, int n)
+{
+    int ok = a == b;
+    if (!ok) {
+        int c = (a != 0) & (b != 0);
+        if (c) {
+            if (n >= 0) {
+                ok = 1;
+                if (n-- > 0) {
+                    do {
+                        ok &= -(a[n] == b[n]);
+                    } while (n-- > 0 && ok);
+                }
+            }
+        }
+    }
+    return ok;
+}

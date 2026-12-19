@@ -1,0 +1,8 @@
+//@family 08072604
+//@head -fno-omit-frame-pointer
+struct S@@A@@ { int i; short s; bool operator==(const S@@A@@ &o) const { return s == o.s && i == o.i; } };
+int f@@A@@(const S@@A@@ *a, const S@@A@@ *b) __asm__("FUN_@@A@@");
+int f@@A@@(const S@@A@@ *a, const S@@A@@ *b)
+{
+    return *a == *b;
+}

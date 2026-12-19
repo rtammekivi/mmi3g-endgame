@@ -1,0 +1,8 @@
+//@family 0824ae90
+//@head -fno-omit-frame-pointer
+void g@@A@@(int a, int b, int c, int d, int e, int f, int x) __asm__("@@P0@@");
+void f@@A@@(int a, int b, int c, int d, int e, int f, int x) __asm__("FUN_@@A@@");
+void f@@A@@(int a, int b, int c, int d, int e, int f, int x)
+{
+    g@@A@@(a, b, c, d, e, f, @@I1@@);
+}

@@ -1,0 +1,22 @@
+//@family 0903a410
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("d_@@S[S.index('FUN_08079758')-1][2:]@@");
+extern const char m1@@A@@[] __asm__("@@[x for x in S if x[:2]=='s_'][0]@@");
+int g@@A@@(char *, int, int, int, unsigned char) __asm__("@@P4@@");
+int f@@A@@(char *s, int a, int b, int c, unsigned char d) __asm__("FUN_@@A@@");
+int f@@A@@(char *s, int a, int b, int c, unsigned char d)
+{
+    CHBTrace t(&ti@@A@@);
+    int r = 0;
+    if (*(int *)(s + @@I23+I25@@)) {
+        char *q = s + @@I29@@;
+        __asm__ ("" : "+r"(q));
+        t.error(m1@@A@@, *(unsigned short *)q, b);
+    } else {
+        *(int *)(s + @@I41@@) = r;
+        r = g@@A@@(s, a, b, c, d);
+    }
+    return r;
+}

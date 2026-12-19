@@ -1,0 +1,9 @@
+//@family 080af978
+//@head -fomit-frame-pointer
+//@syms _ZdaPv=0x0807e79c
+struct S@@A@@ { int a, b; char *c; void clear() __asm__("FUN_@@A@@"); };
+void S@@A@@::clear()
+{
+    delete[] c;
+    c = 0;
+}

@@ -1,0 +1,31 @@
+//@family 0820e050
+//@head -fno-omit-frame-pointer
+struct V@@A@@ {
+    @@"".join("virtual void v%d(); " % i for i in range(10))@@
+    virtual void put(int v);
+};
+struct S@@A@@ {
+    int pad[5];
+    int state;
+    int pad2;
+    V@@A@@ *obj;
+    int pad3;
+    int arg;
+};
+void go@@A@@(int a, int b) __asm__("@@P1@@");
+void f@@A@@(S@@A@@ *s) __asm__("FUN_@@A@@");
+void f@@A@@(S@@A@@ *s)
+{
+    switch (s->state) {
+    case 0:
+    case 1:
+        s->state = 3;
+        go@@A@@(s->arg, -2);
+        break;
+    case 2:
+    case 4:
+        s->state = 3;
+        s->obj->put(s->arg);
+        break;
+    }
+}

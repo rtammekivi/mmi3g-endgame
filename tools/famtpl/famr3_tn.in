@@ -1,0 +1,23 @@
+//@family 08570954
+//@head -fno-omit-frame-pointer
+//@syms _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c
+//@shared-begin
+#include "CHBTrace.h"
+//@shared-end
+extern const CHBTraceInfo ti@@A@@ __asm__("@@P2@@");
+extern const char fmt@@A@@[] __asm__("@@P5@@");
+struct X@@A@@ { char pad[@@H26@@]; int v; void upd() __asm__("@@P6@@"); };
+struct P@@A@@ { char pad[@@I27@@]; X@@A@@ *x; };
+struct T@@A@@ {
+    char pad[@@H23@@];
+    P@@A@@ p;
+    void set(const int &v) __asm__("FUN_@@A@@");
+};
+void T@@A@@::set(const int &v)
+{
+    CHBTrace t(&ti@@A@@);
+    if (t.isEnabled(@@I15@@))
+        t.debug(fmt@@A@@, v);
+    p.x->v = v;
+    p.x->upd();
+}

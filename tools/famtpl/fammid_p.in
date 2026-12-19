@@ -1,0 +1,22 @@
+//@family 0831b4d0
+//@head -fno-omit-frame-pointer
+struct C@@A@@ {
+@@''.join('    virtual void v%d();\n' % i for i in range(I7 // 4))@@    virtual int ready();
+};
+void a@@A@@(C@@A@@ *c) __asm__("@@P0@@");
+int b@@A@@(C@@A@@ *c) __asm__("@@P1@@");
+void c@@A@@(C@@A@@ *c, int v) __asm__("@@P2@@");
+void f@@A@@(char *s) __asm__("FUN_@@A@@");
+void f@@A@@(char *s)
+{
+    if (!(*(C@@A@@ **)(s + @@I5@@))->ready())
+        return;
+    a@@A@@(*(C@@A@@ **)(s + @@I5@@));
+    int r = b@@A@@(*(C@@A@@ **)(s + @@I5@@));
+    if (r == 1) {
+        c@@A@@(*(C@@A@@ **)(s + @@I5@@), @@I22@@);
+        *(int *)(s + @@I25@@) = r;
+    }
+    *(int *)(s + @@I27 + I29@@) = @@I28@@;
+    __asm__ volatile ("" : : "r"(s));
+}

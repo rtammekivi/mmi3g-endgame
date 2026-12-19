@@ -1,0 +1,23 @@
+//@family 082cf4ac
+//@family 082cf66c
+//@family 082cd2d0
+//@family 082cd3d4
+//@family 082cd480
+//@family 082cf1e0
+//@family 082cf3b0
+//@family 082cf6f0
+//@family 082d04cc
+//@family 082d06a0
+//@family 082d0a50
+//@family 082d0cc8
+//@family 082d0dfc
+//@head -fno-omit-frame-pointer
+@@"".join('extern const char s%x_%s[] __asm__("%s");\n' % (a, A, n) for a, n in sorted(dict((int(x[2:], 16), x) for x in S if not x.startswith("FUN_")).items()))@@void g@@A@@(void *x, const char *s) __asm__("@@P0@@");
+void d@@A@@(void *o, void *x) __asm__("@@S[-1]@@");
+void f@@A@@(void *o, void *x) __asm__("FUN_@@A@@");
+void f@@A@@(void *o, void *x)
+{
+    switch (*(int *)((char *)o + @@I3@@)) {
+@@(lambda bs, st, nm: "".join("".join("    case %d:\n" % ((H2 if H2 else -I4) + i) for i, b in enumerate(bs) if b == u) + "        g%s(x, (const char *)s%x_%s);\n        return;\n" % (A, st[k], A) for k, u in enumerate(sorted(set(bs))) if k < len(st)))((lambda a, n: list(__import__("classdb").fw[__import__("classdb").off(a):__import__("classdb").off(a) + n]))(int(__import__("re").search(r"mova 0x([0-9a-f]+),r0", open(__import__("os").environ.get("GEN_ASM", "") + "FUN_%s.S" % A).read()).group(1), 16), ((I5 if H2 else I1) + 1)), (lambda names: [h for h in [globals()["H%d" % k] for k in range(400) if "H%d" % k in globals()] if h in names])(dict((int(x[2:], 16), x) for x in S if not x.startswith("FUN_"))), dict((int(x[2:], 16), x) for x in S if not x.startswith("FUN_")))@@    }
+    d@@A@@(o, x);
+}

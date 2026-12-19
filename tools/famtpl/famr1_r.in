@@ -1,0 +1,11 @@
+//@family 08250a80
+//@head -fno-omit-frame-pointer
+extern signed char lvl@@A@@ __asm__("@@P0@@");
+int g@@A@@(void *p, int a, int b) __asm__("@@P1@@");
+int f@@A@@(void *p) __asm__("FUN_@@A@@");
+int f@@A@@(void *p)
+{
+    if (1 >= lvl@@A@@)
+        return 0;
+    return g@@A@@(p, 0, 0);
+}

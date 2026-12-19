@@ -1,0 +1,13 @@
+//@family 08294336
+//@head -fno-omit-frame-pointer
+struct E@@A@@ { int a, b; };
+struct L@@A@@ { int h; E@@A@@ e[1]; };
+void f@@A@@(L@@A@@ *l, int i, int j) __asm__("FUN_@@A@@");
+void f@@A@@(L@@A@@ *l, int i, int j)
+{
+    if (i != j) {
+        E@@A@@ t = l->e[i];
+        l->e[i] = l->e[j];
+        l->e[j] = t;
+    }
+}

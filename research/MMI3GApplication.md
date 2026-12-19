@@ -2440,3 +2440,110 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Left: the two record pointers swap r10/r11 (the firmware puts the first getter's record in r11), and the
   firmware tests `error` with `bt.s` over a `bra` to the end where ours puts the `bra` after the service test.
   Declaring the second record first and early `return`s don't help. `08867dbc` (Fahrlicht) has the same shape, not tried.
+
+## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
+
+- Matched with `genfamily.py` templates (table accessors, pin checks, view destructors over member lists, view list
+  loops), `hmioslift.py` (`famr3/oslift_*.c`), `gendtormembers.py`, and `genviewlistctor.py` for constructors of views
+  on the `08c60388` base with list members from `0x1b8` and four list inits at `0x178`-`0x19c`.
+- Parked:
+  - `0868cc64` family (4): the original branches `bf good; mov #0,r0; bra end`, ours `bt.s end` (13 return shapes and
+    a `bool` check tried).
+  - `086927d4`, `086955ac`: GCC if-converts the 1/2 result into `subc; add #2`, the original branches (`if`,
+    ternary, local, `char` return, pointer field tried).
+  - `086d556c`: the original keeps `this` in `r10` and the string in `r9`, ours `r9`/`r8` (3 shapes).
+  - `085e84c0` family (3, CHBTrace-wrapped hash lookup with `afail`): callee-saved assignment differs (`this` `r8`,
+    key `r10`, list `r9`, default `r11` in the original); four shapes and `r8`/`r10` pins tried, the pins diff more.
+  - `086cf8b0`: the `z8` variant did not match, not diffed.
+  - Skipped: `085f5834` family (4), the shape of the parked `08106068`.
+## Round mmi-r4 (0x86dab70-0x89b3218, `famr4/`, `tools/famtpl/famr4_*.in`)
+
+- Candidates: the 3219 functions of the range still in asm and not named in this file. `twinblock.py --imm`,
+  `gendtormembers.py` and every older template found nothing new here.
+- Templates: timer-expiry handlers with a `const int &` vcall (`tmr`), the diagnosis register setters behind
+  `tr(self, k, msg, f); if (m36 == 1 && f == 1)` (`bitset`, `clamp`, `onoff`, `mode3`, `diagb`, `diagc`), the
+  errno retry wrappers around libc calls (`retry`: up to 100 tries, a 100 ms sleep and a log line every tenth, the
+  argument count and the failure test read from the asm through `INS`), `new` plus constructor and list add
+  (`newadd`, `newadd1`, `newadd1r`), a call with two `CHBString` temporaries (`strcall`) and destructors of classes
+  with two or three bases that delete two members (`dtor2`, `dtor3`).
+- `genfamily.py` exposes the instruction texts as `INS`, for templates whose shape varies with the member
+  (argument counts, `ret == -1`/`ret != 0`/`ret == 0`, `D0`/`D1` by a trailing `jmp`).
+- Parked:
+  - `08888510` family (6, callback setter with a pointer-to-member call): the original tests the parameter with
+    `tst; movt; tst; bt` and the PMF's virtual bit with `and #1; tst; bt.s`; ours branches on the parameter directly
+    and tests the PMF with `xor #1; and #1; tst; bf` (`int`/`bool` copies and both arm orders tried).
+## Round mmi-r7 (0x08f33a5c-0x0915a0cc, `famr7/`, `tools/famtpl/r7_*.in`, `tools/genlistdtor.py`)
+
+- `genfamily.py` templates over clusters of two or more: null-checked member resets, a dispatcher with error 73,
+  IRC message sends, int array equality, trace-wrapped vcall handle dispatchers, view constructors adding fifteen
+  `const unsigned short &` members, `new X(v)` plus vcall, CHBString returns by value and a switch converter with a
+  trace default. Older templates (`f76`, `f77`, `fam20_ins2`, `fam20_msgset`, `fam20_swapeq1`, `famlo_k`) matched
+  more in this range.
+- `tools/genlistdtor.py` generates destructors of classes holding N pointer lists (per list, delete the elements
+  from the back through one shared `int i`, then tail-call the base) and the matching release functions; the
+  deleting destructors build with default flags, the complete ones with `-fno-optimize-sibling-calls`.
+- `hmioslift.py` over the remaining candidates, template matches dropped with `osdrop.py` (`famr7/oslift_nosib.c`);
+  `liftauto.py` added one (`famr7/liftCalls.cc`). `gendtormembers.py`, `genstaticany.py`, `genfsmarms.py` and
+  `genbssobj.py` matched nothing here.
+- Parked:
+  - `08f56e24` family (4): forwards a 20-byte stack argument; the original keeps the callee address in `r9`.
+    `08f56c54` family (4): `va_start` wrapper calling through `*(fn *)0x09a5c460`.
+  - `0900e614` (4), `0900ead0` (4) families, `08feaa80`, `090034fc`, `08feac90`, `0900fe6c`: view constructors of
+    the `080ab738`/`084f4cc0` shape; the zero register (`r2` against `r3`) and the order of the `@8` stores differ
+    (a search over all 720 store orders found none).
+  - `08f43f28` family (3): parameter register assignment (4 variants).
+  - `08f71310` family (3): `(p != 0) & (name != 0)` gives `and` plus `extu.b` where the original has `tst r1,r2`
+    (6 variants).
+  - `09039a50` family (3): the original keeps `this` in `r8` instead of reusing it.
+  - `08f577b8`, `08f54a90` (constants loaded into `r0`), `08f589d4` (branch layout), `08f7970c` (load order)
+    families of two; `08f53370` (zero register `r2` against `r1`); `08f582ec`, `08f573e8` (duplicated epilogue
+    tails); `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout); `09051354` (`s` and
+    `p` registers swapped); `08f5c7d4` (`s + 72` kept in `r8`).
+  - `08fb2cf4` family (2): CHBTrace builder; laundered field pointers leave only the order of the `*b` load and the
+    two field adds. `09019fb0` family (2): one stack byte reload and store the original does not have.
+  - `08fab5c0` (switch, not tried), `09149030` (switch misdecoded in the asm tree, skipped).
+## Round mmi-r8 (0x915a0cc and up, `famtop/`, `tools/famtpl/top_*.in`)
+
+- Matched 182: the 0x9229000-0x923c000 query/record module by hand (query calls and response handlers, record
+  checks, listener replies through vtable slots, mutex getters) with its repeated shapes as templates (`top_geo*`,
+  `top_trq*`, `top_bp*`, record constructors and complete/deleting destructors, `top_sctor`), four jump-table
+  dispatchers (`eventDispatch.cc`), and the float code above 0x9248000: LUT converters to float/double through
+  `0804bc10`/`0804b3a4`/`0804be40`/`0804bf90`, double-to-short converters, `V2`/`V3` operators (`vectorOps.cc`),
+  the 16.16 `Fixed` class (`fixedPoint.cc`) and float field accessors.
+- Record destructors: the complete one needs `-fno-optimize-sibling-calls`, the deleting one normal flags (its
+  `delete` is a sibcall).
+- Parked:
+  - `092d546c` family (6, and `092747ac` 5 with 8-byte elements): binary search returning `lo`; all matches but the
+    second compare's `bf`: GCC fills its slot with the loop's `cmp/pl` from the target, the original leaves it
+    unfilled (32 forms).
+  - `09248dc8` family (LUT pixel converters with stack arguments, `09249564` and its float siblings too): the
+    original loads the destination stride before the destination (9 forms, GCC 3.3/3.4 at -Os/-O1/-O2). The shift
+    converters (`09248b28`, `09248b5c`, `09249154`, `092499be`) load their stack arguments the same way; not tried.
+  - `0922a1c0`: the original spills both incoming `a` and `b` (frame 140), ours keeps `a` in `r13` (136).
+    `0922abc4`/`0922ad20` not tried.
+  - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
+  - `0922e288`, `09232e5c`: lock, optional out, read, unlock; the original rematerialises `self + 0x94` for the
+    unlock, ours keeps it (or the constant) in a register. With `-fno-cse-skip-blocks` only `09232e5c`'s `bt.s`
+    slot differs. `0922fc18`, the same getter with an early return, matches as written.
+  - `09234a94`: `top_sctor` with two more stores and no `info`; GCC loads the trace argument above the zero stores
+    (7 store orders).
+  - `09239528` family (3), `09234d04`, `09239a18`: listener replies whose out-pointer `= 0` after the trace
+    constructor is stored from `mov #0,r0` in the original, from `r1` in ours (about 70 forms: declaration
+    orders, types, volatile, barriers). `0923a00c` and `0923a1bc`, with the `= 0` before the trace, match.
+  - `09235ac8`: `09238478` plus a `self + 124 + 40 = 0` store; the original interleaves the vcall's `r4`/`r5`
+    set-up with the store (6 forms).
+  - `0923b1c8`: `CHBString` returned from `item(p + 44, 2)->name()`; the original allocates `a`, `b`, `self` to
+    `r8`, `r9`, `r10`, ours `self` to `r8` (pins and a member function give the same code).
+  - `092ad074`, `092ad08c`, `09255f98`: float member copies; GCC moves the first load above the `r14`/`pr` pushes.
+  - `0936bba4`, `09275f3c`, `0932ce24`, `0932cf28`: float stores at two offsets the original reaches from a second
+    base register (`mov r4,r1; add #16,r4; add #12,r1`), ours walks one pointer (all 24 orders for `0932ce24`).
+  - `V2` `operator-`/`operator==` (`09275ddc`, `09275f04`), `V3` `dot`/`operator-`/`operator+`/`normalize`
+    (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
+    apart after about 12 forms.
+  - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
+    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8` and famlo's `0839556c`.
+  - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
+    only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
+  - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
+    `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
+    calls to odd addresses (`092e0f74`, `092f4ee4`).

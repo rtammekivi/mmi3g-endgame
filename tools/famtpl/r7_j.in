@@ -1,0 +1,25 @@
+//@family 0900e614
+//@head -fno-optimize-sibling-calls
+void b@@A@@(int) __asm__("@@S[-7]@@");
+void m@@A@@(int, int, int) __asm__("@@S[-4]@@");
+void e@@A@@(int, int) __asm__("@@S[-2]@@");
+void c@@A@@(int, int, int) __asm__("@@S[-1]@@");
+void f@@A@@(int a) __asm__("FUN_@@A@@");
+void f@@A@@(int a)
+{
+    b@@A@@(a);
+    *(int *)(a + 0) = @@hex(int(S[-6][2:], 16))@@;
+    m@@A@@((@@H6@@ + a), 0, @@hex(int(S[-5][2:], 16))@@);
+    *(int *)(a + 4) = 1;
+    *(int *)((@@H17@@ + a) + 4) = 1;
+    *(int *)(a + 8) = 0;
+    *(int *)((@@H17@@ + a) + 12) = 1;
+    *(int *)(a + 12) = 1;
+    *(int *)((@@H17@@ + a) + 8) = 0;
+    *(int *)((@@H17@@ + a) + 16) = 0;
+    *(short *)(a + 16) = @@H28@@;
+    *(int *)((@@H17@@ + a) + 36) = 1;
+    *(int *)(a + 20) = @@hex(int(S[-3][2:], 16))@@;
+    e@@A@@((@@H34@@ + a), (@@H6@@ + a));
+    c@@A@@((@@H38@@ + a), 1, 0);
+}

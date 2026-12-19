@@ -1,0 +1,32 @@
+//@family 0868e3a0
+//@head -fno-omit-frame-pointer
+//@syms _ZN2RbC1EPKc=0x08609af8 _ZN2RbC1EPK2Xb=0x08609b84
+//@shared-begin
+struct Xb;
+struct Rb {
+    Rb(const char *s);
+    Rb(const Xb *p);
+    ~Rb();
+    int m;
+};
+//@shared-end
+struct L@@A@@;
+int cnt@@A@@(L@@A@@ *l) __asm__("@@P0@@");
+void *at@@A@@(L@@A@@ *l, int i) __asm__("@@P3@@");
+char *obj@@A@@(void *p) __asm__("@@P4@@");
+extern const char str@@A@@[] __asm__("@@P1@@");
+struct T@@A@@ {
+    int m0;
+    unsigned char m4;
+    char pad[11];
+    char l_[28];
+    int m44;
+    L@@A@@ *l() { return (L@@A@@ *)((char *)this + 16); }
+    Rb a(int i) __asm__("FUN_@@A@@");
+};
+Rb T@@A@@::a(int i)
+{
+    if (i < cnt@@A@@(l()))
+        return Rb((Xb *)obj@@A@@(at@@A@@(l(), i)));
+    return Rb(str@@A@@);
+}

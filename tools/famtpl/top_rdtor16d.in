@@ -1,0 +1,41 @@
+//@family 0922fb50
+//@syms _ZdlPv=0x0807e414
+//@head -fno-omit-frame-pointer
+//@shared-begin
+void detach(char *self) __asm__("FUN_089eb7e8");
+int lock(char *m, int t) __asm__("FUN_080804bc");
+void unlock(char *m) __asm__("FUN_08080678");
+void memberDtor(char *m) __asm__("FUN_08084844");
+void baseDtor(char *self) __asm__("FUN_089ec67c");
+void release(void *p) __asm__("FUN_0807e3c4");
+//@shared-end
+extern char vt@@A@@[] __asm__("@@P1@@");
+extern char vt2@@A@@[] __asm__("@@P2@@");
+struct E@@A@@ {
+    void *p;
+    void *q;
+    int m_8[2];
+};
+void f@@A@@(char *self) __asm__("FUN_@@A@@");
+void f@@A@@(char *self)
+{
+    *(char **)self = vt@@A@@;
+    { register int k __asm__("r0") = 0x8c; *(char **)(self + k) = vt2@@A@@; }
+    detach(self);
+    lock(self + 0x94, -1);
+    if (*(E@@A@@ **)(self + 124 + 20)) {
+        for (unsigned i = 0; i < *(unsigned *)(self + 124 + 56); i++) {
+            if ((*(E@@A@@ **)(self + 124 + 20))[i].p)
+                release((*(E@@A@@ **)(self + 124 + 20))[i].p);
+            if ((*(E@@A@@ **)(self + 124 + 20))[i].q)
+                release((*(E@@A@@ **)(self + 124 + 20))[i].q);
+        }
+        release(*(E@@A@@ **)(self + 124 + 20));
+        *(int *)(self + 124 + 56) = 0;
+        *(int *)(self + 124 + 20) = 0;
+    }
+    unlock(self + 0x94);
+    memberDtor(self + 0x94);
+    baseDtor(self);
+    operator delete(self);
+}

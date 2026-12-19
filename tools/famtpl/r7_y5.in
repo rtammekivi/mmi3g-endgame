@@ -1,0 +1,16 @@
+//@family 08f7136c
+//@head -fno-omit-frame-pointer
+int f@@A@@(char *self, int *ok) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, int *ok)
+{
+    int found = 0;
+    int r = 0;
+    char *p = *(char **)(self + @@I3@@);
+    if (p) {
+        r = *(int *)(p + @@I8@@);
+        found = 1;
+    }
+    if (ok)
+        *ok = found;
+    return r;
+}

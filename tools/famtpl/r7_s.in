@@ -1,0 +1,13 @@
+//@family 08f79770
+//@head -fno-omit-frame-pointer
+void *cp@@A@@(void *, const void *, int) __asm__("@@P0@@");
+int f@@A@@(char *self, char *src) __asm__("FUN_@@A@@");
+int f@@A@@(char *self, char *src)
+{
+    char *d = self + @@I4@@;
+    *(int *)(d + 4) = *(int *)(src + 4);
+    *(int *)(d + 8) = *(int *)(src + 8);
+    *(int *)(d + 12) = *(int *)(src + 12);
+    cp@@A@@(self + @@I8@@, src + @@I13@@, @@I10@@);
+    return 0;
+}

@@ -1,0 +1,22 @@
+//@family 082bac78
+//@head -fno-omit-frame-pointer
+int ok@@A@@(void *k) __asm__("@@P0@@");
+void init@@A@@(char *b) __asm__("@@P2@@");
+void *ctx@@A@@() __asm__("@@P3@@");
+unsigned sl@@A@@(const char *s) __asm__("@@P4@@");
+int enc@@A@@(void *c, char *b, const char *s, unsigned n) __asm__("@@P5@@");
+void *sink@@A@@() __asm__("@@P6@@");
+int put@@A@@(void *o, char *b, void *k) __asm__("@@P7@@");
+extern char k@@A@@[] __asm__("@@P1@@");
+void f@@A@@(const char *s) __asm__("FUN_@@A@@");
+void f@@A@@(const char *s)
+{
+    char buf[@@H5@@];
+    if (!ok@@A@@(k@@A@@))
+        return;
+    init@@A@@(buf);
+    void *c = ctx@@A@@();
+    if (enc@@A@@(c, buf, s, sl@@A@@(s)))
+        return;
+    put@@A@@(sink@@A@@(), buf, k@@A@@);
+}

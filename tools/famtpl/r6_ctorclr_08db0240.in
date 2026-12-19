@@ -1,0 +1,8 @@
+//@family 08db0240
+//@head -fno-omit-frame-pointer
+//@msyms _ZTV9S@@A@@=0x@@"%08x" % (int(P1[2:], 16) - 8)@@ _ZN9B@@A@@C2Ev=0x@@P0[4:]@@ _ZN9L@@A@@C1Ei=0x@@P2[4:]@@ _ZN9S@@A@@C1Ei=0x@@A@@
+struct P@@A@@ { int a, b; void clear() { a = 0; b = 0; } };
+struct B@@A@@ { B@@A@@(); virtual void v(); char p[12]; P@@A@@ q; char r[8]; };
+struct L@@A@@ { L@@A@@(int); };
+struct S@@A@@ : B@@A@@ { int m32, m36, m40; long long m44; L@@A@@ l; S@@A@@(int x); virtual void v(); };
+S@@A@@::S@@A@@(int x) : m32(x), m36(0), m40(0), m44(0), l(4) { q.clear(); }

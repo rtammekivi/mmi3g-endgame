@@ -1,0 +1,19 @@
+//@family 0831ef2c
+//@head -fno-omit-frame-pointer
+//@msyms _ZN9T@@A@@C1Ei=0x@@P0[4:]@@
+struct T@@A@@ {
+    T@@A@@(int v);
+    int v;
+};
+void base@@A@@(char *self, int a, int b, const T@@A@@ &t, int k) __asm__("@@P2@@");
+static inline void init@@A@@(char *self, int a, int b)
+{
+    base@@A@@(self, a, b, T@@A@@(@@I5@@), @@hex(int(P1[2:], 16))@@);
+}
+void f@@A@@(char *self, int a, int b, int c) __asm__("FUN_@@A@@");
+void f@@A@@(char *self, int a, int b, int c)
+{
+    init@@A@@(self, a, b);
+    *(int *)(self + @@I28@@) = c;
+    *(int *)self = @@hex(int(P3[2:], 16))@@;
+}

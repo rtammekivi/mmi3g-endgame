@@ -1,0 +1,12 @@
+//@family 082acd64
+//@head -fno-omit-frame-pointer
+int g@@A@@(int k) __asm__("@@P0@@");
+extern short v@@A@@ __asm__("@@P1@@");
+int f@@A@@() __asm__("FUN_@@A@@");
+int f@@A@@()
+{
+    int r = g@@A@@(@@I1@@);
+    if (v@@A@@ == r)
+        return 0;
+    return 1;
+}

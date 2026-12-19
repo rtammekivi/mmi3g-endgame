@@ -1,0 +1,16 @@
+//@family 08395a4c
+//@head -fno-omit-frame-pointer -fno-optimize-sibling-calls
+struct P@@A@@ { int w[8]; };
+struct M@@A@@ { char h[@@I16@@]; P@@A@@ p; };
+M@@A@@ *mk@@A@@(void *a, int n) __asm__("@@P0@@");
+void post@@A@@(void *a, M@@A@@ *m) __asm__("@@P1@@");
+void f@@A@@(void *a, const int *b, const int *c, int d) __asm__("FUN_@@A@@");
+void f@@A@@(void *a, const int *b, const int *c, int d)
+{
+    M@@A@@ *m = mk@@A@@(a, @@I3@@);
+    P@@A@@ *p = &m->p;
+    p->w[@@(I18 - I16 if I18 >= I16 else I18) // 4@@] = *b;
+    p->w[@@I21 // 4@@] = *c;
+    p->w[@@I20 // 4@@] = d;
+    post@@A@@(a, m);
+}

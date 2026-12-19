@@ -1,0 +1,29 @@
+//@family 08693e4c
+//@family 08693ef0
+//@head -fno-omit-frame-pointer
+struct L@@A@@;
+int cnt@@A@@(L@@A@@ *l) __asm__("@@P0@@");
+void *at@@A@@(L@@A@@ *l, int i) __asm__("@@P1@@");
+char *obj@@A@@(void *p) __asm__("@@P2@@");
+int cnt2@@A@@(char *l) __asm__("@@P3@@");
+void *at2@@A@@(char *l, int i) __asm__("@@P4@@");
+char *obj2@@A@@(void *p) __asm__("@@P5@@");
+struct T@@A@@ {
+    int m0;
+    signed char m4;
+    char pad[7];
+    L@@A@@ *l() { return (L@@A@@ *)((char *)this + 12); }
+    int get(int a, int b) __asm__("FUN_@@A@@");
+};
+int T@@A@@::get(int a, int b)
+{
+    if (a == -1)
+        a = m4;
+    if (b == -1)
+        b = (signed char)*(int *)((char *)this + 80);
+    if (b < cnt@@A@@(l())) {
+        if (a < cnt2@@A@@(obj@@A@@(at@@A@@(l(), b)) + 56))
+            return *(int *)(obj2@@A@@(at2@@A@@(obj@@A@@(at@@A@@(l(), b)) + 56, a)) + @@I58@@);
+    }
+    return @@H59@@;
+}

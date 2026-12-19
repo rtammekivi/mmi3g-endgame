@@ -1,0 +1,13 @@
+//@family 083e330c
+//@head -fno-omit-frame-pointer
+char *cpy@@A@@(char *d, const char *s, unsigned n) __asm__("@@P2@@");
+void *set@@A@@(void *d, int c, unsigned n) __asm__("@@P3@@");
+void f@@A@@(char *p, int b, const char *s) __asm__("FUN_@@A@@");
+void f@@A@@(char *p, int b, const char *s)
+{
+    *(int *)p = @@hex(int(P1[2:], 16))@@;
+    *(int *)(p + 4) = b;
+    *(int *)(p + @@int(P0[2:], 16) & 0xffff@@) = 0;
+    cpy@@A@@(p + @@I15@@, s, @@I12@@);
+    set@@A@@(p + @@I19@@, 0, @@int(P0[2:], 16) >> 16@@);
+}

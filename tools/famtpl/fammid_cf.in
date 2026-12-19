@@ -1,0 +1,19 @@
+//@family 0829da40
+//@head -fno-omit-frame-pointer
+char *sncpy@@A@@(char *d, const char *s, unsigned n) __asm__("@@P0@@");
+struct E@@A@@ {
+    char s[@@I23@@];
+};
+struct X@@A@@ {
+    char h[@@I12@@];
+    E@@A@@ e[@@I21 + 1@@];
+};
+X@@A@@ *f@@A@@(X@@A@@ *d, const X@@A@@ *s) __asm__("FUN_@@A@@");
+X@@A@@ *f@@A@@(X@@A@@ *d, const X@@A@@ *s)
+{
+    if (d != s) {
+        for (unsigned i = 0; i < @@I21 + 1@@; i++)
+            sncpy@@A@@(d->e[i].s, s->e[i].s, @@I18@@);
+    }
+    return d;
+}
