@@ -641,7 +641,7 @@ stream was changed.
   SPS + 1084) that stores `num_reorder_frames` and `max_dec_frame_buffering` in VUI words 163 and 164 (0x8092c46c,
   0x8092c480). No other code in the decoder's records (0x8091c9a0-0x8093ede0) addresses the VUI block or uses those
   indexes. The wrapper's create call passes no delay or output-order field that was recognised: maximum height and
-  width, a 2 at +24, a 5 at +28 (kept at state word 93, no reader found) and two flag bytes at +244 and +245.
+  width, a 2 at +24, a 5 at +28 (kept at state word 93; eighth pass below: picture stores less one) and two flag bytes at +244 and +245.
 - `process()` (0x80938280) calls the core's decode (0x8093b60c) and, in the same call, its display fetch
   (0x8093b82c), which takes one entry from the core's display queue (state + 1556) or reports none; the picture
   count the wrapper tests (outArgs + 40) is state word 461. The core is built as commands and replies between two
@@ -711,9 +711,9 @@ What the code gives:
   it puts it out, and what it holds is in its own store, not in the pool of 6: `waiting for a frame` stays 0 %.
 - Create parameters (wrapper + 520): height 480 at +4, width at +8, 2 at +24, and 5 at +28 (0x807b0b54). The core
   keeps +28 at state word 93 and hands it to its decoding half with the height and width (read at 0x809371a4, stored at
-  0x8093d878); the reader was not traced. The same decoder (function table 0x8093e6c0) is created at two more
-  places: 0x807a1144 passes 5 (576 x 720), 0x807b73e4 passes 0. So 0 is a value the firmware uses, and 5 is what
-  the trace counts.
+  0x8093d878); the reader was not traced. The same function table (0x8093e6c0) is used at two more
+  places, for other codecs (the codec number is create word 60: 1 here, 3 at 0x807a1144 with 5 and 576 x 720, 10 at
+  0x807b73e4 with 0), so no other user shows what 0 does to H.264. 5 is what the trace counts.
 - Why a pause looked like `off 0` before: the wrapper has a flush (control command 5, then `process()` without
   input until no picture comes, 0x807b193c). When it runs was not traced; the logs say the held pictures are out
   0.5 s after the last push.
@@ -748,6 +748,82 @@ Car result, 2026-12-19 (`out/mmi/car-dspfix-1`, card 1040 with only this word ch
 
 So 0 is wrong for this stream, and the 4-5 pictures are not removed by this word. Values between 0 and 5 were not
 tried.
+
+Eighth pass, 2026-12-19, desk: what +28 is, why 0 broke, and where the delay is set. Nothing on `main` changes;
+the candidates below are images in `out/dsp-cand`, not lines of `patches.txt`.
+
+- +28 is the number of picture stores less one, not a delay. `process()` and create belong to a generic Ittiam
+  shell (0x80936e60-0x8093ede0) that picks the codec by create word 60 (0x8093bdc8: 1 gives the H.264 tables
+  0x8092d260 and 0x8092d2a0) and hands it the create block from +20 on as its own parameters (0x8093d874-0x8093d884,
+  0x8093da44): height, width, then the +28 word at the core's +12. The core's allocation (0x80925644) has the
+  defaults 576, 720 and 15 for these three, takes the third plus one (0x809257d4) and asks for that many padded
+  frames in one block (0x80925b8c-0x80925bd8). 5 is six stores, 0 is one.
+- Why 0 broke the picture: with one store the picture being decoded is written over its own reference, so every
+  block with a motion vector predicts from what was just written, until an intra picture. Why it read as later is
+  not proven: `dropped` was 152-173 for 148 pictures, so the core put out more pictures than it decoded, and a
+  serial that runs ahead of the push index makes `push-cap` wrong. That figure is not a latency.
+- The delay is computed from the stream, by the level table only. At the first picture of a stream (0x8091efc4 on)
+  the core calls 0x8091e50c: for levels 3 to 3.2 it is 3110400 (the level 3 DPB in bytes) / (width in MBs x height
+  in MBs) / 384, at most 16 (0x8091e624-0x8091e66c), which is 5 for 50 x 30 and for 45 x 36. It goes
+  to state byte 1012 (0x8091f0fc). The stores in use are the smaller of what fits the block and that delay plus 3
+  (0x8091f114-0x8091f150, byte 634): 6 of 8 here. `num_ref_frames`, the VUI and the create word do not enter.
+- The picture that comes out: 0x8091e788 does nothing while the display list (state word 254, 16 entries of buffer,
+  order count and frame number, count in byte 1020) holds fewer than byte 1012 pictures, else it takes the entry
+  with the smallest order count and gives its buffer the next display number (pool command 12, 0x8091e9f4). 5 is
+  the count of the trace. 0x8091ea68 puts all of them out: the core's control commands 2 and 3 (0x809255c8,
+  0x809253e4) and the first picture after a new SPS call it. The wrapper's flush (0x807b193c) most likely ends
+  there; that path was not followed. Command 13 (0x8092553c) reports how many pictures wait.
+- Not traced: the call that runs 0x8091e788 for an ordinary picture. Its one direct caller is the frame number gap
+  filler (0x80924700, at 0x809249d8), and no table holds its address. So byte 1012 is the only delay found, but
+  whether the hold follows it or the number of stores (a picture leaves when a store is needed) is open, and the
+  first image below tells.
+- The buffer pool (control 0x80927664, commands 2 to 16): a store is free when it has no user (0x809280c0 takes
+  the free one with the lowest display number), and users are counted per store in two kinds (0x80927c88,
+  0x80927dc8), read here as reference and waiting for display. If that reading holds, a picture put out early
+  keeps its store while it is a reference.
+
+Candidates, most useful first. All are the current image (`patches.txt` and `patches-800.txt`, cksum 2884282415,
+`NvDspCodecs-base.elf`) plus the words shown:
+
+| Image in `out/dsp-cand` | cksum | Words | Delay, stores | Expected | Risk |
+|---|---|---|---|---|---|
+| `NvDspCodecs-delay1s4.elf` | 1835695886 | `delay1s4.txt` | 1, 4 | hold 5 to 1 if the delay byte rules (133 ms at 30 a second), to 2-3 if the stores do (67-100 ms) | low for this stream (one reference, one in work, two spare). A Baseline file with three or more reference frames would break |
+| `NvDspCodecs-delay1.elf` | 250775514 | `delay1.txt` | 1, 6 | the same if the delay byte rules, nothing if the stores do | lowest: the stores stay as they are. This is the one to keep if the first works by the delay |
+| `NvDspCodecs-ref2.elf` | 2535753098 | `ref2.txt` | 5, 3 | hold to 1-2 if the stores rule | if the delay byte rules the core wants 5 pictures waiting in 3 stores: broken picture or a stall, as with 0 |
+| `NvDspCodecs-ref1.elf` | 3785555234 | `ref1.txt` | 5, 2 | hold to 0-1 if the stores rule | the same, and no spare store at all. Only after `ref2` looked right |
+
+```
+8091e664 0200082a 020000aa Ittiam H.264 BP display delay from the level: mvk .S2 16,b4 -> 1,b4
+8091e66c 32000828 320000a8 [!b0] mvk .S1 16,a4 -> 1,a4: delay min(1, level 3 DPB frames), was min(16, ...)
+8091f114 028c6940 028ce940 picture stores in use: add .D1 a3,3,a5 -> 7: min(allocated, delay + 7), was delay + 3
+8091f11c 018c6940 018ce940 add .D1 a3,3,a3 -> 7
+807b0b54 0214a358 0208a358 H.264 BP create params +28, frame stores less one: mvk .L1 5,a4 -> 2,a4
+```
+
+`delay1s4` is the first two lines, `delay1` the first four, `ref2` the last (`ref1`: `0204a358`). Not prepared: a
+flush after every picture (new code in the wrapper for what the delay byte does from inside) and a smaller wrapper
+frame pool (the six display frames are not where the pictures wait). To rebuild: `out/dsp-cand/build.sh <stock NvDspCodecs.elf>`
+(`tools/dsp_patch.py` over `patches.txt`, `patches-800.txt` and one candidate file).
+
+Car test, one image per boot:
+
+1. Before the first: `mmi run 'cksum /etc/NvDspCodecs.elf /mnt/sdcard10t12/aalog/NvDspCodecs.elf.1040'`. Both
+   2884282415 2795545, else stop: the unit does not run the image the candidates were built on.
+2. `mmi push out/dsp-cand/NvDspCodecs-delay1s4.elf /fs/tmpfs/`, `mmi run 'cksum /fs/tmpfs/NvDspCodecs-delay1s4.elf'`
+   (1835695886), `mmi run 'cp /fs/tmpfs/NvDspCodecs-delay1s4.elf /etc/NvDspCodecs.elf; cksum /etc/NvDspCodecs.elf'`,
+   reboot.
+3. Look first: map and a list scrolled for a minute. Smeared blocks, a frozen picture or no picture: go back (5).
+   Then an H.264 video file if one is at hand (the same core decodes it; DVD and the camera do not use it).
+4. Measure as in the seventh pass: on a moving map `echo 600 > /fs/tmpfs/aa_vtrace`, 20 s, pull `iom_dbg.txt` and
+   `aad.log`. Newest `tp` index minus the serial of a `tc ... new`: 6-7 today, 2-3 if the hold is one picture, 3-5
+   if the stores rule. `lat` lines: `push-cap` 176 / 224 / 304 ms today (`off 0`), about 45 / 90 / 170 with the
+   hold at one. `dsp:` lines: pictures 148-150 in 5 s and `dropped` 20-30 as today; `dropped` near or above the
+   picture count is the sign of the broken run of 0.
+5. Back: `mmi run 'cp /mnt/sdcard10t12/aalog/NvDspCodecs.elf.1040 /etc/NvDspCodecs.elf; cksum /etc/NvDspCodecs.elf'`
+   (2884282415), reboot.
+6. Next image by the result: the hold went to one with `delay1s4`: run `delay1`, and if it holds the same that is
+   the line for `patches.txt`. The hold went to 2-3: the stores rule, run `ref2`, then `ref1`. Nothing changed:
+   neither is the hold, send the trace.
 
 `aad.log` now carries the codec config itself, start codes included:
 `video codec config, 28 bytes: 000000016742001fda0320f69a80808083c50aa80000000168ce0d88`. Any other bytes mean
