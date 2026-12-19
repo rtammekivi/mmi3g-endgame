@@ -109,7 +109,9 @@ class HLift(oslift.Lift):
             c['body'] = oslift.Lift.text(self, 'NAME__', 0)[1]
             c['vused'] = self.vused
         self.vused = c['vused']
-        t = c['body'].replace('NAME__(void)', 'NAME__(%s)' % (', '.join('int a%d' % i for i in range(nparam)) or 'void'))
+        ptr = getattr(self, 'ptrp', False)
+        ps = ', '.join(('void *a%d' if ptr and self.ptrok(i, c['body']) else 'int a%d') % i for i in range(nparam))
+        t = c['body'].replace('NAME__(void)', 'NAME__(%s)' % (ps or 'void'))
         t = t.replace('NAME__', name)
         head = t.split('\n', 1)[0]
         return head + (' __asm__("%s");' % label if label else ';'), t
@@ -150,9 +152,17 @@ def variants(a, maxv):
     seen = set()
     nout = 0
     tries = 0
+    at_ = dict((x[0], k) for k, x in enumerate(ins))
+    br = [(k, at_.get(int(o0lift.fix_ops(ops)[0], 16))) for k, (_, mn, ops, _) in enumerate(ins)
+          if mn in oslift.BR and re.fullmatch(r'0x[0-9a-f]+', o0lift.fix_ops(ops)[0])]
+    dws = [False, True] if any(t is not None and t <= k for k, t in br) else [False]
+    lzs = [False, True] if any(ins[k][1] != 'bra' for k, _ in br) else [False]
+    big = [False, True] if any(mn == 'add' and o0lift.fix_ops(ops)[0].startswith('#') and
+                               abs(int(o0lift.fix_ops(ops)[0][1:])) > 60 for _, mn, ops, _ in ins) else [False]
+    vrs = (True, False) if calls else (True,)
     for ords in (order, order2):
         for ar in itertools.product(*ords):
-            for vr, rt, org in itertools.product((True, False), ('int', 'void'), (False, True)):
+            for vr, rt, org, lazy, dw, at in itertools.product(vrs, ('int', 'void'), (False, True), lzs, dws, big):
                 tries += 1
                 if tries > 400:
                     return
@@ -160,16 +170,19 @@ def variants(a, maxv):
                     L = HLift(a, ar, rt)
                     L.vreg = vr
                     L.origin = org
+                    L.lazy, L.dowhile, L.loadorder, L.addrtemp = lazy, dw, lazy, at
                     n = L.run()
                 except (oslift.Skip, KeyError, ValueError, IndexError, StopIteration) as e:
                     oslift.WHY[a] = '%s: %s' % (type(e).__name__, e)
                     if not isinstance(e, oslift.Skip) or not re.match(r'arity|undef r[0-7]$|no r0|outargs', str(e)):
                         return
                     continue
-                for vc, ho in ((False, False), (False, True), (True, False), (True, True)):
+                for pp, vc, ho in itertools.product((True, False), (False, True), (False, True)):
+                    if not calls and vc:
+                        continue
                     L2 = copy.copy(L)
-                    L2.vcall, L2.hoist = vc, ho
-                    t = L2.text('f', 0)
+                    L2.vcall, L2.hoist, L2.ptrp = vc, ho, pp
+                    t = L2.text('f', 4)
                     if t in seen:
                         continue
                     seen.add(t)

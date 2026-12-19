@@ -476,3 +476,32 @@ L9:
 L10:
     return t6;
 }
+
+int f_08a3de12(void *a0, void *a1) __asm__("FUN_08a3de12");
+int f_08a3de12(void *a0, void *a1)
+{
+    int t1, t6, t10;
+    t1 = F(a1, 4, int);
+    if (!(F(a1, 4, int) >= 0))
+        goto L7;
+    if (!(t1 > 1))
+        goto L4;
+    if ((t1 == 2))
+        goto L5;
+    goto L7;
+L4:
+    t6 = (F(a0, 12, int) == F(a1, 36, int));
+    t10 = t6;
+    goto L8;
+L5:
+    if (!(F(a1, 24, int) >= F(a0, 4, int)))
+        goto L7;
+    if (!(F(a1, 28, int) > F(a0, 8, int))) {
+        t10 = 1;
+        goto L8;
+    }
+L7:
+    t10 = 0;
+L8:
+    return t10;
+}

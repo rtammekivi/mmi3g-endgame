@@ -944,3 +944,103 @@ L5:
 L6:
     return t5;
 }
+
+int f_08224868(int a0, int a1, int a2) __asm__("FUN_08224868");
+int f_08224868(int a0, int a1, int a2)
+{
+    int t4;
+    t4 = 0;
+    if (((((unsigned)F(a1, 32, int) >> 26) & 1) == 0))
+        goto L3;
+    t4 = 0;
+    if ((((((unsigned)F(a2, 32, int) >> 26) ^ 1) & 1) == 0))
+        goto L3;
+    t4 = 1;
+L3:
+    return t4;
+}
+
+int f_082248ec(int a0, int a1, int a2) __asm__("FUN_082248ec");
+int f_082248ec(int a0, int a1, int a2)
+{
+    int t4;
+    t4 = 0;
+    if (((((unsigned)F(a1, 32, int) >> 27) & 1) == 0))
+        goto L3;
+    t4 = 0;
+    if ((((((unsigned)F(a2, 32, int) >> 27) ^ 1) & 1) == 0))
+        goto L3;
+    t4 = 1;
+L3:
+    return t4;
+}
+
+void f_09292114(void *a0) __asm__("FUN_09292114");
+void f_09292114(void *a0)
+{
+    int t1, t2, t3, t7, t8;
+    t1 = F(a0, 28, int);
+    if ((F(a0, 28, int) == 0))
+        goto L4;
+    t2 = t1;
+    t3 = a0;
+L1:
+    t7 = F(t3, 56, int);
+    if (!(F(t3, 56, int) == 0))
+        goto L3;
+    F(t2, 52, int) = t7;
+L3:
+    t8 = F(t2, 24, int);
+    if (!(F(t2, 24, int) == 0)) {
+        t2 = t8;
+        goto L1;
+    }
+L4:
+    ;
+}
+
+int f_0930d804(void *a0, int a1) __asm__("FUN_0930d804");
+int f_0930d804(void *a0, int a1)
+{
+    if (((((unsigned)a1 >> 2) & 1) == 0))
+        goto L2;
+    F(a0, 4740, int) = 1;
+L2:
+    return (((unsigned)a1 >> 2) & 1);
+}
+
+int f_0820e9a8(int a0, int a1) __asm__("FUN_0820e9a8");
+int f_0820e9a8(int a0, int a1)
+{
+    int t4;
+    t4 = 0;
+    if ((((((unsigned)F(a0, 20, int) >> 14) ^ 1) & 1) == 0))
+        goto L3;
+    t4 = 0;
+    if (((((unsigned)F(a1, 20, int) >> 14) & 1) == 0))
+        goto L3;
+    t4 = 1;
+L3:
+    return t4;
+}
+
+int f_08f172f8(void *a0, void *a1) __asm__("FUN_08f172f8");
+int f_08f172f8(void *a0, void *a1)
+{
+    int t1;
+    if (!((F(a1, 4460, int) & 1) == 0)) {
+        t1 = 5;
+        goto L4;
+    }
+    if ((F(a1, 16, int) == 13)) {
+        t1 = 2;
+        goto L4;
+    }
+    if ((F(a1, 20, int) == 35)) {
+        t1 = 3;
+        goto L4;
+    }
+    t1 = 1;
+L4:
+    return t1;
+}
