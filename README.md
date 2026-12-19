@@ -24,10 +24,13 @@ The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice 
 - **Display off shortcut**: hold the top-left soft key for 0.8 s on any screen and the display goes dark; hold it
   again or press any application key to wake it. The radio's band list in the cluster gets a "Display off" entry
   too.
+- **Navigation maps off**: a "Navigation maps" checkbox in SETUP MMI keeps the stock navigation's map database
+  from starting after the next restart, for those who only navigate with Android Auto. The cluster arrows and the
+  car GPS for the phone keep working.
 - **Unattended update**: no more waiting around to press OK; the update runs through and restarts by itself.
 
 The deep dives live in `research/`: `ANDROID-AUTO.md` for Android Auto, `A2DP.md` for Bluetooth audio,
-`CLUSTER.md` for what the cluster can show.
+`CLUSTER.md` for what the cluster can show, `NAV-MAPS.md` for the maps switch.
 
 ## Docs
 
