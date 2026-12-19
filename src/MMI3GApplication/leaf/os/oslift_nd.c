@@ -17409,3 +17409,28 @@ int f_089f8a1c(void *a0, void *a1)
 L2:
     return t1;
 }
+
+void f_08af3d54(void *a0, int a1) __asm__("FUN_08af3d54");
+void f_08af3d54(void *a0, int a1)
+{
+    int t1, t2, t4;
+    if ((a1 == -1))
+        goto L6;
+    F(a0, 8, short) = a1;
+    if (((unsigned)(unsigned short)a1 > (unsigned)38)) {
+        t2 = (int)d_0977effc;
+        goto L3;
+    }
+    t1 = (((short)a1 * (short)28) + (int)d_0977ea00);
+    t2 = t1;
+L3:
+    t4 = F(t2, 12, int);
+    if ((((F(t2, 12, int) == 15) | (F(t2, 12, int) == -1)) == 0))
+        goto L5;
+    F(a0, 10, short) = F(F(a0, 0, int), 0, int);
+    goto L6;
+L5:
+    F(a0, 10, short) = t4;
+L6:
+    ;
+}
