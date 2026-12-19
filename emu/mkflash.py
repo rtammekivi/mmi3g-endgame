@@ -18,9 +18,10 @@ def empty_efs(name, size):
 
 
 def main():
-    if len(sys.argv) != 4:
-        sys.exit("usage: mkflash.py <metainfo2.txt> <image dir> <flash.bin>")
-    meta, root, out = sys.argv[1:]
+    if len(sys.argv) < 4:
+        sys.exit("usage: mkflash.py <metainfo2.txt> <image dir> <flash.bin> [<partition>=<image> ...]")
+    meta, root, out = sys.argv[1:4]
+    images = dict(a.split("=", 1) for a in sys.argv[4:])
     cfg = configparser.ConfigParser(interpolation=None, strict=False)
     cfg.read(meta, encoding="latin-1")
     flash = bytearray(b"\xff" * SIZE)
@@ -32,7 +33,10 @@ def main():
         start = int(cfg[sec]["ImageStartAddress"].strip('"'), 16)
         d = os.path.join(root, name, "41", "default")
         files = sorted(os.listdir(d)) if os.path.isdir(d) else []
-        if files:
+        if name in images:
+            src = images[name]
+            data = open(src, "rb").read()
+        elif files:
             src = files[0]
             data = open(os.path.join(d, src), "rb").read()
         elif cfg[sec]["ImageType"].strip('"').startswith("Efs"):

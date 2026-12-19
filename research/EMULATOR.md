@@ -22,8 +22,10 @@ real hardware and is the reference for what each step should print.
 - Startup sets PASCR.SE, 32-bit physical addressing: TLB entries keep all 32 bits of the PPN. P1/P2 still drop the
   top 3 bits instead of going through the PMB the IPL set up.
 - Flash: 128 MB at 0, a CFI AMD-command-set part with 256 KB sectors, 32 bits wide (the car has two interleaved x16
-  chips; devf-generic probes either). The efs partitions use 256 KB units. Erased efs-extended and efs-persist get
-  an empty filesystem from mkefs, as `checkPersistence` would otherwise format them with a `flashctl` the IFS lacks.
+  chips; devf-generic probes either). The efs partitions use 256 KB units. efs-persist is the factory image the
+  update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
+  `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
+  from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
@@ -36,6 +38,15 @@ real hardware and is the reference for what each step should print.
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
   Everything else keeps what is written and logs under `-d unimp`. That is enough for devg-NVMiniRM, GPIOSet and
   devg-NVTS; NVRM waits out 200000 polls of an idle PFIFO.
+- NV18 FIFO: a PUT write to a channel's USER block (0x800000 + chid * 0x10000) walks its pushbuffer (the ctxdma
+  in CACHE1 for the active channel, else RAMFC) up to PUT, with jump, call and return. Methods are logged, not
+  executed, except OBJECT (RAMHT lookup), SET_REF, SET_DMA_NOTIFY (into the object's word 1, bits 16-31, as the
+  chip does) and NOTIFY. A pending NOTIFY writes the notifier at the next method; with awaken (1) it also traps that
+  next method for the RM: NSOURCE 1, PGRAPH_NOTIFY (0x400718) 0x110000, TRAPPED_ADDR/DATA the next method (the RM
+  drops traps on 0x104 and 0x180), CTX_SWITCH1-4 and CTX_USER from the object, and PGRAPH FIFO access (0x400720)
+  off until the RM sets it again, which stalls every channel. The RM then signals the client's event.
+- NV18 interrupts: PGRAPH and both PCRTC heads through PMC_INTR_0, a 60 Hz vblank, the raster position and VGA
+  status. QEMU's SH4A `fldi0`/`fldi1` no longer fault with FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
 - FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
@@ -120,8 +131,9 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The IOC's channel contents (power state for `COnOffPresCtrl`, keys, vehicle data) as a host-side script.
 - The navigation, speech and Gracenote data on the HDD; eide DMA. FPGA blocks: SD (+0x420000), the INIC behind
   the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit access the car reports.
-- The display chain that MMI3GApplication waits for: devg-NVMiniRM, GPIOSet, io-media-nvidia, io-display,
-  layermanager, dev-videoctrl.
+- The display chain that MMI3GApplication waits for: io-display and layermanager come up when started by hand
+  (`/dev/io-display`, `/dev/layermanager`), with no drawing (2D/3D methods are only logged). dev-videoctrl stops
+  at the ADV7180 video decoder (I2C 0x40 on the NV18's I2C bus): "Chip identification of VP 0 failed".
 - io-media-nvidia registers `/dev/io-media` but never answers on it: its init waits on the NVIDIA chip's media DSP
   (`/dev/nvdsprm0`), which runs `NvDspCodecs.elf` (`.nvidia.dspcode`, not SH code). Without it the display chain
   (io-display, layermanager, dev-videoctrl, MMI3GApplication) and so the Java HMI's DSIStartup/DSIPersistence

@@ -106,3 +106,25 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
+diff -ru a/target/sh4/translate.c b/target/sh4/translate.c
+--- a/target/sh4/translate.c
++++ b/target/sh4/translate.c
+@@ -1720,12 +1720,16 @@
+         break;
+     case 0xf08d: /* fldi0 FRn - FPSCR: R[PR] */
+         CHECK_FPU_ENABLED
+-        CHECK_FPSCR_PR_0
++        if (!(ctx->features & SH_FEATURE_SH4A)) {
++            CHECK_FPSCR_PR_0
++        }
+         tcg_gen_movi_i32(FREG(B11_8), 0);
+         return;
+     case 0xf09d: /* fldi1 FRn - FPSCR: R[PR] */
+         CHECK_FPU_ENABLED
+-        CHECK_FPSCR_PR_0
++        if (!(ctx->features & SH_FEATURE_SH4A)) {
++            CHECK_FPSCR_PR_0
++        }
+         tcg_gen_movi_i32(FREG(B11_8), 0x3f800000);
+         return;
+     case 0xf0ad: /* fcnvsd FPUL,DRn */
