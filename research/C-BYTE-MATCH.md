@@ -997,6 +997,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   identical `if (...) x = 1;` stores was the constant shared with an earlier `self->received = 1`: cse keeps one
   pseudo for both, it gets no hard register over that range and reload puts it in `r0`. A local `int one = 1;` used
   by both stores reproduces it (`processStatusACC`).
+- **`pos == a || ... || pos == f` as `movt`/`or` pairs**: the firmware tests six positions as three
+  `cmp/eq; movt; cmp/eq; movt; or; tst` pairs where ours folds neighbouring constants into ranges (`add #-4;
+  cmp/hi`). The constants were arguments of an inline helper (`isPos(pos, -1, 3, 4, 5, 6, 7)` returning
+  `pos == a || pos == b || ...`): the 3.4 tree inliner passes them as variables, so fold has no constants to merge
+  (`processStatusSIA`).
+- **A base register for a struct tail** (`mov r14,r13; add #68,r13` once, then `@(0..36,r13)` stores for fields
+  past the `mov.l @(60,rN)` range) where ours rebuilds the address per store or bases it on the first field written:
+  a pointer local to the tail's first member, `int *z = caps.zone;` with the later fields as `z[8]`, `z[9]` (MMI3G
+  climate capabilities).
+- **`a && b` stored as 0/1**: `mov #0,r2` in the first test's `bf.s` slot and `mov #1,r2` after the second is plain
+  `x = (v & m) == m && (w & m) == m;`; the same with `? 1 : 0` sets 0 at the join instead.
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
