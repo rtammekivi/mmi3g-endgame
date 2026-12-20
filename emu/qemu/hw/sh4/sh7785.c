@@ -13,6 +13,8 @@
 #include "system/system.h"
 #include "target/sh4/cpu.h"
 #include "exec/cputlb.h"
+#include "exec/gdbstub.h"
+#include "gdbstub/helpers.h"
 
 enum {
     M_TMU0, M_TMU1, M_TMU2, M_TICPI, M_TMU3, M_TMU4, M_TMU5,
@@ -587,6 +589,45 @@ static void map_p4_a7(MemoryRegion *sysmem, MemoryRegion *mr, Object *owner,
     memory_region_add_subregion(sysmem, A7ADDR(base), alias);
 }
 
+static int plugin_reg_get(CPUState *cs, GByteArray *buf, int n)
+{
+    CPUSH4State *env = &SUPERH_CPU(cs)->env;
+
+    if (n < 16) {
+        bool bank = n < 8 && (env->sr & (1u << SR_MD)) && (env->sr & (1u << SR_RB));
+        return gdb_get_reg32(buf, env->gregs[bank ? n + 16 : n]);
+    }
+    switch (n) {
+    case 16:
+        return gdb_get_reg32(buf, env->pc);
+    case 17:
+        return gdb_get_reg32(buf, env->pr);
+    default:
+        return gdb_get_reg32(buf, cpu_read_sr(env));
+    }
+}
+
+static void plugin_regs(SuperHCPU *cpu)
+{
+    static GDBFeature feature;
+    GDBFeatureBuilder b;
+    CPUState *cs = CPU(cpu);
+    char name[8];
+    int i;
+
+    gdb_feature_builder_init(&b, &feature, "org.qemu.mmi3g.regs", "mmi3g-regs.xml",
+                             cs->gdb_num_regs);
+    for (i = 0; i < 16; i++) {
+        snprintf(name, sizeof(name), "r%d", i);
+        gdb_feature_builder_append_reg(&b, g_strdup(name), 32, i, "uint32", NULL);
+    }
+    gdb_feature_builder_append_reg(&b, "pc", 32, 16, "uint32", NULL);
+    gdb_feature_builder_append_reg(&b, "pr", 32, 17, "uint32", NULL);
+    gdb_feature_builder_append_reg(&b, "sr", 32, 18, "uint32", NULL);
+    gdb_feature_builder_end(&b);
+    gdb_register_coprocessor(cs, plugin_reg_get, NULL, &feature);
+}
+
 SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
                          Chardev *scif0)
 {
@@ -594,6 +635,7 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
     static const char *const names[4] = { "eri", "rxi", "bri", "txi" };
 
     s->cpu = cpu;
+    plugin_regs(cpu);
     s->desc.get_pending = intc_pending;
     cpu->env.intc_handle = &s->desc;
     s->irqs = qemu_allocate_irqs(intc_set_irq, s, NR_LINES);

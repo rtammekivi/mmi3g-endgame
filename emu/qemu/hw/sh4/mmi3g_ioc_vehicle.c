@@ -42,9 +42,9 @@ enum {
     FKT_NOTIFICATION = 0x001,
     FKT_SW_INFO = 0xd01,
     FKT_SW_APPL = 0xd02,
-    FKT_HW_VERSION = 0xd03,
+    FKT_BOOTLOADER = 0xd03,
     FKT_DU_READ = 0xd04,
-    FKT_BOOTLOADER = 0xd05,
+    FKT_HW_VERSION = 0xd05,
     FKT_MOST_VERSION = 0xd09,
     FKT_VOLTAGE = 0xd0a,
     FKT_GW_READ = 0xd0e,
@@ -68,7 +68,7 @@ typedef struct {
 
 static const char sw_name[] = "V850 1590";
 static const IOCVersion sw_appl = { 15, 90, 12, 3, 10 };
-static const uint8_t hw_sample = 4;
+static const uint8_t hw_sample = 0x93;
 static const uint16_t hw_variant = 0x0008;
 static const uint8_t bolo_major = 7;
 static const uint16_t bolo_minor = 89;
