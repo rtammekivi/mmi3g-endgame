@@ -297,16 +297,15 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 
 ## Open work
 
-- The car's slog lists the 55 processes the starter launches and its console each driver's output; 42 of those
-  processes do not run yet.
+- Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
+  (`start_*.sh`, `lnAll`, `df`); devb-sdc-hbfpga needs the FPGA SD block, and vdev-logvolmgr, GPIOSet and
+  checkPersistence are unchecked.
 - The IOC's other channels: vehicle data (5), presentation-control answers (9). On ch 4 the SH4 polls FBlock 0xFB
   0xD02-0xD05 and 0xD09 every second and gets no answer, and its Notification sets, 0xD0E Gets and 0xD07/0xD0C/
   0xD0F Sets are only acked; no other node is on the ring (MPR 1).
 - The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
   blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
   access the car reports.
-- The display chain that MMI3GApplication waits for: srv-starter brings up io-display, layermanager and
-  dev-videoctrl (`/dev/io-display`, `/dev/layermanager`, `/dev/videoctrl`), which show the splash screen.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
 - Then keys through the IOC model, the NV18 3D paths other screens may need (depth/stencil for the map, culling,
