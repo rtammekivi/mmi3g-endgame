@@ -299,8 +299,8 @@ real hardware and is the reference for what each step should print.
       statuses, and 0xF1D's, never reach the dispatcher. The SH4 re-sends their notification every 2 s, and
       "AMFMTuner ready" never comes. The radio screen opens as "Radio MW" with an empty list. Status 0x204 `[00]`
       and 0x452 `[01]` pass the same path.
-  - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
-    traffic is all on ch 3/4.
+  - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core (see the INIC
+    entry); the NAL's control traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
     0xD00-0xD11. 0xD08 is an RpC by id: Get `[00 id]` is answered by Status `[00 id][value]`, Set `[01 id][data]`
     by Status echoing it. Id 0x31 is a dataset: Get `[00 31][ds 0 0 0 len]` returns those 5 bytes, len-2 data
@@ -385,12 +385,32 @@ real hardware and is the reference for what each step should print.
   reset, bit 1 the core), +0x1c an index register whose bytes 0-3 are the core version (0x5701xxxx: dev-mlb accepts
   0x5501, 0x5502 and 0x5701; the last two swap the FIFO words, so data is big-endian on the bus). Modules follow
   every 0x20 bytes from +0x20 until one whose +0x0c top byte is 0: +0x00 data FIFO, +0x04 tag, +0x08 MLB channel,
-  +0x0c type << 24 | buffers << 16 | size in words (types 1-3 control, async, sync receiver, 5-7 transmitters),
-  +0x18 interrupt source (bit 0, write 1 to clear) and +0x1c enable. A tag is bit 18 start, bit 17 data, bit 16
+  +0x0c type << 24 | buffers << 16 | size in words, +0x18 interrupt source (bit 0, write 1 to clear) and +0x1c
+  enable. The type is a bit mask: 0x01 control, 0x02 async, 0x04 sync receiver, 0x10, 0x20, 0x40 the
+  transmitters; dev-mlb gives a module a write handler only when a bit of 0xf0 is set (otherwise `writev` fails
+  with ENOSYS and devn-mlb shuts itself down at the first packet). A tag is bit 18 start, bit 17 data, bit 16
   end, bit 19 error and the word count; the driver writes the words, then the tag, and waits for the interrupt.
+  Its ISR walks the modules in order and takes the first whose +0x18 bit 0 is set, clearing that module's
+  enable; +0x18 therefore reads source AND enable, or a serviced receiver hides a later transmitter and the
+  level interrupt storms ("Out of interrupt events!"). Interrupt enable is "write 1 to +0x18, set +0x1c bit 0".
   The model has four modules as dev-mlb's clients expect: control rx/tx (mod0/1), async rx/tx (mod2/3, devn-mlb's
-  MOST packet channel). `-chardev ...,id=mlb` carries `[mod][len16 LE][bytes]` both ways, and `[0xff][0][0]` when
-  the INIC leaves reset.
+  MOST packet channel). `-chardev ...,id=mlb` gets a copy of `[mod][len16 LE][bytes]` both ways, and
+  `[0xff][0][0]` when the INIC leaves reset.
+- INIC behind the MLB (`mmi3g_inic.c`). The async channel carries INIC port messages with a 16-byte header:
+  `[PML 2][PMHL 5][FPH 0x0c][b4][node 2][0][len+6 2][ethertype 2][0][0][type | len >> 8][len]` and len bytes
+  (at most 1008). Towards the INIC b4 is 1 and node the target (0xffff broadcast, devn-mlb's `Broadcast addr`);
+  from it node is the source and b4 the receive type (2 or 4 broadcast). Type 0xa0 is data (0xb0 when the
+  Ethernet destination's byte 3 is 1); type 0 is a control frame `[node 2][link]` that changes devn-mlb's MAC to
+  `00:00:00:00:<node>` and sets the link (1 up), the car sends none. devn-mlb builds Ethernet frames with
+  destination ff.. (broadcast) or its own MAC and source `00:00:00:00:<node>`, so nodes are addressed by the last
+  two MAC bytes. The car's slog shows "Broadcast rcvd (type: 0x04, addr: 0x0100)" from its own node when en1 gets
+  its address: the INIC hands the MMI's own broadcasts back, and the model does the same. IP over MOST
+  (`start_network.sh`, `/scripts/setipovermost.cfg`): io-net `en1`, `mac=000000000100` (node 0x0100), 10.0.0.100/24.
+  MMI3GApplication's peer is 10.0.0.20 (`http://10.0.0.20/D4/Actslide.htm`, IPCheck: the radio unit's DAB
+  slideshow/journaline server); the model answers ARP and ICMP echo for it as node 0x0103 (the tuner node).
+  `-netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most` bridges en1 to a
+  QEMU netdev instead (the built-in peer is then off; slirp answers 10.0.0.20 itself, MACs the guest learns are
+  mapped back from their last two bytes).
 - FPGA DMA engine (+0x1800, 0x800 bytes; libpcidma, linked into devb-eide, devb-sdc, dev-sysregs, NVMiniRM and
   deva-ctrl, source in `src/deva-ctrl-hbfab/pcidma_fpga.c`): +0x00 bit 0 reset, +0x08 channel count (4), +0x0c a
   version index register (bytes 40 01 01 00 08 36 5a: `08365A [mod.40 rev. 1.1.0]`, the car's). Channel n at 0x40 *

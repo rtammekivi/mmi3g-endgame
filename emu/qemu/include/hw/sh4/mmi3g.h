@@ -28,6 +28,15 @@ MMI3GMLB *mmi3g_mlb_init(Object *owner, MemoryRegion *bar, hwaddr base,
 void mmi3g_mlb_reset(MMI3GMLB *s);
 void mmi3g_mlb_send(MMI3GMLB *s, uint8_t m, const uint8_t *p, unsigned n);
 
+typedef struct MMI3GInic MMI3GInic;
+struct NICConf;
+
+MMI3GInic *mmi3g_inic_new(Object *owner, MMI3GMLB *mlb, struct NICConf *conf);
+void mmi3g_inic_reset(MMI3GInic *s);
+void mmi3g_inic_mlb_tx(MMI3GInic *s, unsigned mod, const uint8_t *p,
+                       unsigned n);
+void mmi3g_mlb_set_inic(MMI3GMLB *s, MMI3GInic *inic);
+
 typedef struct MMI3GEide MMI3GEide;
 
 MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
