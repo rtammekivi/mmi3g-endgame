@@ -503,6 +503,7 @@ MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc)
     r->clock_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ring_clock, r);
     ring_add(r, "amplifier", FB_AMP, amp_fkts);
     mmi3g_car_new(r);
+    mmi3g_cluster_new(r);
     mmi3g_tuner_new(r, ioc);
     mmi3g_most_ring_reset(r);
     return r;

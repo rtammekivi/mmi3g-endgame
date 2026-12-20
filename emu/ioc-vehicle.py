@@ -5,7 +5,8 @@ QEMU: -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off
 Usage: ioc-vehicle.py [-s /tmp/ioc.sock] [--log FILE] SETTING... | --decode FILE
   SETTING is name=value: speed (km/h), reverse (0/1), ignition (0/1),
   temp (gyro temperature, degrees C), yaw (degrees/s),
-  voltage (battery, V), ami (AMI cable code), or wait:S (seconds).
+  voltage (battery, V), rpm (engine), light (headlights 0/1),
+  fuel (low fuel warning 0/1), ami (AMI cable code), or wait:S (seconds).
   --log writes what the SH4 sends meanwhile (same format as the capture);
   --decode prints a capture made with -chardev file,id=ioc,path=FILE.
 """
@@ -16,7 +17,7 @@ import threading
 import time
 
 CH_VEHICLE = 0xF5
-NAMES = ("speed", "reverse", "ignition", "temp", "yaw", "voltage", "ami")
+NAMES = ("speed", "reverse", "ignition", "temp", "yaw", "voltage", "rpm", "light", "fuel", "ami")
 OPS = {0: "Set", 1: "Get", 2: "SetGet", 3: "Inc", 4: "Dec", 5: "GetInterface", 0xC: "Status", 0xF: "Error"}
 
 

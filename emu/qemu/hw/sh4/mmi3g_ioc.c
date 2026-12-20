@@ -619,6 +619,11 @@ MMI3GMostSync *mmi3g_ioc_most_sync(MMI3GIOC *s)
     return s->sync;
 }
 
+MMI3GMostRing *mmi3g_ioc_most_ring(MMI3GIOC *s)
+{
+    return s->ring;
+}
+
 void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code)
 {
     mmi3g_ioc_vehicle_set_ami(s->vehicle, code);
