@@ -2,16 +2,22 @@
 
 #include "qemu/osdep.h"
 #include "qemu/log.h"
+#include "qemu/cutils.h"
 #include "qapi/error.h"
 #include "hw/core/irq.h"
 #include "hw/core/sysbus.h"
 #include "hw/ide/mmio.h"
+#include "hw/ide/ide-bus.h"
 #include "hw/core/qdev-properties.h"
 #include "system/blockdev.h"
 #include "hw/sh4/mmi3g.h"
 
 #define XSYS_VERSION 0x08072501
 #define MODULE_TABLE 0x2000
+#define CD_MODEL "FUJITSU TEN DVD-ROM DV-04 FEAT1"
+#define CD_FIRMWARE "1423"
+#define CD_VENDOR "FJ-TEN"
+#define CD_PRODUCT "DVD-ROM DV-04FT1"
 
 struct MMI3GEide {
     MemoryRegion core;
@@ -113,5 +119,13 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
     memory_region_add_subregion_overlap(bar, base + 0x78,
                                         sysbus_mmio_get_region(sbd, 1), 2);
     mmio_ide_init_drives(s->ide, master, slave);
+    if (master && master->media_cd) {
+        IDEState *cd = &IDE_BUS(qdev_get_child_bus(s->ide, "ide.0"))->ifs[0];
+
+        pstrcpy(cd->drive_model_str, sizeof(cd->drive_model_str), CD_MODEL);
+        pstrcpy(cd->version, sizeof(cd->version), CD_FIRMWARE);
+        pstrcpy(cd->inquiry_vendor, sizeof(cd->inquiry_vendor), CD_VENDOR);
+        pstrcpy(cd->inquiry_product, sizeof(cd->inquiry_product), CD_PRODUCT);
+    }
     return s;
 }

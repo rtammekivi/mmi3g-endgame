@@ -192,7 +192,25 @@ real hardware and is the reference for what each step should print.
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]`. The model keeps written values in RAM and answers unwritten
     ones with zeros, as a fresh unit; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
     2-3 s after SPHPersistence (the car: 1 s).
-  - 5: vehicle sensors (ndr). 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
+  - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
+    0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
+    month, year; 0xD03 hardware sample (u8) and variant (u16); 0xD05 bootloader (u8, u16); 0xD09 MOST/INIC
+    version (20-byte stream); 0xD04 and 0xD0E are reads by a u16 key (`04 00`, `03 2d`...) answered as `[key][string
+    <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"). The SH4 registers for
+    0xD0A-0xD0C with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
+    are answered. `mmi3g_ioc_vehicle.c` answers these Gets with the car's IOC versions (application 15.90,
+    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A notification with its status and echoes Sets.
+  - 5: vehicle sensors, read by ndr (`CProcessCh5_hfs`), one record per read: `[tag][sub][len16 LE][data][ms16
+    LE]`. Tag 0 is a list: sub is the item count, len the bytes of all items, each framed the same way. Tags: 1
+    gyro (u32 sum of 10-bit samples, u16 count, zero 512), 2 wheel ticks (sub = wheel bits, u16 per wheel), 3
+    wheel direction (a byte per wheel, 2 backwards sets reverse), 12 reverse gear, 14 gear position, 15 gyro
+    temperature (sub bit 1 valid, s16 at +2 in 0.1 C), 16 accelerometer (x/y/z u32 sums, u16 count; ndr's ADC is
+    10 bits, 3300 mV, 500 mV/g). The car's IOC sends 1, 2, 3, 15 and 16 every 160 ms. The model sends a tag 0
+    list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, which
+    `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
+    ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
+    (`WheelCounter/AllWheels`, `ReverseGear`).
+  - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
     answers). 6, 7: SWDL.
   - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
@@ -228,7 +246,10 @@ real hardware and is the reference for what each step should print.
   (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
   CD channel, ended by 0xffffffff). +0x0c bit 0 latches INTRQ's rising edge and is write-1-to-clear: the driver
   checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. DMA (+0x70000,
-  +0x810000) is not modelled; the driver falls back to PIO. `-drive if=ide,bus=0,unit=0,media=cdrom` and
+  +0x810000) is not modelled; the driver falls back to PIO. A CD drive identifies as the car's (IDENTIFY
+  `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN` `DVD-ROM DV-04FT1`): libmldr loads a drive driver only
+  for vendors in its table, and without one srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED
+  with EIO (`dev-irc: error in devctl errno=2 errCode=5` on the console every second). `-drive if=ide,bus=0,unit=0,media=cdrom` and
   `-drive if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds
   the sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
@@ -311,6 +332,11 @@ TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000 misses per secon
 entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA data register per 16-bit word in PIO. That PIO
 takes 30-60% of the guest CPU in the first 40 s of a boot, without icount too; the car uses DMA.
 
+Under host load (five other QEMUs on devbox's six cores) a boot without icount runs about twice as slow (JDSI at
+15-18 s): DSIStartup and DSIPersistence time out at 23-28 s and the HMI terminates. `-icount shift=1,sleep=off`
+does not depend on host load and reaches the full HMI (JDSI at 5 s, srv_drivehandler at 22 s); it gives about
+100 s of guest time per 10 minutes.
+
 Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
 registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;
 `log exec,nochain` on the monitor for a fraction of a second lists the TBs actually run.
@@ -325,9 +351,8 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
   (`start_*.sh`, `lnAll`, `df`); devb-sdc-hbfpga needs the FPGA SD block, and vdev-logvolmgr, GPIOSet and
   checkPersistence are unchecked.
-- The IOC's other channels: vehicle data (5). On ch 4 the SH4 polls FBlock 0xFB
-  0xD02-0xD05 and 0xD09 every second and gets no answer, and its Notification sets, 0xD0E Gets and 0xD07/0xD0C/
-  0xD0F Sets are only acked; no other node is on the ring (MPR 1).
+- FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty; no other node is on
+  the ring (MPR 1).
 - The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
   blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
   access the car reports.
