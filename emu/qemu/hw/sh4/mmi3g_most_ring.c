@@ -39,8 +39,8 @@
 #define ERR_FKT 0x03
 #define ERR_OP 0x04
 
-#define VALUE_MAX 64
-#define FKTS_MAX 32
+#define VALUE_MAX 240
+#define FKTS_MAX 48
 
 #define KOMBI_DATUM 0x520
 #define KOMBI_ZEIT 0x521
@@ -60,6 +60,8 @@ typedef struct {
     uint8_t val[FKTS_MAX][VALUE_MAX];
     bool notify[FKTS_MAX];
     bool method[FKTS_MAX];
+    const MMI3GMostHooks *hooks;
+    void *opaque;
 } RingFBlock;
 
 typedef struct {
@@ -74,7 +76,7 @@ struct MMI3GMostRing {
     QEMUTimer *clock_timer;
     int minute;
     unsigned nodes;
-    RingNode node[4];
+    RingNode node[6];
 };
 
 static const RingFkt amp_fkts[] = {
@@ -404,6 +406,9 @@ void mmi3g_most_ring_telegram(MMI3GMostRing *r, const MMI3GMostTel *t)
         ring_error(r, n->addr, t, ERR_FBLOCK);
         return;
     }
+    if (fb->hooks && fb->hooks->telegram(fb->opaque, t)) {
+        return;
+    }
     fb_telegram(r, n, fb, t);
 }
 
@@ -448,8 +453,8 @@ void mmi3g_most_ring_net_on(MMI3GMostRing *r)
     ring_clock(r);
 }
 
-static void ring_add(MMI3GMostRing *r, const char *name, uint8_t fblock,
-                     const RingFkt *fkts)
+static RingFBlock *ring_add(MMI3GMostRing *r, const char *name,
+                            uint8_t fblock, const RingFkt *fkts)
 {
     RingNode *n = NULL;
     RingFBlock *fb;
@@ -468,6 +473,48 @@ static void ring_add(MMI3GMostRing *r, const char *name, uint8_t fblock,
     fb->fblock = fblock;
     fb->inst = 1;
     fb->fkts = fkts;
+    return fb;
+}
+
+void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
+                            uint8_t fblock, const MMI3GMostHooks *hooks,
+                            void *opaque)
+{
+    RingFBlock *fb = ring_add(r, node, fblock, NULL);
+
+    fb->hooks = hooks;
+    fb->opaque = opaque;
+}
+
+void mmi3g_most_ring_update(MMI3GMostRing *r, uint8_t fblock, uint16_t fkt,
+                            const uint8_t *p, unsigned len)
+{
+    RingNode *n;
+    RingFBlock *fb = ring_fblock(r, fblock, &n);
+    int i;
+
+    if (!fb) {
+        return;
+    }
+    i = fb_index(fb, fkt);
+    if (i < 0) {
+        i = fb_add(fb, fkt);
+        if (i < 0) {
+            return;
+        }
+        fb->len[i] = len + 1;
+    }
+    fb_update(r, n, fb, fkt, p, len);
+}
+
+void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
+                           uint8_t op, const uint8_t *p, unsigned len)
+{
+    RingNode *n;
+
+    if (ring_fblock(r, req->fblock, &n)) {
+        ring_send(r, n->addr, req->fblock, req->inst, req->fkt, op, p, len);
+    }
 }
 
 void mmi3g_most_ring_reset(MMI3GMostRing *r)
@@ -478,6 +525,10 @@ void mmi3g_most_ring_reset(MMI3GMostRing *r)
             RingFBlock *fb = &r->node[i].fb[j];
 
             fb->n = 0;
+            if (fb->hooks) {
+                fb->hooks->reset(fb->opaque);
+                continue;
+            }
             for (int k = 0; fb->fkts[k].fkt; k++) {
                 fb_add(fb, fb->fkts[k].fkt);
                 fb_store(fb, k, fb->fkts[k].def, fb->fkts[k].len);
@@ -497,6 +548,7 @@ MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc)
     ring_add(r, "gateway", FB_CAR_D8, car_d8_fkts);
     ring_add(r, "gateway", FB_KOMBI, kombi_fkts);
     ring_add(r, "gateway", FB_CAR_DA, car_da_fkts);
+    mmi3g_tuner_new(r);
     mmi3g_most_ring_reset(r);
     return r;
 }

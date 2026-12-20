@@ -162,6 +162,12 @@ static void fpga_uarts_init(MMI3GFPGAState *s)
     }
 }
 
+static bool top_known(hwaddr addr)
+{
+    return addr == 0x00 || addr == 0x04 || addr == 0x08 || addr == 0x40 ||
+           (addr >= 0x800 && addr <= 0x80c);
+}
+
 static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
 {
     MMI3GFPGAState *s = opaque;
@@ -172,8 +178,10 @@ static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
     case 0x24:
         return FPGA_VERSION;
     }
-    qemu_log_mask(LOG_UNIMP, "fpga: read 0x%06" HWADDR_PRIx "/%u\n",
-                  addr, size);
+    if (!top_known(addr)) {
+        qemu_log_mask(LOG_UNIMP, "fpga: read 0x%06" HWADDR_PRIx "/%u\n",
+                      addr, size);
+    }
     return s->top_regs[addr / 4];
 }
 
@@ -187,8 +195,10 @@ static void top_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
         fpga_update(s);
         return;
     }
-    qemu_log_mask(LOG_UNIMP, "fpga: write 0x%06" HWADDR_PRIx "/%u = 0x%"
-                  PRIx64 "\n", addr, size, val);
+    if (!top_known(addr)) {
+        qemu_log_mask(LOG_UNIMP, "fpga: write 0x%06" HWADDR_PRIx "/%u = 0x%"
+                      PRIx64 "\n", addr, size, val);
+    }
     s->top_regs[addr / 4] = val;
     if (addr == 0x0 || addr == 0x8) {
         mmi3g_gps_pins(s->top_regs[0] & 8, s->top_regs[2] & 8);

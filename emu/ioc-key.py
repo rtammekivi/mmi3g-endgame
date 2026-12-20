@@ -15,15 +15,20 @@ Usage: ioc-key.py [-s SOCK] [-m MONITOR] [-v] [ACTION...]
     shot:FILE      screendump to FILE (.png or .ppm) through -m
     keys           list the key names
   -v prints what the SH4 sends on the IOC channels 2+ (ch 8: key lights).
+  Hold and wait times are guest seconds, read from the emulator's virtual
+  clock (IOC channel 0xf0); without it they fall back to host seconds.
 """
 import argparse
 import os
+import queue
+import struct
 import socket
 import sys
 import threading
 import time
 
 CH_KEYPANEL = 8
+CH_CLOCK = 0xF0
 FRAME = 26
 SOURCE = 9
 
@@ -62,9 +67,10 @@ class Panel:
     def __init__(self, path, monitor, hold, source, verbose):
         self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.s.connect(path)
-        self.monitor, self.hold, self.source = monitor, hold, source
-        if verbose:
-            threading.Thread(target=self.reader, daemon=True).start()
+        self.monitor, self.hold, self.source, self.verbose = monitor, hold, source, verbose
+        self.clock = queue.Queue()
+        self.guest = True
+        threading.Thread(target=self.reader, daemon=True).start()
 
     def reader(self):
         buf = b""
@@ -75,8 +81,37 @@ class Panel:
             buf += d
             while len(buf) >= 2 and len(buf) >= 2 + buf[1]:
                 ch, n = buf[0], buf[1]
-                print(f"< ch{ch} {buf[2:2 + n].hex(' ')}{describe(ch, buf[2:2 + n])}", flush=True)
+                if ch == CH_CLOCK and n == 8:
+                    self.clock.put(struct.unpack("<Q", buf[2:10])[0])
+                elif self.verbose:
+                    print(f"< ch{ch} {buf[2:2 + n].hex(' ')}{describe(ch, buf[2:2 + n])}", flush=True)
                 buf = buf[2 + n:]
+
+    def now(self):
+        if not self.guest:
+            return None
+        self.s.sendall(bytes([CH_CLOCK, 0]))
+        try:
+            return self.clock.get(timeout=1.0)
+        except queue.Empty:
+            self.guest = False
+            print("no guest clock, using host time", file=sys.stderr)
+            return None
+
+    def sleep(self, secs):
+        start = self.now()
+        if start is None:
+            time.sleep(secs)
+            return
+        end = start + secs * 1000
+        while True:
+            left = end - start
+            if left <= 0:
+                return
+            time.sleep(min(max(left / 2000, 0.01), 0.05))
+            start = self.now()
+            if start is None:
+                return
 
     def send(self, **kw):
         self.s.sendall(frame(source=self.source, **kw))
@@ -95,7 +130,7 @@ class Panel:
         name, _, value = a.partition(":")
         name = name.lower()
         if name == "wait":
-            time.sleep(float(value))
+            self.sleep(float(value))
         elif name == "shot":
             self.shot(value)
         elif name == "keys":
@@ -109,9 +144,9 @@ class Panel:
             if bad:
                 raise ValueError(f"unknown key {bad[0]!r}; try 'keys'")
             self.send(keys=keys)
-            time.sleep(float(value) if value else self.hold)
+            self.sleep(float(value) if value else self.hold)
             self.send()
-        time.sleep(0.1)
+        self.sleep(0.1)
 
     def run(self, actions):
         for a in actions:
@@ -122,7 +157,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-s", "--socket", default="/tmp/ioc.sock")
     ap.add_argument("-m", "--monitor", help="QEMU monitor socket for shot:")
-    ap.add_argument("-t", "--hold", type=float, default=0.2, help="seconds a key is held")
+    ap.add_argument("-t", "--hold", type=float, default=0.2, help="guest seconds a key is held")
     ap.add_argument("--source", type=int, default=0, help="key source byte (0 front panel)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print frames the SH4 sends")
     ap.add_argument("actions", nargs="*")
