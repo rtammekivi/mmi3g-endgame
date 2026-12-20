@@ -2633,6 +2633,7 @@ split src/MMI3GApplication/car/COnOffPresCtrl_adjustData.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_kombi.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_hdd.cc
 split src/MMI3GApplication/car/COnOffPresCtrl_initNetwork.cc
+split src/MMI3GApplication/car/COnOffPresCtrl_ctor.cc
 split src/MMI3GApplication/car/COnOffFSMHandler.cc
 split src/MMI3GApplication/car/CStarterHandler.cc
 split src/MMI3GApplication/car/CStarterHandler_ctor.cc
@@ -2653,6 +2654,7 @@ split src/MMI3GApplication/car/COnOffFSMHandler_powerDownDelay.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_persistence.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_reset.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_persistenceEvent.cc
+split src/MMI3GApplication/car/COnOffFSMHandler_persistenceData.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_start.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_persistenceSis.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_timerValues.cc
@@ -2674,6 +2676,8 @@ split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarSuspensionControlBAPHandler_ctor.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_systemState.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_normalMode.cc
+split src/MMI3GApplication/car/COnOffFSMHandler_qMode.cc
+split src/MMI3GApplication/car/COnOffFSMHandler_processEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_ctor.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_timerEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_display.cc

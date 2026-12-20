@@ -54,15 +54,15 @@ void COnOffPresCtrl::responseInitNetwork(bool success)
 {
     CHBTrace t(&tiInitNetwork);
     if (success)
-        proxy.init(0);
+        COnOffProxy::init(0);
     else
         t.error(sInitNetworkFailed);
     t.info(sStartStartupTimer);
     startupTimer.start(startupTimeout, 1);
     t.info(sPowerStateStandby);
-    CPowerStateListener *p = &powerState;
+    CPowerStateListener *p = &static_cast<CPowerStateListener &>(*this);
     p->setPowerState(3);
-    CListener *l = &listener;
+    CListener *l = &static_cast<CListener &>(*this);
     l->setPowerState(3);
     devCtrl->setPowerState(2);
     devCtrl->setMode(0);
@@ -107,5 +107,5 @@ void COnOffPresCtrl::responseInitNetwork(bool success)
         t.info(sRegionCode);
         broker->requestReadInt(3, 0x11000f);
     }
-    naviSubSystem.start();
+    CNaviSubSystem::start();
 }

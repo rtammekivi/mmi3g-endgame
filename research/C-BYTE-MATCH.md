@@ -441,6 +441,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   a->detach(self); b->detach(this);`): the copy is not known non-null, its conversion gets a null test that is
   deleted later, and the join it leaves ends the cse block, so the next conversion finds no earlier `this + 44`.
   The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0). In large multi-base destructors (`CAudioManagementPresCtrl::~CAudioManagementPresCtrl`), placing `{ T *p = this; m->detach(p); }` on the last secondary-base conversion before a branch/member-stop sequence likewise ends the entry CSE block, folding secondary vptr stores into `@(r0,r4)` + `move2add` and cutting frame spills. The same copy inside a one-armed `if (m_p) m_p->detach(self);` stands in for `-fno-cse-skip-blocks` when the base destructor calls after the `if` recompute `this + K` (`CCarServicePresCtrl::~CCarServicePresCtrl`).
+- **A one-armed `if` cse must not skip, with nothing to convert in the arm**: `if (!h) { T *self = this; if (self)
+  t.error(s); }` puts a label inside the arm, so `-fcse-skip-blocks` stops at the join and the code after it
+  recomputes `this + K` and `@(r0,this)` loads; the `self` test is deleted later because the vptr stores dereferenced
+  `this` (`COnOffPresCtrl::COnOffPresCtrl`: `-fno-cse-skip-blocks` matched the constructor but broke the destructor of
+  the same unit, which needs the conversion form above).
+- **Base pointer computed before the object load**: `L *l = this; f(obj, id, l); f(obj, id2, l);` computes `this +
+  K` first and reloads `obj` in each call's delay slot; passing `this` directly loads `obj` first.
+- **Base reference cast on a pointer keeps the null test**: `static_cast<B &>(*self)` on a non-`this` pointer still
+  tests `self`; an inline member `B *b() { return this; }` called as `self->b()` converts without one.
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
@@ -1118,6 +1127,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `powerState` in r11) becomes non-simple with `(void)&powerState;`: fold_truthop sees an addressable decl and
   keeps the `&&`, purge_addressof later puts the local back in its register (MMI3GApplication
   `COnOffFSMHandler_normalMode.cc`).
+  An address-taken parameter does the same for a chain: `either(s == 9, s == 3) || s == 43 || s == 41 || s == 42`
+  on the parameter `s` (bound to a `const int &` elsewhere) keeps `cmp/eq; bt.s` per test, where a plain local
+  merges `43 || 41` into `movt; or; extu.b`. An inline `is(s, 41)` helper also stops the merge, but branch_prob runs
+  before combine and sees `tmp != 0`, so the tests get no opcode prediction (50% in `-dd`) and dbr fills their slots
+  from the target. A value stored after calls from a register (`mov.l r9,@(r0,r10)`) while the other uses reload the
+  parameter is a plain copy `int state = s;` used only there (`COnOffFSMHandler_processEvent.cc`).
   `mov #-1,r1; tst rX,rX; negc r1,r1; and rRet,r1; tst r1,r1` with `rRet` a 0/1 `ret` is `(p->x != 0) & (ret == 1)`:
   combine drops the `== 1` because `ret` only ever holds 0 or 1, and the operand order picks which register `and`
   writes (`(ret == 1) & ...` gives `and r1,rRet`; DataAccess_Call_PhoneBookCancelCB).
@@ -1203,6 +1218,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   *)&obj == 0) break;`, the other accesses plain. cse records no equivalence for a volatile MEM, and unlike a
   barrier asm nothing stops dbr from filling the slot (sVCard_OppObject_ClearAll; `in->len <= in->pos` in
   sml_b64Encode reloads both fields the same way).
+  With a far field the volatile test also keeps its address in a register (`add r1,r6; mov.l @r6,r1; tst`, the use
+  `mov.l @r6,r6` in the slot), since combine won't fold into a volatile MEM: `static inline int testError(const int
+  &e) { return *(const volatile int *)&e; }` in the test only (`COnOffFSMHandler_persistenceData.cc`).
   A field reload after a store that sched2 still moves freely (the store's constant scheduled late, its priority
   low) is the same: strict aliasing and a volatile read of only the reloaded pointer
   (`*out = (*(cg_ent *volatile *)&c->v)[i].p;`). `-fno-strict-aliasing` keeps the reload too, but makes the store

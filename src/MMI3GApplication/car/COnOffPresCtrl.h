@@ -37,8 +37,8 @@ void stopWorker(int worker) __asm__("FUN_0876bb20");
 
 class CListener {
 public:
-    virtual void v0();
-    virtual void v1();
+    CListener();
+    virtual ~CListener();
     virtual void v2();
     virtual void v3();
     virtual void notify(void *what);
@@ -47,6 +47,16 @@ public:
     virtual void v7();
     virtual void v8();
     virtual void setProductionMode(int mode);
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    int m_4[52];
 };
 
 extern const CHBTraceInfo tiShutdownCallback __asm__("d_09d01d4c");
@@ -60,8 +70,18 @@ extern const char sBEMBreakdownTimer[] __asm__("s_096a7c14");
 extern const char sStartupTimer[] __asm__("s_096a7c4c");
 extern const CHBTraceInfo tiStartNetworkRequest __asm__("d_09d01df4");
 
+class CTimerClient {
+public:
+    CTimerClient();
+    virtual ~CTimerClient();
+    virtual void onEvent();
+    int m_4[3];
+};
+
 class CHBTimer {
 public:
+    CHBTimer(CTimerClient *client);
+    ~CHBTimer();
     void stop() __asm__("FUN_08094a38");
     void start(int ms, int singleShot) __asm__("FUN_08094afc");
     int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
@@ -77,9 +97,39 @@ public:
     const CHBTimer *timer;
 };
 
-struct COnOffProxy {
+class CMOSTClientHead {
+public:
+    virtual ~CMOSTClientHead();
+    virtual void onMessage();
+    int m_4[3];
+};
+
+class CMOSTListener {
+public:
+    virtual ~CMOSTListener();
+    virtual void notify1();
+    virtual void notify2();
+};
+
+class COnOffProxy : public CMOSTClientHead, public CMOSTListener {
+public:
+    COnOffProxy(const char *context);
+    virtual ~COnOffProxy();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void notify1();
+    virtual void notify2();
     int init(int a) __asm__("FUN_088d76d8");
     int request(int a, int b) __asm__("FUN_088d7718");
+    int m_broker;
+    int m_24;
 };
 
 void sendBreakdownState(int what, int a, int b) __asm__("FUN_09027960");
@@ -100,12 +150,15 @@ struct CSPHPersistenceData {
 };
 
 struct CSystemInfo {
+    CSystemInfo();
+    ~CSystemInfo();
     void received(int id, const CSPHPersistenceData &data) __asm__("FUN_088e6b38");
     const CHBString &trainName() const __asm__("FUN_088e69c8");
     const CHBString &releaseName() const __asm__("FUN_088e69d8");
     const int &majorVersion() const __asm__("FUN_088e69ea");
     const int &minorVersion() const __asm__("FUN_088e69fc");
     const int &buildNumber() const __asm__("FUN_088e6a0e");
+    int m_0[11];
 };
 
 extern const CHBTraceInfo tiPersistencyAdmin __asm__("d_09d01c74");
@@ -140,9 +193,16 @@ struct SNaviStatus {
     const int &shutdownStatus() const { return m_shutdownStatus; }
 };
 
-struct CNaviSubSystem {
+class CNaviSubSystem {
+public:
+    CNaviSubSystem(const char *name);
+    virtual ~CNaviSubSystem();
+    virtual void onEvent();
     void processEvent(const SOnOffEvent *e) __asm__("FUN_08df6574");
     void start() __asm__("FUN_08df65c8");
+    int m_4[3];
+    SNaviStatus *naviStatus;
+    int m_20[2];
 };
 
 extern const CHBTraceInfo tiPersistenceDone __asm__("d_09d01db8");
@@ -161,9 +221,35 @@ int hbKillThread(unsigned short id) __asm__("FUN_080836a4");
 
 extern const CHBTraceInfo tiStoreUptime __asm__("d_09d01ddc");
 
+struct CTime {
+    CTime(int a, int b);
+    ~CTime();
+    int m_0[2];
+};
+
+struct SClockDate {
+    SClockDate();
+    ~SClockDate();
+    unsigned char year;
+    unsigned char month;
+    unsigned char day;
+};
+
+struct SClockTime {
+    SClockTime();
+    ~SClockTime();
+    unsigned char hour;
+    unsigned char minute;
+    unsigned char second;
+    int extra;
+};
+
 struct CUptime {
+    CUptime();
+    CUptime(const CTime &time, int start, int elapsed);
+    ~CUptime();
     CSPHPersistenceData toData() const __asm__("FUN_0876d3d8");
-    void update(int *total, int *count) __asm__("FUN_0876d014");
+    void update(SClockTime *time, SClockDate *date) __asm__("FUN_0876d014");
     CHBString toString() const __asm__("FUN_0876d1a4");
     void fromData(const CSPHPersistenceData &data) __asm__("FUN_0876d348");
     int start;
@@ -283,8 +369,8 @@ struct SDataList {
 
 class CPersistence {
 public:
-    virtual void v0();
-    virtual void v1();
+    CPersistence();
+    virtual ~CPersistence();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -293,6 +379,9 @@ public:
     virtual void v7();
     virtual void storeGeneral(const CHBString &owner);
     virtual void storeProfile(const CHBString &owner);
+    virtual void v10();
+    virtual void v11();
+    int m_4[26];
 };
 
 struct CPersistenceBroker {
@@ -324,7 +413,11 @@ struct SOnOffEvent {
     const int &getType() const { return type; }
 };
 
+class COnOffOwner;
+
 struct COnOffFSM {
+    COnOffFSM(COnOffOwner *owner);
+    ~COnOffFSM();
     void trigger(int event) __asm__("FUN_088e0824");
     void shutdown() __asm__("FUN_088e4c64");
     void powerOn() __asm__("FUN_088e4b88");
@@ -338,21 +431,53 @@ struct COnOffFSM {
     void activateRearCam() __asm__("FUN_088e0e94");
     void cancelRearCam() __asm__("FUN_088e0ee8");
     void traceAttributes() __asm__("FUN_088e4368");
+    int m_0[177];
 };
 
 class CPowerStateListener {
 public:
-    virtual void v0();
-    virtual void v1();
+    CPowerStateListener();
+    virtual ~CPowerStateListener();
     virtual void v2();
     virtual void v3();
     virtual void setPowerState(const int &state);
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    int m_4[28];
 };
 
-class SOnOffPresCtrlHead {
+class COnOffOwner {
 public:
-    virtual void v0();
-    virtual void v1();
+    COnOffOwner();
+    virtual ~COnOffOwner();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    int m_4[46];
+};
+
+class CPresCtrlBase {
+public:
+    CPresCtrlBase();
+    virtual ~CPresCtrlBase();
+    int m_4[4];
+};
+
+class CStartupListener {
+public:
+    CStartupListener();
+    virtual ~CStartupListener();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -369,65 +494,114 @@ public:
     virtual void v15();
     virtual void v16();
     virtual void v17();
-    virtual void resetHdd();
+    virtual void v18();
     virtual void v19();
-    virtual void clockChanged();
-    char pad0[208 - 4];
-    CListener listener;
-    char pad1[420 - 208 - 4];
-    CPowerStateListener powerState;
-    char pad5[748 - 420 - 4];
-    COnOffProxy proxy;
-    char pad6[776 - 748 - 1];
-    CPersistence persistence;
-    char pad2[884 - 776 - 4];
-    CNaviSubSystem naviSubSystem;
-    char pad11[900 - 884 - 1];
-    SNaviStatus *naviStatus;
-    char pad12[912 - 900 - 4];
+    virtual void v20();
+    int m_4[52];
 };
 
-struct CDevCtrlListener {
-    int m_0[4];
+class CDevCtrlListener {
+public:
+    CDevCtrlListener();
+    virtual ~CDevCtrlListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CPersistenceClient {
-    int m_0[8];
+class CPersistenceClient {
+public:
+    CPersistenceClient();
+    virtual ~CPersistenceClient();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CBtListener {
-    int m_0[12];
+class CKeyPanelListener {
+public:
+    CKeyPanelListener();
+    virtual ~CKeyPanelListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CSoundListener {
-    int m_0[4];
+class CBtListener {
+public:
+    CBtListener();
+    virtual ~CBtListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CAttributeListenerHead {
-    int m_0[4];
+class CTelephonyListener {
+public:
+    CTelephonyListener();
+    virtual ~CTelephonyListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CCarServiceClient {
-    int m_0[4];
+class CPhoneListener {
+public:
+    CPhoneListener();
+    virtual ~CPhoneListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CAttributeListener : CAttributeListenerHead, CCarServiceClient {
+class CSoundListener {
+public:
+    CSoundListener();
+    virtual ~CSoundListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CKombiListener {
-    int m_0[8];
+class CAttributeListener {
+public:
+    CAttributeListener();
+    virtual ~CAttributeListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct COnOffPackageListener : CPackageListener {
-    int m_4[4];
+class CCarServiceClient {
+public:
+    CCarServiceClient();
+    virtual ~CCarServiceClient();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CHddListener {
-    int m_0[4];
+class CKombiListener {
+public:
+    CKombiListener();
+    virtual ~CKombiListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
-struct CPlayerListener {
-    int m_0[4];
+class CPersistencySysListener {
+public:
+    CPersistencySysListener();
+    virtual ~CPersistencySysListener();
+    virtual void onEvent();
+    int m_4[3];
+};
+
+class CHddListener {
+public:
+    CHddListener();
+    virtual ~CHddListener();
+    virtual void onEvent();
+    int m_4[3];
+};
+
+class CPlayerListener {
+public:
+    CPlayerListener();
+    virtual ~CPlayerListener();
+    virtual void onEvent();
+    int m_4[3];
 };
 
 struct CAttributeNotifier;
@@ -495,20 +669,66 @@ struct SDevCtrlStatus {
     const int &get208State() const { return m_208State; }
 };
 
-struct COnOffPresCtrl : SOnOffPresCtrlHead, CDevCtrlListener, CPersistenceClient, CBtListener, CSoundListener,
-                        CAttributeListener, CKombiListener, COnOffPackageListener, CHddListener, CPlayerListener {
+struct CDSIPresCtrl;
+struct CKeyPanel;
+struct CTelephony;
+struct CPhone;
+struct CTimeService;
+
+struct COnOffPresCtrl : COnOffOwner, CPresCtrlBase, CListener, CPowerStateListener, CStartupListener, COnOffProxy,
+                        CPersistence, CNaviSubSystem, CDevCtrlListener, CPersistenceClient, CKeyPanelListener,
+                        CBtListener, CTelephonyListener, CPhoneListener, CSoundListener, CAttributeListener,
+                        CCarServiceClient, CKombiListener, CPersistencySysListener, CPackageListener, CTimerClient,
+                        CHddListener, CPlayerListener {
+    COnOffPresCtrl();
+    virtual void v13();
+    virtual ~COnOffPresCtrl();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void resetHdd();
+    virtual void v19();
+    virtual void clockChanged();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    CListener *listener() { return this; }
     union {
         int worker;
         SDevCtrlStatus *devCtrlStatus;
         COnOffDevCtrl *devCtrl;
     };
-    int pad5;
+    CDSIPresCtrl *dsi;
     CPersistenceBroker *broker;
     SPersistencyAdmin *persistencyAdmin;
     CClientRegistry *clients;
-    int pad14;
+    CKeyPanel *keyPanel;
     SBtShutdown *btShutdown;
-    int pad3[2];
+    CTelephony *telephony;
+    CPhone *phone;
     union {
         SSoundStatus *soundStatus;
         CSound *sound;
@@ -516,14 +736,13 @@ struct COnOffPresCtrl : SOnOffPresCtrlHead, CDevCtrlListener, CPersistenceClient
     CAttributeNotifier *notifier;
     CCarService *carService;
     CKombi *kombi;
-    int pad17;
+    CTimeService *timeService;
     union {
         CHdd *hdd;
         SHddStatus *hddStatus;
     };
     CPlayer *player;
     COnOffFSM fsm;
-    char pad4[1912 - 1204 - 1];
     CHBTimer breakdownTimer;
     int breakdownTimeout;
     CHBTimer startupTimer;
@@ -532,7 +751,8 @@ struct COnOffPresCtrl : SOnOffPresCtrlHead, CDevCtrlListener, CPersistenceClient
     CUptime lastUptime;
     int networkMode;
     int pendingPersistence;
-    int pad13;
+    unsigned char m_1992;
+    short m_1994;
     int iocBoloMode;
     unsigned char hwSample;
     unsigned char hwVariant;
@@ -542,17 +762,16 @@ struct COnOffPresCtrl : SOnOffPresCtrlHead, CDevCtrlListener, CPersistenceClient
     int parkHddState;
     int startEjectState;
     int stopEjectState;
-    int uptimeCount;
-    int uptimeTotal;
-    int pad15;
+    SClockDate date;
+    SClockTime time;
     int networkPending;
     int networkUp;
     int networkReady;
-    char pad9[2056 - 2052];
+    int pad9;
     int breakdown;
     int carServiceRequested;
     CSystemInfo systemInfo;
-    char pad16[2112 - 2064 - 1];
+    int pad16;
     int ircDeviceId;
     int ircFunctionId;
     int racDeviceId;
@@ -561,6 +780,11 @@ struct COnOffPresCtrl : SOnOffPresCtrlHead, CDevCtrlListener, CPersistenceClient
     int hddResetDone;
     int btPresent;
     int btShutdownDone;
+    int clock[6];
+    int pad20;
+    int validPad[4];
+    int validTime;
+    int validDate;
     void responseRead(int result, int id) __asm__("FUN_088da620");
     void processPersistenceEvent(const SOnOffEvent *e) __asm__("FUN_088d71c0");
     void processPersistencyAdminEvent(const SOnOffEvent *e) __asm__("FUN_088d91d4");

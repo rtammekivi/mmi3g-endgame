@@ -79,11 +79,11 @@ int readAdjustData(COnOffPresCtrl *self)
                 t.info(sWlanAddress, buf.wlanAddress[0], buf.wlanAddress[1], buf.wlanAddress[2], buf.wlanAddress[3], buf.wlanAddress[4], buf.wlanAddress[5]);
                 for (unsigned i = 0; i < 6; i++)
                     data.append(buf.btAddress[i]);
-                ((CAdjustDataListener *)&self->listener)->setBtAddress(data);
+                ((CAdjustDataListener *)self->listener())->setBtAddress(data);
                 data.resize(0, 0);
                 for (unsigned i = 0; i < 6; i++)
                     data.append(buf.wlanAddress[i]);
-                ((CAdjustDataListener *)&self->listener)->setWlanAddress(data);
+                ((CAdjustDataListener *)self->listener())->setWlanAddress(data);
                 if (buf.version > 1) {
                     t.info(sGracenoteVersion);
                     FILE *f = fopen(sGracenoteKeyPath, sWb);

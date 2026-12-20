@@ -51,7 +51,7 @@ void COnOffFSMHandler::processPersistenceEvent(const COnOffEvent &event)
         if (m_persistence->result() == 0)
             processPersistenceEventSIS(id, key);
         else if (m_persistence->result() == 3)
-            f4d2c(id, key);
+            processPersistenceEventData(id, key);
         else if (m_persistence->result() == 4)
             processPersistenceEventDB(id, key);
         break;

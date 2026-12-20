@@ -124,9 +124,20 @@ public:
 
 class COnOffPowerInfo {
 public:
+    virtual void p0();
+    virtual void p1();
+    virtual void p2();
+    virtual void p3();
+    virtual void p4();
+    virtual void p5();
+    virtual void p6();
+    virtual void p7();
+    virtual void p8();
+    virtual void p9();
+    virtual void setCriticalVoltageMode(int on);
     const int &powerState() const { return m_powerState; }
 
-    char m_0[0x8c];
+    char m_4[0x88];
     int m_powerState;
     char m_90[0x214];
 };
@@ -155,6 +166,8 @@ public:
     virtual void o19();
     virtual void o20();
     virtual void notify(const int &state);
+    void handlePersistenceDone(int count) __asm__("FUN_088d80ec");
+    COnOffPowerInfo &powerInfo() { return m_powerInfo; }
 
     char m_4[0xcc];
     COnOffPowerInfo m_powerInfo;
@@ -165,6 +178,7 @@ class COnOffPersistenceData {
 public:
     COnOffPersistenceData();
     unsigned char &operator[](int i) __asm__("FUN_0835cd80");
+    COnOffPersistenceData &operator=(const COnOffPersistenceData &other) __asm__("FUN_08444368");
 
     int m_0[4];
 };
@@ -176,6 +190,7 @@ public:
     void f820() __asm__("FUN_0876b820");
     void f848() __asm__("FUN_0876b848");
     void f870() __asm__("FUN_0876b870");
+    void f898(const int &v) __asm__("FUN_0876b898");
     void setPowerState(const int &state) __asm__("FUN_0876b8d0");
     void f908(int v) __asm__("FUN_0876b908");
     void f940() __asm__("FUN_0876b940");
@@ -220,10 +235,17 @@ public:
     long long m_key;
     int m_error;
     int m_intValue;
+    COnOffPersistenceData m_data;
+    void requestReadData(int nameSpace, long long key) __asm__("FUN_08719718");
     void requestWriteInt(int nameSpace, long long key, int value) __asm__("FUN_08719684");
 };
 
 class COnOffFSMHandler;
+
+class CInfotainmentRecorder {
+public:
+    void setCriticalVoltage(const int &mode) __asm__("FUN_0917fe3c");
+};
 
 class COnOffData {
 public:
@@ -254,9 +276,11 @@ public:
     void setStandbyNoMostIsEnabled(const int &v) { m_standbyNoMostIsEnabled = v; }
     void setCurrentPersistencyStatus(const int &v) { m_currentPersistencyStatus = v; }
     void setTransportFromDiagnose(const int &v) { m_transportFromDiagnose = v; }
+    void setDiagnoseFromTransport(const int &v) { m_diagnoseFromTransport = v; }
     void setShutdownInProgress(const int &v) { m_shutdownInProgress = v; }
     const int &getCdlIsActive() const { return m_cdlIsActive; }
     void setCdlIsActive(const int &v) { m_cdlIsActive = v; }
+    void setMostLockIsStable(const int &v) { m_mostLockIsStable = v; }
     void setDiagnosisIsActive(const int &v) { m_diagnosisIsActive = v; }
     void setRbDiagnosisIsActive(const int &v) { m_rbDiagnosisIsActive = v; }
     void setShutdownRequestIsPending(const int &v) { m_shutdownRequestIsPending = v; }
@@ -436,7 +460,7 @@ public:
     void enterOff1() __asm__("FUN_088e22ec");
     void processPersistenceEvent(const COnOffEvent &event) __asm__("FUN_088e5238");
     void processPersistenceEventSIS(int id, int key) __asm__("FUN_088e2804");
-    void f4d2c(int id, int key) __asm__("FUN_088e4d2c");
+    void processPersistenceEventData(int id, int key) __asm__("FUN_088e4d2c");
 
     void resumePowerDownDelay() __asm__("FUN_088e2044");
     void start() __asm__("FUN_088e587c");
@@ -459,6 +483,7 @@ public:
     void processTimerEvent(const CSGEvent &ev) __asm__("FUN_088e3440");
     void criticalShutdownInProgress(int event) __asm__("FUN_088df98c");
     void processEvent(int event) __asm__("FUN_088e0824");
+    void setSystemStateChangeInQMode(int newState) __asm__("FUN_088e00e4");
 
     COnOffData m_data;
     COnOffOwner *m_owner;
@@ -466,7 +491,7 @@ public:
     COnOffPersistence *m_persistence;
     void *m_displayManagement;
     void *m_videoManagement;
-    void *m_infotainmentRecorder;
+    CInfotainmentRecorder *m_infotainmentRecorder;
     COnOffPersistencySys *m_persistencySys;
     int m_198;
     int m_19c;

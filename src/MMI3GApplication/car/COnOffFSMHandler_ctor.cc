@@ -13,7 +13,7 @@ COnOffDevCtrl *getOnOffDevCtrl(const char *name) __asm__("FUN_0876b654");
 COnOffPersistence *getPersistence(const char *name) __asm__("FUN_0871951c");
 void *getDisplayManagement(const char *name) __asm__("FUN_0917b38c");
 void *getVideoManagement(const char *name) __asm__("FUN_0847dc20");
-void *getInfotainmentRecorder(const char *name) __asm__("FUN_0917fd90");
+CInfotainmentRecorder *getInfotainmentRecorder(const char *name) __asm__("FUN_0917fd90");
 COnOffPersistencySys *getPersistencySys(const char *name) __asm__("FUN_09030404");
 int currentTime() __asm__("FUN_088e6a20");
 

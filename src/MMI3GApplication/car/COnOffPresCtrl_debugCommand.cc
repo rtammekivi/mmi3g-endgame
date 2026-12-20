@@ -79,7 +79,7 @@ void requestTriggerDebugCommand(COnOffPresCtrl *self, const int &cmd, const int 
     case 2:
         self->dumpUptime();
         {
-            CListener *l = &self->listener;
+            CListener *l = self->listener();
             l->notify(&self->currentUptime);
         }
         break;

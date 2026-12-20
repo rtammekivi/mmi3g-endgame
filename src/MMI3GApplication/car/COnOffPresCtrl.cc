@@ -35,7 +35,7 @@ void COnOffPresCtrl::requestStoreProfilePersistency()
 {
     CHBTrace t(&tiStoreProfile);
     t.info(sStoreProfile);
-    CPersistence *p = &persistence;
+    CPersistence *p = &static_cast<CPersistence &>(*this);
     p->storeProfile(CHBString(sOnOffPresCtrl));
 }
 
@@ -76,7 +76,7 @@ void COnOffPresCtrl::checkNetworkReady()
     CHBTrace t(&tiNetworkReady);
     if (networkUp && networkReady) {
         dumpUptime();
-        CListener *l = &listener;
+        CListener *l = &static_cast<CListener &>(*this);
         l->notify(&currentUptime);
         networkPending = 0;
     } else
@@ -102,14 +102,14 @@ void COnOffPresCtrl::requestSetProductionMode(const int &mode)
         fsm.productionModeOn();
     else
         fsm.productionModeOff();
-    CListener *l = &listener;
+    CListener *l = &static_cast<CListener &>(*this);
     l->setProductionMode(mode);
 }
 
 void COnOffPresCtrl::startNetwork()
 {
     CHBTrace t(&tiStartNetworkRequest);
-    proxy.request(1, 1);
+    COnOffProxy::request(1, 1);
 }
 
 void COnOffPresCtrl::processTimerEvent(const CSGEvent &ev)
@@ -189,7 +189,7 @@ void COnOffPresCtrl::processNaviSubSystemEvent(const SOnOffEvent *e)
             handlePersistenceDone(1);
         }
     }
-    naviSubSystem.processEvent(e);
+    CNaviSubSystem::processEvent(e);
 }
 
 void COnOffPresCtrl::handlePersistenceDone(int count)
@@ -198,7 +198,7 @@ void COnOffPresCtrl::handlePersistenceDone(int count)
     pendingPersistence -= count;
     if (pendingPersistence == 0) {
         t.info(sStorePersistency);
-        CPersistence *p = &persistence;
+        CPersistence *p = &static_cast<CPersistence &>(*this);
         p->storeProfile(CHBString(sOnOffPresCtrl));
         p->storeGeneral(CHBString(sOnOffPresCtrl));
     } else
@@ -431,7 +431,7 @@ void COnOffPresCtrl::dumpUptime()
     CUptime &current = currentUptime;
     int start = current.start;
     current.elapsed = uptimeElapsed(&start);
-    current.update(&uptimeTotal, &uptimeCount);
+    current.update(&time, &date);
     t.info(sCurrentUptime);
     if (t.isEnabled(64))
         t.debug(sUptimeLine, current.toString().c_str());

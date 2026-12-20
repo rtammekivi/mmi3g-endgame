@@ -46,8 +46,7 @@ struct SPackageInfo {
 
 class CPackageListener {
 public:
-    virtual void v0();
-    virtual void v1();
+    virtual ~CPackageListener();
     virtual void packageStateChanged(int package, int started);
     virtual int packageState(int package);
 };
