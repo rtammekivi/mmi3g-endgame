@@ -68,7 +68,7 @@ typedef struct {
 
 static const char sw_name[] = "V850 1590";
 static const IOCVersion sw_appl = { 15, 90, 12, 3, 10 };
-static const uint8_t hw_sample = 4;
+static const uint8_t hw_sample = 0x93;
 static const uint16_t hw_variant = 0x0008;
 static const uint8_t bolo_major = 7;
 static const uint16_t bolo_minor = 89;
