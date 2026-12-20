@@ -2443,10 +2443,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
 - Parked: `08865300` (kombi trace dump, trace `d_09cfe8a4`): ours loads `d.a1` before the stack arguments are stored,
   the firmware after them. Locals, an `unsigned`/`long` field and a pointer to the record don't move it.
-- Parked: `08849808` (set bit `bit` in the 7-byte flag array at `+38`, cleared by `0884b770`): the firmware keeps
-  `this` in r4 and the byte index in r2, ours copies `this` to r2 and puts the index in r4. Tried `/ 8` and `>> 3`,
-  `unsigned`/`int`/`unsigned char` index, a pointer or reference to the byte, the mask in a local, a member function
-  and an inline `Bits::set`.
 - Parked: `0887b294` (`p = this->m_144; return p->m_144 == 2 && p->m_120`): the firmware reads both fields off one
   base (`add #124`, `@(20)`, `add #-4`, `@r1`), ours from separate bases; a nested record at `+120` doesn't change it.
 - Parked: `0884423c` (`CHBTrace`, then `if (!done) m_88 = 1`): the firmware copies `this` to r2 before `add #64`,
@@ -2677,6 +2673,40 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `propByte` call into r0 with no `extu.b` on the `||`; ours `this` r11, `obj` r13, 1 rematerialised, the `propByte`
   address CSE'd into r1. An `on = !v` local, an asm-pinned 1, `|`/`+` for the `||` and a second `propByte` declaration
   give the same or worse.
+
+- Skipped: `0884dbd0` (`switch (msg->m20)` 1..11 onto the target's vtable slots 31, 32 and 33 with 0/1): the
+  function starts at `0884dbcc` (`mov.l @(20,r5),r2; mov #11,r1`), which the layout counts as the pool of `0884dbb0`,
+  so `FUN_0884dbd0` begins mid-function and can't be emitted from C until the bodies boundary moves.
+- Parked: `088dd124` (`CStarterHandler` stop package: `SStarterMsg m(3); m.package = package; info; send(&m, 8, -1)`):
+  the firmware keeps the ctor's dead `package = 0` store (`@(8,r14)`) before the `package` store through `&m`
+  (`@(4,r8)`); ours drops it. An aggregate `= { 3 }` keeps it but copies the initializer from `.rodata`; a second
+  ctor, a body assignment, a setter and a pointer to `m` drop it.
+- Parked: `088dd5c4`, `088dd6ac` (`~CStarterHandler` D0/D1: trace, `channel.close()`, assert on `killThread(m_28)`,
+  `for (i = 0; i <= packages.last; i++) if (*at(i)) delete *at(i);`, members `0807ff4c`/`088dd5ac`, base `088dd1cc`):
+  with a `CPackageList &l = packages` local for `at` only the packages dtor differs, the firmware recomputes
+  `this + 32` where ours reuses `l`'s register. Without the local the `at` address is hoisted out of the loop
+  instead; a goto loop, a pointer local, block scope, `-fno-gcse` and the cse flags don't help.
+- Parked: `088df98c` (`COnOffFSMHandler` CriticalShutdownInProgress: switch on 30/28/29/39/25/26/27 setting flags of a
+  record at `this + 56` (`+0x104`, `+0x108`, `+0x10c`, `+0x110`), then set `+0x100` from them and `this->m_19c`): the
+  firmware addresses the record from `this + 56` computed once for the switch and again after it, with `mov.w K,r0;
+  @(r0,rS)` per field; plain fields, references per part and inline methods on the record all fold the offset into
+  split bases.
+- `COnOffFSMHandler` (`car/COnOffFSMHandler.h`): the FSM data at `+56` (`m_data`, flag names from the
+  `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
+  keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay
+  slot go through those setters too.
+- Parked: `088e2c2c` (`phoneActivity(activity, external)`: store into `m_284`/`m_288`, `m_data.phoneActivity = (m_284
+  || m_288)`, trace all three): the firmware forms the `m_data` base (`mov r10,r3`, `add #56,r3` in the first test's
+  delay slot) before `any = 0` in r7; ours computes `any` into r3 first, or merges the tests with `or` once the
+  fields are not read through accessors. `int`/`bool` locals, `?:`, `||`, data setters taking both fields and a
+  data reference or pointer local don't give it.
+- Parked: `088e4b88` (the `088e4c64` persistence defaults with bytes 60/30/1/1 and one more `requestWriteInt`): only
+  registers differ, the firmware keeps the shared `1` in r9 and `operator[]`'s address in r10, ours the reverse. An
+  `unsigned char`/`int`/`bool` local for the 1, a data reference and passing the 1 to the later write don't swap them.
+- Parked: `088e31d8` (`checkMmeLauncher`, `/dev/mmelauncher` open/devctl/close on `m_mmeLauncher`): the firmware
+  holds `isOpen`'s address in r13, `info`'s in r12 and the `isOpen` result, later the zero devctl arguments and
+  `m_2c0` stores, in r11 (saving r13); ours uses one callee-saved register fewer. Reusing the result variable for the
+  zeros, an `{ 0, 0 }` state initialiser and separate zero stores don't change it.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 
