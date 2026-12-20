@@ -24,6 +24,7 @@
 
 #define FB_AMP 0x22
 #define FB_MME 0xc9
+#define FB_BTDL 0x50
 #define AMP_ALLOCATE 0x101
 #define AMP_DEALLOCATE 0x102
 #define AMP_SOURCE_ACTIVITY 0x103
@@ -357,7 +358,18 @@ void mmi3g_most_sync_tdm(void *opaque, const char *port, const uint8_t *pcm,
     g_autofree int16_t *in = NULL;
     unsigned count = bytes / 2 / voices;
 
-    if (strcmp(port, "ent3") || !count) {
+    if (!count) {
+        return;
+    }
+    if (!strcmp(port, "BT-Tr") && voices > 1) {
+        in = g_new(int16_t, count);
+        for (unsigned i = 0; i < count; i++) {
+            in[i] = lduw_le_p(pcm + 2 * (i * voices + 1));
+        }
+        sync_feed(opaque, FB_BTDL, in, count, 1, rate);
+        return;
+    }
+    if (strcmp(port, "ent3")) {
         return;
     }
     in = g_new(int16_t, count * voices);

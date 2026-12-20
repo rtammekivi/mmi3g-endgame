@@ -632,7 +632,10 @@ real hardware and is the reference for what each step should print.
     `FPGA revision 3/2007 KW33 rev 42`. TxEnable prefills two pages and enables 0x21; each played page raises a
     data request and the driver DMAs the next one. The driver tells io-audio a fragment is done when its last
     page's DMA starts, and STOP resets the port without its flush mode, so a stream's last fragment or two do not
-    reach the FIFO.
+    reach the FIFO. With config bit 3 set the driver takes fragments smaller than the 1024-byte FPGA page and
+    writes their size in words to +0x24; without it, a smaller fragment fails with `HBFAB: no buffer resize suport
+    in FPGA (got 256, need 1024)`, which is how SSSProcess's handsfree output (64 stereo frames on BT-Tr) failed.
+    The model sets bit 3 on every port and makes a written +0x24 the page size.
   - Capture (MicINRefBTNad, +0xe0000): 16-bit registers at +0, data FIFO at +0x8000 (the `mapped at 0xc00e8000`
     in the log). +0x00 bit 1 run, +0x08 config (bits 0-3 page size 1 << (n + 1), bits 8-10 voices - 1, bits 7-6
     rate as above), +0x10 interrupt enable, +0x14 status (write-1-to-clear: bit 1 data, bit 2 overrun), +0x20
@@ -643,6 +646,12 @@ real hardware and is the reference for what each step should print.
     file per start (`-global mmi3g-fpga.audio-dir=DIR`); capture reads `-global mmi3g-fpga.audio-in=FILE`
     (raw or a WAV's data, looped) or silence, and writes what it delivered the same way. A playback port whose
     FIFO runs empty raises underrun and stops, which the driver answers with a port reset.
+  - The BT module's PCM port: with `-chardev socket,id=btpcm,...` the capture port's clock also runs the module's
+    PCM, 8 kHz 16-bit mono each way (the FPGA's ASRC is a nearest-sample resampler). Each capture page sends the
+    module the matching span of BT-Tr channel 1 (what SSSProcess sends the phone) and puts what the module sent
+    into capture voice 2 (1-based, SSS's `Rec_1`, the phone's downlink). `btphone.py --pcm` is the other end.
+    BT-Tr channel 2 (SSSProcess's far-end output for the speakers) goes to the MOST connection labelled 0x50
+    (BTDL, label 5002), which the call connects to amplifier sink 2.
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
     NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. The model has
@@ -683,7 +692,12 @@ real hardware and is the reference for what each step should print.
   of host time. The screen then shows the operator, signal and battery; Memory lists the PBAP phonebook (phone and SIM)
   and the call lists. `ring` shows the incoming call, Answer connects it, End call ends it; a number typed in the
   speller and Dial calls out (`answer` connects it). The phone opens the SCO link when the call is answered and
-  PSS accepts it (link type SCO); the module carries SCO on its PCM port, not over HCI.
+  PSS accepts it (link type SCO); the module carries SCO on its PCM port, not over HCI. A call then runs
+  SSSProcess's handsfree mode: capture voices 6 and 5 (microphones), 2 (phone) and 1 (echo reference) in,
+  BT-Tr out. Card firmware, `--voice` 1 kHz bursts from the phone and 440 Hz bursts on voices 5 and 6 through
+  `audio-in`: `phone-uplink-000.wav` carries 440 Hz (SSSProcess's gain takes it to full scale), BT-Tr channel 2 and
+  `amp-sink2-NNN.wav` 1 kHz. The echo reference stays silent: nothing models the amplifier's output on its
+  source.
 - Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
   next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
   PSS reports the subsystem ready and OnOff has passed it the BT address from the adjust data. Without the

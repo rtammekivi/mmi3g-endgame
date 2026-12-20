@@ -6,6 +6,8 @@
 #include "qemu/bswap.h"
 #include "hw/core/irq.h"
 #include "system/memory.h"
+#include "chardev/char-fe.h"
+#include "qapi/error.h"
 #include "hw/sh4/mmi3g.h"
 
 #define WINDOW 0x10000
@@ -18,9 +20,14 @@
 #define FAB_CTRL_RESET 0x04
 #define FAB_DATA_REQUEST 0x01
 #define FAB_UNDERRUN 0x20
+#define FAB_CFG_RESIZE 0x08
 #define FACB_CTRL_RUN 0x02
 #define FACB_DATA 0x02
 #define FACB_OVERRUN 0x04
+
+#define BT_RATE 8000
+#define BT_VOICE 1
+#define BT_FIFO 8192
 
 static const uint8_t fab_rev[8] = { 0x42, 0, 0x03, 0, 0x07, 0x33, 0, 0 };
 static const uint8_t facb_rev[8] = { 0x0a, 0, 0x01, 0, 0x07, 0x07, 0, 0 };
@@ -71,7 +78,88 @@ struct MMI3GAudio {
     void (*tdm)(void *, const char *, const uint8_t *, unsigned, unsigned,
                 unsigned);
     void *tdm_opaque;
+    CharFrontend bt;
+    int16_t bt_up[BT_FIFO], bt_down[BT_FIFO];
+    unsigned up_head, up_fill, down_head, down_fill;
+    uint64_t bt_acc;
 };
+
+static void bt_push(int16_t *q, unsigned *head, unsigned *fill, int16_t v)
+{
+    if (*fill == BT_FIFO) {
+        *head = (*head + 1) % BT_FIFO;
+        (*fill)--;
+    }
+    q[(*head + (*fill)++) % BT_FIFO] = v;
+}
+
+static int16_t bt_pop(int16_t *q, unsigned *head, unsigned *fill)
+{
+    int16_t v;
+
+    if (!*fill) {
+        return 0;
+    }
+    v = q[*head];
+    *head = (*head + 1) % BT_FIFO;
+    (*fill)--;
+    return v;
+}
+
+static int bt_can_receive(void *opaque)
+{
+    return 2 * BT_FIFO;
+}
+
+static void bt_receive(void *opaque, const uint8_t *buf, int size)
+{
+    MMI3GAudio *a = opaque;
+
+    for (int i = 0; i + 1 < size; i += 2) {
+        bt_push(a->bt_down, &a->down_head, &a->down_fill, lduw_le_p(buf + i));
+    }
+}
+
+static void bt_uplink(MMI3GAudio *a, const uint8_t *page, unsigned bytes,
+                      unsigned voices)
+{
+    for (unsigned i = 0; i + 2 * voices <= bytes; i += 2 * voices) {
+        bt_push(a->bt_up, &a->up_head, &a->up_fill, lduw_le_p(page + i));
+    }
+}
+
+static void bt_clock(MMI3GAudio *a, uint8_t *page, unsigned frames,
+                     unsigned voices, unsigned rate)
+{
+    g_autofree int16_t *in = g_new(int16_t, frames);
+    g_autofree uint8_t *out = NULL;
+    unsigned n;
+
+    if (!qemu_chr_fe_backend_connected(&a->bt) || !frames ||
+        voices <= BT_VOICE) {
+        return;
+    }
+    a->bt_acc += (uint64_t)frames * BT_RATE;
+    n = a->bt_acc / rate;
+    a->bt_acc %= rate;
+    for (unsigned f = 0; f < frames; f++) {
+        in[f] = bt_pop(a->bt_up, &a->up_head, &a->up_fill);
+    }
+    if (n) {
+        g_autofree int16_t *down = g_new(int16_t, n);
+
+        out = g_malloc(2 * n);
+        for (unsigned i = 0; i < n; i++) {
+            stw_le_p(out + 2 * i, in[(uint64_t)i * frames / n]);
+            down[i] = bt_pop(a->bt_down, &a->down_head, &a->down_fill);
+        }
+        qemu_chr_fe_write(&a->bt, out, 2 * n);
+        for (unsigned f = 0; f < frames; f++) {
+            stw_le_p(page + 2 * (f * voices + BT_VOICE),
+                     down[(uint64_t)f * n / frames]);
+        }
+    }
+}
 
 static void audio_update(MMI3GAudio *a)
 {
@@ -204,6 +292,9 @@ static void fab_period(AudioPort *p)
         return;
     }
     fifo_pop(p, page, p->page);
+    if (!strcmp(p->name, "BT-Tr")) {
+        bt_uplink(p->a, page, p->page, p->voices);
+    }
     wav_write(p, page, p->page);
     if (p->a->tdm) {
         p->a->tdm(p->a->tdm_opaque, p->name, page, p->page, p->voices,
@@ -229,6 +320,7 @@ static void facb_period(AudioPort *p)
             }
         }
     }
+    bt_clock(a, page, p->page / 2 / p->voices, p->voices, port_rate(p));
     if (p->fill + p->page > FIFO_PAGES * p->page) {
         p->status |= FACB_OVERRUN;
     } else {
@@ -274,7 +366,7 @@ static unsigned port_reg(AudioPort *p, hwaddr addr)
     case 0x08:
         return p->cfg;
     case 0x0c:
-        return p->capture ? 0 : p->page / 64;
+        return p->capture ? 0 : FAB_PAGE / 64;
     case 0x10:
         return p->capture ? p->ie : p->reg10;
     case 0x14:
@@ -316,6 +408,9 @@ static void fab_reg_write(AudioPort *p, hwaddr addr, unsigned val)
         break;
     case 0x24:
         p->words = val;
+        if ((p->cfg & FAB_CFG_RESIZE) && val && val <= 1024) {
+            p->page = val * 4;
+        }
         break;
     default:
         qemu_log_mask(LOG_UNIMP, "audio: %s write reg 0x%02" HWADDR_PRIx
@@ -432,7 +527,7 @@ MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
         AudioPort *p = &a->fab[i];
 
         p->name = fab_ports[i].name;
-        p->cfg = fab_ports[i].cfg;
+        p->cfg = fab_ports[i].cfg | FAB_CFG_RESIZE;
         p->page = FAB_PAGE;
         port_init(a, p, owner, bar, fab_ports[i].base);
     }
@@ -450,6 +545,11 @@ MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
         if (a->in) {
             fseek(a->in, a->in_data, SEEK_SET);
         }
+    }
+    if (qemu_chr_find("btpcm")) {
+        qemu_chr_fe_init(&a->bt, qemu_chr_find("btpcm"), &error_fatal);
+        qemu_chr_fe_set_handlers(&a->bt, bt_can_receive, bt_receive, NULL,
+                                 NULL, a, NULL, true);
     }
     return a;
 }
