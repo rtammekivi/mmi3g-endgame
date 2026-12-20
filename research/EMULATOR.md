@@ -276,7 +276,10 @@ real hardware and is the reference for what each step should print.
     DisConnect.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
-    0x10 OK); the model acks every SH4 telegram with one.
+    0x10 OK); the model acks every SH4 telegram to a ring node with one. Telegrams to the IOC's own FBlock 0xFB
+    get none: there a transmit status reaches `CIOCPresCtrlPersistence` as an error event ("Persistency ERROR!",
+    r6 = 5 in 0x89157b4), which ends the pending RpC request as failed before its Status arrives, so every
+    persistence read fell back to its default and the late Status was dropped as an id mismatch.
   - The rest of the ring is `mmi3g_most_ring.c`: MPR 3, the amplifier at 0x0101 (FBlock 0x22) and the gateway at
     0x0102 (0xD8, Kombi 0xD9, 0xDA); at startup MMI3GApplication talks to no other FBlock. The master scans with
     NetBlock (0x01) FBlockIDs Get to position address 0x0400 + pos, inst = pos; nodes answer from their logical
@@ -324,6 +327,27 @@ real hardware and is the reference for what each step should print.
     camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
     (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
     shows nothing.
+  - Car coding and the CAR menu: `CarMenus.readCarViewOptions` reads persistence key 0x110012
+    CAR_MENU_OPERATION_ALL, which `CIOCPresCtrlPersistence` maps to 0xFB 0xD08 RpC id 0x40: 27 entries, each a
+    bit set (1 shown, 2 usable without terminal 15, 4 usable while driving, 8 locked while the engine runs) in the
+    order ACC, interior light, parking, AWV, lane departure, lane change, exterior light, battery, windows, air
+    conditioning, instrument cluster, RDK, wipers, SIA, seats, central locking, compass, charisma, oil level, VIN,
+    clock, air suspension, HUD, central unit master, hybrid, board book, MKE. All zero (a fresh unit) is an empty
+    menu. The model shows (7) interior light, parking, exterior light, windows, air conditioning, instrument
+    cluster, RDK, wipers, SIA and central locking; the menu lists the ones whose gateway functions answer.
+  - Gateway car functions (`mmi3g_car.c`, nodes 0xD8, 0xD9, 0xDA on `gateway`): the SPHCar* DSI services start at
+    about 46 s (the car: 18 s) and then Get and subscribe the functions their CDEF handlers parse. Kombi 0xD9:
+    0x450-0x454 RDK (0x452/0x453 pressures, 0x454 temperatures per wheel), 0x491 wipers, 0x500-0x502 central
+    locking (0x500 `[4 doors][auto lock][x]`), 0x510-0x531 instrument cluster and SIA, 0x550-0x554 seats,
+    0x460-0x471 lights, 0x440-0x442 suspension, 0x405-0x431 climate; 0xD8 0x405-0x445 driver assistance. Lengths
+    measured on the decoders (plain unless noted): 0xD9 0x405 9, 0x406 4, 0x407 13, 0x408 5, 0x409 8, 0x410 4,
+    0x412 6, 0x414-0x416 6, 0x420-0x422 4, 0x430 2, 0x431 11, 0x441 14, 0x442 7, 0x451 17, 0x452-0x454 5, 0x462 6,
+    0x470 4, 0x471 8, 0x491 3, 0x500 6, 0x501 11, 0x502 2, 0x550 6, 0x551 2, 0x552 5, 0x553 5, 0x554 7; 0xD8 0x409
+    35, 0x40D 17, 0x411 43, 0x417 22, 0x419 13, 0x41F 16, 0x421 25, 0x428 31, 0x435 22, 0x437 15, 0x439 13, 0x440
+    26, 0x445 14. 0xD9 0x411, 0x440, 0x450, 0x460, 0x461 and 0xD8 0x405, 0x433 use classes not yet decoded and
+    get 64 zero bytes. The HMI sets a plain function with its leading fields only (0x500 Set 4 bytes, 0x501 5):
+    the ring merges a Set shorter than the value into its prefix and answers the whole value. The SIA submenu still shows "no information available", which
+    comes from a separate status (`processStatusSIA`).
   - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
     `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
     DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
@@ -358,8 +382,9 @@ real hardware and is the reference for what each step should print.
     by Status echoing it. Id 0x31 is a dataset: Get `[00 31][ds 0 0 0 len]` returns those 5 bytes, len-2 data
     bytes and their CRC-16/CCITT-FALSE (big endian; a bad CRC makes the SH4 use its defaults), and a dataset Set
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
-    <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]`. The model keeps written values in RAM and answers unwritten
-    ones with zeros, as a fresh unit; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
+    <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
+    default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
+    except 0x40, which comes from `mmi3g_car_coding` (`mmi3g_car.c`); persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
     2-3 s after SPHPersistence (the car: 1 s).
   - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
@@ -722,7 +747,9 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   advances (204 s at 470 s of host time), but sloginfo and pidin print nothing, so the late processes and the
   full slog cannot be checked over the console. The same happens without the tuner node. Boots with an MP3 CD
   and an SD card in still answered sloginfo at 120-140 s.
-- The CAR menu opens with no entries (title "Car" only), and pushing or turning the knob changes nothing.
+- CAR menu: SIA shows "no information available" (the extended SIA status is not modelled), air conditioning
+  has no values and no soft key, 0xD9 0x414-0x416 reject 0 in their last field, and the functions with undecoded
+  classes are zero guesses. The HMI stops reacting about 95-100 s into a boot, so menu tests start at about 52 s.
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader

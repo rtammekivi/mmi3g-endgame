@@ -264,6 +264,8 @@ static void rpc_read(MMI3GIOC *s, const Telegram *t, unsigned id, uint8_t *r,
     } else if (v->valid) {
         memcpy(r + *n, v->data, v->len);
         *n += v->len;
+    } else if ((len = mmi3g_car_coding(id, r + *n))) {
+        *n += len;
     } else {
         len = rpc_default_len[id] ? rpc_default_len[id] : 1;
         memset(r + *n, 0, len);
@@ -321,7 +323,9 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
     ack.op = OP_STATUS;
     ack.data = st;
     ack.len = sizeof(st);
-    most_send(s, &ack);
+    if (t->fblock != FB_IOC) {
+        most_send(s, &ack);
+    }
     mmi3g_most_sync_telegram(s->sync, t);
     mmi3g_most_ring_telegram(s->ring, t);
     if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {

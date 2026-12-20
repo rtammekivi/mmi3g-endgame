@@ -75,7 +75,7 @@ diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 --- a/hw/sh4/meson.build
 +++ b/hw/sh4/meson.build
-@@ -4,5 +4,14 @@
+@@ -4,5 +4,15 @@
    'sh7750_regnames.c',
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
@@ -84,6 +84,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 +                                                 'mmi3g_tuner.c',
 +                                                 'mmi3g_inic.c',
 +                                                 'mmi3g_most_sync.c',
++                                                 'mmi3g_car.c',
 +                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
 +                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
 +                                                 'sh7785_dmac.c', 'mmi3g_audio.c', 'mmi3g_ipod.c', 'mmi3g_fpga_uart.c',
