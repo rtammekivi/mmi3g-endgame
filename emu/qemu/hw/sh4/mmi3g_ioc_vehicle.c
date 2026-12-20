@@ -6,6 +6,7 @@
 #include "qemu/bswap.h"
 #include "qemu/timer.h"
 #include "hw/sh4/mmi3g.h"
+#include "mmi3g_most.h"
 
 #define CH_SENSORS 5
 #define PERIOD_MS 160
@@ -47,12 +48,14 @@ enum {
     FKT_MOST_VERSION = 0xd09,
     FKT_VOLTAGE = 0xd0a,
     FKT_GW_READ = 0xd0e,
+    FKT_AMI = 0xd11,
 };
 
 enum {
     OP_SET = 0x0,
     OP_GET = 0x1,
     OP_SETGET = 0x2,
+    OP_STATUS = 0xc,
 };
 
 #define NOTIFY_SET_FUNCTION 1
@@ -85,6 +88,8 @@ struct MMI3GIOCVehicle {
     double temp_c;
     double yaw_dps;
     double voltage;
+    uint8_t ami;
+    bool ami_notify;
 
     double wheel_frac;
     uint16_t wheel[WHEELS];
@@ -246,6 +251,10 @@ static bool fblock_status(MMI3GIOCVehicle *v, uint16_t fkt, const uint8_t *p,
     case FKT_VOLTAGE:
         r[(*n)++] = MIN(lround(v->voltage * 10), 255);
         return true;
+    case FKT_AMI:
+        r[(*n)++] = 0;
+        r[(*n)++] = v->ami;
+        return true;
     }
     return false;
 }
@@ -259,7 +268,9 @@ bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
             return false;
         }
         *fkt = lduw_be_p(p + 3);
-        return *fkt == FKT_VOLTAGE && fblock_status(v, *fkt, NULL, 0, r, n);
+        v->ami_notify |= *fkt == FKT_AMI;
+        return (*fkt == FKT_VOLTAGE || *fkt == FKT_AMI) &&
+               fblock_status(v, *fkt, NULL, 0, r, n);
     }
     if (op == OP_GET) {
         return fblock_status(v, *fkt, p, len, r, n);
@@ -270,6 +281,23 @@ bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
         return true;
     }
     return false;
+}
+
+void mmi3g_ioc_vehicle_set_ami(MMI3GIOCVehicle *v, uint8_t code)
+{
+    uint8_t data[2] = { 0, code };
+    MMI3GMostTel t = {
+        .addr = 0x0100, .fblock = 0xfb, .inst = 1, .fkt = FKT_AMI,
+        .op = OP_STATUS, .len = 2, .data = data,
+    };
+
+    if (code == v->ami) {
+        return;
+    }
+    v->ami = code;
+    if (v->ami_notify) {
+        mmi3g_ioc_most_send(v->ioc, &t);
+    }
 }
 
 void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
@@ -297,6 +325,8 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
         v->yaw_dps = x;
     } else if (!strcmp(text, "voltage")) {
         v->voltage = x;
+    } else if (!strcmp(text, "ami")) {
+        mmi3g_ioc_vehicle_set_ami(v, x);
     } else {
         qemu_log_mask(LOG_GUEST_ERROR, "ioc: vehicle setting '%s'\n", text);
         return;
@@ -309,6 +339,7 @@ void mmi3g_ioc_vehicle_reset(MMI3GIOCVehicle *v)
     timer_del(v->timer);
     v->open = false;
     v->frames = 0;
+    v->ami_notify = false;
 }
 
 MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc)
