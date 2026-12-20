@@ -2442,10 +2442,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
   `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
   `return` and a `bool` local don't give it.
-- Parked: `0886c62c` (`if (m20 == 1) { const Body &b = m.body; if (b.id == 0x443) handle(this, b.value, arg); else
-  trace.warning(s); }`): the firmware widens the id with `extu.w` into r6 and compares that; ours compares the `mov.w`
-  value. An `int`/`unsigned short` local, a `switch` with `default`, a `short` field cast to `unsigned short` and the
-  inverted `if` don't give it.
 - Parked: `0887a920`, `0887ac74` (`CHBTrace t; t.info(s, p.a, p.b); post(&queue, new CTask(this, p.a, p.b));`, `p` a
   `const` pair of ints, the `0887af68` shape with two fields): the firmware keeps `this` in r10, `p` in r11 and the
   queue in r9; ours puts `p` in r9 and `this` in r11. A queue local, a member function and the pair passed by value
