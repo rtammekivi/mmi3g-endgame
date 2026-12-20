@@ -371,13 +371,38 @@ real hardware and is the reference for what each step should print.
     locking (0x500 `[4 doors][auto lock][x]`), 0x510-0x531 instrument cluster and SIA, 0x550-0x554 seats,
     0x460-0x471 lights, 0x440-0x442 suspension, 0x405-0x431 climate; 0xD8 0x405-0x445 driver assistance. Lengths
     measured on the decoders (plain unless noted): 0xD9 0x405 9, 0x406 4, 0x407 13, 0x408 5, 0x409 8, 0x410 4,
-    0x412 6, 0x414-0x416 6, 0x420-0x422 4, 0x430 2, 0x431 11, 0x441 14, 0x442 7, 0x451 17, 0x452-0x454 5, 0x462 6,
+    0x412 6, 0x414-0x416 8, 0x420-0x422 4, 0x430 2, 0x431 11, 0x441 14, 0x442 7, 0x451 17, 0x452-0x454 5, 0x462 6,
     0x470 4, 0x471 8, 0x491 3, 0x500 6, 0x501 11, 0x502 2, 0x550 6, 0x551 2, 0x552 5, 0x553 5, 0x554 7; 0xD8 0x409
     35, 0x40D 17, 0x411 43, 0x417 22, 0x419 13, 0x41F 16, 0x421 25, 0x428 31, 0x435 22, 0x437 15, 0x439 13, 0x440
-    26, 0x445 14. 0xD9 0x411, 0x440, 0x450, 0x460, 0x461 and 0xD8 0x405, 0x433 use classes not yet decoded and
-    get 64 zero bytes. The HMI sets a plain function with its leading fields only (0x500 Set 4 bytes, 0x501 5):
-    the ring merges a Set shorter than the value into its prefix and answers the whole value. The SIA submenu still shows "no information available", which
-    comes from a separate status (`processStatusSIA`).
+    26, 0x445 14, 0x405 78 and 0x433 56 (records). 0xD9 0x411, 0x440, 0x450, 0x460 and 0x461 are single values
+    (decoder 0x8c5ba30): 0x440 VierCLProfil (air suspension profile), 0x450 IstZuSollReifenDruck (1 educate, 0 and
+    2 acknowledge a pressure save; the model sends 3, no action), 0x460 InnenLichtConfig (number of interior light
+    profiles, <= 6; 1 brightness only, more adds highway, city, cockpit... and the Ambience lighting entry), 0x461
+    InnenLichtProfil (active profile). 0xD8 0x433 is Charisma (drive select: OP state, drive concept, steering,
+    suspension, quattro sport settings, profiles, ambience light, seat and sound states). The HMI sets a plain function with its leading fields only (0x500 Set 4 bytes, 0x501 5):
+    the ring merges a Set shorter than the value into its prefix and answers the whole value.
+  - SIA: the Kombi CDEF handler takes 0x530 SIADaten `[status distance][unit][distance/100 u16][status time][days
+    u16]` (status 1 no data, 2 due in, 3 overdue; both 1 is "no information available") and reports non-extended SIA
+    capabilities (oil distance and time available). 0xD8 0x42C is the extended SIA record (`processStatusSIA`
+    0x886396c, routed with 0x425-0x42F by 0x8864698): after `[00 00]` a 4-byte capability stream, then bytes 6-21
+    `[x][x][oil status][oil flag][oil distance/100 u16][oil status][oil days u16][service status][unit][service
+    distance/100 u16][inspection status][days u16]`. Its oil entry reaches the HMI's oil-change line even with
+    non-extended capabilities, and statuses other than 1/2/3 print "-- / --" over the 0x530 distance, so the model
+    marks the oil entry 1 (no data). The SIA screen shows "Next service in: 15100 km / 287 days".
+  - Climate is CDEF (`CCarClimateCDEFHandler`, "CDEF get's used for CarClimate!"), on Kombi 0xD9 (dispatch 0x8846de8,
+    only once the handler is ready): 0x405 seat heating levels (front left/right, rear left/right) with their
+    popups, 0x406 KlimaTemperatur (4 bytes, front left/right, rear
+    left/right; the DSI step is (byte - 55) / 5, 0.5 C from the ACTempMetric minimum, so 115 is 22 C), 0x407
+    LuftVerteilung, 0x408 KlimaSetup, 0x409 KlimaConfig, 0x411 ignored, 0x412 KlimaStandConfig (aux heater
+    capabilities), 0x414-0x416 aux heater timers 1-3, 0x420 SitzHeizung, 0x422 seat capabilities (heater front/rear, ventilation front/rear). KlimaConfig and KlimaTemperatur are only
+    used once persistence keys 0x100002 and 0x100006 (car model, 0 standard) have been read (flag 0x9a3bae0 == 3).
+    0x409 is `[air circulation][rear][solar][econ][sync u8][middle exhaustion][setup button][indirect
+    ventilation]`, each nonzero = available (2 to DSI `ACCapabilities`); one available entry gives the CAR menu its
+    AC soft key (`airconditionSoftkeyAvailableChoice`, with the coding's air conditioning bit). The timer record's
+    fields are read as BD +0x1a8, hours, minutes, day +0x208, month +0x220, year (+ a base byte) +0x238 and status
+    +0x250, 8 bytes; byte 5 (month) rejects 0 and byte 6 (year offset) accepts 0 and 1 but not 9 or 10. The model
+    sends 07:30 on 1 January, timer off. The AC screen lists Auto recirculation, Synchronisation and Solar
+    operation from these capabilities; the SH4 Gets 0x408 KlimaSetup every 2 s for a while after the services start.
   - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
     `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
     DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
@@ -792,15 +817,19 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - Of the 55 processes the car's slog starts, all but 8 start in a 60 s boot, at the car's times. GPIOSet,
   checkPersistence, ipc-test, NvElfLoader and flashctl start and run as on the car; the one-shots (`start_*.sh`,
   `lnAll`) exit. Missing are io-fs-media, devb-sdc-hbfpga, mmelauncher and df (they come with MME and DEV_SDC
-  at about 64-73 s, see Timing), and the late ones: start_network.sh (runs at about
-  100 s), proc_scriptlauncher, mmi3g-flashctl (car 1:04) and vdev-logvolmgr (car 1:58).
-- From about 105 s of guest time the console shell stops running commands. It still echoes input and guest time
-  advances (204 s at 470 s of host time), but sloginfo and pidin print nothing, so the late processes and the
-  full slog cannot be checked over the console. The same happens without the tuner node. Boots with an MP3 CD
-  and an SD card in still answered sloginfo at 120-140 s.
-- CAR menu: SIA shows "no information available" (the extended SIA status is not modelled), air conditioning
-  has no values and no soft key, 0xD9 0x414-0x416 reject 0 in their last field, and the functions with undecoded
-  classes are zero guesses. The HMI stops reacting about 95-100 s into a boot, so menu tests start at about 52 s.
+  at about 64-73 s, see Timing). The late ones start in a longer boot (a console `pidin` loop, guest clock):
+  start_network.sh and proc_scriptlauncher at about 66 s (the car 1:01), mmi3g-flashctl at about 88 s (1:04) and
+  vdev-logvolmgr at about 114 s (1:58).
+- The console and the HMI used to stop at about 95-117 s of guest time: that was the eide interrupt storm after
+  srv-hddmgr's EXECUTE DEVICE DIAGNOSTIC (Timing). With the latch fix the console `pidin` loop ran past 123 s and
+  the HMI switched between CAR and Radio at 60, 108, 156, 234 and 312 s of guest time; the same boot with the fix
+  taken out froze on CAR from 66 s, the clock included.
+- CAR menu: AC has its soft key and screen, but in its setting dropdown (off/on) `ioc-key.py turn:1` and
+  `turn:-1` do not move the cursor, so no AC Set has gone out yet;
+  air distribution (0x407), the aux heater (0x412, timers) and seat heating values are zeros. 0xD8 0x405 (78-byte
+  record) is still zeros; its consumer was not identified (the BAP climate ACMaster record has a similar size).
+  Parking system was missing from the CAR menu in the later boots of this round (the EinParkHilfe functions were
+  unchanged; not yet explained).
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
