@@ -8,6 +8,8 @@
 
 #define FB_AMFM 0x40
 
+#define FKT_NOTIFICATION 0x001
+
 #define OP_SET 0x0
 #define OP_SETGET 0x2
 #define OP_STARTRESULTACK 0x6
@@ -29,6 +31,7 @@
 #define AT_STATIONSELECT 0xc01
 #define AT_PRESETS_FREQ 0xc03
 #define AT_REGIONCODE 0xc05
+#define AT_REGIONCODEINFO 0xc06
 #define DT_TPSELECTION 0xc08
 #define TP_STATUS 0xc09
 #define AT_STATIONS 0xc10
@@ -38,6 +41,7 @@
 #define PTY31_SWITCH 0xc35
 #define AT_LASTSITUATION 0xc50
 #define HD_SWITCH 0xca1
+#define HD_SELECT 0xca2
 #define DT_STATIONSTRIGGER 0xccc
 #define AT_STATIONSTRIGGER 0xccd
 #define FBLOCKNAME 0xf00
@@ -63,7 +67,19 @@
 
 #define ARRAY_MAX 10
 #define SEEK_MS 1500
+#define SCAN_MS 5000
 #define TEL_MAX 240
+
+typedef struct {
+    uint32_t max, min, step;
+} Band;
+
+static const Band bands[] = {
+    { 1602, 531, 9 },
+    { 279, 153, 3 },
+    { 6200, 5900, 5 },
+    { 108000, 87500, 100 },
+};
 
 typedef struct {
     uint32_t khz;
@@ -77,6 +93,7 @@ typedef struct {
 typedef struct {
     MMI3GMostRing *ring;
     QEMUTimer *seek_timer;
+    QEMUTimer *scan_timer;
     unsigned cur;
     uint32_t khz;
     uint8_t waveband, sub_fm, sub_am;
@@ -102,6 +119,13 @@ static unsigned put_str(uint8_t *p, const char *s)
     memcpy(p + 1, s, n);
     p[1 + n] = 0;
     return n + 2;
+}
+
+static unsigned put_rec(uint8_t *p)
+{
+    p[0] = 0;
+    p[1] = 0;
+    return 2;
 }
 
 static unsigned put_u16(uint8_t *p, uint16_t v)
@@ -141,12 +165,15 @@ static void tuner_publish(Tuner *t)
     uint8_t d[TEL_MAX];
     unsigned n = 0;
 
-    d[0] = t->waveband;
-    d[1] = t->sub_fm;
-    d[2] = t->sub_am;
-    tuner_set(t, AT_WAVEBAND, d, 3);
+    d[0] = 0;
+    d[1] = 0;
+    d[2] = t->waveband;
+    d[3] = t->sub_fm;
+    d[4] = t->sub_am;
+    tuner_set(t, AT_WAVEBAND, d, 5);
 
-    n = put_str(d, st ? st->ps : "");
+    n = put_rec(d);
+    n += put_str(d + n, st ? st->ps : "");
     d[n++] = t->waveband;
     n += put_u32(d + n, t->khz);
     d[n++] = st ? st->pty : 0;
@@ -237,6 +264,17 @@ static void tuner_seek_done(void *opaque)
     tuner_set8(t, AT_SEEK, 0);
 }
 
+static void tuner_scan(void *opaque)
+{
+    Tuner *t = opaque;
+
+    tuner_set8(t, AT_STATIONSTRIGGER, 1);
+    tuner_set8(t, DT_STATIONSTRIGGER, 1);
+    tuner_lists(t);
+    tuner_set8(t, AT_STATIONSTRIGGER, 0);
+    tuner_set8(t, DT_STATIONSTRIGGER, 0);
+}
+
 static void tuner_ack(Tuner *t, const MMI3GMostTel *m, const uint8_t *p,
                       unsigned n)
 {
@@ -257,6 +295,13 @@ static bool tuner_telegram(void *opaque, const MMI3GMostTel *m)
     const uint8_t *p = m->data;
     unsigned off = m->op == OP_STARTRESULTACK ? 2 : 0;
 
+    if (m->fkt == FKT_NOTIFICATION) {
+        if (m->op == OP_SET && !timer_pending(t->scan_timer)) {
+            timer_mod(t->scan_timer,
+                      qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + SCAN_MS);
+        }
+        return false;
+    }
     if (m->op != OP_SET && m->op != OP_SETGET &&
         m->op != OP_STARTRESULTACK) {
         return false;
@@ -264,14 +309,14 @@ static bool tuner_telegram(void *opaque, const MMI3GMostTel *m)
     p += off;
     switch (m->fkt) {
     case AT_WAVEBAND:
-        if (m->len < off + 3) {
+        if (m->len < off + 5 || p[0]) {
             return false;
         }
-        t->waveband = p[0];
-        t->sub_fm = p[1];
-        t->sub_am = p[2];
+        t->waveband = p[2];
+        t->sub_fm = p[3];
+        t->sub_am = p[4];
         tuner_tune(t, t->waveband == WAVEBAND_FM ? fm[t->cur].khz : 531);
-        tuner_ack(t, m, p, 3);
+        tuner_ack(t, m, p, 5);
         return true;
     case AT_SEEK:
         if (m->len < off + 1) {
@@ -294,9 +339,9 @@ static bool tuner_telegram(void *opaque, const MMI3GMostTel *m)
         for (unsigned i = 0; i < ARRAY_SIZE(fm); i++) {
             if (fm[i].pi == lduw_be_p(p)) {
                 t->cur = i;
-                tuner_tune(t, fm[i].khz);
                 tuner_set(t, AT_PI, p, 2);
                 tuner_ack(t, m, p, 2);
+                tuner_tune(t, fm[i].khz);
                 return true;
             }
         }
@@ -305,26 +350,32 @@ static bool tuner_telegram(void *opaque, const MMI3GMostTel *m)
         if (m->len < off + 4) {
             return false;
         }
-        tuner_tune(t, ldl_be_p(p));
         tuner_set(t, AT_FREQUENCY, p, 4);
         tuner_ack(t, m, p, 4);
+        tuner_tune(t, ldl_be_p(p));
+        return true;
+    case HD_SELECT:
+        if (m->len < off + 5) {
+            return false;
+        }
+        tuner_set(t, HD_SELECT, p, 5);
+        tuner_ack(t, m, p, 5);
+        tuner_tune(t, ldl_be_p(p));
         return true;
     case AT_STATIONSELECT:
         if (m->len < off + 6) {
             return false;
         }
-        tuner_tune(t, ldl_be_p(p + 2));
         tuner_ack(t, m, NULL, 0);
+        tuner_tune(t, ldl_be_p(p + 2));
         return true;
     case AT_STATIONSTRIGGER:
     case DT_STATIONSTRIGGER:
         if (m->len < off + 1) {
             return false;
         }
-        tuner_set8(t, m->fkt, p[0]);
         if (p[0]) {
-            tuner_lists(t);
-            tuner_set8(t, m->fkt, 0);
+            tuner_scan(t);
         }
         tuner_ack(t, m, p, 1);
         return true;
@@ -339,6 +390,7 @@ static void tuner_reset(void *opaque)
     unsigned n;
 
     timer_del(t->seek_timer);
+    timer_del(t->scan_timer);
     t->waveband = WAVEBAND_FM;
     t->sub_fm = 0;
     t->sub_am = SUB_MW;
@@ -355,6 +407,14 @@ static void tuner_reset(void *opaque)
     tuner_set8(t, PTY31_MESSAGE, 0);
     tuner_set8(t, PTY31_SWITCH, 0);
     tuner_set8(t, AT_REGIONCODE, 0);
+    n = put_rec(d);
+    d[n++] = 0;
+    for (unsigned i = 0; i < ARRAY_SIZE(bands); i++) {
+        n += put_u32(d + n, bands[i].max);
+        n += put_u32(d + n, bands[i].min);
+        n += put_u32(d + n, bands[i].step);
+    }
+    tuner_set(t, AT_REGIONCODEINFO, d, n);
     tuner_set(t, DT_TPSELECTION, d, put_u16(d, 0));
     tuner_set8(t, TMC_STATUS, 0);
     tuner_set8(t, HD_SWITCH, 0);
@@ -364,10 +424,11 @@ static void tuner_reset(void *opaque)
     d[0] = 0;
     d[1] = 0;
     tuner_set(t, AT_PRESETS_FREQ, d, 2);
-    tuner_set(t, HD_PROGRAMS, d, 2);
+    d[2] = 0;
+    tuner_set(t, HD_PROGRAMS, d, 3);
     tuner_set(t, TUNER_OCCUPIED, d, put_u16(d, 0));
 
-    n = 0;
+    n = put_rec(d);
     for (int i = 0; i < 11; i++) {
         if (i == 1) {
             n += put_u32(d + n, 0);
@@ -379,7 +440,8 @@ static void tuner_reset(void *opaque)
     }
     tuner_set(t, AT_HDINFO, d, n);
 
-    n = put_str(d, "");
+    n = put_rec(d);
+    n += put_str(d + n, "");
     d[n++] = WAVEBAND_FM;
     n += put_u32(d + n, 0);
     memset(d + n, 0, 6);
@@ -409,5 +471,6 @@ void mmi3g_tuner_new(MMI3GMostRing *r)
 
     t->ring = r;
     t->seek_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, tuner_seek_done, t);
+    t->scan_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, tuner_scan, t);
     mmi3g_most_ring_attach(r, "tuner", FB_AMFM, &tuner_hooks, t);
 }
