@@ -5777,6 +5777,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member `char *at(int k) { return (char *)this + k; }` of the first's type.
 - **A stack argument at an offset one word higher than the parameters explain** is an unused parameter before it:
   add a dummy `int` so the later stack offsets shift (MMI3GApplication `086d0374`).
+- **Setting a bit in a byte array (`add r4,r2; mov #1,r1; add #off,r2`)**: compute the mask as its own statement
+  after the bound test, `if (i > 6) return; int m = 1 << (bit & 7); flags[i] |= m;`. The index register then takes the
+  array address in place with `this` left in r4; `flags[i] |= 1 << (bit & 7)` or the mask computed before the test
+  copies `this` instead (MMI3GApplication `08849808`, `08854cf0`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
