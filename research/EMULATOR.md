@@ -211,8 +211,26 @@ real hardware and is the reference for what each step should print.
     NetworkMaster (0x02) 0xA00 Configuration OK, 0xD1E, 0xD20, 0xD23. Notification (0x001) Set is
     `[ctrl][device 0x0100][fkt]...` (1 SetAll, 2 SetFkt, 3 ClearAll, 4 ClearFkt) and gets a Status of each
     function; a Status the SH4 rejects (wrong length or out of range) makes it re-subscribe every 2 s for ~11 s.
-    Elements are 1 byte (u8/s8/bool/enum) or 2 big-endian; trailing extra bytes are accepted. Errors: 01 FBlock,
-    03 FktID, 04 OpType.
+    Errors: 01 FBlock, 03 FktID, 04 OpType.
+  - Receive path: the NAL hands each telegram to its LogDev's `processMOSTMessage` (0x8c6f7a4), which finds the
+    function object by FktID and calls its slot 4 (0x8c5d284); that always returns 1 and passes a Status (op 0xC)
+    to the object's vtable slot 25 (vt+100), the decoder of its class. The decoder validates every field of the
+    object's parameter list (+0x150: count at +0x154, data at +0x15c, 0x18-byte field objects), then rewinds the
+    stream (+20 position, +16 length) and reads them; a failure drops the Status silently, and the SH4 keeps
+    re-subscribing. Field objects: numeric class 0x93d87c8 with a type at +12 (u8 0x9a6ba18, s8 0x9a6ba08, u16
+    0x9a6b9f8, s16 0x9a6b9e8, u32 0x9a6b9d8, enums 1 byte with their own descriptors), strings 0x98015c4
+    (`[charset][chars][00]`), bit fields 0x98017f8 (ceil(n/8) bytes), byte streams 0x93d8564 (fixed length or
+    the rest). Big-endian throughout. The decoder classes:
+    - 0x8c5b1b0 plain: the fields from byte 0; trailing bytes are ignored. 0x8c5ba30: one value.
+    - 0x8c5c238 record: `[pos][x]` and then the fields. pos 0 is the whole record; pos n reads field n-1 only, so
+      a record sent without the prefix is read as a one-field update (a string's charset 01 is pos 1). The SH4's
+      Get of a record carries `00 00`.
+    - 0x8c61264 array: `[posX][posY]`, `00 00` the complete array of rows x cols fields (dims at +0x1a8/+0x1a9);
+      data may end at a row boundary.
+    - 0x8c5e6d8 keyed array (0xF1D): `[posX u16][posY]`, then `[key u16][record]` entries; `00 00 00` is empty.
+    - A gdb breakpoint on the decoder's per-field loop (record 0x8c5c2d2, plain 0x8c5b1ec, array 0x8c61346) that
+      logs the stream position gives a function's exact layout; the field objects themselves are mostly outside
+      the UTLB and unreadable from gdb.
   - Amplifier 0x22: 0xCFD FBlockType selects the amp type (0x22 1, 0x23 2, 0x30 3, 0x31 4, 0x32 0, 0x33 6,
     0x34 5; SinkName order DSP_High, RU_BASIC, RU_STD, BO_D3, B8_LEAR, BO_Q7, BO_Q5) and the model reports 0x23 for
     the car's variant 2; 0xD19 SoundRangeSetup Get `[0000]` is `[pos u16][volume def/min/max
@@ -223,32 +241,43 @@ real hardware and is the reference for what each step should print.
     host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
     (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
     0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
-    driving and VIN, 0xC12 (24 bytes), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. Lengths are what
-    the SH4 accepts; the values are neutral guesses (no car MOST log yet).
+    driving and VIN, 0xC12 (15 fields), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. 0xD8's functions
+    are records whose first field is a 5-byte stream (4 for 0x425 and 0x42C), then u8, u16 and enum fields: 0x41B
+    27 bytes, 0x41D 15, 0x425 13, 0x42A 38, 0x42C 20, 0x42F 17, 0x443 15 after the prefix; 0x43B is plain,
+    `[stream][Setup u8]`. The model sends them as zeros; the other values are neutral guesses (no car MOST log
+    yet). Kombi 0x480-0x484 feed
+    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe (6 fields), 0x481-0x483, 0x484
+    EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking (OPS) popup, 2 the rear view
+    camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
+    (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
+    shows nothing.
   - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
     `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
     DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
     holds 8 FM stations with PS, PI, PTY, TP and radiotext. ATSeek runs for 1.5 s and moves to the next station
-    up (odd mode) or down; ATPI, ATFrequency and 0xC01 StationSelect tune. The stations triggers publish ATStations
-    0xC10 and DTStations_Freq 0xC17. Waveband, StationInfo, Radiotext, TPStatus and ATLastSituation follow each
-    tune. Status layouts are from MMI3GApplication's function classes (parameter lists at +0x150, ranges set
-    in the static init 0x84f437c): u8/u16/u32 big-endian, strings `[charset 01][chars][00]`, bool fields
-    ceil(n/8) bytes. Arrays are `[posX][posY]` followed by records `[01][fields]`, `[00 00]` being the whole
-    array; ATStations holds at most 10 records.
+    up (odd mode) or down; ATPI, ATFrequency, 0xC01 StationSelect and 0xCA2 (the HD-mode select `[kHz u32]
+    [program]`, which the list uses once the HMI has set HD mode 0xCA1) tune. Requests are answered before the
+    new StationInfo: the HMI ignores station updates while its select is pending (`AMFMTuner.selectStatus` 1,
+    cleared by the request's answer). Waveband, StationInfo, Radiotext, TPStatus and ATLastSituation follow each
+    tune. Records carry the `00 00` prefix (0x200, 0x201, 0xC06, 0xC31, 0xF0C); 0xF1D is an empty keyed array.
     - ATWaveband 0x200 `[waveband 1 FM, 2 AM, 4][sub FM][sub AM 1 LW, 3 SW, 5 MW]`.
     - ATStationInfo 0x201 `[ps][waveband][kHz u32][pty][pi u16][flags][quality]`.
-    - ATStations `[ps][waveband][kHz][pi]`; DTStations_Freq adds pty, flags and a byte.
+    - ATStations 0xC10 (63 rows x 5) `[byte 01][ps][waveband][kHz][pi]` per row; DTStations_Freq 0xC17 (63 x 8)
+      adds pty, flags and a byte.
     - ATLastSituation 0xC50 has 4 u32. The HD Radio functions 0xF0C-0xF22 and 0xC31 are zero records of the
       sizes the classes parse.
-    - ATRegionCodeInfo 0xC06 is `[region 0-11]` followed by 12 u32 (max, min, step for band 2, band 3, band 1,
-      FM), each divided by a devctrl field, with units "KHz". The model answers it with Error 03, as a missing
-      function. A Status made the devctrl stop its notification sequence after the HD group.
+    - ATRegionCodeInfo 0xC06 is `[region]` and 12 u32 kHz (the devctrl divides by devctrl+0x110, 1): max, min,
+      step for MW, LW, SW and FM, stored as the devctrl's band table indexed by DSI waveband - 1 (FM, SW, MW,
+      LW); region 1 gets special MW handling. The model sends Europe (region 0, MW 531-1602/9, LW 153-279/3, SW
+      5900-6200/5, FM 87500-108000/100).
     - CGAMFMTunerDevCtrl (0x8349e64 dispatches statuses by FktID) reports ready when 25 flags at devctrl+0x988
-      are set (0x83472c8; config presets them in 0x83456fc). It also needs six init steps at +0xa14 (0x8347910).
-      A gdb breakpoint on 0x83472c8 shows all flags set except 8 (ATStationInfo) and 0xc (ATWaveband). Their
-      statuses, and 0xF1D's, never reach the dispatcher. The SH4 re-sends their notification every 2 s, and
-      "AMFMTuner ready" never comes. The radio screen opens as "Radio MW" with an empty list. Status 0x204 `[00]`
-      and 0x452 `[01]` pass the same path.
+      are set (0x83472c8; config presets them in 0x83456fc); 8 is ATStationInfo, 0xc ATWaveband. It also needs
+      six init steps at +0xa14 (0x8347910).
+    - Station list: the devctrl ignores ATStations/DTStations statuses while it starts up (devctrl+0x70 = 3, in
+      0x8347378) and forwards the list to DSI (`deviceStationListFM` 0x835793c, `updateStationListFM` 0x8360c2c,
+      which takes ATStations unless +0x14c) when DTStationsTrigger 0xCCC goes from running (1) to stopped (0)
+      (0x8347454). The model runs such a background scan 5 s after the first Notification Set, and again when
+      the SH4 sets a trigger. An empty list makes the HMI show only the active station.
   - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
     traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
@@ -536,11 +565,7 @@ stopping and survives reads that fault in other address spaces.
 - From about 105 s of guest time the console shell stops running commands. It still echoes input and guest time
   advances (204 s at 470 s of host time), but sloginfo and pidin print nothing, so the late processes and the
   full slog cannot be checked over the console. The same happens without the tuner node.
-- Around 200 s of guest time the HMI shows the "Parking system" screen ("Look! Safe to move?") without reverse
-  gear. The cause is not known; the gateway's D8 values (0x41B-0x443, all ones) are guesses.
-- AMFMTuner never reports ready because the ATWaveband, ATStationInfo and 0xF1D statuses are dropped in the HB
-  function layer (see the tuner entry). The HMI then shows Radio MW with an empty list. ATRegionCodeInfo is
-  answered as missing.
+- The CAR menu opens with no entries (title "Car" only), and pushing or turning the knob changes nothing.
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
