@@ -28,11 +28,17 @@ real hardware and is the reference for what each step should print.
   present and `checkEfs.txt` not writable). In normal operation the flash stays read-only, and production has
   already left `EarlyPersistencyFiles` and `NormalPersistencyFiles` there, which MMI3GApplication's
   `readOnlyReady()` waits for. The factory image predates that, so `emu/mkhdd.py`'s first boot (it also formats the
-  HDD) writes the flash: `mount -u`, the stock `/usr/bin/adb_prep.sh`, `mount -ur`. `emu/run.sh` reruns it whenever
+  HDD) writes the flash: `mount -u` before the format, the stock `/usr/bin/adb_prep.sh`, and `mount -ur` once
+  PSSBSSProcess has created `/addr_ul/oadb_simuCS.dbf` and been stopped. `/addr_ul` is lnAll's link to
+  `/HBpersistence`; the car has that database from production, and without it DataService fails, `SAM_Run` with
+  it (`--> ERROR running SAM.` on the console) and PSSBSSProcess exits. `emu/run.sh` reruns it whenever
   it rebuilds the flash. The efs partitions use 256 KB units. efs-persist is the factory image the
   update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
   `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
-  from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks.
+  from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks, plus the update's
+  `sss/general` (metainfo `[sss\general\0\default\Dir]`, installed to `/HBpersistence/sss/general`, which
+  `/mnt/sss/general` links to): `pss.cfg`, SSSProcess's `default.cfg` and the speech data. mkflash takes such trees
+  as `<partition>/<path>=<dir>`; `fw/sss/general` comes from `nix/toolchains.nix`.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
@@ -421,6 +427,17 @@ real hardware and is the reference for what each step should print.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
+- Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
+  (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
+  key 0x0001 or `/HBpersistence/bdaddr.txt`), a warm reset answered only by a Command Status with opcode 0, then
+  1843200 baud. The NAD (Siemens AC75 on `/dev/sysregs/NadEnable`) is absent on the car as well: NetAccessService
+  logs `NAD Status still ON after 2 resets ... NOT AVAILABLE` on both. `emu/btphone.py` plays the module and one
+  phone: `-s SOCK` connects to `-chardev socket,id=serfpga1,path=SOCK,server=on,wait=off`, `-c CTL` takes
+  commands (`btphone.py -c CTL state|visible on|pair|connect|disconnect|ring NUMBER [NAME]|dial NUMBER|answer|
+  hangup|signal N|battery N|operator NAME|roam on`), `-v` logs every packet. The phone has SDP (HFP AG 1.5,
+  PBAP PSE), RFCOMM, the HFP AT set PSS uses (BRSF, CIND, CMER, CLCC, CPBS/CPBR, COPS, CSQ, CBC, ...), and
+  PBAP over OBEX for the phonebook and call lists. PSSBSSProcess opens the module only when MMI3GApplication
+  calls `BSS_GAP_Open` (see Open work), so none of the phone side has run against the guest yet.
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
@@ -482,6 +499,9 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   handler: it runs `ocbp @spc` and `@spc+4` to load the TLB, sets SR.RB and then reads the instructions, where a
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
+- Page-crossing loads (SH4A `movua.l`) wrap at 32 bits. sh4 declared `cpu_pointer_wrap_notreached`, so a
+  `movua.l` across a page boundary aborted QEMU (`cpu_pointer_wrap_notreached: code should not be reached`) about
+  60 s into a boot when a CD image held a larger binary.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
 - ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays). QEMU kept
   the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
@@ -556,6 +576,13 @@ with `target remote`). Every process loads at 0x08040000, but only MMI3GApplicat
 0x08400000. A gdb Python `Breakpoint` whose `stop()` logs registers and returns False traces without
 stopping and survives reads that fault in other address spaces.
 
+The flash is `snapshot=on` in a test run and the overlay survives the monitor's `system_reset`, so a guest-side
+change for diagnosis (`mount -u`, `cp`, `mount -ur`) applies to the next boot without touching `flash.bin`.
+PSSBSSProcess traces its GCF traffic with `pss_mon.cfg` (MonitoringEnable 1, `/tmp/psslog_NN.log`) copied over
+`/mnt/efs-extended/sss/general/pss.cfg`; the IFS unlinks the binary once it has started, so it cannot be rerun
+by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI logs a category to slog when
+`lsd.sh`'s `-DSLOG` lists it (`App.Phone.Main=6`, `App.Bluetooth.Main=6`, `App.Bluetooth.DSI=6`).
+
 ## Open work
 
 - Of the 55 processes the car's slog starts, all but 8 start in a 60 s boot, at the car's times. GPIOSet,
@@ -601,5 +628,10 @@ stopping and survives reads that fault in other address spaces.
 - Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
   boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
-  lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
-  controller.
+  lighting, fog, texgen, PVIDEO for video).
+- Bluetooth: MMI3GApplication never calls `BSS_GAP_Open` (the car does 0.3 s after its `Bluetooth` client's
+  `Alive_SetEvent`), so the module stays closed and the Telephone screen shows "Please wait...". Its
+  CBluetoothPresCtrl starts `mTimerBluetoothState` (10 s) on the first TelPower update and, with no
+  `SG_ATTR_BLUETOOTH_STATUS` from CGBluetoothDevCtrl by then, sets BT_NOT_FUNCTIONAL: Java's
+  `BluetoothDefaultListener#updateBTState` gets state 2 at 33 s, before PSSBSSProcess (35 s) is up. What gives the
+  device control its status on the car is open; PSS's own trace up to that point matches the car's.
