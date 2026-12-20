@@ -2214,3 +2214,24 @@ void SCarSignalOwner::onSignalReceived(const SCarSignalMsg &msg)
         break;
     }
 }
+
+extern const CHBTraceInfo traceSideViewRouter __asm__("d_09cfecf4");
+extern const char sSideViewUnknown[] __asm__("s_09678b48");
+void onSideView443(SLightRouter2 *self, int arg, int data) __asm__("FUN_0886c3d8");
+void routeSideView(SLightRouter2 *self, const SChimeMsg &msg, int data) __asm__("FUN_0886c62c");
+
+void routeSideView(SLightRouter2 *self, const SChimeMsg &msg, int data)
+{
+    CHBTrace trace(&traceSideViewRouter);
+    if (self->ready == 1) {
+        const SChimeBody &b = msg.body;
+        switch (msg.body.id) {
+        case 0x443:
+            onSideView443(self, b.arg, data);
+            break;
+        default:
+            trace.warning(sSideViewUnknown, msg.body.id);
+            break;
+        }
+    }
+}

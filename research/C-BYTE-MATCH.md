@@ -6815,3 +6815,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   gives `extu.b`.
 - **A `switch` default that reloads the switched field**: when the default's trace reloads `e->id` (in a delay slot)
   where ours reuses the switch register, read it there through an inline `const unsigned &id() const` accessor.
+- **Named locals before varargs `trace.info`/`trace.debug` calls**: computing call arguments into named locals before
+  a varargs trace (`int a = f(p + 0x1d0); ... trace.debug(fmt, a, b, c, d, e);`) evaluates them left-to-right ahead of
+  `add #-N,r15` and occupies the remaining callee-saved registers across the block, which can force GCC's global
+  allocator to spill a longer-lived pointer (`cfg`) and split a hoisted callee-address live range (`propValue`) instead
+  of keeping the callee address in one callee-saved register for the whole function (MMI3GApplication
+  `CCarParkingSystemCDEFHandler::processStatusEinParkHilfeConfig` `0886d7b8`).
+- **`const T &` vs `const T *` message parameter on a single-case `switch` with a sub-object reference**: when
+  `const Body &b = msg->body; switch (msg->body.id)` mutates `msg` in place (`add #26,r8`) after copying `mov r8,r2`
+  into the branch delay slot, passing `const Msg &msg` keeps `msg` live across the `id` load (`mov r8,r1; add #26,r1;
+  mov.w @r1,r1; mov r8,r2; extu.w r1,r6; ... bf.s; add #20,r2`) (MMI3GApplication `0886c62c`).
