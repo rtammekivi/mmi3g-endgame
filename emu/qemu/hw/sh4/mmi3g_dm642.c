@@ -245,7 +245,7 @@ static bool dm642_command(MMI3GDM642 *s, unsigned prio, uint8_t *m)
         stl_le_p(m + MSG_DATA, DSP_API_REV);
         break;
     case CMD_WATCH_START:
-        s->alive_ns = MAX(ldl_le_p(m + MSG_DATA), 4) * SCALE_MS / 4;
+        s->alive_ns = (int64_t)MAX(ldl_le_p(m + MSG_DATA), 4) * SCALE_MS / 4;
         dsp_wr(s, STATUS_BLOCK + STATUS_WATCHED, 1);
         dm642_alive(s);
         break;
