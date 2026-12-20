@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ifs=${1:-out/build/fw/card/MU9308/ifs-root/41/default/ifs-root.ifs}
-[ -f "$ifs" ] || ifs=fw/MU9308/ifs-root/41/default/ifs-root.ifs
-flash=out/emu/flash.bin
-if [ ! -f "$flash" ]; then
+fwdir=${FW:-out/build/fw/card}
+[ -f "$fwdir/metainfo2.txt" ] || fwdir=fw
+ifs=${1:-$fwdir/MU9308/ifs-root/41/default/ifs-root.ifs}
+if [ "$fwdir" = fw ]; then flash=out/emu/flash.bin; else flash=out/emu/flash-card.bin; fi
+if [ ! -f "$flash" ] || [ "$fwdir/MU9308/efs-system/41/default/efs-system.efs" -nt "$flash" ]; then
   mkdir -p out/emu
-  rm -f out/emu/hdd.img
-  nix develop -c python3 emu/mkflash.py fw/metainfo2.txt fw/MU9308 "$flash" efs-persist=fw/efs-persist.efs \
-    efs-extended/sss/general=fw/sss/general
+  [ -f "$flash" ] || rm -f out/emu/hdd.img
+  nix develop -c python3 emu/mkflash.py "$fwdir/metainfo2.txt" "$fwdir/MU9308" "$flash" \
+    efs-persist=fw/efs-persist.efs efs-extended/sss/general=fw/sss/general
 fi
 hdd=out/emu/hdd.img
 qemu=$(nix build --no-link --print-out-paths .#qemu-mmi3g)/bin/qemu-system-sh4

@@ -1,10 +1,13 @@
 # Emulator
 
 `emu/` is a QEMU machine for the 3G High (`-M mmi3g`): the SH7785 with its on-chip devices, and in time the board's
-chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh [ifs]` boots an
-IFS (default: the built card's `ifs-root.ifs`, else the stock one) with the console on SCIF1 at stdio; Ctrl-A x quits.
-The NOR flash is `out/emu/flash.bin`, which `emu/mkflash.py` builds from the stock partitions on first run; it keeps
-what the firmware writes to it, so delete it for a fresh unit.
+chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh [ifs]` boots the
+built card (`out/build/fw/card`, `FW=` another firmware directory; the stock `fw/` when no card is built) with the
+console on SCIF1 at stdio; Ctrl-A x quits. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
+which `emu/mkflash.py` builds from the firmware's partitions on first run and again when the card's efs-system is
+newer, so `make fw` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
+writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
+`/mnt/efs-system/bin` as on the car.
 The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with `emu/qemu/mmi3g.patch` and the files under `emu/qemu/`.
 
 It boots to the boot script's `fesh -i` shell, and srv-starter brings up pci-sh7785, devf-generic with the efs
