@@ -2586,16 +2586,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware, ours swaps the two slots. Declaration order (separate, combined, at function top), written-out
   switches, a struct pair and an inline helper with an `int &` out parameter were ruled out (the last two change the
   whole frame).
-- Parked: `0886d7b8` CCarParkingSystemCDEFHandler::processStatusEinParkHilfeConfig (trace d_09cfed54; on error 0:
-  received@36 = 1, cfg = sink@16 + 108; door = 091f385e(@24), light = 091e4728(@28); info s_09679554 line 0x193
-  with propByte(light+0x1c0), propValue(door+0x1e4), @52; the syncDoorLight (0886e1a0) block with the d_09a3bb58
-  test and s_09679644 else-trace at line 0x19e/0x1a8; debug s_096796b8 under isEnabled(64) with +0x1d0, +0x1e4,
-  +0x1a8, +0x1bc, +0x1f8; cfg words 5, 4, 2, 0, 1 = (value ? 2 : 0), word 3 = 2 if 08870198(@56) else +0x1f8;
-  clear @48 if cfg[2] != 2; 0915d290(sink, 0xc0000000); unless 0886ccb8(self) or !@32: mode by switch
-  propByte(091f384a(@24)+0x208) cases 1-3, mode 3 calls 0886cd78 then 0886cac8(.., 2) and 08c5ae20, sink vt slot 5
-  (&mode) and slot 10 (propValue +0x220), info s_09679740 mode). The logic matches; ours CSEs the propValue address
-  into r12 for the whole function and spills `other`, where the firmware reloads it from the pool up to the `other`
-  join, then holds it in r11 and later r8, and spills cfg to `@(8,r14)` instead. Late cfg, early returns were tried.
 - Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
   `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
   econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))
