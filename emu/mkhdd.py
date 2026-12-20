@@ -6,6 +6,8 @@ import subprocess
 import sys
 import time
 
+from mkflash import ADJ, BIOS
+
 SECTOR = 512
 GIB = (1 << 30) // SECTOR
 DISK = 40 * GIB
@@ -62,6 +64,12 @@ def wait(proc, out, needle, timeout):
             out[0] += data
 
 
+def bdaddr(flash):
+    with open(flash, "rb") as f:
+        f.seek(BIOS + ADJ + 24)
+        return f.read(6).hex()
+
+
 def format_partitions(qemu, ifs, flash, path):
     cmd = [qemu, "-M", "mmi3g", "-kernel", ifs,
            "-drive", f"if=pflash,format=raw,file={flash}",
@@ -74,7 +82,8 @@ def format_partitions(qemu, ifs, flash, path):
         script = ["waitfor /mnt/efs-persist 60", "mount -u /mnt/efs-persist", "waitfor /dev/hd0t187.2 60"]
         script += [f"mkqnx6fs -q /dev/{d}" for d in DEVICES]
         script += ["/usr/bin/adb_prep.sh", "waitfor /mnt/efs-persist/oadb_simuCS.dbf 300", "sleep 5",
-                   "slay -f PSSBSSProcess", "sleep 5", "mount -ur /mnt/efs-persist"]
+                   "slay -f PSSBSSProcess", f"echo {bdaddr(flash)} > /mnt/efs-persist/bdaddr.txt", "sleep 5",
+                   "mount -ur /mnt/efs-persist"]
         script += ["echo mkhdd-done"]
         proc.stdin.write(("\n".join(script) + "\n").encode())
         proc.stdin.flush()

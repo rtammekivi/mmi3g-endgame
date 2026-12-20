@@ -31,7 +31,8 @@ real hardware and is the reference for what each step should print.
   HDD) writes the flash: `mount -u` before the format, the stock `/usr/bin/adb_prep.sh`, and `mount -ur` once
   PSSBSSProcess has created `/addr_ul/oadb_simuCS.dbf` and been stopped. `/addr_ul` is lnAll's link to
   `/HBpersistence`; the car has that database from production, and without it DataService fails, `SAM_Run` with
-  it (`--> ERROR running SAM.` on the console) and PSSBSSProcess exits. `emu/run.sh` reruns it whenever
+  it (`--> ERROR running SAM.` on the console) and PSSBSSProcess exits. The same boot writes
+  `/HBpersistence/bdaddr.txt` from the adjust data (below), as production does. `emu/run.sh` reruns it whenever
   it rebuilds the flash. The efs partitions use 256 KB units. efs-persist is the factory image the
   update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
   `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
@@ -39,6 +40,16 @@ real hardware and is the reference for what each step should print.
   `sss/general` (metainfo `[sss\general\0\default\Dir]`, installed to `/HBpersistence/sss/general`, which
   `/mnt/sss/general` links to): `pss.cfg`, SSSProcess's `default.cfg` and the speech data. mkflash takes such trees
   as `<partition>/<path>=<dir>`; `fw/sss/general` comes from `nix/toolchains.nix`.
+- Adjust data: production writes a `BIOSCTRL` block with the unit's adjust data (BT and WLAN addresses, gracenote
+  key) that the update package lacks. dev-adjmanager looks for it from the last 256 KB sector down (sector 0 never),
+  at sector +0 or +0x10. Header, big-endian: block size at +8, adjust area offset at +0x14 and end at +0x28, a CRC
+  over [0, 0x18) and [0x28, size - 4) in the last word. The area chains 12-byte headers {flags (bit 0 valid, bit 1
+  clear, bit 24 unread), length, next (0xffffffff ends)}, each followed by a payload whose first word is the CRC of
+  the rest. The CRC is MSB-first with polynomial 0x04c11db7, seeded with the inverted first word and inverted at
+  the end. `GetFile` (devctl 0xc08c0501) writes the payload to `/tmp/adjustData` for COnOffPresCtrl: version at
+  +8, BT address at +12, WLAN address at +18. `emu/mkflash.py` puts the block at 0x7f00000, above efs-persist,
+  with `bdaddr=` (00:1C:D7:3A:00:01 by default); without it dev-adjmanager logs `DevAdj_GetFile: no valid adj data
+  found`, which the car's slog never shows.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
@@ -576,7 +587,15 @@ real hardware and is the reference for what each step should print.
   hangup|signal N|battery N|operator NAME|roam on`), `-v` logs every packet. The phone has SDP (HFP AG 1.5,
   PBAP PSE), RFCOMM, the HFP AT set PSS uses (BRSF, CIND, CMER, CLCC, CPBS/CPBR, COPS, CSQ, CBC, ...), and
   PBAP over OBEX for the phonebook and call lists. PSSBSSProcess opens the module only when MMI3GApplication
-  calls `BSS_GAP_Open` (see Open work), so none of the phone side has run against the guest yet.
+  calls `BSS_GAP_Open`.
+- Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
+  next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
+  PSS reports the subsystem ready and OnOff has passed it the BT address from the adjust data. Without the
+  address the client times out (reason 9), CGBluetoothDevCtrl reports no status and CBluetoothPresCtrl stays at
+  BT_NOT_FUNCTIONAL ("Please wait..." on the Telephone screen). `setBluetoothAddress` compares the address with
+  `/HBpersistence/bdaddr.txt` (12 lowercase hex digits and a newline) and rewrites the file when they differ;
+  on the read-only flash that write fails, the FBlock clears its address and answers the client's
+  BluetoothEnable (0xc01) with error 0x20, so `BSS_GAP_Open` never follows.
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
@@ -782,9 +801,6 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- Bluetooth: MMI3GApplication never calls `BSS_GAP_Open` (the car does 0.3 s after its `Bluetooth` client's
-  `Alive_SetEvent`), so the module stays closed and the Telephone screen shows "Please wait...". Its
-  CBluetoothPresCtrl starts `mTimerBluetoothState` (10 s) on the first TelPower update and, with no
-  `SG_ATTR_BLUETOOTH_STATUS` from CGBluetoothDevCtrl by then, sets BT_NOT_FUNCTIONAL: Java's
-  `BluetoothDefaultListener#updateBTState` gets state 2 at 33 s, before PSSBSSProcess (35 s) is up. What gives the
-  device control its status on the car is open; PSS's own trace up to that point matches the car's.
+- Bluetooth: with the adjust data and `bdaddr.txt` in place, MMI3GApplication calls `BSS_GAP_Open`, PSSBSSProcess
+  sets up the module (BD address, local name "Audi MMI", inquiry and page scan) and CGBluetoothDevCtrl reports BT
+  on, but the Telephone screen still shows "Please wait...". What it waits for is open.

@@ -3,9 +3,42 @@ import configparser
 import os
 import subprocess
 import sys
+import struct
 import tempfile
 
 SIZE = 128 << 20
+BIOS = 0x7F00000
+BIOS_SIZE = 0x40000
+ADJ = 0x1000
+BDADDR = "00:1C:D7:3A:00:01"
+
+
+def bios_crc(data):
+    table = []
+    for i in range(256):
+        v = i << 24
+        for _ in range(8):
+            v = ((v << 1) ^ 0x04C11DB7 if v & 0x80000000 else v << 1) & 0xFFFFFFFF
+        table.append(v)
+    crc = ~struct.unpack(">I", data[:4])[0] & 0xFFFFFFFF
+    for b in data[4:]:
+        crc = (((crc << 8) | b) & 0xFFFFFFFF) ^ table[crc >> 24]
+    return ~crc & 0xFFFFFFFF
+
+
+def bios_block(bdaddr):
+    data = bytearray(64)
+    data[8] = 1
+    data[12:18] = bytes.fromhex(bdaddr.replace(":", ""))
+    struct.pack_into(">I", data, 0, bios_crc(data[4:]))
+    adj = struct.pack(">III", 1, len(data), 0xFFFFFFFF) + data
+    hdr = bytearray(0x34)
+    hdr[:8] = b"BIOSCTRL"
+    struct.pack_into(">III", hdr, 8, len(hdr), 0, 0)
+    struct.pack_into(">I", hdr, 0x14, ADJ)
+    struct.pack_into(">I", hdr, 0x28, BIOS_SIZE)
+    struct.pack_into(">I", hdr, 0x30, bios_crc(hdr[:0x18] + hdr[0x28:0x30]))
+    return hdr, adj
 
 
 def empty_efs(name, size, trees):
@@ -23,9 +56,11 @@ def empty_efs(name, size, trees):
 def main():
     if len(sys.argv) < 4:
         sys.exit("usage: mkflash.py <metainfo2.txt> <image dir> <flash.bin> [<partition>=<image> ...] "
-                 "[<partition>/<path>=<dir> ...]")
+                 "[<partition>/<path>=<dir> ...] [bdaddr=XX:XX:XX:XX:XX:XX]")
     meta, root, out = sys.argv[1:4]
     args = [a.split("=", 1) for a in sys.argv[4:]]
+    bdaddr = dict(args).pop("bdaddr", BDADDR)
+    args = [a for a in args if a[0] != "bdaddr"]
     images = {k: v for k, v in args if "/" not in k}
     trees = [(k.split("/", 1), v) for k, v in args if "/" in k]
     cfg = configparser.ConfigParser(interpolation=None, strict=False)
@@ -54,8 +89,13 @@ def main():
             continue
         flash[start:start + len(data)] = data
         print(f"{name:13} {start:#010x} {src} {len(data)}")
+    hdr, adj = bios_block(bdaddr)
+    flash[BIOS:BIOS + len(hdr)] = hdr
+    flash[BIOS + ADJ:BIOS + ADJ + len(adj)] = adj
+    print(f"{'adjust data':13} {BIOS:#010x} bdaddr {bdaddr}")
     with open(out, "wb") as f:
         f.write(flash)
 
 
-main()
+if __name__ == "__main__":
+    main()
