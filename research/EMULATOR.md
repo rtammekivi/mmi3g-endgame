@@ -528,8 +528,23 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   modelled.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
   the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
-- The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
-  ring; the HMI's Media source with a USB stick (the HMI never asked the MME to sync one in these boots).
+- The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
+  inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
+  the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is
+  changed after SPHMedia started. MMI3GApplication's medialist (`CPMedialist`, loader state and pickup information
+  from `/srv/hbdrv0`, the MME's mediastores) logs only to its trace. libmldr reads the drive's temperature and its
+  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick (the HMI
+  never asked the MME to sync one in these boots).
+- The DM642's codec, clock and ring model has not seen a stream yet (no playback reached io-media); MP3 is timed
+  from its frame headers but not decoded, and only PCM reaches `mmi3g_dm642_set_pcm_sink`. Audio CDs need CD-DA in
+  QEMU's ATAPI (an audio TOC and READ CD of audio sectors), which it lacks.
+- The DV-04 is a slot-in drive. The eject key works (ejecthandler reads `getLoaderStatus: DISC_LOADED`, libmldr
+  sends START STOP UNIT with LoEj, QEMU opens its tray, vdev-medialaunch reports EJECTED), but QEMU's open tray
+  reads as no medium, where the car's drive keeps the disc in the slot: libmldr's poll has a path for sense
+  2/3E/00 that marks the disc in the slot after 15 s, and ejecthandler starts a 15 s retract timer that never
+  loads it back. `change ide0-cd0 <iso>` on the monitor inserts a disc.
+- An SD card swapped on the monitor (`eject -f sd0`, `change sd0 ...`) is seen (MediaLauncher REM_SDC/ADD_SDC),
+  but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
   boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
