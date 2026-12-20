@@ -17,6 +17,57 @@ NullPointerException: no persistence yet).
 A serial log from the car (`out/a2dp/serial-card1096-*.log` in the main checkout, not in git) shows the same boot on
 real hardware and is the reference for what each step should print.
 
+## Testing the card locally
+
+`make fw` builds the card into `out/build/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
+run `out/emu/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
+QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
+
+    mkdir -p out/emu/wav
+    PHONE=18d1:4ee7 emu/run.sh '' -monitor unix:/tmp/mon.sock,server,nowait \
+      -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off \
+      -chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off \
+      -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav [-global mmi3g-fpga.audio-in=MIC.raw]
+    python3 emu/btphone.py -s /tmp/bt.sock -c /tmp/btctl.sock --keys out/emu/btkeys.txt \
+      --pcm /tmp/btpcm.sock --wav-dir out/emu/wav [--voice downlink.wav]
+
+- The console is the shell (`cat /tmp/aad.log`, `cat /tmp/adblink.log`, `sloginfo`; no pipes). The HMI is up
+  about 3 minutes into a boot; the Telephone screen shows the Bluetooth state some 45 s later.
+- Keys and screendumps: `emu/ioc-key.py -s /tmp/ioc.sock -m /tmp/mon.sock tel wait:3 shot:/tmp/tel.png`
+  (`keys` lists the names; `sk-se` and `sk-sw` are the lower soft keys, Answer and End call in a call). Waits
+  are guest seconds; a key pressed while a popup still fades in is lost.
+- Pairing: `btphone.py -c /tmp/btctl.sock visible on`, `pin 0000`, `pair`; on "PIN entry required. Connect?"
+  push Yes, type 0000 (`push` four times), `turn:-1` to OK, `push`. The flash keeps the pairing (run.sh does not
+  snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
+- Calls: `ring NUMBER`, then `sk-se` answers; `dial NUMBER` and `answer` for an outgoing one; `sk-sw` or
+  `hangup` ends it.
+- Audio lands in `out/emu/wav`: `amp-sinkN-NNN.wav` is what amplifier sink N outputs (1 radio, 2 phone, ringtone
+  and other announcements), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
+  `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
+  `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
+  WAV, otherwise the phone sends a 1 kHz sine.
+- QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
+- Without `ICOUNT=` the guest runs at about half real time under `-icount shift=2,sleep=on`; `ICOUNT=` (empty)
+  drops it for real time.
+
+A phone on USB (Android Auto, adblink): `PHONE=vid:pid` (from `lsusb`) or `PHONE=<bus>-<port>` attaches the host
+device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). The phone must be
+plugged in before `run.sh` starts, and QEMU needs write access to its `/dev/bus/usb` node. On NixOS, in the host
+configuration (04e8 stands for the phone's own vendor ID; 18d1 covers Google phones and every phone in accessory
+mode):
+
+    services.udev.extraRules = ''
+      SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0660", GROUP="users"
+      SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0660", GROUP="users"
+    '';
+
+Then: unlock the phone, USB debugging on (adblink's route), `adb kill-server` on the host (an adb server or
+gvfs-mtp holding the phone blocks QEMU's claim), boot with `PHONE=`, and on the console `cat /tmp/adblink.log`
+and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay" with the flashed daemons:
+adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
+`aad.log`, the session and the projection on the screen. Untested with a phone so far.
+
 ## The board
 
 - RAM: 512 MB of DDR at 0x40000000; 0x48000000-0x4fffffff also shows at 0x08000000, where the IFS loads. The IPL
@@ -78,6 +129,13 @@ real hardware and is the reference for what each step should print.
   media store go. The MME does not scan the store by itself (`last_sync` 0, no `library` rows); the HMI asks for
   that. From the shell, `/mnt/efs-system/bin/mmecli` and `resync_mediastore <msid> 7` fill `library` with the
   files and their ID3 titles (`qdbc -d mme "select fid,msid,title,filename from library"`).
+- Host USB devices: `.#qemu-mmi3g` is built with libusb (`usb-host`). `PHONE=vid:pid` or `PHONE=<bus>-<port>` (the
+  sysfs name, `1-11`) makes `emu/run.sh` attach `-device usb-host,id=phone,bus=usb-bus.0,hostbus=B,hostport=P`:
+  by host port, so the device stays attached when it re-enumerates with other IDs (a phone switched to AOA comes
+  back as `18d1:2d0x`). A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
+  and adblink logged `usb insert devno 1 gen 0 058f:9540 class b/0/0 if 0`; `info usb` on the monitor lists it
+  as `ID: phone`. The user running QEMU needs write access to `/dev/bus/usb/B/D` (udev rule in "Testing the card
+  locally"), and nothing on the host may hold the device (an adb server, gvfs-mtp).
 - The AMI (Audi music interface, the glovebox socket) is not USB for an iPod: `io-fs-media -d
   ipod,transport=ser:dev=serfpga3:noreadloop,playback` speaks Apple iAP over FPGA UART 3 (57600 baud). The firmware
   has no authentication coprocessor module, so the driver never authenticates and uses no digital audio (lingo
@@ -294,6 +352,12 @@ real hardware and is the reference for what each step should print.
     0xFB). The tuner model (`mmi3g_tuner.c`) allocates through `mmi3g_most_sync_ext_alloc` and delivers 20 ms of
     PCM per tick: `<audio-dir>/tuner-<kHz>.wav` (16-bit PCM, looped) when present, otherwise a sine of
     200 + 10 * (kHz / step % 200) Hz (88.3 MHz: 1030 Hz, 89.3 MHz: 1130 Hz), silent while a seek runs.
+    A phone call allocates the amplifier's own source 1 the same way (Allocate 0x101 `[1]` to FBlock 0x22, the
+    echo reference that SSSProcess reads as capture voice 1) right after the ringtone's sink 2 disconnect; the
+    MMI then inits the sync connections BTDL (label 5002, to sink 2) and BTUL, and SSSProcess starts the
+    handsfree capture. At the call's end it disconnects sink 2, deinits both and DeAllocates `[1]`. Without a
+    Result `[1][0][channel bytes]` neither BTUL nor the handsfree capture start and the AudioManager leaves sink 2
+    connected after the call (`mmi3g_most_sync.c` answers Allocate, DeAllocate and SourceActivity for it).
     The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
     and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
     (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. Each amplifier Connect opens
@@ -407,6 +471,28 @@ real hardware and is the reference for what each step should print.
     decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its five availabilities come from stream bits
     24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first; 2 when set and the state lookup on field 1
     passes, else 0).
+  - Driving data on 0xDA, set at run time by `ioc-vehicle.py` (`mmi3g_car_drive`): 0xC0D ExteriorLight `[on][x]`
+    (byte 0 nonzero is `updateExternLightActive`, the HMI's `LIGHT`), 0xC0E SoundInfo_1 `[u8][revolution u16][u8][u8]`
+    (MMI3GApplication forwards only revolution > 0, so the HMI's `RPM` is 0 or 1, as on the car), 0xC10 DrivingState
+    `[velocity u16][direction 1 fwd 2 back][stop flag 1 moving 2 stopped][car threshold][TV threshold]` (thresholds
+    set above 5 km/h; the TV one is the HMI's `DRIVE`), 0xC11 DrivingInfo `[fuel warning 1 ok 2 low]` (`FUEL`).
+    Velocity is not passed on to `updateVelocity`, so the HMI sends no `SPEED`: the car's `aad` logs `car -1 mm/s`
+    and its sensor mask 0x20152 has no speed either.
+  - Cluster DataDisplay 0xDD on the gateway (`mmi3g_cluster.c`), the Kombi's FIS display. `CDataDisplayPresCtrl`
+    subscribes 0x300 power, 0x302 version, 0x330 frame request and 0x332 frame status and starts its init only when
+    all four notifications are "empty": power `[0][0]`, frames 0, and the version's first byte 0xFF (the real
+    version, `43 08 16 01 "B8H" ...` as the car's cluster answers, comes only to the explicit Get in init state 7;
+    with the real record in the notification the init never started). It then needs clamp 15 on (0xC0A) and power
+    management on. Init: 0x405 Get free elements (16), power Set `[3f][2]` then `[3f][1]` (Status `[p][p]`), 0x302
+    Get, 0x330 Get `[frame]` for 1, 2, 3 (Status `[frame][0][0]`), show frame 1. Each request gets one Status
+    (`mmi3g_most_ring_status`; a second one, from the notification, makes it repeat the power request). Element
+    writes are logged as `cluster:` lines in the `-d unimp` log: 0x336 active frame, 0x3E0 text `[len][cell][hl]
+    [charset 1 or 2 (UTF-8)][text]`, 0x3DC maneuver `[len][dc][n][symbol][direction][arms]`, 0x3DE distance bar,
+    0x332 show/hide. Android Auto's guidance (`aaudio hmi ... "NAVSTATUS 1" "NAVTURN 21,192,128,0,64,160
+    Ringstrasse" "NAVROAD Hauptstrasse" "NAVDEST 4200 600" "NAVDIST 800"`) gives active frame 3, maneuver symbol
+    21 direction 0xc0 arms 80 00 40 a0, street "Hauptstrasse", "4,2 km", the ETA, "800 m" and show frame 3;
+    `NAVDIST 250` gives the distance bar and the turn-to street (`\xee\x80\x9c` + street, UTF-8); the frame is
+    hidden when the line source disconnects.
   - SIA: the Kombi CDEF handler takes 0x530 SIADaten `[status distance][unit][distance/100 u16][status time][days
     u16]` (status 1 no data, 2 due in, 3 overdue; both 1 is "no information available") and reports non-extended SIA
     capabilities (oil distance and time available). 0xD8 0x42C is the extended SIA record (`processStatusSIA`
@@ -491,10 +577,23 @@ real hardware and is the reference for what each step should print.
     wheel direction (a byte per wheel, 2 backwards sets reverse), 12 reverse gear, 14 gear position, 15 gyro
     temperature (sub bit 1 valid, s16 at +2 in 0.1 C), 16 accelerometer (x/y/z u32 sums, u16 count; ndr's ADC is
     10 bits, 3300 mV, 500 mV/g). The car's IOC sends 1, 2, 3, 15 and 16 every 160 ms. The model sends a tag 0
-    list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, which
+    list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, the direction in tag 3's
+    first byte only and the gyro at 50 C as on the car (`01 00 00 00`, 45-54 C), which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
     ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
-    (`WheelCounter/AllWheels`, `ReverseGear`).
+    (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set
+    the gateway's 0xDA driving data.
+  - Android Auto's car inputs with the card (`aad` from `/mnt/efs-system/bin`): `aad` gets `EAGAIN` on
+    `/dev/flexgps` (ndr holds it), reads ch 5 and gets tags 1, 2, 3, 15 and 16 as on the car (`ch5: tag 3 02 02 02
+    02` while `reverse=1`; no tag 12, as on the car), and the HMI's car lines `LIGHT`, `FUEL`, `DRIVE`, `RPM` follow
+    `ioc-vehicle.py` (`aaudio hmi <s>` in place of `aad` prints what the HMI sends). No `POS`: the HMI's position
+    comes from `DSINavigation`'s SoPos, and with no map data the navigation never initialises ("Navigation not
+    initialized 80000ms after bundle AppNavi start", NaviInitialized false). With ndr slain, `aad` reads the
+    receiver (`gps: reading /dev/flexgps`, `gps: fix ...`) and follows the model: after `gps 52.5200 13.4050 34 50
+    90` on the chardev, `aad`'s next start logs `gps: fix 525200000 134050000`. It logs only the first fix and every
+    600th, without speed or heading. vdev-flexgps keeps queueing while nobody reads, so a
+    new reader first gets the oldest queued telegrams: a position moved while the device was unread shows only
+    after that backlog.
   - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
     answers). 6, 7: SWDL.
@@ -626,7 +725,10 @@ real hardware and is the reference for what each step should print.
     `FPGA revision 3/2007 KW33 rev 42`. TxEnable prefills two pages and enables 0x21; each played page raises a
     data request and the driver DMAs the next one. The driver tells io-audio a fragment is done when its last
     page's DMA starts, and STOP resets the port without its flush mode, so a stream's last fragment or two do not
-    reach the FIFO.
+    reach the FIFO. With config bit 3 set the driver takes fragments smaller than the 1024-byte FPGA page and
+    writes their size in words to +0x24; without it, a smaller fragment fails with `HBFAB: no buffer resize suport
+    in FPGA (got 256, need 1024)`, which is how SSSProcess's handsfree output (64 stereo frames on BT-Tr) failed.
+    The model sets bit 3 on every port and makes a written +0x24 the page size.
   - Capture (MicINRefBTNad, +0xe0000): 16-bit registers at +0, data FIFO at +0x8000 (the `mapped at 0xc00e8000`
     in the log). +0x00 bit 1 run, +0x08 config (bits 0-3 page size 1 << (n + 1), bits 8-10 voices - 1, bits 7-6
     rate as above), +0x10 interrupt enable, +0x14 status (write-1-to-clear: bit 1 data, bit 2 overrun), +0x20
@@ -637,6 +739,12 @@ real hardware and is the reference for what each step should print.
     file per start (`-global mmi3g-fpga.audio-dir=DIR`); capture reads `-global mmi3g-fpga.audio-in=FILE`
     (raw or a WAV's data, looped) or silence, and writes what it delivered the same way. A playback port whose
     FIFO runs empty raises underrun and stops, which the driver answers with a port reset.
+  - The BT module's PCM port: with `-chardev socket,id=btpcm,...` the capture port's clock also runs the module's
+    PCM, 8 kHz 16-bit mono each way (the FPGA's ASRC is a nearest-sample resampler). Each capture page sends the
+    module the matching span of BT-Tr channel 1 (what SSSProcess sends the phone) and puts what the module sent
+    into capture voice 2 (1-based, SSS's `Rec_1`, the phone's downlink). `btphone.py --pcm` is the other end.
+    BT-Tr channel 2 (SSSProcess's far-end output for the speakers) goes to the MOST connection labelled 0x50
+    (BTDL, label 5002), which the call connects to amplifier sink 2.
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
     NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. The model has
@@ -676,8 +784,13 @@ real hardware and is the reference for what each step should print.
   the speller (`turn:-1` reaches OK) and the phone's PIN 0000 pair it, and the SLC's AT exchange takes about 30 s
   of host time. The screen then shows the operator, signal and battery; Memory lists the PBAP phonebook (phone and SIM)
   and the call lists. `ring` shows the incoming call, Answer connects it, End call ends it; a number typed in the
-  speller and Dial calls out (`answer` connects it). PSS opens no SCO link: call audio goes through the FPGA port
-  that captures to `MicINRefBTNad-NNN.wav`.
+  speller and Dial calls out (`answer` connects it). The phone opens the SCO link when the call is answered and
+  PSS accepts it (link type SCO); the module carries SCO on its PCM port, not over HCI. A call then runs
+  SSSProcess's handsfree mode: capture voices 6 and 5 (microphones), 2 (phone) and 1 (echo reference) in,
+  BT-Tr out. Card firmware, `--voice` 1 kHz bursts from the phone and 440 Hz bursts on voices 5 and 6 through
+  `audio-in`: `phone-uplink-000.wav` carries 440 Hz (SSSProcess's gain takes it to full scale), BT-Tr channel 2 and
+  `amp-sink2-NNN.wav` 1 kHz. The echo reference stays silent: nothing models the amplifier's output on its
+  source.
 - Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
   next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
   PSS reports the subsystem ready and OnOff has passed it the BT address from the adjust data. Without the
@@ -900,5 +1013,13 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- Phone: when a call ends (after "Disconnecting...") the screen turns black until a key is pressed. The
-  car-side device search ("Search for new mobile phone"), the received-audio port and the SCO path are untested.
+- Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty
+  AT+CLCC) the card's HMI stays at "Disconnecting..." for about a minute, until the car opens SDP and PBAP for
+  the call lists exactly 60 host seconds after that AT+CLCC; the audio side has torn down by then (sink 2
+  disconnect, DeAllocate). The next incoming call shows Answer but ignores the push, and ending it from the
+  phone gives a black screen, then "Disconnecting..." again. The stock flash showed a black screen after
+  "Disconnecting..." until a key. What the HMI waits for is open (a PSS monitor trace, `pss_mon.cfg`, is the
+  next step). The car-side device search ("Search for new mobile phone") is untested.
+- A2DP and AVRCP: `btphone.py` has no A2DP source or AVRCP target (no SDP records, no AVDTP on PSM 25 or AVCTP
+  on 23), and the card's PSS hands raw SBC to io-media for the DSP's `SBCDEC` (A2DP.md, `UseInternalSbcDecoder =
+  NO`), which the DM642 model does not decode; both are needed before an A2DP stream reaches an amplifier sink.

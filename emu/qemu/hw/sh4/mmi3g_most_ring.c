@@ -437,8 +437,19 @@ void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
                             uint8_t fblock, const MMI3GMostHooks *hooks,
                             void *opaque)
 {
-    RingFBlock *fb = ring_add(r, node, fblock, NULL);
+    RingFBlock *fb = NULL;
 
+    for (unsigned i = 0; i < r->nodes && !fb; i++) {
+        for (unsigned j = 0; j < r->node[i].n; j++) {
+            if (!strcmp(r->node[i].name, node) &&
+                r->node[i].fb[j].fblock == fblock) {
+                fb = &r->node[i].fb[j];
+            }
+        }
+    }
+    if (!fb) {
+        fb = ring_add(r, node, fblock, NULL);
+    }
     fb->hooks = hooks;
     fb->opaque = opaque;
 }
@@ -474,6 +485,20 @@ void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
     }
 }
 
+void mmi3g_most_ring_status(MMI3GMostRing *r, const MMI3GMostTel *req,
+                            uint16_t fkt, const uint8_t *p, unsigned len)
+{
+    RingNode *n;
+    RingFBlock *fb = ring_fblock(r, req->fblock, &n);
+    int i = fb ? fb_index(fb, fkt) : -1;
+
+    if (i < 0) {
+        return;
+    }
+    fb_store(fb, i, p, len);
+    ring_send(r, n->addr, fb->fblock, fb->inst, fkt, OP_STATUS, p, len);
+}
+
 void mmi3g_most_ring_reset(MMI3GMostRing *r)
 {
     timer_del(r->clock_timer);
@@ -484,6 +509,8 @@ void mmi3g_most_ring_reset(MMI3GMostRing *r)
             fb->n = 0;
             if (fb->hooks) {
                 fb->hooks->reset(fb->opaque);
+            }
+            if (!fb->fkts) {
                 continue;
             }
             for (int k = 0; fb->fkts[k].fkt; k++) {
@@ -503,6 +530,7 @@ MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc)
     r->clock_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ring_clock, r);
     ring_add(r, "amplifier", FB_AMP, amp_fkts);
     mmi3g_car_new(r);
+    mmi3g_cluster_new(r);
     mmi3g_tuner_new(r, ioc);
     mmi3g_most_ring_reset(r);
     return r;

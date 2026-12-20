@@ -88,6 +88,9 @@ struct MMI3GIOCVehicle {
     double temp_c;
     double yaw_dps;
     double voltage;
+    unsigned rpm;
+    bool light;
+    bool low_fuel;
     uint8_t ami;
     bool ami_notify;
 
@@ -99,6 +102,20 @@ struct MMI3GIOCVehicle {
     uint32_t acc_sum[3];
     uint16_t acc_count;
 };
+
+static void vehicle_most(MMI3GIOCVehicle *v)
+{
+    MMI3GCarDrive d = {
+        .speed_kmh = v->speed_kmh, .reverse = v->reverse, .rpm = v->rpm,
+        .light = v->light, .low_fuel = v->low_fuel,
+    };
+
+    MMI3GMostRing *r = mmi3g_ioc_most_ring(v->ioc);
+
+    if (r) {
+        mmi3g_car_drive(r, &d);
+    }
+}
 
 static unsigned item(uint8_t *p, uint8_t tag, uint8_t sub, const void *data,
                      unsigned len, uint16_t ms)
@@ -150,7 +167,8 @@ static void vehicle_send(MMI3GIOCVehicle *v)
     n += item(f + n, TAG_WHEELS, 0x0f, d, 2 * WHEELS, ms);
     count++;
 
-    memset(d, v->reverse ? DIR_BACKWARD : DIR_FORWARD, WHEELS);
+    memset(d, 0, WHEELS);
+    d[0] = v->reverse ? DIR_BACKWARD : DIR_FORWARD;
     n += item(f + n, TAG_DIRECTION, 0x0f, d, WHEELS, ms);
     count++;
 
@@ -325,6 +343,12 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
         v->yaw_dps = x;
     } else if (!strcmp(text, "voltage")) {
         v->voltage = x;
+    } else if (!strcmp(text, "rpm")) {
+        v->rpm = MAX(x, 0);
+    } else if (!strcmp(text, "light")) {
+        v->light = x != 0;
+    } else if (!strcmp(text, "fuel")) {
+        v->low_fuel = x != 0;
     } else if (!strcmp(text, "ami")) {
         mmi3g_ioc_vehicle_set_ami(v, x);
     } else {
@@ -332,6 +356,7 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
         return;
     }
     qemu_log_mask(LOG_UNIMP, "ioc: vehicle %s = %s\n", text, value);
+    vehicle_most(v);
 }
 
 void mmi3g_ioc_vehicle_reset(MMI3GIOCVehicle *v)
@@ -340,6 +365,7 @@ void mmi3g_ioc_vehicle_reset(MMI3GIOCVehicle *v)
     v->open = false;
     v->frames = 0;
     v->ami_notify = false;
+    vehicle_most(v);
 }
 
 MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc)
@@ -349,7 +375,8 @@ MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc)
     v->ioc = ioc;
     v->timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, vehicle_tick, v);
     v->ignition = true;
-    v->temp_c = 25;
+    v->temp_c = 50;
     v->voltage = 12.6;
+    v->rpm = 750;
     return v;
 }

@@ -24,6 +24,10 @@
 
 #define FB_AMP 0x22
 #define FB_MME 0xc9
+#define FB_BTDL 0x50
+#define AMP_ALLOCATE 0x101
+#define AMP_DEALLOCATE 0x102
+#define AMP_SOURCE_ACTIVITY 0x103
 #define AMP_CONNECT 0x111
 #define AMP_DISCONNECT 0x112
 #define AMP_MUTE 0x113
@@ -40,6 +44,9 @@
 #define OP_SET 0x0
 #define OP_SETGET 0x2
 #define OP_STARTRESULTACK 0x6
+#define OP_STATUS 0xc
+#define OP_RESULTACK 0xd
+#define OP_ERROR 0xf
 #define SINK_MAX 8
 #define MOST_RATE 44100
 #define CHUNK 1024
@@ -68,6 +75,10 @@ typedef struct {
 
 struct MMI3GMostSync {
     MMI3GIOC *ioc;
+    MMI3GMostRing *ring;
+    uint8_t src_ch[RES_BYTES];
+    unsigned src_nch;
+    uint8_t src_activity;
     uint8_t owner[SYNC_BYTES];
     SyncRes res[RES_MAX];
     AmpSink sink[SINK_MAX];
@@ -347,7 +358,18 @@ void mmi3g_most_sync_tdm(void *opaque, const char *port, const uint8_t *pcm,
     g_autofree int16_t *in = NULL;
     unsigned count = bytes / 2 / voices;
 
-    if (strcmp(port, "ent3") || !count) {
+    if (!count) {
+        return;
+    }
+    if (!strcmp(port, "BT-Tr") && voices > 1) {
+        in = g_new(int16_t, count);
+        for (unsigned i = 0; i < count; i++) {
+            in[i] = lduw_le_p(pcm + 2 * (i * voices + 1));
+        }
+        sync_feed(opaque, FB_BTDL, in, count, 1, rate);
+        return;
+    }
+    if (strcmp(port, "ent3")) {
         return;
     }
     in = g_new(int16_t, count * voices);
@@ -588,10 +610,96 @@ void mmi3g_most_sync_reset(MMI3GMostSync *s)
     }
     memset(s->owner, 0, sizeof(s->owner));
     memset(s->res, 0, sizeof(s->res));
+    s->src_nch = 0;
+    s->src_activity = 0;
     for (unsigned i = 0; i <= SINK_MAX; i++) {
         s->level[i] = (AmpLevel){ .vol = VOL_DEFAULT, .target = VOL_DEFAULT };
     }
     s->bass = s->treble = 0;
+}
+
+static void amp_reply(MMI3GMostSync *s, const MMI3GMostTel *t,
+                      const uint8_t *p, unsigned n)
+{
+    uint8_t d[2 + 2 + RES_BYTES];
+
+    if (t->op == OP_STARTRESULTACK) {
+        memcpy(d, t->data, MIN(t->len, 2));
+        memcpy(d + 2, p, n);
+        mmi3g_most_ring_reply(s->ring, t, OP_RESULTACK, d, 2 + n);
+    } else if (t->op == OP_SETGET) {
+        mmi3g_most_ring_reply(s->ring, t, OP_STATUS, p, n);
+    }
+}
+
+static bool amp_source(void *opaque, const MMI3GMostTel *t)
+{
+    MMI3GMostSync *s = opaque;
+    unsigned off = t->op == OP_STARTRESULTACK ? MIN(t->len, 2) : 0;
+    const uint8_t *p = t->data + off;
+    unsigned n = t->len - off;
+    uint8_t d[2 + RES_BYTES];
+    unsigned len = 0;
+
+    if ((t->fkt != AMP_ALLOCATE && t->fkt != AMP_DEALLOCATE &&
+         t->fkt != AMP_SOURCE_ACTIVITY) ||
+        (t->op != OP_SET && t->op != OP_SETGET &&
+         t->op != OP_STARTRESULTACK)) {
+        return false;
+    }
+    if (n < 1 || p[0] != 1) {
+        mmi3g_most_ring_reply(s->ring, t, OP_ERROR, (uint8_t[]){ 0x07 }, 1);
+        return true;
+    }
+    d[len++] = p[0];
+    switch (t->fkt) {
+    case AMP_ALLOCATE:
+        if (!s->src_nch) {
+            s->src_nch = mmi3g_most_sync_ext_alloc(s, FB_AMP, p[0], s->src_ch);
+        }
+        if (!s->src_nch) {
+            mmi3g_most_ring_reply(s->ring, t, OP_ERROR,
+                                  (uint8_t[]){ 0x41, 0x01 }, 2);
+            return true;
+        }
+        d[len++] = 0;
+        memcpy(d + len, s->src_ch, s->src_nch);
+        len += s->src_nch;
+        break;
+    case AMP_DEALLOCATE:
+        if (s->src_nch) {
+            mmi3g_most_sync_ext_free(s, FB_AMP, p[0]);
+            s->src_nch = 0;
+        }
+        break;
+    case AMP_SOURCE_ACTIVITY:
+        if (n >= 2) {
+            s->src_activity = p[1];
+        }
+        d[len++] = s->src_activity;
+        break;
+    }
+    amp_reply(s, t, d, len);
+    return true;
+}
+
+static void amp_source_reset(void *opaque)
+{
+    MMI3GMostSync *s = opaque;
+
+    s->src_nch = 0;
+    s->src_activity = 0;
+}
+
+static const MMI3GMostHooks amp_hooks = {
+    .telegram = amp_source,
+    .reset = amp_source_reset,
+};
+
+void mmi3g_most_sync_attach(MMI3GMostSync *s, MMI3GMostRing *r)
+{
+    s->ring = r;
+    mmi3g_most_ring_attach(r, "amplifier", FB_AMP, &amp_hooks, s);
 }
 
 MMI3GMostSync *mmi3g_most_sync_new(MMI3GIOC *ioc)

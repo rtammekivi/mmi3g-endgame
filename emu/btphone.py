@@ -6,7 +6,13 @@ H4: HCI with CSR's BCCMD in vendor commands and events (channel 2). This is the 
 (hands-free audio gateway with phonebook and call lists) that can be paired, connected and called.
 
 QEMU: -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off
+      [-chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off]
 Run:  btphone.py [-s /tmp/bt.sock] [-c /tmp/btctl.sock] [-v] [--keys FILE]
+                 [--pcm /tmp/btpcm.sock --wav-dir DIR [--voice FILE.wav | --tone HZ]]
+
+With --pcm the module's PCM port carries call audio while an audio link is up: what the car sends the phone
+goes to DIR/phone-uplink-NNN.wav (8 kHz mono), and the phone sends --voice (8 kHz 16-bit mono WAV, looped) or a
+--tone sine (default 1000 Hz).
 Then: btphone.py -c /tmp/btctl.sock COMMAND...   (or type commands on stdin)
 
 Commands:
@@ -25,6 +31,7 @@ Commands:
 """
 import argparse
 import heapq
+import math
 import os
 import select
 import socket
@@ -1461,6 +1468,82 @@ READ_RESULTS = {
 }
 
 
+class Pcm:
+    def __init__(self, args, ctl):
+        self.path, self.dir, self.ctl = args.pcm, args.wav_dir or ".", ctl
+        self.tone = args.tone
+        self.sock = None
+        self.wav = None
+        self.bytes = 0
+        self.seq = 0
+        self.phase = 0
+        self.voice = b""
+        self.vpos = 0
+        self.rest = b""
+        if args.voice:
+            with open(args.voice, "rb") as f:
+                d = f.read()
+            if d[:4] == b"RIFF":
+                i = 12
+                while i + 8 <= len(d) and d[i:i + 4] != b"data":
+                    i += 8 + struct.unpack("<I", d[i + 4:i + 8])[0]
+                d = d[i + 8:]
+            self.voice = d[:len(d) & ~1]
+
+    def connect(self):
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.connect(self.path)
+            self.sock = s
+            log(f"pcm: on {self.path}")
+        except OSError:
+            T.at(1.0, self.connect)
+
+    def header(self):
+        self.wav.seek(0)
+        self.wav.write(b"RIFF" + struct.pack("<I", 36 + self.bytes) + b"WAVEfmt " +
+                       struct.pack("<IHHIIHH", 16, 1, 1, 8000, 16000, 2, 16) +
+                       b"data" + struct.pack("<I", self.bytes))
+        self.wav.seek(0, 2)
+
+    def close(self):
+        if self.wav:
+            self.header()
+            self.wav.close()
+            log(f"pcm: uplink {self.bytes // 2} samples")
+            self.wav = None
+
+    def feed(self, d):
+        d = self.rest + d
+        self.rest = d[len(d) & ~1:]
+        d = d[:len(d) & ~1]
+        if not any(lk.sco for lk in self.ctl.links.values()):
+            self.close()
+            return
+        if not self.wav:
+            path = os.path.join(self.dir, f"phone-uplink-{self.seq:03d}.wav")
+            self.seq += 1
+            self.wav = open(path, "wb")
+            self.bytes = 0
+            self.header()
+            log(f"pcm: uplink to {path}")
+        self.wav.write(d)
+        self.bytes += len(d)
+        self.header()
+        n = len(d) // 2
+        if self.voice:
+            out = bytearray()
+            while len(out) < 2 * n:
+                k = min(2 * n - len(out), len(self.voice) - self.vpos)
+                out += self.voice[self.vpos:self.vpos + k]
+                self.vpos = (self.vpos + k) % len(self.voice)
+        else:
+            out = b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * self.tone * (self.phase + i) / 8000)))
+                           for i in range(n))
+            self.phase = (self.phase + n) % 8000
+        self.sock.sendall(bytes(out))
+
+
 class Module:
     def __init__(self, args):
         self.args = args
@@ -1471,6 +1554,7 @@ class Module:
         self.sock = None
         self.ctl_srv = None
         self.ctl_clients = []
+        self.pcm = Pcm(args, self.ctl) if args.pcm else None
 
     def connect(self):
         while True:
@@ -1547,11 +1631,15 @@ class Module:
             self.ctl_srv.bind(self.args.ctl)
             self.ctl_srv.listen(4)
         self.connect()
+        if self.pcm:
+            self.pcm.connect()
         script = list(self.args.script or [])
         if script:
             self.script_next(script)
         while True:
             fds = [self.sock] + ([self.ctl_srv] if self.ctl_srv else []) + self.ctl_clients
+            if self.pcm and self.pcm.sock:
+                fds.append(self.pcm.sock)
             if not self.args.no_stdin:
                 fds.append(sys.stdin)
             r, _, _ = select.select(fds, [], [], T.timeout())
@@ -1569,6 +1657,15 @@ class Module:
                         self.connect()
                         continue
                     self.ctl.feed(d)
+                elif self.pcm and f is self.pcm.sock:
+                    d = f.recv(8192)
+                    if not d:
+                        self.pcm.close()
+                        self.pcm.sock = None
+                        f.close()
+                        T.at(1.0, self.pcm.connect)
+                        continue
+                    self.pcm.feed(d)
                 elif f is self.ctl_srv:
                     c, _ = self.ctl_srv.accept()
                     self.ctl_clients.append(c)
@@ -1615,6 +1712,10 @@ def main():
     ap.add_argument("--pin")
     ap.add_argument("--keys", help="file that keeps the phone's link key across runs")
     ap.add_argument("--no-stdin", action="store_true")
+    ap.add_argument("--pcm", help="QEMU's btpcm chardev socket (call audio)")
+    ap.add_argument("--wav-dir", help="where phone-uplink-NNN.wav goes")
+    ap.add_argument("--voice", help="8 kHz 16-bit mono WAV the phone sends in calls")
+    ap.add_argument("--tone", type=float, default=1000.0, help="sine the phone sends without --voice")
     ap.add_argument("-e", "--script", action="append", help="command to run, in order ('wait S' pauses)")
     ap.add_argument("command", nargs="*", help="send these commands to a running model's control socket")
     args = ap.parse_args()
