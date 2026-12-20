@@ -8,6 +8,8 @@ int propByte(const void *element) __asm__("FUN_0809d03c");
 class CCarParkingSystemBAPHandler {
 public:
     int needsPopupSwitch(const int &v) __asm__("FUN_0886f0b8");
+    void sendClampState(const int &state) __asm__("FUN_088701fc");
+    void switchPopupView(const int &v) __asm__("FUN_08870284");
 
     int pad[5];
     int enabled;
@@ -37,4 +39,13 @@ int CCarParkingSystemBAPHandler::needsPopupSwitch(const int &v)
     if (isSwitchToOps(v, g))
         return 1;
     return isSwitchToRvc(v, g);
+}
+
+void CCarParkingSystemBAPHandler::switchPopupView(const int &v)
+{
+    int g = propByte((char *)resolveParking(handle) + 0x3b8);
+    if (isSwitchToOps(v, g))
+        sendClampState(2);
+    if (isSwitchToRvc(v, g))
+        sendClampState(1);
 }

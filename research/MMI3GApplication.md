@@ -2446,11 +2446,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   trace.warning(s); }`): the firmware widens the id with `extu.w` into r6 and compares that; ours compares the `mov.w`
   value. An `int`/`unsigned short` local, a `switch` with `default`, a `short` field cast to `unsigned short` and the
   inverted `if` don't give it.
-- Parked: `08870284` (`st = propByte(resolve(h) + 0x3b8); if (both(v == 2 || v == 3, st == 1)) send(this, 2); if
-  (both(v == 1, st != 1)) send(this, 1);` with an inline `int both(int a, int b) { return a & b; }`): the inline gets the
-  `movt`/`and`/`tst` shape; left are the `st == 1` compare, scheduled after the range test in the firmware, and
-  `!on` as `mov #1; sub` (ours `xor #1`) with `1` kept in r11. Plain `&`, `bool` locals, `1 - on` and swapped
-  arguments don't give it.
 - Parked: `0887a920`, `0887ac74` (`CHBTrace t; t.info(s, p.a, p.b); post(&queue, new CTask(this, p.a, p.b));`, `p` a
   `const` pair of ints, the `0887af68` shape with two fields): the firmware keeps `this` in r10, `p` in r11 and the
   queue in r9; ours puts `p` in r9 and `this` in r11. A queue local, a member function and the pair passed by value
