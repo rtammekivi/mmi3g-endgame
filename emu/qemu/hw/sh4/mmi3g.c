@@ -33,6 +33,8 @@
 #define STARTUP_INFO_CLOCK 0x8002
 #define DBG_IF "DBG_IF=scif.0xffeb0000.115200.1843200.16"
 
+static char *gps_pos;
+
 typedef struct {
     SuperHCPU *cpu;
     uint32_t entry;
@@ -120,7 +122,7 @@ static void mmi3g_init(MachineState *machine)
     memory_region_init_alias(low, NULL, "mmi3g.ram-low", machine->ram,
                              LOW_DDR - DDR_BASE, LOW_SIZE);
     memory_region_add_subregion(sysmem, LOW_BASE, low);
-    soc = sh7785_init(boot->cpu, sysmem);
+    soc = sh7785_init(boot->cpu, sysmem, mmi3g_gps_init(gps_pos));
     pcic = sh7785_pci_init(sysmem);
     fpga = pci_new(PCI_DEVFN(0, 0), TYPE_MMI3G_FPGA);
     if (qemu_chr_find("ioc")) {
@@ -154,8 +156,21 @@ static void mmi3g_init(MachineState *machine)
     boot->entry = load_ifs(machine->kernel_filename);
 }
 
+static char *mmi3g_get_gps(Object *obj, Error **errp)
+{
+    return g_strdup(gps_pos);
+}
+
+static void mmi3g_set_gps(Object *obj, const char *value, Error **errp)
+{
+    g_free(gps_pos);
+    gps_pos = g_strdup(value);
+}
+
 static void mmi3g_machine_init(MachineClass *mc)
 {
+    object_class_property_add_str(OBJECT_CLASS(mc), "gps", mmi3g_get_gps,
+                                  mmi3g_set_gps);
     mc->desc = "Harman/Becker MMI 3G High (SH7785)";
     mc->init = mmi3g_init;
     mc->default_cpu_type = TYPE_SH7785_CPU;

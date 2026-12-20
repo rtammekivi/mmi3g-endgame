@@ -34,6 +34,17 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
                            DriveInfo *master, DriveInfo *slave);
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
 
+typedef struct MMI3GPciDma MMI3GPciDma;
+
+MMI3GPciDma *mmi3g_pcidma_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                               PCIDevice *pci, qemu_irq irq);
+void mmi3g_pcidma_reset(MMI3GPciDma *s);
+void mmi3g_sdc_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                    qemu_irq irq, int index);
+
+Chardev *mmi3g_gps_init(const char *pos);
+void mmi3g_gps_pins(bool reset, bool rom);
+
 #define MMI3G_NV18_I2C_PORTS 3
 
 typedef struct MMI3GNV18I2C MMI3GNV18I2C;
