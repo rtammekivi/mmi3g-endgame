@@ -2433,9 +2433,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   base (`add #124`, `@(20)`, `add #-4`, `@r1`), ours from separate bases; a nested record at `+120` doesn't change it.
 - Parked: `0884423c` (`CHBTrace`, then `if (!done) m_88 = 1`): the firmware copies `this` to r2 before `add #64`,
   ours adds to r9 in place. `== 0`, a local copy, a pointer to the field and a nested record at `+64` don't change it.
-- Parked: `0886f0b8` (`g = propByte(model + 0x3b8)`, true for mode 2/3 with `g == 1` or mode 1 with `g != 1`): the
-  firmware evaluates both tests branch-free (`cmp/hs; movt; cmp/eq #1; movt; and`, then `1 - on`), ours branches.
-  `&&`/`||` in one return, `&` on bools and ints, and the two tests in either order don't give it.
 - Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
   `return` and a `Status &` taken before the `if` only the register differs, the firmware holds `&status` in r5 and
   ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
