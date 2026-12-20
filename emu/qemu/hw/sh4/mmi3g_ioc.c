@@ -7,6 +7,7 @@
 #include "hw/core/irq.h"
 #include "chardev/char-fe.h"
 #include "hw/sh4/mmi3g.h"
+#include "mmi3g_most.h"
 
 #define IPC_VERSION 0x10
 #define INT_TX 0x80
@@ -17,6 +18,13 @@
 #define CH_ONOFF 2
 #define CH_MOST 3
 #define CH_MOSTMSG 4
+#define CH_PRESCTRL 9
+#define PRES_REQ 22
+#define PRES_DOMAIN_MI 2
+#define MI_NO_BASE 0x14
+#define CH_SENSORS 5
+#define CH_VEHICLE 0xf5
+#define CH_CLOCK 0xf0
 #define MOST_NODE 0x0100
 #define MOST_TEL_MAX 0xf0
 #define FB_IOC 0xfb
@@ -41,8 +49,6 @@ static const uint8_t onoff_status[20] = {
 };
 
 static const uint8_t most_net_ready[] = { 0x01, 0x00, 0x18 };
-static const uint8_t most_net_on[] = { 0x01, 0x00, 0x02, 0x00, 0x01, 0x00, 0x0f };
-static const uint8_t most_mpr[] = { 0x01, 0x00, 0x20, 0x01, 0x00 };
 static const uint8_t most_ioc_fblocks[] = { 0x00, 0x00, FB_IOC, 0x01 };
 
 static const uint8_t rpc_default_len[RPC_IDS] = {
@@ -62,14 +68,7 @@ typedef struct {
     uint8_t data[VALUE_MAX];
 } Value;
 
-typedef struct {
-    uint16_t addr;
-    uint8_t fblock, inst;
-    uint16_t fkt;
-    uint8_t op;
-    uint16_t len;
-    const uint8_t *data;
-} Telegram;
+typedef MMI3GMostTel Telegram;
 
 struct MMI3GIOC {
     MemoryRegion mr;
@@ -91,8 +90,10 @@ struct MMI3GIOC {
     unsigned in_len;
 
     uint8_t most_cnt;
+    MMI3GMostRing *ring;
     Value rpc[RPC_IDS];
     Value dataset[DATASETS];
+    MMI3GIOCVehicle *vehicle;
 };
 
 static void ioc_update(MMI3GIOC *s)
@@ -134,6 +135,11 @@ static void ioc_log(const char *dir, unsigned ch, const uint8_t *p, unsigned n)
         g_string_append_printf(hex, " %02x", p[i]);
     }
     qemu_log_mask(LOG_UNIMP, "ioc: %s ch%u len %u:%s\n", dir, ch, n, hex->str);
+}
+
+void mmi3g_ioc_queue(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n)
+{
+    ioc_queue(s, ch, p, n);
 }
 
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n)
@@ -179,6 +185,16 @@ static void most_send(MMI3GIOC *s, const Telegram *t)
     f[3 + n] = 0xfa;
     f[4 + n] = 0xde;
     ioc_queue(s, CH_MOSTMSG, f, n + 5);
+}
+
+void mmi3g_ioc_most_send(MMI3GIOC *s, const MMI3GMostTel *t)
+{
+    most_send(s, t);
+}
+
+void mmi3g_ioc_most_event(MMI3GIOC *s, const uint8_t *p, unsigned n)
+{
+    ioc_queue(s, CH_MOST, p, n);
 }
 
 static void most_status(MMI3GIOC *s, const Telegram *req, const uint8_t *data,
@@ -305,8 +321,18 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
     ack.data = st;
     ack.len = sizeof(st);
     most_send(s, &ack);
+    mmi3g_most_ring_telegram(s->ring, t);
     if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {
         most_rpc(s, t);
+    } else if (t->fblock == FB_IOC) {
+        uint8_t r[VALUE_MAX];
+        Telegram reply = *t;
+        unsigned n;
+
+        if (mmi3g_ioc_vehicle_fblock(s->vehicle, &reply.fkt, t->op, t->data,
+                                     t->len, r, &n)) {
+            most_status(s, &reply, r, n);
+        }
     }
 }
 
@@ -348,12 +374,29 @@ static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
         }
         if (ch == CH_MOST && !s->clients[ch] && p[i + 1]) {
             ioc_queue(s, CH_MOST, most_net_ready, sizeof(most_net_ready));
-            ioc_queue(s, CH_MOST, most_net_on, sizeof(most_net_on));
-            ioc_queue(s, CH_MOST, most_mpr, sizeof(most_mpr));
+            mmi3g_most_ring_net_on(s->ring);
             ioc_queue(s, CH_MOST, most_ioc_fblocks, sizeof(most_ioc_fblocks));
+        }
+        if (ch == CH_SENSORS) {
+            mmi3g_ioc_vehicle_open(s->vehicle, p[i + 1] != 0);
         }
         s->clients[ch] = p[i + 1];
     }
+}
+
+static void ioc_presctrl(MMI3GIOC *s, const uint8_t *p, unsigned n)
+{
+    uint8_t r[8] = { p[0], 0, p[2], p[3] };
+
+    if (n < PRES_REQ) {
+        return;
+    }
+    if (p[0] == PRES_DOMAIN_MI) {
+        r[4] = MI_NO_BASE;
+    } else {
+        memcpy(r + 4, p + 4, 4);
+    }
+    ioc_queue(s, CH_PRESCTRL, r, sizeof(r));
 }
 
 static void ioc_tx_done(void *opaque)
@@ -392,9 +435,15 @@ static void ioc_transmit(MMI3GIOC *s)
         ioc_clients(s, s->tx + 2, n);
         s->pending_flow = true;
     } else if (ch == CH_ONOFF) {
-        ioc_queue(s, CH_ONOFF, onoff_status, sizeof(onoff_status));
+        uint8_t st[sizeof(onoff_status)];
+
+        memcpy(st, onoff_status, sizeof(st));
+        st[2] = mmi3g_ioc_vehicle_terminal(s->vehicle);
+        ioc_queue(s, CH_ONOFF, st, sizeof(st));
     } else if (ch == CH_MOSTMSG) {
         most_messages(s, s->tx + 2, n);
+    } else if (ch == CH_PRESCTRL) {
+        ioc_presctrl(s, s->tx + 2, n);
     }
     if (ch >= 2) {
         if (qemu_chr_fe_backend_connected(s->chr)) {
@@ -512,7 +561,16 @@ static void ioc_receive(void *opaque, const uint8_t *buf, int size)
     while (s->in_len >= 2 && s->in_len >= 2u + s->in[1]) {
         unsigned n = 2 + s->in[1];
 
-        mmi3g_ioc_send(s, s->in[0], s->in + 2, s->in[1]);
+        if (s->in[0] == CH_VEHICLE) {
+            mmi3g_ioc_vehicle_control(s->vehicle, s->in + 2, s->in[1]);
+        } else if (s->in[0] == CH_CLOCK) {
+            uint8_t r[10] = { CH_CLOCK, 8 };
+
+            stq_le_p(r + 2, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+            qemu_chr_fe_write_all(s->chr, r, sizeof(r));
+        } else {
+            mmi3g_ioc_send(s, s->in[0], s->in + 2, s->in[1]);
+        }
         memmove(s->in, s->in + n, s->in_len - n);
         s->in_len -= n;
     }
@@ -533,8 +591,10 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     s->pending_flow = false;
     memset(s->clients, 0, sizeof(s->clients));
     s->most_cnt = 0;
+    mmi3g_most_ring_reset(s->ring);
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
+    mmi3g_ioc_vehicle_reset(s->vehicle);
     ioc_update(s);
 }
 
@@ -546,6 +606,8 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
     s->irq = irq;
     s->chr = chr;
     g_queue_init(&s->rxq);
+    s->vehicle = mmi3g_ioc_vehicle_new(s);
+    s->ring = mmi3g_most_ring_new(s);
     s->tx_timer = timer_new_us(QEMU_CLOCK_VIRTUAL, ioc_tx_done, s);
     s->alive_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ioc_alive, s);
     memory_region_init_io(&s->mr, owner, &ioc_ops, s, "fpga-ipc", 0x100);

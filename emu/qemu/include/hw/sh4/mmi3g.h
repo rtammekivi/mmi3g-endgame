@@ -16,6 +16,7 @@
 typedef struct MMI3GIOC MMI3GIOC;
 
 MemoryRegion *mmi3g_fpga_bar(PCIDevice *d);
+void mmi3g_usb_init(PCIBus *bus, int slot);
 MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
                          qemu_irq irq, CharFrontend *chr);
 void mmi3g_ioc_reset(MMI3GIOC *s);
@@ -33,6 +34,37 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
                            qemu_irq irq, const uint32_t *modules,
                            DriveInfo *master, DriveInfo *slave);
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
+void mmi3g_ioc_queue(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
+
+typedef struct MMI3GIOCVehicle MMI3GIOCVehicle;
+
+MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc);
+void mmi3g_ioc_vehicle_reset(MMI3GIOCVehicle *v);
+void mmi3g_ioc_vehicle_open(MMI3GIOCVehicle *v, bool open);
+void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
+                               unsigned n);
+uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v);
+bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
+                              const uint8_t *p, unsigned len, uint8_t *r,
+                              unsigned *n);
+
+typedef struct MMI3GPciDma MMI3GPciDma;
+
+MMI3GPciDma *mmi3g_pcidma_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                               PCIDevice *pci, qemu_irq irq);
+void mmi3g_pcidma_reset(MMI3GPciDma *s);
+void mmi3g_sdc_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                    qemu_irq irq, int index);
+
+Chardev *mmi3g_gps_init(const char *pos);
+void mmi3g_gps_pins(bool reset, bool rom);
+
+typedef struct MMI3GAudio MMI3GAudio;
+
+MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
+                             qemu_irq fab_irq, qemu_irq facb_irq,
+                             const char *dir, const char *in);
+void mmi3g_audio_reset(MMI3GAudio *a);
 
 #define MMI3G_NV18_I2C_PORTS 3
 

@@ -2673,6 +2673,23 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `propByte` call into r0 with no `extu.b` on the `||`; ours `this` r11, `obj` r13, 1 rematerialised, the `propByte`
   address CSE'd into r1. An `on = !v` local, an asm-pinned 1, `|`/`+` for the `||` and a second `propByte` declaration
   give the same or worse.
+- Parked: `08874414` (`CCarServicePresCtrl` constructor; bases at 0, 20, 0x1a0 (named "OnOffPresCtrl", second vptr
+  at 0x1b0), 0x1bc, 0x1cc, 0x1dc, 0x1ec, 0x1fc as in `car/CCarServicePresCtrl_dtor.cc`; models at 0x20c/0x210/0x214
+  from 087ea540/08874308/0884d544 with the `+0x1cc` listener, nine zero words, zero 0x23c/0x240, persistence and key
+  panel handles from 0871951c/0870814c, zero timers, two zero bytes at 0x258; trace d_09cff054; eleven listeners as
+  the destructor removes them; `if (!p) trace.error("mSPHPersistenceProxyPtr is NULL") else p->087195f0(0x80000001,
+  +0x1bc)`; speed 087081d8(0xc0000000/0xc0000001, +0x1ec); two `new` 16-byte timers (08094968, `+0x1dc`);
+  08872a14(this, 500); 0871d9ac(+0x1a0, 0xc0000003, 1)). The persistence handle read into a local first gives the
+  `r4` test. With `-fno-cse-skip-blocks -fno-cse-follow-jumps` everything but the second timer store matches (ours
+  recomputes `this + 0x23c` for it, the firmware keeps r10 from the speed calls); without them cse carries
+  `this + 0x1bc` from the vptr store into the `else` arm and the allocation differs from the first instruction.
+  Pointer-copy conversions in the arm, the speed calls, the timers or `notify` and a second `if (p)` test don't
+  cut it.
+- Skipped: `0887b0f6`, `0887c036` are `f(p) { g(p + 0x90130); }` sibling calls (to 08879bdc, 08879c44) whose
+  `mov.w` pool load sits ahead of the prologue at 0887b0f4/0887c034; `.bodies` gives those two bytes to
+  `FUN_0888242c`/`FUN_088823c4`, so the entries have to be fixed before they can be C.
+- `0887a1d4`, `0887a200`, `0887b710`, `0887d1cc`, `0887d1f4`, `0887d62c`, `0887ec60`, `0887ed24`, `0887f08c` are
+  `CAddressbookPresCtrl` code (0x8879d18 up), in `bt/CAddressbookPresCtrl_dtor.cc` and `bt/addressbook*.cc`.
 
 - Skipped: `0884dbd0` (`switch (msg->m20)` 1..11 onto the target's vtable slots 31, 32 and 33 with 0/1): the
   function starts at `0884dbcc` (`mov.l @(20,r5),r2; mov #11,r1`), which the layout counts as the pool of `0884dbb0`,
@@ -2707,6 +2724,40 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   holds `isOpen`'s address in r13, `info`'s in r12 and the `isOpen` result, later the zero devctl arguments and
   `m_2c0` stores, in r11 (saving r13); ours uses one callee-saved register fewer. Reusing the result variable for the
   zeros, an `{ 0, 0 }` state initialiser and separate zero stores don't change it.
+- Parked: `088ddb58` (`CStarterHandler` package state scan: per package `devctl(0xc3100507)`, then for each
+  listener of `listeners.find(i)` `if ((started && state != 1) || (!started && state == 1))` trace and
+  `packageStateChanged(i, info.state == 2)`; types in `car/CStarterHandler.h`): all but the change test match with
+  `SPackageInfo *p = &info`. The firmware computes `started & (state != 1)` and `!started & (state == 1)` as
+  values (`negc` with a shared -1, `and`, `tst`), ours branches on the first half or adds `extu.b`. `int`/`bool`/
+  `unsigned char` `started`, `&`/`&&`/`|` forms, named halves, `== 0`/`> 0` forms, inline `isStarted()` and
+  `(void)&` on either local were tried.
+- `COnOffPresCtrl` (`car/COnOffPresCtrl.h`): the class layout shared by the `COnOffPresCtrl_*.cc` units: 23 direct
+  bases (vtable group `0x96a69f0`, the `COnOffProxy` MOST client at `+748` has its second vptr at `+764`), the
+  proxies from `+1140`, the FSM at `+1204`. The pointer at `+1140` is the `COnOffDevCtrl` (`worker`, read as
+  `devCtrlStatus` for its attributes), `+1184` the car service (`request(id, client)` with the `CCarServiceClient`
+  base at `+1040`). Constructor `088db450`, destructors `088daf9c` (complete) and `088da96c` (deleting) are in
+  `COnOffPresCtrl_ctor.cc`. `COnOffPresCtrl_kombi.cc` still declares its own view of the class; its date/time at
+  `+2028`/`+2032` are the header's `date`/`time`, and its `clockActive`/`timeValid`/`dateValid` at `+2040..2048`
+  the header's `networkPending`/`networkUp`/`networkReady`.
+- Parked: `088d955c` (MME event, `UPD_ID_requestRestartMME` / persistence done and the DB delete flag): with `id` and
+  `type` in locals, nested ifs and `p ? p->backupState == 2 && p->getBackupOk() : (t.warning(null), false)` only two
+  spots differ: the firmware fills the null test's delay slot from the target (`mov r11,r0`) where ours takes the
+  `add #64,r1`, and in the second block it forms `p+112` as `(p+64)+48` with `tst; bt KEPT; bra DEL` where ours
+  copies `p` and ends `bf DEL; bra KEPT`. Locals for the second block's fields, an `int done` flag, `goto`, an
+  inline `bool` method and `== 1`/`!!` don't give it.
+- Parked: `088d8398` (`COnOffDevCtrl` attribute events: system state, IOC bolo mode, HW sample/variant ident): all
+  but the `0xc0000006` case match; there the `&hwSample` pseudo takes r8 and `info` r10 where the firmware has r10
+  and r11 (the `0xc0000007` twin matches). A shared inline ident writer, a function-scope `ident`, a status
+  pointer local, a reference for the byte and store-before-test don't move it.
+- Parked: `088d8988` (`COnOffPresCtrl` TelephonyStatesNotificationEvent: `s = tel->states` at `+64`, `if (s.system
+  == 2) { status = s.status(); info; switch (status) ... }`): the firmware reads `system` at `@(44)` off the `+64` base and
+  then `add #36` to that base for `status`; ours folds the status address to `tel + 100` (accessor, reference or pointer
+  local, `&s.system - 2`, a byte-offset cast) or to `@(36,base)` (plain field), and a base class at `+64` adds a null check.
+- Parked: `088dbebc` (`COnOffPresCtrl` persistence response switch on `0x80000000..5` by key): all but three spots
+  match: the firmware holds `&hwIndex`/`&variant` in r11/r9 (ours r10/r11, reference locals in either order), the
+  production-mode byte in r9 (ours r8), and the `struct stat` slots differ (firmware: mount branch `r14+108`, link loop
+  `r14+36` with the links at `+108`; ours `+36` and `+4`). Branch order, a top-tested `for (;;)` and the `stat`
+  declaration place don't move the slots.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

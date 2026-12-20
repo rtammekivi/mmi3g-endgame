@@ -37,9 +37,28 @@ real hardware and is the reference for what each step should print.
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
 - PCI devices as on the car: FPGA in slot 0, the NV18 graphics chip (10DE:0187: 16 MB registers, 128 MB VRAM
-  prefetchable) in 1, the Philips ISP1561 USB host (two OHCI 1131:1561, one EHCI 1131:1562: QEMU's controllers
-  with the car's IDs; their BARs are QEMU's sizes, 256 bytes and 4 KB, the other way round from the car) in 2, the
+  prefetchable) in 1, the Philips ISP1561 USB host (two OHCI 1131:1561, one EHCI 1131:1562) in 2, the
   TI DM642 DSP (104C:9065) in 4.
+- ISP1561 (`mmi3g_usb.c`): QEMU's OHCI and EHCI with the car's IDs, BAR sizes (OHCI 4 KB, EHCI 256 bytes, so
+  pci-sh7785 puts them at 0xd63ff000, 0xd63fe000 and 0xd63fd000 as on the car) and Min_Gnt/Max_Lat. The EHCI has
+  2 ports, each OHCI one as its companion (port 0 function 0, port 1 function 1); a full- or low-speed device goes
+  to the OHCI through PORT_OWNER. `usb` lists USB 0 (EHCI), 1 and 2 (OHCI). usbPowerMonitor
+  (`num_rootports=1`) polls once a second OHCI function 0 HcRhPortStatus[0] (BAR +0x54) bit 19 and EHCI PORTSC0
+  (BAR +0x64) bit 5, the overcurrent change bits; `num_rootports=2` adds OHCI function 1. On a set bit it logs
+  `Overcurrent`, writes the ports back and after 10 retries switches them off for `switch_off_interval`. No
+  sysregs or FPGA line is involved and QEMU never sets the bits. Its `OVERCURRENT_DETECT` devctl comes from a
+  client waiting for that event, as on the car.
+- USB stick: `-drive if=none,id=stick,format=raw,file=stick.img -device usb-storage,drive=stick,id=st` (FAT32 in
+  an MBR partition). io-usb reports it to vdev-medialaunch, which starts devb-umass from `umass-enum.cfg`'s
+  catch-all MSD line (`/dev/umass/usb100`, `usb100t12`), mounts it at `/mnt/umass100t12` and prints
+  `ADD_USB_MSD_/mnt/umass100t12`; mme-update runs its rules (USB_STICK, NOT_SW_UPDATE, NOT_NAVI_UPDATE) and links
+  `/fs/usb0`, and the MME inserts the media store `/fs/usb0` (MSS devb, storage type 2, named after the volume
+  label). Hot-plug with `device_add usb-storage,drive=stick2,id=st2,port=1`: without `port` QEMU puts a usb-hub
+  on the last free port first. `device_del st` gives `REM_USB_MSD_`, devb-umass exits and `/fs/usb0` and the
+  media store go. The MME does not scan the store by itself (`last_sync` 0, no `library` rows); the HMI asks for
+  that. From the shell, `/mnt/efs-system/bin/mmecli` and `resync_mediastore <msid> 7` fill `library` with the
+  files and their ID3 titles (`qdbc -d mme "select fid,msid,title,filename from library"`).
+- The AMI's iPod cable is not USB: `io-fs-media -d ipod` talks to it over `/dev/serfpga3`.
 - DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
   engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
   window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
@@ -60,6 +79,20 @@ real hardware and is the reference for what each step should print.
     (devg-NVTS's own) answers on prio 1 instead. io-media's init: 0x1700 start watchdog (+8 period in ms), 0x26
     API version (reply +8 = 1005), 0x800 open mixer (reply +4 handle), 0x802 mixer info (reply +8 its DSP
     address, +0xc u16 size), 0xfd stop watchdog. Other ids are answered with their data unchanged.
+  - Codecs and clocks (`mmi3g_dm642_media.c`): the group (id & 0x3f00) is the codec type (0x100 PCM, 0x200 AC3,
+    0x400 MP3, 0x500 MPEG-4, 0x600 MPEG-2, 0x900 WMA, 0xa00 MP3 encoder, 0x1000/0x1100 H.264, 0x1200 DTS, 0x1300
+    AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
+    context (1-16) and +8/+0xc a block in DSP memory (codec config, or the clock's 64-bit 90 kHz time at +0),
+    1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
+    host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
+    context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
+  - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
+    sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
+    +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
+    the write and read byte offsets live, which the host uses as `0x80000000 + value` (P1, so a physical address;
+    the model puts them in the codec's block behind BAR0). 0xf01e closes it (0x309e). The host writes records
+    `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
+    offset for room.
 - NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (128 MB: the car's `/dev/shmem/aperture-10de,0187,0:0`, io-display's map of it for its clients, is 134021120 bytes, the same as ours; with 32 MB the HMI's GL texture heap ran out and screen 203 failed with "Drawbackend error"), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
@@ -179,11 +212,59 @@ real hardware and is the reference for what each step should print.
     Network init (`COnOffPresCtrl::responseInitNetwork`, which subscribes to OnOff and starts DSI) needs NetReady:
     without any event it fails after the 5 s client wait. MMI3GApplication is the network master (node 0x0100):
     its device scanner starts on NetOn, scans on MPR changed, then broadcasts NetworkMaster.Configuration OK and
-    connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. The model
-    sends NetReady, NetOn (MPR 1, SBC 0x0f), MPR changed (1) and the FBlock list `FB 01` when the SH4 opens ch 3.
+    connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. Node
+    address is `[addr hi][addr lo][pos]`. The model sends NetReady, NetOn (SBC 0x0f), node address 0x0100 pos 0,
+    MPR changed and the FBlock list `FB 01` when the SH4 opens ch 3, in the same instant.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram with one.
+  - The rest of the ring is `mmi3g_most_ring.c`: MPR 3, the amplifier at 0x0101 (FBlock 0x22) and the gateway at
+    0x0102 (0xD8, Kombi 0xD9, 0xDA); at startup MMI3GApplication talks to no other FBlock. The master scans with
+    NetBlock (0x01) FBlockIDs Get to position address 0x0400 + pos, inst = pos; nodes answer from their logical
+    address with `(fblock, inst)` pairs. It then broadcasts (0x03c8) NetBlock GroupAddress Set `03ff` and
+    NetworkMaster (0x02) 0xA00 Configuration OK, 0xD1E, 0xD20, 0xD23. Notification (0x001) Set is
+    `[ctrl][device 0x0100][fkt]...` (1 SetAll, 2 SetFkt, 3 ClearAll, 4 ClearFkt) and gets a Status of each
+    function; a Status the SH4 rejects (wrong length or out of range) makes it re-subscribe every 2 s for ~11 s.
+    Elements are 1 byte (u8/s8/bool/enum) or 2 big-endian; trailing extra bytes are accepted. Errors: 01 FBlock,
+    03 FktID, 04 OpType.
+  - Amplifier 0x22: 0xCFD FBlockType selects the amp type (0x22 1, 0x23 2, 0x30 3, 0x31 4, 0x32 0, 0x33 6,
+    0x34 5; SinkName order DSP_High, RU_BASIC, RU_STD, BO_D3, B8_LEAR, BO_Q7, BO_Q5) and the model reports 0x23 for
+    the car's variant 2; 0xD19 SoundRangeSetup Get `[0000]` is `[pos u16][volume def/min/max
+    s16][def/min/max s8 for balance, bass, treble, fader, subwoofer, surround, input gain, level compensation]`;
+    0xD1A SoundListSetup `[pos u16][type 1][n][modes]`; 0xCED ReferenceChannel, 0xD16. The volume and sound
+    functions (0x202, 0x402, 0x404, 0x450, 0x467, 0x46B, 0xD13, 0xD17, 0xD1D) are Set or StartResultAck and echoed.
+  - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
+    host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
+    (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
+    0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
+    driving and VIN, 0xC12 (24 bytes), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. Lengths are what
+    the SH4 accepts; the values are neutral guesses (no car MOST log yet).
+  - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
+    `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
+    DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
+    holds 8 FM stations with PS, PI, PTY, TP and radiotext. ATSeek runs for 1.5 s and moves to the next station
+    up (odd mode) or down; ATPI, ATFrequency and 0xC01 StationSelect tune. The stations triggers publish ATStations
+    0xC10 and DTStations_Freq 0xC17. Waveband, StationInfo, Radiotext, TPStatus and ATLastSituation follow each
+    tune. Status layouts are from MMI3GApplication's function classes (parameter lists at +0x150, ranges set
+    in the static init 0x84f437c): u8/u16/u32 big-endian, strings `[charset 01][chars][00]`, bool fields
+    ceil(n/8) bytes. Arrays are `[posX][posY]` followed by records `[01][fields]`, `[00 00]` being the whole
+    array; ATStations holds at most 10 records.
+    - ATWaveband 0x200 `[waveband 1 FM, 2 AM, 4][sub FM][sub AM 1 LW, 3 SW, 5 MW]`.
+    - ATStationInfo 0x201 `[ps][waveband][kHz u32][pty][pi u16][flags][quality]`.
+    - ATStations `[ps][waveband][kHz][pi]`; DTStations_Freq adds pty, flags and a byte.
+    - ATLastSituation 0xC50 has 4 u32. The HD Radio functions 0xF0C-0xF22 and 0xC31 are zero records of the
+      sizes the classes parse.
+    - ATRegionCodeInfo 0xC06 is `[region 0-11]` followed by 12 u32 (max, min, step for band 2, band 3, band 1,
+      FM), each divided by a devctrl field, with units "KHz". The model answers it with Error 03, as a missing
+      function. A Status made the devctrl stop its notification sequence after the HD group.
+    - CGAMFMTunerDevCtrl (0x8349e64 dispatches statuses by FktID) reports ready when 25 flags at devctrl+0x988
+      are set (0x83472c8; config presets them in 0x83456fc). It also needs six init steps at +0xa14 (0x8347910).
+      A gdb breakpoint on 0x83472c8 shows all flags set except 8 (ATStationInfo) and 0xc (ATWaveband). Their
+      statuses, and 0xF1D's, never reach the dispatcher. The SH4 re-sends their notification every 2 s, and
+      "AMFMTuner ready" never comes. The radio screen opens as "Radio MW" with an empty list. Status 0x204 `[00]`
+      and 0x452 `[01]` pass the same path.
+  - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
+    traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
     0xD00-0xD11. 0xD08 is an RpC by id: Get `[00 id]` is answered by Status `[00 id][value]`, Set `[01 id][data]`
     by Status echoing it. Id 0x31 is a dataset: Get `[00 31][ds 0 0 0 len]` returns those 5 bytes, len-2 data
@@ -192,22 +273,73 @@ real hardware and is the reference for what each step should print.
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]`. The model keeps written values in RAM and answers unwritten
     ones with zeros, as a fresh unit; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
     2-3 s after SPHPersistence (the car: 1 s).
-  - 5: vehicle sensors (ndr). 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
+  - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
+    0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
+    month, year; 0xD03 hardware sample (u8) and variant (u16); 0xD05 bootloader (u8, u16); 0xD09 MOST/INIC
+    version (20-byte stream); 0xD04 and 0xD0E are reads by a u16 key (`04 00`, `03 2d`...) answered as `[key][string
+    <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"). The SH4 registers for
+    0xD0A-0xD0C with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
+    are answered. `mmi3g_ioc_vehicle.c` answers these Gets with the car's IOC versions (application 15.90,
+    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A notification with its status and echoes Sets.
+  - 5: vehicle sensors, read by ndr (`CProcessCh5_hfs`), one record per read: `[tag][sub][len16 LE][data][ms16
+    LE]`. Tag 0 is a list: sub is the item count, len the bytes of all items, each framed the same way. Tags: 1
+    gyro (u32 sum of 10-bit samples, u16 count, zero 512), 2 wheel ticks (sub = wheel bits, u16 per wheel), 3
+    wheel direction (a byte per wheel, 2 backwards sets reverse), 12 reverse gear, 14 gear position, 15 gyro
+    temperature (sub bit 1 valid, s16 at +2 in 0.1 C), 16 accelerometer (x/y/z u32 sums, u16 count; ndr's ADC is
+    10 bits, 3300 mV, 500 mV/g). The car's IOC sends 1, 2, 3, 15 and 16 every 160 ms. The model sends a tag 0
+    list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, which
+    `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
+    ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
+    (`WheelCounter/AllWheels`, `ReverseGear`).
+  - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
     answers). 6, 7: SWDL.
-  - Ch 8 key frames are 26 bytes. Byte 0 bits 0-7: radio, media, name, tel, nav, info, car, setup; byte 1: next,
-    soft keys NW/SW, prev, NE/SE, back, knob push; byte 2: volume push, eject, display. Keys are edges against the
-    previous frame. Bytes 4/5 count volume knob up/down steps and 6/7 the control knob's; each frame with a count
-    fires. Byte 9 is the key source (0 the front panel). `emu/ioc-key.py` sends them through
-    `-chardev socket,id=ioc,path=...,server=on,wait=off`.
-- FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a
-  QEMU IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
+  - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
+    which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
+    (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob
+    push (KEY_MENU, the HMI's INC_MENU_ENTER: the panel has no separate MENU key); byte 2: volume push (KEY_VOL,
+    the on/off key: short or long press is timed in MMI3GApplication), eject, display (display off/on). Keys fire
+    on edges against the previous frame. Bytes 4/5 count volume knob steps and 6/7 the control knob's (encoders
+    17 and 16); the even byte is a positive count, the HMI's RIGHTTURN, which moves a list cursor up, the odd one
+    negative (LEFTTURN, cursor down); every frame with a count fires. Byte 8 is the 3G+ joystick (a direction
+    1-9 per nibble), bytes 0x14-0x17 the steering wheel (nibbles: 1 pressed, 3 double, 4 long; 0x14 roller left,
+    mode, 0x15 roller right, PTT, 0x16 two signed roller counts, 0x17 info). Byte 9 is the key source: 0 the front
+    panel (keyboard 1, FCC), anything else keyboard 2 (the rear console table).
+  - The SH4 sends ch 8 frames `22 <on> <byte 0 mask> <byte 1 mask> 00 00 01 02` to switch a key's light on or off
+    (`CKeyPanelDevCtrl::sendDataToIPC`, the key in the receive layout's bits); the HMI sends them around each key
+    press. The IOC does not answer them.
+  - Ch 9 requests come from telephony (domain 2, the cradle "mobile interface": op 1 id 3 at startup asks its
+    state) and Bluetooth (domain 3 id 7, a cradle measurement during autopairing). The SH4 reads 8-byte answers
+    `{domain, -, op, id, data[4]}` and always reports them as RESULT_OK; telephony takes each data byte as an MI
+    message (1/2 alive without/with phone, 3/4 keys, 5 PTT, 6/7/0x10/0x11 antenna, 0x14 no cradle). The model
+    answers domain 2 with 0x14, as a car without a cradle, and echoes the first 4 data bytes otherwise.
+  - `emu/ioc-key.py` drives the panel through `-chardev socket,id=ioc,path=...,server=on,wait=off` (one client
+    at a time): `ioc-key.py -s SOCK [-m MONITOR] [-v] setup turn:-1 push back`, or without actions a REPL
+    (`ioc>`, or a script on stdin). `KEY+KEY` presses keys together, `KEY:S` holds S seconds, `turn:N`,
+    `volume:N`, `wait:S`, `shot:FILE.png` screendumps through `-m` (`-monitor unix:...,server,nowait`), `keys`
+    lists names and aliases; `-v` prints what the SH4 sends on channels 2+ and decodes the key lights. From the
+    Radio FM screen the HMI follows the keys as on the car: SETUP opens Setup Radio FM, the knob moves the cursor,
+    push opens a value popup and selects (Traffic prog. on shows TP), back closes it and returns to Radio, the
+    soft keys open Memory, Waveband, Tuning and Sound (and its Volume settings submenu), CAR, NAV, TEL, MEDIA,
+    INFO and NAME switch modes and light their key.
+- FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a QEMU
+  IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
   (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
   CD channel, ended by 0xffffffff). +0x0c bit 0 latches INTRQ's rising edge and is write-1-to-clear: the driver
-  checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. DMA (+0x70000,
-  +0x810000) is not modelled; the driver falls back to PIO. `-drive if=ide,bus=0,unit=0,media=cdrom` and
-  `-drive if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds
-  the sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
+  checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. With the FPGA DMA
+  engine present devb-eide runs MDMA2 through a FIFO 64 KB above each core (+0x70000, +0x810000), which a DMA
+  channel moves to or from RAM: +0x00 bit 4 sets the write direction, bit 5 resets the FIFO, bit 9 reads as the DMA
+  request (read: FIFO holds data; write: the drive wants it). The model reads a whole ATA DMA command into the FIFO
+  and holds INTRQ until the FIFO is drained, so the end interrupt follows the last word; a write starts once the
+  FIFO holds all its sectors. The FIFO reports not-ready to the DMA engine while empty, which stalls the channel.
+  ATAPI DMA goes through the same FIFO.
+  A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
+  `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
+  srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
+  errCode=5` on the console every second).
+  `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
+  if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
+  sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
   `mkqnx6fs`, as `format-hdd` does.
@@ -221,6 +353,71 @@ real hardware and is the reference for what each step should print.
   The model has four modules as dev-mlb's clients expect: control rx/tx (mod0/1), async rx/tx (mod2/3, devn-mlb's
   MOST packet channel). `-chardev ...,id=mlb` carries `[mod][len16 LE][bytes]` both ways, and `[0xff][0][0]` when
   the INIC leaves reset.
+- FPGA DMA engine (+0x1800, 0x800 bytes; libpcidma, linked into devb-eide, devb-sdc, dev-sysregs, NVMiniRM and
+  deva-ctrl, source in `src/deva-ctrl-hbfab/pcidma_fpga.c`): +0x00 bit 0 reset, +0x08 channel count (4), +0x0c a
+  version index register (bytes 40 01 01 00 08 36 5a: `08365A [mod.40 rev. 1.1.0]`, the car's). Channel n at 0x40 *
+  n + 0x400: CCR (31 FPGA to PCI, 30 enable, 29 increment the FPGA address, 28 increment the PCI address, 27 last,
+  26 owned by the engine, 24 error, 0-23 length), FPGA address (a BAR offset), PCI address, next/current descriptor,
+  interrupt enable, status (write 1 to clear), mask and the interrupt number the library attaches to (3 in the
+  model, a guess). Done is CCR with bit 26 and the length clear. Drivers name channels 0x100 + n: devb-eide
+  `dmachannel` 0/1, devb-sdc `-C0x102`/`-C0x103`.
+- FPGA SD hosts (+0x440000 `sdcard1`, +0x420000 `sdcard2`, interrupt 13; devb-sdc-hbfpga, `Mod:53 Date:08445A
+  Ver:2.1.6`): +0x04 command FIFO (first word `[0x40 | cmd, arg 31-8]` byte-wise, second arg 7-0), +0x08 response
+  FIFO in wire order (`[cmd][status BE][crc]`, R2 `[0x3f][16 bytes]`), +0x0c type (bit 1 response, 0 136-bit, 3
+  busy, 5 data, 4 write, 7 multi-block), +0x10 control (8 starts the command, 2 read direction, 1 4-bit bus, 3/6/7
+  resets, 13 clock), +0x14 status (0x514 idle, 5 FIFO above its high mark), +0x18 interrupt enable, +0x1c flags (0
+  done, write 1 to clear, 0x7e7a errors, 0x140000 idle), +0x20 clock divider, +0x28 interface (0 power, 5 card
+  detect enable, 7 card change, write 1 to clear, 12 write protect, 13 no card; the car reads 0x3000 empty, 0 with a
+  card), +0x2c block count, +0x30 block size, +0x3c version index, +0x58 log2 of the data window (15: the window at
+  +0x8000, 32 KB), which the driver moves by PIO (single-block reads) or DMA channel 2/3. QEMU's SD card answers the
+  commands: `-drive if=sd,index=0,format=raw,file=...` is `sdcard1`, `index=1` `sdcard2`, an image of a power-of-two
+  size up to 2 GB (SDSC) or a multiple of 512 KB above (SDHC). A slot without a drive reads like the car's empty one
+  (`ifcs:3000`). devb-sdc runs `auto=none` and leaves mounting to `/dev/medialauncher`; by hand, `mount -e
+  /dev/sdcard10` makes `/dev/sdcard10t12` and `mount -t dos` mounts it.
+- GPS receiver on SCIF0 (`/dev/ser2`, 57600 baud): a u-blox ANTARIS4 (ATR062x, firmware 5.00) as vdev-flexgps
+  expects. dev-sysregs maps GpsReset to FPGA +0x0 bit 3 (1 holds it in reset) and GpsRom to +0x8 bit 3 (1 boots the
+  ROM core, 0 the flash core); leaving reset, the model prints the u-blox `$GPTXT` banner (`HW ANTARIS ATR062x`,
+  `ROM CORE 5.00` or `EXT CORE 5.00`, `ANTSTATUS=OK`), from which the driver takes UBX support, the model and
+  firmware 500. The driver then sends its static `GPS-ATMEL-CONFIG 2.1.0`: CFG-PRT, -ANT, -DAT, -FXN, -NAV2, -NMEA,
+  -RATE, -RXM, -SBAS, 6-byte CFG-MSG (rate per target, index 1 the SH4 port) and CFG-RST with reset mode 2 (GPS
+  only, no reboot). The model acks each CFG, answers MON-VER and MON-HW (72 bytes for FW5) polls and sends every
+  second the NAV (POSLLH, STATUS, DOP, SOL, VELNED, TIMEGPS, TIMEUTC, CLOCK, SVINFO with 8 satellites), MON and NMEA
+  messages the configuration asks for. vdev-flexgps counts the 12 cyclic UBX telegrams per second against its 10 ms
+  clock and resets the receiver once more than 60 are missing ("Diskrepanz Ubx Telegramm Anzahl"). Time is the
+  host's (GPS week and leap seconds), the position `-M 'mmi3g,gps=48.7787 11.4245 374'` (lat lon [altitude m [km/h
+  [heading]]], the default), and a `-chardev ...,id=gps` takes the same lines to move it.
+- FPGA audio (`mmi3g_audio.c`), deva-ctrl-hbfab (playback, interrupt 7) and deva-ctrl-hbfacb (capture, interrupt
+  6). Both feed their FIFOs with the SH7785 DMAC (all six playback ports share channel 0, capture uses 5), from
+  io-audio's fragments in 1024-byte FPGA pages.
+  - Playback ports, a 0x10000 window each: data FIFO at +0, byte registers at +0x8000: +0x00 control (bits 0-1 rate
+    divider: 0 /1, 1 /2, 3 /4; written 4 then the value to reset), +0x08 config (bits 7-6 voices, 0x80 stereo;
+    bits 2-1 native rate 0 44100, 1 22050, 2 11025; bit 3 resize), +0x0c page size / 64, +0x18 status
+    (write-1-to-clear: bit 0 data request, bit 5 underrun), +0x1c interrupt enable (0x21), +0x20 index register
+    (0 revision, 2 month, 4 year, 5 week), +0x24 page words. The car's ports: ent3 +0x240000 stereo 44100, navi
+    +0x180000, SDS +0x160000 and tones1 +0x2a0000 mono 44100, BT-Tr +0x140000 and NAD +0x300000 stereo 11025,
+    `FPGA revision 3/2007 KW33 rev 42`. TxEnable prefills two pages and enables 0x21; each played page raises a
+    data request and the driver DMAs the next one. The driver tells io-audio a fragment is done when its last
+    page's DMA starts, and STOP resets the port without its flush mode, so a stream's last fragment or two do not
+    reach the FIFO.
+  - Capture (MicINRefBTNad, +0xe0000): 16-bit registers at +0, data FIFO at +0x8000 (the `mapped at 0xc00e8000`
+    in the log). +0x00 bit 1 run, +0x08 config (bits 0-3 page size 1 << (n + 1), bits 8-10 voices - 1, bits 7-6
+    rate as above), +0x10 interrupt enable, +0x14 status (write-1-to-clear: bit 1 data, bit 2 overrun), +0x20
+    index register. The car: 8 voices at 11025, `FPGA revision 1/2007 KW07 rev a`.
+  - The capture port raises its data request again after each page the DMA drains while another page waits, so
+    a late interrupt does not leave a backlog.
+  - The model plays each page at the port's rate / divider and writes it to `<audio-dir>/<port>-NNN.wav`, one
+    file per start (`-global mmi3g-fpga.audio-dir=DIR`); capture reads `-global mmi3g-fpga.audio-in=FILE`
+    (raw or a WAV's data, looped) or silence, and writes what it delivered the same way. A playback port whose
+    FIFO runs empty raises underrun and stops, which the driver answers with a port reset.
+  - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
+    Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
+    NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. The model has
+    no TDM: played pages only reach the WAV files. io-media-nvidia's 2wire mediafs
+    opens io-audio's preferred PCM device; media playback otherwise reaches the DSP through io-media's mixer
+    graphs, not the FPGA ports.
+  - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
+    grant. A test client goes on a CD image: `-drive if=ide,bus=0,unit=0,media=cdrom,file=x.iso` mounts at
+    `/fs/cd0`.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
@@ -229,7 +426,24 @@ real hardware and is the reference for what each step should print.
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
-- Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DMAC, DBSC).
+- SH7785 DMAC (`sh7785_dmac.c`): DMAC0 at 0xfc808000 (ch 0-5, INTEVT 0x620-0x6c0), DMAC1 at 0xfcc08000 (ch 6-11,
+  0x880-0x920), channel n's SAR/DAR/TCR/CHCR at 0x20 + 0x10 * n (+0x10 for n >= 4), DMAOR at +0x60, DMARS at
+  +0x1000. Auto-request (CHCR RS 4) transfers run at once from a bottom half; TCR counts units of the TS2:TS size
+  (byte, word, long, 16, 32 bytes), SM/DM step the addresses, the end sets TE and raises the channel's interrupt
+  when IE is set. Other request sources log under `-d unimp`. libpcidma's `pciDma_init` (the audio drivers' DMA)
+  picks this DMAC by PVR/PRR and writes CHCR 0x40000400 | size | SM/DM | IE.
+- Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DBSC).
+  Startup's first accesses, before the kernel, are such: a read and a 0 write to 0xfcc0002c-0xfcc0008c, from
+  the DMAC channel-stop table in the image header (ifs offset 0x560: base 0xfc808000, CHCR offsets 0x2c-0x8c
+  and 0x40002c-0x40008c). Then PCIECR 0xfe000008 = 1 (the PCIC enable) and the debug SCIF's 0x80, 0x0e and 0x12.
+- FPGA top registers (dev-sysregs, `/etc/sysregs-mmi3g-9308.cfg` for FPGA version 0x0004xxxx) keep what is
+  written:
+  - +0x00 resets (MicAdcRst 0, BtReset 2, GpsReset 3, NadReset 4, DriveReset 5, HddDrvRst 6, AudioAdcRst 8,
+    InicRst 9);
+  - +0x04 inputs (NadStatus 0, AudioMute 4; 0, as a unit without a NAD, unmuted);
+  - +0x08 enables (NadEnable 0, NadOe 1, GpsRom 3, InicBootMode 6, InicStartI2C 7, InicTdmEn 8, Dsp0TdmEn 9);
+  - +0x18 IntLvlMask, +0x24 version, +0x40 the ASRC selects;
+  - +0x800-0x80c the BCMU (bus error unit, interrupt 0x0E), which dev-sysregs writes once (1, 3, ~0, ~3).
 
 ## What the IPL hands startup
 
@@ -269,22 +483,65 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
+- ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays). QEMU kept
+  the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
+  GET EVENT STATUS NOTIFICATION media class) runs its disc type detection (READ DVD STRUCTURE: an error means CD)
+  only when the medium appears with sense 0, so the REPORT KEY error cam-cdrom left at boot kept the loader without
+  a disc (ejecthandler: `insert???: UNKNOWN`).
+- A CD drive's medium change (monitor `eject`/`change`) no longer raises INTRQ: a real ATAPI drive interrupts only
+  for a command, and the guest learns of the change from GET EVENT STATUS NOTIFICATION and UNIT ATTENTION. The
+  eide core latches INTRQ's rising edge; an unsolicited one left the line high with no command to clear it, so
+  the next command's completion made no edge and devb-eide stalled (the drive poll and every process reading
+  `/dev/cd0` with it).
 - An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
   code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
   replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
 
 ## Timing
 
-Run without `-icount`: guest time is host time, and the boot follows the car's slog (MMI3GApplication at 6 s,
-car 7 s; `JDSI is avaiblable` at 9.8 s, car 9.4 s), with no DSI startup timeout. The Java HMI's earlier timeouts
-came from NVRM's 4 s PFIFO wait at the same moment, not from CPU speed.
+`emu/run.sh` runs `-icount shift=2,sleep=on` (`ICOUNT=` overrides the options, an empty `ICOUNT` drops them): guest
+time is 4 ns per executed instruction plus real time while the CPU sleeps. That models the car: JDSI at 9.7-10.5 s
+(car 9.4 s), SPHStartup 0.1 s later, First Screen at 19.7-20.9 s (car 17 s), the same in every boot and regardless
+of host load. QEMU executes about 115 M guest instructions per second of a host core, with or without icount, so
+the guest runs at about half of real time on a free core (First Screen after 78 s of wall time with devbox at load
+7) and slower under load (106-220 s at load 18). `emu/ioc-key.py` times holds and waits in guest time: a
+`[0xf0][0]` frame on the IOC chardev is answered with `[0xf0][8][virtual ms, u64 LE]`, and the script sleeps
+until enough guest time has passed (`wait:2` took 6.2 s of host time at load). Without an answer it falls back to host
+seconds.
 
-`-icount shift=0,sleep=off` runs ahead of the car (MMI3GApplication at 1 s, JDSI at 2.4 s) and reaches only
-6-8 s of guest time per 60 s of wall time. The guest is not idle-bound: every MMIO access that is not the last
-instruction of a TB rewinds and retranslates it (`cpu_io_recompile`), and the guest makes many of them: QNX's
-TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000 misses per second), the syscall and exception
-entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA data register per 16-bit word in PIO. That PIO
-takes 30-60% of the guest CPU in the first 40 s of a boot, without icount too; the car uses DMA.
+Without icount guest time is host time, and the guest gets only as many instructions per guest second as QEMU
+manages: 146 M on a free core, fewer when the host is busy. The HMI's `StartupUtils.initDomainHandler` asks
+MMI3GApplication for the DSIStartup service over DSI and waits 5 s for it (`DomainActivator.waitForDSIStartup`,
+`Object.wait(5000)`), then the same for DSIPersistence, and exits if that one is missing. Starved of instructions,
+MMI3GApplication does not answer within those 5 s: JDSI comes at 13-26 s, SPHStartup never starts, and the HMI
+exits after `waitForDSIStartup() failed`. No device model is involved: the IOC, DM642, NV18 and TMU (ptimer) timers
+all run on QEMU_CLOCK_VIRTUAL. With `stress-ng --cpu 10` and two boots at a time on devbox (12 threads), 0 of 10
+boots without icount reached SPHStartup, and 0 of 3 with only the other agents' load; with `shift=2,sleep=on` 31 of
+32 did, and the other one was the QEMU abort below. `shift=2,sleep=off` gives the same guest timeline and skips
+idle time, but the guest clock then races whenever the CPU sleeps, also against anything timed on the host.
+`shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` never delays, since QEMU is always
+slower than 4 ns per instruction, and only prints "The guest is now late" to the console; `shift=auto` follows host
+time again.
+
+QEMU 11 enforces `can_do_io` with or without icount (`cputlb.c` io_prepare), so every MMIO access that is not
+the last instruction of a TB rewinds and re-executes it as a one-instruction TB (`cpu_io_recompile`), in both
+modes. The guest makes many of them: QNX's TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000
+misses per second), the syscall and exception entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA
+data register per 16-bit word in PIO before the FPGA DMA engine was modelled (30-60% of the guest CPU in the
+first 40 s of a boot); it now uses DMA as on the car.
+`cpu_io_recompile`'s TB lookup and unwind take about 10% of host time.
+
+SH4A `movua.l` loads unaligned words, so an access can span two pages; QEMU's SH4 declared that unreachable
+(`cpu_pointer_wrap_notreached`) and aborted in one of 32 icount boots. The patch wraps such accesses at 32 bits.
+
+The guest instruction count of a run: `-plugin <build>/tests/tcg/plugins/libbb.so,inline=on -d plugin` prints it
+when QEMU exits (`ninja tests/tcg/plugins/libbb.so`).
+
+The media packages wait for the HMI: srv-starter starts MEDIA (usbPowerMonitor, io-usb) when the HMI requests
+its media domain, MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`, mme-update) after ROOT and MEDIA,
+DEV_SDC (devb-sdc-hbfpga) after MEDIA_DETECTION, then MME. A boot whose HMI exits after `waitForDSIStartup()
+failed` never starts them. With `-icount shift=1` MEDIA_DETECTION comes at 23 s (car 24 s), MME and DEV_SDC at
+64 s (car 40-41 s).
 
 Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
 registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;
@@ -294,20 +551,55 @@ registers` pc is only as current as the last exception or helper, so PC sampling
 
 `-s -S` and gdb with `set architecture sh4`. A breakpoint on startup's kprintf (0x88015740) shows its messages
 before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a step touches.
+A breakpoint on a process's virtual address also works in a running boot (`-gdb tcp::PORT`, then gdb `-batch`
+with `target remote`). Every process loads at 0x08040000, but only MMI3GApplication's text reaches past
+0x08400000. A gdb Python `Breakpoint` whose `stop()` logs registers and returns False traces without
+stopping and survives reads that fault in other address spaces.
 
 ## Open work
 
-- Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
-  (`start_*.sh`, `lnAll`, `df`); devb-sdc-hbfpga needs the FPGA SD block, and vdev-logvolmgr, GPIOSet and
-  checkPersistence are unchecked.
-- The IOC's other channels: vehicle data (5), presentation-control answers (9). On ch 4 the SH4 polls FBlock 0xFB
-  0xD02-0xD05 and 0xD09 every second and gets no answer, and its Notification sets, 0xD0E Gets and 0xD07/0xD0C/
-  0xD0F Sets are only acked; no other node is on the ring (MPR 1).
-- The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
-  blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
-  access the car reports.
-- The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
-  ring; USB devices.
-- Then keys through the IOC model, the NV18 3D paths other screens may need (depth/stencil for the map, culling,
+- Of the 55 processes the car's slog starts, all but 8 start in a 60 s boot, at the car's times. GPIOSet,
+  checkPersistence, ipc-test, NvElfLoader and flashctl start and run as on the car; the one-shots (`start_*.sh`,
+  `lnAll`) exit. Missing are io-fs-media, devb-sdc-hbfpga, mmelauncher and df (they come with MME and DEV_SDC
+  at about 64-73 s, see Timing), and the late ones: start_network.sh (runs at about
+  100 s), proc_scriptlauncher, mmi3g-flashctl (car 1:04) and vdev-logvolmgr (car 1:58).
+- From about 105 s of guest time the console shell stops running commands. It still echoes input and guest time
+  advances (204 s at 470 s of host time), but sloginfo and pidin print nothing, so the late processes and the
+  full slog cannot be checked over the console. The same happens without the tuner node. Boots with an MP3 CD
+  and an SD card in still answered sloginfo at 120-140 s.
+- Around 200 s of guest time the HMI shows the "Parking system" screen ("Look! Safe to move?") without reverse
+  gear. The cause is not known; the gateway's D8 values (0x41B-0x443, all ones) are guesses.
+- AMFMTuner never reports ready because the ATWaveband, ATStationInfo and 0xF1D statuses are dropped in the HB
+  function layer (see the tuner entry). The HMI then shows Radio MW with an empty list. ATRegionCodeInfo is
+  answered as missing.
+- vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
+  receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
+  per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
+  falls behind under the boot load. The car's boot has neither.
+- FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
+  settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
+  modelled.
+- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
+  the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
+- The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
+  inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
+  the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is
+  changed after SPHMedia started. MMI3GApplication's medialist (`CPMedialist`, loader state and pickup information
+  from `/srv/hbdrv0`, the MME's mediastores) logs only to its trace. libmldr reads the drive's temperature and its
+  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick (the HMI
+  never asked the MME to sync one in these boots).
+- The DM642's codec, clock and ring model has not seen a stream yet (no playback reached io-media); MP3 is timed
+  from its frame headers but not decoded, and only PCM reaches `mmi3g_dm642_set_pcm_sink`. Audio CDs need CD-DA in
+  QEMU's ATAPI (an audio TOC and READ CD of audio sectors), which it lacks.
+- The DV-04 is a slot-in drive. The eject key works (ejecthandler reads `getLoaderStatus: DISC_LOADED`, libmldr
+  sends START STOP UNIT with LoEj, QEMU opens its tray, vdev-medialaunch reports EJECTED), but QEMU's open tray
+  reads as no medium, where the car's drive keeps the disc in the slot: libmldr's poll has a path for sense
+  2/3E/00 that marks the disc in the slot after 15 s, and ejecthandler starts a 15 s retract timer that never
+  loads it back. `change ide0-cd0 <iso>` on the monitor inserts a disc.
+- An SD card swapped on the monitor (`eject -f sd0`, `change sd0 ...`) is seen (MediaLauncher REM_SDC/ADD_SDC),
+  but the console shell stops answering afterwards; a CD swap alone does not do that.
+- Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
+  boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
+- Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
   controller.

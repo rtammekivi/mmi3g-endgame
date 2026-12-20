@@ -57,6 +57,9 @@ struct MMI3GFPGAState {
     CharFrontend ioc_chr, mlb_chr;
     MMI3GIOC *ioc;
     MMI3GMLB *mlb;
+    MMI3GPciDma *dma;
+    MMI3GAudio *audio;
+    char *audio_dir, *audio_in;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -159,6 +162,12 @@ static void fpga_uarts_init(MMI3GFPGAState *s)
     }
 }
 
+static bool top_known(hwaddr addr)
+{
+    return addr == 0x00 || addr == 0x04 || addr == 0x08 || addr == 0x40 ||
+           (addr >= 0x800 && addr <= 0x80c);
+}
+
 static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
 {
     MMI3GFPGAState *s = opaque;
@@ -169,8 +178,10 @@ static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
     case 0x24:
         return FPGA_VERSION;
     }
-    qemu_log_mask(LOG_UNIMP, "fpga: read 0x%06" HWADDR_PRIx "/%u\n",
-                  addr, size);
+    if (!top_known(addr)) {
+        qemu_log_mask(LOG_UNIMP, "fpga: read 0x%06" HWADDR_PRIx "/%u\n",
+                      addr, size);
+    }
     return s->top_regs[addr / 4];
 }
 
@@ -184,9 +195,14 @@ static void top_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
         fpga_update(s);
         return;
     }
-    qemu_log_mask(LOG_UNIMP, "fpga: write 0x%06" HWADDR_PRIx "/%u = 0x%"
-                  PRIx64 "\n", addr, size, val);
+    if (!top_known(addr)) {
+        qemu_log_mask(LOG_UNIMP, "fpga: write 0x%06" HWADDR_PRIx "/%u = 0x%"
+                      PRIx64 "\n", addr, size, val);
+    }
     s->top_regs[addr / 4] = val;
+    if (addr == 0x0 || addr == 0x8) {
+        mmi3g_gps_pins(s->top_regs[0] & 8, s->top_regs[2] & 8);
+    }
 }
 
 static const MemoryRegionOps top_ops = {
@@ -244,6 +260,13 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     s->mlb = mmi3g_mlb_init(OBJECT(s), &s->bar, 0x80000,
                             fpga_irq_source(s, 8), &s->mlb_chr);
     fpga_uarts_init(s);
+    s->dma = mmi3g_pcidma_init(OBJECT(s), &s->bar, 0x1800, d,
+                               fpga_irq_source(s, 3));
+    s->audio = mmi3g_audio_init(OBJECT(s), &s->bar, fpga_irq_source(s, 7),
+                                fpga_irq_source(s, 6), s->audio_dir,
+                                s->audio_in);
+    mmi3g_sdc_init(OBJECT(s), &s->bar, 0x440000, fpga_irq_source(s, 13), 0);
+    mmi3g_sdc_init(OBJECT(s), &s->bar, 0x420000, fpga_irq_source(s, 13), 1);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),
                     cd_modules, drive_get(IF_IDE, 0, 0), NULL);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x800000, fpga_irq_source(s, 12),
@@ -259,6 +282,8 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     memset(s->top_regs, 0, sizeof(s->top_regs));
     mmi3g_ioc_reset(s->ioc);
     mmi3g_mlb_reset(s->mlb);
+    mmi3g_pcidma_reset(s->dma);
+    mmi3g_audio_reset(s->audio);
 }
 
 static void fpga_reset_exit(Object *obj, ResetType type)
@@ -279,6 +304,8 @@ MemoryRegion *mmi3g_fpga_bar(PCIDevice *d)
 static const Property fpga_properties[] = {
     DEFINE_PROP_CHR("ioc", MMI3GFPGAState, ioc_chr),
     DEFINE_PROP_CHR("mlb", MMI3GFPGAState, mlb_chr),
+    DEFINE_PROP_STRING("audio-dir", MMI3GFPGAState, audio_dir),
+    DEFINE_PROP_STRING("audio-in", MMI3GFPGAState, audio_in),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)

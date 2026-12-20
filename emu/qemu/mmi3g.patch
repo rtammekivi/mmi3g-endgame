@@ -1,3 +1,40 @@
+diff -ru a/hw/ide/atapi.c b/hw/ide/atapi.c
+--- a/hw/ide/atapi.c
++++ b/hw/ide/atapi.c
+@@ -176,6 +176,10 @@
+ {
+     s->error = 0;
+     s->status = READY_STAT | SEEK_STAT;
++    if (s->sense_key != UNIT_ATTENTION) {
++        s->sense_key = NO_SENSE;
++        s->asc = 0;
++    }
+     s->nsector = (s->nsector & ~7) | ATAPI_INT_REASON_IO | ATAPI_INT_REASON_CD;
+     ide_transfer_stop(s);
+     ide_bus_set_irq(s->bus);
+@@ -786,8 +790,9 @@
+         buf[5] = 0;    /* reserved */
+         buf[6] = 0;    /* reserved */
+         buf[7] = 0;    /* reserved */
+-        padstr8(buf + 8, 8, "QEMU");
+-        padstr8(buf + 16, 16, "QEMU DVD-ROM");
++        padstr8(buf + 8, 8, s->inquiry_vendor[0] ? s->inquiry_vendor : "QEMU");
++        padstr8(buf + 16, 16,
++                s->inquiry_product[0] ? s->inquiry_product : "QEMU DVD-ROM");
+         padstr8(buf + 32, 4, s->version);
+         idx = 36;
+     }
+diff -ru a/hw/ide/core.c b/hw/ide/core.c
+--- a/hw/ide/core.c
++++ b/hw/ide/core.c
+@@ -1211,7 +1211,6 @@
+     s->cdrom_changed = 1;
+     s->events.new_media = true;
+     s->events.eject_request = false;
+-    ide_bus_set_irq(s->bus);
+ }
+ 
+ static void ide_cd_eject_request_cb(void *opaque, bool force)
 diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
 --- a/hw/intc/sh_intc.c
 +++ b/hw/intc/sh_intc.c
@@ -15,7 +52,7 @@ diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
 diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 --- a/hw/sh4/Kconfig
 +++ b/hw/sh4/Kconfig
-@@ -18,3 +18,18 @@
+@@ -18,3 +18,19 @@
      select SH_INTC
      select SH_SCI
      select SH_TIMER
@@ -34,18 +71,35 @@ diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 +    select USB_EHCI_PCI
 +    select UNIMP
 +    select BITBANG_I2C
++    select SD
 diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 --- a/hw/sh4/meson.build
 +++ b/hw/sh4/meson.build
-@@ -4,5 +4,8 @@
+@@ -4,5 +4,12 @@
    'sh7750_regnames.c',
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
 +sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_nv18_i2c.c', 'mmi3g_adv7180.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
-+                                                 'mmi3g_dm642.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c',
++                                                 'mmi3g_ioc_vehicle.c',
++                                                 'mmi3g_tuner.c',
++                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
++                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
++                                                 'sh7785_dmac.c', 'mmi3g_audio.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
  hw_arch += {'sh4': sh4_ss}
+diff -ru a/include/hw/ide/ide-dev.h b/include/hw/ide/ide-dev.h
+--- a/include/hw/ide/ide-dev.h
++++ b/include/hw/ide/ide-dev.h
+@@ -91,6 +91,8 @@
+     uint8_t lba48;
+     BlockBackend *blk;
+     char version[9];
++    char inquiry_vendor[9];
++    char inquiry_product[17];
+     /* ATAPI specific */
+     struct unreported_events events;
+     uint8_t sense_key;
 diff -ru a/include/hw/sh4/sh_intc.h b/include/hw/sh4/sh_intc.h
 --- a/include/hw/sh4/sh_intc.h
 +++ b/include/hw/sh4/sh_intc.h

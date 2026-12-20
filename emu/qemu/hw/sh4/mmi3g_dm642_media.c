@@ -1,0 +1,668 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+
+#include "qemu/osdep.h"
+#include "qemu/log.h"
+#include "qemu/timer.h"
+#include "hw/pci/pci_device.h"
+#include "system/dma.h"
+#include "hw/sh4/mmi3g_dm642.h"
+
+#define NR_SLOTS 17
+#define HEAP_BASE 0x80010000u
+#define SLOT_BLOCK 0x1000u
+#define CFG_SIZE 0x100u
+#define CLOCK_SIZE 0x40u
+#define RING_SIZE 0x10000u
+#define TICK_NS (10 * SCALE_MS)
+#define CLOCK_HZ 90000
+#define DECODE_AHEAD_NS (300 * SCALE_MS)
+#define CHUNK 2048
+#define NR_MARKS 16
+#define PCM_RATE 44100
+#define PCM_BYTES_PER_S (PCM_RATE * 4)
+#define OTHER_BYTES_PER_S 16000
+
+#define CMD_GROUP 0x3f00
+#define CMD_SUB 0x00ff
+#define GROUP_PCM 0x0100
+#define GROUP_MP3 0x0400
+#define GROUP_CLOCK 0x0b00
+#define GROUP_NVTS 0x3000
+#define BAR0_PAGE 0x3fffffu
+#define RD_AT 0xf00u
+#define WR_AT 0xf04u
+
+enum {
+    SUB_LOAD = 0,
+    SUB_UNLOAD = 1,
+    SUB_INIT = 2,
+    SUB_START = 4,
+    SUB_ABORT = 7,
+    SUB_CONFIGURE = 8,
+    SUB_END = 9,
+    SUB_FIRST = 11,
+    SUB_RECV = 22,
+    SUB_ATTACH = 24,
+    SUB_SPEED = 25,
+    SUB_DETACH = 26,
+    SUB_RING = 29,
+};
+
+enum {
+    NVTS_RING_FROM_DSP = 0x1b,
+    NVTS_RING_TO_DSP = 0x1c,
+    NVTS_RING_CLOSE = 0x1e,
+};
+
+enum {
+    TAG_DATA = 1,
+    TAG_TIME = 2,
+    TAG_SUM = 6,
+    TAG_END = 9,
+};
+
+typedef struct {
+    uint64_t at_ns;
+    int64_t pts;
+} Mark;
+
+typedef struct {
+    bool valid;
+    uint64_t buf;
+    uint32_t rd_at, wr_at, size;
+} Ring;
+
+typedef struct {
+    bool used, clock;
+    uint16_t type;
+    uint32_t block;
+
+    Ring ring;
+    bool started;
+    int clock_of;
+    bool end_pending, end_seen;
+    uint8_t end_msg[DM642_MSG_SIZE];
+
+    uint8_t hdr[8];
+    unsigned hdr_n;
+    uint32_t tag, left;
+    uint8_t meta[16];
+    unsigned meta_n;
+    uint32_t mp3_window;
+    unsigned mp3_have;
+    uint32_t mp3_skip;
+    uint64_t pcm_rem;
+    uint64_t decoded_ns, played_ns;
+    Mark marks[NR_MARKS];
+    unsigned nmarks;
+    bool have_pts;
+    int64_t pts_base;
+    uint64_t pts_at;
+
+    bool running;
+    uint32_t speed4;
+    int64_t time;
+    int64_t last_ns;
+} Slot;
+
+struct DM642Media {
+    DM642MediaOps ops;
+    Slot slot[NR_SLOTS];
+    QEMUTimer *tick;
+};
+
+static DM642PcmSink pcm_sink;
+static void *pcm_sink_opaque;
+
+void mmi3g_dm642_set_pcm_sink(DM642PcmSink sink, void *opaque)
+{
+    pcm_sink = sink;
+    pcm_sink_opaque = opaque;
+}
+
+static uint8_t *dsp(DM642Media *m, uint32_t addr, unsigned size)
+{
+    return m->ops.mem(m->ops.opaque, addr, size);
+}
+
+static uint32_t dsp_ld(DM642Media *m, uint32_t addr)
+{
+    uint8_t *p = dsp(m, addr, 4);
+
+    return p ? ldl_le_p(p) : 0;
+}
+
+static void dsp_st(DM642Media *m, uint32_t addr, uint32_t v)
+{
+    uint8_t *p = dsp(m, addr, 4);
+
+    if (p) {
+        stl_le_p(p, v);
+    }
+}
+
+static const uint16_t mp3_kbps[2][3][15] = {
+    {
+        { 0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416,
+          448 },
+        { 0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384 },
+        { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320 },
+    },
+    {
+        { 0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224,
+          256 },
+        { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 },
+        { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 },
+    },
+};
+
+static const uint32_t mp3_rate[3] = { 44100, 48000, 32000 };
+
+static bool mp3_frame(uint32_t h, uint32_t *len, uint64_t *ns)
+{
+    unsigned ver = (h >> 19) & 3, layer = (h >> 17) & 3;
+    unsigned bri = (h >> 12) & 15, sri = (h >> 10) & 3, pad = (h >> 9) & 1;
+    unsigned lsf, li, samples;
+    uint32_t rate, br;
+
+    if ((h & 0xffe00000) != 0xffe00000 || ver == 1 || layer == 0 ||
+        bri == 0 || bri == 15 || sri == 3) {
+        return false;
+    }
+    lsf = ver != 3;
+    li = 3 - layer;
+    rate = mp3_rate[sri] >> (ver == 3 ? 0 : ver == 2 ? 1 : 2);
+    br = mp3_kbps[lsf][li][bri] * 1000;
+    if (li == 0) {
+        *len = (12 * br / rate + pad) * 4;
+        samples = 384;
+    } else if (li == 2 && lsf) {
+        *len = 72 * br / rate + pad;
+        samples = 576;
+    } else {
+        *len = 144 * br / rate + pad;
+        samples = 1152;
+    }
+    *ns = muldiv64(samples, NANOSECONDS_PER_SECOND, rate);
+    return *len > 4;
+}
+
+static void mp3_feed(Slot *c, const uint8_t *p, uint32_t n)
+{
+    while (n) {
+        uint32_t len;
+        uint64_t ns;
+
+        if (c->mp3_skip) {
+            uint32_t k = MIN(n, c->mp3_skip);
+
+            c->mp3_skip -= k;
+            p += k;
+            n -= k;
+            continue;
+        }
+        c->mp3_window = c->mp3_window << 8 | *p++;
+        n--;
+        if (++c->mp3_have >= 4 && mp3_frame(c->mp3_window, &len, &ns)) {
+            c->decoded_ns += ns;
+            c->mp3_skip = len - 4;
+            c->mp3_have = 0;
+        }
+    }
+}
+
+static void pcm_out(Slot *c, const uint8_t *p, uint32_t n)
+{
+    int16_t frames[CHUNK / 2];
+    uint32_t k = n & ~3u;
+
+    for (uint32_t i = 0; i < k / 2; i++) {
+        frames[i] = lduw_le_p(p + 2 * i);
+    }
+    if (pcm_sink && k) {
+        pcm_sink(pcm_sink_opaque, frames, k / 4, PCM_RATE);
+    }
+}
+
+static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
+{
+    switch (c->type) {
+    case GROUP_MP3:
+        mp3_feed(c, p, n);
+        break;
+    case GROUP_PCM:
+        pcm_out(c, p, n);
+        c->pcm_rem += n;
+        c->decoded_ns += muldiv64(c->pcm_rem, NANOSECONDS_PER_SECOND,
+                                  PCM_BYTES_PER_S);
+        c->pcm_rem = 0;
+        break;
+    default:
+        c->decoded_ns += muldiv64(n, NANOSECONDS_PER_SECOND,
+                                  OTHER_BYTES_PER_S);
+        break;
+    }
+}
+
+static void meta_done(Slot *c)
+{
+    if (c->tag == TAG_TIME && c->meta_n >= 4) {
+        if (c->nmarks == NR_MARKS) {
+            memmove(c->marks, c->marks + 1, sizeof(Mark) * (NR_MARKS - 1));
+            c->nmarks--;
+        }
+        c->marks[c->nmarks++] = (Mark) {
+            .at_ns = c->decoded_ns, .pts = (int32_t)ldl_le_p(c->meta),
+        };
+    } else if (c->tag == TAG_END) {
+        c->end_seen = true;
+    }
+}
+
+static void stream_feed(Slot *c, const uint8_t *p, uint32_t n)
+{
+    while (n) {
+        if (c->left == 0 && c->hdr_n < 8) {
+            uint32_t k = MIN(n, 8 - c->hdr_n);
+
+            memcpy(c->hdr + c->hdr_n, p, k);
+            c->hdr_n += k;
+            p += k;
+            n -= k;
+            if (c->hdr_n == 8) {
+                c->tag = ldl_le_p(c->hdr);
+                c->left = ldl_le_p(c->hdr + 4);
+                c->meta_n = 0;
+                c->hdr_n = c->left ? 8 : 0;
+            }
+            continue;
+        }
+        uint32_t k = MIN(n, c->left);
+
+        if (c->tag == TAG_DATA) {
+            data_feed(c, p, k);
+        } else {
+            uint32_t room = sizeof(c->meta) - c->meta_n;
+
+            memcpy(c->meta + c->meta_n, p, MIN(k, room));
+            c->meta_n += MIN(k, room);
+        }
+        p += k;
+        n -= k;
+        c->left -= k;
+        if (c->left == 0) {
+            if (c->tag != TAG_DATA) {
+                meta_done(c);
+            }
+            c->hdr_n = 0;
+        }
+    }
+}
+
+static void stream_reset(Slot *c)
+{
+    c->hdr_n = 0;
+    c->left = 0;
+    c->tag = 0;
+    c->mp3_window = 0;
+    c->mp3_have = 0;
+    c->mp3_skip = 0;
+    c->pcm_rem = 0;
+    c->decoded_ns = 0;
+    c->played_ns = 0;
+    c->nmarks = 0;
+    c->end_seen = false;
+}
+
+static bool ring_consume(DM642Media *m, Slot *c)
+{
+    Ring *r = &c->ring;
+    uint32_t rd, wr, n;
+    uint8_t buf[CHUNK];
+
+    if (!r->valid || !r->size) {
+        return false;
+    }
+    rd = dsp_ld(m, r->rd_at);
+    wr = dsp_ld(m, r->wr_at);
+    if (rd >= r->size || wr >= r->size || rd == wr) {
+        return false;
+    }
+    n = wr > rd ? wr - rd : r->size - rd;
+    n = MIN(n, CHUNK);
+    if (pci_dma_read(m->ops.pci, r->buf + rd, buf, n) != MEMTX_OK) {
+        qemu_log_mask(LOG_GUEST_ERROR, "dm642: ring read at 0x%" PRIx64
+                      " failed\n", r->buf + rd);
+        r->valid = false;
+        return false;
+    }
+    stream_feed(c, buf, n);
+    dsp_st(m, r->rd_at, (rd + n) % r->size);
+    return true;
+}
+
+static int64_t codec_pts(Slot *c)
+{
+    const Mark *mk = NULL;
+
+    for (unsigned i = 0; i < c->nmarks; i++) {
+        if (c->marks[i].at_ns <= c->played_ns) {
+            mk = &c->marks[i];
+        }
+    }
+    if (mk) {
+        return mk->pts + (int64_t)muldiv64(c->played_ns - mk->at_ns, CLOCK_HZ,
+                                           NANOSECONDS_PER_SECOND);
+    }
+    return muldiv64(c->played_ns, CLOCK_HZ, NANOSECONDS_PER_SECOND);
+}
+
+static void clock_store(DM642Media *m, Slot *c)
+{
+    uint8_t *p = dsp(m, c->block, 8);
+
+    if (p) {
+        stq_le_p(p, c->time);
+    }
+}
+
+static Slot *clock_codec(DM642Media *m, Slot *k)
+{
+    for (int i = 1; i < NR_SLOTS; i++) {
+        Slot *c = &m->slot[i];
+
+        if (c->used && !c->clock && c->clock_of == k - m->slot) {
+            return c;
+        }
+    }
+    return NULL;
+}
+
+static void codec_run(DM642Media *m, Slot *c, int64_t dt)
+{
+    Slot *k = c->clock_of > 0 ? &m->slot[c->clock_of] : NULL;
+    uint32_t speed4 = k ? (k->running ? k->speed4 : 0) : 4;
+    uint64_t play;
+
+    if (!c->started) {
+        return;
+    }
+    play = muldiv64(dt, speed4, 4);
+    play = MIN(play, c->decoded_ns - c->played_ns);
+    c->played_ns += play;
+    while (c->decoded_ns - c->played_ns < DECODE_AHEAD_NS &&
+           ring_consume(m, c)) {
+    }
+    if (c->end_pending && c->decoded_ns == c->played_ns &&
+        (c->end_seen || !c->ring.valid)) {
+        c->end_pending = false;
+        stl_le_p(c->end_msg + DM642_MSG_A, 0);
+        qemu_log_mask(LOG_UNIMP, "dm642: codec %d end of stream\n",
+                      (int)(c - m->slot));
+        m->ops.reply(m->ops.opaque, c->end_msg);
+    }
+}
+
+static void media_tick(void *opaque)
+{
+    DM642Media *m = opaque;
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    bool busy = false;
+
+    for (int i = 1; i < NR_SLOTS; i++) {
+        Slot *c = &m->slot[i];
+        int64_t dt = now - c->last_ns;
+
+        if (!c->used) {
+            continue;
+        }
+        c->last_ns = now;
+        if (c->clock) {
+            continue;
+        }
+        codec_run(m, c, dt);
+        busy |= c->started || c->end_pending;
+    }
+    for (int i = 1; i < NR_SLOTS; i++) {
+        Slot *k = &m->slot[i];
+        Slot *c;
+
+        if (!k->used || !k->clock) {
+            continue;
+        }
+        c = clock_codec(m, k);
+        if (c) {
+            k->time = codec_pts(c);
+        }
+        clock_store(m, k);
+        busy |= k->running;
+    }
+    if (busy) {
+        timer_mod(m->tick, now + TICK_NS);
+    }
+}
+
+static void media_kick(DM642Media *m)
+{
+    if (!timer_pending(m->tick)) {
+        timer_mod(m->tick, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + TICK_NS);
+    }
+}
+
+static int slot_alloc(DM642Media *m, uint16_t type)
+{
+    for (int i = 1; i < NR_SLOTS; i++) {
+        Slot *c = &m->slot[i];
+
+        if (!c->used) {
+            memset(c, 0, sizeof(*c));
+            c->used = true;
+            c->type = type;
+            c->clock = type == GROUP_CLOCK;
+            c->block = HEAP_BASE + i * SLOT_BLOCK;
+            c->clock_of = -1;
+            c->speed4 = 4;
+            c->last_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+            memset(dsp(m, c->block, SLOT_BLOCK), 0, SLOT_BLOCK);
+            return i;
+        }
+    }
+    return -1;
+}
+
+static Slot *slot_get(DM642Media *m, uint32_t ctx, uint16_t type)
+{
+    if (ctx == 0 || ctx >= NR_SLOTS || !m->slot[ctx].used ||
+        m->slot[ctx].type != type) {
+        return NULL;
+    }
+    return &m->slot[ctx];
+}
+
+static bool is_media_group(uint16_t group)
+{
+    switch (group) {
+    case 0x0100: case 0x0200: case 0x0400: case 0x0500: case 0x0600:
+    case 0x0900: case 0x0a00: case 0x0b00: case 0x0e00: case 0x0f00:
+    case 0x1000: case 0x1100: case 0x1200: case 0x1300: case 0x1500:
+    case 0x1600:
+        return true;
+    }
+    return false;
+}
+
+static DM642Disposition clock_command(DM642Media *m, Slot *k, uint8_t sub,
+                                      uint8_t *msg)
+{
+    uint32_t a = ldl_le_p(msg + DM642_MSG_A);
+
+    switch (sub) {
+    case SUB_UNLOAD:
+        k->used = false;
+        break;
+    case SUB_START:
+        k->running = true;
+        media_kick(m);
+        break;
+    case SUB_ABORT:
+        k->running = false;
+        break;
+    case SUB_ATTACH:
+        if (a > 0 && a < NR_SLOTS) {
+            m->slot[a].clock_of = k - m->slot;
+        }
+        break;
+    case SUB_DETACH:
+        if (a > 0 && a < NR_SLOTS && m->slot[a].clock_of == k - m->slot) {
+            m->slot[a].clock_of = -1;
+        }
+        break;
+    case SUB_SPEED:
+        k->speed4 = a;
+        break;
+    }
+    return DM642_REPLY;
+}
+
+static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
+                                      uint8_t *msg)
+{
+    uint8_t *cfg;
+
+    switch (sub) {
+    case SUB_UNLOAD:
+        c->used = false;
+        break;
+    case SUB_INIT:
+        stl_le_p(msg + DM642_MSG_A, RING_SIZE);
+        stl_le_p(msg + DM642_MSG_B, RING_SIZE);
+        break;
+    case SUB_RING:
+        if (!c->ring.valid) {
+            qemu_log_mask(LOG_GUEST_ERROR, "dm642: codec %d has no ring\n",
+                          (int)(c - m->slot));
+        }
+        break;
+    case SUB_START:
+        c->started = true;
+        media_kick(m);
+        break;
+    case SUB_ABORT:
+        stream_reset(c);
+        if (c->ring.valid) {
+            dsp_st(m, c->ring.rd_at, dsp_ld(m, c->ring.wr_at));
+        }
+        break;
+    case SUB_CONFIGURE:
+        cfg = dsp(m, c->block, 64);
+        qemu_log_mask(LOG_UNIMP, "dm642: codec %d cfg", (int)(c - m->slot));
+        for (int i = 0; cfg && i < 64; i += 4) {
+            qemu_log_mask(LOG_UNIMP, " %08x", ldl_le_p(cfg + i));
+        }
+        qemu_log_mask(LOG_UNIMP, "\n");
+        break;
+    case SUB_END:
+        c->end_pending = true;
+        memcpy(c->end_msg, msg, DM642_MSG_SIZE);
+        media_kick(m);
+        return DM642_DEFER;
+    }
+    return DM642_REPLY;
+}
+
+static uint32_t host_view(DM642Media *m, uint32_t addr)
+{
+    return pci_get_bar_addr(m->ops.pci, 0) + (addr & BAR0_PAGE);
+}
+
+static DM642Disposition nvts_command(DM642Media *m, uint8_t sub, uint8_t *msg)
+{
+    uint32_t ch = ldl_le_p(msg + DM642_MSG_CTX) & 0x7fffffff;
+    uint32_t index = ldl_le_p(msg + 0x18);
+    Slot *c = ch && ch < NR_SLOTS && m->slot[ch].used && !m->slot[ch].clock ?
+              &m->slot[ch] : NULL;
+
+    if (sub != NVTS_RING_FROM_DSP && sub != NVTS_RING_TO_DSP &&
+        sub != NVTS_RING_CLOSE) {
+        return DM642_NOT_MEDIA;
+    }
+    qemu_log_mask(LOG_UNIMP, "dm642: nvts ring %02x ch %u index %u buf %08x"
+                  " %08x %08x\n", sub, ch, index,
+                  ldl_le_p(msg + 0xc), ldl_le_p(msg + 0x10),
+                  ldl_le_p(msg + 0x14));
+    if (!c) {
+        qemu_log_mask(LOG_GUEST_ERROR, "dm642: nvts ring for unknown ch %u\n",
+                      ch);
+        return DM642_REPLY;
+    }
+    if (sub == NVTS_RING_CLOSE) {
+        c->ring.valid = false;
+        return DM642_REPLY;
+    }
+    c->ring = (Ring) {
+        .valid = true, .buf = ldl_le_p(msg + 0xc), .size = RING_SIZE,
+        .rd_at = c->block + RD_AT, .wr_at = c->block + WR_AT,
+    };
+    dsp_st(m, c->ring.rd_at, 0);
+    dsp_st(m, c->ring.wr_at, 0);
+    stl_le_p(msg + DM642_MSG_CTX, index);
+    stl_le_p(msg + DM642_MSG_A, host_view(m, c->ring.wr_at));
+    stl_le_p(msg + DM642_MSG_B, host_view(m, c->ring.rd_at));
+    return DM642_REPLY;
+}
+
+DM642Disposition dm642_media_command(DM642Media *m, uint8_t *msg)
+{
+    uint16_t id = lduw_le_p(msg + DM642_MSG_ID);
+    uint16_t group = id & CMD_GROUP;
+    uint8_t sub = id & CMD_SUB;
+    uint32_t ctx = ldl_le_p(msg + DM642_MSG_CTX);
+    Slot *c;
+    int n;
+
+    if (group == GROUP_NVTS) {
+        return nvts_command(m, sub, msg);
+    }
+    if (!is_media_group(group)) {
+        return DM642_NOT_MEDIA;
+    }
+    if (sub == SUB_LOAD) {
+        n = slot_alloc(m, group);
+        if (n < 0) {
+            qemu_log_mask(LOG_GUEST_ERROR, "dm642: out of codec slots\n");
+            return DM642_REPLY;
+        }
+        c = &m->slot[n];
+        stl_le_p(msg + DM642_MSG_CTX, n);
+        stl_le_p(msg + DM642_MSG_A, c->block);
+        stl_le_p(msg + DM642_MSG_B, c->clock ? CLOCK_SIZE : CFG_SIZE);
+        qemu_log_mask(LOG_UNIMP, "dm642: load %04x -> ctx %d block %08x\n",
+                      group, n, c->block);
+        return DM642_REPLY;
+    }
+    c = slot_get(m, ctx, group);
+    if (!c) {
+        qemu_log_mask(LOG_GUEST_ERROR, "dm642: %04x for unknown ctx %u\n",
+                      id, ctx);
+        return DM642_REPLY;
+    }
+    if (c->clock) {
+        return clock_command(m, c, sub, msg);
+    }
+    return codec_command(m, c, sub, msg);
+}
+
+void dm642_media_reset(DM642Media *m)
+{
+    timer_del(m->tick);
+    memset(m->slot, 0, sizeof(m->slot));
+}
+
+DM642Media *dm642_media_new(const DM642MediaOps *ops)
+{
+    DM642Media *m = g_new0(DM642Media, 1);
+
+    m->ops = *ops;
+    m->tick = timer_new_ns(QEMU_CLOCK_VIRTUAL, media_tick, m);
+    return m;
+}
