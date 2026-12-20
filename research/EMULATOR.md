@@ -58,7 +58,43 @@ real hardware and is the reference for what each step should print.
   media store go. The MME does not scan the store by itself (`last_sync` 0, no `library` rows); the HMI asks for
   that. From the shell, `/mnt/efs-system/bin/mmecli` and `resync_mediastore <msid> 7` fill `library` with the
   files and their ID3 titles (`qdbc -d mme "select fid,msid,title,filename from library"`).
-- The AMI's iPod cable is not USB: `io-fs-media -d ipod` talks to it over `/dev/serfpga3`.
+- The AMI (Audi music interface, the glovebox socket) is not USB for an iPod: `io-fs-media -d
+  ipod,transport=ser:dev=serfpga3:noreadloop,playback` speaks Apple iAP over FPGA UART 3 (57600 baud). The firmware
+  has no authentication coprocessor module, so the driver never authenticates and uses no digital audio (lingo
+  10 needs one): the iPod plays to its analog line-out, which the AMI cable takes to the MU's audio ADC and from
+  there over TDM to the INIC and MOST (`RUAuxIn`, `eSRC_AUXIN`). The SH4 does not see that audio. No detection
+  pin exists (the 09324A FPGA configuration has no iPodDetect/iPodCharge sysregs): the driver finds the iPod by
+  polling iAP, `/fs/ipod0` is always mounted, and the MME's pathmonitor checks the slot (slottype 4) every 2 s.
+- `mmi3g_ipod.c` is a virtual iPod on UART 3 (when no `serfpga3` chardev is given and `ami` is `ipod`). The
+  driver's session: IdentifyDeviceLingoes (0/0x13, lingoes 0x19), RequestLingoProtocolVersion (0/0x0f) for lingoes
+  0, 4, 3 and 10, GetiPodOptions (0/0x24), lingo 3 0x03 and 0x1e, EnterRemoteUIMode (0/0x05),
+  SetPlayStatusChangeNotification (4/0x26), name, serial, software version and model (0/0x07, 0x0b, 0x09, 0x0d),
+  colour and mono display limits (4/0x39, 4/0x33), the 166x76 RGB565 Audi splash through SetDisplayImage (4/0x32,
+  500-byte chunks), GetPlayStatus (4/0x1c) and the current track (4/0x1e); then it polls RequestRemoteUIMode
+  (0/0x03) every 2 s. The MME then inserts the store (`MSS "ipod"`, storage type 8, the iPod's name and serial
+  as identifier). Framing: `0x55 len lingo cmd data checksum` (len 0 and a 16-bit length for long packets; lingo
+  4 commands are 16-bit), the checksum the negated sum after 0x55; ACKs are 0/0x02 `[status][cmd]` and 4/0x01
+  `[status][cmd16]`. The model answers the general lingo, every lingo 3 command with an ACK, and the extended
+  interface: database categories (playlist, artist, album, genre, track, composer) with select, count and records,
+  play status, track strings, PlayCurrentSelection, PlayControl, shuffle, repeat, the playing list and position
+  notifications every 500 ms while playing. Its library is 6 tracks in 3 albums and playlists "Emu iPod" (all),
+  "Road Trip" and "Chill". While playing, it writes its line-out to `<audio-dir>/ipod-NNN.wav` (44.1 kHz 16-bit
+  stereo): `-global mmi3g-fpga.ipod-audio=FILE` (a WAV or raw 16-bit stereo file, looped) or a sine per track.
+  `-d unimp` logs each packet (`ipod: <- lingo/cmd`, `ipod: -> lingo/cmd`). From the shell, mmecli's
+  `resync_mediastore <msid> 7` walks the iPod by category counts and selections only (ResetDBSelection,
+  GetNumberCategorizedDBRecords, SelectDBRecord, SelectSortDBRecord): `library` gets a row per track under
+  `/Music/Genres/item~N/item~N/item~N/` (genre, artist, album) and `/Music/Songs/item~N`, without names or
+  titles. `newtrksession l "select fid from library where folderid=<Songs>"`, `settrksession <id>` and `play`
+  then send PlayCurrentSelection and read title, artist, album, genre, composer and date of the playing track;
+  mmecli's time follows the iPod's notifications. `next` sends PlayControl 1 (play/pause), selects the
+  playlist again and plays the next index with PlayCurrentSelection.
+- The AMI reports its cable through the IOC: FBlock 0xFB 0xD11, a u16 code (MMI3GApplication's
+  `CIOCPresCtrlAmiCable`) published as persistence key 0x24 in namespace 3, which `CPMedialist` reads ("Got new
+  cable code information"). Codes: 0 no AMI, 1 iPod with USB, 2 AUX 3.5 mm, 3 old iPod, 4 USB, 6 MTP with USB, 7
+  Zune, 8 CEA-2017, 9 Bluetooth, 10 AUX AV, 11 iPod VW, 12 iPod, 0xfe unknown, 0xff no Mitsumi. For an iPod the
+  media list adds no device of its own (the iPod comes as an MME store); AUX cables add a virtual device of type
+  RAW; the others are unsupported. `-global mmi3g-fpga.ami=none|ipod-usb|aux|usb|av|ipod` (default `ipod`) sets
+  the code, `ioc-vehicle.py ami=N` changes it at run time (a Status telegram if the SH4 registered for it).
 - DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
   engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
   window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
@@ -277,10 +313,12 @@ real hardware and is the reference for what each step should print.
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
     month, year; 0xD03 hardware sample (u8) and variant (u16); 0xD05 bootloader (u8, u16); 0xD09 MOST/INIC
     version (20-byte stream); 0xD04 and 0xD0E are reads by a u16 key (`04 00`, `03 2d`...) answered as `[key][string
-    <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"). The SH4 registers for
-    0xD0A-0xD0C with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
+    <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"); 0xD11 the AMI cable code
+    (u16: a 1-byte status is ignored and the registration repeated 6 times). The SH4 registers for 0xD0A-0xD0C
+    and, about 86 s into a boot, 0xD11 with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
     are answered. `mmi3g_ioc_vehicle.c` answers these Gets with the car's IOC versions (application 15.90,
-    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A notification with its status and echoes Sets.
+    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A and 0xD11 notifications with their status and echoes
+    Sets.
   - 5: vehicle sensors, read by ndr (`CProcessCh5_hfs`), one record per read: `[tag][sub][len16 LE][data][ms16
     LE]`. Tag 0 is a list: sub is the item count, len the bytes of all items, each framed the same way. Tags: 1
     gyro (u32 sum of 10-bit samples, u16 count, zero 512), 2 wheel ticks (sub = wheel bits, u16 per wheel), 3
@@ -418,9 +456,18 @@ real hardware and is the reference for what each step should print.
   - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
     grant. A test client goes on a CD image: `-drive if=ide,bus=0,unit=0,media=cdrom,file=x.iso` mounts at
     `/fs/cd0`.
-- FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
-  clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
-  `-chardev ...,id=serfpga1` (to 3) connects them.
+- FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11; `mmi3g_fpga_uart.c`): QEMU 16550s with registers 4
+  bytes apart and a 66 MHz clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1
+  as on the car). `-chardev ...,id=serfpga1` (to 3) connects them. +0x08 is not the 16550 IIR for
+  devc-ser8250hb: its ISR reads it 16-bit as an interrupt status, bits 0x11 receive (it then reads RBR while
+  LSR.DR) and 0x28 transmit (it refills the FIFO), and writes it back to acknowledge (write 1 to clear); byte
+  accesses stay IIR/FCR. The driver enables IER 0x19 and never IER.THRI: transmit-done is status bit 3, latched
+  when the transmitter empties after a THR write and gated by IER bit 3. A 16550 IIR of 0x04 there makes the
+  driver acknowledge without reading RBR, and the level interrupt storms. The 16-bit LSR's upper byte holds
+  capabilities (bits 14-15 set: 32-bit access, bit 12: FIFO counter), the 16-bit MSR with DLAB the FIFO sizes
+  (RX `1 << bits 8-11`, TX `1 << bits 12-15`), and in counter mode the 16-bit LSR and MCR with DLAB the RX and TX
+  counts. The car reports counter mode on all three (serfpga1 32-bit, 512/512, serfpga2/3 32/32); the model reads
+  0 there and the driver uses the 16550 way.
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
@@ -580,14 +627,15 @@ stopping and survives reads that fault in other address spaces.
   settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
   modelled.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
-  the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
+  the audio TDM links to the INIC and DM642 and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter
+  and 32-bit access the car reports.
 - The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
   inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
   the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is
   changed after SPHMedia started. MMI3GApplication's medialist (`CPMedialist`, loader state and pickup information
   from `/srv/hbdrv0`, the MME's mediastores) logs only to its trace. libmldr reads the drive's temperature and its
-  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick (the HMI
-  never asked the MME to sync one in these boots).
+  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick and the iPod (the MME
+  has the iPod's store and MMI3GApplication the AMI cable code; Source does not change when the code switches to AUX).
 - The DM642's codec, clock and ring model has not seen a stream yet (no playback reached io-media); MP3 is timed
   from its frame headers but not decoded, and only PCM reaches `mmi3g_dm642_set_pcm_sink`. Audio CDs need CD-DA in
   QEMU's ATAPI (an audio TOC and READ CD of audio sectors), which it lacks.
@@ -598,6 +646,10 @@ stopping and survives reads that fault in other address spaces.
   loads it back. `change ide0-cd0 <iso>` on the monitor inserts a disc.
 - An SD card swapped on the monitor (`eject -f sd0`, `change sd0 ...`) is seen (MediaLauncher REM_SDC/ADD_SDC),
   but the console shell stops answering afterwards; a CD swap alone does not do that.
+- About 100-150 s into a boot devb-eide sends the HDD EXECUTE DEVICE DIAGNOSTIC (0x90) and polls its completion;
+  the INTRQ edge stays latched in +0x0c, no thread acknowledges it, and interrupt 12 storms (both channel threads
+  loop in MsgReceivePulse/InterruptUnmask) until the guest stops answering. Clearing the latch when INTRQ falls
+  without a held FIFO avoids it; what the XSYS core does there is unknown.
 - Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
   boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,

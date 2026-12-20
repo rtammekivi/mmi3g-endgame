@@ -10,7 +10,6 @@
 #include "hw/core/qdev-properties-system.h"
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
-#include "hw/char/serial-mm.h"
 #include "system/blockdev.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
@@ -22,12 +21,9 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GFPGAState, MMI3G_FPGA)
 #define BAR_SIZE 0x08000000
 #define FPGA_VERSION 0x00040001
 #define NR_LINES 15
-#define UART_CLOCK 66000000
 
 static const uint32_t cd_modules[] = { 0x08004000, 0x10008000, 0xffffffff };
 static const uint32_t hdd_modules[] = { 0xffffffff };
-
-static const uint8_t uart_id[8] = { 0x0e, 2, 2, 1, 0x08, 0x51, 0x1a, 0 };
 
 static const struct {
     hwaddr base;
@@ -38,12 +34,6 @@ static const struct {
     { 0x520000, "serfpga3" },
 };
 
-typedef struct {
-    MemoryRegion id;
-    SerialMM *smm;
-    uint8_t idx;
-} FPGAUart;
-
 struct MMI3GFPGAState {
     PCIDevice parent_obj;
 
@@ -51,7 +41,7 @@ struct MMI3GFPGAState {
     qemu_irq irl;
     uint32_t pending, mask;
     uint32_t sources[NR_LINES], nsources[NR_LINES];
-    FPGAUart uart[ARRAY_SIZE(uarts)];
+    MMI3GFPGAUart *uart[ARRAY_SIZE(uarts)];
     uint32_t top_regs[0x400];
     uint8_t *store;
     CharFrontend ioc_chr, mlb_chr;
@@ -59,7 +49,7 @@ struct MMI3GFPGAState {
     MMI3GMLB *mlb;
     MMI3GPciDma *dma;
     MMI3GAudio *audio;
-    char *audio_dir, *audio_in;
+    char *audio_dir, *audio_in, *ami, *ipod_audio;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -101,64 +91,40 @@ static qemu_irq fpga_irq_source(MMI3GFPGAState *s, int line)
                              line | (s->nsources[line]++ << 8));
 }
 
-static uint64_t uart_id_read(void *opaque, hwaddr addr, unsigned size)
-{
-    FPGAUart *u = opaque;
-    uint64_t v = 0;
-
-    if (u->smm->serial.lcr & 0x80) {
-        return u->idx < sizeof(uart_id) ? uart_id[u->idx] : 0;
-    }
-    memory_region_dispatch_read(sysbus_mmio_get_region(SYS_BUS_DEVICE(u->smm),
-                                                       0),
-                                0x1c, &v, size_memop(size),
-                                MEMTXATTRS_UNSPECIFIED);
-    return v;
-}
-
-static void uart_id_write(void *opaque, hwaddr addr, uint64_t val,
-                          unsigned size)
-{
-    FPGAUart *u = opaque;
-
-    if (u->smm->serial.lcr & 0x80) {
-        u->idx = val;
-        return;
-    }
-    memory_region_dispatch_write(sysbus_mmio_get_region(SYS_BUS_DEVICE(u->smm),
-                                                        0),
-                                 0x1c, val, size_memop(size),
-                                 MEMTXATTRS_UNSPECIFIED);
-}
-
-static const MemoryRegionOps uart_id_ops = {
-    .read = uart_id_read,
-    .write = uart_id_write,
-    .endianness = DEVICE_LITTLE_ENDIAN,
-    .valid.min_access_size = 1,
-    .valid.max_access_size = 4,
+static const struct {
+    const char *name;
+    uint8_t code;
+} ami_cables[] = {
+    { "none", 0 }, { "ipod-usb", 1 }, { "aux", 2 }, { "usb", 4 },
+    { "av", 10 }, { "ipod", 12 },
 };
+
+static bool fpga_ami_init(MMI3GFPGAState *s, Error **errp)
+{
+    const char *ami = s->ami ? s->ami : "ipod";
+
+    for (int i = 0; i < ARRAY_SIZE(ami_cables); i++) {
+        if (!strcmp(ami, ami_cables[i].name)) {
+            mmi3g_ioc_set_ami(s->ioc, ami_cables[i].code);
+            return true;
+        }
+    }
+    error_setg(errp, "mmi3g-fpga: ami=%s, want none, ipod, ipod-usb, aux, "
+               "usb or av", ami);
+    return false;
+}
 
 static void fpga_uarts_init(MMI3GFPGAState *s)
 {
     for (int i = 0; i < ARRAY_SIZE(uarts); i++) {
-        FPGAUart *u = &s->uart[i];
-        DeviceState *dev = qdev_new(TYPE_SERIAL_MM);
+        Chardev *chr = qemu_chr_find(uarts[i].chardev);
 
-        qdev_prop_set_uint8(dev, "regshift", 2);
-        qdev_prop_set_uint32(dev, "baudbase", UART_CLOCK / 16);
-        qdev_prop_set_chr(dev, "chardev", qemu_chr_find(uarts[i].chardev));
-        qdev_prop_set_uint8(dev, "endianness", DEVICE_LITTLE_ENDIAN);
-        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
-        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, fpga_irq_source(s, 11));
-        u->smm = SERIAL_MM(dev);
-        memory_region_add_subregion(&s->bar, uarts[i].base,
-                                    sysbus_mmio_get_region(SYS_BUS_DEVICE(dev),
-                                                           0));
-        memory_region_init_io(&u->id, OBJECT(s), &uart_id_ops, u,
-                              "fpga-uart-id", 4);
-        memory_region_add_subregion_overlap(&s->bar, uarts[i].base + 0x1c,
-                                            &u->id, 1);
+        if (!chr && i == 2 && (!s->ami || !strcmp(s->ami, "ipod"))) {
+            chr = mmi3g_ipod_init(s->audio_dir, s->ipod_audio);
+        }
+        s->uart[i] = mmi3g_fpga_uart_init(OBJECT(s), &s->bar, uarts[i].base,
+                                          fpga_irq_source(s, 11),
+                                          fpga_irq_source(s, 11), chr);
     }
 }
 
@@ -259,6 +225,9 @@ static void fpga_realize(PCIDevice *d, Error **errp)
                             fpga_irq_source(s, 10), &s->ioc_chr);
     s->mlb = mmi3g_mlb_init(OBJECT(s), &s->bar, 0x80000,
                             fpga_irq_source(s, 8), &s->mlb_chr);
+    if (!fpga_ami_init(s, errp)) {
+        return;
+    }
     fpga_uarts_init(s);
     s->dma = mmi3g_pcidma_init(OBJECT(s), &s->bar, 0x1800, d,
                                fpga_irq_source(s, 3));
@@ -284,6 +253,9 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     mmi3g_mlb_reset(s->mlb);
     mmi3g_pcidma_reset(s->dma);
     mmi3g_audio_reset(s->audio);
+    for (int i = 0; i < ARRAY_SIZE(uarts); i++) {
+        mmi3g_fpga_uart_reset(s->uart[i]);
+    }
 }
 
 static void fpga_reset_exit(Object *obj, ResetType type)
@@ -306,6 +278,8 @@ static const Property fpga_properties[] = {
     DEFINE_PROP_CHR("mlb", MMI3GFPGAState, mlb_chr),
     DEFINE_PROP_STRING("audio-dir", MMI3GFPGAState, audio_dir),
     DEFINE_PROP_STRING("audio-in", MMI3GFPGAState, audio_in),
+    DEFINE_PROP_STRING("ami", MMI3GFPGAState, ami),
+    DEFINE_PROP_STRING("ipod-audio", MMI3GFPGAState, ipod_audio),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)
