@@ -17,6 +17,8 @@
 #define CH_ONOFF 2
 #define CH_MOST 3
 #define CH_MOSTMSG 4
+#define CH_SENSORS 5
+#define CH_VEHICLE 0xf5
 #define MOST_NODE 0x0100
 #define MOST_TEL_MAX 0xf0
 #define FB_IOC 0xfb
@@ -93,6 +95,7 @@ struct MMI3GIOC {
     uint8_t most_cnt;
     Value rpc[RPC_IDS];
     Value dataset[DATASETS];
+    MMI3GIOCVehicle *vehicle;
 };
 
 static void ioc_update(MMI3GIOC *s)
@@ -134,6 +137,11 @@ static void ioc_log(const char *dir, unsigned ch, const uint8_t *p, unsigned n)
         g_string_append_printf(hex, " %02x", p[i]);
     }
     qemu_log_mask(LOG_UNIMP, "ioc: %s ch%u len %u:%s\n", dir, ch, n, hex->str);
+}
+
+void mmi3g_ioc_queue(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n)
+{
+    ioc_queue(s, ch, p, n);
 }
 
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n)
@@ -307,6 +315,15 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
     most_send(s, &ack);
     if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {
         most_rpc(s, t);
+    } else if (t->fblock == FB_IOC) {
+        uint8_t r[VALUE_MAX];
+        Telegram reply = *t;
+        unsigned n;
+
+        if (mmi3g_ioc_vehicle_fblock(s->vehicle, &reply.fkt, t->op, t->data,
+                                     t->len, r, &n)) {
+            most_status(s, &reply, r, n);
+        }
     }
 }
 
@@ -352,6 +369,9 @@ static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
             ioc_queue(s, CH_MOST, most_mpr, sizeof(most_mpr));
             ioc_queue(s, CH_MOST, most_ioc_fblocks, sizeof(most_ioc_fblocks));
         }
+        if (ch == CH_SENSORS) {
+            mmi3g_ioc_vehicle_open(s->vehicle, p[i + 1] != 0);
+        }
         s->clients[ch] = p[i + 1];
     }
 }
@@ -392,7 +412,11 @@ static void ioc_transmit(MMI3GIOC *s)
         ioc_clients(s, s->tx + 2, n);
         s->pending_flow = true;
     } else if (ch == CH_ONOFF) {
-        ioc_queue(s, CH_ONOFF, onoff_status, sizeof(onoff_status));
+        uint8_t st[sizeof(onoff_status)];
+
+        memcpy(st, onoff_status, sizeof(st));
+        st[2] = mmi3g_ioc_vehicle_terminal(s->vehicle);
+        ioc_queue(s, CH_ONOFF, st, sizeof(st));
     } else if (ch == CH_MOSTMSG) {
         most_messages(s, s->tx + 2, n);
     }
@@ -512,7 +536,11 @@ static void ioc_receive(void *opaque, const uint8_t *buf, int size)
     while (s->in_len >= 2 && s->in_len >= 2u + s->in[1]) {
         unsigned n = 2 + s->in[1];
 
-        mmi3g_ioc_send(s, s->in[0], s->in + 2, s->in[1]);
+        if (s->in[0] == CH_VEHICLE) {
+            mmi3g_ioc_vehicle_control(s->vehicle, s->in + 2, s->in[1]);
+        } else {
+            mmi3g_ioc_send(s, s->in[0], s->in + 2, s->in[1]);
+        }
         memmove(s->in, s->in + n, s->in_len - n);
         s->in_len -= n;
     }
@@ -535,6 +563,7 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     s->most_cnt = 0;
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
+    mmi3g_ioc_vehicle_reset(s->vehicle);
     ioc_update(s);
 }
 
@@ -546,6 +575,7 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
     s->irq = irq;
     s->chr = chr;
     g_queue_init(&s->rxq);
+    s->vehicle = mmi3g_ioc_vehicle_new(s);
     s->tx_timer = timer_new_us(QEMU_CLOCK_VIRTUAL, ioc_tx_done, s);
     s->alive_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ioc_alive, s);
     memory_region_init_io(&s->mr, owner, &ioc_ops, s, "fpga-ipc", 0x100);

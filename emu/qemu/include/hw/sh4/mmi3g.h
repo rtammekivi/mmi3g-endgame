@@ -33,6 +33,19 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
                            qemu_irq irq, const uint32_t *modules,
                            DriveInfo *master, DriveInfo *slave);
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
+void mmi3g_ioc_queue(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
+
+typedef struct MMI3GIOCVehicle MMI3GIOCVehicle;
+
+MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc);
+void mmi3g_ioc_vehicle_reset(MMI3GIOCVehicle *v);
+void mmi3g_ioc_vehicle_open(MMI3GIOCVehicle *v, bool open);
+void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
+                               unsigned n);
+uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v);
+bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
+                              const uint8_t *p, unsigned len, uint8_t *r,
+                              unsigned *n);
 
 #define MMI3G_NV18_I2C_PORTS 3
 
