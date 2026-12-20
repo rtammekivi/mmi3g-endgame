@@ -301,6 +301,11 @@ bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
     return false;
 }
 
+uint8_t mmi3g_ioc_vehicle_ami(MMI3GIOCVehicle *v)
+{
+    return v->ami;
+}
+
 void mmi3g_ioc_vehicle_set_ami(MMI3GIOCVehicle *v, uint8_t code)
 {
     uint8_t data[2] = { 0, code };

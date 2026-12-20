@@ -18,6 +18,8 @@
 #define DA_SOUND_INFO 0xc0e
 #define DA_DRIVING_STATE 0xc10
 #define DA_DRIVING_INFO 0xc11
+#define KOMBI_PARK_DISPLAY 0x484
+#define PARK_DISPLAY_REAR_VIEW 2
 
 #define DIR_FORWARD 1
 #define DIR_BACKWARD 2
@@ -200,6 +202,7 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
         kmh ? STOP_MOVING : STOP_STOPPED, fast, fast,
     };
     uint8_t info[1] = { d->low_fuel ? FUEL_LOW : FUEL_OK };
+    uint8_t park[3] = { d->reverse ? PARK_DISPLAY_REAR_VIEW : 0 };
 
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_EXTERIOR_LIGHT, light,
                            sizeof(light));
@@ -207,6 +210,7 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_STATE, state,
                            sizeof(state));
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_INFO, info, sizeof(info));
+    mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_PARK_DISPLAY, park, sizeof(park));
 }
 
 void mmi3g_car_new(MMI3GMostRing *r)

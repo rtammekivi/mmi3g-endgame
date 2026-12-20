@@ -40,6 +40,8 @@ enum {
     PF_A8R8G8B8,
     PF_YUY2,
     PF_UYVY,
+    PF_G8B8,
+    PF_B8G8,
 };
 
 typedef struct {
@@ -102,6 +104,7 @@ uint8_t *gr_px(Surface *sf, int x, int y, bool write);
 void gr_flush(NV18Gr *g, Surface *sf);
 unsigned pf_bpp(unsigned pf);
 uint32_t pf_load(unsigned pf, const uint8_t *p);
+uint32_t pf_load_yuv422(unsigned pf, const uint8_t *pair, bool odd);
 void pf_store(unsigned pf, uint8_t *p, uint32_t argb);
 unsigned surf2d_pf(uint32_t format);
 bool gr_warn_once(GrCtx *c, unsigned bit);

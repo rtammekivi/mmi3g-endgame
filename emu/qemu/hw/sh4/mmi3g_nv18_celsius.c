@@ -238,6 +238,12 @@ static bool tex_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, unsigned i,
     case 0x12:
         t->pf = PF_A8R8G8B8;
         break;
+    case 0x1a:
+        t->pf = PF_UYVY;
+        break;
+    case 0x1b:
+        t->pf = PF_B8G8;
+        break;
     default:
         if (gr_warn_once(c, WARN_TEXFMT)) {
             qemu_log_mask(LOG_UNIMP, "nv18: celsius texture format 0x%x\n",
@@ -282,9 +288,15 @@ static int wrap(int i, unsigned n, unsigned mode)
 
 static uint32_t texel(TexUnit *t, int x, int y)
 {
-    uint8_t *p = gr_px(&t->sf, wrap(x, t->w, t->wrap_s),
-                       wrap(y, t->h, t->wrap_t), false);
+    int wx = wrap(x, t->w, t->wrap_s), wy = wrap(y, t->h, t->wrap_t);
+    uint8_t *p;
 
+    if (t->pf == PF_UYVY) {
+        p = gr_px(&t->sf, wx & ~1, wy, false);
+        return p && gr_px(&t->sf, wx | 1, wy, false) ?
+               pf_load_yuv422(t->pf, p, wx & 1) : 0;
+    }
+    p = gr_px(&t->sf, wx, wy, false);
     return p ? pf_load(t->pf, p) : 0;
 }
 
@@ -662,6 +674,9 @@ static bool draw_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, DrawState *d)
         break;
     case 9:
         d->pf = PF_Y8;
+        break;
+    case 0xa:
+        d->pf = PF_G8B8;
         break;
     }
     if (!d->pf || ((rt >> 8) & 0xf) != 1) {

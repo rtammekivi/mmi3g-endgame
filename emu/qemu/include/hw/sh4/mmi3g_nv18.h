@@ -8,8 +8,11 @@
 typedef struct MMI3GNV18 MMI3GNV18;
 typedef struct NV18Gr NV18Gr;
 typedef struct NV18Disp NV18Disp;
+typedef struct NV18Video NV18Video;
 
 uint32_t nv18_reg(MMI3GNV18 *s, hwaddr addr);
+void nv18_set_reg(MMI3GNV18 *s, hwaddr addr, uint32_t val);
+void nv18_irq_update(MMI3GNV18 *s);
 uint8_t nv18_crtc(MMI3GNV18 *s, unsigned head, uint8_t index);
 MemoryRegion *nv18_vram(MMI3GNV18 *s);
 uint32_t nv18_obj_inst(MMI3GNV18 *s, unsigned chid, uint32_t handle);
@@ -24,5 +27,10 @@ void nv18_gr_method(NV18Gr *g, unsigned chid, uint32_t class,
                     uint32_t mthd, uint32_t val);
 
 NV18Disp *nv18_disp_new(MMI3GNV18 *s, DeviceState *dev);
+
+NV18Video *nv18_video_new(MMI3GNV18 *s, DeviceState *decoder);
+bool nv18_video_read(NV18Video *v, hwaddr addr, uint32_t *val);
+bool nv18_video_write(NV18Video *v, hwaddr addr, uint32_t val);
+bool nv18_video_pending(NV18Video *v);
 
 #endif

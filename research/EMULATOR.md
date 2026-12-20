@@ -173,6 +173,15 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   media list adds no device of its own (the iPod comes as an MME store); AUX cables add a virtual device of type
   RAW; the others are unsupported. `-global mmi3g-fpga.ami=none|ipod-usb|aux|usb|av|ipod` (default `ipod`) sets
   the code, `ioc-vehicle.py ami=N` changes it at run time (a Status telegram if the SH4 registered for it).
+- AUX (cable 2 or 10): Source lists "External audio input"; selecting it makes MMI3GApplication sync-init the
+  MME FBlock (0xC9, label c901), connect amplifier sink 6, set InputGainOffset (0x450 `06 00 fe`, -2 dB) and
+  io-media send the DM642 mixer route command 0x0814: five `{output, on, input}` u32 triples at mixer block +0,
+  then command 20. AUX routes output 1 from input 3 (`1:1:3`), the ADC's TDM slot. `mmi3g_aux.c` feeds the ADC
+  while that route is on, the cable is AUX and FPGA top +0x08 has InicTdmEn (bit 8) and Dsp0TdmEn (bit 9): 44.1
+  kHz stereo through the MME source, from `-global mmi3g-fpga.aux-in=FILE` (WAV or raw 16-bit stereo, looped) or
+  a 440 Hz tone at -12 dBFS. `-d unimp` logs `dm642: <ms> routes ...`, `aux: <ms> DSP route from input 3 on/off`
+  and `aux: <ms> ADC to DSP input 3`. Sink 6 then records the tone at the HMI volume (step 47 and the -2 dB gain:
+  peak 1031 of 8192).
 - DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
   engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
   window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
@@ -264,8 +273,10 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   repeat/mirror/clamp, nearest or bilinear. Register combiners (two general stages, the second enabled by
   RC_OUT_RGB(1) bit 29, then the final combiner) compute the colour; alpha test, blending (factors, equations,
   blend colour) and the colour mask follow, into an R5G6B5/X8R8G8B8/A8R8G8B8 linear target. Depth, stencil,
-  culling, logic op, lighting, fog and texgen are not modelled; the HMI's 2D screens use none of them except one
-  culling enable.
+  culling, logic op, lighting, fog and texgen are not modelled; the HMI's 2D screens and the video path use none
+  of them except one culling enable. Video adds texture format 0x1a (720x240 4:2:2 rect, `Cb Y0 Cr Y1`, sampled
+  as RGB through BT.601 limited range), 0x1b (16-bit rect, green from the low byte, blue from the high one) and
+  render targets 0x9 (8-bit) and 0xa (16-bit, blue low, green high).
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
@@ -293,8 +304,27 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   decoder at 0x20 (0x40/0x41 on the wire; dev-videoctrl's `addrI2C=0x40`): the user map with the Rev. B
   datasheet's reset values and the interrupt/VDP sub map behind 0x0e bit 5. dev-videoctrl accepts only IDENT
   (0x11) 0x1b, the value in Rev. B's register table (its text says 0x18; later silicon reads 0x1c/0x1e), then
-  writes `VPInit` from `videoctrl-Audi3G.cfg`. Status 1-3 read 0: no video. dev-videoctrl then serves
-  `/dev/videoctrl` and logs what the car does.
+  writes `VPInit` from `videoctrl-Audi3G.cfg`. Status 1-3 read 0 (no video) unless `-global
+  adv7180.camera=bars` (colour bars with a moving white band) or `=FILE` (a binary PPM, scaled to 720 wide) gives
+  a camera: then status 1 is 0x05 and status 3 0x41 (locked, NTSC), and `videotest -x` lists VP0 sources
+  `SYNC_LOCKED COLOR_DETECTED 60Hz NTSC_M`. dev-videoctrl then serves `/dev/videoctrl` and logs what the car does.
+- Video capture is the NV18 media engine at BAR0 0x200000 (`mmi3g_nv18_video.c`), not PVIDEO (0x8000 is never
+  written). io-media's capture worker sets 0x200140 = 1, line bytes 0x2004f0 = 0x5a0, two field buffers at
+  0x200440/0x200444 (field 1 at +0x600 of field 0), pitch 0x200448/0x20044c = 0xc00, size 0x200450/0x200454
+  (0xca800 = 1440 x 576 at first, then 0xab900 = 1440 x 488), and starts with 0x200400 = 1, 0x41 (stop: 0x40, 0).
+  Ownership is in three words: SU_STATE 0x20045c (software: bits 16 and 20 hand buffer 0 or 1 to the engine),
+  ME_STATE 0x200458 (engine: copies the SU bit when the field is written and toggles bit 0 or 4; status in bits
+  5-11 and 12-14/25-28, 0 is good) and RM_STATE 0x200460 (the RM toggles bit 0 or 4 to acknowledge). A buffer
+  is done when its SU and ME bits match and its RM and ME bits differ. INTR 0x200100 bit 0 (write 1 to clear)
+  raises PMC_INTR_0 bit 4. Without fields the client restarts capture with new buffers again and again; with them
+  it rotates five frame buffers (0xb7000 each, 1536 x 488).
+- The captured fields reach the screen in three celsius passes: ch2 renders each 720x240 field (format 0x1a) into
+  an 8-bit plane (red, RT 0x109, nearest) and a 360x120 16-bit plane at +0x300 (green and blue, RT 0x10a,
+  bilinear; the combiner crosses them: output green = texture blue); ch1 samples both (formats 0x13 and 0x1b)
+  into an 800x480 A8R8G8B8 layer (0x77f4000 or 0x7650000, pitch 0xe00); io-display on ch0 copies that layer into
+  its composition. At boot io-media captures for about 36 rounds of its buffers with the layer hidden behind the
+  splash; a `pmemsave` of the layer then shows the camera picture. `videotest -p 0 -s 1 -g 1 -l 1` only switches
+  dev-videoctrl (no capture start) and `-i` fails in `gf_layer_attach(#7)` (the layer is taken).
 - FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
@@ -762,10 +792,14 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   accesses stay IIR/FCR. The driver enables IER 0x19 and never IER.THRI: transmit-done is status bit 3, latched
   when the transmitter empties after a THR write and gated by IER bit 3. A 16550 IIR of 0x04 there makes the
   driver acknowledge without reading RBR, and the level interrupt storms. The 16-bit LSR's upper byte holds
-  capabilities (bits 14-15 set: 32-bit access, bit 12: FIFO counter), the 16-bit MSR with DLAB the FIFO sizes
-  (RX `1 << bits 8-11`, TX `1 << bits 12-15`), and in counter mode the 16-bit LSR and MCR with DLAB the RX and TX
-  counts. The car reports counter mode on all three (serfpga1 32-bit, 512/512, serfpga2/3 32/32); the model reads
-  0 there and the driver uses the 16550 way.
+  capabilities (bits 14-15 set: FIFO counter, bit 12: 32-bit access), the 16-bit MSR with DLAB the FIFO sizes
+  (RX `1 << bits 8-11`, TX `1 << bits 12-15`), and in counter mode the 16-bit LSR and MCR with DLAB the RX count
+  and the TX fill (free = TX size - fill); a 16-bit FCR write with DLAB sets the trigger levels. 32-bit access:
+  the driver writes a word count (RX count / 4) to 16-bit +0x60 and reads that many 32-bit words from +0x40
+  (bytes LSB first), the rest from RBR; it transmits packed words to +0x40 too. The model reports what the car
+  does (serfpga1 counter and 32-bit, 512/512, "set IBUF size to 4096"; serfpga2/3 counter, 32/32) and the
+  driver's sloginfo lines match the car's; `-d unimp` logs `fpga-uartN: FIFO counter in use` and `32-bit access
+  in use` the first time.
 - Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
   (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
   key 0x0001 or `/HBpersistence/bdaddr.txt`), a warm reset answered only by a Command Status with opcode 0, then
@@ -982,8 +1016,13 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
   modelled.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
-  link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
-  access the car reports.
+  link for ports other than ent3.
+- Rear view camera: Kombi 0x484 mode 2 on reverse (the model sends it) reaches
+  processStatusEinParkHilfeDarstellung (0x886db40), which sends setActiveOpsRvcMode unless its "rvc request not
+  received" flag (0x8870198) is set or field 2 is 3, but the HMI keeps its screen and io-media starts no capture;
+  the RVC coding (the EEPROM PHCaps in `haveCdefOpsOnlyApsFunct`, 0x481) is not worked out. Android Auto and DVD
+  video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
+  pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: only the radio plays a whole stream into an amplifier sink (Media gets its sink, then stalls, see
   below). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
   the MFL voice key shows "Speech dialogue system not available". The AudioManager's sources (eSRC_NAVTTS,

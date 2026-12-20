@@ -17,6 +17,8 @@ unsigned pf_bpp(unsigned pf)
     case PF_R5G6B5:
     case PF_YUY2:
     case PF_UYVY:
+    case PF_G8B8:
+    case PF_B8G8:
         return 2;
     case PF_Y32:
     case PF_X8R8G8B8:
@@ -72,8 +74,28 @@ uint32_t pf_load(unsigned pf, const uint8_t *p)
                     expand(v, 0, 4));
     case PF_R5G6B5:
         return argb(0xff, expand(v, 11, 5), expand(v, 5, 6), expand(v, 0, 5));
+    case PF_G8B8:
+        return argb(0xff, 0, p[1], p[0]);
+    case PF_B8G8:
+        return argb(0xff, 0, p[0], p[1]);
     }
     return 0;
+}
+
+static uint32_t clamp8(int v)
+{
+    return MAX(0, MIN(v, 255));
+}
+
+uint32_t pf_load_yuv422(unsigned pf, const uint8_t *pair, bool odd)
+{
+    bool uyvy = pf == PF_UYVY;
+    int y = pair[(uyvy ? 1 : 0) + 2 * odd] - 16;
+    int cb = pair[uyvy ? 0 : 1] - 128, cr = pair[uyvy ? 2 : 3] - 128;
+
+    return argb(0xff, clamp8((298 * y + 409 * cr + 128) >> 8),
+                clamp8((298 * y - 100 * cb - 208 * cr + 128) >> 8),
+                clamp8((298 * y + 516 * cb + 128) >> 8));
 }
 
 void pf_store(unsigned pf, uint8_t *p, uint32_t c)
@@ -109,6 +131,10 @@ void pf_store(unsigned pf, uint8_t *p, uint32_t c)
         break;
     case PF_R5G6B5:
         stw_le_p(p, (r >> 3) << 11 | (gr >> 2) << 5 | b >> 3);
+        break;
+    case PF_G8B8:
+        p[0] = b;
+        p[1] = gr;
         break;
     }
 }

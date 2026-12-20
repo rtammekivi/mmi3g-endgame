@@ -629,6 +629,11 @@ void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code)
     mmi3g_ioc_vehicle_set_ami(s->vehicle, code);
 }
 
+uint8_t mmi3g_ioc_ami(MMI3GIOC *s)
+{
+    return mmi3g_ioc_vehicle_ami(s->vehicle);
+}
+
 MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
                          qemu_irq irq, CharFrontend *chr)
 {
