@@ -2731,11 +2731,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   values (`negc` with a shared -1, `and`, `tst`), ours branches on the first half or adds `extu.b`. `int`/`bool`/
   `unsigned char` `started`, `&`/`&&`/`|` forms, named halves, `== 0`/`> 0` forms, inline `isStarted()` and
   `(void)&` on either local were tried.
-- Skipped for time: `088daf9c`, `088db450` (`COnOffPresCtrl` destructor and constructor, about twenty bases with
-  their own vtables; the class in `car/COnOffPresCtrl.h` only models the members the handlers use).
-- `COnOffPresCtrl` (`car/COnOffPresCtrl.h`): the class layout shared by the `COnOffPresCtrl_*.cc` units. The
-  pointer at `+1140` is the `COnOffDevCtrl` (`worker`, read as `devCtrlStatus` for its attributes), `+1184` the car
-  service (`request(id, client)` with the `CCarServiceClient` base at `+1040`), `+1204` the FSM.
+- `COnOffPresCtrl` (`car/COnOffPresCtrl.h`): the class layout shared by the `COnOffPresCtrl_*.cc` units: 23 direct
+  bases (vtable group `0x96a69f0`, the `COnOffProxy` MOST client at `+748` has its second vptr at `+764`), the
+  proxies from `+1140`, the FSM at `+1204`. The pointer at `+1140` is the `COnOffDevCtrl` (`worker`, read as
+  `devCtrlStatus` for its attributes), `+1184` the car service (`request(id, client)` with the `CCarServiceClient`
+  base at `+1040`). Constructor `088db450`, destructors `088daf9c` (complete) and `088da96c` (deleting) are in
+  `COnOffPresCtrl_ctor.cc`. `COnOffPresCtrl_kombi.cc` still declares its own view of the class; its date/time at
+  `+2028`/`+2032` are the header's `date`/`time`, and its `clockActive`/`timeValid`/`dateValid` at `+2040..2048`
+  the header's `networkPending`/`networkUp`/`networkReady`.
 - Parked: `088d955c` (MME event, `UPD_ID_requestRestartMME` / persistence done and the DB delete flag): with `id` and
   `type` in locals, nested ifs and `p ? p->backupState == 2 && p->getBackupOk() : (t.warning(null), false)` only two
   spots differ: the firmware fills the null test's delay slot from the target (`mov r11,r0`) where ours takes the
@@ -2755,8 +2758,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   production-mode byte in r9 (ours r8), and the `struct stat` slots differ (firmware: mount branch `r14+108`, link loop
   `r14+36` with the links at `+108`; ours `+36` and `+4`). Branch order, a top-tested `for (;;)` and the `stat`
   declaration place don't move the slots.
-- Skipped: `088da96c` (`~COnOffPresCtrl`, ~20 vtable stores with three base pointers spilled to the frame, then the
-  unregistrations and member/base destructors); not attempted.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

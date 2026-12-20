@@ -40,7 +40,7 @@ void COnOffPresCtrl::responseWritten(int result, int id)
             if (id == 0x2044a) {
                 CSPHPersistenceData data(broker->data);
                 lastUptime.fromData(data);
-                CListener *l = &listener;
+                CListener *l = &static_cast<CListener &>(*this);
                 l->uptimeRead(&lastUptime);
                 t.info(sUptimeRead);
             }
