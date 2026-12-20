@@ -39,12 +39,23 @@ static void *JNICALL GetElements(JNIEnv *env, jarray a, jboolean *copy)
     return j2c_jni_adata(a);
 }
 
+static void trace_bytes(const char *what, const void *p, int n)
+{
+    static int trace = -1;
+    const unsigned char *b = p;
+    int i;
+    if (trace < 0) trace = getenv("J2C_TRACE") != 0;
+    if (!trace || n < 4 || b[0] < 0x20 || b[0] >= 0x7f) return;
+    fprintf(stderr, "j2c: %s %d \"", what, n);
+    for (i = 0; i < n && i < 240 && b[i]; i++) fputc(b[i] >= 0x20 && b[i] < 0x7f ? b[i] : '.', stderr);
+    fputs("\"\n", stderr);
+}
+
 static void JNICALL ReleaseElements(JNIEnv *env, jarray a, void *p, jint mode)
 {
     (void)env;
-    (void)a;
-    (void)p;
     (void)mode;
+    trace_bytes("release", p, j2c_jni_alen(a));
 }
 
 static void JNICALL GetRegion(JNIEnv *env, jarray a, jsize start, jsize len, void *buf, int es)
@@ -62,6 +73,7 @@ static void JNICALL GetRegion(JNIEnv *env, jarray a, jsize start, jsize len, voi
     {                                                                                                \
         (void)env;                                                                                   \
         memcpy((char *)j2c_jni_adata(a) + (size_t)s * sizeof(T), buf, (size_t)n * sizeof(T));        \
+        if (sizeof(T) == 1) trace_bytes("set", buf, n);                                              \
     }
 REGION(Boolean, jboolean)
 REGION(Byte, jbyte)

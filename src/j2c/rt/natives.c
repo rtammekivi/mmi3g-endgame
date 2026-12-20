@@ -185,6 +185,21 @@ jobj M_java_lang_Throwable__fillInStackTrace___4Ljava_lang_Throwable_2(J2cThread
         fprintf(stderr, "j2c: new %s\n", e->cls->name);
         backtrace_symbols_fd(pc + 1, n - 1, 2);
     }
+#else
+    static int trace = -1;
+    if (trace < 0) trace = getenv("J2C_TRACE") != 0;
+    if (trace) {
+        extern char _start[], etext[];
+        int n = 0;
+        unsigned long *p = (unsigned long *)&n;
+        fprintf(stderr, "j2c: new %s", e->cls->name);
+        for (int i = 0; i < 1024 && n < 40 && (char *)(p + i + 1) <= t->top; i++)
+            if (p[i] >= (unsigned long)_start && p[i] < (unsigned long)etext) {
+                fprintf(stderr, " %lx", p[i]);
+                n++;
+            }
+        fputc('\n', stderr);
+    }
 #endif
     (void)t;
     return e;

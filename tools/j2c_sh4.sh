@@ -47,5 +47,5 @@ objs=()
 for c in "${srcs[@]}"; do
     objs+=("$(basename "$c" .c).o")
 done
-"$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o "$exe" \
+"$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc ${J2C_STRIP--s} -o "$exe" \
     crt1.o crti.o crtbegin.o "${objs[@]}" libgcc.a "${libs[@]}" crtend.o crtn.o
