@@ -975,3 +975,6 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   phone gives a black screen, then "Disconnecting..." again. The stock flash showed a black screen after
   "Disconnecting..." until a key. What the HMI waits for is open (a PSS monitor trace, `pss_mon.cfg`, is the
   next step). The car-side device search ("Search for new mobile phone") is untested.
+- A2DP and AVRCP: `btphone.py` has no A2DP source or AVRCP target (no SDP records, no AVDTP on PSM 25 or AVCTP
+  on 23), and the card's PSS hands raw SBC to io-media for the DSP's `SBCDEC` (A2DP.md, `UseInternalSbcDecoder =
+  NO`), which the DM642 model does not decode; both are needed before an A2DP stream reaches an amplifier sink.
