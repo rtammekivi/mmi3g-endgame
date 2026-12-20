@@ -203,10 +203,14 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
     sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
     +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
-    the write and read byte offsets live, which the host uses as `0x80000000 + value` (P1, so a physical address;
-    the model puts them in the codec's block behind BAR0). 0xf01e closes it (0x309e). The host writes records
+    the write and read byte offsets live, as DSP addresses in SDRAM (the model uses the codec's block): devg-NVTS
+    passes `value - 0x80000000` to io-media, which maps that offset in its SDRAM window and fails the open (status
+    1, then a NULL write at 0x814601e and SIGSEGV) when it lies outside. 0xf01e closes it (0x309e). The host writes records
     `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
     offset for room.
+  - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
+    clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
+    so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
 - NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (128 MB: the car's `/dev/shmem/aperture-10de,0187,0:0`, io-display's map of it for its clients, is 134021120 bytes, the same as ours; with 32 MB the HMI's GL texture heap ran out and screen 203 failed with "Drawbackend error"), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
@@ -636,7 +640,10 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
   `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
   srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
-  errCode=5` on the console every second).
+  errCode=5` on the console every second). `mmi3g_dv04.c` hooks the drive's ATAPI commands (`atapi_hook` in
+  mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
+  normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
+  REQUEST SENSE report 2/3E/00, the disc in the slot.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
@@ -977,28 +984,31 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
   link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
   access the car reports.
-- MOST audio: only the radio plays into an amplifier sink (Media stops at "Loading...", nothing starts an FPGA
-  playback port). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
+- MOST audio: only the radio plays a whole stream into an amplifier sink (Media gets its sink, then stalls, see
+  below). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
   the MFL voice key shows "Speech dialogue system not available". The AudioManager's sources (eSRC_NAVTTS,
   eSRC_SDSTTS, eSRC_TEL_BT, eSRC_SYSANN_*) take their sinks from CAudioTable (`getSinkNumbers`) and its fades
   from 0xD1D MixerStart; the model gives every sink its own WAV and level, so a prompt on another sink would be
   captured with the radio's sink ducked, but the sinks are not mixed into one output. Bass, treble and fader are
   not applied, and the volume curve (1 dB per step) is a guess. What persistence id 0x2f holds is unknown.
-- The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
-  inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
-  the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is
-  changed after SPHMedia started. MMI3GApplication's medialist (`CPMedialist`, loader state and pickup information
-  from `/srv/hbdrv0`, the MME's mediastores) logs only to its trace. libmldr reads the drive's temperature and its
-  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick and the iPod (the MME
-  has the iPod's store and MMI3GApplication the AMI cable code; Source does not change when the code switches to AUX).
-- The DM642's codec, clock and ring model has not seen a stream yet (no playback reached io-media); MP3 is timed
-  from its frame headers but not decoded, and only PCM reaches `mmi3g_dm642_set_pcm_sink`. Audio CDs need CD-DA in
-  QEMU's ATAPI (an audio TOC and READ CD of audio sectors), which it lacks.
-- The DV-04 is a slot-in drive. The eject key works (ejecthandler reads `getLoaderStatus: DISC_LOADED`, libmldr
-  sends START STOP UNIT with LoEj, QEMU opens its tray, vdev-medialaunch reports EJECTED), but QEMU's open tray
-  reads as no medium, where the car's drive keeps the disc in the slot: libmldr's poll has a path for sense
-  2/3E/00 that marks the disc in the slot after 15 s, and ejecthandler starts a 15 s retract timer that never
-  loads it back. `change ide0-cd0 <iso>` on the monitor inserts a disc.
+- Media playback stalls after the first 0.4 s. With an MP3 CD, SD card, USB stick and the iPod, Source lists
+  Jukebox, SDMP3, MP3DISC, USBMP3, Emu iPod and AUX (card firmware too), and Media shows the CD's folder with its
+  tracks. MME plays (state s3), io-media loads the MP3 codec, opens its ring, starts codec and clock, fills the
+  ring with about 13 KB and the model decodes it, but io-media sets the clock to speed 0 right after
+  starting it (0x4b19 +8 = 0) and never back: nothing plays further, the HMI's time stays put (0:40), and next,
+  previous and pause reach Java and MME without effect. The real DSP probably reports something (a decoder event,
+  or status in the codec block, which stays zero) that makes io-media release the clock; 0x840b and 0x8817 are
+  host messages without the reply bit that the model ignores. The model's read offset also ends 4 bytes past
+  the host's write offset (rd 3c0e, wr 3c0a), so the two words' roles or the record framing need checking.
+  io-media's own trace (`%.8s (( %d ))` printfs, the clock and speed decisions) is gated on the int at
+  `*(u32 *)0x8380734 + 0x38` (> 0), which the "NVTRACELEVEL" property sets; gdb cannot write it here because the
+  stub's memory accesses fail for pages not in the UTLB.
+- Audio CDs: `mmi3g_dv04.c` answers READ TOC, READ CD/MSF, READ SUB-CHANNEL and READ CAPACITY for an image with
+  a `.cue` beside it, untested with the HMI.
+- The DV-04's eject reports EJECTED and the disc stays in the slot (sense 2/3E/00), but ejecthandler's retract
+  timer (10 s after the eject) reads `getLoaderStatus: DISC_LOADED`, logs `insert???: DISC_LOADED, Check: 0`
+  and does not load it, and Media shows "Unreadable". On the car the drive pulls the disc back; what loader
+  status ejecthandler expects there (libmldr's in-slot state from its sense 2/3E path) is open.
 - An SD card swapped on the monitor (`eject -f sd0`, `change sd0 ...`) is seen (MediaLauncher REM_SDC/ADD_SDC),
   but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,

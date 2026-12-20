@@ -32,7 +32,6 @@
 #define GROUP_SBC2 0x1600
 #define SBC_BUF 1024
 #define GROUP_NVTS 0x3000
-#define BAR0_PAGE 0x3fffffu
 #define RD_AT 0xf00u
 #define WR_AT 0xf04u
 
@@ -74,6 +73,7 @@ typedef struct {
     bool valid;
     uint64_t buf;
     uint32_t rd_at, wr_at, size;
+    uint64_t logged_s;
 } Ring;
 
 typedef struct {
@@ -92,9 +92,7 @@ typedef struct {
     uint32_t tag, left;
     uint8_t meta[16];
     unsigned meta_n;
-    uint32_t mp3_window;
-    unsigned mp3_have;
-    uint32_t mp3_skip;
+    MMI3GMp3 *mp3;
     uint64_t pcm_rem;
     MMI3GSbc *sbc;
     uint8_t sbc_buf[SBC_BUF];
@@ -149,74 +147,12 @@ static void dsp_st(DM642Media *m, uint32_t addr, uint32_t v)
     }
 }
 
-static const uint16_t mp3_kbps[2][3][15] = {
-    {
-        { 0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416,
-          448 },
-        { 0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384 },
-        { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320 },
-    },
-    {
-        { 0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224,
-          256 },
-        { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 },
-        { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 },
-    },
-};
-
-static const uint32_t mp3_rate[3] = { 44100, 48000, 32000 };
-
-static bool mp3_frame(uint32_t h, uint32_t *len, uint64_t *ns)
-{
-    unsigned ver = (h >> 19) & 3, layer = (h >> 17) & 3;
-    unsigned bri = (h >> 12) & 15, sri = (h >> 10) & 3, pad = (h >> 9) & 1;
-    unsigned lsf, li, samples;
-    uint32_t rate, br;
-
-    if ((h & 0xffe00000) != 0xffe00000 || ver == 1 || layer == 0 ||
-        bri == 0 || bri == 15 || sri == 3) {
-        return false;
-    }
-    lsf = ver != 3;
-    li = 3 - layer;
-    rate = mp3_rate[sri] >> (ver == 3 ? 0 : ver == 2 ? 1 : 2);
-    br = mp3_kbps[lsf][li][bri] * 1000;
-    if (li == 0) {
-        *len = (12 * br / rate + pad) * 4;
-        samples = 384;
-    } else if (li == 2 && lsf) {
-        *len = 72 * br / rate + pad;
-        samples = 576;
-    } else {
-        *len = 144 * br / rate + pad;
-        samples = 1152;
-    }
-    *ns = muldiv64(samples, NANOSECONDS_PER_SECOND, rate);
-    return *len > 4;
-}
-
 static void mp3_feed(Slot *c, const uint8_t *p, uint32_t n)
 {
-    while (n) {
-        uint32_t len;
-        uint64_t ns;
-
-        if (c->mp3_skip) {
-            uint32_t k = MIN(n, c->mp3_skip);
-
-            c->mp3_skip -= k;
-            p += k;
-            n -= k;
-            continue;
-        }
-        c->mp3_window = c->mp3_window << 8 | *p++;
-        n--;
-        if (++c->mp3_have >= 4 && mp3_frame(c->mp3_window, &len, &ns)) {
-            c->decoded_ns += ns;
-            c->mp3_skip = len - 4;
-            c->mp3_have = 0;
-        }
+    if (!c->mp3) {
+        c->mp3 = mmi3g_mp3_new();
     }
+    c->decoded_ns += mmi3g_mp3_feed(c->mp3, p, n, pcm_sink, pcm_sink_opaque);
 }
 
 static void pcm_out(Slot *c, const uint8_t *p, uint32_t n)
@@ -317,6 +253,9 @@ static void meta_done(Slot *c)
             .at_ns = c->decoded_ns, .pts = (int32_t)ldl_le_p(c->meta),
         };
     } else if (c->tag == TAG_END) {
+        if (c->mp3) {
+            c->decoded_ns += mmi3g_mp3_flush(c->mp3, pcm_sink, pcm_sink_opaque);
+        }
         c->end_seen = true;
     }
 }
@@ -366,9 +305,9 @@ static void stream_reset(Slot *c)
     c->hdr_n = 0;
     c->left = 0;
     c->tag = 0;
-    c->mp3_window = 0;
-    c->mp3_have = 0;
-    c->mp3_skip = 0;
+    if (c->mp3) {
+        mmi3g_mp3_reset(c->mp3);
+    }
     c->pcm_rem = 0;
     c->sbc_n = 0;
     if (c->sbc) {
@@ -449,7 +388,16 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
     Slot *k = c->clock_of > 0 ? &m->slot[c->clock_of] : NULL;
     uint32_t speed4 = k ? (k->running ? k->speed4 : 0) : 4;
     uint64_t play;
+    uint64_t sec = c->played_ns / NANOSECONDS_PER_SECOND;
 
+    if (sec != c->ring.logged_s) {
+        c->ring.logged_s = sec;
+        qemu_log_mask(LOG_UNIMP, "dm642: codec %d rd %x wr %x decoded %" PRIu64
+                      " ms played %" PRIu64 " ms speed %u\n",
+                      (int)(c - m->slot), dsp_ld(m, c->ring.rd_at),
+                      dsp_ld(m, c->ring.wr_at), c->decoded_ns / SCALE_MS,
+                      c->played_ns / SCALE_MS, speed4);
+    }
     if (!c->started) {
         return;
     }
@@ -521,7 +469,13 @@ static int slot_alloc(DM642Media *m, uint16_t type)
         Slot *c = &m->slot[i];
 
         if (!c->used) {
+            MMI3GMp3 *mp3 = c->mp3;
+
             memset(c, 0, sizeof(*c));
+            c->mp3 = mp3;
+            if (mp3) {
+                mmi3g_mp3_reset(mp3);
+            }
             c->used = true;
             c->type = type;
             c->clock = type == GROUP_CLOCK;
@@ -638,11 +592,6 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
     return DM642_REPLY;
 }
 
-static uint32_t host_view(DM642Media *m, uint32_t addr)
-{
-    return pci_get_bar_addr(m->ops.pci, 0) + (addr & BAR0_PAGE);
-}
-
 static DM642Disposition nvts_command(DM642Media *m, uint8_t sub, uint8_t *msg)
 {
     uint32_t ch = ldl_le_p(msg + DM642_MSG_CTX) & 0x7fffffff;
@@ -669,13 +618,14 @@ static DM642Disposition nvts_command(DM642Media *m, uint8_t sub, uint8_t *msg)
     }
     c->ring = (Ring) {
         .valid = true, .buf = ldl_le_p(msg + 0xc), .size = RING_SIZE,
+        .logged_s = UINT64_MAX,
         .rd_at = c->block + RD_AT, .wr_at = c->block + WR_AT,
     };
     dsp_st(m, c->ring.rd_at, 0);
     dsp_st(m, c->ring.wr_at, 0);
     stl_le_p(msg + DM642_MSG_CTX, index);
-    stl_le_p(msg + DM642_MSG_A, host_view(m, c->ring.wr_at));
-    stl_le_p(msg + DM642_MSG_B, host_view(m, c->ring.rd_at));
+    stl_le_p(msg + DM642_MSG_A, c->ring.wr_at);
+    stl_le_p(msg + DM642_MSG_B, c->ring.rd_at);
     return DM642_REPLY;
 }
 
@@ -725,6 +675,7 @@ void dm642_media_reset(DM642Media *m)
     timer_del(m->tick);
     for (int i = 0; i < NR_SLOTS; i++) {
         g_free(m->slot[i].sbc);
+        g_free(m->slot[i].mp3);
     }
     memset(m->slot, 0, sizeof(m->slot));
 }

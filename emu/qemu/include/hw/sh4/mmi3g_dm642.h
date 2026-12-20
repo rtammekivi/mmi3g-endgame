@@ -36,4 +36,12 @@ typedef void (*DM642PcmSink)(void *opaque, const int16_t *frames,
 
 void mmi3g_dm642_set_pcm_sink(DM642PcmSink sink, void *opaque);
 
+typedef struct MMI3GMp3 MMI3GMp3;
+
+MMI3GMp3 *mmi3g_mp3_new(void);
+void mmi3g_mp3_reset(MMI3GMp3 *d);
+uint64_t mmi3g_mp3_feed(MMI3GMp3 *d, const uint8_t *p, unsigned n,
+                        DM642PcmSink sink, void *opaque);
+uint64_t mmi3g_mp3_flush(MMI3GMp3 *d, DM642PcmSink sink, void *opaque);
+
 #endif

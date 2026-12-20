@@ -333,6 +333,7 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
         pstrcpy(cd->version, sizeof(cd->version), CD_FIRMWARE);
         pstrcpy(cd->inquiry_vendor, sizeof(cd->inquiry_vendor), CD_VENDOR);
         pstrcpy(cd->inquiry_product, sizeof(cd->inquiry_product), CD_PRODUCT);
+        mmi3g_dv04_attach(cd);
     }
 
     s->fifo = g_byte_array_new();
