@@ -195,11 +195,34 @@ real hardware and is the reference for what each step should print.
   - 5: vehicle sensors (ndr). 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
     answers). 6, 7: SWDL.
-  - Ch 8 key frames are 26 bytes. Byte 0 bits 0-7: radio, media, name, tel, nav, info, car, setup; byte 1: next,
-    soft keys NW/SW, prev, NE/SE, back, knob push; byte 2: volume push, eject, display. Keys are edges against the
-    previous frame. Bytes 4/5 count volume knob up/down steps and 6/7 the control knob's; each frame with a count
-    fires. Byte 9 is the key source (0 the front panel). `emu/ioc-key.py` sends them through
-    `-chardev socket,id=ioc,path=...,server=on,wait=off`.
+  - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
+    which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
+    (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob
+    push (KEY_MENU, the HMI's INC_MENU_ENTER: the panel has no separate MENU key); byte 2: volume push (KEY_VOL,
+    the on/off key: short or long press is timed in MMI3GApplication), eject, display (display off/on). Keys fire
+    on edges against the previous frame. Bytes 4/5 count volume knob steps and 6/7 the control knob's (encoders
+    17 and 16); the even byte is a positive count, the HMI's RIGHTTURN, which moves a list cursor up, the odd one
+    negative (LEFTTURN, cursor down); every frame with a count fires. Byte 8 is the 3G+ joystick (a direction
+    1-9 per nibble), bytes 0x14-0x17 the steering wheel (nibbles: 1 pressed, 3 double, 4 long; 0x14 roller left,
+    mode, 0x15 roller right, PTT, 0x16 two signed roller counts, 0x17 info). Byte 9 is the key source: 0 the front
+    panel (keyboard 1, FCC), anything else keyboard 2 (the rear console table).
+  - The SH4 sends ch 8 frames `22 <on> <byte 0 mask> <byte 1 mask> 00 00 01 02` to switch a key's light on or off
+    (`CKeyPanelDevCtrl::sendDataToIPC`, the key in the receive layout's bits); the HMI sends them around each key
+    press. The IOC does not answer them.
+  - Ch 9 requests come from telephony (domain 2, the cradle "mobile interface": op 1 id 3 at startup asks its
+    state) and Bluetooth (domain 3 id 7, a cradle measurement during autopairing). The SH4 reads 8-byte answers
+    `{domain, -, op, id, data[4]}` and always reports them as RESULT_OK; telephony takes each data byte as an MI
+    message (1/2 alive without/with phone, 3/4 keys, 5 PTT, 6/7/0x10/0x11 antenna, 0x14 no cradle). The model
+    answers domain 2 with 0x14, as a car without a cradle, and echoes the first 4 data bytes otherwise.
+  - `emu/ioc-key.py` drives the panel through `-chardev socket,id=ioc,path=...,server=on,wait=off` (one client
+    at a time): `ioc-key.py -s SOCK [-m MONITOR] [-v] setup turn:-1 push back`, or without actions a REPL
+    (`ioc>`, or a script on stdin). `KEY+KEY` presses keys together, `KEY:S` holds S seconds, `turn:N`,
+    `volume:N`, `wait:S`, `shot:FILE.png` screendumps through `-m` (`-monitor unix:...,server,nowait`), `keys`
+    lists names and aliases; `-v` prints what the SH4 sends on channels 2+ and decodes the key lights. From the
+    Radio FM screen the HMI follows the keys as on the car: SETUP opens Setup Radio FM, the knob moves the cursor,
+    push opens a value popup and selects (Traffic prog. on shows TP), back closes it and returns to Radio, the
+    soft keys open Memory, Waveband, Tuning and Sound (and its Volume settings submenu), CAR, NAV, TEL, MEDIA,
+    INFO and NAME switch modes and light their key.
 - FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a
   QEMU IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
   (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
@@ -278,6 +301,8 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
 Run without `-icount`: guest time is host time, and the boot follows the car's slog (MMI3GApplication at 6 s,
 car 7 s; `JDSI is avaiblable` at 9.8 s, car 9.4 s), with no DSI startup timeout. The Java HMI's earlier timeouts
 came from NVRM's 4 s PFIFO wait at the same moment, not from CPU speed.
+It still needs a host core to itself: with other QEMUs busy on devbox, JDSI comes at 13-19 s, MMI3GApplication
+never starts SPHStartup, and the HMI exits after `waitForDSIStartup() failed`; `taskset` onto idle cores helps.
 
 `-icount shift=0,sleep=off` runs ahead of the car (MMI3GApplication at 1 s, JDSI at 2.4 s) and reaches only
 6-8 s of guest time per 60 s of wall time. The guest is not idle-bound: every MMIO access that is not the last
@@ -300,7 +325,7 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
   (`start_*.sh`, `lnAll`, `df`); devb-sdc-hbfpga needs the FPGA SD block, and vdev-logvolmgr, GPIOSet and
   checkPersistence are unchecked.
-- The IOC's other channels: vehicle data (5), presentation-control answers (9). On ch 4 the SH4 polls FBlock 0xFB
+- The IOC's other channels: vehicle data (5). On ch 4 the SH4 polls FBlock 0xFB
   0xD02-0xD05 and 0xD09 every second and gets no answer, and its Notification sets, 0xD0E Gets and 0xD07/0xD0C/
   0xD0F Sets are only acked; no other node is on the ring (MPR 1).
 - The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
@@ -308,6 +333,6 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   access the car reports.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
-- Then keys through the IOC model, the NV18 3D paths other screens may need (depth/stencil for the map, culling,
+- Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
   controller.
