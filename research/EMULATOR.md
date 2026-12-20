@@ -329,6 +329,38 @@ real hardware and is the reference for what each step should print.
   clock and resets the receiver once more than 60 are missing ("Diskrepanz Ubx Telegramm Anzahl"). Time is the
   host's (GPS week and leap seconds), the position `-M 'mmi3g,gps=48.7787 11.4245 374'` (lat lon [altitude m [km/h
   [heading]]], the default), and a `-chardev ...,id=gps` takes the same lines to move it.
+- FPGA audio (`mmi3g_audio.c`), deva-ctrl-hbfab (playback, interrupt 7) and deva-ctrl-hbfacb (capture, interrupt
+  6). Both feed their FIFOs with the SH7785 DMAC (all six playback ports share channel 0, capture uses 5), from
+  io-audio's fragments in 1024-byte FPGA pages.
+  - Playback ports, a 0x10000 window each: data FIFO at +0, byte registers at +0x8000: +0x00 control (bits 0-1 rate
+    divider: 0 /1, 1 /2, 3 /4; written 4 then the value to reset), +0x08 config (bits 7-6 voices, 0x80 stereo;
+    bits 2-1 native rate 0 44100, 1 22050, 2 11025; bit 3 resize), +0x0c page size / 64, +0x18 status
+    (write-1-to-clear: bit 0 data request, bit 5 underrun), +0x1c interrupt enable (0x21), +0x20 index register
+    (0 revision, 2 month, 4 year, 5 week), +0x24 page words. The car's ports: ent3 +0x240000 stereo 44100, navi
+    +0x180000, SDS +0x160000 and tones1 +0x2a0000 mono 44100, BT-Tr +0x140000 and NAD +0x300000 stereo 11025,
+    `FPGA revision 3/2007 KW33 rev 42`. TxEnable prefills two pages and enables 0x21; each played page raises a
+    data request and the driver DMAs the next one. The driver tells io-audio a fragment is done when its last
+    page's DMA starts, and STOP resets the port without its flush mode, so a stream's last fragment or two do not
+    reach the FIFO.
+  - Capture (MicINRefBTNad, +0xe0000): 16-bit registers at +0, data FIFO at +0x8000 (the `mapped at 0xc00e8000`
+    in the log). +0x00 bit 1 run, +0x08 config (bits 0-3 page size 1 << (n + 1), bits 8-10 voices - 1, bits 7-6
+    rate as above), +0x10 interrupt enable, +0x14 status (write-1-to-clear: bit 1 data, bit 2 overrun), +0x20
+    index register. The car: 8 voices at 11025, `FPGA revision 1/2007 KW07 rev a`.
+  - The capture port raises its data request again after each page the DMA drains while another page waits, so
+    a late interrupt does not leave a backlog.
+  - The model plays each page at the port's rate / divider and writes it to `<audio-dir>/<port>-NNN.wav`, one
+    file per start (`-global mmi3g-fpga.audio-dir=DIR`); capture reads `-global mmi3g-fpga.audio-in=FILE`
+    (raw or a WAV's data, looped) or silence, and writes what it delivered the same way. A playback port whose
+    FIFO runs empty raises underrun and stops, which the driver answers with a port reset.
+  - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
+    Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
+    NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. The model has
+    no TDM: played pages only reach the WAV files. io-media-nvidia's 2wire mediafs
+    opens io-audio's preferred PCM device; media playback otherwise reaches the DSP through io-media's mixer
+    graphs, not the FPGA ports.
+  - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
+    grant. A test client goes on a CD image: `-drive if=ide,bus=0,unit=0,media=cdrom,file=x.iso` mounts at
+    `/fs/cd0`.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
@@ -337,7 +369,13 @@ real hardware and is the reference for what each step should print.
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
-- Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DMAC, DBSC).
+- SH7785 DMAC (`sh7785_dmac.c`): DMAC0 at 0xfc808000 (ch 0-5, INTEVT 0x620-0x6c0), DMAC1 at 0xfcc08000 (ch 6-11,
+  0x880-0x920), channel n's SAR/DAR/TCR/CHCR at 0x20 + 0x10 * n (+0x10 for n >= 4), DMAOR at +0x60, DMARS at
+  +0x1000. Auto-request (CHCR RS 4) transfers run at once from a bottom half; TCR counts units of the TS2:TS size
+  (byte, word, long, 16, 32 bytes), SM/DM step the addresses, the end sets TE and raises the channel's interrupt
+  when IE is set. Other request sources log under `-d unimp`. libpcidma's `pciDma_init` (the audio drivers' DMA)
+  picks this DMAC by PVR/PRR and writes CHCR 0x40000400 | size | SM/DM | IE.
+- Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DBSC).
 
 ## What the IPL hands startup
 
@@ -424,7 +462,7 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   settings, car data) are guesses until a car MOST log exists; the CD changer, tuner and phone nodes are not
   modelled.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
-  audio, the UARTs' FIFO counter and 32-bit access the car reports.
+  the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,

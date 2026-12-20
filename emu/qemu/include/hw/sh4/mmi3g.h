@@ -58,6 +58,13 @@ void mmi3g_sdc_init(Object *owner, MemoryRegion *bar, hwaddr base,
 Chardev *mmi3g_gps_init(const char *pos);
 void mmi3g_gps_pins(bool reset, bool rom);
 
+typedef struct MMI3GAudio MMI3GAudio;
+
+MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
+                             qemu_irq fab_irq, qemu_irq facb_irq,
+                             const char *dir, const char *in);
+void mmi3g_audio_reset(MMI3GAudio *a);
+
 #define MMI3G_NV18_I2C_PORTS 3
 
 typedef struct MMI3GNV18I2C MMI3GNV18I2C;

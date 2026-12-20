@@ -58,6 +58,8 @@ struct MMI3GFPGAState {
     MMI3GIOC *ioc;
     MMI3GMLB *mlb;
     MMI3GPciDma *dma;
+    MMI3GAudio *audio;
+    char *audio_dir, *audio_in;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -250,6 +252,9 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     fpga_uarts_init(s);
     s->dma = mmi3g_pcidma_init(OBJECT(s), &s->bar, 0x1800, d,
                                fpga_irq_source(s, 3));
+    s->audio = mmi3g_audio_init(OBJECT(s), &s->bar, fpga_irq_source(s, 7),
+                                fpga_irq_source(s, 6), s->audio_dir,
+                                s->audio_in);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x440000, fpga_irq_source(s, 13), 0);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x420000, fpga_irq_source(s, 13), 1);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),
@@ -268,6 +273,7 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     mmi3g_ioc_reset(s->ioc);
     mmi3g_mlb_reset(s->mlb);
     mmi3g_pcidma_reset(s->dma);
+    mmi3g_audio_reset(s->audio);
 }
 
 static void fpga_reset_exit(Object *obj, ResetType type)
@@ -288,6 +294,8 @@ MemoryRegion *mmi3g_fpga_bar(PCIDevice *d)
 static const Property fpga_properties[] = {
     DEFINE_PROP_CHR("ioc", MMI3GFPGAState, ioc_chr),
     DEFINE_PROP_CHR("mlb", MMI3GFPGAState, mlb_chr),
+    DEFINE_PROP_STRING("audio-dir", MMI3GFPGAState, audio_dir),
+    DEFINE_PROP_STRING("audio-in", MMI3GFPGAState, audio_in),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)

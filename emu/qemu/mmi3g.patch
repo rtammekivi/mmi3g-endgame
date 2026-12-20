@@ -53,7 +53,7 @@ diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 --- a/hw/sh4/meson.build
 +++ b/hw/sh4/meson.build
-@@ -4,5 +4,10 @@
+@@ -4,5 +4,11 @@
    'sh7750_regnames.c',
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
@@ -61,6 +61,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 +                                                 'mmi3g_ioc_vehicle.c',
 +                                                 'mmi3g_dm642.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
 +                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
++                                                 'sh7785_dmac.c', 'mmi3g_audio.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
  hw_arch += {'sh4': sh4_ss}
