@@ -57,6 +57,10 @@ static const uint8_t rpc_default_len[RPC_IDS] = {
     [0x3b] = 2,
 };
 
+static const uint8_t rpc_default_val[RPC_IDS] = {
+    [0x2f] = 1,
+};
+
 typedef struct {
     uint8_t len;
     uint8_t data[FRAME_MAX];
@@ -248,6 +252,8 @@ static void rpc_read_dataset(MMI3GIOC *s, const Telegram *t, uint8_t *r,
     memset(r + *n, 0, data);
     if (v->valid) {
         memcpy(r + *n, v->data, MIN(v->len, data));
+    } else {
+        mmi3g_car_dataset(q[0], r + *n, data);
     }
     stw_be_p(r + *n + data, most_crc(r + *n, data));
     *n += len;
@@ -269,6 +275,7 @@ static void rpc_read(MMI3GIOC *s, const Telegram *t, unsigned id, uint8_t *r,
     } else {
         len = rpc_default_len[id] ? rpc_default_len[id] : 1;
         memset(r + *n, 0, len);
+        r[*n] = rpc_default_val[id];
         *n += len;
     }
 }

@@ -31,7 +31,8 @@ real hardware and is the reference for what each step should print.
   HDD) writes the flash: `mount -u` before the format, the stock `/usr/bin/adb_prep.sh`, and `mount -ur` once
   PSSBSSProcess has created `/addr_ul/oadb_simuCS.dbf` and been stopped. `/addr_ul` is lnAll's link to
   `/HBpersistence`; the car has that database from production, and without it DataService fails, `SAM_Run` with
-  it (`--> ERROR running SAM.` on the console) and PSSBSSProcess exits. `emu/run.sh` reruns it whenever
+  it (`--> ERROR running SAM.` on the console) and PSSBSSProcess exits. The same boot writes
+  `/HBpersistence/bdaddr.txt` from the adjust data (below), as production does. `emu/run.sh` reruns it whenever
   it rebuilds the flash. The efs partitions use 256 KB units. efs-persist is the factory image the
   update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
   `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
@@ -39,6 +40,16 @@ real hardware and is the reference for what each step should print.
   `sss/general` (metainfo `[sss\general\0\default\Dir]`, installed to `/HBpersistence/sss/general`, which
   `/mnt/sss/general` links to): `pss.cfg`, SSSProcess's `default.cfg` and the speech data. mkflash takes such trees
   as `<partition>/<path>=<dir>`; `fw/sss/general` comes from `nix/toolchains.nix`.
+- Adjust data: production writes a `BIOSCTRL` block with the unit's adjust data (BT and WLAN addresses, gracenote
+  key) that the update package lacks. dev-adjmanager looks for it from the last 256 KB sector down (sector 0 never),
+  at sector +0 or +0x10. Header, big-endian: block size at +8, adjust area offset at +0x14 and end at +0x28, a CRC
+  over [0, 0x18) and [0x28, size - 4) in the last word. The area chains 12-byte headers {flags (bit 0 valid, bit 1
+  clear, bit 24 unread), length, next (0xffffffff ends)}, each followed by a payload whose first word is the CRC of
+  the rest. The CRC is MSB-first with polynomial 0x04c11db7, seeded with the inverted first word and inverted at
+  the end. `GetFile` (devctl 0xc08c0501) writes the payload to `/tmp/adjustData` for COnOffPresCtrl: version at
+  +8, BT address at +12, WLAN address at +18. `emu/mkflash.py` puts the block at 0x7f00000, above efs-persist,
+  with `bdaddr=` (00:1C:D7:3A:00:01 by default); without it dev-adjmanager logs `DevAdj_GetFile: no valid adj data
+  found`, which the car's slog never shows.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
@@ -264,16 +275,23 @@ real hardware and is the reference for what each step should print.
     (status 0, or nonzero and one error byte), 0x12 SyncDeinitResourceCompleted `[handle\0][status]`, 0x15 the
     table `[start][n][n bytes]`. The MME device (FBlock 0xC9) asks for `M51D` with n1 0 and n2 2 (`c9 01`, its
     FBlock) about 10 s after the Media key; once it has channels it sends the amplifier Connect (0x111 StartResult
-    `[sink 6][delay 0][the 4 channel bytes]`), Bass 0x202 and Treble 0x203 `00`, 0x467 `06 00 80 00 00` four times
-    (`Sink %d: Vol=%d, Shape=%d, Time=%dms`), 0x450 `06 00 fc`, 0x46b Set `01`, 0x402 `00`, and with Media at
-    "Loading..." (no disc) DisConnect 0x112 `06` and the deinit 60-80 ms later. Without the completion event the
-    MMI sends neither. The radio sends nothing to the amplifier or the tuner (no Allocate to 0x40, no Connect),
-    and neither do the volume knob or its push without a connected sink. The model hands out 4 bytes per
-    resource from channel 0, logs `most: sync init/deinit` and `most: amp sink N connect/disconnect`, and fills
-    a resource labelled 0xC9 with the DM642's PCM (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the
-    FPGA's ent3 port. Each amplifier Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the
-    sink's channels as the amplifier receives them, zero while MOST Mute 0x113 `[sink][1]` holds) until its
-    DisConnect.
+    `[sink 6][delay 0][the 4 channel bytes]`), Bass 0x202 and Treble 0x203 `00`, 0x467 `06 00 80 00 00` four times,
+    0x450 `06 00 fc`, 0x46b Set `01`, 0x402 `00`, and with Media at "Loading..." (no disc) DisConnect 0x112 `06`
+    and the deinit 60-80 ms later. Without the completion event the MMI sends neither.
+    External sources allocate their own channels: for Radio the MMI sends the tuner (0x40) Allocate 0x101 SetGet
+    `[srcnr 1]` at about 17 s and waits for the Result `[srcnr][0][channel bytes]`; it then sends the amplifier
+    Connect `[sink 1][0][those channels]`, the sound settings, Mute `01 00` and the fade-in (0xD1D
+    `01 2f 02 03 e8`, 47 over 1000 ms). Changing station does not reallocate. DeAllocate 0x102 `[srcnr]` frees the
+    channels and SourceActivity 0x103 `[srcnr][activity]` is echoed. The AudioManager starts no source at all
+    (no Allocate, no MME init, no volume Set from the knob) while IOC persistence id 0x2f reads 0 (see FBlock
+    0xFB). The tuner model (`mmi3g_tuner.c`) allocates through `mmi3g_most_sync_ext_alloc` and delivers 20 ms of
+    PCM per tick: `<audio-dir>/tuner-<kHz>.wav` (16-bit PCM, looped) when present, otherwise a sine of
+    200 + 10 * (kHz / step % 200) Hz (88.3 MHz: 1030 Hz, 89.3 MHz: 1130 Hz), silent while a seek runs.
+    The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
+    and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
+    (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. Each amplifier Connect opens
+    `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the sink's channels as the amplifier outputs them)
+    until its DisConnect; the amplifier functions below set its level.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram to a ring node with one. Telegrams to the IOC's own FBlock 0xFB
@@ -312,7 +330,19 @@ real hardware and is the reference for what each step should print.
     the car's variant 2; 0xD19 SoundRangeSetup Get `[0000]` is `[pos u16][volume def/min/max
     s16][def/min/max s8 for balance, bass, treble, fader, subwoofer, surround, input gain, level compensation]`;
     0xD1A SoundListSetup `[pos u16][type 1][n][modes]`; 0xCED ReferenceChannel, 0xD16. The volume and sound
-    functions (0x202, 0x402, 0x404, 0x450, 0x467, 0x46B, 0xD13, 0xD17, 0xD1D) are Set or StartResultAck and echoed.
+    functions are Set or StartResultAck and echoed as Status, which is all the Sound menu needs (the tone app
+    shows nothing on screen for the volume knob; its sliders are the Setup volumes for TA, SDS, navigation and
+    phone); `mmi3g_most_sync.c` applies them to the captured sinks:
+    - 0xD10 Volume `[sink][volume 0-63]`, sent by the volume knob a few guest seconds after the turn (several
+      steps per detent); 0xD1D MixerStart (CAmpLCMixerStart, trace `Sink %d: Vol=%d, Shape=%d, Time=%dms`)
+      `[sink][volume][shape][ms u16]` per entry, a fade. The model maps volume v to (v - 63) dB, 0 silent, 16 (the
+      0xD19 default) before the first Set.
+    - 0x467 MixerLevel `[sink][?][level s8, 0x80 unchanged][balance s8][fader s8]`; Sound > Balance turned right
+      sends balance -7, so negative is right. The model attenuates the other channel by |balance| / 7; fader is
+      stored only (the capture is one stereo pair).
+    - 0x450 InputGainOffset `[sink][?][dB s8]` (Media `06 00 fc`, Radio `01 00 01`), added to the volume.
+    - 0x113 Mute `[sink][1/0]`; 0x202 Bass and 0x203 Treble `[s8]` (Sound > Treble sends `fc`), stored only;
+      0x402, 0x46B, 0xD12, 0xD13, 0xD15 are only echoed.
   - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
     host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
     (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
@@ -384,7 +414,11 @@ real hardware and is the reference for what each step should print.
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x40, which comes from `mmi3g_car_coding` (`mmi3g_car.c`); persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
+    except 0x2f, which is 1 (with 0 the AudioManager starts no audio source; a failed read also works), 0x40, which
+    comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
+    (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
+    2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
+    and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
     2-3 s after SPHPersistence (the car: 1 s).
   - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
@@ -576,7 +610,24 @@ real hardware and is the reference for what each step should print.
   hangup|signal N|battery N|operator NAME|roam on`), `-v` logs every packet. The phone has SDP (HFP AG 1.5,
   PBAP PSE), RFCOMM, the HFP AT set PSS uses (BRSF, CIND, CMER, CLCC, CPBS/CPBR, COPS, CSQ, CBC, ...), and
   PBAP over OBEX for the phonebook and call lists. PSSBSSProcess opens the module only when MMI3GApplication
-  calls `BSS_GAP_Open` (see Open work), so none of the phone side has run against the guest yet.
+  calls `BSS_GAP_Open`. It accepts a phone's connection with a role switch to master and disconnects (reason
+  0x13) when Role Discovery then reports it slave. `--keys FILE` keeps the phone's link key, so a phone paired
+  on a flash written back (`snapshot=off`) reconnects with `connect` in later boots.
+- Phone flow: with the coding above the Telephone screen shows "Please connect mobile phone." and the Bluetooth
+  icon about 45 s into a boot. `visible on` and `pair` bring "PIN entry required. Connect?"; Yes, a PIN typed in
+  the speller (`turn:-1` reaches OK) and the phone's PIN 0000 pair it, and the SLC's AT exchange takes about 30 s
+  of host time. The screen then shows the operator, signal and battery; Memory lists the PBAP phonebook (phone and SIM)
+  and the call lists. `ring` shows the incoming call, Answer connects it, End call ends it; a number typed in the
+  speller and Dial calls out (`answer` connects it). PSS opens no SCO link: call audio goes through the FPGA port
+  that captures to `MicINRefBTNad-NNN.wav`.
+- Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
+  next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
+  PSS reports the subsystem ready and OnOff has passed it the BT address from the adjust data. Without the
+  address the client times out (reason 9), CGBluetoothDevCtrl reports no status and CBluetoothPresCtrl stays at
+  BT_NOT_FUNCTIONAL ("Please wait..." on the Telephone screen). `setBluetoothAddress` compares the address with
+  `/HBpersistence/bdaddr.txt` (12 lowercase hex digits and a newline) and rewrites the file when they differ;
+  on the read-only flash that write fails, the FBlock clears its address and answers the client's
+  BluetoothEnable (0xc01) with error 0x20, so `BSS_GAP_Open` never follows.
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
@@ -760,9 +811,13 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
   link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
   access the car reports.
-- MOST audio: no source has played into the amplifier sink yet (Media stops at "Loading...", nothing starts an
-  FPGA playback port). How the radio reaches the amplifier is open: the MMI sends the tuner no Allocate. The
-  meaning of the amplifier's 0x450/0x467/0x46b values (volume, fade) is unknown, so the capture applies only Mute.
+- MOST audio: only the radio plays into an amplifier sink (Media stops at "Loading...", nothing starts an FPGA
+  playback port). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
+  the MFL voice key shows "Speech dialogue system not available". The AudioManager's sources (eSRC_NAVTTS,
+  eSRC_SDSTTS, eSRC_TEL_BT, eSRC_SYSANN_*) take their sinks from CAudioTable (`getSinkNumbers`) and its fades
+  from 0xD1D MixerStart; the model gives every sink its own WAV and level, so a prompt on another sink would be
+  captured with the radio's sink ducked, but the sinks are not mixed into one output. Bass, treble and fader are
+  not applied, and the volume curve (1 dB per step) is a guess. What persistence id 0x2f holds is unknown.
 - The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
   inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
   the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is
@@ -782,9 +837,5 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- Bluetooth: MMI3GApplication never calls `BSS_GAP_Open` (the car does 0.3 s after its `Bluetooth` client's
-  `Alive_SetEvent`), so the module stays closed and the Telephone screen shows "Please wait...". Its
-  CBluetoothPresCtrl starts `mTimerBluetoothState` (10 s) on the first TelPower update and, with no
-  `SG_ATTR_BLUETOOTH_STATUS` from CGBluetoothDevCtrl by then, sets BT_NOT_FUNCTIONAL: Java's
-  `BluetoothDefaultListener#updateBTState` gets state 2 at 33 s, before PSSBSSProcess (35 s) is up. What gives the
-  device control its status on the car is open; PSS's own trace up to that point matches the car's.
+- Phone: when a call ends (after "Disconnecting...") the screen turns black until a key is pressed. The
+  car-side device search ("Search for new mobile phone"), the received-audio port and the SCO path are untested.

@@ -5,6 +5,9 @@
 #include "mmi3g_most.h"
 
 #define RPC_CAR_MENU_OPERATION 0x40
+#define DATASET_TEL_SETTINGS 3
+#define TEL_HFP 0x01
+#define TEL_BT 0x02
 
 #define FB_CAR_D8 0xd8
 #define FB_KOMBI 0xd9
@@ -164,6 +167,13 @@ unsigned mmi3g_car_coding(unsigned id, uint8_t *p)
         n += 3;
     }
     return n;
+}
+
+void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n)
+{
+    if (ds == DATASET_TEL_SETTINGS && n > 2) {
+        p[2] = TEL_HFP | TEL_BT;
+    }
 }
 
 void mmi3g_car_new(MMI3GMostRing *r)

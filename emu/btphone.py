@@ -6,7 +6,7 @@ H4: HCI with CSR's BCCMD in vendor commands and events (channel 2). This is the 
 (hands-free audio gateway with phonebook and call lists) that can be paired, connected and called.
 
 QEMU: -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off
-Run:  btphone.py [-s /tmp/bt.sock] [-c /tmp/btctl.sock] [-v]
+Run:  btphone.py [-s /tmp/bt.sock] [-c /tmp/btctl.sock] [-v] [--keys FILE]
 Then: btphone.py -c /tmp/btctl.sock COMMAND...   (or type commands on stdin)
 
 Commands:
@@ -475,12 +475,15 @@ CALLS = {"ich": [("+4915112345678", "20261219T181500")], "och": [("+49891234567"
 
 
 class Phone:
-    def __init__(self):
+    def __init__(self, key_file=None):
+        self.key_file = key_file
         self.addr = addr_bytes("00:1A:7D:DA:71:13")
         self.name = "Virtual Phone"
         self.cod = 0x5a020c
         self.visible = True
-        self.link_key = None
+        self._link_key = None
+        if key_file and os.path.exists(key_file):
+            self._link_key = bytes.fromhex(open(key_file).read().strip()) or None
         self.pin = None
         self.vendor, self.model, self.revision = "Nokia", "6300", "V 07.21"
         self.service, self.signal, self.roam, self.battery = 1, 4, 0, 4
@@ -492,6 +495,17 @@ class Phone:
         self.pbap_app = b""
         self.sdp = SdpServer(phone_records())
         self.ring_on = False
+
+    @property
+    def link_key(self):
+        return self._link_key
+
+    @link_key.setter
+    def link_key(self, key):
+        self._link_key = key
+        if self.key_file:
+            with open(self.key_file, "w") as f:
+                f.write(key.hex() if key else "")
 
     def ind(self):
         call = 1 if any(c["stat"] in (0, 1) for c in self.calls) else 0
@@ -773,6 +787,7 @@ def ps_addr(v):
 class Link:
     def __init__(self, ctl, handle, peer, incoming):
         self.ctl, self.handle, self.peer, self.incoming = ctl, handle, peer, incoming
+        self.role = 1 if incoming else 0
         self.rx = b""
         self.rx_len = 0
         self.sig_id = 0
@@ -1105,6 +1120,7 @@ class Controller:
             return
         self.links[lk.handle] = lk
         if role == 0:
+            lk.role = 0
             T.at(0.05, self.event, 0x12, b"\0" + a + b"\x00")
         T.at(0.1, self.incoming_complete, lk)
 
@@ -1201,11 +1217,14 @@ class Controller:
     def op_0809(self, p):
         h = struct.unpack("<H", p[:2])[0]
         lk = self.links.get(h)
-        self.cc(0x0809, b"\0" + struct.pack("<H", h) + bytes([1 if lk and lk.incoming else 0]))
+        self.cc(0x0809, b"\0" + struct.pack("<H", h) + bytes([lk.role if lk else 0]))
 
     def op_080b(self, p):
         a, role = p[:6], p[6]
         self.cs(0x080b)
+        for lk in self.links.values():
+            if lk.peer.addr == a:
+                lk.role = role
         T.at(0.05, self.event, 0x12, b"\0" + a + bytes([role]))
 
     def op_080c(self, p):
@@ -1445,7 +1464,7 @@ READ_RESULTS = {
 class Module:
     def __init__(self, args):
         self.args = args
-        self.phone = Phone()
+        self.phone = Phone(args.keys)
         if args.pin:
             self.phone.pin = args.pin
         self.ctl = Controller(self.phone, args.verbose)
@@ -1594,6 +1613,7 @@ def main():
     ap.add_argument("-c", "--ctl", default="/tmp/btctl.sock")
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--pin")
+    ap.add_argument("--keys", help="file that keeps the phone's link key across runs")
     ap.add_argument("--no-stdin", action="store_true")
     ap.add_argument("-e", "--script", action="append", help="command to run, in order ('wait S' pauses)")
     ap.add_argument("command", nargs="*", help="send these commands to a running model's control socket")
