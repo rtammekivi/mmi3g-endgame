@@ -37,6 +37,7 @@ public:
     CHBString() : m_p(hbEmptyString) {}
     CHBString(const char *s);
     CHBString(const CHBString &s);
+    CHBString(const CHBStringIterator &from, const CHBStringIterator &to);
 #ifdef CHBSTRING_IMPL
     explicit CHBString(unsigned size);
     CHBStringIterator find(CHBStringIterator from, const CHBString &s, int dir) const __asm__("FUN_08077788");

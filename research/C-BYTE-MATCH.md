@@ -436,7 +436,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the first call. An earlier conversion in the function went through a pointer copy (`T *self = this;
   a->detach(self); b->detach(this);`): the copy is not known non-null, its conversion gets a null test that is
   deleted later, and the join it leaves ends the cse block, so the next conversion finds no earlier `this + 44`.
-  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0). In large multi-base destructors (`CAudioManagementPresCtrl::~CAudioManagementPresCtrl`), placing `{ T *p = this; m->detach(p); }` on the last secondary-base conversion before a branch/member-stop sequence likewise ends the entry CSE block, folding secondary vptr stores into `@(r0,r4)` + `move2add` and cutting frame spills.
+  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0). In large multi-base destructors (`CAudioManagementPresCtrl::~CAudioManagementPresCtrl`), placing `{ T *p = this; m->detach(p); }` on the last secondary-base conversion before a branch/member-stop sequence likewise ends the entry CSE block, folding secondary vptr stores into `@(r0,r4)` + `move2add` and cutting frame spills. The same copy inside a one-armed `if (m_p) m_p->detach(self);` stands in for `-fno-cse-skip-blocks` when the base destructor calls after the `if` recompute `this + K` (`CCarServicePresCtrl::~CCarServicePresCtrl`).
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
@@ -5805,6 +5805,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the bound test, `if (i > 6) return; int m = 1 << (bit & 7); flags[i] |= m;`. The index register then takes the
   array address in place with `this` left in r4; `flags[i] |= 1 << (bit & 7)` or the mask computed before the test
   copies `this` instead (MMI3GApplication `08849808`, `08854cf0`).
+- **An iterator-like value returned in memory whose header destructor stores dead values**: declare a local struct
+  of the same size with an empty inline destructor and bind the callee to it with an `__asm__` label; the frame and
+  the hidden return pointer stay, the stores go (`SStringRange::foundIn`, `bt/addressbookStringRange.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
