@@ -85,7 +85,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 +                                                 'mmi3g_inic.c',
 +                                                 'mmi3g_most_sync.c',
 +                                                 'mmi3g_car.c', 'mmi3g_cluster.c',
-+                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
++                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_sbc.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
 +                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
 +                                                 'sh7785_dmac.c', 'mmi3g_audio.c', 'mmi3g_ipod.c', 'mmi3g_fpga_uart.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))

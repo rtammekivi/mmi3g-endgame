@@ -3,7 +3,8 @@
 
 The 3G High's module is a CSR BlueCore4 on FPGA UART 1 (/dev/serfpga1), driven by PSSBSSProcess (libpal_bt.so) over
 H4: HCI with CSR's BCCMD in vendor commands and events (channel 2). This is the module, its radio and a phone
-(hands-free audio gateway with phonebook and call lists) that can be paired, connected and called.
+(hands-free audio gateway with phonebook and call lists) that can be paired, connected and called, and that
+plays music over A2DP (SBC source) with an AVRCP target for track info and the car's play, pause and skip keys.
 
 QEMU: -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off
       [-chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off]
@@ -12,7 +13,9 @@ Run:  btphone.py [-s /tmp/bt.sock] [-c /tmp/btctl.sock] [-v] [--keys FILE]
 
 With --pcm the module's PCM port carries call audio while an audio link is up: what the car sends the phone
 goes to DIR/phone-uplink-NNN.wav (8 kHz mono), and the phone sends --voice (8 kHz 16-bit mono WAV, looped) or a
---tone sine (default 1000 Hz).
+--tone sine (default 1000 Hz). A2DP media is paced by the guest clock that the btpcm socket carries (QEMU sends
+8 kHz silence on it outside calls); without --pcm by host time times --speed. Each track is a sine (440, 660, 880,
+1320 Hz) unless --music gives a WAV.
 Then: btphone.py -c /tmp/btctl.sock COMMAND...   (or type commands on stdin)
 
 Commands:
@@ -27,6 +30,11 @@ Commands:
   dial NUMBER                outgoing call started on the phone
   answer                     the far end answers an outgoing call
   hangup                     the far end ends the call
+  play | pause | stop         the phone's player (AVRCP notifications; a pause suspends the stream after 3 s)
+  next | prev | track N      change track
+  a2dp [S] | avrcp           the phone opens AVDTP, discovers the car's sink and leaves SET_CONFIGURATION to the
+                             car's own connect, which that starts; without one within S host seconds (default 4)
+                             it configures the stream itself (the card leaves that unanswered) / the phone opens AVRCP
   wait S                     pause (in a command list)
 """
 import argparse
@@ -189,6 +197,18 @@ def phone_records():
         {0x0000: u32(0x10002), 0x0001: seq(uuid16(0x112F)), 0x0004: proto(19, obex),
          0x0005: seq(uuid16(0x1002)), 0x0009: seq(seq(uuid16(0x1130), u16(0x0100))),
          0x0100: text("Phonebook"), 0x0314: u8(0x03)},
+        {0x0000: u32(0x10004), 0x0001: seq(uuid16(0x110A)), 0x0004: seq(seq(l2, u16(PSM_AVDTP)),
+                                                                        seq(uuid16(0x0019), u16(0x0102))),
+         0x0005: seq(uuid16(0x1002)), 0x0009: seq(seq(uuid16(0x110D), u16(0x0103))),
+         0x0100: text("Audio Source"), 0x0311: u16(0x0001)},
+        {0x0000: u32(0x10005), 0x0001: seq(uuid16(0x110C)), 0x0004: seq(seq(l2, u16(PSM_AVCTP)),
+                                                                        seq(uuid16(0x0017), u16(0x0103))),
+         0x0005: seq(uuid16(0x1002)), 0x0009: seq(seq(uuid16(0x110E), u16(0x0104))),
+         0x0100: text("AVRCP Target"), 0x0311: u16(0x0001)},
+        {0x0000: u32(0x10006), 0x0001: seq(uuid16(0x110E), uuid16(0x110F)),
+         0x0004: seq(seq(l2, u16(PSM_AVCTP)), seq(uuid16(0x0017), u16(0x0103))),
+         0x0005: seq(uuid16(0x1002)), 0x0009: seq(seq(uuid16(0x110E), u16(0x0104))),
+         0x0100: text("AVRCP Controller"), 0x0311: u16(0x0002)},
         {0x0000: u32(0x10003), 0x0001: seq(uuid16(0x1200)), 0x0005: seq(uuid16(0x1002)),
          0x0200: u16(0x0103), 0x0201: u16(0x0001), 0x0202: u16(0x1234), 0x0203: u16(0x0100),
          0x0204: boolean(True), 0x0205: u16(0x0001)},
@@ -232,26 +252,27 @@ class SdpServer:
                 struct.pack(">I", r[0].value) for r in recs) + b"\0"
             return struct.pack(">BHH", 0x03, tid, len(body)) + body
         if op == 0x04:
-            handle, _ = struct.unpack(">IH", p[:6])
+            handle, maxb = struct.unpack(">IH", p[:6])
             ranges, i = de_decode(p, 6)
             rec = next((r for r in self.records if r[0].value == handle), None)
             if rec is None:
                 body = b"\x00\x02"
                 return struct.pack(">BHH", 0x01, tid, len(body)) + body
             data = de_encode(attr_list(rec, parse_ranges(ranges)))
-            return self.chunk(0x05, tid, data, p[i:])
+            return self.chunk(0x05, tid, data, p[i:], maxb)
         if op == 0x06:
             pat, i = de_decode(p)
+            maxb = struct.unpack(">H", p[i:i + 2])[0]
             ranges, j = de_decode(p, i + 2)
             lists = [attr_list(r, parse_ranges(ranges)) for r in self.match(pat)]
             data = de_encode(seq(*lists))
-            return self.chunk(0x07, tid, data, p[j:])
+            return self.chunk(0x07, tid, data, p[j:], maxb)
         body = b"\x00\x03"
         return struct.pack(">BHH", 0x01, tid, len(body)) + body
 
-    def chunk(self, op, tid, data, cont):
+    def chunk(self, op, tid, data, cont, maxb=300):
         start = int.from_bytes(cont[1:1 + cont[0]], "big") if cont and cont[0] else 0
-        part = data[start:start + 300]
+        part = data[start:start + max(7, min(300, maxb))]
         nxt = start + len(part)
         c = b"\x02" + nxt.to_bytes(2, "big") if nxt < len(data) else b"\x00"
         body = struct.pack(">H", len(part)) + part + c
@@ -469,6 +490,632 @@ class Pbap:
             return
         self.reply(0xd1)
 
+# ---------------------------------------------------------------------------------------------------------------- SBC
+
+
+SBC_PROTO = {
+  8: [
+    0.00000000e+00, 1.56575398e-04, 3.43256425e-04, 5.54620202e-04, 8.23919506e-04, 1.13992507e-03, 1.47640169e-03,
+    1.78371725e-03, 2.01182542e-03, 2.10371989e-03, 1.99454554e-03, 1.61656283e-03, 9.02154502e-04, -1.78805361e-04,
+    -1.64973098e-03, -3.49717454e-03, 5.65949473e-03, 8.02941163e-03, 1.04584443e-02, 1.27472335e-02, 1.46525263e-02,
+    1.59045603e-02, 1.62208471e-02, 1.53184106e-02, 1.29371806e-02, 8.85757540e-03, 2.92408442e-03, -4.91578024e-03,
+    -1.46404076e-02, -2.61098752e-02, -3.90751381e-02, -5.31873032e-02, 6.79989431e-02, 8.29847578e-02,
+    9.75753918e-02, 1.11196689e-01, 1.23264548e-01, 1.33264415e-01, 1.40753505e-01, 1.45389847e-01, 1.46955068e-01,
+    1.45389847e-01, 1.40753505e-01, 1.33264415e-01, 1.23264548e-01, 1.11196689e-01, 9.75753918e-02, 8.29847578e-02,
+    -6.79989431e-02, -5.31873032e-02, -3.90751381e-02, -2.61098752e-02, -1.46404076e-02, -4.91578024e-03,
+    2.92408442e-03, 8.85757540e-03, 1.29371806e-02, 1.53184106e-02, 1.62208471e-02, 1.59045603e-02, 1.46525263e-02,
+    1.27472335e-02, 1.04584443e-02, 8.02941163e-03, -5.65949473e-03, -3.49717454e-03, -1.64973098e-03,
+    -1.78805361e-04, 9.02154502e-04, 1.61656283e-03, 1.99454554e-03, 2.10371989e-03, 2.01182542e-03, 1.78371725e-03,
+    1.47640169e-03, 1.13992507e-03, 8.23919506e-04, 5.54620202e-04, 3.43256425e-04, 1.56575398e-04,],
+  4: [
+    0.00000000e+00, 5.36548976e-04, 1.49188357e-03, 2.73370904e-03, 3.83720193e-03, 3.89205149e-03, 1.86581691e-03,
+    -3.06012286e-03, 1.09137620e-02, 2.04385087e-02, 2.88757392e-02, 3.21939290e-02, 2.58767811e-02, 6.13245186e-03,
+    -2.88217274e-02, -7.76463494e-02, 1.35593274e-01, 1.94987841e-01, 2.46636662e-01, 2.81828203e-01, 2.94315332e-01,
+    2.81828203e-01, 2.46636662e-01, 1.94987841e-01, -1.35593274e-01, -7.76463494e-02, -2.88217274e-02,
+    6.13245186e-03, 2.58767811e-02, 3.21939290e-02, 2.88757392e-02, 2.04385087e-02, -1.09137620e-02, -3.06012286e-03,
+    1.86581691e-03, 3.89205149e-03, 3.83720193e-03, 2.73370904e-03, 1.49188357e-03, 5.36548976e-04,],
+}
+
+SBC_OFFSET = {4: [[-1, 0, 0, 0], [-2, 0, 0, 1], [-2, 0, 0, 1], [-2, 0, 0, 1]],
+              8: [[-2, 0, 0, 0, 0, 0, 0, 1], [-3, 0, 0, 0, 0, 0, 1, 2], [-4, 0, 0, 0, 0, 0, 1, 2],
+                  [-4, 0, 0, 0, 0, 0, 1, 2]]}
+SBC_RATES = [16000, 32000, 44100, 48000]
+MONO, DUAL, STEREO, JOINT = range(4)
+
+
+def sbc_crc(bits):
+    crc = 0x0f
+    for b in bits:
+        top = crc >> 7
+        crc = (crc << 1) & 0xff
+        if top ^ b:
+            crc ^= 0x1d
+    return crc
+
+
+def sbc_alloc(cfg, sf):
+    nsb, mode, nch = cfg["subbands"], cfg["mode"], cfg["nch"]
+    groups = [[0], [1]][:nch] if mode in (MONO, DUAL) else [[0, 1]]
+    bits = [[0] * nsb for _ in range(nch)]
+    for chs in groups:
+        need = {}
+        for ch in chs:
+            for sb in range(nsb):
+                if cfg["snr"]:
+                    n = sf[ch][sb]
+                elif sf[ch][sb] == 0:
+                    n = -5
+                else:
+                    loud = sf[ch][sb] - SBC_OFFSET[nsb][cfg["fs"]][sb]
+                    n = loud // 2 if loud > 0 else loud
+                need[ch, sb] = n
+        bitpool = cfg["bitpool"]
+        slice_ = max(0, max(need.values())) + 1
+        bitcount = slicecount = 0
+        while True:
+            slice_ -= 1
+            bitcount += slicecount
+            slicecount = 0
+            for n in need.values():
+                if slice_ + 1 < n < slice_ + 16:
+                    slicecount += 1
+                elif n == slice_ + 1:
+                    slicecount += 2
+            if bitcount + slicecount >= bitpool:
+                break
+        if bitcount + slicecount == bitpool:
+            bitcount += slicecount
+            slice_ -= 1
+        for (ch, sb), n in need.items():
+            bits[ch][sb] = 0 if n < slice_ + 2 else min(n - slice_, 16)
+        order = [(ch, sb) for sb in range(nsb) for ch in chs]
+        for ch, sb in order:
+            if bitcount >= bitpool:
+                break
+            if 2 <= bits[ch][sb] < 16:
+                bits[ch][sb] += 1
+                bitcount += 1
+            elif need[ch, sb] == slice_ + 1 and bitpool > bitcount + 1:
+                bits[ch][sb] = 2
+                bitcount += 2
+        for ch, sb in order:
+            if bitcount >= bitpool:
+                break
+            if bits[ch][sb] < 16:
+                bits[ch][sb] += 1
+                bitcount += 1
+    return bits
+
+
+class SbcEncoder:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        n = cfg["subbands"]
+        self.proto = SBC_PROTO[n]
+        self.m = [[math.cos((i + 0.5) * (k - n / 2) * math.pi / n) for k in range(2 * n)] for i in range(n)]
+        self.x = [[0.0] * (10 * n) for _ in range(2)]
+
+    def analyse(self, ch, samples):
+        n = self.cfg["subbands"]
+        x = self.x[ch] = samples[::-1] + self.x[ch][:9 * n]
+        z = [c * v for c, v in zip(self.proto, x)]
+        y = [sum(z[i + 2 * n * j] for j in range(5)) for i in range(2 * n)]
+        return [sum(a * b for a, b in zip(row, y)) for row in self.m]
+
+    def frame(self, pcm):
+        cfg = self.cfg
+        n, blocks, nch, mode = cfg["subbands"], cfg["blocks"], cfg["nch"], cfg["mode"]
+        sb = [[self.analyse(ch, [pcm[(b * n + i) * nch + ch] for i in range(n)]) for ch in range(nch)]
+              for b in range(blocks)]
+        sf = [[0] * n for _ in range(nch)]
+        for ch in range(nch):
+            for i in range(n):
+                peak = max(abs(sb[b][ch][i]) for b in range(blocks))
+                s = 0
+                while s < 15 and (2 << s) <= peak:
+                    s += 1
+                sf[ch][i] = s
+        bits = sbc_alloc(cfg, sf)
+        out = []
+
+        def put(v, k):
+            out.extend((v >> (k - 1 - j)) & 1 for j in range(k))
+        put(0x9c, 8)
+        put(cfg["fs"], 2)
+        put(blocks // 4 - 1, 2)
+        put(mode, 2)
+        put(cfg["snr"], 1)
+        put(1 if n == 8 else 0, 1)
+        put(cfg["bitpool"], 8)
+        put(0, 8)
+        if mode == JOINT:
+            put(0, n)
+        for ch in range(nch):
+            for i in range(n):
+                put(sf[ch][i], 4)
+        crc = sbc_crc(out[8:16] + out[16:24] + out[32:])
+        out[24:32] = [(crc >> (7 - j)) & 1 for j in range(8)]
+        for b in range(blocks):
+            for ch in range(nch):
+                for i in range(n):
+                    k = bits[ch][i]
+                    if k:
+                        levels = (1 << k) - 1
+                        q = int((sb[b][ch][i] / (2 << sf[ch][i]) + 1) * levels / 2)
+                        put(max(0, min(levels - 1, q)), k)
+        out += [0] * (-len(out) % 8)
+        return bytes(int("".join(map(str, out[i:i + 8])), 2) for i in range(0, len(out), 8))
+
+
+def sbc_config(caps):
+    fs = next(i for i, m in enumerate((0x80, 0x40, 0x20, 0x10)) if caps[0] & m)
+    mode = next(i for i, m in enumerate((0x08, 0x04, 0x02, 0x01)) if caps[0] & m)
+    blocks = next(b for b, m in ((4, 0x80), (8, 0x40), (12, 0x20), (16, 0x10)) if caps[1] & m)
+    return {"fs": fs, "rate": SBC_RATES[fs], "mode": mode, "nch": 1 if mode == MONO else 2, "blocks": blocks,
+            "subbands": 8 if caps[1] & 0x04 else 4, "snr": 1 if caps[1] & 0x02 else 0,
+            "bitpool": caps[3]}
+
+
+# ---------------------------------------------------------------------------------------------------------- A2DP/AVRCP
+
+
+PSM_AVCTP, PSM_AVDTP = 0x17, 0x19
+SBC_CAPS = bytes([0x3f, 0xff, 2, 53])
+GUEST = {"pcm": None, "speed": 1.0}
+
+
+def guest_now():
+    p = GUEST["pcm"]
+    if p and p.sock:
+        return p.samples / 8000.0
+    return time.monotonic() * GUEST["speed"]
+
+
+TRACKS = [("Virtual Track One", "Virtual Artist", "Emulator Sessions", 440.0),
+          ("Second Song", "Another Artist", "Emulator Sessions", 660.0),
+          ("Third Tune", "Virtual Artist", "Late Album", 880.0),
+          ("Fourth Piece", "Band of Tones", "Late Album", 1320.0)]
+TRACK_MS = 180000
+
+
+class Player:
+    def __init__(self, music=None):
+        self.track = 0
+        self.status = 0
+        self.pos_ms = 0
+        self.pos_at = None
+        self.music = music
+        self.cache = {}
+        self.listeners = []
+
+    def position(self):
+        if self.status == 1 and self.pos_at is not None:
+            return min(TRACK_MS, self.pos_ms + int((guest_now() - self.pos_at) * 1000))
+        return self.pos_ms
+
+    def meta(self):
+        t = TRACKS[self.track % len(TRACKS)]
+        return {1: t[0], 2: t[1], 3: t[2], 4: str(self.track % len(TRACKS) + 1), 5: str(len(TRACKS)),
+                6: "Test", 7: str(TRACK_MS)}
+
+    def frames(self, cfg):
+        key = (self.track % len(TRACKS), tuple(sorted(cfg.items())))
+        if key not in self.cache:
+            self.cache[key] = self.encode(cfg, TRACKS[key[0]][3])
+        return self.cache[key]
+
+    def encode(self, cfg, hz):
+        t0 = time.monotonic()
+        enc = SbcEncoder(cfg)
+        spf = cfg["blocks"] * cfg["subbands"]
+        rate, nch = cfg["rate"], cfg["nch"]
+        if self.music:
+            src = self.music
+            n = len(src) // 2 // spf
+        else:
+            n = (rate + spf - 1) // spf
+            cycles = max(1, round(hz * n * spf / rate))
+            w = 2 * math.pi * cycles / (n * spf)
+            src = [int(10000 * math.sin(w * i)) for i in range(n * spf) for _ in (0, 1)]
+        out = []
+        for f in range(n):
+            blk = src[2 * f * spf:2 * (f + 1) * spf]
+            if nch == 1:
+                blk = [(blk[2 * i] + blk[2 * i + 1]) // 2 for i in range(spf)]
+            out.append(enc.frame(blk))
+        log(f"a2dp: encoded {n} SBC frames ({len(out[0])} bytes) for track {self.track % len(TRACKS) + 1} "
+            f"in {time.monotonic() - t0:.1f}s")
+        return out
+
+    def set(self, status=None, track=None):
+        pos = self.position()
+        if track is not None:
+            self.track = track % len(TRACKS)
+            pos = 0
+        self.pos_ms = pos
+        self.pos_at = guest_now()
+        changed_status = status is not None and status != self.status
+        if status is not None:
+            self.status = status
+        for fn in self.listeners:
+            fn(track is not None, changed_status)
+
+
+class A2dp:
+    def __init__(self, ctl, lk):
+        self.ctl, self.lk = ctl, lk
+        self.sig = None
+        self.media = None
+        self.state = "idle"
+        self.cfg = None
+        self.caps = None
+        self.int_seid = 0
+        self.label = 0
+        self.pending = {}
+        self.seq = 0
+        self.ts = 0
+        self.t0 = 0.0
+        self.sent = 0
+        self.idx = 0
+        self.frames = None
+        self.suspend_at = None
+
+    @property
+    def player(self):
+        return self.ctl.phone.player
+
+    def send_sig(self, data):
+        ch = self.lk.chans.get(self.sig)
+        if ch:
+            self.ctl.l2_send(self.lk, ch["dcid"], data)
+
+    def reply(self, label, sig, data=b"", mtype=2):
+        self.send_sig(bytes([label << 4 | mtype, sig]) + data)
+
+    def command(self, sig, data=b""):
+        self.label = (self.label + 1) % 16
+        self.pending[self.label] = sig
+        log(f"avdtp: phone > {AVDTP_NAMES.get(sig, sig)}")
+        self.send_sig(bytes([self.label << 4, sig]) + data)
+
+    def recv(self, d):
+        if len(d) < 2:
+            return
+        label, ptype, mtype = d[0] >> 4, (d[0] >> 2) & 3, d[0] & 3
+        sig = d[1] & 0x3f
+        p = d[2:]
+        if ptype:
+            log(f"avdtp: fragmented packet {hexs(d[:8])} ignored")
+            return
+        if mtype:
+            want = self.pending.pop(label, None)
+            log(f"avdtp: car {'accepts' if mtype == 2 else 'rejects'} {AVDTP_NAMES.get(sig, sig)} {hexs(p)}")
+            if mtype != 2 or want != sig:
+                return
+            if sig == 0x07:
+                self.stream_start()
+            elif sig == 0x09:
+                self.state = "open"
+            elif sig == 0x01:
+                for i in range(0, len(p) - 1, 2):
+                    if not p[i] & 2 and p[i + 1] >> 4 == 0 and p[i + 1] & 8:
+                        self.int_seid = p[i] >> 2
+                        return self.command(0x02, bytes([self.int_seid << 2]))
+                log("a2dp: the car has no free audio sink endpoint")
+            elif sig == 0x02:
+                car = self.parse_caps(p)
+                if not car:
+                    return log("a2dp: the car's sink has no SBC")
+                self.caps = bytes([pick(car[0] >> 4, (2, 1, 8, 4)) << 4 | pick(car[0] & 15, (1, 2, 8, 4)),
+                                   pick(car[1] >> 4, (1, 2, 4, 8)) << 4 | pick((car[1] >> 2) & 3, (1, 2)) << 2 |
+                                   pick(car[1] & 3, (1, 2)), max(2, car[2]), min(53, car[3])])
+                self.cfg = sbc_config(self.caps)
+                self.car_active = False
+                T.at(self.ctl.phone.a2dp_wait, self.configure)
+            elif sig == 0x03:
+                self.state = "configured"
+                log(f"a2dp: configured {self.cfg}")
+                self.command(0x06, bytes([self.int_seid << 2]))
+            elif sig == 0x06:
+                self.state = "open"
+                self.ctl.l2_connect(self.lk, PSM_AVDTP, self.media_open)
+            return
+        log(f"avdtp: car < {AVDTP_NAMES.get(sig, sig)} {hexs(p)}")
+        self.car_active = True
+        if sig == 0x01:
+            self.reply(label, sig, bytes([1 << 2 | (2 if self.state in ("open", "streaming") else 0), 0x00]))
+        elif sig in (0x02, 0x0c):
+            self.reply(label, sig, b"\x01\x00\x07\x06\x00\x00" + SBC_CAPS)
+        elif sig == 0x03:
+            self.int_seid = p[1] >> 2
+            self.caps = self.parse_caps(p[2:])
+            if self.caps is None:
+                self.reply(label, sig, b"\x07\x29", 3)
+                return
+            self.cfg = sbc_config(self.caps)
+            self.state = "configured"
+            log(f"a2dp: configured {self.cfg}")
+            self.reply(label, sig)
+        elif sig == 0x05:
+            caps = self.parse_caps(p[1:])
+            if caps:
+                self.caps, self.cfg = caps, sbc_config(caps)
+            self.reply(label, sig)
+        elif sig == 0x04:
+            self.reply(label, sig, b"\x01\x00\x07\x06\x00\x00" + (self.caps or SBC_CAPS))
+        elif sig == 0x06:
+            self.state = "open"
+            self.reply(label, sig)
+        elif sig == 0x07:
+            self.reply(label, sig)
+            self.stream_start()
+        elif sig == 0x09:
+            self.reply(label, sig)
+            self.state = "open"
+            log("a2dp: car suspended the stream")
+        elif sig in (0x08, 0x0a):
+            self.reply(label, sig)
+            self.state = "idle" if sig == 0x0a else "closing"
+        elif sig == 0x0d:
+            self.reply(label, sig)
+        else:
+            self.send_sig(bytes([label << 4 | 1, sig]))
+
+    def parse_caps(self, b):
+        i = 0
+        while i + 2 <= len(b):
+            cat, n = b[i], b[i + 1]
+            v = b[i + 2:i + 2 + n]
+            if cat == 7 and len(v) >= 6 and v[1] == 0:
+                return bytes(v[2:6])
+            i += 2 + n
+        return None
+
+    def connect(self):
+        if self.sig in self.lk.chans:
+            if self.state == "open" and self.media:
+                self.play()
+            return
+        self.ctl.l2_connect(self.lk, PSM_AVDTP, self.sig_open)
+
+    def sig_open(self, cid):
+        self.sig = cid
+        self.car_active = False
+        self.initiate()
+
+    def configure(self):
+        if self.car_active or self.state != "idle" or self.sig not in self.lk.chans:
+            log("a2dp: the car connects the stream itself")
+            return
+        log("a2dp: the car did not connect, the phone configures the stream")
+        self.command(0x03, bytes([self.int_seid << 2, 1 << 2]) + b"\x01\x00\x07\x06\x00\x00" + self.caps)
+
+    def initiate(self):
+        if self.sig in self.lk.chans and not self.car_active and self.state == "idle":
+            self.command(0x01)
+
+    def media_open(self, cid):
+        self.media = cid
+        log("a2dp: media channel open")
+        if self.player.status == 1:
+            self.command(0x07, bytes([self.int_seid << 2]))
+
+    def stream_start(self):
+        self.state = "streaming"
+        self.t0 = guest_now()
+        self.sent = 0
+        log(f"a2dp: streaming track {self.player.track + 1} ({'playing' if self.player.status == 1 else 'paused'})")
+        if self.player.status != 1:
+            self.player.set(status=1)
+        self.ctl.a2dp_tick()
+
+    def play(self):
+        self.suspend_at = None
+        if self.state == "open" and self.media:
+            self.command(0x07, bytes([self.int_seid << 2]))
+        elif self.state == "streaming":
+            self.t0 = guest_now()
+            self.sent = 0
+
+    def pause(self):
+        if self.state == "streaming":
+            self.suspend_at = guest_now() + 3.0
+
+    def pump(self):
+        if self.state != "streaming" or not self.media or not self.cfg:
+            return
+        if self.suspend_at is not None and guest_now() >= self.suspend_at:
+            self.suspend_at = None
+            self.command(0x09, bytes([self.int_seid << 2]))
+            return
+        if self.player.status != 1:
+            self.t0 = guest_now()
+            self.sent = 0
+            return
+        ch = self.lk.chans.get(self.media)
+        if not ch:
+            return
+        frames = self.player.frames(self.cfg)
+        if frames is not self.frames:
+            self.frames, self.idx = frames, 0
+        rate = self.cfg["rate"]
+        spf = self.cfg["blocks"] * self.cfg["subbands"]
+        due = (guest_now() - self.t0 + 0.15) * rate
+        if due - self.sent > rate:
+            self.sent = int(due - rate * 0.15)
+        mtu = ch.get("mtu", 672)
+        per = max(1, min(15, (mtu - 13) // len(frames[0])))
+        while self.sent < due:
+            body = b""
+            for _ in range(per):
+                body += frames[self.idx]
+                self.idx = (self.idx + 1) % len(frames)
+            hdr = struct.pack(">BBHII", 0x80, 0x60, self.seq & 0xffff, self.ts & 0xffffffff, 1)
+            self.ctl.l2_send(self.lk, ch["dcid"], hdr + bytes([per]) + body)
+            self.seq += 1
+            self.ts += per * spf
+            self.sent += per * spf
+
+
+def pick(mask, order):
+    return next((m for m in order if mask & m), 0)
+
+
+AVDTP_NAMES = {1: "DISCOVER", 2: "GET_CAPABILITIES", 3: "SET_CONFIGURATION", 4: "GET_CONFIGURATION",
+               5: "RECONFIGURE", 6: "OPEN", 7: "START", 8: "CLOSE", 9: "SUSPEND", 10: "ABORT",
+               12: "GET_ALL_CAPABILITIES", 13: "DELAYREPORT"}
+PASS_NAMES = {0x41: "VOLUME_UP", 0x42: "VOLUME_DOWN", 0x44: "PLAY", 0x45: "STOP", 0x46: "PAUSE",
+              0x48: "REWIND", 0x49: "FAST_FORWARD", 0x4b: "FORWARD", 0x4c: "BACKWARD"}
+AVC_STABLE, AVC_ACCEPTED, AVC_REJECTED, AVC_NOT_IMPL, AVC_CHANGED, AVC_INTERIM = 0x0c, 0x09, 0x0a, 0x08, 0x0d, 0x0f
+
+
+class Avrcp:
+    def __init__(self, ctl, lk):
+        self.ctl, self.lk = ctl, lk
+        self.cid = None
+        self.reg = {}
+        self.label = 0
+        self.car_volume = None
+
+    @property
+    def player(self):
+        return self.ctl.phone.player
+
+    def send(self, label, cr, avc):
+        ch = self.lk.chans.get(self.cid)
+        if ch:
+            self.ctl.l2_send(self.lk, ch["dcid"], bytes([label << 4 | cr << 1]) + b"\x11\x0e" + avc)
+
+    def vendor(self, label, ctype, pdu, params=b"", cr=1):
+        self.send(label, cr, bytes([ctype, 0x48, 0x00, 0x00, 0x19, 0x58, pdu, 0]) +
+                  struct.pack(">H", len(params)) + params)
+
+    def connect(self):
+        self.ctl.l2_connect(self.lk, PSM_AVCTP, self.chan_open)
+
+    def chan_open(self, cid):
+        self.cid = cid
+        self.opened()
+
+    def opened(self):
+        T.at(1.0, self.ask_car)
+
+    def ask_car(self):
+        if self.cid in self.lk.chans:
+            self.label = (self.label + 1) % 16
+            self.vendor(self.label, 0x01, 0x10, b"\x03", cr=0)
+
+    def recv(self, d):
+        if len(d) < 6:
+            return
+        label, cr = d[0] >> 4, (d[0] >> 1) & 1
+        f = d[3:]
+        ctype, opcode, ops = f[0] & 0x0f, f[2], f[3:]
+        if cr:
+            self.response(ctype, opcode, ops)
+            return
+        if opcode == 0x30:
+            self.send(label, 1, bytes([AVC_STABLE, 0xff, 0x30, 0x07, 0x48, 0x00, 0x19, 0x58]))
+        elif opcode == 0x31:
+            self.send(label, 1, bytes([AVC_STABLE, 0xff, 0x31, 0x07, 0x48, 0xff, 0xff, 0xff]))
+        elif opcode == 0x7c:
+            self.send(label, 1, bytes([AVC_ACCEPTED, f[1], 0x7c]) + ops)
+            op, rel = ops[0] & 0x7f, ops[0] & 0x80
+            log(f"avrcp: car {'releases' if rel else 'presses'} {PASS_NAMES.get(op, hex(op))}")
+            if not rel:
+                self.ctl.phone.key(op)
+        elif opcode == 0x00 and len(ops) >= 7:
+            self.vendor_cmd(label, ops[3], ops[7:7 + struct.unpack(">H", ops[5:7])[0]])
+        else:
+            self.send(label, 1, bytes([AVC_NOT_IMPL]) + f[1:])
+
+    def vendor_cmd(self, label, pdu, p):
+        pl = self.player
+        if pdu == 0x10:
+            if p[:1] == b"\x02":
+                return self.vendor(label, AVC_STABLE, pdu, b"\x02\x01\x00\x19\x58")
+            ev = [1, 2, 3, 4, 5]
+            return self.vendor(label, AVC_STABLE, pdu, bytes([3, len(ev)] + ev))
+        if pdu in (0x11, 0x13, 0x15):
+            return self.vendor(label, AVC_STABLE, pdu, b"\x00")
+        if pdu in (0x12, 0x14, 0x16):
+            return self.vendor(label, AVC_REJECTED, pdu, b"\x01")
+        if pdu in (0x17, 0x18):
+            return self.vendor(label, AVC_STABLE, pdu)
+        if pdu == 0x20:
+            n = p[8] if len(p) > 8 else 0
+            ids = [struct.unpack(">I", p[9 + 4 * i:13 + 4 * i])[0] for i in range(n)] or list(range(1, 8))
+            meta = pl.meta()
+            out = b""
+            cnt = 0
+            for a in ids:
+                if a in meta:
+                    v = meta[a].encode()
+                    out += struct.pack(">IHH", a, 0x6a, len(v)) + v
+                    cnt += 1
+            log(f"avrcp: car reads track info {ids}: {meta[1]!r} / {meta[2]!r}")
+            return self.vendor(label, AVC_STABLE, pdu, bytes([cnt]) + out)
+        if pdu == 0x30:
+            return self.vendor(label, AVC_STABLE, pdu, struct.pack(">IIB", TRACK_MS, pl.position(), pl.status))
+        if pdu == 0x31:
+            ev = p[0]
+            val = self.event_value(ev)
+            if val is None:
+                return self.vendor(label, AVC_REJECTED, pdu, b"\x01")
+            self.reg[ev] = label
+            log(f"avrcp: car registers event {ev}")
+            return self.vendor(label, AVC_INTERIM, pdu, bytes([ev]) + val)
+        if pdu == 0x50:
+            v = p[0] & 0x7f
+            log(f"avrcp: car sets absolute volume {v}")
+            return self.vendor(label, AVC_ACCEPTED, pdu, bytes([v]))
+        log(f"avrcp: car vendor pdu {pdu:02x} {hexs(p)} rejected")
+        self.vendor(label, AVC_REJECTED, pdu, b"\x00")
+
+    def event_value(self, ev):
+        pl = self.player
+        if ev == 1:
+            return bytes([pl.status])
+        if ev == 2:
+            return struct.pack(">Q", pl.track)
+        if ev in (3, 4):
+            return b""
+        if ev == 5:
+            return struct.pack(">I", pl.position())
+        return None
+
+    def notify(self, ev):
+        if ev in self.reg:
+            label = self.reg.pop(ev)
+            self.vendor(label, AVC_CHANGED, 0x31, bytes([ev]) + self.event_value(ev))
+
+    def changed(self, track, status):
+        if track:
+            self.notify(2)
+            self.notify(4)
+        if status:
+            self.notify(1)
+        self.notify(5)
+
+    def response(self, ctype, opcode, ops):
+        if opcode != 0x00 or len(ops) < 7:
+            log(f"avrcp: car answers opcode {opcode:02x} ctype {ctype:x}")
+            return
+        pdu, p = ops[3], ops[7:]
+        if pdu == 0x10 and p[:1] == b"\x03":
+            log(f"avrcp: car events {list(p[2:2 + p[1]])}")
+            if 0x0d in p[2:2 + p[1]]:
+                self.label = (self.label + 1) % 16
+                self.vendor(self.label, 0x03, 0x31, b"\x0d\x00\x00\x00\x00", cr=0)
+        elif pdu == 0x31 and p[:1] == b"\x0d":
+            self.car_volume = p[1] & 0x7f
+            log(f"avrcp: car volume {self.car_volume} ({'changed' if ctype == AVC_CHANGED else 'interim'})")
+            if ctype == AVC_CHANGED:
+                self.label = (self.label + 1) % 16
+                self.vendor(self.label, 0x03, 0x31, b"\x0d\x00\x00\x00\x00", cr=0)
+        else:
+            log(f"avrcp: car answers pdu {pdu:02x} ctype {ctype:x} {hexs(p)}")
+
 # -------------------------------------------------------------------------------------------------------------- phone
 
 
@@ -502,6 +1149,34 @@ class Phone:
         self.pbap_app = b""
         self.sdp = SdpServer(phone_records())
         self.ring_on = False
+        self.player = Player()
+        self.a2dp_wait = 4.0
+        self.player.listeners.append(self.player_changed)
+
+    def player_changed(self, track, status):
+        if self.link:
+            self.link.avrcp.changed(track, status)
+            if track and self.link.a2dp.state == "streaming":
+                self.link.a2dp.t0 = guest_now()
+                self.link.a2dp.sent = 0
+        log(f"player: track {self.player.track + 1} {self.player.meta()[1]!r} "
+            f"{['stopped', 'playing', 'paused'][self.player.status]}")
+
+    def key(self, op):
+        pl = self.player
+        a2dp = self.link.a2dp if self.link else None
+        if op == 0x44:
+            pl.set(status=1)
+            if a2dp:
+                a2dp.play()
+        elif op in (0x46, 0x45):
+            pl.set(status=2 if op == 0x46 else 0)
+            if a2dp:
+                a2dp.pause()
+        elif op == 0x4b:
+            pl.set(track=pl.track + 1)
+        elif op == 0x4c:
+            pl.set(track=pl.track - 1)
 
     @property
     def link_key(self):
@@ -809,6 +1484,9 @@ class Link:
         self.authenticated = False
         self.sco_req = False
         self.auth_by_car = True
+        self.a2dp = A2dp(ctl, self)
+        self.avrcp = Avrcp(ctl, self)
+        self.opening = {}
 
 
 class Controller:
@@ -823,6 +1501,19 @@ class Controller:
         self.applied_ps = {}
         self.pending_in = None
         self.pending_sco = None
+        self.ticking = False
+
+    def a2dp_tick(self):
+        lk = self.phone.link
+        if lk and lk.a2dp.state == "streaming":
+            lk.a2dp.pump()
+            if not self.ticking:
+                self.ticking = True
+                T.at(0.01, self.a2dp_next)
+
+    def a2dp_next(self):
+        self.ticking = False
+        self.a2dp_tick()
 
     def reset_state(self):
         self.local_name = b""
@@ -1380,6 +2071,14 @@ class Controller:
         if lk.handle in self.links:
             self.acl_out(lk, struct.pack("<HH", len(data), cid) + data)
 
+    def l2_connect(self, lk, psm, cb):
+        cid = lk.next_cid
+        lk.next_cid += 1
+        lk.sig_id = (lk.sig_id % 200) + 1
+        lk.opening[lk.sig_id] = (cid, psm, cb)
+        log(f"l2cap: phone opens psm {psm} (cid {cid:04x})")
+        self.sig(lk, 0x02, lk.sig_id, struct.pack("<HH", psm, cid))
+
     def sig(self, lk, code, ident, data):
         self.l2_send(lk, 1, struct.pack("<BBH", code, ident, len(data)) + data)
 
@@ -1401,11 +2100,17 @@ class Controller:
             self.l2_send(lk, ch["dcid"], r)
         elif ch["psm"] == 3:
             lk.rf.recv(f)
+        elif ch["psm"] == PSM_AVDTP and cid == lk.a2dp.sig:
+            lk.a2dp.recv(f)
+        elif ch["psm"] == PSM_AVCTP:
+            lk.avrcp.recv(f)
 
     def signal(self, lk, code, ident, d):
+        if code not in (0x02, 0x04, 0x05) and not (code == 0x03 and ident not in lk.opening):
+            log(f"l2cap: car signal {code:02x} id {ident} {hexs(d[:12])}")
         if code == 0x02:
             psm, scid = struct.unpack("<HH", d[:4])
-            if psm not in (1, 3):
+            if psm not in (1, 3, PSM_AVCTP, PSM_AVDTP):
                 log(f"l2cap: car connects psm {psm:04x}: refused")
                 self.sig(lk, 0x03, ident, struct.pack("<HHHH", 0, scid, 2, 0))
                 return
@@ -1414,6 +2119,14 @@ class Controller:
             lk.chans[cid] = {"psm": psm, "dcid": scid}
             if psm == 3:
                 lk.rf_cid = scid
+            elif psm == PSM_AVDTP and lk.a2dp.sig not in lk.chans:
+                lk.a2dp.sig = cid
+            elif psm == PSM_AVDTP:
+                lk.a2dp.media = cid
+                log("a2dp: media channel open")
+            elif psm == PSM_AVCTP:
+                lk.avrcp.cid = cid
+                lk.avrcp.opened()
             log(f"l2cap: car opens psm {psm} (cid {cid:04x})")
             self.sig(lk, 0x03, ident, struct.pack("<HHHH", cid, scid, 0, 0))
             lk.sig_id = (lk.sig_id % 200) + 1
@@ -1421,15 +2134,45 @@ class Controller:
         elif code == 0x04:
             dcid, flags = struct.unpack("<HH", d[:4])
             ch = lk.chans.get(dcid)
+            i = 4
+            while ch and i + 2 <= len(d):
+                if d[i] & 0x7f == 1 and d[i + 1] == 2:
+                    ch["mtu"] = struct.unpack("<H", d[i + 2:i + 4])[0]
+                i += 2 + d[i + 1]
             self.sig(lk, 0x05, ident, struct.pack("<HHH", ch["dcid"] if ch else 0, 0, 0))
         elif code == 0x05:
-            pass
+            cid = struct.unpack("<H", d[:2])[0]
+            ch = lk.chans.get(cid)
+            if ch and ch.get("cb"):
+                ch.pop("cb")(cid)
+        elif code == 0x03 and ident in lk.opening:
+            dcid, scid, result = struct.unpack("<HHH", d[:6])
+            if result == 1:
+                return
+            cid, psm, cb = lk.opening.pop(ident)
+            if result:
+                log(f"l2cap: car refuses psm {psm} (result {result})")
+                return
+            lk.chans[cid] = {"psm": psm, "dcid": dcid, "cb": cb}
+            lk.sig_id = (lk.sig_id % 200) + 1
+            self.sig(lk, 0x04, lk.sig_id + 50, struct.pack("<HH", dcid, 0) + b"\x01\x02" + struct.pack("<H", 672))
         elif code == 0x06:
             dcid, scid = struct.unpack("<HH", d[:4])
             ch = lk.chans.pop(dcid, None)
             if ch and ch["psm"] == 3:
                 lk.rf = Rfcomm(self.phone, lambda x, lk=lk: self.l2_send(lk, lk.rf_cid, x))
                 lk.rf_open.clear()
+            elif ch and ch["psm"] == PSM_AVDTP:
+                if dcid == lk.a2dp.media:
+                    lk.a2dp.media = None
+                    lk.a2dp.state = "idle" if lk.a2dp.state == "closing" else lk.a2dp.state
+                    log("a2dp: media channel closed")
+                else:
+                    lk.a2dp = A2dp(self, lk)
+                    log("a2dp: signalling closed")
+            elif ch and ch["psm"] == PSM_AVCTP:
+                lk.avrcp = Avrcp(self, lk)
+                log("avrcp: closed")
             self.sig(lk, 0x07, ident, d[:4])
         elif code == 0x08:
             self.sig(lk, 0x09, ident, d)
@@ -1480,6 +2223,7 @@ class Pcm:
         self.voice = b""
         self.vpos = 0
         self.rest = b""
+        self.samples = 0
         if args.voice:
             with open(args.voice, "rb") as f:
                 d = f.read()
@@ -1517,6 +2261,8 @@ class Pcm:
         d = self.rest + d
         self.rest = d[len(d) & ~1:]
         d = d[:len(d) & ~1]
+        self.samples += len(d) // 2
+        self.ctl.a2dp_tick()
         if not any(lk.sco for lk in self.ctl.links.values()):
             self.close()
             return
@@ -1555,6 +2301,10 @@ class Module:
         self.ctl_srv = None
         self.ctl_clients = []
         self.pcm = Pcm(args, self.ctl) if args.pcm else None
+        GUEST["pcm"] = self.pcm
+        GUEST["speed"] = args.speed
+        if args.music:
+            self.phone.player.music = read_music(args.music)
 
     def connect(self):
         while True:
@@ -1582,7 +2332,10 @@ class Module:
                     f"{lk.handle if lk else None} channels {sorted(lk.rf_open) if lk else []} "
                     f"slc {bool(ph.ag.get('cmer'))} pin {CAR_PIN!r}\n"
                     f"service {ph.service} signal {ph.signal} battery {ph.battery} roam {ph.roam} "
-                    f"operator {ph.operator!r} calls {calls}")
+                    f"operator {ph.operator!r} calls {calls}\n"
+                    f"a2dp {lk.a2dp.state if lk else None} {lk.a2dp.cfg if lk else ''} avrcp "
+                    f"{bool(lk and lk.avrcp.cid in lk.chans)} events {sorted(lk.avrcp.reg) if lk else []} "
+                    f"player track {ph.player.track + 1} status {ph.player.status} pos {ph.player.position()}")
         if c == "visible":
             ph.visible = a[1] == "on"
         elif c == "pin":
@@ -1596,6 +2349,8 @@ class Module:
         elif c == "disconnect":
             if ph.link:
                 ctl.drop(ph.link.handle, 0x13)
+        elif c == "verbose":
+            ctl.verbose = a[1] == "on"
         elif c == "unpair":
             ph.link_key = None
         elif c == "signal":
@@ -1616,6 +2371,17 @@ class Module:
             ph.answer_remote()
         elif c == "hangup":
             ph.end_calls()
+        elif c in ("play", "pause", "stop", "next", "prev"):
+            ph.key({"play": 0x44, "pause": 0x46, "stop": 0x45, "next": 0x4b, "prev": 0x4c}[c])
+        elif c == "a2dp":
+            ph.a2dp_wait = float(a[1]) if len(a) > 1 else 4.0
+            if ph.link:
+                ph.link.a2dp.connect()
+        elif c == "avrcp":
+            if ph.link and ph.link.avrcp.cid not in ph.link.chans:
+                ph.link.avrcp.connect()
+        elif c == "track":
+            ph.player.set(track=int(a[1]) - 1)
         else:
             return f"unknown command {c}"
         ph.update(before)
@@ -1693,6 +2459,22 @@ class Module:
             log(f"script: {cmd} -> {self.command(cmd)}")
 
 
+def read_music(path):
+    with open(path, "rb") as f:
+        d = f.read()
+    nch = 2
+    if d[:4] == b"RIFF":
+        nch = struct.unpack("<H", d[22:24])[0]
+        i = 12
+        while i + 8 <= len(d) and d[i:i + 4] != b"data":
+            i += 8 + struct.unpack("<I", d[i + 4:i + 8])[0]
+        d = d[i + 8:]
+    s = list(struct.unpack(f"<{len(d) // 2}h", d[:len(d) // 2 * 2]))[:44100 * 2 * 30]
+    if nch == 1:
+        s = [v for x in s for v in (x, x)]
+    return s
+
+
 def client(path, cmds):
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(path)
@@ -1716,6 +2498,10 @@ def main():
     ap.add_argument("--wav-dir", help="where phone-uplink-NNN.wav goes")
     ap.add_argument("--voice", help="8 kHz 16-bit mono WAV the phone sends in calls")
     ap.add_argument("--tone", type=float, default=1000.0, help="sine the phone sends without --voice")
+    ap.add_argument("--music", help="16-bit stereo WAV at the stream's rate the phone plays over A2DP "
+                    "(default: a sine per track, 440/660/880/1320 Hz)")
+    ap.add_argument("--speed", type=float, default=1.0,
+                    help="guest seconds per host second for A2DP pacing without --pcm")
     ap.add_argument("-e", "--script", action="append", help="command to run, in order ('wait S' pauses)")
     ap.add_argument("command", nargs="*", help="send these commands to a running model's control socket")
     args = ap.parse_args()

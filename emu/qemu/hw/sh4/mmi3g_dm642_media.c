@@ -6,6 +6,7 @@
 #include "hw/pci/pci_device.h"
 #include "system/dma.h"
 #include "hw/sh4/mmi3g_dm642.h"
+#include "hw/sh4/mmi3g_sbc.h"
 
 #define NR_SLOTS 17
 #define HEAP_BASE 0x80010000u
@@ -27,6 +28,9 @@
 #define GROUP_PCM 0x0100
 #define GROUP_MP3 0x0400
 #define GROUP_CLOCK 0x0b00
+#define GROUP_SBC 0x1500
+#define GROUP_SBC2 0x1600
+#define SBC_BUF 1024
 #define GROUP_NVTS 0x3000
 #define BAR0_PAGE 0x3fffffu
 #define RD_AT 0xf00u
@@ -92,6 +96,10 @@ typedef struct {
     unsigned mp3_have;
     uint32_t mp3_skip;
     uint64_t pcm_rem;
+    MMI3GSbc *sbc;
+    uint8_t sbc_buf[SBC_BUF];
+    unsigned sbc_n;
+    uint64_t sbc_frames;
     uint64_t decoded_ns, played_ns;
     Mark marks[NR_MARKS];
     unsigned nmarks;
@@ -224,11 +232,65 @@ static void pcm_out(Slot *c, const uint8_t *p, uint32_t n)
     }
 }
 
+static void sbc_feed(Slot *c, const uint8_t *p, uint32_t n)
+{
+    int16_t pcm[MMI3G_SBC_MAX_FRAMES * 2];
+
+    if (!c->sbc) {
+        c->sbc = g_new0(MMI3GSbc, 1);
+    }
+    while (n) {
+        uint32_t k = MIN(n, SBC_BUF - c->sbc_n);
+        unsigned i = 0;
+
+        memcpy(c->sbc_buf + c->sbc_n, p, k);
+        c->sbc_n += k;
+        p += k;
+        n -= k;
+        while (i < c->sbc_n) {
+            int rate, frames, len;
+
+            if (c->sbc_buf[i] != 0x9c) {
+                i++;
+                continue;
+            }
+            len = mmi3g_sbc_frame_len(c->sbc_buf + i, c->sbc_n - i);
+            if (len < 0) {
+                i++;
+                continue;
+            }
+            if ((unsigned)len > c->sbc_n - i) {
+                break;
+            }
+            mmi3g_sbc_decode(c->sbc, c->sbc_buf + i, len, pcm, &rate,
+                             &frames);
+            if (pcm_sink) {
+                pcm_sink(pcm_sink_opaque, pcm, frames, rate);
+            }
+            if (!c->sbc_frames++) {
+                qemu_log_mask(LOG_UNIMP, "dm642: sbc %d Hz, %d bytes per"
+                              " frame\n", rate, len);
+            }
+            c->decoded_ns += muldiv64(frames, NANOSECONDS_PER_SECOND, rate);
+            i += len;
+        }
+        if (i < c->sbc_n && c->sbc_n - i >= SBC_BUF / 2) {
+            i = c->sbc_n;
+        }
+        memmove(c->sbc_buf, c->sbc_buf + i, c->sbc_n - i);
+        c->sbc_n -= i;
+    }
+}
+
 static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
 {
     switch (c->type) {
     case GROUP_MP3:
         mp3_feed(c, p, n);
+        break;
+    case GROUP_SBC:
+    case GROUP_SBC2:
+        sbc_feed(c, p, n);
         break;
     case GROUP_PCM:
         pcm_out(c, p, n);
@@ -308,6 +370,10 @@ static void stream_reset(Slot *c)
     c->mp3_have = 0;
     c->mp3_skip = 0;
     c->pcm_rem = 0;
+    c->sbc_n = 0;
+    if (c->sbc) {
+        mmi3g_sbc_reset(c->sbc);
+    }
     c->decoded_ns = 0;
     c->played_ns = 0;
     c->nmarks = 0;
@@ -532,6 +598,8 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
     switch (sub) {
     case SUB_UNLOAD:
         c->used = false;
+        g_free(c->sbc);
+        c->sbc = NULL;
         break;
     case SUB_INIT:
         stl_le_p(msg + DM642_MSG_A, RING_SIZE);
@@ -655,6 +723,9 @@ DM642Disposition dm642_media_command(DM642Media *m, uint8_t *msg)
 void dm642_media_reset(DM642Media *m)
 {
     timer_del(m->tick);
+    for (int i = 0; i < NR_SLOTS; i++) {
+        g_free(m->slot[i].sbc);
+    }
     memset(m->slot, 0, sizeof(m->slot));
 }
 

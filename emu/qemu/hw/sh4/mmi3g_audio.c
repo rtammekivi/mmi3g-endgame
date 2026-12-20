@@ -28,6 +28,7 @@
 #define BT_RATE 8000
 #define BT_VOICE 1
 #define BT_FIFO 8192
+#define BT_IDLE_NS (20 * SCALE_MS)
 
 static const uint8_t fab_rev[8] = { 0x42, 0, 0x03, 0, 0x07, 0x33, 0, 0 };
 static const uint8_t facb_rev[8] = { 0x0a, 0, 0x01, 0, 0x07, 0x07, 0, 0 };
@@ -82,6 +83,8 @@ struct MMI3GAudio {
     int16_t bt_up[BT_FIFO], bt_down[BT_FIFO];
     unsigned up_head, up_fill, down_head, down_fill;
     uint64_t bt_acc;
+    QEMUTimer *bt_idle;
+    int64_t bt_last;
 };
 
 static void bt_push(int16_t *q, unsigned *head, unsigned *fill, int16_t v)
@@ -154,11 +157,26 @@ static void bt_clock(MMI3GAudio *a, uint8_t *page, unsigned frames,
             down[i] = bt_pop(a->bt_down, &a->down_head, &a->down_fill);
         }
         qemu_chr_fe_write(&a->bt, out, 2 * n);
+        a->bt_last = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
         for (unsigned f = 0; f < frames; f++) {
             stw_le_p(page + 2 * (f * voices + BT_VOICE),
                      down[(uint64_t)f * n / frames]);
         }
     }
+}
+
+static void bt_idle(void *opaque)
+{
+    MMI3GAudio *a = opaque;
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    uint8_t zero[2 * BT_RATE / (NANOSECONDS_PER_SECOND / BT_IDLE_NS)] = { 0 };
+
+    if (now - a->bt_last > 2 * BT_IDLE_NS &&
+        qemu_chr_fe_backend_connected(&a->bt)) {
+        qemu_chr_fe_write(&a->bt, zero, sizeof(zero));
+        a->down_fill = 0;
+    }
+    timer_mod(a->bt_idle, now + BT_IDLE_NS);
 }
 
 static void audio_update(MMI3GAudio *a)
@@ -550,6 +568,9 @@ MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
         qemu_chr_fe_init(&a->bt, qemu_chr_find("btpcm"), &error_fatal);
         qemu_chr_fe_set_handlers(&a->bt, bt_can_receive, bt_receive, NULL,
                                  NULL, a, NULL, true);
+        a->bt_idle = timer_new_ns(QEMU_CLOCK_VIRTUAL, bt_idle, a);
+        timer_mod(a->bt_idle, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
+                  BT_IDLE_NS);
     }
     return a;
 }
