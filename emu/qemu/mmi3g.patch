@@ -1,7 +1,18 @@
 diff -ru a/hw/ide/atapi.c b/hw/ide/atapi.c
 --- a/hw/ide/atapi.c
 +++ b/hw/ide/atapi.c
-@@ -786,8 +786,9 @@
+@@ -176,6 +176,10 @@
+ {
+     s->error = 0;
+     s->status = READY_STAT | SEEK_STAT;
++    if (s->sense_key != UNIT_ATTENTION) {
++        s->sense_key = NO_SENSE;
++        s->asc = 0;
++    }
+     s->nsector = (s->nsector & ~7) | ATAPI_INT_REASON_IO | ATAPI_INT_REASON_CD;
+     ide_transfer_stop(s);
+     ide_bus_set_irq(s->bus);
+@@ -786,8 +790,9 @@
          buf[5] = 0;    /* reserved */
          buf[6] = 0;    /* reserved */
          buf[7] = 0;    /* reserved */
@@ -59,7 +70,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
 +sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_nv18_i2c.c', 'mmi3g_adv7180.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
 +                                                 'mmi3g_ioc_vehicle.c',
-+                                                 'mmi3g_dm642.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
++                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
 +                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  

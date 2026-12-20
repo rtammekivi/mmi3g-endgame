@@ -6,6 +6,7 @@
 #include "qemu/units.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
+#include "hw/sh4/mmi3g_dm642.h"
 #include "qemu/module.h"
 #include "qom/object.h"
 
@@ -79,6 +80,7 @@ struct MMI3GDM642 {
     Queue q[NR_QUEUES];
     QEMUTimer *timer, *alive;
     uint32_t alive_ns;
+    DM642Media *media;
 };
 
 static uint8_t *dsp_mem(MMI3GDM642 *s, uint32_t addr, unsigned size)
@@ -182,11 +184,62 @@ static void dm642_alive(void *opaque)
     timer_mod(s->alive, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + s->alive_ns);
 }
 
+static bool dm642_reply(MMI3GDM642 *s, uint8_t *m)
+{
+    uint16_t id = lduw_le_p(m);
+
+    if (!(id & MSG_WANTS_REPLY)) {
+        return false;
+    }
+    stw_le_p(m, (id & MSG_ID) | MSG_REPLY);
+    log_msg("reply", 0, m);
+    return queue_put(s, &s->q[(id & MSG_GROUP) == GROUP_TSRM ? Q_EVENT
+                                                              : Q_REPLY], m);
+}
+
+static void dm642_raise(MMI3GDM642 *s)
+{
+    s->hsr |= HSR_INTSRC;
+    dm642_update_irq(s);
+}
+
+static void media_reply(void *opaque, uint8_t *m)
+{
+    MMI3GDM642 *s = opaque;
+
+    if (dm642_reply(s, m)) {
+        dm642_raise(s);
+    }
+}
+
+static void media_post(void *opaque, const uint8_t *m)
+{
+    MMI3GDM642 *s = opaque;
+
+    log_msg("post", 0, m);
+    if (queue_put(s, &s->q[Q_REPLY], m)) {
+        dm642_raise(s);
+    }
+}
+
+static uint8_t *media_mem(void *opaque, uint32_t addr, unsigned size)
+{
+    return dsp_mem(opaque, addr, size);
+}
+
 static bool dm642_command(MMI3GDM642 *s, unsigned prio, uint8_t *m)
 {
     uint16_t id = lduw_le_p(m);
 
     log_msg("cmd", prio, m);
+    switch (dm642_media_command(s->media, m)) {
+    case DM642_DEFER:
+        return false;
+    case DM642_REPLY:
+        return dm642_reply(s, m);
+    case DM642_NOT_MEDIA:
+        break;
+    }
     switch (id & MSG_ID) {
     case CMD_API_VERSION:
         stl_le_p(m + MSG_DATA, DSP_API_REV);
@@ -208,13 +261,7 @@ static bool dm642_command(MMI3GDM642 *s, unsigned prio, uint8_t *m)
         stw_le_p(m + MSG_DATA + 4, MIXER_SIZE);
         break;
     }
-    if (!(id & MSG_WANTS_REPLY)) {
-        return false;
-    }
-    stw_le_p(m, (id & MSG_ID) | MSG_REPLY);
-    log_msg("reply", 0, m);
-    return queue_put(s, &s->q[(id & MSG_GROUP) == GROUP_TSRM ? Q_EVENT
-                                                              : Q_REPLY], m);
+    return dm642_reply(s, m);
 }
 
 static void dm642_run(void *opaque)
@@ -245,8 +292,7 @@ static void dm642_run(void *opaque)
         }
     }
     if (sent) {
-        s->hsr |= HSR_INTSRC;
-        dm642_update_irq(s);
+        dm642_raise(s);
     }
 }
 
@@ -278,6 +324,7 @@ static void host_reg_write(MMI3GDM642 *s, hwaddr reg, uint32_t val)
             timer_del(s->alive);
             s->running = false;
             memset(s->q, 0, sizeof(s->q));
+            dm642_media_reset(s->media);
             s->hsr &= ~HSR_INTSRC;
             dm642_update_irq(s);
             qemu_log_mask(LOG_UNIMP, "dm642: warm reset\n");
@@ -386,6 +433,10 @@ static void dm642_realize(PCIDevice *d, Error **errp)
     s->regstore = g_malloc0(REGS_SIZE);
     s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, dm642_run, s);
     s->alive = timer_new_ns(QEMU_CLOCK_VIRTUAL, dm642_alive, s);
+    s->media = dm642_media_new(&(DM642MediaOps) {
+        .mem = media_mem, .reply = media_reply, .post = media_post,
+        .opaque = s, .pci = d,
+    });
     memory_region_init_io(&s->window, OBJECT(s), &window_ops, s,
                           "dm642-window", WINDOW_SIZE);
     memory_region_init_io(&s->regs, OBJECT(s), &regs_ops, s, "dm642-regs",

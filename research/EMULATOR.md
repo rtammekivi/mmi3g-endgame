@@ -60,6 +60,20 @@ real hardware and is the reference for what each step should print.
     (devg-NVTS's own) answers on prio 1 instead. io-media's init: 0x1700 start watchdog (+8 period in ms), 0x26
     API version (reply +8 = 1005), 0x800 open mixer (reply +4 handle), 0x802 mixer info (reply +8 its DSP
     address, +0xc u16 size), 0xfd stop watchdog. Other ids are answered with their data unchanged.
+  - Codecs and clocks (`mmi3g_dm642_media.c`): the group (id & 0x3f00) is the codec type (0x100 PCM, 0x200 AC3,
+    0x400 MP3, 0x500 MPEG-4, 0x600 MPEG-2, 0x900 WMA, 0xa00 MP3 encoder, 0x1000/0x1100 H.264, 0x1200 DTS, 0x1300
+    AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
+    context (1-16) and +8/+0xc a block in DSP memory (codec config, or the clock's 64-bit 90 kHz time at +0),
+    1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
+    host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
+    context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
+  - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
+    sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
+    +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
+    the write and read byte offsets live, which the host uses as `0x80000000 + value` (P1, so a physical address;
+    the model puts them in the codec's block behind BAR0). 0xf01e closes it (0x309e). The host writes records
+    `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
+    offset for room.
 - NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (128 MB: the car's `/dev/shmem/aperture-10de,0187,0:0`, io-display's map of it for its clients, is 134021120 bytes, the same as ours; with 32 MB the HMI's GL texture heap ran out and screen 203 failed with "Drawbackend error"), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
@@ -377,6 +391,11 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
+- ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays). QEMU kept
+  the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
+  GET EVENT STATUS NOTIFICATION media class) runs its disc type detection (READ DVD STRUCTURE: an error means CD)
+  only when the medium appears with sense 0, so the REPORT KEY error cam-cdrom left at boot kept the loader without
+  a disc (ejecthandler: `insert???: UNKNOWN`).
 - An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
   code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
   replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
@@ -402,6 +421,12 @@ Under host load (five other QEMUs on devbox's six cores) a boot without icount r
 does not depend on host load and reaches the full HMI (JDSI at 5 s, srv_drivehandler at 22 s); it gives about
 100 s of guest time per 10 minutes.
 
+The media packages wait for the HMI: srv-starter starts MEDIA (usbPowerMonitor, io-usb) when the HMI requests
+its media domain, MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`, mme-update) after ROOT and MEDIA,
+DEV_SDC (devb-sdc-hbfpga) after MEDIA_DETECTION, then MME. A boot whose HMI exits after `waitForDSIStartup()
+failed` never starts them. With `-icount shift=1` MEDIA_DETECTION comes at 23 s (car 24 s), MME and DEV_SDC at
+64 s (car 40-41 s).
+
 Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
 registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;
 `log exec,nochain` on the monitor for a fraction of a second lists the TBs actually run.
@@ -414,8 +439,7 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 ## Open work
 
 - Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
-  (`start_*.sh`, `lnAll`, `df`); vdev-logvolmgr, GPIOSet and checkPersistence are unchecked. DEV_SDC starts
-  after MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`), which the boot does not reach yet.
+  (`start_*.sh`, `lnAll`, `df`); vdev-logvolmgr, GPIOSet and checkPersistence are unchecked.
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
