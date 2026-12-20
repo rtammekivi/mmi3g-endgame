@@ -280,7 +280,7 @@ static pthread_mutex_t libs_lock = PTHREAD_MUTEX_INITIALIZER;
 
 int j2c_jni_open(const char *path)
 {
-    void *h = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
+    void *h = dlopen(path, RTLD_NOW);
     if (!h) return 0;
     pthread_mutex_lock(&libs_lock);
     if (nlibs < 64) libs[nlibs] = h, nlibs++;
