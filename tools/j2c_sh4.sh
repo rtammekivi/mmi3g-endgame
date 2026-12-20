@@ -10,7 +10,7 @@ bu=$BINUTILS_2_16_1
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 cc=$GCC_3_4_4/gcc
-cflags=(-m4 -ml ${J2C_OPT:--Os} -std=gnu99 -fwrapv -fno-strict-aliasing -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE"
+cflags=(-m4 -ml ${J2C_OPT:--Os -fomit-frame-pointer -fno-optimize-sibling-calls} -std=gnu99 -fwrapv -fno-strict-aliasing -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE"
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__
         -D__LITTLEENDIAN__ -I"$rt" -I"$gen" -I"$root/src/libsysutil/include")
 obj=$exe.obj
