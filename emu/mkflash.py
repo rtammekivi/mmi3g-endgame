@@ -8,10 +8,13 @@ import tempfile
 SIZE = 128 << 20
 
 
-def empty_efs(name, size):
+def empty_efs(name, size, trees):
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "efs.build"), "w") as f:
             f.write(f"[mount=/mnt/{name} block_size=256k spare_blocks=1 min_size={size // 1024}k]\n")
+            for path, src in trees:
+                for n in sorted(os.listdir(src)):
+                    f.write(f"[type=file perms=0644] {path}/{n}={os.path.abspath(os.path.join(src, n))}\n")
         subprocess.run(["mkefs", "-t", "ffs3", "efs.build", "out.efs"], cwd=d, check=True,
                        stdout=subprocess.DEVNULL)
         return open(os.path.join(d, "out.efs"), "rb").read()
@@ -19,9 +22,12 @@ def empty_efs(name, size):
 
 def main():
     if len(sys.argv) < 4:
-        sys.exit("usage: mkflash.py <metainfo2.txt> <image dir> <flash.bin> [<partition>=<image> ...]")
+        sys.exit("usage: mkflash.py <metainfo2.txt> <image dir> <flash.bin> [<partition>=<image> ...] "
+                 "[<partition>/<path>=<dir> ...]")
     meta, root, out = sys.argv[1:4]
-    images = dict(a.split("=", 1) for a in sys.argv[4:])
+    args = [a.split("=", 1) for a in sys.argv[4:]]
+    images = {k: v for k, v in args if "/" not in k}
+    trees = [(k.split("/", 1), v) for k, v in args if "/" in k]
     cfg = configparser.ConfigParser(interpolation=None, strict=False)
     cfg.read(meta, encoding="latin-1")
     flash = bytearray(b"\xff" * SIZE)
@@ -40,8 +46,9 @@ def main():
             src = files[0]
             data = open(os.path.join(d, src), "rb").read()
         elif cfg[sec]["ImageType"].strip('"').startswith("Efs"):
-            src = "empty efs"
-            data = empty_efs(name, int(cfg[sec]["ImageSize"].strip('"')))
+            mine = [(path, src) for (part, path), src in trees if part == name]
+            src = "efs" + "".join(f" {path}" for path, _ in mine) if mine else "empty efs"
+            data = empty_efs(name, int(cfg[sec]["ImageSize"].strip('"')), mine)
         else:
             print(f"{name:13} {start:#010x} erased")
             continue
