@@ -509,7 +509,8 @@ real hardware and is the reference for what each step should print.
     wheel direction (a byte per wheel, 2 backwards sets reverse), 12 reverse gear, 14 gear position, 15 gyro
     temperature (sub bit 1 valid, s16 at +2 in 0.1 C), 16 accelerometer (x/y/z u32 sums, u16 count; ndr's ADC is
     10 bits, 3300 mV, 500 mV/g). The car's IOC sends 1, 2, 3, 15 and 16 every 160 ms. The model sends a tag 0
-    list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, which
+    list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, the direction in tag 3's
+    first byte only and the gyro at 50 C as on the car (`01 00 00 00`, 45-54 C), which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
     ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
     (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set

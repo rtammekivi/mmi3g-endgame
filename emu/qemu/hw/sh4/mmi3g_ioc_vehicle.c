@@ -167,7 +167,8 @@ static void vehicle_send(MMI3GIOCVehicle *v)
     n += item(f + n, TAG_WHEELS, 0x0f, d, 2 * WHEELS, ms);
     count++;
 
-    memset(d, v->reverse ? DIR_BACKWARD : DIR_FORWARD, WHEELS);
+    memset(d, 0, WHEELS);
+    d[0] = v->reverse ? DIR_BACKWARD : DIR_FORWARD;
     n += item(f + n, TAG_DIRECTION, 0x0f, d, WHEELS, ms);
     count++;
 
@@ -374,7 +375,7 @@ MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc)
     v->ioc = ioc;
     v->timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, vehicle_tick, v);
     v->ignition = true;
-    v->temp_c = 25;
+    v->temp_c = 50;
     v->voltage = 12.6;
     v->rpm = 750;
     return v;
