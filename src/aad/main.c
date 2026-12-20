@@ -1117,8 +1117,10 @@ static void *gps_thread(void *arg)
 			if (gps_record(&gps, rec, n) != 1)
 				continue;
 			if (!fixes++ || !(fixes % 600))
-				logmsg("gps: fix %ld %ld (1e-7 deg) acc %lu mm, %d sv, %lu fixes", (long)gps.loc.lat_e7,
-				       (long)gps.loc.lon_e7, (unsigned long)gps.loc.accuracy_mm, gps.num_sv, fixes);
+				logmsg("gps: fix %ld %ld (1e-7 deg) acc %lu mm, %d sv, speed %ld mm/s, bearing %ld (1e-6 deg), "
+				       "%lu fixes", (long)gps.loc.lat_e7, (long)gps.loc.lon_e7,
+				       (unsigned long)gps.loc.accuracy_mm, gps.num_sv, (long)gps.loc.speed_mms,
+				       (long)gps.loc.bearing_e6, fixes);
 			pthread_mutex_lock(&g.aa_lock);
 			g.gps_fix_us = now_us(NULL);
 			g.car_have |= CAR_POS;

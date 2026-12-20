@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "qemu/osdep.h"
+#include <math.h>
 #include "qemu/bswap.h"
 #include "mmi3g_most.h"
 
@@ -12,6 +13,19 @@
 #define FB_CAR_D8 0xd8
 #define FB_KOMBI 0xd9
 #define FB_CAR_DA 0xda
+
+#define DA_EXTERIOR_LIGHT 0xc0d
+#define DA_SOUND_INFO 0xc0e
+#define DA_DRIVING_STATE 0xc10
+#define DA_DRIVING_INFO 0xc11
+
+#define DIR_FORWARD 1
+#define DIR_BACKWARD 2
+#define STOP_MOVING 1
+#define STOP_STOPPED 2
+#define FUEL_OK 1
+#define FUEL_LOW 2
+#define VELOCITY_THRESHOLD_KMH 5
 
 #define ONES(n) { [0 ... (n) - 1] = 1 }
 #define PROBE 64, { 0 }
@@ -103,10 +117,10 @@ static const MMI3GMostFkt kombi_fkts[] = {
 static const MMI3GMostFkt car_da_fkts[] = {
     { 0xc0a, 9, { 2, 2, 1, 2, 1, 1, 1, 1, 0 } },
     { 0xc0c, 3, { 0x00 } },
-    { 0xc0d, 2, { 0x00 } },
-    { 0xc0e, 5, { 0x00 } },
-    { 0xc10, 6, { 0x00 } },
-    { 0xc11, 1, { 0x00 } },
+    { DA_EXTERIOR_LIGHT, 2, { 0x00 } },
+    { DA_SOUND_INFO, 5, { 0x00 } },
+    { DA_DRIVING_STATE, 6, { 0x00, 0x00, DIR_FORWARD, STOP_STOPPED } },
+    { DA_DRIVING_INFO, 1, { FUEL_OK } },
     { 0xc12, 15, ONES(15) },
     { 0xc1d, 3, { 0x00 } },
     { 0xc37, 0 },
@@ -174,6 +188,27 @@ void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n)
     if (ds == DATASET_TEL_SETTINGS && n > 2) {
         p[2] = TEL_HFP | TEL_BT;
     }
+}
+
+void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
+{
+    unsigned kmh = MIN(lround(d->speed_kmh), 0xffff);
+    unsigned rpm = MIN(d->rpm, 0xffff);
+    bool fast = kmh > VELOCITY_THRESHOLD_KMH;
+    uint8_t light[2] = { d->light };
+    uint8_t sound[5] = { 0, rpm >> 8, rpm & 0xff };
+    uint8_t state[6] = {
+        kmh >> 8, kmh & 0xff, d->reverse ? DIR_BACKWARD : DIR_FORWARD,
+        kmh ? STOP_MOVING : STOP_STOPPED, fast, fast,
+    };
+    uint8_t info[1] = { d->low_fuel ? FUEL_LOW : FUEL_OK };
+
+    mmi3g_most_ring_update(r, FB_CAR_DA, DA_EXTERIOR_LIGHT, light,
+                           sizeof(light));
+    mmi3g_most_ring_update(r, FB_CAR_DA, DA_SOUND_INFO, sound, sizeof(sound));
+    mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_STATE, state,
+                           sizeof(state));
+    mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_INFO, info, sizeof(info));
 }
 
 void mmi3g_car_new(MMI3GMostRing *r)

@@ -32,6 +32,7 @@ typedef struct {
 void mmi3g_ioc_most_send(MMI3GIOC *s, const MMI3GMostTel *t);
 void mmi3g_ioc_most_event(MMI3GIOC *s, const uint8_t *p, unsigned n);
 
+MMI3GMostRing *mmi3g_ioc_most_ring(MMI3GIOC *s);
 MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc);
 void mmi3g_most_ring_reset(MMI3GMostRing *r);
 void mmi3g_most_ring_net_on(MMI3GMostRing *r);
@@ -48,6 +49,17 @@ void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
 
 void mmi3g_tuner_new(MMI3GMostRing *r);
 void mmi3g_car_new(MMI3GMostRing *r);
+void mmi3g_cluster_new(MMI3GMostRing *r);
+
+typedef struct {
+    double speed_kmh;
+    bool reverse;
+    unsigned rpm;
+    bool light;
+    bool low_fuel;
+} MMI3GCarDrive;
+
+void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d);
 unsigned mmi3g_car_coding(unsigned id, uint8_t *p);
 void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n);
 

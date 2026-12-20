@@ -55,9 +55,10 @@ static void *hmi_reader(void *arg)
 		}
 		line[len] = 0;
 		len = 0;
+		printf("< %s\n", line);
+		fflush(stdout);
 		if (strncmp(line, "AM ", 3))
 			continue;
-		printf("< %s\n", line);
 		if (sscanf(line, "AM START %d", &n) == 1 && ours(n))
 			hmi_line("AM F %d\n", n);
 		else if ((sscanf(line, "AM STOP %d", &n) == 1 || sscanf(line, "AM PAUSE %d", &n) == 1 ||
@@ -171,7 +172,7 @@ static void usage(void)
 	       "-m <in> routes the DSP mixer input (0-4: TDM1_20 TDM1_20_SAD TDM2_20 TDM2_20_SAD TDM3_20) to -M <out>\n"
 	       "(default TDM1_51_SAD) while playing, through the HMI's mixer graph for that input (-O: a new graph).\n"
 	       "play none 0 0 <seconds> plays nothing: holds the connections and the route for <seconds>.\n"
-	       "aaudio hmi <seconds> <line>... sends control lines to the HMI (e.g. 'AM R 117') and prints AM replies\n");
+	       "aaudio hmi <seconds> <line>... sends control lines to the HMI (e.g. 'AM R 117') and prints the lines it sends\n");
 }
 
 int main(int argc, char **argv)
