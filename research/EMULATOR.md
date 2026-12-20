@@ -288,7 +288,8 @@ real hardware and is the reference for what each step should print.
   IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
   (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
   CD channel, ended by 0xffffffff). +0x0c bit 0 latches INTRQ's rising edge and is write-1-to-clear: the driver
-  checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. With the FPGA DMA
+  checks it before it reads status, so a level would storm. INTRQ falling (a status read) clears it too, as it
+  must for EXECUTE DEVICE DIAGNOSTIC (below, Timing). +0x10 bit 0 gates the interrupt. With the FPGA DMA
   engine present devb-eide runs MDMA2 through a FIFO 64 KB above each core (+0x70000, +0x810000), which a DMA
   channel moves to or from RAM: +0x00 bit 4 sets the write direction, bit 5 resets the FIFO, bit 9 reads as the DMA
   request (read: FIFO holds data; write: the drive wants it). The model reads a whole ATA DMA command into the FIFO
@@ -473,6 +474,20 @@ first 40 s of a boot); it now uses DMA as on the car.
 SH4A `movua.l` loads unaligned words, so an access can span two pages; QEMU's SH4 declared that unreachable
 (`cpu_pointer_wrap_notreached`) and aborted in one of 32 icount boots. The patch wraps such accesses at 32 bits.
 
+A boot stopped answering at guest 117 s in both icount modes (390-420 s of wall time at the host's load), the
+CPU busy in devb-eide-hbfpga: MsgReceivePulse and InterruptUnmask in a loop, one IRL 12 (FPGA interrupt 12, the
+eide cores) interrupt per round, which starves every thread below the driver's priority. Then srv-hddmgr runs its
+drive check and sends EXECUTE DEVICE DIAGNOSTIC (0x90) to the HDD. devb-eide issues it with the interrupt
+enabled (unlike its polled commands, which set nIEN), sleeps `delay(500)` in its single event-loop thread and then
+polls each device's status. QEMU's drive asserts INTRQ at once, the kernel masks IRQ 12 and queues the pulse (the
+CD's interrupts on the same line wait those 500 ms too), and the status poll deasserts INTRQ. Back in the event
+loop the pulse finds no command expecting an interrupt, so the driver just unmasks; with the +0x0c latch still
+set the interrupt fired again forever. The driver relies on the status read withdrawing the interrupt (as with
+the stock level-triggered eide chipsets), so the latch now clears when INTRQ falls. With that, a boot in each of
+`sleep=on` and `sleep=off` answered all 81 console pings over 29 guest minutes (2.7 h of wall time on a loaded host). The TMU and every model timer compute deadlines in
+64-bit ns on QEMU_CLOCK_VIRTUAL; TMU1 runs free from 0xffffffff at PCK/4 (11 MHz) as QNX's ClockCycles source
+and wraps every 390 guest seconds, as on the car.
+
 The guest instruction count of a run: `-plugin <build>/tests/tcg/plugins/libbb.so,inline=on -d plugin` prints it
 when QEMU exits (`ninja tests/tcg/plugins/libbb.so`).
 
@@ -501,8 +516,6 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; the HMI's Media source with a USB stick (the HMI never asked the MME to sync one in these boots).
-- Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
-  boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
   controller.

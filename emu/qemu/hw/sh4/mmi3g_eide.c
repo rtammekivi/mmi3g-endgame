@@ -68,6 +68,9 @@ static void eide_intrq(void *opaque, int n, int level)
         } else {
             s->regs[0x0c / 4] |= 1;
         }
+    } else if (!level) {
+        s->regs[0x0c / 4] &= ~1;
+        s->intrq_held = false;
     }
     s->intrq = level;
     eide_update(s);
