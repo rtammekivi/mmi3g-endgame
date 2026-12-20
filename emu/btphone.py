@@ -73,15 +73,16 @@ class Timers:
 
     def at(self, delay, fn, *args):
         self.n += 1
-        heapq.heappush(self.q, (time.monotonic() + delay, self.n, fn, args))
+        heapq.heappush(self.q, (guest_now() + delay, self.n, fn, args))
 
     def timeout(self):
         if not self.q:
             return None
-        return max(0.0, self.q[0][0] - time.monotonic())
+        left = max(0.0, self.q[0][0] - guest_now())
+        return min(left, 0.05) if guest_live() else left / GUEST["speed"]
 
     def run(self):
-        now = time.monotonic()
+        now = guest_now()
         while self.q and self.q[0][0] <= now:
             _, _, fn, args = heapq.heappop(self.q)
             fn(*args)
@@ -661,14 +662,24 @@ def sbc_config(caps):
 
 PSM_AVCTP, PSM_AVDTP = 0x17, 0x19
 SBC_CAPS = bytes([0x3f, 0xff, 2, 53])
-GUEST = {"pcm": None, "speed": 1.0}
+GUEST = {"pcm": None, "speed": 1.0, "t": 0.0, "samples": 0, "host": time.monotonic()}
+
+
+def guest_live():
+    p = GUEST["pcm"]
+    return bool(p and p.sock)
 
 
 def guest_now():
     p = GUEST["pcm"]
-    if p and p.sock:
-        return p.samples / 8000.0
-    return time.monotonic() * GUEST["speed"]
+    host = time.monotonic()
+    samples = p.samples if p else 0
+    if guest_live():
+        GUEST["t"] += (samples - GUEST["samples"]) / 8000.0
+    else:
+        GUEST["t"] += (host - GUEST["host"]) * GUEST["speed"]
+    GUEST["samples"], GUEST["host"] = samples, host
+    return GUEST["t"]
 
 
 TRACKS = [("Virtual Track One", "Virtual Artist", "Emulator Sessions", 440.0),
