@@ -2514,10 +2514,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   CHBString(s_09681134), 0, 0, 0);`): the firmware keeps `this` in r8 and builds `this + 0x17c` and `this + 0x168` in
   r10/r9 with the vtable in r12; ours adds `0x168` into `this`'s own register and keeps one callee-saved register
   less. A vtable local and taking both addresses before the assignment give the same or worse.
-- Parked: `0886f194` (`info(f40); if (propByte(resolve(f24) + 0x2b0) == 0xff && propByte(resolve(f24) + 0x2c8) == 1
-  && (unsigned)(f52 - 2) <= 1 && f40) { info(ok); return 1; } info(no, f52); return 0;`): the firmware loads `f52`
-  into r6 and copies it to r1 for the range test, ours loads it straight into r1. Nested ifs with an `m` local and
-  `f52 == 2 || f52 == 3` give the same.
 - Parked: `0887e04c`, `0887e238` (`forwardKind2`/`forwardOther(this, a..f)`: `trace; if (isEnabled(64)) debug(s);
   0887df54(b, c, d, e, f); 09124e48 (0912509c)(this + 20, a..f); flush(this + 0x570)`): the firmware loads the stack
   arguments `d`, `e` into r12/r13 and copies `f` into a new frame slot before the trace constructor; ours leaves `f`
@@ -2546,14 +2542,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `08870524` (RVC/OPS `sendCancelPopup(self, int, const int &v)`: trace, `logChime` 08872378, then if
-  `enabled == 1`: `mode = 0`; if `isChimeReady` and any of 0886f368/0887038c/0886f3fc/0886f460 with `1`, then
-  `cancelChime(self, (uchar)1)`, `active = 0`, `d_09a3bb64 = 0`, `if (0886eae8) hideChime(self, 1)`, return; else if
-  0886eae8, the same four checks with `2` or 0886f5d4, then `hideChime(self, 2)`, `active = 0`, `d_09a3bb64 = 0`).
-  With `goto` ladders everything matches except three delay slots: the firmware takes `mov #0,r1` (the `mode = 0`
-  value) into the `enabled == 1` `bt.s`, and `mov #2,r1` into the first `2` check's `bf.s` and the 0886f5d4 `bt.s`.
-  Ours leaves them unfilled or fills them with `mov r9,r4`. Ruled out: `||` chains, an early `return` on
-  `enabled != 1`, passing the loaded `enabled` as the argument (frame grows), and a `bool` `isChimeReady`.
 - Parked: `0884c4e8` (`processStatusStandheizung(self, int which, int error)`: on error `trace.warning`, else
   `received = 1` and, with a sink, per record position (`which == -1 || which == pos`, an inline returning `int`):
   1 or 0 calls 0884c34c, 2 and 5 pass `propByte(091e43da(handle) + 0x208/0x250) & 1` to sink vt[27]/vt[28], 3 passes
@@ -2576,14 +2564,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   for the compare and store and `r10 + 64` for the trace. Ours folds them into one register and caches `propValue`'s
   address in the freed ones, so the registers differ throughout. Ruled out: a sub-object reference at +184, a group
   at +120 holding it, and reading the value into a local before the compare.
-- Parked: `088706b0` (RVC/OPS `sendShowPopup(self, const int &v)`, sibling of 08870524: `mode = v`, then with
-  `enabled == 1` and `isChimeReady || 0886eae8`: trace, `if (!active) 0886f2d4(self, 1)`, else return on v 4/5,
-  `if (0886f0b8(v)) 08870284(v)`, a ready block for v 1, and a shown block for v 2 (`askChime(2)` or 0886f194 then
-  `hideChime(1)`) and v 3 (`askChime(1)` then `sendChime(3)`; `askChime(2)` or 0886f194, then unless
-  0886cc10(+44) `hideChime(2)`), then `active = 1`). With `goto` ladders all matches except the v 3 block: ours keeps
-  the `2` of `askChime(self, 2)` in r9 and reuses it for `hideChime(self, 2)`, while the firmware loads `mov #2,r1`
-  for each (one copy in a `bt.s` slot). Ruled out: `||` and `&&` forms (bool `extu.b`), an `int busy` local, and
-  `-fno-gcse` (worse).
 - Parked: `0885baa8` processStatusZeitLuecke (sets sink zeit@0xb0 system/warning/gap from propValue +0x1d8/+0x1ec/+0x200,
   notify 0xc000000a, gap switch on propByte +0x1a8, program switch +0x1c0 (0->0, 1->2, else 1), AWV state from
   +0x228/+0x23c and +0x264/+0x278, notify 0xc000000b, then setSystemOff/setWarningOff from +0x214/+0x250 (vtable slots

@@ -78,4 +78,21 @@ void mmi3g_most_sync_ext_pcm(MMI3GMostSync *s, uint8_t fblock,
 const char *mmi3g_most_sync_dir(MMI3GMostSync *s);
 void mmi3g_most_sync_attach(MMI3GMostSync *s, MMI3GMostRing *r);
 
+typedef struct MMI3GAmp MMI3GAmp;
+
+MMI3GAmp *mmi3g_amp_new(void);
+void mmi3g_amp_reset(MMI3GAmp *a);
+void mmi3g_amp_set_dir(MMI3GAmp *a, const char *dir);
+void mmi3g_amp_connect(MMI3GAmp *a, uint8_t nr);
+void mmi3g_amp_disconnect(MMI3GAmp *a, uint8_t nr);
+unsigned mmi3g_amp_sink_bytes(MMI3GAmp *a, uint8_t nr);
+void mmi3g_amp_mute(MMI3GAmp *a, uint8_t nr, bool on);
+void mmi3g_amp_volume(MMI3GAmp *a, uint8_t nr, uint8_t vol, unsigned ms);
+void mmi3g_amp_level(MMI3GAmp *a, uint8_t nr, int level, int balance,
+                     int fader);
+void mmi3g_amp_input_gain(MMI3GAmp *a, uint8_t nr, int8_t db);
+void mmi3g_amp_tone(MMI3GAmp *a, int bass, int treble);
+void mmi3g_amp_pcm(MMI3GAmp *a, uint8_t nr, const int16_t *st,
+                   unsigned frames);
+
 #endif

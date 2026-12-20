@@ -93,10 +93,32 @@ def format_partitions(qemu, ifs, flash, path):
         proc.wait()
 
 
+def copy_speech(qemu, ifs, flash, path, speech):
+    cmd = [qemu, "-M", "mmi3g", "-kernel", ifs,
+           "-drive", f"if=pflash,format=raw,file={flash}",
+           "-drive", f"if=ide,bus=0,unit=0,media=cdrom,file={speech}",
+           "-drive", f"if=ide,bus=1,unit=1,format=raw,file={path}",
+           "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio"]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    out = [b""]
+    try:
+        wait(proc, out, b"# ", 300)
+        script = ["waitfor /mnt/sss/.boot 120", "waitfor /fs/cd0/tts 120", "mount -u /mnt/sss",
+                  "cp -R /fs/cd0/tts /fs/cd0/recog /mnt/sss/", "mount -ur /mnt/sss", "echo mkhdd-done"]
+        proc.stdin.write(("\n".join(script) + "\n").encode())
+        proc.stdin.flush()
+        wait(proc, out, b"\nmkhdd-done", 1200)
+    finally:
+        proc.kill()
+        proc.wait()
+
+
 def main():
     qemu, ifs, flash, path = sys.argv[1:5]
     partition(path + ".tmp")
     format_partitions(qemu, ifs, flash, path + ".tmp")
+    if len(sys.argv) > 5:
+        copy_speech(qemu, ifs, flash, path + ".tmp", sys.argv[5])
     os.rename(path + ".tmp", path)
 
 

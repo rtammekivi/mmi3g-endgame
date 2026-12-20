@@ -44,8 +44,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
 - Calls: `ring NUMBER`, then `sk-se` answers; `dial NUMBER` and `answer` for an outgoing one; `sk-sw` or
   `hangup` ends it.
-- Audio lands in `out/emu/wav`: `amp-sinkN-NNN.wav` is what amplifier sink N outputs (1 radio, 2 phone, ringtone
-  and other announcements), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
+- Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
+  amplifier sink N adds to it (1 radio, 2 phone, ringtone and other announcements, 4 SDS), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
   `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
   WAV, otherwise the phone sends a 1 kHz sine.
@@ -422,8 +422,8 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     Connect `[sink 1][0][those channels]`, the sound settings, Mute `01 00` and the fade-in (0xD1D
     `01 2f 02 03 e8`, 47 over 1000 ms). Changing station does not reallocate. DeAllocate 0x102 `[srcnr]` frees the
     channels and SourceActivity 0x103 `[srcnr][activity]` is echoed. The AudioManager starts no source at all
-    (no Allocate, no MME init, no volume Set from the knob) while IOC persistence id 0x2f reads 0 (see FBlock
-    0xFB). The tuner model (`mmi3g_tuner.c`) allocates through `mmi3g_most_sync_ext_alloc` and delivers 20 ms of
+    (no Allocate, no MME init, no volume Set from the knob) while IOC persistence id 0x2f, FLAG_LAST_ON, reads 0
+    (see FBlock 0xFB). The tuner model (`mmi3g_tuner.c`) allocates through `mmi3g_most_sync_ext_alloc` and delivers 20 ms of
     PCM per tick: `<audio-dir>/tuner-<kHz>.wav` (16-bit PCM, looped) when present, otherwise a sine of
     200 + 10 * (kHz / step % 200) Hz (88.3 MHz: 1030 Hz, 89.3 MHz: 1130 Hz), silent while a seek runs.
     A phone call allocates the amplifier's own source 1 the same way (Allocate 0x101 `[1]` to FBlock 0x22, the
@@ -434,9 +434,18 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     connected after the call (`mmi3g_most_sync.c` answers Allocate, DeAllocate and SourceActivity for it).
     The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
     and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
-    (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. Each amplifier Connect opens
-    `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the sink's channels as the amplifier outputs them)
-    until its DisConnect; the amplifier functions below set its level.
+    (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. The FPGA's mono ports feed
+    the resource of their handle, after WavePlayer's config (`/dev/snd/SDS` OUT1, `/dev/snd/tones1` SYS1) and
+    the navigation's NAV1: tones1 carries the SDS prompts and beeps (SSSProcess prompter 1, 22050 Hz), SDS the
+    ringtones and system tones, navi the navigation prompts (prompter 2). The amplifier's audio side
+    is `mmi3g_amp.c`: each sink buffers what its channels carry (up to 4 s, 50 ms prebuffer) and a 10 ms
+    virtual-clock tick takes 441 frames from every connected sink, applies its volume, fade, balance, fader and the
+    tone filters, and sums them. Each Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (that sink's share, until
+    its DisConnect), and the first one `amp-out-NNN.wav`, the mixed speaker output, written without gaps (silence
+    while nothing plays) until the next reset; all are 44.1 kHz stereo 16-bit and time-aligned, as the tick pads
+    an empty sink with silence. `-audiodev <driver>,id=amp` (any QEMU audio backend, e.g. `pa`, `pipewire`, `wav`)
+    also plays the mixed output live; under `-icount` the guest runs at about half real time, so it underruns
+    unless `ICOUNT=` is empty.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram to a ring node with one. Telegrams to the IOC's own FBlock 0xFB
@@ -477,17 +486,25 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     0xD1A SoundListSetup `[pos u16][type 1][n][modes]`; 0xCED ReferenceChannel, 0xD16. The volume and sound
     functions are Set or StartResultAck and echoed as Status, which is all the Sound menu needs (the tone app
     shows nothing on screen for the volume knob; its sliders are the Setup volumes for TA, SDS, navigation and
-    phone); `mmi3g_most_sync.c` applies them to the captured sinks:
+    phone); `mmi3g_most_sync.c` parses them and `mmi3g_amp.c` applies them:
     - 0xD10 Volume `[sink][volume 0-63]`, sent by the volume knob a few guest seconds after the turn (several
       steps per detent); 0xD1D MixerStart (CAmpLCMixerStart, trace `Sink %d: Vol=%d, Shape=%d, Time=%dms`)
-      `[sink][volume][shape][ms u16]` per entry, a fade. The model maps volume v to (v - 63) dB, 0 silent, 16 (the
-      0xD19 default) before the first Set.
+      `[sink][volume][shape][ms u16]` per entry, a fade, run on the virtual clock. The model maps volume v to
+      (v - 63) dB, 0 silent, 16 (the 0xD19 default) before the first Set. MMI3GApplication has no volume curve:
+      it sends steps and the amplifier converts them. For RU_BASIC/RU_STD the amplifier is the radio unit, whose
+      firmware is in the update (`3/ARU93xx/MAINAPP/41/default/93xx_41_upd.bin`, LZ-compressed, CPU unknown);
+      its only volume-like data is a Q15 gain table falling by a factor 1.1 per entry (0.83 dB: 32767, 29794,
+      27086 ... 73, 66 = -53.9 dB, and lower values in the compressed stretch before it), whose use is not
+      confirmed, so the model keeps 1 dB per step.
     - 0x467 MixerLevel `[sink][?][level s8, 0x80 unchanged][balance s8][fader s8]`; Sound > Balance turned right
-      sends balance -7, so negative is right. The model attenuates the other channel by |balance| / 7; fader is
-      stored only (the capture is one stereo pair).
+      sends balance -7, so negative is right. The model attenuates the other channel by |balance| / 7. The
+      captures are the front pair: Sound > Fader turned right to the rear sends +7, so a positive fader attenuates
+      both channels by fader / 7 (+7 silences them) and a negative one leaves them as they are. The MMI sends
+      fader -7 (front only) for the SDS, ringtone and TA preview sinks. Level is stored only.
     - 0x450 InputGainOffset `[sink][?][dB s8]` (Media `06 00 fc`, Radio `01 00 01`), added to the volume.
-    - 0x113 Mute `[sink][1/0]`; 0x202 Bass and 0x203 Treble `[s8]` (Sound > Treble sends `fc`), stored only;
-      0x402, 0x46B, 0xD12, 0xD13, 0xD15 are only echoed.
+    - 0x113 Mute `[sink][1/0]`; 0x202 Bass and 0x203 Treble `[s8]` (Sound > Treble sends `fc`; range -12..12 in
+      the model's 0xD19), one for all sinks: the model takes them as dB for a low shelf at 100 Hz and a high
+      shelf at 10 kHz (RBJ biquads, slope 1); 0x402, 0x46B, 0xD12, 0xD13, 0xD15 are only echoed.
   - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
     host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
     (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
@@ -654,12 +671,20 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x2f, which is 1 (with 0 the AudioManager starts no audio source; a failed read also works), 0x40, which
+    except 0x2f, which is 1, 0x40, which
     comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
     2-3 s after SPHPersistence (the car: 1 s).
+  - `CIOCPresCtrlPersistence` maps each persistence key to an RpC id in one switch (0x8911f80, the id in r0,
+    the key from the literal pool): 0x1d 0x100060, 0x1e 0x100062, 0x1f 0x110001, 0x21 0x120000, 0x22 0x120001,
+    0x23 0x120002, 0x25 0x120004, 0x2e 0x130000, 0x2f 0x130001. 0x130001 is FLAG_LAST_ON (namespace 3):
+    `COnOffFSMHandler::start` reads it, `processPersistenceEventData` sets the FSM's last-on flag from it (a read
+    error counts as 1), and with the flag 0 terminal 15 on takes the FSM to state 32 (MMI off, standby with MOST)
+    instead of 1 (on), so no audio source starts. It is written when the unit goes down; a car parked with the
+    MMI on, the usual case, reads 1, which the model answers. 0x130000 is the system-reset flag that
+    COnOffPresCtrl writes with the network mode.
   - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
     month, year; 0xD03 bootloader (u8, u16); 0xD05 the main unit's hardware index (u8) and variant (u16), the car's
@@ -759,7 +784,18 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
-  `mkqnx6fs`, as `format-hdd` does.
+  `mkqnx6fs`, as `format-hdd` does. Given a fifth argument, an ISO image, a second boot copies its `tts` and
+  `recog` trees to `/mnt/sss` (remounted read-write once hddmgr has mounted it, `/mnt/sss/.boot`); `emu/run.sh`
+  passes `.#emu-speech` (`emu/speech.nix`), which takes the update's `3/sss/tts <lang>/0/default` and
+  `recog <lang>/0/default` (metainfo destinations `/mnt/sss/tts/<lang>`, `/mnt/sss/recog/<lang>`): TTS for de_DE,
+  en_GB, en_SA, es_ES, fr_FR, it_IT, nl_NL, pt_PT and ru_RU, recognition for all but ru_RU, no en_US.
+  SSSProcess (`default.cfg`) reads them from there; the car's slog shows `/mnt/sss/tts available` right after
+  the mount. Without them SSSProcess reports no language and the HMI's SDSManager stays in state 0, which the
+  MFL voice key shows as "Speech dialogue system not available"; the coding side (SysConst 33, EOL flag SDS:
+  APP_DEACTIVATION bit 0 clear) already enables it. With the data the voice key starts a dialogue: ext alloc of
+  the amplifier's source 1 (microphone reference), sync init BTUL and SYS1 (label f811) to sink 4 with fader -7,
+  0xD1D sink 1 to 0 and sink 4 to 59 in 20 ms, the beep and prompt on tones1, and at the end sink 1 back to 47
+  in 200 ms, sink 4 to 0, its disconnect and the deinits.
 - FPGA MLB core (+0x80000, interrupt 8), dev-mlb's link to the MOST INIC. +0x00 control (bit 0 holds the INIC in
   reset, bit 1 the core), +0x1c an index register whose bytes 0-3 are the core version (0x5701xxxx: dev-mlb accepts
   0x5501, 0x5502 and 0x5701; the last two swap the FIFO words, so data is big-endian on the bus). Modules follow
@@ -860,8 +896,9 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     (BTDL, label 5002), which the call connects to amplifier sink 2.
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
-    NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. The model has
-    no TDM: played pages only reach the WAV files. io-media-nvidia's 2wire mediafs
+    NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. With InicTdmEn
+    set the model hands ent3, tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above); NAD and the
+    DM642 link have no model. io-media-nvidia's 2wire mediafs
     opens io-audio's preferred PCM device; media playback otherwise reaches the DSP through io-media's mixer
     graphs, not the FPGA ports.
   - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
@@ -1108,21 +1145,20 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   car log (all of `car/out/carlogs`) has a trace of that client, MME's `hb-srvr-changer` probes only
   `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
-- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
-  link for ports other than ent3.
+- The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
 - Rear view camera: Kombi 0x484 mode 2 on reverse (the model sends it) reaches
   processStatusEinParkHilfeDarstellung (0x886db40), which sends setActiveOpsRvcMode unless its "rvc request not
   received" flag (0x8870198) is set or field 2 is 3, but the HMI keeps its screen and io-media starts no capture;
   the RVC coding (the EEPROM PHCaps in `haveCdefOpsOnlyApsFunct`, 0x481) is not worked out. Android Auto and DVD
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
-- MOST audio: only the radio plays a whole stream into an amplifier sink (Media gets its sink, then stalls, see
-  below). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
-  the MFL voice key shows "Speech dialogue system not available". The AudioManager's sources (eSRC_NAVTTS,
-  eSRC_SDSTTS, eSRC_TEL_BT, eSRC_SYSANN_*) take their sinks from CAudioTable (`getSinkNumbers`) and its fades
-  from 0xD1D MixerStart; the model gives every sink its own WAV and level, so a prompt on another sink would be
-  captured with the radio's sink ducked, but the sinks are not mixed into one output. Bass, treble and fader are
-  not applied, and the volume curve (1 dB per step) is a guess. What persistence id 0x2f holds is unknown.
+- MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
+  (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`; Media gets its
+  sink, then stalls (below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the
+  ringtone, 20 ms for SDS) rather than ducking it, so the prompt plays alone and the radio returns at 47 over
+  200 ms. Navigation prompts (NAV1) need the map data and phone audio a call (BTDL); a system announcement
+  (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
+  byte is not applied.
 - Media playback stalls after the first 0.4 s. With an MP3 CD, SD card, USB stick and the iPod, Source lists
   Jukebox, SDMP3, MP3DISC, USBMP3, Emu iPod and AUX (card firmware too), and Media shows the CD's folder with its
   tracks. MME plays (state s3), io-media loads the MP3 codec, opens its ring, starts codec and clock, fills the
