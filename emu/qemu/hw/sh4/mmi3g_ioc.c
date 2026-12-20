@@ -24,6 +24,7 @@
 #define MI_NO_BASE 0x14
 #define CH_SENSORS 5
 #define CH_VEHICLE 0xf5
+#define CH_CLOCK 0xf0
 #define MOST_NODE 0x0100
 #define MOST_TEL_MAX 0xf0
 #define FB_IOC 0xfb
@@ -562,6 +563,11 @@ static void ioc_receive(void *opaque, const uint8_t *buf, int size)
 
         if (s->in[0] == CH_VEHICLE) {
             mmi3g_ioc_vehicle_control(s->vehicle, s->in + 2, s->in[1]);
+        } else if (s->in[0] == CH_CLOCK) {
+            uint8_t r[10] = { CH_CLOCK, 8 };
+
+            stq_le_p(r + 2, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+            qemu_chr_fe_write_all(s->chr, r, sizeof(r));
         } else {
             mmi3g_ioc_send(s, s->in[0], s->in + 2, s->in[1]);
         }

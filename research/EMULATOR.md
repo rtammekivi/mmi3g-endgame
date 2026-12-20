@@ -206,6 +206,30 @@ real hardware and is the reference for what each step should print.
     0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
     driving and VIN, 0xC12 (24 bytes), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. Lengths are what
     the SH4 accepts; the values are neutral guesses (no car MOST log yet).
+  - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
+    `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
+    DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
+    holds 8 FM stations with PS, PI, PTY, TP and radiotext. ATSeek runs for 1.5 s and moves to the next station
+    up (odd mode) or down; ATPI, ATFrequency and 0xC01 StationSelect tune. The stations triggers publish ATStations
+    0xC10 and DTStations_Freq 0xC17. Waveband, StationInfo, Radiotext, TPStatus and ATLastSituation follow each
+    tune. Status layouts are from MMI3GApplication's function classes (parameter lists at +0x150, ranges set
+    in the static init 0x84f437c): u8/u16/u32 big-endian, strings `[charset 01][chars][00]`, bool fields
+    ceil(n/8) bytes. Arrays are `[posX][posY]` followed by records `[01][fields]`, `[00 00]` being the whole
+    array; ATStations holds at most 10 records.
+    - ATWaveband 0x200 `[waveband 1 FM, 2 AM, 4][sub FM][sub AM 1 LW, 3 SW, 5 MW]`.
+    - ATStationInfo 0x201 `[ps][waveband][kHz u32][pty][pi u16][flags][quality]`.
+    - ATStations `[ps][waveband][kHz][pi]`; DTStations_Freq adds pty, flags and a byte.
+    - ATLastSituation 0xC50 has 4 u32. The HD Radio functions 0xF0C-0xF22 and 0xC31 are zero records of the
+      sizes the classes parse.
+    - ATRegionCodeInfo 0xC06 is `[region 0-11]` followed by 12 u32 (max, min, step for band 2, band 3, band 1,
+      FM), each divided by a devctrl field, with units "KHz". The model answers it with Error 03, as a missing
+      function. A Status made the devctrl stop its notification sequence after the HD group.
+    - CGAMFMTunerDevCtrl (0x8349e64 dispatches statuses by FktID) reports ready when 25 flags at devctrl+0x988
+      are set (0x83472c8; config presets them in 0x83456fc). It also needs six init steps at +0xa14 (0x8347910).
+      A gdb breakpoint on 0x83472c8 shows all flags set except 8 (ATStationInfo) and 0xc (ATWaveband). Their
+      statuses, and 0xF1D's, never reach the dispatcher. The SH4 re-sends their notification every 2 s, and
+      "AMFMTuner ready" never comes. The radio screen opens as "Radio MW" with an empty list. Status 0x204 `[00]`
+      and 0x452 `[01]` pass the same path.
   - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
     traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
@@ -376,6 +400,17 @@ real hardware and is the reference for what each step should print.
   when IE is set. Other request sources log under `-d unimp`. libpcidma's `pciDma_init` (the audio drivers' DMA)
   picks this DMAC by PVR/PRR and writes CHCR 0x40000400 | size | SM/DM | IE.
 - Everything else reads 0 and shows under `-d unimp`: area 4-7 and the rest of P4 (CPG, WDT, DBSC).
+  Startup's first accesses, before the kernel, are such: a read and a 0 write to 0xfcc0002c-0xfcc0008c, from
+  the DMAC channel-stop table in the image header (ifs offset 0x560: base 0xfc808000, CHCR offsets 0x2c-0x8c
+  and 0x40002c-0x40008c). Then PCIECR 0xfe000008 = 1 (the PCIC enable) and the debug SCIF's 0x80, 0x0e and 0x12.
+- FPGA top registers (dev-sysregs, `/etc/sysregs-mmi3g-9308.cfg` for FPGA version 0x0004xxxx) keep what is
+  written:
+  - +0x00 resets (MicAdcRst 0, BtReset 2, GpsReset 3, NadReset 4, DriveReset 5, HddDrvRst 6, AudioAdcRst 8,
+    InicRst 9);
+  - +0x04 inputs (NadStatus 0, AudioMute 4; 0, as a unit without a NAD, unmuted);
+  - +0x08 enables (NadEnable 0, NadOe 1, GpsRom 3, InicBootMode 6, InicStartI2C 7, InicTdmEn 8, Dsp0TdmEn 9);
+  - +0x18 IntLvlMask, +0x24 version, +0x40 the ASRC selects;
+  - +0x800-0x80c the BCMU (bus error unit, interrupt 0x0E), which dev-sysregs writes once (1, 3, ~0, ~3).
 
 ## What the IPL hands startup
 
@@ -426,8 +461,10 @@ time is 4 ns per executed instruction plus real time while the CPU sleeps. That 
 (car 9.4 s), SPHStartup 0.1 s later, First Screen at 19.7-20.9 s (car 17 s), the same in every boot and regardless
 of host load. QEMU executes about 115 M guest instructions per second of a host core, with or without icount, so
 the guest runs at about half of real time on a free core (First Screen after 78 s of wall time with devbox at load
-7) and slower under load (106-220 s at load 18); `emu/ioc-key.py` holds keys for host seconds, which the guest sees
-shorter.
+7) and slower under load (106-220 s at load 18). `emu/ioc-key.py` times holds and waits in guest time: a
+`[0xf0][0]` frame on the IOC chardev is answered with `[0xf0][8][virtual ms, u64 LE]`, and the script sleeps
+until enough guest time has passed (`wait:2` took 6.2 s of host time at load). Without an answer it falls back to host
+seconds.
 
 Without icount guest time is host time, and the guest gets only as many instructions per guest second as QEMU
 manages: 146 M on a free core, fewer when the host is busy. The HMI's `StartupUtils.initDomainHandler` asks
@@ -465,18 +502,32 @@ registers` pc is only as current as the last exception or helper, so PC sampling
 
 `-s -S` and gdb with `set architecture sh4`. A breakpoint on startup's kprintf (0x88015740) shows its messages
 before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a step touches.
+A breakpoint on a process's virtual address also works in a running boot (`-gdb tcp::PORT`, then gdb `-batch`
+with `target remote`). Every process loads at 0x08040000, but only MMI3GApplication's text reaches past
+0x08400000. A gdb Python `Breakpoint` whose `stop()` logs registers and returns False traces without
+stopping and survives reads that fault in other address spaces.
 
 ## Open work
 
-- Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
-  (`start_*.sh`, `lnAll`, `df`); vdev-logvolmgr, GPIOSet and checkPersistence are unchecked. DEV_SDC starts
-  after MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`), which the boot does not reach yet.
+- Of the 55 processes the car's slog starts, all but 8 start in a 60 s boot, at the car's times. GPIOSet,
+  checkPersistence, ipc-test, NvElfLoader and flashctl start and run as on the car; the one-shots (`start_*.sh`,
+  `lnAll`) exit. Missing are io-fs-media, devb-sdc-hbfpga, mmelauncher and df (media detection: DEV_SDC starts
+  after MEDIA_DETECTION, which the boot does not reach yet), and the late ones: start_network.sh (runs at about
+  100 s), proc_scriptlauncher, mmi3g-flashctl (car 1:04) and vdev-logvolmgr (car 1:58).
+- From about 105 s of guest time the console shell stops running commands. It still echoes input and guest time
+  advances (204 s at 470 s of host time), but sloginfo and pidin print nothing, so the late processes and the
+  full slog cannot be checked over the console. The same happens without the tuner node.
+- Around 200 s of guest time the HMI shows the "Parking system" screen ("Look! Safe to move?") without reverse
+  gear. The cause is not known; the gateway's D8 values (0x41B-0x443, all ones) are guesses.
+- AMFMTuner never reports ready because the ATWaveband, ATStationInfo and 0xF1D statuses are dropped in the HB
+  function layer (see the tuner entry). The HMI then shows Radio MW with an empty list. ATRegionCodeInfo is
+  answered as missing.
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
   falls behind under the boot load. The car's boot has neither.
 - FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
-  settings, car data) are guesses until a car MOST log exists; the CD changer, tuner and phone nodes are not
+  settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
   modelled.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
   the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.

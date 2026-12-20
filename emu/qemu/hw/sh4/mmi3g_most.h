@@ -16,6 +16,11 @@ typedef struct {
 
 typedef struct MMI3GMostRing MMI3GMostRing;
 
+typedef struct {
+    bool (*telegram)(void *opaque, const MMI3GMostTel *t);
+    void (*reset)(void *opaque);
+} MMI3GMostHooks;
+
 void mmi3g_ioc_most_send(MMI3GIOC *s, const MMI3GMostTel *t);
 void mmi3g_ioc_most_event(MMI3GIOC *s, const uint8_t *p, unsigned n);
 
@@ -23,5 +28,14 @@ MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc);
 void mmi3g_most_ring_reset(MMI3GMostRing *r);
 void mmi3g_most_ring_net_on(MMI3GMostRing *r);
 void mmi3g_most_ring_telegram(MMI3GMostRing *r, const MMI3GMostTel *t);
+void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
+                            uint8_t fblock, const MMI3GMostHooks *hooks,
+                            void *opaque);
+void mmi3g_most_ring_update(MMI3GMostRing *r, uint8_t fblock, uint16_t fkt,
+                            const uint8_t *p, unsigned len);
+void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
+                           uint8_t op, const uint8_t *p, unsigned len);
+
+void mmi3g_tuner_new(MMI3GMostRing *r);
 
 #endif
