@@ -10,6 +10,7 @@
 #include "hw/core/qdev-properties-system.h"
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
+#include "net/net.h"
 #include "system/blockdev.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
@@ -47,6 +48,8 @@ struct MMI3GFPGAState {
     CharFrontend ioc_chr, mlb_chr;
     MMI3GIOC *ioc;
     MMI3GMLB *mlb;
+    MMI3GInic *inic;
+    NICConf most_net;
     MMI3GPciDma *dma;
     MMI3GAudio *audio;
     char *audio_dir, *audio_in, *ami, *ipod_audio;
@@ -206,6 +209,17 @@ static const MemoryRegionOps rest_ops = {
     .valid.max_access_size = 4,
 };
 
+static void fpga_inic_tdm(void *opaque, const char *port, const uint8_t *pcm,
+                          unsigned bytes, unsigned voices, unsigned rate)
+{
+    MMI3GFPGAState *s = opaque;
+
+    if (s->top_regs[0x08 / 4] & (1 << 8)) {
+        mmi3g_most_sync_tdm(mmi3g_ioc_most_sync(s->ioc), port, pcm, bytes,
+                            voices, rate);
+    }
+}
+
 static void fpga_realize(PCIDevice *d, Error **errp)
 {
     MMI3GFPGAState *s = MMI3G_FPGA(d);
@@ -225,6 +239,8 @@ static void fpga_realize(PCIDevice *d, Error **errp)
                             fpga_irq_source(s, 10), &s->ioc_chr);
     s->mlb = mmi3g_mlb_init(OBJECT(s), &s->bar, 0x80000,
                             fpga_irq_source(s, 8), &s->mlb_chr);
+    s->inic = mmi3g_inic_new(OBJECT(s), s->mlb, &s->most_net);
+    mmi3g_mlb_set_inic(s->mlb, s->inic);
     if (!fpga_ami_init(s, errp)) {
         return;
     }
@@ -234,6 +250,8 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     s->audio = mmi3g_audio_init(OBJECT(s), &s->bar, fpga_irq_source(s, 7),
                                 fpga_irq_source(s, 6), s->audio_dir,
                                 s->audio_in);
+    mmi3g_audio_set_tdm(s->audio, fpga_inic_tdm, s);
+    mmi3g_most_sync_set_dir(mmi3g_ioc_most_sync(s->ioc), s->audio_dir);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x440000, fpga_irq_source(s, 13), 0);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x420000, fpga_irq_source(s, 13), 1);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),
@@ -251,6 +269,7 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     memset(s->top_regs, 0, sizeof(s->top_regs));
     mmi3g_ioc_reset(s->ioc);
     mmi3g_mlb_reset(s->mlb);
+    mmi3g_inic_reset(s->inic);
     mmi3g_pcidma_reset(s->dma);
     mmi3g_audio_reset(s->audio);
     for (int i = 0; i < ARRAY_SIZE(uarts); i++) {
@@ -276,6 +295,7 @@ MemoryRegion *mmi3g_fpga_bar(PCIDevice *d)
 static const Property fpga_properties[] = {
     DEFINE_PROP_CHR("ioc", MMI3GFPGAState, ioc_chr),
     DEFINE_PROP_CHR("mlb", MMI3GFPGAState, mlb_chr),
+    DEFINE_PROP_NETDEV("most-netdev", MMI3GFPGAState, most_net.peers),
     DEFINE_PROP_STRING("audio-dir", MMI3GFPGAState, audio_dir),
     DEFINE_PROP_STRING("audio-in", MMI3GFPGAState, audio_in),
     DEFINE_PROP_STRING("ami", MMI3GFPGAState, ami),

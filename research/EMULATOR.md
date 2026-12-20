@@ -257,6 +257,23 @@ real hardware and is the reference for what each step should print.
     connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. Node
     address is `[addr hi][addr lo][pos]`. The model sends NetReady, NetOn (SBC 0x0f), node address 0x0100 pos 0,
     MPR changed and the FBlock list `FB 01` when the SH4 opens ch 3, in the same instant.
+    Sync channels (`mmi3g_most_sync.c`): MMI3GApplication counts `(SBC & 0x3f) * 4` bytes (60 for SBC 0x0f) and
+    has no Allocate command in the NAL. Its own sources go through the INIC: `[1][0x0b][handle\0][n1][n1 bytes]
+    [n2][n2 bytes]` SyncInitResource, `[1][0x0c][handle\0]` SyncDeinitResource, `[1][0x0f][start][len]` the
+    allocation table. Events back: 0x11 SyncInitResourceCompleted `[handle\0][handle\0][status][channel bytes]`
+    (status 0, or nonzero and one error byte), 0x12 SyncDeinitResourceCompleted `[handle\0][status]`, 0x15 the
+    table `[start][n][n bytes]`. The MME device (FBlock 0xC9) asks for `M51D` with n1 0 and n2 2 (`c9 01`, its
+    FBlock) about 10 s after the Media key; once it has channels it sends the amplifier Connect (0x111 StartResult
+    `[sink 6][delay 0][the 4 channel bytes]`), Bass 0x202 and Treble 0x203 `00`, 0x467 `06 00 80 00 00` four times
+    (`Sink %d: Vol=%d, Shape=%d, Time=%dms`), 0x450 `06 00 fc`, 0x46b Set `01`, 0x402 `00`, and with Media at
+    "Loading..." (no disc) DisConnect 0x112 `06` and the deinit 60-80 ms later. Without the completion event the
+    MMI sends neither. The radio sends nothing to the amplifier or the tuner (no Allocate to 0x40, no Connect),
+    and neither do the volume knob or its push without a connected sink. The model hands out 4 bytes per
+    resource from channel 0, logs `most: sync init/deinit` and `most: amp sink N connect/disconnect`, and fills
+    a resource labelled 0xC9 with the DM642's PCM (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the
+    FPGA's ent3 port. Each amplifier Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the
+    sink's channels as the amplifier receives them, zero while MOST Mute 0x113 `[sink][1]` holds) until its
+    DisConnect.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram with one.
@@ -334,8 +351,8 @@ real hardware and is the reference for what each step should print.
       which takes ATStations unless +0x14c) when DTStationsTrigger 0xCCC goes from running (1) to stopped (0)
       (0x8347454). The model runs such a background scan 5 s after the first Notification Set, and again when
       the SH4 sets a trigger. An empty list makes the HMI show only the active station.
-  - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
-    traffic is all on ch 3/4.
+  - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core (see the INIC
+    entry); the NAL's control traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
     0xD00-0xD11. 0xD08 is an RpC by id: Get `[00 id]` is answered by Status `[00 id][value]`, Set `[01 id][data]`
     by Status echoing it. Id 0x31 is a dataset: Get `[00 31][ds 0 0 0 len]` returns those 5 bytes, len-2 data
@@ -421,12 +438,32 @@ real hardware and is the reference for what each step should print.
   reset, bit 1 the core), +0x1c an index register whose bytes 0-3 are the core version (0x5701xxxx: dev-mlb accepts
   0x5501, 0x5502 and 0x5701; the last two swap the FIFO words, so data is big-endian on the bus). Modules follow
   every 0x20 bytes from +0x20 until one whose +0x0c top byte is 0: +0x00 data FIFO, +0x04 tag, +0x08 MLB channel,
-  +0x0c type << 24 | buffers << 16 | size in words (types 1-3 control, async, sync receiver, 5-7 transmitters),
-  +0x18 interrupt source (bit 0, write 1 to clear) and +0x1c enable. A tag is bit 18 start, bit 17 data, bit 16
+  +0x0c type << 24 | buffers << 16 | size in words, +0x18 interrupt source (bit 0, write 1 to clear) and +0x1c
+  enable. The type is a bit mask: 0x01 control, 0x02 async, 0x04 sync receiver, 0x10, 0x20, 0x40 the
+  transmitters; dev-mlb gives a module a write handler only when a bit of 0xf0 is set (otherwise `writev` fails
+  with ENOSYS and devn-mlb shuts itself down at the first packet). A tag is bit 18 start, bit 17 data, bit 16
   end, bit 19 error and the word count; the driver writes the words, then the tag, and waits for the interrupt.
+  Its ISR walks the modules in order and takes the first whose +0x18 bit 0 is set, clearing that module's
+  enable; +0x18 therefore reads source AND enable, or a serviced receiver hides a later transmitter and the
+  level interrupt storms ("Out of interrupt events!"). Interrupt enable is "write 1 to +0x18, set +0x1c bit 0".
   The model has four modules as dev-mlb's clients expect: control rx/tx (mod0/1), async rx/tx (mod2/3, devn-mlb's
-  MOST packet channel). `-chardev ...,id=mlb` carries `[mod][len16 LE][bytes]` both ways, and `[0xff][0][0]` when
-  the INIC leaves reset.
+  MOST packet channel). `-chardev ...,id=mlb` gets a copy of `[mod][len16 LE][bytes]` both ways, and
+  `[0xff][0][0]` when the INIC leaves reset.
+- INIC behind the MLB (`mmi3g_inic.c`). The async channel carries INIC port messages with a 16-byte header:
+  `[PML 2][PMHL 5][FPH 0x0c][b4][node 2][0][len+6 2][ethertype 2][0][0][type | len >> 8][len]` and len bytes
+  (at most 1008). Towards the INIC b4 is 1 and node the target (0xffff broadcast, devn-mlb's `Broadcast addr`);
+  from it node is the source and b4 the receive type (2 or 4 broadcast). Type 0xa0 is data (0xb0 when the
+  Ethernet destination's byte 3 is 1); type 0 is a control frame `[node 2][link]` that changes devn-mlb's MAC to
+  `00:00:00:00:<node>` and sets the link (1 up), the car sends none. devn-mlb builds Ethernet frames with
+  destination ff.. (broadcast) or its own MAC and source `00:00:00:00:<node>`, so nodes are addressed by the last
+  two MAC bytes. The car's slog shows "Broadcast rcvd (type: 0x04, addr: 0x0100)" from its own node when en1 gets
+  its address: the INIC hands the MMI's own broadcasts back, and the model does the same. IP over MOST
+  (`start_network.sh`, `/scripts/setipovermost.cfg`): io-net `en1`, `mac=000000000100` (node 0x0100), 10.0.0.100/24.
+  MMI3GApplication's peer is 10.0.0.20 (`http://10.0.0.20/D4/Actslide.htm`, IPCheck: the radio unit's DAB
+  slideshow/journaline server); the model answers ARP and ICMP echo for it as node 0x0103 (the tuner node).
+  `-netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most` bridges en1 to a
+  QEMU netdev instead (the built-in peer is then off; slirp answers 10.0.0.20 itself, MACs the guest learns are
+  mapped back from their last two bytes).
 - FPGA DMA engine (+0x1800, 0x800 bytes; libpcidma, linked into devb-eide, devb-sdc, dev-sysregs, NVMiniRM and
   deva-ctrl, source in `src/deva-ctrl-hbfab/pcidma_fpga.c`): +0x00 bit 0 reset, +0x08 channel count (4), +0x0c a
   version index register (bytes 40 01 01 00 08 36 5a: `08365A [mod.40 rev. 1.1.0]`, the car's). Channel n at 0x40 *
@@ -693,9 +730,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
   settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
   modelled.
-- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
-  the audio TDM links to the INIC and DM642 and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter
-  and 32-bit access the car reports.
+- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
+  link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
+  access the car reports.
+- MOST audio: no source has played into the amplifier sink yet (Media stops at "Loading...", nothing starts an
+  FPGA playback port). How the radio reaches the amplifier is open: the MMI sends the tuner no Allocate. The
+  meaning of the amplifier's 0x450/0x467/0x46b values (volume, fade) is unknown, so the capture applies only Mute.
 - The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
   inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
   the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is

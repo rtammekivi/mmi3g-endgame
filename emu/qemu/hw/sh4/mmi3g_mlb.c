@@ -19,10 +19,10 @@ static const struct {
     uint8_t type;
     uint16_t channel;
 } mods[NR_MODS] = {
-    { 1, 0x0002 },
-    { 5, 0x0004 },
-    { 2, 0x0006 },
-    { 6, 0x0008 },
+    { 0x01, 0x0002 },
+    { 0x10, 0x0004 },
+    { 0x02, 0x0006 },
+    { 0x20, 0x0008 },
 };
 
 typedef struct {
@@ -43,6 +43,7 @@ struct MMI3GMLB {
     MemoryRegion mr;
     qemu_irq irq;
     CharFrontend *chr;
+    MMI3GInic *inic;
     uint32_t ctrl, idx;
     Module mod[NR_MODS];
     uint8_t in[MSG_MAX + 3];
@@ -51,7 +52,7 @@ struct MMI3GMLB {
 
 static bool is_tx(unsigned m)
 {
-    return mods[m].type & 4;
+    return mods[m].type & 0xf0;
 }
 
 static void mlb_update(MMI3GMLB *s)
@@ -94,6 +95,9 @@ static void tx_tag(MMI3GMLB *s, unsigned m, uint32_t tag)
     if (tag & TAG_END) {
         qemu_log_mask(LOG_UNIMP, "mlb: tx mod%u len %u\n", m, md->msg_len);
         host_write(s, m, md->msg, md->msg_len);
+        if (s->inic) {
+            mmi3g_inic_mlb_tx(s->inic, m, md->msg, md->msg_len);
+        }
         md->msg_len = 0;
     }
     md->src |= 1;
@@ -142,7 +146,7 @@ static uint64_t mod_read(MMI3GMLB *s, unsigned m, hwaddr reg)
     case 0x14:
         return md->debug2;
     case 0x18:
-        return md->src;
+        return md->src & md->ien;
     case 0x1c:
         return md->ien;
     }
@@ -281,6 +285,11 @@ static void mlb_receive(void *opaque, const uint8_t *buf, int size)
         memmove(s->in, s->in + n, s->in_len - n);
         s->in_len -= n;
     }
+}
+
+void mmi3g_mlb_set_inic(MMI3GMLB *s, MMI3GInic *inic)
+{
+    s->inic = inic;
 }
 
 void mmi3g_mlb_reset(MMI3GMLB *s)

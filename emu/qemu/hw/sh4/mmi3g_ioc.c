@@ -91,6 +91,7 @@ struct MMI3GIOC {
 
     uint8_t most_cnt;
     MMI3GMostRing *ring;
+    MMI3GMostSync *sync;
     Value rpc[RPC_IDS];
     Value dataset[DATASETS];
     MMI3GIOCVehicle *vehicle;
@@ -321,6 +322,7 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
     ack.data = st;
     ack.len = sizeof(st);
     most_send(s, &ack);
+    mmi3g_most_sync_telegram(s->sync, t);
     mmi3g_most_ring_telegram(s->ring, t);
     if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {
         most_rpc(s, t);
@@ -440,6 +442,8 @@ static void ioc_transmit(MMI3GIOC *s)
         memcpy(st, onoff_status, sizeof(st));
         st[2] = mmi3g_ioc_vehicle_terminal(s->vehicle);
         ioc_queue(s, CH_ONOFF, st, sizeof(st));
+    } else if (ch == CH_MOST) {
+        mmi3g_most_sync_nal(s->sync, s->tx + 2, n);
     } else if (ch == CH_MOSTMSG) {
         most_messages(s, s->tx + 2, n);
     } else if (ch == CH_PRESCTRL) {
@@ -592,10 +596,16 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     memset(s->clients, 0, sizeof(s->clients));
     s->most_cnt = 0;
     mmi3g_most_ring_reset(s->ring);
+    mmi3g_most_sync_reset(s->sync);
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
     mmi3g_ioc_vehicle_reset(s->vehicle);
     ioc_update(s);
+}
+
+MMI3GMostSync *mmi3g_ioc_most_sync(MMI3GIOC *s)
+{
+    return s->sync;
 }
 
 void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code)
@@ -613,6 +623,7 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
     g_queue_init(&s->rxq);
     s->vehicle = mmi3g_ioc_vehicle_new(s);
     s->ring = mmi3g_most_ring_new(s);
+    s->sync = mmi3g_most_sync_new(s);
     s->tx_timer = timer_new_us(QEMU_CLOCK_VIRTUAL, ioc_tx_done, s);
     s->alive_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ioc_alive, s);
     memory_region_init_io(&s->mr, owner, &ioc_ops, s, "fpga-ipc", 0x100);

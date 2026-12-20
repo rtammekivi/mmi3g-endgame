@@ -28,6 +28,22 @@ MMI3GMLB *mmi3g_mlb_init(Object *owner, MemoryRegion *bar, hwaddr base,
 void mmi3g_mlb_reset(MMI3GMLB *s);
 void mmi3g_mlb_send(MMI3GMLB *s, uint8_t m, const uint8_t *p, unsigned n);
 
+typedef struct MMI3GInic MMI3GInic;
+struct NICConf;
+
+MMI3GInic *mmi3g_inic_new(Object *owner, MMI3GMLB *mlb, struct NICConf *conf);
+void mmi3g_inic_reset(MMI3GInic *s);
+void mmi3g_inic_mlb_tx(MMI3GInic *s, unsigned mod, const uint8_t *p,
+                       unsigned n);
+void mmi3g_mlb_set_inic(MMI3GMLB *s, MMI3GInic *inic);
+
+typedef struct MMI3GMostSync MMI3GMostSync;
+
+MMI3GMostSync *mmi3g_ioc_most_sync(MMI3GIOC *s);
+void mmi3g_most_sync_set_dir(MMI3GMostSync *s, const char *dir);
+void mmi3g_most_sync_tdm(void *opaque, const char *port, const uint8_t *pcm,
+                         unsigned bytes, unsigned voices, unsigned rate);
+
 typedef struct MMI3GEide MMI3GEide;
 
 MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
@@ -74,6 +90,10 @@ MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
                              qemu_irq fab_irq, qemu_irq facb_irq,
                              const char *dir, const char *in);
 void mmi3g_audio_reset(MMI3GAudio *a);
+void mmi3g_audio_set_tdm(MMI3GAudio *a,
+                         void (*fn)(void *, const char *, const uint8_t *,
+                                    unsigned, unsigned, unsigned),
+                         void *opaque);
 
 #define MMI3G_NV18_I2C_PORTS 3
 
