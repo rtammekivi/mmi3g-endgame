@@ -421,24 +421,41 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
 
 ## Timing
 
-Run without `-icount`: guest time is host time, and the boot follows the car's slog (MMI3GApplication at 6 s,
-car 7 s; `JDSI is avaiblable` at 9.8 s, car 9.4 s), with no DSI startup timeout. The Java HMI's earlier timeouts
-came from NVRM's 4 s PFIFO wait at the same moment, not from CPU speed.
-It still needs a host core to itself: with other QEMUs busy on devbox, JDSI comes at 13-19 s, MMI3GApplication
-never starts SPHStartup, and the HMI exits after `waitForDSIStartup() failed`; `taskset` onto idle cores helps.
+`emu/run.sh` runs `-icount shift=2,sleep=on` (`ICOUNT=` overrides the options, an empty `ICOUNT` drops them): guest
+time is 4 ns per executed instruction plus real time while the CPU sleeps. That models the car: JDSI at 9.7-10.5 s
+(car 9.4 s), SPHStartup 0.1 s later, First Screen at 19.7-20.9 s (car 17 s), the same in every boot and regardless
+of host load. QEMU executes about 115 M guest instructions per second of a host core, with or without icount, so
+the guest runs at about half of real time on a free core (First Screen after 78 s of wall time with devbox at load
+7) and slower under load (106-220 s at load 18); `emu/ioc-key.py` holds keys for host seconds, which the guest sees
+shorter.
 
-`-icount shift=0,sleep=off` runs ahead of the car (MMI3GApplication at 1 s, JDSI at 2.4 s) and reaches only
-6-8 s of guest time per 60 s of wall time. The guest is not idle-bound: every MMIO access that is not the last
-instruction of a TB rewinds and retranslates it (`cpu_io_recompile`), and the guest makes many of them: QNX's
-TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000 misses per second), the syscall and exception
-entry reads EXPEVT and TRA, and devb-eide-hbfpga read the ATA data register per 16-bit word in PIO before the
-FPGA DMA engine was modelled (30-60% of the guest CPU in the first 40 s of a boot, without icount too); it now
-uses DMA as on the car.
+Without icount guest time is host time, and the guest gets only as many instructions per guest second as QEMU
+manages: 146 M on a free core, fewer when the host is busy. The HMI's `StartupUtils.initDomainHandler` asks
+MMI3GApplication for the DSIStartup service over DSI and waits 5 s for it (`DomainActivator.waitForDSIStartup`,
+`Object.wait(5000)`), then the same for DSIPersistence, and exits if that one is missing. Starved of instructions,
+MMI3GApplication does not answer within those 5 s: JDSI comes at 13-26 s, SPHStartup never starts, and the HMI
+exits after `waitForDSIStartup() failed`. No device model is involved: the IOC, DM642, NV18 and TMU (ptimer) timers
+all run on QEMU_CLOCK_VIRTUAL. With `stress-ng --cpu 10` and two boots at a time on devbox (12 threads), 0 of 10
+boots without icount reached SPHStartup, and 0 of 3 with only the other agents' load; with `shift=2,sleep=on` 31 of
+32 did, and the other one was the QEMU abort below. `shift=2,sleep=off` gives the same guest timeline and skips
+idle time, but the guest clock then races whenever the CPU sleeps, also against anything timed on the host.
+`shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` never delays, since QEMU is always
+slower than 4 ns per instruction, and only prints "The guest is now late" to the console; `shift=auto` follows host
+time again.
 
-Under host load (five other QEMUs on devbox's six cores) a boot without icount runs about twice as slow (JDSI at
-15-18 s): DSIStartup and DSIPersistence time out at 23-28 s and the HMI terminates. `-icount shift=1,sleep=off`
-does not depend on host load and reaches the full HMI (JDSI at 5 s, srv_drivehandler at 22 s); it gives about
-100 s of guest time per 10 minutes.
+QEMU 11 enforces `can_do_io` with or without icount (`cputlb.c` io_prepare), so every MMIO access that is not
+the last instruction of a TB rewinds and re-executes it as a one-instruction TB (`cpu_io_recompile`), in both
+modes. The guest makes many of them: QNX's TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000
+misses per second), the syscall and exception entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA
+data register per 16-bit word in PIO before the FPGA DMA engine was modelled (30-60% of the guest CPU in the
+first 40 s of a boot); it now uses DMA as on the car.
+`cpu_io_recompile`'s TB lookup and unwind take about 10% of host time.
+
+SH4A `movua.l` loads unaligned words, so an access can span two pages; QEMU's SH4 declared that unreachable
+(`cpu_pointer_wrap_notreached`) and aborted in one of 32 icount boots. The patch wraps such accesses at 32 bits.
+
+The guest instruction count of a run: `-plugin <build>/tests/tcg/plugins/libbb.so,inline=on -d plugin` prints it
+when QEMU exits (`ninja tests/tcg/plugins/libbb.so`).
 
 Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
 registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;
