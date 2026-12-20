@@ -24,6 +24,17 @@ diff -ru a/hw/ide/atapi.c b/hw/ide/atapi.c
          padstr8(buf + 32, 4, s->version);
          idx = 36;
      }
+diff -ru a/hw/ide/core.c b/hw/ide/core.c
+--- a/hw/ide/core.c
++++ b/hw/ide/core.c
+@@ -1211,7 +1211,6 @@
+     s->cdrom_changed = 1;
+     s->events.new_media = true;
+     s->events.eject_request = false;
+-    ide_bus_set_irq(s->bus);
+ }
+ 
+ static void ide_cd_eject_request_cb(void *opaque, bool force)
 diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
 --- a/hw/intc/sh_intc.c
 +++ b/hw/intc/sh_intc.c

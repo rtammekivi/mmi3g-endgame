@@ -453,6 +453,11 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   GET EVENT STATUS NOTIFICATION media class) runs its disc type detection (READ DVD STRUCTURE: an error means CD)
   only when the medium appears with sense 0, so the REPORT KEY error cam-cdrom left at boot kept the loader without
   a disc (ejecthandler: `insert???: UNKNOWN`).
+- A CD drive's medium change (monitor `eject`/`change`) no longer raises INTRQ: a real ATAPI drive interrupts only
+  for a command, and the guest learns of the change from GET EVENT STATUS NOTIFICATION and UNIT ATTENTION. The
+  eide core latches INTRQ's rising edge; an unsolicited one left the line high with no command to clear it, so
+  the next command's completion made no edge and devb-eide stalled (the drive poll and every process reading
+  `/dev/cd0` with it).
 - An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
   code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
   replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
