@@ -6,6 +6,10 @@ extern const CHBTraceInfo traceRvcReset __asm__("d_09cfee5c");
 extern const char sRvcResetStatus[] __asm__("s_0967a4f0");
 extern const char sRvcResetYes[] __asm__("s_0967a520");
 extern const char sRvcResetNo[] __asm__("s_0967a56c");
+extern const CHBTraceInfo traceCancelPopup __asm__("d_09cfeeec");
+extern const char sCancelPopupName[] __asm__("s_0967a900");
+extern const char sCancelPopupInfo[] __asm__("s_0967a918");
+extern int popupFlag __asm__("d_09a3bb64");
 
 int resolveParking(int handle) __asm__("FUN_091e44b6");
 int resolveRvc(int handle) __asm__("FUN_091e44de");
@@ -13,10 +17,26 @@ int propByte(const void *element) __asm__("FUN_0809d03c");
 
 class CCarParkingSystemBAPHandler {
 public:
+    int isChimeReady() __asm__("FUN_0886ead4") __attribute__((pure));
+    int isChimeAvailable() __asm__("FUN_0886eae8");
     int needsPopupSwitch(const int &v) __asm__("FUN_0886f0b8");
     int rvcNeedsTriggerAfterReset() __asm__("FUN_0886f194");
+    int checkA_(const int &v) __asm__("FUN_0886f368");
+    int checkC_(const int &v) __asm__("FUN_0886f3fc");
+    int checkD_(const int &v) __asm__("FUN_0886f460");
+    void cancelChime(const unsigned char &v) __asm__("FUN_0886f4c4");
+    void hideChime(const unsigned char &v) __asm__("FUN_0886f54c");
+    int checkE() __asm__("FUN_0886f5d4");
     void sendClampState(const int &state) __asm__("FUN_088701fc");
     void switchPopupView(const int &v) __asm__("FUN_08870284");
+    int askChime_(const int &v) __asm__("FUN_0887038c");
+    void logPopup(int set, const char *where, int status) __asm__("FUN_08872378");
+    void sendCancelPopup(int a, const int &v) __asm__("FUN_08870524");
+
+    inline int checkA(int v) { return checkA_(v); }
+    inline int askChime(int v) { return askChime_(v); }
+    inline int checkC(int v) { return checkC_(v); }
+    inline int checkD(int v) { return checkD_(v); }
 
     int pad[5];
     int enabled;
@@ -70,4 +90,29 @@ int CCarParkingSystemBAPHandler::rvcNeedsTriggerAfterReset()
     }
     trace.info(sRvcResetNo, currentPopup);
     return 0;
+}
+
+void CCarParkingSystemBAPHandler::sendCancelPopup(int a, const int &v)
+{
+    CHBTrace trace(&traceCancelPopup);
+    logPopup(0, sCancelPopupName, statusReceived);
+    trace.info(sCancelPopupInfo, v);
+    if (enabled != 1)
+        goto end;
+    currentPopup = 0;
+    if (isChimeReady() && (checkA(1) || askChime(1) || checkC(1) || checkD(1))) {
+        cancelChime(1);
+        displayStatus = 0;
+        popupFlag = 0;
+        if (isChimeAvailable()) {
+            hideChime(1);
+            return;
+        }
+    }
+    if (isChimeAvailable() && (checkA(2) || askChime(2) || checkC(2) || checkD(2) || checkE())) {
+        hideChime(2);
+        displayStatus = 0;
+        popupFlag = 0;
+    }
+end:;
 }

@@ -2528,14 +2528,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `08870524` (RVC/OPS `sendCancelPopup(self, int, const int &v)`: trace, `logChime` 08872378, then if
-  `enabled == 1`: `mode = 0`; if `isChimeReady` and any of 0886f368/0887038c/0886f3fc/0886f460 with `1`, then
-  `cancelChime(self, (uchar)1)`, `active = 0`, `d_09a3bb64 = 0`, `if (0886eae8) hideChime(self, 1)`, return; else if
-  0886eae8, the same four checks with `2` or 0886f5d4, then `hideChime(self, 2)`, `active = 0`, `d_09a3bb64 = 0`).
-  With `goto` ladders everything matches except three delay slots: the firmware takes `mov #0,r1` (the `mode = 0`
-  value) into the `enabled == 1` `bt.s`, and `mov #2,r1` into the first `2` check's `bf.s` and the 0886f5d4 `bt.s`.
-  Ours leaves them unfilled or fills them with `mov r9,r4`. Ruled out: `||` chains, an early `return` on
-  `enabled != 1`, passing the loaded `enabled` as the argument (frame grows), and a `bool` `isChimeReady`.
 - Parked: `0884c4e8` (`processStatusStandheizung(self, int which, int error)`: on error `trace.warning`, else
   `received = 1` and, with a sink, per record position (`which == -1 || which == pos`, an inline returning `int`):
   1 or 0 calls 0884c34c, 2 and 5 pass `propByte(091e43da(handle) + 0x208/0x250) & 1` to sink vt[27]/vt[28], 3 passes
