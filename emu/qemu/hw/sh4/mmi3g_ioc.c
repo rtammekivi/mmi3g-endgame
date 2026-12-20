@@ -24,6 +24,7 @@
 #define MI_NO_BASE 0x14
 #define CH_SENSORS 5
 #define CH_VEHICLE 0xf5
+#define CH_SWDL_CONTROL 0xf6
 #define CH_CLOCK 0xf0
 #define MOST_NODE 0x0100
 #define MOST_TEL_MAX 0xf0
@@ -45,6 +46,8 @@ static const uint8_t ident[8] = { 'V', 0x02, 0x00, 0x00, 0x20, 0x08, 0x04, 0x18 
 static const uint8_t onoff_status[20] = {
     [0] = 0x22,
     [2] = 4,
+    [0x0d] = 0xd1,
+    [0x0e] = 0x07,
     [0x11] = 0x10,
 };
 
@@ -99,6 +102,7 @@ struct MMI3GIOC {
     Value rpc[RPC_IDS];
     Value dataset[DATASETS];
     MMI3GIOCVehicle *vehicle;
+    MMI3GIOCSwdl *swdl;
 };
 
 static void ioc_update(MMI3GIOC *s)
@@ -393,6 +397,7 @@ static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
         if (ch == CH_SENSORS) {
             mmi3g_ioc_vehicle_open(s->vehicle, p[i + 1] != 0);
         }
+        mmi3g_ioc_swdl_open(s->swdl, ch, p[i + 1]);
         s->clients[ch] = p[i + 1];
     }
 }
@@ -406,7 +411,7 @@ static void ioc_presctrl(MMI3GIOC *s, const uint8_t *p, unsigned n)
     }
     if (p[0] == PRES_DOMAIN_MI) {
         r[4] = MI_NO_BASE;
-    } else {
+    } else if (!mmi3g_ioc_swdl_presctrl(s->swdl, p, r)) {
         memcpy(r + 4, p + 4, 4);
     }
     ioc_queue(s, CH_PRESCTRL, r, sizeof(r));
@@ -452,6 +457,7 @@ static void ioc_transmit(MMI3GIOC *s)
 
         memcpy(st, onoff_status, sizeof(st));
         st[2] = mmi3g_ioc_vehicle_terminal(s->vehicle);
+        mmi3g_ioc_swdl_onoff(s->swdl, s->tx + 2, n, st);
         ioc_queue(s, CH_ONOFF, st, sizeof(st));
     } else if (ch == CH_MOST) {
         mmi3g_most_sync_nal(s->sync, s->tx + 2, n);
@@ -459,6 +465,8 @@ static void ioc_transmit(MMI3GIOC *s)
         most_messages(s, s->tx + 2, n);
     } else if (ch == CH_PRESCTRL) {
         ioc_presctrl(s, s->tx + 2, n);
+    } else {
+        mmi3g_ioc_swdl_rx(s->swdl, ch, s->tx + 2, n);
     }
     if (ch >= 2) {
         if (qemu_chr_fe_backend_connected(s->chr)) {
@@ -578,6 +586,8 @@ static void ioc_receive(void *opaque, const uint8_t *buf, int size)
 
         if (s->in[0] == CH_VEHICLE) {
             mmi3g_ioc_vehicle_control(s->vehicle, s->in + 2, s->in[1]);
+        } else if (s->in[0] == CH_SWDL_CONTROL) {
+            mmi3g_ioc_swdl_control(s->swdl, s->in + 2, s->in[1]);
         } else if (s->in[0] == CH_CLOCK) {
             uint8_t r[10] = { CH_CLOCK, 8 };
 
@@ -611,6 +621,7 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
     mmi3g_ioc_vehicle_reset(s->vehicle);
+    mmi3g_ioc_swdl_reset(s->swdl);
     ioc_update(s);
 }
 
@@ -643,6 +654,7 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
     s->chr = chr;
     g_queue_init(&s->rxq);
     s->vehicle = mmi3g_ioc_vehicle_new(s);
+    s->swdl = mmi3g_ioc_swdl_new(s);
     s->ring = mmi3g_most_ring_new(s);
     s->sync = mmi3g_most_sync_new(s);
     mmi3g_most_sync_attach(s->sync, s->ring);

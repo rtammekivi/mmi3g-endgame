@@ -19,6 +19,7 @@
 #include "chardev/char.h"
 #include "system/address-spaces.h"
 #include "system/reset.h"
+#include "system/block-backend.h"
 #include "target/sh4/cpu.h"
 
 #define FLASH_SIZE (128 * MiB)
@@ -32,33 +33,22 @@
 #define STARTUP_INFO_ENV 0x8001
 #define STARTUP_INFO_CLOCK 0x8002
 #define DBG_IF "DBG_IF=scif.0xffeb0000.115200.1843200.16"
+#define FLASH_IFS_ROOT 0x00780000
+#define FLASH_IFS_EMG 0x001c0000
 
 static char *gps_pos;
 
 typedef struct {
     SuperHCPU *cpu;
     uint32_t entry;
+    BlockBackend *flash;
 } MMI3GBoot;
 
-static void mmi3g_reset(void *opaque)
+static uint32_t prepare_ifs(uint8_t *img, gsize len, uint32_t *paddr_out,
+                            uint32_t *stored_out)
 {
-    MMI3GBoot *b = opaque;
-
-    cpu_reset(CPU(b->cpu));
-    b->cpu->env.pc = b->entry;
-}
-
-static uint32_t load_ifs(const char *file)
-{
-    g_autofree uint8_t *img = NULL;
-    gsize len;
     uint32_t paddr, entry, startup_size, stored;
 
-    if (!g_file_get_contents(file, (gchar **)&img, &len, NULL) || len < 0x100
-        || ldl_le_p(img) != IFS_SIGNATURE) {
-        error_report("mmi3g: '%s' is not an IFS image", file);
-        exit(1);
-    }
     entry = ldl_le_p(img + 0x0c);
     paddr = ldl_le_p(img + 0x14);
 
@@ -84,10 +74,76 @@ static uint32_t load_ifs(const char *file)
     stl_le_p(img + 0x70, 0);
     memset(img + 0x80, 0, 0x80);
     pstrcpy((char *)img + 0x80, 0x7e, DBG_IF);
+    *paddr_out = paddr;
+    *stored_out = stored;
+    return entry;
+}
 
+static uint32_t load_ifs(const char *file)
+{
+    g_autofree uint8_t *img = NULL;
+    gsize len;
+    uint32_t entry, paddr, stored;
+
+    if (!g_file_get_contents(file, (gchar **)&img, &len, NULL) || len < 0x100
+        || ldl_le_p(img) != IFS_SIGNATURE) {
+        error_report("mmi3g: '%s' is not an IFS image", file);
+        exit(1);
+    }
+    entry = prepare_ifs(img, len, &paddr, &stored);
     rom_add_blob_fixed("ifs", img, len, paddr);
     rom_add_blob_fixed("ifs-stored", img, len, stored);
     return entry;
+}
+
+static uint8_t *flash_ifs(BlockBackend *blk, uint32_t off, gsize *len)
+{
+    uint8_t hdr[0x100];
+    uint32_t size;
+    uint8_t *img;
+
+    if (blk_pread(blk, off, sizeof(hdr), hdr, 0) < 0 ||
+        ldl_le_p(hdr) != IFS_SIGNATURE) {
+        return NULL;
+    }
+    size = ldl_le_p(hdr + 0x24);
+    if (size < sizeof(hdr) || off + size > FLASH_SIZE) {
+        return NULL;
+    }
+    img = g_malloc(size);
+    if (blk_pread(blk, off, size, img, 0) < 0) {
+        g_free(img);
+        return NULL;
+    }
+    *len = size;
+    return img;
+}
+
+static void mmi3g_reset(void *opaque)
+{
+    MMI3GBoot *b = opaque;
+
+    cpu_reset(CPU(b->cpu));
+    if (b->flash) {
+        g_autofree uint8_t *img = NULL;
+        uint32_t paddr, stored;
+        gsize len;
+
+        img = flash_ifs(b->flash, FLASH_IFS_ROOT, &len);
+        if (!img) {
+            img = flash_ifs(b->flash, FLASH_IFS_EMG, &len);
+        }
+        if (!img) {
+            error_report("mmi3g: no bootable IFS in flash");
+            exit(1);
+        }
+        b->entry = prepare_ifs(img, len, &paddr, &stored);
+        address_space_write(&address_space_memory, paddr,
+                            MEMTXATTRS_UNSPECIFIED, img, len);
+        address_space_write(&address_space_memory, stored,
+                            MEMTXATTRS_UNSPECIFIED, img, len);
+    }
+    b->cpu->env.pc = b->entry;
 }
 
 static void mmi3g_pci_devices(PCIBus *bus)
@@ -147,11 +203,14 @@ static void mmi3g_init(MachineState *machine)
     create_unimplemented_device("area7", 0x1c000000, 0x04000000);
     create_unimplemented_device("p4", 0xfc000000, 0x04000000);
 
-    if (!machine->kernel_filename) {
-        error_report("mmi3g: -kernel <ifs-root.ifs> is required");
+    if (machine->kernel_filename) {
+        boot->entry = load_ifs(machine->kernel_filename);
+    } else if (flash) {
+        boot->flash = blk_by_legacy_dinfo(flash);
+    } else {
+        error_report("mmi3g: -kernel <ifs-root.ifs> or a flash is required");
         exit(1);
     }
-    boot->entry = load_ifs(machine->kernel_filename);
 }
 
 static char *mmi3g_get_gps(Object *obj, Error **errp)

@@ -652,6 +652,7 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
     s->cpg_regs[0x14 / 4] = FRQMR1_CLK_MODE20;
     memory_region_init_io(&s->cpg, NULL, &cpg_ops, s, "sh7785-cpg", 0x100);
     map_p4_a7(sysmem, &s->cpg, NULL, 0xffc80000);
+    map_p4_a7(sysmem, sh7785_wdt_init(), NULL, 0xffcc0000);
 
     memory_region_init_io(&s->mmct, NULL, &mmct_ops, s, "sh7785-mmct",
                           0x08000000);
