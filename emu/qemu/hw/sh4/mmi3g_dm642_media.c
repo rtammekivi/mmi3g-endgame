@@ -28,7 +28,6 @@
 #define GROUP_MP3 0x0400
 #define GROUP_CLOCK 0x0b00
 #define GROUP_NVTS 0x3000
-#define BAR0_PAGE 0x3fffffu
 #define RD_AT 0xf00u
 #define WR_AT 0xf04u
 
@@ -70,6 +69,7 @@ typedef struct {
     bool valid;
     uint64_t buf;
     uint32_t rd_at, wr_at, size;
+    uint64_t logged_s;
 } Ring;
 
 typedef struct {
@@ -322,7 +322,16 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
     Slot *k = c->clock_of > 0 ? &m->slot[c->clock_of] : NULL;
     uint32_t speed4 = k ? (k->running ? k->speed4 : 0) : 4;
     uint64_t play;
+    uint64_t sec = c->played_ns / NANOSECONDS_PER_SECOND;
 
+    if (sec != c->ring.logged_s) {
+        c->ring.logged_s = sec;
+        qemu_log_mask(LOG_UNIMP, "dm642: codec %d rd %x wr %x decoded %" PRIu64
+                      " ms played %" PRIu64 " ms speed %u\n",
+                      (int)(c - m->slot), dsp_ld(m, c->ring.rd_at),
+                      dsp_ld(m, c->ring.wr_at), c->decoded_ns / SCALE_MS,
+                      c->played_ns / SCALE_MS, speed4);
+    }
     if (!c->started) {
         return;
     }
@@ -515,11 +524,6 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
     return DM642_REPLY;
 }
 
-static uint32_t host_view(DM642Media *m, uint32_t addr)
-{
-    return pci_get_bar_addr(m->ops.pci, 0) + (addr & BAR0_PAGE);
-}
-
 static DM642Disposition nvts_command(DM642Media *m, uint8_t sub, uint8_t *msg)
 {
     uint32_t ch = ldl_le_p(msg + DM642_MSG_CTX) & 0x7fffffff;
@@ -546,13 +550,14 @@ static DM642Disposition nvts_command(DM642Media *m, uint8_t sub, uint8_t *msg)
     }
     c->ring = (Ring) {
         .valid = true, .buf = ldl_le_p(msg + 0xc), .size = RING_SIZE,
+        .logged_s = UINT64_MAX,
         .rd_at = c->block + RD_AT, .wr_at = c->block + WR_AT,
     };
     dsp_st(m, c->ring.rd_at, 0);
     dsp_st(m, c->ring.wr_at, 0);
     stl_le_p(msg + DM642_MSG_CTX, index);
-    stl_le_p(msg + DM642_MSG_A, host_view(m, c->ring.wr_at));
-    stl_le_p(msg + DM642_MSG_B, host_view(m, c->ring.rd_at));
+    stl_le_p(msg + DM642_MSG_A, c->ring.wr_at);
+    stl_le_p(msg + DM642_MSG_B, c->ring.rd_at);
     return DM642_REPLY;
 }
 
