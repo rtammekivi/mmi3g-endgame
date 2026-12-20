@@ -179,11 +179,35 @@ real hardware and is the reference for what each step should print.
     Network init (`COnOffPresCtrl::responseInitNetwork`, which subscribes to OnOff and starts DSI) needs NetReady:
     without any event it fails after the 5 s client wait. MMI3GApplication is the network master (node 0x0100):
     its device scanner starts on NetOn, scans on MPR changed, then broadcasts NetworkMaster.Configuration OK and
-    connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. The model
-    sends NetReady, NetOn (MPR 1, SBC 0x0f), MPR changed (1) and the FBlock list `FB 01` when the SH4 opens ch 3.
+    connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. Node
+    address is `[addr hi][addr lo][pos]`. The model sends NetReady, NetOn (SBC 0x0f), node address 0x0100 pos 0,
+    MPR changed and the FBlock list `FB 01` when the SH4 opens ch 3, in the same instant.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram with one.
+  - The rest of the ring is `mmi3g_most_ring.c`: MPR 3, the amplifier at 0x0101 (FBlock 0x22) and the gateway at
+    0x0102 (0xD8, Kombi 0xD9, 0xDA); at startup MMI3GApplication talks to no other FBlock. The master scans with
+    NetBlock (0x01) FBlockIDs Get to position address 0x0400 + pos, inst = pos; nodes answer from their logical
+    address with `(fblock, inst)` pairs. It then broadcasts (0x03c8) NetBlock GroupAddress Set `03ff` and
+    NetworkMaster (0x02) 0xA00 Configuration OK, 0xD1E, 0xD20, 0xD23. Notification (0x001) Set is
+    `[ctrl][device 0x0100][fkt]...` (1 SetAll, 2 SetFkt, 3 ClearAll, 4 ClearFkt) and gets a Status of each
+    function; a Status the SH4 rejects (wrong length or out of range) makes it re-subscribe every 2 s for ~11 s.
+    Elements are 1 byte (u8/s8/bool/enum) or 2 big-endian; trailing extra bytes are accepted. Errors: 01 FBlock,
+    03 FktID, 04 OpType.
+  - Amplifier 0x22: 0xCFD FBlockType selects the amp type (0x22 1, 0x23 2, 0x30 3, 0x31 4, 0x32 0, 0x33 6,
+    0x34 5; SinkName order DSP_High, RU_BASIC, RU_STD, BO_D3, B8_LEAR, BO_Q7, BO_Q5) and the model reports 0x23 for
+    the car's variant 2; 0xD19 SoundRangeSetup Get `[0000]` is `[pos u16][volume def/min/max
+    s16][def/min/max s8 for balance, bass, treble, fader, subwoofer, surround, input gain, level compensation]`;
+    0xD1A SoundListSetup `[pos u16][type 1][n][modes]`; 0xCED ReferenceChannel, 0xD16. The volume and sound
+    functions (0x202, 0x402, 0x404, 0x450, 0x467, 0x46B, 0xD13, 0xD17, 0xD1D) are Set or StartResultAck and echoed.
+  - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
+    host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
+    (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
+    0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
+    driving and VIN, 0xC12 (24 bytes), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. Lengths are what
+    the SH4 accepts; the values are neutral guesses (no car MOST log yet).
+  - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
+    traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
     0xD00-0xD11. 0xD08 is an RpC by id: Get `[00 id]` is answered by Status `[00 id][value]`, Set `[01 id][data]`
     by Status echoing it. Id 0x31 is a dataset: Get `[00 31][ds 0 0 0 len]` returns those 5 bytes, len-2 data
@@ -302,7 +326,8 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
   checkPersistence are unchecked.
 - The IOC's other channels: vehicle data (5), presentation-control answers (9). On ch 4 the SH4 polls FBlock 0xFB
   0xD02-0xD05 and 0xD09 every second and gets no answer, and its Notification sets, 0xD0E Gets and 0xD07/0xD0C/
-  0xD0F Sets are only acked; no other node is on the ring (MPR 1).
+  0xD0F Sets are only acked. The ring's values (amp settings, car data) are guesses until a car MOST log exists;
+  the CD changer, tuner and phone nodes are not modelled.
 - The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
   blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
   access the car reports.

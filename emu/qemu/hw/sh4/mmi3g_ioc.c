@@ -7,6 +7,7 @@
 #include "hw/core/irq.h"
 #include "chardev/char-fe.h"
 #include "hw/sh4/mmi3g.h"
+#include "mmi3g_most.h"
 
 #define IPC_VERSION 0x10
 #define INT_TX 0x80
@@ -41,8 +42,6 @@ static const uint8_t onoff_status[20] = {
 };
 
 static const uint8_t most_net_ready[] = { 0x01, 0x00, 0x18 };
-static const uint8_t most_net_on[] = { 0x01, 0x00, 0x02, 0x00, 0x01, 0x00, 0x0f };
-static const uint8_t most_mpr[] = { 0x01, 0x00, 0x20, 0x01, 0x00 };
 static const uint8_t most_ioc_fblocks[] = { 0x00, 0x00, FB_IOC, 0x01 };
 
 static const uint8_t rpc_default_len[RPC_IDS] = {
@@ -62,14 +61,7 @@ typedef struct {
     uint8_t data[VALUE_MAX];
 } Value;
 
-typedef struct {
-    uint16_t addr;
-    uint8_t fblock, inst;
-    uint16_t fkt;
-    uint8_t op;
-    uint16_t len;
-    const uint8_t *data;
-} Telegram;
+typedef MMI3GMostTel Telegram;
 
 struct MMI3GIOC {
     MemoryRegion mr;
@@ -91,6 +83,7 @@ struct MMI3GIOC {
     unsigned in_len;
 
     uint8_t most_cnt;
+    MMI3GMostRing *ring;
     Value rpc[RPC_IDS];
     Value dataset[DATASETS];
 };
@@ -179,6 +172,16 @@ static void most_send(MMI3GIOC *s, const Telegram *t)
     f[3 + n] = 0xfa;
     f[4 + n] = 0xde;
     ioc_queue(s, CH_MOSTMSG, f, n + 5);
+}
+
+void mmi3g_ioc_most_send(MMI3GIOC *s, const MMI3GMostTel *t)
+{
+    most_send(s, t);
+}
+
+void mmi3g_ioc_most_event(MMI3GIOC *s, const uint8_t *p, unsigned n)
+{
+    ioc_queue(s, CH_MOST, p, n);
 }
 
 static void most_status(MMI3GIOC *s, const Telegram *req, const uint8_t *data,
@@ -305,6 +308,7 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
     ack.data = st;
     ack.len = sizeof(st);
     most_send(s, &ack);
+    mmi3g_most_ring_telegram(s->ring, t);
     if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {
         most_rpc(s, t);
     }
@@ -348,8 +352,7 @@ static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
         }
         if (ch == CH_MOST && !s->clients[ch] && p[i + 1]) {
             ioc_queue(s, CH_MOST, most_net_ready, sizeof(most_net_ready));
-            ioc_queue(s, CH_MOST, most_net_on, sizeof(most_net_on));
-            ioc_queue(s, CH_MOST, most_mpr, sizeof(most_mpr));
+            mmi3g_most_ring_net_on(s->ring);
             ioc_queue(s, CH_MOST, most_ioc_fblocks, sizeof(most_ioc_fblocks));
         }
         s->clients[ch] = p[i + 1];
@@ -533,6 +536,7 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     s->pending_flow = false;
     memset(s->clients, 0, sizeof(s->clients));
     s->most_cnt = 0;
+    mmi3g_most_ring_reset(s->ring);
     timer_del(s->tx_timer);
     timer_del(s->alive_timer);
     ioc_update(s);
@@ -546,6 +550,7 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
     s->irq = irq;
     s->chr = chr;
     g_queue_init(&s->rxq);
+    s->ring = mmi3g_most_ring_new(s);
     s->tx_timer = timer_new_us(QEMU_CLOCK_VIRTUAL, ioc_tx_done, s);
     s->alive_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ioc_alive, s);
     memory_region_init_io(&s->mr, owner, &ioc_ops, s, "fpga-ipc", 0x100);
