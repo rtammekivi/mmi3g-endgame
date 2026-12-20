@@ -507,6 +507,20 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
     (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
     shows nothing.
+  - Rear view camera: the camera is a BAP device on 0xD8, the Rearview record 0x41D (`CCarParkingSystemBAPHandler::
+    processStatusRearview` 0x8870fa4): `[00 00]`, a 5-byte stream, then ten u8 fields: 1 operation state (0
+    normal, else "operation state is not normal" and the view is dropped), 9 ASG response, 10 FSG request (1
+    visualisation on, 0 off). Kombi 0x484 mode 2 alone waits ("wait reason rvc request is not received") until
+    the FSG request sets rvcFlags bit 0 (0x9a3bb5c); with OPS on CDEF, `handleRvcRequestForCdefOps` (0x8870cf0)
+    then sends setActiveOpsRvcMode and the SH4 sends Set 0xD8 0x41E `08 00 01`, Set 0xD9 0x484 `02 00` and Set
+    0xD8 0x43B `00 01`. Java (`ParkingProcessor.updateActiveOpsRvcMode`) asks for the popup, and it shows only
+    after `acknowledgePopup`, which MMI3GApplication sends when 0x41D carries ASG response 1 and FSG request 1. On
+    reverse the model sends 0x41D with FSG request 1 before 0x484 mode 2, answers the 0x41E Set with its value as
+    Status and copies its last byte into the ASG response of 0x41D (which field `08` addresses is a guess), and
+    clears both when reverse ends; 0x483 (rear distances, 4 bytes, handler 0x886d658, DSI notify 0xc0000008)
+    carries a fixed obstacle `3 7 9 2` while reversing. Reverse then shows the camera full screen ("Look! Safe to
+    move?", the OPS/RVC softkey top right) and leaving it returns to the previous screen. No car log has the
+    rear camera's or OPS's coding or traces; the values are guesses.
   - Car coding and the CAR menu: `CarMenus.readCarViewOptions` reads persistence key 0x110012
     CAR_MENU_OPERATION_ALL, which `CIOCPresCtrlPersistence` maps to 0xFB 0xD08 RpC id 0x40: 27 entries, each a
     bit set (1 shown, 2 usable without terminal 15, 4 usable while driving, 8 locked while the engine runs) in the
@@ -1128,10 +1142,10 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
-- Rear view camera: Kombi 0x484 mode 2 on reverse (the model sends it) reaches
-  processStatusEinParkHilfeDarstellung (0x886db40), which sends setActiveOpsRvcMode unless its "rvc request not
-  received" flag (0x8870198) is set or field 2 is 3, but the HMI keeps its screen and io-media starts no capture;
-  the RVC coding (the EEPROM PHCaps in `haveCdefOpsOnlyApsFunct`, 0x481) is not worked out. Android Auto and DVD
+- Rear view camera: the OPS distances (0x483) reach the DSI, but the camera screen shows no OPS overlay; Java's
+  parking type comes from `ParkingSystemCapabilities` (opticalParkingSystem, rearviewCamera), whose rear
+  camera capability the model does not set, and the camera's 0x41D fields 2-8 and stream are zeros. The
+  guidelines are expected in the camera's own video. Android Auto and DVD
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
