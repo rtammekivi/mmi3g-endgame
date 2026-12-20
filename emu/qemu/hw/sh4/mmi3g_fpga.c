@@ -128,6 +128,9 @@ static void fpga_uarts_init(MMI3GFPGAState *s)
         s->uart[i] = mmi3g_fpga_uart_init(OBJECT(s), &s->bar, uarts[i].base,
                                           fpga_irq_source(s, 11),
                                           fpga_irq_source(s, 11), chr);
+        if (i == 0) {
+            mmi3g_fpga_uart_rts_flow(s->uart[i]);
+        }
     }
 }
 

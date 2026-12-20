@@ -200,6 +200,11 @@ MMI3GFPGAUart *mmi3g_fpga_uart_init(Object *owner, MemoryRegion *bar,
     return u;
 }
 
+void mmi3g_fpga_uart_rts_flow(MMI3GFPGAUart *u)
+{
+    u->smm->serial.rts_flow = true;
+}
+
 void mmi3g_fpga_uart_reset(MMI3GFPGAUart *u)
 {
     timer_del(u->tx_timer);

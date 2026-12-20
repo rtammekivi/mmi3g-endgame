@@ -822,6 +822,11 @@ class A2dp:
             return
         log(f"avdtp: car < {AVDTP_NAMES.get(sig, sig)} {hexs(p)}")
         self.car_active = True
+        if sig == 0x01 and 0x03 in self.pending.values():
+            self.pending = {k: v for k, v in self.pending.items() if v != 0x03}
+            log("a2dp: the car connects while the phone's SET_CONFIGURATION waits: the phone aborts it")
+            self.command(0x0a, bytes([self.int_seid << 2]))
+            self.cfg = None
         if sig == 0x01:
             self.reply(label, sig, bytes([1 << 2 | (2 if self.state in ("open", "streaming") else 0), 0x00]))
         elif sig in (0x02, 0x0c):
@@ -882,6 +887,15 @@ class A2dp:
         self.sig = cid
         self.car_active = False
         self.initiate()
+
+    def close(self):
+        for cid in (self.media, self.sig):
+            ch = self.lk.chans.pop(cid, None) if cid else None
+            if ch:
+                self.lk.sig_id = (self.lk.sig_id % 200) + 1
+                self.ctl.sig(self.lk, 0x06, self.lk.sig_id, struct.pack("<HH", ch["dcid"], cid))
+        self.lk.a2dp = A2dp(self.ctl, self.lk)
+        log("a2dp: the phone closed A2DP")
 
     def configure(self):
         if self.car_active or self.state != "idle" or self.sig not in self.lk.chans:
@@ -2373,6 +2387,9 @@ class Module:
             ph.end_calls()
         elif c in ("play", "pause", "stop", "next", "prev"):
             ph.key({"play": 0x44, "pause": 0x46, "stop": 0x45, "next": 0x4b, "prev": 0x4c}[c])
+        elif c == "a2dp" and a[1:] == ["off"]:
+            if ph.link:
+                ph.link.a2dp.close()
         elif c == "a2dp":
             ph.a2dp_wait = float(a[1]) if len(a) > 1 else 4.0
             if ph.link:
@@ -2384,7 +2401,8 @@ class Module:
             ph.player.set(track=int(a[1]) - 1)
         else:
             return f"unknown command {c}"
-        ph.update(before)
+        if c in ("signal", "battery", "roam", "service"):
+            ph.update(before)
         return "ok"
 
     def run(self):

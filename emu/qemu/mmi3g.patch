@@ -1,3 +1,26 @@
+diff -ru a/hw/char/serial.c b/hw/char/serial.c
+--- a/hw/char/serial.c
++++ b/hw/char/serial.c
+@@ -447,6 +447,9 @@
+         {
+             int old_mcr = s->mcr;
+             s->mcr = val & 0x1f;
++            if (s->rts_flow && (s->mcr & ~old_mcr & UART_MCR_RTS)) {
++                qemu_chr_fe_accept_input(&s->chr);
++            }
+             if (val & UART_MCR_LOOP)
+                 break;
+ 
+@@ -556,6 +559,9 @@
+ 
+ static int serial_can_receive(SerialState *s)
+ {
++    if (s->rts_flow && !(s->mcr & UART_MCR_RTS)) {
++        return 0;
++    }
+     if(s->fcr & UART_FCR_FE) {
+         if (!fifo8_is_full(&s->recv_fifo)) {
+             /*
 diff -ru a/hw/ide/atapi.c b/hw/ide/atapi.c
 --- a/hw/ide/atapi.c
 +++ b/hw/ide/atapi.c
@@ -109,6 +132,17 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
  hw_arch += {'sh4': sh4_ss}
+diff -ru a/include/hw/char/serial.h b/include/hw/char/serial.h
+--- a/include/hw/char/serial.h
++++ b/include/hw/char/serial.h
+@@ -61,6 +61,7 @@
+     uint32_t tsr_retry;
+     guint watch_tag;
+     bool wakeup;
++    bool rts_flow;
+ 
+     /* Time when the last byte was successfully sent out of the tsr */
+     uint64_t last_xmit_ts;
 diff -ru a/include/hw/ide/ide-dev.h b/include/hw/ide/ide-dev.h
 --- a/include/hw/ide/ide-dev.h
 +++ b/include/hw/ide/ide-dev.h

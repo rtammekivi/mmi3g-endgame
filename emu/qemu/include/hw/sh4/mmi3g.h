@@ -85,6 +85,7 @@ MMI3GFPGAUart *mmi3g_fpga_uart_init(Object *owner, MemoryRegion *bar,
                                     hwaddr base, qemu_irq irq,
                                     qemu_irq tx_irq, Chardev *chr);
 void mmi3g_fpga_uart_reset(MMI3GFPGAUart *u);
+void mmi3g_fpga_uart_rts_flow(MMI3GFPGAUart *u);
 Chardev *mmi3g_ipod_init(const char *audio_dir, const char *audio_in);
 
 typedef struct MMI3GAudio MMI3GAudio;
