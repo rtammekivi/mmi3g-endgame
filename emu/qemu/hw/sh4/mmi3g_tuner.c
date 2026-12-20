@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "qemu/osdep.h"
+#include <math.h>
 #include "qemu/log.h"
 #include "qemu/bswap.h"
 #include "qemu/timer.h"
@@ -15,6 +16,11 @@
 #define OP_STARTRESULTACK 0x6
 #define OP_STATUS 0xc
 #define OP_RESULTACK 0xd
+#define OP_ERROR 0xf
+
+#define ALLOCATE 0x101
+#define DEALLOCATE 0x102
+#define SOURCE_ACTIVITY 0x103
 
 #define AT_WAVEBAND 0x200
 #define AT_STATIONINFO 0x201
@@ -69,6 +75,14 @@
 #define SEEK_MS 1500
 #define SCAN_MS 5000
 #define TEL_MAX 240
+#define PCM_MS 20
+#define PCM_RATE 44100
+#define PCM_FRAMES (PCM_RATE * PCM_MS / 1000)
+#define TONE_BASE 200
+#define TONE_STEP 10
+#define TONE_STEPS 200
+#define TONE_AMP 8000
+#define RES_CH 8
 
 typedef struct {
     uint32_t max, min, step;
@@ -92,8 +106,19 @@ typedef struct {
 
 typedef struct {
     MMI3GMostRing *ring;
+    MMI3GIOC *ioc;
     QEMUTimer *seek_timer;
     QEMUTimer *scan_timer;
+    QEMUTimer *pcm_timer;
+    bool allocated;
+    uint8_t srcnr;
+    uint8_t activity;
+    uint64_t phase;
+    int16_t *wav;
+    unsigned wav_frames, wav_rate, wav_pos;
+    uint32_t wav_khz;
+    uint8_t ch[RES_CH];
+    unsigned nch;
     unsigned cur;
     uint32_t khz;
     uint8_t waveband, sub_fm, sub_am;
@@ -229,6 +254,7 @@ static void tuner_lists(Tuner *t)
 static void tuner_tune(Tuner *t, uint32_t khz)
 {
     t->khz = khz;
+    t->waveband = khz >= bands[3].min ? WAVEBAND_FM : WAVEBAND_AM;
     for (unsigned i = 0; i < ARRAY_SIZE(fm); i++) {
         if (fm[i].khz == khz) {
             t->cur = i;
@@ -289,6 +315,145 @@ static void tuner_ack(Tuner *t, const MMI3GMostTel *m, const uint8_t *p,
     }
 }
 
+static MMI3GMostSync *tuner_sync(Tuner *t)
+{
+    return mmi3g_ioc_most_sync(t->ioc);
+}
+
+static void tuner_wav_load(Tuner *t)
+{
+    const char *dir = tuner_sync(t) ? mmi3g_most_sync_dir(tuner_sync(t)) : NULL;
+    g_autofree char *path = NULL;
+    g_autofree uint8_t *d = NULL;
+    unsigned voices = 0, bits = 0, rate = 0;
+    gsize n;
+
+    if (t->wav_khz == t->khz) {
+        return;
+    }
+    g_free(t->wav);
+    t->wav = NULL;
+    t->wav_frames = 0;
+    t->wav_pos = 0;
+    t->wav_khz = t->khz;
+    if (!dir) {
+        return;
+    }
+    path = g_strdup_printf("%s/tuner-%u.wav", dir, t->khz);
+    if (!g_file_get_contents(path, (char **)&d, &n, NULL) || n < 12 ||
+        memcmp(d, "RIFF", 4) || memcmp(d + 8, "WAVE", 4)) {
+        return;
+    }
+    for (gsize o = 12; o + 8 <= n;) {
+        uint32_t len = ldl_le_p(d + o + 4);
+
+        if (!memcmp(d + o, "fmt ", 4) && len >= 16 && o + 24 <= n) {
+            voices = lduw_le_p(d + o + 10);
+            rate = ldl_le_p(d + o + 12);
+            bits = lduw_le_p(d + o + 22);
+        } else if (!memcmp(d + o, "data", 4) && bits == 16 && voices &&
+                   rate) {
+            unsigned frames = MIN(len, n - o - 8) / 2 / voices;
+
+            t->wav = g_new(int16_t, frames * 2);
+            for (unsigned f = 0; f < frames; f++) {
+                const uint8_t *q = d + o + 8 + 2 * f * voices;
+
+                t->wav[2 * f] = lduw_le_p(q);
+                t->wav[2 * f + 1] = lduw_le_p(q + 2 * (voices > 1));
+            }
+            t->wav_frames = frames;
+            t->wav_rate = rate;
+            qemu_log_mask(LOG_UNIMP, "tuner: %s, %u frames\n", path, frames);
+            return;
+        }
+        o += 8 + len + (len & 1);
+    }
+}
+
+static void tuner_pcm(void *opaque)
+{
+    Tuner *t = opaque;
+    int16_t buf[PCM_FRAMES * 2];
+    int16_t *in = buf;
+    unsigned frames = PCM_FRAMES, rate = PCM_RATE;
+
+    timer_mod(t->pcm_timer, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + PCM_MS);
+    tuner_wav_load(t);
+    if (t->wav && !timer_pending(t->seek_timer)) {
+        frames = MIN((uint64_t)t->wav_rate * PCM_MS / 1000,
+                     t->wav_frames - t->wav_pos);
+        rate = t->wav_rate;
+        in = t->wav + 2 * t->wav_pos;
+        t->wav_pos = (t->wav_pos + frames) % t->wav_frames;
+    } else {
+        unsigned step = t->waveband == WAVEBAND_FM ? bands[3].step : 1;
+        double hz = TONE_BASE + TONE_STEP * (t->khz / step % TONE_STEPS);
+
+        for (unsigned f = 0; f < frames; f++) {
+            int16_t v = 0;
+
+            if (hz && !timer_pending(t->seek_timer)) {
+                v = TONE_AMP * sin(2 * G_PI * hz * t->phase / PCM_RATE);
+            }
+            buf[2 * f] = buf[2 * f + 1] = v;
+            t->phase = (t->phase + 1) % PCM_RATE;
+        }
+    }
+    mmi3g_most_sync_ext_pcm(tuner_sync(t), FB_AMFM, in, frames, 2, rate);
+}
+
+static void tuner_source(Tuner *t, const MMI3GMostTel *m, const uint8_t *p,
+                         unsigned n)
+{
+    uint8_t d[2 + 2 + RES_CH];
+    unsigned len = 0;
+
+    if (n < 1 || p[0] != 1) {
+        mmi3g_most_ring_reply(t->ring, m, OP_ERROR, (uint8_t[]){ 0x07 }, 1);
+        return;
+    }
+    d[len++] = p[0];
+    switch (m->fkt) {
+    case ALLOCATE:
+        if (!t->allocated) {
+            uint8_t ch[RES_CH];
+            unsigned k = mmi3g_most_sync_ext_alloc(tuner_sync(t), FB_AMFM,
+                                                   p[0], ch);
+
+            if (!k) {
+                mmi3g_most_ring_reply(t->ring, m, OP_ERROR,
+                                      (uint8_t[]){ 0x41, 0x01 }, 2);
+                return;
+            }
+            memcpy(t->ch, ch, k);
+            t->nch = k;
+            t->allocated = true;
+            timer_mod(t->pcm_timer, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+        }
+        d[len++] = 0;
+        memcpy(d + len, t->ch, t->nch);
+        len += t->nch;
+        break;
+    case DEALLOCATE:
+        if (t->allocated) {
+            mmi3g_most_sync_ext_free(tuner_sync(t), FB_AMFM, p[0]);
+            t->allocated = false;
+            timer_del(t->pcm_timer);
+        }
+        break;
+    case SOURCE_ACTIVITY:
+        if (n >= 2) {
+            t->activity = p[1];
+        }
+        d[len++] = t->activity;
+        break;
+    }
+    qemu_log_mask(LOG_UNIMP, "tuner: source %03x %u\n", m->fkt,
+                  t->allocated);
+    tuner_ack(t, m, d, len);
+}
+
 static bool tuner_telegram(void *opaque, const MMI3GMostTel *m)
 {
     Tuner *t = opaque;
@@ -308,6 +473,11 @@ static bool tuner_telegram(void *opaque, const MMI3GMostTel *m)
     }
     p += off;
     switch (m->fkt) {
+    case ALLOCATE:
+    case DEALLOCATE:
+    case SOURCE_ACTIVITY:
+        tuner_source(t, m, p, m->len - off);
+        return true;
     case AT_WAVEBAND:
         if (m->len < off + 5 || p[0]) {
             return false;
@@ -391,6 +561,10 @@ static void tuner_reset(void *opaque)
 
     timer_del(t->seek_timer);
     timer_del(t->scan_timer);
+    timer_del(t->pcm_timer);
+    t->allocated = false;
+    t->activity = 0;
+    t->wav_khz = 0;
     t->waveband = WAVEBAND_FM;
     t->sub_fm = 0;
     t->sub_am = SUB_MW;
@@ -465,11 +639,13 @@ static const MMI3GMostHooks tuner_hooks = {
     .reset = tuner_reset,
 };
 
-void mmi3g_tuner_new(MMI3GMostRing *r)
+void mmi3g_tuner_new(MMI3GMostRing *r, MMI3GIOC *ioc)
 {
     Tuner *t = g_new0(Tuner, 1);
 
     t->ring = r;
+    t->ioc = ioc;
+    t->pcm_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, tuner_pcm, t);
     t->seek_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, tuner_seek_done, t);
     t->scan_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, tuner_scan, t);
     mmi3g_most_ring_attach(r, "tuner", FB_AMFM, &tuner_hooks, t);

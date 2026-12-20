@@ -275,16 +275,23 @@ real hardware and is the reference for what each step should print.
     (status 0, or nonzero and one error byte), 0x12 SyncDeinitResourceCompleted `[handle\0][status]`, 0x15 the
     table `[start][n][n bytes]`. The MME device (FBlock 0xC9) asks for `M51D` with n1 0 and n2 2 (`c9 01`, its
     FBlock) about 10 s after the Media key; once it has channels it sends the amplifier Connect (0x111 StartResult
-    `[sink 6][delay 0][the 4 channel bytes]`), Bass 0x202 and Treble 0x203 `00`, 0x467 `06 00 80 00 00` four times
-    (`Sink %d: Vol=%d, Shape=%d, Time=%dms`), 0x450 `06 00 fc`, 0x46b Set `01`, 0x402 `00`, and with Media at
-    "Loading..." (no disc) DisConnect 0x112 `06` and the deinit 60-80 ms later. Without the completion event the
-    MMI sends neither. The radio sends nothing to the amplifier or the tuner (no Allocate to 0x40, no Connect),
-    and neither do the volume knob or its push without a connected sink. The model hands out 4 bytes per
-    resource from channel 0, logs `most: sync init/deinit` and `most: amp sink N connect/disconnect`, and fills
-    a resource labelled 0xC9 with the DM642's PCM (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the
-    FPGA's ent3 port. Each amplifier Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the
-    sink's channels as the amplifier receives them, zero while MOST Mute 0x113 `[sink][1]` holds) until its
-    DisConnect.
+    `[sink 6][delay 0][the 4 channel bytes]`), Bass 0x202 and Treble 0x203 `00`, 0x467 `06 00 80 00 00` four times,
+    0x450 `06 00 fc`, 0x46b Set `01`, 0x402 `00`, and with Media at "Loading..." (no disc) DisConnect 0x112 `06`
+    and the deinit 60-80 ms later. Without the completion event the MMI sends neither.
+    External sources allocate their own channels: for Radio the MMI sends the tuner (0x40) Allocate 0x101 SetGet
+    `[srcnr 1]` at about 17 s and waits for the Result `[srcnr][0][channel bytes]`; it then sends the amplifier
+    Connect `[sink 1][0][those channels]`, the sound settings, Mute `01 00` and the fade-in (0xD1D
+    `01 2f 02 03 e8`, 47 over 1000 ms). Changing station does not reallocate. DeAllocate 0x102 `[srcnr]` frees the
+    channels and SourceActivity 0x103 `[srcnr][activity]` is echoed. The AudioManager starts no source at all
+    (no Allocate, no MME init, no volume Set from the knob) while IOC persistence id 0x2f reads 0 (see FBlock
+    0xFB). The tuner model (`mmi3g_tuner.c`) allocates through `mmi3g_most_sync_ext_alloc` and delivers 20 ms of
+    PCM per tick: `<audio-dir>/tuner-<kHz>.wav` (16-bit PCM, looped) when present, otherwise a sine of
+    200 + 10 * (kHz / step % 200) Hz (88.3 MHz: 1030 Hz, 89.3 MHz: 1130 Hz), silent while a seek runs.
+    The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
+    and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
+    (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. Each amplifier Connect opens
+    `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the sink's channels as the amplifier outputs them)
+    until its DisConnect; the amplifier functions below set its level.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram to a ring node with one. Telegrams to the IOC's own FBlock 0xFB
@@ -323,7 +330,19 @@ real hardware and is the reference for what each step should print.
     the car's variant 2; 0xD19 SoundRangeSetup Get `[0000]` is `[pos u16][volume def/min/max
     s16][def/min/max s8 for balance, bass, treble, fader, subwoofer, surround, input gain, level compensation]`;
     0xD1A SoundListSetup `[pos u16][type 1][n][modes]`; 0xCED ReferenceChannel, 0xD16. The volume and sound
-    functions (0x202, 0x402, 0x404, 0x450, 0x467, 0x46B, 0xD13, 0xD17, 0xD1D) are Set or StartResultAck and echoed.
+    functions are Set or StartResultAck and echoed as Status, which is all the Sound menu needs (the tone app
+    shows nothing on screen for the volume knob; its sliders are the Setup volumes for TA, SDS, navigation and
+    phone); `mmi3g_most_sync.c` applies them to the captured sinks:
+    - 0xD10 Volume `[sink][volume 0-63]`, sent by the volume knob a few guest seconds after the turn (several
+      steps per detent); 0xD1D MixerStart (CAmpLCMixerStart, trace `Sink %d: Vol=%d, Shape=%d, Time=%dms`)
+      `[sink][volume][shape][ms u16]` per entry, a fade. The model maps volume v to (v - 63) dB, 0 silent, 16 (the
+      0xD19 default) before the first Set.
+    - 0x467 MixerLevel `[sink][?][level s8, 0x80 unchanged][balance s8][fader s8]`; Sound > Balance turned right
+      sends balance -7, so negative is right. The model attenuates the other channel by |balance| / 7; fader is
+      stored only (the capture is one stereo pair).
+    - 0x450 InputGainOffset `[sink][?][dB s8]` (Media `06 00 fc`, Radio `01 00 01`), added to the volume.
+    - 0x113 Mute `[sink][1/0]`; 0x202 Bass and 0x203 Treble `[s8]` (Sound > Treble sends `fc`), stored only;
+      0x402, 0x46B, 0xD12, 0xD13, 0xD15 are only echoed.
   - Gateway: Kombi 0xD9 0x520 Datum `[yy][mm][dd]` and 0x521 Zeit `[h][m][s][fmt][src]` (the model sends the
     host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
     (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
@@ -395,7 +414,8 @@ real hardware and is the reference for what each step should print.
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x40, which comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
+    except 0x2f, which is 1 (with 0 the AudioManager starts no audio source; a failed read also works), 0x40, which
+    comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
@@ -791,9 +811,13 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
   link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
   access the car reports.
-- MOST audio: no source has played into the amplifier sink yet (Media stops at "Loading...", nothing starts an
-  FPGA playback port). How the radio reaches the amplifier is open: the MMI sends the tuner no Allocate. The
-  meaning of the amplifier's 0x450/0x467/0x46b values (volume, fade) is unknown, so the capture applies only Mute.
+- MOST audio: only the radio plays into an amplifier sink (Media stops at "Loading...", nothing starts an FPGA
+  playback port). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
+  the MFL voice key shows "Speech dialogue system not available". The AudioManager's sources (eSRC_NAVTTS,
+  eSRC_SDSTTS, eSRC_TEL_BT, eSRC_SYSANN_*) take their sinks from CAudioTable (`getSinkNumbers`) and its fades
+  from 0xD1D MixerStart; the model gives every sink its own WAV and level, so a prompt on another sink would be
+  captured with the radio's sink ducked, but the sinks are not mixed into one output. Bass, treble and fader are
+  not applied, and the volume curve (1 dB per step) is a guess. What persistence id 0x2f holds is unknown.
 - The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
   inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
   the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is

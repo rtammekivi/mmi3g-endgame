@@ -46,7 +46,7 @@ void mmi3g_most_ring_update(MMI3GMostRing *r, uint8_t fblock, uint16_t fkt,
 void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
                            uint8_t op, const uint8_t *p, unsigned len);
 
-void mmi3g_tuner_new(MMI3GMostRing *r);
+void mmi3g_tuner_new(MMI3GMostRing *r, MMI3GIOC *ioc);
 void mmi3g_car_new(MMI3GMostRing *r);
 unsigned mmi3g_car_coding(unsigned id, uint8_t *p);
 void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n);
@@ -55,5 +55,12 @@ MMI3GMostSync *mmi3g_most_sync_new(MMI3GIOC *ioc);
 void mmi3g_most_sync_reset(MMI3GMostSync *s);
 bool mmi3g_most_sync_nal(MMI3GMostSync *s, const uint8_t *p, unsigned n);
 void mmi3g_most_sync_telegram(MMI3GMostSync *s, const MMI3GMostTel *t);
+unsigned mmi3g_most_sync_ext_alloc(MMI3GMostSync *s, uint8_t fblock,
+                                   uint8_t srcnr, uint8_t *ch);
+void mmi3g_most_sync_ext_free(MMI3GMostSync *s, uint8_t fblock, uint8_t srcnr);
+void mmi3g_most_sync_ext_pcm(MMI3GMostSync *s, uint8_t fblock,
+                             const int16_t *frames, unsigned count,
+                             unsigned voices, unsigned rate);
+const char *mmi3g_most_sync_dir(MMI3GMostSync *s);
 
 #endif
