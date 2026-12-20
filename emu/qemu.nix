@@ -16,6 +16,8 @@
   pname = "qemu-mmi3g";
   dontCheckForBrokenSymlinks = true;
   separateDebugInfo = false;
+  buildInputs = old.buildInputs ++ [ pkgs.libusb1 ];
+  configureFlags = old.configureFlags ++ [ "--enable-libusb" ];
   patches = old.patches ++ [ ./qemu/mmi3g.patch ];
   postPatch = old.postPatch + ''
     cp ${./qemu/hw/sh4}/*.[ch] hw/sh4/

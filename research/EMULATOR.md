@@ -78,6 +78,13 @@ real hardware and is the reference for what each step should print.
   media store go. The MME does not scan the store by itself (`last_sync` 0, no `library` rows); the HMI asks for
   that. From the shell, `/mnt/efs-system/bin/mmecli` and `resync_mediastore <msid> 7` fill `library` with the
   files and their ID3 titles (`qdbc -d mme "select fid,msid,title,filename from library"`).
+- Host USB devices: `.#qemu-mmi3g` is built with libusb (`usb-host`). `PHONE=vid:pid` or `PHONE=<bus>-<port>` (the
+  sysfs name, `1-11`) makes `emu/run.sh` attach `-device usb-host,id=phone,bus=usb-bus.0,hostbus=B,hostport=P`:
+  by host port, so the device stays attached when it re-enumerates with other IDs (a phone switched to AOA comes
+  back as `18d1:2d0x`). A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
+  and adblink logged `usb insert devno 1 gen 0 058f:9540 class b/0/0 if 0`; `info usb` on the monitor lists it
+  as `ID: phone`. The user running QEMU needs write access to `/dev/bus/usb/B/D` (udev rule in "Testing the card
+  locally"), and nothing on the host may hold the device (an adb server, gvfs-mtp).
 - The AMI (Audi music interface, the glovebox socket) is not USB for an iPod: `io-fs-media -d
   ipod,transport=ser:dev=serfpga3:noreadloop,playback` speaks Apple iAP over FPGA UART 3 (57600 baud). The firmware
   has no authentication coprocessor module, so the driver never authenticates and uses no digital audio (lingo
