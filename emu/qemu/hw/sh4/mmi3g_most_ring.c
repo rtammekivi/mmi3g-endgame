@@ -13,9 +13,7 @@
 
 #define FB_NETBLOCK 0x01
 #define FB_AMP 0x22
-#define FB_CAR_D8 0xd8
 #define FB_KOMBI 0xd9
-#define FB_CAR_DA 0xda
 
 #define FKT_FKTIDS 0x000
 #define FKT_NOTIFICATION 0x001
@@ -39,17 +37,13 @@
 #define ERR_FKT 0x03
 #define ERR_OP 0x04
 
-#define VALUE_MAX 240
-#define FKTS_MAX 48
+#define VALUE_MAX MMI3G_MOST_VALUE_MAX
+#define FKTS_MAX 64
 
 #define KOMBI_DATUM 0x520
 #define KOMBI_ZEIT 0x521
 
-typedef struct {
-    uint16_t fkt;
-    uint8_t len;
-    uint8_t def[VALUE_MAX];
-} RingFkt;
+typedef MMI3GMostFkt RingFkt;
 
 typedef struct {
     uint8_t fblock, inst;
@@ -94,52 +88,6 @@ static const RingFkt amp_fkts[] = {
                    0x00, 0xfa, 0x06,
                    0x00, 0x00, 0x05 } },
     { 0xd1a, 6, { 0x00, 0x00, 0x01, 0x02, 0x00, 0x01 } },
-    { 0 }
-};
-
-#define ONES(n) { [0 ... (n) - 1] = 1 }
-
-static const RingFkt car_d8_fkts[] = {
-    { 0x41b, 29, { 0x00 } },
-    { 0x41d, 17, { 0x00 } },
-    { 0x425, 15, { 0x00 } },
-    { 0x42a, 40, { 0x00 } },
-    { 0x42c, 22, { 0x00 } },
-    { 0x42f, 19, { 0x00 } },
-    { 0x43b, 2, { 0x00 } },
-    { 0x443, 17, { 0x00 } },
-    { 0 }
-};
-
-static const RingFkt kombi_fkts[] = {
-    { 0x480, 6, ONES(6) },
-    { 0x481, 5, { 0x00, 0x00, 0x00, 0x01, 0x00 } },
-    { 0x482, 4, { 0x00 } },
-    { 0x483, 4, { 0x00 } },
-    { 0x484, 3, { 0x00 } },
-    { 0x510, 12, { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1 } },
-    { 0x511, 1, { 0x00 } },
-    { 0x512, 3, { 0x00, 0x78, 0x00 } },
-    { 0x513, 7, { 0x00 } },
-    { KOMBI_DATUM, 3, { 26, 12, 20 } },
-    { KOMBI_ZEIT, 5, { 12, 0, 0, 0, 0 } },
-    { 0x522, 7, { 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00 } },
-    { 0x530, 7, { 0x00 } },
-    { 0x531, 4, { 0x00 } },
-    { 0x540, 3, { 0x00 } },
-    { 0 }
-};
-
-static const RingFkt car_da_fkts[] = {
-    { 0xc0a, 9, { 2, 2, 1, 2, 1, 1, 1, 1, 0 } },
-    { 0xc0c, 3, { 0x00 } },
-    { 0xc0d, 2, { 0x00 } },
-    { 0xc0e, 5, { 0x00 } },
-    { 0xc10, 6, { 0x00 } },
-    { 0xc11, 1, { 0x00 } },
-    { 0xc12, 15, ONES(15) },
-    { 0xc1d, 3, { 0x00 } },
-    { 0xc37, 0 },
     { 0 }
 };
 
@@ -310,7 +258,10 @@ static void fb_telegram(MMI3GMostRing *r, RingNode *n, RingFBlock *fb,
         return;
     case OP_SET:
     case OP_SETGET:
-        if (!fb->method[i]) {
+        if (!fb->method[i] && t->len < fb->len[i]) {
+            memcpy(fb->val[i], t->data, t->len);
+            fb_status(r, n, fb, i);
+        } else if (!fb->method[i]) {
             fb_store(fb, i, t->data, t->len);
             fb_status(r, n, fb, i);
         } else if (t->op == OP_SETGET) {
@@ -476,6 +427,12 @@ static RingFBlock *ring_add(MMI3GMostRing *r, const char *name,
     return fb;
 }
 
+void mmi3g_most_ring_add(MMI3GMostRing *r, const char *node, uint8_t fblock,
+                         const MMI3GMostFkt *fkts)
+{
+    ring_add(r, node, fblock, fkts);
+}
+
 void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
                             uint8_t fblock, const MMI3GMostHooks *hooks,
                             void *opaque)
@@ -545,9 +502,7 @@ MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc)
     r->ioc = ioc;
     r->clock_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ring_clock, r);
     ring_add(r, "amplifier", FB_AMP, amp_fkts);
-    ring_add(r, "gateway", FB_CAR_D8, car_d8_fkts);
-    ring_add(r, "gateway", FB_KOMBI, kombi_fkts);
-    ring_add(r, "gateway", FB_CAR_DA, car_da_fkts);
+    mmi3g_car_new(r);
     mmi3g_tuner_new(r);
     mmi3g_most_ring_reset(r);
     return r;

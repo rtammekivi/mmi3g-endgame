@@ -16,6 +16,14 @@ typedef struct {
 
 typedef struct MMI3GMostRing MMI3GMostRing;
 
+#define MMI3G_MOST_VALUE_MAX 240
+
+typedef struct {
+    uint16_t fkt;
+    uint8_t len;
+    uint8_t def[MMI3G_MOST_VALUE_MAX];
+} MMI3GMostFkt;
+
 typedef struct {
     bool (*telegram)(void *opaque, const MMI3GMostTel *t);
     void (*reset)(void *opaque);
@@ -28,6 +36,8 @@ MMI3GMostRing *mmi3g_most_ring_new(MMI3GIOC *ioc);
 void mmi3g_most_ring_reset(MMI3GMostRing *r);
 void mmi3g_most_ring_net_on(MMI3GMostRing *r);
 void mmi3g_most_ring_telegram(MMI3GMostRing *r, const MMI3GMostTel *t);
+void mmi3g_most_ring_add(MMI3GMostRing *r, const char *node, uint8_t fblock,
+                         const MMI3GMostFkt *fkts);
 void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
                             uint8_t fblock, const MMI3GMostHooks *hooks,
                             void *opaque);
@@ -37,5 +47,7 @@ void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
                            uint8_t op, const uint8_t *p, unsigned len);
 
 void mmi3g_tuner_new(MMI3GMostRing *r);
+void mmi3g_car_new(MMI3GMostRing *r);
+unsigned mmi3g_car_coding(unsigned id, uint8_t *p);
 
 #endif
