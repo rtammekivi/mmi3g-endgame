@@ -1,6 +1,5 @@
 #include "gen.h"
 #include "rt.h"
-#include <dlfcn.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,50 +50,19 @@ typedef struct ZStream {
 #define Z_FINISH 4
 #define MAX_WBITS 15
 
-static struct {
-    unsigned long (*adler32)(unsigned long, const unsigned char *, unsigned);
-    unsigned long (*crc32)(unsigned long, const unsigned char *, unsigned);
-    int (*inflateInit2_)(ZStream *, int, const char *, int);
-    int (*inflate)(ZStream *, int);
-    int (*inflateEnd)(ZStream *);
-    int (*inflateReset)(ZStream *);
-    int (*inflateSetDictionary)(ZStream *, const unsigned char *, unsigned);
-    int (*deflateInit2_)(ZStream *, int, int, int, int, int, const char *, int);
-    int (*deflate)(ZStream *, int);
-    int (*deflateEnd)(ZStream *);
-    int (*deflateReset)(ZStream *);
-    int (*deflateParams)(ZStream *, int, int);
-    int (*deflateSetDictionary)(ZStream *, const unsigned char *, unsigned);
-} z;
-static pthread_once_t z_once = PTHREAD_ONCE_INIT;
-
-static void z_load(void)
-{
-    static const char *const names[] = {"libj9zlib23.so", "/j9/bin/libj9zlib23.so", "libz.so.1", "libz.so", 0};
-    const char *const *n;
-    void *h = dlopen(0, RTLD_NOW);
-    if (h && !dlsym(h, "inflate")) h = 0;
-    for (n = names; *n && !h; n++) h = dlopen(*n, RTLD_NOW);
-    if (!h) j2c_fatal("zlib not found");
-#define SYM(x) *(void **)&z.x = dlsym(h, #x)
-    SYM(adler32);
-    SYM(crc32);
-    SYM(inflateInit2_);
-    SYM(inflate);
-    SYM(inflateEnd);
-    SYM(inflateReset);
-    SYM(inflateSetDictionary);
-    SYM(deflateInit2_);
-    SYM(deflate);
-    SYM(deflateEnd);
-    SYM(deflateReset);
-    SYM(deflateParams);
-    SYM(deflateSetDictionary);
-#undef SYM
-    if (!z.inflate || !z.crc32) j2c_fatal("zlib symbols");
-}
-
-static void zinit(void) { pthread_once(&z_once, z_load); }
+unsigned long adler32(unsigned long, const unsigned char *, unsigned);
+unsigned long crc32(unsigned long, const unsigned char *, unsigned);
+int inflateInit2_(ZStream *, int, const char *, int);
+int inflate(ZStream *, int);
+int inflateEnd(ZStream *);
+int inflateReset(ZStream *);
+int inflateSetDictionary(ZStream *, const unsigned char *, unsigned);
+int deflateInit2_(ZStream *, int, int, int, int, int, const char *, int);
+int deflate(ZStream *, int);
+int deflateEnd(ZStream *);
+int deflateReset(ZStream *);
+int deflateParams(ZStream *, int, int);
+int deflateSetDictionary(ZStream *, const unsigned char *, unsigned);
 
 static const unsigned char *bytes(jobj a, jint off) { return (const unsigned char *)J2C_ADATA(a) + off; }
 
@@ -153,9 +121,8 @@ static void free_stream(Stream *st)
 jlong M_java_util_zip_Adler32__updateImpl___3BIIJ_4J(J2cThread *t, jobj o, jobj b, jint off, jint len, jlong a)
 {
     (void)o;
-    zinit();
     (void)t;
-    return (jlong)z.adler32((unsigned long)a, bytes(b, off), len);
+    return (jlong)adler32((unsigned long)a, bytes(b, off), len);
 }
 
 jlong M_java_util_zip_Adler32__updateByteImpl__IJ_4J(J2cThread *t, jobj o, jint v, jlong a)
@@ -163,8 +130,7 @@ jlong M_java_util_zip_Adler32__updateByteImpl__IJ_4J(J2cThread *t, jobj o, jint 
     unsigned char c = (unsigned char)v;
     (void)o;
     (void)t;
-    zinit();
-    return (jlong)z.adler32((unsigned long)a, &c, 1);
+    return (jlong)adler32((unsigned long)a, &c, 1);
 }
 #endif
 
@@ -173,8 +139,7 @@ jlong M_java_util_zip_CRC32__updateImpl___3BIIJ_4J(J2cThread *t, jobj o, jobj b,
 {
     (void)o;
     (void)t;
-    zinit();
-    return (jlong)z.crc32((unsigned long)c, bytes(b, off), len);
+    return (jlong)crc32((unsigned long)c, bytes(b, off), len);
 }
 
 jlong M_java_util_zip_CRC32__updateByteImpl__BJ_4J(J2cThread *t, jobj o, jint v, jlong c)
@@ -182,8 +147,7 @@ jlong M_java_util_zip_CRC32__updateByteImpl__BJ_4J(J2cThread *t, jobj o, jint v,
     unsigned char b = (unsigned char)v;
     (void)o;
     (void)t;
-    zinit();
-    return (jlong)z.crc32((unsigned long)c, &b, 1);
+    return (jlong)crc32((unsigned long)c, &b, 1);
 }
 #endif
 
@@ -197,13 +161,12 @@ jlong M_java_util_zip_Inflater__createStream__Z_4J(J2cThread *t, jobj o, jint no
     Stream *st;
     int err;
     (void)o;
-    zinit();
     st = calloc(1, sizeof *st);
     if (!st) {
         throw_oome(t);
         return -1;
     }
-    err = z.inflateInit2_(&st->s, nohdr ? -MAX_WBITS : MAX_WBITS, "1.2.3", (int)sizeof st->s);
+    err = inflateInit2_(&st->s, nohdr ? -MAX_WBITS : MAX_WBITS, "1.2.3", (int)sizeof st->s);
     if (err != Z_OK) {
         free_stream(st);
         if (err == Z_MEM_ERROR) throw_oome(t);
@@ -227,7 +190,7 @@ jint M_java_util_zip_Inflater__inflateImpl___3BIIJ_4I(J2cThread *t, jobj o, jobj
     int err;
     st->s.next_out = (unsigned char *)J2C_ADATA(b) + off;
     st->s.avail_out = len;
-    err = z.inflate(&st->s, Z_SYNC_FLUSH);
+    err = inflate(&st->s, Z_SYNC_FLUSH);
     if (err != Z_OK && err != Z_BUF_ERROR) {
         if (err == Z_MEM_ERROR) {
             throw_oome(t);
@@ -248,20 +211,20 @@ void M_java_util_zip_Inflater__endImpl__J_4V(J2cThread *t, jobj o, jlong h)
 {
     (void)t;
     (void)o;
-    z.inflateEnd(&STREAM(h)->s);
+    inflateEnd(&STREAM(h)->s);
     free_stream(STREAM(h));
 }
 
 void M_java_util_zip_Inflater__resetImpl__J_4V(J2cThread *t, jobj o, jlong h)
 {
     (void)o;
-    if (z.inflateReset(&STREAM(h)->s) == Z_MEM_ERROR) throw_oome(t);
+    if (inflateReset(&STREAM(h)->s) == Z_MEM_ERROR) throw_oome(t);
 }
 
 void M_java_util_zip_Inflater__setDictionaryImpl___3BIIJ_4V(J2cThread *t, jobj o, jobj b, jint off, jint len, jlong h)
 {
     (void)o;
-    if (z.inflateSetDictionary(&STREAM(h)->s, bytes(b, off), len) != Z_OK) throw_iae(t);
+    if (inflateSetDictionary(&STREAM(h)->s, bytes(b, off), len) != Z_OK) throw_iae(t);
 }
 
 jint M_java_util_zip_Inflater__getAdlerImpl__J_4I(J2cThread *t, jobj o, jlong h)
@@ -296,13 +259,12 @@ jlong M_java_util_zip_Deflater__createStream__IIZ_4J(J2cThread *t, jobj o, jint 
     Stream *st;
     int err;
     (void)o;
-    zinit();
     st = calloc(1, sizeof *st);
     if (!st) {
         throw_oome(t);
         return -1;
     }
-    err = z.deflateInit2_(&st->s, level, 8, nohdr ? -MAX_WBITS : MAX_WBITS, 9, strategy, "1.2.3", (int)sizeof st->s);
+    err = deflateInit2_(&st->s, level, 8, nohdr ? -MAX_WBITS : MAX_WBITS, 9, strategy, "1.2.3", (int)sizeof st->s);
     if (err != Z_OK) {
         free_stream(st);
         if (err == Z_MEM_ERROR) throw_oome(t);
@@ -326,7 +288,7 @@ void M_java_util_zip_Deflater__setLevelsImpl__IIJ_4V(J2cThread *t, jobj o, jint 
     (void)o;
     st->s.next_out = &dummy;
     st->s.avail_out = 0;
-    r = z.deflateParams(&st->s, level, strategy);
+    r = deflateParams(&st->s, level, strategy);
     if (r != Z_OK && r != Z_BUF_ERROR) throw_iae(t);
 }
 
@@ -339,7 +301,7 @@ jint M_java_util_zip_Deflater__deflateImpl___3BIIJI_4I(J2cThread *t, jobj o, job
     int err;
     st->s.next_out = (unsigned char *)J2C_ADATA(b) + off;
     st->s.avail_out = len;
-    err = z.deflate(&st->s, flush);
+    err = deflate(&st->s, flush);
     if (err != Z_OK && err != Z_BUF_ERROR) {
         if (err == Z_MEM_ERROR) {
             throw_oome(t);
@@ -355,20 +317,20 @@ void M_java_util_zip_Deflater__endImpl__J_4V(J2cThread *t, jobj o, jlong h)
 {
     (void)t;
     (void)o;
-    z.deflateEnd(&STREAM(h)->s);
+    deflateEnd(&STREAM(h)->s);
     free_stream(STREAM(h));
 }
 
 void M_java_util_zip_Deflater__resetImpl__J_4V(J2cThread *t, jobj o, jlong h)
 {
     (void)o;
-    if (z.deflateReset(&STREAM(h)->s) == Z_MEM_ERROR) throw_oome(t);
+    if (deflateReset(&STREAM(h)->s) == Z_MEM_ERROR) throw_oome(t);
 }
 
 void M_java_util_zip_Deflater__setDictionaryImpl___3BIIJ_4V(J2cThread *t, jobj o, jobj b, jint off, jint len, jlong h)
 {
     (void)o;
-    if (z.deflateSetDictionary(&STREAM(h)->s, bytes(b, off), len) != Z_OK) throw_iae(t);
+    if (deflateSetDictionary(&STREAM(h)->s, bytes(b, off), len) != Z_OK) throw_iae(t);
 }
 
 jint M_java_util_zip_Deflater__getAdlerImpl__J_4I(J2cThread *t, jobj o, jlong h)
@@ -634,17 +596,16 @@ jobj M_java_util_zip_ZipFile__inflateEntryImpl2__JLjava_lang_String_2_4_3B(J2cTh
             ok = 1;
         } else if (method == 8) {
             ZStream s;
-            zinit();
             memset(&s, 0, sizeof s);
-            if (z.inflateInit2_(&s, -MAX_WBITS, "1.2.3", (int)sizeof s) == Z_OK) {
+            if (inflateInit2_(&s, -MAX_WBITS, "1.2.3", (int)sizeof s) == Z_OK) {
                 int r;
                 s.next_in = data;
                 s.avail_in = csize;
                 s.next_out = (unsigned char *)J2C_ADATA(out);
                 s.avail_out = usize;
-                r = z.inflate(&s, Z_FINISH);
+                r = inflate(&s, Z_FINISH);
                 ok = r == Z_STREAM_END || (r == Z_BUF_ERROR && s.total_out == usize);
-                z.inflateEnd(&s);
+                inflateEnd(&s);
             }
         }
     }

@@ -43,6 +43,7 @@
             SUN_JDK_1_5_0 = tc.sun-jdk-1_5_0;
             ANT_1_6_5_SRC = tc.ant-1_6_5-src;
             COMMONS_CODEC_1_3_SRC = tc.commons-codec-1_3-src;
+            ZLIB_SRC = pkgs.zlib.src;
           };
         in
         {

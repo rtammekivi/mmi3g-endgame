@@ -38,7 +38,12 @@ for name in libsocket.so.2 libm.so.2 libc.so.2; do
     libs+=("$name")
 done
 
+mkdir zlib
+tar -xf "$ZLIB_SRC" -C zlib --strip-components=1
 srcs=("$rt"/*.c "$gen"/gen*.c)
+for name in adler32 crc32 deflate inflate inftrees inffast trees zutil; do
+    srcs+=("$obj/zlib/$name.c")
+done
 export cc
 printf '%s\n' "${srcs[@]}" | xargs -P "${J2C_JOBS:-$(nproc)}" -I{} bash -c '
     b=$(basename {} .c)
