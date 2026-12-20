@@ -600,6 +600,11 @@ void mmi3g_ioc_reset(MMI3GIOC *s)
     ioc_update(s);
 }
 
+void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code)
+{
+    mmi3g_ioc_vehicle_set_ami(s->vehicle, code);
+}
+
 MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
                          qemu_irq irq, CharFrontend *chr)
 {

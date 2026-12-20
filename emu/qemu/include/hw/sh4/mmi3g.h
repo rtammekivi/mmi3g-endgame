@@ -47,6 +47,8 @@ void mmi3g_ioc_vehicle_open(MMI3GIOCVehicle *v, bool open);
 void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
                                unsigned n);
 uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v);
+void mmi3g_ioc_vehicle_set_ami(MMI3GIOCVehicle *v, uint8_t code);
+void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code);
 bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
                               const uint8_t *p, unsigned len, uint8_t *r,
                               unsigned *n);
@@ -61,6 +63,13 @@ void mmi3g_sdc_init(Object *owner, MemoryRegion *bar, hwaddr base,
 
 Chardev *mmi3g_gps_init(const char *pos);
 void mmi3g_gps_pins(bool reset, bool rom);
+typedef struct MMI3GFPGAUart MMI3GFPGAUart;
+
+MMI3GFPGAUart *mmi3g_fpga_uart_init(Object *owner, MemoryRegion *bar,
+                                    hwaddr base, qemu_irq irq,
+                                    qemu_irq tx_irq, Chardev *chr);
+void mmi3g_fpga_uart_reset(MMI3GFPGAUart *u);
+Chardev *mmi3g_ipod_init(const char *audio_dir, const char *audio_in);
 
 typedef struct MMI3GAudio MMI3GAudio;
 

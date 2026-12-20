@@ -28,11 +28,17 @@ real hardware and is the reference for what each step should print.
   present and `checkEfs.txt` not writable). In normal operation the flash stays read-only, and production has
   already left `EarlyPersistencyFiles` and `NormalPersistencyFiles` there, which MMI3GApplication's
   `readOnlyReady()` waits for. The factory image predates that, so `emu/mkhdd.py`'s first boot (it also formats the
-  HDD) writes the flash: `mount -u`, the stock `/usr/bin/adb_prep.sh`, `mount -ur`. `emu/run.sh` reruns it whenever
+  HDD) writes the flash: `mount -u` before the format, the stock `/usr/bin/adb_prep.sh`, and `mount -ur` once
+  PSSBSSProcess has created `/addr_ul/oadb_simuCS.dbf` and been stopped. `/addr_ul` is lnAll's link to
+  `/HBpersistence`; the car has that database from production, and without it DataService fails, `SAM_Run` with
+  it (`--> ERROR running SAM.` on the console) and PSSBSSProcess exits. `emu/run.sh` reruns it whenever
   it rebuilds the flash. The efs partitions use 256 KB units. efs-persist is the factory image the
   update package carries outside metainfo (`0257_6 - 5th/3/MU9308/efs-persist`, `fw/efs-persist.efs`):
   `/HBpersistence` with the `Splashscreen.png` link layermanager draws. Erased efs-extended gets an empty filesystem
-  from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks.
+  from mkefs, as `checkPersistence` would otherwise format it with a `flashctl` the IFS lacks, plus the update's
+  `sss/general` (metainfo `[sss\general\0\default\Dir]`, installed to `/HBpersistence/sss/general`, which
+  `/mnt/sss/general` links to): `pss.cfg`, SSSProcess's `default.cfg` and the speech data. mkflash takes such trees
+  as `<partition>/<path>=<dir>`; `fw/sss/general` comes from `nix/toolchains.nix`.
 - PCI: the SH7785 PCIC with config access through PAR/PDR (master abort in the status register) and the local
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
@@ -58,7 +64,43 @@ real hardware and is the reference for what each step should print.
   media store go. The MME does not scan the store by itself (`last_sync` 0, no `library` rows); the HMI asks for
   that. From the shell, `/mnt/efs-system/bin/mmecli` and `resync_mediastore <msid> 7` fill `library` with the
   files and their ID3 titles (`qdbc -d mme "select fid,msid,title,filename from library"`).
-- The AMI's iPod cable is not USB: `io-fs-media -d ipod` talks to it over `/dev/serfpga3`.
+- The AMI (Audi music interface, the glovebox socket) is not USB for an iPod: `io-fs-media -d
+  ipod,transport=ser:dev=serfpga3:noreadloop,playback` speaks Apple iAP over FPGA UART 3 (57600 baud). The firmware
+  has no authentication coprocessor module, so the driver never authenticates and uses no digital audio (lingo
+  10 needs one): the iPod plays to its analog line-out, which the AMI cable takes to the MU's audio ADC and from
+  there over TDM to the INIC and MOST (`RUAuxIn`, `eSRC_AUXIN`). The SH4 does not see that audio. No detection
+  pin exists (the 09324A FPGA configuration has no iPodDetect/iPodCharge sysregs): the driver finds the iPod by
+  polling iAP, `/fs/ipod0` is always mounted, and the MME's pathmonitor checks the slot (slottype 4) every 2 s.
+- `mmi3g_ipod.c` is a virtual iPod on UART 3 (when no `serfpga3` chardev is given and `ami` is `ipod`). The
+  driver's session: IdentifyDeviceLingoes (0/0x13, lingoes 0x19), RequestLingoProtocolVersion (0/0x0f) for lingoes
+  0, 4, 3 and 10, GetiPodOptions (0/0x24), lingo 3 0x03 and 0x1e, EnterRemoteUIMode (0/0x05),
+  SetPlayStatusChangeNotification (4/0x26), name, serial, software version and model (0/0x07, 0x0b, 0x09, 0x0d),
+  colour and mono display limits (4/0x39, 4/0x33), the 166x76 RGB565 Audi splash through SetDisplayImage (4/0x32,
+  500-byte chunks), GetPlayStatus (4/0x1c) and the current track (4/0x1e); then it polls RequestRemoteUIMode
+  (0/0x03) every 2 s. The MME then inserts the store (`MSS "ipod"`, storage type 8, the iPod's name and serial
+  as identifier). Framing: `0x55 len lingo cmd data checksum` (len 0 and a 16-bit length for long packets; lingo
+  4 commands are 16-bit), the checksum the negated sum after 0x55; ACKs are 0/0x02 `[status][cmd]` and 4/0x01
+  `[status][cmd16]`. The model answers the general lingo, every lingo 3 command with an ACK, and the extended
+  interface: database categories (playlist, artist, album, genre, track, composer) with select, count and records,
+  play status, track strings, PlayCurrentSelection, PlayControl, shuffle, repeat, the playing list and position
+  notifications every 500 ms while playing. Its library is 6 tracks in 3 albums and playlists "Emu iPod" (all),
+  "Road Trip" and "Chill". While playing, it writes its line-out to `<audio-dir>/ipod-NNN.wav` (44.1 kHz 16-bit
+  stereo): `-global mmi3g-fpga.ipod-audio=FILE` (a WAV or raw 16-bit stereo file, looped) or a sine per track.
+  `-d unimp` logs each packet (`ipod: <- lingo/cmd`, `ipod: -> lingo/cmd`). From the shell, mmecli's
+  `resync_mediastore <msid> 7` walks the iPod by category counts and selections only (ResetDBSelection,
+  GetNumberCategorizedDBRecords, SelectDBRecord, SelectSortDBRecord): `library` gets a row per track under
+  `/Music/Genres/item~N/item~N/item~N/` (genre, artist, album) and `/Music/Songs/item~N`, without names or
+  titles. `newtrksession l "select fid from library where folderid=<Songs>"`, `settrksession <id>` and `play`
+  then send PlayCurrentSelection and read title, artist, album, genre, composer and date of the playing track;
+  mmecli's time follows the iPod's notifications. `next` sends PlayControl 1 (play/pause), selects the
+  playlist again and plays the next index with PlayCurrentSelection.
+- The AMI reports its cable through the IOC: FBlock 0xFB 0xD11, a u16 code (MMI3GApplication's
+  `CIOCPresCtrlAmiCable`) published as persistence key 0x24 in namespace 3, which `CPMedialist` reads ("Got new
+  cable code information"). Codes: 0 no AMI, 1 iPod with USB, 2 AUX 3.5 mm, 3 old iPod, 4 USB, 6 MTP with USB, 7
+  Zune, 8 CEA-2017, 9 Bluetooth, 10 AUX AV, 11 iPod VW, 12 iPod, 0xfe unknown, 0xff no Mitsumi. For an iPod the
+  media list adds no device of its own (the iPod comes as an MME store); AUX cables add a virtual device of type
+  RAW; the others are unsupported. `-global mmi3g-fpga.ami=none|ipod-usb|aux|usb|av|ipod` (default `ipod`) sets
+  the code, `ioc-vehicle.py ami=N` changes it at run time (a Status telegram if the SH4 registered for it).
 - DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
   engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
   window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
@@ -225,8 +267,26 @@ real hardware and is the reference for what each step should print.
     NetworkMaster (0x02) 0xA00 Configuration OK, 0xD1E, 0xD20, 0xD23. Notification (0x001) Set is
     `[ctrl][device 0x0100][fkt]...` (1 SetAll, 2 SetFkt, 3 ClearAll, 4 ClearFkt) and gets a Status of each
     function; a Status the SH4 rejects (wrong length or out of range) makes it re-subscribe every 2 s for ~11 s.
-    Elements are 1 byte (u8/s8/bool/enum) or 2 big-endian; trailing extra bytes are accepted. Errors: 01 FBlock,
-    03 FktID, 04 OpType.
+    Errors: 01 FBlock, 03 FktID, 04 OpType.
+  - Receive path: the NAL hands each telegram to its LogDev's `processMOSTMessage` (0x8c6f7a4), which finds the
+    function object by FktID and calls its slot 4 (0x8c5d284); that always returns 1 and passes a Status (op 0xC)
+    to the object's vtable slot 25 (vt+100), the decoder of its class. The decoder validates every field of the
+    object's parameter list (+0x150: count at +0x154, data at +0x15c, 0x18-byte field objects), then rewinds the
+    stream (+20 position, +16 length) and reads them; a failure drops the Status silently, and the SH4 keeps
+    re-subscribing. Field objects: numeric class 0x93d87c8 with a type at +12 (u8 0x9a6ba18, s8 0x9a6ba08, u16
+    0x9a6b9f8, s16 0x9a6b9e8, u32 0x9a6b9d8, enums 1 byte with their own descriptors), strings 0x98015c4
+    (`[charset][chars][00]`), bit fields 0x98017f8 (ceil(n/8) bytes), byte streams 0x93d8564 (fixed length or
+    the rest). Big-endian throughout. The decoder classes:
+    - 0x8c5b1b0 plain: the fields from byte 0; trailing bytes are ignored. 0x8c5ba30: one value.
+    - 0x8c5c238 record: `[pos][x]` and then the fields. pos 0 is the whole record; pos n reads field n-1 only, so
+      a record sent without the prefix is read as a one-field update (a string's charset 01 is pos 1). The SH4's
+      Get of a record carries `00 00`.
+    - 0x8c61264 array: `[posX][posY]`, `00 00` the complete array of rows x cols fields (dims at +0x1a8/+0x1a9);
+      data may end at a row boundary.
+    - 0x8c5e6d8 keyed array (0xF1D): `[posX u16][posY]`, then `[key u16][record]` entries; `00 00 00` is empty.
+    - A gdb breakpoint on the decoder's per-field loop (record 0x8c5c2d2, plain 0x8c5b1ec, array 0x8c61346) that
+      logs the stream position gives a function's exact layout; the field objects themselves are mostly outside
+      the UTLB and unreadable from gdb.
   - Amplifier 0x22: 0xCFD FBlockType selects the amp type (0x22 1, 0x23 2, 0x30 3, 0x31 4, 0x32 0, 0x33 6,
     0x34 5; SinkName order DSP_High, RU_BASIC, RU_STD, BO_D3, B8_LEAR, BO_Q7, BO_Q5) and the model reports 0x23 for
     the car's variant 2; 0xD19 SoundRangeSetup Get `[0000]` is `[pos u16][volume def/min/max
@@ -237,32 +297,43 @@ real hardware and is the reference for what each step should print.
     host's UTC time each minute; COnOffPresCtrl logs "received valid ClockDate/ClockTime"), 0x510 board computer
     (12), 0x512 (3), 0x513 units (7), 0x522 clock config (7), 0x530 SIA (7), 0x540 infotainment state, 0x480-0x484;
     0xDA 0xC0A ClampEnergy `[S][15][-][75][charge][-][switch-off][-][flags]` (1 off, 2 on), 0xC0C-0xC1D lights,
-    driving and VIN, 0xC12 (24 bytes), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. Lengths are what
-    the SH4 accepts; the values are neutral guesses (no car MOST log yet).
+    driving and VIN, 0xC12 (15 fields), 0xC37 a periodic Start (~2/s, no answer); 0xD8 0x41B-0x443. 0xD8's functions
+    are records whose first field is a 5-byte stream (4 for 0x425 and 0x42C), then u8, u16 and enum fields: 0x41B
+    27 bytes, 0x41D 15, 0x425 13, 0x42A 38, 0x42C 20, 0x42F 17, 0x443 15 after the prefix; 0x43B is plain,
+    `[stream][Setup u8]`. The model sends them as zeros; the other values are neutral guesses (no car MOST log
+    yet). Kombi 0x480-0x484 feed
+    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe (6 fields), 0x481-0x483, 0x484
+    EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking (OPS) popup, 2 the rear view
+    camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
+    (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
+    shows nothing.
   - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
     `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
     DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
     holds 8 FM stations with PS, PI, PTY, TP and radiotext. ATSeek runs for 1.5 s and moves to the next station
-    up (odd mode) or down; ATPI, ATFrequency and 0xC01 StationSelect tune. The stations triggers publish ATStations
-    0xC10 and DTStations_Freq 0xC17. Waveband, StationInfo, Radiotext, TPStatus and ATLastSituation follow each
-    tune. Status layouts are from MMI3GApplication's function classes (parameter lists at +0x150, ranges set
-    in the static init 0x84f437c): u8/u16/u32 big-endian, strings `[charset 01][chars][00]`, bool fields
-    ceil(n/8) bytes. Arrays are `[posX][posY]` followed by records `[01][fields]`, `[00 00]` being the whole
-    array; ATStations holds at most 10 records.
+    up (odd mode) or down; ATPI, ATFrequency, 0xC01 StationSelect and 0xCA2 (the HD-mode select `[kHz u32]
+    [program]`, which the list uses once the HMI has set HD mode 0xCA1) tune. Requests are answered before the
+    new StationInfo: the HMI ignores station updates while its select is pending (`AMFMTuner.selectStatus` 1,
+    cleared by the request's answer). Waveband, StationInfo, Radiotext, TPStatus and ATLastSituation follow each
+    tune. Records carry the `00 00` prefix (0x200, 0x201, 0xC06, 0xC31, 0xF0C); 0xF1D is an empty keyed array.
     - ATWaveband 0x200 `[waveband 1 FM, 2 AM, 4][sub FM][sub AM 1 LW, 3 SW, 5 MW]`.
     - ATStationInfo 0x201 `[ps][waveband][kHz u32][pty][pi u16][flags][quality]`.
-    - ATStations `[ps][waveband][kHz][pi]`; DTStations_Freq adds pty, flags and a byte.
+    - ATStations 0xC10 (63 rows x 5) `[byte 01][ps][waveband][kHz][pi]` per row; DTStations_Freq 0xC17 (63 x 8)
+      adds pty, flags and a byte.
     - ATLastSituation 0xC50 has 4 u32. The HD Radio functions 0xF0C-0xF22 and 0xC31 are zero records of the
       sizes the classes parse.
-    - ATRegionCodeInfo 0xC06 is `[region 0-11]` followed by 12 u32 (max, min, step for band 2, band 3, band 1,
-      FM), each divided by a devctrl field, with units "KHz". The model answers it with Error 03, as a missing
-      function. A Status made the devctrl stop its notification sequence after the HD group.
+    - ATRegionCodeInfo 0xC06 is `[region]` and 12 u32 kHz (the devctrl divides by devctrl+0x110, 1): max, min,
+      step for MW, LW, SW and FM, stored as the devctrl's band table indexed by DSI waveband - 1 (FM, SW, MW,
+      LW); region 1 gets special MW handling. The model sends Europe (region 0, MW 531-1602/9, LW 153-279/3, SW
+      5900-6200/5, FM 87500-108000/100).
     - CGAMFMTunerDevCtrl (0x8349e64 dispatches statuses by FktID) reports ready when 25 flags at devctrl+0x988
-      are set (0x83472c8; config presets them in 0x83456fc). It also needs six init steps at +0xa14 (0x8347910).
-      A gdb breakpoint on 0x83472c8 shows all flags set except 8 (ATStationInfo) and 0xc (ATWaveband). Their
-      statuses, and 0xF1D's, never reach the dispatcher. The SH4 re-sends their notification every 2 s, and
-      "AMFMTuner ready" never comes. The radio screen opens as "Radio MW" with an empty list. Status 0x204 `[00]`
-      and 0x452 `[01]` pass the same path.
+      are set (0x83472c8; config presets them in 0x83456fc); 8 is ATStationInfo, 0xc ATWaveband. It also needs
+      six init steps at +0xa14 (0x8347910).
+    - Station list: the devctrl ignores ATStations/DTStations statuses while it starts up (devctrl+0x70 = 3, in
+      0x8347378) and forwards the list to DSI (`deviceStationListFM` 0x835793c, `updateStationListFM` 0x8360c2c,
+      which takes ATStations unless +0x14c) when DTStationsTrigger 0xCCC goes from running (1) to stopped (0)
+      (0x8347454). The model runs such a background scan 5 s after the first Notification Set, and again when
+      the SH4 sets a trigger. An empty list makes the HMI show only the active station.
   - dev-mlb/devn-mlb (`en1`, IP over MOST at 10.0.0.100) is a separate path through the MLB core; the NAL's control
     traffic is all on ch 3/4.
   - FBlock 0xFB inst 1 is the IOC's (`CIOCPresCtrl*`: Persistence, OnOff, versions, AmiCable, Lin...), functions
@@ -277,10 +348,12 @@ real hardware and is the reference for what each step should print.
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
     month, year; 0xD03 hardware sample (u8) and variant (u16); 0xD05 bootloader (u8, u16); 0xD09 MOST/INIC
     version (20-byte stream); 0xD04 and 0xD0E are reads by a u16 key (`04 00`, `03 2d`...) answered as `[key][string
-    <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"). The SH4 registers for
-    0xD0A-0xD0C with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
+    <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"); 0xD11 the AMI cable code
+    (u16: a 1-byte status is ignored and the registration repeated 6 times). The SH4 registers for 0xD0A-0xD0C
+    and, about 86 s into a boot, 0xD11 with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
     are answered. `mmi3g_ioc_vehicle.c` answers these Gets with the car's IOC versions (application 15.90,
-    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A notification with its status and echoes Sets.
+    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A and 0xD11 notifications with their status and echoes
+    Sets.
   - 5: vehicle sensors, read by ndr (`CProcessCh5_hfs`), one record per read: `[tag][sub][len16 LE][data][ms16
     LE]`. Tag 0 is a list: sub is the item count, len the bytes of all items, each framed the same way. Tags: 1
     gyro (u32 sum of 10-bit samples, u16 count, zero 512), 2 wheel ticks (sub = wheel bits, u16 per wheel), 3
@@ -418,9 +491,29 @@ real hardware and is the reference for what each step should print.
   - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
     grant. A test client goes on a CD image: `-drive if=ide,bus=0,unit=0,media=cdrom,file=x.iso` mounts at
     `/fs/cd0`.
-- FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
-  clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
-  `-chardev ...,id=serfpga1` (to 3) connects them.
+- FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11; `mmi3g_fpga_uart.c`): QEMU 16550s with registers 4
+  bytes apart and a 66 MHz clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1
+  as on the car). `-chardev ...,id=serfpga1` (to 3) connects them. +0x08 is not the 16550 IIR for
+  devc-ser8250hb: its ISR reads it 16-bit as an interrupt status, bits 0x11 receive (it then reads RBR while
+  LSR.DR) and 0x28 transmit (it refills the FIFO), and writes it back to acknowledge (write 1 to clear); byte
+  accesses stay IIR/FCR. The driver enables IER 0x19 and never IER.THRI: transmit-done is status bit 3, latched
+  when the transmitter empties after a THR write and gated by IER bit 3. A 16550 IIR of 0x04 there makes the
+  driver acknowledge without reading RBR, and the level interrupt storms. The 16-bit LSR's upper byte holds
+  capabilities (bits 14-15 set: 32-bit access, bit 12: FIFO counter), the 16-bit MSR with DLAB the FIFO sizes
+  (RX `1 << bits 8-11`, TX `1 << bits 12-15`), and in counter mode the 16-bit LSR and MCR with DLAB the RX and TX
+  counts. The car reports counter mode on all three (serfpga1 32-bit, 512/512, serfpga2/3 32/32); the model reads
+  0 there and the driver uses the 16550 way.
+- Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
+  (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
+  key 0x0001 or `/HBpersistence/bdaddr.txt`), a warm reset answered only by a Command Status with opcode 0, then
+  1843200 baud. The NAD (Siemens AC75 on `/dev/sysregs/NadEnable`) is absent on the car as well: NetAccessService
+  logs `NAD Status still ON after 2 resets ... NOT AVAILABLE` on both. `emu/btphone.py` plays the module and one
+  phone: `-s SOCK` connects to `-chardev socket,id=serfpga1,path=SOCK,server=on,wait=off`, `-c CTL` takes
+  commands (`btphone.py -c CTL state|visible on|pair|connect|disconnect|ring NUMBER [NAME]|dial NUMBER|answer|
+  hangup|signal N|battery N|operator NAME|roam on`), `-v` logs every packet. The phone has SDP (HFP AG 1.5,
+  PBAP PSE), RFCOMM, the HFP AT set PSS uses (BRSF, CIND, CMER, CLCC, CPBS/CPBR, COPS, CSQ, CBC, ...), and
+  PBAP over OBEX for the phonebook and call lists. PSSBSSProcess opens the module only when MMI3GApplication
+  calls `BSS_GAP_Open` (see Open work), so none of the phone side has run against the guest yet.
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
@@ -482,6 +575,9 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   handler: it runs `ocbp @spc` and `@spc+4` to load the TLB, sets SR.RB and then reads the instructions, where a
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
+- Page-crossing loads (SH4A `movua.l`) wrap at 32 bits. sh4 declared `cpu_pointer_wrap_notreached`, so a
+  `movua.l` across a page boundary aborted QEMU (`cpu_pointer_wrap_notreached: code should not be reached`) about
+  60 s into a boot when a CD image held a larger binary.
 - `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
 - ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays). QEMU kept
   the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
@@ -556,6 +652,13 @@ with `target remote`). Every process loads at 0x08040000, but only MMI3GApplicat
 0x08400000. A gdb Python `Breakpoint` whose `stop()` logs registers and returns False traces without
 stopping and survives reads that fault in other address spaces.
 
+The flash is `snapshot=on` in a test run and the overlay survives the monitor's `system_reset`, so a guest-side
+change for diagnosis (`mount -u`, `cp`, `mount -ur`) applies to the next boot without touching `flash.bin`.
+PSSBSSProcess traces its GCF traffic with `pss_mon.cfg` (MonitoringEnable 1, `/tmp/psslog_NN.log`) copied over
+`/mnt/efs-extended/sss/general/pss.cfg`; the IFS unlinks the binary once it has started, so it cannot be rerun
+by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI logs a category to slog when
+`lsd.sh`'s `-DSLOG` lists it (`App.Phone.Main=6`, `App.Bluetooth.Main=6`, `App.Bluetooth.DSI=6`).
+
 ## Open work
 
 - Of the 55 processes the car's slog starts, all but 8 start in a 60 s boot, at the car's times. GPIOSet,
@@ -567,11 +670,7 @@ stopping and survives reads that fault in other address spaces.
   advances (204 s at 470 s of host time), but sloginfo and pidin print nothing, so the late processes and the
   full slog cannot be checked over the console. The same happens without the tuner node. Boots with an MP3 CD
   and an SD card in still answered sloginfo at 120-140 s.
-- Around 200 s of guest time the HMI shows the "Parking system" screen ("Look! Safe to move?") without reverse
-  gear. The cause is not known; the gateway's D8 values (0x41B-0x443, all ones) are guesses.
-- AMFMTuner never reports ready because the ATWaveband, ATStationInfo and 0xF1D statuses are dropped in the HB
-  function layer (see the tuner entry). The HMI then shows Radio MW with an empty list. ATRegionCodeInfo is
-  answered as missing.
+- The CAR menu opens with no entries (title "Car" only), and pushing or turning the knob changes nothing.
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
@@ -580,14 +679,15 @@ stopping and survives reads that fault in other address spaces.
   settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
   modelled.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
-  the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
+  the audio TDM links to the INIC and DM642 and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter
+  and 32-bit access the car reports.
 - The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
   inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
   the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is
   changed after SPHMedia started. MMI3GApplication's medialist (`CPMedialist`, loader state and pickup information
   from `/srv/hbdrv0`, the MME's mediastores) logs only to its trace. libmldr reads the drive's temperature and its
-  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick (the HMI
-  never asked the MME to sync one in these boots).
+  type from REQUEST SENSE bytes 18 and 19, which QEMU does not return. The same holds for a USB stick and the iPod (the MME
+  has the iPod's store and MMI3GApplication the AMI cable code; Source does not change when the code switches to AUX).
 - The DM642's codec, clock and ring model has not seen a stream yet (no playback reached io-media); MP3 is timed
   from its frame headers but not decoded, and only PCM reaches `mmi3g_dm642_set_pcm_sink`. Audio CDs need CD-DA in
   QEMU's ATAPI (an audio TOC and READ CD of audio sectors), which it lacks.
@@ -598,8 +698,17 @@ stopping and survives reads that fault in other address spaces.
   loads it back. `change ide0-cd0 <iso>` on the monitor inserts a disc.
 - An SD card swapped on the monitor (`eject -f sd0`, `change sd0 ...`) is seen (MediaLauncher REM_SDC/ADD_SDC),
   but the console shell stops answering afterwards; a CD swap alone does not do that.
+- About 100-150 s into a boot devb-eide sends the HDD EXECUTE DEVICE DIAGNOSTIC (0x90) and polls its completion;
+  the INTRQ edge stays latched in +0x0c, no thread acknowledges it, and interrupt 12 storms (both channel threads
+  loop in MsgReceivePulse/InterruptUnmask) until the guest stops answering. Clearing the latch when INTRQ falls
+  without a held FIFO avoids it; what the XSYS core does there is unknown.
 - Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
   boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
-  lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
-  controller.
+  lighting, fog, texgen, PVIDEO for video).
+- Bluetooth: MMI3GApplication never calls `BSS_GAP_Open` (the car does 0.3 s after its `Bluetooth` client's
+  `Alive_SetEvent`), so the module stays closed and the Telephone screen shows "Please wait...". Its
+  CBluetoothPresCtrl starts `mTimerBluetoothState` (10 s) on the first TelPower update and, with no
+  `SG_ATTR_BLUETOOTH_STATUS` from CGBluetoothDevCtrl by then, sets BT_NOT_FUNCTIONAL: Java's
+  `BluetoothDefaultListener#updateBTState` gets state 2 at 33 s, before PSSBSSProcess (35 s) is up. What gives the
+  device control its status on the car is open; PSS's own trace up to that point matches the car's.
