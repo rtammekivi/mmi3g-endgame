@@ -2608,6 +2608,17 @@ split src/MMI3GApplication/car/carTasks.cc
 split src/MMI3GApplication/car/carInitTask.cc
 split src/MMI3GApplication/car/lightLogSetters.cc
 split src/MMI3GApplication/car/carLinkReset.cc
+split src/MMI3GApplication/car/CCarHandlerBase.cc
+split src/MMI3GApplication/car/CCarComfortBAPHandler_ctor.cc
+split src/MMI3GApplication/car/CCarComfortCDEFHandler_ctor.cc
+split src/MMI3GApplication/car/CCarComfortPresCtrl_ctor.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_ctor.cc
+split src/MMI3GApplication/car/CCarClimateCDEFHandler_ctor.cc
+split src/MMI3GApplication/car/CCarKombiPresCtrl_ctor.cc
+split src/MMI3GApplication/car/CCarDriverAssistancePresCtrl_ctor.cc
+split src/MMI3GApplication/car/comfortRequestFanOut.cc
+split src/MMI3GApplication/car/kombiRequestFanOut.cc
+split src/MMI3GApplication/car/flagBits.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc

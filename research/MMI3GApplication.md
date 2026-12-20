@@ -2429,10 +2429,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
 - Parked: `08865300` (kombi trace dump, trace `d_09cfe8a4`): ours loads `d.a1` before the stack arguments are stored,
   the firmware after them. Locals, an `unsigned`/`long` field and a pointer to the record don't move it.
-- Parked: `08849808` (set bit `bit` in the 7-byte flag array at `+38`, cleared by `0884b770`): the firmware keeps
-  `this` in r4 and the byte index in r2, ours copies `this` to r2 and puts the index in r4. Tried `/ 8` and `>> 3`,
-  `unsigned`/`int`/`unsigned char` index, a pointer or reference to the byte, the mask in a local, a member function
-  and an inline `Bits::set`.
 - Parked: `0887b294` (`p = this->m_144; return p->m_144 == 2 && p->m_120`): the firmware reads both fields off one
   base (`add #124`, `@(20)`, `add #-4`, `@r1`), ours from separate bases; a nested record at `+120` doesn't change it.
 - Parked: `0884423c` (`CHBTrace`, then `if (!done) m_88 = 1`): the firmware copies `this` to r2 before `add #64`,
@@ -2663,6 +2659,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `propByte` call into r0 with no `extu.b` on the `||`; ours `this` r11, `obj` r13, 1 rematerialised, the `propByte`
   address CSE'd into r1. An `on = !v` local, an asm-pinned 1, `|`/`+` for the `||` and a second `propByte` declaration
   give the same or worse.
+
+- Skipped: `0884dbd0` (`switch (msg->m20)` 1..11 onto the target's vtable slots 31, 32 and 33 with 0/1): the
+  function starts at `0884dbcc` (`mov.l @(20,r5),r2; mov #11,r1`), which the layout counts as the pool of `0884dbb0`,
+  so `FUN_0884dbd0` begins mid-function and can't be emitted from C until the bodies boundary moves.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 
