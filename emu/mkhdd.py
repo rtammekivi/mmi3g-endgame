@@ -71,14 +71,14 @@ def format_partitions(qemu, ifs, flash, path):
     out = [b""]
     try:
         wait(proc, out, b"# ", 300)
-        script = ["waitfor /dev/hd0t187.2 60"]
+        script = ["waitfor /mnt/efs-persist 60", "mount -u /mnt/efs-persist", "waitfor /dev/hd0t187.2 60"]
         script += [f"mkqnx6fs -q /dev/{d}" for d in DEVICES]
-        script += ["waitfor /mnt/efs-persist 60", "mount -u /mnt/efs-persist", "/usr/bin/adb_prep.sh",
-                   "mount -ur /mnt/efs-persist"]
+        script += ["/usr/bin/adb_prep.sh", "waitfor /mnt/efs-persist/oadb_simuCS.dbf 300", "sleep 5",
+                   "slay -f PSSBSSProcess", "sleep 5", "mount -ur /mnt/efs-persist"]
         script += ["echo mkhdd-done"]
         proc.stdin.write(("\n".join(script) + "\n").encode())
         proc.stdin.flush()
-        wait(proc, out, b"\nmkhdd-done", 600)
+        wait(proc, out, b"\nmkhdd-done", 1200)
     finally:
         proc.kill()
         proc.wait()

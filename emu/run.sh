@@ -7,7 +7,8 @@ flash=out/emu/flash.bin
 if [ ! -f "$flash" ]; then
   mkdir -p out/emu
   rm -f out/emu/hdd.img
-  nix develop -c python3 emu/mkflash.py fw/metainfo2.txt fw/MU9308 "$flash" efs-persist=fw/efs-persist.efs
+  nix develop -c python3 emu/mkflash.py fw/metainfo2.txt fw/MU9308 "$flash" efs-persist=fw/efs-persist.efs \
+    efs-extended/sss/general=fw/sss/general
 fi
 hdd=out/emu/hdd.img
 qemu=$(nix build --no-link --print-out-paths .#qemu-mmi3g)/bin/qemu-system-sh4
