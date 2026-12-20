@@ -372,11 +372,11 @@ real hardware and is the reference for what each step should print.
     about 46 s (the car: 18 s) and then Get and subscribe the functions their CDEF handlers parse. Kombi 0xD9:
     0x450-0x454 RDK (0x452/0x453 pressures, 0x454 temperatures per wheel), 0x491 wipers, 0x500-0x502 central
     locking (0x500 `[4 doors][auto lock][x]`), 0x510-0x531 instrument cluster and SIA, 0x550-0x554 seats,
-    0x460-0x471 lights, 0x440-0x442 suspension, 0x405-0x431 climate; 0xD8 0x405-0x445 driver assistance. Lengths
-    measured on the decoders (plain unless noted): 0xD9 0x405 9, 0x406 4, 0x407 13, 0x408 5, 0x409 8, 0x410 4,
+    0x460-0x471 lights, 0x440-0x442 suspension, 0x405-0x431 climate; 0xD8 0x405-0x445 the BAP functions. Lengths
+    measured on the decoders (plain unless noted): 0xD9 0x405 9, 0x406 4, 0x407 13, 0x408 7, 0x409 8, 0x410 4,
     0x412 6, 0x414-0x416 8, 0x420-0x422 4, 0x430 2, 0x431 11, 0x441 14, 0x442 7, 0x451 17, 0x452-0x454 5, 0x462 6,
     0x470 4, 0x471 8, 0x491 3, 0x500 6, 0x501 11, 0x502 2, 0x550 6, 0x551 2, 0x552 5, 0x553 5, 0x554 7; 0xD8 0x409
-    35, 0x40D 17, 0x411 43, 0x417 22, 0x419 13, 0x41F 16, 0x421 25, 0x428 31, 0x435 22, 0x437 15, 0x439 13, 0x440
+    35, 0x40D 17, 0x411 43, 0x417 22, 0x419 15, 0x41F 16, 0x421 25, 0x428 31, 0x435 22, 0x437 15, 0x439 13, 0x440
     26, 0x445 14, 0x405 78 and 0x433 56 (records). 0xD9 0x411, 0x440, 0x450, 0x460 and 0x461 are single values
     (decoder 0x8c5ba30): 0x440 VierCLProfil (air suspension profile), 0x450 IstZuSollReifenDruck (1 educate, 0 and
     2 acknowledge a pressure save; the model sends 3, no action), 0x460 InnenLichtConfig (number of interior light
@@ -384,6 +384,25 @@ real hardware and is the reference for what each step should print.
     InnenLichtProfil (active profile). 0xD8 0x433 is Charisma (drive select: OP state, drive concept, steering,
     suspension, quattro sport settings, profiles, ambience light, seat and sound states). The HMI sets a plain function with its leading fields only (0x500 Set 4 bytes, 0x501 5):
     the ring merges a Set shorter than the value into its prefix and answers the whole value.
+  - BAP next to CDEF: for climate and parking MMI3GApplication runs a BAP handler on 0xD8 beside the CDEF one on
+    0xD9, and whichever gets its status drives the DSI. 0xD8 0x405 is the BAP ACMaster record
+    (`CCarClimateBAPHandler::processStatusACMaster` 0x884cd2c, `[00 00]` and 68 one-byte positions: air circulation
+    10 (0 off, 2 on), econ 11, solar 12, middle exhaustion 13 (+6), indirect ventilation 25, temperature left 27 and
+    right 37 ((byte - 55) / 5), state 50); with it answered the AC screen sets through it, Set 0xD8 0x406
+    `[04 00 value]`, and the CDEF KlimaSetup is not used. 0xD8 0x41B is the BAP parking capability record
+    (`handleBapParkingSystemCapabilities` 0x886fdfc); it writes the same capability block of the parking SPH
+    (sink + 108) as the CDEF `processStatusEinParkHilfeConfig` (0x886d7b8), but sends its DSI notification only when
+    its own static copy changes, so a zero 0x41B can leave zeros in the block after the CDEF handler filled in
+    OptischeAnzeige. Whether "Parking system" then shows depends on timing: it was there in boots with gdb attached
+    or with 0xD8 0x405/0x433 answered with a wrong length (re-subscribed every 2 s), and missing in the plain ones,
+    because Java's `ParkingProcessor` hides the entry when all five capabilities are 0. A car with CDEF climate and
+    parking has no BAP ACMaster, parking or drive select, so the model answers none of 0xD8 0x405, 0x41B and 0x433
+    (their Notification gets no Status): the menu lists Parking system in every boot and the AC Set goes to Kombi
+    0x408. 0xD8 0x417 is the BAP interior light record (`[00 00]`, stream, positions 1-14) and 0x419 the exterior
+    light record (`processStatusExteriorLight` 0x8869ad4: `[00 00]`, stream, positions 1-8, 15 bytes; with 13 the
+    decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its five availabilities come from stream bits
+    24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first; 2 when set and the state lookup on field 1
+    passes, else 0).
   - SIA: the Kombi CDEF handler takes 0x530 SIADaten `[status distance][unit][distance/100 u16][status time][days
     u16]` (status 1 no data, 2 due in, 3 overdue; both 1 is "no information available") and reports non-extended SIA
     capabilities (oil distance and time available). 0xD8 0x42C is the extended SIA record (`processStatusSIA`
@@ -405,7 +424,11 @@ real hardware and is the reference for what each step should print.
     fields are read as BD +0x1a8, hours, minutes, day +0x208, month +0x220, year (+ a base byte) +0x238 and status
     +0x250, 8 bytes; byte 5 (month) rejects 0 and byte 6 (year offset) accepts 0 and 1 but not 9 or 10. The model
     sends 07:30 on 1 January, timer off. The AC screen lists Auto recirculation, Synchronisation and Solar
-    operation from these capabilities; the SH4 Gets 0x408 KlimaSetup every 2 s for a while after the services start.
+    operation from these capabilities. 0x408 KlimaSetup is 7 one-byte fields (record 3 of the CDEF climate model,
+    elements +0x1a8 to +0x22c); field 1 is auto recirculation (0 off, 2 on). The CDEF setters (`CCarClimateCDEFHandler`
+    vtable 0x96676bc slots 17-22) write one field and send the whole function: choosing "on" in the Auto
+    recirculation dropdown sends Set 0xD9 0x408 `00 02 00 00 00 00 00`, the ring answers the Status and the screen
+    shows "on". With 5 bytes the decoder failed on field 5 and the SH4 re-subscribed 0x408 every 2 s.
   - AM/FM tuner (`mmi3g_tuner.c`): FBlock 0x40 inst 1 on node `tuner` (0x0103), hooked into the ring through
     `mmi3g_most_ring_attach`. The car's slog shows "AMFMTuner (1) connected" and "ready" at 12 s and nothing for
     DAB, SDARS or TIM, so the car has no DAB tuner. TMC comes over the same FBlock (TMCStatus 0xC16). The FBlock
@@ -827,12 +850,10 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   srv-hddmgr's EXECUTE DEVICE DIAGNOSTIC (Timing). With the latch fix the console `pidin` loop ran past 123 s and
   the HMI switched between CAR and Radio at 60, 108, 156, 234 and 312 s of guest time; the same boot with the fix
   taken out froze on CAR from 66 s, the clock included.
-- CAR menu: AC has its soft key and screen, but in its setting dropdown (off/on) `ioc-key.py turn:1` and
-  `turn:-1` do not move the cursor, so no AC Set has gone out yet;
-  air distribution (0x407), the aux heater (0x412, timers) and seat heating values are zeros. 0xD8 0x405 (78-byte
-  record) is still zeros; its consumer was not identified (the BAP climate ACMaster record has a similar size).
-  Parking system was missing from the CAR menu in the later boots of this round (the EinParkHilfe functions were
-  unchanged; not yet explained).
+- CAR menu: exterior lighting is coded but not listed. Its entry comes only from the BAP exterior light record
+  0xD8 0x419; a 15-byte record with stream bits 24-28 set (byte 5 = 0x1f) was accepted but did not bring the
+  entry, so the state lookup on field 1 (0x8869880) or the Java side still needs reading. Air distribution
+  (0x407), the aux heater (0x412, timers) and seat heating values are zeros.
 - vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
   receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
   per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
