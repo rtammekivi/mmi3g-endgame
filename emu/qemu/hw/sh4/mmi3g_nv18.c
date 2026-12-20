@@ -44,6 +44,9 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GNV18, MMI3G_NV18)
 #define PMC_INTR_EN_0 0x000140
 #define PMC_INTR_PGRAPH (1u << 12)
 #define PMC_INTR_PCRTC(h) (1u << (24 + (h)))
+#define PMC_INTR_PMEDIA (1u << 4)
+#define PME_BASE 0x200000
+#define PME_END 0x201000
 #define PCRTC_INTR(h) (0x600100 + (h) * 0x2000)
 #define PCRTC_INTR_EN(h) (0x600140 + (h) * 0x2000)
 #define PCRTC_RASTER(h) (0x600808 + (h) * 0x2000)
@@ -102,12 +105,17 @@ struct MMI3GNV18 {
     QEMUTimer *vblank;
     NV18Gr *gr;
     NV18Disp *disp;
+    NV18Video *video;
     MMI3GNV18I2C *i2c;
 };
 
 static uint32_t pmc_intr(MMI3GNV18 *s)
 {
     uint32_t v = s->pgraph_intr ? PMC_INTR_PGRAPH : 0;
+
+    if (nv18_video_pending(s->video)) {
+        v |= PMC_INTR_PMEDIA;
+    }
 
     for (int h = 0; h < 2; h++) {
         if (s->crtc_intr[h]) {
@@ -119,7 +127,8 @@ static uint32_t pmc_intr(MMI3GNV18 *s)
 
 static void nv18_update_irq(MMI3GNV18 *s)
 {
-    bool pending = s->pgraph_intr & ldl_le_p(s->store + PGRAPH_INTR_EN);
+    bool pending = (s->pgraph_intr & ldl_le_p(s->store + PGRAPH_INTR_EN)) ||
+                   nv18_video_pending(s->video);
 
     for (int h = 0; h < 2; h++) {
         pending |= s->crtc_intr[h] & ldl_le_p(s->store + PCRTC_INTR_EN(h));
@@ -281,6 +290,16 @@ bool nv18_dma_rw(MMI3GNV18 *s, uint32_t inst, uint32_t off, void *buf,
 uint32_t nv18_reg(MMI3GNV18 *s, hwaddr addr)
 {
     return ldl_le_p(s->store + addr);
+}
+
+void nv18_set_reg(MMI3GNV18 *s, hwaddr addr, uint32_t val)
+{
+    stl_le_p(s->store + addr, val);
+}
+
+void nv18_irq_update(MMI3GNV18 *s)
+{
+    nv18_update_irq(s);
 }
 
 uint8_t nv18_crtc(MMI3GNV18 *s, unsigned head, uint8_t index)
@@ -449,7 +468,12 @@ static uint64_t nv18_read(void *opaque, hwaddr addr, unsigned size)
     bool data;
     int bank = size == 1 ? vga_port(addr, &data) : -1;
     uint8_t b;
+    uint32_t w;
 
+    if (addr >= PME_BASE && addr < PME_END &&
+        nv18_video_read(s->video, addr, &w)) {
+        return w;
+    }
     if (bank >= 2 && data &&
         mmi3g_nv18_i2c_read(s->i2c, s->vga_index[bank], &b)) {
         return b;
@@ -525,6 +549,10 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
 
     qemu_log_mask(LOG_UNIMP, "nv18: write 0x%06" HWADDR_PRIx "/%u = 0x%"
                   PRIx64 "\n", addr, size, val);
+    if (addr >= PME_BASE && addr < PME_END &&
+        nv18_video_write(s->video, addr, val)) {
+        return;
+    }
     if (addr == PGRAPH_INTR) {
         s->pgraph_intr &= ~val;
         nv18_update_irq(s);
@@ -585,8 +613,8 @@ static void nv18_realize(PCIDevice *d, Error **errp)
     pci_set_byte(d->config + PCI_MAX_LAT, 1);
     s->store = g_malloc0(REGS_SIZE);
     s->i2c = mmi3g_nv18_i2c_init(DEVICE(d));
-    i2c_slave_create_simple(mmi3g_nv18_i2c_bus(s->i2c, 2), TYPE_ADV7180,
-                            0x20);
+    s->video = nv18_video_new(s, DEVICE(i2c_slave_create_simple(
+        mmi3g_nv18_i2c_bus(s->i2c, 2), TYPE_ADV7180, 0x20)));
     s->vblank = timer_new_ns(QEMU_CLOCK_VIRTUAL, nv18_vblank, s);
     timer_mod(s->vblank, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + FRAME_NS);
     memory_region_init_io(&s->regs, OBJECT(s), &nv18_ops, s, "nv18-regs",

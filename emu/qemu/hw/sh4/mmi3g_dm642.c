@@ -60,6 +60,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GDM642, MMI3G_DM642)
 #define CMD_WATCH_STOP 0x00fd
 #define CMD_MIXER_OPEN 0x0800
 #define CMD_MIXER_INFO 0x0802
+#define CMD_MIXER_ROUTE 0x0814
+#define MIXER_ROUTES 5
 #define CMD_WATCH_START 0x1700
 #define DSP_API_REV 1005
 
@@ -227,6 +229,35 @@ static uint8_t *media_mem(void *opaque, uint32_t addr, unsigned size)
     return dsp_mem(opaque, addr, size);
 }
 
+static DM642RouteHook route_hook;
+static void *route_opaque;
+
+void mmi3g_dm642_set_route_hook(DM642RouteHook hook, void *opaque)
+{
+    route_hook = hook;
+    route_opaque = opaque;
+}
+
+static void dm642_routes(MMI3GDM642 *s)
+{
+    uint32_t r[MIXER_ROUTES][3];
+
+    for (unsigned i = 0; i < MIXER_ROUTES; i++) {
+        for (unsigned k = 0; k < 3; k++) {
+            r[i][k] = dsp_rd(s, MIXER_BLOCK + (i * 3 + k) * 4);
+        }
+    }
+    qemu_log_mask(LOG_UNIMP, "dm642: %" PRId64 " routes",
+                  qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+    for (unsigned i = 0; i < MIXER_ROUTES; i++) {
+        qemu_log_mask(LOG_UNIMP, " %u:%u:%x", r[i][0], r[i][1], r[i][2]);
+    }
+    qemu_log_mask(LOG_UNIMP, "\n");
+    if (route_hook) {
+        route_hook(route_opaque, r, MIXER_ROUTES);
+    }
+}
+
 static bool dm642_command(MMI3GDM642 *s, unsigned prio, uint8_t *m)
 {
     uint16_t id = lduw_le_p(m);
@@ -259,6 +290,9 @@ static bool dm642_command(MMI3GDM642 *s, unsigned prio, uint8_t *m)
     case CMD_MIXER_INFO:
         stl_le_p(m + MSG_DATA, MIXER_BLOCK);
         stw_le_p(m + MSG_DATA + 4, MIXER_SIZE);
+        break;
+    case CMD_MIXER_ROUTE:
+        dm642_routes(s);
         break;
     }
     return dm642_reply(s, m);
