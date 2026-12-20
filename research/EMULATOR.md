@@ -3,7 +3,9 @@
 `emu/` is a QEMU machine for the 3G High (`-M mmi3g`): the SH7785 with its on-chip devices, and in time the board's
 chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh [ifs]` boots the
 built card (`out/build/fw/card`, `FW=` another firmware directory; the stock `fw/` when no card is built) with the
-console on SCIF1 at stdio; Ctrl-A x quits. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
+console on SCIF1 at stdio; Ctrl-A x quits. Without an `ifs` argument (or with `''`) the board boots what the flash
+holds, as the IPL does: each reset loads ifs-root from 0x780000, or ifs-emg from 0x1c0000 when ifs-root has no
+valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
 which `emu/mkflash.py` builds from the firmware's partitions on first run and again when the card's efs-system is
 newer, so `make fw` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
 writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
@@ -68,6 +70,26 @@ and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay
 adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
 `aad.log`, the session and the projection on the screen. Untested with a phone so far.
 
+## Installing the card through the SD update
+
+The card goes onto a stock unit the way FLASHING.md does it on the car:
+
+    rm -f out/emu/flash.bin out/emu/flash.secsi
+    emu/mksd.sh
+    FW=fw SD=out/emu/sd-card.img emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+      -monitor unix:/tmp/mon.sock,server,nowait
+
+With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187),
+`sk-se` Update, `turn:-2` and `push` SD 1 ("mmi3g-endgame"), `push` Standard, `push` the device selection
+(MU9307 "S"; DVD, MuINIC, MuIOC and MuGPS N/A), `turn:-12` and `push` Start download, `turn:1` and `push` Start.
+"Please stand by... Process will continue after Reboot": OnOff byte 3 = 3 and SWDL byte 7 = 7, the IOC enters
+its bootloader (IOCBoloMode 1) and resets the MU. The stock firmware then shows "Unable to read Metainfo,
+Errorcode 0" and needs Retry once, as on the car. ifs-root (37 MB) and efs-system (21 MB) flash in about 16 guest
+minutes; the MU then restarts into the card. `cat /etc/version/*` gives ifs-root and efs-system 2001, `pidin -p aad`
+and `pidin -p adblink` show both running from `/mnt/efs-system/bin`, and the flash image holds the card's
+ifs-root byte for byte. That boot stops at "Device not reconnected: MuIOC" (Open work), so the card's own
+unattended steps (summary for 8 s, Continue, restart into the MMI) are not reached yet.
+
 ## The board
 
 - RAM: 512 MB of DDR at 0x40000000; 0x48000000-0x4fffffff also shows at 0x08000000, where the IFS loads. The IPL
@@ -77,7 +99,15 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   top 3 bits instead of going through the PMB the IPL set up.
 - Flash: 128 MB at 0, a CFI AMD-command-set part with 256 KB sectors and a 16-bit command interface, which is how
   devf-generic ends up driving it (16-bit program cycles at 0xaaa/0x554; the car has two interleaved x16
-  chips). As on the car, devf-generic mounts the efs partitions read-only (`-R`) and MMI3GApplication runs
+  chips). The part's Secured Silicon sector (AA/55/88 enters, AA/55/90/00 leaves) holds a 128-byte key
+  MMI3GApplication's SWDL compares with its own copy (`CASWDLAccessSecSi`, "OTP content failed the sanity check",
+  error 148 after the update's reboot); `emu/mkflash.py` writes it beside the flash as `<flash>.secsi`, taken from
+  the IFS after the "SecSi: overpoll error locking secsi" string, and run.sh passes it as
+  `-global cfi.pflash02.secsi=`. Before each sector erase devf-generic enters the PPB command set (AA/55/C0), reads
+  the sector's protection bit (DQ0, 1 = unprotected) and leaves with 90/00; the model answers 1. Without it the
+  read returned flash data, and a sector whose first byte was even failed with `DCMD_F3S_ERASE failed`. The model
+  writes changed 512-byte blocks back to the image 10 ms after a write (and on reset and when QEMU stops), not
+  per programmed word: per-word writes left the update programming at about 8 KB/s. As on the car, devf-generic mounts the efs partitions read-only (`-R`) and MMI3GApplication runs
   `mount_efs_rw.sh` (`mount -u`) only on its production path (`/HBpersistence/SWDL/checkFfsWriteableAlways.txt`
   present and `checkEfs.txt` not writable). In normal operation the flash stays read-only, and production has
   already left `EarlyPersistencyFiles` and `NormalPersistencyFiles` there, which MMI3GApplication's
@@ -363,7 +393,9 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     6 diag, 8 SWDL request, 9 display key), 2 terminal (1 S off, 2 S on, 3 15 off, 4 15 on), 3 MOST light (0 off,
     1 on, 2 critical unlock), 4 shutdown request, 5 MOST shutdown state, 0xc special mode (0 normal), 0xd/0xe
     hardware sample/variant, 0xf voltage (0 normal), 0x11 IOC index, 0x12 final shutdown, 0x13 log event. The model
-    answers every SH4 frame with terminal 15 on and everything else 0 (0x11 = 0x10).
+    answers every SH4 frame with terminal 15 on, the car's hardware sample 0xd1 and variant 7 (`hwSample = 0xd1`,
+    `hwVariant = 0x7` in its log) and everything else 0 (0x11 = 0x10). SH4 byte 3 = 3 (reset request, sent with
+    SWDL byte 7 = 7 once an update is confirmed) makes the IOC reset the MU 500 ms later.
   - 3 and 4: the MOST network layer (NAL); the IOC hosts the INIC. Ch 3 carries events, ch 4 messages as
     `[cnt][n | 0x80 more][len][len bytes][0xfa 0xde]...`; the receiver wants cnt to step by 1. IOC frames on ch 3
     start with a type: 0 an FBlock list (`[0][0][fblock][inst]...` pairs; the SH4 sends the same to register its
@@ -630,7 +662,9 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     2-3 s after SPHPersistence (the car: 1 s).
   - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
-    month, year; 0xD03 hardware sample (u8) and variant (u16); 0xD05 bootloader (u8, u16); 0xD09 MOST/INIC
+    month, year; 0xD03 bootloader (u8, u16); 0xD05 the main unit's hardware index (u8) and variant (u16), the car's
+    0xd1 and 9307 (`+++ HW index: d1 variant: 9307`; the update's device list takes MU9307 from it, and an
+    unanswered or other variant shows "variant conflict" with an empty MainUnit variant); 0xD09 MOST/INIC
     version (20-byte stream); 0xD04 and 0xD0E are reads by a u16 key (`04 00`, `03 2d`...) answered as `[key][string
     <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"); 0xD11 the AMI cable code
     (u16: a 1-byte status is ignored and the registration repeated 6 times). The SH4 registers for 0xD0A-0xD0C
@@ -663,7 +697,10 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     after that backlog.
   - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
-    answers). 6, 7: SWDL.
+    answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff byte 7 = 7 restarts the IOC
+    in its bootloader (OnOff byte 0xc = 6), which speaks KWP2000 on ch 7 (session, read id, download, transfer,
+    exit, CRC routine, reset); presctrl domain 3 answers ids 0x10 and 0x11 (application and bootloader version)
+    and 0x12 (hardware index, MU variant). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
   - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
     which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
     (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob
@@ -773,7 +810,10 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   commands: `-drive if=sd,index=0,format=raw,file=...` is `sdcard1`, `index=1` `sdcard2`, an image of a power-of-two
   size up to 2 GB (SDSC) or a multiple of 512 KB above (SDHC). A slot without a drive reads like the car's empty one
   (`ifcs:3000`). devb-sdc runs `auto=none` and leaves mounting to `/dev/medialauncher`; by hand, `mount -e
-  /dev/sdcard10` makes `/dev/sdcard10t12` and `mount -t dos` mounts it.
+  /dev/sdcard10` makes `/dev/sdcard10t12` and `mount -t dos` mounts it. Cards swap on the monitor (`eject -f
+  sd0`, `change sd0 <img>`): three swaps in a boot gave REM_SDC/ADD_SDC each time, and the shell, `ls /fs/sd0` and
+  devb-sdc-hbfpga still answered minutes later. `emu/mksd.sh [card dir] [img]` packs a directory (default the
+  built card) into a FAT32 image labelled UPDATE (`SD_MB`, default 256) for `SD=`.
 - GPS receiver on SCIF0 (`/dev/ser2`, 57600 baud): a u-blox ANTARIS4 (ATR062x, firmware 5.00) as vdev-flexgps
   expects. dev-sysregs maps GpsReset to FPGA +0x0 bit 3 (1 holds it in reset) and GpsRom to +0x8 bit 3 (1 boots the
   ROM core, 0 the flash core); leaving reset, the model prints the u-blox `$GPTXT` banner (`HW ANTARIS ATR062x`,
@@ -1101,8 +1141,14 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   timer (10 s after the eject) reads `getLoaderStatus: DISC_LOADED`, logs `insert???: DISC_LOADED, Check: 0`
   and does not load it, and Media shows "Unreadable". On the car the drive pulls the disc back; what loader
   status ejecthandler expects there (libmldr's in-slot state from its sense 2/3E path) is open.
-- An SD card swapped on the monitor (`eject -f sd0`, `change sd0 ...`) is seen (MediaLauncher REM_SDC/ADD_SDC),
-  but the console shell stops answering afterwards; a CD swap alone does not do that.
+- SD update, after flashing: the restart into the card shows "Device not reconnected: MuIOC" (Retry repeats it).
+  The SWDL waits for every device (`Waiting for device MuIOC\0\Main\default`); all others log `Checking ... for
+  connection succeeded`, MuIOC never does. IOCBoloMode is 1 (the model's IOC stays in its bootloader from Start
+  until a KWP reset or SWDL byte 7 = 8, and the SH4 still sends 7), yet the SH4 never opens ch 6 or 7
+  (its ch 0 entries keep 0 clients), so the bootloader's KWP ready (0x41) is never sent and `CSWDLIocClient`
+  never registers MuIOC. The ch 9 requests (domain 2 id 3, domain 3 id 4) are the same as in a normal boot. What
+  starts `SwdlIpcIocWorkerThread`, or whether the car's IOC leaves its bootloader when it resets the MU, is
+  open; on the car the restart goes straight to the device summary.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
 - Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty

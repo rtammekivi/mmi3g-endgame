@@ -904,6 +904,10 @@ void syncChime(SChimeOwner *self)
         self->sink->setChime(chimeMode);
 }
 
+struct SParkCfgSub {
+    int w[6];
+};
+
 class SParkAidSink {
 public:
     virtual void v0();
@@ -918,7 +922,9 @@ public:
     virtual void setVolumeRear(unsigned char v);
     virtual void setTone(int v);
 
-    char pad[0x8c - 4];
+    char pad[0x6c - 4];
+    SParkCfgSub cfg;
+    char pad1[0x8c - 0x84];
     int front;
     int rear;
     int volumeFront;
@@ -1543,6 +1549,112 @@ void processStatusRearview(SRvcOwner *self, int pos, int error)
             trace.info(sRearviewData, buf[0], buf[1]);
         } else {
             trace.warning(sRearviewError, pos);
+        }
+    }
+}
+
+struct SParkCfgOwner {
+    int pad[4];
+    SParkAidSink *sink;
+    int enabled;
+    int doorHandle;
+    int lightHandle;
+    int m_32;
+    int received;
+    int pad2[2];
+    int m_48;
+    int m_52;
+    void *peer;
+};
+
+extern const CHBTraceInfo traceParkCfg __asm__("d_09cfed54");
+extern const char sParkCfgCaps[] __asm__("s_09679554");
+extern const char sParkCfgNoRvc[] __asm__("s_09679644");
+extern const char sParkCfgDebug[] __asm__("s_096796b8");
+extern const char sParkCfgMode[] __asm__("s_09679740");
+void notifyParkCfg(SParkAidSink *sink, int id) __asm__("FUN_0915d290");
+int isParkCfgIdle(SParkCfgOwner *self) __asm__("FUN_0886ccb8");
+int restoreParkCfg(SParkCfgOwner *self) __asm__("FUN_0886cd78");
+void processStatusEinParkHilfeConfig(SParkCfgOwner *self, int error) __asm__("FUN_0886d7b8");
+
+void processStatusEinParkHilfeConfig(SParkCfgOwner *self, int error)
+{
+    CHBTrace trace(&traceParkCfg);
+    if (error == 0) {
+        self->received = 1;
+        if (self->sink) {
+            SParkCfgSub &cfg = self->sink->cfg;
+            char *door = (char *)resolveDoor(self->doorHandle);
+            int light = resolveDoorLight(self->lightHandle);
+            unsigned char eeprom = propByte((char *)light + 0x1c0);
+            int setup = propValue(door + 0x1e4);
+            trace.info(sParkCfgCaps, 0x193, eeprom, setup, self->m_52);
+            int other = 0;
+            if (!propValue(door + 0x1e4) && (propValue(door + 0x1a8) || propValue(door + 0x1bc)))
+                other = 1;
+            char *open = door + 0x1e4;
+            int isOpen = propValue(open);
+            trace.info(sDoorLight, 0x19e, isOpen, other);
+            if (propValue(open) == 1 || other) {
+                if (!doorLightSent) {
+                    if (levelBusyState) {
+                        setDoorLightByte(light, propByte((char *)light + 0x1a8));
+                        setDoorLightOpen(light, propValue(open));
+                        commitLevelLight(light, 0);
+                        doorLightSent = 1;
+                        trace.info(sDoorLightSent, 0x1a8, propValue(open));
+                    } else {
+                        trace.info(sParkCfgNoRvc);
+                    }
+                }
+            }
+            if (trace.isEnabled(64)) {
+                int a = propValue(door + 0x1d0);
+                int b = propValue(door + 0x1e4);
+                int c = propValue(door + 0x1a8);
+                int d = propValue(door + 0x1bc);
+                int e = propValue(door + 0x1f8);
+                trace.debug(sParkCfgDebug, a, b, c, d, e);
+            }
+            if (propValue(door + 0x1a8) || propValue(door + 0x1bc))
+                cfg.w[5] = 2;
+            else
+                cfg.w[5] = 0;
+            cfg.w[4] = propValue(door + 0x1d0) ? 2 : 0;
+            cfg.w[2] = propValue(door + 0x1e4) ? 2 : 0;
+            cfg.w[0] = propValue(door + 0x1a8) ? 2 : 0;
+            cfg.w[1] = propValue(door + 0x1bc) ? 2 : 0;
+            if (!isParkViewPending(self->peer))
+                cfg.w[3] = propValue(door + 0x1f8) ? 2 : 0;
+            else
+                cfg.w[3] = 2;
+            if (cfg.w[2] != 2 && self->m_48 == 1)
+                self->m_48 = 0;
+            notifyParkCfg(self->sink, 0xc0000000);
+            if (!isParkCfgIdle(self) && self->m_32) {
+                char *park = (char *)resolveLevelLight(self->doorHandle);
+                int mode = 0;
+                switch (propByte(park + 0x208)) {
+                case 1:
+                    mode = 1;
+                    break;
+                case 2:
+                    mode = 2;
+                    break;
+                case 3:
+                    mode = 3;
+                    break;
+                }
+                if (mode == 3) {
+                    restoreParkCfg(self);
+                    setLevelPreset(resolveLevelLight(self->doorHandle), 2);
+                    commitLevelLight(resolveLevelLight(self->doorHandle), 0);
+                }
+                self->sink->setParkingMode(mode);
+                int tone = propValue(park + 0x220);
+                self->sink->setTone(tone);
+                trace.info(sParkCfgMode, mode);
+            }
         }
     }
 }
