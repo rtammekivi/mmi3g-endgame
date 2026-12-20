@@ -18,6 +18,7 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
 qemu_irq sh7785_irq_pin(SH7785State *s, int n);
 qemu_irq sh7785_irl(SH7785State *s);
 DeviceState *sh7785_pci_init(MemoryRegion *sysmem);
+MemoryRegion *sh7785_wdt_init(void);
 SH7785DMAC *sh7785_dmac_init(MemoryRegion *sysmem, hwaddr base, int first,
                              qemu_irq *irqs);
 

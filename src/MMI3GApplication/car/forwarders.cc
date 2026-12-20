@@ -254,9 +254,16 @@ struct SFanOwner {
 extern const CHBTraceInfo traceFanFlag __asm__("d_09cfd79c");
 extern const char sFanFlag[] __asm__("s_09666850");
 extern const CHBTraceInfo traceFanFive __asm__("d_09cfd73c");
+void fanFour40(SFanOwner *self, int a, int b, int c, int d) __asm__("FUN_08841378");
 void fanFour(SFanOwner *self, int a, int b, int c, int d) __asm__("FUN_088413d8");
 void fanFlag(SFanOwner *self, const int &v) __asm__("FUN_08841500");
 void fanFive(SFanOwner *self, int a, int b, int c, int d, int e) __asm__("FUN_088415c0");
+
+void fanFour40(SFanOwner *self, int a, int b, int c, int d)
+{
+    ((void (*)(SFanSink *, int, int, int, int))self->first->vt[40])(self->first, a, b, c, d);
+    ((void (*)(SFanSink *, int, int, int, int))self->second->vt[40])(self->second, a, b, c, d);
+}
 
 void fanFour(SFanOwner *self, int a, int b, int c, int d)
 {
@@ -2205,5 +2212,26 @@ void SCarSignalOwner::onSignalReceived(const SCarSignalMsg &msg)
             break;
         }
         break;
+    }
+}
+
+extern const CHBTraceInfo traceSideViewRouter __asm__("d_09cfecf4");
+extern const char sSideViewUnknown[] __asm__("s_09678b48");
+void onSideView443(SLightRouter2 *self, int arg, int data) __asm__("FUN_0886c3d8");
+void routeSideView(SLightRouter2 *self, const SChimeMsg &msg, int data) __asm__("FUN_0886c62c");
+
+void routeSideView(SLightRouter2 *self, const SChimeMsg &msg, int data)
+{
+    CHBTrace trace(&traceSideViewRouter);
+    if (self->ready == 1) {
+        const SChimeBody &b = msg.body;
+        switch (msg.body.id) {
+        case 0x443:
+            onSideView443(self, b.arg, data);
+            break;
+        default:
+            trace.warning(sSideViewUnknown, msg.body.id);
+            break;
+        }
     }
 }

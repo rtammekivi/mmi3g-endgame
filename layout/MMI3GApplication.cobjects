@@ -2579,6 +2579,7 @@ split src/MMI3GApplication/car/CCarLightBAPHandler_interiorLight.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_parkingSystem.cc
+split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_popup.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_geschwindigkeitsWarnung.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_bordComputerEinheiten.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_unitMaster.cc
@@ -2617,6 +2618,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarComfortPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_ctor.cc
+split src/MMI3GApplication/car/CCarClimatePresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarKombiPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarDriverAssistancePresCtrl_ctor.cc
 split src/MMI3GApplication/car/comfortRequestFanOut.cc

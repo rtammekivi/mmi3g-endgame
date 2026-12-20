@@ -11,6 +11,9 @@ BIOS = 0x7F00000
 BIOS_SIZE = 0x40000
 ADJ = 0x1000
 BDADDR = "00:1C:D7:3A:00:01"
+SECSI_ANCHOR = b"SecSi: overpoll error locking secsi\0"
+SECSI_KEY = 128
+SECSI_SIZE = 256
 
 
 def bios_crc(data):
@@ -41,6 +44,17 @@ def bios_block(bdaddr):
     return hdr, adj
 
 
+def secsi(ifs):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    from ifs_extract import decompress
+    data = decompress(ifs)
+    pos = data.find(SECSI_ANCHOR)
+    if pos < 0:
+        sys.exit("mkflash: no SecSi key in ifs-root")
+    pos = (pos + len(SECSI_ANCHOR) + 3) & ~3
+    return data[pos:pos + SECSI_KEY] + b"\xff" * (SECSI_SIZE - SECSI_KEY)
+
+
 def empty_efs(name, size, trees):
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, "efs.build"), "w") as f:
@@ -66,6 +80,7 @@ def main():
     cfg = configparser.ConfigParser(interpolation=None, strict=False)
     cfg.read(meta, encoding="latin-1")
     flash = bytearray(b"\xff" * SIZE)
+    otp = None
     for sec in cfg.sections():
         prefix = "MU9308\\ImageLayout\\"
         if not sec.startswith(prefix):
@@ -88,6 +103,8 @@ def main():
             print(f"{name:13} {start:#010x} erased")
             continue
         flash[start:start + len(data)] = data
+        if name == "ifs-root":
+            otp = secsi(data)
         print(f"{name:13} {start:#010x} {src} {len(data)}")
     hdr, adj = bios_block(bdaddr)
     flash[BIOS:BIOS + len(hdr)] = hdr
@@ -95,6 +112,10 @@ def main():
     print(f"{'adjust data':13} {BIOS:#010x} bdaddr {bdaddr}")
     with open(out, "wb") as f:
         f.write(flash)
+    if otp:
+        with open(os.path.splitext(out)[0] + ".secsi", "wb") as f:
+            f.write(otp)
+        print(f"{'secsi':13} {'':10} key {otp[:4].hex()}...")
 
 
 if __name__ == "__main__":

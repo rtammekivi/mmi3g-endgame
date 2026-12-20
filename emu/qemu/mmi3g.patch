@@ -1,3 +1,202 @@
+diff -ru a/hw/block/pflash_cfi02.c b/hw/block/pflash_cfi02.c
+--- a/hw/block/pflash_cfi02.c
++++ b/hw/block/pflash_cfi02.c
+@@ -42,6 +42,7 @@
+ #include "qemu/bitmap.h"
+ #include "qemu/timer.h"
+ #include "system/block-backend.h"
++#include "system/runstate.h"
+ #include "qemu/host-utils.h"
+ #include "qemu/module.h"
+ #include "hw/core/sysbus.h"
+@@ -107,6 +108,11 @@
+     unsigned long *sector_erase_map;
+     char *name;
+     void *storage;
++    char *secsi_file;
++    uint8_t secsi[256];
++    bool secsi_mode;
++    QEMUTimer flush_timer;
++    unsigned long *dirty;
+ };
+ 
+ /*
+@@ -261,7 +267,12 @@
+                                  unsigned int width)
+ {
+     uint8_t *p = (uint8_t *)pfl->storage + offset;
+-    uint64_t ret = pfl->be ? ldn_be_p(p, width) : ldn_le_p(p, width);
++    uint64_t ret;
++
++    if (pfl->secsi_mode && offset + width <= sizeof(pfl->secsi)) {
++        p = pfl->secsi + offset;
++    }
++    ret = pfl->be ? ldn_be_p(p, width) : ldn_le_p(p, width);
+     trace_pflash_data_read(pfl->name, offset, width, ret);
+     return ret;
+ }
+@@ -311,7 +322,7 @@
+     uint64_t ret;
+ 
+     /* Lazy reset to ROMD mode after a certain amount of read accesses */
+-    if (!pfl->rom_mode && pfl->wcycle == 0 &&
++    if (!pfl->rom_mode && !pfl->secsi_mode && pfl->wcycle == 0 &&
+         ++pfl->read_counter > PFLASH_LAZY_ROMD_THRESHOLD) {
+         pflash_mode_read_array(pfl);
+     }
+@@ -376,6 +387,9 @@
+         ret = pfl->status;
+         trace_pflash_read_status(pfl->name, ret);
+         break;
++    case 0xC0:
++        ret = 0x01;
++        break;
+     case 0x98:
+         /* CFI query mode */
+         if (boff < sizeof(pfl->cfi_table)) {
+@@ -390,21 +404,44 @@
+     return ret;
+ }
+ 
++static void pflash_flush(void *opaque)
++{
++    PFlashCFI02 *pfl = opaque;
++    unsigned long n = pfl->chip_len / BDRV_SECTOR_SIZE;
++    unsigned long s = find_first_bit(pfl->dirty, n);
++
++    while (s < n) {
++        unsigned long e = find_next_zero_bit(pfl->dirty, n, s);
++
++        bitmap_clear(pfl->dirty, s, e - s);
++        if (blk_pwrite(pfl->blk, s * BDRV_SECTOR_SIZE,
++                       (e - s) * BDRV_SECTOR_SIZE,
++                       (uint8_t *)pfl->storage + s * BDRV_SECTOR_SIZE,
++                       0) < 0) {
++            error_report("Could not update PFLASH");
++        }
++        s = find_next_bit(pfl->dirty, n, e);
++    }
++}
++
++static void pflash_vm_state(void *opaque, bool running, RunState state)
++{
++    if (!running) {
++        pflash_flush(opaque);
++    }
++}
++
+ /* update flash content on disk */
+ static void pflash_update(PFlashCFI02 *pfl, int offset, int size)
+ {
+-    int offset_end;
+-    int ret;
+     if (pfl->blk) {
+-        offset_end = offset + size;
+-        /* widen to sector boundaries */
+-        offset = QEMU_ALIGN_DOWN(offset, BDRV_SECTOR_SIZE);
+-        offset_end = QEMU_ALIGN_UP(offset_end, BDRV_SECTOR_SIZE);
+-        ret = blk_pwrite(pfl->blk, offset, offset_end - offset,
+-                         pfl->storage + offset, 0);
+-        if (ret < 0) {
+-            /* TODO set error bit in status */
+-            error_report("Could not update PFLASH: %s", strerror(-ret));
++        unsigned long s = offset / BDRV_SECTOR_SIZE;
++        unsigned long e = DIV_ROUND_UP(offset + size, BDRV_SECTOR_SIZE);
++
++        bitmap_set(pfl->dirty, s, e - s);
++        if (!timer_pending(&pfl->flush_timer)) {
++            timer_mod(&pfl->flush_timer,
++                      qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 10);
+         }
+     }
+ }
+@@ -438,6 +475,13 @@
+ 
+     trace_pflash_io_write(pfl->name, offset, width, value, pfl->wcycle);
+     cmd = value;
++    if (pfl->cmd == 0xC0) {
++        if (pfl->wcycle == 4 && cmd == 0x00) {
++            goto reset_flash;
++        }
++        pfl->wcycle = cmd == 0x90 ? 4 : 3;
++        return;
++    }
+     if (pfl->cmd != 0xA0) {
+         /* Reset does nothing during chip erase and sector erase. */
+         if (cmd == 0xF0 && pfl->cmd != 0x10 && pfl->cmd != 0x30) {
+@@ -521,9 +565,15 @@
+         case 0x20:
+             pfl->bypass = 1;
+             goto do_bypass;
+-        case 0x80: /* Erase */
++        case 0x88:
++            pfl->secsi_mode = pfl->secsi_file != NULL;
++            goto reset_flash;
+         case 0x90: /* Autoselect */
++            pfl->secsi_mode = false;
++            /* fall through */
++        case 0x80: /* Erase */
+         case 0xA0: /* Program */
++        case 0xC0:
+             pfl->cmd = cmd;
+             trace_pflash_write_start(pfl->name, cmd);
+             break;
+@@ -826,6 +876,17 @@
+         error_setg(errp, "attribute \"num-blocks\" not specified or zero.");
+         return;
+     }
++    memset(pfl->secsi, 0xff, sizeof(pfl->secsi));
++    if (pfl->secsi_file) {
++        g_autofree char *buf = NULL;
++        gsize len;
++
++        if (!g_file_get_contents(pfl->secsi_file, &buf, &len, NULL)) {
++            error_setg(errp, "cannot read secsi file '%s'", pfl->secsi_file);
++            return;
++        }
++        memcpy(pfl->secsi, buf, MIN(len, sizeof(pfl->secsi)));
++    }
+     if (pfl->name == NULL) {
+         error_setg(errp, "attribute \"name\" not specified.");
+         return;
+@@ -925,6 +986,9 @@
+     }
+ 
+     timer_init_ns(&pfl->timer, QEMU_CLOCK_VIRTUAL, pflash_timer, pfl);
++    timer_init_ms(&pfl->flush_timer, QEMU_CLOCK_REALTIME, pflash_flush, pfl);
++    pfl->dirty = bitmap_new(pfl->chip_len / BDRV_SECTOR_SIZE);
++    qemu_add_vm_change_state_handler(pflash_vm_state, pfl);
+     pfl->status = 0;
+ 
+     pflash_cfi02_fill_cfi_table(pfl, nb_regions);
+@@ -934,6 +998,10 @@
+ {
+     PFlashCFI02 *pfl = PFLASH_CFI02(dev);
+ 
++    pfl->secsi_mode = false;
++    if (pfl->blk) {
++        pflash_flush(pfl);
++    }
+     pflash_reset_state_machine(pfl);
+ }
+ 
+@@ -959,13 +1027,16 @@
+     DEFINE_PROP_UINT16("unlock-addr0", PFlashCFI02, unlock_addr0, 0),
+     DEFINE_PROP_UINT16("unlock-addr1", PFlashCFI02, unlock_addr1, 0),
+     DEFINE_PROP_STRING("name", PFlashCFI02, name),
++    DEFINE_PROP_STRING("secsi", PFlashCFI02, secsi_file),
+ };
+ 
+ static void pflash_cfi02_unrealize(DeviceState *dev)
+ {
+     PFlashCFI02 *pfl = PFLASH_CFI02(dev);
+     timer_del(&pfl->timer);
++    timer_del(&pfl->flush_timer);
+     g_free(pfl->sector_erase_map);
++    g_free(pfl->dirty);
+ }
+ 
+ static void pflash_cfi02_class_init(ObjectClass *klass, const void *data)
 diff -ru a/hw/char/serial.c b/hw/char/serial.c
 --- a/hw/char/serial.c
 +++ b/hw/char/serial.c
@@ -121,7 +320,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
 +sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_nv18_i2c.c', 'mmi3g_adv7180.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
-+                                                 'mmi3g_ioc_vehicle.c',
++                                                 'mmi3g_ioc_vehicle.c', 'mmi3g_ioc_swdl.c',
 +                                                 'mmi3g_aux.c',
 +                                                 'mmi3g_nv18_video.c',
 +                                                 'mmi3g_tuner.c',
@@ -131,7 +330,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 +                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_sbc.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
 +                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
 +                                                 'sh7785_dmac.c', 'mmi3g_audio.c', 'mmi3g_ipod.c', 'mmi3g_fpga_uart.c', 'mmi3g_dv04.c', 'mmi3g_mp3.c',
-+                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
++                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c', 'sh7785_wdt.c'))
  
  hw_arch += {'sh4': sh4_ss}
 diff -ru a/include/hw/char/serial.h b/include/hw/char/serial.h

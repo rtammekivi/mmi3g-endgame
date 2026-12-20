@@ -4,8 +4,10 @@ cd "$(dirname "$0")/.."
 fwdir=${FW:-out/build/fw/card}
 [ -f "$fwdir/metainfo2.txt" ] || fwdir=fw
 ifs=${1:-$fwdir/MU9308/ifs-root/41/default/ifs-root.ifs}
+boot=(${1:+-kernel "$1"})
 if [ "$fwdir" = fw ]; then flash=out/emu/flash.bin; else flash=out/emu/flash-card.bin; fi
-if [ ! -f "$flash" ] || [ "$fwdir/MU9308/efs-system/41/default/efs-system.efs" -nt "$flash" ]; then
+secsi=${flash%.bin}.secsi
+if [ ! -f "$flash" ] || [ ! -f "$secsi" ] || [ "$fwdir/MU9308/efs-system/41/default/efs-system.efs" -nt "$flash" ]; then
   mkdir -p out/emu
   [ -f "$flash" ] || rm -f out/emu/hdd.img
   nix develop -c python3 emu/mkflash.py "$fwdir/metainfo2.txt" "$fwdir/MU9308" "$flash" \
@@ -26,6 +28,7 @@ if [ -n "${PHONE:-}" ]; then
   [ -n "$port" ] || { echo "PHONE=$PHONE: no such USB device" >&2; exit 1; }
   phone=(-device "usb-host,id=phone,bus=usb-bus.0,hostbus=${port%%-*},hostport=${port#*-}")
 fi
-exec "$qemu" -M mmi3g -kernel "$ifs" -drive if=pflash,format=raw,file="$flash" \
+exec "$qemu" -M mmi3g "${boot[@]}" -drive if=pflash,format=raw,file="$flash" -global cfi.pflash02.secsi="$secsi" \
   -drive if=ide,bus=0,unit=0,media=cdrom -drive if=ide,bus=1,unit=1,format=raw,file="$hdd" \
+  ${SD:+-drive if=sd,index=0,format=raw,file="$SD"} \
   -display none -serial null -serial mon:stdio ${icount:+-icount "$icount"} "${phone[@]}" "${@:2}"

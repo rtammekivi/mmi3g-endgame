@@ -76,6 +76,18 @@ bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
                               const uint8_t *p, unsigned len, uint8_t *r,
                               unsigned *n);
 
+typedef struct MMI3GIOCSwdl MMI3GIOCSwdl;
+
+MMI3GIOCSwdl *mmi3g_ioc_swdl_new(MMI3GIOC *ioc);
+void mmi3g_ioc_swdl_reset(MMI3GIOCSwdl *s);
+void mmi3g_ioc_swdl_open(MMI3GIOCSwdl *s, uint8_t ch, uint8_t clients);
+void mmi3g_ioc_swdl_rx(MMI3GIOCSwdl *s, uint8_t ch, const uint8_t *p,
+                       unsigned n);
+void mmi3g_ioc_swdl_onoff(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n,
+                          uint8_t *st);
+bool mmi3g_ioc_swdl_presctrl(MMI3GIOCSwdl *s, const uint8_t *p, uint8_t *r);
+void mmi3g_ioc_swdl_control(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n);
+
 typedef struct MMI3GPciDma MMI3GPciDma;
 
 MMI3GPciDma *mmi3g_pcidma_init(Object *owner, MemoryRegion *bar, hwaddr base,

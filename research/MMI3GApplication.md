@@ -2447,9 +2447,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   base (`add #124`, `@(20)`, `add #-4`, `@r1`), ours from separate bases; a nested record at `+120` doesn't change it.
 - Parked: `0884423c` (`CHBTrace`, then `if (!done) m_88 = 1`): the firmware copies `this` to r2 before `add #64`,
   ours adds to r9 in place. `== 0`, a local copy, a pointer to the field and a nested record at `+64` don't change it.
-- Parked: `0886f0b8` (`g = propByte(model + 0x3b8)`, true for mode 2/3 with `g == 1` or mode 1 with `g != 1`): the
-  firmware evaluates both tests branch-free (`cmp/hs; movt; cmp/eq #1; movt; and`, then `1 - on`), ours branches.
-  `&&`/`||` in one return, `&` on bools and ints, and the two tests in either order don't give it.
 - Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
   `return` and a `Status &` taken before the `if` only the register differs, the firmware holds `&status` in r5 and
   ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
@@ -2459,15 +2456,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
   `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
   `return` and a `bool` local don't give it.
-- Parked: `0886c62c` (`if (m20 == 1) { const Body &b = m.body; if (b.id == 0x443) handle(this, b.value, arg); else
-  trace.warning(s); }`): the firmware widens the id with `extu.w` into r6 and compares that; ours compares the `mov.w`
-  value. An `int`/`unsigned short` local, a `switch` with `default`, a `short` field cast to `unsigned short` and the
-  inverted `if` don't give it.
-- Parked: `08870284` (`st = propByte(resolve(h) + 0x3b8); if (both(v == 2 || v == 3, st == 1)) send(this, 2); if
-  (both(v == 1, st != 1)) send(this, 1);` with an inline `int both(int a, int b) { return a & b; }`): the inline gets the
-  `movt`/`and`/`tst` shape; left are the `st == 1` compare, scheduled after the range test in the firmware, and
-  `!on` as `mov #1; sub` (ours `xor #1`) with `1` kept in r11. Plain `&`, `bool` locals, `1 - on` and swapped
-  arguments don't give it.
 - Parked: `0887a920`, `0887ac74` (`CHBTrace t; t.info(s, p.a, p.b); post(&queue, new CTask(this, p.a, p.b));`, `p` a
   `const` pair of ints, the `0887af68` shape with two fields): the firmware keeps `this` in r10, `p` in r11 and the
   queue in r9; ours puts `p` in r9 and `this` in r11. A queue local, a member function and the pair passed by value
@@ -2526,10 +2514,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   CHBString(s_09681134), 0, 0, 0);`): the firmware keeps `this` in r8 and builds `this + 0x17c` and `this + 0x168` in
   r10/r9 with the vtable in r12; ours adds `0x168` into `this`'s own register and keeps one callee-saved register
   less. A vtable local and taking both addresses before the assignment give the same or worse.
-- Parked: `0886f194` (`info(f40); if (propByte(resolve(f24) + 0x2b0) == 0xff && propByte(resolve(f24) + 0x2c8) == 1
-  && (unsigned)(f52 - 2) <= 1 && f40) { info(ok); return 1; } info(no, f52); return 0;`): the firmware loads `f52`
-  into r6 and copies it to r1 for the range test, ours loads it straight into r1. Nested ifs with an `m` local and
-  `f52 == 2 || f52 == 3` give the same.
 - Parked: `0887e04c`, `0887e238` (`forwardKind2`/`forwardOther(this, a..f)`: `trace; if (isEnabled(64)) debug(s);
   0887df54(b, c, d, e, f); 09124e48 (0912509c)(this + 20, a..f); flush(this + 0x570)`): the firmware loads the stack
   arguments `d`, `e` into r12/r13 and copies `f` into a new frame slot before the trace constructor; ours leaves `f`
@@ -2558,14 +2542,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `08870524` (RVC/OPS `sendCancelPopup(self, int, const int &v)`: trace, `logChime` 08872378, then if
-  `enabled == 1`: `mode = 0`; if `isChimeReady` and any of 0886f368/0887038c/0886f3fc/0886f460 with `1`, then
-  `cancelChime(self, (uchar)1)`, `active = 0`, `d_09a3bb64 = 0`, `if (0886eae8) hideChime(self, 1)`, return; else if
-  0886eae8, the same four checks with `2` or 0886f5d4, then `hideChime(self, 2)`, `active = 0`, `d_09a3bb64 = 0`).
-  With `goto` ladders everything matches except three delay slots: the firmware takes `mov #0,r1` (the `mode = 0`
-  value) into the `enabled == 1` `bt.s`, and `mov #2,r1` into the first `2` check's `bf.s` and the 0886f5d4 `bt.s`.
-  Ours leaves them unfilled or fills them with `mov r9,r4`. Ruled out: `||` chains, an early `return` on
-  `enabled != 1`, passing the loaded `enabled` as the argument (frame grows), and a `bool` `isChimeReady`.
 - Parked: `0884c4e8` (`processStatusStandheizung(self, int which, int error)`: on error `trace.warning`, else
   `received = 1` and, with a sink, per record position (`which == -1 || which == pos`, an inline returning `int`):
   1 or 0 calls 0884c34c, 2 and 5 pass `propByte(091e43da(handle) + 0x208/0x250) & 1` to sink vt[27]/vt[28], 3 passes
@@ -2588,14 +2564,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   for the compare and store and `r10 + 64` for the trace. Ours folds them into one register and caches `propValue`'s
   address in the freed ones, so the registers differ throughout. Ruled out: a sub-object reference at +184, a group
   at +120 holding it, and reading the value into a local before the compare.
-- Parked: `088706b0` (RVC/OPS `sendShowPopup(self, const int &v)`, sibling of 08870524: `mode = v`, then with
-  `enabled == 1` and `isChimeReady || 0886eae8`: trace, `if (!active) 0886f2d4(self, 1)`, else return on v 4/5,
-  `if (0886f0b8(v)) 08870284(v)`, a ready block for v 1, and a shown block for v 2 (`askChime(2)` or 0886f194 then
-  `hideChime(1)`) and v 3 (`askChime(1)` then `sendChime(3)`; `askChime(2)` or 0886f194, then unless
-  0886cc10(+44) `hideChime(2)`), then `active = 1`). With `goto` ladders all matches except the v 3 block: ours keeps
-  the `2` of `askChime(self, 2)` in r9 and reuses it for `hideChime(self, 2)`, while the firmware loads `mov #2,r1`
-  for each (one copy in a `bt.s` slot). Ruled out: `||` and `&&` forms (bool `extu.b`), an `int busy` local, and
-  `-fno-gcse` (worse).
 - Parked: `0885baa8` processStatusZeitLuecke (sets sink zeit@0xb0 system/warning/gap from propValue +0x1d8/+0x1ec/+0x200,
   notify 0xc000000a, gap switch on propByte +0x1a8, program switch +0x1c0 (0->0, 1->2, else 1), AWV state from
   +0x228/+0x23c and +0x264/+0x278, notify 0xc000000b, then setSystemOff/setWarningOff from +0x214/+0x250 (vtable slots
@@ -2612,16 +2580,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware, ours swaps the two slots. Declaration order (separate, combined, at function top), written-out
   switches, a struct pair and an inline helper with an `int &` out parameter were ruled out (the last two change the
   whole frame).
-- Parked: `0886d7b8` CCarParkingSystemCDEFHandler::processStatusEinParkHilfeConfig (trace d_09cfed54; on error 0:
-  received@36 = 1, cfg = sink@16 + 108; door = 091f385e(@24), light = 091e4728(@28); info s_09679554 line 0x193
-  with propByte(light+0x1c0), propValue(door+0x1e4), @52; the syncDoorLight (0886e1a0) block with the d_09a3bb58
-  test and s_09679644 else-trace at line 0x19e/0x1a8; debug s_096796b8 under isEnabled(64) with +0x1d0, +0x1e4,
-  +0x1a8, +0x1bc, +0x1f8; cfg words 5, 4, 2, 0, 1 = (value ? 2 : 0), word 3 = 2 if 08870198(@56) else +0x1f8;
-  clear @48 if cfg[2] != 2; 0915d290(sink, 0xc0000000); unless 0886ccb8(self) or !@32: mode by switch
-  propByte(091f384a(@24)+0x208) cases 1-3, mode 3 calls 0886cd78 then 0886cac8(.., 2) and 08c5ae20, sink vt slot 5
-  (&mode) and slot 10 (propValue +0x220), info s_09679740 mode). The logic matches; ours CSEs the propValue address
-  into r12 for the whole function and spills `other`, where the firmware reloads it from the pool up to the `other`
-  join, then holds it in r11 and later r8, and spills cfg to `@(8,r14)` instead. Late cfg, early returns were tried.
 - Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
   `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
   econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))

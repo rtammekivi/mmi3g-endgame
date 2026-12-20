@@ -6815,3 +6815,26 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   gives `extu.b`.
 - **A `switch` default that reloads the switched field**: when the default's trace reloads `e->id` (in a delay slot)
   where ours reuses the switch register, read it there through an inline `const unsigned &id() const` accessor.
+- **Named locals before varargs `trace.info`/`trace.debug` calls**: computing call arguments into named locals before
+  a varargs trace (`int a = f(p + 0x1d0); ... trace.debug(fmt, a, b, c, d, e);`) evaluates them left-to-right ahead of
+  `add #-N,r15` and occupies the remaining callee-saved registers across the block, which can force GCC's global
+  allocator to spill a longer-lived pointer (`cfg`) and split a hoisted callee-address live range (`propValue`) instead
+  of keeping the callee address in one callee-saved register for the whole function (MMI3GApplication
+  `CCarParkingSystemCDEFHandler::processStatusEinParkHilfeConfig` `0886d7b8`).
+- **`const T &` vs `const T *` message parameter on a single-case `switch` with a sub-object reference**: when
+  `const Body &b = msg->body; switch (msg->body.id)` mutates `msg` in place (`add #26,r8`) after copying `mov r8,r2`
+  into the branch delay slot, passing `const Msg &msg` keeps `msg` live across the `id` load (`mov r8,r1; add #26,r1;
+  mov.w @r1,r1; mov r8,r2; extu.w r1,r6; ... bf.s; add #20,r2`) (MMI3GApplication `0886c62c`).
+- **`const int &` callees in C++ `||` chains (`extu.b` vs short-circuit)**: in GCC 3.4 C++, calling a `const int &`
+  callee with a literal inside `a(1) || b(1)` wraps the temporary in a `TARGET_EXPR`/cleanup, so GCC materializes a
+  `bool` register (`mov #0,rN; ... mov #1,rN; extu.b`) instead of short-circuiting. Writing `goto` ladders avoids
+  `extu.b` but triggers `PRED_GOTO` (30%) on the first branch and flips delay-slot fills (`mov r9,r4` instead of
+  `mov #2,r1`). Wrapping the `const int &` callee in an `inline int f(int v) { return f_(v); }` keeps a distinct stack
+  slot per call while letting `||` emit pure short-circuit branches with normal `PRED_CALL` probabilities. Likewise,
+  `__attribute__((pure))` on a same-TU predicate suppresses `PRED_CALL` on its block, which can decide whether
+  `gen_far_branch` fills `bt.s` from its target or leaves `bt` unfilled (`MMI3GApplication` `sendCancelPopup`).
+- **Breaking `cse_skip_blocks` across a 2-arm `||` diamond with an `inline int` helper**: in `(a(2) || b()) && !c()`,
+  `06.cse`'s `cse_skip_blocks` carries `#2` from `a(2)` through the 2-predecessor join into a later `d(2)` (putting
+  `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
+  helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
+  while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
