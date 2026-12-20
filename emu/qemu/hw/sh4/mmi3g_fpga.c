@@ -29,10 +29,12 @@ static const uint32_t hdd_modules[] = { 0xffffffff };
 static const struct {
     hwaddr base;
     const char *chardev;
+    bool wide;
+    unsigned fifo_log2;
 } uarts[] = {
-    { 0x010000, "serfpga1" },
-    { 0x500000, "serfpga2" },
-    { 0x520000, "serfpga3" },
+    { 0x010000, "serfpga1", true, 9 },
+    { 0x500000, "serfpga2", false, 5 },
+    { 0x520000, "serfpga3", false, 5 },
 };
 
 struct MMI3GFPGAState {
@@ -52,7 +54,8 @@ struct MMI3GFPGAState {
     NICConf most_net;
     MMI3GPciDma *dma;
     MMI3GAudio *audio;
-    char *audio_dir, *audio_in, *ami, *ipod_audio;
+    MMI3GAux *aux;
+    char *audio_dir, *audio_in, *ami, *ipod_audio, *aux_in;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -127,7 +130,9 @@ static void fpga_uarts_init(MMI3GFPGAState *s)
         }
         s->uart[i] = mmi3g_fpga_uart_init(OBJECT(s), &s->bar, uarts[i].base,
                                           fpga_irq_source(s, 11),
-                                          fpga_irq_source(s, 11), chr);
+                                          fpga_irq_source(s, 11), chr,
+                                          i + 1, uarts[i].wide,
+                                          uarts[i].fifo_log2);
         if (i == 0) {
             mmi3g_fpga_uart_rts_flow(s->uart[i]);
         }
@@ -255,6 +260,7 @@ static void fpga_realize(PCIDevice *d, Error **errp)
                                 s->audio_in);
     mmi3g_audio_set_tdm(s->audio, fpga_inic_tdm, s);
     mmi3g_most_sync_set_dir(mmi3g_ioc_most_sync(s->ioc), s->audio_dir);
+    s->aux = mmi3g_aux_new(s->ioc, s->top_regs, s->aux_in);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x440000, fpga_irq_source(s, 13), 0);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x420000, fpga_irq_source(s, 13), 1);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),
@@ -275,6 +281,7 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     mmi3g_inic_reset(s->inic);
     mmi3g_pcidma_reset(s->dma);
     mmi3g_audio_reset(s->audio);
+    mmi3g_aux_reset(s->aux);
     for (int i = 0; i < ARRAY_SIZE(uarts); i++) {
         mmi3g_fpga_uart_reset(s->uart[i]);
     }
@@ -303,6 +310,7 @@ static const Property fpga_properties[] = {
     DEFINE_PROP_STRING("audio-in", MMI3GFPGAState, audio_in),
     DEFINE_PROP_STRING("ami", MMI3GFPGAState, ami),
     DEFINE_PROP_STRING("ipod-audio", MMI3GFPGAState, ipod_audio),
+    DEFINE_PROP_STRING("aux-in", MMI3GFPGAState, aux_in),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)

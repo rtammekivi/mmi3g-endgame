@@ -173,6 +173,15 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   media list adds no device of its own (the iPod comes as an MME store); AUX cables add a virtual device of type
   RAW; the others are unsupported. `-global mmi3g-fpga.ami=none|ipod-usb|aux|usb|av|ipod` (default `ipod`) sets
   the code, `ioc-vehicle.py ami=N` changes it at run time (a Status telegram if the SH4 registered for it).
+- AUX (cable 2 or 10): Source lists "External audio input"; selecting it makes MMI3GApplication sync-init the
+  MME FBlock (0xC9, label c901), connect amplifier sink 6, set InputGainOffset (0x450 `06 00 fe`, -2 dB) and
+  io-media send the DM642 mixer route command 0x0814: five `{output, on, input}` u32 triples at mixer block +0,
+  then command 20. AUX routes output 1 from input 3 (`1:1:3`), the ADC's TDM slot. `mmi3g_aux.c` feeds the ADC
+  while that route is on, the cable is AUX and FPGA top +0x08 has InicTdmEn (bit 8) and Dsp0TdmEn (bit 9): 44.1
+  kHz stereo through the MME source, from `-global mmi3g-fpga.aux-in=FILE` (WAV or raw 16-bit stereo, looped) or
+  a 440 Hz tone at -12 dBFS. `-d unimp` logs `dm642: <ms> routes ...`, `aux: <ms> DSP route from input 3 on/off`
+  and `aux: <ms> ADC to DSP input 3`. Sink 6 then records the tone at the HMI volume (step 47 and the -2 dB gain:
+  peak 1031 of 8192).
 - DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
   engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
   window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
@@ -264,8 +273,10 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   repeat/mirror/clamp, nearest or bilinear. Register combiners (two general stages, the second enabled by
   RC_OUT_RGB(1) bit 29, then the final combiner) compute the colour; alpha test, blending (factors, equations,
   blend colour) and the colour mask follow, into an R5G6B5/X8R8G8B8/A8R8G8B8 linear target. Depth, stencil,
-  culling, logic op, lighting, fog and texgen are not modelled; the HMI's 2D screens use none of them except one
-  culling enable.
+  culling, logic op, lighting, fog and texgen are not modelled; the HMI's 2D screens and the video path use none
+  of them except one culling enable. Video adds texture format 0x1a (720x240 4:2:2 rect, `Cb Y0 Cr Y1`, sampled
+  as RGB through BT.601 limited range), 0x1b (16-bit rect, green from the low byte, blue from the high one) and
+  render targets 0x9 (8-bit) and 0xa (16-bit, blue low, green high).
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
@@ -293,8 +304,27 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   decoder at 0x20 (0x40/0x41 on the wire; dev-videoctrl's `addrI2C=0x40`): the user map with the Rev. B
   datasheet's reset values and the interrupt/VDP sub map behind 0x0e bit 5. dev-videoctrl accepts only IDENT
   (0x11) 0x1b, the value in Rev. B's register table (its text says 0x18; later silicon reads 0x1c/0x1e), then
-  writes `VPInit` from `videoctrl-Audi3G.cfg`. Status 1-3 read 0: no video. dev-videoctrl then serves
-  `/dev/videoctrl` and logs what the car does.
+  writes `VPInit` from `videoctrl-Audi3G.cfg`. Status 1-3 read 0 (no video) unless `-global
+  adv7180.camera=bars` (colour bars with a moving white band) or `=FILE` (a binary PPM, scaled to 720 wide) gives
+  a camera: then status 1 is 0x05 and status 3 0x41 (locked, NTSC), and `videotest -x` lists VP0 sources
+  `SYNC_LOCKED COLOR_DETECTED 60Hz NTSC_M`. dev-videoctrl then serves `/dev/videoctrl` and logs what the car does.
+- Video capture is the NV18 media engine at BAR0 0x200000 (`mmi3g_nv18_video.c`), not PVIDEO (0x8000 is never
+  written). io-media's capture worker sets 0x200140 = 1, line bytes 0x2004f0 = 0x5a0, two field buffers at
+  0x200440/0x200444 (field 1 at +0x600 of field 0), pitch 0x200448/0x20044c = 0xc00, size 0x200450/0x200454
+  (0xca800 = 1440 x 576 at first, then 0xab900 = 1440 x 488), and starts with 0x200400 = 1, 0x41 (stop: 0x40, 0).
+  Ownership is in three words: SU_STATE 0x20045c (software: bits 16 and 20 hand buffer 0 or 1 to the engine),
+  ME_STATE 0x200458 (engine: copies the SU bit when the field is written and toggles bit 0 or 4; status in bits
+  5-11 and 12-14/25-28, 0 is good) and RM_STATE 0x200460 (the RM toggles bit 0 or 4 to acknowledge). A buffer
+  is done when its SU and ME bits match and its RM and ME bits differ. INTR 0x200100 bit 0 (write 1 to clear)
+  raises PMC_INTR_0 bit 4. Without fields the client restarts capture with new buffers again and again; with them
+  it rotates five frame buffers (0xb7000 each, 1536 x 488).
+- The captured fields reach the screen in three celsius passes: ch2 renders each 720x240 field (format 0x1a) into
+  an 8-bit plane (red, RT 0x109, nearest) and a 360x120 16-bit plane at +0x300 (green and blue, RT 0x10a,
+  bilinear; the combiner crosses them: output green = texture blue); ch1 samples both (formats 0x13 and 0x1b)
+  into an 800x480 A8R8G8B8 layer (0x77f4000 or 0x7650000, pitch 0xe00); io-display on ch0 copies that layer into
+  its composition. At boot io-media captures for about 36 rounds of its buffers with the layer hidden behind the
+  splash; a `pmemsave` of the layer then shows the camera picture. `videotest -p 0 -s 1 -g 1 -l 1` only switches
+  dev-videoctrl (no capture start) and `-i` fails in `gf_layer_attach(#7)` (the layer is taken).
 - FPGA (Xilinx 10EE:9308, class 0x0780) in slot 0, BAR0 128 MB at 0xc0000000 as the IPL leaves it, which PCIMBR0 also shows at
   0xfd000000 for startup and the kernel. It gathers interrupts 0-14 (its blocks, and the PCI slots per
   `pci-3g_9308.cfg`) and drives the CPU's IRL lines with the lowest unmasked one; +0x18 masks them. QNX's
@@ -468,9 +498,23 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     (their Notification gets no Status): the menu lists Parking system in every boot and the AC Set goes to Kombi
     0x408. 0xD8 0x417 is the BAP interior light record (`[00 00]`, stream, positions 1-14) and 0x419 the exterior
     light record (`processStatusExteriorLight` 0x8869ad4: `[00 00]`, stream, positions 1-8, 15 bytes; with 13 the
-    decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its five availabilities come from stream bits
-    24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first; 2 when set and the state lookup on field 1
-    passes, else 0).
+    decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its availabilities come from stream bits
+    24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first): 0 when clear, else 2 when byte 7 (the
+    state, looked up in the table `00 01 02 03 04 0d 0e 0f` at 0x96775ec by 0x8869880) is 0 and 1 when it is
+    another listed state. The exterior light also has a CDEF side (below), and both write the same capability
+    block, so a zero 0x419 hid the entry; the model answers 0x419 no more, as a car with CDEF lights.
+  - Exterior light, CDEF (`CCarLightCDEFHandler`, Kombi 0x470/0x471): 0x470 ComingLeavingTime `[coming home s]
+    [leaving home on][leaving home available][coming home available]`; 0x471 Fahrlicht `[main beam on][main beam
+    available][daytime lights on][daytime lights available][x][x][switch-on sensitivity 0 early, 1 med., 2
+    late][sensitivity available]`. After 0x471 (with 0x470 seen) the handler sends the DSI ExtLightCapabilities
+    (2 per available bit, tourist light 0), and Java's `setMenuAvailableStateExtended` lists the CAR menu entry
+    when any is nonzero. The model sends 30 s, leaving home on, main beam on, daytime lights off, sensitivity
+    med., all available: "Exterior lighting" is listed and its screen shows the five settings. Set 0x470 is the
+    leading `[s][leaving]` (20 s sends `14 01`); Set 0x471 is 4 bytes `[main beam][daytime lights][x][sensitivity]`,
+    status fields 0, 2, 4 and 6 (the setters at 0x8867358, 0x8867414, 0x8867290 write elements +0x1a8, +0x1d0,
+    +0x1f8, +0x220 of the status record), which `mmi3g_car.c`'s Kombi hook maps back into the 8-byte status.
+    The main beam and daytime light setters put 0 (early) in the sensitivity byte, so on the model such a Set
+    also turns the sensitivity to early; what a real Kombi does with it is unknown.
   - Driving data on 0xDA, set at run time by `ioc-vehicle.py` (`mmi3g_car_drive`): 0xC0D ExteriorLight `[on][x]`
     (byte 0 nonzero is `updateExternLightActive`, the HMI's `LIGHT`), 0xC0E SoundInfo_1 `[u8][revolution u16][u8][u8]`
     (MMI3GApplication forwards only revolution > 0, so the HMI's `RPM` is 0 or 1, as on the car), 0xC10 DrivingState
@@ -503,18 +547,29 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     marks the oil entry 1 (no data). The SIA screen shows "Next service in: 15100 km / 287 days".
   - Climate is CDEF (`CCarClimateCDEFHandler`, "CDEF get's used for CarClimate!"), on Kombi 0xD9 (dispatch 0x8846de8,
     only once the handler is ready): 0x405 seat heating levels (front left/right, rear left/right) with their
-    popups, 0x406 KlimaTemperatur (4 bytes, front left/right, rear
+    popups (`[FL][FR][RL][RR][zones 3][x][popup mode]`; mode 3 opens both popups, so the model sends 0),
+    0x406 KlimaTemperatur (4 bytes, front left/right, rear
     left/right; the DSI step is (byte - 55) / 5, 0.5 C from the ACTempMetric minimum, so 115 is 22 C), 0x407
-    LuftVerteilung, 0x408 KlimaSetup, 0x409 KlimaConfig, 0x411 ignored, 0x412 KlimaStandConfig (aux heater
-    capabilities), 0x414-0x416 aux heater timers 1-3, 0x420 SitzHeizung, 0x422 seat capabilities (heater front/rear, ventilation front/rear). KlimaConfig and KlimaTemperatur are only
+    LuftVerteilung (handler 0x8846134: `[distribution FL][FR][RL][RR][4 flags][air volume][volume regulated]
+    [stratification s8][auto][x]`, distribution 0 automatic), 0x408 KlimaSetup, 0x409 KlimaConfig, 0x410 KlimaStand
+    (`[aux heating on][aux ventilation on][x][x]`), 0x411 ignored, 0x412 KlimaStandConfig (aux heater capabilities
+    `[aux heater][ventilation][running time][timer][supplementary heater][quick heater]`), 0x414-0x416 aux heater
+    timers 1-3, 0x420 SitzHeizung levels `[FL][FR][RL][RR]`, 0x421 seat ventilation, 0x422 seat capabilities
+    (heater front/rear, ventilation front/rear). KlimaConfig and KlimaTemperatur are only
     used once persistence keys 0x100002 and 0x100006 (car model, 0 standard) have been read (flag 0x9a3bae0 == 3).
     0x409 is `[air circulation][rear][solar][econ][sync u8][middle exhaustion][setup button][indirect
     ventilation]`, each nonzero = available (2 to DSI `ACCapabilities`); one available entry gives the CAR menu its
     AC soft key (`airconditionSoftkeyAvailableChoice`, with the coding's air conditioning bit). The timer record's
     fields are read as BD +0x1a8, hours, minutes, day +0x208, month +0x220, year (+ a base byte) +0x238 and status
     +0x250, 8 bytes; byte 5 (month) rejects 0 and byte 6 (year offset) accepts 0 and 1 but not 9 or 10. The model
-    sends 07:30 on 1 January, timer off. The AC screen lists Auto recirculation, Synchronisation and Solar
-    operation from these capabilities. 0x408 KlimaSetup is 7 one-byte fields (record 3 of the CDEF climate model,
+    sends 07:30 on 1 January, timer off. Set on the same function writes `[timer active][h][m][x][day][month]
+    [year offset][running time min]`: Timer 1 set to 06:28 on 31.12.2026 sends `00 06 1c 00 1f 0c 00 00`,
+    Running time 30 min `... 1e` and Timer status "T1 on" `01 ...`. The AC screen lists Auto recirculation,
+    Synchronisation, Aux. heating, Aux. Ventilation, Running time, Timer status, Timers 1-3 and Solar operation
+    from these capabilities; Aux. heating "on" sends Set 0x410 `01 00 00 00`, and each Set's Status keeps the
+    screen on the new value. Seat heating and air distribution have no entry on this car's AC screen (Java shows
+    them for the B8 Q5 combined climate and as popups), so the model's values (driver seat level 2, automatic
+    distribution, air volume 5) only reach DSI. 0x408 KlimaSetup is 7 one-byte fields (record 3 of the CDEF climate model,
     elements +0x1a8 to +0x22c); field 1 is auto recirculation (0 off, 2 on). The CDEF setters (`CCarClimateCDEFHandler`
     vtable 0x96676bc slots 17-22) write one field and send the whole function: choosing "on" in the Auto
     recirculation dropdown sends Set 0xD9 0x408 `00 02 00 00 00 00 00`, the ring answers the Status and the screen
@@ -762,10 +817,14 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   accesses stay IIR/FCR. The driver enables IER 0x19 and never IER.THRI: transmit-done is status bit 3, latched
   when the transmitter empties after a THR write and gated by IER bit 3. A 16550 IIR of 0x04 there makes the
   driver acknowledge without reading RBR, and the level interrupt storms. The 16-bit LSR's upper byte holds
-  capabilities (bits 14-15 set: 32-bit access, bit 12: FIFO counter), the 16-bit MSR with DLAB the FIFO sizes
-  (RX `1 << bits 8-11`, TX `1 << bits 12-15`), and in counter mode the 16-bit LSR and MCR with DLAB the RX and TX
-  counts. The car reports counter mode on all three (serfpga1 32-bit, 512/512, serfpga2/3 32/32); the model reads
-  0 there and the driver uses the 16550 way.
+  capabilities (bits 14-15 set: FIFO counter, bit 12: 32-bit access), the 16-bit MSR with DLAB the FIFO sizes
+  (RX `1 << bits 8-11`, TX `1 << bits 12-15`), and in counter mode the 16-bit LSR and MCR with DLAB the RX count
+  and the TX fill (free = TX size - fill); a 16-bit FCR write with DLAB sets the trigger levels. 32-bit access:
+  the driver writes a word count (RX count / 4) to 16-bit +0x60 and reads that many 32-bit words from +0x40
+  (bytes LSB first), the rest from RBR; it transmits packed words to +0x40 too. The model reports what the car
+  does (serfpga1 counter and 32-bit, 512/512, "set IBUF size to 4096"; serfpga2/3 counter, 32/32) and the
+  driver's sloginfo lines match the car's; `-d unimp` logs `fpga-uartN: FIFO counter in use` and `32-bit access
+  in use` the first time.
 - Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
   (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
   key 0x0001 or `/HBpersistence/bdaddr.txt`), a warm reset answered only by a Command Status with opcode 0, then
@@ -789,7 +848,11 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   SSSProcess's handsfree mode: capture voices 6 and 5 (microphones), 2 (phone) and 1 (echo reference) in,
   BT-Tr out. Card firmware, `--voice` 1 kHz bursts from the phone and 440 Hz bursts on voices 5 and 6 through
   `audio-in`: `phone-uplink-000.wav` carries 440 Hz (SSSProcess's gain takes it to full scale), BT-Tr channel 2 and
-  `amp-sink2-NNN.wav` 1 kHz. The echo reference stays silent: nothing models the amplifier's output on its
+  `amp-sink2-NNN.wav` 1 kHz. Pairing from the car: Telephone > "Search for new mobile phone" (the phone
+  `visible on`) lists "Virtual Phone" from inquiry and Remote Name Request; selecting it pages the phone for SDP
+  (the link closes with reason 0x16) and lists Handsfree; selecting that connects with authentication enabled
+  and shows "Accept PIN? 1959", a PIN the car makes up; with `pin 1959` on the phone, Yes pairs it (PIN Code
+  Request Reply, Link Key Notification) and the SLC and PBAP downloads follow as above. The echo reference stays silent: nothing models the amplifier's output on its
   source.
 - Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
   next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
@@ -970,20 +1033,31 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   srv-hddmgr's EXECUTE DEVICE DIAGNOSTIC (Timing). With the latch fix the console `pidin` loop ran past 123 s and
   the HMI switched between CAR and Radio at 60, 108, 156, 234 and 312 s of guest time; the same boot with the fix
   taken out froze on CAR from 66 s, the clock included.
-- CAR menu: exterior lighting is coded but not listed. Its entry comes only from the BAP exterior light record
-  0xD8 0x419; a 15-byte record with stream bits 24-28 set (byte 5 = 0x1f) was accepted but did not bring the
-  entry, so the state lookup on field 1 (0x8869880) or the Java side still needs reading. Air distribution
-  (0x407), the aux heater (0x412, timers) and seat heating values are zeros.
-- vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
-  receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
-  per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
-  falls behind under the boot load. The car's boot has neither.
+- vdev-flexgps resets the receiver for missing telegrams ("Diskrepanz Ubx Telegramm Anzahl", more than 60 of
+  the 12 per second behind its 10 ms clock) only in boots without icount: at 32 s and 37 s with a second QEMU
+  on devbox, earlier at 23 s and 83 s with the eide PIO load. Boots with `-icount shift=2,sleep=on` (110, 130
+  and 200 s, one with the CAR and AC screens driven) have none. A log of the model's unsent bytes at each 1 s
+  fix read 0 from the third second on in both modes (283 and 719 bytes in the first two, the boot banner and
+  config acks), so the model never builds a backlog: the telegrams are lost in the guest, whose RxTask (priority
+  10, `tcischars` then a 16 ms sleep, 55 bytes per read) falls behind when the guest gets fewer instructions
+  per second than its clock advances, which only happens without icount. The car's slog has the same
+  slow drift ("Deintegrator ... 1 times - 5 telegramm" at 2:18, a reset at 5:01) that the boots without icount show at
+  1:51-2:21.
 - FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
-  settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
-  modelled.
+  settings, car data) are guesses until a car MOST log exists.
+- CD changer: the user's car has none. MMI3GApplication runs an external AudioDiskPlayer client
+  (`CPExtAudioDiskPlayerDevCtrl`, `/dev/hbextmediaplayer/player`) and mme.conf enables `ExternalChanger`, but no
+  car log (all of `car/out/carlogs`) has a trace of that client, MME's `hb-srvr-changer` probes only
+  `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
+  yet" in every boot. The ring has no node for it, as on the car.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
-  link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
-  access the car reports.
+  link for ports other than ent3.
+- Rear view camera: Kombi 0x484 mode 2 on reverse (the model sends it) reaches
+  processStatusEinParkHilfeDarstellung (0x886db40), which sends setActiveOpsRvcMode unless its "rvc request not
+  received" flag (0x8870198) is set or field 2 is 3, but the HMI keeps its screen and io-media starts no capture;
+  the RVC coding (the EEPROM PHCaps in `haveCdefOpsOnlyApsFunct`, 0x481) is not worked out. Android Auto and DVD
+  video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
+  pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: only the radio plays a whole stream into an amplifier sink (Media gets its sink, then stalls, see
   below). Navigation and speech prompts and phone audio are untested: guidance needs the map data, and
   the MFL voice key shows "Speech dialogue system not available". The AudioManager's sources (eSRC_NAVTTS,
@@ -1019,7 +1093,7 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   disconnect, DeAllocate). The next incoming call shows Answer but ignores the push, and ending it from the
   phone gives a black screen, then "Disconnecting..." again. The stock flash showed a black screen after
   "Disconnecting..." until a key. What the HMI waits for is open (a PSS monitor trace, `pss_mon.cfg`, is the
-  next step). The car-side device search ("Search for new mobile phone") is untested.
+  next step).
 - A2DP and AVRCP: `btphone.py` has no A2DP source or AVRCP target (no SDP records, no AVDTP on PSM 25 or AVCTP
   on 23), and the card's PSS hands raw SBC to io-media for the DSP's `SBCDEC` (A2DP.md, `UseInternalSbcDecoder =
   NO`), which the DM642 model does not decode; both are needed before an A2DP stream reaches an amplifier sink.

@@ -65,6 +65,13 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
 uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v);
 void mmi3g_ioc_vehicle_set_ami(MMI3GIOCVehicle *v, uint8_t code);
 void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code);
+uint8_t mmi3g_ioc_ami(MMI3GIOC *s);
+uint8_t mmi3g_ioc_vehicle_ami(MMI3GIOCVehicle *v);
+
+typedef struct MMI3GAux MMI3GAux;
+
+MMI3GAux *mmi3g_aux_new(MMI3GIOC *ioc, const uint32_t *top, const char *in);
+void mmi3g_aux_reset(MMI3GAux *a);
 bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
                               const uint8_t *p, unsigned len, uint8_t *r,
                               unsigned *n);
@@ -83,7 +90,9 @@ typedef struct MMI3GFPGAUart MMI3GFPGAUart;
 
 MMI3GFPGAUart *mmi3g_fpga_uart_init(Object *owner, MemoryRegion *bar,
                                     hwaddr base, qemu_irq irq,
-                                    qemu_irq tx_irq, Chardev *chr);
+                                    qemu_irq tx_irq, Chardev *chr,
+                                    unsigned index, bool wide,
+                                    unsigned fifo_log2);
 void mmi3g_fpga_uart_reset(MMI3GFPGAUart *u);
 void mmi3g_fpga_uart_rts_flow(MMI3GFPGAUart *u);
 Chardev *mmi3g_ipod_init(const char *audio_dir, const char *audio_in);
@@ -107,5 +116,6 @@ MMI3GNV18I2C *mmi3g_nv18_i2c_init(DeviceState *owner);
 I2CBus *mmi3g_nv18_i2c_bus(MMI3GNV18I2C *s, int port);
 bool mmi3g_nv18_i2c_read(MMI3GNV18I2C *s, uint8_t index, uint8_t *v);
 bool mmi3g_nv18_i2c_write(MMI3GNV18I2C *s, uint8_t index, uint8_t v);
+const char *adv7180_camera(DeviceState *dev);
 
 #endif

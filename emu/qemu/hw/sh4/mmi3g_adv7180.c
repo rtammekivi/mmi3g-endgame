@@ -3,6 +3,7 @@
 #include "qemu/osdep.h"
 #include "qemu/log.h"
 #include "hw/i2c/i2c.h"
+#include "hw/core/qdev-properties.h"
 #include "hw/sh4/mmi3g.h"
 #include "qom/object.h"
 
@@ -17,6 +18,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(ADV7180State, ADV7180)
 #define CTRL_SUB_IRQ 0x20
 #define PWR_MAN_RES 0x80
 #define IDENT_7180 0x1b
+#define STATUS1_LOCKED 0x05
+#define STATUS3_NTSC 0x41
 
 struct ADV7180State {
     I2CSlave parent_obj;
@@ -24,6 +27,7 @@ struct ADV7180State {
     uint8_t main[256], sub[256];
     uint8_t ptr;
     bool have_ptr;
+    char *camera;
 };
 
 static const struct {
@@ -58,6 +62,10 @@ static void adv7180_reset_regs(ADV7180State *s)
         s->sub[sub_defaults[i].reg] = sub_defaults[i].val;
     }
     s->main[REG_IDENT] = IDENT_7180;
+    if (s->camera) {
+        s->main[REG_STATUS1] = STATUS1_LOCKED;
+        s->main[REG_STATUS3] = STATUS3_NTSC;
+    }
     s->ptr = 0;
 }
 
@@ -122,12 +130,22 @@ static void adv7180_reset(DeviceState *dev)
     adv7180_reset_regs(ADV7180(dev));
 }
 
+const char *adv7180_camera(DeviceState *dev)
+{
+    return ADV7180(dev)->camera;
+}
+
+static const Property adv7180_props[] = {
+    DEFINE_PROP_STRING("camera", ADV7180State, camera),
+};
+
 static void adv7180_class_init(ObjectClass *klass, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(klass);
     I2CSlaveClass *k = I2C_SLAVE_CLASS(klass);
 
     device_class_set_legacy_reset(dc, adv7180_reset);
+    device_class_set_props(dc, adv7180_props);
     k->event = adv7180_event;
     k->send = adv7180_send;
     k->recv = adv7180_recv;
