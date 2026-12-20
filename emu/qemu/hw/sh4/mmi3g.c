@@ -91,9 +91,7 @@ static uint32_t load_ifs(const char *file)
 static void mmi3g_pci_devices(PCIBus *bus)
 {
     pci_create_simple(bus, PCI_DEVFN(1, 0), TYPE_MMI3G_NV18);
-    pci_create_simple_multifunction(bus, PCI_DEVFN(2, 0), TYPE_MMI3G_OHCI);
-    pci_create_simple_multifunction(bus, PCI_DEVFN(2, 1), TYPE_MMI3G_OHCI);
-    pci_create_simple_multifunction(bus, PCI_DEVFN(2, 2), TYPE_MMI3G_EHCI);
+    mmi3g_usb_init(bus, 2);
 
     pci_create_simple(bus, PCI_DEVFN(4, 0), TYPE_MMI3G_DM642);
 }
