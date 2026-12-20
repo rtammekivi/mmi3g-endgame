@@ -62,7 +62,7 @@ typedef struct J2cItab {
 } J2cItab;
 
 typedef struct J2cLitDesc {
-    const jchar *units;
+    const void *units;
     int len;
 } J2cLitDesc;
 

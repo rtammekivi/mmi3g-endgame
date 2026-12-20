@@ -1559,9 +1559,14 @@ class Gen:
         c.append("J2cClass *j2c_all_classes[] = { %s0 };" % "".join("&K_%s, " % cid(n) for n in used))
         c.append("jobj *j2c_static_refs[] = { %s0 };" % "".join("&%s, " % s for s in statics))
         for units, k in sorted(self.lits.items(), key=lambda x: x[1]):
-            c.append("static const jchar LU_%d[] = { %s };" % (k, ", ".join(map(str, units)) or "0"))
+            if all(u < 256 for u in units):
+                c.append("static const unsigned char LU_%d[] = \"%s\";" % (k, "".join(
+                    chr(u) if 32 <= u < 127 and chr(u) not in "\\\"?" else "\\%03o" % u for u in units)))
+            else:
+                c.append("static const jchar LU_%d[] = { %s };" % (k, ", ".join(map(str, units)) or "0"))
         c.append("const J2cLitDesc j2c_lit_desc[] = { %s{0, 0} };" % "".join(
-            "{ LU_%d, %d }, " % (k, len(u)) for u, k in sorted(self.lits.items(), key=lambda x: x[1])))
+            "{ LU_%d, %d }, " % (k, -len(u) if all(x < 256 for x in u) else len(u))
+            for u, k in sorted(self.lits.items(), key=lambda x: x[1])))
         c.append("jobj j2c_lits[%d];" % (len(self.lits) + 1))
         c.append("const int j2c_nlits = %d;" % len(self.lits))
         c.append("const char *const j2c_adesc[] = { %s0 };" % "".join(

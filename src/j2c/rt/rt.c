@@ -454,7 +454,19 @@ jobj j2c_intern(J2cThread *t, jobj s)
 
 jobj j2c_make_lit(J2cThread *t, int n)
 {
-    jobj s = j2c_intern_units(t, j2c_lit_desc[n].units, j2c_lit_desc[n].len, 0);
+    const J2cLitDesc *d = &j2c_lit_desc[n];
+    jobj s;
+    if (d->len < 0) {
+        const unsigned char *b = d->units;
+        int i, len = -d->len;
+        jchar *u = malloc((len ? len : 1) * sizeof *u);
+        if (!u) j2c_fatal("literal");
+        for (i = 0; i < len; i++) u[i] = b[i];
+        s = j2c_intern_units(t, u, len, 0);
+        free(u);
+    } else {
+        s = j2c_intern_units(t, d->units, d->len, 0);
+    }
     j2c_lits[n] = s;
     return s;
 }
