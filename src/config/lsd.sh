@@ -89,6 +89,10 @@ VMOPTIONS="$VMOPTIONS -DImageRoot=/lsd/images"
 
 ## TODO brauchen wir den TIMELOGGER ?
 $TIMELOGGER "Before J9 start"
+if [ -x /lsd/lsd-j2c ]; then
+    /lsd/lsd-j2c $VMOPTIONS -jxe:/lsd/lsd.jxe
+    exit
+fi
 if [ -e /HBpersistence/j2c-once -o -e /HBpersistence/j2c-on ] && [ ! -e /HBpersistence/j2c-failed ]; then
     rm -f /HBpersistence/j2c-once
     J2C=
