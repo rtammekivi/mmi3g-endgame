@@ -228,14 +228,36 @@ void **j2c_itable(J2cThread *t, jobj o, J2cClass *iface)
     return 0;
 }
 
-void j2c_aastore(J2cThread *t, jobj a, jint i, jobj v)
+int j2c_aastore(J2cThread *t, jobj a, jint i, jobj v)
 {
+    if (!a) {
+        j2c_throw_npe(t);
+        return 1;
+    }
+    if ((uint32_t)i >= (uint32_t)J2C_ALEN(a)) {
+        j2c_throw_aioobe(t, i);
+        return 1;
+    }
     if (v && !j2c_subclass(v->cls, a->cls->elem)) {
         jobj e = j2c_new_ArrayStoreException(t);
         if (e) t->exc = e;
-        return;
+        return t->exc != 0;
     }
     J2C_AELEM(a, jobj, i) = v;
+    return 0;
+}
+
+int j2c_checkcast(J2cThread *t, jobj o, J2cClass *c)
+{
+    if (!o || j2c_instanceof(o, c)) return 0;
+    j2c_throw_cce(t, o, c);
+    return 1;
+}
+
+int j2c_init_chk(J2cThread *t, J2cClass *c)
+{
+    j2c_init_class(t, c);
+    return t->exc != 0;
 }
 
 void j2c_init_class(J2cThread *t, J2cClass *c)

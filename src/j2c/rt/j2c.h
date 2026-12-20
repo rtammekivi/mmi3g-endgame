@@ -34,6 +34,7 @@ typedef struct J2cMonitor J2cMonitor;
 typedef struct J2cThread {
     jobj exc;
     jobj jthread;
+    jint oob;
     const void *jni;
     volatile int state;
     char *sp;
@@ -128,9 +129,9 @@ void j2c_safepoint(struct J2cThread *t);
 #define J2C_CHK(l) do { if (J2C_UNLIKELY(t->exc != 0)) goto l; } while (0)
 #define J2C_NULLCHK(o, l) do { if (J2C_UNLIKELY((o) == 0)) { j2c_throw_npe(t); goto l; } } while (0)
 #define J2C_BOUNDS(a, i, l) do { if (J2C_UNLIKELY((uint32_t)(i) >= (uint32_t)((J2cArray *)(a))->length)) \
-    { j2c_throw_aioobe(t, i); goto l; } } while (0)
+    { t->oob = (i); goto l; } } while (0)
 #define J2C_DIVCHK(b, l) do { if (J2C_UNLIKELY((b) == 0)) { j2c_throw_div0(t); goto l; } } while (0)
-#define J2C_INIT(c, l) do { if (J2C_UNLIKELY((c)->init_state != 2)) { j2c_init_class(t, c); J2C_CHK(l); } } while (0)
+#define J2C_INIT(c, l) do { if (J2C_UNLIKELY((c)->init_state != 2) && j2c_init_chk(t, c)) goto l; } while (0)
 #define J2C_ALEN(a) (((J2cArray *)(a))->length)
 #define J2C_ADATA(a) ((void *)((J2cArray *)(a))->data)
 #define J2C_AELEM(a, T, i) (((T *)J2C_ADATA(a))[i])
@@ -214,8 +215,10 @@ jobj j2c_string_utf8(J2cThread *t, const char *s);
 int j2c_instanceof(jobj o, J2cClass *c);
 int j2c_subclass(J2cClass *s, J2cClass *c);
 void **j2c_itable(J2cThread *t, jobj o, J2cClass *iface);
-void j2c_aastore(J2cThread *t, jobj a, jint i, jobj v);
+int j2c_aastore(J2cThread *t, jobj a, jint i, jobj v);
+int j2c_checkcast(J2cThread *t, jobj o, J2cClass *c);
 void j2c_init_class(J2cThread *t, J2cClass *c);
+int j2c_init_chk(J2cThread *t, J2cClass *c);
 jobj j2c_class_object(J2cThread *t, J2cClass *c);
 void j2c_enter_native(J2cThread *t);
 void j2c_leave_native(J2cThread *t);

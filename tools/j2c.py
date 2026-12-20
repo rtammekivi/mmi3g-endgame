@@ -609,6 +609,7 @@ class MethodGen:
         self.vars = set()
         self.xblocks = {}
         self.npes = set()
+        self.oobs = set()
         self.retpoints = []
         self.labels = set()
         self.loops = set()
@@ -695,6 +696,11 @@ class MethodGen:
     def chk(self):
         self.out("J2C_CHK(%s);" % self.xlabel())
 
+    def oob(self):
+        xl = self.xlabel()
+        self.oobs.add(xl)
+        return "B" + xl
+
     def nullchk(self, v):
         if (v == "l0_a" or v in self.this_vars) and not self.m.static and not self.this_stored:
             return
@@ -779,7 +785,7 @@ class MethodGen:
             et = {"i": "jint", "l": "jlong", "f": "jfloat", "d": "jdouble", "a": "jobj", "b": "jbyte",
                   "c": "jchar", "s": "jshort"}[t]
             self.nullchk(a)
-            o("J2C_BOUNDS(%s, %s, %s);" % (a, i, self.xlabel()))
+            o("J2C_BOUNDS(%s, %s, %s);" % (a, i, self.oob()))
             o("%s = J2C_AELEM(%s, %s, %s);" % (self.push(k), a, et, i)); return
         m = re.match(r"([ilfdabcs])astore$", op)
         if m:
@@ -787,12 +793,11 @@ class MethodGen:
             i, _ = self.pop()
             a, _ = self.pop()
             t = m.group(1)
-            self.nullchk(a)
-            o("J2C_BOUNDS(%s, %s, %s);" % (a, i, self.xlabel()))
             if t == "a":
-                o("j2c_aastore(t, %s, %s, %s);" % (a, i, v))
-                self.chk()
+                o("if (J2C_UNLIKELY(j2c_aastore(t, %s, %s, %s))) goto %s;" % (a, i, v, self.xlabel()))
             else:
+                self.nullchk(a)
+                o("J2C_BOUNDS(%s, %s, %s);" % (a, i, self.oob()))
                 et = {"i": "jint", "l": "jlong", "f": "jfloat", "d": "jdouble", "b": "jbyte", "c": "jchar",
                       "s": "jshort"}[t]
                 o("J2C_AELEM(%s, %s, %s) = (%s)%s;" % (a, et, i, et, v))
@@ -940,8 +945,7 @@ class MethodGen:
         if op == "checkcast":
             a, _ = self.pop()
             cr = g.classref(cf.cname(ins.a)) if not dry else ""
-            o("if (%s && !j2c_instanceof(%s, %s)) { j2c_throw_cce(t, %s, %s); goto %s; }" % (
-                a, a, cr, a, cr, self.xlabel()))
+            o("if (J2C_UNLIKELY(j2c_checkcast(t, %s, %s))) goto %s;" % (a, cr, self.xlabel()))
             r = self.push("A")
             if r != a:
                 o("%s = %s;" % (r, a))
@@ -1155,6 +1159,8 @@ class MethodGen:
         lines += tail
         for xl in sorted(self.npes):
             lines.append("N%s: j2c_throw_npe(t); goto %s;" % (xl, xl))
+        for xl in sorted(self.oobs):
+            lines.append("B%s: j2c_throw_aioobe(t, t->oob); goto %s;" % (xl, xl))
         lines.append("XP:")
         if m.flags & ACC_SYNCHRONIZED:
             lines.append("  j2c_monitor_exit(t, lock);")
