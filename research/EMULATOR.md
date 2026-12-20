@@ -17,6 +17,57 @@ NullPointerException: no persistence yet).
 A serial log from the car (`out/a2dp/serial-card1096-*.log` in the main checkout, not in git) shows the same boot on
 real hardware and is the reference for what each step should print.
 
+## Testing the card locally
+
+`make fw` builds the card into `out/build/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
+run `out/emu/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
+QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
+
+    mkdir -p out/emu/wav
+    PHONE=18d1:4ee7 emu/run.sh '' -monitor unix:/tmp/mon.sock,server,nowait \
+      -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off \
+      -chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off \
+      -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav [-global mmi3g-fpga.audio-in=MIC.raw]
+    python3 emu/btphone.py -s /tmp/bt.sock -c /tmp/btctl.sock --keys out/emu/btkeys.txt \
+      --pcm /tmp/btpcm.sock --wav-dir out/emu/wav [--voice downlink.wav]
+
+- The console is the shell (`cat /tmp/aad.log`, `cat /tmp/adblink.log`, `sloginfo`; no pipes). The HMI is up
+  about 3 minutes into a boot; the Telephone screen shows the Bluetooth state some 45 s later.
+- Keys and screendumps: `emu/ioc-key.py -s /tmp/ioc.sock -m /tmp/mon.sock tel wait:3 shot:/tmp/tel.png`
+  (`keys` lists the names; `sk-se` and `sk-sw` are the lower soft keys, Answer and End call in a call). Waits
+  are guest seconds; a key pressed while a popup still fades in is lost.
+- Pairing: `btphone.py -c /tmp/btctl.sock visible on`, `pin 0000`, `pair`; on "PIN entry required. Connect?"
+  push Yes, type 0000 (`push` four times), `turn:-1` to OK, `push`. The flash keeps the pairing (run.sh does not
+  snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
+- Calls: `ring NUMBER`, then `sk-se` answers; `dial NUMBER` and `answer` for an outgoing one; `sk-sw` or
+  `hangup` ends it.
+- Audio lands in `out/emu/wav`: `amp-sinkN-NNN.wav` is what amplifier sink N outputs (1 radio, 2 phone, ringtone
+  and other announcements), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
+  `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
+  `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
+  WAV, otherwise the phone sends a 1 kHz sine.
+- QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
+- Without `ICOUNT=` the guest runs at about half real time under `-icount shift=2,sleep=on`; `ICOUNT=` (empty)
+  drops it for real time.
+
+A phone on USB (Android Auto, adblink): `PHONE=vid:pid` (from `lsusb`) or `PHONE=<bus>-<port>` attaches the host
+device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). The phone must be
+plugged in before `run.sh` starts, and QEMU needs write access to its `/dev/bus/usb` node. On NixOS, in the host
+configuration (04e8 stands for the phone's own vendor ID; 18d1 covers Google phones and every phone in accessory
+mode):
+
+    services.udev.extraRules = ''
+      SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0660", GROUP="users"
+      SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0660", GROUP="users"
+    '';
+
+Then: unlock the phone, USB debugging on (adblink's route), `adb kill-server` on the host (an adb server or
+gvfs-mtp holding the phone blocks QEMU's claim), boot with `PHONE=`, and on the console `cat /tmp/adblink.log`
+and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay" with the flashed daemons:
+adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
+`aad.log`, the session and the projection on the screen. Untested with a phone so far.
+
 ## The board
 
 - RAM: 512 MB of DDR at 0x40000000; 0x48000000-0x4fffffff also shows at 0x08000000, where the IFS loads. The IPL
