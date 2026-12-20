@@ -524,9 +524,6 @@ static DM642Disposition clock_command(DM642Media *m, Slot *k, uint8_t sub,
         k->running = true;
         media_kick(m);
         break;
-    case SUB_ABORT:
-        k->running = false;
-        break;
     case SUB_ATTACH:
         if (a > 0 && a < NR_SLOTS) {
             m->slot[a].clock_of = k - m->slot;
