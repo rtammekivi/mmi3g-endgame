@@ -239,6 +239,12 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
     host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
+  - io-media starts a track with codec start, clock attach, speed 4, clock start, speed 0, then about 0.5 s later
+    clock stop (0xb07), 0x840b, codec abort (0x407) and speed 4 again, and never starts the clock or the codec a
+    second time; next, previous and a seek send the same stop, abort and 0x840b, pause sets speed 0 and resume
+    speed 4. So a codec plays at its clock's speed whether the clock is started or not, and abort only flushes.
+    0x840b (codec) and 0x8817 (mixer, +4 1, +8 1) carry 0x8000 and no reply flag, on their own client handles;
+    the model ignores them and io-media does not wait for them.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
     sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
     +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
@@ -246,7 +252,13 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     passes `value - 0x80000000` to io-media, which maps that offset in its SDRAM window and fails the open (status
     1, then a NULL write at 0x814601e and SIGSEGV) when it lies outside. 0xf01e closes it (0x309e). The host writes records
     `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
-    offset for room.
+    offset for room. The host leaves one word free: read == write is empty, write == read - 4 is full, which is
+    the usual state while playing, as the model decodes only 300 ms ahead.
+  - io-media's trace (`%.8s (( %d ))` lines: play steps, speed changes, `OnPtm` positions) is on when the
+    `graph-options` `verbose` in its config is above 0 (`/etc/iom.cfg` has 0); it sets the int at
+    `*(u32 *)0x8380734 + 0x38`. A copy with `verbose = 5` on the CD and io-media restarted from the shell before
+    the MME starts (`slay io-media-nvidia`, `io-media-nvidia -S -c /fs/cd0/iomv.cfg &`, at about 25 s) prints it
+    on the console.
   - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
     clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
     so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
@@ -774,7 +786,13 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   errCode=5` on the console every second). `mmi3g_dv04.c` hooks the drive's ATAPI commands (`atapi_hook` in
   mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
   normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
-  REQUEST SENSE report 2/3E/00, the disc in the slot.
+  REQUEST SENSE report 2/3E/00, the disc in the slot. The drive pulls a disc left in the slot back in by itself,
+  10 s after the eject (a guess; the model then reports a medium change): libmldr's Fujitsu status counts 2/3E/00
+  that lasts over 15 s as loaded, and ejecthandler's own retract (its 15 s timer, `insert???: %s, Check: %d`)
+  only loads when the loader status is DISC_EJECTED (3) or LOAD_EJECT_FAILURE (6). libmldr's disc status (`+0xf0`
+  of its drive data, ejecthandler's names: 2 NO_DISC, 3 DISC_EJECTED, 4 DISC_LOADED, 5 DISC_IN_A_SLOT) comes from
+  the sense code: 0 loaded, 2/3A/00 no disc, 2/04/00 and 6/53/80 in a slot, 4/53/00 failure; nothing in the
+  Fujitsu path sets 3, so for a DV-04 the timer only logs.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
@@ -1149,30 +1167,30 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
-  (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`; Media gets its
-  sink, then stalls (below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the
+  (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`, and so do Media's
+  MP3 tracks (sink 6, below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the
   ringtone, 20 ms for SDS) rather than ducking it, so the prompt plays alone and the radio returns at 47 over
   200 ms. Navigation prompts (NAV1) need the map data and phone audio a call (BTDL); a system announcement
   (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
   byte is not applied.
-- Media playback stalls after the first 0.4 s. With an MP3 CD, SD card, USB stick and the iPod, Source lists
-  Jukebox, SDMP3, MP3DISC, USBMP3, Emu iPod and AUX (card firmware too), and Media shows the CD's folder with its
-  tracks. MME plays (state s3), io-media loads the MP3 codec, opens its ring, starts codec and clock, fills the
-  ring with about 13 KB and the model decodes it, but io-media sets the clock to speed 0 right after
-  starting it (0x4b19 +8 = 0) and never back: nothing plays further, the HMI's time stays put (0:40), and next,
-  previous and pause reach Java and MME without effect. The real DSP probably reports something (a decoder event,
-  or status in the codec block, which stays zero) that makes io-media release the clock; 0x840b and 0x8817 are
-  host messages without the reply bit that the model ignores. The model's read offset also ends 4 bytes past
-  the host's write offset (rd 3c0e, wr 3c0a), so the two words' roles or the record framing need checking.
-  io-media's own trace (`%.8s (( %d ))` printfs, the clock and speed decisions) is gated on the int at
-  `*(u32 *)0x8380734 + 0x38` (> 0), which the "NVTRACELEVEL" property sets; gdb cannot write it here because the
-  stub's memory accesses fail for pages not in the UTLB.
-- Audio CDs: `mmi3g_dv04.c` answers READ TOC, READ CD/MSF, READ SUB-CHANNEL and READ CAPACITY for an image with
-  a `.cue` beside it, untested with the HMI.
-- The DV-04's eject reports EJECTED and the disc stays in the slot (sense 2/3E/00), but ejecthandler's retract
-  timer (10 s after the eject) reads `getLoaderStatus: DISC_LOADED`, logs `insert???: DISC_LOADED, Check: 0`
-  and does not load it, and Media shows "Unreadable". On the car the drive pulls the disc back; what loader
-  status ejecthandler expects there (libmldr's in-slot state from its sense 2/3E path) is open.
+- Media: MP3 tracks from the CD, the SD card and the USB stick play to the end into `amp-sink6-NNN.wav`, the HMI
+  time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
+  seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
+  and whether the real DSP answers 0x840b or 0x8817 at all.
+- Audio CDs: with a `.cue` beside the image the MME reads the TOC and the track starts (READ CD), and io-media opens
+  `cdda:/fs/cd0/1` (`/fs/cd0/Track00.cda`, AddDrive `/dev/cd0`, `m_spCdda->Open`), but after READ TOC and READ
+  CAPACITY its configure fails (`configure failed with: "Unspecified error."`) before any READ CD, it unloads the
+  PCM codec and tries the next track, and Media shows "No playable tracks found". Which answer the CDDA demux
+  rejects (the TOC request, READ CAPACITY of an audio disc, or the PCM codec's sub 5 that the model echoes) is open;
+  its code is past the part of io-media that the Ghidra export covers (0x8044f40-0x8114360).
+- DV-04 eject: the model pulls the disc back 10 s after the eject and the host reprobes it as at boot (READ
+  CAPACITY, READ DVD STRUCTURE, READ TOC, the volume descriptors), and `/fs/cd0` lists it again, but the MME does not
+  rescan it and Media keeps "No playable medium inserted". mcd watches `/dev/cd0` (CD_MEDIA_IOBLK `1000,5000`):
+  every second it opens the device and calls it inserted when `fstat` gives a size, then watches the open handle
+  with `fcntl` and calls it ejected once io-blk invalidates it. What the real drive reports between the eject
+  and the reload (the model: 2/3E/00, then 2/3A/00 and 6/28/00), and which of those makes io-blk drop the
+  handle, is open; the slog from mcd, the MME and ejecthandler around the eject would show it, but printing it on
+  the console takes too long in a run.
 - SD update, after flashing: the restart into the card shows "Device not reconnected: MuIOC" (Retry repeats it).
   The SWDL waits for every device (`Waiting for device MuIOC\0\Main\default`); all others log `Checking ... for
   connection succeeded`, MuIOC never does. IOCBoloMode is 1 (the model's IOC stays in its bootloader from Start
