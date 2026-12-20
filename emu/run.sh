@@ -15,7 +15,10 @@ if [ ! -f "$flash" ] || [ ! -f "$secsi" ] || [ "$fwdir/MU9308/efs-system/41/defa
 fi
 hdd=out/emu/hdd.img
 qemu=$(nix build --no-link --print-out-paths .#qemu-mmi3g)/bin/qemu-system-sh4
-[ -f "$hdd" ] || nix develop -c python3 emu/mkhdd.py "$qemu" "$ifs" "$flash" "$hdd"
+if [ ! -f "$hdd" ]; then
+  speech=$(nix build --no-link --print-out-paths .#emu-speech 2>/dev/null)/speech.iso || speech=
+  nix develop -c python3 emu/mkhdd.py "$qemu" "$ifs" "$flash" "$hdd" ${speech:+"$speech"}
+fi
 icount=${ICOUNT-shift=2,sleep=on}
 phone=()
 if [ -n "${PHONE:-}" ]; then
