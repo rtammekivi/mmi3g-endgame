@@ -7,6 +7,7 @@
 #include "hw/core/irq.h"
 #include "system/memory.h"
 #include "hw/sh4/mmi3g.h"
+#include "hw/sh4/mmi3g_dm642.h"
 
 #define WINDOW 0x10000
 #define HALF 0x8000
@@ -64,6 +65,7 @@ typedef struct {
 struct MMI3GAudio {
     AudioPort fab[ARRAY_SIZE(fab_ports)];
     AudioPort facb;
+    AudioPort dsp;
     qemu_irq fab_irq, facb_irq;
     char *dir;
     FILE *in;
@@ -150,6 +152,28 @@ static void wav_write(AudioPort *p, const uint8_t *b, unsigned n)
         p->wav_bytes += n;
         wav_header(p);
         fflush(p->wav);
+    }
+}
+
+static void dsp_pcm(void *opaque, const int16_t *frames, unsigned count,
+                    unsigned rate)
+{
+    AudioPort *p = &((MMI3GAudio *)opaque)->dsp;
+    uint8_t b[4096];
+
+    if (!p->wav || p->rate != rate) {
+        p->rate = rate;
+        wav_open(p);
+    }
+    while (count) {
+        unsigned k = MIN(count, sizeof(b) / 4);
+
+        for (unsigned i = 0; i < k * 2; i++) {
+            stw_le_p(b + 2 * i, frames[i]);
+        }
+        wav_write(p, b, k * 4);
+        frames += k * 2;
+        count -= k;
     }
 }
 
@@ -434,6 +458,10 @@ MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
     a->facb.cfg = FACB_CFG;
     a->facb.page = 1u << (FACB_PAGE_CODE + 1);
     port_init(a, &a->facb, owner, bar, FACB_BASE);
+    a->dsp.a = a;
+    a->dsp.name = "dsp";
+    a->dsp.voices = 2;
+    mmi3g_dm642_set_pcm_sink(dsp_pcm, a);
     if (in) {
         a->in = fopen(in, "rb");
         if (a->in && fread(h, 1, sizeof(h), a->in) == sizeof(h) &&

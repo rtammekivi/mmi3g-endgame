@@ -33,6 +33,9 @@ typedef struct MMI3GEide MMI3GEide;
 MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
                            qemu_irq irq, const uint32_t *modules,
                            DriveInfo *master, DriveInfo *slave);
+typedef struct IDEState IDEState;
+
+void mmi3g_dv04_attach(IDEState *s);
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
 void mmi3g_ioc_queue(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
 

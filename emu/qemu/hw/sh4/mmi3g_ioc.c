@@ -320,7 +320,9 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
     ack.op = OP_STATUS;
     ack.data = st;
     ack.len = sizeof(st);
-    most_send(s, &ack);
+    if (t->fblock != FB_IOC) {
+        most_send(s, &ack);
+    }
     mmi3g_most_ring_telegram(s->ring, t);
     if (t->fblock == FB_IOC && t->fkt == FKT_RPC) {
         most_rpc(s, t);
