@@ -468,9 +468,23 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     (their Notification gets no Status): the menu lists Parking system in every boot and the AC Set goes to Kombi
     0x408. 0xD8 0x417 is the BAP interior light record (`[00 00]`, stream, positions 1-14) and 0x419 the exterior
     light record (`processStatusExteriorLight` 0x8869ad4: `[00 00]`, stream, positions 1-8, 15 bytes; with 13 the
-    decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its five availabilities come from stream bits
-    24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first; 2 when set and the state lookup on field 1
-    passes, else 0).
+    decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its availabilities come from stream bits
+    24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first): 0 when clear, else 2 when byte 7 (the
+    state, looked up in the table `00 01 02 03 04 0d 0e 0f` at 0x96775ec by 0x8869880) is 0 and 1 when it is
+    another listed state. The exterior light also has a CDEF side (below), and both write the same capability
+    block, so a zero 0x419 hid the entry; the model answers 0x419 no more, as a car with CDEF lights.
+  - Exterior light, CDEF (`CCarLightCDEFHandler`, Kombi 0x470/0x471): 0x470 ComingLeavingTime `[coming home s]
+    [leaving home on][leaving home available][coming home available]`; 0x471 Fahrlicht `[main beam on][main beam
+    available][daytime lights on][daytime lights available][x][x][switch-on sensitivity 0 early, 1 med., 2
+    late][sensitivity available]`. After 0x471 (with 0x470 seen) the handler sends the DSI ExtLightCapabilities
+    (2 per available bit, tourist light 0), and Java's `setMenuAvailableStateExtended` lists the CAR menu entry
+    when any is nonzero. The model sends 30 s, leaving home on, main beam on, daytime lights off, sensitivity
+    med., all available: "Exterior lighting" is listed and its screen shows the five settings. Set 0x470 is the
+    leading `[s][leaving]` (20 s sends `14 01`); Set 0x471 is 4 bytes `[main beam][daytime lights][x][sensitivity]`,
+    status fields 0, 2, 4 and 6 (the setters at 0x8867358, 0x8867414, 0x8867290 write elements +0x1a8, +0x1d0,
+    +0x1f8, +0x220 of the status record), which `mmi3g_car.c`'s Kombi hook maps back into the 8-byte status.
+    The main beam and daytime light setters put 0 (early) in the sensitivity byte, so on the model such a Set
+    also turns the sensitivity to early; what a real Kombi does with it is unknown.
   - Driving data on 0xDA, set at run time by `ioc-vehicle.py` (`mmi3g_car_drive`): 0xC0D ExteriorLight `[on][x]`
     (byte 0 nonzero is `updateExternLightActive`, the HMI's `LIGHT`), 0xC0E SoundInfo_1 `[u8][revolution u16][u8][u8]`
     (MMI3GApplication forwards only revolution > 0, so the HMI's `RPM` is 0 or 1, as on the car), 0xC10 DrivingState
@@ -503,18 +517,29 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     marks the oil entry 1 (no data). The SIA screen shows "Next service in: 15100 km / 287 days".
   - Climate is CDEF (`CCarClimateCDEFHandler`, "CDEF get's used for CarClimate!"), on Kombi 0xD9 (dispatch 0x8846de8,
     only once the handler is ready): 0x405 seat heating levels (front left/right, rear left/right) with their
-    popups, 0x406 KlimaTemperatur (4 bytes, front left/right, rear
+    popups (`[FL][FR][RL][RR][zones 3][x][popup mode]`; mode 3 opens both popups, so the model sends 0),
+    0x406 KlimaTemperatur (4 bytes, front left/right, rear
     left/right; the DSI step is (byte - 55) / 5, 0.5 C from the ACTempMetric minimum, so 115 is 22 C), 0x407
-    LuftVerteilung, 0x408 KlimaSetup, 0x409 KlimaConfig, 0x411 ignored, 0x412 KlimaStandConfig (aux heater
-    capabilities), 0x414-0x416 aux heater timers 1-3, 0x420 SitzHeizung, 0x422 seat capabilities (heater front/rear, ventilation front/rear). KlimaConfig and KlimaTemperatur are only
+    LuftVerteilung (handler 0x8846134: `[distribution FL][FR][RL][RR][4 flags][air volume][volume regulated]
+    [stratification s8][auto][x]`, distribution 0 automatic), 0x408 KlimaSetup, 0x409 KlimaConfig, 0x410 KlimaStand
+    (`[aux heating on][aux ventilation on][x][x]`), 0x411 ignored, 0x412 KlimaStandConfig (aux heater capabilities
+    `[aux heater][ventilation][running time][timer][supplementary heater][quick heater]`), 0x414-0x416 aux heater
+    timers 1-3, 0x420 SitzHeizung levels `[FL][FR][RL][RR]`, 0x421 seat ventilation, 0x422 seat capabilities
+    (heater front/rear, ventilation front/rear). KlimaConfig and KlimaTemperatur are only
     used once persistence keys 0x100002 and 0x100006 (car model, 0 standard) have been read (flag 0x9a3bae0 == 3).
     0x409 is `[air circulation][rear][solar][econ][sync u8][middle exhaustion][setup button][indirect
     ventilation]`, each nonzero = available (2 to DSI `ACCapabilities`); one available entry gives the CAR menu its
     AC soft key (`airconditionSoftkeyAvailableChoice`, with the coding's air conditioning bit). The timer record's
     fields are read as BD +0x1a8, hours, minutes, day +0x208, month +0x220, year (+ a base byte) +0x238 and status
     +0x250, 8 bytes; byte 5 (month) rejects 0 and byte 6 (year offset) accepts 0 and 1 but not 9 or 10. The model
-    sends 07:30 on 1 January, timer off. The AC screen lists Auto recirculation, Synchronisation and Solar
-    operation from these capabilities. 0x408 KlimaSetup is 7 one-byte fields (record 3 of the CDEF climate model,
+    sends 07:30 on 1 January, timer off. Set on the same function writes `[timer active][h][m][x][day][month]
+    [year offset][running time min]`: Timer 1 set to 06:28 on 31.12.2026 sends `00 06 1c 00 1f 0c 00 00`,
+    Running time 30 min `... 1e` and Timer status "T1 on" `01 ...`. The AC screen lists Auto recirculation,
+    Synchronisation, Aux. heating, Aux. Ventilation, Running time, Timer status, Timers 1-3 and Solar operation
+    from these capabilities; Aux. heating "on" sends Set 0x410 `01 00 00 00`, and each Set's Status keeps the
+    screen on the new value. Seat heating and air distribution have no entry on this car's AC screen (Java shows
+    them for the B8 Q5 combined climate and as popups), so the model's values (driver seat level 2, automatic
+    distribution, air volume 5) only reach DSI. 0x408 KlimaSetup is 7 one-byte fields (record 3 of the CDEF climate model,
     elements +0x1a8 to +0x22c); field 1 is auto recirculation (0 off, 2 on). The CDEF setters (`CCarClimateCDEFHandler`
     vtable 0x96676bc slots 17-22) write one field and send the whole function: choosing "on" in the Auto
     recirculation dropdown sends Set 0xD9 0x408 `00 02 00 00 00 00 00`, the ring answers the Status and the screen
@@ -789,7 +814,11 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   SSSProcess's handsfree mode: capture voices 6 and 5 (microphones), 2 (phone) and 1 (echo reference) in,
   BT-Tr out. Card firmware, `--voice` 1 kHz bursts from the phone and 440 Hz bursts on voices 5 and 6 through
   `audio-in`: `phone-uplink-000.wav` carries 440 Hz (SSSProcess's gain takes it to full scale), BT-Tr channel 2 and
-  `amp-sink2-NNN.wav` 1 kHz. The echo reference stays silent: nothing models the amplifier's output on its
+  `amp-sink2-NNN.wav` 1 kHz. Pairing from the car: Telephone > "Search for new mobile phone" (the phone
+  `visible on`) lists "Virtual Phone" from inquiry and Remote Name Request; selecting it pages the phone for SDP
+  (the link closes with reason 0x16) and lists Handsfree; selecting that connects with authentication enabled
+  and shows "Accept PIN? 1959", a PIN the car makes up; with `pin 1959` on the phone, Yes pairs it (PIN Code
+  Request Reply, Link Key Notification) and the SLC and PBAP downloads follow as above. The echo reference stays silent: nothing models the amplifier's output on its
   source.
 - Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
   next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
@@ -970,17 +999,23 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   srv-hddmgr's EXECUTE DEVICE DIAGNOSTIC (Timing). With the latch fix the console `pidin` loop ran past 123 s and
   the HMI switched between CAR and Radio at 60, 108, 156, 234 and 312 s of guest time; the same boot with the fix
   taken out froze on CAR from 66 s, the clock included.
-- CAR menu: exterior lighting is coded but not listed. Its entry comes only from the BAP exterior light record
-  0xD8 0x419; a 15-byte record with stream bits 24-28 set (byte 5 = 0x1f) was accepted but did not bring the
-  entry, so the state lookup on field 1 (0x8869880) or the Java side still needs reading. Air distribution
-  (0x407), the aux heater (0x412, timers) and seat heating values are zeros.
-- vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
-  receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
-  per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
-  falls behind under the boot load. The car's boot has neither.
+- vdev-flexgps resets the receiver for missing telegrams ("Diskrepanz Ubx Telegramm Anzahl", more than 60 of
+  the 12 per second behind its 10 ms clock) only in boots without icount: at 32 s and 37 s with a second QEMU
+  on devbox, earlier at 23 s and 83 s with the eide PIO load. Boots with `-icount shift=2,sleep=on` (110, 130
+  and 200 s, one with the CAR and AC screens driven) have none. A log of the model's unsent bytes at each 1 s
+  fix read 0 from the third second on in both modes (283 and 719 bytes in the first two, the boot banner and
+  config acks), so the model never builds a backlog: the telegrams are lost in the guest, whose RxTask (priority
+  10, `tcischars` then a 16 ms sleep, 55 bytes per read) falls behind when the guest gets fewer instructions
+  per second than its clock advances, which only happens without icount. The car's slog has the same
+  slow drift ("Deintegrator ... 1 times - 5 telegramm" at 2:18, a reset at 5:01) that the boots without icount show at
+  1:51-2:21.
 - FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
-  settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
-  modelled.
+  settings, car data) are guesses until a car MOST log exists.
+- CD changer: the user's car has none. MMI3GApplication runs an external AudioDiskPlayer client
+  (`CPExtAudioDiskPlayerDevCtrl`, `/dev/hbextmediaplayer/player`) and mme.conf enables `ExternalChanger`, but no
+  car log (all of `car/out/carlogs`) has a trace of that client, MME's `hb-srvr-changer` probes only
+  `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
+  yet" in every boot. The ring has no node for it, as on the car.
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
   link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
   access the car reports.
@@ -1019,7 +1054,7 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   disconnect, DeAllocate). The next incoming call shows Answer but ignores the push, and ending it from the
   phone gives a black screen, then "Disconnecting..." again. The stock flash showed a black screen after
   "Disconnecting..." until a key. What the HMI waits for is open (a PSS monitor trace, `pss_mon.cfg`, is the
-  next step). The car-side device search ("Search for new mobile phone") is untested.
+  next step).
 - A2DP and AVRCP: `btphone.py` has no A2DP source or AVRCP target (no SDP records, no AVDTP on PSM 25 or AVCTP
   on 23), and the card's PSS hands raw SBC to io-media for the DSP's `SBCDEC` (A2DP.md, `UseInternalSbcDecoder =
   NO`), which the DM642 model does not decode; both are needed before an A2DP stream reaches an amplifier sink.

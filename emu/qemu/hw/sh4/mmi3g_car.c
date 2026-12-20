@@ -19,6 +19,11 @@
 #define DA_DRIVING_STATE 0xc10
 #define DA_DRIVING_INFO 0xc11
 
+#define KOMBI_FAHRLICHT 0x471
+#define FAHRLICHT_LEN 8
+
+#define OP_SET 0x0
+
 #define DIR_FORWARD 1
 #define DIR_BACKWARD 2
 #define STOP_MOVING 1
@@ -34,7 +39,6 @@ static const MMI3GMostFkt car_d8_fkts[] = {
     { 0x40d, 17, { 0x00 } },
     { 0x411, 43, { 0x00 } },
     { 0x417, 22, { 0x00 } },
-    { 0x419, 15, { 0x00 } },
     { 0x41f, 16, { 0x00 } },
     { 0x421, 25, { 0x00 } },
     { 0x428, 31, { 0x00 } },
@@ -56,18 +60,18 @@ static const MMI3GMostFkt car_d8_fkts[] = {
 };
 
 static const MMI3GMostFkt kombi_fkts[] = {
-    { 0x405, 9, { 0x00 } },
+    { 0x405, 9, { 2, 0, 0, 0 } },
     { 0x406, 4, { 115, 115, 115, 115 } },
-    { 0x407, 13, { 0x00 } },
+    { 0x407, 13, { 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 0, 1, 0 } },
     { 0x408, 7, { 0x00 } },
     { 0x409, 8, { 1, 0, 1, 1, 1, 0, 1, 0 } },
     { 0x410, 4, { 0x00 } },
     { 0x411, 1, { 0x00 } },
-    { 0x412, 6, { 0x00 } },
+    { 0x412, 6, { 1, 1, 1, 1, 0, 0 } },
     { 0x414, 8, { 0, 7, 30, 0, 1, 1, 1, 0 } },
     { 0x415, 8, { 0, 7, 30, 0, 1, 1, 1, 0 } },
     { 0x416, 8, { 0, 7, 30, 0, 1, 1, 1, 0 } },
-    { 0x420, 4, { 0x00 } },
+    { 0x420, 4, { 2, 0, 0, 0 } },
     { 0x421, 4, { 0x00 } },
     { 0x422, 4, { 1, 1, 0, 0 } },
     { 0x430, 2, { 0x00 } },
@@ -83,8 +87,8 @@ static const MMI3GMostFkt kombi_fkts[] = {
     { 0x460, 1, { 3 } },
     { 0x461, 1, { 1 } },
     { 0x462, 6, { 0x00 } },
-    { 0x470, 4, { 0x00 } },
-    { 0x471, 8, { 0x00 } },
+    { 0x470, 4, { 30, 1, 1, 1 } },
+    { KOMBI_FAHRLICHT, FAHRLICHT_LEN, { 1, 1, 0, 1, 0, 0, 1, 1 } },
     { 0x491, 3, { 0x00 } },
     { 0x500, 6, { 1, 1, 1, 1, 2, 2 } },
     { 0x501, 11, { 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0 } },
@@ -209,9 +213,40 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_INFO, info, sizeof(info));
 }
 
+static uint8_t fahrlicht[FAHRLICHT_LEN];
+
+static void kombi_reset(void *opaque)
+{
+    for (const MMI3GMostFkt *f = kombi_fkts; f->fkt; f++) {
+        if (f->fkt == KOMBI_FAHRLICHT) {
+            memcpy(fahrlicht, f->def, sizeof(fahrlicht));
+        }
+    }
+}
+
+static bool kombi_telegram(void *opaque, const MMI3GMostTel *t)
+{
+    static const uint8_t set_fields[] = { 0, 2, 4, 6 };
+
+    if (t->fkt != KOMBI_FAHRLICHT || t->op != OP_SET) {
+        return false;
+    }
+    for (unsigned i = 0; i < MIN(t->len, sizeof(set_fields)); i++) {
+        fahrlicht[set_fields[i]] = t->data[i];
+    }
+    mmi3g_most_ring_status(opaque, t, t->fkt, fahrlicht, sizeof(fahrlicht));
+    return true;
+}
+
+static const MMI3GMostHooks kombi_hooks = {
+    .telegram = kombi_telegram,
+    .reset = kombi_reset,
+};
+
 void mmi3g_car_new(MMI3GMostRing *r)
 {
     mmi3g_most_ring_add(r, "gateway", FB_CAR_D8, car_d8_fkts);
     mmi3g_most_ring_add(r, "gateway", FB_KOMBI, kombi_fkts);
     mmi3g_most_ring_add(r, "gateway", FB_CAR_DA, car_da_fkts);
+    mmi3g_most_ring_attach(r, "gateway", FB_KOMBI, &kombi_hooks, r);
 }
