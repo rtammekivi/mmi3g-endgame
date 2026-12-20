@@ -298,6 +298,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A call's `const int &` temporary stored before its other arguments are loaded**, where the original loads the
   other arguments (fields through a pointer member) first: those arguments came through inline accessors
   (`dev->hi()` for `dev->m_hi`); an inline call in an argument is evaluated before the temporary is made.
+- **A `const int &` argument stored from a register into a fresh slot** where ours passes the address of an `int`
+  local: the original passed an rvalue, an `unsigned` local converted at the call (`unsigned on = (s == 2) | (s == 8);
+  if (on || s == 5) ... else sink->setReason(on);` keeps `on` in a register; MMI3GApplication `COnOffDevCtrl::processKey`).
+- **A field loaded before the store of another in a run of plain assignments** (`m_lo = d->lo; g_hi = d->hi;` with
+  `d->hi` loaded ahead of the `m_lo` store): the two values are an inline call's arguments, evaluated before its body
+  stores (`setHardware(d->lo, d->hi)` with `{ m_lo = lo; g_hi = hi; }`; MMI3GApplication `COnOffDevCtrl::processEvent`).
 - **A converted value stored and read back** (`float` of the chosen bound stored to a member, then the member
   reloaded for the products): each arm assigned the member directly, `if (t < lo) mT = lo; else ... mT2 = mT * mT;`,
   not a `float t` local.
@@ -526,6 +532,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
   compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
   MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Destructors written as C functions** (vtable stores, member and base destructor calls): the deleting one
+  tail-jumps to `operator delete`, but the complete one ends `jsr` to the last base destructor and `rts`; it goes in its
+  own unit with `-fno-optimize-sibling-calls`. Take the base pointers (`p + 20`, ...) into locals before the vtable
+  stores so they stay in callee-saved registers to the end (MMI3GApplication `car/COnOffDevCtrl_dtor.cc`).
 - **Template container instances need the element's real shape**: in `CHBList<T>::insert`, an element with a declared
   constructor and `operator=` gives the `new T[n]` constructor loop and the out-of-line copy calls; an 8-byte element as
   `char m[8]` copies through `memcpy` and shifts the register allocation, as `int m[2]` it is two `mov.l` pairs; a
@@ -1838,6 +1848,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   post-increments or `add #2,rN`: the pointer dies at its last offset, so regmove folds cse's `data + C` registers
   into it. `__asm__ volatile ("" : : "r" (data));` before the return keeps it live; only where the firmware needs it
   (dev-irc `GIrcLogDecode.cc`). `-fno-regmove` fixes these but breaks the rest of the unit.
+  The keep-alive asm can leave a `bf` delay slot elsewhere unfilled (dbr is conservative across it); then the
+  function alone in a unit with `-fno-regmove` matches (MMI3GApplication `COnOffDevCtrl_processSpecialMode.cc`).
 - **An unaligned 32-bit load as `mov.w @r1+; mov.w @r1; extu.w; shll16; or`** is a field of a
   `struct { unsigned int v; } __attribute__((packed, aligned(2)))` (dev-irc decode's time record).
 - **The swapped value passed on to a call is `extu.w` before its store**: assign it to an `unsigned short` local, store
@@ -5088,6 +5100,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
   another register likewise through an inline setter taking `const int &`. A store through a fully computed
   address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **A member object's base kept in a register** (`add #56` to a copy of `this`, then `mov.w #K,r0; mov.l @(r0,rB)`,
+  and a later store split as `add #0xfc; @(40,rB)` off the same base): the fields belong to an embedded object read
+  and written through that object's own inline `const int &` getter and setter; plain `m_obj.x` folds the offset into
+  `this` (COnOffFSMHandler `m_data` at `+56`).
+- **A base conversion null-checked in one function and not in another** (`tst rT,rT; bf.s; add #24,r5; mov #0,r5`):
+  `this` converts unchecked, a copy does not: `COnOffFSMHandler *self = this; f(self);`. When the checked pointer is
+  formed before the callee object is loaded (`tst` first, then `mov.w #0x194,r0; mov.l @(r0,rT)`), pass it through an
+  inline member helper (`void setReclaims(Base *l, int on) { m_sys->reclaims(l, on); }`).
+- **`cmp/eq #1; movt; cmp/eq #6; movt; or; tst` with no `extu.b`**: `||` and `|` on the compares give a bool and an
+  extra `extu.b`; an inline `int either(int a, int b) { return a | b; }` gives the firmware shape.
+- **An if chain whose later test's block comes first** (`cmp/eq #A; bt far`, then `cmp/eq #B` falling into B's block)
+  is a `switch` with `case B` written before `case A`: the tests follow the case values, the blocks the source order.
 - **One callee, one declaration**: a callee reached through two declarations with the same `__asm__` label (a
   member constructor and a free function, say) gets two pool entries, since GCC compares the symbol strings by
   pointer. Call it through one declaration: write the constructor as a real class with `asmtree-syms`.
@@ -6728,3 +6752,18 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
     call out of `if`/`else` (`if (cond) { f(); a = ...; } else { a = ...; } strncpy(...);`). `connect_traces` duplicates
     only 1 block (`strncpy`) onto `bb 18` and `break`s before `*out = ...`, leaving `bb 18` jumping to `*out = ...` while
     `bb 16` still duplicates `*out = ...` (vdev-flexgps `FlexGPS_GPS_VersionenAbfragen`, 131 to 0).
+- **Virtual call on an embedded member through a pointer local**: `member.f(x)` on a polymorphic member object is
+  devirtualized (its dynamic type is known); `T *p = &member; p->f(CHBString(s))` keeps the vtable call and loads the
+  vptr before the argument temporary is built, as the original does (MMI3GApplication `COnOffPresCtrl`
+  `requestStoreProfilePersistency`).
+- **Base-pointer conversion with a null check** (`tst rS,rS; bf.s; add #K,rN; mov #0,rN` before each call): GCC 3.4
+  skips the check when converting `this`, so the original converts a parameter: a free function taking `T *self`.
+  To get the conversion ahead of the other argument loads, convert into a fresh local before each call (`Base *l =
+  self; reg(self->notifier, id, l);`, or an inline helper doing that); reusing one local adds a `mov` copy
+  (MMI3GApplication `requestSetHMIReady`, `requestFinalSystemShutdown`).
+- **Copy constructor before the callee's `this + K`**: when the original calls the copy ctor of an argument object
+  and only then forms the callee object's address into r4, write a named copy passed by `const &` (`T d(src->data);
+  obj.f(id, d);`); a by-value parameter builds `this + K` first and keeps it in a callee-saved register
+  (MMI3GApplication `COnOffPresCtrl::responseRead`).
+- **A `switch` default that reloads the switched field**: when the default's trace reloads `e->id` (in a delay slot)
+  where ours reuses the switch register, read it there through an inline `const unsigned &id() const` accessor.
