@@ -2710,6 +2710,39 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   holds `isOpen`'s address in r13, `info`'s in r12 and the `isOpen` result, later the zero devctl arguments and
   `m_2c0` stores, in r11 (saving r13); ours uses one callee-saved register fewer. Reusing the result variable for the
   zeros, an `{ 0, 0 }` state initialiser and separate zero stores don't change it.
+- Parked: `088ddb58` (`CStarterHandler` package state scan: per package `devctl(0xc3100507)`, then for each
+  listener of `listeners.find(i)` `if ((started && state != 1) || (!started && state == 1))` trace and
+  `packageStateChanged(i, info.state == 2)`; types in `car/CStarterHandler.h`): all but the change test match with
+  `SPackageInfo *p = &info`. The firmware computes `started & (state != 1)` and `!started & (state == 1)` as
+  values (`negc` with a shared -1, `and`, `tst`), ours branches on the first half or adds `extu.b`. `int`/`bool`/
+  `unsigned char` `started`, `&`/`&&`/`|` forms, named halves, `== 0`/`> 0` forms, inline `isStarted()` and
+  `(void)&` on either local were tried.
+- Skipped for time: `088daf9c`, `088db450` (`COnOffPresCtrl` destructor and constructor, about twenty bases with
+  their own vtables; the class in `car/COnOffPresCtrl.h` only models the members the handlers use).
+- `COnOffPresCtrl` (`car/COnOffPresCtrl.h`): the class layout shared by the `COnOffPresCtrl_*.cc` units. The
+  pointer at `+1140` is the `COnOffDevCtrl` (`worker`, read as `devCtrlStatus` for its attributes), `+1184` the car
+  service (`request(id, client)` with the `CCarServiceClient` base at `+1040`), `+1204` the FSM.
+- Parked: `088d955c` (MME event, `UPD_ID_requestRestartMME` / persistence done and the DB delete flag): with `id` and
+  `type` in locals, nested ifs and `p ? p->backupState == 2 && p->getBackupOk() : (t.warning(null), false)` only two
+  spots differ: the firmware fills the null test's delay slot from the target (`mov r11,r0`) where ours takes the
+  `add #64,r1`, and in the second block it forms `p+112` as `(p+64)+48` with `tst; bt KEPT; bra DEL` where ours
+  copies `p` and ends `bf DEL; bra KEPT`. Locals for the second block's fields, an `int done` flag, `goto`, an
+  inline `bool` method and `== 1`/`!!` don't give it.
+- Parked: `088d8398` (`COnOffDevCtrl` attribute events: system state, IOC bolo mode, HW sample/variant ident): all
+  but the `0xc0000006` case match; there the `&hwSample` pseudo takes r8 and `info` r10 where the firmware has r10
+  and r11 (the `0xc0000007` twin matches). A shared inline ident writer, a function-scope `ident`, a status
+  pointer local, a reference for the byte and store-before-test don't move it.
+- Parked: `088d8988` (`COnOffPresCtrl` TelephonyStatesNotificationEvent: `s = tel->states` at `+64`, `if (s.system
+  == 2) { status = s.status(); info; switch (status) ... }`): the firmware reads `system` at `@(44)` off the `+64` base and
+  then `add #36` to that base for `status`; ours folds the status address to `tel + 100` (accessor, reference or pointer
+  local, `&s.system - 2`, a byte-offset cast) or to `@(36,base)` (plain field), and a base class at `+64` adds a null check.
+- Parked: `088dbebc` (`COnOffPresCtrl` persistence response switch on `0x80000000..5` by key): all but three spots
+  match: the firmware holds `&hwIndex`/`&variant` in r11/r9 (ours r10/r11, reference locals in either order), the
+  production-mode byte in r9 (ours r8), and the `struct stat` slots differ (firmware: mount branch `r14+108`, link loop
+  `r14+36` with the links at `+108`; ours `+36` and `+4`). Branch order, a top-tested `for (;;)` and the `stat`
+  declaration place don't move the slots.
+- Skipped: `088da96c` (`~COnOffPresCtrl`, ~20 vtable stores with three base pointers spilled to the frame, then the
+  unregistrations and member/base destructors); not attempted.
 
 ## Round mmi-r3 (0x846fdd4-0x86dab70, `famr3/`, `tools/famtpl/famr3_*.in`, `tools/genviewlistctor.py`)
 

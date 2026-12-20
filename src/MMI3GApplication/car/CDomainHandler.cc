@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
-#include "CHBTrace.h"
+#include "CDomainHandler.h"
 
 extern const CHBTraceInfo tiDomainHandler __asm__("d_09d01f0c");
 extern char domainHandlerLock __asm__("d_09d01ee0");
@@ -18,34 +18,6 @@ struct SLock {
     const void *m;
     SLock(const void *m_) : m(m_) { hbLock(m_); }
     ~SLock() { hbUnlock(m); }
-};
-
-class CDomain {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual int request(int state);
-};
-
-struct CDomainMap {
-    int find(const int &key) __asm__("FUN_088defec");
-    CDomain **at(int index) __asm__("FUN_088dec34");
-};
-
-struct CDomainHandler {
-    static CDomainHandler *getInstance(int arg) __asm__("FUN_088dedf0");
-    static void destroy() __asm__("FUN_088deb08");
-    void construct(int arg) __asm__("FUN_088deda0");
-    int constructDomains() __asm__("FUN_088df450");
-    void requestDomain(int domain, int state) __asm__("FUN_088df748");
-
-    int m_0;
-    CDomainMap domains;
-    int pad[7];
-    int constructed;
 };
 
 extern CDomainHandler *domainHandler __asm__("d_09a502e4");

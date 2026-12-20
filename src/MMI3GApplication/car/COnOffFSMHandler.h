@@ -4,13 +4,16 @@
 #include "CHBTrace.h"
 
 class CHBTimerListener;
+class COnOffFSMBase40;
 
 class CHBTimer {
 public:
+    CHBTimer(COnOffFSMBase40 *listener);
     void stop() __asm__("FUN_08094a38");
     void start(int ms, int singleShot) __asm__("FUN_08094afc");
     int isActive() const { return m_12 != 0; }
     int getNextFireTime() const { return m_8; }
+    int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
 
     int m_0;
     int m_4;
@@ -21,8 +24,15 @@ public:
 void traceTimerStop(int timer, int a, int b) __asm__("FUN_09027920");
 void traceTimerStart(int timer, int value, int a, int b) __asm__("FUN_090278e4");
 
+class CSGEvent {
+public:
+    int m_0[5];
+    const CHBTimer *timer;
+};
+
 class COnOffDevice {
 public:
+    COnOffDevice();
     int open(const char *path, int flags) __asm__("FUN_0807ff70");
     int close() __asm__("FUN_0808001c");
     int devctl(int dcmd, void *data, int size, int a, int b) __asm__("FUN_0808028c");
@@ -47,6 +57,7 @@ public:
 
 class COnOffFSMBase0 {
 public:
+    COnOffFSMBase0();
     virtual void v0();
     virtual void v1();
     virtual void v2();
@@ -83,18 +94,25 @@ public:
 
 class COnOffFSMBase8 {
 public:
+    COnOffFSMBase8();
     virtual void b8v0();
+    virtual void b8v1();
+    virtual void b8v2();
     int m_8[3];
 };
 
 class COnOffFSMBase24 {
 public:
+    COnOffFSMBase24();
     virtual void b24v0();
+    virtual void b24v1();
+    virtual void b24v2();
     int m_24[3];
 };
 
 class COnOffFSMBase40 {
 public:
+    COnOffFSMBase40();
     virtual void b40v0();
     int m_40[3];
 };
@@ -102,6 +120,15 @@ public:
 class COnOffShutdown {
 public:
     void requestCancelShutdown() __asm__("FUN_08df65b0");
+};
+
+class COnOffPowerInfo {
+public:
+    const int &powerState() const { return m_powerState; }
+
+    char m_0[0x8c];
+    int m_powerState;
+    char m_90[0x214];
 };
 
 class COnOffOwner {
@@ -129,12 +156,14 @@ public:
     virtual void o20();
     virtual void notify(const int &state);
 
-    char m_4[0x370];
+    char m_4[0xcc];
+    COnOffPowerInfo m_powerInfo;
     COnOffShutdown m_shutdown;
 };
 
 class COnOffPersistenceData {
 public:
+    COnOffPersistenceData();
     unsigned char &operator[](int i) __asm__("FUN_0835cd80");
 
     int m_0[4];
@@ -158,6 +187,7 @@ public:
     void fbaf8() __asm__("FUN_0876baf8");
     void fbc18(unsigned char minutes) __asm__("FUN_0876bc18");
     void fbc50(const int &v) __asm__("FUN_0876bc50");
+    void fbbe0(const int &v) __asm__("FUN_0876bbe0");
 };
 
 class COnOffPersistencySys {
@@ -193,8 +223,11 @@ public:
     void requestWriteInt(int nameSpace, long long key, int value) __asm__("FUN_08719684");
 };
 
+class COnOffFSMHandler;
+
 class COnOffData {
 public:
+    COnOffData(COnOffFSMHandler *fsm);
     void setStorePersistence(const int &v) { m_storePersistence = v; }
     void setPowerDownDelayIsEnabled(const int &v) { m_powerDownDelayIsEnabled = v; }
     void f88ece3c() __asm__("FUN_088ece3c");
@@ -224,6 +257,11 @@ public:
     void setShutdownInProgress(const int &v) { m_shutdownInProgress = v; }
     const int &getCdlIsActive() const { return m_cdlIsActive; }
     void setCdlIsActive(const int &v) { m_cdlIsActive = v; }
+    void setDiagnosisIsActive(const int &v) { m_diagnosisIsActive = v; }
+    void setRbDiagnosisIsActive(const int &v) { m_rbDiagnosisIsActive = v; }
+    void setShutdownRequestIsPending(const int &v) { m_shutdownRequestIsPending = v; }
+    const int &getDiagnosisIsActive() const { return m_diagnosisIsActive; }
+    const int &getMostLockIsStable() const { return m_mostLockIsStable; }
     int m_038;
     int m_03c;
     int m_040;
@@ -309,6 +347,32 @@ public:
 
 class COnOffFSMHandler : public COnOffFSMBase0, public COnOffFSMBase8, public COnOffFSMBase24, public COnOffFSMBase40 {
 public:
+    COnOffFSMHandler(COnOffOwner *owner);
+    virtual void h31();
+    virtual void h32();
+    virtual void h33();
+    virtual void h34();
+    virtual void h35();
+    virtual void h36();
+    virtual void h37();
+    virtual void h38();
+    virtual void h39();
+    virtual void h40();
+    virtual void h41();
+    virtual void h42();
+    virtual void h43();
+    virtual void h44();
+    virtual void h45();
+    virtual void h46();
+    virtual void h47();
+    virtual void h48();
+    virtual void h49();
+    virtual void h50();
+    virtual void h51();
+    virtual void h52();
+    virtual void h53();
+    virtual void h54();
+    virtual void h55();
     void clear170() __asm__("FUN_088e1254");
     void clear130() __asm__("FUN_088e1f44");
     void f10c0() __asm__("FUN_088e10c0");
@@ -384,8 +448,17 @@ public:
     void setDefaultTimerValues() __asm__("FUN_088e0518");
 
     void leavePhoneActivity(const int &state) __asm__("FUN_088e260c");
+    void enterPhoneActivity(const int &state) __asm__("FUN_088e38c8");
 
     void traceAttributes() __asm__("FUN_088e4368");
+
+    void updateSystemFlags(int state) __asm__("FUN_088dfaa8");
+    void systemStateChange(int state) __asm__("FUN_088dfb40");
+    int f0dc94() __asm__("FUN_088dfc94");
+    void setSystemStateChangeInNormalMode(int newState) __asm__("FUN_088dfd0c");
+    void processTimerEvent(const CSGEvent &ev) __asm__("FUN_088e3440");
+    void criticalShutdownInProgress(int event) __asm__("FUN_088df98c");
+    void processEvent(int event) __asm__("FUN_088e0824");
 
     COnOffData m_data;
     COnOffOwner *m_owner;

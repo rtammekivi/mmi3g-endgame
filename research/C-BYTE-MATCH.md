@@ -160,6 +160,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **vptr load after an argument call**: in `y->f(*get(&t), s)` GCC loads `y`'s vptr before calling `get`; when the
   original loads it after, the argument was a named local (`unsigned char v = *get(&t); y->f(v, s);`). A vcall through
   `r0` returns a value, through `r1` returns `void` (MMI3GApplication `famhi/famhi_zl.cc`).
+- **A pointer copied into a fresh slot for each `T *const &` call while it stays in a register**: the argument is a
+  derived-class pointer converted to the parameter's base type, which makes a temporary even at offset 0. Each call
+  gets its own slot, so the frame grows by one word per call (`CTunerDomain *t = get(); map.insert(2, t);` for
+  `insert(const int &, CDomain *const &)`, MMI3GApplication `CDomainHandler_constructDomains.cc`).
 - **Temporary passed by `const S&`**: a call taking the address of a stack temporary whose other arguments are
   loaded first is `const S&` with the arguments computed into named locals before the temporary is built; building
   the temporary first moves its stores ahead of the argument loads.
@@ -1110,6 +1114,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-saved register between two flags that 720 declaration orders did not (`CAudioMixer::verifySoundMode`).
   A `negc` result passed without `extu.b` is an `int` parameter, not `bool`.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
+  A plain local on the right that must stay in a register (`m_19c && powerState != 5` branching per operand with
+  `powerState` in r11) becomes non-simple with `(void)&powerState;`: fold_truthop sees an addressable decl and
+  keeps the `&&`, purge_addressof later puts the local back in its register (MMI3GApplication
+  `COnOffFSMHandler_normalMode.cc`).
   `mov #-1,r1; tst rX,rX; negc r1,r1; and rRet,r1; tst r1,r1` with `rRet` a 0/1 `ret` is `(p->x != 0) & (ret == 1)`:
   combine drops the `== 1` because `ret` only ever holds 0 or 1, and the operand order picks which register `and`
   writes (`(ret == 1) & ...` gives `and r1,rRet`; DataAccess_Call_PhoneBookCancelCB).
@@ -1318,6 +1326,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The reverse holds for direct fields: stores the original keeps in source order behind other field stores (where
   ours fill load stalls early) go through an element of a one-element struct array (`mgr->grp[0].x = 0`) or a
   `*mgr->name = '\0'` on a `char` array member (srv-hddmgr IoInit, Attach).
+- **A field store kept ahead of a later one where ours swaps them across a `mov.w K,r0`**: the original's store
+  goes through an inline `const int &` setter of a member object (`m_data.setShutdownInProgress(0)`); the inlined
+  store has no MEM_EXPR, so sched2 keeps it in source order against the next field store and dbr fills the `bra`
+  slot with the later one (MMI3GApplication `COnOffFSMHandler_normalMode.cc`).
 - **Memory access ordered against a stack store**: a stack slot of a named local (also its reload spill) carries the
   variable as its MEM_EXPR, so sched2 proves it apart from fields and globals and hoists a load above its store. A
   load the original keeps behind such a store (a `char` guard byte after a spilled result, a field after a spill
@@ -5435,6 +5447,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   test is a join cse does not enter. Nested under one `if (s == 6)`, cse reuses the first load (ejecthandler).
 - **One `tst`/`bf` per flag where ours ORs them**: `a == 0 && b == 0` folds to `(a | b) == 0`; nested `if`s keep the
   tests apart.
+- **The second field of a test chain loaded in the first test's delay slot** (`cmp/eq r1,r2; bf.s out; mov.l
+  @(28,r8),r3`, ours `bf out; mov.l @(28,r8),r2` after the branch): both fields were read into locals before the
+  tests, so the second load sits ahead of the branch in RTL and gets a register of its own; dbr then moves it into
+  the slot. Write the tests on the locals as nested `if`s, since `&&` on two locals is if-converted to
+  `movt`/`and` (MMI3GApplication `COnOffPresCtrl_qMessage.cc`, `_parkingSystem.cc`).
+- **Block-scope locals laid out out of order**: a buffer declared inside an `if` sits below an object declared
+  before the `if` in the original's frame when it was declared first, ahead of the object, in the outer block
+  (`CIODevice file; SAdjustData buf; CSPHPersistenceData data; if (file.open(...)) ...`); only the `mov.w` frame
+  offsets differ, so check them with bdiff (`COnOffPresCtrl_adjustData.cc`).
 - **A field loaded once and used in both arms** (`mov.l @(r0,r14),r1; mov r1,r0; and #4,r0` and `mov r1,r7` in the
   `else`): a local copy before the test, `mask = info.mask; if (mask & 4) ... else ... mask`.
 - **An empty-string test with the struct pointer in r1 and the string in the next call's argument register**
@@ -6768,5 +6789,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   and only then forms the callee object's address into r4, write a named copy passed by `const &` (`T d(src->data);
   obj.f(id, d);`); a by-value parameter builds `this + K` first and keeps it in a callee-saved register
   (MMI3GApplication `COnOffPresCtrl::responseRead`).
+- **A flag stored in a branch's delay slot** (`cmp/eq #2; movt r1; bf.s skip; mov.l r1,@(20,r7)`): store the compare
+  into the member and test the member, `v.date = st == 2; if (v.date)`; an `int ok` local stored and then tested adds
+  `tst; bt.s` (and here also moved the enclosing `switch` tests) (MMI3GApplication `COnOffPresCtrl` kombi clock).
+- **`mov.b; extu.w; shll8` for a byte's high half**: a plain `char` widened through `unsigned short`,
+  `((unsigned short)data[1] << 8) + (unsigned char)data[2]` with `operator[]` returning `char &`; an `unsigned char &`
+  gives `extu.b`.
 - **A `switch` default that reloads the switched field**: when the default's trace reloads `e->id` (in a delay slot)
   where ours reuses the switch register, read it there through an inline `const unsigned &id() const` accessor.
