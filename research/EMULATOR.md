@@ -44,6 +44,12 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
 - Calls: `ring NUMBER`, then `sk-se` answers; `dial NUMBER` and `answer` for an outgoing one; `sk-sw` or
   `hangup` ends it.
+- A2DP: `touch /HBpersistence/a2dp_sbc` on the console before pairing (PSS then loads `pss.cfg`, SBC only; the
+  default `pss_aac.cfg` offers AAC, which btphone does not send), then `btphone.py -c CTL a2dp` and `play`.
+  Media > Source > Bluetooth device plays it: title, artist and album on the screen, the track's tone (440, 660,
+  880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`. Next and previous, the volume knob's push (mute)
+  and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; `next`, `prev`, `pause` and
+  `stop` on btphone are the phone's own keys. btphone paces the stream by the guest clock from `--pcm`.
 - Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
   amplifier sink N adds to it (1 radio, 2 phone, ringtone and other announcements, 4 SDS), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
   `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
@@ -238,7 +244,9 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     context (1-16) and +8/+0xc a block in DSP memory (codec config, or the clock's 64-bit 90 kHz time at +0),
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
     host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
-    context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
+    context). Clocks: 4 start, 7 abort, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach. An aborted
+    clock keeps running: io-media's A2DP flush (next, previous) aborts the clock and the codec, then sends data
+    and a codec 11 (first data) and never starts the clock again.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
     sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
     +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
@@ -247,6 +255,8 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     1, then a NULL write at 0x814601e and SIGSEGV) when it lies outside. 0xf01e closes it (0x309e). The host writes records
     `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
     offset for room.
+  - SBC (0x1500/0x1600, A2DP) is decoded in the model by `mmi3g_sbc.c` (the A2DP spec's decoder; the prototype
+    filter tables from NetBSD's bta2dpd, BSD) the same way and goes to the same sink.
   - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
     clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
     so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
@@ -901,7 +911,10 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   (bytes LSB first), the rest from RBR; it transmits packed words to +0x40 too. The model reports what the car
   does (serfpga1 counter and 32-bit, 512/512, "set IBUF size to 4096"; serfpga2/3 counter, 32/32) and the
   driver's sloginfo lines match the car's; `-d unimp` logs `fpga-uartN: FIFO counter in use` and `32-bit access
-  in use` the first time.
+  in use` the first time. serfpga1 runs with hardware flow control (`+ihflow +ohflow`): the driver drops MCR.RTS
+  when its input buffer fills, and the model's BlueCore port then takes nothing from the chardev until RTS is
+  set again (`rts_flow` in QEMU's 16550). Without it an A2DP burst overran the buffer, H4 lost its framing and
+  PSS closed every service on the phone without an HCI command.
 - Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
   (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
   key 0x0001 or `/HBpersistence/bdaddr.txt`), a warm reset answered only by a Command Status with opcode 0, then
@@ -914,7 +927,18 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   PBAP over OBEX for the phonebook and call lists. PSSBSSProcess opens the module only when MMI3GApplication
   calls `BSS_GAP_Open`. It accepts a phone's connection with a role switch to master and disconnects (reason
   0x13) when Role Discovery then reports it slave. `--keys FILE` keeps the phone's link key, so a phone paired
-  on a flash written back (`snapshot=off`) reconnects with `connect` in later boots.
+  on a flash written back (`snapshot=off`) reconnects with `connect` in later boots. btphone's timers (RING every
+  3 s, delays, A2DP pacing) run on the guest clock: btpcm samples at 8 kHz, which the capture port's clock
+  sends while the port runs and the audio model's 20 ms idle tick otherwise; without `--pcm`, host time times
+  `--speed`. On host time, with the guest at 0.1-0.5 of real time, the car got RING and +CLIP several times per
+  guest second and lost the Answer push. On the guest clock three calls in a row answer; ended from the car
+  ("Disconnecting...") or the phone, each is back at the speller within 5 guest seconds.
+- A2DP and AVRCP in btphone: SDP records for an A2DP source (1.3), AVRCP target (1.4) and controller; AVDTP on
+  PSM 25 with an SBC endpoint and a Python SBC encoder; AVRCP on PSM 23 with pass-through keys, metadata
+  (title, artist, album, track number, count, length, genre), play status and notifications (status, track,
+  position), and absolute volume as controller. The phone opens A2DP itself 4 s after `a2dp` unless the car
+  does, and aborts its own configuration when the car's DISCOVER crosses it. PSS sets up the stream (Accept,
+  MediaPlayer_Open, StartAccept), then AVRCP (Connect as controller, MediaPlayer_Update with the rc handle).
 - Phone flow: with the coding above the Telephone screen shows "Please connect mobile phone." and the Bluetooth
   icon about 45 s into a boot. `visible on` and `pair` bring "PIN entry required. Connect?"; Yes, a PIN typed in
   the speller (`turn:-1` reaches OK) and the phone's PIN 0000 pair it, and the SLC's AT exchange takes about 30 s
@@ -1169,13 +1193,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   open; on the car the restart goes straight to the device summary.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty
-  AT+CLCC) the card's HMI stays at "Disconnecting..." for about a minute, until the car opens SDP and PBAP for
-  the call lists exactly 60 host seconds after that AT+CLCC; the audio side has torn down by then (sink 2
-  disconnect, DeAllocate). The next incoming call shows Answer but ignores the push, and ending it from the
-  phone gives a black screen, then "Disconnecting..." again. The stock flash showed a black screen after
-  "Disconnecting..." until a key. What the HMI waits for is open (a PSS monitor trace, `pss_mon.cfg`, is the
-  next step).
-- A2DP and AVRCP: `btphone.py` has no A2DP source or AVRCP target (no SDP records, no AVDTP on PSM 25 or AVCTP
-  on 23), and the card's PSS hands raw SBC to io-media for the DSP's `SBCDEC` (A2DP.md, `UseInternalSbcDecoder =
-  NO`), which the DM642 model does not decode; both are needed before an A2DP stream reaches an amplifier sink.
+- A2DP with AAC: btphone has no AAC endpoint and the DM642 model no AAC decoder (0x1300), so the card's default
+  `pss_aac.cfg` and the A2DP changes that only act on AAC (the silence detection in the track-change flush, the
+  stop tails) are untested. Under `pss_aac.cfg` before the RTS fix, PSS never answered the phone's
+  SET_CONFIGURATION and the car's own AAC connect hung until its 60 s SysCallMgr timeout.
+- A2DP with SBC: the first metadata load after Bluetooth is selected has no artist (io-media `meta load n=3
+  artist=`, the HMI shows "-") although btphone sent it; later loads have it. After the phone pauses, the car
+  sends PLAY about 10 s later. The amplifier WAV has a short click now and then.
+- With A2DP streaming the guest runs at about 0.1 of real time; most of QEMU's time goes to
+  `tb_invalidate_phys_page_range` (writes to pages holding translated code).
