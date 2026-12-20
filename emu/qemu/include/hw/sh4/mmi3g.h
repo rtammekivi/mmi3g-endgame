@@ -16,6 +16,7 @@
 typedef struct MMI3GIOC MMI3GIOC;
 
 MemoryRegion *mmi3g_fpga_bar(PCIDevice *d);
+void mmi3g_usb_init(PCIBus *bus, int slot);
 MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
                          qemu_irq irq, CharFrontend *chr);
 void mmi3g_ioc_reset(MMI3GIOC *s);

@@ -37,9 +37,28 @@ real hardware and is the reference for what each step should print.
   windows 0xfd000000 (PCIMBR0), 0xc0000000 (PCIMBR2, 512 MB) and I/O at 0xfe200000. pci-sh7785 uses the 32-bit map,
   so devices sit at PCI 0xc0000000.
 - PCI devices as on the car: FPGA in slot 0, the NV18 graphics chip (10DE:0187: 16 MB registers, 128 MB VRAM
-  prefetchable) in 1, the Philips ISP1561 USB host (two OHCI 1131:1561, one EHCI 1131:1562: QEMU's controllers
-  with the car's IDs; their BARs are QEMU's sizes, 256 bytes and 4 KB, the other way round from the car) in 2, the
+  prefetchable) in 1, the Philips ISP1561 USB host (two OHCI 1131:1561, one EHCI 1131:1562) in 2, the
   TI DM642 DSP (104C:9065) in 4.
+- ISP1561 (`mmi3g_usb.c`): QEMU's OHCI and EHCI with the car's IDs, BAR sizes (OHCI 4 KB, EHCI 256 bytes, so
+  pci-sh7785 puts them at 0xd63ff000, 0xd63fe000 and 0xd63fd000 as on the car) and Min_Gnt/Max_Lat. The EHCI has
+  2 ports, each OHCI one as its companion (port 0 function 0, port 1 function 1); a full- or low-speed device goes
+  to the OHCI through PORT_OWNER. `usb` lists USB 0 (EHCI), 1 and 2 (OHCI). usbPowerMonitor
+  (`num_rootports=1`) polls once a second OHCI function 0 HcRhPortStatus[0] (BAR +0x54) bit 19 and EHCI PORTSC0
+  (BAR +0x64) bit 5, the overcurrent change bits; `num_rootports=2` adds OHCI function 1. On a set bit it logs
+  `Overcurrent`, writes the ports back and after 10 retries switches them off for `switch_off_interval`. No
+  sysregs or FPGA line is involved and QEMU never sets the bits. Its `OVERCURRENT_DETECT` devctl comes from a
+  client waiting for that event, as on the car.
+- USB stick: `-drive if=none,id=stick,format=raw,file=stick.img -device usb-storage,drive=stick,id=st` (FAT32 in
+  an MBR partition). io-usb reports it to vdev-medialaunch, which starts devb-umass from `umass-enum.cfg`'s
+  catch-all MSD line (`/dev/umass/usb100`, `usb100t12`), mounts it at `/mnt/umass100t12` and prints
+  `ADD_USB_MSD_/mnt/umass100t12`; mme-update runs its rules (USB_STICK, NOT_SW_UPDATE, NOT_NAVI_UPDATE) and links
+  `/fs/usb0`, and the MME inserts the media store `/fs/usb0` (MSS devb, storage type 2, named after the volume
+  label). Hot-plug with `device_add usb-storage,drive=stick2,id=st2,port=1`: without `port` QEMU puts a usb-hub
+  on the last free port first. `device_del st` gives `REM_USB_MSD_`, devb-umass exits and `/fs/usb0` and the
+  media store go. The MME does not scan the store by itself (`last_sync` 0, no `library` rows); the HMI asks for
+  that. From the shell, `/mnt/efs-system/bin/mmecli` and `resync_mediastore <msid> 7` fill `library` with the
+  files and their ID3 titles (`qdbc -d mme "select fid,msid,title,filename from library"`).
+- The AMI's iPod cable is not USB: `io-fs-media -d ipod` talks to it over `/dev/serfpga3`.
 - DM642, the media DSP behind io-media-nvidia (`/dev/nvdsprm0` is devg-NVTS, its driver; the NV18's own media
   engine at BAR0 +0x200000 is only initialised by NVRM). The PCI interface as in TI's C6000 PCI guide: BAR0 a 4 MB
   window into DSP memory paged by DSPP (bits 31-22 of the DSP address), BAR1 the DSP's 8 MB register space at
@@ -481,7 +500,9 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 - The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
   the audio TDM links to the INIC and DM642, the UARTs' FIFO counter and 32-bit access the car reports.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
-  ring; USB devices.
+  ring; the HMI's Media source with a USB stick (the HMI never asked the MME to sync one in these boots).
+- Under `-icount shift=2,sleep=off` the guest stops answering on the console about 390-420 s of wall time into a
+  boot, with or without USB devices: the CPU sits in the idle loop and no further output comes.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video), and Bluetooth over the FPGA UART (`/dev/serfpga1`) to a virtual
   controller.
