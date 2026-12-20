@@ -18,7 +18,7 @@
   separateDebugInfo = false;
   patches = old.patches ++ [ ./qemu/mmi3g.patch ];
   postPatch = old.postPatch + ''
-    cp ${./qemu/hw/sh4}/*.c hw/sh4/
+    cp ${./qemu/hw/sh4}/*.[ch] hw/sh4/
     cp ${./qemu/include/hw/sh4}/*.h include/hw/sh4/
   '';
 })
