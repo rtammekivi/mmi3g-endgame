@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "qemu/osdep.h"
+#include <math.h>
 #include "qemu/cutils.h"
 #include "qemu/log.h"
 #include "qemu/timer.h"
@@ -26,6 +27,16 @@
 #define AMP_CONNECT 0x111
 #define AMP_DISCONNECT 0x112
 #define AMP_MUTE 0x113
+#define AMP_BASS 0x202
+#define AMP_TREBLE 0x203
+#define AMP_INPUT_GAIN 0x450
+#define AMP_MIXER_LEVEL 0x467
+#define AMP_VOLUME 0xd10
+#define AMP_MIXER_START 0xd1d
+#define LEVEL_KEEP -128
+#define BALANCE_MAX 7
+#define VOL_MAX 63
+#define VOL_DEFAULT 16
 #define OP_SET 0x0
 #define OP_SETGET 0x2
 #define OP_STARTRESULTACK 0x6
@@ -50,11 +61,18 @@ typedef struct {
     uint32_t bytes;
 } AmpSink;
 
+typedef struct {
+    double vol, target, step;
+    int8_t gain, level, balance, fader;
+} AmpLevel;
+
 struct MMI3GMostSync {
     MMI3GIOC *ioc;
     uint8_t owner[SYNC_BYTES];
     SyncRes res[RES_MAX];
     AmpSink sink[SINK_MAX];
+    AmpLevel level[SINK_MAX + 1];
+    int8_t bass, treble;
     char *dir;
     unsigned seq;
 };
@@ -145,28 +163,115 @@ static void sink_disconnect(MMI3GMostSync *s, const uint8_t *p, unsigned n)
     }
 }
 
+static AmpLevel *amp_level(MMI3GMostSync *s, uint8_t sink)
+{
+    return sink && sink <= SINK_MAX ? &s->level[sink] : NULL;
+}
+
+static void amp_volume(MMI3GMostSync *s, uint8_t sink, uint8_t vol,
+                       unsigned ms)
+{
+    AmpLevel *l = amp_level(s, sink);
+
+    if (!l) {
+        return;
+    }
+    l->target = MIN(vol, VOL_MAX);
+    l->step = ms ? fabs(l->target - l->vol) * 1000 / ms / MOST_RATE : 0;
+    if (!ms) {
+        l->vol = l->target;
+    }
+    qemu_log_mask(LOG_UNIMP, "most: %" PRId64 " amp sink %u volume %u"
+                  " in %u ms\n", qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL),
+                  sink, vol, ms);
+}
+
 void mmi3g_most_sync_telegram(MMI3GMostSync *s, const MMI3GMostTel *t)
 {
+    const uint8_t *p = t->data;
+    unsigned n = t->len;
+    AmpLevel *l;
     AmpSink *k;
 
     if (t->fblock != FB_AMP || (t->op != OP_SET && t->op != OP_SETGET &&
                                 t->op != OP_STARTRESULTACK)) {
         return;
     }
+    if (t->op == OP_STARTRESULTACK) {
+        p += MIN(n, 2);
+        n -= MIN(n, 2);
+    }
     switch (t->fkt) {
     case AMP_CONNECT:
-        sink_connect(s, t->data, t->len);
+        sink_connect(s, p, n);
         break;
     case AMP_DISCONNECT:
-        sink_disconnect(s, t->data, t->len);
+        sink_disconnect(s, p, n);
         break;
     case AMP_MUTE:
-        k = t->len >= 2 ? sink_find(s, t->data[0], false) : NULL;
+        k = n >= 2 ? sink_find(s, p[0], false) : NULL;
         if (k) {
-            k->mute = t->data[1] != 0;
+            k->mute = p[1] != 0;
+        }
+        break;
+    case AMP_VOLUME:
+        if (n >= 2) {
+            amp_volume(s, p[0], p[1], 0);
+        }
+        break;
+    case AMP_MIXER_START:
+        for (unsigned i = 0; i + 5 <= n; i += 5) {
+            amp_volume(s, p[i], p[i + 1], lduw_be_p(p + i + 3));
+        }
+        break;
+    case AMP_MIXER_LEVEL:
+        if (n >= 5 && (l = amp_level(s, p[0]))) {
+            if ((int8_t)p[2] != LEVEL_KEEP) {
+                l->level = p[2];
+            }
+            l->balance = CLAMP((int8_t)p[3], -BALANCE_MAX, BALANCE_MAX);
+            l->fader = p[4];
+            qemu_log_mask(LOG_UNIMP, "most: %" PRId64 " amp sink %u level %d"
+                          " balance %d fader %d\n",
+                          qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL), p[0],
+                          l->level, l->balance, l->fader);
+        }
+        break;
+    case AMP_INPUT_GAIN:
+        if (n >= 3 && (l = amp_level(s, p[0]))) {
+            l->gain = p[2];
+        }
+        break;
+    case AMP_BASS:
+        if (n >= 1) {
+            s->bass = p[0];
+        }
+        break;
+    case AMP_TREBLE:
+        if (n >= 1) {
+            s->treble = p[0];
         }
         break;
     }
+}
+
+static double amp_gain(MMI3GMostSync *s, AmpSink *k, double *bal)
+{
+    AmpLevel *l = amp_level(s, k->nr);
+
+    bal[0] = bal[1] = 1;
+    if (!l) {
+        return 1;
+    }
+    bal[l->balance < 0] = 1 - (double)abs(l->balance) / BALANCE_MAX;
+    if (l->vol != l->target) {
+        l->vol = l->vol < l->target ? MIN(l->vol + l->step, l->target)
+                                    : MAX(l->vol - l->step, l->target);
+    }
+    if (k->mute || l->vol <= 0) {
+        return 0;
+    }
+    return pow(10, (l->vol - VOL_MAX + l->gain) / 20);
 }
 
 static bool sink_hears(AmpSink *k, unsigned first)
@@ -190,8 +295,15 @@ static void sync_out(MMI3GMostSync *s, uint8_t fblock, const int16_t *st,
             if (!sink_hears(k, r->first)) {
                 continue;
             }
-            for (unsigned f = 0; f < frames * 2; f++) {
-                stw_le_p(b + 2 * f, k->mute ? 0 : st[f]);
+            for (unsigned f = 0; f < frames; f++) {
+                double bal[2];
+                double g = amp_gain(s, k, bal);
+
+                for (unsigned c = 0; c < 2; c++) {
+                    stw_le_p(b + 4 * f + 2 * c,
+                             lrint(CLAMP(st[2 * f + c] * g * bal[c],
+                                         -32768, 32767)));
+                }
             }
             fwrite(b, 1, frames * 4, k->wav);
             k->bytes += frames * 4;
@@ -395,6 +507,61 @@ static void sync_alloc_table(MMI3GMostSync *s, const uint8_t *p, unsigned n)
     sync_event(s, EV_ALLOC_TABLE, d, 2 + len);
 }
 
+unsigned mmi3g_most_sync_ext_alloc(MMI3GMostSync *s, uint8_t fblock,
+                                   uint8_t srcnr, uint8_t *ch)
+{
+    g_autofree char *handle = g_strdup_printf("ext%02x.%u", fblock, srcnr);
+    SyncRes *r = sync_find(s, handle);
+    int c = -1;
+
+    for (unsigned i = 0; i < RES_MAX && !r; i++) {
+        if (!s->res[i].used && (c = sync_alloc(s, i)) >= 0) {
+            r = &s->res[i];
+            memset(r, 0, sizeof(*r));
+            pstrcpy(r->handle, sizeof(r->handle), handle);
+            r->label[0] = fblock;
+            r->label[1] = srcnr;
+            r->first = c;
+            r->used = true;
+        }
+    }
+    qemu_log_mask(LOG_UNIMP, "most: %" PRId64 " ext alloc %s -> %d\n",
+                  qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL), handle,
+                  r ? r->first : -1);
+    if (!r) {
+        return 0;
+    }
+    for (unsigned k = 0; k < RES_BYTES; k++) {
+        ch[k] = r->first + k;
+    }
+    return RES_BYTES;
+}
+
+void mmi3g_most_sync_ext_free(MMI3GMostSync *s, uint8_t fblock, uint8_t srcnr)
+{
+    g_autofree char *handle = g_strdup_printf("ext%02x.%u", fblock, srcnr);
+    SyncRes *r = sync_find(s, handle);
+
+    qemu_log_mask(LOG_UNIMP, "most: %" PRId64 " ext free %s -> %d\n",
+                  qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL), handle,
+                  r ? r->first : -1);
+    if (r) {
+        sync_free(s, r);
+    }
+}
+
+void mmi3g_most_sync_ext_pcm(MMI3GMostSync *s, uint8_t fblock,
+                             const int16_t *frames, unsigned count,
+                             unsigned voices, unsigned rate)
+{
+    sync_feed(s, fblock, frames, count, voices, rate);
+}
+
+const char *mmi3g_most_sync_dir(MMI3GMostSync *s)
+{
+    return s->dir;
+}
+
 bool mmi3g_most_sync_nal(MMI3GMostSync *s, const uint8_t *p, unsigned n)
 {
     if (n < 2 || p[0] != 0x01) {
@@ -421,6 +588,10 @@ void mmi3g_most_sync_reset(MMI3GMostSync *s)
     }
     memset(s->owner, 0, sizeof(s->owner));
     memset(s->res, 0, sizeof(s->res));
+    for (unsigned i = 0; i <= SINK_MAX; i++) {
+        s->level[i] = (AmpLevel){ .vol = VOL_DEFAULT, .target = VOL_DEFAULT };
+    }
+    s->bass = s->treble = 0;
 }
 
 MMI3GMostSync *mmi3g_most_sync_new(MMI3GIOC *ioc)
