@@ -263,7 +263,7 @@ static double amp_gain(MMI3GMostSync *s, AmpSink *k, double *bal)
     if (!l) {
         return 1;
     }
-    bal[l->balance < 0] = 1 - (double)abs(l->balance) / BALANCE_MAX;
+    bal[l->balance > 0] = 1 - (double)abs(l->balance) / BALANCE_MAX;
     if (l->vol != l->target) {
         l->vol = l->vol < l->target ? MIN(l->vol + l->step, l->target)
                                     : MAX(l->vol - l->step, l->target);
