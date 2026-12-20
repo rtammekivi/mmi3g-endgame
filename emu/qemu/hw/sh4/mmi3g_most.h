@@ -62,5 +62,6 @@ void mmi3g_most_sync_ext_pcm(MMI3GMostSync *s, uint8_t fblock,
                              const int16_t *frames, unsigned count,
                              unsigned voices, unsigned rate);
 const char *mmi3g_most_sync_dir(MMI3GMostSync *s);
+void mmi3g_most_sync_attach(MMI3GMostSync *s, MMI3GMostRing *r);
 
 #endif

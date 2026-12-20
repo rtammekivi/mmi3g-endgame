@@ -635,6 +635,7 @@ MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
     s->vehicle = mmi3g_ioc_vehicle_new(s);
     s->ring = mmi3g_most_ring_new(s);
     s->sync = mmi3g_most_sync_new(s);
+    mmi3g_most_sync_attach(s->sync, s->ring);
     s->tx_timer = timer_new_us(QEMU_CLOCK_VIRTUAL, ioc_tx_done, s);
     s->alive_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, ioc_alive, s);
     memory_region_init_io(&s->mr, owner, &ioc_ops, s, "fpga-ipc", 0x100);

@@ -297,6 +297,12 @@ real hardware and is the reference for what each step should print.
     0xFB). The tuner model (`mmi3g_tuner.c`) allocates through `mmi3g_most_sync_ext_alloc` and delivers 20 ms of
     PCM per tick: `<audio-dir>/tuner-<kHz>.wav` (16-bit PCM, looped) when present, otherwise a sine of
     200 + 10 * (kHz / step % 200) Hz (88.3 MHz: 1030 Hz, 89.3 MHz: 1130 Hz), silent while a seek runs.
+    A phone call allocates the amplifier's own source 1 the same way (Allocate 0x101 `[1]` to FBlock 0x22, the
+    echo reference that SSSProcess reads as capture voice 1) right after the ringtone's sink 2 disconnect; the
+    MMI then inits the sync connections BTDL (label 5002, to sink 2) and BTUL, and SSSProcess starts the
+    handsfree capture. At the call's end it disconnects sink 2, deinits both and DeAllocates `[1]`. Without a
+    Result `[1][0][channel bytes]` neither BTUL nor the handsfree capture start and the AudioManager leaves sink 2
+    connected after the call (`mmi3g_most_sync.c` answers Allocate, DeAllocate and SourceActivity for it).
     The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
     and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
     (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. Each amplifier Connect opens
@@ -676,8 +682,8 @@ real hardware and is the reference for what each step should print.
   the speller (`turn:-1` reaches OK) and the phone's PIN 0000 pair it, and the SLC's AT exchange takes about 30 s
   of host time. The screen then shows the operator, signal and battery; Memory lists the PBAP phonebook (phone and SIM)
   and the call lists. `ring` shows the incoming call, Answer connects it, End call ends it; a number typed in the
-  speller and Dial calls out (`answer` connects it). PSS opens no SCO link: call audio goes through the FPGA port
-  that captures to `MicINRefBTNad-NNN.wav`.
+  speller and Dial calls out (`answer` connects it). The phone opens the SCO link when the call is answered and
+  PSS accepts it (link type SCO); the module carries SCO on its PCM port, not over HCI.
 - Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
   next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
   PSS reports the subsystem ready and OnOff has passed it the BT address from the adjust data. Without the
@@ -897,5 +903,10 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- Phone: when a call ends (after "Disconnecting...") the screen turns black until a key is pressed. The
-  car-side device search ("Search for new mobile phone"), the received-audio port and the SCO path are untested.
+- Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty
+  AT+CLCC) the card's HMI stays at "Disconnecting..." for about a minute, until the car opens SDP and PBAP for
+  the call lists exactly 60 host seconds after that AT+CLCC; the audio side has torn down by then (sink 2
+  disconnect, DeAllocate). The next incoming call shows Answer but ignores the push, and ending it from the
+  phone gives a black screen, then "Disconnecting..." again. The stock flash showed a black screen after
+  "Disconnecting..." until a key. What the HMI waits for is open (a PSS monitor trace, `pss_mon.cfg`, is the
+  next step). The car-side device search ("Search for new mobile phone") is untested.
