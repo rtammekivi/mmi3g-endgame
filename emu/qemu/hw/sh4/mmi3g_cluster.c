@@ -34,6 +34,11 @@ static const uint8_t version[] = {
     0x00, 0x00, 0x10,
 };
 
+static const uint8_t version_unknown[] = {
+    0xff, 0x08, 0x16, 0x01, 0x42, 0x38, 0x48, 0x00, 0x00, 0x01, 0x02, 0x00,
+    0x00, 0x00, 0x10,
+};
+
 static const char *const cells[] = {
     [1] = "status line", [3] = "status centre", [4] = "phone bars",
     [5] = "title", [6] = "list 1", [7] = "list 2", [8] = "list 3",
@@ -95,33 +100,26 @@ static char *text(const uint8_t *p, unsigned n)
 static void cluster_status(Cluster *c, const MMI3GMostTel *m, uint16_t fkt,
                            const uint8_t *p, unsigned n)
 {
-    MMI3GMostTel r = *m;
-
-    r.fkt = fkt;
-    mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, fkt, p, n);
-    mmi3g_most_ring_reply(c->ring, &r, OP_STATUS, p, n);
+    mmi3g_most_ring_status(c->ring, m, fkt, p, n);
 }
 
 static void decode_maneuver(const uint8_t *p, unsigned n)
 {
     g_autofree char *h = hex(p, n);
     g_autoptr(GString) arms = g_string_new(NULL);
-    unsigned off = n >= 2 && p[0] == 0xdc ? 2 : 0;
+    const uint8_t *e = memchr(p, 0xdc, MIN(n, 2));
+    unsigned off = e ? e - p + 2 : 0;
 
-    if (n < off + 1) {
+    if (n < off + 2) {
         cluster_log("maneuver [%s]", h);
         return;
     }
     for (unsigned i = off + 2; i < n; i++) {
         g_string_append_printf(arms, " %u", p[i] * 360 / 256);
     }
-    if (n >= off + 2) {
-        cluster_log("maneuver symbol %u direction %u deg arms%s [%s]",
-                    p[off], p[off + 1] * 360 / 256,
-                    arms->len ? arms->str : " none", h);
-    } else {
-        cluster_log("maneuver symbol %u [%s]", p[off], h);
-    }
+    cluster_log("maneuver symbol %u direction %u deg ccw arms%s [%s]",
+                p[off], p[off + 1] * 360 / 256,
+                arms->len ? arms->str : " none", h);
 }
 
 static void decode(const MMI3GMostTel *m, const uint8_t *p, unsigned n)
@@ -131,7 +129,8 @@ static void decode(const MMI3GMostTel *m, const uint8_t *p, unsigned n)
     switch (m->fkt) {
     case DD_TEXT:
         if (n >= 3) {
-            g_autofree char *t = text(p + 3, n - 3);
+            unsigned cs = n > 3 && (p[3] == 1 || p[3] == 2);
+            g_autofree char *t = text(p + 3 + cs, n - 3 - cs);
 
             cluster_log("text cell %u (%s)%s \"%s\"", p[1],
                         name(cells, ARRAY_SIZE(cells), p[1]),
@@ -175,6 +174,23 @@ static bool cluster_telegram(void *opaque, const MMI3GMostTel *m)
     if (m->fkt < DD_POWER) {
         return false;
     }
+    if (m->fkt == DD_VERSION) {
+        cluster_log("version request (op %x)", m->op);
+        mmi3g_most_ring_reply(c->ring, m, OP_STATUS, version, sizeof(version));
+        return true;
+    }
+    if (m->fkt == DD_FREE_ELEMENTS) {
+        d[0] = FREE_ELEMENTS;
+        cluster_status(c, m, DD_FREE_ELEMENTS, d, 1);
+        return true;
+    }
+    if (m->fkt == DD_FRAME_REQUEST && m->op == OP_GET) {
+        d[0] = n ? p[0] : 0;
+        cluster_log("frame request %u (%s)", d[0],
+                    name(frames, ARRAY_SIZE(frames), d[0]));
+        cluster_status(c, m, DD_FRAME_REQUEST, d, 3);
+        return true;
+    }
     if (m->op == OP_STARTRESULTACK && n >= 2) {
         p += 2;
         n -= 2;
@@ -201,9 +217,6 @@ static bool cluster_telegram(void *opaque, const MMI3GMostTel *m)
                     name(frames, ARRAY_SIZE(frames), d[0]));
         cluster_status(c, m, DD_FRAME_STATUS, d, 3);
         return true;
-    case DD_VERSION:
-    case DD_FREE_ELEMENTS:
-        return false;
     }
     decode(m, p, n);
     return true;
@@ -216,8 +229,8 @@ static void cluster_reset(void *opaque)
     uint8_t free_elements = FREE_ELEMENTS;
 
     mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, DD_POWER, zero, 2);
-    mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, DD_VERSION, version,
-                           sizeof(version));
+    mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, DD_VERSION,
+                           version_unknown, sizeof(version_unknown));
     mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, DD_FRAME_REQUEST, zero, 3);
     mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, DD_FRAME_STATUS, zero, 3);
     mmi3g_most_ring_update(c->ring, FB_DATADISPLAY, DD_FREE_ELEMENTS,

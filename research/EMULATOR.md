@@ -403,6 +403,28 @@ real hardware and is the reference for what each step should print.
     decoder failed on field 7 and the SH4 re-subscribed every 2 s). Its five availabilities come from stream bits
     24-28 (`dispatchBit` 0x8869a60: bit n is byte n / 8, LSB first; 2 when set and the state lookup on field 1
     passes, else 0).
+  - Driving data on 0xDA, set at run time by `ioc-vehicle.py` (`mmi3g_car_drive`): 0xC0D ExteriorLight `[on][x]`
+    (byte 0 nonzero is `updateExternLightActive`, the HMI's `LIGHT`), 0xC0E SoundInfo_1 `[u8][revolution u16][u8][u8]`
+    (MMI3GApplication forwards only revolution > 0, so the HMI's `RPM` is 0 or 1, as on the car), 0xC10 DrivingState
+    `[velocity u16][direction 1 fwd 2 back][stop flag 1 moving 2 stopped][car threshold][TV threshold]` (thresholds
+    set above 5 km/h; the TV one is the HMI's `DRIVE`), 0xC11 DrivingInfo `[fuel warning 1 ok 2 low]` (`FUEL`).
+    Velocity is not passed on to `updateVelocity`, so the HMI sends no `SPEED`: the car's `aad` logs `car -1 mm/s`
+    and its sensor mask 0x20152 has no speed either.
+  - Cluster DataDisplay 0xDD on the gateway (`mmi3g_cluster.c`), the Kombi's FIS display. `CDataDisplayPresCtrl`
+    subscribes 0x300 power, 0x302 version, 0x330 frame request and 0x332 frame status and starts its init only when
+    all four notifications are "empty": power `[0][0]`, frames 0, and the version's first byte 0xFF (the real
+    version, `43 08 16 01 "B8H" ...` as the car's cluster answers, comes only to the explicit Get in init state 7;
+    with the real record in the notification the init never started). It then needs clamp 15 on (0xC0A) and power
+    management on. Init: 0x405 Get free elements (16), power Set `[3f][2]` then `[3f][1]` (Status `[p][p]`), 0x302
+    Get, 0x330 Get `[frame]` for 1, 2, 3 (Status `[frame][0][0]`), show frame 1. Each request gets one Status
+    (`mmi3g_most_ring_status`; a second one, from the notification, makes it repeat the power request). Element
+    writes are logged as `cluster:` lines in the `-d unimp` log: 0x336 active frame, 0x3E0 text `[len][cell][hl]
+    [charset 1 or 2 (UTF-8)][text]`, 0x3DC maneuver `[len][dc][n][symbol][direction][arms]`, 0x3DE distance bar,
+    0x332 show/hide. Android Auto's guidance (`aaudio hmi ... "NAVSTATUS 1" "NAVTURN 21,192,128,0,64,160
+    Ringstrasse" "NAVROAD Hauptstrasse" "NAVDEST 4200 600" "NAVDIST 800"`) gives active frame 3, maneuver symbol
+    21 direction 0xc0 arms 80 00 40 a0, street "Hauptstrasse", "4,2 km", the ETA, "800 m" and show frame 3;
+    `NAVDIST 250` gives the distance bar and the turn-to street (`\xee\x80\x9c` + street, UTF-8); the frame is
+    hidden when the line source disconnects.
   - SIA: the Kombi CDEF handler takes 0x530 SIADaten `[status distance][unit][distance/100 u16][status time][days
     u16]` (status 1 no data, 2 due in, 3 overdue; both 1 is "no information available") and reports non-extended SIA
     capabilities (oil distance and time available). 0xD8 0x42C is the extended SIA record (`processStatusSIA`
@@ -490,7 +512,19 @@ real hardware and is the reference for what each step should print.
     list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
     ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
-    (`WheelCounter/AllWheels`, `ReverseGear`).
+    (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set
+    the gateway's 0xDA driving data.
+  - Android Auto's car inputs with the card (`aad` from `/mnt/efs-system/bin`): `aad` gets `EAGAIN` on
+    `/dev/flexgps` (ndr holds it), reads ch 5 and gets tags 1, 2, 3, 15 and 16 as on the car (`ch5: tag 3 02 02 02
+    02` while `reverse=1`; no tag 12, as on the car), and the HMI's car lines `LIGHT`, `FUEL`, `DRIVE`, `RPM` follow
+    `ioc-vehicle.py` (`aaudio hmi <s>` in place of `aad` prints what the HMI sends). No `POS`: the HMI's position
+    comes from `DSINavigation`'s SoPos, and with no map data the navigation never initialises ("Navigation not
+    initialized 80000ms after bundle AppNavi start", NaviInitialized false). With ndr slain, `aad` reads the
+    receiver (`gps: reading /dev/flexgps`, `gps: fix ...`) and follows the model: after `gps 52.5200 13.4050 34 50
+    90` on the chardev, `aad`'s next start logs `gps: fix 525200000 134050000`. It logs only the first fix and every
+    600th, without speed or heading. vdev-flexgps keeps queueing while nobody reads, so a
+    new reader first gets the oldest queued telegrams: a position moved while the device was unread shows only
+    after that backlog.
   - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
     answers). 6, 7: SWDL.

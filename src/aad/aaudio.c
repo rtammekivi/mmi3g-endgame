@@ -13,7 +13,7 @@
 #include <time.h>
 #include <unistd.h>
 
-static int conns[8], nconn, hmi = -1;
+static int conns[8], nconn, hmi = -1, hmi_all;
 static pthread_mutex_t hmi_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static void hmi_line(const char *fmt, int n)
@@ -55,8 +55,11 @@ static void *hmi_reader(void *arg)
 		}
 		line[len] = 0;
 		len = 0;
-		if (strncmp(line, "AM ", 3))
+		if (strncmp(line, "AM ", 3)) {
+			if (hmi_all)
+				printf("< %s\n", line);
 			continue;
+		}
 		printf("< %s\n", line);
 		if (sscanf(line, "AM START %d", &n) == 1 && ours(n))
 			hmi_line("AM F %d\n", n);
@@ -171,7 +174,7 @@ static void usage(void)
 	       "-m <in> routes the DSP mixer input (0-4: TDM1_20 TDM1_20_SAD TDM2_20 TDM2_20_SAD TDM3_20) to -M <out>\n"
 	       "(default TDM1_51_SAD) while playing, through the HMI's mixer graph for that input (-O: a new graph).\n"
 	       "play none 0 0 <seconds> plays nothing: holds the connections and the route for <seconds>.\n"
-	       "aaudio hmi <seconds> <line>... sends control lines to the HMI (e.g. 'AM R 117') and prints AM replies\n");
+	       "aaudio hmi <seconds> <line>... sends control lines to the HMI (e.g. 'AM R 117') and prints the lines it sends\n");
 }
 
 int main(int argc, char **argv)
@@ -201,6 +204,8 @@ int main(int argc, char **argv)
 		i++;
 	}
 	if (argc - i >= 3 && !strcmp(argv[i], "hmi")) {
+		hmi_all = 1;
+		setvbuf(stdout, NULL, _IOLBF, 0);
 		if (hmi_open() < 0)
 			return 1;
 		for (n = i + 2; n < argc; n++) {

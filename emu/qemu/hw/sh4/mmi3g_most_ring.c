@@ -474,6 +474,20 @@ void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
     }
 }
 
+void mmi3g_most_ring_status(MMI3GMostRing *r, const MMI3GMostTel *req,
+                            uint16_t fkt, const uint8_t *p, unsigned len)
+{
+    RingNode *n;
+    RingFBlock *fb = ring_fblock(r, req->fblock, &n);
+    int i = fb ? fb_index(fb, fkt) : -1;
+
+    if (i < 0) {
+        return;
+    }
+    fb_store(fb, i, p, len);
+    ring_send(r, n->addr, fb->fblock, fb->inst, fkt, OP_STATUS, p, len);
+}
+
 void mmi3g_most_ring_reset(MMI3GMostRing *r)
 {
     timer_del(r->clock_timer);

@@ -44,6 +44,8 @@ void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
                             void *opaque);
 void mmi3g_most_ring_update(MMI3GMostRing *r, uint8_t fblock, uint16_t fkt,
                             const uint8_t *p, unsigned len);
+void mmi3g_most_ring_status(MMI3GMostRing *r, const MMI3GMostTel *req,
+                            uint16_t fkt, const uint8_t *p, unsigned len);
 void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
                            uint8_t op, const uint8_t *p, unsigned len);
 
