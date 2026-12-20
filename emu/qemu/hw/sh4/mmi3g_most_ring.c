@@ -437,8 +437,19 @@ void mmi3g_most_ring_attach(MMI3GMostRing *r, const char *node,
                             uint8_t fblock, const MMI3GMostHooks *hooks,
                             void *opaque)
 {
-    RingFBlock *fb = ring_add(r, node, fblock, NULL);
+    RingFBlock *fb = NULL;
 
+    for (unsigned i = 0; i < r->nodes && !fb; i++) {
+        for (unsigned j = 0; j < r->node[i].n; j++) {
+            if (!strcmp(r->node[i].name, node) &&
+                r->node[i].fb[j].fblock == fblock) {
+                fb = &r->node[i].fb[j];
+            }
+        }
+    }
+    if (!fb) {
+        fb = ring_add(r, node, fblock, NULL);
+    }
     fb->hooks = hooks;
     fb->opaque = opaque;
 }
@@ -498,6 +509,8 @@ void mmi3g_most_ring_reset(MMI3GMostRing *r)
             fb->n = 0;
             if (fb->hooks) {
                 fb->hooks->reset(fb->opaque);
+            }
+            if (!fb->fkts) {
                 continue;
             }
             for (int k = 0; fb->fkts[k].fkt; k++) {
