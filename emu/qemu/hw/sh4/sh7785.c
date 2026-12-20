@@ -587,7 +587,8 @@ static void map_p4_a7(MemoryRegion *sysmem, MemoryRegion *mr, Object *owner,
     memory_region_add_subregion(sysmem, A7ADDR(base), alias);
 }
 
-SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem)
+SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
+                         Chardev *scif0)
 {
     SH7785State *s = g_new0(SH7785State, 1);
     static const char *const names[4] = { "eri", "rxi", "bri", "txi" };
@@ -634,7 +635,8 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem)
         int first = line_of(scifs[i].split ? 0x700 + 0x80 * i : 0x980 +
                             0x20 * (i - 2));
 
-        qdev_prop_set_chr(dev, "chardev", serial_hd(i));
+        qdev_prop_set_chr(dev, "chardev",
+                          i == 0 && scif0 ? scif0 : serial_hd(i));
         qdev_prop_set_bit(dev, "combined", !scifs[i].split);
         sysbus_realize_and_unref(sb, &error_fatal);
         map_p4_a7(sysmem, sysbus_mmio_get_region(sb, 0), OBJECT(dev),

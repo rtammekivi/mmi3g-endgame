@@ -47,6 +47,17 @@ bool mmi3g_ioc_vehicle_fblock(MMI3GIOCVehicle *v, uint16_t *fkt, uint8_t op,
                               const uint8_t *p, unsigned len, uint8_t *r,
                               unsigned *n);
 
+typedef struct MMI3GPciDma MMI3GPciDma;
+
+MMI3GPciDma *mmi3g_pcidma_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                               PCIDevice *pci, qemu_irq irq);
+void mmi3g_pcidma_reset(MMI3GPciDma *s);
+void mmi3g_sdc_init(Object *owner, MemoryRegion *bar, hwaddr base,
+                    qemu_irq irq, int index);
+
+Chardev *mmi3g_gps_init(const char *pos);
+void mmi3g_gps_pins(bool reset, bool rom);
+
 #define MMI3G_NV18_I2C_PORTS 3
 
 typedef struct MMI3GNV18I2C MMI3GNV18I2C;

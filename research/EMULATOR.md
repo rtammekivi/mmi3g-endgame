@@ -265,17 +265,24 @@ real hardware and is the reference for what each step should print.
     push opens a value popup and selects (Traffic prog. on shows TP), back closes it and returns to Radio, the
     soft keys open Memory, Waveband, Tuning and Sound (and its Volume settings submenu), CAR, NAV, TEL, MEDIA,
     INFO and NAME switch modes and light their key.
-- FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a
-  QEMU IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
+- FPGA eide channels (+0x60000 CD-ROM master, +0x800000 HDD slave, interrupt 12), the XSYS ATAPI core around a QEMU
+  IDE bus: taskfile at +0x40 (16-bit registers 4 bytes apart), device control at +0x78, core version at +0x14
   (0x08072501 as on the car) and from 0x2000 the table of decrypt modules (CPPM at 0x4000 and CSS at 0x8000 on the
   CD channel, ended by 0xffffffff). +0x0c bit 0 latches INTRQ's rising edge and is write-1-to-clear: the driver
-  checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. DMA (+0x70000,
-  +0x810000) is not modelled; the driver falls back to PIO. A CD drive identifies as the car's (IDENTIFY
-  `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN` `DVD-ROM DV-04FT1`): libmldr loads a drive driver only
-  for vendors in its table, and without one srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED
-  with EIO (`dev-irc: error in devctl errno=2 errCode=5` on the console every second). `-drive if=ide,bus=0,unit=0,media=cdrom` and
-  `-drive if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds
-  the sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
+  checks it before it reads status, so a level would storm. +0x10 bit 0 gates the interrupt. With the FPGA DMA
+  engine present devb-eide runs MDMA2 through a FIFO 64 KB above each core (+0x70000, +0x810000), which a DMA
+  channel moves to or from RAM: +0x00 bit 4 sets the write direction, bit 5 resets the FIFO, bit 9 reads as the DMA
+  request (read: FIFO holds data; write: the drive wants it). The model reads a whole ATA DMA command into the FIFO
+  and holds INTRQ until the FIFO is drained, so the end interrupt follows the last word; a write starts once the
+  FIFO holds all its sectors. The FIFO reports not-ready to the DMA engine while empty, which stalls the channel.
+  ATAPI DMA goes through the same FIFO.
+  A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
+  `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
+  srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
+  errCode=5` on the console every second).
+  `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
+  if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
+  sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
   `mkqnx6fs`, as `format-hdd` does.
@@ -289,6 +296,39 @@ real hardware and is the reference for what each step should print.
   The model has four modules as dev-mlb's clients expect: control rx/tx (mod0/1), async rx/tx (mod2/3, devn-mlb's
   MOST packet channel). `-chardev ...,id=mlb` carries `[mod][len16 LE][bytes]` both ways, and `[0xff][0][0]` when
   the INIC leaves reset.
+- FPGA DMA engine (+0x1800, 0x800 bytes; libpcidma, linked into devb-eide, devb-sdc, dev-sysregs, NVMiniRM and
+  deva-ctrl, source in `src/deva-ctrl-hbfab/pcidma_fpga.c`): +0x00 bit 0 reset, +0x08 channel count (4), +0x0c a
+  version index register (bytes 40 01 01 00 08 36 5a: `08365A [mod.40 rev. 1.1.0]`, the car's). Channel n at 0x40 *
+  n + 0x400: CCR (31 FPGA to PCI, 30 enable, 29 increment the FPGA address, 28 increment the PCI address, 27 last,
+  26 owned by the engine, 24 error, 0-23 length), FPGA address (a BAR offset), PCI address, next/current descriptor,
+  interrupt enable, status (write 1 to clear), mask and the interrupt number the library attaches to (3 in the
+  model, a guess). Done is CCR with bit 26 and the length clear. Drivers name channels 0x100 + n: devb-eide
+  `dmachannel` 0/1, devb-sdc `-C0x102`/`-C0x103`.
+- FPGA SD hosts (+0x440000 `sdcard1`, +0x420000 `sdcard2`, interrupt 13; devb-sdc-hbfpga, `Mod:53 Date:08445A
+  Ver:2.1.6`): +0x04 command FIFO (first word `[0x40 | cmd, arg 31-8]` byte-wise, second arg 7-0), +0x08 response
+  FIFO in wire order (`[cmd][status BE][crc]`, R2 `[0x3f][16 bytes]`), +0x0c type (bit 1 response, 0 136-bit, 3
+  busy, 5 data, 4 write, 7 multi-block), +0x10 control (8 starts the command, 2 read direction, 1 4-bit bus, 3/6/7
+  resets, 13 clock), +0x14 status (0x514 idle, 5 FIFO above its high mark), +0x18 interrupt enable, +0x1c flags (0
+  done, write 1 to clear, 0x7e7a errors, 0x140000 idle), +0x20 clock divider, +0x28 interface (0 power, 5 card
+  detect enable, 7 card change, write 1 to clear, 12 write protect, 13 no card; the car reads 0x3000 empty, 0 with a
+  card), +0x2c block count, +0x30 block size, +0x3c version index, +0x58 log2 of the data window (15: the window at
+  +0x8000, 32 KB), which the driver moves by PIO (single-block reads) or DMA channel 2/3. QEMU's SD card answers the
+  commands: `-drive if=sd,index=0,format=raw,file=...` is `sdcard1`, `index=1` `sdcard2`, an image of a power-of-two
+  size up to 2 GB (SDSC) or a multiple of 512 KB above (SDHC). A slot without a drive reads like the car's empty one
+  (`ifcs:3000`). devb-sdc runs `auto=none` and leaves mounting to `/dev/medialauncher`; by hand, `mount -e
+  /dev/sdcard10` makes `/dev/sdcard10t12` and `mount -t dos` mounts it.
+- GPS receiver on SCIF0 (`/dev/ser2`, 57600 baud): a u-blox ANTARIS4 (ATR062x, firmware 5.00) as vdev-flexgps
+  expects. dev-sysregs maps GpsReset to FPGA +0x0 bit 3 (1 holds it in reset) and GpsRom to +0x8 bit 3 (1 boots the
+  ROM core, 0 the flash core); leaving reset, the model prints the u-blox `$GPTXT` banner (`HW ANTARIS ATR062x`,
+  `ROM CORE 5.00` or `EXT CORE 5.00`, `ANTSTATUS=OK`), from which the driver takes UBX support, the model and
+  firmware 500. The driver then sends its static `GPS-ATMEL-CONFIG 2.1.0`: CFG-PRT, -ANT, -DAT, -FXN, -NAV2, -NMEA,
+  -RATE, -RXM, -SBAS, 6-byte CFG-MSG (rate per target, index 1 the SH4 port) and CFG-RST with reset mode 2 (GPS
+  only, no reboot). The model acks each CFG, answers MON-VER and MON-HW (72 bytes for FW5) polls and sends every
+  second the NAV (POSLLH, STATUS, DOP, SOL, VELNED, TIMEGPS, TIMEUTC, CLOCK, SVINFO with 8 satellites), MON and NMEA
+  messages the configuration asks for. vdev-flexgps counts the 12 cyclic UBX telegrams per second against its 10 ms
+  clock and resets the receiver once more than 60 are missing ("Diskrepanz Ubx Telegramm Anzahl"). Time is the
+  host's (GPS week and leap seconds), the position `-M 'mmi3g,gps=48.7787 11.4245 374'` (lat lon [altitude m [km/h
+  [heading]]], the default), and a `-chardev ...,id=gps` takes the same lines to move it.
 - FPGA UARTs (+0x10000, +0x500000, +0x520000, interrupt 11): QEMU 16550s with registers 4 bytes apart and a 66 MHz
   clock; with LCR.DLAB set the scratch register is an indexed ID (Mod 0E, 08511A, 2.2.1 as on the car).
   `-chardev ...,id=serfpga1` (to 3) connects them.
@@ -353,8 +393,9 @@ never starts SPHStartup, and the HMI exits after `waitForDSIStartup() failed`; `
 6-8 s of guest time per 60 s of wall time. The guest is not idle-bound: every MMIO access that is not the last
 instruction of a TB rewinds and retranslates it (`cpu_io_recompile`), and the guest makes many of them: QNX's
 TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000 misses per second), the syscall and exception
-entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA data register per 16-bit word in PIO. That PIO
-takes 30-60% of the guest CPU in the first 40 s of a boot, without icount too; the car uses DMA.
+entry reads EXPEVT and TRA, and devb-eide-hbfpga read the ATA data register per 16-bit word in PIO before the
+FPGA DMA engine was modelled (30-60% of the guest CPU in the first 40 s of a boot, without icount too); it now
+uses DMA as on the car.
 
 Under host load (five other QEMUs on devbox's six cores) a boot without icount runs about twice as slow (JDSI at
 15-18 s): DSIStartup and DSIPersistence time out at 23-28 s and the HMI terminates. `-icount shift=1,sleep=off`
@@ -373,14 +414,17 @@ before any debug device exists. `-d unimp,guest_errors,int` lists the hardware a
 ## Open work
 
 - Of the 55 processes the car's slog lists, 17 are not in `pidin` after 125 s. Most are one-shot scripts
-  (`start_*.sh`, `lnAll`, `df`); devb-sdc-hbfpga needs the FPGA SD block, and vdev-logvolmgr, GPIOSet and
-  checkPersistence are unchecked.
+  (`start_*.sh`, `lnAll`, `df`); vdev-logvolmgr, GPIOSet and checkPersistence are unchecked. DEV_SDC starts
+  after MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`), which the boot does not reach yet.
+- vdev-flexgps gets its fix 2-5 s after start (`ndr: new GPS fix = 3`, the car 1) and `Flash OK`, but resets the
+  receiver for missing telegrams at about 23 s and 83 s of a full boot, when the HMI starts; the model sends all 12
+  per second without backlog, and the driver's 90-entry telegram queue overflowed earlier (at 5 s), so its reader
+  falls behind under the boot load. The car's boot has neither.
 - FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
   settings, car data) are guesses until a car MOST log exists; the CD changer, tuner and phone nodes are not
   modelled.
-- The navigation, speech and Gracenote data on the HDD; eide DMA (devb-eide's PIO load, see Timing). FPGA
-  blocks: SD (+0x420000), the INIC behind the MLB (a host-side script), audio, the UARTs' FIFO counter and 32-bit
-  access the car reports.
+- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
+  audio, the UARTs' FIFO counter and 32-bit access the car reports.
 - The DM642's media messages beyond io-media's init (playback, decode, mixer routing) and its events on the prio 1
   ring; USB devices.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
