@@ -503,15 +503,11 @@ static void do_write(J2cThread *t, int fd, const char *src, jint len)
     int err = 0;
     memcpy(buf, src, len);
     j2c_enter_native(t);
-    while (len > 0) {
-        ssize_t w = write(fd, p, len);
-        if (w < 0) {
-            if (errno == EINTR) continue;
+    while (write(fd, p, len) < 0) {
+        if (errno != EINTR) {
             err = errno;
             break;
         }
-        p += w;
-        len -= (jint)w;
     }
     j2c_leave_native(t);
     if (buf != small) free(buf);
