@@ -4,6 +4,7 @@
 #include "qemu/log.h"
 #include "qemu/bswap.h"
 #include "qemu/cutils.h"
+#include "qemu/timer.h"
 #include "hw/ide/ide-dev.h"
 #include "hw/ide/ide-internal.h"
 #include "system/block-backend.h"
@@ -14,6 +15,7 @@
 #define DV04_TEMP_NORMAL 1
 #define CD_FRAME 2352
 #define MAX_TRACKS 99
+#define DV04_RETRACT_NS (10 * NANOSECONDS_PER_SECOND)
 
 #define NOT_READY 0x02
 #define ILLEGAL_REQUEST 0x05
@@ -33,6 +35,8 @@ typedef struct DV04 {
     int ntracks;
     DV04Track track[MAX_TRACKS];
     uint32_t leadout;
+    IDEState *ide;
+    QEMUTimer *retract;
 } DV04;
 
 static DV04 dv04;
@@ -248,6 +252,21 @@ static int read_subchannel(uint8_t *buf, int *max)
     return 16;
 }
 
+static void dv04_retract(void *opaque)
+{
+    IDEState *s = dv04.ide;
+
+    if (!s->tray_open || !blk_is_inserted(s->blk)) {
+        return;
+    }
+    blk_eject(s->blk, false);
+    s->tray_open = false;
+    s->cdrom_changed = 1;
+    s->events.new_media = true;
+    s->events.eject_request = false;
+    qemu_log_mask(LOG_UNIMP, "dv04: disc pulled back from the slot\n");
+}
+
 static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
 {
     bool in_slot = s->tray_open && blk_is_inserted(s->blk);
@@ -272,6 +291,14 @@ static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
             s->sense_key = 0;
         }
         return 20;
+    case 0x1b:
+        if ((buf[4] & 0xf3) == 0x02) {
+            timer_mod(dv04.retract, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
+                      DV04_RETRACT_NS);
+        } else if (buf[4] & 0x02) {
+            timer_del(dv04.retract);
+        }
+        return -1;
     case 0x00:
         if (in_slot) {
             ide_atapi_cmd_error(s, NOT_READY, ASC_DISC_IN_SLOT);
@@ -324,4 +351,8 @@ static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
 void mmi3g_dv04_attach(IDEState *s)
 {
     s->atapi_hook = dv04_hook;
+    dv04.ide = s;
+    if (!dv04.retract) {
+        dv04.retract = timer_new_ns(QEMU_CLOCK_VIRTUAL, dv04_retract, NULL);
+    }
 }

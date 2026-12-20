@@ -200,6 +200,12 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
     host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
+  - io-media starts a track with codec start, clock attach, speed 4, clock start, speed 0, then about 0.5 s later
+    clock stop (0xb07), 0x840b, codec abort (0x407) and speed 4 again, and never starts the clock or the codec a
+    second time; next, previous and a seek send the same stop, abort and 0x840b, pause sets speed 0 and resume
+    speed 4. So a codec plays at its clock's speed whether the clock is started or not, and abort only flushes.
+    0x840b (codec) and 0x8817 (mixer, +4 1, +8 1) carry 0x8000 and no reply flag, on their own client handles;
+    the model ignores them and io-media does not wait for them.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
     sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
     +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
@@ -207,7 +213,13 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
     passes `value - 0x80000000` to io-media, which maps that offset in its SDRAM window and fails the open (status
     1, then a NULL write at 0x814601e and SIGSEGV) when it lies outside. 0xf01e closes it (0x309e). The host writes records
     `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
-    offset for room.
+    offset for room. The host leaves one word free: read == write is empty, write == read - 4 is full, which is
+    the usual state while playing, as the model decodes only 300 ms ahead.
+  - io-media's trace (`%.8s (( %d ))` lines: play steps, speed changes, `OnPtm` positions) is on when the
+    `graph-options` `verbose` in its config is above 0 (`/etc/iom.cfg` has 0); it sets the int at
+    `*(u32 *)0x8380734 + 0x38`. A copy with `verbose = 5` on the CD and io-media restarted from the shell before
+    the MME starts (`slay io-media-nvidia`, `io-media-nvidia -S -c /fs/cd0/iomv.cfg &`, at about 25 s) prints it
+    on the console.
   - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
     clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
     so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
@@ -643,7 +655,13 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
   errCode=5` on the console every second). `mmi3g_dv04.c` hooks the drive's ATAPI commands (`atapi_hook` in
   mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
   normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
-  REQUEST SENSE report 2/3E/00, the disc in the slot.
+  REQUEST SENSE report 2/3E/00, the disc in the slot. The drive pulls a disc left in the slot back in by itself,
+  10 s after the eject (a guess; the model then reports a medium change): libmldr's Fujitsu status counts 2/3E/00
+  that lasts over 15 s as loaded, and ejecthandler's own retract (its 15 s timer, `insert???: %s, Check: %d`)
+  only loads when the loader status is DISC_EJECTED (3) or LOAD_EJECT_FAILURE (6). libmldr's disc status (`+0xf0`
+  of its drive data, ejecthandler's names: 2 NO_DISC, 3 DISC_EJECTED, 4 DISC_LOADED, 5 DISC_IN_A_SLOT) comes from
+  the sense code: 0 loaded, 2/3A/00 no disc, 2/04/00 and 6/53/80 in a slot, 4/53/00 failure; nothing in the
+  Fujitsu path sets 3, so for a DV-04 the timer only logs.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187

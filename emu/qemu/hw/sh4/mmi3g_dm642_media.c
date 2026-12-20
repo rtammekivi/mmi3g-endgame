@@ -78,7 +78,7 @@ typedef struct {
     uint32_t block;
 
     Ring ring;
-    bool started;
+    bool started, draining;
     int clock_of;
     bool end_pending, end_seen;
     uint8_t end_msg[DM642_MSG_SIZE];
@@ -320,7 +320,7 @@ static Slot *clock_codec(DM642Media *m, Slot *k)
 static void codec_run(DM642Media *m, Slot *c, int64_t dt)
 {
     Slot *k = c->clock_of > 0 ? &m->slot[c->clock_of] : NULL;
-    uint32_t speed4 = k ? (k->running ? k->speed4 : 0) : 4;
+    uint32_t speed4 = k ? k->speed4 : 4;
     uint64_t play;
     uint64_t sec = c->played_ns / NANOSECONDS_PER_SECOND;
 
@@ -332,7 +332,12 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
                       dsp_ld(m, c->ring.wr_at), c->decoded_ns / SCALE_MS,
                       c->played_ns / SCALE_MS, speed4);
     }
-    if (!c->started) {
+    if (c->draining) {
+        if (c->ring.valid) {
+            dsp_st(m, c->ring.rd_at, dsp_ld(m, c->ring.wr_at));
+        }
+        c->played_ns = c->decoded_ns;
+    } else if (!c->started) {
         return;
     }
     play = muldiv64(dt, speed4, 4);
@@ -369,7 +374,7 @@ static void media_tick(void *opaque)
             continue;
         }
         codec_run(m, c, dt);
-        busy |= c->started || c->end_pending;
+        busy |= c->started || c->end_pending || c->draining;
     }
     for (int i = 1; i < NR_SLOTS; i++) {
         Slot *k = &m->slot[i];
@@ -460,6 +465,14 @@ static DM642Disposition clock_command(DM642Media *m, Slot *k, uint8_t sub,
         break;
     case SUB_ABORT:
         k->running = false;
+        for (int i = 1; i < NR_SLOTS; i++) {
+            Slot *c = &m->slot[i];
+
+            if (c->used && !c->clock && c->clock_of == k - m->slot) {
+                c->draining = true;
+            }
+        }
+        media_kick(m);
         break;
     case SUB_ATTACH:
         if (a > 0 && a < NR_SLOTS) {
@@ -499,9 +512,11 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
         break;
     case SUB_START:
         c->started = true;
+        c->draining = false;
         media_kick(m);
         break;
     case SUB_ABORT:
+        c->draining = false;
         stream_reset(c);
         if (c->ring.valid) {
             dsp_st(m, c->ring.rd_at, dsp_ld(m, c->ring.wr_at));
