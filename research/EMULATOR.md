@@ -251,6 +251,23 @@ real hardware and is the reference for what each step should print.
     connects its LogDevs; without the MPR event nothing connects and DSI waits until the 60 s timeouts. Node
     address is `[addr hi][addr lo][pos]`. The model sends NetReady, NetOn (SBC 0x0f), node address 0x0100 pos 0,
     MPR changed and the FBlock list `FB 01` when the SH4 opens ch 3, in the same instant.
+    Sync channels (`mmi3g_most_sync.c`): MMI3GApplication counts `(SBC & 0x3f) * 4` bytes (60 for SBC 0x0f) and
+    has no Allocate command in the NAL. Its own sources go through the INIC: `[1][0x0b][handle\0][n1][n1 bytes]
+    [n2][n2 bytes]` SyncInitResource, `[1][0x0c][handle\0]` SyncDeinitResource, `[1][0x0f][start][len]` the
+    allocation table. Events back: 0x11 SyncInitResourceCompleted `[handle\0][handle\0][status][channel bytes]`
+    (status 0, or nonzero and one error byte), 0x12 SyncDeinitResourceCompleted `[handle\0][status]`, 0x15 the
+    table `[start][n][n bytes]`. The MME device (FBlock 0xC9) asks for `M51D` with n1 0 and n2 2 (`c9 01`, its
+    FBlock) about 10 s after the Media key; once it has channels it sends the amplifier Connect (0x111 StartResult
+    `[sink 6][delay 0][the 4 channel bytes]`), Bass 0x202 and Treble 0x203 `00`, 0x467 `06 00 80 00 00` four times
+    (`Sink %d: Vol=%d, Shape=%d, Time=%dms`), 0x450 `06 00 fc`, 0x46b Set `01`, 0x402 `00`, and with Media at
+    "Loading..." (no disc) DisConnect 0x112 `06` and the deinit 60-80 ms later. Without the completion event the
+    MMI sends neither. The radio sends nothing to the amplifier or the tuner (no Allocate to 0x40, no Connect),
+    and neither do the volume knob or its push without a connected sink. The model hands out 4 bytes per
+    resource from channel 0, logs `most: sync init/deinit` and `most: amp sink N connect/disconnect`, and fills
+    a resource labelled 0xC9 with the DM642's PCM (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the
+    FPGA's ent3 port. Each amplifier Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (44.1 kHz stereo 16-bit, the
+    sink's channels as the amplifier receives them, zero while MOST Mute 0x113 `[sink][1]` holds) until its
+    DisConnect.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram with one.
@@ -646,9 +663,12 @@ stopping and survives reads that fault in other address spaces.
 - FBlock 0xFB 0xD0B/0xD0C notifications and the 0xD04/0xD0E key reads are answered empty. The ring's values (amp
   settings, car data) are guesses until a car MOST log exists; the CD changer and phone nodes are not
   modelled.
-- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the INIC behind the MLB (a host-side script),
-  the audio TDM links to the INIC and DM642 and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter
-  and 32-bit access the car reports.
+- The navigation, speech and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, the INIC
+  link for ports other than ent3, and the AMI's analog input on the MU's ADC, the UARTs' FIFO counter and 32-bit
+  access the car reports.
+- MOST audio: no source has played into the amplifier sink yet (Media stops at "Loading...", nothing starts an
+  FPGA playback port). How the radio reaches the amplifier is open: the MMI sends the tuner no Allocate. The
+  meaning of the amplifier's 0x450/0x467/0x46b values (volume, fade) is unknown, so the capture applies only Mute.
 - The HMI's Media sources. With an MP3 CD and an SD card the drive reports a CD (libmldr's detection runs), the MME
   inserts `/fs/cd0` and `/fs/sd0` (named after their volume labels) and vdev-medialaunch hands MMI3GApplication
   the CD and SD rules, yet Media stays at "Loading..." on DVD and Source lists only Jukebox, also when the disc is

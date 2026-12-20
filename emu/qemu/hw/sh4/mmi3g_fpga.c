@@ -209,6 +209,17 @@ static const MemoryRegionOps rest_ops = {
     .valid.max_access_size = 4,
 };
 
+static void fpga_inic_tdm(void *opaque, const char *port, const uint8_t *pcm,
+                          unsigned bytes, unsigned voices, unsigned rate)
+{
+    MMI3GFPGAState *s = opaque;
+
+    if (s->top_regs[0x08 / 4] & (1 << 8)) {
+        mmi3g_most_sync_tdm(mmi3g_ioc_most_sync(s->ioc), port, pcm, bytes,
+                            voices, rate);
+    }
+}
+
 static void fpga_realize(PCIDevice *d, Error **errp)
 {
     MMI3GFPGAState *s = MMI3G_FPGA(d);
@@ -239,6 +250,8 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     s->audio = mmi3g_audio_init(OBJECT(s), &s->bar, fpga_irq_source(s, 7),
                                 fpga_irq_source(s, 6), s->audio_dir,
                                 s->audio_in);
+    mmi3g_audio_set_tdm(s->audio, fpga_inic_tdm, s);
+    mmi3g_most_sync_set_dir(mmi3g_ioc_most_sync(s->ioc), s->audio_dir);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x440000, fpga_irq_source(s, 13), 0);
     mmi3g_sdc_init(OBJECT(s), &s->bar, 0x420000, fpga_irq_source(s, 13), 1);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x060000, fpga_irq_source(s, 12),

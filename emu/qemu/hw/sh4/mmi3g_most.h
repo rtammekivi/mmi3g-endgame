@@ -38,4 +38,9 @@ void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
 
 void mmi3g_tuner_new(MMI3GMostRing *r);
 
+MMI3GMostSync *mmi3g_most_sync_new(MMI3GIOC *ioc);
+void mmi3g_most_sync_reset(MMI3GMostSync *s);
+bool mmi3g_most_sync_nal(MMI3GMostSync *s, const uint8_t *p, unsigned n);
+void mmi3g_most_sync_telegram(MMI3GMostSync *s, const MMI3GMostTel *t);
+
 #endif

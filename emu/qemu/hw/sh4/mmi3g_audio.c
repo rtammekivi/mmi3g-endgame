@@ -68,6 +68,9 @@ struct MMI3GAudio {
     char *dir;
     FILE *in;
     long in_data;
+    void (*tdm)(void *, const char *, const uint8_t *, unsigned, unsigned,
+                unsigned);
+    void *tdm_opaque;
 };
 
 static void audio_update(MMI3GAudio *a)
@@ -202,6 +205,10 @@ static void fab_period(AudioPort *p)
     }
     fifo_pop(p, page, p->page);
     wav_write(p, page, p->page);
+    if (p->a->tdm) {
+        p->a->tdm(p->a->tdm_opaque, p->name, page, p->page, p->voices,
+                  port_rate(p));
+    }
     p->status |= FAB_DATA_REQUEST;
     timer_mod(p->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + page_ns(p));
     audio_update(p->a);
@@ -445,6 +452,15 @@ MMI3GAudio *mmi3g_audio_init(Object *owner, MemoryRegion *bar,
         }
     }
     return a;
+}
+
+void mmi3g_audio_set_tdm(MMI3GAudio *a,
+                         void (*fn)(void *, const char *, const uint8_t *,
+                                    unsigned, unsigned, unsigned),
+                         void *opaque)
+{
+    a->tdm = fn;
+    a->tdm_opaque = opaque;
 }
 
 void mmi3g_audio_reset(MMI3GAudio *a)
