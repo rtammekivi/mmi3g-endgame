@@ -64,7 +64,7 @@ diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
 diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 --- a/hw/sh4/meson.build
 +++ b/hw/sh4/meson.build
-@@ -4,5 +4,10 @@
+@@ -4,5 +4,11 @@
    'sh7750_regnames.c',
  ))
  sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
@@ -72,6 +72,7 @@ diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
 +                                                 'mmi3g_ioc_vehicle.c',
 +                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
 +                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
++                                                 'sh7785_dmac.c', 'mmi3g_audio.c',
 +                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c'))
  
  hw_arch += {'sh4': sh4_ss}
@@ -98,6 +99,18 @@ diff -ru a/include/hw/sh4/sh_intc.h b/include/hw/sh4/sh_intc.h
  };
  
  int sh_intc_get_pending_vector(struct intc_desc *desc, int imask);
+diff -ru a/target/sh4/cpu.c b/target/sh4/cpu.c
+--- a/target/sh4/cpu.c
++++ b/target/sh4/cpu.c
+@@ -296,7 +296,7 @@
+ 
+ #ifndef CONFIG_USER_ONLY
+     .tlb_fill = superh_cpu_tlb_fill,
+-    .pointer_wrap = cpu_pointer_wrap_notreached,
++    .pointer_wrap = cpu_pointer_wrap_uint32,
+     .cpu_exec_interrupt = superh_cpu_exec_interrupt,
+     .cpu_exec_halt = superh_cpu_has_work,
+     .cpu_exec_reset = cpu_reset,
 diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
 --- a/target/sh4/helper.c
 +++ b/target/sh4/helper.c
