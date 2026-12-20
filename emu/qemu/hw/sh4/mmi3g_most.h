@@ -49,6 +49,7 @@ void mmi3g_most_ring_reply(MMI3GMostRing *r, const MMI3GMostTel *req,
 void mmi3g_tuner_new(MMI3GMostRing *r);
 void mmi3g_car_new(MMI3GMostRing *r);
 unsigned mmi3g_car_coding(unsigned id, uint8_t *p);
+void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n);
 
 MMI3GMostSync *mmi3g_most_sync_new(MMI3GIOC *ioc);
 void mmi3g_most_sync_reset(MMI3GMostSync *s);

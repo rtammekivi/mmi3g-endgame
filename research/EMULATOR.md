@@ -395,7 +395,10 @@ real hardware and is the reference for what each step should print.
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x40, which comes from `mmi3g_car_coding` (`mmi3g_car.c`); persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
+    except 0x40, which comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
+    (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
+    2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
+    and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
     2-3 s after SPHPersistence (the car: 1 s).
   - FBlock 0xFB status layouts (MMI3GApplication's catalogue; the engineering menu's "per 3" keys name them):
     0xD01 IOC software name (10-byte string) and day, month, year; 0xD02 application version major, minor, day,
@@ -587,7 +590,16 @@ real hardware and is the reference for what each step should print.
   hangup|signal N|battery N|operator NAME|roam on`), `-v` logs every packet. The phone has SDP (HFP AG 1.5,
   PBAP PSE), RFCOMM, the HFP AT set PSS uses (BRSF, CIND, CMER, CLCC, CPBS/CPBR, COPS, CSQ, CBC, ...), and
   PBAP over OBEX for the phonebook and call lists. PSSBSSProcess opens the module only when MMI3GApplication
-  calls `BSS_GAP_Open`.
+  calls `BSS_GAP_Open`. It accepts a phone's connection with a role switch to master and disconnects (reason
+  0x13) when Role Discovery then reports it slave. `--keys FILE` keeps the phone's link key, so a phone paired
+  on a flash written back (`snapshot=off`) reconnects with `connect` in later boots.
+- Phone flow: with the coding above the Telephone screen shows "Please connect mobile phone." and the Bluetooth
+  icon about 45 s into a boot. `visible on` and `pair` bring "PIN entry required. Connect?"; Yes, a PIN typed in
+  the speller (`turn:-1` reaches OK) and the phone's PIN 0000 pair it, and the SLC's AT exchange takes about 30 s
+  of host time. The screen then shows the operator, signal and battery; Memory lists the PBAP phonebook (phone and SIM)
+  and the call lists. `ring` shows the incoming call, Answer connects it, End call ends it; a number typed in the
+  speller and Dial calls out (`answer` connects it). PSS opens no SCO link: call audio goes through the FPGA port
+  that captures to `MicINRefBTNad-NNN.wav`.
 - Bluetooth status: MMI3GApplication hosts the MOST Bluetooth FBlock 0x54 itself (CtemicbluetoothmostdeviceCtrl)
   next to its client BTLogDev, so none of it reaches the IOC. The FBlock publishes BluetoothStatus (0x200) once
   PSS reports the subsystem ready and OnOff has passed it the BT address from the adjust data. Without the
@@ -801,6 +813,5 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   but the console shell stops answering afterwards; a CD swap alone does not do that.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- Bluetooth: with the adjust data and `bdaddr.txt` in place, MMI3GApplication calls `BSS_GAP_Open`, PSSBSSProcess
-  sets up the module (BD address, local name "Audi MMI", inquiry and page scan) and CGBluetoothDevCtrl reports BT
-  on, but the Telephone screen still shows "Please wait...". What it waits for is open.
+- Phone: when a call ends (after "Disconnecting...") the screen turns black until a key is pressed. The
+  car-side device search ("Search for new mobile phone"), the received-audio port and the SCO path are untested.

@@ -248,6 +248,8 @@ static void rpc_read_dataset(MMI3GIOC *s, const Telegram *t, uint8_t *r,
     memset(r + *n, 0, data);
     if (v->valid) {
         memcpy(r + *n, v->data, MIN(v->len, data));
+    } else {
+        mmi3g_car_dataset(q[0], r + *n, data);
     }
     stw_be_p(r + *n + data, most_crc(r + *n, data));
     *n += len;
