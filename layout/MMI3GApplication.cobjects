@@ -2617,6 +2617,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarComfortPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_ctor.cc
+split src/MMI3GApplication/car/CCarClimatePresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarKombiPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarDriverAssistancePresCtrl_ctor.cc
 split src/MMI3GApplication/car/comfortRequestFanOut.cc
