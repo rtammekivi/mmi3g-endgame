@@ -17,6 +17,10 @@
 #define CH_ONOFF 2
 #define CH_MOST 3
 #define CH_MOSTMSG 4
+#define CH_PRESCTRL 9
+#define PRES_REQ 22
+#define PRES_DOMAIN_MI 2
+#define MI_NO_BASE 0x14
 #define MOST_NODE 0x0100
 #define MOST_TEL_MAX 0xf0
 #define FB_IOC 0xfb
@@ -356,6 +360,21 @@ static void ioc_clients(MMI3GIOC *s, const uint8_t *p, unsigned n)
     }
 }
 
+static void ioc_presctrl(MMI3GIOC *s, const uint8_t *p, unsigned n)
+{
+    uint8_t r[8] = { p[0], 0, p[2], p[3] };
+
+    if (n < PRES_REQ) {
+        return;
+    }
+    if (p[0] == PRES_DOMAIN_MI) {
+        r[4] = MI_NO_BASE;
+    } else {
+        memcpy(r + 4, p + 4, 4);
+    }
+    ioc_queue(s, CH_PRESCTRL, r, sizeof(r));
+}
+
 static void ioc_tx_done(void *opaque)
 {
     MMI3GIOC *s = opaque;
@@ -395,6 +414,8 @@ static void ioc_transmit(MMI3GIOC *s)
         ioc_queue(s, CH_ONOFF, onoff_status, sizeof(onoff_status));
     } else if (ch == CH_MOSTMSG) {
         most_messages(s, s->tx + 2, n);
+    } else if (ch == CH_PRESCTRL) {
+        ioc_presctrl(s, s->tx + 2, n);
     }
     if (ch >= 2) {
         if (qemu_chr_fe_backend_connected(s->chr)) {
