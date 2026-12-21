@@ -28,7 +28,7 @@ void btp_notify(struct btp_conn *c, struct btp_ev *e)
         m.f4 = 0;
     } else {
         if (c->dev->open == 1 && btp_devBusy(c->dev->sub) != 0 && (c->flags & 4)
-                && (c->sub.f1c == 0 || *(unsigned char *)c->sub.f1c == 0)) {
+                && (!(c->flags & 2) || c->sub.f1c == 0 || *(unsigned char *)c->sub.f1c == 0)) {
             bt_memcpy(&c->ev, e, 28);
             if (e->fc != 0) {
                 c->ev.f18 = (struct btp_dev *)c->evData;

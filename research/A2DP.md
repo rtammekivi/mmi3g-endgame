@@ -84,8 +84,9 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 - A phone without AAC: the AAC connect sends DISCOVER and GET_CAPABILITIES, finds no AAC endpoint and fails, and
   the SBC connect follows on the same AVDTP signalling channel in the same second (DISCOVER, GET_CAPABILITIES,
   SET_CONFIGURATION, OPEN, START). `btp_notify` (`#: patch FUN_08214b3c`) keeps the signalling channel open when
-  the connect that failed was for an endpoint other than SBC (the local endpoint's codec byte, `sub.f1c`); the
-  SBC connect then finds the phone's pool device still up and asks it for DISCOVER again (`btp_open`). Stock
+  a connect for an endpoint other than SBC (the local endpoint's codec byte, `sub.f1c`) fails before its codec
+  matched (`flags` 2, set by the connect and cleared on the match); a stream the car closes later (AVDTP CLOSE)
+  still closes the channel and, with HFP gone too, the ACL. The SBC connect then finds the phone's pool device still up and asks it for DISCOVER again (`btp_open`). Stock
   closed the channel after every failed connect and the ACL with it (reason 0x16, HFP on the same link went
   too), and the SBC connect a millisecond later met the link going down: `bt_lnkConnect` refuses a link in
   teardown (`used` 4) with 19, which reaches MediaCtrl as `BSS_A2DP_REASON_UNKNOWN`. Every reconnect of the HMI
