@@ -38,7 +38,7 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
       --pcm /tmp/btpcm.sock --wav-dir out/emu/wav [--voice downlink.wav]
 
 - The console is the shell (`cat /tmp/aad.log`, `cat /tmp/adblink.log`, `sloginfo`; no pipes). The HMI is up
-  about 3 minutes into a boot; the Telephone screen shows the Bluetooth state some 45 s later.
+  about 2 minutes into a boot; the Telephone screen shows the Bluetooth state some 45 s later.
 - Keys and screendumps: `emu/ioc-key.py -s /tmp/ioc.sock -m /tmp/mon.sock tel wait:3 shot:/tmp/tel.png`
   (`keys` lists the names; `sk-se` and `sk-sw` are the lower soft keys, Answer and End call in a call). Waits
   are guest seconds; a key pressed while a popup still fades in is lost.
@@ -63,8 +63,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
   WAV, otherwise the phone sends a 1 kHz sine.
 - QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
-- Without `ICOUNT=` the guest runs at about half real time under `-icount shift=2,sleep=on`; `ICOUNT=` (empty)
-  drops it for real time.
+- The guest runs in real time. `ICOUNT=shift=2,sleep=on` gives it the icount clock instead (Timing): the same
+  timeline in every boot, also on a host with more busy threads than cores.
 
 A phone on USB (Android Auto, adblink): `PHONE=vid:pid` (from `lsusb`) or `PHONE=<bus>-<port>` attaches the host
 device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). With `vid:pid` the phone must be
@@ -601,8 +601,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     its DisConnect), and the first one `amp-out-NNN.wav`, the mixed speaker output, written without gaps (silence
     while nothing plays) until the next reset; all are 44.1 kHz stereo 16-bit and time-aligned, as the tick pads
     an empty sink with silence. `-audiodev <driver>,id=amp` (any QEMU audio backend, e.g. `pa`, `pipewire`, `wav`)
-    also plays the mixed output live; under `-icount` the guest runs at about half real time, so it underruns
-    unless `ICOUNT=` is empty.
+    also plays the mixed output live; under `-icount` the guest falls behind real time whenever QEMU runs fewer
+    than 250 M instructions per second, so it underruns.
     Ch 4 telegrams are a 9-byte header `{target/source 2, fblock, inst, fkt 2, op, len 2}` and data; a target equal
     to the own node address reads as 0. One with fkt 0xffff is a transmit status (data `{status, fkt 2, op}`,
     0x10 OK); the model acks every SH4 telegram to a ring node with one. Telegrams to the IOC's own FBlock 0xFB
@@ -1006,7 +1006,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
-  `mkqnx6fs`, as `format-hdd` does, under run.sh's `-icount shift=2,sleep=on` (about 4 minutes on devbox). Without
+  `mkqnx6fs`, as `format-hdd` does, under `-icount shift=2,sleep=on` (about 4 minutes on devbox). Without
   icount devb-eide sent `mkqnx6fs`'s WRITE DMAs about 30 s apart, each done within a millisecond with no DMA,
   INTRQ or interrupt-rate anomaly, and the first partition did not finish within the 1200 s timeout. Given a fifth argument, an ISO image, a second boot copies its `tts` and
   `recog` trees to `/mnt/sss` (remounted read-write once hddmgr has mounted it, `/mnt/sss/.boot`); `emu/run.sh`
@@ -1304,37 +1304,51 @@ The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more way
 
 ## Timing
 
-`emu/run.sh` runs `-icount shift=2,sleep=on` (`ICOUNT=` overrides the options, an empty `ICOUNT` drops them): guest
-time is 4 ns per executed instruction plus real time while the CPU sleeps. That models the car: JDSI at 9.7-10.5 s
-(car 9.4 s), SPHStartup 0.1 s later, First Screen at 19.7-20.9 s (car 17 s), the same in every boot and regardless
-of host load. QEMU executes about 115 M guest instructions per second of a host core, with or without icount, so
-the guest runs at about half of real time on a free core (First Screen after 78 s of wall time with devbox at load
-7) and slower under load (106-220 s at load 18). `emu/ioc-key.py` times holds and waits in guest time: a
-`[0xf0][0]` frame on the IOC chardev is answered with `[0xf0][8][virtual ms, u64 LE]`, and the script sleeps
-until enough guest time has passed (`wait:2` took 6.2 s of host time at load). Without an answer it falls back to host
-seconds.
+`emu/run.sh` runs the guest on host time (`ICOUNT=<options>` adds `-icount`). Boots on devbox (12 threads, the
+other agents at load 3-4), First Screen in wall and guest seconds:
 
-Without icount guest time is host time, and the guest gets only as many instructions per guest second as QEMU
-manages: 146 M on a free core, fewer when the host is busy. The HMI's `StartupUtils.initDomainHandler` asks
+| QEMU, clock, host | boots | JDSI | First Screen | guest |
+|---|---|---|---|---|
+| host time, one free core (`taskset -c 4,5`) | 10 of 10 | 21-23 s | 32-35 s | 21-22 s |
+| host time, unpinned, `stress-ng --cpu 2` | 10 of 10 | | 38-54 s | 25-30 s |
+| host time, a busy thread on the same core | 10 of 10 | | 45-58 s | 25-28 s |
+| host time, both threads of the core busy | 5 of 5 | | 146-198 s | 46-59 s |
+| host time, unpinned, `stress-ng --cpu 10` | 0 of 5 | | | |
+| `shift=2,sleep=on`, free core | 5 of 5 | | 27-45 s | 16 s |
+| `shift=2,sleep=off`, free core | 5 of 5 | | 26-29 s | 16 s |
+| `shift=auto,sleep=on`, free core | 3 of 5 | | 58-119 s | |
+| before the celsius replay, host time, free core | 0 of 7 | 86-131 s | | |
+| before the celsius replay, `shift=2,sleep=off` | all | | 86-131 s | 16 s |
+
+With icount guest time is 4 ns per executed instruction (`shift=2`) plus, with `sleep=on`, real time while the CPU
+sleeps: JDSI at 10 s (car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every
+boot and under any host load. `shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` only
+prints "The guest is now late"; `shift=auto` follows host time, and two of its five boots lost the DSIStartup wait
+below. `sleep=off` skips idle time, so the guest clock then races, also against anything timed on the host.
+`emu/ioc-key.py` times holds and waits in guest time: a `[0xf0][0]` frame on the IOC chardev is answered with
+`[0xf0][8][virtual ms, u64 LE]`, and the script sleeps until enough guest time has passed. Without an answer it
+falls back to host seconds. `emu/mkhdd.py` keeps `shift=2,sleep=on`: without it `mkqnx6fs` did not finish.
+
+On host time the guest gets as many instructions per guest second as QEMU manages. The TMU is a ptimer on
+QEMU_CLOCK_VIRTUAL, and when the vCPU comes back late its catch-up merges the missed underflows into one, so QNX
+loses ticks and its clock falls behind the host: about 0.7-0.85 of real time while the boot keeps the CPU busy
+(guest 14 s at 30 s of wall time, 108 s at 150 s), then 1.0. The HMI's `StartupUtils.initDomainHandler` asks
 MMI3GApplication for the DSIStartup service over DSI and waits 5 s for it (`DomainActivator.waitForDSIStartup`,
-`Object.wait(5000)`), then the same for DSIPersistence, and exits if that one is missing. Starved of instructions,
-MMI3GApplication does not answer within those 5 s: JDSI comes at 13-26 s, SPHStartup never starts, and the HMI
-exits after `waitForDSIStartup() failed`. No device model is involved: the IOC, DM642, NV18 and TMU (ptimer) timers
-all run on QEMU_CLOCK_VIRTUAL. With `stress-ng --cpu 10` and two boots at a time on devbox (12 threads), 0 of 10
-boots without icount reached SPHStartup, and 0 of 3 with only the other agents' load; with `shift=2,sleep=on` 31 of
-32 did, and the other one was the QEMU abort below. `shift=2,sleep=off` gives the same guest timeline and skips
-idle time, but the guest clock then races whenever the CPU sleeps, also against anything timed on the host.
-`shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` never delays, since QEMU is always
-slower than 4 ns per instruction, and only prints "The guest is now late" to the console; `shift=auto` follows host
-time again.
+`Object.wait(5000)`), then the same for DSIPersistence, and exits if that one is missing; a boot whose
+MMI3GApplication is starved past those 5 s never reaches SPHStartup. That starvation was the celsius rasteriser:
+about 90% of host time in the first minute went to the five draws per captured video frame (NV18 above), and the
+replay of repeated draws took the free-core boot from 0 of 7 to 10 of 10. Of what remains in an early boot,
+draw_tri takes 20%, the combiners 9% and the SH4 MMU lookup 5%. With more busy host threads than cores the
+5 s wait is still lost; run those with `ICOUNT=shift=2,sleep=on`.
 
 QEMU 11 enforces `can_do_io` with or without icount (`cputlb.c` io_prepare), so every MMIO access that is not
 the last instruction of a TB rewinds and re-executes it as a one-instruction TB (`cpu_io_recompile`), in both
 modes. The guest makes many of them: QNX's TLB-miss handler reads PTEH, TTB and TEA and writes PTEL (13000
 misses per second), the syscall and exception entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA
 data register per 16-bit word in PIO before the FPGA DMA engine was modelled (30-60% of the guest CPU in the
-first 40 s of a boot); it now uses DMA as on the car.
-`cpu_io_recompile`'s TB lookup and unwind take about 10% of host time.
+first 40 s of a boot); it now uses DMA as on the car. The CCN page is a ROM device (SH7785 above), so its reads
+are plain loads: First Screen under `shift=2,sleep=off` at 25.8-26.4 s of wall time instead of 30.2-30.4 s.
+Building QEMU without Nix's hardening flags gains only 3% more (25.2-25.4 s).
 
 SH4A `movua.l` loads unaligned words, so an access can span two pages; QEMU's SH4 declared that unreachable
 (`cpu_pointer_wrap_notreached`) and aborted in one of 32 icount boots. The patch wraps such accesses at 32 bits.
@@ -1354,7 +1368,9 @@ the stock level-triggered eide chipsets), so the latch now clears when INTRQ fal
 and wraps every 390 guest seconds, as on the car.
 
 The guest instruction count of a run: `-plugin <build>/tests/tcg/plugins/libbb.so,inline=on -d plugin` prints it
-when QEMU exits (`ninja tests/tcg/plugins/libbb.so`).
+when QEMU exits (`ninja tests/tcg/plugins/libbb.so`). A boot to First Screen is about 5.0 G instructions; on a free
+core QEMU ran 56 M per second of them before the celsius replay and 179 M after under `shift=2,sleep=off`, and
+35 M and 152 M on host time (the plugin itself adds about 5%).
 
 The media packages wait for the HMI: srv-starter starts MEDIA (usbPowerMonitor, io-usb) when the HMI requests
 its media domain, MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`, mme-update) after ROOT and MEDIA,
@@ -1451,5 +1467,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   the setup: the phone's SET_CONFIGURATION gets no answer, the car's own connect sends DISCOVER and
   GET_CAPABILITIES and then nothing (with or without btphone's ABORT; the collision case A2DP.md lists as open on
   the car), so SBC tests use a flash with `/HBpersistence/a2dp_sbc` and btphone with ffmpeg.
-- With A2DP streaming the guest runs at about 0.1 of real time; most of QEMU's time goes to
-  `tb_invalidate_phys_page_range` (writes to pages holding translated code).
+- With A2DP streaming under `-icount shift=2,sleep=on` the guest runs at about 0.1 of real time; most of
+  QEMU's time goes to `tb_invalidate_phys_page_range` and `page_collection_lock` (36%). The stores that hit
+  translated code are the guest's own, no model's: physical page 0x0ffef000 holds both the kernel's exception
+  and interrupt code (0x8ffef0d0-0x8ffef81a) and the idle thread's stack and register save area (0x8ffefac4,
+  0x8ffeff60-0x8ffeffe0). The idle loop at 0x88073436 enters the kernel through `trapa #2` at 0x88079228
+  about 92000 times per second, each push invalidating that page's TBs; the syspage qtime (0x8800a054) shares
+  its page with the callouts. The same stream without icount keeps the vCPU thread at about 65% with no
+  invalidation in the profile. Why the idle loop spins that fast only under icount (with about 65000
+  interrupt checks per second against 5000 when idle, mostly IRL 11 pending under imask 15) is open.
