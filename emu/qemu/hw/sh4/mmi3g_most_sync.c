@@ -25,6 +25,7 @@
 #define FB_AMP 0x22
 #define FB_MME 0xc9
 #define FB_BTDL 0x50
+#define DSP_IN_ENT3 2
 #define AMP_ALLOCATE 0x101
 #define AMP_DEALLOCATE 0x102
 #define AMP_SOURCE_ACTIVITY 0x103
@@ -266,7 +267,7 @@ void mmi3g_most_sync_tdm(void *opaque, const char *port, const uint8_t *pcm,
         handle = "OUT1";
     } else if (!strcmp(port, "navi")) {
         handle = "NAV1";
-    } else if (strcmp(port, "ent3")) {
+    } else if (strcmp(port, "ent3") || !mmi3g_dm642_routed(DSP_IN_ENT3)) {
         return;
     }
     in = g_new(int16_t, count * voices);

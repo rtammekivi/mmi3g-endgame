@@ -77,6 +77,44 @@ and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay
 adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
 `aad.log`, the session and the projection on the screen. Untested with a phone so far.
 
+Android Auto audio without a phone. `aad` talks to the phone over TCP when started with `-c host:port`, and IP
+over MOST bridged to slirp reaches the host at 10.0.0.20; `aa-phone` (`tools/aa-host.sh`, then
+`out/aa-host/aa-phone`) plays the phone there: TLS server with the head unit's certificate, service discovery,
+the media (4), guidance (5), system (6) and mic (7) channels, tones paced by `aad`'s 1 s pings (the guest's
+clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WAV:
+
+    emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+      -netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most \
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav -global mmi3g-fpga.audio-in=MIC.raw
+    out/aa-host/aa-phone -o out/emu/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
+      voice:1 mic:4 guide:3:700 wait:8 voice:0 stop:media focus:4 wait:4 quit
+
+- With the radio playing, on the console: `touch /tmp/aad.hold`, `slay aad`, then
+  `sh -c "/mnt/efs-system/bin/aad -v -C 2 -W 0 -n 6 -c 10.0.0.20:5277 > /tmp/aad.log 2>&1" &` (fesh takes no
+  `2>&1`). The session is up about 10 guest seconds later; `cat /tmp/aad.log` and `cat /tmp/aa-hmi.log`.
+- Steps run in guest seconds: `guide:S[:HZ]` and `system:S[:HZ]` stream S seconds (default 880 Hz),
+  `media:S[:HZ]` asks for audio focus and streams (0: until `stop:media`), `voice:1|0` the voice session,
+  `mic:S` opens the mic, `focus:N` an audio focus request, `-v` logs the frames.
+- The probes of ANDROID-AUTO.md ("Probe tool") run the same way after `slay aad`, without aa-phone; `MIC.raw`
+  with tones on voices 5 and 6 (1-based) is what `aaudio rec` and `aad`'s mic (channel index 5) hear.
+
+Results (card of 2026-12-19, radio playing, `amp-out` at 47, a -17.8 dBFS tone):
+
+| Case | HMI / AudioManager | `amp-out` | Car |
+|---|---|---|---|
+| `aaudio -c 117 play 0,1 ...`, and an `aad` guidance prompt (`AM NAV 116`, so 116) | `START`, `F`, `ACTIVE 1xx 1`, `FADED`; on release `ACTIVE 12 1`, `STOP` | the running source's sink (1 radio, 6 Android Auto) to 30 in 130 ms (-17 dB), NAV1 on sink 3 at 59, the prompt at -19 dBFS; back to 47 over 200 ms when `aad` releases, 1 s after the prompt (`speech.idle`) | the same AM lines (`car-native3`); the depth was not measured |
+| `aaudio -c 113 -c 112 play 0,5 ...` | 112 `START` then `STOP` and `ERROR 112 2` at once; 113 granted, the mic capture and the amplifier's source 1 start | silent, the radio unchanged | 112 stopped 0.3 s after its start |
+| `aaudio -c 21` / `-c 20 play 0,0 ...` | the radio `STOP 12`, M51D on sink 6 | silent | silent |
+| `aaudio -c 20 -m 2 play 0,0 ...` | as above, `dm642: routes 1:1:2` | the tone on sink 6 | not run yet |
+| `aaudio -c 113 rec 1,0 11025 8 5 ...` | 113 granted; the input's peaks (5999) on channels 5 and 6, 0 elsewhere | | not recorded |
+| `aad` voice session (`voice:1`, `mic:4`) | `R 113`, `R 117`, speech on 117 | the source lowered as for guidance, the reply at -19 dBFS | `R 113`, `R 117`, the music paused (`player: pause`), the Assistant hears |
+| `aad` mic | 113 | | `aa-phone` gets 16 kHz with the input's peak (about 5950) |
+
+Android Auto media does not play yet: the phone's media start makes `aad` ask for the source, the HMI selects
+it, MME inserts `/dev/aad/player` (`androidauto`, storage type 30) and plays, but io-media's `a2dp_player`
+graph fails (`MME:_play: Could not iom_play`, then `Stopping playback`; `aad` logs `player: stop`) and the
+phone loses focus. That is the live-input graph Bluetooth audio uses, so it plays once A2DP does.
+
 ## Installing the card through the SD update
 
 The card goes onto a stock unit the way FLASHING.md does it on the car:
@@ -86,16 +124,27 @@ The card goes onto a stock unit the way FLASHING.md does it on the car:
     FW=fw SD=out/emu/sd-card.img emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -monitor unix:/tmp/mon.sock,server,nowait
 
-With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187),
-`sk-se` Update, `turn:-2` and `push` SD 1 ("mmi3g-endgame"), `push` Standard, `push` the device selection
-(MU9307 "S"; DVD, MuINIC, MuIOC and MuGPS N/A), `turn:-12` and `push` Start download, `turn:1` and `push` Start.
-"Please stand by... Process will continue after Reboot": OnOff byte 3 = 3 and SWDL byte 7 = 7, the IOC enters
-its bootloader (IOCBoloMode 1) and resets the MU. The stock firmware then shows "Unable to read Metainfo,
-Errorcode 0" and needs Retry once, as on the car. ifs-root (37 MB) and efs-system (21 MB) flash in about 16 guest
-minutes; the MU then restarts into the card. `cat /etc/version/*` gives ifs-root and efs-system 2001, `pidin -p aad`
-and `pidin -p adblink` show both running from `/mnt/efs-system/bin`, and the flash image holds the card's
-ifs-root byte for byte. That boot stops at "Device not reconnected: MuIOC" (Open work), so the card's own
-unattended steps (summary for 8 s, Continue, restart into the MMI) are not reached yet.
+With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187;
+on the first boot of a new flash it shows "Not yet initialised" for several minutes), `sk-se` Update,
+`turn:-2` and `push` SD 1 ("mmi3g-endgame"), `push` Standard, `push` the device selection (MU9307 "S"; DVD,
+MuINIC, MuIOC and MuGPS N/A), `turn:-12` and `push` Start download, `turn:1` and `push` Start. "Please stand
+by... Process will continue after Reboot": the SH4 sends OnOff byte 7 = 7 and reset reason 3, the IOC resets the
+MU and reports the SWDL request in the boots that follow, so each starts in system state 45 with IOCBoloMode 0,
+as on the car. The stock firmware then shows "Unable to read Metainfo, Errorcode 0" and needs Retry once, as on
+the car. ifs-root (37 MB) and efs-system (21 MB) flash in about 16 guest minutes; the MU then restarts, the card
+shows the device summary (MU9307 OK, the others "-") about 45 s after state 13, and after its 8 s runs Continue
+and Abort documentation by itself: state 9, reset reason 0x11, which ends the IOC's SWDL request, and the next
+boot is a normal one (state 14) into Radio FM. `cat /etc/version/*` gives ifs-root and efs-system 2001, `pidin -p
+aad` and `pidin -p adblink` show both running from `/mnt/efs-system/bin`, and the flash image holds the card's
+ifs-root byte for byte.
+
+From the card to a newer card the whole update runs without a key after Start: the card's update boot reads the
+metainfo without the Retry popup (at the point where stock shows it), flashes, and finishes as above
+(2001 to 2002 tested). In this direction a "Device not yet ready: BTHS0(0)" popup comes first in the Update
+menu; `push` (Abort waiting for device) leads to the server list. The SWDL reads a module's installed version
+from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw` writes from
+`version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
+("2001 -> 2001"), and the card keeps that summary on screen.
 
 ## The board
 
@@ -242,16 +291,21 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   - Codecs and clocks (`mmi3g_dm642_media.c`): the group (id & 0x3f00) is the codec type (0x100 PCM, 0x200 AC3,
     0x400 MP3, 0x500 MPEG-4, 0x600 MPEG-2, 0x900 WMA, 0xa00 MP3 encoder, 0x1000/0x1100 H.264, 0x1200 DTS, 0x1300
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
-    context (2-16; 1 is the mixer's handle) and +8/+0xc a block in DSP memory (codec config, or the clock's
-    64-bit 90 kHz time at +0) and its size. io-media maps that block through devg-NVTS with id context + 64, so a
-    codec sharing the mixer's context fails the map ("Memory Mapping allocation failed", then SIGSEGV), and its
-    configure call wants the size to be the host's config struct exactly ("Struct size mismatch in configure
-    call"): 44 for AAC (+8 the sample rate), 256 (unchecked) for the others,
+    context (2-17) and +8/+0xc a block in DSP memory and its size (codec config, or the clock's 64-bit 90 kHz time
+    at +0). io-media's configure compares that size with its own config struct (0x2c for PCM: +8 the rate, +0xc
+    bits and channels; 0x2c for AAC, +8 the rate) and fails on a mismatch (`Struct size mismatch in configure
+    call, DSP side = 0x100, Host side = 0x2c`, then "Unspecified error."). devg-NVTS maps a handle's DSP memory under the key 0x40 + handle,
+    so a codec context of 1 collides with the mixer's handle 1 and its map fails (0x203, then io-media writes
+    through NULL); contexts start at 2.
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
     host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
-    context). Clocks: 4 start, 7 abort, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach. An aborted
-    clock keeps running: io-media's A2DP flush (next, previous) aborts the clock and the codec, then sends data
-    and a codec 11 (first data) and never starts the clock again.
+    context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
+  - io-media starts a track with codec start, clock attach, speed 4, clock start, speed 0, then about 0.5 s later
+    clock stop (0xb07), 0x840b, codec abort (0x407) and speed 4 again, and never starts the clock or the codec a
+    second time; next, previous and a seek send the same stop, abort and 0x840b, pause sets speed 0 and resume
+    speed 4. So a codec plays at its clock's speed whether the clock is started or not, and abort only flushes.
+    0x840b (codec) and 0x8817 (mixer, +4 1, +8 1) carry 0x8000 and no reply flag, on their own client handles;
+    the model ignores them and io-media does not wait for them.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
     sends 0xf01c (0xf01b for encoders, context | 0x80000000) on prio 0 with +2 and +0x18 its channel index and
     +0xc the ring's physical address, and waits for 0x309c on prio 1: +4 the channel index, +8 and +0xc where
@@ -259,15 +313,27 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     passes `value - 0x80000000` to io-media, which maps that offset in its SDRAM window and fails the open (status
     1, then a NULL write at 0x814601e and SIGSEGV) when it lies outside. 0xf01e closes it (0x309e). The host writes records
     `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
-    offset for room.
+    offset for room. The host leaves one word free: read == write is empty, write == read - 4 is full, which is
+    the usual state while playing, as the model decodes only 300 ms ahead.
   - SBC (0x1500/0x1600, A2DP) is decoded in the model by `mmi3g_sbc.c` (the A2DP spec's decoder; the prototype
     filter tables from NetBSD's bta2dpd, BSD) the same way and goes to the same sink.
   - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
     LATM framing) and is decoded per record by `mmi3g_aac.c` (long and short windows, M/S, intensity, PNS, TNS,
     pulse; Huffman and scalefactor-band tables from FFmpeg's `aactab.c`, LGPL-2.1+), within 1 LSB of FFmpeg.
+  - io-media's trace (`%.8s (( %d ))` lines: play steps, speed changes, `OnPtm` positions) is on when the
+    `graph-options` `verbose` in its config is above 0 (`/etc/iom.cfg` has 0); it sets the int at
+    `*(u32 *)0x8380734 + 0x38`. A copy with `verbose = 5` on the CD and io-media restarted from the shell before
+    the MME starts (`slay io-media-nvidia`, `io-media-nvidia -S -c /fs/cd0/iomv.cfg &`, at about 25 s) prints it
+    on the console. Echoed from the console into `/dev/shmem` (`/fs/tmpfs` does not exist yet) the copy needs one
+    key or brace per line; several on one line fail with "Bad line 2 in cfg file" and an io-media that plays
+    nothing.
   - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
     clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
     so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
+  - Audio CDs (an image with a `.cue` beside it): io-media opens `cdda:/fs/cd0/N`, reads the TOC and READ
+    CAPACITY, loads the PCM codec and configures it (44100 Hz, 16 bits, 2 channels), then reads 64 raw sectors
+    per READ CD (`be 04`, 150528 bytes, in chained 64 KB DMA runs) and writes them to the ring as data records,
+    which the model plays as 44.1 kHz stereo. Tracks, time, next and previous work as on an MP3 CD.
 - NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (128 MB: the car's `/dev/shmem/aperture-10de,0187,0:0`, io-display's map of it for its clients, is 134021120 bytes, the same as ours; with 32 MB the HMI's GL texture heap ran out and screen 203 failed with "Drawbackend error"), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
@@ -400,8 +466,11 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     1 on, 2 critical unlock), 4 shutdown request, 5 MOST shutdown state, 0xc special mode (0 normal), 0xd/0xe
     hardware sample/variant, 0xf voltage (0 normal), 0x11 IOC index, 0x12 final shutdown, 0x13 log event. The model
     answers every SH4 frame with terminal 15 on, the car's hardware sample 0xd1 and variant 7 (`hwSample = 0xd1`,
-    `hwVariant = 0x7` in its log) and everything else 0 (0x11 = 0x10). SH4 byte 3 = 3 (reset request, sent with
-    SWDL byte 7 = 7 once an update is confirmed) makes the IOC reset the MU 500 ms later.
+    `hwVariant = 0x7` in its log) and everything else 0 (0x11 = 0x10). SH4 byte 3 is a reset request
+    (COnOffDevCtrl's reasons: 3 REQ_UPDATE_FROM_SH4, 4 REQ_BOLO_FROM_SH4, 0x11 REQ_FROM_SH4); the IOC resets
+    the MU 500 ms later, into its own bootloader for 4. Byte 7 is `requestSetSWDLMode`: 7 on, 8 off. After 7 and
+    the MU reset the IOC reports key byte 1 = 8 (SWDL request, system state 45) in every boot until byte 7 = 8 or
+    a reset 0x11, as the car's update boots show (45 first, IOCBoloMode 0; none before the reset).
   - 3 and 4: the MOST network layer (NAL); the IOC hosts the INIC. Ch 3 carries events, ch 4 messages as
     `[cnt][n | 0x80 more][len][len bytes][0xfa 0xde]...`; the receiver wants cnt to step by 1. IOC frames on ch 3
     start with a type: 0 an FBlock list (`[0][0][fblock][inst]...` pairs; the SH4 sends the same to register its
@@ -440,7 +509,8 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     connected after the call (`mmi3g_most_sync.c` answers Allocate, DeAllocate and SourceActivity for it).
     The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
     and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
-    (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. The FPGA's mono ports feed
+    (`mmi3g_dm642_set_pcm_sink`) and with the FPGA's ent3 port while the DSP routes its input 2 (below). The
+    FPGA's mono ports feed
     the resource of their handle, after WavePlayer's config (`/dev/snd/SDS` OUT1, `/dev/snd/tones1` SYS1) and
     the navigation's NAV1: tones1 carries the SDS prompts and beeps (SSSProcess prompter 1, 22050 Hz), SDS the
     ringtones and system tones, navi the navigation prompts (prompter 2). The amplifier's audio side
@@ -525,6 +595,20 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
     (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
     shows nothing.
+  - Rear view camera: the camera is a BAP device on 0xD8, the Rearview record 0x41D (`CCarParkingSystemBAPHandler::
+    processStatusRearview` 0x8870fa4): `[00 00]`, a 5-byte stream, then ten u8 fields: 1 operation state (0
+    normal, else "operation state is not normal" and the view is dropped), 9 ASG response, 10 FSG request (1
+    visualisation on, 0 off). Kombi 0x484 mode 2 alone waits ("wait reason rvc request is not received") until
+    the FSG request sets rvcFlags bit 0 (0x9a3bb5c); with OPS on CDEF, `handleRvcRequestForCdefOps` (0x8870cf0)
+    then sends setActiveOpsRvcMode and the SH4 sends Set 0xD8 0x41E `08 00 01`, Set 0xD9 0x484 `02 00` and Set
+    0xD8 0x43B `00 01`. Java (`ParkingProcessor.updateActiveOpsRvcMode`) asks for the popup, and it shows only
+    after `acknowledgePopup`, which MMI3GApplication sends when 0x41D carries ASG response 1 and FSG request 1. On
+    reverse the model sends 0x41D with FSG request 1 before 0x484 mode 2, answers the 0x41E Set with its value as
+    Status and copies its last byte into the ASG response of 0x41D (which field `08` addresses is a guess), and
+    clears both when reverse ends; 0x483 (rear distances, 4 bytes, handler 0x886d658, DSI notify 0xc0000008)
+    carries a fixed obstacle `3 7 9 2` while reversing. Reverse then shows the camera full screen ("Look! Safe to
+    move?", the OPS/RVC softkey top right) and leaving it returns to the previous screen. No car log has the
+    rear camera's or OPS's coding or traces; the values are guesses.
   - Car coding and the CAR menu: `CarMenus.readCarViewOptions` reads persistence key 0x110012
     CAR_MENU_OPERATION_ALL, which `CIOCPresCtrlPersistence` maps to 0xFB 0xD08 RpC id 0x40: 27 entries, each a
     bit set (1 shown, 2 usable without terminal 15, 4 usable while driving, 8 locked while the engine runs) in the
@@ -728,10 +812,12 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     after that backlog.
   - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
-    answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff byte 7 = 7 restarts the IOC
+    answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff reset reason 4 restarts the IOC
     in its bootloader (OnOff byte 0xc = 6), which speaks KWP2000 on ch 7 (session, read id, download, transfer,
     exit, CRC routine, reset); presctrl domain 3 answers ids 0x10 and 0x11 (application and bootloader version)
-    and 0x12 (hardware index, MU variant). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
+    and 0x12 (hardware index, MU variant). Frames `[0xf6][len][text]` on the `ioc` chardev set the model's
+    state: `app=N` and `bolo=N` (versions) and `swdl` (an SWDL request already pending, to boot a flash saved
+    in the middle of an update). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
   - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
     which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
     (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob
@@ -771,14 +857,30 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   request (read: FIFO holds data; write: the drive wants it). The model reads a whole ATA DMA command into the FIFO
   and holds INTRQ until the FIFO is drained, so the end interrupt follows the last word; a write starts once the
   FIFO holds all its sectors. The FIFO reports not-ready to the DMA engine while empty, which stalls the channel.
-  ATAPI DMA goes through the same FIFO.
+  ATAPI DMA goes through the same FIFO. devb-eide moves at most 64 KB per DMA start (`hbfpga_setup_dma`): a
+  longer transfer (io-media's READ CD of 64 audio sectors, 150528 bytes) is chained, each start but the last with a
+  completion pulse whose handler checks the channel and resets it with an error unless it is done. The DV-04
+  model enlarges QEMU's IDE buffer to 256 raw sectors for such reads.
   A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
   `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
   srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
   errCode=5` on the console every second). `mmi3g_dv04.c` hooks the drive's ATAPI commands (`atapi_hook` in
   mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
   normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
-  REQUEST SENSE report 2/3E/00, the disc in the slot.
+  REQUEST SENSE report 2/3E/00, the disc in the slot. The drive pulls a disc left in the slot back in by itself,
+  10 s after the eject (a guess): libmldr's Fujitsu status counts 2/3E/00 that lasts over 15 s as loaded, and
+  ejecthandler's own retract (`no autoinsert drive detected. Start timer 15s`, then `retract timer expired`,
+  `insert???: %s, Check: %d`) only loads when the loader status is DISC_EJECTED (3) or LOAD_EJECT_FAILURE (6).
+  libmldr's disc status (`+0xf0` of its drive data, ejecthandler's names: 2 NO_DISC, 3 DISC_EJECTED, 4
+  DISC_LOADED, 5 DISC_IN_A_SLOT) comes from the sense code: 0 loaded, 2/3A/00 no disc, 2/04/00 and 6/53/80 in a
+  slot, 4/53/00 failure; nothing in the Fujitsu path sets 3, so for a DV-04 the timer only logs. Its mechanism
+  status (`+0xf8`, passed unchanged through srv_drivehandler: 1 initialising, 2 ejecting, 3 loading, 6 after
+  any other sense) comes from 2/04/01 (ejecting), 2/04/02 (loading) and 6/29 (initialising). The MME follows the
+  CD through `/srv/hbdrv0`, not mcd (mcd's only client is the SWDL): its path monitor drops the `/fs/cd0` media
+  store only on a notification with mechanism status 2 or a periodic check that finds NO_DISC, and inserts it
+  again once `/fs/cd0` opens. So the model answers 2/04/01 for 2 s after the eject, then 2/3E/00, and 2/04/02 for
+  3 s while the disc goes back in (both durations guesses), then 6/28/00; media commands in those windows get
+  the same 2/04 sense. A host load (START UNIT with LoEj) of a disc in the slot takes the same path.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
@@ -825,14 +927,21 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   slideshow/journaline server); the model answers ARP and ICMP echo for it as node 0x0103 (the tuner node).
   `-netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most` bridges en1 to a
   QEMU netdev instead (the built-in peer is then off; slirp answers 10.0.0.20 itself, MACs the guest learns are
-  mapped back from their last two bytes).
+  mapped back from their last two bytes). A MOST packet carries at most 1008 bytes; slirp ignores the MSS the
+  guest offers (968) on connections the guest opens and sends 1285-byte segments, so the bridge splits larger
+  IPv4 packets into fragments, as a router onto the MOST link would (`inic: <n>-byte IP packet in <k> fragments`).
+  The guest reaches the host's own ports at 10.0.0.20.
 - FPGA DMA engine (+0x1800, 0x800 bytes; libpcidma, linked into devb-eide, devb-sdc, dev-sysregs, NVMiniRM and
   deva-ctrl, source in `src/deva-ctrl-hbfab/pcidma_fpga.c`): +0x00 bit 0 reset, +0x08 channel count (4), +0x0c a
   version index register (bytes 40 01 01 00 08 36 5a: `08365A [mod.40 rev. 1.1.0]`, the car's). Channel n at 0x40 *
   n + 0x400: CCR (31 FPGA to PCI, 30 enable, 29 increment the FPGA address, 28 increment the PCI address, 27 last,
   26 owned by the engine, 24 error, 0-23 length), FPGA address (a BAR offset), PCI address, next/current descriptor,
   interrupt enable, status (write 1 to clear), mask and the interrupt number the library attaches to (3 in the
-  model, a guess). Done is CCR with bit 26 and the length clear. Drivers name channels 0x100 + n: devb-eide
+  model, a guess). Done is CCR with bit 26 and the length clear. The model latches status only with the
+  interrupt enabled, as the real engine must: `start` enables the interrupt before it writes CCR, so a status
+  left from an earlier transfer without interrupt would fire at once and the ISR would take the not yet started
+  channel as failed. Drivers name
+  channels 0x100 + n: devb-eide
   `dmachannel` 0/1, devb-sdc `-C0x102`/`-C0x103`.
 - FPGA SD hosts (+0x440000 `sdcard1`, +0x420000 `sdcard2`, interrupt 13; devb-sdc-hbfpga, `Mod:53 Date:08445A
   Ver:2.1.6`): +0x04 command FIFO (first word `[0x40 | cmd, arg 31-8]` byte-wise, second arg 7-0), +0x08 response
@@ -897,8 +1006,13 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
     NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. With InicTdmEn
-    set the model hands ent3, tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above); NAD and the
-    DM642 link have no model. io-media-nvidia's 2wire mediafs
+    set the model hands tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above). ent3 goes over
+    the TDM link to the DM642 as its mixer input 2 (`DSPIN_TDM2_20`) and needs Dsp0TdmEn as well: it reaches the
+    MME resource (M51D) only while the DSP's mixer routes input 2 to an output (`dm642: routes 1:1:2`, the
+    route `aaudio -m 2` sets through the HMI's graph), the way AUX's ADC is input 3. That is the car's result:
+    `ent3` written under 21 or 20 is silent (ANDROID-AUTO.md, cards 1120-1123); that the route makes it audible
+    is the emulator's assumption until the car runs `aaudio -c 20 -m 2`. NAD has no model. io-media-nvidia's
+    2wire mediafs
     opens io-audio's preferred PCM device; media playback otherwise reaches the DSP through io-media's mixer
     graphs, not the FPGA ports.
   - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
@@ -1125,6 +1239,11 @@ with `target remote`). Every process loads at 0x08040000, but only MMI3GApplicat
 0x08400000. A gdb Python `Breakpoint` whose `stop()` logs registers and returns False traces without
 stopping and survives reads that fault in other address spaces.
 
+The system log of a run: printing `sloginfo` on the console takes minutes, and the console is gone when the run
+ends. Instead, start `sloginfo -w > /tmp/s.txt &` early in the run, and at the end `mount -uw /fs/sd0` (the SD
+card is mounted read-only) and `cp /tmp/s.txt /fs/sd0/`, with the SD image's `snapshot=off`, then copy it out with
+`mcopy -i sd.img@@1048576 ::s.txt .` (the FAT partition starts at sector 2048).
+
 The flash is `snapshot=on` in a test run and the overlay survives the monitor's `system_reset`, so a guest-side
 change for diagnosis (`mount -u`, `cp`, `mount -ur`) applies to the next boot without touching `flash.bin`.
 PSSBSSProcess traces its GCF traffic with `pss_mon.cfg` (MonitoringEnable 1, `/tmp/psslog_NN.log`) copied over
@@ -1162,45 +1281,30 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
-- Rear view camera: Kombi 0x484 mode 2 on reverse (the model sends it) reaches
-  processStatusEinParkHilfeDarstellung (0x886db40), which sends setActiveOpsRvcMode unless its "rvc request not
-  received" flag (0x8870198) is set or field 2 is 3, but the HMI keeps its screen and io-media starts no capture;
-  the RVC coding (the EEPROM PHCaps in `haveCdefOpsOnlyApsFunct`, 0x481) is not worked out. Android Auto and DVD
+- Rear view camera: the OPS distances (0x483) reach the DSI, but the camera screen shows no OPS overlay; Java's
+  parking type comes from `ParkingSystemCapabilities` (opticalParkingSystem, rearviewCamera), whose rear
+  camera capability the model does not set, and the camera's 0x41D fields 2-8 and stream are zeros. The
+  guidelines are expected in the camera's own video. Android Auto and DVD
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
-  (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`; Media gets its
-  sink, then stalls (below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the
+  (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`, and so do Media's
+  MP3 tracks (sink 6, below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the
   ringtone, 20 ms for SDS) rather than ducking it, so the prompt plays alone and the radio returns at 47 over
-  200 ms. Navigation prompts (NAV1) need the map data and phone audio a call (BTDL); a system announcement
+  200 ms. Navigation prompts (NAV1) come only from Android Auto here (no map data), which lowers the running
+  source to 30 in 130 ms instead (Testing the card locally); phone audio needs a call (BTDL); a system announcement
   (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
   byte is not applied.
-- Media playback stalls after the first 0.4 s. With an MP3 CD, SD card, USB stick and the iPod, Source lists
-  Jukebox, SDMP3, MP3DISC, USBMP3, Emu iPod and AUX (card firmware too), and Media shows the CD's folder with its
-  tracks. MME plays (state s3), io-media loads the MP3 codec, opens its ring, starts codec and clock, fills the
-  ring with about 13 KB and the model decodes it, but io-media sets the clock to speed 0 right after
-  starting it (0x4b19 +8 = 0) and never back: nothing plays further, the HMI's time stays put (0:40), and next,
-  previous and pause reach Java and MME without effect. The real DSP probably reports something (a decoder event,
-  or status in the codec block, which stays zero) that makes io-media release the clock; 0x840b and 0x8817 are
-  host messages without the reply bit that the model ignores. The model's read offset also ends 4 bytes past
-  the host's write offset (rd 3c0e, wr 3c0a), so the two words' roles or the record framing need checking.
-  io-media's own trace (`%.8s (( %d ))` printfs, the clock and speed decisions) is gated on the int at
-  `*(u32 *)0x8380734 + 0x38` (> 0), which the "NVTRACELEVEL" property sets; gdb cannot write it here because the
-  stub's memory accesses fail for pages not in the UTLB.
-- Audio CDs: `mmi3g_dv04.c` answers READ TOC, READ CD/MSF, READ SUB-CHANNEL and READ CAPACITY for an image with
-  a `.cue` beside it, untested with the HMI.
-- The DV-04's eject reports EJECTED and the disc stays in the slot (sense 2/3E/00), but ejecthandler's retract
-  timer (10 s after the eject) reads `getLoaderStatus: DISC_LOADED`, logs `insert???: DISC_LOADED, Check: 0`
-  and does not load it, and Media shows "Unreadable". On the car the drive pulls the disc back; what loader
-  status ejecthandler expects there (libmldr's in-slot state from its sense 2/3E path) is open.
-- SD update, after flashing: the restart into the card shows "Device not reconnected: MuIOC" (Retry repeats it).
-  The SWDL waits for every device (`Waiting for device MuIOC\0\Main\default`); all others log `Checking ... for
-  connection succeeded`, MuIOC never does. IOCBoloMode is 1 (the model's IOC stays in its bootloader from Start
-  until a KWP reset or SWDL byte 7 = 8, and the SH4 still sends 7), yet the SH4 never opens ch 6 or 7
-  (its ch 0 entries keep 0 clients), so the bootloader's KWP ready (0x41) is never sent and `CSWDLIocClient`
-  never registers MuIOC. The ch 9 requests (domain 2 id 3, domain 3 id 4) are the same as in a normal boot. What
-  starts `SwdlIpcIocWorkerThread`, or whether the car's IOC leaves its bootloader when it resets the MU, is
-  open; on the car the restart goes straight to the device summary.
+- Media: MP3 tracks from the CD, the SD card and the USB stick play to the end into `amp-sink6-NNN.wav`, the HMI
+  time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
+  seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
+  and whether the real DSP answers 0x840b or 0x8817 at all.
+- DV-04 eject: with the mechanism states the MME drops the `/fs/cd0` media store at the eject (Media shows "No
+  playable medium inserted") and inserts it again after the reload (`ms_inserted` for the same identifier, at
+  the reload plus 4 s), then reads the directories only and no file. The HMI retries its old track session
+  (`_getsingleparams: No rows for get single params for fid 6`, six times) and stays on "Loading..." for at
+  least 45 s. Whether the MME should rescan the files or keep the rows, what the HMI waits for there, and how
+  long the real drive takes to eject, retract and load are open.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
 - A2DP with AAC: track changes play clean (440 -> 660 -> 440 Hz across FORWARD and BACKWARD); the stop tails

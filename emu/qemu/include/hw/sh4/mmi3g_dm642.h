@@ -10,7 +10,6 @@
 #define DM642_MSG_A 8
 #define DM642_MSG_B 0xc
 #define DM642_MSG_SINK 0x10
-#define DM642_MIXER_CTX 1
 
 typedef struct DM642Media DM642Media;
 
@@ -41,6 +40,7 @@ typedef void (*DM642RouteHook)(void *opaque, const uint32_t (*routes)[3],
                                unsigned n);
 
 void mmi3g_dm642_set_route_hook(DM642RouteHook hook, void *opaque);
+bool mmi3g_dm642_routed(unsigned input);
 
 typedef struct MMI3GMp3 MMI3GMp3;
 

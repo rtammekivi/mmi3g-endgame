@@ -9,10 +9,12 @@
 #include "hw/sh4/mmi3g_sbc.h"
 #include "hw/sh4/mmi3g_aac.h"
 
-#define NR_SLOTS 17
+#define NR_SLOTS 18
+#define FIRST_CTX 2
 #define HEAP_BASE 0x80010000u
 #define SLOT_BLOCK 0x1000u
 #define CFG_SIZE 0x100u
+#define PCM_CFG_SIZE 0x2cu
 #define CLOCK_SIZE 0x40u
 #define RING_SIZE 0x10000u
 #define TICK_NS (10 * SCALE_MS)
@@ -87,7 +89,7 @@ typedef struct {
     uint32_t block;
 
     Ring ring;
-    bool started;
+    bool started, draining;
     int clock_of;
     bool end_pending, end_seen;
     uint8_t end_msg[DM642_MSG_SIZE];
@@ -440,7 +442,7 @@ static Slot *clock_codec(DM642Media *m, Slot *k)
 static void codec_run(DM642Media *m, Slot *c, int64_t dt)
 {
     Slot *k = c->clock_of > 0 ? &m->slot[c->clock_of] : NULL;
-    uint32_t speed4 = k ? (k->running ? k->speed4 : 0) : 4;
+    uint32_t speed4 = k ? k->speed4 : 4;
     uint64_t play;
     uint64_t sec = c->played_ns / NANOSECONDS_PER_SECOND;
 
@@ -452,7 +454,12 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
                       dsp_ld(m, c->ring.wr_at), c->decoded_ns / SCALE_MS,
                       c->played_ns / SCALE_MS, speed4);
     }
-    if (!c->started) {
+    if (c->draining) {
+        if (c->ring.valid) {
+            dsp_st(m, c->ring.rd_at, dsp_ld(m, c->ring.wr_at));
+        }
+        c->played_ns = c->decoded_ns;
+    } else if (!c->started) {
         return;
     }
     play = muldiv64(dt, speed4, 4);
@@ -489,7 +496,7 @@ static void media_tick(void *opaque)
             continue;
         }
         codec_run(m, c, dt);
-        busy |= c->started || c->end_pending;
+        busy |= c->started || c->end_pending || c->draining;
     }
     for (int i = 1; i < NR_SLOTS; i++) {
         Slot *k = &m->slot[i];
@@ -519,10 +526,10 @@ static void media_kick(DM642Media *m)
 
 static int slot_alloc(DM642Media *m, uint16_t type)
 {
-    for (int i = 1; i < NR_SLOTS; i++) {
+    for (int i = FIRST_CTX; i < NR_SLOTS; i++) {
         Slot *c = &m->slot[i];
 
-        if (i != DM642_MIXER_CTX && !c->used) {
+        if (!c->used) {
             MMI3GMp3 *mp3 = c->mp3;
 
             memset(c, 0, sizeof(*c));
@@ -553,9 +560,17 @@ static Slot *slot_get(DM642Media *m, uint32_t ctx, uint16_t type)
     return &m->slot[ctx];
 }
 
-static uint32_t cfg_size(uint16_t group)
+static uint32_t cfg_size(Slot *c)
 {
-    return group == GROUP_AAC ? AAC_CFG_SIZE : CFG_SIZE;
+    switch (c->type) {
+    case GROUP_CLOCK:
+        return CLOCK_SIZE;
+    case GROUP_PCM:
+        return PCM_CFG_SIZE;
+    case GROUP_AAC:
+        return AAC_CFG_SIZE;
+    }
+    return CFG_SIZE;
 }
 
 static bool is_media_group(uint16_t group)
@@ -581,6 +596,17 @@ static DM642Disposition clock_command(DM642Media *m, Slot *k, uint8_t sub,
         break;
     case SUB_START:
         k->running = true;
+        media_kick(m);
+        break;
+    case SUB_ABORT:
+        k->running = false;
+        for (int i = 1; i < NR_SLOTS; i++) {
+            Slot *c = &m->slot[i];
+
+            if (c->used && !c->clock && c->clock_of == k - m->slot) {
+                c->draining = true;
+            }
+        }
         media_kick(m);
         break;
     case SUB_ATTACH:
@@ -625,9 +651,11 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
         break;
     case SUB_START:
         c->started = true;
+        c->draining = false;
         media_kick(m);
         break;
     case SUB_ABORT:
+        c->draining = false;
         stream_reset(c);
         if (c->ring.valid) {
             dsp_st(m, c->ring.rd_at, dsp_ld(m, c->ring.wr_at));
@@ -717,7 +745,7 @@ DM642Disposition dm642_media_command(DM642Media *m, uint8_t *msg)
         c = &m->slot[n];
         stl_le_p(msg + DM642_MSG_CTX, n);
         stl_le_p(msg + DM642_MSG_A, c->block);
-        stl_le_p(msg + DM642_MSG_B, c->clock ? CLOCK_SIZE : cfg_size(group));
+        stl_le_p(msg + DM642_MSG_B, cfg_size(c));
         qemu_log_mask(LOG_UNIMP, "dm642: load %04x -> ctx %d block %08x\n",
                       group, n, c->block);
         return DM642_REPLY;

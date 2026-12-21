@@ -222,7 +222,9 @@ static void fpga_inic_tdm(void *opaque, const char *port, const uint8_t *pcm,
 {
     MMI3GFPGAState *s = opaque;
 
-    if (s->top_regs[0x08 / 4] & (1 << 8)) {
+    uint32_t en = s->top_regs[0x08 / 4];
+
+    if ((en & (1 << 8)) && ((en & (1 << 9)) || strcmp(port, "ent3"))) {
         mmi3g_most_sync_tdm(mmi3g_ioc_most_sync(s->ioc), port, pcm, bytes,
                             voices, rate);
     }

@@ -10,8 +10,12 @@
 #include "hw/sh4/mmi3g.h"
 
 #define CH_SWDL_IOC 7
+#define ONOFF_KEY 1
+#define KEY_SWDL 8
 #define ONOFF_RESET 3
 #define RESET_REQ 3
+#define RESET_BOLO 4
+#define RESET_PLAIN 0x11
 #define ONOFF_SWDL 7
 #define SWDL_ON 7
 #define SWDL_OFF 8
@@ -55,7 +59,7 @@ static const struct {
 struct MMI3GIOCSwdl {
     MMI3GIOC *ioc;
     QEMUTimer *mode_timer, *reply_timer, *mu_reset_timer;
-    bool bolo, want_bolo, ch_open, ready_sent;
+    bool bolo, want_bolo, ch_open, ready_sent, swdl_req, swdl_boot;
     uint8_t sh4_swdl, sh4_reset;
     uint16_t app_version, bolo_version;
     uint8_t type;
@@ -229,6 +233,9 @@ void mmi3g_ioc_swdl_open(MMI3GIOCSwdl *s, uint8_t ch, uint8_t clients)
 
 static void swdl_mu_reset(void *opaque)
 {
+    MMI3GIOCSwdl *s = opaque;
+
+    s->swdl_boot = s->swdl_req;
     qemu_log_mask(LOG_UNIMP, "ioc-swdl: resetting the MU\n");
     qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET);
 }
@@ -238,18 +245,31 @@ void mmi3g_ioc_swdl_onoff(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n,
 {
     if (n > ONOFF_RESET && p[ONOFF_RESET] != s->sh4_reset) {
         s->sh4_reset = p[ONOFF_RESET];
-        if (s->sh4_reset == RESET_REQ) {
+        if (s->sh4_reset == RESET_BOLO && !s->want_bolo) {
+            swdl_reboot(s, true);
+        }
+        if (s->sh4_reset == RESET_PLAIN && s->swdl_req) {
+            s->swdl_req = s->swdl_boot = false;
+            qemu_log_mask(LOG_UNIMP, "ioc-swdl: SWDL mode ended\n");
+        }
+        if (s->sh4_reset == RESET_REQ || s->sh4_reset == RESET_BOLO ||
+            s->sh4_reset == RESET_PLAIN) {
             timer_mod(s->mu_reset_timer,
                       qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + MU_RESET_MS);
         }
     }
     if (n > ONOFF_SWDL && p[ONOFF_SWDL] != s->sh4_swdl) {
         s->sh4_swdl = p[ONOFF_SWDL];
-        if (s->sh4_swdl == SWDL_ON && !s->want_bolo) {
-            swdl_reboot(s, true);
-        } else if (s->sh4_swdl == SWDL_OFF && s->want_bolo) {
-            swdl_reboot(s, false);
+        if (s->sh4_swdl == SWDL_ON && !s->swdl_req) {
+            s->swdl_req = true;
+            qemu_log_mask(LOG_UNIMP, "ioc-swdl: SWDL mode requested\n");
+        } else if (s->sh4_swdl == SWDL_OFF && s->swdl_req) {
+            s->swdl_req = s->swdl_boot = false;
+            qemu_log_mask(LOG_UNIMP, "ioc-swdl: SWDL mode ended\n");
         }
+    }
+    if (s->swdl_boot) {
+        st[ONOFF_KEY] = KEY_SWDL;
     }
     if (s->bolo) {
         st[ONOFF_SPECIAL] = SPECIAL_BOLO;
@@ -287,6 +307,8 @@ void mmi3g_ioc_swdl_control(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n)
 
         if (g_str_has_prefix(*a, "app=") && !qemu_strtoul(*a + 4, NULL, 0, &v)) {
             s->app_version = v;
+        } else if (!strcmp(*a, "swdl")) {
+            s->swdl_req = s->swdl_boot = true;
         } else if (g_str_has_prefix(*a, "bolo=") &&
                    !qemu_strtoul(*a + 5, NULL, 0, &v)) {
             s->bolo_version = v;

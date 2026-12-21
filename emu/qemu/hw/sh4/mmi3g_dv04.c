@@ -4,6 +4,8 @@
 #include "qemu/log.h"
 #include "qemu/bswap.h"
 #include "qemu/cutils.h"
+#include "qemu/memalign.h"
+#include "qemu/timer.h"
 #include "hw/ide/ide-dev.h"
 #include "hw/ide/ide-internal.h"
 #include "system/block-backend.h"
@@ -14,9 +16,16 @@
 #define DV04_TEMP_NORMAL 1
 #define CD_FRAME 2352
 #define MAX_TRACKS 99
+#define DV04_BUF_SIZE (256 * (CD_FRAME + 96))
+#define DV04_RETRACT_NS (10 * NANOSECONDS_PER_SECOND)
+#define DV04_EJECT_NS (2 * NANOSECONDS_PER_SECOND)
+#define DV04_LOAD_NS (3 * NANOSECONDS_PER_SECOND)
 
 #define NOT_READY 0x02
 #define ILLEGAL_REQUEST 0x05
+#define ASC_NOT_READY 0x04
+#define ASCQ_EJECTING 0x01
+#define ASCQ_LOADING 0x02
 #define ASC_INV_FIELD 0x24
 #define ASC_LBA_OOR 0x21
 #define ASC_DISC_IN_SLOT 0x3e
@@ -33,6 +42,11 @@ typedef struct DV04 {
     int ntracks;
     DV04Track track[MAX_TRACKS];
     uint32_t leadout;
+    IDEState *ide;
+    QEMUTimer *retract;
+    int64_t busy_until;
+    uint8_t busy;
+    uint8_t ascq;
 } DV04;
 
 static DV04 dv04;
@@ -248,12 +262,70 @@ static int read_subchannel(uint8_t *buf, int *max)
     return 16;
 }
 
+static void dv04_set_busy(uint8_t ascq, int64_t ns)
+{
+    dv04.busy = ascq;
+    dv04.busy_until = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + ns;
+}
+
+static uint8_t dv04_busy(void)
+{
+    if (dv04.busy &&
+        qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) >= dv04.busy_until) {
+        dv04.busy = 0;
+    }
+    return dv04.busy;
+}
+
+static bool dv04_busy_allowed(uint8_t cmd)
+{
+    switch (cmd) {
+    case 0x03:
+    case 0x12:
+    case 0x1b:
+    case 0x46:
+    case 0x4a:
+    case 0x5a:
+    case 0xbd:
+        return true;
+    }
+    return false;
+}
+
+static void dv04_load(IDEState *s)
+{
+    timer_del(dv04.retract);
+    blk_eject(s->blk, false);
+    s->tray_open = false;
+    s->cdrom_changed = 2;
+    s->events.new_media = true;
+    s->events.eject_request = false;
+    dv04_set_busy(ASCQ_LOADING, DV04_LOAD_NS);
+}
+
+static void dv04_retract(void *opaque)
+{
+    IDEState *s = dv04.ide;
+
+    if (!s->tray_open || !blk_is_inserted(s->blk)) {
+        return;
+    }
+    dv04_load(s);
+    qemu_log_mask(LOG_UNIMP, "dv04: disc pulled back from the slot\n");
+}
+
 static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
 {
     bool in_slot = s->tray_open && blk_is_inserted(s->blk);
+    uint8_t busy = dv04_busy();
     int r;
 
     dv04_check_medium(s);
+    if (busy && !dv04_busy_allowed(buf[0])) {
+        ide_atapi_cmd_error(s, NOT_READY, ASC_NOT_READY);
+        dv04.ascq = busy;
+        return -2;
+    }
     switch (buf[0]) {
     case 0x03:
         *max = buf[4];
@@ -262,7 +334,13 @@ static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
         buf[2] = s->sense_key;
         buf[7] = 12;
         buf[12] = s->asc;
-        if (in_slot && !s->sense_key) {
+        if (s->sense_key == NOT_READY && s->asc == ASC_NOT_READY) {
+            buf[13] = dv04.ascq;
+        } else if (busy && !s->sense_key) {
+            buf[2] = NOT_READY;
+            buf[12] = ASC_NOT_READY;
+            buf[13] = busy;
+        } else if (in_slot && !s->sense_key) {
             buf[2] = NOT_READY;
             buf[12] = ASC_DISC_IN_SLOT;
         }
@@ -272,6 +350,17 @@ static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
             s->sense_key = 0;
         }
         return 20;
+    case 0x1b:
+        if ((buf[4] & 0xf3) == 0x02) {
+            timer_mod(dv04.retract, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
+                      DV04_RETRACT_NS);
+            dv04_set_busy(ASCQ_EJECTING, DV04_EJECT_NS);
+        } else if ((buf[4] & 0xf3) == 0x03 && in_slot) {
+            dv04_load(s);
+            ide_atapi_cmd_ok(s);
+            return -2;
+        }
+        return -1;
     case 0x00:
         if (in_slot) {
             ide_atapi_cmd_error(s, NOT_READY, ASC_DISC_IN_SLOT);
@@ -324,4 +413,12 @@ static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
 void mmi3g_dv04_attach(IDEState *s)
 {
     s->atapi_hook = dv04_hook;
+    dv04.ide = s;
+    qemu_vfree(s->io_buffer);
+    s->io_buffer_total_len = DV04_BUF_SIZE + 4;
+    s->io_buffer = qemu_memalign(2048, s->io_buffer_total_len);
+    memset(s->io_buffer, 0, s->io_buffer_total_len);
+    if (!dv04.retract) {
+        dv04.retract = timer_new_ns(QEMU_CLOCK_VIRTUAL, dv04_retract, NULL);
+    }
 }

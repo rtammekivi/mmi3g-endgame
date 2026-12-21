@@ -121,7 +121,9 @@ static void dma_run(void *opaque)
     if (r != MEMTX_OK) {
         c->ccr |= CCR_ERROR;
     }
-    c->st = 1;
+    if (c->ie) {
+        c->st = 1;
+    }
     dma_update(s);
 }
 

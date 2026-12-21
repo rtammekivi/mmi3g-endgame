@@ -20,6 +20,13 @@
 #define DA_DRIVING_INFO 0xc11
 #define KOMBI_PARK_DISPLAY 0x484
 #define PARK_DISPLAY_REAR_VIEW 2
+#define KOMBI_PARK_REAR 0x483
+#define D8_REARVIEW 0x41d
+#define REARVIEW_LEN 17
+#define REARVIEW_ASG_RESPONSE 15
+#define REARVIEW_FSG_REQUEST 16
+#define D8_REARVIEW_ASG 0x41e
+#define FSG_VIS_ON 1
 
 #define KOMBI_FAHRLICHT 0x471
 #define FAHRLICHT_LEN 8
@@ -49,7 +56,8 @@ static const MMI3GMostFkt car_d8_fkts[] = {
     { 0x439, 13, { 0x00 } },
     { 0x440, 26, { 0x00 } },
     { 0x445, 14, { 0x00 } },
-    { 0x41d, 17, { 0x00 } },
+    { D8_REARVIEW, REARVIEW_LEN, { 0x00 } },
+    { D8_REARVIEW_ASG, 3, { 0x00 } },
     { 0x425, 15, { 0x00 } },
     { 0x42a, 40, { 0x00 } },
     { 0x42c, 22, { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0, 0, 1, 0,
@@ -194,6 +202,8 @@ void mmi3g_car_dataset(unsigned ds, uint8_t *p, unsigned n)
     }
 }
 
+static uint8_t rearview[REARVIEW_LEN];
+
 void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
 {
     unsigned kmh = MIN(lround(d->speed_kmh), 0xffff);
@@ -207,6 +217,12 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
     };
     uint8_t info[1] = { d->low_fuel ? FUEL_LOW : FUEL_OK };
     uint8_t park[3] = { d->reverse ? PARK_DISPLAY_REAR_VIEW : 0 };
+    static const uint8_t obstacle[4] = { 3, 7, 9, 2 };
+    uint8_t rear[4] = { 0 };
+
+    if (d->reverse) {
+        memcpy(rear, obstacle, sizeof(rear));
+    }
 
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_EXTERIOR_LIGHT, light,
                            sizeof(light));
@@ -214,6 +230,13 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_STATE, state,
                            sizeof(state));
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_DRIVING_INFO, info, sizeof(info));
+    if (rearview[REARVIEW_FSG_REQUEST] != (d->reverse ? FSG_VIS_ON : 0)) {
+        rearview[REARVIEW_FSG_REQUEST] = d->reverse ? FSG_VIS_ON : 0;
+        rearview[REARVIEW_ASG_RESPONSE] = 0;
+        mmi3g_most_ring_update(r, FB_CAR_D8, D8_REARVIEW, rearview,
+                               sizeof(rearview));
+    }
+    mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_PARK_REAR, rear, sizeof(rear));
     mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_PARK_DISPLAY, park, sizeof(park));
 }
 
@@ -242,6 +265,28 @@ static bool kombi_telegram(void *opaque, const MMI3GMostTel *t)
     return true;
 }
 
+static void d8_reset(void *opaque)
+{
+    memset(rearview, 0, sizeof(rearview));
+}
+
+static bool d8_telegram(void *opaque, const MMI3GMostTel *t)
+{
+    if (t->fkt != D8_REARVIEW_ASG || t->op != OP_SET || !t->len) {
+        return false;
+    }
+    mmi3g_most_ring_status(opaque, t, t->fkt, t->data, t->len);
+    rearview[REARVIEW_ASG_RESPONSE] = t->data[t->len - 1];
+    mmi3g_most_ring_update(opaque, FB_CAR_D8, D8_REARVIEW, rearview,
+                           sizeof(rearview));
+    return true;
+}
+
+static const MMI3GMostHooks d8_hooks = {
+    .telegram = d8_telegram,
+    .reset = d8_reset,
+};
+
 static const MMI3GMostHooks kombi_hooks = {
     .telegram = kombi_telegram,
     .reset = kombi_reset,
@@ -253,4 +298,5 @@ void mmi3g_car_new(MMI3GMostRing *r)
     mmi3g_most_ring_add(r, "gateway", FB_KOMBI, kombi_fkts);
     mmi3g_most_ring_add(r, "gateway", FB_CAR_DA, car_da_fkts);
     mmi3g_most_ring_attach(r, "gateway", FB_KOMBI, &kombi_hooks, r);
+    mmi3g_most_ring_attach(r, "gateway", FB_CAR_D8, &d8_hooks, r);
 }
