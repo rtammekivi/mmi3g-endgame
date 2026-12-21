@@ -1213,6 +1213,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
 - SH7785: PRR 0x240 (5th cut) and CPG FRQMR1 0x133735fa (clk_mode 20), which dev-nvram checks; CCN and MMU registers, the cache and TLB arrays (PMB entries are stored, not used), INTC, TMU0-5 at a
   44 MHz Pck, SCIF0-5 (SCIF2-5 on one vector each). FRQMR1 with Linux's SH7785 divider table and the car's
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
+  The CCN page (0xff000000, PTEH, PTEL, TTB, TEA, MMUCR, TRA, EXPEVT, INTEVT, CCR, PVR...) is a ROM device:
+  reads come from its RAM, which every write and every exception or interrupt entry (the wrapped `do_interrupt`
+  and `cpu_exec_interrupt`) bring up to date, so the TLB-miss handler's reads don't end the TB (Timing). MMUCR's
+  URC there is the value at the last exception.
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
   QEMU's SH4 asks `sh_intc_get_pending_vector` for the vector, which knows no priorities: `sh7785.c` wraps the
