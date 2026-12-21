@@ -64,6 +64,21 @@ int deflateReset(ZStream *);
 int deflateParams(ZStream *, int, int);
 int deflateSetDictionary(ZStream *, const unsigned char *, unsigned);
 
+int j2c_inflate_raw(const unsigned char *in, unsigned long inlen, unsigned char *out, unsigned long outlen)
+{
+    ZStream s;
+    int r;
+    memset(&s, 0, sizeof s);
+    if (inflateInit2_(&s, -MAX_WBITS, "1.2.3", (int)sizeof s) != Z_OK) return 0;
+    s.next_in = (unsigned char *)in;
+    s.avail_in = inlen;
+    s.next_out = out;
+    s.avail_out = outlen;
+    r = inflate(&s, Z_FINISH);
+    inflateEnd(&s);
+    return r == Z_STREAM_END || (r == Z_BUF_ERROR && s.total_out == outlen);
+}
+
 static const unsigned char *bytes(jobj a, jint off) { return (const unsigned char *)J2C_ADATA(a) + off; }
 
 static void throw_oome(J2cThread *t)
@@ -595,18 +610,7 @@ jobj M_java_util_zip_ZipFile__inflateEntryImpl2__JLjava_lang_String_2_4_3B(J2cTh
             memcpy(J2C_ADATA(out), data, usize < csize ? usize : csize);
             ok = 1;
         } else if (method == 8) {
-            ZStream s;
-            memset(&s, 0, sizeof s);
-            if (inflateInit2_(&s, -MAX_WBITS, "1.2.3", (int)sizeof s) == Z_OK) {
-                int r;
-                s.next_in = data;
-                s.avail_in = csize;
-                s.next_out = (unsigned char *)J2C_ADATA(out);
-                s.avail_out = usize;
-                r = inflate(&s, Z_FINISH);
-                ok = r == Z_STREAM_END || (r == Z_BUF_ERROR && s.total_out == usize);
-                inflateEnd(&s);
-            }
+            ok = j2c_inflate_raw(data, csize, (unsigned char *)J2C_ADATA(out), usize);
         }
     }
     j2c_leave_native(t);
@@ -667,4 +671,13 @@ jobj M_java_util_zip_ZipFile_00024ZFEnum__getNextEntry__JJ_4Ljava_util_zip_ZipEn
     return make_entry(t, zp, (int)next);
 }
 #endif
+#else
+int j2c_inflate_raw(const unsigned char *in, unsigned long inlen, unsigned char *out, unsigned long outlen)
+{
+    (void)in;
+    (void)inlen;
+    (void)out;
+    (void)outlen;
+    return 0;
+}
 #endif

@@ -32,14 +32,16 @@ static void load_resources(const char *path)
     res = malloc(cap);
     res_len = 0;
     for (;;) {
-        unsigned long size;
-        unsigned nlen, xlen;
+        unsigned long size, usize;
+        unsigned nlen, xlen, method;
         size_t need;
         if (read(fd, h, 30) != 30 || rd32(h) != 0x04034b50) break;
+        method = rd16(h + 8);
         size = rd32(h + 18);
+        usize = rd32(h + 22);
         nlen = rd16(h + 26);
         xlen = rd16(h + 28);
-        need = 30 + nlen + xlen + size;
+        need = 30 + nlen + xlen + (method == 8 ? usize : size);
         {
             char name[512];
             if (nlen >= sizeof name || read(fd, name, nlen) != (ssize_t)nlen) break;
@@ -53,7 +55,21 @@ static void load_resources(const char *path)
             memcpy(res + res_len, h, 30);
             memcpy(res + res_len + 30, name, nlen);
         }
-        if (read(fd, res + res_len + 30 + nlen, xlen + size) != (ssize_t)(xlen + size)) break;
+        if (method == 8) {
+            unsigned char *z = malloc(size ? size : 1);
+            int ok = z && read(fd, res + res_len + 30 + nlen, xlen) == (ssize_t)xlen &&
+                     read(fd, z, size) == (ssize_t)size &&
+                     j2c_inflate_raw(z, size, res + res_len + 30 + nlen + xlen, usize);
+            free(z);
+            if (!ok) {
+                fprintf(stderr, "j2c: %s: bad deflated entry\n", path);
+                break;
+            }
+            res[res_len + 8] = 0;
+            res[res_len + 9] = 0;
+            memcpy(res + res_len + 18, h + 22, 4);
+        } else if (read(fd, res + res_len + 30 + nlen, xlen + size) != (ssize_t)(xlen + size))
+            break;
         res_len += need;
     }
     close(fd);

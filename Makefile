@@ -66,10 +66,13 @@ trees: $(TREES:%=%.ref)
 fw: $(foreach f,$(FW_FILES),$(lastword $(subst =, ,$f))) version.txt
 	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW_FILES)
 
-fw-j2c: $(foreach f,$(FW_FILES),$(lastword $(subst =, ,$f))) version.txt out/j2c/hmi/lsd-j2c
+$O/j2c/lsd-j2c: $O/lsd/lsd.jxe tools/j2c.py tools/j2c_sh4.sh tools/j2c_hmi.sh $(wildcard src/j2c/rt/*) $(TOOLCHAIN)
+	tools/j2c_hmi.sh $O/lsd/lsd.jar $(CURDIR)/$O/j2c
+
+fw-j2c: $(foreach f,$(FW_FILES),$(lastword $(subst =, ,$f))) version.txt $O/j2c/lsd-j2c
 	python3 -I tools/jxe_res.py $O/lsd/lsd.jxe $O/j2c/lsd.jxe
-	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw-j2c $(FW_FILES) ifs-:mnt/ifs-root/j9 ifs-:mnt/ifs-root/lsd/lsd.jxe \
-	    ifs+:mnt/ifs-root/lsd/lsd-j2c=out/j2c/hmi/lsd-j2c efs+:lsd/lsd.jxe=$O/j2c/lsd.jxe
+	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw-j2c $(filter-out ifs:mnt/ifs-root/lsd/lsd.jxe=%,$(FW_FILES)) \
+	    ifs:mnt/ifs-root/lsd/lsd.jxe=$O/j2c/lsd.jxe ifs-:mnt/ifs-root/j9 ifs+:mnt/ifs-root/lsd/lsd-j2c=$O/j2c/lsd-j2c
 	python3 -I tools/ifs_room.py $O/fw-j2c/card/MU9308/ifs-root/41/default/ifs-root.ifs
 
 release: fw

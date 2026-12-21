@@ -80,6 +80,7 @@ for a in "${efs_new[@]}"; do
     sed -i "\|] $(dirname "$f")=|a [type=file uid=0 gid=0 perms=$perms] $f=$out/efs/new.$(basename "$f")" "$out/efs/efs.build"
 done
 "$root/tools/mkefs.sh" "$out/efs" "$out/card/$efs"
+[ "$(stat -c %s "$out/card/$efs")" -le "$(stat -c %s "$pkg/$efs")" ] || { echo "efs-system: $(stat -c %s "$out/card/$efs") bytes, over its $(stat -c %s "$pkg/$efs")-byte flash slot" >&2; exit 1; }
 meta=("ifs-root=$out/card/$ifs" "efs-system=$out/card/$efs")
 while IFS== read -r key value; do
     case $key in
