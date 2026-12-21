@@ -7,11 +7,11 @@ FW_EXTRA += ifs:mnt/ifs-root/usr/bin/PSSBSSProcess.sh=$O/config/PSSBSSProcess.sh
             efs+:etc/pss_aac.cfg=$O/config/pss_aac.cfg \
             efs+:etc/pss_mon.cfg=$O/config/pss_mon.cfg \
             efs+:etc/pss_aac_mon.cfg=$O/config/pss_aac_mon.cfg \
-            efs+:engdefs/A2DP.esd=$O/config/A2DP.esd \
             efs+:bin/vdev-logvolmgr=$O/config/vdev-logvolmgr \
+            efs+:etc/endgame-qr.png=$O/config/endgame-qr.png \
             ifs:mnt/ifs-root/usr/bin/vdev-logvolmgr=$O/config/vdev-logvolmgr.sh \
             ifs:mnt/ifs-root/etc/version/ifs-root-version.txt=$O/config/ifs-root-version.txt \
             efs:etc/version/efs-system-version.txt=$O/config/efs-system-version.txt \
             efs:etc/version/MainUnit-version.txt=$O/config/MainUnit-version.txt
 config.deps := version.txt
-$(addprefix $O/config/,PSSBSSProcess.sh mme_data.sql pss.cfg pss_aac.cfg pss_mon.cfg pss_aac_mon.cfg A2DP.esd vdev-logvolmgr vdev-logvolmgr.sh ifs-root-version.txt efs-system-version.txt MainUnit-version.txt): $O/config/lsd.sh ;
+$(addprefix $O/config/,PSSBSSProcess.sh mme_data.sql pss.cfg pss_aac.cfg pss_mon.cfg pss_aac_mon.cfg endgame-qr.png vdev-logvolmgr vdev-logvolmgr.sh ifs-root-version.txt efs-system-version.txt MainUnit-version.txt): $O/config/lsd.sh ;

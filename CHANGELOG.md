@@ -4,8 +4,11 @@
 
 - Android Auto names the car on the phone after the unit's coding: Audi A4, A4 Avant, A5 Coupé, A5 Cabriolet, their S
   and RS models, Q5 or SQ5. A phone may ask to set the car up again after the update.
-- A "Navigation maps" checkbox in SETUP MMI keeps the stock navigation's map database from starting after the next
-  restart. Android Auto's navigation and its cluster arrows keep working.
+- SETUP MMI > MMI 3G endgame: the Android Auto, Navigation maps and Bluetooth AAC audio switches, the version, the
+  stock firmware it is built on and a QR code to the project page. Changes that need a restart say so. The AAC switch
+  replaces the green menu entry; a unit set to SBC only there goes back to AAC once.
+- A "Navigation maps" checkbox keeps the stock navigation's map database from starting after the next restart.
+  Android Auto's navigation and its cluster arrows keep working.
 - Wireless Android Auto through a third-party wireless adapter in the AMI socket.
 
 ## 2000

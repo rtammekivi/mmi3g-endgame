@@ -26,7 +26,7 @@ SIGINT and SIGHUP and takes them in one thread: it answers every pending and new
 before this), a dying `aad` blocked in io-media while io-media's reader waited on `aad`'s dead resource manager, and the
 whole media side hung until reboot (car 2026-12-14/15).
 
-On/off: SETUP MMI's main menu ends with an "Android Auto" checkbox (model 110199, on by default). Unchecked, the HMI
+On/off: SETUP MMI > MMI 3G endgame has an "Android Auto" checkbox (model 110199, on by default). Unchecked, the HMI
 creates `/HBpersistence/aa_off` and sends `QUIT` on the control socket, which `aad` takes as SIGTERM (the shutdown
 above); the `PSSBSSProcess.sh` loop does not start `aad` while the file exists, and the HMI answers any `aad` that
 connects anyway with `QUIT` and ignores its `SESSION 1`, `SHOW` and `SRC 1`. adblink runs either way. Checked, the

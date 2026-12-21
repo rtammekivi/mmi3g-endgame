@@ -46,6 +46,16 @@ extends AbstractAppSMM {
         this.initStates();
         this.initMediators();
         this.initTransitions();
+        this.initEndgameStates();
+    }
+
+    private void initEndgameStates() {
+        int n = this.addState(110102, 110107, 0, EMPTY_INT_LIST, EMPTY_INT_LIST);
+        int n2 = this.addState(110102, 110108, 0, EMPTY_INT_LIST, EMPTY_INT_LIST);
+        int[] nArray = new int[]{0};
+        this.addTrigger(110111, 110250, this.addTransition(0, new int[]{n}, nArray));
+        this.addTrigger(n, 110251, this.addTransition(0, new int[]{n2}, nArray));
+        this.addTrigger(n2, 121, this.addTransition(0, new int[]{n}, nArray));
     }
 
     private void initStates() {

@@ -1,5 +1,0 @@
-screen   A2DP   Bluetooth
-
-choice
-	value per 4 0x00020002
-	label "SD audio (SBC only, after MMI restart)"

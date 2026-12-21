@@ -17,9 +17,8 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw`.
 | `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; the monitor service is off as in stock |
 | `pss_mon.cfg`, `pss_aac_mon.cfg` | the two above with `MonitorService.MonitoringEnable = 1` and the GCF trace in `/tmp/psslog*` |
 | `pss_aac.cfg` | `pss.cfg` plus an AAC endpoint (`AdditionalDecoders ..., 2, 0x80018C83E800`: MPEG-2 AAC LC, 44.1/48 kHz, VBR) |
-| `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when persistence key 4/0x00020002 is nonzero, else with `pss_aac.cfg`; the `_mon` variant of either when `/HBpersistence/pss_monitor` exists; while the key was never written, an old `/HBpersistence/a2dp_sbc` still means SBC, and the file is deleted once the key exists; starts adblink |
-| `A2DP.esd` | green menu screen "A2DP" under Bluetooth: `choice` row "SD audio (SBC only, after MMI restart)" on key 4/0x00020002, checked = SBC only, unset or unchecked = AAC (applies on the next start) |
-| `src/pstget` → `bin/pstget` | `pstget <ns> <key>` prints an int from the persistence DB `/HBpersistence/DataPST.db` (`tb_intvalues`), exit 1 when unset |
+| `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when `/HBpersistence/a2dp_sbc` exists, else with `pss_aac.cfg`; the `_mon` variant of either when `/HBpersistence/pss_monitor` exists; starts adblink |
+| SETUP MMI > MMI 3G endgame "Bluetooth AAC audio" checkbox (model 110201, `AppSettings`) | unchecked creates `/HBpersistence/a2dp_sbc`, checked deletes it; takes effect on the next restart |
 | `mme_data.sql` | slot `/dev/wms/player10`, type 9 |
 | `lsd.sh` | `-Dmedia.config.bt=installed`, media and Bluetooth log channels |
 

@@ -7,7 +7,7 @@ A switch that keeps the stock navigation's map database from starting. The navig
 
 | File | Change |
 |---|---|
-| SETUP MMI "Navigation maps" checkbox (model 110200, `AppSettings`) | unchecked creates `/HBpersistence/navmaps_off`, checked deletes it; takes effect on the next restart |
+| SETUP MMI > MMI 3G endgame "Navigation maps" checkbox (model 110200, `AppSettings`) | unchecked creates `/HBpersistence/navmaps_off`, checked deletes it; takes effect on the next restart |
 | `vdev-logvolmgr.sh` → ifs-root `/usr/bin/vdev-logvolmgr` | with the flag set: appends `skipped: <args>` to `/tmp/navmaps.log` and exits; otherwise execs the stock binary |
 | stock `vdev-logvolmgr` → efs-system `bin/vdev-logvolmgr` | the real map database manager |
 

@@ -50,7 +50,7 @@ extends AbstractScreenFactory {
     static SolidPaint[] paints = new SolidPaint[9];
     static SolidPaint[][] paintArrays = new SolidPaint[6][];
     private static HMIService hmiService;
-    private static final int SIZE = 107;
+    private static final int SIZE = 109;
     public static AbstractWidget[] refWidgets;
     private static final int MODULE_ID = 11;
     private static SettingsScreenFactory screenFactory;
@@ -140,7 +140,7 @@ extends AbstractScreenFactory {
     }
 
     private SettingsScreenFactory() {
-        super(11, 107);
+        super(11, 109);
     }
 
     public static SettingsScreenFactory getInstance() {
@@ -466,6 +466,12 @@ extends AbstractScreenFactory {
             }
             case 110106: {
                 return SettingsScreenBag4.dlCustSelectDestUpdate(this);
+            }
+            case 110107: {
+                return SettingsScreenEndgame.endgameMain(this);
+            }
+            case 110108: {
+                return SettingsScreenEndgame.endgameProject(this);
             }
         }
         return this.createDefaultScreen(n);
@@ -2066,7 +2072,12 @@ extends AbstractScreenFactory {
                 this.executeConditionsettingsSkinMainScreen(n, hMIViewArray);
                 break;
             }
-            case 110003: {
+            case 110107: {
+                SettingsScreenEndgame.executeCondition(this, n, hMIViewArray);
+                break;
+            }
+            case 110003: 
+            case 110108: {
                 this.executeConditionsettingsSkinWaitScreen(n, hMIViewArray);
                 break;
             }

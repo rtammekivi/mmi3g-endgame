@@ -4,14 +4,8 @@ if test -a /HBpersistence/mme_early ; then
     /usr/bin/srv-starter-ClientQNX -p 7 -e > /tmp/mme_early.log 2>&1 &
 fi
 
-SBC=$(/mnt/efs-system/bin/pstget 4 0x20002 2>/dev/null)
-if test -n "$SBC" ; then
-    rm -f /HBpersistence/a2dp_sbc
-elif test -a /HBpersistence/a2dp_sbc ; then
-    SBC=1
-fi
 CFG=/mnt/efs-system/etc/pss_aac.cfg
-if test "${SBC:-0}" != 0 || ! test -a $CFG ; then
+if test -a /HBpersistence/a2dp_sbc || ! test -a $CFG ; then
     CFG=/mnt/efs-system/etc/pss.cfg
 fi
 if test -a /HBpersistence/pss_monitor && test -a ${CFG%.cfg}_mon.cfg ; then

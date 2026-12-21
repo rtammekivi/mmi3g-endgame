@@ -64,7 +64,8 @@ all: $(COMPONENTS)
 trees: $(TREES:%=%.ref)
 
 fw: $(foreach f,$(FW_FILES),$(lastword $(subst =, ,$f))) version.txt
-	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW_FILES)
+	tools/endgame_info.sh "$(FW_PKG)" $(CURDIR)/$O/endgame
+	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW_FILES) efs+:etc/endgame.txt=$O/endgame/endgame.txt
 
 release: fw
 	tools/release.sh "$(FW_PKG)" $O/fw/card $O/mmi3g-endgame-$(shell sed -n 's/^ifs-root=//p' version.txt).zip

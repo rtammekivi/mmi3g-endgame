@@ -59,6 +59,9 @@ RangeListener {
     static boolean SIMULATION = false;
     private static AppSettings instance;
     private static final String NAVMAPS_OFF_FILE = "/HBpersistence/navmaps_off";
+    private static final String A2DP_SBC_FILE = "/HBpersistence/a2dp_sbc";
+    private final boolean bootNavMapsOff = new File(NAVMAPS_OFF_FILE).exists();
+    private final boolean bootA2dpSbc = new File(A2DP_SBC_FILE).exists();
     public final LogChannel logSettingsHMI;
     public final LogChannel logSettingsMain;
     public final LogChannel logdefault;
@@ -100,7 +103,10 @@ RangeListener {
         this.modelPool.androidAutoChoice.setChoiceListener(this);
         this.modelPool.androidAutoChoice.setValue(AndroidAutoLink.enabled() ? 1 : 0);
         this.modelPool.navMapsChoice.setChoiceListener(this);
-        this.modelPool.navMapsChoice.setValue(new File(NAVMAPS_OFF_FILE).exists() ? 0 : 1);
+        this.modelPool.navMapsChoice.setValue(this.bootNavMapsOff ? 0 : 1);
+        this.modelPool.aacChoice.setChoiceListener(this);
+        this.modelPool.aacChoice.setValue(this.bootA2dpSbc ? 0 : 1);
+        this.modelPool.restartPendingChoice.setValue(0);
         this.modelPool.settingsTimeMetrics.setMetricsListener(this);
         this.modelPool.settingsDateMetrics.setMetricsListener(this);
         this.modelPool.settingsTimeTimeSourceChoice.setChoiceListener(this);
@@ -334,17 +340,15 @@ RangeListener {
                 break;
             }
             case 110200: {
-                try {
-                    File file = new File(NAVMAPS_OFF_FILE);
-                    if (n2 == 1) {
-                        file.delete();
-                    } else {
-                        file.createNewFile();
-                    }
-                }
-                catch (Throwable throwable) {
-                }
+                AppSettings.setFlag(NAVMAPS_OFF_FILE, n2 != 1);
                 this.modelPool.navMapsChoice.setValue(n2);
+                this.updateRestartPending();
+                break;
+            }
+            case 110201: {
+                AppSettings.setFlag(A2DP_SBC_FILE, n2 != 1);
+                this.modelPool.aacChoice.setValue(n2);
+                this.updateRestartPending();
                 break;
             }
             case 110131: {
@@ -746,6 +750,24 @@ RangeListener {
     }
 
     public void itemFocused(int n, int n2, int n3) {
+    }
+
+    private static void setFlag(String string, boolean bl) {
+        try {
+            File file = new File(string);
+            if (bl) {
+                file.createNewFile();
+            } else {
+                file.delete();
+            }
+        }
+        catch (Throwable throwable) {
+        }
+    }
+
+    private void updateRestartPending() {
+        boolean bl = this.modelPool.navMapsChoice.getValue() != (this.bootNavMapsOff ? 0 : 1) || this.modelPool.aacChoice.getValue() != (this.bootA2dpSbc ? 0 : 1);
+        this.modelPool.restartPendingChoice.setValue(bl ? 1 : 0);
     }
 
     private void setSkin(String string) {
