@@ -1310,6 +1310,12 @@ In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/ups
 - An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
   code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
   replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
+- A store to a RAM page that holds translated code skips QEMU's SMC invalidation when it lies outside the
+  bytes the page's TBs cover (accel/tcg/tb-maint.c: each PageDesc keeps the lowest and highest address of its
+  TBs). Before, every such store built a page_collection and walked the page's TBs, and the notdirty TLB entry
+  stays while the page holds code. procnto keeps the idle thread's stack and register save area in the page of
+  its exception and interrupt code (Timing): 36% of host time in an idle boot, 73% with an A2DP stream under
+  icount, under 1% after.
 
 The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
 
@@ -1343,14 +1349,40 @@ other agents at load 3-4), First Screen in wall and guest seconds:
 | before the celsius replay, host time, free core | 0 of 7 | 86-131 s | | |
 | before the celsius replay, `shift=2,sleep=off` | all | | 86-131 s | 16 s |
 
-With icount guest time is 4 ns per executed instruction (`shift=2`) plus, with `sleep=on`, real time while the CPU
-sleeps: JDSI at 10 s (car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every
-boot and under any host load. `shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` only
+With icount guest time is 4 ns per executed instruction (`shift=2`; the CPU never sleeps, below): JDSI at 10 s
+(car 9.4 s), SPHStartup 0.1 s later and First Screen at 16 s (car 17 s), the same in every boot and under any host
+load. `shift=1` halves the timeline (JDSI at 5 s), `shift=0` gives 2.5 s. `align=on` only
 prints "The guest is now late"; `shift=auto` follows host time, and two of its five boots lost the DSIStartup wait
 below. `sleep=off` skips idle time, so the guest clock then races, also against anything timed on the host.
 `emu/ioc-key.py` times holds and waits in guest time: a `[0xf0][0]` frame on the IOC chardev is answered with
 `[0xf0][8][virtual ms, u64 LE]`, and the script sleeps until enough guest time has passed. Without an answer it
 falls back to host seconds. `emu/mkhdd.py` keeps `shift=2,sleep=on`: without it `mkqnx6fs` did not finish.
+
+procnto never executes SLEEP, so `sleep=on` adds nothing and guest time under icount is the instruction count
+alone (hence the same 16 s with `sleep=off`). The idle hook at cpupage - 48 (`*0x880858ac - 48`, 0x8ffe7000) stays 0
+in every boot, and the idle thread's loop at 0x88073436 calls kernel call 2 (`trapa #2` at 0x88079228, which runs
+0x88073640 in the kernel: next timer expiry, no hook, return) back to back, about 90000 times per second. The car
+pays nothing for that; in QEMU the vCPU thread never idles, without icount as well, so its CPU share says little
+about guest load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
+(0x8ffefac4) in physical page 0x0ffef000, which also holds the kernel's exception and interrupt code
+(0x8ffef0d0-0x8ffef81a); every one of those stores went through QEMU's SMC invalidation until the fast path (QEMU
+fixes): 36% of host time in an idle boot on host time, 73% with an AAC stream under icount, under 1% after.
+An A2DP stream also took the FPGA UART one byte per interrupt (FPGA UARTs above). Paired flashes on devbox
+(`flash-pair.bin` AAC, `flash-pair-sbc.bin` SBC), btphone streaming to Media > Bluetooth, 3 x 60 s each, guest
+time per wall second (QEMU's virtual clock under icount, QNX's own clock from `date` on host time), vCPU thread and
+main thread CPU, gaps in `amp-sink6` after the first sound (`clk.py` of the A2DP tests; tone level 1250-1259):
+
+| stream, clock | before | SMC fast path | + UART FIFO |
+|---|---|---|---|
+| AAC, `shift=2,sleep=on` | 0.20, 97% / 3% | 0.43, 70% / 36%, clean | 0.85, 91% / 9%, clean apart from the track change |
+| SBC, `shift=2,sleep=on` | 0.095, 69% / 38%, clean | 0.13, 59% / 50%, clean | 0.67, 84% / 19%, clean (157 s) |
+| AAC, host time | 61% / 50%, 42% silent (242 gaps) | | 0.61-0.82, 89% / 10%, 8-53% silent (4 runs) |
+| SBC, host time | 60% / 51%, 86% silent (gaps of 1.0-1.7 s) | | 0.76, 82% / 20%, 5% silent (155 gaps of 4-160 ms) |
+| no stream, host time | 89% / 11%, SMC 36% | | 88% / 12%, SMC under 1% |
+
+On host time the baseline guest reported 100% CPU load (`checkFreeMem ... starting hbhogs`) and answered the
+console's `date` late or not at all. On host time A2DP is still not clean (Open work); audio tests run with
+`ICOUNT=shift=2,sleep=on`.
 
 On host time the guest gets as many instructions per guest second as QEMU manages. The TMU is a ptimer on
 QEMU_CLOCK_VIRTUAL, and when the vCPU comes back late its catch-up merges the missed underflows into one, so QNX
@@ -1490,12 +1522,10 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   the setup: the phone's SET_CONFIGURATION gets no answer, the car's own connect sends DISCOVER and
   GET_CAPABILITIES and then nothing (with or without btphone's ABORT; the collision case A2DP.md lists as open on
   the car), so SBC tests use a flash with `/HBpersistence/a2dp_sbc` and btphone with ffmpeg.
-- With A2DP streaming under `-icount shift=2,sleep=on` the guest runs at about 0.1 of real time; most of
-  QEMU's time goes to `tb_invalidate_phys_page_range` and `page_collection_lock` (36%). The stores that hit
-  translated code are the guest's own, no model's: physical page 0x0ffef000 holds both the kernel's exception
-  and interrupt code (0x8ffef0d0-0x8ffef81a) and the idle thread's stack and register save area (0x8ffefac4,
-  0x8ffeff60-0x8ffeffe0). The idle loop at 0x88073436 enters the kernel through `trapa #2` at 0x88079228
-  about 92000 times per second, each push invalidating that page's TBs; the syspage qtime (0x8800a054) shares
-  its page with the callouts. The same stream without icount keeps the vCPU thread at about 65% with no
-  invalidation in the profile. Why the idle loop spins that fast only under icount (with about 65000
-  interrupt checks per second against 5000 when idle, mostly IRL 11 pending under imask 15) is open.
+- A2DP on host time: QNX's clock runs at 0.61-0.82 of real time during a stream (Timing) and the guest is near
+  full load (`hbhogs`: devb-eide-hbfpga during the disk check, devc-ser8250hb, PSSBSSProcess, srv-starter).
+  SBC has gaps of 4-160 ms about every 1.1 s (5% of the time silent); AAC has the same in three of four runs
+  plus silences of 17-86 s in two (8-53% silent, one run clean). Under `shift=2,sleep=on` both are clean. The
+  TMU drops underflows that QEMU's main loop delivers late (`sh_timer_tick` only sets UNF, so a ptimer
+  catch-up merges them): a build that counted them and raised UNF again after each clear brought QNX's clock
+  from 0.76 to 0.91 in an SBC stream but its gaps only from 155 to 130. Not traced further.
