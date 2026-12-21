@@ -1173,9 +1173,14 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   (bytes LSB first), the rest from RBR; it transmits packed words to +0x40 too. The model reports what the car
   does (serfpga1 counter and 32-bit, 512/512, "set IBUF size to 4096"; serfpga2/3 counter, 32/32) and the
   driver's sloginfo lines match the car's; `-d unimp` logs `fpga-uartN: FIFO counter in use` and `32-bit access
-  in use` the first time. serfpga1 runs with hardware flow control (`+ihflow +ohflow`): the driver drops MCR.RTS
+  in use` the first time. The driver never sets FCR.FE with a byte write (its 16-bit FCR writes are 0xf404 and
+  0x0004 with DLAB, 0x00c0 without), so the receive FIFO is the model's own and always on, at the size it
+  reports: the chardev fills it, and RBR, the +0x40 words, the RX count, LSR.DR, status bit 0 and the receive
+  interrupt (IER.RDI) read it. Through the 16550 without its FIFO the driver got one byte per interrupt and QEMU
+  one byte per main-loop round: an A2DP stream took 3200 interrupts and chardev reads per second and held the
+  guest at 0.1 of real time under `shift=2,sleep=on`. serfpga1 runs with hardware flow control (`+ihflow +ohflow`): the driver drops MCR.RTS
   when its input buffer fills, and the model's BlueCore port then takes nothing from the chardev until RTS is
-  set again (`mmi3g_fpga_uart.c` wraps the 16550's chardev handlers and gates receive on MCR.RTS). Without it an A2DP burst overran the buffer, H4 lost its framing and
+  set again (`mmi3g_fpga_uart.c` takes the 16550's chardev handlers and gates receive on MCR.RTS). Without it an A2DP burst overran the buffer, H4 lost its framing and
   PSS closed every service on the phone without an HCI command.
 - Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
   (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
