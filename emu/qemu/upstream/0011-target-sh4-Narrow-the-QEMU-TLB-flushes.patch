@@ -1,0 +1,195 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 23:00:00 +0200
+Subject: [PATCH 11/11] target/sh4: Narrow the QEMU TLB flushes
+
+sh4 uses MMU indexes 0 and 1 only, but flushed all of them on every
+ldtlb and UTLB/ITLB array write, each with a scan of the victim TLB.
+Flush just the two.
+
+A PTEH write that changes the ASID flushed the whole TLB and jump
+cache, including the P1/P2 mappings of the kernel. Only translations
+made through the UTLB/ITLB depend on the ASID: record the pages
+superh_cpu_tlb_fill() installs through the MMU since the last ASID
+change (up to 64, then fall back to a full flush) and flush those.
+sh7750 writes PTEH through the new cpu_sh4_write_pteh().
+
+ldtlb flushed the page of the entry it replaces. A non-shared entry of
+another ASID cannot be in the QEMU TLB without MMUCR.SV, since the ASID
+change flushed it, so skip that flush.
+
+With QNX on SH7785 (about 3300 ASID changes and 390000 ldtlb per guest
+second) the page flushes fell from 5.6% of host time to 0.9% and the
+ASID changes from a full flush each to 0.4%.
+---
+ hw/sh4/sh7750.c     |  7 +------
+ target/sh4/cpu.h    |  6 ++++++
+ target/sh4/helper.c | 42 ++++++++++++++++++++++++++++++++++--------
+ 3 files changed, 41 insertions(+), 14 deletions(-)
+
+diff --git a/hw/sh4/sh7750.c b/hw/sh4/sh7750.c
+--- a/hw/sh4/sh7750.c
++++ b/hw/sh4/sh7750.c
+@@ -36,7 +36,6 @@
+ #include "sh7750_regnames.h"
+ #include "hw/sh4/sh_intc.h"
+ #include "hw/timer/tmu012.h"
+-#include "exec/cputlb.h"
+ #include "trace.h"
+ 
+ typedef struct SH7750State {
+@@ -374,11 +373,7 @@
+         s->cpu->env.mmucr = mem_value & ~MMUCR_TI;
+         return;
+     case SH7750_PTEH_A7:
+-        /* If asid changes, clear all registered tlb entries. */
+-        if ((s->cpu->env.pteh & 0xff) != (mem_value & 0xff)) {
+-            tlb_flush(CPU(s->cpu));
+-        }
+-        s->cpu->env.pteh = mem_value;
++        cpu_sh4_write_pteh(&s->cpu->env, mem_value);
+         return;
+     case SH7750_PTEL_A7:
+         s->cpu->env.ptel = mem_value;
+diff --git a/target/sh4/cpu.h b/target/sh4/cpu.h
+--- a/target/sh4/cpu.h
++++ b/target/sh4/cpu.h
+@@ -123,6 +123,7 @@
+ 
+ #define UTLB_SIZE 64
+ #define ITLB_SIZE 4
++#define SH4_ASID_PAGES 64
+ 
+ enum sh_features {
+     SH_FEATURE_SH4A = 1,
+@@ -189,6 +190,9 @@
+     uint32_t lock_addr;
+     uint32_t lock_value;
+ 
++    uint32_t asid_pages[SH4_ASID_PAGES];
++    int n_asid_pages;
++
+     /* Fields up to this point are cleared by a CPU reset */
+     struct {} end_reset_fields;
+ 
+@@ -256,6 +260,7 @@
+ void superh_cpu_do_interrupt(CPUState *cpu);
+ bool superh_cpu_exec_interrupt(CPUState *cpu, int int_req);
+ void cpu_sh4_invalidate_tlb(CPUSH4State *s);
++void cpu_sh4_write_pteh(CPUSH4State *s, uint32_t pteh);
+ uint32_t cpu_sh4_read_mmaped_itlb_addr(CPUSH4State *s,
+                                        hwaddr addr);
+ void cpu_sh4_write_mmaped_itlb_addr(CPUSH4State *s, hwaddr addr,
+@@ -282,6 +287,7 @@
+ 
+ /* MMU modes definitions */
+ #define MMU_USER_IDX 1
++#define SH4_MMU_IDX_BITS ((1 << 0) | (1 << MMU_USER_IDX))
+ 
+ /* MMU control register */
+ #define MMUCR    0x1F000010
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -458,10 +458,11 @@
+     int n = cpu_mmucr_urc(env->mmucr);
+     tlb_t * entry = &env->utlb[n];
+ 
+-    if (entry->v) {
++    if (entry->v && (entry->sh || entry->asid == cpu_pteh_asid(env->pteh) ||
++                     (env->mmucr & MMUCR_SV))) {
+         /* Overwriting valid entry in utlb. */
+         vaddr address = entry->vpn << 10;
+-        tlb_flush_page(cs, address);
++        tlb_flush_page_by_mmuidx(cs, address, SH4_MMU_IDX_BITS);
+     }
+ 
+     /* Take values into cpu status from registers. */
+@@ -511,7 +512,25 @@
+         entry->v = 0;
+     }
+ 
+-    tlb_flush(env_cpu(s));
++    tlb_flush_by_mmuidx(env_cpu(s), SH4_MMU_IDX_BITS);
++}
++
++void cpu_sh4_write_pteh(CPUSH4State *s, uint32_t pteh)
++{
++    CPUState *cs = env_cpu(s);
++
++    if ((s->pteh ^ pteh) & PTEH_ASID_MASK) {
++        if (s->n_asid_pages > SH4_ASID_PAGES) {
++            tlb_flush_by_mmuidx(cs, SH4_MMU_IDX_BITS);
++        } else {
++            for (int i = 0; i < s->n_asid_pages; i++) {
++                tlb_flush_page_by_mmuidx(cs, s->asid_pages[i],
++                                         SH4_MMU_IDX_BITS);
++            }
++        }
++        s->n_asid_pages = 0;
++    }
++    s->pteh = pteh;
+ }
+ 
+ uint32_t cpu_sh4_read_mmaped_itlb_addr(CPUSH4State *s,
+@@ -537,7 +556,7 @@
+     if (entry->v) {
+         /* Overwriting valid entry in itlb. */
+         vaddr address = entry->vpn << 10;
+-        tlb_flush_page(env_cpu(s), address);
++        tlb_flush_page_by_mmuidx(env_cpu(s), address, SH4_MMU_IDX_BITS);
+     }
+     entry->asid = asid;
+     entry->vpn = vpn;
+@@ -579,7 +598,7 @@
+         if (entry->v) {
+             /* Overwriting valid entry in utlb. */
+             vaddr address = entry->vpn << 10;
+-            tlb_flush_page(env_cpu(s), address);
++            tlb_flush_page_by_mmuidx(env_cpu(s), address, SH4_MMU_IDX_BITS);
+         }
+         entry->ppn = (mem_value & ppn_mask(s)) >> 10;
+         entry->v   = (mem_value & 0x00000100) >> 8;
+@@ -664,7 +683,7 @@
+         }
+ 
+         if (needs_tlb_flush) {
+-            tlb_flush_page(env_cpu(s), vpn << 10);
++            tlb_flush_page_by_mmuidx(env_cpu(s), vpn << 10, SH4_MMU_IDX_BITS);
+         }
+     } else {
+         int index = (addr & 0x00003f00) >> 8;
+@@ -674,7 +693,7 @@
+ 
+             /* Overwriting valid entry in utlb. */
+             vaddr address = entry->vpn << 10;
+-            tlb_flush_page(cs, address);
++            tlb_flush_page_by_mmuidx(cs, address, SH4_MMU_IDX_BITS);
+         }
+         entry->asid = asid;
+         entry->vpn = vpn;
+@@ -725,7 +744,7 @@
+         if (entry->v) {
+             /* Overwriting valid entry in utlb. */
+             vaddr address = entry->vpn << 10;
+-            tlb_flush_page(env_cpu(s), address);
++            tlb_flush_page_by_mmuidx(env_cpu(s), address, SH4_MMU_IDX_BITS);
+         }
+         entry->ppn = (mem_value & ppn_mask(s)) >> 10;
+         entry->v   = (mem_value & 0x00000100) >> 8;
+@@ -817,6 +836,13 @@
+     if (ret == MMU_OK) {
+         address &= TARGET_PAGE_MASK;
+         physical &= TARGET_PAGE_MASK;
++        if ((env->mmucr & MMUCR_AT) && (address < 0x80000000 ||
++            (address >= 0xc0000000 && address < 0xe0000000))) {
++            if (env->n_asid_pages < SH4_ASID_PAGES) {
++                env->asid_pages[env->n_asid_pages] = address;
++            }
++            env->n_asid_pages = MIN(env->n_asid_pages + 1, SH4_ASID_PAGES + 1);
++        }
+         tlb_set_page(cs, address, physical, prot, mmu_idx, TARGET_PAGE_SIZE);
+         return true;
+     }
+-- 
+2.51.0

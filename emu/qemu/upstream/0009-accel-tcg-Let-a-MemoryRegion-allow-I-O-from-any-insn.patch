@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 23:00:00 +0200
+Subject: [PATCH 9/11] accel/tcg: Let a MemoryRegion allow I/O from any instruction
+
+io_prepare() rewinds and retranslates the TB whenever an I/O access is
+not the last instruction of the TB (cpu_io_recompile), so that a device
+that reads the virtual clock under icount sees an exact instruction
+count. Registers that only hold CPU state never read the clock or raise
+an interrupt, and pay a longjmp, a TB lookup and a one-instruction TB
+for every access.
+
+Add MemoryRegion::io_any_insn, which skips the recompile for accesses to
+such a region.
+
+The SH7785's CCN registers (PTEH, PTEL, TTB, TEA, MMUCR) are such a
+region. QNX's TLB miss handler writes PTEL and PTEH in the middle of a
+block about 145000 times per guest second; with the flag set on the CCN
+region the recompiles fall from 280000 to a few thousand per second and
+cpu_io_recompile from about 10% of host time to 0.5%.
+---
+ accel/tcg/cputlb.c      | 2 +-
+ include/system/memory.h | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
+--- a/accel/tcg/cputlb.c
++++ b/accel/tcg/cputlb.c
+@@ -1280,7 +1280,7 @@
+     section = full->section;
+     mr_offset = full->xlat_offset + addr;
+     cpu->mem_io_pc = retaddr;
+-    if (!cpu->neg.can_do_io) {
++    if (!cpu->neg.can_do_io && !section->mr->io_any_insn) {
+         cpu_io_recompile(cpu, retaddr);
+     }
+ 
+diff --git a/include/system/memory.h b/include/system/memory.h
+--- a/include/system/memory.h
++++ b/include/system/memory.h
+@@ -606,6 +606,7 @@
+     bool disable_reentrancy_guard;
+     /* RAM device region that does not require IOMMU mapping for P2P */
+     bool ram_device_skip_iommu_map;
++    bool io_any_insn;
+ };
+ 
+ struct IOMMUMemoryRegion {
+-- 
+2.51.0

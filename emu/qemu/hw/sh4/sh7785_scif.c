@@ -96,6 +96,8 @@ static uint64_t scif_read(void *opaque, hwaddr addr, unsigned size)
         break;
     case 0x14:
         if (s->rx_cnt) {
+            bool was_full = s->rx_cnt == FIFO_LEN;
+
             v = s->rx[s->rx_head];
             s->rx_head = (s->rx_head + 1) % FIFO_LEN;
             s->rx_cnt--;
@@ -105,7 +107,9 @@ static uint64_t scif_read(void *opaque, hwaddr addr, unsigned size)
             if (!s->rx_cnt) {
                 s->fsr &= ~FSR_DR;
             }
-            qemu_chr_fe_accept_input(&s->chr);
+            if (was_full) {
+                qemu_chr_fe_accept_input(&s->chr);
+            }
         }
         scif_update(s);
         break;
@@ -148,6 +152,10 @@ static void scif_write(void *opaque, hwaddr addr, uint64_t val,
         s->brr = val;
         break;
     case 0x08:
+        if (val & ~s->scr & SCR_RE) {
+            s->scr = val;
+            qemu_chr_fe_accept_input(&s->chr);
+        }
         s->scr = val;
         break;
     case 0x0c:
@@ -164,6 +172,7 @@ static void scif_write(void *opaque, hwaddr addr, uint64_t val,
             s->rx_cnt = 0;
             s->rx_head = 0;
             s->fsr &= ~(FSR_RDF | FSR_DR);
+            qemu_chr_fe_accept_input(&s->chr);
         }
         break;
     case 0x24:

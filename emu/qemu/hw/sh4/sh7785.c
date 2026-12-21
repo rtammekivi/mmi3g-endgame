@@ -236,7 +236,7 @@ static bool sh7785_exec_interrupt(CPUState *cs, int interrupt_request)
             if (!(env->sr & (1u << SR_BL)) || env->in_sleep) {
                 env->in_sleep = 0;
             }
-            return true;
+            return false;
         }
         s->src.vect = vect;
     }
@@ -435,10 +435,7 @@ static void ccn_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
     addr &= ~3;
     switch (addr) {
     case 0x00:
-        if ((env->pteh & 0xff) != (val & 0xff)) {
-            tlb_flush(CPU(s->cpu));
-        }
-        env->pteh = val;
+        cpu_sh4_write_pteh(env, val);
         break;
     case 0x04:
         env->ptel = val;
@@ -670,6 +667,7 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
 
     memory_region_init_rom_device(&s->ccn, NULL, &ccn_ops, s, "sh7785-ccn",
                                   0x1000, &error_fatal);
+    s->ccn.io_any_insn = true;
     s->ccn_ram = memory_region_get_ram_ptr(&s->ccn);
     stl_le_p(s->ccn_ram + 0x30, SUPERH_CPU_GET_CLASS(cpu)->pvr);
     stl_le_p(s->ccn_ram + 0x40, SUPERH_CPU_GET_CLASS(cpu)->cvr);

@@ -1318,6 +1318,17 @@ In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/ups
   stays while the page holds code. procnto keeps the idle thread's stack and register save area in the page of
   its exception and interrupt code (Timing): 36% of host time in an idle boot, 73% with an A2DP stream under
   icount, under 1% after.
+- A MemoryRegion with `io_any_insn` set takes I/O from any instruction of a TB: `io_prepare` skips
+  `cpu_io_recompile` for it. The SH7785 CCN page sets it, so the TLB-miss handler's PTEL and PTEH stores no longer
+  rewind and retranslate (Timing).
+- Under icount, an expired virtual timer wakes the other AioContexts only when one of their timer lists is still
+  expired after the vCPU thread ran the main loop's (`icount_notify_aio_contexts`). Before, every TMU tick and
+  OHCI frame wrote the main loop's eventfd, and the main loop took the BQL for nothing.
+- sh4 flushes only its MMU indexes 0 and 1 (`SH4_MMU_IDX_BITS`), not all 16. An ASID change (PTEH write,
+  `cpu_sh4_write_pteh`) flushes only the pages `superh_cpu_tlb_fill` installed through the UTLB/ITLB since the
+  last change (up to 64, then the whole TLB), so the kernel's P1 mappings and their jump-cache entries stay.
+  `ldtlb` skips the flush of a replaced non-shared entry of another ASID (with MMUCR.SV clear), whose pages that
+  ASID change removed.
 
 The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
 
@@ -1364,8 +1375,12 @@ procnto never executes SLEEP, so `sleep=on` adds nothing and guest time under ic
 alone (hence the same 16 s with `sleep=off`). The idle hook at cpupage - 48 (`*0x880858ac - 48`, 0x8ffe7000) stays 0
 in every boot, and the idle thread's loop at 0x88073436 calls kernel call 2 (`trapa #2` at 0x88079228, which runs
 0x88073640 in the kernel: next timer expiry, no hook, return) back to back, about 90000 times per second. The car
-pays nothing for that; in QEMU the vCPU thread never idles, without icount as well, so its CPU share says little
-about guest load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
+spins the same way: without an idle hook kerext_idle (0x88073640) calls halt() (0x8805f780), which is an empty
+function, as in openQNX's SH kernel (`halt()`: "NIY: add power management"). The hook comes only from a process
+calling InterruptHookIdle, and no firmware binary but libc names it; the one SLEEP opcode in procnto-instr is
+literal-pool data (0x88082308). No boot path or device model can change that. The car pays nothing for the
+spinning; in QEMU the vCPU thread never idles, without icount as well, so its CPU share says little about guest
+load. Each kernel entry saves the idle thread's registers (0x8ffeff60-0x8ffeffe0) and pushes its stack
 (0x8ffefac4) in physical page 0x0ffef000, which also holds the kernel's exception and interrupt code
 (0x8ffef0d0-0x8ffef81a); every one of those stores went through QEMU's SMC invalidation until the fast path (QEMU
 fixes): 36% of host time in an idle boot on host time, 73% with an AAC stream under icount, under 1% after.
@@ -1386,6 +1401,38 @@ On host time the baseline guest reported 100% CPU load (`checkFreeMem ... starti
 console's `date` late or not at all. On host time A2DP is still not clean (Open work); audio tests run with
 `ICOUNT=shift=2,sleep=on`.
 
+Under icount the wall time a guest second costs is host time per guest instruction, idle or not. The vCPU's host
+time went to the guest's own TLB traffic and to the BQL. QNX takes about 390000 UTLB misses and 3300 ASID
+changes per guest second on Radio FM (the HMI's ASID has half the misses), and QEMU ran each miss handler's
+PTEL/PTEH stores through `cpu_io_recompile` (280000 per guest second), flushed all 16 MMU indexes on every
+`ldtlb`, and flushed the whole TLB and jump cache on every ASID change. Each expired virtual timer (TMU tick,
+the OHCI frame timers) wrote the main loop's eventfd, and SCIF1 called `qemu_chr_fe_accept_input` on every
+received byte, so the main loop woke thousands of times per second and took the BQL; the vCPU thread, which
+takes the BQL for every exception and MMIO access, then slept on it (67000 futex waits in 25 s of an A2DP
+stream). Changed (QEMU fixes; the SCIF calls `accept_input` only when its full FIFO gets room, and
+`sh7785_exec_interrupt` reports a pending interrupt masked by SR.IMASK as not taken, so the loop keeps chaining):
+
+| devbox, `shift=2,sleep=on`, 5 boots each | before | after |
+|---|---|---|
+| First Screen, wall | 25.1-26.1 s | 20.4-21.6 s; 20.6-22.1 s in 10 of 10 more boots, guest 16 s in all |
+| Radio FM, 5-65 s after First Screen, guest s per wall s | 0.79-0.83 | 1.12-1.16 |
+| the same, guest s per vCPU-thread CPU s | 0.85-0.90 | 1.14-1.18 |
+| AAC stream (`flash-pair.bin`), 2 x 30 s | 0.87-0.88, vCPU 90% | 1.16-1.21, vCPU 98%; 1.19 and clean (88 s) in a 60 s run |
+| SBC stream (`flash-pair-sbc.bin`), 2 x 30 s | 0.73, vCPU 84% | 0.95, vCPU 88%, clean (72 s) |
+
+Guest time on Radio FM climbs from about 1.0 to 1.4 of real time over the first minute as the HMI settles.
+`cpu_io_recompile` went from about 10% of the vCPU's host time to 0.5%, the TLB page flushes from 5.6% to 0.9%,
+the ASID changes to 0.4%. What remains: jump-cache misses (15%: every `ldtlb` page flush also clears two 64-entry
+regions of the 4096-entry jump cache), soft-TLB fills with the 64-entry UTLB scan (16%), and the TB lookup of
+every TLB-miss unwind (`tcg_tb_lookup`, 3.5%). Not flushing on UTLB replacement would keep QEMU's TLB larger than
+the chip's UTLB and make the guest's miss count depend on QEMU's TLB size, which resizes on host time.
+Measuring guest time through the IOC chardev needs a client that keeps reading it: the IOC model writes the
+SH4's frames with `qemu_chr_fe_write_all`, which sleeps in the vCPU thread while the socket is full.
+
+`shift=3,sleep=on` (8 ns per instruction) fails in 3 of 3 boots: JDSIBundle takes 7.1-7.2 s of guest time
+and the HMI exits after `waitForDSIStartup() failed`. Under `shift=2` it takes 4.72-4.83 s of guest time (25
+boots, before and after the changes above), 170-280 ms inside the 5 s wait.
+
 On host time the guest gets as many instructions per guest second as QEMU manages. The TMU is a ptimer on
 QEMU_CLOCK_VIRTUAL, and when the vCPU comes back late its catch-up merges the missed underflows into one, so QNX
 loses ticks and its clock falls behind the host: about 0.7-0.85 of real time while the boot keeps the CPU busy
@@ -1404,7 +1451,8 @@ modes. The guest makes many of them: QNX's TLB-miss handler reads PTEH, TTB and 
 misses per second), the syscall and exception entry reads EXPEVT and TRA, and devb-eide-hbfpga reads the ATA
 data register per 16-bit word in PIO before the FPGA DMA engine was modelled (30-60% of the guest CPU in the
 first 40 s of a boot); it now uses DMA as on the car. The CCN page is a ROM device (SH7785 above), so its reads
-are plain loads: First Screen under `shift=2,sleep=off` at 25.8-26.4 s of wall time instead of 30.2-30.4 s.
+are plain loads: First Screen under `shift=2,sleep=off` at 25.8-26.4 s of wall time instead of 30.2-30.4 s. Its
+writes run from any instruction (`io_any_insn`, QEMU fixes): they only set CPU state and never read the clock.
 Building QEMU without Nix's hardening flags gains only 3% more (25.2-25.4 s).
 
 SH4A `movua.l` loads unaligned words, so an access can span two pages; QEMU's SH4 declared that unreachable
