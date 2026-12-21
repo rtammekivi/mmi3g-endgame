@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 12:29:07 +0200
+Subject: [PATCH 3/7] target/sh4: Check MMU privilege by mmu_idx
+
+get_physical_address() and get_mmu_address() took the privilege level
+from SR.MD at the time of the TLB fill instead of from the mmu_idx of
+the access. sh4_cpu_mmu_index() returns the privileged index for the
+instruction fetch in an RTE delay slot, which happens after SR has been
+restored from SSR. With SR.MD already 0, fetching the delay slot
+instruction from P1 raised an instruction address error whenever
+QEMU's TLB no longer held the page. QNX's procnto returns to user mode
+with "rte; nop" in P1, and the process it returned to was killed with
+SIGSEGV.
+
+Pass the privilege level down from mmu_idx.
+---
+ target/sh4/helper.c | 24 +++++++++++++-----------
+ 1 file changed, 13 insertions(+), 11 deletions(-)
+
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index 34ff1fa..33d0b58 100644
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -25,6 +25,7 @@
+ #include "exec/target_page.h"
+ #include "exec/log.h"
+ #include "accel/tcg/cpu-loop.h"
++#include "accel/tcg/cpu-mmu-index.h"
+ #include "qemu/plugin.h"
+ 
+ #if !defined(CONFIG_USER_ONLY)
+@@ -332,18 +333,18 @@ static int find_utlb_entry(CPUSH4State *env, vaddr address, int use_asid)
+ */
+ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
+                            int *prot, vaddr address,
+-                           MMUAccessType access_type)
++                           MMUAccessType access_type, bool md)
+ {
+     int use_asid, n;
+     tlb_t *matching = NULL;
+ 
+-    use_asid = !(env->mmucr & MMUCR_SV) || !(env->sr & (1u << SR_MD));
++    use_asid = !(env->mmucr & MMUCR_SV) || !md;
+ 
+     if (access_type == MMU_INST_FETCH) {
+         n = find_itlb_entry(env, address, use_asid);
+         if (n >= 0) {
+             matching = &env->itlb[n];
+-            if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
++            if (!md && !(matching->pr & 2)) {
+                 n = MMU_ITLB_VIOLATION;
+             } else {
+                 *prot = PAGE_EXEC;
+@@ -353,7 +354,7 @@ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
+             if (n >= 0) {
+                 n = copy_utlb_entry_itlb(env, n);
+                 matching = &env->itlb[n];
+-                if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
++                if (!md && !(matching->pr & 2)) {
+                     n = MMU_ITLB_VIOLATION;
+                 } else {
+                     *prot = PAGE_READ | PAGE_EXEC;
+@@ -371,7 +372,7 @@ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
+         n = find_utlb_entry(env, address, use_asid);
+         if (n >= 0) {
+             matching = &env->utlb[n];
+-            if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
++            if (!md && !(matching->pr & 2)) {
+                 n = (access_type == MMU_DATA_STORE)
+                     ? MMU_DTLB_VIOLATION_WRITE : MMU_DTLB_VIOLATION_READ;
+             } else if ((access_type == MMU_DATA_STORE) && !(matching->pr & 1)) {
+@@ -404,11 +405,11 @@ static uint32_t ppn_mask(CPUSH4State *env)
+ 
+ static int get_physical_address(CPUSH4State *env, hwaddr* physical,
+                                 int *prot, vaddr address,
+-                                MMUAccessType access_type)
++                                MMUAccessType access_type, bool md)
+ {
+     /* P1, P2 and P4 areas do not use translation */
+     if ((address >= 0x80000000 && address < 0xc0000000) || address >= 0xe0000000) {
+-        if (!(env->sr & (1u << SR_MD))
++        if (!md
+                 && (address < 0xe0000000 || address >= 0xe4000000)) {
+             /* Unauthorized access in user mode (only store queues are available) */
+             qemu_log_mask(LOG_GUEST_ERROR, "Unauthorized access\n");
+@@ -438,7 +439,7 @@ static int get_physical_address(CPUSH4State *env, hwaddr* physical,
+     }
+ 
+     /* We need to resort to the MMU */
+-    return get_mmu_address(env, physical, prot, address, access_type);
++    return get_mmu_address(env, physical, prot, address, access_type, md);
+ }
+ 
+ hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
+@@ -446,8 +447,8 @@ hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
+     hwaddr physical;
+     int prot;
+ 
+-    if (get_physical_address(cpu_env(cs), &physical, &prot, addr, MMU_DATA_LOAD)
+-            == MMU_OK) {
++    if (get_physical_address(cpu_env(cs), &physical, &prot, addr, MMU_DATA_LOAD,
++                             cpu_mmu_index(cs, false) == 0) == MMU_OK) {
+         return physical;
+     }
+ 
+@@ -813,7 +814,8 @@ bool superh_cpu_tlb_fill(CPUState *cs, vaddr address, int size,
+     hwaddr physical;
+     int prot;
+ 
+-    ret = get_physical_address(env, &physical, &prot, address, access_type);
++    ret = get_physical_address(env, &physical, &prot, address, access_type,
++                               mmu_idx == 0);
+ 
+     if (ret == MMU_OK) {
+         address &= TARGET_PAGE_MASK;

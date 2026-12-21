@@ -22,5 +22,24 @@
   postPatch = old.postPatch + ''
     cp ${./qemu/hw/sh4}/*.[ch] hw/sh4/
     cp ${./qemu/include/hw/sh4}/*.h include/hw/sh4/
+    cat >> hw/sh4/Kconfig <<EOF
+
+    config MMI3G
+        bool
+        default y
+        depends on SH4
+        select SH_INTC
+        select SH_TIMER
+        select PCI
+        select SERIAL_MM
+        select IDE_MMIO
+        select USB_OHCI_PCI
+        select USB_EHCI_PCI
+        select UNIMP
+        select BITBANG_I2C
+        select SD
+    EOF
+    files=$(cd ${./qemu/hw/sh4} && printf "'%s', " *.c)
+    sed -i "/^hw_arch/i sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files(''${files%, }))" hw/sh4/meson.build
   '';
 })

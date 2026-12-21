@@ -20,6 +20,7 @@
 #define LSR_DR 0x01
 #define LSR_TEMT 0x40
 #define FCR_FE 0x01
+#define MCR_RTS 0x02
 
 #define REG_MCR 0x10
 #define REG_LSR 0x14
@@ -49,6 +50,8 @@ struct MMI3GFPGAUart {
     unsigned num;
     uint16_t caps, sizes, words;
     bool used_counter, used_32bit;
+    bool rts_flow;
+    CharFrontend fe;
 };
 
 static MemoryRegion *uart_regs(MMI3GFPGAUart *u)
@@ -199,7 +202,14 @@ static uint64_t uart_ext_read(void *opaque, hwaddr addr, unsigned size)
 static void uart_ext_write(void *opaque, hwaddr addr, uint64_t val,
                            unsigned size)
 {
-    uart_fwd_write(opaque, REG_MCR + addr, val, MIN(size, 1));
+    MMI3GFPGAUart *u = opaque;
+    SerialState *s = &u->smm->serial;
+    uint8_t old_mcr = s->mcr;
+
+    uart_fwd_write(u, REG_MCR + addr, val, MIN(size, 1));
+    if (u->rts_flow && addr == 0 && (s->mcr & ~old_mcr & MCR_RTS)) {
+        qemu_chr_fe_accept_input(&s->chr);
+    }
 }
 
 static uint64_t uart_data32_read(void *opaque, hwaddr addr, unsigned size)
@@ -344,9 +354,51 @@ MMI3GFPGAUart *mmi3g_fpga_uart_init(Object *owner, MemoryRegion *bar,
     return u;
 }
 
+static int uart_can_receive(void *opaque)
+{
+    MMI3GFPGAUart *u = opaque;
+    SerialState *s = &u->smm->serial;
+
+    if (!(s->mcr & MCR_RTS)) {
+        return 0;
+    }
+    return u->fe.chr_can_read(u->fe.opaque);
+}
+
+static void uart_receive(void *opaque, const uint8_t *buf, int size)
+{
+    MMI3GFPGAUart *u = opaque;
+
+    u->fe.chr_read(u->fe.opaque, buf, size);
+}
+
+static void uart_event(void *opaque, QEMUChrEvent event)
+{
+    MMI3GFPGAUart *u = opaque;
+
+    u->fe.chr_event(u->fe.opaque, event);
+}
+
+static int uart_be_change(void *opaque)
+{
+    MMI3GFPGAUart *u = opaque;
+    int ret = u->fe.chr_be_change(u->fe.opaque);
+
+    mmi3g_fpga_uart_rts_flow(u);
+    return ret;
+}
+
 void mmi3g_fpga_uart_rts_flow(MMI3GFPGAUart *u)
 {
-    u->smm->serial.rts_flow = true;
+    CharFrontend *chr = &u->smm->serial.chr;
+
+    u->rts_flow = true;
+    if (!qemu_chr_fe_backend_connected(chr)) {
+        return;
+    }
+    u->fe = *chr;
+    qemu_chr_fe_set_handlers(chr, uart_can_receive, uart_receive, uart_event,
+                             uart_be_change, u, NULL, true);
 }
 
 void mmi3g_fpga_uart_reset(MMI3GFPGAUart *u)

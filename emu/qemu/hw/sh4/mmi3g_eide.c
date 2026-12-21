@@ -10,6 +10,7 @@
 #include "hw/ide/mmio.h"
 #include "hw/ide/ide-bus.h"
 #include "hw/ide/ide-dev.h"
+#include "hw/ide/ide-internal.h"
 #include "system/dma.h"
 #include "system/address-spaces.h"
 #include "hw/core/qdev-properties.h"
@@ -20,8 +21,6 @@
 #define MODULE_TABLE 0x2000
 #define CD_MODEL "FUJITSU TEN DVD-ROM DV-04 FEAT1"
 #define CD_FIRMWARE "1423"
-#define CD_VENDOR "FJ-TEN"
-#define CD_PRODUCT "DVD-ROM DV-04FT1"
 #define FIFO_WINDOW 0x10000
 #define STAGE_SIZE (32 * MiB)
 
@@ -33,6 +32,7 @@ struct MMI3GEide {
     MemoryRegion core;
     MemoryRegion fifo_mr;
     MemoryRegion stage_mr;
+    MemoryRegion taskfile;
     AddressSpace stage_as;
     uint8_t *stage;
     DeviceState *ide;
@@ -304,6 +304,44 @@ static const MemoryRegionOps core_ops = {
     .impl.max_access_size = 4,
 };
 
+static MemoryRegion *ide_regs(MMI3GEide *s)
+{
+    return sysbus_mmio_get_region(SYS_BUS_DEVICE(s->ide), 0);
+}
+
+static uint64_t taskfile_read(void *opaque, hwaddr addr, unsigned size)
+{
+    MMI3GEide *s = opaque;
+    uint64_t v = 0;
+
+    memory_region_dispatch_read(ide_regs(s), addr, &v, size_memop(size),
+                                MEMTXATTRS_UNSPECIFIED);
+    return v;
+}
+
+static void taskfile_write(void *opaque, hwaddr addr, uint64_t val,
+                           unsigned size)
+{
+    MMI3GEide *s = opaque;
+    IDEState *ide = ide_bus_active_if(IDE_BUS(qdev_get_child_bus(s->ide,
+                                                                "ide.0")));
+
+    if (addr >> 2 == 0 && mmi3g_dv04_data_write(ide, val)) {
+        return;
+    }
+    if (addr >> 2 == 7) {
+        mmi3g_dv04_command(ide, val);
+    }
+    memory_region_dispatch_write(ide_regs(s), addr, val, size_memop(size),
+                                 MEMTXATTRS_UNSPECIFIED);
+}
+
+static const MemoryRegionOps taskfile_ops = {
+    .read = taskfile_read,
+    .write = taskfile_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+};
+
 MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
                            qemu_irq irq, const uint32_t *modules,
                            DriveInfo *master, DriveInfo *slave)
@@ -331,9 +369,11 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
 
         pstrcpy(cd->drive_model_str, sizeof(cd->drive_model_str), CD_MODEL);
         pstrcpy(cd->version, sizeof(cd->version), CD_FIRMWARE);
-        pstrcpy(cd->inquiry_vendor, sizeof(cd->inquiry_vendor), CD_VENDOR);
-        pstrcpy(cd->inquiry_product, sizeof(cd->inquiry_product), CD_PRODUCT);
         mmi3g_dv04_attach(cd);
+        memory_region_init_io(&s->taskfile, owner, &taskfile_ops, s,
+                              "fpga-eide-taskfile", 8 << 2);
+        memory_region_add_subregion_overlap(bar, base + 0x40, &s->taskfile,
+                                            2);
     }
 
     s->fifo = g_byte_array_new();

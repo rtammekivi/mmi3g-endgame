@@ -10,7 +10,10 @@ which `emu/mkflash.py` builds from the firmware's partitions on first run and ag
 newer, so `make fw` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
 writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
 `/mnt/efs-system/bin` as on the car.
-The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with `emu/qemu/mmi3g.patch` and the files under `emu/qemu/`.
+The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with the files under `emu/qemu/`. `emu/qemu/mmi3g.patch` holds
+only the SH4 CPU fixes (QEMU fixes below; `emu/qemu/upstream/` has them as a patch series); every device, the INTC and
+the flash live in our own files. `emu/qemu.nix` appends the board's `config MMI3G` to `hw/sh4/Kconfig` and a
+`hw/sh4/meson.build` line listing every `emu/qemu/hw/sh4/*.c`, so a new source file needs no build edit.
 
 It boots to the boot script's `fesh -i` shell, and srv-starter brings up pci-sh7785, devf-generic with the efs
 partitions, io-net, devg-NVMEM and the Java HMI, which gets as far as its storage (`DSIStorageProvider` throws a
@@ -159,7 +162,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   MMI3GApplication's SWDL compares with its own copy (`CASWDLAccessSecSi`, "OTP content failed the sanity check",
   error 148 after the update's reboot); `emu/mkflash.py` writes it beside the flash as `<flash>.secsi`, taken from
   the IFS after the "SecSi: overpoll error locking secsi" string, and run.sh passes it as
-  `-global cfi.pflash02.secsi=`. Before each sector erase devf-generic enters the PPB command set (AA/55/C0), reads
+  `-global mmi3g-pflash.secsi=` (`mmi3g_pflash.c`, a copy of QEMU's `cfi.pflash02` with the SecSi sector, the PPB
+  read and the deferred write-back). Before each sector erase devf-generic enters the PPB command set (AA/55/C0), reads
   the sector's protection bit (DQ0, 1 = unprotected) and leaves with 90/00; the model answers 1. Without it the
   read returned flash data, and a sector whose first byte was even failed with `DCMD_F3S_ERASE failed`. The model
   writes changed 512-byte blocks back to the image 10 ms after a write (and on reset and when QEMU stops), not
@@ -864,8 +868,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
   `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
   srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
-  errCode=5` on the console every second). `mmi3g_dv04.c` hooks the drive's ATAPI commands (`atapi_hook` in
-  mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
+  errCode=5` on the console every second). `mmi3g_dv04.c` takes the drive's ATAPI commands before QEMU does: the eide
+  core's taskfile window catches the packet's last data word and the command register, the model answers its own
+  commands (INQUIRY too) and hands the rest to `ide_atapi_cmd`, and it replaces the drive's media-change callbacks: REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
   normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
   REQUEST SENSE report 2/3E/00, the disc in the slot. The drive pulls a disc left in the slot back in by itself,
   10 s after the eject (a guess): libmldr's Fujitsu status counts 2/3E/00 that lasts over 15 s as loaded, and
@@ -892,7 +897,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
-  `mkqnx6fs`, as `format-hdd` does. Given a fifth argument, an ISO image, a second boot copies its `tts` and
+  `mkqnx6fs`, as `format-hdd` does, under run.sh's `-icount shift=2,sleep=on` (about 4 minutes on devbox). Without
+  icount devb-eide sent `mkqnx6fs`'s WRITE DMAs about 30 s apart, each done within a millisecond with no DMA,
+  INTRQ or interrupt-rate anomaly, and the first partition did not finish within the 1200 s timeout. Given a fifth argument, an ISO image, a second boot copies its `tts` and
   `recog` trees to `/mnt/sss` (remounted read-write once hddmgr has mounted it, `/mnt/sss/.boot`); `emu/run.sh`
   passes `.#emu-speech` (`emu/speech.nix`), which takes the update's `3/sss/tts <lang>/0/default` and
   `recog <lang>/0/default` (metainfo destinations `/mnt/sss/tts/<lang>`, `/mnt/sss/recog/<lang>`): TTS for de_DE,
@@ -1041,7 +1048,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   driver's sloginfo lines match the car's; `-d unimp` logs `fpga-uartN: FIFO counter in use` and `32-bit access
   in use` the first time. serfpga1 runs with hardware flow control (`+ihflow +ohflow`): the driver drops MCR.RTS
   when its input buffer fills, and the model's BlueCore port then takes nothing from the chardev until RTS is
-  set again (`rts_flow` in QEMU's 16550). Without it an A2DP burst overran the buffer, H4 lost its framing and
+  set again (`mmi3g_fpga_uart.c` wraps the 16550's chardev handlers and gates receive on MCR.RTS). Without it an A2DP burst overran the buffer, H4 lost its framing and
   PSS closed every service on the phone without an HCI command.
 - Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
   (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
@@ -1098,6 +1105,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
+  QEMU's SH4 asks `sh_intc_get_pending_vector` for the vector, which knows no priorities: `sh7785.c` wraps the
+  CPU class's `cpu_exec_interrupt`, picks the highest unmasked level above SR.IMASK itself and hands the vector over
+  as the only source of its `intc_desc`.
 - SH7785 DMAC (`sh7785_dmac.c`): DMAC0 at 0xfc808000 (ch 0-5, INTEVT 0x620-0x6c0), DMAC1 at 0xfcc08000 (ch 6-11,
   0x880-0x920), channel n's SAR/DAR/TCR/CHCR at 0x20 + 0x10 * n (+0x10 for n >= 4), DMAOR at +0x60, DMARS at
   +0x1000. Auto-request (CHCR RS 4) transfers run at once from a bottom half; TCR counts units of the TS2:TS size
@@ -1143,6 +1153,8 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
 
 ## QEMU fixes
 
+In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/upstream/`:
+
 - `increment_urc` let URC reach URB, so `ldtlb` overwrote the first wired UTLB entry. QNX wires the cpupage there
   (user 0x7bff0000), and every process died with SIGSEGV in libc.
 - The UTLB/ITLB PPN is 32 bits on SH4A (PTEL and the mapped arrays), for 32-bit physical mode.
@@ -1154,23 +1166,27 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   handler: it runs `ocbp @spc` and `@spc+4` to load the TLB, sets SR.RB and then reads the instructions, where a
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
+- SH4A `fldi0`/`fldi1` run with FPSCR.PR set, as on the chip (devg-nv.so runs `fldi1` in double mode).
 - Page-crossing loads (SH4A `movua.l`) wrap at 32 bits. sh4 declared `cpu_pointer_wrap_notreached`, so a
   `movua.l` across a page boundary aborted QEMU (`cpu_pointer_wrap_notreached: code should not be reached`) about
   60 s into a boot when a CD image held a larger binary.
-- `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
-- ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays). QEMU kept
-  the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
+- An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
+  code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
+  replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
+
+The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
+
+- ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays): when the next
+  command is written, a PACKET command that ended in `ide_atapi_cmd_ok` (no ERR, `ide_transfer_stop`) clears it.
+  QEMU keeps the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
   GET EVENT STATUS NOTIFICATION media class) runs its disc type detection (READ DVD STRUCTURE: an error means CD)
   only when the medium appears with sense 0, so the REPORT KEY error cam-cdrom left at boot kept the loader without
   a disc (ejecthandler: `insert???: UNKNOWN`).
-- A CD drive's medium change (monitor `eject`/`change`) no longer raises INTRQ: a real ATAPI drive interrupts only
+- A CD drive's medium change (monitor `eject`/`change`) raises no INTRQ: a real ATAPI drive interrupts only
   for a command, and the guest learns of the change from GET EVENT STATUS NOTIFICATION and UNIT ATTENTION. The
   eide core latches INTRQ's rising edge; an unsolicited one left the line high with no command to clear it, so
   the next command's completion made no edge and devb-eide stalled (the drive poll and every process reading
   `/dev/cd0` with it).
-- An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
-  code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
-  replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
 
 ## Timing
 

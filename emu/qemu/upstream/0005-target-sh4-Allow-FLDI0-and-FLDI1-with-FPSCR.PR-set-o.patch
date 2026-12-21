@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 12:29:07 +0200
+Subject: [PATCH 5/7] target/sh4: Allow FLDI0 and FLDI1 with FPSCR.PR set on
+ SH-4A
+
+On SH-4 FLDI0 and FLDI1 with FPSCR.PR = 1 are illegal instructions.
+SH-4A executes them and loads the single-precision register whatever
+PR is, and code built for it relies on that: a graphics driver that
+keeps the FPU in double-precision mode runs FLDI1 and traps under QEMU.
+
+Only check FPSCR.PR when the CPU is not an SH-4A.
+---
+ target/sh4/translate.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/target/sh4/translate.c b/target/sh4/translate.c
+index ffda514..6b7368a 100644
+--- a/target/sh4/translate.c
++++ b/target/sh4/translate.c
+@@ -1718,12 +1718,16 @@ static void _decode_opc(DisasContext * ctx)
+         break;
+     case 0xf08d: /* fldi0 FRn - FPSCR: R[PR] */
+         CHECK_FPU_ENABLED
+-        CHECK_FPSCR_PR_0
++        if (!(ctx->features & SH_FEATURE_SH4A)) {
++            CHECK_FPSCR_PR_0
++        }
+         tcg_gen_movi_i32(FREG(B11_8), 0);
+         return;
+     case 0xf09d: /* fldi1 FRn - FPSCR: R[PR] */
+         CHECK_FPU_ENABLED
+-        CHECK_FPSCR_PR_0
++        if (!(ctx->features & SH_FEATURE_SH4A)) {
++            CHECK_FPSCR_PR_0
++        }
+         tcg_gen_movi_i32(FREG(B11_8), 0x3f800000);
+         return;
+     case 0xf0ad: /* fcnvsd FPUL,DRn */

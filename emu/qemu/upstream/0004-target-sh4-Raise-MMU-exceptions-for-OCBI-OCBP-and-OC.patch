@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 12:29:07 +0200
+Subject: [PATCH 4/7] target/sh4: Raise MMU exceptions for OCBI, OCBP and OCBWB
+
+OCBI, OCBP and OCBWB translate their operand through the UTLB like a
+data access: OCBI raises a data TLB miss or protection violation as a
+write, OCBP and OCBWB as a read. QEMU ignored OCBP and OCBWB, and OCBI
+only looked at the MOVCA.L backup list, so none of them faulted.
+
+QNX's procnto emulates "stc sr" and "ldc sr" in user mode and relies on
+OCBPs of the user instruction's address to load the TLB before it sets
+SR.RB and reads the instructions, where a TLB miss would clobber the
+register bank. With OCBP a no-op, the read missed and the process
+(QNX's flash file system driver on its first write) died with SIGSEGV.
+
+Probe the address with the matching access type.
+---
+ target/sh4/helper.h    | 1 +
+ target/sh4/op_helper.c | 9 +++++++++
+ target/sh4/translate.c | 4 +---
+ 3 files changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/target/sh4/helper.h b/target/sh4/helper.h
+index 29011d3..73ac480 100644
+--- a/target/sh4/helper.h
++++ b/target/sh4/helper.h
+@@ -10,6 +10,7 @@ DEF_HELPER_1(exclusive, noreturn, env)
+ DEF_HELPER_3(movcal, void, env, i32, i32)
+ DEF_HELPER_1(discard_movcal_backup, void, env)
+ DEF_HELPER_2(ocbi, void, env, i32)
++DEF_HELPER_2(ocbp, void, env, i32)
+ 
+ DEF_HELPER_3(macl, void, env, s32, s32)
+ DEF_HELPER_3(macw, void, env, s32, s32)
+diff --git a/target/sh4/op_helper.c b/target/sh4/op_helper.c
+index 777380f..a28a653 100644
+--- a/target/sh4/op_helper.c
++++ b/target/sh4/op_helper.c
+@@ -21,6 +21,7 @@
+ #include "exec/helper-proto.h"
+ #include "accel/tcg/cpu-ldst.h"
+ #include "accel/tcg/cpu-loop.h"
++#include "accel/tcg/probe.h"
+ #include "fpu/softfloat.h"
+ 
+ #ifndef CONFIG_USER_ONLY
+@@ -135,11 +136,19 @@ void helper_discard_movcal_backup(CPUSH4State *env)
+     }
+ }
+ 
++void helper_ocbp(CPUSH4State *env, uint32_t address)
++{
++    probe_access(env, address, 1, MMU_DATA_LOAD,
++                 cpu_mmu_index(env_cpu(env), false), GETPC());
++}
++
+ void helper_ocbi(CPUSH4State *env, uint32_t address)
+ {
+     unsigned mmu_idx = cpu_mmu_index(env_cpu(env), false);
+     MemOpIdx oi = make_memop_idx(MO_TE | MO_UL | MO_UNALN, mmu_idx);
+     memory_content **current = &(env->movcal_backup);
++
++    probe_access(env, address, 1, MMU_DATA_STORE, mmu_idx, GETPC());
+     while (*current)
+     {
+         uint32_t a = (*current)->address;
+diff --git a/target/sh4/translate.c b/target/sh4/translate.c
+index c15c080..ffda514 100644
+--- a/target/sh4/translate.c
++++ b/target/sh4/translate.c
+@@ -1575,9 +1575,7 @@ static void _decode_opc(DisasContext * ctx)
+         return;
+     case 0x00a3: /* ocbp @Rn */
+     case 0x00b3: /* ocbwb @Rn */
+-        /* These instructions are supposed to do nothing in case of
+-           a cache miss. Given that we only partially emulate caches
+-           it is safe to simply ignore them. */
++        gen_helper_ocbp(tcg_env, REG(B11_8));
+         return;
+     case 0x0083: /* pref @Rn */
+         return;

@@ -13,6 +13,7 @@
 #include "system/system.h"
 #include "target/sh4/cpu.h"
 #include "exec/cputlb.h"
+#include "accel/tcg/cpu-ops.h"
 #include "exec/gdbstub.h"
 #include "gdbstub/helpers.h"
 
@@ -101,6 +102,7 @@ static const struct {
 struct SH7785State {
     SuperHCPU *cpu;
     struct intc_desc desc;
+    struct intc_source src;
 
     MemoryRegion ccn, ccn_a7, mmct, intc1, intc2, cpg;
     uint32_t cpg_regs[0x40];
@@ -144,9 +146,8 @@ static int irl_level(SH7785State *s)
     return 15 - s->irl;
 }
 
-static int intc_pending(struct intc_desc *desc, int imask)
+static int intc_pending(SH7785State *s, int imask)
 {
-    SH7785State *s = container_of(desc, SH7785State, desc);
     int best = -1, best_level = imask;
 
     if (irl_level(s) > imask) {
@@ -197,6 +198,45 @@ static void intc_set_irl(void *opaque, int n, int code)
 
     s->irl = code;
     intc_update(s);
+}
+
+static const TCGCPUOps *cpu_tcg_ops;
+
+static bool sh7785_exec_interrupt(CPUState *cs, int interrupt_request)
+{
+    CPUSH4State *env = cpu_env(cs);
+    SH7785State *s = container_of(env->intc_handle, SH7785State, desc);
+
+    if ((interrupt_request & CPU_INTERRUPT_HARD) &&
+        !(env->flags & TB_FLAG_DELAY_SLOT_MASK) && cs->exception_index == -1) {
+        int vect = intc_pending(s, (env->sr >> 4) & 0xf);
+
+        if (vect < 0) {
+            if (!(env->sr & (1u << SR_BL)) || env->in_sleep) {
+                env->in_sleep = 0;
+            }
+            return true;
+        }
+        s->src.vect = vect;
+    }
+    return cpu_tcg_ops->cpu_exec_interrupt(cs, interrupt_request);
+}
+
+static void intc_hook_cpu(SH7785State *s)
+{
+    static TCGCPUOps ops;
+    CPUClass *cc = CPU_GET_CLASS(s->cpu);
+
+    if (cc->tcg_ops != &ops) {
+        cpu_tcg_ops = cc->tcg_ops;
+        ops = *cc->tcg_ops;
+        ops.cpu_exec_interrupt = sh7785_exec_interrupt;
+        cc->tcg_ops = &ops;
+    }
+    s->src.pending = 1;
+    s->desc.sources = &s->src;
+    s->desc.nr_sources = 1;
+    s->cpu->env.intc_handle = &s->desc;
 }
 
 qemu_irq sh7785_irq_pin(SH7785State *s, int n)
@@ -636,8 +676,7 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
 
     s->cpu = cpu;
     plugin_regs(cpu);
-    s->desc.get_pending = intc_pending;
-    cpu->env.intc_handle = &s->desc;
+    intc_hook_cpu(s);
     s->irqs = qemu_allocate_irqs(intc_set_irq, s, NR_LINES);
     s->irl_in = qemu_allocate_irq(intc_set_irl, s, 0);
     s->irl = 15;
