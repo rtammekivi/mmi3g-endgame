@@ -8,11 +8,11 @@ The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice 
 
 | MMI | Cars | Latest firmware | Status |
 | --- | --- | --- | --- |
-| 3G High | A5 | HNav_EU_K0257_6_D1 | Tested |
-| 3G High | A4 B8, Q5, A6 C6, A8 D3, Q7 | HNav_EU_K0257_6_D1 | Same firmware, untested |
-| 3G Basic | A4 B8, A5, Q5 | BNav_EU_K0260_1_D1 | Not supported |
-| 3G+ | A4 B8, A5, Q5, Q7 | HN+_EU_AU3G_K0942_3 | Not supported |
-| 3G+ | A1, Q3, A6 C7, A7, A8 D4 | HN+R_EU_AU_K0942_4 | Not supported |
+| 3G High | A5 | HNav_EU_K0257_6_D1 | ✅ Tested |
+| 3G High | A4 B8, Q5, A6 C6, A8 D3, Q7 | HNav_EU_K0257_6_D1 | ⏳ Same firmware, untested |
+| 3G Basic | A4 B8, A5, Q5 | BNav_EU_K0260_1_D1 | ❌ Not supported |
+| 3G+ | A4 B8, A5, Q5, Q7 | HN+_EU_AU3G_K0942_3 | ❌ Not supported |
+| 3G+ | A1, Q3, A6 C7, A7, A8 D4 | HN+R_EU_AU_K0942_4 | ❌ Not supported |
 
 ## Added features
 
