@@ -1452,6 +1452,17 @@ DEV_SDC (devb-sdc-hbfpga) after MEDIA_DETECTION, then MME. A boot whose HMI exit
 failed` never starts them. With `-icount shift=1` MEDIA_DETECTION comes at 23 s (car 24 s), MME and DEV_SDC at
 64 s (car 40-41 s).
 
+The device models under `shift=2,sleep=on` on devbox (shared with other agents, so single boots vary): the NV18
+functions took 15.5% of QEMU's host time in a boot to First Screen and 84% while the reverse camera showed (`-global
+adv7180.camera=bars`, `ioc-vehicle.py reverse=1`, 30 s), where the guest ran 0.07-0.10 guest seconds per wall
+second. With the celsius affine path, the GDI row fill and the parked timers it is 5.5% and 51% at 0.26-0.29 guest
+seconds per wall second, about a fifth of the NV18 time per guest second. First Screen came at 24.4-42.0 s of wall
+time (median 27.0, 5 boots) before and 21.2-34.3 s (median 21.9, 10 boots, all reaching the HMI) after; the
+JDSIBundle line at 13.7-23.5 s and 12.6-20.4 s (its 4.8 s duration is guest time and does not change). With the
+camera picture from the start of the boot First Screen came at 57-60 s and at 30 s. The FPGA PCI DMA retries a read
+of an empty eide FIFO every 10 µs, but that is no steady load: a boot with the camera stalled 13000 times and needed
+13181 retries, nearly all clearing at the first.
+
 Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
 registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;
 `log exec,nochain` on the monitor for a fraction of a second lists the TBs actually run.
