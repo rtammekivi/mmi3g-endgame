@@ -117,16 +117,27 @@ The card goes onto a stock unit the way FLASHING.md does it on the car:
     FW=fw SD=out/emu/sd-card.img emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -monitor unix:/tmp/mon.sock,server,nowait
 
-With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187),
-`sk-se` Update, `turn:-2` and `push` SD 1 ("mmi3g-endgame"), `push` Standard, `push` the device selection
-(MU9307 "S"; DVD, MuINIC, MuIOC and MuGPS N/A), `turn:-12` and `push` Start download, `turn:1` and `push` Start.
-"Please stand by... Process will continue after Reboot": OnOff byte 3 = 3 and SWDL byte 7 = 7, the IOC enters
-its bootloader (IOCBoloMode 1) and resets the MU. The stock firmware then shows "Unable to read Metainfo,
-Errorcode 0" and needs Retry once, as on the car. ifs-root (37 MB) and efs-system (21 MB) flash in about 16 guest
-minutes; the MU then restarts into the card. `cat /etc/version/*` gives ifs-root and efs-system 2001, `pidin -p aad`
-and `pidin -p adblink` show both running from `/mnt/efs-system/bin`, and the flash image holds the card's
-ifs-root byte for byte. That boot stops at "Device not reconnected: MuIOC" (Open work), so the card's own
-unattended steps (summary for 8 s, Continue, restart into the MMI) are not reached yet.
+With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187;
+on the first boot of a new flash it shows "Not yet initialised" for several minutes), `sk-se` Update,
+`turn:-2` and `push` SD 1 ("mmi3g-endgame"), `push` Standard, `push` the device selection (MU9307 "S"; DVD,
+MuINIC, MuIOC and MuGPS N/A), `turn:-12` and `push` Start download, `turn:1` and `push` Start. "Please stand
+by... Process will continue after Reboot": the SH4 sends OnOff byte 7 = 7 and reset reason 3, the IOC resets the
+MU and reports the SWDL request in the boots that follow, so each starts in system state 45 with IOCBoloMode 0,
+as on the car. The stock firmware then shows "Unable to read Metainfo, Errorcode 0" and needs Retry once, as on
+the car. ifs-root (37 MB) and efs-system (21 MB) flash in about 16 guest minutes; the MU then restarts, the card
+shows the device summary (MU9307 OK, the others "-") about 45 s after state 13, and after its 8 s runs Continue
+and Abort documentation by itself: state 9, reset reason 0x11, which ends the IOC's SWDL request, and the next
+boot is a normal one (state 14) into Radio FM. `cat /etc/version/*` gives ifs-root and efs-system 2001, `pidin -p
+aad` and `pidin -p adblink` show both running from `/mnt/efs-system/bin`, and the flash image holds the card's
+ifs-root byte for byte.
+
+From the card to a newer card the whole update runs without a key after Start: the card's update boot reads the
+metainfo without the Retry popup (at the point where stock shows it), flashes, and finishes as above
+(2001 to 2002 tested). In this direction a "Device not yet ready: BTHS0(0)" popup comes first in the Update
+menu; `push` (Abort waiting for device) leads to the server list. The SWDL reads a module's installed version
+from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw` writes from
+`version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
+("2001 -> 2001"), and the card keeps that summary on screen.
 
 ## The board
 
@@ -432,8 +443,11 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     1 on, 2 critical unlock), 4 shutdown request, 5 MOST shutdown state, 0xc special mode (0 normal), 0xd/0xe
     hardware sample/variant, 0xf voltage (0 normal), 0x11 IOC index, 0x12 final shutdown, 0x13 log event. The model
     answers every SH4 frame with terminal 15 on, the car's hardware sample 0xd1 and variant 7 (`hwSample = 0xd1`,
-    `hwVariant = 0x7` in its log) and everything else 0 (0x11 = 0x10). SH4 byte 3 = 3 (reset request, sent with
-    SWDL byte 7 = 7 once an update is confirmed) makes the IOC reset the MU 500 ms later.
+    `hwVariant = 0x7` in its log) and everything else 0 (0x11 = 0x10). SH4 byte 3 is a reset request
+    (COnOffDevCtrl's reasons: 3 REQ_UPDATE_FROM_SH4, 4 REQ_BOLO_FROM_SH4, 0x11 REQ_FROM_SH4); the IOC resets
+    the MU 500 ms later, into its own bootloader for 4. Byte 7 is `requestSetSWDLMode`: 7 on, 8 off. After 7 and
+    the MU reset the IOC reports key byte 1 = 8 (SWDL request, system state 45) in every boot until byte 7 = 8 or
+    a reset 0x11, as the car's update boots show (45 first, IOCBoloMode 0; none before the reset).
   - 3 and 4: the MOST network layer (NAL); the IOC hosts the INIC. Ch 3 carries events, ch 4 messages as
     `[cnt][n | 0x80 more][len][len bytes][0xfa 0xde]...`; the receiver wants cnt to step by 1. IOC frames on ch 3
     start with a type: 0 an FBlock list (`[0][0][fblock][inst]...` pairs; the SH4 sends the same to register its
@@ -775,10 +789,12 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     after that backlog.
   - 8: front panel keys (`CKeyPanelDevCtrl`, also ejecthandler). 9: IOC
     presentation-control requests (`CIOControllerPresCtrl`, 22 bytes `{domain, 0, op, id, data[18]}`, 8-byte
-    answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff byte 7 = 7 restarts the IOC
+    answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff reset reason 4 restarts the IOC
     in its bootloader (OnOff byte 0xc = 6), which speaks KWP2000 on ch 7 (session, read id, download, transfer,
     exit, CRC routine, reset); presctrl domain 3 answers ids 0x10 and 0x11 (application and bootloader version)
-    and 0x12 (hardware index, MU variant). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
+    and 0x12 (hardware index, MU variant). Frames `[0xf6][len][text]` on the `ioc` chardev set the model's
+    state: `app=N` and `bolo=N` (versions) and `swdl` (an SWDL request already pending, to boot a flash saved
+    in the middle of an update). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
   - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
     which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
     (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob
@@ -1239,14 +1255,6 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   and the reload (the model: 2/3E/00, then 2/3A/00 and 6/28/00), and which of those makes io-blk drop the
   handle, is open; the slog from mcd, the MME and ejecthandler around the eject would show it, but printing it on
   the console takes too long in a run.
-- SD update, after flashing: the restart into the card shows "Device not reconnected: MuIOC" (Retry repeats it).
-  The SWDL waits for every device (`Waiting for device MuIOC\0\Main\default`); all others log `Checking ... for
-  connection succeeded`, MuIOC never does. IOCBoloMode is 1 (the model's IOC stays in its bootloader from Start
-  until a KWP reset or SWDL byte 7 = 8, and the SH4 still sends 7), yet the SH4 never opens ch 6 or 7
-  (its ch 0 entries keep 0 clients), so the bootloader's KWP ready (0x41) is never sent and `CSWDLIocClient`
-  never registers MuIOC. The ch 9 requests (domain 2 id 3, domain 3 id 4) are the same as in a normal boot. What
-  starts `SwdlIpcIocWorkerThread`, or whether the car's IOC leaves its bootloader when it resets the MU, is
-  open; on the car the restart goes straight to the device summary.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
 - Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty
