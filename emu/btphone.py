@@ -736,38 +736,44 @@ class Player:
         self.music_path = None
         self.cache = {}
         self.listeners = []
+        self.track_ms = TRACK_MS
 
     def position(self):
         if self.status == 1 and self.pos_at is not None:
-            return min(TRACK_MS, self.pos_ms + int((guest_now() - self.pos_at) * 1000))
+            return min(self.track_ms, self.pos_ms + int((guest_now() - self.pos_at) * 1000))
         return self.pos_ms
 
     def meta(self):
         t = TRACKS[self.track % len(TRACKS)]
         return {1: t[0], 2: t[1], 3: t[2], 4: str(self.track % len(TRACKS) + 1), 5: str(len(TRACKS)),
-                6: "Test", 7: str(TRACK_MS)}
+                6: "Test", 7: str(self.track_ms)}
 
-    def frames(self, cfg):
-        key = (self.track % len(TRACKS), tuple(sorted(cfg.items())))
+    def frames(self, cfg, silent=False):
+        key = (None if silent else self.track % len(TRACKS), tuple(sorted(cfg.items())))
         if key not in self.cache:
-            hz = TRACKS[key[0]][3]
+            hz = 0 if silent else TRACKS[key[0]][3]
             self.cache[key] = self.encode_aac(cfg, hz) if cfg.get("codec") == "aac" else self.encode(cfg, hz)
         return self.cache[key]
+
+    def what(self, hz):
+        return f"track {self.track % len(TRACKS) + 1}" if hz else "silence"
 
     def encode_aac(self, cfg, hz):
         t0 = time.monotonic()
         rate, nch = cfg["rate"], cfg["nch"]
-        if self.music_path:
+        if not hz:
+            src = ["-f", "lavfi", "-i", f"aevalsrc=0|0:s={rate}:d=1"]
+        elif self.music_path:
             src = ["-i", self.music_path]
         else:
             wave = f"0.3*sin(2*PI*{hz}*t)"
-            src = ["-f", "lavfi", "-i", f"aevalsrc={wave}|{wave}:s={rate}:d={TRACK_MS / 1000}"]
+            src = ["-f", "lavfi", "-i", f"aevalsrc={wave}|{wave}:s={rate}:d={self.track_ms / 1000}"]
         mode = ["-q:a", "2"] if cfg["vbr"] else ["-b:a", str(cfg["bitrate"])]
         r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", *src, "-ac", str(nch), "-ar", str(rate),
                             "-c:a", "aac", *mode, "-f", "latm", "-"], capture_output=True, check=True)
         out = loas_split(r.stdout)
         log(f"a2dp: encoded {len(out)} AAC frames ({sum(map(len, out)) // max(1, len(out))} bytes average) for "
-            f"track {self.track % len(TRACKS) + 1} in {time.monotonic() - t0:.1f}s")
+            f"{self.what(hz)} in {time.monotonic() - t0:.1f}s")
         return out
 
     def encode(self, cfg, hz):
@@ -775,7 +781,10 @@ class Player:
         enc = SbcEncoder(cfg)
         spf = cfg["blocks"] * cfg["subbands"]
         rate, nch = cfg["rate"], cfg["nch"]
-        if self.music:
+        if not hz:
+            n = (rate + spf - 1) // spf
+            src = [0] * (2 * n * spf)
+        elif self.music:
             src = self.music
             n = len(src) // 2 // spf
         else:
@@ -789,7 +798,7 @@ class Player:
             if nch == 1:
                 blk = [(blk[2 * i] + blk[2 * i + 1]) // 2 for i in range(spf)]
             out.append(enc.frame(blk))
-        log(f"a2dp: encoded {n} SBC frames ({len(out[0])} bytes) for track {self.track % len(TRACKS) + 1} "
+        log(f"a2dp: encoded {n} SBC frames ({len(out[0])} bytes) for {self.what(hz)} "
             f"in {time.monotonic() - t0:.1f}s")
         return out
 
@@ -1034,14 +1043,15 @@ class A2dp:
             self.suspend_at = None
             self.command(0x09, bytes([self.int_seid << 2]))
             return
-        if self.player.status != 1:
+        silent = self.player.status != 1
+        if silent and self.suspend_at is None:
             self.t0 = guest_now()
             self.sent = 0
             return
         ch = self.lk.chans.get(self.media)
         if not ch:
             return
-        frames = self.player.frames(self.cfg)
+        frames = self.player.frames(self.cfg, silent)
         if frames is not self.frames:
             self.frames, self.idx = frames, 0
         rate = self.cfg["rate"]
@@ -1176,7 +1186,7 @@ class Avrcp:
             log(f"avrcp: car reads track info {ids}: {meta[1]!r} / {meta[2]!r}")
             return self.vendor(label, AVC_STABLE, pdu, bytes([cnt]) + out)
         if pdu == 0x30:
-            return self.vendor(label, AVC_STABLE, pdu, struct.pack(">IIB", TRACK_MS, pl.position(), pl.status))
+            return self.vendor(label, AVC_STABLE, pdu, struct.pack(">IIB", pl.track_ms, pl.position(), pl.status))
         if pdu == 0x31:
             ev = p[0]
             val = self.event_value(ev)
@@ -1197,7 +1207,7 @@ class Avrcp:
         if ev == 1:
             return bytes([pl.status])
         if ev == 2:
-            return struct.pack(">Q", pl.track)
+            return struct.pack(">Q", 0)
         if ev in (3, 4):
             return b""
         if ev == 5:
@@ -1281,6 +1291,25 @@ class Phone:
                 self.link.a2dp.sent = 0
         log(f"player: track {self.player.track + 1} {self.player.meta()[1]!r} "
             f"{['stopped', 'playing', 'paused'][self.player.status]}")
+
+    def check_end(self):
+        pl = self.player
+        if pl.status != 1 or pl.position() < pl.track_ms:
+            return
+        a2dp = self.link.a2dp if self.link else None
+        if self.link:
+            self.link.avrcp.notify(3)
+        if pl.track + 1 < len(TRACKS):
+            log(f"player: track {pl.track + 1} ended")
+            keep = (a2dp.t0, a2dp.sent) if a2dp else None
+            pl.set(track=pl.track + 1)
+            if keep:
+                a2dp.t0, a2dp.sent = keep
+        else:
+            log("player: the last track ended, the phone stops")
+            pl.set(status=0)
+            if a2dp:
+                a2dp.pause()
 
     def key(self, op):
         pl = self.player
@@ -1624,6 +1653,7 @@ class Controller:
         self.ticking = False
 
     def a2dp_tick(self):
+        self.phone.check_end()
         lk = self.phone.link
         if lk and lk.a2dp.state == "streaming":
             lk.a2dp.pump()
@@ -2423,6 +2453,7 @@ class Module:
         self.pcm = Pcm(args, self.ctl) if args.pcm else None
         GUEST["pcm"] = self.pcm
         GUEST["speed"] = args.speed
+        self.phone.player.track_ms = args.track_ms
         if args.music:
             self.phone.player.music = read_music(args.music)
             self.phone.player.music_path = args.music
@@ -2626,6 +2657,8 @@ def main():
     ap.add_argument("--tone", type=float, default=1000.0, help="sine the phone sends without --voice")
     ap.add_argument("--music", help="16-bit stereo WAV at the stream's rate the phone plays over A2DP "
                     "(default: a sine per track, 440/660/880/1320 Hz)")
+    ap.add_argument("--track-ms", type=int, default=TRACK_MS, help="length of each track; the phone plays the next "
+                    "one at the end and stops after the last")
     ap.add_argument("--speed", type=float, default=1.0,
                     help="guest seconds per host second for A2DP pacing without --pcm")
     ap.add_argument("-e", "--script", action="append", help="command to run, in order ('wait S' pauses)")
