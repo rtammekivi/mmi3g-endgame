@@ -293,17 +293,31 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
     context (2-17) and +8/+0xc a block in DSP memory and its size (codec config, or the clock's 64-bit 90 kHz time
     at +0). io-media's configure compares that size with its own config struct (0x2c for PCM: +8 the rate, +0xc
-    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate) and fails on a mismatch (`Struct size mismatch in configure
+    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate; 0x2c for WMA, below) and fails on a mismatch (`Struct size mismatch in configure
     call, DSP side = 0x100, Host side = 0x2c`, then "Unspecified error."). devg-NVTS maps a handle's DSP memory under the key 0x40 + handle,
     so a codec context of 1 collides with the mixer's handle 1 and its map fails (0x203, then io-media writes
     through NULL); contexts start at 2.
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
-    host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
+    host wrote the block), 9 end of stream (+8 the data bytes the host wrote since the codec start or the last abort, i.e. the
+    track's audio size after a plain play; answered with +8 = 0 once those bytes are decoded and played; the end
+    record (tag 9) usually follows in the ring, the model takes either as the end), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
   - io-media starts a track with codec start, clock attach, speed 4, clock start, speed 0, then about 0.5 s later
     clock stop (0xb07), 0x840b, codec abort (0x407) and speed 4 again, and never starts the clock or the codec a
     second time; next, previous and a seek send the same stop, abort and 0x840b, pause sets speed 0 and resume
     speed 4. So a codec plays at its clock's speed whether the clock is started or not, and abort only flushes.
+    The HMI's Control wheel (Control soft key) has rewind, pause, forward, previous, next, MIX, INFO and RPT; the
+    hard `next` and `prev` keys only change tracks, held or not. Holding Forward sends clock stop, codec abort,
+    speed 0x40 (16x) and 0x840b and streams the file from the current position at that speed (the model plays it
+    as fast; the sink keeps up only with part of it, so a 40 s scan is about 3 s of audio); past the end it sends
+    end of stream (+8 the bytes since the abort) and goes on with the next track. Rewind sends speed -0x40
+    (0xffffffc0, signed) and then unloads and reloads the codec and plays on from the earlier position (in a
+    60 s test track 10 s in, 5 s of Rewind went back to the start, the tone stepping back from 1100 to 1000 Hz).
+    Once, rewinding from 10 s into a track, io-media sent end of stream (+8 0x1d64) instead and the HMI stayed at
+    0:00 "Rewind" because the model then waited for an end record that never came; four later rewinds took the
+    reload path, so it is not reproduced with the byte count rule. Repeat (Off, Folder, Track) and MIX (shuffle)
+    are host-side: with Track the same file is loaded again after its end of stream, with MIX `next` played a
+    four-track folder as 1, 3, 2, 4, 1, 3, and the DSP sees nothing but the usual unload, load and start.
     0x840b (codec) and 0x8817 (mixer, +4 1, +8 1) carry 0x8000 and no reply flag, on their own client handles;
     the model ignores them and io-media does not wait for them.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
@@ -320,6 +334,21 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
     LATM framing) and is decoded per record by `mmi3g_aac.c` (long and short windows, M/S, intensity, PNS, TNS,
     pulse; Huffman and scalefactor-band tables from FFmpeg's `aactab.c`, LGPL-2.1+), within 1 LSB of FFmpeg.
+  - `.m4a` files take the same path: io-media's own MP4 demuxer (`CDemuxMp4`) sends one raw AU per data record,
+    each after a timestamp record whose pts is always 0 (the byte count still grows), and configures the AAC codec
+    with the rate at +8. `.aac` (ADTS) files are listed by the HMI but never reach the DSP: io-media logs
+    "FileAudio: Failed to configure demux!" and the player skips to the next track (it has demuxers for `.mp3`,
+    `.m4a`/`.mp4` and `.wma`/`.asf` only).
+  - WMA (0x900): io-media's ASF demuxer (`CDemuxAsf`) sends one ASF payload per data record (one or more
+    superframes of the stream's block_align bytes) after a 90 kHz timestamp record. The configure block (0x2c, as
+    for AAC; the 0x100 default fails the size check) holds +4 the bit rate, +8 the sample rate, +0xc channels (low
+    16 bits) and bits per sample (high 16), +0x18 block_align, +0x1c the encoder flags from the ASF extradata
+    (exp VLC, bit reservoir, variable block length) and +0x24 the format tag (0x160 WMA1, 0x161 WMA2).
+    `mmi3g_wma.c` decodes WMA1 and WMA2 (FFmpeg's `wmadec.c`/`wma.c` ported, tables from `wmadata.h`, LGPL-2.1+),
+    drops the first two frames as FFmpeg does and flushes the last one on the end record: within 1 LSB of FFmpeg for
+    WMA2 (FFmpeg-encoded 128 kbit/s, and Windows Media files at 64 kbit/s stereo and 32 kbit/s mono with bit
+    reservoir, variable blocks and noise coding), within 2 LSB for WMA1 (16 kHz mono, LSP exponents). WMA Pro,
+    Lossless and Voice are not handled.
   - io-media's trace (`%.8s (( %d ))` lines: play steps, speed changes, `OnPtm` positions) is on when the
     `graph-options` `verbose` in its config is above 0 (`/etc/iom.cfg` has 0); it sets the int at
     `*(u32 *)0x8380734 + 0x38`. A copy with `verbose = 5` on the CD and io-media restarted from the shell before
@@ -1327,10 +1356,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   source to 30 in 130 ms instead (Testing the card locally); phone audio needs a call (BTDL); a system announcement
   (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
   byte is not applied.
-- Media: MP3 tracks from the CD, the SD card and the USB stick play to the end into `amp-sink6-NNN.wav`, the HMI
-  time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
-  seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
-  and whether the real DSP answers 0x840b or 0x8817 at all.
+- Media: MP3, M4A (AAC-LC) and WMA tracks from the CD, the SD card and the USB stick play to the end into
+  `amp-sink6-NNN.wav`, the HMI time runs, next and previous, pause and resume (the volume knob's push), fast
+  forward and rewind, repeat and shuffle, and source changes work. `.aac` (ADTS) files are not playable in the
+  firmware itself (no demuxer in io-media). Open: whether the real DSP answers 0x840b or 0x8817 (io-media sends
+  both without the reply flag and never waits, so a reply would go unread; nothing on the host side tells), the
+  one end of stream during a rewind above, and what the real DSP plays during a 16x scan.
 - DV-04 eject: how long the real drive takes to eject, retract and load is open (the model's 2 s, 10 s and 3 s
   are guesses).
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,

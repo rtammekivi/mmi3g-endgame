@@ -8,6 +8,7 @@
 #include "hw/sh4/mmi3g_dm642.h"
 #include "hw/sh4/mmi3g_sbc.h"
 #include "hw/sh4/mmi3g_aac.h"
+#include "hw/sh4/mmi3g_wma.h"
 
 #define NR_SLOTS 18
 #define FIRST_CTX 2
@@ -30,6 +31,7 @@
 #define CMD_SUB 0x00ff
 #define GROUP_PCM 0x0100
 #define GROUP_MP3 0x0400
+#define GROUP_WMA 0x0900
 #define GROUP_CLOCK 0x0b00
 #define GROUP_AAC 0x1300
 #define AAC_BUF 8192
@@ -39,6 +41,13 @@
 #define GROUP_SBC2 0x1600
 #define SBC_BUF 1024
 #define GROUP_NVTS 0x3000
+#define WMA_CFG_BITRATE 4
+#define WMA_CFG_RATE 8
+#define WMA_CFG_CHANNELS 0xc
+#define WMA_CFG_BLOCK_ALIGN 0x18
+#define WMA_CFG_FLAGS 0x1c
+#define WMA_CFG_TAG 0x24
+#define WMA_TAG_V1 0x160
 #define RD_AT 0xf00u
 #define WR_AT 0xf04u
 
@@ -92,6 +101,7 @@ typedef struct {
     bool started, draining;
     int clock_of;
     bool end_pending, end_seen;
+    uint32_t data_bytes, end_bytes;
     uint8_t end_msg[DM642_MSG_SIZE];
 
     uint8_t hdr[8];
@@ -110,6 +120,8 @@ typedef struct {
     uint8_t aac_buf[AAC_BUF];
     unsigned aac_n;
     uint64_t aac_frames;
+    MMI3GWma *wma;
+    uint32_t wma_rate;
     uint64_t decoded_ns, played_ns;
     Mark marks[NR_MARKS];
     unsigned nmarks;
@@ -118,7 +130,7 @@ typedef struct {
     uint64_t pts_at;
 
     bool running;
-    uint32_t speed4;
+    int32_t speed4;
     int64_t time;
     int64_t last_ns;
 } Slot;
@@ -271,9 +283,45 @@ static void aac_done(Slot *c)
     c->decoded_ns += muldiv64(frames, NANOSECONDS_PER_SECOND, rate);
 }
 
+static void wma_feed(Slot *c, const uint8_t *p, uint32_t n)
+{
+    int frames;
+
+    if (!c->wma || !c->wma_rate) {
+        return;
+    }
+    frames = mmi3g_wma_decode(c->wma, p, n, pcm_sink, pcm_sink_opaque);
+    c->decoded_ns += muldiv64(frames, NANOSECONDS_PER_SECOND, c->wma_rate);
+}
+
+static void wma_configure(Slot *c, const uint8_t *cfg)
+{
+    uint32_t tag = ldl_le_p(cfg + WMA_CFG_TAG);
+    int rate = ldl_le_p(cfg + WMA_CFG_RATE);
+    int err;
+
+    if (!c->wma) {
+        c->wma = mmi3g_wma_new();
+    }
+    err = mmi3g_wma_init(c->wma, tag == WMA_TAG_V1 ? 1 : 2, rate,
+                         lduw_le_p(cfg + WMA_CFG_CHANNELS),
+                         ldl_le_p(cfg + WMA_CFG_BITRATE),
+                         ldl_le_p(cfg + WMA_CFG_BLOCK_ALIGN),
+                         ldl_le_p(cfg + WMA_CFG_FLAGS));
+    c->wma_rate = err ? 0 : rate;
+    qemu_log_mask(LOG_UNIMP, "dm642: wma tag %x %d Hz %u ch %u bit/s block %u"
+                  " flags %x%s\n", tag, rate, lduw_le_p(cfg + WMA_CFG_CHANNELS),
+                  ldl_le_p(cfg + WMA_CFG_BITRATE),
+                  ldl_le_p(cfg + WMA_CFG_BLOCK_ALIGN),
+                  ldl_le_p(cfg + WMA_CFG_FLAGS), err ? " unsupported" : "");
+}
+
 static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
 {
     switch (c->type) {
+    case GROUP_WMA:
+        wma_feed(c, p, n);
+        break;
     case GROUP_AAC:
         aac_feed(c, p, n);
         break;
@@ -298,6 +346,22 @@ static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
     }
 }
 
+static void stream_end(Slot *c)
+{
+    if (c->end_seen) {
+        return;
+    }
+    if (c->mp3) {
+        c->decoded_ns += mmi3g_mp3_flush(c->mp3, pcm_sink, pcm_sink_opaque);
+    }
+    if (c->wma && c->wma_rate) {
+        c->decoded_ns += muldiv64(mmi3g_wma_flush(c->wma, pcm_sink,
+                                                  pcm_sink_opaque),
+                                  NANOSECONDS_PER_SECOND, c->wma_rate);
+    }
+    c->end_seen = true;
+}
+
 static void meta_done(Slot *c)
 {
     if (c->tag == TAG_TIME && c->meta_n >= 4) {
@@ -309,10 +373,7 @@ static void meta_done(Slot *c)
             .at_ns = c->decoded_ns, .pts = (int32_t)ldl_le_p(c->meta),
         };
     } else if (c->tag == TAG_END) {
-        if (c->mp3) {
-            c->decoded_ns += mmi3g_mp3_flush(c->mp3, pcm_sink, pcm_sink_opaque);
-        }
-        c->end_seen = true;
+        stream_end(c);
     }
 }
 
@@ -337,6 +398,7 @@ static void stream_feed(Slot *c, const uint8_t *p, uint32_t n)
         uint32_t k = MIN(n, c->left);
 
         if (c->tag == TAG_DATA) {
+            c->data_bytes += k;
             data_feed(c, p, k);
         } else {
             uint32_t room = sizeof(c->meta) - c->meta_n;
@@ -375,10 +437,14 @@ static void stream_reset(Slot *c)
     if (c->aac) {
         mmi3g_aac_reset(c->aac);
     }
+    if (c->wma) {
+        mmi3g_wma_reset(c->wma);
+    }
     c->decoded_ns = 0;
     c->played_ns = 0;
     c->nmarks = 0;
     c->end_seen = false;
+    c->data_bytes = 0;
 }
 
 static bool ring_consume(DM642Media *m, Slot *c)
@@ -448,14 +514,14 @@ static Slot *clock_codec(DM642Media *m, Slot *k)
 static void codec_run(DM642Media *m, Slot *c, int64_t dt)
 {
     Slot *k = c->clock_of > 0 ? &m->slot[c->clock_of] : NULL;
-    uint32_t speed4 = k ? k->speed4 : 4;
+    int32_t speed4 = k ? k->speed4 : 4;
     uint64_t play;
     uint64_t sec = c->played_ns / NANOSECONDS_PER_SECOND;
 
     if (sec != c->ring.logged_s) {
         c->ring.logged_s = sec;
         qemu_log_mask(LOG_UNIMP, "dm642: codec %d rd %x wr %x decoded %" PRIu64
-                      " ms played %" PRIu64 " ms speed %u\n",
+                      " ms played %" PRIu64 " ms speed %d\n",
                       (int)(c - m->slot), dsp_ld(m, c->ring.rd_at),
                       dsp_ld(m, c->ring.wr_at), c->decoded_ns / SCALE_MS,
                       c->played_ns / SCALE_MS, speed4);
@@ -468,11 +534,14 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
     } else if (!c->started) {
         return;
     }
-    play = muldiv64(dt, speed4, 4);
+    play = muldiv64(dt, ABS(speed4), 4);
     play = MIN(play, c->decoded_ns - c->played_ns);
     c->played_ns += play;
     while (c->decoded_ns - c->played_ns < DECODE_AHEAD_NS &&
            ring_consume(m, c)) {
+    }
+    if (c->end_pending && c->data_bytes >= c->end_bytes && !c->left) {
+        stream_end(c);
     }
     if (c->end_pending && c->decoded_ns == c->played_ns &&
         (c->end_seen || !c->ring.valid)) {
@@ -574,6 +643,7 @@ static uint32_t cfg_size(Slot *c)
     case GROUP_PCM:
         return PCM_CFG_SIZE;
     case GROUP_AAC:
+    case GROUP_WMA:
         return AAC_CFG_SIZE;
     }
     return CFG_SIZE;
@@ -644,6 +714,8 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
         c->sbc = NULL;
         mmi3g_aac_free(c->aac);
         c->aac = NULL;
+        mmi3g_wma_free(c->wma);
+        c->wma = NULL;
         break;
     case SUB_INIT:
         stl_le_p(msg + DM642_MSG_A, RING_SIZE);
@@ -683,9 +755,13 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
             }
             mmi3g_aac_set_rate(c->aac, ldl_le_p(cfg + AAC_CFG_RATE));
         }
+        if (cfg && c->type == GROUP_WMA) {
+            wma_configure(c, cfg);
+        }
         break;
     case SUB_END:
         c->end_pending = true;
+        c->end_bytes = ldl_le_p(msg + DM642_MSG_A);
         memcpy(c->end_msg, msg, DM642_MSG_SIZE);
         media_kick(m);
         return DM642_DEFER;
@@ -777,6 +853,7 @@ void dm642_media_reset(DM642Media *m)
     for (int i = 0; i < NR_SLOTS; i++) {
         g_free(m->slot[i].sbc);
         mmi3g_aac_free(m->slot[i].aac);
+        mmi3g_wma_free(m->slot[i].wma);
         g_free(m->slot[i].mp3);
     }
     memset(m->slot, 0, sizeof(m->slot));
