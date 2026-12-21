@@ -633,7 +633,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     ringtones and system tones, navi the navigation prompts (prompter 2). The amplifier's audio side
     is `mmi3g_amp.c`: each sink buffers what its channels carry (up to 4 s, 50 ms prebuffer) and a 10 ms
     virtual-clock tick takes 441 frames from every connected sink, applies its volume, fade, balance, fader and the
-    tone filters, and sums them. Each Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (that sink's share, until
+    tone filters, and sums them; a sink with no data whose filters hold only zeros adds silence without running
+    them. Each Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (that sink's share, until
     its DisConnect), and the first one `amp-out-NNN.wav`, the mixed speaker output, written without gaps (silence
     while nothing plays) until the next reset; all are 44.1 kHz stereo 16-bit and time-aligned, as the tick pads
     an empty sink with silence. `-audiodev <driver>,id=amp` (any QEMU audio backend, e.g. `pa`, `pipewire`, `wav`)
