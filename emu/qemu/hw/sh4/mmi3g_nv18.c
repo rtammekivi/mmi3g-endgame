@@ -103,6 +103,7 @@ struct MMI3GNV18 {
     Channel ch[NR_CHANNELS];
     uint32_t pgraph_intr, crtc_intr[2];
     QEMUTimer *vblank;
+    int64_t vblank_frame;
     NV18Gr *gr;
     NV18Disp *disp;
     NV18Video *video;
@@ -137,15 +138,36 @@ static void nv18_update_irq(MMI3GNV18 *s)
                 (ldl_le_p(s->store + PMC_INTR_EN_0) & 1));
 }
 
+static void vblank_sync(MMI3GNV18 *s)
+{
+    int64_t frame = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) / FRAME_NS;
+
+    if (frame > s->vblank_frame) {
+        s->crtc_intr[0] |= 1;
+        s->crtc_intr[1] |= 1;
+        s->vblank_frame = frame;
+    }
+}
+
+static void vblank_arm(MMI3GNV18 *s)
+{
+    bool on = (ldl_le_p(s->store + PCRTC_INTR_EN(0)) |
+               ldl_le_p(s->store + PCRTC_INTR_EN(1))) & 1;
+
+    if (on) {
+        timer_mod(s->vblank, (s->vblank_frame + 1) * FRAME_NS);
+    } else {
+        timer_del(s->vblank);
+    }
+}
+
 static void nv18_vblank(void *opaque)
 {
     MMI3GNV18 *s = opaque;
-    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
 
-    s->crtc_intr[0] |= 1;
-    s->crtc_intr[1] |= 1;
+    vblank_sync(s);
     nv18_update_irq(s);
-    timer_mod(s->vblank, now - now % FRAME_NS + FRAME_NS);
+    vblank_arm(s);
 }
 
 static unsigned raster_line(void)
@@ -489,6 +511,10 @@ static uint64_t nv18_read(void *opaque, hwaddr addr, unsigned size)
     if (addr >= USER_BASE && addr < USER_END && (addr & 0xffff) == USER_REF) {
         return s->ch[(addr - USER_BASE) >> 16].ref;
     }
+    if (addr == PMC_INTR_0 || addr == PCRTC_INTR(0) ||
+        addr == PCRTC_INTR(1)) {
+        vblank_sync(s);
+    }
     switch (addr) {
     case PFB_CSTATUS:
         return FB_SIZE;
@@ -558,6 +584,10 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
         nv18_update_irq(s);
         return;
     }
+    if (addr == PCRTC_INTR(0) || addr == PCRTC_INTR(1) ||
+        addr == PCRTC_INTR_EN(0) || addr == PCRTC_INTR_EN(1)) {
+        vblank_sync(s);
+    }
     if (addr == PCRTC_INTR(0) || addr == PCRTC_INTR(1)) {
         s->crtc_intr[addr == PCRTC_INTR(1)] &= ~val;
         nv18_update_irq(s);
@@ -567,6 +597,9 @@ static void nv18_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
     if (addr == PMC_INTR_EN_0 || addr == PGRAPH_INTR_EN ||
         addr == PCRTC_INTR_EN(0) || addr == PCRTC_INTR_EN(1)) {
         nv18_update_irq(s);
+    }
+    if (addr == PCRTC_INTR_EN(0) || addr == PCRTC_INTR_EN(1)) {
+        vblank_arm(s);
     }
     if (addr >= USER_BASE && addr < USER_END &&
         (addr & 0xffff) == USER_DMA_PUT) {
@@ -616,7 +649,6 @@ static void nv18_realize(PCIDevice *d, Error **errp)
     s->video = nv18_video_new(s, DEVICE(i2c_slave_create_simple(
         mmi3g_nv18_i2c_bus(s->i2c, 2), TYPE_ADV7180, 0x20)));
     s->vblank = timer_new_ns(QEMU_CLOCK_VIRTUAL, nv18_vblank, s);
-    timer_mod(s->vblank, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + FRAME_NS);
     memory_region_init_io(&s->regs, OBJECT(s), &nv18_ops, s, "nv18-regs",
                           REGS_SIZE);
     memory_region_init_ram(&s->vram, OBJECT(s), "nv18-vram", VRAM_SIZE,

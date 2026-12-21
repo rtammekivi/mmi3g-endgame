@@ -522,7 +522,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   unattended boot without icount shows the radio screen with "Please wait..." at 90 s and Radio FM (Memory,
   Waveband, Tuning, Sound, 88.3 MHz) by 120 s.
 - NV18 interrupts: PGRAPH and both PCRTC heads through PMC_INTR_0, a 60 Hz vblank, the raster position and VGA
-  status. QEMU's SH4A `fldi0`/`fldi1` no longer fault with FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
+  status. The vblank bit is set at every multiple of 1/60 s of the virtual clock; its timer runs only while a
+  PCRTC_INTR_EN has bit 0 (from 9.3 s of guest time on), and reads of PCRTC_INTR and PMC_INTR_0 or writes to
+  them and the enables catch the bit up from the clock first. QEMU's SH4A `fldi0`/`fldi1` no longer fault with
+  FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
 - NV18 I2C: NVRM bit-bangs its three DDC ports through VGA CRTC registers (either head), sense/drive pairs
   0x36/0x37 (port 0), 0x3e/0x3f (port 1) and 0x50/0x51 (port 2), as nouveau's nv04 i2c: drive bit 5 SCL, bit 4
   SDA, bit 0 enable; sense bit 2 SCL, bit 3 SDA. They run QEMU's bitbang_i2c. Port 2 carries the ADV7180 video
