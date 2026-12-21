@@ -82,13 +82,9 @@ Keep the ignition on for the whole update, with a battery charger connected if y
 5. Select Start download. The unit restarts into the update.
 6. If it shows "Unable to read Metainfo, Errorcode 0", press Retry.
 7. Wait while the unit flashes and restarts by itself. Do not switch it off or remove the card.
-8. The summary shows every device updated, then the unit restarts into the MMI by itself.
-9. Remove the SD card.
-
-If a device failed, the summary stays on screen:
-
-1. Press Continue.
-2. On "Start Diagnosis Tester: Main Unit/ Version Update", press Abort documentation.
+8. The summary shows every device updated. If it stays on screen, press Continue.
+9. On "Start Diagnosis Tester: Main Unit/ Version Update", press Abort documentation. The unit restarts into the MMI.
+10. Remove the SD card.
 
 ## Updating to a newer release
 
