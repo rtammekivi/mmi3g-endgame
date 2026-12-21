@@ -87,6 +87,8 @@ void mmi3g_ioc_swdl_rx(MMI3GIOCSwdl *s, uint8_t ch, const uint8_t *p,
 void mmi3g_ioc_swdl_onoff(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n,
                           uint8_t *st);
 bool mmi3g_ioc_swdl_presctrl(MMI3GIOCSwdl *s, const uint8_t *p, uint8_t *r);
+bool mmi3g_ioc_swdl_fblock(MMI3GIOCSwdl *s, uint16_t fkt, uint8_t op,
+                           uint8_t *r, unsigned *n);
 void mmi3g_ioc_swdl_control(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n);
 
 typedef struct MMI3GPciDma MMI3GPciDma;

@@ -141,7 +141,32 @@ ifs-root byte for byte.
 From the card to a newer card the whole update runs without a key after Start: the card's update boot reads the
 metainfo without the Retry popup (at the point where stock shows it), flashes, and finishes as above
 (2001 to 2002 tested). In this direction a "Device not yet ready: BTHS0(0)" popup comes first in the Update
-menu; `push` (Abort waiting for device) leads to the server list. The SWDL reads a module's installed version
+menu; `push` (Abort waiting for device) leads to the server list. It is not the Bluetooth model: the stock flash
+goes straight to the server list with and without `btphone.py` on serfpga1 (menu at 120 s), and so do a card
+flash fresh from `mkflash.py` and a stock flash after a stock update ended with Continue and Abort documentation.
+Only the card's flash after the stock-to-card update shows it, at 120 s and at 900 s alike, and with `btphone.py`
+attached it lists BTHS1(0) and BTHS0(0). The lame clients are MMI3GApplication's `CSWDLBthsClient`s
+(`unregisterBths` "lame the client"), which register only once the Bluetooth handsfree side is paired and its
+module info (PSSBSSProcess `_SWDL_GetVersion`) is in. That update leaves `/HBpersistence/SWDL/info`,
+`Log/service/1` and `update.txt.Abort.old`, none naming BTHS. Which card change makes the difference is open.
+
+The card's own update boot with no SD card in either slot runs its 15 automatic retries and then shows the stock
+"Unable to read Metainfo, Errorcode 0" popup, 10 to 13 minutes of wall time (about 5 to 7 guest minutes) after its
+startup: each failed read takes some 20 to 25 guest seconds before the error, not the 2 s between retries. Stock
+under the same conditions shows the popup at once, and after Retry "Reading Metainfo..." takes as long before the
+popup comes back.
+
+The IOC path, with disc 1 of the K0257_6 update (`B8 firmware package to 0257_6.rar`, `0257_6 - 5th/1`, MuIOC
+application 1546, bootloader 789; the car's copies of the discs lack `MuIOC`) on an SD image and `app=1290` on the
+`ioc` chardev so Standard selects MuIOC: the first update boot reads the metainfo without the Retry popup and, as
+MuIOC has `NeedMuIocBoloMode`, sends reset reason 4; the model starts its bootloader and the next boot logs
+IOCBoloMode 1 in state 45. That boot never opens ch 7 (the SH4's ch 0 frames keep `07 00`), stages nothing in
+`/HBpersistence/SWDL/IOC`, and after about 4 minutes shows "Device not reconnected: MuIOC" (Retry, Continue
+download, Interrupt complete download). Continue download reboots into the same popup; Interrupt complete download
+gives a summary with MuIOC and MuINIC NOK, and Continue and Abort documentation lead to a normal boot that still
+reports IOCBoloMode 1, as the model leaves its bootloader only on a KWP ECUReset. What the IOC client
+(`CSWDLIocClient`, the jobs `CHBJobIOCErase`/`Program`/`Verify` on `/dev/ipc/ch7`) waits for in the bootloader boot
+is open. The SWDL reads a module's installed version
 from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw` writes from
 `version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
 ("2001 -> 2001"), and the card keeps that summary on screen.
@@ -841,9 +866,12 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"); 0xD11 the AMI cable code
     (u16: a 1-byte status is ignored and the registration repeated 6 times). The SH4 registers for 0xD0A-0xD0C
     and, about 86 s into a boot, 0xD11 with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
-    are answered. `mmi3g_ioc_vehicle.c` answers these Gets with the car's IOC versions (application 15.90,
-    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A and 0xD11 notifications with their status and echoes
-    Sets.
+    are answered. `mmi3g_ioc_vehicle.c` answers these Gets (INIC 1.10.07 / 2.01.11), the 0xD0A and 0xD11
+    notifications with their status and echoes Sets; `mmi3g_ioc_swdl.c` answers 0xD02 and 0xD03 from its
+    versions. The SWDL's installed IOC version is `major << 8 | minor` of these (0x862847e for the application,
+    the minor byte sign-extended, so a minor of 0x80 or more reads as 0xffffffxx), compared with metainfo's decimal
+    `Version`: K0257_6's application 1590 and bootloader 789 are `06 36` and `03 00 15` on the bus. With the
+    earlier 15.90 and 7.89 the update menu showed MuIOC as 3930 and 1881.
   - 5: vehicle sensors, read by ndr (`CProcessCh5_hfs`), one record per read: `[tag][sub][len16 LE][data][ms16
     LE]`. Tag 0 is a list: sub is the item count, len the bytes of all items, each framed the same way. Tags: 1
     gyro (u32 sum of 10-bit samples, u16 count, zero 512), 2 wheel ticks (sub = wheel bits, u16 per wheel), 3
@@ -872,9 +900,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff reset reason 4 restarts the IOC
     in its bootloader (OnOff byte 0xc = 6), which speaks KWP2000 on ch 7 (session, read id, download, transfer,
     exit, CRC routine, reset); presctrl domain 3 answers ids 0x10 and 0x11 (application and bootloader version)
-    and 0x12 (hardware index, MU variant). Frames `[0xf6][len][text]` on the `ioc` chardev set the model's
-    state: `app=N` and `bolo=N` (versions) and `swdl` (an SWDL request already pending, to boot a flash saved
-    in the middle of an update). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
+    and 0x12 (hardware index, MU variant), though no boot or update so far sent them on ch 9. Frames
+    `[0xf6][len][text]` on the `ioc` chardev set the model's state: `app=N` and `bolo=N` (versions, K0257_6's
+    1590 and 789 by default) and `swdl` (an SWDL request already pending, to boot a flash saved in the middle of
+    an update). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
   - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
     which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
     (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob

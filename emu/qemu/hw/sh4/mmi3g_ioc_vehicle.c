@@ -41,8 +41,6 @@ enum {
 enum {
     FKT_NOTIFICATION = 0x001,
     FKT_SW_INFO = 0xd01,
-    FKT_SW_APPL = 0xd02,
-    FKT_BOOTLOADER = 0xd03,
     FKT_DU_READ = 0xd04,
     FKT_HW_VERSION = 0xd05,
     FKT_MOST_VERSION = 0xd09,
@@ -63,15 +61,13 @@ enum {
 #define SW_NAME_LEN 10
 
 typedef struct {
-    uint8_t major, minor, day, month, year;
+    uint8_t day, month, year;
 } IOCVersion;
 
 static const char sw_name[] = "V850 1590";
-static const IOCVersion sw_appl = { 15, 90, 12, 3, 10 };
+static const IOCVersion sw_appl = { 12, 3, 10 };
 static const uint8_t hw_sample = 0xd1;
 static const uint16_t hw_variant = 9307;
-static const uint8_t bolo_major = 7;
-static const uint16_t bolo_minor = 89;
 static const uint8_t most_version[20] = {
     0x01, 0x10, 0x07, 0x02, 0x01, 0x11,
 };
@@ -245,19 +241,9 @@ static bool fblock_status(MMI3GIOCVehicle *v, uint16_t fkt, const uint8_t *p,
         *n = SW_NAME_LEN;
         put_version(r, n, &sw_appl);
         return true;
-    case FKT_SW_APPL:
-        r[(*n)++] = sw_appl.major;
-        r[(*n)++] = sw_appl.minor;
-        put_version(r, n, &sw_appl);
-        return true;
     case FKT_HW_VERSION:
         r[(*n)++] = hw_sample;
         stw_be_p(r + *n, hw_variant);
-        *n += 2;
-        return true;
-    case FKT_BOOTLOADER:
-        r[(*n)++] = bolo_major;
-        stw_be_p(r + *n, bolo_minor);
         *n += 2;
         return true;
     case FKT_MOST_VERSION:
