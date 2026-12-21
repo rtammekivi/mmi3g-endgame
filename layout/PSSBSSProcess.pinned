@@ -119,6 +119,8 @@
 #: patch FUN_081d5074
 08215370 src/PSSBSSProcess/btp_linkEvent.c
 #: patch FUN_08215370
+08214b3c src/PSSBSSProcess/btp_notify.c
+#: patch FUN_08214b3c
 #: word 083708c0 004e4f49
 #: word 08372988 004e4f49
 #: word 08374a7c 004e4f49

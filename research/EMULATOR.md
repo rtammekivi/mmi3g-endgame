@@ -48,8 +48,9 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 - Calls: `ring NUMBER`, then `sk-se` answers; `dial NUMBER` and `answer` for an outgoing one; `sk-sw` or
   `hangup` ends it.
 - A2DP: `btphone.py -c CTL a2dp` and `play`. With `ffmpeg` on its PATH btphone also has an AAC endpoint, which
-  the card's default `pss_aac.cfg` picks; `touch /HBpersistence/a2dp_sbc` on the console before pairing makes
-  PSS load `pss.cfg` (SBC only).
+  the card's default `pss_aac.cfg` picks; without it btphone is an SBC-only phone, which `pss_aac.cfg` serves
+  with SBC in both directions (the car's connect tries AAC first); `touch /HBpersistence/a2dp_sbc` on the console
+  before pairing makes PSS load `pss.cfg` (SBC only).
   Media > Source > Bluetooth device plays it: title, artist and album on the screen, the track's tone (440, 660,
   880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`, the same with SBC and AAC. Next and previous, the volume knob's push (mute)
   and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; `next`, `prev`, `pause` and

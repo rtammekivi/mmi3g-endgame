@@ -40,7 +40,7 @@ struct a2dp_dev *a2dp_findByAddr(const char *key, void *list)
                     if (!mismatch)
                         found = 1;
                 }
-            } while ((StarRec_LL_getNext(list, &dev) == 0) & !found);
+            } while (!found && StarRec_LL_getNext(list, &dev) == 0);
         }
     }
     if (found != 1)

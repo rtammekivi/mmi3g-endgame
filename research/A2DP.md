@@ -80,9 +80,33 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   the SBC one is forwarded and `history_event` leaves the count alone for it.
   Media open then carries codec type 2 and MediaRm reports AAC as it does for a link the phone opened. Trace:
   `a2dpcodec <codec> <step that failed, 0 none> <link error>`, `btplink <error> <status>`,
-  `connfail <seid> <reason> <type>`. Not
-  on the car yet; open there: a phone without AAC (whether SBC connects right after the failed AAC connect, or
-  needs a pause), the car and the phone connecting at the same moment.
+  `connfail <seid> <reason> <type>`.
+- A phone without AAC: the AAC connect sends DISCOVER and GET_CAPABILITIES, finds no AAC endpoint and fails, and
+  the SBC connect follows on the same AVDTP signalling channel in the same second (DISCOVER, GET_CAPABILITIES,
+  SET_CONFIGURATION, OPEN, START). `btp_notify` (`#: patch FUN_08214b3c`) keeps the signalling channel open when
+  a connect for an endpoint other than SBC (the local endpoint's codec byte, `sub.f1c`) fails before its codec
+  matched (`flags` 2, set by the connect and cleared on the match); a stream the car closes later (AVDTP CLOSE)
+  still closes the channel and, with HFP gone too, the ACL. The SBC connect then finds the phone's pool device still up and asks it for DISCOVER again (`btp_open`). Stock
+  closed the channel after every failed connect and the ACL with it (reason 0x16, HFP on the same link went
+  too), and the SBC connect a millisecond later met the link going down: `bt_lnkConnect` refuses a link in
+  teardown (`used` 4) with 19, which reaches MediaCtrl as `BSS_A2DP_REASON_UNKNOWN`. Every reconnect of the HMI
+  then repeated AAC, link drop, SBC refused.
+- A phone that opens A2DP itself is accepted by address (`a2dp_findByAddr`, the `BSS_A2DP_Accept` of state 5).
+  Its loop stepped once more after the match (`(getNext() == 0) & !found` evaluates `getNext` first), so the
+  record after the matching one came back: harmless while that one was the last (stock, one endpoint, or an AAC
+  phone on the AAC endpoint), but an SBC phone with `pss_aac.cfg` got the AAC record, whose endpoint was not
+  configured (`avdt_setConfigRsp` 17), `BSS_A2DP_REASON_NO_INCOMING_CONNECTION`. The phone's
+  SET_CONFIGURATION stayed unanswered and MediaCtrl went on to its own AAC connect on the same stream slot; the
+  phone's configuration released after that (its ABORT, or the stack's release) was delivered to that slot, so
+  `a2dp_ioCallback` closed the connect's stream and dropped its answer: `BSS_A2DP_Connect` got no RESP (none in
+  the 46 s watched) and the car sent nothing after GET_CAPABILITIES. The loop now stops at the match. In the
+  emulator an SBC-only btphone now streams SBC with `pss_aac.cfg` whether it or the car opens A2DP, and an AAC
+  btphone still gets AAC from the car's connect.
+- The car and an SBC phone connecting at the same moment, tried three times in the emulator by starting the
+  phone 1 to 4 s before the car's reconnect at start: twice the car's connect came first; once the phone opened the
+  link and its AVDTP signalling channel 2 s before the car's AAC connect, the car opened its own channel, AAC
+  failed, SBC followed on it and streamed, and the phone sent no DISCOVER (btphone leaves the stream to a car that
+  has started). Both sides' SET_CONFIGURATION crossing was not hit and is untested.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
 
 ## Source
@@ -496,9 +520,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   event before. The trace lines `spprf`, `sppev`, `hfpclose` and `hfpdisc` follow a disconnect through these: one
   the HMI hears of ends in `sppev 2`, `hfpclose` and `hfpdisc 0` (`spprf` before them when RFCOMM closed first).
 - Not run on the car: the car's own A2DP reconnect (history entry, reconnect list 1, AAC first). To watch for:
-  the car's connect and the phone's meeting at start, an SBC connect right after a failed AAC one, and a
+  the car's connect and the phone's meeting at start, an SBC phone's SBC connect on the channel the failed AAC
+  one left open (in the emulator it follows in the same second, `a2dpcodec 2 1 0` then `a2dpcodec 0 0 0`), and a
   trusted phone with media audio switched off (three `bt reconnect a2dp` lines with `present 1`, then no more
   and the reconnect indicator off; their `error` is the result a refusal gives, not known yet).
+- Read from the code, not seen since the accept was fixed: a phone's configuration that is released before it
+  was accepted still holds the stream slot `a2dp_connEvent` case 48 gave it (`ctx->slot`, never cleared), and
+  case 54 (or 10) notifies that slot even when another stream has it now.
 - Not traced: HFP interruption and resume, phone-side stop (the restart in `a2dp_status_thread` is a dead branch),
   disconnect while playing.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
