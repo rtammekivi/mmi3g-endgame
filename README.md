@@ -21,7 +21,7 @@ The Audi MMI 3G High (A4 B8, A5 B8, Q5 8R) was left behind while the 3G+ got the
 | Q5 8R | ❌ | ⏳ | ❌ |
 | Q7 4L | — | ⏳ | ❌ |
 
-✅ tested, ⏳ same firmware but untested, ❌ not supported, — no such firmware for that car.
+✅ tested, ⏳ untested, ❌ not supported, — no such firmware for that car.
 
 ## Added features
 
