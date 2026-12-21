@@ -38,6 +38,10 @@ public class AndroidAutoScreen extends ScreenWidget {
         super.disconnecting();
     }
 
+    static void ended() {
+        pictured = false;
+    }
+
     static void pictured(boolean bl) {
         pictured = bl;
         AndroidAutoScreen screen = shown;

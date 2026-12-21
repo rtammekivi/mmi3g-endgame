@@ -931,7 +931,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private void sessionEnd() {
         boolean bl = this.session;
         this.session = false;
-        AndroidAutoScreen.pictured(false);
+        AndroidAutoScreen.ended();
         this.browse = true;
         this.listWanted = false;
         this.pending = null;
