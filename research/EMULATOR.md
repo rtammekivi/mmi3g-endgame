@@ -867,6 +867,12 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   again once `/fs/cd0` opens. So the model answers 2/04/01 for 2 s after the eject, then 2/3E/00, and 2/04/02 for
   3 s while the disc goes back in (both durations guesses), then 6/28/00; media commands in those windows get
   the same 2/04 sense. A host load (START UNIT with LoEj) of a disc in the slot takes the same path.
+  mme.conf prunes a store of storage type 2 when it becomes unavailable (`<WhenUnavailable OnEject="true">`), and
+  the CD's `devb` store is type 2: the eject deletes its rows, and the reload inserts it as a new store
+  (`state_change_nonexistent_active`, same identifier, 3 s after the retract) and rescans it. The HMI shows "No
+  playable medium inserted" in between, then plays the disc's first track from 0:00, not the ejected track; with
+  the firmware's prune setting the car should do the same. Checked on an MP3 CD (flat, and nested folders with
+  two eject cycles, with and without an SD card): the track plays again about 1 s after the store comes back.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
@@ -1269,12 +1275,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
   seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
   and whether the real DSP answers 0x840b or 0x8817 at all.
-- DV-04 eject: with the mechanism states the MME drops the `/fs/cd0` media store at the eject (Media shows "No
-  playable medium inserted") and inserts it again after the reload (`ms_inserted` for the same identifier, at
-  the reload plus 4 s), then reads the directories only and no file. The HMI retries its old track session
-  (`_getsingleparams: No rows for get single params for fid 6`, six times) and stays on "Loading..." for at
-  least 45 s. Whether the MME should rescan the files or keep the rows, what the HMI waits for there, and how
-  long the real drive takes to eject, retract and load are open.
+- DV-04 eject: how long the real drive takes to eject, retract and load is open (the model's 2 s, 10 s and 3 s
+  are guesses).
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
 - Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty
