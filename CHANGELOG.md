@@ -6,6 +6,7 @@
   and RS models, Q5 or SQ5. A phone may ask to set the car up again after the update.
 - A "Navigation maps" checkbox in SETUP MMI keeps the stock navigation's map database from starting after the next
   restart. Android Auto's navigation and its cluster arrows keep working.
+- Wireless Android Auto through a third-party wireless adapter in the AMI socket.
 
 ## 2000
 

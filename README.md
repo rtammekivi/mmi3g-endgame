@@ -15,6 +15,8 @@ The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice 
 - **Android Auto (wired)**: now the MMI 3G mogs the 3G+. Plug an Android phone into the AMI socket (with an
   [AMI to USB-A cable](docs/images/ami-usb-cable.jpg)) and Android Auto just starts. Full 800x480 screen, driven
   with the MMI knob, joystick and keys.
+  - Wireless works through a third-party wireless Android Auto adapter in the AMI socket, since the MMI 3G has no
+    Wi-Fi.
   - Its audio is a source next to radio, SD and Bluetooth, with title, artist and progress on the screen and in
     the cluster. Uncompressed 48 kHz 16-bit stereo PCM.
   - Turn-by-turn from Google Maps or Waze lands in the cluster: arrow, distance to the turn and the street name.
