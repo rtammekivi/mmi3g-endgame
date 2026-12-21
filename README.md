@@ -4,9 +4,15 @@ The Audi MMI 3G High (A4 B8, A5, Q5) was left behind while the 3G+ got the nice 
 
 > [!WARNING]
 > Tested on one car so far: an Audi A5 Coupé (8T) with the MMI 3G High (head unit 8R0 906 961) on
-> HNav_EU_K0257_6_D1. Don't install it on anything else for now. The A4 B8 and Q5 run the same firmware but are
-> untested. The 3G High in the A6 C6, A8 D3 and Q7, the 3G+ and the 3G Basic run other firmware and are not
-> supported.
+> HNav_EU_K0257_6_D1. Don't install it on anything else for now.
+
+| MMI | Cars | Last firmware | Status |
+| --- | --- | --- | --- |
+| 3G High | A5 | HNav_EU_K0257_6_D1 | Tested |
+| 3G High | A4 B8, Q5 | HNav_EU_K0257_6_D1 | Same firmware, untested |
+| 3G High | A6 C6, A8 D3, Q7 | Other firmware | Not supported |
+| 3G Basic | A4 B8, A5, Q5 | BNav_EU_K0260_1_D1 | Not supported |
+| 3G+ | A4 B8, A5, Q5 | HN+_EU_AU3G_K0942, HN+R_EU_AU_K0942_4 | Not supported |
 
 ## Added features
 
