@@ -110,10 +110,10 @@ Results (card of 2026-12-19, radio playing, `amp-out` at 47, a -17.8 dBFS tone):
 | `aad` voice session (`voice:1`, `mic:4`) | `R 113`, `R 117`, speech on 117 | the source lowered as for guidance, the reply at -19 dBFS | `R 113`, `R 117`, the music paused (`player: pause`), the Assistant hears |
 | `aad` mic | 113 | | `aa-phone` gets 16 kHz with the input's peak (about 5950) |
 
-Android Auto media does not play yet: the phone's media start makes `aad` ask for the source, the HMI selects
-it, MME inserts `/dev/aad/player` (`androidauto`, storage type 30) and plays, but io-media's `a2dp_player`
-graph fails (`MME:_play: Could not iom_play`, then `Stopping playback`; `aad` logs `player: stop`) and the
-phone loses focus. That is the live-input graph Bluetooth audio uses, so it plays once A2DP does.
+Android Auto media plays: the phone's media start makes `aad` ask for the source, the HMI selects it, MME inserts
+`/dev/aad/player` (`androidauto`, storage type 30) and io-media plays it through the PCM codec (0x100, config
++8 48000) into `amp-sink6-NNN.wav` (`aa-phone media:0`: 600 Hz, 0 dropped, 0 underruns). Before the codec
+config size and context fixes above, the graph failed with `MME:_play: Could not iom_play`.
 
 ## Installing the card through the SD update
 
@@ -293,7 +293,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
     context (2-17) and +8/+0xc a block in DSP memory and its size (codec config, or the clock's 64-bit 90 kHz time
     at +0). io-media's configure compares that size with its own config struct (0x2c for PCM: +8 the rate, +0xc
-    bits and channels; 0x2c for AAC, +8 the rate) and fails on a mismatch (`Struct size mismatch in configure
+    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate) and fails on a mismatch (`Struct size mismatch in configure
     call, DSP side = 0x100, Host side = 0x2c`, then "Unspecified error."). devg-NVTS maps a handle's DSP memory under the key 0x40 + handle,
     so a codec context of 1 collides with the mixer's handle 1 and its map fails (0x203, then io-media writes
     through NULL); contexts start at 2.

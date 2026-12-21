@@ -23,7 +23,7 @@
 #define CHUNK 2048
 #define NR_MARKS 16
 #define PCM_RATE 44100
-#define PCM_BYTES_PER_S (PCM_RATE * 4)
+#define PCM_CFG_RATE 8
 #define OTHER_BYTES_PER_S 16000
 
 #define CMD_GROUP 0x3f00
@@ -101,6 +101,7 @@ typedef struct {
     unsigned meta_n;
     MMI3GMp3 *mp3;
     uint64_t pcm_rem;
+    uint32_t pcm_rate;
     MMI3GSbc *sbc;
     uint8_t sbc_buf[SBC_BUF];
     unsigned sbc_n;
@@ -166,6 +167,11 @@ static void mp3_feed(Slot *c, const uint8_t *p, uint32_t n)
     c->decoded_ns += mmi3g_mp3_feed(c->mp3, p, n, pcm_sink, pcm_sink_opaque);
 }
 
+static uint32_t pcm_rate(Slot *c)
+{
+    return c->pcm_rate ? c->pcm_rate : PCM_RATE;
+}
+
 static void pcm_out(Slot *c, const uint8_t *p, uint32_t n)
 {
     int16_t frames[CHUNK / 2];
@@ -175,7 +181,7 @@ static void pcm_out(Slot *c, const uint8_t *p, uint32_t n)
         frames[i] = lduw_le_p(p + 2 * i);
     }
     if (pcm_sink && k) {
-        pcm_sink(pcm_sink_opaque, frames, k / 4, PCM_RATE);
+        pcm_sink(pcm_sink_opaque, frames, k / 4, pcm_rate(c));
     }
 }
 
@@ -282,7 +288,7 @@ static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
         pcm_out(c, p, n);
         c->pcm_rem += n;
         c->decoded_ns += muldiv64(c->pcm_rem, NANOSECONDS_PER_SECOND,
-                                  PCM_BYTES_PER_S);
+                                  pcm_rate(c) * 4);
         c->pcm_rem = 0;
         break;
     default:
@@ -668,6 +674,9 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
             qemu_log_mask(LOG_UNIMP, " %08x", ldl_le_p(cfg + i));
         }
         qemu_log_mask(LOG_UNIMP, "\n");
+        if (cfg && c->type == GROUP_PCM) {
+            c->pcm_rate = ldl_le_p(cfg + PCM_CFG_RATE);
+        }
         if (cfg && c->type == GROUP_AAC) {
             if (!c->aac) {
                 c->aac = mmi3g_aac_new();
