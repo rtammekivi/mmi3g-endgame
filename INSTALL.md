@@ -90,9 +90,6 @@ If a device failed, the summary stays on screen:
 1. Press Continue.
 2. On "Start Diagnosis Tester: Main Unit/ Version Update", press Abort documentation.
 
-The first time an Android phone is connected over USB it asks "Allow USB debugging?" once; allow
-it.
-
 ## Updating to a newer release
 
 Build the card from the new release (steps 2-4) and flash it the same way. Each release has its own version, so the
