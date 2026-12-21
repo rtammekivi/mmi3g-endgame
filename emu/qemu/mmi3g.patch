@@ -14,6 +14,15 @@ diff --git a/hw/usb/host-libusb.c b/hw/usb/host-libusb.c
                  /* We got a match */
                  s->seen++;
                  if (s->errcount >= 3) {
+@@ -1916,7 +1922,7 @@
+         }
+         trace_usb_host_auto_scan_enabled();
+     }
+-    timer_mod(usb_auto_timer, qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 2000);
++    timer_mod(usb_auto_timer, qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 250);
+ }
+ 
+ void hmp_info_usbhost(Monitor *mon, const QDict *qdict)
 diff --git a/target/sh4/cpu.c b/target/sh4/cpu.c
 index 7634246..ff5209e 100644
 --- a/target/sh4/cpu.c

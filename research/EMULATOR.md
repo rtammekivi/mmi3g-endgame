@@ -78,7 +78,13 @@ Then: unlock the phone, USB debugging on (adblink's route), `adb kill-server` on
 gvfs-mtp holding the phone blocks QEMU's claim), boot with `PHONE=`, and on the console `cat /tmp/adblink.log`
 and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay" with the flashed daemons:
 adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
-`aad.log`, the session and the projection on the screen. Untested with a phone so far.
+`aad.log`, the session and the projection on the screen.
+With a wireless adapter (AutoSky, 2026-12-21, `PHONE=1-1`, plugged in after `hold: the unit has started`): `aad`
+switched it (`aoa: devno 1 is held by adblink, asking it to switch` while adblink looked for an adb interface, then
+its own attach), `18d1:2d00` came back 0.6 guest seconds later and the session ran: version 1.7, TLS, service
+discovery, video start and focus, `display android auto`. The screen stays black: the DM642 model has no H.264
+decoder (`iom play: -1 Input/output error`). The adapter leaves accessory mode about 3 s after the switch when
+nothing talks to it, so usb-host scans the port every 250 ms instead of 2 s.
 
 Android Auto audio without a phone. `aad` talks to the phone over TCP when started with `-c host:port`, and IP
 over MOST bridged to slirp reaches the host at 10.0.0.20; `aa-phone` (`tools/aa-host.sh`, then
@@ -250,7 +256,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   back as `18d1:2d0x`). `PHONE=<bus>-<port>` needs no device on the port at start. `guest-reset=false`: the
   guest's port reset is not passed on, since the host kernel already reset the device when it enumerated it, and
   a wireless adapter (AutoSky) answers a second reset by leaving accessory mode. The patch's `host-libusb.c` hunk
-  closes the open device when the port shows another bus address, so a switch faster than the 2 s scan still
+  scans every 250 ms and closes the open device when the port shows another bus address, so a switch faster than the 2 s scan still
   reaches the guest as a removal and an insertion. A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
   and adblink logged `usb insert devno 1 gen 0 058f:9540 class b/0/0 if 0`; `info usb` on the monitor lists it
   as `ID: phone`. The user running QEMU needs write access to `/dev/bus/usb/B/D` (udev rule in "Testing the card
