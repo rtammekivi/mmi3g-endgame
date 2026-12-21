@@ -7,8 +7,8 @@ files.
 
 ## What you need
 
-- The car, with the MMI on HNav_EU_K0257_6_D1. On another version, flash the stock K0257_6 update first (step 5
-  with the stock folder instead of `card`).
+- The car, with the MMI on exactly HNav_EU_K0257_6_D1. On any other version, K0257_5 included, flash the stock
+  K0257_6 update first (step 5 with the stock folder instead of `card`).
 - An SD card and a way to format it FAT32.
 - A computer with `xdelta3`:
   - Windows: `xdelta3-3.1.0-x86_64.exe.zip` from the
