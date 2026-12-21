@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 23:00:00 +0200
+Subject: [PATCH 10/11] accel/tcg: Wake AioContexts only for expired timers under icount
+
+icount_notify_aio_contexts() runs whenever a QEMU_CLOCK_VIRTUAL timer
+expires. It notifies every timer list of the clock, which writes the
+eventfd of each AioContext including the main loop's, and then runs the
+main loop's virtual timers in the vCPU thread itself. The main loop
+wakes up, takes the BQL and finds nothing to do, while the vCPU thread
+waits for the BQL at its next exception or I/O access.
+
+Run the timers first and notify only when a timer list is still
+expired afterwards, i.e. one that belongs to another AioContext.
+
+A guest with a 1 kHz tick and two OHCI controllers wakes the main loop
+about 4400 times per guest second; on a VM host the vCPU thread then
+blocked on the BQL for a quarter of its time.
+---
+ accel/tcg/tcg-accel-ops-icount.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/accel/tcg/tcg-accel-ops-icount.c b/accel/tcg/tcg-accel-ops-icount.c
+--- a/accel/tcg/tcg-accel-ops-icount.c
++++ b/accel/tcg/tcg-accel-ops-icount.c
+@@ -68,9 +68,12 @@
+ 
+ static void icount_notify_aio_contexts(void)
+ {
+-    /* Wake up other AioContexts.  */
+-    qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
+     qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
++    /* Wake up other AioContexts.  */
++    if (!qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,
++                                    QEMU_TIMER_ATTR_ALL)) {
++        qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
++    }
+ }
+ 
+ void icount_handle_deadline(void)
+-- 
+2.51.0
