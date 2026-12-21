@@ -2443,7 +2443,10 @@ versions, parking brake sensor 7 true) have no known source:
   [first] <bytes>`). Car 2026-12-19 (card 1040, stationary, engine on): `aad`'s reader got tags 1, 2, 3, 15 and 16,
   and nothing else while the selector went P/R/N/D and back and the parking brake was pulled and released: no tag 6,
   7, 12 or 14 at all, matching `ndr -rev=wheel`.
-- Not checked: whether the gateway passes gear or parking brake to the MMI over MOST.
+- MOST (2026-12-21, `tools/mmi.sh mark` per step and a Get of the 263 functions the MMI knows on FBlocks 22, 26,
+  54, c2, c4, d8, d9, da, dd, f7 and fb; 17-29 answered each time): P, N and D look the same, and so do parking
+  brake on and off. R only shows as the parking aid: `da.01 c0e` byte 3 goes from 01 to 02 and `d8.01 41b` streams
+  29-byte sensor distances until the selector leaves R.
 - Left for later: a derived park (speed 0 for a few seconds) is a policy choice, since it also unlocks parked apps at
   a red light.
 
