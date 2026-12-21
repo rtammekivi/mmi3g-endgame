@@ -213,6 +213,41 @@ static bool inic_can_receive(NetClientState *nc)
     return true;
 }
 
+static bool ip_fragment(MMI3GInic *s, uint16_t src, const uint8_t *ip,
+                        size_t len)
+{
+    static const uint8_t type[2] = { 0x08, 0x00 };
+    uint8_t f[PM_DATA_MAX];
+    unsigned ihl, tot, flags, off, step;
+
+    if (len < 20 || (ip[0] >> 4) != 4) {
+        return false;
+    }
+    ihl = (ip[0] & 0xf) * 4;
+    tot = MIN(lduw_be_p(ip + 2), len);
+    if (ihl < 20 || tot <= ihl) {
+        return false;
+    }
+    flags = lduw_be_p(ip + 6);
+    step = (PM_DATA_MAX - ihl) & ~7u;
+    for (off = ihl; off < tot; off += step) {
+        unsigned n = MIN(step, tot - off);
+        bool more = off + n < tot || (flags & 0x2000);
+
+        memcpy(f, ip, ihl);
+        memcpy(f + ihl, ip + off, n);
+        stw_be_p(f + 2, ihl + n);
+        stw_be_p(f + 6, (more ? 0x2000 : 0) +
+                 (flags & 0x1fff) + (off - ihl) / 8);
+        stw_be_p(f + 10, 0);
+        stw_be_p(f + 10, net_checksum_finish(net_checksum_add(ihl, f)));
+        async_rx(s, src, RX_UNICAST, type, f, ihl + n);
+    }
+    qemu_log_mask(LOG_UNIMP, "inic: %u-byte IP packet in %u fragments\n", tot,
+                  (tot - ihl + step - 1) / step);
+    return true;
+}
+
 static ssize_t inic_receive(NetClientState *nc, const uint8_t *buf,
                             size_t size)
 {
@@ -228,9 +263,23 @@ static ssize_t inic_receive(NetClientState *nc, const uint8_t *buf,
     if (!bcast && memcmp(buf, own, 6)) {
         return size;
     }
+    if (size - ETH_HDR > PM_DATA_MAX && !bcast &&
+        lduw_be_p(buf + 12) == ETH_P_IP) {
+        learn(s, buf + 6);
+        if (ip_fragment(s, lduw_be_p(buf + 10), buf + ETH_HDR,
+                        size - ETH_HDR)) {
+            return size;
+        }
+    }
+    if (size - ETH_HDR > PM_DATA_MAX) {
+        qemu_log_mask(LOG_GUEST_ERROR, "inic: %zu-byte frame for the MOST "
+                      "network (at most %u), dropped\n", size - ETH_HDR,
+                      PM_DATA_MAX);
+        return size;
+    }
     learn(s, buf + 6);
     async_rx(s, lduw_be_p(buf + 10), bcast ? RX_BROADCAST : RX_UNICAST,
-             buf + 12, buf + ETH_HDR, MIN(size - ETH_HDR, PM_DATA_MAX));
+             buf + 12, buf + ETH_HDR, size - ETH_HDR);
     return size;
 }
 

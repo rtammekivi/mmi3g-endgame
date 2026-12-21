@@ -40,6 +40,7 @@ typedef void (*DM642RouteHook)(void *opaque, const uint32_t (*routes)[3],
                                unsigned n);
 
 void mmi3g_dm642_set_route_hook(DM642RouteHook hook, void *opaque);
+bool mmi3g_dm642_routed(unsigned input);
 
 typedef struct MMI3GMp3 MMI3GMp3;
 

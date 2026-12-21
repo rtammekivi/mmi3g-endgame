@@ -70,6 +70,44 @@ and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay
 adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
 `aad.log`, the session and the projection on the screen. Untested with a phone so far.
 
+Android Auto audio without a phone. `aad` talks to the phone over TCP when started with `-c host:port`, and IP
+over MOST bridged to slirp reaches the host at 10.0.0.20; `aa-phone` (`tools/aa-host.sh`, then
+`out/aa-host/aa-phone`) plays the phone there: TLS server with the head unit's certificate, service discovery,
+the media (4), guidance (5), system (6) and mic (7) channels, tones paced by `aad`'s 1 s pings (the guest's
+clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WAV:
+
+    emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+      -netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most \
+      -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav -global mmi3g-fpga.audio-in=MIC.raw
+    out/aa-host/aa-phone -o out/emu/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
+      voice:1 mic:4 guide:3:700 wait:8 voice:0 stop:media focus:4 wait:4 quit
+
+- With the radio playing, on the console: `touch /tmp/aad.hold`, `slay aad`, then
+  `sh -c "/mnt/efs-system/bin/aad -v -C 2 -W 0 -n 6 -c 10.0.0.20:5277 > /tmp/aad.log 2>&1" &` (fesh takes no
+  `2>&1`). The session is up about 10 guest seconds later; `cat /tmp/aad.log` and `cat /tmp/aa-hmi.log`.
+- Steps run in guest seconds: `guide:S[:HZ]` and `system:S[:HZ]` stream S seconds (default 880 Hz),
+  `media:S[:HZ]` asks for audio focus and streams (0: until `stop:media`), `voice:1|0` the voice session,
+  `mic:S` opens the mic, `focus:N` an audio focus request, `-v` logs the frames.
+- The probes of ANDROID-AUTO.md ("Probe tool") run the same way after `slay aad`, without aa-phone; `MIC.raw`
+  with tones on voices 5 and 6 (1-based) is what `aaudio rec` and `aad`'s mic (channel index 5) hear.
+
+Results (card of 2026-12-19, radio playing, `amp-out` at 47, a -17.8 dBFS tone):
+
+| Case | HMI / AudioManager | `amp-out` | Car |
+|---|---|---|---|
+| `aaudio -c 117 play 0,1 ...`, and an `aad` guidance prompt (`AM NAV 116`, so 116) | `START`, `F`, `ACTIVE 1xx 1`, `FADED`; on release `ACTIVE 12 1`, `STOP` | the running source's sink (1 radio, 6 Android Auto) to 30 in 130 ms (-17 dB), NAV1 on sink 3 at 59, the prompt at -19 dBFS; back to 47 over 200 ms when `aad` releases, 1 s after the prompt (`speech.idle`) | the same AM lines (`car-native3`); the depth was not measured |
+| `aaudio -c 113 -c 112 play 0,5 ...` | 112 `START` then `STOP` and `ERROR 112 2` at once; 113 granted, the mic capture and the amplifier's source 1 start | silent, the radio unchanged | 112 stopped 0.3 s after its start |
+| `aaudio -c 21` / `-c 20 play 0,0 ...` | the radio `STOP 12`, M51D on sink 6 | silent | silent |
+| `aaudio -c 20 -m 2 play 0,0 ...` | as above, `dm642: routes 1:1:2` | the tone on sink 6 | not run yet |
+| `aaudio -c 113 rec 1,0 11025 8 5 ...` | 113 granted; the input's peaks (5999) on channels 5 and 6, 0 elsewhere | | not recorded |
+| `aad` voice session (`voice:1`, `mic:4`) | `R 113`, `R 117`, speech on 117 | the source lowered as for guidance, the reply at -19 dBFS | `R 113`, `R 117`, the music paused (`player: pause`), the Assistant hears |
+| `aad` mic | 113 | | `aa-phone` gets 16 kHz with the input's peak (about 5950) |
+
+Android Auto media does not play yet: the phone's media start makes `aad` ask for the source, the HMI selects
+it, MME inserts `/dev/aad/player` (`androidauto`, storage type 30) and plays, but io-media's `a2dp_player`
+graph fails (`MME:_play: Could not iom_play`, then `Stopping playback`; `aad` logs `player: stop`) and the
+phone loses focus. That is the live-input graph Bluetooth audio uses, so it plays once A2DP does.
+
 ## Installing the card through the SD update
 
 The card goes onto a stock unit the way FLASHING.md does it on the car:
@@ -434,7 +472,8 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     connected after the call (`mmi3g_most_sync.c` answers Allocate, DeAllocate and SourceActivity for it).
     The model hands out 4 bytes per resource from channel 0, logs `most: sync init/deinit`, `most: ext alloc/free`
     and `most: amp sink N connect/disconnect`, and fills a resource labelled 0xC9 with the DM642's PCM
-    (`mmi3g_dm642_set_pcm_sink`) and, while InicTdmEn is set, the FPGA's ent3 port. The FPGA's mono ports feed
+    (`mmi3g_dm642_set_pcm_sink`) and with the FPGA's ent3 port while the DSP routes its input 2 (below). The
+    FPGA's mono ports feed
     the resource of their handle, after WavePlayer's config (`/dev/snd/SDS` OUT1, `/dev/snd/tones1` SYS1) and
     the navigation's NAV1: tones1 carries the SDS prompts and beeps (SSSProcess prompter 1, 22050 Hz), SDS the
     ringtones and system tones, navi the navigation prompts (prompter 2). The amplifier's audio side
@@ -839,7 +878,10 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   slideshow/journaline server); the model answers ARP and ICMP echo for it as node 0x0103 (the tuner node).
   `-netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most` bridges en1 to a
   QEMU netdev instead (the built-in peer is then off; slirp answers 10.0.0.20 itself, MACs the guest learns are
-  mapped back from their last two bytes).
+  mapped back from their last two bytes). A MOST packet carries at most 1008 bytes; slirp ignores the MSS the
+  guest offers (968) on connections the guest opens and sends 1285-byte segments, so the bridge splits larger
+  IPv4 packets into fragments, as a router onto the MOST link would (`inic: <n>-byte IP packet in <k> fragments`).
+  The guest reaches the host's own ports at 10.0.0.20.
 - FPGA DMA engine (+0x1800, 0x800 bytes; libpcidma, linked into devb-eide, devb-sdc, dev-sysregs, NVMiniRM and
   deva-ctrl, source in `src/deva-ctrl-hbfab/pcidma_fpga.c`): +0x00 bit 0 reset, +0x08 channel count (4), +0x0c a
   version index register (bytes 40 01 01 00 08 36 5a: `08365A [mod.40 rev. 1.1.0]`, the car's). Channel n at 0x40 *
@@ -911,8 +953,13 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
     NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. With InicTdmEn
-    set the model hands ent3, tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above); NAD and the
-    DM642 link have no model. io-media-nvidia's 2wire mediafs
+    set the model hands tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above). ent3 goes over
+    the TDM link to the DM642 as its mixer input 2 (`DSPIN_TDM2_20`) and needs Dsp0TdmEn as well: it reaches the
+    MME resource (M51D) only while the DSP's mixer routes input 2 to an output (`dm642: routes 1:1:2`, the
+    route `aaudio -m 2` sets through the HMI's graph), the way AUX's ADC is input 3. That is the car's result:
+    `ent3` written under 21 or 20 is silent (ANDROID-AUTO.md, cards 1120-1123); that the route makes it audible
+    is the emulator's assumption until the car runs `aaudio -c 20 -m 2`. NAD has no model. io-media-nvidia's
+    2wire mediafs
     opens io-audio's preferred PCM device; media playback otherwise reaches the DSP through io-media's mixer
     graphs, not the FPGA ports.
   - Nothing in the firmware plays a file from the shell, and its tone sources need a phone, SDS or an amplifier
@@ -1170,7 +1217,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`, and so do Media's
   MP3 tracks (sink 6, below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the
   ringtone, 20 ms for SDS) rather than ducking it, so the prompt plays alone and the radio returns at 47 over
-  200 ms. Navigation prompts (NAV1) need the map data and phone audio a call (BTDL); a system announcement
+  200 ms. Navigation prompts (NAV1) come only from Android Auto here (no map data), which lowers the running
+  source to 30 in 130 ms instead (Testing the card locally); phone audio needs a call (BTDL); a system announcement
   (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
   byte is not applied.
 - Media: MP3 tracks from the CD, the SD card and the USB stick play to the end into `amp-sink6-NNN.wav`, the HMI
