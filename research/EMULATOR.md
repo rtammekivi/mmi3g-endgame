@@ -64,8 +64,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   drops it for real time.
 
 A phone on USB (Android Auto, adblink): `PHONE=vid:pid` (from `lsusb`) or `PHONE=<bus>-<port>` attaches the host
-device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). The phone must be
-plugged in before `run.sh` starts, and QEMU needs write access to its `/dev/bus/usb` node. On NixOS, in the host
+device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). With `vid:pid` the phone must be
+plugged in before `run.sh` starts; with `<bus>-<port>` it can come later. In both cases QEMU needs write access to its `/dev/bus/usb` node. On NixOS, in the host
 configuration (04e8 stands for the phone's own vendor ID; 18d1 covers Google phones and every phone in accessory
 mode):
 
@@ -247,7 +247,11 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
 - Host USB devices: `.#qemu-mmi3g` is built with libusb (`usb-host`). `PHONE=vid:pid` or `PHONE=<bus>-<port>` (the
   sysfs name, `1-11`) makes `emu/run.sh` attach `-device usb-host,id=phone,bus=usb-bus.0,hostbus=B,hostport=P`:
   by host port, so the device stays attached when it re-enumerates with other IDs (a phone switched to AOA comes
-  back as `18d1:2d0x`). A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
+  back as `18d1:2d0x`). `PHONE=<bus>-<port>` needs no device on the port at start. `guest-reset=false`: the
+  guest's port reset is not passed on, since the host kernel already reset the device when it enumerated it, and
+  a wireless adapter (AutoSky) answers a second reset by leaving accessory mode. The patch's `host-libusb.c` hunk
+  closes the open device when the port shows another bus address, so a switch faster than the 2 s scan still
+  reaches the guest as a removal and an insertion. A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
   and adblink logged `usb insert devno 1 gen 0 058f:9540 class b/0/0 if 0`; `info usb` on the monitor lists it
   as `ID: phone`. The user running QEMU needs write access to `/dev/bus/usb/B/D` (udev rule in "Testing the card
   locally"), and nothing on the host may hold the device (an adb server, gvfs-mtp).
