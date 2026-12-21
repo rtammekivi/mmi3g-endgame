@@ -19,14 +19,7 @@ if [ ! -f "$hdd" ]; then
   speech=$(nix build --no-link --print-out-paths .#emu-speech 2>/dev/null)/speech.iso || speech=
   nix develop -c python3 emu/mkhdd.py "$qemu" "$ifs" "$flash" "$hdd" ${speech:+"$speech"}
 fi
-if [ -z "${ICOUNT+x}" ]; then
-  read -r load _ < /proc/loadavg
-  if [ $(( $(nproc) - ${load%%.*} )) -lt 3 ]; then
-    ICOUNT=1
-    echo "run.sh: host load $load on $(nproc) threads, using icount (ICOUNT=0 to force real time)" >&2
-  fi
-fi
-case ${ICOUNT:-0} in 0) ICOUNT= ;; 1) ICOUNT=shift=2,sleep=on ;; esac
+case ${ICOUNT:-1} in 0) ICOUNT= ;; 1) ICOUNT=shift=2,sleep=on ;; esac
 phone=()
 if [ -n "${PHONE:-}" ]; then
   port=

@@ -64,9 +64,9 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   `audio-in` is raw 16-bit 8-voice 11025 Hz (microphones on voices 5 and 6, 1-based); `--voice` an 8 kHz mono
   WAV, otherwise the phone sends a 1 kHz sine.
 - QEMU's device log (`most:` and `audio:` lines) needs `-d unimp,guest_errors -D unimp.log`.
-- The guest runs in real time unless fewer than 3 host threads are free (12 minus the 1-minute load average on a
-  12-thread host); then run.sh uses icount and says so. `ICOUNT=1` forces icount (`shift=2,sleep=on`), `ICOUNT=0`
-  real time, any other value is passed to `-icount`. Icount gives the same guest timeline in every boot (Timing).
+- The guest runs with `-icount shift=2,sleep=on`: the same guest timeline in every boot (Timing). `ICOUNT=0` runs it
+  in real time, which boots on devbox but not on a slower host (the HMI's 5 s DSIStartup wait fails on a laptop
+  core with the host otherwise idle); any other value is passed to `-icount`.
 
 A phone on USB (Android Auto, adblink): `PHONE=vid:pid` (from `lsusb`) or `PHONE=<bus>-<port>` attaches the host
 device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). With `vid:pid` the phone must be
@@ -1335,7 +1335,7 @@ The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more way
 
 ## Timing
 
-`emu/run.sh` runs the guest on host time, or with `-icount shift=2,sleep=on` on a loaded host or `ICOUNT=1`. Boots on devbox (12 threads, the
+`emu/run.sh` runs the guest with `-icount shift=2,sleep=on`, or on host time with `ICOUNT=0`. Boots on devbox (12 threads, the
 other agents at load 3-4), First Screen in wall and guest seconds:
 
 | QEMU, clock, host | boots | JDSI | First Screen | guest |
@@ -1396,7 +1396,7 @@ MMI3GApplication is starved past those 5 s never reaches SPHStartup. That starva
 about 90% of host time in the first minute went to the five draws per captured video frame (NV18 above), and the
 replay of repeated draws took the free-core boot from 0 of 7 to 10 of 10. Of what remains in an early boot,
 draw_tri takes 20%, the combiners 9% and the SH4 MMU lookup 5%. With more busy host threads than cores the
-5 s wait is still lost; run.sh switches to icount there by itself.
+5 s wait is still lost, and so is it on a laptop core with the host idle; hence the icount default.
 
 QEMU 11 enforces `can_do_io` with or without icount (`cputlb.c` io_prepare), so every MMIO access that is not
 the last instruction of a TB rewinds and re-executes it as a one-instruction TB (`cpu_io_recompile`), in both
