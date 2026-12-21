@@ -590,11 +590,15 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     27 bytes, 0x41D 15, 0x425 13, 0x42A 38, 0x42C 20, 0x42F 17, 0x443 15 after the prefix; 0x43B is plain,
     `[stream][Setup u8]`. The model sends them as zeros; the other values are neutral guesses (no car MOST log
     yet). Kombi 0x480-0x484 feed
-    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe (6 fields), 0x481-0x483, 0x484
-    EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking (OPS) popup, 2 the rear view
-    camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
-    (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
-    shows nothing.
+    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe `[rear][front][volume rear][volume front]
+    [default mode][trailer]` (0x886d478; the last field is the DSI TrailerHitched, which the handler's debug trace
+    prints as a bool), 0x481 EinParkHilfeConfig `[front][rear][mute][OptischeAnzeige][rear view]` (0x886d7b8, 5
+    bools; nonzero gives capability 2, the rear view also 2 while a view is pending), 0x482 and 0x483 the front
+    and rear distances `[left][middle left][middle right][right]` (0x886d708 and 0x886d658, DSI notify
+    0xc0000007 and 0xc0000008), 0x484 EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking
+    (OPS) popup, 2 the rear view camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8
+    finds OptischeAnzeige and 0x43B Setup both 0). The model sends 0x480 `1 1 1 1 1 0` (no trailer) and 0x481
+    all 1, so mode 0 shows nothing.
   - Rear view camera: the camera is a BAP device on 0xD8, the Rearview record 0x41D (`CCarParkingSystemBAPHandler::
     processStatusRearview` 0x8870fa4): `[00 00]`, a 5-byte stream, then ten u8 fields: 1 operation state (0
     normal, else "operation state is not normal" and the view is dropped), 9 ASG response, 10 FSG request (1
@@ -605,10 +609,22 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     after `acknowledgePopup`, which MMI3GApplication sends when 0x41D carries ASG response 1 and FSG request 1. On
     reverse the model sends 0x41D with FSG request 1 before 0x484 mode 2, answers the 0x41E Set with its value as
     Status and copies its last byte into the ASG response of 0x41D (which field `08` addresses is a guess), and
-    clears both when reverse ends; 0x483 (rear distances, 4 bytes, handler 0x886d658, DSI notify 0xc0000008)
-    carries a fixed obstacle `3 7 9 2` while reversing. Reverse then shows the camera full screen ("Look! Safe to
-    move?", the OPS/RVC softkey top right) and leaving it returns to the previous screen. No car log has the
-    rear camera's or OPS's coding or traces; the values are guesses.
+    clears both when reverse ends; 0x482 and 0x483 carry the distances while reversing (rear `3 7 9 2`
+    and front zeros until `ioc-vehicle.py opsrear=L,ML,MR,R opsfront=L,ML,MR,R` sets them; zeros when not
+    reversing). Reverse then shows the camera full screen ("Look! Safe to move?", the OPS/RVC softkey top
+    right) and leaving it returns to the previous screen. No car log has the rear camera's or OPS's coding or
+    traces; the values are guesses.
+  - OPS overlay on the camera: Java's `ParkingProcessor` sets the parking type from ParkingSystemCapabilities
+    (front or rear and optical and rear view: APS_OPS_RVC; rear view alone: RVC) and on reverse (popup 2)
+    shows popup 60014/60016 (camera only) for RVC and 60013 (camera with the OPS car, `TmpOpsRvcLayerScreen`)
+    for the OPS types. On 60013 the car outline and the sector widgets show when `carOPSTempShowOPSChoice`
+    (60385) is 1, which any valid DistanceValuesFront/Rear update sets. A sector draws the choice value: rear
+    outer 1-4 and inner 1-11, front outer 1-6 and inner 1-8 (1 nearest, the red bar moving out with higher
+    values), anything outside 0 (no bar). TrailerHitched true zeroes the rear sectors and shows the trailer
+    picture instead. With 0x480's trailer field 1 and 0x481 OptischeAnzeige alone the HMI took RVC and blanked
+    the rear: camera picture with no overlay. The slog lines come from `lsd.sh` with
+    `-DSLOG=...,App.CarMenus.DSI.Parking=6,App.CarMenus.DSI.ParkingValues=6,App.CarMenus.Main=6` (copied
+    from the SD card over `/mnt/efs-system/lsd/lsd.sh` in a `snapshot=on` boot, then `system_reset`).
   - Car coding and the CAR menu: `CarMenus.readCarViewOptions` reads persistence key 0x110012
     CAR_MENU_OPERATION_ALL, which `CIOCPresCtrlPersistence` maps to 0xFB 0xD08 RpC id 0x40: 27 entries, each a
     bit set (1 shown, 2 usable without terminal 15, 4 usable while driving, 8 locked while the engine runs) in the
@@ -796,7 +812,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, the direction in tag 3's
     first byte only and the gyro at 50 C as on the car (`01 00 00 00`, 45-54 C), which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
-    ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
+    ignition=0`; ignition sets OnOff byte 2; `opsrear=` and `opsfront=` set the parking distances). ndr shows them in `/dev/ndr/debug/name/sensor/...`
     (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set
     the gateway's 0xDA driving data.
   - Android Auto's car inputs with the card (`aad` from `/mnt/efs-system/bin`): `aad` gets `EAGAIN` on
@@ -1287,10 +1303,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
-- Rear view camera: the OPS distances (0x483) reach the DSI, but the camera screen shows no OPS overlay; Java's
-  parking type comes from `ParkingSystemCapabilities` (opticalParkingSystem, rearviewCamera), whose rear
-  camera capability the model does not set, and the camera's 0x41D fields 2-8 and stream are zeros. The
-  guidelines are expected in the camera's own video. Android Auto and DVD
+- Rear view camera: the camera's 0x41D fields 2-8 and stream are zeros. The guidelines are expected in the
+  camera's own video. Android Auto and DVD
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews

@@ -53,12 +53,16 @@ void mmi3g_tuner_new(MMI3GMostRing *r, MMI3GIOC *ioc);
 void mmi3g_car_new(MMI3GMostRing *r);
 void mmi3g_cluster_new(MMI3GMostRing *r);
 
+#define MMI3G_OPS_SECTORS 4
+
 typedef struct {
     double speed_kmh;
     bool reverse;
     unsigned rpm;
     bool light;
     bool low_fuel;
+    uint8_t ops_front[MMI3G_OPS_SECTORS];
+    uint8_t ops_rear[MMI3G_OPS_SECTORS];
 } MMI3GCarDrive;
 
 void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d);

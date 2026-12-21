@@ -76,6 +76,8 @@ static const uint8_t most_version[20] = {
     0x01, 0x10, 0x07, 0x02, 0x01, 0x11,
 };
 
+static const uint8_t ops_rear_default[MMI3G_OPS_SECTORS] = { 3, 7, 9, 2 };
+
 struct MMI3GIOCVehicle {
     MMI3GIOC *ioc;
     QEMUTimer *timer;
@@ -91,6 +93,8 @@ struct MMI3GIOCVehicle {
     unsigned rpm;
     bool light;
     bool low_fuel;
+    uint8_t ops_front[MMI3G_OPS_SECTORS];
+    uint8_t ops_rear[MMI3G_OPS_SECTORS];
     uint8_t ami;
     bool ami_notify;
 
@@ -112,6 +116,8 @@ static void vehicle_most(MMI3GIOCVehicle *v)
 
     MMI3GMostRing *r = mmi3g_ioc_most_ring(v->ioc);
 
+    memcpy(d.ops_front, v->ops_front, sizeof(d.ops_front));
+    memcpy(d.ops_rear, v->ops_rear, sizeof(d.ops_rear));
     if (r) {
         mmi3g_car_drive(r, &d);
     }
@@ -323,6 +329,20 @@ void mmi3g_ioc_vehicle_set_ami(MMI3GIOCVehicle *v, uint8_t code)
     }
 }
 
+static bool vehicle_sectors(uint8_t *sectors, const char *value)
+{
+    unsigned s[MMI3G_OPS_SECTORS];
+
+    if (sscanf(value, "%u,%u,%u,%u", &s[0], &s[1], &s[2], &s[3]) !=
+        MMI3G_OPS_SECTORS) {
+        return false;
+    }
+    for (unsigned i = 0; i < MMI3G_OPS_SECTORS; i++) {
+        sectors[i] = MIN(s[i], 0xff);
+    }
+    return true;
+}
+
 void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
                                unsigned n)
 {
@@ -356,7 +376,16 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
         v->low_fuel = x != 0;
     } else if (!strcmp(text, "ami")) {
         mmi3g_ioc_vehicle_set_ami(v, x);
+    } else if (!strcmp(text, "opsfront")) {
+        if (!vehicle_sectors(v->ops_front, value)) {
+            goto bad;
+        }
+    } else if (!strcmp(text, "opsrear")) {
+        if (!vehicle_sectors(v->ops_rear, value)) {
+            goto bad;
+        }
     } else {
+bad:
         qemu_log_mask(LOG_GUEST_ERROR, "ioc: vehicle setting '%s'\n", text);
         return;
     }
@@ -383,5 +412,6 @@ MMI3GIOCVehicle *mmi3g_ioc_vehicle_new(MMI3GIOC *ioc)
     v->temp_c = 50;
     v->voltage = 12.6;
     v->rpm = 750;
+    memcpy(v->ops_rear, ops_rear_default, sizeof(v->ops_rear));
     return v;
 }
