@@ -2454,7 +2454,9 @@ Protocol side: advertise sensor types 7 and 8 in the sensor service, answer thei
 (0 neutral, 1-10, 100 drive, 101 park, 102 reverse).
 
 Not available, so not sent: fuel level and range, outside temperature (channel 5 has it, scale
-unknown), odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
+unknown), odometer, doors (CarComfort has only door-locking settings; on MOST, 2026-12-21 with the driver's door
+opened and closed: nothing arrives unasked, and a Get of all 139 functions the MMI knows on FBlocks d8, d9, da and
+fb returns the same values with the door open and closed), indicators and hazard lights, HVAC.
 `DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the
 bearing.
