@@ -323,7 +323,9 @@ The design that follows from it:
   got AOA 2, the adapter came back as `18d1:2d00` (one interface `ff/ff/0`, endpoints `81`/`01`) and answered
   version 1.6, TLS, all channels and video (its own pairing screen). On the car (2026-12-21, paired before) it came
   straight up as `18d1:4ee1`: `aad` switched it 10 ms after the insert, `18d1:2d00` was back 0.6 s later and the
-  first picture 3 s after the insert, on every plug-in. The phone needed its VPN off for the wireless link.
+  first picture 3 s after the insert, on every plug-in. A VPN on the phone that routes everything (WireGuard
+  `0.0.0.0/0`) takes the phone's connection to the adapter (192.168.2.1, on the adapter's Wi-Fi) into the tunnel;
+  with Android Auto among the tunnel's excluded applications it connects.
 - Not used: `aad` could also attach the phone for the switch next to adblink by sending an instance that differs
   in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
   interfaces.
