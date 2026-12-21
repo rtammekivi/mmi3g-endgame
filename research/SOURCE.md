@@ -6,7 +6,8 @@ update packed again from those builds. Once a component rebuilds exactly, it can
 program.
 
 The firmware is the K0257_6 update (HNav_EU_K0257_6_D1) for the B8-platform cars with MMI 3G High: Audi A4 B8, A5 and
-Q5 (head units 8R0 906 961). The 3G High units of the A6 C6, A8 D3 and Q7 run other firmware.
+Q5 (head units 8R0 906 961). The same update also serves the 3G High of the A6 C6, A8 D3 and Q7 (main units
+MU9307 and MU9308 share one set of images; the discs carry their BO_D3, DSP_G3_C6 and BO_Q7 parts).
 
 ## Status
 
