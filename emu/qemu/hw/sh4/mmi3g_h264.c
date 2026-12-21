@@ -25,6 +25,7 @@ struct MMI3GH264 {
 
 static MMI3GH264 *showing;
 static MMI3GPicture picture;
+static uint32_t serial;
 
 const MMI3GPicture *mmi3g_dm642_picture(void)
 {
@@ -154,6 +155,7 @@ void mmi3g_h264_show(MMI3GH264 *d, uint64_t played_ns)
     picture = (MMI3GPicture) {
         .w = d->shown->width, .h = d->shown->height,
         .stride = d->shown->linesize[0], .cstride = d->shown->linesize[1],
+        .serial = ++serial,
         .y = d->shown->data[0], .cb = d->shown->data[1],
         .cr = d->shown->data[2],
     };

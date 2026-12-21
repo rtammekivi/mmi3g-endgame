@@ -89,6 +89,10 @@ switched it (`aoa: devno 1 is held by adblink, asking it to switch` while adblin
 its own attach), `18d1:2d00` came back 0.6 guest seconds later and the session ran: version 1.7, TLS, service
 discovery, video start and focus, `display android auto`. The adapter leaves accessory mode about 3 s after the switch when
 nothing talks to it, so usb-host scans the port every 250 ms instead of 2 s.
+A Pixel 9a on `PHONE=1-1` (2026-12-22): the projection replaced the placeholder within a second of `display android
+auto` once the capture model wrote the DSP's picture id (NV18 video capture below). A flash with an `aad` from before
+its in-place AOA request (121153387e) leaves the phone with adblink (`attach failed: 16 Resource busy`);
+`echo 1 1 > /tmp/aad.aoa` on the console makes adblink switch it.
 
 Android Auto audio without a phone. `aad` talks to the phone over TCP when started with `-c host:port`, and IP
 over MOST bridged to slirp reaches the host at 10.0.0.20; `aa-phone` (`tools/aa-host.sh`, then
@@ -381,7 +385,13 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     the 300 ms decode-ahead paces the ring and the clock runs from the played pictures, raw `.264` included. The
     newest picture whose time has been played is the DSP's output: `mmi3g_nv18_video.c` writes it, scaled to
     the field's line length (720, or 800 with `aa_vcap800`) and height, into every captured field instead of
-    the camera while an H.264 codec is loaded, as the DSP's video port feeds VCAP input 1 on the car. Capture
+    the camera while an H.264 codec is loaded, as the DSP's video port feeds VCAP input 1 on the car. Like the
+    DSP's display driver, it writes the picture's id into the first 20 luma bytes of the frame's top line, as
+    ASCII hex (`0-9A-F`): the pts (0, as the car's H264BP pictures), then the serial number, each eight digits
+    lowest first, then a four-digit tag (0), highest first. io-media's capture worker parses it
+    (`nv_parse_id`, 0x80a0400) into the frame's pts and serial; the card's io-media creates
+    `/fs/tmpfs/aa_picture` at the first new serial of a graph, and without it `aad` never sends `VIDEO 1` and the
+    HMI keeps "Connecting to phone..." over the projection for the whole session. Capture
     runs only while a capture layer is shown: with no Android Auto session `/mnt/efs-system/tools/
     ShowDisplayables 0 25` during the play shows displayable 25 (`NEDL: Switching source to 0`, `Enabling
     Capture`) and a screendump has the decoded picture. The three celsius passes per field (`draw_tri`) then

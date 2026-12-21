@@ -5,6 +5,7 @@ typedef struct MMI3GH264 MMI3GH264;
 
 typedef struct {
     unsigned w, h, stride, cstride;
+    uint32_t serial;
     const uint8_t *y, *cb, *cr;
 } MMI3GPicture;
 
