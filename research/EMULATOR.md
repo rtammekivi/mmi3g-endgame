@@ -545,7 +545,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   5-11 and 12-14/25-28, 0 is good) and RM_STATE 0x200460 (the RM toggles bit 0 or 4 to acknowledge). A buffer
   is done when its SU and ME bits match and its RM and ME bits differ. INTR 0x200100 bit 0 (write 1 to clear)
   raises PMC_INTR_0 bit 4. Without fields the client restarts capture with new buffers again and again; with them
-  it rotates five frame buffers (0xb7000 each, 1536 x 488).
+  it rotates five frame buffers (0xb7000 each, 1536 x 488). Fields come every 16.68 ms (20 ms above 263 lines a
+  field) from the first start on, also while capture is off; then the timer stops and the next write to 0x200400
+  or the size registers advances the field parity and count to where they would be, so a restart keeps the
+  phase (at boot capture stops at 19 s and the reverse camera restarts it).
 - The captured fields reach the screen in three celsius passes: ch2 renders each 720x240 field (format 0x1a) into
   an 8-bit plane (red, RT 0x109, nearest) and a 360x120 16-bit plane at +0x300 (green and blue, RT 0x10a,
   bilinear; the combiner crosses them: output green = texture blue); ch1 samples both (formats 0x13 and 0x1b)
