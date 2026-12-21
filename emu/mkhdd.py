@@ -74,7 +74,8 @@ def format_partitions(qemu, ifs, flash, path):
     cmd = [qemu, "-M", "mmi3g", "-kernel", ifs,
            "-drive", f"if=pflash,format=raw,file={flash}",
            "-drive", f"if=ide,bus=1,unit=1,format=raw,file={path}",
-           "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio"]
+           "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio",
+           "-icount", "shift=2,sleep=on"]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     out = [b""]
     try:
@@ -98,7 +99,8 @@ def copy_speech(qemu, ifs, flash, path, speech):
            "-drive", f"if=pflash,format=raw,file={flash}",
            "-drive", f"if=ide,bus=0,unit=0,media=cdrom,file={speech}",
            "-drive", f"if=ide,bus=1,unit=1,format=raw,file={path}",
-           "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio"]
+           "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio",
+           "-icount", "shift=2,sleep=on"]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     out = [b""]
     try:
