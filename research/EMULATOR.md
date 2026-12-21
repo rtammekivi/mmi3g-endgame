@@ -617,6 +617,18 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     clock, air suspension, HUD, central unit master, hybrid, board book, MKE. All zero (a fresh unit) is an empty
     menu. The model shows (7) interior light, parking, exterior light, windows, air conditioning, instrument
     cluster, RDK, wipers, SIA and central locking; the menu lists the ones whose gateway functions answer.
+  - Vehicle coding: RpC ids 0x15-0x18 are persistence keys 0x100002 steering wheel, 0x100008 body (vehicle
+    derivat), 0x100004 configuration line and 0x100006 vehicle model line (the write switch at 0x8910d9c sends
+    them as 0x115-0x118; strings `*_SLIDER, value %d`). `CarCodingEEPROM.getEOLFlagVehicleType` turns the model
+    line into SysConst 30: 0 D3, 1 D4, 2 C6, 3 C7, 4 Q7, 5 Q5, 6 B8, 7 AB2, 8 AU250, 9 TT. SysConst 30 = 3 or 4
+    (B8, Q5) makes `LayoutEvolution.computeVehicleDependentParameters` light the soft key lamps in the screen
+    corners (corner keys, `bitmapOffsetSoftkey` 5); every other value lights the curved segments on the left and
+    right edges (keys around the knob). It also switches `HMITerminalImplEvolution.getBinSizes`, the TA icon,
+    `PowerManagerImpl`/`KbdHandlerDSI`/`FrameworkActionProxyImpl` display-button handling (`isB8orQ5`),
+    `ToneTools.isVehicleQ5orB8`, the CAR screens' Q7 entries and SysConst 61 (display button). Unanswered, the
+    value reads 0 (D3). The model answers 0x18 with 6 (B8, a corner-key car; its cluster answers `B8H`);
+    `-global mmi3g-fpga.car=b8|q5|d3|d4|c6|c7|q7|ab2|au250|tt` picks another. Nothing is persisted on the SH4
+    side to set: SysConstManager reads the coding from the IOC at every start.
   - Gateway car functions (`mmi3g_car.c`, nodes 0xD8, 0xD9, 0xDA on `gateway`): the SPHCar* DSI services start at
     about 46 s (the car: 18 s) and then Get and subscribe the functions their CDEF handlers parse. Kombi 0xD9:
     0x450-0x454 RDK (0x452/0x453 pressures, 0x454 temperatures per wheel), 0x491 wipers, 0x500-0x502 central
@@ -761,8 +773,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x2f, which is 1, 0x40, which
-    comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
+    except 0x2f, which is 1, 0x18 (vehicle model line) and 0x40, which
+    come from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
