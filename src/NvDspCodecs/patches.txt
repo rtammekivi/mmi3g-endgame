@@ -1,4 +1,5 @@
 807b0b40 0201682a 0201902a H.264 BP create params maxWidth: mvk .S2 720,b4 -> 800
+807b0b74 00002000 020d0274 H.264 BP create params display delay (+32): nop 2 -> stw .D1T1 a4,*+a3(32), a4 1: each picture out of the process() that decodes it
 80928f60 03001728 030019a8 Ittiam SPS check pic_width_in_mbs < 46 -> < 51: mvk .S1 46,a6 -> 51
 807b1664 017a8120 00049c10 process() failed: bnop .S1 0x807b1c48,4 -> b .S1 0x807b3b40
 807b1668 0204a358 00008000 mvk .L1 1,a4 -> nop 5

@@ -207,7 +207,7 @@ static void dump_regs(void)
 
 static void *poll_thread(void *arg)
 {
-	unsigned turns = 0, run_ms = 0, last_ms = 0, trace = 0, t_state = ~0u, t_dropped = 0;
+	unsigned turns = 0, run_ms = 0, last_ms = 0, trace = 0, t_state = ~0u, t_dropped = 0, t_cache = 0, t_push = 0;
 	int run = 0, armed = 0;
 
 	(void)arg;
@@ -260,10 +260,12 @@ static void *poll_thread(void *arg)
 		out->state = state;
 		out->seq++;
 		backlog = total;
-		if (trace && armed && (state != t_state || out->dropped != t_dropped)) {
+		if (trace && armed && (state != t_state || out->dropped != t_dropped || cache != t_cache || push != t_push)) {
 			trace--;
 			t_state = state;
 			t_dropped = out->dropped;
+			t_cache = cache;
+			t_push = push;
 			logmsg("dspt %u state %u in %u cache %u push %u dropped %u", out->ms, state, in_buf, cache, push,
 			       out->dropped);
 		}

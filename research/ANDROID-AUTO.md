@@ -632,7 +632,7 @@ by default:
 
 | File | Effect |
 |---|---|
-| `aa_vtrace` | a number n: io-media logs the next n events, `tp <ms> k <index> len <bytes>` for a push and `tc <ms> id <serial> new\|same` for a capture hand-off (at most 4000), and aad logs every change of the H264BP task's state or drop count, `dspt <ms> state <n> in <bytes> cache <bytes> push <bytes> dropped <n>` (2, 3 waiting for data, 6, 7 for a frame, 12-15 decoding; 5 ms steps, at most 3000 lines). All three in `CLOCK_MONOTONIC` ms. Both start within 2 s; remove the file and write it again for another run |
+| `aa_vtrace` | a number n: io-media logs the next n events, `tp <ms> k <index> len <bytes>` for a push and `tc <ms> id <serial> new\|same` for a capture hand-off (at most 4000), and aad logs every change of the H264BP task's state, drop count, `cache` or `push`, `dspt <ms> state <n> in <bytes> cache <bytes> push <bytes> dropped <n>` (2, 3 waiting for data, 6, 7 for a frame, 12-15 decoding; 5 ms steps, at most 3000 lines). All three in `CLOCK_MONOTONIC` ms. Both start within 2 s; remove the file and write it again for another run |
 | `aa_vaud` | 1: io-media ends every picture it pushes with an access unit delimiter. If the core finishes a picture only when the next NAL arrives, the hold goes. Read when the graph starts (`slay aad`); `vid vclock ... vaud 1` in `iom_dbg.txt` |
 
 Car test:
@@ -852,6 +852,78 @@ Car test, one image per boot:
 `aad.log` now carries the codec config itself, start codes included:
 `video codec config, 28 bytes: 000000016742001fda0320f69a80808083c50aa80000000168ce0d88`. Any other bytes mean
 another phone or Android Auto version sends another SPS, and the fields above have to be read again from it.
+
+Ninth pass, 2026-12-21, desk: the output rule is found, and the hold is the core's own display delay.
+
+- The ordinary caller of 0x8091e788 is `end_of_picture` (0x8099f234, at 0x8099f440), in load record 0x8099c120-0x8099f7a0,
+  which the eighth pass did not scan; calls across records go through `mvk`/`mvkh` and a register. It commits the store
+  (pool command 10), adds the picture to the display list and counts it in byte 1020 (0x8091f880), then calls
+  0x8091e788 before the deblocker (0x80935820). The display fetch in the same `process()` copies a picture out.
+- 0x8091e788 puts a picture out when the count, already including the new one, is at least the threshold
+  (0x8091e7c4): word 301 when it is not 0 (0x8091e7c0), else byte 1012 (5 from the level). The hold is threshold
+  less one: 4 pictures at 5, which is what the car traces count (a picture's capture follows the push four later by
+  92-105 ms median, whatever the spacing), and none at 1. Byte 634 (stores in use) sets the pool size only.
+- Word 301 is Ittiam's `display_delay` create parameter: wrapper create + 32 goes through the shell's create
+  (0x809371b0, 0x8093d868) into the core's create block, which `algInit` copies to state + 1188 (0x8091dcc8), so
+  + 32 lands at state + 1204. Nothing else writes it. The wrapper leaves + 32 at 0 (its block is zeroed).
+- A store that is put out early stays reserved while it is a reference: the pool takes a store only with no user
+  and not committed (0x809280c0), a displayed reference keeps one user until the sliding window drops it
+  (0x8092038c, 0x809204fc). A non-reference picture is copied out in the `process()` that decodes it.
+- Why 0 at + 28 broke the picture, and why `ref2`/`ref1` would: + 28 is stores less one, and with fewer stores than
+  the hold needs the store request fails, the core wipes the DPB and the pool (0x80921020, pool command 16 at
+  0x8099ece8) and decodes P pictures against nothing. Neither changes the hold. `delay1` and `delay1s4` reach the
+  same hold of 0 through byte 1012, which the frame number gap filler and the POC wrap also read.
+
+`patches.txt` now sets + 32 to 1 in the `nop 2` after the + 245 store (straight-line code, a3 is the create block
+and a4 is 1 from 0x807b0b68):
+
+```
+807b0b74 00002000 020d0274 H.264 BP create params display delay (+32): nop 2 -> stw .D1T1 a4,*+a3(32)
+```
+
+`NvDspCodecs.elf` 2993387037 2795545, `NvDspCodecs720.elf` 4201882022 2795545. Expected: push to capture 80 / 95-105 /
+170 ms against 176 / 224 / 304, newest push minus the serial at a capture 2-3 against 6-7, `dropped` as before, and the
+last pictures of a burst on screen with the burst instead of with the next one or the flush.
+
+The rest of the path, same day:
+
+| Stage | ms | Basis |
+|---|---|---|
+| USB, phone, USB, TLS, to `video_cb` | 95 (p25 84, p75 106) | measured, 19 turns (`key: changed picture after`); line 488's 60 was assumed. Its spread is the phone's 33 ms picture grid |
+| Push to the task decoding, decoder idle | 14 (4-26) | measured, 203 and 125 idle pushes in `car-1040-2` and `-5`. Two gates of about 8 ms in series would fit; one is 0x8078ce34, the other was not found |
+| Decode | 21-25 under 300 bytes, 38-51 at 8-20 KB | measured. A floor of whole-frame memory work, not bitstream work |
+| Capture to the LCD | 20-45 + 0-17 | assumed: nothing after the render was ever measured |
+| A press that changes the screen | 345 to the largest picture | measured, 69 presses: 200-250 ms of animation on the phone after the first changed picture |
+
+The sum for a turn is about 420 ms on average, which the 320 ms film of card 1126 does not fit: one of the two is
+wrong. Ruled out: the L2 mode (the BIOS start at 0x809d5df0 sets mode 3, 128 KB cache; mode 7 would turn the vectors
+at 0x0001ec00 into cache), MAR (128 and 129 on, all 32 MB cacheable), field order by phase or taking the frame a
+field later (8 and 17 ms for new interrupt code and combing or torn lines), the phone's video configuration (field 6
+absent is the minimum, `max_unacked` 1 as openauto). `aa_vtrace` now also logs a `dspt` line when `cache` or `push`
+changes, so the host's share of the 14 ms (time in `push`) splits from the DSP's request (in `cache` with state 2);
+the 3000 lines last about 15 s.
+
+Car test, in this order:
+
+1. The card with this `NvDspCodecs.elf` (`cksum /etc/NvDspCodecs.elf`: 2993387037 2795545). Look first: a map and a
+   list scrolled for a minute, then an H.264 file if one is at hand. Smeared blocks or a frozen picture: back to
+   card 1040's image (`/mnt/sdcard10t12/aalog/NvDspCodecs.elf.1040`, 2884282415) and reboot.
+2. On a moving map `echo 600 > /fs/tmpfs/aa_vtrace`, 15 s; then on a still screen remove it, write it again and press
+   a key twice, 5 s apart. `lat` lines and newest `tp` minus `tc ... new` as expected above; on the still screen the
+   changed picture shows with the first press. `dsp:` lines: about 150 pictures and 20-30 `dropped` per 5 s.
+3. A 240 fps film of knob and screen, ten single turns on a still Android Auto list and ten on a stock list, with
+   `aa_vtrace` running: film minus `key` line minus `tp` to `tc` is the path after the capture, and the total
+   settles 320 against 420.
+4. `echo 1 > /fs/tmpfs/aa_vfield` (step 3 of the video path test above): 17 ms for the even rows; watch `minfree`,
+   which was 1 in all 25 windows at 800 wide, and `drop`.
+5. 60 pictures a second paced by the decoder, alone: `aad -v -C 2 -W 0 -n 6 -f 1 -B 1` started by hand as at the top of this file. The phone's grid is
+   half as long, 10-35 ms of its 95. The DSP decodes 45 a second at most, so watch `dsp:` `oldest` and `dropped`, and
+   `video: phone N frames` (200 or more per 5 s). `-Y` lost the USB link before.
+6. Animator and transition scale 0.5x in the phone's developer options: ten presses of BACK and of a list entry,
+   `key: ... largest ... after` against 345 ms. Only if the projected screens honour the system scale.
+
+If the image does not cut the hold: `out/dsp-cand` `delay1` (250775514) reaches the same threshold through byte
+1012. `ref2` and `ref1` are not to be flashed.
 
 ## Car test: native rework (card of 2026-12-16)
 
