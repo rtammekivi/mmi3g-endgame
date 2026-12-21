@@ -72,15 +72,54 @@ typedef struct {
 } TexUnit;
 
 typedef struct {
+    uint8_t var, alpha, map;
+} RcIn;
+
+typedef struct {
+    RcIn in[2][4];
+    uint8_t out[2][3];
+    bool dot_ab, dot_cd, mux[2];
+    float bias[2], scale[2];
+} RcStage;
+
+typedef struct {
     Surface sf;
     unsigned pf;
     int x0, y0, x1, y1;
     TexUnit tex[2];
     bool flat;
+    float cst[3][4];
+    unsigned stages;
+    RcStage st[2];
+    RcIn fin[7];
+    bool alpha_test, blend, load_old;
+    uint32_t alpha_func, alpha_ref, bf_src, bf_dst, beq, keep;
+    float bcol[4];
+    uint8_t *rec;
+    int rx0, ry0, rw;
 } DrawState;
+
+#define NR_MEMO 32
+
+typedef struct {
+    const uint8_t *p;
+    size_t len, step, rows;
+} Span;
+
+typedef struct {
+    DrawState d;
+    unsigned prim, nv;
+    Vtx *v;
+    Span span[3];
+    uint8_t *data[3], *mask;
+    bool full;
+    uint64_t used;
+} Memo;
 
 struct NV18Celsius {
     uint32_t m[NR_MTHDS];
+    Memo memo[NR_MEMO];
+    uint64_t draws;
     uint32_t dma_tex[2], dma_color, dma_vtx;
     float cur[NR_ATTR][4];
     unsigned prim;
@@ -107,20 +146,22 @@ static float clampf(float v, float lo, float hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
+static float unorm8[256];
+
 static void unpack_argb(uint32_t c, float out[4])
 {
-    out[0] = ((c >> 16) & 0xff) / 255.0f;
-    out[1] = ((c >> 8) & 0xff) / 255.0f;
-    out[2] = (c & 0xff) / 255.0f;
-    out[3] = (c >> 24) / 255.0f;
+    out[0] = unorm8[(c >> 16) & 0xff];
+    out[1] = unorm8[(c >> 8) & 0xff];
+    out[2] = unorm8[c & 0xff];
+    out[3] = unorm8[c >> 24];
 }
 
 static void unpack_abgr(uint32_t c, float out[4])
 {
-    out[0] = (c & 0xff) / 255.0f;
-    out[1] = ((c >> 8) & 0xff) / 255.0f;
-    out[2] = ((c >> 16) & 0xff) / 255.0f;
-    out[3] = (c >> 24) / 255.0f;
+    out[0] = unorm8[c & 0xff];
+    out[1] = unorm8[(c >> 8) & 0xff];
+    out[2] = unorm8[(c >> 16) & 0xff];
+    out[3] = unorm8[c >> 24];
 }
 
 static uint32_t pack_argb(const float c[4])
@@ -273,6 +314,9 @@ static bool tex_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, unsigned i,
 
 static int wrap(int i, unsigned n, unsigned mode)
 {
+    if (i >= 0 && i < (int)n) {
+        return i;
+    }
     if (mode == 1) {
         i %= (int)n;
         return i < 0 ? i + n : i;
@@ -349,19 +393,41 @@ static float map_in(float x, unsigned mapping)
     }
 }
 
-static void rc_input(float (*reg)[4], unsigned in, bool alpha_part,
-                     float out[4])
+static RcIn rc_decode(unsigned in, unsigned mask)
 {
-    unsigned var = in & 0xf, usage = (in >> 4) & 1, mapping = (in >> 5) & 7;
-    float v;
+    return (RcIn) {
+        .var = in & 0xf,
+        .alpha = (in >> 4) & 1,
+        .map = ((in >> 5) & 7) & mask,
+    };
+}
 
-    if (alpha_part) {
-        v = map_in(reg[var][usage ? 3 : 2], mapping);
-        out[3] = v;
-        return;
-    }
-    for (int k = 0; k < 3; k++) {
-        out[k] = map_in(reg[var][usage ? 3 : k], mapping);
+static float rc_in(float (*reg)[4], const RcIn *in, unsigned k)
+{
+    return map_in(reg[in->var][in->alpha ? 3 : k], in->map);
+}
+
+static void rc_setup(NV18Celsius *s, RcStage *r, unsigned st)
+{
+    static const float scale[4] = { 1, 2, 4, 0.5f };
+
+    for (int p = 0; p < 2; p++) {
+        uint32_t in = M((p ? 0x260 : 0x268) + st * 4);
+        uint32_t out = M((p ? 0x278 : 0x280) + st * 4);
+
+        for (int i = 0; i < 4; i++) {
+            r->in[p][i] = rc_decode(in >> (24 - 8 * i), 7);
+        }
+        r->out[p][0] = out & 0xf;
+        r->out[p][1] = (out >> 4) & 0xf;
+        r->out[p][2] = (out >> 8) & 0xf;
+        r->mux[p] = out & 0x4000;
+        r->bias[p] = (out & 0x8000) ? -0.5f : 0;
+        r->scale[p] = scale[(out >> 16) & 3];
+        if (!p) {
+            r->dot_ab = out & 0x2000;
+            r->dot_cd = out & 0x1000;
+        }
     }
 }
 
@@ -380,79 +446,68 @@ static void rc_store(float (*reg)[4], unsigned var, const float v[4],
     }
 }
 
-static void rc_stage(NV18Celsius *s, float (*reg)[4], float (*next)[4],
-                     unsigned st, bool alpha_part)
+static void rc_stage(const RcStage *r, float (*reg)[4])
 {
-    uint32_t in = M((alpha_part ? 0x260 : 0x268) + st * 4);
-    uint32_t out = M((alpha_part ? 0x278 : 0x280) + st * 4);
-    static const float scale[4] = { 1, 2, 4, 0.5f };
     float a[4], b[4], c[4], d[4], ab[4], cd[4], sum[4];
-    int lo = alpha_part ? 3 : 0, hi = alpha_part ? 4 : 3;
-    float bias = (out & 0x8000) ? -0.5f : 0;
-    float sc = scale[(out >> 16) & 3];
+    bool mux_cd = reg[V_SPARE0][3] >= 0.5f;
 
-    rc_input(reg, in >> 24, alpha_part, a);
-    rc_input(reg, in >> 16, alpha_part, b);
-    rc_input(reg, in >> 8, alpha_part, c);
-    rc_input(reg, in, alpha_part, d);
-    for (int k = lo; k < hi; k++) {
+    for (int k = 0; k < 4; k++) {
+        const RcIn *in = r->in[k == 3];
+        unsigned kk = k == 3 ? 2 : k;
+
+        a[k] = rc_in(reg, &in[0], kk);
+        b[k] = rc_in(reg, &in[1], kk);
+        c[k] = rc_in(reg, &in[2], kk);
+        d[k] = rc_in(reg, &in[3], kk);
+    }
+    for (int k = 0; k < 4; k++) {
         ab[k] = a[k] * b[k];
         cd[k] = c[k] * d[k];
     }
-    if (!alpha_part && (out & 0x2000)) {
+    if (r->dot_ab) {
         ab[0] = ab[1] = ab[2] = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     }
-    if (!alpha_part && (out & 0x1000)) {
+    if (r->dot_cd) {
         cd[0] = cd[1] = cd[2] = c[0] * d[0] + c[1] * d[1] + c[2] * d[2];
     }
-    for (int k = lo; k < hi; k++) {
-        sum[k] = (out & 0x4000) ? (reg[V_SPARE0][3] >= 0.5f ? cd[k] : ab[k]) :
-                 ab[k] + cd[k];
+    for (int k = 0; k < 4; k++) {
+        int p = k == 3;
+        float bias = r->bias[p], sc = r->scale[p];
+
+        sum[k] = r->mux[p] ? (mux_cd ? cd[k] : ab[k]) : ab[k] + cd[k];
         ab[k] = (ab[k] + bias) * sc;
         cd[k] = (cd[k] + bias) * sc;
         sum[k] = (sum[k] + bias) * sc;
     }
-    rc_store(next, out & 0xf, cd, alpha_part);
-    rc_store(next, (out >> 4) & 0xf, ab, alpha_part);
-    rc_store(next, (out >> 8) & 0xf, sum, alpha_part);
+    for (int p = 0; p < 2; p++) {
+        rc_store(reg, r->out[p][0], cd, p);
+        rc_store(reg, r->out[p][1], ab, p);
+        rc_store(reg, r->out[p][2], sum, p);
+    }
 }
 
-static float final_in(float (*reg)[4], unsigned in, unsigned k)
+static void combine(const DrawState *d, float (*reg)[4], float out[4])
 {
-    unsigned var = in & 0xf, usage = (in >> 4) & 1, mapping = (in >> 5) & 7;
-
-    return map_in(reg[var][usage ? 3 : k], mapping & 1);
-}
-
-static void combine(NV18Celsius *s, float (*reg)[4], float out[4])
-{
-    uint32_t f0 = M(0x288), f1 = M(0x28c);
-    unsigned stages = (M(0x284) & 0x20000000) ? 2 : 1;
+    const RcIn *f = d->fin;
 
     reg[V_SPARE0][3] = reg[V_TEX0][3];
-    for (unsigned st = 0; st < stages; st++) {
-        float next[NR_VARS][4];
-
-        memcpy(next, reg, sizeof(next));
-        rc_stage(s, reg, next, st, false);
-        rc_stage(s, reg, next, st, true);
-        memcpy(reg, next, sizeof(next));
+    for (unsigned st = 0; st < d->stages; st++) {
+        rc_stage(&d->st[st], reg);
     }
     for (int k = 0; k < 3; k++) {
         reg[V_SPARE0_PLUS_SECONDARY][k] = clampf(reg[V_SPARE0][k] +
                                                  reg[V_SECONDARY][k], 0, 1);
     }
     for (int k = 0; k < 3; k++) {
-        reg[V_E_TIMES_F][k] = final_in(reg, f1 >> 24, k) *
-                              final_in(reg, f1 >> 16, k);
+        reg[V_E_TIMES_F][k] = rc_in(reg, &f[4], k) * rc_in(reg, &f[5], k);
     }
     for (int k = 0; k < 3; k++) {
-        float a = final_in(reg, f0 >> 24, k), b = final_in(reg, f0 >> 16, k);
-        float c = final_in(reg, f0 >> 8, k), d = final_in(reg, f0, k);
+        float a = rc_in(reg, &f[0], k), b = rc_in(reg, &f[1], k);
+        float c = rc_in(reg, &f[2], k), dd = rc_in(reg, &f[3], k);
 
-        out[k] = clampf(a * b + (1 - a) * c + d, 0, 1);
+        out[k] = clampf(a * b + (1 - a) * c + dd, 0, 1);
     }
-    out[3] = clampf(final_in(reg, f1 >> 8, 2), 0, 1);
+    out[3] = clampf(rc_in(reg, &f[6], 2), 0, 1);
 }
 
 static bool compare(uint32_t func, unsigned a, unsigned b)
@@ -476,10 +531,10 @@ static bool compare(uint32_t func, unsigned a, unsigned b)
     return true;
 }
 
-static float blend_factor(NV18Celsius *s, uint32_t f, const float src[4],
+static float blend_factor(const DrawState *d, uint32_t f, const float src[4],
                           const float dst[4], int k)
 {
-    float bc[4];
+    const float *bc = d->bcol;
 
     switch (f) {
     case 0x0000:
@@ -505,7 +560,6 @@ static float blend_factor(NV18Celsius *s, uint32_t f, const float src[4],
     case 0x0308:
         return k == 3 ? 1 : MIN(src[3], 1 - dst[3]);
     }
-    unpack_argb(M(0x34c), bc);
     switch (f) {
     case 0x8001:
         return bc[k];
@@ -519,15 +573,15 @@ static float blend_factor(NV18Celsius *s, uint32_t f, const float src[4],
     return 1;
 }
 
-static void do_blend(NV18Celsius *s, float src[4], const float dst[4])
+static void do_blend(const DrawState *d, float src[4], const float dst[4])
 {
     float o[4];
 
     for (int k = 0; k < 4; k++) {
-        float fs = blend_factor(s, M(0x344), src, dst, k);
-        float fd = blend_factor(s, M(0x348), src, dst, k);
+        float fs = blend_factor(d, d->bf_src, src, dst, k);
+        float fd = blend_factor(d, d->bf_dst, src, dst, k);
 
-        switch (M(0x350)) {
+        switch (d->beq) {
         case 0x8007:
             o[k] = MIN(src[k], dst[k]);
             break;
@@ -548,50 +602,49 @@ static void do_blend(NV18Celsius *s, float src[4], const float dst[4])
     memcpy(src, o, sizeof(o));
 }
 
-static void shade(NV18Celsius *s, DrawState *d, const Vtx *in, int x, int y)
+static void shade(DrawState *d, const Vtx *in, int x, int y)
 {
     float reg[NR_VARS][4] = { { 0 } };
     float col[4], dst[4];
-    uint32_t mask = M(0x358), old, px;
+    uint32_t old = 0, px;
     uint8_t *p = gr_px(&d->sf, x, y, true);
 
     if (!p) {
         return;
     }
-    unpack_argb(M(0x270), reg[V_CONST0]);
-    unpack_argb(M(0x274), reg[V_CONST1]);
-    unpack_abgr(M(0x2a8), reg[V_FOG]);
-    reg[V_FOG][3] = 1;
+    memcpy(reg[V_CONST0], d->cst, sizeof(d->cst));
     memcpy(reg[V_PRIMARY], in->a[A_COL0], sizeof(reg[0]));
     memcpy(reg[V_SECONDARY], in->a[A_COL1], sizeof(reg[0]));
     for (int i = 0; i < 2; i++) {
         const float *tc = in->a[A_TEX0 + i];
-        float q = tc[3] ? tc[3] : 1;
+        float q;
 
+        if (!d->tex[i].on) {
+            continue;
+        }
+        q = tc[3] ? tc[3] : 1;
         tex_sample(&d->tex[i], tc[0] / q, tc[1] / q, reg[V_TEX0 + i]);
     }
-    combine(s, reg, col);
-    if ((M(0x300) & 1) &&
-        !compare(M(0x33c), lrintf(col[3] * 255), M(0x340) & 0xff)) {
+    combine(d, reg, col);
+    if (d->alpha_test &&
+        !compare(d->alpha_func, lrintf(col[3] * 255), d->alpha_ref)) {
         return;
     }
-    old = pf_load(d->pf, p);
-    if (M(0x304) & 1) {
+    if (d->load_old) {
+        old = pf_load(d->pf, p);
+    }
+    if (d->blend) {
         unpack_argb(old, dst);
-        do_blend(s, col, dst);
+        do_blend(d, col, dst);
     }
     px = pack_argb(col);
-    if (mask != 0x01010101) {
-        uint32_t keep = 0;
-
-        for (int i = 0; i < 4; i++) {
-            if (!(mask & (1u << (i * 8)))) {
-                keep |= 0xffu << (i * 8);
-            }
-        }
-        px = (px & ~keep) | (old & keep);
+    if (d->keep) {
+        px = (px & ~d->keep) | (old & d->keep);
     }
     pf_store(d->pf, p, px);
+    if (d->rec) {
+        d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
+    }
 }
 
 static float edge(const Vtx *a, const Vtx *b, float x, float y)
@@ -610,13 +663,14 @@ static bool top_left(const Vtx *a, const Vtx *b, bool ccw)
     return (dy == 0 && dx < 0) || dy > 0;
 }
 
-static void draw_tri(NV18Celsius *s, DrawState *d, const Vtx *v0,
-                     const Vtx *v1, const Vtx *v2, const Vtx *pv)
+static void draw_tri(DrawState *d, const Vtx *v0, const Vtx *v1,
+                     const Vtx *v2, const Vtx *pv)
 {
     float area = edge(v0, v1, v2->x, v2->y);
     bool ccw = area > 0;
     int bx0, by0, bx1, by1;
     bool tl[3];
+    unsigned attrs[4], na = 0;
     Vtx f;
 
     if (area == 0 || !isfinite(area)) {
@@ -629,6 +683,13 @@ static void draw_tri(NV18Celsius *s, DrawState *d, const Vtx *v0,
     tl[0] = top_left(v1, v2, ccw);
     tl[1] = top_left(v2, v0, ccw);
     tl[2] = top_left(v0, v1, ccw);
+    attrs[na++] = A_COL0;
+    attrs[na++] = A_COL1;
+    for (int i = 0; i < 2; i++) {
+        if (d->tex[i].on) {
+            attrs[na++] = A_TEX0 + i;
+        }
+    }
     for (int y = by0; y < by1; y++) {
         for (int x = bx0; x < bx1; x++) {
             float px = x + 0.5f, py = y + 0.5f;
@@ -642,7 +703,8 @@ static void draw_tri(NV18Celsius *s, DrawState *d, const Vtx *v0,
                 continue;
             }
             rw = w0 * v0->rw + w1 * v1->rw + w2 * v2->rw;
-            for (int a = A_COL0; a < NR_ATTR; a++) {
+            for (unsigned i = 0; i < na; i++) {
+                unsigned a = attrs[i];
                 bool flat = d->flat && (a == A_COL0 || a == A_COL1);
 
                 for (int k = 0; k < 4; k++) {
@@ -652,7 +714,7 @@ static void draw_tri(NV18Celsius *s, DrawState *d, const Vtx *v0,
                                  w2 * v2->a[a][k] * v2->rw) / rw;
                 }
             }
-            shade(s, d, &f, x, y);
+            shade(d, &f, x, y);
         }
     }
 }
@@ -698,6 +760,34 @@ static bool draw_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, DrawState *d)
         tex_setup(g, c, s, i, &d->tex[i]);
     }
     d->flat = M(0x37c) == 0x1d00;
+    unpack_argb(M(0x270), d->cst[0]);
+    unpack_argb(M(0x274), d->cst[1]);
+    unpack_abgr(M(0x2a8), d->cst[2]);
+    d->cst[2][3] = 1;
+    d->stages = (M(0x284) & 0x20000000) ? 2 : 1;
+    for (unsigned st = 0; st < d->stages; st++) {
+        rc_setup(s, &d->st[st], st);
+    }
+    for (int i = 0; i < 4; i++) {
+        d->fin[i] = rc_decode(M(0x288) >> (24 - 8 * i), 1);
+    }
+    for (int i = 0; i < 3; i++) {
+        d->fin[4 + i] = rc_decode(M(0x28c) >> (24 - 8 * i), 1);
+    }
+    d->alpha_test = M(0x300) & 1;
+    d->alpha_func = M(0x33c);
+    d->alpha_ref = M(0x340) & 0xff;
+    d->blend = M(0x304) & 1;
+    d->bf_src = M(0x344);
+    d->bf_dst = M(0x348);
+    d->beq = M(0x350);
+    unpack_argb(M(0x34c), d->bcol);
+    for (int i = 0; i < 4; i++) {
+        if (!(M(0x358) & (1u << (i * 8)))) {
+            d->keep |= 0xffu << (i * 8);
+        }
+    }
+    d->load_old = d->blend || d->keep;
     if ((M(0x30c) & 1) && gr_warn_once(c, WARN_DEPTH)) {
         qemu_log_mask(LOG_UNIMP, "nv18: celsius depth test not drawn\n");
     }
@@ -724,47 +814,43 @@ static bool draw_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, DrawState *d)
     return true;
 }
 
-static void draw_batch(NV18Gr *g, GrCtx *c, NV18Celsius *s)
+static void draw_prims(GrCtx *c, NV18Celsius *s, DrawState *d)
 {
     Vtx *v = s->v;
     unsigned n = s->nv;
-    DrawState d;
 
-    if (!n || !draw_setup(g, c, s, &d)) {
-        return;
-    }
     switch (s->prim) {
     case PRIM_TRIANGLES:
         for (unsigned i = 0; i + 3 <= n; i += 3) {
-            draw_tri(s, &d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
+            draw_tri(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
         }
         break;
     case PRIM_TRIANGLE_STRIP:
         for (unsigned i = 0; i + 3 <= n; i++) {
             if (i & 1) {
-                draw_tri(s, &d, &v[i + 1], &v[i], &v[i + 2], &v[i + 2]);
+                draw_tri(d, &v[i + 1], &v[i], &v[i + 2], &v[i + 2]);
             } else {
-                draw_tri(s, &d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
+                draw_tri(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
             }
         }
         break;
     case PRIM_TRIANGLE_FAN:
     case PRIM_POLYGON:
         for (unsigned i = 1; i + 2 <= n; i++) {
-            draw_tri(s, &d, &v[0], &v[i], &v[i + 1],
+            draw_tri(d, &v[0], &v[i], &v[i + 1],
                      s->prim == PRIM_POLYGON ? &v[0] : &v[i + 1]);
         }
         break;
     case PRIM_QUADS:
         for (unsigned i = 0; i + 4 <= n; i += 4) {
-            draw_tri(s, &d, &v[i], &v[i + 1], &v[i + 2], &v[i + 3]);
-            draw_tri(s, &d, &v[i], &v[i + 2], &v[i + 3], &v[i + 3]);
+            draw_tri(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 3]);
+            draw_tri(d, &v[i], &v[i + 2], &v[i + 3], &v[i + 3]);
         }
         break;
     case PRIM_QUAD_STRIP:
         for (unsigned i = 0; i + 4 <= n; i += 2) {
-            draw_tri(s, &d, &v[i], &v[i + 1], &v[i + 3], &v[i + 3]);
-            draw_tri(s, &d, &v[i], &v[i + 3], &v[i + 2], &v[i + 3]);
+            draw_tri(d, &v[i], &v[i + 1], &v[i + 3], &v[i + 3]);
+            draw_tri(d, &v[i], &v[i + 3], &v[i + 2], &v[i + 3]);
         }
         break;
     default:
@@ -774,7 +860,177 @@ static void draw_batch(NV18Gr *g, GrCtx *c, NV18Celsius *s)
         }
         break;
     }
+}
+
+static bool span_rect(Span *sp, Surface *sf, int x0, int y0, int x1, int y1)
+{
+    uint8_t *a = gr_px(sf, x0, y0, false), *b = gr_px(sf, x1 - 1, y1 - 1, false);
+
+    if (!a || !b || sf->swizzled) {
+        return false;
+    }
+    sp->p = a;
+    sp->len = (x1 - x0) * sf->bpp;
+    sp->step = sf->pitch;
+    sp->rows = y1 - y0;
+    return true;
+}
+
+static bool span_tex(Span *sp, TexUnit *t)
+{
+    if (!t->on) {
+        memset(sp, 0, sizeof(*sp));
+        return true;
+    }
+    if (t->sf.swizzled) {
+        sp->p = t->sf.base;
+        sp->len = (size_t)t->w * t->h * t->sf.bpp;
+        sp->step = sp->len;
+        sp->rows = 1;
+        return sp->len <= t->sf.len;
+    }
+    return span_rect(sp, &t->sf, 0, 0, t->w, t->h);
+}
+
+static bool span_equal(const Span *sp, const uint8_t *data)
+{
+    for (size_t r = 0; r < sp->rows; r++) {
+        if (memcmp(sp->p + r * sp->step, data + r * sp->len, sp->len)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool draw_spans(NV18Celsius *s, DrawState *d, Span *sp, int *box)
+{
+    float x0 = INFINITY, y0 = INFINITY, x1 = -INFINITY, y1 = -INFINITY;
+    int bx0, by0, bx1, by1;
+
+    for (unsigned i = 0; i < s->nv; i++) {
+        x0 = MIN(x0, s->v[i].x);
+        y0 = MIN(y0, s->v[i].y);
+        x1 = MAX(x1, s->v[i].x);
+        y1 = MAX(y1, s->v[i].y);
+    }
+    if (!isfinite(x0) || !isfinite(y0) || !isfinite(x1) || !isfinite(y1)) {
+        return false;
+    }
+    bx0 = MAX(d->x0, (int)floorf(x0));
+    by0 = MAX(d->y0, (int)floorf(y0));
+    bx1 = MIN(d->x1, (int)ceilf(x1));
+    by1 = MIN(d->y1, (int)ceilf(y1));
+    box[0] = bx0;
+    box[1] = by0;
+    box[2] = bx1;
+    box[3] = by1;
+    return bx0 < bx1 && by0 < by1 && span_rect(&sp[0], &d->sf, bx0, by0, bx1, by1) &&
+           span_tex(&sp[1], &d->tex[0]) && span_tex(&sp[2], &d->tex[1]);
+}
+
+static Memo *memo_find(NV18Celsius *s, DrawState *d, Span *sp)
+{
+    for (int i = 0; i < NR_MEMO; i++) {
+        Memo *m = &s->memo[i];
+
+        if (m->used && m->prim == s->prim && m->nv == s->nv &&
+            !memcmp(&m->d, d, sizeof(*d)) &&
+            !memcmp(m->span, sp, sizeof(m->span)) &&
+            !memcmp(m->v, s->v, s->nv * sizeof(Vtx)) &&
+            span_equal(&sp[1], m->data[1]) && span_equal(&sp[2], m->data[2])) {
+            return m;
+        }
+    }
+    return NULL;
+}
+
+static void memo_replay(Memo *m, DrawState *d, const int *box)
+{
+    const Span *sp = &m->span[0];
+    unsigned bpp = d->sf.bpp;
+    size_t w = box[2] - box[0];
+
+    for (size_t r = 0; r < sp->rows; r++) {
+        uint8_t *dst = (uint8_t *)sp->p + r * sp->step;
+        const uint8_t *src = m->data[0] + r * sp->len;
+        const uint8_t *mk = m->mask + r * w;
+
+        if (m->full) {
+            memcpy(dst, src, sp->len);
+            continue;
+        }
+        for (size_t x = 0; x < w; x++) {
+            if (mk[x]) {
+                memcpy(dst + x * bpp, src + x * bpp, bpp);
+            }
+        }
+    }
+    gr_px(&d->sf, box[0], box[1], true);
+    gr_px(&d->sf, box[2] - 1, box[3] - 1, true);
+}
+
+static void memo_store(NV18Celsius *s, DrawState *d, Span *sp, uint8_t *mask,
+                       size_t mask_len)
+{
+    Memo *m = &s->memo[0];
+
+    for (int i = 0; i < NR_MEMO; i++) {
+        if (s->memo[i].used < m->used) {
+            m = &s->memo[i];
+        }
+    }
+    memcpy(&m->d, d, sizeof(*d));
+    m->prim = s->prim;
+    m->nv = s->nv;
+    m->v = g_renew(Vtx, m->v, s->nv);
+    memcpy(m->v, s->v, s->nv * sizeof(Vtx));
+    memcpy(m->span, sp, sizeof(m->span));
+    for (int i = 0; i < 3; i++) {
+        m->data[i] = g_realloc(m->data[i], sp[i].len * sp[i].rows);
+        for (size_t r = 0; r < sp[i].rows; r++) {
+            memcpy(m->data[i] + r * sp[i].len, sp[i].p + r * sp[i].step,
+                   sp[i].len);
+        }
+    }
+    g_free(m->mask);
+    m->mask = mask;
+    m->full = !memchr(mask, 0, mask_len);
+    m->used = ++s->draws;
+}
+
+static void draw_batch(NV18Gr *g, GrCtx *c, NV18Celsius *s)
+{
+    DrawState d, key;
+    Span sp[3];
+    int box[4];
+    size_t n = 0;
+    Memo *m;
+    bool memo;
+
+    if (!s->nv || !draw_setup(g, c, s, &d)) {
+        return;
+    }
+    memo = !d.blend && !d.keep && draw_spans(s, &d, sp, box);
+    if (memo) {
+        m = memo_find(s, &d, sp);
+        if (m) {
+            memo_replay(m, &d, box);
+            gr_flush(g, &d.sf);
+            m->used = ++s->draws;
+            return;
+        }
+        memcpy(&key, &d, sizeof(d));
+        d.rx0 = box[0];
+        d.ry0 = box[1];
+        d.rw = box[2] - box[0];
+        n = (size_t)d.rw * (box[3] - box[1]);
+        d.rec = g_malloc0(n);
+    }
+    draw_prims(c, s, &d);
     gr_flush(g, &d.sf);
+    if (memo) {
+        memo_store(s, &key, sp, d.rec, n);
+    }
 }
 
 static unsigned attr_words(uint32_t fmt)
@@ -1010,6 +1266,9 @@ static NV18Celsius *celsius_new(void)
 {
     NV18Celsius *s = g_new0(NV18Celsius, 1);
 
+    for (int i = 0; i < 256; i++) {
+        unorm8[i] = i / 255.0f;
+    }
     for (int a = 0; a < NR_ATTR; a++) {
         s->cur[a][3] = 1;
     }

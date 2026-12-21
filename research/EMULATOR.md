@@ -466,6 +466,12 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   of them except one culling enable. Video adds texture format 0x1a (720x240 4:2:2 rect, `Cb Y0 Cr Y1`, sampled
   as RGB through BT.601 limited range), 0x1b (16-bit rect, green from the low byte, blue from the high one) and
   render targets 0x9 (8-bit) and 0xa (16-bit, blue low, green high).
+  Rasterising runs in the vCPU thread under the BQL, and the video path alone shades about 8 M pixels per guest
+  second at boot (five draws per frame: the two field planes, the 800x480 layer and two 800x480 copies), which
+  took 90% of host time. A draw with blending off whose state, vertices and texture bytes equal one of the last
+  32 draws and that writes all channels is replayed from that draw's result (the pixels it wrote, recorded as
+  it ran): its output depends on nothing else, also with alpha test. io-media rotates five capture buffers, so the video path
+  needs 17 entries; with an unchanged picture every draw after the first round is a copy.
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
