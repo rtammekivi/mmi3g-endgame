@@ -231,8 +231,10 @@ static void *poll_thread(void *arg)
 		if (!(turns % 200)) {
 			int on = !access(TRACE_FILE, F_OK);
 
-			if (on && !armed)
+			if (on && !armed) {
 				trace = TRACE_MAX;
+				t_state = t_dropped = t_cache = t_push = ~0u;
+			}
 			armed = on;
 		}
 		invalidate(&dbg->frames_dropped, 6 * 4);
@@ -260,14 +262,16 @@ static void *poll_thread(void *arg)
 		out->state = state;
 		out->seq++;
 		backlog = total;
-		if (trace && armed && (state != t_state || out->dropped != t_dropped || cache != t_cache || push != t_push)) {
+		if (trace && armed && (state != t_state || out->dropped != t_dropped ||
+				       ((state == ST_WAIT_DATA || state == ST_GOT_DATA) &&
+					(!cache != !t_cache || !push != !t_push)))) {
 			trace--;
 			t_state = state;
 			t_dropped = out->dropped;
 			t_cache = cache;
 			t_push = push;
-			logmsg("dspt %u state %u in %u cache %u push %u dropped %u", out->ms, state, in_buf, cache, push,
-			       out->dropped);
+			logmsg("dspt %u state %u in %u cache %u push %u dropped %u ch %d", out->ms, state, in_buf, cache, push,
+			       out->dropped, c);
 		}
 		pthread_mutex_lock(&meter_lock);
 		meter.samples++;
