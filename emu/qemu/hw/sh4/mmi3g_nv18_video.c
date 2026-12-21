@@ -30,6 +30,7 @@
 #define FRAME_W 720
 #define LINE_MAX (800 * 2)
 #define BAR_H 24
+#define ID_BYTES 40
 
 struct NV18Video {
     MMI3GNV18 *nv;
@@ -123,6 +124,20 @@ static void dsp_line(const MMI3GPicture *pic, uint8_t *p, unsigned px,
     }
 }
 
+static void dsp_stamp(uint8_t *p, uint32_t pts, uint32_t serial,
+                      uint16_t tag)
+{
+    static const char hex[] = "0123456789ABCDEF";
+
+    for (unsigned k = 0; k < 8; k++) {
+        p[2 * k + 1] = hex[(pts >> (4 * k)) & 0xf];
+        p[2 * k + 17] = hex[(serial >> (4 * k)) & 0xf];
+    }
+    for (unsigned k = 0; k < 4; k++) {
+        p[2 * k + 33] = hex[(tag >> (12 - 4 * k)) & 0xf];
+    }
+}
+
 static void video_fill(NV18Video *v, unsigned i)
 {
     const char *cam = adv7180_camera(v->decoder);
@@ -147,6 +162,9 @@ static void video_fill(NV18Video *v, unsigned i)
         }
         if (pic) {
             dsp_line(pic, p, line / 2, 2 * y + i, 2 * lines);
+            if (!y && !i && line >= ID_BYTES) {
+                dsp_stamp(p, 0, pic->serial, 0);
+            }
             memory_region_set_dirty(vram, o, line);
             continue;
         }
