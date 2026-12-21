@@ -10,6 +10,7 @@
 #define DM642_MSG_A 8
 #define DM642_MSG_B 0xc
 #define DM642_MSG_SINK 0x10
+#define DM642_MIXER_CTX 1
 
 typedef struct DM642Media DM642Media;
 

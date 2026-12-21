@@ -7,6 +7,7 @@
 #include "system/dma.h"
 #include "hw/sh4/mmi3g_dm642.h"
 #include "hw/sh4/mmi3g_sbc.h"
+#include "hw/sh4/mmi3g_aac.h"
 
 #define NR_SLOTS 17
 #define HEAP_BASE 0x80010000u
@@ -28,6 +29,10 @@
 #define GROUP_PCM 0x0100
 #define GROUP_MP3 0x0400
 #define GROUP_CLOCK 0x0b00
+#define GROUP_AAC 0x1300
+#define AAC_BUF 8192
+#define AAC_CFG_SIZE 44u
+#define AAC_CFG_RATE 8
 #define GROUP_SBC 0x1500
 #define GROUP_SBC2 0x1600
 #define SBC_BUF 1024
@@ -98,6 +103,10 @@ typedef struct {
     uint8_t sbc_buf[SBC_BUF];
     unsigned sbc_n;
     uint64_t sbc_frames;
+    MMI3GAac *aac;
+    uint8_t aac_buf[AAC_BUF];
+    unsigned aac_n;
+    uint64_t aac_frames;
     uint64_t decoded_ns, played_ns;
     Mark marks[NR_MARKS];
     unsigned nmarks;
@@ -218,9 +227,48 @@ static void sbc_feed(Slot *c, const uint8_t *p, uint32_t n)
     }
 }
 
+static void aac_feed(Slot *c, const uint8_t *p, uint32_t n)
+{
+    if (c->aac_n + n > AAC_BUF) {
+        c->aac_n = AAC_BUF;
+        return;
+    }
+    memcpy(c->aac_buf + c->aac_n, p, n);
+    c->aac_n += n;
+}
+
+static void aac_done(Slot *c)
+{
+    int16_t pcm[MMI3G_AAC_FRAME * 2];
+    int rate = 0;
+    int frames;
+
+    if (!c->aac) {
+        c->aac = mmi3g_aac_new();
+    }
+    frames = c->aac_n < AAC_BUF ?
+             mmi3g_aac_decode(c->aac, c->aac_buf, c->aac_n, pcm, &rate) : -1;
+    if (!c->aac_frames++ || frames < 0) {
+        qemu_log_mask(LOG_UNIMP, "dm642: aac au %u bytes -> %d frames %d Hz,"
+                      " %u errors\n", c->aac_n, frames, rate,
+                      mmi3g_aac_errors(c->aac));
+    }
+    c->aac_n = 0;
+    if (frames <= 0 || rate <= 0) {
+        return;
+    }
+    if (pcm_sink) {
+        pcm_sink(pcm_sink_opaque, pcm, frames, rate);
+    }
+    c->decoded_ns += muldiv64(frames, NANOSECONDS_PER_SECOND, rate);
+}
+
 static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
 {
     switch (c->type) {
+    case GROUP_AAC:
+        aac_feed(c, p, n);
+        break;
     case GROUP_MP3:
         mp3_feed(c, p, n);
         break;
@@ -294,6 +342,8 @@ static void stream_feed(Slot *c, const uint8_t *p, uint32_t n)
         if (c->left == 0) {
             if (c->tag != TAG_DATA) {
                 meta_done(c);
+            } else if (c->type == GROUP_AAC) {
+                aac_done(c);
             }
             c->hdr_n = 0;
         }
@@ -312,6 +362,10 @@ static void stream_reset(Slot *c)
     c->sbc_n = 0;
     if (c->sbc) {
         mmi3g_sbc_reset(c->sbc);
+    }
+    c->aac_n = 0;
+    if (c->aac) {
+        mmi3g_aac_reset(c->aac);
     }
     c->decoded_ns = 0;
     c->played_ns = 0;
@@ -468,7 +522,7 @@ static int slot_alloc(DM642Media *m, uint16_t type)
     for (int i = 1; i < NR_SLOTS; i++) {
         Slot *c = &m->slot[i];
 
-        if (!c->used) {
+        if (i != DM642_MIXER_CTX && !c->used) {
             MMI3GMp3 *mp3 = c->mp3;
 
             memset(c, 0, sizeof(*c));
@@ -497,6 +551,11 @@ static Slot *slot_get(DM642Media *m, uint32_t ctx, uint16_t type)
         return NULL;
     }
     return &m->slot[ctx];
+}
+
+static uint32_t cfg_size(uint16_t group)
+{
+    return group == GROUP_AAC ? AAC_CFG_SIZE : CFG_SIZE;
 }
 
 static bool is_media_group(uint16_t group)
@@ -551,6 +610,8 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
         c->used = false;
         g_free(c->sbc);
         c->sbc = NULL;
+        mmi3g_aac_free(c->aac);
+        c->aac = NULL;
         break;
     case SUB_INIT:
         stl_le_p(msg + DM642_MSG_A, RING_SIZE);
@@ -579,6 +640,12 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
             qemu_log_mask(LOG_UNIMP, " %08x", ldl_le_p(cfg + i));
         }
         qemu_log_mask(LOG_UNIMP, "\n");
+        if (cfg && c->type == GROUP_AAC) {
+            if (!c->aac) {
+                c->aac = mmi3g_aac_new();
+            }
+            mmi3g_aac_set_rate(c->aac, ldl_le_p(cfg + AAC_CFG_RATE));
+        }
         break;
     case SUB_END:
         c->end_pending = true;
@@ -650,7 +717,7 @@ DM642Disposition dm642_media_command(DM642Media *m, uint8_t *msg)
         c = &m->slot[n];
         stl_le_p(msg + DM642_MSG_CTX, n);
         stl_le_p(msg + DM642_MSG_A, c->block);
-        stl_le_p(msg + DM642_MSG_B, c->clock ? CLOCK_SIZE : CFG_SIZE);
+        stl_le_p(msg + DM642_MSG_B, c->clock ? CLOCK_SIZE : cfg_size(group));
         qemu_log_mask(LOG_UNIMP, "dm642: load %04x -> ctx %d block %08x\n",
                       group, n, c->block);
         return DM642_REPLY;
@@ -672,6 +739,7 @@ void dm642_media_reset(DM642Media *m)
     timer_del(m->tick);
     for (int i = 0; i < NR_SLOTS; i++) {
         g_free(m->slot[i].sbc);
+        mmi3g_aac_free(m->slot[i].aac);
         g_free(m->slot[i].mp3);
     }
     memset(m->slot, 0, sizeof(m->slot));

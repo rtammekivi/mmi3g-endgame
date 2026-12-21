@@ -4,7 +4,7 @@
 The 3G High's module is a CSR BlueCore4 on FPGA UART 1 (/dev/serfpga1), driven by PSSBSSProcess (libpal_bt.so) over
 H4: HCI with CSR's BCCMD in vendor commands and events (channel 2). This is the module, its radio and a phone
 (hands-free audio gateway with phonebook and call lists) that can be paired, connected and called, and that
-plays music over A2DP (SBC source) with an AVRCP target for track info and the car's play, pause and skip keys.
+plays music over A2DP (SBC, and AAC with ffmpeg on PATH) with an AVRCP target for track info and the car's play, pause and skip keys.
 
 QEMU: -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off
       [-chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off]
@@ -15,7 +15,7 @@ With --pcm the module's PCM port carries call audio while an audio link is up: w
 goes to DIR/phone-uplink-NNN.wav (8 kHz mono), and the phone sends --voice (8 kHz 16-bit mono WAV, looped) or a
 --tone sine (default 1000 Hz). A2DP media is paced by the guest clock that the btpcm socket carries (QEMU sends
 8 kHz silence on it outside calls); without --pcm by host time times --speed. Each track is a sine (440, 660, 880,
-1320 Hz) unless --music gives a WAV.
+1320 Hz) unless --music gives a WAV. AAC is LATM from ffmpeg's encoder, preferred when the car's sink has it.
 Then: btphone.py -c /tmp/btctl.sock COMMAND...   (or type commands on stdin)
 
 Commands:
@@ -32,9 +32,10 @@ Commands:
   hangup                     the far end ends the call
   play | pause | stop         the phone's player (AVRCP notifications; a pause suspends the stream after 3 s)
   next | prev | track N      change track
-  a2dp [S] | avrcp           the phone opens AVDTP, discovers the car's sink and leaves SET_CONFIGURATION to the
-                             car's own connect, which that starts; without one within S host seconds (default 4)
-                             it configures the stream itself (the card leaves that unanswered) / the phone opens AVRCP
+  a2dp [S] | avrcp           the phone opens AVDTP, discovers the car's sinks and leaves SET_CONFIGURATION to the
+                             car's own connect; without one within S guest seconds (default 4) it configures the
+                             stream itself (AAC when both have it) / the phone opens AVRCP
+  a2dp off                   the phone closes A2DP
   wait S                     pause (in a command list)
 """
 import argparse
@@ -42,8 +43,10 @@ import heapq
 import math
 import os
 import select
+import shutil
 import socket
 import struct
+import subprocess
 import sys
 import time
 
@@ -662,6 +665,40 @@ def sbc_config(caps):
 
 PSM_AVCTP, PSM_AVDTP = 0x17, 0x19
 SBC_CAPS = bytes([0x3f, 0xff, 2, 53])
+AAC_CAPS = bytes([0xc0, 0x01, 0x8c, 0x83, 0xe8, 0x00])
+FFMPEG = shutil.which("ffmpeg")
+ENDPOINTS = {1: (0, SBC_CAPS), 2: (2, AAC_CAPS)} if FFMPEG else {1: (0, SBC_CAPS)}
+
+
+def codec_caps(codec, caps):
+    return b"\x01\x00\x07" + bytes([2 + len(caps), 0x00, codec]) + caps
+
+
+def aac_choose(car):
+    br = (car[3] & 0x7f) << 16 | car[4] << 8 | car[5]
+    br = min(br or 256000, 256000)
+    rate = 0x01 if car[1] & 0x01 else 0
+    return bytes([0x80 if car[0] & 0x80 else 0x40, rate, (0 if rate else 0x80) | (0x04 if car[2] & 0x04 else 0x08),
+                  (car[3] & 0x80) | br >> 16, (br >> 8) & 0xff, br & 0xff])
+
+
+def aac_config(caps):
+    return {"codec": "aac", "rate": 44100 if caps[1] & 0x01 else 48000, "nch": 2 if caps[2] & 0x04 else 1,
+            "bitrate": (caps[3] & 0x7f) << 16 | caps[4] << 8 | caps[5], "vbr": caps[3] >> 7}
+
+
+def stream_config(codec, caps):
+    return aac_config(caps) if codec == 2 else sbc_config(caps)
+
+
+def loas_split(d):
+    out = []
+    i = 0
+    while i + 3 <= len(d) and (d[i] << 3 | d[i + 1] >> 5) == 0x2b7:
+        n = (d[i + 1] & 0x1f) << 8 | d[i + 2]
+        out.append(d[i + 3:i + 3 + n])
+        i += 3 + n
+    return out
 GUEST = {"pcm": None, "speed": 1.0, "t": 0.0, "samples": 0, "host": time.monotonic()}
 
 
@@ -696,6 +733,7 @@ class Player:
         self.pos_ms = 0
         self.pos_at = None
         self.music = music
+        self.music_path = None
         self.cache = {}
         self.listeners = []
 
@@ -712,8 +750,25 @@ class Player:
     def frames(self, cfg):
         key = (self.track % len(TRACKS), tuple(sorted(cfg.items())))
         if key not in self.cache:
-            self.cache[key] = self.encode(cfg, TRACKS[key[0]][3])
+            hz = TRACKS[key[0]][3]
+            self.cache[key] = self.encode_aac(cfg, hz) if cfg.get("codec") == "aac" else self.encode(cfg, hz)
         return self.cache[key]
+
+    def encode_aac(self, cfg, hz):
+        t0 = time.monotonic()
+        rate, nch = cfg["rate"], cfg["nch"]
+        if self.music_path:
+            src = ["-i", self.music_path]
+        else:
+            wave = f"0.3*sin(2*PI*{hz}*t)"
+            src = ["-f", "lavfi", "-i", f"aevalsrc={wave}|{wave}:s={rate}:d={TRACK_MS / 1000}"]
+        mode = ["-q:a", "2"] if cfg["vbr"] else ["-b:a", str(cfg["bitrate"])]
+        r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", *src, "-ac", str(nch), "-ar", str(rate),
+                            "-c:a", "aac", *mode, "-f", "latm", "-"], capture_output=True, check=True)
+        out = loas_split(r.stdout)
+        log(f"a2dp: encoded {len(out)} AAC frames ({sum(map(len, out)) // max(1, len(out))} bytes average) for "
+            f"track {self.track % len(TRACKS) + 1} in {time.monotonic() - t0:.1f}s")
+        return out
 
     def encode(self, cfg, hz):
         t0 = time.monotonic()
@@ -760,7 +815,11 @@ class A2dp:
         self.state = "idle"
         self.cfg = None
         self.caps = None
+        self.codec = 0
         self.int_seid = 0
+        self.acp_seid = 1
+        self.sinks = []
+        self.found = {}
         self.label = 0
         self.pending = {}
         self.seq = 0
@@ -808,19 +867,31 @@ class A2dp:
             elif sig == 0x09:
                 self.state = "open"
             elif sig == 0x01:
-                for i in range(0, len(p) - 1, 2):
-                    if not p[i] & 2 and p[i + 1] >> 4 == 0 and p[i + 1] & 8:
-                        self.int_seid = p[i] >> 2
-                        return self.command(0x02, bytes([self.int_seid << 2]))
-                log("a2dp: the car has no free audio sink endpoint")
+                self.sinks = [p[i] >> 2 for i in range(0, len(p) - 1, 2)
+                              if not p[i] & 2 and p[i + 1] >> 4 == 0 and p[i + 1] & 8]
+                self.found = {}
+                if not self.sinks:
+                    return log("a2dp: the car has no free audio sink endpoint")
+                return self.command(0x02, bytes([self.sinks[0] << 2]))
             elif sig == 0x02:
-                car = self.parse_caps(p)
-                if not car:
-                    return log("a2dp: the car's sink has no SBC")
-                self.caps = bytes([pick(car[0] >> 4, (2, 1, 8, 4)) << 4 | pick(car[0] & 15, (1, 2, 8, 4)),
-                                   pick(car[1] >> 4, (1, 2, 4, 8)) << 4 | pick((car[1] >> 2) & 3, (1, 2)) << 2 |
-                                   pick(car[1] & 3, (1, 2)), max(2, car[2]), min(53, car[3])])
-                self.cfg = sbc_config(self.caps)
+                seid = self.sinks.pop(0) if self.sinks else self.int_seid
+                codec, car = self.parse_caps(p)
+                if car is not None and any(c == codec for c, _ in ENDPOINTS.values()):
+                    self.found.setdefault(codec, (seid, car))
+                if self.sinks:
+                    return self.command(0x02, bytes([self.sinks[0] << 2]))
+                codec = 2 if 2 in self.found else 0
+                if codec not in self.found:
+                    return log("a2dp: the car's sinks have no codec the phone sends")
+                self.int_seid, car = self.found[codec]
+                self.codec, self.acp_seid = codec, next(k for k, (c, _) in ENDPOINTS.items() if c == codec)
+                if codec == 2:
+                    self.caps = aac_choose(car)
+                else:
+                    self.caps = bytes([pick(car[0] >> 4, (2, 1, 8, 4)) << 4 | pick(car[0] & 15, (1, 2, 8, 4)),
+                                       pick(car[1] >> 4, (1, 2, 4, 8)) << 4 | pick((car[1] >> 2) & 3, (1, 2)) << 2 |
+                                       pick(car[1] & 3, (1, 2)), max(2, car[2]), min(53, car[3])])
+                self.cfg = stream_config(codec, self.caps)
                 self.car_active = False
                 T.at(self.ctl.phone.a2dp_wait, self.configure)
             elif sig == 0x03:
@@ -839,26 +910,32 @@ class A2dp:
             self.command(0x0a, bytes([self.int_seid << 2]))
             self.cfg = None
         if sig == 0x01:
-            self.reply(label, sig, bytes([1 << 2 | (2 if self.state in ("open", "streaming") else 0), 0x00]))
+            busy = self.state in ("configured", "open", "streaming")
+            self.reply(label, sig, b"".join(bytes([k << 2 | (2 if busy and k == self.acp_seid else 0), 0x00])
+                                            for k in ENDPOINTS))
         elif sig in (0x02, 0x0c):
-            self.reply(label, sig, b"\x01\x00\x07\x06\x00\x00" + SBC_CAPS)
+            ep = ENDPOINTS.get(p[0] >> 2 if p else 1)
+            if not ep:
+                return self.reply(label, sig, b"\x12", 3)
+            self.reply(label, sig, codec_caps(*ep))
         elif sig == 0x03:
-            self.int_seid = p[1] >> 2
-            self.caps = self.parse_caps(p[2:])
-            if self.caps is None:
+            acp = p[0] >> 2
+            codec, caps = self.parse_caps(p[2:])
+            if caps is None or acp not in ENDPOINTS or ENDPOINTS[acp][0] != codec:
                 self.reply(label, sig, b"\x07\x29", 3)
                 return
-            self.cfg = sbc_config(self.caps)
+            self.acp_seid, self.int_seid, self.codec, self.caps = acp, p[1] >> 2, codec, caps
+            self.cfg = stream_config(codec, caps)
             self.state = "configured"
             log(f"a2dp: configured {self.cfg}")
             self.reply(label, sig)
         elif sig == 0x05:
-            caps = self.parse_caps(p[1:])
-            if caps:
-                self.caps, self.cfg = caps, sbc_config(caps)
+            codec, caps = self.parse_caps(p[1:])
+            if caps is not None and codec == self.codec:
+                self.caps, self.cfg = caps, stream_config(codec, caps)
             self.reply(label, sig)
         elif sig == 0x04:
-            self.reply(label, sig, b"\x01\x00\x07\x06\x00\x00" + (self.caps or SBC_CAPS))
+            self.reply(label, sig, codec_caps(self.codec, self.caps) if self.caps else codec_caps(0, SBC_CAPS))
         elif sig == 0x06:
             self.state = "open"
             self.reply(label, sig)
@@ -882,10 +959,14 @@ class A2dp:
         while i + 2 <= len(b):
             cat, n = b[i], b[i + 1]
             v = b[i + 2:i + 2 + n]
-            if cat == 7 and len(v) >= 6 and v[1] == 0:
-                return bytes(v[2:6])
+            if cat == 7 and len(v) >= 2 and v[0] >> 4 == 0:
+                if v[1] == 0 and len(v) >= 6:
+                    return 0, bytes(v[2:6])
+                if v[1] == 2 and len(v) >= 8:
+                    return 2, bytes(v[2:8])
+                return v[1], None
             i += 2 + n
-        return None
+        return None, None
 
     def connect(self):
         if self.sig in self.lk.chans:
@@ -913,7 +994,7 @@ class A2dp:
             log("a2dp: the car connects the stream itself")
             return
         log("a2dp: the car did not connect, the phone configures the stream")
-        self.command(0x03, bytes([self.int_seid << 2, 1 << 2]) + b"\x01\x00\x07\x06\x00\x00" + self.caps)
+        self.command(0x03, bytes([self.int_seid << 2, self.acp_seid << 2]) + codec_caps(self.codec, self.caps))
 
     def initiate(self):
         if self.sig in self.lk.chans and not self.car_active and self.state == "idle":
@@ -964,11 +1045,25 @@ class A2dp:
         if frames is not self.frames:
             self.frames, self.idx = frames, 0
         rate = self.cfg["rate"]
-        spf = self.cfg["blocks"] * self.cfg["subbands"]
+        aac = self.cfg.get("codec") == "aac"
+        spf = 1024 if aac else self.cfg["blocks"] * self.cfg["subbands"]
         due = (guest_now() - self.t0 + 0.15) * rate
         if due - self.sent > rate:
             self.sent = int(due - rate * 0.15)
         mtu = ch.get("mtu", 672)
+        if aac:
+            while self.sent < due:
+                au = frames[self.idx]
+                self.idx = (self.idx + 1) % len(frames)
+                for i in range(0, len(au), mtu - 12):
+                    last = i + mtu - 12 >= len(au)
+                    hdr = struct.pack(">BBHII", 0x80, 0x60 | (0x80 if last else 0), self.seq & 0xffff,
+                                      self.ts & 0xffffffff, 1)
+                    self.ctl.l2_send(self.lk, ch["dcid"], hdr + au[i:i + mtu - 12])
+                    self.seq += 1
+                self.ts += spf
+                self.sent += spf
+            return
         per = max(1, min(15, (mtu - 13) // len(frames[0])))
         while self.sent < due:
             body = b""
@@ -2330,6 +2425,8 @@ class Module:
         GUEST["speed"] = args.speed
         if args.music:
             self.phone.player.music = read_music(args.music)
+            self.phone.player.music_path = args.music
+        log(f"a2dp: endpoints {', '.join('AAC' if c == 2 else 'SBC' for c, _ in ENDPOINTS.values())}")
 
     def connect(self):
         while True:

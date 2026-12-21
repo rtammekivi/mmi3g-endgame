@@ -44,10 +44,11 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   snapshot it) and `--keys` the phone's side, so later boots need only `connect`.
 - Calls: `ring NUMBER`, then `sk-se` answers; `dial NUMBER` and `answer` for an outgoing one; `sk-sw` or
   `hangup` ends it.
-- A2DP: `touch /HBpersistence/a2dp_sbc` on the console before pairing (PSS then loads `pss.cfg`, SBC only; the
-  default `pss_aac.cfg` offers AAC, which btphone does not send), then `btphone.py -c CTL a2dp` and `play`.
+- A2DP: `btphone.py -c CTL a2dp` and `play`. With `ffmpeg` on its PATH btphone also has an AAC endpoint, which
+  the card's default `pss_aac.cfg` picks; `touch /HBpersistence/a2dp_sbc` on the console before pairing makes
+  PSS load `pss.cfg` (SBC only).
   Media > Source > Bluetooth device plays it: title, artist and album on the screen, the track's tone (440, 660,
-  880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`. Next and previous, the volume knob's push (mute)
+  880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`, the same with SBC and AAC. Next and previous, the volume knob's push (mute)
   and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; `next`, `prev`, `pause` and
   `stop` on btphone are the phone's own keys. btphone paces the stream by the guest clock from `--pcm`.
 - Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
@@ -241,7 +242,11 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   - Codecs and clocks (`mmi3g_dm642_media.c`): the group (id & 0x3f00) is the codec type (0x100 PCM, 0x200 AC3,
     0x400 MP3, 0x500 MPEG-4, 0x600 MPEG-2, 0x900 WMA, 0xa00 MP3 encoder, 0x1000/0x1100 H.264, 0x1200 DTS, 0x1300
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
-    context (1-16) and +8/+0xc a block in DSP memory (codec config, or the clock's 64-bit 90 kHz time at +0),
+    context (2-16; 1 is the mixer's handle) and +8/+0xc a block in DSP memory (codec config, or the clock's
+    64-bit 90 kHz time at +0) and its size. io-media maps that block through devg-NVTS with id context + 64, so a
+    codec sharing the mixer's context fails the map ("Memory Mapping allocation failed", then SIGSEGV), and its
+    configure call wants the size to be the host's config struct exactly ("Struct size mismatch in configure
+    call"): 44 for AAC (+8 the sample rate), 256 (unchecked) for the others,
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
     host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 abort, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach. An aborted
@@ -257,6 +262,9 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
     offset for room.
   - SBC (0x1500/0x1600, A2DP) is decoded in the model by `mmi3g_sbc.c` (the A2DP spec's decoder; the prototype
     filter tables from NetBSD's bta2dpd, BSD) the same way and goes to the same sink.
+  - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
+    LATM framing) and is decoded per record by `mmi3g_aac.c` (long and short windows, M/S, intensity, PNS, TNS,
+    pulse; Huffman and scalefactor-band tables from FFmpeg's `aactab.c`, LGPL-2.1+), within 1 LSB of FFmpeg.
   - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
     clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
     so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
@@ -934,7 +942,9 @@ unattended steps (summary for 8 s, Continue, restart into the MMI) are not reach
   guest second and lost the Answer push. On the guest clock three calls in a row answer; ended from the car
   ("Disconnecting...") or the phone, each is back at the speller within 5 guest seconds.
 - A2DP and AVRCP in btphone: SDP records for an A2DP source (1.3), AVRCP target (1.4) and controller; AVDTP on
-  PSM 25 with an SBC endpoint and a Python SBC encoder; AVRCP on PSM 23 with pass-through keys, metadata
+  PSM 25 with an SBC endpoint and a Python SBC encoder, and with ffmpeg an AAC endpoint (MPEG-2/4 AAC-LC, 44.1
+  and 48 kHz, VBR) whose stream is ffmpeg's LATM, one AudioMuxElement per RTP packet, split at the MTU with the
+  marker on the last part; the phone prefers AAC when the car offers both; AVRCP on PSM 23 with pass-through keys, metadata
   (title, artist, album, track number, count, length, genre), play status and notifications (status, track,
   position), and absolute volume as controller. The phone opens A2DP itself 4 s after `a2dp` unless the car
   does, and aborts its own configuration when the car's DISCOVER crosses it. PSS sets up the stream (Accept,
@@ -1193,10 +1203,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   open; on the car the restart goes straight to the device summary.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- A2DP with AAC: btphone has no AAC endpoint and the DM642 model no AAC decoder (0x1300), so the card's default
-  `pss_aac.cfg` and the A2DP changes that only act on AAC (the silence detection in the track-change flush, the
-  stop tails) are untested. Under `pss_aac.cfg` before the RTS fix, PSS never answered the phone's
-  SET_CONFIGURATION and the car's own AAC connect hung until its 60 s SysCallMgr timeout.
+- A2DP with AAC: track changes play clean (440 -> 660 -> 440 Hz across FORWARD and BACKWARD); the stop tails
+  and pause/resume are untested with AAC.
 - A2DP with SBC: the first metadata load after Bluetooth is selected has no artist (io-media `meta load n=3
   artist=`, the HMI shows "-") although btphone sent it; later loads have it. After the phone pauses, the car
   sends PLAY about 10 s later. The amplifier WAV has a short click now and then.
