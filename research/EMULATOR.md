@@ -82,8 +82,7 @@ adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, th
 With a wireless adapter (AutoSky, 2026-12-21, `PHONE=1-1`, plugged in after `hold: the unit has started`): `aad`
 switched it (`aoa: devno 1 is held by adblink, asking it to switch` while adblink looked for an adb interface, then
 its own attach), `18d1:2d00` came back 0.6 guest seconds later and the session ran: version 1.7, TLS, service
-discovery, video start and focus, `display android auto`. The screen stays black: the DM642 model has no H.264
-decoder (`iom play: -1 Input/output error`). The adapter leaves accessory mode about 3 s after the switch when
+discovery, video start and focus, `display android auto`. The adapter leaves accessory mode about 3 s after the switch when
 nothing talks to it, so usb-host scans the port every 250 ms instead of 2 s.
 
 Android Auto audio without a phone. `aad` talks to the phone over TCP when started with `-c host:port`, and IP
@@ -368,6 +367,25 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     `{u32 tag, u32 length, data}`: 1 data, 2 timestamp (90 kHz pts, byte count), 6 MD5, 9 end, and polls the read
     offset for room. The host leaves one word free: read == write is empty, write == read - 4 is full, which is
     the usual state while playing, as the model decodes only 300 ms ahead.
+  - H.264 (0x1000, `mmi3g_h264.c`, FFmpeg's libavcodec from `emu/qemu.nix`): load, init, ring (0xf01c), attach
+    ring (0x1d), start, then a clock (0xb00) attached to it, then configure. The configure block is 0x14 bytes
+    (DSP side 0x100 fails as "Struct size mismatch ... Host side = 20" and the play with EIO): +0 width, +4 height
+    (0x2d0/0x1e0 for a 720x480 MP4, 0x320/0x1e0 for 800x480 Annex B), +8 7 from MP4, 0 from a raw `.264`. MP4
+    (`CDemuxMp4`) and raw `.264` both arrive as Annex B in data records; libavcodec's parser splits the access
+    units. Each picture counts one frame period (the SPS timing if 10-60 fps, else 1/30 s) of decoded time, so
+    the 300 ms decode-ahead paces the ring and the clock runs from the played pictures, raw `.264` included. The
+    newest picture whose time has been played is the DSP's output: `mmi3g_nv18_video.c` writes it, scaled to
+    the field's line length (720, or 800 with `aa_vcap800`) and height, into every captured field instead of
+    the camera while an H.264 codec is loaded, as the DSP's video port feeds VCAP input 1 on the car. Capture
+    runs only while a capture layer is shown: with no Android Auto session `/mnt/efs-system/tools/
+    ShowDisplayables 0 25` during the play shows displayable 25 (`NEDL: Switching source to 0`, `Enabling
+    Capture`) and a screendump has the decoded picture. The three celsius passes per field (`draw_tri`) then
+    slow the guest to about a tenth of real time. A video graph stopped before its stream ends (`iomplay -s`
+    shorter than the clip; stop sequence clock stop 0xb07, codec 5, clock detach 0xb1a, codec 3, unload, ring
+    close 0xf01e after the unload) kills io-media-nvidia in its own teardown, at that stop or at the next
+    graph's start ("pure virtual method called", `NvThreadingClasses.cpp:78` mutex or `Buffers.cpp:139`
+    reference count asserts, SIGSEGV in the lock constructor 0x8165640); a clip played to its end stops
+    cleanly and the next graph plays. Emptying the ring on codec 5, 3 and unload did not change it; open.
   - SBC (0x1500/0x1600, A2DP) is decoded in the model by `mmi3g_sbc.c` (the A2DP spec's decoder; the prototype
     filter tables from NetBSD's bta2dpd, BSD) the same way and goes to the same sink.
   - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
@@ -1401,8 +1419,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
 - Rear view camera: the camera's 0x41D fields 2-8 and stream are zeros. The guidelines are expected in the
   camera's own video. Android Auto and DVD
-  video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
-  pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
+  video need the DM642 to decode into VCAP input 1; the model decodes H.264 only (MPEG-2 and MPEG-4 data is
+  consumed at a fixed byte rate and shows nothing). Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
   (ringtone on SDS, sink 2; SDS sample, sink 4; TA raises the radio's sink) play into `amp-out`, and so do Media's
   MP3 tracks (sink 6, below). For SDS and the ringtone the MMI fades the radio's sink to 0 (130 ms for the

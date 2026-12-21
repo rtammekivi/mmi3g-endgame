@@ -5,6 +5,7 @@
 #include "qemu/timer.h"
 #include "hw/sh4/mmi3g.h"
 #include "hw/sh4/mmi3g_nv18.h"
+#include "hw/sh4/mmi3g_h264.h"
 
 #define PME_INTR 0x200100
 #define PME_INTR_EN 0x200140
@@ -27,6 +28,7 @@
 #define FIELD_NS_50 20000000
 #define LINES_525 263
 #define FRAME_W 720
+#define LINE_MAX (800 * 2)
 #define BAR_H 24
 
 struct NV18Video {
@@ -38,7 +40,7 @@ struct NV18Video {
     char *loaded;
     uint8_t *image;
     unsigned img_w, img_h;
-    bool logged;
+    int logged;
 };
 
 static uint32_t reg(NV18Video *v, hwaddr a)
@@ -100,10 +102,30 @@ static void video_pixel(NV18Video *v, const char *cam, unsigned x,
     }
 }
 
+static void dsp_line(const MMI3GPicture *pic, uint8_t *p, unsigned px,
+                     unsigned y, unsigned h)
+{
+    unsigned py = (uint64_t)y * pic->h / h;
+    const uint8_t *ly = pic->y + py * pic->stride;
+    const uint8_t *lcb = pic->cb + py / 2 * pic->cstride;
+    const uint8_t *lcr = pic->cr + py / 2 * pic->cstride;
+
+    for (unsigned x = 0; x + 1 < px; x += 2) {
+        unsigned sx = (uint64_t)x * pic->w / px;
+        unsigned sx1 = (uint64_t)(x + 1) * pic->w / px;
+
+        p[2 * x] = lcb[sx / 2];
+        p[2 * x + 1] = ly[sx];
+        p[2 * x + 2] = lcr[sx / 2];
+        p[2 * x + 3] = ly[sx1];
+    }
+}
+
 static void video_fill(NV18Video *v, unsigned i)
 {
     const char *cam = adv7180_camera(v->decoder);
-    uint32_t line = MIN(reg(v, PME_LINE_BYTES), FRAME_W * 2);
+    const MMI3GPicture *pic = mmi3g_dm642_picture();
+    uint32_t line = MIN(reg(v, PME_LINE_BYTES), LINE_MAX);
     uint32_t pitch = reg(v, PME_BUF_PITCH(i));
     uint32_t off = reg(v, PME_BUF_OFFSET(i));
     unsigned lines = line ? reg(v, PME_BUF_SIZE(i)) / line / 2 : 0;
@@ -121,6 +143,11 @@ static void video_fill(NV18Video *v, unsigned i)
         if (o + line > size) {
             break;
         }
+        if (pic) {
+            dsp_line(pic, p, line / 2, 2 * y + i, 2 * lines);
+            memory_region_set_dirty(vram, o, line);
+            continue;
+        }
         for (unsigned x = 0; x + 1 < line / 2; x += 2) {
             uint8_t y0 = 16, y1 = 16, cb = 128, cr = 128, u, w, rgb[3];
 
@@ -137,11 +164,11 @@ static void video_fill(NV18Video *v, unsigned i)
         }
         memory_region_set_dirty(vram, o, line);
     }
-    if (!v->logged) {
-        v->logged = true;
+    if (v->logged != 1 + !!pic) {
+        v->logged = 1 + !!pic;
         qemu_log_mask(LOG_UNIMP, "nv18: capture field %u at 0x%x, %u lines "
                       "of %u bytes, pitch %u, %s\n", i, off, lines, line,
-                      pitch, cam ? cam : "free-run black");
+                      pitch, pic ? "dm642" : cam ? cam : "free-run black");
     }
 }
 

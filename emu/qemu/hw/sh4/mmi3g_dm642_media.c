@@ -9,6 +9,7 @@
 #include "hw/sh4/mmi3g_sbc.h"
 #include "hw/sh4/mmi3g_aac.h"
 #include "hw/sh4/mmi3g_wma.h"
+#include "hw/sh4/mmi3g_h264.h"
 
 #define NR_SLOTS 18
 #define FIRST_CTX 2
@@ -33,6 +34,9 @@
 #define GROUP_MP3 0x0400
 #define GROUP_WMA 0x0900
 #define GROUP_CLOCK 0x0b00
+#define GROUP_H264 0x1000
+#define GROUP_H264B 0x1100
+#define H264_CFG_SIZE 0x14u
 #define GROUP_AAC 0x1300
 #define AAC_BUF 8192
 #define AAC_CFG_SIZE 44u
@@ -122,6 +126,7 @@ typedef struct {
     uint64_t aac_frames;
     MMI3GWma *wma;
     uint32_t wma_rate;
+    MMI3GH264 *h264;
     uint64_t decoded_ns, played_ns;
     Mark marks[NR_MARKS];
     unsigned nmarks;
@@ -332,6 +337,13 @@ static void data_feed(Slot *c, const uint8_t *p, uint32_t n)
     case GROUP_SBC2:
         sbc_feed(c, p, n);
         break;
+    case GROUP_H264:
+    case GROUP_H264B:
+        if (!c->h264) {
+            c->h264 = mmi3g_h264_new();
+        }
+        mmi3g_h264_feed(c->h264, p, n, &c->decoded_ns);
+        break;
     case GROUP_PCM:
         pcm_out(c, p, n);
         c->pcm_rem += n;
@@ -358,6 +370,9 @@ static void stream_end(Slot *c)
         c->decoded_ns += muldiv64(mmi3g_wma_flush(c->wma, pcm_sink,
                                                   pcm_sink_opaque),
                                   NANOSECONDS_PER_SECOND, c->wma_rate);
+    }
+    if (c->h264) {
+        mmi3g_h264_flush(c->h264, &c->decoded_ns);
     }
     c->end_seen = true;
 }
@@ -439,6 +454,9 @@ static void stream_reset(Slot *c)
     }
     if (c->wma) {
         mmi3g_wma_reset(c->wma);
+    }
+    if (c->h264) {
+        mmi3g_h264_reset(c->h264);
     }
     c->decoded_ns = 0;
     c->played_ns = 0;
@@ -537,6 +555,9 @@ static void codec_run(DM642Media *m, Slot *c, int64_t dt)
     play = muldiv64(dt, ABS(speed4), 4);
     play = MIN(play, c->decoded_ns - c->played_ns);
     c->played_ns += play;
+    if (c->h264) {
+        mmi3g_h264_show(c->h264, c->played_ns);
+    }
     while (c->decoded_ns - c->played_ns < DECODE_AHEAD_NS &&
            ring_consume(m, c)) {
     }
@@ -645,6 +666,9 @@ static uint32_t cfg_size(Slot *c)
     case GROUP_AAC:
     case GROUP_WMA:
         return AAC_CFG_SIZE;
+    case GROUP_H264:
+    case GROUP_H264B:
+        return H264_CFG_SIZE;
     }
     return CFG_SIZE;
 }
@@ -716,6 +740,8 @@ static DM642Disposition codec_command(DM642Media *m, Slot *c, uint8_t sub,
         c->aac = NULL;
         mmi3g_wma_free(c->wma);
         c->wma = NULL;
+        mmi3g_h264_free(c->h264);
+        c->h264 = NULL;
         break;
     case SUB_INIT:
         stl_le_p(msg + DM642_MSG_A, RING_SIZE);
@@ -854,6 +880,7 @@ void dm642_media_reset(DM642Media *m)
         g_free(m->slot[i].sbc);
         mmi3g_aac_free(m->slot[i].aac);
         mmi3g_wma_free(m->slot[i].wma);
+        mmi3g_h264_free(m->slot[i].h264);
         g_free(m->slot[i].mp3);
     }
     memset(m->slot, 0, sizeof(m->slot));

@@ -16,7 +16,7 @@
   pname = "qemu-mmi3g";
   dontCheckForBrokenSymlinks = true;
   separateDebugInfo = false;
-  buildInputs = old.buildInputs ++ [ pkgs.libusb1 ];
+  buildInputs = old.buildInputs ++ [ pkgs.libusb1 pkgs.ffmpeg-headless ];
   configureFlags = old.configureFlags ++ [ "--enable-libusb" ];
   patches = old.patches ++ [ ./qemu/mmi3g.patch ];
   postPatch = old.postPatch + ''
@@ -40,6 +40,6 @@
         select SD
     EOF
     files=$(cd ${./qemu/hw/sh4} && printf "'%s', " *.c)
-    sed -i "/^hw_arch/i sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files(''${files%, }))" hw/sh4/meson.build
+    sed -i "/^hw_arch/i sh4_ss.add(when: 'CONFIG_MMI3G', if_true: [files(''${files%, }), dependency('libavcodec'), dependency('libavutil')])" hw/sh4/meson.build
   '';
 })
