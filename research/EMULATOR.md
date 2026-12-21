@@ -459,7 +459,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   DMA_BUFFER_OUT at BUF_NOTIFY 0x328). Operations: SRCCOPY copies raw when the formats match, SRCCOPY_PREMULT
   scales by beta4, BLEND_PREMULT is premultiplied over, BLEND_AND blends by beta1 times source alpha. io-display
   clears its back buffer with GDI colour 0xffffffff, operation SRCCOPY_PREMULT and beta4 0, i.e. to transparent
-  black.
+  black. A GDI rectangle whose operation ignores the destination (all but BLEND_PREMULT and BLEND_AND) computes
+  its pixel once and fills rows (450 M pixels by the camera picture of a boot).
 - Texture upload (0x07b, the HMI's 212k methods per boot): SURFACE 0x184 binds a surf2d or swizzled surface,
   POINT 0x304, SIZE 0x308 (w | h << 16), CLIP_HORIZONTAL 0x30c and CLIP_VERTICAL 0x310 (start | size << 16,
   inclusive: the HMI clips a 158-pixel row with size 157), then pixels at 0x400+ in the surface's own format, rows
