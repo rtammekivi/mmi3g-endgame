@@ -6,7 +6,7 @@
 
 void logmsg(const char *fmt, ...);
 
-int usb_start(int probe);
+int usb_start(void);
 void usb_wait(int timeout_ms);
 int usb_open(void);
 int usb_send(const uint8_t *data, size_t len);

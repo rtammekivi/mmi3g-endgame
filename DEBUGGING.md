@@ -135,7 +135,7 @@ tools/mmi.sh push tools/adblink-ram.sh /tmp/adblink-ram.sh
 tools/mmi.sh run 'sh /tmp/adblink-ram.sh /fs/tmpfs/adblink > /dev/null 2>&1 < /dev/null &'
 ```
 
-Arguments after the path are added to the copy's (`sh /tmp/adblink-ram.sh /fs/tmpfs/adblink -a`); the flashed
+Arguments after the path are added to the copy's (`sh /tmp/adblink-ram.sh /fs/tmpfs/adblink -f 37005=tcp:5277`); the flashed
 adblink the script falls back to runs without them. The link drops for a few seconds and comes back on the copy. Check with `tools/mmi.sh run 'pidin -p adblink arg;
 cat /tmp/adblink-ram.log; tail -20 /tmp/adblink.log'`: the running adblink is `/fs/tmpfs/adblink`,
 `adblink-ram.log` has `adblink is process <pid>, started by <loop pid>`, and `adblink.log` has `adblink-ram: start
@@ -205,13 +205,9 @@ its side open until adblink closes the stream (no `nc -N`: socat turns a half-cl
 - Interface: adblink holds the adb interface only. When io-usb reported the device as another interface (`devno <n>
   was reported as interface <n> class ..., attaching its adb interface <n> instead`), it detaches and attaches again
   as the adb interface, so another driver can attach the rest of the phone (`research/ANDROID-AUTO.md`, route 2).
-- `-a`: before the adb session adblink switches a phone to accessory mode (AOA requests 51, 52, 53 with the strings
-  in `src/adblink/aoa.h`, which `aad` shares). The phone leaves and comes back as `18d1:2d01`; adblink then logs in
-  on its adb interface. A phone that does not answer request 51, or is still there 5 s after request 53, gets the
-  adb session as it is (`aoa: ... adb only`). Within a minute of a switch whose accessory session did not last 30 s
-  the phone is not switched again, and none while `/tmp/adblink.noaoa` exists, so a phone that keeps coming back as
-  a non-accessory keeps its adb session while a replug after a normal session switches at once. `PSSBSSProcess.sh`
-  starts adblink with `-a`.
+- AOA: adblink switches a phone to accessory mode only when `aad` asks for the device of its session
+  (`/tmp/aad.aoa`, `research/ANDROID-AUTO.md`): it ends the session, sends AOA requests 51, 52, 53 with the strings
+  in `src/adblink/aoa.h`, and logs in again on the adb interface of `18d1:2d01`. Without `aad` it only connects adb.
 - Session end: every stream, also one still `opening` (OPEN sent, no OKAY yet), is marked dead and woken; its
   thread shuts the service's socket down (the forward's client, `aad`, reads EOF), logs `stream <n> (<dest>)
   closed` and is waited for; then `usb: <n> transfers`, `session ended`. The session's mutexes and condition

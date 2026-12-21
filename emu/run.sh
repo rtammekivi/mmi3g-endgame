@@ -23,15 +23,16 @@ icount=${ICOUNT-shift=2,sleep=on}
 phone=()
 if [ -n "${PHONE:-}" ]; then
   port=
-  for d in /sys/bus/usb/devices/[0-9]*-*; do
+  case $PHONE in [0-9]*-[0-9]*) port=$PHONE ;; esac
+  [ -n "$port" ] || for d in /sys/bus/usb/devices/[0-9]*-*; do
     case $d in *:*) continue ;; esac
     n=${d##*/}
     if [ "$n" = "$PHONE" ] || [ "$(cat "$d/idVendor"):$(cat "$d/idProduct")" = "$PHONE" ]; then port=$n; break; fi
   done
   [ -n "$port" ] || { echo "PHONE=$PHONE: no such USB device" >&2; exit 1; }
-  phone=(-device "usb-host,id=phone,bus=usb-bus.0,hostbus=${port%%-*},hostport=${port#*-}")
+  phone=(-device "usb-host,id=phone,bus=usb-bus.0,hostbus=${port%%-*},hostport=${port#*-},guest-reset=false")
 fi
-exec "$qemu" -M mmi3g "${boot[@]}" -drive if=pflash,format=raw,file="$flash" -global cfi.pflash02.secsi="$secsi" \
+exec "$qemu" -M mmi3g "${boot[@]}" -drive if=pflash,format=raw,file="$flash" -global mmi3g-pflash.secsi="$secsi" \
   -drive if=ide,bus=0,unit=0,media=cdrom -drive if=ide,bus=1,unit=1,format=raw,file="$hdd" \
   ${SD:+-drive if=sd,index=0,format=raw,file="$SD"} \
   -display none -serial null -serial mon:stdio ${icount:+-icount "$icount"} "${phone[@]}" "${@:2}"

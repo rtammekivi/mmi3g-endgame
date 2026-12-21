@@ -55,7 +55,7 @@ struct MMI3GFPGAState {
     MMI3GPciDma *dma;
     MMI3GAudio *audio;
     MMI3GAux *aux;
-    char *audio_dir, *audio_in, *ami, *ipod_audio, *aux_in;
+    char *audio_dir, *audio_in, *ami, *ipod_audio, *aux_in, *car;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -254,6 +254,11 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     if (!fpga_ami_init(s, errp)) {
         return;
     }
+    if (s->car && !mmi3g_car_set_model(s->car)) {
+        error_setg(errp, "mmi3g-fpga: car=%s, want b8, q5, d3, d4, c6, c7, "
+                   "q7, ab2, au250 or tt", s->car);
+        return;
+    }
     fpga_uarts_init(s);
     s->dma = mmi3g_pcidma_init(OBJECT(s), &s->bar, 0x1800, d,
                                fpga_irq_source(s, 3));
@@ -313,6 +318,7 @@ static const Property fpga_properties[] = {
     DEFINE_PROP_STRING("ami", MMI3GFPGAState, ami),
     DEFINE_PROP_STRING("ipod-audio", MMI3GFPGAState, ipod_audio),
     DEFINE_PROP_STRING("aux-in", MMI3GFPGAState, aux_in),
+    DEFINE_PROP_STRING("car", MMI3GFPGAState, car),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)

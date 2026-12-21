@@ -10,7 +10,10 @@ which `emu/mkflash.py` builds from the firmware's partitions on first run and ag
 newer, so `make fw` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
 writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
 `/mnt/efs-system/bin` as on the car.
-The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with `emu/qemu/mmi3g.patch` and the files under `emu/qemu/`.
+The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with the files under `emu/qemu/`. `emu/qemu/mmi3g.patch` holds
+only the SH4 CPU fixes (QEMU fixes below; `emu/qemu/upstream/` has them as a patch series); every device, the INTC and
+the flash live in our own files. `emu/qemu.nix` appends the board's `config MMI3G` to `hw/sh4/Kconfig` and a
+`hw/sh4/meson.build` line listing every `emu/qemu/hw/sh4/*.c`, so a new source file needs no build edit.
 
 It boots to the boot script's `fesh -i` shell, and srv-starter brings up pci-sh7785, devf-generic with the efs
 partitions, io-net, devg-NVMEM and the Java HMI, which gets as far as its storage (`DSIStorageProvider` throws a
@@ -64,8 +67,8 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   drops it for real time.
 
 A phone on USB (Android Auto, adblink): `PHONE=vid:pid` (from `lsusb`) or `PHONE=<bus>-<port>` attaches the host
-device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). The phone must be
-plugged in before `run.sh` starts, and QEMU needs write access to its `/dev/bus/usb` node. On NixOS, in the host
+device by its port, so it stays attached when it comes back in accessory mode (18d1:2d0x). With `vid:pid` the phone must be
+plugged in before `run.sh` starts; with `<bus>-<port>` it can come later. In both cases QEMU needs write access to its `/dev/bus/usb` node. On NixOS, in the host
 configuration (04e8 stands for the phone's own vendor ID; 18d1 covers Google phones and every phone in accessory
 mode):
 
@@ -78,7 +81,13 @@ Then: unlock the phone, USB debugging on (adblink's route), `adb kill-server` on
 gvfs-mtp holding the phone blocks QEMU's claim), boot with `PHONE=`, and on the console `cat /tmp/adblink.log`
 and `cat /tmp/aad.log`. Expected, as in ANDROID-AUTO.md "RAM test over the relay" with the flashed daemons:
 adblink `usb insert devno 1 ... class ff/42/1`, the AOA switch, `usb remove`, then the accessory `18d1:2d01` in
-`aad.log`, the session and the projection on the screen. Untested with a phone so far.
+`aad.log`, the session and the projection on the screen.
+With a wireless adapter (AutoSky, 2026-12-21, `PHONE=1-1`, plugged in after `hold: the unit has started`): `aad`
+switched it (`aoa: devno 1 is held by adblink, asking it to switch` while adblink looked for an adb interface, then
+its own attach), `18d1:2d00` came back 0.6 guest seconds later and the session ran: version 1.7, TLS, service
+discovery, video start and focus, `display android auto`. The screen stays black: the DM642 model has no H.264
+decoder (`iom play: -1 Input/output error`). The adapter leaves accessory mode about 3 s after the switch when
+nothing talks to it, so usb-host scans the port every 250 ms instead of 2 s.
 
 Android Auto audio without a phone. `aad` talks to the phone over TCP when started with `-c host:port`, and IP
 over MOST bridged to slirp reaches the host at 10.0.0.20; `aa-phone` (`tools/aa-host.sh`, then
@@ -144,7 +153,32 @@ ifs-root byte for byte.
 From the card to a newer card the whole update runs without a key after Start: the card's update boot reads the
 metainfo without the Retry popup (at the point where stock shows it), flashes, and finishes as above
 (2001 to 2002 tested). In this direction a "Device not yet ready: BTHS0(0)" popup comes first in the Update
-menu; `push` (Abort waiting for device) leads to the server list. The SWDL reads a module's installed version
+menu; `push` (Abort waiting for device) leads to the server list. It is not the Bluetooth model: the stock flash
+goes straight to the server list with and without `btphone.py` on serfpga1 (menu at 120 s), and so do a card
+flash fresh from `mkflash.py` and a stock flash after a stock update ended with Continue and Abort documentation.
+Only the card's flash after the stock-to-card update shows it, at 120 s and at 900 s alike, and with `btphone.py`
+attached it lists BTHS1(0) and BTHS0(0). The lame clients are MMI3GApplication's `CSWDLBthsClient`s
+(`unregisterBths` "lame the client"), which register only once the Bluetooth handsfree side is paired and its
+module info (PSSBSSProcess `_SWDL_GetVersion`) is in. That update leaves `/HBpersistence/SWDL/info`,
+`Log/service/1` and `update.txt.Abort.old`, none naming BTHS. Which card change makes the difference is open.
+
+The card's own update boot with no SD card in either slot runs its 15 automatic retries and then shows the stock
+"Unable to read Metainfo, Errorcode 0" popup, 10 to 13 minutes of wall time (about 5 to 7 guest minutes) after its
+startup: each failed read takes some 20 to 25 guest seconds before the error, not the 2 s between retries. Stock
+under the same conditions shows the popup at once, and after Retry "Reading Metainfo..." takes as long before the
+popup comes back.
+
+The IOC path, with disc 1 of the K0257_6 update (`B8 firmware package to 0257_6.rar`, `0257_6 - 5th/1`, MuIOC
+application 1546, bootloader 789; the car's copies of the discs lack `MuIOC`) on an SD image and `app=1290` on the
+`ioc` chardev so Standard selects MuIOC: the first update boot reads the metainfo without the Retry popup and, as
+MuIOC has `NeedMuIocBoloMode`, sends reset reason 4; the model starts its bootloader and the next boot logs
+IOCBoloMode 1 in state 45. That boot never opens ch 7 (the SH4's ch 0 frames keep `07 00`), stages nothing in
+`/HBpersistence/SWDL/IOC`, and after about 4 minutes shows "Device not reconnected: MuIOC" (Retry, Continue
+download, Interrupt complete download). Continue download reboots into the same popup; Interrupt complete download
+gives a summary with MuIOC and MuINIC NOK, and Continue and Abort documentation lead to a normal boot that still
+reports IOCBoloMode 1, as the model leaves its bootloader only on a KWP ECUReset. What the IOC client
+(`CSWDLIocClient`, the jobs `CHBJobIOCErase`/`Program`/`Verify` on `/dev/ipc/ch7`) waits for in the bootloader boot
+is open. The SWDL reads a module's installed version
 from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw` writes from
 `version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
 ("2001 -> 2001"), and the card keeps that summary on screen.
@@ -162,7 +196,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   MMI3GApplication's SWDL compares with its own copy (`CASWDLAccessSecSi`, "OTP content failed the sanity check",
   error 148 after the update's reboot); `emu/mkflash.py` writes it beside the flash as `<flash>.secsi`, taken from
   the IFS after the "SecSi: overpoll error locking secsi" string, and run.sh passes it as
-  `-global cfi.pflash02.secsi=`. Before each sector erase devf-generic enters the PPB command set (AA/55/C0), reads
+  `-global mmi3g-pflash.secsi=` (`mmi3g_pflash.c`, a copy of QEMU's `cfi.pflash02` with the SecSi sector, the PPB
+  read and the deferred write-back). Before each sector erase devf-generic enters the PPB command set (AA/55/C0), reads
   the sector's protection bit (DQ0, 1 = unprotected) and leaves with 90/00; the model answers 1. Without it the
   read returned flash data, and a sector whose first byte was even failed with `DCMD_F3S_ERASE failed`. The model
   writes changed 512-byte blocks back to the image 10 ms after a write (and on reset and when QEMU stops), not
@@ -221,7 +256,11 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
 - Host USB devices: `.#qemu-mmi3g` is built with libusb (`usb-host`). `PHONE=vid:pid` or `PHONE=<bus>-<port>` (the
   sysfs name, `1-11`) makes `emu/run.sh` attach `-device usb-host,id=phone,bus=usb-bus.0,hostbus=B,hostport=P`:
   by host port, so the device stays attached when it re-enumerates with other IDs (a phone switched to AOA comes
-  back as `18d1:2d0x`). A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
+  back as `18d1:2d0x`). `PHONE=<bus>-<port>` needs no device on the port at start. `guest-reset=false`: the
+  guest's port reset is not passed on, since the host kernel already reset the device when it enumerated it, and
+  a wireless adapter (AutoSky) answers a second reset by leaving accessory mode. The patch's `host-libusb.c` hunk
+  scans every 250 ms and closes the open device when the port shows another bus address, so a switch faster than the 2 s scan still
+  reaches the guest as a removal and an insertion. A host smartcard reader (058f:9540, full speed, so on the OHCI companion) reached io-usb
   and adblink logged `usb insert devno 1 gen 0 058f:9540 class b/0/0 if 0`; `info usb` on the monitor lists it
   as `ID: phone`. The user running QEMU needs write access to `/dev/bus/usb/B/D` (udev rule in "Testing the card
   locally"), and nothing on the host may hold the device (an adb server, gvfs-mtp).
@@ -296,17 +335,31 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
     context (2-17) and +8/+0xc a block in DSP memory and its size (codec config, or the clock's 64-bit 90 kHz time
     at +0). io-media's configure compares that size with its own config struct (0x2c for PCM: +8 the rate, +0xc
-    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate) and fails on a mismatch (`Struct size mismatch in configure
+    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate; 0x2c for WMA, below) and fails on a mismatch (`Struct size mismatch in configure
     call, DSP side = 0x100, Host side = 0x2c`, then "Unspecified error."). devg-NVTS maps a handle's DSP memory under the key 0x40 + handle,
     so a codec context of 1 collides with the mixer's handle 1 and its map fails (0x203, then io-media writes
     through NULL); contexts start at 2.
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
-    host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
+    host wrote the block), 9 end of stream (+8 the data bytes the host wrote since the codec start or the last abort, i.e. the
+    track's audio size after a plain play; answered with +8 = 0 once those bytes are decoded and played; the end
+    record (tag 9) usually follows in the ring, the model takes either as the end), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
   - io-media starts a track with codec start, clock attach, speed 4, clock start, speed 0, then about 0.5 s later
     clock stop (0xb07), 0x840b, codec abort (0x407) and speed 4 again, and never starts the clock or the codec a
     second time; next, previous and a seek send the same stop, abort and 0x840b, pause sets speed 0 and resume
     speed 4. So a codec plays at its clock's speed whether the clock is started or not, and abort only flushes.
+    The HMI's Control wheel (Control soft key) has rewind, pause, forward, previous, next, MIX, INFO and RPT; the
+    hard `next` and `prev` keys only change tracks, held or not. Holding Forward sends clock stop, codec abort,
+    speed 0x40 (16x) and 0x840b and streams the file from the current position at that speed (the model plays it
+    as fast; the sink keeps up only with part of it, so a 40 s scan is about 3 s of audio); past the end it sends
+    end of stream (+8 the bytes since the abort) and goes on with the next track. Rewind sends speed -0x40
+    (0xffffffc0, signed) and then unloads and reloads the codec and plays on from the earlier position (in a
+    60 s test track 10 s in, 5 s of Rewind went back to the start, the tone stepping back from 1100 to 1000 Hz).
+    Once, rewinding from 10 s into a track, io-media sent end of stream (+8 0x1d64) instead and the HMI stayed at
+    0:00 "Rewind" because the model then waited for an end record that never came; four later rewinds took the
+    reload path, so it is not reproduced with the byte count rule. Repeat (Off, Folder, Track) and MIX (shuffle)
+    are host-side: with Track the same file is loaded again after its end of stream, with MIX `next` played a
+    four-track folder as 1, 3, 2, 4, 1, 3, and the DSP sees nothing but the usual unload, load and start.
     0x840b (codec) and 0x8817 (mixer, +4 1, +8 1) carry 0x8000 and no reply flag, on their own client handles;
     the model ignores them and io-media does not wait for them.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
@@ -327,6 +380,21 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
     LATM framing) and is decoded per record by `mmi3g_aac.c` (long and short windows, M/S, intensity, PNS, TNS,
     pulse; Huffman and scalefactor-band tables from FFmpeg's `aactab.c`, LGPL-2.1+), within 1 LSB of FFmpeg.
+  - `.m4a` files take the same path: io-media's own MP4 demuxer (`CDemuxMp4`) sends one raw AU per data record,
+    each after a timestamp record whose pts is always 0 (the byte count still grows), and configures the AAC codec
+    with the rate at +8. `.aac` (ADTS) files are listed by the HMI but never reach the DSP: io-media logs
+    "FileAudio: Failed to configure demux!" and the player skips to the next track (it has demuxers for `.mp3`,
+    `.m4a`/`.mp4` and `.wma`/`.asf` only).
+  - WMA (0x900): io-media's ASF demuxer (`CDemuxAsf`) sends one ASF payload per data record (one or more
+    superframes of the stream's block_align bytes) after a 90 kHz timestamp record. The configure block (0x2c, as
+    for AAC; the 0x100 default fails the size check) holds +4 the bit rate, +8 the sample rate, +0xc channels (low
+    16 bits) and bits per sample (high 16), +0x18 block_align, +0x1c the encoder flags from the ASF extradata
+    (exp VLC, bit reservoir, variable block length) and +0x24 the format tag (0x160 WMA1, 0x161 WMA2).
+    `mmi3g_wma.c` decodes WMA1 and WMA2 (FFmpeg's `wmadec.c`/`wma.c` ported, tables from `wmadata.h`, LGPL-2.1+),
+    drops the first two frames as FFmpeg does and flushes the last one on the end record: within 1 LSB of FFmpeg for
+    WMA2 (FFmpeg-encoded 128 kbit/s, and Windows Media files at 64 kbit/s stereo and 32 kbit/s mono with bit
+    reservoir, variable blocks and noise coding), within 2 LSB for WMA1 (16 kHz mono, LSP exponents). WMA Pro,
+    Lossless and Voice are not handled.
   - io-media's trace (`%.8s (( %d ))` lines: play steps, speed changes, `OnPtm` positions) is on when the
     `graph-options` `verbose` in its config is above 0 (`/etc/iom.cfg` has 0); it sets the int at
     `*(u32 *)0x8380734 + 0x38`. A copy with `verbose = 5` on the CD and io-media restarted from the shell before
@@ -597,11 +665,15 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     27 bytes, 0x41D 15, 0x425 13, 0x42A 38, 0x42C 20, 0x42F 17, 0x443 15 after the prefix; 0x43B is plain,
     `[stream][Setup u8]`. The model sends them as zeros; the other values are neutral guesses (no car MOST log
     yet). Kombi 0x480-0x484 feed
-    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe (6 fields), 0x481-0x483, 0x484
-    EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking (OPS) popup, 2 the rear view
-    camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
-    (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
-    shows nothing.
+    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe `[rear][front][volume rear][volume front]
+    [default mode][trailer]` (0x886d478; the last field is the DSI TrailerHitched, which the handler's debug trace
+    prints as a bool), 0x481 EinParkHilfeConfig `[front][rear][mute][OptischeAnzeige][rear view]` (0x886d7b8, 5
+    bools; nonzero gives capability 2, the rear view also 2 while a view is pending), 0x482 and 0x483 the front
+    and rear distances `[left][middle left][middle right][right]` (0x886d708 and 0x886d658, DSI notify
+    0xc0000007 and 0xc0000008), 0x484 EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking
+    (OPS) popup, 2 the rear view camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8
+    finds OptischeAnzeige and 0x43B Setup both 0). The model sends 0x480 `1 1 1 1 1 0` (no trailer) and 0x481
+    all 1, so mode 0 shows nothing.
   - Rear view camera: the camera is a BAP device on 0xD8, the Rearview record 0x41D (`CCarParkingSystemBAPHandler::
     processStatusRearview` 0x8870fa4): `[00 00]`, a 5-byte stream, then ten u8 fields: 1 operation state (0
     normal, else "operation state is not normal" and the view is dropped), 9 ASG response, 10 FSG request (1
@@ -612,10 +684,22 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     after `acknowledgePopup`, which MMI3GApplication sends when 0x41D carries ASG response 1 and FSG request 1. On
     reverse the model sends 0x41D with FSG request 1 before 0x484 mode 2, answers the 0x41E Set with its value as
     Status and copies its last byte into the ASG response of 0x41D (which field `08` addresses is a guess), and
-    clears both when reverse ends; 0x483 (rear distances, 4 bytes, handler 0x886d658, DSI notify 0xc0000008)
-    carries a fixed obstacle `3 7 9 2` while reversing. Reverse then shows the camera full screen ("Look! Safe to
-    move?", the OPS/RVC softkey top right) and leaving it returns to the previous screen. No car log has the
-    rear camera's or OPS's coding or traces; the values are guesses.
+    clears both when reverse ends; 0x482 and 0x483 carry the distances while reversing (rear `3 7 9 2`
+    and front zeros until `ioc-vehicle.py opsrear=L,ML,MR,R opsfront=L,ML,MR,R` sets them; zeros when not
+    reversing). Reverse then shows the camera full screen ("Look! Safe to move?", the OPS/RVC softkey top
+    right) and leaving it returns to the previous screen. No car log has the rear camera's or OPS's coding or
+    traces; the values are guesses.
+  - OPS overlay on the camera: Java's `ParkingProcessor` sets the parking type from ParkingSystemCapabilities
+    (front or rear and optical and rear view: APS_OPS_RVC; rear view alone: RVC) and on reverse (popup 2)
+    shows popup 60014/60016 (camera only) for RVC and 60013 (camera with the OPS car, `TmpOpsRvcLayerScreen`)
+    for the OPS types. On 60013 the car outline and the sector widgets show when `carOPSTempShowOPSChoice`
+    (60385) is 1, which any valid DistanceValuesFront/Rear update sets. A sector draws the choice value: rear
+    outer 1-4 and inner 1-11, front outer 1-6 and inner 1-8 (1 nearest, the red bar moving out with higher
+    values), anything outside 0 (no bar). TrailerHitched true zeroes the rear sectors and shows the trailer
+    picture instead. With 0x480's trailer field 1 and 0x481 OptischeAnzeige alone the HMI took RVC and blanked
+    the rear: camera picture with no overlay. The slog lines come from `lsd.sh` with
+    `-DSLOG=...,App.CarMenus.DSI.Parking=6,App.CarMenus.DSI.ParkingValues=6,App.CarMenus.Main=6` (copied
+    from the SD card over `/mnt/efs-system/lsd/lsd.sh` in a `snapshot=on` boot, then `system_reset`).
   - Car coding and the CAR menu: `CarMenus.readCarViewOptions` reads persistence key 0x110012
     CAR_MENU_OPERATION_ALL, which `CIOCPresCtrlPersistence` maps to 0xFB 0xD08 RpC id 0x40: 27 entries, each a
     bit set (1 shown, 2 usable without terminal 15, 4 usable while driving, 8 locked while the engine runs) in the
@@ -624,6 +708,18 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     clock, air suspension, HUD, central unit master, hybrid, board book, MKE. All zero (a fresh unit) is an empty
     menu. The model shows (7) interior light, parking, exterior light, windows, air conditioning, instrument
     cluster, RDK, wipers, SIA and central locking; the menu lists the ones whose gateway functions answer.
+  - Vehicle coding: RpC ids 0x15-0x18 are persistence keys 0x100002 steering wheel, 0x100008 body (vehicle
+    derivat), 0x100004 configuration line and 0x100006 vehicle model line (the write switch at 0x8910d9c sends
+    them as 0x115-0x118; strings `*_SLIDER, value %d`). `CarCodingEEPROM.getEOLFlagVehicleType` turns the model
+    line into SysConst 30: 0 D3, 1 D4, 2 C6, 3 C7, 4 Q7, 5 Q5, 6 B8, 7 AB2, 8 AU250, 9 TT. SysConst 30 = 3 or 4
+    (B8, Q5) makes `LayoutEvolution.computeVehicleDependentParameters` light the soft key lamps in the screen
+    corners (corner keys, `bitmapOffsetSoftkey` 5); every other value lights the curved segments on the left and
+    right edges (keys around the knob). It also switches `HMITerminalImplEvolution.getBinSizes`, the TA icon,
+    `PowerManagerImpl`/`KbdHandlerDSI`/`FrameworkActionProxyImpl` display-button handling (`isB8orQ5`),
+    `ToneTools.isVehicleQ5orB8`, the CAR screens' Q7 entries and SysConst 61 (display button). Unanswered, the
+    value reads 0 (D3). The model answers 0x18 with 6 (B8, a corner-key car; its cluster answers `B8H`);
+    `-global mmi3g-fpga.car=b8|q5|d3|d4|c6|c7|q7|ab2|au250|tt` picks another. Nothing is persisted on the SH4
+    side to set: SysConstManager reads the coding from the IOC at every start.
   - Gateway car functions (`mmi3g_car.c`, nodes 0xD8, 0xD9, 0xDA on `gateway`): the SPHCar* DSI services start at
     about 46 s (the car: 18 s) and then Get and subscribe the functions their CDEF handlers parse. Kombi 0xD9:
     0x450-0x454 RDK (0x452/0x453 pressures, 0x454 temperatures per wheel), 0x491 wipers, 0x500-0x502 central
@@ -768,8 +864,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x2f, which is 1, 0x40, which
-    comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
+    except 0x2f, which is 1, 0x18 (vehicle model line) and 0x40, which
+    come from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
@@ -791,9 +887,12 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     <= 13]`; 0xD0A one byte, taken as battery voltage in 0.1 V (key 0x23 "x100mV"); 0xD11 the AMI cable code
     (u16: a 1-byte status is ignored and the registration repeated 6 times). The SH4 registers for 0xD0A-0xD0C
     and, about 86 s into a boot, 0xD11 with Notification Set `[01][00 00][fkt]` and polls 0xD02-0xD05 and 0xD09 every second until they
-    are answered. `mmi3g_ioc_vehicle.c` answers these Gets with the car's IOC versions (application 15.90,
-    bootloader 7.89, INIC 1.10.07 / 2.01.11), the 0xD0A and 0xD11 notifications with their status and echoes
-    Sets.
+    are answered. `mmi3g_ioc_vehicle.c` answers these Gets (INIC 1.10.07 / 2.01.11), the 0xD0A and 0xD11
+    notifications with their status and echoes Sets; `mmi3g_ioc_swdl.c` answers 0xD02 and 0xD03 from its
+    versions. The SWDL's installed IOC version is `major << 8 | minor` of these (0x862847e for the application,
+    the minor byte sign-extended, so a minor of 0x80 or more reads as 0xffffffxx), compared with metainfo's decimal
+    `Version`: K0257_6's application 1590 and bootloader 789 are `06 36` and `03 00 15` on the bus. With the
+    earlier 15.90 and 7.89 the update menu showed MuIOC as 3930 and 1881.
   - 5: vehicle sensors, read by ndr (`CProcessCh5_hfs`), one record per read: `[tag][sub][len16 LE][data][ms16
     LE]`. Tag 0 is a list: sub is the item count, len the bytes of all items, each framed the same way. Tags: 1
     gyro (u32 sum of 10-bit samples, u16 count, zero 512), 2 wheel ticks (sub = wheel bits, u16 per wheel), 3
@@ -803,7 +902,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, the direction in tag 3's
     first byte only and the gyro at 50 C as on the car (`01 00 00 00`, 45-54 C), which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
-    ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
+    ignition=0`; ignition sets OnOff byte 2; `opsrear=` and `opsfront=` set the parking distances). ndr shows them in `/dev/ndr/debug/name/sensor/...`
     (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set
     the gateway's 0xDA driving data.
   - Android Auto's car inputs with the card (`aad` from `/mnt/efs-system/bin`): `aad` gets `EAGAIN` on
@@ -822,9 +921,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     answers). 6, 7: SWDL. `mmi3g_ioc_swdl.c` models the IOC's side: SH4 OnOff reset reason 4 restarts the IOC
     in its bootloader (OnOff byte 0xc = 6), which speaks KWP2000 on ch 7 (session, read id, download, transfer,
     exit, CRC routine, reset); presctrl domain 3 answers ids 0x10 and 0x11 (application and bootloader version)
-    and 0x12 (hardware index, MU variant). Frames `[0xf6][len][text]` on the `ioc` chardev set the model's
-    state: `app=N` and `bolo=N` (versions) and `swdl` (an SWDL request already pending, to boot a flash saved
-    in the middle of an update). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
+    and 0x12 (hardware index, MU variant), though no boot or update so far sent them on ch 9. Frames
+    `[0xf6][len][text]` on the `ioc` chardev set the model's state: `app=N` and `bolo=N` (versions, K0257_6's
+    1590 and 789 by default) and `swdl` (an SWDL request already pending, to boot a flash saved in the middle of
+    an update). The SH7785 watchdog (`sh7785_wdt.c`) resets the board.
   - Ch 8 key frames (IOC to SH4, 26 bytes). MMI3GApplication's `CBitInterpreter` maps bits to DSIKeyPanel keys,
     which the HMI's `KbdHandlerDSI` turns into its own key codes. Byte 0 bits 0-7: radio (KEY_TUN), media, name
     (KEY_MAIL), tel, nav, info (KEY_TRAFFIC), car, setup; byte 1: next, soft key NW, SW, prev, NE, SE, back, knob
@@ -871,8 +971,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
   `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
   srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
-  errCode=5` on the console every second). `mmi3g_dv04.c` hooks the drive's ATAPI commands (`atapi_hook` in
-  mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
+  errCode=5` on the console every second). `mmi3g_dv04.c` takes the drive's ATAPI commands before QEMU does: the eide
+  core's taskfile window catches the packet's last data word and the command register, the model answers its own
+  commands (INQUIRY too) and hands the rest to `ide_atapi_cmd`, and it replaces the drive's media-change callbacks: REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
   normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
   REQUEST SENSE report 2/3E/00, the disc in the slot. The drive pulls a disc left in the slot back in by itself,
   10 s after the eject (a guess): libmldr's Fujitsu status counts 2/3E/00 that lasts over 15 s as loaded, and
@@ -899,7 +1000,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
   (`/mnt/gracenode`), logicals 78 (`/mnt/mediadisk`), 187 (`/mnt/mmebackup1`) and 187 (`/mnt/persistence`), in
   srv-hddmgr's order. The sizes are guesses. It boots the emulator once and formats them with the firmware's
-  `mkqnx6fs`, as `format-hdd` does. Given a fifth argument, an ISO image, a second boot copies its `tts` and
+  `mkqnx6fs`, as `format-hdd` does, under run.sh's `-icount shift=2,sleep=on` (about 4 minutes on devbox). Without
+  icount devb-eide sent `mkqnx6fs`'s WRITE DMAs about 30 s apart, each done within a millisecond with no DMA,
+  INTRQ or interrupt-rate anomaly, and the first partition did not finish within the 1200 s timeout. Given a fifth argument, an ISO image, a second boot copies its `tts` and
   `recog` trees to `/mnt/sss` (remounted read-write once hddmgr has mounted it, `/mnt/sss/.boot`); `emu/run.sh`
   passes `.#emu-speech` (`emu/speech.nix`), which takes the update's `3/sss/tts <lang>/0/default` and
   `recog <lang>/0/default` (metainfo destinations `/mnt/sss/tts/<lang>`, `/mnt/sss/recog/<lang>`): TTS for de_DE,
@@ -1048,7 +1151,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   driver's sloginfo lines match the car's; `-d unimp` logs `fpga-uartN: FIFO counter in use` and `32-bit access
   in use` the first time. serfpga1 runs with hardware flow control (`+ihflow +ohflow`): the driver drops MCR.RTS
   when its input buffer fills, and the model's BlueCore port then takes nothing from the chardev until RTS is
-  set again (`rts_flow` in QEMU's 16550). Without it an A2DP burst overran the buffer, H4 lost its framing and
+  set again (`mmi3g_fpga_uart.c` wraps the 16550's chardev handlers and gates receive on MCR.RTS). Without it an A2DP burst overran the buffer, H4 lost its framing and
   PSS closed every service on the phone without an HCI command.
 - Bluetooth: serfpga1 is the CSR BlueCore (BC4, HCI over H4) that PSSBSSProcess drives through libpal_bt
   (`src/libpal_bt`): HCI_Reset, BCCMD over vendor command 0xfc00 (build id, PS key writes, the BD address from PS
@@ -1106,6 +1209,9 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   792 MHz gives PLL 1584 MHz, Ick /2, Bck /18 (88 MHz), Pck /36 (44 MHz).
 - INTC: INT2PRI fields are 5 bits and give level `field >> 1`; INT2MSKR/INT2MSKCR mask per module; IRQ0-7 are level
   inputs with INTPRI and INTMSK0; IRL3-0 is a 4-bit input at level 15 - n, masked by INTMSK1 bit 31 and INTMSK2.
+  QEMU's SH4 asks `sh_intc_get_pending_vector` for the vector, which knows no priorities: `sh7785.c` wraps the
+  CPU class's `cpu_exec_interrupt`, picks the highest unmasked level above SR.IMASK itself and hands the vector over
+  as the only source of its `intc_desc`.
 - SH7785 DMAC (`sh7785_dmac.c`): DMAC0 at 0xfc808000 (ch 0-5, INTEVT 0x620-0x6c0), DMAC1 at 0xfcc08000 (ch 6-11,
   0x880-0x920), channel n's SAR/DAR/TCR/CHCR at 0x20 + 0x10 * n (+0x10 for n >= 4), DMAOR at +0x60, DMARS at
   +0x1000. Auto-request (CHCR RS 4) transfers run at once from a bottom half; TCR counts units of the TS2:TS size
@@ -1151,6 +1257,8 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
 
 ## QEMU fixes
 
+In `emu/qemu/mmi3g.patch`, and as one upstream-style patch each in `emu/qemu/upstream/`:
+
 - `increment_urc` let URC reach URB, so `ldtlb` overwrote the first wired UTLB entry. QNX wires the cpupage there
   (user 0x7bff0000), and every process died with SIGSEGV in libc.
 - The UTLB/ITLB PPN is 32 bits on SH4A (PTEL and the mapped arrays), for 32-bit physical mode.
@@ -1162,23 +1270,27 @@ up the watchdog workaround. QEMU's 0x10300700/0x200 is not one of them.
   handler: it runs `ocbp @spc` and `@spc+4` to load the TLB, sets SR.RB and then reads the instructions, where a
   TLB miss would clobber the bank. With ocbp a no-op the read missed and devf-generic died at ip=88009162
   (SIGSEGV fltno=11) on its first efs write.
+- SH4A `fldi0`/`fldi1` run with FPSCR.PR set, as on the chip (devg-nv.so runs `fldi1` in double mode).
 - Page-crossing loads (SH4A `movua.l`) wrap at 32 bits. sh4 declared `cpu_pointer_wrap_notreached`, so a
   `movua.l` across a page boundary aborted QEMU (`cpu_pointer_wrap_notreached: code should not be reached`) about
   60 s into a boot when a CD image held a larger binary.
-- `sh_intc_get_pending_vector` hands off to a board's `get_pending`, which the SH7785 INTC uses for priorities.
-- ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays). QEMU kept
-  the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
+- An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
+  code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
+  replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
+
+The DV-04 model (`mmi3g_dv04.c`) differs from QEMU's ATAPI drive in two more ways:
+
+- ATAPI sense data clears when a command completes without error (a pending UNIT ATTENTION stays): when the next
+  command is written, a PACKET command that ended in `ide_atapi_cmd_ok` (no ERR, `ide_transfer_stop`) clears it.
+  QEMU keeps the last error's sense until the next error. libmldr's DV-04 poll (each second: TEST UNIT READY, REQUEST SENSE,
   GET EVENT STATUS NOTIFICATION media class) runs its disc type detection (READ DVD STRUCTURE: an error means CD)
   only when the medium appears with sense 0, so the REPORT KEY error cam-cdrom left at boot kept the loader without
   a disc (ejecthandler: `insert???: UNKNOWN`).
-- A CD drive's medium change (monitor `eject`/`change`) no longer raises INTRQ: a real ATAPI drive interrupts only
+- A CD drive's medium change (monitor `eject`/`change`) raises no INTRQ: a real ATAPI drive interrupts only
   for a command, and the guest learns of the change from GET EVENT STATUS NOTIFICATION and UNIT ATTENTION. The
   eide core latches INTRQ's rising edge; an unsolicited one left the line high with no command to clear it, so
   the next command's completion made no edge and devb-eide stalled (the drive poll and every process reading
   `/dev/cd0` with it).
-- An ITLB refill from the UTLB no longer flushes QEMU's TLB page of the evicted ITLB entry. With 4 ITLB entries,
-  code spread over more than 4 pages refilled and flushed on every jump; the UTLB still holds the translation, and
-  replacing a UTLB entry flushes its page. get_mmu_address and page flushes went from 22% to 11% of host time.
 
 ## Timing
 
@@ -1295,10 +1407,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
-- Rear view camera: the OPS distances (0x483) reach the DSI, but the camera screen shows no OPS overlay; Java's
-  parking type comes from `ParkingSystemCapabilities` (opticalParkingSystem, rearviewCamera), whose rear
-  camera capability the model does not set, and the camera's 0x41D fields 2-8 and stream are zeros. The
-  guidelines are expected in the camera's own video. Android Auto and DVD
+- Rear view camera: the camera's 0x41D fields 2-8 and stream are zeros. The guidelines are expected in the
+  camera's own video. Android Auto and DVD
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
@@ -1309,10 +1419,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   source to 30 in 130 ms instead (Testing the card locally); phone audio needs a call (BTDL); a system announcement
   (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
   byte is not applied.
-- Media: MP3 tracks from the CD, the SD card and the USB stick play to the end into `amp-sink6-NNN.wav`, the HMI
-  time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
-  seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
-  and whether the real DSP answers 0x840b or 0x8817 at all.
+- Media: MP3, M4A (AAC-LC) and WMA tracks from the CD, the SD card and the USB stick play to the end into
+  `amp-sink6-NNN.wav`, the HMI time runs, next and previous, pause and resume (the volume knob's push), fast
+  forward and rewind, repeat and shuffle, and source changes work. `.aac` (ADTS) files are not playable in the
+  firmware itself (no demuxer in io-media). Open: whether the real DSP answers 0x840b or 0x8817 (io-media sends
+  both without the reply flag and never waits, so a reply would go unread; nothing on the host side tells), the
+  one end of stream during a rewind above, and what the real DSP plays during a 16x scan.
 - DV-04 eject: how long the real drive takes to eject, retract and load is open (the model's 2 s, 10 s and 3 s
   are guesses).
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,

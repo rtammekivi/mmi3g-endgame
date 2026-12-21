@@ -12,6 +12,7 @@
 #define TYPE_MMI3G_OHCI "isp1561-ohci"
 #define TYPE_MMI3G_EHCI "isp1561-ehci"
 #define TYPE_ADV7180 "adv7180"
+#define TYPE_MMI3G_PFLASH "mmi3g-pflash"
 
 typedef struct MMI3GIOC MMI3GIOC;
 
@@ -52,6 +53,8 @@ MMI3GEide *mmi3g_eide_init(Object *owner, MemoryRegion *bar, hwaddr base,
 typedef struct IDEState IDEState;
 
 void mmi3g_dv04_attach(IDEState *s);
+bool mmi3g_dv04_data_write(IDEState *s, uint32_t val);
+void mmi3g_dv04_command(IDEState *s, uint8_t cmd);
 void mmi3g_ioc_send(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
 void mmi3g_ioc_queue(MMI3GIOC *s, uint8_t ch, const uint8_t *p, unsigned n);
 
@@ -65,6 +68,7 @@ void mmi3g_ioc_vehicle_control(MMI3GIOCVehicle *v, const uint8_t *p,
 uint8_t mmi3g_ioc_vehicle_terminal(MMI3GIOCVehicle *v);
 void mmi3g_ioc_vehicle_set_ami(MMI3GIOCVehicle *v, uint8_t code);
 void mmi3g_ioc_set_ami(MMI3GIOC *s, uint8_t code);
+bool mmi3g_car_set_model(const char *name);
 uint8_t mmi3g_ioc_ami(MMI3GIOC *s);
 uint8_t mmi3g_ioc_vehicle_ami(MMI3GIOCVehicle *v);
 
@@ -86,6 +90,8 @@ void mmi3g_ioc_swdl_rx(MMI3GIOCSwdl *s, uint8_t ch, const uint8_t *p,
 void mmi3g_ioc_swdl_onoff(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n,
                           uint8_t *st);
 bool mmi3g_ioc_swdl_presctrl(MMI3GIOCSwdl *s, const uint8_t *p, uint8_t *r);
+bool mmi3g_ioc_swdl_fblock(MMI3GIOCSwdl *s, uint16_t fkt, uint8_t op,
+                           uint8_t *r, unsigned *n);
 void mmi3g_ioc_swdl_control(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n);
 
 typedef struct MMI3GPciDma MMI3GPciDma;
@@ -107,6 +113,13 @@ MMI3GFPGAUart *mmi3g_fpga_uart_init(Object *owner, MemoryRegion *bar,
                                     unsigned fifo_log2);
 void mmi3g_fpga_uart_reset(MMI3GFPGAUart *u);
 void mmi3g_fpga_uart_rts_flow(MMI3GFPGAUart *u);
+DeviceState *mmi3g_pflash_register(hwaddr base, const char *name, hwaddr size,
+                                   BlockBackend *blk, uint32_t sector_len,
+                                   int nb_mappings, int width,
+                                   uint16_t id0, uint16_t id1,
+                                   uint16_t id2, uint16_t id3,
+                                   uint16_t unlock_addr0,
+                                   uint16_t unlock_addr1, int be);
 Chardev *mmi3g_ipod_init(const char *audio_dir, const char *audio_in);
 
 typedef struct MMI3GAudio MMI3GAudio;

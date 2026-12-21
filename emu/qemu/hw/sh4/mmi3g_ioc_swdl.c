@@ -26,6 +26,9 @@
 #define ID_BOLO_VERSION 0x11
 #define ID_HW_INDEX 0x12
 #define ROUTINE_CRC 0xe1
+#define FKT_SW_APPL 0xd02
+#define FKT_BOOTLOADER 0xd03
+#define OP_GET 1
 #define HW_INDEX 41
 #define MU_VARIANT 9307
 #define REBOOT_MS 600
@@ -297,6 +300,29 @@ bool mmi3g_ioc_swdl_presctrl(MMI3GIOCSwdl *s, const uint8_t *p, uint8_t *r)
     return false;
 }
 
+bool mmi3g_ioc_swdl_fblock(MMI3GIOCSwdl *s, uint16_t fkt, uint8_t op,
+                           uint8_t *r, unsigned *n)
+{
+    static const uint8_t app_date[] = { 12, 3, 10 };
+
+    if (op != OP_GET) {
+        return false;
+    }
+    switch (fkt) {
+    case FKT_SW_APPL:
+        stw_be_p(r, s->app_version);
+        memcpy(r + 2, app_date, sizeof(app_date));
+        *n = 2 + sizeof(app_date);
+        return true;
+    case FKT_BOOTLOADER:
+        r[0] = s->bolo_version >> 8;
+        stw_be_p(r + 1, s->bolo_version & 0xff);
+        *n = 3;
+        return true;
+    }
+    return false;
+}
+
 void mmi3g_ioc_swdl_control(MMI3GIOCSwdl *s, const uint8_t *p, unsigned n)
 {
     g_autofree char *cmd = g_strndup((const char *)p, n);
@@ -331,7 +357,7 @@ MMI3GIOCSwdl *mmi3g_ioc_swdl_new(MMI3GIOC *ioc)
     MMI3GIOCSwdl *s = g_new0(MMI3GIOCSwdl, 1);
 
     s->ioc = ioc;
-    s->app_version = 1546;
+    s->app_version = 1590;
     s->bolo_version = 789;
     s->mode_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, swdl_mode, s);
     s->reply_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, swdl_reply, s);

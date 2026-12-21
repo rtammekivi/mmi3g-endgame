@@ -10,6 +10,9 @@ static const char *const aoa_strings[] = {
 	"Android", "Android Auto", "Android Auto", "2.0.1", "https://github.com", "mmi3g-aa",
 };
 
+#define AOA_REQUEST "/tmp/aad.aoa"
+#define AA_OFF "/HBpersistence/aa_off"
+
 #define AOA_IS_ACCESSORY(vendor, device) ((vendor) == AOA_VENDOR && ((device) & 0xfffe) == 0x2d00)
 
 #endif

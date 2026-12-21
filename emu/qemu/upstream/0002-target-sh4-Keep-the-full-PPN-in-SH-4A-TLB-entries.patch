@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 12:29:07 +0200
+Subject: [PATCH 2/7] target/sh4: Keep the full PPN in SH-4A TLB entries
+
+On SH-4A in 32-bit address extended mode (PASCR.SE = 1) the TLB PPN
+field covers physical address bits 31:10, not 28:10 as on SH-4. LDTLB
+and the memory-mapped ITLB/UTLB data arrays masked the PPN with
+0x1ffffc00, so a page mapped above 512 MB of physical space ended up
+at the wrong address.
+
+Keep bits 31:10 on SH-4A. This does not model PASCR.SE; a guest in
+29-bit mode leaves the upper bits zero.
+---
+ target/sh4/helper.c | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index a6d7310..34ff1fa 100644
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -397,6 +397,11 @@ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
+     return n;
+ }
+ 
++static uint32_t ppn_mask(CPUSH4State *env)
++{
++    return env->features & SH_FEATURE_SH4A ? 0xfffffc00 : 0x1ffffc00;
++}
++
+ static int get_physical_address(CPUSH4State *env, hwaddr* physical,
+                                 int *prot, vaddr address,
+                                 MMUAccessType access_type)
+@@ -465,7 +470,7 @@ void cpu_load_tlb(CPUSH4State * env)
+     entry->asid = (uint8_t)cpu_pteh_asid(env->pteh);
+     entry->vpn  = cpu_pteh_vpn(env->pteh);
+     entry->v    = (uint8_t)cpu_ptel_v(env->ptel);
+-    entry->ppn  = cpu_ptel_ppn(env->ptel);
++    entry->ppn  = (env->ptel & ppn_mask(env)) >> 10;
+     entry->sz   = (uint8_t)cpu_ptel_sz(env->ptel);
+     switch (entry->sz) {
+     case 0: /* 00 */
+@@ -578,7 +583,7 @@ void cpu_sh4_write_mmaped_itlb_data(CPUSH4State *s, hwaddr addr,
+             vaddr address = entry->vpn << 10;
+             tlb_flush_page(env_cpu(s), address);
+         }
+-        entry->ppn = (mem_value & 0x1ffffc00) >> 10;
++        entry->ppn = (mem_value & ppn_mask(s)) >> 10;
+         entry->v   = (mem_value & 0x00000100) >> 8;
+         entry->sz  = (mem_value & 0x00000080) >> 6 |
+                      (mem_value & 0x00000010) >> 4;
+@@ -724,7 +729,7 @@ void cpu_sh4_write_mmaped_utlb_data(CPUSH4State *s, hwaddr addr,
+             vaddr address = entry->vpn << 10;
+             tlb_flush_page(env_cpu(s), address);
+         }
+-        entry->ppn = (mem_value & 0x1ffffc00) >> 10;
++        entry->ppn = (mem_value & ppn_mask(s)) >> 10;
+         entry->v   = (mem_value & 0x00000100) >> 8;
+         entry->sz  = (mem_value & 0x00000080) >> 6 |
+                      (mem_value & 0x00000010) >> 4;

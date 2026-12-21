@@ -1,378 +1,33 @@
-diff -ru a/hw/block/pflash_cfi02.c b/hw/block/pflash_cfi02.c
---- a/hw/block/pflash_cfi02.c
-+++ b/hw/block/pflash_cfi02.c
-@@ -42,6 +42,7 @@
- #include "qemu/bitmap.h"
- #include "qemu/timer.h"
- #include "system/block-backend.h"
-+#include "system/runstate.h"
- #include "qemu/host-utils.h"
- #include "qemu/module.h"
- #include "hw/core/sysbus.h"
-@@ -107,6 +108,11 @@
-     unsigned long *sector_erase_map;
-     char *name;
-     void *storage;
-+    char *secsi_file;
-+    uint8_t secsi[256];
-+    bool secsi_mode;
-+    QEMUTimer flush_timer;
-+    unsigned long *dirty;
- };
+diff --git a/hw/usb/host-libusb.c b/hw/usb/host-libusb.c
+--- a/hw/usb/host-libusb.c
++++ b/hw/usb/host-libusb.c
+@@ -1878,6 +1878,12 @@
+                     continue;
+                 }
  
- /*
-@@ -261,7 +267,12 @@
-                                  unsigned int width)
- {
-     uint8_t *p = (uint8_t *)pfl->storage + offset;
--    uint64_t ret = pfl->be ? ldn_be_p(p, width) : ldn_le_p(p, width);
-+    uint64_t ret;
++                if (s->dh != NULL &&
++                    (s->bus_num != libusb_get_bus_number(devs[i]) ||
++                     s->addr != libusb_get_device_address(devs[i]))) {
++                    continue;
++                }
 +
-+    if (pfl->secsi_mode && offset + width <= sizeof(pfl->secsi)) {
-+        p = pfl->secsi + offset;
-+    }
-+    ret = pfl->be ? ldn_be_p(p, width) : ldn_le_p(p, width);
-     trace_pflash_data_read(pfl->name, offset, width, ret);
-     return ret;
- }
-@@ -311,7 +322,7 @@
-     uint64_t ret;
- 
-     /* Lazy reset to ROMD mode after a certain amount of read accesses */
--    if (!pfl->rom_mode && pfl->wcycle == 0 &&
-+    if (!pfl->rom_mode && !pfl->secsi_mode && pfl->wcycle == 0 &&
-         ++pfl->read_counter > PFLASH_LAZY_ROMD_THRESHOLD) {
-         pflash_mode_read_array(pfl);
-     }
-@@ -376,6 +387,9 @@
-         ret = pfl->status;
-         trace_pflash_read_status(pfl->name, ret);
-         break;
-+    case 0xC0:
-+        ret = 0x01;
-+        break;
-     case 0x98:
-         /* CFI query mode */
-         if (boff < sizeof(pfl->cfi_table)) {
-@@ -390,21 +404,44 @@
-     return ret;
- }
- 
-+static void pflash_flush(void *opaque)
-+{
-+    PFlashCFI02 *pfl = opaque;
-+    unsigned long n = pfl->chip_len / BDRV_SECTOR_SIZE;
-+    unsigned long s = find_first_bit(pfl->dirty, n);
-+
-+    while (s < n) {
-+        unsigned long e = find_next_zero_bit(pfl->dirty, n, s);
-+
-+        bitmap_clear(pfl->dirty, s, e - s);
-+        if (blk_pwrite(pfl->blk, s * BDRV_SECTOR_SIZE,
-+                       (e - s) * BDRV_SECTOR_SIZE,
-+                       (uint8_t *)pfl->storage + s * BDRV_SECTOR_SIZE,
-+                       0) < 0) {
-+            error_report("Could not update PFLASH");
-+        }
-+        s = find_next_bit(pfl->dirty, n, e);
-+    }
-+}
-+
-+static void pflash_vm_state(void *opaque, bool running, RunState state)
-+{
-+    if (!running) {
-+        pflash_flush(opaque);
-+    }
-+}
-+
- /* update flash content on disk */
- static void pflash_update(PFlashCFI02 *pfl, int offset, int size)
- {
--    int offset_end;
--    int ret;
-     if (pfl->blk) {
--        offset_end = offset + size;
--        /* widen to sector boundaries */
--        offset = QEMU_ALIGN_DOWN(offset, BDRV_SECTOR_SIZE);
--        offset_end = QEMU_ALIGN_UP(offset_end, BDRV_SECTOR_SIZE);
--        ret = blk_pwrite(pfl->blk, offset, offset_end - offset,
--                         pfl->storage + offset, 0);
--        if (ret < 0) {
--            /* TODO set error bit in status */
--            error_report("Could not update PFLASH: %s", strerror(-ret));
-+        unsigned long s = offset / BDRV_SECTOR_SIZE;
-+        unsigned long e = DIV_ROUND_UP(offset + size, BDRV_SECTOR_SIZE);
-+
-+        bitmap_set(pfl->dirty, s, e - s);
-+        if (!timer_pending(&pfl->flush_timer)) {
-+            timer_mod(&pfl->flush_timer,
-+                      qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 10);
+                 /* We got a match */
+                 s->seen++;
+                 if (s->errcount >= 3) {
+@@ -1916,7 +1922,7 @@
          }
+         trace_usb_host_auto_scan_enabled();
      }
- }
-@@ -438,6 +475,13 @@
- 
-     trace_pflash_io_write(pfl->name, offset, width, value, pfl->wcycle);
-     cmd = value;
-+    if (pfl->cmd == 0xC0) {
-+        if (pfl->wcycle == 4 && cmd == 0x00) {
-+            goto reset_flash;
-+        }
-+        pfl->wcycle = cmd == 0x90 ? 4 : 3;
-+        return;
-+    }
-     if (pfl->cmd != 0xA0) {
-         /* Reset does nothing during chip erase and sector erase. */
-         if (cmd == 0xF0 && pfl->cmd != 0x10 && pfl->cmd != 0x30) {
-@@ -521,9 +565,15 @@
-         case 0x20:
-             pfl->bypass = 1;
-             goto do_bypass;
--        case 0x80: /* Erase */
-+        case 0x88:
-+            pfl->secsi_mode = pfl->secsi_file != NULL;
-+            goto reset_flash;
-         case 0x90: /* Autoselect */
-+            pfl->secsi_mode = false;
-+            /* fall through */
-+        case 0x80: /* Erase */
-         case 0xA0: /* Program */
-+        case 0xC0:
-             pfl->cmd = cmd;
-             trace_pflash_write_start(pfl->name, cmd);
-             break;
-@@ -826,6 +876,17 @@
-         error_setg(errp, "attribute \"num-blocks\" not specified or zero.");
-         return;
-     }
-+    memset(pfl->secsi, 0xff, sizeof(pfl->secsi));
-+    if (pfl->secsi_file) {
-+        g_autofree char *buf = NULL;
-+        gsize len;
-+
-+        if (!g_file_get_contents(pfl->secsi_file, &buf, &len, NULL)) {
-+            error_setg(errp, "cannot read secsi file '%s'", pfl->secsi_file);
-+            return;
-+        }
-+        memcpy(pfl->secsi, buf, MIN(len, sizeof(pfl->secsi)));
-+    }
-     if (pfl->name == NULL) {
-         error_setg(errp, "attribute \"name\" not specified.");
-         return;
-@@ -925,6 +986,9 @@
-     }
- 
-     timer_init_ns(&pfl->timer, QEMU_CLOCK_VIRTUAL, pflash_timer, pfl);
-+    timer_init_ms(&pfl->flush_timer, QEMU_CLOCK_REALTIME, pflash_flush, pfl);
-+    pfl->dirty = bitmap_new(pfl->chip_len / BDRV_SECTOR_SIZE);
-+    qemu_add_vm_change_state_handler(pflash_vm_state, pfl);
-     pfl->status = 0;
- 
-     pflash_cfi02_fill_cfi_table(pfl, nb_regions);
-@@ -934,6 +998,10 @@
- {
-     PFlashCFI02 *pfl = PFLASH_CFI02(dev);
- 
-+    pfl->secsi_mode = false;
-+    if (pfl->blk) {
-+        pflash_flush(pfl);
-+    }
-     pflash_reset_state_machine(pfl);
+-    timer_mod(usb_auto_timer, qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 2000);
++    timer_mod(usb_auto_timer, qemu_clock_get_ms(QEMU_CLOCK_REALTIME) + 250);
  }
  
-@@ -959,13 +1027,16 @@
-     DEFINE_PROP_UINT16("unlock-addr0", PFlashCFI02, unlock_addr0, 0),
-     DEFINE_PROP_UINT16("unlock-addr1", PFlashCFI02, unlock_addr1, 0),
-     DEFINE_PROP_STRING("name", PFlashCFI02, name),
-+    DEFINE_PROP_STRING("secsi", PFlashCFI02, secsi_file),
- };
- 
- static void pflash_cfi02_unrealize(DeviceState *dev)
- {
-     PFlashCFI02 *pfl = PFLASH_CFI02(dev);
-     timer_del(&pfl->timer);
-+    timer_del(&pfl->flush_timer);
-     g_free(pfl->sector_erase_map);
-+    g_free(pfl->dirty);
- }
- 
- static void pflash_cfi02_class_init(ObjectClass *klass, const void *data)
-diff -ru a/hw/char/serial.c b/hw/char/serial.c
---- a/hw/char/serial.c
-+++ b/hw/char/serial.c
-@@ -447,6 +447,9 @@
-         {
-             int old_mcr = s->mcr;
-             s->mcr = val & 0x1f;
-+            if (s->rts_flow && (s->mcr & ~old_mcr & UART_MCR_RTS)) {
-+                qemu_chr_fe_accept_input(&s->chr);
-+            }
-             if (val & UART_MCR_LOOP)
-                 break;
- 
-@@ -556,6 +559,9 @@
- 
- static int serial_can_receive(SerialState *s)
- {
-+    if (s->rts_flow && !(s->mcr & UART_MCR_RTS)) {
-+        return 0;
-+    }
-     if(s->fcr & UART_FCR_FE) {
-         if (!fifo8_is_full(&s->recv_fifo)) {
-             /*
-diff -ru a/hw/ide/atapi.c b/hw/ide/atapi.c
---- a/hw/ide/atapi.c
-+++ b/hw/ide/atapi.c
-@@ -176,6 +176,10 @@
- {
-     s->error = 0;
-     s->status = READY_STAT | SEEK_STAT;
-+    if (s->sense_key != UNIT_ATTENTION) {
-+        s->sense_key = NO_SENSE;
-+        s->asc = 0;
-+    }
-     s->nsector = (s->nsector & ~7) | ATAPI_INT_REASON_IO | ATAPI_INT_REASON_CD;
-     ide_transfer_stop(s);
-     ide_bus_set_irq(s->bus);
-@@ -786,8 +790,9 @@
-         buf[5] = 0;    /* reserved */
-         buf[6] = 0;    /* reserved */
-         buf[7] = 0;    /* reserved */
--        padstr8(buf + 8, 8, "QEMU");
--        padstr8(buf + 16, 16, "QEMU DVD-ROM");
-+        padstr8(buf + 8, 8, s->inquiry_vendor[0] ? s->inquiry_vendor : "QEMU");
-+        padstr8(buf + 16, 16,
-+                s->inquiry_product[0] ? s->inquiry_product : "QEMU DVD-ROM");
-         padstr8(buf + 32, 4, s->version);
-         idx = 36;
-     }
-@@ -1297,6 +1302,17 @@
- 
-     trace_ide_atapi_cmd(s, s->io_buffer[0]);
- 
-+    if (s->atapi_hook) {
-+        int max_size = 0;
-+        int len = s->atapi_hook(s, buf, &max_size);
-+
-+        if (len >= 0) {
-+            ide_atapi_cmd_reply(s, len, max_size);
-+        }
-+        if (len != -1) {
-+            return;
-+        }
-+    }
-     if (trace_event_get_state_backends(TRACE_IDE_ATAPI_CMD_PACKET)) {
-         g_autoptr(GString) str =
-             qemu_hexdump_line(NULL, buf, ATAPI_PACKET_SIZE, 1, 0);
-diff -ru a/hw/ide/core.c b/hw/ide/core.c
---- a/hw/ide/core.c
-+++ b/hw/ide/core.c
-@@ -1211,7 +1211,6 @@
-     s->cdrom_changed = 1;
-     s->events.new_media = true;
-     s->events.eject_request = false;
--    ide_bus_set_irq(s->bus);
- }
- 
- static void ide_cd_eject_request_cb(void *opaque, bool force)
-diff -ru a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
---- a/hw/intc/sh_intc.c
-+++ b/hw/intc/sh_intc.c
-@@ -81,6 +81,10 @@
- {
-     unsigned int i;
- 
-+    if (desc->get_pending) {
-+        return desc->get_pending(desc, imask);
-+    }
-+
-     /* slow: use a linked lists of pending sources instead */
-     /* wrong: take interrupt priority into account (one list per priority) */
- 
-diff -ru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
---- a/hw/sh4/Kconfig
-+++ b/hw/sh4/Kconfig
-@@ -18,3 +18,19 @@
-     select SH_INTC
-     select SH_SCI
-     select SH_TIMER
-+
-+config MMI3G
-+    bool
-+    default y
-+    depends on SH4
-+    select SH_INTC
-+    select SH_TIMER
-+    select PCI
-+    select PFLASH_CFI02
-+    select SERIAL_MM
-+    select IDE_MMIO
-+    select USB_OHCI_PCI
-+    select USB_EHCI_PCI
-+    select UNIMP
-+    select BITBANG_I2C
-+    select SD
-diff -ru a/hw/sh4/meson.build b/hw/sh4/meson.build
---- a/hw/sh4/meson.build
-+++ b/hw/sh4/meson.build
-@@ -4,5 +4,18 @@
-   'sh7750_regnames.c',
- ))
- sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
-+sh4_ss.add(when: 'CONFIG_MMI3G', if_true: files('mmi3g.c', 'mmi3g_fpga.c', 'mmi3g_eide.c', 'mmi3g_ioc.c', 'mmi3g_mlb.c', 'mmi3g_nv18.c', 'mmi3g_nv18_gr.c', 'mmi3g_nv18_disp.c', 'mmi3g_nv18_i2c.c', 'mmi3g_adv7180.c', 'mmi3g_usb.c', 'mmi3g_pcistub.c',
-+                                                 'mmi3g_ioc_vehicle.c', 'mmi3g_ioc_swdl.c',
-+                                                 'mmi3g_aux.c',
-+                                                 'mmi3g_nv18_video.c',
-+                                                 'mmi3g_tuner.c',
-+                                                 'mmi3g_inic.c',
-+                                                 'mmi3g_most_sync.c',
-+                                                 'mmi3g_amp.c',
-+                                                 'mmi3g_car.c', 'mmi3g_cluster.c',
-+                                                 'mmi3g_dm642.c', 'mmi3g_dm642_media.c', 'mmi3g_sbc.c', 'mmi3g_aac.c', 'mmi3g_nv18_2d.c', 'mmi3g_nv18_celsius.c', 'mmi3g_most_ring.c',
-+                                                 'mmi3g_gps.c', 'mmi3g_sdc.c', 'mmi3g_pcidma.c',
-+                                                 'sh7785_dmac.c', 'mmi3g_audio.c', 'mmi3g_ipod.c', 'mmi3g_fpga_uart.c', 'mmi3g_dv04.c', 'mmi3g_mp3.c',
-+                                                 'sh7785.c', 'sh7785_pci.c', 'sh7785_scif.c', 'sh7785_wdt.c'))
- 
- hw_arch += {'sh4': sh4_ss}
-diff -ru a/include/hw/char/serial.h b/include/hw/char/serial.h
---- a/include/hw/char/serial.h
-+++ b/include/hw/char/serial.h
-@@ -61,6 +61,7 @@
-     uint32_t tsr_retry;
-     guint watch_tag;
-     bool wakeup;
-+    bool rts_flow;
- 
-     /* Time when the last byte was successfully sent out of the tsr */
-     uint64_t last_xmit_ts;
-diff -ru a/include/hw/ide/ide-dev.h b/include/hw/ide/ide-dev.h
---- a/include/hw/ide/ide-dev.h
-+++ b/include/hw/ide/ide-dev.h
-@@ -91,6 +91,9 @@
-     uint8_t lba48;
-     BlockBackend *blk;
-     char version[9];
-+    char inquiry_vendor[9];
-+    char inquiry_product[17];
-+    int (*atapi_hook)(IDEState *s, uint8_t *buf, int *max_size);
-     /* ATAPI specific */
-     struct unreported_events events;
-     uint8_t sense_key;
-diff -ru a/include/hw/sh4/sh_intc.h b/include/hw/sh4/sh_intc.h
---- a/include/hw/sh4/sh_intc.h
-+++ b/include/hw/sh4/sh_intc.h
-@@ -55,6 +55,7 @@
-     struct intc_prio_reg *prio_regs;
-     int nr_prio_regs;
-     int pending; /* number of interrupt sources that has pending set */
-+    int (*get_pending)(struct intc_desc *desc, int imask);
- };
- 
- int sh_intc_get_pending_vector(struct intc_desc *desc, int imask);
-diff -ru a/target/sh4/cpu.c b/target/sh4/cpu.c
+ void hmp_info_usbhost(Monitor *mon, const QDict *qdict)
+diff --git a/target/sh4/cpu.c b/target/sh4/cpu.c
+index 7634246..ff5209e 100644
 --- a/target/sh4/cpu.c
 +++ b/target/sh4/cpu.c
-@@ -296,7 +296,7 @@
+@@ -296,7 +296,7 @@ static const TCGCPUOps superh_tcg_ops = {
  
  #ifndef CONFIG_USER_ONLY
      .tlb_fill = superh_cpu_tlb_fill,
@@ -381,7 +36,8 @@ diff -ru a/target/sh4/cpu.c b/target/sh4/cpu.c
      .cpu_exec_interrupt = superh_cpu_exec_interrupt,
      .cpu_exec_halt = superh_cpu_has_work,
      .cpu_exec_reset = cpu_reset,
-diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index b6b057f..44ff2d9 100644
 --- a/target/sh4/helper.c
 +++ b/target/sh4/helper.c
 @@ -25,6 +25,7 @@
@@ -392,7 +48,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
  #include "qemu/plugin.h"
  
  #if !defined(CONFIG_USER_ONLY)
-@@ -270,7 +271,7 @@
+@@ -270,7 +271,7 @@ static void increment_urc(CPUSH4State * env)
      urb = ((env->mmucr) >> 18) & 0x3f;
      urc = ((env->mmucr) >> 10) & 0x3f;
      urc++;
@@ -401,7 +57,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          urc = 0;
      env->mmucr = (env->mmucr & 0xffff03ff) | (urc << 10);
  }
-@@ -285,9 +286,6 @@
+@@ -285,9 +286,6 @@ static int copy_utlb_entry_itlb(CPUSH4State *env, int utlb)
      tlb_t * ientry;
      itlb = itlb_replacement(env);
      ientry = &env->itlb[itlb];
@@ -411,7 +67,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
      *ientry = env->utlb[utlb];
      update_itlb_use(env, itlb);
      return itlb;
-@@ -332,18 +330,18 @@
+@@ -332,18 +330,18 @@ static int find_utlb_entry(CPUSH4State *env, vaddr address, int use_asid)
  */
  static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
                             int *prot, vaddr address,
@@ -433,7 +89,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                  n = MMU_ITLB_VIOLATION;
              } else {
                  *prot = PAGE_EXEC;
-@@ -353,7 +351,7 @@
+@@ -353,7 +351,7 @@ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
              if (n >= 0) {
                  n = copy_utlb_entry_itlb(env, n);
                  matching = &env->itlb[n];
@@ -442,7 +98,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                      n = MMU_ITLB_VIOLATION;
                  } else {
                      *prot = PAGE_READ | PAGE_EXEC;
-@@ -371,7 +369,7 @@
+@@ -371,7 +369,7 @@ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
          n = find_utlb_entry(env, address, use_asid);
          if (n >= 0) {
              matching = &env->utlb[n];
@@ -451,7 +107,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                  n = (access_type == MMU_DATA_STORE)
                      ? MMU_DTLB_VIOLATION_WRITE : MMU_DTLB_VIOLATION_READ;
              } else if ((access_type == MMU_DATA_STORE) && !(matching->pr & 1)) {
-@@ -397,13 +395,18 @@
+@@ -397,13 +395,18 @@ static int get_mmu_address(CPUSH4State *env, hwaddr *physical,
      return n;
  }
  
@@ -472,7 +128,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
                  && (address < 0xe0000000 || address >= 0xe4000000)) {
              /* Unauthorized access in user mode (only store queues are available) */
              qemu_log_mask(LOG_GUEST_ERROR, "Unauthorized access\n");
-@@ -433,7 +436,7 @@
+@@ -433,7 +436,7 @@ static int get_physical_address(CPUSH4State *env, hwaddr* physical,
      }
  
      /* We need to resort to the MMU */
@@ -481,7 +137,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
  }
  
  hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
-@@ -441,8 +444,8 @@
+@@ -441,8 +444,8 @@ hwaddr superh_cpu_get_phys_addr_debug(CPUState *cs, vaddr addr)
      hwaddr physical;
      int prot;
  
@@ -492,7 +148,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          return physical;
      }
  
-@@ -465,7 +468,7 @@
+@@ -465,7 +468,7 @@ void cpu_load_tlb(CPUSH4State * env)
      entry->asid = (uint8_t)cpu_pteh_asid(env->pteh);
      entry->vpn  = cpu_pteh_vpn(env->pteh);
      entry->v    = (uint8_t)cpu_ptel_v(env->ptel);
@@ -501,7 +157,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
      entry->sz   = (uint8_t)cpu_ptel_sz(env->ptel);
      switch (entry->sz) {
      case 0: /* 00 */
-@@ -578,7 +581,7 @@
+@@ -578,7 +581,7 @@ void cpu_sh4_write_mmaped_itlb_data(CPUSH4State *s, hwaddr addr,
              vaddr address = entry->vpn << 10;
              tlb_flush_page(env_cpu(s), address);
          }
@@ -510,7 +166,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
-@@ -724,7 +727,7 @@
+@@ -724,7 +727,7 @@ void cpu_sh4_write_mmaped_utlb_data(CPUSH4State *s, hwaddr addr,
              vaddr address = entry->vpn << 10;
              tlb_flush_page(env_cpu(s), address);
          }
@@ -519,7 +175,7 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
          entry->v   = (mem_value & 0x00000100) >> 8;
          entry->sz  = (mem_value & 0x00000080) >> 6 |
                       (mem_value & 0x00000010) >> 4;
-@@ -808,7 +811,8 @@
+@@ -808,7 +811,8 @@ bool superh_cpu_tlb_fill(CPUState *cs, vaddr address, int size,
      hwaddr physical;
      int prot;
  
@@ -529,10 +185,11 @@ diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
  
      if (ret == MMU_OK) {
          address &= TARGET_PAGE_MASK;
-diff -ru a/target/sh4/helper.h b/target/sh4/helper.h
+diff --git a/target/sh4/helper.h b/target/sh4/helper.h
+index 29011d3..73ac480 100644
 --- a/target/sh4/helper.h
 +++ b/target/sh4/helper.h
-@@ -10,6 +10,7 @@
+@@ -10,6 +10,7 @@ DEF_HELPER_1(exclusive, noreturn, env)
  DEF_HELPER_3(movcal, void, env, i32, i32)
  DEF_HELPER_1(discard_movcal_backup, void, env)
  DEF_HELPER_2(ocbi, void, env, i32)
@@ -540,7 +197,8 @@ diff -ru a/target/sh4/helper.h b/target/sh4/helper.h
  
  DEF_HELPER_3(macl, void, env, s32, s32)
  DEF_HELPER_3(macw, void, env, s32, s32)
-diff -ru a/target/sh4/op_helper.c b/target/sh4/op_helper.c
+diff --git a/target/sh4/op_helper.c b/target/sh4/op_helper.c
+index 777380f..a28a653 100644
 --- a/target/sh4/op_helper.c
 +++ b/target/sh4/op_helper.c
 @@ -21,6 +21,7 @@
@@ -551,7 +209,7 @@ diff -ru a/target/sh4/op_helper.c b/target/sh4/op_helper.c
  #include "fpu/softfloat.h"
  
  #ifndef CONFIG_USER_ONLY
-@@ -135,11 +136,19 @@
+@@ -135,11 +136,19 @@ void helper_discard_movcal_backup(CPUSH4State *env)
      }
  }
  
@@ -571,10 +229,11 @@ diff -ru a/target/sh4/op_helper.c b/target/sh4/op_helper.c
      while (*current)
      {
          uint32_t a = (*current)->address;
-diff -ru a/target/sh4/translate.c b/target/sh4/translate.c
+diff --git a/target/sh4/translate.c b/target/sh4/translate.c
+index c15c080..6b7368a 100644
 --- a/target/sh4/translate.c
 +++ b/target/sh4/translate.c
-@@ -1575,9 +1575,7 @@
+@@ -1575,9 +1575,7 @@ static void _decode_opc(DisasContext * ctx)
          return;
      case 0x00a3: /* ocbp @Rn */
      case 0x00b3: /* ocbwb @Rn */
@@ -585,7 +244,7 @@ diff -ru a/target/sh4/translate.c b/target/sh4/translate.c
          return;
      case 0x0083: /* pref @Rn */
          return;
-@@ -1720,12 +1718,16 @@
+@@ -1720,12 +1718,16 @@ static void _decode_opc(DisasContext * ctx)
          break;
      case 0xf08d: /* fldi0 FRn - FPSCR: R[PR] */
          CHECK_FPU_ENABLED

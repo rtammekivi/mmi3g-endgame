@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -n 6 -w` (USB accessory mode, switched by `adblink -a`; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`, stock-width image as `/etc/NvDspCodecs720.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -n 6` (USB accessory mode, switched by `aad` once its startup hold is over; protocol 1.6 for the destination distance and ETA; auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`, stock-width image as `/etc/NvDspCodecs720.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops sends
@@ -288,18 +288,36 @@ ff/42/1 if 0`, then `devno 1: attach for AOA failed: 16 Resource busy`. What io-
 
 The design that follows from it:
 
-- adblink owns the phone before the switch, so `adblink -a` sends the switch itself, before its adb session (no
-  session to tear down), and waits up to 5 s for the phone to leave. The identification strings are in
-  `src/adblink/aoa.h`, used by both. A phone that refuses keeps its adb session, so the relay stays.
+- `aad` decides and sends the AOA switch (2026-12-21; before, `adblink -a` did, and switched a wireless adapter while
+  `aad` was still in its startup hold, so nothing opened the accessory, the adapter fell back after 4 s and the 60 s
+  hold-off below delayed the next try). Nothing is switched before `hold: the unit has started`. adblink connects
+  adb to whatever it finds, with or without `aad`, and never switches by itself.
+- A device `aad` can attach (a wireless adapter such as AAWireless, Motorola MA1 or AutoSky, which poses as a phone,
+  answers AOA and never offers adb; a phone with USB debugging off; a phone whose adb interface is a separate one)
+  gets the switch from `aad` (`aoa: devno <n> ... speaks AOA 2, switching it to accessory mode`).
+- A device adblink holds (a one-interface adb phone, `4ee7`): `aad`'s attach gets `EBUSY`, so it writes
+  `/tmp/aad.aoa` (`<devno> <pid>`, `aoa: devno <n> is held by adblink, asking it to switch`). adblink checks the
+  file every 200 ms; when it names the device of its session and the pid is alive, it ends the session (`aoa: aad
+  asks to switch devno <n>, ending its adb session`), sends the switch itself and waits up to 5 s for the phone to
+  leave. `aad` removes the request when the device leaves or after 5 s, and at its start.
 - The phone comes back as `18d1:2d01`. adblink attaches interface 1 (adb) and logs in again; the relay's reverse
-  forwards are set up by every session.
-- `aad -w` sends no AOA requests and touches nothing that is not `18d1:2d00`/`2d01`; it attaches interface 0 of the
-  accessory. An `EBUSY` is tried again for 2 s (adblink holds a device it was told about as interface 0 for a
-  moment before it moves to the adb interface), in the probing mode without `-w` as well.
-- Replug: the phone returns in its normal mode (`4ee7`), adblink switches it again. A restart of `aad` alone leaves
-  the phone in accessory mode with a closed Android Auto connection; whether the phone starts a new session on it
-  is not known, so replug after restarting `aad`.
-- Without adblink (a phone with USB debugging off, the product case) `aad` without `-w` does the switch as before.
+  forwards are set up by every session. `aad` attaches interface 0 of the accessory; an `EBUSY` there is tried
+  again for 2 s (adblink holds a device it was told about as interface 0 for a moment before it moves to the adb
+  interface).
+- Replug: the device returns in its normal mode and `aad` switches it again. A restart of `aad` alone leaves the
+  phone in accessory mode with a closed Android Auto connection; replug after restarting `aad`.
+- Not asked: Apple (`05ac`, iofs-usb-ipod's), ASIX (`0b95`), mass storage (device or any interface of class 8,
+  devb-umass's), and anything while `/HBpersistence/aa_off` exists (`PSSBSSProcess.sh` does not start `aad` then).
+  One that does not speak AOA, or is skipped, is not asked again until it is replugged.
+- Loop protection: after a switch, no other device is switched for 60 s unless an accessory stayed 30 s (`aoa:
+  accessory devno <n> stayed <ms> ms` on removal). A device met in that time is asked when the 60 s are over
+  (`aoa: hold-off over, asking devno <n> again`); a phone with adb keeps its adb session meanwhile.
+- Adapter seen on the laptop ("Google AutoSky", 2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
+  with one interface `ff/ff/0`, dropping and coming back every 11 s while nothing switches it. `aa-host` (libusb)
+  got AOA 2, the adapter came back as `18d1:2d00` (one interface `ff/ff/0`, endpoints `81`/`01`) and answered
+  version 1.6, TLS, all channels and video (its own pairing screen). On the car, `/tmp/adblink.log` should show
+  `usb insert ... 18d1:4ee1 class ff/ff/0`, `no adb interface with bulk pipes`, `speaks AOA 2`, `left, waiting for
+  it as an accessory`, then `18d1:2d00` and `left to aad`; `/tmp/aad.log` the accessory session.
 - Not used: `aad` could also attach the phone for the switch next to adblink by sending an instance that differs
   in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
   interfaces.
@@ -330,7 +348,7 @@ Both daemons from RAM, nothing flashed; a restart of the unit brings back the fl
 2. `aad` first, so that it is waiting when the phone switches:
 
    ```sh
-   tools/mmi.sh run 'touch /tmp/aad.hold; slay aad; sleep 1; /fs/tmpfs/aad -v -C 2 -W 0 -w > /tmp/aad.log 2>&1 < /dev/null &'
+   tools/mmi.sh run 'touch /tmp/aad.hold; slay aad; sleep 1; /fs/tmpfs/aad -v -C 2 -W 0 > /tmp/aad.log 2>&1 < /dev/null &'
    tools/mmi.sh run 'pidin -p aad arg; grep -e starting -e usb /tmp/aad.log'
    ```
 
@@ -340,12 +358,12 @@ Both daemons from RAM, nothing flashed; a restart of the unit brings back the fl
 3. adblink with the switch. The link drops here and must come back by itself within about 20 s:
 
    ```sh
-   tools/mmi.sh run 'sh /tmp/adblink-ram.sh /fs/tmpfs/adblink -a > /dev/null 2>&1 < /dev/null &'
+   tools/mmi.sh run 'sh /tmp/adblink-ram.sh /fs/tmpfs/adblink > /dev/null 2>&1 < /dev/null &'
    tools/mmi.sh run 'pidin -p adblink arg; cat /tmp/adblink-ram.log; tail -40 /tmp/adblink.log; tail -30 /tmp/aad.log; pidin -p io-fs-media arg'
    ```
 
-   Expected in `/tmp/adblink.log`, in this order: `adblink-ram: ... starting /fs/tmpfs/adblink -a`, `adblink:
-   connected to io-usb, 4 services, AOA switch on`, `usb insert devno 1 gen <n> 18d1:4ee7 class ff/42/1 if 0`,
+   Expected in `/tmp/adblink.log`, in this order: `adblink-ram: ... starting /fs/tmpfs/adblink`, `adblink:
+   connected to io-usb, 4 services`, `usb insert devno 1 gen <n> 18d1:4ee7 class ff/42/1 if 0`,
    `interface 0 class ff/42/1`, two `endpoint ... open: 0`, `usb: control request 51 index 0: io 0, status 0 0x1000000, 2 of 2 bytes`, `aoa: devno 1
    18d1:4ee7 speaks AOA 2, switching it to accessory mode`, six `usb: control request 52 index <0-5>: io 0, status 0
    0x1000000, <n> of <n> bytes`, `usb: control request 53 index 0: ...`, `aoa: devno 1: start: 0` (another value is fine when the next two lines follow), `usb remove
@@ -367,7 +385,7 @@ Both daemons from RAM, nothing flashed; a restart of the unit brings back the fl
    | Log | Meaning | Relay |
    |---|---|---|
    | adblink: `aoa: ... does not speak AOA (<n>), adb only` or `string <n> failed` | the phone refused the requests: the `usb: control request` line before it has io-usb's answer; adb session on `4ee7` as before | stays |
-   | adblink: no `aoa:` and no `usb: control request` line, session on `4ee7` | `/tmp/adblink.noaoa` exists, or adblink runs without `-a` | stays |
+   | adblink: no `aoa:` and no `usb: control request` line, session on `4ee7` | `aad` did not ask: see its `aoa:` lines (hold, hold-off, `aa_off`) | stays |
    | adblink: `aoa: devno 1 is still there after 5000 ms, adb only` | the phone took request 53 and did not switch | stays |
    | adblink: only one `usb insert ... 18d1:2d01` line | io-usb reports a device once, not per interface; adblink still finds interface 1 | stays |
    | adblink: `attach devno 1 ... if 1 failed: 16 Resource busy` three times, `ignoring devno 1 until it is replugged` | another driver holds the adb interface | lost: replug, then restart the unit |

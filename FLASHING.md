@@ -22,8 +22,9 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
 2. Red engineering menu (hold SETUP + RETURN) → Update → SD1 → Standard. The main unit's `ifs-root` and
    `efs-system` are pre-selected.
 3. Start download. The unit restarts into the update.
-4. "Unable to read Metainfo, Errorcode 0" (the SD card is not mounted yet) is retried every 2 s, up to 15 times,
-   without a popup.
+4. "Unable to read Metainfo, Errorcode 0" (the SD card is not mounted yet) is retried up to 15 times, 2 s
+   apart, without a popup. With no card inserted each failed read takes about 20-25 s, so the stock popup comes
+   only after several minutes.
 5. The unit flashes and restarts by itself.
 6. Device summary: with every device updated and none failed it shows for 8 s, then Continue and Abort documentation
    run by themselves and the unit restarts into the normal MMI. A failed device keeps the summary on screen: Continue,

@@ -9,7 +9,6 @@
 #include "hw/core/loader.h"
 #include "hw/misc/unimp.h"
 #include "hw/sh4/sh.h"
-#include "hw/block/flash.h"
 #include "hw/sh4/mmi3g.h"
 #include "system/blockdev.h"
 #include "hw/sh4/sh7785.h"
@@ -195,7 +194,7 @@ static void mmi3g_init(MachineState *machine)
     }
 
     flash = drive_get(IF_PFLASH, 0, 0);
-    pflash_cfi02_register(0, "mmi3g.flash", FLASH_SIZE,
+    mmi3g_pflash_register(0, "mmi3g.flash", FLASH_SIZE,
                           flash ? blk_by_legacy_dinfo(flash) : NULL,
                           256 * KiB, 1, 2, 0x0001, 0x227e, 0x2223, 0x2201,
                           0x555, 0x2aa, 0);

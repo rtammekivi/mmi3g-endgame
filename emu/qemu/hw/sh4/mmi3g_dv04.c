@@ -10,6 +10,7 @@
 #include "hw/ide/ide-internal.h"
 #include "system/block-backend.h"
 #include "block/block_int.h"
+#include "block/accounting.h"
 #include "hw/sh4/mmi3g.h"
 
 #define DV04_TEMP_RAW 140
@@ -21,8 +22,13 @@
 #define DV04_EJECT_NS (2 * NANOSECONDS_PER_SECOND)
 #define DV04_LOAD_NS (3 * NANOSECONDS_PER_SECOND)
 
+#define CD_VENDOR "FJ-TEN"
+#define CD_PRODUCT "DVD-ROM DV-04FT1"
+
+#define NO_SENSE 0x00
 #define NOT_READY 0x02
 #define ILLEGAL_REQUEST 0x05
+#define UNIT_ATTENTION 0x06
 #define ASC_NOT_READY 0x04
 #define ASCQ_EJECTING 0x01
 #define ASCQ_LOADING 0x02
@@ -47,6 +53,7 @@ typedef struct DV04 {
     int64_t busy_until;
     uint8_t busy;
     uint8_t ascq;
+    bool packet;
 } DV04;
 
 static DV04 dv04;
@@ -410,9 +417,175 @@ static int dv04_hook(IDEState *s, uint8_t *buf, int *max)
     return r;
 }
 
+static void dv04_dma_cb(void *opaque, int ret)
+{
+    IDEState *s = opaque;
+
+    if (s->io_buffer_size > 0) {
+        s->packet_transfer_size -= s->io_buffer_size;
+        if (s->bus->dma->ops->rw_buf(s->bus->dma, 1) == 0) {
+            goto eot;
+        }
+    }
+    if (s->packet_transfer_size <= 0) {
+        s->status = READY_STAT | SEEK_STAT;
+        s->nsector = (s->nsector & ~7) | ATAPI_INT_REASON_IO |
+                     ATAPI_INT_REASON_CD;
+        ide_bus_set_irq(s->bus);
+    }
+eot:
+    if (ret < 0) {
+        block_acct_failed(blk_get_stats(s->blk), &s->acct);
+    } else {
+        block_acct_done(blk_get_stats(s->blk), &s->acct);
+    }
+    ide_set_inactive(s, false);
+}
+
+static void dv04_reply(IDEState *s, int size, int max_size)
+{
+    if (size > max_size) {
+        size = max_size;
+    }
+    s->lba = -1;
+    s->packet_transfer_size = size;
+    s->io_buffer_size = size;
+    s->elementary_transfer_size = 0;
+
+    if (s->atapi_dma) {
+        block_acct_start(blk_get_stats(s->blk), &s->acct, size,
+                         BLOCK_ACCT_READ);
+        s->status = READY_STAT | SEEK_STAT | DRQ_STAT;
+        ide_start_dma(s, dv04_dma_cb);
+    } else {
+        s->status = READY_STAT | SEEK_STAT;
+        s->io_buffer_index = 0;
+        ide_atapi_cmd_reply_end(s);
+    }
+}
+
+static void padstr8(uint8_t *buf, int size, const char *src)
+{
+    for (int i = 0; i < size; i++) {
+        buf[i] = *src ? *src++ : ' ';
+    }
+}
+
+static void dv04_inquiry(IDEState *s, uint8_t *buf)
+{
+    int max = buf[4];
+
+    if (!s->atapi_dma && !(s->lcyl | (s->hcyl << 8))) {
+        ide_abort_command(s);
+        return;
+    }
+    buf[0] = 0x05;
+    buf[1] = 0x80;
+    buf[2] = 0x00;
+    buf[3] = 0x21;
+    buf[4] = 31;
+    buf[5] = 0;
+    buf[6] = 0;
+    buf[7] = 0;
+    padstr8(buf + 8, 8, CD_VENDOR);
+    padstr8(buf + 16, 16, CD_PRODUCT);
+    padstr8(buf + 32, 4, s->version);
+    dv04_reply(s, 36, max);
+}
+
+static void dv04_cmd(IDEState *s)
+{
+    uint8_t *buf = s->io_buffer;
+    int max = 0;
+    int len = dv04_hook(s, buf, &max);
+
+    if (len >= 0) {
+        dv04_reply(s, len, max);
+    }
+    if (len != -1) {
+        return;
+    }
+    if (buf[0] == 0x12 && !(buf[1] & 1)) {
+        dv04_inquiry(s, buf);
+        return;
+    }
+    ide_atapi_cmd(s);
+}
+
+bool mmi3g_dv04_data_write(IDEState *s, uint32_t val)
+{
+    uint8_t *p = s->data_ptr;
+
+    if (s != dv04.ide || !(s->status & DRQ_STAT) || s->io8 ||
+        s->end_transfer_func != ide_atapi_cmd || p + 2 != s->data_end) {
+        return false;
+    }
+    *(uint16_t *)p = le16_to_cpu(val);
+    s->data_ptr = p + 2;
+    s->status &= ~DRQ_STAT;
+    dv04_cmd(s);
+    return true;
+}
+
+void mmi3g_dv04_command(IDEState *s, uint8_t cmd)
+{
+    if (s != dv04.ide) {
+        return;
+    }
+    if (dv04.packet && s->status == (READY_STAT | SEEK_STAT) && !s->error &&
+        (s->nsector & 7) == (ATAPI_INT_REASON_IO | ATAPI_INT_REASON_CD) &&
+        s->end_transfer_func == ide_transfer_stop &&
+        s->sense_key != UNIT_ATTENTION) {
+        s->sense_key = NO_SENSE;
+        s->asc = 0;
+    }
+    dv04.packet = cmd == WIN_PACKETCMD;
+}
+
+static void dv04_change_cb(void *opaque, bool load, Error **errp)
+{
+    IDEState *s = opaque;
+    uint64_t nb_sectors;
+
+    s->tray_open = !load;
+    blk_get_geometry(s->blk, &nb_sectors);
+    s->nb_sectors = nb_sectors;
+    s->cdrom_changed = 1;
+    s->events.new_media = true;
+    s->events.eject_request = false;
+}
+
+static void dv04_eject_request_cb(void *opaque, bool force)
+{
+    IDEState *s = opaque;
+
+    s->events.eject_request = true;
+    if (force) {
+        s->tray_locked = false;
+    }
+    ide_bus_set_irq(s->bus);
+}
+
+static bool dv04_is_tray_open(void *opaque)
+{
+    return ((IDEState *)opaque)->tray_open;
+}
+
+static bool dv04_is_medium_locked(void *opaque)
+{
+    return ((IDEState *)opaque)->tray_locked;
+}
+
+static const BlockDevOps dv04_block_ops = {
+    .change_media_cb = dv04_change_cb,
+    .eject_request_cb = dv04_eject_request_cb,
+    .is_tray_open = dv04_is_tray_open,
+    .is_medium_locked = dv04_is_medium_locked,
+};
+
 void mmi3g_dv04_attach(IDEState *s)
 {
-    s->atapi_hook = dv04_hook;
+    blk_set_dev_ops(s->blk, &dv04_block_ops, s);
     dv04.ide = s;
     qemu_vfree(s->io_buffer);
     s->io_buffer_total_len = DV04_BUF_SIZE + 4;
