@@ -346,7 +346,8 @@ static void most_telegram(MMI3GIOC *s, const Telegram *t)
         Telegram reply = *t;
         unsigned n;
 
-        if (mmi3g_ioc_vehicle_fblock(s->vehicle, &reply.fkt, t->op, t->data,
+        if (mmi3g_ioc_swdl_fblock(s->swdl, t->fkt, t->op, r, &n) ||
+            mmi3g_ioc_vehicle_fblock(s->vehicle, &reply.fkt, t->op, t->data,
                                      t->len, r, &n)) {
             most_status(s, &reply, r, n);
         }
