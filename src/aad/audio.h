@@ -20,7 +20,6 @@ struct audio_stream_cfg {
 	unsigned prebuf_ms;
 	unsigned buf_ms;
 	unsigned idle_ms;
-	unsigned tail_ms;
 	int frag;
 	int frags;
 };

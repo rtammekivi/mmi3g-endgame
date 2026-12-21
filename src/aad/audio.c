@@ -10,7 +10,6 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include <unistd.h>
 
 void logmsg(const char *fmt, ...);
 
@@ -271,8 +270,6 @@ static void *out_thread(void *arg)
 				pthread_mutex_unlock(&o->lock);
 				out_close(o, h, 1);
 				h = NULL;
-				if (o->cfg.tail_ms && !o->iom)
-					delay(o->cfg.tail_ms);
 				logmsg("audio %s: closed, %llu bytes, %lu dropped, %lu underruns, %lu errors", names[o->index],
 				       o->bytes, o->dropped, o->underruns, o->errors);
 				if (a.state)
@@ -604,9 +601,9 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		o->ring = malloc(o->cap);
 		if (!o->ring)
 			continue;
-		logmsg("audio %s: %s (voice %s) %d Hz %d ch, conn %d/%d, prebuf %u ms, buf %u ms, idle %u ms, tail %u ms, gain %d%%", names[i],
+		logmsg("audio %s: %s (voice %s) %d Hz %d ch, conn %d/%d, prebuf %u ms, buf %u ms, idle %u ms, gain %d%%", names[i],
 		       o->cfg.dev, o->cfg.vdev[0] ? o->cfg.vdev : "-", o->cfg.rate, o->cfg.voices, o->cfg.conn, o->cfg.vconn, o->cfg.prebuf_ms, o->cfg.buf_ms,
-		       o->cfg.idle_ms, o->cfg.tail_ms, o->gain);
+		       o->cfg.idle_ms, o->gain);
 		pthread_create(&t, NULL, out_thread, o);
 	}
 	for (i = 0; i < AUDIO_STREAMS; i++) {

@@ -1786,7 +1786,6 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `<stream>.conn` | 21, -1, 0 | connection requested while the stream plays (0: none, -1: the stock navigation's 116/117); media with `media.dev iom` requests none |
 | `<stream>.rate`, `.voices` | 44100/2, 22050/1 | device format (the phone's is fixed: 48000/2, 16000/1) |
 | `<stream>.prebuf`, `.buf`, `.idle` | 200/2000/3000 media, 400/1000/1000 speech | ms before starting, ring size, ms idle before closing |
-| `<stream>.tail` | 0 media, 500 speech | ms the connection is held after the device is drained and closed, so the end of a prompt still in the DSP and amplifier is not faded out (car 2026-12-21: the end of a prompt was cut off now and then without it) |
 | `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/2 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
 | `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.frags`, `mic.conn` | `1,0`, 11025, 8, 5, 128, 1, 113 | capture device, format, 0-based channel, frames per read (stock SSS: 128), `frags_max`, connection |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
