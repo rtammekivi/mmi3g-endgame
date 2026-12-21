@@ -321,9 +321,9 @@ The design that follows from it:
 - Adapter seen on the laptop ("Google AutoSky", 2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
   with one interface `ff/ff/0`, dropping and coming back every 11 s while nothing switches it. `aa-host` (libusb)
   got AOA 2, the adapter came back as `18d1:2d00` (one interface `ff/ff/0`, endpoints `81`/`01`) and answered
-  version 1.6, TLS, all channels and video (its own pairing screen). On the car, `/tmp/adblink.log` should show
-  `usb insert ... 18d1:4ee1 class ff/ff/0`, `no adb interface with bulk pipes`, `speaks AOA 2`, `left, waiting for
-  it as an accessory`, then `18d1:2d00` and `left to aad`; `/tmp/aad.log` the accessory session.
+  version 1.6, TLS, all channels and video (its own pairing screen). On the car (2026-12-21, paired before) it came
+  straight up as `18d1:4ee1`: `aad` switched it 10 ms after the insert, `18d1:2d00` was back 0.6 s later and the
+  first picture 3 s after the insert, on every plug-in. The phone needed its VPN off for the wireless link.
 - Not used: `aad` could also attach the phone for the switch next to adblink by sending an instance that differs
   in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
   interfaces.
