@@ -154,6 +154,45 @@ static unsigned gdi_pf(uint32_t format)
     return PF_A8R8G8B8;
 }
 
+static void gdi_fill(GrCtx *c, Surface *sf, int x0, int y0, int x1, int y1,
+                     unsigned src_pf, const uint8_t *src, bool raw)
+{
+    unsigned bpp = sf->bpp;
+    uint8_t px[4];
+
+    if (x0 >= x1 || y0 >= y1) {
+        return;
+    }
+    if (raw) {
+        put_raw(px, bpp, ldl_le_p(src));
+    } else {
+        pf_store(sf->pf, px, apply_op(c, c->gdi_op, pf_load(src_pf, src), 0));
+    }
+    for (int y = y0; y < y1; y++) {
+        uint64_t row = (uint64_t)y * sf->pitch;
+        uint64_t n;
+        uint8_t *p;
+
+        if (row + (uint64_t)x0 * bpp + bpp > sf->len) {
+            continue;
+        }
+        n = MIN((uint64_t)(x1 - x0), (sf->len - row) / bpp - x0);
+        p = gr_px(sf, x0, y, true);
+        gr_px(sf, x0 + n - 1, y, true);
+        if (bpp == 1) {
+            memset(p, px[0], n);
+        } else if (bpp == 2) {
+            for (uint64_t i = 0; i < n; i++) {
+                memcpy(p + i * 2, px, 2);
+            }
+        } else {
+            for (uint64_t i = 0; i < n; i++) {
+                memcpy(p + i * 4, px, 4);
+            }
+        }
+    }
+}
+
 static void gdi_rect(NV18Gr *g, GrCtx *c, int x0, int y0, int x1, int y1,
                      uint32_t color)
 {
@@ -166,6 +205,11 @@ static void gdi_rect(NV18Gr *g, GrCtx *c, int x0, int y0, int x1, int y1,
         return;
     }
     stl_le_p(src, color);
+    if (!op_needs_dst(c->gdi_op) && !sf.swizzled) {
+        gdi_fill(c, &sf, MAX(x0, 0), MAX(y0, 0), x1, y1, pf, src, raw);
+        gr_flush(g, &sf);
+        return;
+    }
     for (int y = MAX(y0, 0); y < y1; y++) {
         for (int x = MAX(x0, 0); x < x1; x++) {
             uint8_t *p;

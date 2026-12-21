@@ -459,7 +459,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   DMA_BUFFER_OUT at BUF_NOTIFY 0x328). Operations: SRCCOPY copies raw when the formats match, SRCCOPY_PREMULT
   scales by beta4, BLEND_PREMULT is premultiplied over, BLEND_AND blends by beta1 times source alpha. io-display
   clears its back buffer with GDI colour 0xffffffff, operation SRCCOPY_PREMULT and beta4 0, i.e. to transparent
-  black.
+  black. A GDI rectangle whose operation ignores the destination (all but BLEND_PREMULT and BLEND_AND) computes
+  its pixel once and fills rows (450 M pixels by the camera picture of a boot).
 - Texture upload (0x07b, the HMI's 212k methods per boot): SURFACE 0x184 binds a surf2d or swizzled surface,
   POINT 0x304, SIZE 0x308 (w | h << 16), CLIP_HORIZONTAL 0x30c and CLIP_VERTICAL 0x310 (start | size << 16,
   inclusive: the HMI clips a 158-pixel row with size 157), then pixels at 0x400+ in the surface's own format, rows
@@ -492,6 +493,15 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   32 draws and that writes all channels is replayed from that draw's result (the pixels it wrote, recorded as
   it ran): its output depends on nothing else, also with alpha test. io-media rotates five capture buffers, so the video path
   needs 17 entries; with an unchanged picture every draw after the first round is a copy.
+  Draws with w 1 and texture q 1 at all vertices (every draw of a boot with the camera picture) take an affine path:
+  per row each edge test is a monotonic function of x, so a binary search finds the covered span, and the attributes
+  skip the perspective divides. Five combiner settings run as straight-line code: the tex0 copy (ch1's layer copies,
+  with or without a constant-alpha fade), io-display's tex0 + tex1 * (1 - tex0.a * const0.a), ch1's YUV combine
+  (const0 * Y + const1 * CbCr), and ch2's luma and chroma dot products; others go through the generic combiners.
+  Each path does the same float operations in the same order as the generic one (only the sign of a zero can
+  differ), so the output is byte for byte the same: a build that drew every affine draw both ways matched on all
+  8000 draws (1.1 G pixels) of a boot through Radio, Media and its list, CAR, Setup, Tel, Nav and the reverse camera
+  with the OPS overlay.
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
@@ -512,7 +522,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   unattended boot without icount shows the radio screen with "Please wait..." at 90 s and Radio FM (Memory,
   Waveband, Tuning, Sound, 88.3 MHz) by 120 s.
 - NV18 interrupts: PGRAPH and both PCRTC heads through PMC_INTR_0, a 60 Hz vblank, the raster position and VGA
-  status. QEMU's SH4A `fldi0`/`fldi1` no longer fault with FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
+  status. The vblank bit is set at every multiple of 1/60 s of the virtual clock; its timer runs only while a
+  PCRTC_INTR_EN has bit 0 (from 9.3 s of guest time on), and reads of PCRTC_INTR and PMC_INTR_0 or writes to
+  them and the enables catch the bit up from the clock first. QEMU's SH4A `fldi0`/`fldi1` no longer fault with
+  FPSCR.PR set (devg-nv.so runs `fldi1` in double mode).
 - NV18 I2C: NVRM bit-bangs its three DDC ports through VGA CRTC registers (either head), sense/drive pairs
   0x36/0x37 (port 0), 0x3e/0x3f (port 1) and 0x50/0x51 (port 2), as nouveau's nv04 i2c: drive bit 5 SCL, bit 4
   SDA, bit 0 enable; sense bit 2 SCL, bit 3 SDA. They run QEMU's bitbang_i2c. Port 2 carries the ADV7180 video
@@ -532,7 +545,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   5-11 and 12-14/25-28, 0 is good) and RM_STATE 0x200460 (the RM toggles bit 0 or 4 to acknowledge). A buffer
   is done when its SU and ME bits match and its RM and ME bits differ. INTR 0x200100 bit 0 (write 1 to clear)
   raises PMC_INTR_0 bit 4. Without fields the client restarts capture with new buffers again and again; with them
-  it rotates five frame buffers (0xb7000 each, 1536 x 488).
+  it rotates five frame buffers (0xb7000 each, 1536 x 488). Fields come every 16.68 ms (20 ms above 263 lines a
+  field) from the first start on, also while capture is off; then the timer stops and the next write to 0x200400
+  or the size registers advances the field parity and count to where they would be, so a restart keeps the
+  phase (at boot capture stops at 19 s and the reverse camera restarts it).
 - The captured fields reach the screen in three celsius passes: ch2 renders each 720x240 field (format 0x1a) into
   an 8-bit plane (red, RT 0x109, nearest) and a 360x120 16-bit plane at +0x300 (green and blue, RT 0x10a,
   bilinear; the combiner crosses them: output green = texture blue); ch1 samples both (formats 0x13 and 0x1b)
@@ -617,7 +633,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     ringtones and system tones, navi the navigation prompts (prompter 2). The amplifier's audio side
     is `mmi3g_amp.c`: each sink buffers what its channels carry (up to 4 s, 50 ms prebuffer) and a 10 ms
     virtual-clock tick takes 441 frames from every connected sink, applies its volume, fade, balance, fader and the
-    tone filters, and sums them. Each Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (that sink's share, until
+    tone filters, and sums them; a sink with no data whose filters hold only zeros adds silence without running
+    them. Each Connect opens `<audio-dir>/amp-sinkN-NNN.wav` (that sink's share, until
     its DisConnect), and the first one `amp-out-NNN.wav`, the mixed speaker output, written without gaps (silence
     while nothing plays) until the next reset; all are 44.1 kHz stereo 16-bit and time-aligned, as the tick pads
     an empty sink with silence. `-audiodev <driver>,id=amp` (any QEMU audio backend, e.g. `pa`, `pipewire`, `wav`)
@@ -1482,6 +1499,17 @@ its media domain, MEDIA_DETECTION (vdev-medialaunch, `/dev/medialauncher`, mme-u
 DEV_SDC (devb-sdc-hbfpga) after MEDIA_DETECTION, then MME. A boot whose HMI exits after `waitForDSIStartup()
 failed` never starts them. With `-icount shift=1` MEDIA_DETECTION comes at 23 s (car 24 s), MME and DEV_SDC at
 64 s (car 40-41 s).
+
+The device models under `shift=2,sleep=on` on devbox (shared with other agents, so single boots vary): the NV18
+functions took 15.5% of QEMU's host time in a boot to First Screen and 84% while the reverse camera showed (`-global
+adv7180.camera=bars`, `ioc-vehicle.py reverse=1`, 30 s), where the guest ran 0.07-0.10 guest seconds per wall
+second. With the celsius affine path, the GDI row fill and the parked timers it is 5.5% and 51% at 0.26-0.29 guest
+seconds per wall second, about a fifth of the NV18 time per guest second. First Screen came at 24.4-42.0 s of wall
+time (median 27.0, 5 boots) before and 21.2-34.3 s (median 21.9, 10 boots, all reaching the HMI) after; the
+JDSIBundle line at 13.7-23.5 s and 12.6-20.4 s (its 4.8 s duration is guest time and does not change). With the
+camera picture from the start of the boot First Screen came at 57-60 s and at 30 s. The FPGA PCI DMA retries a read
+of an empty eide FIFO every 10 µs, but that is no steady load: a boot with the camera stalled 13000 times and needed
+13181 retries, nearly all clearing at the first.
 
 Where host time goes: `perf` as root on devbox (`sudo perf record -g -p <qemu pid>`). The monitor's `info
 registers` pc is only as current as the last exception or helper, so PC sampling through it is misleading;

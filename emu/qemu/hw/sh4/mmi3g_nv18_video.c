@@ -35,6 +35,8 @@ struct NV18Video {
     MMI3GNV18 *nv;
     DeviceState *decoder;
     QEMUTimer *timer;
+    int64_t due;
+    bool parked;
     uint32_t intr;
     unsigned field, count;
     char *loaded;
@@ -172,20 +174,40 @@ static void video_fill(NV18Video *v, unsigned i)
     }
 }
 
+static int64_t field_ns(NV18Video *v)
+{
+    uint32_t size = reg(v, PME_BUF_SIZE(0)), line = reg(v, PME_LINE_BYTES);
+    bool pal = line && size / line / 2 > LINES_525;
+
+    return pal ? FIELD_NS_50 : FIELD_NS_60;
+}
+
+static void video_catch_up(NV18Video *v)
+{
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
+    while (v->parked && v->due <= now) {
+        v->due += field_ns(v);
+        v->field ^= 1;
+        v->count++;
+    }
+}
+
 static void video_field(void *opaque)
 {
     NV18Video *v = opaque;
     unsigned i = v->field;
     uint32_t me = reg(v, PME_ME_STATE), su = reg(v, PME_SU_STATE);
-    uint32_t size = reg(v, PME_BUF_SIZE(0)), line = reg(v, PME_LINE_BYTES);
-    bool pal = line && size / line / 2 > LINES_525;
 
-    timer_mod(v->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
-              (pal ? FIELD_NS_50 : FIELD_NS_60));
+    v->due = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + field_ns(v);
     v->field ^= 1;
     v->count++;
-    if (!(reg(v, PME_CAPTURE) & CAPTURE_ENABLE) ||
-        !((me ^ su) & ME_OWNER(i))) {
+    if (!(reg(v, PME_CAPTURE) & CAPTURE_ENABLE)) {
+        v->parked = true;
+        return;
+    }
+    timer_mod(v->timer, v->due);
+    if (!((me ^ su) & ME_OWNER(i))) {
         return;
     }
     video_fill(v, i);
@@ -212,8 +234,15 @@ bool nv18_video_write(NV18Video *v, hwaddr addr, uint32_t val)
         nv18_irq_update(v->nv);
         return true;
     }
-    if (addr == PME_CAPTURE && (val & CAPTURE_ENABLE) &&
-        !timer_pending(v->timer)) {
+    if (addr == PME_CAPTURE || addr == PME_BUF_SIZE(0) ||
+        addr == PME_LINE_BYTES) {
+        video_catch_up(v);
+    }
+    if (addr == PME_CAPTURE && (val & CAPTURE_ENABLE) && v->parked) {
+        v->parked = false;
+        timer_mod(v->timer, v->due);
+    } else if (addr == PME_CAPTURE && (val & CAPTURE_ENABLE) &&
+               !timer_pending(v->timer)) {
         v->field = 0;
         timer_mod(v->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
                   FIELD_NS_60);

@@ -40,7 +40,8 @@ typedef struct {
     bool on, mute, started;
     int16_t *fifo;
     unsigned rd, n;
-    double vol, target, step;
+    double vol, target, step, g, g_vol;
+    int8_t g_gain;
     int8_t gain, level, balance, fader;
     BiquadState eq[2][2];
     Wav wav;
@@ -224,7 +225,26 @@ static double sink_step(Sink *k, double pan[2])
     if (k->mute || k->vol <= 0) {
         return 0;
     }
-    return pow(10, (k->vol - VOL_MAX + k->gain) / 20);
+    if (k->vol != k->g_vol || k->gain != k->g_gain) {
+        k->g = pow(10, (k->vol - VOL_MAX + k->gain) / 20);
+        k->g_vol = k->vol;
+        k->g_gain = k->gain;
+    }
+    return k->g;
+}
+
+static bool sink_at_rest(const Sink *k)
+{
+    for (unsigned c = 0; c < 2; c++) {
+        for (unsigned i = 0; i < 2; i++) {
+            const BiquadState *z = &k->eq[c][i];
+
+            if (z->x1 || z->x2 || z->y1 || z->y2) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 static void amp_tick(void *opaque)
@@ -249,7 +269,17 @@ static void amp_tick(void *opaque)
                 k->started = true;
             }
             for (unsigned f = 0; f < n; f++) {
-                double pan[2], g = sink_step(k, pan);
+                double pan[2], g;
+
+                if (!(k->started && k->n) && sink_at_rest(k)) {
+                    for (; f < n; f++) {
+                        sink_step(k, pan);
+                        part[2 * f] = part[2 * f + 1] = 0;
+                    }
+                    k->started = false;
+                    break;
+                }
+                g = sink_step(k, pan);
 
                 for (unsigned c = 0; c < 2; c++) {
                     double x = 0, y;
