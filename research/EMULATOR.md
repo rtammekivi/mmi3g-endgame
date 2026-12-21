@@ -512,6 +512,23 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   differ), so the output is byte for byte the same: a build that drew every affine draw both ways matched on all
   8000 draws (1.1 G pixels) of a boot through Radio, Media and its list, CAR, Setup, Tel, Nav and the reverse camera
   with the OPS overlay.
+  Android Auto (and the reverse camera) take only these paths: ch2's luma (720x240 UYVY nearest into Y8) and chroma
+  passes, ch1's YUV combine into the 800x480 layer (bilinear I8 and B8G8 rect textures) and on ch0 the tex0 copy
+  (context 6) or io-display's composite (context 5: the HMI layer, here "Connecting to phone...", over the video).
+  The phone's picture changes with every frame it sends, so the replay rarely applies; per 800x480 frame the YUV
+  combine was the largest cost (41 ns per pixel on devbox), then the composite (30), luma (25) and chroma (49 per
+  pixel of the quarter-size plane). What makes them cheaper, each exact: a texel inside a linear texture that fits
+  its surface is read straight from the row (no wrap, bounds or format dispatch per sample); a bilinear I8 sample
+  mixes one channel and copies it (the four are equal); the luma pass caches its result per UYVY texel (it depends
+  only on the texel and const0); the composite with nearest textures and const0 alpha 1 stores an opaque tex0 texel
+  as it is and takes tex1's texel where tex0 is 0 (exact when unorm8 round-trips); kernels without alpha test,
+  blending or a colour mask store the packed colour directly. Measured on devbox with `adv7180.camera=bars` and
+  the reverse camera on (`shift=2,sleep=on`, steady state): 0.318 guest seconds per wall second before, 0.422
+  after; the composite went from 11.5 to 4.8 ms per frame. A Pixel 9a's Waze map on the laptop: 0.271 before,
+  0.341 after. Compare builds drew every draw both ways and matched on 26000 draws (24 G bytes) of the camera
+  run and 8000 draws (5.4 G bytes) of an Android Auto session with the phone. The placeholder's arc turns every 80 ms, and each turn redraws
+  the HMI's composite on ch7 (generic combiners, blended, about 5% of host time) and io-display's composite over
+  the video; the capture passes behind it cost ten times more.
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs

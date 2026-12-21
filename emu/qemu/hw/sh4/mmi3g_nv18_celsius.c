@@ -78,7 +78,7 @@ typedef struct {
     bool on, rect;
     Surface sf;
     unsigned pf, w, h, wrap_s, wrap_t;
-    bool linear;
+    bool linear, direct;
 } TexUnit;
 
 typedef struct {
@@ -323,6 +323,10 @@ static bool tex_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, unsigned i,
     t->wrap_t = fmt >> 28;
     t->linear = ((M(0x248 + i * 4) >> 28) & 0xf) == 2;
     t->on = t->w && t->h;
+    t->direct = t->on && !t->sf.swizzled &&
+                (uint64_t)(t->h - 1) * t->sf.pitch +
+                (uint64_t)t->w * t->sf.bpp <= t->sf.len &&
+                (t->pf != PF_UYVY || !(t->w & 1));
     return t->on;
 }
 
@@ -375,12 +379,21 @@ static uint32_t tex_load(unsigned pf, const uint8_t *p)
     return pf_load(pf, p);
 }
 
-static uint32_t texel(TexUnit *t, int x, int y)
+static inline QEMU_ALWAYS_INLINE uint32_t texel(TexUnit *t, int x, int y)
 {
-    int wx = (unsigned)x < t->w ? x : wrap(x, t->w, t->wrap_s);
-    int wy = (unsigned)y < t->h ? y : wrap(y, t->h, t->wrap_t);
+    int wx, wy;
     const uint8_t *p;
 
+    if (t->direct && (unsigned)x < t->w && (unsigned)y < t->h) {
+        p = t->sf.base + (size_t)y * t->sf.pitch;
+        if (t->pf == PF_UYVY) {
+            return pf_load_yuv422(t->pf, p + (size_t)(x & ~1) * t->sf.bpp,
+                                  x & 1);
+        }
+        return tex_load(t->pf, p + (size_t)x * t->sf.bpp);
+    }
+    wx = (unsigned)x < t->w ? x : wrap(x, t->w, t->wrap_s);
+    wy = (unsigned)y < t->h ? y : wrap(y, t->h, t->wrap_t);
     if (t->pf == PF_UYVY) {
         p = tex_px(t, wx & ~1, wy);
         return p && tex_px(t, wx | 1, wy) ?
@@ -390,7 +403,8 @@ static uint32_t texel(TexUnit *t, int x, int y)
     return p ? tex_load(t->pf, p) : 0;
 }
 
-static void tex_sample(TexUnit *t, float sc, float tc, float out[4])
+static inline QEMU_ALWAYS_INLINE void tex_sample(TexUnit *t, float sc,
+                                                 float tc, float out[4])
 {
     float u = t->rect ? sc : sc * t->w, v = t->rect ? tc : tc * t->h;
 
@@ -404,6 +418,17 @@ static void tex_sample(TexUnit *t, float sc, float tc, float out[4])
         float au = fu - iu, av = fv - iv;
         float c00[4], c10[4], c01[4], c11[4];
 
+        if (t->pf == PF_I8) {
+            float a00 = unorm8[texel(t, iu, iv) & 0xff];
+            float a10 = unorm8[texel(t, iu + 1, iv) & 0xff];
+            float a01 = unorm8[texel(t, iu, iv + 1) & 0xff];
+            float a11 = unorm8[texel(t, iu + 1, iv + 1) & 0xff];
+
+            out[0] = (a00 * (1 - au) + a10 * au) * (1 - av) +
+                     (a01 * (1 - au) + a11 * au) * av;
+            out[1] = out[2] = out[3] = out[0];
+            return;
+        }
         unpack_argb(texel(t, iu, iv), c00);
         unpack_argb(texel(t, iu + 1, iv), c10);
         unpack_argb(texel(t, iu, iv + 1), c01);
@@ -793,7 +818,51 @@ static void draw_tri(DrawState *d, const Vtx *v0, const Vtx *v1,
     }
 }
 
-static void kern_col(DrawState *d, const float tc[2][2], float col[4])
+#define LUMA_CACHE 4096
+
+static struct {
+    float c0[4];
+    uint32_t key[LUMA_CACHE], px[LUMA_CACHE];
+} luma;
+
+static void luma_col(const float c0[4], const float t0[4], float col[4])
+{
+    float s0 = c0[0] * t0[0] + c0[1] * t0[1] + c0[2] * t0[2];
+
+    col[0] = col[1] = col[2] = clampf(clampf(s0, -1, 1), 0, 1);
+    col[3] = 0;
+}
+
+static bool luma_cached(const DrawState *d)
+{
+    if (d->kern != K_LUMA || !d->tex[0].on || d->tex[0].linear ||
+        d->tex[0].pf != PF_UYVY || d->alpha_test || d->load_old) {
+        return false;
+    }
+    if (memcmp(luma.c0, d->cst[0], sizeof(luma.c0))) {
+        memcpy(luma.c0, d->cst[0], sizeof(luma.c0));
+        memset(luma.key, 0, sizeof(luma.key));
+    }
+    return true;
+}
+
+static uint32_t luma_px(uint32_t tx)
+{
+    unsigned h = (tx ^ tx >> 11 ^ tx >> 22) & (LUMA_CACHE - 1);
+    float t0[4], col[4];
+
+    if (luma.key[h] != tx || !tx) {
+        unpack_argb(tx, t0);
+        luma_col(luma.c0, t0, col);
+        luma.key[h] = tx;
+        luma.px[h] = pack_argb(col);
+    }
+    return luma.px[h];
+}
+
+static inline QEMU_ALWAYS_INLINE void kern_col(DrawState *d,
+                                               const float tc[2][2],
+                                               float col[4])
 {
     const float *c0 = d->cst[0], *c1 = d->cst[1];
     float t0[4], t1[4], s0, s1, om;
@@ -821,9 +890,7 @@ static void kern_col(DrawState *d, const float tc[2][2], float col[4])
         col[3] = 1;
         break;
     case K_LUMA:
-        s0 = c0[0] * t0[0] + c0[1] * t0[1] + c0[2] * t0[2];
-        col[0] = col[1] = col[2] = clampf(clampf(s0, -1, 1), 0, 1);
-        col[3] = 0;
+        luma_col(c0, t0, col);
         break;
     case K_CHROMA:
         s0 = MAX(clampf(c0[0] * t0[0] + c0[1] * t0[1] + c0[2] * t0[2], -1, 1),
@@ -842,6 +909,22 @@ static bool tex0_raw(const DrawState *d)
 {
     return d->kern == K_TEX0 && d->tex[0].on && !d->tex[0].linear &&
            unorm8_exact && !d->blend && !d->alpha_test && !d->keep;
+}
+
+static bool over_cut(const DrawState *d)
+{
+    return d->kern == K_OVER && d->tex[0].on && d->tex[1].on &&
+           !d->tex[0].linear && !d->tex[1].linear &&
+           d->cst[0][3] == 1.0f && unorm8_exact && !d->alpha_test &&
+           !d->load_old;
+}
+
+static uint32_t near_texel(TexUnit *t, const float tc[2])
+{
+    float u = t->rect ? tc[0] : tc[0] * t->w;
+    float v = t->rect ? tc[1] : tc[1] * t->h;
+
+    return texel(t, ifloor(u), ifloor(v));
 }
 
 typedef struct {
@@ -891,7 +974,8 @@ static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
 {
     const Vtx *e[3][2] = { { v1, v2 }, { v2, v0 }, { v0, v1 } };
     float area = edge(v0, v1, v2->x, v2->y);
-    bool ccw = area > 0, raw = tex0_raw(d);
+    bool ccw = area > 0, raw = tex0_raw(d), lc = luma_cached(d);
+    bool plain = !d->alpha_test && !d->load_old, over = over_cut(d);
     float ay[3], dx[3];
     int bx0, by0, bx1, by1;
     unsigned attrs[4], na = 0, bpp = d->sf.bpp;
@@ -973,18 +1057,31 @@ static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
                                 w2 * v2->a[a][k]) / rw;
                 }
             }
-            if (raw) {
-                TexUnit *t = &d->tex[0];
-                float u = t->rect ? tc[0][0] : tc[0][0] * t->w;
-                float v = t->rect ? tc[0][1] : tc[0][1] * t->h;
+            if (raw || lc || over) {
+                uint32_t tx = near_texel(&d->tex[0], tc[0]);
 
-                store_px(d->pf, p, texel(t, ifloor(u), ifloor(v)));
+                if (over && tx && tx >> 24 != 0xff) {
+                    kern_col(d, tc, col);
+                    tx = pack_argb(col);
+                } else if (over && !tx) {
+                    tx = near_texel(&d->tex[1], tc[1]);
+                } else if (lc) {
+                    tx = luma_px(tx);
+                }
+                store_px(d->pf, p, tx);
                 if (d->rec) {
                     d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
                 }
                 continue;
             }
             kern_col(d, tc, col);
+            if (plain) {
+                store_px(d->pf, p, pack_argb(col));
+                if (d->rec) {
+                    d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
+                }
+                continue;
+            }
             put_col(d, p, col, x, y);
         }
         if (hi >= 0) {
