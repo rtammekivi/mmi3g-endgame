@@ -6,6 +6,7 @@
 #include "mmi3g_most.h"
 
 #define RPC_CAR_MENU_OPERATION 0x40
+#define RPC_VEHICLE_MODEL_LINE 0x18
 #define DATASET_TEL_SETTINGS 3
 #define TEL_HFP 0x01
 #define TEL_BT 0x02
@@ -181,10 +182,35 @@ static uint16_t car_crc(const uint8_t *p, unsigned n)
     return crc;
 }
 
+static const struct {
+    const char *name;
+    uint8_t line;
+} car_model_lines[] = {
+    { "d3", 0 }, { "d4", 1 }, { "c6", 2 }, { "c7", 3 }, { "q7", 4 },
+    { "q5", 5 }, { "b8", 6 }, { "ab2", 7 }, { "au250", 8 }, { "tt", 9 },
+};
+
+static uint8_t car_model_line = 6;
+
+bool mmi3g_car_set_model(const char *name)
+{
+    for (unsigned i = 0; i < ARRAY_SIZE(car_model_lines); i++) {
+        if (!strcmp(name, car_model_lines[i].name)) {
+            car_model_line = car_model_lines[i].line;
+            return true;
+        }
+    }
+    return false;
+}
+
 unsigned mmi3g_car_coding(unsigned id, uint8_t *p)
 {
     unsigned n = 0;
 
+    if (id == RPC_VEHICLE_MODEL_LINE) {
+        p[0] = car_model_line;
+        return 1;
+    }
     if (id != RPC_CAR_MENU_OPERATION) {
         return 0;
     }
