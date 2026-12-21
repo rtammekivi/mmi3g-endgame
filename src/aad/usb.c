@@ -388,12 +388,11 @@ static void aoa_request(int devno)
 	int fd, n;
 
 	n = snprintf(buf, sizeof(buf), "%d %d\n", devno, (int)getpid());
-	fd = open(AOA_REQUEST ".tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-	if (fd < 0)
-		return;
-	if (write(fd, buf, n) == n)
-		rename(AOA_REQUEST ".tmp", AOA_REQUEST);
-	close(fd);
+	fd = open(AOA_REQUEST, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (fd < 0 || write(fd, buf, n) != n)
+		logmsg("aoa: %s: %s", AOA_REQUEST, strerror(errno));
+	if (fd >= 0)
+		close(fd);
 }
 
 static int aoa_wait_gone(int ms)
