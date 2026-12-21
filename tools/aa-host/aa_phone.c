@@ -1,0 +1,653 @@
+#include "pb.h"
+
+#include <arpa/inet.h>
+#include <math.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <poll.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/random.h>
+#include <sys/socket.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "mbedtls/ctr_drbg.h"
+#include "mbedtls/entropy.h"
+#include "mbedtls/error.h"
+#include "mbedtls/pk.h"
+#include "mbedtls/ssl.h"
+#include "mbedtls/x509_crt.h"
+
+extern const char aa_hu_cert[];
+extern const char aa_hu_key[];
+
+enum { CH_CONTROL = 0, CH_MEDIA = 4, CH_SPEECH = 5, CH_SYSTEM = 6, CH_MIC = 7, NCH = 12 };
+enum { LEAD_MS = 300, CHUNK_MS = 20, AMP = 8192 };
+
+struct q {
+	uint8_t *p;
+	size_t len, off, cap;
+};
+
+struct stream {
+	int on, setup, session;
+	int rate, voices;
+	double hz, start, dur;
+	uint64_t sent;
+};
+
+static struct {
+	int fd, encrypted, running, opened[NCH];
+	struct q in, tls_in, tls_out;
+	uint8_t rx[1 << 17];
+	size_t rx_len;
+	mbedtls_ssl_context ssl;
+	mbedtls_ssl_config conf;
+	mbedtls_ctr_drbg_context drbg;
+	mbedtls_entropy_context entropy;
+	mbedtls_x509_crt cert;
+	mbedtls_pk_context key;
+	int pings;
+	double g0, h0, gl, hl, last_gt;
+	struct stream st[NCH];
+	int session_ids;
+	int mic_open;
+	double mic_close_at;
+	int16_t *mic;
+	size_t mic_n, mic_cap, mic_sec_n;
+	int mic_peak;
+	unsigned acks[NCH];
+	const char *mic_path;
+	int verbose;
+} P;
+
+static double host_s(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec + ts.tv_nsec / 1e9;
+}
+
+static double gt(void)
+{
+	double r = 1, t;
+
+	if (!P.pings)
+		return 0;
+	if (P.hl > P.h0 + 0.5)
+		r = (P.gl - P.g0) / (P.hl - P.h0);
+	t = P.gl + (host_s() - P.hl) * r;
+	if (t < P.last_gt)
+		t = P.last_gt;
+	P.last_gt = t;
+	return t;
+}
+
+static void say(const char *fmt, ...)
+{
+	va_list ap;
+
+	printf("[%8.3f] ", gt());
+	va_start(ap, fmt);
+	vprintf(fmt, ap);
+	va_end(ap);
+	printf("\n");
+	fflush(stdout);
+}
+
+static void q_put(struct q *q, const void *p, size_t n)
+{
+	if (q->len + n > q->cap) {
+		q->cap = (q->len + n) * 2;
+		q->p = realloc(q->p, q->cap);
+	}
+	memcpy(q->p + q->len, p, n);
+	q->len += n;
+}
+
+static void put_all(const uint8_t *p, size_t n)
+{
+	while (n) {
+		ssize_t w = send(P.fd, p, n, MSG_NOSIGNAL);
+
+		if (w <= 0) {
+			say("connection lost");
+			exit(1);
+		}
+		p += w;
+		n -= (size_t)w;
+	}
+}
+
+static int bio_send(void *ctx, const unsigned char *p, size_t n)
+{
+	(void)ctx;
+	q_put(&P.tls_out, p, n);
+	return (int)n;
+}
+
+static int bio_recv(void *ctx, unsigned char *p, size_t n)
+{
+	size_t avail = P.tls_in.len - P.tls_in.off;
+
+	(void)ctx;
+	if (!avail)
+		return MBEDTLS_ERR_SSL_WANT_READ;
+	if (n > avail)
+		n = avail;
+	memcpy(p, P.tls_in.p + P.tls_in.off, n);
+	P.tls_in.off += n;
+	if (P.tls_in.off == P.tls_in.len)
+		P.tls_in.off = P.tls_in.len = 0;
+	return (int)n;
+}
+
+static int entropy_src(void *ctx, unsigned char *out, size_t len, size_t *olen)
+{
+	(void)ctx;
+	*olen = len;
+	return getrandom(out, len, 0) == (ssize_t)len ? 0 : MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
+}
+
+static void send_frames(int ch, int flags_base, const uint8_t *msg, size_t total)
+{
+	size_t off = 0;
+
+	while (off < total) {
+		size_t chunk = total - off > 0x4000 ? 0x4000 : total - off;
+		int flags = flags_base | (off == 0 ? 1 : 0) | (off + chunk == total ? 2 : 0);
+		const uint8_t *pl = msg + off;
+		size_t pn = chunk, hl = 4;
+		uint8_t hdr[8];
+
+		if (P.encrypted) {
+			flags |= 8;
+			P.tls_out.len = 0;
+			if (mbedtls_ssl_write(&P.ssl, pl, chunk) != (int)chunk) {
+				say("ssl_write failed");
+				exit(1);
+			}
+			pl = P.tls_out.p;
+			pn = P.tls_out.len;
+		}
+		hdr[0] = ch;
+		hdr[1] = flags;
+		hdr[2] = pn >> 8;
+		hdr[3] = pn;
+		if ((flags & 3) == 1) {
+			hdr[4] = total >> 24;
+			hdr[5] = total >> 16;
+			hdr[6] = total >> 8;
+			hdr[7] = total;
+			hl = 8;
+		}
+		put_all(hdr, hl);
+		put_all(pl, pn);
+		off += chunk;
+	}
+}
+
+static void send_msg(int ch, int control, int id, const void *payload, size_t n)
+{
+	uint8_t *m = malloc(n + 2);
+
+	m[0] = id >> 8;
+	m[1] = id;
+	memcpy(m + 2, payload, n);
+	send_frames(ch, control ? 4 : 0, m, n + 2);
+	free(m);
+}
+
+static void send_pbw(int ch, int control, int id, pbw *w)
+{
+	send_msg(ch, control, id, w->buf, w->len);
+}
+
+static void handshake(void)
+{
+	int rc, saved = P.encrypted;
+
+	P.tls_out.len = 0;
+	rc = mbedtls_ssl_handshake(&P.ssl);
+	if (P.tls_out.len) {
+		uint8_t *dup = malloc(P.tls_out.len);
+		size_t n = P.tls_out.len;
+
+		memcpy(dup, P.tls_out.p, n);
+		P.encrypted = 0;
+		send_msg(CH_CONTROL, 0, 3, dup, n);
+		P.encrypted = saved;
+		free(dup);
+	}
+	if (rc && rc != MBEDTLS_ERR_SSL_WANT_READ && rc != MBEDTLS_ERR_SSL_WANT_WRITE) {
+		char e[128];
+
+		mbedtls_strerror(rc, e, sizeof(e));
+		say("tls handshake: %s", e);
+		exit(1);
+	}
+	if (!rc)
+		say("tls up: %s", mbedtls_ssl_get_ciphersuite(&P.ssl));
+	else if (P.verbose)
+		say("tls handshake step, %zu bytes out", P.tls_out.len);
+}
+
+static void open_channel(int ch)
+{
+	uint8_t b[16];
+	pbw w;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_int(&w, 1, 0);
+	pbw_int(&w, 2, ch);
+	send_pbw(ch, 1, 7, &w);
+}
+
+static void av_setup(int ch)
+{
+	uint8_t b[16];
+	pbw w;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, 1);
+	send_pbw(ch, 0, 0x8000, &w);
+}
+
+static void focus(int type)
+{
+	uint8_t b[16];
+	pbw w;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, type);
+	send_pbw(CH_CONTROL, 0, 0x12, &w);
+	say("audio focus request %d", type);
+}
+
+static void voice(int on)
+{
+	uint8_t b[16];
+	pbw w;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, on ? 1 : 2);
+	send_pbw(CH_CONTROL, 0, 0x11, &w);
+	say("voice session %s", on ? "start" : "end");
+}
+
+static void mic(int open)
+{
+	uint8_t b[16];
+	pbw w;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_bool(&w, 1, open);
+	send_pbw(CH_MIC, 0, 0x8005, &w);
+	P.mic_open = open;
+	say("mic %s", open ? "open" : "close");
+}
+
+static void stream_start(int ch, double dur, double hz)
+{
+	struct stream *s = &P.st[ch];
+	uint8_t b[16];
+	pbw w;
+
+	if (s->on)
+		return;
+	s->rate = ch == CH_MEDIA ? 48000 : 16000;
+	s->voices = ch == CH_MEDIA ? 2 : 1;
+	s->hz = hz;
+	s->dur = dur;
+	s->start = gt();
+	s->sent = 0;
+	s->session = ++P.session_ids;
+	s->on = 1;
+	pbw_init(&w, b, sizeof(b));
+	pbw_int(&w, 1, s->session);
+	pbw_uint(&w, 2, 0);
+	send_pbw(ch, 0, 0x8001, &w);
+	say("channel %d start, %g Hz for %g s", ch, hz, dur);
+}
+
+static void stream_stop(int ch)
+{
+	struct stream *s = &P.st[ch];
+
+	if (!s->on)
+		return;
+	s->on = 0;
+	send_msg(ch, 0, 0x8002, "", 0);
+	say("channel %d stop after %.2f s, %u acks", ch, (double)s->sent / s->rate, P.acks[ch]);
+}
+
+static void stream_pump(int ch)
+{
+	struct stream *s = &P.st[ch];
+	uint64_t want, total = s->dur > 0 ? (uint64_t)(s->dur * s->rate) : UINT64_MAX;
+	double now = gt();
+
+	if (!s->on)
+		return;
+	want = (uint64_t)((now - s->start + LEAD_MS / 1000.0) * s->rate);
+	if (want > total)
+		want = total;
+	while (s->sent + (uint64_t)s->rate * CHUNK_MS / 1000 <= want ||
+	       (s->sent < want && want == total)) {
+		unsigned n = s->rate * CHUNK_MS / 1000, i, v;
+		uint8_t m[8 + 48000 * CHUNK_MS / 1000 * 4];
+		uint64_t ts = (uint64_t)((s->start + (double)s->sent / s->rate) * 1e6);
+
+		if (s->sent + n > want)
+			n = (unsigned)(want - s->sent);
+		for (i = 0; i < 8; i++)
+			m[i] = (uint8_t)(ts >> (56 - 8 * i));
+		for (i = 0; i < n; i++) {
+			int16_t x = (int16_t)lrint(AMP * sin(2 * M_PI * s->hz * (double)(s->sent + i) / s->rate));
+
+			for (v = 0; v < (unsigned)s->voices; v++) {
+				m[8 + (i * s->voices + v) * 2] = (uint8_t)x;
+				m[8 + (i * s->voices + v) * 2 + 1] = (uint8_t)(x >> 8);
+			}
+		}
+		send_msg(ch, 0, 0x0000, m, 8 + n * s->voices * 2);
+		s->sent += n;
+	}
+	if (s->sent >= total)
+		stream_stop(ch);
+}
+
+static void mic_data(const uint8_t *p, size_t n)
+{
+	size_t i, k = n / 2;
+
+	if (P.mic_n + k > P.mic_cap) {
+		P.mic_cap = (P.mic_n + k) * 2;
+		P.mic = realloc(P.mic, P.mic_cap * sizeof(*P.mic));
+	}
+	for (i = 0; i < k; i++) {
+		int16_t x = (int16_t)(p[2 * i] | p[2 * i + 1] << 8);
+
+		P.mic[P.mic_n++] = x;
+		if (abs(x) > P.mic_peak)
+			P.mic_peak = abs(x);
+		if (++P.mic_sec_n == 16000) {
+			say("mic: 1 s, peak %d", P.mic_peak);
+			P.mic_sec_n = 0;
+			P.mic_peak = 0;
+		}
+	}
+}
+
+static void mic_save(void)
+{
+	uint8_t h[44] = "RIFF....WAVEfmt ";
+	uint32_t bytes = (uint32_t)(P.mic_n * 2), v[] = { 36 + bytes, 16, 1 | 1 << 16, 16000, 32000, 2 | 16 << 16 };
+	FILE *f;
+
+	if (!P.mic_path || !P.mic_n)
+		return;
+	memcpy(h + 4, &v[0], 4);
+	memcpy(h + 16, &v[1], 4);
+	memcpy(h + 20, &v[2], 4);
+	memcpy(h + 24, &v[3], 4);
+	memcpy(h + 28, &v[4], 4);
+	memcpy(h + 32, &v[5], 4);
+	memcpy(h + 36, "data", 4);
+	memcpy(h + 40, &bytes, 4);
+	f = fopen(P.mic_path, "wb");
+	if (!f)
+		return;
+	fwrite(h, 1, sizeof(h), f);
+	fwrite(P.mic, 2, P.mic_n, f);
+	fclose(f);
+	say("mic: %zu samples to %s", P.mic_n, P.mic_path);
+}
+
+static void message(int ch, const uint8_t *m, size_t n)
+{
+	int id = m[0] << 8 | m[1];
+	uint64_t v = 0;
+	uint8_t b[64];
+	pbw w;
+
+	m += 2;
+	n -= 2;
+	if (ch == CH_CONTROL && id == 1) {
+		uint8_t r[6] = { 0, 1, 0, 1, 0, 0 };
+
+		say("version request");
+		send_msg(CH_CONTROL, 0, 2, r, 6);
+	} else if (ch == CH_CONTROL && id == 3) {
+		q_put(&P.tls_in, m, n);
+		handshake();
+	} else if (ch == CH_CONTROL && id == 4) {
+		say("auth complete");
+		P.encrypted = 1;
+		pbw_init(&w, b, sizeof(b));
+		pbw_str(&w, 4, "Emulator Phone");
+		send_pbw(CH_CONTROL, 0, 5, &w);
+	} else if (ch == CH_CONTROL && id == 6) {
+		say("service discovery response, %zu bytes", n);
+		open_channel(CH_MEDIA);
+		open_channel(CH_SPEECH);
+		open_channel(CH_SYSTEM);
+		open_channel(CH_MIC);
+	} else if (ch == CH_CONTROL && id == 0x0b) {
+		double h = host_s();
+
+		pb_find_uint(m, n, 1, &v);
+		if (!P.pings) {
+			P.g0 = P.gl = v / 1e6;
+			P.h0 = P.hl = h;
+		} else {
+			gt();
+			P.gl = v / 1e6;
+			P.hl = h;
+		}
+		P.pings++;
+		pbw_init(&w, b, sizeof(b));
+		pbw_int(&w, 1, (int64_t)v);
+		send_pbw(CH_CONTROL, 0, 0x0c, &w);
+	} else if (ch == CH_CONTROL && id == 0x13) {
+		pb_find_uint(m, n, 1, &v);
+		say("audio focus state %u", (unsigned)v);
+	} else if (ch == CH_CONTROL) {
+		say("control 0x%04x, %zu bytes", id, n);
+	} else if (id == 8) {
+		P.opened[ch] = 1;
+		say("channel %d open", ch);
+		if (ch != CH_MIC)
+			av_setup(ch);
+		if (P.opened[CH_MEDIA] && P.opened[CH_SPEECH] && P.opened[CH_SYSTEM] && P.opened[CH_MIC])
+			P.running = 1;
+	} else if (id == 0x8003) {
+		P.st[ch].setup = 1;
+	} else if (id == 0x8004) {
+		P.acks[ch]++;
+	} else if (ch == CH_MIC && id == 0x8006) {
+		say("mic open response");
+	} else if (ch == CH_MIC && id == 0 && n >= 8) {
+		mic_data(m + 8, n - 8);
+	} else {
+		say("channel %d message 0x%04x, %zu bytes", ch, id, n);
+	}
+}
+
+static void pump(void)
+{
+	while (P.in.len - P.in.off >= 4) {
+		uint8_t *p = P.in.p + P.in.off;
+		int ch = p[0], flags = p[1];
+		size_t hl = (flags & 3) == 1 ? 8 : 4;
+		size_t fl = (size_t)p[2] << 8 | p[3];
+
+		if (P.in.len - P.in.off < hl + fl)
+			break;
+		P.in.off += hl + fl;
+		if (P.verbose && ch != CH_MEDIA && ch != CH_SPEECH && ch != CH_SYSTEM && ch != CH_MIC)
+			say("frame ch %d flags 0x%x len %zu", ch, flags, fl);
+		if (flags & 1)
+			P.rx_len = 0;
+		if (flags & 8) {
+			int rc;
+
+			q_put(&P.tls_in, p + hl, fl);
+			while ((rc = mbedtls_ssl_read(&P.ssl, P.rx + P.rx_len, sizeof(P.rx) - P.rx_len)) > 0)
+				P.rx_len += rc;
+		} else if (P.rx_len + fl <= sizeof(P.rx)) {
+			memcpy(P.rx + P.rx_len, p + hl, fl);
+			P.rx_len += fl;
+		}
+		if ((flags & 2) && P.rx_len >= 2)
+			message(ch < NCH ? ch : 0, P.rx, P.rx_len);
+	}
+	if (P.in.off == P.in.len)
+		P.in.off = P.in.len = 0;
+}
+
+static int channel_of(const char *name)
+{
+	return !strcmp(name, "media") ? CH_MEDIA : !strcmp(name, "guide") ? CH_SPEECH :
+	       !strcmp(name, "system") ? CH_SYSTEM : -1;
+}
+
+static int step(const char *cmd, double *until)
+{
+	char name[16] = "";
+	double a = 0, hz = 0;
+	int ch;
+
+	sscanf(cmd, "%15[^:]:%lf:%lf", name, &a, &hz);
+	say("> %s", cmd);
+	if (!strcmp(name, "wait")) {
+		*until = gt() + a;
+	} else if (!strcmp(name, "focus")) {
+		focus((int)a);
+	} else if (!strcmp(name, "voice")) {
+		voice(a != 0);
+	} else if (!strcmp(name, "mic")) {
+		mic(1);
+		P.mic_close_at = a > 0 ? gt() + a : 0;
+	} else if (!strcmp(name, "stop")) {
+		ch = channel_of(cmd + 5);
+		if (ch >= 0)
+			stream_stop(ch);
+	} else if (!strcmp(name, "quit")) {
+		return 1;
+	} else if ((ch = channel_of(name)) >= 0) {
+		if (ch == CH_MEDIA && !P.st[ch].on)
+			focus(1);
+		stream_start(ch, a, hz ? hz : ch == CH_MEDIA ? 600 : 880);
+	} else {
+		say("unknown step %s", cmd);
+	}
+	return 0;
+}
+
+static int listen_on(int port)
+{
+	struct sockaddr_in a;
+	int s = socket(AF_INET, SOCK_STREAM, 0), c, one = 1;
+
+	setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+	memset(&a, 0, sizeof(a));
+	a.sin_family = AF_INET;
+	a.sin_port = htons(port);
+	if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0 || listen(s, 1) < 0) {
+		perror("listen");
+		exit(1);
+	}
+	printf("aa-phone: waiting for the head unit on port %d\n", port);
+	fflush(stdout);
+	c = accept(s, NULL, NULL);
+	close(s);
+	setsockopt(c, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+	return c;
+}
+
+static void tls_init(void)
+{
+	mbedtls_ssl_init(&P.ssl);
+	mbedtls_ssl_config_init(&P.conf);
+	mbedtls_ctr_drbg_init(&P.drbg);
+	mbedtls_entropy_init(&P.entropy);
+	mbedtls_x509_crt_init(&P.cert);
+	mbedtls_pk_init(&P.key);
+	mbedtls_entropy_add_source(&P.entropy, entropy_src, NULL, 32, MBEDTLS_ENTROPY_SOURCE_STRONG);
+	mbedtls_ctr_drbg_seed(&P.drbg, mbedtls_entropy_func, &P.entropy, NULL, 0);
+	mbedtls_x509_crt_parse(&P.cert, (const unsigned char *)aa_hu_cert, strlen(aa_hu_cert) + 1);
+	mbedtls_pk_parse_key(&P.key, (const unsigned char *)aa_hu_key, strlen(aa_hu_key) + 1, NULL, 0,
+			     mbedtls_ctr_drbg_random, &P.drbg);
+	mbedtls_ssl_config_defaults(&P.conf, MBEDTLS_SSL_IS_SERVER, MBEDTLS_SSL_TRANSPORT_STREAM,
+				    MBEDTLS_SSL_PRESET_DEFAULT);
+	mbedtls_ssl_conf_rng(&P.conf, mbedtls_ctr_drbg_random, &P.drbg);
+	mbedtls_ssl_conf_authmode(&P.conf, MBEDTLS_SSL_VERIFY_NONE);
+	mbedtls_ssl_conf_own_cert(&P.conf, &P.cert, &P.key);
+	mbedtls_ssl_setup(&P.ssl, &P.conf);
+	mbedtls_ssl_set_bio(&P.ssl, NULL, bio_send, bio_recv, NULL);
+}
+
+int main(int argc, char **argv)
+{
+	int port = 5277, i = 1, ch, done = 0;
+	double until = 0;
+
+	while (i < argc && argv[i][0] == '-') {
+		if (!strcmp(argv[i], "-p") && i + 1 < argc)
+			port = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-v"))
+			P.verbose = 1;
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
+			P.mic_path = argv[++i];
+		else {
+			fprintf(stderr,
+				"usage: aa-phone [-v] [-p port] [-o mic.wav] step...\n"
+				"steps (seconds of the head unit's clock): wait:S, media:S[:HZ], guide:S[:HZ], "
+				"system:S[:HZ] (S 0: until stop:<name>), stop:media|guide|system, focus:N (1 gain, "
+				"2 transient, 3 may duck, 4 release), voice:1|0, mic:S, quit\n");
+			return 2;
+		}
+		i++;
+	}
+	tls_init();
+	P.fd = listen_on(port);
+	for (;;) {
+		struct pollfd pfd = { P.fd, POLLIN, 0 };
+		uint8_t buf[16384];
+
+		if (poll(&pfd, 1, 5) > 0) {
+			ssize_t n = recv(P.fd, buf, sizeof(buf), 0);
+
+			if (n <= 0) {
+				say("head unit closed the connection");
+				break;
+			}
+			q_put(&P.in, buf, (size_t)n);
+			pump();
+		}
+		if (!P.running || P.pings < 2)
+			continue;
+		for (ch = 0; ch < NCH; ch++)
+			stream_pump(ch);
+		if (P.mic_open && P.mic_close_at > 0 && gt() >= P.mic_close_at)
+			mic(0);
+		while (!done && gt() >= until) {
+			if (i >= argc || step(argv[i++], &until)) {
+				done = 1;
+				break;
+			}
+		}
+		if (done && !P.st[CH_MEDIA].on && !P.st[CH_SPEECH].on && !P.st[CH_SYSTEM].on && !P.mic_open)
+			break;
+	}
+	mic_save();
+	send_msg(CH_CONTROL, 0, 0x0f, "", 0);
+	usleep(200000);
+	close(P.fd);
+	return 0;
+}

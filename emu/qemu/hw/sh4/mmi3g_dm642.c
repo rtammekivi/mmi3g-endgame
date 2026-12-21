@@ -67,6 +67,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(MMI3GDM642, MMI3G_DM642)
 
 #define DSP_LATENCY_NS (100 * SCALE_US)
 
+static uint32_t routes[MIXER_ROUTES][3];
+
 typedef struct {
     uint8_t dir, prio;
     uint32_t msgs, wr, rd;
@@ -146,6 +148,7 @@ static void dm642_boot(MMI3GDM642 *s)
     }
     memset(dsp_mem(s, STATUS_BLOCK, STATUS_SIZE), 0, STATUS_SIZE);
     memset(dsp_mem(s, MIXER_BLOCK, MIXER_SIZE), 0, MIXER_SIZE);
+    memset(routes, 0, sizeof(routes));
     dsp_wr(s, BOOT_BLOCK + BOOT_STATUS, STATUS_BLOCK);
     dsp_wr(s, BOOT_BLOCK + BOOT_NQUEUES, NR_QUEUES);
     dsp_wr(s, BOOT_BLOCK + 4, BOOT_READY);
@@ -232,6 +235,16 @@ static uint8_t *media_mem(void *opaque, uint32_t addr, unsigned size)
 static DM642RouteHook route_hook;
 static void *route_opaque;
 
+bool mmi3g_dm642_routed(unsigned input)
+{
+    for (unsigned i = 0; i < MIXER_ROUTES; i++) {
+        if (routes[i][1] && routes[i][2] == input) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void mmi3g_dm642_set_route_hook(DM642RouteHook hook, void *opaque)
 {
     route_hook = hook;
@@ -253,6 +266,7 @@ static void dm642_routes(MMI3GDM642 *s)
         qemu_log_mask(LOG_UNIMP, " %u:%u:%x", r[i][0], r[i][1], r[i][2]);
     }
     qemu_log_mask(LOG_UNIMP, "\n");
+    memcpy(routes, r, sizeof(routes));
     if (route_hook) {
         route_hook(route_opaque, r, MIXER_ROUTES);
     }
