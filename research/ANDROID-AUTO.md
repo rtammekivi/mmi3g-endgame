@@ -297,7 +297,7 @@ The design that follows from it:
   `aad` was still in its startup hold, so nothing opened the accessory, the adapter fell back after 4 s and the 60 s
   hold-off below delayed the next try). Nothing is switched before `hold: the unit has started`. adblink connects
   adb to whatever it finds, with or without `aad`, and never switches by itself.
-- A device `aad` can attach (a wireless adapter such as AAWireless, Motorola MA1 or AutoSky, which poses as a phone,
+- A device `aad` can attach (a wireless adapter, which poses as a phone,
   answers AOA and never offers adb; a phone with USB debugging off; a phone whose adb interface is a separate one)
   gets the switch from `aad` (`aoa: devno <n> ... speaks AOA 2, switching it to accessory mode`).
 - A device adblink holds (a one-interface adb phone, `4ee7`): `aad`'s attach gets `EBUSY`, so it writes
@@ -318,7 +318,7 @@ The design that follows from it:
   discovery (`aoa: the accessory runs Android Auto, no hold-off`) or stayed 30 s (`aoa: accessory devno <n> stayed
   <ms> ms` on removal). A device met in that time is asked when the 60 s are over
   (`aoa: hold-off over, asking devno <n> again`); a phone with adb keeps its adb session meanwhile.
-- Adapter seen on the laptop ("Google AutoSky", 2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
+- A wireless adapter on the laptop (2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
   with one interface `ff/ff/0`, dropping and coming back every 11 s while nothing switches it. `aa-host` (libusb)
   got AOA 2, the adapter came back as `18d1:2d00` (one interface `ff/ff/0`, endpoints `81`/`01`) and answered
   version 1.6, TLS, all channels and video (its own pairing screen). On the car (2026-12-21, paired before) it came
