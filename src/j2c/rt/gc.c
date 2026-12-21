@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/time.h>
 
 #define PSHIFT 12
@@ -11,6 +12,13 @@
 #define LARGE 0xfe
 #define CONT 0xfd
 #define BITS (PAGE / 16 / 32)
+#define GSHIFT 4
+#define GRAIN ((size_t)PAGE << GSHIFT)
+#ifdef MAP_LAZY
+#define RESERVE MAP_LAZY
+#else
+#define RESERVE MAP_NORESERVE
+#endif
 
 static const unsigned short sizes[] = {
     16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 680, 816, 1024, 1360, 2048
@@ -30,6 +38,8 @@ static Page *pages;
 static void *freelist[NSIZES];
 static unsigned char size_index[2048 / 8 + 1];
 static size_t live_bytes, free_pages, page_hint;
+static unsigned char *touched;
+static size_t ngrains, resident, gc_target, slack;
 static pthread_mutex_t heap_lock = PTHREAD_MUTEX_INITIALIZER;
 static jobj *mstack;
 static size_t msp, mcap;
@@ -48,12 +58,17 @@ void j2c_heap_init(size_t size)
     size_t i;
     int k = 0;
     char *raw;
-    npages = size >> PSHIFT;
-    raw = malloc((npages + 1) << PSHIFT);
-    if (!raw) j2c_fatal("cannot allocate the heap");
-    heap_lo = (char *)(((uintptr_t)raw + PAGE - 1) & ~(uintptr_t)(PAGE - 1));
+    const char *sl = getenv("J2C_HEAP_SLACK_MB");
+    ngrains = (size + GRAIN - 1) / GRAIN;
+    npages = ngrains << GSHIFT;
+    raw = mmap(0, npages << PSHIFT, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | RESERVE, -1, 0);
+    if (raw == MAP_FAILED) j2c_fatal("cannot allocate the heap");
+    heap_lo = raw;
     heap_hi = heap_lo + (npages << PSHIFT);
     pages = calloc(npages, sizeof(Page));
+    touched = calloc(ngrains, 1);
+    slack = (sl ? (size_t)atoi(sl) : 2) << 20;
+    gc_target = 4 * slack;
     for (i = 0; i < npages; i++) pages[i].kind = FREE;
     free_pages = npages;
     for (i = 0; i <= 2048 / 8; i++) {
@@ -64,6 +79,32 @@ void j2c_heap_init(size_t size)
 }
 
 size_t j2c_heap_free(void) { return (npages << PSHIFT) - live_bytes; }
+
+static void touch(size_t first, size_t n)
+{
+    size_t g;
+    for (g = first >> GSHIFT; g <= (first + n - 1) >> GSHIFT; g++)
+        if (!touched[g]) {
+            touched[g] = 1;
+            resident += GRAIN;
+        }
+}
+
+static void release(void)
+{
+    size_t keep = live_bytes + (slack > live_bytes / 2 ? slack : live_bytes / 2), g, i;
+    for (g = ngrains; g-- > 0 && resident > keep;) {
+        if (!touched[g]) continue;
+        for (i = g << GSHIFT; i < (g + 1) << GSHIFT; i++)
+            if (pages[i].kind != FREE) break;
+        if (i < (g + 1) << GSHIFT) continue;
+        if (mmap(heap_lo + g * GRAIN, GRAIN, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED | RESERVE, -1,
+                 0) == MAP_FAILED)
+            j2c_fatal("cannot release heap memory");
+        touched[g] = 0;
+        resident -= GRAIN;
+    }
+}
 size_t j2c_heap_total(void) { return npages << PSHIFT; }
 
 static char *page_addr(size_t i) { return heap_lo + (i << PSHIFT); }
@@ -84,6 +125,7 @@ static long take_pages(size_t n)
                 pages[j].n = (uint32_t)(j - first);
             }
             free_pages -= n;
+            touch(first, n);
             if (n == 1) page_hint = i + 1;
             return (long)first;
         }
@@ -152,6 +194,7 @@ void *j2c_alloc(J2cThread *t, size_t n)
 {
     void *p;
     J2C_POLL();
+    if (live_bytes >= gc_target) j2c_gc_collect(t);
     p = raw_alloc(n);
     if (!p) {
         j2c_gc_collect(t);
@@ -486,13 +529,17 @@ static int collect(J2cThread *t, int soft)
     process_finals();
     process_refs();
     sweep();
+    release();
+    gc_target = live_bytes + (slack > live_bytes / 2 ? slack : live_bytes / 2);
+    if (gc_target > npages << PSHIFT) gc_target = npages << PSHIFT;
     clear_soft = 0;
     pthread_mutex_unlock(&heap_lock);
     gc_count++;
     if (stats) {
         gettimeofday(&b, 0);
         gc_ms += (b.tv_sec - a.tv_sec) * 1000 + (b.tv_usec - a.tv_usec) / 1000;
-        fprintf(stderr, "j2c: gc %d: %lu bytes live, %ld ms total\n", gc_count, (unsigned long)live_bytes, gc_ms);
+        fprintf(stderr, "j2c: gc %d: %lu bytes live, %lu resident, %ld ms total\n", gc_count, (unsigned long)live_bytes,
+                (unsigned long)resident, gc_ms);
     }
     j2c_start_world(t);
     return 1;

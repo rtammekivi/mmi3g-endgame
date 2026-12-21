@@ -32,7 +32,7 @@ outgrows its flash slot), and `tools/ifs_room.py` checks that the IFS still unpa
 (`/fs/sd0/j2c/`, `/fs/sd1/j2c/`) instead, and `lsd.sh` starts it in place of J9 only when `/HBpersistence/j2c-once` (removed before the start: the next boot is J9 again) or
 `/HBpersistence/j2c-on` exists and `/HBpersistence/j2c-failed` does not; it waits up to 60 s for the HDD or card.
 When it exits, `j2c-failed` records the exit code and J9 starts as usual; its output is `lsd-j2c.log` beside it.
-It takes the J9 options: `-D` properties, `-jxe:/lsd/lsd.jxe` for the resources, `-Xmx` (heap 5/4 of it). On the
+It takes the J9 options: `-D` properties, `-jxe:/lsd/lsd.jxe` for the resources, `-Xmx` (heap 5/4 of it, reserved but committed only as used: a collection runs once allocation passes live data plus `J2C_HEAP_SLACK_MB` (default 2) or half the live data, and returns free 64 KB grains above that). On the
 host the HMI boots through every bundle and the JDSI registrations, then waits on DSI services nothing answers.
 
 ## Design
