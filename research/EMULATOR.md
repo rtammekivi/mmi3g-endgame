@@ -284,7 +284,12 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - Codecs and clocks (`mmi3g_dm642_media.c`): the group (id & 0x3f00) is the codec type (0x100 PCM, 0x200 AC3,
     0x400 MP3, 0x500 MPEG-4, 0x600 MPEG-2, 0x900 WMA, 0xa00 MP3 encoder, 0x1000/0x1100 H.264, 0x1200 DTS, 0x1300
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
-    context (1-16) and +8/+0xc a block in DSP memory (codec config, or the clock's 64-bit 90 kHz time at +0),
+    context (2-17) and +8/+0xc a block in DSP memory and its size (codec config, or the clock's 64-bit 90 kHz time
+    at +0). io-media's configure compares that size with its own config struct (0x2c for PCM: +8 the rate, +0xc
+    bits and channels) and fails on a mismatch (`Struct size mismatch in configure call, DSP side = 0x100, Host
+    side = 0x2c`, then "Unspecified error."). devg-NVTS maps a handle's DSP memory under the key 0x40 + handle,
+    so a codec context of 1 collides with the mixer's handle 1 and its map fails (0x203, then io-media writes
+    through NULL); contexts start at 2.
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
     host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
@@ -311,6 +316,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - MP3 data is decoded in the model with minimp3 (`minimp3.h`, CC0, `mmi3g_mp3.c`) up to 300 ms ahead of the
     clock; the PCM goes through `mmi3g_dm642_set_pcm_sink` into the MOST sync model as the MME FBlock's source,
     so it lands in the amplifier sink's WAV that the AudioManager connected (`amp-sink6-NNN.wav` for Media).
+  - Audio CDs (an image with a `.cue` beside it): io-media opens `cdda:/fs/cd0/N`, reads the TOC and READ
+    CAPACITY, loads the PCM codec and configures it (44100 Hz, 16 bits, 2 channels), then reads 64 raw sectors
+    per READ CD (`be 04`, 150528 bytes, in chained 64 KB DMA runs) and writes them to the ring as data records,
+    which the model plays as 44.1 kHz stereo. Tracks, time, next and previous work as on an MP3 CD.
 - NV18: PMC_BOOT_0 0x018000a2 (NVRM wants architecture + implementation, bits 24-28 and 20-23, to make 0x18),
   PTIMER counting virtual nanoseconds, PFB 0x10020c the VRAM size (128 MB: the car's `/dev/shmem/aperture-10de,0187,0:0`, io-display's map of it for its clients, is 134021120 bytes, the same as ours; with 32 MB the HMI's GL texture heap ran out and screen 203 failed with "Drawbackend error"), the VGA sequencer, graphics
   and both CRTC index/data pairs as indexed registers. NVRM runs its own POST (memory training) with no VBIOS.
@@ -834,7 +843,10 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   request (read: FIFO holds data; write: the drive wants it). The model reads a whole ATA DMA command into the FIFO
   and holds INTRQ until the FIFO is drained, so the end interrupt follows the last word; a write starts once the
   FIFO holds all its sectors. The FIFO reports not-ready to the DMA engine while empty, which stalls the channel.
-  ATAPI DMA goes through the same FIFO.
+  ATAPI DMA goes through the same FIFO. devb-eide moves at most 64 KB per DMA start (`hbfpga_setup_dma`): a
+  longer transfer (io-media's READ CD of 64 audio sectors, 150528 bytes) is chained, each start but the last with a
+  completion pulse whose handler checks the channel and resets it with an error unless it is done. The DV-04
+  model enlarges QEMU's IDE buffer to 256 raw sectors for such reads.
   A CD drive identifies as the car's (IDENTIFY `FUJITSU TEN DVD-ROM DV-04 FEAT1` 1423, INQUIRY `FJ-TEN`
   `DVD-ROM DV-04FT1`): libmldr loads a drive driver only for vendors in its table, and without one
   srv_drivehandler answers dev-irc's DCMD_HBDRV_GETLOADERINFO_QUEUED with EIO (`dev-irc: error in devctl errno=2
@@ -842,12 +854,19 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   mmi3g.patch): REQUEST SENSE returns 20 bytes with the drive temperature in bytes 18 and 19 (raw 140, state 1
   normal), which libmldr reads; with the tray open and the medium still in (a guest eject), TEST UNIT READY and
   REQUEST SENSE report 2/3E/00, the disc in the slot. The drive pulls a disc left in the slot back in by itself,
-  10 s after the eject (a guess; the model then reports a medium change): libmldr's Fujitsu status counts 2/3E/00
-  that lasts over 15 s as loaded, and ejecthandler's own retract (its 15 s timer, `insert???: %s, Check: %d`)
-  only loads when the loader status is DISC_EJECTED (3) or LOAD_EJECT_FAILURE (6). libmldr's disc status (`+0xf0`
-  of its drive data, ejecthandler's names: 2 NO_DISC, 3 DISC_EJECTED, 4 DISC_LOADED, 5 DISC_IN_A_SLOT) comes from
-  the sense code: 0 loaded, 2/3A/00 no disc, 2/04/00 and 6/53/80 in a slot, 4/53/00 failure; nothing in the
-  Fujitsu path sets 3, so for a DV-04 the timer only logs.
+  10 s after the eject (a guess): libmldr's Fujitsu status counts 2/3E/00 that lasts over 15 s as loaded, and
+  ejecthandler's own retract (`no autoinsert drive detected. Start timer 15s`, then `retract timer expired`,
+  `insert???: %s, Check: %d`) only loads when the loader status is DISC_EJECTED (3) or LOAD_EJECT_FAILURE (6).
+  libmldr's disc status (`+0xf0` of its drive data, ejecthandler's names: 2 NO_DISC, 3 DISC_EJECTED, 4
+  DISC_LOADED, 5 DISC_IN_A_SLOT) comes from the sense code: 0 loaded, 2/3A/00 no disc, 2/04/00 and 6/53/80 in a
+  slot, 4/53/00 failure; nothing in the Fujitsu path sets 3, so for a DV-04 the timer only logs. Its mechanism
+  status (`+0xf8`, passed unchanged through srv_drivehandler: 1 initialising, 2 ejecting, 3 loading, 6 after
+  any other sense) comes from 2/04/01 (ejecting), 2/04/02 (loading) and 6/29 (initialising). The MME follows the
+  CD through `/srv/hbdrv0`, not mcd (mcd's only client is the SWDL): its path monitor drops the `/fs/cd0` media
+  store only on a notification with mechanism status 2 or a periodic check that finds NO_DISC, and inserts it
+  again once `/fs/cd0` opens. So the model answers 2/04/01 for 2 s after the eject, then 2/3E/00, and 2/04/02 for
+  3 s while the disc goes back in (both durations guesses), then 6/28/00; media commands in those windows get
+  the same 2/04 sense. A host load (START UNIT with LoEj) of a disc in the slot takes the same path.
   `-drive if=ide,bus=0,unit=0,media=cdrom` and `-drive
   if=ide,bus=1,unit=1,file=...` give `/dev/cd0` and `/dev/hd0`; `emu/run.sh` adds both. `emu/mkhdd.py` builds the
   sparse 40 GB `out/emu/hdd.img` as the car's disk: primaries of type 79 (`/mnt/sss`), 77 (`/mnt/nav`) and 187
@@ -904,7 +923,11 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   n + 0x400: CCR (31 FPGA to PCI, 30 enable, 29 increment the FPGA address, 28 increment the PCI address, 27 last,
   26 owned by the engine, 24 error, 0-23 length), FPGA address (a BAR offset), PCI address, next/current descriptor,
   interrupt enable, status (write 1 to clear), mask and the interrupt number the library attaches to (3 in the
-  model, a guess). Done is CCR with bit 26 and the length clear. Drivers name channels 0x100 + n: devb-eide
+  model, a guess). Done is CCR with bit 26 and the length clear. The model latches status only with the
+  interrupt enabled, as the real engine must: `start` enables the interrupt before it writes CCR, so a status
+  left from an earlier transfer without interrupt would fire at once and the ISR would take the not yet started
+  channel as failed. Drivers name
+  channels 0x100 + n: devb-eide
   `dmachannel` 0/1, devb-sdc `-C0x102`/`-C0x103`.
 - FPGA SD hosts (+0x440000 `sdcard1`, +0x420000 `sdcard2`, interrupt 13; devb-sdc-hbfpga, `Mod:53 Date:08445A
   Ver:2.1.6`): +0x04 command FIFO (first word `[0x40 | cmd, arg 31-8]` byte-wise, second arg 7-0), +0x08 response
@@ -1186,6 +1209,11 @@ with `target remote`). Every process loads at 0x08040000, but only MMI3GApplicat
 0x08400000. A gdb Python `Breakpoint` whose `stop()` logs registers and returns False traces without
 stopping and survives reads that fault in other address spaces.
 
+The system log of a run: printing `sloginfo` on the console takes minutes, and the console is gone when the run
+ends. Instead, start `sloginfo -w > /tmp/s.txt &` early in the run, and at the end `mount -uw /fs/sd0` (the SD
+card is mounted read-only) and `cp /tmp/s.txt /fs/sd0/`, with the SD image's `snapshot=off`, then copy it out with
+`mcopy -i sd.img@@1048576 ::s.txt .` (the FAT partition starts at sector 2048).
+
 The flash is `snapshot=on` in a test run and the overlay survives the monitor's `system_reset`, so a guest-side
 change for diagnosis (`mount -u`, `cp`, `mount -ur`) applies to the next boot without touching `flash.bin`.
 PSSBSSProcess traces its GCF traffic with `pss_mon.cfg` (MonitoringEnable 1, `/tmp/psslog_NN.log`) copied over
@@ -1241,20 +1269,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
   seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
   and whether the real DSP answers 0x840b or 0x8817 at all.
-- Audio CDs: with a `.cue` beside the image the MME reads the TOC and the track starts (READ CD), and io-media opens
-  `cdda:/fs/cd0/1` (`/fs/cd0/Track00.cda`, AddDrive `/dev/cd0`, `m_spCdda->Open`), but after READ TOC and READ
-  CAPACITY its configure fails (`configure failed with: "Unspecified error."`) before any READ CD, it unloads the
-  PCM codec and tries the next track, and Media shows "No playable tracks found". Which answer the CDDA demux
-  rejects (the TOC request, READ CAPACITY of an audio disc, or the PCM codec's sub 5 that the model echoes) is open;
-  its code is past the part of io-media that the Ghidra export covers (0x8044f40-0x8114360).
-- DV-04 eject: the model pulls the disc back 10 s after the eject and the host reprobes it as at boot (READ
-  CAPACITY, READ DVD STRUCTURE, READ TOC, the volume descriptors), and `/fs/cd0` lists it again, but the MME does not
-  rescan it and Media keeps "No playable medium inserted". mcd watches `/dev/cd0` (CD_MEDIA_IOBLK `1000,5000`):
-  every second it opens the device and calls it inserted when `fstat` gives a size, then watches the open handle
-  with `fcntl` and calls it ejected once io-blk invalidates it. What the real drive reports between the eject
-  and the reload (the model: 2/3E/00, then 2/3A/00 and 6/28/00), and which of those makes io-blk drop the
-  handle, is open; the slog from mcd, the MME and ejecthandler around the eject would show it, but printing it on
-  the console takes too long in a run.
+- DV-04 eject: with the mechanism states the MME drops the `/fs/cd0` media store at the eject (Media shows "No
+  playable medium inserted") and inserts it again after the reload (`ms_inserted` for the same identifier, at
+  the reload plus 4 s), then reads the directories only and no file. The HMI retries its old track session
+  (`_getsingleparams: No rows for get single params for fid 6`, six times) and stays on "Loading..." for at
+  least 45 s. Whether the MME should rescan the files or keep the rows, what the HMI waits for there, and how
+  long the real drive takes to eject, retract and load are open.
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
 - Phone: when a call ends from the car (End call, AT+CHUP, then `+CIEV: 2,0`, SCO disconnect, AT+CIND? and an empty
