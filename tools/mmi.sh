@@ -6,7 +6,7 @@ host=${MMI_HOST:-}
 shell_port=${MMI_SHELL_PORT:-2333}
 xfer_port=${MMI_XFER_PORT:-2336}
 dir=$root/out/mmi
-usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | flash [--no-reboot] [fw dir] | relay | serve [port] | adb
+usage="usage: mmi.sh shell | run '<command>' | mark <text> | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | flash [--no-reboot] [fw dir] | relay | serve [port] | adb
 MMI_HOST is the phone (found among the Wi-Fi neighbours by its open relay port when unset); MMI_SHELL_PORT/MMI_XFER_PORT the relay ports ($shell_port/$xfer_port).
 With adb forward from the laptop: MMI_HOST=localhost MMI_SHELL_PORT=2323 MMI_XFER_PORT=2326."
 
@@ -118,6 +118,12 @@ case ${1:-} in
         ;;
     run)
         run "${2:?$usage}"
+        ;;
+    mark)
+        shift
+        text=$(printf '%s ' "$@" | tr -cd 'A-Za-z0-9 ._-')
+        [ -n "${text// }" ] || { echo "$usage" >&2; exit 1; }
+        run "echo 'mark ${text% }' >> /tmp/mostlog.log"
         ;;
     log)
         d=$dir/$(date +%Y%m%d-%H%M%S)

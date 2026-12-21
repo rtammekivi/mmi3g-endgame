@@ -52,6 +52,8 @@ IDs it has no object for and would drop (`src/MMI3GApplication/car/mostLog.cc`).
 - Fetch with `tools/mmi.sh pull /tmp/mostlog.log` (the log card copies it too) and read it with
   `tools/mostlog.py <log> [-f <fblock>]...`: each status whose payload changed, with the changed byte positions,
   and a count per function; `!` marks IDs the MMI has no object for.
+- Marks: `tools/mmi.sh mark driver door open` appends `mark <text>` to the log at that moment; the analyser prints
+  it as `==== <text>` between the messages before and after it.
 - Probing: `tools/mostlog.py -p <log>` prints the next requests, a function list Get for each FBlock without one
   in the log, then a Get for every listed function ID that never arrived. Push them as `/tmp/mostlog.req`, pull the
   log again and repeat until it prints nothing. All requests are Gets, so nothing in the car changes.

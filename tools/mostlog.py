@@ -8,6 +8,7 @@ import re
 DEV = re.compile(r"^(\S+) dev (\S+) vt=(\S+) fblock=(\S+) inst=(\S+) funcs=(\d+):(.*)$")
 RX = re.compile(r"^(\S+) rx fblock=(\S+) inst=(\S+) fid=(\S+) op=(\S+) kind=\S+ hdr=(\S+) len=(\d+) data=(\S*)$")
 TX = re.compile(r"^(\S+) tx (.*)$")
+MARK = re.compile(r"^mark (.*)$")
 
 
 def main():
@@ -25,8 +26,14 @@ def main():
     last = {}
     counts = {}
     events = []
+    t = "-"
     for line in open(args.log, errors="replace"):
         line = line.rstrip("\n")
+        m = MARK.match(line)
+        if m:
+            events.append((t, "==== " + m.group(1)))
+            continue
+        t = line.split(" ", 1)[0]
         m = DEV.match(line)
         if m:
             fb = int(m.group(4), 16)
