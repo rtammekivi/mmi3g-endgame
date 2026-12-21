@@ -36,6 +36,7 @@ void audio_defaults(struct audio_cfg *c)
 	strcpy(c->out[AUDIO_SPEECH].vdev, "0,1");
 	c->out[AUDIO_SPEECH].vconn = 117;
 	c->out[AUDIO_SPEECH].prebuf_ms = 400;
+	c->out[AUDIO_SPEECH].tail_ms = 500;
 	c->out[AUDIO_SPEECH].frags = 2;
 	strcpy(c->out[AUDIO_SYSTEM].dev, "=speech");
 	strcpy(c->mic_dev, "1,0");
@@ -129,6 +130,8 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 			s->buf_ms = (unsigned)v;
 		else if (!strcmp(k, "idle"))
 			s->idle_ms = (unsigned)v;
+		else if (!strcmp(k, "tail"))
+			s->tail_ms = (unsigned)v;
 		else if (!strcmp(k, "frag"))
 			s->frag = (int)v;
 		else if (!strcmp(k, "frags"))
