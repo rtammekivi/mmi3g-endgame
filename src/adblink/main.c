@@ -34,6 +34,7 @@
 #define AOA_LEAVE_MS 5000
 #define AOA_HOLDOFF_MS 60000
 #define AOA_KEPT_MS 30000
+#define AA_OFF "/HBpersistence/aa_off"
 
 struct forward {
 	int port;
@@ -42,7 +43,8 @@ struct forward {
 
 struct devslot {
 	int present;
-	unsigned gen, failed_gen, fails, aoa_gen;
+	unsigned gen, failed_gen, fails, aoa_gen, held_gen;
+	struct timespec since;
 	usbd_device_instance_t inst;
 };
 
@@ -83,6 +85,7 @@ static struct {
 	pthread_mutex_t adb_lock;
 	const char *self;
 	int aoa;
+	int storage;
 } g;
 
 extern char **environ;
@@ -91,6 +94,26 @@ static struct devslot devs[128];
 static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t dev_cond = PTHREAD_COND_INITIALIZER;
 static int key_made;
+static struct timespec aoa_last;
+static int aoa_kept;
+
+static long mono_ms_since(const struct timespec *t)
+{
+	struct timespec now;
+
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	return (now.tv_sec - t->tv_sec) * 1000 + (now.tv_nsec - t->tv_nsec) / 1000000;
+}
+
+static long aoa_held_locked(void)
+{
+	long ms;
+
+	if ((!aoa_last.tv_sec && !aoa_last.tv_nsec) || aoa_kept)
+		return -1;
+	ms = mono_ms_since(&aoa_last);
+	return ms < AOA_HOLDOFF_MS ? ms : -1;
+}
 
 static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
 {
@@ -383,6 +406,7 @@ static void insertion(struct usbd_connection *c, usbd_device_instance_t *inst)
 		d->gen++;
 		d->fails = 0;
 		d->inst = *inst;
+		clock_gettime(CLOCK_MONOTONIC, &d->since);
 	} else if (is_adb(inst) && !is_adb(&d->inst))
 		d->inst = *inst;
 	pthread_cond_signal(&dev_cond);
@@ -391,11 +415,19 @@ static void insertion(struct usbd_connection *c, usbd_device_instance_t *inst)
 
 static void removal(struct usbd_connection *c, usbd_device_instance_t *inst)
 {
+	struct devslot *d = &devs[inst->devno & 127];
+	long ms;
+
 	(void)c;
 	logmsg("usb remove devno %u gen %u %04x:%04x", inst->devno, inst->generation, inst->ident.vendor,
 	       inst->ident.device);
 	pthread_mutex_lock(&dev_lock);
-	devs[inst->devno & 127].present = 0;
+	if (d->present && AOA_IS_ACCESSORY(d->inst.ident.vendor, d->inst.ident.device) &&
+	    (ms = mono_ms_since(&d->since)) >= AOA_KEPT_MS && !aoa_kept) {
+		aoa_kept = 1;
+		logmsg("aoa: accessory devno %u stayed %ld ms", inst->devno, ms);
+	}
+	d->present = 0;
 	if ((int)inst->devno == g.active_devno) {
 		pthread_mutex_lock(&g.usb_lock);
 		g.gone = 1;
@@ -424,9 +456,15 @@ static int pick(unsigned *gen, int usbfd)
 			key_made = 0;
 			auth_refresh();
 		}
-		for (i = 0; i < 128; i++)
+		for (i = 0; i < 128; i++) {
+			if (devs[i].present && devs[i].held_gen == devs[i].gen && devs[i].failed_gen == devs[i].gen &&
+			    aoa_held_locked() < 0) {
+				logmsg("aoa: hold-off over, asking devno %u again", i);
+				devs[i].failed_gen = devs[i].held_gen = 0;
+			}
 			if (devs[i].present && devs[i].failed_gen != devs[i].gen)
 				break;
+		}
 		if (i < 128 && auth_ready())
 			break;
 		if (usbfd >= 0 && fstat(usbfd, &st) < 0) {
@@ -496,6 +534,7 @@ static int open_adb(void)
 	unsigned mps = 0, ifnum = 0;
 	int i, j, rc, pass, found;
 
+	g.storage = g.inst.ident.dclass == 8;
 	for (pass = 0;; pass++) {
 		rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
 		if (rc == EBUSY && !pass && AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) &&
@@ -529,6 +568,8 @@ static int open_adb(void)
 				logmsg("interface %u class %x/%x/%x", d->interface.bInterfaceNumber,
 				       d->interface.bInterfaceClass, d->interface.bInterfaceSubClass,
 				       d->interface.bInterfaceProtocol);
+			if (d->interface.bInterfaceClass == 8)
+				g.storage = 1;
 			if (d->interface.bInterfaceClass != 0xff || d->interface.bInterfaceSubClass != 0x42 ||
 			    d->interface.bInterfaceProtocol != 0x01)
 				continue;
@@ -713,46 +754,63 @@ static usbd_descriptors_t *control_endpoint(void)
 	return usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node);
 }
 
-static struct timespec aoa_last;
-static int aoa_kept;
-
-static long mono_ms_since(const struct timespec *t)
+static const char *aoa_else(int adb)
 {
-	struct timespec now;
-
-	clock_gettime(CLOCK_MONOTONIC, &now);
-	return (now.tv_sec - t->tv_sec) * 1000 + (now.tv_nsec - t->tv_nsec) / 1000000;
+	return adb ? "adb only" : "left alone";
 }
 
-static int aoa_wanted(unsigned gen)
+static int aoa_wanted(unsigned gen, int adb)
 {
 	struct devslot *d = &devs[g.inst.devno & 127];
-	struct timespec now;
 	long ms;
 	int want;
 
 	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) ||
 	    access("/tmp/adblink.noaoa", F_OK) == 0)
 		return 0;
-	clock_gettime(CLOCK_MONOTONIC, &now);
-	ms = mono_ms_since(&aoa_last);
-	if ((aoa_last.tv_sec || aoa_last.tv_nsec) && !aoa_kept && ms < AOA_HOLDOFF_MS) {
-		logmsg("aoa: devno %u switched %ld ms ago without a lasting accessory session, adb only", g.inst.devno,
-		       ms);
+	pthread_mutex_lock(&dev_lock);
+	ms = aoa_held_locked();
+	if (ms >= 0) {
+		if (!adb && d->gen == gen)
+			d->held_gen = gen;
+		pthread_mutex_unlock(&dev_lock);
+		logmsg("aoa: devno %u switched %ld ms ago without a lasting accessory session, %s", g.inst.devno, ms,
+		       adb ? "adb only" : "asking again after the hold-off");
 		return 0;
 	}
-	pthread_mutex_lock(&dev_lock);
 	want = d->gen == gen && d->aoa_gen != gen;
 	d->aoa_gen = gen;
-	pthread_mutex_unlock(&dev_lock);
 	if (want) {
-		aoa_last = now;
+		clock_gettime(CLOCK_MONOTONIC, &aoa_last);
 		aoa_kept = 0;
 	}
+	pthread_mutex_unlock(&dev_lock);
 	return want;
 }
 
-static int aoa_switch(void)
+static int aoa_plain(unsigned gen)
+{
+	const char *why = NULL;
+
+	if (!g.aoa || AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device))
+		return 0;
+	if (g.inst.ident.vendor == 0x05ac)
+		why = "an Apple device";
+	else if (g.inst.ident.vendor == 0x0b95)
+		why = "an ASIX network adapter";
+	else if (g.storage)
+		why = "mass storage";
+	else if (access(AA_OFF, F_OK) == 0)
+		why = "without adb and Android Auto is off (" AA_OFF ")";
+	if (why) {
+		logmsg("aoa: devno %u %04x:%04x is %s, not asked", g.inst.devno, g.inst.ident.vendor,
+		       g.inst.ident.device, why);
+		return 0;
+	}
+	return aoa_wanted(gen, 0);
+}
+
+static int aoa_switch(int adb)
 {
 	struct usbd_pipe *pipe = NULL;
 	usbd_descriptors_t *ep = control_endpoint();
@@ -768,8 +826,8 @@ static int aoa_switch(void)
 	}
 	rc = control(pipe, URB_DIR_IN | URB_SHORT_XFER_OK, AOA_GET_PROTOCOL, 0xc0, 0, ver, 2);
 	if (rc != EOK || !(ver[0] | ver[1] << 8)) {
-		logmsg("aoa: devno %u %04x:%04x does not speak AOA (%d), adb only", g.inst.devno, g.inst.ident.vendor,
-		       g.inst.ident.device, rc);
+		logmsg("aoa: devno %u %04x:%04x does not speak AOA (%d), %s", g.inst.devno, g.inst.ident.vendor,
+		       g.inst.ident.device, rc, aoa_else(adb));
 		close_retry(close_pipe_fn, pipe);
 		return 0;
 	}
@@ -779,7 +837,7 @@ static int aoa_switch(void)
 		rc = control(pipe, URB_DIR_OUT, AOA_SEND_STRING, 0x40, i, (void *)aoa_strings[i],
 			     strlen(aoa_strings[i]) + 1);
 	if (rc != EOK) {
-		logmsg("aoa: devno %u: string %u failed: %d, adb only", g.inst.devno, i - 1, rc);
+		logmsg("aoa: devno %u: string %u failed: %d, %s", g.inst.devno, i - 1, rc, aoa_else(adb));
 		close_retry(close_pipe_fn, pipe);
 		return 0;
 	}
@@ -795,7 +853,7 @@ static int aoa_switch(void)
 	if (gone)
 		logmsg("aoa: devno %u left, waiting for it as an accessory", g.inst.devno);
 	else
-		logmsg("aoa: devno %u is still there after %u ms, adb only", g.inst.devno, AOA_LEAVE_MS);
+		logmsg("aoa: devno %u is still there after %u ms, %s", g.inst.devno, AOA_LEAVE_MS, aoa_else(adb));
 	return gone;
 }
 
@@ -1085,9 +1143,14 @@ int main(int argc, char **argv)
 			logmsg("io-usb went away (%s), exiting", strerror(errno));
 			return 1;
 		}
+		if (g.inst.ident.vendor == AOA_VENDOR && g.inst.ident.device == 0x2d00) {
+			logmsg("devno %u is an accessory without adb, left to aad", g.inst.devno);
+			attempt_failed(gen, 1);
+			continue;
+		}
 		rc = open_adb();
 		if (rc == 0) {
-			if (aoa_wanted(gen) && aoa_switch()) {
+			if (aoa_wanted(gen, 1) && aoa_switch(1)) {
 				close_adb();
 				pthread_mutex_lock(&dev_lock);
 				g.active_devno = -1;
@@ -1098,10 +1161,10 @@ int main(int argc, char **argv)
 			run_session();
 			close_adb();
 			logmsg("session ended");
+			pthread_mutex_lock(&dev_lock);
 			if (AOA_IS_ACCESSORY(g.inst.ident.vendor, g.inst.ident.device) &&
 			    mono_ms_since(&t0) >= AOA_KEPT_MS)
 				aoa_kept = 1;
-			pthread_mutex_lock(&dev_lock);
 			g.active_devno = -1;
 			pthread_mutex_unlock(&dev_lock);
 			pthread_mutex_lock(&g.usb_lock);
@@ -1109,6 +1172,13 @@ int main(int argc, char **argv)
 			pthread_mutex_unlock(&g.usb_lock);
 			if (!gone)
 				sleep(2);
+			continue;
+		}
+		if (rc == -2 && aoa_plain(gen) && aoa_switch(0)) {
+			close_adb();
+			pthread_mutex_lock(&dev_lock);
+			g.active_devno = -1;
+			pthread_mutex_unlock(&dev_lock);
 			continue;
 		}
 		close_adb();

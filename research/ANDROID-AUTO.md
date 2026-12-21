@@ -299,7 +299,22 @@ The design that follows from it:
 - Replug: the phone returns in its normal mode (`4ee7`), adblink switches it again. A restart of `aad` alone leaves
   the phone in accessory mode with a closed Android Auto connection; whether the phone starts a new session on it
   is not known, so replug after restarting `aad`.
-- Without adblink (a phone with USB debugging off, the product case) `aad` without `-w` does the switch as before.
+- Devices without adb (a phone with USB debugging off; wireless adapters such as AAWireless or Motorola MA1, which
+  pose as a phone, answer AOA and never offer adb) get the switch from `adblink -a` too, after `no adb interface
+  with bulk pipes`. Not asked: Apple (`05ac`, iofs-usb-ipod's), ASIX (`0b95`), mass storage (device or any interface
+  of class 8, devb-umass's), any device while `/HBpersistence/aa_off` exists, and `18d1:2d00` (an accessory without
+  adb, `left to aad`). One that does not speak AOA, or is skipped, is ignored until it is replugged. `aad` without
+  `-w` still does the switch by itself when adblink is not running.
+- Loop protection: after a switch, no other device is switched for 60 s unless the accessory stayed: an adb session
+  on it, or its presence (`aoa: accessory devno <n> stayed <ms> ms` on removal) lasted 30 s. A phone with adb keeps
+  its adb session in the meantime; a device without adb is asked again when the 60 s are over (`aoa: hold-off over,
+  asking devno <n> again`).
+- Adapter seen on the laptop ("Google AutoSky", 2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
+  with one interface `ff/ff/0`, dropping and coming back every 11 s while nothing switches it. `aa-host` (libusb)
+  got AOA 2, the adapter came back as `18d1:2d00` (one interface `ff/ff/0`, endpoints `81`/`01`) and answered
+  version 1.6, TLS, all channels and video (its own pairing screen). On the car, `/tmp/adblink.log` should show
+  `usb insert ... 18d1:4ee1 class ff/ff/0`, `no adb interface with bulk pipes`, `speaks AOA 2`, `left, waiting for
+  it as an accessory`, then `18d1:2d00` and `left to aad`; `/tmp/aad.log` the accessory session.
 - Not used: `aad` could also attach the phone for the switch next to adblink by sending an instance that differs
   in a field io-usb does not check. It works by the reading above, but it leans on a gap instead of on separate
   interfaces.
