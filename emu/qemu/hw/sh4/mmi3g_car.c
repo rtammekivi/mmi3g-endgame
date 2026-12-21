@@ -6,6 +6,7 @@
 #include "mmi3g_most.h"
 
 #define RPC_CAR_MENU_OPERATION 0x40
+#define RPC_VEHICLE_MODEL_LINE 0x18
 #define DATASET_TEL_SETTINGS 3
 #define TEL_HFP 0x01
 #define TEL_BT 0x02
@@ -20,6 +21,7 @@
 #define DA_DRIVING_INFO 0xc11
 #define KOMBI_PARK_DISPLAY 0x484
 #define PARK_DISPLAY_REAR_VIEW 2
+#define KOMBI_PARK_FRONT 0x482
 #define KOMBI_PARK_REAR 0x483
 #define D8_REARVIEW 0x41d
 #define REARVIEW_LEN 17
@@ -108,10 +110,10 @@ static const MMI3GMostFkt kombi_fkts[] = {
     { 0x552, 5, { 0x00 } },
     { 0x553, 5, { 0x00 } },
     { 0x554, 7, { 0x00 } },
-    { 0x480, 6, ONES(6) },
-    { 0x481, 5, { 0x00, 0x00, 0x00, 0x01, 0x00 } },
-    { 0x482, 4, { 0x00 } },
-    { 0x483, 4, { 0x00 } },
+    { 0x480, 6, { 1, 1, 1, 1, 1, 0 } },
+    { 0x481, 5, ONES(5) },
+    { KOMBI_PARK_FRONT, MMI3G_OPS_SECTORS, { 0x00 } },
+    { KOMBI_PARK_REAR, MMI3G_OPS_SECTORS, { 0x00 } },
     { 0x484, 3, { 0x00 } },
     { 0x510, 12, { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1 } },
     { 0x511, 1, { 0x00 } },
@@ -180,10 +182,35 @@ static uint16_t car_crc(const uint8_t *p, unsigned n)
     return crc;
 }
 
+static const struct {
+    const char *name;
+    uint8_t line;
+} car_model_lines[] = {
+    { "d3", 0 }, { "d4", 1 }, { "c6", 2 }, { "c7", 3 }, { "q7", 4 },
+    { "q5", 5 }, { "b8", 6 }, { "ab2", 7 }, { "au250", 8 }, { "tt", 9 },
+};
+
+static uint8_t car_model_line = 6;
+
+bool mmi3g_car_set_model(const char *name)
+{
+    for (unsigned i = 0; i < ARRAY_SIZE(car_model_lines); i++) {
+        if (!strcmp(name, car_model_lines[i].name)) {
+            car_model_line = car_model_lines[i].line;
+            return true;
+        }
+    }
+    return false;
+}
+
 unsigned mmi3g_car_coding(unsigned id, uint8_t *p)
 {
     unsigned n = 0;
 
+    if (id == RPC_VEHICLE_MODEL_LINE) {
+        p[0] = car_model_line;
+        return 1;
+    }
     if (id != RPC_CAR_MENU_OPERATION) {
         return 0;
     }
@@ -217,11 +244,12 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
     };
     uint8_t info[1] = { d->low_fuel ? FUEL_LOW : FUEL_OK };
     uint8_t park[3] = { d->reverse ? PARK_DISPLAY_REAR_VIEW : 0 };
-    static const uint8_t obstacle[4] = { 3, 7, 9, 2 };
-    uint8_t rear[4] = { 0 };
+    uint8_t front[MMI3G_OPS_SECTORS] = { 0 };
+    uint8_t rear[MMI3G_OPS_SECTORS] = { 0 };
 
     if (d->reverse) {
-        memcpy(rear, obstacle, sizeof(rear));
+        memcpy(front, d->ops_front, sizeof(front));
+        memcpy(rear, d->ops_rear, sizeof(rear));
     }
 
     mmi3g_most_ring_update(r, FB_CAR_DA, DA_EXTERIOR_LIGHT, light,
@@ -236,6 +264,7 @@ void mmi3g_car_drive(MMI3GMostRing *r, const MMI3GCarDrive *d)
         mmi3g_most_ring_update(r, FB_CAR_D8, D8_REARVIEW, rearview,
                                sizeof(rearview));
     }
+    mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_PARK_FRONT, front, sizeof(front));
     mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_PARK_REAR, rear, sizeof(rear));
     mmi3g_most_ring_update(r, FB_KOMBI, KOMBI_PARK_DISPLAY, park, sizeof(park));
 }

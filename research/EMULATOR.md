@@ -297,17 +297,31 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     AAC, 0x1500/0x1600 SBC) or 0xb00 for an AV sync clock; the low byte is the command. 0 load answers +4 the
     context (2-17) and +8/+0xc a block in DSP memory and its size (codec config, or the clock's 64-bit 90 kHz time
     at +0). io-media's configure compares that size with its own config struct (0x2c for PCM: +8 the rate, +0xc
-    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate) and fails on a mismatch (`Struct size mismatch in configure
+    bits and channels, which the model plays at; 0x2c for AAC, +8 the rate; 0x2c for WMA, below) and fails on a mismatch (`Struct size mismatch in configure
     call, DSP side = 0x100, Host side = 0x2c`, then "Unspecified error."). devg-NVTS maps a handle's DSP memory under the key 0x40 + handle,
     so a codec context of 1 collides with the mixer's handle 1 and its map fails (0x203, then io-media writes
     through NULL); contexts start at 2.
     1 unload, 2 init answers the ring size in +8/+0xc (the smaller is used), 4 start, 7 abort, 8 configure (the
-    host wrote the block), 9 end of stream (answered, +8 = 0, once everything is played), 29 attach ring (+8 the
+    host wrote the block), 9 end of stream (+8 the data bytes the host wrote since the codec start or the last abort, i.e. the
+    track's audio size after a plain play; answered with +8 = 0 once those bytes are decoded and played; the end
+    record (tag 9) usually follows in the ring, the model takes either as the end), 29 attach ring (+8 the
     context). Clocks: 4 start, 7 stop, 24 attach codec (+8), 25 speed (+8 = speed * 4), 26 detach.
   - io-media starts a track with codec start, clock attach, speed 4, clock start, speed 0, then about 0.5 s later
     clock stop (0xb07), 0x840b, codec abort (0x407) and speed 4 again, and never starts the clock or the codec a
     second time; next, previous and a seek send the same stop, abort and 0x840b, pause sets speed 0 and resume
     speed 4. So a codec plays at its clock's speed whether the clock is started or not, and abort only flushes.
+    The HMI's Control wheel (Control soft key) has rewind, pause, forward, previous, next, MIX, INFO and RPT; the
+    hard `next` and `prev` keys only change tracks, held or not. Holding Forward sends clock stop, codec abort,
+    speed 0x40 (16x) and 0x840b and streams the file from the current position at that speed (the model plays it
+    as fast; the sink keeps up only with part of it, so a 40 s scan is about 3 s of audio); past the end it sends
+    end of stream (+8 the bytes since the abort) and goes on with the next track. Rewind sends speed -0x40
+    (0xffffffc0, signed) and then unloads and reloads the codec and plays on from the earlier position (in a
+    60 s test track 10 s in, 5 s of Rewind went back to the start, the tone stepping back from 1100 to 1000 Hz).
+    Once, rewinding from 10 s into a track, io-media sent end of stream (+8 0x1d64) instead and the HMI stayed at
+    0:00 "Rewind" because the model then waited for an end record that never came; four later rewinds took the
+    reload path, so it is not reproduced with the byte count rule. Repeat (Off, Folder, Track) and MIX (shuffle)
+    are host-side: with Track the same file is loaded again after its end of stream, with MIX `next` played a
+    four-track folder as 1, 3, 2, 4, 1, 3, and the DSP sees nothing but the usual unload, load and start.
     0x840b (codec) and 0x8817 (mixer, +4 1, +8 1) carry 0x8000 and no reply flag, on their own client handles;
     the model ignores them and io-media does not wait for them.
   - A codec's data ring is host memory: io-media opens a devg-NVTS channel with the codec's context, and devg-NVTS
@@ -324,6 +338,21 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
     LATM framing) and is decoded per record by `mmi3g_aac.c` (long and short windows, M/S, intensity, PNS, TNS,
     pulse; Huffman and scalefactor-band tables from FFmpeg's `aactab.c`, LGPL-2.1+), within 1 LSB of FFmpeg.
+  - `.m4a` files take the same path: io-media's own MP4 demuxer (`CDemuxMp4`) sends one raw AU per data record,
+    each after a timestamp record whose pts is always 0 (the byte count still grows), and configures the AAC codec
+    with the rate at +8. `.aac` (ADTS) files are listed by the HMI but never reach the DSP: io-media logs
+    "FileAudio: Failed to configure demux!" and the player skips to the next track (it has demuxers for `.mp3`,
+    `.m4a`/`.mp4` and `.wma`/`.asf` only).
+  - WMA (0x900): io-media's ASF demuxer (`CDemuxAsf`) sends one ASF payload per data record (one or more
+    superframes of the stream's block_align bytes) after a 90 kHz timestamp record. The configure block (0x2c, as
+    for AAC; the 0x100 default fails the size check) holds +4 the bit rate, +8 the sample rate, +0xc channels (low
+    16 bits) and bits per sample (high 16), +0x18 block_align, +0x1c the encoder flags from the ASF extradata
+    (exp VLC, bit reservoir, variable block length) and +0x24 the format tag (0x160 WMA1, 0x161 WMA2).
+    `mmi3g_wma.c` decodes WMA1 and WMA2 (FFmpeg's `wmadec.c`/`wma.c` ported, tables from `wmadata.h`, LGPL-2.1+),
+    drops the first two frames as FFmpeg does and flushes the last one on the end record: within 1 LSB of FFmpeg for
+    WMA2 (FFmpeg-encoded 128 kbit/s, and Windows Media files at 64 kbit/s stereo and 32 kbit/s mono with bit
+    reservoir, variable blocks and noise coding), within 2 LSB for WMA1 (16 kHz mono, LSP exponents). WMA Pro,
+    Lossless and Voice are not handled.
   - io-media's trace (`%.8s (( %d ))` lines: play steps, speed changes, `OnPtm` positions) is on when the
     `graph-options` `verbose` in its config is above 0 (`/etc/iom.cfg` has 0); it sets the int at
     `*(u32 *)0x8380734 + 0x38`. A copy with `verbose = 5` on the CD and io-media restarted from the shell before
@@ -594,11 +623,15 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     27 bytes, 0x41D 15, 0x425 13, 0x42A 38, 0x42C 20, 0x42F 17, 0x443 15 after the prefix; 0x43B is plain,
     `[stream][Setup u8]`. The model sends them as zeros; the other values are neutral guesses (no car MOST log
     yet). Kombi 0x480-0x484 feed
-    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe (6 fields), 0x481-0x483, 0x484
-    EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking (OPS) popup, 2 the rear view
-    camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8 finds 0x481 field 3
-    (OptischeAnzeige, one of 5 bools) and 0x43B Setup both 0). The model sends OptischeAnzeige 1, so mode 0
-    shows nothing.
+    `CCarParkingSystemCDEFHandler` (0x886ddc0): 0x480 EinParkHilfe `[rear][front][volume rear][volume front]
+    [default mode][trailer]` (0x886d478; the last field is the DSI TrailerHitched, which the handler's debug trace
+    prints as a bool), 0x481 EinParkHilfeConfig `[front][rear][mute][OptischeAnzeige][rear view]` (0x886d7b8, 5
+    bools; nonzero gives capability 2, the rear view also 2 while a view is pending), 0x482 and 0x483 the front
+    and rear distances `[left][middle left][middle right][right]` (0x886d708 and 0x886d658, DSI notify
+    0xc0000007 and 0xc0000008), 0x484 EinParkHilfeDarstellung `[mode][x][y]` (0x886db40: 1 shows the parking
+    (OPS) popup, 2 the rear view camera, 0 shows the OPS popup only when `haveCdefOpsOnlyApsFunct` 0x886ccb8
+    finds OptischeAnzeige and 0x43B Setup both 0). The model sends 0x480 `1 1 1 1 1 0` (no trailer) and 0x481
+    all 1, so mode 0 shows nothing.
   - Rear view camera: the camera is a BAP device on 0xD8, the Rearview record 0x41D (`CCarParkingSystemBAPHandler::
     processStatusRearview` 0x8870fa4): `[00 00]`, a 5-byte stream, then ten u8 fields: 1 operation state (0
     normal, else "operation state is not normal" and the view is dropped), 9 ASG response, 10 FSG request (1
@@ -609,10 +642,22 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     after `acknowledgePopup`, which MMI3GApplication sends when 0x41D carries ASG response 1 and FSG request 1. On
     reverse the model sends 0x41D with FSG request 1 before 0x484 mode 2, answers the 0x41E Set with its value as
     Status and copies its last byte into the ASG response of 0x41D (which field `08` addresses is a guess), and
-    clears both when reverse ends; 0x483 (rear distances, 4 bytes, handler 0x886d658, DSI notify 0xc0000008)
-    carries a fixed obstacle `3 7 9 2` while reversing. Reverse then shows the camera full screen ("Look! Safe to
-    move?", the OPS/RVC softkey top right) and leaving it returns to the previous screen. No car log has the
-    rear camera's or OPS's coding or traces; the values are guesses.
+    clears both when reverse ends; 0x482 and 0x483 carry the distances while reversing (rear `3 7 9 2`
+    and front zeros until `ioc-vehicle.py opsrear=L,ML,MR,R opsfront=L,ML,MR,R` sets them; zeros when not
+    reversing). Reverse then shows the camera full screen ("Look! Safe to move?", the OPS/RVC softkey top
+    right) and leaving it returns to the previous screen. No car log has the rear camera's or OPS's coding or
+    traces; the values are guesses.
+  - OPS overlay on the camera: Java's `ParkingProcessor` sets the parking type from ParkingSystemCapabilities
+    (front or rear and optical and rear view: APS_OPS_RVC; rear view alone: RVC) and on reverse (popup 2)
+    shows popup 60014/60016 (camera only) for RVC and 60013 (camera with the OPS car, `TmpOpsRvcLayerScreen`)
+    for the OPS types. On 60013 the car outline and the sector widgets show when `carOPSTempShowOPSChoice`
+    (60385) is 1, which any valid DistanceValuesFront/Rear update sets. A sector draws the choice value: rear
+    outer 1-4 and inner 1-11, front outer 1-6 and inner 1-8 (1 nearest, the red bar moving out with higher
+    values), anything outside 0 (no bar). TrailerHitched true zeroes the rear sectors and shows the trailer
+    picture instead. With 0x480's trailer field 1 and 0x481 OptischeAnzeige alone the HMI took RVC and blanked
+    the rear: camera picture with no overlay. The slog lines come from `lsd.sh` with
+    `-DSLOG=...,App.CarMenus.DSI.Parking=6,App.CarMenus.DSI.ParkingValues=6,App.CarMenus.Main=6` (copied
+    from the SD card over `/mnt/efs-system/lsd/lsd.sh` in a `snapshot=on` boot, then `system_reset`).
   - Car coding and the CAR menu: `CarMenus.readCarViewOptions` reads persistence key 0x110012
     CAR_MENU_OPERATION_ALL, which `CIOCPresCtrlPersistence` maps to 0xFB 0xD08 RpC id 0x40: 27 entries, each a
     bit set (1 shown, 2 usable without terminal 15, 4 usable while driving, 8 locked while the engine runs) in the
@@ -621,6 +666,18 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     clock, air suspension, HUD, central unit master, hybrid, board book, MKE. All zero (a fresh unit) is an empty
     menu. The model shows (7) interior light, parking, exterior light, windows, air conditioning, instrument
     cluster, RDK, wipers, SIA and central locking; the menu lists the ones whose gateway functions answer.
+  - Vehicle coding: RpC ids 0x15-0x18 are persistence keys 0x100002 steering wheel, 0x100008 body (vehicle
+    derivat), 0x100004 configuration line and 0x100006 vehicle model line (the write switch at 0x8910d9c sends
+    them as 0x115-0x118; strings `*_SLIDER, value %d`). `CarCodingEEPROM.getEOLFlagVehicleType` turns the model
+    line into SysConst 30: 0 D3, 1 D4, 2 C6, 3 C7, 4 Q7, 5 Q5, 6 B8, 7 AB2, 8 AU250, 9 TT. SysConst 30 = 3 or 4
+    (B8, Q5) makes `LayoutEvolution.computeVehicleDependentParameters` light the soft key lamps in the screen
+    corners (corner keys, `bitmapOffsetSoftkey` 5); every other value lights the curved segments on the left and
+    right edges (keys around the knob). It also switches `HMITerminalImplEvolution.getBinSizes`, the TA icon,
+    `PowerManagerImpl`/`KbdHandlerDSI`/`FrameworkActionProxyImpl` display-button handling (`isB8orQ5`),
+    `ToneTools.isVehicleQ5orB8`, the CAR screens' Q7 entries and SysConst 61 (display button). Unanswered, the
+    value reads 0 (D3). The model answers 0x18 with 6 (B8, a corner-key car; its cluster answers `B8H`);
+    `-global mmi3g-fpga.car=b8|q5|d3|d4|c6|c7|q7|ab2|au250|tt` picks another. Nothing is persisted on the SH4
+    side to set: SysConstManager reads the coding from the IOC at every start.
   - Gateway car functions (`mmi3g_car.c`, nodes 0xD8, 0xD9, 0xDA on `gateway`): the SPHCar* DSI services start at
     about 46 s (the car: 18 s) and then Get and subscribe the functions their CDEF handlers parse. Kombi 0xD9:
     0x450-0x454 RDK (0x452/0x453 pressures, 0x454 temperatures per wheel), 0x491 wipers, 0x500-0x502 central
@@ -765,8 +822,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     is echoed. Other values are 1 byte except 0x21 and 0x3b (2) and 0x30 (4); 0x3b needs byte 0 = 0 and byte 1
     <= 3, 0x39 <= 5, 0x40 is a list of `[val][crc16]` (len % 3 == 0, the CRC over the one byte; a bad entry takes its
     default). The model keeps written values in RAM and answers unwritten ones with zeros, as a fresh unit,
-    except 0x2f, which is 1, 0x40, which
-    comes from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
+    except 0x2f, which is 1, 0x18 (vehicle model line) and 0x40, which
+    come from `mmi3g_car_coding` (`mmi3g_car.c`), and dataset 3, persistence key 0x140023
     (TEL settings; dataset n is key 0x140020 + n), whose byte 2 holds the phone coding (bit 0 HFP, 1 Bluetooth,
     2 NAD; SysConst 55, 43, 56): zero there is "Telephone is not installed.", and `mmi3g_car_dataset` codes HFP
     and Bluetooth; persistence then connects ("Upgrading to 1") and SPHPowerManagement starts
@@ -800,7 +857,7 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     list of 1, 2, 3, 16 (and 15 every sixth) while ch 5 is open: a parked car, ignition on, the direction in tag 3's
     first byte only and the gyro at 50 C as on the car (`01 00 00 00`, 45-54 C), which
     `emu/ioc-vehicle.py` changes through chardev channel 0xF5 (`speed=30 reverse=1 yaw=5 temp=30 voltage=12.4
-    ignition=0`; ignition sets OnOff byte 2). ndr shows them in `/dev/ndr/debug/name/sensor/...`
+    ignition=0`; ignition sets OnOff byte 2; `opsrear=` and `opsfront=` set the parking distances). ndr shows them in `/dev/ndr/debug/name/sensor/...`
     (`WheelCounter/AllWheels`, `ReverseGear`). `rpm=`, `light=` and `fuel=` (and `speed=`, `reverse=`) also set
     the gateway's 0xDA driving data.
   - Android Auto's car inputs with the card (`aad` from `/mnt/efs-system/bin`): `aad` gets `EAGAIN` on
@@ -1303,10 +1360,8 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
-- Rear view camera: the OPS distances (0x483) reach the DSI, but the camera screen shows no OPS overlay; Java's
-  parking type comes from `ParkingSystemCapabilities` (opticalParkingSystem, rearviewCamera), whose rear
-  camera capability the model does not set, and the camera's 0x41D fields 2-8 and stream are zeros. The
-  guidelines are expected in the camera's own video. Android Auto and DVD
+- Rear view camera: the camera's 0x41D fields 2-8 and stream are zeros. The guidelines are expected in the
+  camera's own video. Android Auto and DVD
   video need the DM642 to decode into VCAP input 1; the model runs no DSP code, so only the camera input has
   pictures. Celsius depth, stencil, lighting, fog and texgen have no user yet.
 - MOST audio: the radio, the SDS dialogue (beep and prompt on tones1, sink 4) and the Setup volume previews
@@ -1317,10 +1372,12 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   source to 30 in 130 ms instead (Testing the card locally); phone audio needs a call (BTDL); a system announcement
   (eSRC_SYSANN_*) has no trigger found yet. The volume curve (1 dB per step) is a guess, and MixerLevel's level
   byte is not applied.
-- Media: MP3 tracks from the CD, the SD card and the USB stick play to the end into `amp-sink6-NNN.wav`, the HMI
-  time runs, next and previous, pause and resume (the volume knob's push) and source changes work. Not checked:
-  seek (fast forward and rewind), shuffle and repeat, WMA and AAC files (the model only decodes MP3 and PCM),
-  and whether the real DSP answers 0x840b or 0x8817 at all.
+- Media: MP3, M4A (AAC-LC) and WMA tracks from the CD, the SD card and the USB stick play to the end into
+  `amp-sink6-NNN.wav`, the HMI time runs, next and previous, pause and resume (the volume knob's push), fast
+  forward and rewind, repeat and shuffle, and source changes work. `.aac` (ADTS) files are not playable in the
+  firmware itself (no demuxer in io-media). Open: whether the real DSP answers 0x840b or 0x8817 (io-media sends
+  both without the reply flag and never waits, so a reply would go unread; nothing on the host side tells), the
+  one end of stream during a rewind above, and what the real DSP plays during a 16x scan.
 - DV-04 eject: how long the real drive takes to eject, retract and load is open (the model's 2 s, 10 s and 3 s
   are guesses).
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
