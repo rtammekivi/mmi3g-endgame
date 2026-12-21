@@ -598,6 +598,8 @@ static int handle_control(struct aa_session *s, int id, const uint8_t *p, size_t
 		return handshake_step(s);
 	case MSG_SERVICE_DISCOVERY_REQUEST:
 		aalog(s, "service discovery request");
+		if (s->io.event)
+			s->io.event(s->io.ctx, "discovery", 0);
 		return send_service_discovery(s);
 	case MSG_PING_REQUEST:
 		pb_find_uint(p, n, 1, &v);
