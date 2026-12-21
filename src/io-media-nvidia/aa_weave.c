@@ -186,7 +186,7 @@ int nv_parse_id(void *self, unsigned *a, unsigned *b, unsigned *c) __asm__("FUN_
 static struct {
     unsigned at[64];
     unsigned pushed, prev, lone;
-    int armed, ok, off;
+    int armed, ok, off, told;
     unsigned last, last_ms, seen, fresh, same, n, sum, min, max, moved;
 } ls;
 
@@ -203,6 +203,7 @@ void aa_lat_reset(void)
     ls.pushed = 0;
     ls.ok = 0;
     ls.armed = 0;
+    ls.told = 0;
 }
 
 void aa_lat_push(unsigned k, unsigned len)
@@ -243,6 +244,12 @@ void aa_lat_cap(void *worker)
     ls.seen = 1;
     ls.last = id;
     ls.fresh++;
+    if (!ls.told) {
+        int fd = open("/fs/tmpfs/aa_picture", 0x301, 0666);
+        ls.told = 1;
+        if (fd >= 0)
+            close(fd);
+    }
     now = mono_ms();
     ls.last_ms = now;
     if (ls.armed && now - ls.at[ls.lone & 63] >= 40) {

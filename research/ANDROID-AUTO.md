@@ -70,12 +70,17 @@ the HMI returns to it when they close. Popins (the climate panel's temperature, 
 `ScreenWidgetPopin`) are not screens: they add a composite to the HMI graphics (displayable 16) and leave the current
 screen as it is, so in context 6 they were not visible. While a popin is shown, screen 37 uses context 5
 (`CONTEXT_HMI_DVD_VIDEO`, 16 over 25, as the stock video settings screen), where the HMI layer is transparent except
-for the popin; `FwHMI` switches when a popin is shown and when its hide animation ends. The screen belongs to a state of the HMI state machine ("In the HMI state machine" below): nothing shows or hides
+for the popin; `FwHMI` switches when a popin is shown and when its hide animation ends. Until the session's first
+picture is on the screen, screen 37 also uses context 5 and `AndroidAutoWait` covers the HMI layer: black, a dim ring
+with a red arc turning every 80 ms around a phone outline, "Connecting to phone..." in red and "Unlock the phone if
+it asks" in grey, in the HMI's own font. io-media creates `/fs/tmpfs/aa_picture` when it hands the first stamped
+picture of a graph to the capture layer (`aa_lat_cap`), `aad` turns that into `VIDEO 1` (sent again when the HMI
+reconnects) and the HMI drops the placeholder and switches to context 6; `SESSION 0` brings it back. The screen belongs to a state of the HMI state machine ("In the HMI state machine" below): nothing shows or hides
 it except the state machine. Screen 37 connecting without a session makes the HMI leave the state at once (`Android
 Auto's screen without a session, leaving it (SM event 1082)`).
 
-Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
-`SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
+Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session,
+`VIDEO 1` once the first picture is on the screen, and `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come; the screen's own keys carry one more number, `K P <code> 0 0 <stamp>`, `K T <code> <direction> <clicks> <stamp>`, `K M <code> <direction> 0 <stamp>`: the time the HMI queued the event, `System.currentTimeMillis()` modulo 10^8, which `aad` compares with its own clock for the `ms in the HMI` figure of its key log line), the car data lines in
 "Car data", the audio management lines in "Audio", and `SRC 1|0` when the phone starts or gives up its media playback, which the HMI answers each time: `SRC OK` (it selects the source, MME's play follows), `SRC SELECTED` (it is the source already), `SRC LOADING` (wish kept, source not there yet, `SRC OK` follows when it is) or `SRC FAIL` (Android Auto switched off or the source not activated: the phone loses the media focus at once) ("Native source"). `PLAYS` and its answer `SRC AUDIO` belong to the handover from the radio. During a
 session the HMI logs every key code it sees (`key <code> P|R [shown]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every

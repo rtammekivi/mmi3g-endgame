@@ -671,6 +671,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             this.session = true;
             this.browse = true;
             this.listWanted = false;
+        } else if (string.equals("VIDEO 1")) {
+            AndroidAutoScreen.pictured(true);
         } else if (string.equals("SESSION 0")) {
             this.sessionEnd();
         } else if (string.equals("SRC 1")) {
@@ -929,6 +931,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private void sessionEnd() {
         boolean bl = this.session;
         this.session = false;
+        AndroidAutoScreen.pictured(false);
         this.browse = true;
         this.listWanted = false;
         this.pending = null;

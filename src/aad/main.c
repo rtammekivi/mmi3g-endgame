@@ -39,6 +39,7 @@ extern const char aa_hu_key[];
 #define RECONNECT_MS 5000
 #define IDR_RETRY_MS 2000
 #define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
+#define IOM_PICTURE "/fs/tmpfs/aa_picture"
 #define PAUSE_FILE "/fs/tmpfs/aa_pause"
 #define CROP_FILE "/fs/tmpfs/aa_vcrop"
 #define PAD_FILE "/fs/tmpfs/aa_vpad"
@@ -149,6 +150,7 @@ static struct {
 	int graph_busy;
 	int video_started;
 	int announced;
+	int pictured;
 	volatile int closing;
 	int graph_fd;
 	uint64_t restart_us;
@@ -1543,6 +1545,8 @@ static void *hmi_thread(void *arg)
 		pthread_mutex_lock(&g.aa_lock);
 		if (g.announced)
 			hmi_send("SESSION 1\n");
+		if (g.announced && g.pictured)
+			hmi_send("VIDEO 1\n");
 		if (g.announced && g.src_ask_us && !g.src_answered) {
 			logmsg("source: the phone asked before the HMI was connected, asking now");
 			hmi_send("SRC 1\n");
@@ -1682,7 +1686,9 @@ static void run_session(void)
 		cfg.features &= ~AA_FEAT_MEDIA_AUDIO;
 	feedrm_reset();
 	unlink(IOM_WANT_IDR);
+	unlink(IOM_PICTURE);
 	g.video_started = 0;
+	g.pictured = 0;
 	g.focus = 1;
 	pthread_mutex_lock(&g.aa_lock);
 	cfg.sensors = car_sensors();
@@ -1750,6 +1756,11 @@ static void run_session(void)
 			g.iom_idrs++;
 			logmsg("io-media is behind, asking for an IDR (%u)", g.iom_idrs);
 			request_idr();
+		}
+		if (g.announced && !g.pictured && !access(IOM_PICTURE, F_OK)) {
+			g.pictured = 1;
+			logmsg("video: the first picture is on the screen");
+			hmi_send("VIDEO 1\n");
 		}
 		release_acks();
 		meter();

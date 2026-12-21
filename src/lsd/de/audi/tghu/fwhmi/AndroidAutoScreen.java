@@ -11,21 +11,41 @@ import de.audi.tghu.hmi.view.ScreenWidget;
 
 public class AndroidAutoScreen extends ScreenWidget {
     public static final int ID = 37;
+    private static volatile boolean pictured;
+    private static AndroidAutoScreen shown;
+    private final AndroidAutoWait waiting = new AndroidAutoWait();
 
     public AndroidAutoScreen(AbstractScreenFactory abstractScreenFactory) {
         super(ID);
         this.setScreenFactory(abstractScreenFactory);
         this.setDisplayController(new Video());
+        this.add(this.waiting);
     }
 
     public void connected(boolean bl) {
+        this.waiting.show(!pictured);
         super.connected(bl);
+        shown = this;
         AndroidAutoLink.screenShown(true);
     }
 
     public void disconnecting() {
+        if (shown == this) {
+            shown = null;
+        }
+        this.waiting.spin(false);
         AndroidAutoLink.screenShown(false);
         super.disconnecting();
+    }
+
+    static void pictured(boolean bl) {
+        pictured = bl;
+        AndroidAutoScreen screen = shown;
+        if (screen != null) {
+            screen.waiting.show(!bl);
+            screen.getDisplayController().switchToModelContext();
+            screen.triggerRepaint();
+        }
     }
 
     public void keyTurned(WheelButtonEvent wheelButtonEvent) {
@@ -74,7 +94,7 @@ public class AndroidAutoScreen extends ScreenWidget {
     static class Video extends DisplayControllerWidget {
         public int getModelContextID() {
             FwHMI fwHMI = FwHMI.getHMIServiceImpl();
-            return fwHMI != null && !fwHMI.popins.isEmpty() ? HMIService.CONTEXT_HMI_DVD_VIDEO : HMIService.CONTEXT_DVD_VIDEO;
+            return !pictured || fwHMI != null && !fwHMI.popins.isEmpty() ? HMIService.CONTEXT_HMI_DVD_VIDEO : HMIService.CONTEXT_DVD_VIDEO;
         }
     }
 }
