@@ -6,20 +6,15 @@ The Audi MMI 3G High (A4 B8, A5 B8, Q5 8R) was left behind while the 3G+ got the
 > Tested on one car so far: an Audi A5 B8 Coupé with the MMI 3G High (head unit 8R0 906 961) on
 > HNav_EU_K0257_6_D1. Don't install it on anything else for now.
 
-| Car | 3G Basic | 3G High | 3G+ (HN+) | 3G+ (HN+R) |
-| --- | :---: | :---: | :---: | :---: |
-| **Latest firmware** | BNav_EU_K0260_1_D1 | HNav_EU_K0257_6_D1 | HN+_EU_AU3G_K0942_3 | HN+R_EU_AU_K0942_4 |
-| A1 8X | — | — | — | ❌ |
-| A4 B8 | ❌ | ⏳ | ❌ | — |
-| A5 B8 | ❌ | ✅ | ❌ | — |
-| A6 C6 | — | ⏳ | — | — |
-| A6 C7 | — | — | — | ❌ |
-| A7 C7 | — | — | — | ❌ |
-| A8 D3 | — | ⏳ | — | — |
-| A8 D4 | — | — | — | ❌ |
-| Q3 8U | — | — | — | ❌ |
-| Q5 8R | ❌ | ⏳ | ❌ | — |
-| Q7 4L | — | ⏳ | ❌ | — |
+| Car | 3G Basic | 3G High | 3G+ |
+| --- | :---: | :---: | :---: |
+| **Latest firmware** | BNav_EU_K0260_1_D1 | HNav_EU_K0257_6_D1 | HN+_EU_AU3G_K0942_3 |
+| A4 B8 | ❌ | ⏳ | ❌ |
+| A5 B8 | ❌ | ✅ | ❌ |
+| A6 C6 | — | ⏳ | — |
+| A8 D3 | — | ⏳ | — |
+| Q5 8R | ❌ | ⏳ | ❌ |
+| Q7 4L | — | ⏳ | ❌ |
 
 ✅ tested, ⏳ untested, ❌ not supported, — no such firmware for that car.
 
