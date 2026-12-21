@@ -1038,7 +1038,9 @@ static void event_cb(void *ctx, const char *what, int value)
 {
 	(void)ctx;
 	logmsg("event %s %d", what, value);
-	if (!strcmp(what, "audio_focus")) {
+	if (!strcmp(what, "discovery"))
+		usb_kept();
+	else if (!strcmp(what, "audio_focus")) {
 		if (g.native && value == 4)
 			source_want(0);
 	}

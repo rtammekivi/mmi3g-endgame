@@ -309,8 +309,9 @@ The design that follows from it:
 - Not asked: Apple (`05ac`, iofs-usb-ipod's), ASIX (`0b95`), mass storage (device or any interface of class 8,
   devb-umass's), and anything while `/HBpersistence/aa_off` exists (`PSSBSSProcess.sh` does not start `aad` then).
   One that does not speak AOA, or is skipped, is not asked again until it is replugged.
-- Loop protection: after a switch, no other device is switched for 60 s unless an accessory stayed 30 s (`aoa:
-  accessory devno <n> stayed <ms> ms` on removal). A device met in that time is asked when the 60 s are over
+- Loop protection: after a switch, no other device is switched for 60 s unless the accessory asked for service
+  discovery (`aoa: the accessory runs Android Auto, no hold-off`) or stayed 30 s (`aoa: accessory devno <n> stayed
+  <ms> ms` on removal). A device met in that time is asked when the 60 s are over
   (`aoa: hold-off over, asking devno <n> again`); a phone with adb keeps its adb session meanwhile.
 - Adapter seen on the laptop ("Google AutoSky", 2026-12-21): `05ac:12a8` "iPhone" for about 70 s, then `18d1:4ee1`
   with one interface `ff/ff/0`, dropping and coming back every 11 s while nothing switches it. `aa-host` (libusb)

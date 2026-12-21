@@ -281,6 +281,7 @@ int mmi3g_sbc_decode(MMI3GSbc *s, const uint8_t *p, unsigned len,
     }
     if (crc8(crcbuf, crcbits) != p[3]) {
         s->crc_errors++;
+        return -1;
     }
     bit_alloc(alloc, fs, nsb, nch, mode, bitpool, sf, bits);
     for (int blk = 0; blk < blocks; blk++) {

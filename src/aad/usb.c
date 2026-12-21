@@ -791,6 +791,15 @@ void usb_close(void)
 	pthread_mutex_unlock(&dev_lock);
 }
 
+void usb_kept(void)
+{
+	pthread_mutex_lock(&dev_lock);
+	if (!aoa_kept)
+		logmsg("aoa: the accessory runs Android Auto, no hold-off");
+	aoa_kept = 1;
+	pthread_mutex_unlock(&dev_lock);
+}
+
 void usb_stop(void)
 {
 	usbd_disconnect(u.conn);

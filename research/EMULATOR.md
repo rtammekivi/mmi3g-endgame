@@ -53,7 +53,10 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   Media > Source > Bluetooth device plays it: title, artist and album on the screen, the track's tone (440, 660,
   880, 1320 Hz, `--music WAV` instead) in `amp-sink6-NNN.wav`, the same with SBC and AAC. Next and previous, the volume knob's push (mute)
   and a source change reach btphone as AVRCP FORWARD, BACKWARD, PAUSE and PLAY; `next`, `prev`, `pause` and
-  `stop` on btphone are the phone's own keys. btphone paces the stream by the guest clock from `--pcm`.
+  `stop` on btphone are the phone's own keys; `--track-ms N` shortens the tracks (180 s), the phone goes on to
+  the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
+  the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
+  btphone paces the stream by the guest clock from `--pcm`.
 - Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
   amplifier sink N adds to it (1 radio, 2 phone, ringtone and other announcements, 4 SDS), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
   `MicINRefBTNad` the 8-voice capture), and btphone writes `phone-uplink-NNN.wav`, what the far end hears.
@@ -387,7 +390,11 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
     reference count asserts, SIGSEGV in the lock constructor 0x8165640); a clip played to its end stops
     cleanly and the next graph plays. Emptying the ring on codec 5, 3 and unload did not change it; open.
   - SBC (0x1500/0x1600, A2DP) is decoded in the model by `mmi3g_sbc.c` (the A2DP spec's decoder; the prototype
-    filter tables from NetBSD's bta2dpd, BSD) the same way and goes to the same sink.
+    filter tables from NetBSD's bta2dpd, BSD) the same way and goes to the same sink. io-media writes SBC in data
+    records of 8192 bytes, each followed by a 16-byte tag 6 record, so frames straddle records and a frame's 4-byte
+    header can end a chunk: the model waits for the rest. A frame counts only when its CRC is right and its second
+    byte (rate, blocks, mode, subbands) matches the stream's; io-media's skip drops read buffers whole, so after a
+    skip the data can start inside a frame. `-d unimp` logs `sbc out of sync` and `sbc in sync, N bytes skipped`.
   - AAC (0x1300, A2DP) gets one raw AAC-LC access unit per data record (io-media's `nv_bt_src_latm.c` strips the
     LATM framing) and is decoded per record by `mmi3g_aac.c` (long and short windows, M/S, intensity, PNS, TNS,
     pulse; Huffman and scalefactor-band tables from FFmpeg's `aactab.c`, LGPL-2.1+), within 1 LSB of FFmpeg.
@@ -1187,7 +1194,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   and 48 kHz, VBR) whose stream is ffmpeg's LATM, one AudioMuxElement per RTP packet, split at the MTU with the
   marker on the last part; the phone prefers AAC when the car offers both; AVRCP on PSM 23 with pass-through keys, metadata
   (title, artist, album, track number, count, length, genre), play status and notifications (status, track,
-  position), and absolute volume as controller. The phone opens A2DP itself 4 s after `a2dp` unless the car
+  position; track changed carries identifier 0, a selected track without browsing, as phones send it; the stack
+  passes `identifier + 1` up as the track number), and absolute volume as controller. The phone opens A2DP itself 4 s after `a2dp` unless the car
   does, and aborts its own configuration when the car's DISCOVER crosses it. PSS sets up the stream (Accept,
   MediaPlayer_Open, StartAccept), then AVRCP (Connect as controller, MediaPlayer_Update with the rc handle).
 - Phone flow: with the coding above the Telephone screen shows "Please connect mobile phone." and the Bluetooth
@@ -1439,10 +1447,17 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
   are guesses).
 - Then the NV18 3D paths other screens may need (depth/stencil for the map, culling,
   lighting, fog, texgen, PVIDEO for video).
-- A2DP with AAC: track changes play clean (440 -> 660 -> 440 Hz across FORWARD and BACKWARD); the stop tails
-  and pause/resume are untested with AAC.
-- A2DP with SBC: the first metadata load after Bluetooth is selected has no artist (io-media `meta load n=3
-  artist=`, the HMI shows "-") although btphone sent it; later loads have it. After the phone pauses, the car
-  sends PLAY about 10 s later. The amplifier WAV has a short click now and then.
+- A2DP, SBC and AAC: next, previous, the volume knob's push (pause, SUSPEND, resume) and the phone's own pause,
+  play and stop play clean in `amp-sink6-NNN.wav` (no sample above the tone; io-media's skip discard leaves a
+  0.1-0.6 s gap, cut hard at its start), and title, artist and album show from the first load on (the missing
+  artist an earlier run saw did not come back in four runs). Left: about 0.4 s into each AAC stream two access
+  units never reach the DSP ring (a 157 degree jump of the 440 Hz tone, peak 1.3 times the tone; the model
+  decodes every AU it gets without error), so the loss is in the stack or io-media. btphone encodes each track
+  on its own, so a track's natural end splices two AAC streams (peak 1.2 times the tone); a phone encodes
+  across it. About 1 guest second after the phone pauses or stops (also with the silence btphone sends until
+  its SUSPEND, as phones do) the car sends PLAY; not traced further. A phone without AAC on `pss_aac.cfg` stalls
+  the setup: the phone's SET_CONFIGURATION gets no answer, the car's own connect sends DISCOVER and
+  GET_CAPABILITIES and then nothing (with or without btphone's ABORT; the collision case A2DP.md lists as open on
+  the car), so SBC tests use a flash with `/HBpersistence/a2dp_sbc` and btphone with ffmpeg.
 - With A2DP streaming the guest runs at about 0.1 of real time; most of QEMU's time goes to
   `tb_invalidate_phys_page_range` (writes to pages holding translated code).

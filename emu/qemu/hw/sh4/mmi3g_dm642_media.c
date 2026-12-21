@@ -119,6 +119,8 @@ typedef struct {
     MMI3GSbc *sbc;
     uint8_t sbc_buf[SBC_BUF];
     unsigned sbc_n;
+    uint8_t sbc_mode;
+    unsigned sbc_skipped;
     uint64_t sbc_frames;
     MMI3GAac *aac;
     uint8_t aac_buf[AAC_BUF];
@@ -220,20 +222,30 @@ static void sbc_feed(Slot *c, const uint8_t *p, uint32_t n)
         while (i < c->sbc_n) {
             int rate, frames, len;
 
-            if (c->sbc_buf[i] != 0x9c) {
-                i++;
-                continue;
-            }
-            len = mmi3g_sbc_frame_len(c->sbc_buf + i, c->sbc_n - i);
-            if (len < 0) {
-                i++;
-                continue;
-            }
-            if ((unsigned)len > c->sbc_n - i) {
+            if (c->sbc_buf[i] == 0x9c && c->sbc_n - i < 4) {
                 break;
             }
-            mmi3g_sbc_decode(c->sbc, c->sbc_buf + i, len, pcm, &rate,
-                             &frames);
+            len = c->sbc_buf[i] != 0x9c ||
+                  (c->sbc_mode && c->sbc_buf[i + 1] != c->sbc_mode) ? -1 :
+                  mmi3g_sbc_frame_len(c->sbc_buf + i, c->sbc_n - i);
+            if (len > 0 && (unsigned)len > c->sbc_n - i) {
+                break;
+            }
+            if (len < 0 || mmi3g_sbc_decode(c->sbc, c->sbc_buf + i, len, pcm,
+                                            &rate, &frames) < 0) {
+                if (!c->sbc_skipped++ && c->sbc_frames) {
+                    qemu_log_mask(LOG_UNIMP, "dm642: sbc out of sync after"
+                                  " %" PRIu64 " frames\n", c->sbc_frames);
+                }
+                i++;
+                continue;
+            }
+            c->sbc_mode = c->sbc_buf[i + 1];
+            if (c->sbc_skipped) {
+                qemu_log_mask(LOG_UNIMP, "dm642: sbc in sync, %u bytes"
+                              " skipped\n", c->sbc_skipped);
+                c->sbc_skipped = 0;
+            }
             if (pcm_sink) {
                 pcm_sink(pcm_sink_opaque, pcm, frames, rate);
             }
@@ -445,6 +457,7 @@ static void stream_reset(Slot *c)
     }
     c->pcm_rem = 0;
     c->sbc_n = 0;
+    c->sbc_skipped = 0;
     if (c->sbc) {
         mmi3g_sbc_reset(c->sbc);
     }
