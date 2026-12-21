@@ -7,10 +7,12 @@
 #include "system/dma.h"
 #include "hw/sh4/mmi3g_dm642.h"
 
-#define NR_SLOTS 17
+#define NR_SLOTS 18
+#define FIRST_CTX 2
 #define HEAP_BASE 0x80010000u
 #define SLOT_BLOCK 0x1000u
 #define CFG_SIZE 0x100u
+#define PCM_CFG_SIZE 0x2cu
 #define CLOCK_SIZE 0x40u
 #define RING_SIZE 0x10000u
 #define TICK_NS (10 * SCALE_MS)
@@ -404,7 +406,7 @@ static void media_kick(DM642Media *m)
 
 static int slot_alloc(DM642Media *m, uint16_t type)
 {
-    for (int i = 1; i < NR_SLOTS; i++) {
+    for (int i = FIRST_CTX; i < NR_SLOTS; i++) {
         Slot *c = &m->slot[i];
 
         if (!c->used) {
@@ -436,6 +438,17 @@ static Slot *slot_get(DM642Media *m, uint32_t ctx, uint16_t type)
         return NULL;
     }
     return &m->slot[ctx];
+}
+
+static uint32_t cfg_size(Slot *c)
+{
+    switch (c->type) {
+    case GROUP_CLOCK:
+        return CLOCK_SIZE;
+    case GROUP_PCM:
+        return PCM_CFG_SIZE;
+    }
+    return CFG_SIZE;
 }
 
 static bool is_media_group(uint16_t group)
@@ -600,7 +613,7 @@ DM642Disposition dm642_media_command(DM642Media *m, uint8_t *msg)
         c = &m->slot[n];
         stl_le_p(msg + DM642_MSG_CTX, n);
         stl_le_p(msg + DM642_MSG_A, c->block);
-        stl_le_p(msg + DM642_MSG_B, c->clock ? CLOCK_SIZE : CFG_SIZE);
+        stl_le_p(msg + DM642_MSG_B, cfg_size(c));
         qemu_log_mask(LOG_UNIMP, "dm642: load %04x -> ctx %d block %08x\n",
                       group, n, c->block);
         return DM642_REPLY;
