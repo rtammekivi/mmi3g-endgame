@@ -222,6 +222,24 @@ static uint64_t swizzle(unsigned x, unsigned y, unsigned lw, unsigned lh)
     return o;
 }
 
+static const uint32_t *swizzle_tab(unsigned lw, unsigned lh)
+{
+    static uint32_t *tab[12][12];
+    uint32_t *t = tab[lw][lh];
+
+    if (!t) {
+        t = g_new(uint32_t, (1u << lw) + (1u << lh));
+        for (unsigned x = 0; x < 1u << lw; x++) {
+            t[x] = swizzle(x, 0, lw, lh);
+        }
+        for (unsigned y = 0; y < 1u << lh; y++) {
+            t[(1u << lw) + y] = swizzle(0, y, lw, lh);
+        }
+        tab[lw][lh] = t;
+    }
+    return t;
+}
+
 uint8_t *gr_px(Surface *sf, int x, int y, bool write)
 {
     uint64_t off;
@@ -233,7 +251,9 @@ uint8_t *gr_px(Surface *sf, int x, int y, bool write)
         if (x >= 1 << sf->log2w || y >= 1 << sf->log2h) {
             return NULL;
         }
-        off = swizzle(x, y, sf->log2w, sf->log2h) * sf->bpp;
+        const uint32_t *t = swizzle_tab(sf->log2w, sf->log2h);
+
+        off = (uint64_t)(t[x] | t[(1u << sf->log2w) + y]) * sf->bpp;
     } else {
         off = (uint64_t)y * sf->pitch + (uint64_t)x * sf->bpp;
     }

@@ -107,8 +107,7 @@ struct SH7785State {
     MemoryRegion ccn, ccn_a7, mmct, intc1, intc2, cpg;
     uint32_t cpg_regs[0x40];
 
-    uint32_t ccr, qacr[2], ramcr, pascr, irmcr;
-    uint32_t ccn_other[64];
+    uint8_t *ccn_ram;
     uint32_t pmb_addr[16], pmb_data[16];
 
     uint32_t icr0, icr1, intpri, intreq, intmsk0, intmsk1, intmsk2;
@@ -202,6 +201,28 @@ static void intc_set_irl(void *opaque, int n, int code)
 
 static const TCGCPUOps *cpu_tcg_ops;
 
+static void ccn_sync(SH7785State *s)
+{
+    CPUSH4State *env = &s->cpu->env;
+
+    stl_le_p(s->ccn_ram + 0x00, env->pteh);
+    stl_le_p(s->ccn_ram + 0x04, env->ptel);
+    stl_le_p(s->ccn_ram + 0x08, env->ttb);
+    stl_le_p(s->ccn_ram + 0x0c, env->tea);
+    stl_le_p(s->ccn_ram + 0x10, env->mmucr);
+    stl_le_p(s->ccn_ram + 0x20, env->tra);
+    stl_le_p(s->ccn_ram + 0x24, env->expevt);
+    stl_le_p(s->ccn_ram + 0x28, env->intevt);
+}
+
+static void sh7785_do_interrupt(CPUState *cs)
+{
+    CPUSH4State *env = cpu_env(cs);
+
+    cpu_tcg_ops->do_interrupt(cs);
+    ccn_sync(container_of(env->intc_handle, SH7785State, desc));
+}
+
 static bool sh7785_exec_interrupt(CPUState *cs, int interrupt_request)
 {
     CPUSH4State *env = cpu_env(cs);
@@ -219,7 +240,11 @@ static bool sh7785_exec_interrupt(CPUState *cs, int interrupt_request)
         }
         s->src.vect = vect;
     }
-    return cpu_tcg_ops->cpu_exec_interrupt(cs, interrupt_request);
+    if (cpu_tcg_ops->cpu_exec_interrupt(cs, interrupt_request)) {
+        ccn_sync(s);
+        return true;
+    }
+    return false;
 }
 
 static void intc_hook_cpu(SH7785State *s)
@@ -231,6 +256,7 @@ static void intc_hook_cpu(SH7785State *s)
         cpu_tcg_ops = cc->tcg_ops;
         ops = *cc->tcg_ops;
         ops.cpu_exec_interrupt = sh7785_exec_interrupt;
+        ops.do_interrupt = sh7785_do_interrupt;
         cc->tcg_ops = &ops;
     }
     s->src.pending = 1;
@@ -392,111 +418,69 @@ static const MemoryRegionOps intc2_ops = {
     .endianness = DEVICE_LITTLE_ENDIAN,
 };
 
-static uint64_t ccn_read(void *opaque, hwaddr addr, unsigned size)
-{
-    SH7785State *s = opaque;
-    CPUSH4State *env = &s->cpu->env;
-    SuperHCPUClass *scc = SUPERH_CPU_GET_CLASS(s->cpu);
-
-    switch (addr) {
-    case 0x00:
-        return env->pteh;
-    case 0x04:
-        return env->ptel;
-    case 0x08:
-        return env->ttb;
-    case 0x0c:
-        return env->tea;
-    case 0x10:
-        return env->mmucr;
-    case 0x1c:
-        return s->ccr;
-    case 0x20:
-        return env->tra;
-    case 0x24:
-        return env->expevt;
-    case 0x28:
-        return env->intevt;
-    case 0x30:
-        return scc->pvr;
-    case 0x38:
-        return s->qacr[0];
-    case 0x3c:
-        return s->qacr[1];
-    case 0x40:
-        return scc->cvr;
-    case 0x44:
-        return SH7785_PRR;
-    case 0x70:
-        return s->pascr;
-    case 0x74:
-        return s->ramcr;
-    case 0x78:
-        return s->irmcr;
-    }
-    qemu_log_mask(LOG_UNIMP, "sh7785-ccn: read 0xff0000%02" HWADDR_PRIx "\n",
-                  addr);
-    return s->ccn_other[addr / 4];
-}
-
 static void ccn_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
 {
     SH7785State *s = opaque;
     CPUSH4State *env = &s->cpu->env;
+    uint32_t old = ldl_le_p(s->ccn_ram + (addr & ~3));
 
+    if (size == 4) {
+        stl_le_p(s->ccn_ram + addr, val);
+    } else if (size == 2) {
+        stw_le_p(s->ccn_ram + addr, val);
+    } else {
+        s->ccn_ram[addr] = val;
+    }
+    val = ldl_le_p(s->ccn_ram + (addr & ~3));
+    addr &= ~3;
     switch (addr) {
     case 0x00:
         if ((env->pteh & 0xff) != (val & 0xff)) {
             tlb_flush(CPU(s->cpu));
         }
         env->pteh = val;
-        return;
+        break;
     case 0x04:
         env->ptel = val;
-        return;
+        break;
     case 0x08:
         env->ttb = val;
-        return;
+        break;
     case 0x0c:
         env->tea = val;
-        return;
+        break;
     case 0x10:
         if (val & MMUCR_TI) {
             cpu_sh4_invalidate_tlb(env);
         }
         env->mmucr = val & ~MMUCR_TI;
-        return;
-    case 0x1c:
-        s->ccr = val;
-        return;
+        break;
     case 0x20:
         env->tra = val & 0x3fc;
-        return;
+        break;
     case 0x24:
         env->expevt = val & 0xfff;
-        return;
+        break;
     case 0x28:
         env->intevt = val & 0x3fff;
-        return;
+        break;
+    case 0x30:
+    case 0x40:
+    case 0x44:
+        stl_le_p(s->ccn_ram + addr, old);
+        break;
+    case 0x1c:
     case 0x38:
-        s->qacr[0] = val;
-        return;
     case 0x3c:
-        s->qacr[1] = val;
-        return;
     case 0x70:
-        s->pascr = val;
-        return;
     case 0x74:
-        s->ramcr = val;
-        return;
     case 0x78:
-        s->irmcr = val;
-        return;
+        break;
+    default:
+        qemu_log_mask(LOG_UNIMP, "sh7785-ccn: write 0xff000%03" HWADDR_PRIx
+                      " = 0x%" PRIx64 "\n", addr, val);
     }
-    qemu_log_mask(LOG_UNIMP, "sh7785-ccn: write 0xff0000%02" HWADDR_PRIx
-                  " = 0x%" PRIx64 "\n", addr, val);
-    s->ccn_other[addr / 4] = val;
+    ccn_sync(s);
 }
 
 static uint64_t cpg_read(void *opaque, hwaddr addr, unsigned size)
@@ -524,7 +508,6 @@ static const MemoryRegionOps cpg_ops = {
 };
 
 static const MemoryRegionOps ccn_ops = {
-    .read = ccn_read,
     .write = ccn_write,
     .endianness = DEVICE_LITTLE_ENDIAN,
     .valid.min_access_size = 1,
@@ -685,7 +668,13 @@ SH7785State *sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem,
     s->intmsk2 = 0xffffffff;
     s->icr0 = 0x00c00000;
 
-    memory_region_init_io(&s->ccn, NULL, &ccn_ops, s, "sh7785-ccn", 0x100);
+    memory_region_init_rom_device(&s->ccn, NULL, &ccn_ops, s, "sh7785-ccn",
+                                  0x1000, &error_fatal);
+    s->ccn_ram = memory_region_get_ram_ptr(&s->ccn);
+    stl_le_p(s->ccn_ram + 0x30, SUPERH_CPU_GET_CLASS(cpu)->pvr);
+    stl_le_p(s->ccn_ram + 0x40, SUPERH_CPU_GET_CLASS(cpu)->cvr);
+    stl_le_p(s->ccn_ram + 0x44, SH7785_PRR);
+    ccn_sync(s);
     map_p4_a7(sysmem, &s->ccn, NULL, 0xff000000);
 
     s->cpg_regs[0x14 / 4] = FRQMR1_CLK_MODE20;

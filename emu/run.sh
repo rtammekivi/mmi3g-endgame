@@ -19,7 +19,6 @@ if [ ! -f "$hdd" ]; then
   speech=$(nix build --no-link --print-out-paths .#emu-speech 2>/dev/null)/speech.iso || speech=
   nix develop -c python3 emu/mkhdd.py "$qemu" "$ifs" "$flash" "$hdd" ${speech:+"$speech"}
 fi
-icount=${ICOUNT-shift=2,sleep=on}
 phone=()
 if [ -n "${PHONE:-}" ]; then
   port=
@@ -35,4 +34,4 @@ fi
 exec "$qemu" -M mmi3g "${boot[@]}" -drive if=pflash,format=raw,file="$flash" -global mmi3g-pflash.secsi="$secsi" \
   -drive if=ide,bus=0,unit=0,media=cdrom -drive if=ide,bus=1,unit=1,format=raw,file="$hdd" \
   ${SD:+-drive if=sd,index=0,format=raw,file="$SD"} \
-  -display none -serial null -serial mon:stdio ${icount:+-icount "$icount"} "${phone[@]}" "${@:2}"
+  -display none -serial null -serial mon:stdio ${ICOUNT:+-icount "$ICOUNT"} "${phone[@]}" "${@:2}"
