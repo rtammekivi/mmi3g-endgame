@@ -885,6 +885,14 @@ and a4 is 1 from 0x807b0b68):
 170 ms against 176 / 224 / 304, newest push minus the serial at a capture 2-3 against 6-7, `dropped` as before, and the
 last pictures of a burst on screen with the burst instead of with the next one or the flush.
 
+The wrapper serves every H.264 Baseline session, files as well: pictures now leave in decode order, so a Baseline
+file whose order counts differ from its decode order (allowed without B pictures, rare) would play out of order,
+where stock reordered over four pictures. Second desk review of the same day, from the disassembly: the store at
+0x807b0b74 needs nothing in flight (the next instruction is a stack load), codec + 552 has no other user in the
+wrapper, and pool command 3 clears the number it pops, so a reference put out early is not fetched twice. Open: a
+reader of state + 1204 through a computed address, and the ends of the deblocker (0x80935820) and the copy
+(0x8093bfc0), assumed to finish before they return as stock decoding already needs.
+
 The rest of the path, same day:
 
 | Stage | ms | Basis |
