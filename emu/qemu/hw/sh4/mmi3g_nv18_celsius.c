@@ -59,6 +59,16 @@ enum {
     WARN_BLEND,
 };
 
+enum {
+    K_PERSP,
+    K_AFFINE,
+    K_TEX0,
+    K_OVER,
+    K_YUV,
+    K_LUMA,
+    K_CHROMA,
+};
+
 typedef struct {
     float x, y, z, rw;
     float a[NR_ATTR][4];
@@ -97,6 +107,7 @@ typedef struct {
     float bcol[4];
     uint8_t *rec;
     int rx0, ry0, rw;
+    unsigned kern;
 } DrawState;
 
 #define NR_MEMO 32
@@ -147,6 +158,7 @@ static float clampf(float v, float lo, float hi)
 }
 
 static float unorm8[256];
+static bool unorm8_exact;
 
 static void unpack_argb(uint32_t c, float out[4])
 {
@@ -164,15 +176,17 @@ static void unpack_abgr(uint32_t c, float out[4])
     out[3] = unorm8[c >> 24];
 }
 
+static uint32_t unorm_round(float c)
+{
+    float v = clampf(c, 0, 1) * 255.0f;
+
+    return v == v ? (uint32_t)((v + 8388608.0f) - 8388608.0f) : 0;
+}
+
 static uint32_t pack_argb(const float c[4])
 {
-    uint32_t r = 0;
-    static const int sh[4] = { 16, 8, 0, 24 };
-
-    for (int i = 0; i < 4; i++) {
-        r |= (uint32_t)lrintf(clampf(c[i], 0, 1) * 255.0f) << sh[i];
-    }
-    return r;
+    return unorm_round(c[0]) << 16 | unorm_round(c[1]) << 8 |
+           unorm_round(c[2]) | unorm_round(c[3]) << 24;
 }
 
 static void transform(NV18Celsius *s, const float in[4], Vtx *o)
@@ -330,18 +344,50 @@ static int wrap(int i, unsigned n, unsigned mode)
     return MAX(0, MIN(i, (int)n - 1));
 }
 
+static int ifloor(float f)
+{
+    int i = (int)f;
+
+    return f < i && i != INT_MIN ? i - 1 : i;
+}
+
+static const uint8_t *tex_px(TexUnit *t, int x, int y)
+{
+    uint64_t off;
+
+    if (t->sf.swizzled) {
+        return gr_px(&t->sf, x, y, false);
+    }
+    off = (uint64_t)y * t->sf.pitch + (uint64_t)x * t->sf.bpp;
+    return off + t->sf.bpp <= t->sf.len ? t->sf.base + off : NULL;
+}
+
+static uint32_t tex_load(unsigned pf, const uint8_t *p)
+{
+    switch (pf) {
+    case PF_I8:
+        return *p * 0x01010101u;
+    case PF_A8R8G8B8:
+        return ldl_le_p(p);
+    case PF_B8G8:
+        return 0xff000000u | p[0] << 8 | p[1];
+    }
+    return pf_load(pf, p);
+}
+
 static uint32_t texel(TexUnit *t, int x, int y)
 {
-    int wx = wrap(x, t->w, t->wrap_s), wy = wrap(y, t->h, t->wrap_t);
-    uint8_t *p;
+    int wx = (unsigned)x < t->w ? x : wrap(x, t->w, t->wrap_s);
+    int wy = (unsigned)y < t->h ? y : wrap(y, t->h, t->wrap_t);
+    const uint8_t *p;
 
     if (t->pf == PF_UYVY) {
-        p = gr_px(&t->sf, wx & ~1, wy, false);
-        return p && gr_px(&t->sf, wx | 1, wy, false) ?
+        p = tex_px(t, wx & ~1, wy);
+        return p && tex_px(t, wx | 1, wy) ?
                pf_load_yuv422(t->pf, p, wx & 1) : 0;
     }
-    p = gr_px(&t->sf, wx, wy, false);
-    return p ? pf_load(t->pf, p) : 0;
+    p = tex_px(t, wx, wy);
+    return p ? tex_load(t->pf, p) : 0;
 }
 
 static void tex_sample(TexUnit *t, float sc, float tc, float out[4])
@@ -354,7 +400,7 @@ static void tex_sample(TexUnit *t, float sc, float tc, float out[4])
     }
     if (t->linear) {
         float fu = u - 0.5f, fv = v - 0.5f;
-        int iu = (int)floorf(fu), iv = (int)floorf(fv);
+        int iu = ifloor(fu), iv = ifloor(fv);
         float au = fu - iu, av = fv - iv;
         float c00[4], c10[4], c01[4], c11[4];
 
@@ -368,7 +414,7 @@ static void tex_sample(TexUnit *t, float sc, float tc, float out[4])
         }
         return;
     }
-    unpack_argb(texel(t, (int)floorf(u), (int)floorf(v)), out);
+    unpack_argb(texel(t, ifloor(u), ifloor(v)), out);
 }
 
 static float map_in(float x, unsigned mapping)
@@ -602,11 +648,57 @@ static void do_blend(const DrawState *d, float src[4], const float dst[4])
     memcpy(src, o, sizeof(o));
 }
 
+static void store_px(unsigned pf, uint8_t *p, uint32_t c)
+{
+    uint32_t r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+
+    switch (pf) {
+    case PF_A8R8G8B8:
+        stl_le_p(p, c);
+        break;
+    case PF_Y8:
+        *p = (r * 77 + g * 150 + b * 29) >> 8;
+        break;
+    case PF_G8B8:
+        p[0] = b;
+        p[1] = g;
+        break;
+    default:
+        pf_store(pf, p, c);
+        break;
+    }
+}
+
+static void put_col(DrawState *d, uint8_t *p, float col[4], int x, int y)
+{
+    float dst[4];
+    uint32_t old = 0, px;
+
+    if (d->alpha_test &&
+        !compare(d->alpha_func, lrintf(col[3] * 255), d->alpha_ref)) {
+        return;
+    }
+    if (d->load_old) {
+        old = pf_load(d->pf, p);
+    }
+    if (d->blend) {
+        unpack_argb(old, dst);
+        do_blend(d, col, dst);
+    }
+    px = pack_argb(col);
+    if (d->keep) {
+        px = (px & ~d->keep) | (old & d->keep);
+    }
+    store_px(d->pf, p, px);
+    if (d->rec) {
+        d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
+    }
+}
+
 static void shade(DrawState *d, const Vtx *in, int x, int y)
 {
     float reg[NR_VARS][4] = { { 0 } };
-    float col[4], dst[4];
-    uint32_t old = 0, px;
+    float col[4];
     uint8_t *p = gr_px(&d->sf, x, y, true);
 
     if (!p) {
@@ -626,25 +718,7 @@ static void shade(DrawState *d, const Vtx *in, int x, int y)
         tex_sample(&d->tex[i], tc[0] / q, tc[1] / q, reg[V_TEX0 + i]);
     }
     combine(d, reg, col);
-    if (d->alpha_test &&
-        !compare(d->alpha_func, lrintf(col[3] * 255), d->alpha_ref)) {
-        return;
-    }
-    if (d->load_old) {
-        old = pf_load(d->pf, p);
-    }
-    if (d->blend) {
-        unpack_argb(old, dst);
-        do_blend(d, col, dst);
-    }
-    px = pack_argb(col);
-    if (d->keep) {
-        px = (px & ~d->keep) | (old & d->keep);
-    }
-    pf_store(d->pf, p, px);
-    if (d->rec) {
-        d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
-    }
+    put_col(d, p, col, x, y);
 }
 
 static float edge(const Vtx *a, const Vtx *b, float x, float y)
@@ -717,6 +791,267 @@ static void draw_tri(DrawState *d, const Vtx *v0, const Vtx *v1,
             shade(d, &f, x, y);
         }
     }
+}
+
+static void kern_col(DrawState *d, const float tc[2][2], float col[4])
+{
+    const float *c0 = d->cst[0], *c1 = d->cst[1];
+    float t0[4], t1[4], s0, s1, om;
+
+    tex_sample(&d->tex[0], tc[0][0], tc[0][1], t0);
+    switch (d->kern) {
+    case K_TEX0:
+        for (int k = 0; k < 4; k++) {
+            col[k] = clampf(t0[k], 0, 1);
+        }
+        break;
+    case K_OVER:
+        tex_sample(&d->tex[1], tc[1][0], tc[1][1], t1);
+        om = 1 - clampf(clampf(t0[3] * c0[3], -1, 1), 0, 1);
+        for (int k = 0; k < 4; k++) {
+            col[k] = clampf(clampf(t0[k] + t1[k] * om, -1, 1), 0, 1);
+        }
+        break;
+    case K_YUV:
+        tex_sample(&d->tex[1], tc[1][0], tc[1][1], t1);
+        for (int k = 0; k < 3; k++) {
+            col[k] = clampf(clampf(c0[k] * t0[k] + c1[k] * t1[k], -1, 1),
+                            0, 1);
+        }
+        col[3] = 1;
+        break;
+    case K_LUMA:
+        s0 = c0[0] * t0[0] + c0[1] * t0[1] + c0[2] * t0[2];
+        col[0] = col[1] = col[2] = clampf(clampf(s0, -1, 1), 0, 1);
+        col[3] = 0;
+        break;
+    case K_CHROMA:
+        s0 = MAX(clampf(c0[0] * t0[0] + c0[1] * t0[1] + c0[2] * t0[2], -1, 1),
+                 0.0f);
+        s1 = MAX(clampf(c1[0] * t0[0] + c1[1] * t0[1] + c1[2] * t0[2], -1, 1),
+                 0.0f);
+        for (int k = 0; k < 3; k++) {
+            col[k] = clampf(c0[k] * s1 + (1 - c0[k]) * s0 + 0.0f, 0, 1);
+        }
+        col[3] = 0;
+        break;
+    }
+}
+
+static bool tex0_raw(const DrawState *d)
+{
+    return d->kern == K_TEX0 && d->tex[0].on && !d->tex[0].linear &&
+           unorm8_exact && !d->blend && !d->alpha_test && !d->keep;
+}
+
+typedef struct {
+    float ax, dy, area;
+    bool tl;
+} EdgeRow;
+
+static bool edge_pass(const EdgeRow *e, float r, int x)
+{
+    float w = (r - e->dy * ((x + 0.5f) - e->ax)) / e->area;
+
+    return !(w < 0) && !(w == 0 && !e->tl);
+}
+
+static void edge_span(const EdgeRow *e, float r, int *x0, int *x1)
+{
+    bool up = (e->dy < 0) == (e->area > 0);
+    int lo = *x0, hi = *x1;
+
+    if (lo >= hi) {
+        return;
+    }
+    if (e->dy == 0) {
+        if (!edge_pass(e, r, lo)) {
+            *x1 = lo;
+        }
+        return;
+    }
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+
+        if (edge_pass(e, r, mid) == up) {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    if (up) {
+        *x0 = lo;
+    } else {
+        *x1 = lo;
+    }
+}
+
+static void draw_tri_affine(DrawState *d, const Vtx *v0, const Vtx *v1,
+                            const Vtx *v2, const Vtx *pv)
+{
+    const Vtx *e[3][2] = { { v1, v2 }, { v2, v0 }, { v0, v1 } };
+    float area = edge(v0, v1, v2->x, v2->y);
+    bool ccw = area > 0, raw = tex0_raw(d);
+    float ay[3], dx[3];
+    int bx0, by0, bx1, by1;
+    unsigned attrs[4], na = 0, bpp = d->sf.bpp;
+    unsigned ntex = d->kern == K_OVER || d->kern == K_YUV ? 2 : 1;
+    bool tl[3];
+    EdgeRow er[3];
+    Vtx f;
+
+    if (area == 0 || !isfinite(area)) {
+        return;
+    }
+    bx0 = MAX(d->x0, (int)floorf(MIN(v0->x, MIN(v1->x, v2->x))));
+    by0 = MAX(d->y0, (int)floorf(MIN(v0->y, MIN(v1->y, v2->y))));
+    bx1 = MIN(d->x1, (int)ceilf(MAX(v0->x, MAX(v1->x, v2->x))));
+    by1 = MIN(d->y1, (int)ceilf(MAX(v0->y, MAX(v1->y, v2->y))));
+    for (int i = 0; i < 3; i++) {
+        tl[i] = top_left(e[i][0], e[i][1], ccw);
+        ay[i] = e[i][0]->y;
+        dx[i] = e[i][1]->x - e[i][0]->x;
+        er[i] = (EdgeRow) { e[i][0]->x, e[i][1]->y - e[i][0]->y, area, tl[i] };
+    }
+    attrs[na++] = A_COL0;
+    attrs[na++] = A_COL1;
+    for (int i = 0; i < 2; i++) {
+        if (d->tex[i].on) {
+            attrs[na++] = A_TEX0 + i;
+        }
+    }
+    for (int y = by0; y < by1; y++) {
+        float py = y + 0.5f;
+        float r0 = dx[0] * (py - ay[0]), r1 = dx[1] * (py - ay[1]);
+        float r2 = dx[2] * (py - ay[2]);
+        uint64_t row = (uint64_t)y * d->sf.pitch;
+        int lo = INT_MAX, hi = -1, sx0 = bx0, sx1 = bx1;
+
+        edge_span(&er[0], r0, &sx0, &sx1);
+        edge_span(&er[1], r1, &sx0, &sx1);
+        edge_span(&er[2], r2, &sx0, &sx1);
+        for (int x = sx0; x < sx1; x++) {
+            float px = x + 0.5f;
+            float w0 = (r0 - er[0].dy * (px - er[0].ax)) / area;
+            float w1 = (r1 - er[1].dy * (px - er[1].ax)) / area;
+            float w2 = (r2 - er[2].dy * (px - er[2].ax)) / area;
+            float rw, tc[2][2], col[4];
+            uint64_t off;
+            uint8_t *p;
+
+            if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !tl[0]) ||
+                (w1 == 0 && !tl[1]) || (w2 == 0 && !tl[2])) {
+                continue;
+            }
+            rw = w0 + w1 + w2;
+            if (d->kern == K_AFFINE) {
+                for (unsigned i = 0; i < na; i++) {
+                    unsigned a = attrs[i];
+                    bool flat = d->flat && (a == A_COL0 || a == A_COL1);
+
+                    for (int k = 0; k < 4; k++) {
+                        f.a[a][k] = flat ? pv->a[a][k] :
+                                    (w0 * v0->a[a][k] + w1 * v1->a[a][k] +
+                                     w2 * v2->a[a][k]) / rw;
+                    }
+                }
+                shade(d, &f, x, y);
+                continue;
+            }
+            off = row + (uint64_t)x * bpp;
+            if (y < 0 || off + bpp > d->sf.len) {
+                continue;
+            }
+            p = d->sf.base + off;
+            lo = MIN(lo, x);
+            hi = x;
+            for (unsigned i = 0; i < ntex; i++) {
+                for (int k = 0; k < 2; k++) {
+                    unsigned a = A_TEX0 + i;
+
+                    tc[i][k] = (w0 * v0->a[a][k] + w1 * v1->a[a][k] +
+                                w2 * v2->a[a][k]) / rw;
+                }
+            }
+            if (raw) {
+                TexUnit *t = &d->tex[0];
+                float u = t->rect ? tc[0][0] : tc[0][0] * t->w;
+                float v = t->rect ? tc[0][1] : tc[0][1] * t->h;
+
+                store_px(d->pf, p, texel(t, ifloor(u), ifloor(v)));
+                if (d->rec) {
+                    d->rec[(y - d->ry0) * d->rw + x - d->rx0] = 1;
+                }
+                continue;
+            }
+            kern_col(d, tc, col);
+            put_col(d, p, col, x, y);
+        }
+        if (hi >= 0) {
+            gr_px(&d->sf, lo, y, true);
+            gr_px(&d->sf, hi, y, true);
+        }
+    }
+}
+
+static void draw_tri_any(DrawState *d, const Vtx *v0, const Vtx *v1,
+                         const Vtx *v2, const Vtx *pv)
+{
+    if (d->kern == K_PERSP) {
+        draw_tri(d, v0, v1, v2, pv);
+    } else {
+        draw_tri_affine(d, v0, v1, v2, pv);
+    }
+}
+
+static unsigned pick_kernel(NV18Celsius *s, DrawState *d)
+{
+    static const struct {
+        unsigned kern, stages;
+        uint32_t r[10];
+    } tab[] = {
+        { K_TEX0, 1, { 0x18200000, 0, 0x08200000, 0, 0x80, 0, 0x80, 0,
+                       0x08, 0x1800 } },
+        { K_YUV, 1, { 0, 0, 0x01080209, 0, 0, 0, 0xc00, 0, 0x0c, 0x2000 } },
+        { K_LUMA, 1, { 0, 0, 0x01080000, 0, 0, 0, 0x20c0, 0, 0x0c, 0 } },
+        { K_CHROMA, 1, { 0, 0, 0x01080208, 0, 0, 0, 0x30cd, 0, 0x010d0c00,
+                         0 } },
+        { K_OVER, 2, { 0x20201811, 0x181c193d, 0x20201811, 0x080c092d, 0xcd,
+                       0xc00, 0xcd, 0x20000c00, 0x0c, 0x1c00 } },
+    };
+    static const uint16_t regs[10] = {
+        0x260, 0x264, 0x268, 0x26c, 0x278, 0x27c, 0x280, 0x284, 0x288, 0x28c,
+    };
+    bool persp = false, proj = false;
+
+    for (unsigned i = 0; i < s->nv; i++) {
+        const Vtx *v = &s->v[i];
+
+        if (v->rw != 1 || !(fabsf(v->x) < 1e15f) || !(fabsf(v->y) < 1e15f)) {
+            persp = true;
+        }
+        for (int t = 0; t < 2; t++) {
+            proj |= d->tex[t].on && v->a[A_TEX0 + t][3] != 1;
+        }
+    }
+    if (persp) {
+        return K_PERSP;
+    }
+    if (proj) {
+        return K_AFFINE;
+    }
+    for (unsigned i = 0; i < ARRAY_SIZE(tab); i++) {
+        bool match = tab[i].stages == d->stages;
+
+        for (unsigned r = 0; r < 10 && match; r++) {
+            match = (d->stages == 2 || !(r & 1)) ? M(regs[r]) == tab[i].r[r]
+                                                 : true;
+        }
+        if (match) {
+            return tab[i].kern;
+        }
+    }
+    return K_AFFINE;
 }
 
 static bool draw_setup(NV18Gr *g, GrCtx *c, NV18Celsius *s, DrawState *d)
@@ -822,35 +1157,35 @@ static void draw_prims(GrCtx *c, NV18Celsius *s, DrawState *d)
     switch (s->prim) {
     case PRIM_TRIANGLES:
         for (unsigned i = 0; i + 3 <= n; i += 3) {
-            draw_tri(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
+            draw_tri_any(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
         }
         break;
     case PRIM_TRIANGLE_STRIP:
         for (unsigned i = 0; i + 3 <= n; i++) {
             if (i & 1) {
-                draw_tri(d, &v[i + 1], &v[i], &v[i + 2], &v[i + 2]);
+                draw_tri_any(d, &v[i + 1], &v[i], &v[i + 2], &v[i + 2]);
             } else {
-                draw_tri(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
+                draw_tri_any(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 2]);
             }
         }
         break;
     case PRIM_TRIANGLE_FAN:
     case PRIM_POLYGON:
         for (unsigned i = 1; i + 2 <= n; i++) {
-            draw_tri(d, &v[0], &v[i], &v[i + 1],
+            draw_tri_any(d, &v[0], &v[i], &v[i + 1],
                      s->prim == PRIM_POLYGON ? &v[0] : &v[i + 1]);
         }
         break;
     case PRIM_QUADS:
         for (unsigned i = 0; i + 4 <= n; i += 4) {
-            draw_tri(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 3]);
-            draw_tri(d, &v[i], &v[i + 2], &v[i + 3], &v[i + 3]);
+            draw_tri_any(d, &v[i], &v[i + 1], &v[i + 2], &v[i + 3]);
+            draw_tri_any(d, &v[i], &v[i + 2], &v[i + 3], &v[i + 3]);
         }
         break;
     case PRIM_QUAD_STRIP:
         for (unsigned i = 0; i + 4 <= n; i += 2) {
-            draw_tri(d, &v[i], &v[i + 1], &v[i + 3], &v[i + 3]);
-            draw_tri(d, &v[i], &v[i + 3], &v[i + 2], &v[i + 3]);
+            draw_tri_any(d, &v[i], &v[i + 1], &v[i + 3], &v[i + 3]);
+            draw_tri_any(d, &v[i], &v[i + 3], &v[i + 2], &v[i + 3]);
         }
         break;
     default:
@@ -1010,6 +1345,7 @@ static void draw_batch(NV18Gr *g, GrCtx *c, NV18Celsius *s)
     if (!s->nv || !draw_setup(g, c, s, &d)) {
         return;
     }
+    d.kern = pick_kernel(s, &d);
     memo = !d.blend && !d.keep && draw_spans(s, &d, sp, box);
     if (memo) {
         m = memo_find(s, &d, sp);
@@ -1266,8 +1602,10 @@ static NV18Celsius *celsius_new(void)
 {
     NV18Celsius *s = g_new0(NV18Celsius, 1);
 
+    unorm8_exact = true;
     for (int i = 0; i < 256; i++) {
         unorm8[i] = i / 255.0f;
+        unorm8_exact &= unorm_round(unorm8[i]) == i;
     }
     for (int a = 0; a < NR_ATTR; a++) {
         s->cur[a][3] = 1;

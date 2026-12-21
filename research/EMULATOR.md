@@ -492,6 +492,15 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   32 draws and that writes all channels is replayed from that draw's result (the pixels it wrote, recorded as
   it ran): its output depends on nothing else, also with alpha test. io-media rotates five capture buffers, so the video path
   needs 17 entries; with an unchanged picture every draw after the first round is a copy.
+  Draws with w 1 and texture q 1 at all vertices (every draw of a boot with the camera picture) take an affine path:
+  per row each edge test is a monotonic function of x, so a binary search finds the covered span, and the attributes
+  skip the perspective divides. Five combiner settings run as straight-line code: the tex0 copy (ch1's layer copies,
+  with or without a constant-alpha fade), io-display's tex0 + tex1 * (1 - tex0.a * const0.a), ch1's YUV combine
+  (const0 * Y + const1 * CbCr), and ch2's luma and chroma dot products; others go through the generic combiners.
+  Each path does the same float operations in the same order as the generic one (only the sign of a zero can
+  differ), so the output is byte for byte the same: a build that drew every affine draw both ways matched on all
+  8000 draws (1.1 G pixels) of a boot through Radio, Media and its list, CAR, Setup, Tel, Nav and the reverse camera
+  with the OPS overlay.
 - NV18 scanout (`mmi3g_nv18_disp.c`): a graphic console showing head 0 from VRAM at PCRTC_START (0x600800), width
   CR01 (+CR2D bit 1), height CR12 (+CR07 bits 1/6, CR25 bit 1), pitch CR13 (+CR19 bits 5-7, CR42 bit 6) * 8, depth
   CR28 bits 0-1 (2 R5G6B5, 3 X8R8G8B8), as a surface on the VRAM itself with dirty tracking. io-display programs
