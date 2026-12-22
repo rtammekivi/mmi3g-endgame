@@ -77,9 +77,16 @@ public:
     const int &value() const { return m_value; }
     const int &status() const { return m_status; }
 
+    const int &sent() const { return m_sent; }
+    const int &received() const { return m_received; }
+
     int m_0[25];
     int m_value;
     int m_status;
+    int m_sentStatus;
+    int m_receivedStatus;
+    int m_sent;
+    int m_received;
 };
 
 class CSerialTest : public CSerialTestState {
@@ -98,6 +105,7 @@ public:
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_089231b8");
     virtual void requestReadInt(const long long &key) __asm__("FUN_089233b4");
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_08923608");
+    void processStatistics(const SEngineeringEvent &event) __asm__("FUN_08923730");
 
     CSerialTest *m_etc;
     CSerialTest *m_vics;
@@ -603,6 +611,22 @@ public:
 class CMlDeviceInfo {
 public:
     static CMlDeviceInfo *getProxy(const char *name) __asm__("FUN_09081c18");
+    int requestDevice(CEngineeringListener *listener, const CHBString &name) __asm__("FUN_09081d08");
+};
+
+struct SMlDevice {
+    int m_id;
+    CHBString m_name;
+};
+
+class CMlDeviceList {
+public:
+    const SMlDevice &at(int index) const __asm__("FUN_08924048");
+    int size() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    SMlDevice *m_data;
 };
 
 class CEngineeringAccessSd : public CEngineeringAccess, public CMlDeviceListener {
@@ -611,6 +635,9 @@ public:
     virtual ~CEngineeringAccessSd();
     virtual void setNotification() __asm__("FUN_08923b84");
     virtual void processEvent(const SEngineeringEvent &event);
+
+    bool searchDevice(const CMlDeviceList &devices, int slot) __asm__("FUN_089242f4");
+    void searchDeviceInfo(const CMlDeviceList &devices) __asm__("FUN_08924080");
 
     CMlDeviceInfo *m_deviceInfo;
     long long m_deviceId;
@@ -927,6 +954,11 @@ public:
 
 class CHmiDiagnosis {
 public:
+    int requestMenuTimeout(CHmiDiagnosisListener *listener) __asm__("FUN_09177d54");
+    int requestTrafficProgram(CHmiDiagnosisListener *listener) __asm__("FUN_09177ba8");
+    int requestEngineeringMenu(CHmiDiagnosisListener *listener) __asm__("FUN_09177e2c");
+    int requestLanguagePopup(CHmiDiagnosisListener *listener) __asm__("FUN_09177c80");
+    int requestLanguageSynchronisation(CHmiDiagnosisListener *listener) __asm__("FUN_09177e74");
     void setPopupLock(const int &locked) __asm__("FUN_09177a70");
     void setMenuTimeout(int timeout) __asm__("FUN_09177cc8");
     int storeMenuTimeout(CHmiDiagnosisListener *listener, int timeout) __asm__("FUN_09177d00");
@@ -940,6 +972,60 @@ public:
     void setBrightness(int brightness) __asm__("FUN_09177a08");
     void setKey(unsigned char key) __asm__("FUN_09177ae0");
     void setSkin(const unsigned &skin) __asm__("FUN_09177aa8");
+    const signed char &errorCode() const { return m_errorCode; }
+    const int &trafficProgram() const { return m_trafficProgram; }
+    const int &languagePopup() const { return m_languagePopup; }
+    const int &menuTimeout() const { return m_menuTimeout; }
+    const int &engineeringMenu() const { return m_engineeringMenu; }
+    const unsigned char &languageResult() const { return m_languageResult; }
+
+    int m_0[25];
+    int m_trafficProgramStatus;
+    int m_languagePopupStatus;
+    int m_languageStatus;
+    int m_menuTimeoutStatus;
+    int m_engineeringMenuStatus;
+    int m_storeStatus;
+    signed char m_errorCode;
+    int m_trafficProgram;
+    int m_languagePopup;
+    int m_menuTimeout;
+    int m_engineeringMenu;
+    unsigned char m_languageResult;
+};
+
+class CHmiState {
+public:
+    void attach(unsigned event, CEngineeringListener *listener) __asm__("FUN_09175630");
+    const int &trafficProgram() const { return m_trafficProgram; }
+    const int &engineeringMenu() const { return m_engineeringMenu; }
+    const int &languagePopup() const { return m_languagePopup; }
+    const int &menuTimeout() const { return m_menuTimeout; }
+    const int &popupLock() const { return m_popupLock; }
+    const unsigned char &languages() const { return m_languages; }
+    const int &trafficProgramStatus() const { return m_trafficProgramStatus; }
+    const int &engineeringMenuStatus() const { return m_engineeringMenuStatus; }
+    const int &languagePopupStatus() const { return m_languagePopupStatus; }
+    const int &menuTimeoutStatus() const { return m_menuTimeoutStatus; }
+    const int &popupLockStatus() const { return m_popupLockStatus; }
+    const int &languagesStatus() const { return m_languagesStatus; }
+
+    int m_0[28];
+    int m_trafficProgram;
+    int m_engineeringMenu;
+    int m_languagePopup;
+    int m_menuTimeout;
+    int m_popupLock;
+    int m_84[7];
+    unsigned char m_languages;
+    int m_a4[6];
+    int m_trafficProgramStatus;
+    int m_engineeringMenuStatus;
+    int m_languagePopupStatus;
+    int m_menuTimeoutStatus;
+    int m_popupLockStatus;
+    int m_d0;
+    int m_languagesStatus;
 };
 
 class CEngineeringAccessHmi : public CEngineeringAccess, public CEngineeringListener, public CHmiDiagnosisListener {
@@ -948,7 +1034,11 @@ public:
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08920c9c");
     void processDiagnosis(const SEngineeringEvent &event) __asm__("FUN_08922218");
 
-    int m_84;
+    virtual void requestReadInt(const long long &key) __asm__("FUN_08921ea8");
+    void processMethod(const SEngineeringEvent &event) __asm__("FUN_08920fa4");
+    void convertLanguagePopup(const int &popup, int &value) __asm__("FUN_08920f58");
+
+    CHmiState *m_state;
     CHmiDiagnosis *m_diagnosis;
 };
 

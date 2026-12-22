@@ -998,6 +998,10 @@ split src/MMI3GApplication/persistence/CDTCPresCtrl_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringSessions.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDab_writeString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessHmi_writeInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessHmi_readInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessSerialIfTest_processStatistics.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessSd_searchDevice.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessSd_searchDeviceInfo.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessTunerAnnouncement_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDab_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessTunerAnnouncement_readString.cc

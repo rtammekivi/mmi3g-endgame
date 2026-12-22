@@ -21,6 +21,18 @@ struct SHBStringRep {
 
 extern SHBStringRep emptyRep __asm__("d_09a31390");
 
+extern const char emptyText[] __asm__("d_09a313a1");
+
+class CHBStringIterator {
+public:
+    CHBStringIterator(const CHBStringIterator &other);
+    ~CHBStringIterator() { m_position = emptyText; }
+    int operator!=(const CHBStringIterator &other) const { return m_position != other.m_position; }
+
+private:
+    const char *m_position;
+};
+
 class CHBString {
 public:
     CHBString() : m_rep(&emptyRep) {}
@@ -31,6 +43,8 @@ public:
     const unsigned &length() const { return m_rep->m_length; }
     unsigned size() const { return m_rep->m_size; }
     int at(int index) const __asm__("FUN_08077918");
+    CHBStringIterator find(const CHBString &text) const __asm__("FUN_0806a134");
+    CHBStringIterator end() const __asm__("FUN_0806a164");
     CHBString &operator=(const char *text) __asm__("FUN_0806a1b8");
     CHBString &operator=(const CHBString &other) __asm__("FUN_080641d0");
     int format(char *buffer, int size, const char *text, ...) __asm__("FUN_0807864c");
