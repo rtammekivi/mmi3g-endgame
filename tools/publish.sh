@@ -18,6 +18,9 @@ for fw in hnav bnav; do
     python3 -I -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("metainfo2.txt"))' "$zip" |
         tr -d '\r' | grep -x "release = \"$release\"" > /dev/null || { echo "$zip: not built as $release" >&2; exit 1; }
     zips+=("$zip")
+    zip=$FW_OUT/${FW_NAME}_restore.zip
+    [ -f "$zip" ] || { echo "$zip: missing; run make restore $fw first" >&2; exit 1; }
+    zips+=("$zip")
 done
 git diff --quiet HEAD -- || { echo "uncommitted changes" >&2; exit 1; }
 git fetch -q origin main
@@ -29,7 +32,7 @@ changes=$(awk -v h="## $ver" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHA
 
 notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
-printf '%s\n\n> [!WARNING]\n> Pick the zip for your unit:\n> - HNav_endgame_%s.zip: 3G High\n> - BNav_endgame_%s.zip: 3G Basic\n>\n> The BNav zip has not been tested on a real unit.\n' "$changes" "$ver" "$ver" > "$notes"
+printf '%s\n\n> [!WARNING]\n> Pick the zip for your unit:\n> - HNav_endgame_%s.zip: 3G High\n> - BNav_endgame_%s.zip: 3G Basic\n>\n> The restore zips go back to the stock firmware.\n>\n> The BNav zips have not been tested on a real unit.\n' "$changes" "$ver" "$ver" > "$notes"
 
 git tag "$tag"
 git push origin "$tag"

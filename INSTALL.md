@@ -64,20 +64,20 @@ Keep the ignition on for the whole update, with a battery charger connected if y
 
 ## Updating to a newer release
 
-Extract the new release to an empty FAT32 SD card and flash it the same way. Each release has its own version, so the
-update offers it over the previous one.
+Extract the new release to an empty FAT32 SD card and flash it the same way. Releases from 2003 on also install over a
+newer one.
 
 ## Back to stock
 
-3G High: download "B8 firmware package to 0257_6.rar" from the
-[A5OC 3G High thread](https://www.a5oc.com/threads/mmi-3g-3gp-navigation-6-36-0-and-firmware-updates-currently-2023-europe.176144/)
-and extract it (7-Zip, `unar`, `bsdtar -xf`). Copy the contents of its `0257_6 - 5th` folder (`metainfo2.txt`,
-`MU9307` and `MU9308`) to an empty FAT32 SD card and flash it the same way.
+Download the restore zip for your unit from the release:
 
-3G Basic: download "8R0906961DP (BNav_EU_K0260_1_D1).zip" from the
-[A5OC 3G Basic thread](https://www.a5oc.com/threads/mmi-3g-basic-navigation-5-35-2-and-firmware-updates-currently-2022-2023.113473/),
-extract it and the rar inside, and copy `metainfo2.txt`, `MU9303` and `MU9304` to an empty FAT32 SD card.
-Flash it the same way.
+| Unit | Zip |
+| --- | --- |
+| 3G High | `HNav_EU_K0257_6_D1_restore.zip` |
+| 3G Basic | `BNav_EU_K0260_1_D1_restore.zip` |
 
-The update offers a module whose version differs from the installed one, and the stock versions differ from every
-release.
+Extract it to an empty FAT32 SD card and flash it the same way. The update menu shows it under its stock name, with
+`ifs-root` and `efs-system` selected. The restore has only run in the emulator, on the 3G High.
+
+It is the stock update with `checkIfNotEqual = "true"` in `metainfo2.txt`. The unmodified stock update selects nothing
+over a release, because its versions are lower.

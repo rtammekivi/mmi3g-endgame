@@ -19,16 +19,5 @@ have=$(cd "$card" && find . -type f | sed 's,^\./,,' | LC_ALL=C sort)
 release=$("$root/tools/release_name.sh" "$fw_id")
 tr -d '\r' < "$card/metainfo2.txt" | grep -x "release = \"$release\"" > /dev/null || { echo "$card: not built as $release" >&2; exit 1; }
 
-rm -f "$zip"
-mkdir -p "$(dirname "$zip")"
-echo "$want" | python3 -I -c '
-import shutil, sys, zipfile
-with zipfile.ZipFile(sys.argv[1], "w") as z:
-    for f in sys.stdin.read().split():
-        i = zipfile.ZipInfo(f, (1980, 1, 1, 0, 0, 0))
-        i.compress_type = zipfile.ZIP_DEFLATED
-        with open(sys.argv[2] + "/" + f, "rb") as src, z.open(i, "w") as dst:
-            shutil.copyfileobj(src, dst)
-' "$zip" "$card"
-python3 -I -m zipfile -t "$zip" > /dev/null
+echo "$want" | "$root/tools/card_zip.sh" "$card" "$zip"
 echo "$zip: $(echo "$want" | while read -r f; do cmp -s "$pkg/$f" "$card/$f" || echo "$f"; done | tr '\n' ' ')"

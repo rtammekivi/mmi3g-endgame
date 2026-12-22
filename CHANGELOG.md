@@ -1,5 +1,10 @@
 # Changelog
 
+## 2003
+
+- Stock restore zips
+- Older releases can be installed over newer ones
+
 ## 2002
 
 - Original train name kept

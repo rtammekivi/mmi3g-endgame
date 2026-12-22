@@ -31,7 +31,7 @@ orig = $(if $(filter sdcard/%,$($1.orig)),,$(FW_TREE))$($1.orig)
 TOOLCHAIN := flake.nix flake.lock $(wildcard nix/* qnx/libgcc/* qnx/crt/* qnx/slog/*)
 
 .DEFAULT_GOAL := all
-.PHONY: all trees firmware fw release verify fw-verify clean list $(COMPONENTS) $(VERIFIED:%=%-verify) $(TREES:%=%.ref) $(QNX_PROGS:%=qnx-%)
+.PHONY: all trees firmware fw release restore verify fw-verify clean list $(COMPONENTS) $(VERIFIED:%=%-verify) $(TREES:%=%.ref) $(QNX_PROGS:%=qnx-%)
 
 FIRMWARE := firmware/$(word 2,$(shell head -1 $(FW_SUMS)))
 reads_fw = $(shell grep -lqs 'firmware/' $1 && echo $(FIRMWARE))
@@ -87,6 +87,9 @@ fw: $(foreach f,$(FW_FILES) $(FW_INFO),$(lastword $(subst =, ,$f))) $(FW_VERSION
 
 release: fw
 	tools/release.sh "$(FW_PKG)" $(FW) $O/fw/card $O/$$(tools/release_name.sh $(FW)).zip $O/endgame/endgame.txt
+
+restore:
+	tools/restore.sh "$(FW_PKG)" $(FW) $O/$(FW_NAME)_restore.zip
 
 firmware $(FIRMWARE):
 	tools/unpack_fw.sh "$(FW_PKG)" $(CURDIR)/firmware $(FW)

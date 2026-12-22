@@ -6,14 +6,18 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
 
 - `make fw hnav` packs the card into `out/build/fw/card`: `metainfo2.txt`, `MU9307`, `MU9308` (65 MB). It replaces
   `ifs-root` and `efs-system` only.
-- The update only offers a module whose version is higher than the installed one (a 2000 card over 2001 selects
-  nothing), so `version.txt` gets a higher `ifs-root`/`efs-system` number for every card.
+- The update offers a module whose version is higher than the installed one. The card's metainfo sets
+  `checkIfNotEqual`, which adds lower versions; the same version selects nothing, so `version.txt` gets a new
+  `ifs-root`/`efs-system` number for every card. It applies to every module on the card, `fpga`, `fpga-emg` and
+  `ifs-emg` included.
+- `make restore hnav` writes `out/build/HNav_EU_K0257_6_D1_restore.zip` and `make restore bnav`
+  `out/build-bnav/BNav_EU_K0260_1_D1_restore.zip`: the stock update with `checkIfNotEqual`, to go back to stock.
 - `make release hnav` writes `out/build/HNav_endgame_<version>.zip` and `make release bnav`
   `out/build-bnav/BNav_endgame_<version>.zip`: the whole card, to be extracted to the SD card's root. The same
   name is the release the update menu shows. It refuses a dirty or unknown build in `etc/endgame.txt`; a copy
   without `.git` (devbox) sets the commit with `ENDGAME_BUILD=<commit>`.
-  `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes both zips as a GitHub release, with the
-  version's `CHANGELOG.md` section and the firmware warning as its description.
+  `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes them with the restore zips as a GitHub
+  release, with the version's `CHANGELOG.md` section and the firmware warning as its description.
 - Nothing on the card can refuse an installed firmware: metainfo has no version prerequisite, and the SWDL runs a
   device's `scriptPre` only until it ends or its `scriptPreMaxTime` runs out (`CASWDLScriptManager`), whatever it
   returns, then flashes. Only the variant (MU9307/MU9308, MU9303/MU9304) is checked.
@@ -58,7 +62,7 @@ It does not erase files a build no longer has, run the pre/post scripts or recor
 Keep the ignition on while ifs-root is written. IPL, FPGA, ifs-emg and efs-persist are never written, so the
 emergency update stays available.
 
-Back to stock: the stock K0257_6 card with a version that differs from the installed one, same menu.
+Back to stock: the card from `make restore hnav`, same menu (2001 to 1076 tested in the emulator).
 
 ## What the flash resets
 
