@@ -78,6 +78,20 @@ int CRGSegInfo::isUsable()
     return usable;
 }
 
+struct SLanguage;
+
+SLanguage *currentLanguage() __asm__("FUN_08edb268");
+int readStreetName(SLanguage *language, char *name, int size, int id, int part) __asm__("FUN_08edd174");
+
+void CRGSegInfo::setNamed(const CTwid &twid)
+{
+    clearRecord(&m_record);
+    m_twid = twid;
+    m_valid = 1;
+    if (readStreetName(currentLanguage(), m_record.m_name, sizeof(m_record.m_name), m_twid.m_id, 0))
+        m_record.m_name[0] = 0;
+}
+
 void CRGSegInfo::set(const CTwid &twid, const SSegmentQuery &query)
 {
     SSegmentAnswer answer;

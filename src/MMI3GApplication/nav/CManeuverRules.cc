@@ -33,6 +33,7 @@ public:
 
     int key(int rule) __asm__("FUN_08295e1c");
     int isFound(int rule) __asm__("FUN_082960a0");
+    int isPassed(CRGRouteList *list, int index) __asm__("FUN_082960dc");
 
     CManeuverRuleSet m_rules;
 };
@@ -57,4 +58,31 @@ int CManeuverRules::isFound(int rule)
     if (rule > 2)
         return 0;
     return m_rules.find(key(rule))->m_index != -1;
+}
+
+int isBlocked(CRGRouteList *list, int index) __asm__("FUN_0829756c");
+int roadClass(CRGRouteList *list, int index) __asm__("FUN_08298804");
+
+int CManeuverRules::isPassed(CRGRouteList *list, int index)
+{
+    int result = 1;
+    if (!list->isEnd(index) && isFound(0)) {
+        if (index == m_rules.at(key(0))->m_index) {
+            result = 0;
+        } else {
+            int count = 0;
+            index--;
+            while (index >= 0 && !list->isEnd(index) && count <= 59) {
+                if (isBlocked(list, index))
+                    break;
+                if (roadClass(list, index) != 5 || index <= m_rules.at(key(0))->m_index || list->isRoadFlag100(index)) {
+                    result = !list->isRoadFlag100(index);
+                    break;
+                }
+                index--;
+                count++;
+            }
+        }
+    }
+    return result;
 }

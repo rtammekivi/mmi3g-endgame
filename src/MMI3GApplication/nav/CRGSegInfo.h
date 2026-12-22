@@ -51,6 +51,7 @@ public:
     void set(const CTwid &twid, const SSegmentQuery &query) __asm__("FUN_08296780");
     void copyRecord(SSegmentRecord *record, int complete) __asm__("FUN_08296950");
     void setTwid(const CTwid &twid) __asm__("FUN_08296814");
+    void setNamed(const CTwid &twid) __asm__("FUN_08296840");
     int length() __asm__("FUN_082968f0");
 
     SSegmentRecord m_record;
