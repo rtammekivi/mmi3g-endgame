@@ -9,6 +9,7 @@ const void *streamData(const CHBMessageStream *stream) __asm__("FUN_0807d964");
 class CHBFunctionEvent {
 public:
     CHBFunctionEvent(int type);
+    CHBFunctionEvent(int type, unsigned short device, unsigned short functionId, int receiver, long long time);
     ~CHBFunctionEvent();
 
     int m_type;
@@ -17,7 +18,10 @@ public:
     int m_8;
     int m_12;
     int m_receiver;
-    int m_20[4];
+    long long m_time;
+    unsigned short m_28;
+    unsigned short m_30;
+    int m_32;
 };
 
 class CHBFunctionBlock {
@@ -42,12 +46,18 @@ public:
     virtual void vf24();
     virtual void sendMessage(CHBMessageStream *stream, int opType);
     virtual void vf2c();
-    virtual void vf30();
-    virtual void vf34();
+    virtual int vf30();
+    virtual int vf34();
     virtual void notify(CHBFunctionEvent *event);
     virtual void vf3c();
     virtual void vf40();
 
+    int send() __asm__("FUN_08099b1a");
+    void setPendingError(unsigned char code) __asm__("FUN_08099b74");
+    void setPendingErrorInfo(int info) __asm__("FUN_08099b90");
+    void registerClient(CHBEventHandler *client) __asm__("FUN_08099e90");
+    void unregisterClient(CHBEventHandler *client) __asm__("FUN_0809a75c");
+    void notifyClients(CHBFunctionEvent *event) __asm__("FUN_08099ed4");
     int supports(int flags) const __asm__("FUN_08099b04");
     int isReplyPending() const { return m_replyPending; }
     int isErrorPending() const { return m_errorPending; }
@@ -91,7 +101,7 @@ public:
     int m_100[2];
     int m_retries;
     int m_priority;
-    int m_116[4];
+    CHBHandlerList m_clients;
     int m_132;
     int m_136;
 };
