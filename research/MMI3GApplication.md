@@ -3465,6 +3465,9 @@ Parked:
   - `0903b628` (`CGAllocLogDevCtrl::processExtAllocateResult`): `r8` and `r11` swap, the original takes the address of the
     channel list before `allocateDone`; aliases of list and payload, inline values and 24 local types tried. Its siblings are
     in `most/CGAllocLogDevCtrlResult.cc`.
+  - `09024710` (`CTVProgramListFunction` constructor, function 0xc04): the body of its siblings in
+    `tvhi01/CTVHI01ArrayFunctions.cc` with `setPartial(1)` after the row count; only the store of `m_opTypes` and the load of
+    the address of `set` change places. All orders of the four statements, 24 other forms and ten flags tried.
 
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
 

@@ -14,13 +14,17 @@ public:
     virtual ~CMostArrayProperty();
     virtual void v2();
     virtual void resize(unsigned rows);
+    void reset() __asm__("FUN_08c6d80c");
+    void setPartial(int partial) __asm__("FUN_08c6d924");
 
     int m_4[3];
     int m_10;
     int m_14;
     unsigned short m_functionId;
     int m_opTypes;
-    int m_20[50];
+    int m_20[26];
+    CMostConnection *m_connection;
+    int m_8c[23];
     int m_e8;
     CMostFieldList m_setFields;
     int m_114[5];

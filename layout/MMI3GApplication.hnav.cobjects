@@ -455,6 +455,12 @@ split src/MMI3GApplication/tvhi01/CMemorylistAdapter.cc
 split src/MMI3GApplication/tvhi01/CProgramListAdapter.cc
 split src/MMI3GApplication/tvhi01/CSourceAdapter.cc
 split src/MMI3GApplication/tvhi01/CTVHI01Manager.cc
+split src/MMI3GApplication/tvhi01/CTVHI01ArrayFunctions.cc
+split src/MMI3GApplication/tvhi01/CTVHI01ArrayFunctionsDtor.cc
+split src/MMI3GApplication/tvhi01/CTVHI01ArrayFunctionsReset.cc
+split src/MMI3GApplication/tvhi01/CTVHI01RecordFunctions.cc
+split src/MMI3GApplication/tvhi01/CTVHI01LogicalDevice.cc
+split src/MMI3GApplication/tvhi01/CTVEpgDetailsFunctionMark.cc
 split src/MMI3GApplication/tvhi01/CTVNormAreaAdapter.cc
 split src/MMI3GApplication/tvhi01/CTerminalAdapter.cc
 split src/MMI3GApplication/tvhi01/CTuneAdapter.cc
