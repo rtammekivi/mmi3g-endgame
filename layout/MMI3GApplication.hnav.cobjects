@@ -129,6 +129,7 @@ split src/MMI3GApplication/browser/CSGBrowserImplMsg1.cc
 split src/MMI3GApplication/browser/CSGBrowserImpl_network.cc
 split src/MMI3GApplication/browser/CSGBrowserImpl_windows.cc
 split src/MMI3GApplication/browser/CSGBrowserImpl_events.cc
+split src/MMI3GApplication/browser/CSGBrowserImpl.cc
 split src/MMI3GApplication/browser/CSGBrowserImpl_errorName.cc
 split src/MMI3GApplication/browser/CSGBrowserListenerStubPost.cc
 split src/MMI3GApplication/browser/CSPHBrowserSAMisc.cc
