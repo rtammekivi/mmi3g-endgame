@@ -4,34 +4,8 @@
 #pragma interface
 
 #include "CHBTrace.h"
+#include "CPIPodListHandling.h"
 #include "CPMediaPlayerPresCtrlDefaultImpl.h"
-
-int entryOffset(const unsigned long long &entryID) __asm__("FUN_0878bd78");
-
-struct SMappedFolder {
-    long long m_id;
-    int m_sequence;
-};
-
-class CMappedFolderList {
-public:
-    SMappedFolder &operator[](int i) __asm__("FUN_0878bf84");
-    int count() const { return m_count; }
-
-private:
-    int m_count;
-};
-
-class CPIPodFolderIDMapper {
-public:
-    void split(const long long &id, int &kind, int &folder, int &index) __asm__("FUN_0878bfbc");
-    static void makeEntryID(unsigned long long &id, int offset, int folder, const char *name) __asm__("FUN_0878bc9c");
-    static const unsigned long long &entryID(int offset, int folder, const char *name) __asm__("FUN_0878bd90");
-
-private:
-    int m_0;
-    CMappedFolderList m_folders;
-};
 
 class CPIPodFolderSearchListener;
 
@@ -47,6 +21,15 @@ private:
     int m_0[(0x608 - 0x4f0) / 4];
 };
 
+class CPIPodDetailInfoOperation {
+public:
+    void requestDetailInfo(const unsigned long long &entryID, const int &pathLength, const CHBString &path,
+                           const unsigned long long &mediumID, int notify) __asm__("FUN_087877a0");
+
+private:
+    int m_0[(0x428 - 0x394) / 4];
+};
+
 class CPIPodDetailInfoCtrl {
 public:
     void requestSetActiveMedia(const CLastMode &lastMode) __asm__("FUN_0878b76c");
@@ -60,7 +43,13 @@ public:
     int getTitleInfo(const unsigned long long &entryID, CHBString &title, CHBString &folderName) __asm__("FUN_0878a794");
 
 private:
-    int m_0[(0x468 - 56) / 4];
+    int m_0[13];
+    SIPodListData m_data;
+    int m_autoplay[(0x29c - 0xcc) / 4];
+    CPIPodFolderList m_list;
+    CPIPodDetailInfoOperation m_detailInfo;
+    int m_state;
+    int m_name;
 };
 
 class CPIPodPlayerPresCtrl : public C_095fb50c_0, public C_095fb50c_32 {
