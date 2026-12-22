@@ -29,9 +29,15 @@ public:
     virtual void responseRating(const long long &entry, const unsigned &rating);
 };
 
+class CPIPodAutoplayListener;
+
 class CPIPodAutoplay {
 public:
+    int start(CPIPodAutoplayListener *listener, int playbackMode) __asm__("FUN_0878db00");
     void reset() __asm__("FUN_0878d318");
+
+private:
+    int m_0[116];
 };
 
 class CPIPodFolderIDMapper {
@@ -70,7 +76,7 @@ public:
     virtual void requestSetEntry(const long long &entryID) __asm__("FUN_0878ad34");
     virtual void adjustScope(const long long &stamp) __asm__("FUN_0878ad70");
     virtual void requestChangeFolder(const void *folder) __asm__("FUN_0878a61c");
-    virtual void setMedium(const CMediumInfo &medium) __asm__("FUN_0878b76c");
+    virtual void requestSetActiveMedia(const CLastMode &lastMode) __asm__("FUN_0878b76c");
     virtual void setActiveMedia(const CLastMode &lastMode, int autoPlay) __asm__("FUN_0879d0f0");
     virtual void requestPlaylist(int a, int b, int c, int d) __asm__("FUN_0878a668");
     virtual void requestSetRating(const long long &entryID, const unsigned &rating) __asm__("FUN_0878a7b0");
@@ -85,6 +91,8 @@ public:
     void listen() __asm__("FUN_0878a9f4");
     void unlisten() __asm__("FUN_0878aad4");
     void reset() __asm__("FUN_0878a578");
+    void getBrowseState(CPMediaBrowseState &state) const __asm__("FUN_0878b6e0");
+    int playbackMode() const __asm__("FUN_0878a480");
 
     CPIPodListHandling &list() { return *(CPIPodListHandling *)((char *)this + 0x29c); }
     CPIPodAutoplay &autoplay() { return *(CPIPodAutoplay *)((char *)this + 0xcc); }
@@ -96,6 +104,8 @@ public:
     CPIPodResponses *m_responses;
     CPIPodHub *m_hub;
     CPIPodMapper *m_mapper;
+    CPIPodData m_data;
+    CPIPodAutoplay m_autoplay;
 };
 
 #endif

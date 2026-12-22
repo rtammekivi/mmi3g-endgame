@@ -20,15 +20,23 @@ private:
 
 class CRecorderPresCtrl {
 public:
+    const int &isCopying() const { return m_copying; }
     void updateFolderEmpty(const int &empty) __asm__("FUN_0877510c");
+
+private:
+    int m_0[52];
+    int m_copying;
 };
 
 class CPMMEMediaRecorderDMS {
 public:
     void getFolderBits(const unsigned &bits, const int &kind, unsigned &value) __asm__("FUN_087a6494");
     void requestFolderCount(const unsigned long long &folderID) __asm__("FUN_087a6b44");
+    void requestSelectionState(const CFolderPath &path) __asm__("FUN_087a6870");
+    void updateFolderFlag(const long long &folderID, const int &kind, const int &selected) __asm__("FUN_087a7e44");
 
 private:
+    void getSelectionFlags(int &flags, const int &kind, const int &selected) __asm__("FUN_087a6520");
     int hasTracks() const
     {
         if (m_trackCount)
@@ -42,16 +50,30 @@ private:
     CMediaDMSFacade *m_dmsFacade;
     int m_12[3];
     CMediaResultSet *m_countQuery;
-    char m_28[0x44 - 28];
+    int m_28[8];
+    CMediaResultSet *m_selectionQuery;
+    int m_64;
     unsigned long long m_folderID;
     char m_76[0x60 - 0x4c];
     int m_trackCount;
     int m_totalCount;
-    int m_104;
+    int m_folderKind;
     CRecorderFolderList m_folders;
+    int m_112[6];
+    int m_selectAll;
 };
 
 extern const CHBTraceInfo traceFolderCount __asm__("d_09cf9708");
+extern const CHBTraceInfo traceSelectionState __asm__("d_09cf9744");
+extern const CHBTraceInfo traceFolderFlag __asm__("d_09cf9774");
+extern const char sRootFolder[] __asm__("s_096041c8");
+extern const char sContentFolder[] __asm__("s_096041ec");
+extern const char sRealFolder[] __asm__("s_0960421c");
+extern const char sqlSelectionState[] __asm__("s_09604240");
+extern const char sUpdateFolderFlag[] __asm__("s_09604628");
+extern const char sqlInsertCopyFolder[] __asm__("s_09604654");
+extern const char sMarkingFolder[] __asm__("s_09604674");
+extern const char sSelectionFlags[] __asm__("s_096046a0");
 extern const char sNoFacade[] __asm__("s_09603e30");
 extern const char sqlFolderCount[] __asm__("s_096042a8");
 
@@ -89,6 +111,76 @@ void CPMMEMediaRecorderDMS::requestFolderCount(const unsigned long long &folderI
         }
     } else {
         updateTrackCount(hasTracks(), m_totalCount);
+    }
+}
+
+void CPMMEMediaRecorderDMS::requestSelectionState(const CFolderPath &path)
+{
+    CHBTrace trace(&traceSelectionState);
+    m_selectAll = 0;
+    int count = m_folders.size();
+    if (count == 0)
+        return;
+    if (m_dmsFacade) {
+        int depth = path.size();
+        if (depth == 0)
+            return;
+        if (m_presCtrl->isCopying()) {
+            m_selectAll = 1;
+            if (depth == 1) {
+                for (int i = 0; i < count; i++) {
+                    if (m_folders[i].trackCount != 1) {
+                        m_selectAll = 0;
+                        break;
+                    }
+                }
+                trace.info(sRootFolder, m_selectAll);
+                return;
+            }
+            if (depth == 2) {
+                for (int i = 0; i < count; i++) {
+                    if (path.last().id == m_folders[i].id) {
+                        if (m_folders[i].trackCount != 1)
+                            m_selectAll = 0;
+                        break;
+                    }
+                }
+                trace.info(sContentFolder, path.last().id, m_selectAll);
+            }
+            if (depth == 2)
+                return;
+        }
+        trace.info(sRealFolder, path.last().id);
+        CHBVariant64 arguments(path.last().id);
+        m_selectionQuery = m_dmsFacade->selectQuery((CMediaDMSListener *)this, CHBString(sqlSelectionState), 0, -1, 0,
+                                                    0, &arguments, -1);
+    }
+}
+
+void CPMMEMediaRecorderDMS::updateFolderFlag(const long long &folderID, const int &, const int &selected)
+{
+    CHBTrace trace(&traceFolderFlag);
+    trace.info(sUpdateFolderFlag);
+    if (m_dmsFacade) {
+        trace.info(sqlInsertCopyFolder);
+        trace.info(sMarkingFolder, folderID, selected);
+        if (selected == 1)
+            m_trackCount = 1;
+        m_totalCount = selected;
+        int clearFlag = -1;
+        getSelectionFlags(clearFlag, m_folderKind, 0);
+        int selectionFlag = 0;
+        getSelectionFlags(selectionFlag, m_folderKind, int(selected));
+        trace.info(sSelectionFlags, clearFlag, selectionFlag, m_folderKind);
+        CHBVariantListBuilder builder(4, 1);
+        builder.append(CHBVariant64(clearFlag));
+        builder.append(CHBVariant64(selectionFlag));
+        builder.append(CHBVariant64(m_folderKind));
+        builder.append(CHBVariant64(folderID));
+        CHBVariant64 arguments(builder.list());
+        m_dmsFacade->execute((CMediaDMSListener *)this, CHBString(sqlInsertCopyFolder), 0, &arguments, 1);
+    } else {
+        trace.error(sNoFacade);
     }
 }
 
