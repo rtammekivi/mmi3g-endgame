@@ -25,6 +25,31 @@ struct CHydraEvent {
     unsigned m_id;
 };
 
+class CNavVersionInfo {
+public:
+    CNavVersionInfo();
+    ~CNavVersionInfo();
+
+    CHBString m_version;
+};
+
+struct CMediaEntry {
+    CHBString m_rule;
+    CHBString m_path;
+    CHBString m_device;
+};
+
+class CMediaList {
+public:
+    CMediaList &operator=(const CMediaList &other) __asm__("FUN_08468290");
+    const CMediaEntry &at(int index) const __asm__("FUN_0858af1c");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
 class CNavUpdateListener {
 public:
     virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
@@ -36,7 +61,9 @@ public:
     virtual void vf060(); virtual void vf064(); virtual void vf068(); virtual void vf06c();
     virtual void vf070(); virtual void vf074(); virtual void vf078(); virtual void vf07c();
     virtual void vf080(); virtual void vf084(); virtual void vf088(); virtual void vf08c();
-    virtual void vf090(); virtual void vf094(); virtual void vf098(); virtual void vf09c();
+    virtual void vf090();
+    virtual void setVersionInfo(const CNavVersionInfo &info);
+    virtual void vf098(); virtual void vf09c();
     virtual void vf0a0(); virtual void vf0a4(); virtual void vf0a8(); virtual void vf0ac();
     virtual void vf0b0(); virtual void vf0b4(); virtual void vf0b8(); virtual void vf0bc();
     virtual void vf0c0(); virtual void vf0c4(); virtual void vf0c8(); virtual void vf0cc();
@@ -176,6 +203,9 @@ public:
     void changeInstalledPath(const CHBString &path) __asm__("FUN_0858cfe0");
     void adjustPathToCheck(int pathIndex) __asm__("FUN_0858d218");
     void processEvent(const CHydraEvent &event) __asm__("FUN_0858da94");
+    static void checkAccessToFile(const CHBString &name, const CNavStringList &paths, int &index) __asm__("FUN_0858b1a0");
+    void updateAllMedia(const CMediaList &media, const int &status) __asm__("FUN_0858cd9c");
+    void setDtcForNewRegion() __asm__("FUN_0858af54");
     void checkMapStylesLink() __asm__("FUN_0858ac30");
     static void readSignatureFile(const CHBString &path, CSignatureData &data) __asm__("FUN_0858bf2c");
     void finishCheck(const CDBErrorList &errors) __asm__("FUN_0858c310");
@@ -203,7 +233,7 @@ private:
     CHydraListener m_hydraListener;
     int m_navState;
     CNavUpdateListener *m_listener;
-    int m_196;
+    int m_isDiskRequested;
     CHBTimer m_delayTimer;
     CHBTimer m_diskErrorTimer;
     CHBTimer m_hydraErrorTimer;
@@ -225,7 +255,7 @@ private:
     int m_344;
     CNavStringList m_foundPaths;
     CNavStringList m_mediaPaths;
-    int m_380;
+    int m_isVersionKnown;
     CNavJobTypeList m_jobs;
     CNavStringList m_jobParameters;
     CNavParameterList m_jobPaths;
@@ -244,6 +274,7 @@ private:
     int m_isCrcPending;
     CNavStringList m_reportedMedia;
     CHBString m_reportedPath;
+    CMediaList m_allMedia;
 };
 
 #endif
