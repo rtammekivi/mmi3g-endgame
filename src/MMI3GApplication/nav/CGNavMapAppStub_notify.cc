@@ -10,7 +10,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue0(m_data.m_value0);
+            msg->m_data.setValue0(m_value0);
             sendAttribute(client, msg);
         }
         break;
@@ -20,7 +20,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setFlag4(m_data.m_flag4);
+            msg->m_data.setFlag4(m_flag4);
             sendAttribute(client, msg);
         }
         break;
@@ -30,7 +30,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue8(m_data.m_value8);
+            msg->m_data.setValue8(m_value8);
             sendAttribute(client, msg);
         }
         break;
@@ -40,7 +40,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue12(m_data.m_value12);
+            msg->m_data.setValue12(m_value12);
             sendAttribute(client, msg);
         }
         break;
@@ -50,7 +50,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute16(m_data.m_attribute16);
+            msg->m_data.setAttribute16(m_attribute16);
             sendAttribute(client, msg);
         }
         break;
@@ -60,7 +60,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute36(m_data.m_attribute36);
+            msg->m_data.setAttribute36(m_attribute36);
             sendAttribute(client, msg);
         }
         break;
@@ -70,7 +70,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute64(m_data.m_attribute64);
+            msg->m_data.setAttribute64(m_attribute64);
             sendAttribute(client, msg);
         }
         break;
@@ -80,7 +80,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute80(m_data.m_attribute80);
+            msg->m_data.setAttribute80(m_attribute80);
             sendAttribute(client, msg);
         }
         break;
@@ -90,7 +90,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue96(m_data.m_value96);
+            msg->m_data.setValue96(m_value96);
             sendAttribute(client, msg);
         }
         break;
@@ -100,7 +100,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue100(m_data.m_value100);
+            msg->m_data.setValue100(m_value100);
             sendAttribute(client, msg);
         }
         break;
@@ -110,7 +110,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue104(m_data.m_value104);
+            msg->m_data.setValue104(m_value104);
             sendAttribute(client, msg);
         }
         break;
@@ -120,7 +120,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute108(m_data.m_attribute108);
+            msg->m_data.setAttribute108(m_attribute108);
             sendAttribute(client, msg);
         }
         break;
@@ -130,7 +130,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute124(m_data.m_attribute124);
+            msg->m_data.setAttribute124(m_attribute124);
             sendAttribute(client, msg);
         }
         break;
@@ -140,7 +140,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue140(m_data.m_value140);
+            msg->m_data.setValue140(m_value140);
             sendAttribute(client, msg);
         }
         break;
@@ -150,7 +150,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue144(m_data.m_value144);
+            msg->m_data.setValue144(m_value144);
             sendAttribute(client, msg);
         }
         break;
@@ -160,7 +160,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue148(m_data.m_value148);
+            msg->m_data.setValue148(m_value148);
             sendAttribute(client, msg);
         }
         break;
@@ -170,7 +170,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setPosition152(m_data.m_position152);
+            msg->m_data.setPosition152(m_position152);
             sendAttribute(client, msg);
         }
         break;
@@ -180,7 +180,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute160(m_data.m_attribute160);
+            msg->m_data.setAttribute160(m_attribute160);
             sendAttribute(client, msg);
         }
         break;
@@ -190,7 +190,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setLevel168(m_data.m_level168);
+            msg->m_data.setLevel168(m_level168);
             sendAttribute(client, msg);
         }
         break;
@@ -200,7 +200,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue172(m_data.m_value172);
+            msg->m_data.setValue172(m_value172);
             sendAttribute(client, msg);
         }
         break;
@@ -210,7 +210,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute176(m_data.m_attribute176);
+            msg->m_data.setAttribute176(m_attribute176);
             sendAttribute(client, msg);
         }
         break;
@@ -220,7 +220,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute196(m_data.m_attribute196);
+            msg->m_data.setAttribute196(m_attribute196);
             sendAttribute(client, msg);
         }
         break;
@@ -230,7 +230,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue364(m_data.m_value364);
+            msg->m_data.setValue364(m_value364);
             sendAttribute(client, msg);
         }
         break;
@@ -240,7 +240,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute368(m_data.m_attribute368);
+            msg->m_data.setAttribute368(m_attribute368);
             sendAttribute(client, msg);
         }
         break;
@@ -250,7 +250,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute388(m_data.m_attribute388);
+            msg->m_data.setAttribute388(m_attribute388);
             sendAttribute(client, msg);
         }
         break;
@@ -260,7 +260,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue408(m_data.m_value408);
+            msg->m_data.setValue408(m_value408);
             sendAttribute(client, msg);
         }
         break;
@@ -270,7 +270,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute412(m_data.m_attribute412);
+            msg->m_data.setAttribute412(m_attribute412);
             sendAttribute(client, msg);
         }
         break;
@@ -280,7 +280,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue500(m_data.m_value500);
+            msg->m_data.setValue500(m_value500);
             sendAttribute(client, msg);
         }
         break;
@@ -290,7 +290,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue504(m_data.m_value504);
+            msg->m_data.setValue504(m_value504);
             sendAttribute(client, msg);
         }
         break;
@@ -300,7 +300,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setFactor508(m_data.m_factor508);
+            msg->m_data.setFactor508(m_factor508);
             sendAttribute(client, msg);
         }
         break;
@@ -310,7 +310,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute512(m_data.m_attribute512);
+            msg->m_data.setAttribute512(m_attribute512);
             sendAttribute(client, msg);
         }
         break;
@@ -320,7 +320,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute532(m_data.m_attribute532);
+            msg->m_data.setAttribute532(m_attribute532);
             sendAttribute(client, msg);
         }
         break;
@@ -330,7 +330,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue556(m_data.m_value556);
+            msg->m_data.setValue556(m_value556);
             sendAttribute(client, msg);
         }
         break;
@@ -340,7 +340,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setValue560(m_data.m_value560);
+            msg->m_data.setValue560(m_value560);
             sendAttribute(client, msg);
         }
         break;
@@ -350,7 +350,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute564(m_data.m_attribute564);
+            msg->m_data.setAttribute564(m_attribute564);
             sendAttribute(client, msg);
         }
         break;
@@ -360,7 +360,7 @@ void CGNavMapAppStub::notify(unsigned id)
         client = findClient(id);
         if (client >= 0) {
             CGNavMapAppMessage *msg = createMessage(m_clients.at(client));
-            msg->m_data.setAttribute616(m_data.m_attribute616);
+            msg->m_data.setAttribute616(m_attribute616);
             sendAttribute(client, msg);
         }
         break;

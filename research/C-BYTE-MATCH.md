@@ -7984,3 +7984,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Error exits that share one block, with the conditional branch to it chosen as the likely one, can be `return -1` in
   an inline helper whose result the caller tests (`if (parse_args(argc, argv) < 0) usage`); a `goto` there is even.
   Two `if (...) return -1;` in a row also reload a global's address that one `||` chain would keep in a register.
+- **The address of a member computed after an argument temporary** (`m_queue.append(CNavRequest(...))` loads the queue's
+  address last): the call goes through an inline member helper, `void appendRequest(const CNavRequest &r) { m_queue.append(r); }`
+  (`nav/CGNavRTX_requests.cc`).
+- **Large member offsets taken from `this` instead of a sub-object's base**: attributes that a message keeps in a nested struct
+  can be direct members of the stub class; nesting them adds a second base register to its constructor and destructor
+  (`nav/CGNavAppStub_ctor.cc`).
+- **The same constructor address in one register for two sub-objects**: both are members. A base and a member of one class call
+  the C2 and C1 symbols, which GCC loads separately.
+- **A redundant outer test around a counted loop** (`if (cond && list.count() > 0) { ... while (list.count() > 0) ...`) gives the
+  list a second pointer register (`nav/CNavRequestQueue.cc`).

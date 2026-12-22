@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CHBStub.h"
+#include "CGNavStubBase.h"
 #include "CNavLocation.h"
 #include "CHBList.h"
 
@@ -214,8 +214,10 @@ public:
     CGNavMapAppAttributes m_data;
 };
 
-class CGNavMapAppStub : public CHBStub {
+class CGNavMapAppStub : public CGNavStubBase {
 public:
+    CGNavMapAppStub();
+    virtual ~CGNavMapAppStub();
     enum { MapArea = 0x80000000, MapPosition = 0x80000004 };
 
     void sendMapArea(const CNavLocation &topLeft, const CNavLocation &bottomRight) __asm__("FUN_08166664");
@@ -225,7 +227,42 @@ public:
 private:
     CGNavMapAppMessage *createMessage(const CHBStubClient &client) __asm__("FUN_0816602c");
 
-    CGNavMapAppAttributes m_data;
+    int m_value0;
+    signed char m_flag4;
+    int m_value8;
+    int m_value12;
+    CGNavMapAppAttributeA m_attribute16;
+    CGNavMapAppAttributeB m_attribute36;
+    CGNavMapAppAttributeC m_attribute64;
+    CGNavMapAppAttributeC m_attribute80;
+    int m_value96;
+    int m_value100;
+    int m_value104;
+    CGNavMapAppAttributeD m_attribute108;
+    CGNavMapAppAttributeE m_attribute124;
+    int m_value140;
+    int m_value144;
+    int m_value148;
+    SNavMapOffset m_position152;
+    CGNavMapAppAttributeG m_attribute160;
+    short m_level168;
+    int m_value172;
+    CGNavMapAppAttributeH m_attribute176;
+    CGNavMapAppAttributeI m_attribute196;
+    int m_value364;
+    CGNavMapAppAttributeJ m_attribute368;
+    CGNavMapAppAttributeJ m_attribute388;
+    int m_value408;
+    CGNavMapAppAttributeK m_attribute412;
+    int m_value500;
+    int m_value504;
+    float m_factor508;
+    CGNavMapAppAttributeL m_attribute512;
+    CGNavMapAppAttributeM m_attribute532;
+    int m_value556;
+    int m_value560;
+    CGNavMapAppAttributeN m_attribute564;
+    CGNavMapAppAttributeO m_attribute616;
     int m_states[36];
 };
 
