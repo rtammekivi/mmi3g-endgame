@@ -57,6 +57,8 @@ struct CGPathPosition {
     int m_isFirst;
 };
 
+struct SGPathSection;
+
 class CGPathStepperBase {
 public:
     CGPathStepperBase();
@@ -67,13 +69,15 @@ public:
     virtual void moveSideways(int distance, int *result) = 0;
     virtual int move(int *result) = 0;
     virtual unsigned short angle() const = 0;
-    virtual int index() const = 0;
-    virtual int steps() const = 0;
+    virtual int pixelX() const = 0;
+    virtual int pixelY() const = 0;
     virtual int x() const = 0;
     virtual int y() const = 0;
     virtual void save() = 0;
     virtual void restore() = 0;
     virtual int length() const = 0;
+    virtual int isReversed(const SGPathSection *sections, int count);
+    virtual void visit(void (*visitor)(int x, int y, void *context), void *context);
 
 protected:
     int setPath(const CGPathPoint *points, int count, int tolerance, int *context,
@@ -107,8 +111,8 @@ public:
     virtual void moveSideways(int distance, int *result);
     virtual int move(int *result);
     virtual unsigned short angle() const;
-    virtual int index() const;
-    virtual int steps() const;
+    virtual int pixelX() const;
+    virtual int pixelY() const;
     virtual int x() const;
     virtual int y() const;
     virtual void save();
