@@ -3499,6 +3499,8 @@ split src/MMI3GApplication/most/Ctemicbluetoothserviceimpl.cc
 split src/MMI3GApplication/most/CtemicbluetoothdiagnoseserviceImpl.cc
 split src/MMI3GApplication/most/CSGSpeechHMIDevice.cc
 split src/MMI3GApplication/most/CSPSpeechHMIProxyMessage.cc
+split src/MMI3GApplication/most/CSGMicrophone.cc
+split src/MMI3GApplication/most/CSGSpeechIO.cc
 split src/MMI3GApplication/most/Ctemicphoneserviceimpl.cc
 split src/MMI3GApplication/most/Ctemicphonebookserviceimpl.cc
 split src/MMI3GApplication/most/CtemicphonebookmostdeviceCtrl.cc
