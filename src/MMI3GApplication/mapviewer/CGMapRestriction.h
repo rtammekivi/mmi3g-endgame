@@ -6,6 +6,9 @@
 struct CNavPosition {
     int m_longitude;
     int m_latitude;
+
+    int longitude() const __asm__("FUN_080c0766");
+    int latitude() const __asm__("FUN_080c0776");
 };
 
 struct CGMapObjectFlag {

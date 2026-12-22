@@ -27,6 +27,7 @@ struct CGMapGeoPosition {
     int m_latitude;
 
     CGMapGeoPosition();
+    CGMapGeoPosition(const CGMapPosition &position);
     CGMapGeoPosition(const CGMapGeoPosition &other);
     CGMapGeoPosition(const CNavPosition &position);
     CGMapGeoPosition &assign(const CGMapGeoPosition &other) __asm__("FUN_08d66640");
@@ -246,8 +247,7 @@ struct CGMapCameraState {
 };
 
 struct CGMapPickedObjects {
-    CGMapGeoPosition m_position;
-    int m_reserved[2];
+    CGMapPosition m_position;
     int m_isSelected;
     int m_routeId;
     char m_selected[128];

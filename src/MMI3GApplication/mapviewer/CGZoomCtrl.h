@@ -64,9 +64,30 @@ struct CMapTypeScalesList {
 
 struct CNavGeoPosition;
 
+class CNavLocationEntry {
+public:
+    CNavLocationEntry();
+    ~CNavLocationEntry();
+    CNavLocationEntry &operator=(const CNavLocationEntry &other) __asm__("FUN_08340a24");
+    int criterion() const __asm__("FUN_0811e4a8");
+    int format() const __asm__("FUN_0811e4b8");
+    CHBString text() const __asm__("FUN_0811e4c8");
+    CNavGeoPosition position() const __asm__("FUN_0811e4ec");
+
+private:
+    int m_data[5];
+};
+
+class CNavLocationEntryList {
+public:
+    CNavLocationEntry &operator[](int index) __asm__("FUN_0811e798");
+};
+
 class CNavLocation {
 public:
     CNavLocation();
+    CNavLocation(const CNavLocation &other);
+    CNavLocation &operator=(const CNavLocation &other) __asm__("FUN_0834498c");
     ~CNavLocation();
 
     CHBString toString() const __asm__("FUN_083431e0");
@@ -74,6 +95,20 @@ public:
     int position(int criterion, CNavGeoPosition &position) const __asm__("FUN_0834393c");
     void setPosition(int criterion, const CNavGeoPosition &position) __asm__("FUN_083441a0");
     int text(int criterion, CHBString &text) const __asm__("FUN_08343a40");
+    int isEmpty() const __asm__("FUN_0811e510");
+    int size() const __asm__("FUN_083417e8");
+    int indexOf(int criterion) const __asm__("FUN_083434e8");
+    int street(CHBString &street) const __asm__("FUN_08343b10");
+    int country(CHBString &country) const __asm__("FUN_08343b70");
+    const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");
+    CNavLocationEntryList &entries() __asm__("FUN_083417d8");
+    void setText(int criterion, const CHBString &text) __asm__("FUN_08344208");
+    void setTown(const CHBString &town) __asm__("FUN_0834430c");
+    void setStreet(const CHBString &street) __asm__("FUN_083442f4");
+    void setCountryAbbreviation(const CHBString &abbreviation) __asm__("FUN_083444e8");
+    void remove(int criterion) __asm__("FUN_08344664");
+    void removeAt(int index) __asm__("FUN_083445a8");
+    void clear() __asm__("FUN_08343ec4");
 
 private:
     char m_data[32];

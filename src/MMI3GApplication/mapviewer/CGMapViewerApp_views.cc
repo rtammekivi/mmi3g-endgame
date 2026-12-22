@@ -140,7 +140,7 @@ void CGMapViewerApp::requestSetMode(const int &mode)
         setViewMode(mode);
     }
     if (mode == 0 && m_isRouteInfoAvailable == 0) {
-        m_isRouteUpdateNeeded = 1;
+        m_isRouteZoomable = 1;
         updateRoutes(1);
     }
     if (mode == 4) {
