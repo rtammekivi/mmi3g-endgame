@@ -2781,6 +2781,11 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_hint.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_versions.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlProgress_event.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_collectVersions.cc
+split src/MMI3GApplication/speech/MonitoringCallbacks.cc
+split src/MMI3GApplication/speech/G2pErrorCallback.cc
+split src/MMI3GApplication/speech/dumpStream.cc
+split src/MMI3GApplication/speech/CDiagnoseSpeechImpl.cc
+split src/MMI3GApplication/speech/CDiagnoseSpeechApi.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
