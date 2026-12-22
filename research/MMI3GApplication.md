@@ -3736,12 +3736,6 @@ calls of any other. Parked:
   - `081c397c` (`CNavDeviceIntersectionZoomCtrl` ctor): the target computes `this + 144` again for the five literal
     `registerUpdate` calls after the two zoom state blocks; ours keeps the base constructor's value in a fourth saved register.
     Ruled out: a client local, a derived `self` local, inline helpers for the registration and for the zoom state.
-- `081b5e60` (`CSDTPDevController::requestSetFilterPSI`, 28 lines): ours reuses `request + 8` for the data address
-  (`add #8` twice), the original adds 16 to `request`. Its twin `081b5dec` matches. Ruled out: accessors, references,
-  a named size, a dead use of `request`, an inline helper around the insert.
-- `081b3ed0` (`CTMCTunerDevController::requestSelectionFilter`, ~55 lines): ours walks `request` with post-increment loads, the original
-  adds each field's offset afresh. Ruled out: a reference to the filter data, by-reference accessors, volatile, character indexing,
-  `-fno-regmove` (27 lines, but breaks the digit loop).
 - `081b08b4` (UTF-8 to Latin text encoder behind `copyDBString`, 1 instruction): the original loads the string header into `r0` and
   copies it to the text pointer (`mov r0,r6; add #17,r6`), ours loads it straight into `r6`. Ruled out: header by reference,
   copy, `const` pointer, second load from the source, pointer set before the length clamp, iterator class, gcse/cse flags.

@@ -4046,6 +4046,7 @@ split src/MMI3GApplication/nav/CSDARSTmcEventBroker_requests.cc
 split src/MMI3GApplication/nav/CSDTPDevController_ctor.cc
 split src/MMI3GApplication/nav/CSDTPDevController_dtor.cc
 split src/MMI3GApplication/nav/CSDTPDevController_events.cc
+split src/MMI3GApplication/nav/CSDTPDevController_filterPSI.cc
 split src/MMI3GApplication/nav/CSDTPDevController_send.cc
 split src/MMI3GApplication/nav/CSNCNavIntersectionZoomProxy_events.cc
 split src/MMI3GApplication/nav/CSNCNavIntersectionZoomProxy_requests.cc
@@ -4106,6 +4107,7 @@ split src/MMI3GApplication/nav/CTMCTunerArrayProperties_resize.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_ctor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_dtor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_events.cc
+split src/MMI3GApplication/nav/CTMCTunerDevController_selectionFilter.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_send.cc
 split src/MMI3GApplication/nav/CTMCTunerDevLogDevCtrl.cc
 split src/MMI3GApplication/nav/CTMCTunerDevLogDevCtrl_ctor.cc
