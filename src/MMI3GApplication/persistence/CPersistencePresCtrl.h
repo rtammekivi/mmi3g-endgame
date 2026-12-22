@@ -47,9 +47,9 @@ public:
     char &at(int index) __asm__("FUN_0835cd80");
     const char &at(int index) const __asm__("FUN_0832be04");
     void append(const char &value) __asm__("FUN_0832bf24");
-    void append(const unsigned short &value) __asm__("FUN_09078e98");
-    void append(const CHBString &text) __asm__("FUN_09079160");
-    void append(const char *text) __asm__("FUN_090790dc");
+    void appendNumber(const unsigned short &value) __asm__("FUN_09078e98");
+    void appendString(const CHBString &text) __asm__("FUN_09079160");
+    void appendText(const char *text) __asm__("FUN_090790dc");
     void resize(int size, const char &value) __asm__("FUN_0837d72c");
     const int &size() const { return m_count; }
 
@@ -440,7 +440,7 @@ public:
     CDTCPresCtrl(CSPHPersistenceStub *stub);
     virtual ~CDTCPresCtrl();
     virtual void closeSession() __asm__("FUN_088fbe5c");
-    virtual void writeInt(const long long &key, const int &value) __asm__("FUN_088fb468");
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_088fb468");
     virtual void requestReadInt(const long long &key);
     virtual void requestWriteBuffer(const long long &key, const CPersistenceData &data);
     virtual void requestReadBuffer(const long long &key) __asm__("FUN_088fc014");

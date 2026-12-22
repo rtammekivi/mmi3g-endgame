@@ -8,7 +8,7 @@ extern const char textUnknownDtc[] __asm__("s_096b8e44");
 extern const char textSubDtc[] __asm__("s_096b8e64");
 extern const char textBusy[] __asm__("s_096b8ec0");
 
-void CDTCPresCtrl::writeInt(const long long &key, const int &value)
+void CDTCPresCtrl::requestWriteInt(const long long &key, const int &value)
 {
     CHBTrace trace(&traceWriteInt);
     m_status = 4;

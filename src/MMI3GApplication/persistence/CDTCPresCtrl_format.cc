@@ -23,32 +23,32 @@ void CDTCPresCtrl::formatDtc(const unsigned char *record, CPersistenceData &data
     unsigned char idHigh = *record++;
     unsigned char idLow = *record++;
     unsigned short id = (idHigh << 8) + idLow;
-    data.append(id);
+    data.appendNumber(id);
     CHBString code;
     code.format(buffer, 30, formatCode, *record++, *record++, *record++);
-    data.append(code);
+    data.appendString(code);
     CHBString type;
     type.format(buffer, 30, formatType, *record);
-    data.append(type);
+    data.appendString(type);
     const unsigned char *flags = record++;
     if ((*flags >> 4) & 1)
-        data.append(yes);
+        data.appendString(yes);
     else
-        data.append(no);
+        data.appendString(no);
     if ((*flags >> 5) & 1)
-        data.append(yes);
+        data.appendString(yes);
     else
-        data.append(no);
+        data.appendString(no);
     if ((*flags >> 6) & 1)
-        data.append(yes);
+        data.appendString(yes);
     else
-        data.append(no);
+        data.appendString(no);
     if (*flags & 0x80)
-        data.append(yes);
+        data.appendString(yes);
     else
-        data.append(no);
+        data.appendString(no);
     if (id <= 278)
-        data.append(dtcNames[id]->m_text);
+        data.appendText(dtcNames[id]->m_text);
     else
-        data.append(no);
+        data.appendString(no);
 }
