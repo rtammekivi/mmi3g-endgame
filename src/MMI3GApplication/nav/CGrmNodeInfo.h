@@ -36,23 +36,24 @@ public:
     ~CGrmNodeInfo();
 
     enum { eNames = 8, eName = 224, eDirection = 244 };
+    enum { eTwidDirection = 1, eTwidId = ~0x8001 };
 
     int start() const { return m_28; }
     int end() const { return m_32; }
     int length() const { return m_length; }
     short flags() const { return m_flags; }
     short roadType() const { return m_roadType; }
-    int firstTwid() const { return m_firstTwid; }
-    int lastTwid() const { return m_lastTwid; }
+    int startTime() const { return m_startTime; }
+    int endTime() const { return m_endTime; }
     char side() const { return m_side; }
-    int route() const { return m_route; }
     int timeZone() const { return m_timeZone; }
-    int distance() const { return m_distance; }
+    int value3916() const { return m_3916; }
+    int value3920() const { return m_3920; }
     int startType() const { return m_startType; }
     int endType() const { return m_endType; }
     int type() const { return m_type; }
-    int firstNumber() const { return m_firstNumber; }
-    int lastNumber() const { return m_lastNumber; }
+    int junctionDistance() const { return m_junctionDistance; }
+    int maneuverDistance() const { return m_maneuverDistance; }
     int country() const { return m_country; }
     int region() const { return m_region; }
     short trip() const { return m_trip; }
@@ -75,19 +76,19 @@ public:
     int m_3860;
     int m_3864;
     short m_roadType;
-    int m_firstTwid;
-    int m_lastTwid;
+    int m_startTime;
+    int m_endTime;
     char m_side;
     int m_state;
     CNavRectangle m_bounds;
-    int m_route;
     int m_timeZone;
-    int m_distance;
+    int m_3916;
+    int m_3920;
     int m_startType;
     int m_endType;
     int m_type;
-    int m_firstNumber;
-    int m_lastNumber;
+    int m_junctionDistance;
+    int m_maneuverDistance;
     CHRISegmentId m_previous;
     CHRISegmentId m_next;
     int m_4000;
@@ -113,7 +114,9 @@ public:
     SGrmTourInfo m_tour;
     int m_5812[5];
     CGrmNodeOptions m_options;
-    int m_5872[5];
+    int m_5872[3];
+    int m_entryTwid;
+    int m_exitTwid;
 };
 
 int isSelected(const void *selection, int attribute) __asm__("FUN_08202600");

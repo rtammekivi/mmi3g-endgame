@@ -47,20 +47,20 @@ int CGrmMostMsgHRIBase::writeFields(CGrmFieldWriter *writer, const CGrmNodeInfo 
     writer->writeFlag(10);
     writer->writeShort(9, node->flags());
     writer->writeState(13, node->m_state);
-    writer->writeNumber(15, node->firstTwid());
-    writer->writeNumber(16, node->lastTwid());
+    writer->writeNumber(15, node->startTime());
+    writer->writeNumber(16, node->endTime());
     writer->writeByte(18, node->side());
     writer->writeByte(27, node->startType());
     writer->writeByte(28, node->endType());
     writer->writeByte(33, node->type());
     writer->writeShort(14, node->roadType());
-    writer->writeInt(37, node->firstNumber());
-    writer->writeInt(38, node->lastNumber());
+    writer->writeInt(37, node->junctionDistance());
+    writer->writeInt(38, node->maneuverDistance());
     writer->writeInt(25, node->length());
     writer->writeRectangle(22, node->m_bounds.toWgs());
-    writer->writeNumber(26, node->route());
-    writer->writeNumber(31, node->timeZone());
-    writer->writeNumber(32, node->distance());
+    writer->writeNumber(26, node->timeZone());
+    writer->writeNumber(31, node->value3916());
+    writer->writeNumber(32, node->value3920());
     writer->writePosition(20, toNavigationPoint((const SNavPoint &)node->m_start));
     writer->writePosition(21, toNavigationPoint((const SNavPoint &)node->m_destination));
     if (isSelected(&node->m_options, 19)) {
