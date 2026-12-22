@@ -47,6 +47,15 @@ public:
     virtual ~CDiagnoseSpeechListener();
     virtual void v2();
     virtual int storeClippingCounter(CSpeechStringList counters);
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual int storeIntegrityVersion(const CHBString &version);
+    virtual int storeDialogVersion(const CHBString &version);
+    virtual void v9();
+    virtual int storeCommandCount(unsigned short count);
+    virtual int storeTunerCount(unsigned short count);
+    virtual int storeAddressCount(unsigned short count);
 };
 
 struct CSssField {
@@ -56,6 +65,7 @@ struct CSssField {
     union {
         CSssField *m_child;
         const char *m_text;
+        int m_value;
     };
     int m_params;
 };
@@ -83,6 +93,11 @@ public:
     void attach(int session, void *listener) __asm__("FUN_086030f8");
     void startAudioRecord(const CSpeechIntList &modes, const CHBString &path) __asm__("FUN_08604ba8");
     int onSaipEvent(CDiagnoseSpeechListener *listener, CSssField *event) __asm__("FUN_086050c8");
+    int deleteVoiceEnrollments(CSssField *event, CDiagnoseSpeechListener *listener) __asm__("FUN_08602b88");
+    int syncVoiceEnrollments(CSssField *event, CDiagnoseSpeechListener *listener) __asm__("FUN_08602da4");
+    int onReadIntegrityVersion(CDiagnoseSpeechListener *listener, CSssField *event) __asm__("FUN_086031a8");
+    int onReadDialogVersion(CDiagnoseSpeechListener *listener, CSssField *event) __asm__("FUN_08603330");
+    int errorCode(CSssField *event) __asm__("FUN_08603554");
     void stopAudioRecord(const CSpeechIntList &modes, const CHBString &path) __asm__("FUN_086048b0");
 
 private:
@@ -91,9 +106,9 @@ private:
     int m_94;
     unsigned char m_isConnected;
     CSpeechIntList m_activeModes;
-    short m_ac;
-    short m_ae;
-    short m_b0;
+    unsigned short m_tunerCount;
+    unsigned short m_commandCount;
+    unsigned short m_addressCount;
     int m_b4;
     int m_b8;
     int m_bc;

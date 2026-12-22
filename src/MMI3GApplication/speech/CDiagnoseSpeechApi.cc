@@ -10,7 +10,7 @@ extern const char sCDiagnoseSpeechApiConnectionNameOrDescriptio[] __asm__("s_095
 extern const char sCreateDiagnoseSpeechAPIThreadServiceName[] __asm__("s_095a1ec8");
 
 CDiagnoseSpeechApi::CDiagnoseSpeechApi(const char *thread, const char *service)
-    : m_94(0), m_ac(0), m_ae(0), m_b0(0), m_b4(0), m_b8(0), m_bc(0)
+    : m_94(0), m_tunerCount(0), m_commandCount(0), m_addressCount(0), m_b4(0), m_b8(0), m_bc(0)
 {
     CHBTrace trace(&tiApi);
     m_isConnected = 0;

@@ -2781,6 +2781,8 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_hint.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_versions.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlProgress_event.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_collectVersions.cc
+split src/MMI3GApplication/speech/CDiagnoseSpeechApi_voice.cc
+split src/MMI3GApplication/speech/CDiagnoseSpeechApi_error.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_record.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_saip.cc
 split src/MMI3GApplication/speech/MonitoringCallbacks.cc
