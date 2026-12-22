@@ -115,6 +115,7 @@ public:
     int targetLanguage() const { return m_targetLanguage; }
     int busId() const { return m_busId; }
     void setFlashing(int isFlashing) { m_c4 = isFlashing; }
+    int deviceType() const { return m_deviceType; }
     int updateStatus() const { return m_updateState; }
     int isExcluded() const { return m_isExcluded; }
     const CSwdlModuleVector &modules() const { return m_modules; }
@@ -421,6 +422,12 @@ public:
     void setFlashTimeout(int timeout, unsigned id) __asm__("FUN_0867c8c0");
     void setDeviceLost(unsigned id) __asm__("FUN_08677704");
     void setLastError(int error) __asm__("FUN_08676934");
+    int updateDevice(int isFinished, CSwdlDevice *device) __asm__("FUN_08682680");
+    int checkNecessaryDevices(int isUnlocked, const CSwdlString &name, unsigned instance) __asm__("FUN_0867fee8");
+    void setDeviceFinished(unsigned id) __asm__("FUN_08677900");
+    int isEndRequested() const __asm__("FUN_08676508");
+    void resetAbortedDevice() __asm__("FUN_0867f5a0");
+    void setAllDevicesReady() __asm__("FUN_086775bc");
     void closeFiles() __asm__("FUN_086798e8");
     void clearErrors() __asm__("FUN_08681790");
     void setErrorsLogged(int isLogged) __asm__("FUN_086764a8");

@@ -135,6 +135,16 @@ public:
     virtual void removeDeviceAborted(unsigned id);
 };
 
+class CSwdlDeviceStateMap {
+public:
+    int count() const { return m_count; }
+    const CSwdlIntMapEntry &at(int i) const __asm__("FUN_0866cc5c");
+
+private:
+    int m_count;
+    int m_data[6];
+};
+
 class CSwdlStateManager {
 public:
     int stateOf(unsigned id) const __asm__("FUN_086cd294");
@@ -150,8 +160,8 @@ public:
     void setNormalMode(int state) __asm__("FUN_086cd044");
     CHBList<unsigned> idsInState(int state) const __asm__("FUN_086ccb78");
 
-private:
-    int m_0[8];
+    void *m_vtable;
+    CSwdlDeviceStateMap m_devices;
 };
 
 struct CSwdlDownloadModeRequest {
@@ -175,6 +185,7 @@ public:
     int count() const { return m_count; }
     int find(const unsigned &id) const __asm__("FUN_0866e474");
     CSwdlDevice *const &valueAt(int i) const __asm__("FUN_0866d8b8");
+    void remove(int first, int last) __asm__("FUN_08670158");
 
 private:
     int m_count;
@@ -206,6 +217,7 @@ class CSwdlDownloadMonitor {
 public:
     void start() __asm__("FUN_086c872c");
     void stop() __asm__("FUN_086c8790");
+    void update(CSwdlDevice *device, int isForced) __asm__("FUN_086c97b0");
 
 private:
     int m_0[27];
@@ -307,6 +319,12 @@ public:
     void sendDownloadControlAborted(unsigned id) __asm__("FUN_0866a978");
     int sendDownloadControlAvailable(unsigned id, int isDelayAllowed) __asm__("FUN_0866aa70");
     void setFile(unsigned id, const CSwdlString &name, const CSwdlString &path) __asm__("FUN_0866af28");
+    void removeDevice(unsigned id) __asm__("FUN_086701d0");
+    void processNextDevice(unsigned id) __asm__("FUN_08670a98");
+    void continueDownloadAfterUnexpectedUnlock(unsigned id) __asm__("FUN_08671050");
+    void processDeviceFinishedDownload(CSwdlDevice *device, int state) __asm__("FUN_08671a3c");
+    void processDeviceSetsDownloadState(CSwdlDevice *device, int isLate, const CSwdlString &name, int state, unsigned id)
+        __asm__("FUN_08671cf4");
     CSwdlDevice *currentDescription(unsigned id) __asm__("FUN_0866e4b8");
     void sendDownloadStatus(unsigned id) __asm__("FUN_0866e93c");
     void reportDeadDevice(unsigned id) __asm__("FUN_0866e9f4");

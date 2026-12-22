@@ -4186,3 +4186,5 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_start.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_flash.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_openSystemFile.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_timeouts.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_continue.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_errorInfo.cc

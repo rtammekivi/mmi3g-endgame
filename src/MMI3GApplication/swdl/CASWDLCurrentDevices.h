@@ -162,6 +162,7 @@ public:
     int find(const unsigned &id) const __asm__("FUN_0865f2b8");
     void set(const unsigned &id, const unsigned &value) __asm__("FUN_08663be4");
     void remove(int i) __asm__("FUN_086620f0");
+    void remove(int first, int last) __asm__("FUN_08662078");
 
 private:
     int m_count;
@@ -403,6 +404,7 @@ public:
     void addPrevious(unsigned id, const CSwdlString &name, unsigned instance) __asm__("FUN_08661f2c");
     int handleOf(unsigned id) const __asm__("FUN_0865f544");
     void removeInstance(unsigned instance) __asm__("FUN_0866222c");
+    void removePrevious(unsigned id) __asm__("FUN_0866236c");
     void clearTransfers() __asm__("FUN_08665ba8");
     void clearKeepAlives() __asm__("FUN_08663b20");
     void clearModes() __asm__("FUN_08664ffc");
