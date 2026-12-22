@@ -226,6 +226,6 @@ live length` from a `-dl -dg` dump.
   Left: the three guards at the top share one `return 0` (separate returns set r0 early; empty arms or `goto` shift the cse path of the
   `Prompter_SendInfoUsedAudioFiles` call), r10/r11/r12 of `ret`, `name` and `err` in the first helper, and `isDefault = 1` against
   `name = inst->domain`.
-- `080fa714` (the remote state machine of `uniaudioreader/`) and the large functions `080587d8`, `0805a1a0`,
+- `080fa714` (the remote state machine of `uniaudioreader/`) and the large functions `0805a1a0`,
   `0805ecb8`, `0808fa64`, `08095158`, `08096a64` and `08067f50` (2.2 to 4 KB each) are not tried yet.
 - `081119aa`-`08112fe4`, `08114cbc`, `08114d70` and `081160b0`-`08117a20` are an LPC/LSP speech codec, not Harman's: skip.
