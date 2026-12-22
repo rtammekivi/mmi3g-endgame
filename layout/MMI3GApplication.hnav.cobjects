@@ -927,6 +927,13 @@ split src/MMI3GApplication/hb/CHBWideString.cc
 split src/MMI3GApplication/hb/hbAssertText.cc
 split src/MMI3GApplication/hb/CHBMOSTFunctionBlock.cc
 split src/MMI3GApplication/hb/CHBSystemConfigThreadConfigurator.cc
+split src/MMI3GApplication/hb/CHBRemoteEvents.cc
+split src/MMI3GApplication/hb/hbReadLine.cc
+split src/MMI3GApplication/hb/CHBSelectedParameter.cc
+split src/MMI3GApplication/hb/CHBParameterRecords.cc
+split src/MMI3GApplication/hb/CHBKeySortedList.cc
+split src/MMI3GApplication/hb/CHBPointerListInst.cc
+split src/MMI3GApplication/hb/CHBLogFuncEvent.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc
