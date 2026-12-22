@@ -5,7 +5,7 @@ All you need is Nix and the stock K0257_6 update in the Nix store (`research/SOU
 ```sh
 nix develop
 make fw hnav           # the card in out/build/fw/card: metainfo2.txt, MU9307, MU9308
-make fw bnav           # the same for the 3G Basic, in out/build-bnav/fw/card; still the stock files
+make fw bnav           # the same for the 3G Basic, in out/build-bnav/fw/card: metainfo2.txt, MU9303, MU9304
 ```
 
 - `version.txt` sets the `ifs-root` and `efs-system` versions. The car only offers a module whose version differs

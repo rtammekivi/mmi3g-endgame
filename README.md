@@ -4,21 +4,25 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 
 > [!WARNING]
 > Tested on one car so far: an Audi A5 B8 Coupé with the MMI 3G High (head unit 8R0 906 961) on
-> HNav_EU_K0257_6_D1. Don't install it on anything else for now.
+> HNav_EU_K0257_6_D1. Don't install it on anything else for now. The 3G Basic build has only run in the emulator and has
+> no release yet.
 
 | Car | 3G Basic | 3G High | 3G+ |
 | --- | :---: | :---: | :---: |
 | **Latest firmware** | BNav_EU_K0260_1_D1 | HNav_EU_K0257_6_D1 | HN+_EU_AU3G_K0942_3 |
-| A4 B8 | ❌ | ⏳ | ❌ |
-| A5 B8 | ❌ | ✅ | ❌ |
-| A6 C6 | ❌ | ⏳ | — |
+| A4 B8 | ⏳ | ⏳ | ❌ |
+| A5 B8 | ⏳ | ✅ | ❌ |
+| A6 C6 | ⏳ | ⏳ | — |
 | A8 D3 | — | ⏳ | — |
-| Q5 8R | ❌ | ⏳ | ❌ |
-| Q7 4L | ❌ | ⏳ | ❌ |
+| Q5 8R | ⏳ | ⏳ | ❌ |
+| Q7 4L | ⏳ | ⏳ | ❌ |
 
 ✅ tested, ⏳ untested, ❌ not supported, — no such firmware for that car.
 
 ## Added features
+
+The 3G Basic gets Bluetooth audio (SBC only), the display off shortcut, the unattended update and the MMI 3G endgame
+page in Setup. Everything else is for the 3G High.
 
 <p>
   <img src="docs/images/android-auto.jpg" width="32%" alt="Android Auto on the MMI screen: Spotify and Waze">
