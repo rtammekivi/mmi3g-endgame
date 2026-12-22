@@ -2440,8 +2440,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `oslift2_<set>.c`, the template matches dropped). Turning `__movstrSI12_i4` calls into struct assignments in the
   lifter matched nothing new.
 - Parked:
-  - `082d43b8` family (8): range-checked table lookup; the original keeps `k` in `r3` across both arms and loads
-    `mov #0,r0` outside the `bra` slot (8 variants: `short`/`int` `k`, nested `if`s, a ternary, a local table).
+  - `082e5798` (`appendMexicanNumberForms`, the Mexican twin of `082e2714` in `nav/SpanishNumberSpeech.cc` with the
+    ordinal limit 12): 5 halfwords off; the original loads `mov #0,r13` just before the second number call, ours ahead
+    of the first branch. Ruled out: named locals, `bool`/`short`/`unsigned` parameters, `-fno-gcse`, without
+    `-fno-rerun-cse-after-loop`.
+  - `082da4e8` (`appendPortugueseNumber`, called by `nav/PortugueseNumberSpeech.cc`): with `-fno-gcse` and one shared
+    `ending` only registers differ; the original has ones in r10, tens in r8, ending in r9, ours r8, r9, r10. Ruled
+    out: every declaration order of hundreds, tens, ones and ending.
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9

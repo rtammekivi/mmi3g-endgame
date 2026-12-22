@@ -8286,3 +8286,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   expanded after the allocation. Values the other arguments need ahead of that call (`mov.l @r8,r9` in its delay
   slot) are locals or references bound before the statement (MMI3GApplication
   `CBTelephonyNotificationConsumer::processEvent`).
+- **`extu.b` after an `&&`/`||` value in C++** that the original lacks: write `if ((a && b) != 0)`. With `int x = a == 0;
+  int y = b == 0; if (x & y)` GCC gives `movt; movt; and; tst` (MMI3GApplication `nav/*NumberSpeech.cc`).
+- **A lookup's table base in `r0` and the index in the other register** when the index dies at the load: bind the base
+  to `register const T *base __asm__("r0") = table;` (MMI3GApplication `nav/BritishNumberSpeech.cc`).
+- **A jump-table slot that points at a separate copy of the default's target**: `case N: break;` alone is folded into the
+  default; a dead store in the case keeps the slot (MMI3GApplication `nav/BritishNumberSpeech.cc`).
