@@ -3048,8 +3048,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086e3188` (three mutexes, static initialiser): ours fills the slots of the guards from the branch target; 6 shapes.
   - `086e8e54` (`opendir` with retries): `tries` is `r11` in the original and `r9` in ours; the `access` twin matches;
     18 declaration and loop shapes.
-  - `086d59a4 086d68a8` (finished job of the IOC and MOST targets): `this` and the address of the transfer members swap
-    `r9` and `r10`; `-fno-cse-follow-jumps` alone gives the right length.
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
     `r3`; 19 shapes.
   - `086dc920` (collect image checksums): the original keeps `module` and `image` in memory and loads the device and
