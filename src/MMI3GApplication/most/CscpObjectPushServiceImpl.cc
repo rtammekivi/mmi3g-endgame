@@ -13,6 +13,10 @@ extern const char createNoMemory[] __asm__("s_097234d8");
 extern const char numberFormat[] __asm__("d_0972351c");
 extern const char noConnection[] __asm__("d_09723520");
 extern const char createProblem[] __asm__("s_09723524");
+extern const char updateCalled[] __asm__("s_0972356c");
+extern const char updateNoMemory[] __asm__("s_097235b4");
+extern const char hexFormat[] __asm__("d_097235fc");
+extern const char corruptTable[] __asm__("s_09723600");
 extern const char listReceived[] __asm__("s_09723644");
 extern const char alreadyFilled[] __asm__("s_09723688");
 
@@ -55,6 +59,61 @@ CObjectPushFblockEntry *CscpObjectPushServiceImpl::createFBlocks(void ** list, u
         }
     }
     return table;
+}
+
+void CscpObjectPushServiceImpl::updateFblock()
+{
+    CHBTrace trace(&objectPushServiceTrace);
+    CHBString number;
+    trace.info(updateCalled);
+    unsigned n = 0;
+    if (!m_table)
+        return;
+    unsigned i = 0;
+    char **message = static_cast<char **>(hbMalloc(m_count * 12 + 4));
+    if (message) {
+        hbMemset(message, 0, m_count * 12 + 4);
+        n = 0;
+        for (; i < m_count; i++) {
+            if (m_table[i].writer) {
+                int fblock = m_table[i].writer->fblockId();
+                int instance = m_table[i].writer->instanceId();
+                message[n] = static_cast<char *>(hbMalloc(hbStrlen(m_table[i].reader->fblockName()) + 1));
+                if (message[n])
+                    hbStrcpy(message[n], m_table[i].reader->fblockName());
+                else
+                    trace.error(updateNoMemory);
+                n++;
+                message[n] = static_cast<char *>(hbMalloc(10));
+                if (message[n]) {
+                    number.truncate(0);
+                    number.format(hexFormat, fblock);
+                    if (number.length())
+                        hbStrcpy(message[n], number.c_str());
+                } else {
+                    trace.error(updateNoMemory);
+                }
+                n++;
+                message[n] = static_cast<char *>(hbMalloc(10));
+                if (message[n]) {
+                    number.truncate(0);
+                    number.format(hexFormat, instance);
+                    if (number.length())
+                        hbStrcpy(message[n], number.c_str());
+                } else {
+                    trace.error(updateNoMemory);
+                }
+            } else {
+                trace.error(corruptTable);
+            }
+            n++;
+        }
+        if (m_reader)
+            m_reader->updateFblocks(message);
+        for (n = 0; message[n]; n++)
+            hbFree(message[n]);
+        hbFree(message);
+    }
 }
 
 void CscpObjectPushServiceImpl::processEvent()

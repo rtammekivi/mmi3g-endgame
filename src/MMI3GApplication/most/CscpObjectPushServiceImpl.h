@@ -34,7 +34,7 @@ public:
     virtual const char *name();
     virtual void mapGCFMessageToApi(CtemicscpapiListener *listener, const CHBString &name, GCFStruct *gcf,
                                     CtemicscpCallback *callback);
-    virtual const char *fblockName();
+    const char *fblockName() __asm__("FUN_0922eb78");
 
 private:
     char m_140[20];
