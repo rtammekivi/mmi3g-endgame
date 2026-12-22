@@ -51,6 +51,7 @@ private:
 class CGNavDevValue {
 public:
     CHBString toString() const __asm__("FUN_0833cb38");
+    const int &criterion() const { return m_criterion; }
 
     CHBString m_name;
     int m_isNavigable;
@@ -101,6 +102,7 @@ public:
     CGNavDevTextList(int capacity);
     ~CGNavDevTextList();
     const int &count() const { return m_count; }
+    CHBString &at(int index) __asm__("FUN_080643b4");
     const CHBString &at(int index) const __asm__("FUN_0806c590");
 
 private:
