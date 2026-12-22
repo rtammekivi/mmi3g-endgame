@@ -7302,3 +7302,22 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `T name(arg()); f(name);` in its own block evaluates the object pointer of `f` after the argument, `f(arg())` before it.
 - GCC 3.4 stops with an internal error on the thunk of a virtual method that is the first function of the file: put a
   non-virtual one before it.
+- By-value parameters declared `const` (`int f(const int a, const bool b)`, as templates over `const T` give) are
+  unchanging memory: a stack-passed one is loaded earlier than its neighbours, and a `const bool`/`const short` handed to an
+  inline `put(T &dst, const T &value)` gives the home-slot spill plus the `extu.b`/register copy. Two register arguments
+  that get the lowest call-saved pair ahead of an earlier argument are one 8-byte struct by value.
+- Two member reads that share one computed base come from one inline getter that returns the object by reference and the
+  other value through an out parameter. A constant base plus a rest at offsets of 128 and up is GCC's own split of a
+  large offset and does not imply a nested struct.
+- A 16-bit length stored high byte first, in order: written through a byte pointer (`unsigned char *b = &m_lengthHigh;
+  b[0] = n >> 8; b[1] = n;`). Two field stores get reordered.
+- Byte against constant as `mov.w #201; cmp/eq` instead of `cmp/eq #-55`: the constant is in an `int` local. Two bytes
+  compared with both `extu.b`: the getter returns `int`.
+- A list element read into a local before the call that takes it (`unsigned char c = list[i]; m_p->f(c, ...)`) frees a
+  register over the whole loop; one `int i` declared outside several loops fixes a permutation of call-saved registers.
+- `done = a(); if (done) done = b(); if (!done)` threads its jumps completely; `if (!(a() && b()))` with temporaries
+  keeps a flag and an `extu.b`.
+- Several failure exits sharing one tail in front of a success exit: `do { ...; if (ok) break; tail } while (0)`.
+- A constant argument held in a call-saved register across an earlier call: its variable is assigned again later, mostly
+  from the call itself (`int status = 0; status = f(..., status);`). A variable set once is moved down to its use.
+- The last use of a parameter copies it to a scratch register where ours works on it in place: the parameter is `const`.
