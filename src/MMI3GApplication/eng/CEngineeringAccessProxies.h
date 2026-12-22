@@ -1113,12 +1113,12 @@ public:
     void requestSetDetailLevel(unsigned short level) __asm__("FUN_090608c4");
     void requestSetOverlay(bool visible) __asm__("FUN_090608fc");
     void requestNotification(unsigned id, CSPHMapEngineeringListener *listener) __asm__("FUN_09060768");
-    unsigned short getFrameRate(int &state) const { state = m_frameRateState; return m_frameRate; }
-    unsigned short getFrameTime(int &state) const { state = m_frameTimeState; return m_frameTime; }
-    unsigned short getFirstSpeed(int &state) const { state = m_firstSpeedState; return m_firstSpeed; }
-    unsigned short getSecondSpeed(int &state) const { state = m_secondSpeedState; return m_secondSpeed; }
-    unsigned short getThirdSpeed(int &state) const { state = m_thirdSpeedState; return m_thirdSpeed; }
-    int getCustomScroll(int &state) const { state = m_customScrollState; return m_customScroll; }
+    const unsigned short &getFrameRate(int &state) const { state = m_frameRateState; return m_frameRate; }
+    const unsigned short &getFrameTime(int &state) const { state = m_frameTimeState; return m_frameTime; }
+    const unsigned short &getFirstSpeed(int &state) const { state = m_firstSpeedState; return m_firstSpeed; }
+    const unsigned short &getSecondSpeed(int &state) const { state = m_secondSpeedState; return m_secondSpeed; }
+    const unsigned short &getThirdSpeed(int &state) const { state = m_thirdSpeedState; return m_thirdSpeed; }
+    const int &getCustomScroll(int &state) const { state = m_customScrollState; return m_customScroll; }
 
 private:
     char m_pad0[100];
@@ -1185,7 +1185,7 @@ public:
     void requestNotification(unsigned id, CSPHNavDiagInfoListener *listener) __asm__("FUN_09069354");
     void requestDatabaseInformation(const int &mediaSlot) __asm__("FUN_090693d0");
     void requestConsumerData() __asm__("FUN_09069404");
-    int getActiveDatabase(int &state) const { state = m_activeDatabaseState; return m_activeDatabase; }
+    const int &getActiveDatabase(int &state) const { state = m_activeDatabaseState; return m_activeDatabase; }
     const CDatabaseInfo &getDatabaseInfo() const { return m_databaseInfo; }
     const int &getResult() const { return m_result; }
 
@@ -1247,20 +1247,20 @@ public:
     const CHBList<CNaviDestination> &getRecentRoutes(int &state) const { state = m_recentRoutesState; return m_recentRoutes; }
     const CHBList<CNaviManeuver> &getManeuvers(int &state) const { state = m_maneuversState; return m_maneuvers; }
     const CNaviPosition &getPosition(int &state) const { state = m_positionState; return m_position; }
-    int getDatabaseAvailable(int &state) const { state = m_databaseAvailableState; return m_databaseAvailable; }
-    int getDemoMode(int &state) const { state = m_demoModeState; return m_demoMode; }
-    int getMetricSystem(int &state) const { state = m_metricSystemState; return m_metricSystem; }
-    int getGuidanceActive(int &state) const { state = m_guidanceActiveState; return m_guidanceActive; }
-    int getAirDistance(int &state) const { state = m_airDistanceState; return m_airDistance; }
+    const int &getDatabaseAvailable(int &state) const { state = m_databaseAvailableState; return m_databaseAvailable; }
+    const int &getDemoMode(int &state) const { state = m_demoModeState; return m_demoMode; }
+    const int &getMetricSystem(int &state) const { state = m_metricSystemState; return m_metricSystem; }
+    const int &getGuidanceActive(int &state) const { state = m_guidanceActiveState; return m_guidanceActive; }
+    const int &getAirDistance(int &state) const { state = m_airDistanceState; return m_airDistance; }
     const CHBString &getCurrentStreet(int &state) const { state = m_currentStreetState; return m_currentStreet; }
-    unsigned char getDirection(int &state) const { state = m_directionState; return m_direction; }
-    int getDistance(int &state) const { state = m_distanceState; return m_distance; }
-    int getTravelTime(int &state) const { state = m_travelTimeState; return m_travelTime; }
+    const unsigned char &getDirection(int &state) const { state = m_directionState; return m_direction; }
+    const int &getDistance(int &state) const { state = m_distanceState; return m_distance; }
+    const int &getTravelTime(int &state) const { state = m_travelTimeState; return m_travelTime; }
     const CHBString &getNextStreet(int &state) const { state = m_nextStreetState; return m_nextStreet; }
-    int getRoadCalculation(int &state) const { state = m_roadCalculationState; return m_roadCalculation; }
-    int getAltitude(int &state) const { state = m_altitudeState; return m_altitude; }
+    const int &getRoadCalculation(int &state) const { state = m_roadCalculationState; return m_roadCalculation; }
+    const int &getAltitude(int &state) const { state = m_altitudeState; return m_altitude; }
     const CHBString &getVersionInfo(int &state) const { state = m_versionInfoState; return m_versionInfo; }
-    int getReadyToWork(int &state) const { state = m_readyToWorkState; return m_readyToWork; }
+    const int &getReadyToWork(int &state) const { state = m_readyToWorkState; return m_readyToWork; }
     const CHBString &getLanguage(int &state) const { state = m_languageState; return m_language; }
 
 private:
