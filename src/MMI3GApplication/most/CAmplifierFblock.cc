@@ -8,6 +8,7 @@ private:
 
 class CAmplifierFblock : public CMostFblock {
 public:
+    CAmplifierFblock(unsigned char instance);
     void registerProperties() __asm__("FUN_083759e4");
 
 private:
