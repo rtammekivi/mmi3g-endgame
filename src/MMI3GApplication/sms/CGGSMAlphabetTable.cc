@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: memcpy=0x08049910 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN13CGsmSymbolMapC1Ev=0x08f7ad64 _ZN13CGGSMAlphabetC1Ev=0x08f7b2c0 _ZTV13CGGSMAlphabet=0x09935238 */
+/* asmtree-syms: memcpy=0x08049910 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN13CGsmSymbolMapC1Ev=0x08f7ad64 _ZN13CGGSMAlphabetC1Ev=0x08f7b2c0 _ZN13CGGSMAlphabetD1Ev=0x08f7ad00 _ZN13CGsmSymbolMapD1Ev=0x08f7acb4 _ZTV13CGGSMAlphabet=0x09935238 */
 #pragma interface "CGGSMAlphabetTable.cc"
 #define CHBSTRING_UNSIGNED_AT
 #include "CHBString.h"
@@ -12,6 +12,7 @@ struct CGsmSymbol {
 class CGsmSymbolMap {
 public:
     CGsmSymbolMap();
+    ~CGsmSymbolMap();
     int find(const int &character) const __asm__("FUN_08f7af50");
     int insert(const int &character, const CGsmSymbol &symbol) __asm__("FUN_08f7b284");
     const CGsmSymbol &valueAt(int index) const __asm__("FUN_08f7adb4");
@@ -61,6 +62,11 @@ CGGSMAlphabet::CGGSMAlphabet() : m_texts(gsmTexts)
             }
         }
     }
+}
+
+CGGSMAlphabet::~CGGSMAlphabet()
+{
+    m_texts = 0;
 }
 
 int CGGSMAlphabet::encode(int character, int &value, int &bits) const

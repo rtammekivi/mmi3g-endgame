@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -DLOCK_GUARD_OUT_OF_LINE -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN7CDomainC2Ev=0x088de8a0 _ZN7CDomainD2Ev=0x088de804 _ZdlPv=0x0807e414 _Znwj=0x0807e738 _ZTV21CDomainSupportPackage=0x096aeaf8 _ZN21CDomainSupportPackageC1Ev=0x088e7510 _ZN12CHBLockGuardD1Ev=0x088e74f8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN7CDomainC2Ev=0x088de8a0 _ZN7CDomainD2Ev=0x088de804 _ZdlPv=0x0807e414 _Znwj=0x0807e738 _ZTV21CDomainSupportPackage=0x096aeaf8 _ZN21CDomainSupportPackageC1Ev=0x088e7510 _ZN21CDomainSupportPackageD1Ev=0x088e75d0 _ZN12CHBLockGuardD1Ev=0x088e74f8 */
 #include "CDomains.h"
 
 extern const CHBTraceInfo tiGetInstance __asm__("d_09d023d8");
@@ -23,6 +23,13 @@ extern CDomainSupportPackage *s_instance __asm__("d_09a502ec");
 
 CDomainSupportPackage::CDomainSupportPackage() : m_registered(0), m_constructed(0), m_80(0)
 {
+}
+
+CDomainSupportPackage::~CDomainSupportPackage()
+{
+    m_registered = 0;
+    m_constructed = 0;
+    m_80 = 0;
 }
 
 CDomainSupportPackage *CDomainSupportPackage::getInstance()

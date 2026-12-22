@@ -3704,6 +3704,7 @@ split src/MMI3GApplication/nav/lwtSlots_dtor.cc
 split src/MMI3GApplication/nav/navCoreHelpers.cc
 split src/MMI3GApplication/nav/navCoreMessageHandlers_static.cc
 split src/MMI3GApplication/nav/trafficEventList_find.cc
+split src/MMI3GApplication/nav/prepareUpdate.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
@@ -4130,6 +4131,9 @@ split src/MMI3GApplication/car/COnOffFSMHandler_display.cc
 split src/MMI3GApplication/car/CCarBAPLogDevRangesStaticInit.cc
 split src/MMI3GApplication/car/CCarCDEFLogDevRangesStaticInit.cc
 split src/MMI3GApplication/car/CCarServiceLogDevRangesStaticInit.cc
+split src/MMI3GApplication/car/CCarHandlerEvents.cc
+split src/MMI3GApplication/car/codeCheck.cc
+split src/MMI3GApplication/car/codeReject.cc
 split src/MMI3GApplication/swdl/CSPSwdlDevCtrlDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
@@ -4598,6 +4602,9 @@ split src/MMI3GApplication/mme/CMmePlayerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlStaticInit.cc
 split src/MMI3GApplication/mme/CMediaClientListener_dtor.cc
 split src/MMI3GApplication/mme/CPSyncSourceSRM_dtor.cc
+split src/MMI3GApplication/mme/CPMMEFolderSelectsFake_setMediaId.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_publish.cc
+split src/MMI3GApplication/mme/CRecorderRequests_ctor.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
@@ -4683,6 +4690,7 @@ split src/MMI3GApplication/audio/CSPHStreamWriteString.cc
 split src/MMI3GApplication/audio/CSPPersistenceEngineeringResponse.cc
 split src/MMI3GApplication/audio/flaggedValueEquals.cc
 split src/MMI3GApplication/audio/CResourcePrioManagerLogDevRangesStaticInit.cc
+split src/MMI3GApplication/audio/CAudioSourceRegistry_reset.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
 split src/MMI3GApplication/fam14/fam14_f11.cc
 split src/MMI3GApplication/fam14/fam14_f12.cc
@@ -4957,6 +4965,10 @@ split src/MMI3GApplication/hb/CIOSContainerStaticInits.cc
 split src/MMI3GApplication/hb/CHBWindowFunctions_dtor.cc
 split src/MMI3GApplication/hb/CHBWindows_dtor.cc
 split src/MMI3GApplication/hb/CHBXimBitmapImplementation_dtor.cc
+split src/MMI3GApplication/hb/CHBJobIdStaticInit.cc
+split src/MMI3GApplication/hb/attributeErrorNotify.cc
+split src/MMI3GApplication/hb/singletonCallbacks.cc
+split src/MMI3GApplication/hb/CHBInstanceKeyDtors.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
@@ -5412,6 +5424,7 @@ split src/MMI3GApplication/usb/CUsbParkedB.cc
 split src/MMI3GApplication/usb/CUsbParkedC.cc
 split src/MMI3GApplication/bt/CBrowserParkedB.cc
 split src/MMI3GApplication/bt/CBluetoothLogDevRangesStaticInit.cc
+split src/MMI3GApplication/bt/jobQueueForwarders.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
@@ -5519,6 +5532,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_version.cc
 split src/MMI3GApplication/tuner/tunerAnnouncementName.cc
 split src/MMI3GApplication/telephony/CPdcDmsClient_storageId.cc
 split src/MMI3GApplication/telephony/CVCardCtrl_dtor.cc
+split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_reset.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/tuner/CDABTunerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/tuner/CSDARSTunerLogDevRangesStaticInit.cc
@@ -5587,7 +5601,9 @@ split src/MMI3GApplication/addressbook/CAddressbookCommandHandler_hashcode.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler_getEntryResult.cc
 split src/MMI3GApplication/phonoconv/CPhonoConvPresCtrl.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_ctor.cc
+split src/MMI3GApplication/addressbook/CADBSpellerBase_valuesChanged.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_downloadFinished.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_finish.cc
 split src/MMI3GApplication/most/CSpeechFblock.cc
 split src/MMI3GApplication/most/CHBParaBoolField.cc
 split src/MMI3GApplication/most/CHBParaBitField.cc
@@ -5769,6 +5785,10 @@ split src/MMI3GApplication/swdl/CSPSwdlDevCtrlRequestEventStaticInit.cc
 split src/MMI3GApplication/swdl/CSwdlGpsClientStaticInit.cc
 split src/MMI3GApplication/swdl/CSoftwareDownloadCtrlLogDevRangesStaticInit.cc
 split src/MMI3GApplication/swdl/CSoftwareDownloadLogDevRangesStaticInit.cc
+split src/MMI3GApplication/swdl/CASWDLDigitalRightsManager_checkSingle.cc
+split src/MMI3GApplication/swdl/CASWDLUpdateImages_pause.cc
+split src/MMI3GApplication/swdl/CASWDLWakeUp.cc
+split src/MMI3GApplication/swdl/illegalFscsAttribute.cc
 split src/MMI3GApplication/most/CResourcePrioManagerFblock.cc
 split src/MMI3GApplication/most/CHBParaClassifiedStreamStaticInit.cc
 split src/MMI3GApplication/most/CHBParaNumberInfoStaticInit.cc
@@ -5884,5 +5904,6 @@ split src/MMI3GApplication/mapviewer/CGGRTileRenderer_scale.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRenderer_order.cc
 split src/MMI3GApplication/mapviewer/glResources.cc
 split src/MMI3GApplication/mapviewer/mapViewStateConversions.cc
+split src/MMI3GApplication/mapviewer/CGMatrixOperators.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc

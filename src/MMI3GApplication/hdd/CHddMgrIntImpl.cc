@@ -36,3 +36,23 @@ CHddMgrIntImpl::~CHddMgrIntImpl()
     m_mutex.stop();
     m_dataReader.stop();
 }
+
+void CHddMgrIntImpl::processEvent(const SHddTemperatureEvent &event)
+{
+    m_stub.temperatureChanged(event.value());
+}
+
+void CHddMgrIntImpl::processEvent(const SHddShutdownEvent &event)
+{
+    m_stub.shutdownRequested(event.value());
+}
+
+void CHddMgrIntImpl::processEvent(const SHddVibrationEvent &event)
+{
+    m_stub.vibrationChanged(event.value());
+}
+
+void CHddMgrIntImpl::processEvent(const SHddErrorEvent &event)
+{
+    m_stub.errorOccurred(event.value());
+}

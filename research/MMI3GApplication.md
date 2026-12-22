@@ -2184,8 +2184,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   header (`leaf/padded/<kind>_<flags>.cc`, callee names suffixed with the caller's address so `liftauto.py`'s
   pointer-typed variants can share a file).
 - Dropped after a match: `088a1638 08b8cfe8 08a7fce8 08a7f718 08d1d2e0 08da94b4 08dd4dd4 08ea2ba4 08f3f010
-  088d127c` call an address inside another unit (`088a161c 08bc4f08 08beca8c 08bf0388 08d1dd3c 08d66b98 08ddef00
-  08ea2b58 08f3f05c 09027cfc`, second entry points), which the link rejects ("is not in a unit").
+  088d127c` call an address inside another unit (`08bc4f08 08beca8c 08bf0388 08d66b98
+  08f3f05c 09027cfc`, second entry points), which the link rejects ("is not in a unit").
 
 ## Round mmi-liftauto (`lift/`, `hb/sortedListFind.cc`)
 
@@ -2601,15 +2601,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `this + 0x1bc` from the vptr store into the `else` arm and the allocation differs from the first instruction.
   Pointer-copy conversions in the arm, the speed calls, the timers or `notify` and a second `if (p)` test don't
   cut it.
-- Skipped: `0887b0f6`, `0887c036` are `f(p) { g(p + 0x90130); }` sibling calls (to 08879bdc, 08879c44) whose
-  `mov.w` pool load sits ahead of the prologue at 0887b0f4/0887c034; `.bodies` gives those two bytes to
-  `FUN_0888242c`/`FUN_088823c4`, so the entries have to be fixed before they can be C.
 - `0887a1d4`, `0887a200`, `0887b710`, `0887d1cc`, `0887d1f4`, `0887d62c`, `0887ec60`, `0887ed24`, `0887f08c` are
   `CAddressbookPresCtrl` code (0x8879d18 up), in `bt/CAddressbookPresCtrl_dtor.cc` and `bt/addressbook*.cc`.
 
-- Skipped: `0884dbd0` (`switch (msg->m20)` 1..11 onto the target's vtable slots 31, 32 and 33 with 0/1): the
-  function starts at `0884dbcc` (`mov.l @(20,r5),r2; mov #11,r1`), which the layout counts as the pool of `0884dbb0`,
-  so `FUN_0884dbd0` begins mid-function and can't be emitted from C until the bodies boundary moves.
 - Parked: `088dd5c4`, `088dd6ac` (`~CStarterHandler` D0/D1: trace, `channel.close()`, assert on `killThread(m_28)`,
   `for (i = 0; i <= listeners.last; i++) if (*at(i)) delete *at(i);`, members `0807ff4c`/`088dd5ac`, base `088dd1cc`):
   closest is `if (i <= last) { CPackageListenerMap &map = listeners; do { ... } while (i <= last); }` (or the same with
@@ -2625,7 +2619,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `088e7e94` (`CDomainSwdl::construct`, `CDomainPhone::construct` with packages 20, 15, 1, 4, 13, 21, 8 and a timer): only
   the callee-saved registers differ, the firmware keeps 15 and 13 in r11/r12, ours 4 and 15. Named locals for one package, by-value
   `insert`, a zero local, another pinned register and the getInstance position give the same or worse.
-- Skipped: `088e75d4` (`~CDomainSupportPackage` D1): the function starts at `088e75d0`, so the entry has to move first.
 - Parked: `088e2c2c` (`phoneActivity(activity, external)`: store into `m_284`/`m_288`, `m_data.phoneActivity = (m_284
   || m_288)`, trace all three): the firmware forms the `m_data` base (`mov r10,r3`, `add #56,r3` in the first test's
   delay slot) before `any = 0` in r7; ours computes `any` into r3 first, or merges the tests with `or` once the
@@ -2820,8 +2813,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
   pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
   schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
-- `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
-  (`m_services` load and the zero belong to it), so it has no source of its own.
 - `089aa1d4` (`CTTSPresCtrl::initTTS`): the original keeps a zero in a saved register from before the device check and uses it for
   the `funcJobAdd` value and `m_currentParameter = 0`; ours loads `mov #0,r1` at both. The rest of the function is identical.
   Ruled out: a zero local (int, pointer, declared at three places), an int connected flag in six shapes, an inline helper.
@@ -2876,9 +2867,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     recomputes `this + 256` and `this + 272` for the attach calls; ours recomputes `this + 252` after the first join
     (23 lines, first null check nested, the other two not). Ruled out: every nesting of the three asserts, ternary
     and `||` asserts, value and reference accessors, a listener local, body assignments, gcse and cse flags.
-- Skipped: `08893f50` (tail of `08893f4c`), `088832e4`, `08884d58`, `0888a18c`, `08890630` (static-initialiser glue).
+- Skipped: `088832e4`, `08884d58`, `0888a18c`, `08890630` (static-initialiser glue).
 
-- Not functions of their own, skipped: `088a14be`, `088a161e` and `088a1638` start inside the thunk before them;
+- Not functions of their own, skipped: `088a1638` starts inside the thunk before it;
   `088a8df8` is the static initialiser already in `hb/staticInitEventAll.cc`.
 
 ## Engineering access (`eng/CEngineeringAccessPresCtrl*`, 0x8930000-0x8954000)
@@ -3089,7 +3080,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08c56588` (CHBMOSTControlClientBase::onMessage: kinds 0x202/0x203 attributes, 0x204/0x205 request results, 0x200/0x201
   results, then `vf11(id)`): firmware keeps the broker in `r5` and the message in `r1`, ours the broker in `r2`; the result is read
   through `broker + 64 + 56`; ruled out: a broker local, declaration order, inverted guard, accessors by value and by reference.
-- Skipped: `08c59afe 08c59b20` start inside `08c59afc`.
 - Skipped: `08c53250`-`08c53e2c` (11 functions before the MOST framework) are browser text-style code.
 
 - `08784ef0` (`CPIPodPlayerPresCtrl` constructor: base `087ad560(this, config)`, `08463170(this + 32)`, four vptrs,
@@ -3398,8 +3388,8 @@ Parked:
   ruled out: types of all three variables, `else if`, early return, `>= 11`, ternary.
 - `08f6be34` (`CSGBrowserPayload(CValueStream &)`) runs to `08f6bebc`; its `R` range in `layout/MMI3GApplication.hnav.bodies` stops at
   `08f6be7c`. The source covers the whole function.
-- Entries that start late (first load belongs to the word before): `08f60df6`, `08f60e18`, `08f7eb68`, `08f7eb90`,
-  `08f78990` (`CSmsPdu::findElement`, real start `08f7898c`).
+- `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
+  and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
 
 - `08f8a608` (`dumpAttributes(int role)`, Bluetooth DevCtrl test): two pairs differ, both before a call to `08f8893c`: for the
   connections count and the passkey device the firmware sets `r4` (state) first and loads `r8` in the delay slot, ours
