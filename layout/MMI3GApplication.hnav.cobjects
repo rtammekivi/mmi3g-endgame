@@ -3305,6 +3305,8 @@ split src/MMI3GApplication/lift/liftedCallsNosib.cc
 split src/MMI3GApplication/lift/liftedCallsNoDelay.cc
 split src/MMI3GApplication/hb/sortedListFind.cc
 split src/MMI3GApplication/hb/staticInitHelpers.cc
+split src/MMI3GApplication/hb/hbTrackedRequest.cc
+split src/MMI3GApplication/hb/hbArgPost.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
