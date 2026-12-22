@@ -41,7 +41,7 @@ public:
     void setCurve(const CG3dVertex *points, unsigned short first, unsigned short amount) __asm__("FUN_080c4a94");
     void setCurves(const CG3dVertex *points, unsigned short amount) __asm__("FUN_080c4bac");
     float direction(int index) const { return m_directions[index]; }
-    void draw(float offset, CGLineStipple *stipple) __asm__("FUN_080c5704");
+    void draw(float offset, const CGLineStipple *stipple) __asm__("FUN_080c5704");
 
 private:
     CG3dVertex *m_vertices;

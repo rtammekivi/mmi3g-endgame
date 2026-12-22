@@ -137,11 +137,11 @@ bool CGFileResource::read(int jobIdentifier, long long offset, unsigned length, 
 {
     CGnTraceScope trace(&traceReadJob);
     bool result = read(offset, length, buffer, false);
-    CGJobAdministrator *jobAdministrator = m_administrator->m_server->m_jobAdministrator;
+    CHeapManagement *heapManagement = m_administrator->m_server->m_heapManagement;
     if (result)
-        jobAdministrator->complete(jobIdentifier, 0);
+        heapManagement->finishJob(jobIdentifier, 0);
     else
-        jobAdministrator->complete(jobIdentifier, 2);
+        heapManagement->finishJob(jobIdentifier, 2);
     return result;
 }
 

@@ -106,7 +106,7 @@ public:
     unsigned m_heapBaseHint;
     void *m_sharedMemory;
     void *m_heapBase;
-    CHeapManagement *m_jobAdministrator;
+    CHeapManagement *m_heapManagement;
     CGTaskQueue *m_taskQueue;
     CGLayerHandler *m_layerHandlers[LayerHandlerAmount];
     int m_layerVersions[LayerHandlerAmount];

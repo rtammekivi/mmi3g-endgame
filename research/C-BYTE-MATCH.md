@@ -7889,3 +7889,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A dead 8-byte stack slot: a small object whose stores were deleted, usually a point or size passed by value to an inline.
 - A second induction variable for the same index: write the element expression out twice (`m_items[i].isA() || m_items[i].isB()`)
   instead of binding a reference to the element.
+- **A test helper with several `||` or `&&` returns `int`** when no 0/1 is built; written into the caller's condition instead, the
+  address of a member it compares gets shared with later code.
+- `a && (b && c())`: the brackets keep GCC from folding the tests of `a` and `b` into one `and`.
+- A point, size or colour class lives in memory from its declaration when it has its own copy constructor or a `char[4]` member; a
+  trivially copied one or one with an `unsigned` member gets its stack slot late. Wrong slot order: change that.
+- Fields stored in descending order before the rest are assigned in the constructor's body, not in its initialiser list.
+- `add #N,r15` after the last call: that call sits in an inlined function or a nested scope.
+- A `short` passed by `const short &` to an inline leaves a stack temporary; two neighbouring words in r6/r7 are one `long long`.
+- An unused 4-byte slot behind a trace object is an empty scope object.
+- "Internal compiler error" on the first function of a file: a virtual of a secondary base (with a thunk) cannot come first.
+- After a header change compile every file that includes it: `clscheck.py` prints neither `differs` nor `match` for a compile error.

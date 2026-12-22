@@ -86,8 +86,8 @@ void CGHydraServer::requestTestOpenFromFile(const int &request, const CHBString 
         if (handler && handler->openDirect(fileName)) {
             if (handler->m_changed)
                 updateLayers();
-            if (m_jobAdministrator)
-                m_jobAdministrator->trigger();
+            if (m_heapManagement)
+                m_heapManagement->dump();
             responseTestOpenFromFile(request, 1);
             return;
         }
