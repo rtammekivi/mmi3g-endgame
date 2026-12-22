@@ -209,6 +209,7 @@ split src/MMI3GApplication/bt/CSGBluetoothDeviceRequests.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceProxy.cc
 split src/MMI3GApplication/hb/CSGBrowserClientBase.cc
 split src/MMI3GApplication/browser/CBrowserFSMMisc.cc
+split src/MMI3GApplication/browser/CBrowserResponseHandler_update.cc
 split src/MMI3GApplication/browser/CSGBrowserImplMsg1.cc
 split src/MMI3GApplication/browser/CSGBrowserImpl_network.cc
 split src/MMI3GApplication/browser/CSGBrowserImpl_windows.cc
@@ -367,6 +368,7 @@ split src/MMI3GApplication/browser/CHBEZPlusSlim.cc
 split src/MMI3GApplication/browser/CHBEZPlusDNS.cc
 split src/MMI3GApplication/browser/CGfPointList.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_shapes.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave_calculateArc.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_blit.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_text.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_formatName.cc
@@ -993,6 +995,7 @@ split src/MMI3GApplication/bt/CBthsHmiCtrl_power.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_calls.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_forwards.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_audio.cc
+split src/MMI3GApplication/bt/CBthsHmiCtrl_timer.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_codes.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_updates.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_getters.cc
@@ -1838,6 +1841,7 @@ split src/MMI3GApplication/persistence/CSISAccessPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_session.cc
 split src/MMI3GApplication/persistence/CDBXmlImport.cc
+split src/MMI3GApplication/persistence/CDBXmlImport_parseTable.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_checkTable.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_integrity.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_medium.cc
@@ -1893,9 +1897,11 @@ split src/MMI3GApplication/persistence/CEngineeringAccessDvd.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_processClient.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessHmi_processDiagnosis.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessHmi_processMethod.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMme_driveControl.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_writeInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMme_readInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessMme_readString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessMme_writeString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSerialIfTest_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessSerialIfTest_readInt.cc
@@ -1960,6 +1966,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_readBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_readBuffer.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_ctor.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlVersionMostData_response.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_diagBus.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl.cc
@@ -7491,6 +7498,8 @@ split src/MMI3GApplication/hb/CHBStringDataStaticInit.cc
 split src/MMI3GApplication/hb/CHBThreadSignal.cc
 split src/MMI3GApplication/hb/CHBTimerManagerLocal.cc
 split src/MMI3GApplication/hb/CHBTracer_command.cc
+split src/MMI3GApplication/hb/CHBTracer_connect.cc
+split src/MMI3GApplication/hb/hbTraceToSystemLog.cc
 split src/MMI3GApplication/hb/CTrackedProxy_request.cc
 split src/MMI3GApplication/hb/compareThreadIds.cc
 split src/MMI3GApplication/hb/releaseThread.cc
@@ -8265,6 +8274,7 @@ split src/MMI3GApplication/hb/CHBDispatcher.cc
 split src/MMI3GApplication/hb/CHBEventDispatch.cc
 split src/MMI3GApplication/hb/CHBEventThread.cc
 split src/MMI3GApplication/hb/CHBComponentInfo.cc
+split src/MMI3GApplication/hb/CHBComponentIdLocal_set.cc
 split src/MMI3GApplication/hb/CHBInterfaceWatchList.cc
 split src/MMI3GApplication/hb/CHBProxyIndexList.cc
 split src/MMI3GApplication/hb/CHBProxyMux.cc
