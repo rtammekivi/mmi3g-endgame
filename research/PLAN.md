@@ -107,9 +107,8 @@ asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.
 
 ## vdev-logvolmgr
 
-Harman's logical volume manager (`usr/bin/vdev-logvolmgr`), GCC 3.4.4 `-m4`, 297 functions behind the asm-first
-link (ld 2.16.1, `hashorder split`). libgcc's objects sit between `libsocket.so.2` and `libc.so.2` on the link line
-(`@SOCKET`, `@LIBC`), QNX's static slog behind `libc.so.2`.
+Harman's logical volume manager (`usr/bin/vdev-logvolmgr`), GCC 3.4.4 `-m4` C behind the asm-first link; its
+functions go to C one original source file each, as `split` lines (`research/vdev-logvolmgr.md`).
 
 ## multicored
 
