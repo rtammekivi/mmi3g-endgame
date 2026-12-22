@@ -3,33 +3,7 @@
 
 #pragma interface
 #include "CGMapStyleImages.h"
-
-class CHBString;
-
-class CGMapStyleMapper {
-public:
-    CGMapStyleMapper(const CHBString &fileName);
-    virtual ~CGMapStyleMapper();
-    virtual void map();
-    const void *data() __asm__("FUN_08d1fad4");
-    unsigned size() const __asm__("FUN_08d1fafc");
-
-private:
-    int m_4[5];
-};
-
-class CGMapStylePages {
-public:
-    CGMapStylePages(unsigned capacity);
-    ~CGMapStylePages();
-    void clear();
-    int reserve(unsigned capacity);
-
-private:
-    int **m_pages;
-    unsigned short m_pageCount;
-    CGMapStyleMutex m_mutex;
-};
+#include "CGMapStyleFileMapper.h"
 
 struct SGMapStyleText {
     const unsigned *m_data;
@@ -105,7 +79,7 @@ public:
 
 class CGMapStyleArchive : public CGMapStyleDatabase, public CGMapStyleListener {
 public:
-    CGMapStyleArchive(const CHBString &fileName, int isOpening, int flags, CGMapStyleMapper *mapper);
+    CGMapStyleArchive(const CHBString &fileName, int isOpening, int flags, CGMapStyleFileMapper *mapper);
     virtual ~CGMapStyleArchive();
     virtual void convert(CGMapStyleImage &image, int format, int target, unsigned char **pixels,
                          unsigned char **alpha, int *isAllocated);
@@ -137,7 +111,7 @@ public:
     const unsigned *text(unsigned index, unsigned *size) const;
 
 private:
-    CGMapStyleMapper *m_mapper;
+    CGMapStyleFileMapper *m_mapper;
     CGMapStylePages m_pages;
     const unsigned *m_data;
     const void *m_properties;

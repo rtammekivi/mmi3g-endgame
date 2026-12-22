@@ -7619,6 +7619,7 @@ split src/MMI3GApplication/mapviewer/CWatchdogViews_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapListContainers_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleProperty_find.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleArchive.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleFileMapper.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleImagePixels.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleImages.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleProperties.cc
