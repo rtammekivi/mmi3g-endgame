@@ -87,3 +87,9 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   14`), two copy items between that and `case 15`, `filedefs[nfiledefs++]` in the call, an unused first `malloc`. Ruled
   out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
   orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`.
+- `res_storagedev_if_mount` (0805d440): 107 halfwords at the exact size, spill slots and registers only. Needed: the hex dump
+  as an inline function with `p < data + size`, the retry loop as `while (ret != 0 && tries--)` with `ret = 0` in the other
+  arm, `tries--` before `while (tries > 0 && ret != 0)`, `putchar` as a call, the result in the last event's `f00`,
+  `tool_fsys_check(device, 3)`. 28 unused locals fix the slots (99 left), so the original has more pseudos before the loop;
+  the address of the `anon_filedb` arguments then still gets a register, the firmware recomputes it for each store. Ruled
+  out: scope, order, initialiser, literal and `volatile` forms of the arguments, eleven forms of the hex dump.
