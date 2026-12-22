@@ -4639,6 +4639,8 @@ split src/MMI3GApplication/nav/CGNavAppCtrl_lists.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_poiRoute.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_recentRoutes.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_events.cc
+split src/MMI3GApplication/nav/CNavRouteOptionCriteria.cc
+split src/MMI3GApplication/nav/CGNavDevUtil_names.cc
 split src/MMI3GApplication/nav/CGNavRTPrintTree.cc
 split src/MMI3GApplication/nav/CGNavRTNodeLists.cc
 split src/MMI3GApplication/nav/CGNavRTNode.cc
