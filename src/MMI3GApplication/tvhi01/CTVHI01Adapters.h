@@ -87,6 +87,8 @@ public:
 private:
     CTVProgramListProperty *m_programs;
     CTVStreamProperty *m_ews;
+    CTVProgramList m_programList;
+    CTVEwsList m_ewsList;
 };
 
 class CFixModeAdapter : public CTVHI01Adapter {

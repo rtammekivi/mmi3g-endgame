@@ -77,6 +77,8 @@ struct CTVKeyPress {
 
 class CTVHI01StubBase {
 public:
+    enum { AttributeValid = 2 };
+
     virtual void vf00();
     virtual void vf04();
     virtual void vf08();
@@ -147,6 +149,15 @@ public:
     virtual void responseKeyPress(const int &success);
     virtual void responsePresetKeyPanel(const int &success);
     virtual void responseDDATurn(const int &success);
+
+    const int &epgMode() const { return m_epgMode; }
+    int epgModeStatus() const { return m_epgModeStatus; }
+
+private:
+    int m_4[76];
+    int m_epgMode;
+    int m_312[67];
+    int m_epgModeStatus;
 };
 
 class CTVByteParameter {
@@ -250,7 +261,7 @@ struct CTVFuncInfo {
 };
 
 struct CTVFuncEvent {
-    enum { Status = 1, Error = 4, Processing = 6, Result = 7 };
+    enum { Status = 1, Error = 4, Processing = 6, Result = 7, Connected = 11, Disconnected = 12 };
 
     int m_0[5];
     CTVFuncInfo m_info;
@@ -259,6 +270,7 @@ struct CTVFuncEvent {
 class CTVHI01Adapter {
 public:
     CTVHI01Adapter(CTVHI01StubBase *stub);
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     virtual ~CTVHI01Adapter();
 
 protected:
