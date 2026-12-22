@@ -62,7 +62,11 @@ enum ESignPostItemType {
 
 struct CGSignPostRoadIcon {
     CGSignPostRoadIcon();
+#ifdef CGSIGNPOST_INLINE_ICON_DTOR
+    ~CGSignPostRoadIcon() {}
+#else
     ~CGSignPostRoadIcon();
+#endif
 
     CHBString m_prefix;
     CHBString m_postfix;
