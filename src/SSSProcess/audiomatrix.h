@@ -10,12 +10,19 @@ struct AmxModeNode {
     struct AmxModeNode *next;
 };
 
+struct AmxLink {
+    void *out;
+    struct AmxLink *next;
+};
+
 struct AmxMode {
     char *name;
     struct AmxModeNode *nodes;
-    int count;
+    unsigned int count;
     int f12;
-    int f16[3];
+    struct AmxLink *innotify;
+    struct AmxLink *outnotify;
+    struct AmxLink *exnotify;
     struct AmxMode *next;
 };
 
@@ -26,11 +33,8 @@ struct AmxModeSwitchCb {
     void *arg;
 };
 
-struct AmxLink {
-    void *out;
-    struct AmxLink *next;
-};
-
+typedef void (*AmxTraceFn)(const char *mod, unsigned int a, const char *tag, unsigned int n, const char *what,
+                           const char *name, const void *data);
 typedef int (*AmxInFn)(struct AmxInChan *c, void *arg, int a, int b);
 
 struct AmxMatrix {
@@ -39,7 +43,7 @@ struct AmxMatrix {
     int state;
     int f12;
     void *memmgr;
-    void *queue;
+    struct MsgQueue *queue;
     struct AmxInChan *inputs;
     struct AmxOutChan *outputs;
     struct AmxExOutChan *exoutputs;
@@ -58,7 +62,7 @@ struct AmxInChan {
     struct AmxLink *links;
     struct AmxLink *exlinks;
     unsigned int mode;
-    unsigned int trace;
+    AmxTraceFn trace;
     unsigned int tracecnt;
     AmxInFn fn;
     void *arg;
@@ -73,21 +77,24 @@ struct AmxOutChan {
     void *vtbl[14];
     struct AmxMatrix *matrix;
     char *name;
-    void *queue;
-    unsigned int trace;
+    struct MsgQueue *queue;
+    AmxTraceFn trace;
     unsigned int tracecnt;
     int cbpending;
     struct AmxModeSwitchCb cb[2];
     struct AmxOutChan *next;
 };
 
+typedef int (*AmxExOutFn)(struct AmxExOutChan *c, void *arg, char *msg, unsigned int len, int type);
+
 struct AmxExOutChan {
     int f0[4];
     struct AmxMatrix *matrix;
     char *name;
     unsigned int mode;
-    int f28[2];
-    unsigned int trace;
+    AmxExOutFn fn;
+    void *arg;
+    AmxTraceFn trace;
     unsigned int tracecnt;
     int cbpending;
     struct AmxModeSwitchCb cb[2];
@@ -103,26 +110,30 @@ struct AmxStatHdr {
     struct AmxStatHdr *next;
 };
 
+enum AmxMsgType { AMX_MSG_NONE, AMX_MSG_DATA, AMX_MSG_MODE_SWITCH };
+
 typedef void (*AmxReleaseFn)(void *arg);
 
 struct AmxMsg {
     struct AmxInChan *owner;
-    unsigned int release;
-    unsigned int arg;
-    int type;
+    AmxReleaseFn release;
+    void *arg;
+    enum AmxMsgType type;
     int state;
     unsigned int len;
     unsigned int prefix;
-    int f28;
+    unsigned int used;
     struct AmxStatHdr *stathdr;
+};
+
+union AmxValue {
+    int i;
+    char *s;
 };
 
 extern const char str_amx_file[] __asm__("s_08171f54");
 extern const char str_CH[] __asm__("d_08172720");
 extern const char str_AMX[] __asm__("s_08172724");
-
-typedef void (*AmxTraceFn)(const char *mod, unsigned int a, const char *tag, unsigned int n, const char *what,
-                           const char *name, const void *data);
 
 void CDC_ThrowMsg(void *d, const char *text, const char *file, int line, int type, int ret);
 void *internStarRec_PAL_calloc(unsigned int n, unsigned int size);
