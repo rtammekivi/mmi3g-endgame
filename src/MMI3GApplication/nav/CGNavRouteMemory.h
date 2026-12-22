@@ -125,6 +125,10 @@ public:
     CHBString toString() const __asm__("FUN_08158530");
     void getRouteInfo(CGNavRouteInfo &info) const __asm__("FUN_08158640");
     const CGNavRouteMemoryConfig *defaultConfig() const __asm__("FUN_081584fc");
+    void setId(unsigned id) { m_id = id; }
+    void setRoute(const CNavRoute &route) { m_route = route; }
+    void setTitle(const CHBString &title) { m_title = title; }
+    void setSegmentId(const CNavSegmentId &segmentId) { m_segmentId = segmentId; }
 
     unsigned m_id;
     CNavRoute m_route;

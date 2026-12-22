@@ -333,6 +333,7 @@ public:
     void requestRM_SetRouteVisible(const unsigned &id, const int &isVisible) __asm__("FUN_08156004");
     void requestRM_GetRoute(const unsigned &id) __asm__("FUN_081543ec");
     void requestRM_GetRoutes(const CGNavRouteMemoryKeys &ids) __asm__("FUN_08157bec");
+    void requestRM_ReplaceRoutes(const CGNavRouteDataVector &routes) __asm__("FUN_08157ea0");
     void requestRM_ReplaceRouteByTrail(const unsigned &id, const int &icon, const int &isVisible, const CHBString &title)
         __asm__("FUN_081541a4");
     void requestRM_GetRouteStatistics(const unsigned &id) __asm__("FUN_08152a5c");
