@@ -17,15 +17,22 @@ private:
 };
 
 struct CNdlContext {
-    int m_values[3];
+    int isValid() __asm__("FUN_0823422c");
+
+    int m_value;
+    int m_lockCount;
+    int m_value2;
     CNdlHandleList m_handles;
+    int m_values[5];
+    unsigned m_version;
 };
 
 class CNdlSharedLoader {
 public:
     void waitForAccess() __asm__("FUN_0823435c");
     void logState(const char *text) __asm__("FUN_08234340");
-    void lock(const char *file, int flags) __asm__("FUN_082344d4");
+    void lock(const char *file, CNdlContext *context) __asm__("FUN_082344d4");
+    CNdlContext *getContext() __asm__("FUN_082343d4");
     void unlock(const char *file, int line, int flags) __asm__("FUN_082343f0");
 
     int m_values[270];
@@ -33,7 +40,8 @@ public:
     volatile unsigned m_userCount;
     int m_values2[2];
     volatile unsigned m_handleCount;
-    volatile int m_isStopping;
+    volatile unsigned m_lockCount;
+    volatile unsigned m_version;
 };
 
 CNdlSharedLoader *getNdlLoader() __asm__("FUN_08234938");
@@ -74,7 +82,7 @@ void lockNdl(const char *file)
         hasLockLoader = true;
     }
     lockLoader->waitForAccess();
-    if (lockLoader->m_isStopping)
+    if (lockLoader->m_lockCount)
         lockLoader->lock(file, 0);
     else
         lockDatabase(file);
@@ -86,16 +94,33 @@ void unlockNdl(const char *file, int line)
         unlockLoader = getNdlLoader();
         hasUnlockLoader = true;
     }
-    if (unlockLoader->m_isStopping || unlockLoader->m_handleCount)
+    if (unlockLoader->m_lockCount || unlockLoader->m_handleCount)
         unlockLoader->unlock(file, line, 0);
     else
         unlockDatabase(file, line);
     atomic_sub(&unlockLoader->m_userCount, 1);
 }
 
+void CNdlSharedLoader::lock(const char *file, CNdlContext *context)
+{
+    if (!context)
+        context = getContext();
+    if (context && context->isValid()) {
+        if (!context->m_lockCount) {
+            lockDatabase(file);
+            atomic_add(&m_version, 1);
+            context->m_version = m_version;
+        }
+        atomic_add(&m_lockCount, 1);
+        context->m_lockCount++;
+    } else {
+        lockDatabase(file);
+    }
+}
+
 void CNdlSharedLoader::waitForAccess()
 {
-    while (!m_isReady && !m_isStopping) {
+    while (!m_isReady && !m_lockCount) {
         waitForDelay(20);
         if (m_isReady)
             logState(s_ready);

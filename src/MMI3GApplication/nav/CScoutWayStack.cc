@@ -14,6 +14,14 @@ struct CScoutEntry {
     int getState() __asm__("FUN_0823cf7c");
 };
 
+struct CScoutSettings {
+    int m_values[2];
+    short m_value;
+    short m_isDisabled;
+};
+
+extern CScoutSettings *scoutSettings __asm__("d_09c452c4");
+
 class CScoutWayStack {
 public:
     int find(short *node, int *flags, short index) __asm__("FUN_0823cfb4");
@@ -21,6 +29,7 @@ public:
     void advance() __asm__("FUN_0823d11c");
     void findLast(CScoutNode **node, int *index, int mask) __asm__("FUN_0823d27c");
     CScoutNode *getNode(short node) __asm__("FUN_0823ce68");
+    int countActive() __asm__("FUN_0823d04c");
     void apply(int flags) __asm__("FUN_0823cc24");
 
 private:
@@ -84,4 +93,16 @@ void CScoutWayStack::findLast(CScoutNode **node, int *index, int mask)
                 break;
         }
     }
+}
+
+int CScoutWayStack::countActive()
+{
+    if (scoutSettings->m_isDisabled)
+        return 0;
+    short count = 0;
+    for (int i = (short)(m_start + 1); i < m_end; i = (short)(i + 1)) {
+        if (m_entries[i].getState() == 1)
+            count++;
+    }
+    return count;
 }

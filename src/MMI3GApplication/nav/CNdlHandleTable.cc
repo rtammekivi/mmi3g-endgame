@@ -11,6 +11,8 @@ int assertFailed(const char *text, const char *file, const char *function, int l
 
 struct CNdlHandleKey {
     void clear() __asm__("FUN_08e8c0c4");
+    int getState() __asm__("FUN_08e8c0dc");
+    int getSize(int *size) __asm__("FUN_08e8c21c");
 
     char m_data[20];
 };
@@ -22,6 +24,7 @@ public:
 
     bool hasSize() __asm__("FUN_08235f72");
     void clear() __asm__("FUN_08236f54");
+    void updateSizes() __asm__("FUN_0823700c");
     void set(int index, const CNdlHandleKey *key) __asm__("FUN_08236fa0");
 
 private:
@@ -62,4 +65,17 @@ void CNdlHandleTable::set(int index, const CNdlHandleKey *key)
         if (index >= m_count)
             m_count = index + 1;
     }
+}
+
+void CNdlHandleTable::updateSizes()
+{
+    long long total = 0;
+    int i;
+    for (i = 0; m_keys[i].getState() == 2 && i < 40; i++) {
+        int size;
+        m_sizes[i] = total;
+        m_keys[i].getSize(&size);
+        total += size;
+    }
+    m_sizes[i] = total;
 }
