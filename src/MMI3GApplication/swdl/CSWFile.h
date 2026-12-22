@@ -54,7 +54,7 @@ public:
     virtual void v15();
     virtual void v16();
     virtual bool removeDirectory(const CSWString &path) __asm__("FUN_086e4ed8");
-    virtual void v18();
+    virtual bool removeFiles(const CSWString &path) __asm__("FUN_086e4ffc");
     virtual void v19();
     virtual bool makeDirectory(const CSWString &path) __asm__("FUN_086e44f8");
     virtual void v21();
