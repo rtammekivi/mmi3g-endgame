@@ -3773,6 +3773,7 @@ split src/MMI3GApplication/dms/CPDMSQueryCatalog_append.cc
 split src/MMI3GApplication/dms/joinTexts.cc
 split src/MMI3GApplication/dms/CWidthCollation.cc
 split src/MMI3GApplication/dms/userDefinedFunctions.cc
+split src/MMI3GApplication/dms/staticInit.cc
 split src/MMI3GApplication/nav/navValueLists.cc
 split src/MMI3GApplication/nav/navLocationCopy.cc
 split src/MMI3GApplication/nav/navToString.cc

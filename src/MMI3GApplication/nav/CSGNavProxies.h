@@ -11,9 +11,11 @@ class CSGNavLiPoiEventListener;
 
 class CNavValueListEntry {
 public:
-    char m_pad0[24];
+    CHBString m_name;
+    int m_4[5];
     int m_criterion;
-    int m_28[2];
+    int m_hasId;
+    int m_id;
     CNavGeoPos m_position;
 };
 
@@ -26,6 +28,22 @@ public:
 
 private:
     int m_data[22];
+};
+
+class CNavPoiStates {
+    friend class CSGNavLiPoiProxy;
+
+public:
+    int valueListCount() const { return m_valueListCount; }
+    int valueList() const { return m_valueList; }
+
+private:
+    char m_pad0[36];
+    CNavAttributeState m_currentLD;
+    CNavAttributeState m_available;
+    char m_pad44[8];
+    CNavAttributeState m_valueListCount;
+    CNavAttributeState m_valueList;
 };
 
 class CSGNavLiPoiProxy {
@@ -50,11 +68,14 @@ public:
     int requestPOI_EnterBySurrounding(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176530");
 
     const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
-    const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiCurrentLDState; return m_poiCurrentLD; }
-    int getPOI_Available(int &state) const { state = m_poiAvailableState; return m_poiAvailable; }
-    const CNavValueList &getPOI_ValueList(int &state) const { state = m_poiValueListState; return m_poiValueList; }
-    unsigned getPOI_ValueListCount(int &state) const { state = m_poiValueListCountState; return m_poiValueListCount; }
+    const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiStates.m_currentLD; return m_poiCurrentLD; }
+    int getPOI_Available(int &state) const { state = m_poiStates.m_available; return m_poiAvailable; }
+    const CNavValueList &getPOI_ValueList(int &state) const { state = m_poiStates.m_valueList; return m_poiValueList; }
+    unsigned getPOI_ValueListCount(int &state) const { state = m_poiStates.m_valueListCount; return m_poiValueListCount; }
     const CNavLocationDetails &getLI_LocationDetails(int &state) const { state = m_liLocationDetailsState; return m_liLocationDetails; }
+    const CNavPoiStates &poiStates() const { return m_poiStates; }
+    const CNavValueList &poiValueList() const { return m_poiValueList; }
+    unsigned poiValueListCount() const { return m_poiValueListCount; }
     const int &getPOI_Result() const { return m_poiResult; }
     const int &getLI_Result() const { return m_liResult; }
     const int &getLI_Result(int &state) const { state = m_liResultState; return m_liResult; }
@@ -90,12 +111,7 @@ private:
     CNavAttributeState m_soPositionState;
     char m_pad4424[48];
     CNavAttributeState m_soVicinityDescriptionState;
-    char m_pad4476[36];
-    CNavAttributeState m_poiCurrentLDState;
-    CNavAttributeState m_poiAvailableState;
-    char m_pad4520[8];
-    CNavAttributeState m_poiValueListCountState;
-    CNavAttributeState m_poiValueListState;
+    CNavPoiStates m_poiStates;
     char m_pad4536[20];
     CNavAttributeState m_liLocationDetailsState;
     char m_pad4560[128];
