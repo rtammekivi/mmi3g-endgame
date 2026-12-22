@@ -3852,10 +3852,6 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
   `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
   reference, `switch`, and an `else` body ruled out).
-- Parked: `083ab770` (browser response dispatcher over the attribute numbers 0x80000000..8, one swapped pair of 236: in the last case
-  the firmware loads the address of `083aaf7c` before it copies `this` to `r4`. Shape: state local, then a reference to the value, then an
-  `int` helper `both(previous, state)` for the leading states and nested `if`s for the last. Return and parameter types, locals, pointer
-  forms and a static call ruled out).
 - Parked: `083b7948` (`CHBEZUIObserver::preCallback(CBrowserRequest *, CBrowserReply *)`, 3059 instructions, only registers in cases 13 and 17,
   the script prompts: the zero stored into the copied request is in `r9` and the `CHBString` constructor in `r12`, ours the other way
   round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
@@ -3868,6 +3864,11 @@ Parked functions, with the best attempt and what was ruled out:
 - `08068134` (`CHBLogDevAdmin::registerListener`): register choice; the original keeps `this` in `r8` and the block id in
   `r11`, ours is the other way round. An address computed before `findListener` gives the registers but shifts too early.
   Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
+  Retry 881e: the firmware gives `this` and the indication `r8`, the event `r9` and the id `r11` on its own, so the id
+  has the lowest priority there and the highest in ours. Two searches (4320 sources: copy const, plain, absent or a
+  reference; `add` or `insert`; the shift from the parameter or the copy; the event as temporary, local or const
+  reference; three branch orders; a list reference; parameter types `int`, `unsigned`, `short`; `findListener` taking
+  `int` or a reference) all keep the same seven lines.
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
 - `0807e4a8` (`startHeapCheck`): all instructions match, only two registers are swapped (12 lines): the flag of the first and

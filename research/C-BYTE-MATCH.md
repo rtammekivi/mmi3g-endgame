@@ -8768,3 +8768,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `mov #1` in the first slot (it is a register, the scheduler lifts it), and the last call's arguments come in
   the firmware's order. A flag's statement position is a free variable in a variant search: try it at every
   place between the test that guards it and the return.
+- **A base address formed twice (`mov r2,r1; add #64,r1` again): the object pointer is a member read each time.**
+  With `Data *data = m_data;` every field beyond the displacement range shares one `data + 64`. Written as
+  `m_data->m_a`, `m_data->m_b`, ... the member is still loaded once (cse joins the loads), but the read after a
+  join of two branches gets its own base. One case of a switch can use the member directly while its neighbours
+  use a local: search the form per case.
