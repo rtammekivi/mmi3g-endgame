@@ -841,8 +841,8 @@ Parked:
     in `0x8791b90`); the layout of the return path follows it.
   - A pair copy `*(Pair *)&self->m_20 = *p` loads both words before the stores; `short f = m; if ((f >> 1) & 1) m |= 4; else m = 4;` gives `shlr; and #1` with no `extu`.
 - Parked: 08f646d0 (`self` and the third argument land in r10/r11 swapped), 08f65898/08f65b14 (the firmware advances one `r2` pointer through the
-  sub-object stores, ours folds to `r4` offsets), 087971cc (firmware branches `==1` first into a shared tail), 087c354c/087c31ac (64-bit variant constants), 087c0c28/087c0e40
-  (large destructors with 20+ sub-object calls), 0877ca90/0879e504 (name switch with a default pointer in r0), 08f6a7fc (static-init getter, stores differ).
+  sub-object stores, ours folds to `r4` offsets), 087971cc (firmware branches `==1` first into a shared tail), 087c354c/087c31ac (64-bit variant constants),
+  0877ca90/0879e504 (name switch with a default pointer in r0), 08f6a7fc (static-init getter, stores differ).
 - Left in asm in this area: about 570 functions (0x8770000-0x87d4000 about 500, mostly 60-400 instruction class bodies, constructors and
   destructors; 0x8f63000-0x8f6b000 about 25; 0x87b8000-0x87c4000 about 55 of them large).
 

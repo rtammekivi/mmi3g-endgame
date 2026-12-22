@@ -7361,3 +7361,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - A member store that lands between the vtable load and the argument setup of a virtual call on `this` is evaluated
   inside the argument list: `f((m_state = 3, m_file))` matched where `m_state = 3; f(m_file);` and an inline accessor
   doing the store both put it ahead of the vtable load (`CPMMEPlayerFolderCtrl::onFidResult` 0x87bd700).
+- **A parked "large destructor" next to a matched one is usually its clone**: one destructor definition emits D2, D1
+  and D0. When D1 of a class already matches, look for the deleting and base variants among the parked neighbours
+  (same member destructor calls, one ends in `operator delete`) and give them addresses in `asmtree-syms`
+  (`_ZN..D0Ev=`, `_ZN..D2Ev=`) instead of writing them (MMI3GApplication `mme/CPMMEPlayerFolderCtrl_updates.cc`).
