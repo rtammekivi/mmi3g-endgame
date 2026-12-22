@@ -7320,3 +7320,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   ahead of the 64-bit zeros at `this + 0x10a4`), then order the remaining stores around the last call
   (`CPMediaPlayerPresCtrlDefaultImpl` constructor 0x87974c0). `Register N used R times across L insns` and
   `Register dispositions` in the `.lreg` dump give the numbers.
+- **A stack-argument store scheduled later than ours, or no `add #N,r15` after the last call**: `-fsched-verbose=6`
+  with `-da` prints each insn's priority and dependences in the `.sched2` dump. A store that sits just ahead of the
+  loads of a by-value stack parameter depends on them only while that parameter is not `const`
+  (`const long long entryID` in the definition); with the dependence gone its priority drops and it moves down. The
+  missing pop is a call followed by the end of the function: the first arm ends in `return` and the call is written
+  after the `if`, not in an `else` (`CPMMEMediaRecorderDMS::requestRootFolder` 0x87a7cd8).
