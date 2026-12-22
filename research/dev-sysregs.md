@@ -21,8 +21,6 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
 
 - `bcmu_attach` (`0x08041b60`, `bcmu.c`): 1/160, `movua.l @r3+` for `movua.l @r3`, the compiler's `movua.l` pattern
   (`dev-i2c-hbfpga.md`). Identical with the diagnostic build. Packed views, bit-fields and 64-bit locals are worse.
-- `bcmu_thread` (`0x08041ca0`, `bcmu.c`): 68/480, the flow matches, reload registers rotate. Ruled out: loop forms,
-  return variables, `errno` temporaries, declaration order.
 - `fpga_attach` (`0x08046d00`, `fpga_attach.c`): 7/208 around the unaligned BAR read, 2 with the diagnostic build.
 - `parse_options` (`0x08044f00`, `options.c`): 2/496, one delay slot after the failed `malloc`: `bra; nop` to the loop
   end against `mov r9,r4` in the slot. Ruled out: order of the error statements, forms of the allocation and the loop.

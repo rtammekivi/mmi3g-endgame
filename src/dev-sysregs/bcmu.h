@@ -13,4 +13,8 @@ typedef struct {
 
 int bcmu_attach(uint32_t base, uint32_t offset, int irq, int ack, int retry, int prio);
 
+extern bcmu_t bcmu;
+
+void *bcmu_thread(void *arg);
+
 #endif
