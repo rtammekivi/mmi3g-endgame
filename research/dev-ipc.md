@@ -11,25 +11,15 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
 - `qnx_info.py --usage` (a `#ifdef __USAGE` file), no `--data-paddr`, no `--fill-bss`.
 - C is GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer -fno-regmove`, the build's default. `split <source>` lines in `layout/dev-ipc.cobjects`
   place each function of a file at the address in its `FUN_` name, so a module can be partly in C.
+- The channel code and the resource manager handlers (`FUN_08048500` to `FUN_0804ab40`) are one source, `channel.c`:
+  GCC marks `commIsOn` pure once it has compiled it, and the handlers after it are laid out with that knowledge.
 
 ## Parked
 
-- `ioDevctl` `FUN_0804a920`: `iofunc_devctl_default`, then on/off (`0x503`, `0x504`) on channel 0, nothing on 1 and 0xff,
-  `0x40010501`, `0x80010502`, `0x40040505`, `0x40040506`, `0x80010507` on the rest. Code is the same, the blocks are laid
-  out differently: theirs falls from the channel 0 compares into the shared `return ENOSYS`, ours starts that trace
-  elsewhere (171 halfwords). The zero stored in `ret_val` stays in a register, so it is a variable set more than once
-  (the `iofunc_devctl_default` status reused). Ruled out: if-chain for `0x503`/`0x504`, an error variable tested once
-  after the switch, nested guards.
-- `ioRead` `FUN_0804a380`: 39 halfwords, r8 and r10 (`client`, `ctp`) swapped, and the watchdog arm copies `ctp` to a new
-  register before adding 64. Ruled out: `min` inline, an if for the clamp, `queueIsEmpty ||` inverted.
-- `clientDestroy` `FUN_0804a0a0`: remove from the client list, drop the reader, `flowUpdate`, `handlerWake(0)` for ids 2 to
-  0xfe while on, free. Block layout around `commIsOn`: a `switch (id)` with empty cases 0, 1 and 0xff gives their
-  layout but three compares instead of their `id - 2 > 0xfc`; the range test as an `if` gives the compare but moves the
-  call out of line.
-- `pulseReceive` `FUN_0804ca40`: `TimerTimeout` when `ms` is not 0, `MsgReceivePulse`, `ETIMEDOUT` and `EINTR` returned
-  silently as an if/else-if chain, else `EINTR` for a pulse of one of the thread's own events. 7 halfwords: theirs tests
-  `ms` after the time-out and `sigev_notify` stores, ours before the multiply. Ruled out: other tests of `ms` or `timeout`,
-  store order, `SIGEV_UNBLOCK_INIT`, a `do {} while (0)` around the stores.
 - `ipcSignal` `FUN_08047680`: looks the name up in `signals`, warns, `ipcExit(0)` unless `SIGBUS`/`SIGSEGV`, else `SIG_DFL` and
-  `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2). Ruled out:
-  switch, early return, other loop forms, an inline name lookup.
+  `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2; the second
+  trace's is r2 in both). The count is a reload register, handed out round-robin over the function's spill registers:
+  theirs has r0 among them, ours only r2 (`Using reg` lines of `-dg`), so some insn after the first shift needed an r0
+  reload that left no code behind. Ruled out: switch, early return, other loop forms (pointer walk, `int` index), an
+  inline name lookup, the `signal` result in a variable or as `int`, `unsigned id`, `char *name`, the arms swapped, a
+  one-pass loop around the tail, another function ahead of it in the file.

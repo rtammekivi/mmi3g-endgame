@@ -14,8 +14,8 @@ int readHeader(adj_header_t *header, unsigned addr)
         printf("** readHeader: read header of adjust block \n");
     if (flashRawIo(0, FLASH_READ, addr, sizeof(*header), header) != 0)
         return ADJ_FLASH_ERROR;
-    header->flags = readLong(&header->flags);
-    header->length = readLong(&header->length);
-    header->next = readLong(&header->next);
+    header->flags = readLong((unsigned *)&header->flags);
+    header->length = readLong((unsigned *)&header->length);
+    header->next = readLong((unsigned *)&header->next);
     return 0;
 }
