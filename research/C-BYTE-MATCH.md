@@ -6838,3 +6838,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+
+- Two inlined calls whose stack buffers share one slot in the firmware but get a slot each in ours (frame too large by the
+  buffer size): give each call a block with an initialised local, `{ int ret = f(...); }`. A bare call, a cast to
+  `void`, plain braces or a separate assignment do not free the slot (vdev-logvolmgr `res_env_process_start`).
+- A parameter starting in `r5` with `r4` unused is a 64-bit value after an unused 32-bit parameter.
