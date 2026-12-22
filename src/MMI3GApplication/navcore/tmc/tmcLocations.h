@@ -29,7 +29,14 @@ typedef struct TmcLocation {
 } TmcLocation;
 
 typedef struct TmcLocationName {
-    int m_reserved0[4];
+    unsigned char m_country;
+    unsigned char m_table;
+    unsigned short m_code;
+    unsigned short m_line;
+    short m_reserved6[2];
+    unsigned short m_previous;
+    unsigned short m_next;
+    short m_reserved14;
     unsigned m_roadNumber;
     int m_reserved20;
     unsigned m_name;
