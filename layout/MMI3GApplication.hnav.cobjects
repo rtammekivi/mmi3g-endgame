@@ -1134,6 +1134,7 @@ split src/MMI3GApplication/mme/CPMMEMediaBase_events.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncData.cc
 split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_playback.cc
 split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_deviceReady.cc
+split src/MMI3GApplication/mme/CPDVDPlayerPresCtrl_activeMedia.cc
 split src/MMI3GApplication/mme/CPMMEDMSDbConfigInsert.cc
 split src/MMI3GApplication/mme/CMixerControl.cc
 split src/MMI3GApplication/mme/CPMMEMediaBaseListCopy.cc

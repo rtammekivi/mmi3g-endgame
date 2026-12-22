@@ -9,6 +9,8 @@
 class CPDVDFolderCache {
 public:
     void queryFolder(const CPFolderPath &path, const long long &entryID, int a) __asm__("FUN_087bad34");
+    void setActive(const int &active) __asm__("FUN_087c2ccc");
+    void setLastMode(const CLastMode &lastMode) __asm__("FUN_087b9818");
 
 private:
     int m_0[(0x73c - 92) / 4];
@@ -37,6 +39,8 @@ public:
     void onSubtitle() __asm__("FUN_08791c18");
     void onSubtitleList() __asm__("FUN_08791e28");
     void onFileChanged(const long long &fid) __asm__("FUN_087918e8");
+    virtual void requestSetActiveMedia(const CMediumInfo &medium, const CLastMode &lastMode, int autoPlay)
+        __asm__("FUN_08791f50");
     virtual void setDeviceIsReadyForPlayback(const unsigned long long &entryID, const long long &folderID, int b, int c,
                                              const long long &contentType) __asm__("FUN_08791250");
 
@@ -45,12 +49,14 @@ private:
     CPDVDFolderCache m_folderCache;
     SDVDVideoState m_video;
     long long m_entryID;
-    int m_784[3];
+    int m_784;
+    long long m_stamp;
     unsigned long long m_readyEntryID;
-    int m_798[2];
+    unsigned long long m_startPosition;
     int m_state;
     int m_timePos;
     int m_playmode;
+    int m_7ac;
 };
 
 #endif
