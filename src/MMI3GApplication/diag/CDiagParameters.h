@@ -104,7 +104,7 @@ private:
 
 class CDiagParameterSet {
 public:
-    CDiagParameterSet(int override) : m_override(override) {}
+    CDiagParameterSet(int override);
     virtual ~CDiagParameterSet();
     int isOverride() const __asm__("FUN_08fd5970");
 
@@ -112,18 +112,35 @@ private:
     int m_override;
 };
 
+class CDiagDataBlocks {
+public:
+    unsigned count() const __asm__("FUN_08fd9b28");
+    int isCopied(unsigned index) const __asm__("FUN_08fd9e48");
+    unsigned size(unsigned index) const __asm__("FUN_08fd9e6c");
+    const unsigned char *data(unsigned index) const __asm__("FUN_08fd9e90");
+};
+
+enum EDiagAccess {
+    DIAG_BY_VALUE = 0,
+    DIAG_RAW = 1
+};
+
 class CDiagParameters : public CDiagParameterSet {
 public:
+    CDiagParameters(int override, const CDiagDataBlocks *blocks);
     CDiagParameters(const CDiagParameters &other);
     virtual ~CDiagParameters();
     virtual int size() const;
     virtual const char *toString() const;
     void serialize(unsigned char *to, const CDiagByteOrder &order) const __asm__("FUN_08fd648c");
+    const CDiagParameter &parameter(unsigned index, EDiagAccess access) const __asm__("FUN_08fd65b0");
+    CDiagParameter &parameter(unsigned index, EDiagAccess access) __asm__("FUN_08fd6850");
     int valueCount() const __asm__("FUN_08fd67a4");
     int skip(int count) __asm__("FUN_08fd6a78");
     int clip(int first, int last) __asm__("FUN_08fd6bb0");
     void append(const CDiagParameter &parameter) __asm__("FUN_08fd6e14");
     void append(unsigned count, const unsigned char *bytes) __asm__("FUN_08fd6e2c");
+    void append(unsigned size, const unsigned char *data, EDiagOwnership ownership) __asm__("FUN_08fd6e90");
     void setByteOrder(EDiagByteOrder order) __asm__("FUN_08fd62ac");
 
 private:
