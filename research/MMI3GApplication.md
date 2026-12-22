@@ -3784,3 +3784,6 @@ calls of any other. Parked:
   return, one instruction more than the firmware; early returns, loop forms and cse flags ruled out).
 - Parked: `0820ee80` (`CWhereAmICandidates::isTurnAllowed`: the zero passed to `readConnections` stays in a saved register and is compared
   with the count before the loop; ours loads a new one; loop forms and cse flags ruled out).
+- Parked: `082196ec`, `082198b8`, `08219a6c` (`CHRIBlockedRoute::blockByLen`, `blockByDistToDest`, `blockByIndex`): same instructions, 2 to 12
+  of them scheduled differently around the spilled `this`. A free function with a non-const first parameter gets the entry right, so the
+  original `this` was not a read-only pseudo; the constant 1 and the frame address before the tail call still come one place too late.
