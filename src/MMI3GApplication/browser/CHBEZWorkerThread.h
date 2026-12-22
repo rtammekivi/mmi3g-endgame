@@ -546,13 +546,6 @@ struct CBrowserFocusInfo {
     int m_direction;
     int m_pending;
     int m_element;
-    int m_set;
-};
-
-struct CBrowserScrollState {
-    int m_position;
-    int m_4;
-    int m_size;
 };
 
 class CBrowserHeaders {
@@ -586,6 +579,9 @@ public:
     virtual void vf10();
     virtual void vf11();
     virtual ~CHBEZUIObserver();
+    const char *contentStateName(int state) __asm__("FUN_083b36b8");
+    const char *frameStateName(int state) __asm__("FUN_083b37ac");
+    int errorCode(int error) __asm__("FUN_083b38d4");
     void postReply() __asm__("FUN_083b3a04");
     void processTimeout(unsigned duration) __asm__("FUN_083b3ee4");
     void checkFocus(int panel, int send) __asm__("FUN_083b4100");
@@ -614,8 +610,13 @@ public:
     CBrowserMimeTypes *m_mimeTypes;
     int m_focusSent;
     CBrowserFocusInfo m_focus;
-    CBrowserScrollState m_horizontal;
-    CBrowserScrollState m_vertical;
+    int m_focusEnabled;
+    int m_horizontalPosition;
+    int m_344;
+    int m_horizontalExtent;
+    int m_verticalPosition;
+    int m_356;
+    int m_verticalExtent;
     CBrowserScrollbar *m_verticalBar;
     CBrowserScrollbar *m_horizontalBar;
     int m_scrollbars;
@@ -723,6 +724,7 @@ private:
     void processDns(const CBrowserDnsMsg *msg) __asm__("FUN_083aea9c");
     void processSearch(const CBrowserSearchMsg *msg) __asm__("FUN_083af28c");
     void processScroll(const CBrowserScrollMsg *msg) __asm__("FUN_083ae868");
+    static int usesPanel(int command) { return command == 7 || command == 9 || command == 4 || command == 1; }
     void processCommand(const CBrowserCommandMsg *msg) __asm__("FUN_083b0ce8");
     void processMouse(const CBrowserMouseMsg *msg) __asm__("FUN_083b1f9c");
     void processNewWindow(const CBrowserNewWindowMsg *msg) __asm__("FUN_083b0700");

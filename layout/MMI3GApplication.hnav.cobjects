@@ -231,6 +231,11 @@ split src/MMI3GApplication/browser/CBrowserMed7J.cc
 split src/MMI3GApplication/browser/CBrowserMed7K.cc
 split src/MMI3GApplication/browser/CBrowserMed7L.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_messages.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_errorCode.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver.cc
+split src/MMI3GApplication/browser/CHBEZWorkerThread_mouse.cc
+split src/MMI3GApplication/browser/CHBEZWorkerThread_newWindow.cc
+split src/MMI3GApplication/browser/CHBEZWorkerThread_certificates.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_session.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_requests.cc
 split src/MMI3GApplication/browser/CBrowserHeaderText.cc

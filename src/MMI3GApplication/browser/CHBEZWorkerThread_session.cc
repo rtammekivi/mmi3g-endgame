@@ -66,7 +66,7 @@ void CHBEZWorkerThread::processScroll(const CBrowserScrollMsg *msg)
             m_front->scrollTo(x, y);
             break;
         case 11:
-            if (m_observer->m_focus.m_set) {
+            if (m_observer->m_focusEnabled) {
                 m_observer->m_focus.m_pending = 1;
                 if (x == 0 && y > 0)
                     m_observer->m_focus.m_direction = 1;
@@ -203,12 +203,12 @@ void CHBEZWorkerThread::processCanOpen(const CBrowserCanOpenMsg *msg)
         m_observer->m_width = m_observer->m_panelWidth;
         m_observer->m_left = 0;
         m_observer->m_top = 0;
-        m_observer->m_horizontal.m_position = 0;
-        m_observer->m_horizontal.m_4 = 0;
-        m_observer->m_horizontal.m_size = 0;
-        m_observer->m_vertical.m_position = 0;
-        m_observer->m_vertical.m_4 = 0;
-        m_observer->m_vertical.m_size = 0;
+        m_observer->m_horizontalPosition = 0;
+        m_observer->m_344 = 0;
+        m_observer->m_horizontalExtent = 0;
+        m_observer->m_verticalPosition = 0;
+        m_observer->m_356 = 0;
+        m_observer->m_verticalExtent = 0;
         int panel = m_front->createPanel();
         m_front->setVisible(0);
         if (panel) {

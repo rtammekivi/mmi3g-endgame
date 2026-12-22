@@ -152,7 +152,7 @@ void CHBEZWorkerThread::processIdle(const CBrowserMsg *msg)
         resizePanel(panel, m_observer->m_left, m_observer->m_top, m_observer->m_width, m_observer->m_height);
         trace.info(s_resized);
     }
-    if (m_observer && m_front && m_observer->m_focusPanel && m_observer->m_focus.m_set &&
+    if (m_observer && m_front && m_observer->m_focusPanel && m_observer->m_focusEnabled &&
         m_observer->m_focus.m_pending) {
         CHBTrace trace(&traceMessage);
         if (!isFocusVisible(m_observer->m_focusPanel)) {
@@ -264,7 +264,7 @@ void CHBEZWorkerThread::processKey(const CBrowserKeyMsg *msg)
         break;
     case 3:
         trace.info(s_pageUp);
-        if (m_observer->m_focus.m_set) {
+        if (m_observer->m_focusEnabled) {
             m_observer->m_focus.m_direction = 0;
             m_observer->m_focus.m_pending = 1;
         }
@@ -273,7 +273,7 @@ void CHBEZWorkerThread::processKey(const CBrowserKeyMsg *msg)
         break;
     case 4:
         trace.info(s_pageDown);
-        if (m_observer->m_focus.m_set) {
+        if (m_observer->m_focusEnabled) {
             m_observer->m_focus.m_direction = 1;
             m_observer->m_focus.m_pending = 1;
         }
