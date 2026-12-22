@@ -2200,6 +2200,7 @@ split src/MMI3GApplication/swdl/CHBListInst.cc
 split src/MMI3GApplication/swdl/CSWIllegalFscList_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeDevice.cc
+split src/MMI3GApplication/swdl/CSWSecureSilicon.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc

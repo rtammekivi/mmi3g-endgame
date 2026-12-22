@@ -2998,3 +2998,5 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the last test. Ruled out: ternaries, nested ifs, inline helpers, int/bool operands.
 - Parked: `0869147c` (`CASWDLLogPostConditionWriter::writeRemaining`): one instruction: the loop's entry test compares
   the count with a fresh zero, ours with the loop index. Ruled out: loop forms, index and count types, declaration order.
+- Parked: `086a09b0` (`CSWSecureSilicon::map`): the firmware keeps the flash width product in r7 up to the call of
+  `089f7020`, ours in r1. Ruled out: about 80 orders and types of the four geometry stores.
