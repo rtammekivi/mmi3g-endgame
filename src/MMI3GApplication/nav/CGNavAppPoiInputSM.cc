@@ -129,9 +129,9 @@ int CGNavAppPoiInputSM::selectCurrentInput(int isRefined)
             CHBString suffix;
             suffix.format(s_t, m_state.m_values[0].m_criterion);
             setLastName(m_state.m_currentLD, m_state.m_values[0].getText() + suffix);
-        } else if (m_state.m_values[0].m_28[0]) {
+        } else if (m_state.m_values[0].m_hasId) {
             CHBString suffix;
-            suffix.format(s_t_, m_state.m_values[0].m_28[1]);
+            suffix.format(s_t_, m_state.m_values[0].m_id);
             setLastName(m_state.m_currentLD, m_state.m_values[0].getText() + suffix);
         } else {
             setLastName(m_state.m_currentLD, m_state.m_values[0].getText());
@@ -162,9 +162,9 @@ void CGNavAppPoiInputSM::requestValueListByIndex(unsigned index, int direction, 
         } else if (index < m_state.m_values.count()) {
             beginOperation(POI_REQUEST_VALUE_LIST_BY_INDEX);
             CHBString text(m_state.m_values[index].getText());
-            if (m_state.m_values[index].m_28[0]) {
+            if (m_state.m_values[index].m_hasId) {
                 CHBString suffix;
-                suffix.format(s_t_, m_state.m_values[index].m_28[1]);
+                suffix.format(s_t_, m_state.m_values[index].m_id);
                 text = text + suffix;
             } else if (m_state.m_values[index].m_criterion > 0) {
                 CHBString suffix;
@@ -191,9 +191,9 @@ void CGNavAppPoiInputSM::getDetails(int index)
             CHBString suffix;
             suffix.format(s_t, m_state.m_values[index].m_criterion);
             setLastName(location, m_state.m_values[index].getText() + suffix);
-        } else if (m_state.m_values[index].m_28[0]) {
+        } else if (m_state.m_values[index].m_hasId) {
             CHBString suffix;
-            suffix.format(s_t_, m_state.m_values[index].m_28[1]);
+            suffix.format(s_t_, m_state.m_values[index].m_id);
             setLastName(location, m_state.m_values[index].getText() + suffix);
         } else {
             setLastName(location, m_state.m_values[index].getText());
@@ -355,9 +355,9 @@ void CGNavAppPoiInputSM::selectListItem(int index, int isRefined)
             CHBString suffix;
             suffix.format(s_t, m_state.m_values[index].m_criterion);
             setLastName(m_state.m_currentLD, m_state.m_values[index].getText() + suffix);
-        } else if (m_state.m_values[index].m_28[0]) {
+        } else if (m_state.m_values[index].m_hasId) {
             CHBString suffix;
-            suffix.format(s_t_, m_state.m_values[index].m_28[1]);
+            suffix.format(s_t_, m_state.m_values[index].m_id);
             setLastName(m_state.m_currentLD, m_state.m_values[index].getText() + suffix);
         } else {
             setLastName(m_state.m_currentLD, m_state.m_values[index].getText());

@@ -470,12 +470,12 @@ public:
     const int &getDISK_DatabaseAccess(int &state) const { state = m_diskDatabaseAccessState; return m_diskDatabaseAccess; }
     const int &getETC_DemoModeState(int &state) const { state = m_etcDemoModeState; return m_etcDemoMode; }
     const int &getETC_MetricSystem(int &state) const { state = m_etcMetricSystemState; return m_etcMetricSystem; }
-    const CNavRoadSegmentInfos &getRRD_JunctionSegments() const { return *(const CNavRoadSegmentInfos *)(m_pad792 + 1532); }
-    const CNavRoadSegmentInfos &getRRD_CountrySegments() const { return *(const CNavRoadSegmentInfos *)(m_pad792 + 2672); }
-    const CNavRoadSegmentInfos &getRRD_RoadSegments() const { return *(const CNavRoadSegmentInfos *)(m_pad792 + 3052); }
+    const CNavRoadSegmentInfos &getRRD_JunctionSegments() const { return *(const CNavRoadSegmentInfos *)(m_pad796 + 1528); }
+    const CNavRoadSegmentInfos &getRRD_CountrySegments() const { return *(const CNavRoadSegmentInfos *)&m_rt2Route; }
+    const CNavRoadSegmentInfos &getRRD_RoadSegments() const { return *(const CNavRoadSegmentInfos *)&m_rt2Ways; }
     const CNavIntersections &getRRD_Intersections() const { return *(const CNavIntersections *)(m_pad5868 + 408); }
     const int &getRRD_IsMoreAvailable() const { return *(const int *)(m_pad5868 + 788); }
-    const int &getRG_RouteState() const { return m_428[67]; }
+    const int &getRG_RouteState() const { return m_rgRouteGuidanceState; }
     const int &getETC_NavState() const { return m_etcNavState; }
     const int &getRG_DistanceToDestination() const { return m_rgDistanceToNextDestination; }
     const int &getETC_NavState(int &state) const { state = m_etcNavStateState; return m_etcNavState; }
