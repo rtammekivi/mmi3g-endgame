@@ -7771,3 +7771,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A one-character buffer whose address is rebuilt at each use, `mov r14,r5; add #28,r5`: `char c[1]`, not `char c`.
 - `min(a, b)` with `cmp/hs` and `bf.s`: an inline function with `if (a < b) return a; return b;`, not `?:`.
 - `delete[] p; p = 0;` or one result variable at the exit stops a tail call.
+- A temporary's destructor rebuilding the object's address (`mov r14,r4; add #76,r4`) and the field read through the frame
+  (`mov r14,r1; add #64,r1; mov.l @(28,r1),r1`), where ours keeps the address in a callee-saved register from the call to the
+  destructor: the object is a temporary inside `a && (b == f(x).type || c)`. Its cleanup is guarded by a flag at gcse time, so
+  the address is not available there and is not shared; jump bypassing removes the flag afterwards. A named local in an
+  `if` block shares it (`CPMMEPlayerFolderCtrl::vcGetFolderFromTrack`).
+- `extu.b rN,r1; tst r1,r1` on a condition that holds temporaries, the firmware `tst rN,rN`: `bool ok = cond; if (ok)`, not
+  `if (cond)`. `bool ok = false; if (cond) ok = true;` runs the destructors before the store.
+- A far member's base (`mov.w 0x33c,r1; add r10,r1`) set up before the call that produces the stored value's argument, and
+  spilled where ours gets a register: `m_x = f(value.toInt64());` with the result passed as the `const long long &` temporary.
+  A named `long long` local for it computes the base after the call, shortens its life and raises its priority.
+- The displacement base of a far member tells how it was reached: `0x3fc` with `@(20..28)` for members at `0x410..0x418` is
+  `this->m_key.m_id` written in the function; `0x410` with `@(0..8)` is an inline member function of the sub-object.
