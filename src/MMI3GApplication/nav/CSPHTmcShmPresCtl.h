@@ -4,6 +4,7 @@
 #pragma interface
 #include "CHBTrace.h"
 #include "tmcEvents.h"
+#include "tmcMessageIds.h"
 #include "tmcServiceBases.h"
 #include "CSGTmcWndCmdClientBase.h"
 #include "CSGNavClientBase.h"
@@ -87,8 +88,8 @@ public:
     int requestSetWindow(CTmcWndProxyListener *listener, int windowSize, int offset, const CTmcIdList &msgIds, int windowId)
         __asm__("FUN_090721b4");
     const CTmcEventList &events(int &state) const { state = m_eventsState; return m_events; }
-    const int &msgIndex(int &state) const { state = m_msgIndexState; return m_msgIndex; }
-    const int &msgId(int &state) const { state = m_msgIdState; return m_msgId; }
+    int msgIndex(int &state) const { state = m_msgIndexState; return m_msgIndex; }
+    int msgId(int &state) const { state = m_msgIdState; return m_msgId; }
     const int &windowId(int &state) const { state = m_windowIdState; return m_windowId; }
     const int &totalEvents(int &state) const { state = m_totalEventsState; return m_totalEvents; }
 
@@ -108,6 +109,8 @@ private:
 
 class CTmcWndProxyEvent {
 public:
+    CTmcWndProxy *proxy() const { return m_proxy; }
+
     int m_data[5];
     CTmcWndProxy *m_proxy;
     int m_type;
@@ -157,13 +160,31 @@ private:
     int m_data[7];
 };
 
-class CTmcMessageIds {
+class CTmcMessageIdUpdate {
 public:
-    CTmcMessageIds(int capacity);
-    ~CTmcMessageIds();
+    enum { UPDATE_INSERT, UPDATE_DELETE, UPDATE_CHANGE };
+
+    int type() const __asm__("FUN_080f8418");
+    int count() const __asm__("FUN_080f8428");
+    int id(int index) const __asm__("FUN_080f8598");
+};
+
+class CTmcSharedMemory;
+
+class CTmcMessageIdUpdates {
+public:
+    int count() const __asm__("FUN_080f8448");
+    const CTmcMessageIdUpdate &operator[](int index) const __asm__("FUN_080f8538");
+    void dump(CTmcSharedMemory *memory, int level, const CHBString &title) const __asm__("FUN_080f85c0");
+};
+
+class CTmcCommand {
+public:
+    CTmcCommand(int type, int interval, int timeout, int repeat);
+    static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
 
 private:
-    int m_data[5];
+    int m_data[4];
 };
 
 class CTmcPendingList {
@@ -174,8 +195,6 @@ public:
 private:
     int m_data[4];
 };
-
-class CTmcSharedMemory;
 
 class CTmcSharedMemoryFactory {
 public:
@@ -228,7 +247,9 @@ public:
     virtual void updateServiceStatus3(const CSDARSServiceStatus &status) __asm__("FUN_085ac17c");
     virtual void requestTmcDataMemInit(const int &key, const int &size, const int &version, const CHBString &name, const int &flags)
         __asm__("FUN_085ac53c");
-    virtual int primary38(); virtual int primary39(); virtual int primary40(); virtual int primary41(); virtual int primary42();
+    virtual int primary38();
+    virtual void updateMessageIds(const CTmcMessageIdUpdates &updates) __asm__("FUN_085aed00");
+    virtual int primary40(); virtual int primary41(); virtual int primary42();
     virtual int primary43(); virtual int primary44();
     virtual void processEvent(const CHBTimerEvent &event);
     void dumpState() __asm__("FUN_085ac430");
@@ -236,11 +257,12 @@ public:
 private:
     void updateWindow(const int windowId) __asm__("FUN_085ac9dc");
     void receiveWindow(const CTmcEventList &events, int msgIndex, int msgId, int windowId, const int &totalEvents) __asm__("FUN_085af334");
+    void sendTmcCommand(CTmcCommand *command) __asm__("FUN_085abd78");
     void initializeSharedMemory() __asm__("FUN_085ae464");
 
-    int m_1096;
-    int m_1100;
-    int m_1104;
+    int m_maxMessages;
+    int m_minMessages;
+    int m_updateDelay;
     int m_1108;
     int m_1112;
     CTmcWndProxy *m_windowOne;
@@ -251,7 +273,7 @@ private:
     CTmcEventFormatter m_formatter;
     signed char m_siriusState;
     int m_siriusAvailable;
-    int m_1172;
+    int m_updateInterval;
     CHBTimer m_updateTimer;
     CTmcMessageIds m_messageIds;
     int m_1212;
