@@ -7300,3 +7300,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   reference. A null check on `this` converted to a second base survives in an inline helper with a base-pointer local.
 - Loop error exits placed ahead of the loop: `valid = 0; break;` in the body and `if (!valid) return 0;` after it.
 - `if (flag) size++` with a named `int` flag gives `subc`; locals declared at the top and assigned later fix the spill slot order.
+- **`cmp/pl` on a comparison result kept in a register** (`int same = equal(a, b); if (same > 0)`): the inner comparison returns
+  `bool` and an outer inline returns it as `int`; an `int` helper alone is jump-threaded away.
+- **`mov rBase,r0; mov.l rV,@(r0,rOff)`** instead of the offset in `r0`: the member is written through a pointer local set after the
+  preceding call (`Stub *stub = &m_stub; stub->m_x = 0;`), not through `m_stub.` or a setter.
