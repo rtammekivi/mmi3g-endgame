@@ -327,14 +327,14 @@ int CSWDLDevCtrlSelection::isConnected(const CHBString &device)
     unsigned moduleInstance = 0;
     char variant[32];
     char file[32];
-    const CSwdlStringList &disconnected = m_stub.disconnectedDevices();
-    int isDownloadActive = m_stub.isDownloadActive();
+    const CSwdlStringList &disconnected = CSPHSwdlSelectionStub::disconnectedDevices();
+    int isDownloadActive = CSPHSwdlSelectionStub::isDownloadActive();
     sscanf(device.c_str(), sText85d, name, &instance, module, &moduleInstance, variant,
            file);
     trace.info(sWaitingForDevice, name, instance, module, variant);
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
     if (container->setWaitingDevice(CSwdlString(name)))
-        m_presCtrl.showWaiting();
+        CSPSwdlPresCtrlClient::showWaiting();
     CASWDLDeviceTable *devices = container->deviceTable();
     for (int i = 0; i < devices->count(); i++) {
         CASWDLDeviceEntry &entry = devices->at(i);

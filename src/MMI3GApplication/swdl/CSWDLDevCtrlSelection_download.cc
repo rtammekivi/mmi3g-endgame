@@ -77,7 +77,7 @@ void CSWDLDevCtrlSelection::requestGetVersions()
             trace.debug(sResponseGetVersionsVConfig, name.c_str(), major, minor, patch);
     }
     trace.info(sResponseGetVersionsEndConfig);
-    m_client.responseGetVersions(names, majors, minors, patches);
+    CSPSwdlClientClient::responseGetVersions(names, majors, minors, patches);
 }
 
 void CSWDLDevCtrlSelection::requestChecked(const CHBString &domain, const CSwdlStringList &packets,
@@ -85,14 +85,14 @@ void CSWDLDevCtrlSelection::requestChecked(const CHBString &domain, const CSwdlS
 {
     CHBTrace trace(&tiSelection);
     int ignored = 0;
-    const CHBString &checkedDomain = m_client.checkedDomain();
+    const CHBString &checkedDomain = CSPSwdlClientClient::checkedDomain();
     if (m_domainIndex <= 0 || m_domainIndex - 1 >= m_domainNames.count() || m_domainNames[m_domainIndex - 1] != domain
-        || m_client.checkState() != 2 || checkedDomain != domain)
+        || CSPSwdlClientClient::checkState() != 2 || checkedDomain != domain)
         ignored = 1;
     if (trace.isEnabled(64))
         trace.debug(sRequestCheckedForPacketsStart,
                     ignored ? sIGNORED : sText0, domain.c_str(), packets.count(), m_domainIndex,
-                    m_domainNames[m_domainIndex - 1].c_str(), m_client.checkState() == 2,
+                    m_domainNames[m_domainIndex - 1].c_str(), CSPSwdlClientClient::checkState() == 2,
                     checkedDomain.c_str());
     for (int i = 0; i < packets.count(); i++) {
         if (trace.isEnabled(64))
@@ -107,7 +107,7 @@ void CSWDLDevCtrlSelection::requestChecked(const CHBString &domain, const CSwdlS
         CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
         container->metaInfo()->setChecked(domain, packets, results, 1);
         if (!startConfigCheck())
-            m_stub.responseStartDownload(1, sText0);
+            CSPHSwdlSelectionStub::responseStartDownload(1, sText0);
     }
 }
 
@@ -115,14 +115,14 @@ void CSWDLDevCtrlSelection::requestFinalized(const CHBString &domain, const int 
 {
     CHBTrace trace(&tiSelection);
     int ignored = 0;
-    const CHBString &finalizedDomain = m_client.finalizedDomain();
+    const CHBString &finalizedDomain = CSPSwdlClientClient::finalizedDomain();
     if (m_domainIndex <= 0 || m_domainIndex - 1 >= m_domainNames.count() || m_domainNames[m_domainIndex - 1] != domain
-        || m_client.finalizeState() != 2 || finalizedDomain != domain)
+        || CSPSwdlClientClient::finalizeState() != 2 || finalizedDomain != domain)
         ignored = 1;
     if (trace.isEnabled(64))
         trace.debug(sRequestFinalizedFor, ignored ? sIGNORED : sText0,
                     domain.c_str(), result ? sOK : sFailed, m_domainIndex,
-                    m_domainNames[m_domainIndex - 1].c_str(), m_client.finalizeState() == 2,
+                    m_domainNames[m_domainIndex - 1].c_str(), CSPSwdlClientClient::finalizeState() == 2,
                     finalizedDomain.c_str());
     if (!ignored) {
         m_finalizeTimer.stop();
@@ -147,7 +147,7 @@ int CSWDLDevCtrlSelection::prepareDomains()
                                 versions.m_versions[i].c_str());
             }
             trace.info(sSetFinalizeEnd);
-            m_client.requestFinalize(versions);
+            CSPSwdlClientClient::requestFinalize(versions);
             m_finalizeTimer.start(85000, 1);
             m_domainIndex++;
             return 1;
@@ -158,16 +158,16 @@ int CSWDLDevCtrlSelection::prepareDomains()
     }
     trace.info(sSetFinalizeToEmpty);
     CSwdlDomainVersions none;
-    m_client.requestFinalize(none);
+    CSPSwdlClientClient::requestFinalize(none);
     return 0;
 }
 
 void CSWDLDevCtrlSelection::onDomainsFinalized()
 {
     CHBTrace trace(&tiSelection);
-    if (m_stub.mode() == 2 && m_stub.isUserSwdl() && m_phase == 4) {
+    if (CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl() && m_phase == 4) {
         showProgressScreen();
-        m_presCtrl.setActive(0);
+        CSPSwdlPresCtrlClient::setActive(0);
         CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
         container->metaInfo()->setPrepared(1);
         markDevicesDone();
@@ -223,7 +223,7 @@ int CSWDLDevCtrlSelection::startDependingDomains()
             if (trace.isEnabled(64))
                 trace.debug(sStartDependingDomains, m_domains[i].m_name.c_str(), service, instance);
             if ((service != -1 && instance != -1) != 0)
-                m_domainStarter.requestStart(int(service), int(instance));
+                CSPSwdlDomainStarter::requestStart(int(service), int(instance));
         } else if (trace.isEnabled(64)) {
             trace.debug(sStartDependingDomainsDomainForIsRunning, m_domains[i].m_name.c_str());
         }
@@ -233,13 +233,13 @@ int CSWDLDevCtrlSelection::startDependingDomains()
 
 void CSWDLDevCtrlSelection::requestGetFlashState()
 {
-    m_stub.acceptGetFlashState();
+    CSPHSwdlSelectionStub::acceptGetFlashState();
     int allowed = 1;
     int errors = 0;
     if (!consistencyChecked) {
         CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
         CSwdlFlashInfo info;
-        if ((m_stub.mode() == 2 && m_stub.isUserSwdl()) || m_isDiagnosis) {
+        if ((CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl()) || m_isDiagnosis) {
             errors |= 32;
             allowed = 0;
         }
@@ -254,13 +254,13 @@ void CSWDLDevCtrlSelection::requestGetFlashState()
     }
     if (!errors)
         errors = 1;
-    m_stub.responseGetFlashState(errors, allowed, sText0, 0);
+    CSPHSwdlSelectionStub::responseGetFlashState(errors, allowed, sText0, 0);
 }
 
 void CSWDLDevCtrlSelection::requestReset()
 {
     CHBTrace trace(&tiSelection);
-    m_stub.acceptReset();
+    CSPHSwdlSelectionStub::acceptReset();
     backupUpdateFile(sAbortOld);
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
     CSwdlInputFile input;
@@ -284,7 +284,7 @@ void CSWDLDevCtrlSelection::requestReset()
 void CSWDLDevCtrlSelection::prepareDownload()
 {
     CHBTrace trace(&tiSelection);
-    if (m_stub.mode() == 2 && m_stub.isUserSwdl()) {
+    if (CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl()) {
         if (m_734) {
             trace.info(sTriggerRebootAfterPrepareUserSWDL);
             showRebootScreen();
@@ -380,8 +380,8 @@ void CSWDLDevCtrlSelection::requestStartUserSwdl()
             if (m_phase == 1)
                 hbAssert(4898, sCSWDLDevCtrlSelectionCpp);
             trace.info(sNothingToDoInternallyCheckingTheSummary2);
-            m_summary.setMode(2);
-            m_summary.requestSummary();
+            CSPSwdlSummaryClient::setMode(2);
+            CSPSwdlSummaryClient::requestSummary();
         }
     }
 }

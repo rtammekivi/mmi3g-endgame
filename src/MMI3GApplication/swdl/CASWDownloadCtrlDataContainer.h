@@ -336,6 +336,8 @@ public:
     int maxParallelDownloads() __asm__("FUN_086780dc");
     CSwdlString releaseName() __asm__("FUN_08677de4");
     int hasCriticalEvent() __asm__("FUN_0867646c");
+    void restoreLog() __asm__("FUN_08689184");
+    void restoreSettings() __asm__("FUN_0867d400");
     void storeSettings() __asm__("FUN_0867d768");
     void openLog(int isFirst) __asm__("FUN_08689bac");
     void logStart() __asm__("FUN_0868704c");

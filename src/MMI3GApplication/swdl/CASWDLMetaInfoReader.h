@@ -3,8 +3,18 @@
 
 #include "CSwdlFileLineList.h"
 
+class CASWDLMetaInfoListener {
+public:
+    CASWDLMetaInfoListener();
+    virtual ~CASWDLMetaInfoListener();
+    virtual void v2();
+    virtual void v3();
+};
+
 class CASWDLMetaInfoReader {
 public:
+    CASWDLMetaInfoReader(CASWDLMetaInfoListener *listener, int);
+    ~CASWDLMetaInfoReader();
     void setPath(const CSwdlString &path) __asm__("FUN_086a584c");
     int import(const CSwdlStringList &lines) __asm__("FUN_086a77a4");
     unsigned userSwdl() const __asm__("FUN_086a5ab0");

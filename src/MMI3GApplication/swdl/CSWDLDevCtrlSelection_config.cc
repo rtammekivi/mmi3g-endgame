@@ -147,14 +147,14 @@ void CSWDLDevCtrlSelection::requestPrepared(const CHBString &domain, const int &
 {
     CHBTrace trace(&tiSelection);
     int ignored = 0;
-    const CHBString &preparedDomain = m_client.preparedDomain();
+    const CHBString &preparedDomain = CSPSwdlClientClient::preparedDomain();
     if (m_domainIndex <= 0 || m_domainIndex - 1 >= m_domainNames.count() || m_domainNames[m_domainIndex - 1] != domain
-        || m_client.prepareState() != 2 || preparedDomain != domain)
+        || CSPSwdlClientClient::prepareState() != 2 || preparedDomain != domain)
         ignored = 1;
     if (trace.isEnabled(64))
         trace.debug(sRequestPreparedFor, ignored ? sIGNORED : sText0,
                     domain.c_str(), result ? sOK : sFailed, m_domainIndex,
-                    m_domainNames[m_domainIndex - 1].c_str(), m_client.prepareState() == 2,
+                    m_domainNames[m_domainIndex - 1].c_str(), CSPSwdlClientClient::prepareState() == 2,
                     preparedDomain.c_str());
     if (!ignored) {
         if (!result)
@@ -191,7 +191,7 @@ int CSWDLDevCtrlSelection::startConfigCheck()
                                 versions.m_versions[i].c_str());
             }
             trace.info(sSetCheckEnd);
-            m_client.requestCheck(versions);
+            CSPSwdlClientClient::requestCheck(versions);
             unsigned time = versions.m_versions.count() * 75000;
             if ((m_checkTimer.isActive() && time > m_checkTime) || !m_checkTimer.isActive()) {
                 trace.info(sSWDLConfigAgentStartTimercheck, time);
@@ -203,7 +203,7 @@ int CSWDLDevCtrlSelection::startConfigCheck()
             if (trace.isEnabled(64))
                 trace.debug(sSetCheckToEmptyComponentNotRegistered, versions.m_domain.c_str());
             CSwdlDomainVersions none;
-            m_client.requestCheck(none);
+            CSPSwdlClientClient::requestCheck(none);
             m_domainIndex++;
             return startConfigCheck();
         }
@@ -212,7 +212,7 @@ int CSWDLDevCtrlSelection::startConfigCheck()
     }
     trace.info(sSetCheckToEmpty);
     CSwdlDomainVersions none;
-    m_client.requestCheck(none);
+    CSPSwdlClientClient::requestCheck(none);
     return 0;
 }
 
@@ -229,7 +229,7 @@ void CSWDLDevCtrlSelection::resumeDownload()
             || container->mediumNumber() != container->insertedMediumNumber()) {
             reportWrongMedium();
         } else if (m_hasFocus && !isLocked) {
-            if (m_stub.mode() == 2 && m_stub.isUserSwdl()) {
+            if (CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl()) {
                 container->continueDownload();
                 container->metaInfo()->start();
             } else {

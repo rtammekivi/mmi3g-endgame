@@ -10,6 +10,13 @@
 #include "CSwdlFileLineList.h"
 #include "CSwdlEventClients.h"
 #include "CSwdlTimer.h"
+#include "CSGOnOffClientBase.h"
+#include "CSGPersistencyClientBase.h"
+#include "CSPHPersistenceClientBase.h"
+#include "CSPHStartupClientBase.h"
+#include "CSPHSwdlDeviceInfoClientBase.h"
+#include "CSPHSwdlProgressClientBase.h"
+#include "CSPSwdlDevCtrlClientBase.h"
 
 extern const char noText[] __asm__("s_095a5a54");
 
@@ -35,6 +42,7 @@ void copyDomains(CSwdlDomain *to, const CSwdlDomain *from, int count) __asm__("F
 
 class CSwdlDomainList {
 public:
+    CSwdlDomainList();
     CSwdlDomainList(const CSwdlDomainList &list);
     ~CSwdlDomainList();
     CSwdlDomainList &operator=(const CSwdlDomainList &list) __asm__("FUN_08615768");
@@ -67,6 +75,8 @@ struct CSwdlDomainMapEntry {
 
 class CSwdlDomainMap {
 public:
+    CSwdlDomainMap();
+    ~CSwdlDomainMap();
     int count() const { return m_count; }
     CSwdlDomainMapEntry &at(int i) __asm__("FUN_0860f648");
     int indexOf(const CHBString &domain) const __asm__("FUN_08613e98");
@@ -79,6 +89,8 @@ private:
 
 class CSwdlDomainPacketMap {
 public:
+    CSwdlDomainPacketMap();
+    ~CSwdlDomainPacketMap();
     void insert(const CHBString &domain, const CSwdlStringList &packets) __asm__("FUN_0861bcd4");
 
 private:
@@ -87,6 +99,8 @@ private:
 
 class CSwdlDomainResultMap {
 public:
+    CSwdlDomainResultMap();
+    ~CSwdlDomainResultMap();
     void insert(const CHBString &domain, const CSwdlIntList &results) __asm__("FUN_0861bf94");
 
 private:
@@ -102,10 +116,17 @@ private:
     int m_0;
 };
 
+class CSWDLDevCtrlSelection;
+
 class CSwdlLimitedLifetime {
 public:
+    CSwdlLimitedLifetime(CSWDLDevCtrlSelection *controller);
+    virtual ~CSwdlLimitedLifetime();
     void requestStart() __asm__("FUN_0863ab08");
     int isRebootAllowed() __asm__("FUN_0863a9e0");
+
+private:
+    int m_4[32];
 };
 
 class CSwdlErrorFlagList {
@@ -137,15 +158,24 @@ private:
 class CSwdlDiagnosisExport {
 public:
     CSwdlDiagnosisExport();
+    virtual ~CSwdlDiagnosisExport();
     void start(int mode, const CSwdlStringList &lines) __asm__("FUN_0863a1b0");
     int isRunning() __asm__("FUN_08639a08");
 
 private:
-    int m_0[26];
+    int m_4[25];
+};
+
+class CSwdlErrorMemoryListener {
+public:
+    CSwdlErrorMemoryListener();
+    virtual ~CSwdlErrorMemoryListener();
 };
 
 class CSwdlErrorMemory {
 public:
+    static CSwdlErrorMemory *attach(const char *name, CSwdlErrorMemoryListener *listener) __asm__("FUN_0902a3f0");
+    void removeListener(CSwdlErrorMemoryListener *listener) __asm__("FUN_0902a420");
     void subscribe(const CSwdlIntList &errors, const CHBString &name) __asm__("FUN_0902a8ac");
     void setError(int error, const int &active, const CSwdlDtcEnvironment &environment) __asm__("FUN_0902a538");
     void unsubscribe(const CHBString &name) __asm__("FUN_0902a4d0");
@@ -180,7 +210,76 @@ private:
 
 class CSPHSwdlSelectionStub {
 public:
-    virtual void v0();
+    CSPHSwdlSelectionStub();
+    virtual ~CSPHSwdlSelectionStub();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    virtual void v46();
+    virtual void v47();
+    virtual void v48();
+    virtual void v49();
+    virtual void v50();
+    virtual void v51();
+    virtual void v52();
+    virtual void v53();
+    virtual void v54();
+    virtual void v55();
+    virtual void v56();
+    virtual void v57();
+    virtual void v58();
+    virtual void v59();
+    virtual void v60();
+    virtual void v61();
+    virtual void v62();
+    virtual void v63();
+    virtual void v64();
+    virtual void v65();
+    virtual void v66();
+    virtual void v67();
+    virtual void v68();
+    virtual void v69();
 
     void acceptGetMedia() __asm__("FUN_08630a74");
     void responseGetMedia(const CSwdlUnsignedList &media) __asm__("FUN_08630ec0");
@@ -231,45 +330,141 @@ private:
     int m_124[6];
 };
 
-class CSPSwdlConfigClient {
+class CSPSwdlConfigStub {
 public:
-    void requestConfiguration() __asm__("FUN_0869c5d8");
-    void onTimer(int timer) __asm__("FUN_0869d628");
+    CSPSwdlConfigStub();
+    virtual ~CSPSwdlConfigStub();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
 
 private:
-    int m_0[37];
+    int m_4[3];
 };
 
-class CSPSwdlPresCtrlClient {
+class CSwdlConfigStateClient {
 public:
+    CSwdlConfigStateClient();
+    virtual ~CSwdlConfigStateClient();
+    virtual void v2();
+
+private:
+    int m_4[3];
+};
+
+class CSwdlConfigEventClient {
+public:
+    CSwdlConfigEventClient();
+    virtual ~CSwdlConfigEventClient();
+    virtual void v2();
+
+private:
+    int m_4[3];
+};
+
+class CSPSwdlConfigClient : public CSPSwdlConfigStub,
+                            public CSwdlTimerListener,
+                            public CSwdlConfigStateClient,
+                            public CHBListener_093d4d2c,
+                            public CSwdlConfigEventClient {
+public:
+    CSPSwdlConfigClient(void *context);
+    virtual ~CSPSwdlConfigClient();
+    void requestConfiguration() __asm__("FUN_0869c5d8");
+    void onConfigTimer(int timer) __asm__("FUN_0869d628");
+
+private:
+    int m_68[20];
+};
+
+class CSPSwdlPresCtrlClient : public CSPSwdlDevCtrlClientBase {
+public:
+    CSPSwdlPresCtrlClient(const char *name);
+    virtual ~CSPSwdlPresCtrlClient();
     void setState(const int &state, int force) __asm__("FUN_08609f48");
     void setCancelable(int enabled) __asm__("FUN_08609f7c");
     void setActive(int enabled) __asm__("FUN_08609fb0");
+    int requestReboot() __asm__("FUN_08609fe4");
     void showWaiting() __asm__("FUN_0860a020");
-
-private:
-    int m_0[7];
 };
 
-class CSPHSwdlProgressClient {
+class CSPHSwdlProgressClient : public CSPHSwdlProgressClientBase {
 public:
-    void notify(unsigned attribute, bool enable) __asm__("FUN_0872575c");
-
-private:
-    int m_0[14];
+    CSPHSwdlProgressClient(const char *name);
+    virtual ~CSPHSwdlProgressClient();
 };
 
-class CSPSwdlSummaryClient {
+class CSPSwdlSummaryClient : public CSPHSwdlDeviceInfoClientBase {
 public:
+    CSPSwdlSummaryClient(const char *name);
+    virtual ~CSPSwdlSummaryClient();
     void setMode(const int &mode) __asm__("FUN_0860a0dc");
     int requestSummary() __asm__("FUN_0860a110");
+};
+
+class CSwdlPersistencyClient : public CSGPersistencyClientBase {
+public:
+    CSwdlPersistencyClient(const char *name);
+    virtual ~CSwdlPersistencyClient();
+    void subscribePersistency(const CHBString &owner) __asm__("FUN_08521d3c");
+    void unsubscribePersistency(const CHBString &owner) __asm__("FUN_08521d70");
+};
+
+class CSwdlPersistence {
+public:
+    CSwdlPersistence();
+    virtual ~CSwdlPersistence();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
 
 private:
-    int m_0[38];
+    int m_4[26];
+};
+
+class CSwdlHintEventClient {
+public:
+    CSwdlHintEventClient();
+    virtual ~CSwdlHintEventClient();
+    virtual void onHintEvent(const CSwdlHintEvent &event);
+    void subscribeHintEvents() __asm__("FUN_0860a234");
+    void unsubscribeHintEvents() __asm__("FUN_0860a26c");
+
+private:
+    int m_4[3];
 };
 
 class CSPSwdlClientClient {
 public:
+    CSPSwdlClientClient();
+    virtual ~CSPSwdlClientClient();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
     void requestPrepare(const CHBString &domain) __asm__("FUN_086bf098");
     void requestFinalize(const CSwdlDomainVersions &versions) __asm__("FUN_086bf038");
     void responseGetVersions(const CSwdlStringList &names, const CSwdlIntList &majors, const CSwdlIntList &minors,
@@ -283,7 +478,7 @@ public:
     int finalizeState() const { return m_finalizeState; }
 
 private:
-    int m_0[27];
+    int m_4[26];
     CHBString m_checkedDomain;
     int m_70[8];
     CHBString m_preparedDomain;
@@ -292,19 +487,48 @@ private:
     int m_checkState;
     int m_prepareState;
     int m_finalizeState;
-    int m_c4[7];
 };
 
-class CSPSwdlDomainStarter {
+class CSPSwdlDomainStarter : public CSPHStartupClientBase {
 public:
+    CSPSwdlDomainStarter(const char *name);
+    virtual ~CSPSwdlDomainStarter();
     void requestStart(const int &service, const int &instance) __asm__("FUN_0860a0a8");
+};
+
+class CSwdlDiagnosisStub {
+public:
+    CSwdlDiagnosisStub();
+    virtual ~CSwdlDiagnosisStub();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
 
 private:
-    int m_0[41];
+    int m_4[26];
 };
 
-class CSWDLDevCtrlSelection : public CSWDLDevCtrlBase {
+class CSWDLDevCtrlSelection : public CSWDLDevCtrlBase,
+                              public CSwdlVersionEventClient,
+                              public CASWDLMetaInfoListener,
+                              public CSPHSwdlSelectionStub,
+                              public CSPSwdlConfigClient,
+                              public CSPSwdlPresCtrlClient,
+                              public CSPHSwdlProgressClient,
+                              public CSwdlPersistencyClient,
+                              public CSPSwdlSummaryClient,
+                              public CSwdlPersistence,
+                              public CSwdlHintEventClient,
+                              public CSPSwdlClientClient,
+                              public CSPHPersistenceClientBase,
+                              public CSPSwdlDomainStarter,
+                              public CSGOnOffClientBase,
+                              public CSwdlDiagnosisStub {
 public:
+    CSWDLDevCtrlSelection(void *context);
+    virtual ~CSWDLDevCtrlSelection();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -320,6 +544,51 @@ public:
     virtual void v14();
     virtual void v15();
     virtual void requestSetUserSwdl(const int &active);
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+    virtual void v44();
+    virtual void v45();
+    virtual void v46();
+    virtual void v47();
+    virtual void v48();
+    virtual void v49();
+    virtual void v50();
+    virtual void v51();
+    virtual void v52();
+    virtual void v53();
+    virtual void v54();
+    virtual void v55();
+    virtual void v56();
+    virtual void v57();
+    virtual void v58();
+    virtual void v59();
+    virtual void v60();
+    virtual void v61();
     void requestSetFocus(const int &focus) __asm__("FUN_08615080");
     void requestSetInstallationType(const int &type) __asm__("FUN_0860a7d4");
     void requestSetMedium(const CSwdlString &medium) __asm__("FUN_0860c85c");
@@ -463,14 +732,6 @@ private:
     void setCopyState(int second, int third, const CHBString &file, unsigned char instance, const CHBString &count)
         __asm__("FUN_086186e4");
 
-    int m_14[5];
-    CSPHSwdlSelectionStub m_stub;
-    CSPSwdlConfigClient m_config;
-    CSPSwdlPresCtrlClient m_presCtrl;
-    CSPHSwdlProgressClient m_progress;
-    CSPSwdlSummaryClient m_summary;
-    CSPSwdlClientClient m_client;
-    CSPSwdlDomainStarter m_domainStarter;
     CASWDLMetaInfoReader m_reader;
     int m_508[32];
     CSwdlTimer m_popupTimer;
@@ -503,14 +764,17 @@ private:
     CSwdlStringList m_domainNames;
     CSwdlDomainList m_domains;
     CSwdlLimitedLifetime *m_limitedLifetime;
-    int m_724[3];
+    CHBString m_724;
+    bool m_728;
+    CSwdlErrorMemoryListener m_errorMemoryListener;
     CSwdlErrorMemory *m_errorMemory;
     int m_734;
     int m_skipReset;
     int m_73c;
     int m_isDiagnosis;
     int m_744;
-    int m_748[2];
+    int m_748;
+    int m_74c;
     CSwdlDiagnosisExport *m_diagnosis;
     int m_downloadPending;
     int m_resumePending;

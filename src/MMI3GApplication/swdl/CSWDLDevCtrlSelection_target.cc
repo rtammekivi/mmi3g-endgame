@@ -21,7 +21,7 @@ extern int isAutoRunActive __asm__("d_09a38458");
 
 void CSWDLDevCtrlSelection::requestSetFinalizeTarget(const int &target)
 {
-    m_stub.requestSetFinalizeTarget(target);
+    CSPHSwdlSelectionStub::requestSetFinalizeTarget(target);
     CHBString source;
     if (target == 4) {
         source = sSDCARDLEFT;
@@ -30,12 +30,12 @@ void CSWDLDevCtrlSelection::requestSetFinalizeTarget(const int &target)
     } else if (target == 2) {
         source = sDISCINSERTED;
     } else {
-        m_stub.responseSetFinalizeTarget(3, 0, 0, 0);
+        CSPHSwdlSelectionStub::responseSetFinalizeTarget(3, 0, 0, 0);
         return;
     }
     CHBString path = m_reader.targetPath(target, source);
     if (path.isEmpty()) {
-        m_stub.responseSetFinalizeTarget(4, 0, 0, 0);
+        CSPHSwdlSelectionStub::responseSetFinalizeTarget(4, 0, 0, 0);
         return;
     }
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
@@ -48,19 +48,19 @@ void CSWDLDevCtrlSelection::requestSetFinalizeTarget(const int &target)
         if (!container->metaInfo()->checkFreeSpace(path, needed, available, size)) {
             container->setUpdatePath(sText0);
             container->setUpdateMedium(0);
-            m_stub.responseSetFinalizeTarget(2, available, needed, size);
+            CSPHSwdlSelectionStub::responseSetFinalizeTarget(2, available, needed, size);
             return;
         }
     }
-    m_stub.responseSetFinalizeTarget(1, available, needed, size);
+    CSPHSwdlSelectionStub::responseSetFinalizeTarget(1, available, needed, size);
 }
 
 void CSWDLDevCtrlSelection::requestSetMedium(const CSwdlString &medium)
 {
     CHBTrace trace(&tiSelection);
-    m_stub.requestSetMedium(medium);
-    m_stub.acceptStartDownload();
-    m_config.requestConfiguration();
+    CSPHSwdlSelectionStub::requestSetMedium(medium);
+    CSPHSwdlSelectionStub::acceptStartDownload();
+    CSPSwdlConfigClient::requestConfiguration();
     if (isMediaDetectorTest) {
         int isRebooting;
         if (m_mediaDetector) {
@@ -76,7 +76,7 @@ void CSWDLDevCtrlSelection::requestSetMedium(const CSwdlString &medium)
             text = sTestMediaDetectorIsActiveItWillBeStoppedSWDL;
         trace.error(text.c_str());
         CSwdlStringList files;
-        m_stub.reportMedium(2, text, files);
+        CSPHSwdlSelectionStub::reportMedium(2, text, files);
         if (m_mediaDetector) {
             delete m_mediaDetector;
             m_mediaDetector = 0;
@@ -87,7 +87,7 @@ void CSWDLDevCtrlSelection::requestSetMedium(const CSwdlString &medium)
         CHBString text(sSWDLAutoRunIsActiveRemoveSWDLAutoRunMediumAn);
         trace.error(text.c_str());
         CSwdlStringList files;
-        m_stub.reportMedium(2, text, files);
+        CSPHSwdlSelectionStub::reportMedium(2, text, files);
         return;
     }
     m_760 = 0;
@@ -110,7 +110,7 @@ void CSWDLDevCtrlSelection::onErrorMemory(const CSwdlIntList &errors, const int 
         for (int i = 0; i < errors.count(); i++) {
             switch ((unsigned)errors[i]) {
             case 76:
-                m_config.requestConfiguration();
+                CSPSwdlConfigClient::requestConfiguration();
                 break;
             case 4:
                 CASWDownloadCtrlDataContainer::instance()->onErrorMemory(errors, status);

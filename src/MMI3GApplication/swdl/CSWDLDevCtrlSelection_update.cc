@@ -126,7 +126,7 @@ int CSWDLDevCtrlSelection::importUpdateFile()
         m_isNewDsi = 1;
         m_hasCriticalEvent = hasCriticalEvent;
         if (hasCriticalEvent)
-            m_stub.reportCriticalEvent(hasCriticalEvent);
+            CSPHSwdlSelectionStub::reportCriticalEvent(hasCriticalEvent);
         return 1;
     }
     return 0;
@@ -174,7 +174,7 @@ void CSWDLDevCtrlSelection::onOverview(const CSwdlStringList &names, const CSwdl
             onDomainsFinalized();
         } else {
             showProgressScreen();
-            m_presCtrl.setActive(0);
+            CSPSwdlPresCtrlClient::setActive(0);
         }
     }
 }
@@ -183,7 +183,7 @@ void CSWDLDevCtrlSelection::requestSetFocus(const int &focus)
 {
     CHBTrace trace(&tiSelection);
     updateFocusFile(1, focus ^ 1);
-    m_stub.acceptSetFocus(focus);
+    CSPHSwdlSelectionStub::acceptSetFocus(focus);
     m_isNewDsi = focus;
     m_hasFocus = focus;
     CSwdlEventMessage *message = createEventMessage(CSwdlMessageKey(m_hasFocus ? 30 : 31, 0, 0));
@@ -192,7 +192,7 @@ void CSWDLDevCtrlSelection::requestSetFocus(const int &focus)
         trace.info(sLIMITEDLIFETIMEREBOOTINGIsDeactivatedLostFoc);
     m_reader.setSource(m_isNewDsi);
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
-    if (!(m_stub.mode() == 2 && m_stub.isUserSwdl())) {
+    if (!(CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl())) {
         container->reset(!focus);
         container->tasks()->setTimeoutFactor(focus ? 2 : 0);
     }
@@ -201,9 +201,9 @@ void CSWDLDevCtrlSelection::requestSetFocus(const int &focus)
             hbAssert(685, sCSWDLDevCtrlSelectionCpp);
         m_phase = 1;
         container->setUserSwdlRunning(0);
-        m_stub.setUserSwdl(0);
-        m_presCtrl.setState(7, 0);
-        m_presCtrl.setCancelable(0);
+        CSPHSwdlSelectionStub::setUserSwdl(0);
+        CSPSwdlPresCtrlClient::setState(7, 0);
+        CSPSwdlPresCtrlClient::setCancelable(0);
         container->reset(1);
         container->tasks()->setTimeoutFactor(0);
     }
@@ -294,17 +294,17 @@ void CSWDLDevCtrlSelection::onTimer(int timer)
                         m_domainNames[m_domainIndex - 1].c_str());
         m_checkTime = 0;
         CSwdlDomainVersions none;
-        m_client.requestCheck(none);
+        CSPSwdlClientClient::requestCheck(none);
         const CHBString &domain = m_domainNames[m_domainIndex - 1];
         container->metaInfo()->setUnavailable(domain, 9);
         if (!startConfigCheck())
-            m_stub.responseStartDownload(1, sText0);
+            CSPHSwdlSelectionStub::responseStartDownload(1, sText0);
     } else if (m_finalizeTimer.isExpired(timer)) {
         if (trace.isEnabled(64))
             trace.debug(sSetFinalizeToEmptyTimeOutForComponent,
                         m_domainNames[m_domainIndex - 1].c_str());
         CSwdlDomainVersions none;
-        m_client.requestFinalize(none);
+        CSPSwdlClientClient::requestFinalize(none);
         if (!prepareDomains())
             onDomainsFinalized();
     } else if (m_domainTimer.isExpired(timer)) {
@@ -314,7 +314,7 @@ void CSWDLDevCtrlSelection::onTimer(int timer)
     } else if (m_focusTimer.isExpired(timer)) {
         if (!isLocked) {
             trace.error(sTimerWaitForFocusExpiredStartUpdateNOW);
-            if (m_stub.mode() == 2 && m_stub.isUserSwdl()) {
+            if (CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl()) {
                 container->continueDownload();
                 container->metaInfo()->start();
             } else {
@@ -335,6 +335,6 @@ void CSWDLDevCtrlSelection::onTimer(int timer)
         if (!m_isNewDsi && !container->isDownloadStarted())
             updateConsistencyErrors();
     } else {
-        m_config.onTimer(timer);
+        CSPSwdlConfigClient::onConfigTimer(timer);
     }
 }

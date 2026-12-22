@@ -89,22 +89,22 @@ void CSWDLDevCtrlSelection::reportCopyProgress(const CHBString &text)
 void CSWDLDevCtrlSelection::requestStartUpdate()
 {
     if (m_phase > 1) {
-        m_stub.acceptStartDownload();
-        m_config.requestConfiguration();
+        CSPHSwdlSelectionStub::acceptStartDownload();
+        CSPSwdlConfigClient::requestConfiguration();
         m_selections = 0;
         checkConnections();
         m_selections++;
         m_popupTimer.start(1000, 1);
-        m_presCtrl.setState(4, 0);
-        m_presCtrl.setCancelable(1);
+        CSPSwdlPresCtrlClient::setState(4, 0);
+        CSPSwdlPresCtrlClient::setCancelable(1);
         if (m_phase < 4)
-            m_presCtrl.setActive(1);
+            CSPSwdlPresCtrlClient::setActive(1);
         else
-            m_presCtrl.setActive(0);
+            CSPSwdlPresCtrlClient::setActive(0);
     } else {
-        m_presCtrl.setState(1, 0);
-        m_presCtrl.setCancelable(0);
-        m_presCtrl.setActive(0);
+        CSPSwdlPresCtrlClient::setState(1, 0);
+        CSPSwdlPresCtrlClient::setCancelable(0);
+        CSPSwdlPresCtrlClient::setActive(0);
     }
 }
 
@@ -165,9 +165,9 @@ void CSWDLDevCtrlSelection::onStartAllowed(int allowed)
         return;
     }
     CASWDownloadCtrlDataContainer::instance()->startDownload();
-    m_presCtrl.setState(3, 0);
-    m_presCtrl.setCancelable(1);
-    m_presCtrl.setActive(1);
+    CSPSwdlPresCtrlClient::setState(3, 0);
+    CSPSwdlPresCtrlClient::setCancelable(1);
+    CSPSwdlPresCtrlClient::setActive(1);
     if (!m_75c && collectDomains()) {
         m_domainIndex = 0;
         m_734 = 0;
@@ -204,18 +204,18 @@ int CSWDLDevCtrlSelection::prepareNextDomain()
         if (m_domainMap.indexOf(domain) == -1)
             hbAssert(4239, sCSWDLDevCtrlSelectionCpp);
         const CHBString &name = m_domainNames[m_domainIndex];
-        m_client.requestPrepare(name);
+        CSPSwdlClientClient::requestPrepare(name);
         m_domainIndex++;
         return 1;
     }
     trace.info(sSetPrepareToEmpty);
-    m_client.requestPrepare(sText0);
+    CSPSwdlClientClient::requestPrepare(sText0);
     return 0;
 }
 
 void CSWDLDevCtrlSelection::requestSelectMedium(const int &medium)
 {
-    m_stub.acceptSelectMedium();
+    CSPHSwdlSelectionStub::acceptSelectMedium();
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
     container->setUpdatePath(sText0);
     container->setUpdateMedium(0);
@@ -287,7 +287,7 @@ void CSWDLDevCtrlSelection::reportWrongMedium()
 
 void CSWDLDevCtrlSelection::requestGetMedia()
 {
-    m_stub.acceptGetMedia();
+    CSPHSwdlSelectionStub::acceptGetMedia();
     CSwdlUnsignedList media;
     CASWDLIniFile *file = CASWDownloadCtrlDataContainer::instance()->metaInfoFile();
     int useTargets = file->hasKey(sFinalizeTargets) || file->hasKey(sUseFinalizeTargets);
@@ -298,7 +298,7 @@ void CSWDLDevCtrlSelection::requestGetMedia()
         if (media.indexOf(unsigned(target)) == -1)
             media.append(unsigned(target));
     }
-    m_stub.responseGetMedia(media);
+    CSPHSwdlSelectionStub::responseGetMedia(media);
 }
 
 void CSWDLDevCtrlSelection::collectComponents(CSwdlDomainVersions &versions)
@@ -325,14 +325,14 @@ void CSWDLDevCtrlSelection::collectUsedComponents(CSwdlDomainVersions &versions)
 
 void CSWDLDevCtrlSelection::requestCheckConsistency()
 {
-    m_stub.acceptCheckConsistency();
+    CSPHSwdlSelectionStub::acceptCheckConsistency();
     int result = 1;
     if (!consistencyChecked) {
         CSwdlFlashInfo info;
         if (hasFailed(info.verify(changedFiles())))
             result = 2;
     }
-    m_stub.responseCheckConsistency(result);
+    CSPHSwdlSelectionStub::responseCheckConsistency(result);
 }
 
 void CSWDLDevCtrlSelection::checkFlashWritable()

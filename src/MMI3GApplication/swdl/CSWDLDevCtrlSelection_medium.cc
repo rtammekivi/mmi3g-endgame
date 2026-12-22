@@ -31,11 +31,11 @@ private:
 void CSWDLDevCtrlSelection::requestCheckSignature(const CHBString &file, const CSwdlByteList &signature,
                                                   const int &type, const int &id)
 {
-    m_stub.requestCheckSignature(file, signature, type, id);
+    CSPHSwdlSelectionStub::requestCheckSignature(file, signature, type, id);
     CSwdlLogChecksums checksums(1, 1);
     checksums.bytes() = signature;
     int error = 0;
-    m_stub.responseCheckSignature(checkSignature(file, checksums, type, id, &error), file);
+    CSPHSwdlSelectionStub::responseCheckSignature(checkSignature(file, checksums, type, id, &error), file);
 }
 
 int CSWDLDevCtrlSelection::selectUserSwdl()
@@ -47,7 +47,7 @@ int CSWDLDevCtrlSelection::selectUserSwdl()
     if (isConfigCheckNecessary() && startConfigCheck())
         return 1;
     if (!m_760)
-        m_stub.responseStartDownload(1, noText);
+        CSPHSwdlSelectionStub::responseStartDownload(1, noText);
     return 0;
 }
 

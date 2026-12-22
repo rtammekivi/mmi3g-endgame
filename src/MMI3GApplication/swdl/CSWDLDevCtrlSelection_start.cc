@@ -240,7 +240,7 @@ int CSWDLDevCtrlSelection::savePersistentInfo(const CSwdlString &file, int userS
 void CSWDLDevCtrlSelection::requestStartDownload()
 {
     CHBTrace trace(&tiSelection);
-    m_stub.acceptStart();
+    CSPHSwdlSelectionStub::acceptStart();
     CASWDownloadCtrlDataContainer *container = CASWDownloadCtrlDataContainer::instance();
     CASWDLIniFile *file = container->metaInfoFile();
     if (((file->hasKey(sFinalizeTargets) || file->hasKey(sUseFinalizeTargets)) && !container->updateMedium()) != 0) {
@@ -302,7 +302,7 @@ void CSWDLDevCtrlSelection::reportReleases()
                 if (path.isEmpty()) {
                     trace.error(sReleaseInfoIsIncompletePathWasNotFoundFor, section.c_str());
                     if (m_phase == 1)
-                        m_stub.reportMedium(4, (section + sPath2).string(), names);
+                        CSPHSwdlSelectionStub::reportMedium(4, (section + sPath2).string(), names);
                     else
                         showPopup(10, 4, (section + sPath2).string());
                     return;
@@ -318,7 +318,7 @@ void CSWDLDevCtrlSelection::reportReleases()
         names.append(release.string());
         m_mediumPaths.append(sText0);
     }
-    m_stub.reportMedium(1, sText0, names);
+    CSPHSwdlSelectionStub::reportMedium(1, sText0, names);
 }
 
 void CSWDLDevCtrlSelection::onMetaInfoParsed()

@@ -143,10 +143,10 @@ void CSWDLDevCtrlSelection::onDownloadFinished()
         m_rebooting = 3;
     } else if (phase == 4) {
         container->logPhase();
-        if (m_phase != 4 && !(m_stub.mode() == 2 && m_stub.isUserSwdl())) {
+        if (m_phase != 4 && !(CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl())) {
             showRebootScreen();
             m_rebooting = 2;
-        } else if (m_phase == 2 && m_stub.mode() == 2 && m_stub.isUserSwdl()) {
+        } else if (m_phase == 2 && CSPHSwdlSelectionStub::mode() == 2 && CSPHSwdlSelectionStub::isUserSwdl()) {
             m_phase = 4;
             markDevicesDone();
             m_domains = container->metaInfo()->domains(0);
@@ -167,11 +167,11 @@ void CSWDLDevCtrlSelection::onDownloadFinished()
             CSwdlInputFile file;
             if (m_75c && file.exists(userUpdateFile(), 0)) {
                 trace.info(sInternallyCheckingTheSummary);
-                m_summary.setMode(2);
-                m_summary.requestSummary();
+                CSPSwdlSummaryClient::setMode(2);
+                CSPSwdlSummaryClient::requestSummary();
             } else {
                 showProgressScreen();
-                m_presCtrl.setActive(0);
+                CSPSwdlPresCtrlClient::setActive(0);
             }
         }
     }
@@ -216,7 +216,7 @@ void CSWDLDevCtrlSelection::onHint(const CSwdlHintEvent &event)
             info.m_version = version;
             versions.append(info);
         }
-        m_stub.responseGetInstalledVersions(versions);
+        CSPHSwdlSelectionStub::responseGetInstalledVersions(versions);
     } else if (hint == 37) {
         m_selections = 0;
         m_popupTimer.stop();
@@ -229,7 +229,7 @@ void CSWDLDevCtrlSelection::onHint(const CSwdlHintEvent &event)
     } else if (hint == 36) {
         onMetaInfoLines();
     } else if (hint == 38) {
-        m_stub.reportUpdateNecessary(data.value() == 1);
+        CSPHSwdlSelectionStub::reportUpdateNecessary(data.value() == 1);
     } else if (hint == 39) {
         reportCopyFinished(data.text(), event.m_event.m_instance);
     } else if (hint == 40) {
