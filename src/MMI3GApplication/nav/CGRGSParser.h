@@ -16,7 +16,7 @@ public:
 
     unsigned m_kind;
     unsigned char m_direction;
-    signed char m_attributes;
+    unsigned char m_attributes;
 };
 
 class CRGSSymbol {

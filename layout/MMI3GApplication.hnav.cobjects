@@ -3859,6 +3859,7 @@ split src/MMI3GApplication/nav/CNavPoiFilter.cc
 split src/MMI3GApplication/nav/CSGNavAppRequest.cc
 split src/MMI3GApplication/nav/CSGTmcRequests.cc
 split src/MMI3GApplication/nav/CGRGSParser.cc
+split src/MMI3GApplication/nav/CGRGSParser_roads.cc
 split src/MMI3GApplication/nav/CSPHNavSOCtrl.cc
 split src/MMI3GApplication/nav/CPNavStreetIconTest.cc
 split src/MMI3GApplication/nav/CSPHNavSisCtrl.cc
