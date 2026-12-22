@@ -3828,9 +3828,9 @@ calls of any other. Parked:
   Ruled out: order of result and terminator, result set at the top.
 - `08269450` (`CTmcSiriusDriver`, decode an SDTP stream): 259 of 257, the logic is known; the firmware keeps the header bytes in r3 and
   tests the size bit in r5, ours uses r0 and r6, and it walks to the market with a pointer. The coded size needs its own variable.
-- `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware reuses the "is off" flag with `cmp/pl; bt.s`, ours with `tst; bf.s`.
+- `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware loads the 1 of the
+  header before the flag test. The flag is an `int` tested with `<= 0`. Ruled out: order of the header stores, a local for the 1, `switch`.
 - `0826b684` (`CTmcRdsDriver`, send requests): 233 of 235; the firmware addresses the first entry through a pointer to its code.
-- `0826b8f0` (`CTmcRdsDriver`, init): 123 of 122; the firmware keeps the zero in r9 and the store base in r2, ours swaps them.
 - `0826bc5c` (`CTmcRdsDriver`, station list entry): equal count; at the first entry the firmware loads the -1 of the list state before the
   branch and keeps the zero in r3, ours loads it after the zero stores. Ruled out: state local, order of the stores, chained assignment.
 - `0826bf4c` (`CTmcRdsDriver`, work): 283 of 281; for the unknown message trace the firmware loads the type again, gcse keeps ours in a

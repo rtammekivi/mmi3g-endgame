@@ -36,6 +36,7 @@ int navTraceEnabled(CTmcTraceLevel *level) __asm__("FUN_08e8319c");
 void *navRdsChannel() __asm__("FUN_081fc9b4");
 char tmcVariantFlags(int variant) __asm__("FUN_0826b0b0");
 const char *tmcModeName(int mode) __asm__("FUN_0826acfc");
+void tmcRdsReceived() __asm__("FUN_0826b124");
 int tmcSendReport(const STmcRdsReport *report) __asm__("FUN_08258f18");
 
 CTmcRdsDriver::CTmcRdsDriver()
@@ -289,4 +290,46 @@ void CTmcRdsDriver::completeStation(STmcRdsStation *station)
         else if (!m_resolver->map(tmcServiceKey(station->m_code, station->m_service), (STmcResolvedKey *)&station->m_key))
             station->m_isEncrypted = 0;
     }
+}
+
+int CTmcRdsDriver::init(int restarted)
+{
+    int result = 0;
+    m_statusTime = -1;
+    m_isSwitchOn = 0;
+    m_tunerState = 0;
+    m_stationCount = 0;
+    m_listState = 0;
+    if (m_store)
+        m_level = m_store->m_level;
+    else
+        m_level = tmcSettings.m_level - 1;
+    if (m_level < 0)
+        m_level = 0;
+    if (m_level > 3)
+        m_level = 3;
+    m_listTime = 0;
+    m_selection = 0;
+    m_code = 0;
+    m_service = 0;
+    m_isStarting = 1;
+    m_startTime = navTime() + 30000;
+    memset(m_recent, 0, sizeof(m_recent));
+    STmcRdsInput *queue = input();
+    if (!queue || !output()) {
+        result = -1;
+    } else {
+        queue->m_callback = tmcRdsReceived;
+        result = 1;
+    }
+    clearReport();
+    if (!m_resolver)
+        openResolver(0);
+    else if (restarted)
+        m_resolver->reset();
+    else
+        m_resolver->restore();
+    clearRequests();
+    sendRequests(1);
+    return result;
 }
