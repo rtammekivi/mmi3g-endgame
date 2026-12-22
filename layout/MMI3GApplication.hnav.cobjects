@@ -412,6 +412,9 @@ split src/MMI3GApplication/hb/hbListInsertInst.cc
 split src/MMI3GApplication/hb/hbListInsertInst2.cc
 split src/MMI3GApplication/hb/dsiDispatchInst.cc
 split src/MMI3GApplication/dtcp/CGDTCPDSPCommunication.cc
+split src/MMI3GApplication/dtcp/CGMmeDSPIPCCommunicationWorker.cc
+split src/MMI3GApplication/dtcp/CGMmeDSPCommunicationIPC.cc
+split src/MMI3GApplication/dtcp/CGMmeDSPMessage.cc
 split src/MMI3GApplication/dtcp/CGDTCPDSPCommunicationCtor.cc
 split src/MMI3GApplication/dtcp/CDTCPPersistence.cc
 split src/MMI3GApplication/dtcp/CDTCPPersistentDataCtor.cc
