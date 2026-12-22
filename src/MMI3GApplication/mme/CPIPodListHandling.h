@@ -32,8 +32,13 @@ public:
 };
 
 struct SIPodListData {
-    char m_0[0x74];
+    int m_0;
+    int m_notReady;
+    char m_8[0x70 - 8];
+    int m_session;
     CIPodFolderSequence m_sequence;
+    char m_78[0x94 - 0x78];
+    int m_isEnabled;
 };
 
 class CPIPodFolderList {
@@ -41,9 +46,11 @@ public:
     void initialize(CPFolderPath &path, int entryCount, const long long &entryID, const CHBString &name)
         __asm__("FUN_0878a014");
     void onFolderEntered() __asm__("FUN_08789dac");
+    void requestChangeFolder(CPFolderPath &path) __asm__("FUN_08788ae4");
 
 private:
-    enum { FOLDER_STATE_ESTABLISHED = 2 };
+    enum { FOLDER_STATE_NONE, FOLDER_STATE_CHANGING, FOLDER_STATE_ESTABLISHED };
+    enum { LIST_STATE_READY, LIST_STATE_REQUESTED, LIST_STATE_WAITING, LIST_STATE_QUEUED };
 
     int isPlaybackFolder() __asm__("FUN_0878834c");
     void publishEntryCount(int count) __asm__("FUN_08787ea4");
