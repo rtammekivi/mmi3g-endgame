@@ -51,6 +51,9 @@ public:
     int level() const __asm__("FUN_081fcf8c");
     int trip() const __asm__("FUN_081fcf9c");
     int segment() const __asm__("FUN_081fcfc0");
+    int entry() const __asm__("FUN_081fd006");
+    int exit() const __asm__("FUN_081fd016");
+    int trailId() const __asm__("FUN_081fcfe8");
     int kind() const __asm__("FUN_081fd026");
     int extra() const __asm__("FUN_081fd03a");
 

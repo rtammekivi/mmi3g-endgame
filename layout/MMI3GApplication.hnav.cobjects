@@ -3864,6 +3864,10 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CHRIPendingNode.cc
+split src/MMI3GApplication/nav/CHRIDirectoryNode.cc
+split src/MMI3GApplication/nav/CHRIBlockedRoute.cc
+split src/MMI3GApplication/nav/CHRITrailSet.cc
 split src/MMI3GApplication/nav/CHRITripSegment.cc
 split src/MMI3GApplication/nav/CHRINodeSpecial.cc
 split src/MMI3GApplication/nav/CHRINodeWithWay.cc

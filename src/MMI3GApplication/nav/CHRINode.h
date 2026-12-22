@@ -144,6 +144,7 @@ class CHRIGroupNode : public CHRINode {
 public:
     CHRIGroupNode();
     virtual ~CHRIGroupNode();
+    CHRIGroupNode &operator=(const CHRIGroupNode &other) __asm__("FUN_082165b4");
 
     int m_64;
 };
@@ -152,11 +153,11 @@ class CHRIPendingNode : public CHRIGroupNode {
 public:
     CHRIPendingNode();
     virtual ~CHRIPendingNode();
+    virtual void visit(CHRINodeRequest *request) __asm__("FUN_08214498");
+    virtual void update() __asm__("FUN_082144da");
+    virtual void dump() __asm__("FUN_08214504");
 
     void init(const CHRISegmentId &parent) __asm__("FUN_08214450");
-    void visitNode(CHRINodeRequest *request) __asm__("FUN_08214498");
-    void refresh() __asm__("FUN_082144da");
-    void dumpNode() __asm__("FUN_08214504");
     int findWay(const CHRISegmentId &id) __asm__("FUN_0821456c");
     int size() const __asm__("FUN_082144f4");
 };
@@ -215,10 +216,18 @@ private:
     CHRITripSegment m_segments[eSegments];
 };
 
+struct SNavPosition {
+    int m_longitude;
+    int m_latitude;
+    int m_height;
+};
+
 struct SUnblockInfo {
+    int hasTrip() const { return (m_mode == 1) | (m_mode == 3); }
+
     int m_mode;
     int m_distance;
-    CNavCoordinate m_position;
+    SNavPosition m_position;
     int m_trip;
     int m_segment;
     int m_changeCount;
@@ -236,7 +245,7 @@ public:
     virtual void update() __asm__("FUN_082190ec");
     void checkUnblock() __asm__("FUN_0821915c");
     virtual CHRIChangeStatus changeStatus() __asm__("FUN_082192bc");
-    void setUnblockInfo(int distance, const CNavCoordinate &position, int trip, int segment, int changeCount)
+    void setUnblockInfo(int distance, const SNavPosition &position, int trip, int segment, int changeCount)
         __asm__("FUN_08219344");
     int adopt(int number, int usage, int option, int trip, int segment, int changeCount) __asm__("FUN_0821949c");
     int blockByDistance(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_082198b8");
@@ -314,6 +323,123 @@ private:
     CHRIMarkedWay m_marked[eMarked];
     CHRIAlternativeWay m_alternatives[eAlternatives];
     CHRINodeWithWay *m_nodes[eNodes];
+};
+
+class CNTMTrail;
+class CTrailInfo;
+
+class CHRINodeTrail : public CHRIGroupNode {
+public:
+    CHRINodeTrail(const CNTMTrail &trail);
+    CHRINodeTrail(const CHRINodeTrail &other);
+    virtual ~CHRINodeTrail();
+    CHRINodeTrail &operator=(const CHRINodeTrail &other) __asm__("FUN_082165e4");
+
+    int removeTrail() __asm__("FUN_08216a18");
+    int storeMetaInfo(const CTrailInfo &info) __asm__("FUN_08216a60");
+    void setVisibility(int visibility) __asm__("FUN_08216abc");
+
+private:
+    short m_trailId;
+    int m_visibility;
+};
+
+class CHRITrails {
+public:
+    enum { eMaximum = 15 };
+
+    virtual ~CHRITrails();
+
+    unsigned size() const __asm__("FUN_08215f40");
+    CHRINodeTrail *at(unsigned index) __asm__("FUN_08215f54");
+    const CHRINodeTrail *at(unsigned index) const __asm__("FUN_08216258");
+    void append(const CHRINodeTrail &trail) __asm__("FUN_0821661c");
+    void clear() __asm__("FUN_08216318");
+    void remove(unsigned index) __asm__("FUN_08216700");
+
+private:
+    CHRINodeTrail m_trails[eMaximum];
+    unsigned m_count;
+};
+
+class CNodeListMsg;
+
+class CHRITrailSet : public CHRINode {
+public:
+    CHRITrailSet();
+    virtual ~CHRITrailSet();
+
+    void init(const CHRISegmentId &parent) __asm__("FUN_08215ef8");
+    void visitTrails(CHRINodeRequest *request) __asm__("FUN_08215f6c");
+    virtual void visit(CHRINodeRequest *request) __asm__("FUN_08215fd8");
+    void collect(int selection, CNodeListMsg *message) __asm__("FUN_0821603c");
+    CHRINodeTrail *findTrail(const CHRISegmentId &id, unsigned *index) __asm__("FUN_082160b0");
+    CHRINodeTrail *trail(const CHRISegmentId &id) __asm__("FUN_08216144");
+    void storeMetaInfo(const CHRISegmentId &id, const CTrailInfo &info) __asm__("FUN_08216164");
+    void setVisibility(const CHRISegmentId &id, int visibility) __asm__("FUN_082161f0");
+    virtual int findChild(const CHRISegmentId &id) __asm__("FUN_08216270");
+    int removeAll() __asm__("FUN_08216330");
+    int removeTrails() __asm__("FUN_082163d4");
+    int size() const __asm__("FUN_0821642c");
+    int removeTrail(const CHRISegmentId &id) __asm__("FUN_082167b0");
+    virtual void dump() __asm__("FUN_0821644c");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_082164c4");
+    virtual void update() __asm__("FUN_08216658");
+
+private:
+    CHRITrails m_trails;
+};
+
+class CHRIGuidedTourSet : public CHRIGroupNode {
+public:
+    CHRIGuidedTourSet();
+    virtual ~CHRIGuidedTourSet();
+
+    void init(const CHRISegmentId &parent) __asm__("FUN_08214edc");
+    virtual void visit(CHRINodeRequest *request) __asm__("FUN_08215210");
+    virtual int expansion() __asm__("FUN_08214c52");
+    virtual void dump() __asm__("FUN_08215388");
+    void collect(int selection, CNodeListMsg *message, CHRISegmentId *previous, int option) __asm__("FUN_08214f58");
+    int isExpandable(int option) __asm__("FUN_082152f8");
+
+private:
+    int m_68[1077];
+};
+
+class CHRIDirectoryNode : public CHRIGroupNode {
+public:
+    enum { eTrips = 8 };
+
+    CHRIDirectoryNode();
+    virtual ~CHRIDirectoryNode();
+
+    void visitTrips(CHRINodeRequest *request) __asm__("FUN_08217f8c");
+    virtual void visit(CHRINodeRequest *request) __asm__("FUN_08217fdc");
+    CHRITripSegment *findTripSegment(int selection) __asm__("FUN_0821817c");
+    CHRITripSegment *tripSegment(int trip, int segment) __asm__("FUN_08218228");
+    void getNodes(int criterion, int selection, CNodeListMsg *message, CHRISegmentId *previous, int option)
+        __asm__("FUN_0821828c");
+    CHRINodeWithWay *findNodeWithWay(const CHRISegmentId &id) __asm__("FUN_082184f8");
+    virtual int findChild(const CHRISegmentId &id) __asm__("FUN_082185ec");
+    void setVisibility(const CHRISegmentId &id, int visibility) __asm__("FUN_082186b8");
+    void storeMetaInfo(const CHRISegmentId &id, const CTrailInfo &info) __asm__("FUN_08218728");
+    void assignTrip(int type, const CGrmRouteInfo *info) __asm__("FUN_08218798");
+    void assign(int type, int option, const CGrmRouteInfo *info) __asm__("FUN_08218810");
+    CHRIBlockedRoute *blockCurrent(int flags, int selection, int length) __asm__("FUN_0821886c");
+    CHRIBlockedRoute *block(int flags, const CHRISegmentId &id) __asm__("FUN_082188bc");
+    CHRIBlockedRoute *blockByDistance(int flags, const CHRISegmentId &id, int start, int end) __asm__("FUN_082189b0");
+    CHRIBlockedRoute *block(int flags, const CHRISegmentId &from, const CHRISegmentId &to) __asm__("FUN_08218a5c");
+    int remove(const CHRISegmentId &id) __asm__("FUN_08218bec");
+    int clearNodes(unsigned selection) __asm__("FUN_08218c60");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_08218ce0");
+    virtual void dump() __asm__("FUN_08218e00");
+
+private:
+    CHRITrip m_trips[eTrips];
+    CHRINodeSpecial m_special;
+    CHRITrailSet m_trails;
+    CHRIPendingNode m_pending;
+    CHRIGuidedTourSet m_guidedTours;
 };
 
 #endif
