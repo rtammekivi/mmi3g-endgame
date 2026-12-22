@@ -1,3 +1,5 @@
+08042528 src/layermanager/resmgr.c .rodata=080512a8
+080428d0 src/layermanager/devctl.c .rodata=080512fc
 08043798 src/layermanager/display.c .rodata=080518e4
 0804419c src/layermanager/displayable.c
 080443ec src/layermanager/layerposition.c

@@ -26,3 +26,6 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `0804636c` calculateBounds: the logic matches, register allocation differs (original: node r10, y1 r11, x2 r12, w r13,
   h r6 spilled around the settings lookup, count and x1 on the stack; ours has count in r6 and node on the stack).
   Ruled out: declaration order, w/h order, `count = 1` against `++`, for against while, `continue`, split guards.
+- `08042714` dataWriteHandler: 5 halfwords off. The original ends the buffer with the zero register that initialised
+  `rest`; ours reuses the known-zero xtype. Ruled out: declaration order and dead zero initialisers, switch or a
+  variable for the xtype test, char and int zeros.

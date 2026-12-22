@@ -188,6 +188,7 @@ void assignLayers(int *cids, int count, int index) __asm__("FUN_080478c8");
 void freeDummySurface(void) __asm__("FUN_080482ec");
 void setChip(Chip type) __asm__("FUN_08048364");
 void setVideoSource(int cid, int source) __asm__("FUN_080483e8");
+int initGF(void) __asm__("FUN_0804842c");
 void triggerUpdate(void) __asm__("FUN_08048b10");
 void updateLayer(Layer *layer, int trigger) __asm__("FUN_08048b54");
 void updateDisplay(int index) __asm__("FUN_080495f0");
