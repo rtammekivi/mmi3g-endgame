@@ -1,0 +1,151 @@
+#ifndef CGDBTILEELEMENT_H
+#define CGDBTILEELEMENT_H
+
+#include "CBlockIterator.h"
+#include "CGdbRoutePartDescription.h"
+
+#pragma interface
+
+struct TGdbLineAttributes {
+    void set(unsigned value) __asm__("FUN_08cb3b54");
+
+    unsigned m_category : 6;
+    unsigned m_class : 3;
+    unsigned m_direction : 2;
+    unsigned m_bit11 : 1;
+    unsigned m_bit12 : 1;
+    unsigned m_bit13 : 1;
+    unsigned m_bit14 : 1;
+    unsigned m_geometry : 2;
+    unsigned m_bits17 : 3;
+    unsigned m_bits20 : 3;
+    unsigned m_bit23 : 1;
+    unsigned m_bit24 : 1;
+    unsigned m_bits25 : 2;
+    unsigned m_bits27 : 2;
+    unsigned m_bit29 : 1;
+    unsigned m_bit30 : 1;
+    unsigned m_reserved : 1;
+};
+
+struct TGdbAreaAttributes {
+    void set(unsigned value) __asm__("FUN_08cb3cb0");
+
+    unsigned m_category : 6;
+    unsigned m_bit6 : 1;
+    unsigned m_bit7 : 1;
+    unsigned m_bits8 : 12;
+    unsigned m_reserved : 12;
+};
+
+class CGdbTileElementData {
+public:
+    const unsigned char *getHeader() const { return (const unsigned char *)&m_0; }
+    const unsigned char *getBase() const { return getHeader() + m_headerSize; }
+    const unsigned char *getElements() const { return getBase() + m_elementOffset; }
+    const unsigned char *getTexts() const { return getBase() + m_textOffset; }
+    const unsigned char *getNames() const { return getBase() + m_nameOffset; }
+
+    unsigned short m_0;
+    unsigned short m_headerSize;
+    unsigned short m_elementOffset;
+    unsigned short m_6;
+    unsigned short m_nameOffset;
+    unsigned short m_textOffset;
+};
+
+class CGdbTileElementBag : public CHeapObject {
+public:
+    CGdbTileElementBag();
+    virtual ~CGdbTileElementBag();
+
+    CGdbTileElementData m_data;
+};
+
+struct TGdbElementInfo {
+    void setGeometry(int geometry) __asm__("FUN_08cb3d20");
+    void setBounds(int left, int bottom, int right, int top) __asm__("FUN_08cb3d14");
+
+    char m_form;
+    char m_scale;
+    char m_minimum;
+    char m_maximum;
+    short m_attribute;
+    short m_index;
+    short m_elementOffset;
+    short m_pointOffset;
+    short m_pointAmount;
+    short m_name;
+    int m_16;
+    int m_type;
+    int m_24;
+    short m_geometry;
+    int m_left;
+    int m_bottom;
+    int m_right;
+    int m_top;
+};
+
+class CGdbTileGeometry {
+public:
+    int getNextPoint(int &x, int &y) __asm__("FUN_0925113c");
+
+    int m_0[10];
+    unsigned short m_pointAmount;
+    int m_44[13];
+    int m_pointIndex;
+    int m_100[3];
+    short m_112;
+    short m_angle;
+    int m_height;
+    int m_width;
+    int m_124[52];
+};
+
+class CGdbTileElementIterator {
+public:
+    void initialize() __asm__("FUN_08cb3e70");
+    int isValid() const __asm__("FUN_08cb3d26");
+    int getElementOffset() const __asm__("FUN_08cb3d40");
+    int getInfo(TGdbElementInfo &info) const __asm__("FUN_08cb3d8c");
+    int readSymbol() __asm__("FUN_08cb3f28");
+    int next() __asm__("FUN_08cb3f90");
+
+    CBlockIterator m_data;
+    char m_form;
+    char m_scale;
+    char m_minimum;
+    char m_maximum;
+    short m_attribute;
+    int m_name;
+    int m_type;
+    int m_24;
+    TGdbLineAttributes m_lineAttributes;
+    TGdbAreaAttributes m_areaAttributes;
+    int m_36;
+    int m_left;
+    int m_bottom;
+    int m_right;
+    int m_top;
+    int m_index;
+    int m_dataOffset;
+    int m_geometryType;
+    int m_pointAmount;
+    int m_x;
+    int m_y;
+    int m_angle;
+    unsigned char m_width;
+    unsigned char m_height;
+    CGdbElementBagPointer m_bag;
+    int m_remaining;
+    const unsigned char *m_elementStart;
+    const unsigned char *m_pointStart;
+    int m_104[128];
+    CGdbTileGeometry m_geometry;
+    short m_lastForm;
+    int m_lastName;
+    int m_lastType;
+    int m_960;
+};
+
+#endif

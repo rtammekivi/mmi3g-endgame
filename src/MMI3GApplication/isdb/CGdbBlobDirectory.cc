@@ -102,3 +102,12 @@ int CGdbBlobDirectory::load(CHeapObjectBasePointer *pointer, void *blobIndex)
     }
     return loaded;
 }
+
+int CGdbBlobDirectory::findBlob(int type, int startAfter) const
+{
+    for (int i = startAfter + 1; i >= 0 && i < m_numberOfBlobs; i++) {
+        if (m_blobs[i].m_type == type)
+            return i;
+    }
+    return -1;
+}

@@ -16,6 +16,7 @@ public:
     static CGdbBlobDirectory *create(int blobAmount, CGdb *gdb) __asm__("FUN_08cb0828");
     void freeAll() __asm__("FUN_08cb092c");
     bool loadDirectory(int offset, int size, int isExternal, int firstBlob) __asm__("FUN_08cb0964");
+    int findBlob(int type, int startAfter) const __asm__("FUN_08cb0dcc");
     CGdbBlobPointer getBlob(int blobIndex, int loadAndWait) __asm__("FUN_08cb0b38");
 
 private:
