@@ -32,3 +32,19 @@ int xacGetNeighbours(int chunk, int *offset)
     xacUnlock(g_neighbourLock, 208);
     return chunk;
 }
+
+int xacReadNeighbours(const char *data, int *offset)
+{
+    int value;
+
+    if (!data)
+        return -1;
+    if (!offset || *offset < 0)
+        return -1;
+    ++*offset;
+    data += *offset * 2 + 24;
+    value = (short)(data[0] << 8 | (unsigned char)data[1]);
+    if (value == -1)
+        *offset = value;
+    return value;
+}
