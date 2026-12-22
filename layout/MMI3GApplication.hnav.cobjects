@@ -4740,6 +4740,7 @@ split src/MMI3GApplication/nav/CSPHNavSDSCtrl_event.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_poi.cc
 split src/MMI3GApplication/nav/CNavPoiFilter.cc
 split src/MMI3GApplication/nav/CSGNavAppRequest.cc
+split src/MMI3GApplication/nav/CSGNavMessageHandlerList.cc
 split src/MMI3GApplication/nav/CSGTmcClientEvents.cc
 split src/MMI3GApplication/nav/CSGTmcProxyMessages.cc
 split src/MMI3GApplication/nav/CSGTmcRequests.cc
@@ -4909,6 +4910,7 @@ split src/MMI3GApplication/nav/CGNavAppSOSM_ctor.cc
 split src/MMI3GApplication/nav/CGNavAppUtil.cc
 split src/MMI3GApplication/nav/CNavTitledValue.cc
 split src/MMI3GApplication/nav/CNavAppTraceCallbacks.cc
+split src/MMI3GApplication/nav/CNavAppEventHandlerList.cc
 split src/MMI3GApplication/nav/CNavAppTraceCallbacks_locations.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_replace.cc
