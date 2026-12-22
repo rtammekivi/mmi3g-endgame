@@ -3165,6 +3165,7 @@ split src/MMI3GApplication/mme/CPMediaListExternalDrive.cc
 split src/MMI3GApplication/mme/CPMediaListExternalSlots.cc
 split src/MMI3GApplication/mme/CUptimeInfo.cc
 split src/MMI3GApplication/mme/CPMediaListInternalDriveType.cc
+split src/MMI3GApplication/mme/CPMediaListVirtualDevice.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
