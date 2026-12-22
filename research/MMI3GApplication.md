@@ -3532,3 +3532,6 @@ Parked:
   ours the other way round; in `0831e76c` the iterator's address stays in `r11`, ours keeps the text's. Closest for the loop:
   `bound = bindValue(...); ok = bound ? statement.execute(changes) : false;`. Ruled out: every order of index, count,
   flags and list, `int` and `bool` flags, inline helpers for the inserted ids, iterator construction forms.
+- `08323dc0` (`CHBSqlStatement::bind` for text): the firmware copies the stack argument `size` to a local slot at entry and
+  tests it there; ours reads the argument's own slot (15 lines). `length = size >= 0 ? size : strlen(text)` gives the
+  rest. Ruled out: assigning to `size`, a local copy, a reference, `volatile`, an array, an inline helper.

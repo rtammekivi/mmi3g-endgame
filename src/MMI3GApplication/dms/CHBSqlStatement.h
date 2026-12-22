@@ -1,7 +1,10 @@
 #ifndef CHBSQLSTATEMENT_H
 #define CHBSQLSTATEMENT_H
 
+#include "CHBSqlDatabase.h"
 #include "CHBSqlJob.h"
+#include "CHBSqlRecordset.h"
+#include "CHBSqlSerializedRecordset.h"
 
 extern "C" unsigned strlen(const char *s);
 extern const char *const sqlMarker __asm__("d_09489894");
@@ -74,49 +77,28 @@ struct CHBSqlCommandList {
     int m_4[15];
 };
 
-class CHBSqlRecordset {
-public:
-    CHBSqlRecordset();
-    virtual ~CHBSqlRecordset();
-    virtual void vf2_Recordset();
-    virtual int count();
-    virtual void vf4_Recordset();
-    virtual void vf5_Recordset();
-    virtual bool next();
-    virtual bool reset();
-    virtual void vf8_Recordset();
-    virtual void vf9_Recordset();
-    virtual int toInt(int column);
-
-private:
-    int m_4[7];
-};
-
-class CHBSqlSerializedRecordset {
-public:
-    CHBSqlSerializedRecordset();
-    CHBSqlSerializedRecordset(CHBSqlRecordset &recordset, int first, int last);
-    virtual ~CHBSqlSerializedRecordset();
-
-private:
-    int m_4[21];
-};
-
 class CHBSqlStatement {
 public:
     CHBSqlStatement(CHBSqlDatabase *database);
+    CHBSqlStatement(sqlite3_stmt *statement, CHBSqlDatabase *database);
     ~CHBSqlStatement();
     bool finalize() __asm__("FUN_083239f0");
     bool bind(int index, int value) __asm__("FUN_08323d20");
     bool bind(int index, long long value) __asm__("FUN_08323d6c");
     bool bind(int index, const CHBString &value, int copy, int size) __asm__("FUN_08323e4c");
+    bool bind(int index, const char *text, int copy, int size) __asm__("FUN_08323dc0");
+    bool bindNull(int index) __asm__("FUN_08323cdc");
     bool bindBlob(int index, const void *data, int size, int copy) __asm__("FUN_08323e64");
     bool execute(int *changes) __asm__("FUN_08323b98");
     bool query(CHBSqlRecordset &recordset) __asm__("FUN_08323bf0");
+    bool query(int &value) __asm__("FUN_08323c78");
     bool reset() __asm__("FUN_08323b7c");
+    int columnCount() const __asm__("FUN_08323a68");
+    int columnType(int column) const __asm__("FUN_08323a9c");
+    CHBSqlStatement &operator=(CHBSqlStatement &statement) __asm__("FUN_08323a20");
 
 private:
-    void *m_statement;
+    sqlite3_stmt *m_statement;
     CHBSqlDatabase &m_database;
 };
 
@@ -130,11 +112,14 @@ private:
     int m_4[4];
 };
 
+enum { TRANSACTION_DEFERRED = 0, TRANSACTION_IMMEDIATE = 1, TRANSACTION_EXCLUSIVE = 2 };
+enum { COMMIT_OK = 0, COMMIT_NOT_RESTARTED = 1, COMMIT_BUSY = 2, COMMIT_FAILED = 3 };
+
 class CHBSqlTransaction {
 public:
     CHBSqlTransaction(CHBSqlDatabase *database);
     ~CHBSqlTransaction();
-    bool begin(int mode) __asm__("FUN_08321e6c");
+    int begin(int mode) __asm__("FUN_08321e6c");
     int commit(int restart, int mode) __asm__("FUN_08321ee4");
     bool rollback() __asm__("FUN_08321e08");
     int isActive() const { return m_active; }

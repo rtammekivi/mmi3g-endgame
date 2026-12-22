@@ -7,22 +7,6 @@
 extern const char msgNoCollation[] __asm__("s_09487afc");
 extern const char msgLocaleNotChanged[] __asm__("s_09487b2c");
 
-class CHBSqlCollator {
-public:
-    virtual void vf0_Collator();
-    virtual void vf1_Collator();
-    virtual void vf2_Collator();
-    virtual void vf3_Collator();
-    virtual void vf4_Collator();
-    virtual void vf5_Collator();
-    virtual void vf6_Collator();
-    virtual void vf7_Collator();
-    virtual void vf8_Collator();
-    virtual void vf9_Collator();
-    virtual int setLocale(const CHBString &locale, const CHBString &variant);
-    virtual void setStrength(int strength);
-};
-
 struct CHBSqlCollationEntry {
     CHBString m_name;
     CHBSqlCollator *m_collator;

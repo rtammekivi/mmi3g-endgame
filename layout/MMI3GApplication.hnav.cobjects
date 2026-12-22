@@ -109,6 +109,9 @@ split src/MMI3GApplication/dms/CHBSqlJobTrace.cc
 split src/MMI3GApplication/dms/CHBSqlJobGetMetadata.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteBatch.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteMultiTransaction.cc
+split src/MMI3GApplication/dms/CHBSqlStatement.cc
+split src/MMI3GApplication/dms/CHBSqlRecordset.cc
+split src/MMI3GApplication/dms/CHBSqlTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteExplicit.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteWithoutTransaction.cc
