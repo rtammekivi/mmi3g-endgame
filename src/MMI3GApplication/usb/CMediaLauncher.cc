@@ -21,6 +21,26 @@ extern const char s_workerDevice[] __asm__("s_0971cd74");
 extern const char s_noDevice[] __asm__("s_0971cccc");
 extern int unplugging __asm__("d_09a504c0");
 
+static inline void addFile(int file, CFileSet *files)
+{
+    files->m_bits[(unsigned)file >> 5] |= 1 << (file & 31);
+}
+
+static inline void removeFile(int file, CFileSet *files)
+{
+    files->m_bits[(unsigned)file >> 5] &= ~(1 << (file & 31));
+}
+
+static inline int hasFile(int file, const CFileSet *files)
+{
+    return (files->m_bits[(unsigned)file >> 5] >> (file & 31)) & 1;
+}
+
+static inline int isText(char c)
+{
+    return c != '\n' && c != 0;
+}
+
 int CMediaLauncherUnplugJob::unplug()
 {
     int sent = 0;
@@ -55,11 +75,6 @@ int CMediaLauncherUnplugJob::unplug()
     return isStopped() || sent;
 }
 
-static inline int isText(char c)
-{
-    return c != '\n' && c != 0;
-}
-
 void CMediaLauncherWorker::parse(const char *text)
 {
     if (text) {
@@ -81,21 +96,6 @@ void CMediaLauncherWorker::parse(const char *text)
         if (found)
             event.send();
     }
-}
-
-static inline void addFile(int file, CFileSet *files)
-{
-    files->m_bits[(unsigned)file >> 5] |= 1 << (file & 31);
-}
-
-static inline void removeFile(int file, CFileSet *files)
-{
-    files->m_bits[(unsigned)file >> 5] &= ~(1 << (file & 31));
-}
-
-static inline int hasFile(int file, const CFileSet *files)
-{
-    return (files->m_bits[(unsigned)file >> 5] >> (file & 31)) & 1;
 }
 
 int CMediaLauncherWorker::parseLine(const CHBString &line, CMediaLauncherInfo &info)
