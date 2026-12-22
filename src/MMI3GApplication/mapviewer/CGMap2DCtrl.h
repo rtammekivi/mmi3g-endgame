@@ -1,0 +1,325 @@
+#ifndef CGMAP2DCTRL_H
+#define CGMAP2DCTRL_H
+#pragma interface
+
+#include "CGMapViewCtrl.h"
+
+struct CNavPosition;
+
+struct CGMapPosition {
+    double m_x;
+    double m_y;
+
+    CGMapPosition() {}
+    CGMapPosition(double x, double y) : m_x(x), m_y(y) {}
+    CGMapPosition &operator=(const CGMapPosition &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+};
+
+struct CGMapGeoPosition {
+    int m_longitude;
+    int m_latitude;
+
+    CGMapGeoPosition() {}
+    CGMapGeoPosition(const CNavPosition &position);
+    CGMapPosition toPosition() const __asm__("FUN_08d665e4");
+    CGMapGeoPosition &operator=(const CGMapGeoPosition &other) __asm__("FUN_08d66378");
+};
+
+struct CGMapCamera {
+    CGMapPosition m_center;
+    int m_reserved[2];
+    short m_rotation;
+    float m_scale;
+
+    CGMapCamera(const CGMapCamera &other) __asm__("FUN_08d30ae8");
+    ~CGMapCamera() __asm__("FUN_0810f6c2");
+    CGMapCamera &operator=(const CGMapCamera &other) __asm__("FUN_08d30b2a");
+};
+
+struct CGMapSelection {
+    char p0[128];
+
+    CGMapSelection &operator=(const CGMapSelection &other) __asm__("FUN_08d32858");
+};
+
+struct CGMapStatus {
+    char p0[52];
+
+    CGMapStatus &operator=(const CGMapStatus &other) __asm__("FUN_08123e94");
+};
+
+struct CGMapScrollSize {
+    unsigned short m_width;
+    unsigned short m_height;
+
+    CGMapScrollSize &operator=(const CGMapScrollSize &other) __asm__("FUN_08d672c2");
+};
+
+struct CGMapScrollSettings {
+    unsigned short m_step;
+    unsigned short m_interval;
+    double m_acceleration;
+    double m_speed;
+
+    CGMapScrollSettings &operator=(const CGMapScrollSettings &other) __asm__("FUN_08d6731c");
+};
+
+struct CGMapHighlight {
+    int m_id;
+    int m_type;
+    int m_state;
+
+    CGMapHighlight() __asm__("FUN_08d66ab4");
+    CGMapHighlight &operator=(const CGMapHighlight &other) __asm__("FUN_08d66aca");
+};
+
+struct CGMapFeature;
+struct CGMapObjectFlag;
+struct CGMapObjectState;
+struct CGMapRestriction;
+struct CGMapRestrictionInfo;
+struct CGMapFeatureInfo;
+
+struct CGMapDragArea {
+    int m_type;
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+
+    CGMapDragArea() : m_left(0), m_top(0) {}
+};
+
+class CGMap2DClient;
+
+class CGMap2DProxy {
+public:
+    const float &scale() const { return m_scale; }
+    const short &rotation() const { return m_rotation; }
+    const int &visibility() const { return m_visibility; }
+    const int &zoomState() const { return m_zoomState; }
+    const int &windowZoomState() const { return m_windowZoomState; }
+    const CGMapPosition &center() const { return m_center; }
+
+    char p0[100];
+    float m_scale;
+    short m_rotation;
+    int m_viewMode;
+    int m_visibility;
+    int m_zoomState;
+    int m_windowZoomState;
+    CGMapPosition m_center;
+    char p140[36];
+    CGMapSelection m_selection;
+    char p304[36];
+    CGMapStatus m_status;
+    char p392[280];
+    CGMapSelection m_pressed;
+    CGMapSelection m_released;
+    CGMapPosition m_dragPosition;
+    CGMapCamera m_camera;
+    char p976[4];
+    int m_language;
+
+    void registerListener(unsigned id, CGMap2DClient *client) __asm__("FUN_08d2ae64");
+    void setViewMode(const int &mode) __asm__("FUN_08d2aef8");
+    void setScale(float scale) __asm__("FUN_08d2af2c");
+    void setZoomState(const int &state) __asm__("FUN_08d2afe0");
+    void setEnabled(int isEnabled) __asm__("FUN_08d2b158");
+    int showLayers(CGMap2DClient *client) __asm__("FUN_08d2b190");
+    void zoom(int direction, unsigned short interval, unsigned short width, unsigned short step, double speed, double acceleration) __asm__("FUN_08d2b200");
+    void scroll(int direction, int angle, unsigned short height, unsigned short width, unsigned short interval, double speed, double acceleration) __asm__("FUN_08d2b3c8");
+    void transform(const CGMapPosition &from, const CGMapPosition &to, int mode, int scale) __asm__("FUN_08d2b7c0");
+    void setHotPoint(int x, int y) __asm__("FUN_08d2b5cc");
+    void setLanguage(const int &language) __asm__("FUN_08d2b668");
+    void setCenter(const CGMapPosition &position) __asm__("FUN_08d2b774");
+    void highlight(const CGMapHighlight &highlight, int type, int state) __asm__("FUN_08d2b84c");
+    void dragArea(const CGMapDragArea &area, int isActive) __asm__("FUN_08d2ba74");
+    int selectAt(CGMap2DClient *client, int x, int y, int radius, int layers, int isExtended) __asm__("FUN_08d2bb60");
+    void showObjectStates(const CHBList<CGMapObjectState> &states) __asm__("FUN_08d2c8e0");
+    void showRestrictions(const CHBList<CGMapRestriction> &restrictions) __asm__("FUN_08d2c9fc");
+    void setTilt(unsigned short tilt) __asm__("FUN_08d2bbd8");
+    void setInsets(const CGMapPoint &first, const CGMapPoint &last) __asm__("FUN_08d2bc94");
+    int moveCamera(CGMap2DClient *client, const CGMapCamera &camera) __asm__("FUN_08d2bda0");
+    void addArea(const void *first, const void *last, int type, int state) __asm__("FUN_08d2b920");
+    void removeArea(const void *first, const void *last, int type, int state) __asm__("FUN_08d2b98c");
+    void drag(int x, int y, int type, int state) __asm__("FUN_08d2be04");
+    void showFeatures(const CHBList<CGMapFeature> &features, int id, int group, int priority) __asm__("FUN_08d2c924");
+    void addFeatures(const CHBList<CGMapFeature> &features, int id, int group, int priority) __asm__("FUN_08d2c990");
+    int hideLayers(CGMap2DClient *client) __asm__("FUN_08d2becc");
+    void setScales(const CHBList<double> &scales) __asm__("FUN_08d2c66c");
+};
+
+class CGMap2DWindow {
+public:
+    CGMap2DWindow(CGMap2DProxy *proxy);
+    virtual void setSize(const CGMapPoint &size);
+    virtual ~CGMap2DWindow();
+
+    const CGMapArea &window() const { return m_viewport.m_window; }
+    const CGMapArea &visibleArea() const { return m_viewport.m_visibleArea; }
+
+    CGMapViewport m_viewport;
+    int m_visibility;
+    int m_zoomState;
+    int m_isShown;
+    int m_isEnabled;
+    int m_reserved;
+};
+
+class CGMap2DViewport {
+public:
+    CGMap2DViewport(CGMap2DProxy *proxy, CGMap2DClient *client);
+    virtual void setViewport(const CGMapViewport &viewport) __asm__("FUN_08123278");
+    virtual ~CGMap2DViewport();
+
+    CGMapArea m_window;
+    char p20[8];
+};
+
+class CGMap2DZoom {
+public:
+    CGMap2DZoom(CGMap2DProxy *proxy, CGMap2DClient *client);
+    virtual void setZoomState(const int &state) __asm__("FUN_081232a8");
+    virtual ~CGMap2DZoom();
+
+    char p4[12];
+};
+
+struct CGMapCameraSettings {
+    CGMapPoint m_hotPoint;
+    int m_reserved[2];
+    CGMapGeoPosition m_position;
+
+    CGMapCameraSettings &operator=(const CGMapCameraSettings &other) __asm__("FUN_08d68554");
+};
+
+class CGMap2DCamera {
+public:
+    CGMap2DCamera(CGMap2DProxy *proxy);
+    virtual void setScaleTable(const CHBList<float> &scales);
+    virtual void updatePosition(const CGMapGeoPosition &position) = 0;
+    virtual void transform(const CGMapPosition &from, const CGMapPosition &to, const int &mode, const int &scaleIndex);
+    virtual void setCenter(const CGMapPosition &center) __asm__("FUN_0812324c");
+    virtual void zoomIn();
+    virtual void zoomOut();
+    virtual void setScale(const float &scale, const int &index);
+    virtual void setRotation(const short &rotation);
+    virtual void setZoomState(const int &state);
+    virtual void setEnabled(const int &isEnabled);
+    virtual void startScrolling();
+    virtual void stopScrolling();
+    virtual void startRotation();
+    virtual void stopRotation();
+    virtual void cancelMovement();
+    virtual void setScaleIndex(int index);
+    virtual void setScales(const CHBList<float> &scales);
+    virtual CGMapCameraSettings settings() const;
+    virtual short rotation() const;
+    virtual int findScaleIndex(float scale);
+    virtual ~CGMap2DCamera();
+
+    void setScrollSettings(const CGMapScrollSettings &settings)
+    {
+        m_scrollSettings.m_step = settings.m_step;
+        m_scrollSettings.m_interval = settings.m_interval;
+        m_scrollSettings.m_acceleration = settings.m_acceleration;
+        m_scrollSettings.m_speed = settings.m_speed;
+    }
+
+    CGMapCameraSettings m_settings;
+    CGMapCamera m_camera;
+    int m_viewMode;
+    int m_zoomState;
+    int m_isScaleFixed;
+    int m_language;
+    char p76[32];
+    int m_scaleIndex;
+    int m_tilt;
+    CGMapStatus m_status;
+    CGMapPosition m_dragPosition;
+    int m_dragState;
+    int m_highlightedId;
+    CGMapSelection m_pressed;
+    CGMapSelection m_released;
+    CGMapSelection m_selection;
+    CGMapScrollSize m_scrollSize;
+    CGMapScrollSettings m_scrollSettings;
+    CHBList<float> m_scales;
+    int m_isConfigured;
+    CGMap2DProxy *m_proxy;
+};
+
+class CGMap2DClient {
+public:
+    CGMap2DClient();
+    virtual ~CGMap2DClient();
+    virtual void processEvent(const CHBEventBase &event) = 0;
+
+    char p4[12];
+};
+
+struct CGMap2DSettings {
+    ~CGMap2DSettings();
+
+    CGMapViewport m_viewport;
+    char p32[16];
+    CGMapCameraSettings m_camera;
+    char p72[80];
+    int m_scaleIndex;
+    char p156[56];
+    CGMapScrollSize m_scrollSize;
+    CGMapScrollSettings m_scrollSettings;
+};
+
+class CGMap2DCtrl : public CGMapViewCtrl, public CGMap2DWindow, public CGMap2DViewport, public CGMap2DZoom, public CGMap2DCamera, public CGMap2DClient {
+public:
+    CGMap2DCtrl(CGMap2DProxy *proxy, unsigned char role, const CGMap2DSettings &settings);
+    virtual ~CGMap2DCtrl();
+    virtual void processEvent(const CHBEventBase &event);
+    virtual void updatePosition(const CGMapGeoPosition &position);
+
+    CGMap2DCtrl *self() __asm__("FUN_08122644");
+    void setMaximumScale(const float &scale);
+    using CGMap2DCamera::setCenter;
+    void setCenter(const CGMapGeoPosition &position);
+    int showLayers(int isShown);
+    void setEnabled(int isEnabled);
+    void setLanguage(const int &language);
+    void addArea(const void *first, const void *last, const int &type, const int &state);
+    void removeArea(const void *first, const void *last, const int &type, const int &state);
+    void showObjectStates(const CHBList<CGMapObjectFlag> &flags);
+    void showRestrictions(const CHBList<CGMapRestrictionInfo> &infos);
+    void drag(const CGMapPoint &position, const int &type, const int &state);
+    void showFeatures(const CHBList<CGMapFeature> &features, const int &id, const int &group, const int &priority);
+    void addFeatures(const CHBList<CGMapFeature> &features, const int &id, const int &group, const int &priority);
+    void showFeatures(const CHBList<CGMapFeatureInfo> &infos, const int &id, const int &group, const int &priority, const int &index);
+    void addFeatures(const CHBList<CGMapFeatureInfo> &infos, const int &type, const int &last, const int &first, const int &id, const int &group, const int &priority);
+    unsigned layerFilter(unsigned layers);
+    int hasLayer(unsigned layers, unsigned layer);
+    void selectAt(int x, int y, int radius, unsigned layers);
+    void setScrollSettings(const CGMapScrollSettings &settings);
+    void zoom(int direction, int speed);
+    void scroll(int angle, int direction, const unsigned short &speed);
+    void setHotPoint(const unsigned short &x, const unsigned short &y);
+    CGMapDragArea dragArea() const;
+    void setViewMode(const int &mode);
+    void highlight(const CHBList<CGMapHighlight> &highlights);
+    void moveCamera(const CGMapPosition &center, const int &scaleIndex, const short &rotation);
+    void setVisibleArea(const CGMapArea &area);
+    void applySettings(int isDeferred);
+    void configure(const CGMapViewport &viewport, const CGMapCameraSettings &camera);
+
+    CGMap2DProxy *m_proxy;
+    int m_isRectPending;
+    float m_maximumScale;
+    int m_isDragging;
+    int m_isMoving;
+};
+
+#endif
