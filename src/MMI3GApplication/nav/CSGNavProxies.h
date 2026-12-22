@@ -219,12 +219,36 @@ public:
     const CNavTrailMemoryUtilization &getWP_TrailMemoryUtilization(int &state) const { state = m_wpTrailMemoryUtilizationState; return m_wpTrailMemoryUtilization; }
     const int &getWP_TrailOperatingMode(int &state) const { state = m_wpTrailOperatingModeState; return m_wpTrailOperatingMode; }
     const CHBString &getSpeakableContent(int &state) const { state = m_resultCodeState; return m_speakableContent; }
+    const int &getAFA_RequestAudio(int &state) const { state = m_afaRequestAudioState; return m_afaRequestAudio; }
+    const int &getAFA_Speaking(int &state) const { state = m_afaSpeakingState; return m_afaSpeaking; }
+    const int &getDISK_DatabaseAccess(int &state) const { state = m_diskDatabaseAccessState; return m_diskDatabaseAccess; }
+    const int &getETC_DemoModeState(int &state) const { state = m_etcDemoModeState; return m_etcDemoMode; }
+    const int &getETC_MetricSystem(int &state) const { state = m_etcMetricSystemState; return m_etcMetricSystem; }
+    const int &getLANG_CurrentLanguage(int &state) const { state = m_langCurrentLanguageState; return m_langCurrentLanguage; }
+    const signed char &getLANG_CurrentSpeakerId(int &state) const { state = m_langCurrentSpeakerIdState; return m_langCurrentSpeakerId; }
+    const int &getLANG_LoadStatus(int &state) const { state = m_langLoadStatusState; return m_langLoadStatus; }
+    const int &getLANG_LoadProgress(int &state) const { state = m_langLoadProgressState; return m_langLoadProgress; }
+    void muteADR(int isMuted) __asm__("FUN_08105d40");
+    void requestAFA_Demute() __asm__("FUN_08105ce4");
+    void requestAFA_Repeat() __asm__("FUN_08105d74");
     const int &getResultCode(int &state) const { state = m_resultCodeState; return m_resultCode; }
     const int &getWP_Timestamp(int &state) const { state = m_wpTimestampState; return m_wpTimestamp; }
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
 
 private:
-    char m_pad0[752];
+    int m_pad0[26];
+    int m_afaRequestAudio;
+    int m_afaSpeaking;
+    int m_diskDatabaseAccess;
+    int m_116[3];
+    int m_etcDemoMode;
+    int m_etcMetricSystem;
+    int m_136[55];
+    int m_langCurrentLanguage;
+    signed char m_langCurrentSpeakerId;
+    int m_langLoadStatus;
+    int m_langLoadProgress;
+    int m_372[95];
 
 public:
     int m_rrdBusy;
@@ -235,9 +259,23 @@ private:
     CNavTrailMemoryUtilization m_wpTrailMemoryUtilization;
     int m_wpTrailOperatingMode;
     CNavTrailVector m_wpTrailVector;
-    char m_pad4360[580];
+    int m_pad4360[118];
+    int m_afaSpeakingState;
+    int m_afaRequestAudioState;
+    int m_4840[5];
+    int m_diskDatabaseAccessState;
+    int m_4864;
+    int m_etcMetricSystemState;
+    int m_etcDemoModeState;
+    int m_4876[10];
+    int m_langCurrentLanguageState;
+    int m_langLoadProgressState;
+    int m_langLoadStatusState;
+    int m_4928[3];
     CNavAttributeState m_rrdCalculatedInfoState;
-    char m_pad4944[36];
+    int m_4944[6];
+    int m_langCurrentSpeakerIdState;
+    int m_4972[2];
     CNavAttributeState m_wpTrailVectorState;
     CNavAttributeState m_wpTrailMemoryUtilizationState;
     CNavAttributeState m_wpTrailOperatingModeState;
