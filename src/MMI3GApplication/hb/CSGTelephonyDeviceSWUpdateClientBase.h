@@ -2,6 +2,7 @@
 
 #include "CHBClientBase.h"
 
+class CASWDLByteList;
 class CHBClient_08fe3614;
 
 class CSGTelephonyDeviceSWUpdateClientBaseBroker {
@@ -44,6 +45,8 @@ public:
     virtual void notify2() __asm__("FUN_08fe2d40");
 
     void request(int id, bool start) __asm__("FUN_08fe2c08");
+    int requestStartUpdate(int size) __asm__("FUN_086ad180");
+    int requestTransferData(const CASWDLByteList &block) __asm__("FUN_086ad1c0");
 
 private:
     CSGTelephonyDeviceSWUpdateClientBaseBroker *m_broker;

@@ -3215,3 +3215,67 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked `08679a80` (`CASWDownloadCtrlDataContainer::checkMetaInfoChecksum`): 617 of 619 instructions, 20 lines. The firmware
   keeps `isInSignature` (`r13`) apart from the zero shared by `position` and the member stores (`r9`); ours merges them.
   Ruled out: flag types, declaration order and place, later initialisation (spills the flag), cse, gcse and regmove flags.
+
+## Software download logs and containers (`swdl/`), 0x8680000-0x86cffff
+
+- Parked: `086953b4`, `08698198` (post-condition reader `read`): one branch differs. After the last header read the
+  firmware has `bf <loop test>; bra <end>`, ours `bt <end>; bra <loop test>`. Ruled out: about 30 condition, loop, early
+  return, `goto` and `switch` forms.
+- Parked: `0869be34`, `0869bf7c`, `0869c08c` (`CASWDLDigitalRightsManager` destructors): ours keeps `this + 16` and
+  `this + 52` in registers from the vtable store to the base destructor, the firmware computes them again (as `089de194`).
+  Ruled out: casts, local base pointers, twelve cse/gcse/scheduling flags.
+- Parked: `0869c670` (`reportStatusOfSwIds`): the firmware extends `bytes[4]` once more (`extu.b`) for the trace call,
+  which also swaps r10 and r11 (`id`, `this`). Ruled out: about 60 byte/word split forms, inline helpers, local order.
+- Parked: `0869f13c` (`CASWDLDigitalRight::read`): the firmware computes the address of `m_valid` first and then tests
+  `complete && count == 202 && atEnd` with three branches into an int register, ours stores a flag (`movt`/`negc`) for
+  the last test. Ruled out: ternaries, nested ifs, inline helpers, int/bool operands.
+- Parked: `0869147c` (`CASWDLLogPostConditionWriter::writeRemaining`): one instruction: the loop's entry test compares
+  the count with a fresh zero, ours with the loop index. Ruled out: loop forms, index and count types, declaration order.
+- Parked: `086a09b0` (`CSWSecureSilicon::map`): the firmware keeps the flash width product in r7 up to the call of
+  `089f7020`, ours in r1. Ruled out: about 80 orders and types of the four geometry stores.
+- `086a6608` (`CASWDLSource` constructor, 194 of 194 instructions): only the block that initialises the mount thread id
+  (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
+  it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
+  or device set in the body, and all single flag changes.
+- `086b2a78` (`CASWDLClient::openSystemFile`): fw spills the `partial` argument to the stack and recomputes the address
+  of the module name at each use; ours keeps both in registers. Ruled out: named locals against temporaries, references,
+  the flag sweep.
+- `086b1158` (`CSwdlDvd` constructor): after the inlined `new CSwdlDvdClient` fw recomputes the drive control base
+  (`this + 128`) but keeps the timer address; ours keeps both, one more saved register and two instructions fewer.
+  `-fno-cse-skip-blocks` recomputes both. Ruled out: inline helpers, locals, member order, the flag sweep.
+- `086b69d8` (`CSPHSwdlLoggingCOMProxy`, request 4): only the spill of `id` moves; fw loads the first stack argument with
+  a post-increment before it, ours after. Ruled out: `char`, `short` and `unsigned char` for the flag, the flag sweep.
+- `086bde0c` (`CCOMReceiver::removeIncomplete`): one delay slot; after `isMarker` fw fills it from the branch target
+  (`mov r10,r4`), ours from the fall-through. Ruled out: six loop and branch forms, `continue`, the flag sweep.
+- `086c6820` (`CASWDLSvmManager::confirm`): 128/128; ours keeps the `0xc9d2` mask in `r9` over both uses, fw loads it
+  twice. Ruled out: an inline helper, a local, int and short masks, `~(x ^ 0x362d)`, the flag sweep.
+- `086c6060` (`CASWDLSvmManager::writeLog`): 440/444; fw reloads the `CSWString` callees and spills two more values.
+- `086c59b8` (`CASWDLSvmManager::reportStatus`): one swap; fw sets `r5` before `r6` for the second `write` call. Ruled
+  out: locals for either argument, `unsigned` and `void *` parameters, an inline wrapper.
+- `086c4ca8` (`CASWDLCrc::update(unsigned char)`): 55/55, scheduling only; fw saves `r14` first and stores the value
+  before it loads the bit count. Ruled out: mask and value locals, the flag sweep.
+- `086ca308` (`CASWDLStartAppList::checkAllDevicesStarted`): 96/96; `r12` and `r13` swapped between the result and
+  `this`. Ruled out: declaration order, `bool`, `const`, an `else` after the `break`.
+- `086cbbf8` (`CASWDLDeviceDescriptionMost::update` with a previous description): 632/627, same block order. Ours
+  addresses spilled locals as `r14 + 380` plus an offset where the firmware indexes each with `r0`. Shared `i`/`j`,
+  inline setters, `isSame(a, b)` returning `b == a` and an int `state() == 0 || state() == 4` argument each removed
+  differences; count accessors, loop forms and flags did not change the rest.
+- `086aeb98` (`CSWDLITClient::responseVersionList`): 324/324; only the load of `m_type` for the first
+  `trace.info(s_versionInfo, ...)` is scheduled later than in the firmware. Ruled out: value, reference, enum, struct
+  and pointer accessors, `c_str` forms, casts, flags.
+- `086c0d0c` (`CSPSwdlDevCtrlClientBase::onMessage`): 715/715, only the head differs: the firmware keeps `msg` in `r1`
+  (`mov r5,r1`) and gives `type` `r5`. The body is an outer `switch (type)` (514/515 attribute, 516/517 failure,
+  512/513 response); a response case loads each validity into an int, takes the value by reference, then folds
+  `valid = isValid(valid, validity)` with `isValid` returning 1/0 from an `if`. Ruled out: every order of the three
+  message loads, a second message pointer or reference, accessors, signed and const types, `switch (msg->m_type)`, flags.
+- Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function; `086aaf24` and `086c4b7c`
+  are static-init glue.
+- `0869fd2c` (`CASWDLDigitalRight::log`): 532/530. The body matches; the firmware spills both `number` and
+  `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.
+  One `int i` shared by both loops and a `const char &` local for the appended byte were needed. Ruled out: a `last`
+  local, zero-based loops with `number + i`, `while`, `<`/`>=` forms, `const`, flags.
+- `08691864` (`CASWDLLogPostConditionWriter::writeApplications`): 550/553, same slots and block order. The firmware
+  reloads the spilled event count and `written` for the entry test of the event loop and keeps the result of the device
+  comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
+  `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
+  eight totals, `int` and `short` counters, index declared outside, flags.

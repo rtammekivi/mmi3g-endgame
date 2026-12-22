@@ -43,6 +43,7 @@ public:
     virtual void notify2() __asm__("FUN_08fb7298");
 
     void request(int id, bool start) __asm__("FUN_08fb71d8");
+    int mediaState() const { return m_broker->mediaState(); }
 
 protected:
     CSGMediaDetectorClientBaseBroker *m_broker;

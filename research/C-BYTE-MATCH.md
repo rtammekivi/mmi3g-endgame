@@ -7397,3 +7397,37 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `if` (`int isReported = 0; if (isReported) ...; else p = new T;`), which ends the common-subexpression scope.
 - **A callee whose class is unknown takes `this + n` and has its own vtable store in the constructor**: it is a base class. The
   gaps between the vtables give the number of virtual functions of each base.
+
+## Conditions kept in a register across a temporary's destructor (GCC 3.4 `-Os`)
+
+- `mov #1,r1; mov r0,r8; <dtor>; xor r1,r8; tst r8,r8` without `extu.b`: `int missing = f(T(s)) ^ 1; if (missing)`. `!f(..)`
+  gives `xor #1,r0; extu.b`.
+- `or r2,r1; tst r1,r1` without `extu.b` between: the `a == x || b == y` result is a `bool` local, tested in the next statement.
+- A failure flag set around an assertion inside the same full expression (the temporary dies after the assertion):
+  `bool failed = !f(T(s)) ? (assertFailed(..), true) : false; if (failed)`.
+- Parameter spills before the first call in declaration order, and `*a = 0; *b = 0` with one zero register: the parameters
+  are references, not pointers.
+- A small struct passed by value goes through one stack temporary before the push when it comes from an inline accessor
+  returning a reference (`f(c.version())`, `const V &version() const`). A plain member is pushed directly; an accessor
+  returning by value makes two temporaries.
+- `cmp/eq #1,r0` on a `bool` result with the failure block first: `switch (f()) { default: ..; break; case true: ..; }`.
+- A chain of calls whose result nobody uses but that still keeps cleanup flags and tests: an empty error branch,
+  `if (!a() || !b()) { }`. `a() && b();` drops the flags.
+- `mov r0,r12; mov #1,r1; xor r1,r12` (not `xor #1,r0`): the variable is written twice, `int x = f(); x ^= 1;`.
+- `movt; movt; or; tst` without `extu.b`, followed by a separate compare for a third value, and the else branch storing a 0
+  out of the tested register: `if (isEither(x, a, b) || x == c)` with `static inline int isEither`. Passing all three
+  values to the helper loses the reuse of the known 0 and 1 (MMI3GApplication `CASWDLLogPostConditionReader.cc`).
+- An argument slot that stays reserved through the `if` body: the condition goes through an inline int helper,
+  `if (isTrue(a == b && c))`.
+- A validity word loaded before the address of its value: a local for the word first, then the reference to the value, then
+  `valid = isValid(valid, word)`.
+- `mov.l @(0,rN)` instead of `@rN`: the field is reached through the outer object (`file.m_copy.m_x`), not through a
+  local reference to the inner one.
+- Fields loaded into registers ahead of a call in the same argument list, or a store scheduled later than a plain field
+  store: inline accessors returning a reference, or an inline setter.
+- An inlined comparison helper `isSame(a, b) { return b == a; }` evaluates its second argument first; that swap fixes
+  the order of two calls inside a condition.
+- `return i != -1 ? &at(i) : 0;` puts the null path out of line; `result = 0; if (i != -1)` keeps it inline.
+- A final call that is not a sibcall although its `bool` result is unused: `bool ok = f(); if (!ok) return;`.
+- The same `client`-like local in one register across all cases of a switch: one declaration outside the switch.
+- Declaring `sscanf` under its own name loses the asm label (builtin); give the declaration another name.
