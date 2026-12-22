@@ -8217,3 +8217,29 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   jumps to the same label twice, so nothing computed before it is known after it (bases and addresses are formed
   again); `if (!p) trace.error(..); if (!p) fail();` has two single-use labels and carries everything across, and
   jump threading later makes both forms the same instructions.
+- **A constant loaded afresh at each use (`mov #0,r0; mov.l r0,@(24,r14)` .. call .. `mov #0,r1; mov.l r1,@r0`) where
+  ours shares one saved register across the call**: a local that holds the constant (`int first = 0;` used as
+  `list->at(first)` all through the function). cse merges the later literals into that local's pseudo, its range
+  conflicts with every saved register, it gets none and reload forms the constant again at each use (r0 first, r1
+  when r0 is busy). Literals alone give a short-lived pseudo that takes the free saved register.
+- **A loop counter kept in a frame slot (`mov.l @(r0,r14),r5` at each use, `add #1,r2; mov.l r2,@(r0,r14)`) with saved
+  registers to spare**: one `int i;` at function scope shared by two loops; a counter per loop gets a register.
+- **Calls made left to right for the arguments of one call, results held in registers and a spill slot, the stack
+  adjusted only after the last one**: each argument is a local of its own (`const int &status = list.at(i).m_0;
+  .. unsigned char cls = list.at(i).m_c;`), references for the ones whose load comes after the calls. As plain
+  arguments the calls run in push order and the frame is 4 smaller. A member's result assigned after a call
+  (`r4 = &item + 8` formed after `at(i)`) is the same: `const CHBString &number = numbers->at(i); item.m_8 = number;`.
+- **A stored value taken from a register that is known to hold it** (`mov.l r12,@(4,r14)` with `value` in r12 inside
+  `if (!value)`, `mov.l r6,@(r0,r1)` with `*error` in r6 inside `if (*error == 0)`, a `3` taken from the switch
+  operand): the source has the literal; cse puts the register in. Passing the variable itself by reference takes
+  its address and moves it to the frame.
+- **The unknown-id block laid out before the handled one although the handled one has the lower temporaries**: a
+  flag set by a switch and tested after it (`int known = 1; switch (id) { case 6: trace.info(..); break; default:
+  known = 0; } if (known == 1) { .. } else { .. }`); `if (id == 6)`, `if (id != 6)` and a two-arm switch all
+  leave one instruction out of place.
+- **A temporary's slot numbers follow source order**, the stack argument of a five-argument call first: reading the
+  `@(K,r14)` slots of `const int &` literals gives the order of the cases in the source, which the jump table hides.
+- **`jsr @r0` with a `nop` where ours has `jsr @r1`**: the callee returns a value that is not used; declare it `int`.
+- **`mov rB,r1; add #124,r1; mov.l @r1,r0` where ours has `add #64; mov.l @(60,..)`**: the member is read through
+  an inline accessor of a sub-object at that offset (`m_7c.get()`); two such loads through one base in r2 with the
+  offset in r0 need the base in a local (`CPhone804 *phone = m_1c;`).
