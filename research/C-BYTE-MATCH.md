@@ -7106,3 +7106,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   assignment followed by an `if`.
 - `cmp/hs n,i` is an `int` index against an `unsigned` count; `cmp/hi i,n` an `unsigned` index with `n > i`.
 - `jsr @r0` calls a function that returns a value, `jsr @r1` a `void` one.
+- By-value parameters declared `const` (`int f(const int a, const bool b)`, as templates over `const T` give) are
+  unchanging memory: a stack-passed one is loaded earlier than its neighbours, and a `const bool`/`const short` handed to an
+  inline `put(T &dst, const T &value)` gives the home-slot spill plus the `extu.b`/register copy. Two register arguments
+  that get the lowest call-saved pair ahead of an earlier argument are one 8-byte struct by value.
