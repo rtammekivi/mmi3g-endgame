@@ -44,6 +44,7 @@ public:
     ~CPersistenceData();
     CPersistenceData &operator=(const CPersistenceData &other) __asm__("FUN_08444368");
     char &at(int index) __asm__("FUN_0835cd80");
+    const char &at(int index) const __asm__("FUN_0832be04");
     void append(const char &value) __asm__("FUN_0832bf24");
     const int &size() const { return m_count; }
 
@@ -85,7 +86,6 @@ class CHBDebugClient {
 public:
     CHBDebugClient();
     virtual ~CHBDebugClient();
-    virtual void onDebugCommand();
     int m_4[4];
 };
 
@@ -230,6 +230,7 @@ public:
     const unsigned char *data() const __asm__("FUN_0807d964");
     const unsigned &size() const { return m_stream.m_size; }
     CByteStream &stream() { return m_stream; }
+    void clear() __asm__("FUN_0807a1cc");
 
 private:
     int m_0;
@@ -414,23 +415,6 @@ private:
     int m_4[23];
 };
 
-class CIRCPresCtrl {
-public:
-    CIRCPresCtrl(CSPHPersistenceStub *stub);
-    virtual ~CIRCPresCtrl();
-    void requestWriteInt(const long long &key, const int &value) __asm__("FUN_088fa558");
-    void requestReadInt(const long long &key) __asm__("FUN_088f9ff0");
-    void requestWriteBuffer(const long long &key, const CPersistenceData &data) __asm__("FUN_088f84ec");
-    void requestReadBuffer(const long long &key) __asm__("FUN_088f9b68");
-    void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_088f7940");
-    void requestReadString(const long long &key) __asm__("FUN_088f79a4");
-    void requestWriteArray(const long long &key, const CPersistenceIntArray &data) __asm__("FUN_088f7a34");
-    void requestReadArray(const long long &key) __asm__("FUN_088f7a98");
-
-private:
-    int m_4[37];
-};
-
 class CHBLogDevInfoEvent {
 public:
     int reason() const { return m_reason; }
@@ -457,6 +441,141 @@ public:
     virtual void r2();
     virtual void detach();
     void attach(CLogDevClient *client) __asm__("FUN_08c6dc20");
+    void detach(CLogDevClient *client) __asm__("FUN_08c6e32c");
+};
+
+class CIRCLogAccess : public CRemoteAccess {
+public:
+    int setCommand(int command) __asm__("FUN_088f7824");
+    int setFunction(int function) __asm__("FUN_088f787c");
+    int selectFunction(int function) __asm__("FUN_088f7764");
+    int selectInstance(unsigned char instance) __asm__("FUN_088f77a4");
+    int selectBlock(unsigned short block) __asm__("FUN_088f77e4");
+    int request(int mode) __asm__("FUN_08c5ae20");
+    int send(int mode) __asm__("FUN_08c65774");
+};
+
+class CIRCLogDevice {
+public:
+    static CIRCLogDevice *create(int id, CLogDevClient *client, int options) __asm__("FUN_088f87d8");
+    CIRCLogAccess *status() __asm__("FUN_090021e8");
+    CIRCLogAccess *notification() __asm__("FUN_090021fc");
+    CIRCLogAccess *result() __asm__("FUN_09002210");
+    CIRCLogAccess *erase() __asm__("FUN_09002224");
+    void detach(CLogDevClient *client) __asm__("FUN_08c6f068");
+};
+
+struct SIRCLogFile {
+    unsigned short id() const { return m_id; }
+    unsigned char instance() const { return m_instance; }
+    const unsigned &size() const { return m_size; }
+    unsigned short blockSize() const { return m_blockSize; }
+    unsigned short blockCount() const { return m_blockCount; }
+
+    unsigned short m_id;
+    unsigned char m_instance;
+    unsigned m_size;
+    unsigned short m_blockSize;
+    unsigned short m_blockCount;
+};
+
+class CIRCLogFileList {
+public:
+    CIRCLogFileList(int count);
+    ~CIRCLogFileList();
+    int size() const { return m_count; }
+    SIRCLogFile &at(int index) __asm__("FUN_088f835c");
+    void resize(int count, const SIRCLogFile &value) __asm__("FUN_088f8c78");
+
+private:
+    int m_count;
+    int m_capacity;
+    SIRCLogFile *m_data;
+    SIRCLogFile m_default;
+};
+
+struct CIRCLogTransfer {
+    CIRCLogTransfer();
+
+    unsigned short m_function;
+    unsigned m_offset;
+    unsigned m_length;
+    unsigned short m_block;
+    unsigned short m_firstBlock;
+    unsigned short m_lastBlock;
+    CDiagBusData m_data;
+    int m_received;
+};
+
+class CTriggerList {
+public:
+    CTriggerList(const CTriggerList &other);
+    ~CTriggerList();
+    int &at(int index) __asm__("FUN_08113974");
+
+private:
+    int m_0[4];
+};
+
+class CSPHInfotainmentRecorderClient {
+public:
+    CSPHInfotainmentRecorderClient();
+    virtual ~CSPHInfotainmentRecorderClient();
+    virtual void onEvent();
+    int m_4[3];
+};
+
+class CSPHInfotainmentRecorderBroker {
+public:
+    static CSPHInfotainmentRecorderBroker *attach(const char *name) __asm__("FUN_0917e318");
+    static void detach(const char *name) __asm__("FUN_0917e344");
+    void requestSetTrigger(int enabled, const int &trigger) __asm__("FUN_0917e7d0");
+    const CTriggerList &triggers() const { return m_triggers; }
+    int triggersValidity() const { return m_triggersValidity; }
+
+private:
+    int m_0[25];
+    CTriggerList m_triggers;
+    int m_74[4];
+    int m_triggersValidity;
+};
+
+class CIRCPresCtrl : public CHBDebugClient, public CLogDevClient, public CSPHInfotainmentRecorderClient {
+public:
+    CIRCPresCtrl(CSPHPersistenceStub *stub);
+    virtual ~CIRCPresCtrl();
+    void requestWriteInt(const long long &key, const int &value) __asm__("FUN_088fa558");
+    void requestReadInt(const long long &key) __asm__("FUN_088f9ff0");
+    void requestWriteBuffer(const long long &key, const CPersistenceData &data) __asm__("FUN_088f84ec");
+    void requestReadBuffer(const long long &key) __asm__("FUN_088f9b68");
+    void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_088f7940");
+    void requestReadString(const long long &key) __asm__("FUN_088f79a4");
+    void requestWriteArray(const long long &key, const CPersistenceIntArray &data) __asm__("FUN_088f7a34");
+    void requestReadArray(const long long &key) __asm__("FUN_088f7a98");
+
+    virtual void processEvent(const CHBLogDevInfoEvent *event) __asm__("FUN_088f9a24");
+    virtual void onTriggersChanged() __asm__("FUN_088f7dac");
+    void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_088f9970");
+    void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_088f8cf4");
+    int setNotification(unsigned short device, unsigned short function, unsigned char mode)
+        __asm__("FUN_088fa290");
+    bool calculateBlockToSend() __asm__("FUN_088f8394");
+    void appendWord(CPersistenceData &data, const unsigned short &value) __asm__("FUN_088f89d4");
+    void appendLong(CPersistenceData &data, const int &value) __asm__("FUN_088f8a14");
+    void requestTriggers() __asm__("FUN_088f78ec");
+    void releaseTriggers() __asm__("FUN_088f7918");
+
+private:
+    CSPHPersistenceStub *m_stub;
+    CIRCLogDevice *m_device;
+    CSPHInfotainmentRecorderBroker *m_recorder;
+    int m_status;
+    int m_state;
+    CIRCLogFileList m_files;
+    CIRCLogTransfer m_transfer;
+    unsigned short m_deviceId;
+    unsigned short m_functionId;
+    int m_triggersValid;
 };
 
 class CRACLogDevice {
@@ -578,6 +697,7 @@ class CPersistencePresCtrl : public CHBDebugClient,
 public:
     CPersistencePresCtrl();
     virtual ~CPersistencePresCtrl();
+    virtual void onDebugCommand();
     virtual void requestWriteInt(const int &nameSpace, const long long &key, const int &value)
         __asm__("FUN_088f2770");
     virtual void requestReadInt(const int &nameSpace, const long long &key) __asm__("FUN_088f2638");

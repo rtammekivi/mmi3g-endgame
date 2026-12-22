@@ -985,6 +985,16 @@ split src/MMI3GApplication/persistence/CEngineeringSessions.cc
 split src/MMI3GApplication/persistence/CIOCDiagBusCtrl.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_diagBus.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_append.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_blocks.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_ctor.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_dtor.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_event.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_readBuffer.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_readInt.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_triggers.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_writeBuffer.cc
+split src/MMI3GApplication/persistence/CIRCPresCtrl_writeInt.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl_event.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CSGErrorMemoryClient.cc
