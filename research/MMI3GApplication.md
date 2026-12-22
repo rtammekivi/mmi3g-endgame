@@ -1448,7 +1448,7 @@ Parked:
 
 - Matched: `087c2fcc 087cdc5c` (constructors: `long long` members give the separate zero registers), `087b9b00` (forwarder; `int x = m_418; __asm__("" : "+r"(x))` loads it first), `087d0b0c` (`o` loaded before the call; `s = self + 124; __asm__("" : "+r"(s))` gives `mov r8,r1; add #124,r1`), `087ba5dc`, `087bbb6c` (row handlers in `media/CMed28B.cc`: `id == v.toUInt64()` with `id` a local gives the held zero register; `row.get(2).toUInt64()` on the temporary; `p[4] == rs && p[4] != 0` as two memory reads gives the branch form).
 - Parked: `087ba020` (the zero halves of `c/b/a` are `mov #0,r8/r9` before the `info` call and stored after `count()`; ours stores them where declared).
-- Untried and left in asm in this range (viewed only, large): `087c3338 087bd700 087bbd64 087bc7f8 087b8e5c 087be04c 087bb734 087bc3ac` (row handlers, 250-650 instructions), `087bc1ec 087bde28 087befe8 087be940 087c1210 087bb1f4 087c0670 087be3dc` (200-650 instruction class bodies).
+- Untried and left in asm in this range (viewed only, large): `087c3338 087bd700 087bbd64 087bc7f8 087b8e5c 087be04c 087bb734 087bc3ac` (row handlers, 250-650 instructions), `087bde28 087befe8 087be940 087c1210 087bb1f4 087c0670 087be3dc` (200-650 instruction class bodies).
 
 ## Round mmi-med29 (media 0x8770000-0x87a0000, untried)
 

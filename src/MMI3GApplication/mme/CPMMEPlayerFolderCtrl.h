@@ -73,6 +73,13 @@ public:
     virtual void responseSlot25();
     virtual void responseSlot26();
     virtual void timestampUpdated();
+    virtual void responseSlot28();
+    virtual void responseSlot29();
+    virtual const CFolderPath &currentPath();
+    virtual void responseSlot31();
+    virtual void responseSlot32();
+    virtual void responseSlot33();
+    virtual const int &currentFlags();
 };
 
 class CMediaDMSListener {
@@ -360,6 +367,7 @@ public:
     void requestFolderPosition(const long long &folderID) __asm__("FUN_087bee7c");
     void requestPlaylistFidByPath(const CHBString &path) __asm__("FUN_087bf85c");
     void onExecuted(int id, const int &error) __asm__("FUN_087bc030");
+    void onEntries(CPlaylistEntryList &entries, const int &start, int valid) __asm__("FUN_087bc1ec");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 

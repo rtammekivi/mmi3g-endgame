@@ -95,6 +95,7 @@ struct CMediaSourceKey {
 
 struct CPlaylistEntry {
     CPlaylistEntry();
+    CPlaylistEntry(const CPlaylistEntry &entry);
     ~CPlaylistEntry();
     void setPlaylists() __asm__("FUN_087d7a60");
     unsigned long long getId() const { return id; }
