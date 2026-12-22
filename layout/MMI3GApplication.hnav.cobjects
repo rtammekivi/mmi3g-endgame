@@ -567,6 +567,7 @@ split src/MMI3GApplication/bt/CBTDeviceList.cc
 split src/MMI3GApplication/bt/CBTDeviceAddress.cc
 split src/MMI3GApplication/bt/CBTDeviceStateNames.cc
 split src/MMI3GApplication/bt/CBTServiceClassList.cc
+split src/MMI3GApplication/bt/CBTServiceClassInsert.cc
 split src/MMI3GApplication/bt/CBTProfileId.cc
 split src/MMI3GApplication/bt/CBTInquiryResult.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl.cc
@@ -675,6 +676,7 @@ split src/MMI3GApplication/bt/CSGTelDevApiCall.cc
 split src/MMI3GApplication/bt/CSGBluetoothApi.cc
 split src/MMI3GApplication/bt/CGBTStartupHandler.cc
 split src/MMI3GApplication/bt/CGBTLogDevListener.cc
+split src/MMI3GApplication/bt/CGBTDeviceListHandler.cc
 split src/MMI3GApplication/bt/CHBLogDevBluetooth.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrl.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlServices.cc
