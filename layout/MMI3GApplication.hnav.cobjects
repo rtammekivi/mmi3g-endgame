@@ -3857,6 +3857,8 @@ split src/MMI3GApplication/nav/CSPHNavSDSCtrl_event.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_poi.cc
 split src/MMI3GApplication/nav/CNavPoiFilter.cc
 split src/MMI3GApplication/nav/CSGNavAppRequest.cc
+split src/MMI3GApplication/nav/CSGTmcClientEvents.cc
+split src/MMI3GApplication/nav/CSGTmcProxyMessages.cc
 split src/MMI3GApplication/nav/CSGTmcRequests.cc
 split src/MMI3GApplication/nav/CGRGSParser.cc
 split src/MMI3GApplication/nav/CGRGSParser_roads.cc
