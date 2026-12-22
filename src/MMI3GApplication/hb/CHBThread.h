@@ -84,11 +84,15 @@ public:
     virtual ~CHBWatchdogClient();
 };
 
+class CHBWDog;
+
 class CHBThreadWatchdogClient : public CHBWatchdogClient {
 public:
     CHBThreadWatchdogClient(CHBThread *thread, int action);
     ~CHBThreadWatchdogClient();
-    void interrupt() __asm__("FUN_08095c94");
+    void interrupt(CHBWDog *watchdog) __asm__("FUN_08095c94");
+    void warn(CHBWDog *watchdog) __asm__("FUN_08096034");
+    void expire(CHBWDog *watchdog) __asm__("FUN_08096070");
 
 private:
     int m_action;

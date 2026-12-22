@@ -44,6 +44,17 @@ int pthread_setschedparam(int thread, int policy, const CHBSchedulerParameters *
 
 enum { WATCHDOG_SIGNAL = 16, UNBLOCK = 1, HIGHEST_PRIORITY = 63 };
 
+enum { WATCHDOG_EXPIRED = 1, WATCHDOG_WARNING = 2 };
+
+struct CHBWatchdogMessage {
+    CHBWatchdogMessage(int type) : m_type(type), m_threadId(0) {}
+
+    int m_type;
+    unsigned short m_threadId;
+};
+
+void hbSendWatchdogMessage(CHBThreadWatchdogClient *client, const void *message, int size) __asm__("FUN_08095ffc");
+void hbLog(int channel, int level, const char *format, ...) __asm__("FUN_08082e60");
 void hbWatchdogSignal(int signal) __asm__("FUN_08095b40");
 int hbThreadHandle(CHBThread *thread) __asm__("FUN_08083fd8");
 void hbWatchdogExpired() __asm__("FUN_08096610");
@@ -53,6 +64,7 @@ extern int s_signalInstalled __asm__("d_09a318a8");
 extern CHBSignalAction s_previousAction __asm__("d_09a6b8ec");
 extern const CHBSystemPage *const g_systemPage __asm__("d_09a610f4");
 extern const char watchdogFile[] __asm__("s_093d7fb8");
+extern const char messageExceeded[] __asm__("s_093d7f90");
 extern const char messageSetWatchdog[] __asm__("s_093d7fc4");
 
 int hbInstallWatchdogSignal()
@@ -78,7 +90,7 @@ int hbRemoveWatchdogSignal()
     return 1;
 }
 
-void CHBThreadWatchdogClient::interrupt()
+void CHBThreadWatchdogClient::interrupt(CHBWDog *watchdog)
 {
     int thread = hbThreadHandle(m_thread);
     CHBSignalSet set;
@@ -90,6 +102,26 @@ void CHBThreadWatchdogClient::interrupt()
             parameters.m_priority = HIGHEST_PRIORITY;
             pthread_setschedparam(thread, policy, &parameters);
         }
+    }
+}
+
+void CHBThreadWatchdogClient::warn(CHBWDog *watchdog)
+{
+    if (m_action != -1) {
+        CHBWatchdogMessage message(WATCHDOG_WARNING);
+        message.m_threadId = m_thread->m_id;
+        hbSendWatchdogMessage(this, &message, sizeof(message));
+    }
+}
+
+void CHBThreadWatchdogClient::expire(CHBWDog *watchdog)
+{
+    if (m_action != -1) {
+        hbLog(0, 1, messageExceeded, m_thread->m_id, m_thread->name());
+        CHBWatchdogMessage message(WATCHDOG_EXPIRED);
+        message.m_threadId = m_thread->m_id;
+        hbSendWatchdogMessage(this, &message, sizeof(message));
+        interrupt(watchdog);
     }
 }
 

@@ -2,6 +2,8 @@
 /* asmtree-syms: _ZN18CHBLogDevKindEntryC1ERKhRKP13CHBLogDevBase=0x0808da40 _ZN18CHBLogDevKindEntryD1Ev=0x0808da56 */
 #include "CHBLogDevRegistry.h"
 
+extern const char registryFile[] __asm__("s_093d7480");
+
 int hbLowerBound(const CHBLogDevKindEntry &entry, const CHBLogDevKindMap &map, const CHBLogDevKindOrder &order)
 {
     int low = 0;
@@ -33,4 +35,24 @@ CHBLogDevBase *CHBLogDevRegistry::find(unsigned char fblockId, void *context)
         }
     }
     return found;
+}
+
+void CHBLogDevRegistry::add(unsigned char fblockId, CHBLogDevBase *device, void *context)
+{
+    if (!device) {
+        hbAssertFailed(93, registryFile);
+        return;
+    }
+    device->m_68 = (int)context;
+    CHBLogDevKindEntry entry(fblockId, device);
+    m_kinds.insert(entry);
+}
+
+CHBLogDevBase *CHBLogDevRegistry::find(unsigned short address) const
+{
+    CHBLogDevBase *device = 0;
+    int i = m_addresses.find(address);
+    if (i != -1)
+        device = m_addresses.at(i).m_device;
+    return device;
 }
