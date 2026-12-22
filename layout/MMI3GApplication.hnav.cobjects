@@ -793,6 +793,8 @@ split src/MMI3GApplication/hb/CHBSharedMemoryQNX.cc
 split src/MMI3GApplication/hb/CHBIcuCollator.cc
 split src/MMI3GApplication/hb/CHBCharacterTable.cc
 split src/MMI3GApplication/hb/convertUtf.cc
+split src/MMI3GApplication/hb/ch_hash.cc
+split src/MMI3GApplication/hb/ch_map.cc
 split src/MMI3GApplication/hb/CHBCaseMapping.cc
 split src/MMI3GApplication/hb/CHBSharedMemory.cc
 split src/MMI3GApplication/hb/CHBPOSIXDevice.cc
