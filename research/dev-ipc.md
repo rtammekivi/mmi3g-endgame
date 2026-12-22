@@ -20,12 +20,14 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   elsewhere (171 halfwords). The zero stored in `ret_val` stays in a register, so it is a variable set more than once
   (the `iofunc_devctl_default` status reused). Ruled out: if-chain for `0x503`/`0x504`, an error variable tested once
   after the switch, nested guards.
-- `ioRead` `FUN_0804a380`: 39 halfwords, r8 and r10 (`client`, `ctp`) swapped, and the watchdog arm copies `ctp` to a new
-  register before adding 64. Ruled out: `min` inline, an if for the clamp, `queueIsEmpty ||` inverted.
 - `clientDestroy` `FUN_0804a0a0`: remove from the client list, drop the reader, `flowUpdate`, `handlerWake(0)` for ids 2 to
   0xfe while on, free. Block layout around `commIsOn`: a `switch (id)` with empty cases 0, 1 and 0xff gives their
   layout but three compares instead of their `id - 2 > 0xfc`; the range test as an `if` gives the compare but moves the
   call out of line.
 - `ipcSignal` `FUN_08047680`: looks the name up in `signals`, warns, `ipcExit(0)` unless `SIGBUS`/`SIGSEGV`, else `SIG_DFL` and
-  `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2). Ruled out:
-  switch, early return, other loop forms, an inline name lookup.
+  `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2; the second
+  trace's is r2 in both). The count is a reload register, handed out round-robin over the function's spill registers:
+  theirs has r0 among them, ours only r2 (`Using reg` lines of `-dg`), so some insn after the first shift needed an r0
+  reload that left no code behind. Ruled out: switch, early return, other loop forms (pointer walk, `int` index), an
+  inline name lookup, the `signal` result in a variable or as `int`, `unsigned id`, `char *name`, the arms swapped, a
+  one-pass loop around the tail, another function ahead of it in the file.

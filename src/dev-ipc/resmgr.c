@@ -239,6 +239,68 @@ int ioOpen(resmgr_context_t *ctp, io_open_t *msg, channel_t *ch, void *extra)
     return -1;
 }
 
+int ioRead(resmgr_context_t *ctp, io_read_t *msg, client_t *client)
+{
+    channel_t *ch;
+    int nonblock;
+    int status;
+    unsigned nbytes;
+
+    if (ctp != NULL && msg != NULL && client != NULL) {
+        ch = client->hdr.attr;
+        status = iofunc_read_verify(ctp, msg, &client->hdr, &nonblock);
+        if (status != EOK)
+            return status;
+        if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
+            return ENOSYS;
+        if (ch->id == 0) {
+            _IO_SET_READ_NBYTES(ctp, 0);
+        } else if (ch->id == 1) {
+            if (watchdogGetElapsed() != 0) {
+                _IO_SET_READ_NBYTES(ctp, watchdogGetElapsed());
+                watchdogClearElapsed();
+            } else if (nonblock) {
+                status = EAGAIN;
+            } else {
+                client->rcvid = ctp->rcvid;
+                status = _RESMGR_NOREPLY;
+            }
+        } else if (ch->id == DEBUG_CHANNEL) {
+            nbytes = statisticsPrint(client);
+            nbytes = min(nbytes, msg->i.nbytes);
+            _IO_SET_READ_NBYTES(ctp, nbytes);
+            if (nbytes != 0) {
+                SETIOV(ctp->iov, client->text.data + client->hdr.offset, nbytes);
+                client->hdr.offset += nbytes;
+                status = _RESMGR_NPARTS(1);
+            }
+        } else {
+            if (!queueIsEmpty(ch->rxQueue, client->reader)) {
+                if (channelRead(ctp->rcvid, msg->i.nbytes, ch, client->reader) == 1) {
+                    status = _RESMGR_NOREPLY;
+                } else if (nonblock) {
+                    status = EAGAIN;
+                } else {
+                    client->rcvid = ctp->rcvid;
+                    client->nbytes = msg->i.nbytes;
+                    status = _RESMGR_NOREPLY;
+                }
+            } else if (nonblock) {
+                status = EAGAIN;
+            } else {
+                client->rcvid = ctp->rcvid;
+                client->nbytes = msg->i.nbytes;
+                status = _RESMGR_NOREPLY;
+            }
+        }
+        if (msg->i.nbytes > 0)
+            ch->attr.flags |= IOFUNC_ATTR_ATIME;
+    } else {
+        status = ENOSYS;
+    }
+    return status;
+}
+
 int ioWrite(resmgr_context_t *ctp, io_write_t *msg, client_t *client)
 {
     channel_t *ch;
