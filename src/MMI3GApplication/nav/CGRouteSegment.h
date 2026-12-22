@@ -118,7 +118,6 @@ public:
     int remainingDistance() const { return m_remainingDistance; }
     void setParentId(const CGSegmentId &parentId) { m_parentId = parentId; }
 
-private:
     int m_nodeType;
     int m_routeType;
     int m_isExpandable;
@@ -130,6 +129,8 @@ private:
     int m_status;
     int m_distance;
     int m_remainingDistance;
+
+private:
     int m_eta;
     int m_timeZone;
     CGLocationText m_location;
