@@ -7285,3 +7285,15 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   declared constructor in our header; give it the declared one and bind it by address.
 - **Which register an `int` zero gets among zero stores**: 64-bit zero stores written before the `int` ones take the
   first registers; reorder the statements, not the types.
+- **Address-taken `int` locals whose frame slots follow no declaration order, with a callee's argument call before the
+  `add #-4,r15` of its stack argument**: the call goes through an inline wrapper. The inliner evaluates the wrapper's
+  arguments in order, each local gets its slot when its address is first taken, and the argument's own call runs before
+  the real call is expanded. The wrapper's parameter order is the slot order; the object it is called on is what is loaded
+  first (`mapper().splitEntryID(path.last().m_id, folder, offset, level)`, `CPIPodFolderList::onEntries`).
+- **A local's address and a callee address in swapped callee-saved registers over the same calls** (`&name` in r9 and
+  `operator=` in r8 against r8/r9): `name = list[i].values[0].text` computes `&name` before the argument's calls, so it
+  lives longer and loses the tie. Binding the argument first (`const CHBString &title = ...; name = title;`) gives the
+  address the shorter life and the first register.
+- **`mov #0,rN` for later zero stores in the delay slot of an earlier branch than ours**: the register is a `bool` flag
+  that jump threading removed; its declaration sits before that earlier test (`bool failed = false;` ahead of the abort
+  check).

@@ -55,6 +55,7 @@ public:
     void initialize(CPFolderPath &path, int entryCount, const long long &entryID, const CHBString &name)
         __asm__("FUN_0878a014");
     void onFolderEntered() __asm__("FUN_08789dac");
+    void onEntries() __asm__("FUN_0878930c");
     void requestChangeFolder(CPFolderPath &path) __asm__("FUN_08788ae4");
     void requestList(const long long &entryID, int unused, const unsigned &index, const int &count)
         __asm__("FUN_087883a4");
@@ -82,7 +83,7 @@ private:
     CPFolderPath m_requestedPath;
     CPFolderPath m_browsePath;
     int m_browseCount;
-    int m_firstEntry;
+    unsigned m_firstEntry;
     int m_entryCount;
     CIPodListEntries m_entries;
     int m_188;

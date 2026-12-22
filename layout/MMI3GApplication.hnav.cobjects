@@ -1043,6 +1043,7 @@ split src/MMI3GApplication/mme/CPIPodListHandling_initialize.cc
 split src/MMI3GApplication/mme/CPIPodListHandling_folderEntered.cc
 split src/MMI3GApplication/mme/CPIPodListHandling_changeFolder.cc
 split src/MMI3GApplication/mme/CPIPodListHandling_requestList.cc
+split src/MMI3GApplication/mme/CPIPodListHandling_entries.cc
 split src/MMI3GApplication/mme/CPIPodCtrl_mediastoreEvent.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_parentFolder.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_firstTrack.cc
