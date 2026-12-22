@@ -24,13 +24,18 @@ public:
 protected:
     int findClient(unsigned id) __asm__("FUN_0806ee48");
     void respond(int client, CGHydraMessage *message) __asm__("FUN_0806f404");
+    void sendAttribute(int client, CGHydraMessage *message) __asm__("FUN_0806ed8c");
+    void sendError(int client, CGHydraMessage *message) __asm__("FUN_0806f2a0");
 
     char m_4[12];
     CHBStubClientList m_clients;
+    char m_52[56];
 };
 
 class CGHydraInterfaceStub : public CHBStubBase {
 public:
+    enum { Unset = 0, Invalid = 1, Valid = 2 };
+
     CGHydraInterfaceStub();
     void responseSetPreferredScale(const int &requestId, const int &value) __asm__("FUN_08c8840c");
     void responseGetPosition(const int &requestId, const SGMatchedPosition &position) __asm__("FUN_08c884ac");
@@ -42,6 +47,24 @@ public:
     void responseGetContainersInArea(const int &requestId, const CHBList<SGContainerElement> &containers) __asm__("FUN_08c888ec");
     void responseGetExtendedElementInformation(const int &requestId, const CHBList<SGElementText> &texts) __asm__("FUN_08c88be8");
     void responseText(const int &a, const CHBString &text, const int &b) __asm__("FUN_08c88994");
+    void rejectRequest(unsigned id) __asm__("FUN_08c88194");
+    void updateMatchedPosition(const SGMatchedPosition &position) __asm__("FUN_08c891b8");
+    void updateErrorPending(const SGErrorPending &error) __asm__("FUN_08c890fc");
+
+private:
+    CGHydraMessage *createAttribute(const CHBStubClient &client) __asm__("FUN_08c87acc");
+    void notifyAttribute(unsigned id) __asm__("FUN_08c88ea8");
+
+    CHBList<CGLayerInfo> m_layers;
+    SGMatchedPosition m_position;
+    SGNavigableRange m_range;
+    SGErrorPending m_error;
+    int m_scale;
+    int m_layersState;
+    int m_positionState;
+    int m_rangeState;
+    int m_errorState;
+    int m_scaleState;
 };
 
 #endif

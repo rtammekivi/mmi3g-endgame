@@ -8,6 +8,7 @@
 class CHBStringList {
 public:
     CHBStringList();
+    CHBStringList(const CHBStringList &other);
     ~CHBStringList();
     CHBStringList &operator=(const CHBStringList &other) __asm__("FUN_080b1208");
     CHBString &operator[](int index) __asm__("FUN_080643b4");

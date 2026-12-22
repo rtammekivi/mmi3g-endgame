@@ -21,8 +21,17 @@ public:
 };
 
 struct SGPoint {
+    int operator==(const SGPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
+
     int m_x;
     int m_y;
+};
+
+struct SGArea {
+    int operator==(const SGArea &other) const { return m_from == other.m_from && m_to == other.m_to; }
+
+    SGPoint m_from;
+    SGPoint m_to;
 };
 
 struct SGContainerElement {
@@ -71,7 +80,9 @@ struct SGRouteKey {
 };
 
 struct SGMatchedPosition {
-    unsigned short m_valid;
+    bool operator==(const SGMatchedPosition &other) const __asm__("FUN_08c8bc06");
+
+    short m_valid;
     int m_4;
     SGPoint m_8;
     SGPoint m_16;
@@ -86,11 +97,24 @@ struct SGMatchedPosition {
 };
 
 struct SGNavigableRange {
-    int m_0[10];
+    bool operator==(const SGNavigableRange &other) const __asm__("FUN_08c8bba0");
+
+    int m_0;
+    int m_4;
+    long long m_8;
+    long long m_16;
+    SGArea m_24;
 };
 
 struct SGErrorPending {
-    int m_0[4];
+    int operator==(const SGErrorPending &other) const
+    {
+        return m_0 == other.m_0 && m_4 == other.m_4 && m_8 == other.m_8;
+    }
+
+    int m_0;
+    int m_4;
+    SGPoint m_8;
 };
 
 template <> CHBList<CGLayerInfo>::CHBList();
