@@ -2970,6 +2970,10 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CImportExportFSM.cc
+split src/MMI3GApplication/nav/CLiPoiFSM.cc
+split src/MMI3GApplication/nav/CRouteMemoryFSM.cc
+split src/MMI3GApplication/nav/CTraceFSM.cc
 split src/MMI3GApplication/nav/ImportExportAh.cc
 split src/MMI3GApplication/nav/CHBFileStream.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl.cc

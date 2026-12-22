@@ -2,6 +2,7 @@
 #define LIPOIAH_H
 
 #pragma interface
+#include "CLiPoiFSM.h"
 #include "CSGNavProxies.h"
 #include "navLocationFilters.h"
 #include "CHBTrace.h"
@@ -10,16 +11,6 @@ extern const CHBTraceInfo traceLiPoiAh __asm__("d_09ce1450");
 extern const CHBTraceInfo traceLiPoiAhResponse __asm__("d_09ce1444");
 
 enum LiPoiMode { LIPOI_MODE_LI, LIPOI_MODE_POI };
-
-class CLiPoiFsm {
-public:
-    char m_pad0[552];
-    CNavLocation m_detailLocation;
-    char m_pad584[120];
-    CNavLocation m_transformLocation;
-    char m_pad736[88];
-    int m_positionReplaced;
-};
 
 class LiPoiAh {
 public:
@@ -66,7 +57,7 @@ private:
     CSGNavLiPoiProxy *m_proxy;
     CSGNavAppProxy *m_navApp;
     CSPHNavPresCtrl *m_ctrl;
-    CLiPoiFsm *m_fsm;
+    CLiPoiFSM *m_fsm;
 };
 
 #endif

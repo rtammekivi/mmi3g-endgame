@@ -12,17 +12,31 @@ public:
 
 class CRouteMemoryFSM {
 public:
+    enum { STATE_INIT = 1, STATE_IDLE = 2, STATE_NONE = 8 };
+
     CRouteMemoryFSM(RouteMemoryAh *handler);
+    virtual ~CRouteMemoryFSM();
     static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     void setProxy(CSGNavRouteMemoryProxy *proxy) { m_proxy = proxy; }
     void start() __asm__("FUN_085a8a10");
     void requestRouteGet() __asm__("FUN_085a8c00");
     void requestRouteAdd() __asm__("FUN_085a9070");
 
-    char m_pad0[200];
+private:
+    RouteMemoryAh *m_handler;
+    int m_history[9];
+    int m_state;
+    int m_active;
+    int m_52;
+    int m_56;
+    int m_60;
+    CNavRoute m_currentRoute;
+
+public:
     CNavRoute m_route;
     CHBString m_addName;
-    char m_pad340[8];
+    int m_340;
+    int m_344;
     CSGNavRouteMemoryProxy *m_proxy;
     int m_routeID;
     CHBString m_getName;

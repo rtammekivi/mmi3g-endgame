@@ -20,6 +20,7 @@ private:
 
 class CSegmentId {
 public:
+    CSegmentId();
     CHBString toString() const __asm__("FUN_08339810");
 
 private:
@@ -44,20 +45,41 @@ private:
     CSPHNavPresCtrl *m_ctrl;
 };
 
+class CTraceVehiclePosition {
+public:
+    CTraceVehiclePosition();
+
+private:
+    int m_data[4];
+};
+
 class CTraceFSM {
 public:
+    enum { STATE_INIT = 1, STATE_IDLE = 2, STATE_NONE = 11 };
+
     CTraceFSM(TraceAh *handler);
+    virtual ~CTraceFSM();
     static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     void start() __asm__("FUN_085aa4e0");
     void requestRenameTrace() __asm__("FUN_085aab7c");
     void requestStartGuidance() __asm__("FUN_085aac98");
     void requestStoreTrace() __asm__("FUN_085aadb4");
 
-    char m_pad0[84];
+private:
+    TraceAh *m_handler;
+    int m_history[12];
+    int m_state;
+    int m_active;
+    int m_64;
+    int m_68;
+    int m_72[2];
+    int m_80;
+
+public:
     CHBString m_storeName;
     int m_88;
     int m_guidanceTraceID;
-    char m_pad96[16];
+    CTraceVehiclePosition m_position;
     int m_renameTraceID;
     CHBString m_renameName;
     int m_120;

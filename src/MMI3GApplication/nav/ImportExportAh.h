@@ -31,13 +31,7 @@ private:
     int m_data[65];
 };
 
-class CImportExportFSM {
-public:
-    char m_pad0[136];
-    CNavDestinationList m_lastDestinations;
-    CNavRouteDataList m_memoryTours;
-    CNavRouteDataList m_persistentRoute;
-};
+class CImportExportFSM;
 
 class CSPHNavImportExportCtrl {
 public:
