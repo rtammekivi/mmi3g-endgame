@@ -19,6 +19,10 @@ enum { RM_SORTED, RM_MANUAL };
 
 class CGNavMetaDataStream {
 public:
+    CGNavMetaDataStream();
+    CGNavMetaDataStream(const CGNavMetaDataStream &other);
+    ~CGNavMetaDataStream();
+    bool operator==(const CGNavMetaDataStream &other) const __asm__("FUN_0807d8e4");
     CGNavMetaDataStream &operator=(const CGNavMetaDataStream &other) __asm__("FUN_0807d6b4");
     int size() const { return m_size; }
 
@@ -30,6 +34,9 @@ private:
 
 class CGNavMetaData {
 public:
+    CGNavMetaData();
+    ~CGNavMetaData();
+
     unsigned m_key;
     CGNavMetaDataStream m_value;
 };
@@ -41,6 +48,7 @@ public:
     ~CGNavMetaDataMap();
     CGNavMetaDataMap &operator=(const CGNavMetaDataMap &other) __asm__("FUN_08157628");
     const CGNavMetaData &operator[](int index) const __asm__("FUN_081537bc");
+    const CGNavMetaDataStream &valueAt(int index) const __asm__("FUN_081537f4");
     int find(const unsigned &key) const __asm__("FUN_08157020");
     void set(const unsigned &key, const CGNavMetaDataStream &value) __asm__("FUN_0815b2d0");
     void removeAt(int index) __asm__("FUN_0815ac20");
@@ -54,8 +62,17 @@ private:
 
 class CGNavRouteMemoryKeys {
 public:
+    CGNavRouteMemoryKeys();
+    ~CGNavRouteMemoryKeys();
+    unsigned &operator[](int index) __asm__("FUN_0806baf8");
+    const unsigned &operator[](int index) const __asm__("FUN_080d3950");
     void resize(int count, const unsigned &fill) __asm__("FUN_0814b1e0");
     void append(const unsigned &key) __asm__("FUN_0806bec8");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[3];
 };
 
 class CGNavRouteMemoryConfig;
@@ -79,10 +96,20 @@ public:
 
 class CGNavRouteInfoVector {
 public:
+    CGNavRouteInfoVector();
+    ~CGNavRouteInfoVector();
+    const CGNavRouteInfo &operator[](int index) const __asm__("FUN_08153114");
+    CGNavRouteInfo &operator[](int index) __asm__("FUN_081532c4");
+    int count() const { return m_count; }
     void clear() __asm__("FUN_0815c354");
     void append(const CGNavRouteInfo &info) __asm__("FUN_0815c500");
 
     int m_count;
+
+private:
+    int m_capacity;
+    CGNavRouteInfo *m_data;
+    CGNavRouteInfo m_default;
 };
 
 class CGNavRouteMemoryContainer {
@@ -104,7 +131,7 @@ public:
     int m_isVisible;
     int m_isTrail;
     CNavSegmentId m_segmentId;
-    const CGNavRouteMemoryConfig *m_config;
+    const CGNavRouteMemoryConfig *const m_config;
     long long m_creationTime;
     long long m_lastChangeTime;
     long long m_lastAccessTime;
@@ -166,6 +193,41 @@ public:
     CGNavRouteMemoryComparator m_comparator;
 };
 
+class CGNavRouteData {
+public:
+    CGNavRouteData();
+    ~CGNavRouteData();
+
+    unsigned m_id;
+    CNavRoute m_route;
+    int m_icon;
+    CHBString m_title;
+    CGNavMetaDataMap m_metaData;
+    int m_isVisible;
+    int m_isTrail;
+    CNavSegmentId m_segmentId;
+    long long m_creationTime;
+    long long m_lastChangeTime;
+    long long m_lastAccessTime;
+    int m_changeCount;
+    int m_accessCount;
+};
+
+class CGNavRouteDataVector {
+public:
+    CGNavRouteDataVector();
+    ~CGNavRouteDataVector();
+    const CGNavRouteData &operator[](int index) const __asm__("FUN_08152f70");
+    void append(const CGNavRouteData &route) __asm__("FUN_081578ec");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_capacity;
+    CGNavRouteData *m_data;
+    CGNavRouteData m_default;
+};
+
 class CGNavMorphableVector {
 public:
     CGNavMorphableVector(const CGNavRouteMemoryConfig *config);
@@ -197,6 +259,10 @@ public:
     int getRoute(unsigned id, CGNavRouteMemoryContainer &container) __asm__("FUN_08159c4c");
     int setRoute(unsigned id, const CGNavRouteMemoryContainer &container) __asm__("FUN_08159d14");
     int getRouteInfo(CGNavRouteInfoVector &infos) __asm__("FUN_0815a020");
+    int removeRoute(unsigned id) __asm__("FUN_08159ddc");
+    int removeAllRoutes() __asm__("FUN_08159e74");
+    int size(int &size) __asm__("FUN_08159ef8");
+    int capacity(int &capacity) __asm__("FUN_08159f90");
     int getAllRoutes(CGNavRouteMemoryVector &routes) __asm__("FUN_0815a0d0");
     int getMetaDataKeys(unsigned id, CGNavRouteMemoryKeys &keys) __asm__("FUN_0815a204");
     int getRouteStatistics(unsigned id, long long &creationTime, long long &lastChangeTime, long long &lastAccessTime, int &changeCount, int &accessCount) __asm__("FUN_0815a37c");

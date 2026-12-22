@@ -58,6 +58,8 @@ public:
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     CHBString toString() const __asm__("FUN_0833eb14");
     void appendPoint(const CNavRoutePoint &point) __asm__("FUN_0813d140");
+    void removePoints() __asm__("FUN_08153734");
+    void insertDestination(int index, const CNavLocationDetails &details) __asm__("FUN_0813d10c");
     void setId(int id) __asm__("FUN_0833eab6");
     void setName(const CHBString &name) __asm__("FUN_0833ea88");
     int size() const __asm__("FUN_08127124");

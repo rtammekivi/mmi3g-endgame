@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN25CGNavRouteMemoryContainerD1Ev=0x08153c24 _ZN20CGNavMorphableVectorC1EPK22CGNavRouteMemoryConfig=0x0815cfc4 _ZN22CGNavRouteMemoryVectorC1Ev=0x08153ee0 _ZN28CGNavSortedRouteMemoryVectorC1Ei=0x0815cf9c _ZN14CGNavRouteInfoC1Ev=0x08153228 _ZN20CGNavFreeIdentifiersC1Ei=0x0815b684 _ZN20CGNavFreeIdentifiersD1Ev=0x08111b6c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN25CGNavRouteMemoryContainerD1Ev=0x08153c24 _ZN20CGNavMorphableVectorC1EPK22CGNavRouteMemoryConfig=0x0815cfc4 _ZN22CGNavRouteMemoryVectorC1Ev=0x08153ee0 _ZN28CGNavSortedRouteMemoryVectorC1Ei=0x0815cf9c _ZN14CGNavRouteInfoC1Ev=0x08153228 _ZN20CGNavFreeIdentifiersC1Ei=0x0815b684 _ZN20CGNavFreeIdentifiersD1Ev=0x08111b6c _ZN25CGNavRouteMemoryContainerC1ERKS_=0x08158928 */
 #include "CGNavRouteMemory.h"
 
 class CGNavFreeIdentifiers {
@@ -34,6 +34,9 @@ extern const char s_CGNavRouteMemoryContainer_vec[] __asm__("s_093ffd68");
 extern const char s_rmc[] __asm__("s_093ffdc0");
 extern const char s_cont_UInt32_index[] __asm__("s_093ffdcc");
 extern const char s_cont[] __asm__("s_093ffe1c");
+extern const char s_cont_UInt32_index_[] __asm__("s_093ffe28");
+extern const char s_rc[] __asm__("s_093ffe78");
+extern const char s_rc_RMTypes_ALREADY_EXIST[] __asm__("s_093ffe84");
 extern const char s_const_CGNavRouteMemoryConfig_config[] __asm__("s_093ffea4");
 const char *const &currentProcessName() __asm__("FUN_0804d424");
 
@@ -323,3 +326,61 @@ CGNavMorphableVector::CGNavMorphableVector(const CGNavRouteMemoryConfig *config)
         break;
     }
 }
+
+int CGNavMorphableVector::add(const CGNavRouteMemoryContainer &container, unsigned &index)
+{
+    CHBTrace trace(&s_trace);
+    TRACE_DEBUG((s_cont_UInt32_index_, m_name.c_str()));
+    TRACE_DEBUG((s_cont, container.toString().c_str()));
+    TRACE_DEBUG((s_index_, index));
+    switch (m_config->getStorageMode()) {
+    case RM_SORTED: {
+        if (m_sorted.count() >= (int)m_config->getCapacity()) {
+            TRACE_DEBUG((s_rc_RMTypes_FULL));
+            TRACE_DEBUG((s_brace));
+            return RM_FULL;
+        }
+        unsigned id;
+        int result = findFreeIdSorted(id);
+        if (result != RM_OK) {
+            TRACE_DEBUG((s_rc, result));
+            TRACE_DEBUG((s_brace));
+            return result;
+        }
+        CGNavRouteMemoryContainer copy(container);
+        copy.m_id = id;
+        index = id;
+        if (m_sorted.insert(copy)) {
+            TRACE_DEBUG((s_rc_RMTypes_OK));
+            TRACE_DEBUG((s_brace));
+            return RM_OK;
+        }
+        TRACE_DEBUG((s_rc_RMTypes_ALREADY_EXIST));
+        TRACE_DEBUG((s_brace));
+        return RM_ALREADY_EXIST;
+    }
+    case RM_MANUAL: {
+        if (m_manual.count() >= (int)m_config->getCapacity()) {
+            TRACE_DEBUG((s_rc_RMTypes_FULL));
+            TRACE_DEBUG((s_brace));
+            return RM_FULL;
+        }
+        unsigned id;
+        int result = findFreeIdManual(id);
+        if (result != RM_OK) {
+            TRACE_DEBUG((s_rc, result));
+            TRACE_DEBUG((s_brace));
+            return result;
+        }
+        CGNavRouteMemoryContainer copy(container);
+        copy.m_id = id;
+        m_manual.insert(index, 1, &copy);
+        index = id;
+        TRACE_DEBUG((s_rc_RMTypes_OK));
+        TRACE_DEBUG((s_brace));
+        return RM_OK;
+    }
+    }
+    return RM_FAILED;
+}
+

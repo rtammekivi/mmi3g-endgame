@@ -164,8 +164,47 @@ private:
     int m_data[4];
 };
 
+class CNavSegmentId;
+
+class CNavTrailSegmentId {
+public:
+    CNavTrailSegmentId();
+    CNavTrailSegmentId(const CNavTrailSegmentId &other);
+    ~CNavTrailSegmentId();
+    CNavTrailSegmentId &operator=(const CNavTrailSegmentId &other) __asm__("FUN_081b03bc");
+    bool operator==(const CNavTrailSegmentId &other) const __asm__("FUN_081b029c");
+    CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
+
+private:
+    int m_data[5];
+};
+
+class CNavTrail {
+public:
+    int m_0[3];
+    CNavTrailSegmentId m_segmentId;
+    int m_32[25];
+    CNavGeoPos m_start;
+    CNavGeoPos m_end;
+};
+
+class CNavTrailVector {
+public:
+    const CNavTrail &operator[](int index) const __asm__("FUN_08132548");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+};
+
 class CSGNavAppProxy {
 public:
+    void cancelNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c64");
+    int requestWP_StoreTrail(CSGNavAppEventListener *listener, const CNavSegmentId &segmentId, int start, int end, int flags) __asm__("FUN_08106c64");
+    int requestWP_RemoveTrail(CSGNavAppEventListener *listener, const CNavSegmentId &segmentId) __asm__("FUN_08106d00");
+    int requestWP_TrailVisibility(CSGNavAppEventListener *listener, const CNavSegmentId &segmentId, const int &visibility) __asm__("FUN_08106d68");
+    const CNavTrailVector &getWP_TrailVector(int &state) const { state = m_wpTrailVectorState; return m_wpTrailVector; }
+    const CNavSegmentId &getWP_SegmentId() const { return *(const CNavSegmentId *)m_wpSegmentId; }
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
@@ -195,9 +234,11 @@ private:
     char m_pad792[3544];
     CNavTrailMemoryUtilization m_wpTrailMemoryUtilization;
     int m_wpTrailOperatingMode;
-    char m_pad4356[584];
+    CNavTrailVector m_wpTrailVector;
+    char m_pad4360[580];
     CNavAttributeState m_rrdCalculatedInfoState;
-    char m_pad4944[40];
+    char m_pad4944[36];
+    CNavAttributeState m_wpTrailVectorState;
     CNavAttributeState m_wpTrailMemoryUtilizationState;
     CNavAttributeState m_wpTrailOperatingModeState;
     char m_pad4992[144];
@@ -220,6 +261,7 @@ private:
     char m_pad6680[184];
     int m_wpTimestamp;
     int m_wpErrorCode;
+    int m_wpSegmentId[4];
 };
 
 #endif
