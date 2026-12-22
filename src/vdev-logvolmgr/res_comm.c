@@ -1,5 +1,6 @@
 #include <string.h>
 #include "lvm.h"
+#include "lvm_util.h"
 #include "res_comm.h"
 #include "res_error.h"
 

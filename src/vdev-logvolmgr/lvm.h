@@ -18,7 +18,6 @@ typedef enum lvm_loglevel {
 
 extern lvm_loglevel_t lvm_loglevel __asm__("d_0806e4c8");
 void lvm_log_enter(const char *func, int line) __asm__("FUN_08063620");
-int lvm_delay(unsigned int msec) __asm__("FUN_080635c0");
 
 #define LVM_TRACE(level, line, ...) \
     do { \

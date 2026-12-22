@@ -69,7 +69,8 @@ while read -r kind file flags; do
         done
 done < "$cobjects"
 if [ -s cplace.txt ]; then
-    python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+    sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk '{print $3}' > real.txt
+    python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
     while read -r name obj rest; do
         grep '^object ' "c/$name.place" >> cobjects.txt
         awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
