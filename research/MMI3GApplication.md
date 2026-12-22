@@ -2871,7 +2871,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   with the list first (as the original calls its constructor first) 85 differ. The original seems to pick the zero's
   register before the slot address. Ruled out: the other declaration orders, `?:` or `switch` for the flags, `count` as
   `int`, forms of the index check.
-- Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d8f1a 087d9abc` start inside the previous
+- Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d9abc` start inside the previous
   function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
 
 ## Address book, profile manager and DTC collectors (0x08880000-0x0889ffff)

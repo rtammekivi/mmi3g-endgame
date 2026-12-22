@@ -1102,6 +1102,7 @@ split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFakeListCopy.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelects_queries.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFake.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsFake.cc
+split src/MMI3GApplication/mme/CPMMEFolderSelectsFake_folders.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelects_trackTemp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerWorker.cc
 split src/MMI3GApplication/mme/CPMMEDefaultSourceIds.cc
