@@ -8344,3 +8344,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   time (and a flag gets spilled for it): the flag is set by one `if` and tested again by the next (`if (a >= b) isLinked = 0;
   if (!isLinked && f()) ...`). The label between them ends the cse path; the second test itself is threaded away
   (MMI3GApplication `nav/zfMotorwayCross.cc`).
+- **Scratch registers rotated by one from some point to the end of a function**: reload hands out spill registers in turn, so one
+  extra or missing reload shifts all later ones. Fix the first real difference only; typically an `exts.w` after a call to a
+  helper that returns `short`, declared as `int` (MMI3GApplication `nav/zfCrossWays.cc`).
+- **`bt X; ...; bf OK; X: bra next`** where ours branches to the shared `bra` of an earlier `continue`: the test is a value
+  compared once (`if ((wasRamp ? kind : 7) > 6) continue;`) (MMI3GApplication `nav/zfCrossWays.cc`).
