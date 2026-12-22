@@ -13,6 +13,7 @@ public:
     virtual ~CGQdbApi();
     void setPath(const CHBString &path) __asm__("FUN_083e8694");
     const CHBString &path() const { return m_path; }
+    const CHBString &dataSource() const { return m_dataSource; }
     int connect(int mode) __asm__("FUN_08f947d0");
     int disconnect() __asm__("FUN_08f94674");
     int backup(int scope) __asm__("FUN_08f9495c");
