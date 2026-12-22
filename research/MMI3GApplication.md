@@ -1470,7 +1470,7 @@ Parked:
 - Matched (`media/CMed29A.cc`, `CMed29C.cc`): `08785644` (`else { error; return; }` before the shared `vf16` tail; `int t; f(.., t = 2)` gives the receiver load before the temp store; a `struct { char pad[0x198]; int pm; }` cast gives `@(r0,r1)` with the base in r1), `0877d520` (`switch` with the `0x80000001` case first; `int *p = store + 124` and `char *b = store + 64` through an empty `+r` asm keep the `add #124`/`add #64`; `char *vp = *(char **)o` before `int z = 0` fixes the vcall setup).
 - Parked: `0878097c` (`fileNotFound`: the firmware puts the found block after the search loop (`bt` forward, loop exit `bra` to the end); `for (..) if (match) { ..; break; }` gives everything else but the found block inline; `goto found` after the loop and an inline `find()` returning the index give the layout but spill `this`; `__builtin_expect` does not move it), `08775c34` (`CPMMEMediaRecorderPresCtrl::onMediaStoreEvent`; 3 instructions left: after the 64-bit id compare the firmware tests a constant, `mov #1,r1; tst r1,r1; bt`). Everything else comes from: the ignored-event trace as the `if (event.id != ...)` arm; the media store pointer read through a handle object at `this + 0x220` with an inline `operator->` (a plain inherited `m_mediaStore` shares `this + 0x1e8` or `this + 0x1fc` in a callee-saved register); `const int &stateRef = store->mediaState; int state = stateRef; const unsigned long long &idRef = store->mediaID; unsigned long long id = idRef;` in that order; `const unsigned &eventRef = store->event; int eventState = store->eventState; unsigned storeEvent = eventRef;` after the test. The id test has to be a flag pseudo with two definitions (`bool isHdd = false; if (state == 2 && id == hddMediaID()) isHdd = true; if (isHdd)` or an inline predicate with two `return`s), which ends the cse block so that `this + 0x220` is loaded again; gcse's jump bypass then proves the flag 1 on the fall-through edge and removes the test (`Bypass edge from 4->5 to 6` in the `.bypass` dump), and the firmware kept it. A hard register flag (`register int f __asm__("r1")`) keeps the test but not the join. Ruled out for the flag: `int`/`bool`/`char`, `&&` value, ternary, nested ifs, all-arms assignment, a copy of the flag, inline predicates by value, by reference, with a result local and with two returns
 - Parked: `08778ab4` (set-active-media request: the firmware keeps the `CHBTrace::info` address in `r10` for the content filter, directed sync and CDDA traces, ours reloads it; macro traces, ternary/if forms, an inline volume check, `-fno-gcse` and `-O2` ruled out).
-- Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not).
+- Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not); 38 flags and 30 branch weights change nothing).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither). Retry: the zero is its own register (`mov #0,r1; cmp/ge r2,r1` with `mov #0,r12` for the counter in the slot), so the entry test does not read the counter; `if (media.size() > 0)` around the loop gives `cmp/pl`. Also ruled out: `do`/`while` with the pre-test, a search loop followed by `if (i < media.size())` or by `if (i >= media.size()) return;`, an early `return` inside the loop, an index local set at the match, a found flag in the loop condition.
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, 24 of 376 halfwords): everything matches with
@@ -2773,6 +2773,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `view == m_viewIndices[0]` branch: the original fills it with the else arm's `mov #0,r6` (a needless last
     argument of the warning), ours with `mov r14,r4` of the first arm. Ruled out: named and by-reference operands,
     `__builtin_expect`, `switch`, argument types, eleven flags.
+    Retry: an `int error = 0;` local as the warning argument, declared before the test, before the trace object or before
+    `trace.info`, leaves the slot as it is; 38 flags and 30 branch weights too.
   - `08577e4c` (`CSPHNavAudiNG3Impl::checkRouteData`): only r8/r9 swapped (`this` and `this + 2492`). Ruled out: loop forms,
     local order, a zero local, 14 flag variants.
   - `085753ac` (`CSPHNavAudiNG3Impl::responsePoiValueList`): only the second validity flag differs, the original branches on
@@ -2791,6 +2793,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `085814b4` (`CPNavDBChecker::finishFinalize`): the search for the previous packet tests `0 >= count` with its own zero and
     ends in `mov #-1` on the index itself; ours goes through the return register. Ruled out: an inline function by value and
     by reference, `goto`, a loop with the index tested after it.
+    Retry: the firmware also keeps `this` in a stack slot and the index in `r12` (not by reference) and computes `this + 76`
+    again in every block; a draft rebuilt against the current headers is 257 lines off, so the loop shape is still unknown.
   - `08560ca8` (`MapPresCtrl::responseShowLandmark(int objectId, float aspectRatio)`, virtual at 364): the original
     saves `r10` without using it and keeps `this` in `r11`. Ruled out: copies of each parameter, a reference.
     Retry: `register int keep __asm__("r10"); __asm__ ("" : "+r" (objectId) : "r" (keep));` as the first statement gives
@@ -3233,6 +3237,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   ours keeps it in r10 from the `select` argument. Ruled out: separate or shared loop counters, `-fno-gcse`.
 - `08704e5c` (`CDSIShellSA::sendSetNotificationsEvent`): the store of the pointer member is `mov.l r9,@(8,r14)` before the type store, ours
   `@(4,r8)` in the `clientId()` delay slot. Ruled out: every store order, a union, an inline setter, a nested struct.
+  Retry: with `int first = notifications[0];` before the trace everything else matches (`name()` is `FUN_086fcfd8`). Each
+  member access computes `&event` anew; in ours classic gcse replaces the copy in the pointer store by the constructor's
+  pseudo (`r8`), in the firmware it stays a pseudo of its own that reload replaces by its `r14 + 4` equivalent, as it does
+  for the type store. Ruled out: `0x9000 + !set`, `!set + 0x9000`, `0x9001 - set`, `if`/`else` for the type in all six
+  orders of the three stores, 38 flags (`-fno-gcse` keeps `@(4,r8)` and adds a second `r14 + 4`).
 
 ## MOST devices, media clients and HMI clients (0x8706000-0x876ffff)
 
@@ -3388,6 +3397,8 @@ Parked:
   - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
     with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
     Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
+    Retry: the operation types last (after `m_1ac`) gives the firmware's tail but moves the 0x1a8 load ahead of the
+    `m_14` store (12 lines); 38 flags and 30 branch weights change neither form.
   - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
     `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
     and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
@@ -3529,6 +3540,9 @@ Parked:
   - `086ed3e8` (`CASWDLMountWorker` run): one scratch register left, the last `trace.info` goes through `r1` in the original
     and `r3` in ours. A `const` member in the packed-file class gives the three objects their own stack slots, an inline
     `setServer()` the string assignment; 30 forms of the tail, the event and the count do not move the register.
+    Retry: the `trace.info` address is one gcse pseudo with 15 uses across 45 calls and no hard register, so each use is a
+    reload, and reload hands out its spill registers round-robin: an earlier reload more or less in the function moves the
+    last one from `r3` to `r1`. 38 flags and 30 branch weights do not.
   - `086f8224` (read files into the writable ranges): the matched sibling `CDiagHandler_readFiles.cc` with two fallback
     directories. The original keeps `position` in `r12` and reloads the third directory's address, ours gives that address
     `r13` and spills `position`; declaration, array and flag variants keep it.
@@ -3770,6 +3784,11 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked:
   - `085ab8f4` (`CWndClient::requestWindowPane`): only the registers of `this` and `m_busy` are swapped (`r9`/`r8`). Ruled out:
     a named or temporary empty list, both branch orders, an early return, zero constants or `m_busy` as arguments, all flags.
+    Retry: `this` and `m_busy` both have five references over 20 insns, so global-alloc's priorities tie and the lower
+    pseudo (`this`) takes `r8`; under `-Os` branch weights do not enter. Named `int` locals for the three zeros make `this`
+    live longer and give the firmware's registers but store the zeros before the reply base's vtable load (15 lines).
+    Ruled out: one or two named zeros, the locals before the list, `switch`, base pointer locals for either call, a
+    `const` copy of `m_busy` or of the window id, swapped member stores, `__builtin_expect` both ways.
   - `085aba00` (`CWndClient::receiveWindowPane`): the address of the second `isEnabled` in the event loop is shared with the
     first (`r8`) and the inner loop compares a separate zero with the count; ours loads the address again and compares the
     counter. Ruled out: counter scopes, `while`, an event reference, `int` for `bool`, the cse, gcse, jump and loop flags.

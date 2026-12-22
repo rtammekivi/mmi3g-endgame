@@ -8833,3 +8833,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   or `const` stack parameter is loaded from unchanging memory, which depends on no ordinary store, so sched2 is free to
   move a plain `int` parameter's store behind it; a `const` parameter's store is unchanging too and keeps its place. A
   pointer in place of the reference also restores the order but spills to the incoming slot (frame 4 bytes smaller).
+- **A stack parameter copied to a slot of its own at entry** (`mov.l @(44,r14),r1; mov.l r1,@(4,r14)`, ours reads the
+  incoming slot at each use): the parameter is top-level `const` (`const int count`). The frame grows by the slot.
