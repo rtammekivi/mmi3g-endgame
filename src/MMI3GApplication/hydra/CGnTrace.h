@@ -3,17 +3,38 @@
 
 #pragma interface
 
-struct CGnTraceContext;
+struct CGnTraceContext {
+    const char *m_file;
+    int m_line;
+    const char *m_name;
+};
+
+struct CGnThreadInfo {
+    int m_processId;
+    int m_threadId;
+    int m_clock;
+    int m_c;
+    int m_10;
+};
+
+struct CGnTraceAssert;
+struct CGnTraceMessage;
 
 class CGnTraceAdministration {
 public:
     CGnTraceAdministration();
     virtual ~CGnTraceAdministration();
-    virtual void trace() = 0;
-    virtual void traceAssert() = 0;
-    virtual void traceText() = 0;
+    virtual void trace(double time, const CGnTraceMessage &message, const CGnThreadInfo *thread, const char *format,
+                       __builtin_va_list arguments) = 0;
+    virtual void traceAssert(double time, const CGnTraceAssert &assertion, const CGnThreadInfo *thread,
+                             const char *format, __builtin_va_list arguments) = 0;
+    virtual void traceContext(double time, const CGnTraceContext &context, const CGnThreadInfo *thread,
+                              unsigned depth) = 0;
     virtual bool isEnabled(int level) = 0;
 };
+
+void openTrace() __asm__("FUN_080b57bc");
+void closeTrace() __asm__("FUN_080b580c");
 
 extern CGnTraceAdministration *gnTrace __asm__("d_09a318d4");
 
@@ -29,7 +50,7 @@ public:
     CGnTraceScope(const CGnTraceContext *context) : m_context(context), m_check(~(unsigned)this) {}
     ~CGnTraceScope() { m_check = 0; }
 
-    const CGnTraceContext *m_context;
+    const CGnTraceContext *const m_context;
     unsigned m_check;
 };
 
@@ -73,6 +94,12 @@ struct CGnTraceAssert {
     do { \
         if (isTraceEnabled(level)) \
             CGnTraceAssert(context, level, line, condition).print arguments; \
+    } while (0)
+
+#define GN_LIGHT_ASSERT(expression, context, level, line, condition, arguments) \
+    do { \
+        if (!(expression) && isTraceEnabled(level)) \
+            (CGnTraceScope(context), CGnTraceAssert(context, level, line, condition).print arguments); \
     } while (0)
 
 #endif

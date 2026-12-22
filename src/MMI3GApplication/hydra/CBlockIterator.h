@@ -22,6 +22,13 @@ public:
         return value;
     }
 
+    char readChar()
+    {
+        char value = *m_data++;
+        m_size--;
+        return value;
+    }
+
     void skip(int size)
     {
         m_size -= size;

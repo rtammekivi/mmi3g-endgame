@@ -3540,3 +3540,11 @@ calls of any other. Parked:
   `080b27b8` (`pending`: the busy count in the trace is loaded with `@(r0,r8)`, ours reuses the base register of the test
   above it), `080b28ec` (`read` without check: the `length` argument stays on the stack and the `TimerTimeout_r` address in
   r9, ours the other way round). Ruled out: early returns, `do`/`while (0)`, local copies, getters, `volatile`.
+- Parked in `CGMostFileResourceLocator`: `080b4124` (`found`): the address of the sized `CHBString` constructor and
+  `&length` swap r8 and r12, and the second `readString` recomputes `&length`. Ruled out: wrapper inlines, pointer
+  parameters, `int` length, declaration order.
+- Parked in `CGnLogTraceAdministration`: `080b5c44` (`write`: remaining length and log buffer swap r9 and r10), `080b5d7c`
+  (`traceAssert`) and `080b5f08` (`trace`: the two halves of the `length >= 0 & length <= available` test swap r1 and r2).
+  Ruled out: operand order, `bool`/`int` helpers, locals, macros, minimum helpers, loop forms.
+- The Hydra server and heap sources need `-fno-rerun-cse-after-loop`: without it constants and addresses are kept in
+  callee-saved registers where the original loads them again.
