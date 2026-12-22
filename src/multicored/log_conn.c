@@ -20,7 +20,6 @@ int log_check_conns(logfile_t *log, char *started) __asm__("FUN_08043320");
 int log_check_open(logfile_t *log) __asm__("FUN_08043460");
 void *log_loop(void *arg) __asm__("FUN_08043640");
 void clock_time_after(struct timespec *ts, unsigned int nsec) __asm__("FUN_080439a0");
-int log_open(logfile_t *log, int block_size, int size) __asm__("FUN_08049e60");
 
 int log_thread_start(void)
 {
