@@ -17,6 +17,7 @@ public:
     int count() const { return m_count; }
     int indexOf(CHBParameter *const &parameter) const __asm__("FUN_080a172c");
     void remove(int first, int last) __asm__("FUN_080a7688");
+    int append(CHBParameter *const &parameter) __asm__("FUN_080996e0");
 
     int m_count;
     int m_pad4[3];
@@ -65,6 +66,7 @@ public:
     CHBParameter *parameter(int index) { return at(index).m_parameter; }
     int indexOf(CHBParameter *const &parameter) const __asm__("FUN_080a5078");
     void clear() __asm__("FUN_080a546c");
+    int insert(CHBParameter *const &parameter, const unsigned short &tag) __asm__("FUN_08099ab8");
 
     int m_count;
     int m_pad4[6];
