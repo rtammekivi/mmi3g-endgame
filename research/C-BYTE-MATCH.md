@@ -7671,3 +7671,50 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`long long id = m_id; f(..., id, ...)`) builds the same frame but changes which scratch registers address the
   other far frame slots (`mov #64,r3` for the firmware's `r7`/`r1`) all through the function (zone folder
   `vcPlaylistInfo`).
+- **A stack parameter copied to its own frame slot in the prologue** (GCC 3.4, SH: `mov.l @(home,r14),r2; mov.l
+  r2,@(slot,...)`) is a reference parameter; a pointer parameter is read from its home slot each time.
+  A top-level `const` on a value parameter (`const int device`) has the same effect as a reference, and also changes
+  the order in which stack arguments are forwarded.
+- **Binding a `T *const &` parameter to a local or a parameter forces that variable into memory.** When the original
+  keeps it in a register and stores a copy right before the call, an inline wrapper takes the pointer by value.
+- **Order of stack arguments**: plain member reads are evaluated while the arguments are stored, inline getters
+  first, into temporaries. A trace call that pops its stack arguments at once sits in `do { ... } while (0)`.
+- **Getters keep neighbouring field comparisons apart**: `a->x == b->x && a->y == b->y` on two shorts is merged into
+  one word compare, `a->x() == b->x() && ...` is not.
+- **`int x = f() ^ 1; if (x)`** gives `xor` and `tst`; `if (f() ^ 1)` is folded to `cmp/eq #1`.
+- **Conditions with class temporaries**: `int x = a || b; if (x)` frees their slots before the branch,
+  `int x; if (c && (x = f(temporary)))` keeps them live in it, and a plain `if (a || b)` makes a byte flag
+  (`extu.b`) where the original has an int.
+- **`flag = a && b; if (flag) {...}`** leaves the later `if (!flag)` test in place; `if (a && b) { flag = 1; ...`
+  makes the value known, and jumps go past that test.
+- **A `const char *const names[]` walked with `mov.l @r11+`** came from a plain `names[i]` loop; a pointer variable in
+  the source swaps the registers of the counter and its neighbours.
+- **`delete p` with a virtual destructor** instead of a `release()` call stops `this + N` from being shared across the
+  blocks after it.
+- **`&m_list` hoisted before a loop but worked out again after it** came from an inline `m_list.size()` in the loop
+  condition: the getter is one more use of the address, so the loop pass moves it. A reference variable set before the
+  loop is reused after it.
+- **A local object that never shares a stack slot with other locals, not even with one of its own type in a disjoint
+  block**, belongs to a class with a `const` data member: GCC gives a freed slot only to a type that agrees on having
+  read-only fields. Strings still reuse the freed space. `const int m_0;` in the class is enough.
+- **`int x; if ((x = f(T(...)) ^ 1))`** keeps the slot of the temporary taken for the whole branch.
+- **Loop bound and compared value swapped in their registers**: `i = count;` (leaving the loop) written in both arms of
+  the `if`/`else` instead of once after it. It adds one use of the bound, and GCC merges the two stores.
+- **A result or counter swapped with a saved parameter (`r8`/`r9`) in a function with a trace object**: declare the
+  initialised local after the `CHBTrace trace(...)` line, not before it. The scheduler still moves the `mov #0` to the top, so the
+  asm does not show the order. The same goes for `size++` on a parameter. Solved a counter, two flags and a resize.
+- **Vtable loaded before the call that computes an argument** (`mov.l @r9,r8; jsr f; mov.l @(12,r8),r0`) is the normal
+  order. An inline helper inside the argument (even one that only casts) makes GCC evaluate the argument first and load the
+  vtable after it: call the function directly.
+- **`movt r1; tst r1,r1` on the first operand of an `&&`** came from a local: `int isUp = state() == 3; return isUp && ...`.
+  Testing the comparison in the `&&` itself folds it into the branch.
+- **A load that sits in the delay slot of the next call, where ours comes before the argument move** (`mov r9,r4; jsr f;
+  mov.l @(20,r9),r8`): `f` is a small getter compiled earlier in the same unit, and GCC marked it pure on its own. Declare it
+  `__attribute__((pure))` when it lives in another source here. Solved three functions no reshaping had moved.
+- **`return a || !b` as two branches instead of `movt`/`negc`/`or`**: the second test was an inline call
+  (`return a || isZero(b)`). GCC merges the operands of `||` only when both are plain variables.
+- **`if (it == s.end()) return -1; else { int count = 0; ... return count; }`**: the `else` keeps the iterator's slot
+  taken in the loop, and the counter declared inside the `else` keeps the block order. Either one alone does not match.
+- **A static initialiser that tests the same flag before every object** (`tst r8,r8; bt.s` with the slot filled from the next
+  call): write the whole condition for each object, `if (int isActive = priority == 0xffff && initialize == 1)`. One shared
+  flag gives the same tests with the slots filled from the branch target.
