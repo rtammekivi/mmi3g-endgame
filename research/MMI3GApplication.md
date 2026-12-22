@@ -3751,8 +3751,6 @@ calls of any other. Parked:
   round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
   variable for both source lengths, one for the issuer and serial lengths. A function-wide zero variable leaves the plain
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
-- `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
-- `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
 
 - `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): scheduling only (4 instructions); with an `instanceId`
   local the `or` is right, but the firmware loads and extends the function block id two instructions earlier. Ruled out:

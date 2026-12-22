@@ -256,6 +256,7 @@ split src/MMI3GApplication/browser/CHBFontManager.cc
 split src/MMI3GApplication/browser/CBrowserGfErrors.cc
 split src/MMI3GApplication/browser/CHBEZPlusNet.cc
 split src/MMI3GApplication/browser/browserFree.cc
+split src/MMI3GApplication/browser/CHBEZWorkerThread_memory.cc
 split src/MMI3GApplication/browser/CBrowserResolveJob.cc
 split src/MMI3GApplication/browser/CHBEZPlusNetConnectJob.cc
 split src/MMI3GApplication/browser/CHBEZPlusNetReadJob.cc
@@ -271,6 +272,7 @@ split src/MMI3GApplication/dvd/CGDriveIf.cc
 split src/MMI3GApplication/dvd/CGDriveImpl.cc
 split src/MMI3GApplication/browser/CHBBrowserVScrollbarAudi.cc
 split src/MMI3GApplication/browser/CBrowserScrollbar_create.cc
+split src/MMI3GApplication/browser/CHBBrowserScrollbarFactoryAudi_dtor.cc
 split src/MMI3GApplication/browser/CHBSharedFileManager.cc
 split src/MMI3GApplication/browser/CHBSmartSharedMem.cc
 split src/MMI3GApplication/browser/CHBEZPlusFile.cc
@@ -3121,6 +3123,7 @@ split src/MMI3GApplication/swdl/CSWDLDisplayClient.cc
 split src/MMI3GApplication/swdl/swdlPersistence.cc
 split src/MMI3GApplication/dsi/CDSIController.cc
 split src/MMI3GApplication/dsi/CDSIController_dtor.cc
+split src/MMI3GApplication/dsi/CMMI3GDSIController_dtor.cc
 split src/MMI3GApplication/dsi/CDSIMsgChannel_start.cc
 split src/MMI3GApplication/dsi/CDSIProxy.cc
 split src/MMI3GApplication/dsi/CDSIQueue_append.cc
@@ -5480,6 +5483,7 @@ split src/MMI3GApplication/hb/CatalogAttributesDtor.cc
 split src/MMI3GApplication/hb/CatalogAttributesCopy.cc
 split src/MMI3GApplication/hb/CStatusValuesCopy.cc
 split src/MMI3GApplication/hb/CHBMemoryStaticInit.cc
+split src/MMI3GApplication/hb/frameworkObjectStaticInits.cc
 split src/MMI3GApplication/hb/CHBStringStaticInit.cc
 split src/MMI3GApplication/hb/CHBTraceHelperStaticInit.cc
 split src/MMI3GApplication/hb/CHBTraceScopeManagerStaticInit.cc
@@ -5753,6 +5757,8 @@ split src/MMI3GApplication/hb/CHBJobIdStaticInit.cc
 split src/MMI3GApplication/hb/attributeErrorNotify.cc
 split src/MMI3GApplication/hb/singletonCallbacks.cc
 split src/MMI3GApplication/hb/CHBInstanceKeyDtors.cc
+split src/MMI3GApplication/most/CHBMOSTServiceBroker_dtor.cc
+split src/MMI3GApplication/hb/CHBNullObjectDtors.cc
 split src/MMI3GApplication/hb/CIconBitmapStaticInit.cc
 split src/MMI3GApplication/hb/CSettingValue_convert.cc
 split src/MMI3GApplication/hb/CBareFD_commit.cc
@@ -6490,6 +6496,7 @@ split src/MMI3GApplication/hb/CHBChildWaiter.cc
 split src/MMI3GApplication/hb/CHBErrorHandlerLoop.cc
 split src/MMI3GApplication/hb/CHBThreadDescription.cc
 split src/MMI3GApplication/hb/CHBTimerServerStatus.cc
+split src/MMI3GApplication/hb/compareThreadEntries.cc
 split src/MMI3GApplication/most/CHBLogDevInstances.cc
 split src/MMI3GApplication/most/CHBMMIStorageObjects.cc
 split src/MMI3GApplication/most/CHBServiceInstanceOrder.cc

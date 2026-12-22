@@ -909,6 +909,8 @@ public:
     int currentPanel() const { return m_front->m_panel; }
     int isInitialized() const { return m_initialized; }
     void selectPanel(int panel) __asm__("FUN_083ae0a4");
+    void *allocate(int size) __asm__("FUN_083ad578");
+    void release(void *address) __asm__("FUN_083ad594");
 
 private:
     void processInit(const CBrowserInitMsg *msg) __asm__("FUN_083b155c");
