@@ -2505,16 +2505,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   18/19) with awvSystemName(+0xd4)/awvWarningName(+0xd8)). Firmware shares `mov #-1,r8` for two `negc` (`!= 0`) and loads
   0xd4/0xd8 with `mov.w X,r0; mov.l @(r0,r1)`. With `!= 0` ours keeps self in r12 (fw r11) and CSEs the 0xbc base of both
   loads into r9; if/else gets the registers close but branches instead of `negc`. Inline accessors did not help.
-- Parked: `08845368` sendKindTo(self, kind, const int &a, &b, &c, &d) (trace d_09cfd99c; if ready@56 and active@60
-  == 1: target = 091f3608(handle@52), bits = propByte(+0x264), each of a..d mapped by an 8-case identity switch with
-  default 0; `switch (kind)` case 0: unless skip@120, clear bit 0 if a||c and bit 1 if b||d, call 08841edc/f1c/f5c
-  with propByte +0x208/+0x220/+0x238, 08841dcc/08841e54 with +0x1a8/+0x1d8 if bit 0 else 0, 08841e10/08841e98 with
-  +0x1c0/+0x1f0 if bit 1 else 0, 08841f9c(bits), 08c5ae20(target, 0), then skip = 0; case 3: set the bits instead,
-  08841f9c(bits), the three +0x208.. setters, then dcc/e10/e54/e98 with the four levels, 08c5ae20. Callees declared
-  returning `int`). All but one diff matches: the levels of a and b are spilled to `@(12,r14)` and `@(8,r14)` in the
-  firmware, ours swaps the two slots. Declaration order (separate, combined, at function top), written-out
-  switches, a struct pair and an inline helper with an `int &` out parameter were ruled out (the last two change the
-  whole frame).
 - Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
   `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
   econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))

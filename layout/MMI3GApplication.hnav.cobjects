@@ -5278,6 +5278,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkReifenTemperatur.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkStatus.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_sitzHeizung.cc
+split src/MMI3GApplication/car/CCarClimateCDEFHandler_sendKindTo.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_klimaStandConfig.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_acMaster.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_airDistribution.cc
