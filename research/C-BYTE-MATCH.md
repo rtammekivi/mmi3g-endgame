@@ -7431,3 +7431,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - A final call that is not a sibcall although its `bool` result is unused: `bool ok = f(); if (!ok) return;`.
 - The same `client`-like local in one register across all cases of a switch: one declaration outside the switch.
 - Declaring `sscanf` under its own name loses the asm label (builtin); give the declaration another name.
+- **A constant store that jumps ahead of later parameter loads**: `mov.l @(16,r14),r2; mov.l r11,@(4,r9); mov.l
+  r2,@(52,r1)` where ours places the zero store after the next stack loads: the second scheduling pass keeps a store
+  behind every load that may alias it, and a load of a `const` by-value parameter (stack argument or spill slot) is
+  exempt. Declare the parameters loaded after it `const` in the definition (`T *const config, const unsigned size`);
+  moving the store in the source instead changes the base register's lifetime and swaps the registers (MMI3GApplication
+  `CGMmeRipJobDeleteMultiple` constructor).
+- **A zero constant replaced by an earlier call's result register** where the original loads `mov #0` again: one
+  `error` variable is reused for every call in the chain (`error = begin(); ... error = send(); ... if ((error =
+  commit()))`), so its known-zero value ends at the next assignment. A later zero still comes from that register
+  (`CQdbJobSetLocale::setCollation`).
