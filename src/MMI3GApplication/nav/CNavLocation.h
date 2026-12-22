@@ -112,6 +112,7 @@ public:
     bool getText(int criterion, CHBString &text) const __asm__("FUN_08343a40");
     void setText(int criterion, const CHBString &text) __asm__("FUN_08343cbc");
     void removeAt(int index) __asm__("FUN_083445a8");
+    void removeLast(int criterion) __asm__("FUN_0834462c");
     void remove(int criterion) __asm__("FUN_08344734");
 
 private:

@@ -12,6 +12,7 @@ class CSGNavAppEventListener;
 class CSGNavLiPoiEventListener;
 class CSGNavAppRequest;
 class CNavAppStringList;
+class CNavStringList;
 class CNavAppValueList;
 struct CNavAppCoordinate;
 struct CNavAppSegment;
@@ -37,6 +38,11 @@ public:
 
 class CNavValueListPage {
 public:
+    CNavValueListPage();
+    CNavValueListPage(const CNavValueListPage &other);
+    ~CNavValueListPage();
+    CNavValueListPage &operator=(const CNavValueListPage &other) __asm__("FUN_08101974");
+    CNavValueListEntry &at(int index) __asm__("FUN_081400d0");
     const CNavValueListEntry &operator[](int index) const __asm__("FUN_08132350");
     int count() const { return m_count; }
 
@@ -481,6 +487,10 @@ public:
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
     const CNavTrailMemoryUtilization &getWP_TrailMemoryUtilization(int &state) const { state = m_wpTrailMemoryUtilizationState; return m_wpTrailMemoryUtilization; }
     const int &getWP_TrailOperatingMode(int &state) const { state = m_wpTrailOperatingModeState; return m_wpTrailOperatingMode; }
+    const CHBString &getLI_SpeakableContent(int &state) const { state = m_liSpeakableContentState; return m_speakableContent; }
+    const CNavStringList &getLI_LocationTexts(int &state) const { state = *(const int *)(m_pad5156 + 4); return *(const CNavStringList *)(m_pad5868 + 792); }
+    const CNavStringList &getLI_NameTexts(int &state) const { state = *(const int *)(m_pad5156 + 8); return *(const CNavStringList *)m_pad6680; }
+    const int &getResultCode() const { return m_resultCode; }
     const CHBString &getSpeakableContent(int &state) const { state = m_resultCodeState; return m_speakableContent; }
     const int &getAFA_RequestAudio(int &state) const { state = m_afaRequestAudioState; return m_afaRequestAudio; }
     const int &getAFA_Speaking(int &state) const { state = m_afaSpeakingState; return m_afaSpeaking; }
@@ -641,7 +651,7 @@ private:
     int m_liIsNavigableState;
     int m_liIsExtendableByStreetState;
     CNavAttributeState m_liIsExtendableByTownState;
-    int m_5120;
+    int m_liSpeakableContentState;
     int m_liCountState;
     int m_soCurrentLDState;
     int m_soNextLDState;
