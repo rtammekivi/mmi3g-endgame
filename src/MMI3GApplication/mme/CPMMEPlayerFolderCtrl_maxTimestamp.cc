@@ -20,7 +20,7 @@ int CPMMEPlayerFolderCtrl::updateMaxTimestamp(const unsigned long long &timestam
         CHBString sql(sqlUpdateTimestamp);
         CHBVariantListBuilder builder(2, 1);
         builder.append(CHBVariant64((long long)timestamp));
-        builder.append(CHBVariant64((unsigned)(m_46c == 1 ? 2 : 1)));
+        builder.append(CHBVariant64((unsigned)(m_tempTables.m_kind == 1 ? 2 : 1)));
         CHBVariant64 arguments(builder.list());
         if (m_dmsFacade) {
             m_timestampUpdate = m_dmsFacade->execute(this, sql, 0, &arguments, 1);

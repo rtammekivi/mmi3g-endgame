@@ -204,6 +204,14 @@ public:
     int m_108[2];
 };
 
+class CFolderTempTables {
+public:
+    const CHBString &trackTempTable() const __asm__("FUN_087b77a8");
+    const CHBString &folderTempTable() const __asm__("FUN_087b77c8");
+
+    int m_kind;
+};
+
 class CFolderContentFilters {
 public:
     int find(const unsigned long long &filter) const __asm__("FUN_087b96b4");
@@ -328,6 +336,8 @@ public:
     void requestFidByPath(const CHBString &folder, const CHBString &file) __asm__("FUN_087bfaf4");
     int updateMaxTimestamp(const unsigned long long &timestamp) __asm__("FUN_087bdcb0");
     void requestFirstTracks() __asm__("FUN_087bfc48");
+    void requestTrackPosition(const long long &trackID) __asm__("FUN_087bed10");
+    void requestFolderPosition(const long long &folderID) __asm__("FUN_087bee7c");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -367,10 +377,12 @@ private:
     int m_timestampUpdate;
     int m_464;
     CFolderMediaSync *m_mediaSync;
-    int m_46c;
+    CFolderTempTables m_tempTables;
     CMediaResultSet *m_nextFolderQuery;
     CMediaResultSet *m_folderQuery;
-    int m_478[7];
+    int m_478[5];
+    CMediaResultSet *m_trackPositionQuery;
+    CMediaResultSet *m_folderPositionQuery;
     CMediaResultSet *m_firstQuery;
     CMediaResultSet *m_secondQuery;
     int m_49c[2];
