@@ -15,6 +15,15 @@ unsigned long long CTime::value() const
     return seconds * 1000000ULL + microsecond;
 }
 
+void CDateTime::setTime(const CTime &time)
+{
+    unsigned long long day = m_value / microsecondsPerDay * microsecondsPerDay;
+    unsigned long long value = day;
+    for (int pass = 0; pass < 1; pass++)
+        value += time.value();
+    m_value = value;
+}
+
 void splitTime(unsigned long long value, CTime &time)
 {
     unsigned long long rest = value - value / 1000000 * 1000000;
@@ -60,12 +69,28 @@ unsigned CDate::days() const
     return monthStarts(year)[month - 1] + days + day - 1;
 }
 
+void CDateTime::set(const CDate &date, const CTime &time)
+{
+    for (int pass = 0; pass < 1; pass++)
+        m_value = (unsigned long long)date.days() * microsecondsPerDay + time.value();
+}
+
 void CDateTime::set(unsigned short year, unsigned char month, unsigned char day, unsigned char hour,
                     unsigned char minute, unsigned char second, unsigned microsecond)
 {
     CDate date(year, month, day);
     CTime time(hour, minute, second, microsecond);
     set(date, time);
+}
+
+void CDateTime::setDate(const CDate &date)
+{
+    const unsigned long long day = microsecondsPerDay;
+    unsigned long long time = m_value - m_value / day * day;
+    for (int pass = 0; pass < 1; pass++) {
+        unsigned long long days = date.days();
+        m_value = days * day + time;
+    }
 }
 
 void splitDays(unsigned days, CDate &date)

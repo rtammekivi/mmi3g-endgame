@@ -3528,9 +3528,6 @@ Parked:
   `left = 0` against the pointer store differ. Ruled out: order of locals, a ternary, a reference to the count.
 - `083275b0` (`CHBList<CHBVariantRow>` capacity constructor): the last element constructor is a tail call in ours and a plain
   call in the original. Ruled out: an inline element constructor over an out-of-line base.
-- `0832a8fc`, `0832ac84`, `0832ad54` (`CDateTime::setTime`, `set(date, time)`, `setDate`): 64-bit product and sum, the same
-  operations in other registers; in `0832ad54` the day length stays in registers over `date.days()` (a local copy gives
-  that). Ruled out: operand orders, inline helpers, compound assignments, signed operands.
 - The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
 - `08313944` (`requestExecuteMulti`): registers only. Ours keeps the first result code in `r13` and uses it as zero, the firmware
