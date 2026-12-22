@@ -5,6 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CHBString.h"
+#include "CSGTelephonyDeviceSMSClientBase.h"
 
 class CStorageList {
 public:
@@ -147,8 +148,10 @@ enum {
     SMS_MEMSTATE_OVERFLOW
 };
 
-class CDeviceSmsClient {
+class CDeviceSmsClient : public CSGTelephonyDeviceSMSClientBase {
 public:
+    CDeviceSmsClient(CSmsDeviceController *controller, const char *name);
+    virtual ~CDeviceSmsClient();
     void updateMemoryState(const int &state, const int &valid) __asm__("FUN_0896ee24");
     void connected() __asm__("FUN_0896efb0");
     void disconnected() __asm__("FUN_0896f054");
@@ -163,7 +166,6 @@ public:
     int requestSwitchStorages(const CStorageList &storages) __asm__("FUN_0896ede4");
 
 private:
-    int m_0[7];
     CSmsDeviceController *m_controller;
     CStorageList m_storages;
     CHBString m_name;
