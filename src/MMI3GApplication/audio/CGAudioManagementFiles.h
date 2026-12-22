@@ -52,6 +52,7 @@ struct CMediaFileGroup {
 
 class CMediaFileMap {
 public:
+    void removeAll() __asm__("FUN_085da480");
     int insert(const int &folderID, const CMediaFileList &files) __asm__("FUN_085d9a44");
     int count() const { return m_count; }
     CMediaFileGroup &operator[](int index) __asm__("FUN_085d6120");
@@ -95,6 +96,7 @@ struct CMediaFolderGroup {
 
 class CMediaFolderMap {
 public:
+    void removeAll() __asm__("FUN_085dace0");
     int insert(const int &folderID, const CMediaFolderList &folders) __asm__("FUN_085da7ac");
     int indexOf(const int &folderID) const __asm__("FUN_085d9338");
     int count() const { return m_count; }
@@ -156,6 +158,13 @@ public:
 enum { ROOT_FOLDER = 0x10000, END_OF_LIST = 0xffff, REPLY_OK = 0, REPLY_NOT_FOUND = 2 };
 
 enum { DISCONNECTED = 0x7fff };
+
+struct CMediaPlayerEvent {
+    int m_0[5];
+    int m_reason;
+    unsigned short m_24;
+    unsigned short m_functionId;
+};
 
 class CAudioChangerInfo {
 public:
@@ -231,7 +240,32 @@ private:
     CMostRecordData m_data;
 };
 
+class CMostState {
+public:
+    int value() __asm__("FUN_0809d03c");
+
+private:
+    int m_0[6];
+};
+
+class CMediaDeckInfo {
+public:
+    int state() { return m_state.value(); }
+
+private:
+    char m_0[424];
+    CMostState m_state;
+};
+
+class CMediaSourceInfo {
+public:
+    int setSourceNumber(int number) __asm__("FUN_085d1e5c");
+    int requestName(int isNotified) __asm__("FUN_08c5ae20");
+};
+
 struct CMediaPlayerInfo {
+    CMediaSourceInfo *sourceInfo() __asm__("FUN_0874fdd8");
+    CMediaDeckInfo *deckInfo() __asm__("FUN_0874fdea");
     CMediaFileInfo *fileInfo() __asm__("FUN_0874ff02");
     CMediaTagInfo *tagInfo() __asm__("FUN_0874ff16");
     CMediaFolderInfo *folderInfo() __asm__("FUN_0874feee");
@@ -358,7 +392,7 @@ public:
     virtual void slot8();
     virtual void slot9();
     virtual void requestDeviceState();
-    virtual void slot11();
+    virtual void disconnected();
     virtual void slot12();
     virtual void updateMedium();
     virtual void slot14();
@@ -376,12 +410,18 @@ public:
     virtual void slot26();
     virtual void slot27();
     virtual void requestLoaderInfo();
-    virtual void slot29();
+    virtual void playbackStateChanged();
     virtual void slot30();
     virtual void slot31();
     virtual void mediaCountChanged();
     virtual void allFilesReceived();
     virtual void mediumPathChanged(const CMediaPathChange &change);
+    void updateDeckState() __asm__("FUN_085dad1c");
+    void stopDeck() __asm__("FUN_085d4bc0");
+    void requestAll() __asm__("FUN_085d3f40");
+    void handleUpdate(const CMediaPlayerEvent &event) __asm__("FUN_085db51c");
+    void handleError(const CMediaPlayerEvent &event) __asm__("FUN_085db234");
+    void processEvent(const CMediaPlayerEvent &event) __asm__("FUN_085db7f0");
     void updateMediaList() __asm__("FUN_085d67e0");
     void sendLoaderInfo() __asm__("FUN_085d6c80");
     void dumpStatus() __asm__("FUN_085d7638");
@@ -401,11 +441,11 @@ private:
     int m_48[2];
     CAudioMediumList m_media;
     unsigned char m_activeMedium;
-    int m_92;
+    int m_playbackState;
     int m_loaderState;
     int m_100[3];
     int m_mediaState;
-    int m_116;
+    int m_oldMediaState;
     unsigned m_playedId;
     unsigned m_timePosition;
     int m_128;
@@ -422,6 +462,11 @@ private:
     int m_status;
     int m_error;
     int m_isInitDelivered;
+    int m_isDisconnected;
+    int m_308;
+    int m_312;
+    int m_wasDisconnected;
+    int m_isConnected;
 };
 
 #endif

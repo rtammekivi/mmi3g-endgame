@@ -137,6 +137,6 @@ void CGAudioManagementDevCtrl::sendLoaderInfo()
         trace.debug(sLoaderInfo, mechanicalStatusName(mechanicalStatus), slots.activeSlot(), driveDoorStatusName(doorStatus));
     }
     m_loaderListener->loaderInfo(mechanicalStatus, discStatus, doorStatus, slots);
-    if (m_116 == 5 && m_mediaState == 3)
+    if (m_oldMediaState == 5 && m_mediaState == 3)
         updateMedium();
 }
