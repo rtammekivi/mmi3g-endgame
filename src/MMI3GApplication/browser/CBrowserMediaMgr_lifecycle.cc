@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CMediaDetectorC2EPKc=0x08fb6ff0 _ZN14CMediaDetectorD2Ev=0x08fb705c _ZN18CBrowserMediumListC1Ei=0x08821344 _ZN18CBrowserMediumListD1Ev=0x088213b4 _ZdlPv=0x0807e414 _ZTV16CBrowserMediaMgr=0x09657ad0 _ZN16CBrowserMediaMgrC1EP21CBrowserMediaListener=0x08822f6c _ZN16CBrowserMediaMgrD0Ev=0x0882141c */
-#pragma interface
 #include "CBrowserMediaMgr.h"
 
 extern const char sourceFile[] __asm__("s_09657dd8");

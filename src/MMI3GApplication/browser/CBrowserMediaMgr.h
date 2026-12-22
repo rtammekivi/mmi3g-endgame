@@ -1,5 +1,6 @@
 #ifndef CBROWSERMEDIAMGR_H
 #define CBROWSERMEDIAMGR_H
+#pragma interface
 
 #include "CHBTrace.h"
 #include "CHBString.h"
