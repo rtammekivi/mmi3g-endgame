@@ -15,7 +15,14 @@ struct CtemicphonebookProperties {
     int usedSize;
 };
 
-struct CtemicphonebookEntry;
+struct CtemicphonebookEntry {
+    int index;
+    const char *name;
+    int tag;
+    int motherTag;
+    const char *number;
+    int category;
+};
 
 class CtemicphonebookapiListener : public CtemicscpapiListener {
 public:
@@ -55,7 +62,7 @@ public:
     virtual void eventAvailability(CtemicphonebookapiListener *listener, GCFStruct *gcf) __asm__("FUN_09232464");
     int getErrorCode(GCFStruct *gcf) __asm__("FUN_0923093c");
     CtemicphonebookProperties *getInformationTable(GCFStruct *gcf, int *count) __asm__("FUN_09230c20");
-    CtemicphonebookEntry *getTelephoneBookEntries(GCFStruct *gcf, int *received, int *count) __asm__("FUN_0923157c");
+    CtemicphonebookEntry *getTelephoneBookEntries(GCFStruct *gcf, int *failed, int *count) __asm__("FUN_0923157c");
     void setEventDestination() __asm__("FUN_092320c8");
 
     CHBString *m_connection;
