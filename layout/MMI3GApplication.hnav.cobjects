@@ -4546,3 +4546,6 @@ split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
 split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
 split src/MMI3GApplication/timemanager/CSGTimeImpl.cc
+split src/MMI3GApplication/timemanager/CSGTimeStub_notify.cc
+split src/MMI3GApplication/timemanager/hbSystemTime.cc
+split src/MMI3GApplication/timemanager/hbSystemTime.c

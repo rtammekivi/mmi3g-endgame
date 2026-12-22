@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CHBString.h"
+#include "CHBStub.h"
 
 typedef unsigned STime;
 
@@ -54,6 +55,29 @@ public:
     unsigned adjustPeriod() __asm__("FUN_089c5dc4");
 };
 
+struct STimeAttributes {
+    STime m_localtime;
+    short m_timezone;
+    CHBString m_timezoneName;
+    int m_timezoneOffset;
+    int m_daylightsaving;
+    STime m_utc;
+    int m_quality;
+    short m_userOffset;
+    STimeFields m_localtimeTM;
+    int m_valid;
+    int m_hourBell;
+    int m_minuteBell;
+};
+
+class CSGTimeMessage : public CHBStubMessage {
+public:
+    STimeAttributes &attributes() { return m_attributes; }
+
+private:
+    STimeAttributes m_attributes;
+};
+
 class CSGTimeStub {
 public:
     CSGTimeStub();
@@ -61,8 +85,8 @@ public:
     virtual void onMessage(void *message);
     virtual int interfaceVersion();
     virtual void setLocaltime(const STime &time);
-    virtual void setTimezoneList(const int &list);
-    virtual void setTimezone(int timezone);
+    virtual void setTimezone(const short &timezone);
+    virtual void setTimezoneName(const CHBString &name);
     virtual void setTimezoneOffset(int offset);
     virtual void setDaylightsaving(int daylightsaving);
     virtual void setUTC(const STime &time);
@@ -85,14 +109,39 @@ public:
     virtual void requestSetTimeSource(const int &source);
 
 protected:
-    int m_4[26];
+    int findClient(unsigned id) __asm__("FUN_0806ee48");
+    CSGTimeMessage *createMessage(const CHBStubClient &client) __asm__("FUN_085543dc");
+    void sendAttribute(int client, CSGTimeMessage *message) __asm__("FUN_0806ed8c");
+    void notify(unsigned id) __asm__("FUN_0855441c");
+    const STime &localtime() const { return m_localtime; }
+    const short &timezone() const { return m_timezone; }
+    const CHBString &timezoneName() const { return m_timezoneName; }
+    const int &timezoneOffset() const { return m_timezoneOffset; }
+    const int &daylightsaving() const { return m_daylightsaving; }
+    const STime &utc() const { return m_utc; }
+    const int &quality() const { return m_quality; }
+    const short &userOffset() const { return m_userOffset; }
+    const STimeFields &localtimeTM() const { return m_localtimeTM; }
+    const int &valid() const { return m_valid; }
+    const int &hourBell() const { return m_hourBell; }
+    const int &minuteBell() const { return m_minuteBell; }
+
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_52[56];
     STime m_localtime;
-    int m_112[5];
+    short m_timezone;
+    CHBString m_timezoneName;
+    int m_timezoneOffset;
+    int m_daylightsaving;
+    STime m_utc;
     int m_quality;
     short m_userOffset;
     STimeFields m_localtimeTM;
     int m_valid;
-    int m_188[14];
+    int m_hourBell;
+    int m_minuteBell;
+    int m_state[12];
 };
 
 class CGeneralTimeSettingsListener {
