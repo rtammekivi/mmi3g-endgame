@@ -223,6 +223,11 @@ live length` from a `-dl -dg` dump.
   permuter run.
 - `Svox_SynthToFile` (`080e2fe0`): 4. For a null text the original tests the saved flag again and falls into `ret = 1`; ours
   tests `cmp/pl` and drops the arm. Tried: helpers returning the type or the error, one or several returns, the type set first.
-- `080fa714` (the remote state machine of `uniaudioreader/`) and the large functions `080587d8`, `0805963c`, `0805a1a0`,
+- `prompterInit` (`0805963c`): 112 with the right length (1191 instructions). It inlines `prompterCheckDecoderConfiguration`
+  (two `switch (err)` with cases 0, 9, default) and `prompterPrepareDecoding` (unsigned `err = 0` declared first, then `section`).
+  Left: the three guards at the top share one `return 0` (separate returns set r0 early; empty arms or `goto` shift the cse path of the
+  `Prompter_SendInfoUsedAudioFiles` call), r10/r11/r12 of `ret`, `name` and `err` in the first helper, and `isDefault = 1` against
+  `name = inst->domain`.
+- `080fa714` (the remote state machine of `uniaudioreader/`) and the large functions `080587d8`, `0805a1a0`,
   `0805ecb8`, `0808fa64`, `08095158`, `08096a64` and `08067f50` (2.2 to 4 KB each) are not tried yet.
 - `081119aa`-`08112fe4`, `08114cbc`, `08114d70` and `081160b0`-`08117a20` are an LPC/LSP speech codec, not Harman's: skip.
