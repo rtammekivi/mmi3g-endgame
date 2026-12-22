@@ -1357,8 +1357,10 @@ split src/MMI3GApplication/audio/CGAudioManagementDevCtrl.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrlPost.cc
 split src/MMI3GApplication/audio/CAudioManagementPresCtrl.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerStub.cc
+split src/MMI3GApplication/tuner/CGAMFMTunerStub_updateStations.cc
 split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationName.cc
 split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationListAM.cc
+split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationListFM.cc
 split src/MMI3GApplication/tuner/CTunerProperties_requestFrequency.cc
 split src/MMI3GApplication/tuner/CTunerProperties_updateLastFrequencies.cc
 split src/MMI3GApplication/tuner/CTunerCallbacks_selectHDProgram.cc
@@ -2930,6 +2932,7 @@ split src/MMI3GApplication/video/CVideoConnection_setVideoWatchdog.cc
 split src/MMI3GApplication/video/CVideoControlInterface_enableWatchdog.cc
 split src/MMI3GApplication/video/CVideoControlInterface_setFeatureAtVP.cc
 split src/MMI3GApplication/video/CVideoControlInterface_findLastActiveViewport.cc
+split src/MMI3GApplication/video/CVideoControlInterface_switchVideoPath.cc
 split src/MMI3GApplication/video/CVideoWatchdog.cc
 split src/MMI3GApplication/video/CVideoRecords.cc
 split src/MMI3GApplication/video/CVideoManagementTestCommands.cc
@@ -6001,6 +6004,7 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkReifenTemperatur.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkStatus.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_sitzHeizung.cc
+split src/MMI3GApplication/car/CCarClimateCDEFHandler_sendKindTo.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_klimaStandConfig.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_acMaster.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_airDistribution.cc
@@ -6693,6 +6697,7 @@ split src/MMI3GApplication/audio/CAudioMixer_applyChannels.cc
 split src/MMI3GApplication/audio/CAudioMixer_changeSource.cc
 split src/MMI3GApplication/audio/CAudioMngPersistenceCtor.cc
 split src/MMI3GApplication/audio/CAudioMngPersistence_store.cc
+split src/MMI3GApplication/audio/CAudioMngPersistence_getAmpFeatureValues.cc
 split src/MMI3GApplication/audio/CAudioPersistencyMapper_read.cc
 split src/MMI3GApplication/audio/SProfileItem_version.cc
 split src/MMI3GApplication/audio/CAudioPersistencyMapper_store.cc
@@ -7952,6 +7957,7 @@ split src/MMI3GApplication/telephony/CGTelGeneralHandler_callWaiting.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_clir.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_states.cc
 split src/MMI3GApplication/telephony/CFSMMainPhoneFSM_ctor.cc
+split src/MMI3GApplication/telephony/CFSMMainPhoneFSM_callBarring.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_ctor.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_ctor.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_levelName.cc

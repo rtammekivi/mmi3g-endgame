@@ -2375,20 +2375,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Matched 227: 164 triggers, 14 `isInState` (`fsm_isinw.in`: state offset over 60 loaded with `mov.w`), 22 `enter`,
   19 `resetInitial`, 8 BSS calls.
 - Parked (generated, differ):
-  - `0841ac50`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
-    registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
+  - `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
 
   - `08973334`: two arms test the same field first; the original's failed test jumps to the next
     arm's start, ours past that arm's identical test (GCC threads the jump). `CPOnOffFSM`'s triggers (`car/CPOnOffFSM_*.cc`)
     and `CGRequestFSM::request` had the same difference and match as plain member calls: retry it in that form.
-  - `0841ac50` (`CFSMMainPhoneFSM` trigger `CallBarring`, three register arguments and the password on the stack;
-    handler slots 488 and 492): written by hand in the form of the matched triggers (`do { ... } while (!done)`
-    around the arms) 156 instructions on both sides, and only `this` (firmware r9) and the hoisted `0841a240` address
-    (r8) are swapped; without the loop 155. Ruled out: the state check as a member, a free function taking the
-    object or an `int`, `bool` or `const`; `done` and `processed` declared at function scope, before or after the
-    trace object; `int` flags; `const` parameters; reference parameters on the handler call; the message as a
-    temporary; explicit `!= 0`; inline members for the state test, the state name and the action flag; a `const`
-    handler pointer.
   - `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
 - Left by the generator (rejected shapes, not tried by hand): triggers
@@ -2400,7 +2391,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     arm's start, ours past that arm's identical test (GCC threads the jump).
   - `08402498 08403df0`: the original copies an incoming stack parameter into the frame (`mov.l @(52,r1),r2;
     mov.l r2,@(8,r1)`), a by-value parameter; ours has no copy and a 4-byte smaller frame.
-  - `0841ac50 088ecec4 088ed3d0`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
+  - `088ecec4 088ed3d0`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
     registers.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
 - Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
@@ -2602,16 +2593,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   18/19) with awvSystemName(+0xd4)/awvWarningName(+0xd8)). Firmware shares `mov #-1,r8` for two `negc` (`!= 0`) and loads
   0xd4/0xd8 with `mov.w X,r0; mov.l @(r0,r1)`. With `!= 0` ours keeps self in r12 (fw r11) and CSEs the 0xbc base of both
   loads into r9; if/else gets the registers close but branches instead of `negc`. Inline accessors did not help.
-- Parked: `08845368` sendKindTo(self, kind, const int &a, &b, &c, &d) (trace d_09cfd99c; if ready@56 and active@60
-  == 1: target = 091f3608(handle@52), bits = propByte(+0x264), each of a..d mapped by an 8-case identity switch with
-  default 0; `switch (kind)` case 0: unless skip@120, clear bit 0 if a||c and bit 1 if b||d, call 08841edc/f1c/f5c
-  with propByte +0x208/+0x220/+0x238, 08841dcc/08841e54 with +0x1a8/+0x1d8 if bit 0 else 0, 08841e10/08841e98 with
-  +0x1c0/+0x1f0 if bit 1 else 0, 08841f9c(bits), 08c5ae20(target, 0), then skip = 0; case 3: set the bits instead,
-  08841f9c(bits), the three +0x208.. setters, then dcc/e10/e54/e98 with the four levels, 08c5ae20. Callees declared
-  returning `int`). All but one diff matches: the levels of a and b are spilled to `@(12,r14)` and `@(8,r14)` in the
-  firmware, ours swaps the two slots. Declaration order (separate, combined, at function top), written-out
-  switches, a struct pair and an inline helper with an `int &` out parameter were ruled out (the last two change the
-  whole frame).
 - Parked: `0884c93c` climate Process Capabilities (trace d_09cfdb98; rec = 091e43b4(@20); a local
   `ACCapabilities caps(sink@16 + 120)` through the copy ctor 091442c8; 0884a1c8(self, &which@36, propByte(+0x1f0));
   econ/airCirculation/rearHandling/solar = 0884c288(self, &which, 26/25/47/27, 0809baa4(+0x1ac), propByte(+0x1f0))
@@ -3797,18 +3778,17 @@ calls of any other. Parked:
 
   `0853d9cc 0853ede8 08552be4 08557178 08557690 085577c4 08558510`.
 - AM/FM tuner devctrl and audio management, 0x835-0x838:
-  - `08360c2c` (`CGInformationActionHandler::updateStationListFM`) and `08364828` (`CGAMFMTunerStub::updateActiveStation`):
+  - `08364828` (`CGAMFMTunerStub::updateActiveStation`):
     the code is equal, but the original keeps the addresses of the column and flag getters in callee-saved registers and
     puts one more station value on the stack. Ruled out: `bool`/`unsigned char` parameters of the station's `set`
-    (`08360110`, a `bool` last parameter fixes only the first loop), getters by value and by reference, locals, an inline
-    `set` wrapper. Written like the matched `updateStationListAM` (`08360aec`, lists of the stub at 240 and 300): 337 instructions against 333. A `bool` last parameter makes the dual tuner loop equal, but then `flag(i, 2)` is normalised (`tst`/`negc`) where the firmware passes r0 as it is; a `bool` mode getter adds `extu.b` to all three flags. Also ruled out: one or two `bool` parameters at every other position, `hd == 1 ? 1 : 0`, `-fno-caller-saves`, `-fno-gcse`, `-fno-regmove`. For `08364828` (272 instructions against 273, 219 lines) also: the waveband compare with its operands swapped, the station and waveband references declared in the other order or not at all, a `bool` valid flag, `const` on the info pointer and the frequency.
+    (`08360110`), getters by value and by reference, locals, an inline `set` wrapper, `-fno-caller-saves`, `-fno-gcse`,
+    `-fno-regmove`, the waveband compare with its operands swapped, the station and waveband references declared in the
+    other order or not at all, a `bool` valid flag, `const` on the info pointer and the frequency.
   - `083644c0` (`CTunerProperties::statusLastSituation`, stores the ten last-situation values into the devctrl and reports the profile state to the master FSM): 141 instructions on both sides; only r10 and r11 (`trafficSwitch`, `regionMode`, the parameters from r7 and r5) are swapped. Without `-fno-optimize-sibling-calls`. Ruled out: the three first stores through inline setters by value or by reference, in locals or reference locals, 20 flags.
-  - `08368ce0` (`CAudioMngPersistence::getAmpFeatureValues(int feature, unsigned short count, CSoundSettingTable *table, short element)`, traces and copies the values of `m_ampFeatures[feature]` at 988 through `08368cbc` into `08377f84`): 101 instructions on both sides; before the second `08368cbc` call the firmware loads the feature pointer first and pops the trace argument in the delay slot, ours pops first and loads in the delay slot. Ruled out: `unsigned short` or reference element parameter, `int` result, value in a local, feature through an inline getter or a reference, `-fno-defer-pop`, 20 flags. Also ruled out: `const` parameters, getter signatures, and an inline wrapper around `08368cbc` in either call or both (the pop stays ahead of the call).
-  - `08368de4` (`CAudioMngPersistence::storeSoundSettings(int feature, stream &)`, writes the version at 1132 and each value of `m_ampFeatures[feature]` through `0810f3ba`): 88 instructions on both sides, the same difference as `08368ce0`: for the second `08368cbc` call of the loop body the firmware loads the feature pointer and has `mov r10,r5` in the delay slot, ours has the load there. Ruled out: `int`, `const` and `unsigned short` element parameters, `const` getters, pointer, value and position in locals, inline wrappers on the value class and on the persistence class, pre-increment.
+  - `08368de4` (`CAudioMngPersistence::storeSoundSettings(int feature, stream &)`, writes the version at 1132 and each value of `m_ampFeatures[feature]` through `0810f3ba`): 88 instructions on both sides, the same difference as `08368ce0` (`08368cbc` is `__attribute__((pure))` when defined earlier in the file): for the second `08368cbc` call of the loop body the firmware loads the feature pointer and has `mov r10,r5` in the delay slot, ours has the load there. Ruled out: `int`, `const` and `unsigned short` element parameters, `const` getters, pointer, value and position in locals, inline wrappers on the value class and on the persistence class, pre-increment.
   - `08351dc4` (`CTunerExclusiveFSM` constructor; bases at 0 (`0808581c`) and 16 (`08351da0`), four primary virtual slots, timer at 116, three stations from 140): with real base classes and the eleven history stores written out 87 instructions against 90. The firmware keeps one 0 in r13 for the stores at 112 (initialiser list) and 164 (body) and has `this + 16` in a stack slot; ours loads 0 twice into r1 and keeps `this + 16` in r13. Ruled out: `bool` member at 112, the 164 store from the member at 112, `-fno-gcse`, `-fno-regmove`, `-fno-force-mem`, `-O2`.
   - `08352328` (`CGExclusiveFSM::abortSelectStation`, trigger of the `083524a8` kind whose arm calls handler slot 21 with `(const int &0, SStationHD())`): 140 instructions on both sides in the form of the matched triggers; only the frame differs. The firmware does not reuse the 256-byte `CHBFormatString` slot of the illegal-call arm: its `SStationHD` temporary is at 260, the `int` at 272 and `processed` at 276 (frame 280); ours puts the station at 4 (frame 268). Without `-fno-strict-aliasing` the slots are right, but the vptr load moves behind the `SStationHD` constructor call and `mov r13,r4` before the busy store. Ruled out: the format string as a temporary or bound to a reference, station or flag in named locals (11 instructions fewer), station by value, a `char` third field.
   - `083604dc` (`CGInformationActionHandler::updateStationInfoHD`: fills the HD stub station info at 112 through `08f6c7f4` from fblock functions 47/48 and the HD program (dual tuner) or from the active HD station, then notifies `0xc0000001`; needs `-fno-optimize-sibling-calls`): 192 instructions against 206. The firmware keeps `this` and the info reference in stack slots, the address of the second byte temporary in r10 before the first getter call and loads `08c57118` again for each text; ours keeps `this` in r11 and computes the temporaries late. Ruled out: casts on the byte arguments, byte and flag parameters as small classes with inline constructors, 14 flags.
-  - `08364dec` (`CGAMFMTunerStub::updateStations`, the `CTunerProperties::updateStations` of the devctrl view: rebuilds the FM list at 240 from fblock function 73, whose count is virtual slot 26 and whose getters are `084ebe44` to `084edb40`, with `int valid = frequency != 0; int added = action == 1; if (valid & added)`): 182 instructions on both sides; one place differs. For the divisor at device + 276 the firmware loads the constant into r1 first and the device pointer into r0, ours the device into r1 and then the constant into r0. Ruled out: divisor or quotient in a local, features in a reference, device through a reference or an inline helper, `int` frequency, member instead of getters, 13 flags.
   - `084268d8` (`CTVHI01DevCtrl::registerAudioSource`: with the audio management proxy at 708 and a connected tuner at 704 (slot 3) registers the source at 700 with the tuner slots 4 and 5 and one channel through `08390948`): 68 instructions against 67. The firmware keeps `this` in r8 next to the base `this + 700` in r10 and reads the source through `@(r0,r8)` into a temporary for the reference parameter; ours has only the base and passes the address of the member. An enum member gives the temporary but still reads it through the base. Ruled out: the three members as a sub-object with inline getters (the constructor `08424dc8` then differs too).
   - `08378630` is the static initialisation of the `CSoundSettingTable` ranges and trace infos (priority 0xffff); `083760c4`
     is the same kind of function. Both skipped.
@@ -3838,13 +3818,6 @@ calls of any other. Parked:
     `status` passed as the flags argument, a `const`, `static const` or plain `int` feature local (passed as an
     rvalue too), a signed status (`shad`), `?:` for the status, a copy of the status for the decode, a `const`
     connection pointer, the request initialised from the locals.
-  - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
-    `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
-    before the trace, unsigned, set in every arm or through a second variable; the select calls in an inline.
-    Also ruled out: `found` before the trace, before `result` or inside the `enable` block (45), `result = 8` ahead
-    of `if (found)` with `result = 0; if (!switchViewport(...)) result = 5;` (58 to 85), if/else for the `?:`, a
-    `long` result, a copy of the result for the return. The firmware's `mov #0,r1` for the `0` argument sits in the
-    `bt.s` delay slot after `add #16,r15`; ours comes before the branch.
 - DTCP device controller, 0x843a:
   - `08439188` (`CGDTCPDevCtrl::startMapping`: looks up the log device of `job->source()`, and when its slot 3 says available traces and sends an `SDTCPSetupFlags` (`0848c340`, destructor `0848c3a6`) through `CDTCPSetupClientBase::requestFlags` `08436de4`): 120 instructions on both sides; only the source key differs, the firmware ors the instance into the shifted fblock (`or r1,r2`) and stores r2, ours `or r2,r1` and stores r1. Ruled out: key in a local or reference local, reversed operands (loads swap), `+`, `^`, `* 256`, casts on either half or the whole, masks, inline helpers by value and by reference, `int`/`short` halves, with and without `-fno-optimize-sibling-calls`.
   - `0843a49c` (`CGDTCPDevCtrl::triggerAuthentication`): only r10 and r11 (`key`, `&m_contentKeys`) are swapped in the
