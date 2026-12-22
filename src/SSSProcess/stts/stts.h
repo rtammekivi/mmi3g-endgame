@@ -319,8 +319,8 @@ int SttsConfig_GetLicenseDir(struct SttsConfig *config, struct DynString *dir) _
 int SttsConfig_Translate(struct SttsConfig *config, const char *key, char *out) __asm__("FUN_080dfe1c");
 int Svox_Abort(struct Svox *svox, int *aborted) __asm__("FUN_080e2d18");
 int ExportChannel_SendMsg2Router(struct Chan *chan, const char *text) __asm__("FUN_080e3b30");
-int SttsJob_Start(struct SttsJob *job, void *output, void *callback, void *arg) __asm__("FUN_080dc018");
 int SttsJob_Send(struct SttsJob *job, void *msg) __asm__("FUN_080dc0ac");
-int SttsJob_SetOutput(struct SttsJob *job, void *output) __asm__("FUN_080dc180");
+int SttsJob_SetOutput(struct SttsJob *handle, void *output) __asm__("FUN_080dc180");
+int SttsJob_Start(struct SttsJob *handle, void *output, void *callback, void *arg) __asm__("FUN_080dc018");
 
 #define STTS_TYPE_SVOX 2

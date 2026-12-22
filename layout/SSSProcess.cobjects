@@ -802,7 +802,9 @@
 080db1d0 src/SSSProcess/TtsUtil_1875.c
 080db21c src/SSSProcess/TtsUtil_Wrap.c
 080db2e4 src/SSSProcess/TtsUtil_FireCallback.c
+080dc018 src/SSSProcess/stts/SttsJob_Start.c
 080dc170 src/SSSProcess/STTS_Return0.c
+080dc180 src/SSSProcess/stts/SttsJob_SetOutput.c
 080dc30c src/SSSProcess/stts/SttsJob_Stop.c
 080dcab8 src/SSSProcess/STTS_Return02.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
