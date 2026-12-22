@@ -14,6 +14,8 @@ struct CScreenPoint {
     CScreenPoint() {}
     CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
 
+    bool operator==(const CScreenPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
+
     int m_x;
     int m_y;
 };
@@ -27,6 +29,18 @@ struct CScreenSize {
         m_height = other.m_height;
         return *this;
     }
+    bool operator==(const CScreenSize &other) const { return m_width == other.m_width && m_height == other.m_height; }
+    void normalize(int &width, int &height)
+    {
+        if (m_width < 0) {
+            m_width = -m_width;
+            width = m_width;
+        }
+        if (m_height < 0) {
+            m_height = -m_height;
+            height = m_height;
+        }
+    }
     int isEmpty() const { return m_width == 0 || m_height == 0; }
 
     int m_width;
@@ -34,13 +48,14 @@ struct CScreenSize {
 };
 
 struct CScreenRect {
-    CScreenRect() {}
+    CScreenRect();
     void set(const CScreenPoint &position, const CScreenSize &size) __asm__("FUN_080bc2a0");
     CScreenRect(const CScreenPoint &position, const CScreenSize &size);
     CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
     bool operator!=(const CScreenRect &other) const __asm__("FUN_080bc200");
-    void normalize() __asm__("FUN_080bc260");
+    CScreenRect &normalize() __asm__("FUN_080bc260");
     const CScreenSize &size() const { return m_size; }
+    int isEmpty() const { return m_size.isEmpty(); }
     void setPosition(const CScreenPoint &position)
     {
         m_position.m_x = position.m_x;
@@ -92,8 +107,8 @@ public:
     ~CGManeuverAppearance();
     CGManeuverAppearance &operator=(const CGManeuverAppearance &other) __asm__("FUN_08341458");
 
-private:
-    int m_0[6];
+    int m_0[5];
+    unsigned short m_maneuver;
 };
 
 int operator==(const CGManeuverAppearance &first, const CGManeuverAppearance &second) __asm__("FUN_08341394");
@@ -461,6 +476,8 @@ private:
 
 class CGMapIconContext {
 public:
+    int setNight(int flags, int mask) __asm__("FUN_08d04e3c");
+
     int m_0;
     CIconFinder m_finder;
     CIconKey m_key;

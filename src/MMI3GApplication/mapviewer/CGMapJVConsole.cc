@@ -32,10 +32,17 @@ extern const CRequestInfo requestInfoMapViewerJVDemo __asm__("d_09a6c320");
 extern const CParameterInfo parameterInfoMapViewerJVDemoFilename __asm__("d_09a6c310");
 extern const CParameterInfo parameterInfoMapViewerJVDemoRoleName __asm__("d_09a6c300");
 
+extern const CRequestInfo requestInfoMapViewerJVPlotIZ __asm__("d_09a6c5f8");
+extern const CParameterInfo parameterInfoMapViewerJVPlotIZFolder __asm__("d_09a6c5e8");
+extern const CParameterInfo parameterInfoMapViewerJVPlotIZState __asm__("d_09a6c5d8");
+extern CHBString plotFolder __asm__("d_09a6c614");
+extern int isPlotEnabled __asm__("d_09a318f8");
+
 int handleMapViewerJVSetAngle() __asm__("FUN_080ba3e4");
 int handleMapViewerJVSetCameraPos() __asm__("FUN_080ba458");
 int handleMapViewerJVSetScale() __asm__("FUN_080ba518");
 int handleMapViewerJVDemo() __asm__("FUN_080ba584");
+int handleMapViewerJVPlotIZ() __asm__("FUN_080c0788");
 
 int handleMapViewerJVSetAngle()
 {
@@ -85,5 +92,14 @@ int handleMapViewerJVDemo()
         getArgString(&requestInfoMapViewerJVDemo, &parameterInfoMapViewerJVDemoFilename, &filename);
         setDemoByFilename(proxy, filename);
     }
+    return 0;
+}
+
+int handleMapViewerJVPlotIZ()
+{
+    int state = 0;
+    getArgString(&requestInfoMapViewerJVPlotIZ, &parameterInfoMapViewerJVPlotIZFolder, &plotFolder);
+    getArgInt(&requestInfoMapViewerJVPlotIZ, &parameterInfoMapViewerJVPlotIZState, &state);
+    isPlotEnabled = state != 0;
     return 0;
 }

@@ -14,6 +14,15 @@ CG3dBounds::CG3dBounds()
     maximum.m_coordinates[1] = maximum.m_coordinates[0] = minimumCoordinate;
 }
 
+void CG3dBounds::clear()
+{
+    CG3dPoint2 center;
+    center.fill(0.0f);
+    m_minimum.fill(maximumCoordinate);
+    CG3dPoint2 &maximum = m_maximum;
+    maximum.m_coordinates[1] = maximum.m_coordinates[0] = minimumCoordinate;
+}
+
 float CG3dPoint2::at(int index) const
 {
     switch (index) {

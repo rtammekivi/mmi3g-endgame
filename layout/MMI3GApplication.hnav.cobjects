@@ -3714,6 +3714,9 @@ split src/MMI3GApplication/nav/CNaviPosition.cc
 split src/MMI3GApplication/hydra/CGFileResource.cc
 split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer.cc
+split src/MMI3GApplication/mapviewer/CGMapJVView.cc
+split src/MMI3GApplication/mapviewer/CGRGSParser.cc
+split src/MMI3GApplication/mapviewer/CScreenRect.cc
 split src/MMI3GApplication/mapviewer/CGMapJVAnimation.cc
 split src/MMI3GApplication/mapviewer/CGMapJVArrowStyle.cc
 split src/MMI3GApplication/mapviewer/CG3dJVDrawList.cc

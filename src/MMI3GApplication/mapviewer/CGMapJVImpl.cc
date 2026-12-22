@@ -1,5 +1,6 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN17CGMapViewerJVStubC2Ev=0x08d23efc _ZN17CGMapViewerJVStubD2Ev=0x08d23ecc _ZN9CHBObjectC2Ev=0x08075388 _ZN9CHBObjectD2Ev=0x080753b4 _ZTV21CGMapJVStatusListener=0x093e0c74 _ZN17CGMapWindowClientC2Ev=0x08d214e0 _ZN17CGMapWindowClientD2Ev=0x08d214f8 _ZN21CGMapJVWindowSettingsC1Ev=0x080bbc88 _ZN21CGMapJVWindowSettingsD1Ev=0x080bbc38 _ZN11CGMapJVViewC1EP19CGMapJVConfiguratorP21CGMapJVStatusListener=0x080c13ec _ZN11CGMapJVViewD1Ev=0x080c1290 _ZTV11CGMapJVImpl=0x093e0468 _ZN11CGMapJVImplC1EP19CGMapJVConfigurator=0x080ba75c _ZN11CGMapJVImplD1Ev=0x080ba83c _ZN11CGMapJVImplD0Ev=0x080ba8e8 _ZThn188_N11CGMapJVImplD1Ev=0x080ba82c _ZThn188_N11CGMapJVImplD0Ev=0x080ba8d8 _ZThn212_N11CGMapJVImplD1Ev=0x080ba81c _ZThn212_N11CGMapJVImplD0Ev=0x080ba8c8 _ZdlPv=0x0807e414 */
+#define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CGMapJVImpl.h"
 #include "CHBTrace.h"
 

@@ -71,6 +71,7 @@ struct CG3dPoint2 {
 class CG3dBounds {
 public:
     CG3dBounds();
+    void clear() __asm__("FUN_080cd688");
     void extend(const CG3dPoint2 &point) __asm__("FUN_080cd5ec");
 
 private:

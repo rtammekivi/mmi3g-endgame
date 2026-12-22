@@ -3,9 +3,7 @@
 
 #pragma interface
 
-#include "CGMapJVRendererBase.h"
-
-class CGMapJVConfigurator;
+#include "CGMapJVView.h"
 
 class CHBObject {
 public:
@@ -58,14 +56,6 @@ private:
     int m_4[46];
 };
 
-class CGMapJVStatusListener {
-public:
-    virtual void setActualManeuverID() = 0;
-    virtual void setAvailableManeuver() = 0;
-    virtual void setReadyState() = 0;
-    virtual void setDemoState();
-};
-
 class CGMapJVWindowSettings {
 public:
     CGMapJVWindowSettings();
@@ -73,58 +63,6 @@ public:
 
 private:
     int m_0[22];
-};
-
-class CGMapJVView {
-public:
-    CGMapJVView(CGMapJVConfigurator *configurator, CGMapJVStatusListener *listener);
-    ~CGMapJVView();
-    void setDistanceToNextManeuver(const int &distance) __asm__("FUN_080c07f0");
-    void selectManeuver(unsigned short maneuver) __asm__("FUN_080c0ecc");
-    void setWindowClient(CGMapWindowClient *client)
-    {
-        if (m_renderer)
-            m_renderer->setWindowClient(client);
-    }
-    void setAppearance(unsigned flags, unsigned mask)
-    {
-        if (m_renderer && m_renderer->setDemo(flags, mask)) {
-            unsigned short maneuver = m_maneuver;
-            m_maneuver = 0;
-            selectManeuver(maneuver);
-        }
-    }
-    void setPosition(int x, int y)
-    {
-        if (m_renderer)
-            m_renderer->setPosition(x, y);
-    }
-    void setRotation(int axis, float angle)
-    {
-        if (m_renderer)
-            m_renderer->setRotation(axis, angle);
-    }
-    void setScale(float scale)
-    {
-        if (m_renderer)
-            m_renderer->setScale(scale);
-    }
-    void setTranslation(float x, float y)
-    {
-        if (m_renderer)
-            m_renderer->setTranslation(x, y, 0.0f);
-    }
-    void setMetricSystem(int metricSystem)
-    {
-        if (m_renderer)
-            m_renderer->setMetricSystem(metricSystem);
-    }
-
-private:
-    char m_0[1672];
-    CGMapJVRendererBase *m_renderer;
-    char m_1676[11048];
-    unsigned short m_maneuver;
 };
 
 class CGMapJVImpl : public CGMapViewerJVStub,

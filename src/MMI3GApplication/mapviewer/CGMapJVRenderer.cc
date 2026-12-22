@@ -174,3 +174,15 @@ void CGMapJVRenderer::setOverlayName(const CHBString &name)
         }
     }
 }
+
+int CGMapJVRenderer::setDemo(unsigned flags, unsigned mask)
+{
+    int isChanged = 0;
+    if (m_styles.setNight(flags, mask)) {
+        m_iconContext.setNight(flags, mask);
+        m_isDemo = 1;
+        m_isDemoSet = 1;
+        isChanged = 1;
+    }
+    return isChanged;
+}

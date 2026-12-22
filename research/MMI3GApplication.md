@@ -3561,6 +3561,8 @@ calls of any other. Parked:
   size made for the default viewport, ours gets a new one) and `080bdb90` (`setManeuver`: the copy of the style base address stays
   behind the `distanceChanged` test, ours fills a delay slot before it). Ruled out: named locals, block scopes, constructors and
   inline helpers for the first; inline predicates, early returns and negated tests for the second.
+- Parked in `CGMapJVView`: `080c0db4` (`selectSign`: same instructions, but the loop index and the sign list, and the
+  appearance and the maneuver, swap registers; returning from an inline search fixes both and drops the separate result).
 - Parked in the 3D segments: `080c5704` (`CG3dPolyline::draw`: the original walks `this` with `@r1+` over the vertices and the
   amount and passes a second copy of it), `080c3c08` (`CG3dJVSymbolicTurn::calculate`: same instructions, two places
   scheduled differently), and of `CG3dJVSymbolicFork` `080cbb04` (constructor: the polyline address is computed after its
