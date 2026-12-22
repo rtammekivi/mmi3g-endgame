@@ -8,6 +8,11 @@
 class CSPHNavTraceCtrl;
 class CSGNavAppEventListener;
 class CSGNavLiPoiEventListener;
+class CSGNavAppRequest;
+class CNavAppStringList;
+class CNavAppValueList;
+struct CNavAppCoordinate;
+struct CNavAppSegment;
 
 class CNavValueListEntry {
 public:
@@ -150,6 +155,20 @@ public:
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
+    int requestCodeText(CSGNavAppEventListener *listener, short subCode, unsigned short code, const CHBString &text) __asm__("FUN_08105df0");
+    void requestMode(const int &mode, const int &value, unsigned char isPersistent) __asm__("FUN_08106014");
+    int requestOrigin(CSGNavAppEventListener *listener, const CNavLocation &origin) __asm__("FUN_08106068");
+    int requestLocationQuery(CSGNavAppEventListener *listener, const CNavLocation &location, int type, int first, int second, int third, const CHBString &text, int count) __asm__("FUN_0810626c");
+    int requestDestination(CSGNavAppEventListener *listener, const CNavLocation &destination, unsigned char isResumed) __asm__("FUN_08106448");
+    int requestValueFilter(CSGNavAppEventListener *listener, const CNavAppValueList &input, const CNavAppValueList &filter, int index) __asm__("FUN_0810651c");
+    void requestRoute(const CNavRoute &route, int index, short count) __asm__("FUN_081065ac");
+    int requestTripArea(CSGNavAppEventListener *listener, int first, int second, int third, int index, const CNavAppCoordinate &a, const CNavAppCoordinate &b, const CNavAppCoordinate &c, const CNavAppCoordinate &d) __asm__("FUN_08106870");
+    int requestValues(CSGNavAppEventListener *listener, const CNavAppValueList &values, const int &order, int first, int count, int flags) __asm__("FUN_08106990");
+    int requestLocationTexts(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &first, const CHBString &second) __asm__("FUN_08106a24");
+    int requestLocationType(CSGNavAppEventListener *listener, const CNavLocation &location, int type, const int &value) __asm__("FUN_08106b40");
+    int requestSegment(CSGNavAppEventListener *listener, const CNavAppSegment &segment, int first, int last, unsigned short count) __asm__("FUN_08106c64");
+    int requestSegmentMode(CSGNavAppEventListener *listener, const CNavAppSegment &segment, const int &mode) __asm__("FUN_08106d68");
+    int requestNames(CSGNavAppEventListener *listener, const CNavAppStringList &names, const CHBString &first, const CHBString &second, const CHBString &third) __asm__("FUN_08106f10");
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
     const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
@@ -161,7 +180,13 @@ public:
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
 
 private:
-    char m_pad0[752];
+    void track(unsigned request, int id, CSGNavAppEventListener *listener) __asm__("FUN_08094130");
+    CSGNavAppRequest *createRequest(int type) __asm__("FUN_08105c90");
+    void post(CSGNavAppRequest *request) __asm__("FUN_08093164");
+
+    char m_pad0[16];
+    int m_lastId;
+    char m_pad20[732];
 
 public:
     int m_rrdBusy;
