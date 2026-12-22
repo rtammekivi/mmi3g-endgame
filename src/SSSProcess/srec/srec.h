@@ -598,6 +598,13 @@ struct SrecBuffer {
     int f44[6];
 };
 
+struct SrecSegmentStats {
+    int hits;
+    int average;
+    int length;
+    int offset;
+};
+
 struct SrecPaths {
     int count;
     int *lengths;
@@ -612,7 +619,7 @@ struct SrecPaths {
     int *f40;
     int f44[200];
     int f844[100];
-    int f1244[800];
+    struct SrecSegmentStats f1244[200];
     int **f4444;
     int f4448;
 };

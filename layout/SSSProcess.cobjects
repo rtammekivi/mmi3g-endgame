@@ -985,6 +985,7 @@
 080c738c src/SSSProcess/srec/Srec_147.c
 080c73c8 src/SSSProcess/srec/Srec_IsSilent.c
 080c7768 src/SSSProcess/srec/Srec_GetBestScore.c
+080c78c8 src/SSSProcess/srec/vit_GenerateResult.c
 080ca884 src/SSSProcess/srec/Srec_151.c
 080ca98c src/SSSProcess/srec/Srec_HasTriple.c
 080cab8c src/SSSProcess/srec/Srec_ExpandPaths.c
