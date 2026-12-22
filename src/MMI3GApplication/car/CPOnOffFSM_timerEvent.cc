@@ -22,14 +22,14 @@ void CPOnOffFSM::onEventTimer()
             if (m_systemEvent == 2 && isInState(Startup)) {
                 trace.info(sTransition, sStartup, sShutdown, sPOnOff);
                 exitState(Startup);
-                m_actions->shutdown(19, 2);
+                m_actions->prepareShutdownEvent(19, 2);
                 resetInitial(POnOff);
                 enterState(Shutdown);
                 m_initial[POnOff] = Shutdown;
             } else if (m_systemEvent == 9 && isInState(Startup)) {
                 trace.info(sTransition, sStartup, sShutdown, sPOnOff);
                 exitState(Startup);
-                m_actions->shutdown(19, 17);
+                m_actions->prepareShutdownEvent(19, 17);
                 resetInitial(POnOff);
                 enterState(Shutdown);
                 m_initial[POnOff] = Shutdown;

@@ -28,21 +28,21 @@ void CPOnOffFSM::onEventInterAction()
             } else if (m_interActionEvent == 5 && isInState(HmiInteraction)) {
                 trace.info(sTransition, sHmiInteraction, sShutdown, sPOnOff);
                 exitState(HmiInteraction);
-                m_actions->shutdown(19, 1);
+                m_actions->prepareShutdownEvent(19, 1);
                 resetInitial(POnOff);
                 enterState(Shutdown);
                 m_initial[POnOff] = Shutdown;
             } else if (m_interActionEvent == 11 && isInState(HmiInteraction)) {
                 trace.info(sTransition, sHmiInteraction, sShutdown, sPOnOff);
                 exitState(HmiInteraction);
-                m_actions->shutdown(19, 21);
+                m_actions->prepareShutdownEvent(19, 21);
                 resetInitial(POnOff);
                 enterState(Shutdown);
                 m_initial[POnOff] = Shutdown;
             } else if (m_interActionEvent == 11 && isInState(Startup)) {
                 trace.info(sTransition, sStartup, sShutdown, sPOnOff);
                 exitState(Startup);
-                m_actions->shutdown(19, 21);
+                m_actions->prepareShutdownEvent(19, 21);
                 resetInitial(POnOff);
                 enterState(Shutdown);
                 m_initial[POnOff] = Shutdown;

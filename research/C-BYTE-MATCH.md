@@ -7235,3 +7235,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   this;`. The implicit conversion loads the zero last (MMI3GApplication `0892f914`).
 - **GCC 3.4 crashes** when the first function of a file is an override reached through a `_ZThn` thunk: put another
   member of the class first.
+- **`a == 1 || a == 2` ahead of more `&&`/`||` terms**: `or r2,r1; extu.b r1,r1; tst r1,r1` where the firmware has no
+  `extu.b` is `(a == 1 || a == 2) != 0 && ...`. `movt`/`or` operands follow the source order of the two compares.
+- **Constant arguments passed as `const int &`** are plain literals in the source, also where the firmware stores a register that
+  held the tested field (`if (m_x == 2 && ...) f(19, 2)`, `if (m_y == 0 && ...) f(4, 0)`): cse finds the known value itself.
+  Writing the field there instead changes the register allocation of the whole function (`car/CPOnOffFSM_*.cc`).

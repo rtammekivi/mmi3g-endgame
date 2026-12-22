@@ -22,29 +22,29 @@ void CPOnOffFSM::onEventBEM()
             if (m_systemEvent == 1 && isInState(Shutdown)) {
                 trace.info(sTransition, sShutdown, sHmiInteraction, sPOnOff);
                 exitState(Shutdown);
-                m_actions->enterInteraction(1);
+                m_actions->generateInteractionEvent(1);
                 resetInitial(StartupStandby);
                 enterState(HmiInteraction);
                 m_initial[POnOff] = HmiInteraction;
             } else if (m_systemEvent == 10 && isInState(Shutdown)) {
                 trace.info(sTransition, sShutdown, sSpecialModes, sPOnOff);
                 exitState(Shutdown);
-                m_actions->enterSpecialMode(1, 0);
+                m_actions->prepareSpecialModeEvent(1, 0);
                 resetInitial(Startup);
                 enterState(SpecialModes);
                 m_initial[POnOff] = SpecialModes;
             } else if (m_systemEvent == 9 && isInState(Shutdown)) {
                 trace.info(sTransition, sShutdown, sShutdown, sPOnOff);
-                m_actions->shutdown(19, 17);
+                m_actions->prepareShutdownEvent(19, 17);
                 resetInitial(POnOff);
             } else if (m_systemEvent == 2 && isInState(Shutdown)) {
                 trace.info(sTransition, sShutdown, sShutdown, sPOnOff);
-                m_actions->shutdown(19, 2);
+                m_actions->prepareShutdownEvent(19, 2);
                 resetInitial(POnOff);
             } else if (m_systemEvent == 7 && isInState(Shutdown)) {
                 trace.info(sTransition, sShutdown, sSpecialModes, sPOnOff);
                 exitState(Shutdown);
-                m_actions->enterSpecialMode(6, 0);
+                m_actions->prepareSpecialModeEvent(6, 0);
                 resetInitial(Startup);
                 enterState(SpecialModes);
                 m_initial[POnOff] = SpecialModes;

@@ -22,37 +22,37 @@ void CPOnOffFSM::onTimerPersistenceTimeOut()
             if (isInState(IocShutdownPersistenceShutdown)) {
                 trace.info(sTransition, sIocShutdownPersistenceShutdown, sIocShutdownOff, sIocShutdown);
                 exitState(IocShutdownPersistenceShutdown);
-                m_actions->persistenceTimeOut();
+                m_actions->errorPersistenceTimeout();
                 enterState(IocShutdownOff);
                 m_initial[IocShutdown] = IocShutdownOff;
             } else if (isInState(IocShutdownPersistenceReset)) {
                 trace.info(sTransition, sIocShutdownPersistenceReset, sIocShutdownReset, sIocShutdown);
                 exitState(IocShutdownPersistenceReset);
-                m_actions->persistenceTimeOut();
+                m_actions->errorPersistenceTimeout();
                 enterState(IocShutdownReset);
                 m_initial[IocShutdown] = IocShutdownReset;
             } else if (isInState(ShutdownPersistenceReset)) {
                 trace.info(sTransition, sShutdownPersistenceReset, sShutdownReset, sShutdown);
                 exitState(ShutdownPersistenceReset);
-                m_actions->persistenceTimeOut();
+                m_actions->errorPersistenceTimeout();
                 enterState(ShutdownReset);
                 m_initial[Shutdown] = ShutdownReset;
             } else if (isInState(ShutdownPersistenceCritical)) {
                 trace.info(sTransition, sShutdownPersistenceCritical, sShutdownCriticalOff, sShutdown);
                 exitState(ShutdownPersistenceCritical);
-                m_actions->persistenceTimeOut();
+                m_actions->errorPersistenceTimeout();
                 enterState(ShutdownCriticalOff);
                 m_initial[Shutdown] = ShutdownCriticalOff;
             } else if (m_criticalShutdownInProgress == 0 && isInState(ShutdownPersistenceShutdown)) {
                 trace.info(sTransition, sShutdownPersistenceShutdown, sShutdownOff, sShutdown);
                 exitState(ShutdownPersistenceShutdown);
-                m_actions->persistenceTimeOut();
+                m_actions->errorPersistenceTimeout();
                 enterState(ShutdownOff);
                 m_initial[Shutdown] = ShutdownOff;
             } else if ((m_qCriticalIsPending || m_criticalVoltageStandbyIsPending || m_criticalVoltageOffIsPending || m_criticalTemperatureIsPending) && isInState(ShutdownPersistenceShutdown)) {
                 trace.info(sTransition, sShutdownPersistenceShutdown, sShutdownOffCritical, sShutdown);
                 exitState(ShutdownPersistenceShutdown);
-                m_actions->persistenceTimeOut();
+                m_actions->errorPersistenceTimeout();
                 enterState(ShutdownOffCritical);
                 m_initial[Shutdown] = ShutdownOffCritical;
             } else {

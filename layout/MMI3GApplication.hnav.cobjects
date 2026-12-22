@@ -3206,6 +3206,8 @@ split src/MMI3GApplication/car/CPOnOffFSM_timerEvent.cc
 split src/MMI3GApplication/car/CPOnOffFSM_bemEvent.cc
 split src/MMI3GApplication/car/CPOnOffFSM_interAction.cc
 split src/MMI3GApplication/car/CPOnOffFSM_specialMode.cc
+split src/MMI3GApplication/car/CPOnOffFSM_shutdownEvent.cc
+split src/MMI3GApplication/car/CPOnOffFSM_systemState.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_flags.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_generateEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_qMessage.cc
