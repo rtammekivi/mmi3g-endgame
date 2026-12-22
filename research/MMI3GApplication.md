@@ -3134,3 +3134,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08627c64` (`CSWDLDevCtrl::requestSetRelease`, 24): r8/r10 swapped, about 60 variants.
   - `08628188` (`CSWDLDevCtrl::onPersistenceBuffer`, 33): r10/r11 for the `operator[]` address.
 - Skipped: `0860064c`, `08608b68`, `08608eb4`, `08622dec` (static-initialiser glue, the layout entry starts too late).
+
+## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
+
+- Parked:
+  - `08fc2a24`, `08fc2e80` (`CtemicBthsApi::respSmsRead`, `eventSmsPush`, 30 lines each): the original reloads `indexList`
+    and indexes it with `shll2`, ours makes an auto-increment pointer of it. Ruled out: `int i`, pointer arithmetic, `while`,
+    `goto` out of the loop, a const or reference parameter, a named message or index, the address of the parameter.

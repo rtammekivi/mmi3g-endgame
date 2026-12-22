@@ -29,6 +29,8 @@ extern const char *const bthsBtaModeNames[] __asm__("d_09a5cac4");
 extern const CBthsEnumName bthsSmsMemoryNames[] __asm__("d_0996d9a4");
 extern const CBthsEnumName bthsSmsStorageNames[] __asm__("d_0996d9c4");
 extern const CBthsEnumName bthsRegisterStateNames[] __asm__("d_0996d9ec");
+extern const CBthsEnumName bthsSmsStatusNames[] __asm__("d_0996dcac");
+extern const CBthsEnumName bthsSmsBufferNames[] __asm__("d_0996dcdc");
 extern const CBthsEnumName bthsUssdStateNames[] __asm__("d_0996db6c");
 
 class CtemicGcfRef {
@@ -66,6 +68,19 @@ struct CBthsIntList;
 struct CBthsStringList;
 struct SCategoryLists;
 struct CBthsPinStateList;
+
+struct SApiSms {
+    SApiSms();
+    ~SApiSms();
+
+    CHBString text;
+    CHBString serviceCenter;
+    CHBString name;
+    CHBString number;
+    CHBString timestamp;
+    int timezone;
+    int status;
+};
 
 class BTHSAPI_CB_IF : public CtemicscpapiListener {
 public:
@@ -118,6 +133,22 @@ public:
     virtual int onMPYSwap(CtemicGcfRef *ref);
     virtual int onMPYReplace(CtemicGcfRef *ref);
     virtual int onMPYConference(CtemicGcfRef *ref);
+    virtual int onGetSmsc(CtemicGcfRef *ref);
+    virtual int onSetSmsc(const char *number, int type, CtemicGcfRef *ref);
+    virtual int onGetSmsSettings(CtemicGcfRef *ref);
+    virtual int onSetSmsSettings(int period, int report, int store, CtemicGcfRef *ref);
+    virtual int onSMSReadDetails(int index, int markRead, int storage, CtemicGcfRef *ref);
+    virtual int onSMSReadDetailsByStatus(int status, int markRead, int storage, CtemicGcfRef *ref);
+    virtual int onSMSReadStorages(CtemicGcfRef *ref);
+    virtual int onSMSDelete(int index, int storage, CtemicGcfRef *ref);
+    virtual int onSMSDeleteByStatus(int status, int storage, CtemicGcfRef *ref);
+    virtual void slot61();
+    virtual void slot62();
+    virtual int onSMSSend(const SApiSms &sms, CtemicGcfRef *ref);
+    virtual int onSMSSend(const CHBString &pdu, CtemicGcfRef *ref);
+    virtual int onSMSSend(int index, CtemicGcfRef *ref);
+    virtual int onSMSStore(const CHBString &pdu, int status, CtemicGcfRef *ref);
+    virtual int onSMSChangeState(int index, int storage, int status, CtemicGcfRef *ref);
 };
 
 class CtemicBthsApi : public Ctemicscpapi {
@@ -172,9 +203,9 @@ public:
     virtual int respMPYSwap(int result, CtemicGcfRef *ref) __asm__("FUN_08fc27a8");
     virtual int respMPYReplace(int result, CtemicGcfRef *ref) __asm__("FUN_08fc27fc");
     virtual int respMPYConference(int result, CtemicGcfRef *ref) __asm__("FUN_08fc2850");
-    virtual int respReadOperatorList(const SApiOperator *list, int count, int result,
+    virtual int respReadOperatorList(const SApiOperator *list, unsigned count, int result,
                                      CtemicGcfRef *ref) __asm__("FUN_08fc05f4");
-    virtual int respSmsReadStorages(int count, const SApiSmsStorage *storages, int result,
+    virtual int respSmsReadStorages(unsigned count, const SApiSmsStorage *list, int result,
                                     CtemicGcfRef *ref) __asm__("FUN_08fc31dc");
     virtual void slot53() __asm__("FUN_08fbd528");
     virtual int eventSmsStorage(const SApiSmsStorage &storage) __asm__("FUN_08fca420");
@@ -197,14 +228,15 @@ public:
     virtual int respGetSourceSelection(int source, int result, CtemicGcfRef *ref) __asm__("FUN_08fca07c");
     virtual int eventSourceSelection(int source) __asm__("FUN_08fca1e0");
     virtual int respSmsFolder(int result, CtemicGcfRef *ref) __asm__("FUN_08fc3514");
-    virtual int respSmsRead(const void *data, int count, int index, int status, int result,
+    virtual int respSmsRead(int storage, unsigned count, const int *indexList, const SApiSms *messages, int result,
                             CtemicGcfRef *ref) __asm__("FUN_08fc2a24");
     virtual void slot74() __asm__("FUN_08fcbeac");
     virtual int respSmsReadList(int storage, int count, const CBthsIntList &indices, const CBthsStringList &numbers,
                                 const CBthsStringList &texts, const SSmsStatusList &states, int result,
                                 CtemicGcfRef *ref) __asm__("FUN_08fcbc7c");
     virtual int eventSmsReceived(int index, int storage) __asm__("FUN_08fca334");
-    virtual void slot77() __asm__("FUN_08fc2e80");
+    virtual int eventSmsPush(int storage, unsigned count, const int *indexList,
+                             const SApiSms *messages) __asm__("FUN_08fc2e80");
     virtual int eventSmsDeleted(int storage, int count, const CBthsIntList &indices) __asm__("FUN_08fcad48");
     virtual void slot79() __asm__("FUN_08fcba90");
     virtual int eventSmsChanged(int storage, int count, const CBthsIntList &indices, const CBthsStringList &numbers,
@@ -212,15 +244,16 @@ public:
     virtual void slot81() __asm__("FUN_08fc42b8");
     virtual void slot82() __asm__("FUN_08fc4440");
     virtual int respSmsSend(int index, int result, CtemicGcfRef *ref) __asm__("FUN_08fc4624");
-    virtual void slot84() __asm__("FUN_08fc374c");
-    virtual void slot85() __asm__("FUN_08fbd59c");
-    virtual void slot86() __asm__("FUN_08fc391c");
-    virtual void slot87() __asm__("FUN_08fbd548");
+    virtual int respSmsGetBufferState(int state, int result, CtemicGcfRef *ref) __asm__("FUN_08fc374c");
+    virtual int eventSmsBufferState(int state) __asm__("FUN_08fbd59c");
+    virtual int respGetSmsc(const CHBString &number, int type, int result, CtemicGcfRef *ref) __asm__("FUN_08fc391c");
+    virtual int eventSmsc(const CHBString &number, int type) __asm__("FUN_08fbd548");
     virtual int respSmsDelete(int result, CtemicGcfRef *ref) __asm__("FUN_08fc3b4c");
-    virtual void slot89() __asm__("FUN_08fbd5b8");
-    virtual void slot90() __asm__("FUN_08fc3c38");
+    virtual int eventSmsSettings(int period, int report, int store) __asm__("FUN_08fbd5b8");
+    virtual int respGetSmsSettings(int period, int report, int store, int result,
+                                   CtemicGcfRef *ref) __asm__("FUN_08fc3c38");
     virtual int respSmsStatus(int result, CtemicGcfRef *ref) __asm__("FUN_08fc3e8c");
-    virtual void slot92() __asm__("FUN_08fc402c");
+    virtual int respSmsChangeState(int result, CtemicGcfRef *ref) __asm__("FUN_08fc402c");
     virtual int respServiceCode(int result, CtemicGcfRef *ref) __asm__("FUN_08fc0a10");
     virtual int respChangeUnlockCode(int result, CtemicGcfRef *ref) __asm__("FUN_08fc47fc");
     virtual int respFacilityLock(const SApiFacilityLock *locks, int count, int result,
