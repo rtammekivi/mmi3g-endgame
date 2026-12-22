@@ -3138,6 +3138,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the body, `long long zero` declared before the `-1` store, a `set(long long)` inline (spills `this + 0x468`),
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
+  Read again, not rebuilt: `r2`/`r3` are two fresh zeros while every other zero store uses `r10`, and the base is the
+  legitimised `this + 0x43c` in `r1`, also used for the 0x470 and 0x474 stores. If both are local-alloc quantities the
+  base was allocated first, which needs the 64-bit zero to live longer than set-and-store (born some statements ahead
+  of its store) or the base to be born at this statement; a zero pseudo set ahead of a call and left without a
+  register would give the same pair through reload.
 - Untried in 0x8770000-0x87cffff after this round: `08788a10`,
   and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
