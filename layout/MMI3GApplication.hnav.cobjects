@@ -4353,6 +4353,7 @@ split src/MMI3GApplication/nav/touchPoint.cc
 split src/MMI3GApplication/nav/wayPosition.cc
 split src/MMI3GApplication/nav/wordFlagText.cc
 split src/MMI3GApplication/nav/spelledItem.cc
+split src/MMI3GApplication/nav/streetNumberSuffix.cc
 split src/MMI3GApplication/nav/spokenNumbers.cc
 split src/MMI3GApplication/nav/tIZManeuverData.cc
 split src/MMI3GApplication/nav/wayMatching.cc
