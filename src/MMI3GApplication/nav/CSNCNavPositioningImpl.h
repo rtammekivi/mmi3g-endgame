@@ -343,6 +343,7 @@ extern unsigned short posThreadId __asm__("d_09a3297e");
 extern int posLocRawdataCount __asm__("d_09a32980");
 
 void registerPosReceiver(CNavPosEventReceiver *receiver) __asm__("FUN_081e6ba4");
+void unregisterPosReceiver(CNavPosEventReceiver *receiver) __asm__("FUN_081e6bc0");
 int hbThreadId() __asm__("FUN_08083014");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void *copyNavData(void *target, const void *source, int size) __asm__("FUN_08defb3c");

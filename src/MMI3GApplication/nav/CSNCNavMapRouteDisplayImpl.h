@@ -167,6 +167,7 @@ extern CNavCoreRingSpeicher mrdRingSpeicher __asm__("d_09a76518");
 extern unsigned short mrdThreadId __asm__("d_09a3297c");
 
 void registerMrdReceiver(CMrdEventReceiver *receiver) __asm__("FUN_081e5d34");
+void unregisterMrdReceiver(CMrdEventReceiver *receiver) __asm__("FUN_081e5d50");
 int hbThreadId() __asm__("FUN_08083014");
 
 #endif

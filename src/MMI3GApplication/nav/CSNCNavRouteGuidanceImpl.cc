@@ -14,7 +14,7 @@ enum {
 CSNCNavRouteGuidanceImpl::CSNCNavRouteGuidanceImpl()
     : m_timer(this), m_auftragVector(MAX_ORDERS), m_data(DATA_SIZE), m_dti(this), m_textInfo(this), m_isTriggerPending(1)
 {
-    traceStart();
+    registerGuidanceReceiver(this);
     guidanceThreadId = hbThreadId();
     startNotification();
     m_timer.start(TIMER_INTERVAL, -1);

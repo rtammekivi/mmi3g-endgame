@@ -285,8 +285,6 @@ public:
     CGuidanceEventReceiver();
     virtual ~CGuidanceEventReceiver();
     virtual void checkRingSpeicher();
-    void traceStart() __asm__("FUN_081ede4c");
-    void traceStop() __asm__("FUN_081ede68");
 
 private:
     int m_4[3];
@@ -472,6 +470,8 @@ extern CNavCoreRingSpeicher guidanceTextRingSpeicher __asm__("d_09a7688c");
 extern CNavCoreRingSpeicher guidanceDTIRingSpeicher __asm__("d_09a768f0");
 extern unsigned short guidanceThreadId __asm__("d_09a3298a");
 
+void registerGuidanceReceiver(CGuidanceEventReceiver *receiver) __asm__("FUN_081ede4c");
+void unregisterGuidanceReceiver(CGuidanceEventReceiver *receiver) __asm__("FUN_081ede68");
 int hbThreadId() __asm__("FUN_08083014");
 
 #endif
