@@ -35,7 +35,10 @@ public:
 class CMostPayload : public CMostPayloadBase, public CMostStream {
 public:
     CMostPayload();
+    CMostPayload(int capacity);
     ~CMostPayload();
+    const unsigned char *data() const __asm__("FUN_0807d964");
+    unsigned size() const { return m_size; }
     void append(const void *data, unsigned size)
     {
         CMostStream &s = *this;
@@ -44,7 +47,9 @@ public:
     CMostPayload &operator=(const CMostPayload &p) __asm__("FUN_0807d6b4");
 
 private:
-    int m_8[4];
+    int m_8[2];
+    unsigned m_size;
+    int m_14;
 };
 
 class CMostProperty {
