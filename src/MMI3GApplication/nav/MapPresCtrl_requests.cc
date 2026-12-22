@@ -41,7 +41,7 @@ extern const char sMapPresCtrlRequestStartScrollToDirectionCurveScrollDirectionU
 
 void MapPresCtrl::sendMapRotation()
 {
-    m_isRotationSent = 1;
+    m_rotationState = 1;
     setRotation(m_rotation);
     CHBTrace trace(&traceSendMapRotation);
     if (trace.isEnabled(64))
@@ -69,7 +69,7 @@ void MapPresCtrl::requestSetScreenViewport(const unsigned char &view, const Scre
     target.m_height = viewPort.m_height;
     target.m_x = viewPort.m_x;
     target.m_y = viewPort.m_y;
-    m_viewer.setScreenViewPort(view, target, m_viewStyle);
+    setScreenViewPort(view, target, m_viewPort);
 }
 
 void MapPresCtrl::requestSetViewType(const int &viewType)
@@ -92,7 +92,7 @@ void MapPresCtrl::requestSetViewType(const int &viewType)
         type = 3;
         break;
     }
-    m_viewer.setViewType(type);
+    setViewType(type);
 }
 
 void MapPresCtrl::requestSetMapPosition(const MapPosition &position)
@@ -104,14 +104,14 @@ void MapPresCtrl::requestSetMapPosition(const MapPosition &position)
     if (trace.isEnabled(64))
         trace.debug(sMapPresCtrlRequestSetMapPositionPositionSWGS84DD, target.toString().c_str(),
                     target.longitude(), target.latitude());
-    m_viewer.setPosition(target);
+    setPosition(target);
 }
 
 void MapPresCtrl::requestSetZoomLevel(const float &zoomLevel, const int &zoomIndex)
 {
     CHBTrace trace(&traceSetZoomLevel);
     trace.info(sMapPresCtrlRequestSetZoomLevelZoomLevelFZoomIndexI, zoomLevel, zoomIndex);
-    m_viewer.setZoomLevel(zoomLevel * 0.6072885f, zoomIndex);
+    setZoomLevel(zoomLevel * 0.6072885f, zoomIndex);
 }
 
 void MapPresCtrl::requestSetOrientation(const int &orientation, const ScreenPoint &point)
@@ -140,7 +140,7 @@ void MapPresCtrl::requestSetOrientation(const int &orientation, const ScreenPoin
         mode = 0;
         break;
     }
-    m_viewer.setOrientation(mode, SGPosition());
+    setOrientation(mode, SGPosition());
 }
 
 void MapPresCtrl::requestSetCarPosition(const ScreenPoint &position)
@@ -149,7 +149,7 @@ void MapPresCtrl::requestSetCarPosition(const ScreenPoint &position)
     trace.info(sMapPresCtrlRequestSetCarPositionScreenCarPositionDD, position.m_x, position.m_y);
     unsigned short x = position.m_x * 100 / m_screenWidth;
     unsigned short y = position.m_y * 100 / m_screenHeight;
-    m_viewer.setCarPosition(x, y);
+    setCarPosition(x, y);
 }
 
 void MapPresCtrl::requestSetType3D(const int &mapType)
@@ -175,14 +175,14 @@ void MapPresCtrl::requestSetType3D(const int &mapType)
         type = 1;
         break;
     }
-    m_viewer.setMapType(type);
+    setMapType(type);
 }
 
 void MapPresCtrl::showView(int viewType, int visible)
 {
     CHBTrace trace(&traceManoeuvreView);
     if (m_viewIndices[viewType] != -1)
-        m_viewer.setVisible(m_viewIndices[viewType], visible);
+        setVisible(m_viewIndices[viewType], visible);
     else
         trace.error(sMapPresCtrlNoViewAvailableForViewtypeD, viewType);
 }
@@ -229,10 +229,10 @@ void MapPresCtrl::requestRBSetPosition(const int &origin)
     CHBTrace trace(&traceRouteBrowserPosition);
     if (origin == 0) {
         trace.info(sMapPresCtrlRequestRBSetPositionStartScrollFromDestination);
-        m_viewer.scrollRoute(-1, 1, 0, 0);
+        scrollRoute(-1, 1, 0, 0);
     } else {
         trace.info(sMapPresCtrlRequestRBSetPositionStartScrollFromCarPosition);
-        m_viewer.scrollRoute(1, 2, 0, 0);
+        scrollRoute(1, 2, 0, 0);
     }
 }
 

@@ -27,9 +27,20 @@ public:
     int m_height;
 };
 
+class SGPoint {
+public:
+    SGPoint();
+    SGPoint(int x, int y);
+    SGPoint(const SGPoint &other);
+
+    int m_x;
+    int m_y;
+};
+
 class SGPosition {
 public:
     SGPosition();
+    SGPosition(const int &longitude, const int &latitude);
     ~SGPosition();
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
     void setLatitude(const int &latitude) __asm__("FUN_0856008a");
@@ -49,6 +60,7 @@ struct MapPosition {
 
 class CHBTimer {
 public:
+    bool operator==(const CHBTimer &other) const __asm__("FUN_080949b0");
     void start(int milliseconds, int repeats) __asm__("FUN_08094afc");
     int isRunning() const { return m_id != 0; }
 
@@ -57,9 +69,20 @@ private:
     int m_id;
 };
 
+class CManoeuvreViewKey {
+public:
+    CManoeuvreViewKey(const int &kind, const int &view);
+    ~CManoeuvreViewKey();
+
+private:
+    int m_0;
+    int m_4;
+};
+
 class CMapViewer {
 public:
-    void setScreenViewPort(unsigned char view, const SGViewPort &viewPort, const int &style) __asm__("FUN_085602ac");
+    virtual void onViewerEvent();
+    void setScreenViewPort(unsigned char view, const SGViewPort &viewPort, const ScreenViewPort &current) __asm__("FUN_085602ac");
     void setVisible(unsigned char view, int visible) __asm__("FUN_085602e0");
     void setViewType(const int &viewType) __asm__("FUN_0856044c");
     void setPosition(const SGPosition &position) __asm__("FUN_08560480");
@@ -67,10 +90,11 @@ public:
     void setOrientation(const int &orientation, const SGPosition &target) __asm__("FUN_085605ec");
     void setCarPosition(unsigned short x, unsigned short y) __asm__("FUN_08560698");
     void scrollRoute(int direction, const int &origin, int distance, int speed) __asm__("FUN_08560768");
+    void selectManoeuvreView(const CManoeuvreViewKey &key, int visible) __asm__("FUN_085608dc");
     void setMapType(const int &mapType) __asm__("FUN_08560910");
 
 private:
-    int m_0;
+    int m_4[3];
 };
 
 class CRouteBlocker {
@@ -93,7 +117,26 @@ enum ManoeuvreView {
     MANOEUVRE_VIEW_NONE
 };
 
-class MapPresCtrl {
+class CMapInfoListener {
+public:
+    virtual void onMapInfo();
+
+private:
+    int m_4[3];
+};
+
+class CMapInfoService {
+public:
+    int requestInfo(CMapInfoListener *listener, const SGPoint &point, unsigned char radius, const int &kind)
+        __asm__("FUN_0907064c");
+};
+
+struct CHBTimerEvent {
+    char m_0[20];
+    CHBTimer *m_timer;
+};
+
+class CMapPresBase {
 public:
     virtual void vf00();
     virtual void vf04();
@@ -188,6 +231,47 @@ public:
     virtual void vf168();
     virtual void showLandmark(const float &aspectRatio);
 
+protected:
+    const int &inputDevice() const { return m_inputDevice; }
+
+    char m_4[112];
+    int m_inputDevice;
+    char m_120[516];
+};
+
+class CMapTimerListener {
+public:
+    virtual void onTimerEvent();
+
+private:
+    int m_4[4];
+};
+
+class CMapViewerListener {
+public:
+    virtual void onViewer();
+
+private:
+    int m_4[2];
+};
+
+template <int n> class CMapListener {
+public:
+    virtual void onEvent();
+
+private:
+    int m_4[3];
+};
+
+class MapPresCtrl : public CMapPresBase,
+                    public CMapTimerListener,
+                    public CMapViewer,
+                    public CMapViewerListener,
+                    public CMapInfoListener,
+                    public CMapListener<0>,
+                    public CMapListener<1>,
+                    public CMapListener<2> {
+public:
     void sendMapRotation() __asm__("FUN_08560bc8");
     void responseShowLandmark(int objectId, float aspectRatio) __asm__("FUN_08560ca8");
     CHBString toString(const ScreenViewPort &viewPort) __asm__("FUN_08560d7c");
@@ -198,36 +282,53 @@ public:
     void requestSetOrientation(const int &orientation, const ScreenPoint &point) __asm__("FUN_0856130c");
     void requestSetCarPosition(const ScreenPoint &position) __asm__("FUN_085613ec");
     void requestSetType3D(const int &mapType) __asm__("FUN_0856170c");
+    void requestSelectManoeuvreView(const int &view, const int &visible) __asm__("FUN_0856180c");
     void showView(int viewType, int visible) __asm__("FUN_08561964");
     void requestHideManoeuvreView() __asm__("FUN_085619dc");
     void requestRBBlockSegments() __asm__("FUN_08561d04");
+    void requestGetNumberOfPOIs() __asm__("FUN_08561e4c");
+    void requestGetInfoForPosition() __asm__("FUN_08562010");
     void requestRBSetPosition(const int &origin) __asm__("FUN_08562158");
     void scroll() __asm__("FUN_08562328");
     void requestStartScrollToDirection(const unsigned short &direction) __asm__("FUN_08562680");
+    void onTimer(const CHBTimerEvent &event) __asm__("FUN_08562714");
+    static int runScrollTest() __asm__("FUN_085628bc");
 
 private:
-    char m_4[652];
-    CMapViewer m_viewer;
-    char m_660[116];
+    static int requestInfo(CMapInfoService *service, CMapInfoListener *listener, const SGPoint &point,
+                           unsigned char radius, const int &kind)
+    {
+        return service->requestInfo(listener, point, radius, kind);
+    }
+    int requestInfo(CMapInfoListener *listener, const SGPoint &point, unsigned char radius, const int &kind)
+    {
+        return m_infoService->requestInfo(listener, point, radius, kind);
+    }
+    int isPositionInViewPort() const { return m_mode == 2 || m_mode == 3 || m_mode == 5; }
+
+    CMapInfoService *m_infoService;
+    char m_752[24];
     CRouteBrowserState *m_routeBrowser;
     char m_780[36];
     CRouteBlocker m_routeBlocker;
     char m_820[586];
     unsigned short m_scrollDelay;
     char m_1408[360];
-    int m_viewIndices[6];
-    int m_viewStyle;
-    char m_1796[12];
+    unsigned int m_viewIndices[6];
+    ScreenViewPort m_viewPort;
     CHBTimer m_scrollTimer;
-    char m_1824[16];
-    int m_isRotationSent;
+    CHBTimer m_positionTimer;
+    int m_rotationState;
     CHBTimer m_rotationTimer;
     short m_rotation;
     char m_1862[10];
     unsigned short m_scrollDirection;
-    char m_1874[2];
+    short m_scrollTicks;
     int m_manoeuvreView;
-    char m_1880[20];
+    int m_activeManoeuvre;
+    int m_offeredView;
+    int m_offeredManoeuvre;
+    char m_1892[8];
     int m_screenWidth;
     int m_screenHeight;
     int m_mode;
