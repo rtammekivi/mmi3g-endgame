@@ -8820,3 +8820,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`mov r0,r3; mov #1,r1; xor r1,r3` against ours `mov #1,r8; xor r0,r8`**: the flag is assigned twice, `int atEnd =
   reader.read(next); atEnd ^= 1;`. The second set gives the pseudo five references instead of three, global-alloc
   takes it before the address temporaries of the following store, and it gets the scratch register (`read`).
+- **`mov #-1,r1; cmp/gt r1,r0` where ours has `cmp/pz r0`**: the `-1` is a local declared earlier in the block (`int
+  errorId = -1; int notFound = -1; ... if (index > notFound)`), not a literal. The constant's set sits in another basic
+  block than the compare, so combine cannot fold `x > -1` into `x >= 0`; cprop cannot put a constant into `cmp/gt`, and
+  reload loads it at the use. A local declared right before the test, or initialised from another variable, folds.

@@ -3267,6 +3267,7 @@ split src/MMI3GApplication/diag/CPDiagnosis_sendMessage.cc
 split src/MMI3GApplication/swdl/CSwdlVersionManager_check.cc
 split src/MMI3GApplication/diag/CMemoryRequest_read.cc
 split src/MMI3GApplication/diag/CPDiagnosis_persistenceEvent.cc
+split src/MMI3GApplication/diag/CPDiagnosis_engineeringEvent.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut_removeMatching.cc
 split src/MMI3GApplication/swdl/CSwdlIniFile_pathOf.cc
 split src/MMI3GApplication/diag/CMemoryRequest_remove.cc
