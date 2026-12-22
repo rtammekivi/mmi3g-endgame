@@ -6,6 +6,7 @@
 #include "CSPHNavTraceCtrl.h"
 #include "SdsAh.h"
 
+class CNavPoiFilter;
 class CSGNavSdsNotificationEvent;
 
 class CSGNavSdsEventListener {
@@ -41,6 +42,9 @@ public:
                               const CHBString &fileName, const CHBString &columns, int flags) __asm__("FUN_08dcfda4");
     int requestCountryContent(CSGNavSdsEventListener *listener, const int &criterion, const CHBString &country) __asm__("FUN_08dcfe40");
     int requestSetPoiAttribute(CSGNavSdsEventListener *listener, const int &criterion, const CHBString &value, unsigned char level) __asm__("FUN_08dcff08");
+    void requestSelectCriterion(const int &criterion, const CHBString &value) __asm__("FUN_08dcff90");
+    void requestValueList(const int &criterion, const CHBString &prefix) __asm__("FUN_08dcffe8");
+    void requestPoiFilter(const CNavPoiFilter &filter) __asm__("FUN_08dd07bc");
     const CNavLocation &getCurrentLD(int &state) const { state = m_currentLDState; return m_currentLD; }
 
 private:
@@ -107,6 +111,8 @@ public:
     void requestSdsNaviDestinationDataTypeGet() __asm__("FUN_08598090");
     void requestSdsSetDestination(const int &destinationType, const CHBString &destinationValue, const unsigned short &refinementLevel,
                                   const CHBString &fileName, const int &columns) __asm__("FUN_085981c4");
+    void requestSdsPoiShortcutSet(const int &poiMode, const int &poiCategory) __asm__("FUN_08599334");
+    void requestSdsSetPoiMode(const int &poiMode) __asm__("FUN_0859af2c");
     void requestSdsAbort() __asm__("FUN_085983b8");
     void requestSdsFileInfo(const int &destinationType, const int &inputMode) __asm__("FUN_0859887c");
     void requestEnterApplicationWithRmPersistentRoute(int index) __asm__("FUN_0859ad68");

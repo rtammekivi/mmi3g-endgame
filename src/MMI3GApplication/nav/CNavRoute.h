@@ -68,6 +68,7 @@ private:
 class CNavRouteRecord {
 public:
     CNavRouteRecord();
+    CNavRouteRecord(const CNavRouteRecord &other);
     ~CNavRouteRecord();
     CNavRouteRecord &operator=(const CNavRouteRecord &other) __asm__("FUN_0856acd0");
     void setRoute(const CNavRoute &route) __asm__("FUN_085cf6d4");
