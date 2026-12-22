@@ -1,21 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
-#include "callback.h"
+#include "response.h"
 
-int GCFStruct_InitFV(void *fv, const char *name);
-int GCFStruct_InitListFV(void *fv, const char *name);
-int GCFStruct_FreeFV(void *fv);
-int GCFStruct_SetFV_Value(void *fv, int type, const char *value);
-int GCFStruct_AppendFV(struct GCFStruct *gcf, void *fv);
-int GCFStruct_AppendListFV(void *list, void *fv);
-int GCFStruct_FreeGCFStruct(struct GCFStruct *gcf);
-int GCFCreator_Create(struct GCFStruct *gcf, void **msg);
 int SPM_GetVersionCB(void *data, struct GCFStruct *msg) __asm__("FUN_08074088");
-
-struct GCFListFV {
-    int f0[4];
-    int type;
-    void *value;
-};
 
 extern char s_08144b5c[], s_08146888[], s_0814689c[], s_081468b0[], s_081468c4[], s_0814690c[], s_0814694c[],
     s_08146984[], s_081469b8[], s_081469f4[], s_08146a24[], s_08146a54[];
@@ -24,8 +10,8 @@ static inline int BuildAndSendGetVersResp(void *cdispatcher, unsigned status, st
 {
     int ret = 1;
     struct GCFStruct *gcf = 0;
-    struct GCFListFV *list = 0;
-    struct GCFListFV *entry = 0;
+    struct GCFFV *list = 0;
+    struct GCFFV *entry = 0;
     void *to = 0;
     void *from = 0;
     void *out = 0;
