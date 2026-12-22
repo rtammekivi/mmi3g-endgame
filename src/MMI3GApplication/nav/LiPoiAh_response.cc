@@ -25,9 +25,9 @@ void LiPoiAh::responseLIResultsAfterSetInput(const int &available)
     if (trace.isEnabled(64))
         trace.debug(sResponseLIResultsAfterSetInput);
     if (available)
-        onLiResultsAfterSetInput(0, 1, 0, 1);
+        responseLIResults(0, 1, 0, 1);
     else
-        onLiResultsAfterSetInput(1, 0, 1, 0);
+        responseLIResults(1, 0, 1, 0);
 }
 
 void LiPoiAh::responsePOIResultsAfterSelectInput()
@@ -39,9 +39,9 @@ void LiPoiAh::responsePOIResultsAfterSelectInput()
     int available = m_proxy->getPOI_Available(state);
     if (state == NAV_STATE_VALID) {
         if (available)
-            onPoiResultsAfterSelectInput(0, 1, 0, 1);
+            responsePOIResults(0, 1, 0, 1);
         else
-            onPoiResultsAfterSelectInput(0, 0, 0, 1);
+            responsePOIResults(0, 0, 0, 1);
     }
 }
 

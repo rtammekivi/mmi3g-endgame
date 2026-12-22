@@ -38,7 +38,7 @@ void LiPoiAh::requestPOI_EnterByCurrentLDWithUpdatedGeoPos()
     }
 }
 
-void LiPoiAh::requestPOI_EnterByTopPoi(const CNavLocation &location)
+void LiPoiAh::requestPOI_EnterByTopPoi(const CNavLocation &location, const CNavLocation &)
 {
     CHBTrace trace(&traceLiPoiAh);
     if (trace.isEnabled(64))
@@ -64,7 +64,7 @@ void LiPoiAh::requestPOI_EnterByTopPoi(const CNavLocation &location)
     }
 }
 
-void LiPoiAh::requestPOI_EnterByLDOrSurroundingStartedByCategory(const CNavLocation &location)
+void LiPoiAh::requestPOI_EnterByLDOrSurroundingStartedByCategory(const CNavLocation &location, const CNavLocation &)
 {
     CHBTrace trace(&traceLiPoiAh);
     if (trace.isEnabled(64))
@@ -83,7 +83,7 @@ void LiPoiAh::requestPOI_EnterByLDOrSurroundingStartedByCategory(const CNavLocat
     }
 }
 
-void LiPoiAh::requestPOI_EnterByLDOrSurrounding(const CNavLocation &location)
+void LiPoiAh::requestPOI_EnterByLDOrSurrounding(const CNavLocation &location, const CNavLocation &)
 {
     CHBTrace trace(&traceLiPoiAh);
     if (trace.isEnabled(64))

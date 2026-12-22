@@ -15,53 +15,57 @@ enum LiPoiMode { LIPOI_MODE_LI, LIPOI_MODE_POI };
 
 class LiPoiAh {
 public:
-    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void slot6(); virtual void slot7(); virtual void slot8(); virtual void slot9(); virtual void slot10(); virtual void slot11();
-    virtual void slot12(); virtual void slot13(); virtual void slot14(); virtual void slot15(); virtual void slot16(); virtual void slot17();
-    virtual void slot18(); virtual void slot19(); virtual void slot20();
-    virtual void onLiResultsAfterSetInput(const int &available, const int &last, const int &unique, const int &error);
-    virtual void slot22(); virtual void slot23(); virtual void slot24(); virtual void slot25(); virtual void slot26(); virtual void slot27();
-    virtual void slot28(); virtual void slot29(); virtual void slot30(); virtual void slot31(); virtual void slot32(); virtual void slot33();
-    virtual void slot34(); virtual void slot35(); virtual void slot36(); virtual void slot37(); virtual void slot38(); virtual void slot39();
-    virtual void slot40(); virtual void slot41();
-    virtual void onPoiResultsAfterSelectInput(const int &available, const int &last, const int &unique, const int &error);
+    virtual void started() __asm__("FUN_0859e574");
+    virtual void slot1() __asm__("FUN_0859e598");
+    virtual void slot2() __asm__("FUN_0859e5c8");
+    virtual void requestCancelSpeller() __asm__("FUN_0859e674");
+    virtual void requestRequestValueList(const LiPoiMode &mode, const CHBString &start, const int &count) __asm__("FUN_0859ee90");
+    virtual void requestAddCharacter(const LiPoiMode &mode, const CHBString &character) __asm__("FUN_0859e5d8");
+    virtual void requestUndoCharacter(const LiPoiMode &mode) __asm__("FUN_0859ee00");
+    virtual void requestSetInput(const LiPoiMode &mode, const CHBString &input, const int &criterion) __asm__("FUN_0859ed54");
+    virtual void requestSelectInput(const LiPoiMode &mode) __asm__("FUN_0859ec24");
+    virtual void requestSelectListItem(const LiPoiMode &mode, const int &index) __asm__("FUN_0859ecb8");
+    virtual void requestDeleteAllCharacters(const LiPoiMode &mode) __asm__("FUN_0859e6d8");
+    virtual void requestLI_GetDetails(const CNavLocation &location) __asm__("FUN_085a0ad4");
+    virtual void requestLI_GetDetailsForCurrentLD(const int &addGeoPos, const CNavLocation &source) __asm__("FUN_085a09e0");
+    virtual void requestLI_RestoreState(const CNavPoiCategory &state) __asm__("FUN_0859e964");
+    virtual void requestLI_SetCurrentLD(const CNavLocation &location) __asm__("FUN_0859e9d0");
+    virtual void requestLI_StartSpeller(const int &type, const CHBString &country, const int &criterion, const int &reset, const int &maxCount) __asm__("FUN_0859ea48");
+    virtual void requestStartMultiCriteriaSpeller(const int &type, const int &mode, const CHBString &country, const int &criterion, const int &reset, const int &maxCount) __asm__("FUN_0859e8cc");
+    virtual void requestLI_GetLocationDescriptionTransform(const CNavLocation &location, const int &reduce) __asm__("FUN_085a08cc");
+    virtual void requestLI_SetCurrentLDWithGetDetailsResult(const CNavLocation &location) __asm__("FUN_085a0800");
+    virtual void requestETC_GetCountryAbbreviation(const CHBString &country) __asm__("FUN_0859e768");
+    virtual void responseRequestValueList(const LiPoiMode &mode) __asm__("FUN_0859f328");
+    virtual void responseLIResults(const int &updateSpellerResult, const int &currentState, const int &liValueList, const int &poiValueList) __asm__("FUN_0859efc0");
+    virtual void responseLIResultsAfterSetInput(const int &available) __asm__("FUN_0859f064");
+    virtual void responseLIResultsAfterSetInputWithTown(const int &addNavID, const CNavLocationEntry &navID, const int &hasName, const CHBString &name, const int &addGeoPos, const CNavLocationEntry &geoPos) __asm__("FUN_0859f43c");
+    virtual void responseLiCurrentStateWithOrigDetail(const CNavLocation &detail, const CNavLocation &origin, const CNavLocation &additionalInfo) __asm__("FUN_0859f744");
+    virtual void responseLiCurrentStateWithOrigDetailAndPOIValueList(const CNavLocation &detail) __asm__("FUN_0859f5c4");
+    virtual void responseLiCurrentStateWithAdditionalInfoAndNavID(const CNavLocation &detail, const int &addNavID, const CNavLocationEntry &navID, const CNavLocation &origin, const int &addGeoPos, const CNavLocationEntry &geoPos) __asm__("FUN_0859fa24");
+    virtual void responseLiGetLocationDescriptionTransformResult(const CNavLocation &location, const int &hasPosition, const CNavGeoPos &position, const CNavLocation &details) __asm__("FUN_085a0cd4");
+    virtual void responseEtcGetCountryAbbreviationResult(const CHBString &abbreviation, const int &resultCode) __asm__("FUN_0859ef40");
+    virtual void requestLiSetCurrentLDWithReducedPOIDetail(const CNavLocation &location, const CNavLocation &detail) __asm__("FUN_0859fb7c");
+    virtual void requestPOI_EnterByLDOrSurrounding(const CNavLocation &location, const CNavLocation &origin) __asm__("FUN_085a01b0");
+    virtual void requestPOI_EnterByLDOrSurroundingStartedByCategory(const CNavLocation &location, const CNavLocation &origin) __asm__("FUN_085a0050");
+    virtual void requestPOI_EnterByTopPoi(const CNavLocation &location, const CNavLocation &origin) __asm__("FUN_0859fe54");
+    virtual void requestPOI_EnterByName(const CNavLocation &location) __asm__("FUN_0859fdc8");
+    virtual void requestPOI_EnterByPhonenumber(const CNavLocation &location) __asm__("FUN_0859eadc");
+    virtual void requestPOI_EnterByLDForChildCategory(const CNavLocation &location) __asm__("FUN_085a0778");
+    virtual void requestPOI_EnterByLDForChildName(const CNavLocation &location) __asm__("FUN_085a06f0");
+    virtual void requestPOI_EnterByRoute(const int &routeClass, const int &radius) __asm__("FUN_0859fd2c");
+    virtual void requestPOI_EnterByCurrentLDWithUpdatedGeoPos() __asm__("FUN_0859fc30");
+    virtual void requestPOI_SelectListItem(const int &criterion) __asm__("FUN_085a0f3c");
+    virtual void requestPOI_RestoreState(const CNavPoiCategory &state) __asm__("FUN_0859eb48");
+    virtual void requestPOI_SetSortOrder(const int &sortOrder) __asm__("FUN_0859ebb4");
+    virtual void responsePOIResults(const int &updateSpellerResult, const int &currentState, const int &liValueList, const int &poiValueList) __asm__("FUN_0859f118");
+    virtual void responsePOIResultsAfterSetInput() __asm__("FUN_0859f1d4");
+    virtual void responsePOIResultsAfterSelectInput() __asm__("FUN_0859f268");
+    virtual void responsePoiGetDetailsResult(const CNavLocation &location, const CNavLocation &details) __asm__("FUN_085a0b84");
 
-    void requestAddCharacter(const LiPoiMode &mode, const CHBString &character) __asm__("FUN_0859e5d8");
-    void requestDeleteAllCharacters(const LiPoiMode &mode) __asm__("FUN_0859e6d8");
-    void requestSelectInput(const LiPoiMode &mode) __asm__("FUN_0859ec24");
-    void requestSelectListItem(const LiPoiMode &mode, const int &index) __asm__("FUN_0859ecb8");
-    void requestSetInput(const LiPoiMode &mode, const CHBString &input, const int &criterion) __asm__("FUN_0859ed54");
-    void requestUndoCharacter(const LiPoiMode &mode) __asm__("FUN_0859ee00");
-    void requestRequestValueList(const LiPoiMode &mode, const int &start, const int &count) __asm__("FUN_0859ee90");
 
     void prepareLdforGetDetails(CNavLocation &location) __asm__("FUN_0859e7d8");
-    void responseLIResultsAfterSetInput(const int &available) __asm__("FUN_0859f064");
-    void responsePOIResultsAfterSelectInput() __asm__("FUN_0859f268");
-    void responseRequestValueList(const LiPoiMode &mode) __asm__("FUN_0859f328");
-    void responseLIResultsAfterSetInputWithTown(const int &addNavID, const CNavLocationEntry &navID, const int &hasName,
-                                                const CHBString &name, const int &addGeoPos,
-                                                const CNavLocationEntry &geoPos) __asm__("FUN_0859f43c");
-    void responseLiCurrentStateWithOrigDetail(const CNavLocation &detail, const CNavLocation &origin,
-                                              const CNavLocation &additionalInfo) __asm__("FUN_0859f744");
-    void responseLiCurrentStateWithAdditionalInfoAndNavID(const CNavLocation &detail, const int &addNavID,
-                                                          const CNavLocationEntry &navID, const CNavLocation &origin,
-                                                          const int &addGeoPos, const CNavLocationEntry &geoPos) __asm__("FUN_0859fa24");
-    void responsePoiGetDetailsResult(const CNavLocation &location, const CNavLocation &details) __asm__("FUN_085a0b84");
-    void responseLiGetLocationDescriptionTransformResult(const CNavLocation &location, const int &hasPosition,
-                                                         const CNavGeoPos &position, const CNavLocation &details) __asm__("FUN_085a0cd4");
-    void responseLiCurrentStateWithOrigDetailAndPOIValueList(const CNavLocation &detail) __asm__("FUN_0859f5c4");
-    void requestLiSetCurrentLDWithReducedPOIDetail(const CNavLocation &location, const CNavLocation &detail) __asm__("FUN_0859fb7c");
-    void requestPOI_EnterByCurrentLDWithUpdatedGeoPos() __asm__("FUN_0859fc30");
-    void requestPOI_EnterByTopPoi(const CNavLocation &location) __asm__("FUN_0859fe54");
-    void requestPOI_EnterByLDOrSurroundingStartedByCategory(const CNavLocation &location) __asm__("FUN_085a0050");
-    void requestPOI_EnterByLDOrSurrounding(const CNavLocation &location) __asm__("FUN_085a01b0");
     void requestPOI_EnterByLDForChildByStartCrit(const CHBString &startCriterion, const CNavLocation &location) __asm__("FUN_085a03a0");
-    void requestLI_SetCurrentLDWithGetDetailsResult(const CNavLocation &location) __asm__("FUN_085a0800");
-    void requestLI_GetLocationDescriptionTransform(const CNavLocation &location, const int &reduce) __asm__("FUN_085a08cc");
-    void requestLI_GetDetailsForCurrentLD(const int &addGeoPos, const CNavLocation &source) __asm__("FUN_085a09e0");
-    void requestLI_GetDetails(const CNavLocation &location) __asm__("FUN_085a0ad4");
     short findPoiCriterion(int criterion) __asm__("FUN_085a0e6c");
-    void requestPOI_SelectListItem(const int &criterion) __asm__("FUN_085a0f3c");
 
 private:
     CSGNavLiPoiProxy *m_proxy;

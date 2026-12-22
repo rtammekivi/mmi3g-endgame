@@ -33,14 +33,14 @@ public:
     void requestNotification(unsigned id, CSGNavLiPoiEventListener *listener) __asm__("FUN_08175598");
     int requestLI_AddCharacter(CSGNavListener *listener, const CHBString &character) __asm__("FUN_08175e98");
     int requestLI_DeleteAllCharacters(CSGNavListener *listener) __asm__("FUN_08175f48");
-    int requestLI_RequestValueList(CSGNavListener *listener, const int &start, int count, int flags) __asm__("FUN_08175f90");
+    int requestLI_RequestValueList(CSGNavListener *listener, const CHBString &start, int count, int flags) __asm__("FUN_08175f90");
     int requestLI_SelectListItem(CSGNavListener *listener, int index) __asm__("FUN_08176014");
     int requestLI_SelectInput(CSGNavListener *listener) __asm__("FUN_08176068");
     int requestLI_SetInput(CSGNavListener *listener, const CHBString &input, int criterion) __asm__("FUN_081760b0");
     int requestLI_UndoCharacter(CSGNavListener *listener) __asm__("FUN_0817612c");
     int requestPOI_AddCharacter(CSGNavListener *listener, const CHBString &character) __asm__("FUN_0817637c");
     int requestPOI_DeleteAllCharacters(CSGNavListener *listener) __asm__("FUN_081763e4");
-    int requestPOI_RequestValueList(CSGNavListener *listener, const int &start, int count, int flags) __asm__("FUN_08176868");
+    int requestPOI_RequestValueList(CSGNavListener *listener, const CHBString &start, int count, int flags) __asm__("FUN_08176868");
     int requestPOI_SelectInput(CSGNavListener *listener, int flags) __asm__("FUN_081769c4");
     int requestPOI_SelectListItem(CSGNavListener *listener, int index, int flags) __asm__("FUN_08176a18");
     int requestPOI_SetInput(CSGNavListener *listener, const CHBString &input, int criterion, int flags) __asm__("FUN_08176a84");

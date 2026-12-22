@@ -100,7 +100,7 @@ void LiPoiAh::requestUndoCharacter(const LiPoiMode &mode)
     }
 }
 
-void LiPoiAh::requestRequestValueList(const LiPoiMode &mode, const int &start, const int &count)
+void LiPoiAh::requestRequestValueList(const LiPoiMode &mode, const CHBString &start, const int &count)
 {
     CHBTrace trace(&traceLiPoiAh);
     if (trace.isEnabled(64))
