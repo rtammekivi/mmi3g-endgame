@@ -8693,3 +8693,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   unchanging memory, so the delay slot filler moves the store down past it; from a plain `extern const char
   *logPrefix` it cannot, finds nothing before the call and takes a saved-register instruction from behind it.
   `-fsched-verbose=4 -dR` shows the scheduler's order to tell this from a scheduling tie.
+- **A loop entry test that compares a second zero** (`mov #0,r2; mov #0,r10; cmp/ge r1,r2` with the index in r10): another variable
+  was set to zero in front of the index (`int isEnd = 0; for (int i = 0; ..) { isEnd = 0; ..`). cse uses the older register.
+- **Two flags tested with separate branches where ours has `movt/negc/and`**: gcc folds `a && b` when both are plain locals. Nest the ifs;
+  if the two else arms are then in the wrong order, use `do { if (a) { if (b) { ..; break; } } if (!a) .. else .. } while (0);`.
+- **A second test of a condition that is already known, left as `bt.s end` behind the first store**: separate nested ifs per
+  combination (`if (a) { if (!b) .. } if (a) { if (b) .. }`), not one if with two arms, which jump threading cleans up.
+- **`cmp/gt #1; bf A; cmp/eq #2; bt B; bra end` on an unsigned shift result**: `switch (x) { case 0: case 1: A; case 2: B; }`; the test
+  for 0 goes away because the value cannot be negative. Neighbouring cases with the same target always become one range.
+- **An inline helper with parameters makes the operand addresses live before the other arguments**, which changes the registers and
+  stops ours from sharing member addresses. `return (a == b) ^ 1;` in one gives a plain `cmp/eq; bt`, `a != b` returning `int` gives `negc; tst`.

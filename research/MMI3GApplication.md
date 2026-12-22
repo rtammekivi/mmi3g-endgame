@@ -2277,7 +2277,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `if (!y) assert(...); else if (y->test(c)) { ... res = run(); } return res;` keeps `mov r13,r0` on the assert
   path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
   return g(self + 8);` puts the error arm first and the sibling call last.
-- Left by the templates: `08d6997c` (`ldtorw`), `08d98eb8` (`ldtor`), not looked at.
+- Left by the templates: `08d6997c` (`ldtorw`), not looked at.
 - Later templates: list destructors of elements with a CHBString member (`sdtor`), `reserve` of `-fcheck-new`
   elements (`resc`), array compare (`eqarr`), list stream writer and reader (`lio`, `lio2`), `lastIndexOf`
   (`flast`), copy-and-swap `operator=` in four frame encodings (`swapeq`: two adds, `swapeqw`: `mov.w`+`sub`,
@@ -4282,3 +4282,21 @@ Parked functions, with the best attempt and what was ruled out:
 - `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element
   count in r0 and the return value in r1 (`mov r0,r1; bt.s; bra end`), ours swaps them, which shifts every early return. Ruled out: one exit
   with `goto`, one variable for both, call results in locals, the count set in an `else`.
+
+## Navigation device controller (0x8d70000-0x8d9ffff, `nav/CGNavDev*`)
+
+- Parked:
+  - `08d83728`, `08d83864`, `08d839a0`, `08d83adc`, `08d83c18` (`CGNavDevCtrl::setRT2_*`, one body): 129 instructions against 128. The
+    firmware loads `isEnabled` inside the loop (`r8`, shared by the two level tests), ours before it (`r13`). It also compares a
+    separate zero with the line count, as in `085aba00`; setting `line` to zero again after `dump` moves closer without
+    giving that zero. Ruled out: all loop forms, post-increment, the scope of the index, an iterator class, `const int &`
+    count, `continue`, a short or long index, inline helpers for the lines, one segment or the whole list.
+  - `08d968a0` (`CGNavDevLIPrepareRouteSM::prepareNextPoint`): 626 against 624. In the waypoint branch the firmware keeps the address of
+    `FUN_0855e064` in `r8` from the test on and uses it in both "Waypoint needs Details" requests, ours loads it again. Ruled
+    out: a local for the result, a reference to the position, `&&`, inverted branches, inline helpers for the request.
+  - `08d8da38` (`CGNavDevRTGetChildsCommand::processMessage`): 257 of 257, only the block order differs. The firmware puts the
+    `return 1` of the path without a machine between the notify return and the follow-up request, ours puts it last. Ruled
+    out: early return, both `else` positions, nested ifs, `goto`, `switch`, `do`, `while` and `for` with `break` or returns.
+  - `08d89134` (`CGNavDevFunctionTable::find`, 1394 instructions): best 0.729 with a result local and `function = 0; break;` in every empty
+    case. Empty cases that fall through or only `break` are merged into ranges and change the tree; `return 0;` in each gives the
+    right tree, but the zero is loaded ahead of the switch and spilled.
