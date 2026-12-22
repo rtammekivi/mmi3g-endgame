@@ -7340,3 +7340,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`bf L; mov rA,rB` (annulled slot from the fall-through) where ours has `bf.s L` with the first insn of `L`**: the
   branch prediction differs, not the schedule: reorg fills from the side it expects to run. `__builtin_expect(!x, 1)` on
   the condition checks this in one try and matches (MMI3GApplication `CHBJobDU::handleMessage`).
+- **A by-value byte or short parameter both stored in its frame slot and kept in a callee-saved register** (`mov.w r7,@(2,r14)`
+  and `mov r7,r9`, or a stack byte loaded with `extu.b` and written back to its own slot), used from the register after a call:
+  the definition declares it `const` (`const unsigned short length`) and hands it to an inline setter that takes a reference.
+  Without `const` it is reloaded from the slot (MMI3GApplication `bt/CSGBluetoothRequests.cc`).

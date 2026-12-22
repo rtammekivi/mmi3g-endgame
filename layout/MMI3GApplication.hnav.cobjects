@@ -688,6 +688,8 @@ split src/MMI3GApplication/bt/CGBluetoothDevEnum.cc
 split src/MMI3GApplication/bt/CSGBluetoothStub.cc
 split src/MMI3GApplication/bt/CSGBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CBTProxyDispatch.cc
+split src/MMI3GApplication/bt/CSGBluetoothRequests.cc
+split src/MMI3GApplication/bt/CSGBluetoothRequest.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp2.cc
 split src/MMI3GApplication/bt/CSPHBtPresCtrlStubResp.cc
