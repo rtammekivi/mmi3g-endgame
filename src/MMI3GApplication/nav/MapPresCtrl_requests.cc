@@ -217,7 +217,7 @@ void MapPresCtrl::requestRBBlockSegments()
     if (m_mode == 8) {
         if (trace.isEnabled(64))
             trace.debug(sMapPresCtrlRequestRBBlockSegmentsBlockTheSelectedSegments);
-        m_routeBlocker.block(&m_routeBrowser->m_segments);
+        m_locations.block(&m_routeBrowser->m_segments);
     } else {
         if (trace.isEnabled(64))
             trace.debug(sMapPresCtrlRequestRBBlockSegmentsIgnoredBecauseMapNotInRouteBrowserMode);

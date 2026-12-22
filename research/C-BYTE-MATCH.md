@@ -7371,3 +7371,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   more or less before it. `-dg` lists the reloads in order (`Reloads for insn`).
 - A virtual call through `r1` drops its result in a `void` function; through `r0` the function returns a value.
 - `shll2; shll2` for `<< 4` on a byte is `digit <<= 4;` on an `unsigned char`.
+- **A stack object's address kept in one register where ours recomputes `mov r14,rN; add #K,rN` at each use** (and
+  `-fforce-addr` seems to fix it): its class has a non-trivial copy constructor (declared, never called), which makes
+  the type addressable in memory. A small class without one lives as an `ADDRESSOF` register (MMI3GApplication `SGPoint`).
+- **Values loaded into `r4`/`r5` for a compare just before a call without visible arguments**: they are the call's
+  arguments, `if (list.m_count > i) x = list[i];` (Ghidra shows the call with none).
+- **`load; store; load; store` kept in order where ours moves the loads up**: source and destination are different
+  struct types; two fields of one struct type are known not to overlap.
