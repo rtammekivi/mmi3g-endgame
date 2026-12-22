@@ -297,6 +297,16 @@ private:
     int m_data[3];
 };
 
+class CCradleTemperatures {
+public:
+    CCradleTemperatures(const CCradleTemperatures &other);
+    ~CCradleTemperatures();
+
+    int m_current;
+    int m_minimum;
+    int m_maximum;
+};
+
 class CSCradleDiagnoseProxy {
 public:
     static CSCradleDiagnoseProxy *createProxy(const char *name) __asm__("FUN_0919a5c8");
@@ -304,6 +314,13 @@ public:
     void requestNotification(unsigned id, CSCradleDiagnoseListener *listener) __asm__("FUN_0919a684");
     void removeNotification(CSCradleDiagnoseListener *listener) __asm__("FUN_0919a6ac");
     void requestSetGsmPersistent(const int &on) __asm__("FUN_0919a764");
+    const CCradleTemperatures &getTemperatures(int &state) const { state = m_temperaturesState; return m_temperatures; }
+
+private:
+    char m_pad0[116];
+    CCradleTemperatures m_temperatures;
+    char m_pad128[24];
+    int m_temperaturesState;
 };
 
 enum {
@@ -588,6 +605,13 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0846f8d0");
     void requestNotification(unsigned id, CSGTelephonyListener *listener) __asm__("FUN_0846f948");
     void removeNotification(CSGTelephonyListener *listener) __asm__("FUN_0846f970");
+    const CHBString &getSimId(int &state) const { state = m_simIdState; return m_simId; }
+
+private:
+    char m_pad0[568];
+    CHBString m_simId;
+    char m_pad572[132];
+    int m_simIdState;
 };
 
 class CSGTelephonyDevicePhoneNotificationEvent;
@@ -1182,6 +1206,13 @@ private:
     int m_data[3];
 };
 
+struct CBtSimState {
+    int m_inserted;
+};
+template <> CHBList<CBtSimState>::CHBList(const CHBList<CBtSimState> &other);
+template <> CHBList<CBtSimState>::~CHBList();
+template <> CBtSimState &CHBList<CBtSimState>::operator[](int index) __asm__("FUN_0880f090");
+
 class CSPHBluetoothPrioManagementProxy {
 public:
     static CSPHBluetoothPrioManagementProxy *createProxy(const char *name) __asm__("FUN_0913bc44");
@@ -1189,12 +1220,17 @@ public:
     void requestNotification(unsigned id, CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd18");
     void removeNotification(CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd40");
     const int &getActiveProfile(int &state) const { state = m_activeProfileState; return m_activeProfile; }
+    const CHBList<CBtSimState> &getSimStates(int &state) const { state = m_simStatesState; return m_simStates; }
 
 private:
     char m_pad0[100];
     int m_activeProfile;
-    char m_pad104[28];
+    char m_pad104[8];
+    CHBList<CBtSimState> m_simStates;
+    char m_pad128[4];
     int m_activeProfileState;
+    char m_pad136[8];
+    int m_simStatesState;
 };
 
 class CSPHBtPresCtrlNotificationEvent : public CEngineeringNotificationEvent {
@@ -1217,6 +1253,7 @@ public:
     void requestNotification(unsigned id, CSPHBtPresCtrlListener *listener) __asm__("FUN_0913982c");
     void removeNotification(CSPHBtPresCtrlListener *listener) __asm__("FUN_09139840");
     int requestCradleHandsetCount(CSPHBtPresCtrlListener *listener) __asm__("FUN_091398f0");
+    int requestConnectedHandsets(CSPHBtPresCtrlListener *listener) __asm__("FUN_09139938");
     const int &getHandsfreeDisabled(int &state) const { state = m_handsfreeDisabledState; return m_handsfreeDisabled; }
     const unsigned char &getCount(int &state) const { state = m_countState; return m_count; }
     const int &getSwitchResult(int &state) const { state = m_switchResultState; return m_switchResult; }
@@ -2042,7 +2079,11 @@ private:
     int m_data[3];
 };
 
-struct CTelephonyState {
+class CTelephonyState {
+public:
+    CTelephonyState(const CTelephonyState &other);
+    ~CTelephonyState();
+
     int m_state;
     int m_mode;
 };
@@ -2052,6 +2093,24 @@ struct CTelephonyNetwork {
     CHBString m_country;
     int m_code;
 };
+
+class CTelephonyTemperature {
+public:
+    CTelephonyTemperature(const CTelephonyTemperature &other);
+    ~CTelephonyTemperature();
+
+    short m_value;
+    int m_state;
+};
+
+struct CTelephonyCall {
+    int m_id;
+    int m_state;
+    int m_8[7];
+};
+template <> CHBList<CTelephonyCall>::CHBList(const CHBList<CTelephonyCall> &other);
+template <> CHBList<CTelephonyCall>::~CHBList();
+template <> CTelephonyCall &CHBList<CTelephonyCall>::operator[](int index) __asm__("FUN_0882c740");
 
 class CTelephonyLock {
 public:
@@ -2071,7 +2130,12 @@ public:
     CHBString m_simId;
     CHBString m_nadImei;
     CHBString m_meImei;
-    int m_16[6];
+    int m_16;
+    int m_imsiState;
+    int m_simIdState;
+    int m_nadImeiState;
+    int m_meImeiState;
+    int m_36;
 };
 
 class CSPHTelephonyProxy {
@@ -2086,6 +2150,19 @@ public:
     int networkState() const { return m_networkState; }
     int identitiesState() const { return m_identitiesState; }
     const CTelephonyState &getState(int &state) const { state = m_stateState; return m_state; }
+    const int &getSignalQuality(int &state) const { state = m_signalQualityState; return m_signalQuality; }
+    const int &getRegisterState(int &state) const { state = m_registerStateState; return m_registerState; }
+    const int &getNetworkType(int &state) const { state = m_networkTypeState; return m_networkType; }
+    const int &getMuteState(int &state) const { state = m_muteStateState; return m_muteState; }
+    const int &getNadState(int &state) const { state = m_nadStateState; return m_nadState; }
+    const int &getLineState(int &state) const { state = m_lineStateState; return m_lineState; }
+    const int &getHandsfreeMode(int &state) const { state = m_handsfreeModeState; return m_handsfreeMode; }
+    const CTelephonyTemperature &getTemperature(int &state) const { state = m_temperatureState; return m_temperature; }
+    const CHBList<CTelephonyCall> &getCalls(int &state) const { state = m_callsState; return m_calls; }
+    int signalQualityState() const { return m_signalQualityState; }
+    int registerStateState() const { return m_registerStateState; }
+    int networkTypeState() const { return m_networkTypeState; }
+    int muteStateState() const { return m_muteStateState; }
     const CTelephonyLock &getLock(int &state) const { state = m_lockState; return m_lock; }
     const CTelephonyNetwork &getNetwork(int &state) const { state = m_networkState; return m_network; }
     const CTelephonyIdentities &getIdentities(int &state) const { state = m_identitiesState; return m_identities; }
@@ -2093,19 +2170,37 @@ public:
 private:
     char m_pad0[100];
     CTelephonyState m_state;
-    char m_pad108[20];
+    char m_pad108[8];
+    int m_nadState;
+    CTelephonyTemperature m_temperature;
     CTelephonyLock m_lock;
-    char m_pad136[20];
+    int m_signalQuality;
+    int m_registerState;
+    char m_pad144[12];
     CTelephonyNetwork m_network;
-    char m_pad168[4];
+    int m_networkType;
     CTelephonyIdentities m_identities;
-    char m_pad212[208];
+    CHBList<CTelephonyCall> m_calls;
+    char m_pad260[16];
+    int m_lineState;
+    int m_handsfreeMode;
+    int m_muteState;
+    char m_pad288[132];
     int m_stateState;
     int m_lockState;
-    char m_pad428[8];
+    int m_registerStateState;
+    int m_lineStateState;
     int m_networkState;
-    char m_pad440[28];
+    int m_handsfreeModeState;
+    int m_muteStateState;
+    int m_callsState;
+    char m_pad452[4];
+    int m_nadStateState;
+    int m_signalQualityState;
+    int m_networkTypeState;
     int m_identitiesState;
+    char m_pad472[8];
+    int m_temperatureState;
 };
 
 class CSPHTmcNotificationEvent;
