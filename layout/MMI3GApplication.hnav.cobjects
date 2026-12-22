@@ -5120,6 +5120,7 @@ split src/MMI3GApplication/nav/routeValueHelpers.cc
 split src/MMI3GApplication/nav/sensorPhalanxAccessors.cc
 split src/MMI3GApplication/nav/terrainMeshSize.cc
 split src/MMI3GApplication/nav/CGNavDevRouteSM_reset.cc
+split src/MMI3GApplication/nav/CGNavDevLogDevOut.cc
 split src/MMI3GApplication/nav/CHBSpellerClient_request.cc
 split src/MMI3GApplication/nav/CLibResMgr_getStatus.cc
 split src/MMI3GApplication/nav/CLwtManager_init.cc
