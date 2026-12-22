@@ -7,6 +7,8 @@
 #include "CHBList.h"
 #include "CHBString.h"
 
+class CHBTimerEvent;
+
 class CHBTimerListener {
 public:
     CHBTimerListener();

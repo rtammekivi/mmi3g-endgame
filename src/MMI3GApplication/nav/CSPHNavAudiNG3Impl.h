@@ -320,6 +320,7 @@ class CRoadInfoData;
 class CRoadInfo {
 public:
     int kind() const __asm__("FUN_08337270");
+    int itemType() const __asm__("FUN_08337404");
     int junctionType() const __asm__("FUN_08337308");
     int hasAttribute(int attribute) const __asm__("FUN_08336f4c");
     const CHBString &name(int type) const __asm__("FUN_08336fa8");
@@ -528,6 +529,8 @@ public:
     int replaceRecentRoute(CNavDevListener *listener, int id, const CRoute &route,
                            const CHBString &title) __asm__("FUN_08175b10");
     void setDemute(int demute) __asm__("FUN_0817563c");
+    void setListOptions(const int &listType, int enable, int minSegments, int maxSegments, int minDistance,
+                        int maxDistance, int shrinkList) __asm__("FUN_08175d48");
     void setDefaultRouteOptions(const CNavRouteOptions &options) __asm__("FUN_08175c6c");
     int getLiState(CNavDevListener *listener, int a) __asm__("FUN_08175ddc");
     int getSpellerState(CNavDevListener *listener, int a) __asm__("FUN_08176814");
@@ -981,6 +984,8 @@ class CNavJob;
 
 class CNavJobQueue;
 
+class CNavManeuverPois;
+
 class CSPHNavigation {
 public:
     virtual void vf00();
@@ -1011,7 +1016,7 @@ public:
     virtual void vf64();
     virtual void updateRouteList(const CRouteListElements &elements);
     virtual void vf6c();
-    virtual void vf70();
+    virtual void updateManeuverPois(const CNavManeuverPois &pois);
     virtual void vf74();
     virtual void vf78();
     virtual void vf7c();
@@ -1188,6 +1193,10 @@ private:
     char m_4[1896];
 };
 
+class CNavManeuvers;
+struct CNavSignEntry;
+template <class T> class CHBList;
+
 class CSPHNavAudiNG3Impl : public CSPHNavigation,
                             public CNavDevListener,
                             public CNavVoiceListener,
@@ -1199,6 +1208,8 @@ public:
     void sendDistToNextDestination() __asm__("FUN_0856fd70");
     void sendTimeToNextDestination() __asm__("FUN_0856fe00");
     void sendDistToManeuver() __asm__("FUN_0856fe90");
+    void sendManeuverList(const CNavManeuvers &maneuvers) __asm__("FUN_08579414");
+    void updateSigns(const CHBList<CNavSignEntry> &signs) __asm__("FUN_08574d44");
     void onETC_TestCommandUpdate(const int &command, const int &status) __asm__("FUN_0856ff3c");
     void requestAfaRepeat(const int &demute, const int &source) __asm__("FUN_085700ec");
     void requestLiGetState() __asm__("FUN_085705c0");
@@ -1315,7 +1326,8 @@ private:
     int m_distanceToDestination;
     int m_timeToDestination;
     int m_airDistanceToDestination;
-    char m_4900[16];
+    int m_signCount;
+    char m_4904[12];
     CNavJobQueue *m_jobQueue;
     unsigned int m_maximumSatelliteTime;
     int m_satelliteTime;
@@ -1323,7 +1335,10 @@ private:
     int m_guidanceMode;
     CHBString m_routeOptions;
     int m_isRouteRequested;
-    char m_6060[196];
+    char m_6060[184];
+    int m_isPoiListEnabled;
+    int m_isPoiListDisabled;
+    int m_6252;
     int m_routeOptionsState;
     int m_selectionCriterion;
     CHBStringQueue m_aclineQueue;

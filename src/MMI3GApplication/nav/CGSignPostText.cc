@@ -1,25 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 __movstrSI12_i4=0x0804d180 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znaj=0x0807e760 _ZdaPv=0x0807e79c _Znwj=0x0807e738 _ZdlPv=0x0807e414 __sdivsi3_i4=0x08048e3c __udivsi3_i4=0x0804a33c __udivdi3_i4=0x0804c428 _ZN18CGSignPostRoadIconC1Ev=0x08336b2c _ZN18CGSignPostRoadIconD1Ev=0x08336b4c _ZN18CGSignPostRoadInfoC1Ev=0x08336c28 _ZN18CGSignPostRoadInfoD1Ev=0x08336cb0 */
-#include "CGSignPostParser.h"
-
-struct CGSignPostRoadInfo {
-    CGSignPostRoadInfo();
-    ~CGSignPostRoadInfo();
-    CGSignPostRoadInfo &operator=(const CGSignPostRoadInfo &info) __asm__("FUN_08336c4c");
-
-    CHBString m_country;
-    ESignPostRoadType m_roadType;
-    CHBString m_state;
-    CHBString m_streetNumber;
-    CHBString m_suffix;
-    CHBString m_text;
-    CHBString m_exitNumber;
-};
-
-enum ESignPostType {
-    SPT_TurnTo,
-    SPT_From
-};
+#include "CGSignPostText.h"
 
 void hbFatal(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 
@@ -31,9 +12,6 @@ static inline int isEmpty(const CHBString &text)
     return text.length() == 0;
 }
 
-void getSignPostText(const CGSignPostParser &parser, ESignPostType type, CGSignPostRoadInfo &info, CHBString &text,
-                     const CHBString *numberSeparator, const CHBString &nameSeparator, const CHBString &exitSeparator,
-                     const CHBString &exitPrefix, const CHBString &exitPostfix) __asm__("FUN_08337450");
 void getSignPostText(const CGSignPostParser &parser, ESignPostType type, CGSignPostRoadInfo &info, CHBString &text,
                      const CHBString *numberSeparator, const CHBString &nameSeparator, const CHBString &exitSeparator,
                      const CHBString &exitPrefix, const CHBString &exitPostfix)
