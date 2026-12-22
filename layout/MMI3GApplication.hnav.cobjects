@@ -5569,6 +5569,11 @@ split src/MMI3GApplication/swdl/CASWDLDeviceInfoPostCondition_fileDetails.cc
 split src/MMI3GApplication/swdl/CASWDLProgressComponentEvent.cc
 split src/MMI3GApplication/swdl/CASWDLDownloadObjects.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_dtor.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainerStaticInit.cc
+split src/MMI3GApplication/swdl/CHBJobDUStaticInit.cc
+split src/MMI3GApplication/swdl/CHBJobIOCBaseStaticInit.cc
+split src/MMI3GApplication/swdl/CSPSwdlDevCtrlRequestEventStaticInit.cc
+split src/MMI3GApplication/swdl/CSwdlGpsClientStaticInit.cc
 split src/MMI3GApplication/most/CResourcePrioManagerFblock.cc
 split src/MMI3GApplication/most/CHBParaClassifiedStreamStaticInit.cc
 split src/MMI3GApplication/most/CHBParaNumberInfoStaticInit.cc
