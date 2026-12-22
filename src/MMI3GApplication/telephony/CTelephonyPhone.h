@@ -206,6 +206,17 @@ enum TelDeviceType {
     DEVICE_HFP = 3
 };
 
+class CTelRegistrationInfo {
+public:
+    CTelRegistrationInfo(const CTelRegistrationInfo &info);
+    ~CTelRegistrationInfo();
+
+    int m_state;
+    CHBString m_provider;
+    CHBString m_shortName;
+    int m_12;
+};
+
 class CTelDeviceInfo {
 public:
     CTelDeviceInfo(const CTelDeviceInfo &info);
@@ -419,10 +430,14 @@ struct CTelDeviceStatus {
     int m_7c;
     int m_powerStatus;
     int m_lockState;
-    char m_88[0x23c - 0x88];
+    char m_88[8];
+    unsigned short m_signalQuality;
+    char m_92[0x23c - 0x92];
     int m_linkState;
     int m_powerStatusValidity;
     int m_lockStateValidity;
+    char m_248[0x254 - 0x248];
+    int m_signalQualityValidity;
 };
 
 class CTelephonyDevice {
@@ -511,7 +526,7 @@ public:
     virtual void v6();
     virtual void updateLockState(const CTelLockStatus &status);
     virtual void updateSignalQuality(unsigned short quality);
-    virtual void v9();
+    virtual void updateRegistration(const CTelRegistrationInfo &info);
     virtual void v10();
     virtual void v11();
     virtual void updateIdentity(const CTelPhoneIdentity &identity);
@@ -601,6 +616,9 @@ public:
     const int &getNetworkType() const { return m_88; }
     const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
     const int &getRegistration() const { return m_registration; }
+    const CTelRegistrationInfo &getRegistrationInfo() const { return *(const CTelRegistrationInfo *)&m_registration; }
+    CTelephonyDevice *getDevice() const { return m_device; }
+    int isSignalQualityAvailable() const { return m_signalQualityAvailable; }
     const int &getCause() const { return m_cause; }
     CTelPhoneIdentity &getIdentity() { return m_identity; }
 
