@@ -4746,8 +4746,9 @@ Differences are the number of instructions of the best draft that differ.
     again for the size of the index table, and advances the data pointer in the arm for old versions instead of computing `data + 8`.
     Needs `CGPRFAngle` with its own copy constructor and assignment, `do` loops, a chained assignment for the zero rotations.
   - `08cfed3c` (`CGPRFont::createGlyph`): the firmware tests `angle < 0` again after the assertion and keeps `code` and `isExact` on the stack.
-  - `08cfef10` (`CGPRFont::areCrossing`): only float registers differ in the two rotations. Ruled out: coordinates as `int`,
-    reused variables, factor and term orders, products as locals.
+  - `08cfef10` (`CGPRFont::areCrossing`): only float registers differ in the two rotations. Plain `float`s, not `CGPRFFloat`; the four
+    test vectors keep their own stack slots. Ruled out: coordinates as `int`, reused variables, factor and term orders, products as locals,
+    `-=`/`+=` on the first product.
   - `08cff580` (`CGPathStepperSpline` constructor, declared in `CGPathStepperSpline.h`): the four B-spline weight tables match when written as
     `CGFixed` expressions without locals (`w1 = (3vvv - 6vv + 4) / 6` and so on, `v = CGFixed(i) / CGFixed(256)`). What differs is how
     the two groups of three words at 1752 and 1776 are cleared: the firmware steps a pointer. Ruled out: `CGFixed` members and

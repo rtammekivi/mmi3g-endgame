@@ -8950,3 +8950,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A null check after `new` without `-fcheck-new`: redeclare `operator new(unsigned) throw()`.
 - `mov #1,rA` missing before a status accumulation: the first getter is `if (!(get(x) && isValid)) isValid = 0;`.
 - A compile error scores 0 differing lines in a script that counts diff markers: confirm every 0 with `clscheck.py`.
+- **Every `float` product and sum stored to its own stack slot although only the register copy is used**: the values are a class around one
+  `float` with its own copy constructor, and each result is a named local. Assigning straight from the expression reuses the slots and
+  the first stores disappear (MMI3GApplication `mapviewer/CGPRFont_rotate.cc`).
+- **Every reload from one point on takes the next register**: compare which operand the sum lands in. One member read into a local first
+  (`int left = p.m_x; p.m_x = 1 - (left + w);`) gives reload its second register and fixes the whole function.
