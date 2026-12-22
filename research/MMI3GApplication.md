@@ -3773,3 +3773,6 @@ calls of any other. Parked:
   firmware, `mov r9,r4` in ours; the order of the priority arms is settled).
 - Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set in the delay area of
   the section types constructor; ours gives it r8 or loads it after the call; one or two locals, a literal and scheduling flags ruled out).
+- Parked: `0820ce24` (`CNTMTrail::writeMetaInfo`: the firmware clears r0 in the prologue and shares it for both early returns; a result
+  variable, separate returns and `int`/`bool` locals ruled out) and `0820d4cc` (`CNTMTrail::retrieveMetaInfo`: the buffer size 1024 is loaded
+  twice, ours keeps it in a register across the read; an inner scope, a named text object and cse flags ruled out).
