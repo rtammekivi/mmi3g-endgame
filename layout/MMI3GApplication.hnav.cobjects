@@ -3958,6 +3958,7 @@ split src/MMI3GApplication/audio/CAmpLCAudioSettings.cc
 split src/MMI3GApplication/audio/CAmpLCDoSettings.cc
 split src/MMI3GApplication/audio/CAmpLCInit.cc
 split src/MMI3GApplication/audio/CAmpLCStatus.cc
+split src/MMI3GApplication/audio/CAmpLCListener_notify.cc
 split src/MMI3GApplication/audio/CAmpTargetMixerLevel.cc
 split src/MMI3GApplication/audio/staticInitAudioChannel.cc
 split src/MMI3GApplication/audio/CListenerRegistry.cc
