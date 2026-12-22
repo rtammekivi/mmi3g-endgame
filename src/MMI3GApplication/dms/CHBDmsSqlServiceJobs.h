@@ -30,16 +30,6 @@ private:
     int m_56[29];
 };
 
-class CHBSqlJobExportData : public CHBSqlJob {
-public:
-    CHBSqlJobExportData(int client, int id, CHBSqlDatabase *database, const CDmsStatement &queries,
-                        const CHBString &file);
-    virtual ~CHBSqlJobExportData();
-
-private:
-    int m_56[22];
-};
-
 class CHBSqlJobExecuteBatch : public CHBSqlJob {
 public:
     CHBSqlJobExecuteBatch(int client, int id, CHBSqlDatabase *database, const CHBString &query,

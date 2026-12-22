@@ -134,10 +134,12 @@ public:
                const CDmsOrder &order, int ignoreErrors);
     ~CDmsSelect();
 
-    int m_flags;
+    int m_limit;
     CHBString m_query;
     CHBDmsStringList m_columns;
-    int m_24[7];
+    CDmsWhere m_where;
+    CDmsOrder m_order;
+    int m_ignoreErrors;
 };
 
 class CDmsStatement {
@@ -148,7 +150,13 @@ public:
     ~CDmsStatement();
     int count() const { return m_count; }
     CDmsSelect &operator[](int index) __asm__("FUN_0830a77c");
+    const CDmsSelect &operator[](int index) const __asm__("FUN_08309ff8");
     void append(const CDmsSelect &select) __asm__("FUN_0830b07c");
+    void add(const CHBString &query, const CHBDmsStringList &columns, int limit, const CDmsWhere &where,
+             const CDmsOrder &order, int ignoreErrors)
+    {
+        append(CDmsSelect(query, columns, limit, where, order, ignoreErrors));
+    }
     void add(const CHBString &query, const CHBDmsStringList &columns, const CDmsWhere &where, const CDmsOrder &order,
              int ignoreErrors)
     {
@@ -189,6 +197,9 @@ private:
 };
 
 struct CHBDmsTable {
+    CHBDmsTable();
+    ~CHBDmsTable();
+
     CHBString m_query;
     CHBString m_database;
     int m_isAttached;
@@ -202,6 +213,10 @@ public:
     ~CHBDmsTableList();
     int count() const { return m_count; }
     CHBDmsTable &operator[](int index) __asm__("FUN_0830a2c8");
+    const CHBDmsTable &operator[](int index) const __asm__("FUN_0830a030");
+    void append(const CHBDmsTable &table) __asm__("FUN_0830b6b8");
+    void insert(int index, int count, const CHBDmsTable *tables) __asm__("FUN_0830b54c");
+    void remove(int first, int last) __asm__("FUN_0830aa84");
 
 private:
     int m_count;
@@ -276,7 +291,9 @@ class CHBThread {
 public:
     CHBThread(const char *name, int priority);
     CHBDmsJobId start(CHBSqlJob *job) __asm__("FUN_08305dac");
+    ~CHBThread();
     void stop() __asm__("FUN_08c779f8");
+    int join() __asm__("FUN_08c7795c");
     int isDone(const CHBDmsJobId &job) __asm__("FUN_08c77a40");
     int cancel(const CHBDmsJobId &job) __asm__("FUN_08c77aac");
 
@@ -330,6 +347,20 @@ public:
     virtual CHBDmsSqlConfiguration *current();
 };
 
+class CHBDmsStatementCatalog {
+public:
+    virtual ~CHBDmsStatementCatalog();
+    virtual int find(const CHBString &name, CHBDmsTableList &tables) const;
+};
+
+class CHBSqlExporter;
+
+class CHBDmsExporters {
+public:
+    virtual ~CHBDmsExporters();
+    virtual int find(const CHBString &name, CHBSqlExporter *&exporter) const;
+};
+
 class CHBDmsSettings {
 public:
     virtual ~CHBDmsSettings();
@@ -339,11 +370,11 @@ public:
 class CHBDmsSqlConfiguration {
 public:
     virtual ~CHBDmsSqlConfiguration();
-    virtual void vf2();
+    virtual const CHBDmsStatementCatalog *statements() const;
     virtual const CHBDmsDatabases *databases() const;
     virtual CHBDmsCollator *unicodeCollator() const;
     virtual const CHBString &locale() const;
-    virtual void vf6();
+    virtual const CHBDmsExporters *exporters() const;
     virtual CHBSqlRecovery *recovery() const;
     virtual CHBSqlBusyHandler *busyHandler() const;
     virtual CHBDmsSettings *settings() const;
@@ -457,6 +488,11 @@ private:
 class CHBDmsStatementInfo {
 public:
     const CDmsStatement &statement() const __asm__("FUN_08315d58");
+    const CHBDmsStringList &tables() const __asm__("FUN_08315d78");
+    int isCount() const __asm__("FUN_08315cd8");
+    int row() const __asm__("FUN_08315cf8");
+    int rows() const __asm__("FUN_08315d18");
+    int firstRow() const __asm__("FUN_08315d38");
 };
 
 class CHBDmsSqlStub {
@@ -784,6 +820,8 @@ public:
     void processEvent(const CHBDmsJobMessage<CHBSqlJobExecuteMultiTransactionEvent> &message) __asm__("FUN_0830f35c");
     void processEvent(const CHBDmsJobMessage<CHBSqlJobExecuteTransactionEvent> &message) __asm__("FUN_0830f54c");
     void tablesChanged(const CHBDmsStringList &tables) __asm__("FUN_0830e380");
+    void executeQuery(const CHBDmsStatementInfo &info) __asm__("FUN_0830be78");
+    void exportQuery(const CHBDmsStatementInfo &info, const CHBString &format) __asm__("FUN_0830bab0");
     void cancelQuery(const CHBString &query) __asm__("FUN_0830d6d4");
     void clearTable(int request, const CHBString &table) __asm__("FUN_0830fb58");
     void requestCreateTable(int request, const CHBString &table, const CHBString &query) __asm__("FUN_0830fcf8");
@@ -829,6 +867,7 @@ private:
     {
         return m_configuration->settings()->find(process, options);
     }
+    int hasReplacement(const CHBString &query) __asm__("FUN_083071c4");
     int replaceMarks(CHBString &query, CHBDmsStringList &arguments) const __asm__("FUN_0830a068");
     int sourceIndex(const CHBString &name) __asm__("FUN_0830a20c");
     int isSourceClosed(const CHBString &name) __asm__("FUN_0830a26c");
@@ -838,12 +877,12 @@ private:
     void removeJob(const CHBString &query) __asm__("FUN_0830f0f0");
     void readSettings(CHBSqlSettings &settings) __asm__("FUN_083074fc");
     CHBDmsStatus sourceState() const __asm__("FUN_08306310");
-    bool openTable(const CHBString &query, CHBDmsTableList &tables, int &index, const CDmsStatement &statements,
+    int openTable(const CHBString &query, const CHBDmsTableList &tables, int &index, const CDmsStatement &statements,
                    int statement) __asm__("FUN_0830eb04");
     bool requestClose(const CHBString &query) __asm__("FUN_083073d4");
     int isAttach(const CHBString &query, CHBString &file, CHBString &name) __asm__("FUN_08308640");
     void attach(const CHBString &file, const CHBString &name) __asm__("FUN_0830e984");
-    void appendQuery(const CHBString &query, CHBDmsTableList &tables, int &index, const CDmsStatement &statements,
+    void appendQuery(const CHBString &query, const CHBDmsTableList &tables, int &index, const CDmsStatement &statements,
                      int statement) __asm__("FUN_0830b098");
     void startQueries(int kind, const int &mode, const CHBString &query) __asm__("FUN_0830fa40");
     int prepareAttach(const CHBString &file) __asm__("FUN_08308a2c");
@@ -858,7 +897,7 @@ private:
     void notifyTable(const CHBDmsTableChange &change) __asm__("FUN_083085ec");
     void updateSource(const CHBDmsSourceChange &change) __asm__("FUN_0830dca8");
     CHBSqlResult state() const __asm__("FUN_083061dc");
-    bool resolve(const CHBString &query, CHBDmsTableList &tables, const CHBDmsStringList &columns) __asm__("FUN_0830b6d4");
+    int resolve(const CHBString &query, CHBDmsTableList &tables, CHBDmsStringList &columns) __asm__("FUN_0830b6d4");
     void closeDatabases(int event) __asm__("FUN_08312824");
     int createDatabase(const CHBString &query) __asm__("FUN_08307c88");
     int createTable(const CHBString &query, CHBString &name) __asm__("FUN_08307448");

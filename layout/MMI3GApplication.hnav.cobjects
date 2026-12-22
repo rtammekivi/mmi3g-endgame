@@ -150,6 +150,9 @@ split src/MMI3GApplication/dms/CHBDmsSqlServiceOpen.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceRequest.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceQuery.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceImpl.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceExecuteQuery.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceResolve.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceDtor.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExecuteMulti.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExecute.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceTransaction.cc
@@ -1160,6 +1163,7 @@ split src/MMI3GApplication/hb/CHBFormatString.cc
 split src/MMI3GApplication/hb/CHBTimer.cc
 split src/MMI3GApplication/hb/CHBPOSIXInterface.cc
 split src/MMI3GApplication/hb/CHBJobThread.cc
+split src/MMI3GApplication/hb/CHBJobThreadAddDefault.cc
 split src/MMI3GApplication/hb/CHBSharedMemoryQNX.cc
 split src/MMI3GApplication/hb/CHBIcuCollator.cc
 split src/MMI3GApplication/hb/CHBCharacterTable.cc

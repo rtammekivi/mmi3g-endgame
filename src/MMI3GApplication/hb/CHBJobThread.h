@@ -73,6 +73,7 @@ class CHBJobThread {
 public:
     CHBJobThread(const char *name, int suspended);
     ~CHBJobThread();
+    CHBJobId add(CHBJob *job) __asm__("FUN_08305dac");
     CHBJobId add(CHBJob *job, unsigned priority) __asm__("FUN_08c77c64");
     int start() __asm__("FUN_08c77c0c");
     int join() __asm__("FUN_08c7795c");
