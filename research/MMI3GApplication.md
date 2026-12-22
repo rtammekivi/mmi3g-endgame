@@ -3620,3 +3620,12 @@ calls of any other. Parked:
     flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
   - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
     `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
+
+## TMC device controllers and data handling (0x80d2000-0x80fffff, `tmc/`)
+
+- Parked:
+  - `080dada4` (`CTmcKeyedStorage<CTmcRadiusKey>::erase`): its route and area twins match (`CTmcKeyedStorage.h`); here the list
+    pointer is spilled to `@(76,r14)`, through `r0` in the firmware and through a `+64` base shared with the position in ours.
+  - `080d39e0` (`CGTmcShmDevCtrl::responseTmcMessages`): the first test of the inner line loop compares a separate zero
+    (`mov #0,r2`) with the count, ours compares the counter. The rest needs `else { while (0) {} if (debug enabled) ... }`.
+    Ruled out: loop forms, the counter's scope and type, inline helpers, single flags. `080d5f4c` has the same shape.
