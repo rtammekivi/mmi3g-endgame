@@ -11,6 +11,12 @@ extern "C" char *strcpy(char *target, const char *source);
 extern const CGnTraceContext traceBeginProcess __asm__("d_09823b2c");
 extern const CGnTraceContext traceAbortProcess __asm__("d_09823b44");
 extern const CGnTraceContext traceCreate __asm__("d_09823b68");
+extern const CGnTraceContext traceDump __asm__("d_09823b5c");
+extern const char s_mrdWayIdentifierIndexChange[] __asm__("s_098237c4");
+extern const char s_layers234[] __asm__("s_0982382c");
+extern const char s_layer1[] __asm__("s_09823830");
+extern const char s_rawRouteLengthIdLayer[] __asm__("s_09823834");
+extern const char s_newRawRouteLengthIdLayer[] __asm__("s_098238f8");
 extern const char s_mrdWay[] __asm__("s_098239d4");
 extern const char s_false[] __asm__("s_098235e4");
 extern const char s_defaultCaseInSwitch[] __asm__("s_098235ec");
@@ -143,4 +149,37 @@ void CGdbMrdWay::Create(const CRouteIdentifier &identifier, const CGdbMrdObjectP
     way->m_trip = trip;
     way->m_rawRoute.set(rawRoute);
     wayPointer.set(way);
+}
+
+void CGdbMrdWay::Dump()
+{
+    CGnTraceScope trace(&traceDump);
+    char text[48];
+    GN_TRACE(&traceDump, GnInfo,
+             (s_mrdWayIdentifierIndexChange, m_identifier.toString(text), m_index, m_change.m_flags, m_change.m_offset, m_80,
+              m_index, m_routeType));
+    if (m_rawRoute.isValid()) {
+        GN_TRACE(&traceDump, GnInfo,
+                 (s_rawRouteLengthIdLayer, m_rawRoute->m_data.getVectorAmount(), m_rawRoute->m_data.getId(),
+                  m_rawRoute->m_data.getLayer() ? s_layers234 : s_layer1, m_rawRoute->m_data.getDestinationIndex(),
+                  m_rawRoute->m_data.getStartId(), m_rawRoute->m_data.getDestinationId(),
+                  m_rawRoute->m_data.getStartPosition().m_point.m_x, m_rawRoute->m_data.getStartPosition().m_point.m_y,
+                  m_rawRoute->m_data.getStartPosition().m_matched.m_x, m_rawRoute->m_data.getStartPosition().m_matched.m_y,
+                  m_rawRoute->m_data.getEntryPosition().m_point.m_x, m_rawRoute->m_data.getEntryPosition().m_point.m_y,
+                  m_rawRoute->m_data.getEntryPosition().m_matched.m_x, m_rawRoute->m_data.getEntryPosition().m_matched.m_y,
+                  m_rawRoute->m_data.getDestinationPosition().m_point.m_x, m_rawRoute->m_data.getDestinationPosition().m_point.m_y,
+                  m_rawRoute->m_data.getDestinationPosition().m_matched.m_x, m_rawRoute->m_data.getDestinationPosition().m_matched.m_y,
+                  m_rawRoute->m_data.getExitPosition().m_point.m_x, m_rawRoute->m_data.getExitPosition().m_point.m_y,
+                  m_rawRoute->m_data.getExitPosition().m_matched.m_x, m_rawRoute->m_data.getExitPosition().m_matched.m_y));
+        m_rawRoute->checkEntryAndExitConsistency();
+    }
+    if (m_new.m_rawRoute.isValid()) {
+        GN_TRACE(&traceDump, GnInfo,
+                 (s_newRawRouteLengthIdLayer, m_new.m_rawRoute->m_data.getVectorAmount(), m_new.m_rawRoute->m_data.getId(),
+                  m_new.m_rawRoute->m_data.getLayer() ? s_layers234 : s_layer1, m_new.m_rawRoute->m_data.getDestinationIndex(),
+                  m_new.m_rawRoute->m_data.getStartId(), m_new.m_rawRoute->m_data.getDestinationId(), m_new.m_startX,
+                  m_new.m_startY, m_new.m_entryX, m_new.m_entryY, m_new.m_destinationX, m_new.m_destinationY, m_new.m_exitX,
+                  m_new.m_exitY));
+        m_new.m_rawRoute->checkEntryAndExitConsistency();
+    }
 }

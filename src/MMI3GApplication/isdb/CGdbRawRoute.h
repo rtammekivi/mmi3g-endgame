@@ -87,6 +87,8 @@ public:
         int index = rawPos >> 7;
         box = getBoxes()[index];
     }
+    int getId() const { return m_id; }
+    int getLayer() const __asm__("FUN_08c90252");
     void set24(int value) __asm__("FUN_08cbcb7c");
     void calculateLengths() __asm__("FUN_08ca90ec");
     void setStart(int id, const TGdbRoutePoint &point) __asm__("FUN_08ca94e0");
