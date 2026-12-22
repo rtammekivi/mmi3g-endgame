@@ -45,7 +45,7 @@ public:
     CNavHouseNumberRange(const CHBString &min, const CHBString &max);
     ~CNavHouseNumberRange();
     CNavHouseNumberRange &operator=(const CNavHouseNumberRange &other) __asm__("FUN_08147918");
-    bool operator==(const CNavHouseNumberRange &other) const __asm__("FUN_08146f04");
+    int operator==(const CNavHouseNumberRange &other) const __asm__("FUN_08146f04");
 
 private:
     CHBString m_min;
