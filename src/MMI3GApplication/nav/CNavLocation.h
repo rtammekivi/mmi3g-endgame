@@ -20,10 +20,13 @@ private:
     int m_latitude;
 };
 
+class CNavVehiclePosition;
+
 class CNavPosition {
 public:
     CNavPosition();
     const CNavGeoPos &getCoordinates() const __asm__("FUN_080f905e");
+    void getVehiclePosition(CNavVehiclePosition &position) const __asm__("FUN_085ccdbc");
 
 private:
     CNavGeoPos m_coordinates;
@@ -71,6 +74,7 @@ public:
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
+    bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
     void setCountry(const CHBString &country) __asm__("FUN_08344324");
     void addValue(const CHBString &value) __asm__("FUN_0834428c");

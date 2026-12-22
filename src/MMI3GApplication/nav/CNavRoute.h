@@ -16,8 +16,11 @@ public:
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
 
+    int m_0;
+    CNavLocation m_location;
+
 private:
-    int m_data[25];
+    int m_data[16];
 };
 
 class CNavRouteOption {

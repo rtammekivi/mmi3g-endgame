@@ -59,8 +59,15 @@ public:
     const int &getLI_Result() const { return m_liResult; }
     const int &getLI_Result(int &state) const { state = m_liResultState; return m_liResult; }
 
+    const int &getETC_IsOperable(int &state) const { state = m_etcIsOperableState; return m_etcIsOperable; }
+    const CNavPosition &getSO_Position(int &state) const { state = m_soPositionState; return m_soPosition; }
+    const CNavLocationDetails &getSO_VicinityDescription(int &state) const { state = m_soVicinityDescriptionState; return m_soVicinityDescription; }
+    void requestSO_UpdateVicinityDescription(int active, int cycle, int distance, const int &flags) __asm__("FUN_0817726c");
+
 private:
-    char m_pad0[216];
+    char m_pad0[176];
+    int m_etcIsOperable;
+    char m_pad180[36];
     CNavLocation m_liCurrentLD;
     char m_pad248[320];
     CNavLocation m_poiCurrentLD;
@@ -71,9 +78,19 @@ private:
     unsigned m_poiValueListCount;
     char m_pad864[2520];
     CNavLocationDetails m_liLocationDetails;
-    char m_pad3484[888];
+    char m_pad3484[572];
+    CNavPosition m_soPosition;
+    char m_pad4076[60];
+    CNavLocationDetails m_soVicinityDescription;
+    char m_pad4236[72];
+    CNavAttributeState m_etcIsOperableState;
+    char m_pad4312[60];
     CNavAttributeState m_liCurrentLDState;
-    char m_pad4376[136];
+    char m_pad4376[44];
+    CNavAttributeState m_soPositionState;
+    char m_pad4424[48];
+    CNavAttributeState m_soVicinityDescriptionState;
+    char m_pad4476[36];
     CNavAttributeState m_poiCurrentLDState;
     CNavAttributeState m_poiAvailableState;
     char m_pad4520[8];
@@ -102,6 +119,7 @@ public:
 class CSGNavAppProxy {
 public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
+    int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
     int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");
