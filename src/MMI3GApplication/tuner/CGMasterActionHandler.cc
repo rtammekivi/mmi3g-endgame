@@ -154,10 +154,10 @@ void CGMasterActionHandler::setNotifications()
     if (listType == 1) {
         m_fblock->function43()->setNotification();
     } else if (listType == 2) {
-        m_fblock->function73()->setNotification();
+        m_fblock->stationUpdateList()->setNotification();
     } else if (listType == 3) {
         m_fblock->function43()->setNotification();
-        m_fblock->function73()->setNotification();
+        m_fblock->stationUpdateList()->setNotification();
     }
     if (m_device->configuration().stationListType() != 2)
         m_fblock->stationList()->setNotification();

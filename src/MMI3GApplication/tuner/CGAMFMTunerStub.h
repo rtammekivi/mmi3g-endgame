@@ -72,6 +72,7 @@ public:
     virtual void responseAutostore(const int &result);
     void notifyAttribute(unsigned id) __asm__("FUN_08446a6c");
     void updateActiveStation() __asm__("FUN_08364828");
+    void updateStations() __asm__("FUN_08364dec");
     const int &waveband() const { return m_waveband; }
     const int &isScanning() const { return m_scanning; }
     CLastStations &lastStations() { return m_lastStations; }
