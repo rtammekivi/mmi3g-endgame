@@ -431,6 +431,7 @@ split src/MMI3GApplication/dtcp/CGMmeDSPMessage.cc
 split src/MMI3GApplication/dtcp/CGDTCPDSPCommunicationCtor.cc
 split src/MMI3GApplication/dtcp/CDTCPPersistence.cc
 split src/MMI3GApplication/dtcp/CDTCPPersistentDataCtor.cc
+split src/MMI3GApplication/dtcp/CDTCPAdjustData.cc
 split src/MMI3GApplication/dtcp/CGDTCPTimerManager.cc
 split src/MMI3GApplication/mme/CSGMmeRipProxy.cc
 split src/MMI3GApplication/mme/CSGMmeRipProxyRequests.cc
@@ -5560,6 +5561,7 @@ split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
 split src/MMI3GApplication/timemanager/CSGTimeImpl.cc
 split src/MMI3GApplication/timemanager/CSGTimeStub_notify.cc
+split src/MMI3GApplication/timemanager/SGTimeClockShm_createShm.cc
 split src/MMI3GApplication/timemanager/hbSystemTime.c
 split src/MMI3GApplication/timemanager/CGeneralTimeSettings.cc
 split src/MMI3GApplication/systemconfig/CTracePersistence.cc
