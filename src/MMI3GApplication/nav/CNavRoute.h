@@ -47,11 +47,14 @@ public:
 class CNavRoute {
 public:
     CNavRoute();
+    CNavRoute(const CNavRoute &other);
     explicit CNavRoute(const CNavRoutePoint &point);
     ~CNavRoute();
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     CHBString toString() const __asm__("FUN_0833eb14");
     void appendPoint(const CNavRoutePoint &point) __asm__("FUN_0813d140");
+    void setId(int id) __asm__("FUN_0833eab6");
+    void setName(const CHBString &name) __asm__("FUN_0833ea88");
     int size() const __asm__("FUN_08127124");
     const CNavRoutePoint &at(int index) const __asm__("FUN_0812fcb0");
     const CNavLocationDetails &getDestination(int index) const __asm__("FUN_08135994");

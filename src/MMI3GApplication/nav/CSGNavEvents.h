@@ -26,4 +26,16 @@ public:
     unsigned m_id;
 };
 
+class CSGNavRouteMemoryNotificationEvent {
+public:
+    int m_0[6];
+    int m_resultType;
+    unsigned m_id;
+};
+
+inline int isFailedResult(int type)
+{
+    return type != NAV_RESULT_DATA_OK && type != NAV_RESULT_OK;
+}
+
 #endif

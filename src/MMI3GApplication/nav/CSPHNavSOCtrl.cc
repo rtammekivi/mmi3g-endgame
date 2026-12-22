@@ -45,11 +45,6 @@ extern const char sEtcError[] __asm__("s_09574554");
 extern const char sEtcOperable[] __asm__("s_09574574");
 extern const char sUnknownAppUpdate[] __asm__("s_095745c4");
 
-inline int isFailed(int type)
-{
-    return type != NAV_RESULT_DATA_OK && type != NAV_RESULT_OK;
-}
-
 inline CSGNavAppEventListener *appListener(CSPHNavSOCtrl *ctrl)
 {
     return ctrl;
@@ -88,7 +83,7 @@ void CSPHNavSOCtrl::processEvent(const CSGNavAppNotificationEvent &event)
     CHBTrace trace(&traceSOCtrl);
     if (trace.isEnabled(64))
         trace.debug(sProcessEvent, text.c_str(), event.m_id);
-    if (isFailed(type)) {
+    if (isFailedResult(type)) {
         if (trace.isEnabled(2))
             trace.critical(sNavDevFailed);
         return;
@@ -146,7 +141,7 @@ void CSPHNavSOCtrl::processEvent(const CSGNavLiPoiNotificationEvent &event)
     CHBTrace trace(&traceAppListener);
     if (trace.isEnabled(64))
         trace.debug(sProcessEvent, text.c_str(), event.m_id);
-    if (isFailed(type)) {
+    if (isFailedResult(type)) {
         if (trace.isEnabled(2))
             trace.critical(sNavAppFailed);
         return;

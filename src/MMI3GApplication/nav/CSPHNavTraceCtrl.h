@@ -3,10 +3,9 @@
 
 #pragma interface
 #include "CHBTrace.h"
+#include "CSGNavEvents.h"
 #include "CSGNavProxies.h"
 #include "CSGNavRouteMemoryProxy.h"
-
-class CSGNavAppNotificationEvent;
 
 class CSGNavAppEventListener {
 public:
@@ -45,13 +44,28 @@ private:
     CSPHNavPresCtrl *m_ctrl;
 };
 
-class CTraceVehiclePosition {
+class CHmiTraceInfo {
 public:
-    CTraceVehiclePosition();
+    CHmiTraceInfo();
+
+    int m_id;
+    CHBString m_name;
+};
+
+template <> CHBList<CHmiTraceInfo>::CHBList();
+template <> CHBList<CHmiTraceInfo>::~CHBList();
+template <> void CHBList<CHmiTraceInfo>::append(const CHmiTraceInfo &value) __asm__("FUN_085921cc");
+
+class CHmiTrailMemoryUtilization {
+public:
+    CHmiTrailMemoryUtilization();
+    CHBString toString() const __asm__("FUN_085cc398");
 
 private:
     int m_data[4];
 };
+
+void convertTrailMemoryUtilization(const CNavTrailMemoryUtilization &from, CHmiTrailMemoryUtilization &to) __asm__("FUN_085cceb4");
 
 class CTraceFSM {
 public:
@@ -61,6 +75,10 @@ public:
     virtual ~CTraceFSM();
     static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     void start() __asm__("FUN_085aa4e0");
+    void responseRestartGuidance() __asm__("FUN_085aa6d0");
+    void responseRouteGet() __asm__("FUN_085aaed0");
+    void responseResult() __asm__("FUN_085ab028");
+    void responseRecording() __asm__("FUN_085ab37c");
     void requestRenameTrace() __asm__("FUN_085aab7c");
     void requestStartGuidance() __asm__("FUN_085aac98");
     void requestStoreTrace() __asm__("FUN_085aadb4");
@@ -70,16 +88,17 @@ private:
     int m_history[12];
     int m_state;
     int m_active;
-    int m_64;
-    int m_68;
-    int m_72[2];
-    int m_80;
 
 public:
+    int m_resultCode;
+    int m_timestamp;
+    int m_errorCode;
+    int m_76;
+    int m_routeResult;
     CHBString m_storeName;
-    int m_88;
+    int m_routeID;
     int m_guidanceTraceID;
-    CTraceVehiclePosition m_position;
+    CNavSegmentId m_routeSegmentId;
     int m_renameTraceID;
     CHBString m_renameName;
     int m_120;

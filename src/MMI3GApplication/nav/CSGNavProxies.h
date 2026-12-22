@@ -116,6 +116,14 @@ public:
     int m_16[5];
 };
 
+class CNavTrailMemoryUtilization {
+public:
+    CNavTrailMemoryUtilization(const CNavTrailMemoryUtilization &other);
+
+private:
+    int m_data[4];
+};
+
 class CSGNavAppProxy {
 public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
@@ -129,6 +137,11 @@ public:
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
     const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
+    const CNavTrailMemoryUtilization &getWP_TrailMemoryUtilization(int &state) const { state = m_wpTrailMemoryUtilizationState; return m_wpTrailMemoryUtilization; }
+    const int &getWP_TrailOperatingMode(int &state) const { state = m_wpTrailOperatingModeState; return m_wpTrailOperatingMode; }
+    const int &getResultCode(int &state) const { state = m_resultCodeState; return m_resultCode; }
+    const int &getWP_Timestamp(int &state) const { state = m_wpTimestampState; return m_wpTimestamp; }
+    const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
 
 private:
     char m_pad0[752];
@@ -138,16 +151,32 @@ public:
 
 private:
     CNavRrdInfo m_rrdCalculatedInfo;
-    char m_pad792[4148];
+    char m_pad792[3544];
+    CNavTrailMemoryUtilization m_wpTrailMemoryUtilization;
+    int m_wpTrailOperatingMode;
+    char m_pad4356[584];
     CNavAttributeState m_rrdCalculatedInfoState;
-    char m_pad4944[192];
+    char m_pad4944[40];
+    CNavAttributeState m_wpTrailMemoryUtilizationState;
+    CNavAttributeState m_wpTrailOperatingModeState;
+    char m_pad4992[144];
     CNavAttributeState m_liTransformResultState;
     char m_pad5140[60];
     CNavAttributeState m_countryAbbreviationState;
-    char m_pad5204[88];
+    char m_pad5204[4];
+    int m_wpTimestampState;
+    int m_resultCodeState;
+    char m_pad5216[4];
+    int m_wpErrorCodeState;
+    char m_pad5224[60];
+    int m_resultCode;
+    char m_pad5288[4];
     CHBString m_countryAbbreviation;
     char m_pad5296[144];
     CNavLocation m_liTransformResult;
+    char m_pad5472[1392];
+    int m_wpTimestamp;
+    int m_wpErrorCode;
 };
 
 #endif
