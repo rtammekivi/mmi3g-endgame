@@ -2346,8 +2346,15 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08973334`: two arms test the same field first; the original's failed test jumps to the next
     arm's start, ours past that arm's identical test (GCC threads the jump). `CPOnOffFSM`'s triggers (`car/CPOnOffFSM_*.cc`)
     and `CGRequestFSM::request` had the same difference and match as plain member calls: retry it in that form.
-  - `0841ac50`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
-    registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
+  - `0841ac50` (`CFSMMainPhoneFSM` trigger `CallBarring`, three register arguments and the password on the stack;
+    handler slots 488 and 492): written by hand in the form of the matched triggers (`do { ... } while (!done)`
+    around the arms) 156 instructions on both sides, and only `this` (firmware r9) and the hoisted `0841a240` address
+    (r8) are swapped; without the loop 155. Ruled out: the state check as a member, a free function taking the
+    object or an `int`, `bool` or `const`; `done` and `processed` declared at function scope, before or after the
+    trace object; `int` flags; `const` parameters; reference parameters on the handler call; the message as a
+    temporary; explicit `!= 0`; inline members for the state test, the state name and the action flag; a `const`
+    handler pointer.
+  - `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
 - Left by the generator (rejected shapes, not tried by hand): triggers
   `085a7960` (address of an uninitialised local passed);
