@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -O3 -fno-regmove -fdelayed-branch -fno-strict-aliasing -falign-functions=2 -falign-jumps=1 -falign-loops=1 -falign-labels=1 -fno-exceptions -fno-rtti -fno-inline-functions -fno-gcse -fno-rerun-cse-after-loop */
 /* asmtree-syms: _ZN6CValueC1Ev=0x08f53860 _ZN6CValueC1EPKc=0x08f533f0 _ZN6CValueC1EjPKvi=0x08f537e4 _ZN6CValueC1EitjPKv=0x08f52720 _ZN6CValueC1Ejj=0x08f53710 _ZN6CValueC1Em=0x08f53550 _ZN6CValueC1El=0x08f535d0 _ZN6CValueC1ERKS_=0x08f52770 _ZN6CValueD1Ev=0x08f51b00 _ZN6CValueD0Ev=0x08f51b48 _ZTV6CValue=0x0992e5c0 _ZdlPv=0x0807e414 ClockTime_r=0x0804cbec _syspage_ptr=0x09a610f4 __udivdi3_i4=0x0804c428 memcpy=0x08049910 memmove=0x0804929c strlen=0x0804cc08 __fpscr_values=0x09a61230 */
 #include "CValue.h"
+#include "ndrTrace.h"
 
 struct QTime {
     unsigned long long cycles_per_sec;

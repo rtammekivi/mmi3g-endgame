@@ -8508,6 +8508,9 @@ split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
 split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
 split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
+split src/MMI3GApplication/ndr/CNdrMutex.cc
+split src/MMI3GApplication/ndr/ndrClock.cc
+split src/MMI3GApplication/ndr/ndrTrace.cc
 split src/MMI3GApplication/ndr/CValue.cc
 split src/MMI3GApplication/timemanager/CSGTimeImpl.cc
 split src/MMI3GApplication/timemanager/CSGTimeStub_notify.cc

@@ -3,17 +3,6 @@
 
 #pragma interface
 
-class CNdrLog {
-public:
-    ~CNdrLog();
-
-    static CNdrLog &instance() __asm__("FUN_08f56f84");
-    static void setCode(int code, int offset) __asm__("FUN_08f57148");
-    static int write(int severity, const char *format, ...) __asm__("FUN_08f570cc");
-
-    virtual void vf00();
-};
-
 struct CValueData {
     enum { HeaderSize = 8 };
 
