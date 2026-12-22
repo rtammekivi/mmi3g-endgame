@@ -7247,3 +7247,8 @@ the start value lands in r5 and the incoming parameter is compared from its save
 
 Neighbouring byte members read through `add this,rN; mov.b @rN` around a store to the next byte: the members that are
 loaded early are an array (`unsigned char m_size[2]`), the stored one is a separate member.
+
+Static initialiser over many objects (`static_initialization_and_destruction`): write the whole condition for every object,
+`if (int now = priority == 0xffff && initialize == 1) init(&x, ...);`. The `cmp/eq; movt; and` recompute that shows up every
+ten or so objects is CSE's path limit and comes out by itself; no shared `run` variable has to be placed by hand
+(`most/telephoneRanges_staticInit.cc`, 156 calls).
