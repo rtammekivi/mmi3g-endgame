@@ -270,11 +270,15 @@ private:
     short m_extraSize;
 };
 
+struct SGdbBagElement;
+struct SGdbBagNaming;
+
 struct SGdbBagTexts {
-    int m_0[2];
+    int m_0;
+    int m_nameOffset;
     int m_textOffset;
     int m_indexOffset;
-    int m_16;
+    int m_namingOffset;
     int m_databaseTextOffset;
 };
 
@@ -287,6 +291,12 @@ public:
     void setAdditionalNames(char *data) __asm__("FUN_092501b0");
     void setSections(char *data, int count) __asm__("FUN_0925030c");
     void setEnd(char *data) __asm__("FUN_092503ac");
+    SGdbBagElement &getElement(unsigned index) __asm__("FUN_08caabac");
+    SGdbBagElement *elements() { return reinterpret_cast<SGdbBagElement *>(reinterpret_cast<char *>(this) + m_elementOffset); }
+    unsigned short *names() { return m_texts.m_nameOffset ? reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(this) + m_texts.m_nameOffset) : 0; }
+    SGdbBagNaming *namings() { return m_texts.m_namingOffset ? reinterpret_cast<SGdbBagNaming *>(reinterpret_cast<char *>(this) + m_texts.m_namingOffset) : 0; }
+    unsigned getNumberOfElements() const { return m_count; }
+    unsigned getNumberOfNamings() const { return m_namingCount; }
     int hasIndex() const { return m_texts.m_indexOffset != 0; }
     char *text() { return m_texts.m_textOffset ? reinterpret_cast<char *>(this) + m_texts.m_textOffset : 0; }
     char **index() { return m_texts.m_indexOffset ? reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_texts.m_indexOffset) : 0; }
@@ -298,12 +308,14 @@ private:
     short m_0[3];
     unsigned short m_count;
     short m_namedCount;
-    short m_10;
+    unsigned short m_namingCount;
     int m_12[8];
     int m_isLoaded;
     int m_isIncomplete;
     int m_isBroken;
-    int m_56[10];
+    int m_56[9];
+    unsigned short m_elementOffset;
+    short m_94;
     SGdbBagTexts m_texts;
     int m_120[18];
 };
@@ -317,6 +329,7 @@ public:
     void expandStrings(const CGHeapReference &reference) __asm__("FUN_08cab1b4");
     void releaseUserLock() __asm__("FUN_08caafb4");
     void setBroken() __asm__("FUN_08caac9c");
+    void createNames(const CGHeapReference &reference) __asm__("FUN_08cab28c");
 
 private:
     CGdbBagContent m_content;
