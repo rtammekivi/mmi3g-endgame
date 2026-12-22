@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZdlPv=0x0807e414 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN19CASWDLTimerListenerC2Ev=0x0808581c _ZN19CASWDLTimerListenerD2Ev=0x080857fc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CSWTimerC1EP19CASWDLTimerListenerRK9CHBString=0x086ed008 _ZN8CSWTimerD1Ev=0x086ed054 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _Znwj=0x0807e738 _ZN14CHBServiceBaseC2Ev=0x08075388 _ZN14CHBServiceBaseD2Ev=0x080753b4 _ZN17CSPSwdlClientStubC2Ev=0x086bf72c _ZN17CSPSwdlClientStubD2Ev=0x086bf758 _ZN13CSWDLITClientC1Ei=0x086ad278 _ZN31CSGTelephonyDevicePhoneListenerC2Ev=0x084d9348 _ZN31CSGTelephonyDevicePhoneListenerD2Ev=0x084d936c _ZN23CSPHTelephonyClientBaseC2EPv=0x087307e0 _ZN23CSPHTelephonyClientBaseD2Ev=0x0873084c _ZN7CSWDLITC1Ev=0x086af870 _ZN7CSWDLITD0Ev=0x086af650 _ZN7CSWDLITD1Ev=0x086af788 _ZTV7CSWDLIT=0x095c3d2c */
 /* asmtree-syms: */
 #include "CSWDLIT.h"
 #include "CASWDownloadCtrlDataContainer.h"
@@ -44,6 +45,11 @@ extern const char s_hardwareStatus[] __asm__("s_095c3f04");
 extern const char s_hardwareStatusUpdate[] __asm__("s_095c3f14");
 extern const char s_connected[] __asm__("s_095c3f2c");
 extern const char s_notConnected[] __asm__("s_095c3f54");
+
+static inline int isNadReady(int state)
+{
+    return state != 1 && state != 6;
+}
 
 CSWDLIT::CSWDLIT()
     : CSPHTelephonyClientBase((void *)s_presCtrl),
@@ -109,7 +115,7 @@ void CSWDLIT::onHardwareStatusUpdate(const int &state, const int &result)
     CHBTrace trace(&s_traceHardwareStatus);
     trace.info(s_hardwareStatusUpdate, state, result);
     if (result == 2 && state != 0 && state != 2) {
-        if (state != 1 && state != 6 && !m_isConnected) {
+        if (isNadReady(state) && !m_isConnected) {
             trace.info(s_connected);
             m_timer.stop();
             saveDetected(state);
