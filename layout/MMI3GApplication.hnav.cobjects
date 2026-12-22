@@ -4768,6 +4768,7 @@ split src/MMI3GApplication/hydra/CGHydraInterfaceProxy.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceProxySettings.cc
 split src/MMI3GApplication/hydra/CGHydraRequestData.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceDispatch.cc
+split src/MMI3GApplication/hydra/CGHydraInterfaceProxyMessage.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceEvent.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceInfo.cc
 split src/MMI3GApplication/hydra/CGHydraInterfaceStubAttributes.cc
