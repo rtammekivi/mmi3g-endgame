@@ -87,6 +87,10 @@ class CSwdlBuffer {
 public:
     signed char operator[](int i) const { return at(i); }
     signed char &at(int i) const __asm__("FUN_0832be04");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
 };
 
 class CSwdlString {

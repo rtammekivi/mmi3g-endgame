@@ -206,6 +206,12 @@ public:
     void requestCheckSignature(const CHBString &file, const CSwdlByteList &signature, const int &type, const int &id)
         __asm__("FUN_08630c74");
     void responseCheckSignature(const int &result, const CHBString &file) __asm__("FUN_0862fe50");
+    void requestDecryptFile(const CHBString &algorithm, const CHBString &file, const CSwdlBuffer &key)
+        __asm__("FUN_08630b1c");
+    void responseDecryptFile(const CHBString &file, const int &result) __asm__("FUN_0862fec4");
+    void requestEncryptFile(const CHBString &algorithm, const CHBString &file, const CSwdlBuffer &key)
+        __asm__("FUN_08630bc8");
+    void responseEncryptFile(const CHBString &file, const int &result) __asm__("FUN_0862fdb4");
     void acceptSetFocus(const int &focus) __asm__("FUN_08630310");
     void reportCriticalEvent(int critical) __asm__("FUN_0862f5ac");
     int isUserSwdl() const { return m_userSwdl.value(); }
@@ -318,6 +324,10 @@ public:
     void requestSetInstallationType(const int &type) __asm__("FUN_0860a7d4");
     void requestSetMedium(const CSwdlString &medium) __asm__("FUN_0860c85c");
     void requestSetFinalizeTarget(const int &target) __asm__("FUN_0860ac48");
+    void requestDecryptFile(const CHBString &algorithm, const CHBString &file, const CSwdlBuffer &key)
+        __asm__("FUN_0860de88");
+    void requestEncryptFile(const CHBString &algorithm, const CHBString &file, const CSwdlBuffer &key)
+        __asm__("FUN_0860e410");
     void onErrorMemory(const CSwdlIntList &errors, const int &status) __asm__("FUN_0860dd24");
     void requestCheckSignature(const CHBString &file, const CSwdlByteList &signature, const int &type, const int &id)
         __asm__("FUN_0860f468");

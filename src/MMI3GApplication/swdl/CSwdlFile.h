@@ -16,6 +16,8 @@ public:
     int exists(const CSwdlString &path, int flags) __asm__("FUN_086e732c");
     int readLine(CSwdlString &line) __asm__("FUN_086e7ab4");
     int get(unsigned char &value) __asm__("FUN_086e6920");
+    int read(unsigned char *data, unsigned size, unsigned &count) __asm__("FUN_086e6dc8");
+    int size(const CSwdlString &path) __asm__("FUN_086e7778");
     int close() __asm__("FUN_086e63c4");
     void openDirectory(const CSwdlString &path) __asm__("FUN_086e6fa0");
     int readDirectory(CSwdlString &name, CSwdlString &type) __asm__("FUN_086e7100");
@@ -37,6 +39,7 @@ public:
     int remove(const CSwdlString &path) __asm__("FUN_086e4b88");
     int rename(const CSwdlString &from, const CSwdlString &to) __asm__("FUN_086e4ce4");
     int write(const CSwdlString &text) __asm__("FUN_086e45d0");
+    int write(const unsigned char *data, unsigned size) __asm__("FUN_086e4a60");
     int removeFiles(const CSwdlString &path) __asm__("FUN_086e4ffc");
     int removeDirectory(const CSwdlString &path) __asm__("FUN_086e4ed8");
 
