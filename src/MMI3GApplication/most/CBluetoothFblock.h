@@ -5,6 +5,66 @@
 
 #include "CMostProperty.h"
 
+class CBluetoothStatusProperty : public CMostProperty {
+public:
+    int setState(int state) __asm__("FUN_08fea450");
+};
+
+class CBluetoothInquiryProperty : public CMostProperty {
+public:
+    int duration() __asm__("FUN_08fea9f0");
+    int maxResponses() __asm__("FUN_08feaa0c");
+    int setResultCount(int count) __asm__("FUN_08feaa28");
+};
+
+class CBluetoothRemoveAuthenticationProperty : public CMostProperty {
+public:
+    const CMostPayload &address() __asm__("FUN_08feaf24");
+};
+
+class CBluetoothSetPasskeyProperty : public CMostProperty {
+public:
+    const CHBString &passkey() __asm__("FUN_08feb2bc");
+    const CMostPayload &address() __asm__("FUN_08feb2d8");
+    int accepted() __asm__("FUN_08feb2f4");
+    int stored() __asm__("FUN_08feb310");
+};
+
+class CBluetoothConnectDeviceProperty : public CMostProperty {
+public:
+    const CMostPayload &address() __asm__("FUN_08fec548");
+};
+
+class CBluetoothDisconnectDeviceProperty : public CMostProperty {
+public:
+    const CMostPayload &address() __asm__("FUN_08fec7f8");
+};
+
+class CBluetoothSetEnableProperty : public CMostProperty {
+public:
+    int enable() __asm__("FUN_08fed258");
+    int setEnabled(int enabled) __asm__("FUN_08fed274");
+};
+
+class CBluetoothSetDeviceNameProperty : public CMostProperty {
+public:
+    const CMostPayload &address() __asm__("FUN_08fee1a8");
+    const CHBString &name() __asm__("FUN_08fee1c4");
+};
+
+class CBluetoothSetDeviceTrustProperty : public CMostProperty {
+public:
+    const CMostPayload &address() __asm__("FUN_08feed0c");
+    int trusted() __asm__("FUN_08feed28");
+};
+
+class CBluetoothServiceListGetProperty : public CMostProperty {
+public:
+    const CMostPayload &address() __asm__("FUN_08fef158");
+    int setAddress(const CMostPayload &address) __asm__("FUN_08fef174");
+    int setServices(const CMostPayload &services) __asm__("FUN_08fef1cc");
+};
+
 class CBluetoothBdAddressProperty : public CMostProperty {
 public:
     int setAddress(const CMostPayload &address) __asm__("FUN_08fea694");
@@ -12,17 +72,24 @@ public:
 
 class CBluetoothDeviceListProperty : public CMostProperty {
 public:
+    int setName(unsigned char index, const CHBString &name) __asm__("FUN_08ff0c98");
+    int setAddress(unsigned char index, const CMostPayload &address) __asm__("FUN_08ff0bf8");
+    int setDeviceClass(unsigned char index, const CMostPayload &deviceClass) __asm__("FUN_08ff0b58");
+    int setState(unsigned char index, int state) __asm__("FUN_08ff0768");
+    int setTrust(unsigned char index, int trust) __asm__("FUN_08ff06c4");
     void clear(int index) __asm__("FUN_080a905e");
     int notify(int opType, int position, int count) __asm__("FUN_080ab100");
 };
 
 class CBluetoothClassOfDeviceProperty : public CMostProperty {
 public:
+    const CMostPayload &deviceClass() __asm__("FUN_08feb524");
     int setDeviceClass(const CMostPayload &deviceClass) __asm__("FUN_08feb540");
 };
 
 class CBluetoothUserFriendlyNameProperty : public CMostProperty {
 public:
+    const CHBString &name() __asm__("FUN_08feb6f8");
     int setName(const CHBString &name) __asm__("FUN_08feb714");
 };
 
@@ -35,6 +102,7 @@ public:
 
 class CBluetoothAccessibleModeProperty : public CMostProperty {
 public:
+    int visibility() __asm__("FUN_08febc54");
     int setVisibility(int visibility) __asm__("FUN_08febc70");
 };
 
@@ -92,11 +160,20 @@ public:
 
 class CBluetoothSecurityModeProperty : public CMostProperty {
 public:
+    int accessibility() __asm__("FUN_08fed6e4");
     int setAccessibility(int accessibility) __asm__("FUN_08fed700");
 };
 
 class CBluetoothLinkPolicyProperty : public CMostProperty {
 public:
+    int profile0() __asm__("FUN_08fed984");
+    int profile1() __asm__("FUN_08fed9a0");
+    int profile2() __asm__("FUN_08fed9bc");
+    int profile3() __asm__("FUN_08fed9d8");
+    int profile4() __asm__("FUN_08fed9f4");
+    int profile5() __asm__("FUN_08feda10");
+    int profile6() __asm__("FUN_08feda2c");
+    int profile7() __asm__("FUN_08feda48");
     int setProfile0(int state) __asm__("FUN_08feda64");
     int setProfile1(int state) __asm__("FUN_08fedaa8");
     int setProfile2(int state) __asm__("FUN_08fedaec");
@@ -109,6 +186,7 @@ public:
 
 class CBluetoothConnectionRoleProperty : public CMostProperty {
 public:
+    int power() __asm__("FUN_08fede2c");
     int setPower(int power) __asm__("FUN_08fede48");
 };
 
@@ -125,6 +203,7 @@ public:
 
 class CBluetoothInquiryModeProperty : public CMostProperty {
 public:
+    int autoConnect() __asm__("FUN_08feee80");
     int setAutoConnect(int autoConnect) __asm__("FUN_08feee9c");
 };
 
@@ -173,17 +252,17 @@ public:
     void unregisterClient(void *client) __asm__("FUN_0808fecc");
 
     char m_0[184];
-    CMostProperty bluetoothStatus;
+    CBluetoothStatusProperty bluetoothStatus;
     char m_272[316];
     CBluetoothBdAddressProperty bdAddress;
     char m_676[360];
-    CMostProperty inquiry;
+    CBluetoothInquiryProperty inquiry;
     char m_1124[388];
     CBluetoothDeviceListProperty deviceList;
     char m_1600[760];
-    CMostProperty removeAuthentication;
+    CBluetoothRemoveAuthenticationProperty removeAuthentication;
     char m_2448[384];
-    CMostProperty setPasskey;
+    CBluetoothSetPasskeyProperty setPasskey;
     char m_2920[472];
     CBluetoothClassOfDeviceProperty classOfDevice;
     char m_3480[360];
@@ -199,15 +278,15 @@ public:
     char m_5560[316];
     CBluetoothConnectionsProperty connections;
     char m_6112[204];
-    CMostProperty connectDevice;
+    CBluetoothConnectDeviceProperty connectDevice;
     char m_6404[384];
-    CMostProperty disconnectDevice;
+    CBluetoothDisconnectDeviceProperty disconnectDevice;
     char m_6876[384];
     CBluetoothServiceRequestProperty serviceRequest;
     char m_7348[484];
     CBluetoothServiceResponseProperty serviceResponse;
     char m_7920[464];
-    CMostProperty setBluetoothEnable;
+    CBluetoothSetEnableProperty setBluetoothEnable;
     char m_8472[356];
     CBluetoothCheckAntennaStatusProperty checkAntennaStatus;
     char m_8916[292];
@@ -217,7 +296,7 @@ public:
     char m_9620[404];
     CBluetoothConnectionRoleProperty connectionRole;
     char m_10112[236];
-    CMostProperty setDeviceName;
+    CBluetoothSetDeviceNameProperty setDeviceName;
     char m_10436[432];
     CMostProperty addDevice;
     char m_10956[384];
@@ -225,11 +304,11 @@ public:
     char m_11428[408];
     CBluetoothKickDefaultDeviceProperty kickDefaultDevice;
     char m_11924[340];
-    CMostProperty setDeviceTrust;
+    CBluetoothSetDeviceTrustProperty setDeviceTrust;
     char m_12352[404];
     CBluetoothInquiryModeProperty inquiryMode;
     char m_12844[188];
-    CMostProperty serviceListGet;
+    CBluetoothServiceListGetProperty serviceListGet;
     char m_13120[404];
     CBluetoothHwSwInfoProperty hwSwInfo;
     char m_13612[388];

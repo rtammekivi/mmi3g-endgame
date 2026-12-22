@@ -18,6 +18,28 @@ struct CBluetoothSendData {
     unsigned char m_instance;
 };
 
+struct CBluetoothDeviceRecord {
+    const char *m_name;
+    const char *m_address;
+    unsigned m_deviceClass;
+    int m_state;
+    int m_trust;
+};
+
+struct CBluetoothProfileEntry {
+    const char *m_name;
+    unsigned m_version;
+};
+
+struct CBluetoothRadioStatus {
+    const char *m_address;
+    int m_role;
+    char m_profile;
+    char m_9[7];
+    char m_instance;
+    char m_11[3];
+};
+
 class CBluetoothPending {
 public:
     CBluetoothPending &operator=(const CBluetoothPending &other) __asm__("FUN_089d2750");
@@ -138,28 +160,29 @@ public:
     virtual void p8();
     virtual void p9();
     virtual void p10();
-    virtual void p11();
-    virtual int notifyOpened(int result);
-    virtual int notifyName(int result, const CHBString &name);
-    virtual int notifyDeviceClass(int result, unsigned deviceClass);
-    virtual int notifyVisibility(int result, int visibility);
-    virtual int notifyAccessibility(int result, int accessibility);
-    virtual int notifyPower(int result, int power);
-    virtual int notifyProfiles(int result, CBluetoothDeviceFlags supported, CBluetoothDeviceFlags active);
-    virtual void p19();
-    virtual void p20();
-    virtual void p21();
-    virtual void p22();
-    virtual void p23();
+    virtual int setEnabled(CtemicMostDeviceInfo *info, int enabled);
+    virtual int requestAddress(CtemicMostDeviceInfo *info);
+    virtual int setName(CtemicMostDeviceInfo *info, const CHBString &name);
+    virtual int setDeviceClass(CtemicMostDeviceInfo *info, unsigned deviceClass);
+    virtual int setVisibility(CtemicMostDeviceInfo *info, int visibility);
+    virtual int setAccessibility(CtemicMostDeviceInfo *info, int accessibility);
+    virtual int setPower(CtemicMostDeviceInfo *info, int power);
+    virtual int setProfiles(CtemicMostDeviceInfo *info, CBluetoothDeviceFlags supported, CBluetoothDeviceFlags active);
+    virtual int setPasskey(CtemicMostDeviceInfo *info, const CHBString &passkey, const CHBString &address, int accepted, int stored);
+    virtual int connectDevice(CtemicMostDeviceInfo *info, const CHBString &address);
+    virtual int disconnectDevice(CtemicMostDeviceInfo *info, const CHBString &address);
+    virtual int requestDeviceList(CtemicMostDeviceInfo *info);
+    virtual int setDeviceTrust(CtemicMostDeviceInfo *info, const CHBString &address, int trusted);
     virtual void p24();
-    virtual void p25();
-    virtual void p26();
-    virtual void p27();
-    virtual void p28();
-    virtual void p29();
-    virtual int rejectService(const CtemicbluetoothDeviceInfo &info, const CHBString &address, const CHBString &service);
-    virtual void p31();
-    virtual int disconnectService(const CtemicbluetoothDeviceInfo &info, const CHBString &address, const CHBString &name, const CHBString &service, int instance);
+    virtual int removeAuthentication(CtemicMostDeviceInfo *info, const CHBString &address);
+    virtual int startInquiry(CtemicMostDeviceInfo *info, int mode, int duration, int maxResponses);
+    virtual int stopInquiry(CtemicMostDeviceInfo *info);
+    virtual int setDeviceName(CtemicMostDeviceInfo *info, const CHBString &address, const CHBString &name);
+    virtual int requestServices(CtemicMostDeviceInfo *info, const CHBString &address);
+    virtual int rejectService(CtemicMostDeviceInfo *info, const CHBString &address, const CHBString &service);
+    virtual int connectService(CtemicMostDeviceInfo *info, const CHBString &address, const CHBString &name, const CHBString &service, unsigned short instance);
+    virtual int disconnectService(CtemicMostDeviceInfo *info, const CHBString &address, const CHBString &name, const CHBString &service, int instance);
+    virtual int requestRadioStatus(CtemicMostDeviceInfo *info);
 };
 
 class CtemicbluetoothListener {
@@ -224,6 +247,8 @@ class CHBMutexPair {
 public:
     CHBMutexPair(int a, int b);
     ~CHBMutexPair();
+    void lock() __asm__("FUN_0807c6b4");
+    void unlock() __asm__("FUN_0807c6cc");
 
 private:
     int m_0[2];
@@ -272,11 +297,11 @@ public:
     virtual void v41();
     int RespDeviceDisconnect(int result, CHBDeviceInfoData *info) __asm__("FUN_089d0068");
     int EvntServiceConnect(int result, const CHBString &instance, const CHBString &address, const CHBString &service, CHBDeviceInfoData *info) __asm__("FUN_089d017c");
-    int EvntDeviceListChanged(int result, const void *devices, int count, int info) __asm__("FUN_089d01f4");
+    int EvntDeviceListChanged(int result, const CBluetoothDeviceRecord *devices, int count, int info) __asm__("FUN_089d01f4");
     int EvntPasskeyRequired(int result, const CHBString &address, const CHBString &name, CHBDeviceInfoData *info) __asm__("FUN_089d027c");
     int EvntPairingComplete(int result, const CHBString &address, CHBDeviceInfoData *info) __asm__("FUN_089d0394");
     int EvntPairingError(int result, const CHBString &address, int reason, CHBDeviceInfoData *info) __asm__("FUN_089d04bc");
-    int EvntServiceListChanged(int result, const CHBString &address, const void *services, int count, const void *names, int nameCount, CHBDeviceInfoData *info) __asm__("FUN_089d0618");
+    int EvntServiceListChanged(int result, const CHBString &address, const CBluetoothProfileEntry *profiles, unsigned profileCount, const char *const *services, unsigned serviceCount, CHBDeviceInfoData *info) __asm__("FUN_089d0618");
     void clearDeviceLists() __asm__("FUN_089d076c");
     CBluetoothAddress readAddressFile() __asm__("FUN_089d08ac");
     int writeAddressFile(CBluetoothAddress address) __asm__("FUN_089d0a10");
@@ -334,11 +359,32 @@ public:
     int processServiceListGetCtrl(CtemicbluetoothPlatform *api, const CMostMessage &msg) __asm__("FUN_089ce0c0");
     int processHWSWInfoCtrl(CtemicbluetoothPlatform *api, const CMostMessage &msg) __asm__("FUN_089cc26c");
     int processConnectionsStatusListCtrl(CtemicbluetoothPlatform *api, const CMostMessage &msg) __asm__("FUN_089cc53c");
-    int connectService(const CtemicbluetoothDeviceInfo &info, const CHBString &address, const CHBString &name, const CHBString &service, int instance) __asm__("FUN_089cd52c");
+    int connectService(CtemicbluetoothDeviceInfo *info, const CHBString &address, const CHBString &name, const CHBString &service, unsigned short instance) __asm__("FUN_089cd52c");
+    int setBluetoothEnabled(CtemicbluetoothDeviceInfo *info, int enabled) __asm__("FUN_089cd60c");
+    int requestServices(CtemicbluetoothDeviceInfo *info, const CHBString &address) __asm__("FUN_089ce01c");
+    void finishServiceRequest() __asm__("FUN_089cfba0");
+    void finishClose() __asm__("FUN_089ce224");
+    void checkInitDeviceProperties() __asm__("FUN_089cee9c");
+    int RespClose(int result, CHBDeviceInfoData *info) __asm__("FUN_089ce268");
+    int RespBD_Address(int result, const CHBString &address, CHBDeviceInfoData *info) __asm__("FUN_089ce350");
+    int RespDeviceSearch(int result, int count, CHBDeviceInfoData *info) __asm__("FUN_089ce494");
+    int RespDeviceList(int result, const CBluetoothDeviceRecord *devices, int count, CHBDeviceInfoData *info) __asm__("FUN_089cebb8");
+    int RespRemoveAuthentication(int result, CHBDeviceInfoData *info) __asm__("FUN_089cec64");
+    int RespUserFriendlyName(int result, CHBDeviceInfoData *info) __asm__("FUN_089cef8c");
+    int RespClassofDevice(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf0a4");
+    int RespAccessibility(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf204");
+    int RespSecurityMode(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf310");
+    int RespLinkPolicy(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf41c");
+    int RespConnectionRole(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf61c");
+    int RespDeviceTrust(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf728");
+    int RespDeviceName(int result, CHBDeviceInfoData *info) __asm__("FUN_089cf810");
+    int RespServiceListGet(int result, const CBluetoothProfileEntry *profiles, unsigned profileCount, const char *const *services, unsigned serviceCount, CHBDeviceInfoData *info) __asm__("FUN_089cfc78");
+    int RespRadioStatusGet(int result, const CBluetoothRadioStatus *status, int count, CHBDeviceInfoData *info) __asm__("FUN_089cfe20");
+    int RespDeviceConnect(int result, CHBDeviceInfoData *info) __asm__("FUN_089cffbc");
     void updateState() __asm__("FUN_089ced34");
     const CMostMessage *messageOf(CHBDeviceInfoData *info) __asm__("FUN_089ce1e4");
-    void sendDeviceList(int kind, int a, int b, int c, const void *devices, int count) __asm__("FUN_089ce57c");
-    void fillServices(CMostPayload &payload, const void *services, int count, const void *names, int nameCount) __asm__("FUN_089cf8e0");
+    void UpdateDeviceList(int result, int field, int index, int receiver, const CBluetoothDeviceRecord *devices, unsigned count) __asm__("FUN_089ce57c");
+    void createServiceListStream(CMostPayload &payload, const CBluetoothProfileEntry *profiles, unsigned profileCount, const char *const *services, unsigned serviceCount) __asm__("FUN_089cf8e0");
     void storeAddress() __asm__("FUN_089cd7d0");
 
 private:
@@ -352,13 +398,12 @@ private:
         }
         return 31;
     }
-    void sendDeviceList(const void *devices, int count) { sendDeviceList(0, -1, -1, -1, devices, count); }
     CtemicbluetoothPlatform *platform() __asm__("FUN_089ed8d0");
 
     static CBluetoothFblock *fblock(int instance, void *client, int flags) __asm__("FUN_089d2654");
 
     int m_44;
-    int m_48;
+    int m_enabled;
     CBluetoothFblock *m_fblock;
     CTemicBTConnectionList m_connections;
     CBluetoothPendingList m_connecting;
@@ -375,17 +420,17 @@ private:
     int m_addressValid;
     CBluetoothAddress m_address;
     int m_notify[7];
-    int m_15c;
-    int m_160;
-    CHBString m_software;
-    CHBString m_hardware;
-    CHBString m_stack;
-    short m_170;
-    int m_174;
-    int m_178;
-    CHBString m_client;
-    int m_180;
-    int m_184;
+    int m_connectState;
+    CtemicMostDeviceInfo *m_connectInfo;
+    CHBString m_connectAddress;
+    CHBString m_connectName;
+    CHBString m_connectService;
+    unsigned short m_connectInstance;
+    int m_servicesState;
+    CtemicMostDeviceInfo *m_servicesInfo;
+    CHBString m_servicesAddress;
+    int m_enableState;
+    CtemicMostDeviceInfo *m_enableInfo;
     CHBMutexPair m_mutex;
     CtemicbluetoothserviceProxy *m_service;
 };

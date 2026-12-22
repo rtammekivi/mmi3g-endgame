@@ -41,9 +41,11 @@ class CBluetoothDeviceClass {
 public:
     CBluetoothDeviceClass();
     CBluetoothDeviceClass(int value);
+    CBluetoothDeviceClass(const CMostPayload &payload);
     ~CBluetoothDeviceClass();
     unsigned value() const __asm__("FUN_089d5fba");
     CBluetoothDeviceClass &operator=(const CBluetoothDeviceClass &other) __asm__("FUN_089d5f90");
+    CBluetoothDeviceClass &operator=(unsigned value) __asm__("FUN_089d5fa8");
     CMostPayload payload() const __asm__("FUN_089d5fcc");
 
 private:
