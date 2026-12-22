@@ -408,7 +408,7 @@ public:
     void save() __asm__("FUN_086c64e4");
     int state() const __asm__("FUN_086c579c");
     int isUpdating() const __asm__("FUN_086c5c70");
-    void setUpdated(const CSwdlString &device) __asm__("FUN_086c6cf0");
+    void setUpdated(unsigned id) __asm__("FUN_086c6cf0");
     int finish() __asm__("FUN_086c6eb8");
 
 private:
@@ -597,7 +597,7 @@ public:
     void processFileError(int error, int handle, int code, const CSwdlString &text) __asm__("FUN_0867b180");
     void readFile(int size, int handle) __asm__("FUN_0867b4dc");
     unsigned char mediumDirectoryNumber() const __asm__("FUN_08676fd4");
-    void updateSvmHistory(const CSwdlString &device) __asm__("FUN_08675fb4");
+    void updateSvmHistory(unsigned id) __asm__("FUN_08675fb4");
     int checkMetaInfoChecksum() __asm__("FUN_08679a80");
     void readFromStream(unsigned id, int handle) __asm__("FUN_08678260");
     int readMuInfo(int address, CSwdlMuInfo &info) const __asm__("FUN_0867bc3c");

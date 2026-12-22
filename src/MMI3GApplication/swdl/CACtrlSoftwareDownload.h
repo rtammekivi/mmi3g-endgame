@@ -250,9 +250,9 @@ public:
     int read(int &value) __asm__("FUN_086e41a4");
     int read(int maximumSize, CSwdlString &value) __asm__("FUN_086e41f8");
     void startWriting() __asm__("FUN_086e4280");
-    void write(const CSwdlString &value) __asm__("FUN_086e4294");
-    void write(unsigned char value) __asm__("FUN_086e42fc");
-    void write(unsigned value) __asm__("FUN_086e4338");
+    int write(const CSwdlString &value) __asm__("FUN_086e4294");
+    int write(unsigned char value) __asm__("FUN_086e42fc");
+    int write(unsigned value) __asm__("FUN_086e4338");
     int size() const __asm__("FUN_086e4118");
 
 private:

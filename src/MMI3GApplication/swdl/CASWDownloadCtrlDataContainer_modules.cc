@@ -27,12 +27,12 @@ unsigned char CASWDownloadCtrlDataContainer::mediumDirectoryNumber() const
     return number;
 }
 
-void CASWDownloadCtrlDataContainer::updateSvmHistory(const CSwdlString &device)
+void CASWDownloadCtrlDataContainer::updateSvmHistory(unsigned id)
 {
     CSwdlLock lock(&containerMutex);
     if (m_svmHistory && !m_isShuttingDown) {
         if (m_svmHistory->isUpdating()) {
-            m_svmHistory->setUpdated(device);
+            m_svmHistory->setUpdated(id);
         } else {
             m_svmHistory->finish();
             m_timers->startSvmFinished();

@@ -53,6 +53,19 @@ struct CSwdlStringMapEntry {
 
 extern const unsigned checksumStart[] __asm__("d_09a5a024");
 
+class CSwdlCrc32 {
+public:
+    CSwdlCrc32(int type);
+    ~CSwdlCrc32();
+    void add(unsigned char value) __asm__("FUN_08c7cdf4");
+    unsigned checksum() const { return m_checksum; }
+
+private:
+    void *m_vtable;
+    int m_type;
+    unsigned m_checksum;
+};
+
 class CSwdlTransfer {
 public:
     CSwdlTransfer(int type);
