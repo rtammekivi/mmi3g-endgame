@@ -17,6 +17,7 @@ public:
     const CNavLocation &getLocation() const __asm__("FUN_0811e53c");
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
+    CHBString toString() const __asm__("FUN_08344cbc");
 
     int m_0;
     CNavLocation m_location;
@@ -28,8 +29,10 @@ private:
 class CNavRouteOption {
 public:
     CNavRouteOption();
+    explicit CNavRouteOption(int preference);
     ~CNavRouteOption();
     CNavRouteOption &operator=(const CNavRouteOption &other) __asm__("FUN_0833e998");
+    CHBString toString() const __asm__("FUN_0833e0d8");
 
 private:
     int m_data[3];
@@ -51,6 +54,7 @@ public:
     CNavRoute();
     CNavRoute(const CNavRoute &other);
     explicit CNavRoute(const CNavRoutePoint &point);
+    CNavRoute(const CNavLocationDetails &location, const CNavRouteOption &option);
     ~CNavRoute();
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     CHBString toString() const __asm__("FUN_0833eb14");

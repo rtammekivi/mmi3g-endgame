@@ -8,6 +8,8 @@
 class CSPHNavTraceCtrl;
 class CSGNavAppEventListener;
 class CSGNavLiPoiEventListener;
+class CNavNumberedDestinations;
+class CNavNumberedRoutes;
 
 class CNavValueListEntry {
 public:
@@ -48,6 +50,34 @@ public:
     int requestLI_SetCurrentLD(CSGNavListener *listener, const CNavLocation &location, int mode, int flags) __asm__("FUN_08176174");
     int requestPOI_EnterByLD(CSGNavListener *listener, const CNavLocation &location) __asm__("FUN_0817642c");
     int requestPOI_EnterBySurrounding(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176530");
+    static CSGNavLiPoiProxy *getInstance(const char *name) __asm__("FUN_0817550c");
+    static void releaseInstance(const char *name) __asm__("FUN_08175538");
+    static void releaseInstance(CSGNavLiPoiProxy *proxy) __asm__("FUN_08175550");
+    int requestDM_LastDestinations_ReplaceAll(CSGNavListener *listener, const CNavNumberedDestinations &destinations) __asm__("FUN_08177cd4");
+    int requestDM_RecentRoutes_ReplaceAll(CSGNavListener *listener, const CNavNumberedRoutes &routes) __asm__("FUN_08177d38");
+    int requestETC_CreateMemoryPoint(CSGNavListener *listener, const CNavLocation &location) __asm__("FUN_08175b9c");
+    int requestETC_SendACLineCommand(CSGNavListener *listener, const CHBString &command) __asm__("FUN_08175c04");
+    void requestETC_SetLanguage(const int &language, const int &speaker, int speakerId) __asm__("FUN_08175cec");
+    void requestETC_SetListOptions(const int &listType, int enable, int minSegments, int maxSegments, int minDistance, int maxDistance, int shrinkList) __asm__("FUN_08175d48");
+    void requestETC_SetMetricSystem(const int &metricSystem) __asm__("FUN_08175da4");
+    int requestLI_StartSpeller(CSGNavListener *listener, const int &criterion, const CHBString &initialInput, int removeZip, int removeTown, int removeStreet, int isAmbiguousListEnabled) __asm__("FUN_0817628c");
+    int requestLI_StartMultiCriteriaSpeller(CSGNavListener *listener, const int &criterion1, const int &criterion2, const CHBString &initialInput, int removeZip, int removeTown, int removeStreet, int isAmbiguousListEnabled) __asm__("FUN_081761f8");
+    int requestPOI_EnterByGeoIndex(CSGNavListener *listener, const int &position, const CNavGeoPos &coordinates, const CNavLocation &location, const CNavLocation &category) __asm__("FUN_08176494");
+    int requestPOI_EnterByLD(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &category) __asm__("FUN_08176530");
+    int requestPOI_EnterByName(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &category) __asm__("FUN_081765b8");
+    int requestPOI_EnterByPhonenumber(CSGNavListener *listener, const CNavLocation &location) __asm__("FUN_08176640");
+    int requestPOI_EnterByRoute(CSGNavListener *listener, int length, int corridor, const CNavLocation &category, int isGeoIndexEnabled) __asm__("FUN_081766a8");
+    int requestPOI_EnterBySurrounding(CSGNavListener *listener, const int &positionType, const CNavGeoPos &coordinates, int radius, const CNavLocation &category) __asm__("FUN_0817672c");
+    int requestPOI_RequestValueListByIndex(CSGNavListener *listener, int index, int nextPage, int jumpToTopOfList) __asm__("FUN_081768ec");
+    void requestRG_Start(const CNavRoute &route) __asm__("FUN_08176c4c");
+    void requestRG_WP_Start(const CNavRoute &route) __asm__("FUN_08176ce4");
+    int requestRI_SetLocation(CSGNavListener *listener, const CNavLocationDetails &location, int isDefaultRouteOptionsSet) __asm__("FUN_08176e28");
+    int requestRIC_AddRoute(CSGNavListener *listener, const CNavRoute &route) __asm__("FUN_08176ff0");
+    int requestRIC_AlterRouteOptions(CSGNavListener *listener, const CNavRouteOption &options) __asm__("FUN_08177058");
+    int requestRIC_CalculateRoute(CSGNavListener *listener, const CNavRoute &route) __asm__("FUN_08177108");
+    int requestPOI_GetDetails(CSGNavListener *listener, int index) __asm__("FUN_081767c0");
+    int requestRIC_StartGuidance(CSGNavListener *listener, int index) __asm__("FUN_08177218");
+    int requestRIC_CalculateStopover(CSGNavListener *listener, int index) __asm__("FUN_08177170");
 
     const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
     const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiCurrentLDState; return m_poiCurrentLD; }
@@ -128,6 +158,8 @@ class CSGNavAppProxy {
 public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
+    int requestETC_SendACLineCommand(void *listener, const CHBString &command) __asm__("FUN_08105fb0");
+    void requestLI_SetStartPosition(const CNavLocation &location) __asm__("FUN_08106780");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
     int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");

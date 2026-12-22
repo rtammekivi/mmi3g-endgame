@@ -13,6 +13,7 @@ public:
     int getLongitude() const __asm__("FUN_080c0766");
     int getLatitude() const __asm__("FUN_080c0776");
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
+    CHBString toString() const __asm__("FUN_08340560");
     void setLatitude(const int &latitude) __asm__("FUN_0856008a");
 
 private:
@@ -62,6 +63,7 @@ public:
     CNavLocation &operator=(const CNavLocation &other) __asm__("FUN_0834498c");
     bool operator==(const CNavLocation &other) const __asm__("FUN_0834483c");
     CHBString toString() const __asm__("FUN_083431e0");
+    bool isEmpty() const __asm__("FUN_0811e510");
     int size() const __asm__("FUN_083417e8");
     const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");
     bool containsId(int criterion) const __asm__("FUN_08343500");
