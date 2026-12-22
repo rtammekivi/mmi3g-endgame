@@ -7881,3 +7881,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A jump table that starts at 0 although case 0 only returns**: a `case 0: return;` next to `default: return;` is
   dropped and the table then starts at 1 (`add #-1`). Let case 0 leave another way, `case 0: goto done;` with the
   label at the closing brace, and it keeps its table entry (`applyModeLevel`).
+- **`mov rE,r1; add #26,r1; mov.w @r1,r6` in every arm of an event switch where ours adds into the event's own
+  register** is the `*const` parameter again (`const SLogDevEvent *const event`): four `processLogDevInfoEvent`
+  routers and `processIdentEvent` matched with nothing else changed. Try `const` on every scalar and pointer
+  parameter before locals or flags whenever ours reuses a parameter's register and the firmware copies it
+  (`setTime(const int seconds)`).
+- **Two `short` compares kept apart, the constant loaded before the field** (`mov.w @r2,r2` through a hoisted
+  address): the fields are `unsigned short` read through inline getters and compared with the plain constant
+  (`getVendor() == 0xd901`); plain member reads fold both tests into one `mov.l`.
