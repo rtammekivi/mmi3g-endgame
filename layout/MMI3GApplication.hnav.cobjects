@@ -2366,6 +2366,9 @@ split src/MMI3GApplication/fam13/fam13_g.cc
 split src/MMI3GApplication/fam13/fam13_h17.cc
 split src/MMI3GApplication/fam13/fam13_h18.cc
 split src/MMI3GApplication/fam13/fam13_h19.cc
+split src/MMI3GApplication/most/CMostElementSelect.cc
+split src/MMI3GApplication/most/CMostDeviceFactory.cc
+split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
@@ -3312,6 +3315,7 @@ split src/MMI3GApplication/hb/hbDirectoryRequestRead.cc
 split src/MMI3GApplication/hb/hbDirectoryRequestWrite.cc
 split src/MMI3GApplication/hb/hbDirectoryResultRead.cc
 split src/MMI3GApplication/hb/hbDirectoryResultWrite.cc
+split src/MMI3GApplication/hb/dsiStubPairPost.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
