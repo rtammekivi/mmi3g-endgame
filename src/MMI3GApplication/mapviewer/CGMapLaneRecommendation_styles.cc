@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Z13directionMaskh=0x08d05054 _ZN11CGLaneColorC1Ehhhh=0x08d05594 _Z10hbListCopyI12CGLaneVertexEvPT_PKS1_i=0x08d05600 _ZN7CHBListI12CGLaneVertexE6insertEiiPKS0_=0x08d05744 _ZNK14CGLaneImageSet9hasImagesEv=0x08d05704 _ZN23CGMapLaneRecommendation8setLanesERK7CHBListI10CGLaneDataE=0x08d064f8 _ZN7CHBListI10CGLaneDataEixEi=0x08d056cc _ZNK7CHBListI10CGLaneDataEixEi=0x080c1678 _ZN7CHBListI10CGLaneDataEaSERKS1_=0x08101824 */
+/* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Z13directionMaskh=0x08d05054 _ZN12CGLanePresetC1Ehhhh=0x08d05594 _Z10hbListCopyI12CGLaneVertexEvPT_PKS1_i=0x08d05600 _ZN7CHBListI12CGLaneVertexE6insertEiiPKS0_=0x08d05744 _ZNK14CGLaneImageSet9hasImagesEv=0x08d05704 _ZN23CGMapLaneRecommendation8setLanesERK7CHBListI10CGLaneDataE=0x08d064f8 _ZN7CHBListI10CGLaneDataEixEi=0x08d056cc _ZNK7CHBListI10CGLaneDataEixEi=0x080c1678 _ZN7CHBListI10CGLaneDataEaSERKS1_=0x08101824 */
 #include "CGMapLaneRecommendation.h"
 #include "CHBTrace.h"
 
@@ -41,8 +41,8 @@ unsigned directionMask(unsigned char direction)
     return 1 << index;
 }
 
-CGLaneColor::CGLaneColor(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha)
-    : m_red(red), m_green(green), m_blue(blue), m_alpha(alpha)
+CGLanePreset::CGLanePreset(unsigned char type, unsigned char direction, unsigned char highlight, unsigned char shape)
+    : m_type(type), m_direction(direction), m_highlight(highlight), m_shape(shape)
 {
 }
 
