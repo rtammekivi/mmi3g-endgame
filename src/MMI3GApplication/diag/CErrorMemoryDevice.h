@@ -1,0 +1,190 @@
+#ifndef CERRORMEMORYDEVICE_H
+#define CERRORMEMORYDEVICE_H
+
+#pragma interface
+
+#include "CHBTrace.h"
+#include "CMostProperty.h"
+
+class CErrorMemoryFblockListener;
+
+class CErrorMemoryProperty {
+public:
+    void addListener(CErrorMemoryFblockListener *listener) __asm__("FUN_08c6dc20");
+    void removeListener(CErrorMemoryFblockListener *listener) __asm__("FUN_08c6e32c");
+};
+
+class CDtcStatusProperty : public CErrorMemoryProperty {
+public:
+    int setDtc(unsigned short dtc) __asm__("FUN_089ba4b0");
+    int setPassed(int passed) __asm__("FUN_089ba4fc");
+    int setEnvironmentSize(unsigned char size) __asm__("FUN_089ba548");
+    int setEnvironment(const CMostPayload &environment) __asm__("FUN_089ba594");
+    int send(int operation) __asm__("FUN_08c5ae20");
+    int abort() __asm__("FUN_08c5d4d0");
+};
+
+class CErrorMemoryFblock {
+public:
+    static CErrorMemoryFblock *create(int instance, CErrorMemoryFblockListener *listener, int flags) __asm__("FUN_084dff14");
+    void release(CErrorMemoryFblockListener *listener) __asm__("FUN_08c6f068");
+    CErrorMemoryProperty *errorMemory() __asm__("FUN_08754eb8");
+    CDtcStatusProperty *dtcStatus() __asm__("FUN_08754ecc");
+};
+
+class CErrorMemoryObject {
+public:
+    CErrorMemoryObject();
+    virtual ~CErrorMemoryObject();
+
+private:
+    int m_4[4];
+};
+
+class CErrorMemoryStub {
+public:
+    CErrorMemoryStub();
+    virtual ~CErrorMemoryStub();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    void setServiceState(const int &state) __asm__("FUN_0902a0b4");
+
+private:
+    int m_4[28];
+};
+
+class CErrorMemoryClientStub {
+public:
+    CErrorMemoryClientStub();
+    virtual ~CErrorMemoryClientStub();
+    virtual void c2();
+    virtual void c3();
+    virtual void c4();
+    virtual void c5();
+    virtual void c6();
+    virtual void c7();
+    virtual void c8();
+    virtual void c9();
+    virtual void c10();
+    virtual void c11();
+    virtual void c12();
+    virtual void c13();
+    virtual void c14();
+    virtual void c15();
+    virtual void c16();
+    virtual void c17();
+    virtual void c18();
+    virtual void c19();
+    virtual void c20();
+    virtual void c21();
+    virtual void c22();
+    virtual void c23();
+
+private:
+    int m_4[26];
+};
+
+class CErrorMemoryFblockListener {
+public:
+    CErrorMemoryFblockListener();
+    virtual ~CErrorMemoryFblockListener();
+    virtual void l2();
+
+private:
+    int m_4[3];
+};
+
+class CErrorMemoryApplication {
+public:
+    CErrorMemoryApplication();
+    virtual ~CErrorMemoryApplication();
+    virtual void a2();
+    virtual void a3();
+};
+
+class CDtcList {
+public:
+    CDtcList();
+    ~CDtcList();
+    void add(const int &dtc) __asm__("FUN_0806bec8");
+
+private:
+    int m_0[4];
+};
+
+class CDtcClients {
+public:
+    CDtcClients();
+    ~CDtcClients();
+
+private:
+    int m_0[4];
+};
+
+struct CDtcRequest {
+    int m_dtc;
+    int m_status;
+    CMostPayload m_environment;
+};
+
+class CDtcRequestQueue {
+public:
+    CDtcRequestQueue();
+    ~CDtcRequestQueue();
+    int count() const { return m_count; }
+    CDtcRequest *&at(int index) __asm__("FUN_089ba9e0");
+    void resize(int count, CDtcRequest *const &value) __asm__("FUN_089bc824");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CErrorMemoryDevice : public CErrorMemoryObject,
+                           public CErrorMemoryStub,
+                           public CErrorMemoryClientStub,
+                           public CErrorMemoryFblockListener,
+                           public CErrorMemoryApplication {
+public:
+    enum { DTC_COUNT = 279 };
+
+    CErrorMemoryDevice();
+    virtual ~CErrorMemoryDevice();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    void sendTestStatus(const int &dtc, const int &status, CMostPayload &environment) __asm__("FUN_089bac04");
+
+private:
+    void notifyApplication(const int &dtc, const int &result) __asm__("FUN_089baad8");
+
+    CErrorMemoryFblock *m_fblock;
+    CDtcList m_codes;
+    CDtcClients m_testClients[DTC_COUNT];
+    CDtcClients m_statusClients[DTC_COUNT];
+    CDtcRequestQueue m_requests;
+};
+
+#endif
