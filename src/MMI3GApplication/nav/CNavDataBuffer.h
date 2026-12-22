@@ -10,6 +10,7 @@ extern int navTextEncoding __asm__("d_09a328e4");
 class CNavText : public CHBString {
 public:
     CNavText(const char *text, int encoding = navTextEncoding, int isRaw = 0);
+    CNavText(const unsigned char *text, int encoding = navTextEncoding, int isRaw = 0);
     ~CNavText();
 
 private:
@@ -42,6 +43,7 @@ public:
     }
     const char *data() const __asm__("FUN_0807d964");
     void reserve(int size) __asm__("FUN_0807db4c");
+    void clear() __asm__("FUN_0807a1cc");
     int append(const void *data, unsigned size)
     {
         CNavPayloadSink &sink = *this;
@@ -73,6 +75,8 @@ public:
     }
     void writeCount(int count) __asm__("FUN_08df0550");
     void writeText(const CHBString &text) __asm__("FUN_08df07ac");
+    void clear() __asm__("FUN_081ede1c");
+    int writeData(const void *data, int size) __asm__("FUN_08df0032");
     void rewind() __asm__("FUN_08df0924");
     void readByte(unsigned char *value) __asm__("FUN_08df0278");
     void readShort(unsigned short *value) __asm__("FUN_08df02ec");
@@ -93,6 +97,18 @@ public:
     virtual int read(CNavDataBuffer &buffer);
     virtual int write(CNavDataBuffer &buffer) const;
     int size() const __asm__("FUN_08e3edd4");
+};
+
+class CNavLocationObject {
+public:
+    virtual ~CNavLocationObject();
+    virtual void v2();
+    virtual int write(CNavDataBuffer &buffer) const;
+    int statFlag() const { return m_statFlag; }
+
+private:
+    int m_4;
+    int m_statFlag;
 };
 
 #endif

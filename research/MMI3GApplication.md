@@ -3735,7 +3735,8 @@ calls of any other. Parked:
 - `CNavStatusControlFromICB::readDateTime` (081f35d8), about 80 words: a plain field copy that rebuilds every source
   address from the message pointer, GCC walks it with `@r8+`. Tried: volatile source, inline getter and setter, a cast
   per field, the year at every position.
-- Destructors of `CSNCNavMapImpl` (081e4d30, 081e4c08), one register: the stub at `this + 20` is computed again
+- Destructors of `CSNCNavMapImpl` (081e4d30, 081e4c08), `CSNCNavRouteGuidanceImpl` (081ee8e4, 081ee798) and the
+  untried 081e6208, 081e62c4, 081e79bc, 081e7af0, one register: the stub at `this + 20` is computed again
   for its destructor, GCC keeps it in r13 from the vptr store. The first cse pass must not see the two together. Tried:
   a do/for/if around the body, constant flags, an inline setter, null-checked upcasts, `return` at the end.
 - `CSNCNavMapRouteDisplayImpl::requestGetSegments` (081e6434), one instruction: the first loop test compares the count
@@ -3745,3 +3746,14 @@ calls of any other. Parked:
   before `this` is set up for the first range check. Tried: array and struct raw data, latitude from the message before and
   after the raw pointer, the counter increment moved. The year is masked in a second statement, the accuracy locals are
   declared before the satellites.
+- `readLR_LaneDescription` (081efa18), one instruction: the lane list is addressed as lanes + 4 where the lanes are at
+  r14 + 4, GCC adds the two offsets. Tried: list as member and base class, reference, pointer, inline `append`.
+- `CSNCNavLocationInputImpl::readLI_TryBestMatchPlus` (081e1a94), about 10 words: the exact flag at 24 and the location at
+  28 are both addressed from the message, GCC steps one pointer from 24 to 28. Tried: every declaration order, one
+  struct or separate members, references and casts for each.
+- `CSNCNavLocationInputImpl::readLI_Error` (081e1b54), branch lengths only: with an "unhandled" flag set in the default
+  case the code is the same, but GCC takes the branch to case 51 as too far. A flag that starts at 1 has the right
+  lengths and shares the 1 with the range checks. Tried: flag types, an inline lookup function, a zero request.
+- `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
+  flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
+  the count check, the offset as a local.

@@ -42,6 +42,7 @@ public:
     int openPositioningChannel() __asm__("FUN_08e4975c");
     int openNewTripChannel() __asm__("FUN_08e48874");
     int openControlChannel() __asm__("FUN_08e4837c");
+    int openDistanceTimeChannel() __asm__("FUN_08e49c54");
     int openServiceChannel() __asm__("FUN_08e46de4");
 
 private:

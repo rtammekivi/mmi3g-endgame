@@ -37,6 +37,7 @@ class CNavOrderVector {
 public:
     CNavOrderVector(int capacity);
     virtual ~CNavOrderVector();
+    int find(CHBMessageAddress &client, int auftragsnummer) __asm__("FUN_08e46a4c");
     int take(CHBMessageAddress &client, int auftragsnummer) __asm__("FUN_08e46b70");
     void append(const SNavOrder &order) { m_orders.append(order); }
 
