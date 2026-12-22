@@ -38,7 +38,8 @@ CCOMProxy::CCOMProxy() : m_server(new CCOMServer), m_thread(32767)
     if (!m_server)
         hbAssertFailed(42, s_file);
     registerProxy(this);
-    m_thread = startReceiver(CCOMReceiverStarter(m_server), s_threadName.c_str());
+    CCOMReceiverStarter starter(m_server);
+    m_thread = startReceiver(starter, s_threadName.c_str());
 }
 
 void CCOMProxy::processEvent(CCOMMessageEvent &event)
@@ -66,31 +67,24 @@ void CCOMProxy::processEvent(CCOMMessageEvent &event)
     int index = m_handlers.find(name);
     if (index != -1) {
         CCOMHandler *handler = m_handlers.at(index);
-        switch (kind) {
-        case 0: {
+        if (kind == 0) {
             unsigned type;
             readType(input, type);
             trace.info(s_receivedType, type);
-            switch (type) {
-            case Reply1:
-            case Reply2:
+            if (type == Reply1 || type == Reply2) {
                 handler->processReply(input);
-                break;
-            default:
-                hbAssertFailed(140, s_file);
-                printLine(s_unknownType, type);
-            case Request:
+            } else {
+                if (type != Request) {
+                    hbAssertFailed(140, s_file);
+                    printLine(s_unknownType, type);
+                }
                 printLine(s_preRequest);
                 handler->processRequest(input);
                 printLine(s_postRequest);
-                break;
             }
-            break;
-        }
-        case 2:
+        } else if (kind == 2) {
             handler->onDisconnected();
-            break;
-        default:
+        } else {
             hbAssertFailed(155, s_file);
         }
     } else {
@@ -106,9 +100,11 @@ void CCOMProxy::removeHandler(const CHBString &name, CCOMHandler *handler)
         hbAssertFailed(172, s_file);
         return;
     }
-    if (m_handlers.at(index) != handler) {
+    if (handler != m_handlers.at(index)) {
         hbAssertFailed(174, s_file);
         return;
     }
-    m_handlers.remove(name);
+    bool isRemoved = m_handlers.remove(name);
+    if (!isRemoved)
+        return;
 }
