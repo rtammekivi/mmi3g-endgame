@@ -23,13 +23,13 @@ void CEngineeringAccessPresCtrlHdd::requestWriteString(const EngKey &key, const 
     trace.info(sRequestWriteStringKey, key);
     switch (key) {
     case 0xe0030: {
-        trace.info(sStoreSmartParameterButtonStoreMedium, m_156);
-        CHBString path = smartReportPath(m_156);
+        trace.info(sStoreSmartParameterButtonStoreMedium, m_medium);
+        CHBString path = smartReportPath(m_medium);
         trace.info(sThePath, path.c_str());
-        m_160 = fopen(path.c_str(), sWt);
-        if (m_160) {
+        m_file = fopen(path.c_str(), sWt);
+        if (m_file) {
             trace.info(sTheFileCouldBeOpened);
-            m_142 = 3;
+            m_smartRequester = SMART_REQUESTER_FILE;
             mHddMgrIntProxyPtr->requestSmartParameters(this);
         } else {
             trace.warning(sCanTOpenFile, path.c_str());
@@ -52,11 +52,11 @@ void CEngineeringAccessPresCtrlHdd::requestReadBuffer(const EngKey &key)
     hbBufferResize(&buffer, 0, 0);
     switch (key) {
     case 0xe0000:
-        m_142 = 2;
+        m_smartRequester = SMART_REQUESTER_TEXT;
         mHddMgrIntProxyPtr->requestSmartParameters(this);
         break;
     case 0xe0053:
-        m_142 = 1;
+        m_smartRequester = SMART_REQUESTER_RAW;
         mHddMgrIntProxyPtr->requestSmartParameters(this);
         break;
     case 0xe0054:

@@ -101,7 +101,66 @@ private:
     int m_devicesState;
 };
 
-class CHddMgrIntNotificationEvent;
+class CHddMgrIntNotificationEvent {
+public:
+    unsigned id() const { return m_id; }
+
+private:
+    int m_data[7];
+    unsigned m_id;
+};
+
+class CHddTemperature {
+public:
+    CHddTemperature(const CHddTemperature &other);
+    ~CHddTemperature();
+
+    int m_temperature;
+    int m_gradient;
+};
+
+class CHddDiagnostics {
+public:
+    CHddDiagnostics(const CHddDiagnostics &other);
+    ~CHddDiagnostics();
+
+    int m_data[72];
+    int m_maxTemperature;
+};
+
+class CHddIdentification {
+public:
+    CHddIdentification(const CHddIdentification &other);
+    ~CHddIdentification();
+
+    CHBString m_model;
+    CHBString m_serialNumber;
+    CHBString m_firmwareRevision;
+};
+
+class CHddSmartData {
+public:
+    CHddSmartData(const CHddSmartData &other);
+    virtual ~CHddSmartData();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int copyTo(void *buffer, unsigned count) const;
+    unsigned char *data() const __asm__("FUN_0807d964");
+    unsigned count() const { return m_count; }
+    int size() const { return m_size; }
+
+private:
+    int m_data[3];
+    unsigned m_count;
+    int m_20;
+    int m_size;
+};
+
+enum {
+    HDD_DATA_OK = 2
+};
+
 
 class CHddMgrIntListener {
 public:
@@ -122,6 +181,54 @@ public:
     int requestSmartParameters(CHddMgrIntListener *listener) __asm__("FUN_0852bec4");
     int requestIdentification(CHddMgrIntListener *listener) __asm__("FUN_0852bf0c");
     int requestSelfTest(CHddMgrIntListener *listener, int mode) __asm__("FUN_0852bf54");
+    int requestHddIdentification(CHddMgrIntListener *listener) __asm__("FUN_0852be24");
+    int requestDeviceDiagnostic(CHddMgrIntListener *listener, const int &test) __asm__("FUN_0852be6c");
+    int requestSmartStatus(CHddMgrIntListener *listener) __asm__("FUN_0852bfa8");
+
+    const int &getPresence(int &state) const { state = m_states[0]; return m_presence; }
+    const CHddTemperature &getTemperature(int &state) const { state = m_states[1]; return m_temperature; }
+    const CHddDiagnostics &getDiagnostics(int &state) const { state = m_states[4]; return m_diagnostics; }
+    const int &getAtaCommandState(int &state) const { state = m_states[5]; return m_ataCommandState; }
+    const CHddIdentification &getIdentification(int &state) const { state = m_states[12]; return m_identification; }
+    const int &getSmartStatus(int &state) const { state = m_responses.m_smartStatus; return m_smartStatus; }
+    const CHddSmartData &getSmartValues(int &state) const { state = m_responses.m_smartValues; return m_smartValues; }
+    const CHddSmartData &getSmartThresholds(int &state) const { state = m_responses.m_smartThresholds; return m_smartThresholds; }
+    const CHddSmartData &getSmartLogSector(int &state) const { state = m_responses.m_smartLogSector; return m_smartLogSector; }
+    const int &getDeviceErrorCode(int &state) const { state = m_responses.m_deviceErrorCode; return m_deviceErrorCode; }
+    const int &getRequestStatus(int &state) const { state = m_responses.m_requestStatus; return m_requestStatus; }
+
+private:
+    struct Responses {
+        int m_data;
+        int m_smartStatus;
+        int m_smartValues;
+        int m_smartThresholds;
+        int m_smartLogSector;
+        int m_deviceErrorCode;
+        int m_24[3];
+        int m_requestStatus;
+        int m_40;
+    };
+
+    int m_data[26];
+    int m_presence;
+    int m_108[2];
+    CHddTemperature m_temperature;
+    CHddDiagnostics m_diagnostics;
+    int m_ataCommandState;
+    int m_420[6];
+    int m_states[13];
+    int m_496[3];
+    Responses m_responses;
+    int m_requestStatus;
+    int m_556[13];
+    CHddIdentification m_identification;
+    int m_620[11];
+    CHddSmartData m_smartValues;
+    CHddSmartData m_smartThresholds;
+    CHddSmartData m_smartLogSector;
+    int m_smartStatus;
+    int m_deviceErrorCode;
 };
 
 class CSCradleDiagnoseNotificationEvent;
