@@ -2193,6 +2193,7 @@ split src/MMI3GApplication/swdl/CASWDLLogPostMissingWriter.cc
 split src/MMI3GApplication/swdl/CRBLogDevCtrlSoftwareDownload.cc
 split src/MMI3GApplication/swdl/CASWDLFSFileAccess.cc
 split src/MMI3GApplication/swdl/CASWDLDigitalRightsManager.cc
+split src/MMI3GApplication/swdl/CASWDLDigitalRightsThread.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc

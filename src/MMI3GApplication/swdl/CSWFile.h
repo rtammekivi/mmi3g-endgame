@@ -50,7 +50,7 @@ public:
     virtual void v11();
     virtual void v12();
     virtual bool remove(const CSWString &path) __asm__("FUN_086e4b88");
-    virtual void v14();
+    virtual bool move(const CSWString &from, const CSWString &to) __asm__("FUN_086e4ce4");
     virtual void v15();
     virtual void v16();
     virtual bool removeDirectory(const CSWString &path) __asm__("FUN_086e4ed8");
