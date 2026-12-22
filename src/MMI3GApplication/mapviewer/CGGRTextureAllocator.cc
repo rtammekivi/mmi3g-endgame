@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZdaPv=0x0807e79c _ZN13CG3DRectangleC1Eiiii=0x08d0b664 _ZN13CG3DRectangleC1ERK11CScreenRect=0x08d0b6cc _ZN13CG3DRectangleC1Ev=0x08d0b728 _ZN16CG3DRectangleSet3addERK13CG3DRectangle=0x08d0cb90 _ZN16CG3DRectangleSet8allocateERK7CGPixelRS0_=0x08d0d1f4 _ZN16CG3DRectangleSetC1Ev=0x08d0b770 _ZN18CGTextureAllocator11findTextureEv=0x08d0b8ec _ZN18CGTextureAllocator8allocateEP15CGTextureRegionP8CGAGLQnxRK11CScreenSize=0x08d0d36c _ZN7CHBListI13CG3DRectangleE5clearEv=0x08d0c2a0 _ZN7CHBListI13CG3DRectangleE6resizeEiRKS0_=0x08d0c218 _ZN7CHBListI13CG3DRectangleE7reserveEi=0x08d0c174 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CGTexture11tryAllocateEP15CGTextureRegionRK11CScreenSize=0x08d0d258 _ZN9CGTexture4freeEP15CGTextureRegion=0x08d0ccf4 _ZN9CGTexture5resetEv=0x08d0cc48 _ZN9CGTexture8allocateEP15CGTextureRegionRK11CScreenSize=0x08d0d2e8 _ZN9CGTextureC1Ei=0x08d0ce28 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _Znaj=0x0807e760 _ZN11CScreenRectC1ERK12CScreenPointRK11CScreenSize=0x080bc2a0 _ZN11CScreenRectC1Ev=0x080bbd60 _ZN7CHBListIP15CGTextureRegionEC1Ev=0x08d0b504 _Znwj=0x0807e738 glPixelStorei=0x08048e58 glGenTextures=0x0804922c glBindTexture=0x0804c1a4 glTexImage2D=0x080490f8 */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZdaPv=0x0807e79c _ZN13CG3DRectangleC1Eiiii=0x08d0b664 _ZN13CG3DRectangleC1ERK11CScreenRect=0x08d0b6cc _ZN13CG3DRectangleC1Ev=0x08d0b728 _ZN16CG3DRectangleSet3addERK13CG3DRectangle=0x08d0cb90 _ZN16CG3DRectangleSet8allocateERK7CGPixelRS0_=0x08d0d1f4 _ZN16CG3DRectangleSetC1Ev=0x08d0b770 _ZN18CGTextureAllocator11findTextureEv=0x08d0b8ec _ZN18CGTextureAllocator8allocateEP15CGTextureRegionP8CGAGLQnxRK11CScreenSize=0x08d0d36c _ZN7CHBListI13CG3DRectangleE5clearEv=0x08d0c2a0 _ZN7CHBListI13CG3DRectangleE6resizeEiRKS0_=0x08d0c218 _ZN7CHBListI13CG3DRectangleE7reserveEi=0x08d0c174 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CGTexture11tryAllocateEP15CGTextureRegionRK11CScreenSize=0x08d0d258 _ZN9CGTexture4freeEP15CGTextureRegion=0x08d0ccf4 _ZN9CGTexture5resetEv=0x08d0cc48 _ZN9CGTexture8allocateEP15CGTextureRegionRK11CScreenSize=0x08d0d2e8 _ZN9CGTextureC1Ei=0x08d0ce28 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _Znaj=0x0807e760 _ZN11CScreenRectC1ERK12CScreenPointRK11CScreenSize=0x080bc2a0 _ZN11CScreenRectC1Ev=0x080bbd60 _ZN7CHBListIP15CGTextureRegionEC1Ev=0x08d0b504 _Znwj=0x0807e738 glPixelStorei=0x08048e58 glGenTextures=0x0804922c glBindTexture=0x0804c1a4 glTexImage2D=0x080490f8 _ZN15CGBatchRenderer5flushEi=0x08d10c88 */
 #include "CGGRTextureAllocator.h"
 
 enum {
@@ -30,7 +30,6 @@ extern const CHBTraceInfo traceAllocate __asm__("d_09d0ca78");
 
 CGTexture::CGTexture(int size) : m_size(size), m_name(0)
 {
-    CGTextureLock lock;
     unsigned *pixels = new unsigned[m_size * m_size];
     if (pixels) {
         for (int i = 0; i < m_size * m_size; i++)
@@ -42,19 +41,18 @@ CGTexture::CGTexture(int size) : m_size(size), m_name(0)
         setTextureParameter(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         setTextureParameter(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         setTextureParameter(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        memTracker.begin(CHBString(s_0982fc94));
+        CGMemTrackerScope scope(s_0982fc94);
         memTracker.addTexture(m_name);
         memTracker.addTextureImage(0, GL_RGBA, m_size, m_size, 0, GL_UNSIGNED_BYTE);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_size, m_size, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         delete[] pixels;
         m_freeAreas.add(CG3DRectangle(0, 0, m_size, m_size));
-        memTracker.end();
     }
 }
 
 void CGTexture::reset()
 {
-    imageBatches.flush(1);
+    batchRenderer.flush(1);
     for (int i = 0; i < m_regions.m_count; i++)
         m_regions[i]->set(0, CScreenRect());
     m_regions.resize(0, 0);
@@ -66,7 +64,7 @@ void CGTexture::free(CGTextureRegion *const region)
 {
     if (region->isAllocated()) {
         CGTextureRegionList &regions = m_regions;
-        imageBatches.flush(1);
+        batchRenderer.flush(1);
         int index = find(region);
         if (index < 0)
             hbAssertFailed(181, s_0982fca0);

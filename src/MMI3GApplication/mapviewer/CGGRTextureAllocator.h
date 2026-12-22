@@ -3,6 +3,7 @@
 
 #include "CG3DRectangleSet.h"
 #include "CGAGLQnx.h"
+#include "CGBatchRenderer.h"
 
 template <> void CG3DRectangleList::resize(int n, const CG3DRectangle &fill);
 
@@ -16,12 +17,6 @@ template <> void CGTextureRegionList::remove(int first, int last) __asm__("FUN_0
 template <> void CGTextureRegionList::resize(int n, CGTextureRegion *const &fill) __asm__("FUN_08d0bfa0");
 
 int indexOf(const CGTextureRegionList &regions, CGTextureRegion *const &region) __asm__("FUN_08d0b52c");
-
-class CGTextureLock {
-public:
-    CGTextureLock() {}
-    ~CGTextureLock() {}
-};
 
 class CGTexture {
 public:
@@ -60,23 +55,7 @@ private:
     int m_configuration;
 };
 
-struct CGTextureCoordinates {
-    float m_left;
-    float m_right;
-    float m_bottom;
-    float m_top;
-    unsigned m_texture;
-};
-
-class CGImageBatches {
-public:
-    void add(const CGVector *corners, const CGTextureCoordinates &coordinates, unsigned color, int isAxisAligned)
-        __asm__("FUN_08d11070");
-    void flush(int isForced) __asm__("FUN_08d10c88");
-};
-
 extern CGTextureAllocator textureAllocator __asm__("d_09d0cacc");
-extern CGImageBatches imageBatches __asm__("d_09d0cae4");
 extern const char s_0982fca0[] __asm__("s_0982fca0");
 
 #endif

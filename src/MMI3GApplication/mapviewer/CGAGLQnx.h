@@ -92,6 +92,12 @@ public:
 
 extern CGGMemTracker memTracker __asm__("d_09d0b444");
 
+class CGMemTrackerScope {
+public:
+    CGMemTrackerScope(const CHBString &owner) { memTracker.begin(owner); }
+    ~CGMemTrackerScope() { memTracker.end(); }
+};
+
 class CGGRGraphicLocker {
 public:
     static void lock() __asm__("FUN_08d0f6cc");
@@ -289,6 +295,7 @@ class CGAGLQnx : public CGAGLBase {
 public:
     void setConfiguration(int configuration) __asm__("FUN_08d075c4");
     void activate() __asm__("FUN_08d075d2");
+    gf_dev_t device() const __asm__("FUN_08d07e28");
     int clientVersion() const __asm__("FUN_08d0e108");
     CGAGLQnx(void *buffer);
     void init();

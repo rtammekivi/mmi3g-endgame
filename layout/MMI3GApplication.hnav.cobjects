@@ -7666,6 +7666,9 @@ split src/MMI3GApplication/mapviewer/CG3DRectangleSet_merge.cc
 split src/MMI3GApplication/mapviewer/CGGRTextureAllocator.cc
 split src/MMI3GApplication/mapviewer/CGGRImageOGL_render.cc
 split src/MMI3GApplication/mapviewer/CGGRImageQnx_load.cc
+split src/MMI3GApplication/mapviewer/CGVertexList.cc
+split src/MMI3GApplication/mapviewer/CGBatchRenderer_flush.cc
+split src/MMI3GApplication/mapviewer/CGGRSurfaceAllocator.cc
 split src/MMI3GApplication/mapviewer/CMapPerspective.cc
 split src/MMI3GApplication/mapviewer/mapPositionCopies.cc
 split src/MMI3GApplication/mapviewer/mapViewForwarders.cc

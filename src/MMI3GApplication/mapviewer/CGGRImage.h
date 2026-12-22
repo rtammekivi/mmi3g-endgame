@@ -107,9 +107,13 @@ private:
     int m_isMask;
 };
 
+class CGSharedSurface;
+
 class CGSurfaceRegion {
 public:
     CGSurfaceRegion() __asm__("FUN_08d113c8");
+    void set(CGSharedSurface *surface, const CScreenRect &area) __asm__("FUN_08d113e4");
+    const CScreenRect &area() const __asm__("FUN_08d112ce");
     int isAllocated() const __asm__("FUN_08d112f0");
     gf_surface_t surface() const __asm__("FUN_08d11318");
     const CScreenPoint &position() const __asm__("FUN_08d112bc");
