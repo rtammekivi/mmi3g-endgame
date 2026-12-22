@@ -58,7 +58,12 @@ public:
     int isTMCStatusEnabled() const { return m_tmcStatusEnabled; }
     int isDirectControl() const { return m_directControl; }
     int isTunerOccupiedEnabled() const { return m_tunerOccupiedEnabled; }
-    int isBlockNameQueried() const { return m_queryBlockName; }
+    int isBlockNameQueried() const
+    {
+        if (m_queryBlockName)
+            return 1;
+        return 0;
+    }
     const int *findHDTunerSupport(const CHBString &blockName) const __asm__("FUN_0834c240");
     int hasRegion(const int &region) const __asm__("FUN_0834c460");
     const struct STunerRegion &getRegion(const int &region) const __asm__("FUN_0834c428");

@@ -145,6 +145,11 @@ extern const char msgFocusWaveband[] __asm__("s_094902e8");
 extern const char msgFocusLostWaveband[] __asm__("s_09490344");
 extern const int testDataHDStatus __asm__("d_0948f29c");
 extern int tunerConnected __asm__("d_09a33528");
+extern const char msgStartSource[] __asm__("s_094903a0");
+extern const char msgPauseSource[] __asm__("s_094903bc");
+extern const char msgAudibleSource[] __asm__("s_094903d8");
+extern const char msgStopSource[] __asm__("s_094903f8");
+extern const char msgUnknownResponse[] __asm__("s_0949042c");
 
 void hbLog(int channel, int level, const char *format, ...) __asm__("FUN_08082e60");
 
@@ -169,6 +174,13 @@ inline void CTunerMasterFSM::connect(int useRegionCode, int audioManagementReady
 inline void CTunerMasterFSM::regionCodeInfo(int audioManagementReady)
 {
     deviceRegionCodeInfo(audioManagementReady);
+}
+
+static inline int hasTunerRegion(const CGAMFMTunerConfig &config, int region)
+{
+    if (config.hasRegion(region))
+        return 1;
+    return 0;
 }
 
 CHBString STunerDistance::toString() const
@@ -517,6 +529,45 @@ int CGAMFMTunerDevCtrl::isFrequencyValid(const int &waveband, const int &frequen
         break;
     }
     return valid;
+}
+
+void CGAMFMTunerDevCtrl::statusRegionCode()
+{
+    int state = m_audioManagement->getState();
+    int current = 0;
+    if (m_audioManagement->isReady() && state == 2)
+        current = 1;
+    int ready = current;
+    STunerRegion &region = m_properties.getRegion();
+    switch (m_device->getATRegionCode()->m_code.getValue()) {
+    case 0:
+        if (hasTunerRegion(m_config, 1)) {
+            region = m_config.getRegion(1);
+            m_masterFSM.deviceRegionCode(0, ready);
+        } else {
+            hbAssertFailed(1403, fileNameDevCtrl);
+        }
+        break;
+    case 1:
+        if (hasTunerRegion(m_config, 2)) {
+            region = m_config.getRegion(2);
+            m_masterFSM.deviceRegionCode(0, ready);
+        } else {
+            hbAssertFailed(1411, fileNameDevCtrl);
+        }
+        break;
+    case 2:
+        if (hasTunerRegion(m_config, 3)) {
+            region = m_config.getRegion(3);
+            m_masterFSM.deviceRegionCode(0, ready);
+        } else {
+            hbAssertFailed(1419, fileNameDevCtrl);
+        }
+        break;
+    default:
+        m_masterFSM.deviceRegionCode(1, ready);
+        break;
+    }
 }
 
 void CGAMFMTunerDevCtrl::statusRegionCodeInfo()
@@ -1578,3 +1629,44 @@ void CGAMFMTunerDevCtrl::audioFocusChanged(const int &source, const int &sink, c
         wavebandFocusChanged(source, sink, state);
 }
 
+void CGAMFMTunerDevCtrl::processAudioEvent(const STunerEvent &event)
+{
+    CHBTrace trace(&traceAudioFocus);
+    if (event.m_data.m_parameter == (int)0xc0000005) {
+        int state = m_audioManagement->getState();
+        const CTunerReadyFlag &ready = m_audioManagement->m_ready;
+        if (isAudioAvailable(state, ready))
+            m_masterFSM.audioAudioManagementAvailable();
+    } else if (m_config.isAudioFocusEnabled()) {
+        int request = m_audioManagement->m_states.m_request;
+        int response = m_audioManagement->m_states.m_response;
+        const int &source = m_audioManagement->m_source;
+        const int &sink = m_audioManagement->m_sink;
+        if (request == 2) {
+            if (response == 2) {
+                switch ((unsigned)event.m_data.m_parameter) {
+                case 0x80000000:
+                    trace.info(msgStartSource);
+                    audioFocusChanged(source, sink, 2);
+                    break;
+                case 0x80000002:
+                    trace.info(msgPauseSource);
+                    audioFocusChanged(source, sink, 1);
+                    break;
+                case 0x80000001:
+                    trace.info(msgAudibleSource);
+                    audioFocusChanged(source, sink, 3);
+                    break;
+                case 0x80000003:
+                case 0x80000004:
+                    trace.info(msgStopSource);
+                    audioFocusChanged(source, sink, 0);
+                    break;
+                default:
+                    trace.warning(msgUnknownResponse);
+                    break;
+                }
+            }
+        }
+    }
+}

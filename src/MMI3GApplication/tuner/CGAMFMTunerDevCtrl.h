@@ -11,6 +11,7 @@ class CMostEventClient {
 public:
     CMostEventClient();
     virtual ~CMostEventClient();
+    virtual int mostEvent();
 
 private:
     int m_4[3];
@@ -384,6 +385,7 @@ class CTunerRequestQueue {
 public:
     CTunerRequestQueue(class CGAMFMTunerDevCtrl *devCtrl);
     ~CTunerRequestQueue();
+    int &getPending() { return m_pending; }
 
     char m_0[140];
     int m_pending;
@@ -708,6 +710,8 @@ class CTunerDeviceManager {
 public:
     static CTunerDeviceManager *getInstance() __asm__("FUN_08063e00");
     void getInstances(int type, CTunerInstanceList *instances) __asm__("FUN_08345660");
+    void addListener(int type, class CMostEventClient *listener) __asm__("FUN_08345694");
+    void removeListener(int type, class CMostEventClient *listener) __asm__("FUN_083456c8");
 };
 
 int tunerDeviceType() __asm__("FUN_084ec82c");
@@ -813,7 +817,7 @@ class CGAMFMTunerDevCtrl : public CTunerObject,
                            public CTunerAudioListener,
                            public CTunerPresetListener {
 public:
-    CGAMFMTunerDevCtrl(const CGAMFMTunerConfig &config) __asm__("FUN_083496a0");
+    CGAMFMTunerDevCtrl(const CGAMFMTunerConfig &config);
     ~CGAMFMTunerDevCtrl();
 
     void initializeNotifications() __asm__("FUN_083456fc");

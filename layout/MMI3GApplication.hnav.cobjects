@@ -3137,6 +3137,10 @@ split src/MMI3GApplication/nav/CNaviPosition.cc
 split src/MMI3GApplication/nav/CStreetInfoList.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerConfig.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerDevCtrl.cc
+split src/MMI3GApplication/tuner/CGAMFMTunerDevCtrlCtor.cc
+split src/MMI3GApplication/tuner/CGRequestFSM.cc
+split src/MMI3GApplication/tuner/CGEngineeringFSM.cc
+split src/MMI3GApplication/tuner/CTunerRegionList.cc
 split src/MMI3GApplication/nav/locationElementTypeName.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc

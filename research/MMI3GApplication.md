@@ -2339,17 +2339,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Matched 227: 164 triggers, 14 `isInState` (`fsm_isinw.in`: state offset over 60 loaded with `mov.w`), 22 `enter`,
   19 `resetInitial`, 8 BSS calls.
 - Parked (generated, differ):
-  - `0834d40c 08973334`: two arms test the same field first; the original's failed test jumps to the next
+  - `08973334`: two arms test the same field first; the original's failed test jumps to the next
     arm's start, ours past that arm's identical test (GCC threads the jump). `CPOnOffFSM`'s triggers (`car/CPOnOffFSM_*.cc`)
-    had the same difference and match as plain member calls: retry these in that form.
+    and `CGRequestFSM::request` had the same difference and match as plain member calls: retry it in that form.
   - `0841ac50`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
     registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
-- Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
+- Left by the generator (rejected shapes, not tried by hand): triggers `08352328`
   `085a7960` (address of an uninitialised local passed);
   `enter` `0834c91c`
-  (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
-  `0863ec4c` (jump table not decoded).
+  (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0863ec4c` (jump table not decoded).
 
 ## Round mmi-hi2 (non-leaf, 0x85f7448 and up, `famhi2/`, `tools/famtpl/famhi2_*.in`, `tools/gendtormembers.py`)
 
