@@ -8046,3 +8046,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A pointer declared again in each block (`T *const header = ...`) instead of one function-wide variable changes the registers of short-lived values.
 - Two arms calling the same function hoist its address into a saved register; an arm that is also reached by a jump from outside prevents it.
 - A statement after a call (`trace(..., h->m_id); pending = 1;`) that lands in the call's delay slot still decides how the arguments are ordered.
+- A constant the firmware keeps in a saved register from the prologue on (`mov #0,r10`) is a variable (`int reverse = 0;`) used twice; it stays
+  apart from a counter that is also 0 only if the counter is set after the last use.
+- An inline helper that gets the array and the index (`f(message, locations, i)`) loads the element after the other arguments; one that gets
+  `locations[i]` loads it first.
+- No instruction differs but the bytes do: two branches go to a jump instead of its target. `if (f()) return 1;` instead of returning
+  the result in the helper.
+- Incoming parameters stored to the stack in another order than ours: those that come first are not `const`.

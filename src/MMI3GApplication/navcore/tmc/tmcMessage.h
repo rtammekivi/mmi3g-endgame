@@ -12,18 +12,23 @@ typedef struct TmcMessage {
     int m_data[4];
     unsigned short m_location;
     short m_extent;
-    unsigned m_reserved0 : 1;
-    unsigned m_diversion : 1;
-    unsigned m_reserved2 : 1;
-    unsigned m_interRoad : 1;
-    unsigned m_countryCode : 4;
-    unsigned m_direction : 2;
-    unsigned m_tableNumber : 6;
-    unsigned m_urgent : 1;
-    unsigned m_xUrgent : 1;
-    unsigned m_reserved18 : 8;
-    unsigned m_lastEvent : 2;
-    unsigned m_reserved28 : 4;
+    union {
+        unsigned m_bits;
+        struct {
+            unsigned m_reserved0 : 1;
+            unsigned m_diversion : 1;
+            unsigned m_reserved2 : 1;
+            unsigned m_interRoad : 1;
+            unsigned m_countryCode : 4;
+            unsigned m_direction : 2;
+            unsigned m_tableNumber : 6;
+            unsigned m_urgent : 1;
+            unsigned m_xUrgent : 1;
+            unsigned m_reserved18 : 8;
+            unsigned m_lastEvent : 2;
+            unsigned m_reserved28 : 4;
+        };
+    };
     int m_time;
     TmcMessageEvent m_events[4];
 } TmcMessage;
