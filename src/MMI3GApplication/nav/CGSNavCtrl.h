@@ -149,6 +149,14 @@ private:
     void *m_value;
 };
 
+class CGSNavInfoPathAttribute : public CGSNavTrigger {
+public:
+    void set(CHBString path) __asm__("FUN_08dba2b8");
+
+private:
+    CHBString *m_value;
+};
+
 class CGSNavLocationReference {
 public:
     CNavLocation *&location() __asm__("FUN_08db9e94");
@@ -230,7 +238,8 @@ public:
     virtual void stubSlot36();
     virtual void stubSlot37();
     virtual void sendDestinationNavigableResult(const int &result);
-    virtual void stubSlot39();
+    virtual void sendGetFileInfoFromIdResult(const CNavStringList &ids, const CNavStringList &formats, const int &result,
+                                             const CHBString &path);
     virtual void sendGetFileResult(const CHBString &name);
     virtual void sendSetDestinationResult(const CHBString &name, const int &result, const int &reason);
     virtual void sendGetDestinationResult(const int &result, const CHBString &name, const CHBString &text);
@@ -280,7 +289,11 @@ public:
     CGSNavStrategyAttribute m_strategy;
     int m_368[2];
     CGSNavLocationReference m_location;
-    int m_380[12];
+    CNavStringList m_fileIds;
+    CNavStringList m_fileFormats;
+    int m_fileInfoResult;
+    CHBString m_fileInfoPath;
+    int m_420[2];
     CHBString m_fileName;
     int m_432[3];
     CHBString m_statusName;
@@ -306,7 +319,8 @@ public:
     CNavLocation *m_defaultLocation;
     int m_580[3];
     CGSNavTrigger m_clearPoiAttribute;
-    int m_596[7];
+    CGSNavInfoPathAttribute m_infoPath;
+    int m_604[5];
 };
 
 class CGSNavCtrl : public CGSNavStubBase, public CGSNavData {
@@ -326,6 +340,7 @@ public:
     void requestSP_setPoiAttribute(const int &handle, const CHBString &text, const unsigned char &value) __asm__("FUN_08dba0c8");
     void responseSP_getFileResult(int token) __asm__("FUN_08dba20c");
     void responseSP_getFileInfoResult() __asm__("FUN_08dba2e4");
+    void responseSP_FileInfoResult(int token, const CHBString &type) __asm__("FUN_08dbcacc");
     void responseSP_setDestinationResult() __asm__("FUN_08dba52c");
     void onDestinationClear() __asm__("FUN_08dba60c");
     void responseSP_setPoiAttributeResult(int token) __asm__("FUN_08dba6e4");

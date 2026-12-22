@@ -4563,6 +4563,7 @@ split src/MMI3GApplication/nav/CGSNavAppAccess.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess_locations.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess_requests.cc
 split src/MMI3GApplication/nav/CGSNavCtrl_fileRequests.cc
+split src/MMI3GApplication/nav/CGSNavCtrl_fileInfoResult.cc
 split src/MMI3GApplication/nav/CGSNavCtrl_events.cc
 split src/MMI3GApplication/nav/CGSNavCtrl_responses.cc
 split src/MMI3GApplication/nav/CGSignPostText.cc
