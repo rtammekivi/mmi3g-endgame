@@ -23,7 +23,7 @@ void *Block_Create(int count, int first, int size, void *blocks) __asm__("FUN_08
 void Triples_FreeAll(void **triples) __asm__("FUN_0810f264");
 void *Triples_Create(int count, int first, void *triples) __asm__("FUN_0810f1e4");
 int DsrPhase_GetF8(struct SrecTransform *transform) __asm__("FUN_0810d93c");
-int DsrPhase_2518(int phase) __asm__("FUN_0810b4ae");
+int DsrPhase_2518(struct SrecPhase *phase) __asm__("FUN_0810b4ae");
 int DsrPhase_2558(struct SrecTransform *transform) __asm__("FUN_0810d674");
 void GrammarList_Free(struct SrecTraining **training) __asm__("FUN_081102a8");
 struct SrecTraining *DsrPhase_2611(int count) __asm__("FUN_081100b4");

@@ -1,5 +1,10 @@
 #include "../starrec/segment.h"
 
+struct SrecRange {
+    int first;
+    int last;
+};
+
 struct SrecOutput {
     int context;
     int user;
@@ -128,6 +133,8 @@ struct SrecSession {
     struct SrecPairsOutput f116;
     struct SrecOutput words;
     struct SrecOutput phones;
+    int f152[2];
+    int f160;
 };
 
 struct SrecRecord {
@@ -154,7 +161,9 @@ struct SrecUtterance {
     int nwords;
     int f28[2];
     int f36;
-    int f40[34];
+    int f40;
+    int f44;
+    int f48[32];
     struct SrecWordList *words;
     int f180;
     struct SrecUtterance *next;
@@ -162,7 +171,10 @@ struct SrecUtterance {
 
 struct SrecTraining {
     struct SrecUtterance *utterance;
-    int f4[4];
+    int **scores;
+    int f8;
+    int nwords;
+    int f16;
     int done;
     int count;
     int nresults;
@@ -175,13 +187,62 @@ struct SrecScores {
     int *f8;
 };
 
-struct Srec {
+struct SrecParams {
+    int f0;
+    int f4;
+    int f8;
+    int f12;
+    int f16;
+    int f20;
+    int f24;
+    int f28;
+    int f32;
+    int f36;
+    int f40;
+    int f44;
+    int f48;
+    int f52;
+    int f56;
+    int f60;
+    struct SrecRange f64;
+    int f72;
+    int f76;
+    int f80;
+    int nstates;
+    int f88;
+    int f92;
+    int f96;
+    int f100;
+};
+
+struct SrecDtmf {
     int f0[2];
+    int f8;
+};
+
+struct SrecModelParams {
+    struct SrecDtmf *dtmf;
+    void *parser;
+    void *lexicon;
+    void *models;
+    int f16;
+    void *prototypes;
+    int f24;
+    int f28;
+};
+
+struct SrecPhase {
+    int f0[2];
+    int f8;
+};
+
+struct Srec {
+    struct SrecParams *params;
+    struct SrecModelParams *modelParams;
     unsigned int level;
     int frameSize;
     int f16;
     struct SrecSession session;
-    int f172[3];
     void *sse;
     struct SrecSignal *signal;
     short *frame;
@@ -191,7 +252,7 @@ struct Srec {
     void *f208;
     struct SrecFrame *f212;
     struct Segmenter *search;
-    int phase;
+    struct SrecPhase *phase;
     int *f224;
     struct SrecMean *mean;
     int *f232;
@@ -280,6 +341,7 @@ struct Srec {
     int f1200[3];
     int f1212;
     int f1216;
+    int f1220[3];
 };
 
 struct SrecPcmFile {
@@ -383,8 +445,17 @@ struct SrecRuleNode {
     int next;
 };
 
+struct SrecTranscript {
+    int first;
+    int next;
+    int f8[2];
+};
+
 struct SrecRuleTree {
-    int f0[13];
+    int f0[4];
+    struct SrecTranscript *transcripts;
+    int f20[7];
+    short *phones;
     int f52;
     int count;
     struct SrecRuleNode *nodes;
@@ -395,6 +466,17 @@ struct SrecGroup {
     int f0[2];
     int first;
     int f12;
+};
+
+struct SrecClass {
+    int rule;
+    int first;
+    int last;
+};
+
+struct SrecItem {
+    short id;
+    struct SrecItem *next;
 };
 
 struct SrecLexicon {
@@ -410,8 +492,10 @@ struct SrecLexicon {
     struct SrecGroup *groups;
     int f68;
     struct SrecRule *rules;
-    int f76;
+    struct SrecClass *subrules;
     struct SrecRuleSize *sizes;
+    int f84[2];
+    struct SrecItem **items;
 };
 
 struct SrecModel {
@@ -438,7 +522,12 @@ struct SrecModels {
     int f244;
     int f248;
     struct SrecModel *models;
-    int f256[12];
+    unsigned char *f256;
+    int f260[2];
+    struct SrecRange *f268;
+    int f272;
+    int *f276;
+    int f280[6];
     int firstWord;
     int f308;
     int *groups;

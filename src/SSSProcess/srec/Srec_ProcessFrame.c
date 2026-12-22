@@ -4,8 +4,8 @@
 int StarRecNet_HasFlag(struct SrecLexicon *net, int bit) __asm__("FUN_081041ec");
 void Srec_013(int profile, int id, int count) __asm__("FUN_080b5230");
 void Srec_GetStage(struct Srec *srec, int stage, unsigned short *size, void **data) __asm__("FUN_080c0364");
-void Phase_Compute(int phase, const int *values, int *out) __asm__("FUN_0810b230");
-int DsrPhase_GetF4(int phase) __asm__("FUN_0810b4cc");
+void Phase_Compute(struct SrecPhase *phase, const int *values, int *out) __asm__("FUN_0810b230");
+int DsrPhase_GetF4(struct SrecPhase *phase) __asm__("FUN_0810b4cc");
 int Srec_114(int type) __asm__("FUN_080c1064");
 void NoiseModel_Update(struct SrecMean *mean, const int *in) __asm__("FUN_0810c79c");
 void NoiseModel_Subtract(struct SrecMean *mean, const int *in, int *out) __asm__("FUN_0810c858");

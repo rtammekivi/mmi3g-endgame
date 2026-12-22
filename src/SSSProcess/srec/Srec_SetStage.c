@@ -4,7 +4,7 @@
 char *StarRec_PAL_strcpy(char *to, const char *from);
 void *StarRec_PAL_memcpy(void *to, const void *from, unsigned int size);
 int DsrPhase_2582(void *f204) __asm__("FUN_0810e7ec");
-int DsrPhase_GetF4(int phase) __asm__("FUN_0810b4cc");
+int DsrPhase_GetF4(struct SrecPhase *phase) __asm__("FUN_0810b4cc");
 void Srec_ScaleToInt(const void *in, int *out, int count, struct SrecScale scale) __asm__("FUN_080c13a0");
 int Srec_SetStage(struct Srec *srec, int stage, unsigned short size, unsigned char *data) __asm__("FUN_080c0790");
 

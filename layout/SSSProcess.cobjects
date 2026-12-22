@@ -883,6 +883,9 @@
 080b35a4 src/SSSProcess/srec/Srec_FlushPcmFile.c
 080b3718 src/SSSProcess/srec/Srec_006.c
 080b3a30 src/SSSProcess/srec/Srec_009.c
+080b3abc src/SSSProcess/srec/Srec_LoadParams.c
+080b458c src/SSSProcess/srec/Srec_LoadModelFile.c
+080b4d24 src/SSSProcess/srec/Srec_Create.c
 080b5230 src/SSSProcess/srec/Srec_013.c
 080b524c src/SSSProcess/srec/Srec_Free.c
 080b5564 src/SSSProcess/srec/Srec_MakeHeader.c .rodata=081614c4
@@ -909,6 +912,7 @@
 080b8fe8 src/SSSProcess/srec/Srec_LoadSpeaker.c
 080b93a0 src/SSSProcess/srec/Srec_048.c
 080b98fc src/SSSProcess/srec/Srec_052.c
+080b9b24 src/SSSProcess/srec/Srec_TrainUtterance.c
 080ba434 src/SSSProcess/srec/Srec_054.c
 080ba6e8 src/SSSProcess/srec/Srec_FinishTraining.c
 080bac78 src/SSSProcess/srec/Srec_056.c
@@ -924,6 +928,7 @@
 080bcdcc src/SSSProcess/srec/Srec_071.c
 080bce0c src/SSSProcess/srec/Srec_AddWords.c .rodata=08161660
 080bd30c src/SSSProcess/srec/Srec_LoadWords.c .rodata=08161670
+080bda0c src/SSSProcess/srec/Srec_AddNet.c
 080be3bc src/SSSProcess/srec/Srec_LoadNet.c .rodata=0816168c
 080beca8 src/SSSProcess/srec/Srec_076.c
 080bee24 src/SSSProcess/srec/Srec_AddUtterance.c
@@ -965,6 +970,7 @@
 080c18cc src/SSSProcess/srec/Srec_132.c
 080c1a8c src/SSSProcess/srec/Srec_EnterPhone.c
 080c3188 src/SSSProcess/srec/Srec_EnterSilence.c
+080c383c src/SSSProcess/srec/Srec_MarkPhones.c
 080c3b7c src/SSSProcess/srec/Srec_136.c
 080c3cb8 src/SSSProcess/srec/Srec_137.c
 080c3fa8 src/SSSProcess/srec/Srec_138.c
@@ -980,7 +986,10 @@
 080c73c8 src/SSSProcess/srec/Srec_IsSilent.c
 080c7768 src/SSSProcess/srec/Srec_GetBestScore.c
 080ca884 src/SSSProcess/srec/Srec_151.c
+080ca98c src/SSSProcess/srec/Srec_HasTriple.c
+080cab8c src/SSSProcess/srec/Srec_ExpandPaths.c
 080cb2a0 src/SSSProcess/srec/Srec_CollectTriples.c
+080cb448 src/SSSProcess/srec/Srec_AlignWord.c
 080cbb2c src/SSSProcess/srec/Srec_156.c
 080cbb78 src/SSSProcess/starrec/Voice_Free.c
 080cbbc4 src/SSSProcess/starrec/Voice_FreeData.c
