@@ -4082,3 +4082,4 @@ split src/MMI3GApplication/most/CSpeechFblock.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlLoggingStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlDeviceInfoStubDebug.cc
+split src/MMI3GApplication/swdl/CSPHSWDownloadStubDebug.cc
