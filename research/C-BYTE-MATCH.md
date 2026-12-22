@@ -8619,3 +8619,4 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `unsigned long long *`, not a time structure.
 - A callee kept in r0 rather than r1 returns a value, also when the caller drops it.
 - An increment stored in the delay slot of the test (`bf.s; mov.l r5,@(28,r10)`) is `if (count >= ++m_index + 1)`.
+- **A flag word read by shift and mask that matches except for registers** may be bit fields: the extraction then keeps its own copy.

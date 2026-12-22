@@ -4,13 +4,15 @@
 #pragma interface
 
 struct CGManeuverStreet {
-    enum { Link = 2, Ramp = 3 };
+    enum { Link = 2, Ramp = 3, SlipRoad = 5 };
 
-    unsigned kind() const { return (m_flags >> 12) & 3; }
+    unsigned kind() const { return m_kind; }
     int isLink() const { return kind() == Link; }
     int isRamp() const { return kind() == Ramp; }
-    int isTunnel() const { return (m_flags >> 21) & 1; }
-    int roadClass() const { return (m_flags >> 8) & 7; }
+    unsigned restriction() const { return m_restriction; }
+    int isTunnel() const { return m_isTunnel; }
+    unsigned type() const { return m_type; }
+    unsigned roadClass() const { return m_roadClass; }
 
     unsigned short m_firstNode;
     unsigned short m_lastNode;
@@ -18,12 +20,20 @@ struct CGManeuverStreet {
     int m_segmentTile;
     int m_c;
     unsigned char m_10[2];
-    unsigned char m_type;
+    unsigned char m_streetType;
     unsigned char m_13[3];
     unsigned short m_angle;
     int m_isRepeated;
     int m_1c;
-    unsigned m_flags;
+    unsigned m_state : 2;
+    unsigned m_restriction : 2;
+    unsigned m_type : 4;
+    unsigned m_roadClass : 3;
+    unsigned m_b : 1;
+    unsigned m_kind : 2;
+    unsigned m_e : 7;
+    unsigned m_isTunnel : 1;
+    unsigned m_16 : 10;
 };
 
 struct CGManeuverNode {
@@ -52,6 +62,13 @@ public:
 
 class CGTileData;
 struct CGManeuver;
+
+struct CGManeuverLanes {
+    int m_0;
+    int m_before;
+    int m_after;
+    int m_removed;
+};
 
 struct CGManeuverTile {
     enum { ManeuverAmount = 2, NoManeuver = 255 };
@@ -120,10 +137,10 @@ struct CGManeuverTile {
         return isRamp;
     }
 
-    int streetType(int index) const { return m_streets ? m_streets[index].m_type : 1; }
+    int streetType(int index) const { return m_streets ? m_streets[index].m_streetType : 1; }
     const CGManeuverSymbol *symbol(unsigned short maneuver) const __asm__("FUN_08d58e00");
     int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
-    int laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
+    unsigned laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
     unsigned connectionAmount(int street, int direction, int *streets, int *directions) const __asm__("FUN_08d587d0");
 
     int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
@@ -139,6 +156,9 @@ struct CGManeuverTile {
     {
         return direction ? m_streets[street].m_lastNode : m_streets[street].m_firstNode;
     }
+    void getLanes(unsigned short maneuver, CGManeuverLanes *lanes) const __asm__("FUN_08d58f98");
+    short angleBetween(unsigned street, int direction, unsigned nextStreet, int nextDirection) const __asm__("FUN_08d58990");
+    void updateAngle(unsigned street) const;
     int widestTurn(unsigned street, int *direction) const __asm__("FUN_08d5831c");
     int narrowestTurn(unsigned street, int *direction) const __asm__("FUN_08d584a0");
     void classifyNodes() __asm__("FUN_08d596c8");
