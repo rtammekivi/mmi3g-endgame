@@ -7889,3 +7889,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Two `short` compares kept apart, the constant loaded before the field** (`mov.w @r2,r2` through a hoisted
   address): the fields are `unsigned short` read through inline getters and compared with the plain constant
   (`getVendor() == 0xd901`); plain member reads fold both tests into one `mov.l`.
+- **An address held in an argument register (r5, r6) with no visible use for it**: it is an argument of the next
+  call that the decompiler dropped. `&status` kept in r5 up to a virtual call means the call takes it
+  (`listener->updateStatus(status)`); read the registers live at each `jsr` before trusting a decompiled argument list.

@@ -4031,6 +4031,7 @@ split src/MMI3GApplication/car/CCarLightCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarParkingSystemPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemPresCtrl_dtor.cc
 split src/MMI3GApplication/car/CCarSideViewBAPHandler_ctor.cc
+split src/MMI3GApplication/car/CCarSideViewBAPHandler_prepare.cc
 split src/MMI3GApplication/car/CCarParkingSystemCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarServicePresCtrl_dtor.cc
