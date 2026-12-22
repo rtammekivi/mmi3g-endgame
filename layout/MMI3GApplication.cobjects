@@ -399,6 +399,8 @@ split src/MMI3GApplication/video/CSGVideoManagementProxy.cc
 split src/MMI3GApplication/video/CSGVideoManagementProxyRequests.cc
 split src/MMI3GApplication/video/CSGVideoManagementClientProxyRequests.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Proxy.cc
+split src/MMI3GApplication/tuner/CTVHI01Types.cc
+split src/MMI3GApplication/tuner/CTVHI01TypeStreams.cc
 split src/MMI3GApplication/tuner/CSGTVHI01ProxyRequests.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxy.cc
 split src/MMI3GApplication/telephony/CSGTelephonyProxyRequests.cc
