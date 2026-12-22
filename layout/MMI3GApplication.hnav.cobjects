@@ -4973,6 +4973,7 @@ split src/MMI3GApplication/telephony/CGTelGeneralHandler_callWaiting.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_clir.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_states.cc
 split src/MMI3GApplication/telephony/CFSMMainPhoneFSM_ctor.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_ctor.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_ctor.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_levelName.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_setLevel.cc
@@ -4983,6 +4984,7 @@ split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_connect.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dtor.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dump.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_lifecycle.cc
+split src/MMI3GApplication/telephony/CTelByteList_remove.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc

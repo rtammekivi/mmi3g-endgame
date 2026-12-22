@@ -62,12 +62,15 @@ public:
 
 class CTelCallInfoList {
 public:
+    CTelCallInfoList();
+    CTelCallInfoList(int capacity);
     int count() const { return m_calls.m_count; }
     CTelCallInfo &operator[](int i) __asm__("FUN_08409614");
     int removeAt(int i) __asm__("FUN_08f7e6f8");
     void removeAll() { m_calls.removeAll(); }
     void removeLast() { m_calls.removeLast(); }
     void append(CTelCallInfo info) { m_calls.append(info); }
+    void add(const CTelCallInfo &info) { m_calls.append(info); }
 
     int m_0;
     CTelCallInfoArray m_calls;
@@ -75,6 +78,8 @@ public:
 
 class CTelCallStates {
 public:
+    CTelCallStates();
+    CTelCallStates(int capacity);
     int count() const { return m_count; }
     int &operator[](int i) __asm__("FUN_08410058");
     void resize(int n, const int &fill) __asm__("FUN_08412320");
@@ -87,6 +92,8 @@ public:
 
 class CTelMultipartyStates {
 public:
+    CTelMultipartyStates();
+    CTelMultipartyStates(int capacity);
     int count() const { return m_count; }
     int &operator[](int i) __asm__("FUN_0840fd5c");
     void resize(int n, const int &fill) __asm__("FUN_0841244c");
@@ -99,6 +106,8 @@ public:
 
 class CTelResolveStates {
 public:
+    CTelResolveStates();
+    CTelResolveStates(int capacity);
     int count() const { return m_count; }
     int &operator[](int i) __asm__("FUN_084095a8");
     void append(const int &value) __asm__("FUN_08412ce8");
@@ -116,6 +125,8 @@ CHBString telephonyErrorName(int error) __asm__("FUN_08f7dc20");
 
 class CTelByteList {
 public:
+    CTelByteList();
+    CTelByteList(int capacity);
     int count() const { return m_count; }
     unsigned char &operator[](int i) __asm__("FUN_08085ef4");
     const unsigned char &operator[](int i) const __asm__("FUN_08085ec0");
@@ -132,6 +143,8 @@ public:
 
 class CTelStringList {
 public:
+    CTelStringList();
+    CTelStringList(int capacity);
     int count() const { return m_count; }
     const CHBString &operator[](int i) const __asm__("FUN_080643b4");
     void append(const CHBString &value) __asm__("FUN_08064d54");
@@ -145,6 +158,8 @@ public:
 
 class CTelDurationList {
 public:
+    CTelDurationList();
+    CTelDurationList(int capacity);
     int count() const { return m_count; }
     const unsigned &operator[](int i) const __asm__("FUN_0806baf8");
     void append(const unsigned &value) __asm__("FUN_0806bec8");
@@ -584,11 +599,20 @@ public:
     unsigned m_id;
 };
 
-class CGTelCallHandler {
+class CNameResolveReceiver {
 public:
+    CNameResolveReceiver();
     virtual void vf0();
     virtual void vf4();
     virtual void handleResolveEvent(CNameResolveEvent *event) __asm__("FUN_084100dc");
+
+private:
+    int m_4[3];
+};
+
+class CGTelCallHandler : public CNameResolveReceiver {
+public:
+    CGTelCallHandler(CTelephoneFblockAccess *phone, CTelephonyStubAccess *stub);
     virtual void vfc();
     virtual void vf10();
     virtual void handleCallState() __asm__("FUN_084124b8");
@@ -661,12 +685,15 @@ public:
     void stripDtmf(CHBString &number) __asm__("FUN_0840e8b4");
     void hangUpCalls(const CTelByteList &callIds) __asm__("FUN_084115f4");
 
-    int m_4[3];
     CTelephonyStubAccess *m_stub;
     CTelephoneFblockAccess *m_phone;
     CNameResolveProxy *m_nameResolver;
     int *m_multipartyCallState;
-    int m_20[5];
+    CTelCallInfoList *m_dialingResults;
+    CTelCallInfoList *m_ringingResults;
+    CTelCallInfoList *m_activeResults;
+    CTelCallInfoList *m_onHoldResults;
+    CTelCallInfoList *m_disconnectingResults;
     CTelCallInfoList *m_establishingCalls;
     CTelCallInfoList *m_dialingCalls;
     CTelCallInfoList *m_ringingCalls;
@@ -694,8 +721,13 @@ public:
     CTelByteList m_onHoldCallIds;
     CTelByteList m_disconnectingCallIds;
     CTelByteList m_conferenceCallIds;
-    int m_170;
+    CHBString m_separators;
     CHBString m_mailboxNumber;
+    int m_dialPending;
+    int m_dialAllowed;
+    CHBString m_dialedNumber;
+    CTelCallInfo m_dialedCall;
+    unsigned char m_dialedCallId;
 };
 
 #endif
