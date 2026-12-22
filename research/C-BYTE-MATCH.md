@@ -7249,3 +7249,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   block**, belongs to a class with a `const` data member: GCC gives a freed slot only to a type that agrees on having
   read-only fields. Strings still reuse the freed space. `const int m_0;` in the class is enough.
 - **`int x; if ((x = f(T(...)) ^ 1))`** keeps the slot of the temporary taken for the whole branch.
+- **Loop bound and compared value swapped in their registers**: `i = count;` (leaving the loop) written in both arms of
+  the `if`/`else` instead of once after it. It adds one use of the bound, and GCC merges the two stores.
