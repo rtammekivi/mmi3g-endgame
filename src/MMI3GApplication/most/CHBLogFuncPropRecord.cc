@@ -142,7 +142,7 @@ void CHBLogFuncPropRecord::readSTATUSMessage(CHBMessageStream *stream)
                         trace.error(msgReadError, j);
                 }
                 CHBLogFuncEvent event(1);
-                unsigned short device = config()->address();
+                unsigned short device = this->device()->address();
                 event.m_device = device;
                 event.m_functionId = m_functionId;
                 event.m_8 = -1;
@@ -172,7 +172,7 @@ void CHBLogFuncPropRecord::readSTATUSMessage(CHBMessageStream *stream)
                 if (!m_statusParams.at(posX - 1)->readFromStream(stream, 0))
                     trace.error(msgReadError, posX - 1);
                 CHBLogFuncEvent event(1);
-                unsigned short device = config()->address();
+                unsigned short device = this->device()->address();
                 event.m_device = device;
                 event.m_functionId = m_functionId;
                 event.m_8 = -1;

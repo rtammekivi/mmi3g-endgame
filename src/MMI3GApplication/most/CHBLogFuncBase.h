@@ -3,6 +3,7 @@
 
 #pragma interface
 #include "CHBParameter.h"
+#include "MOSTMessage.h"
 
 enum {
     OPTYPE_SET = 0,
@@ -11,7 +12,8 @@ enum {
     OPTYPE_INC = 3,
     OPTYPE_DEC = 4,
     OPTYPE_STATUS = 12,
-    OPTYPE_ERRORACK = 14
+    OPTYPE_ERRORACK = 14,
+    OPTYPE_ERROR = 15
 };
 
 enum {
@@ -89,20 +91,47 @@ public:
     int m_16;
 };
 
-class CHBLogFuncConfig {
+class CHBLogDevBase {
 public:
     unsigned short address() const { return m_fblockId << 8 | m_instanceId; }
+    int isConnected() const { return m_queueId != 0x7fff; }
 
     int m_0;
     unsigned char m_fblockId;
+    unsigned short m_queueId;
+    char m_pad8[56];
+    unsigned char m_instanceId;
+};
+
+class CHBLogFuncConfig {
+public:
+    int m_0;
+    int m_notificationTimeout;
     int m_8;
     int m_timeout;
-    char m_pad16[48];
-    unsigned char m_instanceId;
-    char m_pad65[11];
+    char m_pad16[44];
+    int m_busyTimeout;
+    int m_maxBusyRetries;
+    int m_68;
+    int m_72;
     int m_retryTimeout;
     int m_maxRetries;
     int m_references;
+};
+
+enum MessageStatus {
+    MESSAGE_STATUS_0 = 0,
+    MESSAGE_STATUS_41 = 41
+};
+
+struct CHBLogFuncMessage {
+    int m_0;
+    unsigned short m_functionId;
+    unsigned char m_opType;
+    int m_8;
+    CHBMessageStream m_stream;
+    int m_36;
+    MessageStatus m_status;
 };
 
 class CHBLogFuncBase {
@@ -110,10 +139,10 @@ public:
     virtual ~CHBLogFuncBase();
     virtual void onTimer(int timer);
     virtual void vf0c();
-    virtual int processEvent(void *event);
+    virtual int processEvent(CHBLogFuncMessage *message);
     virtual void vf14();
     virtual void vf18();
-    virtual void vf1c();
+    virtual void readERRORMessage(CHBMessageStream *stream);
     virtual int sendMessage(CHBMessageStream *stream, int opType);
     virtual void vf24();
     virtual void vf28();
@@ -127,9 +156,11 @@ public:
     virtual void vf48();
 
     int supports(int flags) const __asm__("FUN_08c6d424");
-    CHBLogFuncConfig *config() const __asm__("FUN_08c5a9e0");
+    CHBLogDevBase *device() const __asm__("FUN_08c5a9e0");
     void startRetryTimer() __asm__("FUN_08c6d4a8");
     void notify(CHBLogFuncEvent *event) __asm__("FUN_08c6dc64");
+    void stopNotificationTimer() __asm__("FUN_08c6d8f8");
+    void startNotificationTimer() __asm__("FUN_08c6d86c");
     int functionId() const __asm__("FUN_08186e88");
     void startResponseTimer()
     {
@@ -142,16 +173,22 @@ public:
     int m_flags;
     char m_pad32[32];
     CHBFuncTimer m_responseTimer;
-    char m_pad80[56];
+    char m_pad80[32];
+    CHBFuncTimer m_busyTimer;
+    int m_busyRetries;
+    int m_busyRetryLimit;
     CHBLogFuncConfig *m_config;
     int m_140;
     CHBMessageStream m_lastMessage;
     unsigned char m_lastOpType;
-    char m_pad172[36];
+    CHBLogDevBase *m_device;
+    MessageStatus m_lastStatus;
+    int m_180;
+    char m_pad184[24];
     CHBFuncTimer m_retryTimer;
     int m_retryActive;
-    int m_retryStopped;
-    int m_232;
+    int m_timesNotification;
+    int m_notifiable;
 };
 
 class CHBLogFuncProperty : public CHBLogFuncBase {
@@ -163,6 +200,11 @@ public:
     virtual int canCreateDECMessage();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSTATUSMessage(CHBMessageStream *stream);
+
+    int processEvent(CHBLogFuncMessage *message);
+    int sendAvailableMessage();
+    int clearNotification() __asm__("FUN_08c5d4d0");
+    int setNotification() __asm__("FUN_08c5d65c");
 
     CHBParameterList m_setParams;
     CHBParameterList m_incParams;

@@ -114,7 +114,7 @@ void CHBLogFuncPropSingle::readSTATUSMessage(CHBMessageStream *stream)
             if (parameter->readFromStream(stream, 0)) {
                 trace.info(msgStatusRead);
                 CHBLogFuncEvent event(1);
-                unsigned short device = config()->address();
+                unsigned short device = this->device()->address();
                 event.m_device = device;
                 event.m_functionId = m_functionId;
                 event.m_8 = -1;
