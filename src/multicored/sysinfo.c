@@ -1,10 +1,15 @@
+#include <alloca.h>
+#include <devctl.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/neutrino.h>
+#include <sys/procfs.h>
 #include <sys/stat.h>
 #include <sys/syspage.h>
 #include <time.h>
 #include <unistd.h>
+#include "mc_log.h"
 
 typedef struct cpu_clocks {
     unsigned long long times[3];
@@ -44,6 +49,64 @@ unsigned long long sysinfo_total_mem(void)
         as++;
     }
     return total;
+}
+
+int sysinfo_print_cpu(void)
+{
+    procfs_sysinfo info;
+    char text[0x100];
+    procfs_sysinfo *sys;
+    struct cpuinfo_entry *cpu;
+    int len = 0;
+    int i;
+
+    if (devctl(proc_fd, DCMD_PROC_SYSINFO, &info, 50, NULL) != 0) {
+        MC_DEBUG(0, 0x10, "DCMD_PROC_SYSINFO failed");
+        return -1;
+    }
+    i = info.total_size;
+    sys = alloca(i);
+    if (sys == NULL) {
+        MC_DEBUG(0, 0x10, "alloaca in get_cpu_info()");
+        return -1;
+    }
+    if (devctl(proc_fd, DCMD_PROC_SYSINFO, sys, i, NULL) != 0) {
+        MC_DEBUG(0, 0x10, "DCMD_PROC_SYSINFO (2) failed");
+        return -1;
+    }
+    len += snprintf(text, sizeof(text), "MACHINE:");
+    switch (sys->type) {
+    case SYSPAGE_X86:
+        len += snprintf(text + len, sizeof(text) - len, "X86");
+        break;
+    case SYSPAGE_PPC:
+        len += snprintf(text + len, sizeof(text) - len, "PPC");
+        break;
+    case SYSPAGE_MIPS:
+        len += snprintf(text + len, sizeof(text) - len, "MIPS");
+        break;
+    case SYSPAGE_ARM:
+        len += snprintf(text + len, sizeof(text) - len, "ARM");
+        break;
+    case SYSPAGE_SH:
+        len += snprintf(text + len, sizeof(text) - len, "SH");
+        break;
+    default:
+        len += snprintf(text + len, sizeof(text) - len, "???");
+        break;
+    }
+    len += snprintf(text + len, sizeof(text) - len, "(%d), total MEM %lld, ", sys->num_cpu, sys_total_mem);
+    cpu = (struct cpuinfo_entry *)((char *)sys + sys->cpuinfo.entry_off);
+    for (i = 0; i < sys->num_cpu; cpu++) {
+        i++;
+        len += snprintf(text + len, sizeof(text) - len, "%d: %u %s %dMHz", i, cpu->cpu,
+                        (char *)sys + sys->strings.entry_off + cpu->name, cpu->speed);
+        if (cpu->flags & CPU_FLAG_FPU)
+            len += snprintf(text + len, sizeof(text) - len, ", FPU");
+    }
+    snprintf(text + len, sizeof(text) - len, "\n");
+    mc_print(0, text);
+    return 0;
 }
 
 void sysinfo_init(void)
