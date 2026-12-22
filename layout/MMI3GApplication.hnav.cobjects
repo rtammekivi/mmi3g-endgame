@@ -3425,6 +3425,7 @@ split src/MMI3GApplication/speech/dumpStream.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechImpl.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
+split src/MMI3GApplication/irc/CRemoteControlDevice.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_send.cc
