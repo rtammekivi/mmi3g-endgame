@@ -1,6 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fcheck-new */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10CHBParaTagC1Ei=0x0809cbd0 _ZN10CHBParaTagD1Ev=0x0809cfb4 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN16CHBParameterListC1Ev=0x0809e100 _ZN16CHBParameterMaskC1Ev=0x0809b4a8 _ZN12CHBFuncTimerC1EP14CHBLogFuncBase=0x08094968 _ZN15CHBFunctionBaseC2Ev=0x08099e08 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN17CHBMethodSessionsC1Ev=0x080ad228 _ZTV17CHBFunctionMethod=0x093db1bc _ZTV16CHBMethodSession=0x093db250 _ZN17CHBFunctionMethodC2Ev=0x080ad240 _ZN16CHBMethodSessionC1EP16CHBTimerListener=0x080acd38 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventD1Ev=0x0809a928 */
+/* asmtree-syms: _ZN17CHBFunctionMethodD0Ev=0x080ae9d8 _ZN17CHBFunctionMethodD1Ev=0x080aeae4 _ZN17CHBFunctionMethodD2Ev=0x080aebd8 _ZThn140_N17CHBFunctionMethodD0Ev=0x080ae9c8 _ZThn140_N17CHBFunctionMethodD1Ev=0x080aead4 _ZN17CHBMethodSessionsD1Ev=0x080ad1d0 _ZN12CHBFuncTimerD1Ev=0x08094ab4 _ZN16CHBParameterMaskD1Ev=0x0809b4c4 _ZN16CHBParameterListD1Ev=0x0809e0c0 _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN15CHBFunctionBaseD2Ev=0x08099da4 _ZdlPv=0x0807e414 _Znwj=0x0807e738 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10CHBParaTagC1Ei=0x0809cbd0 _ZN10CHBParaTagD1Ev=0x0809cfb4 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN16CHBParameterListC1Ev=0x0809e100 _ZN16CHBParameterMaskC1Ev=0x0809b4a8 _ZN12CHBFuncTimerC1EP14CHBLogFuncBase=0x08094968 _ZN15CHBFunctionBaseC2Ev=0x08099e08 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN17CHBMethodSessionsC1Ev=0x080ad228 _ZTV17CHBFunctionMethod=0x093db1bc _ZTV16CHBMethodSession=0x093db250 _ZN17CHBFunctionMethodC2Ev=0x080ad240 _ZN16CHBMethodSessionC1EP16CHBTimerListener=0x080acd38 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventD1Ev=0x0809a928 */
 #include "CHBFunctionMethod.h"
+
 
 extern const CHBTraceInfo traceValidateParams __asm__("d_09a6bbf0");
 extern const CHBTraceInfo traceSendSessionResult __asm__("d_09a6bc5c");
@@ -11,12 +12,16 @@ extern const char msgNothingToSend[] __asm__("s_093db260");
 extern const char msgNoSessionToSend[] __asm__("s_093db2e8");
 extern const char fileFunctionMethod[] __asm__("s_093db2d0");
 
+extern const int timerForever __asm__("d_093d7ab4");
+
 int functionIdOf(const CHBFunctionBase *function) __asm__("FUN_0808e864");
 void *operator new(unsigned size);
 
 enum {
     OPTYPE_RESULTACK = 13
 };
+
+enum { ERROR_NOT_PROCESSED = 65 };
 
 enum {
     EVENT_SESSION_FAILED = 21,
@@ -328,7 +333,8 @@ int CHBFunctionMethod::sendAvailable()
 }
 
 CHBFunctionMethod::CHBFunctionMethod()
-    : m_292(0), m_timer(reinterpret_cast<CHBLogFuncBase *>(static_cast<CHBTimerListener *>(this))), m_312(0), m_316(0),
+    : m_292(0), m_timer(reinterpret_cast<CHBLogFuncBase *>(static_cast<CHBTimerListener *>(this))),
+      m_processingTimeout(0), m_processingInterval(0),
       m_keepsSessions(0)
 {
 }
@@ -419,4 +425,85 @@ int CHBFunctionMethod::removeSession(unsigned long long id)
         removed = 1;
     }
     return removed;
+}
+
+static inline int clientCount(const CHBHandlerList &clients)
+{
+    return clients.m_count;
+}
+
+CHBFunctionMethod::~CHBFunctionMethod()
+{
+    for (int i = m_sessions.count() - 1; i >= 0; i--)
+        removeSession(m_sessions.at(i).m_id);
+}
+
+void CHBFunctionMethod::readSTARTRESULTMessage(CHBMessageStream *stream, int receiver)
+{
+    if (supports(SUPPORTS_SETGET)) {
+        if (clientCount(m_clients) == 0) {
+            sendError(ERROR_NOT_PROCESSED, CHBMessageStream(), receiver);
+            return;
+        }
+        if (validateParams(stream, &m_176, receiver)) {
+            readParams(stream, &m_176);
+            notifySession(8, receiver, -1LL);
+        }
+    } else {
+        sendOpTypeError(ERROR_OPTYPE_NOT_AVAILABLE, OPTYPE_SETGET, receiver, stream);
+    }
+}
+
+void CHBFunctionMethod::onTimer(CHBTimerEvent *event)
+{
+    int timerId = event->m_timerId;
+    CHBMethodSession *session = sessionWithTimer(timerId);
+    if (session) {
+        if (CHBFuncTimer::matches(timerId, &session->m_timer)) {
+            sendSessionProcessing(sessionOf(timerId));
+            if (!session->m_timer.isActive() && m_processingInterval)
+                session->m_timer.start(m_processingInterval, timerForever);
+        }
+    } else if (CHBFuncTimer::matches(timerId, &m_timer)) {
+        sendProcessing();
+        if (!m_timer.isActive() && m_processingInterval)
+            m_timer.start(m_processingInterval, timerForever);
+    }
+}
+
+void CHBFunctionMethod::sendProcessing()
+{
+    if (m_replyPending) {
+        if (!m_block) {
+            hbAssertFailed(700, fileFunctionMethod);
+            return;
+        }
+        int fblock = m_block->m_fblockId;
+        int instance = m_block->m_instanceId;
+        CHBMessageStream stream;
+        unsigned short length = stream.m_size;
+        MOSTHeader header(static_cast<unsigned short>(m_receiver), fblock, instance, m_functionId, 11, length);
+        CHBMessageEvent *event = CHBMessageEvent::create(MOSTMessage(header, stream, 0, 255));
+        event->post(currentThread(), CHBQueueAddress(static_cast<unsigned>(m_receiver) >> 16, 0));
+    }
+}
+
+void CHBFunctionMethod::sendSessionMessage(unsigned long long id, CHBMessageStream *stream, unsigned char opType)
+{
+    if (!m_block) {
+        hbAssertFailed(420, fileFunctionMethod);
+        return;
+    }
+    int fblock = m_block->m_fblockId;
+    int instance = m_block->m_instanceId;
+    if (m_sessions.indexOf(id) != -1) {
+        if (static_cast<unsigned>(stream->m_size) <= 0x7fff || m_priority) {
+            unsigned short length = stream->m_size;
+            MOSTHeader header(static_cast<unsigned short>(id >> 32), fblock, instance, m_functionId, opType, length);
+            CHBMessageEvent *event = CHBMessageEvent::create(MOSTMessage(header, *stream, m_priority, m_retries));
+            event->post(currentThread(), queueAddress(static_cast<unsigned>(id >> 32) >> 16));
+        }
+    } else {
+        notifySession(EVENT_SESSION_FAILED, id >> 32, id);
+    }
 }

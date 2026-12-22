@@ -31,6 +31,8 @@ public:
     int m_0;
     unsigned char m_fblockId;
     unsigned char m_instanceId;
+    int m_8[43];
+    int m_state;
 };
 
 class CHBFunctionBase {
@@ -38,7 +40,7 @@ public:
     CHBFunctionBase();
     virtual ~CHBFunctionBase();
     virtual void vf08();
-    virtual void vf0c();
+    virtual int vf0c(CHBLogFuncMessage *message, int receiver);
     virtual void vf10();
     virtual void vf14();
     virtual void vf18();
