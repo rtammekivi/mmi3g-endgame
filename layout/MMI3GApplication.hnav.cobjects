@@ -7947,3 +7947,5 @@ split src/MMI3GApplication/nav/CGNavDevRTSM_events.cc
 split src/MMI3GApplication/nav/CGNavDevRTv2SM.cc
 split src/MMI3GApplication/nav/CGNavDevRTv2SM_commands.cc
 split src/MMI3GApplication/nav/CGNavDevRTv2SM_jobs.cc
+split src/MMI3GApplication/nav/CGNavDevDetailGetCommandList.cc
+split src/MMI3GApplication/nav/CGNavDevRTv2SM_children.cc

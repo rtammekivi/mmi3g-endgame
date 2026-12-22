@@ -13,7 +13,8 @@ struct CGNavAppAttributeK {
     CGNavAppAttributeK();
     ~CGNavAppAttributeK();
     int count() const { return m_count; }
-    const CGRouteSegment &operator[](int index) const __asm__("FUN_08162d44");
+    CGRouteSegment &operator[](int index) { return segment(index); }
+    CGRouteSegment &segment(int index) __asm__("FUN_08162d44");
 
     int m_count;
     int m_data[94];
@@ -23,6 +24,8 @@ typedef CHBList<CGRouteTreeNode *> CGRouteNodeList;
 typedef CHBList<CGSegmentId> CGSegmentIdList;
 
 template <> CGRouteTreeNode *&CHBList<CGRouteTreeNode *>::operator[](int i);
+template <> void CHBList<CGRouteTreeNode *>::remove(int first, int last);
+template <> void CHBList<CGRouteTreeNode *>::insert(int index, int n, CGRouteTreeNode *const *values);
 template <> CGSegmentId &CHBList<CGSegmentId>::operator[](int i);
 template <> void CHBList<CGSegmentId>::remove(int first, int last);
 
@@ -35,19 +38,20 @@ public:
 
 class CGRouteTreeNode {
 public:
-    CGRouteTreeNode(const CGRouteSegment &segment, CGRouteTreeNode *parent);
-    virtual void v0();
-    virtual void v4();
+    CGRouteTreeNode(const CGRouteSegment &segment, int level);
+    virtual ~CGRouteTreeNode();
     virtual void v8();
     virtual void v12();
-    virtual void v16();
+    virtual CHBString toString() const;
     virtual void clearChildren();
     virtual void removeChild(CGRouteTreeNode *child);
+    virtual void addChild(CGRouteTreeNode *child);
     int accept(CGRouteNodeVisitor &visitor) __asm__("FUN_08d87918");
     void append(CGRouteTreeNode *child) __asm__("FUN_08d87fe0");
     void clear() __asm__("FUN_08d87c70");
     const CGSegmentId &id() const { return m_segment.segmentId(); }
     CGRouteSegment &segment() { return m_segment; }
+    CGRouteTreeNode *child(int index) { return m_children[index]; }
     void setExpandable(int isExpandable) { m_segment.m_isExpandable = isExpandable; }
     void setId(const CGSegmentId &id) { m_segment.setId(id); }
     int distance() const { return m_segment.m_distance; }

@@ -56,7 +56,6 @@ typedef CHBList<CGNavDevDetailGetCommand> CGNavDevDetailGetCommandList;
 
 template <> CGNavDevDetailGetCommand &CHBList<CGNavDevDetailGetCommand>::operator[](int i);
 template <> void CHBList<CGNavDevDetailGetCommand>::append(const CGNavDevDetailGetCommand &command);
-template <> void CHBList<CGNavDevDetailGetCommand>::remove(int first, int last);
 
 class CGRouteJob {
 public:
@@ -103,7 +102,7 @@ public:
     virtual void processGetChildsError(CGNavDevDetailGetCommand &command) __asm__("FUN_08d69004");
     virtual void v200();
     virtual void selectAttributes(int detail, int nodeType, int isRequested) __asm__("FUN_08d6a9c0");
-    virtual void addChildren(const CGNavAppAttributeK &segments, CGRouteTreeNode *node) __asm__("FUN_08d69f14");
+    virtual void addChildren(CGNavAppAttributeK &segments, CGRouteTreeNode *node) __asm__("FUN_08d69f14");
     virtual void handleNextJob() __asm__("FUN_08d6a51c");
     virtual void addJob(CGSegmentId id, int kind, int isUrgent) __asm__("FUN_08d6b288");
     virtual void handleNextUserRequest() __asm__("FUN_08d69e08");

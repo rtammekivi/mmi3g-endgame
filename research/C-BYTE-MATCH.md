@@ -8602,3 +8602,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - An override of a secondary base's virtual needs a thunk, which crashes this compiler; give the base's virtual another name.
 - A branch whose delay slot comes from the target instead of the fall-through side has the other prediction: `x > 0 || x == 0` gives the same
   `cmp/pz` as `x >= 0` but predicts the skip.
+- `list[i]` as the argument of a virtual call: with the out-of-line `operator[]` called directly the vtable is read first, behind an inline
+  accessor (`T *child(int i) { return m_children[i]; }`) the list call comes first. Use the accessor everywhere in the function.
