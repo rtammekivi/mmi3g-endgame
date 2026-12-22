@@ -482,6 +482,9 @@ split src/MMI3GApplication/mme/CGMmeDevCtrl.cc
 split src/MMI3GApplication/mme/CGMmeExploreImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdStub.cc
+split src/MMI3GApplication/mme/CGMmeRipDmsAccessLookup.cc
+split src/MMI3GApplication/mme/CGMmeRipDmsAccessChanged.cc
+split src/MMI3GApplication/mme/CGMmeRipDmsAccess.cc
 split src/MMI3GApplication/mme/CGMmeJobEvent.cc
 split src/MMI3GApplication/mme/CReMoveHelperFolders.cc
 split src/MMI3GApplication/mme/CReMoveHelperFiles.cc
