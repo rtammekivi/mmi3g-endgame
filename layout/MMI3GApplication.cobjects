@@ -391,6 +391,7 @@ split src/MMI3GApplication/hb/hbListReserveInst4.cc
 split src/MMI3GApplication/hb/hbListInsertInst.cc
 split src/MMI3GApplication/hb/hbListInsertInst2.cc
 split src/MMI3GApplication/hb/dsiDispatchInst.cc
+split src/MMI3GApplication/dtcp/CGDTCPDSPCommunication.cc
 split src/MMI3GApplication/hb/dsiStubInst.cc
 split src/MMI3GApplication/hb/dsiStubPayloadInst.cc
 split src/MMI3GApplication/hb/dsiStubPayloadInst2.cc
