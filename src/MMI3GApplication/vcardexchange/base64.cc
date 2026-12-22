@@ -3,21 +3,10 @@
 
 #pragma interface
 
-#include "../addressbook/CAddressbookEntry.h"
+#include "CHBMemoryBuffer.h"
 
 extern const char encodeTable[] __asm__("s_09692030");
 extern const char blockText[] __asm__("s_09692074");
-
-class CHBMemoryBuffer {
-public:
-    unsigned available() const { return m_size > m_position ? m_size - m_position : 0; }
-    int get(unsigned char &character) __asm__("FUN_0805e960");
-
-private:
-    int m_0[4];
-    unsigned m_size;
-    unsigned m_position;
-};
 
 class CBase64Source {
 public:

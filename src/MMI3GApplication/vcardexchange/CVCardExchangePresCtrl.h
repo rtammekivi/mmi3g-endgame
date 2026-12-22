@@ -11,6 +11,7 @@
 #include "CSPProfMgrAdbClientBase.h"
 #include "CSPVCardClientBase.h"
 #include "CVCardCommand.h"
+#include "CVCardParser.h"
 
 #pragma interface
 
@@ -233,20 +234,6 @@ public:
 
 private:
     int m_0[10];
-};
-
-class CVCardParser {
-public:
-    CVCardParser(CHBList<CAddressbookEntry *> *entries, const CHBList<unsigned long long> *hashcodes);
-    virtual ~CVCardParser();
-    void setMaxEntries(int maxEntries) __asm__("FUN_088a06f0");
-    void reset() __asm__("FUN_088a6670");
-    bool parse(const char *data, unsigned size) __asm__("FUN_088a669c");
-    int status() const __asm__("FUN_088a0714");
-    int isIncomplete() const __asm__("FUN_088a0700");
-
-private:
-    int m_4[70];
 };
 
 class CVCardExchangePresCtrl : public CHBThreadAccess,

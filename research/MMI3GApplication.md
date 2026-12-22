@@ -2874,3 +2874,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (it is set to 0 and 1 around the call, before the two name temporaries go). Ruled out: `||` with the format test
   (cleanup flags), helpers returning the flag, `bool`/`int` flag, `errno` read in place, `switch` on the error,
   unsigned lengths.
+- `088a7250` (escapes `,`, `:`, `;` and `\\` in a vCard value): the same code except that the original stores 0 once in an
+  extra stack slot after the other temporaries (frame 20, ours 16) before the loop and never reads it. Declaration order
+  is iterator, result string, loop. Ruled out: an unused int, bool, struct, array, volatile or reference initialised
+  with 0, and the same as the `it++` argument, directly or through an inline helper.
+- Not functions of their own, skipped: `088a14be`, `088a161e` and `088a1638` start inside the thunk before them;
+  `088a8df8` is the static initialiser of the `CVCardParseJobDoneEvent` event object.

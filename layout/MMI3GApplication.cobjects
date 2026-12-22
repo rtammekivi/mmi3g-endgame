@@ -531,8 +531,13 @@ split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_storages.cc
 split src/MMI3GApplication/vcardexchange/CVCardImportEntriesFromOadb.cc
 split src/MMI3GApplication/vcardexchange/CVCardImportEntriesFromVector.cc
 split src/MMI3GApplication/vcardexchange/CVCardMoveFromBtInbox.cc
+split src/MMI3GApplication/vcardexchange/CVCardParser.cc
+split src/MMI3GApplication/vcardexchange/CVCardParser_fields.cc
+split src/MMI3GApplication/vcardexchange/CVCardParser_properties.cc
 split src/MMI3GApplication/vcardexchange/CVCardSetUSBFileNames.cc
 split src/MMI3GApplication/vcardexchange/base64.cc
+split src/MMI3GApplication/vcardexchange/naviLocation.cc
+split src/MMI3GApplication/vcardexchange/vCardText.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_callconvert.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_power.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_calls.cc
