@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHBRequestProxy.h"
 #include "CHBTrace.h"
 #include "../most/CMostProperty.h"
 
@@ -99,6 +100,7 @@ class CNavSegmentList {
 public:
     CNavSegmentList();
     ~CNavSegmentList();
+    CNavSegmentList &operator=(const CNavSegmentList &other);
 
 private:
     int m_0[5];
@@ -109,6 +111,7 @@ public:
     CChannelList();
     CChannelList(int capacity);
     ~CChannelList();
+    CChannelList &operator=(const CChannelList &other);
     void append(const unsigned char &value) __asm__("FUN_08066ae0");
 
 private:
@@ -119,6 +122,7 @@ class CSelectionCriteria {
 public:
     CSelectionCriteria();
     ~CSelectionCriteria();
+    CSelectionCriteria &operator=(const CSelectionCriteria &other);
 
 private:
     int m_0[14];
@@ -128,6 +132,7 @@ class CWaypointFilter {
 public:
     CWaypointFilter();
     ~CWaypointFilter();
+    CWaypointFilter &operator=(const CWaypointFilter &other);
     int parse(const CMostPayload &filter) __asm__("FUN_08e30dcc");
 
 private:
@@ -391,19 +396,19 @@ class CRouteListProperty : public CNavFblockProperty {
 public:
     int setCount(int count) __asm__("FUN_08e15f34");
     int setRoutes(const CHBLogdevStream &routes) __asm__("FUN_08e15f8c");
-    int position() __asm__("FUN_08e15e70");
+    unsigned short position() __asm__("FUN_08e15e70");
     int size() __asm__("FUN_08e15e8c");
     int criteria() __asm__("FUN_08e15ea8");
     int direction() __asm__("FUN_08e15ec4");
     int mode() __asm__("FUN_08e15ee0");
-    int filter() __asm__("FUN_08e15efc");
+    unsigned char filter() __asm__("FUN_08e15efc");
     int options() __asm__("FUN_08e15f18");
 };
 
 class CRouteActivationProperty : public CNavFblockProperty {
 public:
     int setRouteHandle(unsigned short handle) __asm__("FUN_08e00db0");
-    int mode() __asm__("FUN_08e00d94");
+    unsigned short mode() __asm__("FUN_08e00d94");
 };
 
 class CRouteActivationErrorProperty : public CNavFblockProperty {
@@ -422,7 +427,7 @@ class CRouteSectionsProperty : public CNavFblockProperty {
 public:
     int setRouteHandle(unsigned short handle) __asm__("FUN_08e03aec");
     int setSections(const int &sections) __asm__("FUN_08e03b44");
-    int routeId() __asm__("FUN_08e03ab4");
+    unsigned short routeId() __asm__("FUN_08e03ab4");
     const CMostPayload &sections() __asm__("FUN_08e03ad0");
 };
 
@@ -512,7 +517,7 @@ class CWaypointListProperty : public CNavFblockProperty {
 public:
     int position() __asm__("FUN_08e0bc20");
     int count() __asm__("FUN_08e0bc3c");
-    int fields() __asm__("FUN_08e0bc58");
+    unsigned short fields() __asm__("FUN_08e0bc58");
     const CMostPayload &filter() __asm__("FUN_08e0bc74");
 };
 
@@ -520,7 +525,7 @@ class CWaypointSearchProperty : public CNavFblockProperty {
 public:
     int position() __asm__("FUN_08e0c2d4");
     int count() __asm__("FUN_08e0c2f0");
-    int fields() __asm__("FUN_08e0c30c");
+    unsigned short fields() __asm__("FUN_08e0c30c");
     const CMostPayload &filter() __asm__("FUN_08e0c328");
     int setResult(int result) __asm__("FUN_08e0c344");
 };

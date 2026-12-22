@@ -19,6 +19,7 @@ class CHBStringList {
 public:
     CHBStringList();
     ~CHBStringList();
+    CHBStringList &operator=(const CHBStringList &other);
 
 private:
     int m_0[4];
@@ -45,11 +46,15 @@ private:
     int m_0[26];
 };
 
-class CSNCNavLocationInputProxy {
+struct CSNCNavLocationInputMessage;
+
+class CSNCNavLocationInputProxy : public CHBRequestProxy {
 public:
     void registerUpdate(unsigned id, CSNCNavLocationInputClient *client) __asm__("FUN_081d7e7c");
     void unregister(CSNCNavLocationInputClient *client) __asm__("FUN_081d7e90");
     void release() __asm__("FUN_081d7e34");
+    CSNCNavLocationInputMessage *createMessage(int id) __asm__("FUN_081d7ea8");
+    void transformCriteria(const CMostHandle &handle, const CSelectionCriteria &criteria) __asm__("FUN_081d7fa0");
     void selectionCriteriaDescription(const CMostHandle &handle, unsigned short language) __asm__("FUN_081d7efc");
     void valueCount(const CMostHandle &handle, const CSelectionCriteria &criteria, int type) __asm__("FUN_081d7ff8");
     void valueList(const CMostHandle &handle, const CSelectionCriteria &criteria, int start, unsigned char count, unsigned char mode) __asm__("FUN_081d8060");
@@ -62,7 +67,7 @@ public:
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    int m_0[26];
+    int m_20[21];
     CValueListGetStatus m_status;
     int m_136[31];
     CMostHandle m_handle;

@@ -36,13 +36,24 @@ private:
     int m_0[13];
 };
 
-class CSNCNavWPNavigationProxy {
+struct CSNCNavWPNavigationMessage;
+
+class CSNCNavWPNavigationProxy : public CHBRequestProxy {
 public:
     void registerUpdate(unsigned id, CSNCNavWPNavigationClient *client) __asm__("FUN_081decfc");
     void unregister(CSNCNavWPNavigationClient *client) __asm__("FUN_081ded10");
     void release() __asm__("FUN_081decb4");
-    void waypointList(const CMostHandle &handle, int position, int count, int fields, const CWaypointFilter &filter) __asm__("FUN_081ded7c");
-    void waypointSearch(const CMostHandle &handle, int position, int count, int fields, const CWaypointFilter &filter) __asm__("FUN_081dee28");
+    CSNCNavWPNavigationMessage *createMessage(int id) __asm__("FUN_081ded28");
+    void waypointDetail(const CMostHandle &handle, const unsigned &type, int id, int index) __asm__("FUN_081dee98");
+    void waypointDelete(const CMostHandle &handle, int id) __asm__("FUN_081deef8");
+    void waypointRename(const CMostHandle &handle, int position, int count, unsigned short fields) __asm__("FUN_081def48");
+    void guidanceStatus(unsigned short status) __asm__("FUN_081df020");
+    void guidanceTrack(unsigned short track) __asm__("FUN_081df058");
+    void waypointImport(const CMostHandle &handle, unsigned short session, int source) __asm__("FUN_081df090");
+    void waypointImportCancel(const CMostHandle &handle, unsigned short session) __asm__("FUN_081df0ec");
+    void waypointExport(const CMostHandle &handle, unsigned short session, unsigned short count) __asm__("FUN_081df1a8");
+    void waypointList(const CMostHandle &handle, int position, int count, unsigned short fields, const CWaypointFilter &filter) __asm__("FUN_081ded7c");
+    void waypointSearch(const CMostHandle &handle, int position, int count, unsigned short fields, const CWaypointFilter &filter) __asm__("FUN_081dee28");
     void waypointStore(const CMostHandle &handle, int position, int id, unsigned short fields, const unsigned &type, const CWaypointFilter &filter) __asm__("FUN_081defa4");
     void destination(const CMostHandle &handle, unsigned short session, const CSelectionCriteria &criteria) __asm__("FUN_081df13c");
     const int &searchResult() const { return m_searchResult; }
@@ -57,7 +68,7 @@ public:
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    int m_0[119];
+    int m_20[114];
     CMostHandle m_handle;
     unsigned char m_listState;
     int m_list[291];

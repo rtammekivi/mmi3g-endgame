@@ -15,17 +15,20 @@ private:
     int m_4[3];
 };
 
-class CSNCNavMapRouteDisplayProxy {
+struct CSNCNavMapRouteDisplayMessage;
+
+class CSNCNavMapRouteDisplayProxy : public CHBRequestProxy {
 public:
     void registerUpdate(unsigned id, CSNCNavMapRouteDisplayClient *client) __asm__("FUN_081da6dc");
     void unregister(CSNCNavMapRouteDisplayClient *client) __asm__("FUN_081da6f0");
     void release() __asm__("FUN_081da694");
+    CSNCNavMapRouteDisplayMessage *createMessage(int id) __asm__("FUN_081da708");
     void requestSegments(const CMostHandle &handle, const CNavSegmentList &from, int count, int mode, unsigned char reverse, const CChannelList &channels, unsigned char last, const CNavSegmentList &to) __asm__("FUN_081dab84");
     const unsigned &errorId() const { return m_errorId; }
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    char m_0[100];
+    char m_20[80];
     char m_changedSegments[60];
     CMostHandle m_handle;
     CHBLogdevStream m_segments;

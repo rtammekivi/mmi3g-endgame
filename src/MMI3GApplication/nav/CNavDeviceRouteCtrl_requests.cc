@@ -47,12 +47,12 @@ void CNavDeviceRouteCtrl::sendRP_DeviationCalculate(const CMostHandle &handle)
 void CNavDeviceRouteCtrl::requestRouteList(const CMostHandle &handle)
 {
     CRouteListProperty &property = m_fblock->routeList();
-    int position = property.position();
+    unsigned short position = property.position();
     int size = property.size();
     unsigned char criteria = property.criteria();
     unsigned char direction = property.direction();
     unsigned char mode = property.mode();
-    int filter = property.filter();
+    unsigned char filter = property.filter();
     int options = property.options();
     m_proxy->routeList(handle, position, size, criteria, direction, mode, filter, options);
 }
@@ -61,7 +61,7 @@ void CNavDeviceRouteCtrl::requestRouteActivation(const CMostHandle &handle)
 {
     CMostHandle target = handle;
     target.setSession(0);
-    int mode = m_fblock->routeActivation().mode();
+    unsigned short mode = m_fblock->routeActivation().mode();
     m_proxy->routeActivation(target, mode, 0);
 }
 
@@ -88,7 +88,7 @@ void CNavDeviceRouteCtrl::requestRI_GetRouteSections(const CMostHandle &handle)
 {
     CHBTrace trace(&routeSectionsTrace);
     CRouteSectionsProperty &property = m_fblock->routeSections();
-    int routeId = property.routeId();
+    unsigned short routeId = property.routeId();
     CChannelList sections(32);
     {
         CMostPayload payload(property.sections());

@@ -7992,3 +7992,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A double constant converted at run time (`mova`, `ftrc`): an inline constructor or function takes a `double`.
 - Two calls to the same address with separate pool entries or registers: two symbols. Use one class with one destructor.
 - One `int i;` shared by consecutive loops, or one per loop, decides the register numbers: try both early.
+- Several narrow by-value parameters passed on by reference, the first reloaded from its slot and the others kept in a
+  register across a call: declare the parameters `const` (the slot is then unchanging, so cse keeps the value).
+- cc1plus 3.4 crashing on a `_ZThn...` thunk: reorder the functions (the thunk's target after a plain method).

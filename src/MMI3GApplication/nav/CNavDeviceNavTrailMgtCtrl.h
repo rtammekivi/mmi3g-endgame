@@ -19,16 +19,21 @@ class CTrailName {
 public:
     CTrailName();
     ~CTrailName();
+    CTrailName &operator=(const CTrailName &other);
 
 private:
     int m_0[2];
 };
 
-class CSNCNavNavTrailMgtProxy {
+struct CSNCNavNavTrailMgtMessage;
+
+class CSNCNavNavTrailMgtProxy : public CHBRequestProxy {
 public:
     void registerUpdate(unsigned id, CSNCNavNavTrailMgtClient *client) __asm__("FUN_081dd0ac");
     void unregister(CSNCNavNavTrailMgtClient *client) __asm__("FUN_081dd0c0");
     void release() __asm__("FUN_081dd064");
+    CSNCNavNavTrailMgtMessage *createMessage(int id) __asm__("FUN_081dd0d8");
+    void trailRecording(const CMostHandle &handle, const int &mode) __asm__("FUN_081dd12c");
     void trailList(const CMostHandle &handle, int position, int count, unsigned short fields, const CWaypointFilter &filter, const CTrailName &name, const CNavSegmentList &trail) __asm__("FUN_081dd178");
     void trailDelete(const CMostHandle &handle, const CNavSegmentList &trail, const CTrailName &name) __asm__("FUN_081dd20c");
     void trailRename(const CMostHandle &handle, const CNavSegmentList &trail, const int &mode) __asm__("FUN_081dd284");
@@ -37,7 +42,7 @@ public:
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    int m_0[31];
+    int m_20[26];
     CMostHandle m_handle;
     int m_recording;
     int m_140[5];

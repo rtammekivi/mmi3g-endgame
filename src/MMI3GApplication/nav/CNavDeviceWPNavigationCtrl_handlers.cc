@@ -160,7 +160,7 @@ void CNavDeviceWPNavigationCtrl::requestWaypointSearch(const CMostHandle &handle
     CWaypointSearchProperty &property = m_fblock->waypointSearch();
     int position = property.position();
     int count = property.count();
-    int fields = property.fields();
+    unsigned short fields = property.fields();
     CWaypointFilter filter;
     if (filter.parse(property.filter()))
         m_proxy->waypointSearch(handle, position, count, fields, filter);
@@ -173,7 +173,7 @@ void CNavDeviceWPNavigationCtrl::requestWaypointList(const CMostHandle &handle)
     CWaypointListProperty &property = m_fblock->waypointList();
     int position = property.position();
     int count = property.count();
-    int fields = property.fields();
+    unsigned short fields = property.fields();
     CWaypointFilter filter;
     if (filter.parse(property.filter()))
         m_proxy->waypointList(handle, position, count, fields, filter);

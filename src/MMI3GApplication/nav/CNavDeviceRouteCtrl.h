@@ -28,6 +28,7 @@ class CTripDefinition {
 public:
     CTripDefinition(int capacity);
     ~CTripDefinition();
+    CTripDefinition &operator=(const CTripDefinition &other);
     const CTripSegments &segments() const { return m_segments; }
 
 private:
@@ -50,6 +51,7 @@ class CTripChange {
 public:
     CTripChange();
     ~CTripChange();
+    CTripChange &operator=(const CTripChange &other);
 
 private:
     int m_0[53];
@@ -59,6 +61,7 @@ class CDeviationRequest {
 public:
     CDeviationRequest();
     ~CDeviationRequest();
+    CDeviationRequest &operator=(const CDeviationRequest &other);
 
 private:
     int m_0[6];
@@ -93,24 +96,33 @@ struct CNavRouteSegments {
     unsigned char m_last;
 };
 
-class CSNCNavRouteProxy {
+struct CSNCNavRouteMessage;
+
+class CSNCNavRouteProxy : public CHBRequestProxy {
 public:
     void registerUpdate(unsigned id, CSNCNavRouteClient *client) __asm__("FUN_081d2f34");
     void unregister(CSNCNavRouteClient *client) __asm__("FUN_081d2f48");
     void release() __asm__("FUN_081d2eec");
+    CSNCNavRouteMessage *createMessage(int id) __asm__("FUN_081d2f60");
+    int routeCriteria(const void *owner, const CMostHandle &handle, unsigned short routeHandle) __asm__("FUN_081d2fb4");
+    void routeDelete(const CMostHandle &handle, unsigned short routeHandle) __asm__("FUN_081d3024");
+    void progressNotification(unsigned char enable) __asm__("FUN_081d30b4");
+    void routeStop(const CMostHandle &handle, unsigned short routeHandle) __asm__("FUN_081d30ec");
+    void deviationCancel(const CMostHandle &handle, unsigned short routeHandle) __asm__("FUN_081d31a8");
+    void deviationAccept(const CMostHandle &handle, unsigned short routeHandle) __asm__("FUN_081d31f8");
     void newTrip(const CMostHandle &handle, const CTripDefinition &trip, int mode, const CSelectionCriteria &options) __asm__("FUN_081d3aa4");
     void deviationCalculate(const CMostHandle &handle, unsigned short routeHandle, const CDeviationRequest &request) __asm__("FUN_081d313c");
-    void routeList(const CMostHandle &handle, int position, int size, unsigned char criteria, unsigned char direction, unsigned char mode, int filter, int options) __asm__("FUN_081d3248");
-    void routeActivation(const CMostHandle &handle, int mode, int flags) __asm__("FUN_081d32ec");
+    void routeList(const CMostHandle &handle, unsigned short position, int size, unsigned char criteria, unsigned char direction, unsigned char mode, unsigned char filter, int options) __asm__("FUN_081d3248");
+    void routeActivation(const CMostHandle &handle, unsigned short mode, unsigned short flags) __asm__("FUN_081d32ec");
     void tripList(const CMostHandle &handle, const CNavSegmentList &position, const int &count) __asm__("FUN_081d33e8");
     void routeSegments(const CMostHandle &handle, unsigned short routeHandle, unsigned short count, unsigned char mode, const CChannelList &channels, const CNavSegmentList &from, unsigned char last, const CNavSegmentList &to) __asm__("FUN_081d41ac");
     void tripChange(const CMostHandle &handle, unsigned short routeHandle, unsigned char type, const CHBString &name, const CChannelList &waypoints, const CTripChange &change) __asm__("FUN_081d40a4");
-    void routeSections(const CMostHandle &handle, int routeId, const CChannelList &sections) __asm__("FUN_081d4140");
+    void routeSections(const CMostHandle &handle, unsigned short routeId, const CChannelList &sections) __asm__("FUN_081d4140");
     const unsigned &errorId() const { return m_errorId; }
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    int m_0[29];
+    int m_20[24];
     unsigned char m_capacity;
     CNavRouteStatus m_status;
     int m_152[16];
