@@ -6573,6 +6573,7 @@ split src/MMI3GApplication/navcore/tmc/tmcScoutJobs.c
 split src/MMI3GApplication/navcore/tmc/tmcLocationText.c
 split src/MMI3GApplication/navcore/tmc/tmcAffectedLocations.c
 split src/MMI3GApplication/navcore/tmc/tmcRouteTotals.c
+split src/MMI3GApplication/navcore/tmc/tmcNextMessage.c
 split src/MMI3GApplication/navcore/scout/scoutLinkMarks.c
 split src/MMI3GApplication/navcore/scout/scoutQueue.c
 split src/MMI3GApplication/navcore/scout/scoutTree.c
