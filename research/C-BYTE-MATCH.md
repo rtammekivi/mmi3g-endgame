@@ -8297,3 +8297,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (MMI3GApplication `nav/navVectorLists.cc`).
 - **A global's address kept in one register across calls and joins** where ours loads the literal again: a reference
   bound at the top (`Hooks *const &hooks = s_hooks;`) (MMI3GApplication `nav/navLoggerHooks.cc`).
+- **`mov.w mask,r1; tst r1,rN` for one bit above 128 in C++** where ours shifts the bit down (`shlr8; and #1; tst`): the
+  mask is an argument of an inline helper (`inline int flagsOf(const T *p, int mask) { return p->m_flags & mask; }`)
+  (MMI3GApplication `nav/CRGMultipleManeuverCalc_list.cc`).
+- **`add #N,r15` right after the last call of a function** that keeps a frame pointer: `-fno-defer-pop`
+  (MMI3GApplication `nav/navTestPosition.cc`).
+- **A constructor tail-called with `mov r2,r4; jmp @r1` on one path of a function that returns a struct**, a 9-byte
+  `memcpy` on the other: `if (i < n) return items[i]; return T();`, in that order (MMI3GApplication `nav/CRGArmLists.cc`).

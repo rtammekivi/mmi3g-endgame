@@ -2464,6 +2464,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the last stack argument in r8 and compares the count with it. Ruled out: pointer walk, a null local.
   - `082c3078` (map point equality), `082c34a0` (sign post field text): 1 off each, one swapped `cmp/eq` operand pair
     and one swapped `mov`.
+  - `082c8efc` (rotate the items not yet joined): 2 off, the original adds the base to the offset (`mov offset,r8; add
+    items,r8`). Ruled out: `const` parameters, a reference or pointer to the item, a cast byte offset, `-fno-regmove`.
+  - `082c3b04` (sign post parser init): 3 off, `mov r15,r14` comes six instructions earlier in the original. Ruled out:
+    every order and chaining of the seven stores.
+  - `082cc214` (get way info, twin of `082cc2c0` in `nav/navWayInfos.cc`): 6 off, `number` and `info` swap r8 and r9.
+    Ruled out: `const` parameters, struct assignment, an early return, locals.
+  - `082d1e20` (fill the maneuver copy, structs in `nav/navManeuverCopy.cc`): 9 off, the data pointer and the kept
+    `memcpy` address swap r9 and r10. Ruled out: each store through `self` or through the data reference.
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
