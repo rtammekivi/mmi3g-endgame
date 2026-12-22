@@ -46,3 +46,14 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   address is loaded again after `rename`. Ruled out: both arm orders, the null tests and error codes in other places.
 - `res_delete_file_definition_by_name` (0805a360): 24 halfwords, all registers and the order of the arguments in the
   storage device lookup. Ruled out: both arm orders, `goto` exits, where `dev` is declared, a separate result.
+- `tool_auth_dvd` (0805f1e0): 242 halfwords; `opened` lives on the stack in the firmware, in `r14` in the draft. Needed:
+  `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
+- `tool_cam_scsi_command` (0805f620): 2 halfwords, the load order of the stack parameters (`sense_len` before `size` and
+  `data`). Ruled out: declaration orders, parameter types.
+- `tool_scramble_init` (0805fb00): 52 halfwords; the firmware's loop counts up (`cmp/gt i,n`) and keeps the function
+  addresses in the loop, the draft's becomes a `dt` loop. Ruled out: loop, index, pointer and helper shapes.
+- `tool_scramble_data` (0805fc20): 127 halfwords; the firmware has the tail of `phase == 4` twice.
+- `tool_calc_md5` (08061580): 135 halfwords; the clamp of a negative size is if-converted differently.
+- `tool_forced_delete_directory` (08060420): 26 halfwords, the argument order of the last trace.
+- `tool_fsys_dismount` (08060e40): 60 halfwords; the firmware ends in `neg r1,r8; add #0,r8` for `-(x != 0)`. Ruled out:
+  `?:`, `if`/`else`, early returns, `-!!x`.

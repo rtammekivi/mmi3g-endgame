@@ -22,4 +22,12 @@ split src/vdev-logvolmgr/res_if.c
 split src/vdev-logvolmgr/res_list.c
 split src/vdev-logvolmgr/res_objbase.c
 split src/vdev-logvolmgr/tool_assisted.c
+split src/vdev-logvolmgr/tool_auth_dvd.c
+split src/vdev-logvolmgr/tool_auth_sd.c
+split src/vdev-logvolmgr/tool_copy.c
+split src/vdev-logvolmgr/tool_crc.c
+split src/vdev-logvolmgr/tool_dbc.c
+split src/vdev-logvolmgr/tool_fsys.c
 split src/vdev-logvolmgr/tool_link_test.c
+split src/vdev-logvolmgr/tool_scramble.c
+split src/vdev-logvolmgr/tool_xor.c
