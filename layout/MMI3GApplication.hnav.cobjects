@@ -5584,3 +5584,4 @@ split src/MMI3GApplication/moip/CHBMOSTOverIPManager_dump.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_events.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_devices.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_routing.cc
+split src/MMI3GApplication/moip/CHBMostOverIPDaemonInterfaceImplEx.cc
