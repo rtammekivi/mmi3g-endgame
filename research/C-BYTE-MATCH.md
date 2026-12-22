@@ -6976,3 +6976,36 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   helper that takes the base by reference.
 - **`x = a.mid(m_len - old)` with the operands moved around**: put the new length in its own local before the member
   store (MMI3GApplication `08885d04`).
+- **Reading inlined helpers off a big function (GCC 3.4 C)**: a base pointer copied again per loop iteration, a second
+  config pointer that reload materialises late, and stack slots grouped by helper all mean `static inline` helpers taking
+  the pointer. Writing the same statements in place never gives those copies. A block that ends in `return -1` is moved
+  by loop.c to the last barrier before the label it jumps to, so where an error block's reload register falls in the
+  rotation shows which helper's end is nearest (dev-videoctrl `main`: 1407 to 23 halfwords).
+- **Reload registers rotate in RTL order**: call addresses in r1, r2, r3, r6 that are all off by a step from some point on
+  mean one reload more or less before that point in source order, not at the first address that differs. `-da`'s
+  `.greg` dump lists them (`Reloads for insn`); compare the sequence and find the first step that differs.
+- **A call address hoisted or not depends on loop size**: loop.c moves constants while threshold * savings * lifetime
+  exceeds the loop's insn count. One more local in the loop body can stop one address from being hoisted.
+- **An error exit that must stay in its loop**: put the good path first (`if (ok) { ...; break; } error(); return -1;`).
+  `if (!ok) { error(); return -1; }` is moved out of the loop, and `error`'s address is then not hoisted.
+- **A loop variable reused for a later value** (`i` for the `getopt` result) gives the later value a callee-saved
+  register and a copy back to r0 for each compare.
+- **Same-file const/pure callees**: 3.4 learns const/pure only from a body compiled earlier in the same file, and the call
+  heuristic skips such calls. A block layout that is off everywhere can mean the callees belong in the same source
+  file (dev-videoctrl `handleDevctl`: 2100 to 47 halfwords).
+- **`return EINVAL` against `ret = EINVAL; return ret`** changes block frequencies near the entry, and with them the whole
+  bb-reorder layout.
+- **`if (a || b) x; else if (c) x;`** keeps a separate register copy of `x` that one `||` condition loses; an if/else-if
+  chain with equal bodies stays as separate compares where `||` folds to a range check.
+- **Mirrored string order in `.rodata` with matching code** means the original tested the other polarity first.
+- **Case order from reload registers**: spilled variables set in small `switch` cases (`init = 1`) take the next register of
+  reload's rotation, so they show the source order, which the block layout does not (bb-reorder places cases by jump
+  table label). Get the sequence from `.greg`, write down each case's entry and exit state, and chain the cases so that
+  every state fits; that gave videotest `main` at once where searching orders at random had stalled.
+- **One error check after the `switch`**: `default` and the bad-value arms only count the error, and `if (errors)` after the
+  `switch` exits. Signs: cases that cannot fail skip the test (GCSE knows the counter is zero there), and a loop whose
+  entry test jumps past the check.
+- **`addressof` slots follow first use**: address-taken scalars and 8-byte structs get their stack slots in the order in
+  which their address is first used in the code, not in declaration order. A gap in the frame is a variable whose
+  code was removed later.
+- **`a | b` in a condition** (`if (forceUpdate | init)`) is one `or` and one test; `||` always gives two.

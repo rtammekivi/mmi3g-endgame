@@ -1,0 +1,8 @@
+08041200 src/videotest/usage.c .rodata=08043598
+080413e0 src/videotest/device.c .rodata=08043a90
+08041660 src/videotest/layer.c .rodata=08043ac0
+08041700 src/videotest/viewport.c .rodata=08043afc
+08041c60 src/videotest/ramps.c .rodata=08043cc4
+08041dc0 src/videotest/moveviewport.c
+08042400 src/videotest/fade.c .rodata=08043eb4
+080424c0 src/videotest/main.c .rodata=08043efc
