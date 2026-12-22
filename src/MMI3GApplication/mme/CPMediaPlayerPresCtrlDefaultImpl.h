@@ -22,6 +22,7 @@ public:
 };
 
 struct CPFolderPathEntry {
+    CPFolderPathEntry &operator=(const CPFolderPathEntry &entry) __asm__("FUN_087740e0");
     const int &contentType() const { return m_contentType; }
     const int &length() const { return m_length; }
     const int &flags() const { return m_flags; }
@@ -43,6 +44,7 @@ public:
     CPFolderPathEntry &last() __asm__("FUN_087851a8");
     const CPFolderPathEntry &last() const __asm__("FUN_08784ff8");
     int count() const { return m_count; }
+    void append(const CPFolderPathEntry &entry) __asm__("FUN_08778968");
 
     int m_count;
     int m_capacity;
