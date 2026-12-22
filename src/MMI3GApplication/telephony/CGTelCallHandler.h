@@ -362,8 +362,13 @@ public:
     int sendStartResult() __asm__("FUN_08c6d43a");
 };
 
+class CPhoneEnableMethod;
+class CChangeLockCodeMethod;
+
 class CTelephoneFblockAccess {
 public:
+    CPhoneEnableMethod *phoneEnable() __asm__("FUN_08509dcc");
+    CChangeLockCodeMethod *changeLockCode() __asm__("FUN_08509de0");
     CCallNumbersProperty *callNumbers() __asm__("FUN_08509e6c");
     CDialNumberMethod *dialNumber() __asm__("FUN_08509e08");
     CHangUpCallMethod *hangUpCall() __asm__("FUN_08509e1c");
@@ -393,15 +398,29 @@ class CTelServiceStates;
 class CTelCallWaitingStatus;
 class CTelCallForwardStatus;
 
+class CSimCardReaderList {
+public:
+    int count() const { return m_count; }
+    const int &operator[](int i) const __asm__("FUN_0841972c");
+
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
 class CTelephonyStubAccess {
 public:
+    CTelephonyStubAccess();
+    ~CTelephonyStubAccess();
+
     virtual void vf0();
     virtual void vf4();
     virtual void vf8();
     virtual void vfc();
     virtual void vf10();
-    virtual void vf14();
-    virtual void vf18();
+    virtual void updateInstanceId(unsigned char id);
+    virtual void updateStartupState(const int &state);
     virtual void vf1c();
     virtual void vf20();
     virtual void updateLockState(const int &state);
@@ -466,21 +485,80 @@ public:
     virtual void vf110();
     virtual void vf114();
     virtual void vf118();
-    virtual void vf11c();
+    virtual void responsePhoneEnable(const int &result);
     virtual void vf120();
     virtual void responseDialNumber(const int &result, const unsigned char &callId);
     virtual void vf128();
     virtual void vf12c();
     virtual void responseHangUpCall(const int &result);
+    virtual void vf134();
+    virtual void vf138();
+    virtual void vf13c();
+    virtual void vf140();
+    virtual void vf144();
+    virtual void vf148();
+    virtual void vf14c();
+    virtual void vf150();
+    virtual void vf154();
+    virtual void vf158();
+    virtual void vf15c();
+    virtual void vf160();
+    virtual void vf164();
+
+    const int &lockState() const { return m_unlocking; }
+
+    const unsigned char &instanceId() const { return m_instanceId; }
+    const int &activation() const { return m_activation; }
+    const int &phoneStatus() const { return m_phoneStatus; }
+    const int &power() const { return m_power; }
+    const int &registration() const { return m_registration; }
+    const int &line() const { return m_line; }
+    const unsigned short &signalQuality() const { return m_signalQuality; }
+    const CHBString &networkName() const { return m_networkName; }
+    const int &handsFree() const { return m_handsFree; }
+    const int &mute() const { return m_mute; }
+    const int &multipartyCall() const { return m_multipartyCall; }
+    const CHBString &serialNumber() const { return m_serialNumber; }
 
     void sendError(unsigned id) __asm__("FUN_0846c660");
     void notifyAttribute(unsigned id) __asm__("FUN_0846d8a0");
 
-    int m_4[34];
+    int m_4[30];
+    unsigned char m_instanceId;
+    int m_activation;
+    int m_phoneStatus;
+    int m_power;
     int m_unlocking;
-    int m_90[114];
+    int m_registration;
+    int m_line;
+    unsigned short m_signalQuality;
+    CHBString m_networkName;
+    int m_handsFree;
+    int m_mute;
+    int m_multipartyCall;
+    CTelCallInfoList m_ringingCalls;
+    CTelCallInfoList m_establishingCalls;
+    CTelCallInfoList m_dialingCalls;
+    CTelCallInfoList m_activeCalls;
+    CTelCallInfoList m_onHoldCalls;
+    CTelCallInfoList m_disconnectingCalls;
+    CTelDurationList m_activeDurations;
+    CTelDurationList m_onHoldDurations;
+    CHBString m_serialNumber;
+    int m_1d8;
+    CSimCardReaderList m_simCardReaders;
+    int m_1ec[23];
+    int m_instanceIdStatus;
+    int m_activationStatus;
+    int m_phoneStatusStatus;
+    int m_powerStatus;
     int m_unlockingStatus;
-    int m_25c[6];
+    int m_registrationStatus;
+    int m_lineStatus;
+    int m_signalQualityStatus;
+    int m_networkNameStatus;
+    int m_handsFreeStatus;
+    int m_muteStatus;
     int m_callStateStatus;
     int m_ringingCallsStatus;
     int m_establishingCallsStatus;
@@ -490,8 +568,11 @@ public:
     int m_disconnectingCallsStatus;
     int m_activeDurationsStatus;
     int m_onHoldDurationsStatus;
-    int m_298[5];
+    int m_serialNumberStatus;
+    int m_simCardReadersStatus;
+    int m_2a0[3];
     int m_disconnectReasonStatus;
+    int m_2b0[7];
 };
 
 class CNameResolveEvent {
