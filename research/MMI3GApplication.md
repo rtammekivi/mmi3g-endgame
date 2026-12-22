@@ -3411,10 +3411,13 @@ Parked:
     one register. Ruled out: `result` and `strategy` by value, by reference and through getters, the resolver in a local
     or as a structure at 64, `int i = result`, loop variable declared before the count.
 - Video management, 0x843:
-  - `0843641c` (`CVideoChannel::setVideoWatchdog`): with plain `if`/`else` calls r9 and r10 (`enable`, `this`) are
-    swapped; with an inline that picks enable or disable only `tst r0; mov r0,r8` against `mov r0,r8; tst r8` is left.
-    Ruled out: result by value and by reference, bool overloads, the call in a conditional expression.
-  - `08432fc8` (`CVideoControlInterface::switchVideoPath`): 47 lines differ. The original copies `request` from its stack
-    argument into a slot of its own (frame 16, ours 12) and keeps the result of `selectViewport` in r1 through both
-    arms (`mov r0,r1` twice, then `tst r1,r1`). Ruled out: `request` as bool, unsigned, reference or local copy; the
-    result as int, bool or byte, initialised or not; `switch`, both arm orders, conditional expression.
+  - `0843641c` (`CVideoChannel::setVideoWatchdog`): only r9 and r10 (`enable`, `this`) are swapped; with an inline
+    that picks enable or disable the registers are right and `tst r0; mov r0,r8` against `mov r0,r8; tst r8` is left.
+    Ruled out: result by value and by reference, `const` parameters, connection and control in locals, `switch`.
+  - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
+    `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
+    before the trace, unsigned, set in every arm or through a second variable; the select calls in an inline.
+- DTCP device controller, 0x843a:
+  - `0843a49c` (`CGDTCPDevCtrl::triggerAuthentication`): only r10 and r11 (`key`, `&m_contentKeys`) are swapped in the
+    first loop. Ruled out: `const` key, key from two locals, map pointer or reference in a local, `while`, helpers
+    taking the key by reference, one or two loop variables.

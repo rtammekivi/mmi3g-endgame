@@ -443,6 +443,13 @@ split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
 split src/MMI3GApplication/dtcp/CGDTCPDebugProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPClientMessages.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_authentication.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_contentKey.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_contentKeyWithKeys.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_dtor.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_mapping.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_registry.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_results.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDProxyRequests.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDStubCtor.cc
 split src/MMI3GApplication/dvd/CSGDriveProxy.cc
@@ -474,6 +481,10 @@ split src/MMI3GApplication/video/CSGVideoManagementStub.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Stub.cc
 split src/MMI3GApplication/bt/CSGBTTelephonyStub.cc
 split src/MMI3GApplication/dtcp/CGDTCPStub.cc
+split src/MMI3GApplication/dtcp/CGGeneralLogDevCtrl_ctor.cc
+split src/MMI3GApplication/dtcp/CGGeneralLogDevCtrl_processEvent.cc
+split src/MMI3GApplication/dtcp/CGGeneralLogDevCtrl_requests.cc
+split src/MMI3GApplication/dtcp/CGGeneralLogDevCtrl_startError.cc
 split src/MMI3GApplication/dvd/CSGDriveStub.cc
 split src/MMI3GApplication/tuner/CSGAMFMTunerStub.cc
 split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringStub.cc
