@@ -2568,13 +2568,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `08872fd4` (DrivingState signal, `SSubOwner` in `forwarders.cc`: on no error, `switch` on the byte at
-  `091f7a4e(state.handle) + 0x1d8` (1 and 2 call listener vt[13] with 0 and 1), an `isEnabled(64)` debug of
-  +0x1a8 (word), +0x1d8, +0x1c0, (uchar)+0x1f0 and (uchar)+0x208, then listener vt[19]/vt[20] with
-  `(uchar)byte != 0` of +0x208/+0x1f0, and `state+36 = 1`). All matches except the last block's three callee-saved
-  registers: the firmware has the listener in r10, the resolver in r11 and the byte reader in r12, while ours has
-  the resolver, the reader and the listener. Ruled out: no listener local, a reference or pointer inline helper,
-  swapping the `state`/listener locals, and `bool` or uncached arguments.
 - Parked: `0885baa8` processStatusZeitLuecke (sets sink zeit@0xb0 system/warning/gap from propValue +0x1d8/+0x1ec/+0x200,
   notify 0xc000000a, gap switch on propByte +0x1a8, program switch +0x1c0 (0->0, 1->2, else 1), AWV state from
   +0x228/+0x23c and +0x264/+0x278, notify 0xc000000b, then setSystemOff/setWarningOff from +0x214/+0x250 (vtable slots

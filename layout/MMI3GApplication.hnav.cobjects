@@ -6308,6 +6308,7 @@ split src/MMI3GApplication/car/CCarSideViewBAPHandler_prepare.cc
 split src/MMI3GApplication/car/CCarParkingSystemCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarServicePresCtrl_dtor.cc
+split src/MMI3GApplication/car/CCarServicePresCtrl_drivingState.cc
 split src/MMI3GApplication/car/CCarServicePresCtrl_telephonyNotification.cc
 split src/MMI3GApplication/car/CCarSuspensionControlPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_ctor.cc
