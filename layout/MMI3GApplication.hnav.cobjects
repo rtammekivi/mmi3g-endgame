@@ -2314,6 +2314,12 @@ split src/MMI3GApplication/dsi/dsiChannels.cc
 split src/MMI3GApplication/dsi/DSIExceptions.cc
 split src/MMI3GApplication/fileio/CFileIO.cc
 split src/MMI3GApplication/fileio/CFileIO_ctor.cc
+split src/MMI3GApplication/fileio/CFileIO_write.cc
+split src/MMI3GApplication/dsi/dsiEnvironment.cc
+split src/MMI3GApplication/swdl/swdlVersionFiles.cc
+split src/MMI3GApplication/swdl/diagDispatch.cc
+split src/MMI3GApplication/swdl/dtcpNames.cc
+split src/MMI3GApplication/swdl/swdlImages.cc
 split src/MMI3GApplication/fam10/fam10_a.cc
 split src/MMI3GApplication/fam10/fam10_b.cc
 split src/MMI3GApplication/fam10/fam10_c.cc

@@ -3029,3 +3029,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086f5220` (`CFileIO::isDirectory`): the result is `r8` and the name `r9` in the original, swapped in ours
     (5 mode tests, a bitfield, `return result` tried).
   - `086df45c`: the original computes `this + 64` twice (`r3` for the tests, `r9` for the calls), ours once.
+  - `086f9848` (boolean environment variable): same swap, the result is `r8` and the name `r9` in the original (6 shapes).
+  - `086f95f0` (environment variable compare): the original pops the stack arguments after loading the trace
+    destructor's address, one `add #8,r15` more than ours (5 shapes).
+  - `086f6240 086f7288 086f731c` (address range lookup): count and address registers (`r11`/`r12`) swapped in ours;
+    15 loop and test shapes tried.
