@@ -193,6 +193,7 @@ public:
     const CSmsObject &operator[](int i) const __asm__("FUN_089632d8");
     int count() const { return m_count; }
     void append(const CSmsObject &object) __asm__("FUN_0896516c");
+    void clear() __asm__("FUN_08969abc");
     void remove(int first, int last) __asm__("FUN_08963d34");
 
 private:
@@ -212,6 +213,7 @@ class CSmsStorageBuffer {
 public:
     CSmsStorageBuffer &operator=(const CSmsStorageBuffer &other) __asm__("FUN_08966d4c");
     CSmsDeviceObjects &operator[](int i) __asm__("FUN_08963310");
+    void clear() __asm__("FUN_08969c48");
     int count() const { return m_count; }
 
 private:
@@ -309,8 +311,10 @@ public:
 
 class CSmsItemList {
 public:
+    CSmsItemList();
     CSmsItemList(int count);
     ~CSmsItemList();
+    CSmsListItem &operator[](int i) __asm__("FUN_08969814");
     const CSmsListItem &operator[](int i) const __asm__("FUN_08834bd8");
     void clear() __asm__("FUN_08964250");
     void reserve(int count) __asm__("FUN_0895e7e4");
@@ -406,9 +410,12 @@ public:
                               const CHBString &name, const CHBString &number);
     virtual void responseList(const int &error, const CSmsItemList &items);
     void responsePdu(const int &error, const CHBString &data) __asm__("FUN_08969194");
+    int connected() const { return m_connected; }
 
 private:
-    int m_0[29];
+    int m_0[26];
+    int m_connected;
+    int m_112[2];
 };
 
 class CSmsShutdownClient {
@@ -443,7 +450,10 @@ class CSmsPresCntrlFSM {
 public:
     void deviceReady(const int &device) __asm__("FUN_08973704");
     void downloadFinished(const int &valid) __asm__("FUN_08973530");
+    void dataChanged() __asm__("FUN_08972d7c");
+    void namesResolved(const CStringList &names) __asm__("FUN_08972eb0");
     int active() const { return m_active; }
+    void setActive(int active) { m_active = active; }
 
 private:
     int m_0[16];
@@ -463,6 +473,9 @@ class CSmsPresentationController : public CSmsDeviceListener,
                                    public CSmsFolderStub,
                                    public CSmsShutdownClient {
 public:
+    CSmsStorageBuffer &storages() __asm__("FUN_08962c18");
+    CSmsPresCntrlFSM &fsm() __asm__("FUN_08962bf0");
+    int isShutdown() __asm__("FUN_08969690");
     void setCenterNumber(const CHBString &number) __asm__("FUN_08962054");
     void setValidity(const unsigned char &validity) __asm__("FUN_089620dc");
     void setStatusReport(const int &requested) __asm__("FUN_08962194");
