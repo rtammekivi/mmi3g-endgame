@@ -68,11 +68,14 @@ public:
     int areUnknownWordsValid() const { return m_unknownWordsState == 2; }
     int isDialogVersionValid() const { return m_dialogVersionState == 2; }
     int isLanguageValid() const { return m_languageState == 2; }
+    int isLanguageListValid() const { return m_languageListState == 2; }
+    int areMicLevelsValid() const { return m_micLevelsState == 2; }
     int isGsfStringValid() const { return m_gsfStringState == 2; }
     const CHBString &getRule(int &state) const { state = m_ruleState; return m_rule; }
     const CHBString &getWord(int &state) const { state = m_wordState; return m_word; }
-    CHBList<CHBString> &getUnknownWords(int &state) { state = m_unknownWordsState; return m_unknownWords; }
+    const CHBList<CHBString> &getUnknownWords(int &state) const { state = m_unknownWordsState; return m_unknownWords; }
     const CHBString &getLanguage(int &state) const { state = m_languageState; return m_language; }
+    const CHBList<CHBString> &getLanguageList(int &state) const { state = m_languageListState; return m_languageList; }
     const CHBString &getGsfString(int &state) const { state = m_gsfStringState; return m_gsfString; }
 
     char m_pad0[100];
@@ -83,7 +86,7 @@ public:
     char m_pad128[4];
     CHBString m_dialogVersion;
     CHBString m_language;
-    char m_pad140[16];
+    CHBList<CHBString> m_languageList;
     CHBString m_gsfString;
     CHBList<CHBString> m_micLevels;
     unsigned short m_radioEnrollments;
@@ -96,7 +99,7 @@ public:
     int m_unknownWordsState;
     int m_dialogVersionState;
     int m_languageState;
-    char m_pad208[4];
+    int m_languageListState;
     int m_gsfStringState;
     int m_micLevelsState;
     int m_radioEnrollmentsState;
@@ -1718,6 +1721,7 @@ public:
     void requestNotification(unsigned id, CSPHPersistenceListener *listener) __asm__("FUN_087195f0");
     void removeNotification(CSPHPersistenceListener *listener) __asm__("FUN_08719618");
     void requestReadBuffer(int nameSpace, const long long key) __asm__("FUN_08719718");
+    void requestReadArray(int nameSpace, const long long key) __asm__("FUN_08719804");
     const EngKey &getKey() const { return m_key; }
     const CHBList<char> &getData() const { return m_data; }
     const int &getNameSpace(int &state) const { state = m_nameSpaceState; return m_nameSpace; }

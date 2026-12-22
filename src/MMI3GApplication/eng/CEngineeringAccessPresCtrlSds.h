@@ -9,7 +9,8 @@
 template <> CHBList<CHBString>::CHBList();
 template <> CHBList<CHBString>::CHBList(const CHBList<CHBString> &other);
 template <> CHBList<CHBString>::~CHBList();
-template <> CHBString &CHBList<CHBString>::operator[](int index) __asm__("FUN_0806c590");
+template <> const CHBString &CHBList<CHBString>::operator[](int index) const __asm__("FUN_0806c590");
+template <> CHBString &CHBList<CHBString>::operator[](int index) __asm__("FUN_080643b4");
 template <> void CHBList<CHBString>::append(const CHBString &value) __asm__("FUN_08064d54");
 
 class CEngineeringAccessPresCtrlSds : public CEngineeringAccessPresCtrlBase,

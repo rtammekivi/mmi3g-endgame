@@ -207,7 +207,7 @@ void CEngineeringAccessPresCtrlSds::requestReadInt(const EngKey &key)
         switch (key) {
         case 0xd0003: {
             trace.info(sClippingCounter);
-            CHBList<CHBString> levels = mDiagnoseSpeechProxyPtr->getMicLevels(m_60);
+            const CHBList<CHBString> levels = mDiagnoseSpeechProxyPtr->getMicLevels(m_60);
             if (m_60 == 2) {
                 if (levels.count()) {
                     value = atoi(levels[1].c_str());
@@ -221,7 +221,7 @@ void CEngineeringAccessPresCtrlSds::requestReadInt(const EngKey &key)
         }
         case 0xd0004: {
             trace.info(sMicMinLevel);
-            CHBList<CHBString> levels = mDiagnoseSpeechProxyPtr->getMicLevels(m_60);
+            const CHBList<CHBString> levels = mDiagnoseSpeechProxyPtr->getMicLevels(m_60);
             if (m_60 == 2) {
                 if (levels.count()) {
                     value = atoi(levels[3].c_str()) + 0x8000;
@@ -235,7 +235,7 @@ void CEngineeringAccessPresCtrlSds::requestReadInt(const EngKey &key)
         }
         case 0xd0005: {
             trace.info(sMicMaxLevel);
-            CHBList<CHBString> levels = mDiagnoseSpeechProxyPtr->getMicLevels(m_60);
+            const CHBList<CHBString> levels = mDiagnoseSpeechProxyPtr->getMicLevels(m_60);
             if (m_60 == 2) {
                 if (levels.count()) {
                     value = atoi(levels[2].c_str()) + 0x8000;
