@@ -7839,3 +7839,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`tst; subc rN,rN; add #1` for a 1/0 argument** where `x ? 1 : 0` gives `mov #-1; negc`: the two values were
   locals (`int on = 1; int off = 0; f(x ? on : off)`), so the branch is only converted after constant propagation
   (MMI3GApplication `CHBSqlDatabase::configure`).
+- **`memcpy(dst + n, src + n, 8)` that computes `index + base` where an `operator=` calling `memcpy` gives `base + index`**: the
+  element has no copy assignment of its own; GCC's implicit one for a small struct with an anonymous union is that call.
+  The same holds for a one-word element copied by `mov.l`: drop the hand-written `operator=`.
+- **`mov r14,rN; add #off,rN` once and `rN` reused for a stack object passed twice**, ours recomputes the address: the class
+  has an empty inline destructor.
+- **`(x >> 7) & 0xffff` folded into `shld #9; shlr16`** although the firmware keeps `shld #-7`: quotient and remainder come
+  from `x / 400u` and `x %= 400`, not from a stored count multiplied back.

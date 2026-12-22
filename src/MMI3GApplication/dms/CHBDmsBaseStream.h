@@ -8,6 +8,7 @@
 
 class CHBDmsBaseStream : public CHBDmsInputStream, public CHBDmsOutputStream {
 public:
+    CHBDmsBaseStream(unsigned capacity, unsigned increment);
     virtual ~CHBDmsBaseStream();
     virtual int read(char &value);
     virtual int read(unsigned char &value);
@@ -37,9 +38,11 @@ public:
     virtual int write(double value) __asm__("FUN_0832ba14");
     virtual int write(int size, const void *data) __asm__("FUN_0832ba44");
     virtual int write(const CHBString &value) __asm__("FUN_0832ba9c");
-    virtual int write(const CHBDmsStreamable *object);
+    virtual int write(const CHBDmsStreamable *object, int isShared = 0);
     virtual int readObject(CHBDmsStreamable *&object);
     virtual int writeObject(const CHBDmsStreamable *object) __asm__("FUN_0832bb84");
+    unsigned length() const __asm__("FUN_0832b698");
+    const char *data() const __asm__("FUN_0832bb1c");
     int peek(char &value, int &position) const __asm__("FUN_0832bbd8");
     int peek(short &value, int &position) const __asm__("FUN_0832bc1c");
     int stringLength(int &length, int isWide) const __asm__("FUN_0832bc70");

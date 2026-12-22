@@ -59,6 +59,7 @@ public:
     void operator=(const CHBBinaryPtr &ptr) __asm__("FUN_0832c820");
     const CHBBinaryPtr &ptr() const __asm__("FUN_0832c5e4");
 
+    void clear() __asm__("FUN_0832c7d4");
     void retain() __asm__("FUN_0832c6cc");
     CHBBinaryBuffer *buffer() const { return m_ptr.get(); }
     int write(CHBDmsOutputStream &stream) const __asm__("FUN_0832c5f4");

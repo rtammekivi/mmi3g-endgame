@@ -43,7 +43,7 @@ public:
     virtual int write(double value);
     virtual int write(int size, const void *data);
     virtual int write(const CHBString &value);
-    virtual int write(const CHBDmsStreamable *object);
+    virtual int write(const CHBDmsStreamable *object, int isShared = 0);
 };
 
 #endif
