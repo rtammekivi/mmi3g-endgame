@@ -4,11 +4,148 @@
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSPSwdlDevCtrlDebug.h"
 
-class CSWDLDevCtrl {
+class CSwdlTimer {
 public:
+    void start(int interval, int count) __asm__("FUN_086ed104");
+    void stop() __asm__("FUN_086ed11a");
+
+private:
+    int m_0[4];
+};
+
+class CSPHOnOffClient {
+public:
+    void requestSetSWDLMode(int mode) __asm__("FUN_08623794");
+    void requestReboot(const int &reason) __asm__("FUN_08623760");
+    void notify(unsigned attribute, int mode) __asm__("FUN_08769cf8");
+
+private:
+    int m_0[43];
+};
+
+class CSPHPersistenceClient {
+public:
+    void notify(unsigned attribute, bool enable) __asm__("FUN_08718b30");
+    void requestRead(int instance, int key, int tag) __asm__("FUN_08623808");
+
+private:
+    int m_0[7];
+};
+
+class CSPHMostClient {
+public:
+    void notify(unsigned attribute, int mode) __asm__("FUN_08dd362c");
+
+private:
+    int m_0[14];
+};
+
+class CASWDLMetaInfoReader {
+public:
+    void setPath(const CSwdlString &path) __asm__("FUN_086a584c");
+    void setServer(const CHBString &server) __asm__("FUN_086a8c08");
+    void setSource(int source) { m_source = source; }
+
+private:
+    int m_0[38];
+    int m_source;
+    int m_9c;
+};
+
+struct CSwdlDeviceInfo {
+    CHBString m_name;
+    CHBString m_prefix;
+    int m_8[15];
+};
+
+class CSWDLDevCtrlBase {
+public:
+    virtual void v0();
+    int m_4[4];
+};
+
+class CSPHSWDownloadStubDebug {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void setDeviceInfo(const CSwdlDeviceInfo &info);
+    virtual void v24();
+    virtual void v25();
+    virtual void setDmState(const int &state);
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void responseUpdateDlError(const CHBString &device, const int &error, const int &detail,
+                                       const CHBString &text, int button);
+
+    void requestSetDlServer(const CHBString &server) __asm__("FUN_08634024");
+    void requestSetRelease(const CHBString &release) __asm__("FUN_086340a0");
+    void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08634434");
+
+    int m_4[75];
+};
+
+class CSwdlRequestGuard {
+public:
+    CSwdlRequestGuard(const CHBString &name);
+    ~CSwdlRequestGuard();
+
+private:
+    CHBString m_name;
+};
+
+struct CSwdlVersionEvent {
+    int m_0[6];
+    int m_state;
+};
+
+class CSWDLDevCtrl : public CSWDLDevCtrlBase, public CSPHSWDownloadStubDebug {
+public:
+    void setDownloadState(const int &state, bool force) __asm__("FUN_08625ecc");
+    void downloadStarted() __asm__("FUN_08625f00");
+    void processDownloadEvent(const CSwdlVersionEvent &event) __asm__("FUN_08625f78");
+    void readMetaInfo() __asm__("FUN_08625310");
+    void retryReadMetaInfo(bool retry) __asm__("FUN_0862437c");
+    void fileSystemReady(bool ready) __asm__("FUN_08625368");
+    void notifyPersistence(bool enable) __asm__("FUN_08624930");
+    void reportActiveDevices() __asm__("FUN_086258c4");
+    void requestSetDlServer(const CHBString &server) __asm__("FUN_08626084");
+    void requestSetRelease(const CHBString &release) __asm__("FUN_08627c64");
+    void requestSetDownloadMode(const int &mode) __asm__("FUN_08623b34");
+    void requestReboot(const int &reason) __asm__("FUN_086242c4");
+    void resumeDownload() __asm__("FUN_0862c01c");
+    void selectConfiguredFiles() __asm__("FUN_08628b64");
+    int setSelectionForFile(const CHBString &line) __asm__("FUN_08628738");
+    void onMostNetworkState(const int &state, const int &validity) __asm__("FUN_08625204");
+    void onBoloMode(const int &mode, const int &validity) __asm__("FUN_086249b4");
+    void requestSystemInfo() __asm__("FUN_086245f4");
+    void finishDownload() __asm__("FUN_0862bfbc");
+    void connectToDisplayUnits() __asm__("FUN_08624510");
+
     CHBString deviceName(int device) __asm__("FUN_08626168");
-    void collectVersions(CHBString &name, int device, int &state, CSwdlStringList &modules,
-                         CSwdlIntList &current, CSwdlIntList &target) __asm__("FUN_0862ad40");
+    void collectVersions(CHBString &name, int device, int &state, CSwdlStringList &modules, CSwdlIntList &current,
+                         CSwdlIntList &target) __asm__("FUN_0862ad40");
     void requestGetDevices() __asm__("FUN_0862acf8");
     void requestGetDeviceName(const int &device) __asm__("FUN_086262c0");
     void requestGetModules(const unsigned char &device) __asm__("FUN_0862b64c");
@@ -16,8 +153,33 @@ public:
     void requestGetVersionsForDevice(const int &device) __asm__("FUN_0862b13c");
 
 private:
-    int m_0[124];
+    CSPHOnOffClient m_onOff;
     CSPSwdlDevCtrlDebug m_stub;
+    int m_stubData[65];
+    CSPHPersistenceClient m_persistence;
+    CSPHMostClient m_most;
+    CASWDLMetaInfoReader m_reader;
+    int m_3ec[40];
+    CSwdlTimer m_retryTimer;
+    CSwdlTimer m_mostTimer;
+    CSwdlTimer m_startupTimer;
+    CSwdlTimer m_timer4bc;
+    CSwdlTimer m_eraseTimer;
+    CSwdlTimer m_regionTimer;
+    CSwdlTimer m_timer4ec;
+    CSwdlTimer m_downloadTimer;
+    int m_eraseResult;
+    unsigned char m_phase;
+    CSwdlStringList m_lines;
+    unsigned char m_retries;
+    int m_useServer;
+    CSwdlStringList m_releasePaths;
+    CSwdlStringList m_releaseNames;
+    int m_54c;
+    int m_receivedInfo;
+    int m_hwIndex;
+    int m_558[49];
+    int m_serverActive;
 };
 
 CSwdlStringList collectDevices() __asm__("FUN_0862abcc");

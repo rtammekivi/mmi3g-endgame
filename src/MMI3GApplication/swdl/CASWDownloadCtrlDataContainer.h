@@ -44,8 +44,40 @@ private:
     CASWDLMetaInfoData m_data;
 };
 
+class CASWDLDownloadControl {
+public:
+    void reset(int mode) __asm__("FUN_0868a1e4");
+
+private:
+    int m_0[8];
+};
+
+class CSwdlVariant {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void setRegion(int region);
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual const CSwdlDeviceName &deviceName();
+};
+
 class CASWDownloadCtrlDataContainer {
 public:
+    bool startReadMetaInfo() __asm__("FUN_08679fa4");
+    int downloadMode() __asm__("FUN_08674a6c");
+    int isUserSwdl() __asm__("FUN_0867bf0c");
+    CSwdlVariant *variant() __asm__("FUN_08677100");
+    CSwdlString serverName() __asm__("FUN_08676234");
+    CSwdlString bluetoothName() __asm__("FUN_086762cc");
+    CSwdlString displayUnitIndex(int unit) __asm__("FUN_0867cd88");
+    void setDisplayUnits(int mask) __asm__("FUN_0867cba8");
+    void setMostState(int state) __asm__("FUN_0867cb28");
+    void setBoloMode(int mode) __asm__("FUN_0867cb68");
     CASWDLDeviceTable *deviceTable() __asm__("FUN_08676c88");
     CASWDLMetaInfo *metaInfo() __asm__("FUN_08676d34");
     int installedVersion(signed char device, signed char module) __asm__("FUN_0867eca8");
@@ -62,6 +94,9 @@ public:
     virtual void v8();
     virtual CSwdlString moduleName(signed char module, signed char device);
     virtual unsigned char moduleInstance(signed char module, signed char device);
+
+    int m_4[41];
+    CASWDLDownloadControl m_downloadControl;
 };
 
 extern CASWDownloadCtrlDataContainer *dataContainer __asm__("d_09a3843c");

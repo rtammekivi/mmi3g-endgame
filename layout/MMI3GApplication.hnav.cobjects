@@ -2758,6 +2758,7 @@ split src/MMI3GApplication/swdl/CSPSwdlDevCtrlDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_getVersions.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc

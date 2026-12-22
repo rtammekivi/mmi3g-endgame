@@ -58,7 +58,7 @@ public:
     CSwdlString(const CHBString &s);
     CSwdlString(const CSwdlString &s);
     ~CSwdlString();
-    bool isEmpty() const __asm__("FUN_08609c70");
+    int isEmpty() const __asm__("FUN_08609c70");
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     const CHBString &string() const __asm__("FUN_08609d1c");
     const char *c_str() const __asm__("FUN_08609c86");
@@ -67,6 +67,14 @@ private:
     CHBString m_string;
     int m_4;
     int m_8;
+};
+
+class CSwdlDeviceName {
+public:
+    CHBString toString() const __asm__("FUN_086237c8");
+
+private:
+    CHBString m_name;
 };
 
 CSwdlString operator+(const CSwdlString &a, const CSwdlString &b) __asm__("FUN_08609c98");

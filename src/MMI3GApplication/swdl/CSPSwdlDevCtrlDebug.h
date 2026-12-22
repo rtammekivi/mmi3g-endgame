@@ -27,8 +27,10 @@ public:
     void setDevicesInvalidModule(const CSwdlStringList &devices) __asm__("FUN_0862e0dc");
     void setDevicesWaitingForDownload(const CSwdlStringList &devices) __asm__("FUN_0862e1a8");
     void setDownloadState(const int &state) __asm__("FUN_0862d390");
-    void setDownloadMode(bool active) __asm__("FUN_0862d418");
-    void setDownloadRunning(bool running) __asm__("FUN_0862d470");
+    void setDownloadMode(int mode) __asm__("FUN_0862d418");
+    void setDownloadRunning(int running) __asm__("FUN_0862d470");
+    void traceSetDownloadMode(const int &mode) __asm__("FUN_0862d6ac");
+    void traceReboot(const int &reason) __asm__("FUN_0862dbe8");
     void requestSetDownloadState(const int &state, const int &medium) __asm__("FUN_0862d628");
     void requestGetDevices() __asm__("FUN_0862d734");
     void requestGetModules(const unsigned char &device) __asm__("FUN_0862d770");
