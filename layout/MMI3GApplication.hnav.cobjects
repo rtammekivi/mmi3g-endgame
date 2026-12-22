@@ -3963,6 +3963,8 @@ split src/MMI3GApplication/nav/CRGSegInfo.cc
 split src/MMI3GApplication/nav/zfscScoutFlags.cc
 split src/MMI3GApplication/nav/zfscControl.cc
 split src/MMI3GApplication/nav/CRGIPD.cc
+split src/MMI3GApplication/nav/scoutRequest.cc
+split src/MMI3GApplication/nav/tmcWayCalc.cc
 split src/MMI3GApplication/nav/scoutWatch.cc
 split src/MMI3GApplication/nav/crossings.cc
 split src/MMI3GApplication/nav/CRGIPDSimulation.cc
