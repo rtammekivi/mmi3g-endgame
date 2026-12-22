@@ -2429,6 +2429,12 @@ split src/MMI3GApplication/most/CPDTCPNvidiaDSPParamsLoaded.cc
 split src/MMI3GApplication/most/CRemoteAccessDevImplError.cc
 split src/MMI3GApplication/most/CRemoteAccessDevImplEvent.cc
 split src/MMI3GApplication/most/dtcpFunctionName.cc
+split src/MMI3GApplication/most/CHBDCStaticFBlockCounts.cc
+split src/MMI3GApplication/most/CHBDCStaticFBlockName.cc
+split src/MMI3GApplication/most/CPAudi3GDiagnosticsAllocation.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSP.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSPMessage.cc
+split src/MMI3GApplication/most/CPSyncChannelSRMAlloc.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
@@ -3176,6 +3182,7 @@ split src/MMI3GApplication/media/CPlayerLastModesMgrStore.cc
 split src/MMI3GApplication/media/TMMEQueryExecutorExecute.cc
 split src/MMI3GApplication/media/CMediaDmsValuesChanged.cc
 split src/MMI3GApplication/media/CMediaResetSelection.cc
+split src/MMI3GApplication/media/CMediaTextWide.cc
 split src/MMI3GApplication/audio/listMatchApply.cc
 split src/MMI3GApplication/audio/subsystemCtor.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
