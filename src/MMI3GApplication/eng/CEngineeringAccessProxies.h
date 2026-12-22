@@ -254,6 +254,13 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_080f2b24");
     void requestNotification(unsigned id, CSGTmcCmdCtrlListener *listener) __asm__("FUN_080f2b84");
     void removeNotification(CSGTmcCmdCtrlListener *listener) __asm__("FUN_080f2bac");
+    const int &getTunerState(int &state) const { state = m_tunerStateState; return m_tunerState; }
+
+private:
+    char m_pad0[148];
+    int m_tunerState;
+    char m_pad152[32];
+    int m_tunerStateState;
 };
 
 class CSGVersionInfoClientNotificationEvent;
@@ -640,6 +647,7 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_08719578");
     void requestNotification(unsigned id, CSPHPersistenceListener *listener) __asm__("FUN_087195f0");
     void removeNotification(CSPHPersistenceListener *listener) __asm__("FUN_08719618");
+    void requestReadBuffer(int nameSpace, const long long key) __asm__("FUN_08719718");
 };
 
 class CSPHSelfDiagnosisTriggerNotificationEvent;
@@ -720,6 +728,35 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091b8db8");
     void requestNotification(unsigned id, CSPHTIMTunerListener *listener) __asm__("FUN_091b8e18");
     void removeNotification(CSPHTIMTunerListener *listener) __asm__("FUN_091b8e40");
+    struct Play {
+        int state;
+        unsigned short position;
+    };
+    struct Signal {
+        unsigned char level;
+        unsigned char quality;
+    };
+    struct Memory {
+        unsigned char used;
+        int full;
+    };
+
+    const Play &getPlay(int &state) const { state = m_playState; return m_play; }
+    const Signal &getSignal(int &state) const { state = m_signalState; return m_signal; }
+    const Memory &getMemory(int &state) const { state = m_memoryState; return m_memory; }
+
+private:
+    char m_pad0[148];
+    Play m_play;
+    Signal m_signal;
+    char m_pad158[6];
+    Memory m_memory;
+    char m_pad172[4];
+    int m_playState;
+    char m_pad180[4];
+    int m_signalState;
+    char m_pad188[4];
+    int m_memoryState;
 };
 
 class CSPHTIMTunerEngineeringNotificationEvent;
@@ -740,6 +777,15 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091bac00");
     void requestNotification(unsigned id, CSPHTIMTunerEngineeringListener *listener) __asm__("FUN_091bac48");
     void removeNotification(CSPHTIMTunerEngineeringListener *listener) __asm__("FUN_091bac5c");
+    void requestCommand(int command, int a, int b) __asm__("FUN_091bacf8");
+    void requestSetMode(int mode) __asm__("FUN_091bacc4");
+    const int &getActive(int &state) const { state = m_activeState; return m_active; }
+
+private:
+    char m_pad0[120];
+    int m_active;
+    char m_pad124[4];
+    int m_activeState;
 };
 
 class CSPHTVTunerNotificationEvent;
@@ -800,6 +846,21 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0906b4f0");
     void requestNotification(unsigned id, CSPHTmcListener *listener) __asm__("FUN_0906b550");
     void removeNotification(CSPHTmcListener *listener) __asm__("FUN_0906b578");
+    const int &getReceptionState(int &state) const { state = m_receptionStateState; return m_receptionState; }
+    const int &getMessageCount(int &state) const { state = m_messageCountState; return m_messageCount; }
+    const int &getEngineeringMode(int &state) const { state = m_engineeringModeState; return m_engineeringMode; }
+
+private:
+    char m_pad0[100];
+    int m_receptionState;
+    int m_messageCount;
+    char m_pad108[12];
+    int m_engineeringMode;
+    char m_pad124[8];
+    int m_receptionStateState;
+    int m_messageCountState;
+    char m_pad140[12];
+    int m_engineeringModeState;
 };
 
 class CSPHTmcEngineeringNotificationEvent;
@@ -856,6 +917,14 @@ public:
     static CSPProfMgrEngineeringProxy *createProxy(const char *name) __asm__("FUN_091d2c34");
     static void releaseProxy(const char *name) __asm__("FUN_091d2c60");
     void removeNotification(CSPProfMgrEngineeringListener *listener) __asm__("FUN_091d2cbc");
+    void requestNotification(unsigned id, CSPProfMgrEngineeringListener *listener) __asm__("FUN_091d2ca8");
+    void requestCancelImport(int cancel) __asm__("FUN_091d2d24");
+    const int &getCancelling(int &state) const { state = m_cancellingState; return m_cancelling; }
+
+private:
+    char m_pad0[100];
+    int m_cancelling;
+    int m_cancellingState;
 };
 
 class CSPSwdlDevCtrlNotificationEvent;

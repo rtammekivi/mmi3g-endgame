@@ -70,10 +70,11 @@ public:
     virtual void responseAddNotification(const int &count, const EngKey &key, const int &status);
 };
 
-class CEngineeringAccessNotifierList {
+class CEngineeringPendingRequests {
 public:
-    CEngineeringAccessNotifierList();
-    ~CEngineeringAccessNotifierList();
+    CEngineeringPendingRequests();
+    ~CEngineeringPendingRequests();
+    void insert(const EngKey &event, const EngRequest &request) __asm__("FUN_08921e70");
 
 private:
     int m_data[10];
@@ -103,12 +104,11 @@ protected:
     void abortRequest(EngRequest request, int result) __asm__("FUN_08953db8");
 
     CEngineeringAccessListener *m_listener;
-    CEngineeringAccessNotifierList m_notifiers;
+    CEngineeringPendingRequests m_pending;
     EngRequest m_request;
     int m_60;
     int m_status;
-    int m_68;
-    int m_72;
+    EngKey m_event;
     int m_int;
     CHBString m_string;
     CHBList<char> m_buffer;
