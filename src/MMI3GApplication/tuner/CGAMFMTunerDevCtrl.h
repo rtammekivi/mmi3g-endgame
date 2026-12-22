@@ -258,7 +258,7 @@ public:
     CTunerPTY31SwitchFunction *getPTY31Switch() __asm__("FUN_084ec434");
     CTunerFunction *getPTY31Escape() __asm__("FUN_084ec448");
     CTunerLastSituationFunction *getATLastSituation() __asm__("FUN_084ec45c");
-    CTunerFunction *getATHDLastSituation() __asm__("FUN_084ec470");
+    CTunerLastSituationFunction *getATHDLastSituation() __asm__("FUN_084ec470");
     CTunerFunction *getAntennaSwitch() __asm__("FUN_084ec484");
     CTunerDiversityModeFunction *getDiversityMode() __asm__("FUN_084ec498");
     CTunerFunction *getATHDGeneralInfo() __asm__("FUN_084ec4ac");
@@ -372,6 +372,7 @@ public:
                              const int &frequencyFM, const int &frequencySW, const int &frequencyLW,
                              const int &frequencyAM, const int &hdMode, const int &diversityMode) __asm__("FUN_083644c0");
     void updateStations() __asm__("FUN_08364dec");
+    void updateLastFrequencies() __asm__("FUN_08364adc");
     void requestFrequency(const struct STunerFrequencyRequest &frequency) __asm__("FUN_083640fc");
     unsigned char getAnnouncement() const { return m_announcement; }
     const STunerFrequencies &getFrequencies() const { return m_frequencies; }
