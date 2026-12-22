@@ -4769,9 +4769,11 @@ split src/MMI3GApplication/nav/CSPHNavSDSCtrl_poi.cc
 split src/MMI3GApplication/nav/CNavPoiFilter.cc
 split src/MMI3GApplication/nav/CSGNavAppRequest.cc
 split src/MMI3GApplication/nav/CSGNavRouteMemoryProxy_requests.cc
+split src/MMI3GApplication/nav/CSGNavRouteMemoryProxy_message.cc
 split src/MMI3GApplication/nav/CSGNavMessageHandlerList.cc
 split src/MMI3GApplication/nav/CSGTmcClientEvents.cc
 split src/MMI3GApplication/nav/CSGTmcProxyMessages.cc
+split src/MMI3GApplication/nav/CSGTmcProxy_message.cc
 split src/MMI3GApplication/nav/CSGTmcRequests.cc
 split src/MMI3GApplication/nav/CSGTmcStubMessages.cc
 split src/MMI3GApplication/nav/CGRGSParser.cc
@@ -4962,6 +4964,7 @@ split src/MMI3GApplication/nav/CGNavAppStub_dtor.cc
 split src/MMI3GApplication/nav/CGNavAppStub_ctor.cc
 split src/MMI3GApplication/nav/CSGMapAppPayload.cc
 split src/MMI3GApplication/nav/CSGMapAppProxy_requests.cc
+split src/MMI3GApplication/nav/CSGMapAppProxy_message.cc
 split src/MMI3GApplication/nav/CGNavRTXStub_notify.cc
 split src/MMI3GApplication/nav/CGNavMapAppStub_notify.cc
 split src/MMI3GApplication/nav/CGNavAppStub_notify.cc
