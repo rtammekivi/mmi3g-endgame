@@ -66,13 +66,13 @@ private:
     CNavValueList m_poiValueList;
     unsigned m_poiValueListCount;
     char m_pad864[3508];
-    int m_liCurrentLDState;
+    CNavAttributeState m_liCurrentLDState;
     char m_pad4376[136];
-    int m_poiCurrentLDState;
-    int m_poiAvailableState;
+    CNavAttributeState m_poiCurrentLDState;
+    CNavAttributeState m_poiAvailableState;
     char m_pad4520[8];
-    int m_poiValueListCountState;
-    int m_poiValueListState;
+    CNavAttributeState m_poiValueListCountState;
+    CNavAttributeState m_poiValueListState;
     char m_pad4536[204];
     CNavValueList m_liValueList;
     char m_pad4828[556];
@@ -96,11 +96,14 @@ public:
 };
 
 int parseSelectionCriterion(const CHBString &text) __asm__("FUN_085a10f0");
-bool isAddressCriterion(const int &criterion) __asm__("FUN_085a136e");
+int isAddressCriterion(const int &criterion) __asm__("FUN_085a136e");
 int getPoiIconCategory(const int &category) __asm__("FUN_085a12ac");
 CNavLocation reducePoiDetail(const CNavLocation &location, const CNavLocation &detail) __asm__("FUN_085a15d8");
-CNavLocation prepareTransform(const CNavLocation &location) __asm__("FUN_085a16ec");
-CNavLocation removePosition(const CNavLocation &location) __asm__("FUN_085a17fc");
+CNavLocation reduceToGeoPos(const CNavLocation &location) __asm__("FUN_085a16ec");
+void prependLocation(CNavLocation &location, const CNavLocation &source) __asm__("FUN_085a148c");
+void removeFollowingCriterion(CNavLocation &location, const int &criterion) __asm__("FUN_085a1518");
+CNavLocation reduceToPosition(const CNavLocation &location) __asm__("FUN_085a1764");
+CNavLocation reduceToAddress(const CNavLocation &location) __asm__("FUN_085a17fc");
 
 class LiPoiAh {
 public:

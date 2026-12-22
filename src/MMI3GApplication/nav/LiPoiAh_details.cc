@@ -30,7 +30,7 @@ void LiPoiAh::requestLiSetCurrentLDWithReducedPOIDetail(const CNavLocation &loca
     CHBTrace trace(&traceLiPoiAh);
     if (trace.isEnabled(64))
         trace.debug(sRequestLiSetCurrentLDWithReducedPOIDetail);
-    CNavLocation reduced = removePosition(detail);
+    CNavLocation reduced = reduceToAddress(detail);
     CNavLocation current = reducePoiDetail(location, reduced);
     m_proxy->requestLI_SetCurrentLD(m_ctrl->navListener(), current, 1, 1);
 }
@@ -42,7 +42,7 @@ void LiPoiAh::requestLI_SetCurrentLDWithGetDetailsResult(const CNavLocation &loc
         trace.debug(sRequestLI_SetCurrentLDWithGetDetailsResult);
     if (trace.isEnabled(64))
         trace.debug(sLd, location.toString().c_str());
-    CNavLocation current = removePosition(location);
+    CNavLocation current = reduceToAddress(location);
     m_proxy->requestLI_SetCurrentLD(m_ctrl->navListener(), current, 1, 1);
 }
 
@@ -55,7 +55,7 @@ void LiPoiAh::requestLI_GetLocationDescriptionTransform(const CNavLocation &loca
         CNavLocation transform(location);
         m_fsm->m_transformLocation = transform;
         if (reduce) {
-            transform = prepareTransform(transform);
+            transform = reduceToGeoPos(transform);
             transform.set(NAV_LD_DETAIL, sEmpty);
         }
         m_navApp->requestLI_GetLocationDescriptionTransform(m_ctrl->navAppListener(), transform);

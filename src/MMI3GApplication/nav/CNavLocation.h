@@ -50,6 +50,7 @@ public:
     const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");
     bool containsId(int criterion) const __asm__("FUN_08343500");
     bool contains(int criterion) const __asm__("FUN_0834351c");
+    CNavLocationEntry &entry(int index) __asm__("FUN_08343ba4");
     int indexOf(int criterion) const __asm__("FUN_083434e8");
     int indexOf(int start, int criterion) const __asm__("FUN_0834348c");
     bool get(int criterion, CNavLocationEntry &entry) const __asm__("FUN_083438d0");
@@ -61,6 +62,14 @@ public:
     void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");
     void addDetail(const CHBString &detail) __asm__("FUN_083442dc");
     void insert(int index, int criterion, const CNavGeoPos &position) __asm__("FUN_08344408");
+    void append(int index, const CNavLocationEntry &entry) __asm__("FUN_083443f0");
+    void insert(int index, int criterion, const CHBString &value) __asm__("FUN_08344478");
+    void removeFirst(int criterion) __asm__("FUN_083445d0");
+    void removeDetails(int criterion) __asm__("FUN_083446a8");
+    bool hasDetail(int criterion) const __asm__("FUN_08343748");
+    bool getDetail(int criterion, CHBString &detail) const __asm__("FUN_083436bc");
+    bool getText(int criterion, CHBString &text) const __asm__("FUN_08343a40");
+    void setText(int criterion, const CHBString &text) __asm__("FUN_08343cbc");
     void removeAt(int index) __asm__("FUN_083445a8");
     void remove(int criterion) __asm__("FUN_08344734");
 
@@ -80,5 +89,13 @@ enum {
 };
 
 enum { NAV_STATE_VALID = 2 };
+
+class CNavAttributeState {
+public:
+    operator int() const { return m_state; }
+
+private:
+    int m_state;
+};
 
 #endif
