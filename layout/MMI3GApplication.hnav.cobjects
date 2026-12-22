@@ -5226,6 +5226,7 @@ split src/MMI3GApplication/usb/CUsbParkedA.cc
 split src/MMI3GApplication/usb/CUsbParkedB.cc
 split src/MMI3GApplication/usb/CUsbParkedC.cc
 split src/MMI3GApplication/bt/CBrowserParkedB.cc
+split src/MMI3GApplication/bt/CBluetoothLogDevRangesStaticInit.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
