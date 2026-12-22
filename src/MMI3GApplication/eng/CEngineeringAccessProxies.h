@@ -252,7 +252,71 @@ public:
     void requestSetGsmPersistent(const int &on) __asm__("FUN_0919a764");
 };
 
-class CSGBluetoothNotificationEvent;
+enum {
+    BT_PROFILE_NONE = 0,
+    BT_PROFILE_2 = 2,
+    BT_PROFILE_4 = 4,
+    BT_PROFILE_HANDSET = 16,
+    BT_PROFILE_AUDIO_SOURCE = 0x400,
+    BT_PROFILE_AUDIO_SINK = 0x800,
+    BT_PROFILE_100000 = 0x100000
+};
+
+enum {
+    BT_PROFILE_CONNECTED = 2,
+    BT_DEVICE_CONNECTED = 3
+};
+
+class CBtAddress {
+public:
+    CHBString toString() const __asm__("FUN_08f6e854");
+
+private:
+    int m_data[5];
+};
+
+struct CBtSignalStrength {
+    int m_0;
+    short m_strength;
+    CBtAddress m_address;
+};
+
+struct CBtBondedProfile {
+    CHBString m_address;
+    int m_profile;
+    int m_state;
+    int m_12;
+    int m_16;
+};
+
+struct CBtDevice {
+    CHBString m_name;
+    CHBString m_address;
+    int m_8;
+    int m_12;
+    int m_state;
+    int m_20;
+};
+
+struct CBtStackVersions {
+    CHBString m_stackSoftware;
+    CHBString m_transceiverSoftware;
+    CHBString m_transceiverHardware;
+};
+
+template <> CHBList<CBtSignalStrength>::CHBList(const CHBList<CBtSignalStrength> &other);
+template <> CHBList<CBtSignalStrength>::~CHBList();
+template <> CBtSignalStrength &CHBList<CBtSignalStrength>::operator[](int index) __asm__("FUN_08930478");
+template <> CHBList<CBtBondedProfile>::CHBList(const CHBList<CBtBondedProfile> &other);
+template <> CHBList<CBtBondedProfile>::~CHBList();
+template <> CBtBondedProfile &CHBList<CBtBondedProfile>::operator[](int index) __asm__("FUN_087f8df0");
+template <> CHBList<CBtDevice>::CHBList(const CHBList<CBtDevice> &other);
+template <> CHBList<CBtDevice>::~CHBList();
+template <> const CBtDevice &CHBList<CBtDevice>::operator[](int index) const __asm__("FUN_089304b0");
+template <> CBtDevice &CHBList<CBtDevice>::operator[](int index) __asm__("FUN_087f87b4");
+
+class CSGBluetoothNotificationEvent : public CEngineeringNotificationEvent {
+};
 
 class CSGBluetoothListener {
 public:
@@ -270,6 +334,25 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_08fb2920");
     void requestNotification(unsigned id, CSGBluetoothListener *listener) __asm__("FUN_08fb2980");
     void removeNotification(CSGBluetoothListener *listener) __asm__("FUN_08fb2994");
+    int requestConnectionsStatus(CSGBluetoothListener *listener) __asm__("FUN_08fb3304");
+    const CBtStackVersions &getStackVersions(int &state) const { state = m_states.m_stackVersions; return m_stackVersions; }
+    bool hasStackVersions() const { return m_states.m_stackVersions == 2; }
+    const CHBList<CBtSignalStrength> &getSignalStrengths(int &state) const { state = m_signalStrengthsState; return m_signalStrengths; }
+
+private:
+    struct States {
+        int m_0[12];
+        int m_stackVersions;
+    };
+
+    char m_pad0[180];
+    CBtStackVersions m_stackVersions;
+    char m_pad192[60];
+    States m_states;
+    char m_pad304[84];
+    int m_signalStrengthsState;
+    char m_pad392[272];
+    CHBList<CBtSignalStrength> m_signalStrengths;
 };
 
 class CSGDTCPParamLoaderNotificationEvent;
@@ -656,7 +739,8 @@ private:
     int m_connection;
 };
 
-class CSPHBluetoothNotificationEvent;
+class CSPHBluetoothNotificationEvent : public CEngineeringNotificationEvent {
+};
 
 class CSPHBluetoothListener {
 public:
@@ -674,6 +758,20 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_09135dbc");
     void requestNotification(unsigned id, CSPHBluetoothListener *listener) __asm__("FUN_09135e34");
     void removeNotification(CSPHBluetoothListener *listener) __asm__("FUN_09135e5c");
+    const int &getAccessibleMode(int &state) const { state = m_states[6]; return m_accessibleMode; }
+    const int &getBluetoothState(int &state) const { state = m_states[8]; return m_bluetoothState; }
+    const CHBList<CBtBondedProfile> &getBondedProfiles(int &state) const { state = m_states[9]; return m_bondedProfiles; }
+    const CHBList<CBtDevice> &getDevices(int &state) const { state = m_states[10]; return m_devices; }
+
+private:
+    char m_pad0[100];
+    int m_accessibleMode;
+    int m_bluetoothState;
+    char m_pad108[28];
+    CHBList<CBtBondedProfile> m_bondedProfiles;
+    CHBList<CBtDevice> m_devices;
+    char m_pad204[48];
+    int m_states[11];
 };
 
 class CSPHBluetoothPrioManagementNotificationEvent;
@@ -696,7 +794,8 @@ public:
     void removeNotification(CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd40");
 };
 
-class CSPHBtPresCtrlNotificationEvent;
+class CSPHBtPresCtrlNotificationEvent : public CEngineeringNotificationEvent {
+};
 
 class CSPHBtPresCtrlListener {
 public:
@@ -714,13 +813,24 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091397b4");
     void requestNotification(unsigned id, CSPHBtPresCtrlListener *listener) __asm__("FUN_0913982c");
     void removeNotification(CSPHBtPresCtrlListener *listener) __asm__("FUN_09139840");
+    int requestCradleHandsetCount(CSPHBtPresCtrlListener *listener) __asm__("FUN_091398f0");
+    const int &getHandsfreeDisabled(int &state) const { state = m_handsfreeDisabledState; return m_handsfreeDisabled; }
     const unsigned char &getCount(int &state) const { state = m_countState; return m_count; }
+    const int &getSwitchResult(int &state) const { state = m_switchResultState; return m_switchResult; }
 
 private:
-    char m_pad0[124];
+    char m_pad0[100];
+    int m_handsfreeDisabled;
+    char m_pad104[8];
+    int m_handsfreeDisabledState;
+    char m_pad116[8];
     int m_countState;
-    char m_pad128[32];
+    char m_pad128[16];
+    int m_switchResultState;
+    char m_pad148[12];
     unsigned char m_count;
+    char m_pad161[19];
+    int m_switchResult;
 };
 
 class CSPHBthsHmiCtrlNotificationEvent;

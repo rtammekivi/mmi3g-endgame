@@ -2812,6 +2812,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Engineering access (`eng/CEngineeringAccessPresCtrl*`, 0x8930000-0x8954000)
 
+- Parked: `0893057c` (Bluetooth `requestReadInt`, 1644 bytes): only registers differ. `trace.info` is in `r11` and the list
+  pointers and `operator[]` in `r12`, ours swaps them; in the auto-connect arm `this + 124` is in `r9` and the index in
+  `r10`. Ruled out: state values as references, `value` before or after the first trace, index and flag declarations,
+  loop condition order, `if` chain instead of the last `switch`.
 - Parked: `089385f8`, `08938520` (address book `requestReadInt`, `processEvent`): 17 and 46 lines apart. The original
   converts `getCancelling(state)` with `tst; subc; add #1` in the middle of the `responseReadInt` argument temporaries.
   `int set; if (x) set = 1; else set = 0;` before the call gives the `subc` but before all temporaries; `!= 0`, `?:`,

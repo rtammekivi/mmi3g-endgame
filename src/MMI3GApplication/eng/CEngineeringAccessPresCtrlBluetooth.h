@@ -6,6 +6,14 @@
 #include "CEngineeringAccessPresCtrl.h"
 #include "CEngineeringAccessProxies.h"
 
+union CPendingBluetoothRequests {
+    int m_all;
+    struct {
+        bool m_onOffActual : 1;
+        bool m_onOffStored : 1;
+    } m_bits;
+};
+
 class CEngineeringAccessPresCtrlBluetooth : public CEngineeringAccessPresCtrlBase,
     public CSPHBtPresCtrlListener,
     public CSPHBluetoothListener,
@@ -24,9 +32,13 @@ public:
     virtual void processEvent(const CSGBluetoothNotificationEvent &event) __asm__("FUN_0893175c");
 
 private:
+    CHBString bondedProfileName(const int &profile) __asm__("FUN_0892fc38");
+
     CSPHBtPresCtrlProxy *mSPHBtPresCtrlProxyPtr;
     CSPHBluetoothProxy *mSPHBluetoothProxyPtr;
     CSGBluetoothProxy *mSGBluetoothProxyPtr;
+    int m_connectedHandsets;
+    CPendingBluetoothRequests m_pendingRequests;
 };
 
 #endif
