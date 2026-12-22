@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN13CHBByteStreamD1Ev=0x0807d524 _ZTV19CPersistencyDataSet=0x0954e554 _ZN19CPersistencyDataSetC1ERKhRK19CPersistencyVersionS4_RK13CHBByteStreamRKiS9_=0x08523280 _ZN19CPersistencyDataSetC1ER13CHBByteStream=0x08523358 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN13CHBByteStreamD1Ev=0x0807d524 _ZTV19CPersistencyDataSet=0x0954e554 _ZN19CPersistencyDataSetC1ERKhRKtS3_RK13CHBByteStreamRKiS8_=0x08523280 _ZN19CPersistencyDataSetC1ER13CHBByteStream=0x08523358 */
 #include "CPersistencyClientEntry.h"
 
 extern const CHBTraceInfo tiDataSet __asm__("d_09cdf5d8");
@@ -18,15 +18,15 @@ CHBInputStream &readStoreMode(CHBInputStream &stream, int &storeMode) __asm__("F
 CHBStream &writeStorage(CHBStream &stream, const int &storage) __asm__("FUN_085256b4");
 CHBStream &writeStoreMode(CHBStream &stream, const int &storeMode) __asm__("FUN_08525738");
 
-CPersistencyDataSet::CPersistencyDataSet(const unsigned char &setId, const CPersistencyVersion &version,
-                                         const CPersistencyVersion &interfaceVersion, const CHBByteStream &data,
+CPersistencyDataSet::CPersistencyDataSet(const unsigned char &setId, const unsigned short &majorVersion,
+                                         const unsigned short &minorVersion, const CHBByteStream &data,
                                          const int &storage, const int &storeMode)
-    : m_setId(setId), m_majorVersion(version.majorVersion()), m_interfaceMajorVersion(interfaceVersion.majorVersion()),
+    : m_setId(setId), m_majorVersion(majorVersion), m_minorVersion(minorVersion),
       m_modified(1), m_storeMode(storeMode), m_storage(storage)
 {
     CHBTrace trace(&tiDataSet);
     int id = setId;
-    trace.info(sCtor, id, version.majorVersion(), interfaceVersion.majorVersion(), data.size());
+    trace.info(sCtor, id, majorVersion, minorVersion, data.size());
     m_data.append(data, data.available());
     m_data.rewind();
     trace.info(sCtorDataSize, m_data.size());
@@ -38,7 +38,7 @@ CPersistencyDataSet::CPersistencyDataSet(CHBByteStream &stream)
     CHBTrace trace(&tiDataSet);
     stream >> m_setId;
     stream >> m_majorVersion;
-    stream >> m_interfaceMajorVersion;
+    stream >> m_minorVersion;
     readStorage(stream, m_storage);
     readStoreMode(stream, m_storeMode);
     m_data.append(stream, stream.available());
@@ -46,17 +46,17 @@ CPersistencyDataSet::CPersistencyDataSet(CHBByteStream &stream)
     trace.info(sReadSize, (unsigned short)m_data.size());
 }
 
-void CPersistencyDataSet::setData(const CPersistencyVersion &version, const CPersistencyVersion &interfaceVersion,
+void CPersistencyDataSet::setData(const unsigned short &majorVersion, const unsigned short &minorVersion,
                                   const CHBByteStream &data, const int &storage, const int &storeMode)
 {
     CHBTrace trace(&tiDataSet);
     unsigned char id = m_setId;
-    trace.info(sSetData, id, version.majorVersion(), interfaceVersion.majorVersion(), data.size(), storage,
+    trace.info(sSetData, id, majorVersion, minorVersion, data.size(), storage,
                storeMode);
-    if (m_majorVersion != version.majorVersion() || m_interfaceMajorVersion != interfaceVersion.majorVersion()
+    if (m_majorVersion != majorVersion || m_minorVersion != minorVersion
         || (m_data == data) != 1 || m_storage != storage || m_storeMode != storeMode) {
-        m_majorVersion = version.majorVersion();
-        m_interfaceMajorVersion = interfaceVersion.majorVersion();
+        m_majorVersion = majorVersion;
+        m_minorVersion = minorVersion;
         m_data.clear();
         m_data.append(data, data.available());
         m_data.rewind();
@@ -71,7 +71,7 @@ CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSet &dataSet)
 {
     stream << dataSet.m_setId;
     stream << dataSet.m_majorVersion;
-    stream << dataSet.m_interfaceMajorVersion;
+    stream << dataSet.m_minorVersion;
     writeStorage(stream, dataSet.m_storage);
     writeStoreMode(stream, dataSet.m_storeMode);
     const unsigned char *data = dataSet.m_data.data();

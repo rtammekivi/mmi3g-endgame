@@ -77,8 +77,8 @@ CHBStream &operator<<(CHBStream &stream, const CPersistencyDataSet &dataSet) __a
 class CPersistencyDataSet {
 public:
     CPersistencyDataSet(CHBByteStream &stream);
-    CPersistencyDataSet(const unsigned char &setId, const CPersistencyVersion &version,
-                        const CPersistencyVersion &interfaceVersion, const CHBByteStream &data, const int &storage,
+    CPersistencyDataSet(const unsigned char &setId, const unsigned short &majorVersion,
+                        const unsigned short &minorVersion, const CHBByteStream &data, const int &storage,
                         const int &mode);
     virtual ~CPersistencyDataSet();
     int setId() const __asm__("FUN_0851fc68");
@@ -89,7 +89,7 @@ public:
     int storage() const __asm__("FUN_0851fcd8");
     int storeMode() const __asm__("FUN_0851fce8");
     void clearModified() __asm__("FUN_0851fcc6");
-    void setData(const CPersistencyVersion &version, const CPersistencyVersion &interfaceVersion,
+    void setData(const unsigned short &majorVersion, const unsigned short &minorVersion,
                  const CHBByteStream &data, const int &storage, const int &mode) __asm__("FUN_0852347c");
 
 private:
@@ -97,7 +97,7 @@ private:
 
     unsigned char m_setId;
     unsigned short m_majorVersion;
-    unsigned short m_interfaceMajorVersion;
+    unsigned short m_minorVersion;
     CHBByteStream m_data;
     int m_modified;
     int m_storeMode;
@@ -236,9 +236,9 @@ public:
         __asm__("FUN_0851ffbc");
     void requestStoreGeneralPersistency(int request, const CPersistencyResponse &response) __asm__("FUN_0851fd64");
     void requestStoreProfilePersistency(int request, const CPersistencyResponse &response) __asm__("FUN_0851fdd8");
-    void readProfileData(CPersistencyVersion &version, CPersistencyVersion &interfaceVersion,
+    void readProfileData(unsigned short &majorVersion, unsigned short &minorVersion,
                          const unsigned char &setId, CHBByteStream &data) __asm__("FUN_08520340");
-    void readGeneralData(CPersistencyVersion &version, CPersistencyVersion &interfaceVersion,
+    void readGeneralData(unsigned short &majorVersion, unsigned short &minorVersion,
                          const unsigned char &setId, CHBByteStream &data) __asm__("FUN_085203a4");
     void sendProfileData(const unsigned char &setId) __asm__("FUN_08520078");
     void sendGeneralData(const unsigned char &setId) __asm__("FUN_085201dc");
@@ -255,11 +255,11 @@ public:
     void storeGeneralDataToFile(const CPersistencyResponse &response) __asm__("FUN_08521264");
     void gotResponseStoreGeneralPersistency() __asm__("FUN_085215a0");
     int changeProfile(int profile) __asm__("FUN_08521638");
-    void storeProfileData(const CPersistencyResponse &response, const CPersistencyVersion &version,
-                          const CPersistencyVersion &interfaceVersion, const CHBByteStream &data, const int &storage,
+    void storeProfileData(const CPersistencyResponse &response, const unsigned short &majorVersion,
+                          const unsigned short &minorVersion, const CHBByteStream &data, const int &storage,
                           const int &mode, const int notify) __asm__("FUN_08521760");
-    void storeGeneralData(const CPersistencyResponse &response, const CPersistencyVersion &version,
-                          const CPersistencyVersion &interfaceVersion, const CHBByteStream &data, const int &storage,
+    void storeGeneralData(const CPersistencyResponse &response, const unsigned short &majorVersion,
+                          const unsigned short &minorVersion, const CHBByteStream &data, const int &storage,
                           const int &mode, const int notify) __asm__("FUN_085219b0");
 
 private:

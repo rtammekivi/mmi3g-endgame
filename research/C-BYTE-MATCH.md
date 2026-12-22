@@ -7267,3 +7267,7 @@ A swap of the two reload registers in a long trace argument list: take the value
 A result variable that gets a lower register than the parameters: declare it after the lookup call that decides it
 (`int temporary = 0;` behind `client = findClient(...)`), the constant still moves up into the prologue. `mov #1,r1;
 mov r0,r10; xor r1,r10` is `finished = f(); finished ^= 1;`, not `!f()`.
+
+Wrong reload registers around a two-byte reference argument: it may be a plain `const unsigned short &`, not a class
+with an accessor; the caller shows it (it stores one short per argument into its own slot). `const T name = member`
+(also for value parameters) gives other registers than the non-const local.

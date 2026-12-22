@@ -54,26 +54,26 @@ public:
     void deleteFiles(int files, int profile) __asm__("FUN_085167a4");
     int setProfileForAllClients(int profile) __asm__("FUN_085169cc");
     CPersistencyClientEntry *findClient(const CHBString &roleName) __asm__("FUN_08516b48");
-    int setProfileDataOfProfile(const CPersistencyResponse &response, const CPersistencyVersion &version,
-                                const CPersistencyVersion &interfaceVersion, const CHBByteStream &data,
+    int setProfileDataOfProfile(const CPersistencyResponse &response, const unsigned short &majorVersion,
+                                const unsigned short &minorVersion, const CHBByteStream &data,
                                 const int &storage, const int &mode) __asm__("FUN_08516d28");
-    int setGeneralDataOfRole(const CPersistencyResponse &response, const CPersistencyVersion &version,
-                             const CPersistencyVersion &interfaceVersion, const CHBByteStream &data,
+    int setGeneralDataOfRole(const CPersistencyResponse &response, const unsigned short &majorVersion,
+                             const unsigned short &minorVersion, const CHBByteStream &data,
                              const int &storage, const int &mode) __asm__("FUN_08516ed8");
     int getProfileDataOfProfile(const CHBString &roleName, const unsigned char &profile, const unsigned char &setId,
-                                const int fromClient, CPersistencyVersion &version, CPersistencyVersion &interfaceVersion,
+                                const int fromClient, unsigned short &majorVersion, unsigned short &minorVersion,
                                 CHBByteStream &data, const int request) __asm__("FUN_08517028");
     int getGeneralDataOfRole(const CHBString &roleName, const unsigned char &setId, const int fromClient,
-                             CPersistencyVersion &version, CPersistencyVersion &interfaceVersion, CHBByteStream &data,
+                             unsigned short &majorVersion, unsigned short &minorVersion, CHBByteStream &data,
                              const int request) __asm__("FUN_085171f4");
     void printRegistration() const __asm__("FUN_08517370");
     int gotResponseStoreProfilePersistency() const __asm__("FUN_085173e4");
     void addClient(const CHBString &roleName, unsigned char profile, void *connection) __asm__("FUN_085177b8");
-    void storeProfileData(const CPersistencyResponse &response, const CPersistencyVersion &version,
-                          const CPersistencyVersion &interfaceVersion, const CHBByteStream &data, const int &storage,
+    void storeProfileData(const CPersistencyResponse &response, const unsigned short &majorVersion,
+                          const unsigned short &minorVersion, const CHBByteStream &data, const int &storage,
                           const int &mode) __asm__("FUN_08517a00");
-    void storeGeneralData(const CPersistencyResponse &response, const CPersistencyVersion &version,
-                          const CPersistencyVersion &interfaceVersion, const CHBByteStream &data, const int &storage,
+    void storeGeneralData(const CPersistencyResponse &response, const unsigned short &majorVersion,
+                          const unsigned short &minorVersion, const CHBByteStream &data, const int &storage,
                           const int &mode) __asm__("FUN_08517b30");
     void sendResponse(const CPersistencyResponse &response) __asm__("FUN_085166fc");
 

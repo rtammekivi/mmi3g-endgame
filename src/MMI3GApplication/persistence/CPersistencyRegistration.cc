@@ -23,6 +23,8 @@ extern const char sDtor[] __asm__("s_0954a3e0");
 extern const char sJoining[] __asm__("s_0954a418");
 extern const char sAddClient[] __asm__("s_0954a46c");
 extern const char sAlreadyRegistered[] __asm__("s_0954a4a0");
+extern const char sStoreProfile[] __asm__("s_0954a568");
+extern const char sNoProfileClient[] __asm__("s_0954a5ac");
 extern const char sStoreGeneral[] __asm__("s_0954a614");
 extern const char sNoGeneralClient[] __asm__("s_0954a658");
 
@@ -109,36 +111,36 @@ CPersistencyClientEntry *CPersistencyRegistration::findClient(const CHBString &r
 }
 
 int CPersistencyRegistration::setGeneralDataOfRole(const CPersistencyResponse &response,
-                                                   const CPersistencyVersion &version,
-                                                   const CPersistencyVersion &interfaceVersion,
+                                                   const unsigned short &majorVersion,
+                                                   const unsigned short &minorVersion,
                                                    const CHBByteStream &data, const int &storage, const int &mode)
 {
     CHBTrace trace(&tiRegistration);
     const CHBString &roleName = response.m_roleName;
     int size = data.size();
-    trace.info(sSetGeneralData, roleName.c_str(), version.majorVersion(), interfaceVersion.majorVersion(),
+    trace.info(sSetGeneralData, roleName.c_str(), majorVersion, minorVersion,
                response.m_setId, size, storage, mode);
     CPersistencyClientEntry *client = findClient(roleName);
     int temporary = 0;
     if (client) {
-        client->storeGeneralData(response, version, interfaceVersion, data, storage, mode, 1);
+        client->storeGeneralData(response, majorVersion, minorVersion, data, storage, mode, 1);
     } else {
         CPersistencyClientEntry entry(roleName, m_fileIO, m_profile, 0, 0);
-        entry.storeGeneralData(response, version, interfaceVersion, data, storage, mode, 1);
+        entry.storeGeneralData(response, majorVersion, minorVersion, data, storage, mode, 1);
         temporary = 1;
     }
     return temporary;
 }
 
 int CPersistencyRegistration::getGeneralDataOfRole(const CHBString &roleName, const unsigned char &setId,
-                                                   const int fromClient, CPersistencyVersion &version,
-                                                   CPersistencyVersion &interfaceVersion, CHBByteStream &data,
+                                                   const int fromClient, unsigned short &majorVersion,
+                                                   unsigned short &minorVersion, CHBByteStream &data,
                                                    const int request)
 {
     CHBTrace trace(&tiRegistration);
     int available = 0;
     int size = data.size();
-    trace.info(sGetGeneralData, roleName.c_str(), version.majorVersion(), interfaceVersion.majorVersion(), setId,
+    trace.info(sGetGeneralData, roleName.c_str(), majorVersion, minorVersion, setId,
                size);
     CPersistencyClientEntry *client = findClient(roleName);
     if (client) {
@@ -152,12 +154,12 @@ int CPersistencyRegistration::getGeneralDataOfRole(const CHBString &roleName, co
             response.m_requestType = 4;
             client->requestStoreGeneralPersistency(request, response);
         } else {
-            client->readGeneralData(version, interfaceVersion, setId, data);
+            client->readGeneralData(majorVersion, minorVersion, setId, data);
             available = 1;
         }
     } else {
         CPersistencyClientEntry entry(roleName, m_fileIO, m_profile, 0, 0);
-        entry.readGeneralData(version, interfaceVersion, setId, data);
+        entry.readGeneralData(majorVersion, minorVersion, setId, data);
         available = 1;
     }
     return available;
@@ -223,24 +225,44 @@ void CPersistencyRegistration::addClient(const CHBString &roleName, unsigned cha
     }
 }
 
+void CPersistencyRegistration::storeProfileData(const CPersistencyResponse &response,
+                                                const unsigned short &majorVersion,
+                                                const unsigned short &minorVersion,
+                                                const CHBByteStream &data, const int &storage, const int &mode)
+{
+    CHBTrace trace(&tiRegistration);
+    const CHBString &roleName = response.m_roleName;
+    int size = data.size();
+    trace.info(sStoreProfile, roleName.c_str(), majorVersion, minorVersion,
+               response.m_setId, size, storage, mode);
+    CPersistencyClientEntry *client = findClient(roleName);
+    if (client) {
+        client->storeProfileData(response, majorVersion, minorVersion, data, storage, mode, 0);
+    } else {
+        trace.error(sNoProfileClient, roleName.c_str(), majorVersion,
+                    minorVersion, response.m_setId, data.size());
+        CPersistencyTransactionEvent(1, response).consumer()->post();
+    }
+}
+
 void CPersistencyRegistration::storeGeneralData(const CPersistencyResponse &response,
-                                                const CPersistencyVersion &version,
-                                                const CPersistencyVersion &interfaceVersion,
+                                                const unsigned short &majorVersion,
+                                                const unsigned short &minorVersion,
                                                 const CHBByteStream &data, const int &storage, const int &mode)
 {
     CHBTrace trace(&tiRegistration);
     const CHBString &roleName = response.m_roleName;
     const unsigned char &setId = response.m_setId;
     int size = data.size();
-    trace.info(sStoreGeneral, roleName.c_str(), version.majorVersion(), interfaceVersion.majorVersion(),
+    trace.info(sStoreGeneral, roleName.c_str(), majorVersion, minorVersion,
                setId, size, storage, mode);
     CPersistencyClientEntry *client = findClient(roleName);
     if (client) {
-        client->storeGeneralData(response, version, interfaceVersion, data, storage, mode, 0);
+        client->storeGeneralData(response, majorVersion, minorVersion, data, storage, mode, 0);
     } else {
         hbAssertFailed(509, sFile);
-        trace.error(sNoGeneralClient, roleName.c_str(), version.majorVersion(),
-                    interfaceVersion.majorVersion(), setId, data.size());
+        trace.error(sNoGeneralClient, roleName.c_str(), majorVersion,
+                    minorVersion, setId, data.size());
         CPersistencyTransactionEvent(1, response).consumer()->post();
     }
 }
