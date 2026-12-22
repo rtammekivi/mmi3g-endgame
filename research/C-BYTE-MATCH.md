@@ -6965,3 +6965,15 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   helper that takes the base by reference.
 - **`x = a.mid(m_len - old)` with the operands moved around**: put the new length in its own local before the member
   store (MMI3GApplication `08885d04`).
+- **`x + 0xfc` base kept in one register over two null checks**: write `if (!p) trace(...); if (!p) assert(...);`, not
+  the assert nested in the first `if` (MMI3GApplication `08927664`).
+- **`mov #-1,r1; mov #-1,r2` stored to two neighbouring words**: one `long long` member set to `-1`. A 16-byte copy that
+  alternates `r1` and `r2` is likewise two `long long` members (MMI3GApplication `08905970`, `08928138`).
+- **Inlined three-way comparison before a filled or empty branch slot**: `if (a > b) return -1; return b > a;` tested with
+  `> 0` leaves the slot empty; `1`/`-1` results tested with `< 0` fill it (MMI3GApplication `088f40d0`).
+- **One argument byte loaded once for two calls, or ahead of `this`**: a block-local `char id = data[0];` in front of
+  the calls; without it cse keeps the function addresses in registers instead.
+- **`tst r9,r9; bt.s; mov #0,r5; mov r9,r5; add #K,r5`** (null first, then the converted base): `T *b = 0; if (this) b =
+  this;`. The implicit conversion loads the zero last (MMI3GApplication `0892f914`).
+- **GCC 3.4 crashes** when the first function of a file is an override reached through a `_ZThn` thunk: put another
+  member of the class first.
