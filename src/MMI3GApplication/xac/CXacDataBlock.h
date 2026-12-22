@@ -13,7 +13,7 @@ typedef unsigned short UInt16;
 
 class CXacDb;
 
-enum EXacSubType { XacBlock = 0, XacNames = 1, XacMultiBlockNames = 13, XacMultiLayer1 = 14 };
+enum EXacSubType { XacBlock = 0, XacNames = 1, XacIndex = 2, XacMultiBlockNames = 13, XacMultiLayer1 = 14 };
 
 struct SXacComponent {
     int m_feature;

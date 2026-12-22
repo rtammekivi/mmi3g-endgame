@@ -7519,6 +7519,9 @@ split src/MMI3GApplication/xac/CXacDb_creation.cc
 split src/MMI3GApplication/xac/CXacDbPointers.cc
 split src/MMI3GApplication/xac/CXacFileJob.cc
 split src/MMI3GApplication/xac/CXacLayerGroup.cc
+split src/MMI3GApplication/xac/CXacFe_blocks.cc
+split src/MMI3GApplication/xac/CXacFe.cc
+split src/MMI3GApplication/xac/XacMorton.cc
 split src/MMI3GApplication/trail/CTrailTile.cc
 split src/MMI3GApplication/terrain/CSoarTerrain.cc
 split src/MMI3GApplication/terrain/CSoarTerrain_loading.cc

@@ -20,7 +20,7 @@ public:
     virtual int isFree();
     virtual int getTimestamp();
     virtual int isInUse();
-    virtual void slot5();
+    virtual void moveObject(CHeapObject *target);
     virtual void onRemove();
     virtual void onLoaded(CHeapJobBase *job);
     virtual void getDescription(char *description);

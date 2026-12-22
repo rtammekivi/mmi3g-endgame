@@ -17,10 +17,17 @@ public:
     CXacFe *get() const __asm__("FUN_08234262");
 };
 
+struct SXacFileRange {
+    int m_offset;
+    int m_size;
+};
+
 struct SXacFeatureLayer {
     UInt16 m_blockAmount;
     UInt16 m_firstBlock;
-    char m_4[24];
+    SXacFileRange m_blocks;
+    SXacFileRange m_names;
+    SXacFileRange m_index;
 };
 
 struct SXacFeature {
