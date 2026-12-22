@@ -259,6 +259,17 @@ public:
     int setStatus(unsigned char v) __asm__("FUN_09012998");
 };
 
+class CPhoneSMSSendProperty : public CMostProperty {
+public:
+    const CHBString &address() __asm__("FUN_09012e48");
+    const CHBString &serviceCenter() __asm__("FUN_09012e64");
+    const CHBString &text() __asm__("FUN_09012e80");
+    int replyPath() __asm__("FUN_09012e9c");
+    const CHBString &validity() __asm__("FUN_09012eb8");
+    int kind() __asm__("FUN_09012ed4");
+    int statusReport() __asm__("FUN_09012ef0");
+};
+
 class CPhoneSMSReadDetailProperty : public CMostProperty {
 public:
     unsigned short index() __asm__("FUN_09013820");
@@ -422,7 +433,7 @@ struct CTelephoneFblock {
     char m_5e08[188];
     CPhoneSMSShowDetailsProperty smsShowDetails;
     char m_5f1c[604];
-    CMostProperty smsSend;
+    CPhoneSMSSendProperty smsSend;
     char m_61d0[1936];
     CPhoneSMSReadDetailProperty smsReadDetail;
     char m_69b8[312];
