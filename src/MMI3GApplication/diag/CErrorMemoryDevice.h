@@ -5,6 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CMostProperty.h"
+#include "CHBString.h"
 
 class CErrorMemoryFblockListener;
 
@@ -112,20 +113,58 @@ public:
 class CDtcList {
 public:
     CDtcList();
+    CDtcList(const CDtcList &other);
     ~CDtcList();
-    void add(const int &dtc) __asm__("FUN_0806bec8");
+    int count() const { return m_count; }
+    unsigned &at(int index) __asm__("FUN_0806baf8");
+    const unsigned &at(int index) const __asm__("FUN_080d3950");
+    int indexOf(const unsigned &dtc) const __asm__("FUN_08073e94");
+    void add(const unsigned &dtc) __asm__("FUN_0806bec8");
+    void remove(int first, int last) __asm__("FUN_080dda68");
+    void resize(int count, const unsigned &value) __asm__("FUN_0814b1e0");
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CDtcClients {
 public:
     CDtcClients();
     ~CDtcClients();
+    int count() const { return m_count; }
+    CHBString &at(int index) __asm__("FUN_080643b4");
+    void add(const CHBString &role) __asm__("FUN_08064d54");
+    void remove(int first, int last) __asm__("FUN_080b4860");
+    int contains(const CHBString &role)
+    {
+        for (int i = 0; i < m_count; i++)
+            if (at(i) == role)
+                return 1;
+        return 0;
+    }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
+};
+
+class CDtcBuffer {
+public:
+    CDtcBuffer();
+    CDtcBuffer(int size);
+    ~CDtcBuffer();
+    void write(const void *data, int size, int offset) __asm__("FUN_08c7ab14");
+
+private:
+    void *m_0;
+};
+
+class CErrorMemoryCtrlClient {
+public:
+    static CErrorMemoryCtrlClient *create(const char *role, CErrorMemoryApplication *application) __asm__("FUN_0902ef30");
+    static void release(CErrorMemoryCtrlClient *client, CErrorMemoryApplication *application) __asm__("FUN_0902ef60");
+    void notifyStatus(int dtc, const CDtcBuffer &data, const int &event, int flags) __asm__("FUN_0902eff8");
 };
 
 struct CDtcRequest {
@@ -153,7 +192,7 @@ class CErrorMemoryDevice : public CErrorMemoryObject,
                            public CErrorMemoryFblockListener,
                            public CErrorMemoryApplication {
 public:
-    enum { DTC_COUNT = 279 };
+    enum { DTC_COUNT = 279, ALL_DTCS = 280 };
 
     CErrorMemoryDevice();
     virtual ~CErrorMemoryDevice();
@@ -162,8 +201,8 @@ public:
     virtual void v4();
     virtual void v5();
     virtual void v6();
-    virtual void v7();
-    virtual void v8();
+    virtual void requestNotify(const CDtcList &dtcs, int source, int handle, const int &event, const CHBString &role, const int &idType);
+    virtual void requestDenotify(const CDtcList &dtcs, int source, int handle, const int &event, const CHBString &role, const int &idType);
     virtual void v9();
     virtual void v10();
     virtual void v11();

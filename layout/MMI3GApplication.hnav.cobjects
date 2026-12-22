@@ -5597,3 +5597,4 @@ split src/MMI3GApplication/most/CMostMethoddf3.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_ctor.cc
 split src/MMI3GApplication/diag/CErrorMemoryDevice.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_sendEpgData.cc
+split src/MMI3GApplication/diag/CErrorMemoryDevice_notify.cc
