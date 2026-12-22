@@ -5372,6 +5372,14 @@ split src/MMI3GApplication/nav/CNavTripSegmentVector_ctor.cc
 split src/MMI3GApplication/nav/CTripChange_stream.cc
 split src/MMI3GApplication/nav/HBFBNavEnum_text.cc
 split src/MMI3GApplication/nav/navStreamValues.cc
+split src/MMI3GApplication/nav/CConstituentTraversor_features.cc
+split src/MMI3GApplication/nav/CFeatureDescription.cc
+split src/MMI3GApplication/nav/CGrammarConverter_rules.cc
+split src/MMI3GApplication/nav/CGrammarFile_state.cc
+split src/MMI3GApplication/nav/CGrammarNodeRef_list.cc
+split src/MMI3GApplication/nav/CGrammarReader_rules.cc
+split src/MMI3GApplication/nav/CLinearizer_text.cc
+split src/MMI3GApplication/nav/CUnifyEngine.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
