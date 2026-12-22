@@ -233,6 +233,7 @@ split src/MMI3GApplication/browser/CBrowserMed7L.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_messages.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_errorCode.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver.cc
+split src/MMI3GApplication/browser/CHBEZUIObserver_postCallback.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_applySettings.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_sendError.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_control.cc

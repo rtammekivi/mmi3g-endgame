@@ -370,6 +370,7 @@ class CBrowserFront {
 public:
     CBrowserFront();
     ~CBrowserFront();
+    int currentPanel() const { return m_panel; }
     void close() __asm__("FUN_083ac0cc");
     void tick() __asm__("FUN_083ac09c");
     void selectPanel(int panel) __asm__("FUN_083abfd0");
@@ -495,10 +496,27 @@ public:
 
 void *clearMemory(void *target, int value, unsigned size) __asm__("FUN_0804b7cc");
 
+struct CBrowserLocation {
+    int m_0[2];
+    unsigned m_flags;
+    void *m_url;
+};
+
 struct CBrowserRequest {
     CBrowserRequest() { clearMemory(this, 0, sizeof(CBrowserRequest)); }
 
-    int m_0[49];
+    int m_type;
+    int m_4[3];
+    int m_error;
+    union {
+        int m_status;
+        void *m_url;
+    };
+    union {
+        void *m_text;
+        CBrowserLocation m_location;
+    };
+    int m_40[39];
 };
 
 struct CBrowserReply {
@@ -588,8 +606,9 @@ public:
     void postReply() __asm__("FUN_083b3a04");
     void processTimeout(unsigned duration) __asm__("FUN_083b3ee4");
     void checkFocus(int panel, int send) __asm__("FUN_083b4100");
-    void updateLayout(void *window, int panel) __asm__("FUN_083b4260");
+    void updateLayout(void *window, unsigned panel) __asm__("FUN_083b4260");
     int openTextEditor(int window, const CBrowserTextEditEvent *event) __asm__("FUN_083b703c");
+    int postCallback(CBrowserRequest *request, CBrowserReply *reply) __asm__("FUN_083b670c");
     void handleControl(const CBrowserControlEvent *event) __asm__("FUN_083b4c44");
     void sendError(int window, int error) __asm__("FUN_083b7434");
     void recoverMemory(unsigned flags) __asm__("FUN_083b983c");
@@ -611,8 +630,8 @@ public:
     int m_buttonCount;
     int m_288;
     int m_292;
-    int m_296;
-    int m_300;
+    int m_askLeaveSecure;
+    int m_isSecure;
     int m_304;
     int m_308;
     int m_312;
@@ -630,8 +649,8 @@ public:
     CBrowserScrollbar *m_horizontalBar;
     int m_scrollbars;
     int m_scrollRange;
-    int m_horizontalHidden;
     int m_verticalHidden;
+    int m_horizontalHidden;
     int m_hideVertical;
     int m_hideHorizontal;
     int m_horizontalSize;

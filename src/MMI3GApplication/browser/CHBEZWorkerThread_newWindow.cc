@@ -108,8 +108,8 @@ void CHBEZWorkerThread::processNewWindow(const CBrowserNewWindowMsg *msg)
         m_observer->m_verticalExtent = 0;
         int panel = m_front->createPanel();
         if (m_observer->m_scrollbars != 2) {
-            m_observer->m_verticalHidden = 1;
             m_observer->m_horizontalHidden = 1;
+            m_observer->m_verticalHidden = 1;
         }
         m_front->setVisible(0);
         created = panel;
