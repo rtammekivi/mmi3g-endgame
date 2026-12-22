@@ -3441,7 +3441,16 @@ Parked:
     takes `this` (7 references over 49 insns) before the index address (4 over 31); the two priorities are close.
   - `0854e22c` (`CHBGWavePlayer` play loop, 78 lines): the original loads the retry function's address at each call and
     computes the job base before the `isEnabled` test; ours keeps the address in `r13`. Ruled out: loop forms, gcse and
-    loop flags.
+    loop flags. Retry: the original is 4 bytes longer. Its base `this + 0x1fc` for the buffer and its size sits in `r11`,
+    a call-saved register, so it is computed before the `isEnabled` call and only used in the silence scan; the scan is
+    strength-reduced there (size / 4 in `r7`, a walking pointer `add #4,r2; mov.l @r2,r1`), ours reloads the buffer and
+    indexes it in every pass. So something ahead of the trace test already addresses the buffer. Ruled out for the scan:
+    a words pointer local (80), a separate index (77, right length, but the retry counter then goes to the stack and
+    `setUp` to `r13`), a `break` body (97 and 118), `while`, an empty block, a count local (101), `sizeof(int)`.
+  - `0854c6ec` retry: only the allocation order of `this` against the configuration base and the size differs; the
+    original gives `this` the lower register. Ruled out: branch weights on all eight conditions, `const` parameter and
+    size, declaration order of result and trace, a `written` local, a `self` local, the wave branch as an inline
+    helper (115).
   - `0854d110` (`CHBGWavePlayer::computeFragSize`, 20 lines): the original stores the `div` result to the stack and reloads the
     quotient, and halves the size in `r0`. Ruled out: `div_t` as `volatile`, with constructors, arrays, a union or a
     reference, and forms of the halving.
