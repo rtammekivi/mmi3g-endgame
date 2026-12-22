@@ -50,9 +50,6 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
 - `tool_cam_scsi_command` (0805f620): 2 halfwords, the load order of the stack parameters (`sense_len` before `size` and
   `data`). Ruled out: declaration orders, parameter types.
-- `tool_scramble_init` (0805fb00): 52 halfwords; the firmware's loop counts up (`cmp/gt i,n`) and keeps the function
-  addresses in the loop, the draft's becomes a `dt` loop. Ruled out: loop, index, pointer and helper shapes.
-- `tool_scramble_data` (0805fc20): 127 halfwords; the firmware has the tail of `phase == 4` twice.
 - `tool_calc_md5` (08061580): 94 halfwords, only the seek error arm: the firmware returns `ret` from its register, ours the
   constant -18. Needed: `buf` and a copy of `size` as initialisers, `count = -1` after the seek, `count > -1`, a loop on
   `count != 0 && (size != 0 && ret == 0)`. A jump to the final `return` fixes the arm but moves two other blocks.
