@@ -8658,6 +8658,11 @@ split src/MMI3GApplication/navcore/sop/CSopTaskChecks.cc
 split src/MMI3GApplication/navcore/sop/CSopTaskCreate.cc
 split src/MMI3GApplication/navcore/sop/CSopTaskRun.cc
 split src/MMI3GApplication/navcore/sop/dbgPrintf.cc
+split src/MMI3GApplication/navcore/icb/icbGpsLine.cc
+split src/MMI3GApplication/navcore/icb/icbMain.cc
+split src/MMI3GApplication/navcore/icb/icbPower.cc
+split src/MMI3GApplication/navcore/icb/icbSend.cc
+split src/MMI3GApplication/navcore/icb/icbVoice.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
