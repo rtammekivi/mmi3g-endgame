@@ -3071,3 +3071,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Not functions: `088f16f0` and `088f4fcc` (static initialisers), `08926694` (tail of `08926644`).
 - Untried: `088fe720 089021d4 08905dfc 08908304 0890a024 0890f120 0890f9c8 0890fd28 089157b4 08916d68 0891849c 08918568
   089256c8 0892875c 0892d34c 0892e87c`.
+
+## MOST properties and connectivity (0x8500000-0x852ffff, `most/`)
+
+- Parked:
+  - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
+    with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
+    Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
