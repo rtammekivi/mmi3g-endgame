@@ -56,7 +56,32 @@ template <class Size> class CASWDLLogPostConditionData {
 public:
     CASWDLLogPostConditionData();
     virtual ~CASWDLLogPostConditionData();
-    void read(const CSWString &directory);
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void read(const CSWString &directory);
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void applicationResult(int &result, int &size, int &validSize, int &copiedSize, int &retries, int &isRead,
+                                   CHBString &partNumber, CHBString &softwareVersion);
+    virtual void v24();
+    virtual CSWString softwareVersion(int index);
+    virtual CSWString partNumber(int index);
 
 private:
     void clear();
@@ -65,7 +90,7 @@ private:
     void readApplication(CSWFileReader &reader, CASWDLLogDevice<Size> &device);
     void readRetry(CSWFileReader &reader, CASWDLLogDevice<Size> &device);
 
-    int m_4;
+    unsigned char m_application;
     int m_8;
     CSWLogList<CASWDLLogDevice<Size> > m_devices;
     char m_32[20];
@@ -75,7 +100,7 @@ private:
     CSWString m_date;
     CSWString m_trainName;
     int m_current;
-    int m_84;
+    int m_isData;
     int m_error;
     int m_92;
 };
