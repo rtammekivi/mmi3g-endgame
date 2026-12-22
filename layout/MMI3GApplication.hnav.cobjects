@@ -6965,6 +6965,10 @@ split src/MMI3GApplication/most/CHBLogFuncCreateDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncDynArrayIns.cc
 split src/MMI3GApplication/most/CHBLogFuncMoveArrayWindow.cc
+split src/MMI3GApplication/most/CHBLogFuncCreateArrayWindow.cc
+split src/MMI3GApplication/most/CHBLogFuncDestroyArrayWindow.cc
+split src/MMI3GApplication/most/CHBLogFuncPropWindowTable.cc
+split src/MMI3GApplication/most/CHBLogFuncNotificationCheck.cc
 split src/MMI3GApplication/most/CHBLogFuncSearchArrayWindow.cc
 split src/MMI3GApplication/most/CHBLogFuncPropMotherArray.cc
 split src/MMI3GApplication/most/CHBLogFuncDynArrayDel.cc
