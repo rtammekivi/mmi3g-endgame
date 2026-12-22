@@ -389,7 +389,7 @@ public:
     virtual int decodeUserData(unsigned char coding, unsigned count, unsigned size, const unsigned char *data);
     virtual int encodeUserData(CHBString &hex);
     virtual unsigned decodeHeader(unsigned size, const unsigned char *data);
-    virtual unsigned char *findElement(int id, int occurrence);
+    virtual unsigned char *findElement(int id, int occurrence) __asm__("FUN_08f7898c");
     unsigned char *addElement(unsigned char id, unsigned length) __asm__("FUN_08f7868a");
     CSmsPdu *self() __asm__("FUN_08f77a6c") __attribute__((const));
 

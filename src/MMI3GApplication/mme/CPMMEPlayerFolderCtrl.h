@@ -424,6 +424,7 @@ public:
     void waitForFid(const long long &fid) __asm__("FUN_087c0064");
     void requestFidByPath(const CHBString &folder, const CHBString &file) __asm__("FUN_087bfaf4");
     int updateMaxTimestamp(const unsigned long long &timestamp) __asm__("FUN_087bdcb0");
+    void publishGlobalTimestamp() __asm__("FUN_087be918");
     void requestFirstTracks() __asm__("FUN_087bfc48");
     void requestTrackPosition(const long long &trackID) __asm__("FUN_087bed10");
     void requestFolderPosition(const long long &folderID) __asm__("FUN_087bee7c");

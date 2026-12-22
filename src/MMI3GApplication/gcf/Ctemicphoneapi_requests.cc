@@ -1,11 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/gcf */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 memset=0x0804b7cc strcpy=0x0804c39c _ZN12Ctemicscpapi4sendEP9GCFStructP17CtemicscpCallback=0x089eb9f4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 memset=0x0804b7cc StarRec_PAL_strcpy=0x0804c39c _ZN12Ctemicscpapi4sendEP9GCFStructP17CtemicscpCallback=0x089eb9f4 */
 #include "CHBTrace.h"
 #include "Ctemicphoneapi.h"
 
 extern const CHBTraceInfo tracePhoneApi __asm__("d_09d835a8");
 extern "C" void *memset(void *dst, int value, unsigned size);
-extern "C" char *strcpy(char *dst, const char *src);
+extern "C" char *StarRec_PAL_strcpy(char *dst, const char *src);
 extern const char sUnlock[] __asm__("s_099ecd44");
 extern const char sDial[] __asm__("s_099ecd4c");
 extern const char sHangup[] __asm__("s_099ecd54");
@@ -497,11 +497,11 @@ int Ctemicphoneapi::onUnlock(CtemicscpCallback *cookie, int type, const CHBStrin
         switch (type) {
         case 1:
         case 2:
-            strcpy(lockType, sPhoneLocktypePin);
+            StarRec_PAL_strcpy(lockType, sPhoneLocktypePin);
             break;
         case 3:
         case 4:
-            strcpy(lockType, sPhoneLocktypePuk);
+            StarRec_PAL_strcpy(lockType, sPhoneLocktypePuk);
             break;
         default:
             ok = 0;

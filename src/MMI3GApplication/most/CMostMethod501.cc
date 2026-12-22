@@ -1,41 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN18CMostMethodBase501C2EP15CMostConnection=0x08c64c20 _ZN14CMostMethod501C1Ev=0x08503700 _ZTV14CMostMethod501=0x09546ee4 _ZN14CMostByteFieldC1EjRK14SMostByteRange=0x0809ca50 _ZN14CMostWordFieldC1EjRK14SMostWordRange=0x0809cc98 _ZN16CMostStringFieldC1ERK9CHBStringiiiii=0x08c57028 _ZN9CHBStringD1Ev=0x08077774 */
-#include "CMostSequenceProperties.h"
-#include "CMostSettings.h"
+#include "CMostMethodBase501.h"
 
 extern const SMostWordRange sWordRange __asm__("d_09a6b9f8");
 extern const SMostByteRange sEntryTypeRange __asm__("d_09cdf200");
-
-static inline void assign(int &field, const int &value)
-{
-    field = value;
-}
-
-class CMostMethodBase501 {
-public:
-    CMostMethodBase501(CMostConnection *connection);
-    virtual ~CMostMethodBase501();
-
-    int m_4[3];
-    int m_10;
-    int m_14;
-    unsigned short m_functionId;
-    int m_opTypes;
-    int m_20[50];
-    CMostParameterList m_resultFields;
-    CMostParameterList m_resultAckFields;
-    CMostParameterList m_startFields;
-    CMostParameterList m_124;
-    CMostParameterList m_errorFields;
-    CMostIndexRange m_resultRange;
-    CMostIndexRange m_startRange;
-    CMostIndexRange m_errorRange;
-    int m_170;
-    int m_174;
-    int m_178[6];
-    int m_190;
-    int m_194[7];
-};
 
 class CMostMethod501 : public CMostMethodBase501 {
 public:

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN15CSwdlStringListC1Ev=0x080642b0 _ZN15CSwdlStringListD1Ev=0x0804d4b0 _ZN13CSwdlByteListC1Ev=0x08085636 _ZN13CSwdlByteListD1Ev=0x0808588c _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1ERK9CHBString=0x08609b1c _ZN11CSwdlStringD1Ev=0x08609ae0 sscanf=0x0804b4d8 _ZdlPv=0x0807e414 memset=0x0804b7cc _ZN16CSWDLDevCtrlBaseD2Ev=0x080753b4 _ZN23CSwdlVersionEventClientD2Ev=0x0860cb80 _ZThn20_N20CSWDLDevCtrlProgressD1Ev=0x0861df60 _ZThn20_N20CSWDLDevCtrlProgressD0Ev=0x0861dcc4 _ZThn224_N20CSWDLDevCtrlProgressD1Ev=0x0861df50 _ZThn224_N20CSWDLDevCtrlProgressD0Ev=0x0861dcb4 _ZThn240_N20CSWDLDevCtrlProgressD1Ev=0x0861df40 _ZThn240_N20CSWDLDevCtrlProgressD0Ev=0x0861dca4 _ZThn256_N20CSWDLDevCtrlProgressD1Ev=0x0861df30 _ZThn256_N20CSWDLDevCtrlProgressD0Ev=0x0861dc94 _ZThn268_N20CSWDLDevCtrlProgressD1Ev=0x0861df20 _ZThn268_N20CSWDLDevCtrlProgressD0Ev=0x0861dc84 _ZThn284_N20CSWDLDevCtrlProgressD1Ev=0x0861df10 _ZThn284_N20CSWDLDevCtrlProgressD0Ev=0x0861dc74 _ZThn296_N20CSWDLDevCtrlProgressD1Ev=0x0861df00 _ZThn296_N20CSWDLDevCtrlProgressD0Ev=0x0861dc64 _ZThn312_N20CSWDLDevCtrlProgressD1Ev=0x0861def0 _ZThn312_N20CSWDLDevCtrlProgressD0Ev=0x0861dc54 _ZThn328_N20CSWDLDevCtrlProgressD1Ev=0x0861dee0 _ZThn328_N20CSWDLDevCtrlProgressD0Ev=0x0861dc44 _ZN20CSWDLDevCtrlProgressD1Ev=0x0861df6c _ZN20CSWDLDevCtrlProgressD0Ev=0x0861dcd0 _ZN20CSWDLDevCtrlProgressC1Ev=0x0861e6e4 _ZTV20CSWDLDevCtrlProgress=0x095a7a78 _ZN20CSWDLDevCtrlProgress12onPopupEventERK15CSwdlPopupEvent=0x0861d288 _ZThn224_N20CSWDLDevCtrlProgress12onPopupEventERK15CSwdlPopupEvent=0x0861d278 _ZN20CSWDLDevCtrlProgress7onTimerEi=0x0861eb0c _ZThn328_N20CSWDLDevCtrlProgress7onTimerEi=0x0861eafc _ZN19CSwdlConnectionInfoC1Ev=0x087253a0 _ZN19CSwdlConnectionInfoD1Ev=0x08725420 _ZN20CSwdlModuleStateListC1Ev=0x0861cb5c _ZN20CSwdlModuleStateListD1Ev=0x0861d890 _ZN21CSwdlDownloadProgressC1Ev=0x0861ca34 _ZN15CSwdlFlashStateC1Ev=0x0861ca58 _ZN13CSwdlTimerMapC1Ev=0x0861e648 _ZN13CSwdlTimerMapD1Ev=0x0861db94 _ZN15CSwdlCounterMapC1Ev=0x0861e6cc _ZN15CSwdlCounterMapD1Ev=0x0861dc2c _ZN15CSwdlMediumListC1Ev=0x0810f770 _ZN15CSwdlMediumListD1Ev=0x08111b6c _ZN10CSwdlTimerC1EP18CSwdlTimerListenerRK9CHBString=0x086ed008 _ZN10CSwdlTimerD1Ev=0x086ed054 _ZN20CSPHSwdlProgressStubC2Ev=0x0862e674 _ZN20CSPHSwdlProgressStubD2Ev=0x0862e6a4 _ZN21CSwdlPopupEventClientC2Ev=0x0861d928 _ZN21CSwdlPopupEventClientD2Ev=0x0861d8e8 _ZN21CSwdlFlashEventClientC2Ev=0x0861d94c _ZN21CSwdlFlashEventClientD2Ev=0x0861d908 _ZN23CSwdlVersionEventClientC2Ev=0x0860cbc0 _ZN18CSwdlTimerListenerC2Ev=0x0808581c _ZN18CSwdlTimerListenerD2Ev=0x080857fc _ZN27CSPHSwdlSelectionClientBaseC2EPv=0x087282a0 _ZN27CSPHSwdlSelectionClientBaseD2Ev=0x0872830c _ZN24CSPSwdlDevCtrlClientBaseC2EPv=0x086c070c _ZN24CSPSwdlDevCtrlClientBaseD2Ev=0x086c0778 _ZN16CSWDLDevCtrlBaseC2Ev=0x08075388 strcasecmp=0x0804c7c4 system=0x085d08d4 statvfs64=0x086e90b4 open=0x086e86f4 devctl=0x086e8bdc close=0x086e8aac __get_errno_ptr=0x0804acc0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN15CSwdlStringListC1Ev=0x080642b0 _ZN15CSwdlStringListD1Ev=0x0804d4b0 _ZN13CSwdlByteListC1Ev=0x08085636 _ZN13CSwdlByteListD1Ev=0x0808588c _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1ERK9CHBString=0x08609b1c _ZN11CSwdlStringD1Ev=0x08609ae0 sscanf=0x0804b4d8 _ZdlPv=0x0807e414 memset=0x0804b7cc _ZN16CSWDLDevCtrlBaseD2Ev=0x080753b4 _ZN23CSwdlVersionEventClientD2Ev=0x0860cb80 _ZThn20_N20CSWDLDevCtrlProgressD1Ev=0x0861df60 _ZThn20_N20CSWDLDevCtrlProgressD0Ev=0x0861dcc4 _ZThn224_N20CSWDLDevCtrlProgressD1Ev=0x0861df50 _ZThn224_N20CSWDLDevCtrlProgressD0Ev=0x0861dcb4 _ZThn240_N20CSWDLDevCtrlProgressD1Ev=0x0861df40 _ZThn240_N20CSWDLDevCtrlProgressD0Ev=0x0861dca4 _ZThn256_N20CSWDLDevCtrlProgressD1Ev=0x0861df30 _ZThn256_N20CSWDLDevCtrlProgressD0Ev=0x0861dc94 _ZThn268_N20CSWDLDevCtrlProgressD1Ev=0x0861df20 _ZThn268_N20CSWDLDevCtrlProgressD0Ev=0x0861dc84 _ZThn284_N20CSWDLDevCtrlProgressD1Ev=0x0861df10 _ZThn284_N20CSWDLDevCtrlProgressD0Ev=0x0861dc74 _ZThn296_N20CSWDLDevCtrlProgressD1Ev=0x0861df00 _ZThn296_N20CSWDLDevCtrlProgressD0Ev=0x0861dc64 _ZThn312_N20CSWDLDevCtrlProgressD1Ev=0x0861def0 _ZThn312_N20CSWDLDevCtrlProgressD0Ev=0x0861dc54 _ZThn328_N20CSWDLDevCtrlProgressD1Ev=0x0861dee0 _ZThn328_N20CSWDLDevCtrlProgressD0Ev=0x0861dc44 _ZN20CSWDLDevCtrlProgressD1Ev=0x0861df6c _ZN20CSWDLDevCtrlProgressD0Ev=0x0861dcd0 _ZN20CSWDLDevCtrlProgressC1Ev=0x0861e6e4 _ZTV20CSWDLDevCtrlProgress=0x095a7a78 _ZN20CSWDLDevCtrlProgress12onPopupEventERK15CSwdlPopupEvent=0x0861d288 _ZThn224_N20CSWDLDevCtrlProgress12onPopupEventERK15CSwdlPopupEvent=0x0861d278 _ZN20CSWDLDevCtrlProgress7onTimerEi=0x0861eb0c _ZThn328_N20CSWDLDevCtrlProgress7onTimerEi=0x0861eafc _ZN19CSwdlConnectionInfoC1Ev=0x087253a0 _ZN19CSwdlConnectionInfoD1Ev=0x08725420 _ZN20CSwdlModuleStateListC1Ev=0x0861cb5c _ZN20CSwdlModuleStateListD1Ev=0x0861d890 _ZN21CSwdlDownloadProgressC1Ev=0x0861ca34 _ZN15CSwdlFlashStateC1Ev=0x0861ca58 _ZN13CSwdlTimerMapC1Ev=0x0861e648 _ZN13CSwdlTimerMapD1Ev=0x0861db94 _ZN15CSwdlCounterMapC1Ev=0x0861e6cc _ZN15CSwdlCounterMapD1Ev=0x0861dc2c _ZN15CSwdlMediumListC1Ev=0x0810f770 _ZN15CSwdlMediumListD1Ev=0x08111b6c _ZN10CSwdlTimerC1EP18CSwdlTimerListenerRK9CHBString=0x086ed008 _ZN10CSwdlTimerD1Ev=0x086ed054 _ZN20CSPHSwdlProgressStubC2Ev=0x0862e674 _ZN20CSPHSwdlProgressStubD2Ev=0x0862e6a4 _ZN21CSwdlPopupEventClientC2Ev=0x0861d928 _ZN21CSwdlPopupEventClientD2Ev=0x0861d8e8 _ZN21CSwdlFlashEventClientC2Ev=0x0861d94c _ZN21CSwdlFlashEventClientD2Ev=0x0861d908 _ZN23CSwdlVersionEventClientC2Ev=0x0860cbc0 _ZN18CSwdlTimerListenerC2Ev=0x0808581c _ZN18CSwdlTimerListenerD2Ev=0x080857fc _ZN27CSPHSwdlSelectionClientBaseC2EPv=0x087282a0 _ZN27CSPHSwdlSelectionClientBaseD2Ev=0x0872830c _ZN24CSPSwdlDevCtrlClientBaseC2EPv=0x086c070c _ZN24CSPSwdlDevCtrlClientBaseD2Ev=0x086c0778 _ZN16CSWDLDevCtrlBaseC2Ev=0x08075388 _stricmp=0x0804c7c4 system=0x085d08d4 statvfs64=0x086e90b4 open=0x086e86f4 devctl=0x086e8bdc close=0x086e8aac __get_errno_ptr=0x0804acc0 */
 #include "CHBTrace.h"
 #include "CASWDownloadCtrlDataContainerClient.h"
 #include "CSWDLDevCtrlProgress.h"
@@ -53,7 +53,7 @@ struct CSwdlFileSystemInfo {
 
 extern "C" int sscanf(const char *s, const char *format, ...);
 extern "C" void *memset(void *s, int c, unsigned n);
-extern "C" int strcasecmp(const char *a, const char *b);
+extern "C" int _stricmp(const char *a, const char *b);
 extern "C" int system(const char *command);
 extern "C" int statvfs64(const char *path, CSwdlFileSystemInfo *info);
 extern "C" int open(const char *path, int flags, int mode);
@@ -181,7 +181,7 @@ void CSWDLDevCtrlProgress::formatDisk(const CHBString &device)
         } while (0);
         return;
     }
-    if (strcasecmp(info.m_type, sQnx4) != 0 && strcasecmp(info.m_type, sQnx6) != 0) {
+    if (_stricmp(info.m_type, sQnx4) != 0 && _stricmp(info.m_type, sQnx6) != 0) {
         hbAssert(1380, sCSWDLDevCtrlProgressCpp);
         trace.error(sDinitWrongFs, path.c_str(), info.m_type);
         return;
@@ -204,7 +204,7 @@ void CSWDLDevCtrlProgress::formatDisk(const CHBString &device)
     close(fd);
     CSwdlString message(sHDDFormatFromSWDL);
     message.append(CSwdlString(disk));
-    if (strcasecmp(info.m_type, sQnx4) == 0) {
+    if (_stricmp(info.m_type, sQnx4) == 0) {
         CSwdlString command(sDinitHQ);
         command.append(CSwdlString(disk));
         message.append(CSwdlString(sFS4));
@@ -213,7 +213,7 @@ void CSWDLDevCtrlProgress::formatDisk(const CHBString &device)
         system(command.c_str());
         trace.info(sDinitFinished);
         logEvent(sHDD, 69, message.c_str(), 0, 0);
-    } else if (strcasecmp(info.m_type, sQnx6) == 0) {
+    } else if (_stricmp(info.m_type, sQnx6) == 0) {
         CSwdlString command(sMkqnx6fsQ);
         command.append(CSwdlString(disk));
         message.append(CSwdlString(sFS6));

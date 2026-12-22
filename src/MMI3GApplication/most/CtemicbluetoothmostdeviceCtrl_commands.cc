@@ -138,7 +138,7 @@ int CtemicbluetoothmostdeviceCtrl::processDisconnectBTPhoneConnectorCtrl(Ctemicb
             property.setReceiver(msg.m_sender);
             CHBString address = pending.m_address.toString();
             CHBString service(serviceSpp);
-            api->disconnectService(info, address, name, service, instance);
+            api->disconnectService(&info, address, name, service, instance);
         }
     } else {
         trace.error(disconnectPhoneReason, msg.m_opType);
@@ -190,7 +190,7 @@ int CtemicbluetoothmostdeviceCtrl::processConnectBTPhoneConnectorCtrl(Ctemicblue
                 name += comfortphone;
             }
             CHBString service(serviceSpp);
-            connectService(info, text, name, service, instance);
+            connectService(&info, text, name, service, instance);
         }
     } else {
         trace.error(connectPhoneReason, msg.m_opType);
@@ -230,7 +230,7 @@ int CtemicbluetoothmostdeviceCtrl::processDisconnectServiceCtrl(CtemicbluetoothP
             m_disconnecting.append(pending);
             property.setReceiver(msg.m_sender);
             CHBString address = pending.m_address.toString();
-            api->disconnectService(info, address, name, service, instance);
+            api->disconnectService(&info, address, name, service, instance);
         }
     } else {
         trace.error(disconnectServiceReason, msg.m_opType);
@@ -304,7 +304,7 @@ int CtemicbluetoothmostdeviceCtrl::processConnectServiceCtrl(CtemicbluetoothPlat
                         name = entry.m_name;
                     else
                         trace.warning(connectServiceUnknown, instance);
-                    connectService(info, text, name, service, instance);
+                    connectService(&info, text, name, service, instance);
                 }
         }
     } else {
@@ -345,7 +345,7 @@ int CtemicbluetoothmostdeviceCtrl::processKickDefaultDeviceCtrl(CtemicbluetoothP
             m_disconnecting.append(pending);
             property.setReceiver(msg.m_sender);
             CHBString address = pending.m_address.toString();
-            api->disconnectService(info, address, name, service, instance);
+            api->disconnectService(&info, address, name, service, instance);
         }
     } else {
         trace.error(kickDeviceReason, msg.m_opType);
@@ -397,7 +397,7 @@ int CtemicbluetoothmostdeviceCtrl::processSetDefaultDeviceCtrl(CtemicbluetoothPl
                 name += bluephone;
             }
             CHBString service(serviceHfpgw);
-            connectService(info, text, name, service, instance);
+            connectService(&info, text, name, service, instance);
         }
     } else {
         trace.error(setDefaultReason, msg.m_opType);
@@ -443,7 +443,7 @@ int CtemicbluetoothmostdeviceCtrl::processServiceResponseCtrl(CtemicbluetoothPla
             api = platform();
             trace.info(rejectingConnection, address.toString().c_str(), service.m_service.c_str());
             CHBString text = address.toString();
-            if (!api->rejectService(info, text, service.m_service)) {
+            if (!api->rejectService(&info, text, service.m_service)) {
                 trace.warning(serviceRejectFailed);
                 property.setOpType(32);
                 property.setData(31);
@@ -464,7 +464,7 @@ int CtemicbluetoothmostdeviceCtrl::processServiceResponseCtrl(CtemicbluetoothPla
                 name += bluephone;
             }
             trace.info(acceptingConnection, text.c_str(), name.c_str(), service.m_service.c_str(), instance);
-            connectService(info, text, name, service.m_service, instance);
+            connectService(&info, text, name, service.m_service, instance);
         }
     } else {
         trace.error(serviceResponseReason, msg.m_opType);

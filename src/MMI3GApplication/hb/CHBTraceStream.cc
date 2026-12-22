@@ -14,7 +14,7 @@ CHBTraceMessage::CHBTraceMessage(int type, int arg, unsigned length)
     m_header[3] = length >> 8;
 }
 
-void CHBTraceStream::writeByte(char value)
+void CHBTraceStream::writeByte(unsigned char value)
 {
     write(&value, 1);
 }

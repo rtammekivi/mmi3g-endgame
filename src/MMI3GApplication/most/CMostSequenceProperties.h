@@ -11,9 +11,18 @@ public:
     void setAccess(int access) __asm__("FUN_0809e120");
     void add(CMostField *field) __asm__("FUN_0809e178");
     int count() const __asm__("FUN_0809e080");
+    CMostField *at(int index) const __asm__("FUN_0809e138");
 
 private:
     int m_0[5];
+};
+
+class CMostValidity {
+public:
+    void operator=(int valid) { m_0 = valid; }
+
+private:
+    int m_0;
 };
 
 class CMostSequenceProperty : public CMostPropertyBase {
@@ -26,8 +35,10 @@ public:
     int m_14;
     unsigned short m_functionId;
     int m_opTypes;
-    int m_20[50];
-    int m_e8;
+    int m_20[26];
+    CHBLogFuncConfig *m_config;
+    int m_8c[23];
+    CMostValidity m_e8;
     CMostParameterList m_setFields;
     CMostParameterList m_getParameters;
     CMostParameterList m_setParameters;

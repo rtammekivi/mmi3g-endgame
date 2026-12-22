@@ -6,11 +6,6 @@
 extern const SMostSignedWordRange sLevelRange __asm__("d_09a6b9e8");
 extern const SMostSignedByteRange sSignedByteRange __asm__("d_09a6ba08");
 
-static inline void assign(int &field, const int &value)
-{
-    field = value;
-}
-
 CMostSequenced19::CMostSequenced19()
     : CMostSequenceProperty(openMostConnection(getMostDevice(), getMostSettings()->value2(),
                                                getMostSettings()->value3(),
@@ -55,7 +50,7 @@ CMostSequenced19::CMostSequenced19()
 {
     m_10 = 1;
     m_14 = 0;
-    assign(m_e8, 0);
+    m_e8 = 0;
     m_functionId = 0xd19;
     m_fieldCount = 27;
     m_opTypes = 0x9002;

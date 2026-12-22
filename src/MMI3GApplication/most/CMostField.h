@@ -13,23 +13,28 @@ struct SMostWordRange;
 struct SMostSignedWordRange;
 struct SMostLongRange;
 struct SMostShortRange;
+struct SMostSignedLongRange;
 
 class CMostField {
 public:
     CMostField();
     virtual ~CMostField();
+    void reset() __asm__("FUN_0809e5c4");
+    void initialize() __asm__("FUN_0809e5c4");
     int m_4[3];
 };
 
 class CMostFlagField : public CMostField {
 public:
     CMostFlagField(int value);
+    virtual ~CMostFlagField();
     int m_10;
 };
 
 class CMostByteField : public CMostField {
 public:
     CMostByteField(unsigned value, const SMostByteRange &range);
+    ~CMostByteField();
     int m_10[2];
 };
 
@@ -57,6 +62,25 @@ public:
     int m_10[2];
 };
 
+class CMostSignedLongField : public CMostField {
+public:
+    CMostSignedLongField(int value, const SMostSignedLongRange &range);
+    int m_10[2];
+};
+
+class CMostNumberField : public CMostField {
+public:
+    virtual ~CMostNumberField();
+    int m_10[2];
+};
+
+class CMostStreamField : public CMostField {
+public:
+    CMostStreamField(int maxLength);
+    virtual ~CMostStreamField();
+    int m_10[13];
+};
+
 class CMostStringField : public CMostField {
 public:
     CMostStringField(const CHBString &value, int maxLength, int a, int b, int c, int d);
@@ -78,15 +102,17 @@ public:
 class CMostTextField : public CMostField {
 public:
     CMostTextField(int maxLength);
+    ~CMostTextField();
     int m_10[13];
 };
 
 class CMostFieldVector {
 public:
-    void push(CMostField *const &field) __asm__("FUN_0805f580");
-    CMostField *&operator[](int index) __asm__("FUN_0807193c");
+    ~CMostFieldVector();
     CMostField *&at(int index) __asm__("FUN_0805f3e4");
     void remove(int first, int last) __asm__("FUN_080772e0");
+    void push(CMostField *const &field) __asm__("FUN_0805f580");
+    CMostField *&operator[](int index) __asm__("FUN_0807193c");
     CMostField *take(int index)
     {
         CMostField *field = at(index);
@@ -127,12 +153,22 @@ public:
 class CMostIndexRange {
 public:
     void set(int count, int first) __asm__("FUN_0809b69c");
+    int isMarked(int index) const __asm__("FUN_0809b520");
+    void mark(int index) __asm__("FUN_0809b566");
     int m_0[3];
 };
 
-class CMostDevice;
 class CMostConnection;
+class CHBLogFuncConfig;
+
+class CMostDevice {
+public:
+    void release(CMostConnection *connection) __asm__("FUN_08c59a58");
+    void release(CHBLogFuncConfig *config) __asm__("FUN_08c59a58");
+};
+
 CMostDevice *getMostDevice() __asm__("FUN_08c59114");
 CMostConnection *getMostConnection(CMostDevice *device) __asm__("FUN_08c594e0");
+void releaseMostConnection(CMostDevice *device, int handle) __asm__("FUN_08c59a58");
 
 #endif

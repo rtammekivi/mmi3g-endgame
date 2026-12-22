@@ -13,7 +13,7 @@ extern const CHBTraceInfo trace08834c10 __asm__("d_09cfd310");
 void a_08834c10(int) __asm__("FUN_08075388");
 void b_08834c10(int, const char *) __asm__("FUN_091a6264");
 void c_08834c10(int, const char *) __asm__("FUN_0895d1e4");
-void d_08834c10(int) __asm__("FUN_08073e7c");
+void FUN_08834c10(int) __asm__("FUN_08073e7c");
 void e_08834c10(int, int, int *) __asm__("FUN_0814b1e0");
 
 void f08834c10(int self, int arg) __asm__("FUN_08834c10");
@@ -31,7 +31,7 @@ void f08834c10(int self, int arg)
     *(char **)p = v4_08834c10;
     int list = self + 108;
     p[4] = 0;
-    d_08834c10(list);
+    FUN_08834c10(list);
     *(int *)(self + 124 + 12) = 0;
     *(int *)(self + 124 + 16) = 0;
     CHBTrace t(&trace08834c10);

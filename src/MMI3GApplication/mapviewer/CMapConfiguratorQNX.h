@@ -19,7 +19,12 @@ public:
     CMapPerspective(float angle, float tilt, float nearPlane, float farPlane, float range);
 
 private:
-    float m_values[6];
+    float m_angle;
+    float m_tilt;
+    float m_nearPlane;
+    float m_farPlane;
+    float m_range;
+    float m_scale;
 };
 
 class CMapPerspectiveTable {

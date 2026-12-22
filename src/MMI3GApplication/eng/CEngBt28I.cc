@@ -16,7 +16,7 @@ extern const char f_08900cdc[] __asm__("s_096ba378");
 extern const char a_08900cdc[] __asm__("s_096bb664");
 extern const char l1_08900cdc[] __asm__("s_096ba3f0");
 extern const char l2_08900cdc[] __asm__("s_096bb1a0");
-extern const char s_08900cdc[] __asm__("s_096bb684");
+extern const char FUN_08900cdc[] __asm__("s_096bb684");
 extern const char f2_08900cdc[] __asm__("s_096bb6a0");
 extern const char a2_08900cdc[] __asm__("s_096bb6ac");
 extern const char l3_08900cdc[] __asm__("s_096bb6c0");
@@ -42,8 +42,8 @@ void f08900cdc(char *self)
             else
                 log08900cdc(l1_08900cdc, l2_08900cdc);
         }
-        ev08900cdc(s_08900cdc);
-        fmt08900cdc(buf, 100, f2_08900cdc, a2_08900cdc, s_08900cdc);
+        ev08900cdc(FUN_08900cdc);
+        fmt08900cdc(buf, 100, f2_08900cdc, a2_08900cdc, FUN_08900cdc);
         out08900cdc(buf);
         log08900cdc(l3_08900cdc, l4_08900cdc);
     }

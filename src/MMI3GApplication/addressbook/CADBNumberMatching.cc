@@ -6,6 +6,11 @@
 #include "CAddressbookQueries.h"
 
 extern const CHBTraceInfo traceCADBNumberMatchingQueryForNextPhoneNumber __asm__("d_09cff7a8");
+extern const CHBTraceInfo traceResolvePhoneNumbers __asm__("d_09cff7b4");
+extern const char s_096848e0[];
+extern const char s_096848e4[];
+extern const char s_096848e8[];
+extern const char s_096848fc[];
 extern const char s_096848b0[];
 extern const char s_096848c4[];
 
@@ -28,6 +33,7 @@ class CPhoneNumberList {
 public:
     ~CPhoneNumberList();
     void append(const CPhoneNumber &number) __asm__("FUN_08887d0c");
+    void clear() __asm__("FUN_08887b64");
 
 private:
     int m_count;
@@ -41,6 +47,9 @@ public:
     ~CStringList();
     int count() const { return m_count; }
     const CHBString &operator[](int index) const __asm__("FUN_080643b4");
+    const CHBString &at(int index) const __asm__("FUN_0806c590");
+    void append(const CHBString &value) __asm__("FUN_08064d54");
+    void clear() __asm__("FUN_0806e1c4");
     void remove(int from, int to) __asm__("FUN_080b4860");
 
 private:
@@ -48,9 +57,45 @@ private:
     int m_4[3];
 };
 
+struct SHomeProfiles {
+    enum { Valid = 2 };
+
+    const int &getHome(int &state) const
+    {
+        state = m_homeState;
+        return m_home;
+    }
+    const int &getActive(int &state) const
+    {
+        state = m_activeState;
+        return m_active;
+    }
+
+    char m_0[100];
+    int m_home;
+    int m_active;
+    char m_108[68];
+    int m_homeState;
+    int m_activeState;
+};
+
+class CProfileClient {
+public:
+    const SHomeProfiles *profiles() const { return m_profiles; }
+
+private:
+    int m_0[5];
+    SHomeProfiles *m_profiles;
+};
+
 class CAddressbookPresCtrl {
 public:
+    const CProfileClient &profileClient() const { return m_profileClient; }
     void finalizeResolvePhoneNumbersResult(const CPhoneNumberList &numbers, const int &error) __asm__("FUN_0887e788");
+
+private:
+    char m_0[276];
+    CProfileClient m_profileClient;
 };
 
 unsigned phoneNumberHash(const char *number) __asm__("FUN_085caabc");
@@ -59,6 +104,7 @@ bool readPhoneNumber(CHBDmsSqlView *view, CPhoneNumber &number) __asm__("FUN_088
 class CADBNumberMatching : public CHBDmsSqlClientListener {
 public:
     virtual ~CADBNumberMatching();
+    void resolvePhoneNumbers(const CStringList &numbers) __asm__("FUN_08888174");
 
 private:
     unsigned wildcards(const unsigned &hash) __asm__("FUN_088876c8");
@@ -182,4 +228,26 @@ void CADBNumberMatching::homeProfileDataChanged()
         m_numbers.remove(0, 0);
         queryForNextPhoneNumber();
     }
+}
+
+void CADBNumberMatching::resolvePhoneNumbers(const CStringList &numbers)
+{
+    CHBTrace trace(&traceResolvePhoneNumbers);
+    const CProfileClient &client = m_presCtrl->profileClient();
+    int state;
+    int home = client.profiles()->getHome(state);
+    m_homeProfile = 1;
+    if (state == SHomeProfiles::Valid) {
+        int active = client.profiles()->getActive(state);
+        if (state == SHomeProfiles::Valid)
+            m_homeProfile = home != active;
+    }
+    trace.info(s_096848e8, m_homeProfile ? s_096848e0 : s_096848e4);
+    m_numbers.clear();
+    m_results.clear();
+    if (trace.isEnabled(64))
+        trace.debug(s_096848fc, numbers.count());
+    for (int i = 0; i < numbers.count(); i++)
+        m_numbers.append(numbers.at(i));
+    queryForNextPhoneNumber();
 }

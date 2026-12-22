@@ -91,7 +91,7 @@ int CtemicbluetoothmostdeviceCtrl::EvntPairingError(int result, const CHBString 
     return 0;
 }
 
-int CtemicbluetoothmostdeviceCtrl::EvntServiceListChanged(int result, const CHBString &address, const void *services, int count, const void *names, int nameCount, CHBDeviceInfoData *info)
+int CtemicbluetoothmostdeviceCtrl::EvntServiceListChanged(int result, const CHBString &address, const CBluetoothProfileEntry *profiles, unsigned profileCount, const char *const *services, unsigned serviceCount, CHBDeviceInfoData *info)
 {
     CHBTrace trace(&bluetoothTrace);
     trace.info(evntServiceListChanged, result, address.c_str(), info);
@@ -99,7 +99,7 @@ int CtemicbluetoothmostdeviceCtrl::EvntServiceListChanged(int result, const CHBS
         const CMostMessage *msg = messageOf(info);
         CBluetoothAddress device;
         CMostPayload payload(60);
-        fillServices(payload, services, count, names, nameCount);
+        createServiceListStream(payload, profiles, profileCount, services, serviceCount);
         device.fromString(address.c_str());
         m_fblock->serviceList.setPending(0);
         m_fblock->serviceList.setAddress(device.payload());
@@ -196,14 +196,14 @@ int CtemicbluetoothmostdeviceCtrl::EvntServiceRequest(int result, const CHBStrin
     return 0;
 }
 
-int CtemicbluetoothmostdeviceCtrl::EvntDeviceListChanged(int result, const void *devices, int count, int info)
+int CtemicbluetoothmostdeviceCtrl::EvntDeviceListChanged(int result, const CBluetoothDeviceRecord *devices, int count, int info)
 {
     CHBTrace trace(&bluetoothTrace);
     trace.info(evntDeviceListChanged, result, devices, count, info);
     int none = -1;
     if (count)
         none = -1;
-    sendDeviceList(0, none, none, none, devices, count);
+    UpdateDeviceList(0, none, none, none, devices, count);
     int handled = 0;
     return handled;
 }

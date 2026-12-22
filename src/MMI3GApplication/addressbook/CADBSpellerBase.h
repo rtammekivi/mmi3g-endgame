@@ -37,6 +37,11 @@ protected:
     CADBSpellerResult m_result;
 
 private:
+    enum { NoRequest, FirstCharacterRequest, LikeRequest, CountRequest };
+
+    void firstCharactersChanged() __asm__("FUN_08889abc");
+    void likeChanged() __asm__("FUN_08888ffc");
+    void countChanged() __asm__("FUN_08889380");
     void convertCase(CHBString &text) __asm__("FUN_08889324");
     CHBVariantListBuilder likeArguments() __asm__("FUN_08889940");
 

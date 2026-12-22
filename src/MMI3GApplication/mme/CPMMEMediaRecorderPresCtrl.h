@@ -573,7 +573,7 @@ private:
 class CRecorderRequests {
 public:
     CRecorderRequests();
-    ~CRecorderRequests();
+    virtual ~CRecorderRequests();
     void clearCopy() __asm__("FUN_087a4b3c");
     void clearImport() __asm__("FUN_087a4bac");
     void repeat() __asm__("FUN_087a4b6a");
@@ -605,7 +605,6 @@ public:
     int hasFolder() const { return m_folder; }
 
 private:
-    int m_0;
     int m_folder;
     unsigned short m_flags;
     unsigned short m_deleteFlags;

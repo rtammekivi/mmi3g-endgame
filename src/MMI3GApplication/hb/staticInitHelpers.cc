@@ -4890,7 +4890,7 @@ void staticInit0820cc18(int initialize, int priority)
 
 extern char x082bb820_0[] __asm__("d_09cb8f2c");
 void cb082bb820_82e6aa8_p(const void *) __asm__("FUN_082e6aa8");
-void cb082bb820_82e6acc_p(const void *) __asm__("d_082e6acc");
+void cb082bb820_82e6acc_p(const void *) __asm__("FUN_082e6acc");
 void staticInit082bb820(int initialize, int priority) __asm__("FUN_082bb81c");
 
 void staticInit082bb820(int initialize, int priority)
@@ -4946,7 +4946,7 @@ void staticInit082f34a4(int initialize, int priority)
 
 extern char x0830073c_0[] __asm__("d_09cd8a00");
 void cb0830073c_8e5a094_pii(const void *, int, int) __asm__("FUN_08e5a094");
-void cb0830073c_8e5a0a6_p(const void *) __asm__("d_08e5a0a6");
+void cb0830073c_8e5a0a6_p(const void *) __asm__("FUN_08e5a0a6");
 void staticInit0830073c(int initialize, int priority) __asm__("FUN_08300738");
 
 void staticInit0830073c(int initialize, int priority)
@@ -4963,7 +4963,7 @@ void staticInit0830073c(int initialize, int priority)
 
 extern char x08302da4_0[] __asm__("d_09cd8adc");
 void cb08302da4_8e5a79c_p(const void *) __asm__("FUN_08e5a79c");
-void cb08302da4_8e5ac10_p(const void *) __asm__("d_08e5ac10");
+void cb08302da4_8e5ac10_p(const void *) __asm__("FUN_08e5ac10");
 void staticInit08302da4(int initialize, int priority) __asm__("FUN_08302da0");
 
 void staticInit08302da4(int initialize, int priority)
@@ -33496,7 +33496,7 @@ void staticInit08e895e0(int initialize, int priority)
 
 extern char x08ef9fc0_0[] __asm__("d_09d32ea4");
 void cb08ef9fc0_8efa114_p(const void *) __asm__("FUN_08efa114");
-void cb08ef9fc0_8efa1b8_p(const void *) __asm__("d_08efa1b8");
+void cb08ef9fc0_8efa1b8_p(const void *) __asm__("FUN_08efa1b8");
 void staticInit08ef9fc0(int initialize, int priority) __asm__("FUN_08ef9fbc");
 
 void staticInit08ef9fc0(int initialize, int priority)
@@ -33654,7 +33654,7 @@ void staticInit08f77420(int initialize, int priority)
 
 extern char x08f794c8_0[] __asm__("d_09d76b0c");
 void cb08f794c8_8f7b2c0_p(const void *) __asm__("FUN_08f7b2c0");
-void cb08f794c8_8f7ad00_p(const void *) __asm__("d_08f7ad00");
+void cb08f794c8_8f7ad00_p(const void *) __asm__("FUN_08f7ad00");
 void staticInit08f794c8(int initialize, int priority) __asm__("FUN_08f794c4");
 
 void staticInit08f794c8(int initialize, int priority)

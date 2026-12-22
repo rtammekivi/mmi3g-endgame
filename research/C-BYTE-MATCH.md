@@ -7954,3 +7954,127 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   into locals before the virtual call.
 - An 8-byte class returned through `r2` rather than `r0`/`r1` has a user-written copy constructor.
 - A segfault in GCC 3.4 on a virtual thunk goes away when the overriding function is the last one in the file.
+- **A `float` or a member kept in a register across a call, or a getter called once where the source reads it twice**: the getter is
+  defined earlier in the same file. GCC marks a small getter `const`/`pure` after compiling it, and only for the calls that
+  follow; define the class's getters in the same file in address order instead of declaring them (`most/CGRPMJob.cc`,
+  `most/CRPMEvent.cc`).
+- **`tst r1,r2` on two `negc`/`movt` results without `extu.b`**: an `int` local set from the condition
+  (`int valid = size > 5 && data; if (valid)`), not the condition itself (`most/CGSyncResourceDescriptors.cc`).
+- **The same range test twice in a row before a call that checks it**: `cond ? cond : check(0, line)`, the expansion of an assertion
+  macro (`CRPMEventList::setAt` in `most/CHBRPMHeap.cc`).
+- **`mov r12,r10; add r10,r10` for a doubled index that lives across calls**, where `i * 2` goes through a scratch register: `i + i`.
+- **`-fcheck-new` constructors with a narrow argument stored unpromoted before the allocation**: the constructor parameter is
+  `unsigned short`/`unsigned char` and the value is written directly in the `new`; the arguments become temporaries of the
+  parameter's type (`most/CGRPMJob.cc`).
+- **A constant stored in a member and loaded back in the same block**, where ours passes the constant: read it once through a
+  `const volatile &` (`CMostEmptyRecord107` in `most/CMostRecordProperties.cc`).
+- **An internal compiler error in the thunk of a class with several bases**: GCC 3.4 crashes on a file whose first function is a virtual with
+  destructible locals and an adjusting thunk; put a non-virtual function first.
+- Zero stored from two fresh registers, the higher offset first (`mov #0,r2; ... mov #0,r1; mov.l r2,@(16,r4); mov.l r1,@(12,r4)`):
+  one `long long` field set to 0.
+- A constant result stored in the delay slot before every nested test (`mov #0,r0; bf.s; mov.l r0,@(result)`): one result
+  variable with `else { result = 0; }` at each level and a single exit. `result = -1` in the outer `else` alone keeps a
+  failed call's own -1.
+- `cmp/hs r1,r2; bf` where ours has `cmp/hi r2,r1; bt` for `x != 3 && x != 4`: negate an inline int helper that returns
+  `x == 3 || x == 4`. Two equality tests stay apart (`tst`/`or`, no `extu.b`) when each value comes from an accessor and the
+  helper returns int, not bool.
+- A null or empty test whose zero result is reused as a stored constant (`movt`): write `length() != 0`, not `!isEmpty()`.
+- Addresses recomputed after a test: the test is an inline helper with `if (...) return 1; return 0;`, its label ends cse.
+- An address computed in every `switch` case is hoisted above the jump at -Os: write the member access in each case.
+- The null check of an upcast to a non-first base stays only when the pointer comes from an inline accessor.
+- No tail calls anywhere in a function: a constant passed to an inline accessor taking `const T &` leaves an address-taken
+  value, which disables them.
+- `add #off,r1; mov.l @r1` against `add r1,r0; @(48,r0)` for an indexed field: accessor by `const int &` against by value.
+- A member address computed after the argument call: the store goes through an inline setter. Before it: plain assignment,
+  or a `const int &` local declared ahead of the call.
+- `extu.b` on a byte-field compare: the two sides differ in type or constness. When equal, adjacent byte compares merge.
+- A load kept out of the delay slot of a far branch (`bra; nop`): the field is `volatile`.
+- A double constant converted at run time (`mova`, `ftrc`): an inline constructor or function takes a `double`.
+- Two calls to the same address with separate pool entries or registers: two symbols. Use one class with one destructor.
+- One `int i;` shared by consecutive loops, or one per loop, decides the register numbers: try both early.
+- **A library name at another function's address still matches**: the compare sees only bytes, so `memcmp=<strncmp>` or `__udivdi3_i4=<__divdi3_i4>` passes. Check names against the binary's own dynamic symbols; `__divdi3_i4`/`__fixsfdi` mean the source divides or converts signed, the `u` forms unsigned.
+- **Order of `case` labels in a name or id map**: the address order of the strings the name function returns, which is the order
+  of the enum in the original. Use the same order in the other maps of that interface (id kind, id conversion), one `return`
+  per `case`; a map whose result goes through a stack slot returns an `enum`.
+- `negc; negc; tst r1,r2` (two inequalities tested together without `extu.b`): `static inline int isNeither(int c, int a, int b)
+  { return c != a && c != b; }`, one call per pair. `movt; movt; or; tst` without `extu.b`: the same with `==` and `||`.
+- A call the firmware makes once although the source calls it twice: the callee is defined earlier in the same file and GCC found
+  it to be pure. Move its definition there instead of adding a local.
+- An inline helper that takes `const int &` of a local makes the local address-taken and stops sibling calls in the whole function.
+- **Memberwise copies**: a member with its own constructor is copied by its size without tail padding (a 6, 7 or 10-byte `memcpy`
+  at 4-aligned offsets). `long long`, an `{int, int}` struct and two `int` members each interleave loads and stores differently.
+- Zero stores to a run of members split around another base register: separate `int` members, not an array.
+- Attributes read again through their pointer in every statement: an inline accessor (`attributes()->m_x`), which also fixes `r0`/`r1`
+  swaps on indexed loads.
+- `add #N; mov.l @r1` where ours folds the displacement: the value passes through an inline template taking `const T &`.
+- **Two conditions kept as two tests** although both operands are plain: one side comes from an inline getter (`!isInitialized() && msg`).
+  Folded without `extu.b` before the `tst`: `(a == 1) | (b == 2)`, or inline helpers returning `int`.
+- `mov #1,r2; xor r2,r8; tst r8,r8` around the destructors of a call's temporaries: `int failed = f(...) ^ 1; if (failed)`.
+- A temporary event object costs its own stack slot and is destroyed after the whole statement: `{ Data data(...); post(data); x++; }`
+  puts `x++` before the destructor, `post(Data(...)); x++;` after it. `a = f(temp().c_str()), b = 1;` stores before the
+  destructor without a named object, which can decide the allocation of the whole function.
+- An event class without data must be declared empty: with an `int` member its slot is not reused.
+- A literal passed as `const int &` gets a slot of its own before the scalars; a named `int` lands with the other address-taken ones.
+- The same variable for two successive lengths (`count = get(0); p = alloc(count + 1); count = get(p);`) keeps a register busy, so a
+  function address used twice in between is loaded twice.
+- A guard object that reloads its mutex holds a pointer member, not a reference.
+- `!x ? s_a : s_b` as a vararg swaps which string is loaded first; by-value inline getters evaluate stack arguments early, and a
+  local for an argument (`int c = msg->m_c; p->set(c);`) changes how a spilled object pointer is reloaded.
+- Several asserts sharing one exit: `(!a && (hbAssertFailed(..), 1)) || (...)` and a return; with the exit at the function's end an
+  `else if` chain.
+- A function declared as `malloc` gets `noalias`, and `abs` or a 4-byte `memcpy` is inlined: declare it under another name with
+  `__asm__`. `__builtin_memcpy(buffer, &shortConstant, 2)` copies a two-byte string without emitting data.
+- Offsets above 64 are split (`mov.w =380; add; @(16)`): check the field's offset before looking for a codegen reason.
+- A list member used through a reference local (`T &ids = m_ids;`) is spilled and kept like the firmware's.
+- A by-value parameter that the callee changes looks like a non-const reference in the callee. In the caller the temporaries built after the
+  vtable load give it away.
+- Constructors and destructors with dozens of interface bases can be generated from the firmware's vtable stores: one template base per index.
+- **A spill slot read moves above unrelated stores although `-fno-strict-aliasing` is on** (stack slots are shared between types): the
+  parameter is `T *const p`. Its slot is read-only, so sched moves the load freely (`mapviewer/CGMapStyleStreet_drawNames.cc`).
+- **Loads and stores of one struct ordered, others free**: with strict aliasing on, a union member has alias set 0 (`nav/CNavAreaTileSearch.cc`).
+- **A field loaded twice around an assertion**: the check is an inline `isValid()` that asserts and returns; its join ends the cse path
+  (`mapviewer/CGMapNamingTileCollection_append.cc`).
+- **Store order inside an inline copy or constructor**: an inline `assign(T &field, const T &value)` for some of the fields moves their
+  stores (`nav/CGdbMrdObject_dtor.cc`). Sweep which fields take it.
+- `(byte ^ 1) & 1` before a branch: `!flag` returned as `bool` from an `unsigned char` bit field; a byte load needs a struct of byte
+  alignment (`nav/CRoutePlanDriver_drive.cc`).
+- `valid &= condition` keeps a start value of true when the first condition goes through a named `bool`.
+- **A small temporary in a shared slot at the frame start, ours at the frame end**: its class has an inline empty destructor.
+- **`bt.s; add #N,r14` followed by `add #-N,r14`** (or any target instruction pulled into the slot of a branch over a
+  report call): the report function is declared `__attribute__((noreturn))`, although the code after the call is the
+  normal epilogue. reorg treats the branch as very likely taken and fills its slot from the target (`CHBHeap.cc`).
+- **CRC loop that loads the byte into `r0`** (`mov.b @r4+,r0; xor r2,r0; extu.b r0,r0`): the data pointer is plain
+  (signed) `char`, with `(*data++ ^ crc) & 0xff` as the index; `unsigned char` data loads into `r1`.
+- **Copy constructor load between the pushes** (`mov.w @r5+,r1` first): member initialisers from the other object
+  (`: m_a(o.m_a), m_b(o.m_b)`), not assignments.
+- **A global list whose data pointer has its own literal** (`count` at A, `data` at A+4, two pool entries) is two
+  separate `static` objects, not a struct.
+- **Which slot a small struct gets**: one without a declared copy constructor gets its slot last (highest); declaring a copy
+  constructor puts the named objects in declaration order (GCC 3.4, HB sources of MMI3GApplication).
+- **`add #64,r2; mov.l @(0,r2)` against `@r2`** for a member past offset 60: the first is a member directly in the class, the
+  second one in a nested struct.
+- **`cmp/pl` on a flag**: `int missing = data == 0;` tested as `missing <= 0`.
+- **A result type mismatch blocks a sibcall**, and so does a base or member with an inline destructor at the end of a
+  constructor. A builtin declared under another name with an asm label forces the real call.
+- **`tst r2,r1` without a copy**: `((a) & (b)) != 0`. **`(short)a == (short)b`** flips the compare operands.
+- **Two exit tests that must stay separate**: a `volatile` running flag, or `{ scoped body } if (error) break; } while (restart);`.
+  `!error && restart` merges them into an `and`.
+- **`jsr` results of `bool` calls combined with `&` or `|`** as separate `int` locals give `negc`/`movt` and one `tst`.
+- **Two symbol names for one address** stop gcse from sharing it; a single name used twice gives the reload rotation r0, r1, r0
+  when the callee is `void` and r1, r2, r1 when it returns a value.
+- **Arrays of objects with constructor flags**: the array initialisation keeps a hidden count of remaining elements. An
+  all-literal member initialiser (`m_instances(1)`) makes the entry where that count is 1 reuse the counter register, which
+  looks like a separate constant.
+- **A block of struct fields set from constants**: assign them in the firmware's store order first (`MMI3GApplicationMain.cc`).
+- **Runtime-sized stack buffer with a check**: `n * size ? (n * size < __stackavail() ? __builtin_alloca(n * size) : 0) : 0`.
+- **A store after the `negc` of its own test**: an inline function with a reference out-parameter that returns the comparison
+  (`channel = ChannelCreate(2); return channel != -1;`).
+- **Reading a field through an inline accessor** loses the variable's alias information, so earlier stores stay ahead of
+  that load; a direct field access lets the scheduler move them.
+- **Registers off in a long `-Os` function**: classic gcse reuses a value only when one earlier occurrence reaches it, so whether
+  a branch far away is on the same cse path decides them. Try `bool started = !error && (loader = f()) != 0; if (!started)`
+  against the direct test before touching the locals.
+- **Chained status tests**: `if (error || (result = f()) != 0) second = 1;` with every status in the same later variable;
+  `error || (error = result)` keeps the short circuit where `error || result` becomes an `or` (`HBTimerServerCreate.cc`).
+- **`this` computed after a nested call**: put the call's result in a local first. A local for a call result before a
+  varargs call keeps the stack adjustment after it.

@@ -1,37 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN15CGMapStyleRangeD1Ev=0x0926a294 _ZN15CGMapStyleColorD1Ev=0x0926a286 */
+#include "CGMapStyleGroup.h"
 #include "CHBTrace.h"
 
 void traceInfoInit(const CHBTraceInfo *info, const char *name) __asm__("FUN_080795a8");
 void traceInfoFini(const CHBTraceInfo *info) __asm__("FUN_08079644");
-
-class CGMapStyleRange {
-public:
-    ~CGMapStyleRange();
-
-    char m_value[22];
-};
-
-class CGMapStyleColor {
-public:
-    ~CGMapStyleColor();
-
-    char m_value[2];
-};
-
-struct CGMapStyleEntry {
-    int m_id[2];
-    CGMapStyleRange m_range;
-    CGMapStyleColor m_color;
-};
-
-class CGMapStyleGroup {
-public:
-    void construct() __asm__("FUN_09336a00");
-
-    char m_head[96];
-    CGMapStyleEntry m_entries[2];
-};
 
 extern CGMapStyleGroup defaultManeuverStyle __asm__("d_09d856dc");
 extern const CHBTraceInfo traceCGMapStyleManeuverRequestTexture __asm__("d_09d856d0");

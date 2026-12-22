@@ -255,7 +255,7 @@ extern const K0fc7T g089bfc7c __asm__("d_09d0ad54");
 extern const CHBTraceInfo ti089bfc7c __asm__("d_09d08bbc");
 extern const CHBTraceInfo ti089bf988 __asm__("d_09d08bd4");
 extern const char c_089bfc7c[] __asm__("s_0971bb38");
-extern const char d_089bfc7c[] __asm__("s_0971bb50");
+extern const char FUN_089bfc7c[] __asm__("s_0971bb50");
 extern const char e_089bfc7c[] __asm__("s_0971bba4");
 extern const char s_089bf988_a[] __asm__("s_0971ba14");
 extern const char s_089bf988_b[] __asm__("s_0971ba30");
@@ -287,7 +287,7 @@ void C089bfc7c::f()
             t.info(c_089bfc7c);
             m_cur = m_map.add(new K2f44());
         } else {
-            t.info(d_089bfc7c);
+            t.info(FUN_089bfc7c);
         }
     } else {
         t.info(e_089bfc7c);

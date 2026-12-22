@@ -28,7 +28,7 @@ extern const CHBTraceInfo ti089bfb0c __asm__("d_09d08bc8");
 extern const char a_089bfb0c[] __asm__("s_0971ba9c");
 extern const char b_089bfb0c[] __asm__("s_0971baa0");
 extern const char c_089bfb0c[] __asm__("s_0971baa4");
-extern const char d_089bfb0c[] __asm__("s_0971babc");
+extern const char FUN_089bfb0c[] __asm__("s_0971babc");
 extern const char e_089bfb0c[] __asm__("s_0971bb08");
 
 void f089bfb0c(char *self, int *key) __asm__("FUN_089bfb0c");
@@ -47,7 +47,7 @@ void f089bfb0c(char *self, int *key)
             t.info(c_089bfb0c, *key ? a_089bfb0c : b_089bfb0c);
             *(K0fb0T *)(self + 0x170) = ((K0fb0M *)(self + 0x148))->add(new K3720(*(int *)(self + 0x1ac)));
         } else
-            t.info(d_089bfb0c);
+            t.info(FUN_089bfb0c);
     } else {
         t.info(e_089bfb0c);
         int x = w;

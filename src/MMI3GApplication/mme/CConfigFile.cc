@@ -1,10 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 d_09a31390=0x09a31390 _Znaj=0x0807e760 strcasecmp=0x0804a764 strcmp=0x0804bcd4 fgets=0x080497a4 feof=0x08049be8 fopen=0x0804b778 fclose=0x0804b98c _ZN10CConfigKeyC1Ev=0x083eb4b8 _ZN10CConfigKeyD1Ev=0x083eb4d8 _ZN14CConfigSectionC1Ev=0x083eb578 _ZN14CConfigSectionD1Ev=0x083eb598 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 d_09a31390=0x09a31390 _Znaj=0x0807e760 stricmp=0x0804a764 strcmp=0x0804bcd4 fgets=0x080497a4 feof=0x08049be8 fopen=0x0804b778 fclose=0x0804b98c _ZN10CConfigKeyC1Ev=0x083eb4b8 _ZN10CConfigKeyD1Ev=0x083eb4d8 _ZN14CConfigSectionC1Ev=0x083eb578 _ZN14CConfigSectionD1Ev=0x083eb598 */
 #include "CConfigFile.h"
 #include "CHBTrace.h"
 
 extern "C" {
-int strcasecmp(const char *a, const char *b);
+int stricmp(const char *a, const char *b);
 int strcmp(const char *a, const char *b);
 char *fgets(char *buffer, int size, FILE *file);
 int feof(FILE *file);
@@ -51,7 +51,7 @@ int CConfigFile::indexOf(const CConfigSection &section, const char *key) const
 {
     int index = -1;
     for (int i = 0; i < section.m_keys.count(); i++) {
-        if (!strcasecmp(section.m_keys[i].m_name.c_str(), key)) {
+        if (!stricmp(section.m_keys[i].m_name.c_str(), key)) {
             index = i;
             break;
         }
@@ -66,7 +66,7 @@ const CConfigValueList *CConfigFile::getKeyValues(const char *section, const cha
         int index = -1;
         int i;
         for (i = 0; i < m_sections.count(); i++) {
-            if (!strcasecmp(m_sections[i].m_name.c_str(), section)) {
+            if (!stricmp(m_sections[i].m_name.c_str(), section)) {
                 index = indexOf(m_sections[i], key);
                 break;
             }
