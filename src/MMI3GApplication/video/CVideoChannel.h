@@ -27,6 +27,8 @@ public:
     int disableWatchdog(CVideoConnection *connection) __asm__("FUN_08431884");
     int setFeatureAtVP(CVideoConnection *connection, const int &feature, unsigned char viewport, int commit) __asm__("FUN_08432420");
     int findLastActiveViewport(const unsigned char &sink, unsigned char &viewport) __asm__("FUN_08431aa4");
+    int getStatus(CVideoConnection *connection, int &activity, int &lock, int &standard) __asm__("FUN_08431dc0");
+    int findViewport(CVideoConnection *connection, const int &feature, unsigned char &viewport) __asm__("FUN_08431ca4");
 
 private:
     int findPath(unsigned char source, unsigned char sink, int &path) __asm__("FUN_08431994");

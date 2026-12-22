@@ -1325,7 +1325,7 @@ Parked:
 
 - Matched (`av31/AV31A.cc`, 3): `0842b0b8` (list local `char l[16]`, `for (i < *(int *)l)` over `*at(l, i)`; `warning` is `08079d18`), `0842b1d0` (a `jsr @r0` callee declared `int`; `char *vt = *(char **)m;` before `int one = 1;` gives the vcall setup; the element is read into a local before `int v = 8;`), `0842e230` (braf byte table, cases 0-5 and 8 in block order, `int` assign callee, `register int c4 __asm__("r4")` for the `@(4,r8)` test).
 - Parked: none (`08431350`, `08432d60` matched in `audio/audioParkedRetries2.cc`; `08431994`, `08435624`, `08431fc4` matched in `audio/audioParkedRetries3.cc`).
-- Left in asm and untried in 0x8420000-0x843a000: about 40, mostly the nested-loop `08432bcc`, traced state handlers `08431dc0`, and the 08423xxx-0842dxxx list/byte-table functions with no callee list (`08423870 084244d0 08426d88 0842b308 0842dd5c 08439034`) and `08427418 0842e818`.
+- Left in asm and untried in 0x8420000-0x843a000: about 40, mostly the nested-loop `08432bcc`, and the 08423xxx-0842dxxx list/byte-table functions with no callee list (`08423870 084244d0 08426d88 0842b308 0842dd5c 08439034`) and `08427418 0842e818`.
 ## Round mmi-av32 (0x9080000-0x9110000)
 
 - Matched (28): `audio/AV32A.cc` (12 `tools/genhandler1000.py` code-switch handlers: `chk(self, q = p + 20)`, per code `n = name(self); s = self + 124; info; assert m_56; call(m_56, args)`; the arms test `*(short *)(p + 22)` first and `*(short *)(q + 2)` afterwards, which reproduces the firmware's reload after the cse path limit; a `jsr @r0` callee returns `int`; arguments are `p + N`/`q + N` pointers and typed loads), `audio/enumIntAV32.cc` (`genenumint.py` forms: tree A `r = N; goto out;`, tree B `return N`; probes widened to x-24..x+28 so low case values such as `0xc0000000` are found), `audio/enumIntAV32B.cc` (`tools/genenumint2.py`: arms ordered by return-value group, ascending value inside a group), `audio/enumNameAV32.cc`.
@@ -3577,6 +3577,16 @@ calls of any other. Parked:
     variable for the calls, `result = 1` before the error test, the inverted error test, `register`, the error
     declared before the trace, free and member inline helpers returning the call result or storing it through a
     reference, `?:`, a copy of `enable`, explicit `!= 0` tests, swapped arms on any of the three tests.
+  - `08431dc0` (`CVideoControlInterface::getStatus(connection, int &activity, int &lock, int &standard)`: finds the
+    viewport of feature 7, reads `{viewport, status}` with devctl `0xc0080506`, maps the control result like
+    `setFeatureAtVP` and decodes bits 4, 5, 8, 9 of the status): 221 instructions on both sides; only r11 and r13 are
+    swapped (the constant 7 of the two `const int &` temporaries and `status`). `int ok = 0; unsigned status = 0;`
+    stand before the trace object, the request and the viewport byte after the first trace call, and the decode is
+    `if ((status & 0xf0) != 0xf0 && (status & 0x300) != 0x300) { ... } else { ok = 0; ... }`. Ruled out: all 24
+    orders of the four locals before the trace or after the first call, `request.status = status`, `viewport = ok`,
+    `status` passed as the flags argument, a `const`, `static const` or plain `int` feature local (passed as an
+    rvalue too), a signed status (`shad`), `?:` for the status, a copy of the status for the decode, a `const`
+    connection pointer, the request initialised from the locals.
   - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
     `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
     before the trace, unsigned, set in every arm or through a second variable; the select calls in an inline.
