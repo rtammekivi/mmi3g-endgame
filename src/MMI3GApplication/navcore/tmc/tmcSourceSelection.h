@@ -50,7 +50,8 @@ typedef struct TmcSourceEntry {
     unsigned char m_service;
     unsigned char m_serviceKey;
     unsigned char m_groups;
-    short m_reserved;
+    unsigned char m_groupValues;
+    unsigned char m_reserved;
     unsigned short m_programme;
     int m_data;
 } TmcSourceEntry;

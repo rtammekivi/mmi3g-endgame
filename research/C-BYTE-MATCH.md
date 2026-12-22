@@ -8062,3 +8062,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A value extended into `r5` instead of a scratch register before a call is a hidden second argument.
 - `shlr; and #1` and `xor #1; and #1` flags are inline `bool` helpers (`(x & p) != 0`, `(x & p) == 0`) joined with `&&` directly in the `if`.
 - Stack objects come first in the frame, in declaration order, when their class has a virtual function or an inline empty destructor.
+- `extu.b` between a flag and its `tst` means C++ (`bool`); without it the file is C, where a comparison is an `int`. Check this first: it moves
+  every function of the file.
+- A stack parameter read from its slot at every use, with `mov.b` for a cast to `unsigned char`, is a plain `int` parameter that is not `const`.
+- `mapping->m_mode` passed to a function and used again after the call without a reload: the function is declared `__attribute__((const))`.
+- Byte fields compared one at a time with `extu.b` on both sides: `isEqual(int, int)` helpers joined with `&&`. A plain `a.x == b.x && a.y == b.y`
+  is merged into one word compare in C.
+- `bt.s` over the next test with the delay slot filled from the target: the test is an `if (x == any) ...; else if (...)`, not `x != any && ...`.
+- `memcmp` as a builtin is pure, so GCC keeps an array element's address over the call. When the firmware computes it again, add `-fno-builtin-memcmp`.
+- `mov.l r1,@r2` with `while (i-- && ...)` compares with -1; the same register for the loop after it means one shared `i`.

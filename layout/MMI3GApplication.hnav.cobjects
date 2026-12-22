@@ -6554,6 +6554,7 @@ split src/MMI3GApplication/navcore/tmc/tmcJobName.c
 split src/MMI3GApplication/navcore/tmc/tmcMessageDetail.cc
 split src/MMI3GApplication/navcore/tmc/tmcStoreJobs.c
 split src/MMI3GApplication/navcore/tmc/tmcStoreUpdate.c
+split src/MMI3GApplication/navcore/tmc/tmcSourceList.c
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
