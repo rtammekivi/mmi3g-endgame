@@ -5305,6 +5305,9 @@ split src/MMI3GApplication/nav/CHBSyncRoutingInterface.cc
 split src/MMI3GApplication/nav/CHBNetBlockInformationInterface.cc
 split src/MMI3GApplication/nav/CHBMOSTDiagnosticsInterface.cc
 split src/MMI3GApplication/nav/CSGNetworkMasterDiagnosticsClientInterface.cc
+split src/MMI3GApplication/nav/CNetworkMasterFblock.cc
+split src/MMI3GApplication/nav/CNetBlockFblock.cc
+split src/MMI3GApplication/nav/CGMostSubsystemDefaultConfig.cc
 split src/MMI3GApplication/hb/CHBSyncRoutingClientBaseMessage.cc
 split src/MMI3GApplication/hb/CHBNetBlockInformationClientBaseMessage.cc
 split src/MMI3GApplication/nav/CGAppMonSlave.cc
