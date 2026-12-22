@@ -24,9 +24,9 @@
 extern const char aa_hu_cert[];
 extern const char aa_hu_key[];
 
-enum { CH_CONTROL = 0, CH_INPUT = 1, CH_MEDIA = 4, CH_SPEECH = 5, CH_SYSTEM = 6, CH_MIC = 7, CH_STATUS = 10, NCH = 12 };
+enum { CH_CONTROL = 0, CH_INPUT = 1, CH_VIDEO = 3, CH_MEDIA = 4, CH_SPEECH = 5, CH_SYSTEM = 6, CH_MIC = 7, CH_STATUS = 10, NCH = 12 };
 enum { KEY_TOGGLE = 0x55, KEY_NEXT = 0x57, KEY_PREV = 0x58, KEY_PLAY = 0x7e, KEY_PAUSE = 0x7f };
-enum { LEAD_MS = 300, CHUNK_MS = 20, AMP = 8192 };
+enum { LEAD_MS = 300, CHUNK_MS = 20, AMP = 8192, VIDEO_FPS = 30, VIDEO_UNACKED = 4 };
 
 struct q {
 	uint8_t *p;
@@ -65,6 +65,14 @@ static struct {
 	int verbose;
 	int track, resume, told;
 	double pos;
+	struct {
+		uint8_t *p;
+		size_t *au;
+		size_t n, next, config;
+		int on;
+		double due, last, clock;
+		unsigned sent;
+	} video;
 } P;
 
 static const struct {
@@ -415,6 +423,106 @@ static void stream_pump(int ch)
 		stream_stop(ch);
 }
 
+static void video_load(const char *path)
+{
+	FILE *f = fopen(path, "rb");
+	size_t len, i, cap = 0;
+	int vcl = 1;
+	long size;
+
+	if (!f || fseek(f, 0, SEEK_END) || (size = ftell(f)) <= 0) {
+		perror(path);
+		exit(1);
+	}
+	rewind(f);
+	len = (size_t)size;
+	P.video.p = malloc(len);
+	if (fread(P.video.p, 1, len, f) != len) {
+		perror(path);
+		exit(1);
+	}
+	fclose(f);
+	for (i = 0; i + 4 < len; i++) {
+		const uint8_t *b = P.video.p + i;
+		int type, slice;
+
+		if (b[0] || b[1] || b[2] != 1)
+			continue;
+		type = b[3] & 0x1f;
+		slice = type == 1 || type == 5;
+		if (type != 7 && type != 8 && !P.video.config)
+			P.video.config = i && !b[-1] ? i - 1 : i;
+		if (vcl && (!slice || b[4] & 0x80)) {
+			if (P.video.n + 2 > cap) {
+				cap = cap ? cap * 2 : 1024;
+				P.video.au = realloc(P.video.au, cap * sizeof(*P.video.au));
+			}
+			P.video.au[P.video.n++] = i && !b[-1] ? i - 1 : i;
+			vcl = 0;
+		}
+		vcl |= slice;
+		i += 3;
+	}
+	if (!P.video.n || !P.video.config) {
+		fprintf(stderr, "%s: not an H.264 Annex B stream starting with SPS and PPS\n", path);
+		exit(1);
+	}
+	P.video.au[P.video.n] = len;
+	printf("aa-phone: %zu pictures from %s\n", P.video.n, path);
+}
+
+static void video_focus(int on)
+{
+	uint8_t b[16];
+	pbw w;
+
+	say("video focus %d", on);
+	if (P.video.on) {
+		send_msg(CH_VIDEO, 0, 0x8002, "", 0);
+		P.video.on = 0;
+	}
+	if (!on)
+		return;
+	pbw_init(&w, b, sizeof(b));
+	pbw_int(&w, 1, ++P.session_ids);
+	pbw_uint(&w, 2, 0);
+	send_pbw(CH_VIDEO, 0, 0x8001, &w);
+	send_msg(CH_VIDEO, 0, 0x0001, P.video.p, P.video.config);
+	P.video.on = 1;
+	P.video.next = 0;
+	P.video.due = 0;
+	P.video.sent = P.acks[CH_VIDEO] = 0;
+}
+
+static void video_pump(void)
+{
+	double now = P.pings < 2 ? host_s() : gt();
+	size_t at, n;
+	uint8_t *m;
+	uint64_t ts;
+	int i;
+
+	if (now > P.video.last && now < P.video.last + 1)
+		P.video.clock += now - P.video.last;
+	P.video.last = now;
+	if (P.video.due > now + 1)
+		P.video.due = now;
+	if (!P.video.on || now < P.video.due || (int)(P.video.sent - P.acks[CH_VIDEO]) >= VIDEO_UNACKED)
+		return;
+	at = P.video.au[P.video.next];
+	n = P.video.au[P.video.next + 1] - at;
+	ts = (uint64_t)(P.video.clock * 1e6);
+	m = malloc(n + 8);
+	for (i = 0; i < 8; i++)
+		m[i] = (uint8_t)(ts >> (56 - 8 * i));
+	memcpy(m + 8, P.video.p + at, n);
+	send_msg(CH_VIDEO, 0, 0x0000, m, n + 8);
+	free(m);
+	P.video.sent++;
+	P.video.next = (P.video.next + 1) % P.video.n;
+	P.video.due = P.video.due + 1.0 / VIDEO_FPS > now ? P.video.due + 1.0 / VIDEO_FPS : now;
+}
+
 static void play(int on)
 {
 	if (on == P.st[CH_MEDIA].on)
@@ -546,6 +654,8 @@ static void message(int ch, const uint8_t *m, size_t n)
 		open_channel(CH_SYSTEM);
 		open_channel(CH_MIC);
 		open_channel(CH_INPUT);
+		if (P.video.n)
+			open_channel(CH_VIDEO);
 		open_channel(CH_STATUS);
 	} else if (ch == CH_CONTROL && id == 0x0b) {
 		double h = host_s();
@@ -590,6 +700,9 @@ static void message(int ch, const uint8_t *m, size_t n)
 		P.st[ch].setup = 1;
 	} else if (id == 0x8004) {
 		P.acks[ch]++;
+	} else if (ch == CH_VIDEO && id == 0x8008) {
+		pb_find_uint(m, n, 1, &v);
+		video_focus(v == 1);
 	} else if (ch == CH_MIC && id == 0x8006) {
 		say("mic open response");
 	} else if (ch == CH_MIC && id == 0 && n >= 8) {
@@ -719,7 +832,7 @@ static void tls_init(void)
 
 int main(int argc, char **argv)
 {
-	int port = 5277, i = 1, ch, done = 0;
+	int port = 5277, i = 1, ch, done = 0, quit = 0;
 	double until = 0;
 
 	while (i < argc && argv[i][0] == '-') {
@@ -729,9 +842,11 @@ int main(int argc, char **argv)
 			P.verbose = 1;
 		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
 			P.mic_path = argv[++i];
+		else if (!strcmp(argv[i], "-V") && i + 1 < argc)
+			video_load(argv[++i]);
 		else {
 			fprintf(stderr,
-				"usage: aa-phone [-v] [-p port] [-o mic.wav] step...\n"
+				"usage: aa-phone [-v] [-p port] [-o mic.wav] [-V clip.264] step...\n"
 				"steps (seconds of the head unit's clock): wait:S, media:S[:HZ], guide:S[:HZ], "
 				"system:S[:HZ] (S 0: until stop:<name>), stop:media|guide|system, focus:N (1 gain, "
 				"2 transient, 3 may duck, 4 release), voice:1|0, mic:S, play, pause, next, prev, quit\n");
@@ -755,6 +870,7 @@ int main(int argc, char **argv)
 			q_put(&P.in, buf, (size_t)n);
 			pump();
 		}
+		video_pump();
 		if (!P.running || P.pings < 2)
 			continue;
 		for (ch = 0; ch < NCH; ch++)
@@ -764,12 +880,12 @@ int main(int argc, char **argv)
 		if (P.mic_open && P.mic_close_at > 0 && gt() >= P.mic_close_at)
 			mic(0);
 		while (!done && gt() >= until) {
-			if (i >= argc || step(argv[i++], &until)) {
+			if (i >= argc || (quit = step(argv[i++], &until))) {
 				done = 1;
 				break;
 			}
 		}
-		if (done && !P.st[CH_MEDIA].on && !P.st[CH_SPEECH].on && !P.st[CH_SYSTEM].on && !P.mic_open)
+		if (done && (quit || !P.video.on) && !P.st[CH_MEDIA].on && !P.st[CH_SPEECH].on && !P.st[CH_SYSTEM].on && !P.mic_open)
 			break;
 	}
 	mic_save();

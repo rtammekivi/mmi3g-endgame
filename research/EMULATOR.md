@@ -115,6 +115,16 @@ clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WA
 - Steps run in guest seconds: `guide:S[:HZ]` and `system:S[:HZ]` stream S seconds (default 880 Hz),
   `media:S[:HZ]` asks for audio focus and streams (0: until `stop:media`), `voice:1|0` the voice session,
   `mic:S` opens the mic, `focus:N` an audio focus request, `-v` logs the frames.
+- `-V CLIP.264` adds the picture: the clip (Annex B, 800x480 Baseline level 3.1, starting with SPS, PPS and an IDR)
+  loops at 30 fps of the guest's clock on the video channel and starts over at each video focus. Without it the video
+  channel stays closed and the MMI never shows an Android Auto picture. `play`, `pause`, `next` and `prev` are the
+  phone's own keys. The session starts once the unit has (`hold: the unit has started`, 60 to 90 guest seconds into
+  a boot). A clip: `ffmpeg -f lavfi -i testsrc=size=800x480:rate=30:duration=20 -pix_fmt yuv420p -c:v libx264
+  -profile:v baseline -level 3.1 -b:v 600k -maxrate 800k -bufsize 400k -x264-params slices=1:keyint=600:ref=1
+  -bsf:v filter_units=remove_types=6 -f h264 CLIP.264`. The pictures have to follow the first one at once: a gap of
+  4 s there starves io-media's probe and `iom play` never comes (placeholder stays, 2026-12-22).
+- Open: `aad` stayed blocked on io-media's stop after aa-phone was killed 5 s into a second session (2026-12-22); a
+  restart of the unit clears it. Not seen with a real phone.
 - The probes of ANDROID-AUTO.md ("Probe tool") run the same way after `slay aad`, without aa-phone; `MIC.raw`
   with tones on voices 5 and 6 (1-based) is what `aaudio rec` and `aad`'s mic (channel index 5) hear.
 
