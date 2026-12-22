@@ -87,7 +87,7 @@ public:
     virtual int respCallWaiting(int result, int userData);
     virtual int eventCallWaiting(const SApiServiceState *states, int count); virtual int eventServiceData(int state, const CHBString *text);
     virtual int respCLIR(int service, int mode, int result, int userData);
-    virtual void v104(); virtual void v105(); virtual void v106(); virtual void v107();
+    virtual int eventCLIR(int state, int networkState); virtual void v105(); virtual void v106(); virtual void v107();
     virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111();
     virtual void v112(); virtual void v113(); virtual void v114();
     virtual int respPbkReadEntry(int book, const void *entries, int count, int more, int result, int userData);
@@ -154,6 +154,9 @@ public:
 class CBthsConverter {
 public:
     int powerState(int activation) __asm__("FUN_08836140");
+    int forwardCondition(int condition) __asm__("FUN_08836028");
+    int forwardMode(int mode) __asm__("FUN_08836044");
+    int barringFacility(int facility) __asm__("FUN_08836060");
     int facility(int facility) __asm__("FUN_08836124");
     int disconnectReason(int reason) __asm__("FUN_08836178");
     int simState(int activation) __asm__("FUN_0883615c");
@@ -287,6 +290,88 @@ public:
     const SServiceState &operator[](int i) const __asm__("FUN_0882bcf8");
 
     int m_count;
+    int m_capacity;
+    SServiceState *m_data;
+    SServiceState m_default;
+};
+
+struct SCallForward {
+    SCallForward();
+
+    int m_active;
+    int m_condition;
+    CHBString m_number;
+    unsigned char m_service;
+    unsigned char m_numberType;
+    unsigned char m_time;
+};
+
+class SCallForwardList {
+public:
+    SCallForwardList(int capacity);
+    ~SCallForwardList();
+    int count() const { return m_count; }
+    void append(const SCallForward &entry) __asm__("FUN_0882d9dc");
+    const SCallForward &operator[](int i) const __asm__("FUN_0882ba94");
+
+    int m_count;
+    int m_capacity;
+    SCallForward *m_data;
+    SCallForward m_default;
+};
+
+struct SFacilityLock {
+    int m_active;
+    int m_facility;
+    unsigned char m_service;
+};
+
+class SFacilityLockList {
+public:
+    int count() const { return m_count; }
+    const SFacilityLock &operator[](int i) const __asm__("FUN_0882b824");
+
+    int m_count;
+    int m_capacity;
+    SFacilityLock *m_data;
+    SFacilityLock m_default;
+};
+
+struct SCallBarring {
+    SCallBarring();
+
+    int m_mode;
+    int m_facility;
+    CHBString m_password;
+    unsigned char m_service;
+};
+
+class SCallBarringList {
+public:
+    SCallBarringList(int capacity);
+    ~SCallBarringList();
+    void append(const SCallBarring &entry) __asm__("FUN_0882dd08");
+
+    int m_count;
+    int m_capacity;
+    SCallBarring *m_data;
+    SCallBarring m_default;
+};
+
+struct SServiceData {
+    SServiceStateList m_callWaiting;
+    SCallForwardList m_callForward;
+    SFacilityLockList m_facilityLock;
+    int m_clirState;
+    int m_clirNetworkState;
+    int m_ussdState;
+    CHBString m_ussdText;
+};
+
+struct SDialService {
+    int m_kind;
+    CHBString m_service;
+    int m_operation;
 };
 
 class SEntryIndexList {
@@ -320,7 +405,6 @@ struct SApiFacilityLock {
 
 struct SApiCallForward {
     SApiCallForward();
-    ~SApiCallForward() {}
 
     int m_active;
     int m_condition;
@@ -407,6 +491,8 @@ struct CTelData {
     int callListState() const { return m_states.m_callList; }
     int signalQualityState() const { return m_states.m_signalQuality; }
     void getSignalQualityState(int &state) const { state = m_states.m_signalQuality; }
+    const SDialService &dialService() const { return m_dialService; }
+    int dialServiceState() const { return m_dialServiceState; }
     const int &simIdState() const { return m_simIdState; }
 
     char m_0[100];
@@ -423,7 +509,9 @@ struct CTelData {
     int m_disconnectReason;
     int m_handsFree;
     int m_micMute;
-    char m_120[0x1a4 - 0x120];
+    char m_120[0x17c - 0x120];
+    SDialService m_dialService;
+    char m_188[0x1a4 - 0x188];
     int m_activationState;
     int m_pinCountState;
     int m_registerStateState;
@@ -433,6 +521,8 @@ struct CTelData {
     STelStates m_states;
     int m_1d0;
     int m_simIdState;
+    int m_1d8[3];
+    int m_dialServiceState;
 };
 
 struct CBtData {
@@ -494,6 +584,8 @@ public:
     int acceptCall(const int &replace) __asm__("FUN_08824d5c");
     void callWaiting(const int &mode, unsigned char on) __asm__("FUN_08824f80");
     void clir(const int &mode) __asm__("FUN_0882501c");
+    void callForward(const SCallForwardList &list) __asm__("FUN_08824fb4");
+    void callBarring(const SCallBarringList &list) __asm__("FUN_08824fe8");
     int telPower(const int &on) __asm__("FUN_08825050");
 
     int m_0[5];
@@ -708,6 +800,12 @@ public:
     void onActiveConnectionEvaluatedUpdate(const int &device, const int &state) __asm__("FUN_08829b28");
     int onSetSimState(int inserted, int userData) __asm__("FUN_08829dd4");
     void onEventBthsAvailable(int available) __asm__("FUN_0882a0a4");
+    void responseFacilityLock(const SFacilityLockList &locks, const int &res) __asm__("FUN_0882b86c");
+    void responseCallForward(const SCallForwardList &forwards, const int &res) __asm__("FUN_0882badc");
+    void responseDialNumber(const int &res, const SServiceData &data) __asm__("FUN_0882bee4");
+    int onCallForward(int condition, int mode, const char *number, int numberType, int service,
+                      int time, int userData) __asm__("FUN_0882da08");
+    int onCallBarring(int facility, int mode, const char *password, int service, int userData) __asm__("FUN_0882dd34");
     void startup(const unsigned char &bthsId) __asm__("FUN_088251ec");
     void onEventVersion(const SVersionInfo &version) __asm__("FUN_0882c788");
     void responseGetCradleCount(int count) __asm__("FUN_0882b44c");
