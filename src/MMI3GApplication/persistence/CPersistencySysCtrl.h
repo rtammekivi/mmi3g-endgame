@@ -135,6 +135,27 @@ private:
     int m_116[4];
 };
 
+class CPersistencyClient {
+public:
+    CHBString roleName() const { return m_roleName; }
+
+private:
+    int m_0[26];
+    CHBString m_roleName;
+};
+
+class CPersistencyClientEvent {
+public:
+    const CPersistencyClient *client() const { return m_client; }
+    const unsigned &updateId() const { return m_updateId; }
+
+private:
+    int m_0[5];
+    const CPersistencyClient *m_client;
+    int m_24;
+    unsigned m_updateId;
+};
+
 class CPersistencyClientConsumer {
 public:
     CPersistencyClientConsumer();

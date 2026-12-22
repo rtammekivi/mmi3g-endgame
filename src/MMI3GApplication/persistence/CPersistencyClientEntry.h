@@ -60,8 +60,10 @@ public:
     T &operator[](int index);
     const T &operator[](int index) const;
     void append(const T &value);
+    void remove(const T &value);
     void insert(int index, int count, const T &value);
     void resize(int count, const T &fill = 0);
+    void erase(T value) { remove(value); }
     void prepend(T value) { insert(0, 1, value); }
     int count() const { return m_count; }
 
