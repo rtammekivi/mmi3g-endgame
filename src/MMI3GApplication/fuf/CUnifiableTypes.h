@@ -139,6 +139,7 @@ public:
     const CPatternItemRef &at(int index) const __asm__("FUN_08e665a0");
     void append(const CPatternItemRef &item) __asm__("FUN_08e687a8");
     void clear() __asm__("FUN_08e68a14");
+    void removeLast() __asm__("FUN_08e66b6a");
 
 private:
     int m_count;
@@ -232,6 +233,8 @@ class CPatternTable {
 public:
     CPatternTable(void *owner);
     ~CPatternTable();
+    void append(const CPatternItemRef &item) __asm__("FUN_08e77f5c");
+    void append(const CPatternItemRef &item, int isRepeated) __asm__("FUN_08e77f1c");
 
     int m_0[3];
     CPatternItemList m_items;
@@ -240,12 +243,18 @@ private:
     int m_28[5];
 };
 
+class CFeatureIndexTable;
+class CPatternSubset;
+class CPatternState;
+
 class CPatternText {
 public:
     CPatternText();
     ~CPatternText();
     void collect(SPatternSource *source, int amount) __asm__("FUN_08e67354");
     void clear() __asm__("FUN_08e67420");
+    int subtract(const CFeatureIndexTable &features) __asm__("FUN_08e675f4");
+    void add(const CFeatureIndexTable &features) __asm__("FUN_08e675c0");
 
 private:
     int m_0[20];
@@ -256,9 +265,14 @@ public:
     CPatternRows();
     ~CPatternRows();
     void clear() __asm__("FUN_08e677cc");
+    int count() const { return m_count; }
+    void append(CPatternSubset *const &row) __asm__("FUN_08e68ba0");
+    CPatternSubset *&getLast() __asm__("FUN_08e67754");
+    void removeLast() __asm__("FUN_08e67788");
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CPatternStates {
@@ -266,9 +280,16 @@ public:
     CPatternStates();
     ~CPatternStates();
     void clear() __asm__("FUN_08e678f4");
+    void append(CPatternState *const &state) __asm__("FUN_08e68d0c");
+    CPatternState *&getLast() __asm__("FUN_08e67898");
+    void removeLast() __asm__("FUN_08e678b0");
 
 private:
-    int m_0[6];
+    int m_0[4];
+
+public:
+    CPatternSubset *m_row;
+    CPatternState *m_state;
 };
 
 class CPatTypeRef;
@@ -288,6 +309,7 @@ public:
 
 private:
     bool isComplete() const __asm__("FUN_08e66704");
+    bool isComplete(int *isEmpty) const __asm__("FUN_08e66b2c");
     int unify(const CPatternSource &source, int addedAmount) __asm__("FUN_08e690f4");
     int findNext() __asm__("FUN_08e68d28");
     void append(const CPatTypeRef &other) __asm__("FUN_08e68518");
