@@ -838,6 +838,9 @@ split src/MMI3GApplication/bt/CBthsSMSMisc.cc
 split src/MMI3GApplication/bt/CBTMisc.cc
 split src/MMI3GApplication/hb/hbListReserveBtInst.cc
 split src/MMI3GApplication/irc/IIrcNewLogEntry.cc
+split src/MMI3GApplication/irc/IIrcLogEvents.cc
+split src/MMI3GApplication/irc/CGIrcDevice.cc
+split src/MMI3GApplication/irc/CGIrcFileIOStream.cc
 split src/MMI3GApplication/hb/CHBTrace.cc
 split src/MMI3GApplication/hb/CHBTraceCommand.cc
 split src/MMI3GApplication/hb/CHBTraceStream.cc
