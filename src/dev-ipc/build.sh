@@ -14,7 +14,7 @@ as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 
 rm -rf "$out"
-mkdir -p "$out/units" "$out/c" "$out/objs"
+mkdir -p "$out/units" "$out/c" "$out/cs" "$out/objs"
 cd "$out"
 
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
@@ -46,6 +46,8 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
+ipcflags=(-O2 -fomit-frame-pointer)
+awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -60,6 +62,7 @@ while read -r addr src rest; do
     src=${src//\$OPENQNX/$OPENQNX}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
     [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
+    [ -n "$flags" ] || flags="${ipcflags[*]}"
     cc=$GCC_3_4_4/gcc
     cflags=()
     asflags=()
@@ -76,6 +79,24 @@ while read -r addr src rest; do
         *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
         *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
     esac
+    if [ "$addr" = split ]; then
+        base=$(basename "${path%.*}")
+        "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
+            -ffunction-sections -S -o "cs/$base.s" "$path"
+        : > "cs/$base.syms"
+        python3 -I "$root/tools/splitfuncs.py" --data=0x08051c74 --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
+            "$link" "cs/$base.syms" > "cs/$base.split"
+        "${as[@]}" --isa=sh4a -o "cs/$base.lits.o" "cs/$base.lits.s"
+        while read -r n o a; do
+            "${as[@]}" --isa=sh4a -o "$o" "${o%.o}.s"
+            echo "$n $o $a" >> cplace.txt
+        done < "cs/$base.split"
+        python3 -I "$root/tools/litresolve.py" "$original" "cs/$base.lits.o" $(awk '{print $2}' "cs/$base.split") |
+            while read -r o args; do
+                sh4-unknown-linux-gnu-objcopy $args "$o"
+            done
+        continue
+    fi
     "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
     "${as[@]}" --isa=sh4a "${asflags[@]}" -o "c/$name.o" "c/$name.s"
@@ -96,7 +117,7 @@ fi
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$original" dev-ipc link.txt "$out"
 shopt -s nullglob
-objs=(c/*.o)
+objs=(c/*.o cs/*.o)
 : > defined.txt
 : > undefined.txt
 if [ ${#objs[@]} -gt 0 ]; then
