@@ -2377,7 +2377,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08892704` family (4): the global's address is loaded above the `r14` push.
   - Skipped: `08daf0b8` constructor family (13) and `08dc0ce4`, `08daffdc`, `08dc0d4c` families (zero kept in
     several registers, like the parked `08daf050`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
-    `08eb8e58` and `08c8e240` families (start mid-function), `08fbc2d2` (2-aligned).
+    `08eb8e58` and `08c8e240` families (start mid-function).
 
 ## Round mmi-famlo (non-leaf below 0x85f7448, `famlo/`, `tools/famtpl/famlo_*.in`)
 
@@ -2737,8 +2737,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     families of two; `08f53370` (zero register `r2` against `r1`); `08f582ec`, `08f573e8` (duplicated epilogue
     tails); `0904cd4c` (pool load scheduled into the prologue); `08f46648` (`-1` path layout); `09051354` (`s` and
     `p` registers swapped); `08f5c7d4` (`s + 72` kept in `r8`).
-  - `08fb2cf4` family (2): CHBTrace builder; laundered field pointers leave only the order of the `*b` load and the
-    two field adds. `09019fb0` family (2): one stack byte reload and store the original does not have.
+  - `09019fb0` family (2): one stack byte reload and store the original does not have.
   - `08fab5c0` (switch, not tried), `09149030` (switch misdecoded in the asm tree, skipped).
 ## Round mmi-r8 (0x915a0cc and up, `famtop/`, `tools/famtpl/top_*.in`)
 

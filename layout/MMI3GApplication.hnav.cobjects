@@ -700,6 +700,11 @@ split src/MMI3GApplication/bt/CSGBTTelephonyProxyMessage.cc
 split src/MMI3GApplication/bt/CSGVersionInfoClientProxyMessage.cc
 split src/MMI3GApplication/bt/CSGVersionInfoStubError.cc
 split src/MMI3GApplication/bt/CSGVersionInfoStubReject.cc
+split src/MMI3GApplication/bt/CSGVersionInfoClientBaseMessage.cc
+split src/MMI3GApplication/bt/CBthsBaseRequests.cc
+split src/MMI3GApplication/bt/CBthsBaseLifecycle.cc
+split src/MMI3GApplication/bt/CBthsBaseSetup.cc
+split src/MMI3GApplication/media/CSGMediaDetectorClientBaseMessage.cc
 split src/MMI3GApplication/bt/CSGBTTelephonyClientBaseMessage.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp2.cc
