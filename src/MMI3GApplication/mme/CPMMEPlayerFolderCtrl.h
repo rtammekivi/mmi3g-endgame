@@ -213,6 +213,7 @@ private:
 class CFolderCountQuery {
 public:
     ~CFolderCountQuery();
+    CPlaylistEntryList *cachedEntries(const int &kind, const int &index, const int &count) __asm__("FUN_087d792a");
 
 private:
     int m_0[48];
@@ -235,7 +236,7 @@ public:
     virtual void observerSlot4();
     virtual void observerSlot5();
     virtual void updateMaxTimestamp(const unsigned long long &timestamp);
-    virtual void observerSlot7();
+    virtual CPlaylistEntryList *cachedEntries(const int &kind, const int &index, const int &count);
     virtual void observerSlot8();
     virtual void observerSlot9();
     virtual void observerSlot10();
@@ -436,6 +437,8 @@ public:
         __asm__("FUN_087b7a44");
     void requestEntries(const unsigned long long &entryID, const int &type, const int &index, const int &count)
         __asm__("FUN_087bde28");
+    void selectEntriesNow(const unsigned long long &entryID, const int &type, const int &index, const int &count)
+        __asm__("FUN_087befe8");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
