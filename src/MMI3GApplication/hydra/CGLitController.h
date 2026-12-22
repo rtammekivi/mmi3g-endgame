@@ -20,6 +20,9 @@ public:
     CISLitDirectoryReference();
     CISLitDirectoryReference(const CISLitDirectoryReference &other);
     CISLitDirectoryReference &operator=(const CISLitDirectoryReference &other) __asm__("FUN_08cc4e00");
+    int isValid() const { return m_object != 0; }
+    CISLitDirectory *get() const { return (CISLitDirectory *)m_object; }
+    CISLitDirectory *operator->() const { return (CISLitDirectory *)m_object; }
 };
 
 class CISLitTilesReference : public CHeapReference {

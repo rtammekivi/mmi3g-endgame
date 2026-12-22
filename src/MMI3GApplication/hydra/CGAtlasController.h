@@ -77,16 +77,6 @@ public:
     SGAtlasDatabase m_databases[MaximumDatabaseAmount];
 };
 
-inline unsigned getHigh(const unsigned long long &value)
-{
-    return value >> 32;
-}
-
-inline unsigned getLow(const unsigned long long &value)
-{
-    return value;
-}
-
 template <class T> inline void removeAll(CHBList<T> &list)
 {
     if (list.count() > 0)

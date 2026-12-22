@@ -15,12 +15,10 @@ template <> CHBList<SGElementText>::~CHBList();
 template <> void CHBList<SGElementText>::reserve(int n);
 template <> void hbListCopy(SGElementText *to, const SGElementText *from, int n);
 
-const char *getDetails(const void *container) __asm__("FUN_08ccaf60");
-
-bool CGLitPoiExtendedElementInformationTask::getDetailLine(const void *container, int key, char *line)
+bool CGLitPoiExtendedElementInformationTask::getDetailLine(const CISLitParser &parser, int key, char *line)
 {
     CGnTraceNull trace;
-    const char *text = getDetails(container);
+    const char *text = parser.getDetails();
     bool invalid = !text || !line;
     if (invalid)
         return false;

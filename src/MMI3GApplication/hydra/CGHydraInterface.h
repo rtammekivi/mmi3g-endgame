@@ -66,12 +66,29 @@ struct SGContainerElement {
     int m_32;
 };
 
+inline unsigned getHigh(const unsigned long long &value)
+{
+    return value >> 32;
+}
+
+inline unsigned getLow(const unsigned long long &value)
+{
+    return value;
+}
+
+struct SGLitContainerPosition {
+    int m_0;
+    unsigned short m_tile;
+    unsigned short m_element;
+};
+
 struct SGSingleContainer {
     int m_type;
     unsigned m_offset;
     union {
         unsigned m_layer;
         unsigned long long m_position;
+        SGLitContainerPosition m_litPosition;
     };
     unsigned m_size;
 };
