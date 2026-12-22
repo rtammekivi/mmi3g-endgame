@@ -2452,14 +2452,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   registers: the firmware has the listener in r10, the resolver in r11 and the byte reader in r12, while ours has
   the resolver, the reader and the listener. Ruled out: no listener local, a reference or pointer inline helper,
   swapping the `state`/listener locals, and `bool` or uncached arguments.
-- Parked: `08844d1c` (`processStatusKlimaStandConfig(self, int error)`: trace the error; on none `received@92 = 1`
-  and, with a sink, fill an `SAuxCapabilities` (ctor 09144570, dtor 091445d4) with `propValue(091f3692(handle) +
-  0x1a8/0x1bc/0x1d0/0x1e4) ? 2 : 0` and `+24 = 0`, call sink vt[26] with it, and if `propValue(+0x20c) ? 2 : 0`
-  differs from the sink's `+216` store it and call 09145a24(sink, 0xc0000004), then trace the six values). The
-  firmware keeps `sink + 120` (r10) and `sink + 184` (r11) both live from before the first property read, using r11
-  for the compare and store and `r10 + 64` for the trace. Ours folds them into one register and caches `propValue`'s
-  address in the freed ones, so the registers differ throughout. Ruled out: a sub-object reference at +184, a group
-  at +120 holding it, and reading the value into a local before the compare.
 - Parked: `0885baa8` processStatusZeitLuecke (sets sink zeit@0xb0 system/warning/gap from propValue +0x1d8/+0x1ec/+0x200,
   notify 0xc000000a, gap switch on propByte +0x1a8, program switch +0x1c0 (0->0, 1->2, else 1), AWV state from
   +0x228/+0x23c and +0x264/+0x278, notify 0xc000000b, then setSystemOff/setWarningOff from +0x214/+0x250 (vtable slots
@@ -2790,7 +2782,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     address; the string destructor gets `r14 + 4` afresh where ours passes r11. Fetching `m_btStub.data()` again for the
     second test recomputes the base but also reloads the pointer. Ruled out: accessors, state through `int &`, inline type
     helpers (one- and two-arm), ternary, `switch`, nested `if`, a state sub-struct at `+0x7c` with getters, `-fno-gcse`,
-    `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`.
+    `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`. Retry: with `m_btStub.data()` spelled at each of the four uses
+    the `data + 124` base is recomputed as in the firmware, but the pointer is then loaded twice (r3 and, before the
+    address state, r5); one `const CBtData &data` gives the single r5 load and shares the base in r3. The firmware has
+    both: one load and two bases. `&imei` in r11 for the two assignments needs `CHBString &out = imei`, which also
+    hands r11 to the destructor.
   - `0882d2f4` (`CBthsHmiCtrl::processTimerEvent`): 6 lines; the last stacked 0 of `requestDial(0, 0, "test", 25, 0)`
     goes through r0 and is loaded together with the 25 before either store, ours stores the 25 and reuses r1. The test
     branch comes first (`if (m_testState != 0)`), the cases follow the code order `10 11 14 15 16 22 13 2 4 0 5 1 7 3 8
