@@ -114,10 +114,16 @@ public:
     int m_4[9];
 };
 
+class CMediaRowValues {
+public:
+    unsigned size() const __asm__("FUN_0831c510");
+};
+
 class CMediaRow {
 public:
     CMediaRow();
     ~CMediaRow();
+    const CMediaRowValues &values() const __asm__("FUN_08f5b594");
     CHBVariant64 get(int column) const __asm__("FUN_08f5b5a8");
 
 private:

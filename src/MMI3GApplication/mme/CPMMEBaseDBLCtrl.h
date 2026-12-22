@@ -94,6 +94,27 @@ struct SActiveMedia {
     CFolderPath folderPath;
 };
 
+struct SDetailInfo {
+    SDetailInfo();
+    uint64 entryId;
+    CHBString name;
+    int type;
+    CHBString displayName;
+    uint64 m_20;
+    uint64 m_28;
+    CHBString m_36;
+    CHBString m_40;
+    CHBString m_44;
+    CHBString m_48;
+    CHBString m_52;
+    CHBString m_56;
+    CHBString m_60;
+    uint64 m_64;
+    uint64 m_72;
+    uint64 m_80;
+    int m_88;
+};
+
 class CPMMEDBLListener {
 public:
     virtual ~CPMMEDBLListener();
@@ -109,15 +130,17 @@ public:
     virtual void listenerSlot11();
     virtual void listenerSlot12();
     virtual void listenerSlot13();
-    virtual void listenerSlot14();
-    virtual void listenerSlot15();
+    virtual void onEntryList(const CPlaylistEntryList &entries, const int &start);
+    virtual void onDetailInfo(const SDetailInfo &detail);
     virtual void listenerSlot16();
     virtual void onRating(const uint64 &entryId, const int &rating);
     virtual void listenerSlot18();
     virtual void listenerSlot19();
-    virtual void listenerSlot20();
+    virtual void setFolderForSetTrack(const long long &entryId, const long long &rootMode, const CHBString &filename,
+                                      const CFolderPath &folderPath, const long long &position);
     virtual void listenerSlot21();
-    virtual void listenerSlot22();
+    virtual void setPlaybackFolderPath(const CFolderPath &folderPath, const CHBString &filename, const long long &sampleRate,
+                                       const long long &entryId, int a);
     virtual void setDeviceIsReadyForPlayback(const long long &entryId, const long long &rootMode, const CHBString &filename,
                                              const CFolderPath &folderPath, const long long &position);
 };
