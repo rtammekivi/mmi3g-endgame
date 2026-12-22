@@ -224,6 +224,7 @@ public:
 
 class CDiagBusData {
 public:
+    CDiagBusData();
     CDiagBusData(int capacity);
     CDiagBusData(const CDiagBusData &other);
     ~CDiagBusData();
@@ -463,6 +464,17 @@ public:
     CIRCLogAccess *result() __asm__("FUN_09002210");
     CIRCLogAccess *erase() __asm__("FUN_09002224");
     void detach(CLogDevClient *client) __asm__("FUN_08c6f068");
+    int isConnected() const { return m_id != 0x7fff; }
+    unsigned char block() const { return m_block; }
+    unsigned short id() const { return m_id; }
+    unsigned char instance() const { return m_instance; }
+
+private:
+    int m_0;
+    unsigned char m_block;
+    unsigned short m_id;
+    int m_8[14];
+    unsigned char m_instance;
 };
 
 struct SIRCLogFile {
@@ -557,7 +569,7 @@ public:
     virtual void onTriggersChanged() __asm__("FUN_088f7dac");
     void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_088f9970");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_088f8cf4");
-    int setNotification(unsigned short device, unsigned short function, unsigned char mode)
+    int setNotification(unsigned short device, unsigned short function, const unsigned char mode)
         __asm__("FUN_088fa290");
     bool calculateBlockToSend() __asm__("FUN_088f8394");
     void appendWord(CPersistenceData &data, const unsigned short &value) __asm__("FUN_088f89d4");
@@ -581,6 +593,17 @@ private:
 class CRACLogDevice {
 public:
     CRemoteAccess *remoteAccess() __asm__("FUN_092168a8");
+    int isConnected() const { return m_id != 0x7fff; }
+    unsigned char block() const { return m_block; }
+    unsigned short id() const { return m_id; }
+    unsigned char instance() const { return m_instance; }
+
+private:
+    int m_0;
+    unsigned char m_block;
+    unsigned short m_id;
+    int m_8[14];
+    unsigned char m_instance;
 };
 
 class CRACPresCtrl : public CHBDebugClient, public CLogDevClient {
@@ -599,7 +622,7 @@ public:
     void processEvent(const CHBLogDevInfoEvent *event) __asm__("FUN_088f6bf4");
     void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_088f6b40");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_088f6ab0");
-    int setNotification(unsigned short device, unsigned short function, unsigned char mode)
+    int setNotification(unsigned short device, unsigned short function, const unsigned char mode)
         __asm__("FUN_088f7108");
 
 private:
