@@ -7394,3 +7394,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   written as one expression the object address is evaluated before the call and kept in a saved register. A
   `memcpy(.., 16)` call for a 16-byte struct of ints is an explicit byte copy, not a struct assignment
   (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_tracksessionSql.cc`).
+- **A value loaded into r1 and copied to its saved register in a `bt.s` slot before `add rN,rN`**
+  (`rows = count`, doubled when an id is set) is the full `if (id == 0) { rows = count; } else { rows = count * 2; }`;
+  `rows = count; if (id != 0) rows *= 2` and the `?:` forms load straight into the saved register
+  (MMI3GApplication `mme/CPMMEBaseDBLCtrl_requestViewList.cc`).

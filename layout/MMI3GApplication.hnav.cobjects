@@ -1014,6 +1014,7 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_values.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_detailInfo.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
+split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_requestViewList.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_selectEntry.cc

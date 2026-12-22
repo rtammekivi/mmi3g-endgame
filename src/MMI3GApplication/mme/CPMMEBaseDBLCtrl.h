@@ -246,6 +246,8 @@ public:
     virtual void valuesChanged(CMediaResultSet *result) __asm__("FUN_087d4790");
 
     int requestDBLCtrl(const CFolderPath &folderPath) __asm__("FUN_087d4db8");
+    void requestViewList(const uint64 &entryId, const int &contentType, const int &index, const int &count)
+        __asm__("FUN_087a4420");
     void vcSelectFirstFid(CMediaResultSet *result) __asm__("FUN_087d457c");
     void getFolderPathFromEntryId(uint64 entryId, CMediaResultSet *&query, int rootView) __asm__("FUN_087d43f0");
     void vcSelectFullPathLib() __asm__("FUN_087d24d8");
