@@ -1378,6 +1378,11 @@ split src/MMI3GApplication/persistence/CPersistencyDataSetIndex.cc
 split src/MMI3GApplication/persistence/CPersistencyFileHeader_stream.cc
 split src/MMI3GApplication/persistence/CPersistencyFileIO_cleanUp.cc
 split src/MMI3GApplication/persistence/CPersistencyGlobals_staticInit.cc
+split src/MMI3GApplication/persistence/CSGDTCPParamsProviderClientBase.cc
+split src/MMI3GApplication/persistence/CSGPersistencyClientBase.cc
+split src/MMI3GApplication/persistence/CSGPersistencyProxy_messages.cc
+split src/MMI3GApplication/persistence/CSGPersistencyProxy_requests.cc
+split src/MMI3GApplication/persistence/CSGPersistencyStub_responses.cc
 split src/MMI3GApplication/persistence/CPOSIXDevice.cc
 split src/MMI3GApplication/persistence/CPOSIXInterface.cc
 split src/MMI3GApplication/persistence/CPersistencyRegistration.cc
@@ -1554,6 +1559,7 @@ split src/MMI3GApplication/eng/EngTrace12C.cc
 split src/MMI3GApplication/eng/EngTrace12D.cc
 split src/MMI3GApplication/eng/EngTrace12E.cc
 split src/MMI3GApplication/hdd/CHdd13A.cc
+split src/MMI3GApplication/hdd/CHddMgrIntProxy.cc
 split src/MMI3GApplication/eng/EngTrace13B.cc
 split src/MMI3GApplication/eng/EngTrace13C.cc
 split src/MMI3GApplication/eng/EngTrace13D.cc

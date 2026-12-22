@@ -7287,3 +7287,16 @@ is an inline accessor call.
 (`isRead(a) || isRead(b)`). A loop index expression `m_items[to++] = m_items[from]` puts the element array, not the
 index, in `r0`. A `node = node->next` that keeps the loaded value in a second register is an inline `advance(node)`.
 Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]` means the element itself, by reference.
+- **Every call followed by `bra` to one shared epilogue** where ours ends in `jmp`: the file was built with
+  `-fno-optimize-sibling-calls`; try that flag before restructuring the exits (HB `*ClientBase::handleEvent`).
+- **State word loaded before the test of the previous flag** (`tst rF; mov.l @(n,rP),r0; bt.s; cmp/eq #2,r0`): read the state
+  into a local, then nested `if (flag) { if (state == 2) next = 1; }`. `flag && state == 2` on two locals gives `movt`/`and`.
+- **Body pointer computed in the delay slot of a `switch` jump**: each `case` has its own `const Body &body = message.m_body;`
+  in braces and code hoisting moves it there; one reference ahead of the `switch` is computed before the range check.
+  Fields read through `const int &x() const` accessors keep `r0`-indexed loads (`mov.w; mov.l @(r0,rB)`), plain members split the offset.
+- `T x = T(args)` evaluates the destination address first, `T x(args)` after the arguments. Moving `int result = 0;` below
+  the trace call changes its allocation priority.
+- A virtual call on an object known by value or reference is devirtualised to `_ZTV+n`: pass it to an inline helper taking the base
+  reference. A null check on `this` converted to a second base survives in an inline helper with a base-pointer local.
+- Loop error exits placed ahead of the loop: `valid = 0; break;` in the body and `if (!valid) return 0;` after it.
+- `if (flag) size++` with a named `int` flag gives `subc`; locals declared at the top and assigned later fix the spill slot order.
