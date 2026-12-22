@@ -3177,4 +3177,7 @@ Parked:
     reference parameters, `volatile`, enum/struct arguments, free function, inline getters.
   - `08f90cb4` (`CSGExternalMediaPlayerDevCtrl` constructor): `r8`/`r9` swapped between the configuration and the notification
     pointer of the `createConsumer` call. Ruled out: locals for either argument, inline casts, a consumer local or reference.
+  - `08fbeb2c` (`CtemicBthsApi::getCallid`): the zero for the `value` slot sits in `r0` and is stored right before the
+    `CHBTrace` constructor call, ours uses `r1` and stores it earlier; the rest matches. Ruled out: declaration order,
+    `result`/`value`/`callid` types, late initialisation, locals for the zero, `0xffff` and the trace info, `const` parameters.
   - `08f9fd60 08fa4b70`: skipped, trace-info static initialisers of `CHBJobDU.cpp` and `CHBJobIOCBase.cpp`.

@@ -508,6 +508,8 @@ split src/MMI3GApplication/mme/CMmeApiHelpers.cc
 split src/MMI3GApplication/mme/CMmeApiWrappers.cc
 split src/MMI3GApplication/mme/CMmeWorker.cc
 split src/MMI3GApplication/mme/CMmeMetadataXml.cc
+split src/MMI3GApplication/mme/CMetaItem_assign.cc
+split src/MMI3GApplication/mme/CMetaItem_insert.cc
 split src/MMI3GApplication/media/CMedParkedA.cc
 split src/MMI3GApplication/media/CMedParkedB.cc
 split src/MMI3GApplication/media/CMedParkedC.cc
@@ -3798,6 +3800,9 @@ split src/MMI3GApplication/mme/CAMUserDataExportIO.cc
 split src/MMI3GApplication/mme/CAMUserDataExportCtor.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
 split src/MMI3GApplication/gcf/CtemicBthsApiFwd.cc
+split src/MMI3GApplication/gcf/CtemicBthsApi_lifecycle.cc
+split src/MMI3GApplication/gcf/CtemicBthsApi_messages.cc
+split src/MMI3GApplication/gcf/CtemicBthsApi_mapMessage.cc
 split src/MMI3GApplication/bt/CTelephonyFSMTrigger.cc
 split src/MMI3GApplication/bt/CTelephonyFSMTriggerNoArm.cc
 split src/MMI3GApplication/bt/CFSMMainPhoneFSMTrigger.cc
