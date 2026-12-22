@@ -60,8 +60,8 @@ void CSGTelephonyClientBaseNADImpl::onIMEIUpdate(const CHBString &imei, const in
             m_phone->notify(0xc000000c);
         }
         m_phone->m_phoneFSM->m_nadImei = imei;
-        m_phone->getPhoneFSM()->onIdentityUpdate();
     }
+    m_phone->getPhoneFSM()->onIdentityUpdate();
 }
 
 void CSGTelephonyClientBaseNADImpl::onAvailableInstIDsUpdate(const CTelInstanceIdList &ids)
