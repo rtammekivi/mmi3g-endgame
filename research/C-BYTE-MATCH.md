@@ -8007,3 +8007,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Attributes read again through their pointer in every statement: an inline accessor (`attributes()->m_x`), which also fixes `r0`/`r1`
   swaps on indexed loads.
 - `add #N; mov.l @r1` where ours folds the displacement: the value passes through an inline template taking `const T &`.
+- **Base subobject recomputed for its destructor** (`mov rT,r4; add #20,r4` although the vptr was stored at `this + 20`), no branch
+  in the body: pass `T *self = this;` to exactly one of the calls that take a base pointer. Its null-checked upcast ends the
+  first cse path; two of them, or plain `this` everywhere, keep the address in a register.
+- A parked function that differs in register reuse of one pointer (`@rN+` walk, one address stepped from another) deserves a sweep
+  of single flags before more source variants: `-fno-regmove` on the function alone in a file matched two here, and
+  `-fno-if-conversion` one whose constants sit behind branches where ours has `movt`.
+- `i = 0` of a loop in the delay slot of the test around it, where ours has the return value: `__builtin_expect(test, 1)`.
+- Calls as arguments belong inline in the call: the stack argument's `add #-4,r15` then comes before them, with locals after.
+- A `void` function whose last call is not a tail call and that calls into `this + N` first is a constructor.
+- A copy constructor that default-constructs every member and then assigns them is `{ *this = other; }`. An array member turns the
+  assignment into `memcpy`; separate members do not.
+- A last logging call wrapped in `do { } while (0)` keeps the final `add #N,r15` ahead of the return value.
+- Zero in a register of its own next to literal zeros: a local declared at function scope (`int first = 0;` before the `switch`).

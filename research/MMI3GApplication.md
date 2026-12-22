@@ -3726,9 +3726,10 @@ calls of any other. Parked:
 - `CSNCNavTrailMgtImpl::requestTrailStore` (081f4bc8), about 30 words: `this`, the data object and one shared zero hold
   r12/r13/r11, GCC keeps the length address in a register and rotates the rest. Tried: every order of the three locals,
   the buffer handling as an inline helper (pointer and reference), a named zero.
-- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), about 15 words: both repeat branches store a zero kept in r10
-  since before the trace, GCC stores the call result it knows to be zero. Tried: the zero as a local of several types,
-  the result as `int` and `bool`, early return, the branches swapped.
+- `CSNCNavSpeechOutputImpl::requestVoiceAdvice` (081f07a0), registers: both repeat branches store a zero kept in r10 since before
+  the trace and the last branch a literal 0. With the zero local stored in all three branches, `-fno-cse-skip-blocks` leaves only
+  the last branch and a rotation of r10-r12; a literal there drops the local's register. Tried: the zero as a local of several
+  types, the result as `int` and `bool`, early return, the branches swapped, pairs of cse, gcse and regmove flags.
 - `CNavSpeakerListRingSp::readNavCoreMessage` (081f1a10), about 12 words: speaker id built in r1 (GCC r2) and the spilled
   loop counter starts in r11 (GCC r1). The language word is read before the name is copied and split with
   `code >>= 16`, `code >>= 8`. Tried: all statement and declaration orders of the loop body, three loop forms.
@@ -3743,7 +3744,8 @@ calls of any other. Parked:
   r14 + 4, GCC adds the two offsets. Tried: list as member and base class, reference, pointer, inline `append`.
 - `CSNCNavLocationInputImpl::readLI_Error` (081e1b54), branch lengths only: with an "unhandled" flag set in the default
   case the code is the same, but GCC takes the branch to case 51 as too far. A flag that starts at 1 has the right
-  lengths and shares the 1 with the range checks. Tried: flag types, an inline lookup function, a zero request.
+  lengths and shares the 1 with the range checks. Tried: flag types, an inline lookup function, a zero request,
+  `return` and `continue` in the default case.
 - `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
   flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
   the count check, the offset as a local.
@@ -3752,15 +3754,17 @@ calls of any other. Parked:
   narrow parameter types (a volatile local gives the copy with the wrong register).
 - `CRouteManager::getNewRouteSectionEntered` (081fe44c), order of four loads: the first mark log loads its function before the
   text. Tried: free function and member, the log as local and reference, `do {} while (0)` around the logs.
-- `CRouteManager::getNextDestination` (081fee40), about 25 words: the last-stop test loads 1 and 0 behind branches, GCC
-  makes `movt` of it, and the state is allocated before `this`. Tried: `switch`, two tests, early returns, the offset
-  added after the stop count.
+- `CRouteManager::getNextDestination` (081fee40), registers and the prologue order: with `-fno-cse-follow-jumps
+  -fno-if-conversion -fno-if-conversion2`, the distance stored before the -1 test and `state = 0; if (last) state = 1;` the code
+  is the same, but index/target/part sit in r8/r12/r9 (firmware r9/r8/r8) and the distance pointer is spilled before its first
+  store. Tried: declaration order, one variable for both routes, a result pointer, unsigned counts, the reporter as a local.
 - `CRouteManager::getReorderTripdefinition` (081fe65c), two instructions swapped: the definition pointer is copied before the
   order pointer is spilled. Tried: references and pointers, the result set later, the flags object at the top, the logs in
   `do {} while (0)`.
-- `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: the address of the every-stop flag (0987496d) is loaded
-  again for the mode, GCC keeps it in r8 and rotates `this`, the part and the done flag. Inline helpers for the stop test and
-  for the scout job keep both flag tests as in the original. Tried: int and bool helpers, ternary and `||`, a loop with break.
+- `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: `this` and the done flag swap r11/r13, and the stop test
+  keeps `^ 1` in r0 behind the flag test where GCC makes `movt`. `-fno-cse-follow-jumps -fno-cse-skip-blocks -fcrossjumping` gives
+  the accessor address its r8 before and inside the loop. Inline helpers for the stop test and for the scout job keep both flag
+  tests as in the original. Tried: int and bool helpers, ternary and `||`, loops with break, a settings struct.
 - `CSNCNavRoute_NewTrip::writeRoute_NewTrip` (081ea9d0), registers and about 10 words: the address of the order (r14 + 4) is
   built again for each use, GCC keeps it in r9 and moves `this` to r10; the first type loop is tested against the status
   register. A 1280-byte local follows the order. Tried: the order as reference and at function scope, a loop around it,
