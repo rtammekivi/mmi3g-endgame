@@ -143,6 +143,11 @@ split src/MMI3GApplication/browser/CSGBrowserImplCall.cc
 split src/MMI3GApplication/browser/CSGBrowserImplFwd.cc
 split src/MMI3GApplication/mme/SGMmeExploreEntryList.cc
 split src/MMI3GApplication/browser/CSGBrowser.cc
+split src/MMI3GApplication/browser/CSGBrowserStub_reject.cc
+split src/MMI3GApplication/browser/CBrowserStateStream.cc
+split src/MMI3GApplication/browser/CBrowserState.cc
+split src/MMI3GApplication/browser/CSGBrowserProxy_setState.cc
+split src/MMI3GApplication/browser/CSGBrowserListenerPayload.cc
 split src/MMI3GApplication/browser/CSGBrowserImplSmall.cc
 split src/MMI3GApplication/browser/CSGBrowserImplTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserStubPost.cc
@@ -2806,6 +2811,7 @@ split src/MMI3GApplication/gcf/CGcfMessage.cc
 split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGcfApiEntryList.cc
+split src/MMI3GApplication/gcf/CGcfPendingPair.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_calls.cc
