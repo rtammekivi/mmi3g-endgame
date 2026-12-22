@@ -16,6 +16,8 @@ enum ESignPostElementType {
     SPET_ROADICON = 7,
     SPET_STATE = 8,
     SPET_SUFFIX = 9,
+    SPET_COUNTRYCODE = 0x1001,
+    SPET_STATECODE = 0x1002,
     SPET_ROADTYPE = 0x2000,
     SPET_MOTORWAY = 0x2001,
     SPET_MOTORWAYEXIT = 0x2002,
@@ -84,6 +86,11 @@ private:
 
 class CGSignPostItem {
 public:
+    CGSignPostItem();
+    virtual ~CGSignPostItem();
+    int isEmpty() const __asm__("FUN_08336a5c");
+    void clear() __asm__("FUN_08337f8c");
+    void add(int type, const CHBString &text) __asm__("FUN_0833812c");
     int elementCount() const __asm__("FUN_08336a4c");
     int hasElement(int type) const __asm__("FUN_08336f4c");
     const CHBString &elementText(int type) const __asm__("FUN_08336fa8");
@@ -100,7 +107,6 @@ public:
     void dump() const __asm__("FUN_08337b90");
 
 private:
-    int m_0;
     CHBList<CGSignPostElement> m_elements;
 };
 
