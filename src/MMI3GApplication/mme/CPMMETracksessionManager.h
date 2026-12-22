@@ -6,6 +6,7 @@
 #include "CHBList.h"
 #include "CHBString.h"
 #include "CMediumInfo.h"
+#include "CMetadataValueList.h"
 
 extern "C" void *memcpy(void *dst, const void *src, unsigned n);
 
