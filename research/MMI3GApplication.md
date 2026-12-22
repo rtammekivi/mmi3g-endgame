@@ -3735,3 +3735,13 @@ calls of any other. Parked:
 - `CNavStatusControlFromICB::readDateTime` (081f35d8), about 80 words: a plain field copy that rebuilds every source
   address from the message pointer, GCC walks it with `@r8+`. Tried: volatile source, inline getter and setter, a cast
   per field, the year at every position.
+- Destructors of `CSNCNavMapImpl` (081e4d30, 081e4c08), one register: the stub at `this + 20` is computed again
+  for its destructor, GCC keeps it in r13 from the vptr store. The first cse pass must not see the two together. Tried:
+  a do/for/if around the body, constant flags, an inline setter, null-checked upcasts, `return` at the end.
+- `CSNCNavMapRouteDisplayImpl::requestGetSegments` (081e6434), one instruction: the first loop test compares the count
+  with a zero set in r12 at the start of the function, GCC starts the loop counter there. Tried: the zero as start value,
+  as error detail and as loop guard, the counter at function scope and per loop. The payload is filled through a reference.
+- `CSNCNavPositioningImpl::readGpsRawdata` (081e6f44), order of six loads at the first field: the latitude is loaded
+  before `this` is set up for the first range check. Tried: array and struct raw data, latitude from the message before and
+  after the raw pointer, the counter increment moved. The year is masked in a second statement, the accuracy locals are
+  declared before the satellites.

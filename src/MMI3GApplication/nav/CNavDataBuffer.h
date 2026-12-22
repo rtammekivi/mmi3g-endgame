@@ -16,11 +16,48 @@ private:
     int m_encoding;
 };
 
-class CNavDataBuffer {
+class CNavPayloadSource {
+public:
+    virtual ~CNavPayloadSource();
+};
+
+class CNavPayloadSink {
+public:
+    virtual ~CNavPayloadSink();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int write(const void *data, unsigned size);
+};
+
+class CNavPayload : public CNavPayloadSource, public CNavPayloadSink {
+public:
+    CNavPayload(int capacity);
+    CNavPayload(const CNavPayload &other);
+    ~CNavPayload();
+    int size() const { return m_size; }
+    const char *data() const __asm__("FUN_0807d964");
+    void reserve(int size) __asm__("FUN_0807db4c");
+    int append(const void *data, unsigned size)
+    {
+        CNavPayloadSink &sink = *this;
+        return sink.write(data, size);
+    }
+
+private:
+    int m_8[2];
+    int m_size;
+    int m_position;
+};
+
+class CNavDataBuffer : public CNavPayload {
 public:
     CNavDataBuffer(int capacity);
+    CNavDataBuffer(const CNavDataBuffer &other);
     ~CNavDataBuffer();
     int read(void *data, unsigned size, int *length, int offset) __asm__("FUN_08df006c");
+    int store(const void *data, int size) __asm__("FUN_08deff34");
+    int assign(const void *data, int size) __asm__("FUN_08deff80");
     void reset(int position) __asm__("FUN_08df0938");
     void writeByte(unsigned char value) __asm__("FUN_08df01a0");
     void writeShort(unsigned short value) __asm__("FUN_08df04ac");
@@ -35,7 +72,7 @@ public:
     int length() const __asm__("FUN_081b0284");
 
 private:
-    int m_0[9];
+    int m_24[3];
 };
 
 class CNavDataObject {

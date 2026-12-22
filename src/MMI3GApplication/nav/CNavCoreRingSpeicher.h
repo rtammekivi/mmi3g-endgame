@@ -36,12 +36,19 @@ public:
     int setNotificationOn(const CNavOrderTypeList &orders, void *reader) __asm__("FUN_08e46494");
     int setNotificationOff(const CNavOrderTypeList &orders, void *reader) __asm__("FUN_08e464d4");
     int isInit() __asm__("FUN_08e45fe0");
+    int openRouteDisplayChannel() __asm__("FUN_08e49264");
+    int openPositioningChannel() __asm__("FUN_08e4975c");
     int openControlChannel() __asm__("FUN_08e4837c");
     int openServiceChannel() __asm__("FUN_08e46de4");
 
 private:
     int m_0[4];
 };
+
+inline unsigned dataOffset(const void *message, const void *data)
+{
+    return (const char *)data - (const char *)message;
+}
 
 template <class T> inline unsigned messageSize(const void *message, const T &payload)
 {
