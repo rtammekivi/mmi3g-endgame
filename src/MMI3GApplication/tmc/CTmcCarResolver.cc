@@ -4,12 +4,15 @@
 #include "tmcServiceMapping.h"
 #include "tmcTrace.h"
 
+extern const char textDecode[] __asm__("s_094314e8");
 extern const char textTable[] __asm__("s_09431560");
 extern const char textStoredTable[] __asm__("s_09431574");
 extern const char textEncode[] __asm__("s_094317e8");
 extern const char textCannotEncode[] __asm__("s_09431804");
 extern const char textNoMatch[] __asm__("s_09431824");
 extern const char textUpdating[] __asm__("s_0943184c");
+extern const char textResolve[] __asm__("s_094318f8");
+extern const char textResolved[] __asm__("s_09431914");
 extern const char textResolveTime[] __asm__("s_09431944");
 extern const char textResolvedTime[] __asm__("s_09431960");
 extern const char textMap[] __asm__("s_09431990");
@@ -28,7 +31,36 @@ extern "C" int memcmp(const void *left, const void *right, unsigned size);
 extern "C" int abs(int value);
 int tmcServiceKey(unsigned short code, int service) __asm__("FUN_0826d368");
 int tmcHasSource(int kind, int country, int table) __asm__("FUN_082560f0");
+int tmcDecryptGroup(int number, const char *data) __asm__("FUN_0825f3d4");
 void tmcGroupTime(const char *data, int *local, int *utc, int *zone) __asm__("FUN_0826d088");
+
+static inline void setKey(STmcServiceKey *key, const STmcRdsGroup *group)
+{
+    key->m_country = (group->m_code >> 12) & 15;
+    key->m_table = group->m_table;
+    key->m_service = group->m_service;
+}
+
+int CTmcCarResolver::decode(const STmcRdsGroup *const group, int time, STmcResolvedKey *const result)
+{
+    setKey((STmcServiceKey *)result, group);
+    result->m_number = 0xffff;
+    navTrace(&tmcDebug, textDecode, result->m_country, result->m_table, result->m_service, time);
+    if (group->m_table) {
+        tmcMapFictiveTable(result);
+        return 1;
+    }
+    unsigned key = tmcServiceKey(group->m_code, group->m_service);
+    int kind = group->m_kind & 127;
+    if (kind == 0) {
+        if (!(group->m_data[0] & 63))
+            return encode(key, group->m_data, time, result);
+        return resolve(key, group->m_data, time, result);
+    }
+    if (kind == 1)
+        return resolveTime(key, group->m_data, time, result);
+    return 0;
+}
 
 int CTmcCarResolver::isStored(int key)
 {
@@ -132,6 +164,38 @@ int CTmcCarResolver::encode(unsigned key, const char *data, int time, STmcResolv
     else
         result->m_number = 0;
     return 0;
+}
+
+static inline void setKey(STmcServiceKey *key, const STmcServiceEntry *entry)
+{
+    key->m_country = entry->m_country;
+    key->m_table = entry->m_table;
+    key->m_service = entry->m_service;
+}
+
+int CTmcCarResolver::resolve(unsigned key, const char *data, int time, STmcResolvedKey *const result)
+{
+    navTrace(&tmcDebug, textResolve, key, data, time);
+    if (!data)
+        return 0;
+    if (!key)
+        return 0;
+    if (!(data[0] & 31))
+        return 0;
+    unsigned index = find(key);
+    if (!index)
+        return 0;
+    STmcServiceEntry *const found = entry(index);
+    if (!found)
+        return 0;
+    if (!tmcIsDecodable(found))
+        return 0;
+    int number = found->m_number * 32 + found->m_encryption;
+    tmcDecryptGroup(number, data);
+    setKey((STmcServiceKey *)result, found);
+    result->m_number = number;
+    navTrace(&tmcDebug, textResolved, key, data, time, result->m_country, result->m_table, result->m_service, result->m_number);
+    return 1;
 }
 
 int CTmcCarResolver::resolveTime(unsigned key, const char *data, int time, STmcResolvedKey *const result)

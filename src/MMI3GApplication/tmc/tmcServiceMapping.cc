@@ -4,6 +4,8 @@
 #include "tmcSystem.h"
 #include "tmcTrace.h"
 
+extern const char textNoFictive[] __asm__("s_0943167c");
+extern const char textFictive[] __asm__("s_0943163c");
 extern const char textSearch[] __asm__("s_094315a0");
 extern const char textFound[] __asm__("s_094315c4");
 extern const char textNotFound[] __asm__("s_09431614");
@@ -70,6 +72,31 @@ int tmcSearchMapping(int country, int table, int service, STmcServiceMapping *co
         }
     }
     navTrace(&tmcDebug, textNotFound);
+    return 0;
+}
+
+int tmcMapFictiveTable(STmcResolvedKey *const key)
+{
+    STmcServiceMapping mapping;
+    STmcMappingIterator iterator;
+    for (int result = tmcFirstMapping(&iterator, &mapping); result > 0; result = tmcNextMapping(&iterator, &mapping)) {
+        if (mapping.m_kind != 1)
+            continue;
+        if (mapping.m_country != key->m_country)
+            continue;
+        if (mapping.m_table != key->m_table)
+            continue;
+        if (mapping.m_service != key->m_service)
+            continue;
+        if (mapping.m_toCountry != mapping.m_country)
+            continue;
+        if (mapping.m_toService != mapping.m_service)
+            continue;
+        ((STmcServiceKey *)key)->m_table = mapping.m_toTable;
+        navTrace(&tmcDebug, textFictive, key->m_number, mapping.m_toCountry, mapping.m_toTable, mapping.m_toService);
+        return 1;
+    }
+    navTrace(&tmcDebug, textNoFictive);
     return 0;
 }
 

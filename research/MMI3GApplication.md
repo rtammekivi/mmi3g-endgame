@@ -3844,12 +3844,6 @@ calls of any other. Parked:
   counter for the weight trace before the other arguments and reloads it for the loop test. Ruled out: `int` counter, station pointer.
 - `0826e56c` (`CTmcServiceTable`, verify the chains): 96 of 93; with `bool isBad` and three `for (...; !isBad && i <= n; i++)` loops only an
   `extu.b` follows each negated call result, an `int` flag merges the loop conditions. Ruled out: inline negation helpers, `^ 1`, do-while.
-- `0826d430` (`CTmcCarResolver`, decode a group): 111 of 114; the firmware stores all four result fields and then reloads country, table
-  and service from them for the trace, ours forwards the values. Ruled out: const result or group pointer, inline `set`, a second pointer.
-- `0826dd14` (`CTmcCarResolver`, resolve a group): 119 of 119, only the format string load is scheduled two instructions off around the
-  number store. Ruled out: number stored before the service, unsigned number.
-- `0826d824` (map a fictive table): 90 of 90, the firmware stores the table before it reads the number for the trace. Ruled out: non-const
-  key (89), store through a const copy of it.
 - `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
   `tst` (`bt`, then `bf/s` to the next instruction), ours has one branch. Ruled out: second test in either block, a copy, result variable.
 - `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element

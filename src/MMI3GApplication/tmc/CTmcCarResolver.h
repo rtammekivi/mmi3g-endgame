@@ -19,14 +19,6 @@ struct STmcRdsGroup {
 };
 
 struct STmcResolvedKey {
-    void set(const STmcRdsGroup *group)
-    {
-        m_country = (group->m_code >> 12) & 15;
-        m_table = group->m_table;
-        m_service = group->m_service;
-        m_number = -1;
-    }
-
     unsigned char m_country;
     unsigned char m_table;
     unsigned char m_service;
