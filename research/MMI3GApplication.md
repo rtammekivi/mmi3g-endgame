@@ -3055,8 +3055,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
   - `086fe934` (send a stream in parts): right length and frame; the original keeps the stream in `r10`, the packet in
     `r9` and the part size in `r11`, ours rotates the three. The size expression does not change it.
-  - `086d8bfc` (remove version data): the strings of the last `else` branch do not reuse the stack slot of the file
-    object declared in the first branch; 11 shapes reuse it.
   - `086ed3e8` (`CASWDLMountWorker` run): only the stack differs. The original gives the three packed-file objects their
     own slots (8, 220, 420) while the strings of blocks 2 and 3 reuse offset 8; ours share one slot. `do { ... } while (0)`
     with `continue`, a local `CSwdlMount &` and `int isStartable` flags give the rest; class sizes, member types and

@@ -7245,3 +7245,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`&m_list` hoisted before a loop but worked out again after it** came from an inline `m_list.size()` in the loop
   condition: the getter is one more use of the address, so the loop pass moves it. A reference variable set before the
   loop is reused after it.
+- **A local object that never shares a stack slot with other locals, not even with one of its own type in a disjoint
+  block**, belongs to a class with a `const` data member: GCC gives a freed slot only to a type that agrees on having
+  read-only fields. Strings still reuse the freed space. `const int m_0;` in the class is enough.
+- **`int x; if ((x = f(T(...)) ^ 1))`** keeps the slot of the temporary taken for the whole branch.
