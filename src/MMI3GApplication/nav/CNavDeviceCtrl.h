@@ -115,6 +115,15 @@ private:
     int m_0[4];
 };
 
+class CSelectionCriteria {
+public:
+    CSelectionCriteria();
+    ~CSelectionCriteria();
+
+private:
+    int m_0[14];
+};
+
 class CHBLogger {
 public:
     CHBLogger(const CHBString &name, int console);
@@ -479,8 +488,26 @@ public:
     int setOptions(int options) __asm__("FUN_08e165e4");
 };
 
+class CSpeechListProperty : public CNavFblockProperty {
+public:
+    int setList(const int &list) __asm__("FUN_08e14864");
+};
+
 class CNavigationMostFblock {
 public:
+    CNavFblockProperty &selectionCriteriaDescription() { return *(CNavFblockProperty *)(m_0 + 17496); }
+    CNavFblockProperty &selectionCriteria() { return *(CNavFblockProperty *)(m_0 + 17948); }
+    CNavFblockProperty &locationDescriptionTransform() { return *(CNavFblockProperty *)(m_0 + 18464); }
+    CNavFblockProperty &valueCount() { return *(CNavFblockProperty *)(m_0 + 18912); }
+    CNavFblockProperty &valueList() { return *(CNavFblockProperty *)(m_0 + 19404); }
+    CNavFblockProperty &valueSpell() { return *(CNavFblockProperty *)(m_0 + 19968); }
+    CNavFblockProperty &valueDetail() { return *(CNavFblockProperty *)(m_0 + 20532); }
+    CNavFblockProperty &bestMatch() { return *(CNavFblockProperty *)(m_0 + 0xaa78); }
+    CNavFblockProperty &bestMatchPlus() { return *(CNavFblockProperty *)(m_0 + 0xacac); }
+    CNavFblockProperty &releaseList() { return *(CNavFblockProperty *)(m_0 + 0x10dcc); }
+    CNavFblockProperty &listInfo() { return *(CNavFblockProperty *)(m_0 + 0x10f60); }
+    CNavFblockProperty &translateList() { return *(CNavFblockProperty *)(m_0 + 0x1114c); }
+    CSpeechListProperty &prepareList() { return *(CSpeechListProperty *)(m_0 + 0x10bf4); }
     CNewTripProperty &newTrip() { return *(CNewTripProperty *)(m_0 + 22264); }
     CTripImportProperty &tripImport() { return *(CTripImportProperty *)(m_0 + 22736); }
     CNavFblockProperty &routeCancel() { return *(CNavFblockProperty *)(m_0 + 23304); }

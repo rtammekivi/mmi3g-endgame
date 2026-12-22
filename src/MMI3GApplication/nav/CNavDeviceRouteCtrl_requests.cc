@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN11CMostHandleC1Eiii=0x08defd28 _ZN11CMostHandleD1Ev=0x08defd54 __movstrSI12_i4=0x0804d180 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CNavSegmentListC1Ev=0x081b030c _ZN15CNavSegmentListD1Ev=0x081b0388 _ZN12CChannelListC1Ei=0x081b5dbc _ZN12CChannelListC1Ev=0x08085636 _ZN12CChannelListD1Ev=0x0808588c _ZN12CMostPayloadC1ERKS_=0x0807d454 _ZN12CMostPayloadD1Ev=0x0807d524 _ZN13CHBByteReaderC1ERK12CMostPayload=0x08df0cd0 _ZN13CHBByteReaderD1Ev=0x08df0cec _ZN15CTripDefinitionC1Ei=0x08e31f4c _ZN15CTripDefinitionD1Ev=0x08e322b0 _ZN12CTripOptionsC1Ev=0x08e3a9fc _ZN12CTripOptionsD1Ev=0x08e3aab0 _ZN17CDeviationRequestC1Ev=0x08e3df6c _ZN17CDeviationRequestD1Ev=0x08e3dfdc _ZN11CTripChangeC1Ev=0x08e3ce54 _ZN11CTripChangeD1Ev=0x08e3cec4 hbEmptyString=0x09a31390 */
+/* asmtree-syms: _ZN11CMostHandleC1Eiii=0x08defd28 _ZN11CMostHandleD1Ev=0x08defd54 __movstrSI12_i4=0x0804d180 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CNavSegmentListC1Ev=0x081b030c _ZN15CNavSegmentListD1Ev=0x081b0388 _ZN12CChannelListC1Ei=0x081b5dbc _ZN12CChannelListC1Ev=0x08085636 _ZN12CChannelListD1Ev=0x0808588c _ZN12CMostPayloadC1ERKS_=0x0807d454 _ZN12CMostPayloadD1Ev=0x0807d524 _ZN13CHBByteReaderC1ERK12CMostPayload=0x08df0cd0 _ZN13CHBByteReaderD1Ev=0x08df0cec _ZN15CTripDefinitionC1Ei=0x08e31f4c _ZN15CTripDefinitionD1Ev=0x08e322b0 _ZN18CSelectionCriteriaC1Ev=0x08e3a9fc _ZN18CSelectionCriteriaD1Ev=0x08e3aab0 _ZN17CDeviationRequestC1Ev=0x08e3df6c _ZN17CDeviationRequestD1Ev=0x08e3dfdc _ZN11CTripChangeC1Ev=0x08e3ce54 _ZN11CTripChangeD1Ev=0x08e3cec4 hbEmptyString=0x09a31390 */
 #include "CNavDeviceRouteCtrl.h"
 
 extern const CHBTraceInfo newTripTrace __asm__("d_09a75f54");
@@ -19,7 +19,7 @@ void CNavDeviceRouteCtrl::sendRoute_NewTrip(const CMostHandle &handle)
     CHBTrace trace(&newTripTrace);
     CTripDefinition trip(8);
     int mode = 0;
-    CTripOptions options;
+    CSelectionCriteria options;
     trace.info(newTripAddress, handle.target());
     m_log.info(2, newTripAddressLog, handle.target());
     if (m_device.requestRoute_NewTrip(handle, trip, mode, options)) {

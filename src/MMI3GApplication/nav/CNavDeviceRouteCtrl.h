@@ -35,15 +35,6 @@ private:
     CTripSegments m_segments;
 };
 
-class CTripOptions {
-public:
-    CTripOptions();
-    ~CTripOptions();
-
-private:
-    int m_0[14];
-};
-
 class CTrip {
 public:
     CTrip();
@@ -107,7 +98,7 @@ public:
     void registerUpdate(unsigned id, CSNCNavRouteClient *client) __asm__("FUN_081d2f34");
     void unregister(CSNCNavRouteClient *client) __asm__("FUN_081d2f48");
     void release() __asm__("FUN_081d2eec");
-    void newTrip(const CMostHandle &handle, const CTripDefinition &trip, int mode, const CTripOptions &options) __asm__("FUN_081d3aa4");
+    void newTrip(const CMostHandle &handle, const CTripDefinition &trip, int mode, const CSelectionCriteria &options) __asm__("FUN_081d3aa4");
     void deviationCalculate(const CMostHandle &handle, unsigned short routeHandle, const CDeviationRequest &request) __asm__("FUN_081d313c");
     void routeList(const CMostHandle &handle, int position, int size, unsigned char criteria, unsigned char direction, unsigned char mode, int filter, int options) __asm__("FUN_081d3248");
     void routeActivation(const CMostHandle &handle, int mode, int flags) __asm__("FUN_081d32ec");
@@ -157,7 +148,7 @@ public:
     CNavExDeviceRoute(int instance);
     ~CNavExDeviceRoute();
     void responseRouteSegments(const CMostHandle &handle, unsigned short routeHandle, const CNavSegmentList &segments, unsigned char last) __asm__("FUN_08e2369c");
-    int requestRoute_NewTrip(const CMostHandle &handle, CTripDefinition &trip, int &mode, CTripOptions &options) __asm__("FUN_08e22f70");
+    int requestRoute_NewTrip(const CMostHandle &handle, CTripDefinition &trip, int &mode, CSelectionCriteria &options) __asm__("FUN_08e22f70");
     int requestDeviationCalculate(const CMostHandle &handle, int &routeHandle, int &mode, CDeviationRequest &request) __asm__("FUN_08e231d0");
     int requestTripList(const CMostHandle &handle, CNavSegmentList &position, int &count) __asm__("FUN_08e2330c");
     void responseRouteCancel(const CMostHandle &handle, unsigned short routeHandle, const int &route, int reason, const int &segments) __asm__("FUN_08e23480");
