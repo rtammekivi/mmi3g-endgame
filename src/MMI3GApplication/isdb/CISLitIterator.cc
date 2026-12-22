@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 strlen=0x0804cc08 strcmp=0x0804bcd4 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN12CISLitReaderC1Ev=0x08cd0698 _ZN17CISLitBlockReaderC2Ev=0x08ccf6a4 _ZN17CISLitRangeReaderC1Ev=0x08cc73fc _ZN14CISLitIteratorC2Ev=0x08cc7440 _ZN10CISLitAreaC1Ev=0x08301d74 */
+/* asmtree-syms: memcpy=0x08049910 strlen=0x0804cc08 strcmp=0x0804bcd4 */
 #include "CISLitIterator.h"
 #include "CISLitHouseNumber.h"
 
@@ -302,4 +302,41 @@ int CISLitIterator::readList(CISLitLocationList *list, int mode)
         result = nextRecord();
     } while (result > ResultEnd && (result || m_level >= level));
     return 0;
+}
+
+int CISLitIterator::expandText(char *text, int *size, int maximum) const
+{
+    if (!text)
+        return 0;
+    for (int i = 0; i < *size; i++) {
+        int character = (unsigned char)text[i];
+        if (character < m_cursor.m_length && m_cursor.m_text[character]) {
+            if (!m_blockHeader.m_text)
+                return 0;
+            char *end = text + maximum;
+            char *target = text + i;
+            char *source = end - *size + i;
+            char *from = text + *size;
+            for (char *to = end; to > source;)
+                *--to = *--from;
+            int isComplete = 1;
+            while (source < end) {
+                character = (unsigned char)*source++;
+                int length = (unsigned char)m_cursor.m_text[character];
+                if (!length || character >= m_cursor.m_length) {
+                    *target++ = character;
+                } else {
+                    *size += length - 1;
+                    if (*size > maximum) {
+                        isComplete = 0;
+                    } else {
+                        source -= length;
+                        memcpy(source, m_blockHeader.m_text + m_cursor.m_offsets[character], length);
+                    }
+                }
+            }
+            return isComplete;
+        }
+    }
+    return 1;
 }

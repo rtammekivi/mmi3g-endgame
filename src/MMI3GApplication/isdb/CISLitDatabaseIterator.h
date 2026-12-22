@@ -16,9 +16,24 @@ public:
     virtual CISLitBlockInfo *getInfo() = 0;
 };
 
+class CISLitIterator;
+
+struct CISLitCursorTable {
+    enum { RangeAmount = 128 };
+
+    int position(CISLitIterator *iterator, int index, unsigned blockSize) __asm__("FUN_08ccfdc8");
+
+    int isUsed() const { return m_amount != 0; }
+    int getFirst(int index) const { return (unsigned short)m_ranges[index].m_type; }
+
+    int m_amount;
+    CISLitRecordRange m_ranges[RangeAmount];
+    CISLitCursor m_cursor;
+};
+
 class CISLitDatabase {
 public:
-    virtual void *loadBlock(int block, int *size, const char **data, const CISLitCursor **cursor) = 0;
+    virtual void *loadBlock(int block, const char **text, unsigned *size, const CISLitCursorTable **cursors) = 0;
     virtual void releaseBlock(void *block) = 0;
     virtual int isCancelled() = 0;
     virtual CISLitBlockInfo *getInfo() = 0;
@@ -47,7 +62,7 @@ public:
     CISLitDatabase *m_database;
     void *m_loadedBlock;
     int m_blockIndex;
-    const CISLitCursor *m_cursors;
+    const CISLitCursorTable *m_cursors;
 };
 
 #endif

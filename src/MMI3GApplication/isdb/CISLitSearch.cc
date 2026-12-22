@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN16CISLitSearchListC1Ev=0x08cd1484 _ZN17CISLitSearchEntryC1Ev=0x08cd1548 _ZN22CISLitDatabaseIteratorC1EP14CISLitDatabase=0x08ccea40 _ZN22CISLitDatabaseIteratorD1Ev=0x0822c41c _ZN12CISLitBufferC1Ev=0x08cdb7f0 _ZN17CISLitIndexBufferC1Ev=0x08cdbeb0 _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZN12CISLitSearchC1EP14CISLitDatabase=0x08cd162c _ZN12CISLitSearchD1Ev=0x08cd1734 _ZdlPv=0x0807e414 atoi=0x0804c9d8 _ZN14CISLitLocationC1Ev=0x0822c3c6 */
+/* asmtree-syms: memcpy=0x08049910 _ZN16CISLitSearchListC1Ev=0x08cd1484 _ZN22CISLitDatabaseIteratorD1Ev=0x0822c41c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZdlPv=0x0807e414 */
 #include "CISLitSearch.h"
 
 extern "C" int atoi(const char *text);
@@ -267,3 +267,72 @@ CISLitSearch::~CISLitSearch()
     delete m_tree;
     m_database = 0;
 }
+
+extern "C" char *strcpy(char *target, const char *source);
+extern "C" unsigned strlen(const char *text);
+
+static inline bool isCrossingRecord(const CISLitIterator &iterator)
+{
+    bool isFound = false;
+    if (iterator.getRecordType() == CISLitIterator::RecordCrossing || iterator.getRecordType() == CISLitIterator::RecordNested ||
+        iterator.getRecordType() == CISLitIterator::RecordCrossingEnd)
+        isFound = true;
+    return isFound;
+}
+
+int CISLitSearch::addDetails()
+{
+    if (m_targetIterator.m_recordType != 2)
+        return 0;
+    CISLitSearchEntry &entry = m_entries[m_current];
+    entry.m_area = *m_targetIterator.getTileArea();
+    entry.m_firstValue = (unsigned short)m_targetIterator.m_flagsStreet;
+    CISLitLocation location = m_targetIterator.getLocation();
+    if (isUnset(m_targetIterator.getFirstTarget()) != 1) {
+        CISLitLocation target = m_targetIterator.getFirstTarget();
+        CISLitSearchEntry *added = addEntry(m_current, target, 4, 1);
+        if (added) {
+            CISLitLocation first = m_targetIterator.getTargetText();
+            added->m_first = first;
+            CISLitLocation last = m_targetIterator.getFirstChild();
+            added->m_last = last;
+        }
+    }
+    if (isUnset(m_targetIterator.getLastStreet()) != 1) {
+        CISLitLocation city = m_targetIterator.getLastStreet();
+        CISLitSearchEntry *added = addEntry(m_current, city, 21, 1);
+        if (added) {
+            CISLitLocation first = m_targetIterator.getFirstCity();
+            added->m_first = first;
+            CISLitLocation last = m_targetIterator.getLastCity();
+            added->m_last = last;
+        }
+    }
+    if (m_targetIterator.m_index.m_text > 0)
+        addEntry(m_current, location, 11, 5);
+    if (isUnset(m_targetIterator.getLastChild()) != 1) {
+        CISLitLocation child = m_targetIterator.getLastChild();
+        addEntry(m_current, child, 3, 1);
+    }
+    if (isUnset(m_targetIterator.getFirstPoi()) != 1) {
+        CISLitLocation poi = m_targetIterator.getFirstPoi();
+        CISLitSearchEntry *added = addEntry(m_current, poi, 7, 1);
+        if (added) {
+            if (m_flags >> 11 & 1) {
+                added->m_first.reset();
+                added->m_last = m_nextLocation;
+            } else {
+                CISLitLocation first = m_targetIterator.getLastPoi();
+                added->m_first = first;
+                CISLitLocation last = m_targetIterator.getFirstStreet();
+                added->m_last = last;
+            }
+        }
+    }
+    if (isUnset(m_targetIterator.getState()) != 1) {
+        CISLitLocation state = m_targetIterator.getState();
+        addEntry(m_current, state, 16, 5);
+    }
+    return 1;
+}
+

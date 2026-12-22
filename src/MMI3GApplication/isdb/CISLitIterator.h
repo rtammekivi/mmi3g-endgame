@@ -43,6 +43,8 @@ public:
     void startFromPage() __asm__("FUN_08cc77cc");
     void restart() __asm__("FUN_08cc7830");
     void open(const char *text, unsigned blockSize, int block, void *tree, const char *data, const CISLitCursor *cursor) __asm__("FUN_08cc78a8");
+    int getEndRecord() const __asm__("FUN_08cce9ec");
+    int restoreRange(const CISLitRecordRange *range) __asm__("FUN_08ccac7c");
     void rewind() __asm__("FUN_08cc7930");
     int readList(CISLitLocationList *list, int mode) __asm__("FUN_08cc79bc");
     int parse() __asm__("FUN_08cc8800");
@@ -81,6 +83,7 @@ public:
         return m_recordType == RecordRange;
     }
     int hasState() const { return m_state1.m_block >= 0; }
+    int getElementRecord() const { return m_recordNumber + m_index.m_element; }
     int getRecordType() const { return m_recordType; }
     int isCrossing() const
     {
@@ -103,6 +106,16 @@ public:
     CISLitLocation getCategory() const { return m_category; }
     CISLitLocation getAddress() const { return m_address; }
     CISLitLocation getState() const { return m_state1; }
+    CISLitLocation getTargetText() const { return m_targetText; }
+    CISLitLocation getFirstChild() const { return m_firstChild; }
+    CISLitLocation getLastChild() const { return m_lastChild; }
+    CISLitLocation getFirstPoi() const { return m_firstPoi; }
+    CISLitLocation getLastPoi() const { return m_lastPoi; }
+    CISLitLocation getFirstStreet() const { return m_firstStreet; }
+    CISLitLocation getLastStreet() const { return m_lastStreet; }
+    CISLitLocation getFirstCity() const { return m_firstCity; }
+    CISLitLocation getLastCity() const { return m_lastCity; }
+    CISLitLocation getBrand() const { return m_brand; }
     CISLitLocation getTileStart() const { return m_tileStart; }
 
     int m_isRestored;

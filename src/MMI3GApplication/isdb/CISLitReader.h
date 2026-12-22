@@ -114,8 +114,7 @@ public:
     unsigned short m_size;
     short m_length;
     char m_text[256];
-    short m_textLength;
-    char m_path[510];
+    unsigned short m_offsets[256];
     short m_start;
     short m_depth;
     int m_first;

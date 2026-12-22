@@ -144,3 +144,4 @@ CGdbTilePointer CGdb::getTileForId(int id, int loadAndWait, int isRelative)
     return cluster->getTile(x - (clusterX << level->m_clusterWidthShift), y - (clusterY << level->m_clusterHeightShift),
                             this, level, loadAndWait, isRelative == 1);
 }
+
