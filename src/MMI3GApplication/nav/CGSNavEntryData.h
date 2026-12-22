@@ -19,12 +19,18 @@ class CGSNavTownLocation : public CNavLocation {
 public:
     CGSNavTownLocation();
     CGSNavTownLocation &operator=(const CNavLocation &location) __asm__("FUN_08dc060c");
+    CGSNavTownLocation &operator+=(const CNavLocation &location) __asm__("FUN_08dc317c");
 };
 
 class CGSNavStreetLocation : public CNavLocation {
 public:
     CGSNavStreetLocation();
     CGSNavStreetLocation &operator=(const CNavLocation &location) __asm__("FUN_08dc063c");
+};
+
+class CGSNavCountryLocation : public CNavLocation {
+public:
+    CGSNavCountryLocation(const CNavLocation &location);
 };
 
 class CGSNavAppProxyReference {

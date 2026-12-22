@@ -489,6 +489,8 @@ public:
     const int &getWP_TrailOperatingMode(int &state) const { state = m_wpTrailOperatingModeState; return m_wpTrailOperatingMode; }
     const CHBString &getLI_SpeakableContent(int &state) const { state = m_liSpeakableContentState; return m_speakableContent; }
     const CNavStringList &getLI_LocationTexts(int &state) const { state = *(const int *)(m_pad5156 + 4); return *(const CNavStringList *)(m_pad5868 + 792); }
+    const CNavLocation &getLI_LocationDetails(int &state) const { state = *(const int *)&m_liTransformResultState; return m_liTransformResult; }
+    const int &getLI_InputMode(int &state) const { state = *(const int *)m_pad5156; return *(const int *)(m_pad5388 + 48); }
     const CNavStringList &getLI_NameTexts(int &state) const { state = *(const int *)(m_pad5156 + 8); return *(const CNavStringList *)m_pad6680; }
     const int &getResultCode() const { return m_resultCode; }
     const CHBString &getSpeakableContent(int &state) const { state = m_resultCodeState; return m_speakableContent; }

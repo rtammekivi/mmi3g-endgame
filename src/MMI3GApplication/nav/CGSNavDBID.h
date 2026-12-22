@@ -12,11 +12,6 @@ private:
     void *m_value;
 };
 
-class CGSNavCountryLocation : public CNavLocation {
-public:
-    CGSNavCountryLocation(const CNavLocation &location);
-};
-
 class CGSNavDbIdData {
 public:
     CGSNavDbIdData();
