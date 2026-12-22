@@ -7377,3 +7377,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   An object address kept in a callee-saved register although it is only used after a call is the `this` of an
   inlined member (`m_list.clear()` building a zeroed element and calling `resize(0, element)`)
   (MMI3GApplication `mme/CPMMEPlayerLastModesManager_mediumChange.cc`).
+- **A `mov #0,rN` that only feeds the first `0 < count` test of a search loop**, with the found arms jumping past a
+  "not found" trace to the shared cleanup, is a `bool found = false` declared before the loops, set with `break`
+  in each arm and tested once after them: jump threading removes the test and leaves only the zero
+  (MMI3GApplication `mme/CPMMEPlayerLastModesManager.cc` `getLastMode`).
