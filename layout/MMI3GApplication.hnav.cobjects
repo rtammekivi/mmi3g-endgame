@@ -47,7 +47,6 @@ split src/MMI3GApplication/leaf/nd/fields.cc
 split src/MMI3GApplication/leaf/nd/goto.cc
 split src/MMI3GApplication/leaf/nd/goto_nosib.cc
 split src/MMI3GApplication/leaf/ns2/g33d_goto.c
-split src/MMI3GApplication/leaf/ns2/g33d_goto_nosib.c
 split src/MMI3GApplication/leaf/ns2/g33n_goto.c
 split src/MMI3GApplication/leaf/ns2/g34d_goto.c
 split src/MMI3GApplication/leaf/ns2/g34d_goto_nosib.c
@@ -406,6 +405,8 @@ split src/MMI3GApplication/hb/CSPProfileManagerClientBase.cc
 split src/MMI3GApplication/hb/CSPProfMgrAdbClientBase.cc
 split src/MMI3GApplication/hb/CSPProfMgrBTHSClientBase.cc
 split src/MMI3GApplication/hb/CSPSmsForBthsClientBase.cc
+split src/MMI3GApplication/hb/CSPSmsForBthsClientBaseMessage.cc
+split src/MMI3GApplication/hb/CSPSmsForBthsProxyMessage.cc
 split src/MMI3GApplication/hb/CSPSwdlClientClientBase.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigClientBase.cc
 split src/MMI3GApplication/hb/CSPSwdlDevCtrlClientBase.cc
@@ -1973,6 +1974,8 @@ split src/MMI3GApplication/tuner/ctorProxyInst.cc
 split src/MMI3GApplication/bt/CBTLeft14.cc
 split src/MMI3GApplication/bt/CBTLeft14Str.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlPost14.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrl_responseInitBrowser.cc
+split src/MMI3GApplication/browser/CBrowserJobRunner_mountJobExe.cc
 split src/MMI3GApplication/bt/CSmsFSMPost14.cc
 split src/MMI3GApplication/bt/CSmsFSMTrace14.cc
 split src/MMI3GApplication/bt/CSmsFSMRec14.cc
@@ -2089,6 +2092,9 @@ split src/MMI3GApplication/eng/EngU11ANosib.cc
 split src/MMI3GApplication/usb/CUsbU11A.cc
 split src/MMI3GApplication/usb/CUsbU11B.cc
 split src/MMI3GApplication/usb/CUsbBt24B.cc
+split src/MMI3GApplication/usb/CSGMicrophone_errors.cc
+split src/MMI3GApplication/usb/CSGMicrophone_dtor.cc
+split src/MMI3GApplication/usb/CSGMicrophone_registerAudio.cc
 split src/MMI3GApplication/usb/CUsbBt24C.cc
 split src/MMI3GApplication/usb/CUsbBt24D.cc
 split src/MMI3GApplication/usb/CUsbBt25A.cc
@@ -3802,6 +3808,10 @@ split src/MMI3GApplication/diag/diagNames.cc
 split src/MMI3GApplication/most/CMostBluetoothFunctions.cc
 split src/MMI3GApplication/most/CMostTelephoneFunctions.cc
 split src/MMI3GApplication/most/CMostMicrophoneFunctions.cc
+split src/MMI3GApplication/most/CMostMmeFunctions.cc
+split src/MMI3GApplication/most/CMostMmeFunction121.cc
+split src/MMI3GApplication/most/CMostObjectPushFunctions.cc
+split src/MMI3GApplication/most/CMostPhonebookFunctions.cc
 split src/MMI3GApplication/diag/CDiagWrapper.cc
 split src/MMI3GApplication/diag/CDiagDataBlocks.cc
 split src/MMI3GApplication/diag/CDiagParameters_access.cc
@@ -4500,12 +4510,17 @@ split src/MMI3GApplication/car/CCarComfortCDEFHandler_rdkStatus.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarClimateCDEFHandler_sitzHeizung.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_acMaster.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_airDistribution.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_airVolume.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_auxCapabilities.cc
+split src/MMI3GApplication/car/CCarClimateBAPHandler_configuration.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_auxTimerStatus.cc
 split src/MMI3GApplication/car/CCarClimateBAPHandler_seatHeatPopup.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processCarKombiEvent.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtConfig.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtProfil.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLProfil.cc
+split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_sendProfile.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLConfig.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_vierCLSetup.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_datum.cc
@@ -4515,6 +4530,7 @@ split src/MMI3GApplication/car/CCarLightCDEFHandler_innenLichtDaten.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_fahrlicht.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_exteriorLight.cc
 split src/MMI3GApplication/car/CCarLightBAPHandler_interiorLight.cc
+split src/MMI3GApplication/car/sendSetIntLightActiveProfile.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_zeit.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_capabilities.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_parkingSystem.cc
@@ -4629,6 +4645,10 @@ split src/MMI3GApplication/car/COnOffFSMHandler_traceAttributes.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarKombiBaseHandlerStaticInit.cc
+split src/MMI3GApplication/car/CCarKombiBaseHandler_processLogDevInfoEvent.cc
+split src/MMI3GApplication/car/CCarDriverAssistanceBaseHandler_processLogDevInfoEvent.cc
+split src/MMI3GApplication/car/CCarComfortBaseHandler_processLogDevInfoEvent.cc
+split src/MMI3GApplication/car/identEvent.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarLightPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_ctor.cc
@@ -4636,9 +4656,11 @@ split src/MMI3GApplication/car/CCarLightCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarParkingSystemPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemPresCtrl_dtor.cc
 split src/MMI3GApplication/car/CCarSideViewBAPHandler_ctor.cc
+split src/MMI3GApplication/car/CCarSideViewBAPHandler_prepare.cc
 split src/MMI3GApplication/car/CCarParkingSystemCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarServicePresCtrl_dtor.cc
+split src/MMI3GApplication/car/CCarServicePresCtrl_telephonyNotification.cc
 split src/MMI3GApplication/car/CCarSuspensionControlPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarSuspensionControlCDEFHandler_ctor.cc
 split src/MMI3GApplication/car/CCarSuspensionControlBAPHandler_ctor.cc
@@ -4803,6 +4825,11 @@ split src/MMI3GApplication/sms/CSmsPresentationControllerStaticInit.cc
 split src/MMI3GApplication/sms/CDeviceSmsClient.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess_requests.cc
+split src/MMI3GApplication/sms/CSmsGenOAIfFSM.cc
+split src/MMI3GApplication/sms/CSmsPresCntrlFSM_conStateChanged.cc
+split src/MMI3GApplication/sms/CSmsJobScheduler_jobs.cc
+split src/MMI3GApplication/sms/CSmsBatchSendJob.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_ctor.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_station.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_lists.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_events.cc
@@ -4829,6 +4856,7 @@ split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlHdd_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_monitoring.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlAmFmRadio_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_connection.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_findRemoteAccess.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_versions.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlNavi_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_abort.cc
@@ -6329,6 +6357,9 @@ split src/MMI3GApplication/telephony/CTelCallRequestList_copy.cc
 split src/MMI3GApplication/telephony/CTelCallAttributes.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_callActions.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_ctor.cc
+split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_updates.cc
+split src/MMI3GApplication/telephony/CTelephonyPhone_requestChangeCode.cc
+split src/MMI3GApplication/telephony/CTelephonyCallListsImpl_ctor.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_networkSearch.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_requests.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListActionHandlerImpl_callDuration.cc
@@ -6437,6 +6468,10 @@ split src/MMI3GApplication/tuner/CHBLogDevTIMTuner.cc
 split src/MMI3GApplication/tuner/CSDARSTunerMethodFunctions.cc
 split src/MMI3GApplication/tuner/CSDARSTunerTextFunctions.cc
 split src/MMI3GApplication/tuner/CDABTunerAttributeFlags.cc
+split src/MMI3GApplication/telephony/CTelCallTimeList.cc
+split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_pinActivation.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateStationName.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc
@@ -6483,6 +6518,7 @@ split src/MMI3GApplication/addressbook/CAddressbookUpdateEntry.cc
 split src/MMI3GApplication/addressbook/CAddressbookGetEntry.cc
 split src/MMI3GApplication/obexauthentication/CObexAuthenticationPresCtrl.cc
 split src/MMI3GApplication/dtccollector/CSPHNetworkMasterDtcCollector.cc
+split src/MMI3GApplication/dtccollector/CExternalDtcDevCtrl_dtor.cc
 split src/MMI3GApplication/dtccollector/CSPHDtcCollector.cc
 split src/MMI3GApplication/addressbook/CAddressbookEntryList.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_listEntries.cc
@@ -6503,6 +6539,7 @@ split src/MMI3GApplication/addressbook/CAddressbookCommandHandler_getEntryResult
 split src/MMI3GApplication/phonoconv/CPhonoConvPresCtrl.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_ctor.cc
 split src/MMI3GApplication/addressbook/CADBSpellerBase_valuesChanged.cc
+split src/MMI3GApplication/addressbook/CAddressBookDatabase_closeDatabase.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_downloadFinished.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_finish.cc
 split src/MMI3GApplication/most/CSpeechFblock.cc
@@ -6793,6 +6830,7 @@ split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
 split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
 split src/MMI3GApplication/timemanager/CSGTimeImpl.cc
+split src/MMI3GApplication/timemanager/CSGTimeClock_setTime.cc
 split src/MMI3GApplication/timemanager/CSGTimeStub_notify.cc
 split src/MMI3GApplication/timemanager/SGTimeClockShm_createShm.cc
 split src/MMI3GApplication/timemanager/hbSystemTime.c

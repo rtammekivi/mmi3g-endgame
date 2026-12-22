@@ -30,6 +30,8 @@ public:
     virtual void objectMoved(int newStorage, int oldId, int storage, int newId);
 
     int type() const { return m_type; }
+    int priority() const { return m_priority; }
+    int valid() const { return m_valid; }
     void setValid(int valid) { m_valid = valid; }
 
 protected:
@@ -94,6 +96,7 @@ class CSmsBatchJob : public CSmsJob {
 public:
     CSmsBatchJob(int request, CSmsDeviceListener *listener, const CSmsJobList &jobs);
     virtual void addJob(CSmsJob *job) = 0;
+    int jobCount() __asm__("FUN_0896ca6e");
 
 protected:
     CSmsJobList m_jobs;
@@ -103,6 +106,7 @@ class CSmsBatchSendJob : public CSmsBatchJob {
 public:
     CSmsBatchSendJob(int request, CSmsDeviceListener *listener, const CSmsJobList &jobs);
     virtual void addJob(CSmsJob *job) __asm__("FUN_0896c8d4");
+    CSmsObjectList &objects() { return m_objects; }
 
 private:
     int m_mode;

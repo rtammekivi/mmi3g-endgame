@@ -134,9 +134,9 @@ private:
 };
 
 struct CMostDevice {
-    short m_0;
-    short m_fblock;
-    short m_deviceId;
+    unsigned short m_0;
+    unsigned short m_fblock;
+    unsigned short m_deviceId;
 };
 
 template <> CHBList<CMostDevice>::CHBList();

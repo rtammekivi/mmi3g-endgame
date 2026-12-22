@@ -114,11 +114,6 @@ private:
 };
 
 struct CPINRequest {
-    const int &getStatus() const { return m_status; }
-    const int &getFacility() const { return m_facility; }
-    const unsigned char &getClass() const { return m_class; }
-
-private:
     int m_status;
     int m_facility;
     unsigned char m_class;
@@ -128,6 +123,7 @@ class CPINRequests {
 public:
     void removeFailed() __asm__("FUN_08980c5c");
     const CPINRequest &get(int i) const __asm__("FUN_0897ef3c");
+    const CPINRequest &first() const { return get(0); }
 
 private:
     char m_0[4];
@@ -185,11 +181,40 @@ private:
 
 enum TelFeature {
     FEATURE_INBAND = 1,
-    FEATURE_RESPONSE_HOLD = 4
+    FEATURE_REJECT_CALL = 2,
+    FEATURE_RESPONSE_HOLD = 4,
+    FEATURE_THREE_WAY = 8,
+    FEATURE_ENHANCED_CALL = 16,
+    FEATURE_ENHANCED_STATUS = 32,
+    FEATURE_ADD_TO_CONFERENCE = 64,
+    FEATURE_ENHANCED_CONFERENCE = 128
+};
+
+struct CTelSupportedFeatures {
+    int m_rejectCall;
+    int m_threeWay;
+    int m_threeWayActive;
+    int m_enhancedCall;
+    int m_enhancedCallActive;
+    int m_addToConference;
+    int m_enhancedConference;
+    int m_enhancedStatus;
+    int m_responseHold;
 };
 
 enum TelDeviceType {
     DEVICE_HFP = 3
+};
+
+class CTelRegistrationInfo {
+public:
+    CTelRegistrationInfo(const CTelRegistrationInfo &info);
+    ~CTelRegistrationInfo();
+
+    int m_state;
+    CHBString m_provider;
+    CHBString m_shortName;
+    int m_12;
 };
 
 class CTelDeviceInfo {
@@ -331,6 +356,9 @@ struct CTelPhoneIdentity {
 };
 
 struct CTelEnteredPin {
+    CTelEnteredPin();
+    ~CTelEnteredPin();
+    CTelEnteredPin &operator=(const CTelEnteredPin &other) __asm__("FUN_09229154");
     const int &getType() const { return m_type; }
     int isUserCode() const { return m_type == 1 || m_type == 2 || m_type == 5; }
 
@@ -363,8 +391,10 @@ public:
     void onLockStatusUpdate() __asm__("FUN_09228a20");
     void disable() __asm__("FUN_09225aac");
     void switchState(int event) __asm__("FUN_09223808");
+    void onTemperatureCritical() __asm__("FUN_09228ddc");
 
     const CTelEnteredPin &getPin() const { return m_pin; }
+    void setPin(const CTelEnteredPin &pin) { m_pin = pin; }
     const int &getPowerStatus() const { return m_powerStatus; }
     const int &getLockState() const { return m_lockState; }
     const int &getReportedDevice() const { return m_reportedDevice; }
@@ -405,10 +435,14 @@ struct CTelDeviceStatus {
     int m_7c;
     int m_powerStatus;
     int m_lockState;
-    char m_88[0x23c - 0x88];
+    char m_88[8];
+    unsigned short m_signalQuality;
+    char m_92[0x23c - 0x92];
     int m_linkState;
     int m_powerStatusValidity;
     int m_lockStateValidity;
+    char m_248[0x254 - 0x248];
+    int m_signalQualityValidity;
 };
 
 class CTelephonyDevice {
@@ -434,12 +468,35 @@ private:
     char m_0[36];
 };
 
+struct CTelTemperature {
+    CTelTemperature();
+    ~CTelTemperature();
+    CTelTemperature &operator=(const CTelTemperature &other) __asm__("FUN_0873678e");
+
+    short m_temperature;
+    int m_level;
+};
+
+struct CTelDriverInfo {
+    CTelDriverInfo(const CTelDriverInfo &other);
+    ~CTelDriverInfo();
+    CTelDriverInfo &operator=(const CTelDriverInfo &other) __asm__("FUN_091996d2");
+
+    int m_temperature;
+    int m_minimum;
+    int m_maximum;
+    int m_12;
+    int m_16;
+};
+
 class CTelephonyDriverStub {
 public:
     void notify(unsigned id) __asm__("FUN_09199e18");
+    void updateInfo(const CTelDriverInfo &info) __asm__("FUN_0919a098");
+    const CTelDriverInfo &getInfo() const { return m_info; }
 
-private:
-    char m_0[4];
+    char m_0[124];
+    CTelDriverInfo m_info;
 };
 
 class CTelBluetoothListener {
@@ -494,10 +551,10 @@ public:
     virtual void v3();
     virtual void updateDeviceInfo(const CTelDeviceInfo &info);
     virtual void v5();
-    virtual void v6();
+    virtual void updateTemperature(const CTelTemperature &temperature);
     virtual void updateLockState(const CTelLockStatus &status);
     virtual void updateSignalQuality(unsigned short quality);
-    virtual void v9();
+    virtual void updateRegistration(const CTelRegistrationInfo &info);
     virtual void v10();
     virtual void v11();
     virtual void updateIdentity(const CTelPhoneIdentity &identity);
@@ -582,16 +639,25 @@ public:
     CTelephonyCallListFSM *const &getCallListFSM() const { return m_callListFSM; }
     CTelATHandler *const &getATHandler() const { return m_atHandler; }
     const int &getNadType() const { return m_nadType; }
+    int getNetworkMode() const { return m_networkMode; }
+    int isResponseHoldEnabled() const { return m_responseHoldEnabled; }
     const int &getNetworkType() const { return m_88; }
     const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
+    void requestChangeCode(const int &lockCode, const CHBString &oldCode, const CHBString &newCode)
+        __asm__("FUN_0897d120");
     const int &getRegistration() const { return m_registration; }
+    const CTelTemperature &getTemperature() const { return m_temperature; }
+    CTelephonyDriverStub &getDriverStub() { return m_driverStub; }
+    const CTelRegistrationInfo &getRegistrationInfo() const { return *(const CTelRegistrationInfo *)&m_registration; }
+    CTelephonyDevice *getDevice() const { return m_device; }
+    int isSignalQualityAvailable() const { return m_signalQualityAvailable; }
     const int &getCause() const { return m_cause; }
     CTelPhoneIdentity &getIdentity() { return m_identity; }
 
     char m_4[104];
     CTelDeviceInfo m_deviceInfo;
     int m_nadType;
-    int m_80[2];
+    CTelTemperature m_temperature;
     int m_88;
     int m_8c;
     int m_cause;
@@ -631,17 +697,21 @@ public:
     CTelCallActivity m_callActivity;
     CTelEngineeringData m_engineering;
     CTelephonyDriverStub m_driverStub;
-    char m_dac[0xe58 - 0xdac];
+    char m_e38[0xe58 - 0xe38];
     CTelMissedCalls m_missedCalls;
     CHBTimer m_callDurationTimer;
     char m_ef4[0xf40 - 0xef4];
     int m_callAccepted;
     char m_f44[4];
     CPINRequests m_pinRequests;
-    char m_f4c[0xf6c - 0xf4c];
+    char m_f4c[0xf60 - 0xf4c];
+    int m_changeCodeType;
+    int m_changeCodeDialled;
+    char m_f68[4];
     int m_ready;
     int m_signalQualityAvailable;
-    char m_f74[0xff4 - 0xf74];
+    int m_responseHoldEnabled;
+    char m_f78[0xff4 - 0xf78];
     int m_busyCount;
     CHBTimer m_driverTimer;
     int m_lockCodeMode;

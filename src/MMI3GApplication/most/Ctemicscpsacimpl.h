@@ -113,7 +113,7 @@ public:
     virtual void processEvent(const CSACMessageEvent &event) __asm__("FUN_089ecc28");
 
 private:
-    int mapResult(unsigned result) __asm__("FUN_089ecab0");
+    int mapResult(unsigned result) __asm__("FUN_089ecab0") __attribute__((const));
 
     CtemicSac *m_sac;
     CtemicSACJob *m_job;

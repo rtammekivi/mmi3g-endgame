@@ -3,6 +3,7 @@
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceServiceInterval __asm__("d_09cfe8b0");
+extern const CHBTraceInfo traceServiceOil __asm__("d_09cfe8a4");
 extern const CHBTraceInfo traceKombi898 __asm__("d_09cfe898");
 extern const CHBTraceInfo traceClockTime __asm__("d_09cfe880");
 extern const CHBTraceInfo traceKombi874 __asm__("d_09cfe874");
@@ -40,13 +41,15 @@ extern const char s_09675024[];
 extern const char s_0967503c[];
 extern const char s_09674be0[];
 extern const char s_09674bfc[];
+extern const char s_09674c24[];
+extern const char s_09674c40[];
 extern const char s_09674c68[];
 extern const char s_09674c80[];
 extern const char s_09674cfc[];
 extern const char s_09674d0c[];
 
-const char *typeName(int v) __asm__("FUN_08864e90");
-const char *unitName(int v) __asm__("FUN_08864ee0");
+const char *typeName(int v) __asm__("FUN_08864e90") __attribute__((const));
+const char *unitName(int v) __asm__("FUN_08864ee0") __attribute__((const));
 const char *stateName(int v) __asm__("FUN_08865220");
 const char *modeName(int v) __asm__("FUN_08864f0c");
 const char *levelName(int v) __asm__("FUN_08865068");
@@ -133,6 +136,14 @@ struct SKombi16 {
     int a15;
 };
 
+struct SServiceIntervalOil {
+    int type;
+    int days;
+    int unit;
+    int distance;
+    int flag;
+};
+
 struct SKombi3 {
     int a0;
     int a1;
@@ -148,6 +159,7 @@ struct SKombi5 {
 };
 
 void dumpServiceInterval(const char *where, const SServiceIntervalData &d) __asm__("FUN_08865260");
+void dumpServiceOil(const char *where, const SServiceIntervalOil &d) __asm__("FUN_08865300");
 void dumpKombi7(const char *where, const SKombi7 &d) __asm__("FUN_08865548");
 void dumpKombi16(const char *where, const SKombi16 &d) __asm__("FUN_08865620");
 void dumpKombi8(const char *where, const SKombi8 &d) __asm__("FUN_08865780");
@@ -166,6 +178,14 @@ void dumpServiceInterval(const char *where, const SServiceIntervalData &d)
     if (trace.isEnabled(64))
         trace.debug(s_09674bfc, typeName(d.oilChangeType), unitName(d.oilChangeUnit), d.distance,
                     typeName(d.inspectionType), d.days);
+}
+
+void dumpServiceOil(const char *where, const SServiceIntervalOil &d)
+{
+    CHBTrace trace(&traceServiceOil);
+    trace.info(s_09674c24, where);
+    if (trace.isEnabled(64))
+        trace.debug(s_09674c40, typeName(d.type), d.days, typeName(d.unit), d.distance, unitName(d.flag));
 }
 
 void dumpKombi4(const char *where, const SKombi4 &d)

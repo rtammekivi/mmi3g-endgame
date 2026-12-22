@@ -7,6 +7,7 @@ extern const CHBTraceInfo trace1a98 __asm__("d_09d021f4");
 extern const CHBTraceInfo trace3fdc __asm__("d_09d021ac");
 extern const CHBTraceInfo trace3ddc __asm__("d_09d020a4");
 extern const CHBTraceInfo trace4c64 __asm__("d_09d020e0");
+extern const CHBTraceInfo traceFactoryPersistence __asm__("d_09d020bc");
 extern const CHBTraceInfo trace1644 __asm__("d_09d02290");
 extern const char sSpecialMode[] __asm__("s_096ac924");
 extern const char sBoloNoPersistence[] __asm__("s_096ab6ec");
@@ -111,6 +112,20 @@ void COnOffFSMHandler::writeDefaultPersistence()
     m_persistence->requestWriteInt(4, 0x2001, 30);
     m_persistence->requestWriteInt(0, 0x2059d, 60);
     m_persistence->requestWriteInt(3, 0x130002, 2);
+}
+
+void COnOffFSMHandler::writeFactoryPersistence()
+{
+    CHBTrace trace(&traceFactoryPersistence);
+    m_persistData[2] = 60;
+    m_persistData[3] = 30;
+    m_persistData[4] = 1;
+    m_persistData[5] = 1;
+    m_persistence->requestWriteData(3, 0x140021, m_persistData);
+    m_persistence->requestWriteInt(4, 0x2001, 30);
+    m_persistence->requestWriteInt(0, 0x2059d, 60);
+    m_persistence->requestWriteInt(3, 0x130002, 1);
+    m_persistence->requestWriteInt(0, 0x2044b, 0);
 }
 
 void COnOffFSMHandler::doBiosControl()

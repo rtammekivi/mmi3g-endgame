@@ -14,6 +14,11 @@ extern const char disconnectUnknown[] __asm__("s_09724ee4");
 extern const char disconnectNoStatus[] __asm__("s_09724f30");
 extern const char proxyName[] __asm__("s_09724f84");
 
+static inline CSpeechSubSystem *subSystemOf(CGSpeechIOImpl *self)
+{
+    return self;
+}
+
 void CGSpeechIOImpl::processConnectSync(const CMostMessage &msg)
 {
     CHBTrace trace(&speechTrace);
@@ -180,6 +185,13 @@ void CGSpeechIOImpl::processEvent(const CHBSyncEvent &event)
     }
     if (unhandled == 1)
         CSpeechSubSystem::processEvent(event);
+}
+
+CGSpeechIOImpl::~CGSpeechIOImpl()
+{
+    m_fblock->unregisterNotification(subSystemOf(this));
+    m_fblock->unregisterClient(subSystemOf(this));
+    m_proxy->release();
 }
 
 CGSpeechIOImpl::CGSpeechIOImpl()

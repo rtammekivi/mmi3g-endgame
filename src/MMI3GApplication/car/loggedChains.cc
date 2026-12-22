@@ -146,6 +146,14 @@ int resetState_0885397c(int target, int v) __asm__("FUN_0885397c");
 int resetState_088539d4(int target, int v) __asm__("FUN_088539d4");
 int resetState_08853a84(int target, int v) __asm__("FUN_08853a84");
 int resetStates(SLogged *self) __asm__("FUN_08854d9c");
+extern const CHBTraceInfo traceStartChain __asm__("d_09cfdf24");
+extern const unsigned char sequenceCounter __asm__("d_09a3bb00");
+void setChainFlag(SLogged *self, int bit) __asm__("FUN_08854cf0");
+int testChainFlag(SLogged *self, int bit) __asm__("FUN_08854d1c");
+int copyChainState(int target, int *v) __asm__("FUN_088537c4");
+void clearChainFlags(SLogged *self) __asm__("FUN_08854cd0");
+int chainLevel(SLogged *self, int kind) __asm__("FUN_08854d80");
+int setChainSequence(int target, unsigned char v) __asm__("FUN_088539d4");
 
 
 void chain_0884ff20(SLogged *self, const int &v)
@@ -469,6 +477,24 @@ int resetStates(SLogged *self)
     resetState_088539d4(state, 0);
     resetState_08853a84(state, 0);
     return 1;
+}
+
+void startChain(SLogged *self, int kind)
+{
+    CHBTrace trace(&traceStartChain);
+    if (resetStates(self) == 1) {
+        setChainFlag(self, 11);
+        setChainFlag(self, 12);
+        setChainFlag(self, 13);
+        if (testChainFlag(self, 4) == 1) {
+            copyChainState(resolveState_091e45ce(self->f[11]), &self->f[19]);
+            clearChainFlags(self);
+        }
+        resetState_08853924(resolveState_091e45ce(self->f[11]), chainLevel(self, kind));
+        setChainSequence(resolveState_091e45ce(self->f[11]), sequenceCounter);
+        resetState_0885397c(resolveState_091e45ce(self->f[11]), kind);
+        commitState3(resolveState_091e45ce(self->f[11]), 0, -1);
+    }
 }
 
 void stepChain(SLogged *self)

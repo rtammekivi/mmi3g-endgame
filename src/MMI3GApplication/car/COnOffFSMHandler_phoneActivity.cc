@@ -10,6 +10,10 @@ extern const char sOff2PwdDelayStop[] __asm__("s_096ab92c");
 extern const char sPowerdownElapsed[] __asm__("s_096ab9d4");
 extern const char sPwdTimerStop[] __asm__("s_096abb4c");
 
+extern const CHBTraceInfo tracePhoneActivity __asm__("d_09d01f30");
+extern const char sPhoneActivityIn[] __asm__("s_096abe80");
+extern const char sPhoneActivityOut[] __asm__("s_096abeac");
+
 int elapsedSince(const int &start) __asm__("FUN_088e6a4c");
 
 void COnOffFSMHandler::leavePhoneActivity(const int &state)
@@ -57,4 +61,16 @@ void COnOffFSMHandler::leavePhoneActivity(const int &state)
     }
     m_onOffDevCtrl->fbc50(0);
     m_onOffDevCtrl->setPowerState(9);
+}
+
+void COnOffFSMHandler::phoneActivity(int activity, int external)
+{
+    CHBTrace trace(&tracePhoneActivity);
+    trace.info(sPhoneActivityIn, activity, external);
+    if (external)
+        m_284 = activity;
+    else
+        m_288 = activity;
+    m_data.setPhoneActivity(m_284 || m_288);
+    trace.info(sPhoneActivityOut, m_284, m_288, m_data.getPhoneActivity());
 }

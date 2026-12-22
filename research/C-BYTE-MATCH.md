@@ -8088,3 +8088,100 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - The guard of a later loop jumps straight to the function's end, or an earlier loop's guard skips the later ones: the loops
   share one `int i` declared before them. With an `i` in each `for` header every guard only skips its own loop.
 - `mov #0,r1; cmp/ge r11,r1` before a countdown `dt` loop: `int first = 0; if (first < count) do { ... } while (--count);`.
+- **Stores of one constructor in an order no statement order gives** (a run of `this`-relative stores held back behind
+  other stores, or member zeroing early where the firmware has it late): sched2 orders stores by what may alias, and
+  that follows the member expressions, not the addresses. Two different fields of one class never alias; elements of
+  one array reached through two base registers (offsets below and above 60) do, and so does anything reached through
+  a reference, an inline member function of a sub-object or an integer cast. Model a table as one array instead of
+  two structs, and fields zeroed "by a sub-object's constructor" as plain members in the initialiser list
+  (`CSmsGenOAIfFSM`). Statement order then hardly matters.
+- **A member far from the object start loaded indexed** (`mov.w .L,r10; mov.l @(r0,r10),r1` where ours adds a base and
+  uses a displacement): the member is read through an inline accessor that returns a reference (`CSmsJob *&job()`).
+- **Two addresses hoisted above an `if` in the other order** (`mov r9,r10; mov r8,r11 ... add #48,r10; add #28,r11`,
+  ours with the pairs swapped): gcse hoists in the order the expressions first occur, and a call computes its last
+  argument first. An object reached through an inline accessor is evaluated before the arguments:
+  `objects().append(send->object())` for `m_objects.append(...)`. Declaration order of locals does not change it.
+- **One register argument of a call loaded before the stack arguments** (`mov.l @(4,r9),r7` ahead of the pushes, the
+  first argument still in the `jsr` slot): the argument is a member at a non-zero offset read directly from a
+  reference (`first().m_facility`), which costs more than one instruction and is copied to a register early; a member
+  at offset 0 is not. A getter returning `const int &` hides the offset and loads late, a getter returning by value
+  loads before the next call. Calls made before the stack adjustment come from inline accessors
+  (`const CPINRequest &first() const { return get(0); }`), not from `get(0)` written in the argument.
+- **A register argument loaded into a callee-saved register after the last call instead of between the calls**
+  (`mov.l @(4,r11),r10` just before the final `jsr`, `mov r10,r7` in its slot): the functions called for the other
+  arguments are const (defined earlier in the same file, so GCC marked them), and sched2 moves the load past them.
+  Declare the helpers `__asm__("FUN_x") __attribute__((const))` (`dumpServiceOil`, `typeName`/`unitName`).
+- **`this` in the `jsr` slot and the value argument loaded before it, where ours has them the other way round**
+  (`mov.l @r11,r5; jsr @r0; mov r10,r4`): the callee is a const function (a mapping `switch` defined earlier in the
+  file), whose arguments are computed into registers first. Declare it `__attribute__((const))`
+  (`sendSetAirSuspensionProfile`, `fromProfile`). Check for this before trying locals when only argument order or the
+  slot differs around a small helper call.
+- **A helper with a stack argument whose `add #4,r15` pop follows each call at once, with `name()` helpers around
+  it**: the dispatch helper is `__attribute__((pure))` and the name helper `const`; a pure or const call pops right
+  away, a plain one defers the pop and reuses the slot (`processAuxCapabilities`). `const` on a callee with stack
+  arguments adds a dead `mov r15,rN`, so prefer `pure` there. Sweep const/pure over the helpers of a handler when
+  only call set-up or register numbers differ; a function address that is reloaded at every call only shows register
+  pressure, not the attribute.
+- **A callee's address in r0 where ours loads r1 (or the reverse), nothing else off**: the callee's declared return
+  type. A call whose (unused) result is an `int`/`bool` takes its address through r0, a `void` one through r1
+  (`responseInitBrowser`: the settings setter returns a value nobody reads). Change the one declaration, not the flags.
+- **A discarded struct result that still needs its frame slot and the callee through r1**: give the returned struct a
+  declared copy constructor (`CHBJobId`), so the call returns into a temporary, and drop the result
+  (`thread->add(job);`). A member loaded after `new` means the new object went into a local first (`mountJobExe`).
+- **A jump table that starts at 0 although case 0 only returns**: a `case 0: return;` next to `default: return;` is
+  dropped and the table then starts at 1 (`add #-1`). Let case 0 leave another way, `case 0: goto done;` with the
+  label at the closing brace, and it keeps its table entry (`applyModeLevel`).
+- **`mov rE,r1; add #26,r1; mov.w @r1,r6` in every arm of an event switch where ours adds into the event's own
+  register** is the `*const` parameter again (`const SLogDevEvent *const event`): four `processLogDevInfoEvent`
+  routers and `processIdentEvent` matched with nothing else changed. Try `const` on every scalar and pointer
+  parameter before locals or flags whenever ours reuses a parameter's register and the firmware copies it
+  (`setTime(const int seconds)`).
+- **Two `short` compares kept apart, the constant loaded before the field** (`mov.w @r2,r2` through a hoisted
+  address): the fields are `unsigned short` read through inline getters and compared with the plain constant
+  (`getVendor() == 0xd901`); plain member reads fold both tests into one `mov.l`.
+- **An address held in an argument register (r5, r6) with no visible use for it**: it is an argument of the next
+  call that the decompiler dropped. `&status` kept in r5 up to a virtual call means the call takes it
+  (`listener->updateStatus(status)`); read the registers live at each `jsr` before trusting a decompiled argument list.
+- **A member base formed early and the stored value read back through it** (`mov r10,r3; add #56,r3` before the
+  flag, `mov.l @(r0,r3),r1` for the trace after the store): store through the data object's setter and read through
+  its `const int &` getter (`m_data.setPhoneActivity(a || b); trace.info(.., m_data.getPhoneActivity())`). A getter
+  returning by value or a direct member read forwards the stored register instead.
+- **A member just stored from a call's result is loaded again from memory, one arm through `@(r0,rS)` and the other
+  through a fresh `this + K` base**: both arms convert the object to a listener base with a null check (`tst rS,rS;
+  bf.s; add; mov #0`), and that check's label ends the cse path, so nothing is forwarded. Convert through a static
+  inline helper taking the derived pointer (`m_proxy->addListener(id, listenerOf(this))`); a `self` local gets the
+  check but keeps the forwarding (`setTelephonyNotification`).
+- **An argument's load placed before a null-checked base conversion** (`mov.w @r8,r1; tst rS,rS; ..; bf.s; extu.b
+  r1,r4`): the value went into a local of the parameter's type first (`unsigned char instance = device.m_fblock;
+  create(instance, listenerOf(this), 0)`). A state read ahead of a list address (`mov.l @(r0,r1),r0` before `add
+  r1,r12`) is the proxy getter `getDevices(int &state)`, which stores the state before it returns the list.
+- **A destructor that computes a base's address again for the base destructor call** (`mov r9,r4; add #20,r4`
+  where ours keeps `this + 20` in a saved register from the vtable store): the body converts `this` to a base
+  through a null-checked conversion (`static inline Base *subSystemOf(Derived *self) { return self; }`). The test
+  is still there in cse1 and ends its path, and goes away afterwards. `static_cast<Base *>(this)` has no test.
+- **Two tests joined as `movt r2; ..; movt r1; tst r1,r2`**: two `int` flags and a bitwise and (`int valid = validity
+  == 2; int ready = available == 1; if (valid & ready)`). `&&` branches, `(a == 2) & (b == 1)` adds `and; extu.b`.
+- **Two loops whose counters share one register, with `extu.b` of the increment ahead of the stack pop**: one
+  function-scope counter (`unsigned char i;`) and `i = 1; while (i <= count()) { ...; i++; }` twice. A counter per
+  `for` gets two registers and pops first.
+- A destructor parked as C with pinned registers is worth writing as the real class: bases with the right vtable slot
+  counts and the body as plain member calls gave both `D1` and `D0` at once (`usb/CSGMicrophone_dtor.cc`).
+- **`if (a->x && flag)` with an `int` local as the last operand** folds to `negc; negc; and; extu.b; tst` (no short
+  circuit, the local is a simple operand). When the firmware branches on it (`tst r10,r10; bt`), the flag went through
+  an inline function that returns it (`static inline int hasNetwork(int mode) { return mode; }`); a helper returning
+  `mode != 0` leaves `negc; tst`.
+- **An offset kept in a saved register and a member reached with a second small add** (`mov.w .L,r8` ... `add r8,r5;
+  add #124,r5`, where a direct `a->b.c` folds both into one pool constant): the sub-object and its member came
+  through inline getters (`m_phone->getDriverStub().getInfo()`), and the same sub-object is the `this` of a call
+  nearby. A single use still folds to one constant (combine), so the first read of the same member may look direct.
+- **A null-tested pointer in r1 with its field offset loaded to r0 afterwards** (`mov.l @(r0,r4),r1; tst r1,r1; bt;
+  mov.w .L,r0; mov.l @(r0,r1),r1`, ours pointer in r0 and `add #90,r1` on a constant that was at hand): the pointer is
+  a named local (`T *fsm = m_phone->getCallListFSM(); if (fsm && fsm->flag)`), not the member read twice.
+- **A flag set between a call and a temporary's destructor and tested after it without `extu.b`** (`mov #0,r11` in
+  the call's slot, `mov #1,r11`, destructor, `tst r11,r11`): an `int` local holds the condition (`int missing = a ==
+  CHBString(text) && state == 2; if (missing)`); the condition straight in the `if` keeps a `bool` and extends it.
+- **`tst r0,r0; bt` between `operator new` and the constructor call** is `-fcheck-new` on the file, not a test in the
+  source; the flag changes nothing else in a file without `new`.
+- **A member read as `mov.w .L,r0; mov.l @(r0,rN),r0` where ours splits the offset (`add #124,r1; mov.l @(12,r1)`)**:
+  the read went through an inline getter that returns a reference (`getNetworkType() == 2`, `const int &`). The same
+  getter form keeps a sub-object's address in a saved register for a run of member copies (`getIdentity().m_imsi`).
