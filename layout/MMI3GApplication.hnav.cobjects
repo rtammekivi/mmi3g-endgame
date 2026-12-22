@@ -3698,6 +3698,7 @@ split src/MMI3GApplication/telephony/CGCallInformation.cc
 split src/MMI3GApplication/nav/CLocationDescriptor.cc
 split src/MMI3GApplication/nav/CNaviLocation.cc
 split src/MMI3GApplication/nav/CNaviPosition.cc
+split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
 split src/MMI3GApplication/nav/CStreetInfoList.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerConfig.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerDevCtrl.cc
