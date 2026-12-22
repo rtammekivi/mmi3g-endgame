@@ -100,7 +100,12 @@ int operator==(const CGManeuverAppearance &first, const CGManeuverAppearance &se
 
 struct CGMapJVViewport {
     CScreenRect m_rect;
-    int m_10[12];
+    int m_10[4];
+    const char *m_image;
+    CScreenSize m_imageSize;
+    int m_2c[3];
+    unsigned m_state;
+    unsigned m_stateMask;
 };
 
 struct CGMapJVOverlay {
@@ -109,18 +114,53 @@ struct CGMapJVOverlay {
     int m_14[13];
 };
 
-struct CGMapJVViewportTable {
-    const CGMapJVViewport *m_viewports;
-    unsigned m_amount;
-    unsigned m_selected;
+struct CGMapJVOverlayImage {
+    const char *m_name;
+    CScreenSize m_size;
 };
 
-struct CGMapJVViewportStyle {
-    int m_0[7];
-    unsigned char m_configuration;
-    int m_isConfigurationSet;
-    int m_24[5];
-    CGMapJVViewportTable m_table;
+struct CGMapJVArrowColors {
+    CGMapJVArrowColors();
+
+    float m_width;
+    float m_length;
+    CGLineColor m_colors[5];
+    float m_borderWidth;
+};
+
+class CGMapStyleKey {
+public:
+    CGMapStyleKey(int parts);
+    ~CGMapStyleKey();
+    void set(const char *name, int part) __asm__("FUN_08d1c220");
+
+private:
+    int m_0[3];
+};
+
+class CGMapStyleTable;
+
+struct CGMapJVArrowStyle {
+    CGMapJVArrowStyle() : m_isDefault(1) {}
+    void load(const CGMapStyleKey &key, const CGMapStyleTable *table) __asm__("FUN_080c0220");
+
+    int m_isDefault;
+    CGMapJVArrowColors m_colors;
+    float m_arrowWidth;
+    float m_arrowLength;
+};
+
+class CGMapStyleImages;
+
+class CGMapStylePath {
+private:
+    int m_0[2];
+};
+
+struct CGMapStyleProvider {
+    int m_0;
+    CGMapStylePath m_path;
+    CGMapStyleImages *m_images;
 };
 
 struct CGMapJVManeuverStyle {
@@ -143,14 +183,56 @@ struct CGMapJVAnimationRange {
     unsigned m_duration;
 };
 
-class CGMapSymbolicJVStyleDB {
+const void *loadStyleImage(CGMapStyleImages *const *images, const char *name, void *context,
+                           const CGMapStylePath *path) __asm__("FUN_08d2012c");
+
+class CGMapStyleDB {
 public:
+    CGMapStyleDB(CGMapStyleProvider *provider, const char *name);
+    virtual int hasImage(int image) const;
+    unsigned selectConfiguration() __asm__("FUN_08d55370");
+
+    CGMapStyleProvider *m_provider;
+    int m_8[2];
+    CGMapStyleKey m_key;
+    int m_hasStyle;
+    int m_showDistance;
+    int m_24[2];
+    const CGMapJVOverlay *m_overlays;
+    const int *m_overlayOrder;
+    unsigned m_overlayAmount;
+    int m_38[17];
+    CGMapJVManeuverStyle m_maneuver;
+    int m_bc[3];
+    const CGMapJVOverlayImage *m_image;
+    unsigned m_imageAmount;
+    int m_d0;
+    int m_hasConfigurations;
+    unsigned char m_configuration;
+    int m_isConfigurationSet;
+    int m_e0[2];
+};
+
+class CGMapSymbolicJVStyleDB : public CGMapStyleDB {
+public:
+    CGMapSymbolicJVStyleDB(CGMapStyleProvider *provider, const char *name, int client);
     ~CGMapSymbolicJVStyleDB();
-    int update(int hasIcons) __asm__("FUN_080bfd70");
+    int update(unsigned state) __asm__("FUN_080bfd70");
+    const void *loadOverlayImage(CScreenSize *size, void *context, unsigned index = 0) const
+    {
+        const void *image = 0;
+        if (m_image && index < m_imageAmount) {
+            image = loadStyleImage(&m_provider->m_images, m_image[index].m_name, context,
+                                   &m_provider->m_path);
+            *size = m_image[index].m_size;
+        }
+        return image;
+    }
+    const void *loadImage(CScreenSize *size, void *context) const __asm__("FUN_080bf6ec");
     void getViewport(CScreenRect *viewport) const
     {
-        if (m_viewport.m_table.m_viewports)
-            *viewport = m_viewport.m_table.m_viewports[m_viewport.m_table.m_selected].m_rect;
+        if (m_viewports)
+            *viewport = m_viewports[m_viewport].m_rect;
     }
     const CGMapJVOverlay *overlay(unsigned amount = 1) const
     {
@@ -164,14 +246,12 @@ public:
     }
     int setConfiguration(unsigned char configuration)
     {
-        CGMapJVViewportStyle &style = m_viewport;
-        style.m_isConfigurationSet = 1;
-        if (m_viewport.m_configuration == configuration)
+        m_isConfigurationSet = 1;
+        if (m_configuration == configuration)
             return 0;
-        m_viewport.m_configuration = configuration;
-        const CGMapJVViewportTable &table = style.m_table;
-        if (configuration < table.m_amount)
-            m_viewport.m_table.m_selected = configuration;
+        m_configuration = configuration;
+        if (configuration < m_viewportAmount)
+            m_viewport = configuration;
         return 1;
     }
     int hasStyle() const { return m_hasStyle; }
@@ -186,30 +266,39 @@ public:
     int setNight(int flags, int mask) __asm__("FUN_080bfe68");
     void updateCache() __asm__("FUN_080bf854");
 
-    int m_0[7];
-    int m_hasStyle;
-    int m_showDistance;
-    int m_24[2];
-    const CGMapJVOverlay *m_overlays;
-    const int *m_overlayOrder;
-    unsigned m_overlayAmount;
-    int m_38[17];
-    CGMapJVManeuverStyle m_maneuver;
-    CGMapJVViewportStyle m_viewport;
-    int m_100[35];
+    int m_client;
+    unsigned short m_ec;
+    int m_isNight;
+    const CGMapJVViewport *m_viewports;
+    unsigned m_viewportAmount;
+    unsigned m_viewport;
+    CScreenRect m_screen;
+    CGMapJVArrowStyle m_arrow;
+    int m_178;
+    int m_17c;
+    int m_180;
+    int m_184;
+    unsigned short m_188;
+    unsigned short m_18a;
     const CGMapJVAnimationRange *m_ranges;
     unsigned m_rangeAmount;
     CGLineColor m_lineColor;
-    int m_1a4[9];
+    CGLineColor m_1a4;
+    float m_1b4[4];
+    float m_1c4;
     float m_laneWidth;
     float m_borderWidth;
     float m_wideBorderWidth;
-    int m_1d4;
+    float m_1d4;
     int m_isBorderWide;
     int m_animation;
     unsigned short m_animationTime;
     unsigned short m_animationInterval;
-    int m_1e4[5];
+    int m_1e4;
+    int m_1e8;
+    int m_1ec;
+    int m_1f0;
+    int m_1f4;
 };
 
 class CGMapBasicInfoDrawer {
@@ -401,8 +490,12 @@ public:
         __asm__("FUN_080c040c");
     int animate(CGMapJVTransformation *transformation) __asm__("FUN_080c05b0");
 
+    CGMapJVAnimation();
+
 private:
-    int m_0[11];
+    CGMapJVTransformation m_current;
+    int m_steps;
+    CGMapJVTransformation m_step;
 };
 
 class CGLConfigurationList {
