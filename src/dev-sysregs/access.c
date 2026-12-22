@@ -65,7 +65,7 @@ uint32_t device_get(device_t *dev, int *len, int shadow)
             mask = (1 << dev->bits) - 1;
         switch (dev->access) {
         case ACCESS_RMW:
-        case ACCESS_WOC:
+        case ACCESS_RO:
             value = read_reg(dev, shadow);
             value >>= dev->shift;
             if (dev->negate == NEGATE_YES)
@@ -149,8 +149,8 @@ uint32_t device_set(device_t *dev, uint32_t value, int *len, int shadow)
         write_reg(dev, reg, shadow);
         ret = reg;
         break;
-    case ACCESS_RO:
     case ACCESS_WO:
+    case ACCESS_WOC:
         if (!shadow)
             reg = value << dev->shift;
         else if (dev->shadow != NULL)
@@ -158,7 +158,7 @@ uint32_t device_set(device_t *dev, uint32_t value, int *len, int shadow)
         write_reg(dev, reg, shadow);
         ret = reg;
         break;
-    case ACCESS_WOC:
+    case ACCESS_RO:
         size = 0;
         break;
     default:
@@ -180,10 +180,10 @@ void device_preset(device_t *dev)
             else
                 device_set(dev, dev->value, NULL, 1);
             break;
-        case ACCESS_RO:
+        case ACCESS_WO:
             *dev->shadow = device_get(dev, NULL, 0);
             break;
-        case ACCESS_WO:
+        case ACCESS_WOC:
             *dev->shadow = 0;
             break;
         }

@@ -46,13 +46,13 @@ int status_devctl(device_t *dev, int op, uint32_t value, size_t *len, char *buff
                 out += used;
                 switch (entry->access) {
                 case ACCESS_RMW:
-                case ACCESS_WOC:
+                case ACCESS_RO:
                     suffix = "";
                     break;
-                case ACCESS_WO:
+                case ACCESS_WOC:
                     suffix = " (last)";
                     break;
-                case ACCESS_RO:
+                case ACCESS_WO:
                     suffix = " (shadow)";
                     break;
                 default:

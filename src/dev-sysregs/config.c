@@ -122,7 +122,7 @@ void status_device_add(device_t **devices, int *num)
             dev->name = "Status";
             dev->bits = 0;
             dev->shift = 0;
-            dev->access = ACCESS_WOC;
+            dev->access = ACCESS_RO;
             dev->init = INIT_NO;
             dev->negate = NEGATE_NO;
             dev->visible = VISIBLE_YES;
