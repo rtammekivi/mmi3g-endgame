@@ -3026,7 +3026,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086e79b0` (read a counted text): the `break` of both loops has `mov #1,r0` in its slot in ours, the first
     instruction of the append in the original; 11 loop shapes.
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
-    `r3`; 19 shapes.
+    `r3`; about 100 shapes. Combining the first two bytes inside the constructor call, not before it, is closer.
   - `086e4944` (write a long with masks): the 64-bit masks are compiler constants in `.rodata`, which a source here may not
     emit. Reading them as `extern` words gives the right length, but `and` has its operands the other way round.
   - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
