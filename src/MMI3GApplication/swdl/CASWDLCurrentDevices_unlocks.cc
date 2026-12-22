@@ -21,9 +21,9 @@ CSwdlInflateData &CASWDLCurrentDevices::inflateData(unsigned id, int isRequired)
         if (isRequired)
             hbAssertFailed(1792, sCASWDLCurrentDevicesCpp);
         CSwdlInflateData info;
-        info.m_20 = 0;
-        info.m_24 = 0;
-        info.m_28 = 0;
+        info.m_allocate = 0;
+        info.m_free = 0;
+        info.m_opaque = 0;
         m_inflateData.set(id, info);
         i = m_inflateData.find(id);
         if (i == -1)

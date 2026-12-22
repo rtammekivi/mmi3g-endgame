@@ -67,10 +67,17 @@ private:
 };
 
 struct CSwdlInflateData {
-    int m_0[8];
-    int m_20;
-    int m_24;
-    int m_28;
+    unsigned char *m_nextIn;
+    unsigned m_availableIn;
+    unsigned m_totalIn;
+    unsigned char *m_nextOut;
+    unsigned m_availableOut;
+    unsigned m_totalOut;
+    const char *m_message;
+    void *m_state;
+    void *m_allocate;
+    void *m_free;
+    void *m_opaque;
     int m_2c[3];
 };
 
@@ -416,6 +423,16 @@ public:
     char *cache(unsigned id) const __asm__("FUN_0865fe60");
     void setCache(unsigned id, char *cache) __asm__("FUN_086664f0");
     int clientHandle(unsigned id) const __asm__("FUN_0865f4d8");
+    unsigned cachePosition(unsigned id) const __asm__("FUN_08660890");
+    unsigned readPosition(unsigned id) const __asm__("FUN_086607d8");
+    void setReadPosition(unsigned id, unsigned position) __asm__("FUN_08666ce4");
+    int cachedSize(unsigned id) const __asm__("FUN_08660834");
+    char *clientBuffer(unsigned id) const __asm__("FUN_0865fdf4");
+    void setClientBuffer(unsigned id, char *buffer) __asm__("FUN_086664a0");
+    int clientSize(unsigned id) const __asm__("FUN_0865f420");
+    void setClientSize(unsigned id, int size) __asm__("FUN_08663d38");
+    unsigned requestedSize(unsigned id) const __asm__("FUN_086603a8");
+    void setRequestedSize(unsigned id, unsigned short size) __asm__("FUN_086688f0");
     void removeClientHandle(unsigned id) __asm__("FUN_086621d0");
     void clearInstance(unsigned id) __asm__("FUN_0866215c");
     void setOpenTime(unsigned id, unsigned time) __asm__("FUN_08666c94");
@@ -439,7 +456,7 @@ public:
     int fileSize(unsigned id) const __asm__("FUN_0865f6e4");
     CSwdlString section(unsigned id) const __asm__("FUN_0865f9e4");
     int fileState(unsigned id) const __asm__("FUN_08660cb0");
-    void setReadTime(unsigned id, unsigned time) __asm__("FUN_08666d84");
+    void setCachePosition(unsigned id, unsigned position) __asm__("FUN_08666d84");
     void removeCache(unsigned id) __asm__("FUN_086628c4");
     void clearKeepAlives() __asm__("FUN_08663b20");
     void clearModes() __asm__("FUN_08664ffc");

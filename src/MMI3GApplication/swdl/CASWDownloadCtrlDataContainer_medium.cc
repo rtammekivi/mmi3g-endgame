@@ -36,12 +36,12 @@ int endInflate(CSwdlInflateData *data) __asm__("FUN_08f4db28");
 
 static inline void resetInflate(CSwdlInflateData &data)
 {
-    if (data.m_20)
+    if (data.m_allocate)
         endInflate(&data);
-    data.m_20 = 0;
-    data.m_24 = 0;
-    data.m_28 = 0;
-    data.m_0[4] = 0;
+    data.m_allocate = 0;
+    data.m_free = 0;
+    data.m_opaque = 0;
+    data.m_availableOut = 0;
 }
 
 void CASWDownloadCtrlDataContainer::closeFile(unsigned id)

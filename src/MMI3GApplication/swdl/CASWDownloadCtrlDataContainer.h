@@ -18,13 +18,13 @@ public:
     virtual void slot4();
     virtual const CSwdlString &hardwareVersion() const;
     virtual void slot6();
-    virtual void slot7();
+    virtual const CSwdlString &variant() const;
     virtual int isBootloaderUpdateNeeded(const CSwdlString &device);
     virtual void slot9();
     virtual void slot10();
     virtual void slot11();
     virtual void slot12();
-    virtual void slot13();
+    virtual int isRegionIgnored() const;
     virtual void slot14();
     virtual void setBoloMode(int bolo, int restart);
     virtual void slot16();
@@ -241,6 +241,7 @@ public:
     int findNext(const CSwdlString &device, const CSwdlString &module, int hardware, const CSwdlString &variant,
                  const CSwdlString &type) const __asm__("FUN_086dfe60");
     void rewind() const { m_cursor = 0; }
+    void clear() const __asm__("FUN_086e056c");
 
 private:
     int m_0[7];
@@ -366,7 +367,9 @@ private:
 };
 
 struct CSwdlMuInfo {
-    char m_partNumber[11];
+    CSwdlMuInfo() __asm__("FUN_0867bbd8");
+
+    char m_magic[11];
     char m_variant[5];
     char m_hwIndex[3];
     char m_region[20];
@@ -375,6 +378,17 @@ struct CSwdlMuInfo {
     int m_isRegionIgnored;
     int m_isRestartRequired;
     unsigned char m_repeatCounter;
+    unsigned m_checksum;
+};
+
+class CSwdlFlash {
+public:
+    CSwdlFlash();
+    ~CSwdlFlash();
+    int rawIo(int operation, int address, int size, void *data) __asm__("FUN_086ded08");
+
+private:
+    int m_0[2];
 };
 
 class CASWDLSvmHistory {
@@ -568,7 +582,11 @@ public:
     int continueChecksum(int handle) __asm__("FUN_0867a4f4");
     void checkChecksum(int handle) __asm__("FUN_0867a974");
     void processFileError(int error, int handle, int code, const CSwdlString &text) __asm__("FUN_0867b180");
-    void readFile(int handle, int size) __asm__("FUN_0867b4dc");
+    void readFile(int size, int handle) __asm__("FUN_0867b4dc");
+    int checkMetaInfoChecksum() __asm__("FUN_08679a80");
+    void readFromStream(unsigned id, int handle) __asm__("FUN_08678260");
+    int readMuInfo(int address, CSwdlMuInfo &info) const __asm__("FUN_0867bc3c");
+    int writeMuInfo(int address) __asm__("FUN_0867bcb8");
     void retryMedium() __asm__("FUN_0867b074");
     int hasRestartFile() const __asm__("FUN_08674bfc");
     int readMetaInfo() __asm__("FUN_08679fa4");
@@ -600,9 +618,15 @@ private:
     CSwdlFileSystem *m_fileSystem;
     int m_138[7];
     int m_fileSystemType;
-    int m_158[11];
+    int m_158;
+    unsigned m_metaInfoCrc;
+    int m_160[9];
     signed char m_currentDevice;
-    int m_188[60];
+    int m_188[30];
+    CSwdlString m_metaInfoPath;
+    unsigned short m_signatureStart;
+    unsigned m_signatureSize;
+    int m_214[25];
     CSwdlString m_mediumDirectory;
     unsigned char m_mediumRetries;
     int m_288[3];
@@ -623,7 +647,6 @@ private:
     CSwdlStringVector m_skippedDevices;
     int m_3b0[5];
     CSwdlMuInfo m_muInfo;
-    unsigned m_muInfoChecksum;
     int m_400[3];
     int m_isReadStopped;
     int m_410[13];
