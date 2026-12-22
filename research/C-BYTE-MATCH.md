@@ -7128,3 +7128,43 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A string constructed and destroyed with no use** is a named local; `CHBString(sName);` declares `sName` instead.
 - **Constructors with an `__asm__` label**: the label is ignored. Bind `_ZN...C1E...` in `asmtree-syms`; an unresolved
   one shows as a missing function in the check.
+- **A fresh `mov #0`/`mov #-1` where a register already holds the value**: cse reuses a known constant, so the original
+  value was a variable assigned in two places whose second assignment folds away: `int pending = 0; if (opType) pending =
+  opType; setPending(pending);`. This also frees the register that would have carried the constant and can fix a whole
+  function's allocation (`RespSetAudioMatrix` `089d7e34`), and it keeps constant arguments in their place among the
+  stack arguments (`EvntDeviceListChanged` `089d01f4`).
+- **Fresh zero for a stack slot while a callee-saved register is 0**: declare the register variable after the slot's.
+- **`subc r2,r2; not r2,r2; mov #1,r6; and r2,r6`** is a flag set to 1 at the top of the function and narrowed in a later
+  block, `on &= x != 1`; set in the same block it gives `movt; xor` (`onHandsfree` `089e431c`).
+- **Loop conditions without `extu.b`**: `movt; and; tst` and `movt; movt; or; tst` come from `inline int` helpers that return
+  `a & b` or `a | b` of two comparisons. `cmp/hs count,i` instead of `cmp/hi i,count` means the count came through an
+  inline accessor.
+- **Kept or recomputed `&object`**: a named local's address is computed at each use, a temporary's is kept in a register.
+  Slot order of address-taken locals follows first address use; an inline accessor with reference parameters fixes it.
+- **Shared failure block after a switch**: several arms set `ok` and one `if (!ok)` follows the outer switch.
+- **Trace object in its own scope** with `return 0;` after the closing brace changes when stacked arguments are popped
+  and where the destructor lands.
+- **Sibling call at the end of a constructor** disappears once the base and member classes declare destructors.
+- **`mov; add #1; extu.b` at the top of a loop** is `(unsigned char)(i + 1)` in its body. `switch (i)` over the loop
+  counter drops the jump table's bounds check.
+- **A method reached through a `_ZThn` thunk as the first function of a source crashes GCC 3.4**: put another one first.
+- **A `short` or `char` parameter kept in a register across a call and also written back to its slot**: the parameter
+  is `const` (`const unsigned short x`) and goes to a setter taking `const T &` (`CSGTVHI01ProxyRequests.cc`).
+- **Adjacent byte compares merged into one word compare in ours**: the original compares through accessors returning
+  `const unsigned char &` (`CTVHI01Types.cc`).
+- **Each compare of an equality chain writes `r0` with `movt` and branches to the end**: `bool equal = true; if (this
+  != &other) { equal = a == o.a; if (equal) equal = b == o.b; ... }`. One `&&` chain, or `equal = equal && ...`, gives
+  `mov #0/mov #1` instead (`CMmePlaybackTypes.cc`).
+- **A switch case ends in `add #N,r15` before its `bra` to the epilogue**: the case returns from an inline helper. A
+  `return` in the function itself drops the pending argument pop. A helper too big to inline needs
+  `-finline-limit=2000` and direct field access (`CGDTCPClientMessages.cc`).
+- **Which of a pointer and a value loaded through it keeps the parameter's register**: the last load through the
+  pointer decides. Storing `m_sequence = msg->m_sequence` after reading the other fields keeps `msg` in `r5`
+  (`CSGDriveControlClientMessages.cc`).
+- **`this + N` computed again although a member constructor just took the same address**: that member is a later field
+  of a small struct, so its address starts from another base and the two do not cse (`CSGMmeDVDStubCtor.cc`).
+- **A separate temporary for the same `const int &` key in every call**: the variable has another type (`unsigned`), so
+  each call converts it (`CGDTCPTimerManager.cc`).
+- **Payload copy constructors that default-construct every member first**: the members are assigned one by one in the
+  body, not in the initialiser list (`CSGMmePayload.cc`).
+- **A 6-byte `memcpy` for a class of 8**: a class with a constructor is copied without its tail padding.

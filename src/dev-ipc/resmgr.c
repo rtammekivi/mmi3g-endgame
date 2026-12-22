@@ -72,6 +72,76 @@ int clientsPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
     return 0;
 }
 
+int resmgrRun(void)
+{
+    options_t *options = optionsGet();
+    int ok = 1;
+    resmgr_attr_t attr;
+    unsigned i, n;
+    dispatch_context_t *ctp;
+
+    for (i = 0; i < options->channels + 2; i++)
+        channels[i].resmgrId = -1;
+    dispatch = dispatch_create();
+    if (dispatch == NULL) {
+        TRACE_ERROR("dev-ipc: Can't allocate dispatch handle");
+        ok = 0;
+    } else {
+        memset(&attr, 0, sizeof(attr));
+        attr.nparts_max = 1;
+        attr.msg_max_size = 2048;
+        iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connectFuncs, _RESMGR_IO_NFUNCS, &ioFuncs);
+        connectFuncs.open = ioOpen;
+        ioFuncs.read = ioRead;
+        ioFuncs.write = ioWrite;
+        ioFuncs.notify = ioNotify;
+        ioFuncs.devctl = ioDevctl;
+        ioFuncs.close_ocb = ioClose;
+        ioFuncs.unblock = ioUnblock;
+        debugChannel.resmgrId = resmgr_attach(dispatch, &attr, debugChannel.name, _FTYPE_ANY, 0, &connectFuncs,
+                                              &ioFuncs, &debugChannel);
+        if (debugChannel.resmgrId == -1) {
+            TRACE_ERROR("dev-ipc: Can't attach device '%s'", debugChannel.name);
+            ok = 0;
+        }
+        for (i = 0; i < options->channels + 2; i++) {
+            channels[i].resmgrId = resmgr_attach(dispatch, &attr, channels[i].name, _FTYPE_ANY, 0, &connectFuncs,
+                                                 &ioFuncs, &channels[i]);
+            if (channels[i].resmgrId == -1) {
+                TRACE_ERROR("dev-ipc: Can't attach device '%s'", channels[i].name);
+                ok = 0;
+                break;
+            }
+        }
+        stats.loopTime = (unsigned)(ClockCycles() >> CLOCKCYCLES_INCR_BIT) - stats.startTime;
+        if (ok == 1) {
+            ctp = dispatch_context_alloc(dispatch);
+            n = 2;
+            channels[1].pulseCode = pulse_attach(dispatch, MSG_FLAG_ALLOC_PULSE, 0, watchdogPulse, &channels[1]);
+            while (n < optionsGet()->channels + 2) {
+                channels[n].pulseCode = pulse_attach(dispatch, MSG_FLAG_ALLOC_PULSE, 0, receivePulse, &channels[n]);
+                channels[n].clientsCode = pulse_attach(dispatch, MSG_FLAG_ALLOC_PULSE, 0, clientsPulse, &channels[n]);
+                n++;
+            }
+            channelCoid = message_connect(dispatch, MSG_FLAG_SIDE_CHANNEL);
+            stats.fc = (unsigned)(ClockCycles() >> CLOCKCYCLES_INCR_BIT) - stats.startTime;
+            while (1) {
+                ctp = dispatch_block(ctp);
+                if (ctp == NULL) {
+                    TRACE_ERROR("dev-ipc: Block error");
+                    ok = 0;
+                    break;
+                }
+                if (dispatch_handler(ctp) == -1) {
+                    TRACE_ERROR("dev-ipc: Resource manager dispatch handler error");
+                    break;
+                }
+            }
+        }
+    }
+    return ok;
+}
+
 int channelRead(int rcvid, unsigned nbytes, channel_t *ch, int reader)
 {
     int done = 0;
