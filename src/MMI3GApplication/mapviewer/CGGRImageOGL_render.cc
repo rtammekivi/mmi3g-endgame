@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Iout/var/01 -Iout/var/00 -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/mapviewer */
-/* asmtree-syms: __fpscr_values=0x09a61230 glBindTexture=0x0804c1a4 glFinish=0x080498d8 glTexSubImage2D=0x0804bb84 _ZdaPv=0x0807e79c _ZN12CGGRImageOGL4loadEP8CGAGLQnx=0x08d0b06c _ZN12CGGRImageOGL6renderEP8CGAGLQnxP12CGSurfaceQnxRK11CScreenRectRK12CScreenPointS9_RK14CGSurfaceColorif=0x08d0b254 _ZN18CGTextureAllocator8allocateEP15CGTextureRegionP8CGAGLQnxRK11CScreenSize=0x08d0d36c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZNK15CGTextureRegion11coordinatesERK12CScreenPointRK11CScreenSizePfS6_S6_S6_=0x08d0b470 _ZNK7CGImage6rotateERK11CScreenRectRK12CScreenPointP8CGVectorf=0x08d0f324 _ZN15CGBatchRenderer3addEPK8CGVectorRK20CGTextureCoordinatesji=0x08d11070 */
+/* asmtree-syms: __fpscr_values=0x09a61230 glBindTexture=0x0804c1a4 glFinish=0x080498d8 glTexSubImage2D=0x0804bb84 _ZdaPv=0x0807e79c _ZN12CGGRImageOGL4loadEP8CGAGLQnx=0x08d0b06c _ZN12CGGRImageOGL6renderEP8CGAGLQnxP12CGSurfaceQnxRK11CScreenRectRK12CScreenPointS9_RK14CGSurfaceColorif=0x08d0b254 _ZN18CGTextureAllocator8allocateEP15CGTextureRegionP8CGAGLQnxRK11CScreenSize=0x08d0d36c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZNK15CGTextureRegion11coordinatesERK12CScreenPointRK11CScreenSizePfS6_S6_S6_=0x08d0b470 _ZNK7CGImage6rotateERK11CScreenRectRK12CScreenPointP8CGVectorf=0x08d0f324 _ZN15CGBatchRenderer3addEPK8CGVectorRK20CGTextureCoordinatesji=0x08d11070 _ZN7CGImageC2EiiP13CGImageSourcei=0x08d0f154 _ZTV12CGGRImageOGL=0x0982fc1c _ZN12CGGRImageOGLC1EiiP13CGImageSourcei=0x08d0afb0 _ZN15CGTextureRegionC1Ev=0x08d0b5ec */
 #include "CGGRTextureAllocator.h"
 
 enum { GL_TEXTURE_2D = 0xde1, GL_UNSIGNED_BYTE = 0x1401, GL_RGBA = 0x1908 };
@@ -15,6 +15,11 @@ void glTexSubImage2D(int target, int level, int x, int y, int width, int height,
 extern const char s_0982fc3c[] __asm__("s_0982fc3c");
 extern const char s_0982fc50[] __asm__("s_0982fc50");
 extern const CHBTraceInfo traceLoad __asm__("d_09d0ca6c");
+
+CGGRImageOGL::CGGRImageOGL(int width, int height, CGImageSource *source, int id)
+    : CGImage(width, height, source, id), m_isMask(0)
+{
+}
 
 void CGGRImageOGL::load(CGAGLQnx *graphics)
 {
