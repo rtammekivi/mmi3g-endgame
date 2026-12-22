@@ -54,6 +54,7 @@ public:
     CHBString &append(const char *s) __asm__("FUN_0806a21c");
     CHBString mid(int n) const __asm__("FUN_0807923c");
     CHBString left(const CHBStringIterator &to) const __asm__("FUN_080792ec");
+    CHBString left(int n) const __asm__("FUN_080793a8");
     CHBString mid(const CHBStringIterator &from) const __asm__("FUN_0807918c");
 #ifdef CHBSTRING_IMPL
     int at(int i) const __asm__("FUN_08077918");

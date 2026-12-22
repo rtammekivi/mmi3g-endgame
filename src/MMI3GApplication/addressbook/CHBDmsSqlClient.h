@@ -27,6 +27,26 @@ private:
     void *m_data[4];
 };
 
+class CHBBlob {
+public:
+    ~CHBBlob();
+
+private:
+    void *m_data;
+};
+
+class CHBBlobBuilder {
+public:
+    CHBBlobBuilder(unsigned capacity, int increment);
+    ~CHBBlobBuilder();
+    bool append(const char *data, unsigned size) __asm__("FUN_0832c4a0");
+    CHBBlob blob() const __asm__("FUN_0832c3c8");
+
+private:
+    int m_0[2];
+    void *m_data;
+};
+
 class CHBVariant {
 public:
     CHBVariant();
@@ -37,6 +57,7 @@ public:
     void set(long long value) __asm__("FUN_08329510");
     void set(unsigned long long value) __asm__("FUN_08329584");
     void set(const CHBString &value, int format) __asm__("FUN_0832966c");
+    void set(const CHBBlob &value) __asm__("FUN_08329718");
     CHBVariant &operator=(const CHBVariant &value) __asm__("FUN_0832900c");
     CHBVariant &operator=(int value)
     {
@@ -49,6 +70,16 @@ public:
         return *this;
     }
     CHBVariant &operator=(long long value)
+    {
+        set(value);
+        return *this;
+    }
+    CHBVariant &operator=(unsigned long long value)
+    {
+        set(value);
+        return *this;
+    }
+    CHBVariant &operator=(const CHBBlob &value)
     {
         set(value);
         return *this;

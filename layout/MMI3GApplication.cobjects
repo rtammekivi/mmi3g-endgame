@@ -669,6 +669,7 @@ split src/MMI3GApplication/mme/CPlayPosition.cc
 split src/MMI3GApplication/mme/CPFolderPath.cc
 split src/MMI3GApplication/mme/CLastMode.cc
 split src/MMI3GApplication/mme/CPlaylist.cc
+08883dd0 src/MMI3GApplication/addressbook/hashcode.cc .rodata=096836f0
 089f1840 src/MMI3GApplication/qdb/qdb.c .rodata=09728590
 089f1ce0 src/MMI3GApplication/qdb/qdb_result.c
 089f24e0 src/MMI3GApplication/qdb/qdb_printmsg.c .rodata=097285a0
@@ -3699,3 +3700,8 @@ split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_hashcode.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_columns.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_lifecycle.cc
 split src/MMI3GApplication/profilemanager/CProfileSizeList.cc
+split src/MMI3GApplication/addressbook/windowTables.cc
+split src/MMI3GApplication/addressbook/personStatements.cc
+split src/MMI3GApplication/addressbook/CAddressbookInsertEntry.cc
+split src/MMI3GApplication/addressbook/CAddressbookUpdateEntry.cc
+split src/MMI3GApplication/addressbook/CAddressbookGetEntry.cc
