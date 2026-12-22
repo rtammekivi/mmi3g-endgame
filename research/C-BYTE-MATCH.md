@@ -7381,3 +7381,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   "not found" trace to the shared cleanup, is a `bool found = false` declared before the loops, set with `break`
   in each arm and tested once after them: jump threading removes the test and leaves only the zero
   (MMI3GApplication `mme/CPMMEPlayerLastModesManager.cc` `getLastMode`).
+- **A member loaded into r0, tested, and copied to its callee-saved register in the branch delay slot**, with the
+  fallback call's result copied the same way: `T *p; if (m_p) { p = m_p; } else { p = lookup(...); }`.
+  `p = m_p; if (!p) p = lookup(...)` loads straight into the saved register and `m_p ? m_p : lookup(...)` also
+  changes how earlier members are addressed (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_updateTables.cc`).

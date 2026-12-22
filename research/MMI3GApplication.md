@@ -1437,7 +1437,7 @@ Parked:
 ## Media 0x87a0000-0x87b8000, round mmi-med27
 
 - Matched (`media/CMed27A-E.cc`, 5): `087a8d84` (child-pointer match chain, one `found` flag, trace warning after the chain), `087aa92c` (`__asm__ volatile("")` after the early `return` stops jump threading of the repeated field tests; `clear(); return;` keeps the second trace destructor; a callee reached by `jsr @r0` returns `int`), `087b3478` (`Lst *l = &m_32` hoisted before the empty test, one loop compares `e->m_0 == *k`, the other `*k == e->m_0`), `087a8bac` (row handler: `rs->row(0, row)` status temp plus 8-byte `Variant` temps give the `@16`/`@20` slots, `const unsigned long long &` parameter makes the stack copy of a `long long`, `int *q = (int *)m_64; q[10] = ...` keeps `this + 64` in a register), `087b51a0` (nested row loops; `if (!ok) {error call} else {...}` order, `ok` passed as the zero arguments, an `int`-returning callee for `jsr @r0`).
-- Read, not tried further: `087a50b4` (two near-identical 400-instruction bodies), `087a33fc`, `087a3d00`, `087b7d04`, `087b26d8`, `087ac3a0`, `087ac8d0`, `087acd84`, `087b1a18`.
+- Read, not tried further: `087a50b4` (two near-identical 400-instruction bodies), `087a33fc`, `087a3d00`, `087b7d04`, `087b26d8`, `087ac8d0`, `087acd84`, `087b1a18`.
 - Left in asm and untried in 0x87a0000-0x87b8000: 15 functions of 235-600 instructions (the list above); everything shorter was already matched or parked.
 
 ## Round mmi-med28 (media 0x87b8000-0x87d4000, row family and untried)
