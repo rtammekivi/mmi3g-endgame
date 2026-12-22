@@ -2970,6 +2970,9 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/dms/keyFunctions.cc
+split src/MMI3GApplication/dms/nameFunctions.cc
+split src/MMI3GApplication/display/CSGDisplayManagementStub.cc
 split src/MMI3GApplication/display/displayConsoleCommands_context.cc
 split src/MMI3GApplication/display/CSGDisplayManagementProxy_response.cc
 split src/MMI3GApplication/mme/CSPHMlDeviceInfoStub.cc
