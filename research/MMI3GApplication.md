@@ -3506,12 +3506,6 @@ Parked:
 
 ## Bluetooth call handler
 
-- `0840962c` (`CPBTCallHandler` call-info update): all 84 instructions equal, but `r8`/`r9` are swapped between the loop
-  counter and the string length. Ruled out: length, `isEmpty` and reference locals, index types and copies,
-  `while`/`do` loops, info and list references, inline predicates, enum and bool getters. With `-fno-gcse` the swap is gone
-  and only the two `08509e6c` calls differ (through `r0`, the original's through `r1`); return types and accessors do not
-  change that.
-
 - Not functions of their own: `08c74f84` and `08c77fd4` are static-init glue.
 
 ## Static initialisers

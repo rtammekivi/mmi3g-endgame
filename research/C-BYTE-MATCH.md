@@ -7902,3 +7902,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   is a local read before the `if`, and the test of it goes through an inline helper (`a == 0 && isValid(status)`). A
   plain `status == 2` there is merged by fold; the member spelled in the condition is loaded after the branch
   (MMI3GApplication `CGTelCallHandler::handleResolveEvent`).
+- **A `for` loop's counter and a value read inside the loop in each other's callee-saved registers**, all else equal:
+  the counter is declared and zeroed at function scope ahead of the count (`unsigned char i = 0; unsigned char count
+  = ...; for (; i < count; i++)`), not in the `for` header (MMI3GApplication `CPBTCallHandler::onCallInfo`).
