@@ -6,9 +6,20 @@
 extern CMutex jobWaiterMutex __asm__("d_09a6c190");
 extern int jobWaiterCount __asm__("d_09a6c1b0");
 extern CHeapAbstractJobWaiter *jobWaiters[] __asm__("d_09a6c1b4");
+extern const CGnTraceContext traceFreeJob __asm__("d_093df39c");
 extern const CGnTraceContext traceWaitJob __asm__("d_093df3a8");
+extern const char s_notFree[] __asm__("s_093df2d8");
+extern const char s_alreadyFree[] __asm__("s_093df2e4");
 extern const char s_false[] __asm__("s_093df368");
 extern const char s_noJobWaiter[] __asm__("s_093df370");
+
+void CHeapJobBase::freeJob()
+{
+    CGnTraceScope trace(&traceFreeJob);
+    if (m_isFree)
+        GN_ASSERT(&traceFreeJob, GnError, 75, s_notFree, (s_alreadyFree));
+    m_isFree = 1;
+}
 
 bool CHeapJobBase::waitJob(CMutex *unlockBefore)
 {

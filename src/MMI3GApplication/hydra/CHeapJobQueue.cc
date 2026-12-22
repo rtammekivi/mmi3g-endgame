@@ -90,7 +90,7 @@ void CHeapJobQueue::finishJob(unsigned jobId, int error)
                 index = newIndex;
             }
             job->finish(error);
-            job->destroy();
+            job->freeJob();
             if (job->m_jobQueue != this)
                 GN_ASSERT(&traceFinish, GnError, 174, s_jobQueueIsThis, (s_errorFinishing));
             job->m_jobQueue = 0;

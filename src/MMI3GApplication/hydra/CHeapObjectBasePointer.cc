@@ -154,7 +154,7 @@ bool CHeapObjectBasePointer::startLoading(CHeapJobBase *job, CHeapJobQueue *queu
     CGnTraceScope trace(&traceStartLoading);
     if (m_loadJobId != 0) {
         GN_ASSERT(&traceStartLoading, GnError, 302, s_noLoadJob, (s_duplicateLoad));
-        job->destroy();
+        job->freeJob();
         return false;
     }
     job->m_pointer = this;
@@ -162,7 +162,7 @@ bool CHeapObjectBasePointer::startLoading(CHeapJobBase *job, CHeapJobQueue *queu
     job->m_object = object;
     unsigned short jobId = queue->insertJob(job);
     if (!jobId) {
-        job->destroy();
+        job->freeJob();
         return false;
     }
     m_loadJobId = jobId;
