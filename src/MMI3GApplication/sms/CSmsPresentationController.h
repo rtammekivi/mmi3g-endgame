@@ -48,7 +48,7 @@ public:
     CSmsTime() {}
     ~CSmsTime() {}
 
-    unsigned short m_year;
+    short m_year;
     unsigned char m_month;
     unsigned char m_day;
     unsigned char m_hour;
@@ -231,6 +231,7 @@ private:
 class CSmsListItem {
 public:
     CSmsListItem();
+    CSmsListItem(const CSmsListItem &other);
     ~CSmsListItem();
 
     int m_storage;
@@ -244,6 +245,7 @@ class CSmsItemList {
 public:
     CSmsItemList(int count);
     ~CSmsItemList();
+    const CSmsListItem &operator[](int i) const __asm__("FUN_08834bd8");
     void clear() __asm__("FUN_08964250");
     void reserve(int count) __asm__("FUN_0895e7e4");
     void append(const CSmsListItem &item) __asm__("FUN_0896482c");
