@@ -8043,3 +8043,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `isReverse = way & 1 ? 1 : 0` hides the known bit, so a later `isReverse != 1` or `^ 1` is not folded.
 - `__attribute__((const))` on a helper lets the argument loads of the next call move across it.
 - A `const T &` parameter's spill slot is read-only: a redundant reload may be skipped, which shows only as a branch displacement.
+- `mov rN,r4` and the stack argument stores of a call in another order: the caller's spilled parameters are references (`T &receiver`), not
+  pointers. Loads of a reference's slot are read-only and schedule across the stores.
+- One scratch register rotated from a call on (`r0` for `r1`): the callee's return type, `int` against `void`. Change one callee at a time.

@@ -3784,6 +3784,9 @@ Parked:
 - `0x08223644` (choose road text, 158): frame of 752 bytes against 748, the result pointer is spilled.
 - `0x08225260` (`CManeuverAttributes::update`, 9): the country compare copies both pointers and adds 40 to each, previous first.
   References, pointers, bit-fields, `memcmp`, `strncmp` and getters ruled out.
+- `0x08225b38` (`CRouteListCalculator::calculateHighLevel`, 4 of 515): only the range check before `isSameCountry` differs; the
+  original fills that branch's delay slot with the call's `mov r11,r4`, ours leaves it empty. Return types, arm order, inline checks
+  and argument forms do not change it. `input`, `receiver` and `iterator` are references, `readManeuverWay` returns `int`.
 - `0x08226100` (update direction, 4): address load before the `pr` push. `0x08226c30` (way collector append, 20).
 - `0x08228560` (route start `setWay`, 2) and `0x0822d508` (`startSearch`, 4): load order of two stack parameters, or of `r6` and `r7`.
 - `0x0822d024` (append names, 9): trace argument in `r1` against `r9`. `0x0822d19c` (append length, 10): `r10` and `r11` swapped.
