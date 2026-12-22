@@ -13,6 +13,7 @@ public:
     int isValid() const { return m_block != 0; }
     int assign(const CNdlPageHandle &other) __asm__("FUN_08cc4914");
     CNdlBlock *getBlock() __asm__("FUN_08234262");
+    CNdlBlock *getIndex() __asm__("FUN_08234282");
     int getSize() __asm__("FUN_082341e2");
 
 private:
@@ -52,6 +53,17 @@ CNdlPageHandle loadBlockPages(CNdlBlock *block, int count) __asm__("FUN_08cf5ebc
 int getPageData(int size, int kind, unsigned short page) __asm__("FUN_08cf4a54");
 int registerNdlHandle(CNdlContext *context, CNdlPageHandle &handle) __asm__("FUN_0823494c");
 
+int findNamePage(int page, int part) __asm__("FUN_08ea37c4");
+int isTableIndexed(CNdlTable *table) __asm__("FUN_0823424e");
+CNdlPageHandle loadIndexedPages(CNdlTable *table, int start, int count, int flags) __asm__("FUN_08cf2a5c");
+CNdlPageHandle loadIndexedBlock(CNdlBlock *block, int page, int count) __asm__("FUN_08cf1638");
+CNdlPageHandle loadNamePages(CNdlTable *table, int start, int count, int flags) __asm__("FUN_08cf271c");
+CNdlPageHandle loadNameBlock(CNdlBlock *block, int part, int count) __asm__("FUN_08cf5be4");
+
+extern bool hasNameDatabase __asm__("d_09bde144");
+extern int nameDatabase __asm__("d_09bde1ec");
+extern const char s_nameError[] __asm__("s_09425b38");
+
 extern bool hasPageDatabase __asm__("d_09bde13c");
 extern int pageDatabase __asm__("d_09bde1e8");
 extern const char s_pageError[] __asm__("s_09425b18");
@@ -64,6 +76,7 @@ inline int areBoth(bool first, bool second)
 class CNdlManager {
 public:
     int loadPage(int page, int part) __asm__("FUN_08235194");
+    int loadName(int page, int part) __asm__("FUN_0823538c");
     CNdlContext *getContext() __asm__("FUN_082343d4");
 };
 
@@ -105,5 +118,53 @@ int CNdlManager::loadPage(int page, int part)
     }
     if (!size)
         navTrace(ndlErrorTrace, s_pageError, page, part);
+    return size;
+}
+
+int CNdlManager::loadName(int page, int part)
+{
+    int found = findNamePage(page, part);
+    if (found)
+        return found;
+    CNdlContext *context = getContext();
+    if (!context || !context->isValid())
+        return 0;
+    if (!hasNameDatabase) {
+        nameDatabase = getNdlDatabase();
+        hasNameDatabase = true;
+    }
+    CNdlTable *table = getNdlTable(nameDatabase);
+    if (!table)
+        return 0;
+    CNdlPageHandle handle;
+    int size = 0;
+    if (part > 2) {
+        int start = findPageStart(table, page);
+        if (isTableIndexed(table)) {
+            CNdlPageHandle block = loadIndexedPages(table, start, part, 1);
+            if (block.isValid()) {
+                handle.assign(loadIndexedBlock(block.getIndex(), page, 1));
+                if (!handle.isValid())
+                    return 0;
+                registerNdlHandle(context, handle);
+                size = getNdlSize(handle.getSize());
+            }
+        }
+        if (!handle.isValid()) {
+            handle.assign(loadNamePages(table, start, part - 1, 0));
+            if (!handle.isValid())
+                return 0;
+            registerNdlHandle(context, handle);
+            size = getPageData(handle.getSize(), 1, page);
+        }
+    } else {
+        CNdlPageHandle block = loadNdlBlock(table, page, 1);
+        if (!block.isValid())
+            return 0;
+        handle.assign(loadNameBlock(block.getBlock(), part - 1, 1));
+        size = registerNdlHandle(context, handle);
+    }
+    if (!size)
+        navTrace(ndlErrorTrace, s_nameError, page, part);
     return size;
 }

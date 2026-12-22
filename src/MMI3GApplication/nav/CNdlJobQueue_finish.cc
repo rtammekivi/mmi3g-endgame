@@ -14,6 +14,13 @@ void assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78")
 int getMessageState(int type, int *state) __asm__("FUN_08e8bcc0");
 int getErrorCode(int error) __asm__("FUN_082375a8") __attribute__((const));
 
+extern const char s_readError[] __asm__("s_09426200");
+
+int readMessage(int type, const void *header, int position, void *data, int size, void *callback, void *context)
+    __asm__("FUN_08e8bbd0");
+int formatHeader(const void *header, char *text, int size) __asm__("FUN_08e8c1a8");
+extern char loadFinished[] __asm__("FUN_0823792c");
+
 class INdlLoadListener {
 public:
     virtual void v0();
@@ -82,5 +89,31 @@ void CNdlJobQueue::finishRead()
             assertFailed(0, s_queueFile, 359);
     } else {
         navTrace(ndlErrorTrace, s_noJob);
+    }
+}
+
+void CNdlJobQueue::start()
+{
+    int position = m_position & -2048;
+    m_offset = m_position - position;
+    int maximum = ((m_offset + 0x10800) & -2048) - m_offset;
+    int size = m_currentPriority;
+    if (m_currentPriority > maximum) {
+        size = maximum;
+        m_currentPriority -= maximum;
+    } else {
+        m_currentPriority = 0;
+    }
+    m_priority = size;
+    int length = (size + m_offset + 2047) & -2048;
+    int error = readMessage(7, m_header, position, m_start, length, loadFinished, this);
+    if (error) {
+        char text[80];
+        formatHeader(m_header, text, sizeof(text));
+        text[sizeof(text) - 1] = 0;
+        navTrace(ndlErrorTrace, s_readError, text, error);
+        m_errorCount++;
+        m_listener->onError(m_type, getErrorCode(error));
+        m_isActive = 0;
     }
 }
