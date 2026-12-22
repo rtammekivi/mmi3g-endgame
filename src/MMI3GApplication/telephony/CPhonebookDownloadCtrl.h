@@ -234,6 +234,13 @@ private:
     CHBString m_12;
 };
 
+enum ProfileStorageKind {
+    PROFILE_SIM_OLD = 0,
+    PROFILE_SIM_NEW = 1,
+    PROFILE_ME_OLD = 2,
+    PROFILE_ME_NEW = 3
+};
+
 class CProfileManagerClient {
 public:
     CProfileManagerClient(CPhonebookDownloadCtrl *ctrl);
@@ -243,6 +250,7 @@ public:
     int requestDeviceConnected(const CHBString &bdAddr, const CHBString &simId, const CHBString &name) __asm__("FUN_0899e2e4");
     int requestDownloadFinished(int me, int sim) __asm__("FUN_0899e368");
     int requestDeviceDisconnected() __asm__("FUN_0899e3ac");
+    unsigned getStorageId(ProfileStorageKind kind) __asm__("FUN_0899e004");
 
 private:
     int m_4[6];
@@ -280,12 +288,19 @@ public:
     CHBString m_address;
 };
 
-class CPhonebookDatabaseClient {
+class CPdcDmsTransaction;
+class CPdcDmsFacade;
+
+class CPdcDmsClient {
 public:
-    CPhonebookDatabaseClient(CPhonebookDownloadCtrl *ctrl);
+    CPdcDmsClient(CPhonebookDownloadCtrl *ctrl);
+    virtual void v0();
+    void updateDev2StorageID() __asm__("FUN_0899d83c");
 
 private:
-    int m_0[4];
+    CPhonebookDownloadCtrl *m_ctrl;
+    CPdcDmsFacade *m_facade;
+    CPdcDmsTransaction *m_transaction;
 };
 
 class CPhonebookStorageProtocols {
@@ -352,7 +367,7 @@ public:
     CPhonebookStorageList m_supportedStorages;
     CPhonebookStorageDeviceList m_availableStorages;
     CPhonebookConnectionInfo m_connectionInfo;
-    CPhonebookDatabaseClient m_database;
+    CPdcDmsClient m_database;
     int m_abortPending;
     int m_downloadPending;
     CPhonebookStorageProtocols m_protocols;
