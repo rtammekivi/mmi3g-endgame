@@ -3523,6 +3523,12 @@ Parked:
 - `0807e4a8` (`startHeapCheck`): the three `failed = failed || pthread_attr_...() != 0` results sit in r10, r11, r10 and the
   first is cleared before `pthread_attr_getschedparam`; ours clears it after the first test (r8, r10, r12). Ruled out:
   about 40 forms with one or several `bool`/`int` results, early declarations and an inline error test.
+- `0807a540` (`CHBTracer::connect`): the `else if (m_link)` test loads the link again into `r1`; ours shares one load with
+  the `if` arm (12 bytes shorter path, 20 lines). A `volatile` link gives the second load but not the first. 12 forms tried.
+- `0807acbc` (system log trace sink): one branch is `bf` where ours is `bt` (level 64 sets severity 5, ours sets it in
+  `default`). Cases 8 and 4 must set 5 themselves to stay in the compare tree. 40 case orders tried.
+- `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills
+  the slot of the `bra` past the reset with a copy of `mov #0,r1`, the firmware has `nop` (6 lines). 20 loop and exit forms tried.
 - `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
   (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
