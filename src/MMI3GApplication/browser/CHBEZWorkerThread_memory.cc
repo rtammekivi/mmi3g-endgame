@@ -1,26 +1,13 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-class CBrowserMemory {
-public:
-    void *allocate(unsigned size) __asm__("FUN_083ac7cc");
-    void release(void *address) __asm__("FUN_083ac978");
-};
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+#define CHBSTRING_SIZED_CTOR
+#include "CHBEZWorkerThread.h"
 
-class CHBEZWorkerThread {
-public:
-    void *allocateMemory(unsigned size) __asm__("FUN_083ad578");
-    void releaseMemory(void *address) __asm__("FUN_083ad594");
-
-private:
-    char m_0[352];
-    CBrowserMemory m_memory;
-};
-
-void *CHBEZWorkerThread::allocateMemory(unsigned size)
+void *CHBEZWorkerThread::allocate(int size)
 {
     return m_memory.allocate(size);
 }
 
-void CHBEZWorkerThread::releaseMemory(void *address)
+void CHBEZWorkerThread::release(void *address)
 {
     m_memory.release(address);
 }

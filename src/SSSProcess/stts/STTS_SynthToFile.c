@@ -16,7 +16,7 @@ int STTS_SynthToFile(const char *text, const char *file, void *handle, struct St
     } else {
         stts->f0[3] = (int)callback;
         stts->f0[2] = (int)arg;
-        ret = Svox_SynthToFile(stts->svox, text, file);
+        ret = Svox_SynthToFile(stts->svox, text, (int)file);
         Svox_Finish(stts->svox);
         stts->f28 = 0;
         stts->f32[0] = 0;
