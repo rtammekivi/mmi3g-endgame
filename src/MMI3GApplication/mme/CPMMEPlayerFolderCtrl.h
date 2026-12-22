@@ -204,7 +204,7 @@ class CFolderMediumKey {
 public:
     ~CFolderMediumKey();
 
-private:
+public:
     int m_0[3];
 };
 
@@ -216,12 +216,20 @@ private:
     int m_0[5];
 };
 
+class CPMMEPlayerFolderCtrl;
+
+typedef void (CPMMEPlayerFolderCtrl::*FolderQueryHandler)(int id, CMediaResultSet *result);
+
 class CFolderModeCtrl {
 public:
     ~CFolderModeCtrl();
+    void cancel(CMediaResultSet *result) __asm__("FUN_087bf3f4");
+    CMediaResultSet *select(FolderQueryHandler handler, int id, int count, const CHBString &sql, int start, int a,
+                            int b, int c, const CHBVariant64 *arguments, int e) __asm__("FUN_087bf720");
 
-private:
-    int m_0[20];
+    int m_0[18];
+    CMediaResultSet *m_offsetQuery;
+    int m_4c;
 };
 
 class CFolderSelection {
@@ -291,6 +299,7 @@ public:
     void setRating(const unsigned long long &entryID, const int &rating) __asm__("FUN_087bdb48");
     int getCachedFolder(const unsigned long long &entryID, CFolderPath &path, CHBString &folder, CHBString &file,
                         int &flags) __asm__("FUN_087bb5e8");
+    void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
 private:
