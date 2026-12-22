@@ -1,7 +1,7 @@
 08041fa0 src/dev-mlb/list.c -O2 -fomit-frame-pointer -fno-regmove
 08042260 src/dev-mlb/strbuf.c .rodata=0804d5ec -O2 -fomit-frame-pointer -fno-regmove
-08042840 src/dev-mlb/fpga.c -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=pci_handle=d_0805077c -redefine-sym=pci_info=d_08050780
-08042880 src/dev-mlb/hal.c .rodata=0804d708 .data=0805053c .bss=08050850 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=fpgaAttach=FUN_080423e0
+080423e0 src/dev-mlb/fpga.c .rodata=0804d640 .bss=0805077c -O2 -fomit-frame-pointer -fno-regmove
+08042880 src/dev-mlb/hal.c .rodata=0804d708 .data=0805053c .bss=08050850 -O2 -fomit-frame-pointer -fno-regmove
 08044a20 src/dev-mlb/handler.c .rodata=0804de5c .bss=08050860 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=rxThread=FUN_08043d60
 080457c0 src/dev-mlb/main.c .rodata=0804e0e8 .data=08050544 -O2 -fomit-frame-pointer -fno-regmove
 08046040 src/devn-mlb/mutex.c .rodata=0804e2f4 -O2 -fomit-frame-pointer -fno-regmove
