@@ -4089,3 +4089,6 @@ split src/MMI3GApplication/swdl/CASWDLTestMD_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLTestMD_dtor.cc
 split src/MMI3GApplication/swdl/CASWDLScriptManager.cc
 split src/MMI3GApplication/swdl/CASWDLScriptManager_ctor.cc
+split src/MMI3GApplication/swdl/CASWDLLimitedLifetime.cc
+split src/MMI3GApplication/swdl/CASWDLLimitedLifetime_ctor.cc
+split src/MMI3GApplication/swdl/CASWDLLimitedLifetime_engineering.cc

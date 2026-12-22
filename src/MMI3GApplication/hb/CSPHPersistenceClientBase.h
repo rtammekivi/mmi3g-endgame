@@ -71,7 +71,7 @@ public:
     virtual void onMessage(CHBMessage *msg) __asm__("FUN_08718e44");
     virtual int vf3() __asm__("FUN_08718b78");
     virtual int vf4() __asm__("FUN_08718b8c");
-    virtual int vf5() __asm__("FUN_08718ba0");
+    virtual void responseWriteInt(int nameSpace, long long key, const int &error) __asm__("FUN_08718ba0");
     virtual int vf6() __asm__("FUN_08718bb4");
     virtual void responseReadInt(int nameSpace, long long key, int value, const int &error) __asm__("FUN_08718bc8");
     virtual int vf8() __asm__("FUN_08718bdc");
@@ -79,7 +79,7 @@ public:
     virtual int vf10() __asm__("FUN_08718c04");
     virtual void responseReadArray(int device, long long key, const CByteList &value, const int &error) __asm__("FUN_08718c18");
     virtual int vf12() __asm__("FUN_08718c2c");
-    virtual int vf13() __asm__("FUN_08718c40");
+    virtual void responseWriteString(int nameSpace, long long key, const int &error) __asm__("FUN_08718c40");
     virtual int vf14() __asm__("FUN_08718c54");
     virtual void responseReadString(int device, long long key, const CHBString &value, const int &error) __asm__("FUN_08718c68");
     virtual int vf16() __asm__("FUN_08718c7c");

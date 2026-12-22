@@ -21,6 +21,9 @@ public:
     CSwdlString substr(int from, int to) const __asm__("FUN_08609bb0");
     CSwdlString substr(int from) const __asm__("FUN_08609c34");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
+    int at(int i) const __asm__("FUN_08609e48");
+    int lastIndexOf(const CSwdlString &s) const __asm__("FUN_08609b40");
+    CSwdlString toUpper() const __asm__("FUN_086e353c");
     CSwdlString toLower() const __asm__("FUN_086e34c8");
     int startsWith(const CSwdlString &s, int from = 0) const __asm__("FUN_086e35b0");
     int endsWith(const CSwdlString &s) const __asm__("FUN_086e3630");

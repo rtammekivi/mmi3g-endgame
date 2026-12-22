@@ -66,6 +66,7 @@ public:
 #else
     char at(int i) const __asm__("FUN_08077918");
 #endif
+    int charAt(int i) const __asm__("FUN_08077918");
     bool operator==(const CHBString &s) const __asm__("FUN_0806d7e8");
     bool operator!=(const CHBString &s) const __asm__("FUN_0813706c");
     const char *c_str() const { return m_p + 17; }
