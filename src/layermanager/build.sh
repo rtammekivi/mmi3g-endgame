@@ -47,6 +47,7 @@ sdk_obj crtend abs nonote "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
+lmflags=(-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time -fno-crossjumping -fno-rerun-cse-after-loop)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -60,14 +61,12 @@ while read -r addr src rest; do
     done
     src=${src//\$OPENQNX/$OPENQNX}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
+    [ -n "$flags" ] || flags="${lmflags[*]}"
     cc=$GCC_3_4_4/gcc
     cflags=()
-    asflags=()
     for f in $flags; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
-            -nopad) asflags=(--no-pad-sections) ;;
             *) cflags+=("$f") ;;
         esac
     done
@@ -77,7 +76,7 @@ while read -r addr src rest; do
     esac
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
-    "${as[@]}" --isa=sh2a-or-sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
+    "${as[@]}" --isa=sh2a-or-sh4 --no-pad-sections -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)

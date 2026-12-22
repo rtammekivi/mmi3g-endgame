@@ -1,0 +1,40 @@
+08042528 src/layermanager/resmgr.c .rodata=080512a8
+080428d0 src/layermanager/devctl.c .rodata=080512fc
+08042fa4 src/layermanager/main.c .rodata=08051634
+08043798 src/layermanager/display.c .rodata=080518e4
+0804419c src/layermanager/displayable.c
+080443ec src/layermanager/layerposition.c
+08044568 src/layermanager/buffers.c .rodata=08051a08
+080449e8 src/layermanager/alphasurface.c .rodata=08051b14
+08044bfc src/layermanager/mergedisplayable.c .rodata=08051c28
+08045c38 src/layermanager/layersurface.c .rodata=08051d08
+080465d8 src/layermanager/initdisplayable.c .rodata=08051ea4
+08046cf4 src/layermanager/insertdisplayable.c .rodata=08051ff4
+08046da0 src/layermanager/assignsurfaces.c .rodata=08052024
+080478c8 src/layermanager/assignlayers.c .rodata=080520b4
+080482ec src/layermanager/chipsetup.c
+0804842c src/layermanager/initgf.c .rodata=080520ec
+08048b10 src/layermanager/triggerupdate.c
+08048b54 src/layermanager/updatelayer.c .rodata=08052268
+080495f0 src/layermanager/lifecycle.c .rodata=08052298
+0804a7e0 src/layermanager/swapbuffers.c
+0804aa94 src/layermanager/framebuffer.c .rodata=08052360
+0804b1c0 src/layermanager/show.c .rodata=080523e8
+0804b730 src/layermanager/settings.c .rodata=08052598
+0804becc src/layermanager/dump.c .rodata=0805260c
+0804c9cc src/layermanager/options.c .rodata=08052a6c
+0804cde8 src/layermanager/updatethread.c .rodata=08052bf4
+0804db40 src/layermanager/splashscreen.c .rodata=08052c84
+0804e470 src/layermanager/list.c
+0804e4f8 src/layermanager/intmap.c
+0804e85c src/layermanager/blendargb1555.c
+0804eb90 src/layermanager/blendbgra8888.c
+0804ee58 src/layermanager/blendargb8888.c
+0804f120 src/layermanager/blendrgba5551.c
+0804f444 src/layermanager/blendargb8888alpha.c
+0804f794 src/layermanager/snapshot.c .rodata=08052f14
+0804f834 src/layermanager/displaysnapshot.c .rodata=08052f70
+08050268 src/layermanager/imageformat.c .rodata=08053004
+080502c8 src/layermanager/synchronizer.c
+0805052c src/layermanager/surfacecache.c .rodata=080530e4
+08050d88 src/layermanager/hblog.c .rodata=08053190 .data=080542c4

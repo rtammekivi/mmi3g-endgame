@@ -38,6 +38,8 @@ G=${CCMATCH_GCC:-$G}
 inc=(-nostdinc -I"$QNX_INCLUDE" -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__
      -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 case $gcc in q3.3) inc+=(-D__GNUC__=3 -D__GNUC_MINOR__=3 -D__GNUC_PATCHLEVEL__=5) ;; esac
+isa=sh4
+case " $* " in *" -m4a "*) isa=sh4a ;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 isa=sh4
