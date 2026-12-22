@@ -25,6 +25,7 @@ public:
     int has(int field) const __asm__("FUN_0834351c");
     const CLocationElement &element(int index) const __asm__("FUN_08343ba4");
     void insert(int index, const CLocationElement &element) __asm__("FUN_083443f0");
+    void insert(int index, int field, const CHBString &text) __asm__("FUN_08344478");
     void remove(int field) __asm__("FUN_08344734");
     int position(int field, CNavPosition &position) const __asm__("FUN_0834393c");
     const CHBString &name(CHBString &name) const __asm__("FUN_08343ad4");
