@@ -28,6 +28,38 @@ private:
     int m_default;
 };
 
+class CSpeechStringList {
+public:
+    CSpeechStringList(int capacity);
+    CSpeechStringList(const CSpeechStringList &list);
+    ~CSpeechStringList();
+    void append(const CHBString &value) __asm__("FUN_08064d54");
+
+private:
+    int m_count;
+    int m_capacity;
+    CHBString *m_data;
+    CHBString m_default;
+};
+
+class CDiagnoseSpeechListener {
+public:
+    virtual ~CDiagnoseSpeechListener();
+    virtual void v2();
+    virtual int storeClippingCounter(CSpeechStringList counters);
+};
+
+struct CSssField {
+    CSssField *m_next;
+    int m_4[3];
+    int m_type;
+    union {
+        CSssField *m_child;
+        const char *m_text;
+    };
+    int m_params;
+};
+
 struct CSssStruct;
 
 class CSssApi {
@@ -50,6 +82,7 @@ public:
 
     void attach(int session, void *listener) __asm__("FUN_086030f8");
     void startAudioRecord(const CSpeechIntList &modes, const CHBString &path) __asm__("FUN_08604ba8");
+    int onSaipEvent(CDiagnoseSpeechListener *listener, CSssField *event) __asm__("FUN_086050c8");
     void stopAudioRecord(const CSpeechIntList &modes, const CHBString &path) __asm__("FUN_086048b0");
 
 private:
