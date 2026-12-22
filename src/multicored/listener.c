@@ -21,6 +21,24 @@ int listener_receive(mc_config_t *config, conn_socket_t *sock) __asm__("FUN_0805
 int listener_activate(mc_config_t *config, conn_socket_t *sock) __asm__("FUN_08057a60");
 conn_socket_t *conn_socket_init(conn_socket_t *sock, unsigned char closing, int (*receive)(mc_config_t *, conn_socket_t *)) __asm__("FUN_08056060");
 
+listener_t *listener_init(listener_t *l, int type, int port, int (*accepted)(mc_config_t *, conn_socket_t *))
+{
+    listener_t *p = l;
+
+    if (type < 1 || type > 2)
+        return NULL;
+    if (p == NULL) {
+        p = malloc(sizeof(*p));
+        if (p == NULL)
+            return NULL;
+    }
+    p->type = type;
+    p->port = port;
+    p->accepted = accepted;
+    p->f8 = 0;
+    return p;
+}
+
 conn_socket_t *listener_create(int port, int (*accepted)(mc_config_t *, conn_socket_t *))
 {
     listener_t *l;

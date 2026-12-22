@@ -25,11 +25,6 @@ Halfwords that differ in brackets.
   block order differ.
 - `multicons_init` `08046ea0`, `multicons_write` `080474a0`, `multicons_putc` `08047640`, `multicons_switch`
   `08047700`, `log_set_path` `080487c0`: drafted, no match.
-- `multicons_set_level` `08047360` (4) and `starter_getenv` `0804e580` (1): `bt` against `bt.s` with a filled slot.
-  Ruled out in `starter_getenv`: `for` and `do` forms.
-- `listener_init` `08057a00` (4).
-- `rdbufflist_push` `08055280` (2): order of two string literals. The firmware has "buff is NULL" first, but NULL-first
-  forms differ in 38 or more; best is `if (buffer != NULL)`.
 - `notify_channel` `08053600` (16): `ocb` is copied to `r9` early, ours late. Ruled out: declaration and loop forms.
 - `io_unblock` `08053860` (8): a zero in `r1` against `r0`, and the parameter copy order. Ruled out: casts,
   declarations.
