@@ -34,3 +34,34 @@
 807a04f0 006b8120 00508120 presentation decision, frame without a time: bnop .S1 0x807a068c,4 (show) -> bnop .S1 0x807a0620,4 (count as late: dropped when a newer frame is queued, shown when alone)
 807b172c 0280a35a 0284a35a H264BP descriptor path 1: top_field_first 0 -> 1 (mvk .L2 0,b5 -> 1,b5)
 807b1bd0 0f80a35a 0f84a35a H264BP descriptor path 2: top_field_first 0 -> 1 (mvk .L2 0,b31 -> 1,b31)
+807b3bbc 0211c264 00000590 b .S1 0x807b3bcc: McBSP DMA link, from the completion interrupt
+807b3bc0 020c9f83 0404a358 mvk .L1 1,a8
+807b3bc4 01907b80 00006000 nop 4
+807b3bc8 00000000 0400a358 mvk .L1 0,a8: same, from submit
+807b3bcc 018e0ca0 01921008 extu .S1 a4,16,16,a3
+807b3bd0 01907078 02800028 mvk .S1 0,a5
+807b3bd4 01906078 0280d068 mvkh .S1 27262976,a5
+807b3bd8 01bca2f4 01946078 add .L1 a3,a5,a3
+807b3bdc 00002000 0083e828 mvk .S1 2000,a1
+807b3be0 023ca286 038c0264 ldw .D1T1 *+a3(0),a7: active channel OPT
+807b3be4 01bcc284 030c4264 ldw .D1T1 *+a3(8),a6: active channel count, 8 down to 1 while idle
+807b3be8 023c22e4 00006000 nop 4
+807b3bec 00002000 039fff08 extu .S1 a7,31,31,a7
+807b3bf0 0213e05a 031bc058 add .L1 -2,a6,a6: 2 to 7: no reload under way or due
+807b3bf4 0f8c9f82 0018c9d8 cmpgtu .L1 6,a6,a0
+807b3bf8 02107b81 0100eff8 or .L1 a7,a0,a2
+807b3bfc 0291e266 0087e058 add .L1 -1,a1,a1
+807b3c00 00000000 a0800028 [a2] mvk .S1 0,a1
+807b3c04 01920ca0 8ffffc10 [a1] b .S1 0x807b3be0
+807b3c08 00000000 00008000 nop 5
+807b3c0c 020ff07a 0120ef78 and .L1 a7,a8,a2: interrupt only: the channel left idle by itself, nothing to link
+807b3c10 0214807a a00c0362 [a2] b .S2 b3
+807b3c14 023cc2f6 00008000 nop 5
+807b3c18 00002000 004ba010 b .S1 0x807d9900: EDMA_link
+807b3c1c 01bc22e4 00008000 nop 5
+807adb70 01cc8028 019dde28 capture interrupt, both buffers done: EDMA_link -> 0x807b3bbc
+807adb74 01c03ee8 01c03de8 mvkh .S1 0x807b0000,a3
+807adc5c 01cc8028 019dde28 playback interrupt, both buffers done: EDMA_link -> 0x807b3bbc
+807adc60 01c03ee8 01c03de8 mvkh .S1 0x807b0000,a3
+807ade64 01cc8028 019de428 submit, link the active channel: EDMA_link -> 0x807b3bc8
+807ade68 01c03ee8 01c03de8 mvkh .S1 0x807b0000,a3

@@ -1617,6 +1617,25 @@ by its last row is not known, so only cropped streams may be wider than 720: io-
 `/etc`, see `DEBUGGING.md`): cropped 800x480 at 25 and 30 fps decodes and shows the middle 720 columns. Forcing the
 video port to PAL for 30 fps content glitches at the top of the picture; NTSC does not.
 
+### Audio DMA: a buffer the channel never reaches
+
+The mixer (`NvMixer`, task 0x8079b920 captures and runs the queued commands, 0x8079b1e4 plays) streams over McBSP1:
+capture on EDMA channel 15 (PaRAM 0x168), playback on channel 14 (0x150). Each has two buffer parameter sets and an
+idle set that links to itself and moves 8 words at a time (about 80 us at 48 kHz stereo). Submit (0x807adca8) links the active channel to
+the new buffer; when both buffers finished before the interrupt ran, the interrupt handlers (0x807adad0, 0x807adbbc)
+link the idle channel back to the oldest one. `EDMA_link` (0x807d9900) writes the link word of the active set, which
+the EDMA rewrites at every reload, so a write that meets the idle set's reload is lost and the channel idles for good.
+
+Car, card 2002, 2026-12-22 (Android Auto's H.264 decoder started while Bluetooth AAC played): channel 15 looped on the
+idle set 0x678 with two buffers outstanding (driver count 0x8081c47c = 2) and no interrupt left to come. The capture
+task slept, its 10-slot command queue filled, the DSP's dispatcher blocked on it, and io-media waited in
+`nvdsp_block` holding `stop_mutex`: no Bluetooth or Android Auto audio until a reboot, while the radio, which does not
+pass the DSP, played. That state was read from the DSP; the lost write itself is inferred from it, not observed.
+
+`patches.txt` sends the three writes to the active channel through 0x807b3bbc (interrupts) and 0x807b3bc8 (submit):
+while the channel idles they wait for a count of 2 to 7, when no reload is under way or due (at most about 30 us,
+bounded at 2000 polls), then call `EDMA_link`. An interrupt that finds the channel already in a buffer links nothing.
+
 ### 800 columns
 
 Every stage after the decoder is 720 wide for NTSC: the H264BP output pitch (dynamic params displayWidth), the
