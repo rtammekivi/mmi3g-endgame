@@ -143,7 +143,9 @@ split src/MMI3GApplication/browser/CSGBrowserImplCall.cc
 split src/MMI3GApplication/browser/CSGBrowserImplFwd.cc
 split src/MMI3GApplication/mme/SGMmeExploreEntryList.cc
 split src/MMI3GApplication/browser/CSGBrowser.cc
+split src/MMI3GApplication/browser/CSGBrowserPayload.cc
 split src/MMI3GApplication/browser/CSGBrowserStub_reject.cc
+split src/MMI3GApplication/browser/CSGBrowserStub_state.cc
 split src/MMI3GApplication/browser/CBrowserStateStream.cc
 split src/MMI3GApplication/browser/CBrowserState.cc
 split src/MMI3GApplication/browser/CSGBrowserProxy_setState.cc
