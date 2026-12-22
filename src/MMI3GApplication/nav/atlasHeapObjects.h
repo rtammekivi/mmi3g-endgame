@@ -227,6 +227,7 @@ public:
     static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position, int *indexKind, int *tileCount, int *size) __asm__("FUN_08caef1c");
     SGdbClusterTile *tileHeader(int index) __asm__("FUN_08caee8c");
     int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
+    void setTileAt(int x, int y, int tile, int isLayer) __asm__("FUN_08caf140");
     void tilePosition(const CGdbLevel *level, int index, int *x, int *y) __asm__("FUN_08cb0088");
     void tileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) __asm__("FUN_08cafc18");
     CGHeapReference getTile(int index, CGdbDatabase *database, const CGdbLevel *level, int isLocked, int *state) __asm__("FUN_08cb04d8");
