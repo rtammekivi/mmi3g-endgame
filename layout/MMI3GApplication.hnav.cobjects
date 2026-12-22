@@ -4620,6 +4620,7 @@ split src/MMI3GApplication/isdb/CISLitDecodeTree.cc
 split src/MMI3GApplication/isdb/CLitPoiTileDb.cc
 split src/MMI3GApplication/isdb/CLitPoiTile.cc
 split src/MMI3GApplication/isdb/CLitPoiTileSubDirectory.cc
+split src/MMI3GApplication/isdb/COrionDatabase.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc
