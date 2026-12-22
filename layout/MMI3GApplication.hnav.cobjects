@@ -850,6 +850,7 @@ split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStream.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePayloadCtor.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceListStream.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceStub.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceStubDtor.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyMessage.cc
 split src/MMI3GApplication/bt/CSGDeviceDataProxyMessage.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneProxyMessage.cc
