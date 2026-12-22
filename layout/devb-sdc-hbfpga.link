@@ -1,11 +1,11 @@
 # devb-sdc-hbfpga link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
 section .text 080423dc 08056e00
 section .rodata 08056e8c 0805a6b0
-section .data.rel.ro 0805b6c0 0805b888
+section .data.rel.ro 0805b780 0805b888
 section .data 0805b958 0805c8bc
 section .bss 0805cad8 0805cd44
-object @CAM .text 08056280 08056280 .rodata 0805a6b0 0805a6b0 .data.rel.ro 0805b888 0805b888 .data 0805c8bc 0805c8bc .bss 0805cd44 0805cd44
-object @LIBC .text 08056e00 08056e00 .rodata 0805a6b0 0805a6b0 .data.rel.ro 0805b888 0805b888 .data 0805c8bc 0805c8bc .bss 0805cd44 0805cd44
+object @CAM .text 08056120 08056120 .rodata 0805a39c 0805a39c .data.rel.ro 0805b888 0805b888 .data 0805c8b4 0805c8b4 .bss 0805cd44 0805cd44
+object @LIBC .text 08056660 08056e00 .rodata 0805a5b0 0805a6b0 .data.rel.ro 0805b888 0805b888 .data 0805c8b4 0805c8bc .bss 0805cd44 0805cd44
 hashorder split
 import free 0804232c
 import close 08042310
