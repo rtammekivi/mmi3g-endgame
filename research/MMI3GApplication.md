@@ -3761,7 +3761,14 @@ Parked functions, with the best attempt and what was ruled out:
   result address is always emitted before the object expression). Not: the note behind the `if`, inside it, behind the
   call, before the declaration; `do { } while (0)`; `-fno-cse-follow-jumps` and `-fno-cse-skip-blocks`, alone and together;
   a pointer local for the member (64 lines); an inline function returning the maneuver; a test of the flag before the call.
-- `0811987c` updatePersonalDestList, 44 lines. Not: bool, `&&`, `<= 0`, `!= 1`, `index != -1`.
+- `0811987c` updatePersonalDestList, 11 lines: only the mode reference and the address of `info` swap `r9`/`r13`. The code
+  is `bool isAdded = info.m_type != 5 & index == -1; if (isAdded) { ... } else if (bool isKnown = info.m_type != 5 & index !=
+  -1) info.m_id = ...;` (the `tst r7,r1` of two flags is a `bool` of a `&`), the clear test stays `int isNewList = mode == 3;
+  int isFirstList = mode == 1; if (isNewList | isFirstList)`, and one `int i` at function scope serves both loops. Left: both
+  pseudos have 4 references and global-alloc takes the shorter life first, the mode with 115 insns before the address with
+  118; the firmware has them the other way round, so three insns before allocation. Not: the counter declared before or
+  after the lists, `info` before `ids` (43), a `bool` for the clear test, the known test as a statement, a type local, the
+  id step as `++`, `+= 1` or with the arms swapped (16) or as a conditional expression (60).
 - `0811d1c8` handleDCNavEvents, 41 lines, `r9`/`r10` swap in case 4. Not: `operator!=`, inline comparison, `switch`, a shared flag.
 - `08116ac4` handleEventViewInterface, 134 lines, only a `this`/temporary `r9`/`r10` swap. Not: reference or outer flags, char
   count, view local, outer index, `switch`.
