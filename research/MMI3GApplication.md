@@ -1469,7 +1469,17 @@ Parked:
   Ruled out: a `long long` local or `const long long &` for the row, an inline `rowIndex(i)`, a pointer local or a
   reference local for `rows`, inline helpers taking `rows` by const reference or by address, `self()->readMedium`, an
   inline `int row` overload of `readMedium`.
-- Left in asm and untried (about 70): `0878c764 08785260 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
+- Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, 32 of 354 halfwords): the body matches (status at
+  `m_player->m_118`, `m_entryCount = position.m_count` passed on to `requestPlaylistUpdate`, the file change trace as
+  `info(fmt, m_entryID, entryID)` under `entryID != m_entryID`, `playPosition.m_id` set before `m_time`) but `this`
+  and the `m_player->m_trackPosition` reference swap `r9`/`r10`. `r8` is taken by a block-local pseudo, so the first of
+  the two that global allocates gets `r9`. With `-Os` every reference weighs the same and the priorities are
+  3*13000/114 = 342 for `this` against 3*10000/88 = 340 for the reference: one pseudo instruction more where only
+  `this` is live (before the reference is set, or behind its last use), or one reference to `this` less, flips it.
+  Ruled out: no early return, a local for the event id, the player, the skip state, the time, the index or the
+  `getTitleInfo` result, the reference declared behind `entryID`, `m_player->m_trackPosition` spelled out in the
+  call or in the traces (reloads `m_player`), split conditions (duplicate the trace destructor), `isActive() == 0`.
+- Left in asm and untried (about 70): `0878c764 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
 - Parked: `08783f14` (key event dispatcher: two event members at +28/+56 compared with `FUN_0836a740(&m, source, code)`, replaced by `m = Event(this)` (`087834c8`/`08783894`, `operator=` `08783664`/`08783d48`) when code and `info.m_state` are zero, then listener slots 2, 3, 6, 4 and 8). Draft `out/drafts/CMediaKeyEventDispatcher.cc` matches every instruction except the frame: the firmware reserves 168 bytes (six 28-byte slots, both temporaries at offset 0) where ours reserves 28. A temporary in the assignment, an inline by-value factory, an inline by-value setter, named locals in inline reset helpers and named-return factories (alone or fed to the by-value setter) all give 28.
 ## Round mmi-med30 (media 0x87a0000-0x87d4000, remaining untried list)
 

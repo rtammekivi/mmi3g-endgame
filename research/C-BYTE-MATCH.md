@@ -7851,3 +7851,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   other way round (`bt.s` on a zero call result where ours has `bf.s`) the source compares with zero:
   `flags | (v.toInt() == 0 ? 4 : 0)`, `entry.flags |= v.toInt() == 0 ? 0 : 2;`. `if (c) f |= K;` on a local copy keeps
   one register for the value before and after instead.
+- **Two long-lived pointers in swapped callee-saved registers:** read the `.lreg` dump (`Register N used R times across
+  L insns`) before trying shapes. With `-Os` global orders by `floor_log2(R) * R * 1000 / L`, so two pseudos can be within
+  one instruction of each other; then only a change that adds or drops a pseudo instruction or a reference on one side
+  can flip them, and renaming or reordering locals cannot. The diff does not show the value of a pooled `mov.w` offset:
+  a wrong member offset only shows in `clscheck`.
