@@ -2815,6 +2815,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     local, and `-fno-regmove`, `-fno-cse-follow-jumps`, `-fno-if-conversion`, `-fno-thread-jumps`.
   - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
     `hasAciosDbIni` result and `&m_foundPaths`. Reference locals, declaration order and the usual flags do not move them.
+    Retry: the result's register is the zero stored to the error bits. Ruled out: the call inside the `if`, `bool`,
+    `const` and `unsigned` results, the result written as the stored bits or the list index, both store orders,
+    `count()`/`count() > 0` tests and `__builtin_expect` on the three conditions.
   - `08589958` (`CPNavUpdateCtrl::calculateStateOfOperation`): the original keeps the error bits in `r2` from the
     `== 0` test through the `isSet` chain and reloads them only before `eFscFailed`; ours reloads them after the test.
     A bit copy, a reference and an `else if` chain do not keep the register.
