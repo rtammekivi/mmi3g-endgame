@@ -1,13 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fcheck-new */
-/* asmtree-syms: .text.FUN_0889193c=0x0889193c _ZGVZN23CProfileManagerPresCtrl20meStorageViewChangedEvE14findSimStorage=0x09cffe24 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN20CDownloadFinishedJobC1EP23CProfileManagerPresCtrlRKiS2_=0x08890b6c _ZN20CDownloadFinishedJobC1EP23CProfileManagerPresCtrlRKiS3_=0x08890b6c _ZN21CDownloadToProfileJobC1EP23CProfileManagerPresCtrlRKj=0x088909dc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZZN23CProfileManagerPresCtrl20meStorageViewChangedEvE14findSimStorage=0x09cffe2c _Znwj=0x0807e738 __tcf_0=0x0889193c atexit=0x0804bfac */
+/* asmtree-syms: .text.FUN_0889193c=0x0889193c _ZGVZN23CProfileManagerPresCtrl20meStorageViewChangedEvE14findSimStorage=0x09cffe24 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN20CDownloadFinishedJobC1EP23CProfileManagerPresCtrlRKiS2_=0x08890b6c _ZN20CDownloadFinishedJobC1EP23CProfileManagerPresCtrlRKiS3_=0x08890b6c _ZN21CDownloadToProfileJobC1EP23CProfileManagerPresCtrlRKj=0x088909dc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBSqlRowC1Ev=0x08f5b518 _ZN9CHBSqlRowD1Ev=0x08f5b550 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZZN23CProfileManagerPresCtrl20meStorageViewChangedEvE14findSimStorage=0x09cffe2c _Znwj=0x0807e738 __tcf_0=0x0889193c atexit=0x0804bfac */
 #include "CProfileManagerPresCtrl.h"
 
+extern const CHBTraceInfo traceInformationDownloadedEntries __asm__("d_09cffc70");
 extern const CHBTraceInfo traceRequestDownloadToProfile __asm__("d_09cffe08");
 extern const CHBTraceInfo traceProcessDownloadToProfile __asm__("d_09cffc1c");
 extern const CHBTraceInfo traceMeStorageViewChanged __asm__("d_09cffd90");
 extern const CHBTraceInfo traceResponseDownload __asm__("d_09cffd30");
 extern const CHBTraceInfo traceRequestDownloadFinished __asm__("d_09cffda8");
+extern const CHBTraceInfo traceOtherProfilePhoneEntryCountViewChanged __asm__("d_09cffbc8");
 extern const CHBTraceInfo traceDeleteNextDownloadDevicePid __asm__("d_09cffbe0");
+extern const char s_0968a5d4[];
 extern const char s_0968a694[];
 extern const char s_0968a6fc[];
 extern const char s_0968a724[];
@@ -18,6 +21,9 @@ extern const char s_0968a8ac[];
 extern const char s_0968a8d4[];
 extern const char s_0968ade8[];
 extern const char s_0968ae28[];
+extern const char s_0968ae3c[];
+extern const char s_0968ae54[];
+extern const char s_0968ae74[];
 extern const char s_0968af1c[];
 extern const char s_0968b3b8[];
 extern const char s_0968b400[];
@@ -44,6 +50,13 @@ public:
 private:
     int m_4[4];
 };
+
+void CProfileManagerPresCtrl::informationDownloadedEntries(unsigned count)
+{
+    CHBTrace trace(&traceInformationDownloadedEntries);
+    trace.info(s_0968a5d4, count);
+    setDownloadCount(count < maximumPhoneEntries() ? count : maximumPhoneEntries());
+}
 
 void CProfileManagerPresCtrl::requestDownloadToProfile(const unsigned &profile)
 {
@@ -121,6 +134,25 @@ void CProfileManagerPresCtrl::meHashcodeReceived(const CHBString &hashcode)
     m_meHashcode = hashcode;
     m_afterHashcode = simHashcodeReceivedCallback;
     requestDeviceHashcode(m_simDevicePid);
+}
+
+void CProfileManagerPresCtrl::otherProfilePhoneEntryCountViewChanged()
+{
+    CHBTrace trace(&traceOtherProfilePhoneEntryCountViewChanged);
+    CHBSqlRow row;
+    unsigned count = 0;
+    if (m_phoneEntryCountView->status() == 1) {
+        m_phoneEntryCountView->fetchRow(0, &row);
+        count = row.value(0).toUInt();
+    } else {
+        trace.error(s_0968ae3c);
+    }
+    unsigned limit = maximumCacheSize() - count;
+    trace.info(s_0968ae54, limit);
+    limit = limit < maximumPhoneEntries() ? limit : maximumPhoneEntries();
+    trace.info(s_0968ae74, limit);
+    m_handler->cmdInsertPhoneData(toProfileId(activeProfile()), m_meStorageId, m_simStorageId, limit, m_meHashcode,
+                                  m_simHashcode);
 }
 
 void CProfileManagerPresCtrl::updateProfileStorages()

@@ -277,10 +277,6 @@ private:
     int m_4l[3];
 };
 
-inline unsigned minimum(unsigned a, unsigned b)
-{
-    return a >= b ? b : a;
-}
 
 unsigned toProfileNumber(unsigned profileId) __asm__("FUN_08890904");
 unsigned toProfileId(unsigned profileNumber) __asm__("FUN_0888f170");

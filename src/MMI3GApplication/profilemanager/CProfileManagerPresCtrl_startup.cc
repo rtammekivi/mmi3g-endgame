@@ -3,6 +3,7 @@
 #include "CProfileManagerPresCtrl.h"
 #include "CHBTimer.h"
 
+extern const CHBTraceInfo traceHandleStartupResult __asm__("d_09cffba4");
 extern const CHBTraceInfo traceCloseDatabaseResult __asm__("d_09cffb98");
 extern const CHBTraceInfo traceVersionViewChanged __asm__("d_09cffbf8");
 extern const CHBTraceInfo traceInitialPhonebookAccess __asm__("d_09cffce8");
@@ -12,6 +13,8 @@ extern const CHBTraceInfo traceFinalizeDeleteDatabase __asm__("d_09cffa18");
 extern const CHBTraceInfo traceFinishTidyOutStorages __asm__("d_09cffc64");
 extern const CHBTraceInfo traceResponseSetLocale __asm__("d_09cffb74");
 extern const char s_0968a49c[];
+extern const char s_0968a4a0[];
+extern const char s_0968a4cc[];
 extern const char s_0968a4dc[];
 extern const char s_0968a4f4[];
 extern const char s_0968a50c[];
@@ -60,6 +63,22 @@ void CProfileManagerPresCtrl::startDatabase()
     } else if (isStartupFailed()) {
         startupResult(2);
     }
+}
+
+void CProfileManagerPresCtrl::handleStartupResult(const int &result, const CHBString &message)
+{
+    CHBTrace trace(&traceHandleStartupResult);
+    if (result != 0) {
+        trace.error(s_0968a4a0, result, message.c_str());
+        if (result != 0) {
+            m_removeDatabase = result != 73;
+            m_closeRequest = m_dms->execute(this, s_0968a4cc, 0, 0, 0);
+            return;
+        }
+    }
+    m_startupFinished = 1;
+    connect(0x80000003, 1);
+    read(0, 0x20639, 0);
 }
 
 void CProfileManagerPresCtrl::closeDatabaseResult(const CHBDmsResult &result)

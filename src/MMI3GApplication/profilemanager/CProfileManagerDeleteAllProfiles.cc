@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN10CHBVariantC1ERK14CHBVariantList=0x08328f10 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fcheck-new */
+/* asmtree-syms: _ZN10CHBVariantC1ERK14CHBVariantList=0x08328f10 _ZN10CHBVariantC1Ev=0x08328cc4 _ZN10CHBVariantD1Ev=0x08305d40 _ZN12CHBSqlColumnC1Ev=0x08f5b138 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBSqlRowC1Ev=0x08f5b518 _ZN9CHBSqlRowD1Ev=0x08f5b550 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CProfileManagerCommand.h"
 
 extern const CHBTraceInfo tracePerformCommand __asm__("d_09d00084");
@@ -48,6 +48,26 @@ void CProfileManagerDeleteAllProfiles::performCommand()
         trace.error(s_0968f654);
         m_handler->ansDeleteAllProfiles(0);
     }
+}
+
+bool CProfileManagerDeleteAllProfiles::readConnectedDevice(CHBDmsSqlView *view, CHBString &name, CHBString &meIdent,
+                                                           CHBString &simIdent)
+{
+    CHBSqlRow row;
+    CHBSqlColumn column;
+    const CHBSqlColumns *columns = view->columns();
+    if (columns == 0)
+        return false;
+    if (columns->count() != 3)
+        return false;
+    if (view->status() != 1)
+        return false;
+    if (CHBSqlRowIndex(0) != view->fetchRow(0, &row))
+        return false;
+    name = row.value(0).toPlainString();
+    meIdent = row.value(1).toPlainString();
+    simIdent = row.value(2).toPlainString();
+    return true;
 }
 
 void CProfileManagerDeleteAllProfiles::deleteAllProfiles()
