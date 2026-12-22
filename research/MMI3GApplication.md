@@ -4151,9 +4151,6 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `08147a8c` (`CGNavAppLISM::onMultiCriteriaData`, 1520 bytes): the original spills `this + 188` and keeps the address
   of the second unique characters in r13, its frame is 4 bytes larger. The statements agree. Ruled out: an inline function for
   the loop condition, `const` locals, the ways to combine the two full match flags.
-- Parked: `08148ae4` (`CGNavAppLISM::requestValues`, 430 bytes): the original copies r15 to a register before it stores the last
-  stack argument (`count ? count : 20`) and spills `count`; ours stores through r15. Ruled out: an inline function or a
-  reference for the count, `const int`, the criterion assigned per branch.
 - Parked: `08140b38` (`CGNavAppPoiInputSM::processEvent`, 2334 bytes): written out completely, 12 lines differ. Where the
   details of the selected location are put together, the original keeps the new `CNavLocationDetails` in r10 and the empty title
   in r11, ours the other way round. Ruled out: named locals, temporaries in a direct assignment, inline setters in the state,
