@@ -100,8 +100,12 @@ private:
     int m_20[7];
 };
 
+class CNavRoadSegmentInfos;
+
 class CNavRoadSegments {
 public:
+    void build(const CNavRoadSegmentInfos &segments) __asm__("FUN_08165448");
+    void clear() __asm__("FUN_081651b8");
     CNavRoadSegment at(int index) const __asm__("FUN_08165428");
     SNavSegmentPosition positionAt(int index) const __asm__("FUN_08164fa8");
     int count() const __asm__("FUN_08164f2c");
@@ -213,6 +217,8 @@ private:
 
 class CNavIntersections {
 public:
+    CNavIntersections(const CNavIntersections &other);
+    ~CNavIntersections();
     const CNavIntersection &operator[](int index) const __asm__("FUN_08162d44");
     const CNavIntersection &last() const __asm__("FUN_08162e0c");
     int count() const { return m_count; }
@@ -228,6 +234,7 @@ public:
     CNavRoadSegmentId segmentId(const int &index, const int &isFirst) const __asm__("FUN_081630b4");
     int checkIntersections(int direction, int index, int isForward) const __asm__("FUN_08162b4c");
     int find(int distance) const __asm__("FUN_08162cd0");
+    int update(const CNavIntersections &intersections, int index, const CNavRoadSegmentId &id, int direction, const unsigned &level, int rangeCount) __asm__("FUN_08164814");
     int add(const CNavWaySegment &segment, int index) __asm__("FUN_08163864");
     int lengthAt(int index) const __asm__("FUN_08162d10");
     CNavIntersection firstIntersection() const __asm__("FUN_08162d80");
@@ -464,8 +471,8 @@ public:
     virtual void s1();
     virtual void s2();
     virtual void s3();
-    virtual void s4();
-    virtual void s5();
+    virtual void setCurrentLevel(const int &level);
+    virtual void setCurrentType(const int &type);
     virtual void setRouteMode(int mode);
     virtual void setStartIndex(int index);
     virtual void setCurrentIndex(int index);
@@ -525,6 +532,9 @@ public:
     void requestPreview(const int &isSelected, const int &isUnique, const int &isExcluded) __asm__("FUN_081612d4");
     void requestNext(const int &isSelected, const int &isUnique, const int &isExcluded) __asm__("FUN_081613c4");
     void requestSegmentationLevelById(const CNavRoadSegmentId &id, const int &type) __asm__("FUN_081624d4");
+    void onEvent(const CSGNavAppNotificationEvent &event) __asm__("FUN_08161aa0");
+    void appendRequest(const CNavRequest &request) { m_queue.append(request); }
+    int applySegmentation(CHBInputStream &stream) __asm__("FUN_081618d4");
     int prepareSiblings(CHBInputStream &stream) __asm__("FUN_0815dab4");
     int prepareIntersections(CHBInputStream &stream) __asm__("FUN_0815dca4");
     int adjustPosition(CHBInputStream &stream) __asm__("FUN_0815fbbc");

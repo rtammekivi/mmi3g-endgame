@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/most -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN17CNavRoadSegmentIdC1Ev=0x081b030c _ZN17CNavRoadSegmentIdD1Ev=0x081b0388 _ZN15CNavRoadSegmentC1Ev=0x08338bac _ZN15CNavRoadSegmentD1Ev=0x08338b6c _ZN13CNavRoadRangeC1ERK15CNavRoadSegmentiiiii=0x08d65d14 _ZN13CNavRoadRangeD1Ev=0x08d65d54 _ZN15CNavSegmentCardC1Ev=0x0833891c _ZN15CNavSegmentCardD1Ev=0x08338b08 _ZN13CNavSelectionC1Ev=0x08d66e20 _ZN13CNavSelectionD1Ev=0x0815d2c8 _ZN19CNavSelectionRangesC1ERKS_=0x0811280c _ZN19CNavSelectionRangesD1Ev=0x08111a68 _ZN14CNavRoadRangesC1ERKS_=0x08112630 _ZN14CNavRoadRangesD1Ev=0x08111ac0 _ZN11CNavRequestC1Eiij18SNavRequestHandlerRK12CMostPayload=0x0815d384 _ZN11CNavRequestD1Ev=0x0815d3ac _ZN12CMostPayloadC1Ev=0x0807dd08 _ZN12CMostPayloadC1ERKS_=0x0807d454 _ZN12CMostPayloadD1Ev=0x0807d524 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN17CNavRoadSegmentIdC1Ev=0x081b030c _ZN17CNavRoadSegmentIdD1Ev=0x081b0388 _ZN15CNavRoadSegmentC1Ev=0x08338bac _ZN15CNavRoadSegmentD1Ev=0x08338b6c _ZN13CNavRoadRangeC1ERK15CNavRoadSegmentiiiii=0x08d65d14 _ZN13CNavRoadRangeD1Ev=0x08d65d54 _ZN15CNavSegmentCardC1Ev=0x0833891c _ZN15CNavSegmentCardD1Ev=0x08338b08 _ZN16CNavSegmentCardsC1Ev=0x0815d990 _ZN16CNavSegmentCardsD1Ev=0x0815d798 _ZN13CNavSelectionC1Ev=0x08d66e20 _ZN13CNavSelectionD1Ev=0x0815d2c8 _ZN19CNavSelectionRangesC1ERKS_=0x0811280c _ZN19CNavSelectionRangesD1Ev=0x08111a68 _ZN14CNavRoadRangesC1ERKS_=0x08112630 _ZN14CNavRoadRangesD1Ev=0x08111ac0 _ZN11CNavRequestC1Eiij18SNavRequestHandlerRK12CMostPayload=0x0815d384 _ZN11CNavRequestD1Ev=0x0815d3ac _ZN12CMostPayloadC1Ev=0x0807dd08 _ZN12CMostPayloadC1ERKS_=0x0807d454 _ZN12CMostPayloadD1Ev=0x0807d524 */
 #include "CNavRequest.h"
 
 enum { DIRECTION_INDEX = 1, DIRECTION_NEXT, DIRECTION_PREVIOUS };
@@ -16,16 +16,20 @@ extern const CHBTraceInfo s_segments __asm__("d_09a6dc50");
 extern const CHBTraceInfo s_browse __asm__("d_09a6dc68");
 extern const SNavRequestHandler s_prepareRoads __asm__("d_094003f8");
 extern const SNavRequestHandler s_prepareIntersections __asm__("d_09400400");
-extern const SNavRequestHandler s_adjustPosition __asm__("d_09400408");
+extern const SNavRequestHandler s_buildManeuvres __asm__("d_09400408");
 extern const SNavRequestHandler s_onSegmentation __asm__("d_09400410");
 extern const SNavRequestHandler s_prepareSiblings __asm__("d_09400418");
 extern const SNavRequestHandler s_sendSegmentCards __asm__("d_09400420");
 extern const SNavRequestHandler s_onSelectSegment __asm__("d_09400530");
+extern const SNavRequestHandler s_setLevel __asm__("d_094006ac");
+extern const SNavRequestHandler s_adjustPosition __asm__("d_094006b4");
+extern const SNavRequestHandler s_applySegmentation __asm__("d_094006bc");
 extern const SNavRequestHandler s_startSelection __asm__("d_094005cc");
 extern const char s_RTX_rbModifySelection_Dir_Index_Flags_S_U_Z[] __asm__("s_094004e8");
 extern const char s_RTX_requestRB_SelectPreview[] __asm__("s_09400538");
 extern const char s_RTX_requestRB_SelectNext[] __asm__("s_09400558");
 extern const char s_rbHandleDistanceToDestination_change_StartPos_to[] __asm__("s_09400594");
+extern const char s_RTX_requestRB_SetSegmentationLevel_set_Level_of[] __asm__("s_09400664");
 extern const char s_RTX_requestRB_SetSegmentationLevelBySegID_invali[] __asm__("s_094006c4");
 
 int CGNavRTX::selectRoadSegment(int direction, int index, int isSelected, int isExcluded)
@@ -226,7 +230,7 @@ void CGNavRTX::sendSegmentation()
         }
         if (m_type == 68) {
             writeType(payload, 68);
-            m_queue.append(CNavRequest(3, 7, 0xffff, s_adjustPosition, CMostPayload(payload)));
+            m_queue.append(CNavRequest(3, 7, 0xffff, s_buildManeuvres, CMostPayload(payload)));
             clearPayload(payload);
         }
         if (m_type == 70) {
@@ -241,4 +245,106 @@ void CGNavRTX::sendSegmentation()
         m_type = 0;
         m_queue.process();
     }
+}
+
+void CGNavRTX::setSegmentationLevel(const int &level, const int &type)
+{
+    CHBTrace trace(&s_browse);
+    TRACE_DEBUG((s_RTX_requestRB_SetSegmentationLevel_set_Level_of, type, m_type, level, m_level));
+    CMostPayload payload;
+    if (level == 4 || type == 0) {
+        m_ranges.clear();
+        m_roadRanges.clear();
+        m_way.setIndex(0);
+        m_road.setIndex(0);
+        m_ways.clear();
+        m_roads.clear();
+        setSegmentCards(CNavSegmentCards());
+        setCurrentIndex(-1);
+        setSelection(CNavSelection());
+        m_selectionCursor.setRanges(CNavSelectionRanges(m_ranges));
+        m_level = level;
+        m_type = type;
+        setCurrentLevel(m_level);
+        setCurrentType(m_type);
+        onSegmentationLevel(1, level, type, 0);
+    } else {
+        m_road.setIndex(0);
+        m_way.setIndex(0);
+        m_ways.clear();
+        m_roadRanges.clear();
+        m_ranges.clear();
+        m_queue.lock();
+        if (level != m_level) {
+            writeLevel(payload, level);
+            appendRequest(CNavRequest(2, -8, level, s_setLevel, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        if (level == m_level && level == 3)
+            appendRequest(CNavRequest(3, 7, 0xffff, s_adjustPosition, CMostPayload(payload)));
+        if (type > 63) {
+            writeType(payload, 64);
+            appendRequest(CNavRequest(2, -8, 0x80000019, s_prepareRoads, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        if (type > 64) {
+            writeType(payload, 65);
+            appendRequest(CNavRequest(2, -8, 0x80000019, s_prepareRoads, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        if (type == 67 || type == 68) {
+            writeType(payload, 67);
+            appendRequest(CNavRequest(2, -8, 0x80000019, s_prepareRoads, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        if (type == 68) {
+            writeType(payload, 68);
+            appendRequest(CNavRequest(3, 7, 0xffff, s_buildManeuvres, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        if (type == 66) {
+            writeType(payload, 66);
+            appendRequest(CNavRequest(2, -8, 0x80000019, s_prepareIntersections, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        if (type == 70) {
+            writeType(payload, 70);
+            appendRequest(CNavRequest(2, -8, 0x80000019, s_prepareRoads, CMostPayload(payload)));
+            clearPayload(payload);
+        }
+        CMostStream &stream = payload;
+        writeType(stream, type);
+        writeLevel(stream, level);
+        appendRequest(CNavRequest(3, 7, 0xffff, s_applySegmentation, CMostPayload(payload)));
+        m_queue.process();
+    }
+}
+
+int CGNavRTX::applySegmentation(CHBInputStream &stream)
+{
+    int type;
+    int level;
+    int count;
+    readType(stream, type);
+    readLevel(stream, level);
+    if (m_isUpdatePending == 1) {
+        m_type = type;
+        sendSegmentation();
+        m_isUpdatePending = 0;
+    } else {
+        if (type == 1) {
+            count = m_road.count();
+            setSegmentCards(m_roads.toCards());
+        } else {
+            count = m_way.count();
+            setSegmentCards(m_ways.toCards());
+        }
+        m_type = type;
+        setCurrentLevel(m_level);
+        setCurrentType(m_type);
+        setStatus(1);
+        requestSegments();
+    }
+    onSegmentationLevel(1, level, type, count);
+    return 1;
 }

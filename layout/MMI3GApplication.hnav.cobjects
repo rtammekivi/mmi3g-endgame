@@ -3972,6 +3972,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_hydra.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_media.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_worker.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc
+split src/MMI3GApplication/nav/CGNavRTX_events.cc
 split src/MMI3GApplication/nav/CGNavRTX_requests.cc
 split src/MMI3GApplication/nav/CGNavRTX_prepare.cc
 split src/MMI3GApplication/nav/CNavRequestQueue.cc
