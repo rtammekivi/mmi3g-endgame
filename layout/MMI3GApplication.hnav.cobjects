@@ -5334,6 +5334,7 @@ split src/MMI3GApplication/dtccollector/CSPHDtcCollector.cc
 split src/MMI3GApplication/addressbook/CAddressbookEntryList.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_listEntries.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_serviceReady.cc
+split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_entryRequests.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler.cc
 split src/MMI3GApplication/addressbook/CAdbActionQueue.cc
 split src/MMI3GApplication/addressbook/CADBSpeller.cc

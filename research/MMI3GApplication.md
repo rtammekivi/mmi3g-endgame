@@ -2428,17 +2428,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
 - Parked: `08843388` (`if (ready() == 1) { set(resolve(m_52), (on ? 1 : 0) * 2 & 254); commit(...); }`): only the
   `mov.w #0xfe` is scheduled one slot earlier in ours. `?:` with `& 254`, `<< 1` and a local don't give it.
-- Parked: `0887aa74` (`if (!p.b && !p.a) { clear(state); apply(this, 2, state); } else { m_19c = 1; ... }`): the
-  firmware branches from the first test onto the second `bf.s` and fills both delay slots (`mov.l @r5,r1`,
-  `mov #1,r1`); ours tests in sequence with no fill and copies `this`. `||` with the blocks swapped, an early
-  `return` and a `bool` local don't give it.
-- Parked: `0887a920`, `0887ac74` (`CHBTrace t; t.info(s, p.a, p.b); post(&queue, new CTask(this, p.a, p.b));`, `p` a
-  `const` pair of ints, the `0887af68` shape with two fields): the firmware keeps `this` in r10, `p` in r11 and the
-  queue in r9; ours puts `p` in r9 and `this` in r11. A queue local, a member function and the pair passed by value
-  don't change it.
-  `0887b4f8`, `0887b5b8` (`if (t.isEnabled(64)) t.debug(s, p.a, p.b, kindName(kind)); post(&queue, new CTask(this,
-  p.a, p.b, kind));`) swap the same way (firmware: `kind` r10, `this` r11, `p` r12); the name in a local first
-  doesn't help.
 - Parked: `08869eb8` (`count = 0; state = resolve(h); for (unsigned char i = 0; i < 6; i++) if (dispatchLightBit(this,
   &m68, index[i], propBits(state + 0x1ac), (unsigned char)propByte(state + 0x1f0))) count++; return count;`): the
   firmware indexes `index[i]` with `shll2` each pass and adds 68 to `this` in the call's delay slot; ours

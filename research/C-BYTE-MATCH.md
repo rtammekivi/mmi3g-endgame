@@ -7766,3 +7766,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A constructor whose zero register and store order no lifted C form gives** (`F(a, 8, int) = 0` stores around item
   constructors): write the class with the items as members and the base constructor as a real base; the member initialisers change
   the pseudo order (`most/CMostTelephoneFunctions.cc`).
+- **Two words read as `@rN` and `@(4,rN)` into `r6`/`r7` (or tested high word first, `tst r2,r2; bf.s L; mov.l @rN,r1; tst r1,r1;
+  L: bf.s`)** are one `long long` behind a `const long long &`, not a pair of ints: check the trace format for `%lld`. As a pair the
+  registers of `this`, the reference and the queue permute and the zero test comes out as two plain tests
+  (`addressbook/CAddressbookPresCtrl_entryRequests.cc`).
