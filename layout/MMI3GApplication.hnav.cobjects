@@ -5870,7 +5870,6 @@ split src/MMI3GApplication/hb/CHBWindowFunctions_dtor.cc
 split src/MMI3GApplication/hb/CHBWindows_dtor.cc
 split src/MMI3GApplication/hb/CHBXimBitmapImplementation_dtor.cc
 split src/MMI3GApplication/hb/CHBJobIdStaticInit.cc
-split src/MMI3GApplication/hb/attributeErrorNotify.cc
 split src/MMI3GApplication/hb/singletonCallbacks.cc
 split src/MMI3GApplication/hb/CHBInstanceKeyDtors.cc
 split src/MMI3GApplication/hb/CIconBitmapStaticInit.cc
