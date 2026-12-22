@@ -3561,7 +3561,6 @@ calls of any other. Parked:
     variable for the calls, `result = 1` before the error test, the inverted error test, `register`, the error
     declared before the trace, free and member inline helpers returning the call result or storing it through a
     reference, `?:`, a copy of `enable`, explicit `!= 0` tests, swapped arms on any of the three tests.
-  - `08431aa4` (`CVideoControlInterface::findLastActiveViewport`): everything matches except the "found" block of the search loop, which the firmware keeps inside the loop and ours moves behind it. `for`/`while`/`do` forms with `break`, `return`, `continue` or a `found` flag in the condition all move it or add a test.
   - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
     `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
     before the trace, unsigned, set in every arm or through a second variable; the select calls in an inline.

@@ -7905,3 +7905,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A `for` loop's counter and a value read inside the loop in each other's callee-saved registers**, all else equal:
   the counter is declared and zeroed at function scope ahead of the count (`unsigned char i = 0; unsigned char count
   = ...; for (; i < count; i++)`), not in the `for` header (MMI3GApplication `CPBTCallHandler::onCallInfo`).
+- **A search loop's "found" block kept inside the loop** (`bt.s next; tst rI,rI; mov #1,rF; bra end; ...; next: bf
+  loop`), where ours moves it behind the loop: with `break`, `return` or `goto` the block is a loop exit and is
+  predicted cold. The original sets a `bool found` and tests it first in the condition, `do { ... if (hit) { found =
+  true; out = i; } } while (!found && i != 0); if (!found) trace(...)`; jump threading then removes both flag tests.
+  An `int` flag or `i != 0 && !found` leaves a test behind (MMI3GApplication `findLastActiveViewport`).
