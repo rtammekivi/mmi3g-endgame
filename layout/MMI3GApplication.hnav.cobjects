@@ -4183,3 +4183,6 @@ split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_retry.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_applications.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_openFinished.cc
 split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_start.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_flash.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_openSystemFile.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_timeouts.cc

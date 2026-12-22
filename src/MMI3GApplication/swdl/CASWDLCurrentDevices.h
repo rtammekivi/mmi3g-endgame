@@ -399,6 +399,10 @@ public:
     unsigned instanceOf(unsigned id) const __asm__("FUN_0866148c");
     void setUnlocked(unsigned id, int isUnlocked) __asm__("FUN_08665118");
     unsigned hwInstanceAt(int i) const __asm__("FUN_0865cb88");
+    void setCriticalUnlock(unsigned id, int isCritical) __asm__("FUN_0866519c");
+    void addPrevious(unsigned id, const CSwdlString &name, unsigned instance) __asm__("FUN_08661f2c");
+    int handleOf(unsigned id) const __asm__("FUN_0865f544");
+    void removeInstance(unsigned instance) __asm__("FUN_0866222c");
     void clearTransfers() __asm__("FUN_08665ba8");
     void clearKeepAlives() __asm__("FUN_08663b20");
     void clearModes() __asm__("FUN_08664ffc");

@@ -24,9 +24,9 @@ public:
     virtual void slot13();
     virtual void slot14();
     virtual void slot15();
-    virtual int setDeviceDescription(const CHBList<unsigned char> &description, unsigned id);
-    virtual void sendDeviceDescription(unsigned id);
-    virtual int setDeviceDescriptionError(unsigned id, int device, int error);
+    virtual int setMetaInfo(const CSwdlString &value, unsigned id);
+    virtual void sendMetaInfo(unsigned id);
+    virtual int setMetaInfoError(unsigned id, int device, int error);
     virtual void unblockOpenFile();
     virtual void slot20();
     virtual int setOpenFileResult(unsigned id, int handle, int size);
@@ -63,6 +63,8 @@ public:
     virtual void slot52();
     virtual int setFlashTimeoutResult(unsigned id, int result);
     virtual int setFlashTimeoutError(unsigned id, int device, int error);
+    virtual void slot55();
+    virtual int setErrorInfoError(unsigned id, int device, int error);
 };
 
 class CSwdlUnlockControl {
@@ -101,13 +103,13 @@ public:
     virtual void slot0();
     virtual void slot1();
     virtual void slot2();
-    virtual void stopFlash(unsigned id);
+    virtual int isWaitingForReconnect(unsigned id);
     virtual int stopProcessing(unsigned id);
     virtual void startWaitForDevices();
     virtual void startWaitForDevice(unsigned id);
     virtual void slot7();
     virtual void startDelaySendDownloadAvailable(unsigned id);
-    virtual void startFlash(unsigned id, int timeout);
+    virtual void startFlash(int timeout, unsigned id);
     virtual void startWaitForDevicesAfterUnlock(int isCritical);
     virtual void startWaitAfterSendDownloadMode();
     virtual void startKeepAlive(unsigned id);
@@ -115,8 +117,8 @@ public:
     virtual void startGetBlock(unsigned id);
     virtual void startWaitAfterStartApplication();
     virtual void slot16();
-    virtual void slot17();
     virtual void startDeviceAborted(unsigned id);
+    virtual void stopDeviceAborted(unsigned id);
     virtual void stopWaitDuringStartup(int isForced);
     virtual void stopContinueAfterError(unsigned id, int isForced);
     virtual void slot21();
@@ -126,11 +128,11 @@ public:
     virtual void stopWait(unsigned id);
     virtual void stopWaitAfterSendDownloadMode(int isForced);
     virtual void slot27();
-    virtual void stopFlashTimeout(unsigned id);
     virtual void stopWaitForDevice(unsigned id);
+    virtual void stopFlash(unsigned id);
     virtual void stopDelaySendDownloadAvailable(unsigned id);
     virtual void stopWaitAfterStartApplication(int isForced);
-    virtual void stopDeviceAborted(unsigned id);
+    virtual void removeDeviceAborted(unsigned id);
 };
 
 class CSwdlStateManager {
@@ -166,6 +168,17 @@ public:
 
 private:
     int m_0[14];
+};
+
+class CSwdlDevicePointerMap {
+public:
+    int count() const { return m_count; }
+    int find(const unsigned &id) const __asm__("FUN_0866e474");
+    CSwdlDevice *const &valueAt(int i) const __asm__("FUN_0866d8b8");
+
+private:
+    int m_count;
+    int m_data[6];
 };
 
 struct CSwdlStartApplicationRequest {
@@ -233,7 +246,7 @@ public:
     virtual void continueDownloadWithConnectedDevices() __asm__("FUN_0867146c");
     virtual void waitForDevicesNotReconnected() __asm__("FUN_0866a1d4");
     virtual void waitForDeadDevice(unsigned id) __asm__("FUN_0866a120");
-    virtual void abortDownload(int isUserRequest, unsigned id) __asm__("FUN_0866e518");
+    virtual void abortDownload(int reason, unsigned id) __asm__("FUN_0866e518");
     virtual void continueAfterErrorInfo() __asm__("FUN_08672b70");
     virtual void continueAfterCDError(int isRetry, unsigned id) __asm__("FUN_0866b09c");
     virtual void setErrorShown();
@@ -257,7 +270,9 @@ public:
     virtual void processDownloadStatusSetGet() __asm__("FUN_08671f44");
     virtual void processDeviceReadyStateSet(const CSwdlString &name, int hwInstance, int state, int id)
         __asm__("FUN_08668f9c");
-    virtual void slot46();
+    virtual void processMetaInfoGet(const CSwdlString &device, const CSwdlString &module, int hardware,
+                                    const CSwdlString &variant, const CSwdlString &key, unsigned id)
+        __asm__("FUN_0866fbd4");
     virtual void processOpenFileStartResult(const CSwdlString &device, const CSwdlString &name, int mode,
                                             const CSwdlString &path, unsigned id) __asm__("FUN_0866bf34");
     virtual void processOpenSystemFileStartResult(const CSwdlString &device, const CSwdlString &file, int type,
@@ -270,7 +285,7 @@ public:
     virtual void processKeepAliveStart(unsigned id) __asm__("FUN_0866b7c4");
     virtual void processDownloadVersionGet(int version, unsigned id) __asm__("FUN_0866910c");
     virtual void processFlashTimeoutStartResult(int timeout, unsigned id) __asm__("FUN_0866f7c0");
-    virtual void processErrorInfoSet() __asm__("FUN_0866f42c");
+    virtual void processErrorInfoSet(int error, unsigned id) __asm__("FUN_0866f42c");
     virtual void processErrorInfoGet();
     virtual void processOpenFinished(int handle) __asm__("FUN_0866b4f0");
     virtual void processOpenError(int handle) __asm__("FUN_0866f2bc");
@@ -292,6 +307,10 @@ public:
     void sendDownloadControlAborted(unsigned id) __asm__("FUN_0866a978");
     int sendDownloadControlAvailable(unsigned id, int isDelayAllowed) __asm__("FUN_0866aa70");
     void setFile(unsigned id, const CSwdlString &name, const CSwdlString &path) __asm__("FUN_0866af28");
+    CSwdlDevice *currentDescription(unsigned id) __asm__("FUN_0866e4b8");
+    void sendDownloadStatus(unsigned id) __asm__("FUN_0866e93c");
+    void reportDeadDevice(unsigned id) __asm__("FUN_0866e9f4");
+    void stopFileProcessing(unsigned id) __asm__("FUN_0866a500");
     int checkForSucceededStartApplication() __asm__("FUN_0866cd44");
     void startApplicationForNextDevice() __asm__("FUN_0866cf70");
     void prepareStartingApplications() __asm__("FUN_0866d258");
@@ -313,7 +332,8 @@ private:
     int m_isWaitExtended;
     int m_isStartupPending;
     int m_unexpectedUnlocks;
-    int m_44[14];
+    CSwdlDevicePointerMap m_descriptions;
+    CSwdlIntMap m_reboots;
     unsigned short m_processingCount;
     CSwdlDownloadStub *m_stub;
     CSwdlUnlockControl *m_unlockControl;
@@ -330,7 +350,7 @@ private:
     CSwdlString m_currentName;
     unsigned m_startedInstance;
     unsigned m_currentInstance;
-    int m_1b0;
+    int m_isAbortedByUser;
     CSwdlString m_downloadPath;
     CSwdlString m_uploadPath;
     int m_1cc[2];

@@ -141,7 +141,7 @@ void CACtrlSoftwareDownload::finishDownload(int isStoppedByUser)
 {
     CHBTrace trace(&traceFinish);
     trace.info(sFinishDownload, sPrefix, isStoppedByUser);
-    m_timers->startDeviceAborted(0xffff);
+    m_timers->stopDeviceAborted(0xffff);
     if (m_log)
         m_log->flush();
     if (isStoppedByUser) {
@@ -183,7 +183,7 @@ void CACtrlSoftwareDownload::continueNaviDownloadAfterUnexpectedUnlock(unsigned 
     trace.info(sContinueNaviDownloadAfterUnexpectedUnlockCurrentDeviceIDCurrentDeviceNameCurrentHwInstance, sPrefix, device, name.c_str(), hwInstance);
     CSwdlDevice *entry = m_container->deviceTable().findByName(name, hwInstance);
     if (!entry || m_ids->mmiId() == entry->busId() || entry->m_deviceType == 240) {
-        m_timers->stopFlashTimeout(m_ids->mmiId());
+        m_timers->stopWaitForDevice(m_ids->mmiId());
         m_timers->stopKeepAlive(m_ids->mmiId(), 1);
         m_states.setNormalMode(1);
         CASWDownloadCtrlDataContainer *container = m_container;

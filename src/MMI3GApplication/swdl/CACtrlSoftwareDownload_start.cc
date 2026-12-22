@@ -101,7 +101,7 @@ void CACtrlSoftwareDownload::initAfterStartDownload()
     m_container->clearErrors();
     currentDevices()->setUnexpectedUnlockOccuredDuringDownload(1);
     m_unexpectedUnlocks = 0;
-    m_1b0 = 0;
+    m_isAbortedByUser = 0;
     m_container->setDevicesLogged(0);
     m_container->setErrorsLogged(0);
     updateMmiAsLastDevice(m_ids->mmiId(), 1);
@@ -161,7 +161,7 @@ void CACtrlSoftwareDownload::startDownload()
         setDownloadActiveState(1);
         currentDevices()->setEvent(m_ids->mmiId(), 12, 1);
         currentDevices()->clearModes();
-        m_timers->startDeviceAborted(0xffff);
+        m_timers->stopDeviceAborted(0xffff);
         m_states.setNormalMode(1);
         m_container->notifyFinished();
     }

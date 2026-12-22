@@ -114,6 +114,7 @@ public:
     int language() const { return m_language; }
     int targetLanguage() const { return m_targetLanguage; }
     int busId() const { return m_busId; }
+    void setFlashing(int isFlashing) { m_c4 = isFlashing; }
     int updateStatus() const { return m_updateState; }
     int isExcluded() const { return m_isExcluded; }
     const CSwdlModuleVector &modules() const { return m_modules; }
@@ -319,7 +320,15 @@ private:
     int m_0[8];
 };
 
-class CASWDownloadCtrlDataContainer {
+class CSwdlContainerBase {
+public:
+    virtual void slot0();
+
+private:
+    char m_4[0xa4];
+};
+
+class CASWDownloadCtrlDataContainer : public CSwdlContainerBase, public CASWDLDownloadState {
 public:
     virtual void slot0();
     virtual void slot1();
@@ -386,7 +395,7 @@ public:
     CSwdlString conditionFile(const CSwdlString &name) const __asm__("FUN_0868685c");
     int updateMode() const __asm__("FUN_08676878");
     int addExpectedDevice(const CSwdlString &name) __asm__("FUN_0868076c");
-    CASWDLDownloadState &downloadState() { return m_downloadState; }
+    CASWDLDownloadState &downloadState() { return *this; }
     void logEvent(const CSwdlString &device, int event, const CSwdlString &detail, int extra) __asm__("FUN_08688ea0");
     void setDevicesLogged(int isLogged) __asm__("FUN_08676374");
     int areDevicesLogged() const __asm__("FUN_086763d4");
@@ -409,6 +418,9 @@ public:
     int isWaitRequired() const __asm__("FUN_08677f84");
     void discardUpdate() __asm__("FUN_08677474");
     void setAborted(unsigned id) __asm__("FUN_0867732c");
+    void setFlashTimeout(int timeout, unsigned id) __asm__("FUN_0867c8c0");
+    void setDeviceLost(unsigned id) __asm__("FUN_08677704");
+    void setLastError(int error) __asm__("FUN_08676934");
     void closeFiles() __asm__("FUN_086798e8");
     void clearErrors() __asm__("FUN_08681790");
     void setErrorsLogged(int isLogged) __asm__("FUN_086764a8");
@@ -426,8 +438,6 @@ public:
     const CSwdlStringVector &lameClients() const { return m_lameClients; }
 
 private:
-    char m_4[0xa4];
-    CASWDLDownloadState m_downloadState;
     CSwdlDeviceAccess m_deviceAccess;
     char m_cc[0x2ac];
     CSwdlStringVector m_lameClients;
