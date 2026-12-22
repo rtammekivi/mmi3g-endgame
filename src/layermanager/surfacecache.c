@@ -200,7 +200,6 @@ int cacheCreateSurface(gf_surface_t *surface, gf_dev_t device, gf_layer_t *layer
 
         if (dumpOnAllocate & 1)
         {
-            
             hb_info("Try to allocate => width: %d | height: %d ", w, h);
             hb_info("CACHE Entries");
             for (i = 0; i < CACHE_ENTRIES; i++)

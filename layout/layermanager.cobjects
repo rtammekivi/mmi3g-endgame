@@ -1,3 +1,5 @@
 0804e4f8 src/layermanager/intmap.c
-08050d88 src/layermanager/hblog.c .rodata=08053190 .data=080542c4
+08050268 src/layermanager/imageformat.c .rodata=08053004
+080502c8 src/layermanager/synchronizer.c
 0805052c src/layermanager/surfacecache.c .rodata=080530e4
+08050d88 src/layermanager/hblog.c .rodata=08053190 .data=080542c4
