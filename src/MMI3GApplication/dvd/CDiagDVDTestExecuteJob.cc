@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CDVDTestResultC1Etiiitt=0x085e1910 _ZN26CDVDTestResultNotificationC1ERK14CDVDTestResult=0x085e1aac _ZN26CDVDTestResultNotificationD1Ev=0x085e1ac4 __sdivsi3_i4=0x0804a33c __udivsi3_i4=0x0804a33c __fpscr_values=0x09a61230 _ZN13CDVDTestBlockC1Ev=0x085e18cc */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CDVDTestResultC1Etiiitt=0x085e1910 _ZN26CDVDTestResultNotificationC1ERK14CDVDTestResult=0x085e1aac _ZN26CDVDTestResultNotificationD1Ev=0x085e1ac4 __sdivsi3_i4=0x0804a33c __udivsi3_i4=0x0804a33c __fpscr_values=0x09a61230 _ZN13CDVDTestBlockC1Ev=0x085e18cc _ZN13CDVDTestBlockC1Efhi=0x085e18b4 */
 #include "CDiagDVDTestExecuteJob.h"
 
 enum { STATUS_FINISHED = 1 };
@@ -23,6 +23,10 @@ CDVDTestResult::CDVDTestResult(unsigned short status, int minRate, int maxRate, 
       m_averageRate(averageRate),
       m_defectBlocks(defectBlocks),
       m_countBlocks(countBlocks)
+{
+}
+
+CDVDTestBlock::CDVDTestBlock(float time, unsigned char flags, int value) : m_time(time), m_flags(flags), m_8(value)
 {
 }
 

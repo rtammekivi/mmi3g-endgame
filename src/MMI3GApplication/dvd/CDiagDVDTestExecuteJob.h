@@ -30,6 +30,7 @@ private:
 
 struct CDVDTestBlock {
     CDVDTestBlock();
+    CDVDTestBlock(float time, unsigned char flags, int value);
 
     float m_time;
     unsigned char m_flags;
