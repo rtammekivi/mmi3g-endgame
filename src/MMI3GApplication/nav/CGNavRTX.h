@@ -350,7 +350,10 @@ CHBInputStream &readType(CHBInputStream &stream, int &type) __asm__("FUN_0815d1e
 class CGNavRTX;
 class CMostPayload;
 
-typedef int (CGNavRTX::*NavRequestHandler)(const CMostPayload &payload);
+struct SNavRequestHandler {
+    int m_function;
+    int m_offset;
+};
 
 class CNavRequest;
 
@@ -369,7 +372,7 @@ class CNavRequestTimer {
 public:
     void start(int milliseconds, int isSingleShot) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
-    bool isRunning() const { return m_id != 0; }
+    int isRunning() const { return m_id != 0; }
 
 private:
     int m_data[3];
@@ -386,7 +389,7 @@ public:
 
 private:
     int m_0[4];
-    CGNavRTX *m_target;
+    char *m_target;
     CNavRequestTimer m_timer;
     CNavRequests m_requests;
     int m_64[7];
