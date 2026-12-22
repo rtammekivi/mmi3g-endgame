@@ -8253,3 +8253,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`tst; subc; add #2`):** both tests lead to the same arm, `return (m_failed || m_error != 0) ? 2 : 1;`. The shared
   arm has two predecessors, so if-conversion leaves it alone, and the delay slot pass copies its `mov #2,r0` into the
   first branch. Nested `if`s, early returns or `!a && b == 0` give each test its own arm and get converted.
+- **`bf <next part>; bra <end>` after the last test of a chain where ours has `bt <end>; bra <next part>`:** the failure
+  arm sits between the test and the code that follows, and held a statement when the first jump pass ran, so the
+  jump over it could not be inverted; flow deleted the statement later as dead. `if (!a || !b || !c) { failed = true; }
+  else { while (..) ..; if (!failed) ..; }` with the flag never read after the `if`. An empty arm, `goto`, an early
+  `return` or the `&&` form with the work in the then-arm all get the inverted pair.
