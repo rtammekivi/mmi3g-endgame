@@ -909,6 +909,7 @@ public:
     void setPlayMode(const int &mode) __asm__("FUN_083f9ecc");
     void connected() __asm__("FUN_083fa134");
     void requestAutoPause(int pause) __asm__("FUN_083fa2e8");
+    void onPauseReached() __asm__("FUN_083fa32c");
     void onFastSlowStarted() __asm__("FUN_083fa358");
     void onPlayResumed() __asm__("FUN_083fa418");
     void disconnected() __asm__("FUN_083fa484");
@@ -4464,6 +4465,12 @@ void CGMmePlaybackImpl::requestAutoPause(int pause)
         doSetAutoPause(pause ^ 1);
     else
         updateAutoPlayInfo();
+}
+
+void CGMmePlaybackImpl::onPauseReached()
+{
+    mMainFSM.set134(1);
+    updateAutoPlayInfo();
 }
 
 void CGMmePlaybackImpl::onFastSlowStarted()

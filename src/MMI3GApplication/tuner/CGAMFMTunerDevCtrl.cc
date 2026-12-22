@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/tuner */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN13STunerStationC1Ev=0x08445f9c _ZN13STunerStationD1Ev=0x08445fcc __sdivsi3_i4=0x08048e3c __udivsi3_i4=0x0804a33c _ZN20CTunerFunctionIdListD1Ev=0x080624a4 _ZN17CGAMFMTunerConfigC1Ev=0x0834be08 _ZN17CGAMFMTunerConfigD1Ev=0x0834bd34 _ZN17CTunerFocusStatesC1Ev=0x08347dec _ZN17CTunerFocusStatesD1Ev=0x08348198 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN13STunerStationC1Ev=0x08445f9c _ZN13STunerStationD1Ev=0x08445fcc __sdivsi3_i4=0x08048e3c __udivsi3_i4=0x0804a33c _ZN20CTunerFunctionIdListD1Ev=0x080624a4 _ZN17CGAMFMTunerConfigC1Ev=0x0834be08 _ZN17CGAMFMTunerConfigD1Ev=0x0834bd34 _ZN17CTunerFocusStatesC1Ev=0x08347dec _ZN17CTunerFocusStatesD1Ev=0x08348198 _ZN13STunerSessionC1Ev=0x0808b18c _ZN13STunerSessionD1Ev=0x0808b128 */
 #include "CGAMFMTunerDevCtrl.h"
 
 void hbErrorMsg(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
@@ -13,6 +13,7 @@ extern const CHBTraceInfo traceCapabilities __asm__("d_09cd8e34");
 extern const char msgHDTunerDisabled[] __asm__("s_0948f300");
 extern const char fileNameDevCtrl[] __asm__("s_0948f2b4");
 extern const char msgUnknownWaveband[] __asm__("s_0948f350");
+extern const char msgUnknownSessionMethod[] __asm__("s_0948fb2c");
 extern const char msgUnknownRegionMode[] __asm__("s_0948f370");
 extern const char msgInvalidWaveband[] __asm__("s_0948f390");
 extern const CHBTraceInfo traceProfile __asm__("d_09cd8d80");
@@ -1669,4 +1670,48 @@ void CGAMFMTunerDevCtrl::processAudioEvent(const STunerEvent &event)
             }
         }
     }
+}
+
+void CGAMFMTunerDevCtrl::processRequests(const STunerEvent &event)
+{
+    m_requestHandler.processRequests(event.m_data);
+}
+
+void STunerSessionList::clear()
+{
+    resize(0, STunerSession());
+}
+
+void CGAMFMTunerDevCtrl::sessionFinished(const unsigned short &functionId)
+{
+    for (int i = 0; i < m_sessions.count(); i++) {
+        if (!functionId || m_sessions[i].isFunction(functionId)) {
+            switch (m_sessions[i].m_functionId) {
+            case 0xcb1: {
+                const unsigned short &session = m_sessions[i].m_session;
+                m_device->getATPowerSupplyAntenna()->abort(session);
+                break;
+            }
+            case 0xcb3: {
+                const unsigned short &session = m_sessions[i].m_session;
+                m_device->getATShortTermAntennaDiagnostics()->abort(session);
+                break;
+            }
+            case 0xca3: {
+                const unsigned short &session = m_sessions[i].m_session;
+                m_device->getATHDSelectProgramServiceDC()->abort(session);
+                break;
+            }
+            default:
+                hbErrorMsg(1973, fileNameDevCtrl, msgUnknownSessionMethod);
+                break;
+            }
+            if (functionId) {
+                m_sessions.remove(functionId);
+                break;
+            }
+        }
+    }
+    if (!functionId)
+        m_sessions.clear();
 }
