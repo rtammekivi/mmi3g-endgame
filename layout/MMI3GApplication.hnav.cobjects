@@ -1555,6 +1555,8 @@ split src/MMI3GApplication/hdd/CHddMgrDebugInt.cc
 split src/MMI3GApplication/hdd/CHddMgrInt_requests.cc
 split src/MMI3GApplication/hdd/CHddMgrJob_device.cc
 split src/MMI3GApplication/hdd/CHddMgrJob_partition.cc
+split src/MMI3GApplication/hdd/CHddMgrDriveJob.cc
+split src/MMI3GApplication/hdd/CHddMgrJob_execute.cc
 split src/MMI3GApplication/eng/EngTrace13B.cc
 split src/MMI3GApplication/eng/EngTrace13C.cc
 split src/MMI3GApplication/eng/EngTrace13D.cc

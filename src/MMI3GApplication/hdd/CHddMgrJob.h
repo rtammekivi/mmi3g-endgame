@@ -31,7 +31,7 @@ enum EHddMgrCommand {
     HDDMGR_SWITCH_TO_STATE = 12,
     HDDMGR_ENTER_DEBUG_MODE = 13,
     HDDMGR_SET_HEIGHT = 14,
-    HDDMGR_SET_DRIVE_STATUS = 15,
+    HDDMGR_SET_FULLY_OPERABLE = 15,
     HDDMGR_SET_TEMPERATURE = 16,
     HDDMGR_REMOUNT_PARTITION = 17,
     HDDMGR_GET_MOUNT_MODE = 18,
@@ -90,7 +90,7 @@ private:
     void setStrategy() __asm__("FUN_08535550");
     void getPartitions() __asm__("FUN_08535864");
     void getPartitionDetails() __asm__("FUN_08535b4c");
-    void setDriveStatus() __asm__("FUN_08533d40");
+    void setFullyOperable() __asm__("FUN_08533d40");
     void setTemperature() __asm__("FUN_08533dbc");
 
     CHddMgrRequester m_requester;
