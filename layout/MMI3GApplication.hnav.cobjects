@@ -490,6 +490,7 @@ split src/MMI3GApplication/mme/CSGMmeRipPayload.cc
 split src/MMI3GApplication/mme/CSGMmePlaybackPayload.cc
 split src/MMI3GApplication/mme/CSGMmePayload.cc
 split src/MMI3GApplication/mme/CDvdStreamLists.cc
+split src/MMI3GApplication/mme/CDvdSlogMonitor.cc
 split src/MMI3GApplication/mme/CDvdStreamListCopy.cc
 split src/MMI3GApplication/mme/CMmeRipFileList.cc
 split src/MMI3GApplication/mme/CMmeTrackEntryList.cc
