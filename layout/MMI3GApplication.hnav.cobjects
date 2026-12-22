@@ -3986,6 +3986,7 @@ split src/MMI3GApplication/nav/setNewPhase.cc
 split src/MMI3GApplication/nav/speechJobs.cc
 split src/MMI3GApplication/nav/speedData.cc
 split src/MMI3GApplication/nav/spellableText.cc
+split src/MMI3GApplication/nav/navigationStart.cc
 split src/MMI3GApplication/nav/maneuverAssignment.cc
 split src/MMI3GApplication/nav/textSpeech.cc
 split src/MMI3GApplication/nav/maneuverQueueUpdate.cc
