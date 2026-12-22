@@ -169,12 +169,11 @@ cp "$layout.placement" placement.txt
 : > cplace.txt
 : > splits.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
-while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
+compile_source() {
+    local dir=cs/$1 addr=$2 src=$3 rest=$4 name sections= flags= redef sets cc cflags asflags base imp f
+    mkdir -p "$dir"
     name=c_$addr
     [ "$addr" != 00000000 ] || { name=${src##*/}; name=c_new_${name%.*}; }
-    sections=
-    flags=
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
@@ -207,11 +206,11 @@ while read -r addr src rest; do
     if [ "$addr" = split ]; then
         base=$(basename "$src")
         "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
-            -ffunction-sections -S -o "cs/${base%.*}.s" "$root/$src"
+            -ffunction-sections -S -o "$dir/${base%.*}.s" "$root/$src"
         sed -n 's|^/\* asmtree-syms: \(.*\) \*/$|\1|p' "$root/$src" | tr ' ' '\n' | tr '=' ' ' |
-            awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "cs/${base%.*}.syms"
-        python3 -I "$root/tools/splitfuncs.py" "cs/${base%.*}.s" cs exports.txt "$link" "cs/${base%.*}.syms" >> splits.txt
-        continue
+            awk 'NF == 2 {printf "%s %08x\n", $1, strtonum($2)}' > "$dir/${base%.*}.syms"
+        python3 -I "$root/tools/splitfuncs.py" "$dir/${base%.*}.s" "$dir" exports.txt "$link" "$dir/${base%.*}.syms" > "$dir/splits.txt"
+        return
     fi
     "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore -I"$(dirname "$root/$src")" "${cflags[@]}" \
         -S -o "c/$name.s" "$root/$src"
@@ -226,8 +225,27 @@ while read -r addr src rest; do
         awk 'NR==FNR {if ($1=="import") imp[$3]=$2; next} /^(FUN|d)_[0-9a-f]{8}$/ {a=substr($1,length($1)-7); if (a in imp) print "--redefine-sym=" $1 "=" imp[a]}' \
         "$link" -)
     [ -z "$imp" ] || sh4-unknown-linux-gnu-objcopy $imp "c/$name.o"
-    echo "$name c/$name.o $addr$sections" >> cplace.txt
+    echo "$name c/$name.o $addr$sections" > "$dir/cplace.txt"
+}
+jobs=0
+index=100000
+while read -r addr src rest; do
+    case $addr in ''|'#'*) continue ;; esac
+    if [ "$jobs" -ge "${BUILD_JOBS:-$((($(nproc) + 1) / 2))}" ]; then
+        wait -n
+        jobs=$((jobs - 1))
+    fi
+    index=$((index + 1))
+    compile_source "$index" "$addr" "$src" "$rest" < /dev/null &
+    jobs=$((jobs + 1))
 done < "$cobjects"
+while [ "$jobs" -gt 0 ]; do
+    wait -n
+    jobs=$((jobs - 1))
+done
+find cs -name cplace.txt | sort | xargs -r cat > cplace.txt
+find cs -name splits.txt | sort | xargs -r cat > splits.all
+awk 'NR==FNR {last[$1]=$2; next} {$2=last[$1]; print}' splits.all splits.all > splits.txt
 if [ -f "$pinned" ]; then
     python3 -I "$root/tools/pinned.py" --link "$link" --pinned "$pinned" --objects cplace.txt --ld "$ld" \
         "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" MMI3GApplication
@@ -256,9 +274,13 @@ python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt c/*.o | while rea
     sh4-unknown-linux-gnu-objcopy $args "$o"
 done
 { printf '%s\n' c/*.o zlib/*.o jpeg/*.o pngz/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm --defined-only |
-    awk 'NF==3 {print $3}' | sort -u > defined.txt
+    awk 'NF==3 {print $3}' | sort -u > defined.txt &
+defined=$!
 { printf '%s\n' c/*.o zlib/*.o jpeg/*.o pngz/*.o png/*.o; awk '{print $2}' splits.txt; } | xargs sh4-unknown-linux-gnu-nm -u |
-    awk 'NF==2 {print $2}' | sort -u > undefined.txt
+    awk 'NF==2 {print $2}' | sort -u > undefined.txt &
+undefined=$!
+wait "$defined"
+wait "$undefined"
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
     defined.txt undefined.txt - > need.txt
 python3 "$root/tools/linkasm.py" --align-units --objects objs --placement placement.txt --need-file need.txt \
