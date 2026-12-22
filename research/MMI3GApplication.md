@@ -3814,8 +3814,6 @@ calls of any other. Parked:
   the position copy behind it, ours the copy first. Ruled out: inline by-value helper, error first.
 - `08264e30` (`CTmcTrackLocationTables`, select tables by country): the firmware leaves the slots of the two regional tests empty,
   ours fills them with the first instruction of the target; 0-4 more instructions follow. Ruled out: `continue`, inline helper, `?:`.
-- `08265050` (`CTmcTrackLocationTables`, select tables by position): 386 of 387; with the count cleared after `hasRegional = false`
-  both share the zero, the other way round the flag and the address of `rewind` swap r8 and r9.
 - `08267d30` (TMC car position, read link, heading and position): 160 of 166; the firmware keeps the "is matched" flag on the stack and
   tests the shared-state bit as a `short` (`negc; exts.w; tst`). Ruled out: inline helpers by pointer, `bool`/`?:` for the bit.
 - `0826866c` (`CTmcTextDecoder`, take over a changed language): the address of the local text is loaded one instruction earlier

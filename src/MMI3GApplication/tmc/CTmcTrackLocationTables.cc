@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-abs */
-/* asmtree-syms: _ZN23CTmcTrackLocationTablesC1EP15CTmcTableFilter=0x08264c20 _ZN15CTmcTableLoaderC1Ev=0x08267534 _ZN14CTmcTableQueueC1Ev=0x0825631c abs=0x08049574 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN23CTmcTrackLocationTablesC1EP15CTmcTableFilter=0x08264c20 _ZN15CTmcTableLoaderC1Ev=0x08267534 _ZN14CTmcTableQueueC1Ev=0x0825631c abs=0x08049574 __movstrSI12_i4=0x0804d180 _ZN17CTmcTableIteratorC1Ev=0x082585d4 */
 #pragma interface
 #include "CTmcTrackLocationTables.h"
 #include "tmcSystem.h"
@@ -25,6 +25,10 @@ extern const char textRegionalOff[] __asm__("s_0942fb08");
 extern const char textNothingToLoad[] __asm__("s_0942fb2c");
 extern const char textUnknownState[] __asm__("s_0942fb60");
 
+int tmcTableTouches(unsigned country, unsigned table, const STmcPosition *from, const STmcPosition *to) __asm__("FUN_08275f48");
+int tmcTableCovers(unsigned country, unsigned table, const STmcPosition *position) __asm__("FUN_08275f74");
+int tmcIsNear(const STmcTableRecord *record, const STmcPosition *position, unsigned distance) __asm__("FUN_08264d4c");
+int tmcCountryCode(const char *name) __asm__("FUN_0827cde4");
 extern "C" int abs(int value);
 int navIsRegional(int kind) __asm__("FUN_08ea45a8");
 void tmcReloadTables() __asm__("FUN_0825f810");
@@ -164,4 +168,77 @@ int CTmcTrackLocationTables::work()
             break;
     } while (++rounds <= 3);
     return 0;
+}
+
+int CTmcTrackLocationTables::selectByPosition(const STmcPosition *position, int country)
+{
+    m_queue.clear();
+    m_filter->start();
+    bool hasRegional = false;
+    CTmcTableIterator tables;
+    tables.rewind();
+    while (tables.next()) {
+        if (tables.m_record.m_isRegional)
+            hasRegional = true;
+    }
+    if (!hasRegional)
+        return selectByCountry(position, country, m_area);
+    if (country) {
+        tables.rewind();
+        while (tables.next()) {
+            const STmcTableRecord *record = &tables.m_record;
+            if (tmcCountryCode(record->m_name) == country && m_filter->accepts(record)) {
+                if (!tables.m_record.m_isRegional) {
+                    m_queue.add(tables.m_record.m_country, tables.m_record.m_table, m_kinds);
+                } else if (tmcIsNear(record, position, 0)
+                           && tmcTableCovers(tables.m_record.m_country, tables.m_record.m_table, position) == 1) {
+                    m_queue.add(tables.m_record.m_country, tables.m_record.m_table, m_kinds);
+                }
+            }
+        }
+    }
+    int near = m_queue.count() - 1;
+    int all = -1;
+    if (position->m_x || position->m_y) {
+        tables.rewind();
+        while (tables.next()) {
+            const STmcTableRecord *record = &tables.m_record;
+            if (tmcIsNear(record, position, 0) && m_filter->accepts(record)
+                && tmcTableCovers(tables.m_record.m_country, tables.m_record.m_table, position) == 1)
+                m_queue.add(tables.m_record.m_country, tables.m_record.m_table, m_kinds);
+        }
+        if (near < 0)
+            near = m_queue.count() - 1;
+        unsigned distance = tmcLimits.m_distance * 7 >> 3;
+        STmcPosition from = *position;
+        STmcPosition to = *position;
+        tmcMovePosition(&from, -distance, -distance);
+        tmcMovePosition(&to, distance, distance);
+        tables.rewind();
+        while (tables.next()) {
+            if (tables.m_record.m_isRegional && m_filter->accepts(&tables.m_record)
+                && tmcTableTouches(tables.m_record.m_country, tables.m_record.m_table, &from, &to) == 1)
+                m_queue.add(tables.m_record.m_country, tables.m_record.m_table, m_kinds);
+        }
+        tables.rewind();
+        while (tables.next()) {
+            const STmcTableRecord *record = &tables.m_record;
+            if (tmcIsNear(record, position, distance) && m_filter->accepts(record))
+                m_queue.add(tables.m_record.m_country, tables.m_record.m_table, m_kinds & 8);
+        }
+        all = m_queue.count() - 1;
+    }
+    tables.rewind();
+    while (tables.next()) {
+        if (tables.m_record.m_isRegional && m_filter->accepts(&tables.m_record))
+            m_queue.add(tables.m_record.m_country, tables.m_record.m_table, m_kinds & 8);
+    }
+    if (near < 0)
+        near = 0;
+    m_near = near;
+    int last = near;
+    if (all >= 0)
+        last = all;
+    m_all = last;
+    return !m_queue.isEmpty();
 }
