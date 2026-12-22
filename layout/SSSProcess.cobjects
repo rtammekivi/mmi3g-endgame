@@ -241,6 +241,11 @@
 0806314c src/SSSProcess/prompter/playerPlayTTS.c
 08063464 src/SSSProcess/prompter/playerStartDirectTTS.c
 0806353c src/SSSProcess/prompter/playerStartTTS.c
+08063730 src/SSSProcess/prompter/playerPlayFile.c
+08063b50 src/SSSProcess/prompter/playerStartValue.c
+08063e48 src/SSSProcess/prompter/playerStartFile.c
+080641f4 src/SSSProcess/prompter/playerStartWait.c
+0806458c src/SSSProcess/prompter/playerStartVE.c
 080650fc src/SSSProcess/prompter/playerSendMarkerEvent.c
 08065170 src/SSSProcess/prompter/playerAmxBufferCb.c
 080652c0 src/SSSProcess/prompter/playerSetMarkerEvent.c

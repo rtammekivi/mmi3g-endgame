@@ -81,7 +81,8 @@ struct PromptInst {
     void *shutdownMutex;
     void *markerDelayMutex;
     void *amxModeMutex;
-    int f64[2];
+    void *veRules;
+    int f68;
     void *f72;
     struct PromptChannel *channel;
     struct GCFStruct *gcf;
@@ -109,7 +110,7 @@ struct PromptInst {
     void *f168;
     void *f172;
     int f176;
-    void *f180;
+    int f180;
     unsigned int f184;
     unsigned int f188;
     int f192;
