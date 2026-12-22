@@ -87,6 +87,7 @@ public:
 class CHBLogFuncEvent {
 public:
     CHBLogFuncEvent(int type);
+    CHBLogFuncEvent(int type, unsigned short device, unsigned short functionId, int handle);
     ~CHBLogFuncEvent();
 
     int m_type;
@@ -99,17 +100,101 @@ public:
 
 class CHBLogFuncBase;
 
-class CHBLogDevBase {
+class CHBEventHandler;
+
+class CHBLogDevHandlers {
 public:
-    unsigned short address() const { return m_fblockId << 8 | m_instanceId; }
-    int isConnected() const { return m_queueId != 0x7fff; }
-    int renameFunction(unsigned short oldId, CHBLogFuncBase *function) __asm__("FUN_08c6f8f4");
+    CHBLogDevHandlers(int capacity, int ordered);
+    ~CHBLogDevHandlers();
+    CHBEventHandler *&at(int index) __asm__("FUN_08c6e804");
+    int insert(CHBEventHandler *const &handler) __asm__("FUN_08c6eb08");
+
+    int m_count;
+    int m_capacity;
+    CHBEventHandler **m_data;
+    CHBEventHandler *m_default;
+    int m_16;
+    int m_20;
+};
+
+struct CHBLogDevFunction {
+    unsigned short m_functionId;
+    CHBLogFuncBase *m_function;
+};
+
+class CHBLogDevFunctions {
+public:
+    CHBLogDevFunctions();
+    ~CHBLogDevFunctions();
+    int count() const { return m_count; }
+    int find(const unsigned short &functionId) __asm__("FUN_081abe88");
+    CHBLogDevFunction &at(int index) __asm__("FUN_08c6e7f0");
+    int insert(const unsigned short &functionId, CHBLogFuncBase *const &function) __asm__("FUN_081ac20c");
+    void add(const unsigned short &functionId, CHBLogFuncBase *const &function) __asm__("FUN_08c6f088");
+    int remove(const unsigned short &functionId) __asm__("FUN_081abf60");
+
+    int m_count;
+    int m_pad4[6];
+};
+
+class CHBLogDevInfo {
+public:
+    CHBLogDevInfo();
+    ~CHBLogDevInfo();
+    CHBLogDevInfo &operator=(const CHBLogDevInfo &other) __asm__("FUN_0808ab5c");
 
     int m_0;
+};
+
+struct CHBLogDevMessage;
+class CHBLogFuncNotificationCheck;
+
+class CHBLogDevBase {
+public:
+    CHBLogDevBase(unsigned char fblockId, unsigned char instanceId, CHBEventHandler *handler);
+    virtual ~CHBLogDevBase();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void connect(unsigned short queueId, unsigned short nodeId);
+    virtual void disconnect();
+    virtual void processMessage(CHBLogDevMessage *message);
+    virtual CHBLogFuncBase *createFunction(int functionId);
+
+    unsigned short address() const { return m_fblockId << 8 | m_instanceId; }
+    unsigned short eventAddress() const { return m_instanceId | m_fblockId << 8; }
+    int isConnected() const { return m_queueId != 0x7fff; }
+    int renameFunction(unsigned short oldId, CHBLogFuncBase *function) __asm__("FUN_08c6f8f4");
+    void forwardToHandlers(CHBLogFuncEvent *event) __asm__("FUN_08c6eb70");
+    void setInfo(const CHBLogDevInfo &info) __asm__("FUN_08c6ebcc");
+    void addHandler(CHBEventHandler *handler) __asm__("FUN_08c6ecd0");
+    CHBLogFuncBase *function(unsigned short functionId) __asm__("FUN_08c6f0ec");
+    void removeFunctionHandler(CHBEventHandler *handler) __asm__("FUN_08c6f160");
+    void addFunctionHandler(CHBEventHandler *handler) __asm__("FUN_08c6f1bc");
+    int sendNotification(unsigned char control, unsigned short first, unsigned short second, unsigned short third,
+        unsigned short fourth) __asm__("FUN_08c6f218");
+    int clearNotifications(unsigned short first, unsigned short second, unsigned short third, unsigned short fourth)
+        __asm__("FUN_08c6f598");
+    int setNotifications(unsigned short first, unsigned short second, unsigned short third, unsigned short fourth)
+        __asm__("FUN_08c6f5c4");
+    int sendNotificationToAll(unsigned char control) __asm__("FUN_08c6f5f0");
+    void setNotificationCheck(int enabled) __asm__("FUN_08c6f944");
+
     unsigned char m_fblockId;
     unsigned short m_queueId;
-    char m_pad8[56];
+    CHBLogDevHandlers m_handlers;
+    CHBLogDevFunctions m_functions;
+    int m_checkNotifications;
     unsigned char m_instanceId;
+    unsigned short m_nodeId;
+    int m_68;
+    CHBLogFuncNotificationCheck *m_notificationCheck;
+    CHBLogDevInfo m_info;
 };
 
 class CHBLogFuncConfig {
@@ -157,7 +242,8 @@ enum MessageStatus {
 
 struct CHBLogFuncMessage {
     int m_0;
-    unsigned short m_functionId;
+    unsigned char m_functionIdHigh;
+    unsigned char m_functionIdLow;
     unsigned char m_opType;
     int m_8;
     CHBMessageStream m_stream;
@@ -165,13 +251,16 @@ struct CHBLogFuncMessage {
     MessageStatus m_status;
 };
 
+struct CHBLogDevMessage {
+    int m_0[10];
+    CHBLogFuncMessage m_message;
+};
+
 class CHBTimerEvent {
 public:
     int m_0[5];
     int m_timerId;
 };
-
-class CHBEventHandler;
 
 class CHBHandlerList {
 public:
@@ -200,7 +289,7 @@ class CHBLogFuncBase {
 public:
     virtual ~CHBLogFuncBase();
     virtual void onTimer(CHBTimerEvent *event);
-    virtual void vf0c();
+    virtual void reset();
     virtual int processEvent(CHBLogFuncMessage *message);
     virtual int notificationsEnabled();
     virtual void retryNotification();
@@ -229,6 +318,10 @@ public:
     void notify(CHBLogFuncEvent *event) __asm__("FUN_08c6dc64");
     void stopNotificationTimer() __asm__("FUN_08c6d8f8");
     void startNotificationTimer() __asm__("FUN_08c6d86c");
+    void abort() __asm__("FUN_08c6d82c");
+    int isNotificationCheckNeeded() __asm__("FUN_08c80fb8");
+    int startNotificationCheck() __asm__("FUN_08c6d43a");
+    void setDevice(CHBLogDevBase *device) __asm__("FUN_08186e9c");
     int functionId() const __asm__("FUN_08186e88");
     void startResponseTimer()
     {

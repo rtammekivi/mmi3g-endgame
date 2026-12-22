@@ -2993,3 +2993,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   lists; the error info stream of `sendError` is passed by value.
 - Parked: `08c5aacc 08c5abb4` (CHBLogFuncPropUnclassified SETGET/GET checks): only the loop guards differ, `bt cond; bra after; nop`
   against our `bf after; bra cond; nop`; ruled out: guard spellings, gotos, early exits, no-op else arms.
+- Parked: `08c6f7a4` (CHBLogDevBase::processMessage): firmware forms `message + 45` in its own register before `message + 44`,
+  ours steps one register (`@r8+`); ruled out: every order of the two id bytes, locals, inline getters, a pointer to the inner
+  message. `08c6f830` (disconnect): firmware computes `&m_functions` at the loop head before the compare and saves an unused
+  `r12`; ruled out: `for`/`while` shapes, a reference to the list inside and outside the loop.
