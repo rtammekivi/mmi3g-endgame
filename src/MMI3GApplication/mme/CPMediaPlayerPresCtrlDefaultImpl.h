@@ -110,6 +110,8 @@ public:
     const int &playbackState() const { return m_78; }
     CHBList<CPlaybackMode> &modes() { return m_modes; }
     int videoFormat() const { return m_1ec; }
+    int playmode() const { return m_playmode; }
+    unsigned long long mediumID() const { return m_mediumID; }
     const int &m204() const { return m_204; }
 
     char m_4[0x6c - 4];
@@ -117,7 +119,8 @@ public:
     int m_70;
     int m_74;
     int m_78;
-    char m_7c[0x88 - 0x7c];
+    char m_7c[0x84 - 0x7c];
+    unsigned m_mediumID;
     CPFolderPath m_folderPath;
     char m_b0[0x170 - 0xb0];
     CPlayPosition m_170;

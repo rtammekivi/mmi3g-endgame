@@ -290,6 +290,8 @@ struct CAudioInfo {
 class CPMMEPlayer {
 public:
     void resume(const long long &medium, CHBString *name, int *track, int position) __asm__("FUN_0846227c");
+    void setFilePos(const unsigned long long &mediumID, const CHBString &path, const int &time, int useTime) __asm__("FUN_0846227c");
+    void setTrackPos(int track, const int &time, int useTime) __asm__("FUN_08462234");
     void changeTrack(long long *track, int *position, int seamless) __asm__("FUN_084621e4");
     void stop() __asm__("FUN_084620fc");
     void pause() __asm__("FUN_084620d4");
