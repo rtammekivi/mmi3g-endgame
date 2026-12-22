@@ -2503,6 +2503,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`famlo_zm`): not diffed.
   - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
     `081820b8`, `083276fc`), unmatched `add #-4,r15` (`080b0080`, `080b0320`, `080b3838`).
+- `082caf38` (reads a crossing from the route): all blocks and calls are known, frame and stack slots agree. The original keeps the
+  reader object in `r13` and the route position on the stack; ours does the reverse as soon as the address of the tree's own way gets
+  its slot, without that slot 228 lines differ. Separate counters for the tree and the way loops and `short` helpers are needed.
 - `082c0418` (what the cluster shows as speed display): about 19 instructions left. At the entry the original computes the index
   address, the flags address and the mask before the mask test; in the totals switch cases 1 and 2 go through a second pointer
   register (`r11`) beside `r10`. Closest with an inline `isPendingAt(&s_flags, &status->m_index)`, a `data` pointer for the
