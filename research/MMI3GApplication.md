@@ -2572,9 +2572,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the callee-saved registers differ, the firmware keeps 15 and 13 in r11/r12, ours 4 and 15. Named locals for one package, by-value
   `insert`, a zero local, another pinned register and the getInstance position give the same or worse.
 - Skipped: `088e75d4` (`~CDomainSupportPackage` D1): the function starts at `088e75d0`, so the entry has to move first.
-- Parked: `088e4b88` (the `088e4c64` persistence defaults with bytes 60/30/1/1 and one more `requestWriteInt`): only
-  registers differ, the firmware keeps the shared `1` in r9 and `operator[]`'s address in r10, ours the reverse. An
-  `unsigned char`/`int`/`bool` local for the 1, a data reference and passing the 1 to the later write don't swap them.
 - Parked: `088e31d8` (`checkMmeLauncher`, `/dev/mmelauncher` open/devctl/close on `m_mmeLauncher`): the firmware
   holds `isOpen`'s address in r13, `info`'s in r12 and the `isOpen` result, later the zero devctl arguments and
   `m_2c0` stores, in r11 (saving r13); ours uses one callee-saved register fewer. Reusing the result variable for the
