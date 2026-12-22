@@ -36,7 +36,7 @@ typedef struct {
     gf_format_t format;
     int refresh;
     unsigned reserved[6];
-} gf_display_info_t;
+} __attribute__((packed)) gf_display_info_t;
 
 typedef struct {
     unsigned ncolors;

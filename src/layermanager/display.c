@@ -68,7 +68,7 @@ Display *getDisplay(unsigned index)
             hb_error("getDisplay: Could not allocate memory");
             return NULL;
         }
-        displays[index].refresh = -1;
+        displays[index].terminated = -1;
         displays[index].changed = 0;
         for (i = 0; i < displays[index].info.nlayers; i++) {
             displays[index].layers[i].index = i;

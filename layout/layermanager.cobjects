@@ -1,6 +1,10 @@
 08043798 src/layermanager/display.c .rodata=080518e4
 0804419c src/layermanager/displayable.c
 080443ec src/layermanager/layerposition.c
+08044568 src/layermanager/buffers.c .rodata=08051a08
+080482ec src/layermanager/chipsetup.c
+0804a7e0 src/layermanager/swapbuffers.c
+0804b730 src/layermanager/settings.c .rodata=08052598
 0804c9cc src/layermanager/options.c .rodata=08052a6c
 0804e470 src/layermanager/list.c
 0804e4f8 src/layermanager/intmap.c

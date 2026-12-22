@@ -35,6 +35,14 @@ enum {
     BUFFER_OUTDATED = 4
 };
 
+#define NEXT_BUFFER(layer) (((layer)->current + 1) % 3)
+
+#define LAYER_SURFACE(layer, index) \
+    ((index) == 0 ? (layer)->surfaces[0] : (index) == 1 ? (layer)->surfaces[1] : (layer)->surfaces[2])
+
+#define LAYER_ALPHA_SURFACE(layer, index) \
+    ((index) == 0 ? (layer)->alphaSurfaces[0] : (index) == 1 ? (layer)->alphaSurfaces[1] : (layer)->alphaSurfaces[2])
+
 typedef struct ListNode {
     void *data;
     struct ListNode *next;
@@ -61,7 +69,7 @@ typedef struct {
     int maxLayers;
     int firstLayer;
     int order[16];
-    int refresh;
+    int terminated;
     int changed;
 } Display;
 
@@ -168,6 +176,39 @@ void freeAlphaSurface(Layer *layer) __asm__("FUN_080445d4");
 int prepareNextBuffer(Layer *layer) __asm__("FUN_08044658");
 void clearDisplayableAlphaSurface(Displayable *displayable) __asm__("FUN_08044794");
 void createDummySurface(void) __asm__("FUN_08044888");
+void blendOnTop(Displayable *displayable) __asm__("FUN_080449e8");
+int isNextBufferFree(Layer *layer) __asm__("FUN_080465d8");
+int calculateBounds(Layer *layer, int *x1, int *y1, int *x2, int *y2) __asm__("FUN_0804636c");
+void flipBackground(int terminated, int index) __asm__("FUN_080466ec");
+void assignLayers(int *cids, int count, int index) __asm__("FUN_080478c8");
+void freeDummySurface(void) __asm__("FUN_080482ec");
+void setChip(Chip type) __asm__("FUN_08048364");
+void setVideoSource(int cid, int source) __asm__("FUN_080483e8");
+void triggerUpdate(void) __asm__("FUN_08048b10");
+void updateLayer(Layer *layer, int trigger) __asm__("FUN_08048b54");
+void updateDisplay(int index) __asm__("FUN_080495f0");
+void showDisplayable(Displayable *displayable) __asm__("FUN_080497d4");
+int initVideoDisplayable(Displayable *displayable) __asm__("FUN_08046864");
+int addDisplayable(int cid, int w, int h, int flags) __asm__("FUN_080498c8");
+void removeDisplayable(int cid, int noCache) __asm__("FUN_08049c04");
+void terminateGF(void) __asm__("FUN_0804a000");
+void resizeDisplayable(int cid, int w, int h) __asm__("FUN_0804a2c8");
+void swapBuffers(Displayable *displayable) __asm__("FUN_0804a7e0");
+void flushDisplayable(int cid) __asm__("FUN_0804a90c");
+void flushDisplayableRegion(int cid, int x, int y, int w, int h) __asm__("FUN_0804a958");
+int getVirtualFrameBufferId(int cid, int *alphaSid, int *uid) __asm__("FUN_0804aa94");
+void createDummySplash(int index) __asm__("FUN_0804b1c0");
+void showDisplayables(int *cids, unsigned count, int index) __asm__("FUN_0804b36c");
+void mergeAll(int index) __asm__("FUN_0804b730");
+void separateLayers(int index) __asm__("FUN_0804b79c");
+void setDisplayableOpacity(int cid, unsigned opacity, int index) __asm__("FUN_0804b80c");
+void setDisplayableChroma(int cid, unsigned mode, gf_color_t color0, gf_color_t color1) __asm__("FUN_0804ba34");
+int setDisplayRefresh(int refresh, int index) __asm__("FUN_0804bac0");
+void setDisplayableDestinationViewport(int cid, int x, int y, int w, int h, int index) __asm__("FUN_0804bba0");
+void setDisplayableSourceViewport(int cid, int x, int y, int w, int h) __asm__("FUN_0804bd48");
+void getDisplayableSize(int cid, int *w, int *h) __asm__("FUN_0804be78");
+int appendString(char *buffer, const char *text, unsigned size) __asm__("FUN_0804becc");
+void dumpAll(char *buffer, int size) __asm__("FUN_0804bf2c");
 
 void setEmpOption(int option) __asm__("FUN_0804c9cc");
 void setAlwaysCache(int enable) __asm__("FUN_0804c9e4");
