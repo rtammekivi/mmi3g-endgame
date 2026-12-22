@@ -32,6 +32,14 @@ private:
     int m_0[7];
 };
 
+struct CFolderEntryRange {
+    int m_0[2];
+};
+
+struct CFolderEntryNames {
+    int m_0;
+};
+
 class CFolderResponses {
 public:
     virtual void responseSlot0();
@@ -48,7 +56,7 @@ public:
     virtual void responseSlot11();
     virtual void responseSlot12();
     virtual void responseSlot13();
-    virtual void responseSlot14();
+    virtual void updateEntries(const CPlaylistEntryList &entries, const int &start);
     virtual void responseSlot15();
     virtual void responseSlot16();
     virtual void updateRating(const unsigned long long &entryID, const int &rating);
@@ -58,6 +66,13 @@ public:
                                   const CHBString &playlistName, const CFolderPath &path, const long long &parentID);
     virtual void updateFolder(const long long &entryID, const unsigned long long &playlistID,
                               const CHBString &playlistName, const CFolderPath &path, const long long &parentID);
+    virtual void responseSlot22();
+    virtual void updateSelection(const unsigned long long &entryID, const CFolderEntryRange &range, const CFolderEntryNames &names,
+                                 const CPlaylistEntryList &entries, const long long &position);
+    virtual void responseSlot24();
+    virtual void responseSlot25();
+    virtual void responseSlot26();
+    virtual void timestampUpdated();
 };
 
 class CMediaDMSListener {
@@ -103,7 +118,7 @@ public:
     virtual void vf22();
     virtual void vf23();
     virtual void vf24();
-    virtual void vf25();
+    virtual void updateTrackTemp(int *state, int *a, int *b, int *c);
     virtual void vf26();
     virtual void vf27();
     virtual void vf28();
@@ -277,8 +292,13 @@ class CFolderEntryCache {
 public:
     ~CFolderEntryCache();
 
-private:
-    int m_0[11];
+    CFolderEntryRange m_range;
+    CFolderEntryNames m_names;
+    long long m_entryID;
+    int m_14[2];
+    int m_position;
+    int m_20[2];
+    int m_state;
 };
 
 class CFolderRowCache {
@@ -339,6 +359,7 @@ public:
     void requestTrackPosition(const long long &trackID) __asm__("FUN_087bed10");
     void requestFolderPosition(const long long &folderID) __asm__("FUN_087bee7c");
     void requestPlaylistFidByPath(const CHBString &path) __asm__("FUN_087bf85c");
+    void onExecuted(int id, const int &error) __asm__("FUN_087bc030");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -374,7 +395,9 @@ private:
     CFolderMediumKey m_medium;
     CFolderPath m_path;
     long long m_skipFolderID;
-    int m_44c[5];
+    int m_createTrackTemp;
+    long long m_trackTempStamp;
+    int m_458[2];
     int m_timestampUpdate;
     int m_464;
     CFolderMediaSync *m_mediaSync;

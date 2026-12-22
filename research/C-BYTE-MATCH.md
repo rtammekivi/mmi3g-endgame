@@ -7343,3 +7343,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 
 - A call whose target address is loaded into r0 instead of r1 returns a value, also when the caller drops it: declare the
   callee with a return type (`int insert(...)`, not `void`) when the firmware has `mov.l K,r0; jsr @r0` (0x87b4d90).
+- An argument copied to the stack after the object pointer of a virtual call is loaded, although the callee takes it
+  by pointer, is a temporary bound to a `const T &` parameter: a literal (`f(list, 0)` for `const int &`) or a member
+  of another type (`long long` member to `const unsigned long long &`). A named local copies before the load
+  (`CPMMEPlayerFolderCtrl::onExecuted` 0x87bc030).
