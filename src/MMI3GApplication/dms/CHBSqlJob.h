@@ -10,6 +10,7 @@ extern const CHBString sqlNoMessage __asm__("d_09a6b4c0");
 enum {
     SQL_OK = 0,
     SQL_BUSY = 5,
+    SQL_MISUSE = 21,
     SQL_DATABASE_NOT_OPEN = 50,
     SQL_ALREADY_OPEN = 51,
     SQL_NO_COLLATION = 57,
@@ -19,7 +20,8 @@ enum {
     SQL_CORRUPT = 61,
     SQL_IO_ERROR = 66,
     SQL_ABORTED = 67,
-    SQL_SHUTDOWN = 68
+    SQL_SHUTDOWN = 68,
+    SQL_CANCELED = 69
 };
 
 class CHBSqlResult {

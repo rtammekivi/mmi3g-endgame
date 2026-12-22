@@ -3521,3 +3521,8 @@ Parked:
   and copies it to `r4` for the loop; ours loads `r4` directly. Everything else matches with `if (m_functions) for (int i = 0;
   i < m_functions->count() && result.isOk(); i++) { CHBSqlFunctionEntry entry((*m_functions)[i]); ... }`. Ruled out: pointer
   and reference locals, inline accessors, a `const` or `int` member, `&&` guards, `while`, twelve optimiser flags.
+- `0831bb10` (`CHBSqlJobExecuteTransaction::execute`): registers only. The body is `CHBSqlJobExecuteMultiTransaction::execute`
+  without the rollback in the error block. The firmware computes the address of `message` again for the final
+  `sendError`; ours keeps it in one register, which moves the rest. `code = m_empty ? 59 : 5` and a separate
+  `if (empty) message = ...` gives every register but leaves the two branches unmerged (14 instructions). Ruled out: `else if`
+  and `switch` forms, inline report helper, named result, every order of the locals.

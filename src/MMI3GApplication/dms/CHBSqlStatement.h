@@ -4,13 +4,13 @@
 #include "CHBSqlJob.h"
 
 extern "C" unsigned strlen(const char *s);
-extern const char *sqlMarker __asm__("d_09489894");
+extern const char *const sqlMarker __asm__("d_09489894");
 
 class CHBSqlText {
 public:
     CHBSqlText();
     ~CHBSqlText();
-    const char *data(int offset, int size, int flags) const __asm__("FUN_0832c590");
+    const char *data(int offset, int size) const __asm__("FUN_0832c590");
     int size() const __asm__("FUN_0832c550");
 
 private:
@@ -34,7 +34,7 @@ public:
     unsigned toUInt() const __asm__("FUN_083290aa");
     long long toInt64() const __asm__("FUN_083290cc");
     CHBString toString(int escape) const __asm__("FUN_08331ec4");
-    unsigned char type() const { return m_type; }
+    int type() const { return m_type; }
 
     unsigned char m_type;
     int m_value;
@@ -120,6 +120,16 @@ private:
     CHBSqlDatabase &m_database;
 };
 
+class CHBSqlShutdownEvent {
+public:
+    CHBSqlShutdownEvent(int client);
+    virtual ~CHBSqlShutdownEvent();
+    void send() __asm__("FUN_0831baf0");
+
+private:
+    int m_4[4];
+};
+
 class CHBSqlTransaction {
 public:
     CHBSqlTransaction(CHBSqlDatabase *database);
@@ -127,9 +137,10 @@ public:
     bool begin(int mode) __asm__("FUN_08321e6c");
     int commit(int restart, int mode) __asm__("FUN_08321ee4");
     bool rollback() __asm__("FUN_08321e08");
+    int isActive() const { return m_active; }
 
 private:
-    CHBSqlDatabase *m_database;
+    CHBSqlDatabase &m_database;
     int m_active;
 };
 

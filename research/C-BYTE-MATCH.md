@@ -7830,3 +7830,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `if ((a < 0) & (b < 0))` as `shld #-31` on both and `tst` without `extu.b`: the two comparisons sit in `int` locals.
 - `f(i + 1, list[i])` against `const T &value = list[i]; f(i + 1, value);`: the named reference moves the stack push after the
   function address load and the loop increment into the call's delay slot.
+- **A loop count or index spilled to the frame while a callee's address sits in a call-saved register**: the index is
+  declared before the count (`unsigned i = 0; unsigned size = count(list); for (; i < size && ok; i++)`). Swap the
+  declaration order of index, count and flags before trying anything else: it alone decides which of them get registers.
+- A zero kept in a register from the top of the function and stored into several locals is an error or result variable
+  declared early (`int code = 0;`) and assigned much later.
+- `movt; tst` with both arms' common work ahead of the branch: a `bool` local for the test (`bool isUnsigned = type == 4;`).
