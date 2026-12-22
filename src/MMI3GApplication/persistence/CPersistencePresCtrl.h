@@ -327,7 +327,9 @@ public:
     void processEventInternal(const CIOCDiagBusNotification *event) __asm__("FUN_088f2ad8");
 };
 
-class CEngineeringAccessPresCtrl {
+class CEngineeringAccess;
+
+class CEngineeringAccessPresCtrl : public CHBDebugClient {
 public:
     CEngineeringAccessPresCtrl(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessPresCtrl();
@@ -339,9 +341,14 @@ public:
     void requestReadString(const long long &key) __asm__("FUN_088fee2c");
     void requestWriteArray(const long long &key, const CPersistenceIntArray &data) __asm__("FUN_088fed84");
     void requestReadArray(const long long &key) __asm__("FUN_088ff25c");
+    void clearAllNotification() __asm__("FUN_088fe6ac");
 
 private:
-    int m_4[38];
+    CEngineeringAccess *access(int id) __asm__("FUN_088fe720");
+    void ppcManagement(const long long &key, const char &request) __asm__("FUN_088fec28");
+
+    CSPHPersistenceStub *m_stub;
+    CEngineeringAccess *m_access[33];
 };
 
 class CErrorMemoryFilter {
