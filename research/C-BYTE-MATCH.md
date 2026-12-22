@@ -7255,3 +7255,11 @@ ten or so objects is CSE's path limit and comes out by itself; no shared `run` v
 
 A `switch (msg->id)` whose default arm reloads the member for a trace argument: the accessor returns a reference,
 `const unsigned &updateId() const`. A plain member or by-value accessor is reused from the switch register.
+
+A stack-passed `int` parameter that is copied into the frame at entry (`mov.l @(r0,r14),r3; mov.l r3,@(52,r14)`) like a
+reference is declared `const int` in the definition; a plain `int` is read from its incoming slot every time. Two tests
+that stay separate branches (`if (a == 3) store = b; if (store)`, nested `if`s) are not one `||`/`&&`, which GCC merges
+into `negc`/`or` when both sides are plain locals.
+
+A swap of the two reload registers in a long trace argument list: take the value that is loaded first into a local
+(`int size = data.size();`) before the call.

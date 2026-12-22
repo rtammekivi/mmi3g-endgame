@@ -3082,3 +3082,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     variable gets `r9` in the firmware and a stack slot in ours, everything else follows. It needs one more reference that
     leaves no instruction (`if (result) return result; return 0;` gives the right registers but keeps the test). Ruled out:
     result types, declaration order, struct and enum results, scoped trace.
+  - `08520c4c` (`CPersistencyClientEntry` constructor, class in `persistence/CPersistencyClientEntry.h`; 10 differences):
+    all code matches but the first block, where the firmware puts the store of the profile argument into the delay slot of
+    the role name copy and ours stores it before the vtable. Ruled out: base classes with inline constructors, `bool` flag.
