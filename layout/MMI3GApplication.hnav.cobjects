@@ -5352,6 +5352,13 @@ split src/MMI3GApplication/nav/CNavLocationDescriptor_stream.cc
 split src/MMI3GApplication/nav/CNavLocationDescriptor_text.cc
 split src/MMI3GApplication/nav/CNavSegmentList_counters.cc
 split src/MMI3GApplication/nav/CNavWayPointFilter_values.cc
+split src/MMI3GApplication/most/CMostCommonFblock_register.cc
+split src/MMI3GApplication/nav/CNavRingEventId_copy.cc
+split src/MMI3GApplication/nav/CNavServiceMessage_copy.cc
+split src/MMI3GApplication/nav/CSNCNavRouteGuidanceStub_ctor.cc
+split src/MMI3GApplication/nav/CSNCSDTPProxy_requests.cc
+split src/MMI3GApplication/nav/CSNCTMCTunerProxy_requests.cc
+split src/MMI3GApplication/nav/CTMCStationInfo_stream.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
