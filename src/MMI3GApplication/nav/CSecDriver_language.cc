@@ -92,7 +92,7 @@ int CSecDriver::setNavigationLanguage()
     if (secLanguage.isSet()) {
         secLanguage.prepareChange();
         cancelSpeech(1);
-        if (_smp_xchg(&m_isChangingLanguage, 1) == 1) {
+        if (_smp_xchg(&m_settings.m_isChangingLanguage, 1) == 1) {
             secError.print(noGrammar);
             secLanguage.invalidate();
             return 0;
@@ -100,7 +100,7 @@ int CSecDriver::setNavigationLanguage()
         const char *path = settingPaths[15];
         const char *name = secLanguage.name();
         int isChanged = changeGrammar(grammar, path, name, grammarOptions());
-        _smp_xchg(&m_isChangingLanguage, 0);
+        _smp_xchg(&m_settings.m_isChangingLanguage, 0);
         if (!isChanged) {
             secInfo.print(changeFailed);
             secLanguage.invalidate();
@@ -128,7 +128,7 @@ void CSecDriver::checkLanguageRequest()
         setNavigationLanguage();
         secInfo.print(changeNlg, name, secLanguage.name());
     }
-    _smp_xchg(&m_isLanguageChanged, 0);
+    _smp_xchg(&m_settings.m_isLanguageChanged, 0);
 }
 
 void CSecDriver::reportStatus(int, int status)

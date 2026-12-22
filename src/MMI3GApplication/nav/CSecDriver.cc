@@ -25,15 +25,15 @@ int secOpen(const char *name, int mode) __asm__("FUN_0804a09c");
 int CSecDriver::registerClient()
 {
     if (m_isOpen && m_handle) {
-        if (!writeCommand(m_registerSpeech)) {
+        if (!writeCommand(m_settings.m_registerSpeech)) {
             secError.print(registerFailed);
             return 0;
         }
-        if (!writeCommand(m_registerLanguage)) {
+        if (!writeCommand(m_settings.m_registerLanguage)) {
             secError.print(registerFailed);
             return 0;
         }
-        if (!writeCommand(m_registerState)) {
+        if (!writeCommand(m_settings.m_registerState)) {
             secError.print(registerFailed);
             return 0;
         }
@@ -69,7 +69,7 @@ void CSecDriver::requestLanguage()
         return;
     }
     m_sequence++;
-    hbFormat(command, sizeof(command) - 1, shortCommand, m_request, m_sequence, m_getLanguage);
+    hbFormat(command, sizeof(command) - 1, shortCommand, m_settings.m_request, m_sequence, m_settings.m_getLanguage);
     secInfo.print(retrieveLanguage);
     _smp_xchg(&m_isLanguageRequested, 1);
     sendSystemCall(command);
@@ -104,7 +104,7 @@ int CSecDriver::abortAll()
     char command[1024];
     if (m_isOpen && m_handle) {
         m_sequence++;
-        hbFormat(command, sizeof(command) - 1, shortCommand, m_request, m_sequence, m_abortAll);
+        hbFormat(command, sizeof(command) - 1, shortCommand, m_settings.m_request, m_sequence, m_settings.m_abortAll);
         return sendSystemCall(command);
     }
     return 0;
@@ -116,10 +116,10 @@ int CSecDriver::speakImmediately(const char *words)
     if (!m_isOpen && !open(1))
         return 0;
     secInfo.print(speakText, words);
-    hbFormat(command, sizeof(command) - 1, longCommand, m_request, ++m_sequence, m_speak, words, m_commandEnd);
+    hbFormat(command, sizeof(command) - 1, longCommand, m_settings.m_request, ++m_sequence, m_settings.m_speak, words, m_settings.m_commandEnd);
     secInfo.print(speakTime, hbMilliseconds());
     sendSystemCall(command);
-    hbFormat(command, sizeof(command) - 1, shortCommand, m_request, ++m_sequence, m_wait);
+    hbFormat(command, sizeof(command) - 1, shortCommand, m_settings.m_request, ++m_sequence, m_settings.m_wait);
     sendSystemCall(command);
     return 1;
 }
@@ -137,7 +137,7 @@ int CSecDriver::setLanguage(const char *language)
         return 0;
     secInfo.print(setLanguageText, name);
     m_sequence++;
-    hbFormat(command, sizeof(command) - 1, longCommand, m_request, m_sequence, m_setLanguage, name, m_commandEnd);
+    hbFormat(command, sizeof(command) - 1, longCommand, m_settings.m_request, m_sequence, m_settings.m_setLanguage, name, m_settings.m_commandEnd);
     sendSystemCall(command);
     return 1;
 }
@@ -146,7 +146,7 @@ int CSecDriver::abortSpeech()
 {
     char command[1024];
     m_sequence++;
-    hbFormat(command, sizeof(command) - 1, shortCommand, m_request, m_sequence, m_abort);
+    hbFormat(command, sizeof(command) - 1, shortCommand, m_settings.m_request, m_sequence, m_settings.m_abort);
     secInfo.print(abortText);
     return sendSystemCall(command);
 }

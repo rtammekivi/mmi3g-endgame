@@ -51,6 +51,8 @@ public:
     virtual int vf11();
     virtual int vf12();
     virtual void clear();
+    CSecText();
+    int appendBytes(const char *bytes, int count) __asm__("FUN_08e7cdec");
     int print(const char *text) __asm__("FUN_08e7d0c8");
     int print(int value) __asm__("FUN_08e7cc24");
     int print(unsigned long value) __asm__("FUN_08e7cc5c");
@@ -81,48 +83,18 @@ struct CSecOption {
     int *m_value;
 };
 
-class CSecDriver {
+class CSecTimer {
 public:
-    int registerClient() __asm__("FUN_08300848");
-    int sendSystemCall(const char *command) __asm__("FUN_08300910");
-    void requestLanguage() __asm__("FUN_083009a4");
-    int open(int isRetry) __asm__("FUN_08300a3c");
-    int abortAll() __asm__("FUN_08300af0");
-    int speakImmediately(const char *words) __asm__("FUN_08300b58");
-    int setLanguage(const char *language) __asm__("FUN_08300c2c");
-    int abortSpeech() __asm__("FUN_08300ce8");
-    void readState() __asm__("FUN_08300d54");
-    void readerThread() __asm__("FUN_08301060");
-    void loadPhonemeTable() __asm__("FUN_083011fc");
-    int retrievePhoneme(const char *name, CSecText &phoneme) __asm__("FUN_083013f4");
-    void initializeOptions() __asm__("FUN_083015f8");
-    void parseOption(const char *option) __asm__("FUN_08301658");
-    void speakGreeting() __asm__("FUN_08301730");
-    const char *deviceName() const __asm__("FUN_083007d0");
-    int close() __asm__("FUN_083007e4");
-    void cancelSpeech(int level) __asm__("FUN_082f21c4");
-    void speakWords(const char *words, int priority) __asm__("FUN_082f2464");
-    const char *languageName(int id) const __asm__("FUN_08302678");
-    void saveCurrentLanguage() __asm__("FUN_08302850");
-    int setNavigationLanguage() __asm__("FUN_083028dc");
-    void checkLanguageRequest() __asm__("FUN_08302a10");
-    static void reportStatus(int unused, int status) __asm__("FUN_08302c28");
-    void retrieveCurrentLanguage() __asm__("FUN_083025d8");
+    CSecTimer();
+    void start() __asm__("FUN_082f70fc");
+    int isExpired(int duration) const __asm__("FUN_082f711c");
 
 private:
-    int writeCommand(const char *command) { return secWrite(m_handle, command, strlen(command) + 1); }
+    int m_start;
+};
 
-    int m_0[4];
-    int m_isOpen;
-    int m_20;
-    int m_handle;
-    unsigned m_sequence;
-    int m_32;
-    unsigned m_isSpeaking;
-    unsigned m_isLanguageRequested;
-    CSecText m_message;
-    unsigned m_hasMessage;
-    int m_312[2];
+struct CSecSettings {
+    CSecTimer m_languageTimer;
     unsigned m_isLanguageChanged;
     unsigned m_isChangingLanguage;
     int m_328[2];
@@ -154,6 +126,75 @@ private:
     const char *m_wait;
     int m_452;
     const char *m_getLanguage;
+};
+
+class CSpeechAnnouncement;
+
+class CAnnouncementSource {
+public:
+    CAnnouncementSource();
+    virtual void announce(const CSpeechAnnouncement &announcement);
+    virtual void vf1();
+    virtual void vf2();
+    virtual ~CAnnouncementSource();
+
+protected:
+    int m_4[2];
+    int m_12;
+};
+
+class CSecDriver : public CAnnouncementSource {
+public:
+    CSecDriver();
+    virtual void announce(const CSpeechAnnouncement &announcement) __asm__("FUN_082f4d78");
+    int registerClient() __asm__("FUN_08300848");
+    int sendSystemCall(const char *command) __asm__("FUN_08300910");
+    void requestLanguage() __asm__("FUN_083009a4");
+    int open(int isRetry) __asm__("FUN_08300a3c");
+    int abortAll() __asm__("FUN_08300af0");
+    int speakImmediately(const char *words) __asm__("FUN_08300b58");
+    int setLanguage(const char *language) __asm__("FUN_08300c2c");
+    int abortSpeech() __asm__("FUN_08300ce8");
+    void readState() __asm__("FUN_08300d54");
+    void readerThread() __asm__("FUN_08301060");
+    void loadPhonemeTable() __asm__("FUN_083011fc");
+    int retrievePhoneme(const char *name, CSecText &phoneme) __asm__("FUN_083013f4");
+    void initializeOptions() __asm__("FUN_083015f8");
+    void parseOption(const char *option) __asm__("FUN_08301658");
+    void speakGreeting() __asm__("FUN_08301730");
+    const char *deviceName() const __asm__("FUN_083007d0");
+    int close() __asm__("FUN_083007e4");
+    void cancelSpeech(int level) __asm__("FUN_082f21c4");
+    int speakWords(const char *words, int priority) __asm__("FUN_082f2464");
+    const char *languageName(int id) const __asm__("FUN_08302678");
+    void saveCurrentLanguage() __asm__("FUN_08302850");
+    int setNavigationLanguage() __asm__("FUN_083028dc");
+    void checkLanguageRequest() __asm__("FUN_08302a10");
+    static void reportStatus(int unused, int status) __asm__("FUN_08302c28");
+    void changeModuleLanguage(const char *command) __asm__("FUN_08302ad4");
+    void acknowledgeAudio(int state) __asm__("FUN_082f1f28");
+    void initialize() __asm__("FUN_082f3034");
+    void powerUp() __asm__("FUN_082f31b0");
+    void initializeStreetNames() __asm__("FUN_08301f18");
+    void connectGrammar() __asm__("FUN_08302d2c");
+    void waitForLanguage() __asm__("FUN_08301eec");
+    void startPhonemeLoader() __asm__("FUN_083011dc");
+    void retrieveCurrentLanguage() __asm__("FUN_083025d8");
+
+private:
+    int writeCommand(const char *command) { return secWrite(m_handle, command, strlen(command) + 1); }
+
+    int m_isOpen;
+    int m_isInitialized;
+    int m_handle;
+    unsigned m_sequence;
+    int m_isTraced;
+    unsigned m_isSpeaking;
+    unsigned m_isLanguageRequested;
+    CSecText m_message;
+    unsigned m_hasMessage;
+    CSecTimer m_openTimer;
+    CSecSettings m_settings;
 };
 
 #endif

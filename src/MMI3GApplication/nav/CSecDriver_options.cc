@@ -70,15 +70,15 @@ const char *parseUnit(char *unit, const char *text)
 void CSecDriver::initializeOptions()
 {
     if (!isInitialized) {
-        options[0].m_value = &m_option336;
-        options[1].m_value = &m_option340;
-        options[2].m_value = &m_option344;
-        options[3].m_value = &m_option352;
-        options[4].m_value = &m_option356;
+        options[0].m_value = &m_settings.m_option336;
+        options[1].m_value = &m_settings.m_option340;
+        options[2].m_value = &m_settings.m_option344;
+        options[3].m_value = &m_settings.m_option352;
+        options[4].m_value = &m_settings.m_option356;
         isInitialized = true;
     }
     currentOptions = options;
-    m_optionCount = 5;
+    m_settings.m_optionCount = 5;
 }
 
 void CSecDriver::parseOption(const char *option)
@@ -88,7 +88,7 @@ void CSecDriver::parseOption(const char *option)
         secWarning.print(noOption);
         return;
     }
-    for (int i = 0; i < m_optionCount; i++, entry++) {
+    for (int i = 0; i < m_settings.m_optionCount; i++, entry++) {
         if (!strncmp(option, entry->m_name, textLength(entry->m_name))) {
             int value = atoi(option + textLength(entry->m_name) + 1);
             *entry->m_value = value != 0;

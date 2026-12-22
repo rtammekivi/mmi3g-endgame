@@ -274,6 +274,8 @@ public:
     void reset() __asm__("FUN_082f19c4");
     void addManeuver(int maneuver) __asm__("FUN_082f1a26");
     void addStatus(int status) __asm__("FUN_082f1a6a");
+    int hasContent() const __asm__("FUN_082f1abe");
+    int maneuver(unsigned index) const __asm__("FUN_082f1a4a");
     int setText(const char *text) __asm__("FUN_082f1b14");
     bool isConjunction() const __asm__("FUN_082f1b74");
     const char *maneuverName(unsigned index) const __asm__("FUN_082f7178");

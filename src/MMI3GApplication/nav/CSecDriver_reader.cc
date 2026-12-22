@@ -33,7 +33,7 @@ void CSecDriver::readState()
     char buffer[512];
     char language[8];
     int size = 0;
-    int startLength = strlen(m_answerStart);
+    int startLength = strlen(m_settings.m_answerStart);
     if (!m_handle)
         return;
     lockReader();
@@ -81,7 +81,7 @@ void CSecDriver::readState()
                     m_message.print(closeText);
                     _smp_xchg(&m_hasMessage, 1);
                 }
-                _smp_xchg(&m_isLanguageChanged, 1);
+                _smp_xchg(&m_settings.m_isLanguageChanged, 1);
             } else {
                 secLanguage.clearRequest();
                 m_message.print(illegalLanguage);
