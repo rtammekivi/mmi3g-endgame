@@ -3080,3 +3080,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086e264c`: the generated scanner (flex `yylex` with its tables), not tried.
   - `086f31d0` (engineering persistence event): one instruction left. The second `index > -1` is `mov #-1` and `cmp/gt` in
     the original, ours `cmp/pz`; about 40 forms of the comparison and of the `-1` before it.
+- `086d2864` (`saveIgnoredImages`): with `-fno-cse-skip-blocks` all instructions match and only the stack slots
+  differ. The original does not reuse the slots of the first branch (zip file at 164, two strings at 364 and 376)
+  in the second one, ours does. Ruled out: inline helpers (void, value, reference), statement expressions, `?:`,
+  `switch`, `do/while(0)`, `goto`, swapped branches, `-fstrict-aliasing`.
