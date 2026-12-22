@@ -14,6 +14,8 @@ struct SGrmDestinationInfo {
     int m_info[4];
 };
 
+class CHRITemporaryNode;
+
 class CGrmNotifications {
 public:
     int routeGuidanceNewWaySet(const SGrmNewWay *way) __asm__("FUN_08203c3c");
@@ -22,6 +24,8 @@ public:
     int routeGuidanceDestinationInfoGet(SGrmDestinationInfo *info) __asm__("FUN_08203e18");
     void requestUpdate() __asm__("FUN_08203e98");
     int fetchUpdate() __asm__("FUN_08203ecc");
+    void setNewNode(const SGrmNewWay *way, const CHRITemporaryNode &node) __asm__("FUN_08204068");
+    void setLeftSegment(int isGuided, int isLeft) __asm__("FUN_082040a4");
     void setSegments(int first, int last) __asm__("FUN_08203f08");
 
 private:

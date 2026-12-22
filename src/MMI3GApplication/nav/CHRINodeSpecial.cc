@@ -10,11 +10,33 @@ extern const char s_noFreeBlocking[] __asm__("s_0941f68c");
 extern const char s_adoptFailed[] __asm__("s_0941f6b8");
 extern const char s_noFreeWay[] __asm__("s_0941f6fc");
 extern const char s_special[] __asm__("s_0941f748");
+extern const char s_preferredAdded[] __asm__("s_0941f754");
+extern const char s_noPreferred[] __asm__("s_0941f7a4");
+extern const char s_preferredRemoved[] __asm__("s_0941f7e8");
 extern int isAlternativeChecked __asm__("d_09a32a08");
 
 void navAssert(int condition, const char *file, int line) __asm__("FUN_08e8ba78");
 CGrmWayNumberPool *wayNumberPool() __asm__("FUN_082015b8");
 int routeWayNumber(const CGrmRouteInfo *info) __asm__("FUN_0820a238");
+
+class CGrmNotifications {
+public:
+    int guidedTourBlockingGet(int *isBlocked, int *tour) __asm__("FUN_082040bc");
+};
+
+CGrmNotifications *grmNotifications() __asm__("FUN_08203bb8");
+int activeTrip() __asm__("FUN_08ed0fb8");
+int tripChangeCount(int trip) __asm__("FUN_08ed1120");
+void saveTrips() __asm__("FUN_08ed0b0c");
+int *routeWay(int number) __asm__("FUN_08ecfe04");
+int isJourneyWay(int *way) __asm__("FUN_08ecc760");
+int journeyOfWay(int *way) __asm__("FUN_08ecc78c");
+int nextJourneyId() __asm__("FUN_08ed611c");
+
+static inline int isNegative(int first, int second)
+{
+    return (first < 0) | (second < 0);
+}
 
 CHRINodeSpecial::CHRINodeSpecial()
 {
@@ -316,6 +338,47 @@ void CHRINodeSpecial::dump()
         print(s_special);
         for (int i = 0; i < eNodes; i++)
             ((CHRINode *)m_nodes[i])->dump();
+    }
+}
+
+void CHRINodeSpecial::updateGuidedTourBlocking()
+{
+    STripInfo info;
+    int isBlocked;
+    int tour;
+    if (!grmNotifications()->guidedTourBlockingGet(&isBlocked, &tour))
+        return;
+    int trip = activeTrip();
+    if (isBlocked) {
+        if (trip >= 0 && readTrip(trip, &info) == 0 && info.m_segment != info.m_lastSegment && info.m_segment >= 0
+            && info.m_segment < 60 && info.m_segments[info.m_segment].m_type == 4) {
+            int *way = routeWay(3);
+            if (way && isJourneyWay(way) == 1 && journeyOfWay(way) == nextJourneyId()) {
+                int changeCount = tripChangeCount(trip);
+                if (!hasForTrip(trip, info.m_segment, changeCount, 3)) {
+                    adoptAsMarkedWay(3, 3, 0, trip, info.m_segment, changeCount);
+                    saveTrips();
+                    navTrace(hriInfo, s_preferredAdded, trip, info.m_segment);
+                }
+            } else {
+                navTrace(hriInfo, s_noPreferred);
+            }
+        }
+    } else {
+        int changeCount = 0;
+        if (trip < 0 || readTrip(trip, &info) < 0)
+            info.m_segment = -1;
+        else
+            changeCount = tripChangeCount(trip);
+        CHRIBlockedRoute *route = preferredWay();
+        if (route && route->isValid() && route->usage() == 3) {
+            if (isNegative(info.m_segment, trip) || !route->isForTrip(trip, info.m_segment, changeCount)) {
+                ((CHRINodeWithWay *)route)->clearWay();
+                route->invalidate();
+                navTrace(hriInfo, s_preferredRemoved);
+                isTreeChanged = 1;
+            }
+        }
     }
 }
 

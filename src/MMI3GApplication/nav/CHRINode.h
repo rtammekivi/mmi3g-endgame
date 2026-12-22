@@ -30,6 +30,9 @@ class CHRIPendingNode;
 class CHRINodeWithWay;
 class CHRIDirectoryNode;
 
+class CRouteHandle;
+struct SGrmDestinationInfo;
+
 class CHRINodeRequest {
 public:
     virtual void pad0();
@@ -108,6 +111,15 @@ public:
     int isExpanded() const __asm__("FUN_08228ad4");
     int isUsed() const __asm__("FUN_08228bac");
     int isAvailable() const __asm__("FUN_08228d22");
+    int open(CRouteHandle *handle) const __asm__("FUN_0822889c");
+    int destination(CNavCoordinate *position) const __asm__("FUN_08228f04");
+    int isAlternative() const __asm__("FUN_08228a5c");
+    int isChanged(int *isNew) __asm__("FUN_08228b0c");
+    int isStateChanged() __asm__("FUN_08228cb8");
+    void setDestinationInfo(const SGrmDestinationInfo &info) __asm__("FUN_08228cc8");
+    void setNodeId(const CHRISegmentId &id) __asm__("FUN_08212c2c");
+    unsigned usedVectors() const __asm__("FUN_08229328");
+    unsigned allVectors() const __asm__("FUN_08229394");
     int isCurrent() const __asm__("FUN_08228d38");
     int *data() const __asm__("FUN_082289e4");
 
@@ -165,6 +177,17 @@ public:
 
 class CGrmRouteInfo;
 
+class CHRITemporaryNode : public CHRINodeWithWay {
+public:
+    CHRITemporaryNode();
+    virtual ~CHRITemporaryNode();
+
+    void assign(const CHRISegmentId &id, int number) __asm__("FUN_08214620");
+    void setSegment(const CHRISegmentId &id) __asm__("FUN_08214638");
+};
+
+struct STripSegmentInfo;
+
 class CHRITripSegment : public CHRINodeWithWay {
 public:
     CHRITripSegment();
@@ -174,19 +197,30 @@ public:
     void assign(int type, const CGrmRouteInfo *info) __asm__("FUN_08212df4");
     void assignWay(int number) __asm__("FUN_08212fbc");
     void removeTrip() __asm__("FUN_08213510");
-    int isBefore(int position) __asm__("FUN_08212d14");
+    int readInfo(STripSegmentInfo *info) __asm__("FUN_08212d14");
     virtual void update() __asm__("FUN_08212d68");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_0821309c");
 
-    int m_276;
+    int m_journeyId;
 };
 
 struct STripInfo {
     int isActive() const { return m_flags & 1; }
 
+    struct SSegment {
+        int m_type;
+        int m_4[3];
+    };
+
     int m_segmentCount;
-    int m_4[4];
+    int m_segment;
+    int m_8;
+    int m_lastSegment;
+    int m_16;
     int m_flags;
-    int m_24[240];
+    int m_24[3];
+    SSegment m_segments[59];
+    int m_980;
     int m_changeCount;
 };
 
@@ -249,6 +283,10 @@ public:
     void setUnblockInfo(int distance, const SNavPosition &position, int trip, int segment, int changeCount)
         __asm__("FUN_08219344");
     int adopt(int number, int usage, int option, int trip, int segment, int changeCount) __asm__("FUN_0821949c");
+    int blockSegmentsInKDV(int flags, const CRouteHandle &handle, int start, int end, int distance,
+                           const CNavCoordinate &position, int trip, int segment, int changeCount)
+        __asm__("FUN_08219568");
+    int blockByLength(int flags, CHRINodeWithWay *node, int length) __asm__("FUN_082196ec");
     int blockByDistance(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_082198b8");
     int blockByIndex(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_08219a6c");
     virtual void dump() __asm__("FUN_08219c00");
