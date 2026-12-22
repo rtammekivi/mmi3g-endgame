@@ -20,6 +20,8 @@ class CSNCNavStubBase {
 public:
     virtual ~CSNCNavStubBase();
     int findClient(unsigned id) __asm__("FUN_0806ee48");
+    void sendAttribute(int client, void *message) __asm__("FUN_0806ed8c");
+    void sendError(int client, void *message) __asm__("FUN_0806f2a0");
     void respond(int client, void *message) __asm__("FUN_0806f404");
 
     int m_4[3];

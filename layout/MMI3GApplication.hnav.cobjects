@@ -5322,6 +5322,16 @@ split src/MMI3GApplication/nav/CSNCNavRouteStub_responses.cc
 split src/MMI3GApplication/nav/CSNCNavSpeechOutputStub_responses.cc
 split src/MMI3GApplication/nav/CSNCNavStatusControlStub_responses.cc
 split src/MMI3GApplication/nav/CSNCNavWPNavigationStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavIntersectionZoomStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavLocationInputStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavMapStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavPositioningStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavRouteGuidanceStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavRouteStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavSpeechOutputStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavStatusControlStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCNavWPNavigationStub_attributes.cc
+split src/MMI3GApplication/nav/CSNCPowerOnOffStub_attributes.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
