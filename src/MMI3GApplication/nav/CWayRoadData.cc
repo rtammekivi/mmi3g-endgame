@@ -42,6 +42,8 @@ public:
     int readText(int text, char *type) __asm__("FUN_0822b92c");
     int readNames(int id, CRoadNames *names) __asm__("FUN_0822ba20");
     int readSigns(int way, CRoadNames *names) __asm__("FUN_0822bac4");
+    bool hasSigns(int way) __asm__("FUN_0822bb54");
+    bool isSameText(const int *first, const int *second) __asm__("FUN_0822b840");
 
 private:
     CRoadNames m_names;
@@ -59,4 +61,17 @@ CWayRoadData::CWayRoadData(int way) : CWayDataBase(2), m_isValid(0), m_way(way)
     if (readRoadIds(way, &ids) && readText(ids.m_text, m_text) && readNames(ids.m_first, &m_names) &&
         readSigns(way, &m_signs))
         m_isValid = 1;
+}
+
+bool CWayRoadData::hasSigns(int way)
+{
+    bool isSame = false;
+    CRoadNames names;
+    if (readSigns(way, &names)) {
+        if (m_signs.m_values[0] == names.m_values[0])
+            isSame = true;
+        else
+            isSame = isSameText(&names.m_values[1], &m_signs.m_values[1]);
+    }
+    return isSame;
 }

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CNavStringC1EPKc=0x080b63fc _ZN11CNdlManagerC1Ev=0x0823484c _ZN12CNdlFileListC1Ev=0x08234634 _ZN13CRouteSectionC1Ev=0x0822da18 _ZN14CRouteSectionsC1Ev=0x0822c504 _ZN15CNdlManagerBaseC2Ev=0x08234292 _ZN6CWayIdC1Ev=0x0820827c _ZN9CNdlTableC1Ev=0x082342ec _ZN9CWayTableC1Ev=0x08209a08 _ZTV11CNdlManager=0x0942595c _ZTV14CRouteSections=0x09423e78 */
+/* asmtree-syms: _ZN10CNavStringC1EPKc=0x080b63fc _ZN11CNdlManagerC1Ev=0x0823484c _ZN12CNdlFileListC1Ev=0x08234634 _ZN13CRouteSectionC1Ev=0x0822da18 _ZN14CRouteSectionsC1Ev=0x0822c504 _ZN15CNdlManagerBaseC2Ev=0x08234292 _ZN6CWayIdC1Ev=0x0820827c _ZN9CNdlTableC1Ev=0x082342ec _ZN9CWayTableC1Ev=0x08209a08 _ZTV11CNdlManager=0x0942595c _ZTV14CRouteSections=0x09423e78 __movstrSI12_i4=0x0804d180 */
 #pragma interface
 
 extern "C" void *memset(void *data, int value, unsigned int size);
@@ -63,8 +63,9 @@ class CWayId {
 public:
     CWayId();
 
-private:
-    int m_values[3];
+    int m_wayId;
+    int m_segment;
+    int m_offset;
 };
 
 class CWayTable {
@@ -75,18 +76,47 @@ private:
     int m_values[6];
 };
 
+struct CSectionTime {
+    int m_time;
+    short m_type;
+};
+
 class CRouteSection {
 public:
     CRouteSection();
+    void init(const CWayId &way, const CSectionTime *time, int length, int level, int count) __asm__("FUN_0822da74");
 
 private:
-    int m_values[137];
+    CWayId m_way;
+    char m_name[128];
+    char m_text[384];
+    int m_length;
+    int m_time;
+    short m_type;
+    int m_count;
+    int m_first;
+    int m_last;
 };
+
+void CRouteSection::init(const CWayId &way, const CSectionTime *time, int length, int level, int count)
+{
+    m_way = way;
+    m_name[0] = 0;
+    m_text[0] = 0;
+    m_length = length;
+    m_time = time->m_time;
+    m_type = time->m_type;
+    m_count = count;
+    m_first = 0;
+    m_last = 0;
+}
 
 class CRouteSections {
 public:
     CRouteSections();
     virtual ~CRouteSections();
+
+    int find(const CWayId &way) __asm__("FUN_0822c6b4");
 
 private:
     int m_length;
@@ -98,7 +128,7 @@ private:
     short m_type;
     CWayId m_id;
     int m_maximum;
-    int m_count;
+    unsigned int m_count;
     int m_last;
     CWayTable m_table;
     CWayId m_ids[120];
@@ -121,32 +151,11 @@ CRouteSections::CRouteSections()
 {
 }
 
-int assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
-
-class CNdlFileKeyBase {
-public:
-    CNdlFileKeyBase();
-
-private:
-    int m_values[13];
-};
-
-extern const char s_bufferFile[] __asm__("s_09426138");
-
-class CNdlFileBuffer {
-public:
-    CNdlFileBuffer();
-    virtual ~CNdlFileBuffer();
-
-private:
-    CNdlFileKeyBase m_key;
-    int m_size;
-    int m_position;
-    char m_data[66044];
-};
-
-struct CNdlAlignedBuffer {
-    CNdlAlignedBuffer();
-
-    char *m_buffer;
-};
+int CRouteSections::find(const CWayId &way)
+{
+    for (unsigned int i = 0; i < m_count; i++) {
+        if (m_ids[i].m_wayId == way.m_wayId && m_ids[i].m_segment == way.m_segment)
+            return i;
+    }
+    return -1;
+}

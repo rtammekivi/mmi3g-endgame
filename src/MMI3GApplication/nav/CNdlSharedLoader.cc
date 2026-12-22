@@ -8,6 +8,7 @@ extern "C" void atomic_sub(volatile unsigned *value, unsigned amount);
 class CNdlHandleList {
 public:
     void append(const CNdlHandle &handle) __asm__("FUN_08236d34");
+    int removeLast() __asm__("FUN_08236db4");
 
 private:
     unsigned int m_capacity;
@@ -15,6 +16,16 @@ private:
     int m_growth;
     CNdlHandle *m_handles;
 };
+
+int CNdlHandleList::removeLast()
+{
+    if (m_handles && m_count) {
+        m_handles[m_count - 1].release();
+        m_count--;
+        return 1;
+    }
+    return 0;
+}
 
 struct CNdlContext {
     int m_values[3];
