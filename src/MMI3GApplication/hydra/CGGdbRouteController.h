@@ -118,7 +118,11 @@ public:
 
 class CGGdbRouteTileBuilder {
 public:
+    CGGdbRouteTileBuilder(CGGdbDatabase *gdb);
     ~CGGdbRouteTileBuilder();
+
+    CGGdbDatabaseReference m_gdb;
+    int m_4[87];
 };
 
 int getRawRoute(CHeapObject *administrator, const SGRouteKey &key, CHeapReference &rawRoute) __asm__("FUN_08cbb368");

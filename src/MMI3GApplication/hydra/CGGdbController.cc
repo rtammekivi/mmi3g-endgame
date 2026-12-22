@@ -3,6 +3,7 @@
 #define CHBSTRING_SIZED_CTOR
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CGGdbController.h"
+#include "CGGdbHeapContainers.h"
 
 extern const CGnTraceContext traceDestroy __asm__("d_0980f100");
 extern const CGnTraceContext traceVersion __asm__("d_0980f10c");
@@ -364,6 +365,22 @@ void CGGdbController::getStylesFromProperty(const CGGdbDatabaseReference &databa
             data++;
             styles.append(CHBString(start, length));
             GN_TRACE(&traceStyles, GnInfo, (textStyle, property, styles[styles.count() - 1].c_str()));
+        }
+    }
+}
+
+void CGGdbController::requestFreeContainer(const SGSingleContainer &container)
+{
+    CGnTraceScope trace(&traceFreeContainer);
+    if (container.m_type == SGGdbContainer::Tile && container.m_offset < m_server->m_heapBaseHint &&
+        container.m_layer < m_server->m_heapBaseHint && (container.m_offset & 3) == 0 && (container.m_layer & 3) == 0) {
+        CGGdbTileContainer *tile = (CGGdbTileContainer *)((char *)m_server->m_heapBase + container.m_offset - sizeof(CHeapObject));
+        CGGdbTileAttributesContainer *attributes =
+            (CGGdbTileAttributesContainer *)((char *)m_server->m_heapBase + container.m_layer - sizeof(CHeapObject));
+        if ((isType(tile->m_type, HeapTileSmall) || isType(tile->m_type, HeapTileLarge)) &&
+            attributes->m_type == HeapTileAttributes && tile->isInUse() && attributes->isInUse()) {
+            releaseContainer(tile);
+            releaseContainer(attributes);
         }
     }
 }

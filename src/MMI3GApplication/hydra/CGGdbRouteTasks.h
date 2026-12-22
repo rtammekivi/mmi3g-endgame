@@ -10,7 +10,7 @@ public:
     CGGdbRouteSingleContainerTask(CGGdbRouteController *controller, int token, int client, unsigned layer,
                                   unsigned long long container, const CGGdbDatabaseReference &gdb,
                                   CHeapObject *administrator, CGGdbRouteTileBuilder *tileBuilder,
-                                  const CGGdbRawRouteReference &rawRoute, const SGRouteKey &key, CHeapManagement *heap);
+                                  const CGGdbRawRouteReference &rawRoute, const SGRouteKey &key, void *heapBase);
     virtual ~CGGdbRouteSingleContainerTask();
     virtual bool execute() __asm__("FUN_08c96efc");
     virtual void complete() __asm__("FUN_08c97420");
@@ -19,7 +19,7 @@ public:
                                                  const CGGdbDatabaseReference &gdb, CHeapObject *administrator,
                                                  CGGdbRouteTileBuilder *tileBuilder,
                                                  const CGGdbRawRouteReference &rawRoute, const SGRouteKey &key,
-                                                 CHeapManagement *heap) __asm__("FUN_08c96e88");
+                                                 void *heapBase) __asm__("FUN_08c96e88");
 
     CGGdbRouteController *m_controller;
     int m_token;
@@ -31,7 +31,7 @@ public:
     CGGdbRouteTileBuilder *m_tileBuilder;
     CGGdbRawRouteReference m_rawRoute;
     SGRouteKey m_key;
-    CHeapManagement *m_heap;
+    void *m_heapBase;
     int m_result;
     SGSingleContainer m_container;
 };
