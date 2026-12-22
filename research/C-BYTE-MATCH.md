@@ -8523,3 +8523,75 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   run on a first draft of a large function with inlined helpers: SSSProcess `SaopChain_Create` went from 493 to 363 and
   `prompterThread` from 184 to 148 in a few minutes. It does not move a pseudo into another register class, so it stalls where
   the left-over is a spill decision.
+- A test on a value just set (`r = c ? 0 : -5; if (!r)`) is threaded away unless another statement, such as the loop index's `i = 0`,
+  stands between the two.
+- Block-mode locals (arrays, structs, objects with a vtable) take the frame in declaration order, address-taken scalars come after them: an
+  object at the start of the frame that has no visible data probably has a virtual function.
+- C, not C++: `tst r1,r2` on two `movt`/`negc` flags (`a && b` on comparisons) has no `extu.b` in C, C++ adds one because its comparisons are
+  `bool`. Trace strings with C-style function names (`tmc_most_decoder_get_location`) point the same way.
+- `const` parameters (`T *const x, const int y`) are never overwritten: a last use through a copy (`mov r9,r0; shld; and #1,r0`,
+  `mov r10,r1; add #64,r1`) where ours works in place means the parameter was `const`.
+- A character used as `p[i]` in every test, without a variable, is loaded without extension and extended at each comparison (`exts.b`); a `char`
+  local is extended at the load.
+- `x & BIT` in a condition folds to a shift and `and #1`, bitfield tests too; `mov.l mask; tst r1,r2` comes from an inline helper that takes
+  the flag (`int hasFlag(const H *const h, const unsigned flag) { return h->m_flags & flag; }`).
+- Three `movt` flags that are then tested by three branches (ours `or`s them) are the arguments of an inline helper with one `return 1` per flag.
+- `subc r0,r0; add #1,r0` for `x != 0` is `if (x) flag = 1; else flag = 0;`; `x ? 1 : 0` and `x != 0` give `negc`.
+- A pointer declared again in each block (`T *const header = ...`) instead of one function-wide variable changes the registers of short-lived values.
+- Two arms calling the same function hoist its address into a saved register; an arm that is also reached by a jump from outside prevents it.
+- A statement after a call (`trace(..., h->m_id); pending = 1;`) that lands in the call's delay slot still decides how the arguments are ordered.
+- A constant the firmware keeps in a saved register from the prologue on (`mov #0,r10`) is a variable (`int reverse = 0;`) used twice; it stays
+  apart from a counter that is also 0 only if the counter is set after the last use.
+- An inline helper that gets the array and the index (`f(message, locations, i)`) loads the element after the other arguments; one that gets
+  `locations[i]` loads it first.
+- No instruction differs but the bytes do: two branches go to a jump instead of its target. `if (f()) return 1;` instead of returning
+  the result in the helper.
+- Incoming parameters stored to the stack in another order than ours: those that come first are not `const`.
+- `a != b || flag` stays two branches when `flag` has its address taken (`&flag` anywhere in the function); it then also lives in its stack slot.
+  With a plain `flag` GCC merges the tests (`negc`, `or`). An inline helper with one `return 1` per test is close, but moves the next constant.
+- `x = total; x -= a; x -= b;` in steps clobbers the first load and reloads it later; `x = total - a - b` keeps it in a second register.
+- A parameter reused for a later result (`reason = f(); reason |= g(); return reason;`) keeps both in one register and lowers its priority; a
+  separate `state` variable takes the first saved register.
+- `cmp/eq` with the operands in swapped registers: read the second operand into a variable first (`const int count = e->m_count; if (s->m_sent != count)`).
+- A value extended into `r5` instead of a scratch register before a call is a hidden second argument.
+- `shlr; and #1` and `xor #1; and #1` flags are inline `bool` helpers (`(x & p) != 0`, `(x & p) == 0`) joined with `&&` directly in the `if`.
+- Stack objects come first in the frame, in declaration order, when their class has a virtual function or an inline empty destructor.
+- `extu.b` between a flag and its `tst` means C++ (`bool`); without it the file is C, where a comparison is an `int`. Check this first: it moves
+  every function of the file.
+- A stack parameter read from its slot at every use, with `mov.b` for a cast to `unsigned char`, is a plain `int` parameter that is not `const`.
+- `mapping->m_mode` passed to a function and used again after the call without a reload: the function is declared `__attribute__((const))`.
+- Byte fields compared one at a time with `extu.b` on both sides: `isEqual(int, int)` helpers joined with `&&`. A plain `a.x == b.x && a.y == b.y`
+  is merged into one word compare in C.
+- `bt.s` over the next test with the delay slot filled from the target: the test is an `if (x == any) ...; else if (...)`, not `x != any && ...`.
+- `memcmp` as a builtin is pure, so GCC keeps an array element's address over the call. When the firmware computes it again, add `-fno-builtin-memcmp`.
+- `mov.l r1,@r2` with `while (i-- && ...)` compares with -1; the same register for the loop after it means one shared `i`.
+- `mov.w @rN` straight from a stack parameter means C++; C loads the word and extends it (`mov.l`, `exts.w`).
+- `switch` on a `short`: C++ extends the index with `extu.w` into a register that later switches share, C compares the variable itself.
+- `if (((a == X) | (a == Y)) != 0)` gives `movt; movt; or; tst`; `||` in the argument for a `short` parameter gives `exts.w` of the 0/1 value.
+- `tst mask` for one bit is a C++ bitfield or an inline helper returning `bits & mask`; a C bitfield shifts first. `(bits >> n) & 1` compared
+  with `cmp/eq #1` is an inline helper returning `unsigned`.
+- `data && index >= 0 && index < N` gives `negc; and #1; tst`. `int h = 1; if (x == 2) h = 0;` gives `subc; not; and #1`.
+- `switch (kind) { case A: case B: return 1; default: return 0; }` gives `cmp/hi; subc; add #1`; a range `if` in a helper gives `cmp/hs`.
+- `bf.s end; mov #1,r0; bra end; mov #0,r0` instead of `subc` or `movt`: the `return 0` is shared with other tests. Nest the tests and put one
+  `return 0` at the end of the function.
+- `if (a ? x > n : x <= n)` compares in each branch without `movt`; `(a && x > n) || (!a && x <= n)` does not.
+- The last test before a shared `return 0` jumps over it (`bf.s next`) only if the tests are one condition: `if ((a && b) || (c && d)) return 0;`.
+- Two calls that differ in constant arguments and share the code after them assign one index variable (`index = f(7, 1, i)` or `index = f(n, 0, i)`).
+- A helper that ends in `if (x == y) return 1; return 0;` threads into the caller's branch; `return x == y;` leaves a `movt`.
+- `volatile` on a global stops merging with the sign extension and keeps its store out of the delay slot. A `volatile` lvalue does it for one store.
+- `T *const` or `extern const` globals let their loads move between the prologue's pushes.
+- A constant argument that is multiplied (`cost(time, length * 42)`) is computed before the inline helper's own test.
+- Division by a `short size = 148;` local keeps the call to `__sdivsi3_i4` and leaves `x + size - 1` unfolded.
+- Frame slots whose addresses stay in saved registers are output parameters of an inlined finder (`find(link, end, &from, &to)`).
+- `-fno-gcse` marks: `mov rN,r3; add #64,r3` again in every block, and loads both branches share that are not moved above the branch. It is a
+  setting of the source file, so its neighbours tell.
+- `longjmp` declared `noreturn` lets values survive in scratch registers over the call and lets the code after it move.
+- `*block++ = i++` with a `short` counter copies the counter and stores after the compare.
+- `while ((entry = *slot) != 0)` reads the slot once; a second variable for a later loop over the same type changes who gets the first saved
+  register.
+- `mov r1,rN` in the loop branch's delay slot is `do { next = b->m_next; b = next; } while (next);`.
+- An initialisation right before the loop raises a pointer's priority over one made at the top of the function.
+- Every path assigning one result variable puts `mov #0` in delay slots and keeps `add #N,r15` after calls; early returns drop both.
+- A search loop inside an outer loop whose exits skip the tests after it: a flag set at every hit (`isHit = 1; break;`), cleared at the top of the
+  outer loop, with `if (!isHit) break;` after the inner loop. The constant is known on every edge, so no test of it is left.
+- Error results placed behind the success block: `if (f() >= 0) { ...; result = 1; break; } else { result = -1; break; }`.

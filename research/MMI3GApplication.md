@@ -4168,3 +4168,66 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked `082028e8` (`CGrmRouteGuidance::check`): with `-fno-gcse` and "start requested and already running" as an `if` before the
   `switch`, only a second `request == 1` test is left over; the firmware jumps past it. With gcse `this + 24` is shared and the
   registers change. The plain `switch` has the right length and the arms in the wrong order.
+
+## NavCore TMC decoder and scout (0x08240000-0x0825ffff, `navcore/`)
+
+- Parked: `0825d01c` (sets the traffic jam and other event flags of a message, 14 of 73): the firmware copies the event's address
+  (`mov r5,r1; add #34,r1`) where ours steps it in place, and loads the shift count 25 earlier. Ternary, `bool`, `&&`, getter and
+  reference forms and the event code's type ruled out.
+- Parked: `0825bce8` (`CTmcEventDecoder::sendEvent`, 22 of 183): the firmware reads `text[1]` straight from the frame and early, and keeps the
+  event code in `r10`, ours in `r8`. Two separate tests on the character (inline helpers or `goto`) are needed, `||` and `switch` fold to
+  a range test. A struct with a leading marker character is worse.
+- Parked: `0825d778` (parses the `PI`, `SEK` and `MGS` parameters of a source update, 28 of 176): the firmware has three zero registers before the
+  loop and keeps the index only in `r0`. The loop reads `parameters[i]` everywhere; initialisation orders and an extra zero variable tried.
+- Parked: `0825a8d0` (sends the language of the active country to the decoder, 2 of 119): in the arm for a failed send the firmware clears the
+  send time before it stores the language, ours after. Writing it in that order swaps `r10` and `r11` (12 differ). `int` language, step-wise
+  language, early returns, an inverted test and a helper for the time ruled out.
+- Parked: `082599b4` (brings a hidden message back, 8 of 145): the firmware sets the counter to 0 in the first branch's delay slot, ours
+  before the `negc` of the key test, and the two `return 0` paths share one block in ours. Ruled out: the order of the initialisations, the
+  counter set inside the block, a result variable, early returns. `if (!message) goto corrupt; do ... while` keeps the trace address uncached.
+- Parked: `0825deb0` (`CTmcLocationDecoder::getLocation`, 33 of 112) and `0825e360` (`getAffectedLocations`, 2 of 135): both read the
+  message id, a stack argument, from its slot at every use, before the job type constant. `long long`, struct, reference and pointer forms
+  and all store orders ruled out. In `0825e360` the job is filled and sent by inline functions taking a pointer.
+- Parked: `0824fd84` (checks the message tables, 39 of 312): the firmware keeps the table size and the message limit in one register (`r8`).
+  Separate and stepwise size expressions ruled out.
+- Parked: `082505c8` (channel selection, 24 of 123): the firmware enters the loop at the selection test at its bottom. `do ... while` with `&&`
+  or `&` ruled out.
+- Parked: `082507c0` (sets a channel's name, 4 of 64): `id & 63` is built in `r2`, ours in `r0`. Ruled out: index before the clamp, `index = 63;
+  index &= id`, a ternary length.
+- Parked: `08252f48` (channel of an id, 2 of 48): the address of the compare function is loaded before `mov #-1,r2` in ours, after it in the
+  firmware. Ruled out: all 24 orders of the key's fields, char buffer, `volatile` and pointer keys, the place of `result = 0`.
+- Parked: `08252178` (selects the data messages, 145 of 286): the firmware puts two error exits in front of the inner loop and keeps `found` in
+  `r10`. Manual inlining, `return` against `break` and ternaries ruled out.
+- Parked: `08251008` (message time, 7 of 180): midnight is in `r5` and the code in `r8`, ours `r2` and `r5`. Stepwise division, a helper, a variable
+  for the days and the operand order ruled out.
+- Parked: `082511e8` (combines events, 16 of 158): registers of the count, target and offset. Pointer target, `int` count, `memcpy`, `do ... while`
+  and an extra index ruled out.
+- Parked: `08253fe4` (stores a message, 4 of 155): the firmware stores the time first, then the zero through `r1`. Inline helpers, temporaries, a
+  recomputed channel and every place of the store ruled out.
+- Parked: `08254174` (stores a received message, 6 of 68): `location` is loaded after the kind check. Copies after the call, a flag variable and
+  the location's type ruled out.
+- Parked: `082564fc` (12 of 44): the firmware addresses the second and third byte of the key with `add #-5,r1` and `add #1,r1`, ours counts up in
+  `r3`. C++, helpers, locals, `switch`, a byte pointer and the operand order ruled out.
+- Parked: `0824b354` (adds a scout job, 3 of 88): `mov #1,r1; cmp/ge r1,r4` where ours has `cmp/pl r4`. Range helper, `if` chain, result at the
+  top or in the block, case ranges, case order and an explicit case 0 ruled out.
+- Parked: `0824cecc` (adds a link's delay, 29 of 162): the firmware spills the key pointer and keeps the pace in `r13`. Key list as a struct or as
+  array and count, index or pointer loop and inline key helpers ruled out.
+- Parked: `082408fc` (rates a label, 12 of 103): one inline rating function called for near and far labels gives the shape; the remaining length
+  is in `r9`, ours `r11`, and the length weight is loaded before the multiply. 56 parameter orders, separate helpers, locals before the `if`, C++ and
+  `-fno-gcse` ruled out.
+- Parked: `082492dc` (attaches a label to its parent, 7 of 196): each test sets a short 0 or 1 of its own (`bt.s; mov #1,r2; mov #0,r2; extu.w`).
+  `unsigned short` variables, nested `if`s, ternaries, inline helpers, C++ and `-fno-gcse` ruled out.
+- Parked: `082498e8` (moves a label to another parent, 54 of 127, C++): the firmware keeps the parent in `r3` and reloads `label->m_parent` for the
+  priority test. An inline function for the traffic entry, C and `-fno-gcse` ruled out.
+- Parked: `08249178` (joins the two trees, 56 of 98): the block for a common link stands in front of the outer loop. `do ... while` with `return` or
+  `break`, `for (;;)`, assignment in the condition, an inline search, a found flag and `while (findTarget()) { ...; break; }` ruled out.
+- Parked: `082475bc` (skips the way between two crossings, 95 of 207): the frame is 0x2f8 bytes with 12 way ends. The link is masked with
+  0xffff7ffe in both branches; the option bit 31 is compared as `unsigned short`, bit 15 as `unsigned`. Open: the spilled end count (`@0x2f4`)
+  and the word at `@0x2f0`, which ours keeps in registers.
+- Parked: `08245ee0` (rebuilds the queue for a road class, 9 of 190): after `label->m_next = 0` the firmware loads the previous link, then the
+  options, then the priority in the delay slot of the first branch; ours loads the link and priority earlier. `volatile` loads get to 6. Ruled out:
+  C++, `do ... while (0)`, the loads in each branch, an inline function for the link, a local for the options.
+- Parked: `08242074` (passes a label's better costs to its branches, 59 of 374): structure and calls are right (`switch` on the kind; state and
+  flags with inline helpers; `isNoted` as a bitfield copy at bit 8). Open: the firmware computes `branch + 64` again after a call but keeps it over the
+  queue calls (`-fno-gcse` gets 72), the region mode and the cost are tested with one `negc; movt; tst`, and the search for the next branch
+  leaves a 0/1 value before the choice.
