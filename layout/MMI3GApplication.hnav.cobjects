@@ -4160,6 +4160,12 @@ split src/MMI3GApplication/audio/audioParkedFp2.cc
 split src/MMI3GApplication/bt/CGBTStartupSet.cc
 split src/MMI3GApplication/bt/CBthsSMSGetStates.cc
 split src/MMI3GApplication/bt/CSGTextToSpeechResp.cc
+split src/MMI3GApplication/bt/CSGTextToSpeechResponses.cc
+split src/MMI3GApplication/bt/CSGTelDevDialUpResponses.cc
+split src/MMI3GApplication/bt/CSGTelDevDeviceDataResponses.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneEvents.cc
+split src/MMI3GApplication/bt/CSGTelDevSMSApi_ReadSCA.cc
+split src/MMI3GApplication/bt/CSGTelDevSMS_respondFlag.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneResp3.cc
 split src/MMI3GApplication/bt/CSGObjectAccessReserve.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneCtor.cc
