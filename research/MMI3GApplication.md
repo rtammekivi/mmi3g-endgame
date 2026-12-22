@@ -3891,6 +3891,11 @@ Parked functions, with the best attempt and what was ruled out:
   found index (6 across 158) and the registry (4 across 97); the address of `m_components.at` takes r13 the same way. In
   the original both lose, the frame is 8 bytes smaller, and the address is rebuilt at each use (`mov #16,r4; add r14,r4`,
   reload's form for a pseudo without a register). One reference less on the temporaries would turn the order.
+  The message part is settled: the original builds the link, then reads `m_address.m_thread` into r9 unextended, then
+  allocates and extends at the constructor call. `short thread = mux->m_address.m_thread;` between a link and the `new`
+  gives that (an `unsigned short` local or parameter is extended before the `new`), as a statement after a named link or
+  in an inline `sendLoaded(const CHBThreadAddress &, const CHBComponentLink &)`. Named thread addresses free r13 for the
+  registry but cost frame (44 bytes against 32): the three temporaries have to stay unnamed in the one slot.
 - `080754ac` (thread-local component id, set): the firmware does `extu.w r1,r1` in place for the current id and extends the
   new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
 - `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
