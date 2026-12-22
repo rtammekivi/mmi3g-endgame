@@ -66,7 +66,7 @@ public:
     virtual void init(void *&memory);
     virtual void reserved1();
     virtual void read(void *memory, unsigned iOffset) const = 0;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const = 0;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const = 0;
 
     static bool create(ECompression compression, const unsigned char *type, COrionBitStream *stream, void *&memory,
                        CDecompression *&decompression, unsigned &size) __asm__("FUN_08cec6e8");
@@ -84,7 +84,7 @@ public:
 
     CByteBitDecompression(COrionBitStream *stream) : CDecompression(stream) {}
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 
     static const CGnTraceContext s_read;
     static const CGnTraceContext s_readArray;
@@ -101,7 +101,7 @@ void CByteBitDecompression<Type>::read(void *memory, unsigned iOffset) const
 }
 
 template <EType Type>
-void CByteBitDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CByteBitDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     GN_LIGHT_ASSERT((iOffset & 7) == 0, &s_readArray, GnError, 0x328, s_byteAligned, (s_brokenAlignment));
     Value *value = reinterpret_cast<Value *>(static_cast<char *>(memory) + (iOffset >> 3));
@@ -119,7 +119,7 @@ public:
 
     CBitBitDecompression(COrionBitStream *stream) : CDecompression(stream) {}
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 
     static const CGnTraceContext s_read;
     static const CGnTraceContext s_readArray;
@@ -151,7 +151,7 @@ void CBitBitDecompression<Type>::read(void *memory, unsigned iOffset) const
 }
 
 template <EType Type>
-void CBitBitDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CBitBitDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     GN_LIGHT_ASSERT((iOffset & (Width - 1)) == 0, &s_readArray, GnError, 0x292, s_elementAligned, (s_brokenAlignment));
     unsigned char *byte = static_cast<unsigned char *>(memory) + (iOffset >> 3);
@@ -189,7 +189,7 @@ public:
 
     CBytePlainDecompression(COrionBitStream *stream) : CDecompression(stream) {}
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 
     static const CGnTraceContext s_read;
     static const CGnTraceContext s_readArray;
@@ -204,7 +204,7 @@ void CBytePlainDecompression<Type>::read(void *memory, unsigned iOffset) const
 }
 
 template <EType Type>
-void CBytePlainDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CBytePlainDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     GN_LIGHT_ASSERT((iOffset & 7) == 0, &s_readArray, GnError, 0x190, s_byteAligned, (s_brokenAlignment));
     Value *value = reinterpret_cast<Value *>(static_cast<char *>(memory) + (iOffset >> 3));
@@ -232,7 +232,7 @@ public:
 
     CBitPlainDecompression(COrionBitStream *stream) : CDecompression(stream) {}
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 
     static const CGnTraceContext s_read;
     static const CGnTraceContext s_readArray;
@@ -252,7 +252,7 @@ void CBitPlainDecompression<Type>::read(void *memory, unsigned iOffset) const
 }
 
 template <EType Type>
-void CBitPlainDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CBitPlainDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     GN_LIGHT_ASSERT((iOffset & (Width - 1)) == 0, &s_readArray, GnError, 0xfa, s_elementAligned, (s_brokenAlignment));
     unsigned char *byte = static_cast<unsigned char *>(memory) + (iOffset >> 3);
@@ -290,7 +290,7 @@ public:
 
     CFloatBitDecompression(COrionBitStream *stream) : CDecompression(stream) {}
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 
     unsigned short m_bits;
 };
@@ -303,7 +303,7 @@ void CFloatBitDecompression<Type>::read(void *memory, unsigned iOffset) const
 }
 
 template <EType Type>
-void CFloatBitDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CFloatBitDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     Value *value = reinterpret_cast<Value *>(static_cast<char *>(memory) + (iOffset >> 3));
     for (unsigned i = iAmount; i; i--) {
@@ -319,7 +319,7 @@ public:
 
     CFloatPlainDecompression(COrionBitStream *stream) : CDecompression(stream) {}
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 };
 
 template <EType Type>
@@ -330,7 +330,7 @@ void CFloatPlainDecompression<Type>::read(void *memory, unsigned iOffset) const
 }
 
 template <EType Type>
-void CFloatPlainDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CFloatPlainDecompression<Type>::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     Value *value = reinterpret_cast<Value *>(static_cast<char *>(memory) + (iOffset >> 3));
     for (unsigned i = iAmount; i; i--) {
@@ -361,7 +361,7 @@ public:
     virtual void init(void *&memory);
     virtual void reserved1();
     virtual void read(void *memory, unsigned iOffset) const;
-    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const;
 
     CDecompression *internal() { return reinterpret_cast<CDecompression *>(m_internal); }
     const CDecompression *internal() const { return reinterpret_cast<const CDecompression *>(m_internal); }

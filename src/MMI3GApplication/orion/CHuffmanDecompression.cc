@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/orion */
-/* asmtree-syms: memcpy=0x08049910 __udivsi3_i4=0x0804a33c _ZN21CHuffmanDecompression4initERPv=0x08ceb4f4 _ZNK21CHuffmanDecompression4readEPvj=0x08ceb734 _ZNK21CHuffmanDecompression4readEPvjj=0x08ceb7a0 */
+/* asmtree-syms: memcpy=0x08049910 __udivsi3_i4=0x0804a33c _ZN21CHuffmanDecompression4initERPv=0x08ceb4f4 _ZNK21CHuffmanDecompression4readEPvj=0x08ceb734 _ZNK21CHuffmanDecompression4readEPvjjj=0x08ceb7a0 */
 #include "COrionDecompression.h"
 
 extern "C" void *memcpy(void *destination, const void *source, unsigned size);
@@ -98,7 +98,7 @@ void CHuffmanDecompression::read(void *memory, unsigned iOffset) const
     memcpy(static_cast<char *>(memory) + (iOffset >> 3), node->m_value, m_size);
 }
 
-void CHuffmanDecompression::read(void *memory, unsigned iOffset, unsigned iAmount) const
+void CHuffmanDecompression::read(void *memory, unsigned iOffset, unsigned iAmount, unsigned iDistance) const
 {
     switch (m_size) {
     case 1: {

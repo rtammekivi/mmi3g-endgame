@@ -59,8 +59,8 @@ struct SOrionMemberDescription {
 
 struct SOrionArrayDescription {
     UInt16 m_alignment;
-    UInt32 m_offset;
     UInt32 m_size;
+    UInt32 m_8;
     UInt32 m_c;
     UInt32 m_distance;
 };
@@ -95,6 +95,10 @@ struct SOrionComposite {
     SOrionContainerMember **m_members;
     SOrionTableDescription *m_table;
     UInt8 m_matchState;
+    UInt16 m_alignment;
+    UInt32 m_size;
+    char m_5c[8];
+    SOrionComposite *m_base;
 };
 
 struct SOrionContainerContent {
