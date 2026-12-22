@@ -801,7 +801,9 @@
 080dacb4 src/SSSProcess/TtsUtil_1870.c
 080db1d0 src/SSSProcess/TtsUtil_1875.c
 080db21c src/SSSProcess/TtsUtil_Wrap.c
+080db258 src/SSSProcess/stts/ShiftStream_Process.c
 080db2e4 src/SSSProcess/TtsUtil_FireCallback.c
+080db444 src/SSSProcess/stts/SttsOutput_Close.c
 080dc018 src/SSSProcess/stts/SttsJob_Start.c
 080dc170 src/SSSProcess/STTS_Return0.c
 080dc180 src/SSSProcess/stts/SttsJob_SetOutput.c
@@ -810,12 +812,15 @@
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
 080dcd10 src/SSSProcess/stts/STTS_LoadConfig.c
 080dced0 src/SSSProcess/STTS_1900.c
+080dcef0 src/SSSProcess/stts/Text_LoadFile.c
+080dcfa8 src/SSSProcess/stts/Text_ToAnsi.c
 080dd134 src/SSSProcess/STTS_1903.c
 080dd154 src/SSSProcess/STTS_1904.c
 080dd188 src/SSSProcess/STTS_Nop.c
 080dd196 src/SSSProcess/STTS_1906.c
 080dd264 src/SSSProcess/STTS_1908.c
 080dd594 src/SSSProcess/STTS_1911.c
+080dd5cc src/SSSProcess/stts/STTS_FreeEngine.c
 080ddb4c src/SSSProcess/stts/STTS_SetSpeed.c
 080ddba0 src/SSSProcess/stts/STTS_SetSpeedInRange.c
 080ddbc8 src/SSSProcess/stts/STTS_SetVolume.c
@@ -852,7 +857,9 @@
 080dfcf0 src/SSSProcess/stts/SttsConfig_GetDecoderBlockSize.c
 080dfd48 src/SSSProcess/stts/SttsConfig_GetPrebufferSize.c
 080dfd9c src/SSSProcess/stts/SttsConfig_GetPhonemeMapFile.c
+080dfe1c src/SSSProcess/stts/SttsConfig_Translate.c
 080dfed0 src/SSSProcess/stts/SttsConfig_GetLang.c
+080dff60 src/SSSProcess/stts/SttsConfig_GetSynthesizer.c
 080e004c src/SSSProcess/stts/SttsConfig_GetBufferSize.c
 080e0570 src/SSSProcess/stts/SttsConfig_GetNumDecoders.c
 080e06a0 src/SSSProcess/stts/Tag_SkipSpace.c
@@ -890,6 +897,7 @@
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
+080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
 080e4df8 src/SSSProcess/ExportChannel_2045.c
 080e4e6c src/SSSProcess/gdmdb/GdmDb_Reserve.c

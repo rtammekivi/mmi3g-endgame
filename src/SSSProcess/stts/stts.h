@@ -39,8 +39,20 @@ struct Stts {
 };
 
 struct SttsEngine {
-    int f0[257];
+    char name[1024];
+    void *mutex;
     int magic;
+    void *buffer;
+    int bufferSize;
+    int f1040;
+    struct DynString *voice;
+    struct DynString *text;
+    int f1052;
+    void *config;
+    struct SttsItem *item;
+    int type;
+    void *svox;
+    int f1072;
 };
 
 struct SttsWave {
@@ -151,8 +163,38 @@ struct Chan {
     unsigned int state;
     int f20;
     int closed;
-    int f28[17];
+    void *mgr;
+    int f32[2];
+    struct ConfigSet config[1];
+    int f56;
+    void *control;
+    int f64;
+    void *info;
+    int f72[6];
     void *queue;
+};
+
+struct SttsOutput {
+    void *stts;
+    int f4[9];
+    void *mutex;
+    void *sema;
+    int f48;
+    char *text;
+    void *data;
+    int pending;
+};
+
+struct ShiftState {
+    short f0;
+    short samples[701];
+    int shift;
+};
+
+struct ShiftStream {
+    short *in;
+    int f4;
+    struct ShiftState *state;
 };
 
 struct ChanRef {
@@ -166,6 +208,27 @@ struct ChanCallback {
     void (*call)(void *data, int size, void *arg);
 };
 
+void *internStarRec_PAL_malloc(unsigned int size);
+void *StarRec_PAL_fopen(const char *path, const char *mode);
+int StarRec_PAL_fseek(void *file, int off, int whence);
+int StarRec_PAL_ftell(void *file);
+int StarRec_PAL_fread(void *buf, unsigned int size, unsigned int n, void *file);
+int StarRec_PAL_fclose(void *file);
+int StarRec_PAL_MutexDeInit(void **mutex);
+int ConfigMgr_DeInit(void **mgr);
+int ConfigMgr_GetValueArray(void *mgr, const char *section, const char *key, char ***list);
+int ConfigMgr_FreeStringArray(void *mgr, char ***list);
+int ExportConfig_Expand(struct Chan *chan, const char *section, const char *key, char **text)
+    __asm__("FUN_080e3f5c");
+int Svox_Free(struct SttsItem *item, void **svox) __asm__("FUN_080e27e8");
+int MsgQueue_GetStatus(void *queue, int *status);
+int MsgQueue_ReceiveMsg(void *queue, void **msg);
+int MsgQueue_DeInit(void **queue);
+extern struct Stts *d_0817f9f0;
+int STTS_SynthText(struct Stts *stts, void *handle, const char *text) __asm__("FUN_080de6c4");
+int STTS_SynthBlock(struct Stts *stts, void *handle, void *data, int size) __asm__("FUN_080ddf2c");
+int ShiftStream_Run(struct ShiftStream *stream) __asm__("FUN_08112b10");
+int ShiftStream_GetFlags(struct ShiftStream *stream) __asm__("FUN_080db244");
 void internStarRec_PAL_free(void *p);
 void *internStarRec_PAL_calloc(unsigned int n, unsigned int size);
 void *StarRec_PAL_memset(void *dst, int value, unsigned int n);
@@ -229,7 +292,6 @@ int STTS_Trace(const char *fmt, ...) __asm__("FUN_080dced0");
 void STTS_Clamp(int *value, int min, int max) __asm__("FUN_080dd134");
 int STTS_CheckHandle(void *handle, struct Stts *stts) __asm__("FUN_080dd196");
 int STTS_CheckQueue(void *queue) __asm__("FUN_080df58c");
-int SttsQueue_Put(void *queue, void *data, void *size) __asm__("FUN_080dff60");
 int SttsConfig_LoadDecoders(struct SttsConfig *config, int a, int b) __asm__("FUN_080e009c");
 int Svox_GetSpeed(struct Svox *svox, int *value) __asm__("FUN_080e2c64");
 int Svox_GetVolume(struct Svox *svox, int *value) __asm__("FUN_080e2ca0");
@@ -303,7 +365,6 @@ int Tag_AppendPhoneme(struct DynString *s, const char *alphabet, const char *pho
     __asm__("FUN_080e377c");
 int ExportChannel_SendInfo2Router(struct Chan *chan, const char *msg) __asm__("FUN_080e3878");
 int ExportConfig_Free(struct Chan *chan, struct ConfigSet *config) __asm__("FUN_080e394c");
-int ExportConfig_GetString(void *mgr, const char *section, const char *key, char **out) __asm__("FUN_080e408c");
 int SttsConfig_GetDecoder(struct SttsConfig *config, int elem, struct DynString *name, int *first, int *second, const char **code)
     __asm__("FUN_080e05bc");
 int Tag_GetAttribute(const char *text, int size, int *id) __asm__("FUN_080e0718");
@@ -322,5 +383,14 @@ int ExportChannel_SendMsg2Router(struct Chan *chan, const char *text) __asm__("F
 int SttsJob_Send(struct SttsJob *job, void *msg) __asm__("FUN_080dc0ac");
 int SttsJob_SetOutput(struct SttsJob *handle, void *output) __asm__("FUN_080dc180");
 int SttsJob_Start(struct SttsJob *handle, void *output, void *callback, void *arg) __asm__("FUN_080dc018");
+char *Text_LoadFile(const char *path) __asm__("FUN_080dcef0");
+int ExportConfig_GetString(void *mgr, const char *section, const char *key, char **out) __asm__("FUN_080e408c");
+int SttsOutput_Close(struct SttsOutput *out) __asm__("FUN_080db444");
+int ExportChannel_DeInit(struct ChanRef **ref) __asm__("FUN_080e482c");
+unsigned int Text_ToAnsi(unsigned int c) __asm__("FUN_080dcfa8");
+int ShiftStream_Process(struct ShiftStream *stream) __asm__("FUN_080db258");
+int STTS_FreeEngine(struct SttsEngine *engine) __asm__("FUN_080dd5cc");
+int SttsConfig_GetSynthesizer(struct SttsConfig *config, struct DynString *name, int *type) __asm__("FUN_080dff60");
+int ExportChannel_RegisterLocal(struct Chan *chan) __asm__("FUN_080e4250");
 
 #define STTS_TYPE_SVOX 2

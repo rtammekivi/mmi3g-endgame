@@ -9,7 +9,7 @@ int STTS_PutSamples(struct Stts *stts, void *a, void *data, void *size)
         return 6;
     if (STTS_CheckQueue(stts->queue) != 0)
         return 6;
-    err = SttsQueue_Put(stts->queue, data, size);
+    err = SttsConfig_GetSynthesizer(stts->queue, data, size);
     if (err != 0)
         err = 6;
     return err;
