@@ -58,6 +58,7 @@ class CHddPartitionSpace {
 public:
     CHddPartitionSpace();
     ~CHddPartitionSpace();
+    CHddPartitionSpace &operator=(const CHddPartitionSpace &space) __asm__("FUN_08539af8");
 
     int m_valid;
     CHBString m_name;
@@ -71,6 +72,7 @@ class CHddPartitionInfo {
 public:
     CHddPartitionInfo();
     ~CHddPartitionInfo();
+    CHddPartitionInfo &operator=(const CHddPartitionInfo &info) __asm__("FUN_08539b88");
 
     CHBString m_name;
     int m_mounted;

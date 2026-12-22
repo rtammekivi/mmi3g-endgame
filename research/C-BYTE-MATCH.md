@@ -7259,3 +7259,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Inline `operator==` whose arms branch straight to the caller's targets** where ours builds a flag and tests it: the operator
   returns `int`, not `bool`. Field compares with both sides extended (`extu.w; extu.w; cmp/eq`) use getters that return `int`,
   and two `mov #1,r0` with a `mov #0,r0` in front is `eq = 0; if (this != &o) { if (...) eq = 1; } else eq = 1;`.
+- **A store through one parameter comes before the spills of the others** where ours spills first: a scalar parameter is
+  `const` (`const int path`). The top-level `const` changes no mangling or type, only the scheduling dependences.

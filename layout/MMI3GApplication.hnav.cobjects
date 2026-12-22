@@ -1557,6 +1557,9 @@ split src/MMI3GApplication/hdd/CHddMgrJob_device.cc
 split src/MMI3GApplication/hdd/CHddMgrJob_partition.cc
 split src/MMI3GApplication/hdd/CHddMgrDriveJob.cc
 split src/MMI3GApplication/hdd/CHddMgrJob_execute.cc
+split src/MMI3GApplication/hdd/CHddMgrConnection.cc
+split src/MMI3GApplication/hdd/CHddMgrTypes.cc
+split src/MMI3GApplication/hdd/CTimeoutHandler.cc
 split src/MMI3GApplication/eng/EngTrace13B.cc
 split src/MMI3GApplication/eng/EngTrace13C.cc
 split src/MMI3GApplication/eng/EngTrace13D.cc

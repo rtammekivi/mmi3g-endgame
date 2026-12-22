@@ -63,9 +63,13 @@ class CTimeoutHandler {
 public:
     CTimeoutHandler();
     void setTimeout(int milliseconds) __asm__("FUN_0853cec4");
+    int isTimeLeft() __asm__("FUN_0853cf00");
+    int isTimeLeft(unsigned milliseconds) __asm__("FUN_0853cf80");
 
 private:
-    int m_data[5];
+    unsigned long long m_timeout;
+    unsigned long long m_start;
+    int m_active;
 };
 
 class CHddMgrJob : public CHBJob {
