@@ -1,6 +1,7 @@
 #ifndef NAVDATABASE_H
 #define NAVDATABASE_H
 
+#include "navLists.h"
 #include "xacDatabase.h"
 
 enum { MAX_RESOURCES = 16 };
@@ -24,8 +25,9 @@ struct SNavExternalData {
 struct SNavDatabase {
     int m_0[4];
     char m_language[4];
-    char m_kept[38];
-    char m_visited[42];
+    SChunkList m_kept;
+    SChunkList m_visited;
+    int m_96;
     unsigned int m_flags;
     char m_104[14528];
     SNavResource m_resources[16];
@@ -39,7 +41,7 @@ struct SNavJob {
     unsigned int m_status;
     char m_228[16];
     short m_chunk;
-    char m_chunks[2];
+    SChunkList m_chunks;
 };
 
 #define NAV_BIT(value, bit) (((unsigned int)(value) >> (bit)) & 1)

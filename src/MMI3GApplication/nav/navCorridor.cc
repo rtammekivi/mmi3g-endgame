@@ -25,7 +25,6 @@ void unlockNdl(const char *name, int line) __asm__("FUN_08ea3d14");
 int findStreet(int chunk, int part) __asm__("FUN_08ea36f0");
 int findStreetPart(int chunk, int part) __asm__("FUN_08ea3760");
 int freeXacRecord(SXacRecord *record) __asm__("FUN_08eae890");
-int isChunkListed(const char *chunks, int chunk) __asm__("FUN_08ea9178");
 int getCorridorDistance(SNavRoute *route, int chunk) __asm__("FUN_08ebf4bc");
 int reduceChunk(int chunk, int level) __asm__("FUN_08ea5abc");
 int checkJobError() __asm__("FUN_08ec445c");
@@ -115,8 +114,8 @@ int freeUnusedChunks(int isSingle)
 {
     int size = 0;
     for (short chunk = 0; chunk < xacHeader->m_chunkCount; chunk++) {
-        if (navJob.m_chunk == chunk || isChunkListed(navDatabase->m_kept, chunk)
-            || isChunkListed(navDatabase->m_visited, chunk) || isChunkListed(navJob.m_chunks, chunk))
+        if (navJob.m_chunk == chunk || isChunkListed(&navDatabase->m_kept, chunk)
+            || isChunkListed(&navDatabase->m_visited, chunk) || isChunkListed(&navJob.m_chunks, chunk))
             continue;
         if (xacChunks[chunk].m_records[XAC_CENTER].m_memory) {
             size += xacChunks[chunk].m_records[XAC_CENTER].m_size;
