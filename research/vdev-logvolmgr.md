@@ -50,6 +50,11 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
 - `tool_cam_scsi_command` (0805f620): 2 halfwords, the load order of the stack parameters (`sense_len` before `size` and
   `data`). Ruled out: declaration orders, parameter types.
+- `tool_scramble_file` (0805fe20): 42 halfwords at the exact size, scratch registers from the `error = 1` of the reading
+  trace on; the firmware stores it as `@(r0,r15)`, ours as `@(48,rN)` because the value takes `r0`. One more reload between
+  the `write` error and that store fixes all but the store itself (`error |= 1`). Needed: `init == 0` and `to != NULL` nested
+  with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both `close` arms first. Ruled
+  out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store and of the tests.
 - `tool_calc_md5` (08061580): 94 halfwords, only the seek error arm: the firmware returns `ret` from its register, ours the
   constant -18. Needed: `buf` and a copy of `size` as initialisers, `count = -1` after the seek, `count > -1`, a loop on
   `count != 0 && (size != 0 && ret == 0)`. A jump to the final `return` fixes the arm but moves two other blocks.
