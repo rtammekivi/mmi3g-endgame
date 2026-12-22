@@ -7,6 +7,14 @@ class CNavSpeechLanguage {
 public:
     CNavSpeechLanguage();
     CNavSpeechLanguage(unsigned char language, unsigned char country, unsigned short variant);
+    CNavSpeechLanguage(const CNavSpeechLanguage &other) : m_language(other.m_language), m_country(other.m_country), m_variant(other.m_variant) {}
+    CNavSpeechLanguage &operator=(const CNavSpeechLanguage &other)
+    {
+        m_language = other.m_language;
+        m_country = other.m_country;
+        m_variant = other.m_variant;
+        return *this;
+    }
     virtual ~CNavSpeechLanguage();
 
 private:

@@ -25,6 +25,17 @@ private:
     int m_0[2];
 };
 
+struct CTrailResult {
+    CTrailResult(const CTrailResult &other);
+
+    CMostHandle m_handle;
+    int m_position;
+    CNavSegmentList m_trail;
+    int m_count;
+    int m_total;
+    int m_state;
+};
+
 struct CSNCNavNavTrailMgtMessage;
 
 class CSNCNavNavTrailMgtProxy : public CHBRequestProxy {

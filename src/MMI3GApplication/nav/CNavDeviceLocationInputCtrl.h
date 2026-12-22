@@ -46,6 +46,18 @@ private:
     int m_0[26];
 };
 
+class CLocationValue {
+public:
+    virtual ~CLocationValue();
+
+private:
+    int m_name;
+    int m_count;
+    int m_flags;
+};
+
+void copyLocationValues(CLocationValue *destination, const CLocationValue *source, int count) __asm__("FUN_081d8954");
+
 struct CSNCNavLocationInputMessage;
 
 class CSNCNavLocationInputProxy : public CHBRequestProxy {

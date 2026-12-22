@@ -24,12 +24,61 @@ public:
     CMostPayload m_turns;
 };
 
+struct CLaneArrows {
+    CLaneArrows &operator=(const CLaneArrows &other) __asm__("FUN_081d0750");
+
+    int m_0[4];
+};
+
+struct CLaneGuidance {
+    CLaneGuidance &operator=(const CLaneGuidance &other) __asm__("FUN_081d0774");
+
+    unsigned char m_state;
+    unsigned char m_count;
+    CLaneArrows m_arrows;
+};
+
+struct CManeuverDistance {
+    CManeuverDistance();
+
+    int m_distance;
+    int m_length;
+    unsigned short m_time;
+    unsigned short m_bearing;
+};
+
+class CManeuverPoint {
+public:
+    virtual ~CManeuverPoint();
+
+private:
+    int m_longitude;
+    int m_latitude;
+    int m_distance;
+};
+
+class CManeuver {
+public:
+    virtual ~CManeuver();
+    CManeuver &operator=(const CManeuver &other) __asm__("FUN_081d07d8");
+
+private:
+    int m_id;
+    unsigned short m_type;
+    CManeuverPoint m_point;
+    unsigned char m_direction;
+    unsigned char m_exit;
+    CHBString m_street;
+};
+
 struct CLaneInfo {
     unsigned char m_state;
     int m_lanes;
 };
 
 struct CRouteDistance {
+    CRouteDistance();
+
     short m_distance;
     short m_deviation;
     short m_time;
@@ -37,17 +86,23 @@ struct CRouteDistance {
 };
 
 struct CRouteDistanceEx {
+    CRouteDistanceEx &operator=(const CRouteDistanceEx &other) __asm__("FUN_081cfd0e");
+
     int m_distance;
     int m_deviation;
     int m_time;
     unsigned char m_valid;
 };
 
-class CSNCNavRouteGuidanceProxy {
+struct CSNCNavRouteGuidanceMessage;
+
+class CSNCNavRouteGuidanceProxy : public CHBRequestProxy {
 public:
+    CSNCNavRouteGuidanceMessage *createMessage(int id) __asm__("FUN_081d08d4");
     void registerUpdate(unsigned id, CSNCNavRouteGuidanceClient *client) __asm__("FUN_081d08a8");
     void unregister(CSNCNavRouteGuidanceClient *client) __asm__("FUN_081d08bc");
     void release() __asm__("FUN_081d0860");
+    void requestTurnList(const CMostHandle &handle, unsigned short routeHandle, unsigned char count) __asm__("FUN_081d09c4");
     int routeId() const
     {
         int state = m_state;
@@ -69,7 +124,7 @@ public:
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    char m_0[176];
+    char m_20[156];
     CLaneInfo m_lanes;
     char m_184[192];
     CTurnList m_turnList;

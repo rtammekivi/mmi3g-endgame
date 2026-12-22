@@ -16,10 +16,14 @@ private:
     int m_4[3];
 };
 
-class CSNCNavSpeechOutputProxy {
+struct CSNCNavSpeechOutputMessage;
+
+class CSNCNavSpeechOutputProxy : public CHBRequestProxy {
 public:
+    CSNCNavSpeechOutputMessage *createMessage(int id) __asm__("FUN_081ce594");
     void registerUpdate(unsigned id, CSNCNavSpeechOutputClient *client) __asm__("FUN_081ce568");
     void setLanguage(const CMostHandle &handle, const CNavSpeechLanguage &language) __asm__("FUN_081ce628");
+    void testSpeech(const CMostHandle &handle, unsigned short speaker, unsigned short volume, const CHBString &text) __asm__("FUN_081ce734");
     void unregister(CSNCNavSpeechOutputClient *client) __asm__("FUN_081ce57c");
     void release() __asm__("FUN_081ce520");
 
@@ -27,7 +31,7 @@ public:
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    char m_0[212];
+    char m_20[192];
     CNavSpeechLanguage m_language;
     unsigned char m_speaker;
     CMostHandle m_handle;

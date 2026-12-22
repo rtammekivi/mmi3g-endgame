@@ -12,12 +12,42 @@ struct CNavBuildInfo {
     int m_buildDate;
     int m_databaseDate;
     int m_database;
+
+    CNavBuildInfo &operator=(const CNavBuildInfo &other) __asm__("FUN_081cbdf0");
+};
+
+struct CNavDatabaseFlags {
+    CNavDatabaseFlags();
+
+    unsigned char m_available;
+    unsigned char m_activated;
+    unsigned char m_updating;
+    unsigned char m_error;
+};
+
+struct CNavDatabaseVersion {
+    CNavDatabaseVersion &operator=(const CNavDatabaseVersion &other) __asm__("FUN_081cbf18");
+
+    unsigned short m_region;
+    int m_version;
+    unsigned char m_state;
+};
+
+class CNavLanguageName {
+public:
+    CNavLanguageName(const CNavLanguageName &other);
+    virtual ~CNavLanguageName();
+
+private:
+    CNavSpeechLanguage m_language;
+    CHBString m_name;
 };
 
 class CNavVersionInfo {
 public:
     CNavVersionInfo();
     ~CNavVersionInfo();
+    CNavVersionInfo &operator=(const CNavVersionInfo &other) __asm__("FUN_081cbe30");
 
     unsigned char m_0;
     unsigned char m_major;
@@ -64,17 +94,21 @@ private:
     int m_4[3];
 };
 
-class CSNCNavStatusControlProxy {
+struct CSNCNavStatusControlMessage;
+
+class CSNCNavStatusControlProxy : public CHBRequestProxy {
 public:
+    CSNCNavStatusControlMessage *createMessage(int id) __asm__("FUN_081cc294");
     void registerUpdate(unsigned id, CSNCNavStatusControlClient *client) __asm__("FUN_081cc254");
     void unregister(CSNCNavStatusControlClient *client) __asm__("FUN_081cc27c");
     void release() __asm__("FUN_081cc20c");
+    void activateDatabase(const CMostHandle &handle, unsigned short region, unsigned short version, const CHBString &code) __asm__("FUN_081cc568");
     void startDiagnosis(const CMostHandle &handle, int request) __asm__("FUN_081cc47c");
     const unsigned &errorId() const { return m_errorId; }
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    char m_0[100];
+    char m_20[80];
     unsigned char m_selfTestResult;
     CNavVersionInfo m_version;
     char m_132[284];

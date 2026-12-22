@@ -80,6 +80,7 @@ class CHBLogdevStream {
 public:
     CHBLogdevStream(int capacity);
     ~CHBLogdevStream();
+    CHBLogdevStream &operator=(const CHBLogdevStream &other);
     void append(int value) __asm__("FUN_08df0550");
     void reset(int position) __asm__("FUN_08df0938");
     void append(const CHBString &text) __asm__("FUN_08df07ac");
@@ -125,6 +126,7 @@ private:
 class CSelectionCriteria {
 public:
     CSelectionCriteria();
+    CSelectionCriteria(const CSelectionCriteria &other);
     ~CSelectionCriteria();
     CSelectionCriteria &operator=(const CSelectionCriteria &other);
 

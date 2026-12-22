@@ -36,6 +36,50 @@ private:
     int m_0[13];
 };
 
+class CWaypointPosition {
+public:
+    virtual ~CWaypointPosition();
+    CWaypointPosition &operator=(const CWaypointPosition &other)
+    {
+        m_longitude = other.m_longitude;
+        m_latitude = other.m_latitude;
+        m_altitude = other.m_altitude;
+        m_course = other.m_course;
+        m_speed = other.m_speed;
+        m_date = other.m_date;
+        m_time = other.m_time;
+        return *this;
+    }
+
+private:
+    int m_longitude;
+    int m_latitude;
+    int m_altitude;
+    int m_course;
+    int m_speed;
+    unsigned short m_date;
+    int m_time;
+};
+
+struct CWaypointEntry {
+    CWaypointEntry &operator=(const CWaypointEntry &other) __asm__("FUN_081de790");
+
+    CHBString m_name;
+    CWaypointPosition m_position;
+};
+
+struct CWaypointGuidance {
+    CWaypointGuidance();
+
+    unsigned short m_distance;
+    unsigned short m_direction;
+    unsigned short m_time;
+    unsigned short m_speed;
+    unsigned char m_state;
+};
+
+void copyWaypoints(CWaypointPosition *destination, const CWaypointPosition *source, int count) __asm__("FUN_081df71c");
+
 struct CSNCNavWPNavigationMessage;
 
 class CSNCNavWPNavigationProxy : public CHBRequestProxy {

@@ -47,14 +47,34 @@ private:
     int m_4[566];
 };
 
-class CTripChange {
+class CTripWaypoint {
+public:
+    virtual ~CTripWaypoint();
+
+private:
+    int m_index;
+    int m_kind;
+};
+
+class CTripPosition {
+public:
+    virtual ~CTripPosition();
+
+private:
+    int m_position;
+};
+
+struct CTripChangeData {
+    CTripPosition m_position;
+    CTripWaypoint m_first;
+    CTripWaypoint m_waypoints[16];
+};
+
+class CTripChange : public CTripChangeData {
 public:
     CTripChange();
     ~CTripChange();
     CTripChange &operator=(const CTripChange &other);
-
-private:
-    int m_0[53];
 };
 
 class CDeviationRequest {
@@ -77,6 +97,49 @@ public:
 private:
     int m_size;
     int m_8[3];
+};
+
+struct CRouteEstimate {
+    CRouteEstimate();
+    CRouteEstimate &operator=(const CRouteEstimate &other) __asm__("FUN_081d2ba6");
+
+    int m_length;
+    int m_time;
+    int m_delay;
+};
+
+struct CRouteEstimates {
+    CRouteEstimates();
+    CRouteEstimates &operator=(const CRouteEstimates &other) __asm__("FUN_081d2c00");
+
+    unsigned short m_routeHandle;
+    unsigned char m_state;
+    unsigned short m_progress;
+    CRouteEstimate m_route;
+    CRouteEstimate m_avoided;
+};
+
+struct CRouteCapacity {
+    bool operator==(const CRouteCapacity &other) const __asm__("FUN_081d2ada");
+
+    unsigned char m_routes;
+    int m_routeSize;
+    unsigned char m_trips;
+    int m_tripSize;
+};
+
+class CTripDestination {
+public:
+    CTripDestination(const CTripDestination &other);
+    virtual ~CTripDestination();
+
+private:
+    CSelectionCriteria m_criteria;
+    int m_type;
+    struct {
+        int m_size;
+    } m_header;
+    char m_data[1024];
 };
 
 struct CNavRouteStatus {

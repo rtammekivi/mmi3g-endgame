@@ -42,8 +42,10 @@ public:
 
 class CPositionInfo {
 public:
+    CPositionInfo();
     CPositionInfo(const CPositionInfo &info);
     ~CPositionInfo();
+    bool operator==(const CPositionInfo &other) const __asm__("FUN_081d5b3e");
 
     int m_quality;
     int m_longitude;
@@ -56,6 +58,34 @@ public:
     int m_district;
     int m_street;
     int m_crossing;
+};
+
+struct CGpsReception {
+    CGpsReception();
+    bool operator==(const CGpsReception &other) const __asm__("FUN_081d5a4e");
+
+    unsigned char m_fix;
+    unsigned char m_visible;
+    unsigned char m_used;
+    short m_accuracy;
+};
+
+struct CGpsTime {
+    CGpsTime &operator=(const CGpsTime &other) __asm__("FUN_08df096c");
+
+    int m_0[6];
+};
+
+struct CGpsStatus {
+    CGpsStatus &operator=(const CGpsStatus &other) __asm__("FUN_081d5c80");
+
+    unsigned char m_fix;
+    unsigned char m_visible;
+    unsigned char m_used;
+    unsigned char m_hdop;
+    unsigned char m_vdop;
+    unsigned char m_pdop;
+    CGpsTime m_time;
 };
 
 struct CGpsInfo {
@@ -76,6 +106,21 @@ private:
     int m_0[25];
 };
 
+struct CPositionNames {
+    CPositionNames();
+
+    int m_longitude;
+    int m_latitude;
+    unsigned short m_heading;
+    int m_country;
+    int m_state;
+    int m_city;
+    int m_district;
+    int m_street;
+    int m_crossing;
+    CNavSegmentList m_segments;
+};
+
 struct CPositionDescription {
     int m_longitude;
     int m_latitude;
@@ -89,17 +134,21 @@ struct CPositionDescription {
     CPositionText m_text;
 };
 
-class CSNCNavPositioningProxy {
+struct CSNCNavPositioningMessage;
+
+class CSNCNavPositioningProxy : public CHBRequestProxy {
 public:
+    CSNCNavPositioningMessage *createMessage(int id) __asm__("FUN_081d635c");
     void registerUpdate(unsigned id, CSNCNavPositioningClient *client) __asm__("FUN_081d6330");
     void unregister(CSNCNavPositioningClient *client) __asm__("FUN_081d6344");
     void release() __asm__("FUN_081d62e8");
+    void searchPosition(const CMostHandle &handle, int direction) __asm__("FUN_081d6484");
     void setPosition(const CWgsPosition &position) __asm__("FUN_081d63ac");
     const unsigned &errorId() const { return m_errorId; }
     const int &errorCode() const { return m_errorCode; }
     const int &errorInfo() const { return m_errorInfo; }
 
-    char m_0[192];
+    char m_20[172];
     CPositionInfo m_position;
     char m_232[4];
     CGpsInfo m_gps;

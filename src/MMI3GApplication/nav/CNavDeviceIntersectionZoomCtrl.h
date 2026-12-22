@@ -15,13 +15,53 @@ private:
     int m_4[3];
 };
 
-class CSNCNavIntersectionZoomProxy {
+struct CZoomPosition {
+    CZoomPosition();
+    CZoomPosition &operator=(const CZoomPosition &other) __asm__("FUN_081db978");
+
+    unsigned short m_session;
+    int m_distance;
+    unsigned short m_scale;
+    int m_heading;
+    unsigned char m_state;
+    unsigned char m_type;
+};
+
+struct CZoomSize {
+    int m_width;
+    int m_height;
+};
+
+struct CZoomImage {
+    CZoomImage(const CZoomImage &other);
+
+    CMostPayload m_image;
+    CZoomPosition m_position;
+    CMostHandle m_handle;
+    unsigned short m_session;
+    int m_scale;
+    CZoomSize m_size;
+    CMostPayload m_palette;
+};
+
+struct CZoomFormat {
+    CZoomFormat &operator=(const CZoomFormat &other) __asm__("FUN_081dba30");
+
+    int m_0[4];
+};
+
+struct CSNCNavIntersectionZoomMessage;
+
+class CSNCNavIntersectionZoomProxy : public CHBRequestProxy {
 public:
+    CSNCNavIntersectionZoomMessage *createMessage(int id) __asm__("FUN_081dbc5c");
     void registerUpdate(unsigned id, CSNCNavIntersectionZoomClient *client) __asm__("FUN_081dbc30");
+    void requestZoom(const CMostHandle &handle, unsigned short session, unsigned char width, unsigned char height, int scale, const CZoomFormat &format) __asm__("FUN_081dbcfc");
+    void requestImage(const CMostHandle &handle, unsigned short session, unsigned char width, unsigned char height, int scale, const CZoomFormat &format) __asm__("FUN_081dbd7c");
     void unregister(CSNCNavIntersectionZoomClient *client) __asm__("FUN_081dbc44");
     void release() __asm__("FUN_081dbbe8");
 
-    int m_0[44];
+    int m_20[39];
     CMostHandle m_handle;
     unsigned short m_session;
     int m_192[3];

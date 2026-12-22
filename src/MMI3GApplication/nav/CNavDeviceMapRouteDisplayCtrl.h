@@ -15,6 +15,17 @@ private:
     int m_4[3];
 };
 
+struct CDisplayedSegments {
+    CDisplayedSegments(const CDisplayedSegments &other);
+
+    CHBLogdevStream m_segments;
+    CMostHandle m_handle;
+    CHBLogdevStream m_changes;
+    int m_count;
+    int m_mode;
+    int m_state;
+};
+
 struct CSNCNavMapRouteDisplayMessage;
 
 class CSNCNavMapRouteDisplayProxy : public CHBRequestProxy {
