@@ -4069,3 +4069,5 @@ Differences are the number of instructions of the best draft that differ.
   `08cbc5c8` 110.
 - `08cbca2c` getConvRoute has a function-static pointer (0x9d0aff8, guard 0x9d0b000) registered with `atexit`: needs its own file
   with an explicit data line in the layout. Untried.
+- `08cdc57c` addCode 22: the first four value bytes stay in r8 next to the 64-bit code in r9/r10; ours reuses r8. `08cdc840` findJoined
+  119: `text` is spilled in the firmware and stays in r14 in ours.
