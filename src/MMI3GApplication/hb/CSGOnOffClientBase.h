@@ -78,6 +78,7 @@ public:
     virtual void notify2() __asm__("FUN_0876a0d8");
 
     void request(int id, bool start) __asm__("FUN_08769cf8");
+    void setOnOffState(int state) __asm__("FUN_08623794");
 
 private:
     CSGOnOffClientBaseBroker *m_broker;

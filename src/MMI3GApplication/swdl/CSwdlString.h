@@ -23,6 +23,7 @@ public:
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     CSwdlString toLower() const __asm__("FUN_086e34c8");
     int startsWith(const CSwdlString &s, int from = 0) const __asm__("FUN_086e35b0");
+    int endsWith(const CSwdlString &s) const __asm__("FUN_086e3630");
     int indexOf(const CSwdlString &s, int from = 0) const __asm__("FUN_086e37c4");
     int length() const __asm__("FUN_08609b70");
     int isEmpty() const __asm__("FUN_08609c70");

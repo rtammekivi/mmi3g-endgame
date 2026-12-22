@@ -3,12 +3,61 @@
 
 #pragma interface
 
+#include "CSwdlStringVector.h"
+
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+class CSwdlMmiControl {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void setBoloMode(int bolo, int restart);
+};
+
+class CSwdlDevice {
+public:
+    CSwdlString name() const __asm__("FUN_08609eac");
+    unsigned char hardware() const { return m_hardware; }
+
+private:
+    int m_0;
+    CSwdlString m_name;
+    unsigned char m_hardware;
+};
+
+class CSwdlDeviceVector {
+public:
+    int count() const __asm__("FUN_0860ead8");
+    const CSwdlDevice &operator[](int i) const __asm__("FUN_0860fea4");
+};
 
 class CASWDownloadCtrlDataContainer {
 public:
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
     int phase() const __asm__("FUN_08674a6c");
+    int isBoloMode() const __asm__("FUN_0867c7d0");
+    CSwdlMmiControl *mmiControl() const __asm__("FUN_08677100");
+    CSwdlString timeString() const __asm__("FUN_08676ae8");
+    const CSwdlDeviceVector &devices() const __asm__("FUN_08676c88");
+    int addExpectedDevice(const CSwdlString &name) __asm__("FUN_0868076c");
+    const CSwdlStringVector &lameClients() const { return m_lameClients; }
+
+private:
+    char m_0[0x378];
+    CSwdlStringVector m_lameClients;
 };
 
 #endif

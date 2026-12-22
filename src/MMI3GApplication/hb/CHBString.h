@@ -85,6 +85,7 @@ public:
             grow(1, n);
     }
     void grow(int keep, unsigned n) __asm__("FUN_08077a18");
+    CHBString &trim() __asm__("FUN_08078b58");
     void truncate(int n) __asm__("FUN_080787e0");
     void release() __asm__("FUN_0807770c");
     void assign(const char *s, unsigned size) __asm__("FUN_08077f14");
