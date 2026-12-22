@@ -6876,6 +6876,7 @@ split src/MMI3GApplication/mapviewer/CGMapRotatorStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapRouteScrollerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapSoftScrollingCurveControllerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStatisticsStaticInit.cc
+split src/MMI3GApplication/mapviewer/nullPositionGlobalInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleAreaStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewportHandlerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapViewportTransitionStaticInit.cc

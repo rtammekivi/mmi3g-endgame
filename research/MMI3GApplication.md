@@ -3444,7 +3444,7 @@ Parked:
 - Not tried: `08557750` (deleting destructor of a map view class with eight vtables, `0955b730` with 124 virtual functions
   first; the class has to be declared in full).
 - No functions of their own (the first instructions belong to the function before, or static initialisation):
-  `08556f24 08557178 085571dc 08557690`.
+  `08557178 08557690`.
 
 ## Browser and audio management clients (0x8f60000-0x8f8ffff)
 
@@ -3634,7 +3634,7 @@ calls of any other. Parked:
   that address in `r10`, which rotates the others. The last block info field (offset 18) is computed again from
   `offset + message`. Ruled out: data pointer, array references, offset types, a struct with the header, 30 flags.
 
-  `0853d9cc 0853ede8 08552be4 08556f24 08557178 085571dc 08557690 085577c4 08558510`.
+  `0853d9cc 0853ede8 08552be4 08557178 08557690 085577c4 08558510`.
 - AM/FM tuner devctrl and audio management, 0x835-0x838:
   - `08360c2c` (`CGInformationActionHandler::updateStationListFM`) and `08364828` (`CGAMFMTunerStub::updateActiveStation`):
     the code is equal, but the original keeps the addresses of the column and flag getters in callee-saved registers and
