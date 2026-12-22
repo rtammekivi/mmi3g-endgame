@@ -4967,7 +4967,6 @@ split src/MMI3GApplication/hb/CBareFDStaticInit.cc
 split src/MMI3GApplication/hb/CHBThreadStaticInit.cc
 split src/MMI3GApplication/hb/CIOSErrorObjectStaticInit.cc
 split src/MMI3GApplication/hb/CIOSObjectStaticInit.cc
-split src/MMI3GApplication/hb/CIOSTraceName.h
 split src/MMI3GApplication/hb/CMoipAddressStaticInit.cc
 split src/MMI3GApplication/hb/CThreadInfoStaticInit.cc
 split src/MMI3GApplication/hb/CTimeAccessStaticInit.cc
