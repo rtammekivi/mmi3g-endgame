@@ -2832,3 +2832,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0899636c` (`CTelephonyCallListActionHandlerImpl::sendDisconnectResonUpdate`): the inner search of `m_callDurations` keeps
   `m_phone` in `r4` and adds the list offset in place, ours loads it into `r2` and copies it; the rest is identical. Ruled out:
   the `&& !seconds` loop condition (the `break` form is right), list and element references, `while` and swapped comparisons.
+- `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
+  pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
+  schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.

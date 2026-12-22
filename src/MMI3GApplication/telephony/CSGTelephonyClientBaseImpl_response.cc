@@ -118,7 +118,7 @@ void CSGTelephonyClientBaseImpl::responseSwitchPhonePower(const int &result)
 void CSGTelephonyClientBaseImpl::responsePhoneEnable(const int &result)
 {
     CHBTrace trace(&d_09d0714c);
-    if (m_phone->m_phoneFSM->getLock().getState() == LOCK_ENABLE || m_phone->m_phoneFSM->m_lock.getState() == LOCK_DISABLE) {
+    if (m_phone->m_phoneFSM->getPin().getType() == LOCK_ENABLE || m_phone->m_phoneFSM->m_pin.getType() == LOCK_DISABLE) {
         trace.info(s_09704da8);
     } else {
         trace.info(s_09704e04);
@@ -129,7 +129,7 @@ void CSGTelephonyClientBaseImpl::responsePhoneEnable(const int &result)
 void CSGTelephonyClientBaseImpl::responseChangeCode(const int &result)
 {
     CHBTrace trace(&d_09d07140);
-    switch (m_phone->m_phoneFSM->m_lock.m_state) {
+    switch (m_phone->m_phoneFSM->m_pin.m_type) {
     case LOCK_PIN:
         m_phone->responseChangeCode(0, convertResult(result));
         break;
@@ -151,7 +151,7 @@ void CSGTelephonyClientBaseImpl::responseChangeCode(const int &result)
 void CSGTelephonyClientBaseImpl::requestChangeCodeFailed(int error)
 {
     CHBTrace trace(&d_09d07104);
-    switch (m_phone->m_phoneFSM->m_lock.m_state) {
+    switch (m_phone->m_phoneFSM->m_pin.m_type) {
     case LOCK_PIN:
         m_phone->responseChangeCode(0, convertError(error));
         break;

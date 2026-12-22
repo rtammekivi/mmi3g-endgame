@@ -67,6 +67,7 @@ enum TelDisconnectReason {
 class CTelephonyCallListFSM {
 public:
     void handleEvent(int event) __asm__("FUN_0921c7a4");
+    void dialEmergencyCall(const CHBString &number) __asm__("FUN_0921bee8");
     const CTelList<CTelCallRequest> &getRequests() const { return m_requests; }
     const int &getProcessing() const { return m_processing; }
     const int &getLastDisconnectReason() const { return m_lastDisconnectReason; }
@@ -270,6 +271,7 @@ private:
 class CTelCallActivity {
 public:
     void set(const int &activity) __asm__("FUN_091b6ea8");
+    void setConnected(int connected) __asm__("FUN_091b6e88");
 
 private:
     char m_0[0xd84 - 0xd04];
@@ -291,6 +293,10 @@ class CTelATHandler {
 public:
     int responseEmergencyCall(const CHBString &number) __asm__("FUN_0897bfa0");
     int abortDial() __asm__("FUN_0897c020");
+    int requestLockCode(const int &a, const int &mode) __asm__("FUN_0897be90");
+    int requestRetryCounter() __asm__("FUN_089989ec");
+    void requestStatus() __asm__("FUN_0898e36c");
+    int prepareHWInformation() __asm__("FUN_08998a64");
 
     char m_0[20];
     struct CTelATCallList *m_callList;
@@ -304,18 +310,41 @@ struct CTelATCallList {
 };
 
 struct CTelPhoneIdentity {
-    int m_0[2];
+    CTelPhoneIdentity(const CTelPhoneIdentity &identity);
+    ~CTelPhoneIdentity();
+
+    CHBString m_imsi;
+    CHBString m_simId;
     CHBString m_imei;
-    int m_12[4];
+    CHBString m_meImei;
+    CHBString m_bdAddr;
+    int m_imsiValidity;
+    int m_simIdValidity;
     int m_imeiValidity;
+    int m_meImeiValidity;
+    int m_bdAddrValidity;
 };
 
-struct CTelLockInfo {
-    const int &getState() const { return m_state; }
+struct CTelEnteredPin {
+    const int &getType() const { return m_type; }
+    int isUserCode() const { return m_type == 1 || m_type == 2 || m_type == 5; }
 
-    int m_0;
+    CHBString m_code;
+    CHBString m_newCode;
+    int m_type;
+    CHBString m_imsi;
+    CHBString m_simId;
+    CHBString m_imei;
+    CHBString m_meImei;
+    CHBString m_bdAddr;
+};
+
+struct CTelLockStatus {
+    CTelLockStatus();
+    ~CTelLockStatus();
+
     int m_state;
-    char m_8[52];
+    int m_retryCounter;
 };
 
 class CTelephonyPhoneFSM {
@@ -328,34 +357,63 @@ public:
     void onDeviceConnected() __asm__("FUN_09225cfc");
     void onLockStatusUpdate() __asm__("FUN_09228a20");
     void disable() __asm__("FUN_09225aac");
+    void switchState(int event) __asm__("FUN_09223808");
 
-    const CTelLockInfo &getLock() const { return m_lock; }
+    const CTelEnteredPin &getPin() const { return m_pin; }
     const int &getPowerStatus() const { return m_powerStatus; }
+    const int &getLockState() const { return m_lockState; }
+    const int &getReportedDevice() const { return m_reportedDevice; }
+    const int &getCurrentDevice() const { return m_currentDevice; }
+    void setConnectionActive(int active) { m_connectionActive = active; }
+    void setDefaultIdentifiers(int pending) { m_defaultIdentifiers = pending; }
+    void setEmergencyNumber(const CHBString &number) { m_emergencyNumber = number; }
     void setPowerStatus(int status) { m_powerStatus = status; }
 
-    char m_0[0x1fc];
-    CTelLockInfo m_lock;
+    char m_0[0x1f8];
+    CTelEnteredPin m_pin;
+    int m_nadReset;
+    int m_connectionActive;
+    int m_lockState;
+    int m_retryCounter;
+    int m_228;
+    int m_reportedDevice;
+    int m_currentDevice;
+    int m_reset;
     CHBString m_simId;
     CHBString m_imsi;
     CHBString m_nadImei;
     CHBString m_meImei;
-    char m_248[8];
+    CHBString m_bdAddr;
+    int m_defaultIdentifiers;
     int m_powerStatus;
+    CHBString m_emergencyNumber;
 };
 
 struct CTelDeviceStatus {
     const int &getAttachState() const { return m_attachState; }
+    const int &getPowerStatus() const { return m_powerStatus; }
+    const int &getLockState() const { return m_lockState; }
     const int &getLinkState() const { return m_linkState; }
 
     char m_0[0x78];
     int m_attachState;
-    char m_7c[0x23c - 0x7c];
+    int m_7c;
+    int m_powerStatus;
+    int m_lockState;
+    char m_88[0x23c - 0x88];
     int m_linkState;
+    int m_powerStatusValidity;
+    int m_lockStateValidity;
 };
 
 class CTelephonyDevice {
 public:
-    int requestCode(const int &type, const CTelLockInfo &current, const CTelLockInfo &next) __asm__("FUN_0897bbcc");
+    int requestCode(const int &type, const CHBString &code, const CHBString &newCode) __asm__("FUN_0897bbcc");
+
+    int enterCode(const int &type, const CTelEnteredPin &pin) __asm__("FUN_0897bb88");
+    int switchPower(const int &on) __asm__("FUN_0897bb48");
+
+    CTelDeviceStatus *const &getStatus() const { return m_status; }
 
     char m_0[20];
     CTelDeviceStatus *m_status;
@@ -363,6 +421,8 @@ public:
 
 class CTelEngineeringData {
 public:
+    void read(int nameSpace, int key, int flags) __asm__("FUN_08589018");
+    void write(int nameSpace, int key, int flags, int value) __asm__("FUN_08588fe0");
     void write(int nameSpace, int key, int flags, const CHBString &value) __asm__("FUN_0860a070");
 
 private:
@@ -377,6 +437,50 @@ private:
     char m_0[4];
 };
 
+class CTelBluetoothListener {
+private:
+    char m_0[0x3b8 - 0x394];
+};
+
+class CTelBluetoothProxy {
+public:
+    void registerListener(unsigned id, const CTelBluetoothListener &listener) __asm__("FUN_0913bd18");
+    void deregisterListener(unsigned id, const CTelBluetoothListener &listener) __asm__("FUN_0913bd2c");
+    void requestLockState(const int &device, const int &mode) __asm__("FUN_0913bda8");
+};
+
+class CTelConnectionNotifier {
+public:
+    void notify(unsigned id, int connected) __asm__("FUN_09133534");
+
+private:
+    char m_0[0x25c - 0x21c];
+};
+
+class CTelNadStatus {
+public:
+    char m_0[100];
+    int m_hardwareStatus;
+    char m_68[0x17c - 0x68];
+    int m_hardwareStatusValidity;
+
+    const int &getHardwareStatus() const { return m_hardwareStatus; }
+};
+
+class CTelPhonebookDownload {
+public:
+    void start() __asm__("FUN_089a2888");
+
+private:
+    char m_0[0xaac - 0x6f8];
+};
+
+enum TelNadType {
+    NAD_NONE = 0,
+    NAD_ACTIVE = 1,
+    NAD_DEACTIVATED = 2
+};
+
 class CTelephonyPhone {
 public:
     virtual void v0();
@@ -386,12 +490,12 @@ public:
     virtual void updateDeviceInfo(const CTelDeviceInfo &info);
     virtual void v5();
     virtual void v6();
-    virtual void v7();
+    virtual void updateLockState(const CTelLockStatus &status);
     virtual void updateSignalQuality(unsigned short quality);
     virtual void v9();
     virtual void v10();
     virtual void v11();
-    virtual void v12();
+    virtual void updateIdentity(const CTelPhoneIdentity &identity);
     virtual void updateCallList(const CTelList<CTelCallInformation> &calls);
     virtual void updateCallDurations(const CTelList<CTelCallDuration> &durations);
     virtual void v15();
@@ -447,7 +551,7 @@ public:
     virtual void v65();
     virtual void responsePINActivation(const CPINRequests &request, const int &result);
     virtual void v67();
-    virtual void v68();
+    virtual void responseSwitchPhonePower(const int &result);
     virtual void v69();
     virtual void v70();
     virtual void v71();
@@ -457,6 +561,11 @@ public:
     virtual void requestHangupCall(const int &id);
     virtual void updateLockStatus();
     void notify(unsigned id) __asm__("FUN_091b39c0");
+    void notifyReset(unsigned id) __asm__("FUN_091b2b04");
+    void setActivationState(const int &state) __asm__("FUN_0897c640");
+    void resetData() __asm__("FUN_08981968");
+    void connectNad() __asm__("FUN_089819e8");
+    void connectBluetooth() __asm__("FUN_08982078");
     CTelephonyPhoneFSM *const &getPhoneFSM() const { return m_phoneFSM; }
     void setRequestId(int id) __asm__("FUN_0806f7f0");
     int getSuppServiceCount() __asm__("FUN_08990a18");
@@ -467,6 +576,8 @@ public:
     void responseCallRequest(const int &state, const int &result) __asm__("FUN_0897e0ac");
     CTelephonyCallListFSM *const &getCallListFSM() const { return m_callListFSM; }
     CTelATHandler *const &getATHandler() const { return m_atHandler; }
+    const int &getNadType() const { return m_nadType; }
+    const int &getNetworkType() const { return m_88; }
     const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
     const int &getRegistration() const { return m_registration; }
     const int &getCause() const { return m_cause; }
@@ -474,32 +585,42 @@ public:
 
     char m_4[104];
     CTelDeviceInfo m_deviceInfo;
-    char m_7c[0x90 - 0x7c];
+    int m_nadType;
+    int m_80[2];
+    int m_88;
+    int m_8c;
     int m_cause;
     int m_registration;
     CHBString m_provider;
     char m_9c[0xb4 - 0x9c];
     CTelPhoneIdentity m_identity;
-    char m_d4[8];
     CTelList<CTelCallInformation> m_callList;
     CTelList<CTelCallDuration> m_callDurations;
     int m_disconnectReason;
     char m_120[0x198 - 0x120];
     CTelList<CHBString> m_emergencyNumbers;
     int m_networkMode;
-    char m_1ac[0x25c - 0x1ac];
+    char m_1ac[0x21c - 0x1ac];
+    CTelConnectionNotifier m_connectionNotifier;
     CSuppServiceState m_suppService;
-    char m_260[0x3b8 - 0x260];
+    char m_260[0x394 - 0x260];
+    CTelBluetoothListener m_bluetoothListener;
     CSwitchOffState *m_switchOffState;
-    char m_3bc[0x420 - 0x3bc];
+    char m_3bc[0x3fc - 0x3bc];
+    CTelephonyDevice m_nad;
+    char m_414[0x420 - 0x414];
     CTelephonyDevice *m_device;
-    char m_424[0x4e4 - 0x424];
+    char m_424[0x498 - 0x424];
+    CTelNadStatus *m_nadStatus;
+    char m_49c[0x4e4 - 0x49c];
     CTelATHandler *m_atHandler;
     char m_4e8[0x4f4 - 0x4e8];
     CTelephonyPhoneFSM *m_phoneFSM;
     char m_4f8[0x5d0 - 0x4f8];
     CTelephonyCallListFSM *m_callListFSM;
-    char m_5d4[0xaac - 0x5d4];
+    CTelBluetoothProxy *m_bluetoothProxy;
+    char m_5d8[0x6f8 - 0x5d8];
+    CTelPhonebookDownload m_phonebookDownload;
     CTelCallHistory m_callHistory;
     CTelNameResolver m_nameResolver;
     CTelCallActivity m_callActivity;
@@ -518,6 +639,7 @@ public:
     char m_f74[0xff4 - 0xf74];
     int m_busyCount;
     CHBTimer m_driverTimer;
+    int m_lockCodeMode;
 };
 
 #endif

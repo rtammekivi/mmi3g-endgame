@@ -25,9 +25,9 @@ void CSGTelephonyClientBaseImpl::onLockStatusUpdate(const int &status)
     CHBTrace trace(&d_09d071ac);
     trace.info(s_0970462c, status);
     if (status == 6)
-        m_phone->m_device->requestCode(1, m_phone->m_phoneFSM->getLock(), m_phone->m_phoneFSM->getLock());
+        m_phone->m_device->requestCode(1, m_phone->m_phoneFSM->getPin().m_newCode, m_phone->m_phoneFSM->getPin().m_newCode);
     else if (status == 8)
-        m_phone->m_device->requestCode(2, m_phone->m_phoneFSM->getLock(), m_phone->m_phoneFSM->getLock());
+        m_phone->m_device->requestCode(2, m_phone->m_phoneFSM->getPin().m_newCode, m_phone->m_phoneFSM->getPin().m_newCode);
     else
         m_phone->m_phoneFSM->onLockStatusUpdate();
     m_phone->updateLockStatus();
