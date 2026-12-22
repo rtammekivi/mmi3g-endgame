@@ -3933,3 +3933,5 @@ Parked functions, each complete in logic; the differences are what is left after
   `0829908c`; ours keeps the record's address in `r9` and the getter in `r13`, so the maneuver lands in `r12`.
 - `08290fac` (`get_triangle_val`): only the inner search's registers (`r10`, `r11`, `r12` rotated between index, inner index and object
   pointer), 30 lines. Loop forms, `goto`, reference parameters and nine flags do not change it.
+- `082adcbc` (`zfdoit_mache_ggf_zielansage`): 31 lines. The trace function sits in `r11` where ours takes `r8`, and the announcement flags
+  (2 when silent, else 3) come from `subc; not; add #3` against `movt; add #2`; the ternary, `3 - (x != 0)` and a decrement were tried.

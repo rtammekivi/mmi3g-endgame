@@ -8300,3 +8300,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **An address-taken object that gets no slot of its own in frame order**: a word-sized class gets its slot late, a `char[4]` member or a
   constructor gives it one in declaration order.
 - **A global's load in the first call's delay slot while a zero is set up in the prologue**: the global is `T *const`.
+- **`base + 252` with a displacement of 24 and up, or a second literal for `&table[1] - 24`**, where ours loads `&table[1]`: the table is an
+  array inside a struct and the members are named directly in the condition; an inline method takes `this` and gives the plain address.
