@@ -158,14 +158,23 @@ public:
     const int &getFc() const { return m_fc; }
     void resetDevicePlayState() { m_devicePlayState = 7; m_108 = 0; }
     void setFc(int v) { m_fc = v; }
-    void set138(int v) { m_138 = v; }
+    void set138(const int &v) { m_138 = v; }
     void setBookmarkId(const unsigned long long &id) { m_resume.m_id = id; }
     void setResumeMsid(const unsigned long long &msid) { m_resume.m_msid = msid; }
     void prepareResume() __asm__("FUN_08406fa0");
-    void set134(int v) { m_134 = v; }
-    void set160(int v) { m_160 = v; }
+    void set134(const int &v) { m_134 = v; }
+    void set160(const int &v) { m_160 = v; }
+    const int &get160() const { return m_160; }
+    const int &get164() const { return m_164; }
+    const int &getDevicePlaylistPos() const { return m_status[0]; }
+    const int &getViewPos() const { return m_status[2]; }
+    const int &getViewLen() const { return m_status[3]; }
+    const int &getTime() const { return *(const int *)&m_128.m_lo; }
+    const int &getDuration() const { return *(const int *)&m_128.m_hi; }
+    const int &getDeviceSpeed() const { return m_10c; }
+    void setDevicePlaylistPos(const int &pos) { m_status[0] = pos; }
     void setAutoPause(const int &v) { m_autoPause = v; }
-    void setLastStopReceivedWasUnexpected(int v) { m_lastStopReceivedWasUnexpected = v; }
+    void setLastStopReceivedWasUnexpected(const int &v) { m_lastStopReceivedWasUnexpected = v; }
     void setDeviceFileId(const unsigned long long &fid) { m_deviceFileId = fid; }
     void setPlayedFileId(const unsigned long long &fid) { m_playedFileId = fid; }
     void setDeviceSpeed(int speed) { m_10c = speed; }
@@ -174,7 +183,7 @@ public:
     const int &getDevicePlaylistLen() const { return m_status[1]; }
     const int &getPlayMode() const { return m_playMode; }
     static int isFastSlowState(const int &state) { return state == 4 || state == 5 || state == 8 || state == 9; }
-    void setRequestedPlayState(int state) { m_requestedPlayState = state; }
+    void setRequestedPlayState(const int &state) { m_requestedPlayState = state; }
     const int &getRequestedPlayState() const { return m_requestedPlayState; }
     const int &getLastStopReceivedWasUnexpected() const { return m_lastStopReceivedWasUnexpected; }
     const int &getAutoPause() const { return m_autoPause; }
@@ -185,11 +194,12 @@ public:
     const unsigned long long &getDeviceFileId() const { return m_deviceFileId; }
     const unsigned long long &getPlayedFileId() const { return m_playedFileId; }
 
+    void postEvent(int event) __asm__("FUN_08404478");
+
 private:
     bool isInState(int state) __asm__("FUN_084030b8");
     void exitState(int state) __asm__("FUN_084030f4");
     void enterState(int state) __asm__("FUN_084044b0");
-    void postEvent(int event) __asm__("FUN_08404478");
     void transition(int parent, int from, int to) __asm__("FUN_084047cc");
 
     char m_pad0[0x10];
@@ -227,7 +237,7 @@ public:
     unsigned long long m_playedFileId;
     int m_lastStopReceivedWasUnexpected;
     int m_160;
-    char m_pad164[0x168 - 0x164];
+    int m_164;
 };
 
 #endif
