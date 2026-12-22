@@ -3163,4 +3163,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08fe84c8` (`CGDSPSinkDTCPExchange` constructor, 16 lines): after the open check the original computes `this + 64` again for
     `m_config` and `m_source`, ours keeps the register of the timer listener base. Ruled out: inline helpers, a local copy of
     `this`, a reference to `m_config`, inverted condition, `-fno-gcse`, `-frerun-cse-after-loop`, the `-fno-cse-*` flags.
+  - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
+    `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
 - `08fe5bf8` is static-initialiser glue (four tables at `09d7ccb4`-`09d7cce4`), skipped.
