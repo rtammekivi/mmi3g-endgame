@@ -6,11 +6,12 @@
 struct SRecorderFolder {
     unsigned long long id;
     int kind;
-    int trackCount;
+    int isSelected;
 };
 
 class CRecorderFolderList {
 public:
+    SRecorderFolder &operator[](int i) __asm__("FUN_087a6390");
     const SRecorderFolder &operator[](int i) const __asm__("FUN_087a6390");
     void resize(int n, const SRecorderFolder &fill) __asm__("FUN_087a6e2c");
     void append(const SRecorderFolder &folder) __asm__("FUN_087a6fcc");
@@ -48,9 +49,15 @@ public:
         __asm__("FUN_087a8494");
     void requestMediumEntries() __asm__("FUN_087a9264");
     void setEnabled(int enabled) __asm__("FUN_087a9368");
+    void selectEntry(int isContentFilter, const CPlaylistEntryList &levels, const int &source,
+                     const unsigned long long &entryID, const int &entryType, int isRecursive,
+                     const unsigned &mediaType, int isSelected) __asm__("FUN_087a8ee8");
     void onRequiredSpace() __asm__("FUN_087a5de8");
 
 private:
+    void updateSelection(const unsigned long long &entryID, const int &entryType, int isRecursive,
+                         const unsigned &mediaType, int isSelected, const int &kind, int isContent)
+        __asm__("FUN_087a869c");
     void getSelectionFlags(int &flags, const int &kind, const int &selected) __asm__("FUN_087a6520");
     int selectionKind(const int &kind) __asm__("FUN_087a5970");
     static int toFlag(int value)
@@ -78,7 +85,8 @@ private:
     CMediaResultSet *m_partialFolderQuery;
     CMediaResultSet *m_spaceQuery;
     CMediaResultSet *m_parentQuery;
-    int m_48[2];
+    int m_48;
+    CMediaResultSet *m_rootFolderQuery;
     CMediaResultSet *m_rootQuery;
     CMediaResultSet *m_selectionQuery;
     CMediaResultSet *m_mediumQuery;
