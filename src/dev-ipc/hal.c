@@ -25,6 +25,91 @@ extern struct sigevent *rxEvent __asm__("d_08052050");
 extern volatile unsigned *fpgaBase __asm__("d_08052054");
 extern hal_regs_t regs __asm__("d_08052058");
 
+typedef struct core_version {
+    unsigned version;
+    unsigned mask;
+    unsigned size;
+    int type;
+} core_version_t;
+
+extern const core_version_t coreVersions[2] __asm__("d_0804f2e8");
+
+static int halReadVersion(unsigned *version, unsigned *date)
+{
+    unsigned i;
+
+    if (fpgaBase[13] != 0) {
+        regs.fifo = (unsigned)&fpgaBase[4];
+        regs.ctrl = (unsigned)&fpgaBase[5];
+        regs.intr = (unsigned)&fpgaBase[6];
+        regs.mask = (unsigned)&fpgaBase[7];
+        *version = fpgaBase[15] << 16 | fpgaBase[14] << 8 | fpgaBase[13];
+        *date = *version;
+    } else {
+        regs.fifo = (unsigned)&fpgaBase[16];
+        regs.ctrl = (unsigned)&fpgaBase[17];
+        regs.intr = (unsigned)&fpgaBase[18];
+        regs.mask = (unsigned)&fpgaBase[19];
+        for (i = 0; i < 4; i++) {
+            fpgaBase[20] = i;
+            *version |= fpgaBase[20] << (24 - i * 8);
+        }
+        for (i = 0; i < 4; i++) {
+            fpgaBase[20] = i + 4;
+            *date |= fpgaBase[20] << (24 - i * 8);
+        }
+    }
+
+    for (i = 0; i < 2; i++) {
+        if (coreVersions[i].version == (*version & coreVersions[i].mask))
+            return coreVersions[i].type;
+    }
+    return -1;
+}
+
+int halInit(void)
+{
+    hal_options_t *opt = halOptionsGet();
+    unsigned version;
+    unsigned date;
+    unsigned size = 0;
+    unsigned i;
+    int type;
+    int ret = 0;
+
+    for (i = 0; i < 2; i++) {
+        if (coreVersions[i].size > size)
+            size = coreVersions[i].size;
+    }
+    if (fpgaAttach(opt->vendorId, opt->deviceId, opt->offset, size, opt->bar, (void **)&fpgaBase) != 0) {
+        TRACE_ERROR("dev-ipc: Can't attach to PCI card");
+    } else {
+        version = 0;
+        date = 0;
+        if (opt->intr == -1)
+            opt->intr = fpgaInterrupt();
+        type = halReadVersion(&version, &date);
+        TRACE_INFO("dev-ipc: PCI mem address: 0x%X", fpgaBase);
+        TRACE_INFO("dev-ipc: PCI int vector:  %u", opt->intr);
+        TRACE_INFO("dev-ipc: Core version:    %08X", version);
+        TRACE_INFO("dev-ipc: Core date code:  %08X", date);
+        if (type != -1) {
+            InterruptDisable();
+            out32(regs.mask, in32(regs.mask) & ~IRQ_RX);
+            out32(regs.mask, in32(regs.mask) & ~IRQ_ACK);
+            out32(regs.ctrl, IRQ_RX);
+            out32(regs.ctrl, IRQ_ACK);
+            InterruptEnable();
+            ret = 1;
+        } else {
+            TRACE_ERROR("dev-ipc: Wrong core version (%08X)", version);
+            for (i = 0; i < 2; i++)
+                TRACE_ERROR("dev-ipc: Supported core version (%08X)", coreVersions[i].version);
+        }
+    }
+    return ret;
+}
+
 const struct sigevent *halInterrupt(void *area, int id) __asm__("FUN_080436a0");
 const struct sigevent *halInterrupt(void *area, int id)
 {

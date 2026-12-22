@@ -40,3 +40,11 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   silently as an if/else-if chain, else `EINTR` for a pulse of one of the thread's own events. 7 halfwords: theirs tests
   `ms` after the time-out and `sigev_notify` stores, ours before the multiply. Ruled out: other tests of `ms` or `timeout`,
   store order, `SIGEV_UNBLOCK_INIT`, a `do {} while (0)` around the stores.
+- `handlerWake` `FUN_08046fc0`: for 0 sets the flow flag (`atomic_set`) and wakes when it was clear, else counts `pending` up under
+  its mutex and wakes when `pending` was 0 or `idle` was 1 (`idle` cleared in both arms). `if ((flags & 1) == 0) {...; wake = 1;}
+  else wake = 0;` gives their first half. In the second half theirs keeps `wake = 0` (r9) apart from the zero stored in
+  `idle` (r1), ours stores `wake`'s register, 28 halfwords. Ruled out: `wake` as char, `idle` volatile, `wake = 0` in the last
+  else, one shared arm, inline helpers.
+- `ipcSignal` `FUN_08047680`: looks the name up in `signals`, warns, `ipcExit(0)` unless `SIGBUS`/`SIGSEGV`, else `SIG_DFL` and
+  `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2). Ruled out:
+  switch, early return, other loop forms, an inline name lookup.
