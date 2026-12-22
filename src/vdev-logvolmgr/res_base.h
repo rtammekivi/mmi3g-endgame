@@ -59,8 +59,13 @@ typedef struct res_storagedev_args {
 } res_storagedev_args_t;
 
 typedef struct res_config_nfm {
-    char reserved[0x3fc];
-    char pkgpath[0x204];
+    char type[0xff];
+    char name[0xff];
+    char version[0xff];
+    char format[0xff];
+    char pkgpath[0xff];
+    char userflags[0xff];
+    int lines;
 } res_config_nfm_t;
 
 typedef struct res_storagedev {
