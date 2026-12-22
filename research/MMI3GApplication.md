@@ -4249,3 +4249,7 @@ Parked functions, with the best attempt and what was ruled out:
   local before `stateText()`. Ruled out: `int` and `short` parameters, casts, locals and references for the state.
 - Parked `08d6ded8` (`CGNavDevRTSM::updateNextNode`): only the order of two stack arguments of `requestSections` differs
   (the found flag is stored after the zeros). Ruled out: literal 1, a local flag, `isRequested` for the zeros.
+- Parked `08d5d734` (`CGXvpParser::parsePaths`, the path decoder of the vector pictures): the frame is 80 bytes, ours 100. The
+  firmware keeps the position in `r13`/`r11` and both fixed y values in `r12`/`r8`, and spills the entry pointer and both bit
+  widths. Operations 0 to 6: end, move, line, quad, cubic, smooth quad, smooth cubic. Ruled out: temporary points, named
+  points, coordinates per case or per function, `-fno-web`.

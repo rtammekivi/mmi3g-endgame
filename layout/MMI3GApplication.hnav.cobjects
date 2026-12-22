@@ -7949,3 +7949,7 @@ split src/MMI3GApplication/nav/CGNavDevRTv2SM_commands.cc
 split src/MMI3GApplication/nav/CGNavDevRTv2SM_jobs.cc
 split src/MMI3GApplication/nav/CGNavDevDetailGetCommandList.cc
 split src/MMI3GApplication/nav/CGNavDevRTv2SM_children.cc
+split src/MMI3GApplication/mapviewer/CGXvpBitReader.cc
+split src/MMI3GApplication/mapviewer/CGXvpParser.cc
+split src/MMI3GApplication/mapviewer/CGXvpPicture.cc
+split src/MMI3GApplication/mapviewer/CGXvpVertexList.cc
