@@ -70,7 +70,7 @@ class CSPHVCardExchangeListener {
 
 class CSPHVCardExchangeSA {
 public:
-    void onMessage(CSPHVCardExchangeSAMessage *message) __asm__("FUN_0911e480");
+    void onMessage(CSPHVCardExchangeSAMessage *const message) __asm__("FUN_0911e480");
 
 private:
     bool isForeign(CSPHVCardExchangeSARequest *request) __asm__("FUN_086fd83c");
@@ -81,7 +81,7 @@ private:
     CDSIVCardExchangeProxy *m_proxy;
 };
 
-void CSPHVCardExchangeSA::onMessage(CSPHVCardExchangeSAMessage *message)
+void CSPHVCardExchangeSA::onMessage(CSPHVCardExchangeSAMessage *const message)
 {
     CHBTrace trace(&requestTrace);
     CSPHVCardExchangeSARequest *request = &message->m_request;
