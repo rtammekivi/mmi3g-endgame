@@ -30,6 +30,7 @@ struct CLinkQueue {
     CConstituentLink *m_first;
     CConstituentLink *m_last;
 
+    void append(CConstituentLink *link) __asm__("FUN_08e659a8");
     CConstituentLink *take() __asm__("FUN_08e656dc");
 };
 
@@ -81,3 +82,20 @@ CConstituentLink *CLinkQueue::take()
 
 template struct CNodeQueue<SBranchState, 190>;
 template struct CNodeQueue<SBranchPoint, 190>;
+
+void CLinkQueue::append(CConstituentLink *link)
+{
+    if (!link && !hbCheckFailed(1, 190))
+        return;
+    if (m_amount == 0) {
+        m_first = link;
+        m_last = link;
+    } else {
+        setNextLink(m_last, link);
+        m_last = link;
+    }
+    m_amount++;
+    if (getNextLink(m_last))
+        hbCheckFailed(1, 207);
+    setNextLink(m_last, (CConstituentLink *)-1);
+}

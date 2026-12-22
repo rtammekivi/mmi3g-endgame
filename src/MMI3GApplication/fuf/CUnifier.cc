@@ -26,15 +26,22 @@ extern CConstituentNode *resumedNode __asm__("d_09a5b24c");
 SUnifierState &getLast(CHBList<SUnifierState> &states) __asm__("FUN_08e60aac");
 void removeLast(CHBList<SUnifierState> &states) __asm__("FUN_08e60994");
 
+void clearFrozenNodes() __asm__("FUN_08e76bc0");
+int visit(int level, CConstituentNode *node) __asm__("FUN_08e5e89c");
+int isLeaf(CConstituentNode *node) __asm__("FUN_08e608f0");
+
 class CUnifier {
 public:
     int start(CConstituentNode *node) __asm__("FUN_08e60934");
     void backtrack() __asm__("FUN_08e60ac4");
+    int advance() __asm__("FUN_08e60d08");
+    int finish() __asm__("FUN_08e60b2c");
+    int descend(CConstituentNode *node) __asm__("FUN_08e60c50");
     int resume() __asm__("FUN_08e61118");
     int resume(CConstituentNode *next) __asm__("FUN_08e60fa4");
 
 private:
-    int m_0;
+    int m_level;
     CConstituentNode *m_root;
     CHBList<SUnifierState> m_states;
     SUnifierState m_current;
@@ -71,4 +78,19 @@ int CUnifier::resume()
         node = node->getNextSibling();
     }
     return 1;
+}
+
+int CUnifier::advance()
+{
+    if (!m_current.m_node) {
+        clearFrozenNodes();
+        return finish();
+    }
+    CConstituentNode *node = m_current.m_node->next();
+    if (!node)
+        return finish();
+    visit(m_level, node->getFirst());
+    if (isLeaf(node))
+        return start(node);
+    return descend(node);
 }

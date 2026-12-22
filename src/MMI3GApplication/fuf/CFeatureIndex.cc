@@ -23,11 +23,23 @@ private:
     int m_0[3];
 };
 
+struct SFeatureMark {
+    unsigned short m_mark;
+    int m_node;
+};
+
+class CNodeMarks {
+public:
+    unsigned isUsed(unsigned short mark) const __asm__("FUN_08e7234c");
+};
+
 struct SFeatureEnvironment {
     static SFeatureEnvironment *instance() __asm__("FUN_08e72610");
 
     int m_0[3];
     int m_hashSize;
+    int m_16[3];
+    CNodeMarks m_marks;
 };
 
 class CFeatureIndex {
@@ -38,10 +50,20 @@ public:
     void clear() __asm__("FUN_08e780d0");
     void resize(int size) __asm__("FUN_08e781b4");
     CFeatureNode *createNode() __asm__("FUN_08e78518");
+    void removeLast() __asm__("FUN_08e780f0");
+    SFeatureMark &getLast() __asm__("FUN_08e78378");
     void checkSize() __asm__("FUN_08e78304");
 
 private:
-    int m_0[6];
+    bool isEmpty() const { return m_count == 0; }
+    unsigned isLastUsed()
+    {
+        SFeatureMark &last = getLast();
+        return SFeatureEnvironment::instance()->m_marks.isUsed(last.m_mark);
+    }
+
+    int m_count;
+    int m_4[5];
     CFeatureList m_features;
 };
 
@@ -58,4 +80,13 @@ void CFeatureIndex::reset(int amount)
     m_features.append(amount, amount);
     resize(SFeatureEnvironment::instance()->m_hashSize);
     add(CFeaturePath(m_features));
+}
+
+CFeatureNode *CFeatureIndex::createNode()
+{
+    while (!isEmpty() && !isLastUsed())
+        removeLast();
+    if (isEmpty())
+        add(CFeaturePath(m_features));
+    return (CFeatureNode *)&getLast().m_node;
 }

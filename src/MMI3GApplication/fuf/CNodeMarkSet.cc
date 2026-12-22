@@ -1,5 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/fuf -fcheck-new */
-/* asmtree-syms: _ZN12SFufSettingsC1Ev=0x08e7249c _ZN9SNodeMarkC1Ev=0x08e6dd28 */
+/* asmtree-syms: memset=0x0804b7cc _ZN12SFufSettingsC1Ev=0x08e7249c _ZN9SNodeMarkC1Ev=0x08e6dd28 */
+void operator delete[](void *p) __asm__("FUN_0807e79c");
+void *operator new[](unsigned size) __asm__("FUN_0807e760");
+extern "C" void *memset(void *p, int value, unsigned size);
+
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const char sourceFileEnvironment[] __asm__("s_0986e7e4");
@@ -7,6 +11,7 @@ extern const unsigned short invalidNodeMark __asm__("d_0986e7e0");
 
 class CNodeMarkSet {
 public:
+    void reset(int size) __asm__("FUN_08e72258");
     void allocate() __asm__("FUN_08e726b0");
     void release() __asm__("FUN_08e72650");
     void set(unsigned short mark) __asm__("FUN_08e7222c");
@@ -119,4 +124,19 @@ SNodeMark::SNodeMark()
 {
     m_mark = CMarkedEnvironment::instance()->m_mark;
     m_isInvalid = invalidNodeMark == m_mark;
+}
+
+void CNodeMarkSet::reset(int size)
+{
+    if (size) {
+        delete[] m_bits;
+        size++;
+        unsigned short word = (unsigned short)size >> 5;
+        m_size = (word * 32 + 32) >> 5;
+        m_bits = new unsigned[m_size];
+    }
+    m_current = 1;
+    m_next = 1;
+    memset(m_bits, 0, m_size * sizeof(unsigned));
+    set(m_current);
 }

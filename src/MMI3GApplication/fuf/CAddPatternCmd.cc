@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/fuf -fcheck-new */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 */
+/* asmtree-syms: _ZN11SPathCursorC1EPK10CPathTable=0x08e66448 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 */
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CConstituentNode.h"
 
@@ -30,6 +30,7 @@ private:
 };
 
 struct SPathCursor {
+    SPathCursor(const CPathTable *table);
     bool atEnd() const { return m_position == m_table->count(); }
     void next()
     {
@@ -54,6 +55,12 @@ public:
 };
 
 class CPatternNode : public CPatternHead, public CNodeStructure {
+public:
+    const CPathTable *getPaths() const { return &m_paths; }
+
+private:
+    int m_8[6];
+    CPathTable m_paths;
 };
 
 class CPatternNodeRef {
@@ -118,4 +125,9 @@ CHBString CAddPairCmd::describe() const
 {
     CHBString text(textPairPrefix);
     return text.append(*m_name).append(textPairSeparator).append(m_value->describe()).append(textPairSuffix);
+}
+
+SPathCursor getFirstPath(const CPatternNode *node)
+{
+    return SPathCursor(node->getPaths());
 }
