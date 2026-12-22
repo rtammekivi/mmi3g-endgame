@@ -46,7 +46,7 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
-ipcflags=(-O2 -fomit-frame-pointer)
+ipcflags=(-O2 -fomit-frame-pointer -fno-regmove)
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac

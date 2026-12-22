@@ -1,1 +1,6 @@
 split src/dev-ipc/list.c
+split src/dev-ipc/mutex.c
+split src/dev-ipc/queue.c
+split src/dev-ipc/timer.c
+split src/dev-ipc/trace.c
+split src/dev-ipc/cycles.c

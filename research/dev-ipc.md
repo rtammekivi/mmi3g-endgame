@@ -9,5 +9,5 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
 - `.bss` is 8-aligned (`__bss_start` `0x08051f5c`, the copies from `0x08051f60`): `align .bss 3` in `units/align.o`,
   linked last.
 - `qnx_info.py --usage` (a `#ifdef __USAGE` file), no `--data-paddr`, no `--fill-bss`.
-- C is GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, the build's default. `split <source>` lines in `layout/dev-ipc.cobjects`
+- C is GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer -fno-regmove`, the build's default. `split <source>` lines in `layout/dev-ipc.cobjects`
   place each function of a file at the address in its `FUN_` name, so a module can be partly in C.
