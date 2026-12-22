@@ -9,6 +9,7 @@ extern const CHBTraceInfo tr_09d06248 __asm__("d_09d06248");
 extern const CHBTraceInfo tr_09d062e4 __asm__("d_09d062e4");
 extern const CHBTraceInfo tr_09d06170 __asm__("d_09d06170");
 extern const CHBTraceInfo tr_09d069c0 __asm__("d_09d069c0");
+extern const CHBTraceInfo tr_09d0623c __asm__("d_09d0623c");
 extern const CHBTraceInfo tr_09d060ec __asm__("d_09d060ec");
 extern const CHBTraceInfo tr_09d06104 __asm__("d_09d06104");
 extern const CHBTraceInfo tr_09d060f8 __asm__("d_09d060f8");
@@ -123,6 +124,7 @@ extern const char str_096fbca8[] __asm__("s_096fbca8");
 extern const char str_096fbcf0[] __asm__("s_096fbcf0");
 extern const char str_096fbd30[] __asm__("s_096fbd30");
 extern const char str_096fbd7c[] __asm__("s_096fbd7c");
+extern const char str_096f6fac[] __asm__("s_096f6fac");
 extern const CHBString g_empty_09a6b4c0 __asm__("d_09a6b4c0");
 extern const CHBString g_str_09d06054 __asm__("d_09d06054");
 
@@ -160,6 +162,8 @@ struct SFBList {
     SFBList();
     ~SFBList();
     void append(const SFItem &) __asm__("FUN_08980834");
+    void clear() __asm__("FUN_08980c5c");
+    SFItem &at(int) __asm__("FUN_0897ef3c");
 };
 
 struct SCFItem {
@@ -267,6 +271,20 @@ struct SSub7c {
     int get() const { return m_0; }
 };
 
+struct SServiceStatus {
+    int m_0;
+    int m_4;
+    CHBString m_8;
+    unsigned char m_c;
+};
+
+struct SServiceStatusList {
+    int count;
+    const SServiceStatus &at(int) const __asm__("FUN_0897ef74");
+};
+
+extern "C" int F0897bf5c(void *, const int &, const CHBString &) __asm__("FUN_0897bf5c");
+
 struct SSub6c {
     int m_0;
     int m_4;
@@ -317,7 +335,9 @@ struct CPhone804 {
     STemperatureLimits m_e24;
     char pad8[0xf40 - 0xe30];
     int m_f40;
-    char pad3[0xf74 - 0xf44];
+    char pad3[0xf48 - 0xf44];
+    SFBList m_f48;
+    char pad10[0xf74 - 0xf60];
     int m_f74;
     char pad9[0x1008 - 0xf78];
     int m_1008;
@@ -335,6 +355,8 @@ struct CPhone804 {
     int canHangupEnhanced(const int &id) __asm__("FUN_0897e548");
     void requestHangupCall(const int &callId) __asm__("FUN_0897f268");
     void responseIoctrl(int domain, int opType, int id, const int *error, const SMessageList *messages) __asm__("FUN_0897eb70");
+    void forward(const int &status, const CHBString &number) { F0897bf5c(m_4e4, status, number); }
+    void serviceStatusResult(const SServiceStatusList *list) __asm__("FUN_08980c8c");
     void callWaitingResult(int err, int sub, int unused, const SIntListA *lA, const SIntListC *lC, const CHBString *tag) __asm__("FUN_08982810");
 };
 
@@ -1070,5 +1092,60 @@ void CPhonePersistence::onValue(int ns, long long key, int value, const int *err
                 F09225bd4(m_1c->m_4f4);
             }
         }
+    }
+}
+
+void CPhone804::serviceStatusResult(const SServiceStatusList *list) {
+    CHBTrace trace(&tr_09d0623c);
+    m_f48.clear();
+    for (int i = 0; i < list->count; ++i) {
+        if (trace.isEnabled(64)) {
+            const int &status = list->at(i).m_0;
+            const int &reason = list->at(i).m_4;
+            const char *number = list->at(i).m_8.c_str();
+            unsigned char cls = list->at(i).m_c;
+            trace.debug(str_096f6fac, i, status, reason, number, cls);
+        }
+    }
+    if (list->count > 1) {
+        v66(m_f48, 7);
+        return;
+    }
+    int first = 0;
+    SFItem item;
+    m_f48.append(item);
+    m_f48.at(first).m_8 = list->at(first).m_c;
+    int status = 7;
+    switch (list->at(first).m_0) {
+    case 2:
+        status = 2;
+        break;
+    case 0:
+        status = 1;
+        m_f48.at(first).m_0 = 1;
+        break;
+    case 1:
+        status = 0;
+        m_f48.at(first).m_0 = 0;
+        break;
+    default:
+        m_f48.clear();
+        v66(m_f48, 7);
+        return;
+    }
+    int reason = list->at(first).m_4;
+    switch (reason) {
+    case 10:
+        m_f48.at(first).m_4 = reason;
+        forward(status, list->at(first).m_8);
+        break;
+    case 12:
+        m_f48.at(first).m_4 = reason;
+        forward(status, list->at(first).m_8);
+        break;
+    default:
+        m_f48.clear();
+        v66(m_f48, 7);
+        return;
     }
 }
