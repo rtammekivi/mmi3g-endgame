@@ -1,11 +1,28 @@
 #ifndef CTUNERANNOUNCEMENTPRESCTRL_H
 #define CTUNERANNOUNCEMENTPRESCTRL_H
 
+#pragma interface
+
 #include "CHBString.h"
 #include "CHBTrace.h"
 
+struct CInterfaceVersion {
+    int m_major;
+    int m_minor;
+    int m_patch;
+};
+
+class CAMFMTunerListener;
+class CAMFMTunerEngineeringListener;
+class CDABTunerListener;
+class CDABTunerEngineeringListener;
+
 class CAMFMTunerProxy {
 public:
+    static CAMFMTunerProxy *getProxy(const char *roleName) __asm__("FUN_0912bc10");
+    static void releaseProxy(const char *roleName) __asm__("FUN_0912bc68");
+    void addListener(unsigned id, CAMFMTunerListener *listener) __asm__("FUN_0912bcc8");
+    void removeListener(CAMFMTunerListener *listener) __asm__("FUN_0912bcf0");
     const int &getDetectedDevice() const { return m_detectedDevice; }
 
 private:
@@ -15,6 +32,11 @@ private:
 
 class CAMFMTunerEngineeringProxy {
 public:
+    static CAMFMTunerEngineeringProxy *getProxy(const char *roleName) __asm__("FUN_0912f398");
+    static void releaseProxy(const char *roleName) __asm__("FUN_0912f3f0");
+    void addListener(unsigned id, CAMFMTunerEngineeringListener *listener) __asm__("FUN_0912f438");
+    void removeListener(CAMFMTunerEngineeringListener *listener) __asm__("FUN_0912f44c");
+    void setAnnouncementSwitch(int filter) __asm__("FUN_0912f654");
     void abortAnnouncement(const int &type) __asm__("FUN_0912f61c");
     const int &getAnnouncementStatus() const { return m_announcementStatus; }
     const CHBString &getAnnouncementStationName() const { return m_announcementStationName; }
@@ -38,6 +60,10 @@ struct CDABService {
 
 class CDABTunerProxy {
 public:
+    static CDABTunerProxy *getProxy(const char *roleName) __asm__("FUN_0916a42c");
+    static void releaseProxy(const char *roleName) __asm__("FUN_0916a484");
+    void addListener(unsigned id, CDABTunerListener *listener) __asm__("FUN_0916a4e4");
+    void removeListener(CDABTunerListener *listener) __asm__("FUN_0916a50c");
     const CDABService &getSelectedService() const { return m_selectedService; }
     const int &getDetectedDevice() const { return m_detectedDevice; }
 
@@ -50,6 +76,11 @@ private:
 
 class CDABTunerEngineeringProxy {
 public:
+    static CDABTunerEngineeringProxy *getProxy(const char *roleName) __asm__("FUN_0916eba0");
+    static void releaseProxy(const char *roleName) __asm__("FUN_0916ebf8");
+    void addListener(unsigned id, CDABTunerEngineeringListener *listener) __asm__("FUN_0916ec40");
+    void removeListener(CDABTunerEngineeringListener *listener) __asm__("FUN_0916ec54");
+    void setAnnouncementFilter(unsigned short filter) __asm__("FUN_0916ef50");
     void abortAnnouncement(unsigned short mask) __asm__("FUN_0916ef18");
     const unsigned short &getAnnouncementFilter() const { return m_announcementFilter; }
     const int &getAnnouncementStatus() const { return m_announcementStatus; }
@@ -64,8 +95,13 @@ private:
     int m_occupied;
 };
 
+class CHBTimerListener;
+
 class CHBTimer {
 public:
+    CHBTimer(CHBTimerListener *listener);
+    ~CHBTimer();
+    void start(int ms, int once) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
     int isRunning() const { return m_id != 0; }
 
@@ -85,7 +121,9 @@ struct CHBNotificationEvent {
 
 class CHBComponentBase {
 public:
-    virtual void v0();
+    CHBComponentBase();
+    virtual ~CHBComponentBase();
+    virtual CInterfaceVersion getInterfaceVersion() = 0;
 
 private:
     int m_4[4];
@@ -93,14 +131,18 @@ private:
 
 class CSPHTunerAnnouncementStub {
 public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
+    CSPHTunerAnnouncementStub();
+    virtual ~CSPHTunerAnnouncementStub();
+    virtual void processEvent(const CHBNotificationEvent &event);
+    virtual CInterfaceVersion getInterfaceVersion() = 0;
     virtual void updateFilter(unsigned short filter);
     virtual void updateAvailability(unsigned short mask);
     virtual void updateStatus(const int &status);
     virtual void updateStationName(const CHBString &name);
+    virtual void requestSetFilter(const unsigned short &filter) = 0;
+    virtual void requestAbort(const unsigned short &type) = 0;
+    virtual void onClientAttached();
+    virtual void onClientDetached();
     const int &getStatus() const { return m_status; }
     const CHBString &getStationName() const { return m_stationName; }
 
@@ -108,17 +150,77 @@ protected:
     int m_4[27];
     int m_status;
     CHBString m_stationName;
+    char m_pad120[16];
 };
 
-class CTunerAnnouncementPresCtrl : public CHBComponentBase, public CSPHTunerAnnouncementStub {
+class CAMFMTunerListener {
 public:
-    void requestAbort(const unsigned short &type) __asm__("FUN_089acd44");
-    void requestSetFilter(const unsigned short &filter) __asm__("FUN_089adfe4");
-    void processFMNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089adf6c");
-    void processFMEngineeringNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089ae3fc");
-    void processDABNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089ae2bc");
-    void processDABEngineeringNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089ae0f4");
-    void processTimerEvent(const CHBNotificationEvent &event) __asm__("FUN_089ad5b8");
+    CAMFMTunerListener();
+    virtual ~CAMFMTunerListener();
+    virtual void processFMNotificationEvent(const CHBNotificationEvent &event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CAMFMTunerEngineeringListener {
+public:
+    CAMFMTunerEngineeringListener();
+    virtual ~CAMFMTunerEngineeringListener();
+    virtual void processFMEngineeringNotificationEvent(const CHBNotificationEvent &event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CDABTunerListener {
+public:
+    CDABTunerListener();
+    virtual ~CDABTunerListener();
+    virtual void processDABNotificationEvent(const CHBNotificationEvent &event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CDABTunerEngineeringListener {
+public:
+    CDABTunerEngineeringListener();
+    virtual ~CDABTunerEngineeringListener();
+    virtual void processDABEngineeringNotificationEvent(const CHBNotificationEvent &event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CHBTimerListener {
+public:
+    CHBTimerListener();
+    virtual ~CHBTimerListener();
+    virtual void processTimerEvent(const CHBNotificationEvent &event) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CTunerAnnouncementPresCtrl : public CHBComponentBase,
+                                   public CSPHTunerAnnouncementStub,
+                                   public CAMFMTunerListener,
+                                   public CAMFMTunerEngineeringListener,
+                                   public CDABTunerListener,
+                                   public CDABTunerEngineeringListener,
+                                   public CHBTimerListener {
+public:
+    CTunerAnnouncementPresCtrl();
+    virtual ~CTunerAnnouncementPresCtrl();
+    virtual CInterfaceVersion getInterfaceVersion() __asm__("FUN_089acc64");
+    virtual void processFMNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089adf6c");
+    virtual void processFMEngineeringNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089ae3fc");
+    virtual void processDABNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089ae2bc");
+    virtual void processDABEngineeringNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_089ae0f4");
+    virtual void processTimerEvent(const CHBNotificationEvent &event) __asm__("FUN_089ad5b8");
+    virtual void requestSetFilter(const unsigned short &filter) __asm__("FUN_089adfe4");
+    virtual void requestAbort(const unsigned short &type) __asm__("FUN_089acd44");
 
 private:
     void updateAvailability() __asm__("FUN_089ace54");
@@ -140,7 +242,6 @@ private:
     void processDABEngineeringStatusAnnouncementStatus() __asm__("FUN_089ae060");
     void processDABEngineeringStatusAnnouncementFilter() __asm__("FUN_089ad380");
 
-    char m_pad140[0xec - 140];
     CAMFMTunerProxy *m_fm;
     CAMFMTunerEngineeringProxy *m_fmEngineering;
     CDABTunerProxy *m_dab;

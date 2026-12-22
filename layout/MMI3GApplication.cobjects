@@ -3664,3 +3664,5 @@ split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processDAB.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_update.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_sendFilter.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_dtor.cc
