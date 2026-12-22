@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CPMMEBaseDBLCtrl.h"
 #include "CPMMEPresCtrlParts.h"
 
 class CHBTrace;
@@ -13,9 +14,9 @@ enum { POSTPROCESSING_DELETE = 1, POSTPROCESSING_IMPORT = 2, POSTPROCESSING_SYNC
 enum { JOB_IMPORT = 1, JOB_DELETE = 2, JOB_UPDATE = 3 };
 enum { IMPORT_STATE_NONE, IMPORT_STATE_RUNNING, IMPORT_STATE_DONE, IMPORT_STATE_FAILED };
 
-struct SActiveMedia {
-    SActiveMedia();
-    ~SActiveMedia();
+struct SRecorderMedia {
+    SRecorderMedia();
+    ~SRecorderMedia();
     unsigned long long deviceID;
     unsigned mediaID;
 };
@@ -442,17 +443,6 @@ public:
     virtual void observerSlot0();
 };
 
-class CPMMERecorderFolderList : public CRecorderListCtrl,
-                                public CRecorderListResponses,
-                                public CRecorderListDMSListener,
-                                public CRecorderListObserver {
-public:
-    CPMMERecorderFolderList(CPMMEMediaBase *media, int browseMode);
-    ~CPMMERecorderFolderList() {}
-
-    int m_1c[91];
-};
-
 class CRecorderDeleteSelection {
 public:
     CRecorderDeleteSelection();
@@ -460,12 +450,14 @@ public:
     int m_0[5];
 };
 
-class CPMMEMediaRecorderDelete : public CPMMERecorderFolderList {
+class CPMMEMediaRecorderDelete : public CPMMEBaseDBLCtrl {
 public:
     CPMMEMediaRecorderDelete(CPMMEMediaBase *media, int browseMode);
     ~CPMMEMediaRecorderDelete();
     void updateAfterFileSelection(const unsigned long long *entryID, int contentType) __asm__("FUN_087a3984");
-    void updateAfterFolderSelection(const unsigned long long *entryID, const int *path, int isRange, int add) __asm__("FUN_087a3d00");
+    void updateAfterFolderSelection(const unsigned long long *entryID, const CPlaylistEntryList *path, int selectAll,
+                                    int selected) __asm__("FUN_087a3d00");
+    void getCounts() __asm__("FUN_087a3a90");
 
 private:
     int m_selectedCount;
@@ -737,7 +729,7 @@ private:
     CRecorderJob m_job;
     CRecorderRequests m_requests;
     CSyncRequest m_syncRequest;
-    SActiveMedia m_pendingMedia;
+    SRecorderMedia m_pendingMedia;
 };
 
 #endif

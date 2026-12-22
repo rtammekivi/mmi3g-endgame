@@ -7839,3 +7839,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   delay slot, one store at the join):** the call result and the member each in a local, in that order
   (`int synced = rowInt(row, 6); int flags = track.flags; if (synced == 0) flags |= 4; track.flags = flags;`).
   `if (rowInt(row, 6) == 0) track.flags |= 4;` loads and stores inside the branch with `or #4,r0`.
+- **`a && b` stays a branch chain (`tst a; bt.s L; ...; tst b; bt L; mov #1,r3; L: store`) instead of `negc; negc; and`:** fold
+  turns `&&` of two simple compares into `&` only when the right operand is a non-addressable decl. A by-value
+  parameter whose address is taken earlier in the function (`const int &isSelected = selected;`) is not simple, so
+  `m_flag = selectAll != 0 && isSelected != 0;` keeps the jumps, with the member address computed first and the 0 preset.
+  Taking the address later in the function is too late: the flag is set while parsing.
+- **An inline function or statement expression among call arguments is expanded before argument 0:** its body lands ahead
+  of the `this` address of the call. A `?:` or compare in the argument list is expanded in argument order.
