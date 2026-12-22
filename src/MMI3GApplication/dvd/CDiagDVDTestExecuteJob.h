@@ -7,6 +7,8 @@
 
 struct CDVDTestResult {
     CDVDTestResult(unsigned short status, int minRate, int maxRate, int averageRate, unsigned short defectBlocks, unsigned short countBlocks);
+    const unsigned short &getDefectBlocks() const { return m_defectBlocks; }
+    const unsigned short &getCountBlocks() const { return m_countBlocks; }
 
     unsigned short m_status;
     int m_minRate;
@@ -30,8 +32,7 @@ struct CDVDTestBlock {
     CDVDTestBlock();
 
     float m_time;
-    unsigned char m_0 : 2;
-    unsigned char m_defect : 1;
+    unsigned char m_flags;
     int m_8;
 };
 
@@ -83,7 +84,7 @@ private:
 
 class CDiagDVDTestExecuteJob : public CHBJobBase {
 public:
-    CDiagDVDTestExecuteJob(unsigned char mode);
+    CDiagDVDTestExecuteJob(signed char mode);
     virtual ~CDiagDVDTestExecuteJob();
     void *operator new(unsigned size) throw();
     virtual int execute() __asm__("FUN_085e2e80");
@@ -95,12 +96,12 @@ public:
     void abortTest(const CHBString &text, const int &error, unsigned short status) __asm__("FUN_085e21dc");
 
 private:
-    unsigned char m_mode;
+    signed char m_mode;
     CFileIOPointer m_file;
     CDVDTestBlockList m_blocks;
     int m_buffer[6];
     int m_92[3];
-    long long m_104;
+    unsigned long long m_104;
     int m_112[2];
     unsigned long long m_endPosition;
     int m_128[6];

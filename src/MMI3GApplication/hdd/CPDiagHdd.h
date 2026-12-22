@@ -60,9 +60,9 @@ public:
 class CDiagPersistenceProxy {
 public:
     int getState() const { return m_state; }
-    int getError() const { return m_error; }
-    int getKey() const { return m_key; }
-    int getWriteError() const { return m_writeError; }
+    const int &getError() const { return m_error; }
+    const int &getKey() const { return m_key; }
+    const int &getWriteError() const { return m_writeError; }
 
 private:
     int m_data[32];

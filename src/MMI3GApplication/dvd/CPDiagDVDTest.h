@@ -5,6 +5,15 @@
 #include "CDiagDVDTestExecuteJob.h"
 
 struct CJobID {
+    CJobID() : m_id(0), m_job(0) {}
+    CJobID(const CJobID &other) : m_id(other.m_id), m_job(other.m_job) {}
+    CJobID &operator=(const CJobID &other)
+    {
+        m_id = other.m_id;
+        m_job = other.m_job;
+        return *this;
+    }
+
     int m_id;
     void *m_job;
 };
@@ -38,6 +47,8 @@ struct CTestTimeoutEvent {
 };
 
 struct CTestProgressEvent {
+    const unsigned short &getProgress() const { return m_progress; }
+
     int m_data[5];
     unsigned short m_progress;
 };
