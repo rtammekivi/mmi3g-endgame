@@ -1460,7 +1460,16 @@ Parked:
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither).
-- Left in asm and untried (about 70): `0878c764 08785260 08770adc 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
+- Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, 24 of 376 halfwords): everything matches with
+  `const CDeviceList &devices = m_devices;` as a local (keeps the list address in `r13` and spills the device counter)
+  except the argument setup of the `readMedium(rows, device, i, medium)` call. The firmware loads `rows` from its slot
+  into `r5` ahead of the `long long` temporary for `i` (so sched2 fills the waits with the `r5` and call address loads
+  and `mov r12,r6` lands in the delay slot); ours builds the temporary first, the load then depends on the two stores
+  and comes last, and the push lands in the slot. The dumps show no sched1 pass, so the order is the one expand emits.
+  Ruled out: a `long long` local or `const long long &` for the row, an inline `rowIndex(i)`, a pointer local or a
+  reference local for `rows`, inline helpers taking `rows` by const reference or by address, `self()->readMedium`, an
+  inline `int row` overload of `readMedium`.
+- Left in asm and untried (about 70): `0878c764 08785260 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
 - Parked: `08783f14` (key event dispatcher: two event members at +28/+56 compared with `FUN_0836a740(&m, source, code)`, replaced by `m = Event(this)` (`087834c8`/`08783894`, `operator=` `08783664`/`08783d48`) when code and `info.m_state` are zero, then listener slots 2, 3, 6, 4 and 8). Draft `out/drafts/CMediaKeyEventDispatcher.cc` matches every instruction except the frame: the firmware reserves 168 bytes (six 28-byte slots, both temporaries at offset 0) where ours reserves 28. A temporary in the assignment, an inline by-value factory, an inline by-value setter, named locals in inline reset helpers and named-return factories (alone or fed to the by-value setter) all give 28.
 ## Round mmi-med30 (media 0x87a0000-0x87d4000, remaining untried list)
 
