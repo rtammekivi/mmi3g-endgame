@@ -3,6 +3,8 @@
 - `source` holds only binary-identical builds: everything it builds matches the firmware byte for byte. All source
   conversion work (asm or firmware-derived code into C/C++, matching, its build and docs) is committed on `source`,
   never on `main`.
+- The emulator (`emu/`, `research/EMULATOR.md`) is developed on `source` too. It boots stock and changed firmware alike;
+  the firmware sources on `source` stay stock.
 - `main` is `source` plus improvements: functional changes to the firmware (A2DP, adblink and the like) are committed
   on `main` only. Merge `source` into `main` after every `source` commit; never merge `main` into `source`.
 

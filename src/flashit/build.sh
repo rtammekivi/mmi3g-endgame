@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/flashit
 libc=$root/layout/so/libc.so.2
 src=$root/src/flashit
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$bu/ld/ld-new
 gcc344=$GCC_3_4_4/gcc
@@ -59,6 +61,6 @@ done
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o flashit.ld \
     crti.o crt1.o crtbegin.o "${units[@]/%/.o}" libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x0d10d000 --size 0x3bac --pack --usage "$src/flashit.c" flashit.ld flashit \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --pack --usage "$src/flashit.c" flashit.ld flashit \
     NAME=flashit DATE=2007/07/13_13-04-17_UTC HOST=OEKAN22I USER=BAchauer PLABEL=PL_qnx_flashit_07285A \
     QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632a_PSP3_07283A GCC_VERSION=3.4.4 CPU=sh

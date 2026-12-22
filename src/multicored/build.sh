@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/multicored
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/multicored
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/multicored.link
@@ -126,7 +128,7 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o multicored.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0ce02000 --size 135168 --data-paddr --fill-bss --usage "$root/src/multicored/multicored.use" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --data-paddr --fill-bss --usage "$root/src/multicored/multicored.use" \
     multicored.elf multicored NAME=multicored 'DESCRIPTION=Multicore daemon' DATE=2008/12/04-17:48:45- \
     STATE=Experimental HOST=oehhp022 USER=UVoelker GCC_VERSION=3.4.4 QNX_VERSION=630 \
     QNX_LABEL=RL_qnx_os_630SP2_PSP10_08064A

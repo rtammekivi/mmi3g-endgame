@@ -1,3 +1,4 @@
 COMPONENTS += thogs
 thogs.out := thogs
-thogs.orig := 3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/thogs
+thogs.orig := ifs-root_41/mnt/ifs-root/usr/bin/thogs
+thogs.fw := hnav

@@ -362,6 +362,31 @@ rec {
   } ''
     mkdir -p $out
     bsdtar -xf $src -C $out --strip-components 1 "0257_6 - 5th/metainfo2.txt" "0257_6 - 5th/MU9307" "0257_6 - 5th/MU9308"
+    bsdtar -xf $src -C $out --strip-components 6 "0257_6 - 5th/3/MU9308/efs-persist/41/default/efs-persist.efs"
+    mkdir -p $out/sss/general
+    bsdtar -xf $src -C $out/sss/general --strip-components 6 "0257_6 - 5th/3/sss/general/0/default"
     (cd $out && sha256sum -c --quiet ${../layout/fw.sha256})
+    echo "eb73578b9c7d6dd17c43b316abe5bc64f68f6ee335237a2f34b09e707a29571b  $out/efs-persist.efs" | sha256sum -c --quiet
+  '';
+  fw-k0260 = pkgs.runCommand "k0260-1-update" {
+    src = (pkgs.requireFile {
+      name = "bnav-k0260_1.zip";
+      sha256 = "5f8f6999d90f20ab84bd252b421fcd22a7e8f350b2a4ccc144f49ea0a3ffbe77";
+      message = ''
+        The stock BNav_EU_K0260_1_D1 update is not in the store. Download "8R0906961DP (BNav_EU_K0260_1_D1).zip" from
+        https://www.a5oc.com/threads/mmi-3g-basic-navigation-5-35-2-and-firmware-updates-currently-2022-2023.113473/
+        and add it:
+          nix store add --mode flat --name bnav-k0260_1.zip "8R0906961DP (BNav_EU_K0260_1_D1).zip"
+      '';
+    }).overrideAttrs (o: { meta = removeAttrs o.meta [ "license" ]; });
+    nativeBuildInputs = [ pkgs.libarchive ];
+    preferLocalBuild = true;
+  } ''
+    bsdtar -xf $src --strip-components 1 "8R0906961DP (BNav_EU_K0260_1_D1)/BNav_EU_K0260_1_D1_(A4-A5-Q5-Q7).rar"
+    mkdir -p $out
+    bsdtar -xf "BNav_EU_K0260_1_D1_(A4-A5-Q5-Q7).rar" -C $out metainfo2.txt MU9303 MU9304
+    mkdir -p $out/sss/general
+    bsdtar -xf "BNav_EU_K0260_1_D1_(A4-A5-Q5-Q7).rar" -C $out/sss/general --strip-components 5 2/sssGen/data/0/default
+    (cd $out && sha256sum -c --quiet ${../layout/bnav.fw.sha256})
   '';
 }

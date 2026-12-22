@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/sbin/io-media-nvidia
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/io-media-nvidia.link
@@ -158,7 +160,7 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o io-media-nvidia.elf \
     crti.o crt1.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x08791000 --size 0x340a76 --pack --usemsg \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --pack --usemsg \
     --poke "$root/src/io-media-nvidia/leftovers.txt" --usage-raw "$root/src/io-media-nvidia/io-media-nvidia.use" \
     io-media-nvidia.elf io-media-nvidia NAME=io-media-nvidia DATE=2009/03/04-16:49:05-EST STATE=stable HOST=ccbuild \
     USER=builder VERSION=12.7.14.2.K TAGID=2039@214626 "NMSDK=nMSDK 6.0097.0033 (R9.29c)"

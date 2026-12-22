@@ -228,7 +228,7 @@ libsocket and libc, behind the asm-first link; functions go to C one file each (
 
 ## Harman ifs-root binaries still copied from stock
 
-`make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
+`make fw hnav` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`research/WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `research/<name>.md` for its notes.
 

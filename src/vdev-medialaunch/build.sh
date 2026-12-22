@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/vdev-medialaunch
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/vdev-medialaunch
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/vdev-medialaunch.link
@@ -132,7 +134,7 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o vdev-medialaunch.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0ce77000 --size 86016 --data-paddr --fill-bss \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --data-paddr --fill-bss \
     --usage "$root/src/vdev-medialaunch/vdev-medialaunch.use" vdev-medialaunch.elf vdev-medialaunch \
     NAME=vdev-medialaunch DATE=2008/09/08_15-48-06_UTC HOST=OEKAP692 USER=NPatil PLABEL=PL_qnx_vdev-medialaunch_08371A \
     QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP3_08353A GCC_VERSION=3.4.4 CPU=sh

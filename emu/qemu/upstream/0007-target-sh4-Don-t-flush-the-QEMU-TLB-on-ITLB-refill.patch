@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 12:29:07 +0200
+Subject: [PATCH 7/7] target/sh4: Don't flush the QEMU TLB on ITLB refill
+
+copy_utlb_entry_itlb() flushed QEMU's TLB page of the ITLB entry it
+replaced. The ITLB caches the UTLB: the evicted entry's translation is
+still valid there, and every UTLB change (LDTLB, the memory-mapped UTLB
+arrays, MMUCR.TI) already flushes. With 4 ITLB entries, code spread
+over more than 4 pages refilled and flushed on every jump; under QNX
+get_mmu_address() and the page flushes went from 22% to 11% of host
+time without it.
+
+An ITLB entry written through the memory-mapped ITLB arrays without a
+matching UTLB entry now keeps translating until QEMU's TLB is flushed,
+where hardware would take an ITLB miss once it is evicted.
+---
+ target/sh4/helper.c | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index 33d0b58..44ff2d9 100644
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -286,9 +286,6 @@ static int copy_utlb_entry_itlb(CPUSH4State *env, int utlb)
+     tlb_t * ientry;
+     itlb = itlb_replacement(env);
+     ientry = &env->itlb[itlb];
+-    if (ientry->v) {
+-        tlb_flush_page(env_cpu(env), ientry->vpn << 10);
+-    }
+     *ientry = env->utlb[utlb];
+     update_itlb_use(env, itlb);
+     return itlb;

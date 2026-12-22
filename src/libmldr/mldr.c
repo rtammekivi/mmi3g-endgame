@@ -82,8 +82,8 @@ int mldr_init(struct mldr_handle **out, struct mldr_config *cfg, struct mldr_cal
         memset(h, 0, sizeof *h);
         h->ver.x0 = 1;
         h->ver.x2 = 64;
-        snprintf(h->ver.date, sizeof h->ver.date, "%s", "Jun  5 2013");
-        ret = snprintf(h->ver.time, sizeof h->ver.time, "%s", "16:16:34");
+        snprintf(h->ver.date, sizeof h->ver.date, "%s", MLDR_DATE);
+        ret = snprintf(h->ver.time, sizeof h->ver.time, "%s", MLDR_TIME);
         h->ev.xf8 = -1;
         h->ev.xf4 = -1;
         h->ev.xf0 = -1;

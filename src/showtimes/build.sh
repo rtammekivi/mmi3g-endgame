@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/sbin/showtimes
 libc=$root/layout/so/libc.so.2
 src=$root/src/showtimes
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -39,6 +41,6 @@ sdk_obj _udivsi3_i4 --isa=sh4
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o showtimes.ld \
     crti.o crt1.o crtbegin.o showtimes.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x093af000 --size 0x236f --crlf --usage "$src/showtimes.c" showtimes.ld showtimes \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --crlf --usage "$src/showtimes.c" showtimes.ld showtimes \
     NAME=showtimes DATE=2005/11/28_08-44-29_UTC HOST=OEKAP81W USER=JFelleisen PLABEL=PL_qnx_showtimes_05481A \
     QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP6_EFTDK110_05464A GCC_VERSION=2.95.3 CPU=sh

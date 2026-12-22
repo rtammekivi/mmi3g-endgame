@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/libpal_nad_ctrl.so
 src=$root/src/libpal_nad_ctrl
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 gcc=$GCC_3_4_4/gcc
 as=("$bu/gas/as-new" -little)
@@ -51,4 +53,4 @@ MAP
     --version-script libpal_nad_ctrl.map -o libpal_nad_ctrl.elf \
     crti.o crtbegin.o libpal_nad_ctrl.o libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2 \
     crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x08ece000 libpal_nad_ctrl.elf libpal_nad_ctrl.so
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr libpal_nad_ctrl.elf libpal_nad_ctrl.so

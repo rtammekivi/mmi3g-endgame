@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/dev-videoctrl
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/dev-videoctrl
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/dev-videoctrl.link
@@ -124,6 +126,6 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o dev-videoctrl.elf \
     units/align.o crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0cf3e000 --size 40960 --fill-bss --data-paddr --usage "$root/src/dev-videoctrl/dev-videoctrl.use" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --fill-bss --data-paddr --usage "$root/src/dev-videoctrl/dev-videoctrl.use" \
     dev-videoctrl.elf dev-videoctrl \
     NAME=dev-videoctrl DATE=2008/04/08_08-14-14_UTC HOST=OEVSN224 USER=HSaier PLABEL=PL_qnx_dev-videoctrl_08152A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP3_08134A GCC_VERSION=3.4.4 CPU=sh

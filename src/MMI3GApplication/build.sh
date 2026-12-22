@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/apps/MMI3GApplication
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/MMI3GApplication.link
@@ -284,4 +286,4 @@ done
     echo ')'
 } > inputs.ld
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now --gc-sections -o MMI3GApplication.elf inputs.ld
-python3 "$root/tools/mkifs_strip.py" --paddr 0x0a5c9000 --size 0x1d6b000 --fill-bss MMI3GApplication.elf MMI3GApplication
+python3 "$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size --fill-bss MMI3GApplication.elf MMI3GApplication

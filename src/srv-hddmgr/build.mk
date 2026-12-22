@@ -1,3 +1,4 @@
 COMPONENTS += srv-hddmgr
 srv-hddmgr.out := srv-hddmgr
-srv-hddmgr.orig := 3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/srv-hddmgr
+srv-hddmgr.orig := ifs-root_41/mnt/ifs-root/usr/bin/srv-hddmgr
+srv-hddmgr.fw := hnav

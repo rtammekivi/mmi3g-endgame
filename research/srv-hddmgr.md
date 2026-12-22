@@ -2,7 +2,7 @@
 
 The hard-drive resource manager (`usr/bin/srv-hddmgr`): intercepts the HDD paths, mounts and checks the partitions,
 and parks or detaches the drive by temperature, height and SMART state. C, built on Windows
-(`Q:\\platform\qnxapp\collect\srv-hddmgr\src\...`). `make srv-hddmgr` links firmware asm with the C objects of
+(`Q:\\platform\qnxapp\collect\srv-hddmgr\src\...`). `make srv-hddmgr hnav` links firmware asm with the C objects of
 `layout/srv-hddmgr.cobjects`.
 
 ## Build facts

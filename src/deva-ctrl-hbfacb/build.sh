@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/deva-ctrl-hbfacb.so
 src=$root/src/deva-ctrl-hbfacb
 hbfab=$root/src/deva-ctrl-hbfab
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_3_4_4/gcc
@@ -53,7 +55,7 @@ cc "$src" pcidma_fpga
 
 "$ld" -EL -m shlelf_nto -shared -soname deva-ctrl-hbfacb.so -z now -z nocombreloc -o deva-ctrl-hbfacb.elf \
     crti.o crtbegin.o "${objs[@]}" libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x08d34000 --size 0x12000 --e-flags 0x11 \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --e-flags 0x11 \
     --poke "$src/leftovers.txt" --usage "$src/hbfacb.c" deva-ctrl-hbfacb.elf deva-ctrl-hbfacb.so \
     NAME=deva-ctrl-hbfacb.so DATE=2007/05/04_09-40-04_UTC HOST=LAP_SBEHNSEN USER=sbehnsen \
     PLABEL=PL_qnx_deva-ctrl-hbfacb_07185A QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP10_07142A \

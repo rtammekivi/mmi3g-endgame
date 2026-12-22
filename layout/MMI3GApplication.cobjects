@@ -547,6 +547,7 @@ split src/MMI3GApplication/bt/CGBtDev18.cc
 split src/MMI3GApplication/bt/CGBtDev19.cc
 split src/MMI3GApplication/bt/CSWDLBthsClient.cc
 split src/MMI3GApplication/bt/CSGBluetoothDevice.cc
+split src/MMI3GApplication/bt/CSGBluetoothDeviceConnectionHistory.cc
 split src/MMI3GApplication/bt/CBthsBase.cc
 split src/MMI3GApplication/bt/CBluetoothPresCtrlFwd.cc
 split src/MMI3GApplication/bt/CPBTTelephonyFactory.cc

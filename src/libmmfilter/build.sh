@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/libmmfilter.so.1
 src=$root/src/libmmfilter
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -48,6 +50,6 @@ cc "$root/src/mmf/mmf_single.c"
 
 "$ld" -EL -m shlelf_nto -shared -soname libmmfilter.so.1 -z now -z nocombreloc -o libmmfilter.elf \
     crti.o crtbegin.o "${objs[@]}" libaoi.so.1 libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --paddr 0x08e7e000 libmmfilter.elf libmmfilter.so.1 \
+"$root/tools/qnx_info.py" --usemsg --paddr $fw_paddr libmmfilter.elf libmmfilter.so.1 \
     NAME=libmmfilter.so "DESCRIPTION=Support library for multimedia filters." DATE=2009/01/12-10:52:16-EST \
     STATE=stable HOST=ccbuild USER=builder VERSION=12.7.14.2.K TAGID=2039@210807

@@ -1,7 +1,7 @@
 # libtools
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
-reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools` is byte identical; zlib
+reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools hnav` is byte identical; zlib
 is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays, the memory and string pools, number, string and ident conversions, the SRC queue and parameter set addresses, CRYPTO, most of avn, the thin SML wrappers, the uio header writers and `ident_free`, most of the SCF cluster (one object), UniConv init and info
 functions and the UTF8, Latin1 and UCS2 conversions; the rest is asm
 generated from the firmware file.

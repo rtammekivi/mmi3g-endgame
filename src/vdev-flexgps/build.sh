@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/vdev-flexgps
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/vdev-flexgps
+original=$root/firmware/${FW_TREE}ifs-root_41/mnt/ifs-root/usr/bin/vdev-flexgps
 src=$root/src/vdev-flexgps
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/vdev-flexgps.link
@@ -165,7 +167,7 @@ for u in units/unit*.s units/align.s; do
 done
 
 "$ld" -EL -m shlelf_nto -static -e 0x080400c0 -Map vdev-flexgps.map -o vdev-flexgps.ld units/align.o $order
-python3 "$root/tools/qnx_info.py" --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --fill-bss --load-paddr \
     --usage "$src/vdev-flexgps.use" vdev-flexgps.ld vdev-flexgps NAME=vdev-flexgps \
     DATE=2010/07/02_08-41-27_UTC HOST=OEHHOBRUEGGMANN USER=OBrueggmann PLABEL=PL_qnx_vdev-flexgps_10265A \
     QNX_LABEL=RL_qnx_632_PSP3_09452A QNX_VERSION=632 GCC_VERSION=3.4.4

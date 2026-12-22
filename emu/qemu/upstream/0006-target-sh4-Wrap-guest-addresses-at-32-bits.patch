@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rudolf Tammekivi <rudolf@flodur.ee>
+Date: Mon, 21 Dec 2026 12:29:07 +0200
+Subject: [PATCH 6/7] target/sh4: Wrap guest addresses at 32 bits
+
+SH-4A MOVUA.L is an unaligned load that can span two pages. An access
+that spans the top of the address space wraps to 0, but with
+cpu_pointer_wrap_notreached such an access aborts QEMU ("code should
+not be reached"). Use cpu_pointer_wrap_uint32.
+---
+ target/sh4/cpu.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/target/sh4/cpu.c b/target/sh4/cpu.c
+index 7634246..ff5209e 100644
+--- a/target/sh4/cpu.c
++++ b/target/sh4/cpu.c
+@@ -296,7 +296,7 @@ static const TCGCPUOps superh_tcg_ops = {
+ 
+ #ifndef CONFIG_USER_ONLY
+     .tlb_fill = superh_cpu_tlb_fill,
+-    .pointer_wrap = cpu_pointer_wrap_notreached,
++    .pointer_wrap = cpu_pointer_wrap_uint32,
+     .cpu_exec_interrupt = superh_cpu_exec_interrupt,
+     .cpu_exec_halt = superh_cpu_has_work,
+     .cpu_exec_reset = cpu_reset,

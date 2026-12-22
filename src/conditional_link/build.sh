@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/conditional_link
 libc=$root/layout/so/libc.so.2
 src=$root/src/conditional_link
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc344=$GCC_3_4_4/gcc
@@ -43,4 +45,4 @@ done
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o conditional_link.ld \
     crti.o crt1.o crtbegin.o conditional_link.o libecpp-ne.so.4 libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --legacy --paddr 0x0d1fc000 --size 0x1854 conditional_link.ld conditional_link
+"$root/tools/mkifs_strip.py" --legacy --paddr $fw_paddr --size $fw_size conditional_link.ld conditional_link

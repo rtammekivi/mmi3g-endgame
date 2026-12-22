@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/apps/bench/TimeLogger
 libc=$root/layout/so/libc.so.2
 src=$root/src/TimeLogger
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -39,4 +41,4 @@ sed -i 's/^\t\.global __fpscr_values$/\t.weak __fpscr_values/' libc.s
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o TimeLogger.ld \
     crti.o crt1.o crtbegin.o TimeLogger.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x0a54a000 --size 0x2000 --fill-bss TimeLogger.ld TimeLogger
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size --fill-bss TimeLogger.ld TimeLogger

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place proc/boot/mkprocsymlinks
 libc=$root/layout/so/libc.so.2
 src=$root/src/mkprocsymlinks
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -37,4 +39,4 @@ sdk_obj libgcc1 --isa=sh3e
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o mkprocsymlinks.ld \
     crti.o crt1.o crtbegin.o mkprocsymlinks.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --zero-rw-paddr --paddr 0x080f7000 --size 0x281c mkprocsymlinks.ld mkprocsymlinks
+"$root/tools/mkifs_strip.py" --zero-rw-paddr --paddr $fw_paddr --size $fw_size mkprocsymlinks.ld mkprocsymlinks

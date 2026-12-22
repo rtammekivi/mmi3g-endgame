@@ -1,3 +1,3 @@
 COMPONENTS += flashit
 flashit.out := flashit
-flashit.orig := 3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/flashit
+flashit.orig := ifs-root_41/mnt/ifs-root/usr/bin/flashit
