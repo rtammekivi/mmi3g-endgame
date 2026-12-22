@@ -3760,6 +3760,7 @@ split src/MMI3GApplication/audio/CGAudioManagementFiles_entry.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_folderInfo.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_fileInfo.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_tagInfo.cc
+split src/MMI3GApplication/audio/CGAudioManagementFiles_diskInfo.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_deck.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_event.cc
 split src/MMI3GApplication/mme/CMediaLauncherReader_ctor.cc

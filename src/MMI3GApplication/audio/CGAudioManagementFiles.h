@@ -263,7 +263,29 @@ public:
     int requestName(int isNotified) __asm__("FUN_08c5ae20");
 };
 
+class CMediaDiskInfo {
+public:
+    const CHBString &getString(const void *parameter, int index) const __asm__("FUN_08c62308");
+    int getShort(const void *parameter, int index) const __asm__("FUN_08c624e0");
+    int getLong(const void *parameter, int index) const __asm__("FUN_08c62368");
+    const CHBString &title(int index) const { return getString(m_titles, index); }
+    const CHBString &name(int index) const { return getString(m_names, index); }
+    int fileId(int index) const { return getShort(m_fileIds, index); }
+    int length(int index) const { return getLong(m_lengths, index); }
+    unsigned char countTracks() const { return m_countTracks; }
+
+private:
+    char m_0[434];
+    unsigned char m_countTracks;
+    char m_435[5];
+    char m_titles[16];
+    char m_lengths[16];
+    char m_fileIds[16];
+    char m_names[16];
+};
+
 struct CMediaPlayerInfo {
+    CMediaDiskInfo *diskInfo() __asm__("FUN_0874fe4e");
     CMediaSourceInfo *sourceInfo() __asm__("FUN_0874fdd8");
     CMediaDeckInfo *deckInfo() __asm__("FUN_0874fdea");
     CMediaFileInfo *fileInfo() __asm__("FUN_0874ff02");
@@ -426,6 +448,7 @@ public:
     void sendLoaderInfo() __asm__("FUN_085d6c80");
     void dumpStatus() __asm__("FUN_085d7638");
     CHBString getPath(int id) __asm__("FUN_085d5d8c");
+    void handleDiskInfo() __asm__("FUN_085d9f44");
     void handleFileInfo() __asm__("FUN_085d9a80");
     void handleTagInfo() __asm__("FUN_085d7e40");
     void handleFolderInfo() __asm__("FUN_085da7e8");
