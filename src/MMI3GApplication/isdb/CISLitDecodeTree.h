@@ -46,6 +46,7 @@ public:
     int isTerminal(const unsigned char *text) const __asm__("FUN_08cdcf90");
     int isTerminal(int character) const __asm__("FUN_08cdcfbc");
     int compare(const char *first, const char *second, int size) const __asm__("FUN_08cdc964");
+    const unsigned char *match(const char *prefix, const char *text, short *characters, int size) const __asm__("FUN_08cdcc68");
     int getUtf8Length(const char *text) const __asm__("FUN_08cdc4c8");
 
     int m_encoding;
@@ -93,6 +94,7 @@ public:
     void sort() __asm__("FUN_08cdb9b4");
     int find(int number, int first) const __asm__("FUN_08cdbab8");
     int findSide(const char *text, int previous, int isPrefixAllowed) __asm__("FUN_08cdbc38");
+    const char *getEntry(int index, char *text, CISLitLocation *location) const __asm__("FUN_08cdbbd8");
     void clear() __asm__("FUN_08cdb7fc");
     ~CISLitBuffer();
 
@@ -130,6 +132,7 @@ public:
     ~CISLitIndexBuffer();
 
     int isFull() const { return m_keySize >= m_keyAmount; }
+    int getSize() const { return m_keySize; }
 
     int m_type;
     CISLitIndexEntry *m_keys;
