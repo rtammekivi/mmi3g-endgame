@@ -54,15 +54,6 @@ void *operator new(unsigned size) throw();
 extern int consistencyChecked __asm__("d_09a38420");
 extern int isUserAbort __asm__("d_09a38418");
 
-class CSwdlDiagnosisExport {
-public:
-    CSwdlDiagnosisExport();
-    void start(int mode, const CSwdlStringList &lines) __asm__("FUN_0863a1b0");
-
-private:
-    int m_0[26];
-};
-
 void CSWDLDevCtrlSelection::requestGetVersions()
 {
     CHBTrace trace(&tiSelection);
@@ -326,7 +317,7 @@ void CSWDLDevCtrlSelection::prepareDownload()
     }
 }
 
-void CSWDLDevCtrlSelection::onPopupTimer()
+void CSWDLDevCtrlSelection::onDiagnosisTimer()
 {
     if (m_rebooting) {
         m_popupTimer.start(5000, 1);

@@ -33,6 +33,7 @@ public:
     int count() const { return m_count; }
     const int &operator[](int i) const __asm__("FUN_080d3950");
     const int &at(int i) const __asm__("FUN_0860de48");
+    const int &state(int i) const __asm__("FUN_080a0610");
     void append(const int &value) __asm__("FUN_0806bec8");
 
 private:

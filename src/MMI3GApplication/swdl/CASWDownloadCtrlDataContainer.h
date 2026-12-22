@@ -135,6 +135,7 @@ class CASWDLDownloadControl {
 public:
     void reset(int mode) __asm__("FUN_0868a1e4");
     void cancel(int mode) __asm__("FUN_08689f8c");
+    void setState(int state, const CSwdlString &text) __asm__("FUN_0868a0b8");
 
 private:
     int m_0[8];
@@ -169,7 +170,7 @@ class CASWDLTaskTable {
 public:
     virtual void v0();
     virtual void v1();
-    virtual void v2();
+    virtual void setTimeoutFactor(int factor);
     virtual void v3();
     virtual void v4();
     virtual int invalidTask();
@@ -241,6 +242,10 @@ public:
     unsigned insertedMediumId() __asm__("FUN_0867b8d0");
     int insertedMediumNumber() __asm__("FUN_0867b9a8");
     CSwdlString mediumPath() __asm__("FUN_086750d8");
+    void setAssemblyId(unsigned id) __asm__("FUN_0867ba84");
+    void setReleaseName(const CSwdlString &name) __asm__("FUN_0867bb4c");
+    void setUserSwdlRunning(int running) __asm__("FUN_0867becc");
+    int isDownloadStarted() __asm__("FUN_086752b0");
     CASWDLDirectory *directory() __asm__("FUN_08677e98");
     bool startReadMetaInfo() __asm__("FUN_08679fa4");
     CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");

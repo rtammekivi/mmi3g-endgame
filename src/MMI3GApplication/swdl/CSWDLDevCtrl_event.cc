@@ -115,7 +115,7 @@ void CSWDLDevCtrl::onDownloadEvent(const CSwdlVersionEvent &event)
         }
     } else if (state.state() == 4) {
         CSwdlEventMessage *message = createEventMessage(CSwdlMessageKey(22, 0, 0));
-        message->m_value = state.value();
+        message->m_key.m_value = state.value();
         message->send();
     }
 }

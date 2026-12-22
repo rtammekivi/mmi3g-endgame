@@ -91,11 +91,45 @@ private:
     int m_0[10];
 };
 
-class CSwdlDiagnosisExport;
+class CSwdlDtcEnvironment {
+public:
+    CSwdlDtcEnvironment();
+    ~CSwdlDtcEnvironment();
+
+private:
+    int m_0;
+};
+
+class CSwdlLimitedLifetime {
+public:
+    int isRebootAllowed() __asm__("FUN_0863a9e0");
+};
+
+class CSWDLDevCtrlSelection;
+
+class CSwdlMediaDetector {
+public:
+    CSwdlMediaDetector();
+    void start(const CSwdlStringList &lines, CSWDLDevCtrlSelection *controller, int) __asm__("FUN_086387dc");
+
+private:
+    int m_0[77];
+};
+
+class CSwdlDiagnosisExport {
+public:
+    CSwdlDiagnosisExport();
+    void start(int mode, const CSwdlStringList &lines) __asm__("FUN_0863a1b0");
+    int isRunning() __asm__("FUN_08639a08");
+
+private:
+    int m_0[26];
+};
 
 class CSwdlErrorMemory {
 public:
     void subscribe(const CSwdlIntList &errors, const CHBString &name) __asm__("FUN_0902a8ac");
+    void setError(int error, const int &active, const CSwdlDtcEnvironment &environment) __asm__("FUN_0902a538");
     void unsubscribe(const CHBString &name) __asm__("FUN_0902a4d0");
 };
 
@@ -125,6 +159,8 @@ public:
     void acceptReset() __asm__("FUN_0863068c");
     void reportMedium(const int &count, const CHBString &name, const CSwdlStringList &files) __asm__("FUN_08631394");
     void setUserSwdl(int active) __asm__("FUN_0862f554");
+    void acceptSetFocus(const int &focus) __asm__("FUN_08630310");
+    void reportCriticalEvent(int critical) __asm__("FUN_0862f5ac");
     int isUserSwdl() const { return m_userSwdl.value(); }
     int mode() const { return m_mode; }
 
@@ -139,6 +175,7 @@ private:
 class CSPSwdlConfigClient {
 public:
     void requestConfiguration() __asm__("FUN_0869c5d8");
+    void onTimer(int timer) __asm__("FUN_0869d628");
 
 private:
     int m_0[37];
@@ -200,6 +237,25 @@ private:
 
 class CSWDLDevCtrlSelection : public CSWDLDevCtrlBase {
 public:
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void requestSetUserSwdl(const int &active);
+    void requestSetFocus(const int &focus) __asm__("FUN_08615080");
+    void onTimer(int timer) __asm__("FUN_0861ac70");
+    void onOverview(const CSwdlStringList &names, const CSwdlIntList &results) __asm__("FUN_08614c00");
+    void updateConsistencyErrors() __asm__("FUN_0861a9b0");
     static void checkFlashWritable() __asm__("FUN_0860c12c");
     void retryReadMetaInfo(int ready) __asm__("FUN_08613874");
     void readMetaInfo() __asm__("FUN_086135dc");
@@ -215,7 +271,7 @@ public:
     void setErrorNotification(int enabled) __asm__("FUN_08611884");
     int useHighestSubdirectory() __asm__("FUN_086136a0");
     void requestFinalized(const CHBString &domain, const int &result) __asm__("FUN_08614f20");
-    void onPopupTimer() __asm__("FUN_08615998");
+    void onDiagnosisTimer() __asm__("FUN_08615998");
     void onMetaInfoLines() __asm__("FUN_08615c38");
     void requestStartUserSwdl() __asm__("FUN_086169f0");
     void requestSelectMedium(const int &medium) __asm__("FUN_0861390c");
@@ -255,6 +311,11 @@ private:
     void resumeDownload() __asm__("FUN_086157a8");
     void showProgressScreen() __asm__("FUN_08612dbc");
     void showRebootScreen() __asm__("FUN_08612e48");
+    void checkConsistency(int &isConsistent, unsigned short &errors) __asm__("FUN_0861a634");
+    void compareVersions(unsigned short &errors) __asm__("FUN_08619e50");
+    int isExpectedVersion(const CSwdlString &module, unsigned version) __asm__("FUN_0860f0c8");
+    void waitForDevices() __asm__("FUN_08618694");
+    void updateFocusFile(int, int focus) __asm__("FUN_0860be74");
     int importUpdateFile() __asm__("FUN_08611304");
     void reportDiagnosis(int state) __asm__("FUN_08615a28");
     int selectUserSwdl() __asm__("FUN_08615dd8");
@@ -300,17 +361,17 @@ private:
     CSwdlTimer m_finalizeTimer;
     CSwdlTimer m_domainTimer;
     CSwdlTimer m_focusTimer;
-    CSwdlTimer m_timer5e8;
-    CSwdlTimer m_timer5f8;
+    CSwdlTimer m_diagnosisTimer;
+    CSwdlTimer m_consistencyTimer;
     unsigned char m_phase;
     int m_selections;
     CSwdlStringList m_updateLines;
     unsigned char m_retries;
     int m_624;
     CSwdlStringList m_mediumPaths;
-    int m_isMetaInfoRequested;
+    int m_isNewDsi;
     int m_hasFocus;
-    int m_640;
+    int m_isRebootPending;
     CSwdlUnsignedList m_missingDevices;
     int m_654;
     int m_popup;
@@ -323,7 +384,8 @@ private:
     int m_domainIndex;
     CSwdlStringList m_domainNames;
     CSwdlDomainList m_domains;
-    int m_720[4];
+    CSwdlLimitedLifetime *m_limitedLifetime;
+    int m_724[3];
     CSwdlErrorMemory *m_errorMemory;
     int m_734;
     int m_skipReset;
@@ -337,9 +399,10 @@ private:
     int m_75c;
     int m_760;
     unsigned m_userSwdlMedium;
-    int m_768[9];
+    int m_768[8];
+    CSwdlMediaDetector *m_mediaDetector;
     int m_boloRequested;
-    int m_790;
+    int m_hasCriticalEvent;
     unsigned m_checkTime;
 };
 
