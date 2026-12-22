@@ -1,40 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN18CMostMethodBase501C2EP15CMostConnection=0x08c64c20 _ZN14CMostMethod501C1Ev=0x08503700 _ZTV14CMostMethod501=0x09546ee4 _ZN14CMostByteFieldC1EjRK14SMostByteRange=0x0809ca50 _ZN14CMostWordFieldC1EjRK14SMostWordRange=0x0809cc98 _ZN16CMostStringFieldC1ERK9CHBStringiiiii=0x08c57028 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CMostSequenceProperties.h"
-
-class CMostSettings {
-public:
-    virtual int value0();
-    virtual int value1();
-    virtual int value2();
-    virtual int value3();
-    virtual int value4();
-    virtual int value5();
-    virtual int value6();
-    virtual int value7();
-    virtual int value8();
-    virtual int value9();
-    virtual int value10();
-    virtual int value11();
-    virtual int value12();
-    virtual int value13();
-    virtual int value14();
-    virtual int value15();
-    virtual int value16();
-    virtual int value17();
-    virtual int value18();
-    virtual int value19();
-    virtual int value20();
-    virtual int value21();
-    virtual int value22();
-    virtual int value23();
-    virtual int value24();
-};
-
-CMostSettings *getMostSettings() __asm__("FUN_0855666c");
-CMostConnection *openMostConnection(CMostDevice *device, int a, int b, int c, int d, int e, int f, int g, int h, int i,
-                                    int j, int k, int l, int m, int n, int o, int p, int q, int r, int s, int t)
-    __asm__("FUN_08c59334");
+#include "CMostSettings.h"
 
 extern const SMostWordRange sWordRange __asm__("d_09a6b9f8");
 extern const SMostByteRange sEntryTypeRange __asm__("d_09cdf200");

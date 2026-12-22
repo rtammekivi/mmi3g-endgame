@@ -1230,7 +1230,7 @@ Parked:
 - Matched (27, `misc26/`): `CtorAV26A.cc` (`08426844`), `AssertAV26A.cc` (`08436f00`), `CopyAV26A.cc` (`089b3710` copy constructor with a `movstrSI12` member), `DtorAV26A.cc` (`08433528` class destructor), `ParamAV26A.cc` (`08437948 08437a50`), `ParamAV26B.cc` (`08437788`, `-fcheck-new`), `TraceAV26A-O.cc` (`083677ec 089baa24 089b1e5c 0860d3f4 089b423c 08436af4 089ba720 08434d18 089b0ab4 089b1f34 089b6580 089b6d9c 089b694c 089ba8a8 089bb67c`).
 - Shapes: `*(long long *)p == 0x203b2` for a 64-bit compare; switch case bodies follow source order; `const T &` parameters and `(int)x` casts give call-time stack temporaries; a vcall returning a struct is sret in r2; `int k = 27; ((int *)self)[k]` gives `add #108; @r1`; separate `return;` paths give separate trace-destructor tails; a local declared before the trace object renumbers registers; pre-constructor field loads go before the constructor in source. Parameter family: locals initialised to -1, `rd(table, name, &v)`, `getp(nm)`, call with `(int)` temporaries, `pc(p)`.
 - Generators `genfsmn.py`, `genfwdtrace.py`, `genfsmtrigger4.py` found no new members in the area.
-- Parked: `084268d8 089b7f80 08431aa4 089b6664 089b7178`, `08436bb4` (`(p != 0) & (a != 0)` test: ours reuses r1/r2 for the flags and takes the `bt` form, the firmware keeps `-1` in r9 and tests with `negc r9`).
+- Parked: `084268d8 089b7f80 089b6664 089b7178`, `08436bb4` (`(p != 0) & (a != 0)` test: ours reuses r1/r2 for the flags and takes the `bt` form, the firmware keeps `-1` in r9 and tests with `negc r9`).
 - Untried: about 160 functions in 0x8420000-0x8439fff, 0x8600000-0x8610000, 0x89b0000-0x89c0000 and 0x835e000-0x836fff, traced singleton handlers and list bodies of 100-1100 instructions, some with sret or jump tables.
 ## Media, external media and audio, round 20 (mmi-med19)
 
@@ -1307,7 +1307,7 @@ Parked:
 ## Round 29 (av29)
 
 - Matched (`av29/AV29A-H.cc`, 13): A `0860b258` (`sscanf` into five locals, `return CHBString(buf)`; an `int` next to the `char[]` locals gives the original slot order), B `089b3cf4 089b3608 089b3794 089b6be4` (CTVTunerPresCtrl handlers: `const T &r = *(T *)(p + K); T v = r;` stops `p + 0x11c` folding into `@(32,rN+0xfc)`; a `vt` read before the local store fixes the vcall setup; nested `if` instead of `&&` keeps two branches), D `09106828 090fe55c 090d6814 090f3724 090ee628 0909ca98` (proxy request handlers: `chk(self, p + 20)`, `short code = *(short *)(p + 22)`, per code `n = name(self); s = self + 124; info; if (!s->m_56) assert; send(s->m_56, ...)`; a single `s` pseudo set per arm, `__asm__ volatile("" : : "r"(p))` at the end when the firmware keeps `p` live (loads of `p + K` then go through `r1`), `register int code __asm__("r5")` plus `__asm__("" : "+r"(code))` when the firmware holds the code in `r5`, `int`-returning callee for `jsr @r0`), E `0860be74` (`L`/`W` temporaries, `W` in its own scope, `ok` set inside), H `08601160` (braf byte table: the table entry order is the case order, so read the cases off the targets; `CHBString` copy plus an `int` vcall at `vt + 124 + N`).
-- Parked: `090fe0a4` (enum map like `genenumint`; the last `0x80000001` arm returns through `mov r1,r0; bra` and no arm order or `return` arm reproduced it), `08435b44 0842f35c` (the three/two stack words are copied to locals `@(4..12,r14)` and reloaded per use; a by-value struct parameter is used in place and an inline wrapper turns the copy into a `memcpy` call), `089b4684 08439188 089b8040 08422050 08438414` (not tried beyond reading). (`084271bc`, `084381d4` matched in `audio/audioParkedRetries5.cc`.)
+- Parked: `090fe0a4` (enum map like `genenumint`; the last `0x80000001` arm returns through `mov r1,r0; bra` and no arm order or `return` arm reproduced it), `089b4684 08439188 089b8040 08422050 08438414` (not tried beyond reading). (`084271bc`, `084381d4` matched in `audio/audioParkedRetries5.cc`.)
 - Skipped: `09098b4c 090b1120 090e8b88` (the M::send writer family), the 53 `tst r6,r6` enum converters of the area (`genenumint`/`genenumname` fail on them), the 4-byte-late static-init leftovers.
 
 ## Round 30 (av30)
@@ -1318,7 +1318,7 @@ Parked:
 
 - Matched (`av31/AV31A.cc`, 3): `0842b0b8` (list local `char l[16]`, `for (i < *(int *)l)` over `*at(l, i)`; `warning` is `08079d18`), `0842b1d0` (a `jsr @r0` callee declared `int`; `char *vt = *(char **)m;` before `int one = 1;` gives the vcall setup; the element is read into a local before `int v = 8;`), `0842e230` (braf byte table, cases 0-5 and 8 in block order, `int` assign callee, `register int c4 __asm__("r4")` for the `@(4,r8)` test).
 - Parked: none (`08431350`, `08432d60` matched in `audio/audioParkedRetries2.cc`; `08431994`, `08435624`, `08431fc4` matched in `audio/audioParkedRetries3.cc`).
-- Left in asm and untried in 0x8420000-0x843a000: about 40, mostly the large chains with by-value struct stack parameters (`08435728 084393e0`), the nested-loop `08432bcc`, traced state handlers `084322d4 08431dc0`, and the 08423xxx-0842dxxx list/byte-table functions with no callee list (`08423870 084244d0 08426d88 0842b308 0842dd5c 08439034`) and `08427418 0842e818`.
+- Left in asm and untried in 0x8420000-0x843a000: about 40, mostly the large chains with by-value struct stack parameters (`08435728 084393e0`), the nested-loop `08432bcc`, traced state handlers `08431dc0`, and the 08423xxx-0842dxxx list/byte-table functions with no callee list (`08423870 084244d0 08426d88 0842b308 0842dd5c 08439034`) and `08427418 0842e818`.
 ## Round mmi-av32 (0x9080000-0x9110000)
 
 - Matched (28): `audio/AV32A.cc` (12 `tools/genhandler1000.py` code-switch handlers: `chk(self, q = p + 20)`, per code `n = name(self); s = self + 124; info; assert m_56; call(m_56, args)`; the arms test `*(short *)(p + 22)` first and `*(short *)(q + 2)` afterwards, which reproduces the firmware's reload after the cse path limit; a `jsr @r0` callee returns `int`; arguments are `p + N`/`q + N` pointers and typed loads), `audio/enumIntAV32.cc` (`genenumint.py` forms: tree A `r = N; goto out;`, tree B `return N`; probes widened to x-24..x+28 so low case values such as `0xc0000000` are found), `audio/enumIntAV32B.cc` (`tools/genenumint2.py`: arms ordered by return-value group, ascending value inside a group), `audio/enumNameAV32.cc`.
@@ -3533,3 +3533,33 @@ calls of any other. Parked:
   the length in `r13`, the message in `r12`, `this` in `r11` and reloads the `CMostPayload` constructor address; ours keeps
   that address in `r10`, which rotates the others. The last block info field (offset 18) is computed again from
   `offset + message`. Ruled out: data pointer, array references, offset types, a struct with the header, 30 flags.
+
+  `0853d9cc 0853ede8 08552be4 08556f24 08557178 085571dc 08557690 085577c4 08558510`.
+- AM/FM tuner devctrl and audio management, 0x835-0x838:
+  - `08360c2c` (`CGInformationActionHandler::updateStationListFM`) and `08364828` (`CGAMFMTunerStub::updateActiveStation`):
+    the code is equal, but the original keeps the addresses of the column and flag getters in callee-saved registers and
+    puts one more station value on the stack. Ruled out: `bool`/`unsigned char` parameters of the station's `set`
+    (`08360110`, a `bool` last parameter fixes only the first loop), getters by value and by reference, locals, an inline
+    `set` wrapper.
+  - `08365a08` (`CAudioManagementInternalEvent::processEvent`): the code is equal, but the original has `this` in r8 and
+    the event in r9, and copies the event pointer before adding 24 for the byte value (`mov r9,r1; add #24,r1`). Ruled out:
+    the event data through a reference, pointer, getter or copied event pointer, a wrapped or `volatile` byte.
+  - `08378630` is the static initialisation of the `CSoundSettingTable` ranges and trace infos (priority 0xffff); `083760c4`
+    is the same kind of function. Both skipped.
+- Telephony devctrl, 0x841:
+  - `084100dc` (`CGTelCallHandler::handleResolveEvent`): 37 lines differ. The original keeps the event in r10 and uses the
+    register of `result` (r13, known to be 0) as the loop counter; ours loads a new 0 and shifts event and `result` by
+    one register. Ruled out: `result` and `strategy` by value, by reference and through getters, the resolver in a local
+    or as a structure at 64, `int i = result`, loop variable declared before the count.
+- Video management, 0x843:
+  - `0843641c` (`CVideoChannel::setVideoWatchdog`): only r9 and r10 (`enable`, `this`) are swapped; with an inline
+    that picks enable or disable the registers are right and `tst r0; mov r0,r8` against `mov r0,r8; tst r8` is left.
+    Ruled out: result by value and by reference, `const` parameters, connection and control in locals, `switch`.
+  - `08431aa4` (`CVideoControlInterface::findLastActiveViewport`): everything matches except the "found" block of the search loop, which the firmware keeps inside the loop and ours moves behind it. `for`/`while`/`do` forms with `break`, `return`, `continue` or a `found` flag in the condition all move it or add a test.
+  - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
+    `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
+    before the trace, unsigned, set in every arm or through a second variable; the select calls in an inline.
+- DTCP device controller, 0x843a:
+  - `0843a49c` (`CGDTCPDevCtrl::triggerAuthentication`): only r10 and r11 (`key`, `&m_contentKeys`) are swapped in the
+    first loop. Ruled out: `const` key, key from two locals, map pointer or reference in a local, `while`, helpers
+    taking the key by reference, one or two loop variables.
