@@ -3230,8 +3230,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Class and method names come from the trace infos (`project_dsi_CDSI..._method`). `CDSIStream(short, ...)` needs strict aliasing
   (`dsi/CDSIStream_request_ctor.cc`), the rest of the class does not match with it.
-- `08701874` (`CDSISocketChannelThread::execute`): all but 19 lines; the `FD_ISSET` loop recomputes `&readable` (`mov r14,r1; add #4,r1`),
-  ours keeps it in r10 from the `select` argument. Ruled out: separate or shared loop counters, `-fno-gcse`.
 - `08704e5c` (`CDSIShellSA::sendSetNotificationsEvent`): the store of the pointer member is `mov.l r9,@(8,r14)` before the type store, ours
   `@(4,r8)` in the `clientId()` delay slot. Ruled out: every store order, a union, an inline setter, a nested struct.
   Retry: with `int first = notifications[0];` before the trace everything else matches (`name()` is `FUN_086fcfd8`). Each

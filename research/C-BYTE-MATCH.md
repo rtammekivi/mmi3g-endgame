@@ -8843,3 +8843,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`Base::unsubscribe()`) carries no null test. The base converted this way is the one the firmware computes from the
   incoming `r4`; one computed from the saved copy (`mov r8,r9; add #48,r9`) is used after the label
   (`CASWDLDigitalRightsManager` destructors; `-fno-cse-skip-blocks` gives all but that last register).
+- **A loop that only calls a getter, followed by a loop that recomputes a stack address ours keeps in a register**
+  (`mov r14,r1; add #4,r1` in the second `FD_ISSET` loop and at the `select` argument, ours `mov r14,r10; add #4,r10`
+  once): the first loop held a test with an empty body, `if (FD_ISSET(socket, &readable)) { }`. Its compare sets the T
+  register, a hard register, so nothing deletes it before flow and its address computation is still there in gcse.
+  Classic gcse replaces an expression only when exactly one earlier computation reaches it; with the one in the empty
+  test, two reach the second loop (the `select` argument's past a zero-trip loop, the test's through it) and it keeps
+  its own. Read a rematerialised address (`mov r14,rN; add #off,rN` at each use where one register would do) as a
+  second reaching computation in code that later proved dead (`CDSISocketChannelThread::execute`).
