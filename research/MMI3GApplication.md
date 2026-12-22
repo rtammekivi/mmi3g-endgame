@@ -4212,8 +4212,9 @@ Parked functions, with the best attempt and what was ruled out:
   the register of 72/76. Ruled out: 200 orders of the initialisers and body assignments, `clear()` members, nested structs.
 - `08d20960` (`CGCarPositionData` constructor): the upcast of the timer's listener stays in `r0` in the firmware and moves to `r5`
   first in ours. Ruled out: a derived timer class, casts, a separate getter.
-- `08d38090` (`CGMapRotatedRect::updateBounds`): only the register numbers differ (`r0`/`r4`/`r5`/`r6` permuted). Ruled out: centre by
-  setters, halves as ints, a `square()` helper, `-=`.
+- `08d38090` (`CGMapRotatedRect::updateBounds`): declaring the centre first but computing the diagonal before it, both with setters, leaves 14 lines:
+  the firmware subtracts the diagonal's x after the centre's y sum, ours before. The centre computed first gives the order but permutes
+  `r0`/`r4`/`r5`/`r6`. Ruled out: halves as ints, a `square()` helper, a size class for the diagonal, `-=`, strict aliasing.
 - `08d37b18` (`CGMapView::findObject`): only the copy of the tile key is scheduled differently: the firmware loads the tile's x before the
   layer byte, ours stores the layer first. A key class with an empty destructor and a copy constructor that assigns the layer first, `const
   unsigned short segment` and both tests written `(a || b) != 0` give the rest. Ruled out: all orders of the x, y and layer copies, setters,
