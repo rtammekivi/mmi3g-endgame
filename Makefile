@@ -4,7 +4,13 @@ SHELL := bash
 .SUFFIXES:
 MAKEFLAGS += --no-builtin-rules --output-sync=target
 
+FWS := $(patsubst layout/%.fw,%,$(wildcard layout/*.fw))
+FW_GOAL := $(filter $(FWS),$(MAKECMDGOALS))
+$(if $(word 2,$(FW_GOAL)),$(error one firmware at a time: $(FW_GOAL)))
 FW ?= hnav
+ifneq ($(FW_GOAL),)
+override FW := $(FW_GOAL)
+endif
 include layout/$(FW).fw
 O := $(FW_OUT)
 FW_PKG ?= $(CURDIR)/$(FW_PKG_LINK)
@@ -64,6 +70,10 @@ FW_FILES := $(foreach c,$(VERIFIED),$(if $(call fw_of,$($c.orig)),$(call fw_of,$
             $(FW_EXTRA)
 
 all: $(COMPONENTS)
+
+.PHONY: $(FWS)
+$(FW_GOAL): $(if $(filter-out $(FWS),$(MAKECMDGOALS)),,all)
+	@:
 
 trees: $(TREES:%=%.ref)
 
