@@ -2782,6 +2782,7 @@ split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_versions.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlProgress_event.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrl_collectVersions.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlProgress_devices.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrl_restart.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigProxy.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_parse.cc
 split src/MMI3GApplication/speech/CDiagnoseSpeechApi_register.cc
