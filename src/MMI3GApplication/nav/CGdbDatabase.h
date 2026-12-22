@@ -13,7 +13,7 @@ public:
     virtual void pool0();
     virtual void pool1();
     virtual void pool2();
-    virtual int request(int position, int flags);
+    virtual int request(int position, int flags, int size);
 };
 
 class CGdbDatabase {

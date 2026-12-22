@@ -8879,3 +8879,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `movt; movt; or; tst` is an inline `int` predicate with `!a | !b`; written in place it leaves an `extu.b`.
 - `tst` of a known global address that survives: the variable is `__attribute__((weak))`.
 - A long sum passed to `operator new`: put it in a local first. Written in the call it can swap registers across the whole function.
+- **Several trace checks in one function that each get their own stack slots**: scope and check are two members of one class with an
+  inline constructor, not two locals in the block (MMI3GApplication `nav/gdbCheck.h`).
+- **A zero stored from the register of a pointer that was just found null**, instead of a fresh `mov #0`: the check and the exit are two
+  tests, `if (!p) CHECK(...); if (!p) return;` (MMI3GApplication `nav/CGdbCoordinateRectSet.cc`).
+- **A `double` difference computed in the register of the minuend's call result**: the start variable is reused,
+  `start = now() - start;` (MMI3GApplication `nav/CGTerrainGetContainerTask.cc`).

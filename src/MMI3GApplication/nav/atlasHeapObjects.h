@@ -198,6 +198,11 @@ private:
     SGdbLevelEntry m_entries[1];
 };
 
+struct SGdbTilePosition {
+    int m_index;
+    const CGdbLevel *m_level;
+};
+
 struct SGdbClusterTile {
     SGdbClusterTile();
 
@@ -228,10 +233,11 @@ public:
     int tileAt(int x, int y, const CGdbLevel *level, int isExact) __asm__("FUN_08cafa8c");
     int findTile(int id, int isExact, CGdbDatabase *database) __asm__("FUN_08cafae0");
     int tileId(int x, int y, CGdbDatabase *database, const CGdbLevel *level) __asm__("FUN_08cafb88");
-    virtual void table11();
+    virtual int loadTile(CGHeapHandle &basePtr, const SGdbTilePosition &position);
     virtual void table12();
 
 private:
+    int kind() const { return reinterpret_cast<const char *>(this)[15]; }
     char *data() const { return reinterpret_cast<char *>(m_tiles); }
 
     CGdbDatabase *m_database;
@@ -252,7 +258,7 @@ private:
     short m_indexKind;
     unsigned short m_capacity;
     unsigned short m_count;
-    short m_84;
+    unsigned short m_baseCount;
     char *m_extra;
     short m_extraSize;
 };
