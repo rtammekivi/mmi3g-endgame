@@ -3,6 +3,7 @@
 
 class CHBByteArray;
 struct CGManeuverTile;
+struct CGManeuverPath;
 
 struct CGManeuverPosition {
     int m_x;
@@ -37,6 +38,9 @@ public:
     int contains(unsigned short id) const __asm__("FUN_08d56644");
     void select(const CGManeuverTile *tiles, unsigned amount, unsigned maxDistance, unsigned char mode,
                 int withRoundabouts, int ignoreInfo) __asm__("FUN_08d56834");
+    int findNextIntersection(const CGManeuverTile *tiles, int amount, int &bottom, int &top, int &left, int &right,
+                             unsigned short *ids, unsigned char &combination, const CGManeuverPath &path,
+                             unsigned minimumRadius) const __asm__("FUN_08d56b3c");
 
 private:
     int isLast(int index) const
