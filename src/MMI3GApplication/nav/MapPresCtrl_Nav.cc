@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-optimize-sibling-calls -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN10SGPositionC1Ev=0x08340410 _ZN10SGPositionC1ERKS_=0x08340424 _ZN10SGPositionC1ERKiS1_=0x080c0750 _ZN10SGPositionD1Ev=0x0834043a _ZN18CAlternativeRoutesC1Ev=0x0856a2c4 _ZN18CAlternativeRoutesC1ERK13CNavRouteData=0x0856bbd0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN20CManoeuvreDescriptorC1ERKS_=0x0833ff3c _ZN20CManoeuvreDescriptorD1Ev=0x0833fb48 _ZN18CManoeuvreDistanceC1ERKS_=0x08345560 _ZN18CManoeuvreDistanceD1Ev=0x0834557e _ZN10SGPositionC1Ev=0x08340410 _ZN10SGPositionC1ERKS_=0x08340424 _ZN10SGPositionC1ERKiS1_=0x080c0750 _ZN10SGPositionD1Ev=0x0834043a _ZN18CAlternativeRoutesC1Ev=0x0856a2c4 _ZN18CAlternativeRoutesC1ERK13CNavRouteData=0x0856bbd0 */
 #include "MapPresCtrl.h"
 
 int convertCoordinate(int from, int x, int y, int to, int *longitude, int *latitude) __asm__("FUN_08ca85c4");
@@ -9,6 +9,19 @@ extern const CHBTraceInfo traceCommandResult __asm__("d_09ce07bc");
 extern const CHBTraceInfo traceUnhandledEvent __asm__("d_09ce07b0");
 extern const CHBTraceInfo traceNavPresEvent __asm__("d_09ce0774");
 extern const CHBTraceInfo traceGuidanceActive __asm__("d_09ce07a4");
+extern const CHBTraceInfo traceNextManoeuvre __asm__("d_09ce07d4");
+extern const CHBTraceInfo traceManoeuvreDistance __asm__("d_09ce07e0");
+extern const CHBTraceInfo traceMetricSystem __asm__("d_09ce078c");
+extern const CHBTraceInfo traceReachedDestinations __asm__("d_09ce0780");
+extern const char s_nextManoeuvreFailed[] __asm__("s_09561cd0");
+extern const char s_nextManoeuvreId[] __asm__("s_09561d14");
+extern const char s_updateZoomEngine[] __asm__("s_09561d50");
+extern const char s_manoeuvreDistanceFailed[] __asm__("s_09561d94");
+extern const char s_manoeuvreDistance[] __asm__("s_09561dd8");
+extern const char s_metricSystemFailed[] __asm__("s_09561e20");
+extern const char s_reachedDestinationsFailed[] __asm__("s_09561e5c");
+extern const char s_reachedDestinations[] __asm__("s_09561ea4");
+extern const char s_navAppEventUnhandled[] __asm__("s_09561ee0");
 extern const char sMapPresCtrlNavNotifyBlockAcceptedD[] __asm__("s_09561c34");
 extern const char sMapPresCtrlNavNotifySetACLineCommandResultS[] __asm__("s_09561c60");
 extern const char sMapPresCtrlNavProcessEventNavDevCtrlEventUnhandled[] __asm__("s_09561c94");
@@ -127,4 +140,72 @@ CAlternativeRoutes MapPresCtrl_Nav::alternativeRoutes() const
     if (route->m_alternativesStatus != 2)
         return CAlternativeRoutes();
     return CAlternativeRoutes(data);
+}
+
+void MapPresCtrl_Nav::onNavAppEvent(const CNavEvent &event)
+{
+    int status = event.m_status;
+    switch (event.m_id) {
+    case 0xc0000006: {
+        CHBTrace trace(&traceNextManoeuvre);
+        if (isUpdateFailed(status)) {
+            trace.error(s_nextManoeuvreFailed);
+        } else {
+            int manoeuvreStatus = m_app->m_manoeuvreStatus;
+            CManoeuvreDescriptor manoeuvre(m_app->m_manoeuvre);
+            if (trace.isEnabled(64))
+                trace.debug(s_nextManoeuvreId, manoeuvre.id());
+            if (manoeuvreStatus != 2)
+                trace.error(s_nextManoeuvreFailed);
+            if (manoeuvre.id() != 0 && m_manoeuvre.id() != manoeuvre.id()) {
+                trace.info(s_updateZoomEngine);
+                notify(0);
+            }
+            m_manoeuvre = manoeuvre;
+        }
+        break;
+    }
+    case 0xc0000005: {
+        CHBTrace trace(&traceManoeuvreDistance);
+        if (isUpdateFailed(status)) {
+            trace.error(s_manoeuvreDistanceFailed);
+        } else {
+            int distanceStatus = m_app->m_manoeuvreDistanceStatus;
+            CManoeuvreDistance distance(m_app->m_manoeuvreDistance);
+            if (trace.isEnabled(64))
+                trace.debug(s_manoeuvreDistance, distance.toString().c_str(), distance.m_isBargraphShown, m_isDistanceAwaited);
+            if (distanceStatus != 2)
+                trace.error(s_manoeuvreDistanceFailed);
+            if (m_isDistanceAwaited && distance.m_isBargraphShown) {
+                m_isDistanceAwaited = 0;
+                notify(1);
+            }
+        }
+        break;
+    }
+    case 0xc000002a: {
+        CHBTrace trace(&traceMetricSystem);
+        if (isUpdateFailed(status))
+            trace.error(s_metricSystemFailed);
+        else
+            notify(6);
+        break;
+    }
+    case 0xc0000041: {
+        CHBTrace trace(&traceReachedDestinations);
+        if (isUpdateFailed(status)) {
+            trace.error(s_reachedDestinationsFailed);
+        } else {
+            m_reachedDestinations = m_app->m_reachedDestinations;
+            notify(8);
+            trace.info(s_reachedDestinations, m_reachedDestinations);
+        }
+        break;
+    }
+    default: {
+        CHBTrace trace(&traceUnhandledEvent);
+        trace.warning(s_navAppEventUnhandled);
+        break;
+    }
+    }
 }

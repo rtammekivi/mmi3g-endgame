@@ -261,6 +261,39 @@ struct CNavEvent {
     unsigned int m_id;
 };
 
+class CManoeuvreDescriptor {
+public:
+    CManoeuvreDescriptor(const CManoeuvreDescriptor &other);
+    ~CManoeuvreDescriptor();
+    CManoeuvreDescriptor &operator=(const CManoeuvreDescriptor &other) __asm__("FUN_08340234");
+    int id() const __asm__("FUN_080cf574");
+
+private:
+    int m_0[6];
+};
+
+class CManoeuvreDistance {
+public:
+    CManoeuvreDistance(const CManoeuvreDistance &other);
+    ~CManoeuvreDistance();
+    CHBString toString() const __asm__("FUN_0834558c");
+
+    int m_0[2];
+    int m_isBargraphShown;
+    int m_12;
+};
+
+struct CNavAppState {
+    char m_0[2360];
+    CManoeuvreDistance m_manoeuvreDistance;
+    CManoeuvreDescriptor m_manoeuvre;
+    char m_2400[24];
+    int m_reachedDestinations;
+    char m_2428[1900];
+    int m_manoeuvreDistanceStatus;
+    int m_manoeuvreStatus;
+};
+
 class MapPresCtrl_Nav {
 public:
     void block(const void *segments) __asm__("FUN_08569b24");
@@ -279,20 +312,24 @@ public:
     void onNavPresEvent(const CNavEvent &event) __asm__("FUN_0856b938");
     CAlternativeRoutes alternativeRoutes() const __asm__("FUN_0856bc64");
     void onNavEvent(const CNavEvent &event) __asm__("FUN_0856a6d8");
+    void onNavAppEvent(const CNavEvent &event) __asm__("FUN_0856a7d4");
 
 private:
     void updatePersistentRoute() __asm__("FUN_0856b2d4");
     void onGuidanceActive(int status);
 
-    int m_0[14];
+    int m_0[13];
+    CNavAppState *m_app;
     CNavDevice *m_device;
     CNavRoute *m_route;
-    int m_64;
+    int m_isDistanceAwaited;
     CPersistentRoute m_persistentRoute;
     int m_destinationCount;
-    char m_212[216];
+    char m_212[192];
+    CManoeuvreDescriptor m_manoeuvre;
     CNavPositionReader m_positionReader;
     CMapCoordinate m_locationPosition;
+    int m_reachedDestinations;
 };
 
 class CSelectedSegments {
@@ -892,7 +929,6 @@ private:
     CMapScroller *m_scroller;
     MapPresCtrl_RT m_browser;
     MapPresCtrl_Nav m_locations;
-    int m_1292;
     CScrollSettings m_scrollSettings;
     char m_1420[348];
     unsigned int m_viewIndices[6];

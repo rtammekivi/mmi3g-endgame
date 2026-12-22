@@ -23,6 +23,7 @@ public:
     int has(int field) const __asm__("FUN_0834351c");
     void remove(int field) __asm__("FUN_08344734");
     int position(int field, CNavPosition &position) const __asm__("FUN_0834393c");
+    const CHBString &name(CHBString &name) const __asm__("FUN_08343ad4");
     int country(CHBString &country) const __asm__("FUN_08343b70");
     CHBString toString() const __asm__("FUN_083431e0");
 

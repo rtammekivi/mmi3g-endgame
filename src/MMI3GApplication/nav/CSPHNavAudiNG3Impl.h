@@ -161,6 +161,8 @@ struct CTransformDescription {
 };
 
 struct CTransformDescriptions {
+    CTransformDescriptions &operator=(const CTransformDescriptions &other) __asm__("FUN_085655c4");
+
     char m_0[8];
     CTransformDescription m_location;
     CTransformDescription m_detail;
@@ -252,8 +254,38 @@ private:
     int m_addressCount;
 };
 
+struct CNavSegmentKey {
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+};
+
+class CNavSegmentKeyList {
+public:
+    CNavSegmentKeyList();
+    ~CNavSegmentKeyList();
+    void append(const CNavSegmentKey &key) __asm__("FUN_08576a88");
+
+private:
+    int m_0[7];
+};
+
+struct CRouteSegmentKey {
+    void read(CNavSegmentKey &key) const __asm__("FUN_085ccf44");
+
+    int m_0[4];
+};
+
 struct CRouteCostSection {
-    char m_0[56];
+    CHBString toString() const __asm__("FUN_0833af28");
+    int segmentationStatus() const __asm__("FUN_0833ac5c");
+
+    int m_0;
+    int m_state;
+    int m_8;
+    CRouteSegmentKey m_key;
+    char m_28[28];
     int m_routeId;
     unsigned int m_60 : 5;
     unsigned int m_isTimeRestricted : 1;
@@ -274,13 +306,102 @@ struct CRouteCostSection {
     int m_toll;
 };
 
+struct CRouteCostEntry : public CRouteCostSection {
+    CRouteCostEntry();
+    ~CRouteCostEntry();
+
+    unsigned int m_272 : 3;
+    unsigned int m_hasRestriction : 1;
+    unsigned int m_hasTimeRestriction : 1;
+    unsigned int m_isTimeDependent : 1;
+    unsigned int m_278 : 4;
+    unsigned int m_isTunnel : 1;
+    unsigned int m_283 : 2;
+    unsigned int m_isCarTrain : 1;
+    unsigned int m_isFerry : 1;
+    unsigned int m_287 : 17;
+    int m_276[23];
+};
+
+struct CRouteListElement {
+    CRouteListElement();
+
+    int m_0[3];
+    CHBString m_name;
+    int m_16;
+};
+
+class CRouteListElements {
+public:
+    CRouteListElements();
+    ~CRouteListElements();
+    void append(const CRouteListElement &element) __asm__("FUN_0857855c");
+
+private:
+    int m_0[8];
+};
+
 struct CRouteCostList {
+    CRouteCostList &operator=(const CRouteCostList &other) __asm__("FUN_08100aec");
+    int size() const { return m_count; }
     CRouteCostSection &at(int index) __asm__("FUN_08162d44");
     const CRouteCostSection &at(int index) const __asm__("FUN_08132548");
     const int &count() const { return m_count; }
 
     int m_count;
     char m_4[376];
+};
+
+struct CCalculatedRouteCosts {
+    CCalculatedRouteCosts();
+
+    int m_distance;
+    int m_time;
+    int m_motorway;
+    int m_toll;
+    int m_hasTunnel;
+    int m_hasFerry;
+    int m_isTimeRestricted;
+    int m_isTimeDependent;
+    int m_hasTimeRestriction;
+    int m_hasRestriction;
+    unsigned int m_calculationState;
+    CNavSegmentKeyList m_segments;
+};
+
+class CCalculatedCostsList {
+public:
+    CCalculatedCostsList();
+    ~CCalculatedCostsList();
+    void append(const CCalculatedRouteCosts &costs) __asm__("FUN_0857b3c8");
+
+private:
+    int m_0[21];
+};
+
+class CCalculationStates {
+public:
+    unsigned int &operator[](int index) __asm__("FUN_0813cdb4");
+
+private:
+    int m_0[38];
+};
+
+struct CCalculatedRouteEntry {
+    unsigned int state(int index) { return m_states[index]; }
+
+    int m_0;
+    CCalculationStates m_states;
+    CRouteCostList m_sections;
+};
+
+class CCalculatedRouteEntries {
+public:
+    const int &count() const { return m_count; }
+    CCalculatedRouteEntry &operator[](int index) __asm__("FUN_0813be04");
+
+private:
+    int m_count;
 };
 
 struct CRouteCosts {
@@ -400,6 +521,11 @@ public:
     int matchAddress(CNavVoiceListener *listener, const CLocation &location, unsigned char cardId)
         __asm__("FUN_08106448");
     int send(CNavVoiceListener *listener, const CHBString &command) __asm__("FUN_08105fb0");
+    int routeStatus() const { return m_routeStatus; }
+
+private:
+    char m_0[5008];
+    int m_routeStatus;
 };
 
 struct CNavSpellerQuery {
@@ -428,6 +554,9 @@ public:
     void requestValueList() __asm__("FUN_085a6aac");
     void stop() __asm__("FUN_085a8448");
     void reset() __asm__("FUN_085a8570");
+    void trigger() __asm__("FUN_085a71f0");
+    void setQueryState(int state) { m_query.m_state = state; }
+    void setCurrentDetail(const CLocation &detail) { m_currentDetail = detail; }
 
     char m_0[188];
     CNavSpellerQuery m_query;
@@ -448,12 +577,13 @@ public:
     char m_336[12];
     CLocation m_language;
     CLocation m_contextDetail;
-    char m_412[32];
+    CLocation m_guidable;
     CLocation m_transformLocation;
     int m_hasPosition;
     CNavPosition m_position;
     CLocation m_transformDetail;
-    char m_520[216];
+    char m_520[184];
+    CLocation m_currentDetail;
     CLocation m_location;
     int m_criterion;
     int m_secondCriterion;
@@ -463,6 +593,13 @@ public:
     int m_removeStreet;
     char m_792[32];
     int m_contextState;
+};
+
+class CNavSpellerTask;
+
+class CNavSdsCtrl {
+public:
+    int requestSetCurrentLD(CNavSpellerTask *listener, const CLocation &location, int flags) __asm__("FUN_08dcfbe4");
 };
 
 class CNavSpellerTask {
@@ -505,7 +642,7 @@ public:
     virtual void updateTimeToNextDestination(int seconds);
     virtual void vf60();
     virtual void vf64();
-    virtual void vf68();
+    virtual void updateRouteList(const CRouteListElements &elements);
     virtual void vf6c();
     virtual void vf70();
     virtual void vf74();
@@ -541,7 +678,7 @@ public:
     virtual void updateTurnList(const CTurnList &turns);
     virtual void updateDistanceToManeuver(const CManeuverDistance &distance);
     virtual void vff4();
-    virtual void vff8();
+    virtual void updateRouteSegments(const CNavSegmentKeyList &segments);
     virtual void vffc();
     virtual void vf100();
     virtual void vf104();
@@ -669,6 +806,10 @@ public:
     virtual void vf2ec();
     virtual void vf2f0();
     virtual void updateRouteGuidanceMode();
+    virtual void vf2f8();
+    virtual void vf2fc();
+    virtual void vf300();
+    virtual void cancelRouteCalculation();
 
 private:
     char m_4[1896];
@@ -737,11 +878,18 @@ public:
     void updateDestination(const CRouteDescription &route) __asm__("FUN_08574f24");
     void readRouteCosts(const CRouteCostList &list, CRouteCosts &costs) __asm__("FUN_08576bec");
     void sendRouteCostChangeInformation() __asm__("FUN_08576d68");
+    void sendRouteListToHmi(CCalculatedRouteEntries &routes) __asm__("FUN_0857b3e4");
+    void sendCalculatedCosts(const CCalculatedCostsList &costs) __asm__("FUN_08574e28");
+    void resetCosts(CCalculatedRouteCosts &costs) __asm__("FUN_08576ba0");
+    void onRouteUpdate(const CRouteCostList &route) __asm__("FUN_08578578");
+    void buildRouteListElement(CRouteListElement &element, const CRouteCostSection &section, int isDestination)
+        __asm__("FUN_08571790");
     void checkRCCI() __asm__("FUN_08576ec4");
     void sendAclineCommand(const CHBString &command) __asm__("FUN_08576f58");
     void requestRgSetRouteGuidanceMode(const int &mode) __asm__("FUN_0857706c");
     void sendLiState(int speller, int isChanged, const CHBString &text, int isInitial,
                      const CLocation &location, const CLocation &country, const CLocation &city) __asm__("FUN_08577400");
+    void requestLiSetCurrentLD(const CTransformDescriptions &descriptions) __asm__("FUN_08577aec");
     void requestLiGetCurrentState() __asm__("FUN_085779a4");
     void sendLispState(int speller) __asm__("FUN_085710cc");
     void sendLispValueList(int speller) __asm__("FUN_08578ae0");
@@ -760,7 +908,9 @@ private:
     char m_2696[12];
     CNavSpeller *m_speller;
     CNavSpellerTask m_spellerTask;
-    char m_2716[1008];
+    char m_2716[44];
+    CNavSdsCtrl *m_sds;
+    char m_2764[960];
     CRouteCostList m_originalCosts;
     CRouteCostList m_changedCosts;
     int m_reachedDestination;
@@ -769,7 +919,9 @@ private:
     int m_longitude;
     int m_routeCount;
     CRoute m_requestedRoute;
-    char m_4640[144];
+    int m_4640;
+    CTransformDescriptions m_currentDescription;
+    char m_4748[36];
     CRouteCostDistance m_costDistance;
     int m_isCostListChanged;
     int m_isCostPositionChanged;
