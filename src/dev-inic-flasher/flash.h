@@ -14,8 +14,15 @@ typedef struct {
 	unsigned char			(*clearInterrupt)(void);
 } FLASH_FUNCS;
 
+typedef enum {
+	IMAGE_PROGRAM,
+	IMAGE_PROGRAM_PART,
+	IMAGE_CONFIG,
+	IMAGE_CONFIG_PART
+} IMAGE_TYPE;
+
 typedef struct IMAGE {
-	unsigned				type;
+	IMAGE_TYPE				type;
 	unsigned				addr;
 	unsigned				len;
 	unsigned				pos;
@@ -24,25 +31,38 @@ typedef struct IMAGE {
 	struct IMAGE			*next;
 } IMAGE;
 
+typedef enum {
+	FLASH_IDLE,
+	FLASH_ERASE_PROGRAM,
+	FLASH_WAIT_PROGRAM,
+	FLASH_WRITE_PROGRAM,
+	FLASH_ERASE_INFO,
+	FLASH_WAIT_INFO,
+	FLASH_WRITE_INFO,
+	FLASH_DONE,
+	FLASH_FAILED
+} FLASH_STATE;
+
 typedef struct {
 	FLASH_FUNCS				funcs;
-	unsigned				page;
-	int						state;
+	unsigned				addr;
+	FLASH_STATE				state;
 	unsigned				total;
 	unsigned				done;
 	double					factor;
 	unsigned char			running;
-	unsigned				crc;
-	IMAGE					*first;
-	IMAGE					*last;
+	unsigned char			reserved[3];
+	unsigned char			page;
+	IMAGE					*program;
+	IMAGE					*info;
 } FLASH;
 
 int flashInit(FLASH *flash, FLASH_FUNCS *funcs);
-int flashDeinit(FLASH *flash);
+void flashDeinit(FLASH *flash);
 int flashStart(FLASH *flash);
-int flashStop(FLASH *flash);
-int flashProgram(FLASH *flash);
+void flashStop(FLASH *flash);
+FLASH_STATE flashProgram(FLASH *flash);
 int flashLoad(FLASH *flash, const char *name);
-unsigned flashProgress(FLASH *flash);
+unsigned char flashProgress(FLASH *flash);
 
 #endif

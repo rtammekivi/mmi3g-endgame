@@ -223,10 +223,10 @@ static int pulseHandler(message_context_t *ctp, int code, unsigned flags, void *
 	DEVICE *device = handle;
 	volatile io_devctl_t *msg;
 	unsigned progress;
-	int state;
+	FLASH_STATE state;
 
 	state = flashProgram(&device->flash);
-	if (state != 7 && state != 8) {
+	if (state != FLASH_DONE && state != FLASH_FAILED) {
 		if (MsgSendPulse(coid, -1, device->pulse, 0) == -1)
 			TRACE_ERROR("Unable to send pulse (%s)", strerror(errno));
 	}
