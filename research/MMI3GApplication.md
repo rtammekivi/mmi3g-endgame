@@ -3799,8 +3799,6 @@ Parked functions, with the best attempt and what was ruled out:
     Everything else of the first two matches in C++; in the block the stores of the two ints come later than ours. One inline
     setter per time field gives the registers. Ruled out: all orders of the assignments, wrapper classes, temporaries, one
     setter for the filter, bitfields, all flags.
-  - `085966a0` (`CPNavStreetIconTest::onTimer`): the firmware computes `this + 80` again at its use, ours keeps it in a stack
-    slot. Ruled out: references or pointers for the text and road strings, inline setters, store orders, an inline list `add`.
   - `085cbd70` (`CVoiceNameWriter::write`): only `r1`/`r2` are rotated in the reloads from the first `buildLine` call on. Needs
     `isWritten = true` at the start and `int result = written; if (!isWritten) result = -1;`. Ruled out: const pointers, a
     static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters.
