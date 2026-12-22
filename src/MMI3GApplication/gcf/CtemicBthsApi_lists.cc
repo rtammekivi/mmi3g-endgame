@@ -535,7 +535,7 @@ CBthsCategoryList CtemicBthsApi::parseCategoryList(GCFFV *list, int max)
     int i = 0;
     CBthsCategoryList categories;
     categories.resize(0, EBthsCategory());
-    if (!GCFFV_GetListSize(list, &count)) {
+    if (!GCFFV_GetListSize(list, (unsigned *)&count)) {
         if (max < count)
             count = max;
         if (count) {

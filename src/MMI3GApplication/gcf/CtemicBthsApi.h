@@ -12,7 +12,7 @@
 extern "C" {
 void *hbMemset(void *p, int value, unsigned size) __asm__("FUN_0804b7cc");
 int hbSprintf(char *text, const char *format, ...) __asm__("FUN_0804d19c");
-int GCFFV_GetListSize(GCFFV *list, int *count) __asm__("FUN_0804d27c");
+int GCFFV_GetListSize(GCFFV *list, unsigned *count) __asm__("FUN_0804d27c");
 int GCFStruct_AppendFVListFV(GCFFV *list, GCFFV *fv) __asm__("FUN_0804c268");
 int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804b60c");
 int GCFStruct_ReplyFromCall(GCFStruct *call, GCFStruct **reply) __asm__("FUN_0804c508");
@@ -114,10 +114,23 @@ template <> CHBList<int>  &CHBList<CHBList<int> >::operator[](int i) __asm__("FU
 template <> CHBList<CHBList<int> >::CHBList(const CHBList<CHBList<int> > &other);
 template <> CHBList<CHBList<int> >::~CHBList();
 template <> const CHBList<EBthsCategory>  &CHBList<CHBList<EBthsCategory> >::operator[](int i) const
-        __asm__("FUN_08fcb52c");
+    __asm__("FUN_08fcb52c");
 template <> CtemicscpapiListener *&CHBList<CtemicscpapiListener *>::operator[](int i) __asm__("FUN_08fcc0b4");
-template <> void CHBList<CtemicscpapiListener *>::resize(int n,
-                                                         CtemicscpapiListener *const &fill) __asm__("FUN_08fccc2c");
+template <> void CHBList<CtemicscpapiListener *>::resize(int n, CtemicscpapiListener *const &fill)
+    __asm__("FUN_08fccc2c");
+template <> CHBList<CHBString>::CHBList(int capacity);
+template <> CHBList<CHBString> &CHBList<CHBString>::operator=(const CHBList<CHBString> &other) __asm__("FUN_080b1208");
+template <> void CHBList<CHBString>::append(const CHBString &value) __asm__("FUN_08064d54");
+template <> CHBList<int>::CHBList(int capacity);
+template <> CHBList<int> &CHBList<int>::operator=(const CHBList<int> &other) __asm__("FUN_080d6bd4");
+template <> void CHBList<int>::append(const int &value) __asm__("FUN_0806bec8");
+template <> CHBList<CHBList<EBthsCategory> >::CHBList(int capacity);
+template <> CHBList<CHBList<EBthsCategory> > &CHBList<CHBList<EBthsCategory> >::
+    operator=(const CHBList<CHBList<EBthsCategory> > &other) __asm__("FUN_08fccd7c");
+template <> void CHBList<CHBList<EBthsCategory> >::append(const CHBList<EBthsCategory>  &value) __asm__("FUN_0883f0a4");
+template <> CHBList<CHBList<EBthsCategory> >::~CHBList();
+template <> void CHBList<int>::resize(int n, const int &fill) __asm__("FUN_0814b1e0");
+template <> void CHBList<CHBString>::clear() __asm__("FUN_0806e1c4");
 
 template <class T> inline T listValue(const CHBList<T> &list, int i)
 {
@@ -148,7 +161,18 @@ struct SApiVersion {
     CBthsIntList applicationVersions;
 };
 
-struct SApiCall;
+struct SApiCall {
+    int id;
+    int state;
+    int type;
+    int numberType;
+    const char *number;
+    const char *name;
+    int conference;
+    int duration;
+    int missed;
+};
+
 struct SApiOperator {
     int state;
     const char *name;
@@ -242,6 +266,22 @@ struct SApiPbkCreate {
     char *number;
     char *name;
     int category;
+};
+
+struct SApiAddressBookEntry {
+    SApiAddressBookEntry();
+    SApiAddressBookEntry(const SApiAddressBookEntry &other);
+    ~SApiAddressBookEntry();
+
+    int entryId;
+    int hash;
+    int storage;
+    CHBString lastName;
+    CHBString firstName;
+    int count;
+    CBthsStringList numbers;
+    CBthsIntList types;
+    SCategoryLists categories;
 };
 
 class BTHSAPI_CB_IF : public CtemicscpapiListener {
@@ -338,8 +378,8 @@ public:
     virtual int onAddressBookReadDetails(int entryId, CtemicGcfRef *ref);
     virtual int onAddressBookSearchSpeller(int mode, const CHBString &text, CtemicGcfRef *ref);
     virtual void slot93();
-    virtual void slot94();
-    virtual void slot95();
+    virtual int onAddressBookCreateEntry(SApiAddressBookEntry entry, CtemicGcfRef *ref);
+    virtual int onAddressBookModifyEntry(SApiAddressBookEntry entry, CtemicGcfRef *ref);
     virtual int onAddressBookDeleteEntry(int entryId, int hash, CtemicGcfRef *ref);
     virtual void slot97();
     virtual int onAddressBookSetProfile(int profile, const CHBString &password, CtemicGcfRef *ref);
@@ -380,7 +420,7 @@ public:
     virtual int respSignalQuality(int quality, int ber, int result, CtemicGcfRef *ref) __asm__("FUN_08fc2128");
     virtual int respRegisterState(int state, int result, CtemicGcfRef *ref) __asm__("FUN_08fc2214");
     virtual int respSendDTMF(int result, CtemicGcfRef *ref) __asm__("FUN_08fc235c");
-    virtual int respGetCallList(const SApiCall *calls, int count, int result,
+    virtual int respGetCallList(const SApiCall *calls, unsigned count, int result,
                                 CtemicGcfRef *ref) __asm__("FUN_08fc131c");
     virtual int eventCallList(const SApiCall *calls, int count) __asm__("FUN_08fbd50a");
     virtual int respHandsFreeOnOff(int result, CtemicGcfRef *ref) __asm__("FUN_08fc202c");
