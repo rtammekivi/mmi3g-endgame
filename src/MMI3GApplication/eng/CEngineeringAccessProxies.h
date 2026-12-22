@@ -632,6 +632,14 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_084d7924");
     void requestNotification(unsigned id, CSGTelephonyDevicePhoneListener *listener) __asm__("FUN_084d799c");
     void removeNotification(CSGTelephonyDevicePhoneListener *listener) __asm__("FUN_084d79c4");
+    int temperatureStateState() const { return m_temperatureStateState; }
+    const int &getTemperatureState(int &state) const { state = m_temperatureStateState; return m_temperatureState; }
+
+private:
+    char m_pad0[152];
+    int m_temperatureState;
+    char m_pad156[244];
+    int m_temperatureStateState;
 };
 
 class CSGTmcCmdCtrlNotificationEvent;
