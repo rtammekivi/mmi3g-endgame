@@ -27,9 +27,9 @@ void CIOCPresCtrlPersistence::processConnected()
     m_functionListMask[CONFIRMED] = 0;
     m_protocolSwitchMask[REQUESTED] = 0;
     m_protocolSwitchMask[CONFIRMED] = 0;
-    m_88[0] = 0;
-    m_88[1] = 0;
-    m_88[2] = 0;
+    m_telRequests[0] = 0;
+    m_telRequests[1] = 0;
+    m_telRequests[2] = 0;
     for (unsigned char i = 0; i < READ_COUNT; ++i)
         m_pendingReads[i] = 0;
     stopTimer(CONNECT_TIMER);

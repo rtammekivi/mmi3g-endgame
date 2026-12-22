@@ -5,7 +5,7 @@
 
 #include "CPersistencePresCtrl.h"
 
-enum EIOCOperation { READ_INT = 1, WRITE_VALUE = 2, READ_STRING = 3, WRITE_STRING = 4, READ_BUFFER = 5 };
+enum EIOCOperation { READ_INT = 1, WRITE_VALUE = 2, READ_STRING = 3, WRITE_STRING = 4, READ_BUFFER = 5, WRITE_BUFFER = 6 };
 enum EIOCRequestType { WRITE_REQUEST = 1, READ_REQUEST = 2 };
 
 struct SIOCRequest {
@@ -198,7 +198,7 @@ public:
     void requestImportLock(unsigned char lock) __asm__("FUN_091937d0");
 };
 
-unsigned short getCRC16(unsigned short crc, const unsigned char *bytes, unsigned size) __asm__("FUN_09078b24");
+unsigned short getCRC16(unsigned short crc, const unsigned char *bytes, unsigned short size) __asm__("FUN_09078b24");
 
 class CIOCStartupCtrl {
 public:
@@ -229,6 +229,7 @@ private:
 
     int isBusy() const { return m_busy; }
     int isConnected() const { return m_connected; }
+    int pendingRead(int index) const { return m_pendingReads[index]; }
     void startTimer(int timer, int milliseconds) __asm__("FUN_0890e3a4");
     void stopTimer(int timer) __asm__("FUN_0890e3e0");
     void enqueue(const SIOCRequest &request) __asm__("FUN_0890fca8");
@@ -237,6 +238,10 @@ private:
     void updateExtDeviceList(const long long &key, const int &value) __asm__("FUN_0890c9d0");
     void updateFunctionList(const long long &key, const int &value) __asm__("FUN_0890cba8");
     void updateProtocolSwitch(const long long &key, const int &value) __asm__("FUN_0890cd78");
+    void requestDeviceList(const long long &key) __asm__("FUN_0890d2ac");
+    void requestExtDeviceList(const long long &key) __asm__("FUN_0890d680");
+    void requestFunctionList(const long long &key) __asm__("FUN_0890d78c");
+    void requestProtocolSwitch(const long long &key) __asm__("FUN_0890d8a8");
     int carMenuDataset(int key) __asm__("FUN_0890d154");
 
     int m_24[4];
@@ -261,17 +266,22 @@ private:
     unsigned char m_extDeviceListMask[MASK_COUNT];
     unsigned char m_functionListMask[MASK_COUNT];
     unsigned short m_protocolSwitchMask[MASK_COUNT];
-    int m_88[3];
+    int m_telRequests[3];
     int m_pendingReads[READ_COUNT];
     CIOCRequestQueue m_queue;
     int m_busy;
     int m_connected;
-    int m_e4[12];
+    int m_e4[4];
+    int m_fblockOffset;
+    int m_f8[3];
+    int m_languagesOffset;
+    int m_108[3];
     unsigned char m_telSettings[5];
     unsigned char m_amiAux[3];
     int m_11c[3];
     CIOCStartupCtrl *m_startup;
-    short m_12c;
+    char m_12c;
+    char m_languageRequests;
     unsigned char m_engineeringData[6];
     unsigned short m_engineeringCount;
     int m_engineeringState;
