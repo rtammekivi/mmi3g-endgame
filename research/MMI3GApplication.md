@@ -3863,6 +3863,12 @@ Parked functions, with the best attempt and what was ruled out:
 - `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): scheduling only (4 instructions); with an `instanceId`
   local the `or` is right, but the firmware loads and extends the function block id two instructions earlier. Ruled out:
   about 100 forms of the composition and load order.
+  Retry 881e: `m_fblockId << 8 | m_instanceId` (block id first, no locals) loads and extends both bytes where the
+  firmware does and leaves 4 lines: the `or` then targets the block id's register (`or r2,r1`) and the store of the key
+  moves up beside it; the firmware keeps the result in the instance id's register (`or r1,r2`). An arm-local
+  `unsigned char fb` with `m_instanceId | fb << 8` gives the same 4. Ruled out on top: `+`, `* 256`, `& 0xff00`, casts
+  of either operand, `int`/`unsigned` wide locals, two-step `|=`, an address variable declared before the test,
+  references and pointers to the two bytes (19 to 26 lines).
 - `08068134` (`CHBLogDevAdmin::registerListener`): register choice; the original keeps `this` in `r8` and the block id in
   `r11`, ours is the other way round. An address computed before `findListener` gives the registers but shifts too early.
   Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
