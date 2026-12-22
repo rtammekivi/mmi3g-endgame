@@ -1,7 +1,8 @@
 080423e0 src/pci-sh7785/bitmask.c .rodata=08056e8c -O2 -fno-regmove -fno-crossjumping
 08042780 src/devb-sdc-hbfpga/dx.c .rodata=08056e98 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac
+08044020 src/devb-sdc-hbfpga/module.c .rodata=08057150 .bss=0805cb20 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time
 08044260 src/devb-sdc-hbfpga/info.c .rodata=080571e8 -O2 -fno-regmove
-08044480 src/devb-sdc-hbfpga/sdc_hw.c .rodata=08057340 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac -redefine-sym=module_version=FUN_08044100 -redefine-sym=dx_pcidma_reload=FUN_08043a00 -redefine-sym=dx_pio_read=FUN_08043b20 -redefine-sym=dx_pio_write=FUN_08043da0 -redefine-sym=sdc_event=d_0805cd0c
+08044480 src/devb-sdc-hbfpga/sdc_hw.c .rodata=08057340 -O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time -redefine-sym=options=d_0805beac -redefine-sym=dx_pcidma_reload=FUN_08043a00 -redefine-sym=dx_pio_read=FUN_08043b20 -redefine-sym=dx_pio_write=FUN_08043da0 -redefine-sym=sdc_event=d_0805cd0c
 08052e00 src/devb-sdc-hbfpga/pcidma.c .rodata=08059a18 .data=0805bef4 .bss=0805cc38 -O2 -fpic -redefine-sym=_pcidma_setup_fpga=FUN_080540c0
 080537e0 src/devb-sdc-hbfpga/pcidma_fpga.c .rodata=08059be8 .data.rel.ro.local=0805b6c0 .data.rel.local=0805bf24 .bss=0805cc40 -O2 -fpic
 08054620 src/devb-sdc-hbfpga/pcidma_cpu.c .rodata=08059f00 .data.rel.ro=0805b780 -O2 -fpic
