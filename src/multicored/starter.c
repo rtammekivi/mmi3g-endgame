@@ -1,0 +1,198 @@
+#include <ctype.h>
+#include <pthread.h>
+#include <stdlib.h>
+#include <string.h>
+#include "mc_log.h"
+#include "starter.h"
+#include "file_watch.h"
+
+extern char **environ;
+
+starter_t *starter_create(starter_t *st)
+{
+    if (st == NULL) {
+        st = malloc(sizeof(*st));
+        if (st == NULL)
+            return NULL;
+    } else {
+        if (st->f8 != NULL)
+            free(st->f8);
+        if (st->argv != NULL)
+            free(st->argv);
+    }
+    memset(st, 0, sizeof(*st));
+    st->flags |= 1;
+    return st;
+}
+
+int starter_ctl_init(starter_ctl_t *cfg)
+{
+    if (cfg == NULL)
+        return -1;
+    cfg->f50 = 0;
+    cfg->f54 = 0;
+    cfg->f60 = 0;
+    cfg->f68 = 0;
+    cfg->f70 = 100.0;
+    cfg->next_start = 0;
+    starter_create(&cfg->starter);
+    pthread_cond_init(&cfg->cond, NULL);
+    pthread_mutex_init(&cfg->mutex, NULL);
+    cfg->first = 0;
+    return 0;
+}
+
+static inline int starter_owns_env(starter_t *st)
+{
+    return !(st->flags & 0x1000000);
+}
+
+void starter_free(starter_t *st)
+{
+    int i = 0;
+
+    if (st == NULL)
+        return;
+    if (st->f8 != NULL)
+        free(st->f8);
+    if (st->env != NULL) {
+        if (starter_owns_env(st)) {
+            for (i = 0; st->env[i] != NULL; i++) {
+                if (st->env[i] != NULL) {
+                    free(st->env[i]);
+                    st->env[i] = NULL;
+                }
+            }
+            free(st->env);
+        }
+    }
+    if (st->argv != NULL) {
+        for (i = 0; st->argv[i] != NULL; i++) {
+            if (st->argv[i] != NULL) {
+                free(st->argv[i]);
+                st->argv[i] = NULL;
+            }
+        }
+        free(st->argv);
+    }
+    if (st->after != NULL) {
+        for (i = 0; st->after[i] != NULL; i++) {
+            if (st->after[i] != NULL) {
+                free(st->after[i]);
+                st->after[i] = NULL;
+            }
+        }
+        free(st->after);
+    }
+    if (st->names != NULL) {
+        for (i = 0; st->names[i] != NULL; i++) {
+            if (st->names[i] != NULL) {
+                free(st->names[i]);
+                st->names[i] = NULL;
+            }
+        }
+        free(st->names);
+    }
+    if (st->console != NULL)
+        free(st->console);
+}
+
+void starter_dump(void)
+{
+    starter_t *st = starters.first;
+    int i;
+
+    mc_print(0, "-- current process starter list --\n");
+    while (st != NULL) {
+        if (st->argv != NULL) {
+            for (i = 0; st->argv[i] != NULL; i++) {
+                if (*st->argv[i] != '\0') {
+                    if (i == 0)
+                        mc_print(0, "cmd:\t%s\n", st->argv[0]);
+                } else {
+                    MC_DEBUG(1, 0x10, "empty cmd\n");
+                }
+            }
+        } else {
+            MC_DEBUG(1, 0x10, "NULL cmd\n");
+        }
+        st = st->next;
+    }
+}
+
+void starter_sort(void)
+{
+    starter_t *st = NULL;
+    starter_t *prev;
+    starter_t *found;
+    starter_t *saved_prev;
+    int saved_n;
+    int pos = 0;
+    int n = 0;
+    int i;
+
+    st = starters.first;
+    prev = st;
+    MC_DEBUG(3, 0x10, "-- sorting--\n");
+    while (st != NULL) {
+        if (st->argv == NULL) {
+            if (starters.first == st) {
+                starters.first = st->next;
+            } else {
+                prev->next = st->next;
+                starter_free(st);
+                st = st->next;
+            }
+        } else {
+            MC_DEBUG(3, 0x10, "cmd: %s\tflags:\t0x%08x\n", st->argv[0], st->flags);
+            if (st->after != NULL) {
+                saved_prev = prev;
+                saved_n = n;
+                for (i = 0; st->after[i] != NULL; i++) {
+                    if (*st->after[i] != '\0') {
+                        found = starter_find(st->after[i], &pos);
+                        if (found != NULL && n < pos) {
+                            prev->next = st->next;
+                            n = pos;
+                            st->next = found->next;
+                            found->next = st;
+                            prev = found;
+                            if (st->after[i + 1] == NULL) {
+                                st = saved_prev;
+                                n = saved_n;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            prev = st;
+            st = st->next;
+            n++;
+        }
+    }
+    for (st = starters.first; st != NULL; st = st->next) {
+        if (st->flags & 0x2008) {
+            for (i = 0; st->after[i] != NULL; i++) {
+                if (*st->after[i] == '\0')
+                    break;
+                if (*st->after[i] == '/')
+                    file_watch_add(st->after[i], (struct startup_item *)st);
+            }
+        }
+    }
+}
+
+char *starter_command(int pid)
+{
+    starter_t *st;
+    char *command = NULL;
+
+    for (st = starters.first; st != NULL; st = st->next) {
+        if (st->pid == pid) {
+            command = st->argv[0];
+            break;
+        }
+    }
+    return command;
+}

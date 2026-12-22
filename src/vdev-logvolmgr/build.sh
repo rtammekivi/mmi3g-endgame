@@ -5,6 +5,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 fw_place mnt/ifs-root/usr/bin/vdev-logvolmgr
 ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/vdev-logvolmgr
+src=$root/src/vdev-logvolmgr
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
@@ -16,7 +17,7 @@ as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 
 rm -rf "$out"
-mkdir -p "$out/units" "$out/c" "$out/objs"
+mkdir -p "$out/units" "$out/c" "$out/cs" "$out/objs"
 cd "$out"
 
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
@@ -46,44 +47,32 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > extern.txt
 : > placement.txt
 : > cplace.txt
+awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
-inc=$QNX_INCLUDE
-while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
-    name=c_$addr
-    sections=
-    flags=
-    for f in $rest; do
-        case $f in
-            .*=*) sections+=" $f" ;;
-            *) flags+=" $f" ;;
-        esac
-    done
-    src=${src//\$OPENQNX/$OPENQNX}
-    case $src in /*) path=$src ;; *) path=$root/$src ;; esac
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
-    cc=$GCC_3_4_4/gcc
-    cflags=()
-    asflags=()
-    for f in $flags; do
-        case $f in
-            -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
-            -nopad) asflags=(--no-pad-sections) ;;
-            *) cflags+=("$f") ;;
-        esac
-    done
-    case $path in
-        *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
-        *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
-    esac
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
-        -S -o "c/$name.s" "$path"
-    "${as[@]}" --isa=sh2a-or-sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
-    echo "$name c/$name.o $addr$sections" >> cplace.txt
-done < <(cat "$cobjects" 2>/dev/null || true)
+cc=("$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -nostdinc -I"$src"
+    -I"$QNX_INCLUDE" -D__LANGUAGE_C -D_LANGUAGE_C)
+lvmflags=(-O3 -fno-regmove -fomit-frame-pointer)
+while read -r kind file flags; do
+    case $kind in ''|'#'*) continue ;; esac
+    base=$(basename "${file%.*}")
+    [ -n "$flags" ] || flags="${lvmflags[*]}"
+    "${cc[@]}" $flags -ffunction-sections -S -o "cs/$base.s" "$root/$file"
+    : > "cs/$base.syms"
+    python3 -I "$root/tools/splitfuncs.py" --data=0x080659cc --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
+        "$link" "cs/$base.syms" > "cs/$base.split"
+    "${as[@]}" --isa=sh4 -o "cs/$base.lits.o" "cs/$base.lits.s"
+    while read -r n o a; do
+        "${as[@]}" --isa=sh4 -o "$o" "${o%.o}.s"
+        echo "$n $o $a" >> cplace.txt
+    done < "cs/$base.split"
+    python3 -I "$root/tools/litresolve.py" "$original" "cs/$base.lits.o" $(awk '{print $2}' "cs/$base.split") |
+        while read -r o args; do
+            sh4-unknown-linux-gnu-objcopy $args "$o"
+        done
+done < "$cobjects"
 if [ -s cplace.txt ]; then
-    python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+    sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk '{print $3}' > real.txt
+    python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
     while read -r name obj rest; do
         grep '^object ' "c/$name.place" >> cobjects.txt
         awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
@@ -95,7 +84,7 @@ fi
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$original" vdev-logvolmgr link.txt "$out"
 shopt -s nullglob
-objs=(c/*.o)
+objs=(cs/c_*.o)
 : > defined.txt
 : > undefined.txt
 if [ ${#objs[@]} -gt 0 ]; then

@@ -16,7 +16,7 @@ as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
 
 rm -rf "$out"
-mkdir -p "$out/units" "$out/c" "$out/objs"
+mkdir -p "$out/units" "$out/c" "$out/cs" "$out/objs"
 cd "$out"
 
 variant=(--defsym VARIANT_a=1 --defsym VARIANT_le=1 --defsym VARIANT_startup=1)
@@ -47,8 +47,33 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}"
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
+awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
+splitcc=("$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -nostdinc
+    -I"$root/src/multicored" -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C)
+split() {
+    local file=$1 base
+    shift
+    base=$(basename "${file%.*}")
+    [ $# -gt 0 ] || set -- -O2 -fno-regmove -fomit-frame-pointer
+    "${splitcc[@]}" "$@" -ffunction-sections -S -o "cs/$base.s" "$root/$file"
+    : > "cs/$base.syms"
+    python3 -I "$root/tools/splitfuncs.py" --data=0x0805a894 --lits="cs/$base.lits.s" "cs/$base.s" cs exports.txt \
+        "$link" "cs/$base.syms" > "cs/$base.split"
+    "${as[@]}" --isa=sh4a -o "cs/$base.lits.o" "cs/$base.lits.s"
+    while read -r n o a; do
+        "${as[@]}" --isa=sh4a -o "$o" "${o%.o}.s"
+        echo "$n $o $a" >> cplace.txt
+    done < "cs/$base.split"
+    python3 -I "$root/tools/litresolve.py" "$original" "cs/$base.lits.o" $(awk '{print $2}' "cs/$base.split") |
+        while read -r o args; do
+            sh4-unknown-linux-gnu-objcopy $args "$o"
+        done
+}
 while read -r addr src rest; do
-    case $addr in ''|'#'*) continue ;; esac
+    case $addr in
+        ''|'#'*) continue ;;
+        split) split "$src" $rest; continue ;;
+    esac
     name=c_$addr
     sections=
     flags=
@@ -97,7 +122,7 @@ fi
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
 "$root/tools/fwasm.sh" "$original" multicored link.txt "$out"
 shopt -s nullglob
-objs=(c/*.o)
+objs=(c/*.o cs/c_*.o)
 : > defined.txt
 : > undefined.txt
 if [ ${#objs[@]} -gt 0 ]; then
