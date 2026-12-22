@@ -2993,7 +2993,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `087a3984` (`CPMMERecDBLCtrl` file selection, class as in `mme/CPMMERecDBLCtrl_counts.cc`; 2 differences): the zero
   passed by address to `updateFolderEmpty` is in `r2` in the firmware, `r0` in ours. Named and reused zeros, a const
   reference, `unsigned`, `bool` and enum parameters, a return value, a control local, an inline wrapper, `switch` and
-  swapped arms do not change it.
+  swapped arms do not change it. The zero is not a local-alloc pseudo: cse merges every zero of the function into one
+  pseudo that crosses the calls and gets no register, and reload then loads the constant per use, handing out its
+  spill registers round-robin (`r0` at the top store, `r0` for the `cmp/eq`, `r2` in the query arm, `r0` again in the
+  else arm). The firmware needs either a separate pseudo for the else arm's zero or one more `r0` reload after the
+  query arm's zeros. A second `if (kind != 1)`, an early `return` (duplicates the trace destructor), `kind == 1` or a
+  just-cleared member as the argument, named zeros or a named `-1` in the query call, and a facade or result local
+  do not give that.
 - `0878e408` (iPod autoplay folder entries, `mme/CPIPodAutoplay.h` class): all instructions match, three registers rotate
   (`this`/entries/index `r12`/`r13`/`r10` in the firmware, `r13`/`r10`/`r12` in ours). The index declared outside or
   before the entries, a `while` loop, `switch`, a type local, a levels reference and `goto` do not change it.
