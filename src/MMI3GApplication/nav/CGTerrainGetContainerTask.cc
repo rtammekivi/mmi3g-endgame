@@ -58,7 +58,7 @@ int CGTerrainGetContainerTask::execute()
     if (cgIsTraceEnabled(CGTRACE_CALL)) {
         CGnTimeText text;
         CGnTimeText processorText;
-        CGTraceEntry(&executeInfo).log(timeText, text.set(time), processorText.set(processorTime));
+        CGTraceEntry(&executeInfo).log(timeText, formatTime(time, text), formatTime(processorTime, processorText));
     }
     return result;
 }
