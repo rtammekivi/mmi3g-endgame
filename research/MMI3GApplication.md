@@ -3747,6 +3747,10 @@ Parked functions, with the best attempt and what was ruled out:
 - `08126308`, `08126404`, `08126500`, `081265fc`, `081266f8` createView, 58 lines, register order. Not: bool, swapped
   operands, locals, an `&&` chain, early return, view first.
 - `081110d8` setViewportToPositions, 21 lines, `r0`-`r2` in the `type == 1` arm. Not: a copy, a named value, mode outside.
+  The registers are reload's: the call addresses and frame addresses have no hard register of their own, and the first
+  difference is the address of the first `readPosition` call (`r1`, ours `r0`), which shifts the turn of every reload up to the
+  end of the arm. Not: mode inside the block, `type` declared before the position, an `int` copy of the type, a `switch`
+  (54 lines), `operator>>` for the mode (24). The draft needs `CHBMemoryStream &` to compile against the header.
 - `0811a7e4`, `0811a8c4` CGMapCommandQueue run/processEvent, 52 lines: the member pointer test is GCC 3.3's.
 - `081176e4` appendRanges 91 lines, `08117870` appendCards 28, `08117df4` updateRouteZoomability 63, `08118418` requestRouteRange 20
   (`r0` reused for the constant 1). Not: flag position, set order, helpers, named features, references.
