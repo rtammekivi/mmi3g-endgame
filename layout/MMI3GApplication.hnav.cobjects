@@ -2320,6 +2320,7 @@ split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/diagDispatch.cc
 split src/MMI3GApplication/swdl/dtcpNames.cc
 split src/MMI3GApplication/swdl/swdlImages.cc
+split src/MMI3GApplication/swdl/CSwdlChecksumReader_collect.cc
 split src/MMI3GApplication/swdl/swdlJobResults.cc
 split src/MMI3GApplication/swdl/CSwdlProcessTimerEvents_dtor.cc
 split src/MMI3GApplication/diag/CPDiagnosis_receive.cc
