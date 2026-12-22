@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN11CGdbLineRefC1Ev=0x08cadd54 _ZN17CGdbRefTableCacheC1Ev=0x08cad2fc */
+/* asmtree-syms: _ZN11CGdbLineRefC1Ev=0x08cadd54 _ZN17CGdbRefTableCacheC1Ev=0x08cad2fc memcpy=0x08049910 */
 #include "../hb/CGHydraServer.h"
 #include "CGdbRefTableCache.h"
 #include "gdbCheck.h"
@@ -98,4 +98,56 @@ void CGdbRefTableCache::addEntry(unsigned id)
             m_isEmpty = 1;
         }
     }
+}
+
+inline int CGdbRefTableCache::findEntry(const SGdbRefTable &table, unsigned id) const
+{
+    if (table.m_isSorted) {
+        unsigned short first = table.m_firstEntry;
+        unsigned short end = table.m_endEntry;
+        while (first < end) {
+            unsigned short middle = (first + end) >> 1;
+            if (m_entries[middle].m_id == id)
+                return middle;
+            if (m_entries[middle].m_id < id)
+                first = middle + 1;
+            else
+                end = middle;
+        }
+    } else {
+        unsigned short i = table.m_firstEntry;
+        unsigned short end = table.m_endEntry;
+        for (; i < end; i++) {
+            if (m_entries[i].m_id == id)
+                return i;
+        }
+    }
+    return -1;
+}
+
+inline int isBelow(int index, int count, int size)
+{
+    return (index < count) & (index < size);
+}
+
+int CGdbRefTableCache::findReferences(unsigned id, int kind, CGdbLineRef *references, int size)
+{
+    if (!references)
+        return -1;
+    int index = findTable(id >> 16, kind);
+    if (index < 0)
+        return -2;
+    unsigned line = id & 0xfffe;
+    const SGdbRefTable &table = m_tables[index];
+    int entry = findEntry(table, line);
+    if (entry >= 0) {
+        int first = m_entries[entry].m_first;
+        int count = m_entries[entry].m_end - first;
+        for (int i = 0; isBelow(i, count, size); i++)
+            references[i] = m_references[first + i];
+        return count;
+    }
+    if (table.m_isComplete)
+        return 0;
+    return index > 0 ? -3 : -1;
 }

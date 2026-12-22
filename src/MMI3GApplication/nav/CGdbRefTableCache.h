@@ -30,6 +30,7 @@ public:
     void finishTable() __asm__("FUN_08cad614");
     void addEntry(unsigned id) __asm__("FUN_08cad4ac");
     void addReference(const CGdbLineRef &reference) __asm__("FUN_08cad594");
+    int findReferences(unsigned id, int kind, CGdbLineRef *references, int size) __asm__("FUN_08cad6c4");
     void repeatLastEntry() __asm__("FUN_08cad548");
 
 private:
@@ -39,6 +40,8 @@ private:
         REFERENCES = 5000,
         SLOTS = 8
     };
+
+    int findEntry(const SGdbRefTable &table, unsigned id) const;
 
     SGdbRefTable m_tables[TABLES];
     int m_tableCount;
