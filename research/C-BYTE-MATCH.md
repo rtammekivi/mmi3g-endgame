@@ -8448,3 +8448,30 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - GCC 3.4 crashes on a `_ZThn...` thunk when the virtual function is the first in the file; put a non-virtual one before it.
 - Struct locals of disjoint scopes get separate stack slots; one slot means one variable at function scope that is cleared.
 - `tst; negc` accumulating a bit field is `x = (x | bit) != 0`; `x = x || bit` branches.
+
+## Types and declarations that steer GCC 3.4 `-Os` codegen
+
+- **Loads and stores of two fields of one struct in a different order, or a reload after a store to another field**: GCC lets
+  fields of the same struct type pass each other, also through different pointers. When the firmware keeps them ordered, one
+  of the fields belongs to a derived struct (`struct STableItem : SItem { UInt32 m_total; }` reached by `static_cast`).
+- **The address register of a parameter or pointer is reused (`add #64,r8`) where the firmware copies it first**: declare the
+  parameter `T *const`; the reverse symptom has the same cure.
+- **Callee-saved registers permuted in one loop**: an argument address computed before the call that yields another argument.
+  Bind the call result first, `const CHBString &text = list[i].m_text; CHBString id(text);`.
+- **Several `list[i].m_x` arguments whose loads all stand after the last call**: bind the elements,
+  `const T &a = list[i]; const T &b = list[i];`, and select the members in the argument list.
+- **A byte that is zero-extended again after a call although the extended value is still live**: it is a field of a one-byte
+  header struct, not a plain local.
+- **A pointer that is advanced in memory, not in a register**: a reader class with one pointer member and a (trivial) destructor.
+- `x = (x + 7) / 8` on an unsigned short keeps the `extu.w` before the following test; `>> 3` lets combine drop it.
+- `cmp/hs; bf` for a loop test `i < n`: the comparison is an inline predicate `i >= n` that the loop negates.
+- `a && (base = item->m_base)` with a local gives another delay slot than testing the member twice.
+- Two disjoint loops with the same callee-saved counter share one variable; a third with its own register declares its own.
+- `movt; movt; or; tst` is `int isX = (a) | (b); if (isX)`; `bool` or `||` adds `extu.b` or branches.
+- `if (d < 0 ? -d < best : d < best)` keeps the branches that `abs(d) < best` folds away.
+- `goto retry` out of a nested loop keeps the outer loop from being rotated.
+- An ignored `int` result puts the function address in `r0`, a `void` call in `r1`.
+- `new T[n]` stores the element count only when `T` has a destructor; `~T() {}` also gives the destruction loop.
+- A null check after `new` without `-fcheck-new`: redeclare `operator new(unsigned) throw()`.
+- `mov #1,rA` missing before a status accumulation: the first getter is `if (!(get(x) && isValid)) isValid = 0;`.
+- A compile error scores 0 differing lines in a script that counts diff markers: confirm every 0 with `clscheck.py`.
