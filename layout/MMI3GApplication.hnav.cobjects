@@ -6645,6 +6645,10 @@ split src/MMI3GApplication/most/CMostDispatcherLocal.cc
 split src/MMI3GApplication/most/CMostMainManager_destructor.cc
 split src/MMI3GApplication/most/CMostPropertyCtl_destructor.cc
 split src/MMI3GApplication/most/CtemicbluetoothdiagnoseserviceReader_destructor.cc
+split src/MMI3GApplication/most/CSDARSTmcArrays.cc
+split src/MMI3GApplication/most/CSDARSTmcFblock.cc
+split src/MMI3GApplication/most/CSDARSTmcSequences.cc
+split src/MMI3GApplication/most/CSDARSTmcServiceList.cc
 split src/MMI3GApplication/usb/CUSBPowerMonitor.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerPresCtrl.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_requests.cc
