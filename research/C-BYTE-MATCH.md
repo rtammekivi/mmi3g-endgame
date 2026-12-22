@@ -7976,3 +7976,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   find which stretch is too short, then look for helpers there.
 - `return -1` marks its branch as a predicted-cold negative return and moves the block to the end of the function;
   `r = -1; break; ... return r;` leaves it in place.
+- A constant loaded in the prologue and stored blocks later is a variable that starts with it and is assigned again
+  further down (`int rc = 0; ... ccb->scsi_status = 0; ... rc = transfer();`): cse stores the variable's register. With
+  a single assignment GCC moves the load next to its use.
+- Stores through a hardware or protocol struct are scheduled and allocated differently from the same bytes through a
+  `uint8_t *`: use the struct, with `__attribute__((packed))` when a word is written byte by byte.

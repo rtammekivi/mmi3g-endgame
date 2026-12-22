@@ -18,7 +18,8 @@ typedef struct {
     unsigned dma_offset;
     unsigned clock;
     unsigned max_freq;
-    uint32_t reserved2c[2];
+    int priority;
+    int medialauncher;
     int clock_gate;
 } options_t;
 

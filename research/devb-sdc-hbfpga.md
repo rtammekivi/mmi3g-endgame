@@ -5,8 +5,8 @@ library and the FPGA version code are `-O2 -fpic`. `-fno-crossjumping` shows as 
 `-fno-unit-at-a-time` as tables and strings in definition order.
 
 In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the identification object (`sdc_ident.c`,
-also `-fno-trapping-math`) and the PCI DMA library. Left: the object from `0x0804ed60` on (`main`, `sdc_enumerate`,
-`sdc_sense`, `sdc_read`, `sdc_io`, the driver threads and the trace code). A second `"%s: assert"` in `.rodata` marks where the next object starts.
+also `-fno-trapping-math`), the SIM and SCSI code (`sim.c`) and the PCI DMA library. Left: `0x0804ed60`-`0x08051860` (`main`, `sdc_enumerate`, the
+interrupt and monitor threads, attach). A second `"%s: assert"` in `.rodata` marks where that object starts.
 
 ## Parked: `sdc_init` (`0x08046ce0`)
 
