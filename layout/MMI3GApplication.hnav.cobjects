@@ -4902,6 +4902,14 @@ split src/MMI3GApplication/hb/CSPHSoundProxyMessage.cc
 split src/MMI3GApplication/hb/CSPHTIMTunerProxyMessage.cc
 split src/MMI3GApplication/hb/CSPHTVTunerProxyMessage.cc
 split src/MMI3GApplication/hb/CSPProfileManagerProxyMessage.cc
+split src/MMI3GApplication/hb/CDiagnoseSpeechProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHAddressbookProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHBluetoothProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHDABTunerEngineeringProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHProfileManagerProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHSDARSTunerEngineeringProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHVCardExchangeProxyMessage.cc
+split src/MMI3GApplication/hb/CSPProfMgrAdbProxyMessage.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc

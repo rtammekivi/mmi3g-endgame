@@ -55,8 +55,8 @@ private:
 void CSPHDiagHMIMethodsProxy::handleMessage(const DiagHMIMethodsMessage &message)
 {
     unsigned id = message.m_36;
-    unsigned type = message.m_32;
     unsigned request = id;
+    unsigned type = message.m_32;
     int valid = 0;
     switch (type) {
     case 0x200:
