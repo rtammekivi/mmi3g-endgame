@@ -7872,3 +7872,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   arguments adds a dead `mov r15,rN`, so prefer `pure` there. Sweep const/pure over the helpers of a handler when
   only call set-up or register numbers differ; a function address that is reloaded at every call only shows register
   pressure, not the attribute.
+- **A callee's address in r0 where ours loads r1 (or the reverse), nothing else off**: the callee's declared return
+  type. A call whose (unused) result is an `int`/`bool` takes its address through r0, a `void` one through r1
+  (`responseInitBrowser`: the settings setter returns a value nobody reads). Change the one declaration, not the flags.
