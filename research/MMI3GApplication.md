@@ -3658,7 +3658,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `0813fbe4` requestValueListByDevCtrl, 45 lines: argument block in `r11` for `count ? count : 20`. Not: both conditionals, inline
   helper, locals, `if (count == 0)`.
 - `081235c0` setVisibleArea, 3 lines, store order. `08124b04` and `081129bc` (list constructors), 5 and 15 lines.
-- `0812480c` showRestrictions, 42 lines, stack slots; untried: non-trivial copy constructors.
 - `08126308`, `08126404`, `08126500`, `081265fc`, `081266f8` createView, 58 lines, register order. Not: bool, swapped
   operands, locals, an `&&` chain, early return, view first.
 - `081110d8` setViewportToPositions, 21 lines, `r0`-`r2` in the `type == 1` arm. Not: a copy, a named value, mode outside.

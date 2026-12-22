@@ -66,7 +66,7 @@ struct CGMapRestriction {
     int m_id;
 
     CGMapRestriction() : m_x(0), m_y(0), m_type(1), m_state(0), m_id(0) {}
-    CGMapRestriction(int x, int y, int type, short state, int id) : m_x(x), m_y(y), m_type(type), m_state(state), m_id(id) {}
+    CGMapRestriction(int x, int y, int type, unsigned short state, int id) : m_x(x), m_y(y), m_type(type), m_state(state), m_id(id) {}
     CGMapRestriction &operator=(const CGMapRestriction &other) __asm__("FUN_08d309fc");
 };
 
