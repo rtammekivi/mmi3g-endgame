@@ -3986,6 +3986,13 @@ split src/MMI3GApplication/nav/setNewPhase.cc
 split src/MMI3GApplication/nav/speechJobs.cc
 split src/MMI3GApplication/nav/speedData.cc
 split src/MMI3GApplication/nav/spellableText.cc
+split src/MMI3GApplication/nav/maneuverIconKind.cc
+split src/MMI3GApplication/nav/maneuverIcon.cc
+split src/MMI3GApplication/nav/routeSummary.cc
+split src/MMI3GApplication/nav/maneuverHints.cc
+split src/MMI3GApplication/nav/exactManPoint.cc
+split src/MMI3GApplication/nav/drivingInfo.cc
+split src/MMI3GApplication/nav/databaseStatus.cc
 split src/MMI3GApplication/nav/spokenTextJoin.cc
 split src/MMI3GApplication/nav/routeWarnings.cc
 split src/MMI3GApplication/nav/ipdEvents.cc
