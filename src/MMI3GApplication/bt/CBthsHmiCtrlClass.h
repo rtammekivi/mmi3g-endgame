@@ -21,7 +21,7 @@ public:
     virtual int respReadSIMID(const char *simId, int result, int userData);
     virtual void v24();
     virtual int respSelectNetworkOperator(int result, int userData);
-    virtual void v26(); virtual void v27();
+    virtual int respDialNumber(int callId, int result, int userData); virtual void v27();
     virtual int respHangupCall(int result, int userData);
     virtual void v29();
     virtual int respGetPinCount(int count, int result, int userData);
@@ -94,6 +94,34 @@ public:
 };
 
 class CBthsHmiCtrl;
+
+class CBthsPhoneBook {
+public:
+    int readEntry(int book, int first, int count) __asm__("FUN_0883b428");
+    int lastDialedNumber(CHBString &number) __asm__("FUN_0883b800");
+
+    int m_0;
+};
+
+class CBthsConverter {
+public:
+    int powerState(int activation) __asm__("FUN_08836140");
+    int simState(int activation) __asm__("FUN_0883615c");
+
+    int m_0;
+};
+
+class CBthsSms {
+public:
+    int readFolder(int a, int b) __asm__("FUN_08832500");
+    int readNextFolder(int a, int b) __asm__("FUN_088327d8");
+    int read(int a, int b, int c) __asm__("FUN_08832a34");
+    int readNext(int a, int b, int c) __asm__("FUN_08832be4");
+    int remove(int a, int b) __asm__("FUN_08832e5c");
+    int setStatus(int a, int b, int c) __asm__("FUN_088331c8");
+
+    int m_0;
+};
 
 struct SRegisterState {
     SRegisterState();
@@ -210,6 +238,12 @@ class CTelStub {
 public:
     const CTelData &data() const { return *m_data; }
     int requestNetworkSearch() __asm__("FUN_08824cdc");
+    int selectOperator(const CHBString &name, const int &mode) __asm__("FUN_08824c98");
+    int dial(const CHBString &number, const int &callType) __asm__("FUN_08824d18");
+    int enterCode(const int &type, const CHBString &code, const CHBString &newCode) __asm__("FUN_08824ef0");
+    int changeCode(const int &type, const CHBString &newCode, const CHBString &code) __asm__("FUN_08824f38");
+    void setMicMute(const int &mute) __asm__("FUN_08824e10");
+    void setHandsFree(const int &mode) __asm__("FUN_08824ddc");
     int hold() __asm__("FUN_08824e44");
     int joinCalls() __asm__("FUN_08824e80");
     int acceptCall(const int &replace) __asm__("FUN_08824d5c");
@@ -240,12 +274,16 @@ struct CBthsRequest {
     int m_state;
     int m_14;
     int m_maxOperators;
-    int m_1c;
+    int m_audioRequest;
     CBthsTimer *m_timer;
     CBthsTimer *m_serviceTimer;
     int m_28;
     int m_started;
-    int m_30;
+    int m_powerState;
+};
+
+struct CBthsPhoneInfo {
+    int m_0;
 };
 
 struct CBthsPhoneState {
@@ -319,6 +357,24 @@ public:
     void onActivationStateUpdate(const int &activation, const int &state) __asm__("FUN_088295a4");
     void responseBthsInfo(const int &result, const CHBString &name) __asm__("FUN_088289cc");
     const CBthsInfo &ownInfo() const { return m_ownInfo; }
+    int onSelectNetworkOperator(int mode, const CHBString &name, int userData) __asm__("FUN_08825ee8");
+    int onDialNumber(const CHBString &number, int userData) __asm__("FUN_08825ff8");
+    int onPhoneEnable(int type, const CHBString &code, int userData) __asm__("FUN_08827538");
+    int onChangeUnlockCode(int type, const char *oldCode, const char *newCode, int userData) __asm__("FUN_088276a0");
+    int onHandsFreeOnOff(int mode, int userData) __asm__("FUN_088278d0");
+    int onMicMuteOnOff(int mute, int userData) __asm__("FUN_08827b34");
+    void onRespAudio(int result) __asm__("FUN_088255b4");
+    void requestSwitchAudio(const int &on) __asm__("FUN_0882541c");
+    void responseSwitchAudio(const int &result) __asm__("FUN_0913ff98");
+    int onPbkReadEntry(int book, int first, int count, int userData) __asm__("FUN_08828be4");
+    int onSmsFolder(int a, int b, int userData) __asm__("FUN_088290fc");
+    int onSmsFolderNext(int a, int b, int userData) __asm__("FUN_08829160");
+    int onSmsRead(int a, int b, int c, int userData) __asm__("FUN_08829224");
+    int onSmsReadNext(int a, int b, int c, int userData) __asm__("FUN_08829294");
+    int onSmsDelete(int a, int b, int userData) __asm__("FUN_08829330");
+    int onSmsStatus(int a, int b, int c, int userData) __asm__("FUN_088293c0");
+    int convertPowerState(const int &activation, int &powerState) __asm__("FUN_08829540");
+    int convertSimState(const int &activation, int &powerState) __asm__("FUN_08829aac");
     int isActive() __asm__("FUN_08828258");
     int convertRegisterState(const int &in, int &out) __asm__("FUN_08827e88");
     int convertHandsFree(const int &in, int &out) __asm__("FUN_08827fd4");
@@ -368,9 +424,16 @@ public:
     CBtStub m_btStub;
     int m_dc[14];
     CBthsApiAccess m_access;
-    char m_138[0x57c - 0x138];
+    char m_138[0x18c - 0x138];
+    CBthsPhoneBook m_phoneBook;
+    char m_190[0x498 - 0x190];
+    CBthsConverter m_converter;
+    char m_49c[0x4ac - 0x49c];
+    CBthsSms m_sms;
+    char m_4b0[0x57c - 0x4b0];
     CBthsRequest m_request;
-    char m_5b0[0x5fc - 0x5b0];
+    CBthsPhoneInfo m_phoneInfo;
+    char m_5b4[0x5fc - 0x5b4];
     CBthsPhoneState m_phoneState;
 };
 
