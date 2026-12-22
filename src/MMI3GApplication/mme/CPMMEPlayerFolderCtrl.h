@@ -390,6 +390,8 @@ public:
     void vcGetSyncFlagForMsid(CMediaResultSet *result) __asm__("FUN_087ba5dc");
     void vcGetSyncFlagForFolder(CMediaResultSet *result) __asm__("FUN_087baaa8");
     void onTimestamp(int id, CMediaResultSet *result) __asm__("FUN_087b8958");
+    void dropTemp() __asm__("FUN_087b96f8");
+    void selectResult(const int &error, CMediaResultSet *result) __asm__("FUN_087b8bd0");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
