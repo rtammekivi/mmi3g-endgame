@@ -100,7 +100,7 @@ int CDiagDVDTestExecuteJob::execute()
     int result;
     if (m_position == (unsigned long long)-1)
         result = startTest();
-    else if (m_position < m_endPosition)
+    else if (m_position < m_range.m_end)
         result = readBlocks(m_position);
     else
         result = finishTest();
