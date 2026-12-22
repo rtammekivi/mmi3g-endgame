@@ -162,6 +162,7 @@ const CNavLocation &navLocation(CNavLocation &location, const CNavTripStart &sou
 
 class CGNavDevDetailInfo {
 public:
+    CGNavDevDetailInfo();
     CGNavDevDetailInfo &operator=(const CGNavDevDetailInfo &other) __asm__("FUN_08d8b7bc");
     const int &criterion() const { return m_criterion; }
     const int &isPoi() const { return m_isPoi; }
@@ -169,7 +170,6 @@ public:
     const int &hasNumber() const { return m_hasNumber; }
     const int &number() const { return m_number; }
 
-private:
     int m_criterion;
     int m_isPoi;
     CHBString m_data;
@@ -183,6 +183,8 @@ public:
     ~CGNavDevDetailInfos();
     int count() const { return m_count; }
     CGNavDevDetailInfo &at(int index) __asm__("FUN_08d97ed0");
+    void append(const CGNavDevDetailInfo &detail) __asm__("FUN_08d8bb6c");
+    void clear() __asm__("FUN_08d8b9c0");
 
 private:
     int m_count;
