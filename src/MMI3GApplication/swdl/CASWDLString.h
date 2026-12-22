@@ -18,6 +18,7 @@ public:
     const char *c_str() const __asm__("FUN_08609c86");
     int length() const __asm__("FUN_08609b70");
     int isEmpty() const __asm__("FUN_08609c70");
+    const CHBString &text() const __asm__("FUN_08609d1c");
     int find(const CASWDLString &s) const __asm__("FUN_08609b40");
     CASWDLString mid(int from) const __asm__("FUN_08609c34");
 

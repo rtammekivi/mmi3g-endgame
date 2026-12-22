@@ -14,6 +14,8 @@ extern const char s_writeFailed[] __asm__("s_095cee4c");
 extern const char s_readFailed[] __asm__("s_095cee80");
 extern const char s_compareFailed[] __asm__("s_095ceeb4");
 extern const char s_wroteSignature[] __asm__("s_095cef0c");
+extern const CHBTraceInfo s_programTrace __asm__("d_09cf58e4");
+extern const char s_programFlash[] __asm__("s_095cf050");
 extern const char s_eraseFlash[] __asm__("s_095cf098");
 
 struct CSwdlFlash {
@@ -59,7 +61,7 @@ struct CSwdlFlashWorker {
     int m_type;
     unsigned m_address;
     unsigned m_size;
-    void *m_data;
+    char *m_data;
     unsigned m_signature;
     CSwdlChecksums m_checksums;
     int m_7c[3];
@@ -145,5 +147,30 @@ void CSwdlFlashWorker::eraseFlash()
     } else {
         m_remaining -= sectors * m_flash.sectorSize();
         m_done += sectors;
+    }
+}
+
+void CSwdlFlashWorker::writeFlash()
+{
+    CHBTrace trace(&s_programTrace);
+    unsigned percent = m_done * m_flash.sectorSize() * 100 / m_size;
+    {
+        CSwdlProgressEvent event(m_device, percent, 0, 0);
+        event.target()->send();
+    }
+    unsigned address = m_address + m_done * m_flash.sectorSize();
+    unsigned size = m_remaining > 0x80000 ? 0x80000 : m_remaining;
+    unsigned offset = m_size - m_remaining;
+    trace.info(s_programFlash, address, size, m_data + offset);
+    if (m_flash.control(12, address, size, m_data + offset)) {
+        trace.error(s_programFlash, address, size, m_data + offset);
+        finish(8706);
+    }
+    if (m_remaining <= size) {
+        m_done = 0;
+        finish(0xffff);
+    } else {
+        m_remaining -= size;
+        m_done += size / m_flash.sectorSize();
     }
 }

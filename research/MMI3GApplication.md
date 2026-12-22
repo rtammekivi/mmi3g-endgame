@@ -3057,3 +3057,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `r9` and `r10`; `-fno-cse-follow-jumps` alone gives the right length.
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
     `r3`; 19 shapes.
+  - `086dc920` (collect image checksums): the original keeps `module` and `image` in memory and loads the device and
+    index before the name calls; inline getters and locals give the right length with another register order.
+  - `086e4944` (write a long with masks): the 64-bit masks need a `.rodata` pool in C.
+  - `086e53a4` (write text): the first `ok = ok && writeByte()` lacks one register copy; 12 shapes.
+  - `086e08e8` (find the image layout section): only `add r14,r1` and `mov #0,r12` swap before the two flags; 9 shapes.
+  - `086f46cc` (diagnosis request switch): the original copies the fifth argument from the stack to a local slot,
+    ours uses it in place; a second variable, a reference and `-fno-gcse` do not give the copy.
