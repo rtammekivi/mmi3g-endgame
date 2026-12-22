@@ -5,6 +5,16 @@
 
 #include "CSwdlTypes.h"
 
+class CSwdlMediumList {
+public:
+    CSwdlMediumList();
+    ~CSwdlMediumList();
+    void append(const int &medium) __asm__("FUN_08116270");
+
+private:
+    int m_0[4];
+};
+
 class CSwdlTaskList {
 public:
     CSwdlTaskList(const CSwdlTaskList &list);

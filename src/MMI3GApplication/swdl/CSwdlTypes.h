@@ -100,6 +100,7 @@ public:
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int contains(const CSwdlString &s, int from) const __asm__("FUN_086e35b0");
     int indexOf(const CSwdlString &s, int from) const __asm__("FUN_086e37c4");
+    CSwdlString devicePath() const __asm__("FUN_0863ba08");
     const CHBString &string() const __asm__("FUN_08609d1c");
     const char *c_str() const __asm__("FUN_08609c86");
 

@@ -5,6 +5,7 @@
 
 class CSWDLDevCtrlBase {
 public:
+    CSWDLDevCtrlBase();
     virtual ~CSWDLDevCtrlBase();
     int m_4[4];
 };
