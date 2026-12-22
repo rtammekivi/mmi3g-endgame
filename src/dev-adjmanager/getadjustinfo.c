@@ -11,7 +11,7 @@ static int checkFoundBlockCrc(adj_vars_t *vars)
 
     if (vars == NULL) {
         if (verbose > 1)
-            printf("** c: Param given as null pointer\n");
+            printf("** check_FoundBlockCRC: Param Destination given as null pointer \n");
         return ADJ_FAILED;
     }
     if (verbose > 1)
@@ -64,11 +64,8 @@ static unsigned getAdrValidAdjBlock(adj_vars_t *vars)
 {
     int found;
 
-    if (vars == NULL) {
-        if (verbose > 1)
-            printf("** g: Param given as null pointer\n");
+    if (vars == NULL)
         return ADJ_NO_BLOCK;
-    }
     vars->mode = 1;
     vars->sizeAct = 0;
     vars->sizeNext = 0;
