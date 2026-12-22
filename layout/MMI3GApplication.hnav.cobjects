@@ -3864,6 +3864,17 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/isDeadEnd.cc
+split src/MMI3GApplication/nav/CDirectionFilterSelect.cc
+split src/MMI3GApplication/nav/CCriteriaText.cc
+split src/MMI3GApplication/nav/CNodeListContains.cc
+split src/MMI3GApplication/nav/CNavPositionEquals.cc
+split src/MMI3GApplication/nav/CGrmDbmJobDestList.cc
+split src/MMI3GApplication/nav/readManeuverSymbol.cc
+split src/MMI3GApplication/nav/CWhereAmIServer.cc
+split src/MMI3GApplication/nav/CRouteManager_calculate.cc
+split src/MMI3GApplication/nav/COptionWordsAssign.cc
+split src/MMI3GApplication/nav/CMemCalcRouteFactory.cc
 split src/MMI3GApplication/nav/CGrmMostMsgHRIBase.cc
 split src/MMI3GApplication/nav/CGrmFieldWriter.cc
 split src/MMI3GApplication/nav/CGrmMostMsgNodes.cc

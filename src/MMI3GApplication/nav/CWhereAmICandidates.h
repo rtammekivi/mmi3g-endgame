@@ -12,7 +12,7 @@ struct SCandidate {
 };
 
 struct SCandidateList {
-    enum { eMaximum = 30 };
+    enum { eMaximum = 12 };
 
     int m_0[3];
     SCandidate m_current;
