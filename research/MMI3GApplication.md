@@ -3792,3 +3792,5 @@ calls of any other. Parked:
   entry fields differ; 5000 assignment orders tried), `0821b668` (`computeReorder`: the first timing load is scheduled after the pushes).
 - Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
   first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried.
+- Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13; condition, helper and zero forms tried. `08204414`
+  (`CGrmMostMsgRouteInfo::add`): the original negates the "no entry" flag and then adds 0; result types and `?:`/`if` forms give no `add #0`.
