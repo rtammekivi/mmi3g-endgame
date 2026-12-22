@@ -84,6 +84,9 @@ public:
     unsigned getSides() __asm__("FUN_08cd524c");
     int openName(int isFirst, int mode) __asm__("FUN_08cda624");
     int hasNames(const CISLitLocation *location) __asm__("FUN_08cdade0");
+    const char *readText(int index, CISLitLocation *first, CISLitLocation *last, int mode, char *prefix, char *suffix) __asm__("FUN_08cd5d10");
+    int readNumber(int index, void *number, char *text) __asm__("FUN_08cd3f5c");
+    int getState(const void *location) const __asm__("FUN_08cd5048");
     const char *getName() __asm__("FUN_08ccb508");
 
     const CISLitSearchEntry &getCurrent() const { return m_entries[m_current]; }
@@ -116,8 +119,9 @@ public:
     char m_hasNext;
     int m_nextValue;
     CISLitTreeNode *m_tree;
-    char m_treeText[8];
-    int m_resultAmount;
+    int m_treeIndex;
+    int m_treeAmount;
+    int m_treeTotal;
     char m_resultText[108];
     CISLitIndexBuffer m_indexBuffer;
     CISLitBuffer m_buffer;
