@@ -7854,3 +7854,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `char last = *end; text = ++end;` keeps the post-increment load; `*end++ != 0; text = end;` folds to `text = end + 1`.
 - Two pointers advanced together (`from++; i++;` against `i++; from++;`) decide which scratch registers the loop gets.
 - A callee loaded into `r0` returns a value; `r1` means `void`.
+- **Early addresses kept in the frame and passed to later calls in our build, recomputed as `this + offset` in the firmware**
+  (long constructors): cse1 lost its table in between. It does so after 1000 insns and at a loop's end. To find the
+  place, put a one-pass loop, `({ for (int i = 0; i < 1; ++i) { } 0; })`, in each member initialiser in turn; then give the
+  matching one a source form, such as an inline helper that computes the initial value in a one-pass loop. An empty asm
+  is no substitute: it empties the table in cse2 as well. A loop inside a member's own constructor moves the member's
+  address ahead of the loop and gives other registers.
+- A loop written out twice forms an argument address as `mov r14,r4; add #24,r4`; the same loop from an inline helper called
+  twice gives `mov #24,r4; add r14,r4`.

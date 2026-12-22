@@ -3550,9 +3550,6 @@ Parked:
   its stack slot, ours tests the register of `isClosed`. Ruled out: flag types, one nested `||`, ternary, `continue`.
 - `08313944` (`requestExecuteMulti`): registers only. Ours keeps the first result code in `r13` and uses it as zero, the firmware
   uses the register of `next` (`r12`). Ruled out: order and places of `next` and `position`, `else` nesting, inverted tests.
-- `08314538`, `08314aa8` (the two `CHBDmsSqlServiceImpl` constructors): registers only. The firmware keeps the addresses of the
-  members at 552, 568, 604, 620 and 636 in registers, ours those at 120, 240, 356 and 584. Ruled out: handlers without a
-  template, the state machine taking a pointer.
 - `08325488` (`CHBSqlDatabase::recover`): `state > 0 ? 0 : state` is `subc; add #1; neg; and` in the firmware, `subc; not;
   and` in ours, and the firmware keeps the backup path's address in `r10` where ours recomputes it. Ruled out: every
   spelling of the minimum (`<?`, templates, helpers, constants in locals), a reference to the path.

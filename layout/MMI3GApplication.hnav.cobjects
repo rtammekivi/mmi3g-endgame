@@ -145,6 +145,7 @@ split src/MMI3GApplication/dms/CHBDmsSqlServiceEvent.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceClose.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceShutdown.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceOpen.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceImpl.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExecuteMulti.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExecute.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceTransaction.cc

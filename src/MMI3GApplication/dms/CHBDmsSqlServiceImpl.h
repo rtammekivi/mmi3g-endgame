@@ -588,6 +588,21 @@ public:
     virtual void vf13();
 };
 
+inline int initialRequest()
+{
+    int request;
+    for (int i = 0; i < 1; ++i)
+        request = 0;
+    return request;
+}
+
+struct CHBDmsShutdownResult {
+    CHBDmsShutdownResult(int code) : m_code(code) {}
+    void set(int code) { m_code = code; }
+
+    int m_code;
+};
+
 class CHBDmsSqlServiceImpl : public CHBDmsSqlStub,
                              public CHBDmsSourceStub,
                              public CHBDmsAdministrationStub,
@@ -685,7 +700,7 @@ private:
     CHBDmsStringList m_tables;
     int m_batchJobs;
     int m_batchErrors;
-    CHBSqlResult m_shutdownResult;
+    CHBDmsShutdownResult m_shutdownResult;
     CHBString m_shutdownText;
     int m_shutdownJobs;
     int m_shutdownRequest;
