@@ -112,6 +112,8 @@ split src/MMI3GApplication/dms/CHBSqlJobExecuteMultiTransaction.cc
 0832254c src/MMI3GApplication/dms/CHBSqlVarint.cc .rodata=09488a78
 split src/MMI3GApplication/dms/CHBSqlStatement.cc
 split src/MMI3GApplication/dms/CHBSqlRecordset.cc
+split src/MMI3GApplication/dms/CHBDmsBaseStream.cc
+split src/MMI3GApplication/dms/CHBBinaryData.cc
 split src/MMI3GApplication/dms/CHBSqlDatabaseSchema.cc
 split src/MMI3GApplication/dms/CHBSqlDatabaseOpen.cc
 split src/MMI3GApplication/dms/CHBSqlDatabaseFiles.cc
