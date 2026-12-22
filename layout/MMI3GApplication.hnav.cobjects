@@ -8715,6 +8715,7 @@ split src/MMI3GApplication/usb/CPUSBSDCParser.cc
 split src/MMI3GApplication/moip/CMoipManagerList.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_shutdown.cc
 split src/MMI3GApplication/telephony/CTelephonyCallListsImpl_callStack.cc
+split src/MMI3GApplication/nav/CCollationTablePool.cc
 split src/MMI3GApplication/nav/CCollationTables.cc
 split src/MMI3GApplication/nav/collationCharacters.cc
 split src/MMI3GApplication/nav/navTrigonometry.cc
