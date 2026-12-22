@@ -267,8 +267,39 @@ public:
     int readModules(const CSwdlCodeVector &data) __asm__("FUN_086cbae0");
 };
 
-class CACtrlSoftwareDownload {
+class IASWDLDownloadTimeouts {
 public:
+    virtual ~IASWDLDownloadTimeouts();
+};
+
+class IASWDLDownloadStatus {
+public:
+    virtual void slot0();
+};
+
+class IASWDLDownloadExtended {
+public:
+    virtual void slot0();
+};
+
+class IASWDLDownloadProcessing {
+public:
+    virtual void slot0();
+};
+
+class IASWDLDownloadUnlock {
+public:
+    virtual void slot0();
+};
+
+class CACtrlSoftwareDownload : public IASWDLDownloadTimeouts,
+                               public IASWDLDownloadStatus,
+                               public IASWDLDownloadExtended,
+                               public IASWDLDownloadProcessing,
+                               public IASWDLDownloadUnlock {
+public:
+    CACtrlSoftwareDownload(CSwdlDownloadStub *stub, class CSwdlMmiControl *mmiControl, CSwdlDeviceIds *ids,
+                           CSwdlDownloadTimers *timers);
     virtual ~CACtrlSoftwareDownload();
     virtual void processWaitForDevicesTimeout() __asm__("FUN_0866b268");
     virtual void processWaitDownloadDeviceTimeout(unsigned id);
@@ -387,7 +418,6 @@ public:
     void clearFile(unsigned id) __asm__("FUN_0866afd8");
 
 private:
-    int m_4[4];
     CSwdlStateManager m_states;
     int m_isRebootExpected;
     int m_isWaitExtended;
