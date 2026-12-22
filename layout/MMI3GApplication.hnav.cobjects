@@ -3864,6 +3864,7 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CWayInfoStart.cc
 split src/MMI3GApplication/nav/CRouteListCalculator_lowLevel.cc
 split src/MMI3GApplication/nav/src/MMI3GApplication/nav/CRouteListCalculator_lowLevel.cc
 split src/MMI3GApplication/nav/CMRDCalcWay_iterate.cc
