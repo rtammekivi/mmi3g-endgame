@@ -16,6 +16,14 @@ private:
     int m_0[5];
 };
 
+class CMostValidity {
+public:
+    void operator=(int valid) { m_0 = valid; }
+
+private:
+    int m_0;
+};
+
 class CMostSequenceProperty : public CMostPropertyBase {
 public:
     CMostSequenceProperty(CMostConnection *connection);
@@ -26,8 +34,10 @@ public:
     int m_14;
     unsigned short m_functionId;
     int m_opTypes;
-    int m_20[50];
-    int m_e8;
+    int m_20[26];
+    CHBLogFuncConfig *m_config;
+    int m_8c[23];
+    CMostValidity m_e8;
     CMostParameterList m_setFields;
     CMostParameterList m_getParameters;
     CMostParameterList m_setParameters;

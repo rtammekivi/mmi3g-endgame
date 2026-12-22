@@ -14,6 +14,7 @@ struct SMostLongRange;
 class CMostField {
 public:
     CMostField();
+    void initialize() __asm__("FUN_0809e5c4");
     int m_0[4];
 };
 
@@ -26,6 +27,7 @@ public:
 class CMostByteField : public CMostField {
 public:
     CMostByteField(unsigned value, const SMostByteRange &range);
+    ~CMostByteField();
     int m_10[2];
 };
 
@@ -39,6 +41,13 @@ class CMostLongField : public CMostField {
 public:
     CMostLongField(unsigned value, const SMostLongRange &range);
     int m_10[2];
+};
+
+class CMostTextField : public CMostField {
+public:
+    CMostTextField(int capacity);
+    ~CMostTextField();
+    int m_10[13];
 };
 
 class CMostStringField : public CMostField {
@@ -82,8 +91,14 @@ public:
     int m_0[3];
 };
 
-class CMostDevice;
 class CMostConnection;
+class CHBLogFuncConfig;
+
+class CMostDevice {
+public:
+    void release(CHBLogFuncConfig *config) __asm__("FUN_08c59a58");
+};
+
 CMostDevice *getMostDevice() __asm__("FUN_08c59114");
 CMostConnection *getMostConnection(CMostDevice *device) __asm__("FUN_08c594e0");
 

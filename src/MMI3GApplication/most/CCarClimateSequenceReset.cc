@@ -1,0 +1,159 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN21CMostSequencePropertyD2Ev=0x08186f80 _ZN14CMostByteFieldD1Ev=0x0809cfb4 _ZN14CMostTextFieldD1Ev=0x0809b908 _ZdlPv=0x0807e414 _ZN22CCarClimateSequence405D1Ev=0x091d4ca8 _ZN22CCarClimateSequence405D0Ev=0x091d4fac _ZTV22CCarClimateSequence405=0x099dc210 _ZN22CCarClimateSequence406D1Ev=0x091d5d04 _ZN22CCarClimateSequence406D0Ev=0x091d5f90 _ZTV22CCarClimateSequence406=0x099dc280 _ZN22CCarClimateSequence41fD1Ev=0x091db9e4 _ZN22CCarClimateSequence41fD0Ev=0x091dba98 _ZTV22CCarClimateSequence41f=0x099dcb18 _ZN22CCarClimateSequence425D1Ev=0x091dcc10 _ZN22CCarClimateSequence425D0Ev=0x091dccc4 _ZTV22CCarClimateSequence425=0x099dccd8 */
+#include "CCarClimateSequences.h"
+
+CCarClimateSequence405::~CCarClimateSequence405()
+{
+    getMostDevice()->release(m_config);
+}
+
+CCarClimateSequence406::~CCarClimateSequence406()
+{
+    getMostDevice()->release(m_config);
+}
+
+CCarClimateSequence41f::~CCarClimateSequence41f()
+{
+    getMostDevice()->release(m_config);
+}
+
+CCarClimateSequence425::~CCarClimateSequence425()
+{
+    getMostDevice()->release(m_config);
+}
+
+void CCarClimateSequence405::reset()
+{
+    CMostPropertyBase::reset();
+    m_field0.initialize();
+    m_field1.initialize();
+    m_field2.initialize();
+    m_field3.initialize();
+    m_field4.initialize();
+    m_field5.initialize();
+    m_field6.initialize();
+    m_field7.initialize();
+    m_field8.initialize();
+    m_field9.initialize();
+    m_field10.initialize();
+    m_field11.initialize();
+    m_field12.initialize();
+    m_field13.initialize();
+    m_field14.initialize();
+    m_field15.initialize();
+    m_field16.initialize();
+    m_field17.initialize();
+    m_field18.initialize();
+    m_field19.initialize();
+    m_field20.initialize();
+    m_field21.initialize();
+    m_field22.initialize();
+    m_field23.initialize();
+    m_field24.initialize();
+    m_field25.initialize();
+    m_field26.initialize();
+    m_field27.initialize();
+    m_field28.initialize();
+    m_field29.initialize();
+    m_field30.initialize();
+    m_field31.initialize();
+    m_field32.initialize();
+    m_field33.initialize();
+    m_field34.initialize();
+    m_field35.initialize();
+    m_field36.initialize();
+    m_field37.initialize();
+    m_field38.initialize();
+    m_field39.initialize();
+    m_field40.initialize();
+    m_field41.initialize();
+    m_field42.initialize();
+    m_field43.initialize();
+    m_field44.initialize();
+    m_field45.initialize();
+    m_field46.initialize();
+    m_field47.initialize();
+    m_field48.initialize();
+    m_field49.initialize();
+    m_field50.initialize();
+    m_field51.initialize();
+    m_field52.initialize();
+    m_field53.initialize();
+    m_field54.initialize();
+    m_field55.initialize();
+    m_field56.initialize();
+    m_field57.initialize();
+    m_field58.initialize();
+    m_field59.initialize();
+    m_field60.initialize();
+    m_field61.initialize();
+    m_field62.initialize();
+    m_field63.initialize();
+    m_field64.initialize();
+    m_field65.initialize();
+    m_field66.initialize();
+    m_field67.initialize();
+    m_field68.initialize();
+}
+
+void CCarClimateSequence406::reset()
+{
+    CMostPropertyBase::reset();
+    m_field0.initialize();
+    m_field1.initialize();
+    m_field2.initialize();
+    m_field3.initialize();
+    m_field4.initialize();
+    m_field5.initialize();
+    m_field6.initialize();
+    m_field7.initialize();
+    m_field8.initialize();
+    m_field9.initialize();
+    m_field10.initialize();
+    m_field11.initialize();
+    m_field12.initialize();
+    m_field13.initialize();
+    m_field14.initialize();
+    m_field15.initialize();
+    m_field16.initialize();
+    m_field17.initialize();
+    m_field18.initialize();
+    m_field19.initialize();
+    m_field20.initialize();
+    m_field21.initialize();
+    m_field22.initialize();
+    m_field23.initialize();
+    m_field24.initialize();
+    m_field25.initialize();
+    m_field26.initialize();
+    m_field27.initialize();
+    m_field28.initialize();
+    m_field29.initialize();
+    m_field30.initialize();
+    m_field31.initialize();
+    m_field32.initialize();
+    m_field33.initialize();
+    m_field34.initialize();
+    m_field35.initialize();
+    m_field36.initialize();
+    m_field37.initialize();
+    m_field38.initialize();
+    m_field39.initialize();
+    m_field40.initialize();
+    m_field41.initialize();
+    m_field42.initialize();
+    m_field43.initialize();
+    m_field44.initialize();
+    m_field45.initialize();
+    m_field46.initialize();
+    m_field47.initialize();
+    m_field48.initialize();
+    m_field49.initialize();
+    m_field50.initialize();
+    m_field51.initialize();
+    m_field52.initialize();
+    m_field53.initialize();
+    m_field54.initialize();
+    m_field55.initialize();
+    m_field56.initialize();
+}
