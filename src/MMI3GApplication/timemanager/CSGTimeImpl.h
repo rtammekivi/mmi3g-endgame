@@ -42,6 +42,7 @@ class CSGTimeClockHBTime {
 public:
     int getTime(STime *time) __asm__("FUN_089c6304");
     int getTimeSpec(STimeSpec *time) __asm__("FUN_089c6388");
+    int setTime(const int seconds) __asm__("FUN_089c61a4");
     int setTime(const STimeSpec *time) __asm__("FUN_089c622c");
     int adjust(unsigned long long nanoseconds, unsigned long long period) __asm__("FUN_089c5f1c");
 };
