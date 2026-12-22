@@ -2,7 +2,14 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZTV14CNavWaySegment=0x093cb040 _ZTV14CNavWayDetails=0x093cb020 _ZN17CNavRoadSegmentIdC1ERKS_=0x081b034c _ZN14CNavWayDetailsC1ERKS_=0x08163a50 _ZN14CNavWaySegmentC1ERKS_=0x08163ac0 _ZN14CNavWaySegmentD1Ev=0x08052bb4 _ZN15CNavWayPositionC1ERKS_=0x08340424 _ZN12CNavWaySignsC1ERKS_=0x08163a24 _ZN12CNavWayIconsC1ERKS_=0x0833ff3c _ZN16CNavIntersectionC1Ev=0x0833b408 _ZN16CNavIntersectionD1Ev=0x0833b30c _ZN15CNavSegmentCardC1Ev=0x0833891c _ZN15CNavSegmentCardC1ERK17CNavRoadSegmentIdbiiii=0x083389d8 _ZN15CNavSegmentCardD1Ev=0x08338b08 */
 #include "CGNavRTX.h"
 
+#define TRACE_INFO(args) \
+    do { \
+        trace.info args; \
+    } while (0)
+
 extern const CHBTraceInfo s_trace __asm__("d_09a6dcb0");
+extern const char s_needToLoadIntersections_last_segment_reached_no[] __asm__("s_09400978");
+extern const char s_needToLoadIntersections_check_Position_state_is[] __asm__("s_094009c4");
 extern const char s_getFirstIntersectionSeg_no_segments_in_List[] __asm__("s_09400a08");
 extern const char s_getLastIntersectionSeg_no_segments_in_List[] __asm__("s_09400a3c");
 extern const char s_CGNavRouteSegmentCardAccessor_buildSegmentCard_W[] __asm__("s_09400b4c");
@@ -100,4 +107,43 @@ CNavSegmentCard CNavWaySegments::at(int index) const
     else
         result = CNavSegmentCard();
     return result;
+}
+
+int CNavWaySegments::checkIntersections(int direction, int index, int isForward) const
+{
+    int state = 2;
+    CHBTrace trace(&s_trace);
+    if (m_level != 66 || !m_segments.count())
+        return 2;
+    if (index < 0)
+        index = 0;
+    if (index >= m_segments.count())
+        index = m_segments.count() - 1;
+    switch (direction) {
+    case 2:
+        index++;
+        break;
+    case 3:
+        index--;
+        break;
+    }
+    if (index < 0)
+        index = 0;
+    if (index >= m_segments.count())
+        index = m_segments.count() - 1;
+    int isLoadable = (direction == 1 || direction == 2) && isForward == 1;
+    if (isLoadable) {
+        if (index > m_segments.m_lastLoaded)
+            state = 1;
+    }
+    int isComplete = (direction == 1 || direction == 2) && !isForward;
+    if (isComplete && index > m_segments.m_lastLoaded) {
+        if (trace.isEnabled(2))
+            trace.critical(s_needToLoadIntersections_last_segment_reached_no);
+        state = 0;
+    }
+    if (direction == 3 && index < m_segments.m_firstLoaded)
+        state = 1;
+    TRACE_INFO((s_needToLoadIntersections_check_Position_state_is, index, direction, state));
+    return state;
 }
