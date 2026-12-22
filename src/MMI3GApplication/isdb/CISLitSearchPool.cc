@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: strcpy=0x08048cd0 _ZN16CISLitSearchPoolC1EP14CISLitDatabase=0x08ccb574 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZN16CISLitSearchSlotC1EP14CISLitDatabase=0x08ccd97c */
+/* asmtree-syms: strcpy=0x08048cd0 _ZN16CISLitSearchPoolC1EP14CISLitDatabase=0x08ccb574 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN14CISLitLocationC1Eit=0x08c9e3b0 _ZN12CISLitSearchD1Ev=0x08cd1734 _ZN16CISLitSearchSlotC1EP14CISLitDatabase=0x08ccd97c */
 #include "CISLitSearchPool.h"
 
 extern "C" char *strcpy(char *target, const char *source);
@@ -217,4 +217,104 @@ int CISLitSearchPool::getCategories(int type, int maximum, int *categories, CISL
         }
     }
     return amount;
+}
+
+static inline int isFull(int amount, int maximum)
+{
+    return amount >= maximum;
+}
+
+int CISLitSearchPool::getCategoryTypes(int maximum, int *types, CISLitDatabaseIterator *iterator)
+{
+    if (!iterator) {
+        iterator = openIterator();
+        if (!iterator)
+            return -1;
+    }
+    if (!iterator->seek(0, 0, 0, 0))
+        return -1;
+    CISLitLocation location = iterator->m_country;
+    if (location.m_block < 0)
+        return -1;
+    if (!positionAtCategories(iterator, &location) || !types)
+        return -1;
+    int amount = 0;
+    for (int i = 0; i < (int)iterator->m_poiAmount && !isFull(amount, maximum); i++) {
+        if (!iterator->parseNext(0, 0))
+            return -1;
+        for (int j = 0; j < iterator->m_categoryTypeAmount && !isFull(amount, maximum); j++) {
+            int type = iterator->m_categoryTypes[j];
+            int k = 0;
+            while (k < amount && types[k] != type)
+                k++;
+            if (k >= amount)
+                types[amount++] = type;
+        }
+    }
+    return amount;
+}
+
+static inline int readShort(const unsigned char *data)
+{
+    return (data[0] << 8) + data[1];
+}
+
+static inline int positionAtAliases(CISLitDatabaseIterator *iterator)
+{
+    if (CISLitSearch::isUnset(iterator->m_city))
+        return 0;
+    CISLitLocation location = iterator->m_city;
+    return iterator->position(&location, 0, 0);
+}
+
+const char *CISLitSearchPool::openAlias(int alias, int value, CISLitDatabaseIterator *iterator)
+{
+    if (!iterator) {
+        iterator = openIterator();
+        if (!iterator)
+            return 0;
+    }
+    if (!iterator->seek(0, 0, 0, 0) || iterator->m_recordType != RecordRoot)
+        return 0;
+    int amount = iterator->getNameLength();
+    if (amount <= 0 || !positionAtAliases(iterator))
+        return 0;
+    CISLitLocation target;
+    while (amount > 0) {
+        if (iterator->m_firstTile == AliasTable) {
+            const char *text = iterator->m_blockHeader.m_text;
+            const unsigned char *data = (const unsigned char *)text + (unsigned short)iterator->m_flagsPoi;
+            if (data && readShort(data + 4) == alias) {
+                target.m_block = readShort(data);
+                target.m_index = readShort(data + 2);
+                break;
+            }
+        }
+        amount--;
+        if (!iterator->next())
+            return 0;
+    }
+    if (amount <= 0 || target.m_block < 0)
+        return 0;
+    CISLitSearchSlot *slot = openSlot(s_noName);
+    if (!slot)
+        return 0;
+    CISLitSearch *search = &slot->m_search;
+    search->restart(value);
+    int child = search->findChild(search->m_current, 2);
+    if (child < 0)
+        return 0;
+    if (!search->openEntry(child, 1))
+        return 0;
+    CISLitLocation first;
+    CISLitLocation last;
+    int i = 0;
+    const char *text = search->readText(i, &first, &last, 0, 0, 0);
+    while (text) {
+        if (target.m_block == (unsigned short)first.m_block && (unsigned short)target.m_index == (unsigned short)first.m_index)
+            return text;
+        i++;
+        text = search->readText(i, &first, &last, 0, 0, 0);
+    }
+    return 0;
 }

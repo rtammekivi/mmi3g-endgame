@@ -51,7 +51,7 @@ struct CISLitSearchResult {
 
 class CISLitSearchPool {
 public:
-    enum { SlotAmount = 5 };
+    enum { SlotAmount = 5, RecordRoot = 1, AliasTable = 7000 };
 
     CISLitSearchPool(CISLitDatabase *database) __asm__("FUN_08ccb574");
     void clear() __asm__("FUN_08ccb598");
@@ -79,6 +79,8 @@ public:
     long long getCategoryFlags(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccce8");
     int getCategoryLevel(int category, int *tile, int *level, int *size, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccfb4");
     int getCategories(int type, int maximum, int *categories, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccea0");
+    int getCategoryTypes(int maximum, int *types, CISLitDatabaseIterator *iterator) __asm__("FUN_08cccd70");
+    const char *openAlias(int alias, int value, CISLitDatabaseIterator *iterator) __asm__("FUN_08ccd098");
 
     CISLitDatabase *m_database;
     char m_separator[12];
