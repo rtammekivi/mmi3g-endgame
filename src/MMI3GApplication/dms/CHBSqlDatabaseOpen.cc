@@ -30,6 +30,11 @@ static inline int isCorrupt(int code)
 extern const char checkOpenText[] __asm__("s_094890b8");
 extern const char noAccessText[] __asm__("s_094890d8");
 extern const char stillExistsText[] __asm__("s_09489108");
+extern const char emptyText[] __asm__("d_09489144");
+extern const char integrityCheck[] __asm__("s_09488f0c");
+extern const char okText[] __asm__("s_09488f24");
+extern const char prepareErrorText[] __asm__("s_09488f28");
+extern const char statementErrorText[] __asm__("s_09488f50");
 extern const CHBTraceInfo openTrace __asm__("d_09cd8c40");
 void registerFunctions(sqlite3 *handle) __asm__("FUN_0833331c");
 
@@ -183,4 +188,70 @@ CHBSqlResult CHBSqlDatabase::open()
         writeCheckFile(CHECK_FILE_OPEN, 0);
     }
     return CHBSqlResult(result);
+}
+
+CHBSqlResult CHBSqlDatabase::checkIntegrity(CHBString &message)
+{
+    CHBSqlResult result(SQL_OK);
+    int ok = 0;
+    bool isChecked = false;
+    bool finalized = false;
+    CHBSqlStatement statement(this);
+    if (prepare(integrityCheck, statement, &m_empty)) {
+        for (int pass = 0; pass < 1; pass++) {
+            CHBSqlRecordset recordset;
+            if (statement.query(recordset) && recordset.next()) {
+                message = recordset.toString(0);
+                ok = message == CHBString(okText);
+            }
+            finalized = statement.finalize();
+        }
+        isChecked = true;
+    } else {
+        result = CHBSqlResult(errorCode());
+        message.format(prepareErrorText, errorMessage());
+    }
+    if (isChecked) {
+        if (!ok) {
+            result.set(SQL_REMOVE_FAILED);
+        } else if (!finalized) {
+            result = CHBSqlResult(errorCode());
+            message.format(statementErrorText, errorMessage());
+        }
+    }
+    return result;
+}
+
+CHBSqlResult CHBSqlDatabase::checkFile(const char *file, CHBString &message)
+{
+    CHBSqlDatabase database(file, CHBString(emptyText), CHBSqlSettings(), 0, 0, 0, 1, 0);
+    CHBSqlResult result = database.open();
+    if (result.isOk()) {
+        int ok = 0;
+        bool isChecked = false;
+        bool finalized = false;
+        CHBSqlStatement statement(this);
+        if (database.prepare(integrityCheck, statement, &m_empty)) {
+            CHBSqlRecordset recordset;
+            if (statement.query(recordset) && recordset.next()) {
+                message = recordset.toString(0);
+                ok = message == CHBString(okText);
+            }
+            finalized = statement.finalize();
+            isChecked = true;
+        } else {
+            result = CHBSqlResult(database.errorCode());
+            message.format(prepareErrorText, database.errorMessage());
+        }
+        if (isChecked) {
+            if (!ok) {
+                result.set(SQL_REMOVE_FAILED);
+            } else if (!finalized) {
+                result = CHBSqlResult(database.errorCode());
+                message.format(statementErrorText, database.errorMessage());
+            }
+        }
+        database.close();
+    }
+    return result;
 }
