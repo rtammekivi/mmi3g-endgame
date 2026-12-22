@@ -3532,6 +3532,18 @@ Parked:
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
   arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
   `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
+- `08072de0` (`CHBComponentMux`, load a component by index): equal instructions, but the addresses of `m_components` and
+  `m_registry` get r12/r13 the other way round. Ruled out: references for either list, inline accessors, early returns.
+- `08073024` (`CHBComponentMux::receive`): 37 lines off; the firmware keeps the event name in r13 across `load` and spills
+  the application name, ours the other way round.
+- `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
+  the temporary at sp+16; ours keeps that address in r12 and spills the index.
+- `080754ac` (thread-local component id, set): the firmware does `extu.w r1,r1` in place for the current id and extends the
+  new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
+- `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
+  firmware rebuilds the address and keeps `operator=` in r13. Entry members, inline accessors and `reference()` forms ruled out.
+- `0807f27c` (timer server creation): 19 lines off, only the last `error || result` test; the firmware keeps the test of the
+  materialised flag (`tst r10,r10` twice), ours threads it. Loop needs `!failed && i < count` with a `bool` flag.
 - `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
   (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
