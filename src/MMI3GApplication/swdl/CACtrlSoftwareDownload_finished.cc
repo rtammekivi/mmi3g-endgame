@@ -48,7 +48,7 @@ void CACtrlSoftwareDownload::processDeviceFinishedDownload(CSwdlDevice *device, 
             trace.info(sSomeDevicesAreNotInDownloadMode, sPrefix);
             m_container->checkMissing(0, sEmpty);
             m_container->reportMissing();
-            m_states.setState(2);
+            setState(2);
         }
     }
 }

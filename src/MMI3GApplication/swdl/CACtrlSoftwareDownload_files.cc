@@ -90,7 +90,7 @@ void CACtrlSoftwareDownload::processOpenProcessing(unsigned id)
 {
     CHBTrace trace(&traceOpenProcessing);
     trace.info(sOpenProcessing, sPrefix);
-    if (m_states.stateOf(id) != 5 || currentDevices()->transferState(id) != 1) {
+    if (stateOf(id) != 5 || currentDevices()->transferState(id) != 1) {
         trace.info(sInvalidOpenProcessingWeStopIt, sPrefix);
         m_timers->stopFileProcessing(id);
         return;
@@ -110,7 +110,7 @@ void CACtrlSoftwareDownload::processGetBlockProcessing(unsigned id)
 {
     CHBTrace trace(&traceGetBlockProcessing);
     int state = currentDevices()->transferState(id);
-    if (m_states.stateOf(id) != 5 || (state != 3 && (!currentDevices()->isReadRetried(id) || state != 1))) {
+    if (stateOf(id) != 5 || (state != 3 && (!currentDevices()->isReadRetried(id) || state != 1))) {
         trace.info(sInvalidGetBlockProcessingWeReStopIt, sPrefix);
         m_timers->stopFileProcessing(id);
         return;
@@ -132,7 +132,7 @@ void CACtrlSoftwareDownload::processWaitForDelaySendDownloadAvailable(unsigned i
     CHBTrace trace(&traceDelayTimeout);
     trace.info(sTimeoutForTWAITFORDELAYSEND, sPrefix);
     m_timers->stopDelaySendDownloadAvailable(id);
-    if (m_states.stateOf(id) == 3) {
+    if (stateOf(id) == 3) {
         sendDownloadControlAvailable(id, 0);
         if (!m_container->downloadState().isFinished())
             currentDevices()->setEvent(id, 9, 1);

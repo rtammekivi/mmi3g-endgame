@@ -67,7 +67,7 @@ void CACtrlSoftwareDownload::processFlashTimeoutVoid(unsigned id)
     CHBTrace trace(&traceFlashTimeout);
     trace.info(sTimeoutForTWAITFLASH0x, sPrefix, id);
     m_timers->stopFlash(id);
-    if (m_states.stateOf(id) == 6) {
+    if (stateOf(id) == 6) {
         reportDeadDevice(id);
     } else if (currentDevices()->getCriticalUnlockDuringFlashTimeout(id)) {
         trace.info(sHandleFlashTimeoutForTheCaseThatA, sPrefix);
@@ -79,7 +79,7 @@ void CACtrlSoftwareDownload::processFlashTimeoutVoid(unsigned id)
             m_container->setFlashTimeout(0, id);
             device->setFlashing(0);
         }
-        if (m_states.state() != 0) {
+        if (state() != 0) {
             m_timers->startWaitForDevices();
             trace.info(sStartTimerWaitForDevicesIsCalledNOW, sPrefix);
         }
@@ -97,13 +97,13 @@ void CACtrlSoftwareDownload::processKeepAliveTimeout(unsigned id)
 {
     CHBTrace trace(&traceKeepAliveTimeout);
     trace.info(sTimeoutForTWAITKEEPALIVE, sPrefix);
-    int state = m_states.stateOf(id);
-    if (isOneOf(state, 5, 3) || isOneOf(state, 10, 9) || state == 6 || m_states.state() == 1 || state == 4) {
+    int state = stateOf(id);
+    if (isOneOf(state, 5, 3) || isOneOf(state, 10, 9) || state == 6 || CSwdlStateManager::state() == 1 || state == 4) {
         trace.info(sDeadDevice0x, sPrefix, id);
         reportDeadDevice(id);
     } else {
         trace.info(sUnhandledTimeoutTWAITKEEPALIVE, sPrefix);
-        m_states.continueUpdate();
+        continueUpdate();
     }
 }
 
@@ -113,7 +113,7 @@ void CACtrlSoftwareDownload::processOpenError(int handle)
     trace.info(sProcessOpenError, sPrefix);
     unsigned id = currentDevices()->idOfHandle(handle);
     CSwdlDevice *device = currentDescription(id);
-    if (m_states.stateOf(id) != 5 || currentDevices()->transferState(id) != 1 || !device)
+    if (stateOf(id) != 5 || currentDevices()->transferState(id) != 1 || !device)
         return;
     device->m_updateState = 33;
     m_timers->stopFileProcessing(id);

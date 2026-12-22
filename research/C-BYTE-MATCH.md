@@ -7180,3 +7180,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `int` (`isEither(error, 0x8d, 0x88) || isEither(error, 0x9b, 0x9c)`).
 - **`add #-4,r15` for a stacked argument only after the call that gets the object**: the object is a local
   (`T *t = instance(); t->f(...)`), not a chained call.
+- **A condition tested without `extu.b`, or an `xor #1` flag kept that ours folds**: write `(a && b) != 0`, or move part of the
+  condition into an inline helper returning `int` (`inverted(int v) { return v ^ 1; }`).
+- **`jsr @r0` where ours has `jsr @r1`, or the reverse**: the callee's return type (`void` or a value) decides.
+- **`dt` loops**: `for (int i = 56; i != 0; i--)`; a reversed loop with `add #0` is `for (unsigned i = 0; i < (unsigned)n; i++)`.
+- **Missing `add #4,r15` after a call with stacked arguments**: `-fno-defer-pop`, in a file of its own.
+- **Addresses recomputed after a null-checked `new` in a straight function**: the `new` sits in the live arm of a dead
+  `if` (`int isReported = 0; if (isReported) ...; else p = new T;`), which ends the common-subexpression scope.
+- **A callee whose class is unknown takes `this + n` and has its own vtable store in the constructor**: it is a base class. The
+  gaps between the vtables give the number of virtual functions of each base.

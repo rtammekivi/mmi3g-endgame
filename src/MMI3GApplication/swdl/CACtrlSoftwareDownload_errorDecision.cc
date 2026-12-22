@@ -24,7 +24,7 @@ void CACtrlSoftwareDownload::continueAfterErrorInfo(int isRetry, unsigned id)
         trace.info(sContinuingDownloadDeviceAfterError, sPrefix, id);
         if (device)
             m_blockSizes.set(id, device->m_30);
-        m_states.setStateOf(3, id);
+        setStateOf(3, id);
         if (sendDownloadControlAvailable(id, 1)) {
             if (!m_container->downloadState().isFinished())
                 currentDevices()->setEvent(id, 9, 1);
@@ -55,7 +55,7 @@ void CACtrlSoftwareDownload::continueAfterErrorInfo(int isRetry, unsigned id)
             CASWDownloadCtrlDataContainer *container = m_container;
             container->checkMissing(container->downloadState().isFinished(), missing);
             m_container->reportMissing();
-            m_states.setState(2);
+            setState(2);
         }
     }
 }

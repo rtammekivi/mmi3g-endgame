@@ -195,7 +195,7 @@ void CACtrlSoftwareDownload::waitForDevicesNotReconnected()
 void CACtrlSoftwareDownload::keepAliveProcessing(unsigned id)
 {
     CHBTrace trace(&traceKeepAlive);
-    if (m_states.stateOf(id) == 5 && currentDevices()->isKeepAliveRunning(id))
+    if (stateOf(id) == 5 && currentDevices()->isKeepAliveRunning(id))
         m_timers->startKeepAlive(id);
     if (currentDevices()->isKeepAliveRequested(id)) {
         m_container->logEvent(currentDevices()->uniqueName(id), 291, sEmpty, -1);

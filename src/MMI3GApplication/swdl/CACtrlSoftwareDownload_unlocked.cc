@@ -50,7 +50,7 @@ void CACtrlSoftwareDownload::continueDownloadAfterUnexpectedUnlock(unsigned id)
             CASWDownloadCtrlDataContainer *container = m_container;
             container->checkMissing(container->downloadState().isFinished(), missing);
             m_container->reportMissing();
-            m_states.setState(2);
+            setState(2);
         }
     } else {
         for (signed char i = 0; i < currentDevices()->count(); i++) {
@@ -61,7 +61,7 @@ void CACtrlSoftwareDownload::continueDownloadAfterUnexpectedUnlock(unsigned id)
                 if (current) {
                     m_blockSizes.set(currentId, current->m_30);
                     trace.info(sContinueDownloadWithDevice0xAndBlocksize, sPrefix, currentId, current->m_30);
-                    m_states.setStateOf(3, currentId);
+                    setStateOf(3, currentId);
                     if (sendDownloadControlAvailable(currentId, 1)) {
                         if (!m_container->downloadState().isFinished())
                             currentDevices()->setEvent(currentId, 9, 1);

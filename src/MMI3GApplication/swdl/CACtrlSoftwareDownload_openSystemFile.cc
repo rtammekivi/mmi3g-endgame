@@ -26,9 +26,9 @@ void CACtrlSoftwareDownload::processOpenSystemFileStartResult(const CSwdlString 
         trace.info(sOpenSystemFileIsDelayedFor75Sec, sPrefix);
         m_unlockControl->triggerCriticalUnlock(7500);
     }
-    if (!currentDevices()->isKeepAliveRunning(id) || m_states.stateOf(id) != 5) {
+    if (!currentDevices()->isKeepAliveRunning(id) || stateOf(id) != 5) {
         trace.info(sNotAllowedForDevice, sPrefix, id);
-        m_states.setAborted(id);
+        setAborted(id);
         m_stub->setOpenSystemFileError(id, 32, 1);
         return;
     }

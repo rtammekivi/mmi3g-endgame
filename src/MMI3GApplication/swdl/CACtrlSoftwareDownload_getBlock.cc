@@ -22,9 +22,9 @@ void CACtrlSoftwareDownload::processGetBlockStartResultCommon(int handle, int po
 {
     CHBTrace trace(&traceGetBlock);
     CSwdlDevice *device = currentDescription(id);
-    if (!currentDevices()->isKeepAliveRunning(id) || m_states.stateOf(id) != 5 || !device) {
+    if (!currentDevices()->isKeepAliveRunning(id) || stateOf(id) != 5 || !device) {
         trace.info(sNotAllowedForDevice, sPrefix, id);
-        m_states.setAborted(id);
+        setAborted(id);
         sendGetBlockError(id, 1);
         return;
     }

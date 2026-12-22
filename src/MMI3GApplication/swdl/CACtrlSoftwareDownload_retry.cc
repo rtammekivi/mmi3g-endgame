@@ -81,18 +81,18 @@ void CACtrlSoftwareDownload::processWaitForDevicesTimeout()
         missing = currentDevices()->nameAt(0);
     CASWDownloadCtrlDataContainer *container = m_container;
     int isMissing = container->checkMissing(container->downloadState().isFinished(), missing);
-    if (m_states.state() != 2 && m_states.allReached(4) && m_states.allReached(3) && m_states.allReached(9) &&
-        m_states.state() != 8) {
-        m_states.continueUpdate();
+    if (state() != 2 && allReached(4) && allReached(3) && allReached(9) &&
+        state() != 8) {
+        continueUpdate();
         return;
     }
-    if (m_states.allReached(3) && m_states.allReached(9)) {
+    if (allReached(3) && allReached(9)) {
         if (!isMissing)
             continueDownload(m_ids->mmiId());
         else
             m_container->reportMissing();
     } else {
-        m_states.continueUpdate();
+        continueUpdate();
         trace.info(sUpdateIsInProgressDoNothingHere, sPrefix);
     }
 }
@@ -101,7 +101,7 @@ void CACtrlSoftwareDownload::processGetBlockError(int handle)
 {
     CHBTrace trace(&traceGetBlockError);
     unsigned id = currentDevices()->idOfHandle(handle);
-    if (m_states.stateOf(id) != 5 || currentDevices()->transferState(id) != 3)
+    if (stateOf(id) != 5 || currentDevices()->transferState(id) != 3)
         return;
     m_timers->stopFileProcessing(id);
     currentDevices()->setTransferState(id, 2);
@@ -112,10 +112,10 @@ void CACtrlSoftwareDownload::processGetBlockError(int handle)
 void CACtrlSoftwareDownload::processKeepAliveStart(unsigned id)
 {
     CHBTrace trace(&traceKeepAliveStart);
-    if (!currentDevices()->isKeepAliveRunning(id) || m_states.stateOf(id) != 5) {
+    if (!currentDevices()->isKeepAliveRunning(id) || stateOf(id) != 5) {
         m_stub->setKeepAliveError(id, 32, 1);
         trace.info(sRejectedKeepAliveByDevice0x, sPrefix, id);
-        m_states.setAborted(id);
+        setAborted(id);
     } else {
         keepAliveProcessing(id);
     }
@@ -125,7 +125,7 @@ void CACtrlSoftwareDownload::processKeepAliveStart(unsigned id)
 void CACtrlSoftwareDownload::processProgressBarSet(int progress, unsigned id)
 {
     CHBTrace trace(&traceProgressBar);
-    if (!currentDevices()->isKeepAliveRunning(id) || m_states.stateOf(id) != 5) {
+    if (!currentDevices()->isKeepAliveRunning(id) || stateOf(id) != 5) {
         m_stub->setProgressBarError(id, 32, 1);
         return;
     }

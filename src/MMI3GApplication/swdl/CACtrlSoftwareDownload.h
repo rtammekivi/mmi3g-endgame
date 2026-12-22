@@ -100,11 +100,13 @@ public:
     virtual unsigned mmiId();
 };
 
+class IASWDLDownloadTimeouts;
+
 class CSwdlDownloadTimers {
 public:
     virtual void slot0();
     virtual void slot1();
-    virtual void slot2();
+    virtual void setDownload(IASWDLDownloadTimeouts *download);
     virtual int isWaitingForReconnect(unsigned id);
     virtual int stopProcessing(unsigned id);
     virtual void startWaitForDevices();
@@ -149,6 +151,8 @@ private:
 
 class CSwdlStateManager {
 public:
+    CSwdlStateManager();
+    virtual ~CSwdlStateManager();
     int stateOf(unsigned id) const __asm__("FUN_086cd294");
     int state() const __asm__("FUN_086cc810");
     int isActive() __asm__("FUN_086cc900");
@@ -162,7 +166,6 @@ public:
     void setNormalMode(int state) __asm__("FUN_086cd044");
     CHBList<unsigned> idsInState(int state) const __asm__("FUN_086ccb78");
 
-    void *m_vtable;
     CSwdlDeviceStateMap m_devices;
 };
 
@@ -175,6 +178,8 @@ struct CSwdlDownloadModeRequest {
 
 class CSwdlDownloadModeList {
 public:
+    CSwdlDownloadModeList();
+    ~CSwdlDownloadModeList();
     CSwdlDownloadModeRequest *next() __asm__("FUN_086c7df4");
     void clear() __asm__("FUN_086c818c");
 
@@ -184,6 +189,8 @@ private:
 
 class CSwdlDevicePointerMap {
 public:
+    CSwdlDevicePointerMap();
+    ~CSwdlDevicePointerMap();
     int count() const { return m_count; }
     int find(const unsigned &id) const __asm__("FUN_0866e474");
     CSwdlDevice *const &valueAt(int i) const __asm__("FUN_0866d8b8");
@@ -205,6 +212,8 @@ struct CSwdlStartApplicationRequest {
 
 class CSwdlStartApplicationList {
 public:
+    CSwdlStartApplicationList();
+    ~CSwdlStartApplicationList();
     CSwdlStartApplicationRequest *next() __asm__("FUN_086ca1ec");
     int hasPending() const __asm__("FUN_086ca308");
     int areAllStarted() const __asm__("FUN_086ca24c");
@@ -218,8 +227,16 @@ private:
     int m_0[17];
 };
 
+class CSwdlErrorFilter {
+public:
+    CSwdlErrorFilter();
+    virtual ~CSwdlErrorFilter();
+};
+
 class CSwdlDownloadMonitor {
 public:
+    CSwdlDownloadMonitor(CSwdlDownloadStub *stub, CSwdlErrorFilter *filter);
+    ~CSwdlDownloadMonitor();
     void start() __asm__("FUN_086c872c");
     void stop() __asm__("FUN_086c8790");
     void update(CSwdlDevice *device, int isForced) __asm__("FUN_086c97b0");
@@ -269,34 +286,97 @@ public:
 
 class IASWDLDownloadTimeouts {
 public:
+    IASWDLDownloadTimeouts();
     virtual ~IASWDLDownloadTimeouts();
 };
 
 class IASWDLDownloadStatus {
 public:
-    virtual void slot0();
+    IASWDLDownloadStatus();
+    virtual ~IASWDLDownloadStatus();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
 };
 
 class IASWDLDownloadExtended {
 public:
-    virtual void slot0();
+    IASWDLDownloadExtended();
+    virtual ~IASWDLDownloadExtended();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
 };
 
 class IASWDLDownloadProcessing {
 public:
-    virtual void slot0();
+    IASWDLDownloadProcessing();
+    virtual ~IASWDLDownloadProcessing();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
 };
 
 class IASWDLDownloadUnlock {
 public:
-    virtual void slot0();
+    IASWDLDownloadUnlock();
+    virtual ~IASWDLDownloadUnlock();
+    virtual void slot2();
+    virtual void slot3();
+};
+
+class CSwdlDownloadListener {
+public:
+    CSwdlDownloadListener(IASWDLDownloadExtended *download);
+    virtual ~CSwdlDownloadListener();
+
+private:
+    int m_4[5];
 };
 
 class CACtrlSoftwareDownload : public IASWDLDownloadTimeouts,
                                public IASWDLDownloadStatus,
                                public IASWDLDownloadExtended,
                                public IASWDLDownloadProcessing,
-                               public IASWDLDownloadUnlock {
+                               public IASWDLDownloadUnlock,
+                               public CSwdlStateManager {
 public:
     CACtrlSoftwareDownload(CSwdlDownloadStub *stub, class CSwdlMmiControl *mmiControl, CSwdlDeviceIds *ids,
                            CSwdlDownloadTimers *timers);
@@ -418,7 +498,6 @@ public:
     void clearFile(unsigned id) __asm__("FUN_0866afd8");
 
 private:
-    CSwdlStateManager m_states;
     int m_isRebootExpected;
     int m_isWaitExtended;
     int m_isStartupPending;
@@ -434,7 +513,7 @@ private:
     int m_acknowledgedInstance;
     int m_isErrorShown;
     CSwdlStartApplicationList m_applications;
-    CSwdlLog *m_e8;
+    CSwdlErrorFilter *m_errorFilter;
     CSwdlDownloadMonitor m_monitor;
     CSwdlDownloadModeList m_downloadModes;
     CSwdlString m_startedName;
@@ -444,10 +523,12 @@ private:
     int m_isAbortedByUser;
     CSwdlString m_downloadPath;
     CSwdlString m_uploadPath;
-    int m_1cc[2];
+    int m_1cc;
+    int m_1d0;
     int m_isSecondError;
     CSwdlLog *m_log;
-    int m_1dc[2];
+    CSwdlDownloadListener *m_ownListener;
+    CSwdlDownloadListener *m_listener;
     CSwdlDownloadTimers *m_timers;
 };
 

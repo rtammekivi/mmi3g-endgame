@@ -68,7 +68,7 @@ void CACtrlSoftwareDownload::continueDownload(unsigned id)
     CHBTrace trace(&traceContinue);
     if (m_container->downloadState().isFinished()) {
         unsigned device = currentDevices()->idAt(0);
-        int state = m_states.stateOf(device);
+        int state = stateOf(device);
         if (isOneOf(state, 4, 9) || state == 8) {
             int isUnlocked = currentDevices()->getUnexpectedUnlockOccuredDuringDownload(id);
             if (isUnlocked) {
@@ -78,16 +78,16 @@ void CACtrlSoftwareDownload::continueDownload(unsigned id)
                                                                            currentDevices()->hwInstanceAt(0));
                 if (entry)
                     currentDevices()->add(device, entry->name(), entry->hardware(), isUnlocked);
-                m_states.setFinalState(9);
+                setFinalState(9);
                 sendDownloadControlStartDownload(device);
                 m_timers->startWaitForDevice(device);
             }
         }
     } else {
-        for (int i = 0; i < m_states.m_devices.count(); i++) {
-            unsigned device = m_states.m_devices.at(i).m_id;
+        for (int i = 0; i < m_devices.count(); i++) {
+            unsigned device = m_devices.at(i).m_id;
             if (device == id || m_ids->mmiId() == id) {
-                int state = m_states.stateOf(device);
+                int state = stateOf(device);
                 if ((state == 2 || state == 3 || state == 8) != 0) {
                     if (currentDevices()->getUnexpectedUnlockOccuredDuringDownload(device)) {
                         trace.info(sContinueDownload0xContinueWith0x, sPrefix, id, device);
@@ -134,7 +134,7 @@ void CACtrlSoftwareDownload::processTimerDeviceAborted(unsigned id)
             CASWDownloadCtrlDataContainer *container = m_container;
             container->checkMissing(container->downloadState().isFinished(), missing);
             m_container->reportMissing();
-            m_states.setState(2);
+            setState(2);
         }
     }
 }

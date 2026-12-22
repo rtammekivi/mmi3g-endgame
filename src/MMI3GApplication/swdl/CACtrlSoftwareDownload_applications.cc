@@ -107,7 +107,7 @@ void CACtrlSoftwareDownload::startApplicationForNextDevice()
     } else {
         trace.info(sStartApplicationForNextDeviceNoMoreEntriesInTheList, sPrefix);
         m_isWaitExtended = 0;
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         m_container->notifyFinished();
         m_applications.clear();
     }
@@ -117,7 +117,7 @@ void CACtrlSoftwareDownload::prepareStartingApplications()
 {
     CHBTrace trace(&tracePrepare);
     if ((unsigned)m_container->phase() <= 3) {
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         m_container->notifyFinished();
         return;
     }
@@ -128,10 +128,10 @@ void CACtrlSoftwareDownload::prepareStartingApplications()
         m_isStartupPending = 0;
         m_isRebootExpected = 1;
         m_stub->sendDownloadControl(id);
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         m_container->notifyFinished();
     } else {
-        m_states.setNormalMode(7);
+        setNormalMode(7);
         m_applications.init(0, sEmpty);
         startApplicationForNextDevice();
     }
@@ -145,7 +145,7 @@ void CACtrlSoftwareDownload::finishDownload(int isStoppedByUser)
     if (m_log)
         m_log->flush();
     if (isStoppedByUser) {
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         m_container->discardUpdate();
         currentDevices()->clearTransfers();
         m_container->closeFiles();
@@ -159,7 +159,7 @@ void CACtrlSoftwareDownload::finishDownload(int isStoppedByUser)
         currentDevices()->clearModes();
         prepareStartingApplications();
     } else if (isNormalMode() == 1 && m_container->downloadState().isFinished()) {
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         m_container->notifyFinished();
     }
 }
@@ -185,7 +185,7 @@ void CACtrlSoftwareDownload::continueNaviDownloadAfterUnexpectedUnlock(unsigned 
     if (!entry || m_ids->mmiId() == entry->busId() || entry->m_deviceType == 240) {
         m_timers->stopWaitForDevice(m_ids->mmiId());
         m_timers->stopKeepAlive(m_ids->mmiId(), 1);
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         CASWDownloadCtrlDataContainer *container = m_container;
         container->setAborted(m_ids->mmiId());
         finishDownload(0);
@@ -195,7 +195,7 @@ void CACtrlSoftwareDownload::continueNaviDownloadAfterUnexpectedUnlock(unsigned 
         if (!m_container->downloadState().isFinished())
             currentDevices()->setEvent(device, 9, 1);
         currentDevices()->removeAvailable(device);
-        m_states.setStateOf(9, device);
+        setStateOf(9, device);
         m_timers->startWaitForDevice(device);
     }
 }

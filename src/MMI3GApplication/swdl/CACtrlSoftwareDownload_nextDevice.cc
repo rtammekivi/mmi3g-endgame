@@ -29,7 +29,7 @@ void CACtrlSoftwareDownload::processNextDevice(unsigned id)
             trace.info(sContinuingDownloadDevice, sPrefix, id);
             m_blockSizes.set(id, device->m_30);
             clearFile(id);
-            m_states.setStateOf(3, id);
+            setStateOf(3, id);
             if (sendDownloadControlAvailable(id, 1)) {
                 if (!m_container->downloadState().isFinished())
                     currentDevices()->setEvent(id, 9, 1);
@@ -83,7 +83,7 @@ void CACtrlSoftwareDownload::processNextDevice(unsigned id)
         currentDevices()->add(nextId, name, index, blockSize);
         trace.info(sCurrentBlockSize, sPrefix, blockSize);
         clearFile(nextId);
-        m_states.setStateOf(3, nextId);
+        setStateOf(3, nextId);
         if (sendDownloadControlAvailable(nextId, 1)) {
             if (!m_container->downloadState().isFinished())
                 currentDevices()->setEvent(nextId, 9, 1);

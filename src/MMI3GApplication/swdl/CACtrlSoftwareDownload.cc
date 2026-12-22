@@ -77,11 +77,11 @@ int CACtrlSoftwareDownload::sendDownloadModeToNextDevice()
         m_stub->sendDownloadControl(device->busId());
         return 1;
     }
-    if (!m_states.isActive()) {
+    if (!isActive()) {
         if (m_container->downloadState().isFinished())
-            m_states.setFinalState(4);
+            setFinalState(4);
         else
-            m_states.setState(2);
+            setState(2);
     }
     m_downloadModes.clear();
     return 0;
@@ -92,7 +92,7 @@ void CACtrlSoftwareDownload::processWaitForEachDeviceAfterSendDlModeTimeout()
     CHBTrace trace(&traceDlModeTimeout);
     trace.info(sTimeoutForTWAITFOREACHDEVICE, sPrefix);
     m_timers->stopWaitAfterSendDownloadMode(0);
-    int state = m_states.state();
+    int state = CSwdlStateManager::state();
     if ((state == 11 || state == 8) != 0)
         sendDownloadModeToNextDevice();
     else

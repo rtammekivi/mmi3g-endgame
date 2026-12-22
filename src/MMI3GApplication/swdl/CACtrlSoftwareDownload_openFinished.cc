@@ -13,7 +13,7 @@ void CACtrlSoftwareDownload::processOpenFinished(int handle)
 {
     CHBTrace trace(&traceOpenFinished);
     unsigned id = currentDevices()->idOfHandle(handle);
-    if (m_states.stateOf(id) != 5 || currentDevices()->transferState(id) != 1 || m_ids->mmiId() == id)
+    if (stateOf(id) != 5 || currentDevices()->transferState(id) != 1 || m_ids->mmiId() == id)
         return;
     int size = 0;
     if (m_container->fileSize(id, handle, size) && size > 0) {

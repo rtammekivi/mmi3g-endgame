@@ -15,7 +15,7 @@ void CACtrlSoftwareDownload::processErrorInfoSet(int error, unsigned id)
 {
     CHBTrace trace(&traceErrorInfo);
     if (!currentDevices()->isKeepAliveRunning(id) ||
-        (m_states.stateOf(id) != 5 && m_states.stateOf(id) != 3 && m_states.stateOf(id) != 9)) {
+        (stateOf(id) != 5 && stateOf(id) != 3 && stateOf(id) != 9)) {
         m_stub->setErrorInfoError(id, 32, 1);
         return;
     }

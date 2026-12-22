@@ -22,7 +22,7 @@ void CACtrlSoftwareDownload::processGetBlockFinished(int handle)
     CHBTrace trace(&traceBlockFinished);
     unsigned id = currentDevices()->idOfHandle(handle);
     CSwdlDevice *device = currentDescription(id);
-    if (m_states.stateOf(id) != 5 || currentDevices()->transferState(id) != 3 || m_ids->mmiId() == id || !device)
+    if (stateOf(id) != 5 || currentDevices()->transferState(id) != 3 || m_ids->mmiId() == id || !device)
         return;
     int size = currentDevices()->clientSize(id);
     m_timers->stopFileProcessing(id);

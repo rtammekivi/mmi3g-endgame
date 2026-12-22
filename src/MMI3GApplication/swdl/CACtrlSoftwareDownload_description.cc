@@ -53,7 +53,7 @@ void CACtrlSoftwareDownload::processDeviceDescriptionSet(const CSwdlString &name
     if (!m_container->downloadState().isStarted() && !m_container->downloadState().isCancelled() &&
         !m_container->downloadState().isFinished())
         m_container->summary()->updateSummary(m_container, m_container->deviceTable(), CSwdlString(name), 0);
-    if (m_states.state() == 7) {
+    if (state() == 7) {
         if (name.compare(m_startedName, 1) == 0 && hwInstance == (int)m_startedInstance) {
             CSwdlStartApplicationRequest *request = m_applications.current();
             if (request)
@@ -71,8 +71,8 @@ void CACtrlSoftwareDownload::processDeviceDescriptionSet(const CSwdlString &name
         else
             m_monitor.remove(device);
     }
-    if (m_states.stateOf(id) == 2 || m_states.stateOf(id) == 3 || m_states.stateOf(id) == 5 || m_states.stateOf(id) == 8 ||
-        m_states.stateOf(id) == 10 || m_states.stateOf(id) == 6)
+    if (stateOf(id) == 2 || stateOf(id) == 3 || stateOf(id) == 5 || stateOf(id) == 8 ||
+        stateOf(id) == 10 || stateOf(id) == 6)
         m_container->setPhase(id, 0);
 }
 
@@ -89,7 +89,7 @@ void CACtrlSoftwareDownload::processDeviceDescriptionGet(const CSwdlString &name
         m_stub->setDownloadControlError(id, 32, 3);
         return;
     }
-    int state = m_states.stateOf(id);
+    int state = stateOf(id);
     if (isNeither(state, 5, 9) && state != 3) {
         trace.info(sNotInWaitDownloadingMode, sPrefix, state);
         m_stub->setDownloadControlError(id, 32, 1);

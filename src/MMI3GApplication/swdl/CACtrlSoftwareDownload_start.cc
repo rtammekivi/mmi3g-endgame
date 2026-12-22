@@ -46,12 +46,12 @@ void CACtrlSoftwareDownload::processUserInfoSet(int state, const CSwdlString &te
         return;
     }
     keepAliveProcessing(id);
-    if (!currentDevices()->isKeepAliveRunning(id) || m_states.stateOf(id) != 5) {
+    if (!currentDevices()->isKeepAliveRunning(id) || stateOf(id) != 5) {
         if (!currentDevices()->isKeepAliveRunning(id))
             trace.info(sErrorProcessUserInfoSetWrongDeviceExpected, sPrefix, id, currentDevices()->dumpIds().c_str());
-        if (m_states.stateOf(id) != 5) {
+        if (stateOf(id) != 5) {
             trace.info(sErrorProcessUserInfoSetWrongStateExpected, sPrefix, 5);
-            m_states.setAborted(id);
+            setAborted(id);
         }
         m_stub->setUserInfoError(id, 32, 1);
         return;
@@ -67,7 +67,7 @@ void CACtrlSoftwareDownload::processOpenFileStartResult(const CSwdlString &devic
                                                         const CSwdlString &path, unsigned id)
 {
     CHBTrace trace(&traceOpenFile);
-    if (!currentDevices()->isKeepAliveRunning(id) || m_states.stateOf(id) != 5) {
+    if (!currentDevices()->isKeepAliveRunning(id) || stateOf(id) != 5) {
         m_stub->setOpenFileError(id, 32, 1);
         return;
     }
@@ -111,7 +111,7 @@ void CACtrlSoftwareDownload::startNaviDownload()
 {
     CHBTrace trace(&traceStartNavi);
     trace.info(sStartNaviDownload, sPrefix);
-    if (m_states.state() != 1)
+    if (state() != 1)
         return;
     m_container->downloadState().setFinished(1);
     initAfterStartDownload();
@@ -122,16 +122,16 @@ void CACtrlSoftwareDownload::startNaviDownload()
     unsigned id = currentDevices()->idAt(0);
     m_stub->setDownloadControl(sBROADCAST, 0xfff, 1, id);
     m_stub->sendDownloadControl(id);
-    m_states.setStateOf(4, id);
+    setStateOf(4, id);
 }
 
 void CACtrlSoftwareDownload::startDownload()
 {
     CHBTrace trace(&traceStartDownload);
     trace.info(sStartDownload, sPrefix);
-    if (m_states.state() != 1 && m_states.state() != 0) {
+    if (state() != 1 && state() != 0) {
         trace.info(sFinishDLWrongMode, sPrefix);
-        m_states.continueUpdate();
+        continueUpdate();
         m_container->notifyFinished();
         return;
     }
@@ -162,7 +162,7 @@ void CACtrlSoftwareDownload::startDownload()
         currentDevices()->setEvent(m_ids->mmiId(), 12, 1);
         currentDevices()->clearModes();
         m_timers->stopDeviceAborted(0xffff);
-        m_states.setNormalMode(1);
+        setNormalMode(1);
         m_container->notifyFinished();
     }
 }
@@ -171,13 +171,13 @@ void CACtrlSoftwareDownload::stop()
 {
     CHBTrace trace(&traceStop);
     trace.info(sExternalEventStopDeviceDriver, sPrefix);
-    m_states.continueUpdate();
+    continueUpdate();
     currentDevices()->stop();
     m_container->resetDeviceId();
     m_container->downloadState().setStarted(0);
     m_container->saveState();
-    if (!m_states.allReached(6) || currentDevices()->hasCriticalUnlockDuringFlashTimeout()) {
-        currentDevices()->setCriticalUnlockDuringFlashTimeout(m_states.idsInState(6));
+    if (!allReached(6) || currentDevices()->hasCriticalUnlockDuringFlashTimeout()) {
+        currentDevices()->setCriticalUnlockDuringFlashTimeout(idsInState(6));
         trace.info(sStopDetectedCriticalUnlockDuringFlashTimeout, sPrefix);
     } else {
         m_timers->stopWait(m_ids->mmiId());
@@ -201,8 +201,8 @@ void CACtrlSoftwareDownload::stop()
         clearFile(m_ids->mmiId());
         m_container->closeFiles();
     }
-    if (m_states.state() != 7) {
-        m_states.setFinalState(0);
+    if (state() != 7) {
+        setFinalState(0);
         if (!m_container->isMonitorDisabled())
             m_monitor.stop();
     } else {
@@ -228,8 +228,8 @@ void CACtrlSoftwareDownload::start()
 {
     CHBTrace trace(&traceStart);
     trace.info(sExternalEventStartDeviceDriver, sPrefix);
-    m_states.continueUpdate();
-    switch (m_states.state()) {
+    continueUpdate();
+    switch (state()) {
     case 0:
         if (!isNormalMode()) {
             trace.info(sCurrentlyInDownloadMode, sPrefix);
@@ -241,12 +241,12 @@ void CACtrlSoftwareDownload::start()
             else
                 trace.info(sStartDonTCallStartTimerWaitForDevicesNow, sPrefix);
             if (m_container->downloadState().isFinished())
-                m_states.setFinalState(4);
+                setFinalState(4);
             else
-                m_states.setFinalState(2);
+                setFinalState(2);
         } else {
             trace.info(sCurrentlyInNormalMode, sPrefix);
-            m_states.setNormalMode(1);
+            setNormalMode(1);
         }
         break;
     case 7:

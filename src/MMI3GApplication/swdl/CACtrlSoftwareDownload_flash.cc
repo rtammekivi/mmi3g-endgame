@@ -18,20 +18,20 @@ extern const char sProcessCloseFileStartResult[] __asm__("s_095b4e6c");
 void CACtrlSoftwareDownload::processFlashTimeoutStartResult(int timeout, unsigned id)
 {
     CHBTrace trace(&traceFlashStart);
-    if (!currentDevices()->isKeepAliveRunning(id) || (m_states.stateOf(id) != 6 && m_states.stateOf(id) != 5)) {
+    if (!currentDevices()->isKeepAliveRunning(id) || (stateOf(id) != 6 && stateOf(id) != 5)) {
         trace.info(sNotAllowedForDevice, sPrefix, id);
-        m_states.setAborted(id);
+        setAborted(id);
         m_stub->setFlashTimeoutError(id, 32, 1);
         return;
     }
     CSwdlDevice *device = currentDescription(id);
-    if (m_states.stateOf(id) == 5) {
+    if (stateOf(id) == 5) {
         trace.info(sProcessFlashTimeoutStartResultFor0x, sPrefix, timeout, id);
         if (timeout) {
             m_timers->stopKeepAlive(id, 1);
             m_timers->startFlash(timeout, id);
             m_container->setFlashTimeout(timeout, id);
-            m_states.setStateOf(6, id);
+            setStateOf(6, id);
             if (!device)
                 hbAssertFailed(2461, sCACtrlSoftwareDownloadCpp);
             else
@@ -39,7 +39,7 @@ void CACtrlSoftwareDownload::processFlashTimeoutStartResult(int timeout, unsigne
             currentDevices()->setCriticalUnlock(id, 0);
             m_container->setPhase(id, 0);
         }
-    } else if (m_states.stateOf(id) == 6) {
+    } else if (stateOf(id) == 6) {
         trace.info(sProcessFlashTimeoutStartResult2For0x, sPrefix, timeout, id);
         m_container->setFlashTimeout(timeout, id);
         if (timeout) {
@@ -49,7 +49,7 @@ void CACtrlSoftwareDownload::processFlashTimeoutStartResult(int timeout, unsigne
             if (device)
                 device->setFlashing(0);
             m_timers->stopWaitForDevice(id);
-            m_states.setStateOf(5, id);
+            setStateOf(5, id);
             m_timers->startKeepAlive(id);
         }
     }
@@ -93,7 +93,7 @@ void CACtrlSoftwareDownload::processMetaInfoGet(const CSwdlString &device, const
                                                 const CSwdlString &variant, const CSwdlString &key, unsigned id)
 {
     CSwdlDevice *description = currentDescription(id);
-    if (m_states.stateOf(id) != 5 || !currentDevices()->isKeepAliveRunning(id) || !description) {
+    if (stateOf(id) != 5 || !currentDevices()->isKeepAliveRunning(id) || !description) {
         m_stub->setMetaInfoError(id, 32, 1);
         return;
     }

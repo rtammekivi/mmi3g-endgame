@@ -3019,3 +3019,22 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware sets `r4` for the trace constructor before it loads the address and stores `name` (`r7`) in the delay slot; ours
   does it the other way round. Ruled out: `const` parameters, `name` and `this` through locals, declaration order,
   `-fno-schedule-insns`, `-fno-cse-follow-jumps`, `-fno-gcse`, `-O2`.
+- Parked software download controller functions (`swdl/CACtrlSoftwareDownload.h`):
+  - `0866ddc0` (constructor): 216 of 216 instructions, two swapped. With strict aliasing ours loads `stub` (`r5`) before it
+    sets the error filter (`r6`) for the monitor's constructor; the firmware has `stub` in the delay slot. The common
+    subexpressions end after the second `new`, which a dead `if` around it gives. Ruled out: other aliasing, gcse and cse
+    flags, reference parameters, the filter as a stub, a counter class.
+  - `0866e518` (`abortDownload`): 487 of 487 instructions, 94 lines differ. Ours keeps the `currentDevices` address in `r13` and
+    spills the pointer to the outgoing arguments. Ruled out: a `switch`, an `else` for the default error, a container local,
+    `-fno-cse-skip-blocks` (77 lines).
+  - `08671cf4` (`processDeviceSetsDownloadState`): 238 of 238 instructions. Ours keeps the callee address of `instanceOf` in a
+    register and spills `instance`. `isEither(int, const int &)` gives the right branches. Ruled out: `-fno-regmove`, gcse and
+    cse flags, `bool` results, split conditions.
+  - `08671f44` (`processDownloadStatusSetGet`): 1536 of 1536 instructions, only the registers of `state`, `id` and `this` are
+    permuted (firmware `r10`, `r11`, `r12`; ours `r12`, `r10`, `r11`). Ruled out: literals for the assigned states, other
+    condition forms, a copy of `state`, gcse, cse, regmove and branch probability flags.
+  - `08672f18` (`setDeviceInfo`): about 145 lines. The firmware keeps `isSet` in `r12` and reads `moduleCount` from its stack
+    argument; ours does the opposite. Ruled out: return forms, declaration order, `bool`, a pointer to the table.
+- Parked `08679a80` (`CASWDownloadCtrlDataContainer::checkMetaInfoChecksum`): 617 of 619 instructions, 20 lines. The firmware
+  keeps `isInSignature` (`r13`) apart from the zero shared by `position` and the member stores (`r9`); ours merges them.
+  Ruled out: flag types, declaration order and place, later initialisation (spills the flag), cse, gcse and regmove flags.
