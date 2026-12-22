@@ -12,10 +12,10 @@ public:
     CHBString() : m_data(emptyStringData) {}
     CHBString(const CHBString &other);
     ~CHBString();
+    const char *text() const { return m_data + 17; }
 
 private:
     const char *m_data;
-    int m_length;
 };
 
 class CTypeInfo;
@@ -95,7 +95,7 @@ public:
     virtual int slot12();
     virtual int slot13();
     virtual int slot14();
-    virtual int slot15();
+    virtual int isSame(CFeatureNode *other);
     virtual CFeatureRef unifyAt(const CFeatureRef &other, CFeatureEntry *entry, CFeatureEntry *otherEntry);
     virtual CFeatureRef unify(const CFeatureRef &other, CConstituentNode *left, CConstituentNode *right);
     virtual int slot18();

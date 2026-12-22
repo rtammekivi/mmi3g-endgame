@@ -106,6 +106,21 @@ private:
 
 CFufNode *getSpecNode(CFufNode *node) __asm__("FUN_08e66ac8");
 const CConstituentNode *findSetNode(CConstituentSet *set, CFufNode *node) __asm__("FUN_08e6a414");
+struct SNodePath {
+    int m_0;
+};
+
+struct SFeaturePathHead {
+    int m_0[3];
+};
+
+struct SFeaturePath : public SFeaturePathHead, public SNodePath {
+};
+
+SFeaturePath *getPath(const CConstituentNode *node) __asm__("FUN_08e65fc4");
+CConstituentNode *getRoot(void *node) __asm__("FUN_08e5b098");
+CConstituentNode *findNode(CConstituentNode *node, SNodePath *path, int create) __asm__("FUN_08e6e87c");
+int isSameNode(CConstituentNode *first, const CConstituentNode *second) __asm__("FUN_08e666a4");
 CPatType *getPatType(CFeatureNode *type) __asm__("FUN_08e5eeec");
 void *getCastable(CPattern *pattern) __asm__("FUN_08e5ec64");
 CConstituentSet *getConstituentSet(void *node) __asm__("FUN_08e66a48");
@@ -220,6 +235,25 @@ int CPatType::isKnown(const CNamedPatterns *patterns)
     }
     hbAssertFailed(611, sourceFilePatternType);
     return 0;
+}
+
+int CPatType::isEqual(CFeatureNode *other) const
+{
+    CPatType *type = getPatType(other);
+    if (!type)
+        return 0;
+    if (m_addedAmount || m_nodeAmount != m_source->m_nodes.count() || type->m_addedAmount
+        || type->m_nodeAmount != type->m_source->m_nodes.count())
+        hbAssertFailed(810, sourceFilePatternType);
+    CConstituentNode *root = getRoot(getCastable(type->m_pattern));
+    for (int i = 0; i < m_table.m_items.count(); i++) {
+        m_table.m_items[i];
+        type->m_table.m_items.at(i);
+        CConstituentNode *node = findNode(root, getPath(m_table.m_items[i]->getNode()), 1);
+        if (!node || !isSameNode(node, type->m_table.m_items.at(i)->getNode()))
+            return 0;
+    }
+    return 1;
 }
 
 CFeatureRef CPatType::unifyType(const CFeatureRef &other)

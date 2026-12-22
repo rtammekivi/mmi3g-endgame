@@ -44,11 +44,11 @@ public:
     virtual void slot2();
     virtual void slot3();
     virtual void slot4();
-    virtual void slot5();
+    virtual const CHBString &getKind() const;
     virtual void slot6();
     virtual void slot7();
     virtual void slot8();
-    virtual void slot9();
+    virtual CHBString describeSet() const;
     virtual void slot10();
 };
 
@@ -85,6 +85,9 @@ private:
 class CCsetType;
 
 struct CSetRef {
+    CSetRef(CCsetType *type);
+    ~CSetRef();
+
     CCsetType *m_type;
 };
 
@@ -101,6 +104,8 @@ public:
     CCsetType(const CSetRef &first, const CSetRef &second);
     CCsetType(const CSetRef &first, const CPathRef &second);
     virtual ~CCsetType();
+    CFeatureRef unifyType(const CFeatureRef &other) __asm__("FUN_08e6b584");
+    CFeatureRef unifySpec(const CPathRef &spec) __asm__("FUN_08e6b79c");
     int merge(CSetBase *first, CSetBase *second) __asm__("FUN_08e6b430");
 
 private:
@@ -130,7 +135,7 @@ private:
 class CPatternItemList {
 public:
     int count() const { return m_count; }
-    CPatternItemRef &operator[](int index) __asm__("FUN_08e66be8");
+    const CPatternItemRef &operator[](int index) const __asm__("FUN_08e66be8");
     const CPatternItemRef &at(int index) const __asm__("FUN_08e665a0");
     void append(const CPatternItemRef &item) __asm__("FUN_08e687a8");
     void clear() __asm__("FUN_08e68a14");
@@ -278,6 +283,7 @@ public:
     CFeatureRef unifySpec(const CPatternSpecRef &spec) __asm__("FUN_08e69908");
     CFeatureRef unifyType(const CFeatureRef &other) __asm__("FUN_08e696a0");
     void rebuild() __asm__("FUN_08e691a8");
+    int isEqual(CFeatureNode *other) const __asm__("FUN_08e66c28");
     int isKnown(const class CNamedPatterns *patterns) __asm__("FUN_08e67d08");
 
 private:
