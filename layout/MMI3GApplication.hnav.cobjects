@@ -1171,6 +1171,14 @@ split src/MMI3GApplication/media/CSGBrowserListenerProxyDispatch.cc
 split src/MMI3GApplication/media/CSGBrowserListenerProxy.cc
 split src/MMI3GApplication/media/CSGBrowserProxyDispatch.cc
 split src/MMI3GApplication/media/CSGBrowserProxy.cc
+split src/MMI3GApplication/browser/CHBBrFileLogging.cc
+split src/MMI3GApplication/browser/CHBBrowserMap.cc
+split src/MMI3GApplication/media/CDriveDoorStatusName.cc
+split src/MMI3GApplication/media/CStorageTypeName.cc
+split src/MMI3GApplication/media/CDvdCommandName.cc
+split src/MMI3GApplication/media/SGMmeTypes.cc
+split src/MMI3GApplication/media/SGMmeRipTypes.cc
+split src/MMI3GApplication/media/CDriveDeviceInfo.cc
 split src/MMI3GApplication/mme/CSGMmeBrowseProxyDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeBrowseStubDispatch.cc
 split src/MMI3GApplication/mme/CSGMmeDBProxyDispatch.cc
