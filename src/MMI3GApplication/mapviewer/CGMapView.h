@@ -256,17 +256,40 @@ struct CGMapSurfaceSettings {
     int m_scale;
 };
 
+class CGMapObjectHandle {
+public:
+    CGMapObjectHandle();
+    ~CGMapObjectHandle();
+    CGMapObjectHandle &operator=(const CGMapObjectHandle &other) __asm__("FUN_0925a66c");
+
+private:
+    void *m_object;
+};
+
+struct CGMapNearbyObject {
+    CGMapNearbyObject() : m_index(-1) {}
+
+    CGMapObjectHandle m_object;
+    short m_index;
+    CGMapRectPoint m_position;
+};
+
 class CGMapViewSurface {
 public:
     int scale() const { return m_settings->m_scale; }
 
     int id() const { return m_id; }
+    void setCarObject(const CGMapObjectHandle &object) { m_carObject.m_object = object; }
+    void setCarObjectIndex(short index) { m_carObject.m_index = index; }
+    void setCarObjectPosition(const CGMapRectPoint &position)  { m_carObject.m_position = position; }
 
 private:
     char m_reserved[412];
     int m_id;
     int m_reservedSettings[2];
     const CGMapSurfaceSettings *m_settings;
+    char m_reservedObject[692 - 428];
+    CGMapNearbyObject m_carObject;
 };
 
 class CGMapViewWindow {
@@ -874,6 +897,7 @@ public:
     int findSelected(CGMapSelectedSegment &selected, int tile, const CGMapSegmentAddress &segment, int first, int last) __asm__("FUN_08d3702c");
     void updateVisibleTiles() __asm__("FUN_08d356e8");
     void followCar() __asm__("FUN_08d37d64");
+    int findObject(const CGMapTileKey &tile, unsigned short segment, const CGMapRectPoint &position, CGMapObjectHandle &object, short &index, CGMapRectPoint &offset) const __asm__("FUN_08d37b18");
     void updateMatrix() __asm__("FUN_08d34d48");
     void updateVisibleRect() __asm__("FUN_08d38224");
     CGMapAxisParallelRect square(int size, const CGMapRectPoint &center) const __asm__("FUN_08d37318");
@@ -922,8 +946,8 @@ private:
     char m_reservedWindow[0x9b50 - 0x9b3c];
     CGMapViewWindow m_window;
     CGMapProjection m_projection;
-    double m_startOffset[2];
     int m_reservedOffset;
+    CGMapPosition m_startOffset;
     CMapPerspectiveTable *m_perspectives;
     CGMapPosition m_centerOffset;
     char m_reservedOffsets[0x9cfc - 0x9ce8];
