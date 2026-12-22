@@ -15,7 +15,7 @@ struct SotSelection {
 
     unsigned int m_flags;
     int m_count;
-    int m_values[34];
+    int m_values[32];
 };
 
 struct SotWayPointRecord {
@@ -62,6 +62,7 @@ struct SotSaveRequest {
     int m_maxTime;
     int m_count;
     SotSelection m_selection;
+    SotFileAddress m_address;
     int m_name[4];
 };
 
@@ -70,7 +71,7 @@ public:
     int open(const int *name) __asm__("FUN_081fce1c");
     int write(const SotGetReply *reply) __asm__("FUN_081fce68");
     void close() __asm__("FUN_081fceec");
-    void abort() __asm__("FUN_081fceb4");
+    int abort() __asm__("FUN_081fceb4");
 
 private:
     SotFileAddress m_address;

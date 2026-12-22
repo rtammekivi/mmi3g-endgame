@@ -129,6 +129,7 @@ public:
     void toPoint(const SotWayPoint *from, SNavPoint *to) const __asm__("FUN_08f36478");
     void addToTrack(SotWayPoint *point) __asm__("FUN_08f364e8");
     int isFarEnough(const SotWayPoint *point) const __asm__("FUN_08f36588");
+    int isSamePlace(const SotWayPoint *left, const SotWayPoint *right) const __asm__("FUN_08f36658");
     int isBendReached() __asm__("FUN_08f36700");
     void closeTrack() __asm__("FUN_08f36a9c");
     void setRecording(int isRecording) __asm__("FUN_08f36d0c");
