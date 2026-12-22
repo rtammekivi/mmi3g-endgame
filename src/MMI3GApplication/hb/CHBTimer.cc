@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __udivdi3_i4=0x0804c428 memmove=0x0804929c memcpy=0x08049910 _ZdlPv=0x0807e414 _ZnwjRK9nothrow_t=0x0807e74c _ZN13CHBTimerQueueC1Ej=0x0809aa10 _Znwj=0x0807e738 memset=0x0804b7cc MsgSend_r=0x08049a7c __get_errno_ptr=0x0804acc0 */
+/* asmtree-syms: _ZN11CHBTimerKeyC1EP12CHBTimerData=0x0809ae9e _ZN11CHBTimerKeyD1Ev=0x0809aeae __udivdi3_i4=0x0804c428 memmove=0x0804929c memcpy=0x08049910 _ZdlPv=0x0807e414 _ZnwjRK9nothrow_t=0x0807e74c _ZN13CHBTimerQueueC1Ej=0x0809aa10 _Znwj=0x0807e738 memset=0x0804b7cc MsgSend_r=0x08049a7c __get_errno_ptr=0x0804acc0 */
 struct CHBTimerData {
     int m_0;
     int m_interval;
@@ -45,6 +45,7 @@ class CHBTimerQueue {
 public:
     void remove(CHBTimerData *timer) __asm__("FUN_0809aabc");
     void insert(CHBTimerData *timer) __asm__("FUN_0809ab1c");
+    int expire(unsigned now, void *receiver) __asm__("FUN_0809ac9c");
 
     CHBTimerQueue(unsigned capacity);
     CHBTimerData *last() const
@@ -67,9 +68,10 @@ public:
     void stop(CHBTimer *timer) __asm__("FUN_08094698");
     void update() __asm__("FUN_080945d8");
     void disarm() __asm__("FUN_08094594");
+    void expire() __asm__("FUN_0809472c");
 
 private:
-    int m_0;
+    void *m_receiver;
     CHBTimerQueue m_queue;
     int m_pulse;
     unsigned m_flags;
@@ -98,6 +100,7 @@ private:
 };
 
 int hbTickCount() __asm__("FUN_08094414");
+void hbTimersExpired(void *receiver) __asm__("FUN_08076938");
 CHBTimerManager *hbTimerManager() __asm__("FUN_08094a18");
 CHBDispatcher *hbDispatcher() __asm__("FUN_08076a5c");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -304,4 +307,60 @@ void CHBTimerManager::disarm()
 {
     if (!hbPulseArm(m_channel, m_pulse, -1, 0, 0))
         hbFatal(0, msgDisarmFailed, m_pulse);
+}
+
+struct CHBTimerMark {
+    ~CHBTimerMark() {}
+};
+
+struct CHBTimerKey {
+    CHBTimerKey(CHBTimerData *timer);
+    ~CHBTimerKey();
+
+    CHBTimerData *m_timer;
+};
+
+class CHBTimerMessage {
+public:
+    static CHBTimerMessage *create(const CHBTimerKey &key) __asm__("FUN_0809ac64");
+    virtual ~CHBTimerMessage();
+    virtual void vf08();
+    virtual void send();
+
+    int m_id;
+};
+
+extern const int timerForever __asm__("d_093d7ab4");
+
+int CHBTimerQueue::expire(unsigned now, void *receiver)
+{
+    int count = 0;
+    CHBTimerData *timer = last();
+    while (timer && (unsigned)timer->m_due <= now) {
+        CHBTimerMark mark;
+        CHBTimerMessage *message = CHBTimerMessage::create(CHBTimerKey(timer));
+        message->m_id = timer->m_0;
+        message->send();
+        m_count--;
+        if (timer->m_singleShot != timerForever)
+            timer->m_singleShot--;
+        timer->m_due += timer->m_interval;
+        if (timer->m_singleShot)
+            insert(timer);
+        count++;
+        timer = last();
+    }
+    return count;
+}
+
+void CHBTimerManager::expire()
+{
+    if (m_flags & 1) {
+        m_armed = 0;
+        m_flags &= ~1;
+        int expired = m_queue.expire(hbTickCount(), m_receiver);
+        update();
+        if (expired)
+            hbTimersExpired(m_receiver);
+    }
 }
