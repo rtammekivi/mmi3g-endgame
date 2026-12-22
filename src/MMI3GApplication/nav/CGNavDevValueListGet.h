@@ -24,17 +24,20 @@ public:
 
 class CGNavDevValueListGet : public CGNavDevCommand {
 public:
+    CGNavDevValueListGet();
     explicit CGNavDevValueListGet(CGNavDevValueListListener *listener);
+    CGNavDevValueListGet &operator=(const CGNavDevValueListGet &other) __asm__("FUN_08d9a25c");
     virtual void execute(CGNavDevMachine *machine);
     virtual int processMessage(const CGNavDevMessage &message);
     virtual int processError(const CGNavDevMessage &message);
     virtual int requestHandle() const;
-    virtual void setRequestHandle(int requestHandle);
+    virtual void setRequestHandle(int requestHandle) __asm__("FUN_08da3d9e");
     virtual void abort();
-    virtual CHBString toString() const;
+    virtual CHBString toString() const __asm__("FUN_08da410c");
     virtual ~CGNavDevValueListGet();
     virtual void set(const CNavLocation &location, unsigned char options, int sortOrder, int maximum) __asm__("FUN_08da3d3c");
     virtual CGNavDevValueList *result();
+    virtual int valueListHandle() const;
 
 private:
     CGNavDevMachine *m_machine;
@@ -44,7 +47,11 @@ private:
     int m_sortOrder;
     int m_maximum;
     int m_56;
-    int m_60[12];
+    CGNavDevValueList m_result;
+    int m_requestHandle;
+
+public:
+    int m_isActive;
 };
 
 #endif

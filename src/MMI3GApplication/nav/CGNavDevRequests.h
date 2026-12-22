@@ -19,11 +19,26 @@ private:
 class CNavTripStart {
 public:
     CNavTripStart();
+    CNavTripStart(const CNavTripStart &other);
     ~CNavTripStart();
     CNavTripStart &operator=(const CNavTripStart &other) __asm__("FUN_08e3abb0");
 
 private:
     int m_0[14];
+};
+
+class CNavTripStarts {
+public:
+    CNavTripStarts();
+    ~CNavTripStarts();
+    int count() const { return m_count; }
+    const CNavTripStart &first() __asm__("FUN_08e3a3e4");
+    const CNavTripStart &next() __asm__("FUN_08e3a3cc");
+
+private:
+    int m_0;
+    int m_count;
+    int m_8[24];
 };
 
 class CNavTripChange {
@@ -52,12 +67,15 @@ public:
     const int &criterion() const { return m_criterion; }
     const int &isPoi() const { return m_isPoi; }
     const CHBString &data() const { return m_data; }
+    const int &hasNumber() const { return m_hasNumber; }
+    const int &number() const { return m_number; }
 
 private:
     int m_criterion;
     int m_isPoi;
     CHBString m_data;
-    int m_12[2];
+    int m_hasNumber;
+    int m_number;
 };
 
 class CGNavDevDetailInfos {
@@ -73,6 +91,7 @@ private:
 };
 
 int navParseDetails(const CHBString &text, CHBString &name, CGNavDevDetailInfos &details) __asm__("FUN_08d8bb88");
+int navParseGeoPos(const CHBString &text, CNavGeoPos &position) __asm__("FUN_08d8818c");
 const char *navStateOfOperationName(int state) __asm__("FUN_08d88e2c");
 
 class CGNavDevFunction {
@@ -551,6 +570,11 @@ private:
 class CGNavDevNotifiedFunction {
 };
 
+class CGNavDevBestMatch : public CGNavDevFunction {
+public:
+    void removeSession(unsigned short senderHandle) __asm__("FUN_08c68c40");
+};
+
 class CGNavDevFunctions {
 public:
     virtual void slot0();
@@ -569,6 +593,8 @@ public:
     CGNavDevFunction *trailMetaInfo() __asm__("FUN_081a9354");
     CGNavDevFunction *trailVisibility() __asm__("FUN_081a936c");
     CGNavDevFunction *trailDelete() __asm__("FUN_081a9384");
+    CGNavDevBestMatch *bestMatch() __asm__("FUN_081a9054");
+    CGNavDevBestMatch *bestMatchPlus() __asm__("FUN_081a906c");
     CGNavDevRouteCalculation *routeCalculation() __asm__("FUN_081a94ec");
     CGNavDevRouteDistanceStatus *routeDistance() __asm__("FUN_081a9504");
     CGNavDevIntersectionImage *intersectionImage() __asm__("FUN_081a90b4");
@@ -729,8 +755,8 @@ public:
     virtual void slot6();
     virtual void slot7();
     virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
+    virtual int tryBestMatch(const unsigned char &id, const CNavTripStart &location);
+    virtual int tryBestMatchPlus(int maximumHits, int startIndex, int count, unsigned char options, unsigned char method, int resultOptions, const CNavTripStart &location);
     virtual void slot11();
     virtual void slot12();
     virtual void slot13();
@@ -741,10 +767,11 @@ public:
     virtual void slot18();
     virtual void slot19();
     virtual int detail(unsigned short handle, CNavTripStart &location, int isComplete) const;
-    virtual void slot21();
-    virtual void slot22();
+    virtual int bestMatch(int handle, unsigned char &id, CNavTripStart &location, CGNavDevByteList &states, int isComplete) const;
+    virtual int bestMatches(int senderHandle, int &maximumHits, int &startIndex, int &endIndex, int &totalCount, unsigned char &resultOptions, CNavTripStarts &locations, int isComplete) const;
     virtual int listInfo(CGNavDevTextList &texts) const;
     virtual int translatedList(CGNavDevTextList &texts) const;
+    int valueListStatus(int &requestHandle, int &status, int &available, int &distance, CGNavDevTextList &infos) const __asm__("FUN_08e2f838");
 
 private:
     int m_4[46];

@@ -15,14 +15,16 @@ public:
 
 class CGNavDevDetailGet : public CGNavDevCommand {
 public:
+    CGNavDevDetailGet();
     explicit CGNavDevDetailGet(CGNavDevCommandListener *listener);
+    CGNavDevDetailGet &operator=(const CGNavDevDetailGet &other) __asm__("FUN_08d98288");
     virtual void execute(CGNavDevMachine *machine) __asm__("FUN_08d8e39c");
     virtual int processMessage(const CGNavDevMessage &message) __asm__("FUN_08d8e484");
     virtual int processError(const CGNavDevMessage &message);
     virtual int requestHandle() const;
-    virtual void setRequestHandle(int requestHandle);
+    virtual void setRequestHandle(int requestHandle) __asm__("FUN_08d8e38a");
     virtual void abort();
-    virtual CHBString toString() const;
+    virtual CHBString toString() const __asm__("FUN_08d8e32c");
     virtual ~CGNavDevDetailGet();
     virtual void setLocation(const CNavLocation &location) __asm__("FUN_08d8e354");
     virtual CNavLocation location() const __asm__("FUN_08d8e6d0");
@@ -34,7 +36,9 @@ private:
     CNavLocation m_location;
     CNavLocation m_result;
     int m_requestHandle;
-    int m_80;
+
+public:
+    int m_isActive;
 };
 
 class CGNavDevRGSM : public CGNavDevMachine, public CGNavDevCommandListener {

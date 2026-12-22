@@ -92,22 +92,37 @@ private:
 
 class CGNavDevValue {
 public:
+    CGNavDevValue();
+    ~CGNavDevValue();
     CHBString toString() const __asm__("FUN_0833cb38");
     const int &criterion() const { return m_criterion; }
 
     CHBString m_name;
     int m_isNavigable;
     int m_hasDetail;
-    int m_12[3];
+    int m_count;
+    int m_distance;
+    int m_20;
     int m_criterion;
+    int m_hasNumber;
+    int m_number;
+    CNavGeoPos m_position;
+    CHBString m_44;
+    CHBString m_town;
+    int m_52;
+    CHBString m_56;
+    CHBString m_street;
+    int m_64;
 };
 
 class CGNavDevValues {
 public:
     CGNavDevValues();
+    explicit CGNavDevValues(int capacity);
     ~CGNavDevValues();
     const int &count() const { return m_count; }
     const CGNavDevValue &at(int index) const __asm__("FUN_08132350");
+    void append(const CGNavDevValue &value) __asm__("FUN_08140a98");
 
 private:
     int m_count;
@@ -250,6 +265,7 @@ public:
     ~CGNavDevLocations();
     const int &count() const { return m_count; }
     const CNavLocation &at(int index) const __asm__("FUN_083354fc");
+    void append(const CNavLocation &location) __asm__("FUN_0814d244");
 
 private:
     int m_count;
@@ -260,11 +276,27 @@ class CGNavDevBestMatches {
 public:
     CGNavDevBestMatches();
     CHBString toString() const __asm__("FUN_08335770");
+    CGNavDevLocations &locations() { return m_locations; }
     const CGNavDevLocations &locations() const { return m_locations; }
 
-private:
-    int m_0[6];
+    int m_senderHandle;
+    int m_maximumHits;
+    int m_startIndex;
+    int m_endIndex;
+    int m_totalCount;
+    unsigned char m_resultOptions;
     CGNavDevLocations m_locations;
+};
+
+class CGNavDevValueListStatus {
+public:
+    CGNavDevValueListStatus();
+
+    int m_requestHandle;
+    int m_status;
+    int m_available;
+    int m_distance;
+    CGNavDevTextList m_infos;
 };
 
 class CGNavDevIconStream {

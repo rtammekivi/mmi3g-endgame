@@ -23,16 +23,23 @@ private:
     int m_state;
 };
 
+struct CGNavDevMessageData {
+    unsigned m_operation;
+    unsigned short m_4;
+    unsigned short m_functionId;
+    int m_8[2];
+    int m_senderHandle;
+};
+
 class CGNavDevMessage {
 public:
-    const unsigned &operation() const { return m_operation; }
-    const unsigned short &functionId() const { return m_functionId; }
+    const unsigned &operation() const { return m_data.m_operation; }
+    const unsigned short &functionId() const { return m_data.m_functionId; }
+    const CGNavDevMessageData *data() const { return &m_data; }
 
 private:
     int m_0[5];
-    unsigned m_operation;
-    unsigned short m_24;
-    unsigned short m_functionId;
+    CGNavDevMessageData m_data;
 };
 
 class CGNavDevCommand;

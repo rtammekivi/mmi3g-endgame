@@ -186,7 +186,7 @@ public:
     virtual void requestWP_TrackpointSetOperatingMode(const int &mode, const int &parameter1, const int &parameter2) __asm__("FUN_08d7f618");
     virtual void enqueueCommand(CGNavDevCommand &command, int queue) __asm__("FUN_08d7f4c0");
     virtual void clearCommandQueues() __asm__("FUN_08d7f53c");
-    virtual void setLI_GetValueListStatus(const int &status) __asm__("FUN_08d7c0d4");
+    virtual void setLI_GetValueListStatus(const CGNavDevValueListStatus &status) __asm__("FUN_08d7c0d4");
     virtual void setRG_RouteGuidanceState(const int &state) __asm__("FUN_08d7c168");
     virtual void setRG_RouteCalculateState(const int &state) __asm__("FUN_08d7c1dc");
     virtual void setRG_CurrentStreet(const CHBString &street) __asm__("FUN_08d7c2b8");
@@ -279,6 +279,7 @@ public:
     int isReady() const __asm__("FUN_08d7f5dc");
     void responseETC_CountryAbbreviationResult(const int &result, const CHBString &abbreviation, int requestHandle) __asm__("FUN_08d7e3b8");
     void responseETC_CountrySetAbbreviationResult(const int &result, const CHBString &abbreviation, int requestHandle) __asm__("FUN_08d7e458");
+    void setLI_ValueListHandle(const int &requestHandle) __asm__("FUN_08d7c060");
     void responseLI_GetValueCountResult(const int &result, const int &count, int requestHandle) __asm__("FUN_08d7e7b8");
     void responseLI_GetSpellerDataResult(const int &result, const CHBString &validCharacters, const CHBString &uniqueCharacters, const int &isFullMatch, int requestHandle) __asm__("FUN_08d7e848");
     void responseLI_GetDetailsResult(const int &result, const CNavLocation &location, int requestHandle) __asm__("FUN_08d7e90c");
