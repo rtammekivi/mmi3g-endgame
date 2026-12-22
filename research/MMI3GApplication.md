@@ -3145,3 +3145,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     query of a mode, ours keeps it in r12. Ruled out: inverted and split conditions, `switch`, a named reason, early return.
   - `08fc5b34` (`CtemicBthsApi::respPbkIndentification`, 8 lines): scheduling of `mov r13,r5` before the first enum lookup and
     of the load of `this` before the final release. Ruled out: declaration order, combined conditions, early release, `goto`.
+  - `08fd1080` (`CtemicBthsCtrlApi::sendStringArray`, 29 lines): a zero register set before the command string is stored to the
+    list pointer after the trace; ours has the same instructions with r8, r9 and r10 swapped. Ruled out: an error flag, an index
+    variable, `break` and flag loops, flag before or after the messages.
