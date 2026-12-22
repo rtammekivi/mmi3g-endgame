@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CTelListIiEixEi=0x08073230 _ZN8CTelListIiE6resizeEiRKi=0x0806de7c _ZN16CNetworkProviderC1Ev=0x0907bb04 _ZN16CNetworkProviderD1Ev=0x08732350 _ZN20CNetworkProviderListC1Ev=0x087323d0 _ZN20CNetworkProviderListD1Ev=0x08732378 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZNK8CTelListIiEixEi=0x08073230 _ZN8CTelListIiE6resizeEiRKi=0x0806de7c _ZN16CNetworkProviderC1Ev=0x0907bb04 _ZN16CNetworkProviderD1Ev=0x08732350 _ZN20CNetworkProviderListC1Ev=0x087323d0 _ZN20CNetworkProviderListD1Ev=0x08732378 */
 
 #include "CTelephonyDevicePhoneClientBaseImpl.h"
 
@@ -19,8 +19,9 @@ void CTelephonyDevicePhoneClientBaseImpl::responsePendingNetworkSearch(const CNe
     if (m_pendingSearches.count() > 0) {
         if (trace.isEnabled(64))
             trace.debug(s_09701548, m_pendingSearches.count());
+        const CTelList<int> &searches = m_pendingSearches;
         for (int i = 0; i < m_pendingSearches.count(); i++) {
-            m_phone->setRequestId(m_pendingSearches[i]);
+            m_phone->setRequestId(searches[i]);
             m_phone->responseNetworkSearch(providers, result);
         }
         m_pendingSearches.resize(0, 0);

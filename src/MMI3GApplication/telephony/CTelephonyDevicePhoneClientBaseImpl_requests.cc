@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CTelListIiE6appendERKi=0x0806dfe8 _ZN8CTelListIiEC1ERKS0_=0x089906cc _ZN8CTelListIiED1Ev=0x089901f4 _ZN8CTelListI15CTelCallRequestEC1ERKS1_=0x08990788 _ZN8CTelListI15CTelCallRequestED1Ev=0x089901cc _ZN8CTelListI15CTelCallRequestEixEi=0x089907e4 _ZN8CTelListIiEixEi=0x0899081c _ZN16CSuppServiceInfoC1Ev=0x08736aec _ZN16CSuppServiceInfoD1Ev=0x08736b3c _ZN20CEmergencyNumberListC1Ei=0x0806c468 _ZN20CEmergencyNumberListD1Ev=0x0804d4b0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CTelListIiE6appendERKi=0x0806dfe8 _ZN8CTelListIiEC1ERKS0_=0x089906cc _ZN8CTelListIiED1Ev=0x089901f4 _ZN8CTelListI15CTelCallRequestEC1ERKS1_=0x08990788 _ZN8CTelListI15CTelCallRequestED1Ev=0x089901cc _ZNK8CTelListI15CTelCallRequestEixEi=0x089907e4 _ZNK8CTelListIiEixEi=0x0899081c _ZN16CSuppServiceInfoC1Ev=0x08736aec _ZN16CSuppServiceInfoD1Ev=0x08736b3c _ZN20CEmergencyNumberListC1Ei=0x0806c468 _ZN20CEmergencyNumberListD1Ev=0x0804d4b0 */
 
 #include "CTelephonyDevicePhoneClientBaseImpl.h"
 

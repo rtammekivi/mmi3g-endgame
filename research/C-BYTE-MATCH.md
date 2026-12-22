@@ -6846,3 +6846,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   m = a;`): both values are locals read before the test, validity first; a reference or a late read moves the load down.
 - **`&obj.f` kept in a callee-saved register between a call that computes `f` and a later read**: the store goes through an
   inline setter (`obj.setF(call())`).
+- **List `operator[]`**: declare only `const T &operator[](int) const` out of line and make the non-const one an inline
+  `const_cast` wrapper. A non-const out-of-line `operator[]` changes the argument order (all references first, then the loads)
+  and the register allocation of every loop over the list.
+- **`add #off,r8; jsr ctor; mov r8,r4` with the object's address kept for later stores**: the constructor is an inline one that
+  calls the out-of-line function (`T() { init(); }`); calling the out-of-line constructor directly recomputes the address.
+- **`movt; movt; and; tst` before a branch**: both values are locals and the test goes through a flag
+  (`int both = a == 2 && b == 1; if (both)`).

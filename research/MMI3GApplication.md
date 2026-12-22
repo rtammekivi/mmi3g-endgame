@@ -2829,3 +2829,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `0899244c` (`CTelephonyDevicePhoneClientBaseImpl::responsePINActivation`): three calls of `m_pinRequests.get(0)` as trace
   arguments; the original loads the facility into `r7` first, ours in the `jsr` slot region. Ruled out: by-value,
   by-reference and pointer getters for each field, a const list, a local for the result.
+- `0899636c` (`CTelephonyCallListActionHandlerImpl::sendDisconnectResonUpdate`): the inner search of `m_callDurations` keeps
+  `m_phone` in `r4` and adds the list offset in place, ours loads it into `r2` and copies it; the rest is identical. Ruled out:
+  the `&& !seconds` loop condition (the `break` form is right), list and element references, `while` and swapped comparisons.
