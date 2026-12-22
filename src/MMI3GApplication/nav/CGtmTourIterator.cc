@@ -98,6 +98,21 @@ unsigned int CGtmGuidedTour::findDestination(unsigned int id)
     return found;
 }
 
+int CGtmGuidedTour::openFirst()
+{
+    int identifier = 0;
+    m_entry.clear();
+    m_file.close();
+    CGtmTourList *list = &m_list;
+    if (list)
+        list->open(m_source, 1);
+    if (list->getCurrent()) {
+        m_file.open(list->getCurrent());
+        identifier = m_file.getIdentifier();
+    }
+    return identifier;
+}
+
 int CGtmGuidedTour::openNext()
 {
     int id = 0;
