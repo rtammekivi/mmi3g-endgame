@@ -7,6 +7,7 @@
 class CTmcEventList {
 public:
     CTmcEventList(const CTmcEventList &other);
+    CTmcEventList &operator=(const CTmcEventList &other) __asm__("FUN_080d6a64");
 
 private:
     int m_0[5];
@@ -15,6 +16,7 @@ private:
 class CTmcTableList {
 public:
     CTmcTableList(const CTmcTableList &other);
+    CTmcTableList &operator=(const CTmcTableList &other) __asm__("FUN_080d7410");
 
 private:
     int m_0[5];
@@ -23,6 +25,7 @@ private:
 class CTmcMessageDirectory {
 public:
     CTmcMessageDirectory(const CTmcMessageDirectory &other);
+    CTmcMessageDirectory &operator=(const CTmcMessageDirectory &other) __asm__("FUN_080d6afc");
 
 private:
     int m_0[4];
@@ -31,6 +34,7 @@ private:
 class CTmcSourceList {
 public:
     CTmcSourceList(const CTmcSourceList &other);
+    CTmcSourceList &operator=(const CTmcSourceList &other) __asm__("FUN_080d6b68");
 
 private:
     int m_0[6];
@@ -43,6 +47,7 @@ struct CTmcTableIdentifier {
 class CTmcDeviceParameter {
 public:
     CTmcDeviceParameter(const CTmcDeviceParameter &other);
+    CTmcDeviceParameter &operator=(const CTmcDeviceParameter &other) __asm__("FUN_080d76f4");
 
 private:
     int m_0;
@@ -74,6 +79,70 @@ CTmcDeviceParameter::CTmcDeviceParameter(const CTmcDeviceParameter &other)
       m_identifier(other.m_identifier), m_128(other.m_128), m_132(other.m_132), m_134(other.m_134),
       m_136(other.m_136), m_140(other.m_140), m_144(other.m_144), m_text(other.m_text)
 {
+}
+
+CTmcDeviceParameter &CTmcDeviceParameter::operator=(const CTmcDeviceParameter &other)
+{
+    m_0 = other.m_0;
+    m_4 = other.m_4;
+    m_8 = other.m_8;
+    m_12 = other.m_12;
+    m_country = other.m_country;
+    m_countryName = other.m_countryName;
+    m_provider = other.m_provider;
+    m_service = other.m_service;
+    m_events = other.m_events;
+    m_tables = other.m_tables;
+    m_directory = other.m_directory;
+    m_sources = other.m_sources;
+    m_identifier = other.m_identifier;
+    m_128 = other.m_128;
+    m_132 = other.m_132;
+    m_134 = other.m_134;
+    m_136 = other.m_136;
+    m_140 = other.m_140;
+    m_144 = other.m_144;
+    m_text = other.m_text;
+    return *this;
+}
+
+class CTmcDeviceMessage {
+public:
+    virtual ~CTmcDeviceMessage();
+    CTmcDeviceMessage &operator=(const CTmcDeviceMessage &other) __asm__("FUN_080d7450");
+
+private:
+    int m_4;
+    CTmcEventList m_events;
+    CTmcTableList m_tables;
+    CTmcMessageDirectory m_directory;
+    CTmcSourceList m_sources;
+    CTmcTableIdentifier m_identifier;
+    int m_104;
+    short m_108;
+    short m_110;
+    int m_112;
+    int m_116;
+    int m_120;
+    CHBString m_text;
+};
+
+CTmcDeviceMessage &CTmcDeviceMessage::operator=(const CTmcDeviceMessage &other)
+{
+    m_4 = other.m_4;
+    m_events = other.m_events;
+    m_tables = other.m_tables;
+    m_directory = other.m_directory;
+    m_sources = other.m_sources;
+    m_identifier = other.m_identifier;
+    m_104 = other.m_104;
+    m_108 = other.m_108;
+    m_110 = other.m_110;
+    m_112 = other.m_112;
+    m_116 = other.m_116;
+    m_120 = other.m_120;
+    m_text = other.m_text;
+    return *this;
 }
 
 class CTmcCountryName {

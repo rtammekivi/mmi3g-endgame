@@ -38,6 +38,14 @@ extern const char s_requestSourceTable[] __asm__("s_093e319c");
 extern const char s_sourceTableSet[] __asm__("s_093e31c0");
 extern const char s_noDirectoryElement[] __asm__("s_093e323c");
 extern const char s_invalidTimer[] __asm__("s_093e3328");
+extern const char s_updateSize[] __asm__("s_093e3344");
+extern const char s_insert[] __asm__("s_093e3358");
+extern const char s_notInserted[] __asm__("s_093e3360");
+extern const char s_replace[] __asm__("s_093e3374");
+extern const char s_notFound[] __asm__("s_093e3388");
+extern const char s_remove[] __asm__("s_093e33a0");
+extern const char s_noOperation[] __asm__("s_093e33a8");
+extern const char s_wrongType[] __asm__("s_093e33c4");
 
 const char *const &telephonyDeviceNameRef() __asm__("FUN_0804d424");
 void connectTmcClient(CSGTmcCmdCtrlClientBase &client, const CHBString &name, int hierarchy) __asm__("FUN_080d42ec");
@@ -359,4 +367,101 @@ void CGTmcShm2SGTmcDevCtrl::onReferenceChanged(const CTmcReferencePosition &posi
     m_position = position;
     m_tmcList->update(context());
     updateMessageDirectory();
+}
+
+void CGTmcShm2SGTmcDevCtrl::updateMsg(CTmcStorageIdUpdates &updates)
+{
+    CHBTrace trace(&traceDevice);
+    if (trace.isEnabled(TRACE_DEBUG))
+        trace.debug(s_updateSize, updates.count());
+    if (!m_dataHandler || !m_tmcList || !m_shmReader)
+        return;
+    for (int i = 0; i < updates.count(); i++) {
+        const CTmcStorageIdUpdate &update = updates[i];
+        switch (update.type()) {
+        case CTmcStorageIdUpdate::INSERT:
+            for (int j = 0; j < update.count(); j++) {
+                int storageId = update.storageId(j);
+                if (storageId) {
+                    if (trace.isEnabled(TRACE_DEBUG))
+                        trace.debug(s_insert, storageId);
+                    if (m_tmcList->insert(storageId, context())) {
+                        if (m_maximumCount > -1) {
+                            if (m_maximumCount > m_tmcList->find(storageId))
+                                m_isUpdatePending = 1;
+                        } else {
+                            m_isUpdatePending = 1;
+                        }
+                    } else {
+                        trace.warning(s_notInserted, storageId);
+                    }
+                }
+            }
+            break;
+        case CTmcStorageIdUpdate::UPDATE: {
+            int storageId = update.storageId(0);
+            int newStorageId = update.storageId(1);
+            bool isValid = storageId != 0 & newStorageId != 0;
+            if (isValid) {
+                if (trace.isEnabled(TRACE_DEBUG))
+                    trace.debug(s_replace, storageId, newStorageId);
+                int position = m_tmcList->find(storageId);
+                if (position >= 0) {
+                    m_tmcList->erase(position);
+                    if (m_maximumCount > -1) {
+                        if (m_maximumCount > position)
+                            m_isUpdatePending = 1;
+                    } else {
+                        m_isUpdatePending = 1;
+                    }
+                } else {
+                    trace.warning(s_notFound, storageId);
+                }
+                if (m_tmcList->insert(newStorageId, context())) {
+                    if (m_maximumCount > -1) {
+                        if (m_maximumCount > m_tmcList->find(newStorageId))
+                            m_isUpdatePending = 1;
+                    } else {
+                        m_isUpdatePending = 1;
+                    }
+                } else {
+                    trace.warning(s_notInserted, newStorageId);
+                }
+            }
+            break;
+        }
+        case CTmcStorageIdUpdate::REMOVE:
+            for (int j = 0; j < update.count(); j++) {
+                int storageId = update.storageId(j);
+                if (storageId) {
+                    if (trace.isEnabled(TRACE_DEBUG))
+                        trace.debug(s_remove, storageId);
+                    int position = m_tmcList->find(storageId);
+                    if (position >= 0) {
+                        m_tmcList->erase(position);
+                        if (m_maximumCount > -1) {
+                            if (m_maximumCount > position)
+                                m_isUpdatePending = 1;
+                        } else {
+                            m_isUpdatePending = 1;
+                        }
+                    } else {
+                        trace.warning(s_notFound, storageId);
+                    }
+                }
+            }
+            break;
+        case CTmcStorageIdUpdate::UNKNOWN:
+            if (trace.isEnabled(TRACE_DEBUG))
+                trace.debug(s_noOperation);
+            break;
+        default:
+            trace.warning(s_wrongType, update.type());
+            break;
+        }
+    }
+    if (m_isUpdatePending) {
+        m_isUpdatePending = 0;
+        updateMessageDirectory();
+    }
 }

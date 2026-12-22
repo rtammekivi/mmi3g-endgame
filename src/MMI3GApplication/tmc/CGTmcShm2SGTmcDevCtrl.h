@@ -197,7 +197,7 @@ class CTmcBuilderListener {
 public:
     CTmcBuilderListener();
     virtual ~CTmcBuilderListener();
-    virtual void updateMsg(const CTmcStorageIdUpdates &updates);
+    virtual void updateMsg(CTmcStorageIdUpdates &updates);
     virtual void v12();
     virtual void v16();
     virtual void v20();
@@ -247,7 +247,7 @@ public:
     virtual void onDetails(const CTmcEventList &events, const CTmcIdList &storageIds);
     virtual void onReferenceChanged(const CTmcReferencePosition &position) __asm__("FUN_080d88e4");
     virtual void onRouteDistanceChanged(int distance);
-    virtual void updateMsg(const CTmcStorageIdUpdates &updates) __asm__("FUN_080d8988");
+    virtual void updateMsg(CTmcStorageIdUpdates &updates) __asm__("FUN_080d8988");
     virtual void v12();
     virtual void v16();
     virtual void v20();
