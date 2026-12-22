@@ -3902,6 +3902,7 @@ split src/MMI3GApplication/audio/CAmpLCSmall.cc
 split src/MMI3GApplication/audio/CAudioMngWrapperReq.cc
 split src/MMI3GApplication/audio/CAudioMngWrapper3G_sendStatusSetting.cc
 split src/MMI3GApplication/audio/CAudioMngWrapper3G_init.cc
+split src/MMI3GApplication/audio/CAudioMngWrapper3G_setAmplifierAvailable.cc
 split src/MMI3GApplication/audio/CAudioMixerSlots.cc
 split src/MMI3GApplication/audio/AudioManagerHelpers.cc
 split src/MMI3GApplication/audio/AudioManagerRegister.cc

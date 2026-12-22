@@ -1201,7 +1201,7 @@ Parked:
 - The `trace.info` + stack message writers of 71/77/79 instructions in 0x9080000-0x9120000: see `gensarequest.py` above (the 71-instruction ones match with `-fno-gcse`; the 77/79 ones with a message constructor stay parked).
 - Parked chunks that are not functions (start in the middle of a body or leave `r1`/`r2` undefined): `087cfe34` and the 37-instruction `08084d62`/`08084e20` pool tails at 0x9080810-0x90a0000, `083661c4`.
 - `genenumint.py`/`genenumname.py` take the address file in `GEN_CANDS` (`GEN_ONLY` is a literal list): on the 0x9080000-0x9120000 leftovers all 37 int and 19 name candidates still fail (compare-tree tails).
-- Untried: about 200 functions stay in asm in 0x9080000-0x9120000 over 70 instructions (SA writers with locals, `086fb7b4` enum switches, 1000+ instruction handlers), 31 FSM bodies of 70-1100 instructions in 0x835e000-0x836fff (`08365778 08368ce0 08368de4 0836fc58` are the smallest), and about 215 in 0x8770000-0x87d4000 (constructors with `CHBString`/`CHBList` member runs such as `0878c764`, `CHBVariantListBuilder` selects).
+- Untried: about 200 functions stay in asm in 0x9080000-0x9120000 over 70 instructions (SA writers with locals, `086fb7b4` enum switches, 1000+ instruction handlers), 31 FSM bodies of 70-1100 instructions in 0x835e000-0x836fff (`08368ce0 08368de4 0836fc58` are the smallest), and about 215 in 0x8770000-0x87d4000 (constructors with `CHBString`/`CHBList` member runs such as `0878c764`, `CHBVariantListBuilder` selects).
 
 ## Bluetooth, USB, browser and media, round 29 (mmi-bt29)
 
