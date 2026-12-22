@@ -2765,11 +2765,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     slot differs. `0922fc18`, the same getter with an early return, matches as written.
   - `09234a94`: `top_sctor` with two more stores and no `info`; GCC loads the trace argument above the zero stores
     (7 store orders).
-  - `09239528` family (3), `09234d04`, `09239a18`: listener replies whose out-pointer `= 0` after the trace
-    constructor is stored from `mov #0,r0` in the original, from `r1` in ours (about 70 forms: declaration
-    orders, types, volatile, barriers). `0923a00c` and `0923a1bc`, with the `= 0` before the trace, match.
-  - `09235ac8`: `09238478` plus a `self + 124 + 40 = 0` store; the original interleaves the vcall's `r4`/`r5`
-    set-up with the store (6 forms).
+  - `0923764c`, `092378b4` (`Ctemicphoneapi::respNetworkOperator`, `respVoiceMailNumber`): all matches but the
+    scheduling of the trace constructor's `mov r10,r4` against the last zero store (4 lines). Ruled out: `char[1]`
+    and `char[2]` empties, declaration orders, barriers, a pinned trace pointer, a second `r0` local. The other
+    replies of `gcf/Ctemicphoneapi_responses.cc` match with the zero in an `r0` local.
   - `0923b1c8`: `CHBString` returned from `item(p + 44, 2)->name()`; the original allocates `a`, `b`, `self` to
     `r8`, `r9`, `r10`, ours `self` to `r8` (pins and a member function give the same code).
   - `092ad074`, `092ad08c`, `09255f98`: float member copies; GCC moves the first load above the `r14`/`pr` pushes.

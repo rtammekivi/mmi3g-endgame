@@ -3767,6 +3767,8 @@ split src/MMI3GApplication/bt/CTelFSMTriggersAll.cc
 split src/MMI3GApplication/bt/CTelFSMHelpers.cc
 split src/MMI3GApplication/gcf/CtemicBthsApiGen.cc
 split src/MMI3GApplication/gcf/CtemicPhoneApiGen.cc
+split src/MMI3GApplication/gcf/Ctemicphoneapi_requests.cc
+split src/MMI3GApplication/gcf/Ctemicphoneapi_responses.cc
 split src/MMI3GApplication/bt/CBTListOpsGen.cc
 split src/MMI3GApplication/bt/CBTMsgFactoryGen.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlCtor.cc
