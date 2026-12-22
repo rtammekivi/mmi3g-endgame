@@ -72,12 +72,12 @@ void CPMMETracksessionManager::tracksessionEstablished(const unsigned long long 
             TRACE_ERROR(trace, msgMediumUnknown, m_establishedMedium);
         }
         if (m_pendingTopState == 1) {
-            TRACE_WARNING(trace, msgIgnoringBecauseQueued, m_pendingMedium);
+            TRACE_WARNING(trace, msgIgnoringBecauseQueued, m_pending.m_medium);
             m_pendingTopState = 0;
-            m_establishedMedium = m_pendingMedium;
-            m_lastModeId = m_pendingLastModeId;
+            m_establishedMedium = m_pending.m_medium;
+            m_lastModeId = m_pending.m_lastModeId;
             m_medium = m_manager->getMedium((long long)m_establishedMedium);
-            triggerMediumEstablished(m_pendingQuery);
+            triggerMediumEstablished(m_pending.m_query);
             return;
         }
         break;

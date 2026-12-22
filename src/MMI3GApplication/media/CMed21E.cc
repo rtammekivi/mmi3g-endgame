@@ -37,10 +37,10 @@ void CPMMETracksessionManager::onTimeout(const CTimeoutEvent *event)
                 if (m_pendingTopState == 1) {
                     trace.info(mc087afd48);
                     m_pendingTopState = 0;
-                    m_lastModeId = m_pendingLastModeId;
-                    m_establishedMedium = m_pendingMedium;
-                    m_medium = m_manager->getMedium(m_pendingMedium);
-                    triggerMediumEstablished(m_pendingQuery);
+                    m_lastModeId = m_pending.m_lastModeId;
+                    m_establishedMedium = m_pending.m_medium;
+                    m_medium = m_manager->getMedium(m_pending.m_medium);
+                    triggerMediumEstablished(m_pending.m_query);
                 } else {
                     m_trackChanging = 1;
                     trace.info(md087afd48);

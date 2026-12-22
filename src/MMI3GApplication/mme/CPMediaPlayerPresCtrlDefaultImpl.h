@@ -77,6 +77,18 @@ struct CPlaybackMode {
 
 template <> CPlaybackMode &CHBList<CPlaybackMode>::operator[](int i);
 
+class CPMediaCodeList {
+public:
+    void resize(int count, const unsigned &fill) __asm__("FUN_0814b1e0");
+    void append(const unsigned &code) __asm__("FUN_0806bec8");
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned *m_data;
+    unsigned m_default;
+};
+
 class CPMediaPlayerModel {
 public:
     virtual void vf0();
@@ -108,6 +120,8 @@ public:
     virtual void vf26();
     virtual void setVideoFormat(int format);
     void notifyChanged(unsigned event) __asm__("FUN_091832a8");
+    void setValid(unsigned event) __asm__("FUN_09183c24");
+    CPMediaCodeList &subtitleCodes() { return m_subtitleCodes; }
     CPFolderPath &playbackFolder() { return m_folderPath; }
     const CPlayPosition &playPosition() const { return m_170; }
     const int &browseMode() const { return m_6c; }
@@ -142,8 +156,11 @@ public:
     char m_1a0[0x1a8 - 0x1a0];
     int m_audioStreamCount;
     char m_1ac[0x1cc - 0x1ac];
-    int m_subtitleCount;
-    char m_1d0[0x1ec - 0x1d0];
+    union {
+        int m_subtitleCount;
+        CPMediaCodeList m_subtitleCodes;
+    };
+    char m_1dc[0x1ec - 0x1dc];
     int m_1ec;
     char m_1f0[0x204 - 0x1f0];
     int m_204;
@@ -161,16 +178,47 @@ struct CPDvdStatus {
     int m_position;
 };
 
+struct SDvdSubtitle {
+    bool operator==(const SDvdSubtitle &subtitle) const __asm__("FUN_08f73fd4");
+
+    CDvdLanguage m_language;
+    int m_extension;
+    int m_index;
+};
+
+class CDvdSubtitleList {
+public:
+    CDvdSubtitleList(const CDvdSubtitleList &list);
+    ~CDvdSubtitleList();
+    const SDvdSubtitle &operator[](int i) const __asm__("FUN_083f3858");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[5];
+};
+
 class CPDvdPlayer {
 public:
+    const int &subtitleState() const { return m_subtitleState; }
+    const int &subtitleListState() const { return m_subtitleListState; }
+    const SDvdSubtitle &subtitle() const { return m_subtitle; }
+    const CDvdSubtitleList &subtitles() const { return m_subtitles; }
     const CPDvdStatus &status() const { return m_status; }
     const int &videoDomain() const { return m_videoDomain; }
 
     char m_0[104];
     CPDvdStatus m_status;
-    char m_78[0xfc - 0x78];
+    char m_78[0xbc - 0x78];
+    SDvdSubtitle m_subtitle;
+    CDvdSubtitleList m_subtitles;
+    char m_e0[0xfc - 0xe0];
     int m_videoDomain;
-    char m_100[0x12c - 0x100];
+    int m_100;
+    int m_subtitleState;
+    char m_108[0x118 - 0x108];
+    int m_subtitleListState;
+    char m_11c[0x12c - 0x11c];
     int m_12c;
     char m_130[0x138 - 0x130];
     int m_state;

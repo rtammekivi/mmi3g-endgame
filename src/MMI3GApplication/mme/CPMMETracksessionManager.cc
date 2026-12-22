@@ -231,10 +231,10 @@ void CPMMETracksessionManager::setDeviceIsReadyForPlayback(const long long &trac
             break;
         default:
             trace.warning(msgRaceCondition, m_topState, m_sessionState, m_mediumId);
-            m_pendingMedium = m_mediumId;
+            m_pending.m_medium = m_mediumId;
             m_pendingTopState = topState;
-            m_pendingLastModeId = m_lastModeId;
-            m_pendingQuery = query;
+            m_pending.m_lastModeId = m_lastModeId;
+            m_pending.m_query = query;
             break;
         }
         break;

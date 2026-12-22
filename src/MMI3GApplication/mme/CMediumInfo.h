@@ -7,6 +7,9 @@
 
 class CMediumInfo {
 public:
+    CMediumInfo();
+    CMediumInfo(const CMediumInfo &m);
+    ~CMediumInfo();
     CMediumInfo &operator=(const CMediumInfo &m) __asm__("FUN_0918c490");
 
     union {

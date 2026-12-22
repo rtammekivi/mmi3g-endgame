@@ -34,6 +34,8 @@ public:
     void onPlaybackState() __asm__("FUN_08790d50");
     void onVideoInfo() __asm__("FUN_0879118c");
     void onPlayEvent() __asm__("FUN_08791ac4");
+    void onSubtitle() __asm__("FUN_08791c18");
+    void onSubtitleList() __asm__("FUN_08791e28");
     void onFileChanged(const long long &fid) __asm__("FUN_087918e8");
 
 private:
