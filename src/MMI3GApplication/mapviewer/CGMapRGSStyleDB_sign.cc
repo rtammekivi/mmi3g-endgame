@@ -125,7 +125,7 @@ const CGMapSignStyle *CGMapRGSStyleDB::getSign(const CHBString &text, const CGIm
         if (!amount) {
             sprintf(key, s_defaultKey, name);
             m_key.set(key, NAME_PART);
-                const unsigned size = m_table.find(m_key, &data);
+            const unsigned size = m_table.find(m_key, &data);
             if (size && data) {
                 const unsigned bytes = size * 4 - 4;
                 const unsigned count = bytes / sizeof(CGMapSignStyle);

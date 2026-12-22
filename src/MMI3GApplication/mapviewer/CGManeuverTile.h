@@ -91,7 +91,7 @@ struct CGManeuverTile {
     CGManeuverTile();
     ~CGManeuverTile();
     void clear() __asm__("FUN_08d57b80");
-    int hasManeuver(unsigned short id) const
+    int hasManeuver(int id) const
     {
         for (int i = m_maneuverAmount - 1; i >= 0; i--) {
             if ((unsigned char)m_maneuvers[i] == (unsigned char)id)
