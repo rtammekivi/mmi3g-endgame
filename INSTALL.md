@@ -65,11 +65,12 @@ Keep the ignition on for the whole update, with a battery charger connected if y
 ## Updating to a newer release
 
 Extract the new release to an empty FAT32 SD card and flash it the same way. Releases from 2003 on also install over a
-newer one.
+newer one or over themselves.
 
 ## Back to stock
 
-Download the restore zip for your unit from the release:
+Download the restore zip for your unit from the
+[stock release](https://github.com/rtammekivi/mmi3g-endgame/releases/tag/stock):
 
 | Unit | Zip |
 | --- | --- |
@@ -77,7 +78,7 @@ Download the restore zip for your unit from the release:
 | 3G Basic | `BNav_EU_K0260_1_D1_restore.zip` |
 
 Extract it to an empty FAT32 SD card and flash it the same way. The update menu shows it under its stock name, with
-`ifs-root` and `efs-system` selected. The restore has only run in the emulator, on the 3G High.
+`ifs-root` and `efs-system` selected. The restore has only run in the emulator, never in a car.
 
 It is the stock update with `checkIfNotEqual = "true"` in `metainfo2.txt`. The unmodified stock update selects nothing
 over a release, because its versions are lower.

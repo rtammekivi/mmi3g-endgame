@@ -58,7 +58,7 @@ done
 "$root/tools/mkefs.sh" "$out/efs" "$out/card/$efs"
 meta=("ifs-root=$out/card/$ifs" "efs-system=$out/card/$efs")
 release=$("$root/tools/release_name.sh" "$fw_id")
-meta+=("release=$release" "common:skipSaveTrainName=true" "common:checkIfNotEqual=true")
+meta+=("release=$release" "common:skipSaveTrainName=true" module:{ifs-root,efs-system}:checkUpdate=true)
 while IFS== read -r key value; do
     case $key in
         release) ;;

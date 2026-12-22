@@ -37,7 +37,7 @@ def set_layout_size(text, section, size):
 
 def main():
     if len(sys.argv) < 4:
-        sys.exit("usage: fw_metainfo.py <metainfo2.txt> <unit> <component>=<image>|post:<unit>=<script>|release=<name>|common:<key>=<value>|version:<component>=<n>...")
+        sys.exit("usage: fw_metainfo.py <metainfo2.txt> <unit> <component>=<image>|post:<unit>=<script>|release=<name>|common:<key>=<value>|module:<component>:<key>=<value>|version:<component>=<n>...")
     path, unit = sys.argv[1], sys.argv[2]
     text = open(path, "rb").read().decode("latin-1")
     if metafile_checksum(text) != re.search(r'MetafileChecksum = "([0-9a-f]*)"', text).group(1):
@@ -49,6 +49,14 @@ def main():
             start = text.index(sect)
             end = text.index("\r\n\r\n", start + len(sect))
             text = text[:start] + re.sub(r'Version = "\d+"', 'Version = "%s"' % image, text[start:end]) + text[end:]
+            continue
+        if comp.startswith("module:"):
+            name, key = comp[7:].split(":")
+            sect = "\r\n[%s\\%s\\41\\default\\Application]\r\n" % (unit, name)
+            start = text.index(sect) + len(sect)
+            end = text.index("\r\n\r\n", start)
+            body = re.sub(r'(?m)^%s = "[^"]*"\r\n' % re.escape(key), "", text[start:end] + "\r\n")
+            text = text[:start] + body + '%s = "%s"' % (key, image) + text[end:]
             continue
         if comp.startswith("common:"):
             key = comp[7:]

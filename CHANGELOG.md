@@ -3,7 +3,7 @@
 ## 2003
 
 - Stock restore zips
-- Older releases can be installed over newer ones
+- Can be installed over a newer release or over itself
 
 ## 2002
 
