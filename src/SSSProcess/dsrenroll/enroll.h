@@ -2,9 +2,19 @@ struct GCFStruct {
     int type;
 };
 
+struct EncoderConfig {
+    const char *name;
+    void *ops;
+    void *param;
+};
+
 struct SSDsrEnrollConfig {
-    void *f0[5];
+    const char *svcName;
+    void *f4;
+    const char *patternListName;
+    void *f12[2];
     const char *callname;
+    struct EncoderConfig *encoders;
 };
 
 struct SSDsrEnroll {
