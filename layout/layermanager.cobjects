@@ -7,6 +7,7 @@
 0804a7e0 src/layermanager/swapbuffers.c
 0804b1c0 src/layermanager/show.c .rodata=080523e8
 0804b730 src/layermanager/settings.c .rodata=08052598
+0804becc src/layermanager/dump.c .rodata=0805260c
 0804c9cc src/layermanager/options.c .rodata=08052a6c
 0804e470 src/layermanager/list.c
 0804e4f8 src/layermanager/intmap.c
