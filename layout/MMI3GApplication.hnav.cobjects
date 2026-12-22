@@ -4565,6 +4565,7 @@ split src/MMI3GApplication/nav/CSGMapViewSettings.cc
 split src/MMI3GApplication/nav/CGNavMapAppStub.cc
 split src/MMI3GApplication/nav/CNavRoadSegments.cc
 split src/MMI3GApplication/nav/CNavHouseNumberRange.cc
+split src/MMI3GApplication/nav/CGNavRTX_ctor.cc
 split src/MMI3GApplication/nav/CGNavRTX_events.cc
 split src/MMI3GApplication/nav/CGNavRTX_requests.cc
 split src/MMI3GApplication/nav/CGNavRTX_prepare.cc
@@ -4589,6 +4590,7 @@ split src/MMI3GApplication/nav/CGNavRouteMemoryStub_notify.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryStub.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_results.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_requests.cc
+split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_ctor.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_events.cc
 split src/MMI3GApplication/nav/navRouteMemoryLists.cc
 split src/MMI3GApplication/nav/navRouteMemoryListCopy.cc

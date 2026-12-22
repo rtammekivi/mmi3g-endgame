@@ -146,6 +146,7 @@ private:
 
 class CNavRoadSegments {
 public:
+    CNavRoadSegments();
     void build(const CNavRoadSegmentInfos &segments) __asm__("FUN_08165448");
     void clear() __asm__("FUN_081651b8");
     CNavRoadSegment at(int index) const __asm__("FUN_08165428");
@@ -357,6 +358,7 @@ public:
 
 class CNavRoadRanges {
 public:
+    CNavRoadRanges();
     CNavRoadRange &operator[](int index) __asm__("FUN_081122cc");
     void remove(int first, int last) __asm__("FUN_0815edc4");
     void append(const CNavRoadRange &range) __asm__("FUN_08117334");
@@ -372,6 +374,8 @@ private:
 
 class CNavRoadCursor {
 public:
+    CNavRoadCursor();
+    CNavRoadCursor(CNavRoadSegments *segments);
     CNavRoadSegment next() __asm__("FUN_0815e0e4");
     CNavRoadSegment previous() __asm__("FUN_0815e238");
     CNavRoadSegment seek(int index) __asm__("FUN_0815e1f4");
@@ -391,6 +395,8 @@ private:
 
 class CNavWayCursor {
 public:
+    CNavWayCursor();
+    CNavWayCursor(CNavWaySegments *segments);
     CNavSegmentCard at(int index) const __asm__("FUN_0815e268");
     CNavSegmentCard next() __asm__("FUN_0815e398");
     CNavSegmentCard previous() __asm__("FUN_0815e368");
@@ -426,6 +432,7 @@ public:
 
 class CNavSelectionRanges {
 public:
+    CNavSelectionRanges();
     CNavSelectionRanges(int capacity);
     void clear() __asm__("FUN_081156ec");
     CNavSelectionRanges(const CNavSelectionRanges &other);
@@ -453,6 +460,7 @@ private:
 
 class CNavSelectionCursor {
 public:
+    CNavSelectionCursor();
     void setRanges(const CNavSelectionRanges &ranges) __asm__("FUN_0815dff8");
 
 private:
@@ -514,6 +522,7 @@ private:
 
 class CNavRequestQueue {
 public:
+    CNavRequestQueue(CGNavRTX *target, int timeout);
     void startTimer(int milliseconds) __asm__("FUN_0815ee74");
     void process() __asm__("FUN_08160048");
     void onTimer(const CHBEvent &event) __asm__("FUN_081627bc");
@@ -533,8 +542,8 @@ private:
 
 class CGNavRTXBase {
 public:
-    virtual void a0();
-    virtual void a1();
+    CGNavRTXBase();
+    virtual ~CGNavRTXBase();
     virtual void a2();
     virtual void a3();
     virtual void a4();
@@ -554,6 +563,7 @@ private:
 
 class CSGNavRTXStub {
 public:
+    CSGNavRTXStub();
     virtual void s0();
     virtual void s1();
     virtual void s2();
@@ -583,6 +593,8 @@ public:
     virtual void onSegmentationLevel(const int &result, const int &level, const int &type, const int &index);
     virtual void onSegmentSelected(const int &index, const int &result, const int &count);
     virtual void onPosition(const int &index);
+    virtual void s29();
+    virtual void s30();
 
     int getStatus() const { return m_status; }
     const int &getCurrentIndex() const { return m_currentIndex; }
@@ -595,8 +607,21 @@ private:
     int m_968[10];
 };
 
-class CGNavRTX : public CGNavRTXBase, public CSGNavRTXStub, public CSGNavAppEventListener {
+class CGNavComponent {
 public:
+    CGNavComponent(int id, unsigned char role);
+    virtual ~CGNavComponent();
+
+private:
+    int m_4[3];
+};
+
+class CGNavRTX : public CGNavRTXBase,
+                 public CSGNavRTXStub,
+                 public CSGNavAppEventListener,
+                 public CGNavComponent {
+public:
+    CGNavRTX();
     void deselectAll() __asm__("FUN_0815fd40");
     void setSegmentationLevel(const int &level, const int &type) __asm__("FUN_08161e20");
     void sendSegmentation() __asm__("FUN_0816042c");
@@ -619,7 +644,7 @@ public:
     void requestPreview(const int &isSelected, const int &isUnique, const int &isExcluded) __asm__("FUN_081612d4");
     void requestNext(const int &isSelected, const int &isUnique, const int &isExcluded) __asm__("FUN_081613c4");
     void requestSegmentationLevelById(const CNavRoadSegmentId &id, const int &type) __asm__("FUN_081624d4");
-    void onEvent(const CSGNavAppNotificationEvent &event) __asm__("FUN_08161aa0");
+    virtual void onEvent(const CSGNavAppNotificationEvent &event) __asm__("FUN_08161aa0");
     void appendRequest(const CNavRequest &request) { m_queue.append(request); }
     int applySegmentation(CHBInputStream &stream) __asm__("FUN_081618d4");
     int prepareSiblings(CHBInputStream &stream) __asm__("FUN_0815dab4");
@@ -642,7 +667,6 @@ public:
     void requestSegmentationLevel(const int &level, const int &type) __asm__("FUN_08162594");
 
 private:
-    int m_1044[4];
     CNavRoadCursor m_nextRoads;
     CNavWayCursor m_nextWays;
     CNavSelectionCursor m_selectionCursor;
