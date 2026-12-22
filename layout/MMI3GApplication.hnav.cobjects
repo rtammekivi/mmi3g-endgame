@@ -240,6 +240,10 @@ split src/MMI3GApplication/browser/CBrowserGfErrors.cc
 split src/MMI3GApplication/browser/CHBEZPlusNet.cc
 split src/MMI3GApplication/browser/CHBBrowserHScrollbarAudi.cc
 split src/MMI3GApplication/dvd/CGMappingTable.cc
+split src/MMI3GApplication/dvd/CGInternalDriveWorker.cc
+split src/MMI3GApplication/dvd/CGInternalDriveControl_loaderInfo.cc
+split src/MMI3GApplication/dvd/CGInternalDriveControl.cc
+split src/MMI3GApplication/dvd/CGDriveControlProxy.cc
 split src/MMI3GApplication/dvd/CGDriveDevFSM_ctor.cc
 split src/MMI3GApplication/dvd/CGDriveFsmHandler.cc
 split src/MMI3GApplication/dvd/CGDriveIf.cc

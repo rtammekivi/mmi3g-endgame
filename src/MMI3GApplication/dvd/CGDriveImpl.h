@@ -21,6 +21,9 @@ static inline int isDifferent(int a, int b)
 
 struct CDriveSlotList {
     const int &operator[](int slot) const __asm__("FUN_083c9e78");
+    int &operator[](int slot) __asm__("FUN_083cf190");
+    void append(const int &state) __asm__("FUN_083cf2c4");
+    void resize(int count, const int &fill) __asm__("FUN_083cf098");
     int count() const { return m_count; }
 
     int m_count;
@@ -35,6 +38,7 @@ struct CDriveLoaderInfo {
     CDriveLoaderInfo &operator=(const CDriveLoaderInfo &other) __asm__("FUN_08f6fa80");
 
     int slot() const { return m_slot; }
+    void setSlot(int slot) { m_slot = slot; }
     const CDriveSlotList &slots() const { return m_slots; }
 
     int m_0;
@@ -73,6 +77,8 @@ public:
     void notifyAbort(const int &reason) __asm__("FUN_083cb144");
     void notifyInsert(const int &reason) __asm__("FUN_083cb1c4");
     void notifySelect(const int &reason) __asm__("FUN_083cb244");
+    void notifyError(const int &type, const int &reason) __asm__("FUN_083cb028");
+    void updateDriveEnabled(const int &enabled) __asm__("FUN_083cafc4");
 
     const CDriveStateInfo &driveState() const { return m_driveState; }
     const int &driveEnabled() const { return m_driveEnabled; }
@@ -105,9 +111,13 @@ public:
     void load() __asm__("FUN_083cc320");
     void eject() __asm__("FUN_083cc354");
     void select(int slot) __asm__("FUN_083cc388");
+    void responseFatalError(const int &error) __asm__("FUN_083cdb98");
+    void responseLoaderInfo(const int &mechanicalStatus, const int &discStatus, const int &doorStatus,
+                            const CDriveLoaderInfo &info) __asm__("FUN_083cdc54");
 
 private:
-    int m_4[7];
+    int m_4[6];
+    CGDriveImpl *m_drive;
 };
 
 class CGDriveFsmHandler {
@@ -165,6 +175,7 @@ public:
     CGDriveImpl(int id);
     virtual ~CGDriveImpl();
     void reset() __asm__("FUN_083c98f0");
+    void reopen() __asm__("FUN_083c9e30");
     void updateSlotInformation(const CDriveSlotList &slots) __asm__("FUN_083c96e0");
     void updatePickup(const int &state, const int &slot) __asm__("FUN_083c9974");
     void updateLoader(const int &status, const int &slot) __asm__("FUN_083c99c4");
