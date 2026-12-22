@@ -8876,3 +8876,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   and duplicates the cleanups. Slot reuse also decides which addresses cse shares across blocks, so the visible
   difference may be registers only: here a constructor address in a call-saved register against two cleanup flags
   (`CPNavUpdateCtrl::rewriteAciosFile`).
+- **Only the last two argument moves before a variadic call are swapped (an object pointer `mov` against a field load
+  through a call-saved register)**: the field arguments came from element references taken by earlier calls. Bind
+  each call's result to a named reference and read the members in the call (`const T &current = list.at(i); const T
+  &last = list.at(i); trace.debug(fmt, i, current.m_set.m_index, last.m_set.m_count);`) instead of chaining accessors
+  on the calls inside the argument list (`CPNavDBChecker::waitForActivation`).

@@ -2788,8 +2788,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     local for the copy's current index and `critical` for the wrong index. Ruled out too: a `const` local, `count()`,
     a reference to the index, a chained assignment, a `this` alias, the inverted compare, a `while` loop and
     `__builtin_expect` on the three conditions (18 combinations).
-  - `08580bf4` (`CPNavDBChecker::waitForActivation`): only `mov r14,r4` and `mov.l @(48,r9),r7` swapped in the "activate next
-    packet" trace. Ruled out: value and reference accessors for the index, the set index and the count in every combination.
   - `08582794` (`CPNavDBChecker::checkVersions`): only the packet model in the two model traces is `mov.l @r8,r1` instead of
     `mov.l @(0,r8),r1`. A plain member access reorders the arguments. Ruled out: reference and value accessors, a nested struct.
   - `085802a8` (`CPNavDBChecker::errorBits`): the original spills the result and keeps `isFound` in `r13`, ours the reverse.
