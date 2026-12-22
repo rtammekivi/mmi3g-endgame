@@ -12,6 +12,9 @@ struct SMediaEntry {
     ~SMediaEntry();
     SMediaEntry &operator=(const SMediaEntry &entry) __asm__("FUN_0918c490");
 
+    const unsigned long long &device() const { return deviceID; }
+    const unsigned long long &medium() const { return mediaID; }
+
     unsigned long long deviceID;
     unsigned long long mediaID;
     int type;
@@ -49,6 +52,7 @@ private:
 
 class CPMMEMediaBaseModel {
 public:
+    void setEnabled(int enabled) __asm__("FUN_0918d734");
     void setActiveMedia(unsigned long long deviceID, int enabled, unsigned long long mediaID, int a, const int &b) __asm__("FUN_0918d768");
     const CMediaEntryList &media() const { return m_media; }
     int mediaState() const { return m_mediaState; }
@@ -131,7 +135,20 @@ class CMediaStore {
 public:
     void addListener(unsigned event, CMediaBaseClient *listener) __asm__("FUN_08465b40");
 
-    char m_0[0xb4];
+    void restart(int enableDrive) __asm__("FUN_08465ec4");
+
+    const int &currentReadyState() const { return readyState; }
+    const int &currentRegionCode() const { return regionCode; }
+
+    char m_0[0x64];
+    int readyState;
+    char m_104[0x94 - 0x68];
+    int regionCode;
+    int m_152;
+    int readyStateValid;
+    int m_160;
+    int regionCodeState;
+    char m_168[0xb4 - 0xa8];
     int eventState;
     char m_184[0xcc - 0xb8];
     int mediaState;

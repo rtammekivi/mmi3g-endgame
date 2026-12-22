@@ -17,6 +17,25 @@ public:
     void release() __asm__("FUN_0876b6c8");
 };
 
+struct SMmeNotification {
+    const unsigned &data() const { return id; }
+
+    int m_0[7];
+    unsigned id;
+};
+
+class CMmeRipProxy {
+public:
+    const int &eventState() const { return m_224; }
+    const int &event() const { return m_248; }
+
+private:
+    char m_0[224];
+    int m_224;
+    char m_228[248 - 228];
+    int m_248;
+};
+
 class CSwdlProxy {
 public:
     void release() __asm__("FUN_08768860");
@@ -99,7 +118,7 @@ public:
     virtual void modelSlot61();
     virtual void modelSlot62();
     virtual void modelSlot63();
-    virtual void modelSlot64();
+    virtual void resetFactorySettingsDone(const int &kind, const int &result);
     virtual void modelSlot65();
     virtual void modelSlot66();
     virtual void modelSlot67();
@@ -154,13 +173,15 @@ public:
     virtual void modelSlot116();
     virtual void modelSlot117();
     virtual void modelSlot118();
-    virtual void modelSlot119();
+    virtual int setMediaChangeAllowed(int allowed);
     virtual void modelSlot120();
     virtual void modelSlot121();
     void notify(unsigned id) __asm__("FUN_091832a8");
 
-private:
-    char m_4[604];
+protected:
+    char m_4[0xd8 - 4];
+    CMediaEntryList m_media;
+    char m_260[608 - 260];
 };
 
 class CHBComponentBase {
@@ -320,6 +341,7 @@ class CPMMEPlayerLastModesManager {
 public:
     ~CPMMEPlayerLastModesManager();
     void dump() const __asm__("FUN_087b2e2c");
+    void clear() __asm__("FUN_087b48a8");
     SLastMode getLastMode(const unsigned long long &deviceID, const unsigned long long &mediumID,
                           const CHBString &serialNumber, const int &disabled) __asm__("FUN_087b3bbc");
 
@@ -347,6 +369,7 @@ class CPMMEPauseState {
 public:
     ~CPMMEPauseState();
     void set(int value) __asm__("FUN_087ae884");
+    void reset() __asm__("FUN_087b086c");
 
 private:
     char m_0[252];
@@ -396,6 +419,13 @@ public:
     virtual void subCtrlSlot32();
     virtual void subCtrlSlot33();
     virtual void requestSetLanguage(const int &kind);
+    virtual void subCtrlSlot35();
+    virtual void subCtrlSlot36();
+    virtual void subCtrlSlot37();
+    virtual void subCtrlSlot38();
+    virtual void subCtrlSlot39();
+    virtual void subCtrlSlot40();
+    virtual void resetPlaybackMode(const int &controller);
 };
 
 class CCDCPlayerPresCtrl {
@@ -433,6 +463,8 @@ private:
 class CIODevice {
 public:
     ~CIODevice();
+    int isOpen() __asm__("FUN_08082e38");
+    int open(const char *name, int flags) __asm__("FUN_0807ff70");
     int control(unsigned command, void *data, int size, int a, int b) __asm__("FUN_0808028c");
     int close() __asm__("FUN_0808001c");
     int error() __asm__("FUN_08082e10");
@@ -476,6 +508,12 @@ public:
 private:
     CPlayerSubCtrl &active() __asm__("FUN_0877c728");
     int isStandby(int state) __asm__("FUN_0877dfd0");
+    int resetFactorySettings() __asm__("FUN_0877e6a4");
+    void setLocale(const CHBString &locale) __asm__("FUN_0877d42c");
+    void restartMme() __asm__("FUN_0877e50c");
+    void onRipNotification(const SMmeNotification &event) __asm__("FUN_0877ce94");
+    void onMmeNotification(const SMmeNotification &event) __asm__("FUN_0877e800");
+    void dumpMedia() __asm__("FUN_087806a8");
     void savePauseState() __asm__("FUN_08780c74");
     const char *errorText(short error) __asm__("FUN_0877ca90");
 
@@ -488,7 +526,7 @@ private:
     CPMMEMediaModel m_externalMedia;
     COnOffProxy *m_onOff;
     CSwdlProxy *m_swdl;
-    int m_2012;
+    CMmeRipProxy *m_rip;
     CPMMEPauseState m_pauseState;
     int m_deviceKind;
     int m_2272;
@@ -509,9 +547,9 @@ private:
     int m_contentFilter;
     int m_language;
     int m_hasLastMode;
-    int m_11836;
-    CHBString m_folderName;
-    CHBString m_fileName;
+    int m_isLocalePending;
+    CHBString m_pendingLocale;
+    CHBString m_locale;
     CIODevice m_launcher;
     CHBTimer m_busyTimer;
     CHBTimer m_launcherTimer;
