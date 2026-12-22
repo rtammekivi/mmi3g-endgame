@@ -8,6 +8,7 @@
 extern const char msgAlreadyOngoing[] __asm__("s_0948838c");
 extern const char msgNoRollback[] __asm__("s_094883b0");
 extern const char msgNoCommit[] __asm__("s_094883e0");
+extern const char sqlNumberFormat[] __asm__("s_0948840c");
 extern const char msgNoTransaction[] __asm__("s_09488410");
 extern const char msgCanceled[] __asm__("s_09488444");
 extern const char msgEmptyStatement[] __asm__("s_09488464");
@@ -176,6 +177,54 @@ bool CHBSqlJobExecuteExplicit::bindValue(CHBSqlStatement &statement, const CHBSq
                 ok = statement.bind(1, parameter, 0, -1);
             }
         }
+    }
+    return ok;
+}
+
+bool CHBSqlJobExecuteExplicit::executeQuery(const CDmsUpdate &update, int *changes, const CHBString &query)
+{
+    bool ok = false;
+    CHBSqlStatement statement(m_database);
+    if (m_database->prepare(query.c_str(), statement, &m_empty)) {
+        CHBSqlRowIndexList unchanged(1);
+        bool isRows = update.m_values.type() == SQL_VALUE_ROWS;
+        if (isRows) {
+            CHBSqlRows rows = rowsOf(update.m_values);
+            unsigned i = 0;
+            bool bound = true;
+            ok = true;
+            CHBSqlTextList texts(1);
+            unsigned size = count(rows);
+            for (; i < size && bound && ok && !m_aborted; i++) {
+                CHBSqlValue row(at(rows, i));
+                ok = false;
+                bound = bindValue(statement, row, texts);
+                if (bound) {
+                    ok = statement.execute(changes);
+                    if (ok) {
+                        __asm__("" : "+r"(bound));
+                        if (m_eventType == DMS_EVENT_INSERTED_IDS)
+                            m_ids.append((int)m_database->lastInsertId());
+                        if (update.m_returnsId)
+                            m_lastId = m_database->lastInsertId();
+                        ok = statement.reset();
+                        texts.clear();
+                    }
+                }
+            }
+        } else {
+            CHBSqlTextList texts(1);
+            if (bindValue(statement, update.m_values, texts)) {
+                ok = statement.execute(changes);
+                if (ok) {
+                    if (m_eventType == DMS_EVENT_INSERTED_IDS)
+                        m_ids.append((int)m_database->lastInsertId());
+                    if (update.m_returnsId)
+                        m_lastId = m_database->lastInsertId();
+                }
+            }
+        }
+        statement.finalize();
     }
     return ok;
 }
