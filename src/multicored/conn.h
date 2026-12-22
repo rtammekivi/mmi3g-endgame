@@ -138,7 +138,9 @@ typedef struct mc_config {
     int fc[2];
     pthread_mutex_t mutex;
     unsigned int flags;
-    int f20[5];
+    int f20[2];
+    pthread_t log_thread;
+    int f2c[2];
     conn_t *conns[4];
     unsigned int nconns;
     int f48;

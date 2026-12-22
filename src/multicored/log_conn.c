@@ -1,0 +1,137 @@
+#include <errno.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <string.h>
+#include "conn.h"
+#include "logfile.h"
+#include "mc_log.h"
+
+extern int log_wanted __asm__("d_08060030");
+extern int log_size __asm__("d_08060034");
+extern int log_running __asm__("d_0806003c");
+extern unsigned short mc_config_flags __asm__("d_08060294");
+
+int log_thread_start(void) __asm__("FUN_08042c80");
+buffer_t *log_first_buffer(conn_t *conn, int id) __asm__("FUN_08042d60");
+buffer_t *log_next_buffer(conn_t *conn, int id) __asm__("FUN_08042ee0");
+int log_move_old(logfile_t *log) __asm__("FUN_080430c0");
+int log_conn_end(logfile_t *log, int id, const char *reason) __asm__("FUN_080431e0");
+int log_check_conns(logfile_t *log, char *started) __asm__("FUN_08043320");
+int log_check_open(logfile_t *log) __asm__("FUN_08043460");
+void *log_loop(void *arg) __asm__("FUN_08043640");
+void clock_time_after(struct timespec *ts, unsigned int nsec) __asm__("FUN_080439a0");
+int log_open(logfile_t *log, int block_size, int size) __asm__("FUN_08049e60");
+
+int log_thread_start(void)
+{
+    pthread_attr_t attr;
+
+    if (pthread_attr_init(&attr) != 0) {
+        mc_print(0, "can't initialize thread attr, exit ...\n");
+        return -1;
+    }
+    if (log_size == 0)
+        log_size = 0x7d000;
+    if (log_wanted != 0 && mc_config.log_thread == 0) {
+        if (pthread_create(&mc_config.log_thread, &attr, log_loop, &mc_config) != 0) {
+            mc_print(0, "can't start LogfileLoop, %s\n", strerror(errno));
+            return -1;
+        }
+    }
+    return 0;
+}
+
+int log_move_old(logfile_t *log)
+{
+    char old[0x100];
+    char index[0x100];
+
+    snprintf(old, sizeof(old), "%sLOGFILE.OLD", log->dir);
+    if (rename(log->path, old) != 0) {
+        mc_print(0, "moving logfile FAILED: %s\n", strerror(errno));
+        return -1;
+    }
+    snprintf(old, sizeof(old), "%sLOGFILE.OLDINDEX", log->dir);
+    snprintf(index, sizeof(index), "%sLOGFILE.INDEX", log->dir);
+    if (rename(index, old) != 0) {
+        mc_print(0, "moving logfile index FAILED: %s\n", strerror(errno));
+        return -1;
+    }
+    mc_print(0, "logfile %s moved\n", old);
+    return 0;
+}
+
+int log_conn_end(logfile_t *log, int id, const char *reason)
+{
+    conn_t *conn = mc_config.conns[id];
+    int n = 0;
+    unsigned int i;
+
+    if (conn->flags & 2)
+        conn->flags ^= 2;
+    if (conn->state & 2) {
+        conn->state = 0;
+        conn->flags |= 0x20;
+        conn->close_time = mc_time_ms();
+    }
+    for (i = 0; i < mc_config.nconns; i++) {
+        if (!(mc_config.conns[i]->flags & 2))
+            n++;
+    }
+    if (n == mc_config.nconns)
+        log_running = 0;
+    conn_trigger(mc_config.conns[id], 1);
+    mc_print(0, "Logging to file ended for connection %d at block %d: %s\n", id, log->block_no, reason);
+    return 0;
+}
+
+int log_check_conns(logfile_t *log, char *started)
+{
+    unsigned int i = 0;
+    int n = 0;
+
+    memset(started, 0, 4);
+    for (; i < mc_config.nconns; i++) {
+        if (mc_config.conns[i]->state != 1 && (mc_config.conns[i]->file_state & 2)) {
+            MC_DEBUG(2, 0x20000, "conn %d, flags %08x, curr %08x\n", i, mc_config.conns[i]->flags,
+                     mc_config.conns[i]->state);
+            if (!(mc_config.conns[i]->flags & 8)) {
+                mc_config.conns[i]->flags |= 2;
+                mc_config.conns[i]->state = 2;
+                started[i] = 1;
+                if (log_running == 0) {
+                    log_start(log);
+                    log_running = 1;
+                }
+                n++;
+            } else if (mc_config.conns[i]->state & 2) {
+                log_conn_end(log, i, "DIAG_CONN_SOCKET");
+            }
+        }
+    }
+    return n;
+}
+
+void clock_time_after(struct timespec *ts, unsigned int nsec)
+{
+    unsigned int left;
+
+    if (clock_gettime(CLOCK_REALTIME, ts) < 0) {
+        mc_print(0, "clock_gettime failed\n");
+        return;
+    }
+    if (nsec == 0) {
+        ts->tv_nsec += 5;
+        return;
+    }
+    left = 1000000000 - ts->tv_nsec;
+    if (left <= nsec) {
+        ts->tv_sec++;
+        if (left == nsec)
+            ts->tv_nsec = 0;
+        else
+            ts->tv_nsec = nsec - left;
+    } else {
+        ts->tv_nsec += nsec;
+    }
+}

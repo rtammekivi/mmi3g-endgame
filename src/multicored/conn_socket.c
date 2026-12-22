@@ -19,3 +19,21 @@ int conn_socket_timeout(void)
 {
     return 1000;
 }
+
+conn_socket_t *conn_socket_init(conn_socket_t *sock, unsigned char closing, int (*receive)(mc_config_t *, conn_socket_t *))
+{
+    conn_socket_t *p;
+
+    p = sock;
+    if (sock == NULL) {
+        p = malloc(sizeof(*p));
+        if (p == NULL)
+            return NULL;
+    }
+    memset(p, 0, sizeof(*p));
+    p->fd = -1;
+    p->closing = closing;
+    p->receive = receive;
+    p->closed = conn_socket_closed;
+    return p;
+}
