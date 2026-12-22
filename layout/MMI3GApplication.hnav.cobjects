@@ -500,6 +500,8 @@ split src/MMI3GApplication/mme/CGMmePlaybackImpl.cc
 split src/MMI3GApplication/mme/CGMmePlaybackIfRequest.cc
 split src/MMI3GApplication/mme/CGMmeDevCtrlConsole.cc
 split src/MMI3GApplication/mme/CGMmeExploreIf.cc
+split src/MMI3GApplication/mme/CGMmeExploreSessions.cc
+split src/MMI3GApplication/mme/CExploreEntryList.cc
 split src/MMI3GApplication/mme/CGMmeDvdIf.cc
 split src/MMI3GApplication/mme/CGMmeBrowseIf.cc
 split src/MMI3GApplication/mme/CMmeApi.cc
