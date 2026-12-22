@@ -4827,6 +4827,7 @@ split src/MMI3GApplication/sms/CSmsPresentationController_requests.cc
 split src/MMI3GApplication/sms/CSmsPresentationController_read.cc
 split src/MMI3GApplication/sms/CSmsPresentationController.cc
 split src/MMI3GApplication/sms/CSmsPresentationControllerStaticInit.cc
+split src/MMI3GApplication/sms/CSmsPresentationController_ctor.cc
 split src/MMI3GApplication/sms/CDeviceSmsClient.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess_requests.cc

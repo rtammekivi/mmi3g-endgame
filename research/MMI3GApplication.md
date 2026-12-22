@@ -2915,7 +2915,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   load instead). Ruled out: every order of the five assignments and every split between initialisers and body, `m_8`
   set by an inline base constructor, an inline setter for the others, a member pair with its own constructor,
   `int`/pointer types for all five (with and without strict aliasing), 50 single flags.
-- Untried: `0896440c` (presentation controller constructor).
 - Skipped: `0895e0a4`,
   `0895e3f0` (static-initialiser glue).
 - Skipped: `089695fc` (static-initialiser glue for the trace infos).
