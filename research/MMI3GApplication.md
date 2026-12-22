@@ -2855,5 +2855,5 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Parked: `089544b0` (number received): the string iterator is in `r8` and the "000" temporary in `r9`, ours swaps them.
   Ruled out: named temporaries, references, inline helpers around `advance` and `replace`.
-- Untried: `08954bc8`, `08954ca4` (destructors, three bases). Skipped: `08955030` and `089545e4` (their first
+- Skipped: `08955030` and `089545e4` (their first
   instructions belong to the function before).

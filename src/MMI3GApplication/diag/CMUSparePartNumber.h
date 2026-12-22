@@ -5,6 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CHBString.h"
+#include "CSPHPersistenceClientBase.h"
 
 enum {
     PERSISTENCE_SPARE_PART_NUMBER = 0x110006,
@@ -33,6 +34,7 @@ public:
 
 class CPersistenceRequestQueue {
 public:
+    ~CPersistenceRequestQueue();
     void append(CPersistenceRequest *request) __asm__("FUN_08954348");
     CPersistenceRequest *removeFirst() __asm__("FUN_08954214");
     CPersistenceRequest *first() const { return m_first; }
@@ -158,17 +160,6 @@ private:
     CHBString m_number;
 };
 
-class CSPHPersistenceClient {
-public:
-    virtual ~CSPHPersistenceClient();
-    void notify(unsigned id, int enable) __asm__("FUN_08718b30");
-    void requestReadArray(int device, long long key) __asm__("FUN_0858904c");
-    void requestReadString(int device, long long key) __asm__("FUN_08623808");
-
-private:
-    int m_0[6];
-};
-
 class CSparePartNumberListener {
 public:
     CSparePartNumberListener();
@@ -186,6 +177,7 @@ protected:
 class CSparePartNumberResult : public CSparePartNumberListener, public CSparePartNumbers {
 public:
     CSparePartNumberResult(CDiagResponse *response);
+    ~CSparePartNumberResult();
 
 protected:
     CReaderPointer m_reader;
@@ -195,21 +187,24 @@ protected:
 class CSparePartEventHandler {
 public:
     virtual ~CSparePartEventHandler();
+    virtual void numberReceived(const CSparePartNumberData &data) = 0;
+    void unregister() __asm__("FUN_0895425c");
 
 private:
     int m_0[3];
 };
 
 class CMUSparePartNumber : public CSparePartNumberResult,
-                           public CSPHPersistenceClient,
+                           public CSPHPersistenceClientBase,
                            public CSparePartEventHandler {
 public:
     CMUSparePartNumber();
+    virtual ~CMUSparePartNumber();
     void requestNumbers() __asm__("FUN_089543cc");
-    void numberReceived(const CSparePartNumberData &data) __asm__("FUN_089544b0");
-    void responseReadString(int device, long long key, const CHBString &value, const int &error)
+    virtual void numberReceived(const CSparePartNumberData &data) __asm__("FUN_089544b0");
+    virtual void responseReadString(int device, long long key, const CHBString &value, const int &error)
         __asm__("FUN_08954608");
-    void responseReadArray(int device, long long key, const CByteList &value, const int &error)
+    virtual void responseReadArray(int device, long long key, const CByteList &value, const int &error)
         __asm__("FUN_089548a4");
 
 private:
