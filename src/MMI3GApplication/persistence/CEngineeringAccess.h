@@ -13,25 +13,43 @@ struct SEngineeringRequest {
 
 class CEngineeringRequestList {
 public:
-    void append(const int &token, const SEngineeringRequest &request) __asm__("FUN_08921e70");
+    void append(const long long &token, const SEngineeringRequest &request) __asm__("FUN_08921e70");
 
     int m_0[10];
 };
 
 class CEngineeringAccess {
 public:
+    CEngineeringAccess();
     virtual ~CEngineeringAccess();
+    virtual void clearNotification();
+    virtual void requestWriteInt(const long long &key, const int &value);
+    virtual void requestReadInt(const long long &key);
+    virtual void requestWriteBuffer(const long long &key, const CPersistenceData &data);
+    virtual void requestReadBuffer(const long long &key);
+    virtual void requestWriteString(const long long &key, const CHBString &text);
+    virtual void requestReadString(const long long &key);
+    virtual void requestWriteArray(const long long &key, const CPersistenceIntArray &data);
+    virtual void requestReadArray(const long long &key);
+    virtual void setNotification();
+    virtual void processEvent();
+    void respondReadInt(const long long &key) __asm__("FUN_089535f0");
+    void respondReadString(const long long &key) __asm__("FUN_089536f4");
 
     CSPHPersistenceStub *m_stub;
     CEngineeringRequestList m_requests;
     SEngineeringRequest m_request;
     int m_result;
-    int m_44[8];
+    long long m_token;
+    int m_intResult;
+    int m_50[5];
 };
 
 class CEngineeringListener {
 public:
+    CEngineeringListener();
     virtual ~CEngineeringListener();
+    virtual void onMessage();
 
     int m_4[3];
 };
@@ -59,9 +77,9 @@ public:
 class CEngineeringAccessSerialIfTest : public CEngineeringAccess, public CEngineeringListener {
 public:
     virtual ~CEngineeringAccessSerialIfTest();
-    void requestWriteInt(const long long &key, const int &value) __asm__("FUN_089231b8");
-    void requestReadInt(const long long &key) __asm__("FUN_089233b4");
-    void requestReadBuffer(const long long &key) __asm__("FUN_08923608");
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_089231b8");
+    virtual void requestReadInt(const long long &key) __asm__("FUN_089233b4");
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_08923608");
 
     CSerialTest *m_etc;
     CSerialTest *m_vics;
@@ -85,23 +103,75 @@ public:
 class CEngineeringAccessFscs : public CEngineeringAccess, public CEngineeringListener {
 public:
     virtual ~CEngineeringAccessFscs();
-    void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08922694");
-    void requestReadInt(const long long &key) __asm__("FUN_08922760");
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08922694");
+    virtual void requestReadInt(const long long &key) __asm__("FUN_08922760");
 
     CFscsClient *m_client;
     int m_status;
     int m_index;
 };
 
-class CEngineeringAccessUsb : public CEngineeringAccess, public CEngineeringListener {
+class CUsbDeviceListener : public CEngineeringListener {
 public:
-    virtual ~CEngineeringAccessUsb();
-    void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08925028");
+    CUsbDeviceListener();
+    virtual ~CUsbDeviceListener();
+};
 
-    int m_74[6];
+class CUsbControlListener {
+public:
+    CUsbControlListener();
+    virtual ~CUsbControlListener();
+    virtual void onMessage();
+
+    int m_4[3];
+};
+
+class CUsbDevice {
+public:
+    CUsbDevice();
+    void set(unsigned char port, unsigned char number)
+    {
+        m_port = port;
+        m_number = number;
+    }
+
     unsigned char m_port;
-    unsigned char m_8d;
-    unsigned char m_device;
+    unsigned char m_1;
+    unsigned char m_number;
+};
+
+class CUsbDeviceInfo {
+public:
+    static CUsbDeviceInfo *getProxy(const char *name) __asm__("FUN_090826d4");
+    void attach(unsigned event, CEngineeringListener *listener) __asm__("FUN_09082748");
+    void request() __asm__("FUN_090827c4");
+};
+
+class CUsbDeviceControl {
+public:
+    static CUsbDeviceControl *getProxy(const char *name) __asm__("FUN_089bdbdc");
+    void attach(unsigned event, CUsbControlListener *listener) __asm__("FUN_089bdcb0");
+    const int &state() const { return m_state; }
+    const int &status() const { return m_status; }
+
+    int m_0[49];
+    int m_state;
+    int m_c8[3];
+    int m_status;
+};
+
+class CEngineeringAccessUsb : public CEngineeringAccess, public CUsbDeviceListener, public CUsbControlListener {
+public:
+    CEngineeringAccessUsb();
+    virtual ~CEngineeringAccessUsb();
+    virtual void requestReadInt(const long long &key) __asm__("FUN_0892555c");
+    virtual void requestReadString(const long long &key) __asm__("FUN_089252d4");
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08925028");
+
+    CUsbDeviceInfo *m_deviceInfo;
+    CUsbDeviceControl *m_deviceControl;
+    CUsbDevice m_device;
+    CUsbDevice m_previousDevice;
 };
 
 class CClusterDisplay {
@@ -114,8 +184,8 @@ public:
 class CEngineeringAccessMme : public CEngineeringAccess, public CEngineeringListener {
 public:
     virtual ~CEngineeringAccessMme();
-    void requestReadInt(const long long &key) __asm__("FUN_0892e5a0");
-    void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892e72c");
+    virtual void requestReadInt(const long long &key) __asm__("FUN_0892e5a0");
+    virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892e72c");
 
     int m_74[6];
     CClusterDisplay *m_cluster;
@@ -130,10 +200,92 @@ public:
 class CEngineeringAccessDab : public CEngineeringAccess, public CEngineeringListener {
 public:
     virtual ~CEngineeringAccessDab();
-    void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892c03c");
+    virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892c03c");
 
     int m_74[5];
     CDabTuner *m_tuner;
+};
+
+class CTunerAnnouncementListener : public CEngineeringListener {
+public:
+    CTunerAnnouncementListener();
+    virtual ~CTunerAnnouncementListener();
+};
+
+class CTunerAnnouncement {
+public:
+    static CTunerAnnouncement *getProxy(const char *name) __asm__("FUN_091bdb2c");
+    void setMask(unsigned short mask) __asm__("FUN_091bdc48");
+};
+
+class CEngineeringAccessTunerAnnouncement : public CEngineeringAccess, public CTunerAnnouncementListener {
+public:
+    CEngineeringAccessTunerAnnouncement();
+    virtual ~CEngineeringAccessTunerAnnouncement();
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_0891f58c");
+    virtual void requestReadInt(const long long &key) __asm__("FUN_0891f88c");
+    virtual void setNotification() __asm__("FUN_0891f374");
+
+    CTunerAnnouncement *m_tuner;
+    unsigned short m_mask;
+};
+
+class CMlDeviceListener : public CEngineeringListener {
+public:
+    CMlDeviceListener();
+    virtual ~CMlDeviceListener();
+};
+
+class CMlDeviceInfo {
+public:
+    static CMlDeviceInfo *getProxy(const char *name) __asm__("FUN_09081c18");
+};
+
+class CEngineeringAccessSd : public CEngineeringAccess, public CMlDeviceListener {
+public:
+    CEngineeringAccessSd();
+    virtual ~CEngineeringAccessSd();
+    virtual void setNotification() __asm__("FUN_08923b84");
+
+    CMlDeviceInfo *m_deviceInfo;
+    long long m_deviceId;
+};
+
+class CSdarsTuner {
+public:
+    const int &antennaStatus() const { return m_antennaStatus; }
+    const int &status154() const { return m_154; }
+    const int &status164() const { return m_164; }
+    const bool &isCc() const { return m_cc; }
+    const bool &isCd() const { return m_cd; }
+    const bool &isDc() const { return m_dc; }
+    const bool &is118() const { return m_118; }
+    const bool &isAc() const { return m_ac; }
+
+    int m_0[43];
+    bool m_ac;
+    char m_ad[31];
+    bool m_cc;
+    bool m_cd;
+    char m_ce[14];
+    bool m_dc;
+    char m_dd[59];
+    bool m_118;
+    char m_119[47];
+    int m_antennaStatus;
+    int m_14c[2];
+    int m_154;
+    int m_158[3];
+    int m_164;
+};
+
+class CEngineeringAccessSdars : public CEngineeringAccess, public CEngineeringListener {
+public:
+    virtual ~CEngineeringAccessSdars();
+    virtual void requestReadInt(const long long &key) __asm__("FUN_0892aecc");
+
+    int m_74[4];
+    CSdarsTuner *m_tuner;
 };
 
 #endif

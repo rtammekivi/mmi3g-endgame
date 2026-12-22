@@ -10,11 +10,11 @@ void CEngineeringAccessUsb::requestWriteInt(const long long &key, const int &val
     CHBTrace trace(&tiUsbWriteInt);
     switch (key) {
     case 0x180002:
-        m_port = value;
+        m_device.m_port = value;
         m_result = 0;
         break;
     case 0x180007:
-        m_device = value;
+        m_device.m_number = value;
         m_result = 0;
         break;
     default:
