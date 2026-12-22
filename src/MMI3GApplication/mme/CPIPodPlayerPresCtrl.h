@@ -11,11 +11,18 @@ int entryOffset(const unsigned long long &entryID) __asm__("FUN_0878bd78");
 class CPIPodFolderIDMapper {
 public:
     void split(const long long &id, int &kind, int &folder, int &index) __asm__("FUN_0878bfbc");
+    static const unsigned long long &entryID(int offset, int folder, int index) __asm__("FUN_0878bd90");
 };
+
+class CPIPodFolderSearchListener;
 
 class CPIPodFolderSearch {
 public:
     void reset() __asm__("FUN_087b5ba8");
+    void abort() __asm__("FUN_087b6398");
+    void start(const long long &mediumID, CPIPodFolderSearchListener *listener, const CPFolderPath &path,
+               int previous) __asm__("FUN_087b67e4");
+    const long long &mediumID() const __asm__("FUN_087841a4");
 
 private:
     int m_0[(0x608 - 0x4f0) / 4];
@@ -23,6 +30,7 @@ private:
 
 class CPIPodDetailInfoCtrl {
 public:
+    void requestSetActiveMedia(const CLastMode &lastMode) __asm__("FUN_0878b76c");
     void requestTrackInfo(const unsigned long long &id) __asm__("FUN_0878b0c8");
     CPIPodFolderIDMapper &mapper() __asm__("FUN_0878414c");
     int getTitleInfo(const unsigned long long &entryID, CHBString &title, CHBString &folderName) __asm__("FUN_0878a794");
@@ -35,12 +43,15 @@ class CPIPodPlayerPresCtrl : public C_095fb50c_0, public C_095fb50c_32 {
 public:
     virtual void requestSetEntry(const unsigned long long &entryID, const int &timePos) __asm__("FUN_08786ac0");
     virtual void requestSkip(const int &mode) __asm__("FUN_08785a04");
+    virtual void requestSetActiveMedia(const CMediumInfo &medium, const CLastMode &lastMode,
+                                       int autoPlay) __asm__("FUN_087844cc");
     void handlePlaybackUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_08786274");
 
 private:
     int playbackState() __asm__("FUN_0878494c");
     void setPlaybackOffset(int offset) __asm__("FUN_08785010");
     void skipFolder(int stop, int previous) __asm__("FUN_087857e8");
+    void findNextFolder(int previous) __asm__("FUN_08784b88");
     void updatePlaybackMode() __asm__("FUN_08785454");
     void onPositionUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_08785260");
     void onStopped() __asm__("FUN_087861ec");
@@ -50,7 +61,11 @@ private:
     int isShuffleRestart() __asm__("FUN_08785130");
     int isMixedMode() __asm__("FUN_087857ac");
 
-    int m_36[5];
+    CPIPodFolderSearchListener *searchListener() { return reinterpret_cast<CPIPodFolderSearchListener *>(&m_48); }
+
+    int m_36[3];
+    int m_48;
+    int m_52;
     CPIPodDetailInfoCtrl m_iPod;
     unsigned long long m_entryID;
     int m_position;
