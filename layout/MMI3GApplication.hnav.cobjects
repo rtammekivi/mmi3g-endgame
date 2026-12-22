@@ -4551,6 +4551,7 @@ split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_replace.cc
 split src/MMI3GApplication/nav/SNavMapEntry.cc
 split src/MMI3GApplication/nav/CNavSignFormatter.cc
 split src/MMI3GApplication/nav/CGNavAppProxy.cc
+split src/MMI3GApplication/nav/CGNavAppProxy_handleMessage.cc
 split src/MMI3GApplication/nav/CGNavAppMessageData.cc
 split src/MMI3GApplication/nav/CSGNavAppRequestPayload.cc
 split src/MMI3GApplication/nav/CSGNavAppPayload.cc

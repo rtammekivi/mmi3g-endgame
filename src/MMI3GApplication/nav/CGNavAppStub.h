@@ -248,6 +248,101 @@ struct CGNavAppAttributes {
     void setAttribute4004(const CGNavAppAttributeD &attribute) { m_attribute4004 = attribute; }
     void setAttribute4036(const CGNavAppAttributeV &attribute) { m_attribute4036 = attribute; }
 
+    const int &value0() const { return m_value0; }
+    const int &value4() const { return m_value4; }
+    const int &value8() const { return m_value8; }
+    const CGNavAppAttributeA &attribute12() const { return m_attribute12; }
+    const CGNavAppAttributeA &attribute36() const { return m_attribute36; }
+    const CGNavAppAttributeB &attribute60() const { return m_attribute60; }
+    const int &value72() const { return m_value72; }
+    const int &value76() const { return m_value76; }
+    const int &value80() const { return m_value80; }
+    const int &value84() const { return m_value84; }
+    const int &value88() const { return m_value88; }
+    const int &value92() const { return m_value92; }
+    const signed char &flag96() const { return m_flag96; }
+    const CGNavAppAttributeC &attribute100() const { return m_attribute100; }
+    const CGNavAppAttributeD &attribute116() const { return m_attribute116; }
+    const int &value148() const { return m_value148; }
+    const int &value152() const { return m_value152; }
+    const int &value156() const { return m_value156; }
+    const int &value160() const { return m_value160; }
+    const int &value164() const { return m_value164; }
+    const int &value168() const { return m_value168; }
+    const int &value172() const { return m_value172; }
+    const CHBString &attribute176() const { return m_attribute176; }
+    const int &value180() const { return m_value180; }
+    const CGNavAppAttributeF &attribute184() const { return m_attribute184; }
+    const int &value192() const { return m_value192; }
+    const int &value196() const { return m_value196; }
+    const int &value200() const { return m_value200; }
+    const int &value204() const { return m_value204; }
+    const int &value208() const { return m_value208; }
+    const int &value212() const { return m_value212; }
+    const int &value216() const { return m_value216; }
+    const CHBString &attribute220() const { return m_attribute220; }
+    const CGNavAppAttributeG &attribute224() const { return m_attribute224; }
+    const int &value312() const { return m_value312; }
+    const int &value316() const { return m_value316; }
+    const int &value320() const { return m_value320; }
+    const int &value324() const { return m_value324; }
+    const CGNavAppAttributeH &attribute328() const { return m_attribute328; }
+    const CHBString &attribute464() const { return m_attribute464; }
+    const CGNavAppAttributeD &attribute468() const { return m_attribute468; }
+    const int &value500() const { return m_value500; }
+    const CGNavAppAttributeD &attribute504() const { return m_attribute504; }
+    const int &value536() const { return m_value536; }
+    const int &value540() const { return m_value540; }
+    const int &value544() const { return m_value544; }
+    const int &value548() const { return m_value548; }
+    const int &value552() const { return m_value552; }
+    const int &value556() const { return m_value556; }
+    const CGNavAppAttributeI &attribute560() const { return m_attribute560; }
+    const int &value660() const { return m_value660; }
+    const int &value664() const { return m_value664; }
+    const CHBString &attribute668() const { return m_attribute668; }
+    const CGNavAppAttributeG &attribute672() const { return m_attribute672; }
+    const int &value760() const { return m_value760; }
+    const CGNavAppAttributeH &attribute764() const { return m_attribute764; }
+    const CHBString &attribute900() const { return m_attribute900; }
+    const CGNavAppAttributeJ &attribute904() const { return m_attribute904; }
+    const CGNavAppAttributeK &attribute928() const { return m_attribute928; }
+    const int &value1308() const { return m_value1308; }
+    const int &value1312() const { return m_value1312; }
+    const CGNavAppAttributeL &attribute1316() const { return m_attribute1316; }
+    const CGNavAppAttributeM &attribute1332() const { return m_attribute1332; }
+    const CGNavAppAttributeK &attribute1396() const { return m_attribute1396; }
+    const CGNavAppAttributeN &attribute1776() const { return m_attribute1776; }
+    const CGNavAppAttributeK &attribute1860() const { return m_attribute1860; }
+    const int &value2240() const { return m_value2240; }
+    const signed char &flag2244() const { return m_flag2244; }
+    const int &value2248() const { return m_value2248; }
+    const int &value2252() const { return m_value2252; }
+    const int &value2256() const { return m_value2256; }
+    const CGNavAppAttributeO &attribute2260() const { return m_attribute2260; }
+    const CGNavAppAttributeP &attribute2276() const { return m_attribute2276; }
+    const CGNavAppAttributeP &attribute2300() const { return m_attribute2300; }
+    const int &value2324() const { return m_value2324; }
+    const CGNavAppAttributeK &attribute2328() const { return m_attribute2328; }
+    const CGNavAppAttributeH &attribute2708() const { return m_attribute2708; }
+    const CGNavAppAttributeK &attribute2844() const { return m_attribute2844; }
+    const CGNavAppAttributeJ &attribute3224() const { return m_attribute3224; }
+    const CHBString &attribute3248() const { return m_attribute3248; }
+    const CGNavAppAttributeB &attribute3252() const { return m_attribute3252; }
+    const CGNavAppAttributeQ &attribute3264() const { return m_attribute3264; }
+    const CGNavAppAttributeR &attribute3268() const { return m_attribute3268; }
+    const int &value3280() const { return m_value3280; }
+    const CGNavAppAttributeI &attribute3284() const { return m_attribute3284; }
+    const CGNavAppAttributeB &attribute3384() const { return m_attribute3384; }
+    const int &value3396() const { return m_value3396; }
+    const int &value3400() const { return m_value3400; }
+    const int &value3404() const { return m_value3404; }
+    const CGNavAppAttributeS &attribute3408() const { return m_attribute3408; }
+    const CGNavAppAttributeT &attribute3956() const { return m_attribute3956; }
+    const CGNavAppAttributeU &attribute3976() const { return m_attribute3976; }
+    const CGNavAppAttributeD &attribute4004() const { return m_attribute4004; }
+    const CGNavAppAttributeV &attribute4036() const { return m_attribute4036; }
+
     int m_value0;
     int m_value4;
     int m_value8;
@@ -486,7 +581,22 @@ private:
 
 CHBInputStream &operator>>(CHBInputStream &stream, CGNavAppMessageData &data) __asm__("FUN_0817a498");
 
-struct CGNavAppRequestArguments {
+struct CGNavAppFields : public CGNavAppAttributes {
+    const int &value4208() const { return m_value4208; }
+    const CGNavAppAttributeW &attribute4212() const { return m_attribute4212; }
+    const CGNavAppAttributeI &attribute4328() const { return m_attribute4328; }
+    const CGNavAppAttributeX &attribute4428() const { return m_attribute4428; }
+    const CGNavAppAttributeH &attribute4580() const { return m_attribute4580; }
+    const int &value4716() const { return m_value4716; }
+    const int &value4720() const { return m_value4720; }
+    const CGNavAppAttributeI &attribute4724() const { return m_attribute4724; }
+    const CHBString &attribute4824() const { return m_attribute4824; }
+    const CGNavAppAttributeY &attribute4828() const { return m_attribute4828; }
+    const int &value4852() const { return m_value4852; }
+    const CGNavAppAttributeY &attribute4856() const { return m_attribute4856; }
+    const int &value4880() const { return m_value4880; }
+    const int &value4884() const { return m_value4884; }
+
     int m_value4208;
     CGNavAppAttributeW m_attribute4212;
     CGNavAppAttributeI m_attribute4328;
@@ -508,8 +618,7 @@ public:
     CGNavAppMessage(const CHBProcess &process, int kind, unsigned id);
     void *operator new(unsigned size) throw();
 
-    CGNavAppAttributes m_data;
-    CGNavAppRequestArguments m_arguments;
+    CGNavAppFields m_data;
 };
 
 class CGNavAppStub : public CGNavStubBase {
