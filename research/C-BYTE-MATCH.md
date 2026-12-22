@@ -7368,3 +7368,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`r5 = 0; if (m_b) r5 = 1` as a call argument right after `m_a = 1`** is `f(m_a && m_b)` with the first operand
   folded away, not `m_b != 0` (which gives `tst`/`movt`); the sibling arm after `m_a = 0` passes a plain `0`
   (MMI3GApplication `mme/CPMMEMediaRecorderCINH.cc`).
+- **Member offsets loaded as separate constants** (`mov.w 0xe8,r13; mov.l @(r0,r13),r8`, `r11 = p + 0xec` read through
+  `@r11`) instead of the folded `base + disp` split are inline getters returning `const T &`
+  (`const unsigned &change() const { return m_change; }`); a by-value getter or the member itself gives the split
+  form. A constant such a getter loaded is shared with a later `this + K` of the same value. A `cmp/hi #1` range
+  test in front of a two-case `switch` is `if (x == 0 || x == 1)` around it. A list reference computed before an
+  early-return test but after the tested load: read the state into a local, take the reference, then test
+  (MMI3GApplication `mme/CPMMEPlayerLastModesManager_mediumChange.cc`).
