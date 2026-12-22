@@ -125,6 +125,7 @@ public:
     };
 
     CSmsUserText();
+    CSmsUserText(const CHBString &text);
     virtual ~CSmsUserText();
     void setText(const CHBString &text) __asm__("FUN_08f78fc4");
     void decodeGsm7(unsigned bit, unsigned count, unsigned size, const unsigned char *data) __asm__("FUN_08f78ecc");
@@ -132,6 +133,7 @@ public:
     void decodeBinary(unsigned size, const unsigned char *data) __asm__("FUN_08f79164");
     int decodeUcs2(unsigned count, unsigned size, const unsigned char *data) __asm__("FUN_08f791d8");
     unsigned encodeUcs2(unsigned size, unsigned char *data) const __asm__("FUN_08f792b4");
+    unsigned fittingLength(unsigned from, unsigned octets) const __asm__("FUN_08f79428");
     CHBString text() const __asm__("FUN_08f793e0");
     unsigned units() const __asm__("FUN_08f79404");
     unsigned octets() const __asm__("FUN_08f79416");
@@ -342,7 +344,7 @@ public:
     virtual int p20();
     virtual int p21();
     virtual int p22();
-    virtual int p23();
+    virtual int setDestination(const CSmsAddress &address);
     virtual int p24();
     virtual int p25();
     virtual int p26();
@@ -363,7 +365,7 @@ public:
     virtual int p41();
     virtual int p42();
     virtual int p43();
-    virtual int p44();
+    virtual int setText(const CHBString &text);
     virtual int p45();
     virtual int p46();
     virtual int p47();
@@ -379,10 +381,10 @@ public:
     virtual int ports(CSmsPorts8 &ports) __asm__("FUN_08f78890");
     virtual int setPorts(const CSmsPorts16 &ports);
     virtual int ports(CSmsPorts16 &ports) __asm__("FUN_08f78934");
-    virtual int p60();
-    virtual int p61();
+    virtual void setNext(CSmsPdu *next);
+    virtual CSmsPdu *next();
     virtual int setType(unsigned storage, CSmsMessageType type) __asm__("FUN_08f77e8c");
-    virtual int p63();
+    virtual int setCoding(const CSmsUserText::Coding &coding);
     virtual int encodeHeader(CHBString &hex) __asm__("FUN_08f7853c");
     virtual int decodeUserData(unsigned char coding, unsigned count, unsigned size, const unsigned char *data);
     virtual int encodeUserData(CHBString &hex);

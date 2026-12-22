@@ -103,6 +103,7 @@ split src/MMI3GApplication/hb/CHBDmsClientRegistry.cc
 split src/MMI3GApplication/hb/CHBDmsSqlClientTransaction.cc
 split src/MMI3GApplication/hb/CHBDmsSqlViewProxy.cc
 split src/MMI3GApplication/hb/CHBDmsSqlViewQueue.cc
+split src/MMI3GApplication/hb/CHBDmsSqlViewSchema.cc
 split src/MMI3GApplication/hb/CHBDmsStatementInfo.cc
 split src/MMI3GApplication/hb/CHBDmsMultiStatementInfo.cc
 split src/MMI3GApplication/hb/CDmsStatement.cc
@@ -3321,8 +3322,10 @@ split src/MMI3GApplication/sms/CSmsDeliverPdu.cc
 split src/MMI3GApplication/sms/CSmsTextPdu.cc
 split src/MMI3GApplication/sms/CSmsPdu.cc
 split src/MMI3GApplication/sms/CSmsAddress.cc
+split src/MMI3GApplication/sms/CSmsSubmitMessage.cc
 split src/MMI3GApplication/sms/smsMessageType.cc
 split src/MMI3GApplication/sms/CGGSMAlphabet.cc
+split src/MMI3GApplication/sms/CGGSMAlphabetTable.cc
 split src/MMI3GApplication/sms/CSmsUserText.cc
 split src/MMI3GApplication/sms/CSmsDownloadJob.cc
 split src/MMI3GApplication/sms/CSmsJob.cc
@@ -4409,6 +4412,7 @@ split src/MMI3GApplication/telephony/CSGTelephonyClientBaseImpl_response.cc
 split src/MMI3GApplication/telephony/CSGTelephonyClientBaseImpl_update.cc
 split src/MMI3GApplication/telephony/CSGTelephonyClientBaseNADImpl.cc
 split src/MMI3GApplication/telephony/CTelCallRequestList_copy.cc
+split src/MMI3GApplication/telephony/CTelCallAttributes.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_callActions.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_ctor.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_networkSearch.cc
