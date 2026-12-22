@@ -2436,10 +2436,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   four `dispatchSeatBit(this, &m37, 24/26/25/29, propBits(obj + 0x1ac), (uchar)propByte(obj + 0x1f0))` into `st.a..d`;
   four `trace.info(s, name(st.x))`; `m16->vt[26](m16, st)`): with `bits` and `e` locals only register numbers differ
   (the firmware has `this` r13, `&m37` r12, `propBits` r11; ours r12, r11, r10). A `which` local is further off.
-- Parked: `08854e30` (`if (resetStates(this) == 1) { mark(11..13); if (has(this, 4) == 1) 088537c4(resolve(f11),
-  &f19); 08854cd0(this); 08853924(resolve(f11), level(this, v)); 088539d4(resolve(f11), d_09a3bb00); 0885397c(resolve(f11),
-  v); commit(resolve(f11), 0, -1); }`): only the `mov.l` of the `resolve` address into r8 differs; ours hoists it above the
-  `08854cd0` call, the firmware loads it after. A `state` local or the nested form give the same.
 - Parked: `08864d94` (`switch (e->m20)`: 11 `08864d08(this)`, 12 `08864d48(this)`, 1/4 `this->vt[21](this, e, 0/1)`,
   14/10/8/9 `trace.warning(s, e->m26)` (ushort), in that block order): only the warnings differ; the firmware forms
   `e + 26` in r1 (`mov r8,r1; add #26,r1`) where ours adds into the dead r8. An inline getter, a `body` sub-struct
