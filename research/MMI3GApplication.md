@@ -3342,6 +3342,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Parked: `0869c670` (`reportStatusOfSwIds`): the firmware extends `bytes[4]` once more (`extu.b`) for the trace call,
   which also swaps r10 and r11 (`id`, `this`). Ruled out: about 60 byte/word split forms, inline helpers, local order.
+  Retry: plain shifts of `id` (`id >> 24`, `id >> 16`, `id >> 8`) have the right size and the `extu.b` (17 lines) but
+  no `extu.w` for the low word and compute the high word twice. Ruled out too: an `unsigned short` or masked low word
+  with an `unsigned` high word, the low word shifted in place (`low >>= 8`), a cast in the shift.
 - Parked: `086a09b0` (`CSWSecureSilicon::map`): the firmware keeps the flash width product in r7 up to the call of
   `089f7020`, ours in r1. Ruled out: about 80 orders and types of the four geometry stores.
 - `086a6608` (`CASWDLSource` constructor, 194 of 194 instructions): only the block that initialises the mount thread id
