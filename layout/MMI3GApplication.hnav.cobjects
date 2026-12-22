@@ -482,6 +482,8 @@ split src/MMI3GApplication/mme/CGMmeDevCtrl.cc
 split src/MMI3GApplication/mme/CGMmeExploreImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdStub.cc
+split src/MMI3GApplication/mme/CConfigFileKeyListCopy.cc
+split src/MMI3GApplication/mme/CConfigFile.cc
 split src/MMI3GApplication/mme/createMMESyncFileName.cc
 split src/MMI3GApplication/mme/CMmeConfig.cc
 split src/MMI3GApplication/mme/CSGMmeProxyConsole.cc
