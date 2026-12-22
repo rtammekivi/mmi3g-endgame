@@ -5,47 +5,15 @@
 
 #include "CHeapObject.h"
 #include "CHeapObjectBasePointer.h"
+#include "CHeapObjectPointer.h"
 #include "CHeapManagement.h"
 #include "CHeapJobBase.h"
 #include "CGnTrace.h"
 
-typedef int Bool;
 typedef unsigned char UInt8;
 typedef unsigned short UInt16;
 typedef unsigned UInt32;
 typedef unsigned long long UInt64;
-
-class CHeapObjectPointerBase {
-public:
-    CHeapObjectPointerBase() : m_object(0) {}
-    CHeapObjectPointerBase(CHeapObjectBasePointer *pointer);
-    CHeapObjectPointerBase(CHeapObjectBasePointer *pointer, CHeapObjectLoader *loader, CHeapJobQueue *queue,
-                           void *context);
-    ~CHeapObjectPointerBase();
-    void assign(const CHeapObjectPointerBase &other) __asm__("FUN_08cc4914");
-
-    CHeapObject *m_object;
-};
-
-template <class TObject>
-class CHeapObjectPointer : public CHeapObjectPointerBase {
-public:
-    CHeapObjectPointer() {}
-    CHeapObjectPointer(CHeapObjectBasePointer *pointer) : CHeapObjectPointerBase(pointer) {}
-    CHeapObjectPointer(CHeapObjectBasePointer *pointer, CHeapObjectLoader *loader, CHeapJobQueue *queue,
-                       void *context)
-        : CHeapObjectPointerBase(pointer, loader, queue, context)
-    {
-    }
-    CHeapObjectPointer &operator=(const CHeapObjectPointer &other)
-    {
-        assign(other);
-        return *this;
-    }
-    TObject *operator->() const { return static_cast<TObject *>(m_object); }
-    TObject *get() const { return static_cast<TObject *>(m_object); }
-    Bool isNull() const { return m_object == 0; }
-};
 
 class CHeapLoadableMemoryPointer;
 class COrionContainerObject;

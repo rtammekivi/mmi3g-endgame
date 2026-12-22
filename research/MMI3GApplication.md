@@ -4083,3 +4083,12 @@ Parked functions, with the best attempt and what was ruled out:
   - `08ce1a1c` (`COrionIndex::getContainersInRange`): the firmware copies the stack parameter `to` into locals at the start, ours reads it
     in place. The rest matches with `first -= (m_offsets[first] == from) & (first != 0)` and `break` in both loops.
     Ruled out: a local copy.
+
+## Terrain and trail tiles (0x8cf0300-0x8cf0e00, `terrain/`, `trail/`)
+
+- Parked:
+  - `08cf0340` (`CSoarTerrainHeader` constructor): all fields are assigned in the body after `m_size` and the version (`m_24`, `m_20`,
+    the magic, then `m_dataOffset`, `m_28`); the zero double and the address of the range are scheduled differently.
+    Ruled out: orders of the double, the range and the last three members, a range constructor or reference.
+  - `08cf093c` (`CSoarTerrain::getContainer`): the firmware keeps `this` on the stack and the oldest timestamp in `r11`, ours the other way
+    round. Ruled out: entry references and pointers, a counter shared by both loops.

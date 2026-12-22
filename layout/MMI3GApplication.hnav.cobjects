@@ -7510,6 +7510,10 @@ split src/MMI3GApplication/mapviewer/CGMapScaleSource_listener.cc
 split src/MMI3GApplication/mapviewer/CGMapScaleSource.cc
 split src/MMI3GApplication/nav/CNavigationAppConfig.cc
 split src/MMI3GApplication/nav/CGNavAppRouteList_remove.cc
+split src/MMI3GApplication/trail/CTrailTile.cc
+split src/MMI3GApplication/terrain/CSoarTerrain.cc
+split src/MMI3GApplication/terrain/CSoarTerrain_loading.cc
+split src/MMI3GApplication/terrain/CSoarTerrainContainer.cc
 split src/MMI3GApplication/orion/CBitBitDecompression.cc
 split src/MMI3GApplication/orion/CBitPlainDecompression.cc
 split src/MMI3GApplication/orion/CByteBitDecompression.cc
