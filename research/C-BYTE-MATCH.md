@@ -6899,3 +6899,27 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`ms = uptimeMs(); slogf(..., ms);`) (dev-adjmanager `main`).
 - **The allocation pointer's initialiser**: `p = NULL` at the declaration before `p = calloc(...)` loses the no-alias
   information of the result and so changes scheduling after it; try the declaration with and without it (dev-ipc).
+- **Both bytes zero-extended before a `cmp/eq`** (`mov.b; mov.b; extu.b; extu.b; cmp/eq`) where ours compares the
+  sign-extended loads: one side comes from an inline getter returning `unsigned char` by value, not `const unsigned char &`.
+- **All arguments loaded before `add #-N,r15`, through one stepped pointer**: the fields are read by inline getters; plain
+  member accesses are loaded one by one between the pushes.
+- **`base + off` formed before a branch and loaded in its delay slot** (`v = p->validity(); a = p->value(); if (v == 2)
+  m = a;`): both values are locals read before the test, validity first; a reference or a late read moves the load down.
+- **`&obj.f` kept in a callee-saved register between a call that computes `f` and a later read**: the store goes through an
+  inline setter (`obj.setF(call())`).
+- **List `operator[]`**: declare only `const T &operator[](int) const` out of line and make the non-const one an inline
+  `const_cast` wrapper. A non-const out-of-line `operator[]` changes the argument order (all references first, then the loads)
+  and the register allocation of every loop over the list.
+- **`add #off,r8; jsr ctor; mov r8,r4` with the object's address kept for later stores**: the constructor is an inline one that
+  calls the out-of-line function (`T() { init(); }`); calling the out-of-line constructor directly recomputes the address.
+- **`movt; movt; and; tst` before a branch**: both values are locals and the test goes through a flag
+  (`int both = a == 2 && b == 1; if (both)`).
+- **`T copy(getter())` and `T copy = getter()` differ in GCC 3.4** when `T` has a copy constructor and the getter returns a const
+  reference: the stack address of the copy gets another allocation priority (`add #16,r4; add r14,r4` against a saved register).
+  Try both, together with one or two levels of inline getters (`m_a->getX()` against `m_a->getX()` calling `m_b.getX()`).
+- **`mov #1,rN; tst rN,rN` that is never folded**: a flag set to 1 in an earlier block, tested after a call block and
+  spilled, so reload rematerialises the constant. `bool ok = false; if (a) error(); else if (b) ok = true; if (ok) {
+  ...; if (!p) ok = false; } else error(); if (ok) ...` gives it; setting `ok = true` right before the test folds it.
+- **Call through `r1` instead of `r0`** for a virtual call whose result is unused: the method returns `void`.
+- **`int flag = a && b; if (flag)`** where the operands are calls taking temporaries: a plain `if (a && b)` orders the
+  temporaries' destructors differently.

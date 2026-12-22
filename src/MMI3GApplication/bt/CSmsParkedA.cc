@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN10CList88080C1Ev=0x080642b0 _ZN10CBase88080C2EPKc=0x09122888 _ZN9C08988080C1EPv=0x08988080 _ZTV9C08988080=0x096fc504 _ZN10CBase8cd2cC2Ev=0x08f7fd94 _ZN9C0898cd2cC1Ev=0x0898cd2c _ZTV9C0898cd2c=0x096fe7a0 _ZN11CBaseA7e3ecD2Ev=0x091c7c5c _ZN11CBaseB7e3ecD2Ev=0x08fddbb0 _ZN11CBaseC7e3ecD2Ev=0x091333b8 _ZN10CMemA7e3ecD1Ev=0x080728e0 _ZN9C0897e3ecD1Ev=0x0897e3ec _ZTV9C0897e3ec=0x0970a3cc */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN10CList88080C1Ev=0x080642b0 _ZN10CBase88080C2EPKc=0x09122888 _ZN9C08988080C1EPv=0x08988080 _ZTV9C08988080=0x096fc504 _ZN10CBase8cd2cC2Ev=0x08f7fd94 _ZN9C0898cd2cC1Ev=0x0898cd2c _ZTV9C0898cd2c=0x096fe7a0 */
 #include "CHBTrace.h"
 #include "CHBString.h"
 
@@ -178,74 +178,4 @@ C0898cd2c::C0898cd2c()
     m_c0 = 1;
     m_ac = F0839075c(m_40.c_str());
     F0898ccdc(this);
-}
-
-class CBaseA7e3ec {
-public:
-    virtual ~CBaseA7e3ec();
-    virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5();
-    virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9();
-    virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13();
-    char m_a[0x6c - 4];
-};
-
-class CBaseB1_7e3ec {
-public:
-    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
-    virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7();
-    virtual void b8(); virtual void b9(); virtual void b10(); virtual void b11();
-    virtual void b12();
-    char m[12];
-};
-class CBaseB2_7e3ec {
-public:
-    virtual void bb0(); virtual void bb1(); virtual void bb2(); virtual void bb3();
-    char m[8];
-};
-class CBaseB7e3ec : public CBaseB1_7e3ec, public CBaseB2_7e3ec {
-public:
-    virtual ~CBaseB7e3ec();
-};
-
-class CBaseC1_7e3ec {
-public:
-    virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3();
-    virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7();
-    virtual void c8(); virtual void c9(); virtual void c10(); virtual void c11();
-    virtual void c12(); virtual void c13(); virtual void c14(); virtual void c15();
-    virtual void c16(); virtual void c17(); virtual void c18(); virtual void c19();
-    virtual void c20(); virtual void c21(); virtual void c22(); virtual void c23();
-    virtual void c24(); virtual void c25(); virtual void c26(); virtual void c27();
-    virtual void c28(); virtual void c29(); virtual void c30(); virtual void c31();
-    virtual void c32(); virtual void c33(); virtual void c34(); virtual void c35();
-    virtual void c36(); virtual void c37(); virtual void c38(); virtual void c39();
-    virtual void c40(); virtual void c41(); virtual void c42(); virtual void c43();
-    virtual void c44(); virtual void c45(); virtual void c46();
-    char m[12];
-};
-class CBaseC2_7e3ec {
-public:
-    virtual void cc0();
-    char m[12];
-};
-class CBaseC7e3ec : public CBaseC1_7e3ec, public CBaseC2_7e3ec {
-public:
-    virtual ~CBaseC7e3ec();
-};
-
-struct CMemA7e3ec {
-    int m[5];
-    ~CMemA7e3ec();
-};
-
-class C0897e3ec : public CBaseA7e3ec, public CBaseB7e3ec, public CBaseC7e3ec {
-public:
-    virtual void a2();
-    virtual ~C0897e3ec();
-    CMemA7e3ec m_a8;
-    CHBString m_bc;
-};
-
-C0897e3ec::~C0897e3ec()
-{
 }
