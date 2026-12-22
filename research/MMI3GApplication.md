@@ -3410,3 +3410,11 @@ Parked:
     register of `result` (r13, known to be 0) as the loop counter; ours loads a new 0 and shifts event and `result` by
     one register. Ruled out: `result` and `strategy` by value, by reference and through getters, the resolver in a local
     or as a structure at 64, `int i = result`, loop variable declared before the count.
+- Video management, 0x843:
+  - `0843641c` (`CVideoChannel::setVideoWatchdog`): with plain `if`/`else` calls r9 and r10 (`enable`, `this`) are
+    swapped; with an inline that picks enable or disable only `tst r0; mov r0,r8` against `mov r0,r8; tst r8` is left.
+    Ruled out: result by value and by reference, bool overloads, the call in a conditional expression.
+  - `08432fc8` (`CVideoControlInterface::switchVideoPath`): 47 lines differ. The original copies `request` from its stack
+    argument into a slot of its own (frame 16, ours 12) and keeps the result of `selectViewport` in r1 through both
+    arms (`mov r0,r1` twice, then `tst r1,r1`). Ruled out: `request` as bool, unsigned, reference or local copy; the
+    result as int, bool or byte, initialised or not; `switch`, both arm orders, conditional expression.

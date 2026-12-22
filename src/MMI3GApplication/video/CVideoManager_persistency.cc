@@ -25,10 +25,10 @@ void CVideoManager::loadPersistencyFeature(const int &feature)
                 m_connections[i]->setProperty(feature);
             m_connections[i]->applyProperty(feature);
         }
-        for (i = 0; i < m_sinks.count(); i++) {
-            CVideoConnection *connection = m_sinks[i].connection();
+        for (i = 0; i < m_channels.count(); i++) {
+            CVideoConnection *connection = m_channels[i].connection();
             if (connection)
-                m_sinks[i].applyFeature(connection, feature, 1);
+                m_channels[i].applyFeature(connection, feature, 1);
         }
         break;
     }

@@ -27,8 +27,8 @@ void CVideoManager::requestActivityDetection(const unsigned char &source, const 
 {
     CHBTrace trace(&traceVideoManagerRequest);
     if (source && sink) {
-        CVideoConnection *connection = findActivityConnection(source, sink);
-        CVideoSink *channel = findSink(sink);
+        CVideoConnection *connection = findConnection(source, sink);
+        CVideoChannel *channel = findChannel(sink);
         int missing = !connection;
         int known = channel != 0;
         if (missing & known) {

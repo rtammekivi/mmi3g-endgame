@@ -56,7 +56,7 @@ void CVideoManager::requestSetDeInterlacing(const unsigned char &source, const u
         findConnections(source, sink, connections);
         for (int i = 0; i < connections.count(); i++) {
             connections[i]->setDeInterlacing(mode);
-            CVideoSink *target = findSink(connections[i]->m_sink);
+            CVideoChannel *target = findChannel(connections[i]->m_sink);
             if (target) {
                 CVideoConnection *connection = connections[i];
                 int feature = FEATURE_DEINTERLACING;
@@ -78,7 +78,7 @@ void CVideoManager::requestSetVideoStandard(const unsigned char &source, const u
         findConnections(source, sink, connections);
         for (int i = 0; i < connections.count(); i++) {
             connections[i]->setVideoStandard(standard);
-            CVideoSink *target = findSink(connections[i]->m_sink);
+            CVideoChannel *target = findChannel(connections[i]->m_sink);
             if (target) {
                 CVideoConnection *connection = connections[i];
                 int feature = FEATURE_VIDEO_STANDARD;
@@ -100,7 +100,7 @@ void CVideoManager::requestSetFeature(const unsigned char &source, const unsigne
         findConnections(source, sink, connections);
         for (int i = 0; i < connections.count(); i++) {
             connections[i]->setFeature(feature, value);
-            CVideoSink *target = findSink(connections[i]->m_sink);
+            CVideoChannel *target = findChannel(connections[i]->m_sink);
             if (target)
                 target->applyFeature(connections[i], feature, 1);
         }
@@ -118,7 +118,7 @@ void CVideoManager::requestChangeFeature(const unsigned char &source, const unsi
         findConnections(source, sink, connections);
         for (int i = 0; i < connections.count(); i++) {
             connections[i]->changeFeature(feature, step);
-            CVideoSink *target = findSink(connections[i]->m_sink);
+            CVideoChannel *target = findChannel(connections[i]->m_sink);
             if (target)
                 target->applyFeature(connections[i], feature, 1);
         }
