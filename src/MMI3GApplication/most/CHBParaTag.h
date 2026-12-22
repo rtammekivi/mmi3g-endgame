@@ -4,11 +4,14 @@
 #pragma interface
 #include "CHBLogFuncBase.h"
 
+struct CHBByteRange;
+
 class CHBParaTag : public CHBParameter {
 public:
     CHBParaTag(int value);
     CHBParaTag(unsigned long value);
     CHBParaTag(int value, const void *range);
+    CHBParaTag(int value, const CHBByteRange *range);
     virtual ~CHBParaTag();
     virtual void vf24();
     virtual void vf28();

@@ -16,6 +16,7 @@ public:
     CHBSemaphore() : m_data(semaphoreInit) {}
     void create(int count, int a, int max) __asm__("FUN_08080380");
     void destroy() __asm__("FUN_08080488");
+    int wait(int timeout) __asm__("FUN_080804bc");
 
 private:
     CHBSemaphoreData m_data;
@@ -37,6 +38,8 @@ public:
     virtual ~CHBRunnable();
     virtual int execute() = 0;
     virtual void stop() = 0;
+    void enter() __asm__("FUN_08082f98");
+    void leave() __asm__("FUN_08082f7e");
 
 private:
     int m_4;

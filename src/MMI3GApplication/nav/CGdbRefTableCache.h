@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CGdbLineRef.h"
+#include "CGdbLineRefUpdates.h"
 
 struct SGdbRefTable {
     unsigned short m_tile;

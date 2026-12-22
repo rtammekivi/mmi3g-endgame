@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN21CGMostNavigationProxyC1EiiP25CGMostFileResourceLocator=0x081aebe8 _Znwj=0x0807e738 */
+/* asmtree-syms: _ZN21CGMostNavigationProxyC1EiiP18CMostEventReceiver=0x081aebe8 _Znwj=0x0807e738 */
 #include "CGMostFileResourceLocator.h"
 
 class CGMostProxyMap {
@@ -37,7 +37,7 @@ void defaultInstanceKey() __asm__("FUN_0808b008");
 
 extern const char sourceFile[] __asm__("s_093ddea4");
 
-CGMostNavigationProxy *CGMostNavigationProxy::find(void *key, CGMostFileResourceLocator *handler, int failed)
+CGMostNavigationProxy *CGMostNavigationProxy::find(void *key, CMostEventReceiver *handler, int failed)
 {
     if (failed)
         hbAssertFailed(650, sourceFile);
@@ -55,7 +55,7 @@ CGMostNavigationProxy *CGMostNavigationProxy::find(void *key, CGMostFileResource
     return proxy;
 }
 
-CGMostNavigationProxy *CGMostNavigationProxy::create(int instance, CGMostFileResourceLocator *handler, int failed)
+CGMostNavigationProxy *CGMostNavigationProxy::create(int instance, CMostEventReceiver *handler, int failed)
 {
     if (failed)
         hbAssertFailed(673, sourceFile);

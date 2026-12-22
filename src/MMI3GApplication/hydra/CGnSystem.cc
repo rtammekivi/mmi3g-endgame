@@ -119,9 +119,9 @@ void lockSpin(volatile unsigned *lock)
     }
 }
 
-const char *CGnTimeText::set(double seconds)
+const char *formatTime(double seconds, char *text)
 {
     unsigned milliseconds = (unsigned)(seconds * 1000.0);
-    sprintf(m_text, s_timeFormat, milliseconds / 1000, milliseconds % 1000);
-    return m_text;
+    sprintf(text, s_timeFormat, milliseconds / 1000, milliseconds % 1000);
+    return text;
 }

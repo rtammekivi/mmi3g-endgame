@@ -9,6 +9,7 @@
 class CGCoordinates {
 public:
     CGCoordinates();
+    CGCoordinates(const int &longitude, const int &latitude);
     CGCoordinates(const CGCoordinates &other);
     ~CGCoordinates();
     CHBString toString() const __asm__("FUN_08340560");
@@ -27,10 +28,14 @@ public:
     CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
     bool operator==(const CGSegmentId &other) const __asm__("FUN_081b029c");
     CGSegmentId &operator=(const CGSegmentId &other) __asm__("FUN_081b03bc");
+    void clear() __asm__("FUN_081b02d4");
+    void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
 
 private:
     int m_0[5];
 };
+
+class CNavLocation;
 
 class CGLocationText {
 public:
@@ -39,19 +44,24 @@ public:
     ~CGLocationText();
     bool operator==(const CGLocationText &other) const __asm__("FUN_0834483c");
     CGLocationText &operator=(const CGLocationText &other) __asm__("FUN_0834498c");
+    CGLocationText &operator=(const CNavLocation &location) __asm__("FUN_0834498c");
 
 private:
     int m_0[8];
 };
 
+class CGManeuverStep;
+
 class CGManeuverDescriptor {
 public:
     CGManeuverDescriptor();
+    CGManeuverDescriptor(unsigned char direction, unsigned char angle);
     CGManeuverDescriptor(const CGManeuverDescriptor &other);
     ~CGManeuverDescriptor();
     CHBString toString() const __asm__("FUN_0833fc08");
     bool operator==(const CGManeuverDescriptor &other) const __asm__("FUN_0833fcec");
     CGManeuverDescriptor &operator=(const CGManeuverDescriptor &other) __asm__("FUN_08340234");
+    int append(const CGManeuverStep &step) __asm__("FUN_083403f0");
 
 private:
     int m_0[6];
@@ -64,10 +74,16 @@ public:
     ~CHBMemoryStream();
     bool operator==(const CHBMemoryStream &other) const __asm__("FUN_0807d8e4");
     CHBMemoryStream &operator=(const CHBMemoryStream &other) __asm__("FUN_0807d6b4");
+    const int &size() const { return m_size; }
+    void rewind() { m_20 = 0; }
 
 private:
-    int m_0[6];
+    int m_0[4];
+    int m_size;
+    int m_20;
 };
+
+class CGSignpostEntry;
 
 class CGSignPostInfo {
 public:
@@ -77,6 +93,7 @@ public:
     CHBString toString() const __asm__("FUN_083411ac");
     bool operator==(const CGSignPostInfo &other) const __asm__("FUN_08341394");
     CGSignPostInfo &operator=(const CGSignPostInfo &other) __asm__("FUN_08341458");
+    int append(const CGSignpostEntry &entry) __asm__("FUN_08341788");
 
 private:
     int m_0[6];
@@ -90,6 +107,7 @@ public:
     int count() const { return m_0[0]; }
     bool operator==(const CGPois &other) const __asm__("FUN_08335960");
     CGPois &operator=(const CGPois &other) __asm__("FUN_08335b00");
+    void append(const CNavLocation &location) __asm__("FUN_0814d244");
 
 private:
     int m_0[11];
@@ -108,8 +126,12 @@ public:
     CHBList<CHBString> &dump(CHBList<CHBString> &lines) const __asm__("FUN_0833c074");
     bool isSameContent(const CGRouteSegment &segment) const __asm__("FUN_0833b53c");
     bool operator==(const CGRouteSegment &segment) const __asm__("FUN_0833b7dc");
+    const CGSegmentId &segmentId() const { return m_id; }
+    const int &routeHandle() const { return m_routeHandle; }
+    int distance() const { return m_distance; }
+    int remainingDistance() const { return m_remainingDistance; }
+    void setParentId(const CGSegmentId &parentId) { m_parentId = parentId; }
 
-private:
     int m_nodeType;
     int m_routeType;
     int m_isExpandable;

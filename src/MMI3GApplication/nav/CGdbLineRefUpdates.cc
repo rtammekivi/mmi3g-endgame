@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN11CGdbLineRefC1Ev=0x08cadd54 */
 #include "../hb/CGHydraContainerServer.h"
-#include "CGdbLineRef.h"
+#include "CGdbLineRefUpdates.h"
 #include "gdbCheck.h"
 
 extern const CGTraceInfo lineReferenceInfo __asm__("d_0981e030");

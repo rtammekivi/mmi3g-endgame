@@ -1,5 +1,5 @@
-#ifndef CGDBLINEREF_H
-#define CGDBLINEREF_H
+#ifndef CGDBLINEREFUPDATES_H
+#define CGDBLINEREFUPDATES_H
 
 #pragma interface
 

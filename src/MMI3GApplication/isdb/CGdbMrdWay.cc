@@ -1,0 +1,95 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
+/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN13CGdbMrdObjectC2EhP22CHeapObjectBasePointer=0x08cbef74 _ZN13CGdbMrdObjectD2Ev=0x08cbefbc _ZN10CGdbMrdWayC1EP23CGdbRouteAdministration=0x08cbdee8 _ZN10CGdbMrdWayD1Ev=0x08cbdeb0 _ZN10CGdbMrdWayD0Ev=0x08cbde70 _ZTV10CGdbMrdWay=0x098234a4 _ZN19CGdbRawRoutePointerC1Ev=0x08c90248 _ZN11CGdbMrdRootC1Ev=0x08cbe7cc _ZN11CGdbMrdTripC1Ev=0x08cc37f4 _ZN23CGdbRouteAdministrationC1ER11CGdbPointer=0x08cbb884 _ZN23CGdbRouteAdministrationD1Ev=0x08cbbd84 _ZN23CGdbRouteAdministrationD0Ev=0x08cbbcf4 _ZTV23CGdbRouteAdministration=0x09822650 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618  */
+#include "CGdbMrdWay.h"
+#include "CGdb.h"
+#include "CGdbMrdTrip.h"
+#include "CGdbRouteAdministration.h"
+#include "CGnTrace.h"
+
+extern "C" char *strcpy(char *target, const char *source);
+
+extern const CGnTraceContext traceAbortProcess __asm__("d_09823b44");
+extern const CGnTraceContext traceCreate __asm__("d_09823b68");
+extern const char s_mrdWay[] __asm__("s_098239d4");
+extern const char s_false[] __asm__("s_098235e4");
+extern const char s_defaultCaseInSwitch[] __asm__("s_098235ec");
+extern const char s_tripPointerIsNotNull[] __asm__("s_09823aa4");
+extern const char s_tripNodeNotExistent[] __asm__("s_09823abc");
+extern const char s_equalNavIds[] __asm__("s_09823ad4");
+extern const char s_creatingNodeSNavIdDoesNot[] __asm__("s_09823ae0");
+
+CGdbMrdWay::CGdbMrdWay(CGdbRouteAdministration *administration)
+    : CGdbMrdObject(31, 0), m_administration(administration), m_72(0), m_76(0), m_80(0), m_84(0), m_86(0), m_routeType(0)
+{
+}
+
+void CGdbMrdWay::getDescription(char *description)
+{
+    CGnTraceNull trace;
+    if (description)
+        strcpy(description, s_mrdWay);
+}
+
+unsigned CGdbMrdWay::AbortProcess()
+{
+    CGnTraceScope trace(&traceAbortProcess);
+    switch (m_state) {
+    case StateIdle:
+    case StateBegin: {
+        TIsGdbMrdChange change;
+        change.m_flags = 8;
+        change.m_offset = 0;
+        m_trip->AddChange(change);
+        m_change.m_flags |= 32;
+        m_state = StateReady;
+        return 0;
+    }
+    case StateSubtree:
+        m_new.m_rawRoute = CGdbRawRoutePointer();
+        m_change.m_offset = 0;
+        m_change.m_flags |= 40;
+        m_state = StateReady;
+        return 0;
+    case StateReady:
+        return 0;
+    default:
+        GN_ASSERT(&traceAbortProcess, GnWarning, 842, s_false, (s_defaultCaseInSwitch));
+        return 0x80000000;
+    }
+}
+
+unsigned CGdbMrdWay::GetRawRoute(CGdbRawRoutePointer &rawRoute)
+{
+    CGnTraceNull trace;
+    rawRoute = m_rawRoute;
+    return 0;
+}
+
+void CGdbMrdWay::Create(const CRouteIdentifier &identifier, const CGdbMrdObjectPointer &trip, CGdb &gdb,
+                        CGdbRouteAdministration &administration, CGdbMrdObjectPointer &wayPointer)
+{
+    CGnTraceScope trace(&traceCreate);
+    wayPointer.clear();
+    if (!trip.m_object) {
+        GN_ASSERT(&traceCreate, GnError, 275, s_tripPointerIsNotNull, (s_tripNodeNotExistent));
+        return;
+    }
+    if (!identifier.equalNavIds(trip->m_identifier)) {
+        GN_ASSERT(&traceCreate, GnError, 285, s_equalNavIds,
+                  (s_creatingNodeSNavIdDoesNot, identifier.getNavId(), trip->m_identifier.getNavId()));
+        return;
+    }
+    CGdbMrdWay *way = new (gdb.getManagement(), 0) CGdbMrdWay(&administration);
+    if (!way)
+        return;
+    CGdbRawRoute *rawRoute = CGdbRawRoute::create(1, &gdb);
+    if (!rawRoute) {
+        way->release();
+        return;
+    }
+    way->m_gdb = &gdb;
+    way->m_identifier = identifier;
+    way->m_trip = trip;
+    way->m_rawRoute.set(rawRoute);
+    wayPointer.set(way);
+}
