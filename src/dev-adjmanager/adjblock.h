@@ -36,7 +36,8 @@ typedef struct bios_header {
     unsigned unknown0;
     unsigned unknown1;
     unsigned adjustOffset;
-    unsigned startPattern[4];
+    unsigned startBios[2];
+    unsigned startAppl[2];
     unsigned biosSize;
     unsigned unknown2;
 } bios_header_t;
@@ -44,7 +45,7 @@ typedef struct bios_header {
 extern unsigned adjBlock __asm__("d_0804b558");
 extern adj_header_t adjHeader __asm__("d_0804b55c");
 extern adj_vars_t adjVars __asm__("d_0804b568");
-extern unsigned biosFlash __asm__("d_0804b598");
+extern unsigned long biosFlash __asm__("d_0804b598");
 extern bios_header_t biosRam __asm__("d_0804b59c");
 
 int readBiosHeaderCrc(void) __asm__("FUN_080412e0");
