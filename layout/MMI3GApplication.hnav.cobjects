@@ -7291,6 +7291,12 @@ split src/MMI3GApplication/hb/CSettingValue_convert.cc
 split src/MMI3GApplication/hb/CBareFD_commit.cc
 split src/MMI3GApplication/fuf/fufRecordLists.cc
 split src/MMI3GApplication/fuf/fufCommands.cc
+split src/MMI3GApplication/fuf/CNodePair.cc
+split src/MMI3GApplication/fuf/CGroupData.cc
+split src/MMI3GApplication/fuf/CBranchStack.cc
+split src/MMI3GApplication/fuf/CBranchNode.cc
+split src/MMI3GApplication/fuf/CBareFD.cc
+split src/MMI3GApplication/fuf/CAddPatternCmd.cc
 split src/MMI3GApplication/fuf/CUnifier.cc
 split src/MMI3GApplication/fuf/CPatType.cc
 split src/MMI3GApplication/fuf/CPatternItems.cc
