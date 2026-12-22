@@ -56,15 +56,20 @@ public:
     void setActiveMedia(unsigned long long deviceID, int enabled, unsigned long long mediaID, int a, const int &b) __asm__("FUN_0918d768");
     const CMediaEntryList &media() const { return m_media; }
     int mediaState() const { return m_mediaState; }
+    const int &dmsState() const { return m_dmsState; }
+    const int &startupState() const { return m_startupState; }
     const CSyncRequestList &syncs() const { return m_syncs; }
 
 private:
     char m_0[100];
     CMediaEntryList m_media;
-    char m_144[216 - 144];
+    char m_144[212 - 144];
+    int m_dmsState;
     CSyncRequestList m_syncs;
     char m_220[248 - 220];
     int m_mediaState;
+    int m_252[2];
+    int m_startupState;
 };
 
 class CPMMEMediaBaseCtrl {

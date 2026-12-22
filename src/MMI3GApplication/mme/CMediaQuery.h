@@ -95,6 +95,8 @@ struct CMediaSourceKey {
 
 struct CPlaylistEntry {
     CPlaylistEntry();
+    CPlaylistEntry(const CPlaylistEntry &entry);
+    CPlaylistEntry(long long id, const CHBString &name, const CHBString &displayName, int type, int a, int flags);
     ~CPlaylistEntry();
     void setPlaylists() __asm__("FUN_087d7a60");
     unsigned long long getId() const { return id; }
@@ -119,6 +121,7 @@ public:
     CPlaylistEntryList &operator=(const CPlaylistEntryList &list) __asm__("FUN_08780c34");
     void clear() __asm__("FUN_087781e0");
     void append(const CPlaylistEntry &entry) __asm__("FUN_08778968");
+    void insert(int index, int count, const CPlaylistEntry &entry) __asm__("FUN_087787fc");
     int size() const { return count; }
 
     int count;

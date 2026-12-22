@@ -59,7 +59,7 @@ void CPMMEMediaRecorderDMS::selectEntry(int isContentFilter, const CPlaylistEntr
         } else {
             trace.info(sEntrySelected, entryID, entryTypeName(entryType));
             m_folderKind = selectionKind(levels[1].type);
-            updateSelection(entryID, entryType, isRecursive, mediaType, isSelected, m_folderKind, 0);
+            executeCopyQueueEntry(entryID, entryType, isRecursive, mediaType, isSelected, m_folderKind, 0);
             return;
         }
         trace.info(sExecuting);
@@ -75,6 +75,6 @@ void CPMMEMediaRecorderDMS::selectEntry(int isContentFilter, const CPlaylistEntr
     } else {
         trace.info(sNonContent);
         m_folderKind = 0;
-        updateSelection(entryID, entryType, isRecursive, mediaType, isSelected, m_folderKind, 0);
+        executeCopyQueueEntry(entryID, entryType, isRecursive, mediaType, isSelected, m_folderKind, 0);
     }
 }

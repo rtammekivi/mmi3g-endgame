@@ -20,6 +20,7 @@ private:
 class CPIPodFolderIDMapper {
 public:
     void split(const long long &id, int &kind, int &folder, int &index) __asm__("FUN_0878bfbc");
+    void splitEntryID(const long long &id, int &folder, int &offset, int &level) { split(id, offset, level, folder); }
     static void makeEntryID(unsigned long long &id, int offset, int folder, const char *name) __asm__("FUN_0878bc9c");
     static const unsigned long long &entryID(int offset, int folder, const char *name) __asm__("FUN_0878bd90");
 

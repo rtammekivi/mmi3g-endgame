@@ -6,6 +6,7 @@
 #include "CHBList.h"
 #include "CHBString.h"
 #include "CMediumInfo.h"
+#include "CMetadataValueList.h"
 
 extern "C" void *memcpy(void *dst, const void *src, unsigned n);
 
@@ -348,8 +349,25 @@ struct CAudioInfo {
     unsigned m_bitrate;
 };
 
+struct SPlayerEntry {
+    int m_number;
+    CMetadataValueList m_values;
+};
+
+class CPlayerEntryList {
+public:
+    const SPlayerEntry &operator[](int i) const __asm__("FUN_083fea10");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[11];
+};
+
 class CPMMEPlayer {
 public:
+    const CPlayerEntryList &entries() const { return m_entries; }
+    const int &listResult() const { return m_listResult; }
     void resume(const long long &medium, CHBString *name, int *track, int position) __asm__("FUN_0846227c");
     void setFilePos(const unsigned long long &mediumID, const CHBString &path, const int &time, int useTime) __asm__("FUN_0846227c");
     void setTrackPos(int track, const int &time, int useTime) __asm__("FUN_08462234");
@@ -419,6 +437,9 @@ public:
     long long m_errorFid;
     int m_playEvent;
     long long m_playEventFid;
+    char m_1a0[0x1d8 - 0x1a0];
+    CPlayerEntryList m_entries;
+    int m_listResult;
 };
 
 struct CTracksessionMapping {
