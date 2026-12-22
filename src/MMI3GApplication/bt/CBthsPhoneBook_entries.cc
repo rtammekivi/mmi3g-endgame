@@ -203,6 +203,6 @@ void CBthsPhoneBook::initialize()
     m_pendingEntries.resize(0, 0);
     m_maxEntries = 99999;
     m_178 = 0;
-    m_entryIds.clear();
-    m_148 = 0;
+    m_profileIdentifiers.clear();
+    m_collecting = 0;
 }

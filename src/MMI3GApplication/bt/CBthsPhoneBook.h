@@ -5,9 +5,13 @@
 
 class CBthsHmiCtrl;
 
+class CBthsProfileIdList;
+
 class CBthsIntList {
 public:
     CBthsIntList();
+    CBthsIntList(const CBthsIntList &other);
+    CBthsIntList &operator=(const CBthsProfileIdList &other) __asm__("FUN_080d6bd4");
     ~CBthsIntList();
     int count() const { return m_count; }
     void resize(int count, const int &fill) __asm__("FUN_0814b1e0");
@@ -52,6 +56,7 @@ public:
 class CBthsStringList {
 public:
     CBthsStringList();
+    CBthsStringList(const CBthsStringList &other);
     ~CBthsStringList();
     void clear() __asm__("FUN_0806e1c4");
     int count() const { return m_count; }
@@ -62,6 +67,49 @@ public:
     int m_capacity;
     CHBString *m_data;
     CHBString m_default;
+};
+
+class CBthsPinStateList {
+public:
+    CBthsPinStateList();
+    CBthsPinStateList(const CBthsPinStateList &other);
+    ~CBthsPinStateList();
+    void resize(int count, const int &fill) __asm__("FUN_0883d6c4");
+    void append(const int &state) __asm__("FUN_0883d830");
+
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
+struct SProfileSize {
+    int m_id;
+    int m_size;
+};
+
+class CProfileSizeList {
+public:
+    int count() const { return m_count; }
+    const SProfileSize &operator[](int i) const __asm__("FUN_0883c050");
+
+    int m_count;
+};
+
+struct SProfileIdentifier {
+    int m_id;
+    CHBString m_imei;
+    CHBString m_imsi;
+};
+
+class CProfileIdentifierList {
+public:
+    int count() const { return m_count; }
+    void clear() __asm__("FUN_0883e5e4");
+    const SProfileIdentifier &operator[](int i) const __asm__("FUN_0883c018");
+
+    int m_count;
+    int m_4[4];
 };
 
 class SCategoryList {
@@ -206,10 +254,24 @@ struct CTelephonyBookData {
 
 class CTelephonyBookStub {
 public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
+    virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60();
+    virtual void updateActiveProfile(const int &profile, const int &state);
     void deleteList(const int &list) __asm__("FUN_0883630c");
     void deleteListEntry(const int &list, int id) __asm__("FUN_08836340");
 
-    int m_0[5];
+    int m_4[4];
     CTelephonyBookData *m_data;
     int m_18;
 };
@@ -245,7 +307,7 @@ public:
 
 struct SAddressbookProfile {
     int m_id;
-    int m_4;
+    CHBString m_name;
     CHBString m_pin;
     CBthsProfileIdList m_trusted;
 };
@@ -264,11 +326,11 @@ public:
 struct CProfileData {
     int m_0[25];
     int m_active;
-    int m_68;
+    int m_home;
     CAddressbookProfileList m_profiles;
     int m_94[7];
     int m_activeState;
-    int m_b4;
+    int m_homeState;
     int m_profilesState;
 };
 
@@ -313,6 +375,22 @@ public:
     const CProfileData &data() const { return *m_data; }
     int profilesState() const { return m_data->m_profilesState; }
     int activeState() const { return m_data->m_activeState; }
+    int homeState() const { return m_data->m_homeState; }
+    const int &active(int &state) const
+    {
+        state = m_data->m_activeState;
+        return m_data->m_active;
+    }
+    const int &home(int &state) const
+    {
+        state = m_data->m_homeState;
+        return m_data->m_home;
+    }
+    const CAddressbookProfileList &profiles(int &state) const
+    {
+        state = m_data->m_profilesState;
+        return m_data->m_profiles;
+    }
     int activateProfile(int id) __asm__("FUN_0883678c");
 
     int m_0[5];
@@ -338,13 +416,6 @@ public:
     const SResolvedNumber &operator[](int i) const __asm__("FUN_0883c2e0");
 
     int m_count;
-};
-
-class SEntryIdList {
-public:
-    void clear() __asm__("FUN_0883e5e4");
-
-    int m_0[5];
 };
 
 class CBthsPhoneBook {
@@ -380,6 +451,7 @@ public:
     void responseGetEntryResult(const int &res, const SABEntry &entry) __asm__("FUN_0883f0cc");
     void sendList(unsigned mode, const SABViewEntryList &entries, int found) __asm__("FUN_0883c4a0");
     void explore() __asm__("FUN_088377e0");
+    void collectProfileInfo(const CProfileSizeList &sizes) __asm__("FUN_0883d84c");
     int searchSpeller(int mode, const CHBString &text) __asm__("FUN_08837bb8");
     int createEntry(const SNewBookEntry &entry) __asm__("FUN_0883baa0");
     int entryCrc(const SABEntry &entry) __asm__("FUN_08839ee4");
@@ -414,7 +486,7 @@ public:
     int m_idCount;
     int m_maxEntries;
     int m_138[4];
-    int m_148;
+    int m_collecting;
     int m_listMode;
     int m_searchCount;
     int m_spellerReady;
@@ -429,7 +501,7 @@ public:
     int m_entryCrc;
     CBthsStringList m_numbersToResolve;
     CHBString m_spellerMatch;
-    SEntryIdList m_entryIds;
+    CProfileIdentifierList m_profileIdentifiers;
     int m_2fc;
     CBthsHmiCtrl *m_ctrl;
     SBookEntry *m_entries;
