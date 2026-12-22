@@ -13,9 +13,12 @@ public:
     CNavIdList();
     CNavIdList(const CNavIdList &other);
     ~CNavIdList();
+    const int &at(int index) const __asm__("FUN_080a0610");
+    int count() const { return m_count; }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CGSNavTrigger {
@@ -149,6 +152,37 @@ private:
     void *m_value;
 };
 
+class CGSNavPoiCriterionList {
+public:
+    CGSNavPoiCriterionList(const CGSNavPoiCriterionList &other);
+    ~CGSNavPoiCriterionList();
+    const int &at(int index) const __asm__("FUN_08dbc890");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+struct SGSNavPoiMode {
+    int m_0;
+    CNavIdList m_ids;
+    unsigned m_mode;
+    int m_radius;
+    int m_limit;
+    CGSNavPoiCriterionList m_criteria;
+    int m_handle;
+    CNavLocation m_location;
+};
+
+class CGSNavPoiModeAttribute : public CGSNavTrigger {
+public:
+    void set(CGSNavPoiCriterionList criteria, CHBString radius, CHBString limit, const CNavLocation &location) __asm__("FUN_08dbd784");
+
+private:
+    void *m_value;
+};
+
 class CGSNavInfoPathAttribute : public CGSNavTrigger {
 public:
     void set(CHBString path) __asm__("FUN_08dba2b8");
@@ -230,7 +264,7 @@ public:
     virtual void stubSlot28();
     virtual void stubSlot29();
     virtual void stubSlot30();
-    virtual void stubSlot31();
+    virtual void sendSetPoiModeResult(const int &result, const CHBString &text);
     virtual void stubSlot32();
     virtual void stubSlot33();
     virtual void stubSlot34();
@@ -277,7 +311,8 @@ public:
     CGSNavPoiAttribute m_poiAttribute;
     CGSNavTextAttribute m_destinationText;
     CGSNavTextAttribute m_context;
-    int m_292[3];
+    CGSNavPoiModeAttribute m_poiMode;
+    CGSNavTrigger m_startPoiSearch;
     CGSNavFlagAttribute m_isLocationSet;
     CGSNavLastDestinationsTrigger m_preparedFileStatus;
     CGSNavLastDestinationsTrigger m_fileStatus;
@@ -362,6 +397,7 @@ public:
     void setLocation(const CNavLocation &location, int isForced) __asm__("FUN_08dbc900");
     void requestSP_getFileFromDBID(const CHBString &id, const CNavStringList &formats, const CHBString &language, const CHBString &name, const CHBString &options) __asm__("FUN_08dbd654");
     void requestSP_setOptions(const CHBString &options) __asm__("FUN_08dbdeb8");
+    void requestPOI_setMode(const SGSNavPoiMode &mode) __asm__("FUN_08dbd7e4");
     void requestPOI_setStrategy(const int &strategy) __asm__("FUN_08dbca2c");
 
 private:

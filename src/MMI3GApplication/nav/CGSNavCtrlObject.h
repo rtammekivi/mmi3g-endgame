@@ -18,10 +18,10 @@ private:
     int m_0[8];
 };
 
-class CNavIdList {
+class CGSNavPoiIdList {
 public:
-    CNavIdList();
-    ~CNavIdList();
+    CGSNavPoiIdList();
+    ~CGSNavPoiIdList();
 
 private:
     int m_0[5];
@@ -264,7 +264,7 @@ private:
     CHBString m_language;
     int m_statusType;
     CNavLocation m_poiLocation;
-    CNavIdList m_poiIds;
+    CGSNavPoiIdList m_poiIds;
     void *m_statusCommand;
     void *m_poiStrategies[6];
     CGSNavCategoryStrategy m_categoryStrategy;
