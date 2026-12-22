@@ -5396,6 +5396,7 @@ split src/MMI3GApplication/nav/navDestinationSide.cc
 split src/MMI3GApplication/nav/navWayInfos.cc
 split src/MMI3GApplication/nav/navVectorItems.cc
 split src/MMI3GApplication/nav/CRGManeuverTimeCalc.cc
+split src/MMI3GApplication/nav/CRGManeuverTimeCalc_times.cc
 split src/MMI3GApplication/nav/CRGMultipleManeuverCalc_list.cc
 split src/MMI3GApplication/nav/navTestPosition.cc
 split src/MMI3GApplication/nav/navSignPostOrder.cc
