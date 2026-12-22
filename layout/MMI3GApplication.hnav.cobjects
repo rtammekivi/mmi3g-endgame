@@ -456,6 +456,7 @@ split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
 split src/MMI3GApplication/dtcp/CSGDTCPSetupProxyMessage.cc
 split src/MMI3GApplication/dtcp/CSGDTCPSetupProxyRequests.cc
+split src/MMI3GApplication/dtcp/CSGDTCPSetupClientBaseMessage.cc
 split src/MMI3GApplication/dtcp/CGDTCPDebugProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPClientMessages.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDProxyRequests.cc
