@@ -14,6 +14,7 @@ int res_if_mount_storage_device(const char *name) __asm__("FUN_08057e60");
 int res_if_discard_orphans(const char *owner) __asm__("FUN_08057f20");
 int res_if_remove_file_definition(const char *owner, const char *name) __asm__("FUN_08058100");
 int res_if_remove_package(const char *owner, const char *name) __asm__("FUN_08058220");
+int res_if_show_package(const char *owner, const char *name) __asm__("FUN_08058660");
 int res_install_package_to_filedb(res_object_t *package, res_object_t *filedb) __asm__("FUN_08058e40");
 int res_if_destroy_storage_device(const char *name) __asm__("FUN_08058e80");
 int res_if_unmount_storage_device(const char *name) __asm__("FUN_08058f40");

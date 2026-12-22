@@ -157,6 +157,13 @@ typedef struct res_package_config {
     char has_crc;
 } res_package_config_t;
 
+typedef struct res_package_set {
+    int overall_disks;
+    char next_package[0xff];
+    char type[0xf];
+    int current_disk;
+} res_package_set_t;
+
 typedef struct res_package {
     res_base_t base;
     char reserved[0x111];
