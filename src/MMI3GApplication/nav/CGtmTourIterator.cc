@@ -1,5 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 #pragma interface
+#include "CNavTrace.h"
+
+extern const char s_seekTo[] __asm__("s_09424dd4");
 
 class CGtmChunkReader;
 
@@ -50,8 +53,8 @@ public:
     virtual void v5();
     virtual void v6();
     virtual void v7();
-    virtual void v8();
-    virtual void v9();
+    virtual unsigned int getFirst();
+    virtual unsigned int getNext();
     virtual void v10();
     virtual void v11();
     virtual void v12();
@@ -60,6 +63,7 @@ public:
 
     unsigned int findDestination(unsigned int id) __asm__("FUN_082309c8");
     int getCurrentId() __asm__("FUN_08230a6c");
+    unsigned int seekTo(unsigned int id) __asm__("FUN_082305b8");
     int openFirst() __asm__("FUN_08230644");
     int openNext() __asm__("FUN_082306d0");
 
@@ -124,4 +128,21 @@ int CGtmGuidedTour::openNext()
         id = m_file.getIdentifier();
     }
     return id;
+}
+
+unsigned int CGtmGuidedTour::seekTo(unsigned int id)
+{
+    unsigned int current = 0;
+    navTrace(guidedTourTrace, s_seekTo, id);
+    if (id) {
+        current = id;
+        if (m_file.getIdentifier() != id) {
+            current = getFirst();
+            while (((current != 0) & (current != id)) != 0)
+                current = getNext();
+            if (current != id)
+                current = 0;
+        }
+    }
+    return current;
 }

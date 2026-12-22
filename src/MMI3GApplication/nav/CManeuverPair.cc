@@ -21,6 +21,9 @@ public:
     void clearTimes() __asm__("FUN_08224150");
     bool replaceCurrent(CManeuver *next) __asm__("FUN_082247c0");
     bool appendToCurrent(CManeuver *next) __asm__("FUN_08224e88");
+    bool isSameTurn(int first, CManeuver *next, int second, int distance, int time) __asm__("FUN_08224970");
+    bool isSameWay(int first, CManeuver *next, int second, int distance, int time) __asm__("FUN_08224be4");
+    bool combine(int first, CManeuver *next, int second, int distance, int time) __asm__("FUN_08224ee4");
     CManeuver *getCurrent() __asm__("FUN_082240b4");
     CManeuver *getFollowing() __asm__("FUN_082240cc");
 
@@ -62,4 +65,17 @@ bool CManeuverPair::appendToCurrent(CManeuver *next)
     }
     getCurrent()->append(next);
     return true;
+}
+
+bool CManeuverPair::combine(int first, CManeuver *next, int second, int distance, int time)
+{
+    if (isSameTurn(first, next, second, distance, time)) {
+        replaceCurrent(next);
+        return true;
+    }
+    if (isSameWay(first, next, second, distance, time)) {
+        appendToCurrent(next);
+        return true;
+    }
+    return false;
 }
