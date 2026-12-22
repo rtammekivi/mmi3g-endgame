@@ -21,6 +21,7 @@ public:
     unsigned char positionY(int index) __asm__("FUN_080a8230");
     int firstOfRecord(int index) __asm__("FUN_080a825c");
     int isSelected(CHBParameterMask *mask, CHBParameterList *parameters, int first) __asm__("FUN_080a8288");
+    int send(int opType, int record, int column) __asm__("FUN_080ab100");
     void setSize(int size) __asm__("FUN_080a905e");
     int areRequested(int count, CHBParameterList *parameters) __asm__("FUN_080a90bc");
     void selectRecord(CHBParameterList *parameters, CHBParameterMask *mask, int record, int column) __asm__("FUN_080aaf94");

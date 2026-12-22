@@ -1,9 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
+/* asmtree-syms: _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN28CHBFunctionPropArrayOfRecord16sendAutoStatusAtEiihh=0x080ab2b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
 #include "CHBFunctionPropArrayOfRecord.h"
 
 extern const CHBTraceInfo traceWriteParams __asm__("d_09a6bb84");
 extern const char msgWriteError[] __asm__("s_093da464");
+extern const CHBTraceInfo traceSend __asm__("d_09a6bbe4");
+extern const CHBTraceInfo traceSendAutoStatus __asm__("d_09a6bb90");
+extern const char msgStatusAvailable[] __asm__("s_093da7c8");
+extern const char msgInitialErrorSent[] __asm__("s_093da7ec");
+extern const char msgAutoStatusSent[] __asm__("s_093da814");
 
 CHBFunctionPropArrayOfRecord::CHBFunctionPropArrayOfRecord() : m_maxSize(0), m_recordSize(1), m_234(0), m_posX(0), m_posY(0), m_size(0), m_sizeSet(0)
 {
@@ -133,4 +138,93 @@ void CHBFunctionPropArrayOfRecord::writeParams(CHBMessageStream *stream, CHBPara
             }
         }
     }
+}
+
+int CHBFunctionPropArrayOfRecord::send(int opType, int record, int column)
+{
+    int result = 0;
+    CHBTrace trace(&traceSend);
+    switch (opType) {
+    case OPTYPE_STATUS:
+        if (supports(SUPPORTS_STATUS)) {
+            selectRecords(&m_statusParams, &m_statusMask, record, column);
+            if (canCreateSTATUSMessage()) {
+                beforeStatus();
+                trace.info(msgStatusAvailable);
+                CHBMessageStream stream;
+                writeParams(&stream, &m_statusParams);
+                int replyOnly = m_132;
+                if (isReplyPending() || replyOnly) {
+                    sendMessage(&stream, OPTYPE_STATUS);
+                    m_replyPending = 0;
+                }
+                if (m_notifiable && (m_228 || !m_224) && !replyOnly)
+                    notifyReceivers(&stream, OPTYPE_STATUS);
+                result = 1;
+                statusSent();
+                m_statusMask.clear();
+            }
+        }
+        break;
+    case OPTYPE_ERROR:
+        if (supports(SUPPORTS_ERROR) && m_errorPending && m_replyPending) {
+            sendError(m_pendingErrorCode, m_pendingErrorInfo, m_receiver);
+            m_replyPending = 0;
+            result = 1;
+        }
+        break;
+    }
+    return result;
+}
+
+int CHBFunctionPropArrayOfRecord::sendAutoStatusAt(int receiver, int single, unsigned char posX, unsigned char posY)
+{
+    int result = 0;
+    CHBTrace trace(&traceSendAutoStatus);
+    if (isErrorPending() && !single) {
+        trace.info(msgInitialErrorSent);
+        sendError(m_pendingErrorCode, m_pendingErrorInfo, receiver);
+        m_errorPending = 1;
+        result = 1;
+    } else if (m_196 && m_block) {
+        int fblock = m_block->m_fblockId;
+        int instance = m_block->m_instanceId;
+        CHBMessageStream stream;
+        int opType = OPTYPE_STATUS;
+        if (posX > m_maxSize) {
+            unsigned char info = ERROR_WRONG_PARAMETER;
+            stream.write(&info, 1);
+            info = 1;
+            stream.write(&info, 1);
+            stream.write(&posX, 1);
+            opType = OPTYPE_ERROR;
+        } else if (posX > m_size) {
+            unsigned char info = ERROR_PARAMETER_NOT_AVAILABLE;
+            stream.write(&info, 1);
+            info = 1;
+            stream.write(&info, 1);
+            stream.write(&posX, 1);
+            opType = OPTYPE_ERROR;
+        } else if (posY > m_recordSize) {
+            unsigned char info = ERROR_WRONG_PARAMETER;
+            stream.write(&info, 1);
+            info = 2;
+            stream.write(&info, 1);
+            stream.write(&posY, 1);
+            opType = OPTYPE_ERROR;
+        } else {
+            m_posX = posX;
+            m_posY = posY;
+            trace.info(msgAutoStatusSent, posX, posY);
+            writeParams(&stream, &m_statusParams);
+        }
+        unsigned short length = stream.m_size;
+        MOSTHeader header(static_cast<unsigned short>(receiver), fblock, instance, m_functionId, opType, length);
+        CHBMessageEvent *event = CHBMessageEvent::create(MOSTMessage(header, stream, m_priority, m_retries));
+        event->post(currentThread(), queueAddress(static_cast<unsigned>(receiver) >> 16));
+        result = 1;
+    } else if (single) {
+        sendStoredError(16, receiver);
+    }
+    return result;
 }
