@@ -8604,3 +8604,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `cmp/pz` as `x >= 0` but predicts the skip.
 - `list[i]` as the argument of a virtual call: with the out-of-line `operator[]` called directly the vtable is read first, behind an inline
   accessor (`T *child(int i) { return m_children[i]; }`) the list call comes first. Use the accessor everywhere in the function.
+- **`a && b` of two cheap comparisons gives `and; extu.b; tst`, the target only `tst`:** put the condition in a
+  `static inline int` function. If the target has two branches instead, put only the second comparison in such a function.

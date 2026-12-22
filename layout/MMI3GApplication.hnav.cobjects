@@ -7953,3 +7953,8 @@ split src/MMI3GApplication/mapviewer/CGXvpBitReader.cc
 split src/MMI3GApplication/mapviewer/CGXvpParser.cc
 split src/MMI3GApplication/mapviewer/CGXvpPicture.cc
 split src/MMI3GApplication/mapviewer/CGXvpVertexList.cc
+split src/MMI3GApplication/mapviewer/CGIZManeuverArray.cc
+split src/MMI3GApplication/mapviewer/CGIZPagedArray.cc
+split src/MMI3GApplication/mapviewer/CGIZSegmentDirection.cc
+split src/MMI3GApplication/mapviewer/CGIZTextBuffer.cc
+split src/MMI3GApplication/mapviewer/CGManeuverTile_streets.cc

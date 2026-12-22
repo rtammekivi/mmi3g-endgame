@@ -4253,3 +4253,8 @@ Parked functions, with the best attempt and what was ruled out:
   firmware keeps the position in `r13`/`r11` and both fixed y values in `r12`/`r8`, and spills the entry pointer and both bit
   widths. Operations 0 to 6: end, move, line, quad, cubic, smooth quad, smooth cubic. Ruled out: temporary points, named
   points, coordinates per case or per function, `-fno-web`.
+- Parked `08d578c8`, `08d57b40` (`CGIZPagedArray::at` and `set`, 13 lines): the firmware shifts the index by 5 and then extends it
+  to 16 bits, ours merges both into one bit field. Ruled out: `/` and `>>`, a local, an accessor taking or returning
+  `unsigned short`, C, other optimisation flags.
+- Parked `08d57ee8` (start position of a maneuver: node of the start street, 7 lines): only registers of the node index and `m_nodes`
+  differ. Parked `08d57330` (constructor of `CGIZTextBuffer`, reads the whole file): one inverted branch around the read loop.

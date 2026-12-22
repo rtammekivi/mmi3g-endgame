@@ -12,10 +12,16 @@ struct CGManeuverStreet {
     int isTunnel() const { return (m_flags >> 21) & 1; }
     int roadClass() const { return (m_flags >> 8) & 7; }
 
-    int m_0[4];
+    unsigned short m_firstNode;
+    unsigned short m_lastNode;
+    int m_segment;
+    int m_segmentTile;
+    int m_c;
     unsigned char m_10[2];
     unsigned char m_type;
-    unsigned char m_13[13];
+    unsigned char m_13[5];
+    int m_isRepeated;
+    int m_1c;
     unsigned m_flags;
 };
 
@@ -114,10 +120,13 @@ struct CGManeuverTile {
 
     int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
 
+    void markRepeatedStreets() __asm__("FUN_08d57dd8");
+
     int m_0[13];
-    const CGManeuverStreet *m_streets;
+    CGManeuverStreet *m_streets;
     int m_streetAmount;
-    int m_3c[5];
+    unsigned short m_streetCount;
+    int m_40[4];
     unsigned char m_maneuverAmount;
     unsigned short m_maneuvers[ManeuverAmount];
     int m_58[2];
