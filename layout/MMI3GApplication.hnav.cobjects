@@ -1805,6 +1805,7 @@ split src/MMI3GApplication/eng/EngU11ANosib.cc
 split src/MMI3GApplication/usb/CUsbU11A.cc
 split src/MMI3GApplication/usb/CUsbU11B.cc
 split src/MMI3GApplication/usb/CUsbBt24B.cc
+split src/MMI3GApplication/usb/CSGMicrophone_errors.cc
 split src/MMI3GApplication/usb/CUsbBt24C.cc
 split src/MMI3GApplication/usb/CUsbBt24D.cc
 split src/MMI3GApplication/usb/CUsbBt25A.cc
@@ -3423,6 +3424,8 @@ split src/MMI3GApplication/diag/diagConfigName.cc
 split src/MMI3GApplication/diag/diagConvert.cc
 split src/MMI3GApplication/diag/diagNames.cc
 split src/MMI3GApplication/most/CMostBluetoothFunctions.cc
+split src/MMI3GApplication/most/CMostTelephoneFunctions.cc
+split src/MMI3GApplication/most/CMostMicrophoneFunctions.cc
 split src/MMI3GApplication/diag/CDiagWrapper.cc
 split src/MMI3GApplication/diag/CDiagDataBlocks.cc
 split src/MMI3GApplication/diag/CDiagParameters_access.cc
@@ -4483,6 +4486,7 @@ split src/MMI3GApplication/audio/CGTelAudioHandler.cc
 split src/MMI3GApplication/audio/subsystemCtor.cc
 split src/MMI3GApplication/audio/CSPHStreamWriteString.cc
 split src/MMI3GApplication/audio/CSPPersistenceEngineeringResponse.cc
+split src/MMI3GApplication/audio/flaggedValueEquals.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
 split src/MMI3GApplication/fam14/fam14_f11.cc
 split src/MMI3GApplication/fam14/fam14_f12.cc
@@ -5351,6 +5355,9 @@ split src/MMI3GApplication/dtccollector/CSPHNetworkMasterDtcCollector.cc
 split src/MMI3GApplication/dtccollector/CSPHDtcCollector.cc
 split src/MMI3GApplication/addressbook/CAddressbookEntryList.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_listEntries.cc
+split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_serviceReady.cc
+split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_entryRequests.cc
+split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_spellerResult.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler.cc
 split src/MMI3GApplication/addressbook/CAdbActionQueue.cc
 split src/MMI3GApplication/addressbook/CADBSpeller.cc
