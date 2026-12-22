@@ -2868,6 +2868,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   loads it into `r11`. Ruled out: a second validity variable, the test on the member, a `const int &`, an enum type, a
   by-value inline reader, flag variables for the first test (they reload the device as well), a device or phone local,
   all `getStatus()`/`getDevice()` combinations (same code as the members).
+  The copy in `r11` has one use: it is the `2` stored for `requestLockCode(1, 2)` (cse takes the register known to
+  equal 2 on that path). So the original has the loaded validity (`r2`, dies at the test) and a second register that
+  lives to the third call; ours has one. Also ruled out: the assignment inside the condition (19 lines), a comma
+  expression reading both fields in the condition, a `volatile` validity, an unused copy.
 
 - `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
   (`m_services` load and the zero belong to it), so it has no source of its own.
