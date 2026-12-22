@@ -4166,3 +4166,11 @@ Parked functions, with the best attempt and what was ruled out:
   array. The firmware keeps the index and adds `count * 4` per hit, GCC makes a second pointer for the offsets. The rest is the
   same with the assert as `if`, the search in the `else` and one return. Reading the count through an accessor each time brings
   `findGroup` to 17 lines. Tried: ids and offsets as struct fields, word pointers, entry pointers, references, offsets first.
+- `copyRgba8888` (08d1e4e4) and `copyRgba4444` (08d1e708) of the map style images. The first differs only in registers: the opacity,
+  the output pointer and the image sit in r9/r10/r11, ours in r11/r9/r10. The opacity keeps the last pixel's value when the alpha is
+  negative and starts at 0, which is also the zero of the line constructors. The second (66 lines) keeps `(color >> 8) & 240` where
+  GCC narrows the mask to -16, and builds `out + 1` before the value. Tried: int and byte opacities, channel helpers, the value in
+  its own variable, `const` parameters, the opacity declared first.
+- `CGMapStyleArchive::convert` (08d1ef8c), 15 lines, scheduling: the last zero argument of the second conversion is loaded before the
+  image size, and the zeros of the error path are in r0. `isAllocated` as a `const` parameter gives its copy at 8(r14). Tried: size
+  in variables, the format inline, the flags in a variable, the store order.

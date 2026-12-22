@@ -4,10 +4,14 @@
 #pragma interface
 #include "CGMapStyleResourceParser.h"
 
-struct SGMapStyleBitmap {
-    int m_0[3];
+struct SGMapStyleSize {
     int m_width;
     int m_height;
+};
+
+struct SGMapStyleBitmap {
+    int m_0[3];
+    SGMapStyleSize m_size;
     int m_20[3];
     int m_alphaDepth;
 };
@@ -19,8 +23,9 @@ public:
     CGMapStyleImage() : m_bitmap(&emptyBitmap) {}
     ~CGMapStyleImage();
     CGMapStyleImage &operator=(const CGMapStyleImage &other) __asm__("FUN_08c74f38");
-    int width() const { return m_bitmap->m_width; }
-    int height() const { return m_bitmap->m_height; }
+    int width() const { return m_bitmap->m_size.m_width; }
+    int height() const { return m_bitmap->m_size.m_height; }
+    const SGMapStyleSize &size() const { return m_bitmap->m_size; }
     int hasAlpha() const { return m_bitmap->m_alphaDepth != 0; }
 
 private:
