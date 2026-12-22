@@ -29,6 +29,10 @@ void xacInterpolatePoint(SXacPoint *from, SXacPoint *to, int part, int whole,
                          SXacPoint *result) __asm__("FUN_0827c844");
 void xacClearSums(SXacSums *sums) __asm__("FUN_0827cca0");
 
+int xacDistanceX(const SXacPoint *from, const SXacPoint *to) __asm__("FUN_0827c670");
+int xacPointDistance(const SXacPoint *from, const SXacPoint *to) __asm__("FUN_0827c6ac");
+int xacNearestOnLine(SXacPoint *from, SXacPoint *to, const SXacPoint *point, SXacPoint *result) __asm__("FUN_0827ca2c");
+
 void xacMoveToMiddle(SXacPoint *point, const SXacPoint *other)
 {
     if (point)
@@ -178,4 +182,52 @@ int xacGetAverage(const SXacSums *sums, SXacPoint *point)
     if (!xacSetScale(point))
         return 0;
     return count;
+}
+
+static inline long long xacMultiply(long long a, long long b)
+{
+    return a * b;
+}
+
+int xacNearestOnLine(SXacPoint *from, SXacPoint *to, const SXacPoint *point, SXacPoint *result)
+{
+    SXacPoint nearest;
+    int x;
+    int y;
+    int length;
+    long long product;
+    long long square;
+    int part;
+
+    if (!from)
+        return 0;
+    if (!to)
+        return 0;
+    if (!point)
+        return 0;
+    x = xacScaledDistance(from->m_x, from->m_value, to->m_x, to->m_value);
+    y = from->m_y - to->m_y;
+    length = xacDistance(x, y);
+    if (length <= 0) {
+        if (result)
+            *result = *from;
+        return xacPointDistance(from, point);
+    }
+    product = xacMultiply(xacDistanceX(from, point), x) + xacMultiply(from->m_y - point->m_y, y);
+    if (product <= 0) {
+        if (result)
+            *result = *from;
+        return xacPointDistance(from, point);
+    }
+    square = xacMultiply(x, x) + xacMultiply(y, y);
+    if (product >= square) {
+        if (result)
+            *result = *to;
+        return xacPointDistance(to, point);
+    }
+    part = (product + length / 2) / length;
+    xacInterpolate(to, from, length, part, &nearest);
+    if (result)
+        *result = nearest;
+    return xacPointDistance(&nearest, point);
 }
