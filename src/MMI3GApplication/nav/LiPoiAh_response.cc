@@ -39,7 +39,7 @@ void LiPoiAh::responseRequestValueList(const LiPoiMode &mode)
     if (trace.isEnabled(64))
         trace.debug(sResponseRequestValueList, (unsigned short)mode);
     if (mode == LIPOI_MODE_POI) {
-        m_ctrl->updateLiValueList(m_proxy->getLiValueList());
+        m_ctrl->responseLiResult(m_proxy->getPOI_Result());
         m_ctrl->setPoiListActive(1);
     }
 }

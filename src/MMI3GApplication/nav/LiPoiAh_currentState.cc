@@ -18,7 +18,7 @@ void LiPoiAh::responseLIResultsAfterSetInputWithTown(const int &addNavID, const 
     if (trace.isEnabled(64))
         trace.debug(sResponseLIResultsAfterSetInputWithTown, addNavID, addGeoPos);
     CNavLocation additional;
-    m_ctrl->updateLiValueList(m_proxy->getLiDetailValueList());
+    m_ctrl->responseLiResult(m_proxy->getLI_Result());
     CNavLocation detail;
     if (addNavID)
         detail.set(navID);

@@ -1,0 +1,106 @@
+#ifndef CSGNAVPROXIES_H
+#define CSGNAVPROXIES_H
+
+#pragma interface
+#include "CNavRoute.h"
+#include "CSPHNavPresCtrl.h"
+
+class CSPHNavTraceCtrl;
+
+class CNavValueListEntry {
+public:
+    char m_pad0[24];
+    int m_criterion;
+};
+
+class CNavValueList {
+public:
+    CNavValueList();
+    ~CNavValueList();
+    CNavValueList &operator=(const CNavValueList &other) __asm__("FUN_08140ab4");
+    const CNavValueListEntry &operator[](int index) const __asm__("FUN_081400d0");
+
+private:
+    int m_data[22];
+};
+
+class CSGNavLiPoiProxy {
+public:
+    int requestLI_AddCharacter(CSGNavListener *listener, const CHBString &character) __asm__("FUN_08175e98");
+    int requestLI_DeleteAllCharacters(CSGNavListener *listener) __asm__("FUN_08175f48");
+    int requestLI_RequestValueList(CSGNavListener *listener, const int &start, int count, int flags) __asm__("FUN_08175f90");
+    int requestLI_SelectListItem(CSGNavListener *listener, int index) __asm__("FUN_08176014");
+    int requestLI_SelectInput(CSGNavListener *listener) __asm__("FUN_08176068");
+    int requestLI_SetInput(CSGNavListener *listener, const CHBString &input, int criterion) __asm__("FUN_081760b0");
+    int requestLI_UndoCharacter(CSGNavListener *listener) __asm__("FUN_0817612c");
+    int requestPOI_AddCharacter(CSGNavListener *listener, const CHBString &character) __asm__("FUN_0817637c");
+    int requestPOI_DeleteAllCharacters(CSGNavListener *listener) __asm__("FUN_081763e4");
+    int requestPOI_RequestValueList(CSGNavListener *listener, const int &start, int count, int flags) __asm__("FUN_08176868");
+    int requestPOI_SelectInput(CSGNavListener *listener, int flags) __asm__("FUN_081769c4");
+    int requestPOI_SelectListItem(CSGNavListener *listener, int index, int flags) __asm__("FUN_08176a18");
+    int requestPOI_SetInput(CSGNavListener *listener, const CHBString &input, int criterion, int flags) __asm__("FUN_08176a84");
+    int requestPOI_UndoCharacter(CSGNavListener *listener) __asm__("FUN_08176b5c");
+    int requestLI_SetCurrentLD(CSGNavListener *listener, const CNavLocation &location, int mode, int flags) __asm__("FUN_08176174");
+    int requestPOI_EnterByLD(CSGNavListener *listener, const CNavLocation &location) __asm__("FUN_0817642c");
+    int requestPOI_EnterBySurrounding(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176530");
+
+    const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
+    const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiCurrentLDState; return m_poiCurrentLD; }
+    int getPOI_Available(int &state) const { state = m_poiAvailableState; return m_poiAvailable; }
+    const CNavValueList &getPOI_ValueList(int &state) const { state = m_poiValueListState; return m_poiValueList; }
+    unsigned getPOI_ValueListCount(int &state) const { state = m_poiValueListCountState; return m_poiValueListCount; }
+    const CNavLocationDetails &getLI_LocationDetails(int &state) const { state = m_liLocationDetailsState; return m_liLocationDetails; }
+    const int &getPOI_Result() const { return m_poiResult; }
+    const int &getLI_Result() const { return m_liResult; }
+    const int &getLI_Result(int &state) const { state = m_liResultState; return m_liResult; }
+
+private:
+    char m_pad0[216];
+    CNavLocation m_liCurrentLD;
+    char m_pad248[320];
+    CNavLocation m_poiCurrentLD;
+    char m_pad600[56];
+    int m_poiAvailable;
+    char m_pad660[112];
+    CNavValueList m_poiValueList;
+    unsigned m_poiValueListCount;
+    char m_pad864[2520];
+    CNavLocationDetails m_liLocationDetails;
+    char m_pad3484[888];
+    CNavAttributeState m_liCurrentLDState;
+    char m_pad4376[136];
+    CNavAttributeState m_poiCurrentLDState;
+    CNavAttributeState m_poiAvailableState;
+    char m_pad4520[8];
+    CNavAttributeState m_poiValueListCountState;
+    CNavAttributeState m_poiValueListState;
+    char m_pad4536[20];
+    CNavAttributeState m_liLocationDetailsState;
+    char m_pad4560[128];
+    CNavAttributeState m_liResultState;
+    char m_pad4692[48];
+    int m_poiResult;
+    char m_pad4744[640];
+    int m_liResult;
+};
+
+class CSGNavAppEventListener;
+
+class CSGNavAppProxy {
+public:
+    void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
+    int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
+    int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
+    int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
+    void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
+    void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
+    const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
+
+private:
+    char m_pad0[5136];
+    CNavAttributeState m_liTransformResultState;
+    char m_pad5140[300];
+    CNavLocation m_liTransformResult;
+};
+
+#endif

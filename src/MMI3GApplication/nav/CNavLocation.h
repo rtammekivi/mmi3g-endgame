@@ -58,6 +58,8 @@ public:
     void set(const CNavLocationEntry &entry) __asm__("FUN_083440fc");
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
+    void addSegment(const CHBString &segment) __asm__("FUN_08344270");
+    void setCountry(const CHBString &country) __asm__("FUN_08344324");
     void addValue(const CHBString &value) __asm__("FUN_0834428c");
     void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");
     void addDetail(const CHBString &detail) __asm__("FUN_083442dc");
@@ -85,7 +87,8 @@ enum {
     NAV_LD_RADIUS = 123,
     NAV_LD_GEO_POS = 124,
     NAV_LD_DETAIL = 127,
-    NAV_LD_POI_GEO_POS = 383
+    NAV_LD_POI_GEO_POS = 383,
+    NAV_LD_TOWN_CHARACTERS = 518
 };
 
 enum { NAV_STATE_VALID = 2 };

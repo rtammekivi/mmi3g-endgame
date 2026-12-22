@@ -25,7 +25,7 @@ void LiPoiAh::requestPOI_EnterByCurrentLDWithUpdatedGeoPos()
     location = m_proxy->getPOI_CurrentLD(state);
     if (state == NAV_STATE_VALID) {
         location.remove(NAV_LD_POI_GEO_POS);
-        m_ctrl->tracker()->getPosition(position);
+        m_ctrl->m_vehiclePosition.getPosition(position);
         location.insert(0, NAV_LD_POI_GEO_POS, position.getCoordinates());
         m_proxy->requestPOI_EnterByLD(m_ctrl->navListener(), location);
     }
@@ -40,7 +40,7 @@ void LiPoiAh::requestPOI_EnterByTopPoi(const CNavLocation &location)
     if (location.size() == 1 && location.get(NAV_LD_GEO_POS, position)) {
         if (position.getLongitude() == 0 && position.getLatitude() == 0) {
             CNavPosition current;
-            m_ctrl->tracker()->getPosition(current);
+            m_ctrl->m_vehiclePosition.getPosition(current);
             position.setLongitude(current.getCoordinates().getLongitude());
             position.setLatitude(current.getCoordinates().getLatitude());
             if (m_fsm)
@@ -85,7 +85,7 @@ void LiPoiAh::requestPOI_EnterByLDOrSurrounding(const CNavLocation &location)
     if (location.size() == 1 && location.get(NAV_LD_GEO_POS, position)) {
         if (position.getLongitude() == 0 && position.getLatitude() == 0) {
             CNavPosition current;
-            m_ctrl->tracker()->getPosition(current);
+            m_ctrl->m_vehiclePosition.getPosition(current);
             position.setLongitude(current.getCoordinates().getLongitude());
             position.setLatitude(current.getCoordinates().getLatitude());
             if (m_fsm)
