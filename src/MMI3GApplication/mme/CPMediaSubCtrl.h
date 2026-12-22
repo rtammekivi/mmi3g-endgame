@@ -23,6 +23,10 @@ public:
     CPlaylist();
     CPlaylist(const CPlaylist &p);
     ~CPlaylist();
+    CPlaylist &operator=(const CPlaylist &p) __asm__("FUN_08780c34");
+    CPlaylistEntry &last() __asm__("FUN_087851a8");
+    const CPlaylistEntry &last() const __asm__("FUN_08784ff8");
+    int count() const { return m_count; }
     void clear() __asm__("FUN_087781e0");
     void append(const CPlaylistEntry &entry) __asm__("FUN_08778968");
     void resize(int n, const CPlaylistEntry &fill) __asm__("FUN_08778160");
@@ -114,8 +118,8 @@ public:
     virtual void vf3();
     virtual void vf4();
     virtual void responseSource(const CPMediaSourceKey &key);
-    virtual void vf6();
-    virtual void vf7();
+    virtual void responseFolderPath(const CPlaylist &path);
+    virtual void responseEntriesCount(int count);
     virtual void responseSlotType(int slotType);
     virtual void responseBrowseState(const CPMediaBrowseState &state);
     virtual void vf10();
@@ -124,6 +128,9 @@ public:
     virtual void vf13();
     virtual void responsePlaylist(const CPlaylist &playlist, const int &position);
     virtual void responseTrackInfo(const CPMediaTrackInfo &info);
+    virtual void vf16();
+    virtual void vf17();
+    virtual void responseError(int error);
 };
 
 class CPFolderPath;

@@ -33,9 +33,9 @@ struct SAutoplayPosition {
     CFolderPath folders;
 };
 
-class CAutoplayMedium {
+class CPMMEDirectedSyncData {
 public:
-    void setState(int state) __asm__("FUN_08796fd8");
+    void setControlStatus(int state) __asm__("FUN_08796fd8");
 
     int m_0;
     int m_state;
@@ -101,7 +101,7 @@ private:
     int m_0[4];
     CMediaSyncManager *m_syncManager;
     CAutoplayListener *m_listener;
-    CAutoplayMedium *m_medium;
+    CPMMEDirectedSyncData *m_medium;
     CAutoplayQueries m_queries;
     int m_state;
     CFolderPath m_folders;

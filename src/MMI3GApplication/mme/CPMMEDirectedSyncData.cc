@@ -7,7 +7,7 @@ extern const char sStatusChanged[] __asm__("s_095fb45c");
 
 const char *syncStatusName(int state) __asm__("FUN_08796f74") __attribute__((const));
 
-void CAutoplayMedium::setState(int state)
+void CPMMEDirectedSyncData::setControlStatus(int state)
 {
     CHBTrace trace(&traceSetState);
     if (trace.isEnabled(64))

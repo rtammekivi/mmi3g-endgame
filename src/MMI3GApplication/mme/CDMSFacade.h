@@ -9,6 +9,7 @@ struct CDmsStringList {
     int m_count;
     int m_data[3];
     CDmsStringList();
+    CDmsStringList(int capacity);
     ~CDmsStringList();
     void append(const CHBString &s) __asm__("FUN_08064d54");
     int count() const { return m_count; }
@@ -21,6 +22,15 @@ public:
     virtual void vf1();
     virtual int selectQuery(void *listener, const CHBString &query, int a, int b,
                             const CDmsStringList &deps, int c, int d, int e);
+    virtual int execute(void *listener, const CHBString &query, int a, int b, int c);
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void disconnect(int a, int b);
 };
 
 class CDmsAdminService {

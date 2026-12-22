@@ -154,9 +154,9 @@ void CMMEDSyncAutoplay::start(CAutoplayListener *listener)
         return;
     }
     cancel();
-    m_medium->setState(5);
+    m_medium->setControlStatus(5);
     CHBString path;
-    const CAutoplayMedium *medium = m_medium;
+    const CPMMEDirectedSyncData *medium = m_medium;
     m_listener = listener;
     const SAutoplayPosition &position = medium->position;
     if (trace.isEnabled(8)) {
