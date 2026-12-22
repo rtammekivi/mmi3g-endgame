@@ -11,3 +11,17 @@ recipe.
 - `qnx_info.py --pack --no-final-newline` (`QNX_usage` ends without a newline).
 - The Ghidra bodies went through `bodies_pools.py`: a swallowed pool word dropped the `InterruptAttachEvent`,
   `InterruptUnmask` and `setprio` imports.
+
+## Parked: movua.l
+
+- `devctl_recv` (`0x08045fc0`), `devctl_send` (`0x08046340`), `devctl_sendrecv` (`0x080466e0`): the C in
+  `devctl_recv.c`, `devctl_send.c`, `devctl_sendrecv.c` is not in `layout/dev-i2c-hbfpga.cobjects`. It differs in
+  147/448, 190/464 and 167/592 halfwords, all from how the compiler treats unaligned loads:
+  `gcc-3.4.4-sh4a-movua.patch` models `movua.l` as `sign_extract:SI` of an SI mem, which cse and combine turn into a
+  plain `mov.l`, a reused value or `movua.l @rN+`. The firmware loads the field again with `movua.l @rN` every time.
+  A diagnostic build with the pattern as `(unspec:SI [mem:BLK])` compiles all three byte for byte.
+- `devctl_read_serial_cdrom` (`0x080425a0`): the same loads. With the diagnostic build 52/224 differ: the zero stored
+  into `len` after a failed `hb_i2c_recv` comes from the register that holds `dev->mode`, ours from the one that holds
+  the result of `hb_i2c_set_slave_addr`. `bus_speed.c` and `ctl.c` become one file with it.
+- Ruled out with the repo compiler: `movua.l` as inline asm (volatile or not, `r` or `m` operands, `r0` register
+  variable, `memory` clobber), volatile packed reads. `Sua` operands are not recognised in asm.

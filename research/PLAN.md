@@ -173,8 +173,8 @@ layout); functions go to C one file each (`research/dev-nvram.md`).
 
 ## dev-i2c-hbfpga
 
-Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C, 71 functions behind the asm-first link (multicored's
-layout); functions go to C one file each (`research/dev-i2c-hbfpga.md`).
+Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C. Four functions with unaligned loads wait for a `movua.l`
+pattern in the compiler patch that cse and combine leave alone (`research/dev-i2c-hbfpga.md`).
 
 ## dev-adjmanager
 

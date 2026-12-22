@@ -6881,3 +6881,16 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `if (v != 0) x = 1; else x = 0;` into memory gives the branch (dev-inic-flasher `optionsParse`).
 - **A loop test left at the top, entered by a jump past `i++`** (GCC 2.95): `if (c != EOF) a[i] = c; else break;` as
   the body; with `if (c == EOF) break;` first the loop is rotated (dev-inic-flasher `readBytes`).
+- **A function's own name ahead of its other strings in `.rodata`** (GCC 3.4): `log(__FUNCTION__)`, not a literal. The
+  other strings follow the final block layout, so their order shows which block comes first (dev-i2c-hbfpga).
+- **Functions in source order although an earlier one calls a later one** (GCC 3.4): `-fno-unit-at-a-time`; unit-at-a-time
+  puts callees first. It can differ between the files of one binary (dev-i2c-hbfpga `init.c`, `master_funcs.c`).
+- **Error blocks in another order after the main path** (GCC 3.4): `-da`'s `.bp` dump lists the predictions, `.bbro`
+  the traces. A call result tested directly gets no pointer heuristic; assign it to a pointer variable first
+  (dev-i2c-hbfpga `hb_fpga_i2c_pci_attach`). `if (...) { n++; continue; }` and `if`/`else` get different frequencies.
+- **A jump table for a `switch` with few cases** (GCC 3.4): cases that share a body with `default` are not counted, a case
+  with its own copy of that body is (dev-i2c-hbfpga `hb_fpga_i2c_irq_thread`).
+- **A zero store that uses the loop counter's register**: `i = 0;` stands before the store (dev-i2c-hbfpga
+  `hb_fpga_i2c_irq_trigger_write`).
+- **Stack slots swapped with everything else identical**: shuffle the declarations of all locals at random; a compile
+  takes a moment and several orders match (dev-i2c-hbfpga `devctl_recv`).
