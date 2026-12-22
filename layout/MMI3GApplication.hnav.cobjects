@@ -7302,6 +7302,15 @@ split src/MMI3GApplication/fuf/CFufEnvironment.cc
 split src/MMI3GApplication/fuf/CConstituentTraversor.cc
 split src/MMI3GApplication/fuf/CFeatureCountTable.cc
 split src/MMI3GApplication/fuf/CExtGrammar.cc
+split src/MMI3GApplication/gps/savedSolution.cc
+split src/MMI3GApplication/gps/gpsUbxFrames.cc
+split src/MMI3GApplication/gps/gpsSentences.cc
+split src/MMI3GApplication/fuf/arcDescriptions.cc
+split src/MMI3GApplication/fuf/CNodeStorage.cc
+split src/MMI3GApplication/fuf/CCurLoc.cc
+split src/MMI3GApplication/fuf/CFreezer.cc
+split src/MMI3GApplication/fuf/CTreeNode.cc
+split src/MMI3GApplication/fuf/numberText.cc
 split src/MMI3GApplication/fuf/CNodeWalker.cc
 split src/MMI3GApplication/fuf/CCsetTypeUnification.cc
 split src/MMI3GApplication/fuf/CNodePathFinder.cc

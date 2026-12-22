@@ -6,6 +6,8 @@ class CTypeTable {
 public:
     void close(int amount) __asm__("FUN_08e7652c");
     void set(int column, int row) __asm__("FUN_08e764c0");
+    int isSet(int column, int row) const __asm__("FUN_08e76490");
+    unsigned *getRowEnd(int row) const __asm__("FUN_08e76604");
     unsigned *getRow(int row) const __asm__("FUN_08e765e8");
     int getWordsPerRow() const __asm__("FUN_08e76628");
 };
@@ -33,6 +35,7 @@ public:
 
 class CTypeNames {
 public:
+    int contains(const CTypeRow &row) const __asm__("FUN_08e76028");
     const CHBString *&operator[](const CTypeRow &row) __asm__("FUN_08e76058");
 };
 
@@ -40,6 +43,8 @@ class CTypeHierarchy {
 public:
     int add(const CHBString *name) __asm__("FUN_08e75df4");
     void close() __asm__("FUN_08e761b8");
+    int relate(const CHBString *lower, const CHBString *upper) __asm__("FUN_08e75e6c");
+    const CHBString *meet(const CHBString *first, const CHBString *second) __asm__("FUN_08e760c4");
 
 private:
     int m_limit;
@@ -47,8 +52,10 @@ private:
     int m_isClosed;
     CTypeNumbers *m_numbers;
     CTypeTable *m_table;
-    int m_20;
+    unsigned *m_common;
     CTypeNames *m_names;
+    int m_meetAmount;
+    int m_failedAmount;
 };
 
 int CTypeHierarchy::add(const CHBString *name)
@@ -89,4 +96,59 @@ int CTypeRow::isEqual(const CTypeRow &other) const
         second--;
     }
     return 1;
+}
+
+int CTypeHierarchy::relate(const CHBString *lower, const CHBString *upper)
+{
+    if (m_isClosed)
+        return 0;
+    int first = add(lower);
+    if (first == -1)
+        return 0;
+    int second = add(upper);
+    if (second == -1)
+        return 0;
+    for (int row = 0; row < m_amount; row++) {
+        if (m_table->isSet(second, row)) {
+            const unsigned *source = m_table->getRow(row);
+            const unsigned *added = m_table->getRow(first);
+            unsigned *target = m_table->getRow(row);
+            while (source < m_table->getRowEnd(row))
+                *target++ = *source++ | *added++;
+        }
+    }
+    const unsigned *firstBits = m_table->getRow(first);
+    const unsigned *secondBits = m_table->getRow(second);
+    while (firstBits < m_table->getRowEnd(first)) {
+        if (*firstBits != *secondBits)
+            return 1;
+        firstBits++;
+        secondBits++;
+    }
+    return 0;
+}
+
+const CHBString *CTypeHierarchy::meet(const CHBString *first, const CHBString *second)
+{
+    const CHBString *name = 0;
+    m_meetAmount++;
+    if (first == second)
+        return first;
+    if (!m_isClosed)
+        return 0;
+    if (m_numbers->contains(first) && m_numbers->contains(second)) {
+        int firstNumber = (*m_numbers)[first];
+        int secondNumber = (*m_numbers)[second];
+        const unsigned *firstBits = m_table->getRow(firstNumber);
+        const unsigned *secondBits = m_table->getRow(secondNumber);
+        unsigned *target = m_common;
+        while (firstBits < m_table->getRowEnd(firstNumber))
+            *target++ = *firstBits++ & *secondBits++;
+        CTypeRow row(m_common, m_table);
+        if (m_names->contains(row))
+            name = (*m_names)[row];
+    }
+    if (!name)
+        m_failedAmount++;
+    return name;
 }

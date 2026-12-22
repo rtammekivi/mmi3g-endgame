@@ -9,6 +9,8 @@ public:
     CBitMatrix(int size);
     void set(int column, int row) __asm__("FUN_08e764c0");
     void clear(int column, int row) __asm__("FUN_08e764f4");
+    int isSet(int column, int row) const __asm__("FUN_08e76490");
+    void transpose(int amount) __asm__("FUN_08e7652c");
 
 private:
     unsigned *m_bits;
@@ -51,6 +53,29 @@ void CBitMatrix::set(int column, int row)
 void CBitMatrix::clear(int column, int row)
 {
     m_bits[row * m_wordsPerRow + (column >> 5)] &= ~(1 << (column - (column >> 5) * 32));
+}
+
+void CBitMatrix::transpose(int amount)
+{
+    int size = m_size;
+    int isOutside = amount > size;
+    isOutside |= amount < 0;
+    if (isOutside)
+        amount = size;
+    for (int i = 0; i < amount; i++) {
+        for (int j = i + 1; j < amount; j++) {
+            int first = isSet(i, j);
+            int second = isSet(j, i);
+            if (first)
+                set(j, i);
+            else
+                clear(j, i);
+            if (second)
+                set(i, j);
+            else
+                clear(i, j);
+        }
+    }
 }
 
 CArcMatcher::CArcMatcher(int first, int last, const CArcList *arcs) : m_first(first), m_last(last)
