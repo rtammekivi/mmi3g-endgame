@@ -13,6 +13,7 @@ extern const char s_setSectionDistance[] __asm__("s_0983defc");
 extern const char s_setStreetDistance[] __asm__("s_0983df20");
 extern const char s_newRouteSection[] __asm__("s_0983df44");
 extern const char s_missingRoot[] __asm__("s_0983df68");
+extern const char s_rootNode[] __asm__("s_0983df90");
 extern const char s_level0[] __asm__("s_0983dfa8");
 extern const char s_trailSections[] __asm__("s_0983e3a4");
 extern const char s_foundTrails[] __asm__("s_0983e3cc");
@@ -95,6 +96,20 @@ void CGNavDevRTSM::onNewRouteSection()
             application()->onDistanceToStreet(distance);
         }
     }
+}
+
+void CGNavDevRTSM::receiveRootNode()
+{
+    CHBTrace trace(&traceInfo);
+    int total = 0;
+    int index = 0;
+    application()->most().m_routeSections.receive(m_session, total, index, &m_sections, 1);
+    m_root.setExpandable(m_sections[0].m_section.isExpandable());
+    CGMostRouteSectionEntry &section = m_sections[0];
+    m_root.m_segment.m_id = section.m_id;
+    CHBString text;
+    if (trace.isEnabled(TRACE_DEBUG))
+        trace.debug(s_rootNode, m_root.m_segment.toString().c_str());
 }
 
 void CGNavDevRTSM::receiveLevel0()

@@ -4244,11 +4244,8 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked `08d60774` (`CGTmcVehicleDistanceFilter::insert`, 80 to 100 lines): the original keeps the result flag in `r13` and loads the
   address of `readPosition` again for each call; ours keeps that address in `r11` and spills the flag. Order of the flag and the
   reason list, one combined condition, `if (!isInserted)` tests, a loop over both ends and `-fno-gcse` ruled out.
-- Parked `08d6bbd0` (`CGNavDevRTSM::receiveRootNode`): 16 lines off. The firmware folds the address of the root's segment to
-  this + 28 for `toString`, ours reuses the root pointer + 8. Setters on the node or on the segment, a segment
-  reference and a root pointer do not change it.
-- Parked `08d6ccd8` (`CGNavDevRTSM::onError`): only the register of `&event.m_function` (r8, ours r10) and the place of the
-  vtable load before `setState(m_specialReturnState)` differ. Ruled out: `else if`, a local for the function or the
-  state, `int` and `short` parameters.
+- Parked `08d6ccd8` (`CGNavDevRTSM::onError`): one instruction off, the vtable load of `setState(m_specialReturnState)`
+  comes before the store to `m_specialRequest`, in the firmware after it. The function id has to be read again into a
+  local before `stateText()`. Ruled out: `int` and `short` parameters, casts, locals and references for the state.
 - Parked `08d6ded8` (`CGNavDevRTSM::updateNextNode`): only the order of two stack arguments of `requestSections` differs
   (the found flag is stored after the zeros). Ruled out: literal 1, a local flag, `isRequested` for the zeros.

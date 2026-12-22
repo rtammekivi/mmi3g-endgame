@@ -12,7 +12,8 @@ struct CGNavAppAttributeK {
     CGNavAppAttributeK();
     ~CGNavAppAttributeK();
 
-    int m_data[95];
+    int m_count;
+    int m_data[94];
 };
 
 typedef CHBList<CGRouteTreeNode *> CGRouteNodeList;
@@ -164,8 +165,23 @@ private:
     CGMostDistanceValue m_distance;
 };
 
+class CGMostOperationStateValue {
+public:
+    int value() const __asm__("FUN_0809d03c");
+};
+
+class CGMostOperationStateFunction {
+public:
+    const CGMostOperationStateValue &state() const { return m_state; }
+
+private:
+    int m_0[106];
+    CGMostOperationStateValue m_state;
+};
+
 class CGMostNavigationProxy {
 public:
+    const CGMostOperationStateFunction *operationState() __asm__("FUN_081a8b50");
     const CGMostDistanceFunction *distanceToDestination() __asm__("FUN_081a8d94");
     const CGMostDistanceFunction *newRouteSection() __asm__("FUN_081a942c");
 };
@@ -370,7 +386,7 @@ class CGNavDevRTSM {
 public:
     virtual void v0();
     virtual void v4();
-    virtual void onStatus(const CGNavDevEvent &event) __asm__("FUN_08d689fc");
+    virtual void onStatus(const CGNavDevEvent &event);
     virtual void onError(const CGNavDevEvent &event) __asm__("FUN_08d6ccd8");
     virtual CHBString name() const;
     virtual CHBString stateText() const;
@@ -385,13 +401,13 @@ public:
     virtual void setState(short state);
     virtual void v64();
     virtual void v68();
-    virtual void getSpecialSegments() __asm__("FUN_08d698e8");
+    virtual void getSpecialSegments();
     virtual void requestSegmentation(const CGRouteSegment &segment, int detail, const int &maximumSize, const int &maximumDistance,
-                                     const int &kind, const int &handle) __asm__("FUN_08d6aec0");
+                                     const int &kind, const int &handle);
     virtual const char *stateName() const __asm__("FUN_08d6c5a4");
     virtual void clearLevels(int level) __asm__("FUN_08d6fe68");
     virtual void sendNewRouteArrived();
-    virtual void onRouteSectionChanged() __asm__("FUN_08d69124");
+    virtual void onRouteSectionChanged();
     virtual CGRouteTreeNode *findNode(CGSegmentId id) __asm__("FUN_08d6c688");
     virtual void receiveRootNode() __asm__("FUN_08d6bbd0");
     virtual void receiveLevel0() __asm__("FUN_08d6bcd4");
@@ -415,6 +431,8 @@ public:
     virtual int isExpectedSession(int session) __asm__("FUN_08d6c784");
 
     CGNavDevApplication *application() const __asm__("FUN_08d6889c");
+    void registerFunction(unsigned short function, int isOnce) __asm__("FUN_08d68860");
+    int unregisterFunction(unsigned short function) __asm__("FUN_08d68880");
     void requestStreetSegments(const CGRouteSegment &segment, const int &maximumSize, const int &maximumDistance)
         __asm__("FUN_08d6b5d0");
     void requestSpecialSegments(const CGRouteSegment &segment, const int &maximumSize, const int &maximumDistance)
@@ -426,7 +444,7 @@ protected:
     int m_4[4];
     CGRouteTreeNode m_root;
     int m_416;
-    int m_420;
+    int m_isOperable;
     int m_target[4];
     CGMostRouteSectionList m_sections;
     int m_636[7];

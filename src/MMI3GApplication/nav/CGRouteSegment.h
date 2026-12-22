@@ -98,6 +98,8 @@ private:
 
 class CGRouteSegment {
     friend class CGRouteTreeNode;
+    friend class CGNavDevRTSM;
+    friend class CGNavDevRTv2SM;
 
 public:
     CGRouteSegment();
@@ -114,11 +116,14 @@ public:
     int nodeType() const { return m_nodeType; }
     int routeType() const { return m_routeType; }
     int isExpandable() const { return m_isExpandable; }
+    int isCalculatedRoute() const { return m_routeType == 1 || m_routeType == 3; }
     const CGSegmentId &segmentId() const { return m_id; }
     void setNodeType(int nodeType) { m_nodeType = nodeType; }
     void setRouteType(int routeType) { m_routeType = routeType; }
     void setExpandable(int isExpandable) { m_isExpandable = isExpandable; }
     void setId(const CGSegmentId &id) { m_id = id; }
+    const CGSegmentId &parentSegmentId() const { return m_parentId; }
+    void setParentId(const CGSegmentId &parentId) { m_parentId = parentId; }
     int &nodeType() { return m_nodeType; }
     int &routeHandle() { return m_routeHandle; }
 

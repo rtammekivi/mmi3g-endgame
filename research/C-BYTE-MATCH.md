@@ -8595,3 +8595,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A search loop inside an outer loop whose exits skip the tests after it: a flag set at every hit (`isHit = 1; break;`), cleared at the top of the
   outer loop, with `if (!isHit) break;` after the inner loop. The constant is known on every edge, so no test of it is left.
 - Error results placed behind the success block: `if (f() >= 0) { ...; result = 1; break; } else { result = -1; break; }`.
+- A by-value class argument that contains an inline accessor call (`addJob(segment.id(), 8)`) is built before the vtable is read; a plain
+  member (`addJob(segment.m_id, 8)`) after it. The same holds for the left side of an assignment: bind the call result to a reference first.
+- A value read again before another argument's call sits in a local: `int id = event.m_function; trace.warning(f, name, id, text().c_str());`.
+- `x == 1 || x == 3` behind an inline accessor gives `movt`/`or`, written out in the condition it gives two branches.
+- An override of a secondary base's virtual needs a thunk, which crashes this compiler; give the base's virtual another name.
