@@ -3,6 +3,7 @@
 #include "options.h"
 #include "stats.h"
 #include "timer.h"
+#include "trace.h"
 
 extern ipc_timer_t *rateTimer __asm__("d_08052720");
 
@@ -137,4 +138,37 @@ unsigned statisticsPrint(client_t *client)
         }
     }
     return len;
+}
+
+void statisticsTrace(void) __asm__("FUN_0804bb80");
+void statisticsTrace(void)
+{
+    channel_stats_t *st;
+    unsigned irqMin = 0;
+    unsigned i;
+
+    TRACE_INFO("dev-ipc: Driver statistics:");
+    TRACE_INFO("dev-ipc:   Boot time: start %u / attach %u / loop %u ms", cyclesToMs(stats.attachTime),
+               cyclesToMs(stats.loopTime), cyclesToMs(stats.fc));
+    TRACE_INFO("dev-ipc:   IRQ time : min %u / max %u / total %u ns",
+               stats.irqTotal != 0 ? cyclesToNs(stats.irqMin) : irqMin, cyclesToNs(stats.irqMax),
+               cyclesToNs(stats.irqTotal));
+    for (i = 0; i < optionsGet()->channels + 2; i++) {
+        st = &stats.channels[i];
+        if (i == 0) {
+            TRACE_INFO("dev-ipc:   Flow control");
+            TRACE_INFO("dev-ipc:     Msg cnt: rx %u / tx %u", st->f24, st->f10);
+        } else if (i == 1) {
+            TRACE_INFO("dev-ipc:   Watchdog");
+            TRACE_INFO("dev-ipc:     Count  : rx %u / tx %u", stats.rxWatchdog, stats.txWatchdog);
+            TRACE_INFO("dev-ipc:     Msg cnt: rx %u / tx %u", st->f24, st->f10);
+        } else {
+            TRACE_INFO("dev-ipc:   Channel %u", i);
+            TRACE_INFO("dev-ipc:     Msgs (cnt|size|rate): rx %u|%u|%u / tx %u|%u|%u", st->f24, st->f4, st->f2c,
+                       st->f10, st->f0, st->f18);
+            TRACE_INFO("dev-ipc:     FlowCtrl (XOFF|XON) : rx %u|%u / tx %u|%u", st->txXoff, st->txXon, st->rxXoff,
+                       st->rxXon);
+        }
+    }
+    TRACE_INFO("dev-ipc: Statistics end");
 }

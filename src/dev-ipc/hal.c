@@ -9,8 +9,8 @@
 #include "fpga.h"
 #include "hal.h"
 
-#define IRQ_TX 0x20
-#define IRQ_RX 0x80
+#define IRQ_RX 0x20
+#define IRQ_ACK 0x80
 
 typedef struct hal_regs {
     unsigned fifo;
@@ -20,8 +20,8 @@ typedef struct hal_regs {
 } hal_regs_t;
 
 extern int interruptId __asm__("d_08051d4c");
-extern struct sigevent *rxEvent __asm__("d_0805204c");
-extern struct sigevent *txEvent __asm__("d_08052050");
+extern struct sigevent *ackEvent __asm__("d_0805204c");
+extern struct sigevent *rxEvent __asm__("d_08052050");
 extern volatile unsigned *fpgaBase __asm__("d_08052054");
 extern hal_regs_t regs __asm__("d_08052058");
 
@@ -36,12 +36,12 @@ const struct sigevent *halInterrupt(void *area, int id)
     event = NULL;
     state = in32(regs.intr);
     if (state != 0) {
-        if (state & IRQ_RX) {
+        if (state & IRQ_ACK) {
+            out32(regs.ctrl, IRQ_ACK);
+            event = ackEvent;
+        } else if (state & IRQ_RX) {
             out32(regs.ctrl, IRQ_RX);
             event = rxEvent;
-        } else if (state & IRQ_TX) {
-            out32(regs.ctrl, IRQ_TX);
-            event = txEvent;
         }
     }
     if (traceGetLevel(trace) > 4 && event != NULL) {
@@ -70,10 +70,10 @@ int halAttachInterrupt(void)
 void halDetachInterrupt(void)
 {
     InterruptDisable();
-    out32(regs.mask, in32(regs.mask) & ~IRQ_TX);
     out32(regs.mask, in32(regs.mask) & ~IRQ_RX);
-    out32(regs.ctrl, IRQ_TX);
+    out32(regs.mask, in32(regs.mask) & ~IRQ_ACK);
     out32(regs.ctrl, IRQ_RX);
+    out32(regs.ctrl, IRQ_ACK);
     InterruptEnable();
     if (interruptId != -1) {
         if (InterruptDetach(interruptId) == -1)
@@ -82,21 +82,7 @@ void halDetachInterrupt(void)
     TRACE_INFO("dev-ipc: Interrupts detached");
 }
 
-void halSetTxEvent(struct sigevent *event)
-{
-    InterruptDisable();
-    txEvent = event;
-    InterruptEnable();
-}
-
-void halClearTxEvent(void)
-{
-    InterruptDisable();
-    txEvent = NULL;
-    InterruptEnable();
-}
-
-void halSetRxEvent(struct sigevent *event)
+void halSetRxEvent(struct sigevent *event, thread_t *thread)
 {
     InterruptDisable();
     rxEvent = event;
@@ -110,45 +96,34 @@ void halClearRxEvent(void)
     InterruptEnable();
 }
 
-void halStub1(void) __asm__("FUN_08043bc0");
-void halStub1(void)
-{
-}
-
-void halStub2(void) __asm__("FUN_08043be0");
-void halStub2(void)
-{
-}
-
-void halStub3(void) __asm__("FUN_08043c00");
-void halStub3(void)
-{
-}
-
-void halStub4(void) __asm__("FUN_08043c20");
-void halStub4(void)
-{
-}
-
-void halEnableTxInterrupt(void)
+void halSetAckEvent(struct sigevent *event, thread_t *thread)
 {
     InterruptDisable();
-    out32(regs.mask, in32(regs.mask) | IRQ_TX);
+    ackEvent = event;
     InterruptEnable();
 }
 
-void halDisableTxInterrupt(void)
+void halClearAckEvent(void)
 {
     InterruptDisable();
-    out32(regs.mask, in32(regs.mask) & ~IRQ_TX);
+    ackEvent = NULL;
     InterruptEnable();
 }
 
-void halAckTxInterrupt(void)
+void halSetNackEvent(struct sigevent *event, thread_t *thread)
 {
-    InterruptDisable();
-    out32(regs.ctrl, IRQ_TX);
-    InterruptEnable();
+}
+
+void halClearNackEvent(void)
+{
+}
+
+void halSetErrorEvent(struct sigevent *event, thread_t *thread)
+{
+}
+
+void halClearErrorEvent(void)
+{
 }
 
 void halEnableRxInterrupt(void)
@@ -165,25 +140,43 @@ void halDisableRxInterrupt(void)
     InterruptEnable();
 }
 
-void halAckRxInterrupt(void)
+void halClearRxInterrupt(void)
 {
     InterruptDisable();
     out32(regs.ctrl, IRQ_RX);
     InterruptEnable();
 }
 
-void halStub5(void) __asm__("FUN_08043dc0");
-void halStub5(void)
+void halEnableAckInterrupt(void)
+{
+    InterruptDisable();
+    out32(regs.mask, in32(regs.mask) | IRQ_ACK);
+    InterruptEnable();
+}
+
+void halDisableAckInterrupt(void)
+{
+    InterruptDisable();
+    out32(regs.mask, in32(regs.mask) & ~IRQ_ACK);
+    InterruptEnable();
+}
+
+void halClearAckInterrupt(void)
+{
+    InterruptDisable();
+    out32(regs.ctrl, IRQ_ACK);
+    InterruptEnable();
+}
+
+void halEnableErrorInterrupt(void)
 {
 }
 
-void halStub6(void) __asm__("FUN_08043de0");
-void halStub6(void)
+void halDisableErrorInterrupt(void)
 {
 }
 
-void halStub7(void) __asm__("FUN_08043e00");
-void halStub7(void)
+void halClearErrorInterrupt(void)
 {
 }
 
@@ -224,7 +217,7 @@ void halRead(int len, void *buf)
     }
 }
 
-void halEndRead(void)
+void halStartWrite(unsigned repeat)
 {
     out32(regs.ctrl, 2);
 }
@@ -258,17 +251,16 @@ void halWrite(int len, const void *buf)
     }
 }
 
-void halSendAck(void)
+void halEndRead(void)
 {
     out32(regs.ctrl, 0x40);
 }
 
-void halStub8(void) __asm__("FUN_08043f80");
-void halStub8(void)
+void halResetError(void)
 {
 }
 
-void halSendNack(void)
+void halEndWrite(void)
 {
     out32(regs.ctrl, 0x10);
 }

@@ -23,5 +23,6 @@ void optionsInit(void) __asm__("FUN_080440e0");
 options_t *optionsGet(void) __asm__("FUN_08044140");
 hal_options_t *halOptionsGet(void) __asm__("FUN_08044160");
 void optionsParse(int argc, char **argv) __asm__("FUN_08044180");
+void optionsPrint(void) __asm__("FUN_08044480");
 
 #endif

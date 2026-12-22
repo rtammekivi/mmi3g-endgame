@@ -1,9 +1,9 @@
 #include <string.h>
+#include "version.h"
 
 extern const char versionInfo[] __asm__("d_0804f500");
 extern const char versionInfoEnd[] __asm__("d_0804f600");
 
-const char *versionGet(const char *key) __asm__("FUN_08044020");
 const char *versionGet(const char *key)
 {
     const char *p;

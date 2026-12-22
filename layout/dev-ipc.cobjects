@@ -3,7 +3,9 @@ split src/dev-ipc/cycles.c
 split src/dev-ipc/flowctrl.c
 split src/dev-ipc/fpga.c
 split src/dev-ipc/hal.c
+split src/dev-ipc/handler.c
 split src/dev-ipc/list.c
+split src/dev-ipc/main.c
 split src/dev-ipc/mutex.c
 split src/dev-ipc/options.c
 split src/dev-ipc/queue.c

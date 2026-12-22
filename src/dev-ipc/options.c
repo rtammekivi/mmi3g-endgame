@@ -2,6 +2,8 @@
 #include <string.h>
 #include <unistd.h>
 #include "options.h"
+#include "trace.h"
+#include "version.h"
 
 extern hal_options_t halOptions __asm__("d_08052068");
 extern options_t options __asm__("d_0805207c");
@@ -89,4 +91,24 @@ void optionsParse(int argc, char **argv)
             break;
         }
     }
+}
+
+void optionsPrint(void)
+{
+    TRACE_INFO("dev-ipc: Versions:");
+    TRACE_INFO("dev-ipc:   Label:        %s", versionGet("PLABEL"));
+    TRACE_INFO("dev-ipc:   QNX  :        %s", versionGet("QNX_LABEL"));
+    TRACE_INFO("dev-ipc:   Built:        %s", versionGet("DATE"));
+    TRACE_INFO("dev-ipc:   IPC protocol: v%01X.%01X", options.protocol >> 4, options.protocol & 0xf);
+    TRACE_INFO("dev-ipc: Options:");
+    TRACE_INFO("dev-ipc:   Verbose:      %u", options.level);
+    TRACE_INFO("dev-ipc:   Priority:     %u", options.priority);
+    TRACE_INFO("dev-ipc:   Num channels: %u", options.channels);
+    TRACE_INFO("dev-ipc:   Device name:  '%s'", options.name);
+    TRACE_INFO("dev-ipc: HAL options:");
+    TRACE_INFO("dev-ipc:   Vendor id:    0x%X", halOptions.vendorId);
+    TRACE_INFO("dev-ipc:   Device id:    0x%X", halOptions.deviceId);
+    TRACE_INFO("dev-ipc:   Addr offset:  0x%X", halOptions.offset);
+    TRACE_INFO("dev-ipc:   Bar:          %u", halOptions.bar);
+    TRACE_INFO("dev-ipc:   Interrupt:    %u", halOptions.intr);
 }

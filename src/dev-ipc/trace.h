@@ -42,6 +42,7 @@ char *dumpHexLines(const unsigned char *data, unsigned short len, char *buf, uns
     } while (0)
 
 #define TRACE_ERROR(fmt, args...) TRACE(_SLOG_ERROR, fmt , ##args)
+#define TRACE_WARNING(fmt, args...) TRACE(_SLOG_WARNING, fmt , ##args)
 #define TRACE_INFO(fmt, args...) TRACE(_SLOG_INFO, fmt , ##args)
 #define TRACE_DEBUG1(fmt, args...) TRACE(_SLOG_DEBUG1, fmt , ##args)
 #define TRACE_DEBUG2(fmt, args...) TRACE(_SLOG_DEBUG2, fmt , ##args)
