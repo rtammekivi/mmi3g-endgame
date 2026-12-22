@@ -1551,6 +1551,8 @@ split src/MMI3GApplication/eng/EngTrace12C.cc
 split src/MMI3GApplication/eng/EngTrace12D.cc
 split src/MMI3GApplication/eng/EngTrace12E.cc
 split src/MMI3GApplication/hdd/CHdd13A.cc
+split src/MMI3GApplication/hdd/CHddMgrDebugInt.cc
+split src/MMI3GApplication/hdd/CHddMgrInt_requests.cc
 split src/MMI3GApplication/eng/EngTrace13B.cc
 split src/MMI3GApplication/eng/EngTrace13C.cc
 split src/MMI3GApplication/eng/EngTrace13D.cc
