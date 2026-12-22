@@ -2453,6 +2453,60 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
   - `0839556c` family (4): the original assigns the first argument `r9` among the callee-saved registers (store
     orders, references, a local base and two arguments as one `long long` tried).
+
+  - `082e5798` (`appendMexicanNumberForms`, the Mexican twin of `082e2714` in `nav/SpanishNumberSpeech.cc` with the
+    ordinal limit 12): 5 halfwords off; the original loads `mov #0,r13` just before the second number call, ours ahead
+    of the first branch. Ruled out: named locals, `bool`/`short`/`unsigned` parameters, `-fno-gcse`, without
+    `-fno-rerun-cse-after-loop`.
+  - `082da4e8` (`appendPortugueseNumber`, called by `nav/PortugueseNumberSpeech.cc`): with `-fno-gcse` and one shared
+    `ending` only registers differ; the original has ones in r10, tens in r8, ending in r9, ours r8, r9, r10. Ruled
+    out: every declaration order of hundreds, tens, ones and ending.
+  - `082ce3f4` (Russian street name, `CRussianSpeech` slot 48 in `nav/navRussianSpeech.h`: before, number and after text
+    into `"%s pnz pvz %s"`): 53 halfwords off; the original computes `&m_street.m_after` again in each branch (r10,
+    r11, first use `mov.b @(r0,r9)`), ours keeps it in r12 across all three. With `-fno-gcse` it is recomputed but
+    the `movt; tst` of each empty test goes. Ruled out: member function, inline `int`/`bool` empty tests by `this`
+    and by reference, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-expensive-optimizations`.
+  - `082cf9f0`, `082d1448` (phrase dispatch through a member pointer from `082cf95c`/`082d13d0`, `nav/navRussianPhrases.h`):
+    5 off with the pair read through a union and the call written out; the original tests with `mov #1,r1; and r2,r1`,
+    ours `mov r2,r0; and #1,r0`. Ruled out: `__complex__ int`, `long long`, a real member call, `-fno-regmove`.
+  - `082d0370` (number to text: `joinedText(hundredsText(), tensText(), onesText())`, texts returned by value): only
+    the frame differs, the original leaves an unused 152-byte slot between the tens and ones temporaries. Ruled out:
+    by-value parameters, copy constructors and destructors on the text, casts and conditionals around each argument.
+  - `082c1fb0` (counts distinct ids, `& 0xffff7ffe`, stops above 8): 23 off; the original walks `targets` with two
+    pointers and masks the outer id once. Ruled out: `while`/`for`/`do` forms, an inline compare, loop flags.
+  - `082c2ca4` (twin of `082c2bd0` in `nav/navVectorLists.cc`, no directions): 14 off; the original keeps the `0` for
+    the last stack argument in r8 and compares the count with it. Ruled out: pointer walk, a null local.
+  - `082c3078` (map point equality), `082c34a0` (sign post field text): 1 off each, one swapped `cmp/eq` operand pair
+    and one swapped `mov`.
+  - `082c8efc` (rotate the items not yet joined): 2 off, the original adds the base to the offset (`mov offset,r8; add
+    items,r8`). Ruled out: `const` parameters, a reference or pointer to the item, a cast byte offset, `-fno-regmove`.
+  - `082c3b04` (sign post parser init): 3 off, `mov r15,r14` comes six instructions earlier in the original. Ruled out:
+    every order and chaining of the seven stores.
+  - `082cc214` (get way info, twin of `082cc2c0` in `nav/navWayInfos.cc`): 6 off, `number` and `info` swap r8 and r9.
+    Ruled out: `const` parameters, struct assignment, an early return, locals.
+  - `082d1e20` (fill the maneuver copy, structs in `nav/navManeuverCopy.cc`): 9 off, the data pointer and the kept
+    `memcpy` address swap r9 and r10. Ruled out: each store through `self` or through the data reference.
+  - `082d2214` (maneuver distance, twin of the functions in `nav/navTargetDistance.cc`): 1 off, `tst r0,r0` of the
+    zero way test sits in the delay slot of the branch before it in the original. Ruled out: the test orders, `goto`
+    and nested forms, `-fno-gcse`, `-fno-thread-jumps`, `-fno-if-conversion`, `-fno-guess-branch-probability`.
+  - `082ea8b4` (junction symbols, `nav/CRGJunctionSymbols.cc`): 8 off, all in the loop that counts the lane nibbles;
+    the original counts in `r10` itself and shifts in `r0`. An inline count of a copy is closest. Ruled out: `for`,
+    `while` and `do` forms, signed types, reference parameters.
+  - `082d3214` (speech mode of a point, see `nav/navSpeedPointSearch.cc`): 24 off, the original keeps the result in
+    `r0` and the mode in `r2`. Ruled out: a result variable, direct returns, `const` and `char` locals.
+  - `082eee94` (looks for another way at the node, `nav/navLaneSearch.cc`): 6 off, the count and the kept address of
+    `082947d2` swap r9 and r10. Ruled out: declaration orders, `count++` under an `&&`, one return, `-fno-regmove`.
+  - `082c3368` (`maskPosition`, sign post calculator): 3 halfwords off; the original loads `mov #3,r1` later. Statement
+    order and a mask helper do not move it.
+  - `082c360c` (`describeSignPost`): about 35 off, only registers: r12 and r13 swapped, and the item address is
+    `r12+r14` in the original.
+  - `082c56fc` (`copyConstructManeuver`): 1 off, `mov r9,r3` is one instruction later than ours.
+  - `082c4de0` (`combineKind`): only the last return differs. The original keeps two `mov #6` blocks (`bt` to the last
+    one, `bt.s` with 5, `bra` with 6); every `if`, `||`, `?:`, `goto` and `switch` form merges them.
+  - `082c544c` (`nextToCalculate`): about 20 off; the original holds the address of `s_maneuvers[2]` in r8 as a
+    literal and 1468 in r10, ours reaches it through the array base.
+  - `082c5d20` (`removeManeuver`): 7 off, load order of `#1` and of the passed length in r1 and r2.
+  - `082c5e7c` (`removeCombined`): 3 off, `mov #0,r2` in a delay slot where ours reuses r0 as the zero.
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
@@ -2461,6 +2515,35 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`famlo_zm`): not diffed.
   - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
     `081820b8`, `083276fc`).
+
+    `081820b8`, `083276fc`), unmatched `add #-4,r15` (`080b0080`, `080b0320`, `080b3838`).
+- `082caf38` (reads a crossing from the route): all blocks and calls are known, frame and stack slots agree. The original keeps the
+  reader object in `r13` and the route position on the stack; ours does the reverse as soon as the address of the tree's own way gets
+  its slot, without that slot 228 lines differ. Separate counters for the tree and the way loops and `short` helpers are needed.
+- `082c0418` (what the cluster shows as speed display): about 19 instructions left. At the entry the original computes the index
+  address, the flags address and the mask before the mask test; in the totals switch cases 1 and 2 go through a second pointer
+  register (`r11`) beside `r10`. Closest with an inline `isPendingAt(&s_flags, &status->m_index)`, a `data` pointer for the
+  function and an inline `setTotal`.
+- `082c124c` (speed collection of a way): only the conversion of the byte angle differs. The original keeps the angle in `r4` and
+  copies it to `r1` before the shift, ours has it in `r1`; one store goes through `r14` against `r8`. Helper forms change nothing.
+- `082c09dc` (arrows of a lane): the original keeps `flags` in `r13` and spills `arrows`, ours the reverse, and
+  `(kind == 2) & (turning != 0)` has an extra `extu.b`.
+- `082d3398` (rest areas along the route): the original keeps id and direction in `r12`/`r13` and spills the entry and exit
+  fields; ours the reverse, with one more spill slot.
+- `082ca098` (entrance way of a cross): blocks and calls agree; reloads take `r0`/`r7` where the original takes `r1`-`r3`, and the
+  members at 52 and 54 of the best way are addressed in other steps. The walk object needs 48 unused bytes for the frame size.
+  Ruled out: `short` against `int` locals, a by-value struct argument, a pointer to the best way.
+- `082ef9e8` (joins the marks of two lane sets): the set is spilled where the original keeps it in `r12`, the index lands in `r12` instead
+  of `r13` and the frame is 48 instead of 44. Ruled out: `const` parameters, every order of the declarations, split tests, `i + 1`
+  instead of a named next index.
+- `082ee14c` (follows a roundabout to its reference point): blocks and calls agree with an inlined part for the two member constructors
+  and a `for` over the tree that always ends in its first round. Ours keeps the address of the way tree in `r13` through the loop, the
+  original computes it at each use and so has `r13` free for `pointCount`. `while`, `do`, `for (;;)` and `goto` loops give the same.
+- `082ca694` (drops oncoming ways of a cross): 3 of 4 functions of the family match (`zfCounterWays.cc`). Code agrees with one index for both loops and
+  `isSet`/`kindOf` helpers; the registers do not: the original has `&cross->m_way` in `r8`, ours in `r13` because it lives on into the last loop.
+- `082cc558` (oncoming flag of a cross): 7 lines left, all in the loop test `i >= 0 && sides != 3`: the shifted sign and the comparison sit in
+  each other's registers and `mov r11,r1` is not pulled into two delay slots. It takes a `const` tree pointer and an `int` index stepped with
+  `i = (short)(i - 1)` or a `short` one with the test in a helper.
 
 ## Car CDEF handlers
 

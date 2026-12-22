@@ -8810,3 +8810,66 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   array inside a struct and the members are named directly in the condition; an inline method takes `this` and gives the plain address.
 - **`m_member()` in the initialiser list**: a plain struct member that is cleared among the other initialisers, and again in the body, is
   value-initialised (`m_position()`); it needs no clearing constructor, which would disturb copies of the struct elsewhere.
+- **`extu.b` after an `&&`/`||` value in C++** that the original lacks: write `if ((a && b) != 0)`. With `int x = a == 0;
+  int y = b == 0; if (x & y)` GCC gives `movt; movt; and; tst` (MMI3GApplication `nav/*NumberSpeech.cc`).
+- **A lookup's table base in `r0` and the index in the other register** when the index dies at the load: bind the base
+  to `register const T *base __asm__("r0") = table;` (MMI3GApplication `nav/BritishNumberSpeech.cc`).
+- **A jump-table slot that points at a separate copy of the default's target**: `case N: break;` alone is folded into the
+  default; a dead store in the case keeps the slot (MMI3GApplication `nav/BritishNumberSpeech.cc`).
+- **`mov #0,rI; ...; cmp/ge rN,rI` ahead of a loop** where ours tests the count alone (`cmp/pl rN`): the count is read
+  through an inline accessor (`inline short countOf(const short &count)`), so cse does not fold the first test
+  (MMI3GApplication `nav/navVectorLists.cc`).
+- **A global's address kept in one register across calls and joins** where ours loads the literal again: a reference
+  bound at the top (`Hooks *const &hooks = s_hooks;`) (MMI3GApplication `nav/navLoggerHooks.cc`).
+- **`mov.w mask,r1; tst r1,rN` for one bit above 128 in C++** where ours shifts the bit down (`shlr8; and #1; tst`): the
+  mask is an argument of an inline helper (`inline int flagsOf(const T *p, int mask) { return p->m_flags & mask; }`)
+  (MMI3GApplication `nav/CRGMultipleManeuverCalc_list.cc`).
+- **`add #N,r15` right after the last call of a function** that keeps a frame pointer: `-fno-defer-pop`
+  (MMI3GApplication `nav/navTestPosition.cc`).
+- **A constructor tail-called with `mov r2,r4; jmp @r1` on one path of a function that returns a struct**, a 9-byte
+  `memcpy` on the other: `if (i < n) return items[i]; return T();`, in that order (MMI3GApplication `nav/CRGArmLists.cc`).
+- **`mov #N,rX` at the top and `cmp/hs rX,rY` in later blocks** where ours loads the constant at each test: an ordinary
+  local set at the top (`unsigned int back = 8;`) is not propagated past the first block (MMI3GApplication
+  `nav/CRGJunctionCalcTurn.cc`).
+- **An extra `exts.w rN,rN` on an argument just loaded with `mov.w`**: the value is read through a reference
+  (`const short &angle = arm->m_angle;`) (MMI3GApplication `nav/CRGJunctionCalcTurn.cc`).
+- **`add #4,rP; mov.l @rP,r4` with the count bumped in the call's delay slot**: the index is the parameter itself,
+  incremented in the subscript (`while (n <= 7) f(slots[++n]);`) (MMI3GApplication `nav/CRGManeuverCalc_init.cc`).
+- **A register skipped for no visible reason in a big `switch`**: one function-scope pointer or string variable shared by several
+  cases conflicts with whatever is live in any of them. The same goes for loops: one counter declared once for all loops when each
+  uses the same register (MMI3GApplication `nav/zfLaneConnections.cc`, `nav/zfSignPostTexts.cc`).
+- **`add #-4,r15` ahead of the test that computes a stack argument**: the condition stands inside the argument list
+  (`f(..., direction == 2, error)`); a local set right before the call allocates after the test (MMI3GApplication
+  `nav/zfCounterPlaces.cc`).
+- **One `exts.w` per return in a `short` function**: the body is a `static inline int` with plain returns, called as
+  `return speak(...)`. `goto done` also flips the branch probabilities (MMI3GApplication `nav/*NumberSpeech.cc`).
+- **A branch to a `bra`** at the end of each `switch` case: every case body is an inlined helper (`return markExit(...);`)
+  (MMI3GApplication `nav/CRGMotorwayMarks.cc`).
+- **`tst` of a flag word against shift and `and`**: the mask passed to an inline helper gives `tst`, a direct `flags & 512` the
+  shift. Both forms in one function mean both spellings; likewise `_Ctype` tests (MMI3GApplication `nav/navTestCommands.cc`).
+- **`xor #1; and #1` or `xor #1; tst #1` for a negated flag**: `(byte ^ 1) & 1` on an `unsigned char`, or an `int` local set to
+  `(flag ^ 1) & 1` and then tested (MMI3GApplication `nav/zfArmSectors.cc`).
+- **Tests evaluated without short circuit**: `if (((turn > 0) & (right & 1)) != 0)` (MMI3GApplication `nav/zfWannTurn.cc`).
+- **A loop entered by `bra` into the test with the step on top**: `while (A || B) { i--; if (i < first) break; }`; with a call at
+  the bottom, `while (isFirst = 0, (error = f()) != 0)` (MMI3GApplication `nav/navSimulationStart.cc`,
+  `nav/CRGMultipleManeuverRun.cc`).
+- **Stack slots of objects in two branches that are not reused**: function-scope locals with explicit create and destroy calls,
+  not block-scope objects (MMI3GApplication `nav/zfLaneCalc.cc`).
+- **A branch with its own exit block**: a separate `return 0;` at the end of that branch. Where an early `return 0` puts
+  `mov #0,r0` too early, `goto` the shared final return instead (MMI3GApplication `nav/zfCounterWays.cc`).
+- **One 12-byte temporary per call in the same slot**: a by-value class parameter with a copy constructor (MMI3GApplication
+  `nav/zfCounterPlaces.cc`).
+- **`or` of two conditions kept ahead of a `?:`**: `((!isPlain || mode == 2) != 0) ? 0 : f()`. `!flag ? a : !a` against
+  `flag ? !a : a` decides which value is loaded first (MMI3GApplication `nav/zfLaneConnections.cc`).
+- **`neg` before the shift**: `(7 - index) * 4 + 1` rather than `29 - index * 4` (MMI3GApplication `nav/zfManeuverStep.cc`).
+- **An argument on the stack read one slot too far**: the function has an unused fifth parameter (MMI3GApplication
+  `nav/zfArmSlots.cc`).
+- **A stack variable's address kept in one register across a compare and a call** where the original recomputes `@(r0,r14)` each
+  time (and a flag gets spilled for it): the flag is set by one `if` and tested again by the next (`if (a >= b) isLinked = 0;
+  if (!isLinked && f()) ...`). The label between them ends the cse path; the second test itself is threaded away
+  (MMI3GApplication `nav/zfMotorwayCross.cc`).
+- **Scratch registers rotated by one from some point to the end of a function**: reload hands out spill registers in turn, so one
+  extra or missing reload shifts all later ones. Fix the first real difference only; typically an `exts.w` after a call to a
+  helper that returns `short`, declared as `int` (MMI3GApplication `nav/zfCrossWays.cc`).
+- **`bt X; ...; bf OK; X: bra next`** where ours branches to the shared `bra` of an earlier `continue`: the test is a value
+  compared once (`if ((wasRamp ? kind : 7) > 6) continue;`) (MMI3GApplication `nav/zfCrossWays.cc`).
