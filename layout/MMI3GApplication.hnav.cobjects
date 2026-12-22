@@ -3700,6 +3700,7 @@ split src/MMI3GApplication/nav/CNaviLocation.cc
 split src/MMI3GApplication/nav/CNaviPosition.cc
 split src/MMI3GApplication/hydra/CGFileResource.cc
 split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
+split src/MMI3GApplication/mapviewer/CGMapJVRenderer.cc
 split src/MMI3GApplication/mapviewer/CGMapJVConsole.cc
 split src/MMI3GApplication/mapviewer/CGMapJVImpl.cc
 split src/MMI3GApplication/hydra/CHeapAbstractJobWaiter.cc

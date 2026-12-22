@@ -1,0 +1,482 @@
+#ifndef CGMAPJVRENDERER_H
+#define CGMAPJVRENDERER_H
+
+#pragma interface
+
+#include "CGMapJVRendererBase.h"
+#include "CHBTimer.h"
+#include "CHBTimerListener.h"
+
+class CGMapJVRenderer;
+
+struct CScreenPoint {
+    CScreenPoint() {}
+    CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
+
+    int m_x;
+    int m_y;
+};
+
+struct CScreenSize {
+    CScreenSize() {}
+    CScreenSize(int width, int height) : m_width(width), m_height(height) {}
+    CScreenSize &operator=(const CScreenSize &other)
+    {
+        m_width = other.m_width;
+        m_height = other.m_height;
+        return *this;
+    }
+    int isEmpty() const { return m_width == 0 || m_height == 0; }
+
+    int m_width;
+    int m_height;
+};
+
+struct CScreenRect {
+    CScreenRect() {}
+    void set(const CScreenPoint &position, const CScreenSize &size) __asm__("FUN_080bc2a0");
+    CScreenRect(const CScreenPoint &position, const CScreenSize &size);
+    CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
+    bool operator!=(const CScreenRect &other) const __asm__("FUN_080bc200");
+    void normalize() __asm__("FUN_080bc260");
+    const CScreenSize &size() const { return m_size; }
+    void setPosition(const CScreenPoint &position)
+    {
+        m_position.m_x = position.m_x;
+        m_position.m_y = position.m_y;
+    }
+
+    CScreenPoint m_position;
+    CScreenSize m_size;
+};
+
+class CGMapWindowId {
+public:
+    int isValid() const __asm__("FUN_080d2bde");
+
+    int m_id;
+};
+
+class CGMapSurface {
+public:
+    int isValid() const __asm__("FUN_080d2eac");
+    const CScreenSize &size() const __asm__("FUN_080d2cb6");
+};
+
+class CGMapWindowManagerProxy {
+public:
+    void setVisible(const CGMapWindowId &window) __asm__("FUN_080d1b8c");
+    int requestUpdate(void *client, const CGMapWindowId &window) __asm__("FUN_080d1b34");
+    void setViewport(const CGMapWindowId &window, const CScreenRect &viewport) __asm__("FUN_080d1ae4");
+    void destroyWindow(const CGMapWindowId &window) __asm__("FUN_080d1aac");
+};
+
+class CGMapWindowListener {
+public:
+    void notify(int finished) __asm__("FUN_08d21be8");
+};
+
+class CGMapFrameListener {
+public:
+    virtual void slot0() = 0;
+    virtual void slot1() = 0;
+    virtual void slot2() = 0;
+    virtual void slot3() = 0;
+    virtual void frameFinished() = 0;
+};
+
+class CGManeuverAppearance {
+public:
+    CGManeuverAppearance();
+    ~CGManeuverAppearance();
+    CGManeuverAppearance &operator=(const CGManeuverAppearance &other) __asm__("FUN_08341458");
+
+private:
+    int m_0[6];
+};
+
+int operator==(const CGManeuverAppearance &first, const CGManeuverAppearance &second) __asm__("FUN_08341394");
+
+struct CGMapJVViewport {
+    CScreenRect m_rect;
+    int m_10[12];
+};
+
+struct CGMapJVOverlay {
+    int m_0[4];
+    int m_configuration;
+    int m_14[13];
+};
+
+struct CGMapJVViewportTable {
+    const CGMapJVViewport *m_viewports;
+    unsigned m_amount;
+    unsigned m_selected;
+};
+
+struct CGMapJVViewportStyle {
+    int m_0[7];
+    unsigned char m_configuration;
+    int m_isConfigurationSet;
+    int m_24[5];
+    CGMapJVViewportTable m_table;
+};
+
+struct CGMapJVManeuverStyle {
+    int isShown() const { return m_isShown; }
+
+    int m_0[5];
+    int m_isShown;
+    int m_18[10];
+};
+
+class CGMapSymbolicJVStyleDB {
+public:
+    ~CGMapSymbolicJVStyleDB();
+    int update(int hasIcons) __asm__("FUN_080bfd70");
+    void getViewport(CScreenRect *viewport) const
+    {
+        if (m_viewport.m_table.m_viewports)
+            *viewport = m_viewport.m_table.m_viewports[m_viewport.m_table.m_selected].m_rect;
+    }
+    const CGMapJVOverlay *overlay(unsigned amount = 1) const
+    {
+        if (!m_overlays)
+            return 0;
+        if (!m_overlayOrder)
+            return m_overlays;
+        if (amount > m_overlayAmount)
+            amount = m_overlayAmount;
+        return &m_overlays[m_overlayOrder[amount - 1]];
+    }
+    int setConfiguration(unsigned char configuration)
+    {
+        CGMapJVViewportStyle &style = m_viewport;
+        style.m_isConfigurationSet = 1;
+        if (m_viewport.m_configuration == configuration)
+            return 0;
+        m_viewport.m_configuration = configuration;
+        const CGMapJVViewportTable &table = style.m_table;
+        if (configuration < table.m_amount)
+            m_viewport.m_table.m_selected = configuration;
+        return 1;
+    }
+    int hasStyle() const { return m_hasStyle; }
+    int showsDistance() const { return m_showDistance; }
+    int showsManeuver() const { return m_maneuver.isShown(); }
+    unsigned short animationInterval() const { return m_animationInterval; }
+
+    int m_0[7];
+    int m_hasStyle;
+    int m_showDistance;
+    int m_24[2];
+    const CGMapJVOverlay *m_overlays;
+    const int *m_overlayOrder;
+    unsigned m_overlayAmount;
+    int m_38[17];
+    CGMapJVManeuverStyle m_maneuver;
+    CGMapJVViewportStyle m_viewport;
+    int m_100[55];
+    int m_animation;
+    unsigned short m_animationTime;
+    unsigned short m_animationInterval;
+    int m_1e4[5];
+};
+
+class CGMapBasicInfoDrawer {
+public:
+    virtual ~CGMapBasicInfoDrawer();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    void setAppearance(const CGManeuverAppearance &appearance, int hasIcon, int hasIconText) __asm__("FUN_08d50800");
+
+protected:
+    CHBString m_styleName;
+    CHBString m_overlayName;
+    int m_c[52];
+};
+
+class CGMapImageDrawer {
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void drawImage(const CGImage *image, int x, int y);
+    virtual void slot3();
+    virtual void slot4();
+};
+
+class CGLContext {
+public:
+    ~CGLContext();
+    void setConfiguration(int configuration) __asm__("FUN_08d075c4");
+    void setSurface(const CScreenSize &size, const CGMapSurface &surface) __asm__("FUN_08d07ef4");
+    void activate() __asm__("FUN_08d075d2");
+    void prepare(const CScreenSize &size) __asm__("FUN_08d08be4");
+    void swap(const CScreenSize &size) __asm__("FUN_08d07f60");
+    void deactivate() __asm__("FUN_08d07e38");
+
+private:
+    int m_0[28];
+};
+
+class CGMapWindowManagerClientBase {
+public:
+    virtual ~CGMapWindowManagerClientBase();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void setWindowId(const CGMapWindowId &window);
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void responseUpdate(int client, const CGMapSurface &surface);
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+
+private:
+    int m_4[3];
+};
+
+class CGMapWindowManagerConnection {
+public:
+    virtual ~CGMapWindowManagerConnection();
+    virtual void slot2();
+    virtual void slot3();
+
+    CGMapWindowManagerProxy *m_proxy;
+};
+
+enum { CoordinateNotSet = 0x7fffffff, AxisX = 0, AxisZ = 2 };
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+extern const char s_rendererFile[] __asm__("s_093e0dbc");
+
+class CGMapWindowManagerClient : public CGMapWindowManagerClientBase, public CGMapWindowManagerConnection {
+public:
+    ~CGMapWindowManagerClient();
+    void updateWindow(int window, int visible, const CGLContext &context, const CScreenSize &size) __asm__("FUN_08d216a8");
+    void destroyWindow(const CGMapWindowId &window)
+    {
+        if (!m_proxy)
+            hbAssertFailed(300, s_rendererFile);
+        else
+            m_proxy->destroyWindow(window);
+    }
+    void setViewport(const CGMapWindowId &window, const CScreenRect &viewport)
+    {
+        if (!m_proxy)
+            hbAssertFailed(311, s_rendererFile);
+        else
+            m_proxy->setViewport(window, viewport);
+    }
+    void requestUpdate(const CGMapWindowId &window)
+    {
+        if (!m_proxy)
+            hbAssertFailed(322, s_rendererFile);
+        else
+            m_proxy->requestUpdate(this, window);
+    }
+    void setVisible(const CGMapWindowId &window)
+    {
+        if (!m_proxy)
+            hbAssertFailed(338, s_rendererFile);
+        else
+            m_proxy->setVisible(window);
+    }
+
+    int m_18;
+    CGMapFrameListener *m_frameListener;
+    CGMapWindowListener *m_windowListener;
+    CGMapWindowListener *m_pendingListener;
+};
+
+struct CGMapImageQueue {
+    int m_0[3];
+};
+
+class CGMapIconTable {
+public:
+    ~CGMapIconTable();
+    int isFilled() const { return m_amount != 0; }
+
+private:
+    int m_amount;
+    int m_4[333];
+};
+
+class CIconFinder {
+public:
+    ~CIconFinder();
+
+private:
+    int m_0[2];
+};
+
+class CIconKey {
+public:
+    ~CIconKey();
+    int isValid() const { return m_c != 0; }
+
+private:
+    int m_0[3];
+    int m_c;
+    int m_10[21];
+};
+
+class CIconImageCache {
+public:
+    ~CIconImageCache();
+
+private:
+    int m_0[5];
+};
+
+class CGMapIconContext {
+public:
+    int m_0;
+    CIconFinder m_finder;
+    CIconKey m_key;
+    CIconImageCache m_cache;
+};
+
+class CGFrameBuffer {
+public:
+    void begin() __asm__("FUN_08d0f5f0");
+    void end() __asm__("FUN_08d0f6b0");
+
+private:
+    int m_0[73];
+};
+
+struct CGMapJVTransformation {
+    float m_scale;
+    float m_angleX;
+    float m_x;
+    float m_y;
+    float m_angleZ;
+};
+
+class CGMapJVAnimation {
+public:
+    void start(const CGMapJVTransformation &from, const CGMapJVTransformation &to, unsigned duration)
+        __asm__("FUN_080c040c");
+    int animate(CGMapJVTransformation *transformation) __asm__("FUN_080c05b0");
+
+private:
+    int m_0[11];
+};
+
+class CGLConfigurationList {
+public:
+    ~CGLConfigurationList();
+    int &at(int i) __asm__("FUN_0806baf8");
+
+private:
+    int m_0[4];
+};
+
+class CGMapJVRenderer : public CGMapJVRendererBase,
+                        public CGMapBasicInfoDrawer,
+                        public CGMapImageDrawer,
+                        public CGMapWindowManagerClient,
+                        public CHBTimerListener {
+public:
+    virtual void setStyleName(const CHBString &name) __asm__("FUN_080be718");
+    virtual void setOverlayName(const CHBString &name) __asm__("FUN_080be7bc");
+    virtual void setPosition(int x, int y);
+    virtual void setVisible(int visible, int immediate) __asm__("FUN_080be00c");
+    virtual int setDemo(unsigned flags, unsigned mask) __asm__("FUN_080bbdd4");
+    virtual void setMetricSystem(int metricSystem);
+    virtual void setWindowClient(CGMapWindowClient *client);
+    virtual void setText(const CHBString &text) __asm__("FUN_080bdea4");
+    virtual void setTile(const CGManeuverTile *tile, const void *tileSet, unsigned short id) __asm__("FUN_080be39c");
+    virtual void setCamera();
+    virtual void setRotation(int axis, float angle) __asm__("FUN_080bdd78");
+    virtual void setScale(float scale) __asm__("FUN_080bdd30");
+    virtual void setTranslation(float x, float y, float z) __asm__("FUN_080bdce0");
+    virtual void setManeuver(unsigned short id, int valid, int distance, int hasDistance) __asm__("FUN_080bdb90");
+    virtual void setAppearance(const CGManeuverAppearance &appearance) __asm__("FUN_080bdc4c");
+    virtual void setConfiguration(unsigned char configuration) __asm__("FUN_080bdb20");
+    virtual ~CGMapJVRenderer();
+    virtual void slot18();
+    virtual void drawImage(const CGImage *image, int x, int y) __asm__("FUN_080bd6f4");
+    virtual void processEvent(CHBTimerEvent *event) __asm__("FUN_080bdde8");
+    virtual void setWindowId(const CGMapWindowId &window) __asm__("FUN_080be25c");
+    virtual void slot22();
+    virtual void responseUpdate(int client, const CGMapSurface &surface) __asm__("FUN_080be198");
+    virtual void slot24();
+    virtual void drawOverlapPlusRest() __asm__("FUN_080bc650");
+
+private:
+    void redraw(int finished) __asm__("FUN_080bda74");
+    void updateViewport() __asm__("FUN_080bd944");
+    void finishUpdate() __asm__("FUN_080be0e8");
+    void clear(const CGMapSurface &surface) __asm__("FUN_080bd7c0");
+    void drawManeuverId(const CGMapSurface &surface) __asm__("FUN_080bc2c8");
+    int drawTile(const CGMapSurface &surface, const CGManeuverTile *tile, const void *tileSet) __asm__("FUN_080bc854");
+    int draw(const CGMapSurface &surface)
+    {
+        if (surface.size().m_width > 0 && surface.size().m_height > 0 && m_isVisible) {
+            if (!m_tile) {
+                drawManeuverId(surface);
+                return 1;
+            }
+            return drawTile(surface, m_tile, m_tileSet);
+        }
+        return 0;
+    }
+    void redrawIfVisible()
+    {
+        if (m_isVisible && m_window.isValid())
+            redraw(0);
+    }
+    void updateWindow(int visible) { CGMapWindowManagerClient::updateWindow(m_window.m_id, visible, m_context, m_size); }
+
+    CGMapImageQueue m_images;
+    CGMapIconTable m_icons;
+    CGMapSymbolicJVStyleDB m_styles;
+    CGMapIconContext m_iconContext;
+    CGLContext m_context;
+    CScreenSize m_size;
+    CGFrameBuffer m_frameBuffer;
+    int m_2684;
+    CScreenRect m_viewport;
+    int m_isVisible;
+    int m_x;
+    int m_y;
+    CHBString m_text;
+    int m_isTextSet;
+    unsigned short m_maneuver;
+    int m_isManeuverValid;
+    int m_distance;
+    int m_hasDistance;
+    CGMapJVTransformation m_transformation;
+    const CGManeuverTile *m_tile;
+    const void *m_tileSet;
+    unsigned short m_tileId;
+    CGManeuverAppearance m_appearance;
+    CHBTimer m_timer;
+    int m_isAnimated;
+    CGMapJVAnimation m_animation;
+    int m_mode;
+    int m_2864;
+    int m_isDemo;
+    int m_2872;
+    int m_isDemoSet;
+    CGLConfigurationList m_configurations;
+    CGMapWindowId m_window;
+    int m_isUpdating;
+    int m_isUpdatePending;
+};
+
+#endif

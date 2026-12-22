@@ -3,7 +3,8 @@
 
 #pragma interface
 
-class CHBString;
+#include "CGMapJVRendererBase.h"
+
 class CGMapJVConfigurator;
 
 class CHBObject {
@@ -65,18 +66,6 @@ public:
     virtual void setDemoState();
 };
 
-class CGMapWindowClient {
-public:
-    CGMapWindowClient();
-    virtual ~CGMapWindowClient();
-    virtual void unblockRequest();
-    virtual void prepareResponse();
-    virtual void responseSetVisible();
-    virtual void responseSetScreenViewport();
-    virtual void responseSetMapViewportConfirmed();
-    virtual void responseUnfreezeConfirmed();
-};
-
 class CGMapJVWindowSettings {
 public:
     CGMapJVWindowSettings();
@@ -84,22 +73,6 @@ public:
 
 private:
     int m_0[22];
-};
-
-class CGMapJVRendererBase {
-public:
-    virtual ~CGMapJVRendererBase();
-    virtual void setPosition(int x, int y) = 0;
-    virtual void setDistance(int distance) = 0;
-    virtual int setAppearance(unsigned flags, unsigned mask) = 0;
-    virtual void setMetricSystem(int metricSystem) = 0;
-    virtual void setWindowClient(CGMapWindowClient *client) = 0;
-    virtual void slot7() = 0;
-    virtual void slot8() = 0;
-    virtual void slot9() = 0;
-    virtual void setRotation(int axis, float angle) = 0;
-    virtual void setScale(float scale) = 0;
-    virtual void setTranslation(float x, float y, float z) = 0;
 };
 
 class CGMapJVView {
@@ -115,7 +88,7 @@ public:
     }
     void setAppearance(unsigned flags, unsigned mask)
     {
-        if (m_renderer && m_renderer->setAppearance(flags, mask)) {
+        if (m_renderer && m_renderer->setDemo(flags, mask)) {
             unsigned short maneuver = m_maneuver;
             m_maneuver = 0;
             selectManeuver(maneuver);
