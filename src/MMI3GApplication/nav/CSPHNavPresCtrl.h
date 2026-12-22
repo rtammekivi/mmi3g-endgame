@@ -71,6 +71,7 @@ public:
     virtual void responseSdsNaviDestinationDataTypeGetResult(const int &type);
 
     CSGNavListener *navListener() { return (CSGNavListener *)m_navListener; }
+    CSGNavLiPoiProxy *liPoiProxy() { return m_liPoiProxy; }
     CSGNavAppListener *navAppListener() { return (CSGNavAppListener *)m_navAppListener; }
     void setPoiListActive(int active) __asm__("FUN_08578ae0");
     void resetPoiValueList() __asm__("FUN_085753ac");
