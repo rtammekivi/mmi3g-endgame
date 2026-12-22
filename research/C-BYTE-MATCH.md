@@ -7085,3 +7085,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   branch, not a `msg` variable.
 - `movt; add #-1` is `*p ? -1 : 0`.
 - `char name[] = "TEXT"` as a local is a `memcpy` from a constant in `.rodata`; it needs that address in the layout.
+- `a->p[i] = f();` where the address of `a->p[i]` is loaded before the call: GCC evaluates the call first only when its type
+  equals the target's. Declare `f` as returning `void *` (SSSProcess `RecogFile_OpenRead.c`).
+- A call result tested in its own register after the store (`tst r0,r0` with `mov.l r0,@(24,r8)` in the delay slot):
+  `if ((a->p = f()) == 0)`. A test of `a->p` in the next statement reloads the field.

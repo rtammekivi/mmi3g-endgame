@@ -175,7 +175,7 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
   (6: a second copy of the channel in r8), `ExportChannel_Close` `080e3be4` (7: r8/r9 swap), `ExportChannel_DeInit`
   `080e482c` (3: the order of the two copies of the channel; not moved by reading it through `(*ref)->chan`).
 - Recognition service (`dsrservice/`): `SSDsr_SetId` `080e650c` (2) and `SSDsr_SendEvent2Router` `080e8954` (3): the
-  position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); the timer start/stop `080e6698` (16: how the
+  position of one parameter copy; `DSR_GetErrorMsg` `080ec914` (17); `SSDsr_SetTimer` `080e6698` (16: how the
   `call == 0`/`arg == 0` flags combine; `&`, `&&` and `<= 0` forms tried).
 - Recognizer lists, lexicon and signal code (`starrec/`): `080dad0c` (5: the pointer in r0), `08100b60` (8), `08100bbc` (21),
   `08100c18` (23), `08103440` (13), `081040ec` (24), `0810793c` (6), `081079c8` (10), `08107ab0` (18), `081080e4` (11),
