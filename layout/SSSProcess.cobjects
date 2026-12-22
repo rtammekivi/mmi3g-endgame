@@ -283,6 +283,8 @@
 08073a6c src/SSSProcess/spm/SPM_ConvertListDeleteCB.c
 080758a8 src/SSSProcess/SPM_SetF28.c
 08075bd0 src/SSSProcess/SPM_LockedOp.c
+08075c2c src/SSSProcess/spm/SPMTrace_DeleteElem.c
+08075cb8 src/SSSProcess/spm/SPMTrace_AddElem.c
 08077bb4 src/SSSProcess/SPMConvert_LockedOp.c
 08077c10 src/SSSProcess/SPMConvert_GetF36.c
 08077f08 src/SSSProcess/SPMConvert_GetF12.c
@@ -290,6 +292,12 @@
 08077fa8 src/SSSProcess/spm/SPMConvert_CreateResp.c
 08078048 src/SSSProcess/SPMConvert_851.c
 080782e8 src/SSSProcess/SPMConvert_854.c
+08078314 src/SSSProcess/spm/SPMConvert_SendResponse.c
+08078a8c src/SSSProcess/spm/SPMCheckConfMatrix.c
+08078b20 src/SSSProcess/spm/SPMCheckSML.c
+08078bb4 src/SSSProcess/spm/SPMCheckSCL.c
+08078d80 src/SSSProcess/spm/SPMCheckResultList.c
+08078e28 src/SSSProcess/spm/SPMCheck_FreePath.c
 08078e50 src/SSSProcess/SPMCheck_SetF28.c
 0807933c src/SSSProcess/SPMCheck_872.c
 08079a20 src/SSSProcess/SPMCheck_879.c
@@ -306,6 +314,7 @@
 0808187c src/SSSProcess/SCLList_ReadF0.c
 080818a0 src/SSSProcess/SCLList_936.c
 080818c4 src/SSSProcess/SCLList_937.c
+08081c2c src/SSSProcess/spm/SPMTable_Free.c
 08081ec0 src/SSSProcess/SCLList_947.c
 08082190 src/SSSProcess/SCLList_ReadF28.c
 080821b8 src/SSSProcess/SCLList_954.c
@@ -323,7 +332,11 @@
 08082c38 src/SSSProcess/SCLList_980.c
 08083030 src/SSSProcess/SCLList_ReadF8_2.c
 08083054 src/SSSProcess/SCLList_GetF12.c
+08083d44 src/SSSProcess/spm/SCL_GetInfo.c
+08083d8c src/SSSProcess/spm/SCLList_Create.c
 08083fd4 src/SSSProcess/SCLList_ReadF12.c
+0808401c src/SSSProcess/spm/SCLList_Append.c
+08084210 src/SSSProcess/spm/SCLList_Contains.c
 08084480 src/SSSProcess/SCLList_1009.c
 080844dc src/SSSProcess/SCLList_SetF28.c
 08084500 src/SSSProcess/SCLList_1011.c
