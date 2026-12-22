@@ -35,6 +35,11 @@ private:
 
 int writeValue(char *stream, const signed char &value) __asm__("FUN_080ee4d2");
 
+class CVideoWatchdog;
+class CVideoWatchdogTable;
+const char *watchdogName(const CVideoWatchdog &watchdog) __asm__("FUN_08429718");
+char *writeTable(const CVideoWatchdogTable &table, char *stream) __asm__("FUN_08433768");
+
 class CVideoPersistency {
 public:
     int isFeatureValid(unsigned char source, unsigned char sink, const int &feature) __asm__("FUN_0842e384");
@@ -75,6 +80,7 @@ class CVideoWatchdogTable {
 public:
     CVideoWatchdogTable();
     ~CVideoWatchdogTable();
+    CVideoWatchdogTable &operator=(const CVideoWatchdogTable &other) __asm__("FUN_08434210");
     int count() const { return m_count; }
     CVideoWatchdog &operator[](int i) __asm__("FUN_0843184c");
 
@@ -124,6 +130,8 @@ public:
     void changeFeature(const int &feature, const short &step) __asm__("FUN_08434d18");
     void errorVideoFocus(const int &error) __asm__("FUN_08433b6c");
     void errorFeature(const int &feature, const int &error) __asm__("FUN_08433ee0");
+    void setVideoWatchdog(const CVideoWatchdog &watchdog) __asm__("FUN_08435728");
+    void storeVideoWatchdog(CVideoWatchdogTable &table, const CVideoWatchdog &watchdog) __asm__("FUN_08435624");
     void print() __asm__("FUN_08434de4");
     void focusGranted() __asm__("FUN_08433cc4");
     const unsigned char &source() const { return m_source; }
