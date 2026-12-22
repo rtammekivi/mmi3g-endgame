@@ -5170,6 +5170,7 @@ split src/MMI3GApplication/nav/CGNavDevExternalDevices.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2.cc
 split src/MMI3GApplication/nav/CGNavDCHelper.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2_routes.cc
+split src/MMI3GApplication/nav/CGNavDCHelperRT2_dtor.cc
 split src/MMI3GApplication/nav/CGNavDCHelperRT2_ctor.cc
 split src/MMI3GApplication/nav/CGNavDevFuncIDRoutingTable.cc
 split src/MMI3GApplication/nav/CGNavDevCommandQueueSM.cc
