@@ -9,6 +9,7 @@ class CGFixedValue {
 public:
     CGFixedValue() : m_value(0) {}
     CGFixedValue(int value) : m_value(value << 16) {}
+    CGFixedValue(float value) : m_value((int)(value * 65536.0)) {}
     CGFixedValue(const CGFixedValue &other) : m_value(other.m_value) {}
     CGFixedValue &operator=(const CGFixedValue &other)
     {
@@ -28,7 +29,10 @@ public:
     int operator>=(const CGFixedValue &other) const { return m_value >= other.m_value; }
     int operator<(const CGFixedValue &other) const { return m_value < other.m_value; }
     int operator==(const CGFixedValue &other) const { return m_value == other.m_value; }
+    int operator!=(const CGFixedValue &other) const { return m_value != other.m_value; }
+    int sign() const { return m_value < 0 ? -1 : 1; }
     int fraction() const { return m_value >> 8; }
+    int direction() const { return m_value >> 12; }
     int rounded() const __asm__("FUN_09245114");
 
 private:
@@ -37,8 +41,8 @@ private:
 
 struct CGSplineSection {
     int m_length;
-    int m_curvature;
-    int m_slope;
+    int m_deltaX;
+    int m_deltaY;
     int m_angle;
     CGFixedValue m_factor;
 };
@@ -52,6 +56,11 @@ struct CGPathLabel {
 struct CGSplinePosition {
     int x() const { return m_point[0].rounded(); }
     int y() const { return m_point[1].rounded(); }
+    void setPoint(const CGPathPoint &point)
+    {
+        m_point[0] = CGFixedValue(point.m_x);
+        m_point[1] = CGFixedValue(point.m_y);
+    }
 
     CGFixedValue m_offset;
     CGFixedValue m_point[2];
@@ -83,6 +92,8 @@ private:
     enum { MaximumPoints = 60, SectionResolution = 256 };
 
     void evaluate(int offset, int index, CGFixedValue *x, CGFixedValue *y) __asm__("FUN_08cffc54");
+    void setControlPoints(const CGPathPoint *points, int count, int tolerance, int *context,
+                          CGPathAngleCorrection *correction, int isForward) __asm__("FUN_08cffae0");
     void advance(CGFixedValue remaining);
     CGFixedValue scaled(int index, int distance) const;
     int moveLabel(const CGPathLabel &label, int distance, CGPathPoint *point, unsigned short *angle);

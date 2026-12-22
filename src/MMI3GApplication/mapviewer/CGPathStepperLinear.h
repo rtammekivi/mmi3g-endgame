@@ -88,6 +88,9 @@ public:
     virtual int length() const = 0;
     virtual int isReversed(const SGPathSection *sections, int count);
     virtual void visit(void (*visitor)(int x, int y, void *context), void *context);
+    const CGPathPoint *points() const { return m_points; }
+    int pointCount() const { return m_pointCount; }
+    int isForward() const { return m_isForward; }
 
 protected:
     int setPath(const CGPathPoint *points, int count, int tolerance, int *context,
