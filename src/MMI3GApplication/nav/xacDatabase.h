@@ -1,0 +1,107 @@
+#ifndef XACDATABASE_H
+#define XACDATABASE_H
+
+#include "CNavTrace.h"
+
+struct SXacRecord {
+    int m_data;
+    int m_memory;
+    int m_size;
+    int m_12[3];
+    char m_24;
+    char m_kind;
+    short m_id;
+    short m_part;
+    short m_30;
+};
+
+enum EXacRecord {
+    XAC_STREET,
+    XAC_NAME,
+    XAC_PAGE,
+    XAC_CENTER,
+    XAC_CITY_CENTER,
+    XAC_HOUSE_NUMBER,
+    XAC_POI_CATEGORY,
+    XAC_POI
+};
+
+struct SXacLayerBlock {
+    short m_block;
+    short m_count;
+};
+
+struct SXacLayerRange {
+    short m_first;
+    short m_count;
+    int m_4;
+};
+
+struct SXacLayerSize {
+    int m_minimum;
+    int m_normal;
+};
+
+struct SXacChunk {
+    int m_0;
+    SXacLayerSize m_sizes[3];
+    int m_28;
+    int m_firstLayerSize;
+    char m_36[48];
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+    unsigned int m_flags;
+    SXacRecord m_records[8];
+    SXacLayerRange m_ranges[5];
+};
+
+struct SXacPlaces {
+    SXacRecord m_place;
+    SXacRecord m_poi;
+    SXacRecord m_zipCode;
+};
+
+struct SXacHeader {
+    char m_0[156];
+    short m_chunkCount;
+    unsigned short m_blockCount;
+    char m_160[500];
+    int m_groups;
+    char m_664[28];
+    int m_groupInfos;
+    char m_696[508];
+    SXacPlaces m_places[1];
+    char m_1300[12706];
+    short m_corridorCount;
+};
+
+struct SXacBlock {
+    int m_data;
+    unsigned short m_id;
+    unsigned short m_6;
+};
+
+extern SXacHeader *xacHeader __asm__("d_09a5beb0");
+extern SXacChunk *xacChunks __asm__("d_09a5bea8");
+extern SXacBlock *xacBlocks __asm__("d_09a5beac");
+extern short isXacLoaded __asm__("d_09a5bea4");
+extern const CNavTraceChannel xacTraceChannel __asm__("d_09a5b6a4");
+
+#define XAC_TRACE(...) \
+    do { \
+        navTrace(xacTraceChannel, __VA_ARGS__); \
+    } while (0)
+
+#define XAC_INFO(...) \
+    do { \
+        navTrace(navInfo, __VA_ARGS__); \
+    } while (0)
+
+int navCoreLock() __asm__("FUN_08e88dc8");
+int navCoreUnlock() __asm__("FUN_08e88de0");
+void navAssert(int condition, const char *file, int line) __asm__("FUN_08e8ba78");
+int isXacBlockLoaded(unsigned short id) __asm__("FUN_08ead3c4");
+
+#endif

@@ -5385,6 +5385,14 @@ split src/MMI3GApplication/nav/CScoutOption.cc
 split src/MMI3GApplication/nav/CSpeechTopicDtors.cc
 split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
+split src/MMI3GApplication/nav/navCorridor.cc
+split src/MMI3GApplication/nav/navResources.cc
+split src/MMI3GApplication/nav/xacDatabaseInfo.cc
+split src/MMI3GApplication/nav/xacDatabaseLock.cc
+split src/MMI3GApplication/nav/xacGroupInfo.cc
+split src/MMI3GApplication/nav/xacRecords.cc
+split src/MMI3GApplication/nav/xacResource.cc
+split src/MMI3GApplication/nav/xacTableCursor.cc
 split src/MMI3GApplication/nav/CNavCriteriaList.cc
 split src/MMI3GApplication/nav/CNavLocationTracer.cc
 split src/MMI3GApplication/nav/cdmRingBuffer.cc
