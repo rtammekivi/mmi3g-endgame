@@ -3617,6 +3617,9 @@ calls of any other. Parked:
   - `085d50e0` (drive information request): everything matches except which function address keeps `r13`: the firmware the
     string assignment, ours the string comparison. Ruled out: comparison helpers by value and by reference, `int` and `bool`
     flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
+  - `085d903c` (`handlePOSIXGetPath`): only the first read of the ID is in `r7`, ours in `r2`; the rest matches with a
+    `break` out of the file loop and the size written as `size + 1 > 599 ? 600 : size + 1`. Ruled out: a local copy of the
+    ID, mask helpers by value and by reference, unsigned types, the order of the two stores.
   - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
     `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
 
