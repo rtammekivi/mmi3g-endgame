@@ -6,7 +6,9 @@
 #include "tmcEvents.h"
 #include "CGTmcData.h"
 #include "CGTmcShmDevCtrlCmdCtrl.h"
+#include "CGTmcMsgQueueManager.h"
 #include "CTmcDataFSM.h"
+#include "CTmcDetailsQueue.h"
 #include "CTmcSharedMemoryReader.h"
 #include "CTmcStorageIdUpdates.h"
 
@@ -44,18 +46,6 @@ public:
     int m_address;
 };
 
-class CTmcMessageAlarm : public CGTmcComponent {
-public:
-    CTmcMessageAlarm();
-    ~CTmcMessageAlarm();
-    int initialize(CTmcDataFSM *fsm) __asm__("FUN_080eaaac");
-    void start() __asm__("FUN_080e9bb4");
-    void stop() __asm__("FUN_080e9c1c");
-
-private:
-    int m_20[16];
-};
-
 class CTmcLocationTableEntry {
 public:
     CTmcLocationTableEntry();
@@ -72,16 +62,6 @@ public:
     ~CTmcLocationTableList();
     void append(const CTmcLocationTableEntry &entry) __asm__("FUN_080e50b8");
     void clear() __asm__("FUN_080e5228");
-};
-
-class CTmcDetailsQueue {
-public:
-    CTmcDetailsQueue(CTmcMessageAlarm *alarm, CTmcDataFSM *fsm);
-    ~CTmcDetailsQueue();
-    void request(CGTmcData *client, int clientId, const CTmcMessageRequests &requests) __asm__("FUN_080e9844");
-
-private:
-    int m_0[88];
 };
 
 class CGTmcCmdCtrl : public CGTmcComponent, public CSGTmcCmdCtrlStub, public ITmcDataActionHandler {
@@ -108,7 +88,7 @@ public:
     virtual void doAddClient(const CHBString &name) __asm__("FUN_080e4e60");
     virtual void doConnectClient() __asm__("FUN_080e5368");
     virtual void doContinue() __asm__("FUN_080e3b68");
-    virtual void doStopAlarm() __asm__("FUN_080e3bd8");
+    virtual void doPause() __asm__("FUN_080e3bd8");
     virtual void v88();
     virtual void v92();
     virtual void doAddLocationTable(const signed char &country, const signed char &table, const short &version,
@@ -143,7 +123,7 @@ private:
     CTmcDataFSM *m_fsm;
     CTmcMemoryInfo m_memoryInfo;
     CTmcMessageMemory m_memory;
-    CTmcMessageAlarm m_alarm;
+    CGTmcMsgQueueManager m_queueManager;
     CTmcLocationTableList m_locationTables;
     CTmcDetailsQueue m_details;
 };

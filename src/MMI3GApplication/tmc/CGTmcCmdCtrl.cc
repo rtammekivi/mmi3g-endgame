@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav -fcheck-new */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN17CSGTmcCmdCtrlStubD2Ev=0x080f1f14 _ZN21ITmcDataActionHandlerD2Ev=0x080e568c _ZN11CTmcClientsD1Ev=0x0805f374 _ZN9CTmcNamesD1Ev=0x0804d4b0 _ZN16CTmcMessageAlarmD1Ev=0x080e9e64 _ZN21CTmcLocationTableListD1Ev=0x080e40d4 _ZN16CTmcDetailsQueueD1Ev=0x080e8cd4 _ZN20CTmcStorageIdUpdatesC1Ev=0x080f84ec _ZN20CTmcStorageIdUpdatesD1Ev=0x080f84b4 _ZN9CGTmcDatanwEj=0x0807e738 _ZN9CGTmcDataC1ERK9CHBStringP11CTmcDataFSM=0x080eb02c _ZN22CTmcLocationTableEntryC1Ev=0x080e3ae8 _ZZN12CGTmcCmdCtrl18doAddLocationTableERKaS1_RKsRK9CHBStringRKiE5entry=0x09a6c954 _ZGVZN12CGTmcCmdCtrl18doAddLocationTableERKaS1_RKsRK9CHBStringRKiE5entry=0x09a6c94c __tcf_0=0x080e3b20 atexit=0x0804bfac _ZN12CGTmcCmdCtrlD1Ev=0x080e4890 _ZN12CGTmcCmdCtrlD0Ev=0x080e474c _ZTV12CGTmcCmdCtrl=0x093e4678 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN17CSGTmcCmdCtrlStubD2Ev=0x080f1f14 _ZN21ITmcDataActionHandlerD2Ev=0x080e568c _ZN11CTmcClientsD1Ev=0x0805f374 _ZN9CTmcNamesD1Ev=0x0804d4b0 _ZN20CGTmcMsgQueueManagerD1Ev=0x080e9e64 _ZN21CTmcLocationTableListD1Ev=0x080e40d4 _ZN16CTmcDetailsQueueD1Ev=0x080e8cd4 _ZN20CTmcStorageIdUpdatesC1Ev=0x080f84ec _ZN20CTmcStorageIdUpdatesD1Ev=0x080f84b4 _ZN9CGTmcDatanwEj=0x0807e738 _ZN9CGTmcDataC1ERK9CHBStringP11CTmcDataFSM=0x080eb02c _ZN22CTmcLocationTableEntryC1Ev=0x080e3ae8 _ZZN12CGTmcCmdCtrl18doAddLocationTableERKaS1_RKsRK9CHBStringRKiE5entry=0x09a6c954 _ZGVZN12CGTmcCmdCtrl18doAddLocationTableERKaS1_RKsRK9CHBStringRKiE5entry=0x09a6c94c __tcf_0=0x080e3b20 atexit=0x0804bfac _ZN12CGTmcCmdCtrlD1Ev=0x080e4890 _ZN12CGTmcCmdCtrlD0Ev=0x080e474c _ZTV12CGTmcCmdCtrl=0x093e4678 */
 #include "CGTmcCmdCtrl.h"
 
 enum { TRACE_LINES = 8, NO_SUCH_FILE = 2 };
@@ -27,7 +27,7 @@ extern int g_messageCount __asm__("d_09a31918");
 
 extern const CHBTraceInfo traceSubscription __asm__("d_09a6c8bc");
 extern const CHBTraceInfo traceError __asm__("d_09a6c8c8");
-extern const CHBTraceInfo traceAlarm __asm__("d_09a6c8d4");
+extern const CHBTraceInfo tracePause __asm__("d_09a6c8d4");
 extern const CHBTraceInfo traceContinue __asm__("d_09a6c8e0");
 extern const CHBTraceInfo traceConnect __asm__("d_09a6c8ec");
 extern const CHBTraceInfo traceAddClient __asm__("d_09a6c8f8");
@@ -125,10 +125,10 @@ void CGTmcCmdCtrl::doContinue()
         m_fsm->post(CTmcDataFSM::REFRESH_CLIENT);
 }
 
-void CGTmcCmdCtrl::doStopAlarm()
+void CGTmcCmdCtrl::doPause()
 {
-    CHBTrace trace(&traceAlarm);
-    m_alarm.stop();
+    CHBTrace trace(&tracePause);
+    m_queueManager.requestStop();
 }
 
 void CGTmcCmdCtrl::incrementUseCount(const int &storageId, int increment)
@@ -279,7 +279,7 @@ void CGTmcCmdCtrl::doRefreshAll()
     CTmcStorageIdUpdates updates;
     m_memory.collect(updates);
     m_clients.last()->update(updates);
-    m_alarm.start();
+    m_queueManager.requestContinue();
 }
 
 void CGTmcCmdCtrl::doRefreshClient()
@@ -296,10 +296,10 @@ void CGTmcCmdCtrl::doRefreshClient()
         CTmcStorageIdUpdates updates;
         m_memory.collect(updates);
         client->update(updates);
-        m_alarm.start();
+        m_queueManager.requestContinue();
     } else {
         m_refreshClients.removeLast();
-        m_alarm.start();
+        m_queueManager.requestContinue();
     }
 }
 

@@ -4,6 +4,8 @@
 
 class CHBClient_080f08d4;
 class CHBString;
+class CTmcEventDataList;
+class CTmcIdList;
 class CTmcStorageIdUpdates;
 
 class CSGTmcDataClientClientBaseBroker {
@@ -47,6 +49,7 @@ public:
 
     void request(int id, bool start) __asm__("FUN_080ef4c8");
     int registerClient() __asm__("FUN_080e2cfc");
+    void sendDetails(int clientId, const CTmcEventDataList &events, const CTmcIdList &storageIds) __asm__("FUN_080e2cc8");
     void unregisterClient() __asm__("FUN_080e342c");
     void update(const CTmcStorageIdUpdates &updates) __asm__("FUN_080e2d38");
     void memInit(int address, int length, int pid, const CHBString &path, int offset) __asm__("FUN_080e2c8c");

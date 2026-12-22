@@ -3635,5 +3635,12 @@ calls of any other. Parked:
     body that clears the memory info (length, offset, pid, path, address) gives every instruction; the original forms `this + 252` a second
     time after the `new` and loads the zero only after the last member, so it needs one register less. Ruled out: a reference or pointer to
     the info, inline helpers, chained assignments, `m_fsm(0)`, an empty loop before the body.
+  - `080e9f0c`, `080e9e64`, `080e9dc0` (`CGTmcMsgQueueManager` constructor and destructors, class in `tmc/CGTmcMsgQueueManager.h`):
+    the null-checked upcast of `self()` (`CTmcMsgReceiver::detach(self())`, `m_timer(self())`) is adjusted in `r0` and then moved to
+    the argument register, ours moves first. Ruled out: locals, inline and template helpers, casts, `dynamic_cast`, `void *` and
+    base class parameters, single flags. Everything else matches.
+  - `080e8f4c` (`CTmcDetailsQueue::send`, class in `tmc/CTmcDetailsQueue.h`): `requestDetails(request.messageId(), request.details(),
+    jobId)`, `m_current = CTmcCurrentDetails(jobId, request.storageId())` and the message id into `m_current.m_data`; the second
+    temporary is stored before the callee's address is loaded, ours puts the store in the delay slot. Ruled out: locals, casts.
   - `080dd928` (lower bound over the event codes, `CTmcEventCodeListFind.cc`): `int half = count / 2; if (less) { half++; count -=
     half; position += half; half = count; } count = half;` matches but for the `bf` delay slot, empty in the firmware.

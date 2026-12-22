@@ -62,6 +62,16 @@ private:
     int m_data[31];
 };
 
+class CTmcDetailsRequest {
+public:
+    CTmcDetailsRequest();
+    ~CTmcDetailsRequest();
+    CTmcDetailsRequest &operator=(const CTmcDetailsRequest &other) __asm__("FUN_080e9428");
+
+private:
+    int m_data[49];
+};
+
 template <class T> void hbListCopy(T *dst, const T *src, int n)
 {
     if ((dst == 0 || src == 0 || n < 0) != 0) {
@@ -91,3 +101,5 @@ template void CHBList<CTmcStretch>::insert(int index, int n, const CTmcStretch *
 template CHBList<CTmcStretch>::CHBList(const CHBList<CTmcStretch> &other);
 template void CHBList<CTmcQuantifier>::reserve(int n);
 template void CHBList<CTmcEventData>::reserve(int n);
+template void CHBList<CTmcMessageRequest>::remove(int first, int last);
+template void CHBList<CTmcDetailsRequest>::remove(int first, int last);

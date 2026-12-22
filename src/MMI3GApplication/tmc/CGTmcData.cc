@@ -33,7 +33,7 @@ void CGTmcData::onRegistered(int result)
     if (!m_fsm)
         return;
     if (result && m_isUnregistered) {
-        m_fsm->onRegistered();
+        m_fsm->onClientConnectResult();
         m_isUnregistered = 0;
     }
 }
@@ -45,7 +45,7 @@ void CGTmcData::onDetails(const CTmcMessageRequests &requests, int clientId)
         trace.debug(s_details);
     if (!m_fsm)
         return;
-    m_fsm->onDetails(requests, m_name, clientId);
+    m_fsm->onRequestMsgDetails(requests, m_name, clientId);
 }
 
 void CGTmcData::onRefresh()
@@ -55,5 +55,5 @@ void CGTmcData::onRefresh()
         trace.debug(s_refresh, m_name.c_str());
     if (!m_fsm)
         return;
-    m_fsm->onRefresh(m_name);
+    m_fsm->onNewRefreshClientRequest(m_name);
 }

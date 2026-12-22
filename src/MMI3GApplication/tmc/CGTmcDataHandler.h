@@ -36,6 +36,8 @@ public:
     void append(const CTmcMessageRequest &request) __asm__("FUN_080d3dd0");
     void append(const CTmcMessage &message) __asm__("FUN_080d3dd0");
     void clear() __asm__("FUN_080e0d20");
+    int find(const CTmcMessageRequest &request) const __asm__("FUN_080e8ddc");
+    void remove(int first, int last) __asm__("FUN_080e9100");
     operator CTmcEntryList &() { return *(CTmcEntryList *)this; }
 
 private:

@@ -70,6 +70,8 @@ class CTmcEventPart {
 public:
     enum { GENERAL, BEGIN, END, OTHER };
 
+    CTmcEventPart();
+
     unsigned char m_group;
     signed char m_kind;
     CHBString m_text;
@@ -93,7 +95,10 @@ private:
 
 class CTmcEventPhrase {
 public:
+    CTmcEventPhrase();
+
     unsigned short m_code;
+    signed char m_kind;
     CHBString m_text;
 };
 
@@ -180,6 +185,11 @@ public:
     CTmcEventData();
     CTmcEventData(const CTmcEventData &other);
     virtual ~CTmcEventData();
+
+    int id() const __asm__("FUN_080f58ec");
+    CTmcEventData &operator=(const CTmcEventData &other) __asm__("FUN_080d7450");
+
+    friend class CTmcDetailsQueue;
 
 protected:
     int m_id;
