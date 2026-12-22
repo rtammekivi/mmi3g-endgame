@@ -110,6 +110,7 @@ split src/MMI3GApplication/hb/CHBStringListMembers.cc
 split src/MMI3GApplication/hb/CHBComponentAddress.cc
 split src/MMI3GApplication/hb/CHBStubBase.cc
 split src/MMI3GApplication/hb/CHBMOSTControlClientBase.cc
+split src/MMI3GApplication/hb/CHBMOSTControlStub.cc
 split src/MMI3GApplication/hb/CHBNetBlockInformationClientBase.cc
 split src/MMI3GApplication/hb/CHBSyncRoutingClientBase.cc
 split src/MMI3GApplication/hb/CNdrServiceClientBase.cc
