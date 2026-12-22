@@ -74,18 +74,6 @@ int CG3dJVSegmentFactory::addSegments(const CGManeuverTile *tile, unsigned short
     return isAdded;
 }
 
-static inline int isTunnel(const CGManeuverTile *tile, unsigned short maneuver)
-{
-    int isTunnel = 0;
-    const unsigned char index = tile->findManeuver(maneuver);
-    if (index <= 1) {
-        const int street = tile->streetOf(index);
-        if (street >= 0 && street < tile->m_streetAmount)
-            isTunnel = tile->street(street).isTunnel();
-    }
-    return isTunnel;
-}
-
 int CG3dJVSegmentFactory::create(const CGManeuverTile *tile, unsigned short maneuver, CG3dJVScene *scene,
                                  const CGMapSymbolicJVStyleDB *style)
 {
@@ -114,8 +102,8 @@ int CG3dJVSegmentFactory::create(const CGManeuverTile *tile, unsigned short mane
                     scene->m_nextManeuver = 0;
             }
             scene->m_type = symbol->m_type;
-            scene->m_isTunnel = isTunnel(tile, scene->m_maneuver);
-            scene->m_isNextTunnel = isTunnel(tile, scene->m_nextManeuver);
+            scene->m_isTunnel = tile->isTunnel(scene->m_maneuver);
+            scene->m_isNextTunnel = tile->isTunnel(scene->m_nextManeuver);
         }
     }
     return isCreated;

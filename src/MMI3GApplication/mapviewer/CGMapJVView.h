@@ -20,10 +20,39 @@ public:
     void cancel(int id, CHBClient *client) __asm__("FUN_08105c64");
 };
 
+struct CGManeuverPart {
+    CGManeuverPart();
+    CGManeuverPart(unsigned short maneuver, int combination, unsigned short nextManeuver, int roadClass,
+                   int nextRoadClass, int isTunnel, int isNextTunnel, int appearance, int signs, int nextSigns, int isHighway,
+                   int isNextHighway)
+        : m_maneuver(maneuver), m_combination(combination), m_nextManeuver(nextManeuver), m_roadClass(roadClass),
+          m_nextRoadClass(nextRoadClass), m_isTunnel(isTunnel), m_isNextTunnel(isNextTunnel), m_1c(appearance),
+          m_signs(signs), m_nextSigns(nextSigns), m_isHighway(isHighway), m_isNextHighway(isNextHighway)
+    {
+    }
+
+    unsigned short m_maneuver;
+    int m_combination;
+    unsigned short m_nextManeuver;
+    int m_roadClass;
+    int m_nextRoadClass;
+    int m_isTunnel;
+    int m_isNextTunnel;
+    int m_1c;
+    int m_signs;
+    int m_nextSigns;
+    int m_isHighway;
+    int m_isNextHighway;
+};
+
+template <> CHBList<CGManeuverPart>::CHBList();
+template <> CHBList<CGManeuverPart>::~CHBList();
+template <> void CHBList<CGManeuverPart>::insert(int index, int n, const CGManeuverPart *values);
+
 class CGMapJVStatusListener {
 public:
-    virtual void setActualManeuverID() = 0;
-    virtual void setAvailableManeuver(unsigned short maneuver) = 0;
+    virtual void setAvailableManeuvers(const CHBList<CGManeuverPart> &maneuvers) = 0;
+    virtual void setActualManeuverID(unsigned short maneuver) = 0;
     virtual void setReadyState() = 0;
     virtual void setDemoState();
 };
@@ -142,24 +171,6 @@ struct CGMapJVIntersections {
     CGeoPosition m_positions[4];
 };
 
-class CGMapJVFlag {
-public:
-    int isSet() const { return m_isSet; }
-
-private:
-    int m_isSet;
-};
-
-class CGMapJVSignCache {
-public:
-    int isBusy() const __asm__("FUN_080c0a34");
-
-private:
-    int m_0[24];
-    CGMapJVFlag m_loading;
-    CGMapJVFlag m_pending;
-};
-
 class CGMapJVView : public CGMapJVIntersections, public CHBClient, public CHBTimerListener {
 public:
     CGMapJVView(CGMapJVConfigurator *configurator, CGMapJVStatusListener *listener);
@@ -216,6 +227,7 @@ private:
     CGMapJVView *view() __asm__("FUN_080c07e0");
     void loadDemo(const CHBString &name) __asm__("FUN_080c28bc");
 
+    void createJunctions() __asm__("FUN_080c1884");
     void requestNextIntersection(CHBTimer *timer) __asm__("FUN_080c0a7c");
 
     CSGNavClientBaseBroker *m_navigation;

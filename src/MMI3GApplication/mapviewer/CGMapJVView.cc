@@ -21,9 +21,9 @@ extern const char s_maneuver[] __asm__("s_093e14f4");
 extern const char d_followTile[] __asm__("d_093e1418");
 extern const CHBTraceInfo traceProcessEventForTimer __asm__("d_09a6c6a0");
 
-int CGMapJVSignCache::isBusy() const
+int CGManeuverTile::hasHighway() const
 {
-    return m_loading.isSet() || m_pending.isSet();
+    return isHighwayAt(0) || isHighwayAt(1);
 }
 
 CGMapJVView::CGMapJVView(CGMapJVConfigurator *configurator, CGMapJVStatusListener *listener)
@@ -148,5 +148,5 @@ void CGMapJVView::selectManeuver(unsigned short maneuver)
             }
         }
     }
-    m_listener->setAvailableManeuver(m_maneuver);
+    m_listener->setActualManeuverID(m_maneuver);
 }

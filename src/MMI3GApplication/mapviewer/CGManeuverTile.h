@@ -10,6 +10,7 @@ struct CGManeuverStreet {
     int isLink() const { return kind() == Link; }
     int isRamp() const { return kind() == Ramp; }
     int isTunnel() const { return (m_flags >> 21) & 1; }
+    int roadClass() const { return (m_flags >> 8) & 7; }
 
     int m_0[4];
     unsigned char m_10[2];
@@ -39,7 +40,7 @@ class CGTileData;
 struct CGManeuver;
 
 struct CGManeuverTile {
-    enum { ManeuverAmount = 11, NoManeuver = 255 };
+    enum { ManeuverAmount = 2, NoManeuver = 255 };
 
     CGManeuverTile();
     ~CGManeuverTile();
@@ -64,6 +65,25 @@ struct CGManeuverTile {
         return index;
     }
     unsigned short maneuver(unsigned index) const { return index > 1 ? 0 : m_maneuvers[index]; }
+    int isHighwayAt(int index) const { return m_isHighway[index]; }
+    int hasHighway() const __asm__("FUN_080c0a34");
+    int isHighway(unsigned short maneuver) const
+    {
+        const unsigned char index = findManeuver(maneuver);
+        return index > 1 ? 0 : m_isHighway[index];
+    }
+    int isTunnel(unsigned short maneuver) const
+    {
+        int isTunnel = 0;
+        const unsigned char index = findManeuver(maneuver);
+        if (index <= 1) {
+            const int street = streetOf(index);
+            if (street >= 0 && street < m_streetAmount)
+                isTunnel = this->street(street).isTunnel();
+        }
+        return isTunnel;
+    }
+    int streetClass(int index) const { return street(streetOf(index)).roadClass(); }
     int streetOf(unsigned index) const
     {
         int street = 0;
@@ -100,7 +120,10 @@ struct CGManeuverTile {
     int m_3c[5];
     unsigned char m_maneuverAmount;
     unsigned short m_maneuvers[ManeuverAmount];
-    unsigned m_kinds[23];
+    int m_58[2];
+    int m_isHighway[2];
+    unsigned m_kinds[2];
+    int m_70[21];
     int m_startStreets[4];
     int m_endStreets[4];
     int m_e4[5];
