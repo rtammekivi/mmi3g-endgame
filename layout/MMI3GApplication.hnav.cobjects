@@ -2970,6 +2970,7 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/audio/CGAudioManagementPlayPositionFolder.cc
 split src/MMI3GApplication/audio/CGAudioManagementPlayPosition.cc
 split src/MMI3GApplication/mme/CMediaLauncherReader_execute.cc
 split src/MMI3GApplication/audio/CGAudioManagementDeviceState.cc
