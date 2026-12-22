@@ -53,7 +53,9 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `tool_scramble_init` (0805fb00): 52 halfwords; the firmware's loop counts up (`cmp/gt i,n`) and keeps the function
   addresses in the loop, the draft's becomes a `dt` loop. Ruled out: loop, index, pointer and helper shapes.
 - `tool_scramble_data` (0805fc20): 127 halfwords; the firmware has the tail of `phase == 4` twice.
-- `tool_calc_md5` (08061580): 135 halfwords; the clamp of a negative size is if-converted differently.
+- `tool_calc_md5` (08061580): 94 halfwords, only the seek error arm: the firmware returns `ret` from its register, ours the
+  constant -18. Needed: `buf` and a copy of `size` as initialisers, `count = -1` after the seek, `count > -1`, a loop on
+  `count != 0 && (size != 0 && ret == 0)`. A jump to the final `return` fixes the arm but moves two other blocks.
 - `tool_forced_delete_directory` (08060420): 26 halfwords, the argument order of the last trace.
 - `tool_fsys_dismount` (08060e40): 60 halfwords; the firmware ends in `neg r1,r8; add #0,r8` for `-(x != 0)`. Ruled out:
   `?:`, `if`/`else`, early returns, `-!!x`.

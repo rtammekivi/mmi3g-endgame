@@ -12,7 +12,7 @@ int res_filedef_check_partial_integrity(res_filedef_t *def, char mode, int amoun
 int res_filedef_check_three_chunks(res_filedef_t *def, int kbytes, int count, char **digests) __asm__("FUN_08051fa0");
 int res_filedef_check_integrity(res_filedef_t *def, int checks) __asm__("FUN_08052120");
 int res_filedef_if_ctl(res_object_t *obj, int cmd, void *arg) __asm__("FUN_080531e0");
-int res_filedef_instantiate(res_filedef_t *def) __asm__("FUN_080543e0");
+int res_filedef_check_dbc(res_filedef_t *def) __asm__("FUN_080543e0");
 int res_filedef_if_mount(res_object_t *obj, int arg) __asm__("FUN_08054660");
 int res_filedef_if_dismount(res_object_t *obj) __asm__("FUN_08054a00");
 res_object_t *res_filedef_create(const char *name, const res_child_args_t *args) __asm__("FUN_08054ac0");

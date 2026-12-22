@@ -3,7 +3,7 @@
 
 #include "res_base.h"
 
-int res_filedb_cleanup(res_filedb_t *db, int check) __asm__("FUN_0804ea80");
+int res_filedb_cleanup(res_filedb_t *db, unsigned int flags) __asm__("FUN_0804ea80");
 res_object_t *res_filedb_find(res_filedb_t *db, const char *name) __asm__("FUN_0804f040");
 int res_filedb_add(res_filedb_t *db, res_object_t *obj) __asm__("FUN_0804f0e0");
 int res_filedb_remove(res_filedb_t *db, res_object_t *obj) __asm__("FUN_0804f140");

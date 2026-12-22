@@ -7,6 +7,7 @@
 
 #define RES_FILEDB_MAX 0x100
 #define RES_PACKAGE_MAX 0x40
+#define RES_DIGEST_MAX 10
 
 #define RES_MAGIC_FILEDB 0x16369412
 #define RES_MAGIC_FILEDEF 0x61b4c2a5
@@ -86,7 +87,9 @@ typedef struct res_filedef_config {
     char name[0x2fd];
     char target[0x303];
     unsigned long long size;
-    char reserved[0x168];
+    char reserved[0x10c];
+    char *digests[RES_DIGEST_MAX];
+    char reserved1[0x34];
     char authentication[0x34];
     unsigned int auth_size;
     char reserved2[0x18];
@@ -95,7 +98,9 @@ typedef struct res_filedef_config {
 typedef struct res_filedef {
     res_base_t base;
     char path[0x400];
-    char target_path[0xc14];
+    char target_path[0x401];
+    char dbc_path[0x401];
+    char reserved3[0x412];
     int check_level;
     int reserved0;
     res_filedef_config_t config;

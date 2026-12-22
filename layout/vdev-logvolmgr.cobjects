@@ -15,6 +15,7 @@ split src/vdev-logvolmgr/lvm_util.c
 split src/vdev-logvolmgr/md5.c
 split src/vdev-logvolmgr/res_callback.c
 split src/vdev-logvolmgr/res_comm.c
+split src/vdev-logvolmgr/res_config.c
 split src/vdev-logvolmgr/res_env.c
 split src/vdev-logvolmgr/res_env_thread.c
 split src/vdev-logvolmgr/res_filedb.c

@@ -11,6 +11,7 @@
 #include "res_env.h"
 #include "res_filedef.h"
 #include "tool.h"
+#include "tool_dbc.h"
 #include "tool_persistency.h"
 
 extern res_create_t res_filedef_on_create __asm__("d_0807011c");
@@ -260,6 +261,40 @@ int res_filedef_check_unclean(res_filedef_t *def)
     return 0;
 }
 
+int res_filedef_check_dbc(res_filedef_t *def)
+{
+    struct stat st;
+    int pid;
+    int ret;
+
+    if (RES_BADOBJ(def))
+        return -22;
+    if (res_filedef_check_unclean(def) != 0)
+        return -19;
+    if (tool_assisted_stat_keyword(def->target_path, &st, 1, "dbc check #1") != 0) {
+        char suffix[] = ".dbc";
+
+        LVM_TRACE(LVM_LOG_DEBUG, 1624, "File not found. Will attempt to discover DBC file\n");
+        if (strlen(def->target_path) + strlen(suffix) > 0x400)
+            return -8;
+        strcpy(def->dbc_path, def->target_path);
+        strcat(def->dbc_path, suffix);
+        LVM_TRACE(LVM_LOG_ERROR, 1634, "DBC file name: %s\n", def->dbc_path);
+        if (tool_assisted_stat_keyword(def->dbc_path, &st, 1, "dbc check #2") == 0)
+        {
+            pid = tool_dbc_instantiate_file(def->dbc_path);
+            if (pid != -1) {
+                def->dbc_running = -1;
+                def->dbc_pid = pid;
+                if (tool_assisted_stat_keyword(def->target_path, &st, 4, "dbc check #3") == 0)
+                    LVM_TRACE(LVM_LOG_ERROR, 1650, "Okay, file found. Proceeding.\n");
+                return 0;
+            }
+        }
+    }
+    return -19;
+}
+
 int res_filedef_if_mount(res_object_t *obj, int arg)
 {
     res_filedef_t *def = (res_filedef_t *)obj;
@@ -300,7 +335,7 @@ int res_filedef_if_mount(res_object_t *obj, int arg)
                 } else {
                     def->target_path[0] = '\0';
                 }
-                res_filedef_instantiate(def);
+                res_filedef_check_dbc(def);
                 LVM_TRACE(LVM_LOG_ERROR, 1746, "commencing file integrity check on %s\n", def->config.target);
                 if (def->check_level < 0)
                     def->check_level = 3;
