@@ -27,6 +27,25 @@ private:
     int m_0[14];
 };
 
+class CGNavDevTestTrip {
+public:
+    CGNavDevTestTrip();
+    ~CGNavDevTestTrip();
+    const CNavTripStart &start() const { return m_start; }
+
+private:
+    int m_0[276];
+
+public:
+    int m_count;
+
+private:
+    int m_1108[276];
+    CNavTripStart m_start;
+};
+
+const CNavRoute &navRoute(CNavRoute &route, const CGNavDevTestTrip &trip) __asm__("FUN_08d8b5e8");
+
 class CNavTripStarts {
 public:
     CNavTripStarts();
@@ -223,6 +242,24 @@ public:
 private:
     int m_0[106];
     CGNavDevStatusValue m_status;
+};
+
+class CGNavDevDiskStatus : public CGNavDevFunction {
+public:
+    const CGNavDevByteValue &status() const { return m_status; }
+
+private:
+    int m_0[106];
+    CGNavDevByteValue m_status;
+};
+
+class CGNavDevDiskInsertStatus : public CGNavDevFunction {
+public:
+    const CGNavDevIntValue &status() const { return m_status; }
+
+private:
+    int m_0[106];
+    CGNavDevIntValue m_status;
 };
 
 class CGNavDevSpeechLanguages : public CGNavDevFunction {
@@ -567,6 +604,34 @@ private:
     CGNavDevRouteHandleValue m_resultHandle;
 };
 
+class CGNavDevTriggerCommand : public CGNavDevFunction {
+public:
+    int setCommand(unsigned short command) __asm__("FUN_08d9c808");
+    int setParameter(unsigned short parameter) __asm__("FUN_08d9c860");
+    int setText(const CHBString &text) __asm__("FUN_08d9c8b8");
+    int prepare() __asm__("FUN_081a65f4");
+    const CGNavDevRouteHandleValue &result() const { return m_result; }
+
+private:
+    int m_0[83];
+    CGNavDevFieldMask m_fields;
+    int m_198[6];
+    CGNavDevShortValue m_command;
+    CGNavDevShortValue m_parameter;
+    CGNavDevTextValue m_text;
+    int m_200[4];
+    CGNavDevRouteHandleValue m_result;
+};
+
+class CGNavDevMetricSystem : public CGNavDevFunction {
+public:
+    const CGNavDevIntValue &metricSystem() const { return m_metricSystem; }
+
+private:
+    int m_0[106];
+    CGNavDevIntValue m_metricSystem;
+};
+
 class CGNavDevNotifiedFunction {
 };
 
@@ -593,6 +658,9 @@ public:
     CGNavDevFunction *trailMetaInfo() __asm__("FUN_081a9354");
     CGNavDevFunction *trailVisibility() __asm__("FUN_081a936c");
     CGNavDevFunction *trailDelete() __asm__("FUN_081a9384");
+    CGNavDevTriggerCommand *triggerCommand() __asm__("FUN_081a95ac");
+    CGNavDevMetricSystem *metricSystem() __asm__("FUN_081a8aec");
+    CGNavDevBestMatch *debugCommand() __asm__("FUN_081a93fc");
     CGNavDevBestMatch *bestMatch() __asm__("FUN_081a9054");
     CGNavDevBestMatch *bestMatchPlus() __asm__("FUN_081a906c");
     CGNavDevRouteCalculation *routeCalculation() __asm__("FUN_081a94ec");
@@ -609,6 +677,8 @@ public:
     CGNavDevDatabaseLanguages *databaseLanguages() __asm__("FUN_081a8a88");
     CGNavDevDatabaseLanguage *databaseLanguage() __asm__("FUN_081a8a9c");
     CGNavDevOperability *operability() __asm__("FUN_081a8b50");
+    CGNavDevDiskStatus *diskStatus() __asm__("FUN_081a8b14");
+    CGNavDevDiskInsertStatus *diskInsertStatus() __asm__("FUN_081a93cc");
     CGNavDevSpeechLanguages *speechLanguages() __asm__("FUN_081a8f7c");
     CGNavDevSpeechLanguage *speechLanguage() __asm__("FUN_081a8f94");
     CGNavDevSpeechSpeaker *speechSpeaker() __asm__("FUN_081a8fc4");
@@ -811,6 +881,14 @@ public:
     virtual void slot13();
     virtual void slot14();
     virtual int languages(CGNavDevAvailableLanguages &languages) const;
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual int debugAnswer(unsigned short handle, CHBString &answer, int isComplete) const;
 
 private:
     int m_4[45];
@@ -892,6 +970,7 @@ private:
 class CGNavDevRequests {
 public:
     void newTrip(const CNavTripDefinition &definition, int options, const CNavTripStart &start) __asm__("FUN_08e2bc38");
+    int testTrip(int &command, CGNavDevTestTrip &trip) const __asm__("FUN_08e2c1c0");
     int unblockAll(unsigned short routeHandle) __asm__("FUN_08e2c4c4");
     int blockAhead(unsigned short routeHandle, int length) __asm__("FUN_08e2c588");
     int blockSegments(unsigned short routeHandle, int isBlocked, int flags, const CGSegmentId &from, const CGSegmentId &to) __asm__("FUN_08e2c360");

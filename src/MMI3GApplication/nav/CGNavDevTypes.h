@@ -122,6 +122,9 @@ public:
     ~CGNavDevValues();
     const int &count() const { return m_count; }
     const CGNavDevValue &at(int index) const __asm__("FUN_08132350");
+    CGNavDevValue &at(int index) __asm__("FUN_081400d0");
+    void clear() __asm__("FUN_085cd564");
+    CGNavDevValues &operator=(const CGNavDevValues &other) __asm__("FUN_08101974");
     void append(const CGNavDevValue &value) __asm__("FUN_08140a98");
 
 private:
@@ -135,6 +138,9 @@ public:
     ~CGNavDevIntList();
     const int &count() const { return m_count; }
     const int &at(int index) const __asm__("FUN_080d3950");
+    int &at(int index) __asm__("FUN_0806baf8");
+    int indexOf(const int &value) const __asm__("FUN_08073e94");
+    CGNavDevIntList &operator=(const CGNavDevIntList &other) __asm__("FUN_080d6bd4");
 
 private:
     int m_count;
@@ -148,6 +154,7 @@ public:
     ~CGNavDevByteList();
     const int &count() const { return m_count; }
     const unsigned char &at(int index) const __asm__("FUN_08085ec0");
+    unsigned char &entry(int index) __asm__("FUN_08085ef4");
 
 private:
     int m_count;
@@ -163,6 +170,7 @@ public:
     int size() const { return m_count; }
     void append(const CHBString &text) __asm__("FUN_08064d54");
     CHBString &at(int index) __asm__("FUN_080643b4");
+    void remove(int first, int last) __asm__("FUN_080b4860");
     const CHBString &at(int index) const __asm__("FUN_0806c590");
 
 private:

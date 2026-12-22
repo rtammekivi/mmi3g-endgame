@@ -106,6 +106,9 @@ class CGNavDevNotifications {
 public:
     int enable(unsigned short functionId) __asm__("FUN_08da070c");
     int disable(unsigned short functionId) __asm__("FUN_08da0798");
+    void cancel(int request) __asm__("FUN_08da08d8");
+    void setMetricSystem(int metricSystem) __asm__("FUN_08da0824");
+    int sendCommand(unsigned short &handle, const CHBString &command) __asm__("FUN_08da0a1c");
     void releaseListFile(const CHBString &fileName) __asm__("FUN_08da098c");
     void translateList(const CGNavDevTextList &texts, const CHBString &from, const CHBString &to, const CHBString &options) __asm__("FUN_08da0a9c");
     void getListInfo(const CNavTripStart &location, const CHBString &infoId, const CHBString &options) __asm__("FUN_08da0c2c");
@@ -216,7 +219,7 @@ public:
     virtual void setETC_TestCommand(const int &command) __asm__("FUN_08d7cec0");
     virtual void setETC_TestStartPosition(const CNavLocation &location) __asm__("FUN_08d7cf34");
     virtual void setETC_TestRoute(const CNavRoute &route) __asm__("FUN_08d7cfc8");
-    virtual void setDISK_DatabaseAccess(const int &access) __asm__("FUN_08d7d05c");
+    virtual void setDISK_DatabaseAccess(int isBusy) __asm__("FUN_08d7d05c");
     virtual void setDISK_Error(const int &error) __asm__("FUN_08d7d0d0");
     virtual void setDISK_Request(const int &request) __asm__("FUN_08d7d144");
     virtual void setDISK_InsertStatus(const int &status) __asm__("FUN_08d7d1e0");

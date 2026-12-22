@@ -5,17 +5,7 @@
 
 #include "CGNavDevRequests.h"
 #include "CGNavDevStateMachines.h"
-#include "CHBTimer.h"
-
-class CHBTimerListener {
-public:
-    CHBTimerListener();
-    virtual ~CHBTimerListener();
-    virtual void onTimer(const CNavTimerEvent &event);
-
-private:
-    int m_4[3];
-};
+#include "CGNavDevTimerListener.h"
 
 class CGNavDevOnOffSM : public CGNavDevMachine, public CHBTimerListener {
 public:

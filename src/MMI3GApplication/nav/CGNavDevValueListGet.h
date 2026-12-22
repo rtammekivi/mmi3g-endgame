@@ -6,6 +6,10 @@
 #include "CGNavDevCommand.h"
 
 struct CGNavDevValueList {
+    CGNavDevValueList();
+    CGNavDevValueList(const CGNavDevValueList &other);
+    ~CGNavDevValueList();
+
     unsigned char m_flags;
     int m_4;
     CGNavDevTextList m_texts;
