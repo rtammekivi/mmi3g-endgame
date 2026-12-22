@@ -1,17 +1,17 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN13CVideoPathKeyC1Ev=0x084297b0 _ZN15CVideoListStateC1Ev=0x084298c4 _ZN16CVideoPathRecordaSERKS_=0x0842bee0 */
+/* asmtree-syms: _ZN15CVideoEventInfoC1Ev=0x084297b0 _ZN15CVideoListStateC1Ev=0x084298c4 _ZN16CVideoPathRecordaSERKS_=0x0842bee0 */
 
-class CVideoPathKey {
+class CVideoEventInfo {
 public:
-    CVideoPathKey();
+    CVideoEventInfo();
 
 private:
-    int m_path;
+    int m_state;
     signed char m_source;
     signed char m_sink;
 };
 
-CVideoPathKey::CVideoPathKey() : m_path(0), m_source(-1), m_sink(-1)
+CVideoEventInfo::CVideoEventInfo() : m_state(0), m_source(-1), m_sink(-1)
 {
 }
 

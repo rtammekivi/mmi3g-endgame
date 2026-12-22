@@ -1273,7 +1273,15 @@ Parked:
 
 - Matched (17, `misc27/MiscAV27A-E.cc`): A `08436990 0842635c 084265f8 0842406c 08431084 089b5fd4 084382b0 08602a68`, B `090c7a4c 090e4848 090e4a78` (own list/element types with ctor/dtor `asmtree-syms`), C `0908e6fc 090e4640 090dd070 090e4914`, D `0908e8a0` (five list types), E `090e9efc` (SA responder, `goto ok` after the error block).
 - Shapes: SA reader family is `lockStatus 086fb6d4` on `d_09cf5e04` plus readers `086ffbb4 086ffaec 086ffcc0 086fffa8` and assert `08084cfc`; the `register int k __asm__("r0") = 308` pin stops base CSE of a slot call; a callee taking only `v` is a method of the `V` type; a struct with a non-trivial destructor is returned sret in r2; the list accessor is `(L *)((char *)this + 0x144)`.
-- Parked: `0843146c` (sret; the `and #15` pattern differs).
+- Parked: `0843146c` `CVideoControlInterface::convertVWDStatusToEventInfo(const SVWDStatus &)`, returns the
+  `CVideoEventInfo` of `video/CVideoRecords.cc` (ctor `084297b0`, state name `08429758`). Declaring a copy
+  constructor on the class builds the result in the return slot, which leaves 35 lines: the firmware keeps
+  `&info.m_sink` in r10 from the prologue, masks with 15 in a register three times (`mov #15,r3; and r2,r3`, r3
+  loaded twice, r0 for the state) and stores the sink before the first shift and the source in the `bt.s` delay
+  slot; ours masks the sink with `and #15,r0` and stores it last. It also pops the pushed `%d` argument in the
+  trace destructor's delay slot. Ruled out: a mask variable (before or after the trace), `>> 8 & 15` and `>> 16 & 15`
+  expressions on the field or a local, `% 16`, `/= 256`, `(unsigned char)` casts, byte locals stored afterwards
+  (32), pointers to the two bytes, bitfields in `SVWDStatus` (123), an `int` value, `unsigned long long`.
 - Untried: about 150 in 0x8420000-0x8439fff, 0x8600000-0x8610000, 0x89b0000-0x89c0000 (large traced handlers) and about 170 in 0x9080000-0x9110000 (SA writers with locals, `086fb7b4` enum switches).
 ## CBths, browser and SMS FSM, round 33 (mmi-bt33)
 
