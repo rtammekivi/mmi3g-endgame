@@ -398,6 +398,7 @@ public:
 
     int processEvent(CHBLogFuncMessage *message);
     int sendAvailableMessage();
+    int setChanged(CHBParameter *parameter) __asm__("FUN_08c5d46c");
     int clearNotification() __asm__("FUN_08c5d4d0");
     int setNotification() __asm__("FUN_08c5d65c");
 
