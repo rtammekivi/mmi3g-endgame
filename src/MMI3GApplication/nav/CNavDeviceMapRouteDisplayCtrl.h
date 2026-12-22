@@ -15,24 +15,6 @@ private:
     int m_4[3];
 };
 
-class CNavSegmentList {
-public:
-    CNavSegmentList();
-    ~CNavSegmentList();
-
-private:
-    int m_0[5];
-};
-
-class CChannelList {
-public:
-    CChannelList(int capacity);
-    ~CChannelList();
-
-private:
-    int m_0[4];
-};
-
 class CSNCNavMapRouteDisplayProxy {
 public:
     void registerUpdate(unsigned id, CSNCNavMapRouteDisplayClient *client) __asm__("FUN_081da6dc");

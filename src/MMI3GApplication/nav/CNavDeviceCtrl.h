@@ -44,6 +44,9 @@ public:
     CMostHandle(int session, int device, int sender);
     ~CMostHandle();
     int target() const { return m_target; }
+    int device() const { return m_device; }
+    int session() const { return m_session; }
+    void setSession(int session) { m_session = session; }
     long long key() const { return ((unsigned long long)(unsigned)m_target << 32) | (unsigned)m_session; }
 
 private:
@@ -90,6 +93,48 @@ private:
     int m_0[4];
     int m_size;
     int m_20[4];
+};
+
+class CNavSegmentList {
+public:
+    CNavSegmentList();
+    ~CNavSegmentList();
+
+private:
+    int m_0[5];
+};
+
+class CChannelList {
+public:
+    CChannelList();
+    CChannelList(int capacity);
+    ~CChannelList();
+    void append(const unsigned char &value) __asm__("FUN_08066ae0");
+
+private:
+    int m_0[4];
+};
+
+class CHBLogger {
+public:
+    CHBLogger(const CHBString &name, int console);
+    ~CHBLogger();
+    void info(int level, const char *fmt, ...) __asm__("FUN_08df1e54");
+    void error(int level, const char *fmt, ...) __asm__("FUN_08df1bbc");
+
+private:
+    int m_0[3];
+};
+
+class CHBByteReader {
+public:
+    CHBByteReader(const CMostPayload &payload);
+    ~CHBByteReader();
+    void read(int &value) __asm__("FUN_08df0f34");
+    void read(unsigned char &value) __asm__("FUN_08df0d28");
+
+private:
+    int m_0[3];
 };
 
 class CNavFblockProperty {
@@ -291,8 +336,175 @@ public:
     int setState(unsigned short state) __asm__("FUN_08e18e7c");
 };
 
+class CNewTripProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08dffad4");
+    int setRouteHandle(long long key, unsigned short handle) __asm__("FUN_08dffb70");
+    int endSession(long long key) __asm__("FUN_080ae940");
+};
+
+class CTripChangeProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e00b1c");
+};
+
+class CRouteDeleteProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(long long key, unsigned short handle) __asm__("FUN_08e047c8");
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e04770");
+    int endSession(long long key) __asm__("FUN_080ae940");
+};
+
+class CRouteSwitchProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e013b4");
+};
+
+class CDeviationProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(long long key, unsigned short handle) __asm__("FUN_08e13d4c");
+    int setState(long long key, unsigned char state) __asm__("FUN_08e13dfc");
+    int setSegments(long long key, const int &segments) __asm__("FUN_08e13eac");
+    int endSession(long long key) __asm__("FUN_080ae940");
+};
+
+class CRouteListProperty : public CNavFblockProperty {
+public:
+    int setCount(int count) __asm__("FUN_08e15f34");
+    int setRoutes(const CHBLogdevStream &routes) __asm__("FUN_08e15f8c");
+    int position() __asm__("FUN_08e15e70");
+    int size() __asm__("FUN_08e15e8c");
+    int criteria() __asm__("FUN_08e15ea8");
+    int direction() __asm__("FUN_08e15ec4");
+    int mode() __asm__("FUN_08e15ee0");
+    int filter() __asm__("FUN_08e15efc");
+    int options() __asm__("FUN_08e15f18");
+};
+
+class CRouteActivationProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e00db0");
+    int mode() __asm__("FUN_08e00d94");
+};
+
+class CRouteActivationErrorProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e010ac");
+};
+
+class CTripStoreProperty : public CNavFblockProperty {
+public:
+    int setTripId(unsigned char type, int id) __asm__("FUN_08e1bea0");
+    int setRouteHandle(unsigned char type, unsigned short handle) __asm__("FUN_08e1bcb4");
+    int setState(unsigned char type, unsigned char state) __asm__("FUN_08e1bc10");
+};
+
+class CRouteSectionsProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e03aec");
+    int setSections(const int &sections) __asm__("FUN_08e03b44");
+    int routeId() __asm__("FUN_08e03ab4");
+    const CMostPayload &sections() __asm__("FUN_08e03ad0");
+};
+
+class CTripImportProperty : public CNavFblockProperty {
+public:
+    int setResult(long long key, unsigned short result) __asm__("FUN_08e002d4");
+    int setResult(unsigned short result) __asm__("FUN_08e00174");
+    int endSession(long long key) __asm__("FUN_080ae940");
+};
+
+class CTripExportProperty : public CNavFblockProperty {
+public:
+    int setTripId(int id) __asm__("FUN_08e198d4");
+    int setTrip(const int &trip) __asm__("FUN_08e1992c");
+};
+
+class CTripListProperty : public CNavFblockProperty {
+public:
+    int setTrips(const int &trips) __asm__("FUN_08e19bf8");
+};
+
+class CCalculationProgressProperty : public CNavFblockProperty {
+public:
+    int setProgress(int progress) __asm__("FUN_08e05054");
+};
+
+class CCalculationStateProperty : public CNavFblockProperty {
+public:
+    int setState(int state) __asm__("FUN_08e05218");
+};
+
+class CRouteCriteriaProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(int handle) __asm__("FUN_08e04324");
+    int setCriteria(int criteria) __asm__("FUN_08e0437c");
+    int setDynamic(int dynamic) __asm__("FUN_08e043d4");
+    int setOptions(int options) __asm__("FUN_08e0442c");
+};
+
+class CRouteCountProperty : public CNavFblockProperty {
+public:
+    int setCount(int count) __asm__("FUN_08e04ca4");
+};
+
+class CRouteCapacityProperty : public CNavFblockProperty {
+public:
+    int setCapacity(unsigned char capacity) __asm__("FUN_08e04e90");
+};
+
+class CDeviationInfoProperty : public CNavFblockProperty {
+public:
+    int setLength(int length) __asm__("FUN_08e141d0");
+    int setTime(int time) __asm__("FUN_08e14228");
+    int setState(int state) __asm__("FUN_08e14178");
+};
+
+class CActiveTripProperty : public CNavFblockProperty {
+public:
+    int setTripId(int id) __asm__("FUN_08e18a6c");
+    int setTrip(const CHBLogdevStream &trip) __asm__("FUN_08e18ac8");
+};
+
+class CRouteStatusProperty : public CNavFblockProperty {
+public:
+    int setRouteHandle(unsigned short handle) __asm__("FUN_08e16324");
+    int setState(unsigned char state) __asm__("FUN_08e1637c");
+    int setProgress(unsigned short progress) __asm__("FUN_08e163d4");
+    int setLength(int length) __asm__("FUN_08e1642c");
+    int setTime(int time) __asm__("FUN_08e16484");
+    int setDelay(int delay) __asm__("FUN_08e164dc");
+    int setCriteria(int criteria) __asm__("FUN_08e16534");
+    int setAvoided(int avoided) __asm__("FUN_08e1658c");
+    int setOptions(int options) __asm__("FUN_08e165e4");
+};
+
 class CNavigationMostFblock {
 public:
+    CNewTripProperty &newTrip() { return *(CNewTripProperty *)(m_0 + 22264); }
+    CTripImportProperty &tripImport() { return *(CTripImportProperty *)(m_0 + 22736); }
+    CNavFblockProperty &routeCancel() { return *(CNavFblockProperty *)(m_0 + 23304); }
+    CTripChangeProperty &tripChange() { return *(CTripChangeProperty *)(m_0 + 24200); }
+    CRouteActivationProperty &routeActivation() { return *(CRouteActivationProperty *)(m_0 + 24972); }
+    CRouteActivationErrorProperty &routeActivationError() { return *(CRouteActivationErrorProperty *)(m_0 + 25352); }
+    CRouteSwitchProperty &routeSwitch() { return *(CRouteSwitchProperty *)(m_0 + 25756); }
+    CRouteSectionsProperty &routeSections() { return *(CRouteSectionsProperty *)(m_0 + 31268); }
+    CTripStoreProperty &tripStore() { return *(CTripStoreProperty *)(m_0 + 32684); }
+    CRouteCriteriaProperty &routeCriteria() { return *(CRouteCriteriaProperty *)(m_0 + 0x8134); }
+    CRouteDeleteProperty &routeDelete() { return *(CRouteDeleteProperty *)(m_0 + 0x82e8); }
+    CNavFblockProperty &routeStop() { return *(CNavFblockProperty *)(m_0 + 0x847c); }
+    CRouteCountProperty &routeCount() { return *(CRouteCountProperty *)(m_0 + 0x8744); }
+    CRouteCapacityProperty &routeCapacity() { return *(CRouteCapacityProperty *)(m_0 + 0x88a4); }
+    CCalculationProgressProperty &calculationProgress() { return *(CCalculationProgressProperty *)(m_0 + 0x8a08); }
+    CCalculationStateProperty &calculationState() { return *(CCalculationStateProperty *)(m_0 + 0x8b6c); }
+    CDeviationProperty &deviation() { return *(CDeviationProperty *)(m_0 + 0x1063c); }
+    CDeviationInfoProperty &deviationInfo() { return *(CDeviationInfoProperty *)(m_0 + 0x108a0); }
+    CRouteListProperty &routeList() { return *(CRouteListProperty *)(m_0 + 0x11770); }
+    CRouteStatusProperty &routeStatus() { return *(CRouteStatusProperty *)(m_0 + 0x119c0); }
+    CActiveTripProperty &activeTrip() { return *(CActiveTripProperty *)(m_0 + 0x13050); }
+    CTripExportProperty &tripExport() { return *(CTripExportProperty *)(m_0 + 0x13774); }
+    CTripListProperty &tripList() { return *(CTripListProperty *)(m_0 + 0x13920); }
+    CNavFblockProperty &tripDelete() { return *(CNavFblockProperty *)(m_0 + 0x13b0c); }
     CNavFblockProperty &userLanguage() { return *(CNavFblockProperty *)(m_0 + 6244); }
     CNavFblockProperty &databaseLanguage() { return *(CNavFblockProperty *)(m_0 + 7072); }
     CDaylightSavingProperty &daylightSaving() { return *(CDaylightSavingProperty *)(m_0 + 7900); }
