@@ -5,9 +5,9 @@
 CG3dJVSymbolicFork2::CG3dJVSymbolicFork2()
     : m_amount(0), m_leftAmount(0), m_rightAmount(0), m_line(m_points, LineAmount), m_isMirrored(0)
 {
-    m_left[0].m_x = 0.0f;
-    m_points[0].m_x = 0.0f;
-    m_right[0].m_x = 0.0f;
+    m_left[0].m_coordinates[0] = 0.0f;
+    m_points[0].m_coordinates[0] = 0.0f;
+    m_right[0].m_coordinates[0] = 0.0f;
 }
 
 int CG3dJVSymbolicFork2::addTo(CG3dJVDrawList *drawList) const

@@ -17,9 +17,9 @@ void CG3dPolyline::setCurve(const CG3dVertex *points, unsigned short first, unsi
         for (unsigned short i = 0; i < amount; i++) {
             const int index = i;
             const float s = 1.0f - t;
-            vertices[index].m_x = points[0].m_x * s * s + 2 * points[1].m_x * s * t + points[2].m_x * t * t;
-            vertices[index].m_y = points[0].m_y * s * s + 2 * points[1].m_y * s * t + points[2].m_y * t * t;
-            vertices[index].m_z = points[0].m_z * s * s + 2 * points[1].m_z * s * t + points[2].m_z * t * t;
+            vertices[index].m_coordinates[0] = points[0].m_coordinates[0] * s * s + 2 * points[1].m_coordinates[0] * s * t + points[2].m_coordinates[0] * t * t;
+            vertices[index].m_coordinates[1] = points[0].m_coordinates[1] * s * s + 2 * points[1].m_coordinates[1] * s * t + points[2].m_coordinates[1] * t * t;
+            vertices[index].m_coordinates[2] = points[0].m_coordinates[2] * s * s + 2 * points[1].m_coordinates[2] * s * t + points[2].m_coordinates[2] * t * t;
             t += step;
         }
     }

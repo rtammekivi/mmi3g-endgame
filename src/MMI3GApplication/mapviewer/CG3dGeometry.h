@@ -6,21 +6,19 @@
 struct CG3dVertex {
     void set(float x, float y, float z)
     {
-        m_x = x;
-        m_y = y;
-        m_z = z;
+        m_coordinates[0] = x;
+        m_coordinates[1] = y;
+        m_coordinates[2] = z;
     }
     CG3dVertex &operator=(const CG3dVertex &other)
     {
-        m_x = other.m_x;
-        m_y = other.m_y;
-        m_z = other.m_z;
+        m_coordinates[0] = other.m_coordinates[0];
+        m_coordinates[1] = other.m_coordinates[1];
+        m_coordinates[2] = other.m_coordinates[2];
         return *this;
     }
 
-    float m_x;
-    float m_y;
-    float m_z;
+    float m_coordinates[3];
 };
 
 struct CG3dDirection {
@@ -41,13 +39,15 @@ class CG3dPolyline {
 public:
     CG3dPolyline(CG3dVertex *vertices, unsigned short amount)
     {
-        m_amount = amount;
-        m_start.set(0.0f, -1.0f, 0.0f);
-        m_end.m_coordinates[0] = 0.0f;
-        m_end.m_coordinates[1] = -1.0f;
         m_vertices = vertices;
+        m_amount = amount;
         m_isCurved = 0;
-        m_end.m_coordinates[2] = 0.0f;
+        m_directions[0] = 0.0f;
+        m_directions[1] = -1.0f;
+        m_directions[2] = 0.0f;
+        m_directions[3] = 0.0f;
+        m_directions[4] = -1.0f;
+        m_directions[5] = 0.0f;
     }
     void setCurve(const CG3dVertex *points, unsigned short first, unsigned short amount) __asm__("FUN_080c4a94");
     void draw(float offset, const CGLineStipple *stipple) __asm__("FUN_080c5704");
@@ -55,8 +55,7 @@ public:
 private:
     CG3dVertex *m_vertices;
     unsigned short m_amount;
-    CG3dDirection m_start;
-    CG3dDirection m_end;
+    float m_directions[6];
     int m_isCurved;
 };
 

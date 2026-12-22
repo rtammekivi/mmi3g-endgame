@@ -5,13 +5,24 @@
 
 #include "CG3dJVDrawList.h"
 
+class CG3dJVLaneState;
 class CG3dJVScene;
+class CGMapSymbolicJVStyleDB;
 
 class CG3dJVSegmentBase {
 public:
     CG3dJVSegmentBase();
     virtual void release();
     virtual void draw(CG3dJVScene *scene, const void *style);
+    virtual void drawBorder(const CGMapSymbolicJVStyleDB *style);
+    virtual void slot3();
+    virtual void slot4();
+    virtual CGLineStipple *lanes();
+    virtual int hasLanes() const;
+    virtual int addTo(CG3dJVDrawList *drawList) const;
+    virtual const CG3dJVLaneState *laneState() const;
+    virtual int isMirrored() const;
+    virtual int isCalculated() const;
     void drawLanes(CG3dPolyline *line, const CGLineStipple *center, const CGLineStipple *lanes, unsigned short amount,
                    CGLineStipple *border, int hasCenter) __asm__("FUN_080c5734");
 

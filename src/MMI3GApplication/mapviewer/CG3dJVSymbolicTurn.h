@@ -11,7 +11,7 @@ public:
     virtual void release() __asm__("FUN_080c3d5c");
     virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080c3544");
     int calculate(int isRight, const CGMapSymbolicJVStyleDB *style) __asm__("FUN_080c3c08");
-    int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080c34b8");
+    virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080c34b8");
 
 private:
     enum { ArrowAmount = 9, LineAmount = 2, LaneAmount = 20 };

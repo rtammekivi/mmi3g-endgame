@@ -1,14 +1,48 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: __fpscr_values=0x09a61230 _ZdlPv=0x0807e414 _ZTV24CG3dJVSymbolicDoubleExit=0x093e1c5c _ZN24CG3dJVSymbolicDoubleExitD0Ev=0x080c6d1c _ZN24CG3dJVSymbolicDoubleExitD1Ev=0x080c6ce8 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
+/* asmtree-syms: __fpscr_values=0x09a61230 _ZdlPv=0x0807e414 _ZTV24CG3dJVSymbolicDoubleExit=0x093e1c5c _ZN24CG3dJVSymbolicDoubleExitD0Ev=0x080c6d1c _ZN24CG3dJVSymbolicDoubleExitD1Ev=0x080c6ce8  _ZN24CG3dJVSymbolicDoubleExitC1Ei=0x080c6aa0 _ZN19CG3dJVLaneSelectionC1Ev=0x080c6a7e memcpy=0x08049910 _Znwj=0x0807e738 */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CG3dJVSymbolicFork.h"
 #include "CGMapJVRenderer.h"
+
+extern "C" void *memcpy(void *destination, const void *source, unsigned size);
 
 struct CGRGSymbol {
     int m_0[121];
     int m_hasStreetsBefore;
     int m_hasStreetsAfter;
 };
+
+CG3dJVSymbolicDoubleExit::~CG3dJVSymbolicDoubleExit()
+{
+    delete m_tunnel;
+    m_tunnel = 0;
+}
+
+int CG3dJVSymbolicDoubleExit::calculate(int isRamp, const CGMapSymbolicJVStyleDB *style,
+                                        const CG3dJVLaneSelection *selection, const CG3dVertex *start,
+                                        const void *before, const void *after, const void *side, const void *lanes)
+{
+    int isBorderCalculated = 1;
+    if (!m_tunnel)
+        m_tunnel = new CG3dJVSymbolicDoubleExit(1);
+    if (m_tunnel)
+        m_tunnel->m_isCalculated = 0;
+    if (selection)
+        memcpy(&m_selection, selection, sizeof m_selection);
+    else
+        m_selection.m_isSet = 0;
+    if (style->borderWidth() != 0.0f) {
+        int isCalculated = 0;
+        if (calculateStreet(isRamp, style, start, before, after, 1, side, lanes))
+            isCalculated = 1;
+        isBorderCalculated = isCalculated;
+    }
+    int isCalculated = 0;
+    if (isBorderCalculated && calculateStreet(isRamp, style, start, before, after, 0, side, lanes))
+        isCalculated = 1;
+    m_isCalculated = isCalculated;
+    return isCalculated;
+}
 
 void CG3dJVSymbolicDoubleExit::setSideStreets(const void *data, unsigned char before, unsigned char after,
                                               unsigned char side)
@@ -36,27 +70,27 @@ void CG3dJVSymbolicDoubleExit::getPoints(CG3dVertex *leftStart, CG3dVertex *righ
                                          CG3dVertex *rightEnd, CG3dVertex *leftSide, CG3dVertex *rightSide) const
 {
     if ((leftStart != 0 && rightStart != 0) != 0 && (leftEnd != 0 && rightEnd != 0) != 0) {
-        rightStart->m_x = m_rightStart.m_x;
-        rightStart->m_y = m_rightStart.m_y;
-        rightStart->m_z = m_rightStart.m_z;
-        rightEnd->m_x = m_rightEnd.m_x;
-        rightEnd->m_y = m_rightEnd.m_y;
-        rightEnd->m_z = m_rightEnd.m_z;
-        leftStart->m_x = m_leftStart.m_x;
-        leftStart->m_y = m_leftStart.m_y;
-        leftStart->m_z = m_leftStart.m_z;
-        leftEnd->m_x = m_leftEnd.m_x;
-        leftEnd->m_y = m_leftEnd.m_y;
-        leftEnd->m_z = m_leftEnd.m_z;
+        rightStart->m_coordinates[0] = m_rightStart.m_coordinates[0];
+        rightStart->m_coordinates[1] = m_rightStart.m_coordinates[1];
+        rightStart->m_coordinates[2] = m_rightStart.m_coordinates[2];
+        rightEnd->m_coordinates[0] = m_rightEnd.m_coordinates[0];
+        rightEnd->m_coordinates[1] = m_rightEnd.m_coordinates[1];
+        rightEnd->m_coordinates[2] = m_rightEnd.m_coordinates[2];
+        leftStart->m_coordinates[0] = m_leftStart.m_coordinates[0];
+        leftStart->m_coordinates[1] = m_leftStart.m_coordinates[1];
+        leftStart->m_coordinates[2] = m_leftStart.m_coordinates[2];
+        leftEnd->m_coordinates[0] = m_leftEnd.m_coordinates[0];
+        leftEnd->m_coordinates[1] = m_leftEnd.m_coordinates[1];
+        leftEnd->m_coordinates[2] = m_leftEnd.m_coordinates[2];
         if (leftSide) {
-            leftSide->m_x = m_leftSide.m_x;
-            leftSide->m_y = m_leftSide.m_y;
-            leftSide->m_z = m_leftSide.m_z;
+            leftSide->m_coordinates[0] = m_leftSide.m_coordinates[0];
+            leftSide->m_coordinates[1] = m_leftSide.m_coordinates[1];
+            leftSide->m_coordinates[2] = m_leftSide.m_coordinates[2];
         }
         if (rightSide) {
-            rightSide->m_x = m_rightSide.m_x;
-            rightSide->m_y = m_rightSide.m_y;
-            rightSide->m_z = m_rightSide.m_z;
+            rightSide->m_coordinates[0] = m_rightSide.m_coordinates[0];
+            rightSide->m_coordinates[1] = m_rightSide.m_coordinates[1];
+            rightSide->m_coordinates[2] = m_rightSide.m_coordinates[2];
         }
     }
 }

@@ -10,7 +10,7 @@ public:
     CG3dJVSymbolicFork2();
     virtual void release() __asm__("FUN_080cd544");
     virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080cd6bc");
-    int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080cd0b8");
+    virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080cd0b8");
 
 private:
     enum { TriangleAmount = 3, LineAmount = 2, LaneAmount = 20 };

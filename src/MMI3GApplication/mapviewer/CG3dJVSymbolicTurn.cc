@@ -4,8 +4,8 @@
 
 CG3dJVSymbolicTurn::CG3dJVSymbolicTurn() : m_amount(0), m_line(m_points, LineAmount), m_isRight(0)
 {
-    m_points[0].m_x = 0.0f;
-    m_arrow[0].m_x = 0.0f;
+    m_points[0].m_coordinates[0] = 0.0f;
+    m_arrow[0].m_coordinates[0] = 0.0f;
 }
 
 int CG3dJVSymbolicTurn::addTo(CG3dJVDrawList *drawList) const
