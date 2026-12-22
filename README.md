@@ -11,12 +11,12 @@ Android Auto, Bluetooth audio and more for the Audi MMI 3G.
 | **Latest firmware** | BNav_EU_K0260_1_D1 | HNav_EU_K0257_6_D1 | HN+_EU_AU3G_K0942_3 |
 | A4 B8 | ⏳ | ⏳ | ❌ |
 | A5 B8 | ⏳ | ✅ | ❌ |
-| A6 C6 | ⏳ | ⏳ | — |
-| A8 D3 | — | ⏳ | — |
+| A6 C6 | ⏳ | ⏳ | ❌ |
+| A8 D3 | ❌ | ⏳ | ❌ |
 | Q5 8R | ⏳ | ⏳ | ❌ |
 | Q7 4L | ⏳ | ⏳ | ❌ |
 
-✅ tested, ⏳ untested, ❌ not supported, — no such firmware for that car.
+✅ tested, ⏳ untested, ❌ not supported.
 
 ## Added features
 
