@@ -4282,3 +4282,65 @@ Parked functions, with the best attempt and what was ruled out:
 - `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element
   count in r0 and the return value in r1 (`mov r0,r1; bt.s; bra end`), ours swaps them, which shifts every early return. Ruled out: one exit
   with `goto`, one variable for both, call results in locals, the count set in an `else`.
+
+- `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
+- `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
+
+## Navigation 0x822-0x823 (nav822)
+
+Parked:
+
+- `0x082324b8`, `0x082324ec` (`CGtmDirectory::getGTImportPath`/`getGTFixedPath`): the original loads the config address
+  into `r1` before the prologue saves; ours after. Pointer, reference, array, inline getter and `volatile` forms tried.
+- `0x08227a08` (job list pop front): only the last `setPrevious(0)` call schedules `add #8,r4` before `jsr`; the original
+  leaves it in the delay slot.
+- `0x08227b98` (`CACAsyncExecRequestPolicy` run): lock helper has to be inline (`lock() == 1`), `case 3`/`case 4` come
+  first; left is the second mutex pointer in `r10` instead of `r9` and `&m_jobs` shared with the later insert.
+- `0x08227c94` (`CACAsyncExecRequestPolicy::request`): `action = 1` precedes `((cur != 0) & (job != 0)) != 0`; ours fills
+  the `bf` delay slot with the later `tst` of the job.
+- `0x08224894`, `0x08224918` (combine left/right): the fifth argument is loaded after the first call in the original,
+  before it in ours. Struct, reference, `volatile` and local copies tried.
+- `0x082373b8` (init cdmloader): the original keeps `add #8,r15` after the last call.
+- `0x08228014`, `0x08228110` (`requestCancelAll`/`requestCancel`): 20 and 4 instructions; `this + 16` is shared where ours recomputes it, and
+  the load order around it. Reference, pointer and inline list accessors tried.
+- `0x082220a8` (maneuver update segment, 50): the early branch keeps its own epilogue.
+- `0x08223644` (choose road text, 158): frame of 752 bytes against 748, the result pointer is spilled.
+- `0x08225260` (`CManeuverAttributes::update`, 9): the country compare copies both pointers and adds 40 to each, previous first.
+  References, pointers, bit-fields, `memcmp`, `strncmp` and getters ruled out.
+- `0x08225b38` (`CRouteListCalculator::calculateHighLevel`, 4 of 515): only the range check before `isSameCountry` differs; the
+  original fills that branch's delay slot with the call's `mov r11,r4`, ours leaves it empty. Return types, arm order, inline checks
+  and argument forms do not change it. `input`, `receiver` and `iterator` are references, `readManeuverWay` returns `int`.
+- `0x08226100` (update direction, 4): address load before the `pr` push. `0x08226c30` (way collector append, 20).
+- `0x08228560` (route start `setWay`, 2) and `0x0822d508` (`startSearch`, 4): load order of two stack parameters, or of `r6` and `r7`.
+- `0x0822d024` (append names, 9): trace argument in `r1` against `r9`. `0x0822d19c` (append length, 10): `r10` and `r11` swapped.
+- `0x0822d58c` (POI count, 50): `isFound` and the try counter swap `r12` and `r13`; about 15 forms.
+- `0x0822ddf8` (`CMRDCalcGuidedTour::readPoints`, 36).
+- `0x0822e020` (guided tour `calculateMapRouteDisplayInfo`, 4): `isCalculated = false` sits in the delay slot of the first trace, ours
+  before the spill of `way`. `0x0822f304` (road trail version, 4): `m_state = 0` is stored after `mov r14,r4`. Statement order, result
+  type, named temporaries and early returns ruled out for both.
+- `0x0822fda0` (`CGtmImport`, 3): `m_error` gets its own zero. Statement order and the forms of the send condition ruled out.
+- `0x0822fec0` (`CGtmManager::GDTDelete`, 158).
+- `0x08231c5c` (read header, 2): position of the `m_start` store. `0x08232200` (read next, 6): constant 1 in `r0` against `r1`.
+- `0x082320a8` (buffer viewpoint chunk, 119).
+- `0x082328fc` (`CGtmDirectory::getFirstGuidedTour`, 4): the second test of the id after the join is threaded in ours. With the selection
+  after the outer `if` and `bool isSelected` only that test differs; `id ? id : next`, a copy and an `else if` ruled out.
+- `0x08236158` (`CNdlLoader::openDatabases`, 8), `0x08236360` (NDL shutdown, 14: `r0`/`r1` rotation), `0x08236550` (shared heap check, 23).
+- `0x08236d34` (handle list append, 7: second null test threaded), `0x08237090` (handle table load, 7).
+- `0x08238070` (`CCdmLoaderThread::run`): literal order in the prologue and the delay slot in `case 3`.
+- `0x082390c8` (scout error update, 12): `<< 12` as `shll8`, `shll2`, `shll2` against `shld`; six forms.
+- `0x08238634` (copy scout path, 149; 193 with the right stack slots): the way count is tested as a byte before the way loop and read again
+  for the reversed index, ours keeps it in a register. Settled: the path part is an inline helper with its own copies of both ways, a local
+  link instead of the parameter, all locals declared up front in the order index, reversed, root, count. An `else` around the body and an
+  `int` count ruled out.
+- `0x08239474` (apply trouble, 64): the second loop compares a fresh index in `r13`, ours reuses the slot of `isFailed`.
+- `0x08239958` (close children, 6). `0x0823a7a4` (voice check, 12). `0x0823c844` (find blocked way, 43).
+- `0x082399f4` (update scout link, 84): the flag mask `0x200000` is hoisted out of the branch loop into `r10`, which spills the length.
+  Settled: a `short levels[2]`, a branch reference inside the loop, way id and direction split before the call. Testing the flag twice in the
+  match condition is worse.
+- `0x0823a090` (match scout links, 199): whole logic drafted, `way` belongs in a slot and `&wayCount` in `r13`. Locals in a struct, `int`
+  parameters and `-fno-gcse` ruled out.
+- `0x0823bee0` (search path, 151): the cost is loaded before the best cost, each early exit has its own `return 0`.
+- `0x0823c1bc` (read neighbours, 75): the way record is addressed from the frame pointer, ours keeps its address in a register. Settled: a
+  branch pointer taken after the type check and `!=` in the queue loop. Records grouped in a struct and inline search helpers are worse.
+- `0x0823c480` (find scout path, 157): `start` belongs in a slot and `r13` holds the branch offset. Settled: branches and record in one struct,
+  the open flag through an `unsigned short` getter, `flags & 256` through an `int` helper.

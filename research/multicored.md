@@ -93,3 +93,6 @@ Halfwords that differ in brackets.
   `n == 0` one. Needed: `n = 0` in the declarations (it gives the entry stores), the wrap step in the `for` increment,
   `for (;;)` ended by `if (count < 3) continue; break;`, `NO CLIENT` last. Ruled out: all exit forms, nestings and
   outer arm orders, eight forms of the last arm with seven escape tests and four `switched` tests.
+- `io_devctl` `08051280` (34 instructions at the exact size): the stop loop of command `0x520` is not rotated and loads `&mc_config` again
+  in each turn, the "no length" error loads `nbytes` into `r7` (ours `r1`), one `bt.s` in the `statvfs` loop, and the base address of
+  the start loop. Needed: `mc_config.flags` as `unsigned short`. Ruled out: about 150 forms of the two loops.
