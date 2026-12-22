@@ -2250,11 +2250,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   field reads, pair-array lookups, local statics through an extern guard, `char t[N]` temporaries, CHBList copy
   constructors and destructors with non-virtual elements, `g(a, 2147483647.0)`-style double literal calls (`-fno-delayed-branch`).
 - Parked from that pass: `08baf69c` (base register order), `080bbd00` (registers for the zero stores),
-  `08a56368` (add operand order), `08e46ea8` (scheduling), `08cbde4c` (unmatched
+  `08a56368` (add operand order), `08cbde4c` (unmatched
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
   `080d6c14` (CHBList insert, not tried).
 
-  `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
+  `08a56368` (add operand order), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule).
 
 ## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
@@ -4631,3 +4631,7 @@ Parked functions, each complete in logic; the differences are what is left after
     from `count`. Ruled out: one or two index variables, unsigned index, `!=` and `<=` bounds, pointers, copy helpers, `do` loops.
   - `08e34cc4` `CNavRISegmentInfoList::isListInfo` (-5 +5): the bit test of the `switch` shifts in `r0`, which also holds the 1 returned for types
     above 12; ours shifts in `r1`. Ruled out: a result variable of either type, a default case, the or-chain, inverted flag.
+  - `08e353bc` `CNavRISegmentInfoList::getLocationList` (-3 +3): the firmware loads a stack value in the delay slot of the
+    missing-location branch (`bt.s`, ours `bt`) and orders one pool load differently; tried null-initialised pointer, nested ifs, conditional.
+  - `08e5a528` `CNavGrammarBuilder::addNumber` (-8 +8): only the registers of `number` (`r8`) and the quotient (`r10`) differ;
+    tried digit locals, a stepping slot pointer, quotient by hand and signed/long types.

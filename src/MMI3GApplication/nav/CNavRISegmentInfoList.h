@@ -117,6 +117,7 @@ public:
     static CNavRISegmentInfo *create() __asm__("FUN_08e37054");
     static void destroy(CNavRISegmentInfo *info) __asm__("FUN_08e37084");
     void clear() __asm__("FUN_08e3605c");
+    const CNavLocationDescription *location() const { return m_location; }
     CNavRISegmentInfo &operator=(const CNavRISegmentInfo &other) __asm__("FUN_08e36368");
     int readNumberPair(const CMostPayload &payload) __asm__("FUN_08e36454");
     int readColors(const CMostPayload &payload) __asm__("FUN_08e36508");
@@ -138,6 +139,8 @@ private:
     CNavLocationDescription *m_location;
     CNavContainer *m_container;
 };
+
+class CNavLocationDescriptionStream;
 
 class CNavRISegmentInfoList {
 public:
@@ -167,6 +170,7 @@ public:
     bool getInfo13(int &value) const __asm__("FUN_08e35b68");
     bool getLocation(CNavLocationDescription &location) const __asm__("FUN_08e35ba4");
     bool getName(CHBString &name, int index) const __asm__("FUN_08e35bf0");
+    bool getLocationList(int type, CNavLocationDescriptionStream &locations) const __asm__("FUN_08e353bc");
 
 private:
     CNavRISegmentInfo *infoAt(int index) const __asm__("FUN_08e35028");
