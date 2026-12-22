@@ -1,5 +1,6 @@
 #ifndef CTTSPRESCTRL_H
 #define CTTSPRESCTRL_H
+#pragma interface
 
 #include "CHBString.h"
 #include "CHBTrace.h"

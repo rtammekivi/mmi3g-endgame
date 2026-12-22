@@ -1,5 +1,6 @@
 #ifndef CVCARDCTRL_H
 #define CVCARDCTRL_H
+#pragma interface
 
 #include "CHBString.h"
 #include "CHBTrace.h"

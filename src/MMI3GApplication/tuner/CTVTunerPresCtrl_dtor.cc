@@ -1,5 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/lmgr */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZN9THBVectorIiED1Ev=0x08475114 _ZN16CTVTunerPresCtrlD1Ev=0x089b0138 _ZN16CTVTunerPresCtrlD0Ev=0x089afd90 _ZTV16CTVTunerPresCtrl=0x09713f78 _ZN13CTVTunerProxyD2Ev=0x091beebc _ZN16CTVTunerListenerD2Ev=0x08478f18 _ZN24CVideoManagementListenerD2Ev=0x0847e96c _ZN17CTVTunerSubSystemD2Ev=0x08fbaeb8 _ZN12CPersistenceD2Ev=0x08527160 _ZN18CPersistenceClientD2Ev=0x0871a394 _ZN13CPresCtrlBaseD2Ev=0x080753b4 */
+#pragma interface
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "GLayermanagerClient.h"
