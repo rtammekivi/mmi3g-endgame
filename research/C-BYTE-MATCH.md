@@ -8007,3 +8007,25 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - Attributes read again through their pointer in every statement: an inline accessor (`attributes()->m_x`), which also fixes `r0`/`r1`
   swaps on indexed loads.
 - `add #N; mov.l @r1` where ours folds the displacement: the value passes through an inline template taking `const T &`.
+- **Two conditions kept as two tests** although both operands are plain: one side comes from an inline getter (`!isInitialized() && msg`).
+  Folded without `extu.b` before the `tst`: `(a == 1) | (b == 2)`, or inline helpers returning `int`.
+- `mov #1,r2; xor r2,r8; tst r8,r8` around the destructors of a call's temporaries: `int failed = f(...) ^ 1; if (failed)`.
+- A temporary event object costs its own stack slot and is destroyed after the whole statement: `{ Data data(...); post(data); x++; }`
+  puts `x++` before the destructor, `post(Data(...)); x++;` after it. `a = f(temp().c_str()), b = 1;` stores before the
+  destructor without a named object, which can decide the allocation of the whole function.
+- An event class without data must be declared empty: with an `int` member its slot is not reused.
+- A literal passed as `const int &` gets a slot of its own before the scalars; a named `int` lands with the other address-taken ones.
+- The same variable for two successive lengths (`count = get(0); p = alloc(count + 1); count = get(p);`) keeps a register busy, so a
+  function address used twice in between is loaded twice.
+- A guard object that reloads its mutex holds a pointer member, not a reference.
+- `!x ? s_a : s_b` as a vararg swaps which string is loaded first; by-value inline getters evaluate stack arguments early, and a
+  local for an argument (`int c = msg->m_c; p->set(c);`) changes how a spilled object pointer is reloaded.
+- Several asserts sharing one exit: `(!a && (hbAssertFailed(..), 1)) || (...)` and a return; with the exit at the function's end an
+  `else if` chain.
+- A function declared as `malloc` gets `noalias`, and `abs` or a 4-byte `memcpy` is inlined: declare it under another name with
+  `__asm__`. `__builtin_memcpy(buffer, &shortConstant, 2)` copies a two-byte string without emitting data.
+- Offsets above 64 are split (`mov.w =380; add; @(16)`): check the field's offset before looking for a codegen reason.
+- A list member used through a reference local (`T &ids = m_ids;`) is spilled and kept like the firmware's.
+- A by-value parameter that the callee changes looks like a non-const reference in the callee. In the caller the temporaries built after the
+  vtable load give it away.
+- Constructors and destructors with dozens of interface bases can be generated from the firmware's vtable stores: one template base per index.

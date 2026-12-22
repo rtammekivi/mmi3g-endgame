@@ -798,9 +798,8 @@ Parked:
 - Matched under `browser/CBrowserMed5*.cc`, `browser/CSGBrowserImplMsg5.cc`, `media/CExtMed5*.cc` (factories, trace forwarders, message posts, D0/D1 dtors).
 - Parked: 083af00c (global test loads `*d_09a37738` once in the firmware; pointer and int spellings both differ in pool order).
 - Round mmi-med7 (`browser/CBrowserMed7*.cc`, `media/CExtMed7*.cc`): trace-handler shapes as in Med5; `f(self, KeyA(key, KeyB()))` temporaries
-  sit higher in the frame than named locals, `unsigned short buf[c+1]` gives the `(2c+8)&~3` alloca. Parked: 083acf30, 083ae0a4, 085d3948,
-  085d453c, 085d4810, 085dd458, 085d8ef8, 083add30/083ade00 (sibling of 083adc84; `this+64`, the argument and the field
-  pointer take r8/r10/r9 in the firmware, r10/r9/r8 here).
+  sit higher in the frame than named locals, `unsigned short buf[c+1]` gives the `(2c+8)&~3` alloca. Parked: 085d3948,
+  085d453c, 085d4810, 085dd458, 085d8ef8.
 - Left untried: 0x839e000-0x83a3000 and 0x83a5000-0x83af000 large handlers and message families, 0x85d2000-0x85df000 error-name chain handlers, 0x87b8000-0x87c4000 DMS/CHBList functions.
 - Round mmi-usb7 (`eng/EngSmall.cc`, `EngDtor*.cc`, `EngMsgCtor.cc`, `EngEnumName.cc`, `liftCalls*.cc`, `hdd/CHddSmall2.cc`,
   `usb/CUsbRec.cc`, `CUsbStatic.cc`): `tools/liftauto.py <asm> <outdir> <names>` lifts branch-free functions like `liftstraight.py` with
@@ -928,7 +927,7 @@ Parked:
 
 - Matched under `browser/CBrowserMed10*.cc`, `media/CExtMed10*.cc`: enum-name switches (`CHBString` local assigned per case), trace-handler pairs, the `CHBList` `remove` and copy-ctor instances, and the player request switches (`switch` with a `trace.info(str)`/value arm per case, arms in table order).
 - Source shapes: an unused vararg value is live in `r6` when the firmware loads the field into `r6` (`trace.warning(text, v)` keeps `int v = o->m_284; if (v > 0)`); two asserts sharing one return are `if (!a) { assert; goto fail; } if (!b) { assert; fail: return; }`; `trace.error(text, *req)` in a switch default keeps the switch value in `r6`.
-- Untried (large or odd): 0839e4e8..0839f594 and 083a05a4/083a12f4 handlers, 083a2520/083a2c84, 083ab770 (jump table), 083ad690/083ad78c/083ad980/083ae360/083ae478 (trace plus helper calls), 085d3f40, 085d4d6c..085d54d8 (list indexing loops), 085d56fc, 085d5a80..085d9f44, 085dd458..085debc8.
+- Untried (large or odd): 085d3f40, 085d4d6c..085d54d8 (list indexing loops), 085d56fc, 085d5a80..085d9f44, 085dd458..085debc8.
 ## Engineering access, HDD, USB round 12 (mmi-usb9)
 
 - Matched under `eng/Eng*12*.cc` (trace handlers with `find088fe720`, list/pair/remove/clear bodies, switch-return functions), `hdd/CHdd*12*.cc` (request builders, event handlers, destructor), `hdd/CHddReqAV12.cc` (`08531b44`, `08531c28`: `f06fb00(self)` precedes the state test and the trace is constructed before it) and `usb/CUsb12.cc`.
@@ -938,11 +937,11 @@ Parked:
 
 - Matched under `media/CMed11*.cc`, `mme/CMed11Dvd*.cc` (13): trace handlers (`A`, `C`, `G`, `H`), a string find/erase/insert (`D`), a 37-slot dummy-virtual class (`I`), an array equality of 28-byte elements (`J`), `CPMediaPlayerPresCtrlDefaultImpl` default-language and mask setters (`DvdLang`, `DvdMask`), a reset (`L`) and the proxy payload assignments `08f662be` (`M`) and `08f6656c` (`N`).
 - Shapes: pointer locals declared early create the early address registers (`L`); an `int`-returning virtual calls through `jsr @r0`, a `void` one through `@r1`; `ok &= -(x != 0)` gives subc/not/and; `if (n-- > 0)` puts the decrement in the delay slot; `setMask(int(mask))` stores after the vtable load; struct copies call memcpy, so a 60/64-byte block is word-by-word member assignment with the last two words in temporaries (`ta = o.w[14]; tb = o.w[15]`); `if (&o != this)`, not `this != &o`; a real default `CHBString` member (inline ctor storing `hbEmptyString`) gives the `mov.l r11,@(r0,r9)` stores.
-- Parked: the DMS builders `087bfaf4`, `083ad57a`, `087be91c`, `0877b8ba`, `087a4ad8`.
+- Parked: the DMS builders `087bfaf4`, `087be91c`, `0877b8ba`, `087a4ad8`.
 - Untried: about 378 functions, mostly 60-600 instruction class bodies of 0x8770000-0x87d4000 (including `087a16f8 087aaad8` and the pointer-to-member family `087d17d8 087b58b8 087c2a68`), and large handlers in 0x85d2000-0x85df000 and 0x839e000-0x83af000.
 
 - Constructors cannot be matched as functions: the `__asm__` label is dropped from a constructor and GCC 3.4 emits separate C2 and C1 bodies, so `08f663c4` (matches byte for byte as C2, with the base as a first member) is parked.
-- Parked: and the DMS builders `083ad57a`, `087be91c`, `0877b8ba`, `087a4ad8`.
+- Parked: and the DMS builders `087be91c`, `0877b8ba`, `087a4ad8`.
 - Untried: about 378 functions, mostly 60-600 instruction class bodies of 0x8770000-0x87d4000 (including `087a16f8 087aaad8` and the pointer-to-member family `087d17d8 087b58b8 087c2a68`), the payload classes `08f66750 08f670f0 08f673e0 08f69118`, and large handlers in 0x85d2000-0x85df000 and 0x839e000-0x83af000.
 ## Bluetooth Api requests, ctors and handlers (mmi-bt17)
 
@@ -993,8 +992,7 @@ Parked:
 
 - Matched under `media/CMed13A.cc`, `CMed13B.cc`, `CMed13C.cc` (11): a config reader with a `short` temporary (`08776cfc`), an event-id `switch` that maps to a local then `h(self + 20, v)` (`0877589c`: the value goes through a second local), trace handlers with a sub-object field read through a `const int &` inline getter (`08790c54`), a vcall-slot 37 handler with a state flag (`0879d344`), a list pop with a 48-byte element copied through its out-of-line copy constructor (`0879fa2c`), the 40-int/CHBString/16-byte-element payload assignment `08f669a4`, the `08f69ce8` event switch (callees through `r0` are `int`), and the DMS selects `087a4fe0`/`087ba8dc` (`CHBTrace`, `CHBString sql`, `CHBVariant64(m_46c.get(), 0)` or `CHBVariant64S(entry.m_id)` from an out-of-line sret `lastEntry`, `dms->selectQuery(this + 4, sql, 0, -1, cookie, cookie, &key, -1)`).
 - A wrong mangled name in `asmtree-syms` (`_ZN14X` for a 13-letter class) leaves the callee unrenamed and shows up only as a differing literal-pool word, not as a code difference: check the relocation names first.
-- Parked: `083ab770` (jump table with shared tail).
-- Left untried: about 45 functions of 40-100 instructions in 0x8770000-0x87d4000 (`08784ef0 087cbe28`), the other 100-600 instruction DMS builders (`087a16f8 087aaad8` and the `CHBVariantListBuilder` family), the browser handlers `0839e4e8 0839f594 083a05a4 083a2520 083a2c84`.
+- Left untried: about 45 functions of 40-100 instructions in 0x8770000-0x87d4000 (`08784ef0 087cbe28`), the other 100-600 instruction DMS builders (`087a16f8 087aaad8` and the `CHBVariantListBuilder` family).
 ## Audio/tuner/speech round 14 (mmi-av13)
 
 - Matched under `audio/CDiagnoseSpeechAV13A..R.cc` and `audio/ProxySendAV13A,B.cc`, `audio/FsmAV13A..D.cc` (35): struct-return ctor wrappers (`08605adc`, `0860a2c4`, `08609e88`, `08609eac`), a lazy table initialiser (`08608520`: the `init` flag store comes last), a string list join (`0860d848`: the result string needs an out-of-line destructor), trace handlers and helpers of the 0x860c000-0x860d000 class (`0860c630`: `int f = x & 32; if (f)`; `0860c6bc`: `if (y == 0) { if (k != 0) goto done; } v = 1;`; `0860c7d0`, `0860c4cc`, `0860c734`, `0860a658`, `0860a740`: `char *s = self + 40;` declared after the `if`, `0860a888`, `0860bbf0`, `0860af70` (the `ev` field is read before the state test), `08609c98`, `08609c34`, `08609df0` (W string wrapper: `return W(a + b)`, nested struct return, `w = W(w.m_s + b)`), `0835d4c0` (list find, remove, then vtable+20 call when empty), `0860cd3c`: seven `CHBString(literal)` temporaries as `const CHBString &` arguments).
@@ -1016,7 +1014,7 @@ Parked:
 - Matched under `media/CMed14A-I.cc` (9): `08774dac` (flag bits of a `ushort` struct, `g(x)`/`h(x)` take the sub-object pointer; `if (*a == 0) { if (b) ...}` not `&&`), `087954a8` (64-bit key compare in a list scan; the `use` callee through `r0` returns `int`), `087b1308` (`CMed14C.cc` nosib: `switch` on the event word, `int *x = &p->m_184; int *y = &p->m_188;` before the tests), `0879cec8` (`self->findLast(s) != self->end()` with the `end()` iterator a temporary of the condition; `z` iterator in its own block before the `left()` result), `0879abf0` (`O` local with `long long m_0` plus a third word, vtable read before the `int x = 2` local, a zero `long long` store gives two zero registers), `087b997c` (`str->findLast(CHBString(lit))` as a temporary in the iterator initialiser), `087bb0c0` (`int start = 0; if (*p) start = 2;` before the result string), `087ba9bc` (vcall and call through `r0` return `int`), `087970ec` (`*out = mid(self, add(self->begin(), start), n)` as one expression: the temporaries die after the assignment).
 - Parked: `087cbe28` (read, not tried further: big constructors, bit-field mask code, `CHBList` iterations with byte fields).
 - Static-init leftovers (`0878f524 08797410 0879d2ac`, asm starts 4 bytes late) are covered already.
-- Left untried in 0x8770000-0x87d4000: about 330 functions (about 90 of 60-110 instructions, 130 of 110-200, 100 over 200), mostly `CHBVariantListBuilder` builders and selects (no header exists for the builder in `hb/`), the 0x8770000-0x8790000 and 0x87b0000-0x87d0000 class bodies, and the browser handlers `0839e4e8 0839f594 083a05a4 083a2520 083a2c84` (not touched).
+- Left untried in 0x8770000-0x87d4000: about 330 functions (about 90 of 60-110 instructions, 130 of 110-200, 100 over 200), mostly `CHBVariantListBuilder` builders and selects (no header exists for the builder in `hb/`), the 0x8770000-0x8790000 and 0x87b0000-0x87d0000 class bodies.
 ## Audio/tuner round 15 (mmi-av15, 0x9060000-0x9120000)
 
 - Matched under `audio/*AV15.cc` (46): `hbListCtorCapAV15.cc` (`CHBList<T>::CHBList(int)` with a default-constructed element, `tools/genlistctorcap.py`), `hbListCtorMemAV15.cc` (element without a constructor: `memset(&m_default, 0, 6)` with `-fno-builtin`), `staticTabAV15.cc` (lazy 8-word tables: `p`, `q` then `v4` last when the constants repeat), `saWriteAV15.cc` (SA writers with a pre-call, `P2` pair or unsigned byte arguments, `tools/genlockedser2.py`), `smallAV15.cc`/`smallNosibAV15.cc` (compare and copy helpers, singleton getter, refcounted pointer assign), `copyCtorAV15.cc` (copy constructors with one `CHBString` member), `ctorPairAV15.cc`.
@@ -1156,8 +1154,8 @@ Parked:
 
 - Matched `media/CMed17A-E.cc`, `CExtMed17A/C/D/E/F.cc` (17): local-static `CHBString` getter `087b7964` (the `static CHBString s` guard/`__tcf` pair needs `_ZGVZ..`/`_ZZ..` names in asmtree-syms and `clscheck.py`/`splitfuncs.py` now drop their `.local`/`.comm`), `CPMediaPlayerPresCtrlDefaultImpl`-style `setFolderForPlayMode`/`setPlaybackMode`/`mmePlayState`/`requestSkip` copies (`08791820 0879bbe0 0879b260 0879b394 0879acd8`), folder-path helpers `08789c9c 087972b8`, `CHBList` iteration `085d4d6c`, a three-argument lookup-or-create family (`085d59a8 085d5a80 08781450 08781528`: `if (c) assert; getA(); t = (uchar)getC(x, getB()); r = lookup(o + 4, key); if (!r) { r = new; if (r) ctor; reg } else init`, the `a == 0` variant tests `int none = !pred(); int zero = !a; if (none & zero)` and returns through a shared `r`), a `FUN_0874fxxx` getter chain `085d3f40`, and two chains with trace calls `085d4e2c 085d2e80`.
 - Shapes: `self + 56` list address is computed lazily when the cast is written at each index (`(*(L *)(self + 56))[i]`), a local `L &list = m_list` hoists it; `*(vt + 20)` vcall with a stack argument stores the argument after the vptr load (`int vt = *(int *)o; arg = i;`); a condition ending the chain and a failure branch with `return` keeps the error block before the success block (`if (!(a && b)) { error; return; } ok`).
-- Parked: `085dcb84` (15 `list.append(CHBString("..."))` constructor: the list pointer lives in `r8` and the function pointers r9-r11 in reverse order of ours), `0839ec78` (not matched: lock guards, delay-slot order).
-- Left untried in 0x8770000-0x87d4000 and 0x85d2000-0x85df000: about 255 functions (none under 60 instructions besides the parked), mostly large constructors, `CHBVariantListBuilder` selects and the 0x85d9000-0x85de000 error-name chains; browser handlers `0839e4e8 0839f594 083a05a4 083a2520 083a2c84` (240-1170 instructions) not touched.
+- Parked: `085dcb84` (15 `list.append(CHBString("..."))` constructor: the list pointer lives in `r8` and the function pointers r9-r11 in reverse order of ours).
+- Left untried in 0x8770000-0x87d4000 and 0x85d2000-0x85df000: about 255 functions (none under 60 instructions besides the parked), mostly large constructors, `CHBVariantListBuilder` selects and the 0x85d9000-0x85de000 error-name chains.
 
 ## Bluetooth, SMS, eng and USB, round 26 (mmi-bt26)
 
@@ -2397,8 +2395,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `082d43b8` family (8): range-checked table lookup; the original keeps `k` in `r3` across both arms and loads
     `mov #0,r0` outside the `bra` slot (8 variants: `short`/`int` `k`, nested `if`s, a ternary, a local table).
-  - `0839556c` family (4): the original assigns the first argument `r9` among the callee-saved registers (store
-    orders, references and a local base tried).
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
@@ -2834,6 +2830,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
     `self`, `a`, `b` (local copies, a member function, a reference), like famlo's `0839556c`.
     Not tried: `a`, `b` as one `long long`, which gave this order in `0923b1c8` and `0923b5c4`.
+
+    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8`.
   - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
     only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
@@ -3721,3 +3719,46 @@ calls of any other. Parked:
 - `CTVTunerPresCtrl` processVMAvailable (089b21d8), 2-3 words: the second field (info + 100) is addressed as a pointer built
   in place from info + 64, GCC folds it to one displacement or to info + 100. Tried: references, pointers and accessors for
   the inner struct and either field, a base class upcast.
+
+## Browser integration (0x839-0x83c, `browser/CHBEZWorkerThread_*.cc`)
+
+- Parked: `083adecc` (`CHBEZWorkerThread::processHighlight`, 9 of 191 differ: the horizontal bar's hidden flag is `tst; subc; add #1` in the
+  firmware, `mov #-1; negc` in ours; `!= 0`, `!!`, `?:`, other parameter types, inline helpers and references ruled out, an `if/else`
+  local gives the `subc` but moves the highlight store).
+- Parked: `083b0ce8` (`CHBEZWorkerThread::processCommand`: only the frame differs, the firmware has one more 4-byte slot before the first
+  case's error data. The four-way command test is an inline helper returning `int`. Writing the first case with the non-error branch
+  first gives the slots but swaps the blocks; helpers by reference, by value struct and named temporaries ruled out).
+- Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
+  the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
+- Parked: `083b4260` (`CHBEZUIObserver::updateLayout`, 22 of 580 lines, both `CBrowserScrollbar::update` calls: the hidden flag is again
+  `tst; subc; add #1` in the firmware as in `processHighlight`. An `if/else` local with locals for bar, range and highlight gives that
+  form, then the vtable is in `r2` and the highlight in `r3` where the firmware has `r6` and `r2`. All orders of those locals, inline
+  wrappers and parameter types ruled out).
+- Parked: `083b703c` (`CHBEZUIObserver::openTextEditor(int, const CBrowserTextEditEvent *)`, 34 of 285 lines differ, all in the argument
+  setup of the first trace: the firmware loads `m_height`, `m_x`, `m_y` before `m_width` and keeps the width in `r4`. Which values are
+  locals and in what order, about 440 combinations, ruled out).
+- Parked: `083c17e0` (`CHBEZPlusWave::getCaps`, only the register of the first store's constant 1: `r3` in the firmware, `r1` in ours.
+  Statement orders, locals before and after the null test, `const` and an `else` arm ruled out).
+- Parked: `083c3700` (`CHBEZPlusWave::calculateArc`, 6 lines: the firmware loads and stores the point count before the size shift, and sets
+  the loop counter after the allocation. A block boundary after the append and the allocation would explain both; `asm volatile("")` does not
+  give it, `-fexceptions` changes the rest).
+- Parked: `083c8180` (`CHBBrowserVScrollbarAudi::update`, only `this` and the left edge/minimum swapped between `r9` and `r10`, plus an
+  unfilled delay slot after the picture test) and `083c8b58` (the horizontal twin, same cause and a spilled configuration pointer). `this` seems
+  to need one more reference, which would lift its priority. Reusing the ends length for the body length helps the twin; `__builtin_expect`
+  on the picture test gives the delay slot. Early return, `do/while(0)`, inline test helpers and a `wave` local ruled out.
+- Parked: `083c6e68` (`CHBSharedFileManager::open`: the firmware places all error blocks before the code that jumps to them and
+  tests the error flag afterwards; an `if/else if` chain puts them in line and threads the test).
+- Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
+  `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
+  reference, `switch`, and an `else` body ruled out).
+- Parked: `083ab770` (browser response dispatcher over the attribute numbers 0x80000000..8, one swapped pair of 236: in the last case
+  the firmware loads the address of `083aaf7c` before it copies `this` to `r4`. Shape: state local, then a reference to the value, then an
+  `int` helper `both(previous, state)` for the leading states and nested `if`s for the last. Return and parameter types, locals, pointer
+  forms and a static call ruled out).
+- Parked: `083b7948` (`CHBEZUIObserver::preCallback(CBrowserRequest *, CBrowserReply *)`, 3059 instructions, only registers in cases 13 and 17,
+  the script prompts: the zero stored into the copied request is in `r9` and the `CHBString` constructor in `r12`, ours the other way
+  round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
+  variable for both source lengths, one for the issuer and serial lengths. A function-wide zero variable leaves the plain
+  register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
+- `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
+- `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).

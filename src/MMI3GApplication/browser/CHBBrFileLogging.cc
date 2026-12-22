@@ -1,8 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/browser -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 */
-#include "CHBString.h"
-
-struct FILE;
+#include "CHBBrFileLogging.h"
 
 FILE *fopen(const char *name, const char *mode) __asm__("FUN_0804b778");
 int fclose(FILE *file) __asm__("FUN_0804b98c");
@@ -18,21 +16,6 @@ extern const char timeSuffixFormat[] __asm__("s_099313e4");
 extern const char logDirectory[] __asm__("s_099313f4");
 extern const char logExtension[] __asm__("s_099313fc");
 extern const char timeStampFormat[] __asm__("s_09931404");
-
-class CHBBrFileLogging {
-public:
-    bool open() __asm__("FUN_08f6ef80");
-    void close() __asm__("FUN_08f6efb8");
-    void splitTime(int *hours, int *minutes, int *seconds, int *milliseconds) __asm__("FUN_08f6efe8");
-    void setName(const CHBString &name) __asm__("FUN_08f6f12c");
-    void create(const CHBString &name) __asm__("FUN_08f6f1e8");
-    void write(const char *text, int size, bool withTime) __asm__("FUN_08f6f258");
-
-private:
-    FILE *m_file;
-    CHBString m_name;
-    int m_closed;
-};
 
 bool CHBBrFileLogging::open()
 {
