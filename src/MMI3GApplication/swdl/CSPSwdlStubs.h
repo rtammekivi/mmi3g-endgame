@@ -108,6 +108,9 @@ private:
 class CSwdlDevCtrlData {
 public:
     CSwdlDevCtrlData(const CSwdlDevCtrlData &other);
+    const int &blockSize() const { return m_blockSize; }
+    const int &position() const { return m_position; }
+    const int &size() const { return m_size; }
 
     int m_state;
     int m_mode;

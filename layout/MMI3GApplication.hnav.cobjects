@@ -2244,6 +2244,7 @@ split src/MMI3GApplication/swdl/CSWDLITClient.cc
 split src/MMI3GApplication/swdl/CSWDLIT.cc
 split src/MMI3GApplication/swdl/CCOMProxy.cc
 split src/MMI3GApplication/swdl/CSPSwdlStubs.cc
+split src/MMI3GApplication/swdl/CSPSwdlDevCtrlProxy.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc
