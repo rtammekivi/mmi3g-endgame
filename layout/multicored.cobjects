@@ -28,3 +28,5 @@ split src/multicored/notify.c
 split src/multicored/slog_write.c
 split src/multicored/device_socket.c
 split src/multicored/addr_trace.c
+split src/multicored/conn_output.c
+split src/multicored/conn_buffers.c
