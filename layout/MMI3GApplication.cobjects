@@ -3722,3 +3722,7 @@ split src/MMI3GApplication/tts/CTTSNotificationConsumer_error.cc
 split src/MMI3GApplication/tts/CTTSNotificationConsumer_event.cc
 split src/MMI3GApplication/tts/CTTSNotificationConsumer_result.cc
 split src/MMI3GApplication/tts/CTTSPersistenceData_event.cc
+split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_connection.cc
+split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_delete.cc
+split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_request.cc
+split src/MMI3GApplication/telephony/CPhonebookDownloadCtrlActionHandlerImpl_storages.cc

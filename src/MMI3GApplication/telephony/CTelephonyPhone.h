@@ -4,6 +4,7 @@
 #include "CHBString.h"
 #include "CHBTrace.h"
 #include "CTelList.h"
+#include "CPhonebookStorage.h"
 
 class CHBTimerListener {
 public:
@@ -255,6 +256,10 @@ class CTelCallHistory {
 public:
     void add(CHBString number, int list, CHBString name) __asm__("FUN_0898a1c0");
     void setLastType(const int &type) __asm__("FUN_091423e8");
+    void responseDeleteStorage(const int &result) __asm__("FUN_0898a768");
+    void updateCallLists(const CTelCallListDeviceList &lists, int reload, const CPhonebookStorageList &reloadStorages)
+        __asm__("FUN_0898b2c0");
+    void reset() __asm__("FUN_0898b084");
 
 private:
     char m_0[0xcc0 - 0xaac];

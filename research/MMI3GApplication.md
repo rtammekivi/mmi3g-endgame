@@ -2841,3 +2841,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the `funcJobAdd` value and `m_currentParameter = 0`; ours loads `mov #0,r1` at both. The rest of the function is identical.
   Ruled out: a zero local (int, pointer, declared at three places), an int connected flag in six shapes, an inline helper.
 - `089abde8`: static-initialiser glue of the audio handler source, skipped.
+- `0899f268` (`CPhonebookDownloadCtrlActionHandlerImpl::errorStateTimedOut`): the names "Bluetooth"/"undefined" go through `r1`
+  into `r6` in the original, ours load `r6` directly; the rest is identical. The nested ternary on real string literals
+  gives the original's code, `extern` arrays (unsized, sized, cast, `&x[0]`, inline helper, if/else) do not.
