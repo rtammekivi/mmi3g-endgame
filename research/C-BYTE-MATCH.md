@@ -7365,3 +7365,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   and D0. When D1 of a class already matches, look for the deleting and base variants among the parked neighbours
   (same member destructor calls, one ends in `operator delete`) and give them addresses in `asmtree-syms`
   (`_ZN..D0Ev=`, `_ZN..D2Ev=`) instead of writing them (MMI3GApplication `mme/CPMMEPlayerFolderCtrl_updates.cc`).
+- **`r5 = 0; if (m_b) r5 = 1` as a call argument right after `m_a = 1`** is `f(m_a && m_b)` with the first operand
+  folded away, not `m_b != 0` (which gives `tst`/`movt`); the sibling arm after `m_a = 0` passes a plain `0`
+  (MMI3GApplication `mme/CPMMEMediaRecorderCINH.cc`).

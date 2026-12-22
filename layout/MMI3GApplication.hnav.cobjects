@@ -165,6 +165,7 @@ split src/MMI3GApplication/media/CMedia4ListResize.cc
 split src/MMI3GApplication/media/CMedia4ListInsert.cc
 split src/MMI3GApplication/media/CMedia4Loop.cc
 split src/MMI3GApplication/media/CMedia4Trace4.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderCINH.cc
 split src/MMI3GApplication/media/CMedia4Reset.cc
 split src/MMI3GApplication/media/CMedia5A.cc
 split src/MMI3GApplication/media/CMedia5ListCtors.cc

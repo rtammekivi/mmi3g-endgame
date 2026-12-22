@@ -1401,7 +1401,6 @@ Parked:
 ## Round mmi-med23 (media 0x8770000-0x87d4000, external media 0x85d2000-0x85df000)
 
 - Matched (`media/CMed23A-E.cc`, 5): `08778994` (`self + 20` kept opaque with an empty `+r` asm and the `0xbc`/`0xcc` offsets as a pinned `k`, `k += 16`), `087a65e0` (vtable load before the `id` test needs temporaries `d->req(this, CHBString(..), ..)`, `jsr @r0` needs the call declared `int`), `087a121c` (trailing `__asm__ volatile("" : : "r"(q))` keeps `q` live), `08780848`, `087bcccc` (`switch` with the case bodies in firmware order, an empty `+r` asm on `self + 0x37c`/`self + 0x3bc` stops the offset folding).
-- Parked: `087a9fc0` (nested switch matches except `setA(m_48 != 0)`: the firmware sets `r5 = 0` before the test and the `r4` load fills the `bt.s` slot).
 ## Round mmi-bt42 (SMS FSM 0x8970000-0x8990000, untried)
 
 - Matched (`bt/CSmsBt42A-C E G H`, 6): `0897f84c` (scan of two lists, `jsr @r0` helpers declared `int`), `0897fe38` (`NULL`-terminated string table into a `CHBList<CHBString>`, run twice), `0898825c` (six slot tests: `static inline` getters with named locals keep `+0xaac` and `+0x13c` as separate adds), `0898ec24` (switch table of trace messages, struct member for the `0x5d0` load puts the base in r1; `void *o` before `c1 = 13` fixes the order), `0897f044` (`__builtin_expect(a > 0, 0)` gives the delay-slot choice, `int a = x > 0` temporaries, `goto end` instead of `return`), `0897fa50` (message struct `L[88]` with an in-place `CHBString` at `L + 84` and fields through `(int *)(L + 64)` helpers; `length()` instead of `isEmpty()`).

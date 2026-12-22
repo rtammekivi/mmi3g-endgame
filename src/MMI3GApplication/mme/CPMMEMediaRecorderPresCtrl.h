@@ -567,6 +567,7 @@ public:
     void continueDeleting() __asm__("FUN_0877527c");
     void onMediaStoreEvent(const SMediaStoreEvent &event) __asm__("FUN_08775c34");
     void clearImportQueue(int isShuttingDown) __asm__("FUN_08775e24");
+    void setPowerState(int isOn) __asm__("FUN_08775dac");
     void requestAddSelection(const int &add, const int &range, const int &mode, const unsigned long long &entryID,
                              const int &contentType) __asm__("FUN_087745fc");
     void onEntryInfo(const SRecorderEntryInfo &info) __asm__("FUN_087786b4");
