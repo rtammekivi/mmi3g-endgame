@@ -2943,8 +2943,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `api`, `msg`, `this`. Ruled out: declaration order (2600 random ones), aliases of the parameters, types.
   - `089e66b4` (`RespLineState`): the loop index and the shared vtable offset 508 swap r13 and r12. Ruled out: index types,
     declaration orders, second assignments, error-arm and loop forms.
-  - `089ecb0c`, `089ecb98` (`Ctemicscpsacimpl::requestSend`, `requestClose`): the vtable load belongs in the delay slot of
-    the `mapResult` call, ours puts `mov r9,r4` there. Ruled out: result types and copies, base reference, `this` copies.
 
 ## Device proxies and stubs (0x08440000-0x0847ffff)
 

@@ -65,6 +65,26 @@ void Ctemicscpsacimpl::requestOpen(const CHBString &device)
     responseOpen(result);
 }
 
+void Ctemicscpsacimpl::requestSend(const CHBString &data, int sequence)
+{
+    CHBTrace trace(&sacServiceTrace);
+    unsigned written = 3;
+    if (m_sac)
+        written = m_sac->write(data.c_str(), hbStrlen(data.c_str()));
+    responseSend(mapResult(written), data, sequence);
+}
+
+void Ctemicscpsacimpl::requestClose()
+{
+    unsigned closed = 0;
+    CHBTrace trace(&sacServiceTrace);
+    if (m_sac)
+        closed = m_sac->close();
+    else
+        responseClose(3);
+    responseClose(mapResult(closed));
+}
+
 void Ctemicscpsacimpl::processEvent(const CSACMessageEvent &event)
 {
     CHBTrace trace(&sacServiceTrace);
