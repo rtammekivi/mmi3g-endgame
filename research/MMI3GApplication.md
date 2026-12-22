@@ -3041,3 +3041,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `number + 1` before the first loop, ours spills `number` and recomputes the bound, which shifts the later slots.
   One `int i` shared by both loops and a `const char &` local for the appended byte were needed. Ruled out: a `last`
   local, zero-based loops with `number + i`, `while`, `<`/`>=` forms, `const`, flags.
+- `08691864` (`CASWDLLogPostConditionWriter::writeApplications`): 550/553, same slots and block order. The firmware
+  reloads the spilled event count and `written` for the entry test of the event loop and keeps the result of the device
+  comparison in `r8` as the null fourth argument of `result`; ours keeps the count in `r0`. The listed test is
+  `application.empty() || !isListed(application)`, and the record writes `event.m_application`. Ruled out: order of the
+  eight totals, `int` and `short` counters, index declared outside, flags.

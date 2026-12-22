@@ -7165,3 +7165,20 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - A chain of calls whose result nobody uses but that still keeps cleanup flags and tests: an empty error branch,
   `if (!a() || !b()) { }`. `a() && b();` drops the flags.
 - `mov r0,r12; mov #1,r1; xor r1,r12` (not `xor #1,r0`): the variable is written twice, `int x = f(); x ^= 1;`.
+- `movt; movt; or; tst` without `extu.b`, followed by a separate compare for a third value, and the else branch storing a 0
+  out of the tested register: `if (isEither(x, a, b) || x == c)` with `static inline int isEither`. Passing all three
+  values to the helper loses the reuse of the known 0 and 1 (MMI3GApplication `CASWDLLogPostConditionReader.cc`).
+- An argument slot that stays reserved through the `if` body: the condition goes through an inline int helper,
+  `if (isTrue(a == b && c))`.
+- A validity word loaded before the address of its value: a local for the word first, then the reference to the value, then
+  `valid = isValid(valid, word)`.
+- `mov.l @(0,rN)` instead of `@rN`: the field is reached through the outer object (`file.m_copy.m_x`), not through a
+  local reference to the inner one.
+- Fields loaded into registers ahead of a call in the same argument list, or a store scheduled later than a plain field
+  store: inline accessors returning a reference, or an inline setter.
+- An inlined comparison helper `isSame(a, b) { return b == a; }` evaluates its second argument first; that swap fixes
+  the order of two calls inside a condition.
+- `return i != -1 ? &at(i) : 0;` puts the null path out of line; `result = 0; if (i != -1)` keeps it inline.
+- A final call that is not a sibcall although its `bool` result is unused: `bool ok = f(); if (!ok) return;`.
+- The same `client`-like local in one register across all cases of a switch: one declaration outside the switch.
+- Declaring `sscanf` under its own name loses the asm label (builtin); give the declaration another name.
