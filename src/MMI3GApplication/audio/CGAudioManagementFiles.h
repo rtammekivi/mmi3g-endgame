@@ -73,6 +73,7 @@ struct CMediaFolderGroup {
 
 class CMediaFolderMap {
 public:
+    int indexOf(const int &folderID) const __asm__("FUN_085d9338");
     int count() const { return m_count; }
     const int &key(int index) __asm__("FUN_085d5d60");
     CMediaFolderGroup &operator[](int index) __asm__("FUN_085d5d60");
@@ -85,7 +86,7 @@ private:
 
 struct CMediaPathReply {
     int m_id;
-    int m_length;
+    int m_type;
     unsigned m_size;
     char m_path[604];
 };
@@ -99,11 +100,11 @@ public:
     virtual void slot4();
     virtual void slot5();
     virtual void slot6();
-    virtual void slot7();
+    virtual void posixFolderEntry(const CMediaPathReply &reply, int status);
     virtual void posixPath(const CMediaPathReply &reply, int status);
 };
 
-enum { ROOT_FOLDER = 0x10000, REPLY_OK = 0, REPLY_NOT_FOUND = 2 };
+enum { ROOT_FOLDER = 0x10000, END_OF_LIST = 0xffff, REPLY_OK = 0, REPLY_NOT_FOUND = 2 };
 
 enum { DISCONNECTED = 0x7fff };
 
@@ -286,6 +287,7 @@ public:
     void sendLoaderInfo() __asm__("FUN_085d6c80");
     void dumpStatus() __asm__("FUN_085d7638");
     CHBString getPath(int id) __asm__("FUN_085d5d8c");
+    void handlePOSIXGetFolderEntry(const int &entry) __asm__("FUN_085d939c");
     void handlePOSIXGetPath(const int &id) __asm__("FUN_085d903c");
 
 
@@ -304,7 +306,11 @@ private:
     int m_116;
     unsigned m_playedId;
     unsigned m_timePosition;
-    int m_128[5];
+    int m_128;
+    int m_folderId;
+    int m_nextFile;
+    int m_nextFolder;
+    int m_countListedFiles;
     int m_countFiles;
     int m_countReceivedFiles;
     CMediaFileMap m_files;
