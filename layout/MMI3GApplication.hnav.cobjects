@@ -4884,6 +4884,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_files.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_hydra.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_media.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_worker.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrl_readInt.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_device.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_location.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_poi.cc

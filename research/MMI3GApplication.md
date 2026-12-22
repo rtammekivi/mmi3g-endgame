@@ -2812,9 +2812,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0858c310` (`CPNavUpdateCtrl::sendCheckResultsToSwdl`): only the loop optimiser's choice differs: ours moves the
     constant 2 out of the loop into `r13`, the original keeps `&names` there. Ruled out: references and pointers to the
     lists, a `while` loop, 12 flags.
-  - `0858d43c` (`CPNavUpdateCtrl::responseReadInt(int device, long long key, int value, const int &status)`): the
-    original copies the stack argument `value` to its own slot at entry, ours reads it in place, which moves the frame
-    by 4. A local copy, a changed parameter and an inline minimum by reference do not give it.
   - `0858a7c4` (`CPNavUpdateCtrl::rewriteAciosFile`): right calls and order; the original keeps the temporaries of
     `left(position)`/`mid(position)` in their own slot, ours reuses the one of `line.end()`, and the clean-up flags of
     the `||` sit in other registers. Ruled out: an `int` or `bool` local, a plain `if`, an `if` that sets the flag.
