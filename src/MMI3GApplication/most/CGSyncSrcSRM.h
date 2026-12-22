@@ -27,10 +27,14 @@ public:
     virtual ~CSyncDevice();
     virtual void v2();
     virtual void v3();
-    virtual void v4();
+    virtual int isInternal();
     virtual unsigned device();
     int isVerified(int source) __asm__("FUN_0903d2e4");
     unsigned quantity(int source) __asm__("FUN_0903d29c");
+    int isVerifiedSink(int sink) __asm__("FUN_0903d30c");
+    int isPending() const __asm__("FUN_0903bf04");
+    int connect(CSyncAllocatorClient *client, int sink, int delay, unsigned char *channels, int count) __asm__("FUN_0903c150");
+    int disconnect(CSyncAllocatorClient *client, int sink) __asm__("FUN_0903c26c");
     int isReady() const __asm__("FUN_0903bef0");
     int isLocked() const __asm__("FUN_0903bf1c");
     int isConnected() const __asm__("FUN_0903bf34");
@@ -67,11 +71,14 @@ public:
     virtual int state();
     void setChannels(const CChannelList &channels) __asm__("FUN_0904a3e4");
     void setDelay(unsigned char delay) __asm__("FUN_09033bac");
+    const CChannelList &channels() const __asm__("FUN_090370f8");
+    int delay() const __asm__("FUN_0903710a");
 };
 
 class CChannelList {
 public:
     CChannelList(int count);
+    CChannelList(const CChannelList &other);
     ~CChannelList();
     int count() const { return m_count; }
     unsigned char &at(int index) __asm__("FUN_08085ef4");
@@ -90,6 +97,7 @@ CChannelList allocatedChannels(CSyncSink *sink) __asm__("FUN_0874af58");
 class CSyncJobList {
 public:
     CSyncJobList();
+    CSyncJobList(const CSyncJobList &other);
     ~CSyncJobList();
     int count() const { return m_count; }
     CSyncJob *&at(int index) __asm__("FUN_0805f3e4");
@@ -187,12 +195,6 @@ public:
     virtual void allocated(CSyncJob *job, int error);
     virtual void deallocated(CSyncJob *job, int error);
     virtual void failJob(CSyncJob *job, int error);
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void handleExtAllocRes(int address, unsigned char block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success);
-    virtual void v21();
-    virtual void handleExtDeAllocRes(int address, unsigned char block, int instance, unsigned char source, int success);
     void removeJobs(CSyncJobTable *jobs) __asm__("FUN_09042c44");
 
 protected:
@@ -289,12 +291,7 @@ public:
     virtual void v20();
     virtual void v21();
     virtual void v22();
-    virtual void processEv(const CSyncRoutingEvent &event) __asm__("FUN_09034d1c");
-    void allocateResult(int address, unsigned block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success) __asm__("FUN_09035310");
-    int determineSubRequests(CSyncJob *job, CSyncSubRequestList &requests) __asm__("FUN_090362b4");
-    CSyncJobTable *jobTable(CSyncSourceResourceDescriptor *source) __asm__("FUN_090366ec");
-    void allocate(CSyncJob *job) __asm__("FUN_09035cf8");
-    void deallocate(CSyncJob *job) __asm__("FUN_0903572c");
+    virtual void v23();
     virtual void v24();
     virtual void v25();
     virtual void v26();
@@ -317,6 +314,12 @@ class CGSyncSrcSRM : public CSyncChannelBase, public CSyncAllocatorClient, publi
 public:
     CGSyncSrcSRM(int device, CSyncDeviceTable *devices, int source, int sink, int width, CHBSyncRouting *routing, CDiagnosticsSlave *diagnostics, unsigned internalChannels, unsigned short address, void *context);
     virtual ~CGSyncSrcSRM();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void handleExtAllocRes(int address, unsigned char block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success);
+    virtual void v21();
+    virtual void handleExtDeAllocRes(int address, unsigned char block, int instance, unsigned char source, int success);
     virtual void processEv(const CSyncRoutingEvent &event) __asm__("FUN_09034d1c");
     void allocateResult(int address, unsigned block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success) __asm__("FUN_09035310");
     int determineSubRequests(CSyncJob *job, CSyncSubRequestList &requests) __asm__("FUN_090362b4");
