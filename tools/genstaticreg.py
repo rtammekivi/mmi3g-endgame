@@ -144,6 +144,26 @@ def events(address):
         m = re.match(r"mov\.([lwb]) (r\d+),@(?:\((\d+),)?(r\d+)\)?$", insn)
         if m and isinstance(reg.get(m.group(4)), int) and m.group(2) in reg:
             return out.append(("store", m.group(1), reg[m.group(4)] + int(m.group(3) or 0), reg[m.group(2)]))
+        m = re.match(r"mova 0x([0-9a-f]+),r0$", insn)
+        if m:
+            return value("r0", int(m.group(1), 16))
+        m = re.match(r"fmov @r0\+,(fr\d+)$", insn)
+        if m and isinstance(reg.get("r0"), int):
+            reg[m.group(1)] = read(reg["r0"], 4)
+            reg["r0"] += 4
+            return
+        m = re.match(r"add #(-?\d+),(r\d+)$", insn)
+        if m and isinstance(reg.get(m.group(2)), int):
+            reg[m.group(2)] += int(m.group(1))
+            return
+        m = re.match(r"fmov (fr\d+),@(-?)(r\d+)$", insn)
+        if m and m.group(1) in reg and isinstance(reg.get(m.group(3)), int):
+            if m.group(2):
+                reg[m.group(3)] -= 4
+                out.append(("store", "d", reg[m.group(3)], struct.unpack("<d", reg[m.group(1)] + reg["high"])[0]))
+            else:
+                reg["high"] = reg[m.group(1)]
+            return
         if not SILENT.match(insn):
             out.append(("unknown", insn))
 
@@ -453,7 +473,7 @@ def build(form, guard, address, function, prefix, out, words):
             else:
                 base = next((b for b in (event[2], event[2] - 4) if b in unit.names and b in shared), None)
                 if base is None:
-                    target = unit.place(event[2], {"l": "int", "w": "short", "b": "char"}[event[1]], "value")
+                    target = unit.place(event[2], {"l": "int", "w": "short", "b": "char", "d": "double"}[event[1]], "value")
                 else:
                     target = unit.names[base] + (".m_first" if base == event[2] else ".m_second")
                 value = event[3]
