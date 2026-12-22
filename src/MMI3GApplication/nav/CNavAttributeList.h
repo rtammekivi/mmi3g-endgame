@@ -12,12 +12,20 @@ public:
         Int8 = 4,
         UInt32 = 5,
         UInt16 = 6,
+        Date = 8,
+        Time = 9,
+        Float = 10,
+        Pointer = 11,
+        Bool = 12,
+        Enum = 13,
         Range = 16,
+        Handle = 17,
         SByte = 24,
         Short = 25,
         UByte = 26,
         Word = 27,
-        Byte = 28
+        Byte = 28,
+        Flag = 29
     };
 
     CNavAttribute() __asm__("FUN_08f35502");

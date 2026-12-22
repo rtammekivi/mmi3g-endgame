@@ -13,6 +13,7 @@ private:
 class CNavTelegram {
 public:
     void begin() __asm__("FUN_093875f4");
+    void begin(char *buffer, int size) __asm__("FUN_093875f4");
     int putText(const char *text, int length) __asm__("FUN_0938763c");
     int putWords(const int *words, int count) __asm__("FUN_093876f4");
     void put(int value, int bits) __asm__("FUN_08f33a5c");
@@ -212,7 +213,7 @@ private:
 
 class CNavVersionTelegram : public CNavTelegram {
 public:
-    int encode() __asm__("FUN_08f34ac4");
+    int encode(char *buffer, int size) __asm__("FUN_08f34ac4");
 };
 
 #endif
