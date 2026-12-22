@@ -146,6 +146,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - Undefined dynsym entries carry the sizes of the SDK's link-time `libc.so`, which differ from the firmware's
   runtime libc (`munmap` 92 vs 44). `layout/so/sdk<N>.sizes` holds each SDK's sizes that differ from the firmware
   library (`sostub.py --sizes-from`); `sostub.py --imports <original>` prints a binary's own, to find its SDK.
+- Check `iofunc_mount_t` and `iofunc_funcs_t` against the original's `.data`: 6.3.0's `iofunc_funcs_t` has two
+  callbacks (`nfuncs` 2), our header's five. The extra words shift everything behind it.
 - A program-defined symbol that the firmware libc also defines (`main`, `_btext`, `__set_fpscr`,
   `__fpscr_values`) is exported in `.dynsym`; so is anything reached through the GOT.
 - A libgcc helper after the last function and in `.dynsym` that no program code calls (`__sdivsi3_i4` in motif) is
@@ -2274,7 +2276,8 @@ before that library come in its own `.dynsym` order (the soshdr stub's), the one
 first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s PIC `__cxa_pure_virtual`, linked
 right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
 A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can swap two names of a block
-(dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`); soshdr keeps the library's table as it is.
+(dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`), because it reverses each hash bucket: write the
+stub from the spec back to front (`tac layout/so/libc.so.2`). soshdr keeps the library's table as it is.
 A soshdr stub keeps the library's `.gnu.version_d`, so imports of its versioned names (libsocket's `getifaddrs`,
 `freeifaddrs`, `inet_ntoa_r`) get their `.gnu.version_r` entry without more (if-test).
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in

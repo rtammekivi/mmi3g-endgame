@@ -4,6 +4,8 @@
 #include "options.h"
 #include "device.h"
 
+Trace *TRACE_DEFAULT;
+
 static int signals[] = { SIGTERM, SIGINT, SIGHUP, SIGALRM, SIGSEGV, SIGBUS, SIGABRT, 0 };
 static const char *signalName;
 

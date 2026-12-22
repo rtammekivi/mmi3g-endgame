@@ -6858,3 +6858,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A second loop's counter in another register**: it has its own variable (dev-mlb `deviceRun`).
 - **`.data` order** (GCC 3.4): statics come out as they are first needed, after every non-static object, whatever the
   order in the source.
+- **`r9 = &free` loaded after the pointer it frees** (GCC 2.95): `if (p) free(p); free(q);` loads it first. With the
+  first statement in a `do { } while (0)` macro it comes after. An init macro moves registers the same way; an
+  `inline` function does neither (dev-inic-flasher `ocbFree`, `ocbCalloc`).
+- **Zero stores that later stores overwrite are still there** (GCC 2.95): the buffer pointer is `volatile`; `memset`
+  then keeps every store (dev-inic-flasher `pulseHandler`).
+- **`memset` called for a 4-byte local array** (GCC 2.95): the array has an initialiser, `= { 0 }`; `memset()` in the
+  source is inlined (dev-inic-flasher `clearCrc`).
+- **`tst; bt; mov #1` against `mov #-1; negc`** (GCC 2.95): `x = v ? 1 : 0` gives `negc`,
+  `if (v != 0) x = 1; else x = 0;` into memory gives the branch (dev-inic-flasher `optionsParse`).
+- **A loop test left at the top, entered by a jump past `i++`** (GCC 2.95): `if (c != EOF) a[i] = c; else break;` as
+  the body; with `if (c == EOF) break;` first the loop is rotated (dev-inic-flasher `readBytes`).
