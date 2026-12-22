@@ -4375,7 +4375,9 @@ Lines that differ in the best draft are in brackets.
   stands before `/ 10`. Wrapper struct, inline helpers, temporaries and limit forms ruled out.
 - `0828e488` (18, `countExits`): where 0 is stored to sharpness and exits, and the reload of the inner loop's limit. Declaration and
   assignment orders, an inline inner search and reference forms ruled out.
-- `08277110` (156, location names of traffic messages): register choice and an index loop that jumps to its bottom test.
+- `08277110` (41, location names of traffic messages): the swaps as three separate asm statements, one block pointer walked forward
+  and `prefix = 0` right before its loop took it from 156. Left: the first 16-bit swap into the count's own register and an index
+  loop that jumps to its bottom test (`for`, `while`, `break`, `continue` and an inline skip helper ruled out).
 - `0828a114` (57, `addRoadIcon`; 35 with `-fno-cse-skip-blocks`): macros against inline ctype helpers, parameter types, skip helpers, loop
   forms and the cse, gcse and regmove flags ruled out.
 - `0828d4dc` (8, `setStreetTurn`): `mov.w` then `exts.w r1,r2`. Integer types of the count, direct field use, casts and inline helpers ruled out.

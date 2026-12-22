@@ -8737,3 +8737,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `base + 1636`, then `+ 188`, only for the first member of a part: that part is a base class at 188 and its first member is at offset 0.
 - A second vtable pointer loaded from its own constant, not by `add`: more than 127 bytes between them, so declare all virtual functions.
 - A `return` value or default that stands last: wrap the body in the positive test and return the default after it.
+- **`mov rA,r5` before an indirect call where ours computes straight into r5**: when rA is r6 or r7 the value is probably passed twice,
+  as a further argument (`filter(context, branch, branch)`, `xacScanFarTree`: 22 to 0, a callee-saved swap elsewhere went with it).
+- **Swaps of two loaded words interleaved** (`swap.b r8; mov.l @r3+,r4; swap.w r8`): one asm statement per instruction, not one asm
+  with three (`xacReadTmcPoints`).
+- **Post-increment reads folded onto a base that stays live** (`@(8,r4)` for `@r3+`): cse knows the copy; an empty
+  `__asm__("" : "+r"(position))` right after it keeps the walk.
+- **A spilled local whose slot lies above that of an inlined helper's result**: declare it after the helper call (`xacGetName`, `mark`).
