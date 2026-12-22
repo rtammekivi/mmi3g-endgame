@@ -1,17 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
-#include "CHBTrace.h"
-
-enum {
-    DISPLAYABLE_REAR_VIEW_CAMERA = 17,
-    DISPLAYABLE_DVD_VIDEO = 25,
-    DISPLAYABLE_TV_TUNER = 26,
-    DISPLAYABLE_AMI = 27,
-    DISPLAYABLE_TV_AUX1 = 29,
-    DISPLAYABLE_TV_AUX2 = 30,
-    DISPLAYABLE_31 = 31,
-    DISPLAYABLE_SIDE_VIEW_CAMERA = 32
-};
+#include "CDisplayManagementDevCtrl.h"
 
 enum {
     VIDEO_SOURCE_NONE = 0,
@@ -22,7 +11,7 @@ enum {
     VIDEO_SOURCE_SIDE_VIEW_CAMERA = 15,
     VIDEO_SOURCE_TV_AUX1 = 17,
     VIDEO_SOURCE_TV_AUX2 = 18,
-    VIDEO_SOURCE_19 = 19
+    VIDEO_SOURCE_TV_VIDEOTEXT = 19
 };
 
 enum {
@@ -30,18 +19,12 @@ enum {
     VIDEO_SINK_DISPLAY = 1
 };
 
-class CDisplayManagementDevCtrl {
-public:
-    int mapVideoSource(const int &cid) __asm__("FUN_085e6a98");
-    int mapVideoSink(const int &display) __asm__("FUN_085e6b28");
-};
-
 extern const CHBTraceInfo traceMapVideoSource __asm__("d_09ce237c");
 extern const CHBTraceInfo traceMapVideoSink __asm__("d_09ce2370");
 extern const char msgNoExternalVideoSource[] __asm__("s_095959f0");
 extern const char msgUnsupportedDisplay[] __asm__("s_09595a28");
 
-int CDisplayManagementDevCtrl::mapVideoSource(const int &cid)
+int CDisplayManagementDevCtrl::mapVideoSource(const DisplayableID &cid)
 {
     CHBTrace trace(&traceMapVideoSource);
     int source = VIDEO_SOURCE_NONE;
@@ -67,8 +50,8 @@ int CDisplayManagementDevCtrl::mapVideoSource(const int &cid)
     case DISPLAYABLE_TV_AUX2:
         source = VIDEO_SOURCE_TV_AUX2;
         break;
-    case DISPLAYABLE_31:
-        source = VIDEO_SOURCE_19;
+    case DISPLAYABLE_TV_VIDEOTEXT:
+        source = VIDEO_SOURCE_TV_VIDEOTEXT;
         break;
     default:
         trace.error(msgNoExternalVideoSource, cid);
@@ -77,7 +60,7 @@ int CDisplayManagementDevCtrl::mapVideoSource(const int &cid)
     return source;
 }
 
-int CDisplayManagementDevCtrl::mapVideoSink(const int &display)
+int CDisplayManagementDevCtrl::mapVideoSink(const unsigned &display)
 {
     CHBTrace trace(&traceMapVideoSink);
     int sink = VIDEO_SINK_NONE;

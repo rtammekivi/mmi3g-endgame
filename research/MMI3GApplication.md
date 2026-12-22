@@ -1548,8 +1548,8 @@ Parked:
 ## Round mmi-fam8 (0x8500000-0x8700000 singletons, `fam8/`)
 
 - Matched (about 155; `fam8_l-t.cc` are more trace wrappers, singleton getters and twin pairs): all of the older `tools/famtpl` templates re-run with `GEN_ONLY` on the still-asm list gave 19 twins (`fam8_fam*.cc`, `fam8_stub.cc` void `g();` stubs with `-fno-optimize-sibling-calls`), the rest by hand in `fam8_a-k.cc`: trace wrappers (`CHBTrace t; t.info(s, *a + 17); g(self + K, ...)`), `vptr` store constructors (`s[i] = (int)vt + n` then `g(s)`), `new T` factories, small getters, `R(self + K)` struct returns with a `mov.w` offset, and the CHBString bodies. Shapes that paid off: a `CHBString(lit)` temporary inside the argument list of the final call reserves the outgoing stack area before the ctor call (`g(self, o, CHBString(s), k, -1)`); `R44k(...CHBString(s), CHBString(s)...).get()->v3()` keeps the strings and `R` alive to the end of one full expression (dtors R, b, a); `Rq r((CHBString(lit)))` (extra parentheses against the vexing parse) destroys the temporary right after `Rq`; `char *o = self + K;` or `*(char **)(self + 4) + 20` written before the `CHBString` local reproduces the firmware hoisting (also `char *vt = *(char **)o;` before it for a vcall); a scope block around the string puts later stores after its dtor; `jsr @r0` means the callee is declared `int`; string getters with up to 11 cases are an if-chain `if (k == n) return CHBString(lit);` ending in `CHBString t; t.format(fmt, k); return t;` (a `switch` gives a jump table), the 4-case one with `braf` is a real `switch`.
-- Parked: `0856026a 08560a5e` (two-word copy: the firmware pushes `r14`/`pr` before the first store, struct copy, ctor and temporaries all schedule them later), `085e18b4 085cc370 085bd308` (byte/short/zero store ctors: the firmware keeps separate `mov #0` registers for byte and short stores, `long long` zero pairs tried), `08556340` (`g() / 2`: the firmware moves `r0` to `r2` before `shll`, ours to `r1`; `>> 1`, `unsigned` and `short` spellings tried; `int sign = (unsigned)value >> 31; sign += value; return sign >> 1` gets the registers right but shifts once where the firmware has `shll`/`subc`/`shld`), `08569b74` (`@(r0,rN)` with `0xb4` then `add #28` shared index).
-- Read, not tried: `08623b34 08626084 08627c64 08626168 086239c8 08627004` (the `Rq` family with 80-130 instructions), `085ca5ec 085caf7c 085cd394 085ce958 085cebc4 085e38b4 085c0d20 0856009c 08560168` (CHBString bodies), `08618ce8 08615dd8 0863a1b0 0863b440`.
+- Parked: `0856026a 08560a5e` (two-word copy: the firmware pushes `r14`/`pr` before the first store, struct copy, ctor and temporaries all schedule them later), `0854b59c` (same prologue order), `085e18b4 085cc370 0854ebf4` (byte/short/zero store ctors: the firmware keeps separate `mov #0` registers for byte and short stores, `long long` zero pairs tried), `08556340` (`g() / 2`: the firmware moves `r0` to `r2` before `shll`, ours to `r1`; `>> 1`, `unsigned` and `short` spellings tried), `08569b74` (`@(r0,rN)` with `0xb4` then `add #28` shared index), `086dcf4c` (store/prologue order).
+- Read, not tried: `085ca5ec 085caf7c 085cd394 085ce958 085c0d20 0856009c 08560168` (CHBString bodies), `0863a1b0 0863b440`.
 - Untried left: about 3430 functions of 0x850-0x870 (1020 under 50 instructions, mostly fragments that start mid-function with `jmp @r` or an uninitialised `r1`/`r2`; 1150 of 50-99; 1300 above), 326 of them call `08078040` (CHBString).
 ## Round mmi-med35 (iPod autoplay, fresh media list, eng, ext-media, USB hand matching)
 
@@ -2349,6 +2349,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `enter` `0834c91c`
   (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0863ec4c` (jump table not decoded).
 
+  - `0834d40c 08973334 088eca98`: two arms test the same field first; the original's failed test jumps to the next
+    arm's start, ours past that arm's identical test (GCC threads the jump).
+  - `08402498 08403df0`: the original copies an incoming stack parameter into the frame (`mov.l @(52,r1),r2;
+    mov.l r2,@(8,r1)`), a by-value parameter; ours has no copy and a 4-byte smaller frame.
+  - `0841ac50 088ecec4 088ed3d0`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
+    registers.
+  - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
+- Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
+  `08406438` `08406758` (argument register gap), `0840509c`
+  `088ed6c0` (branch with no compare), `088ed0b8` `088edbac` `088ee40c` (other header shapes); `enter` `0834c91c`
+  (no `TOP` error case); `resetInitial` `0834dabc` (`!x` argument),
+  `0863ec4c` (jump table not decoded).
+
 ## Round mmi-hi2 (non-leaf, 0x85f7448 and up, `famhi2/`, `tools/famtpl/famhi2_*.in`, `tools/gendtormembers.py`)
 
 - Candidates: non-leaf functions still in asm, minus every function sharing a mnemonic signature with an address
@@ -2681,8 +2694,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086927d4`, `086955ac`: GCC if-converts the 1/2 result into `subc; add #2`, the original branches (`if`,
     ternary, local, `char` return, pointer field tried).
   - `086d556c`: the original keeps `this` in `r10` and the string in `r9`, ours `r9`/`r8` (3 shapes).
-  - `085e84c0` family (3, CHBTrace-wrapped hash lookup with `afail`): callee-saved assignment differs (`this` `r8`,
-    key `r10`, list `r9`, default `r11` in the original); four shapes and `r8`/`r10` pins tried, the pins diff more.
   - `086cf8b0`: the `z8` variant did not match, not diffed.
   - Skipped: `085f5834` family (4), the shape of the parked `08106068`.
 ## Round mmi-r4 (0x86dab70-0x89b3218, `famr4/`, `tools/famtpl/famr4_*.in`)
@@ -3563,3 +3574,49 @@ calls of any other. Parked:
   - `0843a49c` (`CGDTCPDevCtrl::triggerAuthentication`): only r10 and r11 (`key`, `&m_contentKeys`) are swapped in the
     first loop. Ruled out: `const` key, key from two locals, map pointer or reference in a local, `while`, helpers
     taking the key by reference, one or two loop variables.
+
+- Skipped: `0874b364` and `087680fc` start inside the previous function; `0873c510 0874d004 0874d940 08751750 08755568
+  08758ad8 0875d2f0 08761a80 08766c08` are static initialiser glue (`priority == 0xffff && init == 1`).
+
+## Navigation and TMC controllers (0x8590000-0x85c0000, `nav/`)
+
+- Parked:
+  - `085ab8f4` (`CWndClient::requestWindowPane`): only the registers of `this` and `m_busy` are swapped (`r9`/`r8`). Ruled out:
+    a named or temporary empty list, both branch orders, an early return, zero constants or `m_busy` as arguments, all flags.
+  - `085aba00` (`CWndClient::receiveWindowPane`): the address of the second `isEnabled` in the event loop is shared with the
+    first (`r8`) and the inner loop compares a separate zero with the count; ours loads the address again and compares the
+    counter. Ruled out: counter scopes, `while`, an event reference, `int` for `bool`, the cse, gcse, jump and loop flags.
+  - `085ae464`, `085ae00c`, `085adbf0` (`CSPHTmcShmPresCtl`: shared memory start, `responseReadInt`, set deactivated) share one block
+    that appends three 24-byte filters (two ints, a mask byte, two 3-byte times, a name) built in locals `filter`, `from`, `to`.
+    Everything else of the first two matches in C++; in the block the stores of the two ints come later than ours. One inline
+    setter per time field gives the registers. Ruled out: all orders of the assignments, wrapper classes, temporaries, one
+    setter for the filter, bitfields, all flags.
+  - `085966a0` (`CPNavStreetIconTest::onTimer`): the firmware computes `this + 80` again at its use, ours keeps it in a stack
+    slot. Ruled out: references or pointers for the text and road strings, inline setters, store orders, an inline list `add`.
+  - `085cbd70` (`CVoiceNameWriter::write`): only `r1`/`r2` are rotated in the reloads from the first `buildLine` call on. Needs
+    `isWritten = true` at the start and `int result = written; if (!isWritten) result = -1;`. Ruled out: const pointers, a
+    static or `bool` `buildLine`, the declaration order of the voice tag ID, pointer parameters.
+- Skipped: `085c0540 085d1acc` start inside the previous function; `085cb1d0 085e4e34` are static initialiser glue.
+
+## Display, key panel, audio and diagnosis device controllers (0x85d0000-0x85fffff)
+
+- Parked:
+  - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
+    everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs.
+  - `085e19c0` (`CFileIO::open`): the firmware reloads the file through `r1` and sets the `opened` constant before the store.
+    Closest with `opened = true` before the call and a `while (0) {}` after the `if`.
+  - `085e2e80` (`CDiagDVDTestExecuteJob::execute`): the 64-bit position is in `r3`/`r4`, ours in `r5`/`r6`. Ruled out: an unsigned
+    type, a reference, a local copy, the swapped comparison.
+  - `085eb11c` (`requestFadeToOpacity`): the reload registers rotate from the "already has opacity" block on. Needs a cse cut
+    before the opacity comparison and the display name helper by reference. Ruled out: `bool`, `int` and helper forms of the
+    comparison and of `contains() != 1`, a do-while around the lock block.
+  - `085f5834 085f58e0 085f598c 085f5a38` (`CSGDisplayManagementProxy` requests 10 to 13): the store of the value goes into the
+    delay slot of the call, ours puts `mov r0,r5` there. Ruled out: store orders, inline setters by value and by reference,
+    local copies, a separate event pointer, an `int` result.
+  - `085facac` (`requestKeyInputAvailable`): only the call-saved registers of the code, `this` and the key differ. Ruled out: key
+    types and order, a reference helper, a 16-bit mask.
+  - `085d50e0` (drive information request): everything matches except which function address keeps `r13`: the firmware the
+    string assignment, ours the string comparison. Ruled out: comparison helpers by value and by reference, `int` and `bool`
+    flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
+  - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
+    `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
