@@ -7409,6 +7409,7 @@ split src/MMI3GApplication/hb/CHBDispatcher.cc
 split src/MMI3GApplication/hb/CHBEventDispatch.cc
 split src/MMI3GApplication/hb/CHBEventThread.cc
 split src/MMI3GApplication/hb/CHBComponentInfo.cc
+split src/MMI3GApplication/hb/CHBComponentIdLocal_set.cc
 split src/MMI3GApplication/hb/CHBInterfaceWatchList.cc
 split src/MMI3GApplication/hb/CHBProxyIndexList.cc
 split src/MMI3GApplication/hb/CHBProxyMux.cc

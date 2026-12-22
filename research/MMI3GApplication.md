@@ -3905,8 +3905,6 @@ Parked functions, with the best attempt and what was ruled out:
   the application name, ours the other way round.
 - `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
   the temporary at sp+16; ours keeps that address in r12 and spills the index.
-- `080754ac` (thread-local component id, set): the firmware does `extu.w r1,r1` in place for the current id and extends the
-  new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
 - `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
   firmware rebuilds the address and keeps `operator=` in r13. Entry members, inline accessors and `reference()` forms ruled out.
 - `08068cb4` (`CHBDeviceAdmin::processMessage`): same size, all but one spot matches: where a simulated device gets

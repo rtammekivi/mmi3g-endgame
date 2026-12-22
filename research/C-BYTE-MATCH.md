@@ -8789,3 +8789,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   false condition between two statements leaves no code and pins everything after it. `do { } while (0)` and
   `asm volatile("")` do not: the front end expands the first without loop notes. Sign: with
   `-fno-delayed-branch` ours has the same instructions in one long block, only ordered differently around calls.
+- **Two 16-bit compares as branches, each with its own `extu.w`: casts on `unsigned short` locals.**
+  `if (current == 0x7fff || requested == current)` on two `unsigned short` locals becomes `movt; movt; or`.
+  With the redundant casts written out, `(unsigned short)current == 0x7fff || (unsigned short)requested ==
+  (unsigned short)current`, each operand is extended where it is compared, the first test branches and the
+  second extension lands in its delay slot.
