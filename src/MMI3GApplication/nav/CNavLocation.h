@@ -52,6 +52,8 @@ private:
     int m_data[5];
 };
 
+class CNavLocationEntryList;
+
 struct SNavLDElement {
     void clear() { hbMemset(this, 0, sizeof(*this)); }
 
@@ -82,6 +84,7 @@ public:
     bool get(int criterion, CNavLocationEntry &entry) const __asm__("FUN_083438d0");
     bool get(int criterion, CNavGeoPos &position) const __asm__("FUN_0834393c");
     void set(const CNavLocationEntry &entry) __asm__("FUN_083440fc");
+    CNavLocationEntryList &entries() __asm__("FUN_083417d8");
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     int append(const CNavLocation &location) __asm__("FUN_083440b0");

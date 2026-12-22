@@ -4542,6 +4542,7 @@ split src/MMI3GApplication/nav/CGSNavCurrentLD.cc
 split src/MMI3GApplication/nav/CGSNavCurrentLD_responses.cc
 split src/MMI3GApplication/nav/CGSNavCurrentLD_requests.cc
 split src/MMI3GApplication/nav/CGSNavLI.cc
+split src/MMI3GApplication/nav/CGSNavLIFilter.cc
 split src/MMI3GApplication/nav/CGSNavLocationFilters.cc
 split src/MMI3GApplication/nav/CGSNavLI_results.cc
 split src/MMI3GApplication/nav/CGSNavFile.cc
