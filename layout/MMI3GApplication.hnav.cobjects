@@ -4843,6 +4843,7 @@ split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_debugCommand.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_currentStation.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_audio.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_persistency.cc
+split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_loadedData.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_requests.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_hexDump.cc

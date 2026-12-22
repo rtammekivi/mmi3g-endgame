@@ -2901,12 +2901,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Satellite tuner (`tuner/CSDARSTunerPresCtrl*`, 0x8956000-0x895c000)
 
-- Parked: `0895a8a8` (data loaded from persistency): one instruction apart. The `CHBTime(1, 0)` limit is a block local and
-  its destructor gets a fresh `r14 + 4` in the original, ours reuses `r8`. Ruled out: a temporary, a bound reference, `const`,
-  nested tests, `break`, inline helpers, `switch`. `-fno-gcse` gives the fresh address but loses the shared `isEnabled`
-  address, so gcse ran and did not see the constructor's `r14 + 4` as available at the destructor. Also ruled out: inline
-  wrappers around the `CHBTime` constructor and destructor, `while`/`for (;;)`/`do while (0)` with breaks,
-  `valid = a && b`, a pointer local, an else arm, the inverted `||`, a ternary.
 
 ## Messages (`sms/`, 0x895c000-0x8970000)
 
