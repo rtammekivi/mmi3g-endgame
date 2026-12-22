@@ -3524,6 +3524,3 @@ calls of any other. Parked:
   `-fno-regmove` match except for the guard (`mov r12,r1; and r8,r1` for `and r12,r8`), and need their `.ctors` entry dropped.
   An inline `set()` per element with a `--remaining` counter after each has the right guard; the registers of the stores
   differ. Ruled out: all store orders, base pointers and references, placement `new`, a running element pointer, `-fno-gcse`.
-- Matched but without a `split` line, because the layout has a wrong start: `08237d24` (`08237cda` should be `08237cd8`),
-  `0829c3d0` (`082d2060`-`082d2072` needs its own `F`), `08d4869c` (`08d42f24` should be `08d42f20`).
-- `0931ea58` (`CGGRJob`) is filed at `0931ea5c`; its first two instructions are in a range of `0931ead0`.

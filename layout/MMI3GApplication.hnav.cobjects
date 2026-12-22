@@ -3645,6 +3645,8 @@ split src/MMI3GApplication/tuner/CGRequestFSM.cc
 split src/MMI3GApplication/tuner/CGEngineeringFSM.cc
 split src/MMI3GApplication/tuner/CTunerRegionList.cc
 split src/MMI3GApplication/nav/locationElementTypeName.cc
+split src/MMI3GApplication/nav/CCdmLoaderStaticInit.cc
+split src/MMI3GApplication/nav/CRGNavOptionsStaticInit.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
@@ -5793,5 +5795,6 @@ split src/MMI3GApplication/mapviewer/CGMapSignTypeCalculatorStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGTileStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGRLineRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CG25DRenderer2StaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImplStaticInit.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
