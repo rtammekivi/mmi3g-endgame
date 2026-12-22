@@ -2640,11 +2640,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   with a `CPackageList &l = packages` local for `at` only the packages dtor differs, the firmware recomputes
   `this + 32` where ours reuses `l`'s register. Without the local the `at` address is hoisted out of the loop
   instead; a goto loop, a pointer local, block scope, `-fno-gcse` and the cse flags don't help.
-- Parked: `088df98c` (`COnOffFSMHandler` CriticalShutdownInProgress: switch on 30/28/29/39/25/26/27 setting flags of a
-  record at `this + 56` (`+0x104`, `+0x108`, `+0x10c`, `+0x110`), then set `+0x100` from them and `this->m_19c`): the
-  firmware addresses the record from `this + 56` computed once for the switch and again after it, with `mov.w K,r0;
-  @(r0,rS)` per field; plain fields, references per part and inline methods on the record all fold the offset into
-  split bases.
 - `COnOffFSMHandler` (`car/COnOffFSMHandler.h`): the FSM data at `+56` (`m_data`, flag names from the
   `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
   keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay

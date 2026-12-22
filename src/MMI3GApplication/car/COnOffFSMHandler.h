@@ -271,6 +271,9 @@ public:
     const int &getCriticalVoltageOffIsPending() const { return m_criticalVoltageOffIsPending; }
     const int &getCriticalVoltageStandbyIsPending() const { return m_criticalVoltageStandbyIsPending; }
     const int &getCriticalTemperatureIsPending() const { return m_criticalTemperatureIsPending; }
+    void setCriticalVoltageOffIsPending(const int &v) { m_criticalVoltageOffIsPending = v; }
+    void setCriticalVoltageStandbyIsPending(const int &v) { m_criticalVoltageStandbyIsPending = v; }
+    void setCriticalTemperatureIsPending(const int &v) { m_criticalTemperatureIsPending = v; }
     void set114(const int &v) { m_114 = v; }
     void set11c(const int &v) { m_11c = v; }
     void setStandbyNoMostIsEnabled(const int &v) { m_standbyNoMostIsEnabled = v; }

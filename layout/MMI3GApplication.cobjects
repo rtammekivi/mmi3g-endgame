@@ -2848,6 +2848,7 @@ split src/MMI3GApplication/car/COnOffFSMHandler_powerState.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_shutdown.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_requestOff.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_criticalLeave.cc
+split src/MMI3GApplication/car/COnOffFSMHandler_criticalShutdown.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_restart.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_powerDownDelay.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_persistence.cc
