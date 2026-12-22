@@ -348,6 +348,9 @@ public:
     void reportInstallationResult(CDBErrorBits errors, int state) __asm__("FUN_0858f2f8");
 
     int isProductionMode() const { return m_productionMode != 0; }
+    int isCrcCheckEnabled() const { return m_checker.m_isCheckEnabled; }
+    int model() const { return m_model; }
+    const CHBString &aciosCrc() const { return m_aciosCrc; }
 
 private:
     int m_4[13];

@@ -29,8 +29,8 @@ changes=$(awk -v h="## $ver" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHA
 
 notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
-printf '%s\n\n> [!WARNING]\n> The update does not check which firmware the unit runs: install `HNav_endgame_%s.zip` only over HNav_EU_K0257_6_D1 and `BNav_endgame_%s.zip` only over BNav_EU_K0260_1_D1, or over an earlier mmi3g-endgame release on them.\n' "$changes" "$ver" "$ver" > "$notes"
+printf '%s\n\n> [!WARNING]\n> Pick the zip for your unit:\n> - HNav_endgame_%s.zip: 3G High\n> - BNav_endgame_%s.zip: 3G Basic\n>\n> The BNav zip has not been tested on a real unit.\n' "$changes" "$ver" "$ver" > "$notes"
 
 git tag "$tag"
 git push origin "$tag"
-gh release create "$tag" "${zips[@]}" --title "mmi3g-endgame $ver" --notes-file "$notes"
+gh release create "$tag" "${zips[@]}" --prerelease --title "mmi3g-endgame $ver" --notes-file "$notes"

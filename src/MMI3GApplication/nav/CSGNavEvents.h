@@ -19,6 +19,13 @@ public:
     unsigned m_id;
 };
 
+class CNavCtrlEvent {
+public:
+    int m_0[6];
+    int m_resultType;
+    unsigned m_id;
+};
+
 class CSGNavLiPoiNotificationEvent {
 public:
     int m_0[6];
@@ -39,6 +46,25 @@ public:
     int m_resultType;
     unsigned m_id;
 };
+
+#define WARN_FAILED_NAV_RESULT(event, trace, nop, invalid, dataInvalid, requestError, requestBusy) \
+    switch ((event).m_resultType) { \
+    case 0: \
+        (trace).warning(nop); \
+        break; \
+    case NAV_RESULT_INVALID: \
+        (trace).warning(invalid); \
+        break; \
+    case NAV_RESULT_DATA_INVALID: \
+        (trace).warning(dataInvalid); \
+        break; \
+    case NAV_RESULT_REQUEST_ERROR: \
+        (trace).warning(requestError); \
+        break; \
+    case NAV_RESULT_REQUEST_BUSY: \
+        (trace).warning(requestBusy); \
+        break; \
+    }
 
 inline int isFailedResult(int type)
 {

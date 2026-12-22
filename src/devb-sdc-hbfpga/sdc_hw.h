@@ -140,9 +140,15 @@ typedef volatile struct {
     uint32_t reserved34[2];
     uint32_t version;
     uint32_t reserved40[5];
-    uint32_t blklen;
+    uint32_t timeout;
     uint32_t dma_window;
 } sdc_regs_t;
+
+typedef struct {
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
+    int state;
+} sdc_event_t;
 
 typedef struct {
     sdc_regs_t *regs;
@@ -150,9 +156,18 @@ typedef struct {
     void *dma_va;
     uint32_t dma_pa;
     uint32_t dma_size;
-    uint32_t reserved14[7];
+    unsigned max_path;
+    struct hba *hba[1];
+    int arg;
+    int state;
+    pthread_t tid;
+    int coid;
+    int chid;
     struct sigevent event;
-    uint32_t reserved40[10];
+    sdc_event_t cmd_event;
+    pthread_mutex_t dma_mutex;
+    pthread_cond_t dma_cond;
+    int dma_busy;
     int clk_direct;
     int reinit;
     int multi_write;
@@ -178,13 +193,14 @@ typedef struct {
 
 typedef struct {
     sdc_regs_t *regs;
-    uint32_t reserved04[5];
+    ccb_t *ccb;
+    struct sigevent event;
     uint32_t min_wait;
     uint32_t max_wait;
     uint32_t waits;
     uint32_t wait_total;
-    uint32_t rd_blklen;
-    uint32_t wr_blklen;
+    uint32_t rd_timeout;
+    uint32_t wr_timeout;
 } sdc_hw_t;
 
 typedef enum {
@@ -216,27 +232,26 @@ typedef struct {
     int ready;
     uint32_t blk_size;
     uint32_t blk_count;
-    uint32_t reserved18[2];
-    uint16_t mid;
+    uint32_t speed;
+    int write_protect;
+    uint8_t mid;
     uint16_t oemid;
     char name[10];
     uint8_t rev;
-    uint8_t reserved2f[5];
+    uint32_t serial;
 } sdc_info_t;
 
 typedef struct {
-    uint32_t reserved00[3];
+    uint32_t reserved00;
+    unsigned flags;
+    int slot;
     sdc_ext_t *ext;
     sdc_hw_t hw;
     sdc_info_t info;
     dx_t dx;
+    unsigned changed;
+    uint32_t reserved9c;
 } sdc_t;
-
-typedef struct {
-    pthread_mutex_t mutex;
-    pthread_cond_t cond;
-    int state;
-} sdc_event_t;
 
 extern sdc_event_t sdc_event;
 

@@ -31,6 +31,7 @@ public:
     virtual void vf24();
     virtual int setValueString(const CHBString &value);
 
+    const CHBString &getValue() const __asm__("FUN_08c57118");
     int setEncoding(int encoding) __asm__("FUN_08c57314");
     CHBString decodeUcs2(const char *data, unsigned count) __asm__("FUN_08c57388");
     char *encodeUcs2(CHBString string) __asm__("FUN_08c57760");

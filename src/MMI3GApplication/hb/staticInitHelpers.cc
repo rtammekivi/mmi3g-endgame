@@ -21253,7 +21253,7 @@ void cb088dc4d0_807b720_pppi(const void *, const void *, const void *, int) __as
 void cb088dc4d0_807b794_p(const void *) __asm__("FUN_0807b794");
 void cb088dc4d0_807c174_p(const void *) __asm__("FUN_0807c174");
 void cb088dc4d0_8079644_p(const void *) __asm__("FUN_08079644");
-void cb088dc4d0_9210594_p(const void *) __asm__("d_09210594");
+void cb088dc4d0_9210594_p(const void *) __asm__("FUN_09210594");
 void staticInit088dc4d0(int initialize, int priority) __asm__("FUN_088dc4d0");
 
 void staticInit088dc4d0(int initialize, int priority)

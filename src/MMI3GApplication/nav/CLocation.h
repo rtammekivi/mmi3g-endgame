@@ -5,6 +5,7 @@
 #include "CHBString.h"
 
 class CNavPosition;
+class CLocationElement;
 
 class CLocation {
 public:
@@ -21,8 +22,11 @@ public:
     void setTown(const CHBString &town) __asm__("FUN_0834430c");
     void setCountry(const CHBString &country) __asm__("FUN_08344324");
     int has(int field) const __asm__("FUN_0834351c");
+    const CLocationElement &element(int index) const __asm__("FUN_08343ba4");
+    void insert(int index, const CLocationElement &element) __asm__("FUN_083443f0");
     void remove(int field) __asm__("FUN_08344734");
     int position(int field, CNavPosition &position) const __asm__("FUN_0834393c");
+    const CHBString &name(CHBString &name) const __asm__("FUN_08343ad4");
     int country(CHBString &country) const __asm__("FUN_08343b70");
     CHBString toString() const __asm__("FUN_083431e0");
 

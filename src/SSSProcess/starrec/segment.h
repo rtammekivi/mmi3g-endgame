@@ -2,13 +2,14 @@
 #define STARREC_SEGMENT_H
 
 struct SegFrame {
-    int f0;
+    int *values;
     int energy;
     int f8;
     char speech;
     short f14;
     short state;
-    short f18;
+    char f18;
+    char f19;
     short level;
     short minLevel;
     int f24;

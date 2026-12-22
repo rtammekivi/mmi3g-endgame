@@ -46,6 +46,7 @@ static inline const char *displayableName(DisplayableID id)
 
 class CVideoManagementConsumer {
 public:
+    CVideoManagementConsumer();
     virtual ~CVideoManagementConsumer();
     virtual void slot2();
 
@@ -64,6 +65,7 @@ public:
     const int &getSignalStatus() const { return m_signalStatus; }
     const int &getSignalColor() const { return m_signalColor; }
     const int &getSignalFrequency() const { return m_signalFrequency; }
+    void removeConsumer(CVideoManagementConsumer *consumer) __asm__("FUN_0847dcd4");
     void requestInActivityDetection(const unsigned char &source, const unsigned char &sink) __asm__("FUN_0847deac");
     void setBrightness(const unsigned char &source, const unsigned char &sink, signed char value) __asm__("FUN_0847e000");
     void setContrast(const unsigned char &source, const unsigned char &sink, signed char value) __asm__("FUN_0847e050");
@@ -89,6 +91,8 @@ private:
 class COnOffDevCtrlProxy {
 public:
     void switchDisplay(int on) __asm__("FUN_0876b7ec");
+    void requestNotification(unsigned id, class CDisplayTimerConsumer *consumer) __asm__("FUN_0876b728");
+    void removeNotification(class CDisplayTimerConsumer *consumer) __asm__("FUN_0876b750");
 };
 
 class CLogFuncDisplayBrightness {
@@ -100,10 +104,16 @@ public:
 class CIOControllerLogDev {
 public:
     CLogFuncDisplayBrightness *getDisplayBrightness() __asm__("FUN_08754e68");
+    void removeListener(class CIOControllerConsumer *consumer) __asm__("FUN_08c6f068");
 };
+
+class CDisplayTimerListener;
 
 class CHBTimerHandle {
 public:
+    CHBTimerHandle(CDisplayTimerListener *listener);
+    ~CHBTimerHandle();
+    void *operator new(unsigned size) throw();
     void start(int milliseconds, int repeat) __asm__("FUN_08094afc");
     int isActive() const { return m_active != 0; }
 
@@ -117,11 +127,26 @@ void stopTimer(CHBTimerHandle *timer) __asm__("FUN_08094a38");
 
 class CHBMutex {
 public:
+    ~CHBMutex();
     int lock(int timeout) __asm__("FUN_080804bc");
     void unlock() __asm__("FUN_08080678");
 
 private:
     int m_data[8];
+};
+
+struct CDisplayFade {
+    CDisplayFade(unsigned char repeats, char steps, int opacity, int step, int interval, DisplayableID displayable,
+                 unsigned display);
+
+    CHBMutex m_mutex;
+    unsigned char m_repeats;
+    char m_steps;
+    int m_opacity;
+    int m_step;
+    int m_interval;
+    DisplayableID m_displayable;
+    unsigned m_display;
 };
 
 struct CTimerEvent {
@@ -138,6 +163,7 @@ struct CConsumerEvent {
 
 class CContextSwitch {
 public:
+    CContextSwitch();
     virtual ~CContextSwitch();
     virtual void reset(int force) __asm__("FUN_085e6b80");
 
@@ -154,6 +180,7 @@ public:
 
 class CSPHDisplayManagementCtrlStub {
 public:
+    CSPHDisplayManagementCtrlStub();
     virtual ~CSPHDisplayManagementCtrlStub();
     virtual void slot2();
     virtual void slot3();
@@ -188,8 +215,11 @@ public:
     virtual void responseContrast(const int &id, const int &display, const int &value);
     virtual void responseColor(const int &id, const int &display, const int &value);
     virtual void responseTint(const int &id, const int &display, const int &value);
+    virtual void slot35();
+    virtual void slot36();
 
     void requestFailed(DisplayRequest request) __asm__("FUN_085f4968");
+    void requestsFailed() __asm__("FUN_085f4ae4");
 
 private:
     int m_data[26];
@@ -197,6 +227,7 @@ private:
 
 class CDisplayManagementDevCtrlBase {
 public:
+    CDisplayManagementDevCtrlBase();
     virtual ~CDisplayManagementDevCtrlBase();
 
 private:
@@ -205,6 +236,7 @@ private:
 
 class CDisplayTimerListener {
 public:
+    CDisplayTimerListener();
     virtual ~CDisplayTimerListener();
     virtual void slot2();
 
@@ -214,6 +246,7 @@ private:
 
 class CDisplayTimerConsumer {
 public:
+    CDisplayTimerConsumer();
     virtual ~CDisplayTimerConsumer();
     virtual void slot2();
 
@@ -223,11 +256,21 @@ private:
 
 class CIOControllerConsumer {
 public:
+    CIOControllerConsumer();
     virtual ~CIOControllerConsumer();
     virtual void slot2();
 
 private:
     int m_data[3];
+};
+
+class CScreenshotThread {
+public:
+    CScreenshotThread();
+    ~CScreenshotThread();
+
+private:
+    int m_data[13];
 };
 
 class CDisplayManagementDevCtrl : public CDisplayManagementDevCtrlBase,
@@ -237,6 +280,7 @@ class CDisplayManagementDevCtrl : public CDisplayManagementDevCtrlBase,
                                   public CVideoManagementConsumer,
                                   public CIOControllerConsumer {
 public:
+    CDisplayManagementDevCtrl();
     virtual ~CDisplayManagementDevCtrl();
 
     int mapVideoSource(const DisplayableID &cid) __asm__("FUN_085e6a98");
@@ -279,7 +323,7 @@ public:
     void showContext() __asm__("FUN_085ea7d8");
 
 private:
-    int m_state[13];
+    CScreenshotThread m_screenshotThread;
     CIOControllerLogDev *m_ioController;
     COnOffDevCtrlProxy *m_onOff;
     CVideoManagementDevCtrlProxy *m_videoManagement;
@@ -292,14 +336,7 @@ private:
     CDisplayMap m_displays;
     CDisplayContextMap m_contexts;
     CHBTimerHandle *m_fadeTimer;
-    CHBMutex m_fadeMutex;
-    unsigned char m_fadeRepeats;
-    char m_fadeSteps;
-    int m_fadeOpacity;
-    int m_fadeStep;
-    int m_fadeInterval;
-    DisplayableID m_fadeDisplayable;
-    unsigned m_fadeDisplay;
+    CDisplayFade m_fade;
     CHBTimerHandle *m_switchTimer;
     CContextSwitch m_switch;
     CContextSwitch m_queuedSwitch;

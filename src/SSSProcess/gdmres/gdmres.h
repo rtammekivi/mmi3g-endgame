@@ -42,13 +42,30 @@ struct GdmResNumber {
     int value;
 };
 
+struct GdmResParam {
+    const unichar *name;
+    const unichar *type;
+    struct GdmResNumber *numbers;
+    int nnumbers;
+};
+
+struct GdmResFunc {
+    const unichar *name;
+    int nparams;
+    struct GdmResParam *params;
+    int nnumbers;
+    struct GdmResNumber *numbers;
+};
+
 struct GdmResCode {
-    int f0;
+    const unichar *name;
     int nfuncs;
-    void *funcs;
+    struct GdmResFunc *funcs;
     int nevents;
     const unsigned char **events;
-    int f20[3];
+    int nconstants;
+    struct GdmResNumber *constants;
+    int f28;
     unichar *strings;
     int nnumbers;
     struct GdmResNumber *numbers;
@@ -86,7 +103,7 @@ struct GdmResHeap {
     struct GdmResHeap *next;
     struct GdmResHeapEntry *used;
     int blockSize;
-    int grow;
+    unsigned int grow;
 };
 
 struct GdmResCall {
@@ -107,8 +124,8 @@ struct GdmResExtern {
     int f0;
     int nparams;
     int f8;
-    const char *types;
-    int f16;
+    char *types;
+    int *values;
 };
 
 struct GdmResInfo {
@@ -244,6 +261,10 @@ struct GdmResValue *GdmRes_IntToString(struct GdmRes *res, int value) __asm__("F
 void *GdmResPool_Get(struct GdmRes *res, struct GdmResPool *pool) __asm__("FUN_080a79d8");
 int GdmRes_GetInfo(const void *data, struct GdmResInfo *info) __asm__("FUN_080a7fb4");
 void GdmRes_OpFieldNumbers(struct GdmRes *res) __asm__("FUN_080fc5b0");
+void GdmRes_FreeNumbers(struct GdmRes *res, struct GdmResNumber *numbers) __asm__("FUN_080fd6d4");
+void GdmRes_FreeCode(struct GdmRes *res, struct GdmResCode *code) __asm__("FUN_080fd6fc");
+void GdmRes_OpSplit(struct GdmRes *res) __asm__("FUN_080fcc90");
+void GdmRes_LoadCode(struct GdmRes *res, const void *data) __asm__("FUN_080fd95c");
 int GdmResStream_Open(struct GdmResStream *stream, const void *data, int tag, int f3) __asm__("FUN_080fd360");
 int GdmResStream_ReadInfo(struct GdmResStream *stream, struct GdmResInfo *info) __asm__("FUN_080fd600");
 int GdmRes_ReadHeader(struct GdmRes *res, const void *data) __asm__("FUN_080fd860");

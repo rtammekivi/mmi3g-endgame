@@ -25,8 +25,8 @@ int prompterDeInit(struct PromptComp **pcomp)
         if (comp->cdispatcher == 0) {
             ret = 1;
         } else {
-            if (comp->f16 != 0) {
-                if (StarRec_LL_deInit(&comp->f16) != 0) {
+            if (comp->systemcalls != 0) {
+                if (StarRec_LL_deInit(&comp->systemcalls) != 0) {
                     ret = 1;
                     CDispatcher_SendError2Router(comp->cdispatcher, s_08121bdc);
                 }

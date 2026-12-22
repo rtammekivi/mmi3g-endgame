@@ -20,7 +20,70 @@ extern const char sPosition[] __asm__("s_09573f40");
 extern const char sPositionZero[] __asm__("s_09573f70");
 extern const char sNotStarted[] __asm__("s_09573f8c");
 extern const char sRequestRrdStartCalculation[] __asm__("s_09573dec");
+extern const char sValueListInvalid[] __asm__("s_09573c34");
+extern const char sValueListCountInvalid[] __asm__("s_09573c78");
+extern const char sIdSeparator[] __asm__("s_09573cc0");
+extern const char sId[] __asm__("s_09573cc4");
+extern const char sAnchorFound[] __asm__("s_09573cc8");
+extern const char sAnchorNotFound[] __asm__("s_09573d00");
 
+static inline const CNavValueList &valueList(const CSGNavLiPoiProxy *proxy, int &state)
+{
+    state = proxy->poiStates().valueList();
+    return proxy->poiValueList();
+}
+
+static inline unsigned valueListCount(const CSGNavLiPoiProxy *proxy, int &state)
+{
+    state = proxy->poiStates().valueListCount();
+    return proxy->poiValueListCount();
+}
+
+bool CSPHNavRRDCtrl::isAnchorInThePOIList(const CHBString &anchor, int &index)
+{
+    int state;
+    m_poiList = valueList(m_ctrl->liPoiProxy(), state);
+    if (state != 2) {
+        CHBTrace trace(&traceRRDCtrl);
+        if (trace.isEnabled(64))
+            trace.debug(sValueListInvalid);
+        return false;
+    }
+    m_poiCount = valueListCount(m_ctrl->liPoiProxy(), state);
+    if (state != 2) {
+        CHBTrace trace(&traceRRDCtrl);
+        if (trace.isEnabled(64))
+            trace.debug(sValueListCountInvalid);
+        return false;
+    }
+    for (unsigned i = 0; i < m_poiCount; i++) {
+        CHBString name(m_poiList[i].m_name);
+        if (m_poiList[i].m_hasId) {
+            name.append(sIdSeparator);
+            CHBString id;
+            id.format(sId, m_poiList[i].m_id);
+            name.append(id);
+        }
+        if (name == anchor) {
+            if (m_poiCount - i >= m_numberToCalc) {
+                index = i;
+                CHBTrace trace(&traceRRDCtrl);
+                if (trace.isEnabled(64))
+                    trace.debug(sAnchorFound);
+                return true;
+            } else {
+                CHBTrace trace(&traceRRDCtrl);
+                if (trace.isEnabled(64))
+                    trace.debug(sAnchorNotFound);
+                return false;
+            }
+        }
+    }
+    CHBTrace trace(&traceRRDCtrl);
+    if (trace.isEnabled(64))
+        trace.debug(sAnchorNotFound);
+    return false;
+}
 
 void CSPHNavRRDCtrl::startQueuedRequest(int state)
 {
@@ -56,7 +119,7 @@ void CSPHNavRRDCtrl::requestRrdStartCalculation(const CHBString &anchor, const i
 }
 
 CSPHNavRRDCtrl::CSPHNavRRDCtrl(CSPHNavPresCtrl *ctrl)
-    : m_ctrl(ctrl), m_received(0), m_numberToCalc(0), m_28(0), m_anchorPending(0), m_anchor(sEmpty)
+    : m_ctrl(ctrl), m_received(0), m_numberToCalc(0), m_poiCount(0), m_anchorPending(0), m_anchor(sEmpty)
 {
     m_distances.resize(0, 0);
 }

@@ -2,11 +2,15 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-usage='usage: release.sh <package> <firmware> <card> <zip>'
+usage='usage: release.sh <package> <firmware> <card> <zip> <endgame.txt>'
 . "$root/tools/fw.sh" "${2:?$usage}"
 pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}" "$fw_id")
 card=$(cd "${3:?$usage}" && pwd)
 zip=$(realpath -m "${4:?$usage}")
+build=$(sed -n 's/^build=//p' "${5:?$usage}")
+case $build in
+    '' | unknown | *-dirty) echo "build $build: release from a clean checkout (ENDGAME_BUILD=<commit> without .git)" >&2; exit 1 ;;
+esac
 
 (cd "$pkg" && sha256sum -c --quiet "$root/$FW_PKG_SUMS") || { echo "$pkg: not the stock $FW_NAME update ($FW_PKG_SUMS)" >&2; exit 1; }
 want=$(cut -c67- "$root/$FW_PKG_SUMS" | LC_ALL=C sort)

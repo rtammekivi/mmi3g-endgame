@@ -10,9 +10,10 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
   nothing), so `version.txt` gets a higher `ifs-root`/`efs-system` number for every card.
 - `make release hnav` writes `out/build/HNav_endgame_<version>.zip` and `make release bnav`
   `out/build-bnav/BNav_endgame_<version>.zip`: the whole card, to be extracted to the SD card's root. The same
-  name is the release the update menu shows.
+  name is the release the update menu shows. It refuses a dirty or unknown build in `etc/endgame.txt`; a copy
+  without `.git` (devbox) sets the commit with `ENDGAME_BUILD=<commit>`.
   `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes both zips as a GitHub release, with the
-  version's `CHANGELOG.md` section and a link to `INSTALL.md` as its description.
+  version's `CHANGELOG.md` section and the firmware warning as its description.
 - Nothing on the card can refuse an installed firmware: metainfo has no version prerequisite, and the SWDL runs a
   device's `scriptPre` only until it ends or its `scriptPreMaxTime` runs out (`CASWDLScriptManager`), whatever it
   returns, then flashes. Only the variant (MU9307/MU9308, MU9303/MU9304) is checked.

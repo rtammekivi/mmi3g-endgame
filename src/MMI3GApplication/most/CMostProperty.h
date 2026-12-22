@@ -46,6 +46,7 @@ public:
     unsigned size() const { return m_size; }
     unsigned capacity() const { return m_capacity; }
     unsigned remaining() const { return m_size > m_position ? m_size - m_position : 0; }
+    void reserve(int size) __asm__("FUN_0807db4c");
     void clear() __asm__("FUN_0807a1cc");
     void append(const void *data, unsigned size)
     {

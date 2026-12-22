@@ -7,6 +7,7 @@
 class CHBParaTag : public CHBParameter {
 public:
     CHBParaTag(int value);
+    CHBParaTag(unsigned long value);
     CHBParaTag(int value, const void *range);
     virtual ~CHBParaTag();
     virtual void vf24();
@@ -34,6 +35,7 @@ public:
     int setCurrentValue(unsigned short value) __asm__("FUN_0809d2f4");
     int write(CHBMessageStream *stream) __asm__("FUN_0809d9d8");
     unsigned short currentValue() __asm__("FUN_0809d2a8");
+    unsigned long currentLongValue() __asm__("FUN_0809d514");
 
     int m_12[3];
 };
