@@ -59,7 +59,6 @@ public:
     CHBString left(int n) const __asm__("FUN_080793a8");
     CHBString mid(int n) const __asm__("FUN_0807923c");
     CHBString left(const CHBStringIterator &to) const __asm__("FUN_080792ec");
-    CHBString left(int n) const __asm__("FUN_080793a8");
     CHBString mid(const CHBStringIterator &from) const __asm__("FUN_0807918c");
     CHBString mid(const CHBStringIterator &from, int n) const __asm__("FUN_080790b8");
 #ifdef CHBSTRING_IMPL
