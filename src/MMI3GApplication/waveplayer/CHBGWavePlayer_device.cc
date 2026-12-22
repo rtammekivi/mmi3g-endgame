@@ -20,7 +20,7 @@ int sndMixerClose(void *handle) __asm__("FUN_0804a160");
 int sndPcmClose(void *handle) __asm__("FUN_08049168");
 const char *sndStrerror(int error) __asm__("FUN_0804c8dc");
 
-bool CHBGWavePlayer::deinitializeDevice()
+bool CHBGWavePlayer::deallocate()
 {
     bool done = false;
     int mixerError = 0;

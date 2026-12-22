@@ -124,7 +124,7 @@ void CHBGWavePlayer::cleanUpPlayEnd()
 {
     CHBTrace trace(&traceDevice);
     int result = 0;
-    if (m_watchdog.m_enabled)
+    if (m_watchdogEnabled)
         result = playRemainder();
     if (result == 0) {
         if (!m_abort) {
@@ -154,10 +154,10 @@ void CHBGWavePlayer::play(const SWaveThreadId &threadId)
 {
     CHBTrace trace(&traceJob);
     int timeout = hbWatchdogTimeout() >> 1;
-    if (timeout != m_watchdog.m_timeout) {
+    if (timeout != m_watchdogTimeout) {
         if (trace.isEnabled(64))
-            trace.debug(sWatchdogChanged, m_instanceId, m_watchdog.m_timeout, timeout);
-        m_watchdog.m_timeout = timeout;
+            trace.debug(sWatchdogChanged, m_instanceId, m_watchdogTimeout, timeout);
+        m_watchdogTimeout = timeout;
     }
     m_threadId = threadId;
     if (m_open && isRetryPossible()) {

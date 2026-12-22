@@ -38,7 +38,7 @@ void CHBGWavePlayer::initJobData(const CWaveSetUp &setUp)
 int CHBGWavePlayer::loadSoundData(int index)
 {
     CHBTrace trace(&traceJob);
-    m_limits.m_continuous = fillContinous(index);
+    m_continuous = fillContinous(index);
     return fillStream(index, &m_once);
 }
 
@@ -47,7 +47,7 @@ bool CHBGWavePlayer::isPlayable(unsigned long long start, const CWaveSetUp &setU
     bool playable = false;
     if (!m_job.m_stopped) {
         unsigned elapsed = (hbClockTime(0) - start) / 1000000;
-        if ((unsigned)m_watchdog.m_timeout / 4 > elapsed) {
+        if ((unsigned)m_watchdogTimeout / 4 > elapsed) {
             int more;
             if (m_job.m_hasRepeatCount)
                 more = m_job.m_hasRepeatCount;

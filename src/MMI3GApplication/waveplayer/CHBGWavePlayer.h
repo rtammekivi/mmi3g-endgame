@@ -10,6 +10,8 @@ enum { INDEX_SYNTHESIZER = 255 };
 
 class CHBMutex {
 public:
+    CHBMutex(int count, int shared);
+    ~CHBMutex();
     void lock() __asm__("FUN_0807c6b4");
     void unlock() __asm__("FUN_0807c6cc");
 
@@ -51,6 +53,8 @@ private:
 
 class CHBWaveStream {
 public:
+    CHBWaveStream();
+    virtual ~CHBWaveStream();
     void rewind() __asm__("FUN_0854ede8");
     unsigned fill(unsigned value, unsigned size) __asm__("FUN_0854b900");
     unsigned read(void *buffer, unsigned size) __asm__("FUN_0854ed2c");
@@ -65,7 +69,6 @@ public:
     int isWritable() const { return m_kind == STREAM_BUFFER || m_kind == STREAM_CLOSED; }
     static int fits(unsigned count, unsigned size) { return count != 0 && size >= count; }
 
-    int m_0;
     CHBSampleBuffer m_buffer;
     int m_position;
     int m_seekOffset;
@@ -112,7 +115,9 @@ struct SWaveFormat {
 };
 
 struct SWaveLimits {
-    int m_0;
+    SWaveLimits();
+    virtual ~SWaveLimits();
+
     int m_minRate;
     int m_maxRate;
     int m_samplerate;
@@ -124,10 +129,11 @@ struct SWaveLimits {
     int m_maxFragmentSize;
     int m_fragmentSize;
     int m_fragmentCount;
-    int m_continuous;
 };
 
 struct SWaveThreadId {
+    SWaveThreadId(int id, int serial) : m_id(id), m_serial(serial) {}
+    SWaveThreadId(const SWaveThreadId &other) : m_id(other.m_id), m_serial(other.m_serial) {}
     bool operator==(const SWaveThreadId &other) const
     {
         bool equal = false;
@@ -162,10 +168,11 @@ private:
 
 class CHBWPLJobData {
 public:
+    CHBWPLJobData();
+    virtual ~CHBWPLJobData();
     CHBWaveStream *getSoundData() __asm__("FUN_0854bbf0");
     void setSoundData(CHBWaveStream *stream) { m_soundData = stream; }
 
-    int m_0;
     CHBWaveStream m_dummy;
     CHBWaveStream *m_soundData;
     unsigned m_state;
@@ -181,16 +188,28 @@ public:
     int m_continuous;
 };
 
-struct SWatchdog {
-    int m_enabled;
-    int m_timeout;
-    char m_scratch;
+class CHBByteList {
+public:
+    CHBByteList();
+    ~CHBByteList();
+
+private:
+    unsigned char *m_data;
+    int m_count;
+    int m_capacity;
+    unsigned char m_default;
 };
 
-class CHBGWavePlayer {
+class CHBWavePlayerBase {
 public:
-    virtual void v0();
-    virtual void v1();
+    CHBWavePlayerBase();
+    virtual ~CHBWavePlayerBase();
+};
+
+class CHBGWavePlayer : public CHBWavePlayerBase {
+public:
+    CHBGWavePlayer(CWaveSetUp *setUp, CHBWaveConfig *config);
+    virtual ~CHBGWavePlayer();
     virtual void v2();
     virtual void v3();
     virtual void stop();
@@ -222,7 +241,7 @@ public:
     void setSoundDataByState() __asm__("FUN_0854cc78");
     void changeState(CWaveSetUp &setUp) __asm__("FUN_0854cdd4");
     int computeNoOfFragments(int bufferSize) __asm__("FUN_0854d038");
-    int fragmentSize() __asm__("FUN_0854d110");
+    int computeFragSize(int maxSize) __asm__("FUN_0854d110");
     bool initDevice(int samplerate, int synthesizer) __asm__("FUN_0854d1f8");
     bool allocateDevice() __asm__("FUN_0854d758");
     bool isValidIndex(int index) __asm__("FUN_0854dd48");
@@ -249,6 +268,7 @@ private:
     int m_fragmentSize;
     int m_open;
     SWaveLimits m_limits;
+    int m_continuous;
     CHBMutex m_setUpMutex;
     CHBMutex m_deviceMutex;
     CHBMutex m_threadMutex;
@@ -265,7 +285,10 @@ private:
     CHBWPLJobData m_job;
     char *m_buffer;
     unsigned m_bufferSize;
-    SWatchdog m_watchdog;
+    int m_watchdogEnabled;
+    int m_watchdogTimeout;
+    char m_scratch;
+    CHBByteList m_validIndices;
 };
 
 #endif
