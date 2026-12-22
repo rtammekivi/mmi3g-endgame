@@ -7530,3 +7530,21 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   non-negative (assigned from `unsigned short` and positive constants), not `unsigned`.
 - **Sorted list insert** (`lowerBound(first, count, item, compare)`): a named copy of the comparator passed by reference,
   `count` and `first = count > 0 ? pointer(0) : 0` as locals, `insertAt` returning `void`.
+- **A callee-saved register differs in one switch arm although that arm's source is right** (large functions): when no register is
+  free, `find_reg` in global allocation gives a global pseudo a register that local-alloc used in *all* blocks and drops every local
+  pseudo out of it. An arm elsewhere that occupies one more local register changes who gets it. Fix the other arms first
+  (`CGBluetoothDevCtrlTestListener::processEvent`: naming the arguments of one trace call in one arm fixed two device loops). A
+  loop counter that keeps one register over several loops is one variable declared outside them.
+- **Message payload fields at `msg + 120` with small displacements** (`add #56` and `add #124`, or `add #120,r1; mov.l r2,@(0,r1)`) where
+  ours folds to `@(60,rX)`: the fields belong to a payload struct at 56 reached through `Payload &payload = msg->payload();`.
+- **Default string stores that walk a pointer (`add #64,r2; mov.l r1,@r2; add #4,r2`)**: a real constructor with `CHBString` members
+  and an empty body; bind its `C1Ev` symbol in `asmtree-syms`.
+- **Static initializers with more than ten trace objects**: GCC recomputes each condition after ten guarded calls, counted
+  separately per condition. `first = priority == k` is recomputed at entries 0, 10, 20 ... over initializers and finalizers together,
+  `stopping = initialize == 0` at finalizers 0, 10, 20 ...; after either, `g = first & stopping;`
+  (`media/externalMediaPlayerTraceInit.cc`).
+- **`movt; movt; or; tst` without `extu.b` for `a == X || a == Y`**: two `int` locals combined with `|`.
+- **An enum name switch whose text local is initialised after the switch value is loaded**: an inline helper returning `CHBString`.
+- **A popped stack argument kept as `add #4,r15` before the epilogue**: `int result = X; if (...) { result = f(...); } return result;`
+  and not `return f(...)`.
+- **A big-endian short read low byte first**: `unsigned char low = *++p; unsigned char high = *--p; (high << 8) | low`.

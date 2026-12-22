@@ -17,6 +17,9 @@ class CDmsCondition;
 class CDmsWhere {
 public:
     CDmsWhere();
+#ifdef CDMSWHERE_MAP
+    CDmsWhere(const CHBVariantMap &map);
+#endif
     ~CDmsWhere();
     CDmsWhere &set(const CDmsCondition *condition) __asm__("FUN_0832900c");
 
@@ -71,6 +74,7 @@ public:
     ~CDmsStatement();
     void set(const CDmsSelect &select) __asm__("FUN_0830b07c");
     CDmsSelect &operator[](int index) __asm__("FUN_0830a77c");
+    int count() const { return m_0[0]; }
 
 private:
     int m_0[16];
@@ -201,6 +205,7 @@ public:
     const int &view() const __asm__("FUN_08315d78");
     int tableCount() const __asm__("FUN_08315d18");
     void setNotify(int notify) __asm__("FUN_0831637c");
+    void add(const CDmsSelect &select) __asm__("FUN_08316648");
 
 private:
     CHBDmsSharedPtr<CHBDmsStatementData> m_data;
@@ -214,6 +219,7 @@ public:
     ~CHBDmsMultiStatementInfo();
     CHBDmsMultiStatementInfo &operator=(const CHBDmsMultiStatementInfo &info) __asm__("FUN_08315a20");
     CHBDmsMultiStatementInfo &assign(const CHBDmsMultiStatementInfo &info) __asm__("FUN_083159dc");
+    void add(const CDmsUpdate &update) __asm__("FUN_08315a88");
 
 private:
     CHBDmsSharedPtr<CHBDmsMultiStatementData> m_data;

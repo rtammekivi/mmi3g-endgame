@@ -70,6 +70,8 @@ public:
     CHBString mid(const CHBStringIterator &from, int n) const __asm__("FUN_080790b8");
 #ifdef CHBSTRING_IMPL
     int at(int i) const __asm__("FUN_08077918");
+#elif defined CHBSTRING_UNSIGNED_AT
+    unsigned char at(int i) const __asm__("FUN_08077918");
 #else
     char at(int i) const __asm__("FUN_08077918");
 #endif
