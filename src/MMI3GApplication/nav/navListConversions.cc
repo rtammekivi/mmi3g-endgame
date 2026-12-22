@@ -91,6 +91,7 @@ public:
 };
 
 void convertLocationNames(const CHmiLocationNameList &from, CNavLocationNameList &to) __asm__("FUN_085d07b8");
+void copyLocationNames(const CHmiLocationNameList &from, CNavLocationNameList &to) __asm__("FUN_085ce040");
 void convertIntList(const CIntList &from, CIntList &to) __asm__("FUN_085cd71c");
 void convertToContainer(const CByteList &from, CNavContainer &to) __asm__("FUN_085cd460");
 void convertFromContainer(CNavContainerReader &from, CByteList &to) __asm__("FUN_085cd5a0");
@@ -118,6 +119,20 @@ void convertFromContainer(CNavContainerReader &from, CByteList &to)
         signed char value;
         from.read(value);
         to.append(value);
+    }
+}
+
+void copyLocationNames(const CHmiLocationNameList &from, CNavLocationNameList &to)
+{
+    to.clear();
+    for (short i = 0; i < from.count(); i++) {
+        CNavLocationName location;
+        location.m_longitude = from.at(i).position().longitude();
+        location.m_latitude = from.at(i).position().latitude();
+        location.m_name = from.at(i).name();
+        location.m_subtype = from.at(i).subtype();
+        location.m_type = from.at(i).type();
+        to.append(location);
     }
 }
 
