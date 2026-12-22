@@ -8,6 +8,8 @@ public:
     CTmcRouteWriteLock(int timeout) __asm__("FUN_08262028");
     ~CTmcRouteWriteLock() __asm__("FUN_08262058");
 
+    int unlock() __asm__("FUN_08262080");
+
     int isLocked() const { return m_locked != 0; }
 
 private:
@@ -68,6 +70,7 @@ public:
     int isPending() __asm__("FUN_08266920");
     int previous(int index) __asm__("FUN_082667b8");
     int firstPending() __asm__("FUN_082668e0");
+    int pendingCount() __asm__("FUN_08266890");
     void setDone(int index) __asm__("FUN_08266948");
     void moveDone(int index) __asm__("FUN_08266958");
     unsigned long long messages(int first, int last) __asm__("FUN_082669a6");
@@ -131,6 +134,7 @@ public:
     void restart() __asm__("FUN_082658e4");
     int commit() __asm__("FUN_08265904");
     int isPending() __asm__("FUN_0826594c");
+    void deactivate() __asm__("FUN_082667a6");
     int adjust(int position) __asm__("FUN_08265ca4");
     int updateAll(int count) __asm__("FUN_08266300");
     int copyMessages(CTmcRouteList *other) __asm__("FUN_082664bc");
@@ -138,6 +142,7 @@ public:
     CTmcRouteTable *table() const { return m_table; }
     int isUsed() const { return m_used != 0; }
     unsigned long long used() const { return m_used; }
+    void forgetUsed() { m_used = 0; }
     int isEmpty() const { return m_table->isEmpty(); }
     int hasDelays() const { return (m_used & m_delayed) != 0; }
 

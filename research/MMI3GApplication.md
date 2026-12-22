@@ -3863,3 +3863,6 @@ calls of any other. Parked:
   key (89), store through a const copy of it.
 - `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
   `tst` (`bt`, then `bf/s` to the next instruction), ours has one branch. Ruled out: second test in either block, a copy, result variable.
+- `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element
+  count in r0 and the return value in r1 (`mov r0,r1; bt.s; bra end`), ours swaps them, which shifts every early return. Ruled out: one exit
+  with `goto`, one variable for both, call results in locals, the count set in an `else`.

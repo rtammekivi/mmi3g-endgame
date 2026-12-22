@@ -25,7 +25,8 @@ struct STmcMessageData {
     unsigned m_hasDelay : 1;
     unsigned m_isExact : 1;
     unsigned m_extent : 5;
-    unsigned m_priority : 2;
+    unsigned m_24 : 1;
+    unsigned m_isNumbered : 1;
     unsigned m_lastEvent : 2;
     unsigned m_source : 4;
     int m_expiry;

@@ -11,6 +11,8 @@ struct STmcPathPosition {
 
 class CTmcOpenRoad {
 public:
+    int isFinished() __asm__("FUN_0826741c");
+    int hasNext() __asm__("FUN_08261f7c");
     void reset() __asm__("FUN_08266ca2");
     int isUsed() __asm__("FUN_08266c8c");
 
@@ -32,6 +34,8 @@ class CTmcRoadExpansion {
 public:
     CTmcRoadExpansion(CTmcRouteList *list);
 
+    int isFinished() __asm__("FUN_0826741c");
+    int hasNext() __asm__("FUN_08261f7c");
     void reset() __asm__("FUN_08266cb4");
     void finish(CTmcOpenRoad *road) __asm__("FUN_08266d38");
     int move(const STmcPathPosition *position, int count, const STmcRoadKey *roads) __asm__("FUN_08266e70");

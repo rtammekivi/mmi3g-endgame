@@ -21,13 +21,13 @@ int tmcRouteNewMessage(int event, int message, int change, int valid) __asm__("F
 void navLock(int milliseconds) __asm__("FUN_0827275c");
 int navTryLock() __asm__("FUN_08272798");
 
-struct CTmcNavLock {
+struct STmcNavLock {
     void acquire() __asm__("FUN_082621f0");
 
     bool m_isMissed;
 };
 
-void CTmcNavLock::acquire()
+void STmcNavLock::acquire()
 {
     if (!navTryLock())
         navLock(30);

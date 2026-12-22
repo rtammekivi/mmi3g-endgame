@@ -2,7 +2,10 @@
 #define TMCSYSTEM_H
 
 struct STmcConfig {
-    int m_0[2];
+    char m_0;
+    char m_checksDestination;
+    short m_2;
+    int m_4;
     int m_locationTableOverlay;
     int m_12[2];
     int m_queueSize;
