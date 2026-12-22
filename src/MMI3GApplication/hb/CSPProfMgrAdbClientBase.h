@@ -11,6 +11,13 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_091cfc74");
     void request(int id, CHBClient_091d03dc *client) __asm__("FUN_091cfcbc");
     void cancel(int id, CHBClient_091d03dc *client) __asm__("FUN_091cfcd0");
+
+    int m_0[25];
+    int m_activeLocStorage;
+    int m_104[3];
+    int m_language;
+    int m_120;
+    int m_activeLocStorageValidity;
 };
 
 class CHBClient_091d03dc {
@@ -51,6 +58,11 @@ public:
     virtual void notify2() __asm__("FUN_091ced10");
 
     void request(int id, bool start) __asm__("FUN_091ceb4c");
+    const int &getActiveLocStorage(int &validity) const
+    {
+        validity = m_broker->m_activeLocStorageValidity;
+        return m_broker->m_activeLocStorage;
+    }
 
 private:
     CSPProfMgrAdbClientBaseBroker *m_broker;

@@ -2869,3 +2869,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - **`089a291c`** (`CPhonebookDownloadCtrl` constructor): the temporary names for the two device clients share one stack
   slot in the firmware (frame 8), ours get one each (frame 12). Ruled out: implicit conversion, explicit
   `CHBString(...)`, by-value and `const &` name parameter.
+- `088a9b74` (`CVCardCommandHandler::ansGetEntry`): the original has `this` in r10 and the suffix string's address in r11,
+  ours the other way round; the rest is identical when the export flag is assigned as `openExportFile(...) && true`
+  (it is set to 0 and 1 around the call, before the two name temporaries go). Ruled out: `||` with the format test
+  (cleanup flags), helpers returning the flag, `bool`/`int` flag, `errno` read in place, `switch` on the error,
+  unsigned lengths.
