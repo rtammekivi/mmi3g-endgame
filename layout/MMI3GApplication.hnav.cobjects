@@ -8631,6 +8631,12 @@ split src/MMI3GApplication/navcore/dbm/dbmReinstall.cc
 split src/MMI3GApplication/navcore/dbm/dbmSectors.cc
 split src/MMI3GApplication/navcore/dbm/dbmValidity.cc
 split src/MMI3GApplication/navcore/dbm/mmpLoadData.cc
+split src/MMI3GApplication/navcore/mmi/CMmiDataSupplierVect.cc
+split src/MMI3GApplication/navcore/mmi/mmiNameLanguage.cc
+split src/MMI3GApplication/navcore/mmi/mmiNames.cc
+split src/MMI3GApplication/navcore/mmi/mmiPositions.cc
+split src/MMI3GApplication/navcore/mmi/mmiVectorBox.cc
+split src/MMI3GApplication/navcore/mmi/mmiWayCosts.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc

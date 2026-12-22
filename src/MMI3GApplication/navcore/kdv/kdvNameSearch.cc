@@ -11,17 +11,6 @@ struct SKdvNameIterator {
     int m_values[17];
 };
 
-struct SNameSearch {
-    unsigned m_name;
-    int m_mode;
-    unsigned m_ownTwid;
-    char m_isNameOnly;
-    char m_isFound;
-    char m_hasJunction;
-    int m_count;
-    STwidSort *m_sort;
-};
-
 struct SCrossingWay {
     unsigned m_twid;
     int m_unknown4[3];
@@ -31,7 +20,7 @@ struct SCrossingWay {
     char m_direction;
 };
 
-enum { STOP_FOUND = 1, SKIP_WAY = 2, FOLLOW_WAY = 3 };
+enum { SKIP_WAY = 2, FOLLOW_WAY = 3 };
 
 int firstName(SKdvNameIterator *iterator, SKdvNameInfo *info, unsigned segment) __asm__("FUN_082740a4");
 int nextName(SKdvNameIterator *iterator, SKdvNameInfo *info) __asm__("FUN_08273dc4");
