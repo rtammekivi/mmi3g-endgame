@@ -6774,6 +6774,9 @@ split src/MMI3GApplication/tmc/CTmcRdsDriver.cc
 split src/MMI3GApplication/tmc/tmcRdsMessages.cc
 split src/MMI3GApplication/tmc/tmcStationSelection.cc
 split src/MMI3GApplication/tmc/tmcRdsGroups.cc
+split src/MMI3GApplication/tmc/CTmcServiceTable.cc
+split src/MMI3GApplication/tmc/tmcServiceMapping.cc
+split src/MMI3GApplication/tmc/CTmcCarResolver.cc
 split src/MMI3GApplication/tmc/STmcServiceFilter.cc
 split src/MMI3GApplication/tmc/CTmcOrderedListIndex.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc

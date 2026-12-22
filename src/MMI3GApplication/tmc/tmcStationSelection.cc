@@ -6,12 +6,6 @@
 #include "tmcSystem.h"
 #include "tmcTrace.h"
 
-struct STmcRegionKey {
-    STmcServiceKey m_key;
-    short m_number;
-    short m_6;
-};
-
 extern const char nameSelect[] __asm__("s_09431418");
 extern const char textSelectSelection[] __asm__("s_09431420");
 extern const char textSelectNull[] __asm__("s_09431458");
@@ -20,7 +14,7 @@ extern const char textUnknownCommand[] __asm__("s_094314b4");
 
 int tmcTableInfo(int table, STmcTableInfo *info) __asm__("FUN_08256ed8");
 int tmcAddSelection(const STmcSelection *selection) __asm__("FUN_08260c4c");
-short tmcAddRegion(int source, int country, int service, int table, int valid, const STmcRegionKey *key) __asm__("FUN_08252e44");
+short tmcAddRegion(int source, int country, int service, int table, int valid, const STmcResolvedKey *key) __asm__("FUN_08252e44");
 
 int CTmcRdsDriver::isUsable(const STmcRdsStation *const station, const STmcTableInfo *const info, const STmcServiceFilter *const filter,
                             STmcServiceKey *const keys, short *const number)
@@ -35,7 +29,7 @@ int CTmcRdsDriver::isUsable(const STmcRdsStation *const station, const STmcTable
         return 0;
     *number = -1;
     if (!station->m_table) {
-        if (!m_resolver || !m_resolver->number(station->m_code, station->m_service, number))
+        if (!m_resolver || !m_resolver->serviceNumber(station->m_code, station->m_service, number))
             return 0;
     }
     if (keys[0].m_table && !filter->isPreferred(&keys[1]))
@@ -48,7 +42,7 @@ int CTmcRdsDriver::choose(const STmcServiceFilter *const filter)
     STmcSelection selection;
     STmcTableInfo info;
     short number;
-    STmcRegionKey key;
+    STmcResolvedKey key;
     if (m_stationCount && m_listState > 0) {
         if (tmcTableInfo(filter->m_time, &info) < 0)
             return -1;
@@ -71,9 +65,9 @@ int CTmcRdsDriver::choose(const STmcServiceFilter *const filter)
                         request(m_used, &m_stations[i], mode, m_stations[i].m_variant, nameSelect);
                         if (m_used >= m_level)
                             m_listState = 0;
-                        key.m_key.m_country = selection.m_countryCode;
-                        key.m_key.m_table = selection.m_locationTable;
-                        key.m_key.m_service = selection.m_encryption;
+                        key.m_country = selection.m_countryCode;
+                        key.m_table = selection.m_locationTable;
+                        key.m_service = selection.m_encryption;
                         key.m_number = number;
                         tmcAddRegion(2, selection.m_country, selection.m_service, selection.m_extendedCountry, info.m_0[0], &key);
                         return result;

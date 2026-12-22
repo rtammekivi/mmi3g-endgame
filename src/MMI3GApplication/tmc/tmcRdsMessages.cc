@@ -25,26 +25,26 @@ extern const char textSelection[] __asm__("s_09431290");
 extern "C" void *memset(void *destination, int value, unsigned size);
 extern "C" void *memmove(void *destination, const void *source, unsigned size);
 int navTraceEnabled(CTmcTraceLevel *level) __asm__("FUN_08e8319c");
-int tmcTraceGroup(int code, int table, int service, int kind, const char *data) __asm__("FUN_0826eec4");
+int tmcTraceGroup(int code, int service, int table, int kind, const char *data) __asm__("FUN_0826eec4");
 void tmcGroupTime(const char *data, int *local, int *utc, int *zone) __asm__("FUN_0826d088");
-int tmcAddGroup(int code, int service, int table, const char *data, int time, int source, const STmcRdsTime *decoded, int kind)
+int tmcAddGroup(int code, int table, int service, const char *data, int time, int source, const STmcResolvedKey *key, int kind)
     __asm__("FUN_0826cf10");
-int tmcAddTime(int code, int service, int table, const char *data, int time, int source, const STmcRdsTime *decoded)
+int tmcAddTime(int code, int table, int service, const char *data, int time, int source, const STmcResolvedKey *key)
     __asm__("FUN_0826d138");
 
 void CTmcRdsDriver::group(const STmcRdsGroup *group, int time)
 {
     int code = group->m_code;
-    unsigned table = group->m_table;
     unsigned service = group->m_service;
+    unsigned table = group->m_table;
     int kind = group->m_kind & 127;
     const char *data = group->m_data;
-    tmcTraceGroup(code, table, service, kind, data);
+    tmcTraceGroup(code, service, table, kind, data);
     if (isEither(m_resolver == 0, code == 0))
         return;
-    if (isEither(table > 63, service > 63))
+    if (isEither(service > 63, table > 63))
         return;
-    STmcRdsTime decoded;
+    STmcResolvedKey key;
     int local;
     int utc;
     int zone;
@@ -52,14 +52,14 @@ void CTmcRdsDriver::group(const STmcRdsGroup *group, int time)
         tmcGroupTime(data, &local, &utc, &zone);
         navTrace(&tmcDebug, textTime, code, utc, local, zone);
     }
-    if (m_resolver->decode(group, time, &decoded) && m_code != code) {
+    if (m_resolver->decode(group, time, &key) && m_code != code) {
         switch (kind) {
         case 0:
-            tmcAddGroup(code, service, table, data, time, 2, &decoded, kind);
+            tmcAddGroup(code, table, service, data, time, 2, &key, kind);
             note(0);
             break;
         case 1:
-            tmcAddTime(code, service, table, data, time, 2, &decoded);
+            tmcAddTime(code, table, service, data, time, 2, &key);
             break;
         case 2:
             break;

@@ -81,14 +81,6 @@ struct STmcRdsStationMessage {
     char m_quality;
 };
 
-struct STmcRdsGroup {
-    unsigned short m_code;
-    unsigned char m_table;
-    unsigned char m_service;
-    unsigned char m_kind;
-    char m_data[5];
-};
-
 struct STmcRdsSelection {
     unsigned char m_x;
     unsigned char m_y;
@@ -104,10 +96,6 @@ struct STmcRdsSelection {
 struct STmcRdsSelections {
     int m_count;
     STmcRdsSelection m_selections[4];
-};
-
-struct STmcRdsTime {
-    unsigned char m_data[8];
 };
 
 struct STmcServiceFilter {
@@ -138,7 +126,7 @@ struct STmcRdsEntry {
 struct STmcRdsStore {
     int m_head;
     char m_level;
-    STmcServiceStore m_services;
+    STmcServiceEntry m_services[64];
     int m_tail;
 };
 

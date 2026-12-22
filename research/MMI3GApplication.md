@@ -3853,3 +3853,11 @@ calls of any other. Parked:
   receive error in front of the loop as in the firmware.
 - `0826c5dc` (`CTmcRdsDriver`, pick a station for the CA peek): 537 of 537, first loop equal; in the second the firmware loads the
   counter for the weight trace before the other arguments and reloads it for the loop test. Ruled out: `int` counter, station pointer.
+- `0826e56c` (`CTmcServiceTable`, verify the chains): 96 of 93; with `bool isBad` and three `for (...; !isBad && i <= n; i++)` loops only an
+  `extu.b` follows each negated call result, an `int` flag merges the loop conditions. Ruled out: inline negation helpers, `^ 1`, do-while.
+- `0826d430` (`CTmcCarResolver`, decode a group): 111 of 114; the firmware stores all four result fields and then reloads country, table
+  and service from them for the trace, ours forwards the values. Ruled out: const result or group pointer, inline `set`, a second pointer.
+- `0826dd14` (`CTmcCarResolver`, resolve a group): 119 of 119, only the format string load is scheduled two instructions off around the
+  number store. Ruled out: number stored before the service, unsigned number.
+- `0826d824` (map a fictive table): 90 of 90, the firmware stores the table before it reads the number for the trace. Ruled out: non-const
+  key (89), store through a const copy of it.

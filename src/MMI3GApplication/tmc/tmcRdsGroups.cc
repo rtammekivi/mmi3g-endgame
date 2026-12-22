@@ -20,11 +20,11 @@ extern "C" void *memset(void *destination, int value, unsigned size);
 extern "C" void *memcpy(void *destination, const void *source, unsigned size);
 extern "C" int memcmp(const void *left, const void *right, unsigned size);
 void *tmcRegions() __asm__("FUN_0825f94c");
-int tmcFindRegion(void *regions, int source, int country, int service, int table, const STmcRdsTime *key) __asm__("FUN_0826ce4c");
+int tmcFindRegion(void *regions, int source, int country, int service, int table, const STmcResolvedKey *key) __asm__("FUN_0826ce4c");
 int navCountryFlags(short table, short country) __asm__("FUN_08eaae50");
-short tmcAddRegion(int source, int country, int table, int service, int region, const STmcRdsTime *key) __asm__("FUN_08252e44");
-short tmcRegionOf(int source, int country, int table, int service, const STmcRdsTime *key) __asm__("FUN_08252fac");
-short tmcAddKnownRegion(int country, int service, int table, int source, const STmcRdsTime *key, int isChecked) __asm__("FUN_0826ce60");
+short tmcAddRegion(int source, int country, int table, int service, int region, const STmcResolvedKey *key) __asm__("FUN_08252e44");
+short tmcRegionOf(int source, int country, int table, int service, const STmcResolvedKey *key) __asm__("FUN_08252fac");
+short tmcAddKnownRegion(int country, int service, int table, int source, const STmcResolvedKey *key, int isChecked) __asm__("FUN_0826ce60");
 void tmcAddIdentifiers(const char *data, int region, int isFirst) __asm__("FUN_0826d1e4");
 int tmcIsNewCode(int region, int code) __asm__("FUN_0825119c");
 int tmcResetRegion(int region) __asm__("FUN_08254120");
@@ -32,9 +32,9 @@ void tmcAddMessage(int region, int time, int type, int first, int second) __asm_
 void tmcSetRegionTime(int region, int time, int local, int zone) __asm__("FUN_082511d8");
 int tmcCompleteIdentifiers(short region, const char *identifiers) __asm__("FUN_082507c0");
 void tmcGroupTime(const unsigned char *data, int *local, int *utc, int *zone) __asm__("FUN_0826d088");
-int tmcAddGroup(int code, int service, int table, const unsigned char *data, int time, int source, const STmcRdsTime *key, short region)
+int tmcAddGroup(int code, int service, int table, const unsigned char *data, int time, int source, const STmcResolvedKey *key, short region)
     __asm__("FUN_0826cf10");
-int tmcAddTime(int code, int service, int table, const unsigned char *data, int time, int source, const STmcRdsTime *key)
+int tmcAddTime(int code, int service, int table, const unsigned char *data, int time, int source, const STmcResolvedKey *key)
     __asm__("FUN_0826d138");
 
 static inline int isUnknown(int flags)
@@ -42,14 +42,14 @@ static inline int isUnknown(int flags)
     return !((flags >> 1) & 1);
 }
 
-short tmcAddKnownRegion(int country, int service, int table, int source, const STmcRdsTime *key, int isChecked)
+short tmcAddKnownRegion(int country, int service, int table, int source, const STmcResolvedKey *key, int isChecked)
 {
     int region = tmcFindRegion(tmcRegions(), source, country, service, table, key);
     if (!region)
         return -32768;
     if (isChecked) {
         if (key) {
-            if (isUnknown(navCountryFlags(key->m_data[1], key->m_data[0])))
+            if (isUnknown(navCountryFlags(key->m_table, key->m_country)))
                 return -32768;
         } else {
             if (isUnknown(navCountryFlags(service, country)))
@@ -59,7 +59,7 @@ short tmcAddKnownRegion(int country, int service, int table, int source, const S
     return tmcAddRegion(source, country, table, service, region, key);
 }
 
-int tmcAddGroup(int code, int service, int table, const unsigned char *data, int time, int source, const STmcRdsTime *key, short region)
+int tmcAddGroup(int code, int service, int table, const unsigned char *data, int time, int source, const STmcResolvedKey *key, short region)
 {
     int country = ((unsigned)code >> 12) & 15;
     int type = data[0] & 31;
@@ -118,7 +118,7 @@ int tmcAddGroup(int code, int service, int table, const unsigned char *data, int
     default:
         return 0;
     }
-    if (!service && (!key || !key->m_data[1]))
+    if (!service && (!key || !key->m_table))
         return 0;
     if (region <= 0) {
         region = tmcAddKnownRegion(country, service, table, source, key, !isAll);
@@ -155,7 +155,7 @@ void tmcGroupTime(const unsigned char *data, int *local, int *utc, int *zone)
         *local = seconds + offset * 1800;
 }
 
-int tmcAddTime(int code, int service, int table, const unsigned char *data, int time, int source, const STmcRdsTime *key)
+int tmcAddTime(int code, int service, int table, const unsigned char *data, int time, int source, const STmcResolvedKey *key)
 {
     if (data) {
         int region = tmcRegionOf(source, ((unsigned)code >> 12) & 15, table, service, key);
