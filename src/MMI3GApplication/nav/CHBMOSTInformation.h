@@ -1,0 +1,165 @@
+#ifndef CHBMOSTINFORMATION_H
+#define CHBMOSTINFORMATION_H
+
+#pragma interface
+
+#include "CHBMOSTServiceAddress.h"
+#include "CHBMOSTSubsystem.h"
+
+class CHBMOSTAddressMap;
+template <class T> struct CHBList;
+
+class CHBMOSTServiceBrokerProxy {
+public:
+    int requestAddressMap(const CHBMOSTAddressMap &addresses) __asm__("FUN_0808a1d0");
+    void changeCommunicationState(const unsigned short &contextId, const int &state) __asm__("FUN_0808a2b8");
+    void deregisterAll(const unsigned short &contextId) __asm__("FUN_0808a344");
+    void replaceServices(const CHBList<unsigned short> &fblockKeys, const unsigned short &contextId,
+                         const unsigned short &deviceId, int state) __asm__("FUN_0808ab9c");
+    void deregisterServices(const CHBMOSTServiceAddressList &services, int state) __asm__("FUN_0808a128");
+    void registerServices(const CHBMOSTServiceAddressList &services, int state) __asm__("FUN_0808a17c");
+    void removeContext(const unsigned short &contextId, unsigned char scope) __asm__("FUN_0808a270");
+    void changePowerState(const unsigned short &contextId, const int &state) __asm__("FUN_0808a2fc");
+    void changeInstance(const CHBMOSTServiceAddress &address, unsigned char instanceId) __asm__("FUN_0808a218");
+    CHBMOSTServiceAddressList &registry() { return m_registry; }
+    CHBMOSTServiceAddressList &pending() { return m_pending; }
+    const CHBMOSTServiceAddressList &services() const { return m_pending; }
+    int registryState() const { return m_registryState; }
+    CHBMOSTServiceAddressList &announced() { return m_announced; }
+    int announcedState() const { return m_announcedState; }
+
+private:
+    int m_0[25];
+    CHBMOSTServiceAddressList m_registry;
+    int m_132[50];
+    CHBMOSTServiceAddressList m_pending;
+    CHBMOSTServiceAddressList m_announced;
+    int m_396[12];
+    int m_registryState;
+    int m_448[4];
+    int m_announcedState;
+};
+
+class CHBMOSTDiagnostics {
+public:
+    void reportDeviceNoAnswer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
+                              unsigned short functionId, unsigned char opType) __asm__("FUN_08dd6f58");
+    void onNetOn() __asm__("FUN_08dd6bb4");
+    void onNetOff() __asm__("FUN_08dd6c80");
+    void onConfigurationState(unsigned char state) __asm__("FUN_08dd6e14");
+};
+
+class CHBMOSTMsgDispatcher {
+public:
+    void removeAll() __asm__("FUN_08ddaca0");
+    void removeServices(const CHBMOSTServiceAddressList &services) __asm__("FUN_08ddacb8");
+};
+
+class CHBMOSTTransceiver {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual int isMonitoringEnabled();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual int configuration();
+    virtual void resetAllocation();
+    virtual int scanTimeout();
+    virtual void vf24();
+    virtual void vf28();
+    virtual int scanDelay();
+    int mode() const { return m_mode; }
+
+private:
+    int m_4[2];
+    int m_mode;
+};
+
+class CHBMOSTNetworkState {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void updateNetworkState(const int &state);
+
+private:
+    int m_4[28];
+};
+
+class CHBMOSTNetServiceStub {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void responseShutdown(const int &result);
+    virtual void responseInternalError(const int &result);
+    virtual void responseInitialized(const int &result);
+
+private:
+    int m_4[30];
+};
+
+class CHBMOSTSyncStub {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void updateAvailableChannels(unsigned char channels);
+    virtual void updateBoundary(unsigned char channels);
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void responseInitResource(const CHBString &handle, const int &result, const int &delay,
+                                      const CHBMessageStream &channels, int blockWidth);
+    virtual void responseDeinitResource(const CHBString &handle, const int &result, int reason);
+    virtual void updateAllocationTable(const unsigned char &start, const CHBMessageStream &table);
+    void selectToken(int token) __asm__("FUN_0806f7f0");
+
+private:
+    int m_4[99];
+};
+
+class CHBMOSTInformation {
+public:
+    CHBMOSTNetworkState &networkState() { return m_networkState; }
+    CHBMOSTNetServiceStub &netService() { return m_netService; }
+    CHBMOSTSyncStub &sync() { return m_sync; }
+    void selectSyncToken(int token) { m_sync.selectToken(token); }
+    void setFallbackMode(unsigned char isFallback) __asm__("FUN_08dd4ca8");
+    CHBMOSTTransceiver *transceiver() const { return m_transceiver; }
+    CHBMOSTMsgDispatcher *dispatcher() { return &m_dispatcher; }
+    const CHBMOSTAddressMap &addresses() const { return *reinterpret_cast<const CHBMOSTAddressMap *>(m_addresses); }
+    int isMonitored() const { return m_isMonitored; }
+
+private:
+    CHBMOSTNetworkState m_networkState;
+    CHBMOSTNetServiceStub m_netService;
+    CHBMOSTSyncStub m_sync;
+    int m_addresses[28];
+    CHBMOSTTransceiver *m_transceiver;
+    int m_isMonitored;
+    int m_760[205];
+    CHBMOSTMsgDispatcher m_dispatcher;
+};
+
+class CHBMostEventListener {
+public:
+    CHBMostEventListener();
+    virtual ~CHBMostEventListener();
+    virtual void processEvent(const CHBMostChipEvent &event);
+
+private:
+    int m_4[3];
+};
+
+#endif

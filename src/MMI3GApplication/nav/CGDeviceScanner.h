@@ -26,12 +26,6 @@ private:
     int m_4[44];
 };
 
-class CHBMOSTServiceList : public CHBMOSTServiceAddressList {
-public:
-    CHBMOSTServiceList(int allowDuplicates);
-    ~CHBMOSTServiceList();
-};
-
 struct CHBScannedDevice {
     int requests;
     unsigned conflicts;
