@@ -8112,6 +8112,7 @@ split src/MMI3GApplication/mapviewer/CGMapRotationStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapScrollerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapSettingsForwarder.cc
 split src/MMI3GApplication/mapviewer/intersectLines.cc
+split src/MMI3GApplication/mapviewer/initialMapPresentation.cc
 split src/MMI3GApplication/mapviewer/mapviewClientVersionStaticInit.cc
 split src/MMI3GApplication/mapviewer/mapviewerVersionStaticInit.cc
 split src/MMI3GApplication/mapviewer/nullScreenPointStaticInit.cc
