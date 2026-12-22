@@ -85,3 +85,7 @@ Halfwords that differ in brackets.
   way round, and the terminator store adds in `r1`, ours in `r0`. Needed: 64-byte text, `len = udp_send(...)` tested
   after, one `&&` condition with `ntohl(t->dest)` on the right. Ruled out: 13 forms of the terminator store at three
   places of `i = 0`, a bitfield for the flag.
+- `sloop_check` `080564a0` (366, 1344 of 1376 bytes): the firmware keeps a second stack copy of `&loop->wr` for the add
+  loop, which rotates `r9`/`r10` and `r12`/`r13`/`r14`, and tests `loop->flags >> 6 & 1` through `movt`. Needed: `while
+  (j < loop->max)` with `j++` last, `added = 0` after `pending[i] = NULL`. Ruled out: eight forms of the tail, a `for`
+  loop, signed counters.
