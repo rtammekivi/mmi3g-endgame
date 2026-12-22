@@ -34,6 +34,7 @@ public:
 
 class CSWController {
 public:
+    int fileOf(int kind) __asm__("FUN_0865cf28");
     int metaInfo(int device) __asm__("FUN_0865fe60");
     int metaInfoSize(int device) __asm__("FUN_0865f6e4");
     int fileHandle(int device) __asm__("FUN_0865f4d8");
@@ -263,7 +264,9 @@ public:
     void setReleasePath(const CSWString &path) __asm__("FUN_08674ff8");
     CSWString metaInfoPath() __asm__("FUN_086750d8");
     CSWString finalizeTargetPath() __asm__("FUN_0867516c");
+    CSWString currentTime() __asm__("FUN_08676bb8");
     void setFinalizeTargetPath(const CSWString &path) __asm__("FUN_0867508c");
+    int finalizeMedium() __asm__("FUN_08675274");
     void setFinalizeMedium(unsigned medium) __asm__("FUN_08675234");
     void setSignatureValid(bool valid) __asm__("FUN_08674f1c");
     CSWString variant() __asm__("FUN_08677150");

@@ -26,6 +26,8 @@ public:
     CSWString &operator=(const CSWString &other) __asm__("FUN_08609dd0");
     CSWString &operator+=(const CSWString &other) __asm__("FUN_08609df0");
     CSWString &append(const CSWString &other) __asm__("FUN_08609cd4");
+    CSWString &operator<<(const CSWString &other) __asm__("FUN_08609df0");
+    CSWString &operator<<(unsigned value) __asm__("FUN_086e3a00");
     CSWString &operator<<(int value) __asm__("FUN_086e3d10");
 
 private:

@@ -7,22 +7,12 @@
 #include "CSGMediaDetectorClientBase.h"
 #include "CSWString.h"
 #include "CSWStringList.h"
+#include "CSWThreadId.h"
 #include "CSWTimer.h"
 
+class CSWDeviceList;
 class CSWDLSelection;
 class CSWDLTestMD;
-
-class CSWThreadId {
-public:
-    CSWThreadId() { m_id = 0x7fff; }
-    int operator=(int id)
-    {
-        m_id = id;
-        return id;
-    }
-
-    short m_id;
-};
 
 class CASWDLMountEvent {
 public:
@@ -79,6 +69,8 @@ public:
     void onAllMedia(const CSWMediaList &media, const int &state) __asm__("FUN_086a8058");
 
     void start(const int &device, int useSubDirectory) __asm__("FUN_086a86b0");
+    void startKind(const int &kind) __asm__("FUN_086a8c08");
+    bool exportTo(CSWDeviceList &lines, int useSubDirectory, unsigned subDirectory, unsigned subDirectoryCount) __asm__("FUN_086a8c94");
     bool import(const CSWStringList &lines) __asm__("FUN_086a77a4");
     bool describe(int device, CHBString &text) __asm__("FUN_086a573c");
     void setReleasePath(const CSWString &path) __asm__("FUN_086a584c");

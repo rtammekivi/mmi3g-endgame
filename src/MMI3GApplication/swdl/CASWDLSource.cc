@@ -3,12 +3,12 @@
 #include "CASWDLSource.h"
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CHBTrace.h"
+#include "CSWDeviceList.h"
 #include "CSWFile.h"
 
 CSWString trimmed(const CSWString &text) __asm__("FUN_08609e5c");
 int runCommand(const char *command) __asm__("FUN_08049bcc");
 int scanText(const char *text, const char *format, ...) __asm__("FUN_0804b4d8");
-int joinThread(unsigned short thread) __asm__("FUN_080836a4");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int appendNumber(CSWString &text, unsigned value) __asm__("FUN_086e3a00");
 int startsWith(const CSWString &text, const CSWString &prefix, int from) __asm__("FUN_086e35b0");
@@ -27,6 +27,10 @@ extern CSWString g_selectionFile __asm__("d_09ce36a8");
 extern int g_testMDRunning __asm__("d_09a38444");
 extern int g_selectionRunning __asm__("d_09a38458");
 
+extern const char s_nextPath[] __asm__("s_095c1bd0");
+extern const char s_nextReleasePath[] __asm__("s_095c1bdc");
+extern const char s_newLine[] __asm__("s_095c1bec");
+extern const char s_nextMedium[] __asm__("s_095c1bf0");
 extern const char s_exportTarget[] __asm__("s_095c1338");
 extern const char s_nfsPathFile[] __asm__("s_095c135c");
 extern const char s_openPathFailed[] __asm__("s_095c1378");
@@ -107,8 +111,6 @@ extern const char s_readingDirectory[] __asm__("s_095c1b48");
 extern const char s_mountingNfs[] __asm__("s_095c1b74");
 extern const char s_cifsMountPoint[] __asm__("s_095c1b84");
 extern const char s_cifsFailed[] __asm__("s_095c1b98");
-
-enum { NoThread = 0x7fff };
 
 class CSWDLTestMD {
 public:
@@ -492,7 +494,7 @@ void CASWDLSource::onMount(CASWDLMountEvent *event)
             if (trace.isEnabled(64))
                 trace.debug(s_connecting, source.c_str());
             CSWNfsMount mount(source, mountPoint, 1, 8, CHBString(s_empty));
-            if ((m_thread = startMountThread(0, &mount, g_mountThreadName.c_str())) == NoThread) {
+            if ((m_thread = startMountThread(0, &mount, g_mountThreadName.c_str())) == CSWThreadId::None) {
                 trace.error(s_threadFailed);
                 m_state = 8;
                 notify(false);
@@ -720,7 +722,7 @@ void CASWDLSource::start(const int &device, int useSubDirectory)
         if (trace.isEnabled(64))
             trace.debug(s_connecting, source.c_str());
         CSWNfsMount mount(source, mountPoint, 1, 8, CHBString(s_empty));
-        if ((m_thread = startMountThread(0, &mount, g_mountThreadName.c_str())) == NoThread) {
+        if ((m_thread = startMountThread(0, &mount, g_mountThreadName.c_str())) == CSWThreadId::None) {
             trace.error(s_threadFailed);
             m_state = 8;
             notify(false);
@@ -760,4 +762,39 @@ void CASWDLSource::start(const int &device, int useSubDirectory)
         m_state = 8;
         notify(false);
     }
+}
+
+void CASWDLSource::startKind(const int &kind)
+{
+    if (kind == 0)
+        start(1, 0);
+    else if (kind == 1)
+        start(2, 0);
+    else if (kind == 2 || kind == 3)
+        start(3, 0);
+}
+
+bool CASWDLSource::exportTo(CSWDeviceList &lines, int useSubDirectory, unsigned subDirectory, unsigned subDirectoryCount)
+{
+    CHBString source;
+    if (!describe(m_device, source))
+        return false;
+    CASWDownloadCtrlDataContainer *container = swdlContainer();
+    CSWString text;
+    text << CSWString(s_keySource) << CSWString(source) << CSWString(s_nextPath) << m_path << CSWString(s_nextReleasePath)
+         << m_releasePath << CSWString(s_newLine);
+    CSWString targetPath = container->finalizeTargetPath();
+    if (!targetPath.empty())
+        text << CSWString(s_keyTargetPath) << targetPath << CSWString(s_nextMedium) << container->finalizeMedium()
+             << CSWString(s_newLine);
+    if (useSubDirectory) {
+        if (container->downloadMode() == 1)
+            text << CSWString(s_keyUseSubDir) << subDirectory << CSWString(s_newLine);
+        else
+            text << CSWString(s_keyUseSubDir) << m_subDirectory << CSWString(s_newLine);
+        text << CSWString(s_keyMaxSubDir) << subDirectoryCount << CSWString(s_newLine);
+        text << CSWString(s_keyCurrentStep) << m_step << CSWString(s_newLine);
+    }
+    lines.append(text);
+    return true;
 }
