@@ -5207,8 +5207,6 @@ void FUN_0904af7a(int a) { *(int *)a = 0; *(int *)(a + 4) = 0; }
 void FUN_0904b28c() {  }
 void FUN_0904cdec(int a) { *(int *)a = 160977860; }
 void FUN_0904ce04(int a) { *(int *)a = 160977860; }
-int FUN_0904ce48(int a) { unsigned short t1 = *(unsigned short *)(a + 8); return t1; }
-void FUN_0904cefc(int a, int b) { *(short *)(a + 8) = b; }
 void FUN_0904cf98() {  }
 void FUN_0904d454() {  }
 void FUN_0904d790() {  }

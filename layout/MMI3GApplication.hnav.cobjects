@@ -3276,6 +3276,8 @@ split src/MMI3GApplication/view/CSrmViewManager.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CSyncLogicalDevice.cc
+split src/MMI3GApplication/most/CRPMFunctions.cc
+split src/MMI3GApplication/most/CMostAvFblock.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
 split src/MMI3GApplication/most/CRemoteAccessVersion.cc
 split src/MMI3GApplication/most/CPEnhancedTestabilityMhp.cc
@@ -3357,6 +3359,12 @@ split src/MMI3GApplication/most/CPAudi3GAllocateLogDevCtrlData.cc
 split src/MMI3GApplication/most/CPAudi3GRPMController.cc
 split src/MMI3GApplication/most/CGRPMJob.cc
 split src/MMI3GApplication/most/CHBCentralResourceManager.cc
+split src/MMI3GApplication/most/CResourceTypeCompare.cc
+split src/MMI3GApplication/most/CHBRPMHeap.cc
+split src/MMI3GApplication/most/CHBRPMTimerManager.cc
+split src/MMI3GApplication/most/CRPMEvent.cc
+split src/MMI3GApplication/most/CRPMResourceEvents.cc
+split src/MMI3GApplication/most/CGSyncResourceDescriptors.cc
 split src/MMI3GApplication/most/CPriorityManager.cc
 split src/MMI3GApplication/most/CResourceDescriptorBase.cc
 split src/MMI3GApplication/most/CJobTable.cc

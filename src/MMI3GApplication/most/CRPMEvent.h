@@ -22,22 +22,31 @@ enum ERPMEventType {
 class CRPMEvent {
 public:
     CRPMEvent();
+    CRPMEvent(const CRPMEvent &other);
     virtual ~CRPMEvent();
+    int priority() const __asm__("FUN_0904ce38");
     unsigned short application() const __asm__("FUN_0904ce48");
     int jobId() const __asm__("FUN_0904ce5c");
     int type() const __asm__("FUN_0904ce6c");
+    unsigned long long sequence() const __asm__("FUN_0904cf48");
     void setApplication(unsigned short application) __asm__("FUN_0904cefc");
     void setPriority(int priority) __asm__("FUN_0904cf5a");
     void setJobId(int id) __asm__("FUN_0904cf6a");
     void setType(int type) __asm__("FUN_0904cf7a");
 
 private:
+    unsigned long long nextSequence() __asm__("FUN_0904cd34");
+
     int m_priority;
     unsigned short m_application;
     int m_jobId;
     int m_type;
-    int m_20;
-    int m_24;
+    unsigned long long m_sequence;
+};
+
+class CRPMEventCompare {
+public:
+    int operator()(CRPMEvent *const &left, CRPMEvent *const &right) const __asm__("FUN_0904cfa8");
 };
 
 class CRPMRequestResource : public CRPMEvent {

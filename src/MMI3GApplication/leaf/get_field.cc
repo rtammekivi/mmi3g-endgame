@@ -771,9 +771,6 @@ int FUN_0904340c(char *p) { return *(int *)(p + 4); }
 int FUN_09043530(char *p) { return *(int *)(p + 4); }
 int FUN_09046604(char *p) { return *(int *)(p + 28); }
 int FUN_09046614(char *p) { return *(int *)(p + 32); }
-int FUN_0904ce38(char *p) { return *(int *)(p + 4); }
-int FUN_0904ce5c(char *p) { return *(int *)(p + 12); }
-int FUN_0904ce6c(char *p) { return *(int *)(p + 16); }
 int FUN_0904e9ac(char *p) { return *(int *)(p + 4); }
 int FUN_0904ea10(char *p) { return *(int *)(p + 4); }
 int FUN_0907333a(char *p) { return *(int *)(p + 8); }

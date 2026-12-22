@@ -81,21 +81,45 @@ private:
     int m_4[6];
 };
 
+class CRPMEventList {
+public:
+    CRPMEventList();
+    int isEmpty() const { return m_count == 0; }
+    CRPMEvent *&at(int index) __asm__("FUN_0805f3e4");
+    CRPMEvent *get(int index) { return at(index); }
+    void setAt(int index, CRPMEvent *event) __asm__("FUN_0904aa14");
+    void removeLast() __asm__("FUN_0805f304");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
 class CRPMEventQueue {
 public:
     CRPMEventQueue();
     int count() const { return m_count; }
     void push(CRPMEvent *event) __asm__("FUN_0904ac2c");
+    void removeFirst() __asm__("FUN_0904ab40");
 
 private:
-    int m_0[4];
+    void siftDown() __asm__("FUN_0904aa6c");
+    void siftUp() __asm__("FUN_0904ab9c");
+
+    CRPMEventList m_events;
     int m_count;
-    int m_20[2];
+    CRPMEventCompare m_compare;
+    int m_24;
 };
 
 struct SResourceManagerEntry {
     unsigned short type;
     CSyncResourceManager *manager;
+};
+
+class CResourceTypeCompare {
+public:
+    int operator()(const unsigned short &left, const unsigned short &right) const __asm__("FUN_0904794c");
 };
 
 class CResourceManagerMap {
@@ -167,7 +191,70 @@ private:
     int m_4[3];
 };
 
-class CHBTimer;
+class CRPMTimerManager;
+
+class CHBTimerListener {
+public:
+    CHBTimerListener();
+    virtual ~CHBTimerListener();
+    virtual void onTimer();
+
+private:
+    int m_4[3];
+};
+
+class CRPMTimerListener : public CHBTimerListener {
+public:
+    CRPMTimerListener(CRPMTimerManager *manager, int id);
+
+private:
+    CRPMTimerManager *m_manager;
+    int m_id;
+};
+
+class CHBTimer {
+public:
+    CHBTimer(CHBTimerListener *listener);
+    ~CHBTimer();
+    void start(int interval, int count) __asm__("FUN_08094afc");
+
+private:
+    int m_0[4];
+};
+
+struct SRPMTimerEntry {
+    int id;
+    CHBTimer *timer;
+};
+
+struct SRPMTimerListenerEntry {
+    SRPMTimerListenerEntry &operator=(const SRPMTimerListenerEntry &other) __asm__("FUN_0904b38c");
+
+    int id;
+    CRPMTimerListener *listener;
+};
+
+class CRPMTimerMap {
+public:
+    int find(const int &id) __asm__("FUN_0843fd20");
+    SRPMTimerEntry &at(int index) __asm__("FUN_0843f930");
+    int insert(const int &id, CHBTimer *const &timer) __asm__("FUN_084400d8");
+    void remove(int first, int last) __asm__("FUN_084404fc");
+
+private:
+    int m_0[7];
+};
+
+class CRPMTimerListenerMap {
+public:
+    int find(const int &id) __asm__("FUN_0904b348");
+    SRPMTimerListenerEntry &at(int index) __asm__("FUN_0904b06c");
+    int insert(const int &id, CRPMTimerListener *const &listener) __asm__("FUN_0904b600");
+    void remove(int first, int last) __asm__("FUN_0904b784");
+
+private:
+    int m_0[7];
+};
 
 class CRPMTimerManager {
 public:
@@ -176,7 +263,12 @@ public:
     void stop(int id) __asm__("FUN_0904b8fc");
 
 private:
-    int m_0[16];
+    void removeTimer(int id) __asm__("FUN_0904b7fc");
+
+    int m_0;
+    CRPMTimerMap m_timers;
+    CRPMTimerListenerMap m_listeners;
+    CRPMTimeoutListener *m_listener;
 };
 
 class CHBCentralResourceManager : public CResourceRegistry, public CSourceManagerClient, public CResourceRequests, public CRPMTimeoutListener, public CQueueTriggerHandler {
