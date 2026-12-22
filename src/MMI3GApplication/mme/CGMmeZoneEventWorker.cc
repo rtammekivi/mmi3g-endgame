@@ -9,6 +9,7 @@ extern const long long noRegion __asm__("d_0950569c");
 
 const char *eventTypeName(int type) __asm__("FUN_08f9c55c");
 extern "C" char *strncpy(char *dst, const char *src, unsigned n);
+extern "C" void *memset(void *dst, int c, unsigned n);
 
 struct CMmePlayState {
     int m_0;
@@ -225,6 +226,8 @@ struct CGMmeApi {
     int videoGetSubtitleInfo(unsigned long long title, CMmeDvdSubtitleInfo *info) __asm__("FUN_08f98830");
     int videoGetAudioInfo(unsigned long long title, CMmeDvdAudioInfo *info) __asm__("FUN_08f98a44");
     int audioGetStatus(CMmeAudioInfo *info) __asm__("FUN_08f9a8b0");
+    int registerForEvents(int eventClass, int enable) __asm__("FUN_08f9c26c");
+    int setNotificationInterval(int ms) __asm__("FUN_08f9bfc0");
     int trksessionGetInfo(unsigned long long *tsid, unsigned long long *b, unsigned long long *c) __asm__("FUN_08f9aab8");
 };
 
@@ -266,8 +269,11 @@ CGMmeZoneNotifyEvent::CGMmeZoneNotifyEvent(const CMmePlayError &error)
 }
 
 struct CGMmeZoneCfg {
-    char m_pad0[52];
+    char m_pad0[12];
+    int m_notificationInterval;
+    char m_pad10[52 - 16];
     int m_52;
+    int getNotificationInterval() const { return m_notificationInterval; }
     int get52() const { return m_52; }
 };
 
@@ -294,6 +300,7 @@ class CGMmeZoneEventWorker : public CGMmeEventThread {
 public:
     virtual ~CGMmeZoneEventWorker();
     CGMmeZoneEventWorker(CGMmeDevCtrl *owner, const CHBString &path, const CHBString &name);
+    void start() __asm__("FUN_08400bec");
     void processMsg(const CGMmeZoneMsg &msg) __asm__("FUN_08400c8c");
 
 private:
@@ -320,6 +327,14 @@ private:
     int m_e4;
     int m_e8;
 };
+
+void CGMmeZoneEventWorker::start()
+{
+    post(CGMmeZoneNotifyEvent(1000, 1ULL));
+    memset(&m_playInfo, 0, sizeof m_playInfo);
+    checkResult(m_api.registerForEvents(25, 1));
+    checkResult(m_api.setNotificationInterval(m_owner->getConfig().getNotificationInterval()));
+}
 
 void CGMmeZoneEventWorker::processMsg(const CGMmeZoneMsg &msg)
 {
@@ -734,7 +749,6 @@ void CGMmeZoneEventWorker::on4(const CGMmeZoneMsg &msg)
 }
 
 extern const char s_evnt[] __asm__("s_09505694");
-extern "C" void *memset(void *dst, int c, unsigned n);
 
 CGMmeZoneEventWorker::CGMmeZoneEventWorker(CGMmeDevCtrl *owner, const CHBString &path, const CHBString &name)
     : CGMmeEventThread(path, name + CHBString(s_evnt), owner->getConfig().get52(), 0), m_owner(owner)
