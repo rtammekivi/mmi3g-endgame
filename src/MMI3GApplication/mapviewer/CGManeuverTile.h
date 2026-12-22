@@ -91,6 +91,7 @@ struct CGManeuverTile {
     CGManeuverTile();
     ~CGManeuverTile();
     void clear() __asm__("FUN_08d57b80");
+    int isLoaded() const { return m_0[0]; }
     int hasManeuver(int id) const
     {
         for (int i = m_maneuverAmount - 1; i >= 0; i--) {

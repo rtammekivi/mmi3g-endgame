@@ -8001,3 +8001,4 @@ split src/MMI3GApplication/mapviewer/CGMapViewImpl_dtor.cc
 split src/MMI3GApplication/mapviewer/appendStreetBlock.cc
 split src/MMI3GApplication/tmc/CGTmcTimedBuffer_ctor.cc
 split src/MMI3GApplication/hb/CSGTmcWndCmdProxyMessage.cc
+split src/MMI3GApplication/mapviewer/CGIZManeuverArray_select.cc

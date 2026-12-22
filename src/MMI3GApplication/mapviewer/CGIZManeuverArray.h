@@ -2,6 +2,7 @@
 #define CGIZMANEUVERARRAY_H
 
 class CHBByteArray;
+struct CGManeuverTile;
 
 struct CGManeuverPosition {
     int m_x;
@@ -9,16 +10,24 @@ struct CGManeuverPosition {
 };
 
 struct CGManeuver {
+    enum Kind { TurnLeft = 1, TurnRight = 2, Roundabout = 3, Destination = 4 };
+    enum State { Hidden = 0, Single = 1, Combined = 2 };
+
     CGManeuver();
+    unsigned kind() const { return m_flags & 7; }
+    int isTurn() const { return kind() == TurnLeft || kind() == TurnRight; }
+    int isCombinedBefore() const { return m_flags >> 3 & 1; }
+    int isCombinedAfter() const { return m_flags >> 4 & 1; }
+    int isCombined() const { return isCombinedBefore() || isCombinedAfter(); }
 
     unsigned short m_id;
     CGManeuverPosition m_positions[4];
     unsigned short m_24;
-    int m_distanceToNext;
+    unsigned m_distanceToNext;
     unsigned short m_2c;
     unsigned m_flags;
     int m_34;
-    unsigned char m_38;
+    unsigned char m_state;
 };
 
 class CGIZManeuverArray {
@@ -26,8 +35,17 @@ public:
     CGIZManeuverArray();
     void load(const CHBByteArray &data) __asm__("FUN_08d566e8");
     int contains(unsigned short id) const __asm__("FUN_08d56644");
+    void select(const CGManeuverTile *tiles, unsigned amount, unsigned maxDistance, unsigned char mode,
+                int withRoundabouts, int ignoreInfo) __asm__("FUN_08d56834");
 
 private:
+    int isLast(int index) const
+    {
+        const int last = index == m_count - 1 && index != 0;
+        return last;
+    }
+
+    enum { SelectAll = 1, SelectCombined = 2 };
     enum { Capacity = 10 };
 
     unsigned char m_count;
