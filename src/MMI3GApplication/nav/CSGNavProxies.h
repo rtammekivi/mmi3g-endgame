@@ -164,12 +164,90 @@ private:
     int m_data[4];
 };
 
+class CGNavAppRouteEvent {
+public:
+    CHBString toString() const __asm__("FUN_0833af28");
+
+private:
+    int m_0;
+
+public:
+    int m_type;
+    int m_isCalculated;
+
+private:
+    int m_12[11];
+
+public:
+    int m_routeHandle;
+    int isValid() const { return !m_hasError; }
+    int isPending() const { return !m_isFinished; }
+
+private:
+    unsigned m_60 : 6;
+    unsigned m_hasError : 1;
+    unsigned m_isFinished : 1;
+};
+
+class CGNavAppRouteEventList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppRouteEvent &at(int index) const __asm__("FUN_08132548");
+
+private:
+    int m_count;
+};
+
+class CNavManeuverDistance {
+    int m_0[4];
+};
+
+class CNavManeuverDescriptor {
+    int m_0[6];
+};
+
+class CNavManeuverDescriptorEx {
+    int m_0[3];
+};
+
+class CNavAnnouncementTime {
+    int m_0[2];
+};
+
+class CGNavAppLane {
+public:
+    CHBString toString() const __asm__("FUN_0833aaa0");
+};
+
+class CGNavAppLaneList {
+public:
+    const int &count() const { return m_count; }
+    const CGNavAppLane &at(int index) const __asm__("FUN_080c1678");
+
+private:
+    int m_count;
+};
+
+class CNavPositionAttributes {
+    int m_0[7];
+};
+
+class CNavSignpost {
+public:
+    CNavSignpost &operator=(const CNavSignpost &other) __asm__("FUN_08341458");
+    CHBString toString() const __asm__("FUN_083411ac");
+
+private:
+    int m_0[6];
+};
+
 class CSGNavAppProxy {
 public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
     int requestETC_SendACLineCommand(void *listener, const CHBString &command) __asm__("FUN_08105fb0");
     void requestLI_SetStartPosition(const CNavLocation &location) __asm__("FUN_08106780");
+    int requestLI_GetDetails(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
     int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");
@@ -184,6 +262,37 @@ public:
     void requestRG_StartRoute(int routeHandle) __asm__("FUN_08106810");
     void requestRG_RestartRoute(int routeHandle) __asm__("FUN_081066cc");
     int requestRG_PrepareRoute(CSGNavAppEventListener *listener, const CNavRoute &route) __asm__("FUN_081063e0");
+    const CNavPosition &getSO_PosPosition(int &state) const { state = m_soPosPositionState; return m_soPosPosition; }
+    const CNavPositionAttributes &getSO_PosPositionAttributes(int &state) const { state = m_soPosPositionAttributesState; return m_soPosPositionAttributes; }
+    const CNavLocation &getSO_PosPositionDescription(int &state) const { state = m_soPosPositionDescriptionState; return m_soPosPositionDescription; }
+    const CNavLocation &getCurrentLD(int &state) const { state = m_soCurrentLDState; return m_soCurrentLD; }
+    const CNavLocation &getNextLD(int &state) const { state = m_soNextLDState; return m_soNextLD; }
+    const CNavLocation &getPreviousLD(int &state) const { state = m_soPreviousLDState; return m_soPreviousLD; }
+    const CNavSignpost &getCurrentSignPost(int &state) const { state = m_soCurrentSignPostState; return m_soCurrentSignPost; }
+    const CNavSignpost &getNextSignPost(int &state) const { state = m_soNextSignPostState; return m_soNextSignPost; }
+    const CNavSignpost &getPreviousSignPost(int &state) const { state = m_soPreviousSignPostState; return m_soPreviousSignPost; }
+    const CGNavAppRouteEventList &getRT2_Ways(int &state) const { state = m_rt2WaysState; return m_rt2Ways; }
+    const int &getRG_RouteGuidanceState(int &state) const { state = m_rgRouteGuidanceStateState; return m_rgRouteGuidanceState; }
+    const int &getRT_CurrentDestinationAttributeIndexL1(int &state) const { state = m_rtCurrentDestinationAttributeIndexL1State; return m_rtCurrentDestinationAttributeIndexL1; }
+    const CGNavAppRouteEventList &getRT2_Route(int &state) const { state = m_rt2RouteState; return m_rt2Route; }
+    const CNavRoute &getPreparedRoute(int &state) const { state = m_preparedRouteState; return m_preparedRoute; }
+    const int &getRG_AirDistanceToNextDestination(int &state) const { state = m_rgAirDistanceToNextDestinationState; return m_rgAirDistanceToNextDestination; }
+    const CHBString &getRG_CurrentStreet(int &state) const { state = m_rgCurrentStreetState; return m_rgCurrentStreet; }
+    const unsigned char &getRG_DirectionToNextDestination(int &state) const { state = m_rgDirectionToNextDestinationState; return m_rgDirectionToNextDestination; }
+    const CNavManeuverDistance &getRG_DistanceToNextManeuver(int &state) const { state = m_rgDistanceToNextManeuverState; return m_rgDistanceToNextManeuver; }
+    const int &getRG_DistanceToNextDestination(int &state) const { state = m_rgDistanceToNextDestinationState; return m_rgDistanceToNextDestination; }
+    const CGNavAppLaneList &getRG_LaneRecommendation(int &state) const { state = m_rgLaneRecommendationState; return m_rgLaneRecommendation; }
+    const CNavManeuverDescriptor &getRG_NextManeuverDescriptor(int &state) const { state = m_rgNextManeuverDescriptorState; return m_rgNextManeuverDescriptor; }
+    const CNavManeuverDescriptorEx &getRG_NextManeuverDescriptorEx(int &state) const { state = m_rgNextManeuverDescriptorExState; return m_rgNextManeuverDescriptorEx; }
+    const CHBString &getRG_TurnToStreet(int &state) const { state = m_rgTurnToStreetState; return m_rgTurnToStreet; }
+    const CNavRouteOption &getRG_UnfulfilledRouteOptions(int &state) const { state = m_rgUnfulfilledRouteOptionsState; return m_rgUnfulfilledRouteOptions; }
+    const int &getRG_TimeToNextDestination(int &state) const { state = m_rgTimeToNextDestinationState; return m_rgTimeToNextDestination; }
+    const int &getRG_TimeToNextDestinationEx(int &state) const { state = m_rgTimeToNextDestinationExState; return m_rgTimeToNextDestinationEx; }
+    const CNavSignpost &getRG_SignpostDescription(int &state) const { state = m_rgSignpostDescriptionState; return m_rgSignpostDescription; }
+    const CNavAnnouncementTime &getRG_EstimatedTravelTimeOfNextAnnouncement(int &state) const { state = m_rgEstimatedTravelTimeOfNextAnnouncementState; return m_rgEstimatedTravelTimeOfNextAnnouncement; }
+    const int &getWP_DistanceToBaseline(int &state) const { state = m_wpDistanceToBaselineState; return m_wpDistanceToBaseline; }
+    const unsigned char &getWP_DirectionToWaypoint(int &state) const { state = m_wpDirectionToWaypointState; return m_wpDirectionToWaypoint; }
+    const CHBString &getETC_ACAnswer(int &state) const { state = m_acAnswerState; return m_acAnswer; }
     const int &getRG_RouteHandle(int &state) const { state = m_rgRouteHandleState; return m_rgRouteHandle; }
     const int &getRG_RouteCalculateState(int &state) const { state = m_rgRouteCalculateStateState; return m_rgRouteCalculateState; }
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
@@ -197,31 +306,104 @@ public:
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
 
 private:
-    char m_pad0[692];
+    char m_pad0[408];
+    int m_rgAirDistanceToNextDestination;
+    char m_pad412[4];
+    CHBString m_rgCurrentStreet;
+    unsigned char m_rgDirectionToNextDestination;
+    char m_pad421[3];
+    int m_rgDistanceToNextDestination;
+    CNavManeuverDistance m_rgDistanceToNextManeuver;
+    CNavAnnouncementTime m_rgEstimatedTravelTimeOfNextAnnouncement;
+    char m_pad452[28];
+    CGNavAppLaneList m_rgLaneRecommendation;
+    char m_pad484[108];
+    CNavManeuverDescriptor m_rgNextManeuverDescriptor;
+    CNavManeuverDescriptorEx m_rgNextManeuverDescriptorEx;
+    char m_pad628[64];
     int m_rgRouteCalculateState;
-    int m_pad696;
+    int m_rgRouteGuidanceState;
     int m_rgRouteHandle;
-    char m_pad704[48];
+    CNavSignpost m_rgSignpostDescription;
+    int m_rgTimeToNextDestination;
+    int m_rgTimeToNextDestinationEx;
+    CHBString m_rgTurnToStreet;
+    CNavRouteOption m_rgUnfulfilledRouteOptions;
 
 public:
     int m_rrdBusy;
 
 private:
     CNavRrdInfo m_rrdCalculatedInfo;
-    char m_pad792[3544];
+    int m_rtCurrentDestinationAttributeIndexL1;
+    char m_pad796[2668];
+    CGNavAppRouteEventList m_rt2Route;
+    char m_pad3468[376];
+    CGNavAppRouteEventList m_rt2Ways;
+    char m_pad3848[376];
+    CNavPosition m_soPosPosition;
+    CNavPositionAttributes m_soPosPositionAttributes;
+    CNavLocation m_soPosPositionDescription;
+    unsigned char m_wpDirectionToWaypoint;
+    char m_pad4305[3];
+    int m_wpDistanceToBaseline;
+    char m_pad4312[24];
     CNavTrailMemoryUtilization m_wpTrailMemoryUtilization;
     int m_wpTrailOperatingMode;
-    char m_pad4356[584];
+    char m_pad4356[444];
+    int m_rgRouteGuidanceStateState;
+    int m_rgCurrentStreetState;
+    int m_rgTurnToStreetState;
+    int m_rgDistanceToNextManeuverState;
+    int m_rgNextManeuverDescriptorState;
+    int m_rgDistanceToNextDestinationState;
+    char m_pad4824[16];
+    int m_soPosPositionState;
+    int m_soPosPositionDescriptionState;
+    int m_rgTimeToNextDestinationState;
+    int m_rgDirectionToNextDestinationState;
+    char m_pad4856[8];
+    int m_rgUnfulfilledRouteOptionsState;
+    char m_pad4868[12];
+    int m_rgLaneRecommendationState;
+    char m_pad4884[44];
+    int m_rgAirDistanceToNextDestinationState;
+    int m_rtCurrentDestinationAttributeIndexL1State;
+    char m_pad4936[4];
     CNavAttributeState m_rrdCalculatedInfoState;
-    char m_pad4944[40];
+    char m_pad4944[8];
+    int m_rgSignpostDescriptionState;
+    char m_pad4956[16];
+    int m_soPosPositionAttributesState;
+    char m_pad4976[8];
     CNavAttributeState m_wpTrailMemoryUtilizationState;
     CNavAttributeState m_wpTrailOperatingModeState;
-    char m_pad4992[28];
+    char m_pad4992[8];
+    int m_wpDistanceToBaselineState;
+    int m_wpDirectionToWaypointState;
+    int m_rt2RouteState;
+    int m_rt2WaysState;
+    char m_pad5016[4];
     int m_rgRouteHandleState;
     int m_rgRouteCalculateStateState;
-    char m_pad5028[108];
+    int m_rgNextManeuverDescriptorExState;
+    char m_pad5032[20];
+    int m_rgEstimatedTravelTimeOfNextAnnouncementState;
+    char m_pad5056[12];
+    int m_rgTimeToNextDestinationExState;
+    char m_pad5072[56];
+    int m_soCurrentLDState;
+    int m_soNextLDState;
     CNavAttributeState m_liTransformResultState;
-    char m_pad5140[60];
+    int m_soPreviousLDState;
+    char m_pad5144[8];
+    int m_preparedRouteState;
+    char m_pad5156[12];
+    int m_acAnswerState;
+    char m_pad5172[16];
+    int m_soCurrentSignPostState;
+    int m_soNextSignPostState;
+    int m_soPreviousSignPostState;
     CNavAttributeState m_countryAbbreviationState;
     char m_pad5204[4];
     int m_wpTimestampState;
@@ -232,11 +414,21 @@ private:
     int m_resultCode;
     char m_pad5288[4];
     CHBString m_countryAbbreviation;
-    char m_pad5296[144];
+    char m_pad5296[88];
+    CHBString m_acAnswer;
+    char m_pad5388[52];
     CNavLocation m_liTransformResult;
-    char m_pad5472[1204];
+    char m_pad5472[132];
+    CNavRoute m_preparedRoute;
+    char m_pad5740[936];
     CHBString m_speakableContent;
-    char m_pad6680[184];
+    char m_pad6680[16];
+    CNavLocation m_soCurrentLD;
+    CNavSignpost m_soCurrentSignPost;
+    CNavLocation m_soNextLD;
+    CNavSignpost m_soNextSignPost;
+    CNavLocation m_soPreviousLD;
+    CNavSignpost m_soPreviousSignPost;
     int m_wpTimestamp;
     int m_wpErrorCode;
 };

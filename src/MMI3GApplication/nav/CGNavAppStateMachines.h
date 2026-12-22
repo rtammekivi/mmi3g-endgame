@@ -221,8 +221,8 @@ public:
     virtual void ricCleanUp() __asm__("FUN_0813c674");
     virtual void calculateFirstRoute(const CNavRoute &route, int requestId) __asm__("FUN_0813e7cc");
     virtual void appendRoute(const CNavRoute &route) __asm__("FUN_0813e6c4");
-    virtual void updateRoute(int routeHandle, int leg, int state, const CNavRrdInfo &info) __asm__("FUN_0813da04");
-    virtual void updateRouteInList(CGNavAppRouteList &routes, int routeHandle, int leg, int state, const CNavRrdInfo &info) __asm__("FUN_0813bf54");
+    virtual void updateRoute(int routeHandle, int leg, int state, const CGNavAppRouteEvent &info) __asm__("FUN_0813da04");
+    virtual void updateRouteInList(CGNavAppRouteList &routes, int routeHandle, int leg, int state, const CGNavAppRouteEvent &info) __asm__("FUN_0813bf54");
     virtual void setPendingRouteState(int state) __asm__("FUN_0813d934");
     virtual int calculateNextRoute() __asm__("FUN_0813bfe8");
     virtual int isRouteCalculated(int routeHandle) __asm__("FUN_0813bec8");
@@ -234,6 +234,7 @@ public:
     virtual void setState(int state) __asm__("FUN_0813b30c");
 
 private:
+    CNavLocationDetails mergeWithDescription(const CNavLocation &location, const CNavLocation &details) const;
     CSGNavAppListener *responseListener() { return (CSGNavAppListener *)static_cast<CSGNavAppEventListener *>(this); }
 
     int m_hasLocation;

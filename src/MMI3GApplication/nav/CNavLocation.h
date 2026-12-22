@@ -26,6 +26,7 @@ class CNavVehiclePosition;
 class CNavPosition {
 public:
     CNavPosition();
+    CNavPosition &operator=(const CNavPosition &other) __asm__("FUN_0833c9e0");
     const CNavGeoPos &getCoordinates() const __asm__("FUN_080f905e");
     void getVehiclePosition(CNavVehiclePosition &position) const __asm__("FUN_085ccdbc");
 
@@ -78,6 +79,7 @@ public:
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
+    bool getHouseNumber(CHBString &houseNumber) const __asm__("FUN_08343af8");
     bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
     bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
