@@ -34,10 +34,12 @@ public:
 class CG3dJVScene {
 public:
     CG3dJVScene();
-    virtual void slot0();
+    virtual int laneAmount(unsigned short maneuver) const;
     void clear() __asm__("FUN_080beea8");
     void draw(CG3dJVScene *scene, const void *style, const void *options) __asm__("FUN_080bef04");
     void add(CG3dJVSegmentBase *object) __asm__("FUN_080bef68");
+
+    int isNextManeuver(unsigned short id) const { return id == m_nextManeuver; }
 
     int hasManeuver(unsigned short id) const
     {

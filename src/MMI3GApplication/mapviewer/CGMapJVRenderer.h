@@ -223,6 +223,8 @@ private:
     int m_0[2];
 };
 
+struct CGMapJVTransformation;
+
 struct CGMapStyleProvider {
     int m_0;
     CGMapStylePath m_path;
@@ -331,6 +333,10 @@ public:
     const CGLineColor &lineColor() const { return m_lineColor; }
     unsigned short animationDuration(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
         __asm__("FUN_080bf088");
+    void getTransformation(CGMapJVTransformation *transformation, unsigned short duration, unsigned type, int mode) const
+        __asm__("FUN_080bf12c");
+    int animation() const { return m_animation; }
+    unsigned short animationTime() const { return m_animationTime; }
     int setNight(int flags, int mask) __asm__("FUN_080bfe68");
     void updateCache() __asm__("FUN_080bf854");
 
@@ -370,6 +376,22 @@ public:
 };
 
 class CGLContext;
+class CGMapIconContext;
+
+struct CGMapManeuverState {
+    CGMapManeuverState()
+    {
+        m_8 = 0;
+        m_c = 0;
+        m_laneAmount = 1;
+        m_kind = 2;
+    }
+
+    int m_kind;
+    int m_laneAmount;
+    int m_8;
+    int m_c;
+};
 
 class CGMapBasicInfoDrawer {
 public:
@@ -382,6 +404,8 @@ public:
     void setAppearance(const CGManeuverAppearance &appearance, int hasIcon, int hasIconText) __asm__("FUN_08d50800");
     void drawManeuver(const CGMapStyleDB &styles, CGLContext &context, const CScreenSize &size, unsigned short maneuver,
                       const CScreenPoint &position, const CScreenRect &rect) __asm__("FUN_08d521c4");
+    void layout(CGLContext &context, const CGMapIconContext &icons, const CScreenSize &size, const CScreenRect &viewport,
+                const CGMapManeuverState &state, int flags, int *icon, int *distance) __asm__("FUN_08d53a90");
     void drawOverlay(const CGMapStyleDB &styles, CGLContext &context, const CScreenSize &size, int flags)
         __asm__("FUN_08d53724");
 
@@ -562,6 +586,12 @@ private:
 };
 
 struct CGMapJVTransformation {
+    int operator!=(const CGMapJVTransformation &other) const
+    {
+        return m_scale != other.m_scale || m_angleX != other.m_angleX || m_x != other.m_x || m_y != other.m_y
+            || m_angleZ != other.m_angleZ;
+    }
+
     float m_scale;
     float m_angleX;
     float m_x;
@@ -650,15 +680,15 @@ private:
     void finishUpdate() __asm__("FUN_080be0e8");
     void clear(const CGMapSurface &surface) __asm__("FUN_080bd7c0");
     void drawManeuverId(const CGMapSurface &surface) __asm__("FUN_080bc2c8");
-    int drawTile(const CGMapSurface &surface, const CGManeuverTile *tile, const void *tileSet) __asm__("FUN_080bc854");
+    int drawTile(const CGMapSurface &surface, CG3dJVScene *scene, const CGManeuverTile *tile) __asm__("FUN_080bc854");
     int draw(const CGMapSurface &surface)
     {
         if (surface.size().m_width > 0 && surface.size().m_height > 0 && m_isVisible) {
-            if (!m_tile) {
+            if (!m_scene) {
                 drawManeuverId(surface);
                 return 1;
             }
-            return drawTile(surface, m_tile, m_tileSet);
+            return drawTile(surface, m_scene, m_tile);
         }
         return 0;
     }
@@ -689,8 +719,8 @@ private:
     int m_distance;
     int m_hasDistance;
     CGMapJVTransformation m_transformation;
+    CG3dJVScene *m_scene;
     const CGManeuverTile *m_tile;
-    const void *m_tileSet;
     unsigned short m_tileId;
     CGManeuverAppearance m_appearance;
     CHBTimer m_timer;
