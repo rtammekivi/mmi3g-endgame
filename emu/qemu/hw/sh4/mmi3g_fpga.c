@@ -20,7 +20,7 @@
 OBJECT_DECLARE_SIMPLE_TYPE(MMI3GFPGAState, MMI3G_FPGA)
 
 #define BAR_SIZE 0x08000000
-#define FPGA_VERSION 0x00040001
+#define BAR_SIZE_BASIC 0x10000000
 #define NR_LINES 15
 
 static const uint32_t cd_modules[] = { 0x08004000, 0x10008000, 0xffffffff };
@@ -55,7 +55,10 @@ struct MMI3GFPGAState {
     MMI3GPciDma *dma;
     MMI3GAudio *audio;
     MMI3GAux *aux;
+    MMI3GFpgaGfx *gfx;
+    MMI3GFpgaI2C *i2c[2];
     char *audio_dir, *audio_in, *ami, *ipod_audio, *aux_in, *car;
+    uint16_t devid;
 };
 
 static void fpga_update(MMI3GFPGAState *s)
@@ -153,7 +156,7 @@ static uint64_t top_read(void *opaque, hwaddr addr, unsigned size)
     case 0x18:
         return s->mask;
     case 0x24:
-        return FPGA_VERSION;
+        return s->devid == 0x9304 ? 0x00030001 : 0x00040001;
     }
     if (!top_known(addr)) {
         qemu_log_mask(LOG_UNIMP, "fpga: read 0x%06" HWADDR_PRIx "/%u\n",
@@ -234,10 +237,12 @@ static void fpga_realize(PCIDevice *d, Error **errp)
 {
     MMI3GFPGAState *s = MMI3G_FPGA(d);
 
+    pci_set_word(d->config + PCI_DEVICE_ID, s->devid);
     s->store = g_malloc0(BAR_SIZE);
     qdev_init_gpio_in(DEVICE(d), fpga_set_irq, NR_LINES);
     qdev_init_gpio_out_named(DEVICE(d), &s->irl, "irl", 1);
-    memory_region_init(&s->bar, OBJECT(s), "fpga", BAR_SIZE);
+    memory_region_init(&s->bar, OBJECT(s), "fpga",
+                       s->devid == 0x9304 ? BAR_SIZE_BASIC : BAR_SIZE);
     memory_region_init_io(&s->rest, OBJECT(s), &rest_ops, s, "fpga-unimp",
                           BAR_SIZE);
     memory_region_add_subregion_overlap(&s->bar, 0, &s->rest, -1);
@@ -246,7 +251,8 @@ static void fpga_realize(PCIDevice *d, Error **errp)
     memory_region_add_subregion(&s->bar, 0, &s->top);
     pci_register_bar(d, 0, PCI_BASE_ADDRESS_SPACE_MEMORY, &s->bar);
     s->ioc = mmi3g_ioc_init(OBJECT(s), &s->bar, 0xb0000,
-                            fpga_irq_source(s, 10), &s->ioc_chr);
+                            fpga_irq_source(s, 10), &s->ioc_chr,
+                            s->devid == 0x9304 ? 9304 : 9307);
     s->mlb = mmi3g_mlb_init(OBJECT(s), &s->bar, 0x80000,
                             fpga_irq_source(s, 8), &s->mlb_chr);
     s->inic = mmi3g_inic_new(OBJECT(s), s->mlb, &s->most_net);
@@ -274,6 +280,15 @@ static void fpga_realize(PCIDevice *d, Error **errp)
                     cd_modules, drive_get(IF_IDE, 0, 0), NULL);
     mmi3g_eide_init(OBJECT(s), &s->bar, 0x800000, fpga_irq_source(s, 12),
                     hdd_modules, NULL, drive_get(IF_IDE, 1, 1));
+    if (s->devid == 0x9304) {
+        s->gfx = mmi3g_fpga_gfx_init(OBJECT(s), &s->bar, fpga_irq_source(s, 9));
+        s->i2c[0] = mmi3g_fpga_i2c_init(OBJECT(s), &s->bar, 0x400000,
+                                        fpga_irq_source(s, 5), "fpga-i2c0");
+        s->i2c[1] = mmi3g_fpga_i2c_init(OBJECT(s), &s->bar, 0x490000,
+                                        fpga_irq_source(s, 5), "fpga-i2c2");
+        i2c_slave_create_simple(mmi3g_fpga_i2c_bus(s->i2c[0]), TYPE_ADV7180,
+                                0x20);
+    }
 }
 
 static void fpga_reset_hold(Object *obj, ResetType type)
@@ -289,6 +304,11 @@ static void fpga_reset_hold(Object *obj, ResetType type)
     mmi3g_pcidma_reset(s->dma);
     mmi3g_audio_reset(s->audio);
     mmi3g_aux_reset(s->aux);
+    if (s->gfx) {
+        mmi3g_fpga_gfx_reset(s->gfx);
+        mmi3g_fpga_i2c_reset(s->i2c[0]);
+        mmi3g_fpga_i2c_reset(s->i2c[1]);
+    }
     for (int i = 0; i < ARRAY_SIZE(uarts); i++) {
         mmi3g_fpga_uart_reset(s->uart[i]);
     }
@@ -319,6 +339,7 @@ static const Property fpga_properties[] = {
     DEFINE_PROP_STRING("ipod-audio", MMI3GFPGAState, ipod_audio),
     DEFINE_PROP_STRING("aux-in", MMI3GFPGAState, aux_in),
     DEFINE_PROP_STRING("car", MMI3GFPGAState, car),
+    DEFINE_PROP_UINT16("devid", MMI3GFPGAState, devid, 0x9308),
 };
 
 static void fpga_class_init(ObjectClass *klass, const void *data)

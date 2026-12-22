@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/lib/dll/iofs-ser-ipod.so
 src=$root/src/iofs-ser-ipod
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -41,6 +43,6 @@ done
 echo '{ global: iofs_module; local: *; };' > exports.ver
 "$ld" -EL -m shlelf_nto -shared -soname iofs-ser-ipod.so -z now -z nocombreloc --version-script exports.ver -o iofs-ser-ipod.elf \
     crti.o crtbegin.o ser_ipod.o libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --no-trim --paddr 0x0847b000 iofs-ser-ipod.elf iofs-ser-ipod.so NAME=iofs-ser-ipod.so \
+"$root/tools/qnx_info.py" --usemsg --no-trim --paddr $fw_paddr iofs-ser-ipod.elf iofs-ser-ipod.so NAME=iofs-ser-ipod.so \
     "DESCRIPTION=IPOD Driver" DATE=2009/01/12-11:03:16-EST STATE=stable HOST=ccbuild USER=builder \
     VERSION=12.7.14.2.K TAGID=2039@210807

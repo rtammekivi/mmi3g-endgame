@@ -1,7 +1,7 @@
 # ndr
 
 Navigation dead reckoning (`usr/bin/ndr`), the only client of `/dev/flexgps`; it serves `/dev/ndr`. C++ against
-libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C objects of `layout/ndr.cobjects`.
+libecpp-ne (no exceptions, no RTTI). `make ndr hnav` links firmware asm with the C objects of `layout/ndr.cobjects`.
 
 ## Build facts
 

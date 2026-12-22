@@ -4,11 +4,11 @@ How a card built here gets onto the 3G High (K0257). Installing a release is in 
 
 ## Card
 
-- `make fw` packs the card into `out/build/fw/card`: `metainfo2.txt`, `MU9307`, `MU9308` (65 MB). It replaces
+- `make fw hnav` packs the card into `out/build/fw/card`: `metainfo2.txt`, `MU9307`, `MU9308` (65 MB). It replaces
   `ifs-root` and `efs-system` only.
 - The update only offers a module whose version differs from the installed one, so `version.txt` gets a new
   `ifs-root`/`efs-system` number for every card.
-- `make release` (with `xdelta3` on the path) writes `out/build/mmi3g-endgame-<ifs-root version>.zip`: xdelta3
+- `make release hnav` (with `xdelta3` on the path) writes `out/build/mmi3g-endgame-<ifs-root version>.zip`: xdelta3
   patches of the changed files against the stock update, `apply.sh`, `apply.bat`, and the hashes of the stock files
   and the card.
   `tools/publish.sh` tags `v<version>` on the pushed `main` and publishes the zip as a GitHub release, with the
@@ -38,7 +38,7 @@ The customer update (without the red menu) needs an `AudiUpdate.txt` and is not 
 
 ## Over the phone relay
 
-For quick iterations, `tools/mmi.sh flash [--no-reboot] [fw dir]` (default `out/build/fw`, after `make fw`) updates
+For quick iterations, `tools/mmi.sh flash [--no-reboot] [fw dir]` (default `out/build/fw`, after `make fw hnav`) updates
 the running unit through the phone relay (`DEBUGGING.md`), with no card and one restart:
 
 1. ifs-root, when its `cksum` differs from `/mnt/persistence/endgame/ifs-root.cksum`: the image goes to the HDD
@@ -74,7 +74,7 @@ Files left in the kept places survive the flash; a binary that reads a hook or o
   "Emergency application will do nothing!" and shuts down after about a minute. Write ifs-root from its shell
   (2026-12-19, card 3d3a after a relay flash was cut off; serial over a phone with a USB-TTL adapter and a
   serial-to-TCP bridge app works as well as a laptop):
-  1. A card on SD slot 1 with the image in `MU9308/ifs-root/41/default/ifs-root.ifs` (the card from `make fw`).
+  1. A card on SD slot 1 with the image in `MU9308/ifs-root/41/default/ifs-root.ifs` (the card from `make fw hnav`).
   2. Short MMI RxD (top pin 5) to GND and restart with SETUP + control knob + top-right soft key; IPL stops at `=>`.
      Remove the short and connect the adapter.
   3. `boot 1c0000` starts the emergency IFS; "Emergency shell started" and a `#` prompt follow. Start `ksh`, then

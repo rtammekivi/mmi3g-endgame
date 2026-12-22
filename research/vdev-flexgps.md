@@ -5,7 +5,7 @@ are in `WHOLE-BINARY.md` and `C-BYTE-MATCH.md`.
 
 ## Build
 
-`make vdev-flexgps` links the ifs-root file (static executable, 344 KB, no section headers) byte for byte from C
+`make vdev-flexgps hnav` links the ifs-root file (static executable, 344 KB, no section headers) byte for byte from C
 objects plus the asm generated from the firmware file for everything not yet in C.
 
 | Part | Address range | Built with |

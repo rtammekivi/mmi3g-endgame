@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/MMI3GPerfLoad
 libc=$root/layout/so/libc.so.2
 src=$root/src/MMI3GPerfLoad
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -61,7 +63,7 @@ sh4-unknown-linux-gnu-objcopy --add-symbol '*ABS*=0,local' MMI3GPerfLoad.o
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o MMI3GPerfLoad.ld \
     crti.o crt1.o crtbegin.o MMI3GPerfLoad.o libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --pack --note-size 0x54 --paddr 0x0d136000 --size 0x425f \
+"$root/tools/qnx_info.py" --usemsg --pack --note-size 0x54 --paddr $fw_paddr --size $fw_size \
     --usage-raw "$src/MMI3GPerfLoad.use" MMI3GPerfLoad.ld MMI3GPerfLoad \
     NAME=MMI3GPerfLoad "DESCRIPTION=MMI3G Project Specific Tool" DATE=2005/11/24-09:29:43-WEST STATE=Experimental \
     HOST=OEHEP005 USER=jschuler

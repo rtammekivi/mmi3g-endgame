@@ -67,7 +67,6 @@ typedef struct {
 static const char sw_name[] = "V850 1590";
 static const IOCVersion sw_appl = { 12, 3, 10 };
 static const uint8_t hw_sample = 0xd1;
-static const uint16_t hw_variant = 9307;
 static const uint8_t most_version[20] = {
     0x01, 0x10, 0x07, 0x02, 0x01, 0x11,
 };
@@ -243,7 +242,7 @@ static bool fblock_status(MMI3GIOCVehicle *v, uint16_t fkt, const uint8_t *p,
         return true;
     case FKT_HW_VERSION:
         r[(*n)++] = hw_sample;
-        stw_be_p(r + *n, hw_variant);
+        stw_be_p(r + *n, mmi3g_ioc_variant(v->ioc));
         *n += 2;
         return true;
     case FKT_MOST_VERSION:

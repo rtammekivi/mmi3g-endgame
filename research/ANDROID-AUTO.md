@@ -191,7 +191,7 @@ logic that come from DSI threads (`sourceFilled`, `sourceEmptied`, `audioUp`) an
 (`TimerSyncer`). `sourceReady` is the exception: it moves the handover on the DSI thread itself, because the
 content's `play()` right after it asks whether the source may start ahead of the audio.
 
-Host test: `tools/sm-host.sh` (after `make lsd`; `SM_CLASSES=<dir>:out/lsd/classes` puts newer classes in front)
+Host test: `tools/sm-host.sh` (after `make lsd hnav`; `SM_CLASSES=<dir>:out/lsd/classes` puts newer classes in front)
 runs the firmware's own state machine interpreter (`de.audi.tghu.smi`) with the system, tuner, media, navigation,
 tone, phone, car, info, settings and address book modules on the laptop, with recording stand-ins for the action
 proxies, models, keyboard and screens, and drives the cases above (`tools/sm-host/.../AndroidAutoScenario.java`):

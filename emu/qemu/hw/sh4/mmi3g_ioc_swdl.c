@@ -30,7 +30,6 @@
 #define FKT_BOOTLOADER 0xd03
 #define OP_GET 1
 #define HW_INDEX 41
-#define MU_VARIANT 9307
 #define REBOOT_MS 600
 #define MU_RESET_MS 500
 #define ERASE_MS_PER_4K 20
@@ -294,7 +293,7 @@ bool mmi3g_ioc_swdl_presctrl(MMI3GIOCSwdl *s, const uint8_t *p, uint8_t *r)
         return true;
     case ID_HW_INDEX:
         r[4] = (HW_INDEX + 90) / 10 << 4 | (HW_INDEX + 90) % 10;
-        stw_be_p(r + 5, MU_VARIANT);
+        stw_be_p(r + 5, mmi3g_ioc_variant(s->ioc));
         return true;
     }
     return false;

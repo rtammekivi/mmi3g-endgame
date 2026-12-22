@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/proc_tracker
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/proc_tracker
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/proc_tracker.link
@@ -125,6 +127,6 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o proc_tracker.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0d1cc000 --size 18590 --usemsg --note-size 0x5c --usage-raw "$root/src/proc_tracker/proc_tracker.usage" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usemsg --note-size 0x5c --usage-raw "$root/src/proc_tracker/proc_tracker.usage" \
     proc_tracker.elf proc_tracker \
     NAME=proc_tracker DATE=2008-07-30WEDT-08:29:59 TOOLBOX_VERSION=T08.08 QNX_VERSION=MOMENTICS_6_3_2 'QNX_LABEL=D:\p4\cocsys_products\sh4-qnx-m632-3.4.4-osp-trc-rel' GCC_VERSION=3_4_4 CPU=SH4

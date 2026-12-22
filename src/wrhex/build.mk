@@ -1,3 +1,3 @@
 COMPONENTS += wrhex
 wrhex.out := wrhex
-wrhex.orig := 3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/wrhex
+wrhex.orig := ifs-root_41/mnt/ifs-root/usr/bin/wrhex

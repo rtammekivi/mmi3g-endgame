@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/dev-mv2trace
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/dev-mv2trace
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/dev-mv2trace.link
@@ -156,5 +158,5 @@ roots+=$(sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk 'NF==3 {printf 
 roots+=$(comm -23 defined.txt exports.txt | awk '{printf " -u %s", $1}')
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc --gc-sections $roots -o dev-mv2trace.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0cdef000 --size 0x13000 --load-paddr --fill-bss \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --load-paddr --fill-bss \
     --usage-raw "$root/src/dev-mv2trace/dev-mv2trace.use" dev-mv2trace.elf dev-mv2trace

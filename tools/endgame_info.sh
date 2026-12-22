@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 usage='usage: endgame_info.sh <package> <outdir>'
-pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}")
+pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}" hnav)
 out=${2:?$usage}
 mkdir -p "$out"
 version=$(sed -n 's/^ifs-root=//p' "$root/version.txt")

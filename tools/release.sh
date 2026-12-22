@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 usage='usage: release.sh <package> <card> <zip>'
-pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}")
+pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}" hnav)
 card=$(cd "${2:?$usage}" && pwd)
 zip=$(realpath -m "${3:?$usage}")
 name=$(basename "$zip" .zip)

@@ -19,7 +19,7 @@ MU9307 and MU9308 share one set of images; the discs carry their BO_D3, DSP_G3_C
 - The Java HMI (`de.audi`, `com.harmanbecker`, `org.dsi`) compiles from source to identical or provably equivalent
   bytecode. `DSITracer.jar` is byte identical; `lsd.jxe` is romized by IBM's own tool and differs only in bytes the
   romizer leaves unwritten.
-- `make fw` packs every build into the stock update; every file except `ifs-root.ifs` (because of `lsd.jxe`) and
+- `make fw hnav` packs every build into the stock update; every file except `ifs-root.ifs` (because of `lsd.jxe`) and
   `metainfo2.txt` comes out identical to the stock package.
 
 ## Setup
@@ -37,10 +37,33 @@ nix store add --mode flat --name b8-0257_6.rar "B8 firmware package to 0257_6.ra
 ```
 
 The build links `fw/` to `nix build .#fw-k0257` (the archive's `0257_6 - 5th` metainfo2.txt, `MU9307/` and `MU9308/`,
-checked against `layout/fw.sha256`); `FW_PKG=<dir>` points at an unpacked copy instead. `make firmware` unpacks
+checked against `layout/fw.sha256`); `FW_PKG=<dir>` points at an unpacked copy instead. `make firmware hnav` unpacks
 ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against `layout/firmware.sha256`; a build
 that reads the firmware (a binary still partly in asm, the Java) runs it when `firmware/` is missing. Binaries fully
 in source build and verify without it.
+
+### MMI 3G Basic (BNav)
+
+`make bnav` builds the same components against the BNav_EU_K0260_1_D1 update for the MMI 3G Basic (MU9304) instead.
+Download "8R0906961DP (BNav_EU_K0260_1_D1).zip" from the
+[A5OC firmware thread](https://www.a5oc.com/threads/mmi-3g-basic-navigation-5-35-2-and-firmware-updates-currently-2022-2023.113473/)
+and add it to the Nix store once:
+
+```sh
+nix store add --mode flat --name bnav-k0260_1.zip "8R0906961DP (BNav_EU_K0260_1_D1).zip"
+```
+
+`fw-bnav/` links to `nix build .#fw-k0260`: the top-level `metainfo2.txt`, `MU9303/` and `MU9304/` of the archive's
+rar (version 1079; the older base in its disc dirs `1/` and `2/` is not used), checked against
+`layout/bnav.fw.sha256`. `make firmware bnav` unpacks it into `firmware/3gb-k0260/` and checks it against
+`layout/bnav.firmware.sha256`; builds go to `out/build-bnav/`.
+
+Each firmware is described by `layout/<fw>.fw` (`hnav` and `bnav`): its tree under `firmware/`, main
+unit, package, sums files and build parameters. `layout/<fw>.place` holds where mkifs placed each ifs-root ELF file
+(`tools/fw_place.py`), which the build scripts read through `tools/fw.sh` for `--paddr`/`--size`. Components a
+firmware does not ship, that still differ on it or that build on one of those (dsitracer on lsd) carry
+`<name>.fw := hnav` in their `build.mk`. On BNav the other 86 firmware components verify and `make fw-verify bnav`
+packs a card identical to the stock update.
 
 `sdcard/` holds tools that run from the SD card and ship only with the 3G+ firmware (showScreen). Their originals
 are not in the update and are not needed: `make <name>-verify` checks the build against `layout/sdcard.sha256`.
@@ -49,23 +72,26 @@ are not in the update and are not needed: `make <name>-verify` checks the build 
 
 ```sh
 nix develop
-make -j12              # every component, each into out/build/<name>/
-make -k -j12 verify    # every component checked against its firmware sha256
-make fw                # the firmware update, in out/build/fw/card/
+make -j12 hnav         # every component, each into out/build/<name>/
+make -k -j12 verify hnav  # every component checked against its firmware sha256
+make fw hnav           # the firmware update, in out/build/fw/card/
 ```
 
 | Target | Builds |
 |---|---|
 | `all` (default) | every component |
-| `<name>` | one component, e.g. `make libmmap` |
+| `<name>` | one component, e.g. `make libmmap hnav` |
 | `<name>-verify`, `verify` | one or every component, checked against `layout/firmware.sha256` |
 | `fw` | the firmware update (Firmware update below) |
 | `fw-verify` | `verify`, then every file of the update checked against `layout/fw.sha256` |
 | `qnx-<name>` | a helper program from `qnx/<name>/` |
 | `list`, `clean` | the targets; remove `out/build/` |
 
+Every target needs a firmware name, `hnav` or `bnav`: `make fw hnav`, `make verify bnav` (or `FW=bnav`; MMI 3G Basic
+(BNav) above).
+
 Each component has its recipe in `src/<dir>/build.sh` and its target in `src/<dir>/build.mk` (name, output, extra
-source dirs and `.orig`, the firmware file it rebuilds, which also places it in `make fw`). A target reruns only when
+source dirs and `.orig`, the firmware file it rebuilds, which also places it in `make fw hnav`). A target reruns only when
 its sources, `layout/<name>.*`, the tools its script uses or the toolchain change.
 
 ## Native binaries
@@ -116,7 +142,7 @@ tools/lsd.py compare   # every rebuilt class against the original (out/lsd/compa
 tools/lsd.py check src/lsd/<File>.java    # single files, -d for the javap diff
 ```
 
-`make lsd` builds `out/build/lsd/lsd.jxe` for ifs-root and `make dsitracer` builds `DSITracer.jar` for efs-system.
+`make lsd hnav` builds `out/build/lsd/lsd.jxe` for ifs-root and `make dsitracer hnav` builds `DSITracer.jar` for efs-system.
 `compare` grades each class as identical code, identical control flow, equivalent statements (`tools/lsdsem.py`) or
 different; `tools/lsdmut.py` checks the comparator by breaking equivalent methods and listing the breaks it misses.
 The romizer is IBM's `jar2jxe` 2.3 (WEME 6.1, Windows CE ARM), run under a user-mode emulator by `tools/jar2jxe.py`.
@@ -126,7 +152,7 @@ decompiled code elsewhere); `src/lsd-stubs/` declares two classes the HMI refere
 
 ## Firmware update
 
-`make fw` puts every component that rebuilds byte for byte into the stock K0257_6 update with `tools/pack_fw.sh`;
+`make fw hnav` puts every component that rebuilds byte for byte into the stock K0257_6 update with `tools/pack_fw.sh`;
 everything else stays the original. `version.txt` sets `metainfo2.txt`'s `release` and the ifs-root and efs-system
 versions. `FLASHING.md` describes getting a card onto the car.
 

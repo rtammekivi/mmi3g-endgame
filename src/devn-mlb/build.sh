@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/dll/devn-mlb.so
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/lib/dll/devn-mlb.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 src=$root/src/devn-mlb
 gen=$out/gen
 image=$out/image
@@ -83,6 +85,6 @@ done
 
 "$ld" -EL -m shlelf_nto -shared -Bsymbolic -soname devn-mlb.so -z now -z nocombreloc -o devn-mlb.elf \
     crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x08d46000 --size 0xe000 --usage "$src/mlb.c" devn-mlb.elf devn-mlb.so \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$src/mlb.c" devn-mlb.elf devn-mlb.so \
     NAME=devn-mlb.so DATE=2007/07/20_09-03-39_UTC HOST=OEKAP84H USER=TLink PLABEL=PL_qnx_devn-mlb_07295A \
     QNX_VERSION=630 QNX_LABEL=RL_qnx_os_630SP2_PSP10_07252A GCC_VERSION=3.4.4 CPU=sh

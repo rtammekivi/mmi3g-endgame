@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/checkFreeMem
 libc=$root/layout/so/libc.so.2
 src=$root/src/checkFreeMem
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$bu/ld/ld-new
 gcc295=$GCC_2_95_3/gcc
@@ -52,5 +54,5 @@ sh4-unknown-linux-gnu-objcopy --add-symbol '*ABS*=0,local' checkFreeMem.o
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o checkFreeMem.ld \
     crti.o crt1.o crtbegin.o checkFreeMem.o libgcc.a libc.so.2 slog.o crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --note-size 0x20 --paddr 0x0d18e000 --size 0x4b93 --usage-raw "$src/checkFreeMem.use" \
+"$root/tools/qnx_info.py" --usemsg --note-size 0x20 --paddr $fw_paddr --size $fw_size --usage-raw "$src/checkFreeMem.use" \
     checkFreeMem.ld checkFreeMem

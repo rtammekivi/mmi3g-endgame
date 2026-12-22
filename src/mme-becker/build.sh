@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/sbin/mme-becker
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/mme-becker.link
@@ -194,7 +196,7 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -E -o mme-becker.elf \
     crti.o crt1.o crtbegin.o "${inputs[@]}" units/align.o libc.so.2 crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x08b19000 --size 0x1ece6e --pack --usemsg \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --pack --usemsg \
     --usage-raw "$root/src/mme-becker/mme-becker.use" mme-becker.elf mme-becker NAME=mme-becker \
     "DESCRIPTION=MME Becker build" DATE=2009/01/12-11:07:56-EST STATE=stable HOST=ccbuild USER=builder \
     VERSION=12.7.14.2.K TAGID=2039@210807

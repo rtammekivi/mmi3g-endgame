@@ -81,8 +81,8 @@ def main():
     cfg.read(meta, encoding="latin-1")
     flash = bytearray(b"\xff" * SIZE)
     otp = None
+    prefix = os.path.basename(os.path.normpath(root)) + "\\ImageLayout\\"
     for sec in cfg.sections():
-        prefix = "MU9308\\ImageLayout\\"
         if not sec.startswith(prefix):
             continue
         name = sec[len(prefix):]
@@ -102,6 +102,9 @@ def main():
         else:
             print(f"{name:13} {start:#010x} erased")
             continue
+        size = int(cfg[sec]["ImageSize"].strip('"'))
+        if len(data) > size:
+            sys.exit(f"mkflash: {src} is {len(data)} bytes, {name} holds {size}")
         flash[start:start + len(data)] = data
         if name == "ifs-root":
             otp = secsi(data)

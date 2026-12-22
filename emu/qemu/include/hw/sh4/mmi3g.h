@@ -15,11 +15,24 @@
 #define TYPE_MMI3G_PFLASH "mmi3g-pflash"
 
 typedef struct MMI3GIOC MMI3GIOC;
+typedef struct MMI3GFpgaGfx MMI3GFpgaGfx;
+
+MMI3GFpgaGfx *mmi3g_fpga_gfx_init(Object *owner, MemoryRegion *bar,
+                                  qemu_irq irq);
+void mmi3g_fpga_gfx_reset(MMI3GFpgaGfx *g);
+
+typedef struct MMI3GFpgaI2C MMI3GFpgaI2C;
+
+MMI3GFpgaI2C *mmi3g_fpga_i2c_init(Object *owner, MemoryRegion *bar,
+                                  hwaddr base, qemu_irq irq, const char *name);
+I2CBus *mmi3g_fpga_i2c_bus(MMI3GFpgaI2C *s);
+void mmi3g_fpga_i2c_reset(MMI3GFpgaI2C *s);
 
 MemoryRegion *mmi3g_fpga_bar(PCIDevice *d);
 void mmi3g_usb_init(PCIBus *bus, int slot);
 MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
-                         qemu_irq irq, CharFrontend *chr);
+                         qemu_irq irq, CharFrontend *chr, uint16_t variant);
+uint16_t mmi3g_ioc_variant(MMI3GIOC *s);
 void mmi3g_ioc_reset(MMI3GIOC *s);
 
 typedef struct MMI3GMLB MMI3GMLB;

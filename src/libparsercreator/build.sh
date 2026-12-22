@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/libparsercreator.so
 src=$root/src/libparsercreator
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 gcc=$GCC_3_4_4/gcc
 as=("$bu/gas/as-new" -little)
@@ -64,4 +66,4 @@ MAP
     --version-script libparsercreator.map -o libparsercreator.elf \
     crti.o crtbegin.o "${objs[@]}" libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2 \
     crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x08ed1000 --size 32768 libparsercreator.elf libparsercreator.so
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size $fw_size libparsercreator.elf libparsercreator.so

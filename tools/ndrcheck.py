@@ -31,7 +31,8 @@ def setup(name):
     NAME = name
     for line in open(os.path.join(ROOT, "src/%s/build.mk" % name)):
         if line.startswith(name + ".orig :="):
-            BIN = os.path.join(ROOT, "firmware", line.split(":=", 1)[1].strip())
+            tree = re.search(r"^FW_TREE=(\S+)", open(os.path.join(ROOT, "layout/hnav.fw")).read(), re.M).group(1)
+            BIN = os.path.join(ROOT, "firmware", tree + line.split(":=", 1)[1].strip())
     for line in open(os.path.join(ROOT, "layout/%s.link" % name)):
         p = line.split()
         if p[:2] == ["section", ".rodata"]:

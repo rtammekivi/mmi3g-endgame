@@ -1,6 +1,6 @@
 # libscp_core
 
-`make libscp_core` is byte identical: C objects in `src/libscp_core` (and libparsercreator's `gcflexer.c`), the rest
+`make libscp_core hnav` is byte identical: C objects in `src/libscp_core` (and libparsercreator's `gcflexer.c`), the rest
 generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libparsercreator.so libtools.so libm.so.2 libasound.so.2

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/ejecthandler
 libc=$root/layout/so/libc.so.2
 src=$root/src/ejecthandler
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 gcc344=$GCC_3_4_4/gcc
 as=("$bu/gas/as-new" -little)
@@ -51,5 +53,5 @@ done
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o ejecthandler.elf \
     crt1.o crti.o crtbegin.o ejecthandler.o "${needed[@]}" crtend.o crtn.o
-"$root/tools/qnx_info.py" --paddr 0x0ccf8000 --size 0x4000 --load-paddr --fill-bss --usage-raw "$src/ejecthandler.use" \
+"$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --load-paddr --fill-bss --usage-raw "$src/ejecthandler.use" \
     ejecthandler.elf ejecthandler

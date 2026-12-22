@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/libqdb_cldr.so.1
 src=$root/src/libqdb_cldr
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc
@@ -41,6 +43,6 @@ cc "$src/cldr.c"
 
 "$ld" -EL -m shlelf_nto -shared -soname libqdb_cldr.so.1 -z now -z nocombreloc -o libqdb_cldr.elf \
     crti.o crtbegin.o "${objs[@]}" libsqlite3.so.1 libc.so.2 crtend.o crtn.o
-"$root/tools/qnx_info.py" --usemsg --no-trim --paddr 0x08ef3000 --size 0x4000 libqdb_cldr.elf libqdb_cldr.so.1 \
+"$root/tools/qnx_info.py" --usemsg --no-trim --paddr $fw_paddr --size $fw_size libqdb_cldr.elf libqdb_cldr.so.1 \
     NAME=libqdb_cldr.so "DESCRIPTION=QDB International Collation Routines" DATE=2009/01/12-11:01:33-EST \
     STATE=stable HOST=ccbuild USER=builder VERSION=12.7.14.2.K TAGID=2039@210807

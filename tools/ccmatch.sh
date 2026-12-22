@@ -45,4 +45,4 @@ trap 'rm -rf "$tmp"' EXIT
 "$BINUTILS_2_16_1/gas/as-new" --isa=sh4 -little -o "$tmp/f.o" "$tmp/f.s"
 orig=$(sed -n "s/^$bin\.orig := //p" "$root"/src/*/build.mk)
 python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$root/layout/$bin.bodies" \
-    "$root/firmware/$orig" "$tmp/f.o" "$addr"
+    "$root/firmware/$(sed -n 's/^FW_TREE=//p' "$root/layout/hnav.fw")$orig" "$tmp/f.o" "$addr"

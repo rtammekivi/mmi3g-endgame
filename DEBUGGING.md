@@ -28,7 +28,7 @@ Two ways to get them:
 
 - Through the phone: `tools/mmi.sh log` (or `mmi log` in Termux) saves sloginfo, pidin, the adblink log and the
   versions; `tools/mmi.sh pull <path>...` fetches the rest. See "Shell on the car through the phone" below.
-- Log card, without a phone or PC: `make showScreen`, then `tools/log_card.sh <dir>` and copy `<dir>` to the root
+- Log card, without a phone or PC: `make showScreen hnav`, then `tools/log_card.sh <dir>` and copy `<dir>` to the root
   of an empty FAT32 SD card. On insert the MMI shows a blue "Copying" screen, then green "Copied" or red "Failed",
   and the card holds `logs/<n>/` with every log above and `slog.txt`. A card holding `copie_scr.sh` is never
   played as a media source.

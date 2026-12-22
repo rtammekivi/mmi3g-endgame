@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/lib/libsse.so
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/lib/libsse.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 src=$root/src/libsse
 gen=$out/gen
 image=$out/image
@@ -88,4 +90,4 @@ MAP
 "$ld" -EL -m shlelf_nto -shared -soname libsse.so -z now -z nocombreloc \
     --version-script libsse.map -o libsse.elf \
     crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x08fcf000 --size "$(stat -c %s "$original")" libsse.elf libsse.so
+"$root/tools/mkifs_strip.py" --paddr $fw_paddr --size "$(stat -c %s "$original")" libsse.elf libsse.so

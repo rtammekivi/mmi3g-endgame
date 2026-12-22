@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-ifs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+fw_place mnt/ifs-root/usr/bin/pci-sh7785
+ifs=$root/firmware/${FW_TREE}ifs-root_41
 original=$ifs/mnt/ifs-root/usr/bin/pci-sh7785
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir>}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/pci-sh7785.link
@@ -125,6 +127,6 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o pci-sh7785.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0d156000 --size 75060 --usage "$root/src/pci-sh7785/pci-sh7785.use" \
+python3 "$root/tools/qnx_info.py" --paddr $fw_paddr --size $fw_size --usage "$root/src/pci-sh7785/pci-sh7785.use" \
     pci-sh7785.elf pci-sh7785 NAME=pci-sh7785 DATE=2007/07/13_14-34-49_UTC HOST=OEKAN22I USER=BAchauer \
     PLABEL=PL_qnx_pci-sh7785_07285A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632a_PSP3_07283A GCC_VERSION=3.4.4 CPU=sh

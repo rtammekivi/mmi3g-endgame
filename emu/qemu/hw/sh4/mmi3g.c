@@ -32,14 +32,23 @@
 #define STARTUP_INFO_ENV 0x8001
 #define STARTUP_INFO_CLOCK 0x8002
 #define DBG_IF "DBG_IF=scif.0xffeb0000.115200.1843200.16"
-#define FLASH_IFS_ROOT 0x00780000
 #define FLASH_IFS_EMG 0x001c0000
 
 static char *gps_pos;
 
 typedef struct {
+    uint16_t devid;
+    uint32_t ifs_root;
+    bool high;
+} MMI3GVariant;
+
+static const MMI3GVariant variant_high = { 0x9308, 0x00780000, true };
+static const MMI3GVariant variant_basic = { 0x9304, 0x00580000, false };
+
+typedef struct {
     SuperHCPU *cpu;
     uint32_t entry;
+    uint32_t ifs_root;
     BlockBackend *flash;
 } MMI3GBoot;
 
@@ -128,7 +137,7 @@ static void mmi3g_reset(void *opaque)
         uint32_t paddr, stored;
         gsize len;
 
-        img = flash_ifs(b->flash, FLASH_IFS_ROOT, &len);
+        img = flash_ifs(b->flash, b->ifs_root, &len);
         if (!img) {
             img = flash_ifs(b->flash, FLASH_IFS_EMG, &len);
         }
@@ -145,15 +154,19 @@ static void mmi3g_reset(void *opaque)
     b->cpu->env.pc = b->entry;
 }
 
-static void mmi3g_pci_devices(PCIBus *bus)
+static void mmi3g_pci_devices(PCIBus *bus, const MMI3GVariant *v)
 {
-    pci_create_simple(bus, PCI_DEVFN(1, 0), TYPE_MMI3G_NV18);
+    if (v->high) {
+        pci_create_simple(bus, PCI_DEVFN(1, 0), TYPE_MMI3G_NV18);
+    }
     mmi3g_usb_init(bus, 2);
 
-    pci_create_simple(bus, PCI_DEVFN(4, 0), TYPE_MMI3G_DM642);
+    if (v->high) {
+        pci_create_simple(bus, PCI_DEVFN(4, 0), TYPE_MMI3G_DM642);
+    }
 }
 
-static void mmi3g_init(MachineState *machine)
+static void mmi3g_init_variant(MachineState *machine, const MMI3GVariant *v)
 {
     MemoryRegion *sysmem = get_system_memory();
     MMI3GBoot *boot = g_new0(MMI3GBoot, 1);
@@ -165,6 +178,7 @@ static void mmi3g_init(MachineState *machine)
     MemoryRegion *low = g_new(MemoryRegion, 1);
 
     boot->cpu = SUPERH_CPU(cpu_create(machine->cpu_type));
+    boot->ifs_root = v->ifs_root;
     qemu_register_reset(mmi3g_reset, boot);
 
     if (machine->ram_size != DDR_SIZE) {
@@ -178,6 +192,7 @@ static void mmi3g_init(MachineState *machine)
     soc = sh7785_init(boot->cpu, sysmem, mmi3g_gps_init(gps_pos));
     pcic = sh7785_pci_init(sysmem);
     fpga = pci_new(PCI_DEVFN(0, 0), TYPE_MMI3G_FPGA);
+    qdev_prop_set_uint16(DEVICE(fpga), "devid", v->devid);
     if (qemu_chr_find("ioc")) {
         qdev_prop_set_chr(DEVICE(fpga), "ioc", qemu_chr_find("ioc"));
     }
@@ -187,7 +202,7 @@ static void mmi3g_init(MachineState *machine)
     pci_realize_and_unref(fpga, PCI_BUS(qdev_get_child_bus(pcic, "pci")),
                           &error_fatal);
     qdev_connect_gpio_out_named(DEVICE(fpga), "irl", 0, sh7785_irl(soc));
-    mmi3g_pci_devices(PCI_BUS(qdev_get_child_bus(pcic, "pci")));
+    mmi3g_pci_devices(PCI_BUS(qdev_get_child_bus(pcic, "pci")), v);
     for (int i = 0; i < ARRAY_SIZE(slot_irq); i++) {
         qdev_connect_gpio_out(pcic, i,
                               qdev_get_gpio_in(DEVICE(fpga), slot_irq[i]));
@@ -212,6 +227,16 @@ static void mmi3g_init(MachineState *machine)
     }
 }
 
+static void mmi3g_init(MachineState *machine)
+{
+    mmi3g_init_variant(machine, &variant_high);
+}
+
+static void mmi3g_basic_init(MachineState *machine)
+{
+    mmi3g_init_variant(machine, &variant_basic);
+}
+
 static char *mmi3g_get_gps(Object *obj, Error **errp)
 {
     return g_strdup(gps_pos);
@@ -223,15 +248,28 @@ static void mmi3g_set_gps(Object *obj, const char *value, Error **errp)
     gps_pos = g_strdup(value);
 }
 
-static void mmi3g_machine_init(MachineClass *mc)
+static void mmi3g_machine_common(MachineClass *mc)
 {
     object_class_property_add_str(OBJECT_CLASS(mc), "gps", mmi3g_get_gps,
                                   mmi3g_set_gps);
-    mc->desc = "Harman/Becker MMI 3G High (SH7785)";
-    mc->init = mmi3g_init;
     mc->default_cpu_type = TYPE_SH7785_CPU;
     mc->default_ram_size = DDR_SIZE;
     mc->default_ram_id = "mmi3g.ram";
 }
 
+static void mmi3g_machine_init(MachineClass *mc)
+{
+    mmi3g_machine_common(mc);
+    mc->desc = "Harman/Becker MMI 3G High (SH7785)";
+    mc->init = mmi3g_init;
+}
+
+static void mmi3g_basic_machine_init(MachineClass *mc)
+{
+    mmi3g_machine_common(mc);
+    mc->desc = "Harman/Becker MMI 3G Basic (SH7785)";
+    mc->init = mmi3g_basic_init;
+}
+
 DEFINE_MACHINE("mmi3g", mmi3g_machine_init)
+DEFINE_MACHINE("mmi3g-basic", mmi3g_basic_machine_init)

@@ -2,15 +2,16 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-usage='usage: pack_fw.sh <package> <outdir> {ifs|efs}:<path>=<file>... efs+:<new path>=<file>...'
-pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}")
+usage='usage: pack_fw.sh <package> <outdir> <firmware> {ifs|efs}:<path>=<file>... efs+:<new path>=<file>...'
+. "$root/tools/fw.sh" "${3:?$usage}"
+pkg=$("$root/tools/fw_pkg.sh" "${1:?$usage}" "$fw_id")
 out=${2:?$usage}
-shift 2
-ifs=MU9308/ifs-root/41/default/ifs-root.ifs
-efs=MU9308/efs-system/41/default/efs-system.efs
+shift 3
+ifs=$FW_MU/ifs-root/41/default/ifs-root.ifs
+efs=$FW_MU/efs-system/41/default/efs-system.efs
 
-[ -f "$pkg/metainfo2.txt" ] && [ -f "$pkg/$ifs" ] && [ -f "$pkg/$efs" ] || { echo "no K0257_6 update at $pkg (research/SOURCE.md: Setup)" >&2; exit 1; }
-(cd "$pkg" && sha256sum -c --quiet "$root/layout/fw.sha256") || { echo "$pkg: not the stock K0257_6 update (layout/fw.sha256)" >&2; exit 1; }
+[ -f "$pkg/metainfo2.txt" ] && [ -f "$pkg/$ifs" ] && [ -f "$pkg/$efs" ] || { echo "no $FW_NAME update at $pkg (research/SOURCE.md: Setup)" >&2; exit 1; }
+(cd "$pkg" && sha256sum -c --quiet "$root/$FW_PKG_SUMS") || { echo "$pkg: not the stock $FW_NAME update ($FW_PKG_SUMS)" >&2; exit 1; }
 
 ifs_args=() efs_args=() efs_new=()
 for a in "$@"; do
@@ -25,7 +26,8 @@ done
 
 rm -rf "$out"
 mkdir -p "$out/card"
-cp -a "$pkg/metainfo2.txt" "$pkg/MU9307" "$pkg/MU9308" "$out/card/"
+IFS=, read -ra units <<< "$FW_CARD"
+cp -a "$pkg/metainfo2.txt" "${units[@]/#/$pkg/}" "$out/card/"
 chmod -R u+w "$out/card"
 
 stage() {
@@ -61,7 +63,7 @@ while IFS== read -r key value; do
         ifs-root|efs-system) meta+=("version:$key=$value") ;;
         *) echo "version.txt: unknown key $key" >&2; exit 1 ;;
     esac
-done < "$root/version.txt"
-python3 -I "$root/tools/fw_metainfo.py" "$out/card/metainfo2.txt" MU9308 "${meta[@]}"
+done < "$root/$FW_VERSION"
+python3 -I "$root/tools/fw_metainfo.py" "$out/card/metainfo2.txt" "$FW_MU" "${meta[@]}"
 
 echo "$out/card/: ${#ifs_args[@]} ifs-root and $((${#efs_args[@]} + ${#efs_new[@]})) efs-system files from source"
