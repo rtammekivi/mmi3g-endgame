@@ -7785,6 +7785,11 @@ split src/MMI3GApplication/mapviewer/CGArrayReader.cc
 split src/MMI3GApplication/mapviewer/CGMapObjectSelection_streams.cc
 split src/MMI3GApplication/mapviewer/CGMapPosition_streams.cc
 split src/MMI3GApplication/mapviewer/CGPathPosition_streams.cc
+split src/MMI3GApplication/mapviewer/CGMap2DMessageProxy.cc
+split src/MMI3GApplication/mapviewer/CGMap2DMessageProxy_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMap2DPayload.cc
+split src/MMI3GApplication/mapviewer/CGMap2DStub_ctor.cc
+split src/MMI3GApplication/mapviewer/CGMap2DStub_responses.cc
 split src/MMI3GApplication/mapviewer/CGMapView_routes.cc
 split src/MMI3GApplication/mapviewer/CGCarPositionData.cc
 split src/MMI3GApplication/mapviewer/CGMapSubject.cc
