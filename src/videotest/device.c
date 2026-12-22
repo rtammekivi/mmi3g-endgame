@@ -66,8 +66,8 @@ int devctlVideoCtrl(int command, void *data, int size)
     uint64_t timeout = getTimeout(devctlTimeout);
 
     do {
-        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY | TIMER_ABSTIME, NULL, &timeout,
-                         NULL) >= 0)
+        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY | TIMER_ABSTIME, NULL, &timeout, NULL)
+            >= 0)
             ret = devctl(deviceFd, command, data, size, NULL);
     } while (ret == EINTR);
     if (ret == ETIMEDOUT) {
