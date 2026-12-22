@@ -177,7 +177,7 @@ int SAIP_SetDebugMode(struct Saip *saip, struct GCFStruct *gcf, int *mode) __asm
 int SAIP_SendResponse(struct Saip *saip, int result, struct GCFStruct *gcf) __asm__("FUN_080933a4");
 int SAIPDbgData_ModeListReset(void *dbg) __asm__("FUN_0809a16c");
 int SAIPDbgData_ModeListGetNext(void *dbg, struct GCFStruct **gcf) __asm__("FUN_0809a35c");
-int SAIPDbgData_Dump(void *dbg, int module, unsigned int size, const void *data, const char *name, int channel) __asm__("FUN_0809a86c");
+int SAIPDbgData_Dump(struct SAIPDbgData *dbg, unsigned int module, unsigned int size, const void *data, const char *name, unsigned int channel) __asm__("FUN_0809a86c");
 int SAIPConfData_GetModeType(struct SAIPConfData *conf, const char *mode, int *type) __asm__("FUN_080998f4");
 int SaipEvent_DeInit(struct SaipEvent **event) __asm__("FUN_0809adc0");
 
@@ -247,7 +247,7 @@ int SaipEventLists_DeInit(struct SaipEventLists **lists) __asm__("FUN_0809b1fc")
 
 int SAIP_StartDebugCB(struct Saip *saip, struct GCFStruct *gcf) __asm__("FUN_08093778");
 int SAIP_GetSSEChannels(struct Saip *saip, struct GCFListFV *list, unsigned int **out, unsigned int cnt) __asm__("FUN_08094320");
-void SAIP_AmxPostModeSwitchCB(struct Saip *saip, const char *mode) __asm__("FUN_080981b8");
+void SAIP_AmxPostModeSwitchCB(void *data, const char *mode) __asm__("FUN_080981b8");
 int SAIP_GetSSEData(struct Saip *saip, const char *id, char **data) __asm__("FUN_080988e0");
 int SaipEvent_CreateParamFV(struct GCFListFV **fv, const char *id, const char *value) __asm__("FUN_08098a3c");
 int SAIPConfData_GetSSEBSDFile(struct SAIPConfData *conf, int no, char **path) __asm__("FUN_08098e3c");
@@ -268,6 +268,6 @@ int SaipEventLists_SendSSEParamEvents(struct SaipEventLists *lists, struct Saip 
 int SaipEventLists_Add(struct SaipEventLists *lists, struct GCFStruct *gcf) __asm__("FUN_0809b258");
 int SaipEventLists_SetCycleTime(struct SaipEventLists *lists, struct SaipEvent *event, int time) __asm__("FUN_0809ac68");
 int SaipEventLists_Append(struct SaipEventLists *lists, struct SaipEvent *event, const char *trigger) __asm__("FUN_0809ad50");
-int SAIPDevData_StartPALDevices(void *list) __asm__("FUN_080f8b78");
+int SAIPDevData_StartPALDevices(void *list) __asm__("FUN_080f7cf4");
 
 #endif
