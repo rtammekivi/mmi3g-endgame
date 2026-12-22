@@ -1,4 +1,5 @@
 08044260 src/devb-sdc-hbfpga/info.c .rodata=080571e8 -O2 -fno-regmove
+08044480 src/devb-sdc-hbfpga/sdc_hw.c .rodata=08057340 -O2 -fno-regmove -fno-unit-at-a-time -redefine-sym=options=d_0805beac -redefine-sym=module_version=FUN_08044100 -redefine-sym=bitmask_snprintf=FUN_080423e0
 08052e00 src/devb-sdc-hbfpga/pcidma.c .rodata=08059a18 .data=0805bef4 .bss=0805cc38 -O2 -fpic -redefine-sym=_pcidma_setup_fpga=FUN_080540c0
 080537e0 src/devb-sdc-hbfpga/pcidma_fpga.c .rodata=08059be8 .data.rel.ro.local=0805b6c0 .data.rel.local=0805bf24 .bss=0805cc40 -O2 -fpic
 08054620 src/devb-sdc-hbfpga/pcidma_cpu.c .rodata=08059f00 .data.rel.ro=0805b780 -O2 -fpic
