@@ -25,6 +25,8 @@ public:
     virtual void processEvent(const CSPHAudioManagementNotificationEvent &event) __asm__("FUN_0893a1a8");
     virtual void processEvent(const CSPHMediaRecorderDiagnosisNotificationEvent &event) __asm__("FUN_0893a344");
 
+    void setSoundPosition(const int &position) __asm__("FUN_0893a354");
+
 private:
     CSPAudioManagementProxy *mSPAudioManagementProxyPtr;
     CSPHSoundProxy *mSPHSoundProxyPtr;
@@ -34,7 +36,17 @@ private:
     short m_200;
     int m_204;
     int m_208;
-    char m_212[22];
+    short m_entertainmentLowering;
+    short m_entertainmentMin;
+    short m_entertainmentMax;
+    short m_sdsMin;
+    short m_sdsMax;
+    short m_naviMin;
+    short m_naviMax;
+    short m_telephoneMin;
+    short m_telephoneMax;
+    short m_trafficMin;
+    short m_trafficMax;
 };
 
 #endif

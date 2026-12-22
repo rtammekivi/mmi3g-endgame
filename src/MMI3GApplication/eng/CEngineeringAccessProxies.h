@@ -22,6 +22,10 @@ public:
     unsigned m_id;
 };
 
+template <> CHBList<int>::CHBList();
+template <> CHBList<int>::~CHBList();
+template <> void CHBList<int>::append(const int &value) __asm__("FUN_0806bec8");
+
 class CDiagnoseSpeechNotificationEvent;
 
 class CDiagnoseSpeechListener {
@@ -41,6 +45,8 @@ public:
     void requestNotification(unsigned id, CDiagnoseSpeechListener *listener) __asm__("FUN_09085008");
     void removeNotification(CDiagnoseSpeechListener *listener) __asm__("FUN_09085030");
     void removeNotification(unsigned id, CDiagnoseSpeechListener *listener) __asm__("FUN_0908501c");
+    int requestStartMonitoring(CDiagnoseSpeechListener *listener, const CHBList<int> &channels, const CHBString &name) __asm__("FUN_0908543c");
+    int requestStopMonitoring(CDiagnoseSpeechListener *listener, const CHBList<int> &channels, const CHBString &name) __asm__("FUN_090853c4");
 
     char m_pad0[252];
     int m_monitoringError;
@@ -136,6 +142,7 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0919a624");
     void requestNotification(unsigned id, CSCradleDiagnoseListener *listener) __asm__("FUN_0919a684");
     void removeNotification(CSCradleDiagnoseListener *listener) __asm__("FUN_0919a6ac");
+    void requestSetGsmPersistent(const int &on) __asm__("FUN_0919a764");
 };
 
 class CSGBluetoothNotificationEvent;
@@ -366,6 +373,22 @@ public:
     void requestNotification(unsigned id, CSPAudioManagementListener *listener) __asm__("FUN_083953b0");
     void removeNotification(CSPAudioManagementListener *listener) __asm__("FUN_083953d8");
     void removeNotification(unsigned id, CSPAudioManagementListener *listener) __asm__("FUN_083953c4");
+    void requestSetVolume(const int &source, const int &sink, const int &type, short value) __asm__("FUN_08395440");
+    struct VolumeSetting {
+        int source;
+        int sink;
+        int type;
+        short value;
+    };
+
+    int volumeSettingState() const { return m_volumeSettingState; }
+    const VolumeSetting &getVolumeSetting(int &state) const { state = m_volumeSettingState; return m_volumeSetting; }
+
+private:
+    char m_pad0[100];
+    VolumeSetting m_volumeSetting;
+    char m_pad116[192];
+    int m_volumeSettingState;
 };
 
 class CSPDiagHddNotificationEvent;
@@ -405,6 +428,7 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091293b8");
     void requestNotification(unsigned id, CSPHAMEngineeringListener *listener) __asm__("FUN_09129418");
     void removeNotification(CSPHAMEngineeringListener *listener) __asm__("FUN_09129440");
+    void requestSetMuteBehaviour(const int &mode) __asm__("FUN_091294a8");
 };
 
 class CSPHAMFMTunerNotificationEvent;
@@ -463,6 +487,9 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0912f3f0");
     void requestNotification(unsigned id, CSPHAMFMTunerEngineeringListener *listener) __asm__("FUN_0912f438");
     void removeNotification(CSPHAMFMTunerEngineeringListener *listener) __asm__("FUN_0912f44c");
+    void requestCommand(const int &command) __asm__("FUN_0912f4b4");
+    void requestScan(const int &direction) __asm__("FUN_0912f59c");
+    void requestReset() __asm__("FUN_0912f708");
 };
 
 class CSPHAudioManagementNotificationEvent;
@@ -483,6 +510,15 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_09131d68");
     void requestNotification(unsigned id, CSPHAudioManagementListener *listener) __asm__("FUN_09131dc8");
     void removeNotification(CSPHAudioManagementListener *listener) __asm__("FUN_09131df0");
+    void fadeToConnection(const int &source) __asm__("FUN_09131ec0");
+    void requestActiveEntertainmentConnection(const int &source) __asm__("FUN_09131e58");
+    const int &getActiveEntertainmentConnection(int &state) const { state = m_connectionState; return m_connection; }
+
+private:
+    char m_pad0[108];
+    int m_connectionState;
+    char m_pad112[8];
+    int m_connection;
 };
 
 class CSPHBluetoothNotificationEvent;
@@ -543,6 +579,13 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091397b4");
     void requestNotification(unsigned id, CSPHBtPresCtrlListener *listener) __asm__("FUN_0913982c");
     void removeNotification(CSPHBtPresCtrlListener *listener) __asm__("FUN_09139840");
+    const unsigned char &getCount(int &state) const { state = m_countState; return m_count; }
+
+private:
+    char m_pad0[124];
+    int m_countState;
+    char m_pad128[32];
+    unsigned char m_count;
 };
 
 class CSPHBthsHmiCtrlNotificationEvent;
@@ -751,12 +794,33 @@ private:
     int m_data[3];
 };
 
+class CSoundPosition {
+public:
+    CSoundPosition(const CSoundPosition &other) __asm__("FUN_091a9fac");
+    ~CSoundPosition() __asm__("FUN_091a9fc0");
+
+    int m_0;
+    short m_value;
+};
+
 class CSPHSoundProxy {
 public:
     static CSPHSoundProxy *createProxy(const char *name) __asm__("FUN_091ace38");
     static void releaseProxy(const char *name) __asm__("FUN_091ace64");
     void requestNotification(unsigned id, CSPHSoundListener *listener) __asm__("FUN_091acec4");
     void removeNotification(CSPHSoundListener *listener) __asm__("FUN_091aceec");
+    void requestVolumeSettings(const int &kind, short value) __asm__("FUN_091acf54");
+    void requestSetFader(const int &kind, short value) __asm__("FUN_091ad254");
+    void requestSetBalance(const int &kind, short value) __asm__("FUN_091ad354");
+    void requestSetGainOffset(const int &source, short value) __asm__("FUN_091ad6a8");
+    void requestSoundPosition(const int &kind) __asm__("FUN_091ad7b0");
+    const CSoundPosition &getSoundPosition(int &state) const { state = m_soundPositionState; return m_soundPosition; }
+
+private:
+    char m_pad0[112];
+    CSoundPosition m_soundPosition;
+    char m_pad120[196];
+    int m_soundPositionState;
 };
 
 class CSPHSplashscreenCtrlNotificationEvent;
@@ -895,6 +959,8 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_087318ec");
     void requestNotification(unsigned id, CSPHTelephonyListener *listener) __asm__("FUN_08731964");
     void removeNotification(CSPHTelephonyListener *listener) __asm__("FUN_0873198c");
+    int requestAcceptCall(CSPHTelephonyListener *listener, const int &mode) __asm__("FUN_08731bbc");
+    void requestTelPower(CSPHTelephonyListener *listener, const int &on) __asm__("FUN_08731ff8");
 };
 
 class CSPHTmcNotificationEvent;
