@@ -5155,7 +5155,6 @@ split src/MMI3GApplication/nav/CGNavDevUtil_values.cc
 split src/MMI3GApplication/nav/CGNavDevUtil_trip.cc
 split src/MMI3GApplication/nav/CGNavDevUtil_signpost.cc
 split src/MMI3GApplication/nav/CGNavDevUtil_route.cc
-split src/MMI3GApplication/nav/CGNavDevMachine_event.cc
 split src/MMI3GApplication/nav/CGNavDevAMClient.cc
 split src/MMI3GApplication/nav/CNavRouteOptionCriteria.cc
 split src/MMI3GApplication/nav/CGNavDevUtil_names.cc

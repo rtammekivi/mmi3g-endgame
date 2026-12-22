@@ -20,9 +20,9 @@ void CGNavDevMachine::processError(const CGNavDevMessage &message)
 void CGNavDevMachine::processEvent(const CGNavDevEvent &event)
 {
     if (event.type() == 2) {
-        if (event.isActive() == 0)
+        if (!event.isActive())
             onDisconnected();
         else
-        onConnected();
+            onConnected();
     }
 }
