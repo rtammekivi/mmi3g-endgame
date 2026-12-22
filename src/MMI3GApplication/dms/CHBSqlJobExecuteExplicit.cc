@@ -229,6 +229,39 @@ bool CHBSqlJobExecuteExplicit::executeQuery(const CDmsUpdate &update, int *chang
     return ok;
 }
 
+bool CHBSqlJobExecuteExplicit::executeStatement(const CDmsUpdate &update, int *changes)
+{
+    bool ok = false;
+    int hasAlternative = update.m_alternative.isEmpty() ? 0 : 1;
+    CHBString query(update.m_query);
+    CHBString text(query);
+    CHBString marker(sqlMarker);
+    const char *pattern = sqlMarker;
+    CHBStringIterator end = query.end();
+    CHBStringIterator it = query.find(marker);
+    while (it != end && !m_aborted) {
+        CHBString number;
+        number.format(sqlNumberFormat, m_lastId);
+        text.replace(it, strlen(pattern), number);
+        it = text.find(CHBString(pattern), it);
+    }
+    if (!m_aborted)
+        ok = executeQuery(update, changes, text);
+    if (hasAlternative && *changes == 0 && !m_aborted) {
+        CHBString query(update.m_alternative);
+        CHBString text(query);
+        it = text.find(marker);
+        while (it != text.end()) {
+            CHBString number;
+            number.format(sqlNumberFormat, m_lastId);
+            text.replace(it, strlen(pattern), number);
+            it = text.find(CHBString(pattern), it);
+        }
+        ok = executeQuery(update, changes, text);
+    }
+    return ok;
+}
+
 int CHBSqlJobExecuteExplicit::execute()
 {
     int count = m_statements.count();
