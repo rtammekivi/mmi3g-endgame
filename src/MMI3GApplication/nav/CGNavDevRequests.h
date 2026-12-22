@@ -1066,6 +1066,7 @@ void extractSectionInfo(const CNavSectionInfo &info, const CGNavDevByteList &inf
 class CGNavDevRequests {
 public:
     void newTrip(const CNavTripDefinition &definition, int options, const CNavTripStart &start) __asm__("FUN_08e2bc38");
+    int routeChange(int &routeHandle, CGSegmentId &segmentId, int &changes) const __asm__("FUN_08e2bef8");
     int testTrip(int &command, CGNavDevTestTrip &trip) const __asm__("FUN_08e2c1c0");
     int unblockAll(unsigned short routeHandle) __asm__("FUN_08e2c4c4");
     int blockAhead(unsigned short routeHandle, int length) __asm__("FUN_08e2c588");

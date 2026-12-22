@@ -51,6 +51,8 @@ public:
 
 class CGNavRTContainer : public CGNavRTNode {
 public:
+    CGNavRTContainer();
+    explicit CGNavRTContainer(int level);
     virtual ~CGNavRTContainer();
     virtual int accept(CGNavRTVisitor *visitor) __asm__("FUN_08d87918");
 };

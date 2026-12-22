@@ -28,6 +28,7 @@ public:
     CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
     bool operator==(const CGSegmentId &other) const __asm__("FUN_081b029c");
     CGSegmentId &operator=(const CGSegmentId &other) __asm__("FUN_081b03bc");
+    void clear() __asm__("FUN_081b02d4");
     void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
 
 private:

@@ -35,6 +35,9 @@ private:
 
 class CGNavRTFindSegment : public CGNavRTVisitor {
 public:
+    explicit CGNavRTFindSegment(const CGSegmentId &segmentId);
+    const int &isFound() const { return m_isFound; }
+    CGNavRTNode *node() const { return m_node; }
     virtual ~CGNavRTFindSegment();
     virtual int visit(CGNavRTNode *node);
 
