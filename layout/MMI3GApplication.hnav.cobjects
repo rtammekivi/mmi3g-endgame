@@ -5311,6 +5311,8 @@ split src/MMI3GApplication/nav/CGMostSubsystemDefaultConfig.cc
 split src/MMI3GApplication/nav/CGPacketizerHandler.cc
 split src/MMI3GApplication/nav/CGPacketizerConnection.cc
 split src/MMI3GApplication/nav/CGMOSTSubSystem.cc
+split src/MMI3GApplication/nav/CSGNavSdsInterface.cc
+split src/MMI3GApplication/nav/CSGRouteTreeExtensionInterface.cc
 split src/MMI3GApplication/moip/CISMOIPSpy.cc
 split src/MMI3GApplication/moip/CHBMostOverIPEventSerializer.cc
 split src/MMI3GApplication/moip/CHBMostOverIPEvent.cc
