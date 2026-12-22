@@ -66,6 +66,7 @@ public:
     char *data() { return const_cast<char *>(m_content.data()); }
     const CGdbTileContent *content() const { return &m_content; }
     void stringSizes(int *count, int *size) __asm__("FUN_08cac5bc");
+    void indexStrings(char **index, int count, char *text, int size) __asm__("FUN_08cac924");
     int stringSize() __asm__("FUN_08cac560");
     int expandStrings(char *text, int size, CGHeapReference &reference) __asm__("FUN_08cac1e4");
     int string(int id, char *text, int size) __asm__("FUN_08cac2b8");
