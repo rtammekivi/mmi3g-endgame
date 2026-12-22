@@ -1,7 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "saipmodule.h"
 
-int SAIP_GetCDispatcherHandle(struct Saip *saip, void **cdispatcher) __asm__("FUN_08097f30");
 
 extern char s_08156c84[], s_08156cb8[], s_08156cf8[], s_08156d40[], s_08156d4c[], s_08156d54[], s_08156d6c[],
     s_08156d80[], s_08156d9c[], s_08156db8[], s_08156dcc[], s_08156de0[], s_08156df0[], s_08156e00[], s_08156e44[];

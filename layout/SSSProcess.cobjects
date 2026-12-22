@@ -534,7 +534,9 @@
 0809352c src/SSSProcess/saip/SAIP_SetSSEParamCB.c
 08093638 src/SSSProcess/saip/SAIP_SetEventCB.c
 08093778 src/SSSProcess/saip/SAIP_StartDebugCB.c
+08093ba8 src/SSSProcess/saip/SAIP_GetSSEParamCB.c
 08093e28 src/SSSProcess/saip/SAIP_DeInit.c
+08093eec src/SSSProcess/saip/SAIP_Init.c
 08094234 src/SSSProcess/SCLList_1160.c
 0809425a src/SSSProcess/SAIP_SetF28.c
 08094274 src/SSSProcess/SAIP_1162.c
@@ -551,6 +553,7 @@
 0809470c src/SSSProcess/saip/SAIP_SendSSEError.c
 08094788 src/SSSProcess/saip/SAIP_SendEndMsgToAMX.c
 08094858 src/SSSProcess/saip/SAIP_DeInitSSE.c
+080948d8 src/SSSProcess/saip/SAIP_DeInitHandle.c
 080950c0 src/SSSProcess/SAIP_1179.c
 08097d58 src/SSSProcess/saip/SAIP_TraceError.c
 08097e44 src/SSSProcess/saip/SAIP_TraceInfo.c

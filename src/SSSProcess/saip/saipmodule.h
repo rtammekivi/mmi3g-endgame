@@ -1,6 +1,9 @@
 #ifndef SAIPMODULE_H
 #define SAIPMODULE_H
 
+struct SaipEventLists;
+struct SAIPConfData;
+
 struct GCFStruct {
     int type;
     char f4[20];
@@ -19,22 +22,24 @@ typedef struct {
 } dynstring_t;
 
 struct SaipAmxCtrl {
-    void *f0;
+    int (*setModeSwitchCb)(struct SaipAmxCtrl *ctrl, void *fn, void *arg, int post, int remove);
     void *f4;
     int (*requestMsg)(struct SaipAmxCtrl *ctrl, int type, int a, int b, void **msg, int c);
     int (*releaseMsg)(struct SaipAmxCtrl *ctrl, void *msg);
     int (*sendMsg)(struct SaipAmxCtrl *ctrl, void *msg, int prio);
 };
 
-struct SaipModeList {
-    char f0[8];
+struct SaipModule {
+    const char *name;
+    const char *amxName;
     const char **modes;
+    void *trace;
 };
 
 struct SAIPConfData {
     void *configMgr;
     const char *instName;
-    struct SaipModeList *modeList;
+    struct SaipModule *modeList;
     dynstring_t *section;
     dynstring_t *key;
     int devNo;
@@ -44,26 +49,42 @@ struct SAIPConfData {
 
 struct Saip {
     void *cdispatcher;
-    const char *idleMode;
-    const char *name;
-    int f12[4];
+    char *idleMode;
+    char *name;
+    void *thread;
+    void *threadSema;
+    void *mutex;
+    void *sseMutex;
     unsigned int state;
-    int f32[8];
+    int f32[3];
+    void *pdb;
+    int f48;
+    int stop;
+    int f56[2];
     dynstring_t *sseError;
     void *amxData;
     struct SaipAmxCtrl *amxCtrl;
     struct SaipAmxCtrl *amxRefCtrl;
-    int f80[7];
+    void *sema80;
+    void *sema84;
+    int f88[5];
     void *sse;
     void *sseResult;
-    int f116[6];
+    short **dataBufs;
+    unsigned int dataCnt;
+    short **refBufs;
+    unsigned int refCnt;
+    short **recvBufs;
+    unsigned int recvCnt;
     int f140;
     int f144;
     int f148;
-    int f152[5];
+    int f152[2];
+    void *devDataList;
+    int f164[2];
     void *cc;
     void *dbgData;
-    int f180;
+    struct SaipEventLists *events;
     struct SAIPConfData *confData;
 };
 
@@ -143,6 +164,25 @@ int sseRegisterCallback(void *sse, int id, int type, void *fn, void *arg);
 int sseGetDataString(void *sse, const char *id, char *data, int *len);
 int GCFStruct_InitListFV(struct GCFListFV **fv, const char *name);
 int GCFStruct_AppendStringListFV(struct GCFListFV *fv, const char *str);
+int GCFStruct_CreateRespHeader(struct GCFStruct *gcf, struct GCFStruct **resp);
+int GCFStruct_AppendStringFV(struct GCFStruct *gcf, const char *name, const char *value);
+int CDispatcher_SendGCFStruct2Router(void *cdispatcher, struct GCFStruct *gcf);
+int CDispatcher_GetInstId(void *cdispatcher, int *instId);
+int CDispatcher_AddCallMsgListener(void *cdispatcher, const char *svc, const char *name, const char *params, const char *resp, void *fn, void *arg);
+int CDispatcher_AddCtrlMsgListener(void *cdispatcher, const char *svc, int type, void *fn, void *arg);
+void sseGetVersion(int *count, int **numbers, const char **version, const char **comment);
+int StarRec_PAL_SemaSignal(void *sema);
+int StarRec_PAL_SemaDeInit(void **sema);
+int StarRec_PAL_ThreadWait(void *thread, int *result);
+int StarRec_PAL_ThreadDeInit(void **thread);
+int StarRec_PAL_MutexDeInit(void **mutex);
+int CDispatcher_GetSvcCompHandle(void *cdispatcher, const char *name, void **handle);
+int StarRec_PAL_SemaInit(void **sema, int count);
+int StarRec_PAL_MutexInit(void **mutex);
+int StarRec_PAL_ThreadInit(void **thread, const char *name, int prio);
+int StarRec_PAL_ThreadCreate(void *thread, void *(*fn)(void *arg), void *arg);
+char *StarRec_PAL_strcat(char *d, const char *s);
+int itostr(int value, char **str);
 int GCFStruct_AppendIdentFV(struct GCFStruct *gcf, const char *name, const char *value);
 int GCFStruct_AppendListFV(struct GCFListFV *list, struct GCFListFV *fv);
 int GCFStruct_AppendFV(struct GCFStruct *gcf, struct GCFListFV *fv);
@@ -161,6 +201,7 @@ int ConfigMgr_GetValueString(void *mgr, const char *section, const char *key, co
 int ConfigMgr_GetValueIntegerElemDef(void *mgr, const char *section, const char *key, int elem, int min, int max, int def, int *value);
 
 int SAIP_GetName(struct Saip *saip, const char **name) __asm__("FUN_08094234");
+int SAIP_GetCDispatcherHandle(struct Saip *saip, void **cdispatcher) __asm__("FUN_08097f30");
 int SAIP_WaitSAIPMutex(struct Saip *saip) __asm__("FUN_080942b8");
 int SAIP_SignalSAIPMutex(struct Saip *saip) __asm__("FUN_080942ec");
 int SAIP_AddEvent(struct Saip *saip, struct GCFStruct *gcf) __asm__("FUN_080989a4");
@@ -202,7 +243,7 @@ int SAIP_SetSSEData(struct Saip *saip, const char *id, const char *data) __asm__
 
 int SAIPConfData_Reset(struct SAIPConfData *conf) __asm__("FUN_08098b0c");
 int SAIPConfData_DeInit(struct SAIPConfData **conf) __asm__("FUN_08098b64");
-int SAIPConfData_Init(struct SAIPConfData **out, void *configMgr, struct SaipModeList *modeList, const char *instName) __asm__("FUN_08098bd8");
+int SAIPConfData_Init(struct SAIPConfData **out, void *configMgr, struct SaipModule *modeList, const char *instName) __asm__("FUN_08098bd8");
 int SAIPConfData_GetSSEFrameSize(struct SAIPConfData *conf, int *value) __asm__("FUN_08098c74");
 int SAIPConfData_GetSSESampleRate(struct SAIPConfData *conf, int *value) __asm__("FUN_08098ccc");
 int SAIPConfData_GetSSEOperationMode(struct SAIPConfData *conf, int *value) __asm__("FUN_08098d28");
@@ -245,6 +286,17 @@ int SaipEventLists_Clear(struct SaipEventLists *lists, unsigned int no) __asm__(
 int SaipEventLists_Init(struct SaipEventLists **out, void *a, void *b) __asm__("FUN_0809b1b0");
 int SaipEventLists_DeInit(struct SaipEventLists **lists) __asm__("FUN_0809b1fc");
 
+int StarRec_Pdb_DeInit(void **pdb) __asm__("FUN_080a4a08");
+int AmxSvcComp_RemoveInputChannel(void *amx, struct SaipAmxCtrl *ctrl) __asm__("FUN_0806fa08");
+int SAIPDevData_DevDataListFree(void **list, void *amx) __asm__("FUN_080f8750");
+int SAIP_GetVersionCB(struct Saip *saip, struct GCFStruct *gcf) __asm__("FUN_08093890");
+int SAIP_GetSSEParamCB(struct Saip *saip, struct GCFStruct *gcf) __asm__("FUN_08093ba8");
+int SAIP_Init(struct Saip **out, void *cdispatcher, void *configMgr, struct SaipModule *svc) __asm__("FUN_08093eec");
+int SAIP_InitHandle(struct Saip **out, void *cdispatcher, void *configMgr, struct SaipModule *svc, int instId) __asm__("FUN_08094c84");
+void *SAIP_SyncThread(void *arg) __asm__("FUN_08095158");
+void SAIP_AmxPreModeSwitchCB(void *data, const char *mode) __asm__("FUN_080986c4");
+int AmxSvcComp_AddInputChannel(void *amx, const char *name, struct SaipAmxCtrl **ctrl) __asm__("FUN_0806f9a0");
+int SAIPDevData_DevDataListInit(void **list, const char *name) __asm__("FUN_080f8320");
 int SAIP_StartDebugCB(struct Saip *saip, struct GCFStruct *gcf) __asm__("FUN_08093778");
 int SAIP_GetSSEChannels(struct Saip *saip, struct GCFListFV *list, unsigned int **out, unsigned int cnt) __asm__("FUN_08094320");
 void SAIP_AmxPostModeSwitchCB(void *data, const char *mode) __asm__("FUN_080981b8");
