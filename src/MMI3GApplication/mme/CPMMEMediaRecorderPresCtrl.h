@@ -9,6 +9,8 @@ class CHBTrace;
 
 extern "C" void *memset(void *s, int c, unsigned n);
 
+enum { POSTPROCESSING_DELETE = 1, POSTPROCESSING_IMPORT = 2, POSTPROCESSING_SYNCMEDIA = 3 };
+enum { JOB_IMPORT = 1, JOB_DELETE = 2, JOB_UPDATE = 3 };
 enum { IMPORT_STATE_NONE, IMPORT_STATE_RUNNING, IMPORT_STATE_DONE, IMPORT_STATE_FAILED };
 
 struct SActiveMedia {
@@ -48,7 +50,7 @@ public:
 
 struct SRecorderProgress {
     ~SRecorderProgress();
-    unsigned long long tracks;
+    unsigned long long fileID;
     CHBString name;
     int m_12[4];
     int state;
@@ -115,7 +117,7 @@ class CRecorderServiceListener;
 
 class CRecorderService {
 public:
-    int requestSync(CRecorderServiceListener *listener, const int &mode) __asm__("FUN_0918a208");
+    int requestSync(CRecorderServiceListener *listener, const int &job) __asm__("FUN_0918a208");
 };
 
 class CHBComponentBase {
@@ -236,7 +238,9 @@ protected:
     CMediaEntryList m_media;
     char m_188[0xc8 - 0x90 - sizeof(CMediaEntryList)];
     int m_activeMediaID;
-    char m_204[0x1d4 - 0xcc];
+    char m_204[0x170 - 0xcc];
+    int m_deleteState;
+    char m_372[0x1d4 - 0x174];
 };
 
 class CHddListener {
@@ -280,6 +284,7 @@ public:
     ~CPMMEMediaRecorderDMSCtrl();
     void reset(int all) __asm__("FUN_087a9368");
     void startRip() __asm__("FUN_087a57ec");
+    void setCurrentFile(unsigned long long fileID) __asm__("FUN_087a5884");
     void setRunning(int running) __asm__("FUN_087a65e0");
 
 private:
@@ -351,13 +356,19 @@ private:
 };
 
 struct SRecorderEntry {
-    int m_0[3];
+    SRecorderEntry() {}
+    SRecorderEntry(unsigned long long id, int state) : fileID(id), status(state) {}
+    unsigned long long fileID;
+    int status;
 };
 
 class CRecorderEntryList {
 public:
     ~CRecorderEntryList();
     void resize(int count, const SRecorderEntry &fill) __asm__("FUN_08779e54");
+    void append(const SRecorderEntry &entry) __asm__("FUN_08779120");
+    SRecorderEntry &back() __asm__("FUN_08777ce8");
+    int size() const { return m_size; }
     void clear()
     {
         SRecorderEntry fill;
@@ -366,7 +377,8 @@ public:
     }
 
 private:
-    char m_0[24];
+    int m_size;
+    char m_4[20];
 };
 
 class CRecorderJob {
@@ -388,6 +400,8 @@ public:
     void clearSuspended() __asm__("FUN_087a4c42");
     void setStopped() __asm__("FUN_087a4c78");
     void clearStopped() __asm__("FUN_087a4c8a");
+    void setSyncing() __asm__("FUN_087a4c54");
+    void clearSyncing() __asm__("FUN_087a4c66");
     int isPending() const { return (m_flags >> 1) & 1; }
     int isImporting() const { return (m_flags >> 2) & 1; }
     int isAborted() const { return m_aborted; }
@@ -439,8 +453,8 @@ private:
     void showProgress(int percent, int update) __asm__("FUN_0877431c");
     int hasNextRequest() __asm__("FUN_08775fc4");
     void importNext() __asm__("FUN_087753f0");
-    void finishFile(unsigned long long fileID, int reason) __asm__("FUN_0877913c");
-    void finishImport(int request, const int &result) __asm__("FUN_08776270");
+    void updateImportStatus(unsigned long long fileID, int status) __asm__("FUN_0877913c");
+    void doPostProcessing(int step, const int &job) __asm__("FUN_08776270");
     void clearSelection() __asm__("FUN_087760cc");
     void clearDeleteSelection() __asm__("FUN_087760e8");
     void fileDone()

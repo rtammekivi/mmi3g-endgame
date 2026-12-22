@@ -51,7 +51,7 @@ void CPMMEMediaRecorderPresCtrl::startImport()
         return;
     if (m_progress.totalTracks == 0) {
         m_progress.state = IMPORT_STATE_RUNNING;
-        m_progress.tracks = m_progress.totalTracks;
+        m_progress.fileID = m_progress.totalTracks;
         m_progress.name = sEmpty;
         updateProgress(m_progress);
         showProgress(100, 1);

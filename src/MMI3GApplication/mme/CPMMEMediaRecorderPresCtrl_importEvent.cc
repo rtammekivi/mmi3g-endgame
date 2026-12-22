@@ -54,10 +54,8 @@ enum { TRACE_DEBUG = 64 };
 enum { MODEL_VALID = 2 };
 enum { ERROR_TYPE_MEDIA = 4 };
 enum { ERROR_NONE = 0, ERROR_READ = 17, ERROR_NO_SPACE = 20, ERROR_STOPPED = 21 };
-enum { REQUEST_DELETE = 1, REQUEST_IMPORT = 2 };
-enum { RESULT_OK = 1, RESULT_FAILED = 2 };
 enum { REASON_STARTED = 1, REASON_COMPLETE = 2, REASON_FAILED = 4, REASON_SUSPENDED = 6, REASON_ABORTED = 7 };
-enum { SYNC_FILE_COUNT = 7, SYNC_INTERVAL = 120, SYNC_FILES = 3 };
+enum { SYNC_FILE_COUNT = 7, SYNC_INTERVAL = 120 };
 
 enum {
     UPD_ID_informationRipEvent = 0x80000000,
@@ -145,7 +143,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
             const int &fileState = m_import->fileState;
             const unsigned long long &fileID = m_import->fileID;
             if (fileState == MODEL_VALID)
-                finishFile(fileID, REASON_STARTED);
+                updateImportStatus(fileID, REASON_STARTED);
             break;
         }
         case RIPEVENT_RIP_FILE_COMPLETE:
@@ -154,7 +152,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                 const int &fileState = m_import->fileState;
                 const unsigned long long &fileID = m_import->fileID;
                 if (fileState == MODEL_VALID)
-                    finishFile(fileID, REASON_COMPLETE);
+                    updateImportStatus(fileID, REASON_COMPLETE);
                 fileDone();
                 if (trace.isEnabled(TRACE_DEBUG))
                     trace.debug(msgFileCompleteCount, m_progress.totalTracks, m_progress.doneTracks, m_progress.syncTime, currentTime(0));
@@ -162,7 +160,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                     (m_progress.totalTracks - m_progress.doneTracks > SYNC_FILE_COUNT &&
                      currentTime(0) - m_progress.syncTime > SYNC_INTERVAL)) {
                     m_progress.syncTime = currentTime(0);
-                    m_service->requestSync(this, SYNC_FILES);
+                    m_service->requestSync(this, JOB_UPDATE);
                 }
             }
             break;
@@ -191,7 +189,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
             const int &fileState = m_import->fileState;
             const unsigned long long &fileID = m_import->fileID;
             if (fileState == MODEL_VALID)
-                finishFile(fileID, REASON_SUSPENDED);
+                updateImportStatus(fileID, REASON_SUSPENDED);
             requestAbortImport();
             setImporting(0);
             setImportBusy(0);
@@ -215,7 +213,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                 setImporting(0);
                 setImportBusy(0);
                 clearSelection();
-                finishImport(REQUEST_IMPORT, RESULT_OK);
+                doPostProcessing(POSTPROCESSING_IMPORT, JOB_IMPORT);
                 m_requests.clearCopy();
             }
             break;
@@ -238,20 +236,20 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                 setImporting(0);
                 setImportBusy(0);
                 clearSelection();
-                finishImport(REQUEST_IMPORT, RESULT_OK);
+                doPostProcessing(POSTPROCESSING_IMPORT, JOB_IMPORT);
                 m_requests.clearCopy();
             }
             break;
         case RIPEVENT_RIP_ALL_ABORTED:
             trace.info(msgAllAborted);
             if (state == MODEL_VALID)
-                finishFile(0, m_requests.isUserAbort() ? REASON_ABORTED : REASON_SUSPENDED);
+                updateImportStatus(0, m_requests.isUserAbort() ? REASON_ABORTED : REASON_SUSPENDED);
             setImporting(0);
             setImportBusy(0);
             m_dms.setRunning(1);
             m_progress.totalTracks = 0;
             clearSelection();
-            finishImport(REQUEST_IMPORT, RESULT_OK);
+            doPostProcessing(POSTPROCESSING_IMPORT, JOB_IMPORT);
             m_requests.clearCopy();
             break;
         case RIPEVENT_CMD_QUEUE_CLEARED:
@@ -280,7 +278,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                 trace.info(msgDeleteFolder, m_deleteFolder);
                 m_import->requestDeleteFolder((unsigned)m_deleteFolder, 1, 3, 1);
             } else {
-                finishImport(REQUEST_DELETE, RESULT_FAILED);
+                doPostProcessing(POSTPROCESSING_DELETE, JOB_DELETE);
                 m_requests.clearImport();
             }
             break;
@@ -290,14 +288,14 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
             SRecorderMessage message;
             message.reason = REASON_FAILED;
             sendMessage(message);
-            finishImport(REQUEST_DELETE, RESULT_FAILED);
+            doPostProcessing(POSTPROCESSING_DELETE, JOB_DELETE);
             m_requests.clearImport();
             break;
         }
         case RIPEVENT_FOLDER_DELETED:
         case RIPEVENT_DELETE_FOLDER_COMPLETE:
             trace.info(msgFolderDeleted);
-            finishImport(REQUEST_DELETE, RESULT_FAILED);
+            doPostProcessing(POSTPROCESSING_DELETE, JOB_DELETE);
             m_requests.clearImport();
             break;
         case RIPEVENT_DELETE_FILES_ABORTED:
@@ -307,7 +305,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
             SRecorderMessage message;
             message.reason = m_requests.isUserAbort() ? REASON_ABORTED : REASON_SUSPENDED;
             sendMessage(message);
-            finishImport(REQUEST_DELETE, RESULT_FAILED);
+            doPostProcessing(POSTPROCESSING_DELETE, JOB_DELETE);
             m_requests.clearImport();
             break;
         }
