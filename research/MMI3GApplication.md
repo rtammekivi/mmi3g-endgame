@@ -2346,7 +2346,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
 - Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
-  `085a7960` (address of an uninitialised local passed), `08406438` `08406758` (argument register gap);
+  `085a7960` (address of an uninitialised local passed);
   `enter` `0834c91c`
   (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
   `0863ec4c` (jump table not decoded).
@@ -3338,3 +3338,11 @@ Parked:
   - `08521f3e` (`dataSetChecksum(data, size)`): sum of the bytes, every second one times 13; the toggled flag and the next
     pointer are computed at the top and copied at the bottom, with the sum in `r7`; ours updates them in place with the
     sum in `r0`. Ruled out: old/new flag locals, `for` steps, `bool`/`int` flag, conditional expression, `switch`.
+
+## Bluetooth call handler
+
+- `0840962c` (`CPBTCallHandler` call-info update): all 84 instructions equal, but `r8`/`r9` are swapped between the loop
+  counter and the string length. Ruled out: length, `isEmpty` and reference locals, index types and copies,
+  `while`/`do` loops, info and list references, inline predicates, enum and bool getters.
+- Layout starts that are wrong: `083fa330` begins at `083fa32c` (the thunk at `083fa320` jumps there); `083ff768` is
+  the last 46 bytes of the static initialiser `083febbc` (`083febbc`..`083ff796`).

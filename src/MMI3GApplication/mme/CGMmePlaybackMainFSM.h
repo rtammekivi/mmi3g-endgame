@@ -56,7 +56,7 @@ public:
     virtual void vf15(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
     virtual void vf16(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
     virtual void vf17(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
-    virtual void vf18();
+    virtual void vf18(const int &direction, const int &speed);
     virtual void vf19();
     virtual void vf20();
     virtual void vf21();
@@ -148,6 +148,9 @@ public:
     void devListEnd(const int &errorCode) __asm__("FUN_084055dc");
     void devPlayState(const int &playState) __asm__("FUN_08405c90");
     void devFilePos(const unsigned long long &fileId) __asm__("FUN_08405954");
+
+    void slow(const int &direction, const int &speed) __asm__("FUN_08406438");
+    void fast(const int &direction, const int &speed) __asm__("FUN_08406758");
 
     void setNewFileId(const CFileId &fid) { m_128.m_lo = fid.m_lo; m_128.m_hi = fid.m_hi; }
     void setStatus(const int *info) { m_status[0] = info[0]; m_status[1] = info[1]; m_status[2] = info[2]; m_status[3] = info[3]; }

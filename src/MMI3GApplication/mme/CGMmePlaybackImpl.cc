@@ -3045,6 +3045,121 @@ void CGMmePlaybackMainFSM::setPlayPos(const unsigned long long &fid, const int &
     }
 }
 
+extern const char nameNotConnected_0[] __asm__("s_09505d44");
+extern const char nameNotConnectedDefault_22[] __asm__("s_09505d54");
+extern const char nameSlow[] __asm__("s_0950636c");
+extern const char nameFast[] __asm__("s_09506388");
+
+void CGMmePlaybackMainFSM::slow(const int &direction, const int &speed)
+{
+    CHBTrace trace(&traceTrigger);
+    trace.info(msgTrigger, nameSlow);
+    if (m_state == Undefined) {
+        hbAssertFailed(926, fileName);
+    } else if (m_inAction) {
+        CHBFormatString msg(msgIllegalCall, className, nameSlow);
+        hbErrorMsg(929, fileName, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (!(direction == m_108 && (m_devicePlayState == 8 || m_devicePlayState == 9)) && isInState(FastSlowConfirmed_38)) {
+                trace.info(msgTransition, nameFastSlowConfirmed_38, nameFastSlowRequested_37, nameFastSlow_3);
+                exitState(FastSlowConfirmed_38);
+                m_actions->vf10(direction, speed);
+                enterState(FastSlowRequested_37);
+                m_activeSubstate[FastSlow_3] = FastSlowRequested_37;
+            } else if (isInState(FastSlowRequested_37)) {
+                trace.info(msgTransition, nameFastSlowRequested_37, nameFastSlowRequested_37, nameFastSlow_3);
+                m_actions->vf10(direction, speed);
+            } else if (direction == m_108 && (m_devicePlayState == 8 || m_devicePlayState == 9) && isInState(FastSlowConfirmed_38)) {
+                trace.info(msgTransition, nameFastSlowConfirmed_38, nameFastSlowConfirmed_38, nameFastSlow_3);
+                m_actions->vf10(direction, speed);
+            } else if (isInState(Play_2)) {
+                trace.info(msgTransition, namePlay_2, nameFastSlow_3, nameNormalOperation_1);
+                exitState(Play_2);
+                m_actions->vf18(direction, speed);
+                enterState(FastSlow_3);
+                m_activeSubstate[NormalOperation_1] = FastSlow_3;
+            } else if (isInState(Pause_1)) {
+                trace.info(msgTransition, namePause_1, nameFastSlow_3, nameNormalOperation_1);
+                exitState(Pause_1);
+                m_actions->vf18(direction, speed);
+                enterState(FastSlow_3);
+                m_activeSubstate[NormalOperation_1] = FastSlow_3;
+            } else if (isInState(NotConnectedDefault_22)) {
+                trace.info(msgTransition, nameNotConnectedDefault_22, nameNotConnectedDefault_22, nameNotConnected_0);
+                m_actions->vf3();
+            } else if (isInState(Root_0)) {
+                trace.info(msgTransition, nameRoot_0, nameRoot_0, nameGMmePlaybackMain_0);
+                m_actions->vf4();
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(msgNotProcessed, stateNames[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}
+
+void CGMmePlaybackMainFSM::fast(const int &direction, const int &speed)
+{
+    CHBTrace trace(&traceTrigger);
+    trace.info(msgTrigger, nameFast);
+    if (m_state == Undefined) {
+        hbAssertFailed(767, fileName);
+    } else if (m_inAction) {
+        CHBFormatString msg(msgIllegalCall, className, nameFast);
+        hbErrorMsg(770, fileName, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (direction == m_108 && (m_devicePlayState == 4 || m_devicePlayState == 5) && isInState(FastSlowConfirmed_38)) {
+                trace.info(msgTransition, nameFastSlowConfirmed_38, nameFastSlowConfirmed_38, nameFastSlow_3);
+                m_actions->vf10(direction, speed);
+            } else if (isInState(FastSlowRequested_37)) {
+                trace.info(msgTransition, nameFastSlowRequested_37, nameFastSlowRequested_37, nameFastSlow_3);
+                m_actions->vf10(direction, speed);
+            } else if (!(direction == m_108 && (m_devicePlayState == 4 || m_devicePlayState == 5)) && isInState(FastSlowConfirmed_38)) {
+                trace.info(msgTransition, nameFastSlowConfirmed_38, nameFastSlowRequested_37, nameFastSlow_3);
+                exitState(FastSlowConfirmed_38);
+                m_actions->vf10(direction, speed);
+                enterState(FastSlowRequested_37);
+                m_activeSubstate[FastSlow_3] = FastSlowRequested_37;
+            } else if (isInState(Play_2)) {
+                trace.info(msgTransition, namePlay_2, nameFastSlow_3, nameNormalOperation_1);
+                exitState(Play_2);
+                m_actions->vf18(direction, speed);
+                enterState(FastSlow_3);
+                m_activeSubstate[NormalOperation_1] = FastSlow_3;
+            } else if (isInState(Pause_1)) {
+                trace.info(msgTransition, namePause_1, nameFastSlow_3, nameNormalOperation_1);
+                exitState(Pause_1);
+                m_actions->vf18(direction, speed);
+                enterState(FastSlow_3);
+                m_activeSubstate[NormalOperation_1] = FastSlow_3;
+            } else if (isInState(NotConnectedDefault_22)) {
+                trace.info(msgTransition, nameNotConnectedDefault_22, nameNotConnectedDefault_22, nameNotConnected_0);
+                m_actions->vf3();
+            } else if (isInState(Root_0)) {
+                trace.info(msgTransition, nameRoot_0, nameRoot_0, nameGMmePlaybackMain_0);
+                m_actions->vf4();
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(msgNotProcessed, stateNames[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}
+
 void CGMmePlaybackMainFSM::onEventCheckDevicePlayState()
 {
     CHBTrace trace(&traceTrigger);
