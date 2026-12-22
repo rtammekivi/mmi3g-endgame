@@ -941,6 +941,7 @@
 080f93b4 src/SSSProcess/uniaudioreader/uar_amx.c .rodata=081767c4
 080f9a2c src/SSSProcess/uniaudioreader/uar_local.c .rodata=08176fa0
 080fa300 src/SSSProcess/uniaudioreader/uar_remote.c .rodata=081776c8
+080fb0d8 src/SSSProcess/uniaudioreader/filedecoder.c .rodata=081784fc
 080fc114 src/SSSProcess/SAIPDevCBData_2306.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
 080fd6d4 src/SSSProcess/SAIPDevCBData_2338.c
