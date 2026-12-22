@@ -129,7 +129,7 @@ CNavLocation CGNavAppLDSM::getLastDestinationDescription(unsigned index)
     return empty;
 }
 
-void CGNavAppLDSM::processEvent(const CHBString &name, int event)
+void CGNavAppLDSM::processEvent(IPNavPersistenceCtrl *ctrl, int event)
 {
     CHBTrace trace(&s_trace);
     CHBString text;

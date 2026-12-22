@@ -13,16 +13,6 @@ public:
     void requestConnection(const int &sink, const int &source) __asm__("FUN_08390ab4");
 };
 
-class CGNavAppADRInterface {
-public:
-    CGNavAppADRInterface();
-    virtual void onBootstrapEvent(int event) = 0;
-    virtual void demute() = 0;
-    virtual void repeat(int isDemuted) = 0;
-    virtual void setMode(const int &mode) = 0;
-    virtual int mode() const = 0;
-};
-
 class CGNavAppADRSM : public CGNavAppSM, public CGNavAppADRInterface, public CSGNavAppEventListener {
 public:
     enum { ADR_OFF = 0, ADR_MUTED = 1, ADR_ON = 2 };

@@ -4,6 +4,8 @@
 #pragma interface
 #include "CNavLocation.h"
 
+class CNavStringList;
+
 class CNavLocationDetails {
 public:
     CNavLocationDetails();
@@ -19,6 +21,7 @@ public:
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
 
     CHBString toString() const __asm__("FUN_08344cbc");
+    CNavStringList &dump(CNavStringList &lines) const __asm__("FUN_08345450");
     CHBString getTitle() const __asm__("FUN_08127100");
     void setTitle(const CHBString &title) __asm__("FUN_081358dc");
     int isSamePlace(const CNavLocationDetails &other) const __asm__("FUN_083450f0");
@@ -37,6 +40,7 @@ public:
     CNavRouteOption();
     ~CNavRouteOption();
     CNavRouteOption &operator=(const CNavRouteOption &other) __asm__("FUN_0833e998");
+    CHBString toString() const __asm__("FUN_0833e0d8");
     bool operator!=(const CNavRouteOption &other) const __asm__("FUN_0833e9d8");
 
 private:
@@ -63,6 +67,7 @@ public:
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     CHBString toString() const __asm__("FUN_0833eb14");
     void appendPoint(const CNavRoutePoint &point) __asm__("FUN_0813d140");
+    void prepareRestart() __asm__("FUN_081359a8");
     void removePoints() __asm__("FUN_08153734");
     void insertDestination(int index, const CNavLocationDetails &details) __asm__("FUN_0813d10c");
     void setId(int id) __asm__("FUN_0833eab6");

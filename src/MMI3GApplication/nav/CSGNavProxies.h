@@ -213,6 +213,7 @@ public:
     int requestLI_GetLocationDescriptionTransform(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
     int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
+    int requestRG_RestartRouteGuidance(CSGNavAppEventListener *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
@@ -226,13 +227,15 @@ public:
     const int &getDISK_DatabaseAccess(int &state) const { state = m_diskDatabaseAccessState; return m_diskDatabaseAccess; }
     const int &getETC_DemoModeState(int &state) const { state = m_etcDemoModeState; return m_etcDemoMode; }
     const int &getETC_MetricSystem(int &state) const { state = m_etcMetricSystemState; return m_etcMetricSystem; }
+    const int &getETC_NavState(int &state) const { state = m_etcNavStateState; return m_etcNavState; }
+    const int &getUsedOvergivenRoute(int &state) const { state = m_usedOvergivenRouteState; return m_usedOvergivenRoute; }
     const int &getLANG_CurrentLanguage(int &state) const { state = m_langCurrentLanguageState; return m_langCurrentLanguage; }
-    const signed char &getLANG_CurrentSpeakerId(int &state) const { state = m_langCurrentSpeakerIdState; return m_langCurrentSpeakerId; }
+    const unsigned char &getLANG_CurrentSpeakerId(int &state) const { state = m_langCurrentSpeakerIdState; return m_langCurrentSpeakerId; }
     const int &getLANG_LoadStatus(int &state) const { state = m_langLoadStatusState; return m_langLoadStatus; }
     const int &getLANG_LoadProgress(int &state) const { state = m_langLoadProgressState; return m_langLoadProgress; }
     void setDemoMode(int isOn, int speed) __asm__("FUN_08105f38");
     void setMetricSystem(const int &metricSystem) __asm__("FUN_08105f78");
-    void setSpeaker(const int &language, const int &type, signed char speakerId) __asm__("FUN_08106014");
+    void setSpeaker(const int &language, const int &type, unsigned char speakerId) __asm__("FUN_08106014");
     void muteADR(int isMuted) __asm__("FUN_08105d40");
     void requestAFA_Demute() __asm__("FUN_08105ce4");
     void requestAFA_Repeat() __asm__("FUN_08105d74");
@@ -248,9 +251,10 @@ private:
     int m_116[3];
     int m_etcDemoMode;
     int m_etcMetricSystem;
-    int m_136[55];
+    int m_etcNavState;
+    int m_140[54];
     int m_langCurrentLanguage;
-    signed char m_langCurrentSpeakerId;
+    unsigned char m_langCurrentSpeakerId;
     int m_langLoadStatus;
     int m_langLoadProgress;
     int m_372[95];
@@ -264,7 +268,9 @@ private:
     CNavTrailMemoryUtilization m_wpTrailMemoryUtilization;
     int m_wpTrailOperatingMode;
     CNavTrailVector m_wpTrailVector;
-    int m_pad4360[118];
+    int m_pad4360[116];
+    int m_etcNavStateState;
+    int m_4828;
     int m_afaSpeakingState;
     int m_afaRequestAudioState;
     int m_4840[5];
@@ -286,7 +292,9 @@ private:
     CNavAttributeState m_wpTrailOperatingModeState;
     char m_pad4992[144];
     CNavAttributeState m_liTransformResultState;
-    char m_pad5140[60];
+    char m_pad5140[44];
+    int m_usedOvergivenRouteState;
+    char m_pad5188[12];
     CNavAttributeState m_countryAbbreviationState;
     char m_pad5204[4];
     int m_wpTimestampState;
@@ -299,7 +307,9 @@ private:
     CHBString m_countryAbbreviation;
     char m_pad5296[144];
     CNavLocation m_liTransformResult;
-    char m_pad5472[1204];
+    char m_pad5472[392];
+    int m_usedOvergivenRoute;
+    char m_pad5868[808];
     CHBString m_speakableContent;
     char m_pad6680[184];
     int m_wpTimestamp;

@@ -2239,7 +2239,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `if (!y) assert(...); else if (y->test(c)) { ... res = run(); } return res;` keeps `mov r13,r0` on the assert
   path where an early `return res` becomes `mov #0,r0`. `if (a != X || b != Y) { if (err) {...} return def; }
   return g(self + 8);` puts the error arm first and the sibling call last.
-- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), `08152e78` (`sdtor`), not looked at.
+- Left by the templates: `08d6997c 08d92084` (`ldtorw`), `08d98eb8` (`ldtor`), not looked at.
 - Later templates: list destructors of elements with a CHBString member (`sdtor`), `reserve` of `-fcheck-new`
   elements (`resc`), array compare (`eqarr`), list stream writer and reader (`lio`, `lio2`), `lastIndexOf`
   (`flast`), copy-and-swap `operator=` in four frame encodings (`swapeq`: two adds, `swapeqw`: `mov.w`+`sub`,
@@ -2407,8 +2407,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
     variants).
-  - `08175f90` family: the original loads the stack argument before the first of two field stores (store order,
-    a struct copy, an indexed pointer and a temporary tried).
   - `082d0890`, `082d0d84` (`famlo_n` shape with six cases over four blocks), `082207b8` (`famlo_y`), `08082cb8`
     (`famlo_zm`): not diffed.
   - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
@@ -3706,3 +3704,10 @@ calls of any other. Parked:
     flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
   - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
     `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
+
+## Navigation application state machines (0x814-0x817)
+
+- Parked: `0814e088` (`CGNavAppLDSM::deleteDestination`, 276 bytes): the original tests `0 >= count` before the loop with the
+  zero in its own register and reuses `this + 16` of the loop for the removal behind it; ours tests `i` and computes the
+  address again. Ruled out: `for` and `while` loops with `bool` and `int` found flags in both orders, an index variable, removal
+  inside the loop with `return` or `break`, a list reference.

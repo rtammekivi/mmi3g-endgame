@@ -113,7 +113,7 @@ void CGNavAppETCSM::setMetricSystem(int metricSystem)
         m_metricSystem = metricSystem;
 }
 
-void CGNavAppETCSM::setSpeaker(int language, int type, signed char speakerId)
+void CGNavAppETCSM::setSpeaker(int language, int type, unsigned char speakerId)
 {
     CHBTrace trace(&s_trace);
     if (m_isOperable) {
@@ -170,7 +170,7 @@ void CGNavAppETCSM::onBootstrapEvent(int event)
             }
             {
                 int state;
-                signed char speakerId = m_app->navDevCtrl()->getLANG_CurrentSpeakerId(state);
+                unsigned char speakerId = m_app->navDevCtrl()->getLANG_CurrentSpeakerId(state);
                 NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_CurrentSpeaker);
                 if (state == NAV_STATE_VALID) {
                     m_app->setSpeakerId(speakerId);
@@ -182,7 +182,7 @@ void CGNavAppETCSM::onBootstrapEvent(int event)
     }
 }
 
-void CGNavAppETCSM::processEvent(const CHBString &name, int event)
+void CGNavAppETCSM::processEvent(IPNavPersistenceCtrl *ctrl, int event)
 {
     CHBTrace trace(&s_trace);
     CHBString text;
@@ -311,7 +311,7 @@ void CGNavAppETCSM::processEvent(const CSGNavAppNotificationEvent &event)
     if (event.m_id == 0xc000002a) {
         NAV_CHECK_RESULT(event, s_Received_event_type_RESULT_NOP_for_SGNav_LANG_Cu_, s_Received_event_type_RESULT_INVALID_for_SGNav_LAN___, s_Received_event_type_RESULT_DATA_INVALID_for_SGNa_______, s_Received_event_type_RESULT_REQUEST_ERROR_for_SGN_______, s_Received_event_type_RESULT_REQUEST_BUSY_for_SGNa_______);
         int state;
-        signed char speakerId = m_app->navDevCtrl()->getLANG_CurrentSpeakerId(state);
+        unsigned char speakerId = m_app->navDevCtrl()->getLANG_CurrentSpeakerId(state);
         NAV_CHECK_STATE(state, s_Warning_Could_not_read_SGNav_LANG_CurrentSpeaker);
         if (state == NAV_STATE_VALID) {
             if (m_isOperable) {

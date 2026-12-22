@@ -48,7 +48,7 @@ public:
     virtual void replaceAll(const CHBList<CNavLastDestination> &destinations) __asm__("FUN_0814e3d4");
     virtual CHBString createName(const CNavLocationDetails &location) const __asm__("FUN_0814d530");
     virtual void updateList(int isStored) __asm__("FUN_0814ed3c");
-    virtual void processEvent(const CHBString &name, int event) __asm__("FUN_0814e1a8");
+    virtual void processEvent(IPNavPersistenceCtrl *ctrl, int event) __asm__("FUN_0814e1a8");
 
 private:
     CHBList<CNavLastDestination> m_destinations;
