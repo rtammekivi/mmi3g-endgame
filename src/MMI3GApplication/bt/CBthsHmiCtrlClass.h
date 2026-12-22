@@ -382,6 +382,7 @@ struct SCallForward {
 
 class SCallForwardList {
 public:
+    SCallForwardList();
     SCallForwardList(int capacity);
     ~SCallForwardList();
     int count() const { return m_count; }
@@ -422,6 +423,7 @@ struct SCallBarring {
 
 class SCallBarringList {
 public:
+    SCallBarringList();
     SCallBarringList(int capacity);
     ~SCallBarringList();
     void append(const SCallBarring &entry) __asm__("FUN_0882dd08");

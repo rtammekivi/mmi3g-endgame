@@ -3368,6 +3368,8 @@ split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_setSplas
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_declareContexts.cc
 split src/MMI3GApplication/bt/CTelMEListReset.cc
 split src/MMI3GApplication/bt/CTelMicMuteState.cc
+split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug.cc
+split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug_simData.cc
 split src/MMI3GApplication/media/CMediaPmfDelegate.cc
 split src/MMI3GApplication/media/CExtMedMultiCtor.cc
 split src/MMI3GApplication/media/CExtMedMultiDtorNosib.cc
