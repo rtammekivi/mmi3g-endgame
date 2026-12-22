@@ -21,9 +21,11 @@ private:
 class CDSyncResponses;
 
 struct CDSyncSourceKey {
+    CDSyncSourceKey();
     ~CDSyncSourceKey();
 
-    int m_0[3];
+    long long deviceID;
+    int mediumID;
 };
 
 struct SAutoplayPosition {

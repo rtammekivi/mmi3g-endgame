@@ -74,6 +74,8 @@ class CPDSyncFullNameTr : public CPDSyncTransaction {
 public:
     CPDSyncFullNameTr(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncFullNameTr();
+    const unsigned long long &getEntryID() const __asm__("FUN_0879392e");
+    const CHBString &getFullName() const __asm__("FUN_08793940");
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cd1b0");
 
 private:
@@ -85,6 +87,7 @@ class CPDSyncMetaInfoTr : public CPDSyncTransaction {
 public:
     CPDSyncMetaInfoTr(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncMetaInfoTr();
+    void setRequest(unsigned long long entryID, CHBString info) __asm__("FUN_087cdc94");
     void start(CMediaDMSFacade *facade) __asm__("FUN_087ce610");
 
 private:
@@ -96,6 +99,8 @@ class CPDSyncRatingTr : public CPDSyncTransaction {
 public:
     CPDSyncRatingTr(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncRatingTr();
+    int getEntryID() const __asm__("FUN_08793872");
+    int getRating() const __asm__("FUN_08793882");
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cebac");
 
 private:
@@ -137,6 +142,9 @@ public:
     virtual ~CPDSyncPlaybackFolderTr();
     void setRequest(const unsigned long long &entryID, const long long &mediumID) __asm__("FUN_08793a68");
     const unsigned long long &getEntryID() const __asm__("FUN_08793ab4");
+    const CFolderPath &getFolderPath() const __asm__("FUN_08793ac6");
+    const CHBString &getTitle() const __asm__("FUN_08793ad8");
+    const long long &getOffset() const __asm__("FUN_08793aea");
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cf104");
     void vcSelectFolderPath(CMediaResultSet *result) __asm__("FUN_087ce24c");
     void vcSelectTrackParentFolder(CMediaResultSet *result) __asm__("FUN_087cecd8");

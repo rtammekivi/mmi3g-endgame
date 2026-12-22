@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CPlaylistEntryC1Ev=0x09077a40 _ZN14CPlaylistEntryD1Ev=0x087743ec _ZN17SAutoplayPositionC1ERKS_=0x08794d34 _ZN17SAutoplayPositionD1Ev=0x087944d0 _ZN17CDSyncBrowseStateC1Ev=0x08774138 _ZN17CDSyncBrowseStateD1Ev=0x08776de8 _ZN15CDSyncSourceKeyD1Ev=0x091825ec _ZTV21CPMMEDirectedSyncCtrl=0x095f958c _ZN13CDSyncSubCtrlD2Ev=0x0878a408 _ZN17CDSyncMmeListenerD2Ev=0x08466704 _ZN19CDSyncDriveListenerD2Ev=0x0844d5d8 _ZN18CDSyncSyncListenerD2Ev=0x0918de38 _ZN21CPMMEDirectedSyncDataD1Ev=0x0879724c _ZN17CMMEDSyncAutoplayD1Ev=0x087d1304 _ZN19CDSyncTracksessionsD1Ev=0x087cf620 _ZN18CDSyncListHandlingD1Ev=0x087ccb88 _ZN19CDSyncPendingMediumD1Ev=0x087935f4 _ZN17CPDSyncFullNameTrD1Ev=0x08793814 _ZN17CPDSyncMetaInfoTrD1Ev=0x087938c8 _ZN14CDSyncDetailTrD1Ev=0x08793a10 _ZN23CPDSyncPlaybackFolderTrD1Ev=0x08794504 _ZN15CPDSyncRatingTrD1Ev=0x08793b30 _ZN15SPlayModeFolderD1Ev=0x08794540 _ZN14CDSyncSlotListD1Ev=0x080728e0 _ZN21CPMMEDirectedSyncCtrlD1Ev=0x08794924 _ZN21CPMMEDirectedSyncCtrlD0Ev=0x08794730 _ZdlPv=0x0807e414 _ZN21CPMMEDirectedSyncCtrlC1EP15CDSyncResponses=0x08794aec _ZN13CDSyncSubCtrlC2Ev=0x0878a3f0 _ZN17CDSyncMmeListenerC2Ev=0x084666e0 _ZN19CDSyncDriveListenerC2Ev=0x0844d5b4 _ZN18CDSyncSyncListenerC2Ev=0x0918de14 _ZTV17CAutoplayListener=0x095f96c0 _ZTV25CDSyncTransactionObserver=0x095f96cc _ZTV24CDSyncTransactionHandler=0x095f96d8 _ZN21CPMMEDirectedSyncDataC1EP15CDSyncResponses=0x08797288 _ZN17CMMEDSyncAutoplayC1EP21CPMMEDirectedSyncDataP17CMediaSyncManager=0x087d1358 _ZN19CDSyncTracksessionsC1EP21CPMMEDirectedSyncData=0x087cf610 _ZN18CDSyncListHandlingC1EP21CPMMEDirectedSyncData=0x087cbe28 _ZN19CDSyncPendingMediumC1Ev=0x087935d4 _ZN17CPDSyncFullNameTrC1EP24CDSyncTransactionHandler=0x087937e0 _ZN17CPDSyncMetaInfoTrC1EP24CDSyncTransactionHandler=0x08793894 _ZN14CDSyncDetailTrC1EP21CPMMEDirectedSyncDataP24CDSyncTransactionHandler=0x087939a8 _ZN23CPDSyncPlaybackFolderTrC1EP21CPMMEDirectedSyncDataP24CDSyncTransactionHandler=0x0879456c _ZN15CPDSyncRatingTrC1EP24CDSyncTransactionHandler=0x087cdc5c _ZN15SPlayModeFolderC1Ev=0x087945cc _ZN14CDSyncSlotListC1Ei=0x080728b0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CPlaylistEntryC1Ev=0x09077a40 _ZN14CPlaylistEntryD1Ev=0x087743ec _ZN17SAutoplayPositionC1ERKS_=0x08794d34 _ZN17SAutoplayPositionD1Ev=0x087944d0 _ZN17CDSyncBrowseStateC1Ev=0x08774138 _ZN17CDSyncBrowseStateD1Ev=0x08776de8 _ZN15CDSyncSourceKeyD1Ev=0x091825ec _ZTV21CPMMEDirectedSyncCtrl=0x095f958c _ZN13CDSyncSubCtrlD2Ev=0x0878a408 _ZN17CDSyncMmeListenerD2Ev=0x08466704 _ZN19CDSyncDriveListenerD2Ev=0x0844d5d8 _ZN18CDSyncSyncListenerD2Ev=0x0918de38 _ZN21CPMMEDirectedSyncDataD1Ev=0x0879724c _ZN17CMMEDSyncAutoplayD1Ev=0x087d1304 _ZN19CDSyncTracksessionsD1Ev=0x087cf620 _ZN18CDSyncListHandlingD1Ev=0x087ccb88 _ZN19CDSyncPendingMediumD1Ev=0x087935f4 _ZN15CPDSyncRatingTrD1Ev=0x08793814 _ZN17CPDSyncFullNameTrD1Ev=0x087938c8 _ZN14CDSyncDetailTrD1Ev=0x08793a10 _ZN23CPDSyncPlaybackFolderTrD1Ev=0x08794504 _ZN17CPDSyncMetaInfoTrD1Ev=0x08793b30 _ZN15SPlayModeFolderD1Ev=0x08794540 _ZN14CDSyncSlotListD1Ev=0x080728e0 _ZN21CPMMEDirectedSyncCtrlD1Ev=0x08794924 _ZN21CPMMEDirectedSyncCtrlD0Ev=0x08794730 _ZdlPv=0x0807e414 _ZN21CPMMEDirectedSyncCtrlC1EP15CDSyncResponses=0x08794aec _ZN13CDSyncSubCtrlC2Ev=0x0878a3f0 _ZN17CDSyncMmeListenerC2Ev=0x084666e0 _ZN19CDSyncDriveListenerC2Ev=0x0844d5b4 _ZN18CDSyncSyncListenerC2Ev=0x0918de14 _ZTV17CAutoplayListener=0x095f96c0 _ZTV25CDSyncTransactionObserver=0x095f96cc _ZTV24CDSyncTransactionHandler=0x095f96d8 _ZN21CPMMEDirectedSyncDataC1EP15CDSyncResponses=0x08797288 _ZN17CMMEDSyncAutoplayC1EP21CPMMEDirectedSyncDataP17CMediaSyncManager=0x087d1358 _ZN19CDSyncTracksessionsC1EP21CPMMEDirectedSyncData=0x087cf610 _ZN18CDSyncListHandlingC1EP21CPMMEDirectedSyncData=0x087cbe28 _ZN19CDSyncPendingMediumC1Ev=0x087935d4 _ZN15CPDSyncRatingTrC1EP24CDSyncTransactionHandler=0x087937e0 _ZN17CPDSyncFullNameTrC1EP24CDSyncTransactionHandler=0x08793894 _ZN14CDSyncDetailTrC1EP21CPMMEDirectedSyncDataP24CDSyncTransactionHandler=0x087939a8 _ZN23CPDSyncPlaybackFolderTrC1EP21CPMMEDirectedSyncDataP24CDSyncTransactionHandler=0x0879456c _ZN17CPDSyncMetaInfoTrC1EP24CDSyncTransactionHandler=0x087cdc5c _ZN15CDSyncSourceKeyC1Ev=0x091825b2 _ZN18CPlaylistEntryListC1Ev=0x08774414 _ZN18CPlaylistEntryListD1Ev=0x08776d68 _ZN15SPlayModeFolderC1Ev=0x087945cc _ZN14CDSyncSlotListC1Ei=0x080728b0 */
 #include "CPMMEDirectedSyncCtrl.h"
 
 extern const CHBTraceInfo traceFolderForPlayMode __asm__("d_09cf8f38");
@@ -71,6 +71,22 @@ extern const char sSyncedSelectedMedium[] __asm__("s_095fa41c");
 extern const char sNewMediumActivated[] __asm__("s_095fa46c");
 extern const char sSyncedUnlisted[] __asm__("s_095fa4e8");
 extern const char sWaitingForMedialist[] __asm__("s_095fa554");
+extern const CHBTraceInfo traceTransactionResult __asm__("d_09cf8e54");
+extern const CHBTraceInfo traceDriveNotification __asm__("d_09cf8e60");
+extern const char sUpdateMetaInfo[] __asm__("s_095f9adc");
+extern const char sMetaInfoFinished[] __asm__("s_095f9b08");
+extern const char sTrayChange[] __asm__("s_095fa93c");
+extern const char sSetLastSlot[] __asm__("s_095fa974");
+extern const char sWaitingForSlot[] __asm__("s_095fa9ac");
+extern const char sSetSlot[] __asm__("s_095fa9d0");
+extern const char sSlotInformation[] __asm__("s_095faa00");
+extern const char sSlotUnknown[] __asm__("s_095faa3c");
+extern const char sSlotEmpty[] __asm__("s_095faa78");
+extern const char sRemoveLastMode[] __asm__("s_095faab4");
+extern const char sSlotRemoved[] __asm__("s_095faaec");
+extern const char sSlotNotInHistory[] __asm__("s_095fab1c");
+extern const char sSlotDiscIn[] __asm__("s_095fab5c");
+extern const char sSlotAdded[] __asm__("s_095fab98");
 extern const char sSwitchNotEnabled[] __asm__("s_095fa588");
 extern const char sCheckingSwitch[] __asm__("s_095fa5d0");
 extern const char sMediumEntry[] __asm__("s_095fa604");
@@ -178,20 +194,20 @@ CPMMEDirectedSyncCtrl::CPMMEDirectedSyncCtrl(CDSyncResponses *responses)
     : m_responses(responses), m_facade(0), m_mme(CDSyncMmeControl::get(sMmeDevCtrl)),
       m_syncManager(CMediaSyncManager::get(sMedialist)), m_drive(CDSyncDriveControl::get(sExternalDrive)),
       m_data(responses), m_autoplay(&m_data, m_syncManager), m_tracksessions(&m_data), m_listHandling(&m_data),
-      m_fullName(this), m_metaInfo(this), m_detail(&m_data, this), m_playbackFolder(&m_data, this),
-      m_setTrackFolder(&m_data, this), m_playModeFolder(&m_data, this), m_rating(this), m_pendingSlot(-1),
+      m_rating(this), m_fullName(this), m_detail(&m_data, this), m_playbackFolder(&m_data, this),
+      m_setTrackFolder(&m_data, this), m_playModeFolder(&m_data, this), m_metaInfo(this), m_pendingSlot(-1),
       m_cdcMediumCount(0), m_slots(6)
 {
     for (int entry = 0; entry < PLAY_MODE_CACHE_SIZE; entry++)
         (&m_cachedPlayMode)[entry].entryID = 0;
     CDSyncTransactionObserver *observer = this;
+    m_rating.setObserver(observer);
     m_fullName.setObserver(observer);
-    m_metaInfo.setObserver(observer);
     m_detail.setObserver(observer);
     m_playbackFolder.setObserver(observer);
     m_setTrackFolder.setObserver(observer);
     m_playModeFolder.setObserver(observer);
-    m_rating.setObserver(observer);
+    m_metaInfo.setObserver(observer);
     for (int i = 0; i < 6; i++)
         m_slotStates[i] = 2;
 }
@@ -199,8 +215,8 @@ CPMMEDirectedSyncCtrl::CPMMEDirectedSyncCtrl(CDSyncResponses *responses)
 CPMMEDirectedSyncCtrl::~CPMMEDirectedSyncCtrl()
 {
     setEnabled(0);
+    m_rating.disconnect();
     m_fullName.disconnect();
-    m_metaInfo.disconnect();
     m_detail.disconnect();
     m_playbackFolder.disconnect();
     m_setTrackFolder.disconnect();
@@ -233,6 +249,76 @@ void CPMMEDirectedSyncCtrl::onAutoplayFolder(int result, const CFolderPath &fold
         }
     } else {
         trace.error(sAutoplayWrongStatus, controlStatusName(m_data.getControlStatus()));
+    }
+}
+
+void CPMMEDirectedSyncCtrl::onTransactionResult(CPDSyncTransaction *transaction, int result)
+{
+    CHBTrace trace(&traceTransactionResult);
+    CFolderPath noPath;
+    CHBString title;
+    if (&m_rating == transaction) {
+        if (result == TRANSACTION_SUCCEEDED) {
+            CPDSyncRatingTr *tr = (CPDSyncRatingTr *)transaction;
+            m_responses->responseRating(tr->getEntryID(), tr->getRating());
+        } else {
+            m_responses->responseError(0x80000004);
+        }
+    } else if (&m_fullName == transaction) {
+        if (result == TRANSACTION_SUCCEEDED) {
+            CPDSyncFullNameTr *tr = (CPDSyncFullNameTr *)transaction;
+            m_responses->responseFullName(tr->getEntryID(), tr->getFullName());
+        } else {
+            m_responses->responseError(0x80000002);
+        }
+    } else if (&m_detail == transaction) {
+        CDSyncDetailTr *tr = (CDSyncDetailTr *)transaction;
+        m_responses->responseTrackInfo(tr->getTrackInfo());
+        const CDSyncTrackInfo &info = tr->getTrackInfo();
+        if (info.artist.length()) {
+            if (trace.isEnabled(64))
+                trace.debug(sUpdateMetaInfo, info.id, info.artist.c_str());
+            m_metaInfo.setRequest(info.id, info.artist);
+            m_metaInfo.start(m_facade);
+        }
+    } else if (&m_playbackFolder == transaction) {
+        if (result == TRANSACTION_SUCCEEDED) {
+            CPDSyncPlaybackFolderTr *tr = (CPDSyncPlaybackFolderTr *)transaction;
+            m_responses->responsePlaybackFolderPath(tr->getFolderPath(), tr->getTitle(), tr->getOffset(), 0, 0);
+        }
+    } else if (&m_setTrackFolder == transaction) {
+        CPDSyncPlaybackFolderTr *tr = (CPDSyncPlaybackFolderTr *)transaction;
+        if (result == TRANSACTION_SUCCEEDED) {
+            if (tr->getFolderPath().size() > 0) {
+                getFolderTitle(tr->getFolderPath(), title);
+                m_responses->responseFolderForSetTrack(tr->getEntryID(), tr->getFolderPath().last().id, title,
+                                                       tr->getFolderPath(), 0);
+            } else {
+                m_responses->responseFolderForSetTrack(tr->getEntryID(), 0, CHBString(sNoFile), noPath, 0);
+            }
+        } else {
+            m_responses->responseFolderForSetTrack(tr->getEntryID(), 0, CHBString(sNoFile), noPath, 0);
+        }
+    } else if (&m_playModeFolder == transaction) {
+        if (result == TRANSACTION_SUCCEEDED) {
+            CPDSyncPlaybackFolderTr *tr = (CPDSyncPlaybackFolderTr *)transaction;
+            if (tr->getFolderPath().size() > 0) {
+                getFolderTitle(tr->getFolderPath(), title);
+                m_cachedPlayMode.entryID = tr->getEntryID();
+                m_cachedPlayMode.folderID = tr->getFolderPath().last().id;
+                m_cachedPlayMode.title = title;
+                m_cachedPlayMode.path = tr->getFolderPath();
+                m_responses->responseFolderForPlayMode(tr->getEntryID(), tr->getFolderPath().last().id, title,
+                                                       tr->getFolderPath(), 0);
+            } else {
+                m_responses->responseFolderForPlayMode(tr->getEntryID(), 0, CHBString(sNoFile), noPath, 0);
+            }
+        }
+    } else if (&m_metaInfo == transaction) {
+        trace.info(sMetaInfoFinished);
+        int count = m_responses->getEntriesCount();
+        m_responses->responseError(0xc0000005);
+        m_responses->responseEntriesCount(count);
     }
 }
 
@@ -577,5 +663,101 @@ void CPMMEDirectedSyncCtrl::requestSetActiveMedia(const SAutoplayPosition &posit
         } else {
             trace.error(sPickupSlotUnknown);
         }
+    }
+}
+
+void CPMMEDirectedSyncCtrl::onDriveNotification(const SSyncNotification &notification)
+{
+    CHBTrace trace(&traceDriveNotification);
+    switch (notification.id) {
+    case DRIVE_NOTIFICATION_LOADER_STATE: {
+        const SPickupInfo &pickup = m_drive->getPickupInfo();
+        if (m_drive->getPickupInfoStatus() == PROPERTY_VALID && pickup.loaderState == LOADER_STATE_TRAY_CHANGE) {
+            int slot = pickup.slot;
+            trace.info(sTrayChange, slot);
+            CDSyncMediumList &media = m_responses->getMedia();
+            int firstSlot;
+            for (firstSlot = 0; firstSlot < media.size(); firstSlot++) {
+                if (media[firstSlot].m_deviceType == DEVICE_TYPE_CDC)
+                    break;
+            }
+            if (m_slotStates[slot] == SLOTSTATUS_UNKNOWN) {
+                const CMediumInfo &medium = media[firstSlot + m_slots.last()];
+                CDSyncSourceKey key;
+                key.deviceID = medium.m_key;
+                key.mediumID = medium.m_id;
+                m_responses->responseSource(key);
+                trace.info(sSetLastSlot, m_slots.last());
+                if (m_slotStates[slot] == SLOTSTATUS_UNKNOWN && m_slots.size() && m_data.getMediumID() == 0 &&
+                    m_data.getControlStatus() != CONTROL_STATUS_SETTING_MEDIUM && m_data.isActive()) {
+                    m_pendingSlot = m_slots.last();
+                    trace.info(sWaitingForSlot, m_slots.last());
+                }
+            } else if (m_slotStates[slot] == SLOTSTATUS_DISCIN || m_slotStates[slot] == SLOTSTATUS_EMPTY) {
+                const CMediumInfo &medium = media[firstSlot + slot];
+                CDSyncSourceKey key;
+                key.deviceID = medium.m_key;
+                key.mediumID = medium.m_id;
+                m_responses->responseSource(key);
+                trace.info(sSetSlot, slot);
+                if (m_data.getMediumID() == 0 && m_data.getControlStatus() != CONTROL_STATUS_SETTING_MEDIUM &&
+                    m_data.isActive()) {
+                    m_pendingSlot = slot;
+                    trace.info(sWaitingForSlot, slot);
+                }
+            }
+        }
+        break;
+    }
+    case DRIVE_NOTIFICATION_SLOT_INFORMATION: {
+        trace.info(sSlotInformation, m_slots.size());
+        CDSyncMediumList &media = m_responses->getMedia();
+        int firstSlot;
+        for (firstSlot = 0; firstSlot < media.size(); firstSlot++) {
+            if (media[firstSlot].m_deviceType == DEVICE_TYPE_CDC)
+                break;
+        }
+        CDSyncSlotStatusList &slotStatus = m_drive->getSlotStatus();
+        for (int slot = 0; slot < slotStatus.size() && slot < MAX_SLOTS; slot++) {
+            int status = slotStatus[slot];
+            switch (status) {
+            case SLOTSTATUS_UNKNOWN:
+                trace.info(sSlotUnknown, slot, slotStatusName(m_slotStates[slot]));
+                if (m_slotStates[slot] == SLOTSTATUS_EMPTY) {
+                    m_slotStates[slot] = SLOTSTATUS_UNKNOWN;
+                    m_slots.append(slot);
+                }
+                break;
+            case SLOTSTATUS_EMPTY:
+                trace.info(sSlotEmpty, slot, slotStatusName(m_slotStates[slot]));
+                if (m_slotStates[slot] != SLOTSTATUS_EMPTY) {
+                    if (m_slotStates[slot] == SLOTSTATUS_DISCIN) {
+                        const CMediumInfo &medium = media[firstSlot + slot];
+                        m_responses->removeLastMode(medium.m_fullId, 0);
+                        trace.info(sRemoveLastMode, medium.m_fullId, slot);
+                    }
+                    if (m_slots.size() && m_slots.indexOf(slot) != -1) {
+                        trace.info(sSlotRemoved, slot);
+                        m_slots.remove(slot);
+                    } else {
+                        trace.warning(sSlotNotInHistory, slot);
+                    }
+                    m_slotStates[slot] = SLOTSTATUS_EMPTY;
+                }
+                break;
+            case SLOTSTATUS_DISCIN:
+                trace.info(sSlotDiscIn, slot, slotStatusName(m_slotStates[slot]));
+                if (m_slotStates[slot] != SLOTSTATUS_DISCIN) {
+                    m_slotStates[slot] = SLOTSTATUS_DISCIN;
+                    if (m_slots.indexOf(slot) == -1) {
+                        trace.info(sSlotAdded, slot);
+                        m_slots.append(slot);
+                    }
+                }
+                break;
+            }
+        }
+        break;
+    }
     }
 }
