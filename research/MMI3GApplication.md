@@ -3775,8 +3775,7 @@ calls of any other. Parked:
 - Parked: `082196ec`, `082198b8`, `08219a6c` (`CHRIBlockedRoute::blockByLen`, `blockByDistToDest`, `blockByIndex`): same instructions, 2 to 12
   of them scheduled differently around the spilled `this`. A free function with a non-const first parameter gets the entry right, so the
   original `this` was not a read-only pseudo; the constant 1 and the frame address before the tail call still come one place too late.
-- Parked in `CReorderTripDefinition`: `0821af54` (`sendDTI`: only the registers of the six
-  entry fields differ; 5000 assignment orders tried), `0821b668` (`computeReorder`: the first timing load is scheduled after the pushes).
+- Parked `0821af54` (`CReorderTripDefinition::sendDTI`): only the registers of the six entry fields differ; 5000 assignment orders tried.
 - Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
   first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried.
 - Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13; condition, helper and zero forms and every
