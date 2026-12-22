@@ -392,6 +392,7 @@ split src/MMI3GApplication/hb/hbListInsertInst.cc
 split src/MMI3GApplication/hb/hbListInsertInst2.cc
 split src/MMI3GApplication/hb/dsiDispatchInst.cc
 split src/MMI3GApplication/dtcp/CGDTCPDSPCommunication.cc
+split src/MMI3GApplication/telephony/CSGTelephonyStub.cc
 split src/MMI3GApplication/video/CSGVideoManagementStub.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Stub.cc
 split src/MMI3GApplication/bt/CSGBTTelephonyStub.cc
