@@ -2970,6 +2970,12 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/display/CDisplayableSettings_opacity.cc
+split src/MMI3GApplication/mme/CMlDeviceRecords.cc
+split src/MMI3GApplication/dtcp/CPDTCPConfiguration.cc
+split src/MMI3GApplication/dvd/CPDriveImpl.cc
+split src/MMI3GApplication/diag/CReadThread.cc
+split src/MMI3GApplication/diag/CPDiagSer.cc
 split src/MMI3GApplication/display/videoSignalNames.cc
 split src/MMI3GApplication/hdd/CPDiagHdd.cc
 split src/MMI3GApplication/dvd/CFileIO.cc
