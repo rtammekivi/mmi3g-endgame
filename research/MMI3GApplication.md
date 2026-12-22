@@ -2631,15 +2631,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Skipped: `0884dbd0` (`switch (msg->m20)` 1..11 onto the target's vtable slots 31, 32 and 33 with 0/1): the
   function starts at `0884dbcc` (`mov.l @(20,r5),r2; mov #11,r1`), which the layout counts as the pool of `0884dbb0`,
   so `FUN_0884dbd0` begins mid-function and can't be emitted from C until the bodies boundary moves.
-- Parked: `088dd124` (`CStarterHandler` stop package: `SStarterMsg m(3); m.package = package; info; send(&m, 8, -1)`):
-  the firmware keeps the ctor's dead `package = 0` store (`@(8,r14)`) before the `package` store through `&m`
-  (`@(4,r8)`); ours drops it. An aggregate `= { 3 }` keeps it but copies the initializer from `.rodata`; a second
-  ctor, a body assignment, a setter and a pointer to `m` drop it.
 - Parked: `088dd5c4`, `088dd6ac` (`~CStarterHandler` D0/D1: trace, `channel.close()`, assert on `killThread(m_28)`,
-  `for (i = 0; i <= packages.last; i++) if (*at(i)) delete *at(i);`, members `0807ff4c`/`088dd5ac`, base `088dd1cc`):
-  with a `CPackageList &l = packages` local for `at` only the packages dtor differs, the firmware recomputes
-  `this + 32` where ours reuses `l`'s register. Without the local the `at` address is hoisted out of the loop
-  instead; a goto loop, a pointer local, block scope, `-fno-gcse` and the cse flags don't help.
+  `for (i = 0; i <= listeners.last; i++) if (*at(i)) delete *at(i);`, members `0807ff4c`/`088dd5ac`, base `088dd1cc`):
+  closest is `if (i <= last) { CPackageListenerMap &map = listeners; do { ... } while (i <= last); }` (or the same with
+  an outer `for`), where only `mov r9,r11` stands after the first `cmp/gt` instead of before it. With the reference
+  before the test the loop matches but the member destructor reuses its register; without a reference `at` leaves
+  the loop. Loop forms, inline helpers, `this` copies and single `-fno-*` flags don't combine the two.
 - `COnOffFSMHandler` (`car/COnOffFSMHandler.h`): the FSM data at `+56` (`m_data`, flag names from the
   `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
   keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay
@@ -2657,12 +2654,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `m_2c0` stores, in r11 (saving r13); ours uses one callee-saved register fewer. Reusing the result variable for the
   zeros, an `{ 0, 0 }` state initialiser and separate zero stores don't change it.
 - Parked: `088ddb58` (`CStarterHandler` package state scan: per package `devctl(0xc3100507)`, then for each
-  listener of `listeners.find(i)` `if ((started && state != 1) || (!started && state == 1))` trace and
-  `packageStateChanged(i, info.state == 2)`; types in `car/CStarterHandler.h`): all but the change test match with
-  `SPackageInfo *p = &info`. The firmware computes `started & (state != 1)` and `!started & (state == 1)` as
-  values (`negc` with a shared -1, `and`, `tst`), ours branches on the first half or adds `extu.b`. `int`/`bool`/
-  `unsigned char` `started`, `&`/`&&`/`|` forms, named halves, `== 0`/`> 0` forms, inline `isStarted()` and
-  `(void)&` on either local were tried.
+  listener of `listeners.find(i)` the change test, trace and `packageStateChanged(i, info->state == 2)`): one extra
+  `extu.b r1,r1` is left. `int state = 0;` at function scope gives the two zeros at entry, `int started = info->state == 2`
+  tested as `started == 1` gives the `cmp/pl`, and `((started == 1) & (state != 1)) || (((started != 1) & (state == 1)) != 0)`
+  the rest; `!= 0` on the first half too drops the `extu.b` but folds `and; tst` into one `tst`. Result variables, inline
+  helpers, variable types, about 700 spellings of the first half and single flags don't give `and; tst` alone.
 - `COnOffPresCtrl` (`car/COnOffPresCtrl.h`): the class layout shared by the `COnOffPresCtrl_*.cc` units: 23 direct
   bases (vtable group `0x96a69f0`, the `COnOffProxy` MOST client at `+748` has its second vptr at `+764`), the
   proxies from `+1140`, the FSM at `+1204`. The pointer at `+1140` is the `COnOffDevCtrl` (`worker`, read as

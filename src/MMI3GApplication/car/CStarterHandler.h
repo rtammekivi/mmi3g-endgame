@@ -26,7 +26,6 @@ public:
 };
 
 struct SStarterMsg {
-    SStarterMsg(int c, int p) : cmd(c), package(p) {}
     int cmd;
     int package;
 };
