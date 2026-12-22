@@ -3,20 +3,22 @@
 
 extern const char dtcSourceFile[] __asm__("s_096b8e30");
 
-void CSGErrorMemoryClient::requestStatusControl(int id, int type, int mode, int first, int second, int third)
+void CSGErrorMemoryClient::requestStatusControl(const CErrorMemoryIds &ids, int type, int mode,
+                                                const int &enabled, const CHBString &client, int count)
 {
     if (m_broker == 0)
         hbAssertFailed(371, dtcSourceFile);
     else
-        m_broker->requestStatusControl(id, type, mode, first, second, third);
+        m_broker->requestStatusControl(ids, type, mode, enabled, client, count);
 }
 
-void CSGErrorMemoryClient::requestClear(int id, int type, int mode, int first, int second, int third)
+void CSGErrorMemoryClient::requestClear(const CErrorMemoryIds &ids, int type, int mode,
+                                                const int &enabled, const CHBString &client, int count)
 {
     if (m_broker == 0)
         hbAssertFailed(382, dtcSourceFile);
     else
-        m_broker->requestClear(id, type, mode, first, second, third);
+        m_broker->requestClear(ids, type, mode, enabled, client, count);
 }
 
 int CSGErrorMemoryClient::requestDtc(int id, int type, int mode, const int &status,
@@ -28,10 +30,10 @@ int CSGErrorMemoryClient::requestDtc(int id, int type, int mode, const int &stat
     return 0;
 }
 
-int CSGErrorMemoryClient::requestList(int type, int mode, int status, int count)
+int CSGErrorMemoryClient::requestList(int id, const int &enabled, const CErrorMemoryFilter &filter, int count)
 {
     if (m_broker)
-        return m_broker->requestList(this, type, mode, status, count);
+        return m_broker->requestList(this, id, enabled, filter, count);
     hbAssertFailed(409, dtcSourceFile);
     return 0;
 }

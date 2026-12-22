@@ -32,6 +32,7 @@ public:
     unsigned size() const { return m_rep->m_size; }
     int at(int index) const __asm__("FUN_08077918");
     CHBString &operator=(const char *text) __asm__("FUN_0806a1b8");
+    int format(char *buffer, int size, const char *text, ...) __asm__("FUN_0807864c");
 
 private:
     SHBStringRep *m_rep;
@@ -46,6 +47,10 @@ public:
     char &at(int index) __asm__("FUN_0835cd80");
     const char &at(int index) const __asm__("FUN_0832be04");
     void append(const char &value) __asm__("FUN_0832bf24");
+    void append(const unsigned short &value) __asm__("FUN_09078e98");
+    void append(const CHBString &text) __asm__("FUN_09079160");
+    void append(const char *text) __asm__("FUN_090790dc");
+    void resize(int size, const char &value) __asm__("FUN_0837d72c");
     const int &size() const { return m_count; }
 
     int m_count;
@@ -308,65 +313,162 @@ private:
     int m_0;
 };
 
+class CErrorMemoryIds {
+public:
+    CErrorMemoryIds();
+    ~CErrorMemoryIds();
+    void append(const int &id) __asm__("FUN_0806bec8");
+
+private:
+    int m_0[4];
+};
+
+struct SErrorMemoryBuffer {
+    int m_0;
+    int m_4;
+    const unsigned char *m_data;
+};
+
+struct CErrorMemoryRecord {
+    const unsigned char *data() const { return m_buffer->m_data; }
+
+    SErrorMemoryBuffer *m_buffer;
+};
+
 class CSGErrorMemoryClient;
 
 class CSGErrorMemoryBroker {
 public:
-    void requestStatusControl(int id, int type, int mode, int first, int second, int third)
-        __asm__("FUN_0902cc10");
-    void requestClear(int id, int type, int mode, int first, int second, int third) __asm__("FUN_0902cb80");
+    void requestStatusControl(const CErrorMemoryIds &ids, int type, int mode, const int &enabled,
+                              const CHBString &client, int count) __asm__("FUN_0902cc10");
+    void requestClear(const CErrorMemoryIds &ids, int type, int mode, const int &enabled,
+                      const CHBString &client, int count) __asm__("FUN_0902cb80");
     int requestDtc(CSGErrorMemoryClient *client, int id, int type, int mode, const int &status,
                    const CErrorMemoryFilter &filter, int count) __asm__("FUN_0902c64c");
-    int requestList(CSGErrorMemoryClient *client, int type, int mode, int status, int count)
-        __asm__("FUN_0902c6f0");
+    int requestList(CSGErrorMemoryClient *client, int id, const int &enabled,
+                    const CErrorMemoryFilter &filter, int count) __asm__("FUN_0902c6f0");
 };
 
-class CSGErrorMemoryClient {
+class CHBServiceClient {
 public:
-    void requestStatusControl(int id, int type, int mode, int first, int second, int third)
-        __asm__("FUN_088fb298");
-    void requestClear(int id, int type, int mode, int first, int second, int third) __asm__("FUN_088fb2d8");
-    int requestDtc(int id, int type, int mode, const int &status, const CErrorMemoryFilter &filter, int count)
-        __asm__("FUN_088fb318");
-    int requestList(int type, int mode, int status, int count) __asm__("FUN_088fb36c");
+    CHBServiceClient();
+    virtual ~CHBServiceClient();
+    virtual void b2();
+    virtual void b3();
+    virtual void b4();
+    virtual void onError(int error);
+    virtual void onDtc(int result, const CErrorMemoryRecord &record);
+    virtual void b7();
+    virtual void b8();
+    virtual void b9();
+    virtual void b10();
+    virtual void b11();
+    virtual void b12();
+    virtual void b13();
+    virtual void b14();
+    virtual void b15();
+    virtual void b16();
+    virtual void b17();
+    virtual void b18();
+    virtual void b19();
+    virtual void b20();
+    virtual void b21();
 
 private:
-    int m_0[5];
-    CSGErrorMemoryBroker *m_broker;
+    int m_4[3];
 };
 
-class CDTCPresCtrl {
+class CHBServiceObserver {
+public:
+    CHBServiceObserver();
+    virtual ~CHBServiceObserver();
+    virtual void onConnected();
+    virtual void onDisconnected();
+
+protected:
+    CSGErrorMemoryBroker *m_broker;
+    int m_8;
+};
+
+class CSGErrorMemoryClient : public CHBServiceClient, public CHBServiceObserver {
+public:
+    CSGErrorMemoryClient(const char *name);
+    virtual ~CSGErrorMemoryClient();
+    void requestStatusControl(const CErrorMemoryIds &ids, int type, int mode, const int &enabled,
+                              const CHBString &client, int count) __asm__("FUN_088fb298");
+    void requestClear(const CErrorMemoryIds &ids, int type, int mode, const int &enabled,
+                      const CHBString &client, int count) __asm__("FUN_088fb2d8");
+    int requestDtc(int id, int type, int mode, const int &status, const CErrorMemoryFilter &filter, int count)
+        __asm__("FUN_088fb318");
+    int requestList(int id, const int &enabled, const CErrorMemoryFilter &filter, int count)
+        __asm__("FUN_088fb36c");
+    int requestDelete(const CErrorMemoryIds &ids) __asm__("FUN_088fb3b8");
+};
+
+class CErrorMemoryStatusClient {
+public:
+    CErrorMemoryStatusClient();
+    virtual ~CErrorMemoryStatusClient();
+    virtual void a2();
+    virtual void a3();
+    virtual void onStatus(int result, const CErrorMemoryRecord &record, const int &type);
+    virtual void a5();
+    virtual void a6();
+
+private:
+    int m_4[26];
+};
+
+class CDtcRecordList {
+public:
+    CDtcRecordList();
+    ~CDtcRecordList();
+    const int &size() const { return m_count; }
+    CPersistenceData &at(int index) __asm__("FUN_088fbcc4");
+    void append(const CPersistenceData &data) __asm__("FUN_088fc4e0");
+    void remove(int index, int count) __asm__("FUN_088fc4fc");
+
+private:
+    int m_count;
+    int m_capacity;
+    CPersistenceData *m_data;
+    CPersistenceData m_default;
+};
+
+class CDTCPresCtrl : public CErrorMemoryStatusClient, public CSGErrorMemoryClient {
 public:
     CDTCPresCtrl(CSPHPersistenceStub *stub);
     virtual ~CDTCPresCtrl();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void requestWriteInt(const long long &key, const int &value);
+    virtual void closeSession() __asm__("FUN_088fbe5c");
+    virtual void writeInt(const long long &key, const int &value) __asm__("FUN_088fb468");
     virtual void requestReadInt(const long long &key);
     virtual void requestWriteBuffer(const long long &key, const CPersistenceData &data);
-    virtual void requestReadBuffer(const long long &key);
-    virtual void requestWriteString(const long long &key, const CHBString &text);
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_088fc014");
+    virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_088fbcfc");
     virtual void requestReadString(const long long &key);
+    virtual void d14();
+    virtual void d15();
+    virtual void responseGetDtc(int result, const CErrorMemoryRecord &record) __asm__("FUN_088fb940");
+    virtual void processError(int error) __asm__("FUN_088fb83c");
+    virtual void d18();
+    virtual void d19();
 
-    void writeInt(const long long &key, const int &value) __asm__("FUN_088fb468");
-    bool getDtc(const int &id) __asm__("FUN_088fb5bc");
+    void responseStatus(int result, const CErrorMemoryRecord &record, const int &type) __asm__("FUN_088fc574");
+    int getDtc(const int &id) __asm__("FUN_088fb5bc");
+    void formatDtc(const unsigned char *record, CPersistenceData &data) __asm__("FUN_088fb694");
 
 private:
     enum { NO_DTC = 279 };
 
-    int m_4[26];
-    CSGErrorMemoryClient m_errorMemory;
-    int m_84;
     CSPHPersistenceStub *m_stub;
     int m_8c;
     int m_status;
     int m_pendingDtc;
     int m_selectedDtc;
-    int m_9c[13];
+    int m_nextSubDtc;
+    CPersistenceData m_data;
+    CDtcRecordList m_records;
+    int m_statusControl;
 };
 
 class CIOCPresCtrl {

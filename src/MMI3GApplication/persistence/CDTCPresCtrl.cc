@@ -29,14 +29,14 @@ void CDTCPresCtrl::writeInt(const long long &key, const int &value)
     m_stub->responseWriteInt(2, key, m_status);
 }
 
-bool CDTCPresCtrl::getDtc(const int &id)
+int CDTCPresCtrl::getDtc(const int &id)
 {
     CHBTrace trace(&traceGetDtc);
     if (m_pendingDtc != NO_DTC) {
         trace.info(textBusy);
-        return false;
+        return 0;
     }
     CErrorMemoryFilter filter;
-    m_errorMemory.requestDtc(id, 0, 0, 0, filter, 1);
-    return true;
+    requestDtc(id, 0, 0, 0, filter, 1);
+    return 1;
 }
