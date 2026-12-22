@@ -18,6 +18,8 @@ int insertPosition(CGRPMJob *job, CGRPMJobList &jobs, CJobPriorityCompare &compa
 
 class CJobTable {
 public:
+    void dump() __asm__("FUN_09043b78");
+    unsigned available() __asm__("FUN_09043b86");
     unsigned quantityOf(CGRPMJob *job, int effective) __asm__("FUN_09043b98");
     void returnToQueue(CGRPMJob *job) __asm__("FUN_09043c28");
     int positionOf(CGRPMJob *job) __asm__("FUN_09043d24");

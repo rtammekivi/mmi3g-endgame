@@ -16,7 +16,7 @@ private:
 
 class CSyncSinkRequest : public CSyncResourceRecord {
 public:
-    CSyncSinkRequest(int kind, unsigned sourceKey, unsigned sinkKey, const CChannelList &channels, unsigned char delay);
+    CSyncSinkRequest(unsigned short kind, unsigned sourceKey, unsigned sinkKey, const CChannelList &channels, unsigned char delay);
     virtual ~CSyncSinkRequest();
 
 private:

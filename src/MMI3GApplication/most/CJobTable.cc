@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN12CGRPMJobListC1Ev=0x09033e24 _ZN12CGRPMJobListD1Ev=0x0805f374 */
+/* asmtree-syms: _ZN12CGRPMJobListC1Ev=0x09033e24 _ZN12CPointerListD2Ev=0x0805f374 */
 #include "CJobTable.h"
 
 unsigned CJobTable::quantityOf(CGRPMJob *job, int effective)

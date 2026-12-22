@@ -26,6 +26,8 @@ public:
     virtual int state();
     void setChannels(CChannelList channels) __asm__("FUN_0904a5bc");
     void setDelay(int delay) __asm__("FUN_0904a4ea");
+    const CChannelList &channels() const __asm__("FUN_0904a4d8");
+    int delay() const __asm__("FUN_0904a4fc");
 };
 
 class CSyncSourceRequest {

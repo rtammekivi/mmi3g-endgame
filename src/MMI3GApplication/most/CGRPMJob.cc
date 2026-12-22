@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN12CGRPMJobListC1Ev=0x09033e24 _ZN12CGRPMJobListD1Ev=0x0805f374 _ZN8CGRPMJobC1EP23CResourceDescriptorBaseS1_tiP12CGRPMJobListPS_=0x09045534 _ZN8CGRPMJobD1Ev=0x09045d0c _Znwj=0x0807e738 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN12CGRPMJobListC1Ev=0x09033e24 _ZN12CPointerListD2Ev=0x0805f374 _ZN8CGRPMJobC1EP23CResourceDescriptorBaseS1_tiP12CGRPMJobListPS_=0x09045534 _ZN8CGRPMJobD1Ev=0x09045d0c _Znwj=0x0807e738 _ZdlPv=0x0807e414 */
 #include "CJobTable.h"
 
 extern const CHBTraceInfo jobInfo __asm__("d_09d7da88");

@@ -37,24 +37,35 @@ public:
     int isEquivalentTo(CResourceDescriptorBase *other) __asm__("FUN_09043550");
 };
 
-class CGRPMJobList {
+class CPointerList {
+public:
+    CPointerList();
+    ~CPointerList();
+    int count() const { return m_count; }
+    int isEmpty() const { return m_count == 0; }
+    void remove(int first, int last) __asm__("FUN_080772e0");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CGRPMJobList : public CPointerList {
 public:
     CGRPMJobList();
     CGRPMJobList(const CGRPMJobList &other);
-    ~CGRPMJobList();
     CGRPMJobList &operator=(const CGRPMJobList &other) __asm__("FUN_0842bea0");
-    int count() const { return m_count; }
     CGRPMJob *&at(int index) __asm__("FUN_0805f3e4");
     CGRPMJob *&operator[](int index) __asm__("FUN_0807193c");
     int indexOf(CGRPMJob *const &job) __asm__("FUN_0807be4c");
     void push(CGRPMJob *const &job) __asm__("FUN_0805f580");
     void resize(int count, CGRPMJob *const &job) __asm__("FUN_080774b0");
     void insert(int index, CGRPMJob *job) __asm__("FUN_090441cc");
-    void remove(int first, int last) __asm__("FUN_080772e0");
-
-private:
-    int m_count;
-    int m_4[3];
+    void pushUnique(CGRPMJob *job)
+    {
+        if (indexOf((CGRPMJob *)job) == -1)
+            push((CGRPMJob *)job);
+    }
 };
 
 class CGRPMJob {

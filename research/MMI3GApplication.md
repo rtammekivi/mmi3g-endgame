@@ -3471,6 +3471,9 @@ Parked:
   - `0904454c` (`CJobTable::checkForRevoc`): the instructions agree but `r8` (`this`) and `r9` (the quantity total, later the job
     index) swap. Shared and separate indices, the order of the locals, 9 forms of the increment by `isWaitable` and the loop
     conditions of the first loop tried. Its siblings are in `most/CJobTableCheck.cc`.
+  - `09047dbc` (`CHBCentralResourceManager::handleWaitingJob`): only `r8` (the job table) and `r9` (the walked parent) swap, as
+    in `0904454c`. Loop forms, locals for the state, the manager and the parent, inline lookups and an enum switch tried. Its
+    siblings are in `most/CHBCentralResourceManager.cc`.
 - Skipped, static-init glue of the ranges before them: `09027294`, `09029ac8`, `0904149c`.
 
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
