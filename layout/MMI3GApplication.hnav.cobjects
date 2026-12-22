@@ -358,6 +358,7 @@ split src/MMI3GApplication/mme/CPIPodDiagNosib.cc
 split src/MMI3GApplication/mme/CPIPodMiscNosib.cc
 split src/MMI3GApplication/mme/CPIPodCtrlLife.cc
 split src/MMI3GApplication/mme/CPIPodCtrlCtor.cc
+split src/MMI3GApplication/mme/CPIPodDetailInfoCtrl_requestTrackInfo.cc
 split src/MMI3GApplication/mme/CPIPodSortedList.cc
 split src/MMI3GApplication/mme/CPIPodSortedList2.cc
 split src/MMI3GApplication/mme/CPIPodPair.cc

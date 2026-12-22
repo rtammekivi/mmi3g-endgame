@@ -5,7 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CIPodExplorer.h"
-#include "CPIPodPlayerPresCtrl.h"
+#include "CPIPodFolderIDMapper.h"
 #include "CPMediaPlayerPresCtrlDefaultImpl.h"
 
 void getFolderPathName(const CPFolderPath &path, CHBString &name) __asm__("FUN_087882e4");
@@ -33,9 +33,14 @@ public:
 };
 
 struct SIPodListData {
-    int m_0;
+    CPIPodFolderIDMapper &mapper() { return m_mapper; }
+    unsigned long long mediumID() const { return m_mediumID; }
+
+    CPMediaPlayerResponses *m_responses;
     int m_notReady;
-    char m_8[0x70 - 8];
+    int m_8[2];
+    unsigned long long m_mediumID;
+    char m_18[0x70 - 0x18];
     int m_session;
     union {
         CIPodFolderSequence m_sequence;
@@ -53,6 +58,9 @@ public:
     void requestChangeFolder(CPFolderPath &path) __asm__("FUN_08788ae4");
     void requestList(const long long &entryID, int unused, const unsigned &index, const int &count)
         __asm__("FUN_087883a4");
+    bool getFileNames(const long long &entryID, CHBString &fileName, CHBString &title) __asm__("FUN_087888f8");
+    CPFolderPath &browsePath() { return m_browsePath; }
+    CPFolderPath &playbackPath() { return m_playbackPath; }
 
 private:
     enum { FOLDER_STATE_NONE, FOLDER_STATE_CHANGING, FOLDER_STATE_ESTABLISHED };
