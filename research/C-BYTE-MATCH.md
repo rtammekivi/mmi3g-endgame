@@ -1019,6 +1019,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the one whose last use comes later, so the copied entry test `i >= count` reads the old variable; `0 >= count` is not a
   valid compare, so the constant never replaces it. A zero used only as the start value or passed on the stack later
   does not do it: the first loses the canonical place to `i`, the second stays live to the end and gets no register.
+- **A frame address built in two steps** (`mov #4,r4; add r14,r4; add #4,r4` where ours has `mov r14,r4; add #8,r4`):
+  the address of a member of a local was a pseudo of its own, set in another basic block than its use, and the call
+  adds the base class offset to it. Bind a reference to the member before the loop (`CLaneList &list = lanes.m_lanes;`
+  ahead of the `for`, `list.append(entry)` inside): cse forgets the pseudo at the loop label and combine does not cross
+  blocks. With all callee-saved registers taken the pseudo gets no register and reload rebuilds it from its equivalence
+  at the use, in the `mov #N,rX; add r14,rX` form. Declared inside the loop body the two offsets are folded.
+  A found flag set before `break` and tested as `if (!found)` behind the loop is likewise a zero of its own for the
+  entry test when it is declared after the last call before the loop.
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
