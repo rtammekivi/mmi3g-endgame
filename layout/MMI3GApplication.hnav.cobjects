@@ -6537,6 +6537,10 @@ split src/MMI3GApplication/tmc/CTmcStorage.cc
 split src/MMI3GApplication/tmc/CTmcOrderedListIndex.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc
 split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc
+split src/MMI3GApplication/navcore/tmc/tmcJobs.cc
+split src/MMI3GApplication/navcore/tmc/CTmcEventCollector.cc
+split src/MMI3GApplication/navcore/tmc/tmcMessageStorage.cc
+split src/MMI3GApplication/navcore/tmc/tmcSourceDriver.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
