@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -DCHBLIST_CTOR_OUT_OF_LINE -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znaj=0x0807e760 _ZN7CHBListI17CHBDispatchTargetEC1Ev=0x08de2b46 _ZN7CHBListI17CHBDispatchTargetED1Ev=0x08de2b70 _ZN7CHBListI17CHBDispatchTargetEC1ERKS1_=0x08de2cd8 _ZNK7CHBListI17CHBDispatchTargetEixEi=0x08de2c08 _ZN7CHBListI17CHBDispatchTargetEixEi=0x08de2c40 _ZN7CHBListI17CHBDispatchTargetE6appendERKS0_=0x08de3450 _ZN7CHBListI17CHBDispatchTargetE6insertEiiPKS0_=0x08de3310 _Z10hbListCopyI17CHBDispatchTargetEvPT_PKS1_i=0x08de2c78 _ZdaPv=0x0807e79c _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znaj=0x0807e760 _ZN7CHBListI17CHBDispatchTargetEC1Ev=0x08de2b46 _ZN7CHBListI17CHBDispatchTargetED1Ev=0x08de2b70 _ZN7CHBListI17CHBDispatchTargetEC1ERKS1_=0x08de2cd8 _ZNK7CHBListI17CHBDispatchTargetEixEi=0x08de2c08 _ZN7CHBListI17CHBDispatchTargetEixEi=0x08de2c40 _ZN7CHBListI17CHBDispatchTargetE6appendERKS0_=0x08de3450 _ZN7CHBListI17CHBDispatchTargetE6insertEiiPKS0_=0x08de3310 _Z10hbListCopyI17CHBDispatchTargetEvPT_PKS1_i=0x08de2c78 _ZdaPv=0x0807e79c _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 _Znwj=0x0807e738 _ZdlPv=0x0807e414 */
 #include "CHBMOSTDispatchDataBase.h"
 
 int findLast(const CHBList<CHBDispatchTarget> &list, const CHBDispatchTarget &value) __asm__("FUN_08de2b04");
@@ -35,6 +35,15 @@ enum {
 static inline int isNotReceived(int status)
 {
     return status == 2 || status == 3 || status == 4 || status == SEND_REJECTED;
+}
+
+static inline int isNotAnswered(int status)
+{
+    if (status == SEND_NO_ANSWER)
+        return 1;
+    if (status == SEND_NO_ANSWER + 1)
+        return 1;
+    return 0;
 }
 
 static inline int isSendingFailed(int status)
@@ -370,4 +379,91 @@ int CHBMOSTDispatchDataBase::findContexts(unsigned fblockKey, CHBList<unsigned s
     }
     }
     return result;
+}
+
+extern const int isResult[] __asm__("d_09a5b0a0");
+extern const CHBTraceInfo traceReport __asm__("d_09d0ff74");
+extern const char s_erasedSession[] __asm__("s_09858024");
+extern const char s_entryExists[] __asm__("s_0985808c");
+extern const char s_twoSessions[] __asm__("s_098580fc");
+extern const char s_invalidLength[] __asm__("s_0985819c");
+
+enum {
+    FUNCTION_CREATE_ARRAY_WINDOW = 0x90,
+    OP_RESULT = 13,
+    MESSAGE_RECEIVED = 6,
+    CREATE_RESULT_LENGTH = 4
+};
+
+void CHBMOSTDispatchDataBase::processReport(const CHBMostChipMessage &message, CHBList<unsigned short> &targets)
+{
+    CHBTrace trace(&traceReport);
+    CHBDispatchTarget *arrayWindow = 0;
+    unsigned short windowFunctionId = 0;
+    CHBDispatchKey key(message.fblockKey(), message.functionId());
+    int index = m_entries.find(key);
+    if (index != -1) {
+        CHBList<CHBDispatchTarget> &sessions = m_entries.at(index).targets;
+        int count = sessions.count();
+        for (int i = 0; i < count; i++) {
+            int isActive = 1;
+            unsigned short contextId = sessions[i].m_contextId;
+            if (sessions[i].m_kind == CHBDispatchTarget::SESSION) {
+                int status = message.status;
+                if (sessions[i].m_handle == messageHandle(message)) {
+                    if ((isResult[message.opType] && message.senderHandle == MESSAGE_RECEIVED) ||
+                        isNotAnswered(status)) {
+                        unsigned short fblockKey = message.fblockKey();
+                        unsigned short functionId = message.functionId();
+                        unsigned short sessionContext = sessions[i].m_contextId;
+                        unsigned short handle = sessions[i].m_handle;
+                        trace.info(s_erasedSession, fblockKey, functionId, sessionContext, handle);
+                        sessions.remove(i, i);
+                        i--;
+                        count--;
+                        if (sessions.count() == 0) {
+                            m_entries.removeAt(index);
+                            count = 0;
+                        }
+                        if (message.functionId() == FUNCTION_CREATE_ARRAY_WINDOW && message.opType == OP_RESULT) {
+                            if (message.data.m_size == CREATE_RESULT_LENGTH) {
+                                if (!arrayWindow) {
+                                    const unsigned char *data = streamBytes(&message.data);
+                                    windowFunctionId = data[2] << 8 | data[3];
+                                    if (m_entries.find(CHBDispatchKey(message.fblockKey(), windowFunctionId)) == -1)
+                                        arrayWindow = new CHBDispatchTarget(CHBDispatchTarget::ARRAY_WINDOW,
+                                                                            contextId, 0);
+                                    else
+                                        trace.warning(s_entryExists);
+                                } else {
+                                    trace.warning(s_twoSessions);
+                                }
+                            } else {
+                                trace.warning(s_invalidLength);
+                            }
+                        }
+                    }
+                } else {
+                    isActive = 0;
+                }
+            }
+            if (indexOf(targets, contextId) == -1 && isActive)
+                targets.append(contextId);
+        }
+    }
+    if (targets.count() == 0) {
+        unsigned short fblockKey = message.fblockKey();
+        for (int i = 0; i < m_logDevices->count(); i++) {
+            if (fblockKey == m_logDevices->at(i).fblockKey()) {
+                unsigned short contextId = m_logDevices->at(i).contextId();
+                if (indexOf(targets, contextId) == -1)
+                    targets.append(contextId);
+            }
+        }
+    }
+    if (arrayWindow) {
+        addTarget(arrayWindow->m_kind, CHBDispatchKey(message.fblockKey(), windowFunctionId),
+                  arrayWindow->m_contextId, arrayWindow->m_handle);
+        delete arrayWindow;
+    }
 }

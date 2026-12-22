@@ -55,11 +55,6 @@ private:
     CHBDispatchEntry *m_data;
 };
 
-struct CHBDispatchContext {
-    unsigned short contextId;
-    unsigned short fblockKey;
-};
-
 class CHBMOSTDispatchDataBase {
 public:
     void initialize(const CHBMOSTServiceAddressList &services, const CHBLogDeviceRegistry &logDevices,
@@ -93,7 +88,7 @@ private:
     void processReport(const CHBMostChipMessage &message, CHBList<unsigned short> &targets) __asm__("FUN_08de4360");
 
     CHBMOSTServiceAddressList *m_services;
-    CHBList<CHBDispatchContext> *m_shadows;
+    const CHBLogDeviceRegistry *m_logDevices;
     int m_8;
     CHBDispatchMap m_entries;
 };

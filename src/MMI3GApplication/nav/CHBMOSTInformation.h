@@ -33,6 +33,7 @@ class CHBLogDeviceRegistry {
 public:
     int count() const { return m_count; }
     CHBLogDeviceEntry &at(int index) __asm__("FUN_08183fc4");
+    const CHBLogDeviceEntry &at(int index) const __asm__("FUN_08183fc4");
 
 private:
     int m_count;
