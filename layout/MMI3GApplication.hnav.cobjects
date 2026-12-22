@@ -901,6 +901,9 @@ split src/MMI3GApplication/hb/CHBLogDevRegistry.cc
 split src/MMI3GApplication/hb/CHBOwnerList.cc
 split src/MMI3GApplication/hb/HBDebug.cc
 split src/MMI3GApplication/hb/CHBMOSTFilterList.cc
+split src/MMI3GApplication/hb/CHBProxyBase.cc
+split src/MMI3GApplication/hb/CHBProxySubscription.cc
+split src/MMI3GApplication/hb/CHBProxySubscriptionList.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc

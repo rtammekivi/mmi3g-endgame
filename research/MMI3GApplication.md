@@ -3518,6 +3518,10 @@ Parked:
 
 ## HB framework 08080000..080affff
 
+- `080936c8` (`CHBProxyBase` constructor, class in `hb/CHBProxyBase.h`): one swap left. The original loads `responseStates` before it
+  stores 0 to the last member, ours after it. All orders of the five last assignments were tried, in the body and as initializers.
+- `08093098` (`CHBProxyBase::setAttributeState`): the original keeps the response index times 4 in `r8` and the `m_responses` pointer in `r0`
+  (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code.
 - Parked `080831cc` (`CHBThread` constructor, class in `hb/CHBThread.h`): with every member in the initializer list only the frame
   differs. The firmware copies the stack parameter `channel` to its own slot before the first call and keeps `&m_creatorId` in a
   second one (12-byte frame), ours reads `channel` from its incoming slot (8 bytes). A pulse/channel member class, reference and const parameters,
