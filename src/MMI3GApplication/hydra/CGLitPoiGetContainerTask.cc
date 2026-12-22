@@ -119,5 +119,3 @@ CGLitPoiGetContainerTask *CGLitPoiGetContainerTask::create(CGLitController *cont
     return new CGLitPoiGetContainerTask(controller, token, client, 1, layer, &containers[0], containers.count(),
                                         litDirectory, litTiles, layerIndex, heapBase);
 }
-
-template void CHBList<SGSingleContainer>::resize(int n, const SGSingleContainer &fill);
