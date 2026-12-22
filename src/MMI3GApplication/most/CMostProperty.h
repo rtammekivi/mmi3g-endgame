@@ -73,7 +73,7 @@ public:
     int send() __asm__("FUN_08099b1a");
     void setOk() __asm__("FUN_08741d84");
     void setPending(int pending) { m_pending = pending; }
-    int &pending() { return m_pending; }
+    void clearPending() { m_pending = 0; }
 
 private:
     char m_0[64];
