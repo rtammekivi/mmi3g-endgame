@@ -734,6 +734,8 @@ split src/MMI3GApplication/bt/CSGTextToSpeechDeviceStub.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceSMSStub.cc
 split src/MMI3GApplication/bt/CSGDeviceDataStub.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStub.cc
+split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStream.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceListStream.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceStub.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyMessage.cc
 split src/MMI3GApplication/bt/CSGDeviceDataProxyMessage.cc
@@ -756,6 +758,7 @@ split src/MMI3GApplication/bt/CSPHBluetoothStubSet.cc
 split src/MMI3GApplication/bt/CSPHBluetoothPrioStubSet.cc
 split src/MMI3GApplication/bt/CBTInterfaceVersion.cc
 split src/MMI3GApplication/bt/CBTLists.cc
+split src/MMI3GApplication/bt/CBTProfileIdListCopy.cc
 split src/MMI3GApplication/bt/CBTListDtors.cc
 split src/MMI3GApplication/bt/CBTListResize.cc
 split src/MMI3GApplication/bt/CBTListConv.cc
