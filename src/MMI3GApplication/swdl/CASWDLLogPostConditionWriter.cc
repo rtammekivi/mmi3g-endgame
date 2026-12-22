@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 */
+/* asmtree-syms: _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CASWDLLogPostConditionWriter.h"
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSWDownloadEventList.h"
@@ -24,6 +24,54 @@ int CASWDLLogPostConditionWriter::result(const CSWFileInfo &file)
     if (copy.m_copiedSize == copy.m_validSize && !(file.m_installedVersion != file.m_oldVersion))
         return 10;
     return copy.m_copiedSize ? 6 : 162;
+}
+
+bool CASWDLLogPostConditionWriter::writeFile(CSWFileWriter *writer, const CSWFileInfo &file)
+{
+    if (!writer) {
+        setFailed();
+        return false;
+    }
+    int expectedSize = file.m_copy.m_copiedSize;
+    int oldSize = file.m_copy.m_copiedSize;
+    int copiedSize = file.m_copy.m_copiedSize;
+    int code = 148;
+    int isChanged = 0;
+    CHBString installed;
+    CHBString previous;
+    int kind = file.kind();
+    if (file.m_isSelected || file.m_copy.m_isInstalled) {
+        expectedSize = file.m_isUpdate;
+        oldSize = file.m_copy.m_validSize;
+        code = result(file);
+        isChanged = file.m_oldVersion != file.m_installedVersion;
+        installed = file.m_installedVersion;
+        previous = file.m_oldVersion;
+    } else if (file.m_oldVersion == file.m_newVersion) {
+        oldSize = file.m_isUpdate;
+        expectedSize = file.m_isUpdate;
+        isChanged = file.m_newVersion != file.m_installedVersion;
+        if (isChanged) {
+            installed = file.m_installedVersion;
+            previous = file.m_newVersion;
+        }
+        if (file.m_copy.m_copiedSize != file.m_isUpdate || file.m_newVersion != file.m_installedVersion)
+            code = 150;
+        else if (isChanged)
+            hbAssertFailed(652, s_file);
+    }
+    int isFailed = !writer->write((unsigned char)0) || !writer->write(CSWString(file.m_path))
+        || !writer->write(file.m_number) || !writer->write((unsigned char)kind) || !writer->write(expectedSize)
+        || !writer->write(oldSize) || !writer->write(copiedSize) || !writer->write(0) || !writer->write(0)
+        || !writer->write(0) || !writer->write((unsigned char)isChanged) || !writer->write(CSWString(installed))
+        || !writer->write(CSWString(previous)) || !writer->write((unsigned char)kind)
+        || !writer->write((unsigned char)0) || !writer->write((unsigned char)code)
+        || !writer->write((unsigned char)148);
+    if (isFailed) {
+        setFailed();
+        return false;
+    }
+    return true;
 }
 
 void CASWDLLogPostConditionWriter::writeRetries(CSWFileWriter *writer, const CSWDownloadEvent &event, int isData)

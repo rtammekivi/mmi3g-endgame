@@ -81,10 +81,13 @@ public:
 
 class CSWFileInfo {
 public:
+    int kind() const __asm__("FUN_0865143e");
+
     char m_0[4];
     CHBString m_name;
     CHBString m_path;
-    char m_12[12];
+    unsigned char m_number;
+    char m_13[11];
     CHBString m_oldVersion;
     CHBString m_error;
     char m_32[272];
