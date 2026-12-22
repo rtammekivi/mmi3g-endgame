@@ -912,6 +912,7 @@ split src/MMI3GApplication/hb/CHBFunctionProperty.cc
 split src/MMI3GApplication/hb/CHBFunctionPropertyDispatcher.cc
 split src/MMI3GApplication/hb/CHBParaBool.cc
 split src/MMI3GApplication/hb/CHBParaStream.cc
+split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc

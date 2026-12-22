@@ -35,6 +35,7 @@ public:
 
 class CHBFunctionBase {
 public:
+    CHBFunctionBase();
     virtual ~CHBFunctionBase();
     virtual void vf08();
     virtual void vf0c();
@@ -123,6 +124,7 @@ public:
 
 class CHBFunctionProperty : public CHBFunctionBase {
 public:
+    CHBFunctionProperty();
     virtual int sendAutoStatus(int receiver, int single);
     virtual int canCreateSTATUSMessage();
     virtual void vf4c();
@@ -132,12 +134,10 @@ public:
     virtual void readGETMessage(CHBMessageStream *stream, int receiver);
     virtual void readINCMessage(CHBMessageStream *stream, int receiver);
     virtual void readDECMessage(CHBMessageStream *stream, int receiver);
-    virtual void statusSent();
-    virtual void beforeStatus();
+    virtual void statusSent() __asm__("FUN_080a036c");
+    virtual void beforeStatus() __asm__("FUN_080a03dc");
 
     int checkStatusValid() __asm__("FUN_080a0304");
-    void clearChanged() __asm__("FUN_080a036c");
-    void updateChanged() __asm__("FUN_080a03dc");
     int hasNotificationListener(unsigned short address) __asm__("FUN_080a0644");
     void removeNotificationListeners() __asm__("FUN_080a06a4");
     void addNotificationListener(int listener) __asm__("FUN_080a0760");

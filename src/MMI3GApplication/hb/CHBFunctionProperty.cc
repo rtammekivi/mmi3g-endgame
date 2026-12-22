@@ -58,7 +58,7 @@ done:
     return result;
 }
 
-void CHBFunctionProperty::clearChanged()
+void CHBFunctionProperty::statusSent()
 {
     for (int i = 0; i < sizeOf(m_statusMask); i++) {
         if (m_statusMask.isSet(i))
@@ -67,7 +67,7 @@ void CHBFunctionProperty::clearChanged()
     m_228 = 0;
 }
 
-void CHBFunctionProperty::updateChanged()
+void CHBFunctionProperty::beforeStatus()
 {
     for (int i = 0; i < sizeOf(m_statusMask); i++) {
         if (m_statusMask.isSet(i) && m_statusParams.at(i)->isChanged()) {
