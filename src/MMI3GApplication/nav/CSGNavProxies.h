@@ -8,12 +8,19 @@
 class CSPHNavTraceCtrl;
 class CSGNavAppEventListener;
 class CSGNavLiPoiEventListener;
+class CSGNavAppRequest;
+class CNavAppStringList;
+class CNavAppValueList;
+struct CNavAppCoordinate;
+struct CNavAppSegment;
 
 class CNavValueListEntry {
 public:
-    char m_pad0[24];
+    CHBString m_name;
+    int m_4[5];
     int m_criterion;
-    int m_28[2];
+    int m_hasId;
+    int m_id;
     CNavGeoPos m_position;
 };
 
@@ -26,6 +33,22 @@ public:
 
 private:
     int m_data[22];
+};
+
+class CNavPoiStates {
+    friend class CSGNavLiPoiProxy;
+
+public:
+    int valueListCount() const { return m_valueListCount; }
+    int valueList() const { return m_valueList; }
+
+private:
+    char m_pad0[36];
+    CNavAttributeState m_currentLD;
+    CNavAttributeState m_available;
+    char m_pad44[8];
+    CNavAttributeState m_valueListCount;
+    CNavAttributeState m_valueList;
 };
 
 class CSGNavLiPoiProxy {
@@ -50,11 +73,14 @@ public:
     int requestPOI_EnterBySurrounding(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176530");
 
     const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
-    const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiCurrentLDState; return m_poiCurrentLD; }
-    int getPOI_Available(int &state) const { state = m_poiAvailableState; return m_poiAvailable; }
-    const CNavValueList &getPOI_ValueList(int &state) const { state = m_poiValueListState; return m_poiValueList; }
-    unsigned getPOI_ValueListCount(int &state) const { state = m_poiValueListCountState; return m_poiValueListCount; }
+    const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiStates.m_currentLD; return m_poiCurrentLD; }
+    int getPOI_Available(int &state) const { state = m_poiStates.m_available; return m_poiAvailable; }
+    const CNavValueList &getPOI_ValueList(int &state) const { state = m_poiStates.m_valueList; return m_poiValueList; }
+    unsigned getPOI_ValueListCount(int &state) const { state = m_poiStates.m_valueListCount; return m_poiValueListCount; }
     const CNavLocationDetails &getLI_LocationDetails(int &state) const { state = m_liLocationDetailsState; return m_liLocationDetails; }
+    const CNavPoiStates &poiStates() const { return m_poiStates; }
+    const CNavValueList &poiValueList() const { return m_poiValueList; }
+    unsigned poiValueListCount() const { return m_poiValueListCount; }
     const int &getPOI_Result() const { return m_poiResult; }
     const int &getLI_Result() const { return m_liResult; }
     const int &getLI_Result(int &state) const { state = m_liResultState; return m_liResult; }
@@ -90,12 +116,7 @@ private:
     CNavAttributeState m_soPositionState;
     char m_pad4424[48];
     CNavAttributeState m_soVicinityDescriptionState;
-    char m_pad4476[36];
-    CNavAttributeState m_poiCurrentLDState;
-    CNavAttributeState m_poiAvailableState;
-    char m_pad4520[8];
-    CNavAttributeState m_poiValueListCountState;
-    CNavAttributeState m_poiValueListState;
+    CNavPoiStates m_poiStates;
     char m_pad4536[20];
     CNavAttributeState m_liLocationDetailsState;
     char m_pad4560[128];
@@ -134,6 +155,20 @@ public:
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
+    int requestCodeText(CSGNavAppEventListener *listener, short subCode, unsigned short code, const CHBString &text) __asm__("FUN_08105df0");
+    void requestMode(const int &mode, const int &value, unsigned char isPersistent) __asm__("FUN_08106014");
+    int requestOrigin(CSGNavAppEventListener *listener, const CNavLocation &origin) __asm__("FUN_08106068");
+    int requestLocationQuery(CSGNavAppEventListener *listener, const CNavLocation &location, int type, int first, int second, int third, const CHBString &text, int count) __asm__("FUN_0810626c");
+    int requestDestination(CSGNavAppEventListener *listener, const CNavLocation &destination, unsigned char isResumed) __asm__("FUN_08106448");
+    int requestValueFilter(CSGNavAppEventListener *listener, const CNavAppValueList &input, const CNavAppValueList &filter, int index) __asm__("FUN_0810651c");
+    void requestRoute(const CNavRoute &route, int index, short count) __asm__("FUN_081065ac");
+    int requestTripArea(CSGNavAppEventListener *listener, int first, int second, int third, int index, const CNavAppCoordinate &a, const CNavAppCoordinate &b, const CNavAppCoordinate &c, const CNavAppCoordinate &d) __asm__("FUN_08106870");
+    int requestValues(CSGNavAppEventListener *listener, const CNavAppValueList &values, const int &order, int first, int count, int flags) __asm__("FUN_08106990");
+    int requestLocationTexts(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &first, const CHBString &second) __asm__("FUN_08106a24");
+    int requestLocationType(CSGNavAppEventListener *listener, const CNavLocation &location, int type, const int &value) __asm__("FUN_08106b40");
+    int requestSegment(CSGNavAppEventListener *listener, const CNavAppSegment &segment, int first, int last, unsigned short count) __asm__("FUN_08106c64");
+    int requestSegmentMode(CSGNavAppEventListener *listener, const CNavAppSegment &segment, const int &mode) __asm__("FUN_08106d68");
+    int requestNames(CSGNavAppEventListener *listener, const CNavAppStringList &names, const CHBString &first, const CHBString &second, const CHBString &third) __asm__("FUN_08106f10");
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
     const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
@@ -145,7 +180,13 @@ public:
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
 
 private:
-    char m_pad0[752];
+    void track(unsigned request, int id, CSGNavAppEventListener *listener) __asm__("FUN_08094130");
+    CSGNavAppRequest *createRequest(int type) __asm__("FUN_08105c90");
+    void post(CSGNavAppRequest *request) __asm__("FUN_08093164");
+
+    char m_pad0[16];
+    int m_lastId;
+    char m_pad20[732];
 
 public:
     int m_rrdBusy;

@@ -99,7 +99,7 @@ CTmcEventDetails::CTmcEventDetails(const CTmcEvent &event, const CTmcEventText &
         m_112 = s_sirius;
     else
         m_112 = event.providerName();
-    m_116 = event.provider().m_id;
+    m_116 = event.receptionInfo().m_lastReceived;
     m_124 = event.hasLocationText();
     if (m_124)
         m_120 = event.locationText();
@@ -113,7 +113,7 @@ CTmcEventDetails::CTmcEventDetails(const CTmcEvent &event, const CTmcEventText &
     if (variant == 2)
         m_132 = event.roadName();
     if (event.quantifiers().m_count)
-        m_144 = event.quantifiers()[0];
+        m_144 = event.quantifiers()[0].m_code;
     m_148 = s_normal;
     if (event.isUrgent())
         m_148 = s_urgent;

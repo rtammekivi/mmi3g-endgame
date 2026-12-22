@@ -1,7 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN8CHBTimernwEj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBObjectC2Ev=0x08075388 _ZN9CPDiagSerC1ERK9CHBString=0x085e5808 _ZN13CSPDiagSerStubC2Ev=0x085f2e98 _ZN14CSPDiagSerStubC2Ev=0x085f2e98 _ZN15CReaderListenerC2Ev=0x085e57e4 _ZN17CSPDiagSerClientC2Ev=0x085f3cac _ZN16CSPDiagSerClientC2Ev=0x085f3cac _ZTV9CPDiagSer=0x09594974 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN8CHBTimernwEj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBObjectC2Ev=0x08075388 _ZN9CPDiagSerC1ERK9CHBString=0x085e5808 _ZN13CSPDiagSerStubC2Ev=0x085f2e98 _ZN14CSPDiagSerStubC2Ev=0x085f2e98 _ZN15CReaderListenerC2Ev=0x085e57e4 _ZN17CSPDiagSerClientC2Ev=0x085f3cac _ZN16CSPDiagSerClientC2Ev=0x085f3cac _ZTV9CPDiagSer=0x09594974 _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN9CHBObjectD2Ev=0x080753b4 _ZdlPv=0x0807e414 _ZN9CPDiagSerD1Ev=0x085e571c _ZN9CPDiagSerD0Ev=0x085e5610 _ZN14CSPDiagSerStubD2Ev=0x085f2ecc _ZN15CReaderListenerD2Ev=0x085e55b4 _ZN16CSPDiagSerClientD2Ev=0x085f3cd0 */
 #include "CHBString.h"
 #include "CHBTrace.h"
+
+#pragma interface
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
@@ -105,6 +107,9 @@ private:
 CHBString deviceName(const CHBString &device) __asm__("FUN_085e4e10");
 CSPDiagSerProxy *findDiagSerProxy(const char *name) __asm__("FUN_085f3588");
 
+void removeClient(CSPDiagSerProxy *proxy, CSPDiagSerClient *client) __asm__("FUN_085f3610");
+void releaseDiagSerProxy(const char *name) __asm__("FUN_085f35b4");
+
 extern const CHBTraceInfo traceSerial __asm__("d_09ce1f24");
 extern const char sManufacturer[] __asm__("s_09594cb8");
 extern const char sProxyName[] __asm__("s_09594ca4");
@@ -121,4 +126,10 @@ CPDiagSer::CPDiagSer(const CHBString &device)
         trace.error(sProxyMissing);
     if (m_proxy == 0)
         hbAssertFailed(87, sFile);
+}
+
+CPDiagSer::~CPDiagSer()
+{
+    removeClient(m_proxy, this);
+    releaseDiagSerProxy(sProxyName);
 }

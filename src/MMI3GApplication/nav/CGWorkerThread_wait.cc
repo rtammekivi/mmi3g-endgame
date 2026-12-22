@@ -12,7 +12,6 @@ class CGWorkerThread {
 public:
     int wakeup() __asm__("FUN_08c87718");
     int wait(int timeout) __asm__("FUN_08c87730");
-    int waitForever() __asm__("FUN_080b3da8");
 
 private:
     void *m_vtable;
@@ -25,12 +24,6 @@ int CGWorkerThread::wakeup()
     CGHydraScope scope;
     m_signal.post();
     return 0;
-}
-
-int CGWorkerThread::waitForever()
-{
-    CGHydraScope scope;
-    return wait(-1);
 }
 
 class CGHydraInterfaceVersion {

@@ -1,7 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN8CHBTimernwEj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBObjectC2Ev=0x08075388 _ZN9CPDiagHddC1Ev=0x085e4620 _ZN14CSPDiagHddStubC2Ev=0x085f2660 _ZN18CErrorMemoryClientC2EPKc=0x09029b84 _ZN15CErrorMemoryAppC2Ev=0x0902da20 _ZN14CHddMgrClientAC2Ev=0x0852ce94 _ZN13CHddMgrClientC2Ev=0x0852ce94 _ZN18CPersistencyClientC2Ev=0x08527134 _ZN18CPersistenceClientC2Ev=0x0871a370 _ZN10CSmartTestC1Ev=0x085e4af0 _ZN8CIntListC1Ev=0x08073e7c _ZN8CIntListD1Ev=0x0804d504 _ZTV9CPDiagHdd=0x09593f58 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN8CHBTimernwEj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBObjectC2Ev=0x08075388 _ZN9CPDiagHddC1Ev=0x085e4620 _ZN14CSPDiagHddStubC2Ev=0x085f2660 _ZN18CErrorMemoryClientC2EPKc=0x09029b84 _ZN15CErrorMemoryAppC2Ev=0x0902da20 _ZN14CHddMgrClientAC2Ev=0x0852ce94 _ZN13CHddMgrClientC2Ev=0x0852ce94 _ZN18CPersistencyClientC2Ev=0x08527134 _ZN18CPersistenceClientC2Ev=0x0871a370 _ZN10CSmartTestC1Ev=0x085e4af0 _ZN8CIntListC1Ev=0x08073e7c _ZN8CIntListD1Ev=0x0804d504 _ZTV9CPDiagHdd=0x09593f58 _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN9CHBObjectD2Ev=0x080753b4 _ZdlPv=0x0807e414 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN9CPDiagHddD1Ev=0x085e3ffc _ZN9CPDiagHddD0Ev=0x085e3da4 _ZN14CSPDiagHddStubD2Ev=0x085f268c _ZN18CErrorMemoryClientD2Ev=0x09029bf0 _ZN15CErrorMemoryAppD2Ev=0x0902da4c _ZN13CHddMgrClientD2Ev=0x0852ceb8 _ZN18CPersistencyClientD2Ev=0x08527160 _ZN18CPersistenceClientD2Ev=0x0871a394 _ZN10CSmartTestD1Ev=0x085e4b06 */
 #include "CHBString.h"
 #include "CHBTrace.h"
+
+#pragma interface
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
@@ -20,8 +22,10 @@ private:
 class CHBTimer {
 public:
     CHBTimer(CHBTimerListener *listener);
+    ~CHBTimer();
     void *operator new(unsigned size) throw();
     void start(int milliseconds, int repeat) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
 
 private:
     int m_0[4];
@@ -91,6 +95,7 @@ public:
     CErrorMemoryClient(const char *name);
     virtual ~CErrorMemoryClient();
     void registerErrors(const CIntList &errors, const CHBString &name) __asm__("FUN_0856f7c8");
+    void unregisterErrors(const CHBString &name) __asm__("FUN_0856f7fc");
 };
 
 class CErrorMemoryApp {
@@ -149,6 +154,7 @@ private:
 class CSmartTest {
 public:
     CSmartTest();
+    ~CSmartTest();
 
 private:
     int m_0[6];
@@ -163,6 +169,7 @@ public:
 class CPersistencySystem {
 public:
     void registerName(const CHBString &name) __asm__("FUN_08529688");
+    void unregisterName(const CHBString &name) __asm__("FUN_085296cc");
 };
 
 class CPersistencePresCtrl {
@@ -171,8 +178,11 @@ public:
 };
 
 CHddManager *findHddManager(const char *name) __asm__("FUN_0852bc30");
+void releaseHddManager(const char *name) __asm__("FUN_0852bcb8");
 CPersistencySystem *findPersistencySystem(const char *name) __asm__("FUN_0852954c");
+void releasePersistencySystem(const char *name) __asm__("FUN_085295a8");
 CPersistencePresCtrl *findPersistencePresCtrl(const char *name) __asm__("FUN_0871951c");
+void releasePersistencePresCtrl(const char *name) __asm__("FUN_08719578");
 
 class CPDiagHdd : public CHBObject,
                   public CSPDiagHddStub,
@@ -240,4 +250,21 @@ CPDiagHdd::CPDiagHdd()
     m_456 = 0;
     m_timer = new CHBTimer(this);
     m_timer->start(DIAG_TIMER_INTERVAL, -1);
+}
+
+CPDiagHdd::~CPDiagHdd()
+{
+    if (!m_timer) {
+        hbAssertFailed(97, sFile);
+    } else {
+        m_timer->stop();
+        delete m_timer;
+        m_timer = 0;
+    }
+    unregisterErrors(CHBString(sDiagHdd));
+    m_persistencySystem->unregisterName(CHBString(sDiagHdd));
+    if (m_hddManager)
+        releaseHddManager(sHddManager);
+    releasePersistencySystem(sPersistencySystem);
+    releasePersistencePresCtrl(sPersistence);
 }

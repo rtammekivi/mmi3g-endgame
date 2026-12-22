@@ -3,6 +3,8 @@
 #include "CHBClientBase.h"
 
 class CHBClient_080f33e8;
+class CHBString;
+struct CTmcCmdCtrlAttributes;
 
 class CSGTmcCmdCtrlClientBaseBroker {
 public:
@@ -49,6 +51,8 @@ public:
     virtual void notify2() __asm__("FUN_080f1ad4");
 
     void request(int id, bool start) __asm__("FUN_080f1938");
+    void registerClient(const CHBString &name) __asm__("FUN_080e1bac");
+    const CTmcCmdCtrlAttributes *attributes() const { return (const CTmcCmdCtrlAttributes *)m_broker; }
 
 private:
     CSGTmcCmdCtrlClientBaseBroker *m_broker;

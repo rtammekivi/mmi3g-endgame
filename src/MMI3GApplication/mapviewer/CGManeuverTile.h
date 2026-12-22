@@ -1,0 +1,132 @@
+#ifndef CGMANEUVERTILE_H
+#define CGMANEUVERTILE_H
+
+#pragma interface
+
+struct CGManeuverStreet {
+    enum { Link = 2, Ramp = 3 };
+
+    unsigned kind() const { return (m_flags >> 12) & 3; }
+    int isLink() const { return kind() == Link; }
+    int isRamp() const { return kind() == Ramp; }
+    int isTunnel() const { return (m_flags >> 21) & 1; }
+    int roadClass() const { return (m_flags >> 8) & 7; }
+
+    int m_0[4];
+    unsigned char m_10[2];
+    unsigned char m_type;
+    unsigned char m_13[13];
+    unsigned m_flags;
+};
+
+extern const CGManeuverStreet noStreet __asm__("d_09d0f364");
+
+class CGManeuverSymbol {
+public:
+    enum { Exit = 11, Turn = 12, FirstFork = 15, FirstSplit = 17, Fork2 = 19, FirstTripleExit = 34, FirstDoubleExit = 40, Size = 38 };
+
+    CGManeuverSymbol();
+    int side() const __asm__("FUN_080cf5b2");
+
+    unsigned m_type;
+    unsigned m_directions;
+    int m_8[5];
+    unsigned m_amount;
+    int m_20;
+    unsigned short m_24;
+};
+
+class CGTileData;
+struct CGManeuver;
+
+struct CGManeuverTile {
+    enum { ManeuverAmount = 2, NoManeuver = 255 };
+
+    CGManeuverTile();
+    ~CGManeuverTile();
+    int hasManeuver(unsigned short id) const
+    {
+        for (int i = m_maneuverAmount - 1; i >= 0; i--) {
+            if ((unsigned char)m_maneuvers[i] == (unsigned char)id)
+                return 1;
+        }
+        return 0;
+    }
+    unsigned char findManeuver(unsigned short id) const
+    {
+        unsigned char index = NoManeuver;
+        int i;
+        for (i = m_maneuverAmount - 1; i >= 0; i--) {
+            if ((unsigned char)m_maneuvers[i] == (unsigned char)id)
+                break;
+        }
+        if (i >= 0)
+            index = i;
+        return index;
+    }
+    unsigned short maneuver(unsigned index) const { return index > 1 ? 0 : m_maneuvers[index]; }
+    int isHighwayAt(int index) const { return m_isHighway[index]; }
+    int hasHighway() const __asm__("FUN_080c0a34");
+    int isHighway(unsigned short maneuver) const
+    {
+        const unsigned char index = findManeuver(maneuver);
+        return index > 1 ? 0 : m_isHighway[index];
+    }
+    int isTunnel(unsigned short maneuver) const
+    {
+        int isTunnel = 0;
+        const unsigned char index = findManeuver(maneuver);
+        if (index <= 1) {
+            const int street = streetOf(index);
+            if (street >= 0 && street < m_streetAmount)
+                isTunnel = this->street(street).isTunnel();
+        }
+        return isTunnel;
+    }
+    int streetClass(int index) const { return street(streetOf(index)).roadClass(); }
+    int streetOf(unsigned index) const
+    {
+        int street = 0;
+        if (index <= 1) {
+            if (m_kinds[index] <= 1)
+                street = m_endStreets[index];
+            else
+                street = m_startStreets[index];
+        }
+        return street;
+    }
+    const CGManeuverStreet &street(int index) const { return m_streets ? m_streets[index] : noStreet; }
+    int isRamp(int index) const
+    {
+        int isRamp = 0;
+        if (m_streets && (unsigned)index < (unsigned)m_streetAmount) {
+            if (m_streets[index].isLink() || m_streets[index].isRamp())
+                isRamp = 1;
+        }
+        return isRamp;
+    }
+
+    int streetType(int index) const { return m_streets ? m_streets[index].m_type : 1; }
+    const CGManeuverSymbol *symbol(unsigned short maneuver) const __asm__("FUN_08d58e00");
+    int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
+    int laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
+    unsigned connectionAmount(int street, int direction, int *streets, int *directions) const __asm__("FUN_08d587d0");
+
+    int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
+
+    int m_0[13];
+    const CGManeuverStreet *m_streets;
+    int m_streetAmount;
+    int m_3c[5];
+    unsigned char m_maneuverAmount;
+    unsigned short m_maneuvers[ManeuverAmount];
+    int m_58[2];
+    int m_isHighway[2];
+    unsigned m_kinds[2];
+    int m_70[21];
+    int m_startStreets[4];
+    int m_endStreets[4];
+    int m_e4[5];
+};
+
+#endif

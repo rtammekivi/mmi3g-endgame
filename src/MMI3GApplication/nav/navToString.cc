@@ -8,9 +8,19 @@ struct CNavRouteDescriptor {
     int m_0[2];
 };
 
-struct CNavLocationNameList {
+struct CNavLocationName {
+    CHBString toString() const __asm__("FUN_085d0584");
+};
+
+class CNavLocationNameList {
+public:
     CHBString toString() const __asm__("FUN_085cd394");
-    int m_0[8];
+    int count() const { return m_count; }
+    const CNavLocationName &operator[](int index) const __asm__("FUN_0856a218");
+
+private:
+    int m_count;
+    int m_4[7];
 };
 
 struct CNavLocationDescriptor {
@@ -104,6 +114,7 @@ extern const char sCurrentDestination[] __asm__("s_0958b4d0");
 extern const char sDestinationType[] __asm__("s_0958b504");
 extern const char sDestination[] __asm__("s_0958b514");
 extern const char sDestinationEnd[] __asm__("s_0958b52c");
+extern const char sNameSeparator[] __asm__("s_0958b170");
 extern const char sManeuver[] __asm__("s_0958b1a8");
 extern const char sManeuverElement[] __asm__("s_0958b1d0");
 extern const char sManeuverSeparator[] __asm__("s_0958b1dc");
@@ -122,6 +133,18 @@ extern const char sNames[] __asm__("s_0958b574");
 extern const char sDetail[] __asm__("s_0958b584");
 extern const char sGuidable[] __asm__("s_0958b590");
 extern const char sLocationEnd[] __asm__("s_0958b5a0");
+
+CHBString CNavLocationNameList::toString() const
+{
+    CHBString text;
+    short count = m_count;
+    for (short i = 0; i < count; i++) {
+        if (i > 0)
+            text.append(CHBString(sNameSeparator));
+        text.append((*this)[i].toString());
+    }
+    return text;
+}
 
 CHBString CNavManeuverInfo::toString() const
 {

@@ -265,6 +265,7 @@
 0806670c src/SSSProcess/dsrenroll/DSR_SetPatterns.c
 08066e38 src/SSSProcess/dsrenroll/DeletePatterns.c
 08066fd8 src/SSSProcess/dsrenroll/DSR_DeletePatterns.c
+08067128 src/SSSProcess/dsrenroll/DSR_CheckConsistency.c
 08067bc4 src/SSSProcess/dsrenroll/DSR_StartEnroll.c
 0806920c src/SSSProcess/dsrenroll/DsrEnrollCallback.c
 08069598 src/SSSProcess/dsrenroll/SSDsrEnroll_HandleTimeout.c
@@ -277,6 +278,7 @@
 0806a5ec src/SSSProcess/dsrenroll/DSR_DeletePrompt.c
 0806a83c src/SSSProcess/dsrenroll/DSR_EndEnroll.c
 0806aa50 src/SSSProcess/dsrenroll/DSR_AbortEnroll.c
+0806ac7c src/SSSProcess/dsrenroll/DSR_GetTEPPhonetic.c .rodata=0813b8d8
 0806b4e8 src/SSSProcess/dsrenroll/SSDsrEnroll_CtrlRsetCb.c
 0806b654 src/SSSProcess/dsrenroll/SSDsrEnroll_SetVERulePatternInListRespMsgCb.c
 0806b838 src/SSSProcess/dsrenroll/SSDsrEnroll_Init.c
@@ -298,6 +300,7 @@
 0806e550 src/SSSProcess/audiomatrix/sAmxSvcComp_CbSetMonitoring.c
 0806e65c src/SSSProcess/audiomatrix/sAmxSvcComp_CbGetVersion.c
 0806e8b0 src/SSSProcess/Prompt_778.c
+0806e908 src/SSSProcess/audiomatrix/AmxSvcComp_Init.c
 0806f9a0 src/SSSProcess/audiomatrix/AmxSvcComp_AddInputChannel.c
 0806fa08 src/SSSProcess/audiomatrix/AmxSvcComp_RemoveInputChannel.c
 0806fa5c src/SSSProcess/audiomatrix/AmxSvcComp_AddOutputChannel.c
@@ -838,6 +841,8 @@
 080aba54 src/SSSProcess/starrec/DsrF_GetAdaptiveParams.c
 080abad8 src/SSSProcess/starrec/DsrTree_Free.c
 080ad894 src/SSSProcess/starrec/DsrF_AbortRecog.c
+080ad950 src/SSSProcess/starrec/DsrF_SetData.c
+080ada44 src/SSSProcess/starrec/IdNames_Get.c
 080ae968 src/SSSProcess/starrec/DsrF_ProcessData.c
 080aed48 src/SSSProcess/starrec/DsrResult_GetWordText.c
 080aee18 src/SSSProcess/EncoderWbe11_1549.c
@@ -852,6 +857,7 @@
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
 080b18c4 src/SSSProcess/starrec/DsrF_StartTraining.c
 080b19a0 src/SSSProcess/starrec/DsrF_LoadSpeaker.c
+080b1a50 src/SSSProcess/starrec/DsrF_SetSpeaker.c
 080b2090 src/SSSProcess/starrec/SearchTask_Free.c
 080b20f8 src/SSSProcess/EncoderWbe11_1577.c
 080b21b0 src/SSSProcess/starrec/SearchTask_Clear.c
@@ -880,38 +886,67 @@
 080b3358 src/SSSProcess/srec/Srec_002.c
 080b33a8 src/SSSProcess/srec/Srec_003.c
 080b3560 src/SSSProcess/srec/Srec_004.c
+080b35a4 src/SSSProcess/srec/Srec_FlushPcmFile.c
 080b3718 src/SSSProcess/srec/Srec_006.c
 080b3a30 src/SSSProcess/srec/Srec_009.c
+080b3abc src/SSSProcess/srec/Srec_LoadParams.c
+080b458c src/SSSProcess/srec/Srec_LoadModelFile.c
+080b4d24 src/SSSProcess/srec/Srec_Create.c
 080b5230 src/SSSProcess/srec/Srec_013.c
+080b524c src/SSSProcess/srec/Srec_Free.c
+080b5564 src/SSSProcess/srec/Srec_MakeHeader.c .rodata=081614c4
+080b56a4 src/SSSProcess/srec/Srec_GetSaveSize.c
+080b56fc src/SSSProcess/srec/Srec_SetAdaptiveParams.c
+080b5a38 src/SSSProcess/srec/Srec_GetAdaptiveParams.c
 080b5cc4 src/SSSProcess/srec/Srec_019.c
 080b5d18 src/SSSProcess/srec/Srec_020.c
+080b5f54 src/SSSProcess/srec/Srec_Start.c
 080b688c src/SSSProcess/srec/Srec_022.c
 080b6b00 src/SSSProcess/srec/Srec_026.c
+080b6d48 src/SSSProcess/srec/Srec_ProcessInput.c
+080b7414 src/SSSProcess/srec/Srec_SetFrame.c
+080b7474 src/SSSProcess/srec/Srec_ProcessData.c
+080b76e4 src/SSSProcess/srec/Srec_ProcessFeatures.c
 080b7958 src/SSSProcess/srec/Srec_031.c
 080b7a50 src/SSSProcess/srec/Srec_032.c
+080b7b50 src/SSSProcess/srec/Srec_ProcessFrame.c
 080b8854 src/SSSProcess/srec/Srec_034.c
 080b8890 src/SSSProcess/srec/Srec_035.c
 080b896c src/SSSProcess/srec/Srec_036.c
 080b8bd4 src/SSSProcess/srec/Srec_041.c
 080b8d28 src/SSSProcess/srec/Srec_042.c
+080b8fe8 src/SSSProcess/srec/Srec_LoadSpeaker.c
 080b93a0 src/SSSProcess/srec/Srec_048.c
 080b98fc src/SSSProcess/srec/Srec_052.c
+080b9b24 src/SSSProcess/srec/Srec_TrainUtterance.c
 080ba434 src/SSSProcess/srec/Srec_054.c
+080ba6e8 src/SSSProcess/srec/Srec_FinishTraining.c
 080bac78 src/SSSProcess/srec/Srec_056.c
+080baf20 src/SSSProcess/srec/Srec_CheckAlternatives.c
+080bb054 src/SSSProcess/srec/Srec_SetModel.c
 080bb1f4 src/SSSProcess/srec/Srec_059.c
 080bb2fc src/SSSProcess/srec/Srec_061.c
-080bb49c src/SSSProcess/srec/Srec_062.c .rodata=08161584
-080bb648 src/SSSProcess/srec/Srec_063.c
+080bb49c src/SSSProcess/srec/Srec_AddWord.c .rodata=08161584
 080bc34c src/SSSProcess/srec/Srec_066.c
+080bc3bc src/SSSProcess/srec/Srec_CheckWord.c .rodata=081615f0
+080bc83c src/SSSProcess/srec/Srec_CleanPhones.c
+080bca54 src/SSSProcess/srec/StarRec_MapToolError.c
 080bcca8 src/SSSProcess/srec/Srec_070.c
 080bcdcc src/SSSProcess/srec/Srec_071.c
+080bce0c src/SSSProcess/srec/Srec_AddWords.c .rodata=08161660
+080bd30c src/SSSProcess/srec/Srec_LoadWords.c .rodata=08161670
+080bda0c src/SSSProcess/srec/Srec_AddNet.c
+080be3bc src/SSSProcess/srec/Srec_LoadNet.c .rodata=0816168c
 080beca8 src/SSSProcess/srec/Srec_076.c
+080bee24 src/SSSProcess/srec/Srec_AddUtterance.c
 080bf344 src/SSSProcess/srec/Srec_079.c
 080bf4ac src/SSSProcess/srec/Srec_080.c
 080bf508 src/SSSProcess/srec/init_string_lists.c .rodata=08161698
 080bf570 src/SSSProcess/srec/Srec_083.c
+080bf600 src/SSSProcess/srec/create_char_array.c .rodata=081616ac
 080bf6dc src/SSSProcess/srec/Srec_085.c
 080bf708 src/SSSProcess/srec/Srec_086.c
+080bf79c src/SSSProcess/srec/Srec_GetLanguage.c
 080bf914 src/SSSProcess/srec/Srec_089.c
 080bf988 src/SSSProcess/srec/Srec_090.c
 080bfa10 src/SSSProcess/srec/Srec_092.c
@@ -921,28 +956,56 @@
 080bfd88 src/SSSProcess/srec/Srec_097.c
 080bfe90 src/SSSProcess/srec/Srec_GetEnrolledPatternList.c .rodata=08161714
 080bffb8 src/SSSProcess/srec/Srec_099.c
+080c0068 src/SSSProcess/srec/Srec_GetMelParams.c
+080c01b8 src/SSSProcess/srec/Srec_SetF1060.c
+080c0200 src/SSSProcess/srec/Srec_SetF1872.c
+080c02a0 src/SSSProcess/srec/Srec_SetSearchRange.c
 080c032c src/SSSProcess/srec/Srec_106.c
+080c0364 src/SSSProcess/srec/Srec_GetStage.c
+080c0790 src/SSSProcess/srec/Srec_SetStage.c
+080c0e80 src/SSSProcess/srec/Srec_SetWordOutput.c
+080c0eba src/SSSProcess/srec/Srec_SetPhoneOutput.c
 080c0ef4 src/SSSProcess/srec/Srec_111.c
+080c0f34 src/SSSProcess/srec/Srec_GetUtterance.c
 080c1064 src/SSSProcess/srec/Srec_114.c
 080c10bc src/SSSProcess/srec/Srec_115.c
 080c114c src/SSSProcess/srec/Srec_119.c
 080c11ac src/SSSProcess/srec/Srec_121.c
+080c13a0 src/SSSProcess/srec/Srec_ScaleToInt.c
+080c1528 src/SSSProcess/srec/Srec_ScaleToFloat.c
 080c1610 src/SSSProcess/srec/Srec_130.c
 080c16c4 src/SSSProcess/srec/Srec_131.c
 080c18cc src/SSSProcess/srec/Srec_132.c
+080c1a8c src/SSSProcess/srec/Srec_EnterPhone.c
+080c3188 src/SSSProcess/srec/Srec_EnterSilence.c
+080c383c src/SSSProcess/srec/Srec_MarkPhones.c
 080c3b7c src/SSSProcess/srec/Srec_136.c
 080c3cb8 src/SSSProcess/srec/Srec_137.c
 080c3fa8 src/SSSProcess/srec/Srec_138.c
+080c454c src/SSSProcess/srec/Srec_CreatePhon.c
+080c535c src/SSSProcess/srec/Srec_ResizePhon.c
+080c5c78 src/SSSProcess/srec/Srec_FreePhon.c
 080c61a0 src/SSSProcess/srec/Srec_142.c
 080c6284 src/SSSProcess/srec/Srec_143.c
+080c645c src/SSSProcess/srec/Srec_ResetPhon.c
+080c6880 src/SSSProcess/srec/Srec_AdvanceFrame.c
+080c6f88 src/SSSProcess/srec/Srec_ScoreStates.c
 080c738c src/SSSProcess/srec/Srec_147.c
+080c73c8 src/SSSProcess/srec/Srec_IsSilent.c
+080c7768 src/SSSProcess/srec/Srec_GetBestScore.c
+080c78c8 src/SSSProcess/srec/vit_GenerateResult.c
 080ca884 src/SSSProcess/srec/Srec_151.c
+080ca98c src/SSSProcess/srec/Srec_HasTriple.c
+080cab8c src/SSSProcess/srec/Srec_ExpandPaths.c
+080cb2a0 src/SSSProcess/srec/Srec_CollectTriples.c
+080cb448 src/SSSProcess/srec/Srec_AlignWord.c
 080cbb2c src/SSSProcess/srec/Srec_156.c
 080cbb78 src/SSSProcess/starrec/Voice_Free.c
 080cbbc4 src/SSSProcess/starrec/Voice_FreeData.c
 080cbbf8 src/SSSProcess/starrec/WordScores_Create.c
 080cbc64 src/SSSProcess/TtsUtil_1770.c
 080cbca8 src/SSSProcess/starrec/TtsData_Free.c
+080cbf34 src/SSSProcess/starrec/TtsData_Load.c
 080cc048 src/SSSProcess/starrec/Voice_Create.c
 080cc0cc src/SSSProcess/starrec/TtsData_FindVoice.c
 080cc0ee src/SSSProcess/starrec/TtsData_AddVoice.c
@@ -980,6 +1043,7 @@
 080d2e18 src/SSSProcess/TtsUtil_1827.c
 080d3110 src/SSSProcess/starrec/WideText_Compare.c
 080d3140 src/SSSProcess/starrec/WideText_CompareLength.c
+080d3198 src/SSSProcess/starrec/WideText_CompareMapped.c
 080d328c src/SSSProcess/TtsUtil_1833.c
 080d3300 src/SSSProcess/spellm/Spellm_GrowUnits.c
 080d3404 src/SSSProcess/starrec/TtsBuffers_Free.c
@@ -1071,6 +1135,7 @@
 080e08e2 src/SSSProcess/stts/Tag_FindNameEnd.c
 080e0940 src/SSSProcess/stts/Tag_CopyUntil.c
 080e09a4 src/SSSProcess/stts/Tag_IsQuoteClose.c
+080e09e8 src/SSSProcess/stts/Tag_ReadValue.c
 080e0acc src/SSSProcess/stts/Tag_ReadAttribute.c
 080e0b5c src/SSSProcess/stts/Tag_ReadIdAttribute.c
 080e0be8 src/SSSProcess/stts/Tag_ReadElement.c
@@ -1085,6 +1150,7 @@
 080e1a20 src/SSSProcess/stts/Player_FreeItem.c
 080e1af0 src/SSSProcess/stts/SttsWave_SkipToEnd.c
 080e22e0 src/SSSProcess/stts/Player_Release.c
+080e2a38 src/SSSProcess/stts/Svox_Init.c
 080e2b20 src/SSSProcess/stts/Svox_SetSpeed.c
 080e2b8c src/SSSProcess/stts/Svox_SetVolume.c
 080e2bf8 src/SSSProcess/stts/Svox_SetPitch.c
@@ -1106,6 +1172,7 @@
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
+080e4714 src/SSSProcess/stts/ExportChannel_Create.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
 080e4df8 src/SSSProcess/ExportChannel_2045.c
 080e4e6c src/SSSProcess/gdmdb/GdmDb_Reserve.c
@@ -1314,6 +1381,7 @@
 080fc944 src/SSSProcess/gdmres/GdmRes_OpConcat.c
 080fcb0c src/SSSProcess/gdmres/GdmRes_OpCompare.c
 080fcbf0 src/SSSProcess/gdmres/GdmRes_OpToNumber.c
+080fcc90 src/SSSProcess/gdmres/GdmRes_OpSplit.c
 080fce20 src/SSSProcess/gdmres/GdmRes_OpJoin.c
 080fce90 src/SSSProcess/gdmres/GdmRes_OpAppendList.c
 080fd06c src/SSSProcess/gdmres/GdmRes_OpInsert.c
@@ -1323,14 +1391,17 @@
 080fd2e4 src/SSSProcess/gdmres/GdmResStream_ReadByte.c
 080fd300 src/SSSProcess/gdmres/GdmResStream_ReadInt.c
 080fd338 src/SSSProcess/gdmres/GdmResStream_ReadShort.c
+080fd360 src/SSSProcess/gdmres/GdmResStream_Open.c
 080fd4ec src/SSSProcess/gdmres/GdmResStream_FindBlock.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
 080fd570 src/SSSProcess/gdmres/GdmRes_ReadNumbers.c
-080fd6d4 src/SSSProcess/SAIPDevCBData_2338.c
+080fd6d4 src/SSSProcess/gdmres/GdmRes_FreeNumbers.c
+080fd6fc src/SSSProcess/gdmres/GdmRes_FreeCode.c
 080fd860 src/SSSProcess/gdmres/GdmRes_ReadHeader.c
 080fdfb4 src/SSSProcess/gdmres/GdmRes_ReadInfo.c
 080fdff4 src/SSSProcess/gdmres/GdmResHeap_Create.c
 080fe038 src/SSSProcess/gdmres/GdmResHeap_Destroy.c
+080fe238 src/SSSProcess/gdmres/GdmResHeap_Free.c
 080fe2e0 src/SSSProcess/starrec/IntTable_InitOnce.c
 080fe5e8 src/SSSProcess/starrec/StarRec_GetParam.c
 080fe680 src/SSSProcess/starrec/StarRec_IsConv.c .rodata=0817957c
@@ -1370,6 +1441,7 @@
 08104184 src/SSSProcess/starrec/StarRecCode_Find.c
 081041ec src/SSSProcess/starrec/StarRecNet_HasFlag.c
 08104204 src/SSSProcess/SAIPDevCBData_2415.c
+08104216 src/SSSProcess/starrec/StarRecTree_Find.c
 0810430a src/SSSProcess/starrec/StarRecNet_GetRuleName.c
 08104328 src/SSSProcess/starrec/Rps_IsName.c
 08104370 src/SSSProcess/starrec/Rps_IsId.c
@@ -1381,6 +1453,7 @@
 08104598 src/SSSProcess/SAIPDevCBData_2425.c
 08104608 src/SSSProcess/starrec/Rps_SetText.c
 0810466c src/SSSProcess/DsrParam_GetF12.c
+08104684 src/SSSProcess/starrec/Rps_AppendParam.c .rodata=08179fa0
 081047b4 src/SSSProcess/starrec/Rps_Concat.c
 08105208 src/SSSProcess/DsrParam_2434.c
 08105230 src/SSSProcess/DsrParam_2435.c
@@ -1404,6 +1477,7 @@
 08106cbc src/SSSProcess/starrec/LexFind_Close.c
 08106d40 src/SSSProcess/starrec/LexFind_Free.c
 081070d8 src/SSSProcess/starrec/LexFind_HasNext.c
+08107110 src/SSSProcess/starrec/LexFind_LoadNext.c
 08107208 src/SSSProcess/starrec/LexFind_SkipToMatch.c
 081072a8 src/SSSProcess/starrec/LexFind_Start.c
 081072f4 src/SSSProcess/starrec/LexFind_StartAll.c
@@ -1417,6 +1491,7 @@
 08107c08 src/SSSProcess/starrec/DynBuf_AddStringInclNull.c
 0810816e src/SSSProcess/DsrParam_2487.c
 0810835c src/SSSProcess/starrec/PNet_GetBit.c
+08108370 src/SSSProcess/starrec/PNet_AddConverted.c
 08108488 src/SSSProcess/starrec/PNet_SameText.c
 08108644 src/SSSProcess/starrec/PNet_NextSibling.c
 08108a1c src/SSSProcess/starrec/PNetPath_Init.c
@@ -1428,6 +1503,7 @@
 0810a1d4 src/SSSProcess/DsrPhase_GetF0.c
 0810a1e4 src/SSSProcess/starrec/Udp_TraceActivated.c
 0810a218 src/SSSProcess/starrec/Udp_FreeNames.c
+0810a3f4 src/SSSProcess/starrec/Phonetizer_Next.c
 0810b13c src/SSSProcess/DsrPhase_2513.c
 0810b150 src/SSSProcess/DsrPhase_2514.c
 0810b19c src/SSSProcess/starrec/PartModel_Create.c
@@ -1441,6 +1517,7 @@
 0810b93e src/SSSProcess/DsrPhase_GetF24.c
 0810b954 src/SSSProcess/starrec/ScoreBlock_SetValues.c
 0810b9ac src/SSSProcess/DsrPhase_SetF20.c
+0810b9bc src/SSSProcess/starrec/ScoreSums_Add.c
 0810c504 src/SSSProcess/DsrPhase_2531.c
 0810c528 src/SSSProcess/starrec/MemBlock_Free.c
 0810c694 src/SSSProcess/starrec/NoiseModel_Free.c
@@ -1513,8 +1590,10 @@
 08110540 src/SSSProcess/DsrPhase_2623.c
 08110848 src/SSSProcess/DsrPhase_2625.c
 08110924 src/SSSProcess/starrec/Tag_New.c
+08110980 src/SSSProcess/starrec/Tag_Combine.c
 08110a8c src/SSSProcess/starrec/Tag_FreeList.c
 08110ad8 src/SSSProcess/starrec/Tag_Copy.c
+08110b74 src/SSSProcess/starrec/Tag_MergeLists.c
 08110d28 src/SSSProcess/starrec/Tag_CopyList.c
 08110d8c src/SSSProcess/starrec/Tag_RemoveEmpty.c
 08110f44 src/SSSProcess/DsrPhase_2636.c
@@ -1537,10 +1616,12 @@
 08113928 src/SSSProcess/starrec/Chart_NextBest.c
 08113990 src/SSSProcess/starrec/Chart_Find.c
 08113a18 src/SSSProcess/DsrPhase_2687.c
+08113a58 src/SSSProcess/starrec/Chart_ClearScores.c
 08113d54 src/SSSProcess/starrec/Tag_CountSymbols.c
 08113d7c src/SSSProcess/starrec/Tag_GetSymbols.c
 08113de8 src/SSSProcess/starrec/Chart_NewScore.c
 08113e90 src/SSSProcess/DsrPhase_2693.c
+08113eec src/SSSProcess/starrec/ChartValue_New.c
 081142f4 src/SSSProcess/starrec/Chart_HasSymbols.c
 0811436c src/SSSProcess/starrec/Chart_SetSymbols.c
 081143d0 src/SSSProcess/starrec/Chart_InitSymbols.c
