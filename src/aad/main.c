@@ -1707,7 +1707,7 @@ static void run_session(void)
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
-	io.defer_video_ack = (g.ack_lag_ms > 0 && g.tcp) || g.ack_aus > 0;
+	io.defer_video_ack = (g.ack_lag_ms > 0 || g.ack_aus > 0) && g.tcp;
 
 	if (!g.audio.media_offer)
 		cfg.features &= ~AA_FEAT_MEDIA_AUDIO;
