@@ -6768,6 +6768,7 @@ split src/MMI3GApplication/tmc/tmcMessageKey.cc
 split src/MMI3GApplication/tmc/CTmcRouteTable.cc
 split src/MMI3GApplication/tmc/CTmcSegment.cc
 split src/MMI3GApplication/tmc/CTmcRouteList.cc
+split src/MMI3GApplication/tmc/CTmcRouteList_evaluate.cc
 split src/MMI3GApplication/tmc/CTmcRoadExpansion.cc
 split src/MMI3GApplication/tmc/CTmcTrackLocationTables.cc
 split src/MMI3GApplication/tmc/CTmcTableLoader.cc
