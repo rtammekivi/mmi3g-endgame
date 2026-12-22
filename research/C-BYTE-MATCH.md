@@ -8185,3 +8185,27 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A member read as `mov.w .L,r0; mov.l @(r0,rN),r0` where ours splits the offset (`add #124,r1; mov.l @(12,r1)`)**:
   the read went through an inline getter that returns a reference (`getNetworkType() == 2`, `const int &`). The same
   getter form keeps a sub-object's address in a saved register for a run of member copies (`getIdentity().m_imsi`).
+- **Which later block reuses an earlier value is decided by the block shape before gcse**: classic gcse only replaces
+  a computation that one earlier computation reaches, and cse first merges whatever lies on one path from the entry. A
+  small block that is jumped over stays on that path, the join of an if/else does not. So `int type = 0; if (state ==
+  2) type = data().type();` lets the later `trace.info` address and the second `data()` load reuse the first ones
+  (`jsr @r10`, one load), where `state == 2 ? data().type() : 0` leaves a fresh `mov.l .L,r1; jsr @r1` and a second
+  load after the join. The reverse also holds: a value the original computes again was behind a join.
+- **A local's destructor given a fresh `mov r14,r4; add #K,r4` where ours passes a saved register**: the saved
+  register belongs to a reference or pointer local bound to the object (`CHBString &out = imei`); assign to the
+  object itself. For a temporary, put it inside one `&&` chain (`valid = result == 1 && time >= CHBTime(1, 0) &&
+  m_loaded == 0;`): a block-local `CHBTime limit(1, 0)` tested in an `if` shares the constructor's address register.
+- **A member read back from memory after a call with its own `mov.w .L,r0; mov.l @(r0,rN)` where ours reuses the
+  base register of the store before the call** (`mov.l r8,@(44,r10)` ... `mov.l @(44,r10),r1`): `-fno-cse-skip-blocks`
+  on the file. The store sits after the join of `operator new`'s null test, so only the block skipping carries the
+  base to the read.
+- **A base conversion of `this` computed before `operator new`'s null test** (`mov.w .L,r9` before the call, `add
+  r11,r9` after it, where ours forms `this + K` inside the tested arm): the argument came through an inline
+  (`new CSmsDeviceController(listener(), names, 0)` with `CSmsDeviceListener *listener() { return this; }`). A
+  pointer local declared before the statement puts the add before the target member's base instead.
+- **A class argument copied before `operator new`** (`copy constructor; operator new; constructor(p, .., &copy, ..);
+  destructor`): the constructor takes the class by value; a block-local copy passed by reference gives the same
+  calls but another frame slot.
+- **Slots of a multiple-inheritance vtable**: the distance between two sub-object vptrs in the constructor's stores
+  gives the slot count of each base (less the two header words). The primary group also gets one slot per virtual
+  the class adds or overrides from a non-primary base, so count the firmware table before declaring the class.
