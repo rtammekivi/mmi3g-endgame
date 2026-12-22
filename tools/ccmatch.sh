@@ -40,9 +40,11 @@ inc=(-nostdinc -I"$QNX_INCLUDE" -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__
 case $gcc in q3.3) inc+=(-D__GNUC__=3 -D__GNUC_MINOR__=3 -D__GNUC_PATCHLEVEL__=5) ;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+isa=sh4
+case " $* " in *" -m4a "*) isa=sh4a ;; esac
 "$G/xgcc" -B"$G/" -m4 -ml -fno-leading-underscore "${inc[@]}" -ffunction-sections -fdelayed-branch "$@" \
     -S -o "$tmp/f.s" "$src"
-"$BINUTILS_2_16_1/gas/as-new" --isa=sh4 -little -o "$tmp/f.o" "$tmp/f.s"
+"$BINUTILS_2_16_1/gas/as-new" --isa=$isa -little -o "$tmp/f.o" "$tmp/f.s"
 orig=$(sed -n "s/^$bin\.orig := //p" "$root"/src/*/build.mk)
 python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$root/layout/$bin.bodies" \
     "$root/firmware/$orig" "$tmp/f.o" "$addr"

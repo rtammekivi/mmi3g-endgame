@@ -3,7 +3,7 @@ section .text 08041f9c 0804d120
 section .rodata 0804d5ec 0804f458
 section .data 0805053c 080505e0
 section .bss 0805077c 08051074
-object @ALIGN .text 0804d120 0804d120 .bss 08050780 08050780
+object @ALIGN .text 0804b560 0804b560 .bss 08050fd8 08050fd8
 object @LIBS .text 0804d120 0804d120 .rodata 0804f458 0804f458 .data 080505e0 080505e0 .bss 08051074 08051074
 align .bss 3
 hashorder split

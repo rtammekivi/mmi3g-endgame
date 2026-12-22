@@ -1,0 +1,3 @@
+08046040 src/devn-mlb/mutex.c .rodata=0804e2f4 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=TRACE_DEFAULT=d_08050fdc
+0804b560 src/devn-mlb/thread.c .rodata=0804f0fc .bss=08050fd8 -O2 -fomit-frame-pointer -fno-regmove -redefine-sym=TRACE_DEFAULT=d_08050fdc
+0804c660 src/devn-mlb/trace.c .rodata=0804f338 -O2 -fomit-frame-pointer -fno-regmove
