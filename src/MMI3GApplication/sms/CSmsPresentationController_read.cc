@@ -39,7 +39,7 @@ void CSmsPresentationController::setRead(const int &index)
         const CSmsObject &entry = m_storages[device].m_objects[item];
         int id = m_storages[device].m_objects[item].m_objectId;
         trace.info(sSetStatusToReadStorageIndexObjID, objects.m_storage, entry.m_index, id);
-        int request = newRequest();
+        int request = CSmsStub::newRequest();
         m_device->setRead(request, object);
     } else {
         responseSetRead(6);

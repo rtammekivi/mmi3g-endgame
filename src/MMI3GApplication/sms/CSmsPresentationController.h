@@ -132,6 +132,7 @@ private:
 
 class CSmsObject {
 public:
+    CSmsObject();
     int m_objectId;
     int m_index;
     int m_status;
@@ -157,6 +158,7 @@ struct CSmsDeviceObjects {
 
 class CSmsStorageBuffer {
 public:
+    CSmsStorageBuffer &operator=(const CSmsStorageBuffer &other) __asm__("FUN_08966d4c");
     CSmsDeviceObjects &operator[](int i) __asm__("FUN_08963310");
     int count() const { return m_count; }
 
@@ -168,6 +170,7 @@ private:
 class CStringList {
 public:
     CStringList(int count);
+    const CHBString &operator[](int i) const __asm__("FUN_0806c590");
     ~CStringList();
     void append(const CHBString &value) __asm__("FUN_08064d54");
     int count() const { return m_count; }
@@ -190,6 +193,7 @@ public:
     CSmsEntryList();
     CSmsEntryList(int count);
     ~CSmsEntryList();
+    CSmsEntry &operator[](int i) __asm__("FUN_08963148");
     const CSmsEntry &operator[](int i) const __asm__("FUN_08963148");
     int count() const { return m_count; }
 
@@ -201,10 +205,66 @@ private:
 struct CSmsSendSettings {
     unsigned char m_validity;
     int m_statusReport;
-    int m_format;
+    int m_storeOnSend;
 };
 
-class CSmsStub {
+class CHBStubBase {
+public:
+    int newRequest() __asm__("FUN_0806fb00");
+    void resumeRequest(int handle) __asm__("FUN_0806f7f0");
+};
+
+class CIdList {
+public:
+    CIdList();
+    CIdList(int capacity);
+    ~CIdList();
+    const int &operator[](int i) const __asm__("FUN_08073230");
+    void append(const int &value) __asm__("FUN_0806dfe8");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[3];
+};
+
+class CSmsListItem {
+public:
+    CSmsListItem();
+    ~CSmsListItem();
+
+    int m_storage;
+    int m_index;
+    int m_status;
+    CHBString m_data;
+    CHBString m_name;
+};
+
+class CSmsItemList {
+public:
+    CSmsItemList(int count);
+    ~CSmsItemList();
+    void clear() __asm__("FUN_08964250");
+    void reserve(int count) __asm__("FUN_0895e7e4");
+    void append(const CSmsListItem &item) __asm__("FUN_0896482c");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[7];
+};
+
+class CSmsRequestMap {
+public:
+    int insert(const int &request, const int &source) __asm__("FUN_08966408");
+
+private:
+    int m_data[7];
+};
+
+void reportError(int code, const char *text, int a, int b) __asm__("FUN_090281c8");
+
+class CSmsStub : public CHBStubBase {
 public:
     virtual void stub0();
     virtual void stub1();
@@ -230,19 +290,17 @@ public:
     virtual void stub21();
     virtual void responseReadMessage(const int &error, const CSmsMessage &message);
     virtual void responseSetRead(const int &error);
-    virtual void stub24();
-    virtual void stub25();
-    virtual void stub26();
-    virtual void stub27();
+    virtual void responseSendText(const int &error);
+    virtual void responseStoreText(const int &error);
+    virtual void responseDelete(const int &error);
+    virtual void responseDeleteAll(const int &error);
     virtual void responseSetCenterNumber(const int &error);
     virtual void responseSetValidity(const int &error);
     virtual void responseSetStatusReport(const int &error);
-    virtual void responseSetFormat(const int &error);
+    virtual void responseSetStoreOnSend(const int &error);
     virtual void responseStatusReport(const int &error, const CSmsStatusReport &report);
 
     void notify(unsigned id) __asm__("FUN_091a77ac");
-    int newRequest() __asm__("FUN_0806fb00");
-    void resumeRequest(int handle) __asm__("FUN_0806f7f0");
 
     int &updateIndication() { return m_updateIndication; }
     CSmsSendSettings &sendSettings() { return m_sendSettings; }
@@ -259,7 +317,7 @@ protected:
     int m_200[8];
 };
 
-class CSmsFolderStub {
+class CSmsFolderStub : public CHBStubBase {
 public:
     virtual void stub0();
     virtual void stub1();
@@ -272,9 +330,10 @@ public:
     virtual void stub8();
     virtual void stub9();
     virtual void stub10();
-    virtual void stub11();
+    virtual void responseStorePdu(const int &error);
     virtual void entryChanged(const int &change, const int &storage, const int &index, const int &status,
                               const CHBString &name, const CHBString &number);
+    virtual void responseList(const int &error, const CSmsItemList &items);
     void responsePdu(const int &error, const CHBString &data) __asm__("FUN_08969194");
 
 private:
@@ -299,12 +358,12 @@ private:
 class CSmsDevice {
 public:
     virtual void device0();
-    virtual void device1();
+    virtual void sendPdu(int request, const CSmsObject &object, int store, int mode);
     virtual void device2();
-    virtual void device3();
-    virtual void device4();
-    virtual void device5();
-    virtual void device6();
+    virtual int sendText(int request, const CHBString &number, const CHBString &text, int store, int mode);
+    virtual void storePdu(int request, const CSmsObject &object, int storage);
+    virtual int storeText(int request, const CHBString &number, const CHBString &text, int storage);
+    virtual void deleteObjects(int request, const CIdList &objects, int mode);
     virtual void setRead(int request, int object);
     virtual void setCenterNumber(int request, const CHBString &number);
 };
@@ -312,6 +371,7 @@ public:
 class CSmsPresCntrlFSM {
 public:
     void deviceReady(const int &device) __asm__("FUN_08973704");
+    void downloadFinished(const int &valid) __asm__("FUN_08973530");
     int active() const { return m_active; }
 
 private:
@@ -335,7 +395,7 @@ public:
     void setCenterNumber(const CHBString &number) __asm__("FUN_08962054");
     void setValidity(const unsigned char &validity) __asm__("FUN_089620dc");
     void setStatusReport(const int &requested) __asm__("FUN_08962194");
-    void setFormat(const int &format) __asm__("FUN_0896222c");
+    void setStoreOnSend(const int &store) __asm__("FUN_0896222c");
     void centerNumberChanged(const CHBString &number) __asm__("FUN_089622ac");
     void centerNumberSet(int request, int valid) __asm__("FUN_08962350");
     void deviceReady(int device) __asm__("FUN_089623f0");
@@ -349,6 +409,15 @@ public:
     void readPdu(const int &index) __asm__("FUN_089634b8");
     void readStatusReport(const int &index) __asm__("FUN_08963620");
     void readMessage(const int &index) __asm__("FUN_089639d0");
+    void requestSendText(const CHBString &number, const CHBString &text) __asm__("FUN_08966b08");
+    void requestSendPdu(const CHBString &data) __asm__("FUN_08966a3c");
+    void requestStorePdu(const CHBString &data, const int &storage) __asm__("FUN_08966454");
+    void requestStoreText(const CHBString &number, const CHBString &text, const int &storage) __asm__("FUN_08966960");
+    void requestDelete(const int &index) __asm__("FUN_089667bc");
+    void requestDeleteAll(const int &storage, const int &status) __asm__("FUN_08966550");
+    void requestList(const int &storage) __asm__("FUN_08964b1c");
+    void downloadFinished(int request, const CSmsStorageBuffer &storages, int valid) __asm__("FUN_08966d9c");
+    void copyNames(const CStringList &names, CSmsItemList &changed) __asm__("FUN_08964848");
     void requestNames() __asm__("FUN_08964348");
     CSmsEntry decode(const CSmsObject &object) __asm__("FUN_0896269c");
     void convertTime(CSmsTimeStamp time, CSmsTime &converted) __asm__("FUN_089625e4");
@@ -364,7 +433,7 @@ private:
     CSmsFolderMap m_folders;
     CSmsEntryList m_entries;
     int m_trigger;
-    int m_816[7];
+    CSmsRequestMap m_requests;
     int m_shutdown;
 };
 

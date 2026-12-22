@@ -5,7 +5,7 @@
 extern const CHBTraceInfo traceSetCenterNumber __asm__("d_09d05698");
 extern const CHBTraceInfo traceSetValidity __asm__("d_09d0568c");
 extern const CHBTraceInfo traceSetStatusReport __asm__("d_09d05680");
-extern const CHBTraceInfo traceSetFormat __asm__("d_09d05674");
+extern const CHBTraceInfo traceSetStoreOnSend __asm__("d_09d05674");
 extern const CHBTraceInfo traceCenterNumberChanged __asm__("d_09d05650");
 extern const CHBTraceInfo traceCenterNumberSet __asm__("d_09d05644");
 extern const CHBTraceInfo traceDeviceReady __asm__("d_09d0571c");
@@ -26,7 +26,7 @@ void CSmsPresentationController::setCenterNumber(const CHBString &number)
     CHBTrace trace(&traceSetCenterNumber);
     if (trace.isEnabled(64))
         trace.debug(sSetNewCenterNumber, number.c_str());
-    int request = newRequest();
+    int request = CSmsStub::newRequest();
     m_device->setCenterNumber(request, number);
 }
 
@@ -52,14 +52,14 @@ void CSmsPresentationController::setStatusReport(const int &requested)
     responseSetStatusReport(0);
 }
 
-void CSmsPresentationController::setFormat(const int &format)
+void CSmsPresentationController::setStoreOnSend(const int &store)
 {
-    CHBTrace trace(&traceSetFormat);
-    if (sendSettings().m_format != format) {
-        sendSettings().m_format = format;
+    CHBTrace trace(&traceSetStoreOnSend);
+    if (sendSettings().m_storeOnSend != store) {
+        sendSettings().m_storeOnSend = store;
         notify(SMS_NOTIFY_SEND_SETTINGS);
     }
-    responseSetFormat(0);
+    responseSetStoreOnSend(0);
 }
 
 void CSmsPresentationController::centerNumberChanged(const CHBString &number)
@@ -77,7 +77,7 @@ void CSmsPresentationController::centerNumberSet(int request, int valid)
 {
     CHBTrace trace(&traceCenterNumberSet);
     trace.info(sSetScaFinishedResult, valid);
-    resumeRequest(request);
+    CSmsStub::resumeRequest(request);
     if (valid)
         responseSetCenterNumber(0);
     else
