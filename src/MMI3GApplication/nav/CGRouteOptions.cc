@@ -122,3 +122,30 @@ void CGRouteOptions::setPreferVignette(int isSet)
     else
         m_preferVignette = 0;
 }
+
+ERouteCriterion CGRouteOptions::criterion() const
+{
+    ERouteCriterion criterion = RC_None;
+    if (m_isDynamic) {
+        if (m_isFast)
+            criterion = RC_DynamicFast;
+        if (m_isShort)
+            criterion = RC_DynamicShort;
+        if (m_isScenic)
+            criterion = RC_DynamicScenic;
+        if (m_isOptimal)
+            criterion = RC_DynamicOptimal;
+    } else {
+        if (m_isFast)
+            criterion = RC_Fast;
+        if (m_isShort)
+            criterion = RC_Short;
+        if (m_isScenic)
+            criterion = RC_Scenic;
+        if (m_isWaypoint)
+            criterion = RC_Waypoint;
+        if (m_isOptimal)
+            criterion = RC_Optimal;
+    }
+    return criterion;
+}

@@ -13,6 +13,7 @@ public:
     int toInt() const __asm__("FUN_0832234c");
     long long toInt64() const __asm__("FUN_083223c8");
     const char *toText() const __asm__("FUN_08322448");
+    const void *toBlob(int *size) const __asm__("FUN_083224e8");
 
     int m_type;
     char *m_data;

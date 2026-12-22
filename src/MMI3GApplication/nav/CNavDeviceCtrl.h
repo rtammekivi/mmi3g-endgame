@@ -151,6 +151,8 @@ public:
     ~CHBLogger();
     void info(int level, const char *fmt, ...) __asm__("FUN_08df1e54");
     void error(int level, const char *fmt, ...) __asm__("FUN_08df1bbc");
+    void warning(int level, const char *fmt, ...) __asm__("FUN_08df1db0");
+    void fatal(int level, const char *fmt, ...) __asm__("FUN_08df1b14");
 
 private:
     int m_0[3];

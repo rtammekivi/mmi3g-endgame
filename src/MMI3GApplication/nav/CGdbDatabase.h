@@ -1,0 +1,35 @@
+#ifndef CGDBDATABASE_H
+#define CGDBDATABASE_H
+
+#pragma interface
+
+class CGdbLevel;
+
+class CGHeapRequest;
+
+class CGdbReaderPool {
+public:
+    CGHeapRequest *createJob(int position, int flags, int size, char *data) __asm__("FUN_08cc4630");
+    virtual void pool0();
+    virtual void pool1();
+    virtual void pool2();
+    virtual int request(int position, int flags);
+};
+
+class CGdbDatabase {
+public:
+    int left() __asm__("FUN_08cb3a38");
+    int bottom() __asm__("FUN_08cb3a40");
+    int blockSize() __asm__("FUN_08cb3ae8");
+    CGdbLevel *level(int number) __asm__("FUN_08cb2920");
+    int owner() const { return m_owner; }
+    CGdbReaderPool *readerPool() const { return m_readerPool; }
+
+private:
+    int m_0[400];
+    CGdbReaderPool *m_readerPool;
+    int m_1604[6];
+    int m_owner;
+};
+
+#endif
