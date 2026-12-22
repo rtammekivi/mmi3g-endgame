@@ -7,7 +7,7 @@ int isWayListed(void *route, int index) __asm__("FUN_082985bc");
 int isWayMotorway(int *way) __asm__("FUN_0828c528");
 int isEachWay(void *route, int (*check)(int *way), int last, int first) __asm__("FUN_08298da4");
 
-int CRGManeuverCalc::setMotorwayTurn(const CRGJunction *junction, CRGManeuver *maneuver)
+int CRGManeuverCalc::setMotorwayTurn(CRGJunction *junction, CRGManeuver *maneuver)
 {
     if (junction->m_isTurnPoint && !junction->m_isKnown)
         return 1;

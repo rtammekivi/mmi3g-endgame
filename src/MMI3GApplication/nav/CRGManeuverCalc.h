@@ -53,7 +53,10 @@ struct CRGJunction {
     bool m_isDivided;
     signed char m_isRight;
     char m_pad43[44 - 43];
-    bool m_isStraight;
+    union {
+        bool m_isStraight;
+        signed char m_straightRoads;
+    };
     bool m_isJunctionEnd;
     char m_pad46[52 - 46];
     bool m_isLastRoad;
@@ -114,6 +117,7 @@ public:
 
 struct CRGLinkAttributes {
     int isCrossing() const { return m_attributes & 2; }
+    int crossing() const { return m_attributes >> 1 & 1; }
     int isDestination() const { return m_attributes & 0x1000000; }
 
     int m_link;
@@ -162,11 +166,11 @@ public:
     void setDirectionChange(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828cd04");
     void setLaneChange(CRGManeuver *maneuver) __asm__("FUN_0828cbb2");
     void setTurnOff(const CRGJunction *junction, CRGManeuver *maneuver, bool isForced) __asm__("FUN_0828d004");
-    void setBranch(const CRGJunction *junction, CRGManeuver *maneuver, bool isForced,
+    void setBranch(CRGJunction *junction, CRGManeuver *maneuver, bool isForced,
                    short exits) __asm__("FUN_0828d128");
     int setNarrowTurn(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828e04c");
     int hasJunctionAhead(int first, int last) __asm__("FUN_0828e6f0");
-    int setMotorwayTurn(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828e7a8");
+    int setMotorwayTurn(CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828e7a8");
     void setCountedTurn(const CRGJunction *junction, CRGManeuver *maneuver, int action) __asm__("FUN_0828deb4");
     void setFerry(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828dfc8");
     void setMotorwayExit(CRGManeuver *maneuver) __asm__("FUN_0828e208");
@@ -211,10 +215,13 @@ public:
     char m_padae[0xbf - 0xae];
     bool m_hasZoom;
     short m_zoomLinks;
-    char m_padc2[0xca - 0xc2];
+    char m_padc2[0xc8 - 0xc2];
+    bool m_isTurningRight;
+    char m_padc9;
     signed char m_leftLinks;
     signed char m_rightLinks;
-    char m_padcc[0x240 - 0xcc];
+    int m_turnDirection;
+    char m_padd0[0x240 - 0xd0];
     CRGJunctionVector m_vectors[20];
 };
 
