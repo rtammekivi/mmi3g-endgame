@@ -23,9 +23,9 @@ private:
 };
 
 struct CGVector {
-    CGVector() {}
+    CGVector() : m_x(0), m_y(0) {}
     CGVector(float x, float y) : m_x(x), m_y(y) {}
-    ~CGVector() {}
+    CGVector(const CGVector &other) : m_x(other.m_x), m_y(other.m_y) {}
     CGVector &operator=(const CGVector &other)
     {
         m_x = other.m_x;
@@ -80,6 +80,8 @@ public:
     CGTextureRegion() __asm__("FUN_08d0b5ec");
     int isAllocated() const __asm__("FUN_08d0b458");
     CGTexture *texture() const __asm__("FUN_08d0b448");
+    void set(CGTexture *texture, const CScreenRect &area) __asm__("FUN_08d0b608");
+    const CScreenRect &area() const __asm__("FUN_08d0b436");
     const CScreenPoint &position() const __asm__("FUN_08d0b424");
     void coordinates(const CScreenPoint &origin, const CScreenSize &size, float *left, float *right, float *top,
                      float *bottom) const;
@@ -125,7 +127,8 @@ public:
     virtual void release();
     virtual void render(CGAGLQnx *graphics, CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &origin,
                         const CScreenPoint &centre, const CGSurfaceColor &color, int isBlended, float rotation);
-    void renderAlpha(const CScreenRect &source, const CScreenPoint &origin, CGSurfaceQnx *surface, int isCombined);
+    void renderAlpha(const CScreenRect &area, const CScreenPoint &origin, CGAGLQnx *graphics,
+                     CGSurfaceQnx *surface, int isCombined);
 
 private:
     CGSurfaceRegion m_region;

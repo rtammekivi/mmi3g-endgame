@@ -4184,3 +4184,12 @@ Parked functions, with the best attempt and what was ruled out:
 - `CGLaneProjection::project` (08d05160), 7 lines, float registers: `x *= 1/65536; y *= 1/65536` in two steps, `y` as the sum and
   `x -= centre` before the offset give the original order, but the sum belongs in the register of the converted distance.
   Tried: the sum as its own variable, one expression, a conversion helper.
+- `operator-(CGPixel, CGPixel)` (08d0ba98) and `operator+(CGVector, CGVector)` (08d0f2f0), registers: the return slot in r2 is copied
+  to r0 first and `b` is loaded before `a`. Tried: locals, members, a named result, the sums in the constructor body, const
+  references, a destructor, a copy constructor, swapped operands.
+- `CG3DRectangleSet::splitColumns` (08d0bbd8), 5 lines: the second rectangle loads the left edge before the top edge and the width
+  between them. `splitRows` matches with the same shape. Tried: the edges in locals, the pixel constructor, the assignment order.
+- `CG3DRectangleSet::edgeCollapse` (08d0c410), loop structure: two index loops around `adjacentEdge((*this)[i], (*this)[j])` with
+  `(*this)[j]` evaluated first; a collapse jumps back to the first loop, and the end keeps `mov #1,r1; tst r1,r1` of the outer
+  `do while`. The four cases match (cases in the order top, bottom, left, right; two pixels, the merged rectangle, remove i, remove
+  j or j - 1, insert). Tried: a flag as bool, int and char in both senses, in the loop conditions and as breaks, recursion.

@@ -84,6 +84,10 @@ public:
     void addContext(EGLContext context, int depth) __asm__("FUN_08cf657c");
     void addSurface(gf_surface_t surface, int width, int height) __asm__("FUN_08cf7fdc");
     void addEglSurface(EGLSurface surface, int width, int height) __asm__("FUN_08cf7e5c");
+    void begin(const CHBString &owner) __asm__("FUN_08cf74ac");
+    void end() __asm__("FUN_08cf67f4");
+    void addTexture(unsigned texture) __asm__("FUN_08cf64c4");
+    void addTextureImage(int level, int format, int width, int height, int border, int type) __asm__("FUN_08cf8be8");
 };
 
 extern CGGMemTracker memTracker __asm__("d_09d0b444");
@@ -283,6 +287,9 @@ protected:
 
 class CGAGLQnx : public CGAGLBase {
 public:
+    void setConfiguration(int configuration) __asm__("FUN_08d075c4");
+    void activate() __asm__("FUN_08d075d2");
+    int clientVersion() const __asm__("FUN_08d0e108");
     CGAGLQnx(void *buffer);
     void init();
     virtual ~CGAGLQnx();
