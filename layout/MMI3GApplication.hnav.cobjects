@@ -5607,3 +5607,5 @@ split src/MMI3GApplication/timemanager/SGTimeClockShm_setTime.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerPresCtrl_audioManagement.cc
 split src/MMI3GApplication/usb/CMediaLauncher.cc
 split src/MMI3GApplication/usb/CUsbSdcDeviceState_equal.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrl_programs.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrl_processEvent.cc

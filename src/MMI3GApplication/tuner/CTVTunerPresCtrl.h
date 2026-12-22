@@ -25,6 +25,7 @@ struct CTVTime {
 struct CTVProgram {
     CTVProgram();
     ~CTVProgram();
+    CTVProgram &operator=(const CTVProgram &other) __asm__("FUN_0907c5a4");
     void setInfo(const CHBString &info) { m_info = info; }
     void setStart(const CTVTime &start) { m_start = start; }
     void setStop(const CTVTime &stop) { m_stop = stop; }
@@ -138,7 +139,147 @@ public:
 
 private:
     int m_count;
-    int m_4[23];
+    int m_4[10];
+};
+
+struct CTVEpgTime {
+    unsigned char m_bcd[3];
+};
+
+struct CTVService {
+    CTVService();
+    ~CTVService();
+    CTVService &operator=(const CTVService &other) __asm__("FUN_0907c56c");
+    void set(const CHBString &name, int pid, int type, int scrambled) __asm__("FUN_089b2ef0");
+    int norm() const { return m_norm; }
+
+    int m_pid;
+    int m_type;
+    CHBString m_name;
+    int m_norm;
+};
+
+struct CTVTunedProgram {
+    CTVTunedProgram();
+    ~CTVTunedProgram();
+    int audio() const { return m_audio; }
+    void setAudio(int audio) { m_audio = audio; }
+    void setGenre(int genre) { m_genre = genre; }
+    void setRating(unsigned char rating) { m_rating = rating; }
+    void setStart(const CTVTime &start) { m_start = start; }
+    void setStop(const CTVTime &stop) { m_stop = stop; }
+
+    CTVService m_service;
+    CHBString m_info;
+    int m_format;
+    unsigned char m_stereo;
+    int m_audio;
+    int m_videotext;
+    int m_subtitle;
+    int m_epg;
+    int m_radio;
+    int m_ews;
+    int m_audioChannel;
+    int m_audioChannels;
+    int m_language;
+    int m_genre;
+    unsigned char m_44;
+    unsigned char m_rating;
+    CTVTime m_start;
+    CTVTime m_stop;
+    CHBString m_audioName;
+};
+
+struct CTVTunedProgramData {
+    CTVTunedProgramData(const CTVTunedProgramData &other);
+    ~CTVTunedProgramData();
+
+    int m_pid;
+    CHBString m_name;
+    CHBString m_info;
+    int m_type;
+    unsigned char m_scrambled;
+    int m_14;
+    int m_format;
+    int m_1c;
+    unsigned char m_stereo;
+    unsigned char m_audio[3];
+    int m_videotext;
+    int m_subtitle;
+    int m_epg;
+    int m_radio;
+    int m_ews;
+    int m_language;
+    CHBString m_audioName;
+    CTVEpgTime m_start;
+    CTVEpgTime m_stop;
+    unsigned char m_audioChannel;
+    unsigned char m_audioChannels;
+    unsigned char m_genre;
+    unsigned char m_rating;
+};
+
+struct CTVProgramDetail {
+    CTVProgramDetail();
+    ~CTVProgramDetail();
+    CTVProgramDetail &operator=(const CTVProgramDetail &other) __asm__("FUN_0907c604");
+    void setGenre(int genre) { m_genre = genre; }
+    void setRating(unsigned char rating) { m_rating = rating; }
+    void setAudio(unsigned char audio) { m_audio = audio; }
+    void setScrambled(int scrambled) { m_scrambled = scrambled; }
+    void setTitle(const CHBString &title) { m_title = title; }
+    void setText(const CHBString &text) { m_text = text; }
+    void setLanguage(const CHBString &language) { m_language = language; }
+    void setExtra(const CHBString &extra) { m_extra = extra; }
+
+    CTVProgram m_program;
+    int m_genre;
+    unsigned char m_rating;
+    unsigned char m_audio;
+    int m_scrambled;
+    CHBString m_title;
+    CHBString m_text;
+    CHBString m_language;
+    CHBString m_extra;
+};
+
+struct CTVEpgDetail {
+    CTVEpgDetail();
+    ~CTVEpgDetail();
+    void setService(int pid, int type)
+    {
+        m_pid = pid;
+        m_type = type;
+    }
+
+    int m_pid;
+    int m_type;
+    CTVProgramDetail m_now;
+    CTVProgramDetail m_next;
+};
+
+struct CTVProgramDetailData {
+    CHBString m_info;
+    CTVEpgTime m_start;
+    CTVEpgTime m_stop;
+    char m_scrambled;
+    unsigned char m_genre;
+    unsigned char m_rating;
+    unsigned char m_audio;
+    CHBString m_title;
+    CHBString m_text;
+    CHBString m_language;
+    CHBString m_extra;
+};
+
+struct CTVEpgDetailData {
+    CTVEpgDetailData(const CTVEpgDetailData &other);
+    ~CTVEpgDetailData();
+
+    int m_pid;
+    int m_type;
+    CTVProgramDetailData m_now;
+    CTVProgramDetailData m_next;
 };
 
 class CTVTunerProxy {
@@ -149,7 +290,7 @@ public:
     virtual void v3();
     virtual void v4();
     virtual void v5();
-    virtual void v6();
+    virtual void updateTunedProgram(const CTVTunedProgram &program);
     virtual void v7();
     virtual void v8();
     virtual void v9();
@@ -165,7 +306,7 @@ public:
     virtual void v19();
     virtual void v20();
     virtual void sendEpgList(const CTVEpgList &list);
-    virtual void v22();
+    virtual void sendEpgDetail(const CTVEpgDetail &detail);
     virtual void v23();
     virtual void v24();
     virtual void v25();
@@ -227,12 +368,17 @@ public:
     virtual void v81();
 
     const int &state() const { return m_state; }
+    const int &avSource() const { return m_avSource; }
 
 protected:
     char m_4[104];
     int m_state;
     CTVServiceList m_services;
-    char m_8c[452];
+    char m_8c[80];
+    int m_avSource;
+    char m_e0[8];
+    int m_pictureFormat;
+    char m_ec[356];
 };
 
 class CTVTunerListener {
@@ -358,10 +504,6 @@ enum {
     VIDEOTEXT_DISPLAYABLE = 31
 };
 
-struct CTVEpgTime {
-    unsigned char m_bcd[3];
-};
-
 struct CTVEpgData {
     int m_pid;
     int m_type;
@@ -386,6 +528,12 @@ private:
     int m_4[2];
 };
 
+struct CTVTunerEvent {
+    char m_0[24];
+    int m_type;
+    unsigned m_id;
+};
+
 class CTVTunerPresCtrl : public CTVTunerProxy, public CTVTunerListener, public CVideoManagementListener,
                          public CTVTunerSubSystem, public CPersistence, public CPersistenceClient, public CPresCtrlBase {
 public:
@@ -404,6 +552,37 @@ public:
     int convertSeverity(const int &severity) __asm__("FUN_089b61f4");
     int convertCategory(const int &category) __asm__("FUN_089b62b4");
     void traceEwsEntry(const CTVEwsEntry &entry) __asm__("FUN_089b43f8");
+    void processEpgDetail() __asm__("FUN_089b3f04");
+    void processTunedProgram() __asm__("FUN_089b38f0");
+    int convertGenre(const unsigned char &genre) __asm__("FUN_089b61bc");
+    int convertAudio(const unsigned char *audio) __asm__("FUN_089b5e20");
+    int getNorm(int norm) __asm__("FUN_089b2438");
+    void setNorm(const int &norm) __asm__("FUN_089b2324");
+    void setPictureFormat(int format) __asm__("FUN_089b6820");
+    void responseTuneTo() __asm__("FUN_089b2f6c");
+    void responseTuneUpDown() __asm__("FUN_089b2ff4");
+    void responseSwitchSource() __asm__("FUN_089b307c");
+    void responseEpgDetail() __asm__("FUN_089b3104");
+    void processDeviceAvailable() __asm__("FUN_089b3608");
+    void processDeviceActivated() __asm__("FUN_089b318c");
+    void processProgramList() __asm__("FUN_089b4d6c");
+    void processMuteState() __asm__("FUN_089b3bb8");
+    void processFixMode() __asm__("FUN_089b3218");
+    void processSource() __asm__("FUN_089b3794");
+    void processNormArea() __asm__("FUN_089b32a8");
+    void processAudioFormat() __asm__("FUN_089b3874");
+    void processAVNorm() __asm__("FUN_089b3c34");
+    void processTerminalMode() __asm__("FUN_089b3cf4");
+    void processKeyPanelStatus() __asm__("FUN_089b3d90");
+    void processEpgMode() __asm__("FUN_089b3318");
+    void processEpgProgress() __asm__("FUN_089b3394");
+    void processEpgDataList() __asm__("FUN_089b4d04");
+    void processPresetKeyPanel() __asm__("FUN_089b3404");
+    void processTunerInfo() __asm__("FUN_089b423c");
+    void responseStartAutostore() __asm__("FUN_089b3484");
+    void responseStopAutostore() __asm__("FUN_089b350c");
+    void processAutostoreStatus() __asm__("FUN_089b3594");
+    void processEvent(const CTVTunerEvent &event) __asm__("FUN_089b5260");
     int toResult(const int &status) __asm__("FUN_089b5ddc");
     void stopVideo() __asm__("FUN_089b22c4");
 
