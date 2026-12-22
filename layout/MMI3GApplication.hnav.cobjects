@@ -785,6 +785,14 @@ split src/MMI3GApplication/bt/CBthsFSMTriggers5.cc
 split src/MMI3GApplication/bt/CBthsFSMTransition.cc
 split src/MMI3GApplication/bt/CBTForward.cc
 split src/MMI3GApplication/bt/CBTStaticInitPair.cc
+split src/MMI3GApplication/bt/CSGTelDevVCardApi_staticInit.cc
+split src/MMI3GApplication/bt/CSGTelDevSMSApi_staticInit.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneApi_staticInit.cc
+split src/MMI3GApplication/bt/CSGBluetoothCallbacks_staticInit.cc
+split src/MMI3GApplication/bt/CSGObjectAccessCallbacks_staticInit.cc
+split src/MMI3GApplication/bt/CGTelDevPhoneCallBacks_staticInit.cc
+split src/MMI3GApplication/bt/CGTelDevDeviceDataCallBacks_staticInit.cc
+split src/MMI3GApplication/bt/CBTProfileServices_staticInit.cc
 split src/MMI3GApplication/bt/CBTAssertFwd2.cc
 split src/MMI3GApplication/bt/CBTBufRelease.cc
 split src/MMI3GApplication/bt/CBTEntry.cc
@@ -3508,6 +3516,9 @@ split src/MMI3GApplication/med25/ExtMediaAV25E.cc
 split src/MMI3GApplication/med25/ExtMediaAV25G.cc
 split src/MMI3GApplication/tuner/proxyFactoryTuner.cc
 split src/MMI3GApplication/car/proxyFactoryCar.cc
+split src/MMI3GApplication/car/CCarKombiCDEFHandler_staticInit.cc
+split src/MMI3GApplication/car/CCarLightCDEFHandler_staticInit.cc
+split src/MMI3GApplication/car/CCarKombiBaseHandler_staticInit.cc
 split src/MMI3GApplication/car/CCarComfortCDEFHandler_processStatus.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_processStatus.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_processStatus.cc
