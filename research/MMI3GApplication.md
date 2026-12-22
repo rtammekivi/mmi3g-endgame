@@ -3288,3 +3288,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   The condition is `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`. Ruled out: volatile
   `m_state` (breaks `deleteMySelf`), state local or getter, `stateName` wrappers, enum/static/const forms, `c_str`,
   assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.
+- `083d831c` (`CGMmeRipImpl::onCopyStatus`): one place differs. The last branch, `else if (status.m_units == 0)
+  progress.m_percent = 0`, and the `updateProgress` argument compute the address of `progress` again from `r14`; ours
+  reuse `r8`. A separate `if` after the chain fixes the argument only. Ruled out: `switch`, `goto`, pointer, reference and
+  inline-function forms, `progress` at function scope, `noRipProgress` copy, strict aliasing, gcse and cse flags.

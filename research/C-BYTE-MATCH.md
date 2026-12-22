@@ -7446,3 +7446,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   leaves no other trace. A struct member read through a `const int &` getter keeps its address in a register across calls.
 - `f(this)` converts to a non-primary base without a null check; `tst; bf; mov #0` before the call means the object went
   through a pointer parameter of an inline function first.
+- **`mov.l @(n,rX),r5; jsr; mov rY,r4` against ours loading in the delay slot**, or a constant argument (`mov #3,r5`) after a
+  call where ours reloads the member: the callee is a switch-to-string or code-mapping function from the same source file,
+  which GCC found to be `const` on its own. Declare it `__attribute__((const))` (MMI3GApplication `CGMmeRipImpl` name helpers).
+- One `jsr` tail shared by several error branches under `-fno-crossjumping`, with no flag left in a register: a
+  `bool isFailed` set in the branches and tested once at the end; jump threading removes it.
+- `movt; movt; or; tst` without `extu.b`: the comparisons sit in `int` locals. One `int result` declared at the top of a function
+  that calls several API methods allocates registers differently from one per block.
