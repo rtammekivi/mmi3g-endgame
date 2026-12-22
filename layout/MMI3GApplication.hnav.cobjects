@@ -5385,6 +5385,10 @@ split src/MMI3GApplication/nav/CScoutOption.cc
 split src/MMI3GApplication/nav/CSpeechTopicDtors.cc
 split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
+split src/MMI3GApplication/nav/dbmMemoryArea.cc
+split src/MMI3GApplication/nav/dbmMemoryBlock.cc
+split src/MMI3GApplication/nav/dbmPartNumbers.cc
+split src/MMI3GApplication/nav/dbmViews.cc
 split src/MMI3GApplication/nav/navChunkList.cc
 split src/MMI3GApplication/nav/navDestinationList.cc
 split src/MMI3GApplication/nav/navNodeList.cc
