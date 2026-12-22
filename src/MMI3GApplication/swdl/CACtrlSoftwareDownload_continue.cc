@@ -25,8 +25,8 @@ static inline int isOneOf(int state, int a, int b)
 void CACtrlSoftwareDownload::removeDevice(unsigned id)
 {
     currentDevices()->remove(id);
-    int i = m_reboots.find(id);
-    m_reboots.remove(i, i);
+    int i = m_blockSizes.find(id);
+    m_blockSizes.remove(i, i);
     i = m_descriptions.find(id);
     m_descriptions.remove(i, i);
     if (currentDevices()->openRequest(id)->m_handle != -1) {

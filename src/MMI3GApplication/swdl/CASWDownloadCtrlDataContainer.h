@@ -120,6 +120,7 @@ public:
     int deviceType() const { return m_deviceType; }
     int updateStatus() const { return m_updateState; }
     int isExcluded() const { return m_isExcluded; }
+    int isFlagSet() const { return m_2c == 1; }
     const CSwdlModuleVector &modules() const { return m_modules; }
     int state() const { return m_state; }
     CSwdlDeviceStatus status() const __asm__("FUN_0865b8f4");

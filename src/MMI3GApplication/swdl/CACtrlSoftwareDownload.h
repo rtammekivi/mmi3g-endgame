@@ -42,12 +42,12 @@ public:
     virtual int setCloseFileError(unsigned id, int device, int error);
     virtual void unblockGetBlock();
     virtual void slot33();
-    virtual void slot34();
+    virtual int setGetBlockResult(unsigned id, int position, const CSwdlCodeVector &data, int isFlagSet);
     virtual int setGetBlockError(unsigned id, int device, int error);
     virtual void sendGetBlockProcessing(unsigned id);
     virtual void unblockGetBlockEx();
     virtual void slot38();
-    virtual void slot39();
+    virtual int setGetBlockExResult(unsigned id, int position, int positionEx, const CSwdlCodeVector &data, int isFlagSet);
     virtual int setGetBlockExError(unsigned id, int device, int error);
     virtual void sendGetBlockExProcessing(unsigned id);
     virtual void slot42();
@@ -234,6 +234,25 @@ private:
     int m_4[14];
 };
 
+class CSwdlByteVector {
+public:
+    int count() const __asm__("FUN_0866c7fc");
+};
+
+class CSwdlReadStream {
+public:
+    CSwdlReadStream(int mode, int size);
+    ~CSwdlReadStream();
+    int write(const CSwdlByteVector &data) __asm__("FUN_086e438c");
+    void rewind() __asm__("FUN_086e413a");
+    int read(unsigned char &value) __asm__("FUN_086e414c");
+    int read(int &value) __asm__("FUN_086e41a4");
+    int read(int maximumSize, CSwdlString &value) __asm__("FUN_086e41f8");
+
+private:
+    int m_0[6];
+};
+
 class CACtrlSoftwareDownload {
 public:
     virtual ~CACtrlSoftwareDownload();
@@ -319,6 +338,11 @@ public:
     void sendDownloadControlAborted(unsigned id) __asm__("FUN_0866a978");
     int sendDownloadControlAvailable(unsigned id, int isDelayAllowed) __asm__("FUN_0866aa70");
     void setFile(unsigned id, const CSwdlString &name, const CSwdlString &path) __asm__("FUN_0866af28");
+    CSwdlStringVector exclusiveUpdateDevices() const __asm__("FUN_0866e0b0");
+    int isBlockedByExclusiveUpdate(unsigned id) const __asm__("FUN_0866e1f8");
+    int isDescriptionValid(const CSwdlByteVector &data, int count) const __asm__("FUN_0866c80c");
+    void processGetBlockStartResultCommon(int handle, int position, unsigned id) __asm__("FUN_0866fd20");
+    CASWDLCurrentDevices *connectedDevices() const __asm__("FUN_0866c540");
     void removeDevice(unsigned id) __asm__("FUN_086701d0");
     void processNextDevice(unsigned id) __asm__("FUN_08670a98");
     void continueDownloadAfterUnexpectedUnlock(unsigned id) __asm__("FUN_08671050");
@@ -351,7 +375,7 @@ private:
     int m_isStartupPending;
     int m_unexpectedUnlocks;
     CSwdlDevicePointerMap m_descriptions;
-    CSwdlIntMap m_reboots;
+    CSwdlIntMap m_blockSizes;
     unsigned short m_processingCount;
     CSwdlDownloadStub *m_stub;
     CSwdlUnlockControl *m_unlockControl;

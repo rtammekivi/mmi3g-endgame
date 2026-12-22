@@ -398,6 +398,8 @@ public:
     void removeOpenRequest(unsigned id) __asm__("FUN_08662798");
     void notifyChanged() __asm__("FUN_0865bb54");
     int count() const __asm__("FUN_0865c664");
+    CSwdlDevice *descriptionAt(int i) const __asm__("FUN_0865cb10");
+    void setBlockSize(unsigned id, int size) __asm__("FUN_08663ec8");
     int downloadError(unsigned id) const __asm__("FUN_08660620");
     int isKeepAliveRunning(unsigned id) const __asm__("FUN_086616e0");
     int isKeepAliveRequested(unsigned id) const __asm__("FUN_08661694");

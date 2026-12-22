@@ -4206,3 +4206,5 @@ split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_readBlock.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_readMetaInfo.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_readStream.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_modules.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_exclusive.cc
+split src/MMI3GApplication/swdl/CACtrlSoftwareDownload_getBlock.cc
