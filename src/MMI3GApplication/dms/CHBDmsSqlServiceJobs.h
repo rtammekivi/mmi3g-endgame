@@ -30,6 +30,16 @@ private:
     int m_56[29];
 };
 
+class CHBSqlJobExportData : public CHBSqlJob {
+public:
+    CHBSqlJobExportData(int client, int id, CHBSqlDatabase *database, const CDmsStatement &queries,
+                        const CHBString &file);
+    virtual ~CHBSqlJobExportData();
+
+private:
+    int m_56[22];
+};
+
 class CHBSqlJobCreateTable : public CHBSqlJob {
 public:
     CHBSqlJobCreateTable(int client, int id, CHBSqlDatabase *database, const CHBString &name, CDmsStatement queries);
@@ -60,6 +70,8 @@ private:
 class CHBSqlJobOpenDatabase : public CHBSqlJob {
 public:
     CHBSqlJobOpenDatabase(int client, int id, CHBSqlDatabase *database, const CHBDmsCollations *collations);
+    CHBSqlJobOpenDatabase(int client, int id, CHBSqlDatabase *database, int fileValid, const CHBString &connection,
+                          int checked, const CHBDmsCollations *collations);
     virtual ~CHBSqlJobOpenDatabase();
 
 private:

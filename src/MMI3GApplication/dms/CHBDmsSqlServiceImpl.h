@@ -67,9 +67,11 @@ private:
 
 class CDmsOptionTable {
 public:
+    CDmsOptionTable();
     CDmsOptionTable(const CDmsOptionTable &options);
     ~CDmsOptionTable();
     CDmsWhere at(const CHBString &name) const __asm__("FUN_08327ae8");
+    int find(const CHBString &name, CDmsWhere &value) const __asm__("FUN_08327ab8");
 
 private:
     int m_0[2];
@@ -284,6 +286,12 @@ public:
     virtual CHBDmsSqlConfiguration *current();
 };
 
+class CHBDmsSettings {
+public:
+    virtual ~CHBDmsSettings();
+    virtual int find(const CHBString &process, CDmsOptionTable &options) const;
+};
+
 class CHBDmsSqlConfiguration {
 public:
     virtual ~CHBDmsSqlConfiguration();
@@ -292,15 +300,15 @@ public:
     virtual CHBDmsCollator *unicodeCollator() const;
     virtual const CHBString &locale() const;
     virtual void vf6();
-    virtual void vf7();
-    virtual void vf8();
-    virtual void vf9();
+    virtual CHBSqlRecovery *recovery() const;
+    virtual CHBSqlBusyHandler *busyHandler() const;
+    virtual CHBDmsSettings *settings() const;
     virtual void vf10();
     virtual void vf11();
-    virtual int cacheSize() const;
-    virtual int pageSize() const;
+    virtual CHBSqlFunctions *functions() const;
+    virtual int useBusyHandler() const;
     virtual void vf14();
-    virtual int memoryLimit() const;
+    virtual int makeBackup() const;
     virtual CHBDmsCollations *collations() const;
 };
 
@@ -328,7 +336,10 @@ class CHBDmsSqlBatch {
 public:
     CHBDmsSqlBatch();
     int count() const { return m_count; }
+    ~CHBDmsSqlBatch();
     void append(CHBSqlJob *const &job) __asm__("FUN_0805f580");
+    CHBSqlJob *&at(int index) __asm__("FUN_0805f3e4");
+    void remove(int first, int last) __asm__("FUN_080772e0");
 
 private:
     int m_count;
@@ -518,7 +529,7 @@ public:
     virtual void vf13();
     virtual void vf14();
     virtual void vf15();
-    virtual void vf16();
+    virtual void sendCreateResult(const CHBDmsStatus &result);
     virtual void vf17();
     virtual void sendInsertResult(const CHBDmsStatus &result);
     virtual void sendDeleteResult(const CHBDmsStatus &result);
@@ -735,13 +746,21 @@ public:
     void stopTrace() __asm__("FUN_08306ff4");
     void requestCloseSource() __asm__("FUN_08306bd4");
     void requestRemoveDatabase() __asm__("FUN_08306c40");
+    void requestCreateDatabase(const CHBString &name, const CHBString &path) __asm__("FUN_08307f90");
+    void openAttached(const CHBString &name, const CHBString &file, const CHBString &connection) __asm__("FUN_08308ac0");
+    void requestAttach(const CHBString &name, const CHBString &file) __asm__("FUN_0830ea40");
 
 private:
+    int findSettings(const CHBString &process, CDmsOptionTable &options) const
+    {
+        return m_configuration->settings()->find(process, options);
+    }
+    void readSettings(CHBSqlSettings &settings) __asm__("FUN_083074fc");
     CHBDmsStatus sourceState() const __asm__("FUN_08306310");
     bool openTable(const CHBString &query, CHBDmsTableList &tables, int &index, const CDmsStatement &statements,
                    int statement) __asm__("FUN_0830eb04");
     bool requestClose(const CHBString &query) __asm__("FUN_083073d4");
-    bool isAttach(const CHBString &query, CHBString &file, CHBString &name) __asm__("FUN_08308640");
+    int isAttach(const CHBString &query, CHBString &file, CHBString &name) __asm__("FUN_08308640");
     void attach(const CHBString &file, const CHBString &name) __asm__("FUN_0830e984");
     void appendQuery(const CHBString &query, CHBDmsTableList &tables, int &index, const CDmsStatement &statements,
                      int statement) __asm__("FUN_0830b098");

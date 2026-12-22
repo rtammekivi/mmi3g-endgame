@@ -116,6 +116,11 @@ class CHBSqlSettings {
 public:
     CHBSqlSettings();
     CHBSqlSettings(const CHBSqlSettings &settings);
+    void setAutoVacuum(int autoVacuum) __asm__("FUN_083244ae");
+    void setSynchronous(int synchronous) __asm__("FUN_083244ce");
+    void setPageSize(int pageSize) __asm__("FUN_083244f0");
+    void setCacheSize(int cacheSize) __asm__("FUN_08324564");
+    void setIgnoreCase(int ignoreCase) __asm__("FUN_083245ac");
     int autoVacuum() const __asm__("FUN_083244be");
     int synchronous() const __asm__("FUN_083244de");
     int pageSize() const __asm__("FUN_08324554");
@@ -266,7 +271,7 @@ protected:
 
 class CHBSqlMemoryDatabase : public CHBSqlDatabase {
 public:
-    CHBSqlMemoryDatabase(const char *file, const CHBSqlSettings &settings, CHBSqlFunctions *functions,
+    CHBSqlMemoryDatabase(const CHBString &file, const CHBSqlSettings &settings, CHBSqlFunctions *functions,
                          int useBusyHandler, int makeBackup);
 };
 
