@@ -346,7 +346,7 @@ public:
     virtual void mediaListSlot1();
     virtual void setImporting(int importing);
     virtual void setImportBusy(int busy);
-    virtual void mediaListSlot4();
+    virtual void setCoding(int coding);
     virtual void mediaListSlot5();
     virtual void mediaListSlot6();
     virtual void mediaListSlot7();
@@ -559,6 +559,7 @@ public:
     void startListening() __asm__("FUN_08774a70");
     void stopListening() __asm__("FUN_08774b60");
     void requestSetEnable(const int &enable) __asm__("FUN_08774be0");
+    void responseReadInt(int nameSpace, long long key, int value, const int &error) __asm__("FUN_087741ac");
     void onImportNotification(const SImportNotification &notification) __asm__("FUN_087792cc");
 
 private:

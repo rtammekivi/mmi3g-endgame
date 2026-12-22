@@ -94,7 +94,7 @@ void CPMediaListCtrl::onDevices(const int &result, CMediaResultSet *const rows)
             case 0:
             case 2:
             case 3:
-                if (m_syncRunning)
+                if (m_isAudioFailed)
                     device.flags |= DEVICE_BLOCKED;
                 else
                     device.flags &= ~DEVICE_BLOCKED;
