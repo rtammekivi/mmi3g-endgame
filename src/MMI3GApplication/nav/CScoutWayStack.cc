@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
+/* asmtree-syms: _ZN17CScoutRouteCursorC1Ev=0x08ecdc58 _ZN17CScoutRouteCursorD1Ev=0x08eccc4c */
 class CScoutLink;
 
 struct CScoutNode {
@@ -11,6 +12,7 @@ struct CScoutEntry {
     int m_flags;
     int m_state;
 
+    void setType(const CScoutNode *node) __asm__("FUN_0823c904");
     int getState() __asm__("FUN_0823cf7c");
 };
 
@@ -18,9 +20,31 @@ struct CScoutSettings {
     int m_values[2];
     short m_value;
     short m_isDisabled;
+    int m_mode;
 };
 
+extern const char s_linkFile[] __asm__("s_094271a4");
 extern CScoutSettings *scoutSettings __asm__("d_09c452c4");
+
+void assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
+
+class CScoutRouteCursor {
+public:
+    CScoutRouteCursor();
+    ~CScoutRouteCursor();
+    int getPosition() __asm__("FUN_08eccd98");
+    int getMask() __asm__("FUN_08ecd548");
+    CScoutLink *getLast() __asm__("FUN_08ecd180");
+    CScoutLink *getPrevious() __asm__("FUN_08ecd33c");
+
+private:
+    int m_values[222];
+};
+
+inline int isInside(int position, int start, int index)
+{
+    return (index >= 0) & (position >= start);
+}
 
 class CScoutWayStack {
 public:
@@ -30,6 +54,7 @@ public:
     void findLast(CScoutNode **node, int *index, int mask) __asm__("FUN_0823d27c");
     CScoutNode *getNode(short node) __asm__("FUN_0823ce68");
     int countActive() __asm__("FUN_0823d04c");
+    int trimToRoute() __asm__("FUN_0823d2dc");
     void apply(int flags) __asm__("FUN_0823cc24");
 
 private:
@@ -105,4 +130,49 @@ int CScoutWayStack::countActive()
             count++;
     }
     return count;
+}
+
+int CScoutWayStack::trimToRoute()
+{
+    if (scoutSettings->m_mode == 2) {
+        CScoutRouteCursor cursor;
+        int start = cursor.getPosition();
+        int mask = cursor.getMask();
+        CScoutLink *link = cursor.getLast();
+        int position = cursor.getPosition();
+        int index = m_count - 1;
+        CScoutNode *node;
+        findLast(&node, &index, mask);
+        while (isInside(position, start, index)) {
+            m_entries[index].setType(node);
+            bool isPassed = true;
+            switch (m_entries[index].getState()) {
+            case 0:
+            case 1:
+            case 3:
+                break;
+            case 2:
+                isPassed = false;
+                for (short i = 0; i <= 1 && node->m_links[i]; i++) {
+                    if (node->m_links[i] == link) {
+                        m_count = index;
+                        isPassed = true;
+                        break;
+                    }
+                }
+                break;
+            default:
+                assertFailed(0, s_linkFile, 222);
+                break;
+            }
+            if (isPassed) {
+                index--;
+                findLast(&node, &index, mask);
+            } else {
+                position--;
+                link = cursor.getPrevious();
+            }
+        }
+    }
+    return 1;
 }
