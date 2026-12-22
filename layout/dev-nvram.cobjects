@@ -1,0 +1,6 @@
+08041180 src/dev-nvram/hblog.c .rodata.str1.4=080457f8 .data=0804736c -O2 -fno-regmove -fno-delayed-branch
+08041720 src/dev-nvram/guard.c .rodata.str1.4=08045858 -O2 -fno-regmove -fno-delayed-branch -redefine-sym=guard_size=d_080477d8
+080417c0 src/dev-nvram/terminate.c .rodata.str1.4=0804586c -O2 -fno-regmove -fno-delayed-branch -redefine-sym=config=d_08047350 -redefine-sym=progname=d_080477d4 -redefine-sym=nvram_list=d_080477b0
+08043500 src/dev-nvram/io.c .rodata.str1.4=08045ad8 -O2 -fno-regmove -fno-delayed-branch -redefine-sym=config=d_08047350 -redefine-sym=progname=d_080477d4 -redefine-sym=selfrefresh_status=d_080477dc -redefine-sym=selfrefresh_format=d_08045394 -redefine-sym=selfrefresh_active=d_08045378 -redefine-sym=selfrefresh_inactive=d_08045388
+08043b80 src/dev-nvram/info.c .rodata=08045d24 .rodata.str1.4=08045e24 -O2 -fno-regmove -fno-delayed-branch
+08043da0 src/dev-nvram/selfrefresh.c .rodata.str1.4=08045e7c .rodata=080461a4 .data=080473a0 .bss=080477d0 -O2 -fno-regmove -fno-delayed-branch -redefine-sym=config=d_08047350 -redefine-sym=progname=d_080477d4 -redefine-sym=signal_reg=d_080477b4
