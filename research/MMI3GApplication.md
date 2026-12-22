@@ -4909,3 +4909,65 @@ Differences are the number of instructions of the best draft that differ.
   `(*this)[j]` evaluated first; a collapse jumps back to the first loop, and the end keeps `mov #1,r1; tst r1,r1` of the outer
   `do while`. The four cases match (cases in the order top, bottom, left, right; two pixels, the merged rectangle, remove i, remove
   j or j - 1, insert). Tried: a flag as bool, int and char in both senses, in the loop conditions and as breaks, recursion.
+
+## Map viewer value types and proxies (0x08d20000-0x08d3ffff)
+
+- `08d30f1c` (path block `>>`): the firmware loads the bit-field word at +20 before the value read into the frame, ours
+  after it. Ruled out: signed and unsigned fields, the value `int`, `unsigned`, an array or a bit-field struct, a pointer or
+  reference to the block, the mask written out on an `int` (gives the load order, but the `or` lands in the other register).
+- `08d3140c` (`CGMapPoiInfo::operator==`): the position compare takes both positions by value. With an `int` helper only the first name
+  address differs (the firmware uses the copy of `other` in `r9`, ours the argument register); with a `bool` helper that is right but a second
+  test of the result stays. Ruled out: ten bodies for each, early returns, ternaries, destructors, the flag sweep.
+- `08d2c5d0` (`CHBList<double>` copy constructor, `-fno-optimize-sibling-calls`): the firmware reads `m_count` again after the
+  default value is stored, ours before. Ruled out: `double`, a struct of a `double` or two `float`s, `CHBLIST_CTOR_OUT_OF_LINE`.
+- `08d3af80` (`CGMapView::setAppearance`): the firmware masks the traffic bit before the style compare (`and #1,r0; cmp/eq`),
+  ours in the branch after it. Ruled out: shift and mask, mask and `!= 0`, bit-field read, `bool`, inline flag helpers.
+- `08d344e4` (`CGMapView::setTarget`): only `r9`/`r10` (tile and `this`) are swapped, which makes the byte copy of the tile's layer one
+  `mov` longer. Ruled out: inline setters, a tile reference, `const` locals.
+- `08d345b4` (`CGMapView::dragCenter`): storing the scaled x and y in the member through a reference before the stack copy gives the head. Left:
+  the address of the camera control is loaded after the step in the firmware, before it in ours, and the target is cleared later. Ruled
+  out: 90 forms of the scaling, the step and the tail.
+- `08d33d6c` (`CGMapView::startPendingJob`): the firmware keeps the ready flag in `r8` and moves it to `r6` for the trace. Passing
+  `m_window.m_isReady` and the call straight to the trace keeps it in `r8`, but loads it before the call instead of after. Ruled out: locals in
+  both orders, inline helpers by value and by reference, a reused variable.
+- `08d37244` (`CGMapAxisParallelRect::normalize`): five lines left. Setters for the size, the shift in two `int` locals and `m_origin -= shift` give
+  everything but a second copy of `this` (`mov r4,r0`) that the firmware uses for the origin. Ruled out: `abs()` and `move()` members, separate
+  point and size classes, reference locals, the shift by value.
+- `08d3c54c` (`CGMapAxisParallelRect::intersects`): one pair is swapped, the firmware loads the height before `mov r15,r14`, ours after. What gives the
+  rest: a point class with copy constructor and empty destructor, `operator+` taking the size by value, `int isInside = 1;` first and
+  `if ((a || b || c || d) != 0) isInside = 0;`. Ruled out: forms of `end()` and `operator+`, accessors, the flag sweep.
+- `08d3c3a0` (`CGMapRotatedRect::contains`): the firmware ands `i <= 3` with the inside flag and keeps both index copies; ours branches
+  or strength-reduces the corner pointer. `int isOutside = side > 0; isInside = isOutside == 0;` gives its `cmp/pl; movt; xor`.
+- `08d3e4c0` (`CGMapViewImpl::requestShowRegion`): the firmware keeps a second, always taken branch on `isAnimated`
+  (`tst; bt.s; ...; bf.s`) and ors `#514`/`#512` in each arm. Ours merges the arms or drops the branch. Ruled out: one or two `if`s,
+  ternaries, a separate mode or flags local.
+- `08d33728` (`CSortedMap<int, int>::lowerBound`): the `rest` shape of `most/CHBLogDevSearch.cc` with the inlined three-way compare gives
+  all but one branch: the firmware leaves the second `bf` without a delay slot, ours fills it with the `cmp/pl` of the loop test. Ruled
+  out: other compare bodies, loop forms and flag sets.
+- `08d3fac8` (`CGMapViewImpl::navInfoChanged`): the firmware loads the source state into `r1` and copies it to `r0` for the compare, and
+  keeps the item id in `r1` over the test of the name mode; ours loads into `r0` and reads the id twice. Ruled out: a `switch`, a
+  state reference, an id local, an item reference, ternaries both ways.
+- `08d38944` (`CHBList<CGMapSelectedSegment>::remove`): the firmware computes `first - last` in a fresh register, ours writes it back
+  to the spilled `first`. Ruled out: seven forms of the count update, `int` temporaries, the copy loop with `j++` and `i++` inside.
+- `08d203e4` (`CGCarPosition` constructor): the firmware writes the tile's x before the two ints ahead of it and reaches 44/48 through
+  the register of 72/76. Ruled out: 200 orders of the initialisers and body assignments, `clear()` members, nested structs.
+- `08d20960` (`CGCarPositionData` constructor): the upcast of the timer's listener stays in `r0` in the firmware and moves to `r5`
+  first in ours. Ruled out: a derived timer class, casts, a separate getter.
+- `08d38090` (`CGMapRotatedRect::updateBounds`): declaring the centre first but computing the diagonal before it, both with setters, leaves 14 lines:
+  the firmware subtracts the diagonal's x after the centre's y sum, ours before. The centre computed first gives the order but permutes
+  `r0`/`r4`/`r5`/`r6`. Ruled out: halves as ints, a `square()` helper, a size class for the diagonal, `-=`, strict aliasing.
+- `08d37b18` (`CGMapView::findObject`): only the copy of the tile key is scheduled differently: the firmware loads the tile's x before the
+  layer byte, ours stores the layer first. A key class with an empty destructor and a copy constructor that assigns the layer first, `const
+  unsigned short segment` and both tests written `(a || b) != 0` give the rest. Ruled out: all orders of the x, y and layer copies, setters,
+  a base class, a `const` key, the flag sweep.
+- `08d30138` (`CGManeuverDescriptions::read` of a payload, with a hex dump): one spot is left, the firmware stores the first byte of the line
+  from the register of the index (`mov #0,r10; mov.b r10,@r12`). A line buffer whose constructor clears it gives all registers but its own
+  zero; `line[0] = i = 0` shares the zero but swaps `r8` and `r10`. Ruled out: orders of the initialisers, loop forms, inline clear helpers.
+- `08d3cdc8` (`CGMapViewImpl::requestShowLimits`): two spots are left. The firmware compares the from and to positions through one saved
+  pointer to `m_to`, ours computes the address of `m_to.m_y` anew; and it loads the rect's width before the middle and the lower edge.
+  `scale` rounded up by an inline function returning `float`, and the differences taken by an inline function of two `const double &`, give
+  the rest. Ruled out: 15 forms of the compare and 25 of the middle.
+- `08d37420` (`CGMapView::CGMapView`): one spot is left. Around the constructor call of the overlay at `0x9afc` the firmware loads the overlay's
+  address and the client argument before the three zero stores at `0x9af0`, ours stores first. The changed flags followed by the overlay
+  with the client as a flat initialiser list gives the rest. Ruled out: nested structs over 1, 3, 5 or all of the drawing members, an
+  overlay wrapper or subclass, body assignments, a `const &` client, the flag sweep.

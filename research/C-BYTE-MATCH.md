@@ -9134,3 +9134,29 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   block. A plain narrowing argument is loaded, extended and stored in one go through `r1`. When some arguments of a call
   show this, try it on all the narrowing ones: the extra pseudos also decide which addresses get the call-saved
   registers (MMI3GApplication `requestRouteSegments`: four of eight).
+- **`mov #-1,r1; and #2,r0; tst r0,r0; negc r1,r1` for one flag bit**: the mask came from an inline function's parameter,
+  `int isSet(unsigned flag) const { return (m_flags & flag) != 0; }`. A mask written as a constant is folded to a shift and
+  `and #1`; a `bool` return adds `extu.b` (`CGMapView::show`).
+- **`cmp/pl` on a 0/1 result** (`mov #1,r3; cmp/pl r3`): an inline `bool` comparison tested as `(int)(a == b) > 0`. With an `int`
+  return the test is folded away (`CGMapView::setArea`).
+- **An argument kept in its stack slot or register across calls where ours reloads or copies it**: top-level `const` on the
+  scalar parameter (`void send(const int id)`) (`CGMap2DProxy` requests).
+- **`-fno-force-mem` for a swapped sum**: `mov index,r6; add base,r6` where ours adds the index to the base came from the flag, not the source
+  (`CGNameImageTable`); 25 source forms had changed nothing. Run the flag sweep before varying the source.
+- **Shared arms of a ternary**: a value assigned with `x = cond ? a : 0` keeps the subtraction in the variable's register and leaves the zero in the
+  delay slot, `if (cond) x = a;` narrows it early (`CGMapView::setOrientation`).
+- **`(a && b(T(x))) != 0`**: when a temporary with a destructor is in the condition, GCC keeps the result in a flag. Written plainly the flag is a
+  `bool` (`extu.b` before each `tst`), compared with 0 it is an `int` (`CGMapView::findObject`).
+- **Empty destructor on a small struct**: a temporary of a class with a destructor is copied member by member (load, store, load, store); without
+  one all loads move ahead of the stores.
+- **`const` on a by-value parameter** moves the spill of that parameter behind the first stores of the body, and keeps values cached across calls.
+- **View taken inside the test**: `if (event.isFor(this)) { View *view = event.view(); ... }` keeps `this` and the equal pointer in two registers;
+  a local compared with `this` merges them (`CGMapView::frameComplete`).
+- **Nested structs in a big constructor**: members initialised flat are addressed from a shared `this + K` base, an inlined constructor of a nested
+  struct uses its own base register. The base registers tell which members form a struct.
+- **Chained zero**: `text[0] = i = 0;` shares one zero register between the store and the loop test (`cmp/hs` against it).
+- **Increment before a destructor**: `while (i < n) { T x(...); ...; i++; }` runs the increment before the destructor of `x`, a `for` after it.
+- **Point and size are two classes**: two members of the same class whose inline constructor or accessors run back to back can swap stores or hoist
+  loads. A `Size` class next to `Point`, with the same two ints, matched both `CGMapRect` constructors after every initialiser order had failed.
+- **`-fstrict-aliasing` shows in the schedule**: a `float` loaded ahead of pending `int` stores through another pointer needs it; with
+  `-fno-strict-aliasing` the load stays behind them (`CGMapScaledArea`).
