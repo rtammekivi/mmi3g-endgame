@@ -5,7 +5,7 @@ int sAmx_FlushQueue(struct AmxMatrix *m, void *q) __asm__("FUN_080f330c");
 int StarRec_PAL_ThreadDeInit(void **thread);
 int StarRec_PAL_SemaDeInit(void **sema);
 int StarRec_PAL_MutexDeInit(void **mutex);
-int MsgQueue_DeInit(void **q);
+int MsgQueue_DeInit(struct MsgQueue **q);
 void MemMgr_Shutdown(void *mm);
 void internStarRec_PAL_free(void *p);
 

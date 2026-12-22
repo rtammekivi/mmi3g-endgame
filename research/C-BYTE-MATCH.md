@@ -6859,3 +6859,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **An extra register copy before a `switch` table (`mov r10,r2`)**: the result variable was initialised
   (`int result = 0; ... result = f(); switch (result)`); without the initialiser the copy is coalesced (SSSProcess
   `recorder_start.c`).
+- Struct field types steer the scheduler through alias sets: each enum, each pointer type and `int` is its own set.
+  When only the order of field loads and stores is off, try the real type (enum, function pointer, `struct X *`
+  instead of `void *`) in the shared header before reordering statements.
+- `*(const unsigned char *)s` comparisons share one zero-extended load and one `movt` flag across `== 0`, `== '*'` and
+  a later `!= '*'`; plain `char` sign-extends again for each constant.
+- Two switch cases with the same body written out twice give the `cmp/eq #2`, `cmp/hi`, `cmp/eq #1` tree; sharing one
+  body gives the range test.
