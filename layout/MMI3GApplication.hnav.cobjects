@@ -6759,6 +6759,8 @@ split src/MMI3GApplication/tmc/tmcClock.cc
 split src/MMI3GApplication/tmc/tmcRouteMessages.cc
 split src/MMI3GApplication/tmc/tmcRouteState.cc
 split src/MMI3GApplication/tmc/tmcRouteCollect.cc
+split src/MMI3GApplication/tmc/tmcMessageText.cc
+split src/MMI3GApplication/tmc/tmcMessageKey.cc
 split src/MMI3GApplication/tmc/CTmcOrderedListIndex.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc
 split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc

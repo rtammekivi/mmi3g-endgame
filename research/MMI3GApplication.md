@@ -3802,3 +3802,8 @@ calls of any other. Parked:
 - `08262fa4` (TMC: collect the messages on the route): 175 instructions, all but the test of the "only ahead" flag match
   (`xor #1,r0; tst #1,r0`, ours `xor; and #1; tst r0`) and the position gets r11, ours r13. Ruled out: `!(flags & 4)` in 20
   forms, a bit field, `for` and `while` loops, scopes of the locals.
+- `08264928` (TMC: format one event into a text): 151 of 152 instructions. The firmware keeps `size -= prefix length` in r9 and
+  loads the unit before the first `mov #-1,r0`. Ruled out: early return, order of the target and length locals.
+- `0826431c` (TMC: compare two messages by weight and event set): 1 instruction too many; after the second `isLess` call the
+  firmware reuses the r0 that the test proved zero as the result. Ruled out: result taken from the call, ternaries,
+  the zero set before or inside the branch.
