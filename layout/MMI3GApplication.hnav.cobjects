@@ -7619,6 +7619,8 @@ split src/MMI3GApplication/tmc/CTmcEvent.cc
 split src/MMI3GApplication/tmc/CTmcMessageData.cc
 split src/MMI3GApplication/tmc/CTmcSharedMemory.cc
 split src/MMI3GApplication/tmc/CGTmcFilter.cc
+split src/MMI3GApplication/tmc/CGTmcFilters_conditions.cc
+split src/MMI3GApplication/tmc/CGTmc50kmRadiusFilter.cc
 split src/MMI3GApplication/tmc/CTmcOrderedKey.cc
 split src/MMI3GApplication/tmc/CTmcEventCodeListFind.cc
 split src/MMI3GApplication/tmc/CGTmcMsgQueueManager.cc

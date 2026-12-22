@@ -68,6 +68,8 @@ public:
     int readLocationTable(unsigned offset, unsigned short &table) const __asm__("FUN_080fb468");
     int readChangeCount(unsigned offset, unsigned short &count) const __asm__("FUN_080fb6a2");
     int readRouteCalculationAffected(unsigned offset, int &value) const __asm__("FUN_080fb218");
+    int readStopAndGo(unsigned offset, int &value) const __asm__("FUN_080fb288");
+    int readIncident(unsigned offset, int &value) const __asm__("FUN_080fb254");
     int readKind(unsigned offset, unsigned short &kind) const __asm__("FUN_080fb49c");
     int readUnmappedCodes(unsigned offset, unsigned short *codes, int count) const __asm__("FUN_080fb41c");
     int readQuantifiers(unsigned offset, unsigned count, unsigned short *codes, unsigned char *details) const
