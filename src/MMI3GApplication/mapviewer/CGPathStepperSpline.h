@@ -19,6 +19,7 @@ public:
     CGFixed operator+(const CGFixed &other) const __asm__("FUN_09244f4c");
     CGFixed operator/(const CGFixed &other) const __asm__("FUN_09245038");
     CGFixed operator*(const CGFixed &other) const __asm__("FUN_09245064");
+    CGFixed operator-(const CGFixed &other) const __asm__("FUN_092450d8");
     CGFixed operator-() const __asm__("FUN_09245090");
 
 private:
@@ -58,11 +59,36 @@ public:
     void setCurve(const CScreenPoint *points, int count, int width, int, int, int isForward) __asm__("FUN_08cffae0");
 
 private:
-    struct Segment {
-        int m_0[5];
+    struct CurvePoint : CScreenPoint {
+        CurvePoint() : CScreenPoint(0, 0) {}
+        CurvePoint &operator=(const CScreenPoint &other)
+        {
+            CScreenPoint::operator=(other);
+            return *this;
+        }
     };
 
-    CScreenPoint m_curve[MaxPointAmount];
+    struct Segment {
+        Segment() : m_16(0) {}
+
+        int m_0[4];
+        int m_16;
+    };
+
+    struct Offset {
+        int m_x;
+        int m_y;
+    };
+
+    struct Vertex {
+        Vertex() : m_x(0), m_offset() {}
+
+        int m_x;
+        Offset m_offset;
+        int m_12[3];
+    };
+
+    CurvePoint m_curve[MaxPointAmount];
     const CGFixed (*m_weights)[WeightAmount];
     CGFixed m_endX;
     CGFixed m_endY;
@@ -70,8 +96,11 @@ private:
     CGFixed m_startY;
     unsigned short m_528;
     unsigned short m_530;
-    Segment m_segments[61];
-    int m_1752[14];
+    Segment m_segments[MaxPointAmount + 1];
+    Vertex m_1752;
+    Vertex m_1776;
+    int m_1800;
+    int m_1804;
     int m_minDistance;
 };
 
