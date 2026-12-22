@@ -5,6 +5,8 @@
 
 #include "CHBString.h"
 
+struct STimerEvent;
+
 class CPMMEMediaBaseCtrl {
 public:
     virtual ~CPMMEMediaBaseCtrl();
@@ -72,6 +74,7 @@ public:
 class CPMMEMediaBase : public CPMMEMediaBaseCtrl, public CMediaBaseClient, public CMediaBaseObserver {
 public:
     virtual ~CPMMEMediaBase();
+    void onTimer(const STimerEvent &event) __asm__("FUN_0879d344");
 
 private:
     char m_36[84];

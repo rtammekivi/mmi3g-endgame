@@ -5,6 +5,13 @@
 
 #include "CPMMEPresCtrlParts.h"
 
+class CHBTimer;
+
+struct STimerEvent {
+    int m_0[5];
+    CHBTimer *timer;
+};
+
 class COnOffProxy {
 public:
     void release() __asm__("FUN_0876b6c8");
@@ -257,7 +264,7 @@ public:
     virtual void errorSlot1();
     virtual void errorSlot2();
     virtual void errorSlot3();
-    virtual void errorSlot4();
+    virtual void setLauncherReady(const int &ready);
     virtual void errorSlot5();
     virtual void errorSlot6();
     virtual void errorSlot7();
@@ -367,6 +374,9 @@ private:
 class CIODevice {
 public:
     ~CIODevice();
+    int control(unsigned command, void *data, int size, int a, int b) __asm__("FUN_0808028c");
+    int close() __asm__("FUN_0808001c");
+    int error() __asm__("FUN_08082e10");
 
 private:
     char m_0[12];
@@ -375,6 +385,9 @@ private:
 class CHBTimer {
 public:
     ~CHBTimer();
+    int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
+    void start(int interval, int count) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
 
 private:
     char m_0[16];
@@ -398,8 +411,11 @@ class CPMMEPlayerPresCtrl : public CPMediaPlayerModelBase,
                             public CSwdlClientBase {
 public:
     virtual ~CPMMEPlayerPresCtrl();
+    void onTimer(const STimerEvent &event) __asm__("FUN_0877cb70");
 
 private:
+    const char *errorText(short error) __asm__("FUN_0877ca90");
+
     CHBString m_name;
     CPMMETemperature m_temperature;
     CDisplayable m_displayable;
@@ -426,9 +442,10 @@ private:
     CPDVDPlayerPresCtrl m_dvd;
     CHBString m_folderName;
     CHBString m_fileName;
-    CIODevice m_device;
-    CHBTimer m_loaderTimer;
-    CHBTimer m_driveTimer;
+    CIODevice m_launcher;
+    CHBTimer m_busyTimer;
+    CHBTimer m_launcherTimer;
+    unsigned short m_launcherRetries;
 };
 
 #endif
