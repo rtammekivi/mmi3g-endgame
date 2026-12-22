@@ -30,7 +30,22 @@ public:
         }
     }
 
+    int isStarted() const { return m_isStarted; }
+    void stop() { m_isStarted = 0; }
+    void start(const CG3dVertex &left, const CG3dVertex &leftEnd, const CG3dVertex &rightEnd, const CG3dVertex &right)
+    {
+        m_isStarted = 1;
+        m_left = left;
+        m_leftEnd = leftEnd;
+        m_rightEnd = rightEnd;
+        m_right = right;
+    }
+
 private:
+    friend void drawStippledSegment(const CG3dVertex *vertices, CGLineStipple *stipple);
+    friend void drawPolyline(const CG3dVertex *vertices, unsigned short amount, const CGLineColor *color,
+                             CGLineStipple *stipple, float width, float offset, const CG3dPolyline *line);
+
     void reset()
     {
         m_run = runLength() * m_length;
@@ -42,6 +57,7 @@ private:
         m_isStarted = 0;
         m_color.m_alpha = 1.0f;
     }
+    int isSet() const { return (m_pattern & m_bit) != 0; }
     unsigned char runLength() const __asm__("FUN_080c4840");
 
     float m_length;
@@ -50,11 +66,15 @@ private:
     unsigned m_bit;
     float m_run;
     float m_covered;
-    CG3dDirection m_left;
-    CG3dDirection m_leftEnd;
-    CG3dDirection m_right;
-    CG3dDirection m_rightEnd;
+    CG3dVertex m_left;
+    CG3dVertex m_leftEnd;
+    CG3dVertex m_right;
+    CG3dVertex m_rightEnd;
     int m_isStarted;
 };
+
+void drawStippledSegment(const CG3dVertex *vertices, CGLineStipple *stipple) __asm__("FUN_080c4fb8");
+void drawPolyline(const CG3dVertex *vertices, unsigned short amount, const CGLineColor *color, CGLineStipple *stipple,
+                  float width, float offset, const CG3dPolyline *line) __asm__("FUN_080c534c");
 
 #endif

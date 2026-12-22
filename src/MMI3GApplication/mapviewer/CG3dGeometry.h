@@ -10,6 +10,7 @@ struct CG3dVertex {
         m_coordinates[1] = y;
         m_coordinates[2] = z;
     }
+    void clear() { m_coordinates[0] = m_coordinates[1] = m_coordinates[2] = 0.0f; }
     CG3dVertex &operator=(const CG3dVertex &other)
     {
         m_coordinates[0] = other.m_coordinates[0];
@@ -17,18 +18,6 @@ struct CG3dVertex {
         m_coordinates[2] = other.m_coordinates[2];
         return *this;
     }
-
-    float m_coordinates[3];
-};
-
-struct CG3dDirection {
-    void set(float x, float y, float z)
-    {
-        m_coordinates[0] = x;
-        m_coordinates[1] = y;
-        m_coordinates[2] = z;
-    }
-    void clear() { m_coordinates[0] = m_coordinates[1] = m_coordinates[2] = 0.0f; }
 
     float m_coordinates[3];
 };
@@ -50,7 +39,9 @@ public:
         m_directions[5] = 0.0f;
     }
     void setCurve(const CG3dVertex *points, unsigned short first, unsigned short amount) __asm__("FUN_080c4a94");
-    void draw(float offset, const CGLineStipple *stipple) __asm__("FUN_080c5704");
+    void setCurves(const CG3dVertex *points, unsigned short amount) __asm__("FUN_080c4bac");
+    float direction(int index) const { return m_directions[index]; }
+    void draw(float offset, CGLineStipple *stipple) __asm__("FUN_080c5704");
 
 private:
     CG3dVertex *m_vertices;

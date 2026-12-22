@@ -2,12 +2,12 @@
 /* asmtree-syms: _ZTV11CG3dJVScene=0x093cb050 _ZN11CG3dJVSceneC1Ev=0x080bee64 _ZN14CG3dJVDrawListC1Ev=0x080c3d8c */
 #include "CG3dJVScene.h"
 
-CG3dJVScene::CG3dJVScene() : m_objects(0), m_width(0), m_height(0)
+CG3dJVScene::CG3dJVScene() : m_objects(0), m_maneuver(0), m_nextManeuver(0)
 {
-    m_360 = 0;
+    m_type = 0;
     m_364 = 0;
-    m_358 = 0;
-    m_35c = 0;
+    m_isTunnel = 0;
+    m_isNextTunnel = 0;
 }
 
 void CG3dJVScene::clear()
@@ -18,9 +18,9 @@ void CG3dJVScene::clear()
         object->release();
         object = next;
     }
-    m_width = m_height = 0;
-    m_358 = 0;
-    m_35c = 0;
+    m_maneuver = m_nextManeuver = 0;
+    m_isTunnel = 0;
+    m_isNextTunnel = 0;
     m_objects = 0;
     m_drawList.clear();
     m_364 = 0;

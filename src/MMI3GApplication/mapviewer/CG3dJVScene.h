@@ -39,14 +39,13 @@ public:
     void draw(CG3dJVScene *scene, const void *style, const void *options) __asm__("FUN_080bef04");
     void add(CG3dJVSegmentBase *object) __asm__("FUN_080bef68");
 
-private:
     CG3dJVDrawList m_drawList;
     CG3dJVSegmentBase *m_objects;
-    unsigned short m_width;
-    unsigned short m_height;
-    int m_358;
-    int m_35c;
-    int m_360;
+    unsigned short m_maneuver;
+    unsigned short m_nextManeuver;
+    int m_isTunnel;
+    int m_isNextTunnel;
+    unsigned m_type;
     int m_364;
 };
 

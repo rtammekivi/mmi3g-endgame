@@ -3548,9 +3548,9 @@ calls of any other. Parked:
   Ruled out: operand order, `bool`/`int` helpers, locals, macros, minimum helpers, loop forms.
 - Parked in the heap classes (`CHeapManagement`, `CHeapJobQueue`, `CHeapObjectBasePointer`, `CHeapMemoryHeap`), all with the right
   structure: `080b7830` (`allocate`: the block that takes the found object sits inside the trace test of the failure assertion),
-  `080b7a00` (`stop`: address of the stopped flag in r9, ours r1), `080b8240` (`insertJob`) and `080b904c` (`onLoaded`): the address
-  of `job->m_jobId` is a copy of the job register plus 4, ours adds 4 to the register itself; `080b9a40` (`find`: the two
-  pointer arguments passed on the stack are copied to locals, ours are used in place), `080b9da8` (`allocate`: the store of
+  `080b7a00` (`stop`: address of the stopped flag in r9, ours r1), `080b8240` (`insertJob`: with a `const` parameter only
+  the early return differs, its zero comes from the null job array); `080b9a40` (`find`: `const` pointer parameters bring it
+  near), `080b9da8` (`allocate`: the store of
   the type comes before the load of the next object). No optimisation flag changes these.
 - The Hydra server and heap sources need `-fno-rerun-cse-after-loop`: without it constants and addresses are kept in
   callee-saved registers where the original loads them again.
@@ -3566,5 +3566,6 @@ calls of any other. Parked:
 - Parked in the 3D segments: `080c5704` (`CG3dPolyline::draw`: the original walks `this` with `@r1+` over the vertices and the
   amount and passes a second copy of it), `080c3c08` (`CG3dJVSymbolicTurn::calculate`: only the prologue is scheduled
   differently), `080c6aa0` (`CG3dJVSymbolicDoubleExit` constructor: the base address of the members behind `m_tunnel` is in r2,
-  ours in r1) and `080cbd7c` (`CG3dJVSymbolicFork::drawBorder`: colour and amount addresses swap r9 and r10). Ruled out:
+  ours in r1), `080cf5b2` (`CGManeuverSymbol::side`: the entry test of the loop compares with a zero loaded at the start) and
+  `080cbd7c` (`CG3dJVSymbolicFork::drawBorder`: colour and amount addresses swap r9 and r10). Ruled out:
   argument and member orders, local copies, helpers.

@@ -29,7 +29,7 @@ public:
     void destroy() __asm__("FUN_080b8e50");
     bool recover(int offset) __asm__("FUN_080b8eb4");
     bool startLoading(CHeapJobBase *job, CHeapJobQueue *queue, CHeapObject *object) __asm__("FUN_080b8f90");
-    static void onLoaded(CHeapJobBase *job) __asm__("FUN_080b904c");
+    static void onLoaded(CHeapJobBase *const job) __asm__("FUN_080b904c");
     int waitForLoading(CHeapJobQueue *queue) __asm__("FUN_080b91d4");
     int isLoading() const { return m_loadJobId != 0; }
 

@@ -5,12 +5,20 @@
 
 #include "CG3dJVSegmentBase.h"
 
+struct CGManeuverTile;
+
 class CG3dJVLaneSelection {
 public:
     CG3dJVLaneSelection();
+    int find(const CGManeuverTile *tile, int first) __asm__("FUN_080c46dc");
 
     int m_isSet;
-    int m_4[6];
+    int m_street;
+    int m_streetType;
+    int m_next;
+    int m_nextType;
+    int m_side;
+    int m_sideType;
 };
 
 class CG3dJVSymbolicDoubleExit {
@@ -81,6 +89,8 @@ public:
     virtual void release() __asm__("FUN_080ccf04");
     virtual void draw(CG3dJVScene *scene, const void *style) __asm__("FUN_080cc38c");
     virtual void drawBorder(const CGMapSymbolicJVStyleDB *style) __asm__("FUN_080cbd7c");
+    int calculate(const CGManeuverTile *tile, int street, int isReversed, const CGMapSymbolicJVStyleDB *style,
+                  int isLeft, int isSplit) __asm__("FUN_080cc62c");
     virtual int addTo(CG3dJVDrawList *drawList) const __asm__("FUN_080cbc88");
 
 private:

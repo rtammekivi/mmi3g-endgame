@@ -13,6 +13,7 @@ extern const CGnTraceContext traceCheckPointerOr __asm__("d_093dfc4c");
 extern const CGnTraceContext traceGetAndAddLoading __asm__("d_093dfc58");
 extern const CGnTraceContext traceRecovery __asm__("d_093dfc64");
 extern const CGnTraceContext traceStartLoading __asm__("d_093dfc70");
+extern const CGnTraceContext traceOnLoaded __asm__("d_093dfc7c");
 extern const CGnTraceContext traceWaitForLoading __asm__("d_093dfc88");
 extern const CGnTraceContext traceGetAndAddResult __asm__("d_093dfc94");
 extern const char s_objectUnchanged[] __asm__("s_093df988");
@@ -24,6 +25,12 @@ extern const char s_misaligned[] __asm__("s_093dfa98");
 extern const char s_multiplyRecovered[] __asm__("s_093dfabc");
 extern const char s_noLoadJob[] __asm__("s_093dfb0c");
 extern const char s_duplicateLoad[] __asm__("s_093dfb20");
+extern const char s_pointer[] __asm__("s_093dfb74");
+extern const char s_sometimes[] __asm__("s_093dfb7c");
+extern const char s_neverOccurs[] __asm__("s_093dfb94");
+extern const char s_object[] __asm__("s_093dfba8");
+extern const char s_jobMatches[] __asm__("s_093dfbb0");
+extern const char s_invalidLoadJob[] __asm__("s_093dfbf0");
 extern const char s_getError[] __asm__("s_093dfc24");
 
 void CHeapObjectBasePointer::checkPointer(CHeapObject *object)
@@ -161,6 +168,46 @@ bool CHeapObjectBasePointer::startLoading(CHeapJobBase *job, CHeapJobQueue *queu
     m_loadJobId = jobId;
     job->start();
     return true;
+}
+
+static inline int isSameJob(unsigned first, unsigned second)
+{
+    return first == second;
+}
+
+void CHeapObjectBasePointer::onLoaded(CHeapJobBase *const job)
+{
+    CGnTraceScope trace(&traceOnLoaded);
+    CHeapObjectBasePointer *pointer = job->m_pointer;
+    CHeapObject *object = job->m_object;
+    if ((pointer == 0 || object == 0) != 0) {
+        if (!pointer)
+            GN_ASSERT(&traceOnLoaded, GnError, 349, s_pointer, (s_sometimes));
+        if (!object)
+            GN_ASSERT(&traceOnLoaded, GnError, 350, s_object, (s_neverOccurs));
+        if (pointer) {
+            pointer->m_object = 0;
+            pointer->m_loadJobId = 0;
+        }
+        if (object && !object->isFree()) {
+            object->setSelfReference(0);
+            object->release();
+        }
+        return;
+    }
+    if (job->m_error) {
+        object->onLoaded(job);
+        if (!(pointer->m_object == 0 && isSameJob(pointer->m_loadJobId, job->m_jobId)))
+            GN_ASSERT(&traceOnLoaded, GnError, 371, s_jobMatches, (s_invalidLoadJob));
+        pointer->m_object = object;
+        pointer->m_loadJobId = 0;
+        object->release();
+    } else {
+        pointer->m_object = 0;
+        pointer->m_loadJobId = 0;
+        object->setSelfReference(0);
+        object->release();
+    }
 }
 
 int CHeapObjectBasePointer::waitForLoading(CHeapJobQueue *queue)

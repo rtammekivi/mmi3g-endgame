@@ -7880,3 +7880,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - An inline helper returning `int` and one returning `bool` give different code when tested: a leftover
   `mov #1,rN; tst rN,rN` means the original returned `int`.
 - A callee called through r0 (`jsr @r0`) returns a value even when the caller drops it; `void` callees go through r1.
+- **A pointer or stack parameter that is copied to another register or stack slot where ours is changed in place or used where it
+  lies**: the parameter itself is `const` (`T *const name`). GCC never reuses the register of an unchanging value, so
+  `mov r9,r2; add #64,r2` stays instead of `add #64,r9`. Try this on every such difference before anything else.
+- **Vertices, directions and matrices are arrays** (`float m_coordinates[3]`, `float quad[4][3]`): stores through named members get
+  reordered, stores through elements keep the source order and the running address.
+- `mov r4,r0` at the start with the last accesses through it: the function returns `*this`.
+- A dead 8-byte stack slot: a small object whose stores were deleted, usually a point or size passed by value to an inline.
+- A second induction variable for the same index: write the element expression out twice (`m_items[i].isA() || m_items[i].isB()`)
+  instead of binding a reference to the element.

@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CG3dJVScene.h"
+#include "CGManeuverTile.h"
 #include "CGMapJVRenderer.h"
 #include "CHBList.h"
 
@@ -54,13 +55,6 @@ struct CGMapJVSign {
     CGManeuverAppearance m_appearance;
     int m_combination;
     unsigned short m_maneuver;
-};
-
-struct CGManeuverTile {
-    CGManeuverTile();
-    ~CGManeuverTile();
-
-    int m_0[62];
 };
 
 class CGeoPosition {
