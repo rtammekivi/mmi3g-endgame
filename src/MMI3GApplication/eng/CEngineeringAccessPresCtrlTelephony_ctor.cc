@@ -25,8 +25,8 @@ CEngineeringAccessPresCtrlTelephony::CEngineeringAccessPresCtrlTelephony(CEngine
       mSCradleDiagnoseProxyPtr(CSCradleDiagnoseProxy::createProxy(sTelephonyPresCtrl)),
       mSGBluetoothProxyPtr(CSGBluetoothProxy::createProxy(sBluetoothDevCtrl)),
       m_304(0),
-      m_308(0),
-      m_312(0)
+      m_signalStrengthRequests(0),
+      m_signalStrength(0)
 {
     if (mSPHTelephonyProxyPtr == 0)
         hbAssertFailed(77, sCpp);

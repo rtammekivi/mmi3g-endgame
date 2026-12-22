@@ -51,8 +51,8 @@ private:
     CSCradleDiagnoseProxy *mSCradleDiagnoseProxyPtr;
     CSGBluetoothProxy *mSGBluetoothProxyPtr;
     int m_304;
-    int m_308;
-    int m_312;
+    unsigned m_signalStrengthRequests;
+    int m_signalStrength;
 };
 
 #endif

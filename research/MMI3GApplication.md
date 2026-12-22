@@ -2812,10 +2812,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Engineering access (`eng/CEngineeringAccessPresCtrl*`, 0x8930000-0x8954000)
 
-- Parked: `0893057c` (Bluetooth `requestReadInt`, 1644 bytes): only registers differ. `trace.info` is in `r11` and the list
-  pointers and `operator[]` in `r12`, ours swaps them; in the auto-connect arm `this + 124` is in `r9` and the index in
-  `r10`. Ruled out: state values as references, `value` before or after the first trace, index and flag declarations,
-  loop condition order, `if` chain instead of the last `switch`.
+- Parked: `08945b68` (TV tuner `requestReadBuffer`, 876 bytes): one delay slot. The branch to the "UNDEFINED" arm of
+  the station list keeps its slot empty in the original, ours moves `mov r14,r10` from the arm into it. Ruled out: type
+  and place of the count and the index, list and element references, a temporary or named string, `do`/`while`.
 - Parked: `08950664` (version information `requestReadString`, 2968 bytes): only case `0x100d` differs, by registers. The
   original has `line` in `r8`, `position` in `r9` and `file` in `r10` and stores `file` as the zero status of the open error; ours
   rotates the three. Ruled out: order and place of `found`, `position` and `file`, `continue`, `found` in the loop condition.

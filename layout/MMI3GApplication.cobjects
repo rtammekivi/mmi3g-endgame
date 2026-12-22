@@ -2687,11 +2687,12 @@ split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_send.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBluetooth_readInt.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTv_read.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_persistence.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_ints.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_readString.cc
-split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTelephony_versions.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTelephony_clientEvents.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTim_readBuffer.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTmc_readBuffer.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTraceScope_request.cc
