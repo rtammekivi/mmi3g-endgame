@@ -10,6 +10,7 @@ class CFeatureNode;
 class CFeatureNodeRef {
 public:
     CFeatureNodeRef(CFeatureNode *node);
+    CFeatureNodeRef(const CFeatureNodeRef &other);
     ~CFeatureNodeRef();
     CFeatureNode *operator->() const { return m_node; }
     CFeatureNode *get() const { return m_node; }
@@ -22,12 +23,12 @@ class CFeatureNode {
 public:
     virtual ~CFeatureNode();
     virtual int handle2();
-    virtual int handle3();
+    virtual int count();
     virtual int isComplex();
     virtual int handle5();
     virtual int isTyped();
     virtual int handle7();
-    virtual CFeature *first();
+    virtual CFeatureNode *features();
     virtual int handle9();
     virtual int handle10();
     virtual int handle11();

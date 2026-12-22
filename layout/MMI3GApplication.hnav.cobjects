@@ -5383,6 +5383,9 @@ split src/MMI3GApplication/nav/CUnifyEngine.cc
 split src/MMI3GApplication/nav/CConstituentAgenda_collect.cc
 split src/MMI3GApplication/nav/CConstituentQueue_list.cc
 split src/MMI3GApplication/nav/CSpeechGrammar_text.cc
+split src/MMI3GApplication/nav/CConstituentCollector_start.cc
+split src/MMI3GApplication/nav/CFeatureDescription_constraints.cc
+split src/MMI3GApplication/nav/CSpeechGrammar_load.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
