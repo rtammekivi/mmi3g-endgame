@@ -1,0 +1,163 @@
+#ifndef CGMMEDBIMPL_H
+#define CGMMEDBIMPL_H
+
+#pragma interface
+
+#include "CHBTrace.h"
+#include "CHBString.h"
+#include "CHBJobQueue.h"
+#include "CQdbJob.h"
+
+class CGMmeDBImpl;
+class CGMmeDevCtrl;
+class CHBDmsAdministrationProxy;
+
+struct CDmsAdministrationMessage {
+    char m_0[24];
+    int m_kind;
+    unsigned m_id;
+};
+
+struct CDBJobEvent {
+    int m_type;
+    int m_session;
+    int m_result;
+};
+
+struct CDBJobMessage {
+    char m_0[20];
+    CDBJobEvent m_event;
+};
+
+struct CDBVersionMessage {
+    char m_0[24];
+    int m_session;
+    CHBString m_version;
+};
+
+struct CDBReindexMessage;
+
+class CDBBackupObserver {
+public:
+    CDBBackupObserver();
+    virtual ~CDBBackupObserver();
+    virtual void onBackupFinished(const CDBJobMessage &message) = 0;
+    void subscribe() __asm__("FUN_083d5f7c");
+    void unsubscribe() __asm__("FUN_083d5fd0");
+
+private:
+    int m_4[3];
+};
+
+class CDBReindexObserver {
+public:
+    CDBReindexObserver();
+    virtual ~CDBReindexObserver();
+    virtual void onReindexFinished(const CDBReindexMessage &message) = 0;
+    void subscribe() __asm__("FUN_083d5f98");
+    void unsubscribe() __asm__("FUN_083d5fec");
+
+private:
+    int m_4[3];
+};
+
+class CDBVersionObserver {
+public:
+    CDBVersionObserver();
+    virtual ~CDBVersionObserver();
+    virtual void onVersionRead(const CDBVersionMessage &message) = 0;
+    void subscribe() __asm__("FUN_083d5fb4");
+    void unsubscribe() __asm__("FUN_083d6008");
+
+private:
+    int m_4[3];
+};
+
+class CHBDmsAdministrationClient {
+public:
+    CHBDmsAdministrationClient();
+    virtual ~CHBDmsAdministrationClient();
+    virtual void onDmsAdministrationEvent(const CDmsAdministrationMessage &message) = 0;
+
+private:
+    int m_4[3];
+};
+
+class CHBDmsAdministrationProxy {
+public:
+    void release() __asm__("FUN_08f5a334");
+    int setCollationKeyLevel(CHBDmsAdministrationClient *client, int level) __asm__("FUN_08f5a544");
+
+    char m_0[124];
+    int m_responseState;
+    char m_128[12];
+    int m_error;
+};
+
+CHBDmsAdministrationProxy *lookupDmsAdministration(const char *name) __asm__("FUN_08f5a2d8");
+
+class CGMmeDBStub {
+public:
+    int deferRequest() __asm__("FUN_0806fb00");
+    void resumeRequest(int handle) __asm__("FUN_0806f7f0");
+};
+
+class CGMmeDBIf {
+public:
+    CGMmeDBIf(CGMmeDBImpl *impl);
+    virtual ~CGMmeDBIf();
+    void setLocale(const CHBString &locale, const CHBString &charset, const int &collationLevel, const int &useICU)
+        __asm__("FUN_083d75b4");
+    void responseSetLocale(const int &result) __asm__("FUN_083d764c");
+    void responseBackup(const int &result) __asm__("FUN_083d7760");
+    void responseVersion(const CHBString &version) __asm__("FUN_083d7924");
+    void responseResetToFactory(const int &result) __asm__("FUN_083d7860");
+    void setDatabaseState(const int &state) __asm__("FUN_083d797c");
+    CGMmeDBStub &stub() { return *(CGMmeDBStub *)this; }
+
+private:
+    char m_4[112];
+    CGMmeDBImpl *m_impl;
+};
+
+class CGMmeDBImpl : public CDBBackupObserver,
+                    public CDBReindexObserver,
+                    public CDBVersionObserver,
+                    public CHBDmsAdministrationClient {
+public:
+    CGMmeDBImpl(CGMmeDevCtrl *devCtrl);
+    virtual ~CGMmeDBImpl();
+    virtual void onBackupFinished(const CDBJobMessage &message) __asm__("FUN_083d6414");
+    virtual void onReindexFinished(const CDBReindexMessage &message) __asm__("FUN_083d6464");
+    virtual void onVersionRead(const CDBVersionMessage &message) __asm__("FUN_083d6494");
+    virtual void onDmsAdministrationEvent(const CDmsAdministrationMessage &message) __asm__("FUN_083d6528");
+
+    void initialize() __asm__("FUN_083d7410");
+    void deinitialize() __asm__("FUN_083d6024");
+    void setLocale(const CHBString &locale, const CHBString &charset, const int &collationLevel, const int &useICU)
+        __asm__("FUN_083d603c");
+    void abortReindex() __asm__("FUN_083d60f4");
+    void backup(const int &database) __asm__("FUN_083d6194");
+    void abortBackup() __asm__("FUN_083d6274");
+    void getVersion(const int &database) __asm__("FUN_083d634c");
+    int nextDatabase(int database) __asm__("FUN_083d6314");
+    void resetToFactory() __asm__("FUN_083d6c18");
+    void checkDatabase() __asm__("FUN_083d7098");
+    void setReady(int ready) __asm__("FUN_083d73ac");
+
+private:
+    CGMmeDBIf m_if;
+    CGMmeDevCtrl *m_devCtrl;
+    CHBDmsAdministrationProxy *m_proxy;
+    int m_checked;
+    int m_localePending;
+    CHBString m_locale;
+    CHBString m_charset;
+    int m_collationLevel;
+    int m_useICU;
+    CJobId m_job;
+};
+
+const char *databaseName(int database) __asm__("FUN_08f74ca4");
+
+#endif

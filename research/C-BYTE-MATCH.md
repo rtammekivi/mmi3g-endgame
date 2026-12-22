@@ -7801,3 +7801,40 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`mov.b @r4,r2; mov.b @r5,r1; cmp/eq r2,r1` (first operand loaded first, compared second)** in an equality of two records: the
   bytes go to `char` locals in load order and the test names the second one first (`if (otherFlag == flag && a.value == b.value)
   return true; return false;`, `audio/flaggedValueEquals.cc`).
+- **A constant store that jumps ahead of later parameter loads**: `mov.l @(16,r14),r2; mov.l r11,@(4,r9); mov.l
+  r2,@(52,r1)` where ours places the zero store after the next stack loads: the second scheduling pass keeps a store
+  behind every load that may alias it, and a load of a `const` by-value parameter (stack argument or spill slot) is
+  exempt. Declare the parameters loaded after it `const` in the definition (`T *const config, const unsigned size`);
+  moving the store in the source instead changes the base register's lifetime and swaps the registers (MMI3GApplication
+  `CGMmeRipJobDeleteMultiple` constructor).
+- **A zero constant replaced by an earlier call's result register** where the original loads `mov #0` again: one
+  `error` variable is reused for every call in the chain (`error = begin(); ... error = send(); ... if ((error =
+  commit()))`), so its known-zero value ends at the next assignment. A later zero still comes from that register
+  (`CQdbJobSetLocale::setCollation`).
+- A last call left as `jsr` in a file whose other functions end in `jmp` can come from an inline setter called earlier in the
+  function that takes a constant by reference (`void setMode(const int &mode)`): the temporary disables the tail call and
+  leaves no other trace. A struct member read through a `const int &` getter keeps its address in a register across calls.
+- `f(this)` converts to a non-primary base without a null check; `tst; bf; mov #0` before the call means the object went
+  through a pointer parameter of an inline function first.
+- **`mov.l @(n,rX),r5; jsr; mov rY,r4` against ours loading in the delay slot**, or a constant argument (`mov #3,r5`) after a
+  call where ours reloads the member: the callee is a switch-to-string or code-mapping function from the same source file,
+  which GCC found to be `const` on its own. Declare it `__attribute__((const))` (MMI3GApplication `CGMmeRipImpl` name helpers).
+- One `jsr` tail shared by several error branches under `-fno-crossjumping`, with no flag left in a register: a
+  `bool isFailed` set in the branches and tested once at the end; jump threading removes it.
+- `movt; movt; or; tst` without `extu.b`: the comparisons sit in `int` locals. One `int result` declared at the top of a function
+  that calls several API methods allocates registers differently from one per block.
+- **A chain of request steps that keeps its flag across every test** (`mov #0,rN; jsr; tst; bt; mov #1,rN; tst rN,rN; bt err`):
+  `int ok = 1; ok = ok && a(); ok = ok && b(); if (ok) ok = send(); if (!ok) error();`. `if (!(ok && send()))` and a `bool`
+  flag are jump-threaded away.
+- **A parameter copied before it is changed although it dies there** (`mov r9,r1; shll2 r1; add r8,r1` in each `switch` case where
+  ours shifts `r9` in place): the parameter is `const int state`; regmove does not reuse a read-only register. It replaces
+  an empty asm use after the `switch`.
+- **A constant or address reloaded after an `if` where ours keeps it in a callee-saved register**: the condition is an inline
+  `if (has(x)) return 1; return 0;`. A whole guarded block does the same as an inline helper with an early `return`
+  (`~CGAMFMTunerDevCtrl`). Try both before `-fno-cse-skip-blocks`; when that flag fixes the function, one of them usually does too.
+- **Object address and one operand loaded before a flag is computed** (`a.connect(x, state == 2 && ready)`, also a slot left
+  empty in the branch before): take `int state = p->getState(); const Flag &ready = p->m_ready;` first and pass both to an inline
+  `isAvailable(state, ready)`; a `const int &` callee gets an inline by-value wrapper so the result is stored once.
+- A `== C` test in the `if` is predicted; `int valid = f(x) == 1; if (!valid)` is not, and dbr fills the slot differently.
+- `x == -1 ? fallback : x` and `int v = x; if (v == -1) v = fallback;` differ in which base register is reused.
+- `clscheck` does not compare jump tables: swapped `case` bodies of equal shape still "match". Check the table order by hand.

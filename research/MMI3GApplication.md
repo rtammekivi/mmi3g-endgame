@@ -1544,9 +1544,9 @@ Parked:
 ## Round mmi-fam7 (0x8400000-0x8500000 singletons, `fam7/fam7_*.cc`)
 
 - Matched (54): `fam7_a` (array-alloc ctors, vcalls with a `const int &` stack argument), `fam7_lstat` (guarded static descriptors via `genlocalstatic.py`), `fam7_c` (`if (!test(self + 388, 0)) { set(...); r = 1; }`; cast-and-vcall setters `int r = 0; char *v = (char *)r; o = cast(self, a, k, 6, &v)`, the `v = r` spelling shares the zero register), `fam7_d` (null-checked vcall plus tail calls on `a + 4`/`a + 12`), `fam7_e` (`Str s; s.p = vt; fmt(&s, lit, *a + 17); put; g; fin`), `fam7_f` (`switch`-less literal selects: `if (k != 0) { if (k == 1) .. } else ..`), `fam7_h` (`r = 0; if (a != 0) { if (a == 1) r = 2; } else r = 1`, struct-return copy with an asmtree-syms constructor, `int on() { return x != 0; }` for the negc pair, setter with assert), `fam7_i` (trace + `state != K` assert + flag store pair around a call; `!=` with the assert first is the arm order that matches), `fam7_j/k` (trace + getter chain; `jsr @r0` callees declared `int`; `CHBTrace` with no message), `fam7_l` (`!o || !self[3]` assert else two vcalls), `fam7_m` (`&o != this` assignment, `int r = a.eq(b); if (r) r = x == y; return r`, copy with `int` callee), `fam7_n` (`&&` chain of three compares with `r = 1`).
-- Parked (near-misses, files not kept): `084591c0 08462868 0846fd1c 0847e314 084cee3c 0845c340 0845ec74 08465fa4` (local statics: the two string constants land in swapped `r3`/`r7`), `0840db50 0840df40 0840dff8 0840e0b0 0840e168 0840e4c8` (`int ok = 0; if (chk(..)) ok = 1; if (ok && ..)`: the firmware keeps `ok` in `r9` across a second test, every spelling folds it), `084e111c 084e5dac 084fe5b4` (destructors: `self` and the member-dtor pointer in swapped `r8`/`r9`), `08407470 084074ac 084074e8` (getters: `@(0,r2)` loads and a separate `mov r4,r1; add #64,r1`), `0840d4a4 0840d408` (zero in `r1` and base in `r2`, ours swapped).
+- Parked (near-misses, files not kept): `084591c0 08462868 0846fd1c 0847e314 084cee3c 0845c340 0845ec74 08465fa4` (local statics: the two string constants land in swapped `r3`/`r7`), `084e111c 084e5dac 084fe5b4` (destructors: `self` and the member-dtor pointer in swapped `r8`/`r9`), `084074e8` (getter: `@(0,r2)` loads and a separate `mov r4,r1; add #64,r1`), `0840d4a4` (zero in `r1` and base in `r2`, ours swapped).
 - Read, not tried: the `0841a438-0841e9d4` view handlers (31 of 116/120 instructions: 16-case state switch, 260-byte local, trace), `084eb2d0` class loops, the `084e1f24`/`084e2744` `b69c` ctor/dtor variants.
-- Untried left: about 290 functions of 2-60 instructions plus about 370 larger ones in this range: about 60 trace/event handlers of 55-90 instructions (`0840e220`, `0840dc74`..), event wrappers with `p + 56`/`p + 120`, and the `084e`-`084f` ctor/dtor variants.
+- Untried left: about 290 functions of 2-60 instructions plus about 370 larger ones in this range: about 60 trace/event handlers of 55-90 instructions, event wrappers with `p + 56`/`p + 120`, and the `084e`-`084f` ctor/dtor variants.
 ## Round mmi-fam8 (0x8500000-0x8700000 singletons, `fam8/`)
 
 - Matched (about 155; `fam8_l-t.cc` are more trace wrappers, singleton getters and twin pairs): all of the older `tools/famtpl` templates re-run with `GEN_ONLY` on the still-asm list gave 19 twins (`fam8_fam*.cc`, `fam8_stub.cc` void `g();` stubs with `-fno-optimize-sibling-calls`), the rest by hand in `fam8_a-k.cc`: trace wrappers (`CHBTrace t; t.info(s, *a + 17); g(self + K, ...)`), `vptr` store constructors (`s[i] = (int)vt + n` then `g(s)`), `new T` factories, small getters, `R(self + K)` struct returns with a `mov.w` offset, and the CHBString bodies. Shapes that paid off: a `CHBString(lit)` temporary inside the argument list of the final call reserves the outgoing stack area before the ctor call (`g(self, o, CHBString(s), k, -1)`); `R44k(...CHBString(s), CHBString(s)...).get()->v3()` keeps the strings and `R` alive to the end of one full expression (dtors R, b, a); `Rq r((CHBString(lit)))` (extra parentheses against the vexing parse) destroys the temporary right after `Rq`; `char *o = self + K;` or `*(char **)(self + 4) + 20` written before the `CHBString` local reproduces the firmware hoisting (also `char *vt = *(char **)o;` before it for a vcall); a scope block around the string puts later stores after its dtor; `jsr @r0` means the callee is declared `int`; string getters with up to 11 cases are an if-chain `if (k == n) return CHBString(lit);` ending in `CHBString t; t.format(fmt, k); return t;` (a `switch` gives a jump table), the 4-case one with `braf` is a real `switch`.
@@ -2334,7 +2334,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `TOP` reports an error), then `m_state = s` or `enter(m_initial[s])`.
   - `reset` (`fsm/resetInitial.cc`): recursion into the initial substate first, then a `switch` that writes
     `m_initial[state] = X`; four emit variants (index `state` or the case constant, with or without an empty asm
-    barrier on `state` after the switch), the first that matches is kept.
+    barrier on `state` after the switch), the first that matches is kept. The barrier stands for a `const int state`
+    parameter (`CGEngineeringFSM::resetInitial` matches that way without it).
 - `tools/famtpl/fsm_isin.in`, `fsm_isinsub.in`: `isInState` parent-table walks with the frame pointer
   (`fsm/isInState.cc`, `isInStateSub.cc`; the `Sub` form reaches the state through `add #64`).
 - `tools/genbssobj.py` (`bt/bssCallTemps.cc`): BSS calls that construct argument objects from reference parameters
@@ -2343,19 +2344,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Matched 227: 164 triggers, 14 `isInState` (`fsm_isinw.in`: state offset over 60 loaded with `mov.w`), 22 `enter`,
   19 `resetInitial`, 8 BSS calls.
 - Parked (generated, differ):
-  - `0834d40c 08973334`: two arms test the same field first; the original's failed test jumps to the next
+  - `08973334`: two arms test the same field first; the original's failed test jumps to the next
     arm's start, ours past that arm's identical test (GCC threads the jump). `CPOnOffFSM`'s triggers (`car/CPOnOffFSM_*.cc`)
-    had the same difference and match as plain member calls: retry these in that form.
-  - `08402498 08403df0`: the original copies an incoming stack parameter into the frame (`mov.l @(52,r1),r2;
-    mov.l r2,@(8,r1)`), a by-value parameter; ours has no copy and a 4-byte smaller frame.
+    and `CGRequestFSM::request` had the same difference and match as plain member calls: retry it in that form.
   - `0841ac50`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
     registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
-- Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
-  `085a7960` (address of an uninitialised local passed), `08406438` `08406758` (argument register gap), `0840509c`;
+- Left by the generator (rejected shapes, not tried by hand): triggers `08352328`
+  `085a7960` (address of an uninitialised local passed);
   `enter` `0834c91c`
-  (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
-  `0863ec4c` (jump table not decoded).
+  (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0863ec4c` (jump table not decoded).
 
 ## Round mmi-hi2 (non-leaf, 0x85f7448 and up, `famhi2/`, `tools/famtpl/famhi2_*.in`, `tools/gendtormembers.py`)
 
@@ -3501,3 +3499,23 @@ Parked:
 - Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
   character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
   `08c7a1da`.
+
+## MME ripper and folder jobs (`mme/`), 0x83d0000-0x83effff
+
+- `083ef244` (`CGMmeFolder::searchForSubDir`): one place differs. After `readDirectory` the firmware stores `entry`, clears
+  the flag and tests `entry` reloaded from its stack slot; ours tests `r0`. The condition is
+  `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`, and `stateName` is `const`. An `entry`
+  passed or bound by reference gives the reload but swaps its slot with the flag's. Ruled out: `volatile`, inline
+  predicates, assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.
+- `083d831c` (`CGMmeRipImpl::onCopyStatus`): one place differs. The last branch, `else if (status.m_units == 0)
+  progress.m_percent = 0`, and the `updateProgress` argument compute the address of `progress` again from `r14`; ours
+  reuse `r8`. A separate `if` after the chain fixes the argument only. Ruled out: `switch`, `goto`, pointer, reference and
+  inline-function forms, `progress` at function scope, `noRipProgress` copy, strict aliasing, gcse and cse flags.
+
+## Bluetooth call handler
+
+- `0840962c` (`CPBTCallHandler` call-info update): all 84 instructions equal, but `r8`/`r9` are swapped between the loop
+  counter and the string length. Ruled out: length, `isEmpty` and reference locals, index types and copies,
+  `while`/`do` loops, info and list references, inline predicates, enum and bool getters. With `-fno-gcse` the swap is gone
+  and only the two `08509e6c` calls differ (through `r0`, the original's through `r1`); return types and accessors do not
+  change that.

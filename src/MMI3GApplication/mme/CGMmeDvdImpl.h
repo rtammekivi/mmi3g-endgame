@@ -24,11 +24,6 @@ public:
     CDvdLanguage(char a, char b) { set(a, b); }
     CDvdLanguage(const CDvdLanguage &o) { m_code = o.m_code; }
     void set(char a, char b) __asm__("FUN_083f2ce2");
-    CDvdLanguage &operator=(const CDvdLanguage &other)
-    {
-        m_code = other.m_code;
-        return *this;
-    }
 
     union {
         unsigned short m_code;
@@ -115,6 +110,7 @@ struct CGMmeDvdStub {
     void videoDomain(const int &domain) __asm__("FUN_083f4b30");
     void dvdEvent(const int &event, const unsigned long long &data) __asm__("FUN_083f4e58");
     void notifyError(const int &type, const int &reason, const unsigned long long &data) __asm__("FUN_083f4dbc");
+    void updateParentalMode(const int &level) __asm__("FUN_083f4a64");
     void discRegion(int region) __asm__("FUN_083f4edc");
 
     void dvdPlayPosition(const CDvdPlayPosition &position) __asm__("FUN_083f47e4");
@@ -131,6 +127,8 @@ struct CGMmeDvdStub {
     void subtitleList(const CHBList<CDvdSubtitle> &list) __asm__("FUN_083f5148");
     void audioStreamInvalid() __asm__("FUN_083f4c4c");
     void subtitleInvalid() __asm__("FUN_083f4ca8");
+    const CHBList<CDvdAudioStream> &audioStreams() const { return m_audioStreams; }
+    const CHBList<CDvdSubtitle> &subtitles() const { return m_subtitles; }
     int audioStreamState() const { return m_114; }
     int subtitleState() const { return m_11c; }
 
@@ -141,7 +139,11 @@ struct CGMmeDvdStub {
     CDvdStubClientList m_clients;
     char m_pad20[108 - 16 - sizeof(CDvdStubClientList)];
     int m_108;
-    char m_pad112[0x10c - 112];
+    char m_pad112[160 - 112];
+    CHBList<CDvdAudioStream> m_audioStreams;
+    char m_pad196[208 - 196];
+    CHBList<CDvdSubtitle> m_subtitles;
+    char m_pad232[0x10c - 232];
     int m_10c;
     int m_110;
     int m_114;
@@ -170,6 +172,10 @@ int mmeDvdGetDiscRegion(int handle, unsigned long long msid, unsigned *region) _
 int mmeDvdSetAudioLanguage(int handle, const char *lang) __asm__("FUN_08f98e78");
 int mmeDvdGetAudioLanguage(int handle, char *lang) __asm__("FUN_08f98d80");
 int mmeDvdSetSubtitleLanguage(int handle, const char *lang, unsigned char show) __asm__("FUN_08f98270");
+int mmeDvdSetAngle(int handle, unsigned long long title, int index) __asm__("FUN_08f98b4c");
+int mmeDvdSetSubtitle(int handle, unsigned long long title, int index) __asm__("FUN_08f98724");
+int mmeDvdSetAudio(int handle, unsigned long long title, int index) __asm__("FUN_08f98938");
+int mmeDvdButton(int handle, int button) __asm__("FUN_08f9ae90");
 
 struct CGMmeDvdImpl {
     char m_pad0[8];
@@ -185,6 +191,12 @@ struct CGMmeDvdImpl {
     void checkError(int err) __asm__("FUN_083ff8e8");
     void setChapterInTitle(const int &title, const int &chapter) __asm__("FUN_083f3340");
     void getRegionCode(const unsigned long long &msid) __asm__("FUN_083f33d8");
+    void setDefaultLanguage(const CDvdLanguage &lang) __asm__("FUN_083f2f54");
+    void setAngle(const int &angle) __asm__("FUN_083f302c");
+    void setParentalLevel(const int &level, const CDvdLanguage &country) __asm__("FUN_083f3118");
+    void pressButton(const int &button) __asm__("FUN_083f31e0");
+    void setSubtitle(const int &index) __asm__("FUN_083f3890");
+    void setAudioStream(const int &index) __asm__("FUN_083f39f8");
     void fn_35d0() __asm__("FUN_083f35d0");
     void onEvent2(const CEventPayload &p) __asm__("FUN_083f3654");
     void onEvent22(const CEventPayload &p) __asm__("FUN_083f2eb4");
