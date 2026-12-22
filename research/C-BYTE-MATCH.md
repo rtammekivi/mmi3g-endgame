@@ -5194,6 +5194,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An `||` of compares in a loop condition** (`while (ret == -1 && (e == 4 || e == 11))`) gets an `extu.b` after
   the `movt`/`or`; an inline `int` predicate (`static inline int again(int e) { return e == 4 || e == 11; }`) does
   not.
+- **Frame 4 bytes larger with every slot accounted for**: when the one unused word follows the last addressable
+  scalar (a `time_t` passed to `time` and `localtime` at 120 of a 128-byte frame), that local is an 8-byte struct
+  whose first field is the one used (`now.seconds`); an inline taking `const int &` does not add a slot.
+- **`_ZN..D2Ev` reloc for a local's destructor**: a local of a derived class without its own destructor calls the
+  base's D2, so map `_ZN<base>D2Ev` to the destructor address (the constructor stays the derived C1).
 - **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
   address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
   register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor
