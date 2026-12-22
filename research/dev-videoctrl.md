@@ -9,3 +9,4 @@ videotest's recipe with `--isa=sh4a`.
 - `.text` starts 32-aligned (`_btext` `0x08041760`, the PLT ends before it): `align .text 5` in
   `units/align.o`, linked first.
 - `qnx_info.py --fill-bss --data-paddr`.
+- C flags: `-O2 -fomit-frame-pointer -fno-regmove -m4a` (`build.sh` default), functions and loops 32-aligned. The log unit is readsmart's `hblog.c`.

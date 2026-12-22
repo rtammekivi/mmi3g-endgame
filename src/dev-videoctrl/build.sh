@@ -58,7 +58,7 @@ while read -r addr src rest; do
     done
     src=${src//\$OPENQNX/$OPENQNX}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
+    [ -n "$flags" ] || flags="-O2 -fomit-frame-pointer -fno-regmove"
     cc=$GCC_3_4_4/gcc
     cflags=()
     asflags=()
