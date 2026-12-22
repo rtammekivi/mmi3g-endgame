@@ -2921,3 +2921,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `088d1ddc` (`processCarKombiEvent`, 4 of 212 halfwords): the validity's offset is `add #108,r0` on the broker's
     offset in the original, a new pool load in ours, in both the date and the time arm. Ruled out: value and reference
     accessors, inline validity tests, a broker local, the order of the two reads, cse and gcse flags.
+  - `CMOSTInfoPresCtrl` (`mostinfo/`), the rest of the class is in C++:
+    - `088d5dcc` (`processDeviceInfoGeneral`, 6 lines): only sched2's order of the two argument set-ups around the byte
+      copies differs. Ruled out: member-wise and `operator=` copies, a stub or `this` local, regmove and gcse flags.
+    - `088d6518` (`processDeviceInfo`, 18 lines) and `088d6e58` (`processReadBuffer`, 48 lines): the last validity is
+      tested in `r1` and copied to a saved register that later stands for the literal 2; ours keeps one register.
+      Validities are read as `int` locals before the reference to the value, tested by nested `if`s. Ruled out: inline
+      tests, a shared validity variable, a success local, cse and gcse flags.
+    - `088d6ce0` (`requestFBlockList`, 12 lines): needs `int failed = 1` for both failure results; the service broker is
+      in `r0` in the original and in `r2` in ours. Ruled out: broker, registry and validity locals and their orders.
+- Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3320 088d3634 088d3bd0 088d4058
+  088d43a4 088d4800 088d5590`, `088d251c` and `088d0d6c`.

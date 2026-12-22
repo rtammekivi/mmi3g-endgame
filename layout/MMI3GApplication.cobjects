@@ -2487,6 +2487,12 @@ split src/MMI3GApplication/iocontroller/CIOControllerPresCtrl_processEvent.cc
 split src/MMI3GApplication/iocontroller/CIOControllerPresCtrl_requestIoctrl.cc
 split src/MMI3GApplication/iocontroller/CIOControllerWorkerThread_execute.cc
 split src/MMI3GApplication/iocontroller/debugRequestIoctrl.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_ctor.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_netBlock.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_netBlockEvent.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_persistence.cc
+split src/MMI3GApplication/mostinfo/CMOSTInfoPresCtrl_requests.cc
+split src/MMI3GApplication/mostinfo/debugMOSTInfo.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_splashscreen.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_setSplashscreen.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_declareContexts.cc
