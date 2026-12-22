@@ -8346,3 +8346,33 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Message classes with 20 to 40 members**: the proxy message handler, value copy constructor (every member default-
   constructed, then assigned in the body), stream constructor, reader and writer of one class share one offset table, so generate
   all of them from it (MMI3GApplication `CSNCNav*Proxy_events.cc`, `CSNCNav*Data_*.cc`). `jsr @r0` marks a callee returning a value.
+
+- An `add #-4,r15` ... `add #4,r15` pair with nothing stored in between is an empty local object with an inline
+  constructor and destructor (a compiled-out trace scope); `add #-8,r15` is one whose member stores were dead.
+- A comparison that must not reuse its constant later in the function (`cmp/eq #2` followed by a fresh `mov #2`) is an inline
+  `bool` helper (`isReady()`); written out, cse keeps the compared register as that constant.
+- An inline helper returning `int` and one returning `bool` give different code when tested: a leftover
+  `mov #1,rN; tst rN,rN` means the original returned `int`.
+- A callee called through r0 (`jsr @r0`) returns a value even when the caller drops it; `void` callees go through r1.
+- **A pointer or stack parameter that is copied to another register or stack slot where ours is changed in place or used where it
+  lies**: the parameter itself is `const` (`T *const name`). GCC never reuses the register of an unchanging value, so
+  `mov r9,r2; add #64,r2` stays instead of `add #64,r9`. Try this on every such difference before anything else.
+- **Vertices, directions and matrices are arrays** (`float m_coordinates[3]`, `float quad[4][3]`): stores through named members get
+  reordered, stores through elements keep the source order and the running address.
+- `mov r4,r0` at the start with the last accesses through it: the function returns `*this`.
+- A dead 8-byte stack slot: a small object whose stores were deleted, usually a point or size passed by value to an inline.
+- A second induction variable for the same index: write the element expression out twice (`m_items[i].isA() || m_items[i].isB()`)
+  instead of binding a reference to the element.
+- **A test helper with several `||` or `&&` returns `int`** when no 0/1 is built; written into the caller's condition instead, the
+  address of a member it compares gets shared with later code.
+- `a && (b && c())`: the brackets keep GCC from folding the tests of `a` and `b` into one `and`.
+- A point, size or colour class lives in memory from its declaration when it has its own copy constructor or a `char[4]` member; a
+  trivially copied one or one with an `unsigned` member gets its stack slot late. Wrong slot order: change that.
+- Fields stored in descending order before the rest are assigned in the constructor's body, not in its initialiser list.
+- `add #N,r15` after the last call: that call sits in an inlined function or a nested scope.
+- A `short` passed by `const short &` to an inline leaves a stack temporary; two neighbouring words in r6/r7 are one `long long`.
+- An unused 4-byte slot behind a trace object is an empty scope object.
+- "Internal compiler error" on the first function of a file: a virtual of a secondary base (with a thunk) cannot come first.
+- After a header change compile every file that includes it: `clscheck.py` prints neither `differs` nor `match` for a compile error.
+- **A member reloaded after `floorf` where ours keeps its value**: GCC knows `floorf` has no side effects. `-fno-builtin-floorf`
+  makes it an ordinary call.

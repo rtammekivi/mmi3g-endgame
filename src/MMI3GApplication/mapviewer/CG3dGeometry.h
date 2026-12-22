@@ -1,0 +1,72 @@
+#ifndef CG3DGEOMETRY_H
+#define CG3DGEOMETRY_H
+
+#pragma interface
+
+struct CG3dVertex {
+    void set(float x, float y, float z)
+    {
+        m_coordinates[0] = x;
+        m_coordinates[1] = y;
+        m_coordinates[2] = z;
+    }
+    void clear() { m_coordinates[0] = m_coordinates[1] = m_coordinates[2] = 0.0f; }
+    CG3dVertex &operator=(const CG3dVertex &other)
+    {
+        m_coordinates[0] = other.m_coordinates[0];
+        m_coordinates[1] = other.m_coordinates[1];
+        m_coordinates[2] = other.m_coordinates[2];
+        return *this;
+    }
+
+    float m_coordinates[3];
+};
+
+class CGLineStipple;
+
+class CG3dPolyline {
+public:
+    CG3dPolyline(CG3dVertex *vertices, unsigned short amount)
+    {
+        m_vertices = vertices;
+        m_amount = amount;
+        m_isCurved = 0;
+        m_directions[0] = 0.0f;
+        m_directions[1] = -1.0f;
+        m_directions[2] = 0.0f;
+        m_directions[3] = 0.0f;
+        m_directions[4] = -1.0f;
+        m_directions[5] = 0.0f;
+    }
+    void setCurve(const CG3dVertex *points, unsigned short first, unsigned short amount) __asm__("FUN_080c4a94");
+    void setCurves(const CG3dVertex *points, unsigned short amount) __asm__("FUN_080c4bac");
+    float direction(int index) const { return m_directions[index]; }
+    void draw(float offset, const CGLineStipple *stipple) __asm__("FUN_080c5704");
+
+private:
+    CG3dVertex *m_vertices;
+    unsigned short m_amount;
+    float m_directions[6];
+    int m_isCurved;
+};
+
+struct CG3dPoint2 {
+    void fill(float value) { m_coordinates[0] = m_coordinates[1] = value; }
+    float at(int index) const __asm__("FUN_080cd56c");
+    float &at(int index) __asm__("FUN_080cd5b0");
+
+    float m_coordinates[2];
+};
+
+class CG3dBounds {
+public:
+    CG3dBounds();
+    void clear() __asm__("FUN_080cd688");
+    void extend(const CG3dPoint2 &point) __asm__("FUN_080cd5ec");
+
+private:
+    CG3dPoint2 m_minimum;
+    CG3dPoint2 m_maximum;
+};
+
+#endif
