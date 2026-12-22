@@ -4101,3 +4101,12 @@ Parked functions, with the best attempt and what was ruled out:
     one in `r0`. Ruled out: other nestings of the range checks, `return` against `else`, locals.
   - `08cf2fb8` (`CXacDb::checkIsFree`): the loops compare `cmp/hs i,m` in the firmware, `cmp/hi m,i` in ours, and fill other delay
     slots. Ruled out: casts, `break` with a flag, nested `if`s, a conditional expression.
+
+## Map graphics (0x8cf6300-0x8cfff00, `mapviewer/`)
+
+- Parked:
+  - `08cf9444` (`CGColor::scale`, declared in `CGColor.h`): only the epilogue differs, the firmware pops the returned colour with
+    `mov.l @r14+,r0`. Ruled out: a named result, a copy of it.
+  - `08cf950c` (cosine, next to `getSine` in `GMapFloatTools.cc`): `index = angle % 360; index -= 270; while (index < 0) index += 360;`
+    matches but for the copies of the argument before the division. Ruled out: `int`, `short` and `const` locals, a separate
+    remainder, `angle - angle / 360 * 360`.
