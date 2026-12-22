@@ -11,6 +11,18 @@ enum ETransactionResult {
     TRANSACTION_FAILED
 };
 
+class CDSyncTransactionObserver {
+public:
+    virtual void onTransactionBusy(int busy);
+};
+
+class CDSyncTransactionHandler {
+public:
+    virtual void onTransactionFinished(int result);
+};
+
+class CPMMEDirectedSyncData;
+
 struct SDSyncQueryHandle {
     void release() __asm__("FUN_087cce88");
 
@@ -24,7 +36,7 @@ public:
 
 class CPDSyncTransaction {
 public:
-    CPDSyncTransaction(int a);
+    CPDSyncTransaction(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncTransaction();
     virtual void vf2();
     virtual void vf3();
@@ -46,6 +58,7 @@ public:
     virtual void vf19();
     virtual void finished(int result);
 
+    void setObserver(CDSyncTransactionObserver *observer) __asm__("FUN_087cd058");
     void abort() __asm__("FUN_087cd02e");
     void disconnect() __asm__("FUN_087cd068");
     int isPending() const __asm__("FUN_087937b0");
@@ -59,7 +72,7 @@ protected:
 
 class CPDSyncFullNameTr : public CPDSyncTransaction {
 public:
-    CPDSyncFullNameTr(int a);
+    CPDSyncFullNameTr(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncFullNameTr();
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cd1b0");
 
@@ -70,7 +83,7 @@ private:
 
 class CPDSyncMetaInfoTr : public CPDSyncTransaction {
 public:
-    CPDSyncMetaInfoTr(int a);
+    CPDSyncMetaInfoTr(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncMetaInfoTr();
     void start(CMediaDMSFacade *facade) __asm__("FUN_087ce610");
 
@@ -81,7 +94,7 @@ private:
 
 class CPDSyncRatingTr : public CPDSyncTransaction {
 public:
-    CPDSyncRatingTr(int a);
+    CPDSyncRatingTr(CDSyncTransactionHandler *handler);
     virtual ~CPDSyncRatingTr();
     void start(CMediaDMSFacade *facade) __asm__("FUN_087cebac");
 
@@ -92,7 +105,7 @@ private:
 
 class CPDSyncTracklistTr : public CPDSyncTransaction {
 public:
-    CPDSyncTracklistTr(int a);
+    CPDSyncTracklistTr(CDSyncTransactionHandler *handler);
     void start(CMediaDMSFacade *facade) __asm__("FUN_087ce718");
 
 private:
@@ -108,7 +121,7 @@ private:
 
 class CPDSyncChangeFolderTr : public CPDSyncTransaction {
 public:
-    CPDSyncChangeFolderTr(int a);
+    CPDSyncChangeFolderTr(CDSyncTransactionHandler *handler);
     void onExecuted(CMediaResultSet *result, const int &error) __asm__("FUN_087ce948");
 
 private:
@@ -120,7 +133,7 @@ private:
 
 class CPDSyncPlaybackFolderTr : public CPDSyncTransaction {
 public:
-    CPDSyncPlaybackFolderTr(int a);
+    CPDSyncPlaybackFolderTr(CPMMEDirectedSyncData *data, CDSyncTransactionHandler *handler);
     virtual ~CPDSyncPlaybackFolderTr();
     void setRequest(const unsigned long long &entryID, const long long &mediumID) __asm__("FUN_08793a68");
     const unsigned long long &getEntryID() const __asm__("FUN_08793ab4");

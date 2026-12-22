@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CPlaylistEntryC1Ev=0x09077a40 _ZN14CPlaylistEntryD1Ev=0x087743ec _ZN17SAutoplayPositionC1ERKS_=0x08794d34 _ZN17SAutoplayPositionD1Ev=0x087944d0 _ZN17CDSyncBrowseStateC1Ev=0x08774138 _ZN17CDSyncBrowseStateD1Ev=0x08776de8 _ZN15CDSyncSourceKeyD1Ev=0x091825ec _ZTV21CPMMEDirectedSyncCtrl=0x095f958c _ZN13CDSyncSubCtrlD2Ev=0x0878a408 _ZN17CDSyncMmeListenerD2Ev=0x08466704 _ZN19CDSyncDriveListenerD2Ev=0x0844d5d8 _ZN18CDSyncSyncListenerD2Ev=0x0918de38 _ZN21CPMMEDirectedSyncDataD1Ev=0x0879724c _ZN17CMMEDSyncAutoplayD1Ev=0x087d1304 _ZN19CDSyncTracksessionsD1Ev=0x087cf620 _ZN18CDSyncListHandlingD1Ev=0x087ccb88 _ZN19CDSyncPendingMediumD1Ev=0x087935f4 _ZN17CPDSyncFullNameTrD1Ev=0x08793814 _ZN17CPDSyncMetaInfoTrD1Ev=0x087938c8 _ZN14CDSyncDetailTrD1Ev=0x08793a10 _ZN23CPDSyncPlaybackFolderTrD1Ev=0x08794504 _ZN15CPDSyncRatingTrD1Ev=0x08793b30 _ZN15SPlayModeFolderD1Ev=0x08794540 _ZN14CDSyncSlotListD1Ev=0x080728e0 _ZN21CPMMEDirectedSyncCtrlD1Ev=0x08794924 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CPlaylistEntryC1Ev=0x09077a40 _ZN14CPlaylistEntryD1Ev=0x087743ec _ZN17SAutoplayPositionC1ERKS_=0x08794d34 _ZN17SAutoplayPositionD1Ev=0x087944d0 _ZN17CDSyncBrowseStateC1Ev=0x08774138 _ZN17CDSyncBrowseStateD1Ev=0x08776de8 _ZN15CDSyncSourceKeyD1Ev=0x091825ec _ZTV21CPMMEDirectedSyncCtrl=0x095f958c _ZN13CDSyncSubCtrlD2Ev=0x0878a408 _ZN17CDSyncMmeListenerD2Ev=0x08466704 _ZN19CDSyncDriveListenerD2Ev=0x0844d5d8 _ZN18CDSyncSyncListenerD2Ev=0x0918de38 _ZN21CPMMEDirectedSyncDataD1Ev=0x0879724c _ZN17CMMEDSyncAutoplayD1Ev=0x087d1304 _ZN19CDSyncTracksessionsD1Ev=0x087cf620 _ZN18CDSyncListHandlingD1Ev=0x087ccb88 _ZN19CDSyncPendingMediumD1Ev=0x087935f4 _ZN17CPDSyncFullNameTrD1Ev=0x08793814 _ZN17CPDSyncMetaInfoTrD1Ev=0x087938c8 _ZN14CDSyncDetailTrD1Ev=0x08793a10 _ZN23CPDSyncPlaybackFolderTrD1Ev=0x08794504 _ZN15CPDSyncRatingTrD1Ev=0x08793b30 _ZN15SPlayModeFolderD1Ev=0x08794540 _ZN14CDSyncSlotListD1Ev=0x080728e0 _ZN21CPMMEDirectedSyncCtrlD1Ev=0x08794924 _ZN21CPMMEDirectedSyncCtrlD0Ev=0x08794730 _ZdlPv=0x0807e414 _ZN21CPMMEDirectedSyncCtrlC1EP15CDSyncResponses=0x08794aec _ZN13CDSyncSubCtrlC2Ev=0x0878a3f0 _ZN17CDSyncMmeListenerC2Ev=0x084666e0 _ZN19CDSyncDriveListenerC2Ev=0x0844d5b4 _ZN18CDSyncSyncListenerC2Ev=0x0918de14 _ZTV17CAutoplayListener=0x095f96c0 _ZTV25CDSyncTransactionObserver=0x095f96cc _ZTV24CDSyncTransactionHandler=0x095f96d8 _ZN21CPMMEDirectedSyncDataC1EP15CDSyncResponses=0x08797288 _ZN17CMMEDSyncAutoplayC1EP21CPMMEDirectedSyncDataP17CMediaSyncManager=0x087d1358 _ZN19CDSyncTracksessionsC1EP21CPMMEDirectedSyncData=0x087cf610 _ZN18CDSyncListHandlingC1EP21CPMMEDirectedSyncData=0x087cbe28 _ZN19CDSyncPendingMediumC1Ev=0x087935d4 _ZN17CPDSyncFullNameTrC1EP24CDSyncTransactionHandler=0x087937e0 _ZN17CPDSyncMetaInfoTrC1EP24CDSyncTransactionHandler=0x08793894 _ZN14CDSyncDetailTrC1EP21CPMMEDirectedSyncDataP24CDSyncTransactionHandler=0x087939a8 _ZN23CPDSyncPlaybackFolderTrC1EP21CPMMEDirectedSyncDataP24CDSyncTransactionHandler=0x0879456c _ZN15CPDSyncRatingTrC1EP24CDSyncTransactionHandler=0x087cdc5c _ZN15SPlayModeFolderC1Ev=0x087945cc _ZN14CDSyncSlotListC1Ei=0x080728b0 */
 #include "CPMMEDirectedSyncCtrl.h"
 
 extern const CHBTraceInfo traceFolderForPlayMode __asm__("d_09cf8f38");
@@ -13,6 +13,9 @@ extern const CHBTraceInfo traceFindMediumInSlot __asm__("d_09cf8e6c");
 extern const CHBTraceInfo traceMediaListChanged __asm__("d_09cf8eb4");
 extern const CHBTraceInfo traceSwitchSlot __asm__("d_09cf8ed8");
 extern const CHBTraceInfo traceSetActiveMedia __asm__("d_09cf8f20");
+extern const char sMmeDevCtrl[] __asm__("s_095f9ab4");
+extern const char sMedialist[] __asm__("s_095f9ac0");
+extern const char sExternalDrive[] __asm__("s_095f9acc");
 extern const char sPlayModeCached[] __asm__("s_095f9700");
 extern const char sPlayModeQuery[] __asm__("s_095f9748");
 extern const char sPlayModeNoFacade[] __asm__("s_095f977c");
@@ -46,6 +49,28 @@ extern const char sMediaPending[] __asm__("s_095f9f40");
 extern const char sPendingNotCdc[] __asm__("s_095f9fac");
 extern const char sSettingPending[] __asm__("s_095f9fe4");
 extern const char sCdcNotActive[] __asm__("s_095fa020");
+extern const CHBTraceInfo traceMmeNotification __asm__("d_09cf8ecc");
+extern const char sMediaStoreEvent[] __asm__("s_095fa088");
+extern const char sEventInserted[] __asm__("s_095fa0e4");
+extern const char sEventRemoved[] __asm__("s_095fa10c");
+extern const char sMediumNotPresent[] __asm__("s_095fa144");
+extern const char sCdRemoved[] __asm__("s_095fa178");
+extern const char sInvalidating[] __asm__("s_095fa1a8");
+extern const char sEventSyncStarted[] __asm__("s_095fa1d4");
+extern const char sEventSyncFirstFid[] __asm__("s_095fa200");
+extern const char sEvent1PassComplete[] __asm__("s_095fa22c");
+extern const char sEvent2PassComplete[] __asm__("s_095fa25c");
+extern const char sEvent3PassComplete[] __asm__("s_095fa28c");
+extern const char sEventSyncComplete[] __asm__("s_095fa2bc");
+extern const char sEventSyncAborted[] __asm__("s_095fa2e8");
+extern const char sEventSyncSkipped[] __asm__("s_095fa314");
+extern const char sSyncedWhileRestoring[] __asm__("s_095fa344");
+extern const char sIsCurrentMedium[] __asm__("s_095fa38c");
+extern const char sSyncedOtherMedium[] __asm__("s_095fa3bc");
+extern const char sSyncedSelectedMedium[] __asm__("s_095fa41c");
+extern const char sNewMediumActivated[] __asm__("s_095fa46c");
+extern const char sSyncedUnlisted[] __asm__("s_095fa4e8");
+extern const char sWaitingForMedialist[] __asm__("s_095fa554");
 extern const char sSwitchNotEnabled[] __asm__("s_095fa588");
 extern const char sCheckingSwitch[] __asm__("s_095fa5d0");
 extern const char sMediumEntry[] __asm__("s_095fa604");
@@ -147,6 +172,28 @@ void CPMMEDirectedSyncCtrl::activateMedium()
         CAutoplayListener *listener = self;
         m_autoplay.start(listener);
     }
+}
+
+CPMMEDirectedSyncCtrl::CPMMEDirectedSyncCtrl(CDSyncResponses *responses)
+    : m_responses(responses), m_facade(0), m_mme(CDSyncMmeControl::get(sMmeDevCtrl)),
+      m_syncManager(CMediaSyncManager::get(sMedialist)), m_drive(CDSyncDriveControl::get(sExternalDrive)),
+      m_data(responses), m_autoplay(&m_data, m_syncManager), m_tracksessions(&m_data), m_listHandling(&m_data),
+      m_fullName(this), m_metaInfo(this), m_detail(&m_data, this), m_playbackFolder(&m_data, this),
+      m_setTrackFolder(&m_data, this), m_playModeFolder(&m_data, this), m_rating(this), m_pendingSlot(-1),
+      m_cdcMediumCount(0), m_slots(6)
+{
+    for (int entry = 0; entry < PLAY_MODE_CACHE_SIZE; entry++)
+        (&m_cachedPlayMode)[entry].entryID = 0;
+    CDSyncTransactionObserver *observer = this;
+    m_fullName.setObserver(observer);
+    m_metaInfo.setObserver(observer);
+    m_detail.setObserver(observer);
+    m_playbackFolder.setObserver(observer);
+    m_setTrackFolder.setObserver(observer);
+    m_playModeFolder.setObserver(observer);
+    m_rating.setObserver(observer);
+    for (int i = 0; i < 6; i++)
+        m_slotStates[i] = 2;
 }
 
 CPMMEDirectedSyncCtrl::~CPMMEDirectedSyncCtrl()
@@ -326,6 +373,110 @@ void CPMMEDirectedSyncCtrl::onMediaListChanged()
     for (int i = 0; i < media.size(); i++) {
         if (media[i].m_deviceType == DEVICE_TYPE_CDC)
             m_cdcMediumCount++;
+    }
+}
+
+void CPMMEDirectedSyncCtrl::onMmeNotification(const SSyncNotification &notification)
+{
+    if (!m_data.isEnabled() || notification.id != MME_NOTIFICATION_MEDIASTORE_EVENT)
+        return;
+    const SMediaStoreEvent &event = m_mme->getMediaStoreEvent();
+    const unsigned long long &mediumID = m_mme->getEventMediumID();
+    if (m_mme->getMediaStoreEventStatus() != 0 && event.type != MEDIASTORE_EVENT_REMOVED)
+        return;
+    CHBTrace trace(&traceMmeNotification);
+    if (trace.isEnabled(64))
+        trace.debug(sMediaStoreEvent, mediumID, m_data.getActiveMediumID(), m_data.getPosition().getDeviceId(),
+                    m_data.getDeviceType());
+    switch (event.type) {
+    case MEDIASTORE_EVENT_INSERTED:
+        trace.info(sEventInserted);
+        break;
+    case MEDIASTORE_EVENT_REMOVED: {
+        trace.info(sEventRemoved, mediumID);
+        int invalidate = 0;
+        if (m_pendingMedium.getMediumID() == mediumID)
+            m_pendingMedium.clear();
+        if (m_data.getActiveMediumID() == mediumID && m_data.isActive()) {
+            trace.info(sMediumNotPresent);
+            invalidate = 1;
+        }
+        if (m_data.getDeviceType() == DEVICE_TYPE_CDC && m_data.isActive() &&
+            m_data.getActiveMediumID() == mediumID)
+            trace.info(sCdRemoved);
+        if (invalidate) {
+            trace.info(sInvalidating);
+            invalidateMedium();
+        }
+        break;
+    }
+    case MEDIASTORE_EVENT_SYNCSTARTED:
+        trace.info(sEventSyncStarted);
+        break;
+    case MEDIASTORE_EVENT_SYNCFIRSTFID:
+        trace.info(sEventSyncFirstFid);
+        break;
+    case MEDIASTORE_EVENT_1PASSCOMPLETE:
+        trace.info(sEvent1PassComplete);
+        break;
+    case MEDIASTORE_EVENT_2PASSCOMPLETE:
+        trace.info(sEvent2PassComplete);
+        break;
+    case MEDIASTORE_EVENT_3PASSCOMPLETE:
+        trace.info(sEvent3PassComplete);
+        break;
+    case MEDIASTORE_EVENT_SYNCCOMPLETE:
+        trace.info(sEventSyncComplete);
+        break;
+    case MEDIASTORE_EVENT_SYNCABORTED:
+        trace.info(sEventSyncAborted);
+        break;
+    case MEDIASTORE_EVENT_SYNCSKIPPED:
+        trace.info(sEventSyncSkipped, mediumID);
+        break;
+    }
+    if (m_data.isActive() && event.type == MEDIASTORE_EVENT_SYNCSKIPPED &&
+        m_data.getDeviceType() == DEVICE_TYPE_CDC) {
+        const CMediumInfo &medium = m_responses->getMedium(mediumID);
+        if (medium.m_deviceType == DEVICE_TYPE_CDC) {
+            switch (m_data.getControlStatus()) {
+            case CONTROL_STATUS_RESTORING: {
+                trace.info(sSyncedWhileRestoring, mediumID);
+                m_pendingSlot = m_drive->getPickupInfo().slot;
+                long long activeMediumID;
+                long long activeDeviceID;
+                if (findMediumInSlot(m_pendingSlot, activeMediumID, activeDeviceID) && activeMediumID == mediumID) {
+                    trace.info(sIsCurrentMedium, activeMediumID);
+                    setMedium(activeMediumID, activeDeviceID);
+                }
+                break;
+            }
+            case CONTROL_STATUS_SWITCHING_SLOT: {
+                if (m_data.getActiveMediumID() != mediumID)
+                    trace.warning(sSyncedOtherMedium, mediumID, m_data.getActiveMediumID());
+                else
+                    trace.info(sSyncedSelectedMedium, m_data.getActiveMediumID());
+                SAutoplayPosition position(m_data.getPosition());
+                position.mediumId = medium.m_fullId;
+                position.deviceId = medium.m_key;
+                m_data.setPosition(position, 1);
+                activateMedium();
+                break;
+            }
+            default:
+                if (trace.isEnabled(64))
+                    trace.debug(sNewMediumActivated, mediumID, m_cdcMediumCount, m_data.getActiveMediumID());
+                invalidateMedium();
+                setMedium(medium.m_fullId, medium.m_key);
+                break;
+            }
+        } else {
+            trace.info(sSyncedUnlisted, mediumID, m_cdcMediumCount);
+            if (m_cdcMediumCount > 0) {
+                trace.info(sWaitingForMedialist);
+                m_pendingMedium.set(0, mediumID, 0);
+            }
+        }
     }
 }
 

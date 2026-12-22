@@ -18,6 +18,8 @@ private:
     int m_mediaPresent;
 };
 
+class CDSyncResponses;
+
 struct CDSyncSourceKey {
     ~CDSyncSourceKey();
 
@@ -50,6 +52,7 @@ class CPMMEDirectedSyncData {
 public:
     void setControlStatus(int state) __asm__("FUN_08796fd8");
 
+    CPMMEDirectedSyncData(CDSyncResponses *responses);
     ~CPMMEDirectedSyncData();
     void setEnabled(int enabled) __asm__("FUN_0879705c");
     void setPosition(const SAutoplayPosition &position, int mediumSet) __asm__("FUN_0879733c");
@@ -57,10 +60,12 @@ public:
     const SAutoplayPosition &getPosition() const { return position; }
     const long long &getDeviceID() const { return position.deviceId; }
     const long long &getMediumID() const { return position.mediumId; }
+    long long getActiveMediumID() const { return position.mediumId; }
     int getControlStatus() const { return m_state; }
     int getDeviceType() const { return deviceType; }
     int isEnabled() const { return enabled; }
     int isMediumSet() const { return m_116; }
+    int isActive() const { return m_116 && enabled; }
 
     int m_0;
     int m_state;
@@ -87,6 +92,7 @@ public:
 
 class CMediaSyncManager {
 public:
+    static CMediaSyncManager *get(const char *name) __asm__("FUN_0918d630");
     void disconnect() __asm__("FUN_0918d65c");
     void requestSyncedMedia(long long deviceId, int a, long long mediumId, int b, const int &c) __asm__("FUN_0918d768");
 
@@ -117,6 +123,7 @@ enum EAutoplayState {
 
 class CMMEDSyncAutoplay {
 public:
+    CMMEDSyncAutoplay(CPMMEDirectedSyncData *medium, CMediaSyncManager *syncManager);
     ~CMMEDSyncAutoplay();
     void selectRootFolder() __asm__("FUN_087d0620");
     void continueAutoplay() __asm__("FUN_087d075c");
