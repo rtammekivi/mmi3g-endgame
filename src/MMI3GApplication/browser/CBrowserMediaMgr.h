@@ -30,8 +30,19 @@ private:
     int m_count;
 };
 
+struct SBrowserLanguage {
+    SBrowserLanguage();
+
+    int m_0;
+    CHBString m_label;
+    CHBString m_url;
+    CHBString m_version;
+};
+
 class CBrowserLanguageMap {
 public:
+    SBrowserLanguage *&at(int index) __asm__("FUN_0881fca4");
+    void set(const CHBString &name, SBrowserLanguage *const &language) __asm__("FUN_088202ec");
     int find(const CHBString &language) const __asm__("FUN_0881ff90");
 
 private:
@@ -65,7 +76,9 @@ public:
 private:
     int m_0;
     int m_id;
-    int m_8[11];
+    int m_8[9];
+    CHBString m_defaultLanguage;
+    int m_metaFileValid;
     CBrowserLanguageMap m_languages;
     int m_4c;
 };
