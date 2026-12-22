@@ -9,6 +9,7 @@ extern const CHBString sqlNoMessage __asm__("d_09a6b4c0");
 
 enum {
     SQL_OK = 0,
+    SQL_BUSY = 5,
     SQL_DATABASE_NOT_OPEN = 50,
     SQL_ALREADY_OPEN = 51,
     SQL_NO_COLLATION = 57,
@@ -91,8 +92,12 @@ public:
     int removeFile() __asm__("FUN_08324dbc");
     int getSchema(CHBSqlSchema &schema) __asm__("FUN_08326f44");
     int getMetadata(CHBSqlMetadata &metadata) __asm__("FUN_0832487c");
-    int exportData(const char *table, const CHBSqlStringList &columns, const CHBSqlMetadata &options, int result,
-                   int header, const char *separator, int flags) __asm__("FUN_0832639c");
+    int executeFile(const char *file, const CHBSqlStringList &parameters, int &count, int delimiter, int prefixed,
+                    const char *prefix, int flags) __asm__("FUN_0832639c");
+    int tableExists(const char *name, int *exists) __asm__("FUN_08324b6c");
+    int readVersion(int *version) __asm__("FUN_08326280");
+    int attach(const char *file, const char *name) __asm__("FUN_08326924");
+    int detach(const char *name) __asm__("FUN_083269a0");
 };
 
 class CHBSqlJobEvent {
