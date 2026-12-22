@@ -59,83 +59,83 @@ int CSPHAMFMTunerSA::onRequest(SARequestStream *stream)
     CSPHAMFMTunerSARequest *message = &request;
     message->m_0 = id();
     message->m_2 = type;
-    int value0;
-    long long value1;
-    int value2;
-    int value3;
-    int value4;
-    int value5;
-    int value6;
-    int value7;
-    long long value8;
-    int value9;
-    int value10;
-    int value11;
     if (type == 1000) {
-        stream->readInt(value0);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_8 = value0;
+        request.m_8 = value;
     } else if (type == 1001) {
         stream->readInt(request.m_12);
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1002) {
-        stream->readLong(value1);
+        long long value;
+        stream->readLong(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_16 = value1;
-        stream->readInt(value2);
+        request.m_16 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_20 = value2;
+        request.m_20 = value1;
     } else if (type == 1003) {
-        stream->readInt(value3);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_24 = value3;
+        request.m_24 = value;
     } else if (type == 1004) {
-        stream->readInt(value4);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_28 = value4;
+        request.m_28 = value;
     } else if (type == 1005) {
         stream->readFloat(request.m_32);
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1006) {
-        stream->readInt(value5);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_36 = value5;
+        request.m_36 = value;
     } else if (type == 1007) {
-        stream->readInt(value6);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_40 = value6;
+        request.m_40 = value;
     } else if (type == 1008) {
-        stream->readInt(value7);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_44 = value7;
+        request.m_44 = value;
     } else if (type == 1009) {
-        stream->readLong(value8);
+        long long value;
+        stream->readLong(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_48 = value8;
-        stream->readInt(value9);
+        request.m_48 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_52 = value9;
-        stream->readInt(value10);
+        request.m_52 = value1;
+        int value2;
+        stream->readInt(value2);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_56 = value10;
+        request.m_56 = value2;
     } else if (type == 1010) {
-        stream->readInt(value11);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_60 = value11;
+        request.m_60 = value;
     } else {
         trace.error(unknownRequest, name(), type);
         return 0;

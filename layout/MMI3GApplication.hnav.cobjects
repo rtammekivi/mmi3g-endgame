@@ -4985,6 +4985,13 @@ split src/MMI3GApplication/hb/CSPHCarParkingSystemSARequest.cc
 split src/MMI3GApplication/hb/CSPHTunerAnnouncementSARequest.cc
 split src/MMI3GApplication/hb/CSPHTTSSARequest.cc
 split src/MMI3GApplication/hb/CSPHCarClimateSARequest.cc
+split src/MMI3GApplication/hb/CSPHTVTunerSARequest.cc
+split src/MMI3GApplication/hb/CSPHVCardExchangeSARequest.cc
+split src/MMI3GApplication/hb/CSPHAddressbookSARequest.cc
+split src/MMI3GApplication/hb/CSPHPersistenceSARequest.cc
+split src/MMI3GApplication/hb/CSPHTelephonySARequest.cc
+split src/MMI3GApplication/hb/CSPHDisplayManagementSARequest.cc
+split src/MMI3GApplication/hb/CSPHNavigationSARequest.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc

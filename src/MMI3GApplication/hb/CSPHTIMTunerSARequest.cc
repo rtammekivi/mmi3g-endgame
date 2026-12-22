@@ -10,7 +10,7 @@ extern const CHBTraceInfo requestTrace __asm__("d_09d7fe4c");
 extern const char sourceFile[] __asm__("s_099cb4cc");
 extern const char unknownRequest[] __asm__("s_099cbc9c");
 
-struct Value9112ecc {
+struct SAMessageRange {
     int m_0[2];
 };
 
@@ -19,7 +19,7 @@ struct SARequestStream {
     short m_type;
     void readInt(int &value) __asm__("FUN_086fcf34");
     void readShort(short &value) __asm__("FUN_086fcf04");
-    void readValue(Value9112ecc &value) __asm__("FUN_09112ecc");
+    void readMessageRange(SAMessageRange &value) __asm__("FUN_09112ecc");
 };
 
 struct CSPHTIMTunerSARequest {
@@ -31,7 +31,7 @@ struct CSPHTIMTunerSARequest {
     char m_pad4[4];
     int m_8;
     char m_12;
-    Value9112ecc m_16;
+    SAMessageRange m_16;
     int m_24;
 };
 
@@ -54,27 +54,27 @@ int CSPHTIMTunerSA::onRequest(SARequestStream *stream)
     CSPHTIMTunerSARequest *message = &request;
     message->m_0 = id();
     message->m_2 = type;
-    short value0;
-    int value1;
-    int value2;
     if (type == 1000) {
-        stream->readInt(value1);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_8 = value1;
-        stream->readShort(value0);
+        request.m_8 = value;
+        short value1;
+        stream->readShort(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_12 = value0;
+        request.m_12 = value1;
     } else if (type == 1001) {
-        stream->readValue(request.m_16);
+        stream->readMessageRange(request.m_16);
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1002) {
-        stream->readInt(value2);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_24 = value2;
+        request.m_24 = value;
     } else {
         trace.error(unknownRequest, name(), type);
         return 0;

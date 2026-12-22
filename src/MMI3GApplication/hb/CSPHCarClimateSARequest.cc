@@ -10,7 +10,7 @@ extern const CHBTraceInfo requestTrace __asm__("d_09d7e9ac");
 extern const char sourceFile[] __asm__("s_09997aa4");
 extern const char unknownRequest[] __asm__("s_0999aae4");
 
-struct Value90a0700 {
+struct SAClimateState {
     int m_0[5];
 };
 
@@ -19,7 +19,7 @@ struct SARequestStream {
     short m_type;
     void readInt(int &value) __asm__("FUN_086fcf34");
     void readFloat(int &value) __asm__("FUN_09052b3c");
-    void readValue(Value90a0700 &value) __asm__("FUN_090a0700");
+    void readClimateState(SAClimateState &value) __asm__("FUN_090a0700");
 };
 
 struct CSPHCarClimateSARequest {
@@ -57,7 +57,7 @@ struct CSPHCarClimateSARequest {
     int m_104;
     int m_108;
     int m_112;
-    Value90a0700 m_116;
+    SAClimateState m_116;
     int m_136;
     int m_140;
     int m_144;
@@ -110,34 +110,6 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
     CSPHCarClimateSARequest *message = &request;
     message->m_0 = id();
     message->m_2 = type;
-    int value0;
-    int value1;
-    int value2;
-    int value3;
-    int value4;
-    int value5;
-    int value6;
-    int value7;
-    int value8;
-    int value9;
-    int value10;
-    int value11;
-    int value12;
-    int value13;
-    int value14;
-    int value15;
-    int value16;
-    int value17;
-    int value18;
-    int value19;
-    int value20;
-    int value21;
-    int value22;
-    int value23;
-    int value24;
-    int value25;
-    int value26;
-    int value27;
     if (type == 1000) {
         stream->readInt(request.m_8);
         if (lockStatus(&saLock) != -1)
@@ -155,25 +127,29 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1004) {
-        stream->readInt(value0);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_24 = value0;
+        request.m_24 = value;
     } else if (type == 1005) {
-        stream->readInt(value1);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_28 = value1;
+        request.m_28 = value;
     } else if (type == 1006) {
-        stream->readInt(value2);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_32 = value2;
+        request.m_32 = value;
     } else if (type == 1007) {
-        stream->readInt(value3);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_36 = value3;
+        request.m_36 = value;
     } else if (type == 1008) {
         stream->readInt(request.m_40);
         if (lockStatus(&saLock) != -1)
@@ -199,10 +175,11 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1014) {
-        stream->readInt(value4);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_64 = value4;
+        request.m_64 = value;
     } else if (type == 1015) {
         stream->readInt(request.m_68);
         if (lockStatus(&saLock) != -1)
@@ -224,15 +201,17 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1020) {
-        stream->readInt(value5);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_88 = value5;
+        request.m_88 = value;
     } else if (type == 1021) {
-        stream->readInt(value6);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_92 = value6;
+        request.m_92 = value;
     } else if (type == 1022) {
         stream->readFloat(request.m_96);
         if (lockStatus(&saLock) != -1)
@@ -242,10 +221,11 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1024) {
-        stream->readInt(value7);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_104 = value7;
+        request.m_104 = value;
     } else if (type == 1025) {
         stream->readInt(request.m_108);
         if (lockStatus(&saLock) != -1)
@@ -254,7 +234,7 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
         stream->readInt(request.m_112);
         if (lockStatus(&saLock) != -1)
             return 0;
-        stream->readValue(request.m_116);
+        stream->readClimateState(request.m_116);
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1027) {
@@ -290,90 +270,110 @@ int CSPHCarClimateSA::onRequest(SARequestStream *stream)
         if (lockStatus(&saLock) != -1)
             return 0;
     } else if (type == 1035) {
-        stream->readInt(value8);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_168 = value8;
-        stream->readInt(value9);
+        request.m_168 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_172 = value9;
-        stream->readInt(value10);
+        request.m_172 = value1;
+        int value2;
+        stream->readInt(value2);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_176 = value10;
-        stream->readInt(value11);
+        request.m_176 = value2;
+        int value3;
+        stream->readInt(value3);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_180 = value11;
+        request.m_180 = value3;
     } else if (type == 1036) {
-        stream->readInt(value12);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_184 = value12;
-        stream->readInt(value13);
+        request.m_184 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_188 = value13;
-        stream->readInt(value14);
+        request.m_188 = value1;
+        int value2;
+        stream->readInt(value2);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_192 = value14;
-        stream->readInt(value15);
+        request.m_192 = value2;
+        int value3;
+        stream->readInt(value3);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_196 = value15;
+        request.m_196 = value3;
     } else if (type == 1037) {
-        stream->readInt(value16);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_200 = value16;
-        stream->readInt(value17);
+        request.m_200 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_204 = value17;
-        stream->readInt(value18);
+        request.m_204 = value1;
+        int value2;
+        stream->readInt(value2);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_208 = value18;
-        stream->readInt(value19);
+        request.m_208 = value2;
+        int value3;
+        stream->readInt(value3);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_212 = value19;
+        request.m_212 = value3;
     } else if (type == 1038) {
-        stream->readInt(value20);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_216 = value20;
-        stream->readInt(value21);
+        request.m_216 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_220 = value21;
-        stream->readInt(value22);
+        request.m_220 = value1;
+        int value2;
+        stream->readInt(value2);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_224 = value22;
-        stream->readInt(value23);
+        request.m_224 = value2;
+        int value3;
+        stream->readInt(value3);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_228 = value23;
+        request.m_228 = value3;
     } else if (type == 1039) {
-        stream->readInt(value24);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_232 = value24;
-        stream->readInt(value25);
+        request.m_232 = value;
+        int value1;
+        stream->readInt(value1);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_236 = value25;
-        stream->readInt(value26);
+        request.m_236 = value1;
+        int value2;
+        stream->readInt(value2);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_240 = value26;
-        stream->readInt(value27);
+        request.m_240 = value2;
+        int value3;
+        stream->readInt(value3);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_244 = value27;
+        request.m_244 = value3;
         stream->readFloat(request.m_248);
         if (lockStatus(&saLock) != -1)
             return 0;

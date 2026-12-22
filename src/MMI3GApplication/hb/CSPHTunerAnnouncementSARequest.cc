@@ -45,18 +45,18 @@ int CSPHTunerAnnouncementSA::onRequest(SARequestStream *stream)
     CSPHTunerAnnouncementSARequest *message = &request;
     message->m_0 = id();
     message->m_2 = type;
-    int value0;
-    int value1;
     if (type == 1000) {
-        stream->readInt(value0);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_8 = value0;
+        request.m_8 = value;
     } else if (type == 1001) {
-        stream->readInt(value1);
+        int value;
+        stream->readInt(value);
         if (lockStatus(&saLock) != -1)
             return 0;
-        request.m_10 = value1;
+        request.m_10 = value;
     } else {
         trace.error(unknownRequest, name(), type);
         return 0;
