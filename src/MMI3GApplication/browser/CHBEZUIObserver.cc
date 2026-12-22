@@ -116,13 +116,14 @@ void CHBEZUIObserver::postReply()
 CHBEZUIObserver::CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
                                  CHBEZPlusWave *engine)
     : m_front(front), m_engine(engine), m_inputPanel(0), m_replyKind(-1), m_queue(queue), m_handlers(&handlers),
-      m_loaded(0), m_buttonCount(0), m_httpStatus(0), m_titlePending(0), m_askLeaveSecure(0), m_isSecure(0), m_locationRequested(0), m_focusPending(0), m_locationSent(0),
-      m_sourceLog(0), m_focusSent(0), m_focusEnabled(0), m_horizontalPosition(0), m_344(0),
-      m_horizontalExtent(0), m_verticalPosition(0), m_356(0), m_verticalExtent(0), m_verticalBar(0), m_horizontalBar(0), m_scrollbars(2), m_scrollRange(0),
-      m_verticalHidden(1), m_horizontalHidden(1), m_hideVertical(0), m_hideHorizontal(0), m_horizontalSize(0),
-      m_verticalSize(0), m_horizontalLocation(3), m_verticalLocation(0), m_horizontalHighlight(1),
-      m_verticalHighlight(1), m_panelHeight(0), m_panelWidth(0), m_left(0), m_top(0), m_width(0), m_height(0),
-      m_resizePanel(0), m_focusPanel(0), m_minimumTimer(100)
+      m_loaded(0), m_buttonCount(0), m_httpStatus(0), m_titlePending(0), m_askLeaveSecure(0), m_isSecure(0),
+      m_locationRequested(0), m_focusPending(0), m_locationSent(0), m_sourceLog(0), m_focusSent(0), m_focusEnabled(0),
+      m_horizontalPosition(0), m_344(0), m_horizontalExtent(0), m_verticalPosition(0), m_356(0), m_verticalExtent(0),
+      m_verticalBar(0), m_horizontalBar(0), m_scrollbars(2), m_scrollRange(0), m_verticalHidden(1),
+      m_horizontalHidden(1), m_hideVertical(0), m_hideHorizontal(0), m_horizontalSize(0), m_verticalSize(0),
+      m_horizontalLocation(3), m_verticalLocation(0), m_horizontalHighlight(1), m_verticalHighlight(1),
+      m_panelHeight(0), m_panelWidth(0), m_left(0), m_top(0), m_width(0), m_height(0), m_resizePanel(0),
+      m_focusPanel(0), m_minimumTimer(100)
 {
     m_focus.m_element = 0;
     m_focus.m_pending = 0;
