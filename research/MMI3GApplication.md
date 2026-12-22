@@ -2431,10 +2431,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   st.active = (uchar)propByte(obj + 0x298) != 0; trace.info(s, st.level, activeName(this, st.active)); m16->vt[4](m16, st);`,
   ctor `091443b8`, empty dtor `091443ee`): the firmware reloads `st.level` after `activeName` into r8 and copies it to r6;
   ours loads it straight into r6 (name in a local, a level local) or before the call into r8 (inline).
-- Parked: `0884aec8` (three `(uchar)propByte` of `resolve(m20)` + 0x5b0/0x5c8/0x5e0, then `if (~prop(0x5f8) & 1)
-  m16->vt[12](m16, mix(this, a, b, c)); else ...(mix(this, 0, 0, 0)); trace.info(s, modeName(this, m16->m104))`,
-  `vt` taking `const int &`): the firmware loads `m16` once into r9 before the branch and each `vt` into r8 after `mix`.
-  A `sink` local puts the sink in r8 and moves the `extu.b`s; value locals or `vt` locals don't fix it.
 - Parked: `0884b16c`, `0884b234` (`SLightState st` (ctor `091444fc`, empty dtor `09144532`): `level`, `mode` =
   `(uchar)propByte`, `active = ((unsigned)propByte(..) >> 1) & 1`; `m16->vt[16 or 15](m16, st);
   trace.info(s, st.level, st.mode, activeName(this, st.active))`): the firmware allocates the stack slot before
@@ -2475,10 +2471,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   test on r0, firmware reloads the pointer: the add branch via `@(0x24c,self)`, the remove branch through a fresh
   `self+0x23c` base. Plain fields CSE the return value. A `const &` accessor or a `volatile` field reload through a
   computed `r4` address. An asm offset barrier reshuffles r9/r10.
-- Parked: `0884afb8` (four propByte reads, `combineFlags` 0884ae14 on bit 0 of the fourth, listener `vt[11]`, trace
-  with `0884ae50`). Firmware loads the listener into r9 before the branch, then loads its vptr into r8 after the combine
-  call. `l->setFlags(combine())` loads the vptr before the call. `int v = combine(); l->setFlags(v)` puts l in r8 and
-  the vptr in r1, and moves each `extu.b` ahead of its offset load. `~off & 1` gives the `not; and #1`.
 - Parked: `0886f908` (seat status push: `which == -1 || which == 3/4/5` groups, listener `vt[14]`/`vt[15]` with
   0/1, three bits of propByte(obj+0x250) into listener+0xcc, notify `0915d290` `0xc000000c`). An inline
   `int seatGroup(which, g) { return which == -1 || which == g; }` removes the `extu.b`, and `(unsigned)` gives the
