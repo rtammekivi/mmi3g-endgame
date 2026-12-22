@@ -19,7 +19,7 @@ struct timespec {
 extern "C" int ClockPeriod(int id, const _clockperiod *set, _clockperiod *get, int reserved);
 extern "C" int ClockAdjust(int id, const _clockadjust *set, _clockadjust *get);
 
-class CSGTimeClock {
+class CSGTimeClockHBTime {
 public:
     int adjust(long long offset, timespec duration) __asm__("FUN_089c5f1c");
 };
@@ -29,7 +29,7 @@ static inline int bothSet(long nanoseconds, long long offset)
     return nanoseconds != 0 && offset != 0;
 }
 
-int CSGTimeClock::adjust(long long offset, timespec duration)
+int CSGTimeClockHBTime::adjust(long long offset, timespec duration)
 {
     int result;
     if (duration.tv_sec != 0 && bothSet(duration.tv_nsec, offset)) {
