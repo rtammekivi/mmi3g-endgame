@@ -133,7 +133,7 @@ private:
 
     int m_owner;
     CGHeapReference m_source;
-    int m_count;
+    unsigned m_version;
     unsigned char m_capacity;
     int m_44;
     int m_limit;

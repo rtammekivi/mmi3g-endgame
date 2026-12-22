@@ -42,7 +42,7 @@ int CAtlasSurfaceModule::getTile(unsigned long long key, CGHeapReference &tile)
 }
 
 CAtlasSurfaceModule::CAtlasSurfaceModule(int owner, const CGHeapReference &source)
-    : CGHeapObject(41, 0), m_owner(owner), m_source(source), m_count(0), m_capacity(32), m_44(0), m_limit(255)
+    : CGHeapObject(41, 0), m_owner(owner), m_source(source), m_version(0), m_capacity(32), m_44(0), m_limit(255)
 {
     CGHydraScope scope;
 }
