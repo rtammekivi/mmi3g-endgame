@@ -7358,3 +7358,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   them) are the `else` arms of nested negated conditions: `if (a != .. || b != ..) { if (c ..) { main } else call; }
   else call;`, not an `if (..) call; else if (..) call; else main` chain (`CPMMEPlayerFolderCtrl::requestEntries`
   0x87bde28).
+- A member store that lands between the vtable load and the argument setup of a virtual call on `this` is evaluated
+  inside the argument list: `f((m_state = 3, m_file))` matched where `m_state = 3; f(m_file);` and an inline accessor
+  doing the store both put it ahead of the vtable load (`CPMMEPlayerFolderCtrl::onFidResult` 0x87bd700).

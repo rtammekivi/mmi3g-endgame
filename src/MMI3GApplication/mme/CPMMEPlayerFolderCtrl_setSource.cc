@@ -15,7 +15,7 @@ void CPMMEPlayerFolderCtrl::setSource(const CFolderMediumKey &key)
         m_syncPending = 0;
         m_lastSyncPending = 0;
     }
-    m_pendingID = 0;
+    m_syncOptions = 0;
     m_selection.reset();
     m_mediumID = 0;
     m_syncState.m_ownTimestamp = 0;

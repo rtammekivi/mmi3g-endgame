@@ -72,7 +72,7 @@ public:
     virtual void responseSlot22();
     virtual void updateSelection(const unsigned long long &entryID, const CFolderEntryRange &range, const CFolderEntryNames &names,
                                  const CPlaylistEntryList &entries, const long long &position);
-    virtual void responseSlot24();
+    virtual void requestTracksession(const long long &mediumID, int restart);
     virtual void responseSlot25();
     virtual void responseSlot26();
     virtual void timestampUpdated();
@@ -130,7 +130,7 @@ public:
     virtual void vf24();
     virtual void selectEntries(const unsigned long long &entryID, const int &type, const int &index,
                                const int &count);
-    virtual void vf26();
+    virtual void syncFile(const int &file);
     virtual void vf27();
     virtual void vf28();
     virtual void vf29();
@@ -140,7 +140,7 @@ public:
     virtual void requestFolders(const int &offset, const int &count);
     virtual void vf34();
     virtual void foldersComplete(CMediaResultSet *result, int state);
-    virtual void vf36();
+    virtual void selectionChanged();
 };
 
 class CFolderMmeListener {
@@ -325,10 +325,20 @@ public:
     int m_4c;
 };
 
+struct SFolderSelectionEntry {
+    SFolderSelectionEntry();
+
+    long long folderID;
+    long long parentID;
+    CHBString name;
+    long long position;
+};
+
 class CFolderSelection {
 public:
     ~CFolderSelection();
     void reset() __asm__("FUN_087bda78");
+    void set(const long long &fid, const SFolderSelectionEntry &entry) __asm__("FUN_087bd69c");
 
 private:
     int m_0[14];
@@ -439,6 +449,7 @@ public:
         __asm__("FUN_087bde28");
     void selectEntriesNow(const unsigned long long &entryID, const int &type, const int &index, const int &count)
         __asm__("FUN_087befe8");
+    void onFidResult(int id, CMediaResultSet *result) __asm__("FUN_087bd700");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -464,7 +475,7 @@ private:
     CPlaylistEntry m_entry;
     int m_syncPending;
     int m_lastSyncPending;
-    long long m_pendingID;
+    unsigned long long m_syncOptions;
     int m_398[3];
     int m_skipPrevious;
     int m_playlistMode;
