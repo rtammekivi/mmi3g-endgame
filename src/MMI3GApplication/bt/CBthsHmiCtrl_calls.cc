@@ -76,15 +76,14 @@ void CBthsHmiCtrl::onCallListUpdate(const SCallList &calls, const int &state)
             trace.info(msgCallListUpdated, m_access.bthsId());
         }
         m_request.m_durationUpdates = 0;
-        CBthsPhoneState &phoneState = m_phoneState;
         int active = calls.count() > 0;
-        if (phoneState.m_callActive != active) {
-            phoneState.m_callActive = active;
+        if (m_phoneState.m_callActive != active) {
+            m_phoneState.m_callActive = active;
             if (active) {
                 trace.warning(msgActiveCall);
             } else {
                 trace.warning(msgActiveCallEnded);
-                releaseCalls(phoneState.m_callActive ^ 1);
+                releaseCalls(m_phoneState.m_callActive ^ 1);
             }
         }
     }

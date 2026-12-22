@@ -9,6 +9,8 @@
 struct SApiCall;
 struct SApiOperator;
 struct SApiServiceState;
+struct SApiFacilityLock;
+struct SApiCallForward;
 class SEntryIndexList;
 class SPhoneBookEntry;
 
@@ -75,10 +77,13 @@ public:
     virtual void v92();
     virtual int respServiceCode(int result, int userData);
     virtual int respChangeUnlockCode(int result, int userData);
-    virtual void v95(); virtual void v96(); virtual void v97(); virtual void v98();
+    virtual int respFacilityLock(const SApiFacilityLock *locks, int count, int result, int userData);
+    virtual int eventFacilityLock(const SApiFacilityLock *locks, int count);
+    virtual int respCallForward(const SApiCallForward *list, int count, int result, int userData);
+    virtual int eventCallForward(const SApiCallForward *list, int count);
     virtual int respCallWaitingState(const SApiServiceState *states, int count, int result, int userData);
     virtual int respCallWaiting(int result, int userData);
-    virtual int eventCallWaiting(const SApiServiceState *states, int count); virtual void v102();
+    virtual int eventCallWaiting(const SApiServiceState *states, int count); virtual int eventServiceData(int state, const CHBString *text);
     virtual int respCLIR(int service, int mode, int result, int userData);
     virtual void v104(); virtual void v105(); virtual void v106(); virtual void v107();
     virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111();
@@ -97,9 +102,26 @@ class CBthsTimer {
 public:
     void start(int ms, int count) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
+    ~CBthsTimer() __asm__("FUN_08094ab4");
+};
+
+struct CBthsTimerEvent {
+    int m_0[5];
+    CBthsTimer *m_timer;
+};
+
+class CBthsKeyList {
+public:
+    CBthsKeyList();
+    ~CBthsKeyList();
+    void resize(int count, const int &fill) __asm__("FUN_0814b1e0");
+    void append(const int &key) __asm__("FUN_0806bec8");
+
+    int m_0[4];
 };
 
 class CBthsHmiCtrl;
+class CBthsUpdate;
 
 class CBthsPhoneBook {
 public:
@@ -115,6 +137,8 @@ public:
 class CBthsConverter {
 public:
     int powerState(int activation) __asm__("FUN_08836140");
+    int facility(int facility) __asm__("FUN_08836124");
+    int disconnectReason(int reason) __asm__("FUN_08836178");
     int simState(int activation) __asm__("FUN_0883615c");
 
     int m_0;
@@ -169,7 +193,8 @@ struct SNetworkOperator {
 struct STelStates {
     int m_micMute;
     int m_callList;
-    int m_8[2];
+    int m_durationList;
+    int m_c;
     int m_signalQuality;
 };
 
@@ -207,10 +232,16 @@ struct SCallDuration {
 
 class SDurationList {
 public:
+    SDurationList(const SDurationList &other);
+    ~SDurationList();
     int count() const { return m_count; }
+    SCallDuration &operator[](int i) __asm__("FUN_0882c708");
     const SCallDuration &operator[](int i) const __asm__("FUN_0882c584");
 
     int m_count;
+    int m_capacity;
+    SCallDuration *m_data;
+    SCallDuration m_default;
 };
 
 struct SOperator {
@@ -263,6 +294,24 @@ struct SApiOperator {
     const char *m_numeric;
 };
 
+struct SApiFacilityLock {
+    int m_active;
+    int m_facility;
+    int m_service;
+};
+
+struct SApiCallForward {
+    SApiCallForward();
+    ~SApiCallForward() {}
+
+    int m_active;
+    int m_condition;
+    int m_service;
+    CHBString m_number;
+    int m_numberType;
+    int m_time;
+};
+
 struct SApiServiceState {
     int m_active;
     int m_service;
@@ -297,6 +346,10 @@ struct CTelData {
     const int &handsFreeState() const { return m_handsFreeState; }
     const STelStates &states() const { return m_states; }
     int micMuteState() const { return m_states.m_micMute; }
+    int durationListState() const { return m_states.m_durationList; }
+    const SDurationList &durations() const { return m_durations; }
+    const int &disconnectReason() const { return m_disconnectReason; }
+    int disconnectReasonState() const { return m_disconnectReasonState; }
     int callListState() const { return m_states.m_callList; }
     int signalQualityState() const { return m_states.m_signalQuality; }
     void getSignalQualityState(int &state) const { state = m_states.m_signalQuality; }
@@ -313,14 +366,15 @@ struct CTelData {
     CHBString m_simId;
     char m_b4[0xd4 - 0xb4];
     SCallList m_calls;
-    char m_100[0x118 - 0x100];
+    SDurationList m_durations;
+    int m_disconnectReason;
     int m_handsFree;
     int m_micMute;
     char m_120[0x1a4 - 0x120];
     int m_activationState;
     int m_pinCountState;
     int m_registerStateState;
-    int m_1b0;
+    int m_disconnectReasonState;
     int m_networkOperatorState;
     int m_handsFreeState;
     STelStates m_states;
@@ -379,6 +433,9 @@ struct CBthsApiAccess {
     int bthsId() const { return m_bthsId; }
     CBthsApi *api() const { return m_api; }
 
+    void processEvent(const CBthsTimerEvent &event) __asm__("FUN_08fbb8d4");
+    void startUpdate(CBthsUpdate *update) __asm__("FUN_08fbd140");
+
     int m_0[5];
     unsigned char m_bthsId;
     int m_18[2];
@@ -391,22 +448,83 @@ struct CBthsRequest {
     unsigned char m_bthsNumber;
     int m_userData;
     int m_state;
-    int m_14;
+    unsigned char m_dialId;
     int m_maxOperators;
     int m_audioRequest;
     CBthsTimer *m_timer;
     CBthsTimer *m_serviceTimer;
-    int m_28;
+    unsigned m_testState;
     int m_started;
     int m_powerState;
 };
 
-struct CBthsPhoneInfo {
+class SDeviceList {
+public:
+    SDeviceList(const SDeviceList &other);
+    ~SDeviceList();
+    SDeviceList &operator=(const SDeviceList &other) __asm__("FUN_080d6bd4");
+
+    int m_0[4];
+};
+
+class SProfileList {
+public:
+    SProfileList(const SProfileList &other);
+    ~SProfileList();
+    SProfileList &operator=(const SProfileList &other) __asm__("FUN_080b1208");
+
+    int m_0[4];
+};
+
+struct SVersionInfo {
+    SVersionInfo(const SVersionInfo &other);
+    ~SVersionInfo();
+    SVersionInfo &operator=(const SVersionInfo &other)
+    {
+        m_0 = other.m_0;
+        m_text4 = other.m_text4;
+        m_text8 = other.m_text8;
+        m_textC = other.m_textC;
+        m_text10 = other.m_text10;
+        m_text14 = other.m_text14;
+        m_text18 = other.m_text18;
+        m_text1c = other.m_text1c;
+        m_text20 = other.m_text20;
+        m_devices = other.m_devices;
+        m_profiles = other.m_profiles;
+        m_services = other.m_services;
+        return *this;
+    }
+
     int m_0;
+    CHBString m_text4;
+    CHBString m_text8;
+    CHBString m_textC;
+    CHBString m_text10;
+    CHBString m_text14;
+    CHBString m_text18;
+    CHBString m_text1c;
+    CHBString m_text20;
+    SDeviceList m_devices;
+    SProfileList m_profiles;
+    SDeviceList m_services;
+};
+
+class CBthsUpdate {
+public:
+    void init() __asm__("FUN_0882fd60");
+};
+
+class CBthsUpdater {
+public:
+    CBthsUpdater(int index, const SVersionInfo &version);
+
+    int m_0[84];
+    CBthsUpdate *m_update;
+    char m_154[568 - 340];
 };
 
 struct CBthsPhoneState {
-    int m_0[2];
     int m_localSimState;
     int m_simState;
     int m_inconsistent;
@@ -511,6 +629,7 @@ public:
     int convertOperatorMode(const int &mode) __asm__("FUN_0882af60");
     int convertResult(const int &res) __asm__("FUN_0882a42c");
     int releaseCalls(int type) __asm__("FUN_08825658");
+    void processTimerEvent(const CBthsTimerEvent &event) __asm__("FUN_0882d2f4");
     void setServiceRequest(int active) __asm__("FUN_08826b20");
 
     virtual void w0();
@@ -533,7 +652,7 @@ public:
     virtual void w45(); virtual void w46(); virtual void w47(); virtual void w48();
     virtual void w49(); virtual void w50(); virtual void w51(); virtual void w52();
     virtual void w53(); virtual void w54(); virtual void w55(); virtual void w56();
-    virtual void w57(); virtual void w58(); virtual void w59(); virtual void w60();
+    virtual void w57(); virtual void w58(); virtual int requestDial(int a, int b, const CHBString &number, int c, int d); virtual void w60();
     virtual void w61(); virtual void w62(); virtual void w63(); virtual void w64();
     virtual void w65(); virtual void w66(); virtual void w67(); virtual void w68();
     virtual void w69(); virtual void w70(); virtual void w71(); virtual void w72();
@@ -562,10 +681,11 @@ public:
     CBthsConverter m_converter;
     char m_49c[0x4ac - 0x49c];
     CBthsSms m_sms;
-    char m_4b0[0x57c - 0x4b0];
+    char m_4b0[0x53c - 0x4b0];
+    CBthsUpdater *m_updater;
+    char m_540[0x57c - 0x540];
     CBthsRequest m_request;
-    CBthsPhoneInfo m_phoneInfo;
-    char m_5b4[0x5fc - 0x5b4];
+    SVersionInfo m_version;
     CBthsPhoneState m_phoneState;
 };
 
