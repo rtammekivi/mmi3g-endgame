@@ -8792,3 +8792,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `mov r8,r5`, the two calls take different objects (the member at +4 and the object itself), and no cse lever applies.
 - `cmp/pl rN` on a 0/1 flag that an inlined `operator==` built with branches is `(a == b) == true`; plain `if (a == b)`
   gives `tst`.
+- **Loop entry tested against a fresh zero, in C++**: `mov #0,r1; cmp/hs r0,r1` at the entry of a `for (; i < count; i++)`
+  whose index already holds 0 in a callee-saved register is a second, dead counter: `short n = 0;` at the top of the
+  function, declared before `i`, and `n++` in the loop (body, increment or after it), never read. cse1 makes the older
+  `n` the zero's canonical register; the cse run after gcse keeps it only while `n` has a use that cprop cannot turn
+  into a constant (a `return n` is replaced and the test goes back to `i`), and flow deletes the increments later
+  (`writeRemaining`). `-da` shows it: the `.cse` dump's entry compare names the other variable.
