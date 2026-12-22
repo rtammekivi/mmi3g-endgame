@@ -51,10 +51,10 @@ void CHddMgrInt::requestSmartLog(const int &sector)
     }
 }
 
-void CHddMgrInt::requestRemountPartition(const int &mode, const CHBString &path, const CHBString &partition)
+void CHddMgrInt::requestRemountPartition(const int &mode, const CHBString &path, const int &request)
 {
     if (m_connected == 0) {
-        responseRemountPartition(mode, partition, HDDMGR_NOT_READY);
+        responseRemountPartition(mode, request, HDDMGR_NOT_READY);
     } else {
         int id = getJob();
         CHddMgrRequester requester(HDDMGR_CLIENT_PROXY, id);

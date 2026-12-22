@@ -19,11 +19,11 @@ void CHddMgrStub::requestFailed(unsigned id)
         break;
     case 0xc0000003:
         result = CHBStubMessage::AttributeError;
-        m_temperatureValid = 1;
+        m_operationValid = 1;
         break;
     case 0xc0000001:
         result = CHBStubMessage::AttributeError;
-        m_operabilityValid = 1;
+        m_temperatureValid = 1;
         break;
     case 0xc0000004:
         result = CHBStubMessage::AttributeError;
@@ -201,20 +201,20 @@ void CHddMgrStub::sendAttribute(unsigned id)
         }
         break;
     case 0xc0000003:
+        m_operationValid = 2;
+        client = findClient(id);
+        if (client >= 0) {
+            CHddMgrAttributeMessage *message = createMessage(m_clients.at(client));
+            message->m_operation = m_operation;
+            CHBStub::sendAttribute(client, message);
+        }
+        break;
+    case 0xc0000001:
         m_temperatureValid = 2;
         client = findClient(id);
         if (client >= 0) {
             CHddMgrAttributeMessage *message = createMessage(m_clients.at(client));
             message->m_temperature = m_temperature;
-            CHBStub::sendAttribute(client, message);
-        }
-        break;
-    case 0xc0000001:
-        m_operabilityValid = 2;
-        client = findClient(id);
-        if (client >= 0) {
-            CHddMgrAttributeMessage *message = createMessage(m_clients.at(client));
-            message->m_operability = m_operability;
             CHBStub::sendAttribute(client, message);
         }
         break;

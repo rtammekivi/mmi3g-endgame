@@ -42,6 +42,7 @@ class CHddTimingSettings {
 public:
     CHddTimingSettings();
     ~CHddTimingSettings();
+    CHddTimingSettings &operator=(const CHddTimingSettings &settings) __asm__("FUN_08539934");
 
     int m_values[6];
 };
@@ -59,6 +60,7 @@ class CHddDriveIdentity {
 public:
     CHddDriveIdentity();
     ~CHddDriveIdentity();
+    CHddDriveIdentity &operator=(const CHddDriveIdentity &identity) __asm__("FUN_08539884");
     void send() __asm__("FUN_08536d80");
 
     CHBString m_model;

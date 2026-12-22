@@ -970,7 +970,6 @@ Parked:
 
 - Matched under `eng/EngTrace13B.cc`-`13E.cc` and `hdd/CHdd13A.cc`: trace handlers with a message-type test or `switch (*a)` (`h(self, a, 0)` arm, else a `vt + K` virtual call with `int v1, v2; v2 = 3; v1 = 2;` assigned in that order, `X13E x;` temporaries with the 0x835cd10/0x835cd58 pair), the `-fno-defer-pop` variants, `(unsigned long long)(*a - K) <= N` range tests, `switch (*a)` on a `long long` with one helper call per case (the `addc` range test and the `braf` byte table), `&(v = 2)` as the last argument, and the `0x8531588` `const int &` stack code.
 - Shapes: a mask test `(1u << d) & M` becomes `shld`/`tst` only through a `switch` with the set bits as cases; `f(a)` with a `const int &` parameter takes a literal (`5`) where the `int *` parameter takes `&b`.
-- Parked: `08531290` (HDD drive info setter of the family above).
 - Left in asm in the area: about 280 functions (eng 0x88fe000-0x8930000 about 200: constructors with 20+ external calls at 0x892ad7c-0x892bee8, the 0x8905000-0x8911000 class bodies, 0x8911000-0x8930000 about 125; HDD 0x852e000-0x8539000 about 53; USB 0x89bd000-0x89c4000 about 19; SGX 5), 66 of them over 200 instructions.
 ## Media/browser leftovers, round 13 (mmi-med12)
 

@@ -4,31 +4,8 @@
 #pragma interface
 
 #include "CHBStub.h"
-#include "CHddMgrSmart.h"
+#include "CHddMgrTypes.h"
 
-class CHddTemperature {
-public:
-    CHddTemperature &operator=(const CHddTemperature &temperature) __asm__("FUN_08539438");
-
-private:
-    int m_data[2];
-};
-
-class CHddOperability {
-public:
-    CHddOperability &operator=(const CHddOperability &operability) __asm__("FUN_085393c0");
-
-private:
-    int m_data[2];
-};
-
-class CHddModes {
-public:
-    CHddModes &operator=(const CHddModes &modes) __asm__("FUN_08539a3a");
-
-private:
-    int m_data[5];
-};
 
 class CHddMgrFailure : public CHBStubMessage {
 public:
@@ -42,8 +19,8 @@ class CHddMgrAttributeMessage : public CHBStubMessage {
 public:
     int m_driveState;
     int m_powerMode;
+    CHddOperation m_operation;
     CHddTemperature m_temperature;
-    CHddOperability m_operability;
     CHddSmartValues m_smartValues;
     int m_driveStatus;
     int m_selfTest;
@@ -62,16 +39,16 @@ private:
 
     int m_driveState;
     int m_powerMode;
+    CHddOperation m_operation;
     CHddTemperature m_temperature;
-    CHddOperability m_operability;
     CHddSmartValues m_smartValues;
     int m_driveStatus;
     int m_selfTest;
     CHddModes m_modes;
     int m_driveStateValid;
     int m_powerModeValid;
+    int m_operationValid;
     int m_temperatureValid;
-    int m_operabilityValid;
     int m_smartValuesValid;
     int m_driveStatusValid;
     int m_selfTestValid;

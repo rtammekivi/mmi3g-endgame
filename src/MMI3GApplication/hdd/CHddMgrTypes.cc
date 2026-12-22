@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN13CHddPartitionC1Ev=0x085392d8 */
-#include "CHddMgrSmart.h"
+#include "CHddMgrTypes.h"
 
 CHddPartition::CHddPartition()
     : m_blockSize(512), m_size(0), m_free(0), m_used(0)

@@ -85,6 +85,7 @@ public:
 class CHddPartitionList {
 public:
     CHddPartitionList();
+    CHddPartitionList(int capacity);
     ~CHddPartitionList();
     void append(const CHddPartition &partition) __asm__("FUN_08534264");
     int count() const { return m_count; }
@@ -97,6 +98,7 @@ private:
 class CHddPartitionDetails {
 public:
     CHddPartitionDetails();
+    CHddPartitionDetails(int capacity);
     ~CHddPartitionDetails();
     void append(const CHddPartitionInfo &partition) __asm__("FUN_085343ec");
 
