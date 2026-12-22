@@ -7879,7 +7879,6 @@ split src/MMI3GApplication/famr7/famr7_y10.cc
 split src/MMI3GApplication/famr7/famr7_y11.cc
 split src/MMI3GApplication/famr7/famr7_z2.cc
 split src/MMI3GApplication/famr7/famr7_z3.cc
-split src/MMI3GApplication/famr7/famr7_z4.cc
 split src/MMI3GApplication/famr7/famr7_z5.cc
 split src/MMI3GApplication/famr7/famr7_z6.cc
 split src/MMI3GApplication/famr7/famr7_z9.cc
@@ -8508,6 +8507,10 @@ split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
 split src/MMI3GApplication/ndr/CNdrPresCtrl.cc
 split src/MMI3GApplication/ndr/CNdrServiceClientBase_onMessage.cc
 split src/MMI3GApplication/ndr/CNdrServiceProxy.cc
+split src/MMI3GApplication/ndr/CIOSThreadInfo.cc
+split src/MMI3GApplication/ndr/CIOSTimerList.cc
+split src/MMI3GApplication/ndr/CIOSErrorObject.cc
+split src/MMI3GApplication/ndr/CIOSObject.cc
 split src/MMI3GApplication/ndr/CNdrMutex.cc
 split src/MMI3GApplication/ndr/ndrClock.cc
 split src/MMI3GApplication/ndr/ndrTrace.cc
