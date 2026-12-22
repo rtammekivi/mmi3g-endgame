@@ -3717,3 +3717,7 @@ split src/MMI3GApplication/tts/CTTSPresCtrl_parse.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_request.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_response.cc
 split src/MMI3GApplication/tts/CTTSPresCtrl_trigger.cc
+split src/MMI3GApplication/tts/CTTSAudioHandler_event.cc
+split src/MMI3GApplication/tts/CTTSNotificationConsumer_error.cc
+split src/MMI3GApplication/tts/CTTSNotificationConsumer_event.cc
+split src/MMI3GApplication/tts/CTTSNotificationConsumer_result.cc

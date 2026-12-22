@@ -8,8 +8,12 @@
 typedef CTelList<CHBString> CTTSStringList;
 
 enum TTSEventResult {
+    RESULT_OK_EVENT = 0x200,
+    RESULT_INVALID = 0x201,
     RESULT_DATA_VALID = 0x202,
-    RESULT_DATA_INVALID = 0x203
+    RESULT_DATA_INVALID = 0x203,
+    RESULT_REQUEST_ERROR = 0x204,
+    RESULT_REQUEST_BUSY = 0x205
 };
 
 enum TTSValidity {
@@ -73,6 +77,7 @@ enum TTSParameter {
 
 enum TTSResponse {
     TTSRES_OK = 0,
+    TTSRES_ABORTED = 1,
     TTSRES_ERROR = 3,
     TTSRES_NO_ROLE = 4,
     TTSRES_ROLE_ALREADY_SET = 5,
@@ -108,6 +113,51 @@ enum TTSRoleName {
     ROLENAME_NAVI_TMC_ONRoute = 4
 };
 
+enum TTSResultStatus {
+    RESULT_OK = 0,
+    RESULT_RUNNING = 1,
+    RESULT_ABORTED = 2,
+    RESULT_ERROR = 3,
+    RESULT_ERROR_STTS = 4
+};
+
+enum TTSCallState {
+    CALLSTATE_READY = 0,
+    CALLSTATE_RUNNING = 1,
+    CALLSTATE_ERROR = 2
+};
+
+enum TTSAudioSourceState {
+    AUDIOSOURCE_STOPPED = 0,
+    AUDIOSOURCE_STARTED = 1,
+    AUDIOSOURCE_AUDIBLE = 2
+};
+
+enum {
+    AUDIOSOURCE_TTS_FIRST = 31,
+    AUDIOSOURCE_TTS_LAST = 33
+};
+
+enum {
+    AUDIO_RESPONSE_START_SOURCE = 0x80000000,
+    AUDIO_RESPONSE_SET_AUDIBLE_SOURCE = 0x80000001,
+    AUDIO_RESPONSE_STOP_SOURCE = 0x80000003,
+    AUDIO_NOTIFY_AVAILABLE = 0xc0000005
+};
+
+enum {
+    TTS_RESPONSE_GET_PARAMETER = 0x80000000,
+    TTS_RESPONSE_PLAY_TEXT = 0x80000002,
+    TTS_RESPONSE_PLAY_SMS = 0x80000003,
+    TTS_RESPONSE_SET_PARAMETER = 0x80000004,
+    TTS_RESPONSE_ABORT = 0x80000005,
+    TTS_RESPONSE_WAIT = 0x80000007,
+    TTS_NOTIFY_DEVICE_STATE = 0xc0000000,
+    TTS_NOTIFY_CALL_STATE = 0xc0000001
+};
+
+const long long TTS_LANGUAGE_KEY = 0x2063a;
+
 enum {
     TTS_CONNECTED = 2,
     TTS_CALLSTATE_VALID = 2,
@@ -128,11 +178,14 @@ extern const TTSParameterName sParameterNames[] __asm__("d_09711d78");
 extern const CHBString emptyTTSString __asm__("d_09a6b4c0");
 
 void hbFatal(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
+void hbSleep(int ms) __asm__("FUN_08080784");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char ttsPresCtrlFile[] __asm__("s_0970f8b0");
 extern const char parameterNamesInconsistent[] __asm__("s_0970fa44");
 
 struct CDeviceNotificationEvent {
+    const int &getId() const { return m_id; }
+
     int m_0[6];
     int m_result;
     int m_id;
@@ -189,6 +242,7 @@ class CTTSNotificationConsumer;
 class CTTSDevice {
 public:
     int getParameter(CTTSNotificationConsumer *consumer, const CHBString &domain, const CHBString &parameter) __asm__("FUN_08fd2934");
+    int wait(CTTSNotificationConsumer *consumer, const CHBString &domain) __asm__("FUN_08fd2a20");
     int setParameter(CTTSNotificationConsumer *consumer, const CHBString &domain, const CHBString &parameter, const CHBString &value)
         __asm__("FUN_08fd28b4");
     int playText(CTTSNotificationConsumer *consumer, const CHBString &domain, const CHBString &text) __asm__("FUN_08fd27b8");
@@ -196,12 +250,37 @@ public:
         __asm__("FUN_08fd2830");
     const int &getConnectionState() const { return m_connectionState; }
     const int &getBusyState() const { return m_busyState; }
+    const int &getPlayTextResult() const { return m_playTextResult; }
+    const int &getPlaySMSResult() const { return m_playSMSResult; }
+    const int &getSetResult() const { return m_setResult; }
+    const int &getGetResult() const { return m_getResult; }
+    const int &getAbortResult() const { return m_abortResult; }
+    const int &getWaitResult() const { return m_waitResult; }
+    const CHBString &getValue() const { return m_value; }
 
     int m_0[25];
     int m_connectionState;
     int m_busyState;
     int m_connectionValidity;
     int m_callState;
+    int m_valueValidity;
+    int m_78;
+    int m_playTextValidity;
+    int m_playSMSValidity;
+    int m_setResultValidity;
+    int m_getResultValidity;
+    int m_abortValidity;
+    int m_90;
+    int m_waitValidity;
+    int m_98[3];
+    int m_playTextResult;
+    int m_playSMSResult;
+    int m_setResult;
+    CHBString m_value;
+    int m_getResult;
+    int m_abortResult;
+    int m_bc;
+    int m_waitResult;
 };
 
 class CTTSPresCtrl;
@@ -209,11 +288,24 @@ class CTTSPresCtrl;
 class CTTSNotificationConsumer {
 public:
     CTTSNotificationConsumer(CTTSPresCtrl *presCtrl);
-    ~CTTSNotificationConsumer();
+    virtual ~CTTSNotificationConsumer();
+    virtual void processTTSDeviceEvent(const CDeviceNotificationEvent *event) __asm__("FUN_089ac61c");
     CTTSDevice *getDevice() __asm__("FUN_089a7420");
 
 private:
-    int m_0[6];
+    static int isFinished(int result) { return result == RESULT_OK || result == RESULT_ABORTED; }
+    void processError(int result, int id) __asm__("FUN_089abfc0");
+    int convertResult(unsigned result) __asm__("FUN_089ac0c0");
+    void processResult(const int &result, const int &validity) __asm__("FUN_089ac174");
+    void processResultWait(const int &result, const int &validity) __asm__("FUN_089ac230");
+    void processResultAbort(const int &result, const int &validity) __asm__("FUN_089ac2ec");
+    void processResultPlayTTS(const int &result, const int &validity) __asm__("FUN_089ac3a8");
+    void processResultSetParam(const int &result, const int &validity) __asm__("FUN_089ac4a0");
+    void processResultGetParam(const int &result, const CHBString &value) __asm__("FUN_089ac570");
+
+    int m_4[3];
+    CTTSPresCtrl *m_presCtrl;
+    CTTSDevice *m_device;
 };
 
 class CTTSRequestListener {
@@ -255,22 +347,63 @@ private:
     int m_4[3];
 };
 
+class CTTSPersistenceProxy {
+public:
+    const int &getResult() const { return m_result; }
+    const long long &getKey() const { return m_key; }
+    const CTelList<char> &getValue() const { return m_value; }
+
+    int m_0[37];
+    int m_result;
+    long long m_key;
+    int m_a0[2];
+    CTelList<char> m_value;
+};
+
 class CTTSPersistenceData {
 public:
     CTTSPersistenceData(CTTSPresCtrl *presCtrl);
-    ~CTTSPersistenceData();
+    virtual ~CTTSPersistenceData();
+    virtual void processPersistenceEvent(const CDeviceNotificationEvent *event) __asm__("FUN_089ab9e8");
 
 private:
-    int m_0[6];
+    int m_4[3];
+    CTTSPresCtrl *m_presCtrl;
+    CTTSPersistenceProxy *m_persistenceProxy;
+};
+
+class CTTSAudioManagement {
+public:
+    const int &isAvailable() const { return m_available; }
+    const int &getSource() const { return m_source; }
+    int getAvailable() const { return m_availableValidity == TTS_DATA_VALID ? isAvailable() : 0; }
+    const int &getSourceValidity() const { return m_sourceValidity; }
+    const int &getAvailableValidity() const { return m_availableValidity; }
+
+    int m_0[25];
+    int m_available;
+    int m_68[33];
+    int m_availableValidity;
+    int m_f0[3];
+    int m_sourceValidity;
+    int m_100[6];
+    int m_source;
 };
 
 class CTTSAudioHandler {
 public:
     CTTSAudioHandler(CTTSPresCtrl *presCtrl);
-    ~CTTSAudioHandler();
+    virtual ~CTTSAudioHandler();
+    virtual void processAudioManagementNotificationEvent(const CDeviceNotificationEvent *event) __asm__("FUN_089abcb8");
 
 private:
-    int m_0[8];
+    static int isTTSSource(int source) { return source >= AUDIOSOURCE_TTS_FIRST && source <= AUDIOSOURCE_TTS_LAST; }
+
+    int m_4[3];
+    CTTSPresCtrl *m_presCtrl;
+    CTTSAudioManagement *m_audioManagement;
+    int m_available;
+    int m_sourceState;
 };
 
 class CHddMgr {
@@ -350,6 +483,8 @@ public:
     virtual void responseSetVolume(const int &result);
     virtual void responseSetSpeed(const int &result);
     virtual void responseSetPitch(const int &result);
+    void setActive(int active) __asm__("FUN_089abe80");
+    const unsigned char &getActiveSource() const { return m_activeSource; }
     void notifyListChanged(unsigned id) __asm__("FUN_091bc508");
     const unsigned &getMinVolume() const { return m_minVolume; }
     const unsigned &getMaxVolume() const { return m_maxVolume; }
@@ -444,6 +579,13 @@ public:
     virtual void processTimerEvent(const void *event) __asm__("FUN_089aa998");
     virtual void processSwdlDeviceEvent(const CDeviceNotificationEvent *event) __asm__("FUN_089aa710");
     virtual void processTTSEvent(const CDeviceNotificationEvent *event) __asm__("FUN_089a8324");
+
+    int getState() const { return m_state; }
+    int isRunning() const { return m_state == TTSSTATE_RUNNING || m_state == TTSSTATE_STOPPING; }
+    void setState(int state) { m_state = state; }
+    void resetState() { m_state = TTSSTATE_IDLE; }
+    const CHBString &getDomain() const { return m_domain; }
+    void takeActiveSource() { m_requestedSource = getActiveSource(); }
 
 private:
     int isVoiceAvailable(const CHBString &voice) const
