@@ -8,6 +8,7 @@
 
 extern "C" char *strcpy(char *target, const char *source);
 
+extern const CGnTraceContext traceBeginProcess __asm__("d_09823b2c");
 extern const CGnTraceContext traceAbortProcess __asm__("d_09823b44");
 extern const CGnTraceContext traceCreate __asm__("d_09823b68");
 extern const char s_mrdWay[] __asm__("s_098239d4");
@@ -28,6 +29,56 @@ void CGdbMrdWay::getDescription(char *description)
     CGnTraceNull trace;
     if (description)
         strcpy(description, s_mrdWay);
+}
+
+unsigned CGdbMrdWay::BeginProcess(int subtree, unsigned offset)
+{
+    CGnTraceScope trace(&traceBeginProcess);
+    switch (m_state) {
+    case StateReady:
+        if (!subtree) {
+            m_new.m_destinationIndex = 0;
+            m_new.m_destinationId = 0;
+            m_new.m_destinationX = 0;
+            m_new.m_destinationY = 0;
+            m_state = StateBegin;
+        } else {
+            CGdbRawRoute *route = 0;
+            if (!m_76)
+                m_76 = 1;
+            if (m_gdb)
+                route = CGdbRawRoute::create(256, m_gdb);
+            if (!route)
+                return 0x80000000;
+            m_new.m_rawRoute.set(route);
+            m_new.m_length = offset;
+            m_new.m_startIndex = 0;
+            m_new.m_startX = 0;
+            m_new.m_startY = 0;
+            m_new.m_entryX = 0;
+            m_new.m_entryY = 0;
+            if (!offset || !m_rawRoute.m_object) {
+                m_new.m_destinationIndex = 0;
+                m_new.m_destinationId = 0;
+                m_new.m_destinationX = 0;
+                m_new.m_destinationY = 0;
+                m_new.m_exitX = 0;
+                m_new.m_exitY = 0;
+            } else {
+                m_new.m_destinationIndex = m_rawRoute->m_data.getDestinationIndex();
+                m_new.m_destinationId = m_rawRoute->m_data.getDestinationId();
+                (TGdbRoutePoint &)m_new.m_destinationX = m_rawRoute->m_data.getDestination();
+                (TGdbRoutePoint &)m_new.m_exitX = m_rawRoute->m_data.getExit();
+            }
+            m_state = StateSubtree;
+            if (m_rawRoute.isValid())
+                m_rawRoute->m_data.m_16 = 1;
+        }
+        return 0;
+    default:
+        GN_ASSERT(&traceBeginProcess, GnWarning, 531, s_false, (s_defaultCaseInSwitch));
+        return 0x80000000;
+    }
 }
 
 unsigned CGdbMrdWay::AbortProcess()
