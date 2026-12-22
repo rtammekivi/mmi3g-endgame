@@ -3969,6 +3969,9 @@ split src/MMI3GApplication/car/COnOffFSMHandler_processEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_ctor.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_timerEvent.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_display.cc
+split src/MMI3GApplication/car/CCarBAPLogDevRangesStaticInit.cc
+split src/MMI3GApplication/car/CCarCDEFLogDevRangesStaticInit.cc
+split src/MMI3GApplication/car/CCarServiceLogDevRangesStaticInit.cc
 split src/MMI3GApplication/swdl/CSPSwdlDevCtrlDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
