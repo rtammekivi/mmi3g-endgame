@@ -26,6 +26,7 @@ private:
 };
 
 extern int s_mostStopDisabled __asm__("d_09a3848c");
+extern const CHBTraceInfo s_traceDownloadStatus __asm__("d_09ce4eb0");
 extern const CHBTraceInfo s_traceCtor __asm__("d_09ce4ec8");
 extern const char s_mostSubSystem[] __asm__("s_095c4ed8");
 extern const char s_onOffDevCtrl[] __asm__("s_095c4ee8");
@@ -77,16 +78,16 @@ extern const char s_lameClient[] __asm__("s_095c4f4c");
 extern const char s_lameClientReady[] __asm__("s_095c4f5c");
 extern const char s_sendDescription[] __asm__("s_095c4f7c");
 
-CASWDLClient::CASWDLClient(const CHBString &name, unsigned char number, int blockSize, int flags, int blockTime)
+CASWDLClient::CASWDLClient(const CHBString &name, unsigned char number, int mode, int flags, int blockSize)
     : CHBNetBlockInformationClientBase((void *)s_mostSubSystem),
       CSGOnOffClientBase((void *)s_onOffDevCtrl),
       CSGMostSubsystemClientBase((void *)s_mostSubSystem),
       m_proxy(new CASWDLClientProxy(this, 0, 0)),
       m_name(name),
       m_number(number),
-      m_blockSize(blockSize),
+      m_mode(mode),
       m_flags(flags),
-      m_blockTime(blockTime),
+      m_blockSize(blockSize),
       m_handle(0),
       m_fileSize(0),
       m_connected(0),
@@ -146,6 +147,18 @@ void CASWDLClient::onNormalOperationConfirmed()
     trace.info(s_onNormalOperationConfirmed, identifier(), downloadStatus());
     m_confirmed = 1;
     m_connectTimer.stop();
+}
+
+int CASWDLClient::downloadStatus()
+{
+    CHBTrace trace(&s_traceDownloadStatus);
+    if (m_mode == 0)
+        return 0;
+    if (m_mode == 1)
+        return 1;
+    if (m_mode == 2)
+        return 2;
+    return 0;
 }
 
 void CASWDLClient::onDownloadAborting()
@@ -368,6 +381,6 @@ void CASWDLClient::sendDeviceDescription(int blocks)
     }
     CSWDataList list(1, 1);
     description.copyTo(list);
-    m_proxy->sendDeviceDescription(CSWString(m_name), m_number, m_flags, 0, m_blockTime,
+    m_proxy->sendDeviceDescription(CSWString(m_name), m_number, m_flags, 0, m_blockSize,
                                    m_modules.count(), &list);
 }

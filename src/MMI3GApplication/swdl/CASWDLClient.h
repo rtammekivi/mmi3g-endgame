@@ -120,7 +120,7 @@ class CASWDLClient : public CASWDLClientBase,
                      public CSGMostSubsystemClientBase,
                      public CASWDLTimerListener {
 public:
-    CASWDLClient(const CHBString &name, unsigned char number, int blockSize, int flags, int blockTime);
+    CASWDLClient(const CHBString &name, unsigned char number, int mode, int flags, int blockSize);
     virtual ~CASWDLClient();
     virtual void onConnected() __asm__("FUN_086b1b8c");
     virtual void onDisconnected() __asm__("FUN_086b1bd4");
@@ -168,9 +168,9 @@ protected:
     CASWDLClientProxy *m_proxy;
     CHBString m_name;
     unsigned char m_number;
-    int m_blockSize;
+    int m_mode;
     int m_flags;
-    int m_blockTime;
+    int m_blockSize;
     CSWStringList m_modules;
     CASWDLByteList m_types;
     CASWDLVersionList m_versions;
