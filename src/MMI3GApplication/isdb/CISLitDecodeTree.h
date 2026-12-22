@@ -92,7 +92,7 @@ public:
     void add(unsigned type, int side, int low, int high, const CISLitLocation &location) __asm__("FUN_08cdb8ac");
     void sort() __asm__("FUN_08cdb9b4");
     int find(int number, int first) const __asm__("FUN_08cdbab8");
-    int findSide(const char *text, int side, int isExact) __asm__("FUN_08cdbc38");
+    int findSide(const char *text, int previous, int isPrefixAllowed) __asm__("FUN_08cdbc38");
     void clear() __asm__("FUN_08cdb7fc");
     ~CISLitBuffer();
 
