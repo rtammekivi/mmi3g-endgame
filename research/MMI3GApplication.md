@@ -3064,3 +3064,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Not functions: `088f16f0` and `088f4fcc` (static initialisers), `08926694` (tail of `08926644`).
 - Untried: `088fe720 089021d4 08905dfc 08908304 0890a024 0890f120 0890f9c8 0890fd28 089157b4 08916d68 0891849c 08918568
   089256c8 0892875c 0892d34c 0892e87c`.
+
+## HDD manager, wave player, time and map view (0x08530000-0x0855ffff, `waveplayer/`)
+
+- Parked:
+  - `08547b44`, `085478a0` (`CGWavePlayerDevImpl::processWaveSetUpCurrent`, `processWaveSetUpNext`): four values read from the
+    property are stored to stack slots before they are copied to a `CWaveSetUp`. The addresses of the second and third
+    slot take `r8`/`r9` in the original, `r9`/`r8` in ours. Ruled out: a by-value and by-reference `set`, single setters, named
+    locals, reference locals in all mixes and declaration orders.

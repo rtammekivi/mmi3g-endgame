@@ -7256,3 +7256,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   get a register and its zero is loaded again at the use.
 - **A parked draft may simply be wrong**: check its semantics against the firmware (a missing `break`) before looking
   for codegen causes (dev-ipc `ioDevctl`).
+- **Inline `operator==` whose arms branch straight to the caller's targets** where ours builds a flag and tests it: the operator
+  returns `int`, not `bool`. Field compares with both sides extended (`extu.w; extu.w; cmp/eq`) use getters that return `int`,
+  and two `mov #1,r0` with a `mov #0,r0` in front is `eq = 0; if (this != &o) { if (...) eq = 1; } else eq = 1;`.

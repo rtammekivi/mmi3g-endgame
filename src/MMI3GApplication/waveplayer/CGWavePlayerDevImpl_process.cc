@@ -89,16 +89,16 @@ void CGWavePlayerDevImpl::processSrcActivity(SMOSTMessage *msg)
             m_pendingReceiver = header.sender;
             switch (m_srcActivity->activity()) {
             case 2:
-                m_playAction = 15;
+                m_requestedState = 15;
                 break;
             case 0:
-                m_playAction = 12;
+                m_requestedState = 12;
                 break;
             case 1:
-                m_playAction = 12;
+                m_requestedState = 12;
                 break;
             default:
-                m_playAction = 21;
+                m_requestedState = 21;
                 break;
             }
             m_stateMachine.playState()->processWavePlay(msg);
@@ -121,12 +121,12 @@ void CGWavePlayerDevImpl::processWavePlay(SMOSTMessage *msg)
 {
     CHBTrace trace(&traceWavePlayer);
     if (m_player && m_stateMachine.current()->id() != STATE_HW_ERROR) {
-        if (m_230 == 1) {
+        if (m_allocated == 1) {
             m_stateMachine.playState()->processWavePlay(msg);
         } else if (m_wavePlay->action() == 2) {
             trace.error(sNotAllocated, m_instanceId);
             m_wavePlay->setReceiver(msg->header.sender);
-            sendMOSTPlayState(4);
+            sendMOSTPlayError(4);
         } else {
             m_stateMachine.playState()->processWavePlay(msg);
         }
