@@ -7731,3 +7731,18 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `quotient = a / b; rest = a % b;` as two named values, `range` computed after the product, gives the libcall once with the
   remainder by `mul.l`/`sub`.
 - An overriding virtual of an `unsigned char` parameter passes it on without `extu.b`; an `int` parameter handed to one adds it.
+- **A small clamp (`if/else`) breaking `06.cse` across the join**: `if (v > 1) *p = 0; else *p = v;` is a two-arm
+  diamond that `cse_skip_blocks` cannot cross, so earlier `&global` and zero registers are lost after it (and `08.gcse`
+  then merges `&global` across unrelated switch arms); writing `*p = v; if (v > 1) *p = 0;` gives a single-arm `if`
+  that `cse_skip_blocks` skips while still emitting the same `bt/bra` pair afterwards (`dev-adjmanager` `ioDevctl`,
+  1807 to 152 halfwords).
+- **`shlr16; shlr8; xor #1,r0; and #1,r0; tst r0,r0`** where `!(flags & 0x01000000)` omits `xor #1`: the test is
+  `(flags & 0x01000000) != 0x01000000` (`dev-adjmanager` `ioDevctl`).
+- **A `shld` shift count taking `r0` instead of `r2` with identical control flow**: a dead `if (x == CONST) f(0); else
+  f(0);` whose arms merge only after `25.greg` still forces an `R0_REGS` reload (`cmp/eq #CONST, rN`) that places `r0`
+  in `spill_regs[]` ahead of `shld`, then vanishes after reload (`dev-ipc` `ipcSignal`).
+- **A 2-use libcall address (`__udivdi3_i4`) kept inside a timeout block instead of hoisted out of a polling loop**:
+  wrapping the post-poll body inside `for (;;) { p = poll(); if (p != NULL) { ... break; } if (timeout) ...; sleep(); }`
+  lengthens the loop so `09.loop` marks the libcall address not desirable to hoist (`dev-mlb` `rxThread`).
+- **Branch layout flipped on a NULL return check**: `void *h = f(); if (h == NULL)` sets `REG_POINTER` on `h` and
+  triggers `PRED_POINTER` (81%/19%) in `12.bp`, whereas `if (f() == NULL)` does not (`dev-ipc`/`dev-mlb` `fpgaAttach`).

@@ -18,8 +18,15 @@ recipe with `-m4` and `--isa=sh4` (`e_flags` 0x9).
 - `flashRawIo` `08042ca0`: 1956 of 3008 halfwords (815 with registers masked), the block structure mostly agrees. It
   is one function, `(int dev, int function, unsigned arg0, unsigned arg1, unsigned arg2)` (`arg2` is an integer: its
   error blocks sit inline after the `== 0` tests; `flash.h` still declares `void *`). `switch` on the function code everywhere,
-  `if`/`else if` on the data width in write and erase. The firmware's frame is 96 bytes, ours 92: it saves
-  `&flashDst` on the stack across the `delay(50)` calls of the write loops, ours loads it again, and the
-  displacements and many registers follow from that. Ruled out: wait loop forms, sharing of the counters, timeout and
-  source pointers, types of `flashBase`/`flashDst`, store orders, `switch` for the width.
+  `if`/`else if` on the data width in write and erase. The firmware's frame is 96 bytes, ours 92: in both 16-bit and
+  32-bit write loops `06.cse`'s `cse_around_loop` creates duplicate pseudos for `&flashDst` and `&val16`/`&val32`,
+  taking `r13`/`r14` and starving `&flashDst`'s GCSE pseudo of `r7` (which the firmware keeps in `r7` alongside
+  `r6 = &flashBase` across all four direct loops, caller-saving both across `delay(50)` in the erase loops for the
+  96-byte frame). Avoiding `cse_around_loop` (`while (retries < 3) { if (*DST == val) break; ... }` -> 1818/2976
+  halfwords, first diff `+0x154`, or `unsigned char * volatile flashDst` -> 1854/3024, first diff `+0x146`) recovers
+  the exact 96-byte frame, `r6`/`r7`, and the 32-bit erase loop, though the firmware's write loop still tests
+  `*DST == val` before the loop and reloads `@r7`/`@r10` inside `if (i++ > 3000)`. Separately, in FFS `FLASH_WRITE`
+  (`+0x4c4`) the firmware keeps `src = (unsigned char *)arg2` in `r9` into `fwrite`, whereas our `18.cse2` replaces
+  `src` (4 refs) with `arg2` (9 refs) while keeping `dst` (18 refs) in `fread`. Ruled out: wait loop forms, sharing
+  of the counters, timeout and source pointers, types of `flashBase`/`flashDst`, store orders, `switch` for the width.
 
