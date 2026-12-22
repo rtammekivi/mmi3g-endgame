@@ -129,7 +129,7 @@ void tmcTraceChannel(int index, const TmcChannel *channel, const char *text)
                  channel->m_source.m_programme, channel->m_decoder.m_country, channel->m_decoder.m_service,
                  channel->m_decoder.m_table, channel->m_decoder.m_programme, channel->m_kind, channel->m_selection,
                  channel->m_updateTime, (unsigned char)channel->m_directional, (unsigned char)channel->m_known,
-                 channel->m_changes[0], channel->m_changes[1], channel->m_messageTime, channel->m_firstTime,
+                 channel->m_changes[0], channel->m_changes[1], channel->m_messageTime, channel->m_timeOffset,
                  channel->m_lastTime);
 }
 
