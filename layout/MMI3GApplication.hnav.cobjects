@@ -5594,3 +5594,4 @@ split src/MMI3GApplication/moip/CMoipServerThread_shutdown.cc
 split src/MMI3GApplication/most/CNavigationFblock.cc
 split src/MMI3GApplication/mme/CMixerGraph.cc
 split src/MMI3GApplication/most/CMostMethoddf3.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrl_ctor.cc
