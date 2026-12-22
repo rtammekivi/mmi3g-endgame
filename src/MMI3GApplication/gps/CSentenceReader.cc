@@ -1,9 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fcheck-new -fno-builtin */
-/* asmtree-syms: strncat=0x0804b52c strlen=0x0804cc08 sscanf=0x0804b4d8 */
+/* asmtree-syms: strncat=0x0804b52c strlen=0x0804cc08 sscanf=0x0804b4d8 memset=0x0804b7cc */
 extern "C" char *strncat(char *dst, const char *src, unsigned n);
 extern "C" unsigned strlen(const char *text);
+extern "C" void *memset(void *target, int value, unsigned size);
 extern "C" int sscanf(const char *text, const char *format, ...);
 
+extern const unsigned short bitMasks[] __asm__("d_0986f680");
 extern const char hexadecimalFormat[] __asm__("s_0986f6ac");
 extern const char floatFormat[] __asm__("s_0986f6b4");
 extern const char decimalFormat[] __asm__("s_0986f6b8");
@@ -28,7 +30,7 @@ private:
     int m_length;
     int m_size;
     int m_isValid;
-    int m_16;
+    int m_pending;
     int m_bits;
 };
 
@@ -45,6 +47,8 @@ public:
     int readDecimal() __asm__("FUN_08e7db30");
     int readCharacter() __asm__("FUN_08e7db90");
     int peekCharacter() __asm__("FUN_08e7dbe0");
+    char *readField(char *buffer, int size) __asm__("FUN_08e7dd4c");
+    char *readQuotedText(char *buffer, int size) __asm__("FUN_08e7dc14");
     bool skipText(const char *text) __asm__("FUN_08e7de38");
 
 private:
@@ -248,4 +252,117 @@ void CSentenceReader::skipField()
     }
     m_fieldAmount++;
     skipSpaces();
+}
+
+void CBase64Writer::write(int value, int bits)
+{
+    if (!m_isValid)
+        return;
+    while (bits > 0) {
+        int amount = bits > 16 ? 16 : bits;
+        bits -= amount;
+        m_pending |= (value & bitMasks[amount]) << m_bits;
+        m_bits += amount;
+        value >>= amount;
+        while (m_bits > 6) {
+            if (m_length + 1 == m_size) {
+                m_isValid = 0;
+                return;
+            }
+            m_text[m_length++] = (m_pending & 0x7f) + '%';
+            m_pending >>= 7;
+            m_bits -= 7;
+        }
+    }
+}
+
+char *CSentenceReader::readField(char *buffer, int size)
+{
+    memset(buffer, 0, size);
+    if (!isValid())
+        return 0;
+    if (!m_text[m_position]) {
+        m_isValid = 0;
+        return 0;
+    }
+    int length = 0;
+    while (m_text[m_position]) {
+        int i = 0;
+        bool isFound = false;
+        for (; !isFound && m_delimiters[i]; i++)
+            if (m_text[m_position] == m_delimiters[i])
+                isFound = true;
+        if (isFound)
+            break;
+        if (length < size - 1)
+            buffer[length++] = m_text[m_position++];
+        else
+            m_position++;
+    }
+    skipField();
+    buffer[length] = 0;
+    return buffer;
+}
+
+char *CSentenceReader::readQuotedText(char *buffer, int size)
+{
+    memset(buffer, 0, size);
+    if (!isValid())
+        return 0;
+    if (!m_text[m_position]) {
+        m_isValid = 0;
+        return 0;
+    }
+    while (m_text[m_position]) {
+        if (m_text[m_position] == '"') {
+            m_position++;
+            break;
+        }
+        m_position++;
+    }
+    if (!m_text[m_position]) {
+        m_isValid = 0;
+        return 0;
+    }
+    bool isEscaped = false;
+    int length = 0;
+    do {
+        if (!isEscaped && m_text[m_position] == '"') {
+            skipField();
+            return buffer;
+        }
+        if (length >= size) {
+            m_isValid = 0;
+            return 0;
+        }
+        if (isEscaped) {
+            switch (m_text[m_position]) {
+            case 'r':
+                buffer[length++] = '\r';
+                break;
+            case 'n':
+                buffer[length++] = '\n';
+                break;
+            case 't':
+                buffer[length++] = '\t';
+                break;
+            case 'f':
+                buffer[length++] = '\f';
+                break;
+            default:
+                buffer[length++] = m_text[m_position];
+                break;
+            }
+            m_position++;
+            isEscaped = false;
+        } else {
+            if (m_text[m_position] == '\\')
+                isEscaped = true;
+            else
+                buffer[length++] = m_text[m_position];
+            m_position++;
+        }
+    } while (m_text[m_position]);
+    m_isValid = 0;
+    return 0;
 }

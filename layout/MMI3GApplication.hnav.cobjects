@@ -7327,6 +7327,11 @@ split src/MMI3GApplication/gps/textEncodingSelector.c
 split src/MMI3GApplication/gps/utf8Encoding.c
 split src/MMI3GApplication/gps/textEncodings.c
 split src/MMI3GApplication/gps/textTrimming.c
+split src/MMI3GApplication/gps/utf8Text.c
+split src/MMI3GApplication/gps/utf8Check.cc
+split src/MMI3GApplication/gps/textRuns.c
+split src/MMI3GApplication/gps/sentenceChecksums.c
+split src/MMI3GApplication/gps/latinExpansions.c
 split src/MMI3GApplication/gps/textCopies.c
 split src/MMI3GApplication/gps/textCodes.c
 split src/MMI3GApplication/gps/formattedText.cc

@@ -17,6 +17,7 @@ int byteTextToLower(const struct STextEncoding *encoding, const char *text, char
 int byteCompareFolded(const struct STextEncoding *encoding, const unsigned char *left, const unsigned char *right) __asm__("FUN_08e7fb18");
 int byteCompareFoldedLength(const struct STextEncoding *encoding, const unsigned char *left, const unsigned char *right, int length) __asm__("FUN_08e7fb90");
 int byteFindDifference(const struct STextEncoding *encoding, const unsigned char *left, const unsigned char *right, int length, int *position) __asm__("FUN_08e7fc58");
+int byteFindFoldedDifference(const struct STextEncoding *encoding, const unsigned char *left, const unsigned char *right, int length, int *position) __asm__("FUN_08e7fccc");
 
 #define DEFINE_COPY(name) \
     char *name(const struct STextEncoding *encoding, char *buffer, int size, const char *text, int length) \
@@ -193,6 +194,31 @@ int byteFindDifference(const struct STextEncoding *encoding, const unsigned char
             if (difference < 0)
                 return -1;
             return difference > 0;
+        }
+    }
+    if (position)
+        *position = length;
+    return 0;
+}
+
+int byteFindFoldedDifference(const struct STextEncoding *encoding, const unsigned char *left, const unsigned char *right, int length, int *position)
+{
+    int i;
+    if (left == 0 || right == 0) {
+        if (position)
+            *position = 0;
+        return 0;
+    }
+    for (i = 0; i < length; i++) {
+        unsigned char rightCharacter = *right++;
+        unsigned char leftCharacter = foldByte(encoding, *left++);
+        int difference;
+        rightCharacter = foldByte(encoding, rightCharacter);
+        difference = leftCharacter - rightCharacter;
+        if (difference != 0 || leftCharacter == 0) {
+            if (position)
+                *position = i;
+            return getSign(difference);
         }
     }
     if (position)
