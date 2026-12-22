@@ -106,6 +106,8 @@ public:
     void sendResultError(const SGrmRequest *request, const char *text) __asm__("FUN_0820899c");
     void sendQueueResultError(const SGrmRequest *request, const char *text) __asm__("FUN_08209164");
 
+    int processMessages(CRouteManager *manager) __asm__("FUN_0820923c");
+
     static void sendToQueue(const SGrmResult *result) __asm__("FUN_082088c4");
     static void sendToQueue(const SGrmQueueHeader *header) __asm__("FUN_08209084");
     static void sendBuffer(int orderNumber, int priority, const SGrmSender *sender, const char *data, int size) __asm__("FUN_08208794");
