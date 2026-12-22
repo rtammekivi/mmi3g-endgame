@@ -8,6 +8,7 @@
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSWDLDevCtrlBase.h"
 #include "CSwdlFileLineList.h"
+#include "CSwdlEventClients.h"
 #include "CSwdlTimer.h"
 
 extern const char noText[] __asm__("s_095a5a54");
@@ -107,6 +108,18 @@ public:
     int isRebootAllowed() __asm__("FUN_0863a9e0");
 };
 
+class CSwdlErrorFlagList {
+public:
+    CSwdlErrorFlagList(int, int);
+    ~CSwdlErrorFlagList();
+    int count() const __asm__("FUN_0860ec24");
+    const unsigned short &operator[](int i) __asm__("FUN_086107cc");
+    void append(const unsigned short &flags) __asm__("FUN_08619764");
+
+private:
+    int m_0[5];
+};
+
 class CSWDLDevCtrlSelection;
 
 class CSwdlMediaDetector {
@@ -144,6 +157,24 @@ private:
     int m_value;
 };
 
+struct CSwdlVersionInfo {
+    CSwdlVersionInfo();
+    ~CSwdlVersionInfo() {}
+
+    CHBString m_name;
+    short m_version;
+};
+
+class CSwdlVersionInfoList {
+public:
+    CSwdlVersionInfoList();
+    ~CSwdlVersionInfoList();
+    void append(const CSwdlVersionInfo &info) __asm__("FUN_08615530");
+
+private:
+    int m_0[5];
+};
+
 class CSPHSwdlSelectionStub {
 public:
     virtual void v0();
@@ -153,6 +184,8 @@ public:
     void acceptCheckConsistency() __asm__("FUN_08630614");
     void responseCheckConsistency(const int &result) __asm__("FUN_0862fc2c");
     void acceptSelectMedium() __asm__("FUN_086304bc");
+    void responseGetInstalledVersions(const CSwdlVersionInfoList &versions) __asm__("FUN_08631630");
+    void reportUpdateNecessary(const int &necessary) __asm__("FUN_0862fcb8");
     void acceptStart() __asm__("FUN_08630650");
     void acceptStartDownload() __asm__("FUN_08630860");
     void acceptGetFlashState() __asm__("FUN_0863097c");
@@ -279,13 +312,36 @@ public:
     void requestStartUserSwdl() __asm__("FUN_086169f0");
     void requestSelectMedium(const int &medium) __asm__("FUN_0861390c");
     void requestStartUpdate() __asm__("FUN_086185ac");
-    void requestStartDownload(int allowed) __asm__("FUN_08616d68");
+    void onStartAllowed(int allowed) __asm__("FUN_08616d68");
     void requestStartDownload() __asm__("FUN_08616e48");
+    void onDownloadFinished() __asm__("FUN_08618dc4");
+    void onHint(const CSwdlHintEvent &event) __asm__("FUN_08619158");
     void onMetaInfoParsed() __asm__("FUN_08617b74");
     void requestSetVersion(const CHBString &name, const int &major, const int &minor, const int &patch)
         __asm__("FUN_0861c518");
 
 private:
+    unsigned short errorFlags(const CASWDLDeviceEntry &device) __asm__("FUN_0860c530");
+    void compareModule(const CSwdlString &line, unsigned short &errors, CSwdlFileLineList &inconsistent,
+                       CSwdlFileLineList &consistent, CSwdlErrorFlagList &flags) __asm__("FUN_0861977c");
+    void compareFile(const CSwdlString &line, unsigned short &errors) __asm__("FUN_0860ec4c");
+    void finishDownload()
+    {
+        int phase = m_phase;
+        onDownloadFinished();
+        m_diagnosis->start(phase == 2, m_updateLines);
+        reportDiagnosis(0);
+    }
+    void restart()
+    {
+        showRebootScreen();
+        m_rebooting = 1;
+        m_popupTimer.start(5000, 1);
+    }
+    void hidePopup(int popup) __asm__("FUN_086139d8");
+    int isConnected(const CHBString &device) __asm__("FUN_0860febc");
+    CHBString deviceName(const CHBString &device) __asm__("FUN_0860b258");
+    void reportCopyFinished(const CHBString &text, int instance) __asm__("FUN_08618ce8");
     int isMetaInfoValid(CHBString &medium) __asm__("FUN_0860d4dc");
     void reportReleases() __asm__("FUN_08617784");
     void applyDiagnosisSettings() __asm__("FUN_0860baf0");
@@ -312,7 +368,7 @@ private:
     void collectComponents(CSwdlDomainVersions &versions) __asm__("FUN_08610e7c");
     void collectUsedComponents(CSwdlDomainVersions &versions) __asm__("FUN_08610d98");
     CHBString versionText(const CHBString &version) __asm__("FUN_0860b9e4");
-    CHBString deviceText(const CSwdlUnsignedList &devices) __asm__("FUN_0860d848");
+    CHBString deviceText(const CSwdlStringList &devices) __asm__("FUN_0860d848");
     void reportWrongMedium() __asm__("FUN_08612ed4");
     void showPopup(int popup, int argument, const CHBString &text) __asm__("FUN_08613020");
     int prepareNextDomain() __asm__("FUN_086140bc");
@@ -356,7 +412,7 @@ private:
     int findMedium(CHBString &name) __asm__("FUN_0860fbac");
     int startConfigCheck() __asm__("FUN_086141d4");
     CHBString checkText(int result) __asm__("FUN_0860b300");
-    int selectDefaults() __asm__("FUN_08617f14");
+    int checkConnections() __asm__("FUN_08617f14");
     int isValueMissing(const CSwdlString &section, const CSwdlString &key, const CSwdlString &value)
         __asm__("FUN_08617478");
     int isRegionMissing(const CSwdlString &section) __asm__("FUN_086175ac");
@@ -391,7 +447,7 @@ private:
     int m_isNewDsi;
     int m_hasFocus;
     int m_isRebootPending;
-    CSwdlUnsignedList m_missingDevices;
+    CSwdlStringList m_missingDevices;
     int m_654;
     int m_popup;
     int m_popupArgument;

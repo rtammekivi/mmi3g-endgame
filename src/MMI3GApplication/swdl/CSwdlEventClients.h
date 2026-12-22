@@ -21,6 +21,24 @@ struct CSwdlVersionEvent {
     CSwdlDownloadState m_event;
 };
 
+class CSwdlHint {
+public:
+    int id() const { return m_id; }
+    int value() const { return m_value; }
+    CHBString text() const __asm__("FUN_08609ed0");
+
+    int m_0;
+    int m_id;
+    int m_value;
+    CHBString m_text;
+    unsigned char m_instance;
+};
+
+struct CSwdlHintEvent {
+    int m_0[5];
+    CSwdlHint m_event;
+};
+
 class CSwdlPopup {
 public:
     int state() const { return m_state; }

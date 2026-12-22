@@ -1,11 +1,11 @@
 #ifndef CSWDLHMIEVENT_H
 #define CSWDLHMIEVENT_H
 
-#include "CHBString.h"
+#include "CSwdlTypes.h"
 
 class CSwdlHmiEventData {
 public:
-    CSwdlHmiEventData(int id, int, int popup, const CHBString &from, const CHBString &to, int, int);
+    CSwdlHmiEventData(int id, const CSwdlStringList *devices, int popup, const CHBString &from, const CHBString &to, int, int);
     ~CSwdlHmiEventData();
 
     int m_0[11];

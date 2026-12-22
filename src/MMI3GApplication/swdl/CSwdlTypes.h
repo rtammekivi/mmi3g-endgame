@@ -13,6 +13,8 @@ public:
     int count() const { return m_count; }
     const CHBString &operator[](int i) const __asm__("FUN_0806c590");
     CHBString &operator[](int i) __asm__("FUN_080643b4");
+    CSwdlStringList &operator=(const CSwdlStringList &list) __asm__("FUN_080b1208");
+    int operator==(const CSwdlStringList &list) const __asm__("FUN_081d7d04");
     void append(const CHBString &value) __asm__("FUN_08064d54");
     int indexOf(const CHBString &value) const __asm__("FUN_080af8b8");
     void clear() __asm__("FUN_0806e1c4");
@@ -108,6 +110,7 @@ public:
     int indexOf(const CSwdlString &s) const __asm__("FUN_08609b40");
     CSwdlString replaced(const CSwdlString &from, const CSwdlString &to) const __asm__("FUN_086e3924");
     int indexOf(const CSwdlString &s, int from) const __asm__("FUN_086e37c4");
+    int lastIndexOf(const CSwdlString &s, int from) const __asm__("FUN_086e3724");
     CSwdlString devicePath() const __asm__("FUN_0863ba08");
     const CHBString &string() const __asm__("FUN_08609d1c");
     const char *c_str() const __asm__("FUN_08609c86");

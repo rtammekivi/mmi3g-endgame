@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CSwdlStringListD1Ev=0x0804d4b0 _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1ERK9CHBString=0x08609b1c _ZN11CSwdlStringC1ERKS_=0x08609b84 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN14CSwdlInputFileC1Ev=0x086e6200 _ZN14CSwdlInputFileD1Ev=0x086e6554 _ZN15CSwdlOutputFileC1Ev=0x086e4808 _ZN15CSwdlOutputFileD1Ev=0x086e5bfc _ZN14CSwdlFlashInfoC1Ev=0x086abc90 _ZN14CSwdlFlashInfoD1Ev=0x086abbf0 _ZN17CSwdlFileLineListC1Eii=0x0860f394 _ZN17CSwdlFileLineListD1Ev=0x0860caa4 _ZN17CSwdlHmiEventDataC1EiiiRK9CHBStringS2_ii=0x0863a360 _ZN17CSwdlHmiEventDataD1Ev=0x0863a324 _ZN17CSwdlUnsignedListC1Ev=0x08099b5c _ZN17CSwdlUnsignedListD1Ev=0x080728e0 system=0x085d08d4 open=0x086e86f4 close=0x086e8aac __get_errno_ptr=0x0804acc0 _ZN13CASWDLVersionC1Eiii=0x08640ef0 _ZN9CSwdlLockC1Eiiii=0x086e2e40 _ZN9CSwdlLockD1Ev=0x086e3144 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN15CSwdlStringListD1Ev=0x0804d4b0 _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringC1ERK9CHBString=0x08609b1c _ZN11CSwdlStringC1ERKS_=0x08609b84 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN11CSwdlStringC1Ev=0x08609ac0 _ZN14CSwdlInputFileC1Ev=0x086e6200 _ZN14CSwdlInputFileD1Ev=0x086e6554 _ZN15CSwdlOutputFileC1Ev=0x086e4808 _ZN15CSwdlOutputFileD1Ev=0x086e5bfc _ZN14CSwdlFlashInfoC1Ev=0x086abc90 _ZN14CSwdlFlashInfoD1Ev=0x086abbf0 _ZN17CSwdlFileLineListC1Eii=0x0860f394 _ZN17CSwdlFileLineListD1Ev=0x0860caa4 _ZN17CSwdlHmiEventDataC1EiPK15CSwdlStringListiRK9CHBStringS5_ii=0x0863a360 _ZN17CSwdlHmiEventDataD1Ev=0x0863a324 _ZN17CSwdlUnsignedListC1Ev=0x08099b5c _ZN17CSwdlUnsignedListD1Ev=0x080728e0 system=0x085d08d4 open=0x086e86f4 close=0x086e8aac __get_errno_ptr=0x0804acc0 _ZN13CASWDLVersionC1Eiii=0x08640ef0 _ZN9CSwdlLockC1Eiiii=0x086e2e40 _ZN9CSwdlLockD1Ev=0x086e3144 */
 #include "CHBTrace.h"
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSWDLDevCtrlSelection.h"
@@ -92,7 +92,7 @@ void CSWDLDevCtrlSelection::requestStartUpdate()
         m_stub.acceptStartDownload();
         m_config.requestConfiguration();
         m_selections = 0;
-        selectDefaults();
+        checkConnections();
         m_selections++;
         m_popupTimer.start(1000, 1);
         m_presCtrl.setState(4, 0);
@@ -157,7 +157,7 @@ int CSWDLDevCtrlSelection::isValueMissing(const CSwdlString &section, const CSwd
     return values.indexOf(value.toUpper()) == -1;
 }
 
-void CSWDLDevCtrlSelection::requestStartDownload(int allowed)
+void CSWDLDevCtrlSelection::onStartAllowed(int allowed)
 {
     CHBTrace trace(&tiSelection);
     if (!allowed) {

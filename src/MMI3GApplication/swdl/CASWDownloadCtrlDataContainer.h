@@ -2,21 +2,26 @@
 #define CASWDOWNLOADCTRLDATACONTAINER_H
 
 #include "CASWDLVersion.h"
+#include "CSwdlFileLineList.h"
 #include "CSwdlTypes.h"
 
 struct CSwdlDeviceInfo;
 class CSwdlDeviceNameList;
-class CSwdlFileLineList;
 class CASWDLDownloadControl;
 class CASWDLDeviceTable;
 
 struct CASWDLModuleInfo {
     CSwdlString name() const __asm__("FUN_08609e88");
+    int instance() const { return m_instance; }
+    int bootloaderVersion() const { return m_bootloaderVersion; }
+    int applicationVersion() const { return m_applicationVersion; }
 
     CSwdlString m_name;
     int m_c;
     unsigned char m_instance;
-    int m_14[10];
+    int m_bootloaderVersion;
+    int m_applicationVersion;
+    int m_1c[8];
     int m_isUnchanged;
     int m_type;
 };
@@ -42,6 +47,7 @@ public:
     void selectBootloader(unsigned char module, int selection) __asm__("FUN_0865b20c");
     void setSelected(int selected) __asm__("FUN_0865b250");
     CASWDLModuleInfoList &modules() { return m_modules; }
+    const unsigned char &moduleCount() const { return m_moduleCount; }
     unsigned instance() const { return m_instance; }
     int state() const { return m_state; }
     int taskId() const { return m_taskId; }
@@ -60,7 +66,9 @@ private:
     int m_18[3];
     int m_language;
     int m_release;
-    int m_2c[8];
+    int m_2c[2];
+    unsigned char m_moduleCount;
+    int m_38[5];
     CASWDLModuleInfoList m_modules;
     int m_84[10];
     int m_state;
@@ -74,6 +82,7 @@ public:
     CSwdlDeviceNameList deviceNames() const __asm__("FUN_086591a4");
     void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086585f8");
     CASWDLDeviceEntry &at(int i) __asm__("FUN_0860fea4");
+    CASWDLDeviceEntry &operator[](int i) const __asm__("FUN_08610820");
 };
 
 struct CASWDLModuleEntry {
@@ -150,7 +159,7 @@ public:
     virtual unsigned region();
     virtual void setRegion(int region);
     virtual void v4();
-    virtual void v5();
+    virtual const CSwdlString &name();
     virtual void setHardwareIndex(const CSwdlString &index);
     virtual void v7();
     virtual void setVariant(const CSwdlString &variant);
@@ -282,6 +291,11 @@ public:
     void confirmReboot() __asm__("FUN_0867c884");
     CSwdlString updatePath() __asm__("FUN_0867516c");
     int currentMedium() __asm__("FUN_086751f8");
+    int hasFailedDevices() __asm__("FUN_086765fc");
+    int isCriticalEventPending() __asm__("FUN_086763d4");
+    void confirmCriticalEvent() __asm__("FUN_08676430");
+    void logPhase() __asm__("FUN_0868788c");
+    CSwdlFileLineList &versionLines() { return m_versionLines; }
     void updateStarted() __asm__("FUN_08688c94");
     void ignoreDevice(const CSwdlString &name, int instance) __asm__("FUN_08680988");
     int maxParallelDownloads() __asm__("FUN_086780dc");
@@ -314,6 +328,10 @@ public:
     CASWDLMetaInfo *metaInfo() __asm__("FUN_08676d34");
     int installedVersion(signed char device, signed char module) __asm__("FUN_0867eca8");
     int availableVersion(signed char device, signed char module) __asm__("FUN_0867eb7c");
+
+private:
+    int m_c8[172];
+    CSwdlFileLineList m_versionLines;
 };
 
 extern CASWDownloadCtrlDataContainer *dataContainer __asm__("d_09a3843c");

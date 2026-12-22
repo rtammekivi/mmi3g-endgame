@@ -2777,6 +2777,7 @@ split src/MMI3GApplication/swdl/CSwdlDomainList.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_update.cc
 split src/MMI3GApplication/swdl/CSwdlEventMessage.cc
 split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_start.cc
+split src/MMI3GApplication/swdl/CSWDLDevCtrlSelection_hint.cc
 split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc

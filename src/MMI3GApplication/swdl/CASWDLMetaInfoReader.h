@@ -16,6 +16,7 @@ public:
     void start(const CSwdlString &path, int phase) __asm__("FUN_086a86b0");
     void setServer(const CHBString &server) __asm__("FUN_086a8c08");
     int exportTo(CSwdlFileLineList &lines, int, int, int) __asm__("FUN_086a8c94");
+    void cancel() __asm__("FUN_086a8c60");
     void setSource(int source) { m_source = source; }
 
     const CSwdlString &path() const { return m_path; }
