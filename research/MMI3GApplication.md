@@ -4763,3 +4763,22 @@ Differences are the number of instructions of the best draft that differ.
   were tried.
 - `08e2676c` (`responseLI_ValueListGet`): right size (211), 41 lines. The handle, `this` and the start index sit in other registers. Best with
   the size read before the option count and the option set outside the loop.
+
+## Literature application, SDS lists (0x8f16000-0x8f24000, `lwt/`)
+
+- `08f20fe0` (`CLwtSDSDataCollectorStrTiles::readTileSize`): right size, only the header pointer and the row amount swap `r3` and `r7`.
+  Ruled out: a header reference, a separate index or offset, the other term orders.
+- `08f21044` (`readTileHeaderFromBinary` of the same class): 115 instructions against 121. The firmware keeps the header pointer in `r10` and
+  builds the address of the second corner again for each call, ours keeps that address and spills the header. Ruled out: ternary, `if` and
+  inline helper for the larger extent.
+- `08f209a4` (`CLwtSDSDataCollectorSpellchars::moveToFirst`): 144 against 136. The firmware spills the statistics address and the character
+  pointer to the stack and derives the end of the text from the former. Ruled out: index and pointer loops, a separate end pointer.
+- `08f21964` (`CLwtSDSDataCollectorStrList::getData`): right size, 12 lines. For the arguments of the "Seek failed" trace the firmware copies
+  the address of the location and reads it with a post-increment; a reference to the location reads the index first.
+  Needs a nested test of a flag for the positioned record and `_Ctype` declared as a constant pointer.
+- `08f22cb8` (`CLwtSDSRowData` constructor): 105 against 99. The firmware has the zero of the first loop test in its own register and so keeps
+  the created flag on the stack. Ruled out: `bool`, a guard before the loop, `do`, unsigned index.
+- `08f22e18` (`CLwtSDSFileHeader` constructor): only the store order and address registers differ (31 lines after permuting the statements);
+  the firmware stores the last member first.
+- `08f23f70` (`CLwtSDSFileIO::convertLocationName`): the firmware loads and tests the first character again at the loop entry and compares the
+  lower case range unsigned. Ruled out: `int` range helpers, an assignment in the loop condition, an early return.

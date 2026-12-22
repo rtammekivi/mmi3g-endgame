@@ -5549,6 +5549,15 @@ split src/MMI3GApplication/nav/CLinearizer_dtor.cc
 split src/MMI3GApplication/lwt/CLwtSDSFileHeader.cc
 split src/MMI3GApplication/lwt/CLwtSDSFileIO.cc
 split src/MMI3GApplication/lwt/CLwtSDSOptionString.cc
+split src/MMI3GApplication/lwt/CLwtDirAccess.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorPoi.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorPoiSearch.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorSearch.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorSpellchars.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorStrList.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorStrListML.cc
+split src/MMI3GApplication/lwt/CLwtSDSDataCollectorStrTiles.cc
+split src/MMI3GApplication/lwt/CLwtSDSRowData.cc
 split src/MMI3GApplication/nav/CLwtGeoIndexSearch_dtor.cc
 split src/MMI3GApplication/nav/CNavRISegmentInfo_getters.cc
 split src/MMI3GApplication/nav/CRGOptionAccess_dtor.cc

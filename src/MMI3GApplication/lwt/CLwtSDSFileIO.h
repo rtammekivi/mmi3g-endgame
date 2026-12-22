@@ -24,6 +24,8 @@ public:
     CLwtSDSFileIO();
     ~CLwtSDSFileIO();
 
+    int getType() const __asm__("FUN_08f18c50");
+    const char *getDirectory() const __asm__("FUN_08f18c60");
     static const char *getColumnName(unsigned column) __asm__("FUN_08f2380c");
     static const char *getFormatName(unsigned format) __asm__("FUN_08f23834");
     static const char *getFileExtension(unsigned format) __asm__("FUN_08f2385c");
