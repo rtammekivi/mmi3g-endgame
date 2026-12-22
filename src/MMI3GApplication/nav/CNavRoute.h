@@ -11,6 +11,7 @@ public:
     CNavLocationDetails();
     CNavLocationDetails(const CNavLocationDetails &other);
     CNavLocationDetails(const CNavLocation &location, const CHBString &description);
+    CNavLocationDetails(const CNavLocation &description, const CNavLocation &location, const CNavLocation &details, const CHBString &title);
     ~CNavLocationDetails();
     CNavLocationDetails &operator=(const CNavLocationDetails &other) __asm__("FUN_08344ee0");
     bool operator==(const CNavLocationDetails &other) const __asm__("FUN_08344e74");

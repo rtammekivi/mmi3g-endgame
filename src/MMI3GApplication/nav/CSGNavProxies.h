@@ -246,6 +246,7 @@ public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
     int requestETC_SendACLineCommand(void *listener, const CHBString &command) __asm__("FUN_08105fb0");
+    int requestLI_GetValueList(CSGNavAppEventListener *listener, const CNavLocation &location, int nextPage, int sortOrder, int isCountRequested, int flags, const CHBString &anchor, int count) __asm__("FUN_0810626c");
     void requestLI_SetStartPosition(const CNavLocation &location) __asm__("FUN_08106780");
     int requestLI_GetDetails(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");

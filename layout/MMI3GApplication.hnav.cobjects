@@ -3922,9 +3922,11 @@ split src/MMI3GApplication/nav/CGNavAppRISM_dtor.cc
 split src/MMI3GApplication/nav/CGNavAppRISM_ric.cc
 split src/MMI3GApplication/nav/CGNavAppRISM_ricHandles.cc
 split src/MMI3GApplication/nav/CGNavAppRRDummySM.cc
+split src/MMI3GApplication/nav/CGNavAppPOISM.cc
 split src/MMI3GApplication/nav/CGNavAppSOSM.cc
 split src/MMI3GApplication/nav/CGNavAppSOSM_events.cc
 split src/MMI3GApplication/nav/CGNavAppSOSM_ctor.cc
+split src/MMI3GApplication/nav/CGNavAppUtil.cc
 split src/MMI3GApplication/nav/CNavTitledValue.cc
 split src/MMI3GApplication/nav/CNavAppTraceCallbacks.cc
 split src/MMI3GApplication/nav/CNavAppTraceCallbacks_locations.cc

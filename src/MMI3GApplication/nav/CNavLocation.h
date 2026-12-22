@@ -40,6 +40,8 @@ public:
     CNavLocationEntry();
     ~CNavLocationEntry();
     int getCriterion() const __asm__("FUN_0811e4a8");
+    void setText(const CHBString &text) __asm__("FUN_0813ecc4");
+    int getFormat() const __asm__("FUN_0811e4b8");
     CHBString getValue() const __asm__("FUN_0811e4c8");
     void setCriterion(int criterion) __asm__("FUN_081270de");
 
