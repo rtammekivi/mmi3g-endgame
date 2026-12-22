@@ -36,6 +36,20 @@ struct CGMapViewPoint {
     int m_y;
 };
 
+struct CGMapViewSize {
+    CGMapViewSize(int width, int height) : m_width(width), m_height(height) {}
+    CGMapViewSize(const CGMapViewSize &other);
+
+    int m_width;
+    int m_height;
+};
+
+struct CGMapViewScreenRect {
+    CGMapViewScreenRect(const CGMapViewPoint &position, const CGMapViewSize &size);
+
+    int m_0[4];
+};
+
 struct CGMapViewPosition {
     CGMapViewPosition(double x, double y) : m_x(x), m_y(y) {}
     CGMapViewPosition(const CGMapViewPosition &other);
@@ -137,6 +151,7 @@ public:
                              unsigned short curveInterval, double start, double end) __asm__("FUN_08d2b30c");
     void scrollToPosition(const CGMapViewPosition &direction, int isSoft, unsigned short speed, unsigned short interval,
                           unsigned short curveInterval, double start, double end) __asm__("FUN_08d2b3c8");
+    int requestCamera(CGMapViewClient *client) __asm__("FUN_08d2b484");
     void setStartDestinationViewport(const CGMapViewPosition &destination, int border) __asm__("FUN_08d2b4cc");
     void startAutomaticRotation(short direction, int interval) __asm__("FUN_08d2b524");
     void setCityModelVisible(int isVisible) __asm__("FUN_08d2b594");
@@ -164,6 +179,7 @@ public:
     void setViewportFrame(const CGMapViewPoint &topLeft, const CGMapViewPoint &bottomRight) __asm__("FUN_08d2bc94");
     void selectPoiById(int high, int low, const CGMapViewTileHandle &tile, int element, int x, int y, int type, int option)
         __asm__("FUN_08d2bd24");
+    void setScreenViewport(const CGMapViewScreenRect &viewport) __asm__("FUN_08d2c140");
     int unfreeze(CGMapViewClient *client) __asm__("FUN_08d2becc");
     void startAutomaticScroll(int index, const CGMapViewPoint &direction) __asm__("FUN_08d2bf14");
     void showTmc(const CGMapViewSearchArea &area, int isFirst) __asm__("FUN_08d2bf64");

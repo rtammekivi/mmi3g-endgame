@@ -7734,6 +7734,11 @@ split src/MMI3GApplication/mapviewer/CGMapViewCommands_view.cc
 split src/MMI3GApplication/mapviewer/CGMapViewCommands_scroll.cc
 split src/MMI3GApplication/mapviewer/CGMapViewCommands_select.cc
 split src/MMI3GApplication/mapviewer/CGMapViewCommands_test.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_requests.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_region.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_viewport.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_routeBrowser.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_configuration.cc
 split src/MMI3GApplication/mapviewer/CGMapWindowManagerResponseEventStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGProviderStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGRendererStaticInit.cc
