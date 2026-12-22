@@ -3797,6 +3797,12 @@ split src/MMI3GApplication/most/CWindowController.cc
 split src/MMI3GApplication/most/CHBFunctionSearchArrayWindow.cc
 split src/MMI3GApplication/most/CHBFunctionMoveArrayWindow.cc
 split src/MMI3GApplication/most/CHBFunctionArrayWindows_sendErrorAck.cc
+split src/MMI3GApplication/most/CHBFunctionCreateArrayWindow_read.cc
+split src/MMI3GApplication/most/CHBFunctionDestroyArrayWindow_read.cc
+split src/MMI3GApplication/most/CHBFunctionDynArrayDel_read.cc
+split src/MMI3GApplication/most/CHBFunctionDynArrayIns_read.cc
+split src/MMI3GApplication/most/CHBFunctionArrayWindows_params.cc
+split src/MMI3GApplication/most/CHBFunctionMethodUnclassified_read.cc
 split src/MMI3GApplication/most/CWindowedArraySession.cc
 split src/MMI3GApplication/most/CSyncLogicalDevice.cc
 split src/MMI3GApplication/most/CRPMFunctions.cc
