@@ -9,8 +9,10 @@ extern "C" void *memset(void *to, int value, unsigned size);
 void *operator new(unsigned size) throw();
 void *operator new[](unsigned size) throw();
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+void hbFatal(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
 
 extern const char sourceFile[] __asm__("s_09488a54");
+extern const char unknownType[] __asm__("s_09488a80");
 extern const char noSpace[] __asm__("s_09488aa0");
 extern const CHBTraceInfo serializeTrace __asm__("d_09cd8bf8");
 
@@ -34,6 +36,13 @@ extern "C" unsigned strlen(const char *s);
 
 void readVarint(const unsigned char *data, long long *value) __asm__("FUN_083221fe");
 int writeVarint(unsigned char *data, long long value) __asm__("FUN_0832254c");
+
+static inline void readBytes(void *to, const char *&from, const unsigned &size)
+{
+    memcpy(to, from, size);
+    if (__builtin_expect(from != 0, 1))
+        from += size;
+}
 
 void readVarint(const unsigned char *data, long long *value)
 {
@@ -170,6 +179,51 @@ CHBString CHBSqlSerializedRecordset::columnName(int column) const
     if ((unsigned)column >= m_columnCount)
         hbAssertFailed(172, sourceFile);
     return m_names[column];
+}
+
+bool CHBSqlSerializedRecordset::next()
+{
+    if (!m_cells.m_cells)
+        allocateCells();
+    if (m_row >= m_rowCount)
+        return false;
+    CHBBinaryPtr buffer = m_cells.m_data.ptr();
+    unsigned size = 0;
+    const char *data = buffer.get()->data(0, &size);
+    if (data) {
+        const char *p = data + m_offsets[m_row];
+        for (unsigned i = 0; i < m_columnCount; i++) {
+            unsigned char head;
+            readBytes(&head, p, 1);
+            if (m_cells.m_cells && m_cells.m_cells[i]) {
+                m_cells.m_cells[i]->m_type = head >> 4;
+                switch (m_cells.m_cells[i]->m_type) {
+                case SQL_CELL_INTEGER: {
+                    unsigned char bytes[9];
+                    long long value;
+                    readBytes(bytes, p, head & 15);
+                    readVarint(bytes, &value);
+                    memcpy(m_cells.m_cells[i]->m_data, &value, sizeof(value));
+                    break;
+                }
+                case SQL_CELL_TEXT:
+                case SQL_CELL_BLOB: {
+                    unsigned length;
+                    readBytes(&length, p, 4);
+                    m_cells.m_cells[i]->m_size = length;
+                    readBytes(m_cells.m_cells[i]->m_data, p, length);
+                    break;
+                }
+                case SQL_CELL_NULL:
+                    break;
+                default:
+                    hbFatal(245, sourceFile, unknownType);
+                }
+            }
+        }
+    }
+    m_row++;
+    return true;
 }
 
 static inline int isAnyZero(int a, int b)

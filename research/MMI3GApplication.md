@@ -3521,9 +3521,6 @@ Parked:
   and copies it to `r4` for the loop; ours loads `r4` directly. Everything else matches with `if (m_functions) for (int i = 0;
   i < m_functions->count() && result.isOk(); i++) { CHBSqlFunctionEntry entry((*m_functions)[i]); ... }`. Ruled out: pointer
   and reference locals, inline accessors, a `const` or `int` member, `&&` guards, `while`, twelve optimiser flags.
-- `083228d4` (`CHBSqlSerializedRecordset::next`): one delay slot. The skip over `p += length` after the text copy takes
-  the loop's `i` load from its target, the firmware takes `length` from the fall-through. Ruled out: order of the
-  cases, `continue`, the copy written out, a later or earlier `length`.
 - `08332a0c` (`readRows` in `CHBSqlConvert.cc`): only the `offsets` parameter reload before `m_count` and the order of
   `left = 0` against the pointer store differ. Ruled out: order of locals, a ternary, a reference to the count.
 - `083275b0` (`CHBList<CHBVariantRow>` capacity constructor): the last element constructor is a tail call in ours and a plain
