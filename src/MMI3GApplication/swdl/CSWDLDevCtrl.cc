@@ -129,7 +129,7 @@ void CSWDLDevCtrl::downloadStarted()
 
 void CSWDLDevCtrl::processDownloadEvent(const CSwdlVersionEvent &event)
 {
-    switch (event.m_state) {
+    switch (event.m_event.state()) {
     case 5:
         setDownloadState(2, false);
         break;
@@ -200,7 +200,7 @@ void CSWDLDevCtrl::resumeDownload()
 {
     CHBTrace trace(&tiResumeDownload);
     trace.info(sResumeDownloadPhase, m_phase);
-    dataContainer->m_downloadControl.reset(0);
+    dataContainer->reset(0);
     responseUpdateDlError(CHBString(s1), 0, 0, CHBString(sText0), 0);
     finishDownload();
 }

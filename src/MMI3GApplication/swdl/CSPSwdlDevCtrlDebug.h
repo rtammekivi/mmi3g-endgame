@@ -8,6 +8,7 @@ public:
     void setDevicesInvalidModule(const CSwdlStringList &devices) __asm__("FUN_086c2580");
     void setDevicesWaitingForDownload(const CSwdlStringList &devices) __asm__("FUN_086c25e0");
     void setDownloadState(const int &state) __asm__("FUN_086c26f0");
+    void setVersionState(const int &state) __asm__("FUN_086c24e4");
     void responseGetFileNames(const CSwdlStringList &names, const unsigned char &part, const unsigned char &parts)
         __asm__("FUN_086c1d54");
     void responseGetDevices(const CSwdlStringList &devices) __asm__("FUN_086c2050");
@@ -32,7 +33,7 @@ public:
     void traceProductionModeResult(int enable) __asm__("FUN_0862d578");
     void setProductionModeValid(int valid) __asm__("FUN_0862d5d0");
     void requestEraseFpga() __asm__("FUN_0862da68");
-    void requestSetProductionMode() __asm__("FUN_0862dba4");
+    void requestSetProductionMode(const int &enable) __asm__("FUN_0862dba4");
     void traceSetDownloadMode(const int &mode) __asm__("FUN_0862d6ac");
     void traceReboot(const int &reason) __asm__("FUN_0862dbe8");
     void requestSetDownloadState(const int &state, const int &medium) __asm__("FUN_0862d628");

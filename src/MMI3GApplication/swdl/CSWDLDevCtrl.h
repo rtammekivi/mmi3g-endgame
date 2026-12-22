@@ -9,6 +9,7 @@ public:
     void start(int interval, int count) __asm__("FUN_086ed104");
     void stop() __asm__("FUN_086ed11a");
     int isRunning() __asm__("FUN_086ed15c");
+    int isExpired(int timer) __asm__("FUN_086ed146");
 
 private:
     int m_0[4];
@@ -43,12 +44,24 @@ private:
     int m_0[14];
 };
 
+class CSwdlFileLineList {
+public:
+    CSwdlFileLineList(int, int);
+    ~CSwdlFileLineList();
+    int count() const __asm__("FUN_0860cfc8");
+    CSwdlString &at(int i) __asm__("FUN_0860fb94");
+
+private:
+    int m_0[3];
+};
+
 class CASWDLMetaInfoReader {
 public:
     void setPath(const CSwdlString &path) __asm__("FUN_086a584c");
     int import(const CSwdlStringList &lines) __asm__("FUN_086a77a4");
     void start(const CSwdlString &path, int phase) __asm__("FUN_086a86b0");
     void setServer(const CHBString &server) __asm__("FUN_086a8c08");
+    int exportTo(CSwdlFileLineList &lines, int, int, int) __asm__("FUN_086a8c94");
     void setSource(int source) { m_source = source; }
 
     const CSwdlString &path() const { return m_path; }
@@ -119,6 +132,14 @@ private:
     int m_0[7];
 };
 
+class CSwdlDeviceNameList {
+public:
+    ~CSwdlDeviceNameList();
+
+private:
+    int m_0[4];
+};
+
 class CSWDLDevCtrlBase {
 public:
     virtual void v0();
@@ -151,7 +172,7 @@ public:
     virtual void v21();
     virtual void v22();
     virtual void setDeviceInfo(const CSwdlDeviceInfo &info);
-    virtual void v24();
+    virtual void setReleaseSelected(int selected);
     virtual void v25();
     virtual void setDmState(const int &state);
     virtual void v27();
@@ -160,6 +181,8 @@ public:
     virtual void responseUpdateDlError(const CHBString &device, const int &error, const int &detail,
                                        const CHBString &text, int button);
 
+    void requestStartSwUpdate() __asm__("FUN_086340f8");
+    void setDeviceNames(const CSwdlDeviceNameList &names) __asm__("FUN_086347e8");
     void setReleaseNames(const CSwdlStringList &names) __asm__("FUN_086345e0");
     void requestSetDlServer(const CHBString &server) __asm__("FUN_08634024");
     void requestSetRelease(const CHBString &release) __asm__("FUN_086340a0");
@@ -177,9 +200,20 @@ private:
     CHBString m_name;
 };
 
-struct CSwdlVersionEvent {
-    int m_0[6];
+class CSwdlDownloadState {
+public:
+    int state() const { return m_state; }
+    int value() const { return m_value; }
+
+private:
+    int m_0;
     int m_state;
+    int m_value;
+};
+
+struct CSwdlVersionEvent {
+    int m_0[5];
+    CSwdlDownloadState m_event;
 };
 
 class CSWDLDevCtrl : public CSWDLDevCtrlBase, public CSPHSWDownloadStubDebug {
@@ -234,6 +268,9 @@ public:
         __asm__("FUN_08625970");
     void onPersistenceBuffer(int instance, long long key, const CSwdlBuffer &data, const int &error)
         __asm__("FUN_08628188");
+    void processTimer(int timer) __asm__("FUN_0862951c");
+    void onDownloadEvent(const CSwdlVersionEvent &event) __asm__("FUN_0862c108");
+    void requestStartSwUpdate() __asm__("FUN_0862a4cc");
     int isChecksumValid() __asm__("FUN_08627d70");
     void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08627004");
     void createPresentationControls() __asm__("FUN_08626394");

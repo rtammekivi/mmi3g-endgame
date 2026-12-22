@@ -3,6 +3,11 @@
 
 #include "CSwdlTypes.h"
 
+static inline int hasFailed(int result)
+{
+    return result ^ 1;
+}
+
 class CSwdlInputFile {
 public:
     CSwdlInputFile();
@@ -10,10 +15,12 @@ public:
     int open(const CSwdlString &path, int mode, int flags) __asm__("FUN_086e6970");
     int exists(const CSwdlString &path, int flags) __asm__("FUN_086e732c");
     int readLine(CSwdlString &line) __asm__("FUN_086e7ab4");
+    int get(unsigned char &value) __asm__("FUN_086e6920");
     int close() __asm__("FUN_086e63c4");
 
 private:
-    int m_0[50];
+    int *const m_file;
+    int m_4[49];
 };
 
 class CSwdlOutputFile {
@@ -22,14 +29,16 @@ public:
     ~CSwdlOutputFile();
     int create(const CSwdlString &path) __asm__("FUN_086e48ac");
     int open(const CSwdlString &path, int append) __asm__("FUN_086e5588");
-    int put(int value) __asm__("FUN_086e5958");
+    int truncate(const CSwdlString &path) __asm__("FUN_086e4618");
+    int put(unsigned char value) __asm__("FUN_086e5958");
     int close() __asm__("FUN_086e5ac0");
     int remove(const CSwdlString &path) __asm__("FUN_086e4b88");
     int rename(const CSwdlString &from, const CSwdlString &to) __asm__("FUN_086e4ce4");
     int write(const CSwdlString &text) __asm__("FUN_086e45d0");
 
 private:
-    int m_0[40];
+    int *const m_file;
+    int m_4[39];
 };
 
 #endif

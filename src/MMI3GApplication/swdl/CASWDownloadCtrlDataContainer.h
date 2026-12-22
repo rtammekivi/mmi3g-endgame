@@ -4,6 +4,10 @@
 #include "CSwdlTypes.h"
 
 struct CSwdlDeviceInfo;
+class CSwdlDeviceNameList;
+class CSwdlFileLineList;
+class CASWDLDownloadControl;
+class CASWDLDeviceTable;
 
 struct CASWDLModuleInfo {
     CSwdlString name() const __asm__("FUN_08609e88");
@@ -59,6 +63,8 @@ class CASWDLDeviceTable {
 public:
     CASWDLDeviceEntry *find(const CSwdlString &name, int instance) __asm__("FUN_08658474");
     int count() const __asm__("FUN_0860ead8");
+    CSwdlDeviceNameList deviceNames() const __asm__("FUN_086591a4");
+    void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086585f8");
     CASWDLDeviceEntry &at(int i) __asm__("FUN_0860fea4");
 };
 
@@ -109,7 +115,7 @@ class CSwdlVariant {
 public:
     virtual void v0();
     virtual void v1();
-    virtual int region();
+    virtual unsigned region();
     virtual void setRegion(int region);
     virtual void v4();
     virtual void v5();
@@ -130,10 +136,49 @@ public:
     CASWDLDirectoryEntry *find(const CSwdlString &device, const CSwdlString &module, int instance,
                                bool application) __asm__("FUN_08656670");
     int isAnyVersionWrong() __asm__("FUN_08656500");
+    void setLines(const CSwdlStringList &lines) __asm__("FUN_08657668");
+    void prepareDevice(CASWDLDownloadControl *control, CASWDLDeviceTable *devices, const CSwdlString &name, int flags)
+        __asm__("FUN_08656d1c");
 };
 
-class CASWDownloadCtrlDataContainer {
+class CASWDLDownloadQueue {
 public:
+    int count() __asm__("FUN_0865c664");
+    int current(int i) __asm__("FUN_0865ce18");
+    CSwdlString deviceName(int i) __asm__("FUN_0865cbd8");
+    int deviceInstance(int i) __asm__("FUN_0865cb88");
+    int state(int file) __asm__("FUN_08661998");
+    CSwdlString moduleName(int file) __asm__("FUN_0865fc6c");
+    CSwdlString fileName(int file) __asm__("FUN_0865fbe4");
+    int progress(int file) __asm__("FUN_0866182c");
+    int remainingTime(int file) __asm__("FUN_0865f358");
+};
+
+class CASWDownloadCtrlDataContainerBase {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual int moduleCount(signed char device);
+    virtual void v7();
+    virtual void v8();
+    virtual CSwdlString moduleName(signed char module, signed char device);
+    virtual unsigned char moduleInstance(signed char module, signed char device);
+
+private:
+    int m_4[41];
+};
+
+class CASWDownloadCtrlDataContainer : public CASWDownloadCtrlDataContainerBase, public CASWDLDownloadControl {
+public:
+    CASWDLDownloadQueue *downloadQueue() __asm__("FUN_08678118");
+    const CSwdlIntList &waitingDevices() __asm__("FUN_08674aa8");
+    const CSwdlIntList &invalidDevices() __asm__("FUN_08674ae4");
+    void setPhase(int phase) __asm__("FUN_0867bb98");
+    void selectRelease(int selected) __asm__("FUN_0867f464");
     CASWDLDirectory *directory() __asm__("FUN_08677e98");
     bool startReadMetaInfo() __asm__("FUN_08679fa4");
     CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");
@@ -163,21 +208,6 @@ public:
     CASWDLMetaInfo *metaInfo() __asm__("FUN_08676d34");
     int installedVersion(signed char device, signed char module) __asm__("FUN_0867eca8");
     int availableVersion(signed char device, signed char module) __asm__("FUN_0867eb7c");
-
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual int moduleCount(signed char device);
-    virtual void v7();
-    virtual void v8();
-    virtual CSwdlString moduleName(signed char module, signed char device);
-    virtual unsigned char moduleInstance(signed char module, signed char device);
-
-    int m_4[41];
-    CASWDLDownloadControl m_downloadControl;
 };
 
 extern CASWDownloadCtrlDataContainer *dataContainer __asm__("d_09a3843c");

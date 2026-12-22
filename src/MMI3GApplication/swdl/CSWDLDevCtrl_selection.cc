@@ -196,7 +196,7 @@ void CSWDLDevCtrl::downloadFinished()
     } else if (m_phase == 3) {
         markBoloDevicesDone(1, 0);
     } else if (m_phase == 4) {
-        dataContainer->m_downloadControl.reset(1);
+        dataContainer->reset(1);
         CHBString result;
         if (dataContainer->directory()->isAnyVersionWrong()) {
             responseDownloadResult(1);
