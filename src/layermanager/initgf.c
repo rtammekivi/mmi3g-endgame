@@ -135,12 +135,12 @@ int initGF(void)
             continue;
         updateList.displays[i].nlayers = display->info.nlayers;
         updateList.displays[i].layers = calloc(1, updateList.displays[i].nlayers * 3 * sizeof(LayerUpdate));
+        updateList.displays[i].capture = NULL;
         updateList.displays[i].reorder = 0;
-        updateList.displays[i].reserved = 0;
         list->displays[i].nlayers = display->info.nlayers;
         list->displays[i].handles = calloc(1, list->displays[i].nlayers * sizeof(gf_layer_t));
+        list->displays[i].capture = NULL;
         list->displays[i].reorder = 0;
-        list->displays[i].reserved = 0;
         if (updateList.displays[i].layers == NULL || list->displays[i].handles == NULL) {
             for (j = 0; j < i; j++) {
                 if (updateList.displays[j].layers != NULL)

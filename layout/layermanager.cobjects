@@ -10,6 +10,7 @@
 080465d8 src/layermanager/initdisplayable.c .rodata=08051ea4
 08046cf4 src/layermanager/insertdisplayable.c .rodata=08051ff4
 08046da0 src/layermanager/assignsurfaces.c .rodata=08052024
+080478c8 src/layermanager/assignlayers.c .rodata=080520b4
 080482ec src/layermanager/chipsetup.c
 0804842c src/layermanager/initgf.c .rodata=080520ec
 08048b10 src/layermanager/triggerupdate.c

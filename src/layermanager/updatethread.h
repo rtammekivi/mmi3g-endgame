@@ -38,8 +38,8 @@ typedef struct {
         LayerUpdate *layers;
         gf_layer_t *handles;
     };
+    gf_vcap_t capture;
     int reorder;
-    int reserved;
 } DisplayUpdate;
 
 typedef struct {

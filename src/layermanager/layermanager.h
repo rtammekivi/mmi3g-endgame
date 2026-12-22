@@ -192,7 +192,7 @@ int calculateBounds(Layer *layer, int *x1, int *y1, int *x2, int *y2) __asm__("F
 void insertDisplayable(int index, int position, Displayable *displayable) __asm__("FUN_08046cf4");
 void assignSurfaces(int index) __asm__("FUN_08046da0");
 void flipBackground(int terminated, int index) __asm__("FUN_080466ec");
-void assignLayers(int *cids, int count, int index) __asm__("FUN_080478c8");
+void assignLayers(int *cids, unsigned count, int index) __asm__("FUN_080478c8");
 void freeDummySurface(void) __asm__("FUN_080482ec");
 void setChip(Chip type) __asm__("FUN_08048364");
 void setVideoSource(int cid, int source) __asm__("FUN_080483e8");
