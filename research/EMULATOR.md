@@ -1,19 +1,22 @@
 # Emulator
 
-`emu/` is a QEMU machine for the 3G High (`-M mmi3g`): the SH7785 with its on-chip devices, and in time the board's
-chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh [ifs]` boots the
-built card (`out/build/fw/card`, `FW=` another firmware directory; the stock `fw/` when no card is built) with the
+`emu/` is a QEMU machine for the 3G High (`-M mmi3g`) and the 3G Basic (`-M mmi3g-basic`, below): the SH7785 with its on-chip devices, and in time the board's
+chips as models of their registers and wire protocols, so the firmware runs unchanged. `emu/run.sh hnav|bnav [ifs]`
+boots the High or the BNav; without a name it asks in a terminal and fails in a script. It takes the built card
+(`out/build/fw/card`, `FW=` another firmware directory; the stock `fw/` or `fw-bnav/` when no card is built) with the
 console on SCIF1 at stdio; Ctrl-A x quits. Without an `ifs` argument (or with `''`) the board boots what the flash
 holds, as the IPL does: each reset loads ifs-root from 0x780000, or ifs-emg from 0x1c0000 when ifs-root has no
 valid header, so an update written to the flash runs after its reboot. `SD=<img>` inserts an SD card. The NOR flash is `out/emu/flash-card.bin` (`out/emu/flash.bin` for stock),
 which `emu/mkflash.py` builds from the firmware's partitions on first run and again when the card's efs-system is
-newer, so `make fw` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
+newer, so `make fw hnav` and the next run test the card's aad, adblink, A2DP and HMI changes. It keeps what the firmware
 writes to it, so delete it for a fresh unit. With the card, PSSBSSProcess.sh starts `aad` and `adblink` from
 `/mnt/efs-system/bin` as on the car.
 The package is `.#qemu-mmi3g`: nixpkgs' QEMU (sh4 only) with the files under `emu/qemu/`. `emu/qemu/mmi3g.patch` holds
 only the SH4 CPU fixes (QEMU fixes below; `emu/qemu/upstream/` has them as a patch series); every device, the INTC and
 the flash live in our own files. `emu/qemu.nix` appends the board's `config MMI3G` to `hw/sh4/Kconfig` and a
 `hw/sh4/meson.build` line listing every `emu/qemu/hw/sh4/*.c`, so a new source file needs no build edit.
+
+The notes on aad, adblink, A2DP and Android Auto, and `A2DP.md` and `ANDROID-AUTO.md`, are about `main`.
 
 It boots to the boot script's `fesh -i` shell, and srv-starter brings up pci-sh7785, devf-generic with the efs
 partitions, io-net, devg-NVMEM and the Java HMI, which gets as far as its storage (`DSIStorageProvider` throws a
@@ -24,12 +27,12 @@ real hardware and is the reference for what each step should print.
 
 ## Testing the card locally
 
-`make fw` builds the card into `out/build/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
+`make fw hnav` builds the card into `out/build/fw/card`; `emu/run.sh` builds `out/emu/flash-card.bin` (and on the first
 run `out/emu/hdd.img`, a few minutes) and boots it. Arguments after the first (the IFS, `''` for the card's) go to
 QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
 
     mkdir -p out/emu/wav
-    PHONE=18d1:4ee7 emu/run.sh '' -monitor unix:/tmp/mon.sock,server,nowait \
+    PHONE=18d1:4ee7 emu/run.sh hnav '' -monitor unix:/tmp/mon.sock,server,nowait \
       -chardev socket,id=serfpga1,path=/tmp/bt.sock,server=on,wait=off \
       -chardev socket,id=btpcm,path=/tmp/btpcm.sock,server=on,wait=off \
       -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
@@ -100,7 +103,7 @@ over MOST bridged to slirp reaches the host at 10.0.0.20; `aa-phone` (`tools/aa-
 the media (4), guidance (5), system (6) and mic (7) channels, tones paced by `aad`'s 1 s pings (the guest's
 clock, so `-icount` needs no care), and the mic it receives saved as a 16 kHz WAV:
 
-    emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+    emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -netdev user,id=most,net=10.0.0.0/24,host=10.0.0.20 -global mmi3g-fpga.most-netdev=most \
       -global mmi3g-fpga.audio-dir=$PWD/out/emu/wav -global mmi3g-fpga.audio-in=MIC.raw
     out/aa-host/aa-phone -o out/emu/wav/aa-mic.wav wait:4 guide:3 wait:8 media:0 wait:30 guide:3 wait:8 \
@@ -138,7 +141,7 @@ The card goes onto a stock unit the way FLASHING.md does it on the car:
 
     rm -f out/emu/flash.bin out/emu/flash.secsi
     emu/mksd.sh
-    FW=fw SD=out/emu/sd-card.img emu/run.sh '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
+    FW=fw SD=out/emu/sd-card.img emu/run.sh hnav '' -chardev socket,id=ioc,path=/tmp/ioc.sock,server=on,wait=off \
       -monitor unix:/tmp/mon.sock,server,nowait
 
 With `emu/ioc-key.py`: `setup+back:6` opens the red engineering menu (Train Version empty, MU Software 0187;
@@ -184,7 +187,7 @@ gives a summary with MuIOC and MuINIC NOK, and Continue and Abort documentation 
 reports IOCBoloMode 1, as the model leaves its bootloader only on a KWP ECUReset. What the IOC client
 (`CSWDLIocClient`, the jobs `CHBJobIOCErase`/`Program`/`Verify` on `/dev/ipc/ch7`) waits for in the bootloader boot
 is open. The SWDL reads a module's installed version
-from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw` writes from
+from the version file in the flashed image (`etc/version/*-version.txt`, which `make fw hnav` writes from
 `version.txt`), not from metainfo: a card whose metainfo alone is bumped flashes and then shows NOK
 ("2001 -> 2001"), and the card keeps that summary on screen.
 
@@ -1309,6 +1312,40 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - +0x08 enables (NadEnable 0, NadOe 1, GpsRom 3, InicBootMode 6, InicStartI2C 7, InicTdmEn 8, Dsp0TdmEn 9);
   - +0x18 IntLvlMask, +0x24 version, +0x40 the ASRC selects;
   - +0x800-0x80c the BCMU (bus error unit, interrupt 0x0E), which dev-sysregs writes once (1, 3, ~0, ~3).
+
+## The 3G Basic
+
+`-M mmi3g-basic` boots the BNav (`BNav_EU_K0260_1_D1`, MU9304) to the Java HMI on its 400x240 screen with
+MMI3GApplication, PSSBSSProcess and mme-becker running. It is the same board with FPGA 10EE:9304 and no NV18, DM642
+or HDD; ifs-root sits at 0x580000. `emu/run.sh bnav` boots it, with its flash in `out/emu-bnav`. On first run it builds
+the flash with `sss/general` from the update's second disc (`2/sssGen`; efs-persist stays empty: the High's factory
+image is larger than the BNav's partition), then runs `emu/mkhdd.py --basic <qemu> <flash>`, the efs-persist first
+boot without a disk.
+
+- FPGA: a 256 MB BAR; top register 0x24 reads 0x00030001 (`sysregs-mmi3g-9304.cfg`).
+- Graphics core (devg-fpga.so, regmap type 0): registers at BAR+0x8000000, 8 MB video RAM at BAR+0xc000000. PnP
+  index/data at +0xe00000: 0 reads 0x6c, 1 and 2 the version (1.2), 8 the features (bit 5 blitter, 4 2D engine, 0 video
+  capture; the model has the blitter only), 9 the memory size (1 MB << 3), 0xe the interrupt (9). Interrupts at
+  +0x800000: +0 mask (1 = masked), +4 enable, +8 status (write 1 to clear); bit 0 vsync (60 Hz while enabled), bit 3
+  the engine. Without the blitter, devg-fpga still queues a blend factor from `fpga_update_alpha` but unmasks the
+  engine interrupt only with a blitter or 2D engine, so its idle wait ("Waiting for blitter") never ends and the HMI
+  resets ("event dispatch thread hanging").
+- Command queue: +0x200000 status (+0xc free words), FIFO at +0x300000. 0x80NN00RR writes NN-1 words to
+  registers RR on; 0x81xxxxxx executes; 0x40000000 raises the engine interrupt. Blitter registers: 0x10 source,
+  0x11 source alpha plane, 0x12 destination, 0x13 destination alpha plane (video RAM offsets), 0x14/0x15 source and
+  destination stride in pixels, 0x16 source and 0x17 destination position, 0x18 size (y/h in the high half),
+  0x19 colour, 0x1b blend factor. Executes: low byte 0xef fill, 0xec copy, else blend (bit 0 the colour as
+  source, bit 1 the colour's alpha, 0x208 the source alpha plane, 0x10 times the factor). In fills and copies
+  0x200 writes RGB and keeps alpha (how glyphs are coloured in the font cache) and 0x400 works on the alpha planes.
+  All surfaces the HMI uses are A8R8G8B8; RGB565 is not modelled.
+- Display controller at +0: +4 dctrl (0x4e), +8 layers (bit 1 layer 0, bit 3 layer 1 = video, bit 0 layer 2,
+  bit 2 layer 2 per-pixel alpha), +0xc layer 2 alpha, +0x18 layer 2 and +0x20 layer 0 surface (video RAM offset,
+  stride 1600). The HMI shows on layer 2 at 0x7a23e0. The model's console composites layers 0 and 2.
+- FPGA I2C (dev-i2c-hbfpga): controllers at +0x400000 (`/dev/i2c0`) and +0x490000 (`/dev/i2c2`), line 5. 0x00
+  interrupt enable, 0x04 status (nonzero done), 0x08 command (reads 0x04|0x10 buffers ready; 0x20 starts, 0x40
+  NACK), 0x10/0x14 TX/RX length, 0x18 TX FIFO (address byte first), 0x1c RX FIFO, 0x2c/0x30 FIFO sizes (64: with 0
+  the driver overruns its buffers and dies), 0x34 version. The ADV7180 sits at 0x20 on bus 0 for dev-videoctrl.
+- IOC: the hardware variant follows the machine (9304, hwVariant 4; the High keeps the car's 9307).
 
 ## What the IPL hands startup
 

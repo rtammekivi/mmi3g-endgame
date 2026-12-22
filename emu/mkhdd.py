@@ -70,18 +70,14 @@ def bdaddr(flash):
         return f.read(6).hex()
 
 
-def format_partitions(qemu, ifs, flash, path):
-    cmd = [qemu, "-M", "mmi3g", "-kernel", ifs,
-           "-drive", f"if=pflash,format=raw,file={flash}",
-           "-drive", f"if=ide,bus=1,unit=1,format=raw,file={path}",
-           "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio",
-           "-icount", "shift=2,sleep=on"]
+def first_boot(cmd, flash, disk):
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     out = [b""]
     try:
         wait(proc, out, b"# ", 300)
-        script = ["waitfor /mnt/efs-persist 60", "mount -u /mnt/efs-persist", "waitfor /dev/hd0t187.2 60"]
-        script += [f"mkqnx6fs -q /dev/{d}" for d in DEVICES]
+        script = ["waitfor /mnt/efs-persist 60", "mount -u /mnt/efs-persist"]
+        if disk:
+            script += ["waitfor /dev/hd0t187.2 60"] + [f"mkqnx6fs -q /dev/{d}" for d in DEVICES]
         script += ["/usr/bin/adb_prep.sh", "waitfor /mnt/efs-persist/oadb_simuCS.dbf 300", "sleep 5",
                    "slay -f PSSBSSProcess", f"echo {bdaddr(flash)} > /mnt/efs-persist/bdaddr.txt", "sleep 5",
                    "mount -ur /mnt/efs-persist"]
@@ -92,6 +88,22 @@ def format_partitions(qemu, ifs, flash, path):
     finally:
         proc.kill()
         proc.wait()
+
+
+def format_partitions(qemu, ifs, flash, path):
+    first_boot([qemu, "-M", "mmi3g", "-kernel", ifs,
+                "-drive", f"if=pflash,format=raw,file={flash}",
+                "-drive", f"if=ide,bus=1,unit=1,format=raw,file={path}",
+                "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio",
+                "-icount", "shift=2,sleep=on"], flash, True)
+
+
+def basic(qemu, flash):
+    secsi = os.path.splitext(flash)[0] + ".secsi"
+    first_boot([qemu, "-M", "mmi3g-basic", "-drive", f"if=pflash,format=raw,file={flash}",
+                "-global", f"mmi3g-pflash.secsi={secsi}",
+                "-display", "none", "-monitor", "none", "-serial", "null", "-serial", "stdio",
+                "-icount", "shift=2,sleep=on"], flash, False)
 
 
 def copy_speech(qemu, ifs, flash, path, speech):
@@ -116,6 +128,9 @@ def copy_speech(qemu, ifs, flash, path, speech):
 
 
 def main():
+    if sys.argv[1] == "--basic":
+        basic(*sys.argv[2:4])
+        return
     qemu, ifs, flash, path = sys.argv[1:5]
     partition(path + ".tmp")
     format_partitions(qemu, ifs, flash, path + ".tmp")

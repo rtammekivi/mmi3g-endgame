@@ -47,7 +47,6 @@ static const uint8_t onoff_status[20] = {
     [0] = 0x22,
     [2] = 4,
     [0x0d] = 0xd1,
-    [0x0e] = 0x07,
     [0x11] = 0x10,
 };
 
@@ -103,6 +102,7 @@ struct MMI3GIOC {
     Value dataset[DATASETS];
     MMI3GIOCVehicle *vehicle;
     MMI3GIOCSwdl *swdl;
+    uint16_t variant;
 };
 
 static void ioc_update(MMI3GIOC *s)
@@ -457,6 +457,7 @@ static void ioc_transmit(MMI3GIOC *s)
         uint8_t st[sizeof(onoff_status)];
 
         memcpy(st, onoff_status, sizeof(st));
+        st[0x0e] = s->variant % 10;
         st[2] = mmi3g_ioc_vehicle_terminal(s->vehicle);
         mmi3g_ioc_swdl_onoff(s->swdl, s->tx + 2, n, st);
         ioc_queue(s, CH_ONOFF, st, sizeof(st));
@@ -646,12 +647,18 @@ uint8_t mmi3g_ioc_ami(MMI3GIOC *s)
     return mmi3g_ioc_vehicle_ami(s->vehicle);
 }
 
+uint16_t mmi3g_ioc_variant(MMI3GIOC *s)
+{
+    return s->variant;
+}
+
 MMI3GIOC *mmi3g_ioc_init(Object *owner, MemoryRegion *bar, hwaddr base,
-                         qemu_irq irq, CharFrontend *chr)
+                         qemu_irq irq, CharFrontend *chr, uint16_t variant)
 {
     MMI3GIOC *s = g_new0(MMI3GIOC, 1);
 
     s->irq = irq;
+    s->variant = variant;
     s->chr = chr;
     g_queue_init(&s->rxq);
     s->vehicle = mmi3g_ioc_vehicle_new(s);

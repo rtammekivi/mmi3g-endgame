@@ -385,6 +385,8 @@ rec {
     bsdtar -xf $src --strip-components 1 "8R0906961DP (BNav_EU_K0260_1_D1)/BNav_EU_K0260_1_D1_(A4-A5-Q5-Q7).rar"
     mkdir -p $out
     bsdtar -xf "BNav_EU_K0260_1_D1_(A4-A5-Q5-Q7).rar" -C $out metainfo2.txt MU9303 MU9304
+    mkdir -p $out/sss/general
+    bsdtar -xf "BNav_EU_K0260_1_D1_(A4-A5-Q5-Q7).rar" -C $out/sss/general --strip-components 5 2/sssGen/data/0/default
     (cd $out && sha256sum -c --quiet ${../layout/bnav.fw.sha256})
   '';
 }
