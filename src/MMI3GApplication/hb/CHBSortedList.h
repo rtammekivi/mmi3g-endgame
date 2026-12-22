@@ -89,6 +89,7 @@ template <class K, class V> struct CHBMapEntry {
     }
 
     const K &key() const { return m_key; }
+    const V &value() const { return m_value; }
 
     K m_key;
     V m_value;

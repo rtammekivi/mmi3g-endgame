@@ -92,6 +92,7 @@ extern template struct CHBList<CGSceneryImageContainerRef>;
 extern template struct CHBList<CGSceneryRequest>;
 extern template struct CHBList<CGSceneryImagesEntry>;
 extern template struct CHBMapEntry<CGHydraTileId, CGSceneryTileImages>;
+extern template struct CHBMapEntry<unsigned, unsigned>;
 extern template struct CHBList<int>;
 extern template struct CHBList<CGHydraTileId>;
 extern template struct CHBList<CGSceneryImageContainer *>;
@@ -120,7 +121,8 @@ class CGHydraClient {
 public:
     void releaseAccessor(void *accessor) __asm__("FUN_08c83e8c");
     void addListener(unsigned events, CGHydraListener *listener) __asm__("FUN_08c861c4");
-    void requestTile(CGHydraListener *listener, const CGHydraTileId tile) __asm__("FUN_08c83da0");
+    void requestTile(CGHydraListener *listener, unsigned layer, unsigned long long tile)
+        __asm__("FUN_08c83da0");
     void requestArea(CGHydraListener *listener, unsigned layer, const CGSceneryArea &area) __asm__("FUN_08c84eec");
     void removeListener(unsigned events, CGHydraListener *listener) __asm__("FUN_08c86534");
 };
@@ -136,8 +138,25 @@ public:
     CScreenRect m_bounds;
 };
 
+inline int hbCheckFailed(int line, const char *file)
+{
+    hbAssertFailed(line, file);
+    return 0;
+}
+
 int isAreaIntersecting(const CGSceneryMapPoint *points, int count, const CScreenRect &bounds) __asm__("FUN_09256ad4");
 void postStatus(const int &status) __asm__("FUN_08d17b34");
+
+float squareRoot(float value) __asm__("FUN_08049788");
+
+struct CGSceneryOffset {
+    ~CGSceneryOffset() {}
+    CGSceneryOffset(float x, float y) : m_x(x), m_y(y) {}
+    float length() const __asm__("FUN_08d12bac");
+
+    float m_x;
+    float m_y;
+};
 
 struct CGSceneryRemovedTile {
     CGSceneryRemovedTile(const CGHydraTileId &id, int isImage);
@@ -185,6 +204,11 @@ public:
     void cancelInvisible(const CGHydraTileIdList *tiles);
 
 private:
+    static int isIntersecting(const CGSceneryArea &area, const CScreenRect &bounds)
+    {
+        const CGSceneryMapPoint *points = &area[0];
+        return isAreaIntersecting(points, area.count(), bounds);
+    }
     CGSceneryImageContainerSet &imagesAt(int index)
     {
         return const_cast<CGSceneryImageContainerSet &>(m_images.at(index).m_value.m_images);

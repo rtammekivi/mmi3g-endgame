@@ -70,6 +70,16 @@ struct CScreenPoint {
     ~CScreenPoint() {}
     int x() const { return m_x; }
     int y() const { return m_y; }
+    CScreenPoint operator-(const CScreenPoint &other) const
+    {
+        return CScreenPoint(m_x - other.m_x, m_y - other.m_y);
+    }
+    float squaredLength() const
+    {
+        float x = m_x;
+        float y = m_y;
+        return x * x + y * y;
+    }
     CScreenPoint &operator=(const CScreenPoint &other)
     {
         m_x = other.m_x;
@@ -133,6 +143,9 @@ struct CGSceneryRequestList : CHBList<CGSceneryRequest> {
 
 struct CGSceneryMapPoint {
     CGSceneryMapPoint() {}
+    int longitude() const { return m_longitude; }
+    int latitude() const { return m_latitude; }
+    CGSceneryMapPoint(int longitude, int latitude) : m_longitude(longitude), m_latitude(latitude) {}
 
     int m_longitude;
     int m_latitude;
