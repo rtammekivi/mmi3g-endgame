@@ -103,8 +103,8 @@ public:
     virtual void v149(); virtual void v150(); virtual void v151(); virtual void v152(); virtual void v153();
     virtual void v154(); virtual void v155(); virtual void v156(); virtual void v157(); virtual void v158();
     virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163();
-    virtual void v164(); virtual void v165(); virtual void v166(); virtual void v167(); virtual void v168();
-    virtual void v169();
+    virtual void v164(); virtual int eventSWDLFileReady(int file, int ready, int userData); virtual int respSWDLReadFile(const void *data, int count, int result, int userData); virtual void v167(); virtual void v168();
+    virtual int eventLanguage(const CHBString &language);
     virtual int eventInterfaceVersion(const CHBString &version);
 };
 
@@ -612,7 +612,6 @@ struct CBthsApiAccess {
 };
 
 struct CBthsRequest {
-    int m_0[2];
     unsigned char m_durationUpdates;
     unsigned char m_bthsNumber;
     int m_userData;
@@ -632,8 +631,13 @@ public:
     SDeviceList(const SDeviceList &other);
     ~SDeviceList();
     SDeviceList &operator=(const SDeviceList &other) __asm__("FUN_080d6bd4");
+    int count() const { return m_count; }
+    const unsigned &operator[](int i) const __asm__("FUN_0806baf8");
 
-    int m_0[4];
+    int m_count;
+    int m_capacity;
+    unsigned *m_data;
+    unsigned m_default;
 };
 
 class SProfileList {
@@ -684,13 +688,42 @@ public:
     void init() __asm__("FUN_0882fd60");
 };
 
+class CPersistenceStub {
+public:
+    void notify(unsigned id, int on) __asm__("FUN_08718b30");
+
+    int m_0[7];
+};
+
+class CTelephonyRequestStub {
+public:
+    void notify(unsigned id, int on) __asm__("FUN_091b52e8");
+
+    int m_0[7];
+};
+
+class CByteList {
+public:
+    unsigned count() const { return m_count; }
+    const char &operator[](int i) const __asm__("FUN_0832be04");
+
+    unsigned m_count;
+};
+
 class CBthsPersistence {
 public:
     void start() __asm__("FUN_0882f644");
     void stop() __asm__("FUN_0882f6ec");
     void updateState() __asm__("FUN_0882f804");
+    void requestLanguage() __asm__("FUN_0882f7bc");
+    void responseReadBuffer(unsigned nameSpace, unsigned long long key, const CByteList &buffer, const int &error)
+        __asm__("FUN_0882f958");
 
-    int m_0[15];
+    CPersistenceStub m_persistence;
+    CTelephonyRequestStub m_telephony;
+    CBthsHmiCtrl *m_ctrl;
+    CHBString m_language;
+    int m_statesRequested;
 };
 
 class CBthsUpdater {

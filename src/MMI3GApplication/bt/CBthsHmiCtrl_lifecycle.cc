@@ -226,7 +226,7 @@ public:
     CBthsPersistence(CBthsHandler *handler);
     ~CBthsPersistence();
 
-    int m_0[15];
+    int m_0[17];
 };
 
 struct SVersionInfo {
@@ -265,7 +265,6 @@ public:
     CBthsSms m_sms;
     CBthsUpdater *m_updater;
     CBthsPersistence m_persistence;
-    int m_57c[2];
     unsigned char m_durationUpdates;
     unsigned char m_bthsNumber;
     int m_userData;
