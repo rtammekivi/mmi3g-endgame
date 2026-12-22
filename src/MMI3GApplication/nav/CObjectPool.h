@@ -30,10 +30,8 @@ template <class T, int N>
 T *CObjectPool<T, N>::acquire()
 {
     T *object = 0;
-    int result = m_semaphore.lock();
-    int i = 0;
-    if (result == 1) {
-        for (; i < N; ++i) {
+    if (__builtin_expect(m_semaphore.lock() == 1, 1)) {
+        for (int i = 0; i < N; ++i) {
             if (!m_slots[i].m_isUsed) {
                 m_slots[i].m_isUsed = 1;
                 object = &m_slots[i].m_object;
