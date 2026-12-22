@@ -422,3 +422,23 @@ int res_env_process_step(res_process_t *process, int step)
     snprintf(line, sizeof(line) - 1, "PROCESS PROGRESS %s,%d of %d", process->name, process->step, process->steps);
     return res_env_message(202, line);
 }
+
+int res_env_process_stop(res_process_t *process, int code)
+{
+    char line[0x50];
+
+    memset(line, 0, sizeof(line));
+    if (process->step != process->steps && process->steps > 0) {
+        process->step = process->steps - 1;
+        int next = res_env_process_next(process);
+    }
+    snprintf(line, sizeof(line) - 1, "END PROCESS %s", process->name);
+    {
+        int ret = res_env_message(204, line);
+    }
+    if (code != 0) {
+        snprintf(line, sizeof(line) - 1, "Process stopped with error code %d", code);
+        res_env_message(400, line);
+    }
+    return 0;
+}

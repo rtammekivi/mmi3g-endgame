@@ -6843,3 +6843,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   buffer size): give each call a block with an initialised local, `{ int ret = f(...); }`. A bare call, a cast to
   `void`, plain braces or a separate assignment do not free the slot (vdev-logvolmgr `res_env_process_start`).
 - A parameter starting in `r5` with `r4` unused is a 64-bit value after an unused 32-bit parameter.
+- A parameter saved to a call-saved register before a store that ours moves into the next branch's delay slot: the field
+  written by that store was `volatile` (vdev-logvolmgr `io_comm_dev_close`).

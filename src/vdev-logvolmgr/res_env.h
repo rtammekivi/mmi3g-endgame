@@ -73,5 +73,6 @@ int res_env_process_start(res_process_t *process, const char *text) __asm__("FUN
 int res_env_install_progress(res_process_t *process) __asm__("FUN_0804e0a0");
 int res_env_process_next(res_process_t *process) __asm__("FUN_0804e320");
 int res_env_process_step(res_process_t *process, int step) __asm__("FUN_0804e4c0");
+int res_env_process_stop(res_process_t *process, int code) __asm__("FUN_0804e580");
 
 #endif

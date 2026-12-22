@@ -118,6 +118,20 @@ int res_comm_buf_putstr(res_comm_buf_t *buf, const char *s)
     return ret;
 }
 
+int res_comm_input_puts(res_comm_t *comm, const char *s)
+{
+    if (comm == NULL || s == NULL)
+        return -1;
+    if (strcmp("+++ABORT\n", s) == 0) {
+        if (comm->on_close != NULL)
+            comm->on_close(comm->close_arg);
+    } else {
+        res_comm_buf_putstr(&comm->in, s);
+        sem_post(&comm->sem);
+    }
+    return 0;
+}
+
 void res_comm_buf_stop(res_comm_buf_t *buf)
 {
     if (buf != NULL)
@@ -207,6 +221,13 @@ int res_comm_set_callback(res_comm_t *comm, int (*on_close)(void *arg), void *ar
 {
     comm->on_close = on_close;
     comm->close_arg = arg;
+    return 0;
+}
+
+int res_comm_set_notify(res_comm_t *comm, int (*notify)(void *arg), void *arg)
+{
+    comm->notify = notify;
+    comm->notify_arg = arg;
     return 0;
 }
 
