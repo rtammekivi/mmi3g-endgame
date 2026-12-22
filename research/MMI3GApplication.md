@@ -3732,3 +3732,6 @@ calls of any other. Parked:
 - `CNavSpeakerListRingSp::readNavCoreMessage` (081f1a10), about 12 words: speaker id built in r1 (GCC r2) and the spilled
   loop counter starts in r11 (GCC r1). The language word is read before the name is copied and split with
   `code >>= 16`, `code >>= 8`. Tried: all statement and declaration orders of the loop body, three loop forms.
+- `CNavStatusControlFromICB::readDateTime` (081f35d8), about 80 words: a plain field copy that rebuilds every source
+  address from the message pointer, GCC walks it with `@r8+`. Tried: volatile source, inline getter and setter, a cast
+  per field, the year at every position.

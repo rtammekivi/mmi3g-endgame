@@ -204,7 +204,7 @@ private:
 
     CSNCWPNavigationImpl *m_impl;
     CNavOrderVector m_auftragVector;
-    int m_ringSize;
+    int m_channel;
 };
 
 struct SWPDistanceTimePayload {
@@ -381,7 +381,7 @@ private:
     void readWPTrackpointMode(const SNavCoreMessage *message) __asm__("FUN_081f6590");
 
     CNavOrderVector m_auftragVector;
-    int m_ringSize;
+    int m_channel;
     CWPNavigationFromMMI m_fromMMI;
     CWPNavigationFromRGWP m_fromRGWP;
 };

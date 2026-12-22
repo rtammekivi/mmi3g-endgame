@@ -5,7 +5,7 @@
 enum { MAX_ORDERS = 4 };
 
 CSNCNavSpeechOutputImpl::CSNCNavSpeechOutputImpl()
-    : m_auftragVector(MAX_ORDERS), m_ringSize(speechRingSpeicher.navCoreFreeSize()), m_audioMode(0), m_fromMMI(this)
+    : m_auftragVector(MAX_ORDERS), m_channel(speechRingSpeicher.openOutputChannel()), m_audioMode(0), m_fromMMI(this)
 {
     setNotification(0);
     setAdviceState(0);

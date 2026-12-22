@@ -144,7 +144,7 @@ private:
     void readVoiceOutput(const SNavCoreMessage *message) __asm__("FUN_081f132c");
 
     CSNCNavSpeechOutputImpl *m_impl;
-    int m_ringSize;
+    int m_channel;
     CNavSpeechLanguage m_language;
 };
 
@@ -212,7 +212,7 @@ private:
     void readVoiceRequestResult(const SNavCoreMessage *message) __asm__("FUN_081f09e0");
 
     CNavOrderVector m_auftragVector;
-    int m_ringSize;
+    int m_channel;
     int m_audioMode;
     CHBMessageAddress m_client;
     CNavSpeechOutputFromMMI m_fromMMI;

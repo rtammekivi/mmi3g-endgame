@@ -13,6 +13,16 @@ struct SNavCoreError : public SNavCoreMessage {
     char m_text[1];
 };
 
+class CNavOrderTypeList {
+public:
+    CNavOrderTypeList(int capacity);
+    ~CNavOrderTypeList();
+    void append(const int &order) __asm__("FUN_0806dfe8");
+
+private:
+    int m_0[4];
+};
+
 class CNavCoreRingSpeicher {
 public:
     int isInitAndStoreIsOk(unsigned size) __asm__("FUN_08e46048");
@@ -22,8 +32,12 @@ public:
     int peek(void *data, unsigned size, int *length) __asm__("FUN_08e462e8");
     int readDone() __asm__("FUN_08e462fc");
     int nextAuftragsnummer() __asm__("FUN_08e46434");
-    int navCoreFreeSize() __asm__("FUN_08e48d6c");
-    int freeSize() __asm__("FUN_08e46de4");
+    int openOutputChannel() __asm__("FUN_08e48d6c");
+    int setNotificationOn(const CNavOrderTypeList &orders, void *reader) __asm__("FUN_08e46494");
+    int setNotificationOff(const CNavOrderTypeList &orders, void *reader) __asm__("FUN_08e464d4");
+    int isInit() __asm__("FUN_08e45fe0");
+    int openControlChannel() __asm__("FUN_08e4837c");
+    int openServiceChannel() __asm__("FUN_08e46de4");
 
 private:
     int m_0[4];

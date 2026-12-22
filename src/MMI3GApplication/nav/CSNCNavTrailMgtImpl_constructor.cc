@@ -5,7 +5,7 @@
 enum { MAX_ORDERS = 8 };
 
 CSNCNavTrailMgtImpl::CSNCNavTrailMgtImpl()
-    : m_auftragVector(MAX_ORDERS), m_ringSize(trailRingSpeicher.freeSize()), m_fromGRM(this)
+    : m_auftragVector(MAX_ORDERS), m_channel(trailRingSpeicher.openServiceChannel()), m_fromGRM(this)
 {
     readNext(0);
 }

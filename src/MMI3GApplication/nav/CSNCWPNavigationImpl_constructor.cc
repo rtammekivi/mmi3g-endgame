@@ -5,7 +5,7 @@
 enum { MAX_ORDERS = 8 };
 
 CSNCWPNavigationImpl::CSNCWPNavigationImpl()
-    : m_auftragVector(MAX_ORDERS), m_ringSize(ringSpeicher.freeSize()), m_fromMMI(this), m_fromRGWP(this)
+    : m_auftragVector(MAX_ORDERS), m_channel(ringSpeicher.openServiceChannel()), m_fromMMI(this), m_fromRGWP(this)
 {
     readNext(0);
 }

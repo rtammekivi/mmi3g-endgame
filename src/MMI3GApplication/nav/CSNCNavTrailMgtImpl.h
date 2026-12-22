@@ -99,7 +99,7 @@ private:
 
     CSNCNavTrailMgtImpl *m_impl;
     CNavOrderVector m_auftragVector;
-    int m_ringSize;
+    int m_channel;
 };
 
 class CNavTrailMgtObject {
@@ -164,7 +164,7 @@ private:
     void readWPTrailStore(const SNavCoreMessage *message, const CHBMessageAddress &client) __asm__("FUN_081f468c");
 
     CNavOrderVector m_auftragVector;
-    int m_ringSize;
+    int m_channel;
     CNavTrailMgtFromGRM m_fromGRM;
 };
 
