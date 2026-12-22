@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN12CHBVariant64C1Ei=0x08328d14 _ZN12CHBVariant64C1Eji=0x08328e10 _ZN12CHBVariant64C1Ev=0x08328cc4 _ZN12CHBVariant64C1Ej=0x08328d00 _ZN12CHBVariant64C1ERK14CHBVariantList=0x08328f10 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN12CHBVariant64D1Ev=0x08305d40 _ZN12CHBVariant64C1Ex=0x08328d38 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN12CHBVariant64C1Ei=0x08328d14 _ZN12CHBVariant64C1ERK9CHBStringi=0x08328e10 _ZN12CHBVariant64C1Ey=0x08328da4 _ZN12CHBVariant64C1Ev=0x08328cc4 _ZN12CHBVariant64C1Ej=0x08328d00 _ZN12CHBVariant64C1ERK14CHBVariantList=0x08328f10 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN12CHBVariant64D1Ev=0x08305d40 _ZN12CHBVariant64C1Ex=0x08328d38 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 */
 #include "CPMMEFolderSelects.h"
 
 extern const CHBTraceInfo tracePlaylistDataCountFolders __asm__("d_09cfa6f4");
@@ -124,7 +124,7 @@ int CPMMEFolderSelectsPlaylistList::selectFoldersInFolder(const int &start, cons
     CHBString sql(sFCGetPlaylistsInFolderWindowReplace);
     int query = 0;
     if (m_dms != 0) {
-        CHBVariant64 window(m_window, 0);
+        CHBVariant64 window(m_folderTable, 0);
         query = m_dms->selectQuery(m_listener, sql, start, count, 0, 0, &window, -1);
     } else {
         trace.error(sMDMSFacadeWas1);
@@ -136,7 +136,7 @@ int CPMMEFolderSelectsContent::selectFoldersInFolder(const int &start, const int
 {
     CHBTrace trace(&traceContentFoldersInFolder);
     trace.info(sUsingFCGetFoldersInFolderWindowReplace);
-    CHBVariant64 window(m_window, 0);
+    CHBVariant64 window(m_folderTable, 0);
     CHBString sql(sFCGetFoldersInFolderWindowReplace);
     int query = 0;
     if (m_dms != 0)
@@ -150,7 +150,7 @@ int CPMMEFolderSelectsNormal::selectFoldersInFolder(const int &start, const int 
 {
     CHBTrace trace(&traceNormalFoldersInFolder);
     trace.info(sUsingFCGetFoldersInFolderWindowReplace2);
-    CHBVariant64 window(m_window, 0);
+    CHBVariant64 window(m_folderTable, 0);
     CHBString sql(sFCGetFoldersInFolderWindowReplace2);
     int query = 0;
     if (m_dms != 0)

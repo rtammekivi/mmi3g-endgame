@@ -188,7 +188,7 @@ private:
 
 class CPMMEFolderSelectsPlaylistFake : public CPMMEFolderSelects {
 public:
-    CPMMEFolderSelectsPlaylistFake(CMediaFolderListener *listener, int a, unsigned window);
+    CPMMEFolderSelectsPlaylistFake(CMediaFolderListener *listener, const CHBString &trackTable, const CHBString &folderTable);
     virtual ~CPMMEFolderSelectsPlaylistFake();
     virtual int setMediaId(const int &mediaId) __asm__("FUN_087d864c");
     virtual int onTableChanged(const CHBString &table) __asm__("FUN_087d7a1c");
@@ -214,7 +214,7 @@ private:
 
 class CPMMEFolderSelectsFake : public CPMMEFolderSelects {
 public:
-    CPMMEFolderSelectsFake(CMediaFolderListener *listener, int b, int a, unsigned window);
+    CPMMEFolderSelectsFake(CMediaFolderListener *listener, int b, const CHBString &trackTable, const CHBString &folderTable);
     virtual ~CPMMEFolderSelectsFake();
     virtual void setMedia(int mediaId) __asm__("FUN_087da048");
     virtual int onTableChanged(const CHBString &table) __asm__("FUN_087d9a48");
