@@ -10,6 +10,7 @@
 #include "CGScpApi.h"
 
 extern "C" {
+void *hbMemset(void *p, int value, unsigned size) __asm__("FUN_0804b7cc");
 int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804b60c");
 int GCFStruct_ReplyFromCall(GCFStruct *call, GCFStruct **reply) __asm__("FUN_0804c508");
 }
@@ -40,6 +41,7 @@ extern const CBthsEnumName bthsForwardReasonNames[] __asm__("d_0996dbdc");
 extern const CBthsEnumName bthsPhonebookNames[] __asm__("d_0996da5c");
 extern const CBthsEnumName bthsCallStateNames[] __asm__("d_0996dcfc");
 extern const CBthsEnumName bthsCategoryNames[] __asm__("d_0996d924");
+extern const CBthsEnumName bthsPhoneCategoryNames[] __asm__("d_0996db1c");
 
 class CtemicGcfRef {
 public:
@@ -105,6 +107,53 @@ struct SApiSms {
     CHBString timestamp;
     int timezone;
     int status;
+};
+
+struct SApiPbkEntry {
+    int index;
+    CHBString number;
+    int numberType;
+    int category;
+    CHBString name;
+    int entryId;
+    CHBString timestamp;
+};
+
+struct SApiPbkCallEntry {
+    int index;
+    CHBString number;
+    int numberType;
+    int category;
+    CHBString name;
+    int entryId;
+    CHBString timestamp;
+    int entryType;
+    int motherId;
+};
+
+struct SApiPbkEdit {
+    int book;
+    int identifier;
+    int index;
+    int entryId;
+    int numberType;
+    char *number;
+    char *name;
+    int category;
+    int newEntryId;
+    int newNumberType;
+    char *newNumber;
+    char *newName;
+    int newCategory;
+};
+
+struct SApiPbkCreate {
+    int book;
+    int identifier;
+    int numberType;
+    char *number;
+    char *name;
+    int category;
 };
 
 class BTHSAPI_CB_IF : public CtemicscpapiListener {
@@ -180,6 +229,23 @@ public:
     virtual int onCallForward(int reason, int mode, const char *number, int type, int service, int time,
                               CtemicGcfRef *ref);
     virtual int onCallForward(int reason, int service, CtemicGcfRef *ref);
+    virtual void slot73();
+    virtual void slot74();
+    virtual void slot75();
+    virtual int onPbkIndentification(int book, int editable, CtemicGcfRef *ref);
+    virtual int onPbkReadProperty(int book, CtemicGcfRef *ref);
+    virtual int onPbkReadEntry(int book, int first, int last, CtemicGcfRef *ref);
+    virtual int onPbkEditEntry(const SApiPbkEdit *entry, CtemicGcfRef *ref);
+    virtual int onPbkCreateEntry(const SApiPbkCreate *entry, CtemicGcfRef *ref);
+    virtual int onPbkDeleteEntry(int book, int identifier, int index, CtemicGcfRef *ref);
+    virtual int onPbkDelete(int book, int identifier, CtemicGcfRef *ref);
+    virtual void slot83();
+    virtual void slot84();
+    virtual void slot85();
+    virtual void slot86();
+    virtual void slot87();
+    virtual void slot88();
+    virtual int onAddressBookView(int mode, int viewType, const CHBString &filter, int windowSize, CtemicGcfRef *ref);
 };
 
 class CtemicBthsApi : public Ctemicscpapi {
@@ -302,15 +368,19 @@ public:
     virtual int eventCLIR(int state, int networkState) __asm__("FUN_08fbd63c");
     virtual int respPbkGetBooks(const int *books, int count, int result, CtemicGcfRef *ref) __asm__("FUN_08fc57a4");
     virtual void slot106() __asm__("FUN_08fc59e0");
-    virtual void slot107() __asm__("FUN_08fc5b34");
+    virtual int respPbkIndentification(int book, int identifier, int editable, int result,
+                                       CtemicGcfRef *ref) __asm__("FUN_08fc5b34");
     virtual void slot108() __asm__("FUN_08fbd65c");
-    virtual void slot109() __asm__("FUN_08fc5d6c");
+    virtual int respPbkReadProperty(int book, int identifier, int editable, int used, int total, int result,
+                                    CtemicGcfRef *ref) __asm__("FUN_08fc5d6c");
     virtual void slot110() __asm__("FUN_08fbd680");
-    virtual void slot111() __asm__("FUN_08fc5ed0");
+    virtual int respPbkReadProperty(int book, int identifier, int editable, int used, int total, int nameLength,
+                                    int numberLength, int result, CtemicGcfRef *ref) __asm__("FUN_08fc5ed0");
     virtual void slot112() __asm__("FUN_08fbd6ac");
-    virtual void slot113() __asm__("FUN_08fc6174");
+    virtual int respPbkReadEntry(int book, int identifier, const SApiPbkCallEntry *entries, unsigned count, int result,
+                                 CtemicGcfRef *ref) __asm__("FUN_08fc6174");
     virtual void slot114() __asm__("FUN_08fbd6e0");
-    virtual int respPbkReadEntry(int book, int identifier, const void *entries, int count, int result,
+    virtual int respPbkReadEntry(int book, int identifier, const SApiPbkEntry *entries, unsigned count, int result,
                                  CtemicGcfRef *ref) __asm__("FUN_08fc64f0");
     virtual void slot116() __asm__("FUN_08fbd708");
     virtual void slot117() __asm__("FUN_08fc6c28");
@@ -338,7 +408,8 @@ public:
     virtual int eventSwitchAudio(int on, int reason) __asm__("FUN_08fc9088");
     virtual void slot139() __asm__("FUN_08fc9258");
     virtual int respAddressBookRead(int result, CtemicGcfRef *ref) __asm__("FUN_08fc7c88");
-    virtual void slot141() __asm__("FUN_08fc7d20");
+    virtual int respAddressBookView(int entryId, int hash, int book, const CHBString &firstName,
+                                    const CHBString &lastName, int result, CtemicGcfRef *ref) __asm__("FUN_08fc7d20");
     virtual void slot142() __asm__("FUN_08fc7e94");
     virtual int respAddressBookReadNext(int result, CtemicGcfRef *ref) __asm__("FUN_08fc80d8");
     virtual int respAddressBookRemove(int result, CtemicGcfRef *ref) __asm__("FUN_08fc8238");
@@ -378,8 +449,10 @@ public:
     virtual int eventInterfaceVersion(const CHBString &version) __asm__("FUN_08fca600");
     virtual int eventDevicePowerOff() __asm__("FUN_08fca61c");
     virtual int sendGetRegisterCall() __asm__("FUN_08fbee5c");
-    virtual void slot173() __asm__("FUN_08fc6808");
-    virtual void slot174() __asm__("FUN_08fc6910");
+    virtual int appendPbkEntry(GCFStruct *gcf, int book, int identifier,
+                               const SApiPbkCallEntry *entry) __asm__("FUN_08fc6808");
+    virtual int appendPbkEntry(GCFStruct *gcf, int book, int identifier,
+                               const SApiPbkEntry *entry) __asm__("FUN_08fc6910");
     virtual int getErrorCode(GCFStruct *gcf) __asm__("FUN_08fbed64");
     virtual int getCallid(int *callId, GCFStruct *gcf) __asm__("FUN_08fbeb2c");
     virtual GCFStruct *getGCFfromObj(CtemicGcfRef *ref) __asm__("FUN_08fbebd8");

@@ -3143,3 +3143,5 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `goto` out of the loop, a const or reference parameter, a named message or index, the address of the parameter.
   - `08fc4b68` (`CtemicBthsApi::onCallForward`, 2 lines): the original loads the address of the enum lookup again for the
     query of a mode, ours keeps it in r12. Ruled out: inverted and split conditions, `switch`, a named reason, early return.
+  - `08fc5b34` (`CtemicBthsApi::respPbkIndentification`, 8 lines): scheduling of `mov r13,r5` before the first enum lookup and
+    of the load of `this` before the final release. Ruled out: declaration order, combined conditions, early release, `goto`.
