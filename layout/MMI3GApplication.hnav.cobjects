@@ -5391,6 +5391,7 @@ split src/MMI3GApplication/nav/CGTrailController_list.cc
 split src/MMI3GApplication/nav/CGTrailController_updates.cc
 split src/MMI3GApplication/nav/CGdbTileSetIterator_tiles.cc
 split src/MMI3GApplication/nav/readRawRoutePoint.cc
+split src/MMI3GApplication/nav/snapToSegment.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
