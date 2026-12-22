@@ -1076,12 +1076,14 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlLin_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_requestReadString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFotTemperature_dtor.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlFotTemperature_readInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseDeviceList.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_responseWriteInt.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_sendResponseError.cc

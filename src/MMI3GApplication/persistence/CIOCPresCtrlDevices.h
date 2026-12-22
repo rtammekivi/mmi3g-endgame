@@ -5,7 +5,7 @@
 
 #include "CPersistencePresCtrl.h"
 
-enum EIOCOperation { READ_INT = 1, WRITE_VALUE = 2, READ_STRING = 3, WRITE_STRING = 4, READ_BUFFER = 5, WRITE_BUFFER = 6 };
+enum EIOCOperation { READ_INT = 1, WRITE_VALUE = 2, READ_STRING = 3, WRITE_STRING = 4, READ_BUFFER = 5, WRITE_BUFFER = 6, READ_ARRAY = 7, WRITE_ARRAY = 8 };
 enum EIOCRequestType { WRITE_REQUEST = 1, READ_REQUEST = 2 };
 
 struct SIOCRequest {
@@ -33,6 +33,17 @@ private:
     SIOCRequest *m_data;
     SIOCRequest m_default;
 };
+
+class CHBTimerEvent {
+public:
+    int timer() const { return m_timer; }
+
+private:
+    int m_0[5];
+    int m_timer;
+};
+
+int hbTimerEquals(int timer, int other) __asm__("FUN_080949b0");
 
 class CFrontAccess : public CRemoteAccess {
 public:
@@ -171,6 +182,7 @@ public:
     void processReadBufferLin(const long long &key, int queued) __asm__("FUN_08918d08");
     void processReadStringLin(const long long &key, int queued) __asm__("FUN_08918f9c");
     void processNextQueueElem() __asm__("FUN_089190e4");
+    void processTimer(const CHBTimerEvent *event) __asm__("FUN_08919550");
     void resetRequest() __asm__("FUN_08917f38");
 
 private:
@@ -179,6 +191,7 @@ private:
     int isBusy() const { return m_busy; }
     int isConnected() const { return m_connected; }
     void startTimer(int timer, int milliseconds) __asm__("FUN_08918154");
+    void stopTimer(int timer) __asm__("FUN_0891818c");
     void enqueue(const SIOCRequest &request) __asm__("FUN_08918a08");
 
     int m_14[3];
@@ -191,6 +204,8 @@ private:
     CIOCRequestQueue m_queue;
     int m_busy;
     int m_connected;
+    int m_responseTimer;
+    int m_queueTimer;
 };
 
 class CMediaRecorderPresCtrl {
@@ -225,9 +240,11 @@ public:
     void processNextQueueElem() __asm__("FUN_08911f70");
     void processResponseWriteInt(const unsigned char *data) __asm__("FUN_0890ec50");
     void processResponseDeviceList(const unsigned char *data) __asm__("FUN_0890eb1c");
+    void processResponseDataSetWriteBuffer(const unsigned char *data, int size) __asm__("FUN_0890de20");
     void sendResponseError(int result) __asm__("FUN_0890e070");
 
 private:
+    int dataSetLength(char id) __asm__("FUN_0890dcf4");
     int persistenceKey(char id) __asm__("FUN_0890dae0");
     void finishResponse() __asm__("FUN_0890e76c");
     enum { QUEUE_TIMER = 1, RESPONSE_TIMER = 2, CONNECT_TIMER = 3 };
