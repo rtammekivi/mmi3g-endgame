@@ -564,3 +564,42 @@ void CtemicphonemostdeviceCtrl::onCallWaitingService(Ctemicphoneapi *api, const 
         prop.setPending(0);
     }
 }
+
+void CtemicphonemostdeviceCtrl::onHandsfree(Ctemicphoneapi *api, const CMostMessage &msg)
+{
+    bool on = 1;
+    CPhoneHandsfreeProperty &prop = m_fblock->handsfree;
+    int request = msg.m_opType;
+    int opType = 0;
+    CMostPayload payload;
+    CtemicMostHandle handle(msg);
+    CHBTrace trace(&phoneTrace);
+    switch (request) {
+    case 0:
+    case 1:
+    case 16:
+    case 17:
+        on &= prop.muted() != 1;
+        if (!api->onSetHandsfree(handle, on)) {
+            opType = 32;
+            payload = getErrorInfo(5);
+        }
+        break;
+    case 18:
+        prop.setReceiver(msg.m_sender);
+        prop.send();
+        break;
+    default:
+        payload << request;
+        opType = 4;
+        break;
+    }
+    if (opType) {
+        prop.setOpType(opType);
+        prop.setPayload(payload);
+        prop.setReceiver(msg.m_sender);
+        prop.send();
+    } else {
+        prop.setPending(0);
+    }
+}
