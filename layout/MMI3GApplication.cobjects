@@ -418,10 +418,12 @@ split src/MMI3GApplication/media/CDetectedMediaRefList.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dtcp/CGDTCPProxyRequests.cc
 split src/MMI3GApplication/dtcp/CGDTCPDebugProxy.cc
+split src/MMI3GApplication/dtcp/CGDTCPClientMessages.cc
 split src/MMI3GApplication/dvd/CSGDriveProxy.cc
 split src/MMI3GApplication/dvd/CDriveRefList.cc
 split src/MMI3GApplication/dvd/CSGDriveProxyRequests.cc
 split src/MMI3GApplication/dvd/CSGDriveControlProxy.cc
+split src/MMI3GApplication/dvd/CSGDriveControlClientMessages.cc
 split src/MMI3GApplication/mme/CSGMmeProxy.cc
 split src/MMI3GApplication/mme/CSGMmeDVDPayload.cc
 split src/MMI3GApplication/mme/CSGMmeRipPayload.cc
