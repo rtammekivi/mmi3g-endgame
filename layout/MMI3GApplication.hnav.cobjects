@@ -4558,6 +4558,7 @@ split src/MMI3GApplication/nav/CGSNavFile_requests.cc
 split src/MMI3GApplication/nav/CGSNavDBID.cc
 split src/MMI3GApplication/nav/CGSNavDialogue.cc
 split src/MMI3GApplication/nav/CGSNavPOI.cc
+split src/MMI3GApplication/nav/CGSNavPoiFirstLocationFilter.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess_locations.cc
 split src/MMI3GApplication/nav/CGSNavAppAccess_requests.cc
@@ -4968,6 +4969,7 @@ split src/MMI3GApplication/nav/CGNavAppStub_dtor.cc
 split src/MMI3GApplication/nav/CGNavAppStub_ctor.cc
 split src/MMI3GApplication/nav/CSGMapAppPayload.cc
 split src/MMI3GApplication/nav/CSGMapAppProxy_requests.cc
+split src/MMI3GApplication/nav/CSGMapAppProxy_ctor.cc
 split src/MMI3GApplication/nav/CSGMapAppProxy_message.cc
 split src/MMI3GApplication/nav/CGNavRTXStub_notify.cc
 split src/MMI3GApplication/nav/CGNavMapAppStub_notify.cc
