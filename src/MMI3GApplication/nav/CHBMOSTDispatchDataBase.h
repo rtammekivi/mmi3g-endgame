@@ -69,6 +69,10 @@ public:
     void removeExternalServices() __asm__("FUN_08de3894");
 
 private:
+    enum { NO_CONTEXT = 0x7fff, LAST_INSTANCE = 0xff };
+    enum { TARGET_FOUND, TARGET_UNKNOWN, INSTANCE_UNKNOWN };
+
+    const CHBMOSTServiceAddressList &services() const { return *m_services; }
     unsigned short messageHandle(const CHBMostChipMessage &message) __asm__("FUN_08de2a74");
     int isSenderHandle(int senderHandle) __asm__("FUN_08de2a34");
     void readFunctionIds(const CHBMessageStream &data, CHBContextIdList &functionIds) __asm__("FUN_08de2fbc");

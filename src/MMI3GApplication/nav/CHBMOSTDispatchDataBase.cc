@@ -279,3 +279,95 @@ int CHBMOSTDispatchDataBase::processExternalMessage(const CHBMostChipMessage &me
     }
     return error;
 }
+
+int hbKeepsFixedInstance() __asm__("FUN_08556770");
+
+enum {
+    FBLOCK_NETWORK_MASTER = 0x200,
+    FBLOCK_ALL = 0xffff
+};
+
+int CHBMOSTDispatchDataBase::findContexts(unsigned fblockKey, CHBList<unsigned short> &targets)
+{
+    int result = TARGET_FOUND;
+    int start = 1;
+    int index;
+    targets.resize(0, 0);
+    if (hbKeepsFixedInstance() == 1 || fblockKey == FBLOCK_NETWORK_MASTER)
+        start = 0;
+    switch (fblockKey & 0xff) {
+    case 0: {
+        CHBMOSTServiceAddress address(NO_CONTEXT, fblockKey, 0, 1);
+        for (int instance = start; instance < LAST_INSTANCE; instance++) {
+            address.setInstance(instance);
+            int index = services().find(address);
+            if (index != -1) {
+                const CHBMOSTServiceAddress &service = services().at(index);
+                if (service.deviceId() == 0) {
+                    targets.append(service.contextId());
+                    break;
+                }
+            }
+        }
+        if (targets.count() == 0)
+            result = TARGET_UNKNOWN;
+        break;
+    }
+    case LAST_INSTANCE:
+        if (fblockKey == FBLOCK_ALL) {
+            for (int i = 0; i < services().count(); i++) {
+                const CHBMOSTServiceAddress &service = services().at(i);
+                if (service.deviceId() == 0) {
+                    unsigned short contextId = service.contextId();
+                    if (indexOf(targets, contextId) == -1)
+                        targets.append(contextId);
+                }
+            }
+        } else {
+            CHBMOSTServiceAddress address(NO_CONTEXT, fblockKey, 0, 1);
+            for (int instance = start; instance < LAST_INSTANCE; instance++) {
+                address.setInstance(instance);
+                index = services().find(address);
+                if (index != -1) {
+                    const CHBMOSTServiceAddress &first = services().at(index);
+                    if (first.deviceId() == 0)
+                        targets.append(first.contextId());
+                    int count = services().count();
+                    unsigned fblock = fblockKey >> 8;
+                    while (++index < count && fblock == services().at(index).fblock()) {
+                        const CHBMOSTServiceAddress &service = services().at(index);
+                        if (service.deviceId() == 0) {
+                            unsigned short contextId = service.contextId();
+                            if (indexOf(targets, contextId) == -1)
+                                targets.append(contextId);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        if (targets.count() == 0)
+            result = TARGET_UNKNOWN;
+        break;
+    default: {
+        {
+            CHBMOSTServiceAddress address(NO_CONTEXT, fblockKey, 0, 1);
+            index = services().find(address);
+        }
+        if (index != -1) {
+            const CHBMOSTServiceAddress &service = services().at(index);
+            if (service.deviceId() == 0)
+                targets.append(service.contextId());
+        }
+        if (targets.count() == 0) {
+            int instance;
+            for (instance = 0; instance < services().count(); instance++) {
+                if (services().at(instance).fblock() == fblockKey >> 8)
+                    break;
+            }
+            result = instance < services().count() ? INSTANCE_UNKNOWN : TARGET_UNKNOWN;
+        }
+    }
+    }
+    return result;
+}
