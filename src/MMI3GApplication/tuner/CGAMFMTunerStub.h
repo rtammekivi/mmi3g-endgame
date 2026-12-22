@@ -68,7 +68,7 @@ public:
     virtual void vf08();
     virtual void vf0c();
     virtual void vf10();
-    virtual void vf14();
+    virtual void updateSeek(const int &active);
     virtual void responseAutostore(const int &result);
     void notifyAttribute(unsigned id) __asm__("FUN_08446a6c");
     void updateActiveStation() __asm__("FUN_08364828");

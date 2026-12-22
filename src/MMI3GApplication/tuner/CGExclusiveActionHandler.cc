@@ -20,6 +20,7 @@ extern const char msgAutostore[] __asm__("s_09493c80");
 extern const CHBTraceInfo traceStartWavebandSwitch __asm__("d_09cd9080");
 extern const char msgSwitchTo[] __asm__("s_09493aac");
 extern const char msgStartUnknownWaveband[] __asm__("s_09493abc");
+extern const char msgUnknownSeekMode[] __asm__("s_09493c14");
 
 void hbCheckFailed(int line, const char *file, const char *msg) __asm__("FUN_0807eea8");
 
@@ -179,5 +180,61 @@ void CGExclusiveActionHandler::startWavebandSwitch(const int &waveband, const ST
     m_device->exclusive().setSwitchStation(station);
     SExclusiveRequest request;
     request.m_type = 5;
+    m_device->setExclusiveRequest(request);
+}
+
+void CGExclusiveActionHandler::startSeek(const int &mode)
+{
+    m_stub->updateSeek(1);
+    m_seekFrequency = m_fblock->stationInfo()->frequency();
+    m_seekPI = m_fblock->stationInfo()->pi();
+    if (!m_programTypes) {
+        switch (mode) {
+        case 0:
+            m_fblock->seek()->setMode(1);
+            break;
+        case 1:
+            m_fblock->seek()->setMode(7);
+            break;
+        case 2:
+            m_fblock->seek()->setMode(3);
+            break;
+        case 3:
+            m_fblock->seek()->setMode(32);
+            break;
+        case 4:
+            m_fblock->seek()->setMode(35);
+            break;
+        default:
+            hbCheckFailed(396, fileExclusiveActionHandler, msgUnknownSeekMode);
+            break;
+        }
+        m_fblock->seek()->send();
+    } else {
+        switch (mode) {
+        case 0:
+            m_fblock->availableStations()->setSeekMode(15);
+            break;
+        case 1:
+            m_fblock->availableStations()->setSeekMode(21);
+            break;
+        case 2:
+            m_fblock->availableStations()->setSeekMode(22);
+            break;
+        case 3:
+            m_fblock->availableStations()->setSeekMode(32);
+            break;
+        case 4:
+            m_fblock->availableStations()->setSeekMode(35);
+            break;
+        default:
+            hbCheckFailed(427, fileExclusiveActionHandler, msgUnknownSeekMode);
+            break;
+        }
+        selectProgramTypes(m_programTypes);
+        m_fblock->availableStations()->send();
+    }
+    SExclusiveRequest request;
+    request.m_type = 6;
     m_device->setExclusiveRequest(request);
 }

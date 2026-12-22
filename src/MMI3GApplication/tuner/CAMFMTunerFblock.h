@@ -212,6 +212,11 @@ public:
     int setTuner(int tuner) __asm__("FUN_0835e914");
 };
 
+class CSeekFunction : public CFblockFunction {
+public:
+    int setMode(int mode) __asm__("FUN_0836105c");
+};
+
 class CSwitchFunction : public CFblockFunction {
 public:
     CFblockParameter m_on;
@@ -390,6 +395,7 @@ public:
 
 class CAvailableStationsFunction : public CFblockFunction {
 public:
+    int setSeekMode(int mode) __asm__("FUN_08361294");
     int setProgramType0(int on) __asm__("FUN_083612e0");
     int setProgramType1(int on) __asm__("FUN_0836132c");
     int setProgramType2(int on) __asm__("FUN_08361378");
@@ -429,7 +435,7 @@ public:
     CFrequencyRequestFunction *frequencyRequest() __asm__("FUN_084ec218");
     CWavebandFunction *waveband() __asm__("FUN_084ec22c");
     CStationInfoFunction *stationInfo() __asm__("FUN_084ec240");
-    CFblockFunction *function3() __asm__("FUN_084ec254");
+    CSeekFunction *seek() __asm__("FUN_084ec254");
     CFblockFunction *function4() __asm__("FUN_084ec268");
     CFblockFunction *function5() __asm__("FUN_084ec27c");
     CFblockFunction *function6() __asm__("FUN_084ec290");

@@ -18,7 +18,7 @@ public:
     virtual void vf28();
     virtual void vf2c();
     virtual void vf30();
-    virtual void vf34();
+    virtual void startSeek(const int &mode) __asm__("FUN_083627c4");
     virtual void vf38();
     virtual void vf3c();
     virtual void vf40();
@@ -31,8 +31,10 @@ private:
     CGAMFMTunerDevice *m_device;
     CGAMFMTunerStub *m_stub;
     CAMFMTunerFblock *m_fblock;
-    int m_20[2];
+    int m_seekFrequency;
+    unsigned short m_seekPI;
     int m_sink;
+    unsigned m_programTypes;
 };
 
 #endif
