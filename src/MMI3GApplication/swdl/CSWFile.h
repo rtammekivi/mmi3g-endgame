@@ -8,30 +8,60 @@ class CSWString;
 class CSWFileReader {
 public:
     CSWFileReader();
-    ~CSWFileReader();
-    bool open(const CSWString &path, int mode, bool binary) __asm__("FUN_086e6970");
-    bool exists(const CSWString &path, int mode) __asm__("FUN_086e732c");
-    bool read(unsigned char &value) __asm__("FUN_086e6920");
-    void openDirectory(const CSWString &path) __asm__("FUN_086e6fa0");
-    bool next(CSWString &name, CSWString &type) __asm__("FUN_086e7100");
-    bool isEnd() __asm__("FUN_086e6e38");
+    virtual bool open(const CSWString &path, int mode, bool binary) __asm__("FUN_086e6970");
+    virtual bool close() __asm__("FUN_086e63c4");
+    virtual bool read(unsigned char &value) __asm__("FUN_086e6920");
+    virtual void v3();
+    virtual void v4();
+    virtual bool read(int &value) __asm__("FUN_086e78f6");
+    virtual void v6();
+    virtual bool read(CSWString &value) __asm__("FUN_086e79b0");
+    virtual bool readLine(CSWString &line) __asm__("FUN_086e7ab4");
+    virtual void v9();
+    virtual bool isEnd() __asm__("FUN_086e6e38");
+    virtual void v11();
+    virtual void v12();
+    virtual void openDirectory(const CSWString &path) __asm__("FUN_086e6fa0");
+    virtual bool next(CSWString &name, CSWString &type) __asm__("FUN_086e7100");
+    virtual bool exists(const CSWString &path, int mode) __asm__("FUN_086e732c");
+    virtual void v16();
+    virtual void v17();
+    virtual ~CSWFileReader();
 
 private:
-    int m_0[50];
+    int m_4[49];
 };
 
 class CSWFileWriter {
 public:
     CSWFileWriter();
-    ~CSWFileWriter();
-    bool makeDirectory(const CSWString &path) __asm__("FUN_086e44f8");
-    bool remove(const CSWString &path) __asm__("FUN_086e4b88");
-    bool removeDirectory(const CSWString &path) __asm__("FUN_086e4ed8");
-    bool open(const CSWString &path, int mode) __asm__("FUN_086e5588");
-    bool write(unsigned char value) __asm__("FUN_086e5958");
+    virtual bool open(const CSWString &path, int mode) __asm__("FUN_086e5588");
+    virtual void v1();
+    virtual void v2();
+    virtual bool write(unsigned char value) __asm__("FUN_086e5958");
+    virtual void v4();
+    virtual void v5();
+    virtual bool write(int value) __asm__("FUN_086e48cc");
+    virtual void v7();
+    virtual bool write(const CSWString &value) __asm__("FUN_086e53a4");
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual bool remove(const CSWString &path) __asm__("FUN_086e4b88");
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual bool removeDirectory(const CSWString &path) __asm__("FUN_086e4ed8");
+    virtual void v18();
+    virtual void v19();
+    virtual bool makeDirectory(const CSWString &path) __asm__("FUN_086e44f8");
+    virtual void v21();
+    virtual void v22();
+    virtual ~CSWFileWriter();
 
 private:
-    int m_0[40];
+    int m_4[39];
 };
 
 #endif

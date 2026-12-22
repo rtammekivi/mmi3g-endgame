@@ -264,7 +264,7 @@ public:
     void readSignature() __asm__("FUN_08682774");
     void processMetaInfo() __asm__("FUN_08682908");
     virtual void onDataRead(int handle, int bytes, int request) __asm__("FUN_08682b7c");
-    int dataBase() __asm__("FUN_08676c88");
+    CSWModuleList *dataBase() __asm__("FUN_08676c88");
     bool isMediaPresent() __asm__("FUN_0867c7d0");
     bool isNetworkPresent() __asm__("FUN_0867c80c");
     CSWString mediaName() __asm__("FUN_08676234");

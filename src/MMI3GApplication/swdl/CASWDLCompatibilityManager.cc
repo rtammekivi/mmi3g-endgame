@@ -1,8 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringD1Ev=0x08609ae0 _ZN9CHBStringC1EPKc=0x08078040 _ZN10CSWVersionC1Ejjj=0x08640ef0 _ZN15CSWNamedVersionC1ERK9CHBStringRK10CSWVersion=0x0860cf5c _ZN15CSWNamedVersionD1Ev=0x0860a544 _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringD1Ev=0x08609ae0 _ZN9CHBStringC1EPKc=0x08078040 _ZN10CSWVersionC1Ejjj=0x08640ef0 _ZN15CSWNamedVersionC1ERK9CHBStringRK10CSWVersion=0x0860cf5c _ZN15CSWNamedVersionD1Ev=0x0860a544 _ZN13CSWStringListC1Ev=0x080642b0 _ZN13CSWStringListD1Ev=0x0804d4b0 __movstrSI12_i4=0x0804d180 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWVersionMapC1Ev=0x0861295c _ZN13CSWVersionMapD1Ev=0x0860f588 _ZN13CSWReleaseMapC1Ev=0x0868ad74 _ZN13CSWReleaseMapD1Ev=0x0868a6bc _ZN15CSWNamedVersionC1ERKS_=0x0860a510 _ZN15CSWReleaseEntryC1ERKS_=0x0868a3e4 _ZN15CSWReleaseEntryD1Ev=0x0868a3bc */
 #include "CASWDLCompatibilityManager.h"
 #include "CHBTrace.h"
 #include "CSWDeviceList.h"
+#include "CSWFile.h"
 
 int downloadResult(int state) __asm__("FUN_086c4ea0");
 CSWString &appendNumber(const CSWString &text, unsigned number) __asm__("FUN_086e3a00");
@@ -21,6 +22,14 @@ extern const char s_insertReleased[] __asm__("s_095bdd6c");
 extern const char s_insertInstalled[] __asm__("s_095bddac");
 extern const char s_ignoredInstalled[] __asm__("s_095bddec");
 extern const char s_illegalRequiredReleased[] __asm__("s_095bde44");
+extern const char s_slash[] __asm__("s_095bde90");
+extern const char s_typeFile[] __asm__("s_095bde94");
+extern const char s_comparing[] __asm__("s_095bde9c");
+extern const char s_checkFailed[] __asm__("s_095bdec4");
+extern const char s_equals[] __asm__("s_095bdee8");
+extern const char s_checkOk[] __asm__("s_095bdeec");
+extern const char s_componentMissing[] __asm__("s_095bdf0c");
+extern const CSWString s_versionDirectory __asm__("d_09ce4820");
 extern const char s_illegalRequired[] __asm__("s_095bde70");
 
 bool CASWDLCompatibilityManager::isCompatible(const CSWVersion &installed, CSWVersion required)
@@ -182,7 +191,7 @@ void CASWDLCompatibilityManager::addReleaseRequired(const CHBString &name, const
 {
     CHBTrace trace(&s_trace);
     for (int i = 0; i < m_installedRequired.count(); i++) {
-        if (name == m_installedRequired.nameAt(i) && component == m_installedRequired.versionNameAt(i)) {
+        if (name == static_cast<const CSWReleaseMap &>(m_installedRequired).at(i).m_name && component == m_installedRequired.versionNameAt(i)) {
             m_releaseRequired.removeAt(i);
             break;
         }
@@ -199,7 +208,7 @@ void CASWDLCompatibilityManager::addInstalledRequired(const CHBString &name, con
 {
     CHBTrace trace(&s_trace);
     for (int i = 0; i < m_installedRequired.count(); i++) {
-        if (name == m_installedRequired.nameAt(i) && component == m_installedRequired.versionNameAt(i)) {
+        if (name == static_cast<const CSWReleaseMap &>(m_installedRequired).at(i).m_name && component == m_installedRequired.versionNameAt(i)) {
             m_installedRequired.removeAt(i);
             break;
         }
@@ -209,4 +218,73 @@ void CASWDLCompatibilityManager::addInstalledRequired(const CHBString &name, con
         m_installedRequired.insert(name, CSWNamedVersion(component, value));
     else
         trace.error(s_illegalRequired, version.c_str(), name.c_str(), component.c_str());
+}
+
+void CASWDLCompatibilityManager::readVersionFile(const CSWString &name)
+{
+    CSWFileReader reader;
+    reader.open(s_versionDirectory + CSWString(s_slash) + name, 1, true);
+    CSWString line;
+    reader.readLine(line);
+    m_aliases.insert(CHBString(name.c_str()), line.str());
+    if (reader.readLine(line))
+        setInstalled(CHBString(name.c_str()), line.str());
+}
+
+void CASWDLCompatibilityManager::readVersionFiles()
+{
+    CSWFileReader reader;
+    reader.openDirectory(s_versionDirectory);
+    CSWString name;
+    CSWString type;
+    while (reader.next(name, type)) {
+        if (type == s_typeFile)
+            readVersionFile(name);
+    }
+}
+
+void CASWDLCompatibilityManager::checkCompatibility()
+{
+    CHBTrace trace(&s_trace);
+    readVersionFiles();
+    CSWReleaseMap required;
+    CSWVersionMap installed;
+    collectRequired(required);
+    collectInstalledAfterUpdate(installed);
+    m_ignored.removeAll();
+    m_conflicts.removeAll();
+    for (int i = 0; i < required.count(); i++) {
+        CSWReleaseEntry entry = static_cast<const CSWReleaseMap &>(required).at(i);
+        CSWNamedVersion component = entry.m_version;
+        int j;
+        for (j = 0; j < installed.count(); j++) {
+            CSWNamedVersion candidate = static_cast<const CSWVersionMap &>(installed).at(j);
+            if (trace.isEnabled(64))
+                trace.debug(s_comparing, candidate.m_name.c_str(), component.m_name.c_str());
+            if (candidate.m_name == component.m_name) {
+                switch (isCompatible(candidate.m_version, component.version())) {
+                default:
+                    if (trace.isEnabled(64))
+                        trace.debug(s_checkFailed, entry.m_name.c_str(), component.m_name.c_str());
+                    m_ignored.append(componentName(entry.m_name));
+                    m_conflicts.append(componentName(component.m_name) + CHBString(s_equals)
+                                       + versionText(component.m_version));
+                    break;
+                case true:
+                    if (trace.isEnabled(64))
+                        trace.debug(s_checkOk, entry.m_name.c_str(), component.m_name.c_str());
+                    break;
+                }
+                break;
+            }
+        }
+        if (j >= installed.count()) {
+            if (trace.isEnabled(64))
+                trace.debug(s_componentMissing, entry.m_name.c_str(), component.m_name.c_str(),
+                            versionText(component.m_version).c_str());
+            m_ignored.append(componentName(entry.m_name));
+            m_conflicts.append(componentName(component.m_name) + CHBString(s_equals)
+                               + versionText(component.m_version));
+        }
+    }
 }

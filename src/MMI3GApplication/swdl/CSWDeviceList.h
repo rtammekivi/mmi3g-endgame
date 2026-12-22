@@ -6,6 +6,7 @@
 #include "CSWString.h"
 
 class CSWDevice;
+class CSWModuleList;
 
 class CSWDeviceList {
 public:
@@ -86,6 +87,7 @@ public:
 class CSWCopyManager {
 public:
     void selectAll(bool selected) __asm__("FUN_08645954");
+    CSWModuleList modules() __asm__("FUN_08648854");
 
     char m_0[88];
     CSWFileInfoList *m_files;
@@ -94,11 +96,15 @@ public:
 class CSWModuleVersion {
 public:
     CSWString name() const __asm__("FUN_08609e88");
+    unsigned char number() const { return m_number; }
 
-    char m_0[20];
+    char m_0[16];
+    unsigned char m_number;
     int m_invalid;
     int m_valid;
-    char m_28[32];
+    int m_28;
+    int m_32;
+    char m_36[24];
     int m_selected;
     int m_needed;
     int m_result;
@@ -108,6 +114,7 @@ class CSWModuleVersionList {
 public:
     int count() const __asm__("FUN_0860eae8");
     CSWModuleVersion &at(int index) __asm__("FUN_08610208");
+    const CSWModuleVersion &at(int index) const __asm__("FUN_08610208");
 
 private:
     void *m_vtable;
@@ -118,7 +125,11 @@ class CSWModule {
 public:
     CSWString name() const __asm__("FUN_08609eac");
     unsigned char number() const { return m_number; }
+    int state() const { return m_state; }
+    int versionCount() const { return m_versions.count(); }
     CSWString displayName() const __asm__("FUN_08659c30");
+    CSWString hardwareVersion() const __asm__("FUN_0868d2d0");
+    CSWString softwareVersion() const __asm__("FUN_0868d2f8");
     void collectTransports(const CSWDeviceList &transports, int index) __asm__("FUN_0865b2e8");
 
     char m_0[16];
@@ -142,6 +153,10 @@ public:
     virtual ~CSWModuleList();
     int count() const __asm__("FUN_0860ead8");
     CSWModule &at(int index) __asm__("FUN_0860fea4");
+    const CSWModule &at(int index) const __asm__("FUN_08610820");
+
+private:
+    char m_4[240];
 };
 
 #endif

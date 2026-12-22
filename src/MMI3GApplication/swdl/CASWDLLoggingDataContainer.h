@@ -19,6 +19,7 @@ public:
     CSWUnusualEvent(const CSWUnusualEvent &other);
     bool read(CSWFileReader &reader) __asm__("FUN_086a915c");
     bool write(CSWFileWriter &writer) __asm__("FUN_086a91d6");
+    const CSWString &name() const { return m_0; }
     void setVersion(const CSWString &version) { m_version = version; }
     void setState(signed char state) { m_state = state; }
 
@@ -57,6 +58,8 @@ public:
     ~CSWUnusualEventList();
     int count() const __asm__("FUN_08651880");
     CSWUnusualEventPtr &at(int index) __asm__("FUN_086888c4");
+    const CSWUnusualEventPtr &at(int index) const __asm__("FUN_08652548");
+    void shrink() __asm__("FUN_08688878");
     void removeAll() __asm__("FUN_08688c7c");
     void append(const CSWUnusualEventPtr &event) __asm__("FUN_0868916c");
 
@@ -65,10 +68,10 @@ private:
     char m_4[16];
 };
 
-class CASWDLLogPreConditionWriter {
+class CASWDLLogUnusualEventWriter {
 public:
-    CASWDLLogPreConditionWriter();
-    virtual ~CASWDLLogPreConditionWriter();
+    CASWDLLogUnusualEventWriter();
+    virtual ~CASWDLLogUnusualEventWriter();
     void write() __asm__("FUN_0868ca90");
 };
 
@@ -113,7 +116,7 @@ public:
     virtual void v20();
     virtual void v21();
     virtual void v22();
-    virtual void v23();
+    virtual int moduleType(const CSWString &name);
     virtual void v24();
     virtual void requestNextBlock(int size);
     virtual void v26();
@@ -146,10 +149,14 @@ public:
     bool isEventKnown(const CSWUnusualEvent &event) __asm__("FUN_086888dc");
     void writeEvents() __asm__("FUN_08688a18");
     void clearEvents() __asm__("FUN_08688c94");
-    void writePreCondition() __asm__("FUN_08688cec");
+    void writeUnusualEvents() __asm__("FUN_08688cec");
     void reportEvent(const CSWString &name, int code, const CSWString &device, signed char state) __asm__("FUN_08688ea0");
     void reportModule(const CSWString &name, int code, const CSWString &device, signed char state) __asm__("FUN_08688f70");
     void readEvents() __asm__("FUN_08689184");
+    const CSWUnusualEventList &events() __asm__("FUN_08688164");
+    CSWString unusualFile() __asm__("FUN_08686c90");
+    CSWString blockUnusualFile() __asm__("FUN_0868767c");
+    CSWString blockPreFile() __asm__("FUN_086872a4");
 
 private:
     CSWString m_directory;
@@ -164,7 +171,7 @@ private:
     CSWUnusualEventList m_events;
     CSWString m_120;
     void *m_section;
-    CASWDLLogPreConditionWriter *m_preCondition;
+    CASWDLLogUnusualEventWriter *m_unusualWriter;
     CASWDLLogPostConditionWriter *m_postCondition;
     CSWObject *m_144;
     CSWObject *m_148;

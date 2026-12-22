@@ -6,6 +6,7 @@
 #include "CHBString.h"
 
 class CSWModule;
+class CSWString;
 class CSWModuleVersion;
 
 class CSWVersion {
@@ -20,6 +21,8 @@ public:
 class CSWNamedVersion {
 public:
     CSWNamedVersion(const CHBString &name, const CSWVersion &version);
+    CSWNamedVersion(const CSWNamedVersion &other);
+    const CSWVersion &version() const { return m_version; }
     ~CSWNamedVersion();
 
     CHBString m_name;
@@ -33,6 +36,7 @@ public:
     int count() const { return m_count; }
     const CHBString &at(int index) const __asm__("FUN_0806c590");
     int find(const CHBString &text) const __asm__("FUN_080af8b8");
+    void removeAll() __asm__("FUN_0806e1c4");
     void append(const CHBString &text) __asm__("FUN_08064d54");
 
 private:
@@ -44,8 +48,11 @@ private:
 
 class CSWVersionMap {
 public:
+    CSWVersionMap();
+    ~CSWVersionMap();
     int count() const { return m_count; }
     CSWNamedVersion &at(int index) __asm__("FUN_0868a854");
+    const CSWNamedVersion &at(int index) const __asm__("FUN_0860f648");
     int find(const CHBString &name) const __asm__("FUN_08613e98");
     void removeAt(int index) __asm__("FUN_0868b2a0");
     int insert(const CHBString &name, const CSWVersion &version) __asm__("FUN_0868b2b8");
@@ -58,15 +65,20 @@ private:
 
 class CSWReleaseEntry {
 public:
+    CSWReleaseEntry(const CSWReleaseEntry &other);
+    ~CSWReleaseEntry();
+
     CHBString m_name;
     CSWNamedVersion m_version;
 };
 
 class CSWReleaseMap {
 public:
+    CSWReleaseMap();
+    ~CSWReleaseMap();
     int count() const { return m_count; }
     CSWReleaseEntry &at(int index) __asm__("FUN_0868a8a0");
-    const CHBString &nameAt(int index) const __asm__("FUN_0868a8b4");
+    const CSWReleaseEntry &at(int index) const __asm__("FUN_0868a8b4");
     const CHBString &versionNameAt(int index) const __asm__("FUN_0868a8c8");
     void removeAt(int index) __asm__("FUN_0868b8a4");
     int insert(const CHBString &name, const CSWNamedVersion &version) __asm__("FUN_0868bd14");
@@ -81,6 +93,7 @@ class CSWAliasMap {
 public:
     int find(const CHBString &name) const __asm__("FUN_0868b0b0");
     const CHBString &at(int index) const __asm__("FUN_0868acb4");
+    int insert(const CHBString &name, const CHBString &alias) __asm__("FUN_0868c300");
 
 private:
     char m_0[28];
@@ -111,6 +124,10 @@ public:
         __asm__("FUN_0868be30");
     void addInstalledRequired(const CHBString &name, const CHBString &component, const CHBString &version)
         __asm__("FUN_0868bf50");
+    void setInstalled(const CHBString &name, const CHBString &version) __asm__("FUN_0868b3e0");
+    void readVersionFile(const CSWString &name) __asm__("FUN_0868c33c");
+    void readVersionFiles() __asm__("FUN_0868c478");
+    void checkCompatibility() __asm__("FUN_0868c52c");
 
 private:
     int m_0;
@@ -120,6 +137,7 @@ private:
     CSWReleaseMap m_releaseRequired;
     CSWAliasMap m_aliases;
     CSWStringList m_ignored;
+    CSWStringList m_conflicts;
 };
 
 #endif

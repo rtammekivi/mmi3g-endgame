@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERKS_=0x08609b84 _ZN9CSWStringD1Ev=0x08609ae0 _ZN7CSWLockC1EPv=0x086eb0e4 _ZN7CSWLockD1Ev=0x086eb108 _ZdlPv=0x0807e414 _Znwj=0x0807e738 _ZN26CASWDLLoggingDataContainerD2Ev=0x08688538 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN18CSWUnusualEventPtrD1Ev=0x086881dc _ZN18CSWUnusualEventPtrC1EP15CSWUnusualEvent=0x086878f4 _ZN15CSWUnusualEventC1Ev=0x086a908c _ZN15CSWUnusualEventC1ERKS_=0x086a90c4 _ZN27CASWDLLogPreConditionWriterC1Ev=0x0868ca20 _ZN19CSWUnusualEventListD1Ev=0x08688370 _ZN14CSWLoggingBaseD2Ev=0x0868825c _ZTV26CASWDLLoggingDataContainer=0x095bda50 _ZN26CASWDLLoggingDataContainerD1Ev=0x08688468 _ZN26CASWDLLoggingDataContainerD0Ev=0x08688390 */
+/* asmtree-syms: _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERKS_=0x08609b84 _ZN9CSWStringD1Ev=0x08609ae0 _ZN7CSWLockC1EPv=0x086eb0e4 _ZN7CSWLockD1Ev=0x086eb108 _ZdlPv=0x0807e414 _Znwj=0x0807e738 _ZN26CASWDLLoggingDataContainerD2Ev=0x08688538 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN18CSWUnusualEventPtrD1Ev=0x086881dc _ZN18CSWUnusualEventPtrC1EP15CSWUnusualEvent=0x086878f4 _ZN15CSWUnusualEventC1Ev=0x086a908c _ZN15CSWUnusualEventC1ERKS_=0x086a90c4 _ZN27CASWDLLogUnusualEventWriterC1Ev=0x0868ca20 _ZN19CSWUnusualEventListD1Ev=0x08688370 _ZN14CSWLoggingBaseD2Ev=0x0868825c _ZTV26CASWDLLoggingDataContainer=0x095bda50 _ZN26CASWDLLoggingDataContainerD1Ev=0x08688468 _ZN26CASWDLLoggingDataContainerD0Ev=0x08688390 */
 #include "CASWDLLoggingDataContainer.h"
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSWFile.h"
@@ -63,9 +63,9 @@ extern const char s_file[] __asm__("s_095bdb30");
 
 CASWDLLoggingDataContainer::~CASWDLLoggingDataContainer()
 {
-    if (m_preCondition) {
-        delete m_preCondition;
-        m_preCondition = 0;
+    if (m_unusualWriter) {
+        delete m_unusualWriter;
+        m_unusualWriter = 0;
     }
     if (m_postCondition) {
         delete m_postCondition;
@@ -263,7 +263,7 @@ void CASWDLLoggingDataContainer::writeEvents()
 {
     if (m_events.count() > 0) {
         CSWFileWriter writer;
-        bool failed = !writer.open(CSWString(s_eventFile), 0) || !writer.write(0);
+        bool failed = !writer.open(CSWString(s_eventFile), 0) || !writer.write((unsigned char)0);
         if (!failed) {
             for (int i = 0; i < m_events.count(); i++) {
                 CSWUnusualEventPtr &event = m_events.at(i);
@@ -274,16 +274,16 @@ void CASWDLLoggingDataContainer::writeEvents()
     }
 }
 
-void CASWDLLoggingDataContainer::writePreCondition()
+void CASWDLLoggingDataContainer::writeUnusualEvents()
 {
     CSWLock lock(m_section);
     if (isLoggingEnabled()) {
-        if (!m_preCondition) {
-            m_preCondition = new CASWDLLogPreConditionWriter;
-            if (!m_preCondition)
+        if (!m_unusualWriter) {
+            m_unusualWriter = new CASWDLLogUnusualEventWriter;
+            if (!m_unusualWriter)
                 hbAssertFailed(1137, s_file);
         }
-        m_preCondition->write();
+        m_unusualWriter->write();
     }
     clearEvents();
 }
@@ -346,7 +346,7 @@ void CASWDLLoggingDataContainer::addEvent(const CSWEventMessage &message)
     if (isLoggingEnabled() && m_events.count() <= 199) {
         const CSWUnusualEvent &event = message.m_event;
         if (event.m_code == 0xfedc) {
-            writePreCondition();
+            writeUnusualEvents();
         } else if (!isEventStored(event)) {
             CSWUnusualEventPtr copy(new CSWUnusualEvent(event));
             m_events.append(copy);

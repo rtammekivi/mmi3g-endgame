@@ -7158,3 +7158,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `bool failed = !f(T(s)) ? (assertFailed(..), true) : false; if (failed)`.
 - Parameter spills before the first call in declaration order, and `*a = 0; *b = 0` with one zero register: the parameters
   are references, not pointers.
+- A small struct passed by value goes through one stack temporary before the push when it comes from an inline accessor
+  returning a reference (`f(c.version())`, `const V &version() const`). A plain member is pushed directly; an accessor
+  returning by value makes two temporaries.
+- `cmp/eq #1,r0` on a `bool` result with the failure block first: `switch (f()) { default: ..; break; case true: ..; }`.
