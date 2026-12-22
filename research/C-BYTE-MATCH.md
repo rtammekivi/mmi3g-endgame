@@ -7879,3 +7879,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **GCC 3.4 `-O0` frames**: locals take slots in declaration order, a block's scalars reuse freed slots newest first, and
   temporaries come after all variables. `mov.l @..,r1; mov r1,r0` at the end is one `return var;`, a value straight in r0 is one of
   several returns.
+- **`mov r9,r12` with one use of r12 left, though r12 should have gone to a busier variable**: the copy had more uses at
+  allocation time; `cprop_hardreg_forward` turned them back into r9 and stopped only at a label with two predecessors. Give the
+  copy its uses back: two error arms with the same message, cross-jumped later, instead of one `a == 0 || b == 0` (SSSProcess
+  `dsrenroll/DSR_CheckConsistency.c`, 414 to 104).
+- **A block of zero stores from one reload register whose own spill store is missing**: the first local set to 0 is a spilled one that is
+  overwritten before it is read (`enroll = 0; resp = 0; ... ret = 0;`). An equal zero in a second register marks the next such
+  local, there a loop counter with `= 0` in its declaration.
