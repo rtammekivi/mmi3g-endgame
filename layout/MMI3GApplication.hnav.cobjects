@@ -3897,6 +3897,7 @@ split src/MMI3GApplication/audio/CAudioMngWrapperReq.cc
 split src/MMI3GApplication/audio/CAudioMixerSlots.cc
 split src/MMI3GApplication/audio/AudioManagerHelpers.cc
 split src/MMI3GApplication/audio/AudioManagerRegister.cc
+split src/MMI3GApplication/audio/AudioManagerSourceSinkOf.cc
 split src/MMI3GApplication/audio/AudioManagerConnect.cc
 split src/MMI3GApplication/audio/AudioManagerConnectNosib.cc
 split src/MMI3GApplication/audio/CAmpLCChannels.cc
