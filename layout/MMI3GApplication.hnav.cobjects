@@ -6765,6 +6765,10 @@ split src/MMI3GApplication/tmc/CTmcRouteTable.cc
 split src/MMI3GApplication/tmc/CTmcRouteList.cc
 split src/MMI3GApplication/tmc/CTmcRoadExpansion.cc
 split src/MMI3GApplication/tmc/CTmcTrackLocationTables.cc
+split src/MMI3GApplication/tmc/CTmcTableLoader.cc
+split src/MMI3GApplication/tmc/CTmcCountrySelection.cc
+split src/MMI3GApplication/tmc/tmcCarPosition.cc
+split src/MMI3GApplication/tmc/CTmcTextDecoder.cc
 split src/MMI3GApplication/tmc/CTmcOrderedListIndex.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc
 split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc

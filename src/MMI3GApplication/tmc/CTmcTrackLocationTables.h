@@ -18,11 +18,14 @@ int tmcCarState() __asm__("FUN_082680e0");
 int tmcCarCountry() __asm__("FUN_0826812c");
 int tmcPositionTime() __asm__("FUN_08268020");
 
+class CTmcTableQueue;
+
 class CTmcTableLoader {
 public:
     CTmcTableLoader();
 
     int step() __asm__("FUN_082675e4");
+    int start(CTmcTableQueue *queue, int minimum, int maximum) __asm__("FUN_082676c8");
 
     int m_minimum;
     int m_maximum;
@@ -37,6 +40,7 @@ public:
     void add(unsigned country, unsigned table, unsigned kinds) __asm__("FUN_082587f4");
     unsigned missing(unsigned count, unsigned kinds) __asm__("FUN_08258900");
     int isLoaded(unsigned count, unsigned kinds) __asm__("FUN_08258970");
+    int entry(unsigned index, void *request) __asm__("FUN_08258a68");
     int countLoaded(unsigned count, unsigned kinds) __asm__("FUN_082589e4");
 
     void clear() { m_count = 0; }
@@ -53,7 +57,12 @@ struct STmcTableRecord {
     unsigned char m_table;
     unsigned char m_3[4];
     unsigned char m_isRegional;
-    int m_8[6];
+    int m_8;
+    int m_minimumX;
+    int m_minimumY;
+    int m_maximumX;
+    int m_maximumY;
+    int m_28;
     char m_name[460];
 };
 

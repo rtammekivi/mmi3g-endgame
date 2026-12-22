@@ -3825,3 +3825,13 @@ calls of any other. Parked:
   ours fills them with the first instruction of the target; 0-4 more instructions follow. Ruled out: `continue`, inline helper, `?:`.
 - `08265050` (`CTmcTrackLocationTables`, select tables by position): 386 of 387; with the count cleared after `hasRegional = false`
   both share the zero, the other way round the flag and the address of `rewind` swap r8 and r9.
+- `08267d30` (TMC car position, read link, heading and position): 160 of 166; the firmware keeps the "is matched" flag on the stack and
+  tests the shared-state bit as a `short` (`negc; exts.w; tst`). Ruled out: inline helpers by pointer, `bool`/`?:` for the bit.
+- `08268160` (`CTmcTextDecoder`, length of a message's extent): 80 of 82; the firmware loads the message word again for the country after
+  the direction test, ours reuses it. Ruled out: `?:`, `if`, inline helper for the direction.
+- `0826866c` (`CTmcTextDecoder`, take over a changed language): the address of the local text is loaded one instruction earlier
+  in the firmware. Ruled out: a pointer local.
+- `08268764` (`CTmcTextDecoder`, write a location name): 149 of 151; the firmware copies the request argument to a local stack slot.
+  Ruled out: a second pointer local, single and early returns.
+- `082688ac` (`CTmcTextDecoder`, write a text by number): 70 of 71; the firmware sets the result to the buffer again in the last branch.
+  Ruled out: order of result and terminator, result set at the top.
