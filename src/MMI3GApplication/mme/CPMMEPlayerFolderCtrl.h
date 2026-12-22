@@ -286,6 +286,7 @@ public:
     void requestFolderForTrack(const long long &trackID) __asm__("FUN_087b9c50");
     void requestNextFolderForTrack(const long long &trackID) __asm__("FUN_087baeac");
     void setRating(const unsigned long long &entryID, const int &rating) __asm__("FUN_087bdb48");
+    void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
 private:
     const char *playlistName() const __asm__("FUN_087b7964");
@@ -305,7 +306,8 @@ private:
     CPlaylistEntry m_entry;
     int m_syncPending;
     int m_lastSyncPending;
-    int m_390[6];
+    int m_390[5];
+    int m_skipPrevious;
     int m_playlistMode;
     unsigned long long m_playlistID;
     CHBString m_playlistName;
@@ -315,12 +317,15 @@ private:
     CFolderResponses *m_responses;
     CFolderMediumKey m_medium;
     CFolderPath m_path;
-    int m_444[9];
+    long long m_skipFolderID;
+    int m_44c[7];
     CFolderMediaSync *m_mediaSync;
     int m_46c;
     CMediaResultSet *m_nextFolderQuery;
     CMediaResultSet *m_folderQuery;
-    int m_478[13];
+    int m_478[11];
+    CMediaResultSet *m_skipQuery;
+    int m_4a8;
     CFolderQueryQueue m_queue;
     CFolderModeCtrl m_modeCtrl;
     CFolderSelection m_selection;
