@@ -3442,7 +3442,8 @@ Parked:
     reference, and forms of the halving.
     Retry: the firmware reloads the quotient between the two word stores, which `volatile` never gives (its load
     comes after both), so the result is a plain 8 byte object in memory that is returned in `r0`/`r1`. Also ruled out:
-    a pointer to the local, assignment after declaration, `hbDiv(...).quot` and a `const int &` to the quotient.
+    a pointer to the local, assignment after declaration, `hbDiv(...).quot`, a `const int &` to the quotient, and inline
+    accessors taking the result by reference, by pointer or as a member function (all stay in registers).
   - `085490b4` (`CGWavePlayerDevImpl::buildMOSTStopMsg`, 30 lines): the original keeps the data length and the request's
     timeout 0 in `r2` and builds the fblock address in `r3`; ours has them the other way round and loads the 0 late. Ruled
     out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes, and on
