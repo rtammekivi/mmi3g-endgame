@@ -16,6 +16,7 @@ public:
     int find(const long long &token) __asm__("FUN_08921b6c");
     SEngineeringRequest &at(int index) __asm__("FUN_089219bc");
     void remove(int first, int last) __asm__("FUN_08922194");
+    void remove(int index) __asm__("FUN_089256b0");
 
     int m_0[10];
 };
@@ -38,6 +39,7 @@ public:
     void respondError(long long token) __asm__("FUN_08953fe0");
     void respondDisconnected(long long token) __asm__("FUN_08954068");
     void respondTimeout(long long token) __asm__("FUN_0895407c");
+    void respondFailure(SEngineeringRequest request, int result) __asm__("FUN_08953db8");
     void respondOffline(long long token) __asm__("FUN_08953f58");
     void respondReadString(const long long &key) __asm__("FUN_089536f4");
 
@@ -241,6 +243,46 @@ public:
     CUsbDeviceControl *m_deviceControl;
     CUsbDevice m_device;
     CUsbDevice m_previousDevice;
+};
+
+struct SVideoSource {
+    unsigned char m_source;
+    unsigned char m_active;
+};
+
+class CVideoSourceList {
+public:
+    const SVideoSource &at(int index) const __asm__("FUN_08926610");
+    int size() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    SVideoSource *m_data;
+    SVideoSource m_default;
+};
+
+class CVideoInputTest {
+public:
+    const int &error() const { return m_error; }
+    const int &signalStatus() const { return m_signalStatus; }
+    const int &color() const { return m_color; }
+    const int &frequency() const { return m_frequency; }
+
+    int m_0[43];
+    int m_error;
+    int m_b0;
+    int m_signalStatus;
+    int m_color;
+    int m_frequency;
+};
+
+class CEngineeringAccessVideo : public CEngineeringAccess, public CEngineeringListener {
+public:
+    virtual ~CEngineeringAccessVideo();
+    virtual void processEvent(const SEngineeringEvent &event) __asm__("FUN_089269bc");
+    void selectedSource(const CVideoSourceList &sources, int &selected) __asm__("FUN_08926644");
+
+    CVideoInputTest *m_inputTest;
 };
 
 class CClusterDisplay {
@@ -608,11 +650,6 @@ public:
     virtual ~CMlDeviceListener();
 };
 
-class CMlDeviceInfo {
-public:
-    static CMlDeviceInfo *getProxy(const char *name) __asm__("FUN_09081c18");
-    int requestDevice(CEngineeringListener *listener, const CHBString &name) __asm__("FUN_09081d08");
-};
 
 struct SMlDevice {
     int m_id;
@@ -621,12 +658,27 @@ struct SMlDevice {
 
 class CMlDeviceList {
 public:
+    CMlDeviceList(const CMlDeviceList &other);
+    ~CMlDeviceList();
     const SMlDevice &at(int index) const __asm__("FUN_08924048");
     int size() const { return m_count; }
 
     int m_count;
     int m_capacity;
     SMlDevice *m_data;
+    SMlDevice m_default;
+};
+
+class CMlDeviceInfo {
+public:
+    static CMlDeviceInfo *getProxy(const char *name) __asm__("FUN_09081c18");
+    int requestDevice(CEngineeringListener *listener, const CHBString &name) __asm__("FUN_09081d08");
+    const CMlDeviceList &devices() const { return m_devices; }
+
+    int m_0[30];
+    CMlDeviceList m_devices;
+    int m_8c;
+    int m_devicesStatus;
 };
 
 class CEngineeringAccessSd : public CEngineeringAccess, public CMlDeviceListener {
@@ -638,6 +690,9 @@ public:
 
     bool searchDevice(const CMlDeviceList &devices, int slot) __asm__("FUN_089242f4");
     void searchDeviceInfo(const CMlDeviceList &devices) __asm__("FUN_08924080");
+    virtual void requestReadString(const long long &key) __asm__("FUN_089244e0");
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_08924744");
+    void convertDevices(const CMlDeviceList &devices, CPersistenceData &data) __asm__("FUN_0892440c");
 
     CMlDeviceInfo *m_deviceInfo;
     long long m_deviceId;
