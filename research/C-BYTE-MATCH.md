@@ -7157,3 +7157,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A stack pop (`add #4,r15`) kept after the last varargs call where ours drops it at the function end**: that call sits in an
   inner block (`int r; { ...; trace(...); } return r;`).
 - **Spilled loop counters sharing one slot over several loops**: one function-level `int i` for all of them.
+- **The same pop kept in front of destructors and `return`**: the trace is a macro, `do { trace.error(...); } while (0)`.
+- **Two failure messages sharing one cleanup and `return`, while each test branches straight to its message**: the first
+  result is kept, `bool exists = f(); if (!exists || g() < n) { if (!exists) a(); else b(); return 0; }`.
+- **A payload address computed ahead of a call that already gets `event + 28`**: an inline setter on the payload member.
+- **`mov.l @(28,r8),r2` between the copies of plain members in an assignment**: one of them is a `long long`.
+- **`mov.l @(r0,r14),r0` reloading a dividend after the division helper**: the division is unsigned (`__udivsi3_i4`
+  clobbers `r4`, `__sdivsi3_i4` does not).

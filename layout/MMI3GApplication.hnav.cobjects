@@ -4092,3 +4092,12 @@ split src/MMI3GApplication/swdl/CASWDLScriptManager_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLLimitedLifetime.cc
 split src/MMI3GApplication/swdl/CASWDLLimitedLifetime_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLLimitedLifetime_engineering.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyInfo_assign.cc
+split src/MMI3GApplication/swdl/CSwdlSortedStrings_sort.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_path.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_checkpoint.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_finishModule.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_execute.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_ctor.cc
+split src/MMI3GApplication/swdl/CASWDLFileCopyThread_dtor.cc

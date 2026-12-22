@@ -1,0 +1,116 @@
+#ifndef CASWDLFILECOPYINFO_H
+#define CASWDLFILECOPYINFO_H
+
+#pragma interface
+
+#include "CSwdlStringVector.h"
+
+template <> CHBList<CHBString> &CHBList<CHBString>::operator=(const CHBList<CHBString> &other);
+template <> CHBString &CHBList<CHBString>::operator[](int i);
+template <> const CHBString &CHBList<CHBString>::operator[](int i) const;
+template <> CHBList<CHBString>::CHBList();
+template <> CHBList<CHBString>::~CHBList();
+template <> CHBList<int> &CHBList<int>::operator=(const CHBList<int> &other);
+template <> CHBList<int>::~CHBList();
+template <> CHBList<unsigned char> &CHBList<unsigned char>::operator=(const CHBList<unsigned char> &other);
+template <> CHBList<unsigned char>::~CHBList();
+
+struct CASWDLFileCopyInfoData {
+    CASWDLFileCopyInfoData();
+    CASWDLFileCopyInfoData(const CASWDLFileCopyInfoData &other);
+    ~CASWDLFileCopyInfoData();
+
+    int m_isDirectory;
+    CHBString m_device;
+    CHBString m_module;
+    unsigned char m_hardware;
+    CHBString m_10;
+    unsigned m_version;
+    CHBString m_18;
+    CHBString m_1c;
+    CHBList<CHBString> m_20;
+    CHBList<CHBString> m_30;
+    CHBList<CHBString> m_40;
+    CHBList<CHBString> m_50;
+    CHBList<CHBString> m_60;
+    CHBList<int> m_70;
+    CHBList<int> m_80;
+    CHBList<CHBString> m_90;
+    CHBList<CHBString> m_a0;
+    CHBList<CHBString> m_b0;
+    CHBList<CHBString> m_c0;
+    CHBList<CHBString> m_d0;
+    CHBList<CHBString> m_installedVersions;
+    CHBList<CHBString> m_installed;
+    CHBList<CHBString> m_100;
+    CHBList<CHBString> m_requiredComponents;
+    CHBList<CHBString> m_requiredVersions;
+    int m_130;
+    CHBString m_134;
+    int m_138;
+    int m_13c;
+    int m_140;
+    int m_144;
+    int m_148;
+    CHBString m_14c;
+    CHBString m_150;
+    long long m_154;
+    int m_15c;
+    int m_160;
+    CHBList<CHBString> m_removeFiles;
+    CHBList<CHBString> m_removeModules;
+    int m_184;
+    int m_188;
+    int m_18c;
+    int m_190;
+    int m_194;
+    CHBList<unsigned char> m_198;
+    int m_checkMode;
+    int m_1ac;
+    int m_1b0;
+    int m_1b4;
+    CHBString m_1b8;
+};
+
+struct CASWDLFileCopyInfo : CASWDLFileCopyInfoData {
+    CASWDLFileCopyInfo();
+    CASWDLFileCopyInfo(const CASWDLFileCopyInfo &other);
+    ~CASWDLFileCopyInfo();
+    CASWDLFileCopyInfo &operator=(const CASWDLFileCopyInfo &other) __asm__("FUN_0863d29c");
+};
+
+struct CASWDLInstalledModule {
+    CSwdlString m_device;
+    CSwdlString m_module;
+    int m_18[4];
+    int m_isDirectory;
+    CSwdlString m_path;
+};
+
+class CASWDLInstalledModuleVector {
+public:
+    int count() const __asm__("FUN_0863cb40");
+    const CASWDLInstalledModule &operator[](int i) const __asm__("FUN_0863d80c");
+};
+
+class CASWDLFileCopyInfoContainer {
+public:
+    const CASWDLInstalledModuleVector &modules() const __asm__("FUN_0864c210");
+    int remove(const CHBString &device, const CHBString &module) __asm__("FUN_0864ba78");
+    int add(const CASWDLFileCopyInfo &info) __asm__("FUN_0864bd64");
+};
+
+class CASWDLFileCopyInfoVector {
+public:
+    virtual ~CASWDLFileCopyInfoVector();
+    CASWDLFileCopyInfo &operator[](int i) __asm__("FUN_0863d768");
+    CASWDLFileCopyInfoVector(const CASWDLFileCopyInfoVector &other);
+
+private:
+    int m_count;
+    int m_capacity;
+    CASWDLFileCopyInfo *m_data;
+    CASWDLFileCopyInfo m_default;
+};
+
+#endif

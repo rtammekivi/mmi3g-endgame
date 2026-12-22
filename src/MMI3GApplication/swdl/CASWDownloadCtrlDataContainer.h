@@ -50,6 +50,8 @@ public:
     CSwdlString value(const CSwdlString &section, const CSwdlString &key) const __asm__("FUN_086e149c");
 };
 
+class CASWDLFileCopyInfoContainer;
+
 class CASWDownloadCtrlDataContainer {
 public:
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
@@ -57,6 +59,9 @@ public:
     int isBoloMode() const __asm__("FUN_0867c7d0");
     CSwdlMmiControl *mmiControl() const __asm__("FUN_08677100");
     const CSwdlMetaInfo *metaInfo() const __asm__("FUN_08677a48");
+    CASWDLFileCopyInfoContainer *fileCopyInfos() const __asm__("FUN_08676dbc");
+    int metaInfoCrc() const __asm__("FUN_08676a8c");
+    void setError(const CSwdlString &device, int error, const CSwdlString &detail, int extra) __asm__("FUN_08688f70");
     CSwdlString mediumPath() const __asm__("FUN_086750d8");
     CSwdlString timeString() const __asm__("FUN_08676ae8");
     const CSwdlDeviceVector &devices() const __asm__("FUN_08676c88");

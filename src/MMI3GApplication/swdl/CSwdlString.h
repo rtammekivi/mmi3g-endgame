@@ -20,6 +20,9 @@ public:
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     CSwdlString substr(int from, int to) const __asm__("FUN_08609bb0");
     CSwdlString substr(int from) const __asm__("FUN_08609c34");
+    CSwdlString replaced(const CSwdlString &from, const CSwdlString &to) const __asm__("FUN_086e3924");
+    CSwdlString &setDecimal(int decimal) __asm__("FUN_08609dbc");
+    bool operator!=(const CSwdlString &s) const __asm__("FUN_08609d08");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int at(int i) const __asm__("FUN_08609e48");
     int lastIndexOf(const CSwdlString &s) const __asm__("FUN_08609b40");

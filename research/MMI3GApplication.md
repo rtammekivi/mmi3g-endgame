@@ -1527,7 +1527,7 @@ Parked:
 ## Round mmi-fam3 (0x8600000-0x8680000, `fam3/F*.cc` templates `tools/famtpl/fam3_*.in`, `fam3/H*.cc` hand batches)
 
 - Matched (about 130): templates `fam3_a..r` (struct-return `R(self+K)` and G/trace forwarders with an `R` return slot, `G` + sub-call, `lookup(s, &a)` getters with `i != -1` before the fetch, the `0x650` guard with an `R` or `int` return, the CHBTrace/G wrappers around `obj->vf(slot, 0xffff, R(str), 0)` as a real virtual call with a class of N dummy virtuals and a temporary `const R &` argument (this is what puts `add #-4,r15` before the object-returning call; the cast spelling gives it after), the 20/24-byte-element lower bound (`f78` with `mul.l`), the `remove(a, b)` shifting loop (`do while` with a pre-test `if`)), hand batches `H1-H11` (G/trace singletons, k-switch field accessors `if (k == 1) .. else if (k == 2) .. else if (k == 4)`, `self+496` wrappers, small forwarders).
-- Parked (near-misses): `08657620` (`mov r4,r1; add #124,r1; mov.l @(28,r1),r5` for the G argument: `self+152` folds the add), `0865d050 0865c744 08661bd8` (ascending count loops: the first test reads the count through `@(r0,rN)`, the loop bottom through `@r10`; ours folds both or hoists `s`), `08660e1c` (`tst; subc; add #1` for `!= 0`), `08675fb4` and `08662798` (r8/r9/r10 order of self, the sub-object pointer and the index), `08676fd4` (`mov #1,r5` fills the `bt.s` slot, ours puts the `x` store there), `0867ef8c 0867f030` (`k == -1` lookup: fw loads the byte straight into the `k` register; the struct-return form duplicates the dtor tail), `0864c210` (`add #4,r0` after the call), `0861cb7c` (`mov r5,r1; add #8,r1` byte load before the call), `0863adfc` (`add #40,r8` then `mov r8,r4`).
+- Parked (near-misses): `08657620` (`mov r4,r1; add #124,r1; mov.l @(28,r1),r5` for the G argument: `self+152` folds the add), `0865d050 0865c744 08661bd8` (ascending count loops: the first test reads the count through `@(r0,rN)`, the loop bottom through `@r10`; ours folds both or hoists `s`), `08660e1c` (`tst; subc; add #1` for `!= 0`), `08675fb4` and `08662798` (r8/r9/r10 order of self, the sub-object pointer and the index), `08676fd4` (`mov #1,r5` fills the `bt.s` slot, ours puts the `x` store there), `0867ef8c 0867f030` (`k == -1` lookup: fw loads the byte straight into the `k` register; the struct-return form duplicates the dtor tail), `0864c210` (`add #4,r0` after the call), `0861cb7c` (`mov r5,r1; add #8,r1` byte load before the call).
 - Untried left in this range: about 750 functions, mostly 40-600 instruction bodies: `0862xxxx` class bodies on `self+0x1f0` (about 25 more), CHBTrace/G bodies calling `08078040`/`08077774`/`08084cfc` (about 130 at 0x8625-0x8641 and 0x8655-0x8678), event/query builders with a local 200-byte `086e6200` object, loops over `0865d038`/`0865c730`, the `0867cc24..0867ce94` k-switch members not done, and about 300 singletons above 100 instructions.
 ## Round mmi-fam4 (0x8680000-0x8700000 frame-pointer families, `fam4/`)
 
@@ -2986,9 +2986,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ### Software download, 0x8630000-0x864ffff
 
 - `swdl/` holds the software download classes: the debug stubs (`CSPHSwdl*StubDebug`), the endurance test (`CASWDLTestMD`),
-  the pre/post script runner (`CASWDLScriptManager`) and the shared string, vector, timer and data target headers.
+  the pre/post script runner (`CASWDLScriptManager`), the file copy thread (`CASWDLFileCopyThread`) and the shared string, vector, timer and data target headers.
 - Parked:
   - `08639918` (`CASWDLScriptManager::startNext`): `while (m_index < list->count()) { if (startScript(...)) return m_index <
     list->count(); m_index++; } return 0;` with the list chosen by `list = &pre; if (!m_pre) list = &post;`. The firmware
     keeps the second compare as `bf.s; mov #1,r0; mov #0,r0`, ours if-converts it to `subc; add #1` (or `movt`) and swaps
     the block order. Ruled out: 60 loop and return shapes, narrower return types, no if-conversion, gcse, jump threading.
+  - `0863cb50` (`CASWDLFileCopyThread::writeCompatibilityFile`): writes the `Installed=`/`InstalledVersion=` and
+    `RequiredComponent=`/`RequiredVersion=` pairs with `writeLine`, then the CRC line. The value temporary is built before
+    the key one (an inline helper taking value, key gives that order). The firmware keeps the first loop's cleanup flag in
+    `r13` and recomputes the file address, ours keeps the file address in `r13` and spills the flag. Ruled out: shared or
+    separate loop counters, `int`/`bool` results, helper parameter orders, pointers for the file and CRC, `continue`.
+  - `0863dcd4` (`reportError`): only the stack slot of the first event creator differs (firmware at 0, over the string
+    temporaries, ours at 20). Ruled out: named creators, inner blocks, `do { } while (0)`, named strings.
+  - `0863e870` (`fillTodoFilesForResume`): `r10`/`r11` swapped between `parent` and `&m_source`. Ruled out: a reference or
+    pointer to `m_source`, declaration orders, inline accessors, `do { } while (0)` traces.
