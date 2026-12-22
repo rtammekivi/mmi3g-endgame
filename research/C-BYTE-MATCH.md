@@ -7942,3 +7942,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   is never used again (`requestDeviceDetails`: topology and detach in it too, 29 to 0).
 - **An initialiser that is stored before a branch with the tested value still in `r0`** (`mov r0,r9; tst r0,r0; mov #0,r1;
   bt.s; mov.l r1,@slot`) stands after the `if (result) return;` in the source; if-conversion moved it up.
+- **A data class with a hundred members whose constructor or copy sits inline in one function**: declare the fields flat in
+  the class. An implicit constructor of a base or member aggregate that large is called, not inlined. A copy that
+  first default-constructs every member is a copy constructor with `m_x = other.m_x;` per field in its body.
+- **Large attribute switches (stub senders, proxy handlers)**: the base and displacement split of the member address depends on
+  the accessor. Senders match with `message->data().m_x = x();`, handlers with `m_x = message.data().x();`; a
+  `message.data()` that every case repeats is hoisted in front of the table jump.
+- **An argument that contains a call, with the other arguments loaded after it**: evaluate it into a local first.

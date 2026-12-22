@@ -43,7 +43,7 @@ struct CRGSElementArray {
 
 class CGRGSParser {
 public:
-    CGRGSParser() __asm__("FUN_080d0e08");
+    CGRGSParser();
     virtual ~CGRGSParser();
     virtual void parse(const CNavManeuver &maneuver);
     virtual void createSymbols(unsigned count) __asm__("FUN_080d11dc");

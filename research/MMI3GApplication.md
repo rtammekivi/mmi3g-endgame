@@ -3631,6 +3631,13 @@ calls of any other. Parked:
   - `080d39e0` (`CGTmcShmDevCtrl::responseTmcMessages`): the first test of the inner line loop compares a separate zero
     (`mov #0,r2`) with the count, ours compares the counter. The rest needs `else { while (0) {} if (debug enabled) ... }`.
     Ruled out: loop forms, the counter's scope and type, inline helpers, single flags. `080d5f4c` has the same shape.
+  - `080de2bc` (`CGTmcDataHandler::requestTmcData_Details`): same shape and the same separate zero in the inner line loop; the `else`
+    branch also forms the address of the trace object again, ours keeps it in `r13`. All but 11 lines match. Ruled out: counter
+    scope and type, do-while wrappers, inline helpers, references to the trace, `max-cse-path-length`, single flags.
+  - `080d79e8` (TMC details setter of `CGTmcShm2SGTmcDevCtrl`): the same separate zero, the registers around the first trace call, and the
+    address of the country name, taken after `countryCode()` in the firmware.
+  - `080d7df8` (its `requestGetMessages`): only the `CTmcMessageData` construction differs: the firmware loads the addresses of the
+    event part and reception temporaries after the third and fourth `directory[i]` call, ours before.
   - `080f54c4` (`CTmcEvent::dump`), `080f7314` and `080f78a4` (`CTmcMessageData::toString` and `dump`): only the order of
     `mov rN,r4` and the load of the last `c_str()` in front of the first getter call of one long `format` line. Ruled out:
     `int`/`bool`/unsigned getters, `? 1 : 0`, casts of the string argument, single flags.

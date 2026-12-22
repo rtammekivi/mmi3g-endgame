@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav -fcheck-new */
-/* asmtree-syms: _ZN11CGRGSParserD1Ev=0x080d0db4 _ZN11CGRGSParserD0Ev=0x080d0d58 _ZTV11CGRGSParser=0x093e1ee4 _ZN10CRGSSymbolC1Ev=0x080cf588 _ZN11CRGSElementD1Ev=0x0833fa22 _ZN7CHBListI10CRGSSymbolED1Ev=0x080d0d30 _ZdlPv=0x0807e414 _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 _ZN7CHBListI10CRGSSymbolE6resizeEiRKS0_=0x080d1018 _ZN7CHBListI10CRGSSymbolE6insertEiiPKS0_=0x080d109c _ZN7CHBListI10CRGSSymbolE7reserveEi=0x080d0f78 _ZN7CHBListI10CRGSSymbolEixEi=0x080d0ec4 _Z10hbListCopyI10CRGSSymbolEvPT_PKS1_i=0x080d0efc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN7CHBListI10CRGSSymbolEC1Ev=0x080cf5f0 _ZN11CGRGSParserC1Ev=0x080d0e08 _ZN11CRGSElementC1Ev=0x0833f99c _ZN11CGRGSParserD1Ev=0x080d0db4 _ZN11CGRGSParserD0Ev=0x080d0d58 _ZTV11CGRGSParser=0x093e1ee4 _ZN10CRGSSymbolC1Ev=0x080cf588 _ZN11CRGSElementD1Ev=0x0833fa22 _ZN7CHBListI10CRGSSymbolED1Ev=0x080d0d30 _ZdlPv=0x0807e414 _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 _ZN7CHBListI10CRGSSymbolE6resizeEiRKS0_=0x080d1018 _ZN7CHBListI10CRGSSymbolE6insertEiiPKS0_=0x080d109c _ZN7CHBListI10CRGSSymbolE7reserveEi=0x080d0f78 _ZN7CHBListI10CRGSSymbolEixEi=0x080d0ec4 _Z10hbListCopyI10CRGSSymbolEvPT_PKS1_i=0x080d0efc _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #include "CGRGSParser.h"
 #include "CHBTrace.h"
 
@@ -11,6 +11,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 template <> CRGSSymbol &CHBList<CRGSSymbol>::operator[](int i);
 template <> void CHBList<CRGSSymbol>::reserve(int n);
+template <> CHBList<CRGSSymbol>::CHBList();
 template <> CHBList<CRGSSymbol>::~CHBList();
 
 template <class T> void hbListCopy(T *dst, const T *src, int n)
@@ -38,6 +39,22 @@ static inline unsigned directionBit(unsigned char direction, unsigned segmentCou
             segment = 0;
     }
     return 1 << segment;
+}
+
+CGRGSParser::CGRGSParser()
+    : m_symbolCount(0), m_combinesTurns(0), m_combinesCrossings(0), m_showsAllRoads(0), m_rotatesEntry(1), m_184(0),
+      m_usesLaneForks(0), m_maneuverId(0), m_symbolIndex(0)
+{
+    m_turnSegments[0] = m_turnSegments[1] = m_turnSegments[2] = 16;
+    m_roundaboutSegments[0] = m_roundaboutSegments[1] = m_roundaboutSegments[2] = 16;
+    m_crossingSegments[0] = m_crossingSegments[1] = m_crossingSegments[2] = 8;
+    m_arrowSegments[0] = m_arrowSegments[1] = m_arrowSegments[2] = 16;
+    m_mergeSegments[0] = m_mergeSegments[1] = m_mergeSegments[2] = 16;
+    m_exitSegments[0] = m_exitSegments[1] = m_exitSegments[2] = 16;
+    m_forkSegments[0] = m_forkSegments[1] = m_forkSegments[2] = 16;
+    m_uTurnSegments[0] = m_uTurnSegments[1] = m_uTurnSegments[2] = 8;
+    m_circleSegments[0] = m_circleSegments[1] = m_circleSegments[2] = 16;
+    m_elementCount = 0;
 }
 
 CGRGSParser::~CGRGSParser()
