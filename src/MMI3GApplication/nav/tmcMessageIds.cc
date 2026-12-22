@@ -18,17 +18,6 @@ int tmcLowerBound(const int *first, int count, const int &value, const CTmcIdCom
     return pos;
 }
 
-int CTmcMessageIds::insert(const int &id)
-{
-    int inserted = 0;
-    int pos = find(id);
-    if (m_multi || pos >= m_count || CTmcIdCompare().compare((*this)[pos], id) != 0) {
-        insert(pos, 1, &id);
-        inserted = 1;
-    }
-    return inserted;
-}
-
 int CTmcMessageIds::indexOf(const int &id) const
 {
     int pos = find(id);
