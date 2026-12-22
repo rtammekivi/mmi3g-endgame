@@ -33,6 +33,7 @@ public:
     CBTDeviceAddress &operator=(const CMostPayload &payload) __asm__("FUN_08f6e8fc");
     CMostPayload payload() const __asm__("FUN_08f6e7f0");
     CHBString toString() const __asm__("FUN_08f6e854");
+    int length() const { return m_bytes.count(); }
 
 private:
     CBTByteList m_bytes;
@@ -49,6 +50,7 @@ private:
 class CBTServiceUuid {
 public:
     CMostPayload payload() const __asm__("FUN_08f6eefc");
+    unsigned short value() const { return m_value; }
 
 private:
     unsigned short m_value;
