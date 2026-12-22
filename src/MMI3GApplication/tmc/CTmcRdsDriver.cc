@@ -26,6 +26,7 @@ extern const char textStationsDone[] __asm__("s_09431134");
 extern const char textList[] __asm__("s_09431148");
 extern const char textSelect[] __asm__("s_09431164");
 extern const char textSelectValid[] __asm__("s_094311ac");
+extern const char textStationsStart[] __asm__("s_0943127c");
 extern const char textOn[] __asm__("s_094311f4");
 extern const char textOff[] __asm__("s_094311f8");
 extern const char textSwitch[] __asm__("s_094311fc");
@@ -40,6 +41,8 @@ char tmcVariantFlags(int variant) __asm__("FUN_0826b0b0");
 const char *tmcModeName(int mode) __asm__("FUN_0826acfc");
 void tmcRdsReceived() __asm__("FUN_0826b124");
 CTmcServiceName *tmcServiceName() __asm__("FUN_0826f1ec");
+int tmcHasSource(int kind, int country, int table) __asm__("FUN_082560f0");
+char tmcVariant(int variant) __asm__("FUN_0826b0ea");
 int tmcSendReport(const STmcRdsReport *report) __asm__("FUN_08258f18");
 
 CTmcRdsDriver::CTmcRdsDriver()
@@ -391,4 +394,56 @@ int CTmcRdsDriver::sendRequest(unsigned index)
                  request.m_table, request.m_variant);
     }
     return result;
+}
+
+static inline void startList(CTmcRdsDriver *driver, char state)
+{
+    driver->m_stationCount = 0;
+    driver->m_listState = state;
+    driver->m_isStarting = 0;
+}
+
+void CTmcRdsDriver::station(const STmcRdsStationMessage *message)
+{
+    if (message->m_mark.isEmpty()) {
+        m_listState = 2;
+        m_stationCount = 0;
+        navTrace(&tmcInfo, textStationsStart);
+        navTrace(&tmcInfo, textStationsDone);
+        note(1);
+        return;
+    }
+    if (message->m_mark.isFirst()) {
+        startList(this, -1);
+        navTrace(&tmcInfo, textStationsStart);
+    }
+    if (m_stationCount <= 29) {
+        m_stations[m_stationCount].m_code = message->m_code;
+        m_stations[m_stationCount].m_service = message->m_service;
+        m_stations[m_stationCount].m_table = message->m_table;
+        m_stations[m_stationCount].m_flags = message->m_flags;
+        m_stations[m_stationCount].m_mask = message->m_mask;
+        m_stations[m_stationCount].m_quality = message->m_quality;
+        m_stations[m_stationCount].m_variant = tmcVariant(message->m_variant);
+        m_stations[m_stationCount].m_isEncrypted = message->m_quality != 0;
+        completeStation(&m_stations[m_stationCount]);
+        m_stationCount++;
+        m_listState = -1;
+    }
+    if (message->m_mark.isLast()) {
+        int i = m_stationCount - 1;
+        m_listState = 2;
+        for (; i >= 0; i--) {
+            if (m_stations[i].m_isEncrypted) {
+                const STmcServiceKey *key = &m_stations[i].m_key;
+                if (tmcHasSource(6, key->m_country, key->m_table) > 0)
+                    break;
+            }
+        }
+        if (i >= 0)
+            note(2);
+        else
+            note(1);
+        tmcTraceStations(m_stations, m_stationCount);
+    }
 }
