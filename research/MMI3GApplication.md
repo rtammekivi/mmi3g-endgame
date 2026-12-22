@@ -3004,3 +3004,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   (`m_80 = 0x7fff`) schedules differently. The firmware stores the handler and loads the `CSWString()` address before
   it loads `32767`; ours loads `32767` first. Ruled out: a plain `short` or a class with every constructor form, handler
   or device set in the body, and all single flag changes.
+- `086b2828` (`CASWDLClient` constructor): same length, only the scratch registers r1/r2/r3 rotate from the third base
+  constructor on. Ruled out: initialiser order, the option struct's shape, every flag in the usual sweep.
+- `086b2a78` (`CASWDLClient::openSystemFile`): fw spills the `partial` argument to the stack and recomputes the address
+  of the module name at each use; ours keeps both in registers. Ruled out: named locals against temporaries, references,
+  the flag sweep.
