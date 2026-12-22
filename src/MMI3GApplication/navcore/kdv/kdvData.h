@@ -12,7 +12,7 @@ struct SKdvPoint {
 
 struct SAreaList {
     short m_count;
-    short m_areas[1];
+    short m_areas[18];
 };
 
 struct SNameList {
@@ -37,7 +37,8 @@ struct SKdvTarget {
     int m_capacity;
     unsigned *m_twids;
     SKdvPoint m_position;
-    char m_areas[40];
+    SAreaList m_areas;
+    short m_unknown78;
 };
 
 struct SKdvTroubleList {
@@ -47,7 +48,22 @@ struct SKdvTroubleList {
 };
 
 struct SKdvUnblockInfo {
+    int m_state;
+    int m_way;
+    int m_values[6];
+};
+
+struct SKdvNavOption {
+    char m_values[23];
+};
+
+struct SKdvGuidance {
     int m_values[8];
+};
+
+struct SKdvTimestamp {
+    int m_state;
+    char m_name[16];
 };
 
 struct SKdvTripSegment {
@@ -92,27 +108,126 @@ struct SKdvJobPointList {
     SKdvJobPoint m_points[1000];
 };
 
+struct SKdvAttributes {
+    SKdvPoint m_point;
+    int m_unknown12;
+    unsigned m_class;
+    unsigned m_kind;
+    unsigned m_access;
+    unsigned m_direction;
+    int m_unknown32[3];
+    int m_length;
+    int m_duration;
+    short m_heading;
+    signed char m_drivingSide;
+    char m_unknown55;
+};
+
+struct SKdvTwidInfo {
+    SKdvPoint m_point;
+    SKdvAttributes m_attributes;
+};
+
+struct SKdvWayInfo {
+    int m_length;
+    int m_duration;
+    int m_turnCost;
+    int m_distance;
+    SKdvAttributes m_first;
+    SKdvAttributes m_last;
+    unsigned short m_count;
+    unsigned short m_motorwayCount;
+    unsigned short m_kind10Count;
+    unsigned short m_oneWayCount;
+    unsigned short m_timeWarningCount;
+    unsigned short m_timeBlockedCount;
+    unsigned short m_kind9Count;
+    unsigned short m_viaDfCount;
+    unsigned short m_viaScCount;
+    unsigned short m_kind27Count;
+    unsigned short m_kind16Count;
+    unsigned short m_class18Count;
+    unsigned short m_rampCount;
+    unsigned short m_class26Count;
+    int m_motorwayLength;
+    int m_kind10Length;
+    int m_oneWayLength;
+    int m_timeWarningLength;
+    int m_timeBlockedLength;
+    int m_kind9Length;
+    int m_viaDfLength;
+    int m_viaScLength;
+    int m_kind27Length;
+    int m_kind16Length;
+    int m_class18Length;
+    int m_rampLength;
+    int m_class26Length;
+};
+
+struct SKdvMetaArrayHeader {
+    unsigned short m_first;
+    unsigned short m_last;
+    int m_count;
+};
+
+struct SKdvMetaArrayPos {
+    unsigned short m_subArray;
+    short m_index;
+    int m_position;
+};
+
 struct SKdvWay {
-    int m_usage;
-    char m_unknown4[228];
+    int m_state;
+    int m_id;
+    int m_journey;
+    int m_unknown12;
+    SKdvWayInfo m_info;
+    SKdvMetaArrayHeader m_twids;
+};
+
+struct SKdvWayPos {
+    SKdvWay *m_way;
+    int m_id;
+    short m_error;
+    SKdvMetaArrayPos m_position;
+    int m_unknown20;
+    int m_remaining;
+    int m_remainingCentimeters;
+    int m_start;
+    int m_startCentimeters;
+    short m_isValid;
+    SKdvMetaArrayPos m_savedPosition;
+    int m_unknown52;
+    SKdvWayInfo m_infos[4];
+};
+
+struct SKdvSubArray {
+    unsigned short m_previous;
+    unsigned short m_next;
+    unsigned short m_count;
+    SKdvWayInfo m_info;
+    unsigned m_twids[128];
 };
 
 struct SKdvData {
     unsigned m_magic;
     SKdvData *m_base;
     int m_journey;
-    char m_unknown12[40];
-    int m_nextTarget;
-    int m_currentTarget;
-    char m_unknown60[12];
+    int m_way;
+    SKdvGuidance m_guidance;
+    short m_hasGuidance;
+    int m_target;
+    int m_start;
+    int m_viaList;
+    int m_navOption;
+    int m_currentWay;
     SKdvNameTarget m_nameTargets[60];
     SKdvTarget m_targets[115];
-    char m_unknown27272[1380];
+    SKdvNavOption m_navOptions[60];
     SKdvTroubleList m_troubleLists[2];
-    char m_handles[2][888];
-    char m_unknown30948[40];
-    SKdvWay m_ways[20];
-    char m_unknown35628[4640];
+    SKdvWayPos m_routes[2];
+    SKdvTimestamp m_timestamps[2];
+    SKdvWay m_ways[40];
     unsigned m_references[115];
     char m_unknown40728[61924];
     int m_currentTrip;
@@ -122,7 +237,16 @@ struct SKdvData {
     int m_wayUsages[16];
     SKdvUnblockInfo m_unblockInfos[16];
     int m_wayOptions[16];
+    SKdvSubArray m_subArrays[2000];
+    unsigned short m_freeSubArray;
+    unsigned short m_unknown1665814;
+    unsigned m_bigTwids[60][256];
+    unsigned m_smallTwids[5][16];
+    unsigned m_singleTwids[50][1];
+    unsigned m_endMagic;
 };
+
+enum { KDV_MAGIC = 0x75574334, KDV_END_MAGIC = 0x8aa8bccb };
 
 #define KDV_OFFSET(member) ((unsigned)&((SKdvData *)0)->member)
 
@@ -131,6 +255,8 @@ typedef char kdvTargetSize[sizeof(SKdvTarget) == 80 ? 1 : -1];
 typedef char kdvTripSize[sizeof(SKdvTrip) == 988 ? 1 : -1];
 typedef char kdvReferenceOffset[KDV_OFFSET(m_references) == 0x9d4c ? 1 : -1];
 typedef char kdvTripOffset[KDV_OFFSET(m_trips) == 0x19100 ? 1 : -1];
+typedef char kdvPoolOffset[KDV_OFFSET(m_bigTwids) == 0x196b1c ? 1 : -1];
+typedef char kdvDataSize[sizeof(SKdvData) == 0x1a5d28 ? 1 : -1];
 typedef char kdvJobOffset[KDV_OFFSET(m_jobs) == 0x1afe0 ? 1 : -1];
 typedef char kdvUsageOffset[KDV_OFFSET(m_wayUsages) == 0x33118 ? 1 : -1];
 typedef char kdvOptionOffset[KDV_OFFSET(m_wayOptions) == 0x33358 ? 1 : -1];
