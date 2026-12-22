@@ -4979,6 +4979,12 @@ split src/MMI3GApplication/hb/CSPHMediaPlayerStubResponse.cc
 split src/MMI3GApplication/hb/CSPHMediaRecorderStubResponse.cc
 split src/MMI3GApplication/hb/CSPHObexAuthenticationStubResponse.cc
 split src/MMI3GApplication/hb/CSPHSMSStubResponse.cc
+split src/MMI3GApplication/hb/CSPHAMFMTunerSARequest.cc
+split src/MMI3GApplication/hb/CSPHTIMTunerSARequest.cc
+split src/MMI3GApplication/hb/CSPHCarParkingSystemSARequest.cc
+split src/MMI3GApplication/hb/CSPHTunerAnnouncementSARequest.cc
+split src/MMI3GApplication/hb/CSPHTTSSARequest.cc
+split src/MMI3GApplication/hb/CSPHCarClimateSARequest.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
