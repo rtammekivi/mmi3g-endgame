@@ -258,6 +258,13 @@ public:
     CSWDeviceInfo *deviceInfo() __asm__("FUN_0867706c");
     CSWIniFile *iniFile() __asm__("FUN_08677a48");
     unsigned downloadMode() __asm__("FUN_08674a6c");
+    void setFileAccess(int kind) __asm__("FUN_08674f98");
+    bool createFileSystem() __asm__("FUN_08679930");
+    void setReleasePath(const CSWString &path) __asm__("FUN_08674ff8");
+    CSWString metaInfoPath() __asm__("FUN_086750d8");
+    CSWString finalizeTargetPath() __asm__("FUN_0867516c");
+    void setFinalizeTargetPath(const CSWString &path) __asm__("FUN_0867508c");
+    void setFinalizeMedium(unsigned medium) __asm__("FUN_08675234");
     void setSignatureValid(bool valid) __asm__("FUN_08674f1c");
     CSWString variant() __asm__("FUN_08677150");
     CSWString region() __asm__("FUN_086771ac");

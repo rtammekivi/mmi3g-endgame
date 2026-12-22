@@ -4,31 +4,7 @@
 #pragma interface
 
 #include "CHBString.h"
-
-class CSWTimer;
-
-class CASWDLTimerListener {
-public:
-    CASWDLTimerListener();
-    virtual ~CASWDLTimerListener();
-    virtual void onTimer(const CSWTimer *timer) = 0;
-
-private:
-    int m_4;
-    int m_8;
-    int m_12;
-};
-
-class CSWTimer {
-public:
-    CSWTimer(CASWDLTimerListener *listener, const CHBString &name);
-    virtual ~CSWTimer();
-    virtual void v2();
-    virtual void stop();
-    virtual void v4();
-    virtual bool matches(const CSWTimer *timer) const;
-    CHBString name() const __asm__("FUN_086ed188");
-};
+#include "CSWTimer.h"
 
 class CSWTimerMap {
 public:
