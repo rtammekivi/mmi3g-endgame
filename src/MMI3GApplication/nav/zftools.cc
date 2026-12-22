@@ -49,8 +49,6 @@ extern int currentOffset __asm__("d_09cafe58");
 extern int currentDistance __asm__("d_09cafe54");
 extern int highestElement __asm__("d_09cafe5c");
 extern int requestedElement __asm__("d_09a32d70");
-extern short distanceCount __asm__("d_09cafed4");
-extern SDistanceEntry distances[] __asm__("d_09caff1c");
 extern SGuidanceState guidanceState __asm__("d_09cb8888");
 extern SRouteState routeState __asm__("d_09cb0444");
 extern const char s_noData[] __asm__("s_0945daa8");

@@ -12,7 +12,7 @@ public:
     CNavPoint();
     CNavPoint(const SNavPoint &other);
 
-    void move(const SNavPoint &target, int heading) __asm__("FUN_082c3218");
+    void move(int distance, short heading) __asm__("FUN_082c3218");
 };
 
 #endif

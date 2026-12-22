@@ -32,7 +32,6 @@ extern int mostManeuver __asm__("d_09cb81e0");
 extern signed char isMostReady __asm__("d_09a32e88");
 extern const char s_init[] __asm__("s_09464630");
 extern const char s_guidedActive[] __asm__("s_09464718");
-extern const char s_guidedStatus[] __asm__("s_0946472c");
 
 int openMost(int port) __asm__("FUN_082c0274");
 int startMost(int port) __asm__("FUN_082c0234");

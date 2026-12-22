@@ -29,9 +29,7 @@ public:
 };
 
 extern int requestCounter __asm__("d_09a32ecc");
-extern int lastRequest __asm__("d_09a32ec8");
 
-SLanguageDriver *zfs_get_active_language() __asm__("FUN_082abd10");
 int isTraced(STraceChannel *channel) __asm__("FUN_08e8319c");
 CSpeechServer *speechServer() __asm__("FUN_082d1540");
 int describePhonemes(CSpeechServer *server, CSpeechMessage *message, const char *text, int length) __asm__("FUN_082d158c");

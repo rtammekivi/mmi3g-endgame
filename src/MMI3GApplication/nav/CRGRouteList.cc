@@ -7,7 +7,6 @@ extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 int categoryOfId(unsigned int area) __asm__("FUN_08ea44f4");
 int roadType(SRouteAttributes attributes) __asm__("FUN_08296f6c");
 void appendId(void *target, const int *id) __asm__("FUN_082979dc");
-int readStreet(int element, struct SStreetData *street) __asm__("FUN_08296278");
 
 int CRGRouteList::find(int first, int last, unsigned int id)
 {

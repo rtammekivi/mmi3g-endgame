@@ -1,18 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN13CGuidanceLockC1EP14SGuidanceState=0x082c1e9e _ZN13CGuidanceLockD1Ev=0x082c1eae */
 #include "CRGRouteList.h"
-
-struct SGuidanceState;
-
-class CGuidanceLock {
-public:
-    CGuidanceLock(SGuidanceState *state);
-    ~CGuidanceLock();
-
-    int isGuiding() __asm__("FUN_082c1f38");
-
-    SGuidanceState *m_state;
-};
+#include "guidanceLock.h"
 
 struct SRouteMatch {
     char m_0[200];

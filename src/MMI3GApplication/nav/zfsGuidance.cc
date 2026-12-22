@@ -40,8 +40,6 @@ struct SAnnouncementPlan {
     short m_lane;
 };
 
-extern signed char isMostGuidance __asm__("d_09cb86f1");
-extern SGuidanceState guidanceState __asm__("d_09cb8888");
 extern SSpeechState speechState __asm__("d_09cb8d9c");
 extern signed char wasTurnAround __asm__("d_09cb88b0");
 extern signed char turnAroundCount __asm__("d_09cb88ae");
