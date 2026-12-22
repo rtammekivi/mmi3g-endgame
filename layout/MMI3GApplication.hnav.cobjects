@@ -490,6 +490,7 @@ split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_authentication.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_contentKey.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_contentKeyWithKeys.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_dtor.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_ctor.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_mapping.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_registry.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_results.cc
