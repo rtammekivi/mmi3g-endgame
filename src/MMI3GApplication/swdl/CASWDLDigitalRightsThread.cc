@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringD1Ev=0x08609ae0 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN9CHBStringC1EPKc=0x08078040 _ZN10CSWFscListC1Ev=0x08099b5c _ZN17CSWIllegalFscListC1Ev=0x0869bb10 _ZN15CHBWorkerThreadC2Ev=0x08c781e8 _ZTV25CASWDLDigitalRightsThread=0x095bf2ec _ZN18CASWDLDigitalRightC1ERK9CHBString=0x0869f29c _ZN18CASWDLDigitalRightD1Ev=0x0869ee7c _ZN25CASWDLDigitalRightsThreadC1ERK9CHBStringS2_i=0x0869e0e8 _ZN25CASWDLDigitalRightsThreadC1ERK9CHBStringi=0x0869e1c4 */
-/* asmtree-syms: */
 #include "CASWDLDigitalRightsThread.h"
 #include "CASWDLDigitalRight.h"
 #include "CHBTrace.h"

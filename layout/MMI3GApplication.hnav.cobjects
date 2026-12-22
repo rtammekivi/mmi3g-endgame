@@ -2203,6 +2203,7 @@ split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeDevice.cc
 split src/MMI3GApplication/swdl/CSWSecureSilicon.cc
 split src/MMI3GApplication/swdl/CASWDLProcessTimerEvent.cc
 split src/MMI3GApplication/swdl/CASWDLProcessRBLogEvent.cc
+split src/MMI3GApplication/swdl/CASWDLProcessControlEvents.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc
