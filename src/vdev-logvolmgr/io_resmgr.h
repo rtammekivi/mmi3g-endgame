@@ -27,4 +27,7 @@ int io_stat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *ocb) __asm__("F
 int io_lseek(resmgr_context_t *ctp, io_lseek_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08044220");
 int io_notify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08044300");
 
+int io_resmgr_cleanup(void) __asm__("FUN_08044760");
+int io_resmgr_start(const char *path) __asm__("FUN_08044800");
+
 #endif

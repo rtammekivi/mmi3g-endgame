@@ -2,8 +2,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <sys/slog.h>
+#include "io_resmgr.h"
+#include "lvm.h"
 #include "lvm_slog.h"
+#include "vdev_logvolmgr.h"
 
 extern char *__progname;
 extern unsigned char slog_level __asm__("d_0806e4c4");
@@ -108,4 +112,32 @@ void lvm_slog_started(void)
 void lvm_slog_terminated(void)
 {
     lvm_slog(LVM_SLOG_TERMINATED | LVM_SLOG_CODE, _SLOG_INFO, "process terminated PID=0x%08X", getpid());
+}
+
+int lvm_check_utilities_present(void)
+{
+    int ret = 0;
+
+    if (lvm_utilities[0].path != NULL && access(lvm_utilities[0].path, X_OK) != 0) {
+        LVM_TRACE(LVM_LOG_ERROR, 146, "WARNING: utility %s is missing\n", lvm_utilities[0].path);
+        ret = -1;
+    }
+    return ret;
+}
+
+void lvm_exit(int status)
+{
+    if (lvm_running)
+        io_resmgr_cleanup();
+    lvm_slog_terminated();
+    exit(status);
+}
+
+void lvm_on_signal(int signo)
+{
+    lvm_slog(LVM_SLOG_SIGNAL | LVM_SLOG_CODE, _SLOG_INFO, "Got Signal (%d)", signo);
+    if (lvm_running)
+        io_resmgr_cleanup();
+    lvm_slog_terminated();
+    exit(0);
 }

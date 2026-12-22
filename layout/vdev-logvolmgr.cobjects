@@ -9,7 +9,6 @@ split src/vdev-logvolmgr/io_read.c
 split src/vdev-logvolmgr/io_resmgr.c
 split src/vdev-logvolmgr/io_stat.c
 split src/vdev-logvolmgr/io_write.c
-split src/vdev-logvolmgr/lvm_slog.c
 split src/vdev-logvolmgr/lvm_term.c
 split src/vdev-logvolmgr/lvm_time.c
 split src/vdev-logvolmgr/lvm_util.c
@@ -29,5 +28,8 @@ split src/vdev-logvolmgr/tool_crc.c
 split src/vdev-logvolmgr/tool_dbc.c
 split src/vdev-logvolmgr/tool_fsys.c
 split src/vdev-logvolmgr/tool_link_test.c
+split src/vdev-logvolmgr/tool_persistency.c
 split src/vdev-logvolmgr/tool_scramble.c
+split src/vdev-logvolmgr/tool_shmem.c
 split src/vdev-logvolmgr/tool_xor.c
+split src/vdev-logvolmgr/vdev_logvolmgr.c

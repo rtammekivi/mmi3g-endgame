@@ -10,8 +10,6 @@ extern iofunc_attr_t io_attr __asm__("d_0806e848");
 int pathmgr_symlink(const char *path, const char *symlink);
 int pathmgr_unlink(const char *path);
 
-int io_resmgr_cleanup(void) __asm__("FUN_08044760");
-int io_resmgr_start(const char *path) __asm__("FUN_08044800");
 int lvm_iobase_init(void) __asm__("FUN_08044b00");
 int io_hello_dev_add(const char *path) __asm__("FUN_08044100");
 int io_acdb_dev_add(const char *path) __asm__("FUN_080553e0");

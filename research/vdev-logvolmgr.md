@@ -57,3 +57,9 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `tool_forced_delete_directory` (08060420): 26 halfwords, the argument order of the last trace.
 - `tool_fsys_dismount` (08060e40): 60 halfwords; the firmware ends in `neg r1,r8; add #0,r8` for `-(x != 0)`. Ruled out:
   `?:`, `if`/`else`, early returns, `-!!x`.
+- `tools_copy_status_thread` (08062220): 7 halfwords; `p_env->done` is loaded into `r8` in the firmware, `r7` in the
+  draft. Ruled out: `volatile`, loop forms, sharing the variable with other results.
+- `tool_get_checkpoint_name_path` (08062540): 25 halfwords, `r11`/`r13` swapped between `lvm_join_path` and `free`.
+  Ruled out: early returns, separate locals for the directory and the length.
+- `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
+  lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
