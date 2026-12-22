@@ -24,6 +24,7 @@ public:
     virtual void object10();
     static void *operator new(unsigned size, int owner, int flags) throw() __asm__("FUN_080b7314");
     static void operator delete(void *object) __asm__("FUN_080b6afc");
+    void unlock() __asm__("FUN_080b6ffc");
     void setLoaded() __asm__("FUN_080b6ef0");
     void moveTo(CGHeapHandle &handle) __asm__("FUN_080b7354");
 
@@ -56,6 +57,7 @@ public:
     CGHeapReference() : m_object(0) {}
     CGHeapReference(CGHeapObject *object) : m_object(0) { set(object); }
     CGHeapReference(const CGHeapReference &other);
+    CGHeapReference(CGHeapHandle &handle);
     CGHeapReference(CGHeapHandle &handle, CGHeapListener *listener, int owner, int index);
     ~CGHeapReference();
     int assign(const CGHeapReference &other) __asm__("FUN_08cc4914");

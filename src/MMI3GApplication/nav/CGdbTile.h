@@ -5,7 +5,14 @@
 
 #include "atlasHeapObjects.h"
 
-extern CGHeapMutex gdbHeapMutex __asm__("d_09a6c110");
+struct SGdbTileHeader {
+    unsigned short m_0;
+    unsigned short m_sectionOffset;
+    unsigned short m_4;
+    unsigned short m_6;
+    unsigned short m_stringOffset;
+    unsigned short m_10;
+};
 
 class CGdbTile : public CGHeapObject {
 public:
@@ -13,10 +20,13 @@ public:
     int kind() const __asm__("FUN_08cac004");
     int layerNumber() const __asm__("FUN_08cac020");
     int addUserLock() __asm__("FUN_08cac0ec");
+    int releaseUserLock() __asm__("FUN_08cac130");
+    int stringSize() __asm__("FUN_08cac560");
     void setNext(CGdbTile *next) __asm__("FUN_08cace14");
 
 private:
-    int m_28[12];
+    SGdbTileHeader m_header;
+    int m_40[9];
     int m_id;
     int m_80[2];
     int m_userLocks;

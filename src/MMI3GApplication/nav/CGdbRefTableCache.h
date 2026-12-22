@@ -8,7 +8,11 @@
 struct SGdbRefTable {
     unsigned short m_tile;
     char m_kind;
-    char m_3[17];
+    int m_isComplete;
+    int m_isSorted;
+    unsigned short m_firstEntry;
+    unsigned short m_endEntry;
+    unsigned short m_firstReference;
 };
 
 struct SGdbRefTableEntry {
@@ -22,6 +26,8 @@ public:
     CGdbRefTableCache();
     void clear() __asm__("FUN_08cad2cc");
     int findTable(int tile, int kind) __asm__("FUN_08cad348");
+    int startTable(int tile, int kind, int isReset) __asm__("FUN_08cad388");
+    void finishTable() __asm__("FUN_08cad614");
     void repeatLastEntry() __asm__("FUN_08cad548");
 
 private:
@@ -37,7 +43,7 @@ private:
     SGdbRefTableEntry m_entries[ENTRIES];
     unsigned short m_entryCount;
     CGdbLineRef m_references[REFERENCES];
-    short m_referenceCount;
+    unsigned short m_referenceCount;
     int m_isEmpty;
     short m_slots[SLOTS];
 };

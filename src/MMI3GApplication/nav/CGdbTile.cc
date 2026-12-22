@@ -5,8 +5,21 @@
 #include "gdbCheck.h"
 
 extern const CGTraceInfo idInfo __asm__("d_0981d834");
+extern const CGTraceInfo releaseInfo __asm__("d_0981d840");
+extern const char lockedCondition[] __asm__("s_0981d474");
+extern const char releaseText[] __asm__("s_0981d48c");
 extern const char validCondition[] __asm__("s_0981d3c4");
 extern const char idText[] __asm__("s_0981d3cc");
+
+class CGdbReader {
+public:
+    void open(const char *data, int position) __asm__("FUN_080b625e");
+    int read() __asm__("FUN_080b611c");
+
+private:
+    const char *m_data;
+    int m_position;
+};
 
 int CGdbTile::get_id() const
 {
@@ -31,6 +44,34 @@ int CGdbTile::addUserLock()
     int userLocks = ++m_userLocks;
     setLoaded();
     return userLocks;
+}
+
+int CGdbTile::releaseUserLock()
+{
+    CGTraceScope scope(&releaseInfo);
+    if (m_userLocks <= 0)
+        CGCHECK(2, &releaseInfo, 178, lockedCondition, (releaseText, get_id()));
+    CGHeapLock lock(&gdbHeapMutex);
+    if (m_userLocks > 0) {
+        m_userLocks--;
+        unlock();
+    }
+    int userLocks = m_userLocks;
+    return userLocks;
+}
+
+int CGdbTile::stringSize()
+{
+    const SGdbTileHeader *header = &m_header;
+    const char *strings = reinterpret_cast<const char *>(header) + header->m_sectionOffset + header->m_stringOffset;
+    if (!strings)
+        return 0;
+    CGdbReader reader;
+    reader.open(strings, 0);
+    int size = reader.read();
+    if (size > 10000 && reinterpret_cast<const char *>(this)[15] == 10)
+        return 0;
+    return size;
 }
 
 void CGdbTile::setNext(CGdbTile *next)

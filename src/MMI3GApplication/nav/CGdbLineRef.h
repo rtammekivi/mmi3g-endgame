@@ -19,7 +19,9 @@ public:
     }
 
 private:
-    unsigned char m_kind : 3;
+    unsigned char m_isAtEnd : 1;
+    unsigned char m_isRawRoute : 1;
+    unsigned char m_isExact : 1;
     unsigned char m_isForward : 1;
     unsigned char m_isBackward : 1;
     unsigned char m_reserved : 3;
@@ -30,6 +32,9 @@ public:
     CGdbLineRef();
     void clear() __asm__("FUN_08cadd30");
     void setGdbLineReference(int tile, short line, short from, short to) __asm__("FUN_08cadd60");
+    int isGdbLineReference() const { return !(m_state & RAW_ROUTE_BIT); }
+    void setRawRouteReference(short vector, int tile, int isExact) __asm__("FUN_08caddf4");
+    void setToEndOfLine(int isAtEnd) __asm__("FUN_08cae270");
     void reverse() __asm__("FUN_08cae234");
 
 private:
@@ -37,6 +42,9 @@ private:
 
     enum {
         WHOLE_LINE = 1,
+        RAW_ROUTE_BIT = 2,
+        RAW_ROUTE = 7,
+        EXACT = 4,
         DIRECTION_BITS = 0xf8
     };
 
@@ -44,7 +52,7 @@ private:
     short m_line;
     short m_from;
     short m_to;
-    short m_firstVector;
+    short m_rawVector;
     short m_vectorCount;
     unsigned char m_state;
 };

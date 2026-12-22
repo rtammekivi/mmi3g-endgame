@@ -9,6 +9,7 @@ class CAtlasSurfaceModule;
 struct SAtlasSurfaceData;
 
 extern CGHeapMutex atlasHeapMutex __asm__("d_09a6c170") __attribute__((weak));
+extern CGHeapMutex gdbHeapMutex __asm__("d_09a6c110");
 
 class CAtlasSurfaceTile : public CGHeapObject {
 public:
@@ -139,19 +140,51 @@ private:
     CAtlasLevelSlot m_slots[SLOTS];
 };
 
+class CGdbDatabase;
+
+class CGdbClusterPointer : public CGHeapReference {
+public:
+    CGdbClusterPointer() {}
+    CGdbClusterPointer(CGHeapHandle &handle);
+    CGdbClusterPointer(CGHeapHandle &handle, CGHeapListener *listener, int owner, int index);
+};
+
 struct SGdbLevelEntry {
-    int m_0[3];
+    SGdbLevelEntry();
+
+    int m_0;
+    int m_4;
+    short m_x;
+    short m_y;
     CGHeapHandle m_handle;
 };
 
 class CGdbLevel : public CGHeapObject, public CGHeapListener {
 public:
+    CGdbLevel(CGdbDatabase *database, int clusterCount);
     virtual ~CGdbLevel();
+    static CGdbLevel *create(CGdbDatabase *database, int clusterCount) __asm__("FUN_08cae4b4");
+    void setPosition(const int &index, short x, short y) __asm__("FUN_08cae414");
+    void releaseClusters() __asm__("FUN_08cae4fc");
+    void formatName(char *text) __asm__("FUN_08cae580");
+    CGdbClusterPointer getCluster(int index, int a, int b, int c) __asm__("FUN_08cae5a0");
+    CGdbClusterPointer getCluster(int x, int y, int a, int b, int c) __asm__("FUN_08cae680");
+    void getClusterBounds(int x, int y, CGdbDatabase *database, int &xMin, int &yMin, int &xMax, int &yMax) __asm__("FUN_08cae7a4");
     virtual void table11();
     virtual void table12();
 
 private:
-    int m_32[244];
+    int m_number;
+    int m_clusterWidth;
+    int m_clusterHeight;
+    short m_xShift;
+    short m_yShift;
+    int m_48[19];
+    int m_columns;
+    int m_128;
+    int m_clusterCount;
+    int m_136[217];
+    CGdbDatabase *m_database;
     SGdbLevelEntry m_entries[1];
 };
 
@@ -163,6 +196,9 @@ struct SGdbClusterTile {
 class CGdbCluster : public CGHeapObject, public CGHeapListener {
 public:
     virtual ~CGdbCluster();
+    void releaseTiles() __asm__("FUN_08cb072c");
+    int requestTile(const void *header, const void *level, CGHeapHandle &handle) __asm__("FUN_08caefb8");
+    int requestTile(const void *header, const void *level, CGHeapHandle &handle, int *offsetSize, int *tableSize, int *headerSize) __asm__("FUN_08caef1c");
     virtual void table11();
     virtual void table12();
 
@@ -176,6 +212,17 @@ private:
 class CGdbTileElementBag : public CGHeapObject {
 public:
     virtual ~CGdbTileElementBag();
+    int state() const __asm__("FUN_08caab24");
+    void addUserLock() __asm__("FUN_08caaf74");
+    void releaseUserLock() __asm__("FUN_08caafb4");
+
+private:
+    int m_28[11];
+    int m_isLoaded;
+    int m_isIncomplete;
+    int m_isBroken;
+    int m_84[34];
+    int m_userLockCounter;
 };
 
 #endif
