@@ -864,27 +864,120 @@ public:
     CSdarsPresets *m_presets;
 };
 
-class CDvdClient {
+class CMediaPlayerListener {
 public:
-    void resetPassword() __asm__("FUN_09177ebc");
-    void deleteParentalLevel() __asm__("FUN_09177ee4");
+    CMediaPlayerListener();
+    virtual ~CMediaPlayerListener();
+    virtual void processMediaPlayerEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CKeyPanelListener {
+public:
+    CKeyPanelListener();
+    virtual ~CKeyPanelListener();
+    virtual void processKeyPanelEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CMmePlaybackListener {
+public:
+    CMmePlaybackListener();
+    virtual ~CMmePlaybackListener();
+    virtual void processMmePlaybackEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CMmeDeviceListener {
+public:
+    CMmeDeviceListener();
+    virtual ~CMmeDeviceListener();
+    virtual void processMmeDeviceEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CDvdDriveListener {
+public:
+    CDvdDriveListener();
+    virtual ~CDvdDriveListener();
+    virtual void processDriveEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CDvdZoneListener {
+public:
+    CDvdZoneListener();
+    virtual ~CDvdZoneListener();
+    virtual void processDvdZoneEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CDvdPlayerListener {
+public:
+    CDvdPlayerListener();
+    virtual ~CDvdPlayerListener();
+    virtual void processPlayerEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CMediaPlayer {
+public:
+    static CMediaPlayer *getProxy(const char *name) __asm__("FUN_0918547c");
+    static void releaseProxy(const char *name) __asm__("FUN_091854a8");
+};
+
+class CKeyPanel {
+public:
+    static CKeyPanel *getProxy(const char *name) __asm__("FUN_0870814c");
+    static void releaseProxy(const char *name) __asm__("FUN_08708178");
+};
+
+class CMmePlayback {
+public:
+    static CMmePlayback *getProxy(const char *name) __asm__("FUN_08461f58");
+    static void releaseProxy(const char *name) __asm__("FUN_08461f84");
+};
+
+class CMmeDevice {
+public:
+    static CMmeDevice *getProxy(const char *name) __asm__("FUN_08465ab4");
+    static void releaseProxy(const char *name) __asm__("FUN_08465ae0");
+};
+
+class CDvdZone {
+public:
+    static CDvdZone *getProxy(const char *name) __asm__("FUN_08458ec4");
+    static void releaseProxy(const char *name) __asm__("FUN_08458ef0");
 };
 
 class CDvdTestListener {
 public:
+    CDvdTestListener();
     virtual ~CDvdTestListener();
+    virtual void processTestEvent(const SEngineeringEvent &event);
 
     int m_4[3];
 };
 
 class CDvdTestClient {
 public:
+    static CDvdTestClient *getProxy(const char *name) __asm__("FUN_0908025c");
+    static void releaseProxy(const char *name) __asm__("FUN_09080288");
     int start(CDvdTestListener *listener, unsigned short mode) __asm__("FUN_0908034c");
     int stop(CDvdTestListener *listener) __asm__("FUN_090803a4");
 };
 
 class CDvdDrive {
 public:
+    static CDvdDrive *getProxy(const char *name) __asm__("FUN_0844cbe8");
+    static void releaseProxy(const char *name) __asm__("FUN_0844cc14");
     const int &driveError() const { return m_driveError; }
     const int &loaderState() const { return m_loaderState; }
 
@@ -897,36 +990,13 @@ public:
 
 class CDvdPlayer {
 public:
+    static CDvdPlayer *getProxy(const char *name) __asm__("FUN_09188c70");
+    static void releaseProxy(const char *name) __asm__("FUN_09188c9c");
     void setRegionCode(unsigned char region, int stored) __asm__("FUN_09188d78");
     void deleteRegionCounter(int on) __asm__("FUN_09188db8");
     void resetMaxTemperature() __asm__("FUN_09188dec");
 };
 
-class CEngineeringDvdListener {
-public:
-    virtual ~CEngineeringDvdListener();
-
-    int m_4[4];
-};
-
-class CEngineeringAccessDvd : public CEngineeringDvdListener, public CEngineeringAccess {
-public:
-    virtual ~CEngineeringAccessDvd();
-    void writeString(const long long &key, const CHBString &text) __asm__("FUN_08927c90");
-
-    void processEvent(const SEngineeringEvent &event) __asm__("FUN_08927e2c");
-    void writeInt(const long long &key, const int &value) __asm__("FUN_08927834");
-
-    int m_78[28];
-    CDvdTestListener m_testListener;
-    int m_f8[8];
-    CDvdDrive *m_drive;
-    int m_11c;
-    CDvdPlayer *m_player;
-    CDvdTestClient *m_testClient;
-    CDvdClient *m_client;
-    unsigned char m_flags;
-};
 
 struct SMostRegistryEntry {
     unsigned short m_0;
@@ -1001,6 +1071,7 @@ public:
 
 class CHmiDiagnosisListener {
 public:
+    CHmiDiagnosisListener();
     virtual ~CHmiDiagnosisListener();
     virtual void processDiagnosisEvent(const SEngineeringEvent &event);
 
@@ -1009,6 +1080,10 @@ public:
 
 class CHmiDiagnosis {
 public:
+    void resetPassword() __asm__("FUN_09177ebc");
+    void deleteParentalLevel() __asm__("FUN_09177ee4");
+    static CHmiDiagnosis *getProxy(const char *name) __asm__("FUN_0917792c");
+    static void releaseProxy(const char *name) __asm__("FUN_09177958");
     int requestMenuTimeout(CHmiDiagnosisListener *listener) __asm__("FUN_09177d54");
     int requestTrafficProgram(CHmiDiagnosisListener *listener) __asm__("FUN_09177ba8");
     int requestEngineeringMenu(CHmiDiagnosisListener *listener) __asm__("FUN_09177e2c");
@@ -1047,6 +1122,37 @@ public:
     int m_menuTimeout;
     int m_engineeringMenu;
     unsigned char m_languageResult;
+};
+
+class CEngineeringAccessDvd : public CHBDebugClient, public CEngineeringAccess, public CMediaPlayerListener, public CKeyPanelListener, public CMmePlaybackListener, public CMmeDeviceListener, public CDvdDriveListener, public CDvdZoneListener, public CDvdPlayerListener, public CDvdTestListener, public CHmiDiagnosisListener {
+public:
+    CEngineeringAccessDvd(CSPHPersistenceStub *stub);
+    virtual ~CEngineeringAccessDvd();
+    virtual void setNotification() __asm__("FUN_08926d80");
+    virtual void clearNotification() __asm__("FUN_089272ac");
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08927834");
+    virtual void requestReadInt(const long long &key) __asm__("FUN_0892875c");
+    virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_08927c90");
+    virtual void processMediaPlayerEvent(const SEngineeringEvent &event) __asm__("FUN_08927dac");
+    virtual void processKeyPanelEvent(const SEngineeringEvent &event) __asm__("FUN_08927dcc");
+    virtual void processMmePlaybackEvent(const SEngineeringEvent &event) __asm__("FUN_08927dec");
+    virtual void processMmeDeviceEvent(const SEngineeringEvent &event) __asm__("FUN_08927e0c");
+    virtual void processDriveEvent(const SEngineeringEvent &event) __asm__("FUN_08927e2c");
+    virtual void processDvdZoneEvent(const SEngineeringEvent &event) __asm__("FUN_08927f8c");
+    virtual void processPlayerEvent(const SEngineeringEvent &event) __asm__("FUN_08927fac");
+    virtual void processTestEvent(const SEngineeringEvent &event) __asm__("FUN_08927fcc");
+    virtual void processDiagnosisEvent(const SEngineeringEvent &event) __asm__("FUN_089280bc");
+
+    CMediaPlayer *m_mediaPlayer;
+    CKeyPanel *m_keyPanel;
+    CMmePlayback *m_playback;
+    CMmeDevice *m_mmeDevice;
+    CDvdDrive *m_drive;
+    CDvdZone *m_dvdZone;
+    CDvdPlayer *m_player;
+    CDvdTestClient *m_testClient;
+    CHmiDiagnosis *m_client;
+    unsigned char m_flags;
 };
 
 class CHmiState {
