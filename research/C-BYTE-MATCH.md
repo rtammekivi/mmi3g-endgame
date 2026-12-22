@@ -7801,3 +7801,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`mov.b @r4,r2; mov.b @r5,r1; cmp/eq r2,r1` (first operand loaded first, compared second)** in an equality of two records: the
   bytes go to `char` locals in load order and the test names the second one first (`if (otherFlag == flag && a.value == b.value)
   return true; return false;`, `audio/flaggedValueEquals.cc`).
+- **Firmware keeps a call address in a callee-saved register across two calls and loads a small constant twice (`mov #1,r2` ...
+  `mov #1,r0`), ours keeps the constant and loads the address twice:** at `-Os` every block counts the same, so two pseudos with
+  the same number of uses are ranked by live length alone (the `lreg` dump: `used 3 times across 44 insns`), shorter first. The
+  constant was a local declared at the top of the block (`unsigned reasonSpan = 1;` before the references), which makes it live
+  longer than the address. Either compare may then be written plainly, cse joins it to the local
+  (`mme/CPMMEPlayerPresCtrl_playbackUpdate.cc`).
+- **`mov.w K,r7; add r2,r7` once and then `@(36,r7)`, `@(40,r7)` beside r0-indexed loads from the same object:** a reference to a
+  member struct taken first (`const SFolderStoreStatus &status = store->status();`) with plain member reads through it; the
+  r0-indexed ones go through accessors returning `const T &`. A value loaded before the first test of an `&&` and copied to `r0`
+  after it (`bf.s L; mov.l @(40,r7),r3; mov r3,r0; cmp/eq #2,r0`) is a local read before the `if`, with the other operand read
+  inside the condition (`mme/CPMMEPlayerFolderCtrl_mediaStoreUpdate.cc`).
