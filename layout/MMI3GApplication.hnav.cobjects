@@ -78,6 +78,7 @@ split src/MMI3GApplication/leaf/os/oslift_nosib_cse.c
 split src/MMI3GApplication/leaf/os/oslift_nosib_nofp.c
 split src/MMI3GApplication/leaf/os/oslift_sib.c
 split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase.cc
+split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase_message.cc
 split src/MMI3GApplication/hb/equalBytes.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc
