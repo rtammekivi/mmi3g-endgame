@@ -1,0 +1,5 @@
+08041240 src/dev-inic-flasher/strbuf.c .rodata=08046194 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610
+08043c40 src/dev-inic-flasher/mutex.c .rodata=08046a9c -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610
+08044020 src/dev-inic-flasher/info.c .rodata=08046b50 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610
+080440c0 src/dev-inic-flasher/options.c .rodata=08046c54 -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer -redefine-sym=TRACE_DEFAULT=d_08048610 -redefine-sym=options=d_08048614
+080459a0 src/libi2c-hbfpga/trace.c .rodata=0804713c -gcc=2.95 -O2 -fno-delayed-branch -fomit-frame-pointer

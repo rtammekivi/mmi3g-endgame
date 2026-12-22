@@ -63,10 +63,12 @@ while read -r addr src rest; do
     cc=$GCC_3_4_4/gcc
     cflags=()
     asflags=()
+    redef=()
     for f in $flags; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
             -nopad) asflags=(--no-pad-sections) ;;
+            -redefine-sym=*) redef+=("--redefine-sym=${f#-redefine-sym=}") ;;
             *) cflags+=("$f") ;;
         esac
     done
@@ -74,14 +76,15 @@ while read -r addr src rest; do
         *.cc) cflags=(-nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp" -I"$inc" "${cflags[@]}") ;;
         *) cflags=(-nostdinc -I"$inc" -D__LANGUAGE_C -D_LANGUAGE_C "${cflags[@]}") ;;
     esac
-    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
+    "$cc/xgcc" -B"$cc/" -m4 -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" -I"$root/src/libi2c-hbfpga" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
     "${as[@]}" --isa=sh4 "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
+    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 if [ -s cplace.txt ]; then
-    python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+    sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk 'NF==3 {print $3}' > real.txt
+    python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
     while read -r name obj rest; do
         grep '^object ' "c/$name.place" >> cobjects.txt
         awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
