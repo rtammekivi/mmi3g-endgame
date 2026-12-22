@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fcheck-new */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN13CTmcAllocatednwEj=0x0807e738 _ZdlPv=0x0807e414 _ZN18CTmcMessageRequestC1Eiii=0x080f7fe6 _ZN19CTmcMessageRequestsC1Ev=0x080d3984 _ZN19CTmcMessageRequestsD1Ev=0x080d3768 _ZN16CTmcDataListenerD2Ev=0x080d2f20 _ZN18CGTmcWindowHandlerC1EP16CTmcDataListenerP16CSGTmcWndCmdStubPv=0x080df690 _ZN16CSGTmcWndCmdStubC2Ev=0x080ed690 _ZN16CSGTmcWndCmdStubD2Ev=0x080ed654 _ZN14CGTmcComponentC2Ev=0x08075388 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN15CGTmcShmDevCtrlC1EPv=0x080d3018 _ZN15CGTmcShmDevCtrlD0Ev=0x080d3190 _ZTV15CGTmcShmDevCtrl=0x093e2370 _ZTV16CTmcDataListener=0x093e2408 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN13CTmcAllocatednwEj=0x0807e738 _ZdlPv=0x0807e414 _ZN18CTmcMessageRequestC1Eiii=0x080f7fe6 _ZN19CTmcMessageRequestsC1Ev=0x080d3984 _ZN19CTmcMessageRequestsD1Ev=0x080d3768 _ZN16CTmcDataListenerD2Ev=0x080d2f20 _ZN19CGTmcCentralBuilderC1EP16CTmcDataListenerP16CSGTmcWndCmdStubP11CPTmcConfig=0x080df690 _ZN16CSGTmcWndCmdStubC2Ev=0x080ed690 _ZN16CSGTmcWndCmdStubD2Ev=0x080ed654 _ZN14CGTmcComponentC2Ev=0x08075388 _ZN14CGTmcComponentD2Ev=0x080753b4 _ZN15CGTmcShmDevCtrlC1EP11CPTmcConfig=0x080d3018 _ZN15CGTmcShmDevCtrlD0Ev=0x080d3190 _ZTV15CGTmcShmDevCtrl=0x093e2370 _ZTV16CTmcDataListener=0x093e2408 */
 #include "CGTmcShmDevCtrl.h"
 
 enum { TRACE_LINES = 8, TRACE_WARNING = 32, TRACE_DEBUG = 64, ATTRIBUTE_VALID = 2, DETAILS_MESSAGES = 0xef };
@@ -31,18 +31,18 @@ CHBString tmcCountryName(const unsigned short &country)
     return text;
 }
 
-CGTmcShmDevCtrl::CGTmcShmDevCtrl(void *context) : m_windowHandler(0), m_dataHandler(0)
+CGTmcShmDevCtrl::CGTmcShmDevCtrl(CPTmcConfig *config) : m_builder(0), m_dataHandler(0)
 {
     CHBTrace trace(&traceLifecycle);
     if (trace.isEnabled(TRACE_DEBUG))
         trace.debug(s_alive);
-    m_windowHandler = new CGTmcWindowHandler(this, this, context);
+    m_builder = new CGTmcCentralBuilder(this, this, config);
     registerInstance();
 }
 
 CGTmcShmDevCtrl::~CGTmcShmDevCtrl()
 {
-    delete m_windowHandler;
+    delete m_builder;
 }
 
 void CGTmcShmDevCtrl::requestRegisterWindowClient(const CHBString &name, const int &id, const int &size)
@@ -50,14 +50,14 @@ void CGTmcShmDevCtrl::requestRegisterWindowClient(const CHBString &name, const i
     CHBTrace trace(&traceRequest);
     if (trace.isEnabled(TRACE_DEBUG))
         trace.debug(s_registerClient, name.c_str(), id);
-    if (m_windowHandler) {
-        m_windowHandler->registerWindowClient(name, id, size);
-        if (m_windowHandler->client()->attributes()->m_stateStatus == ATTRIBUTE_VALID) {
-            const CTmcCmdCtrlAttributes *attributes = m_windowHandler->client()->attributes();
+    if (m_builder) {
+        m_builder->addWindow(name, id, size);
+        if (m_builder->client()->attributes()->m_stateStatus == ATTRIBUTE_VALID) {
+            const CTmcCmdCtrlAttributes *attributes = m_builder->client()->attributes();
             int status = attributes->m_stateStatus;
             int state = attributes->state();
             if (status == ATTRIBUTE_VALID)
-                m_windowHandler->setState(state);
+                m_builder->setState(state);
         }
     }
 }
@@ -65,7 +65,7 @@ void CGTmcShmDevCtrl::requestRegisterWindowClient(const CHBString &name, const i
 void CGTmcShmDevCtrl::requestSetConfiguration(const CTmcWindowConfiguration &configuration)
 {
     CHBTrace trace(&traceRequest);
-    if (!m_windowHandler)
+    if (!m_builder)
         return;
     if (trace.isEnabled(TRACE_LINES)) {
         CHBString text;
@@ -73,7 +73,7 @@ void CGTmcShmDevCtrl::requestSetConfiguration(const CTmcWindowConfiguration &con
         if (trace.isEnabled(TRACE_DEBUG))
             trace.debug(s_configuration, text.c_str());
     }
-    m_windowHandler->setConfiguration(configuration);
+    m_builder->setConfiguration(configuration);
 }
 
 void CGTmcShmDevCtrl::setCurrentCountry(unsigned short country)
@@ -104,7 +104,7 @@ void CGTmcShmDevCtrl::requestSetTmcSourceTable(const CTmcSourceTable &table)
         for (int i = 0; i < table.count(); i++)
             trace.info(s_line, table[i].toString().c_str());
     }
-    m_windowHandler->client()->requestSetTmcSourceTable(table);
+    m_builder->client()->requestSetTmcSourceTable(table);
 }
 
 void CGTmcShmDevCtrl::setAvailableLocationTables(const CTmcLocationTables &tables)

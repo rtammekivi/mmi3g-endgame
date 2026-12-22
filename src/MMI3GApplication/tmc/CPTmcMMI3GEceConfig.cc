@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fcheck-new */
-/* asmtree-syms: _ZN19CPTmcMMI3GEceConfigC1Ev=0x08558d4c _ZN19CPTmcMMI3GEceConfig11createTasksEP13CTmcTaskOwnerP11CTmcContextPP8CTmcTask=0x08558ba0 _ZN19CPTmcMMI3GEceConfig13createFiltersEP14CTmcFilterListP10CTmcSourcei=0x085590f4 _ZTV19CPTmcMMI3GEceConfig=0x0955c03c _ZN15CTmcCountryListC1Ev=0x08073e7c _ZN11CTmcStorageC1Eii=0x08558f0c _ZN16CTmcRouteStorageC1Eii=0x080d61d0 _ZN17CTmcRadiusStorageC1Eii=0x080d62bc _ZN15CTmcAreaStorageC1Eii=0x080d63a8 _ZN16CGTmcRouteFilterC1EP15CTmcStorageBaseS1_=0x080f99e8 _ZN29CGTmcSdarsNoFreeFlowingFilterC1EP15CTmcStorageBaseS1_=0x08d63be0 _ZN17CGTmcIsAreaFilterC1EP15CTmcStorageBaseS1_=0x08d641ec _ZN19CGTmcHasCoordFilterC1EP15CTmcStorageBaseS1_=0x080f9ae0 _ZN24CGTmcSdarsIncidentFilterC1EP15CTmcStorageBaseS1_=0x08d63d30 _ZN26CGTmcIsExtremeUrgentFilterC1EP15CTmcStorageBaseS1_=0x08d640f4 _ZN21CGTmc50kmRadiusFilterC1EP15CTmcStorageBaseS1_=0x08d645d4 _ZN16CGTmcClassFilterC1EiP15CTmcStorageBaseS1_=0x08d643dc _ZN18CGTmcCountryFilterC1EiP15CTmcStorageBaseS1_=0x08d642e4 _ZN28CGTmcRejectedEventCodeFilterC1EP17CTmcEventCodeListiP15CTmcStorageBaseS3_=0x08d63f18 _ZN8CTmcTaskC1EP11CTmcContextiPS_=0x080f930c _ZN15CTmcReceiveTaskC1EP11CTmcContextiiiP8CTmcTask=0x08d5fcc0 _ZN14CTmcFilterTaskC1EP13CTmcTaskOwnerP11CPTmcConfigP11CTmcContextiiP8CTmcTask=0x08d60cc0 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN15CTmcCountryListD1Ev=0x0804d504 */
+/* asmtree-syms: _ZN19CPTmcMMI3GEceConfigC1Ev=0x08558d4c _ZN19CPTmcMMI3GEceConfig11createTasksEiP16CTmcSharedMemoryPP8CTmcTask=0x08558ba0 _ZN19CPTmcMMI3GEceConfig13createFiltersEP14CTmcFilterListP10CTmcSourcei=0x085590f4 _ZTV19CPTmcMMI3GEceConfig=0x0955c03c _ZN15CTmcCountryListC1Ev=0x08073e7c _ZN11CTmcStorageC1Eii=0x08558f0c _ZN16CTmcRouteStorageC1Eii=0x080d61d0 _ZN17CTmcRadiusStorageC1Eii=0x080d62bc _ZN15CTmcAreaStorageC1Eii=0x080d63a8 _ZN16CGTmcRouteFilterC1EP15CTmcStorageBaseS1_=0x080f99e8 _ZN29CGTmcSdarsNoFreeFlowingFilterC1EP15CTmcStorageBaseS1_=0x08d63be0 _ZN17CGTmcIsAreaFilterC1EP15CTmcStorageBaseS1_=0x08d641ec _ZN19CGTmcHasCoordFilterC1EP15CTmcStorageBaseS1_=0x080f9ae0 _ZN24CGTmcSdarsIncidentFilterC1EP15CTmcStorageBaseS1_=0x08d63d30 _ZN26CGTmcIsExtremeUrgentFilterC1EP15CTmcStorageBaseS1_=0x08d640f4 _ZN21CGTmc50kmRadiusFilterC1EP15CTmcStorageBaseS1_=0x08d645d4 _ZN16CGTmcClassFilterC1EiP15CTmcStorageBaseS1_=0x08d643dc _ZN18CGTmcCountryFilterC1EiP15CTmcStorageBaseS1_=0x08d642e4 _ZN28CGTmcRejectedEventCodeFilterC1EP17CTmcEventCodeListiP15CTmcStorageBaseS3_=0x08d63f18 _ZN8CTmcTaskC1EP16CTmcSharedMemoryiPS_=0x080f930c _ZN15CTmcReceiveTaskC1EP16CTmcSharedMemoryiiiP8CTmcTask=0x08d5fcc0 _ZN14CTmcFilterTaskC1EiP11CPTmcConfigP16CTmcSharedMemoryiiP8CTmcTask=0x08d60cc0 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN15CTmcCountryListD1Ev=0x0804d504 */
 #include "CPTmcMMI3GEceConfig.h"
 
 static inline int countryCode(char first, char second)
@@ -44,11 +44,11 @@ int CPTmcMMI3GEceConfig::nextCountry(int ownCountry)
     return -1;
 }
 
-void CPTmcMMI3GEceConfig::createTasks(CTmcTaskOwner *owner, CTmcContext *context, CTmcTask **task)
+void CPTmcMMI3GEceConfig::createTasks(int country, CTmcSharedMemory *memory, CTmcTask **task)
 {
-    *task = new CTmcTask(context, -1, 0);
-    CTmcReceiveTask *receiveTask = new CTmcReceiveTask(context, 1000, 200000, -2, *task);
-    receiveTask->add(new CTmcFilterTask(owner, this, context, -1, 100, 0));
+    *task = new CTmcTask(memory, -1, 0);
+    CTmcReceiveTask *receiveTask = new CTmcReceiveTask(memory, 1000, 200000, -2, *task);
+    receiveTask->add(new CTmcFilterTask(country, this, memory, -1, 100, 0));
 }
 
 CTmcStorageBase *CPTmcMMI3GEceConfig::createCountryFilters(int ownCountry)

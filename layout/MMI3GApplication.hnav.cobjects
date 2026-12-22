@@ -6029,6 +6029,10 @@ split src/MMI3GApplication/tmc/CTmcSharedMemory.cc
 split src/MMI3GApplication/tmc/CGTmcFilter.cc
 split src/MMI3GApplication/tmc/CTmcOrderedKey.cc
 split src/MMI3GApplication/tmc/CTmcEventCodeListFind.cc
+split src/MMI3GApplication/tmc/CGTmcDataHandler.cc
+split src/MMI3GApplication/tmc/CGTmcCentralBuilder.cc
+split src/MMI3GApplication/tmc/CGTmcWindowHandler.cc
+split src/MMI3GApplication/tmc/CTmcSharedMemoryFactory.cc
 split src/MMI3GApplication/tmc/CTmcMessage.cc
 split src/MMI3GApplication/tmc/CGTmcStorageIdList.cc
 split src/MMI3GApplication/tmc/CTmcWindowItem.cc

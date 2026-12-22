@@ -42,10 +42,6 @@ public:
     virtual bool erase(int position) __asm__("FUN_080fa1c4");
     virtual int update(int context) __asm__("FUN_080f9e7c");
     virtual int stateAt(int position) __asm__("FUN_080fa150");
-    virtual int v21();
-    virtual int v22();
-    virtual int v23();
-    virtual int v24();
     virtual int matches(const int &storageId);
     virtual CHBString describe(const int &storageId);
 

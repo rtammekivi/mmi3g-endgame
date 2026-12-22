@@ -4,15 +4,11 @@
 #pragma interface
 
 #include "CHBList.h"
+#include "CGTmcCentralBuilder.h"
 #include "CHBString.h"
 #include "CHBTrace.h"
 
 CHBString tmcCountryName(const unsigned short &country) __asm__("FUN_080d2ecc");
-
-class CTmcAllocated {
-public:
-    void *operator new(unsigned size) throw();
-};
 
 class CTmcIdArray {
 public:
@@ -78,88 +74,6 @@ private:
     int m_data[48];
 };
 
-class CTmcWindowConfiguration {
-public:
-    void toString(CHBString &text) const __asm__("FUN_080f4014");
-
-private:
-    int m_bitmask;
-    int m_halfSideLength;
-    int m_interval;
-    int m_enableDistanceFilter;
-};
-
-class CTmcMessageRequest {
-public:
-    CTmcMessageRequest(int messageId, int storageId, int details);
-
-private:
-    int m_data[5];
-};
-
-class CTmcMessageRequests {
-public:
-    CTmcMessageRequests();
-    ~CTmcMessageRequests();
-    void append(const CTmcMessageRequest &request) __asm__("FUN_080d3dd0");
-
-private:
-    int m_count;
-    int m_capacity;
-    CTmcMessageRequest *m_data;
-    int m_default[5];
-};
-
-class CTmcDataListener {
-public:
-    CTmcDataListener() {}
-    virtual ~CTmcDataListener();
-    virtual void onMessages(int id);
-    virtual void onFilterChanged(int id);
-    virtual void onUpdate(int id);
-};
-
-class CGTmcDataHandler {
-public:
-    void requestMessages(const CTmcMessageRequests &requests, CTmcDataListener *listener, int context, int mode) __asm__("FUN_080de9d0");
-};
-
-struct CTmcCmdCtrlAttributes {
-    const int &state() const { return m_state; }
-    int m_0[36];
-    int m_state;
-    int m_148[8];
-    int m_stateStatus;
-};
-
-class CTmcCmdCtrlClient {
-public:
-    int requestSetTmcSourceTable(const CTmcSourceTable &table) __asm__("FUN_080d2fc0");
-    const CTmcCmdCtrlAttributes *attributes() const { return m_attributes; }
-
-private:
-    int m_0[5];
-    CTmcCmdCtrlAttributes *m_attributes;
-};
-
-class CSGTmcWndCmdStub;
-
-class CGTmcWindowHandler : public CTmcAllocated {
-public:
-    CGTmcWindowHandler(CTmcDataListener *listener, CSGTmcWndCmdStub *stub, void *context);
-    virtual ~CGTmcWindowHandler();
-    virtual void registerWindowClient(const CHBString &name, int id, int size);
-    virtual void unregisterWindowClient(int id);
-    virtual void setState(int state);
-    virtual void setCountry(int country);
-    virtual void update();
-    virtual CTmcCmdCtrlClient *client();
-    virtual void setConfiguration(const CTmcWindowConfiguration &configuration);
-
-private:
-    int m_4[24];
-};
-
 class CSGTmcWndCmdStub {
 public:
     CSGTmcWndCmdStub();
@@ -200,7 +114,7 @@ private:
 
 class CGTmcShmDevCtrl : public CSGTmcWndCmdStub, public CGTmcComponent, public CTmcDataListener {
 public:
-    CGTmcShmDevCtrl(void *context);
+    CGTmcShmDevCtrl(CPTmcConfig *config);
     virtual ~CGTmcShmDevCtrl();
     virtual void setCurrentCountry(unsigned short country) __asm__("FUN_080d3454");
     virtual void setAvailableLocationTables(const CTmcLocationTables &tables) __asm__("FUN_080d3b50");
@@ -211,14 +125,14 @@ public:
     virtual void requestSetConfiguration(const CTmcWindowConfiguration &configuration) __asm__("FUN_080d333c");
     virtual void responseSetTmcSourceTable(const CTmcSourceTable &table) __asm__("FUN_080d37c8");
     virtual void responseTmcMessages(const CTmcEventMessages &messages) __asm__("FUN_080d39e0");
-    virtual void onMessages(int id);
-    virtual void onFilterChanged(int id);
-    virtual void onUpdate(int id);
+    virtual void onMessages(const CTmcEventList &events, const CTmcIdList &storageIds);
+    virtual void onDetails(const CTmcEventList &events, const CTmcIdList &storageIds);
+    virtual void setDataHandler(CGTmcDataHandler *dataHandler);
 
 private:
     void registerInstance() __asm__("FUN_080d3000");
 
-    CGTmcWindowHandler *m_windowHandler;
+    CGTmcCentralBuilder *m_builder;
     CGTmcDataHandler *m_dataHandler;
 };
 

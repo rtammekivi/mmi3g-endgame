@@ -7922,3 +7922,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A value stored twice after a call**: the firmware's `r0` store in a delay slot can belong to the previous
   call (`first = f(id, 1); last = f(id, 3);`), read the slots before assuming one value stored twice.
 - **`tst; subc; add #1` for an `int` flag in a variadic argument**: `(m_x || false) ? 1 : 0`; the plain `m_x ? 1 : 0` and `1 - (m_x == 0)` differ.
+- **`mov.l rN,@(0,rB)` with `rB = this + 188` and the next stores at `@(4..,rB)`**: plain members of the class itself, not a nested
+  struct with its own constructor (that gives `@rB`).
+- **Stack argument space (`add #-4,r15`) reserved before a local object's constructor call**: the object is a temporary in the argument
+  list (`send(CList(), 0, 0, 0)`).
+- **`mov r0,r2; mov.l @r2,r5` with the vtable loaded in between**: the argument is bound to a `const T &` local before the virtual call.

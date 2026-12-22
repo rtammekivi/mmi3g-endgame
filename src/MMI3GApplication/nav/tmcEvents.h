@@ -12,6 +12,7 @@ public:
     CTmcStringList &operator=(const CTmcStringList &other) __asm__("FUN_080b1208");
     CHBString &operator[](int index) __asm__("FUN_080643b4");
     void append(const CHBString &line) __asm__("FUN_08064d54");
+    int count() const { return m_count; }
 
     int m_count;
 
@@ -55,6 +56,7 @@ public:
     ~CTmcIdList();
     CTmcIdList &operator=(const CTmcIdList &other) __asm__("FUN_080d6bd4");
     void append(const int &id) __asm__("FUN_0806bec8");
+    int &operator[](int index) __asm__("FUN_0806baf8");
     const int &operator[](int index) const __asm__("FUN_080d3950");
     int count() const { return m_count; }
 
@@ -216,6 +218,7 @@ public:
     bool hasLocationText() const __asm__("FUN_080f44f4");
     unsigned roadClass() const __asm__("FUN_080f4a98");
     unsigned short countryCode() const __asm__("FUN_080d42a0");
+    void setCountryCode(unsigned short country) __asm__("FUN_080dfec0");
     unsigned short length() const __asm__("FUN_080f590e");
     unsigned short averageSpeed() const __asm__("FUN_080f5922");
     int distance() const __asm__("FUN_080f5936");

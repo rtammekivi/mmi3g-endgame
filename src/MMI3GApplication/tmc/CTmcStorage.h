@@ -79,6 +79,7 @@ protected:
 
 class CTmcMessage : public CTmcMessageIds {
 public:
+    CTmcMessage();
     CTmcMessage(CTmcSource *source, int messageId, int storageId, int state);
     ~CTmcMessage();
     CTmcMessage &operator=(const CTmcMessage &other) __asm__("FUN_080f8290");
@@ -236,6 +237,10 @@ public:
     virtual int positionOf(int messageId, int &position);
     virtual void dump(CHBStringList &lines);
     virtual int fill(int storageId, int context, CTmcEventInfo &info);
+    virtual void v21();
+    virtual void v22();
+    virtual void onChanged(int changed);
+    virtual void setContext(int context);
 
 protected:
     int m_first;
