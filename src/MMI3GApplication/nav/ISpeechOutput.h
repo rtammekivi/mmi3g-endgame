@@ -25,7 +25,7 @@ public:
     virtual void speakPrefix(int prefix) = 0;
     virtual void v80() = 0;
     virtual void speakExitNumber(short number) = 0;
-    virtual void v88() = 0;
+    virtual void setNumbering(int numbering) = 0;
     virtual void speakStreetKind(int kind) = 0;
     virtual void finishAt(int time) = 0;
     virtual void setLast(int isLast) = 0;
