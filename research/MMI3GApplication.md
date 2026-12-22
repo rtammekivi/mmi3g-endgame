@@ -4165,6 +4165,11 @@ Parked functions, with the best attempt and what was ruled out:
   functions in front of it, separate or `const` locals and `const` parameters change nothing.
 - Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13. `bool size = m_stream.size()` gives the right
   registers but normalises the value (2 instructions more); condition, helper and zero forms, branch weights and flags tried.
+  The cause is a tie in global-alloc: `this` and the size (which cse also uses as the zero of both `CNetworkLong(0)`) are
+  each used 4 times across 33 insns, so the lower pseudo (`this`) is allocated first and takes r13; the original gave the
+  size the higher priority. One insn more in the life of `this` or one less in that of the size would do it. Ruled out for
+  that: the positions through `int` locals (the address constants leave r8), named `CNetworkLong` objects, the size
+  variable passed as the value.
 - Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
   delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
   reads, parameter types and flags ruled out.
