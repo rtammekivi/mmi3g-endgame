@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CISPosFaltC1Ev=0x08ee4e08 _ZN13CISPosFaltManC1Ev=0x08ee5124 _ZN16CISPosPHGeometryC1Ev=0x08eec2e4 _ZN14CISPosPathListC1Ev=0x08eeae10 _ZN26CISPosFaltKlmnRangeCleanupC1Ev=0x08ee4f60 _ZN23CISPosFaltRelValCleanupC1Ev=0x08ee4f84 _ZN23CISPosFaltDoubleCleanupC1Ev=0x08ee4fa8 _ZN22CISPosFaltLimitCleanupC1Ev=0x08ee4fcc _ZN21CISPosFaltWaitCleanupC1Ev=0x08ee4ff0 _ZN22CISPosFaltUturnCleanupC1Ev=0x08ee5014 _ZN23CISPosFaltZombieCleanupC1Ev=0x08ee5038 _ZN24CISPosFaltStartupCleanupC1Ev=0x08ee505c memset=0x0804b7cc memcpy=0x08049910 __fpscr_values=0x09a61230 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN10CISPosFaltC1Ev=0x08ee4e08 _ZN13CISPosFaltManC1Ev=0x08ee5124 _ZN16CISPosPHGeometryC1Ev=0x08eec2e4 _ZN15CISPosBendCheckC1Ev=0x08eeae10 _ZN26CISPosFaltKlmnRangeCleanupC1Ev=0x08ee4f60 _ZN23CISPosFaltRelValCleanupC1Ev=0x08ee4f84 _ZN23CISPosFaltDoubleCleanupC1Ev=0x08ee4fa8 _ZN22CISPosFaltLimitCleanupC1Ev=0x08ee4fcc _ZN21CISPosFaltWaitCleanupC1Ev=0x08ee4ff0 _ZN22CISPosFaltUturnCleanupC1Ev=0x08ee5014 _ZN23CISPosFaltZombieCleanupC1Ev=0x08ee5038 _ZN24CISPosFaltStartupCleanupC1Ev=0x08ee505c memset=0x0804b7cc memcpy=0x08049910 __fpscr_values=0x09a61230 __movstrSI12_i4=0x0804d180 */
 #include "CISPos.h"
 
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
@@ -298,7 +298,7 @@ int CISPosFaltMan::mark(CISPosFalt *falt)
             m_marks--;
         }
         if (getState() != CISPosFalt::State_59 && getState() != CISPosFalt::State_60 && getState() != CISPosFalt::State_58) {
-            isMarked = m_paths.contains(falt->getPath());
+            isMarked = m_bendCheck.hasBend(falt->getPath());
             falt->m_distance.m_isMarked = isMarked;
         }
     }

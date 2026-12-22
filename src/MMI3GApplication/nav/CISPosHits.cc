@@ -10,17 +10,6 @@ extern const char s_full[] __asm__("s_099176b0");
 
 void assertFailed(int level, const char *file, int line) __asm__("FUN_08e8ba78");
 
-class CISPosPathPointer {
-public:
-    CISPosPathPointer(int vid, int isReverse);
-    ~CISPosPathPointer();
-    IPath *operator->() const __asm__("FUN_08ee25ac");
-    int isValid() const __asm__("FUN_08ee25bc");
-
-private:
-    IPath *m_path;
-};
-
 int compareDistances(const CISPosHit *left, const CISPosHit *right) __asm__("FUN_08ee2630");
 int compareHits(const CISPosHit *left, const CISPosHit *right) __asm__("FUN_08ee2690");
 

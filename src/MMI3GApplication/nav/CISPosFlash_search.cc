@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN9CISPosHitC1Eiiff=0x08ee232c _ZN10CISPosHitsC1Eiiiiiii=0x08ee238c _ZN8CISPosXYC1Ev=0x08ee22bc _ZN10CISPosTwidC1Eii=0x08ee22d8 _ZN21CISPosJunctionPointerC1Eii=0x08ee24dc _ZN21CISPosJunctionPointerD1Ev=0x08ee2520 sqrtf=0x08049788 __fpscr_values=0x09a61230 __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: _ZN9CISPosHitC1Eiiff=0x08ee232c _ZN10CISPosHitsC1Eiiiiiii=0x08ee238c _ZN8CISPosXYC1ERKS_=0x08ee9834 _ZN8CISPosXYC1Ev=0x08ee22bc _ZN10CISPosTwidC1Eii=0x08ee22d8 _ZN21CISPosJunctionPointerC1Eii=0x08ee24dc _ZN21CISPosJunctionPointerD1Ev=0x08ee2520 sqrtf=0x08049788 __fpscr_values=0x09a61230 __movstrSI12_i4=0x0804d180 */
 #include "CISPos.h"
 
 extern SPosTrace posDetailTrace __asm__("d_09d2ab18");
@@ -61,7 +61,7 @@ int CISPosFlash::check(CISPosHits &hits, IPath *path)
         return 0;
     CISPosXY foot;
     float distance;
-    float offset = path->getOffset(toMap(*getLastPosition()), foot, distance, -1.0f);
+    float offset = path->getOffset(toMap(*getLastPosition()), foot, -1.0f, distance);
     float rest = length - offset;
     if (rest < 0.0f)
         distance += -2.0f * rest;
@@ -245,7 +245,7 @@ float CISPosFlash::getWeight(IPath *path, int direction, int radius, CISPosGeo p
         return -1.0f;
     CISPosXY foot;
     float distance;
-    float start = path->getOffset(toMap(position), foot, distance, -1.0f);
+    float start = path->getOffset(toMap(position), foot, -1.0f, distance);
     float length = path->getLength();
     offset = length - start;
     if (offset < 0.0f)

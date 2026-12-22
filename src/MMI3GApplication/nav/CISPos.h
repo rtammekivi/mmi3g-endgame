@@ -44,7 +44,9 @@ public:
     CISPosXY(float x, float y);
     float getX() const __asm__("FUN_08ee937c");
     float getY() const __asm__("FUN_08ee938c");
-    CISPosXY(const CISPosXY &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CISPosXY(const CISPosXY &other);
+    void move(float x, float y) __asm__("FUN_08ee94dc");
+    void moveAlong(float angle, float distance) __asm__("FUN_08ee9570");
 
     float m_x;
     float m_y;
@@ -56,11 +58,15 @@ float toHeading(float angle) __asm__("FUN_08ee9344");
 short addHeadings(short left, short right) __asm__("FUN_08e80db4");
 int getHeadingDifference(short left, short right) __asm__("FUN_08e80d30");
 float angleDifference(float left, float right) __asm__("FUN_08ee93b4");
+float getAngle(const CISPosXY &from, const CISPosXY &to) __asm__("FUN_08ee95e8");
+void getDelta(const CISPosXY &from, const CISPosXY &to, float &x, float &y) __asm__("FUN_08ee9724");
+float getDistance(const CISPosXY &from, const CISPosXY &to) __asm__("FUN_08ee97f0");
 
 class CISPosTwid {
 public:
     CISPosTwid(int vid, int isReverse);
     CISPosTwid(const CISPosTwid &other);
+    CISPosTwid &operator=(const CISPosTwid &other) __asm__("FUN_08ee60f0");
     int operator==(const CISPosTwid &other) const __asm__("FUN_08ee22ea");
     int getVid() const __asm__("FUN_08ede564");
     int isReverse() const __asm__("FUN_08ede574");
@@ -96,15 +102,16 @@ public:
     virtual CISPosXY getStart();
     virtual CISPosXY getEnd();
     virtual CISPosXY getPoint(float offset);
-    virtual int get28();
+    virtual float getNearestOffset(const CISPosXY &position);
     virtual float getHeadingOffset(const CISPosXY &position, float heading);
-    virtual float getOffset(CISPosXY position, CISPosXY &foot, float &distance, float start);
+    virtual float getOffset(CISPosXY position, CISPosXY &foot, float heading, float &distance);
     virtual float getLength();
     virtual float getStartAngle();
     virtual float getEndAngle();
     virtual float getAngle(float offset);
     virtual IPathAttributes *getAttributes();
     virtual int getCarrier();
+    virtual char *trace(char *buffer, int size);
 };
 
 class IPathJunction {
@@ -113,6 +120,9 @@ public:
     virtual int get8();
     virtual int getAmount();
     virtual IPath *getPath(int index);
+    virtual void filter(int (*accept)(IPath *path, void *context), void *context);
+    virtual void remove(int index);
+    virtual char *trace(char *buffer, int size);
 };
 
 class IPathMap {
@@ -120,6 +130,21 @@ public:
     virtual IPath *getFirst(CISPosXY minimum, CISPosXY maximum);
     virtual IPath *getNext();
     virtual IPathJunction *getJunction(int vid, int isReverse);
+    virtual int get12();
+    virtual IPath *getPath(int vid, int isReverse);
+};
+
+class CISPosPathPointer {
+public:
+    CISPosPathPointer(int vid, int isReverse);
+    CISPosPathPointer(CISPosTwid twid);
+    ~CISPosPathPointer();
+    IPath *operator->() const __asm__("FUN_08ee25ac");
+    IPath *get() const __asm__("FUN_08ee25ac");
+    int isValid() const __asm__("FUN_08ee25bc");
+
+private:
+    IPath *m_path;
 };
 
 class CISPosJunctionPointer {
@@ -495,12 +520,19 @@ public:
     virtual int cleanup() __asm__("FUN_08eef228");
 };
 
-class CISPosPathList {
+class CISPosBendCheck {
 public:
-    CISPosPathList();
-    int contains(IPath *path) __asm__("FUN_08ee39c0");
+    CISPosBendCheck();
+    int hasBend(IPath *path) __asm__("FUN_08ee39c0");
+    int check() __asm__("FUN_08eeae40");
 
-    char m_0[28];
+    IPath *m_path;
+    int m_4;
+    int m_nearLimit;
+    int m_nearAngle;
+    int m_maximumLength;
+    int m_angle;
+    short m_maximumAmount;
 };
 
 class CISPosFaltOrder {
@@ -564,7 +596,7 @@ public:
     CISPosFaltUturnCleanup m_uturn;
     CISPosFaltZombieCleanup m_zombie;
     CISPosFaltStartupCleanup m_startup;
-    CISPosPathList m_paths;
+    CISPosBendCheck m_bendCheck;
     enum { Serpentine_Off, Serpentine_Starting, Serpentine_On, Serpentine_Leaving };
 
     int m_serpentine;
