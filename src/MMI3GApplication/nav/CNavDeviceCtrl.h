@@ -76,10 +76,17 @@ public:
     CHBLogdevStream(int capacity);
     ~CHBLogdevStream();
     void append(int value) __asm__("FUN_08df0550");
+    void rewind() __asm__("FUN_08df0924");
+    void readByte(unsigned char &value) __asm__("FUN_08df0278");
+    const unsigned char *data() const __asm__("FUN_0807d964");
+    int size() const { return m_size; }
+    int write(const unsigned char *data, int size) __asm__("FUN_08deff34");
     void appendByte(unsigned char value) __asm__("FUN_08df01a0");
 
 private:
-    int m_0[9];
+    int m_0[4];
+    int m_size;
+    int m_20[4];
 };
 
 class CNavFblockProperty {
@@ -93,6 +100,7 @@ public:
     void setErrorCode(unsigned char code) __asm__("FUN_08099b74");
     void setErrorData(const CMostPayload &data) __asm__("FUN_08099bc4");
     void setErrorData(const CHBLogdevStream &data) __asm__("FUN_08099bc4");
+    void sendError(const CMostHandle &handle, unsigned char code, const CHBLogdevStream &data) __asm__("FUN_08defdb4");
     void sendError(int target, unsigned char code, const CMostPayload &data) __asm__("FUN_08defd68");
 };
 
@@ -173,8 +181,65 @@ public:
     int setLanes(const int &lanes) __asm__("FUN_08e06498");
 };
 
+class CPositionProperty : public CNavFblockProperty {
+public:
+    int setQuality(unsigned char quality) __asm__("FUN_08dfae00");
+    int setLongitude(int longitude) __asm__("FUN_08dfae58");
+    int setLatitude(int latitude) __asm__("FUN_08dfaeb0");
+    int setHeight(short height) __asm__("FUN_08dfaf08");
+    int setHeading(unsigned char heading) __asm__("FUN_08dfaf60");
+    int setCountry(int country) __asm__("FUN_08dfafb8");
+    int setState(int state) __asm__("FUN_08dfb010");
+    int setCity(int city) __asm__("FUN_08dfb068");
+    int setDistrict(int district) __asm__("FUN_08dfb0c0");
+    int setStreet(int street) __asm__("FUN_08dfb118");
+    int setCrossing(int crossing) __asm__("FUN_08dfb170");
+};
+
+class CGpsInfoProperty : public CNavFblockProperty {
+public:
+    int setFix(unsigned char fix) __asm__("FUN_08e16920");
+    int setVisible(unsigned char visible) __asm__("FUN_08e1697c");
+    int setUsed(unsigned char used) __asm__("FUN_08e169d8");
+    int setHdop(unsigned char hdop) __asm__("FUN_08e16a34");
+    int setVdop(unsigned char vdop) __asm__("FUN_08e16a90");
+    int setPdop(unsigned char pdop) __asm__("FUN_08e16aec");
+    int setTime(const int &time) __asm__("FUN_08e16b48");
+};
+
+class CPositionDescriptionProperty : public CNavFblockProperty {
+public:
+    int setLongitude(int longitude) __asm__("FUN_08dfc140");
+    int setLatitude(int latitude) __asm__("FUN_08dfc198");
+    int setHeading(unsigned short heading) __asm__("FUN_08dfc1f0");
+    int setCountry(int country) __asm__("FUN_08dfc248");
+    int setState(int state) __asm__("FUN_08dfc2a0");
+    int setCity(int city) __asm__("FUN_08dfc2f8");
+    int setDistrict(int district) __asm__("FUN_08dfc350");
+    int setStreet(int street) __asm__("FUN_08dfc3a8");
+    int setCrossing(int crossing) __asm__("FUN_08dfc400");
+    int setText(const CHBLogdevStream &text) __asm__("FUN_08dfc458");
+};
+
+class CPositionSearchProperty : public CNavFblockProperty {
+};
+
+class CPositionConversionProperty : public CNavFblockProperty {
+public:
+    int setPosition(const int &position) __asm__("FUN_08dfbd54");
+};
+
+class CMapRouteSegmentsProperty : public CNavFblockProperty {
+};
+
 class CNavigationMostFblock {
 public:
+    CPositionProperty &position() { return *(CPositionProperty *)(m_0 + 14208); }
+    CPositionSearchProperty &positionSearch() { return *(CPositionSearchProperty *)(m_0 + 15612); }
+    CPositionConversionProperty &positionConversion() { return *(CPositionConversionProperty *)(m_0 + 16036); }
+    CPositionDescriptionProperty &positionDescription() { return *(CPositionDescriptionProperty *)(m_0 + 16528); }
+    CGpsInfoProperty &gpsInfo() { return *(CGpsInfoProperty *)(m_0 + 0x11be4); }
+    CMapRouteSegmentsProperty &mapRouteSegments() { return *(CMapRouteSegmentsProperty *)(m_0 + 0x11338); }
     CRouteInfoProperty &routeInfo() { return *(CRouteInfoProperty *)(m_0 + 26652); }
     CRouteInfoExProperty &routeInfoEx() { return *(CRouteInfoExProperty *)(m_0 + 27104); }
     CDestinationInfoProperty &destinationInfo() { return *(CDestinationInfoProperty *)(m_0 + 28032); }

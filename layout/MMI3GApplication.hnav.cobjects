@@ -3982,8 +3982,11 @@ split src/MMI3GApplication/nav/CMapMotion.cc
 split src/MMI3GApplication/nav/CNavCallbackCommandCtor.cc
 split src/MMI3GApplication/nav/CNavDeviceMapRouteDisplayCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceMapRouteDisplayCtrl_dtor.cc
+split src/MMI3GApplication/nav/CNavDeviceMapRouteDisplayCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_ctor.cc
+split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_dtor.cc
+split src/MMI3GApplication/nav/CNavDevicePositioningCtrl_updates.cc
 split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_dtor.cc
