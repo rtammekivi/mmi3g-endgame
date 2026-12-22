@@ -41,7 +41,10 @@ public:
     virtual void requestSetTmcWindowThree(const int &windowSize, const int &offset, const CTmcIdList &msgIds);
     virtual void informationUpdateWindow(const int &windowId);
     virtual void responseEventInfo(const CHBString &a, const CHBString &b, const CHBString &c, const CHBString &d, const CHBString &e);
-    virtual int slot18(); virtual int slot19(); virtual int slot20(); virtual int slot21(); virtual int slot22();
+    virtual void responseSetTmcWindowOne(const CTmcEventDetailsList &events, const int &totalEvents, const int &msgId);
+    virtual void responseSetTmcWindowTwo(const CTmcEventDetailsList &events, const int &totalEvents, const int &msgId);
+    virtual void responseSetTmcWindowThree(const CTmcEventDetailsList &events, const int &totalEvents, const int &msgId);
+    virtual int slot21(); virtual int slot22();
 
     const int &totalEventsOnRoute() const { return m_totalEventsOnRoute; }
     const int &totalEvents() const { return m_totalEvents; }
@@ -61,7 +64,10 @@ class CTmcDetailsServiceBase {
 public:
     CTmcDetailsServiceBase();
     virtual ~CTmcDetailsServiceBase();
-    virtual int slot2(); virtual int slot3(); virtual int slot4(); virtual int slot5(); virtual int slot6();
+    virtual int slot2(); virtual int slot3();
+    virtual void updateEventsOnRoute(const CTmcEventDetailsList &events);
+    virtual void updateEventsXUrgent(const CTmcEventDetailsList &events);
+    virtual int slot6();
     virtual void responseMessageDetails(const CTmcEventDetails &details);
     virtual int slot8(); virtual int slot9();
 
@@ -256,7 +262,7 @@ public:
 
 private:
     void updateWindow(const int windowId) __asm__("FUN_085ac9dc");
-    void receiveWindow(const CTmcEventList &events, int msgIndex, int msgId, int windowId, const int &totalEvents) __asm__("FUN_085af334");
+    void receiveWindow(const CTmcEventList &events, int msgIndex, const int msgId, unsigned windowId, const int &totalEvents) __asm__("FUN_085af334");
     void sendTmcCommand(CTmcCommand *command) __asm__("FUN_085abd78");
     void initializeSharedMemory() __asm__("FUN_085ae464");
 

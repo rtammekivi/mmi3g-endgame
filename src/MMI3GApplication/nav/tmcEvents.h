@@ -40,6 +40,7 @@ public:
     CTmcIconIdList();
     ~CTmcIconIdList();
     CTmcIconIdList &operator=(const CTmcIconIdList &other) __asm__("FUN_0832d5f8");
+    int &operator[](int index) __asm__("FUN_08073230");
     void append(const int &icon) __asm__("FUN_0806dfe8");
 
     int m_count;
@@ -137,6 +138,7 @@ public:
     CTmcEventList();
     ~CTmcEventList();
     const CTmcEvent &operator[](int index) const __asm__("FUN_080d39a4");
+    int size() const { return m_count; }
 
     int m_count;
 
@@ -176,7 +178,6 @@ public:
     CPMsgShmElement();
     virtual ~CPMsgShmElement();
 
-protected:
     int m_4;
     int m_8;
     CHBString m_12;
@@ -221,6 +222,23 @@ public:
     CTmcEventDetails(const CTmcEvent &event, const CTmcEventText &text, int flags, int navValid, unsigned char variant);
     virtual ~CTmcEventDetails();
     CTmcEventDetails &operator=(const CTmcEventDetails &other) __asm__("FUN_085aeff8");
+};
+
+class CTmcEventDetailsList {
+public:
+    CTmcEventDetailsList();
+    ~CTmcEventDetailsList();
+    CTmcEventDetails &operator[](int index) __asm__("FUN_085ad9d0");
+    void append(const CTmcEventDetails &details) __asm__("FUN_085af318");
+    CTmcEventDetails &at(int index) { return (*this)[index]; }
+    int size() const { return m_count; }
+
+    int m_count;
+
+private:
+    int m_capacity;
+    CTmcEventDetails *m_data;
+    CTmcEventDetails m_default;
 };
 
 #endif
