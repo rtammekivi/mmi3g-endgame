@@ -2366,6 +2366,9 @@ split src/MMI3GApplication/fam13/fam13_g.cc
 split src/MMI3GApplication/fam13/fam13_h17.cc
 split src/MMI3GApplication/fam13/fam13_h18.cc
 split src/MMI3GApplication/fam13/fam13_h19.cc
+split src/MMI3GApplication/dsi/CDSIVector.cc
+split src/MMI3GApplication/dsi/CDSIStream.cc
+split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
 split src/MMI3GApplication/leaf/hand/pad.cc
 split src/MMI3GApplication/leaf/hand/pad_nofp.cc
 split src/MMI3GApplication/leaf/hand/pad_nd.cc
