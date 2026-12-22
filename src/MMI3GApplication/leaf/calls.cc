@@ -14707,11 +14707,7 @@ int F4_FUN_08887178(int, int, int, int) __asm__("FUN_08887178"); int FUN_0888727
 int F4_FUN_08887178(int, int, int, int) __asm__("FUN_08887178"); int FUN_0888728c(int a, int b, int c, int d) { int t1 = F4_FUN_08887178(0, 65535, c, d); return t1; }
 int F4_FUN_08887540(int, int, int, int) __asm__("FUN_08887540"); int FUN_08887614(int a, int b, int c, int d) { int t1 = F4_FUN_08887540(1, 65535, c, d); return t1; }
 int F4_FUN_08887540(int, int, int, int) __asm__("FUN_08887540"); int FUN_08887630(int a, int b, int c, int d) { int t1 = F4_FUN_08887540(0, 65535, c, d); return t1; }
-int F4_FUN_08077774(int, int, int, int) __asm__("FUN_08077774"); int FUN_0888764c(int a, int b, int c, int d) { int t1 = F4_FUN_08077774(164624364, b, c, d); return t1; }
-int F4_FUN_08077774(int, int, int, int) __asm__("FUN_08077774"); int FUN_08887668(int a, int b, int c, int d) { int t1 = F4_FUN_08077774(164624368, b, c, d); return t1; }
 extern char R_FUN_08077774[] __asm__("FUN_08077774"); int FUN_08887684(int a, int b, int c, int d) { int t1 = ((int (*)(int, int, int, int))(int)R_FUN_08077774)((a + 20), b, c, d); int t2 = ((int (*)(int))(int)R_FUN_08077774)((a + 12)); return t2; }
-int F4_FUN_08887684(int, int, int, int) __asm__("FUN_08887684"); int FUN_088876ac(int a, int b, int c, int d) { int t1 = F4_FUN_08887684(164624372, b, c, d); return t1; }
-int F4_FUN_08077774(int, int, int, int) __asm__("FUN_08077774"); int FUN_088876f0(int a, int b, int c, int d) { int t1 = F4_FUN_08077774(164624400, b, c, d); return t1; }
 int F4_FUN_08887ba0(int, int, int, int) __asm__("FUN_08887ba0"); int FUN_08887d0c(int a, int b) { int t1 = *(int *)a; int t2 = F4_FUN_08887ba0(a, t1, 1, b); return t2; }
 int F4_FUN_08888278(int, int, int, int) __asm__("FUN_08888278"); int FUN_08888328(int a, int b, int c, int d) { int t1 = F4_FUN_08888278(1, 65535, c, d); return t1; }
 int F4_FUN_08888278(int, int, int, int) __asm__("FUN_08888278"); int FUN_08888344(int a, int b, int c, int d) { int t1 = F4_FUN_08888278(0, 65535, c, d); return t1; }

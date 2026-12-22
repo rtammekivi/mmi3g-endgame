@@ -79,6 +79,7 @@ public:
     void setRegion(const CHBString &region) __asm__("FUN_085bf83c");
     void setPostalCode(const CHBString &postalCode) __asm__("FUN_085bf868");
     unsigned type() const __asm__("FUN_085bf77a");
+    const CHBString &houseNumber() const __asm__("FUN_085bf892");
     const CHBString &street() const __asm__("FUN_085bf7a4");
     const CHBString &city() const __asm__("FUN_085bf7d0");
     const CHBString &country() const __asm__("FUN_085bf7fc");
@@ -98,6 +99,7 @@ public:
     void setType(const unsigned &type) __asm__("FUN_085bfcac");
     void setTopDestination(const int &topDestination) __asm__("FUN_085bfcce");
     void setContainer(const CNaviContainer &container) __asm__("FUN_085bfe50");
+    unsigned type() const __asm__("FUN_085bfcbe");
     bool isValid() const __asm__("FUN_085bfce0");
     CNaviContainer container() const __asm__("FUN_085bfde0");
 
