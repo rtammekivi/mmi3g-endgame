@@ -2768,6 +2768,7 @@ split src/MMI3GApplication/most/CArrayWindowProperty_reset.cc
 split src/MMI3GApplication/most/CStringRecordArrayProperty.cc
 split src/MMI3GApplication/most/CStringRecordArrayProperty_name.cc
 split src/MMI3GApplication/most/CWindowController.cc
+split src/MMI3GApplication/most/CWindowedArraySession.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
 split src/MMI3GApplication/most/CRemoteAccessVersion.cc
 split src/MMI3GApplication/most/CPEnhancedTestabilityMhp.cc

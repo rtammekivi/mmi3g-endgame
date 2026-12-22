@@ -2281,9 +2281,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
     the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
   - `08ff02f4` family (6): first template differs, not diffed.
-  - `0923faf0` family (5): three forwarders with the same arguments; the original keeps the parameters in `r10`,
-    `r8`, `r9` and the stack argument in `r11`, ours in `r9`-`r11` and `r8` (a local copy, `g1(a, b, c)` and a
-    `return` tried).
+  - `0923faf0` family (4 left): three forwarders with the same arguments. `0923faf0` matched with the first two
+    arguments as one `long long` (`most/CWindowedArraySession.cc`); the others are not redone.
   - `08f52770` family (3): list copy constructor; the original zeroes through `r2` and stores the vptr from `r3`
     after the first zero store (initializer list, plain stores, an inline base constructor tried).
   - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
