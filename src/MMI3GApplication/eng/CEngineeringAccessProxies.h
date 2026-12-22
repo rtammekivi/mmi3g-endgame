@@ -823,6 +823,11 @@ private:
     int m_data[3];
 };
 
+struct CAmFmTunedFrequency {
+    int m_band;
+    unsigned m_frequency;
+};
+
 struct CAmFmTunerInfo {
     int m_band;
     unsigned m_minimum;
@@ -834,10 +839,20 @@ template <> CHBList<CAmFmTunerInfo>::CHBList();
 template <> CHBList<CAmFmTunerInfo>::~CHBList();
 template <> const CAmFmTunerInfo &CHBList<CAmFmTunerInfo>::operator[](int index) const __asm__("FUN_087dfa9c");
 
+class CAmFmStationIds {
+public:
+    CAmFmStationIds();
+    CAmFmStationIds &operator=(const CAmFmStationIds &other) __asm__("FUN_09075076");
+
+    int m_ids[4];
+};
+
 struct CAmFmStation {
     int m_trafficProgramme;
     int m_trafficAnnouncement;
-    int m_8;
+    unsigned char m_programmeTypeMask;
+    unsigned char m_programmeNumber;
+    unsigned char m_quality;
     CHBString m_name;
     CHBString m_longName;
     CHBString m_radioText;
@@ -845,6 +860,8 @@ struct CAmFmStation {
 };
 
 struct CAmFmHdStation {
+    unsigned char m_subchannel;
+    int m_availableSubchannels;
     CHBString m_name;
     CHBString m_slogan;
     CHBString m_message;
@@ -868,19 +885,26 @@ public:
     void requestStationType(int frequency, const int &type, int mode) __asm__("FUN_0912bf54");
     void requestStation(const int &station) __asm__("FUN_0912bfa0");
     const CHBList<CAmFmTunerInfo> &getTuners(int &state) const { state = m_tunersState; return m_tuners; }
+    const CAmFmTunedFrequency &getTunedFrequency(int &state) const { state = m_tunedFrequencyState; return m_tunedFrequency; }
+    const int &getStationNumber(int &state) const { state = m_stationNumberState; return m_stationNumber; }
     const CAmFmStation &getStation(int &state) const { state = m_stationState; return m_station; }
     const CAmFmHdStation &getHdStation(int &state) const { state = m_hdStationState; return m_hdStation; }
 
 private:
-    char m_pad0[176];
+    char m_pad0[100];
+    CAmFmTunedFrequency m_tunedFrequency;
+    char m_pad108[68];
     CHBList<CAmFmTunerInfo> m_tuners;
-    char m_pad204[32];
+    char m_pad204[28];
+    int m_stationNumber;
     CAmFmStation m_station;
-    char m_pad264[8];
     CAmFmHdStation m_hdStation;
-    char m_pad308[40];
+    char m_pad308[16];
+    int m_tunedFrequencyState;
+    char m_pad328[20];
     int m_tunersState;
-    char m_pad352[16];
+    char m_pad352[12];
+    int m_stationNumberState;
     int m_stationState;
     int m_hdStationState;
 };
@@ -897,14 +921,43 @@ private:
     int m_data[3];
 };
 
-class CAmFmStationIds;
 
 struct CAmFmHdStatus {
-    int m_0;
+    unsigned char m_status;
     int m_acquired;
     int m_digitalAudio;
     int m_sisAcquired;
     int m_blending;
+    unsigned char m_signalToNoise;
+    unsigned char m_audioQuality;
+    unsigned char m_blendControl;
+    unsigned short m_errorRate;
+};
+
+struct CAmFmHdCounters {
+    unsigned short m_frames;
+    unsigned short m_errors;
+    unsigned char m_mode;
+    unsigned short m_symbols;
+    unsigned char m_level;
+};
+
+struct CAmFmTuningSteps {
+    int m_step;
+    unsigned m_frequencies[3];
+};
+
+struct CAmFmReception {
+    int m_level;
+    unsigned char m_noise;
+    unsigned char m_multipath;
+    unsigned char m_deviation;
+};
+
+struct CAmFmSignal {
+    int m_level;
+    int m_4;
+    unsigned char m_quality;
 };
 
 class CSPHAMFMTunerEngineeringProxy {
@@ -922,25 +975,44 @@ public:
     void requestSelectStation(const CAmFmStationIds &station) __asm__("FUN_0912f68c");
     void requestSetLinking(bool on) __asm__("FUN_0912f6d0");
     void requestSetHdRadio(bool on) __asm__("FUN_0912f730");
-    const int &getAntennaMode(int &state) const { state = m_states[3]; return m_antennaMode; }
-    const int &getTunerMode(int &state) const { state = m_states[4]; return m_tunerMode; }
-    const CHBString &getAlternativeName(int &state) const { state = m_states[2]; return m_alternativeName; }
-    const int &getProgrammeType(int &state) const { state = m_states[6]; return m_programmeType; }
-    const CAmFmHdStatus &getHdStatus(int &state) const { state = m_states[9]; return m_hdStatus; }
+    const int &getAntennaMode(int &state) const { state = m_states[6]; return m_antennaMode; }
+    const int &getTunerMode(int &state) const { state = m_states[7]; return m_tunerMode; }
+    const CHBString &getAlternativeName(int &state) const { state = m_states[5]; return m_alternativeName; }
+    const int &getProgrammeType(int &state) const { state = m_states[9]; return m_programmeType; }
+    const CAmFmHdStatus &getHdStatus(int &state) const { state = m_states[12]; return m_hdStatus; }
+    const CAmFmSignal &getSignal(int &state) const { state = m_states[0]; return m_signal; }
+    const unsigned char &getMode(int &state) const { state = m_states[1]; return m_mode; }
+    const CAmFmReception &getReception(int &state) const { state = m_states[4]; return m_reception; }
+    const CAmFmTuningSteps &getTuningSteps(int &state) const { state = m_states[8]; return m_tuningSteps; }
+    const CAmFmStationIds &getStationIds(int &state) const { state = m_states[10]; return m_stationIds; }
+    const CAmFmHdCounters &getHdCounters(int &state) const { state = m_states[15]; return m_hdCounters; }
+    const int &getHdRadio(int &state) const { state = m_states[16]; return m_hdRadio; }
+    const int &getLinking(int &state) const { state = m_states[17]; return m_linking; }
 
 private:
     char m_pad0[100];
     int m_antennaMode;
-    char m_pad104[136];
+    CAmFmSignal m_signal;
+    char m_pad116[6];
+    unsigned char m_mode;
+    char m_pad123[77];
+    CAmFmReception m_reception;
+    char m_pad208[32];
     CHBString m_alternativeName;
     char m_pad244[12];
     int m_tunerMode;
-    char m_pad260[16];
+    CAmFmTuningSteps m_tuningSteps;
     int m_programmeType;
-    char m_pad280[40];
+    char m_pad280[20];
+    CAmFmStationIds m_stationIds;
+    char m_pad316[4];
     CAmFmHdStatus m_hdStatus;
-    char m_pad340[104];
-    int m_states[10];
+    char m_pad348[44];
+    CAmFmHdCounters m_hdCounters;
+    int m_hdRadio;
+    int m_linking;
+    char m_pad412[20];
+    int m_states[18];
 };
 
 class CSPHAudioManagementNotificationEvent;

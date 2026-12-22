@@ -6,13 +6,6 @@
 #include "CEngineeringAccessPresCtrl.h"
 #include "CEngineeringAccessProxies.h"
 
-class CAmFmStationIds {
-public:
-    CAmFmStationIds();
-
-    int m_ids[4];
-};
-
 class CEngineeringAccessPresCtrlAmFmRadio : public CEngineeringAccessPresCtrlBase,
     public CSPHAMFMTunerListener,
     public CSPHAMFMTunerEngineeringListener {
