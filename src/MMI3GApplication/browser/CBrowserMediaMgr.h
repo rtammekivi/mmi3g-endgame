@@ -72,7 +72,7 @@ private:
 
 class CBrowserMediumList {
 public:
-    CBrowserMediumList();
+    CBrowserMediumList(int capacity);
     ~CBrowserMediumList();
     int count() const { return m_count; }
     CBrowserMedium &operator[](int index) const __asm__("FUN_08821524");
@@ -110,29 +110,24 @@ public:
     virtual void mediaChanged(CBrowserMediaMgr *manager);
 };
 
-class CMediaDetectorBase {
+class CMediaDetector {
 public:
-    virtual ~CMediaDetectorBase();
+    CMediaDetector(const char *name);
+    virtual ~CMediaDetector();
 
 private:
     int m_4[3];
 };
 
-class CMediaDetectorClient {
+class CMcdRuleClient {
 public:
-    virtual void v0();
+    virtual void onMcdRules();
 
 private:
     int m_4[2];
 };
 
-class CMediaDetector : public CMediaDetectorBase, public CMediaDetectorClient {
-public:
-    CMediaDetector(const char *name);
-    ~CMediaDetector();
-};
-
-class CBrowserMediaMgr : public CMediaDetector {
+class CBrowserMediaMgr : public CMediaDetector, public CMcdRuleClient {
 public:
     CBrowserMediaMgr(CBrowserMediaListener *listener);
     virtual ~CBrowserMediaMgr();
@@ -141,6 +136,9 @@ public:
     virtual void v4();
     virtual void informationMedia(const CHBString &rule, const CHBString &mountPath, const CHBString &devicePath)
         __asm__("FUN_0882222c");
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
 
     bool isMediumValid(CBrowserMedium &medium, CHBString mountPath) __asm__("FUN_088210f0");
     void dumpMediaList(const CBrowserMediumList &media) __asm__("FUN_0882155c");
