@@ -674,6 +674,8 @@ split src/MMI3GApplication/bt/CSGTelDevApiCopy.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCall.cc
 split src/MMI3GApplication/bt/CSGBluetoothApi.cc
 split src/MMI3GApplication/bt/CGBTStartupHandler.cc
+split src/MMI3GApplication/bt/CGBTLogDevListener.cc
+split src/MMI3GApplication/bt/CHBLogDevBluetooth.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrl.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlCtor.cc
 split src/MMI3GApplication/bt/CGBluetoothDevRes.cc
