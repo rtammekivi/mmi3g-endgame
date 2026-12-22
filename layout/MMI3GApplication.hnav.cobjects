@@ -890,6 +890,8 @@ split src/MMI3GApplication/hb/CHBThread.cc
 split src/MMI3GApplication/hb/HBThreadAccessQNX.cc
 split src/MMI3GApplication/hb/CHBThreadControl.cc
 split src/MMI3GApplication/hb/CHBThreadManager.cc
+split src/MMI3GApplication/hb/CHBMOSTServiceLists.cc
+split src/MMI3GApplication/hb/CHBMOSTServiceRegistry.cc
 split src/MMI3GApplication/hb/CHBCpuLoad.cc
 split src/MMI3GApplication/hb/CHBWDog.cc
 split src/MMI3GApplication/hb/CHBEvent.cc
