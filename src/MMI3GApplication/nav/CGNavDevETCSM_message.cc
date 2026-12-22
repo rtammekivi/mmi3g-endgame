@@ -67,7 +67,7 @@ void CGNavDevETCSM::processMessage(const CGNavDevMessage &message)
         location = navLocation(location, start);
         route = navRoute(route, trip);
         if (trace.isEnabled(64))
-            trace.debug(s_receiveSensorReplayActiveTripDefinitionCmdRoutesize, command, *&trip.m_count);
+            trace.debug(s_receiveSensorReplayActiveTripDefinitionCmdRoutesize, command, *&trip.m_stations.m_count);
         const unsigned testCommand = command;
         controller()->setETC_TestStartPosition(location);
         controller()->setETC_TestRoute(route);

@@ -5,15 +5,53 @@
 
 #include "CGNavDevTypes.h"
 
+class CNavTripStation;
+
 class CNavTripDefinition {
 public:
     explicit CNavTripDefinition(int capacity);
     CNavTripDefinition(const CNavTripDefinition &other);
     ~CNavTripDefinition();
     CNavTripDefinition &operator=(const CNavTripDefinition &other) __asm__("FUN_081d3a68");
+    CNavTripStation &at(int index) __asm__("FUN_08e32594");
 
 private:
     int m_0[550];
+};
+
+class CNavTripItemData {
+public:
+    CNavTripItemData();
+    CNavTripItemData(const CNavTripItemData &other);
+    ~CNavTripItemData();
+    int size() const __asm__("FUN_08e3edd4");
+    char *data(int size) __asm__("FUN_08e3ee64");
+
+private:
+    int m_0[2];
+};
+
+class CNavTripItem {
+public:
+    CNavTripItem();
+    ~CNavTripItem();
+    CNavTripItem &operator=(const CNavTripItem &other) __asm__("FUN_08d8a17c");
+    int criterion() const { return m_criterion; }
+    int format() const { return m_format; }
+    const CNavTripItemData &data() const { return m_data; }
+    int getText(CHBString &text) const __asm__("FUN_08e396b0");
+    int getPosition(int &longitude, int &latitude) const __asm__("FUN_08e396d0");
+    void set(int criterion, const CNavTripItemData &data) __asm__("FUN_08e39544");
+    void set(int criterion, const CHBString &text) __asm__("FUN_08e395a0");
+    void set(int criterion, int format, int longitude, int latitude) __asm__("FUN_08e395dc");
+
+private:
+    int m_0;
+    int m_criterion;
+    int m_format;
+    CHBString m_text;
+    CNavTripItemData m_data;
+    int m_24[3];
 };
 
 class CNavTripStart {
@@ -22,9 +60,46 @@ public:
     CNavTripStart(const CNavTripStart &other);
     ~CNavTripStart();
     CNavTripStart &operator=(const CNavTripStart &other) __asm__("FUN_08e3abb0");
+    int count() const { return m_count; }
+    const CNavTripItem &at(int index) const __asm__("FUN_08e3ac84");
+    int append(const CNavTripItem &item) __asm__("FUN_08e3af40");
+    void clear() __asm__("FUN_08e3a9d8");
 
 private:
-    int m_0[14];
+    int m_0;
+    int m_count;
+    int m_8[12];
+};
+
+class CNavTripStation {
+public:
+    static unsigned checkedIndex(unsigned index)
+    {
+        if (index > 255)
+            index = 0;
+        return index;
+    }
+    int setCriteria(int count, const int *criteria) __asm__("FUN_08e31b34");
+    int criterion(unsigned index) const { return m_criteria[checkedIndex(index)]; }
+
+    int m_0;
+    CNavTripStart m_start;
+    int m_isActive;
+    int m_criteriaCount;
+
+private:
+    int m_criteria[256];
+};
+
+class CNavTripStations {
+public:
+    int count() const { return m_count; }
+
+private:
+    int m_0[274];
+
+public:
+    int m_count;
 };
 
 class CGNavDevTestTrip {
@@ -32,12 +107,14 @@ public:
     CGNavDevTestTrip();
     ~CGNavDevTestTrip();
     const CNavTripStart &start() const { return m_start; }
+    const CNavTripStations &stations() const { return m_stations; }
+    const CNavTripStation &at(int index) const __asm__("FUN_08e34b10");
 
 private:
-    int m_0[276];
+    int m_0[2];
 
 public:
-    int m_count;
+    CNavTripStations m_stations;
 
 private:
     int m_1108[276];
@@ -59,6 +136,8 @@ private:
     int m_count;
     int m_8[24];
 };
+
+CNavRouteOption &navRouteOption(CNavRouteOption &option, const int *criteria, const int &count) __asm__("FUN_08d8aa18");
 
 class CNavTripChange {
 public:
@@ -83,6 +162,7 @@ const CNavLocation &navLocation(CNavLocation &location, const CNavTripStart &sou
 
 class CGNavDevDetailInfo {
 public:
+    CGNavDevDetailInfo &operator=(const CGNavDevDetailInfo &other) __asm__("FUN_08d8b7bc");
     const int &criterion() const { return m_criterion; }
     const int &isPoi() const { return m_isPoi; }
     const CHBString &data() const { return m_data; }

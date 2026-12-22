@@ -52,6 +52,7 @@ public:
     int getFormat() const __asm__("FUN_0811e4b8");
     CHBString getValue() const __asm__("FUN_0811e4c8");
     void setCriterion(int criterion) __asm__("FUN_081270de");
+    CNavGeoPos getPosition() const __asm__("FUN_0811e4ec");
     int getSubtype() const __asm__("FUN_0811e4b8");
     void setName(const CHBString &name) __asm__("FUN_0813ecc4");
 

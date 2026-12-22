@@ -23,6 +23,7 @@ class CGNavDevSegmentId {
 public:
     CGNavDevSegmentId();
     CHBString toString() const __asm__("FUN_08339810");
+    void get(int &tile, int &segment, int &level, int &offset) const __asm__("FUN_08339894");
 
 private:
     int m_0[4];

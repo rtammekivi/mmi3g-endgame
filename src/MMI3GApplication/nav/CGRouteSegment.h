@@ -9,6 +9,7 @@
 class CGCoordinates {
 public:
     CGCoordinates();
+    CGCoordinates(const int &longitude, const int &latitude);
     CGCoordinates(const CGCoordinates &other);
     ~CGCoordinates();
     CHBString toString() const __asm__("FUN_08340560");
@@ -27,10 +28,13 @@ public:
     CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
     bool operator==(const CGSegmentId &other) const __asm__("FUN_081b029c");
     CGSegmentId &operator=(const CGSegmentId &other) __asm__("FUN_081b03bc");
+    void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
 
 private:
     int m_0[5];
 };
+
+class CNavLocation;
 
 class CGLocationText {
 public:
@@ -39,19 +43,24 @@ public:
     ~CGLocationText();
     bool operator==(const CGLocationText &other) const __asm__("FUN_0834483c");
     CGLocationText &operator=(const CGLocationText &other) __asm__("FUN_0834498c");
+    CGLocationText &operator=(const CNavLocation &location) __asm__("FUN_0834498c");
 
 private:
     int m_0[8];
 };
 
+class CGManeuverStep;
+
 class CGManeuverDescriptor {
 public:
     CGManeuverDescriptor();
+    CGManeuverDescriptor(unsigned char direction, unsigned char angle);
     CGManeuverDescriptor(const CGManeuverDescriptor &other);
     ~CGManeuverDescriptor();
     CHBString toString() const __asm__("FUN_0833fc08");
     bool operator==(const CGManeuverDescriptor &other) const __asm__("FUN_0833fcec");
     CGManeuverDescriptor &operator=(const CGManeuverDescriptor &other) __asm__("FUN_08340234");
+    int append(const CGManeuverStep &step) __asm__("FUN_083403f0");
 
 private:
     int m_0[6];
@@ -73,6 +82,8 @@ private:
     int m_20;
 };
 
+class CGSignpostEntry;
+
 class CGSignPostInfo {
 public:
     CGSignPostInfo();
@@ -81,6 +92,7 @@ public:
     CHBString toString() const __asm__("FUN_083411ac");
     bool operator==(const CGSignPostInfo &other) const __asm__("FUN_08341394");
     CGSignPostInfo &operator=(const CGSignPostInfo &other) __asm__("FUN_08341458");
+    int append(const CGSignpostEntry &entry) __asm__("FUN_08341788");
 
 private:
     int m_0[6];
@@ -94,6 +106,7 @@ public:
     int count() const { return m_0[0]; }
     bool operator==(const CGPois &other) const __asm__("FUN_08335960");
     CGPois &operator=(const CGPois &other) __asm__("FUN_08335b00");
+    void append(const CNavLocation &location) __asm__("FUN_0814d244");
 
 private:
     int m_0[11];
@@ -129,8 +142,6 @@ public:
     int m_status;
     int m_distance;
     int m_remainingDistance;
-
-private:
     int m_eta;
     int m_timeZone;
     CGLocationText m_location;
