@@ -1,0 +1,319 @@
+#ifndef CHRINODE_H
+#define CHRINODE_H
+
+#pragma interface
+
+#include "CHRISegmentId.h"
+#include "CNavCoordinate.h"
+
+extern char hriInfo[] __asm__("d_09b0dac8");
+extern char hriError[] __asm__("d_09b0dad8");
+extern char hriWarning[] __asm__("d_09b0dae8");
+extern int isTreeChanged __asm__("d_09a32a0c");
+
+enum { eChangedWay = 8, eRemoved = 16, eChangedState = 32, eChangedExpansion = 64, eChangedNode = 128 };
+
+class CHRIChangeStatus {
+public:
+    CHRIChangeStatus();
+    void set(int change) __asm__("FUN_08218f64");
+
+    char m_changes;
+    int m_distance;
+    int m_8;
+};
+
+class CHRITrip;
+class CHRITrailSet;
+class CHRINodeSpecial;
+class CHRIPendingNode;
+class CHRINodeWithWay;
+class CHRIDirectoryNode;
+
+class CHRINodeRequest {
+public:
+    virtual void pad0();
+    virtual void pad1();
+    virtual void visitDirectory(CHRIDirectoryNode *node);
+    virtual void visitSpecial(CHRINodeSpecial *node);
+    virtual void visitTrip(CHRITrip *node);
+    virtual void pad5();
+    virtual void visitTrailSet(CHRITrailSet *node);
+    virtual void pad7();
+    virtual void pad8();
+    virtual void pad9();
+    virtual void pad10();
+    virtual void visitPending(CHRIPendingNode *node);
+
+    int m_selection;
+};
+
+class CHRINode {
+public:
+    CHRINode();
+    virtual ~CHRINode();
+    virtual void visit(CHRINodeRequest *request);
+    virtual int routeHandle();
+    virtual int childCount();
+    virtual int expansion();
+    virtual void dump();
+    virtual int checkChildren();
+    virtual int findChild(const CHRISegmentId &id);
+    virtual CHRIChangeStatus changeStatus();
+    virtual void update();
+    virtual void changed();
+    virtual void printName(const char *name);
+
+    int isValid() const __asm__("FUN_08217baa");
+    void setParent(const CHRISegmentId &parent) __asm__("FUN_08217b68");
+    void validate() __asm__("FUN_08217b80");
+    void invalidate() __asm__("FUN_08217b98");
+    void sendChangeStatus(const CHRIChangeStatus &status) __asm__("FUN_08217c3c");
+    void sendRemoved() __asm__("FUN_08217d1c");
+    void sendChangedWay() __asm__("FUN_08217d58");
+    int find(const CHRISegmentId &id) __asm__("FUN_08217bbc");
+    int check() __asm__("FUN_08217dd0");
+    void print(const char *name) __asm__("FUN_08217e48");
+    const CHRISegmentId &id() const __asm__("FUN_081fd2f0");
+
+    CHRISegmentId m_id;
+    CHRISegmentId m_parent;
+    int m_isValid;
+};
+
+
+class CHRIWay {
+public:
+    void set(int first, int last, unsigned short options) __asm__("FUN_08228818");
+    void setRange(int number, int start, int startOffset, int end, int endOffset) __asm__("FUN_08228560");
+    void setWay(int number, int start, int startOffset, int end, int endOffset) __asm__("FUN_08228bcc");
+    void setWay(int number, int type, const CNavCoordinate &start, const CNavCoordinate &end, int option)
+        __asm__("FUN_08228bcc");
+    void setNumber(int number) __asm__("FUN_0822871c");
+    void setState(int state) __asm__("FUN_082286e8");
+    void setExpansion(int expansion) __asm__("FUN_08212c0c");
+    void clear() __asm__("FUN_08228630");
+    void clearDistances() __asm__("FUN_08228c98");
+    void refresh() __asm__("FUN_082290f4");
+    void release() __asm__("FUN_08228cf8");
+
+    int number() const __asm__("FUN_08228526");
+    int state() const __asm__("FUN_08212c1c");
+    int tripNumber() const __asm__("FUN_081fd05a");
+    int segmentNumber() const __asm__("FUN_081fd06a");
+    int wayId() const __asm__("FUN_081fd07a");
+    int level() const __asm__("FUN_081fd08a");
+    int expansion() const __asm__("FUN_08228e64");
+    int isActive() const __asm__("FUN_08228ab0");
+    int isExpanded() const __asm__("FUN_08228ad4");
+    int isUsed() const __asm__("FUN_08228bac");
+    int isAvailable() const __asm__("FUN_08228d22");
+    int isCurrent() const __asm__("FUN_08228d38");
+    int *data() const __asm__("FUN_082289e4");
+
+private:
+    int m_data[52];
+};
+
+class CHRINodeWithWay : public CHRINode {
+public:
+    CHRINodeWithWay();
+    virtual ~CHRINodeWithWay();
+
+    void setIndex(const CHRISegmentId &parent, int index, int isVisible) __asm__("FUN_082147c0");
+    CHRIWay *way() __asm__("FUN_08214880");
+    int wayNumber() const __asm__("FUN_08214868");
+    int isVisible() const __asm__("FUN_082148d8");
+    int hasWay() const __asm__("FUN_08214894");
+
+    void init(const CHRISegmentId &parent, int first, int last, short options) __asm__("FUN_08214760");
+    void reset() __asm__("FUN_08214814");
+    void collectChanges(CHRIChangeStatus &status, int wayId) __asm__("FUN_082148fc");
+    int deleteWay() __asm__("FUN_08214988");
+    int removeWay() __asm__("FUN_08214a18");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_08214660");
+    virtual void dump() __asm__("FUN_08214a64");
+    virtual int isFree();
+    virtual int clearWay();
+
+    CHRIWay m_way;
+    int m_isVisible;
+};
+
+class CHRIGroupNode : public CHRINode {
+public:
+    CHRIGroupNode();
+    virtual ~CHRIGroupNode();
+
+    int m_64;
+};
+
+class CHRIPendingNode : public CHRIGroupNode {
+public:
+    CHRIPendingNode();
+    virtual ~CHRIPendingNode();
+
+    void init(const CHRISegmentId &parent) __asm__("FUN_08214450");
+    void visitNode(CHRINodeRequest *request) __asm__("FUN_08214498");
+    void refresh() __asm__("FUN_082144da");
+    void dumpNode() __asm__("FUN_08214504");
+    int findWay(const CHRISegmentId &id) __asm__("FUN_0821456c");
+    int size() const __asm__("FUN_082144f4");
+};
+
+class CGrmRouteInfo;
+
+class CHRITripSegment : public CHRINodeWithWay {
+public:
+    CHRITripSegment();
+    virtual ~CHRITripSegment();
+
+    void init(const CHRISegmentId &parent, int trip, int segment) __asm__("FUN_08212cb8");
+    void assign(int type, const CGrmRouteInfo *info) __asm__("FUN_08212df4");
+    void assignWay(int number) __asm__("FUN_08212fbc");
+    void removeTrip() __asm__("FUN_08213510");
+    int isBefore(int position) __asm__("FUN_08212d14");
+    virtual void update() __asm__("FUN_08212d68");
+
+    int m_276;
+};
+
+struct STripInfo {
+    int isActive() const { return m_flags & 1; }
+
+    int m_segmentCount;
+    int m_4[4];
+    int m_flags;
+    int m_24[240];
+    int m_changeCount;
+};
+
+int readTrip(int trip, STripInfo *info) __asm__("FUN_08ed0c8c");
+int isInRange(int index, int size) __asm__("FUN_08213858");
+
+class CHRITrip : public CHRINode {
+public:
+    enum { eSegments = 60 };
+
+    CHRITrip();
+    virtual ~CHRITrip();
+
+    void init(const CHRISegmentId &parent, int trip) __asm__("FUN_082135b8");
+    void setChangeCount(int count) __asm__("FUN_0821362c");
+    void visitSegments(CHRINodeRequest *request) __asm__("FUN_08213644");
+    virtual void visit(CHRINodeRequest *request) __asm__("FUN_08213694");
+    CHRITripSegment *findSegment(int selection) __asm__("FUN_08213798");
+    CHRITripSegment *segment(int index) __asm__("FUN_08213874");
+    void assign(int type, const CGrmRouteInfo *info) __asm__("FUN_082138c4");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_0821393c");
+    void setSegmentCount(int count) __asm__("FUN_08213a6c");
+    virtual void update() __asm__("FUN_08213b04");
+    virtual void dump() __asm__("FUN_08213bec");
+
+private:
+    int m_segmentCount;
+    CHRITripSegment m_segments[eSegments];
+};
+
+struct SUnblockInfo {
+    int m_mode;
+    int m_distance;
+    CNavCoordinate m_position;
+    int m_trip;
+    int m_segment;
+    int m_changeCount;
+};
+
+class CHRIBlockedRoute : public CHRINodeWithWay {
+public:
+    CHRIBlockedRoute();
+    virtual ~CHRIBlockedRoute();
+
+    int isHidden() __asm__("FUN_08218fd0");
+    int isShown() __asm__("FUN_0821900c");
+    int usage() __asm__("FUN_08219084");
+    int isBlocked() __asm__("FUN_082190b0");
+    virtual void update() __asm__("FUN_082190ec");
+    void checkUnblock() __asm__("FUN_0821915c");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_082192bc");
+    void setUnblockInfo(int distance, const CNavCoordinate &position, int trip, int segment, int changeCount)
+        __asm__("FUN_08219344");
+    int adopt(int number, int usage, int option, int trip, int segment, int changeCount) __asm__("FUN_0821949c");
+    int blockByDistance(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_082198b8");
+    int blockByIndex(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_08219a6c");
+    virtual void dump() __asm__("FUN_08219c00");
+    int isForTrip(int trip, int segment, int changeCount) __asm__("FUN_08219d00");
+    virtual int clearWay() __asm__("FUN_08219d70");
+
+    int m_usage;
+};
+
+class CHRIMarkedWay : public CHRINodeWithWay {
+public:
+    CHRIMarkedWay();
+    virtual ~CHRIMarkedWay();
+
+    void setWayId(int id) __asm__("FUN_08219ed0");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_08219ee8");
+};
+
+class CHRIAlternativeWay : public CHRINodeWithWay {
+public:
+    CHRIAlternativeWay();
+    virtual ~CHRIAlternativeWay();
+
+    void checkState() __asm__("FUN_0822bdec");
+
+    int m_276;
+};
+
+class CHRINodeSpecial : public CHRIGroupNode {
+public:
+    enum { eBlocked = 16, eMarked = 20, eAlternatives = 1, eNodes = eBlocked + eMarked + eAlternatives, eFirstFree = 2 };
+
+    CHRINodeSpecial();
+    virtual ~CHRINodeSpecial();
+
+    void init(const CHRISegmentId &parent) __asm__("FUN_08216bcc");
+    void visitAlternative(CHRINodeRequest *request) __asm__("FUN_08216c80");
+    void visitMarked(CHRINodeRequest *request) __asm__("FUN_08216cc4");
+    void visitBlocked(CHRINodeRequest *request) __asm__("FUN_08216d1c");
+    virtual void visit(CHRINodeRequest *request) __asm__("FUN_08216d74");
+    void assign(int type, int option, const CGrmRouteInfo *info) __asm__("FUN_08216e28");
+    int removeNode(CHRINodeWithWay *node) __asm__("FUN_08216ec8");
+    int remove(const CHRISegmentId &id) __asm__("FUN_08216f00");
+    int removeId(const CHRISegmentId &id) __asm__("FUN_08216f7c");
+    int clearMarked() __asm__("FUN_08216f90");
+    int clearBlocked() __asm__("FUN_08216fe8");
+    int clearFirst() __asm__("FUN_0821704c");
+    int clearPreferred() __asm__("FUN_0821708c");
+    int clearAlternative() __asm__("FUN_082170c8");
+    int clearNodes(int selection) __asm__("FUN_08217104");
+    CHRIBlockedRoute *freeBlocking() __asm__("FUN_082171f8");
+    CHRIBlockedRoute *blockByIndex(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_08217260");
+    CHRIBlockedRoute *blockByDistance(int flags, CHRINodeWithWay *node, int start, int end) __asm__("FUN_082172b4");
+    CHRIBlockedRoute *blockByLength(int flags, CHRINodeWithWay *node, int length) __asm__("FUN_082171a4");
+    CHRIBlockedRoute *findBlocked(int flags, const CHRISegmentId &id) __asm__("FUN_08217308");
+    CHRIBlockedRoute *preferredWay() __asm__("FUN_08217378");
+    CHRIBlockedRoute *adoptAsMarkedWay(int number, int usage, int option, int trip, int segment, int changeCount)
+        __asm__("FUN_0821738c");
+    int removeForTrip(int trip, int segment, int usage) __asm__("FUN_08217440");
+    int hasForTrip(int trip, int segment, int changeCount, int usage) __asm__("FUN_082174d4");
+    virtual void update() __asm__("FUN_08217554");
+    void checkNode(CHRINodeWithWay *node, CHRIChangeStatus &status) __asm__("FUN_08217570");
+    void checkAlternative(CHRIChangeStatus &status) __asm__("FUN_082175e0");
+    void checkBlocked(CHRIChangeStatus &status) __asm__("FUN_0821762c");
+    CHRINodeWithWay *findVisible(const CHRISegmentId &id) __asm__("FUN_082176ec");
+    int hasVisible() __asm__("FUN_08217760");
+    virtual void dump() __asm__("FUN_082177c4");
+    void updateGuidedTourBlocking() __asm__("FUN_08217814");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_082179f8");
+
+private:
+    CHRIBlockedRoute m_blocked[eBlocked];
+    CHRIMarkedWay m_marked[eMarked];
+    CHRIAlternativeWay m_alternatives[eAlternatives];
+    CHRINodeWithWay *m_nodes[eNodes];
+};
+
+#endif
