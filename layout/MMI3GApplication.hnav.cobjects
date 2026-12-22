@@ -4136,9 +4136,11 @@ split src/MMI3GApplication/xaclib/xacTextStore.c
 split src/MMI3GApplication/xaclib/xacCountries.c
 split src/MMI3GApplication/xaclib/xacNames.c
 split src/MMI3GApplication/xaclib/CXacAdviceList.cc
+split src/MMI3GApplication/xaclib/CXacAdviceRoundabout.cc
 split src/MMI3GApplication/xaclib/CXacLaneInfo.cc
 split src/MMI3GApplication/xaclib/xacLookup.c
 split src/MMI3GApplication/xaclib/xacBox.c
+split src/MMI3GApplication/xaclib/xacBoxRuns.cc
 split src/MMI3GApplication/xaclib/xacPoiParts.c
 split src/MMI3GApplication/xaclib/xacPathSearch.c
 split src/MMI3GApplication/xaclib/xacCountryNumber.c
