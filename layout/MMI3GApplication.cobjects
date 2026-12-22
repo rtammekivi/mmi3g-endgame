@@ -872,6 +872,7 @@ split src/MMI3GApplication/mme/CPMMEDefaultSourceIds.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_values.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_detailInfo.cc
+split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMixerControl.cc
 split src/MMI3GApplication/mme/CPMMEMediaBaseListCopy.cc

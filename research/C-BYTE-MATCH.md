@@ -6858,3 +6858,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   original reads it through an inline getter returning a reference (`const long long &getMediumId() const`). The
   address is then a plain pointer, so `expand_call` leaves the load until the registers are filled; a field access or
   a getter by value is copied first (`CMMEDSyncAutoplay.cc`).
+- **A counter set to 6 before the first `get(0)`, live across all of them, and one register off in ours**: the original
+  counts from 0 (`row.get(column++)` for the fixed columns too). cse turns the uses into constants and flow drops the
+  dead sets, but the counter keeps the shorter life that wins it a register (`CPMMEBaseDBLCtrl_folderPath.cc`).
+- **`mov #0,r1; cmp/ge` on a loop entry whose index is set to 0 separately**: a `found = false` flag set before the
+  index. cse compares the older zero and jump threading then removes the flag (`CMMEDSyncAutoplay.cc`).
