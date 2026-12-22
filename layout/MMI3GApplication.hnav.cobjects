@@ -7576,6 +7576,9 @@ split src/MMI3GApplication/mapviewer/CGMapRgsCtrl.cc
 split src/MMI3GApplication/mapviewer/CGMapRgsCtrl_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapRgsWindow.cc
 split src/MMI3GApplication/mapviewer/mapListInserts.cc
+split src/MMI3GApplication/mapviewer/CGGMemMap.cc
+split src/MMI3GApplication/mapviewer/CGGMemTracker.cc
+split src/MMI3GApplication/mapviewer/CGGMemTracker_usage.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
 split src/MMI3GApplication/multicore/console.c
