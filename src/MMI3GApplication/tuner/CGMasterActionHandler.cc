@@ -38,7 +38,7 @@ void CGMasterActionHandler::reset()
     m_fblock->hdStatusDualTuner()->clear();
     m_fblock->presetFrequenciesHD()->clear();
     m_fblock->hdTextDualTuner()->clear();
-    m_fblock->function50()->clear();
+    m_fblock->hdStationSelect()->clear();
     m_fblock->presetFrequencies()->clear();
     m_fblock->function4()->clear();
     m_fblock->function40()->clear();

@@ -159,6 +159,8 @@ public:
     int isStationOf(const int &band, const int &frequency) __asm__("FUN_083466fc");
     void resetSessions() __asm__("FUN_08347c24");
     void removeSession(const unsigned short &function) __asm__("FUN_08349d0c");
+    unsigned short findSession(const unsigned short &function) __asm__("FUN_08349b84");
+    void addSession(const unsigned short &function, const unsigned short &session) __asm__("FUN_08349c00");
     int wavebandOf(const int &frequency) __asm__("FUN_08346cd0");
     int isAudioIdle() __asm__("FUN_08348d60");
     const int &lastFrequencyFM() const { return m_frequencyFM; }

@@ -230,6 +230,24 @@ public:
     int setPI(unsigned short pi) __asm__("FUN_08361164");
 };
 
+class CHDServiceFunction : public CFblockFunction {
+public:
+    int setFrequency(int frequency) __asm__("FUN_083611e4");
+    int setProgram(unsigned char program) __asm__("FUN_0836123c");
+    int selectAll() __asm__("FUN_084e5a74");
+};
+
+class CHDStationSelectFunction : public CFblockFunction {
+public:
+    unsigned short createSession() __asm__("FUN_08c68b04");
+    int abort(unsigned short session) __asm__("FUN_084e7f00");
+    int setMode(unsigned short session, int mode) __asm__("FUN_084e7f2c");
+    int setPI(unsigned short session, unsigned short pi) __asm__("FUN_084e7fa4");
+    int setFrequency(unsigned short session, int frequency) __asm__("FUN_084e801c");
+    int setProgram(unsigned short session, unsigned char program) __asm__("FUN_084e8094");
+    int start(unsigned short session) __asm__("FUN_08c68130");
+};
+
 class CSwitchFunction : public CFblockFunction {
 public:
     CFblockParameter m_on;
@@ -482,7 +500,7 @@ public:
     CDiversityFunction *diversity() __asm__("FUN_084ec498");
     CFblockFunction *hardwareCheckHD() __asm__("FUN_084ec4ac");
     CFblockFunction *function34() __asm__("FUN_084ec4c0");
-    CFblockFunction *availabilityHD() __asm__("FUN_084ec4d4");
+    CHDServiceFunction *availabilityHD() __asm__("FUN_084ec4d4");
     CHDProgramFunction *hdProgram() __asm__("FUN_084ec4e8");
     CHDModeFunction *hdMode() __asm__("FUN_084ec4fc");
     CDiversityModeFunction *diversityMode() __asm__("FUN_084ec510");
@@ -497,7 +515,7 @@ public:
     CHDStatusDualTunerFunction *hdStatusDualTuner() __asm__("FUN_084ec5c4");
     CHDTextDualTunerFunction *hdTextDualTuner() __asm__("FUN_084ec5d8");
     CFblockFunction *function49() __asm__("FUN_084ec5ec");
-    CFblockFunction *function50() __asm__("FUN_084ec600");
+    CHDStationSelectFunction *hdStationSelect() __asm__("FUN_084ec600");
     CFblockFunction *function51() __asm__("FUN_084ec614");
     CSwitchFunction *backgroundTuner() __asm__("FUN_084ec628");
     CFblockFunction *function53() __asm__("FUN_084ec63c");

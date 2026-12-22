@@ -21,10 +21,13 @@ extern const CHBTraceInfo traceStartWavebandSwitch __asm__("d_09cd9080");
 extern const char msgSwitchTo[] __asm__("s_09493aac");
 extern const char msgStartUnknownWaveband[] __asm__("s_09493abc");
 extern const char msgUnknownSeekMode[] __asm__("s_09493c14");
+extern const char msgBusyNotAborted[] __asm__("s_09493c34");
+extern const char msgAbortNoSession[] __asm__("s_09493c5c");
 
 void hbCheckFailed(int line, const char *file, const char *msg) __asm__("FUN_0807eea8");
 
 enum { NO_SINK = -2 };
+enum { FUNCTION_HD_STATION_SELECT = 3235, NO_SESSION = 0xffff };
 
 void CGExclusiveActionHandler::finishWavebandSwitch(const int &restart)
 {
@@ -259,5 +262,51 @@ void CGExclusiveActionHandler::abortSeek()
         else
             m_fblock->tuneFrequency()->setFrequency(m_seekFrequency);
         m_fblock->tuneFrequency()->send();
+    }
+}
+
+void CGExclusiveActionHandler::selectHDStation(const int &select, const SStationHD &station)
+{
+    if (m_device->configuration().isDualTuner()) {
+        unsigned short session = m_device->findSession(FUNCTION_HD_STATION_SELECT);
+        if (select) {
+            if (session == NO_SESSION) {
+                unsigned short created = m_fblock->hdStationSelect()->createSession();
+                m_device->addSession(FUNCTION_HD_STATION_SELECT, created);
+                int mode;
+                if (station.m_frequency == 0 && station.m_pi == 0)
+                    mode = 2;
+                else
+                    mode = station.m_pi == 0;
+                m_fblock->hdStationSelect()->setMode(created, mode);
+                m_fblock->hdStationSelect()->setPI(created, station.m_pi);
+                m_fblock->hdStationSelect()->setFrequency(created, station.m_frequency);
+                m_fblock->hdStationSelect()->setProgram(created, station.m_program);
+                m_fblock->hdStationSelect()->start(created);
+            } else {
+                hbCheckFailed(666, fileExclusiveActionHandler, msgBusyNotAborted);
+            }
+        } else {
+            if (session != NO_SESSION) {
+                m_fblock->hdStationSelect()->abort(session);
+                m_fblock->hdStationSelect()->start(session);
+            } else {
+                hbCheckFailed(678, fileExclusiveActionHandler, msgAbortNoSession);
+            }
+        }
+    } else {
+        if (select) {
+            m_fblock->availabilityHD()->setFrequency(station.m_frequency);
+            m_fblock->availabilityHD()->setProgram(station.m_program + 1);
+            m_fblock->availabilityHD()->send();
+        } else {
+            m_fblock->availabilityHD()->selectAll();
+            m_fblock->availabilityHD()->send();
+        }
+    }
+    if (select) {
+        SExclusiveRequest request;
+        request.m_type = 9;
+        m_device->setExclusiveRequest(request);
     }
 }

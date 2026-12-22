@@ -24,6 +24,10 @@ public:
     virtual void vf40();
     virtual void vf44();
     virtual void finishAutostore() __asm__("FUN_08362f90");
+    virtual void vf48();
+    virtual void vf4c();
+    virtual void vf50();
+    virtual void selectHDStation(const int &select, const SStationHD &station) __asm__("FUN_08362d78");
     void selectProgramTypes(const unsigned &mask) __asm__("FUN_083624b0");
 
 private:
