@@ -208,7 +208,9 @@ public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestETC_CountryAbbreviation(CSGNavAppEventListener *listener, const CHBString &country) __asm__("FUN_08105e70");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
+    int requestLI_GetDetails(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
+    int requestLI_GetLocationDescriptionTransform(CSGNavAppEventListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
     int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
@@ -228,6 +230,9 @@ public:
     const signed char &getLANG_CurrentSpeakerId(int &state) const { state = m_langCurrentSpeakerIdState; return m_langCurrentSpeakerId; }
     const int &getLANG_LoadStatus(int &state) const { state = m_langLoadStatusState; return m_langLoadStatus; }
     const int &getLANG_LoadProgress(int &state) const { state = m_langLoadProgressState; return m_langLoadProgress; }
+    void setDemoMode(int isOn, int speed) __asm__("FUN_08105f38");
+    void setMetricSystem(const int &metricSystem) __asm__("FUN_08105f78");
+    void setSpeaker(const int &language, const int &type, signed char speakerId) __asm__("FUN_08106014");
     void muteADR(int isMuted) __asm__("FUN_08105d40");
     void requestAFA_Demute() __asm__("FUN_08105ce4");
     void requestAFA_Repeat() __asm__("FUN_08105d74");

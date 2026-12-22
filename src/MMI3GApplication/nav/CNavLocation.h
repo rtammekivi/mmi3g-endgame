@@ -63,6 +63,7 @@ public:
     bool operator==(const CNavLocation &other) const __asm__("FUN_0834483c");
     CHBString toString() const __asm__("FUN_083431e0");
     int size() const __asm__("FUN_083417e8");
+    int isEmpty() const __asm__("FUN_0811e510");
     const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");
     bool containsId(int criterion) const __asm__("FUN_08343500");
     bool contains(int criterion) const __asm__("FUN_0834351c");
@@ -76,6 +77,7 @@ public:
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
     bool getStreet(CHBString &street) const __asm__("FUN_08343b10");
+    bool getHouseNumber(CHBString &houseNumber) const __asm__("FUN_08343af8");
     bool getTown(CHBString &town) const __asm__("FUN_08343b40");
     bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
     void setTown(const CHBString &town) __asm__("FUN_0834430c");

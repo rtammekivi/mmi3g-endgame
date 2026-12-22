@@ -18,6 +18,7 @@ public:
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
 
+    CHBString toString() const __asm__("FUN_08344cbc");
     int hasDisplayText() const __asm__("FUN_08344b08");
     int isFromMemory() const __asm__("FUN_08344bb4");
 
@@ -33,6 +34,7 @@ public:
     CNavRouteOption();
     ~CNavRouteOption();
     CNavRouteOption &operator=(const CNavRouteOption &other) __asm__("FUN_0833e998");
+    bool operator!=(const CNavRouteOption &other) const __asm__("FUN_0833e9d8");
 
 private:
     int m_data[3];
