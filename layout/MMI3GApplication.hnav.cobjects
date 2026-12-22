@@ -4493,6 +4493,7 @@ split src/MMI3GApplication/nav/CGMostTrailSotCom.cc
 split src/MMI3GApplication/nav/CGTerrainGetContainerTask.cc
 split src/MMI3GApplication/nav/CGTerrainController.cc
 split src/MMI3GApplication/nav/CGTrailController.cc
+split src/MMI3GApplication/nav/trailServer.cc
 split src/MMI3GApplication/nav/CGWorkerThread_wait.cc
 split src/MMI3GApplication/nav/CGnLogTrace_enabled.cc
 split src/MMI3GApplication/nav/CGrmDbmJob_status.cc

@@ -37,11 +37,11 @@ private:
 
 class CGTraceCheck {
 public:
-    CGTraceCheck(const CGTraceInfo *info, int level, int line, const char *condition) : m_info(info), m_level(level), m_line(line), m_condition(condition) {}
+    CGTraceCheck(const CGTraceInfo *const &info, int level, int line, const char *condition) : m_info(info), m_level(level), m_line(line), m_condition(condition) {}
     void log(const char *format, ...) __asm__("FUN_080b5b98");
 
 private:
-    const CGTraceInfo *m_info;
+    const CGTraceInfo *const m_info;
     int m_level;
     int m_line;
     const char *m_condition;
@@ -58,6 +58,11 @@ public:
 
 extern CGTraceLog *cgTraceLog __asm__("d_09a318d4");
 
+inline int cgIsTraceEnabled(int level)
+{
+    return cgTraceLog && cgTraceLog->isEnabled(level);
+}
+
 enum {
     CGTRACE_WARNING = 2,
     CGTRACE_START = 16,
@@ -67,14 +72,14 @@ enum {
 
 #define CGTRACE(level, info, arguments) \
     do { \
-        if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
+        if (cgIsTraceEnabled(level)) { \
             CGTraceEntry(info).log arguments; \
         } \
     } while (0)
 
 #define CGCHECK(level, info, line, condition, arguments) \
     do { \
-        if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
+        if (cgIsTraceEnabled(level)) { \
             CGTraceCheck check(info, level, line, condition); \
             check.log arguments; \
         } \
@@ -146,7 +151,7 @@ public:
     virtual void vf0c();
     virtual void vf10();
     virtual void vf14();
-    virtual void vf18();
+    virtual void vf18(const void *range);
     virtual void vf1c();
     virtual void vf20();
     virtual void vf24();

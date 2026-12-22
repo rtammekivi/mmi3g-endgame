@@ -198,6 +198,7 @@ private:
 
 class CMostTrailList {
 public:
+    CMostTrailList();
     ~CMostTrailList();
     int size() const { return m_count; }
     CGMostTrailSotCom *&at(int index) __asm__("FUN_0805f3e4");
@@ -207,15 +208,62 @@ public:
 
 private:
     int m_count;
-    int m_4[4];
+    int m_capacity;
+    CGMostTrailSotCom **m_data;
+};
+
+class CMostTrailDeviceList : public CMostTrailList {
+public:
+    CMostTrailDeviceList() : m_default(0) {}
+
+private:
+    CGMostTrailSotCom *m_default;
 };
 
 class CTrailMutex {
 public:
+    CTrailMutex(int recursive, int shared);
     ~CTrailMutex();
 
 private:
     int m_0[2];
+};
+
+struct CHydraAccessor {
+    int m_kind;
+    unsigned m_address;
+    unsigned m_end;
+    int m_id;
+    int m_count;
+};
+
+class CHydraTypeList {
+public:
+    int count() const { return m_count; }
+    short &operator[](int index) __asm__("FUN_08c9da88");
+
+private:
+    int m_count;
+};
+
+class CHydraLayerList {
+public:
+    void insert(int index, int count, const int *layers) __asm__("FUN_0806bdc8");
+    void append(const int &layer) { insert(m_count, 1, &layer); }
+
+private:
+    int m_count;
+};
+
+struct SHydraTrailRange {
+    int m_count;
+    int m_layer;
+    long long m_position;
+    long long m_destination;
+    int m_minX;
+    int m_minY;
+    int m_maxX;
+    int m_maxY;
 };
 
 class CGHydraController {
@@ -238,18 +286,56 @@ private:
     int m_0[7];
 };
 
+class CTrailBounds {
+public:
+    CTrailBounds() __asm__("FUN_08ca1598");
+
+    int m_length;
+    int m_minX;
+    int m_minY;
+    int m_maxX;
+    int m_maxY;
+    int m_isValid;
+};
+
+class CTrailTile {
+public:
+    int lastIndex() const __asm__("FUN_08ca15a8");
+    void setLastIndex(int index) __asm__("FUN_08ca15ac");
+    unsigned pointsSize() const __asm__("FUN_08ca15b6");
+    CTrailBounds &bounds() __asm__("FUN_08ca15bc");
+    void setBounds(const CTrailBounds &bounds) __asm__("FUN_08ca15c4");
+    char *points() __asm__("FUN_08ca15d0");
+    int isUsed() const __asm__("FUN_08ca15d6");
+    int size() const __asm__("FUN_08ca15b0");
+    static void retain(CTrailTile *tile) __asm__("FUN_08cf0d28");
+    static void release(CTrailTile *tile) __asm__("FUN_08cf0d50");
+};
+
 class CGTrailTile {
 public:
-    CGTrailTile() : m_object(0) {}
+    CGTrailTile();
     CGTrailTile(const CGTrailTile &other);
     ~CGTrailTile();
     void clear() __asm__("FUN_08cc4954");
     CGTrailTile &operator=(const CGTrailTile &other) __asm__("FUN_08cf0c30");
     static CGTrailTile create(int size, int heap) __asm__("FUN_08cf0cc4");
-    CGContainerObject *object() const { return m_object; }
+    CTrailTile *operator->() const __asm__("FUN_08cf0c58");
+    int isValid() const { return m_object != 0; }
+    int isNull() const { return m_object == 0; }
 
 private:
-    CGContainerObject *m_object;
+    CTrailTile *m_object;
+};
+
+struct STrackpointUpdate {
+    int m_first;
+    int m_last;
+    int m_firstIndex;
+    int m_lastIndex;
+    int m_kind;
+    int m_isSync;
+    short m_isRequested;
 };
 
 class CGTrailController : public CGHydraController {
@@ -259,6 +345,14 @@ public:
     virtual void printVersionInformation(int kind) __asm__("FUN_08ca1624");
     static int create(CGHydraServer *server, CGTrailController *&controller) __asm__("FUN_08ca4588");
     void destroy() __asm__("FUN_08ca4494");
+    void resetLatest() __asm__("FUN_08ca15de");
+    void clearTrackpoints() __asm__("FUN_08ca1a18");
+    void extendBounds(int x, int y) __asm__("FUN_08ca1b88");
+    void requestGetSingleContainer(int session, int context, int layer, long long container) __asm__("FUN_08ca16d4");
+    void cloneTrackpointBuffer() __asm__("FUN_08ca21b0");
+    void notifyBounds(long long position, long long destination) __asm__("FUN_08ca283c");
+    void addLayers(CHydraTypeList &types, CHydraLayerList &layers) __asm__("FUN_08ca4530");
+    void requestFreeContainer(const CHydraAccessor &accessor) __asm__("FUN_08ca17d8");
     void resetTrackpoints() __asm__("FUN_08ca15f2");
     void setBufferSize(unsigned size) __asm__("FUN_08ca160c");
     void allocTrackpointBuffer() __asm__("FUN_08ca1aec");
@@ -268,7 +362,7 @@ public:
     void completeSyncWithNavi() __asm__("FUN_08ca2f14");
     void notifyTrackInfo(unsigned first, unsigned size) __asm__("FUN_08ca1d64");
     void notifyNaviBufferSizeChanged(unsigned size) __asm__("FUN_08ca361c");
-    void notifyMemoryUtilizationInfos(unsigned used, unsigned total, unsigned char level, unsigned short tracks, unsigned short points, unsigned short free) __asm__("FUN_08ca3500");
+    void notifyMemoryUtilizationInfos(unsigned used, unsigned total, unsigned level, unsigned tracks, unsigned points, unsigned free) __asm__("FUN_08ca3500");
     void notifyTrackpointsUpdated(unsigned first, unsigned last, unsigned count, int isDeleted, int isInserted) __asm__("FUN_08ca40bc");
     void notifyTrackpointListArrived(const CMostTrackpointData &data, int isFirst) __asm__("FUN_08ca3708");
     int requestMemoryUtilisation(int size) __asm__("FUN_08ca2ae8");
@@ -282,12 +376,16 @@ public:
 
 private:
     CTrailMutex m_mutex;
-    CMostTrailList m_trails;
+    CMostTrailDeviceList m_trails;
+    int m_isOpen;
     int m_isOperable;
     int m_isConnected;
     unsigned m_bufferSize;
     int m_startIndex;
-    int m_56[4];
+    int m_56;
+    int m_60;
+    unsigned m_maximumDifference;
+    unsigned m_minimumStart;
     unsigned m_capacity;
     int m_tileSize;
     int m_count;
@@ -295,7 +393,16 @@ private:
     CMostTrackpoint m_first;
     CMostTrackpoint m_latest;
     CMostTrackpoint m_current;
-    int m_184[90];
+    int m_184;
+    int m_188;
+    int m_192;
+    int m_isUpdating;
+    int m_200;
+    int m_204;
+    unsigned m_readPosition;
+    unsigned m_writePosition;
+    STrackpointUpdate m_updates[11];
+    int m_524[5];
     CGTrailTile m_tile;
     CGTrailTile m_nextTile;
     int m_552;

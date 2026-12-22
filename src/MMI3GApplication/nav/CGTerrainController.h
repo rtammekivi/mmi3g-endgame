@@ -7,12 +7,6 @@
 #include "../hb/CGHydraServer.h"
 #include "CGTrailController.h"
 
-struct CHydraAccessor {
-    int m_kind;
-    unsigned m_address;
-    int m_8[3];
-};
-
 class CHydraAccessorList {
 public:
     CHydraAccessorList();
