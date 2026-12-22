@@ -7758,3 +7758,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `tools/genstaticreg.py` writes the source from the firmware's calls and recompute points. About 190 functions still in asm start
   like one (`cmp/eq #1,r0` in the prologue and a `0xffff` literal); a string array, an object table or inline stores in the middle
   are added by hand (`bt/CBthsHmiCtrlStaticInit.cc`, `car/CCarKombiBaseHandlerStaticInit.cc`, `waveplayer/CWavePlayerPresCtrlStaticInit.cc`).
+- **A second field read as `add #-4,r1; mov.l @r1,r1` off the base the first read made (`add #124,r1; mov.l @(20,r1),r0`)**, where
+  ours rebases (`add #-60`, `@(56)`) or keeps a second pointer: the second field is a member object read through its inline getter,
+  both values go to locals first and the test is a nested `if` setting a `bool` (`addressbook/CAddressbookPresCtrl_serviceReady.cc`).
+  The same getter on a base subobject taken as a local pointer (`Stub *stub = this; stub->m_mode.get()`) keeps `this + 20` in its own
+  register with the field loaded unfolded through it (`usb/CSGMicrophone_errors.cc`).
+- **A constructor whose zero register and store order no lifted C form gives** (`F(a, 8, int) = 0` stores around item
+  constructors): write the class with the items as members and the base constructor as a real base; the member initialisers change
+  the pseudo order (`most/CMostTelephoneFunctions.cc`).
