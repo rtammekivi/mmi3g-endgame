@@ -38,6 +38,8 @@ public:
     void skipField() __asm__("FUN_08e7d9f4");
     void skipSpaces() __asm__("FUN_08e7d984");
     static int compare(CSentenceReader *reader, const char *left, const char *right, int length) __asm__("FUN_08e7de04");
+    int readHexadecimalDigits(int amount) __asm__("FUN_08e7d778");
+    int readDecimalDigits(int amount) __asm__("FUN_08e7d804");
     int readHexadecimal() __asm__("FUN_08e7da74");
     float readFloat() __asm__("FUN_08e7dad0");
     int readDecimal() __asm__("FUN_08e7db30");
@@ -47,9 +49,9 @@ public:
 
 private:
     const char *m_text;
-    int m_4;
+    int m_length;
     int m_position;
-    int m_12;
+    const char *m_delimiters;
     int m_isStrict;
     int m_isValid;
     int m_fieldAmount;
@@ -163,4 +165,87 @@ bool CSentenceReader::skipText(const char *text)
         }
     }
     return false;
+}
+
+int CSentenceReader::readHexadecimalDigits(int amount)
+{
+    if (!isValid())
+        return 0;
+    int value = 0;
+    for (; amount; amount--) {
+        if (m_position >= m_length) {
+            m_isValid = 0;
+            return 0;
+        }
+        value <<= 4;
+        char character = m_text[m_position];
+        if (character >= '0' && character <= '9')
+            value += character - '0';
+        else if (character >= 'A' && character <= 'F')
+            value += character - 'A' + 10;
+        else if (character >= 'a' && character <= 'f')
+            value += character - 'a' + 10;
+        m_position++;
+    }
+    m_fieldAmount++;
+    return value;
+}
+
+int CSentenceReader::readDecimalDigits(int amount)
+{
+    if (!isValid())
+        return 0;
+    int value = 0;
+    for (; amount; amount--) {
+        if (m_position >= m_length) {
+            m_isValid = 0;
+            return 0;
+        }
+        char character = m_text[m_position];
+        value *= 10;
+        if (character >= '0' && character <= '9')
+            value += character - '0';
+        m_position++;
+    }
+    m_fieldAmount++;
+    return value;
+}
+
+void CSentenceReader::skipSpaces()
+{
+    if (!isValid())
+        return;
+    while (m_text[m_position]) {
+        int i = 0;
+        bool isFound = false;
+        for (; !isFound && m_delimiters[i]; i++)
+            if (m_text[m_position] == m_delimiters[i])
+                isFound = true;
+        if (!isFound)
+            return;
+        m_position++;
+        if (!m_isStrict)
+            return;
+    }
+}
+
+void CSentenceReader::skipField()
+{
+    if (!isValid())
+        return;
+    bool isFound = false;
+    if (!m_text[m_position]) {
+        m_isValid = 0;
+        return;
+    }
+    while (m_text[m_position]) {
+        for (int i = 0; !isFound && m_delimiters[i]; i++)
+            if (m_text[m_position] == m_delimiters[i])
+                isFound = true;
+        if (isFound)
+            break;
+        m_position++;
+    }
+    m_fieldAmount++;
+    skipSpaces();
 }

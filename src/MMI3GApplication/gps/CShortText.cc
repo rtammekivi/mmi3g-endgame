@@ -31,6 +31,7 @@ public:
     bool append(const char *text, unsigned length) __asm__("FUN_08e7cdec");
     int getAt(unsigned index) const __asm__("FUN_08e7cc78");
     void removeLast() __asm__("FUN_08e7cd58");
+    void trimLeft() __asm__("FUN_08e7cce0");
     void trimRight() __asm__("FUN_08e7cd80");
     void truncate(unsigned length) __asm__("FUN_08e7cdc8");
     bool readToken(const char *text) __asm__("FUN_08e7d0c8");
@@ -120,4 +121,23 @@ bool CShortText::readToken(const char *text)
     if (!text)
         return false;
     return copyToken(text, tokenDelimiters, m_text, 256, m_length);
+}
+
+void CShortText::trimLeft()
+{
+    if (!m_length)
+        return;
+    const char *text = m_text;
+    unsigned amount = 0;
+    while (isSpaceCharacter(this, *text)) {
+        amount++;
+        text++;
+    }
+    if (amount) {
+        unsigned length = m_length;
+        for (unsigned i = amount, target = 0; i < length; i++, target++)
+            m_text[target] = m_text[i];
+        m_text[length - amount] = 0;
+        m_length = length - amount;
+    }
 }

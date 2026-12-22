@@ -3,6 +3,7 @@ char foldCharacter(unsigned char character) __asm__("FUN_08e7c9c8");
 int toUnicode(unsigned char character) __asm__("FUN_08e7e660");
 int fromUnicode(int code, unsigned char *character) __asm__("FUN_08e7e670");
 
+int compareIgnoringCaseLength(const unsigned char *left, const unsigned char *right, int length) __asm__("FUN_08e7ca38");
 int compareIgnoringCase(const unsigned char *left, const unsigned char *right) __asm__("FUN_08e7c9e4");
 
 struct SCharacterClasses {
@@ -242,4 +243,19 @@ const char *byteFindLast(const struct STextEncoding *encoding, const char *text,
 int byteConvertText(const struct STextEncoding *encoding, const char *text, int first, int second, int third)
 {
     return encoding->m_functions->convert(encoding, text, first, second, third);
+}
+
+int compareIgnoringCaseLength(const unsigned char *left, const unsigned char *right, int length)
+{
+    int difference = 0;
+    while (length) {
+        unsigned char rightCharacter = *right++;
+        unsigned char leftCharacter = foldCharacter(*left++);
+        rightCharacter = foldCharacter(rightCharacter);
+        difference = leftCharacter - rightCharacter;
+        if (difference != 0 || leftCharacter == 0)
+            break;
+        length--;
+    }
+    return difference;
 }
