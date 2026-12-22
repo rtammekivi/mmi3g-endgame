@@ -3,16 +3,21 @@
 
 #pragma interface
 
+#include "CSwdlEventMessage.h"
 #include "CSwdlTypes.h"
 
 class CSwdlMediumList {
 public:
     CSwdlMediumList();
     ~CSwdlMediumList();
+    int count() const { return m_count; }
+    int &operator[](int i) __asm__("FUN_08113974");
     void append(const int &medium) __asm__("FUN_08116270");
+    void remove(int first, int last) __asm__("FUN_0861e284");
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CSwdlTaskList {
@@ -82,6 +87,7 @@ public:
 
 class CSwdlFlashNotification {
 public:
+    CSwdlFlashNotification(int state);
     CSwdlFlashNotification(const CSwdlFlashNotification &notification);
     virtual ~CSwdlFlashNotification();
     int state() const { return m_state; }
@@ -98,5 +104,11 @@ struct CSwdlFlashEvent {
     int m_0[5];
     CSwdlFlashNotification m_event;
 };
+
+struct CSwdlFlashMessage : public CSwdlMessage {
+    CSwdlFlashNotification m_event;
+};
+
+CSwdlFlashMessage *createFlashMessage(const CSwdlFlashNotification &notification) __asm__("FUN_0861fde0");
 
 #endif

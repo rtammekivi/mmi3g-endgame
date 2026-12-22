@@ -11,6 +11,8 @@ class CASWDLDownloadControl;
 class CASWDLDeviceTable;
 
 struct CASWDLModuleInfo {
+    CASWDLModuleInfo(const CASWDLModuleInfo &info);
+    ~CASWDLModuleInfo();
     CSwdlString name() const __asm__("FUN_08609e88");
     int instance() const { return m_instance; }
     int bootloaderVersion() const { return m_bootloaderVersion; }
@@ -24,6 +26,7 @@ struct CASWDLModuleInfo {
     int m_1c[8];
     int m_isUnchanged;
     int m_type;
+    int m_44[3];
 };
 
 class CASWDLModuleInfoList {
@@ -108,6 +111,8 @@ public:
 struct CASWDLMetaInfoData {
     int m_0[6];
     CASWDLModuleTable *m_modules;
+    int m_1c[5];
+    int m_isStarted;
 };
 
 class CSwdlDomainList;
@@ -125,6 +130,7 @@ public:
     const CSwdlDomainList &domains(int) __asm__("FUN_0864a828");
     int isPacketUsed(const CHBString &packet) __asm__("FUN_086440d4");
     CASWDLModuleTable *modules() { return m_data.m_modules; }
+    int isStarted() const { return m_data.m_isStarted; }
 
 private:
     int m_0[16];
@@ -182,7 +188,7 @@ public:
     virtual void v0();
     virtual void v1();
     virtual void setTimeoutFactor(int factor);
-    virtual void v3();
+    virtual void resume();
     virtual void v4();
     virtual int invalidTask();
 };
@@ -291,6 +297,10 @@ public:
     void confirmReboot() __asm__("FUN_0867c884");
     CSwdlString updatePath() __asm__("FUN_0867516c");
     int currentMedium() __asm__("FUN_086751f8");
+    int isRadioDatabaseMissing() __asm__("FUN_0867c000");
+    int isSpeechDatabaseMissing() __asm__("FUN_0867c03c");
+    int hasRadioDatabase() __asm__("FUN_0867c078");
+    int hasSpeechDatabase() __asm__("FUN_0867c13c");
     int hasFailedDevices() __asm__("FUN_086765fc");
     int isCriticalEventPending() __asm__("FUN_086763d4");
     void confirmCriticalEvent() __asm__("FUN_08676430");

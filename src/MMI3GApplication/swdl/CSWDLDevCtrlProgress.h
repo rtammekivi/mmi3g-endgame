@@ -161,6 +161,11 @@ public:
     CHBString timerName(int file) __asm__("FUN_0861d03c");
 
 private:
+    void onUserInput(const int &request, const CHBString &text, const int &answer) __asm__("FUN_0861fe80");
+    int button(int i) { return m_buttons.at(i); }
+    void clearFlashTimers() __asm__("FUN_0861e550");
+    void stopFlashTimer(const CHBString &text) __asm__("FUN_0861e518");
+    void continueFlashing() __asm__("FUN_0861e494");
     void updateConnectionInfo() __asm__("FUN_0861cc1c");
     int taskOfModule(const CHBString &text) __asm__("FUN_0861cd0c");
     int taskOfDevice(const CHBString &text) __asm__("FUN_0861cea0");

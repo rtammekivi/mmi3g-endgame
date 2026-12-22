@@ -17,6 +17,8 @@ public:
     int operator==(const CSwdlStringList &list) const __asm__("FUN_081d7d04");
     void append(const CHBString &value) __asm__("FUN_08064d54");
     int indexOf(const CHBString &value) const __asm__("FUN_080af8b8");
+    void remove(int first, int last) __asm__("FUN_080b4860");
+    void removeValue(const CHBString &value) __asm__("FUN_0830aa4c");
     void clear() __asm__("FUN_0806e1c4");
     void squeeze() __asm__("FUN_0807b074");
 
@@ -67,7 +69,9 @@ public:
     ~CSwdlByteList();
     int count() const { return m_count; }
     const unsigned char &operator[](int i) const __asm__("FUN_08085ec0");
+    unsigned char &at(int i) __asm__("FUN_08085ef4");
     void append(const unsigned char &value) __asm__("FUN_08066ae0");
+    void remove(int first, int last) __asm__("FUN_08412a04");
 
 private:
     int m_count;
