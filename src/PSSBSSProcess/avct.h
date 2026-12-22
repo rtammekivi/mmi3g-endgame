@@ -37,7 +37,8 @@ struct avct_pkt {
     unsigned char len;
     unsigned char data[6];
     unsigned short f14;
-    unsigned char f16[2];
+    unsigned char rsp;
+    unsigned char f17;
     int f18;
 };
 

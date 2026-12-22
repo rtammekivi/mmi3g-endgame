@@ -80,7 +80,6 @@ int MediaRm_RingGetInfo(void *r, int *a, int *rate) __asm__("FUN_0822fc20");
 int MediaRm_PcmGetInfo(void *p, int *a, int *b, int *rate) __asm__("FUN_0823008c");
 int MediaRm_MediaPlayerSendCommand_Call(struct MediaRm *m, int command) __asm__("FUN_08230240");
 int MediaRm_BssAvrcpGetMediaInfo_Call(struct MediaRm *m) __asm__("FUN_08230664");
-int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *value) __asm__("FUN_08230af4");
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
@@ -496,14 +495,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
             }
             break;
         case 0xc0080579:
-            if (m->state != 1)
-                status = 89;
-            else if (m->handle == -1)
-                status = 89;
-            else if (DATA == 0 || MediaRm_BssAvrcpGetPlayerSetting_Call(m, DATA[0], &DATA[1]) != 0)
-                status = 14;
-            else
-                nbytes = 8;
+            status = 89;
             break;
         case 0x80080578:
             {

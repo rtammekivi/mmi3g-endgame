@@ -33,8 +33,6 @@
 082300b0 src/PSSBSSProcess/MediaRm_GcfMsgMgr_Event_ConnectionStateCB.c
 #: patch FUN_082300b0
 #: patch FUN_08230120
-08230af4 src/PSSBSSProcess/MediaRm_BssAvrcpGetPlayerSetting_Call.c
-#: patch FUN_08230cb0
 081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
 #: patch FUN_081b304c
 081b06e0 src/PSSBSSProcess/BssGap_CallServiceRejectCB.c
@@ -62,6 +60,13 @@
 00000000 src/PSSBSSProcess/avctp_idle.c
 082216f8 src/PSSBSSProcess/avctp_cmd.c
 #: patch FUN_082216f8
+0821b2cc src/PSSBSSProcess/avct_send.c
+#: patch FUN_0821b2cc
+0821b348 src/PSSBSSProcess/avct_send2.c
+#: patch FUN_0821b348
+0821b7d8 src/PSSBSSProcess/avct_txKick.c
+#: patch FUN_0821b7d8
+#: patch FUN_0821b8c0
 0821ff54 src/PSSBSSProcess/avctp_vendor.c
 #: patch FUN_0821ff54
 00000000 src/PSSBSSProcess/avctp_txbuf.c
