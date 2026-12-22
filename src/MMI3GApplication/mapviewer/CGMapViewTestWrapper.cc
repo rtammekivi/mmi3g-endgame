@@ -13,7 +13,7 @@ CGMapViewTestWrapper::CGMapViewTestWrapper(CGMapView *view)
     : m_view(view), m_angleStep(0), m_angle(0), m_startAngle(0), m_zoomIndex(0), m_isRotationTest(0), m_isZoomingIn(0), m_isZoomTest(0),
       m_isScrollTest(0), m_isZoomRunning(0), m_isMultiRotationTest(0), m_isJumpTest(0), m_frames(0), m_totalFrames(0), m_isRouteTest(0),
       m_routeTimer(0), m_scrollTimer(0), m_routeDuration(10), m_maximumZoom(200000), m_delay(0), m_isJumping(0), m_isJumpingBack(0), m_heading(0), m_zoom(5000.0),
-      m_78(0), m_jumps(4), m_80(0), m_totalTime(0)
+      m_isBackAtStart(0), m_jumps(4), m_isJumpTimed(0), m_totalTime(0)
 {
     m_routeTimer = new CHBTimer(this);
     m_routeTimer->start(TIMER_INTERVAL, ENDLESS);

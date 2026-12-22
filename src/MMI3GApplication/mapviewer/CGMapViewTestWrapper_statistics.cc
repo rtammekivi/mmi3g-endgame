@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBStringD1Ev=0x08077774 __fpscr_values=0x09a61230 __udivdi3=0x0804c428 __sdivsi3_i4=0x08048e3c __udivdi3_i4=0x0804c428 __sdivsi3=0x08048e3c */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBStringD1Ev=0x08077774 __fpscr_values=0x09a61230 _ZN15CGMapViewCameraC1Ev=0x08d30aa4 __udivdi3=0x0804c428 __sdivsi3_i4=0x08048e3c __udivdi3_i4=0x0804c428 __sdivsi3=0x08048e3c */
 #include "CGMapStatistics.h"
 #include "CGMapViewTestWrapper.h"
 #include "CHBString.h"
@@ -19,6 +19,7 @@ extern const CHBTraceInfo traceRotationStep __asm__("d_09d0f248");
 extern const CHBTraceInfo traceZoomStep __asm__("d_09d0f23c");
 extern const CHBTraceInfo traceScrollStep __asm__("d_09d0f230");
 extern const CHBTraceInfo traceMultiRotationStep __asm__("d_09d0f224");
+extern const CHBTraceInfo traceJumpStep __asm__("d_09d0f218");
 extern const char s_file[] __asm__("s_0983893c");
 extern const char s_framesPerSecond[] __asm__("s_098388fc");
 extern const char s_routeTimerExpired[] __asm__("s_09838914");
@@ -41,6 +42,11 @@ extern const char s_rotationTestTimer[] __asm__("s_09838c64");
 extern const char s_rotationTest[] __asm__("s_09838c74");
 extern const char s_testRotation[] __asm__("s_09838c84");
 extern const char s_rotationResult[] __asm__("s_09838c94");
+extern const char s_jumpTestTimer[] __asm__("s_09838a0c");
+extern const char s_testJump[] __asm__("s_09838a1c");
+extern const char s_jumpBackBegin[] __asm__("s_09838a28");
+extern const char s_jumpBackEnd[] __asm__("s_09838a38");
+extern const char s_currentZoomLevel[] __asm__("s_09838a44");
 extern const char s_routeTestStarted[] __asm__("s_09838a5c");
 extern const char s_testZoom[] __asm__("s_09838b10");
 extern const char s_noZoomLevels[] __asm__("s_09838b1c");
@@ -361,5 +367,65 @@ void CGMapViewTestWrapper::doZoomStep(int isZoomTest)
                                      (m_view->zoomLevels().count() * 2 - 2) / (m_totalTime / 1000.0));
         m_totalTime = 0;
         mapTestReport.end(1);
+    }
+}
+
+void CGMapViewTestWrapper::doJumpStep()
+{
+    CHBTrace trace(&traceJumpStep);
+    CGMapViewPosition position(m_view->center());
+    CGMapViewCamera camera;
+    if (!m_isBackAtStart) {
+        if (m_isJumpTimed == 1) {
+            printTimeNeeded(mapTestTimers.stopMilliseconds(s_jumpTestTimer));
+            mapStatistics.stop();
+            mapStatistics.setZoomLevel(0);
+            mapStatistics.print(0, 1, 1, s_testJump);
+            m_isJumpTimed = 0;
+        }
+        m_zoomIndex++;
+        if (m_view->zoomLevels().count() > m_zoomIndex)
+            m_zoom = m_view->zoomLevels()[m_zoomIndex];
+        else
+            m_isJumpTest = 0;
+        trace.info(s_jumpBackBegin);
+        m_isBackAtStart = 1;
+        position = CGMapViewPosition(1707645.0, 4217822.0);
+        camera.setPosition(position);
+        camera.setRotation(0);
+        camera.setZoom(1822.0f);
+        m_view->setCamera(camera, 0);
+    } else {
+        trace.info(s_jumpBackEnd);
+        trace.info(s_currentZoomLevel, m_zoom);
+        switch (m_jumps) {
+        case 2:
+            position = CGMapViewPosition(168463.23, 5428613.2);
+            camera.setPosition(position);
+            camera.setRotation(0);
+            camera.setZoom(m_zoom);
+            break;
+        case 3:
+            position = CGMapViewPosition(833447.996, 5348304.01);
+            camera.setPosition(position);
+            camera.setRotation(0);
+            camera.setZoom(m_zoom);
+            break;
+        case 4:
+            position = CGMapViewPosition(686233.0, 5205575.0);
+            camera.setPosition(position);
+            camera.setRotation(0);
+            camera.setZoom(m_zoom);
+            break;
+        }
+        mapStatistics.setZoomLevel(0);
+        m_isJumpTimed = 1;
+        mapStatistics.start();
+        mapStatistics.stop();
+        mapStatistics.print(1, 0, 1, s_empty);
+        mapStatistics.start();
+        mapTestTimers.start(s_jumpTestTimer, s_file, s_testJump, 765, 1);
+        m_view->setCamera(camera, 0);
+        m_isBackAtStart = 0;
     }
 }
