@@ -11,6 +11,8 @@ int pthread_mutex_unlock(int *mutex);
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 extern const char mapViewFile[] __asm__("s_09833bcc");
 
+class CGMapViewSurface;
+
 class CGMapPoiLayer {
 public:
     int select(int id) __asm__("FUN_09285c8c");
@@ -35,8 +37,9 @@ public:
     void insert(const int &id, int request, int type) __asm__("FUN_0928fba0");
     int highlight(int id, int state, void *selection) __asm__("FUN_0928fd08");
     void setDensity(int density) { m_density.set(density); }
+    int insertText(int surface, int higherId, int lowerId, CGMapPoint position, unsigned short category, int width, int height, int style, unsigned short rotation, int isVisible) __asm__("FUN_0928d3dc");
+    int showArea(void *texts, CGMapViewSurface *surface, const CGMapPoint &position, int size, int flags) __asm__("FUN_0928ce90");
 
-private:
     struct CGMapMarkerDensity {
         void set(int density)
         {
@@ -54,7 +57,9 @@ private:
 
     char m_reserved[1276];
     CGMapMarkerDensity m_density;
-    char m_tail[352];
+    char m_reservedTexts[1616 - 1292];
+    void *m_texts;
+    char m_tail[24];
 };
 
 class CGMapScene {
@@ -64,6 +69,24 @@ public:
     void unlockScene() { pthread_mutex_unlock(m_mutex); }
     int hidePois(const int &id, int count) { return m_pois.hide(id, count); }
     void setDensity(int density) { m_markers.setDensity(density); }
+    int insertText(int surface, int higherId, int lowerId, CGMapPoint position, int category, int width, int height, int style, unsigned short rotation)
+    {
+        int isChanged = 0;
+        lockScene();
+        if (m_markers.m_texts)
+            isChanged = m_markers.insertText(surface, higherId, lowerId, position, category, width, height, style, rotation, 1);
+        unlockScene();
+        return isChanged;
+    }
+    int showArea(CGMapViewSurface *surface, const CGMapPoint &position, int size, int flags)
+    {
+        int isChanged = 0;
+        lockScene();
+        if (m_markers.m_texts)
+            isChanged = m_markers.showArea(m_markers.m_texts, surface, position, size, flags);
+        unlockScene();
+        return isChanged;
+    }
     void setMarkerMode(int mode)
     {
         lockScene();
@@ -156,6 +179,7 @@ public:
     void setViewport(const CGMapArea &viewport) __asm__("FUN_093357d0");
     void setPerspective(const CMapPerspective &perspective) __asm__("FUN_09334e20");
     float distance() const __asm__("FUN_09334eda");
+    void toMap(CGMapPosition &position, int isExact) const __asm__("FUN_093359e4");
     double pixelSize() const __asm__("FUN_0933575c");
     const double *matrix() const __asm__("FUN_09334d38");
     const CGMapArea &viewport() const { return m_viewport; }
@@ -178,8 +202,12 @@ class CGMapViewSurface {
 public:
     int scale() const { return m_settings->m_scale; }
 
+    int id() const { return m_id; }
+
 private:
-    char m_reserved[424];
+    char m_reserved[412];
+    int m_id;
+    int m_reservedSettings[2];
     const CGMapSurfaceSettings *m_settings;
 };
 
@@ -216,6 +244,10 @@ struct CGMapViewOptions {
     unsigned m_enabled;
 };
 
+class CGMapProjection;
+class CGMapVisibleTileList;
+class CGMapRouteList;
+
 class CGMapViewClient {
 public:
     virtual void reserved0(); virtual void reserved1(); virtual void reserved2(); virtual void reserved3();
@@ -229,7 +261,8 @@ public:
     virtual void reserved32(); virtual void reserved33(); virtual void reserved34(); virtual void reserved35();
     virtual void reserved36(); virtual void reserved37(); virtual void reserved38(); virtual void reserved39();
     virtual void reserved40(); virtual void reserved41(); virtual void reserved42(); virtual void reserved43();
-    virtual void reserved44(); virtual void reserved45(); virtual void reserved46(); virtual void reserved47();
+    virtual void reserved44(); virtual void reserved45(); virtual void reserved46();
+    virtual void visibleTilesChanged(const CGMapVisibleTileList &tiles, const void *area, const CGMapProjection &projection, float density, unsigned changes);
     virtual void reserved48(); virtual void zoomStateChanged(const int &state); virtual void reserved50(); virtual void reserved51();
     virtual void reserved52(); virtual void reserved53(); virtual void reserved54(); virtual void reserved55();
     virtual void reserved56(); virtual void reserved57(); virtual void reserved58(); virtual void reserved59();
@@ -257,7 +290,7 @@ class CGMapSelectionListener {
 public:
     virtual void reserved0(); virtual void reserved1(); virtual void reserved2(); virtual void reserved3();
     virtual void reserved4(); virtual void reserved5(); virtual void reserved6(); virtual void reserved7();
-    virtual void visibleRouteChanged(const void *route);
+    virtual void visibleRouteChanged(const CGMapRouteList &route);
     virtual void selectionChanged(const CGMapSegmentList &selection);
 };
 
@@ -320,8 +353,83 @@ private:
     CGMapScroll *m_active;
 };
 
+class CNavRoadSegmentId {
+public:
+    CNavRoadSegmentId();
+    ~CNavRoadSegmentId();
+    CNavRoadSegmentId &operator=(const CNavRoadSegmentId &other) __asm__("FUN_081b03bc");
+    void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
+    const CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
+
+private:
+    int m_data[5];
+};
+
+class CGMapRouteList {
+public:
+    CGMapRouteList &operator=(const CGMapRouteList &other) __asm__("FUN_08d29e24");
+    int count() const { return m_count; }
+    int indexOf(const CNavRoadSegmentId &segment) const __asm__("FUN_08d352a8");
+    void remove(const CNavRoadSegmentId &segment) __asm__("FUN_08d38d48");
+    void append(const CNavRoadSegmentId &segment) { insert(m_count, 1, &segment); }
+    CNavRoadSegmentId &operator[](int index) __asm__("FUN_08d36dc0");
+
+private:
+    void insert(int index, int count, const CNavRoadSegmentId *segments) __asm__("FUN_08d38a6c");
+
+    int m_count;
+    int m_capacity;
+    CNavRoadSegmentId *m_segments;
+    CNavRoadSegmentId m_default;
+};
+
+struct CGMapSelectedSegment {
+    CGMapSelectedSegment();
+
+    int m_tile;
+    signed char m_level;
+    CNavRoadSegmentId m_segment;
+    int m_first;
+    int m_last;
+    int m_state;
+};
+
+class CGMapSelectedList {
+public:
+    void remove(int first, int last) __asm__("FUN_08d38944");
+
+private:
+    int m_data[13];
+};
+
+struct CGMapVisibleTile {
+    int m_x;
+    int m_y;
+    float m_scale;
+};
+
+class CGMapVisibleTileList {
+public:
+    int count() const { return m_count; }
+    CGMapVisibleTile &operator[](int index) __asm__("FUN_08d356b0");
+
+private:
+    int m_count;
+    int m_capacity;
+    CGMapVisibleTile *m_tiles;
+    CGMapVisibleTile m_default;
+};
+
+struct CGMapSegmentAddress {
+    int m_tile;
+    int m_segment;
+    int m_level;
+    int m_offset;
+};
+
 class CGMapStyleSet {
 public:
+    float density() const { return m_density; }
     int hasTrafficStyles() const { return m_hasTrafficStyles; }
 
     int findPerspective(unsigned scale, CMapPerspective &perspective) const __asm__("FUN_0926e828");
@@ -332,6 +440,7 @@ private:
     unsigned m_maximumScale;
     char m_reservedStyles[2384 - 2336];
     int m_hasTrafficStyles;
+    float m_density;
 };
 
 class CGMapAttributeFilter {
@@ -608,6 +717,13 @@ public:
     void updatePerspective() __asm__("FUN_08d34c74");
     void jobFinished(int isIncomplete) __asm__("FUN_08d3bbf4");
     void updateVisibleRoute() __asm__("FUN_08d36df8");
+    CNavRoadSegmentId toRoadSegment(const CGMapSegmentAddress &address) const __asm__("FUN_08d352f8");
+    void showRoute(int isPrimary, const CGMapSegmentAddress &address) __asm__("FUN_08d38be8");
+    void hideRoute(int isPrimary, const CGMapSegmentAddress &address) __asm__("FUN_08d38d90");
+    void deselect(int type, int id) __asm__("FUN_08d389f4");
+    int findSelected(CGMapSelectedSegment &selected, int first, int type, int id, int isExact) __asm__("FUN_08d3702c");
+    void updateVisibleTiles() __asm__("FUN_08d356e8");
+    void updateMatrix() __asm__("FUN_08d34d48");
     void frameComplete(const CGMapFrameEvent &event) __asm__("FUN_08d3bce4");
     void notifyZoomState() { m_client->zoomStateChanged(m_options.m_zoomState); }
     void showWindow()
@@ -628,7 +744,7 @@ private:
     CGCarPositionData *m_carPosition;
     char m_reservedStyles[8];
     CGMapStyleSet m_styles;
-    char m_reservedScene[3208 - 752 - 2388];
+    char m_reservedScene[3208 - 752 - 2392];
     CGMapScene m_scene;
     CGMapDrawJob *m_job;
     int m_isJobPending;
@@ -638,7 +754,9 @@ private:
     int m_isResized;
     int m_reservedCamera;
     CGMapCameraControl m_camera;
-    char m_reservedTargets[0x9aa0 - 0x9a14];
+    char m_reservedTargets[0x9a38 - 0x9a14];
+    CGMapVisibleTileList m_visibleTiles;
+    char m_visibleArea[0x9aa0 - 0x9a50];
     CGMapPosition m_draggedCenter;
     CGMapJobQueue m_jobs;
     CGMapDrawing m_drawing;
@@ -662,12 +780,13 @@ private:
     int m_isInterrupted;
     int m_reservedDrawing;
     int m_drawState;
-    char m_visibleRoute[32];
-    char m_changedRoute[32];
-    char m_selected[0x9e64 - 0x9e30];
+    CGMapRouteList m_visibleRoute;
+    CGMapRouteList m_changedRoute;
+    CGMapSelectedList m_selected;
     char m_selection[36];
     int m_isSelectionChanged;
-    char m_reservedMotion[0x9eb4 - 0x9e8c];
+    char m_reservedMotion[0x9eb0 - 0x9e8c];
+    int m_isPrimaryRouteVisible;
     int m_isUserMotion;
     int m_reservedPois[3];
     int m_isPoiChanged;

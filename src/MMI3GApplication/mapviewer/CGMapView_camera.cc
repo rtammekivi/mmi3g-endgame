@@ -57,5 +57,5 @@ void CGMapView::notifySelection()
 {
     CGMapSelectionListener *listener = m_scrolling.listener();
     if (listener)
-        listener->selectionChanged(*(const CGMapSegmentList *)m_selected);
+        listener->selectionChanged(*(const CGMapSegmentList *)&m_selected);
 }
