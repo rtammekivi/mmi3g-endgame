@@ -4179,3 +4179,7 @@ Parked functions, with the best attempt and what was ruled out:
   returning `int` or `bool`, by value, with one or both coordinates in locals, `!(a != b || c != d)`.
 - `08d2c5d0` (`CHBList<double>` copy constructor, `-fno-optimize-sibling-calls`): the firmware reads `m_count` again after the
   default value is stored, ours before. Ruled out: `double`, a struct of a `double` or two `float`s, `CHBLIST_CTOR_OUT_OF_LINE`.
+- `08d3af80` (`CGMapView::setAppearance`): the firmware masks the traffic bit before the style compare (`and #1,r0; cmp/eq`),
+  ours in the branch after it. Ruled out: shift and mask, mask and `!= 0`, bit-field read, `bool`, inline flag helpers.
+- `08d3b778` (`CGMapView::setOrientation`): the firmware has 8 more bytes of frame, copies the rotation through a second register
+  and addresses the mode through `@(r0,r1)`; tried only with an `unsigned short` rotation local.

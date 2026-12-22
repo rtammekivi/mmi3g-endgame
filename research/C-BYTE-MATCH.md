@@ -8505,3 +8505,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A literal zero argument kept in a saved register that is set just before an earlier call: the result variable is preset
   (`int isSent = 0; ... isSent = send(..., 0, ..., 0);`) and cse shares its register.
 - Registers of fields stored and then traced: assign them in the order of the trace arguments.
+- **`mov #-1,r1; and #2,r0; tst r0,r0; negc r1,r1` for one flag bit**: the mask came from an inline function's parameter,
+  `int isSet(unsigned flag) const { return (m_flags & flag) != 0; }`. A mask written as a constant is folded to a shift and
+  `and #1`; a `bool` return adds `extu.b` (`CGMapView::show`).
+- **`cmp/pl` on a 0/1 result** (`mov #1,r3; cmp/pl r3`): an inline `bool` comparison tested as `(int)(a == b) > 0`. With an `int`
+  return the test is folded away (`CGMapView::setArea`).
+- **An argument kept in its stack slot or register across calls where ours reloads or copies it**: top-level `const` on the
+  scalar parameter (`void send(const int id)`) (`CGMap2DProxy` requests).

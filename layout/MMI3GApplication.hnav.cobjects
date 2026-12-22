@@ -6952,8 +6952,6 @@ split src/MMI3GApplication/famr6/r6_pmf2.cc
 split src/MMI3GApplication/famr6/r6_pmf.cc
 split src/MMI3GApplication/famr6/r6_viewctor.cc
 split src/MMI3GApplication/famr6/twin_fam19_cf.cc
-split src/MMI3GApplication/famr6/lockedCalls.cc
-split src/MMI3GApplication/famr6/notifySetters.cc
 split src/MMI3GApplication/famr6/tableAccess.cc
 split src/MMI3GApplication/famr7/famr7_fam20_ins2.cc
 split src/MMI3GApplication/famr7/famr7_fam20_msgset.cc
@@ -7787,6 +7785,10 @@ split src/MMI3GApplication/mapviewer/CGArrayReader.cc
 split src/MMI3GApplication/mapviewer/CGMapObjectSelection_streams.cc
 split src/MMI3GApplication/mapviewer/CGMapPosition_streams.cc
 split src/MMI3GApplication/mapviewer/CGPathPosition_streams.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImpl_requests.cc
+split src/MMI3GApplication/mapviewer/CGMapView_camera.cc
+split src/MMI3GApplication/mapviewer/CGMapView_changes.cc
+split src/MMI3GApplication/mapviewer/CGMapView_drawing.cc
 split src/MMI3GApplication/mapviewer/CGMapDisplayOptions.cc
 split src/MMI3GApplication/mapviewer/CGMapObjectStateList_copy.cc
 split src/MMI3GApplication/mapviewer/CGMapObjectStateList_reserve.cc
