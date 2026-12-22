@@ -486,6 +486,7 @@
 080849da src/SSSProcess/SCLList_1031.c
 08084a00 src/SSSProcess/SCLList_1032.c
 08084a64 src/SSSProcess/SCLList_ReadF82.c
+08084a8c src/SSSProcess/spm/SCLList_Clear.c
 08084b24 src/SSSProcess/memorecorder/recorder_prepare.c
 08085ccc src/SSSProcess/memorecorder/recorder_store.c
 0808684c src/SSSProcess/memorecorder/recorder_encode.c
@@ -658,6 +659,7 @@
 0809b1b0 src/SSSProcess/saip/SaipEventLists_Init.c
 0809b1fc src/SSSProcess/saip/SaipEventLists_DeInit.c
 0809b368 src/SSSProcess/SAIPSrc_1277.c
+0809b3dc src/SSSProcess/saip/SaipEventLists_SendParams.c
 0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c
 0809bb40 src/SSSProcess/uniaudioreader/uar_syscall_thread.c
 0809be3c src/SSSProcess/uniaudioreader/uar_deinit.c
@@ -712,8 +714,10 @@
 080a1b8c src/SSSProcess/starrec/DecoderAns_SetOutput.c
 080a1c34 src/SSSProcess/starrec/DecoderAns_Abort.c
 080a1ccc src/SSSProcess/starrec/DecoderAns_Finish.c
+080a1d44 src/SSSProcess/starrec/DecoderAns_SetParam.c
 080a1e48 src/SSSProcess/DecoderANS_Return02.c
 080a1f90 src/SSSProcess/DecoderANS_FireCallback_2.c
+080a1fc8 src/SSSProcess/starrec/DecoderAns_Flush.c
 080a28a8 src/SSSProcess/starrec/EncoderAns_Start.c
 080a2934 src/SSSProcess/starrec/EncoderAns_Encode.c
 080a29f8 src/SSSProcess/starrec/EncoderAns_WriteHeader.c
@@ -722,6 +726,7 @@
 080a2c00 src/SSSProcess/starrec/EncoderAns_Finish.c
 080a2dd8 src/SSSProcess/DecoderWbd11_Return0.c
 080a2f04 src/SSSProcess/DecoderWbd11_FireCallback.c
+080a2f3c src/SSSProcess/starrec/DecoderWbd_Flush.c
 080a3708 src/SSSProcess/starrec/DecoderWbd11_Start.c
 080a379c src/SSSProcess/starrec/DecoderWbd11_Decode.c
 080a3848 src/SSSProcess/DecoderWbd11_Return02.c
@@ -810,9 +815,12 @@
 080a99f8 src/SSSProcess/starrec/DsrF_LoadConfig.c
 080a9b38 src/SSSProcess/EncoderWbe11_1517.c
 080aa10c src/SSSProcess/starrec/DsrParam_ParseValues.c
+080aa180 src/SSSProcess/starrec/DsrF_SetParam.c
+080aa298 src/SSSProcess/starrec/DsrF_LoadParams.c
 080aa388 src/SSSProcess/starrec/DsrParam_ParseContinuous.c
 080aa3c4 src/SSSProcess/starrec/DsrParam_ParseSwitch.c
 080aa430 src/SSSProcess/starrec/Text_Join.c
+080aacb0 src/SSSProcess/starrec/DsrF_GetParam.c
 080aadb8 src/SSSProcess/starrec/DsrParam_ScanValues.c
 080aae2c src/SSSProcess/EncoderWbe11_1528.c
 080aae50 src/SSSProcess/starrec/DsrF_CheckLicense.c
@@ -822,8 +830,14 @@
 080ae968 src/SSSProcess/starrec/DsrF_ProcessData.c
 080aed48 src/SSSProcess/starrec/DsrResult_GetWordText.c
 080aee18 src/SSSProcess/EncoderWbe11_1549.c
+080af244 src/SSSProcess/starrec/DsrF_LoadModel.c
+080af350 src/SSSProcess/starrec/DsrF_AddWords.c
+080af46c src/SSSProcess/starrec/DsrF_SetModel.c
 080af6c4 src/SSSProcess/starrec/Text_AppendNumber.c
 080afa84 src/SSSProcess/starrec/DsrF_Abort.c
+080b018c src/SSSProcess/starrec/DsrF_GetUtterance.c
+080b1450 src/SSSProcess/starrec/DsrF_StartSpeakerTraining.c
+080b1554 src/SSSProcess/starrec/DsrF_ContinueTraining.c
 080b1824 src/SSSProcess/starrec/DsrF_SetTrainingWord.c
 080b18c4 src/SSSProcess/starrec/DsrF_StartTraining.c
 080b19a0 src/SSSProcess/starrec/DsrF_LoadSpeaker.c
@@ -964,6 +978,7 @@
 080d4924 src/SSSProcess/spellm/Spellm_Deinit.c
 080d4b3c src/SSSProcess/TtsUtil_1851.c
 080d9790 src/SSSProcess/TtsUtil_1860.c
+080d97a8 src/SSSProcess/starrec/SpellTables_Free.c
 080d995c src/SSSProcess/starrec/Tts_MinPairs.c
 080d9d3c src/SSSProcess/TtsUtil_1866.c
 080dacb4 src/SSSProcess/TtsUtil_1870.c
@@ -1066,6 +1081,7 @@
 080e2d18 src/SSSProcess/stts/Svox_Abort.c
 080e2db0 src/SSSProcess/STTS_2014.c
 080e2de0 src/SSSProcess/stts/Svox_SynthString.c
+080e30f4 src/SSSProcess/stts/Svox_AddDecoder.c
 080e3208 src/SSSProcess/stts/Svox_OutputCallback.c
 080e3754 src/SSSProcess/ExportChannel_ReadF24.c
 080e377c src/SSSProcess/stts/Tag_AppendPhoneme.c
@@ -1074,6 +1090,7 @@
 080e3878 src/SSSProcess/stts/ExportChannel_SendInfo2Router.c
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
+080e3c38 src/SSSProcess/stts/ExportChannel_CreateMsg.c
 080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
