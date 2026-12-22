@@ -1,6 +1,8 @@
 #ifndef CISGDBLITMAINDIRECTORY_H
 #define CISGDBLITMAINDIRECTORY_H
 
+#include "CDataBuffer.h"
+#include "CGdbLoader.h"
 #include "CISGdbLitDirectory.h"
 
 #pragma interface
@@ -19,7 +21,7 @@ public:
     enum { BlocksPerDirectory = 256, LockedBlockAmount = 40 };
 
     CISGdbLitMainDirectory(int blockAmount, short entrySize, int offset, int size, unsigned type,
-                           CHeapObject *database, CHeapJobQueue *jobQueue);
+                           CGdbLoader *loader, CHeapJobQueue *jobQueue);
     virtual ~CISGdbLitMainDirectory();
     virtual void getDescription(char *description);
     virtual void destroy();
@@ -32,6 +34,7 @@ public:
     virtual int stopAccess();
     virtual int load(CHeapObjectBasePointer *pointer, void *directoryIndex) __asm__("FUN_08cc5c70");
 
+    CGdbLoader *getLoader() const { return m_loader; }
     int getNumberOfDirectories() const { return (m_numberOfLitBlocks + 255) >> 8; }
     void freeAll() __asm__("FUN_08cc5ee8");
     int recover(int addressDifference) __asm__("FUN_08cc5794");
@@ -40,7 +43,7 @@ public:
     void getBlockInfo(int blockNumber, int *isLoaded, int *size) __asm__("FUN_08cc5ac0");
     void getDirectoryRange(int directoryIndex, int *offset, int *size, int *blockAmount) __asm__("FUN_08cc5c30");
 
-    CHeapObject *m_database;
+    CGdbLoader *m_loader;
     CHeapJobQueue *m_jobQueue;
     int m_44;
     CISGdbLitTables m_tables;
