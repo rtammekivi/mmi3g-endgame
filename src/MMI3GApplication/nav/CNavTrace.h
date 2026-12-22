@@ -15,5 +15,6 @@ extern const CNavTraceChannel wayWarningTrace __asm__("d_09b0dad8");
 extern const CNavTraceChannel wayErrorTrace __asm__("d_09b0dae8");
 
 extern const CNavTraceChannel gtmFileTrace __asm__("d_09bde0d4");
+extern const CNavTraceChannel ndlErrorTrace __asm__("d_09bf0000");
 
 #endif

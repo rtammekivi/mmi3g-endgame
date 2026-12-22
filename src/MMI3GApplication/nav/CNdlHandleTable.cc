@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: memcpy=0x08049910 */
+/* asmtree-syms: _ZN15CNdlHandleTableC1Ev=0x08236ef4 _ZTV15CNdlHandleTable=0x09426024 memcpy=0x08049910 */
 #pragma interface
 
 extern "C" void *memcpy(void *to, const void *from, unsigned int size);
@@ -10,8 +10,6 @@ extern const char s_handleTableFile[] __asm__("s_09426054");
 int assertFailed(const char *text, const char *file, const char *function, int line) __asm__("FUN_08e787bc");
 
 struct CNdlHandleKey {
-    CNdlHandleKey() { clear(); }
-
     void clear() __asm__("FUN_08e8c0c4");
 
     char m_data[20];
@@ -32,6 +30,14 @@ private:
     int m_count;
     unsigned long long m_total;
 };
+
+CNdlHandleTable::CNdlHandleTable() : m_count(0), m_total(0)
+{
+    for (int i = 0; i < 40; i++) {
+        m_keys[i].clear();
+        m_sizes[i] = 0;
+    }
+}
 
 bool CNdlHandleTable::hasSize()
 {
