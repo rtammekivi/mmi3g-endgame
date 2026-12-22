@@ -131,10 +131,10 @@ public:
     unsigned char m_isLame;
     CSwdlVersionList m_moduleVersions;
     CSwdlNumberList m_moduleNames;
-    int m_160;
-    short m_kind;
+    int m_code;
+    unsigned short m_kind;
     CHBString m_name;
-    short m_action;
+    unsigned short m_action;
     CHBString m_path;
     int m_position;
     int m_size;

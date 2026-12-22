@@ -87,7 +87,7 @@ void CSPSwdlDevCtrlProxy::handleMessage(const CSPSwdlDevCtrlNotification &messag
                 m_isLame = message.data().m_isLame;
                 break;
             case 0x80000005:
-                m_372 = message.data().m_160;
+                m_code = message.data().m_code;
                 break;
             case 0x80000006:
                 m_kind = message.data().m_kind;
@@ -96,7 +96,7 @@ void CSPSwdlDevCtrlProxy::handleMessage(const CSPSwdlDevCtrlNotification &messag
                 m_name = message.data().m_name;
                 break;
             case 0x80000008:
-                m_372 = message.data().m_160;
+                m_code = message.data().m_code;
                 break;
             case 0x80000009:
                 m_action = message.data().m_action;
