@@ -3070,6 +3070,7 @@ split src/MMI3GApplication/dsi/CDSIProxy_sendAsyncException.cc
 split src/MMI3GApplication/diag/CDiagHandler_describeRanges.cc
 split src/MMI3GApplication/dsi/CDSIProxy_isAvailable.cc
 split src/MMI3GApplication/swdl/CSwdlKey_set.cc
+split src/MMI3GApplication/swdl/CSwdlFileIn_readText.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut_writeText.cc
 split src/MMI3GApplication/dsi/CDSIEnvironment_hasValue.cc
 split src/MMI3GApplication/dsi/CDSIEnvironment_readFlag.cc

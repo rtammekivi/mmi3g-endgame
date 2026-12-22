@@ -8291,3 +8291,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A 64-bit value loaded for a comparison sits in `r5`/`r6` where ours picks `r3`/`r4`, with only `r4` set before the
   call that follows:** the value is the callee's second argument (`readBlocks(m_position)`), global alloc prefers the
   argument registers for it and the copy disappears. Check the callee's entry for `mov.l r5,@..; mov.l r6,@(4,..)`.
+- A second `exts.b` on a byte that `mov.b` just loaded means the variable is `unsigned char` and the use casts it to
+  `char`; the cast also changes which instruction fills the delay slot of the test before it.
