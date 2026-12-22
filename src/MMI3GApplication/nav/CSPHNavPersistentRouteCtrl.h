@@ -68,6 +68,9 @@ private:
 };
 
 struct CCountryTranslation {
+    CCountryTranslation();
+    ~CCountryTranslation();
+
     CHBString m_abbreviation;
     CHBString m_country;
     CHBString m_translation;
@@ -80,6 +83,9 @@ public:
     ~CCountryTranslationList();
     int count() const { return m_count; }
     CCountryTranslation &at(int index) __asm__("FUN_085866e8");
+    CCountryTranslation &operator[](int index) __asm__("FUN_085866b0");
+    void append(const CCountryTranslation &translation) __asm__("FUN_08587448");
+    void remove(int first, int last) __asm__("FUN_085871ec");
 
 private:
     int m_count;
@@ -95,6 +101,8 @@ public:
     virtual void processEvent(const CNavRouteMemoryEvent &event);
     int getNextIndexOfLocationWhichHasNoNavID(const CRoute &route, signed char &index, signed char start) __asm__("FUN_08586284");
     int findCountryTranslation(const CHBString &country, const CHBString &language, CHBString &translation) __asm__("FUN_08586720");
+    void addCountryTranslation(const CHBString &abbreviation, const CHBString &country, const CHBString &language,
+                               const CHBString &translation) __asm__("FUN_08587464");
     int getNextIndexOfLocationWhichHasNoCountryTranslated(const CRoute &route, signed char &index, signed char start) __asm__("FUN_08586828");
 
 private:

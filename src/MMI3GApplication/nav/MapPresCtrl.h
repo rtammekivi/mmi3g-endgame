@@ -172,15 +172,39 @@ struct CNavDevice {
 
 struct CNavRouteData;
 
+struct CAlternativeRouteLeg {
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+};
+
+class CAlternativeRouteLegs {
+public:
+    int count() const { return m_count; }
+    const CAlternativeRouteLeg &operator[](int index) const __asm__("FUN_08563da4");
+
+private:
+    int m_count;
+};
+
+struct CAlternativeRoute {
+    int m_0[11];
+    CAlternativeRouteLegs m_legs;
+};
+
 class CAlternativeRoutes {
 public:
     CAlternativeRoutes();
     CAlternativeRoutes(const CNavRouteData &data);
     CAlternativeRoutes(const CAlternativeRoutes &other);
     ~CAlternativeRoutes();
+    int count() const { return m_count; }
+    const CAlternativeRoute &operator[](int index) const __asm__("FUN_08563d6c");
 
 private:
-    int m_0[21];
+    int m_count;
+    int m_4[20];
 };
 
 class CPersistentRoute {
@@ -366,6 +390,43 @@ private:
     int m_count;
 };
 
+struct CAvailableView {
+    int m_kind;
+    int m_instance;
+};
+
+class CAvailableViewList {
+public:
+    int count() const { return m_count; }
+    const CAvailableView &operator[](int index) const __asm__("FUN_08563bf4");
+
+private:
+    int m_count;
+    int m_4[4];
+};
+
+class CReceivedManoeuvres {
+public:
+    CReceivedManoeuvres(const CReceivedManoeuvres &other);
+    ~CReceivedManoeuvres();
+    CHBString toString() const __asm__("FUN_0855e77c");
+    unsigned char current() const { return m_current; }
+    unsigned char next() const { return m_next; }
+
+    unsigned char m_current;
+    char m_1[7];
+    unsigned char m_next;
+    char m_9[59];
+    CAvailableViewList m_views;
+};
+
+struct COfferedManoeuvreView {
+    COfferedManoeuvreView(const COfferedManoeuvreView &other);
+
+    int m_view;
+    int m_manoeuvre;
+};
+
 struct CMapViewerApp {
     static CMapViewerApp *find(const char *name) __asm__("FUN_08dca7b4");
     void setPosition(const SGPosition &position) __asm__("FUN_08dcab10");
@@ -377,12 +438,16 @@ struct CMapViewerApp {
     char m_0[220];
     float m_maximumZoom;
     CScaleList m_scales;
-    char m_228[436];
+    char m_228[284];
+    CReceivedManoeuvres m_manoeuvres;
+    char m_600[64];
     CMapCalculatedRouteList m_calculatedRoutes;
     char m_668[100];
     int m_maximumZoomStatus;
     int m_772;
     int m_status;
+    char m_780[16];
+    int m_manoeuvresStatus;
 };
 
 class CZoomLevels {
@@ -416,8 +481,26 @@ private:
     int m_0[4];
 };
 
+class CRouteKey {
+public:
+    CRouteKey();
+    ~CRouteKey();
+    void set(const int &a, const int &b, const int &c, const int &d)
+    {
+        int second = b;
+        int third = c;
+        assign(a, second, third, d);
+    }
+
+private:
+    void assign(int a, int b, int c, int d) __asm__("FUN_081b047c");
+
+    int m_0[5];
+};
+
 class CRouteDescriptor {
 public:
+    CRouteDescriptor(const int &type, const CRouteKey &key, const int &style, const int &isVisible, const int &isZoomable);
     CRouteDescriptor(const int &type, const CHBString &name, const int &style, const int &isVisible, const int &isZoomable);
     ~CRouteDescriptor();
 
@@ -495,6 +578,38 @@ struct CHBTimerEvent {
 
 class CRouteList;
 
+struct CScrollSettings {
+    const unsigned short &startSpeed() const { return m_startSpeed; }
+    const unsigned short &middleSpeed() const { return m_middleSpeed; }
+    const unsigned short &fullSpeed() const { return m_fullSpeed; }
+    const int &isCustom() const { return m_isCustom; }
+
+    char m_0[108];
+    unsigned short m_interval;
+    unsigned short m_delay;
+    unsigned short m_startSpeed;
+    unsigned short m_middleSpeed;
+    unsigned short m_fullSpeed;
+    int m_isCustom;
+};
+
+struct CScrollStep {
+    void clear()
+    {
+        m_x = 0;
+        m_y = 0;
+    }
+
+    int m_x;
+    int m_y;
+};
+
+class CMapScroller {
+public:
+    void scrollBy(const CScrollStep &step, unsigned short interval) __asm__("FUN_08d2b018");
+    void scrollInDirection(unsigned short ticks, const CScrollStep &step) __asm__("FUN_08d2bf14");
+};
+
 class CMapPresBase {
 public:
     virtual void vf00();
@@ -562,7 +677,7 @@ public:
     virtual void vff8();
     virtual void vffc();
     virtual void vf100();
-    virtual void vf104();
+    virtual void updateOfferedView(const COfferedManoeuvreView &view, const int &isAvailable);
     virtual void vf108();
     virtual void vf10c();
     virtual void vf110();
@@ -738,6 +853,8 @@ public:
     void requestConfigureFlags(const FlagCommand &command, const FlagDescriptions &descriptions)
         __asm__("FUN_08563ddc");
     void requestSetLocation(const int &location, const unsigned char &index) __asm__("FUN_08564154");
+    void updateManoeuvreViewsAvailable() __asm__("FUN_085648a0");
+    void requestAlternativeRouteSelect(const int &index) __asm__("FUN_08564ca8");
     void highlightRoute() __asm__("FUN_08564fc8");
     void onAvailableRoutes(const NavRouteList &routes) __asm__("FUN_085651bc");
     void requestConfigureVisiblePOIs(const MapPOIList &list) __asm__("FUN_08565334");
@@ -763,16 +880,21 @@ private:
     {
         return m_infoService->requestInfo(listener, point, radius, kind);
     }
+    const COfferedManoeuvreView &offeredManoeuvreView() const
+    {
+        return reinterpret_cast<const COfferedManoeuvreView &>(m_offeredView);
+    }
+    int canOfferJunction() const { return m_offeredView == MANOEUVRE_VIEW_NONE || m_offeredView == MANOEUVRE_VIEW_FIRST; }
     int isMapView(unsigned int view) const { return view == m_viewIndices[0]; }
     int isPositionInViewPort() const { return m_mode == 2 || m_mode == 3 || m_mode == 5; }
 
     CMapInfoService *m_infoService;
-    int m_752;
+    CMapScroller *m_scroller;
     MapPresCtrl_RT m_browser;
     MapPresCtrl_Nav m_locations;
-    char m_1292[114];
-    unsigned short m_scrollDelay;
-    char m_1408[360];
+    int m_1292;
+    CScrollSettings m_scrollSettings;
+    char m_1420[348];
     unsigned int m_viewIndices[6];
     SGViewPort m_viewPort;
     CHBTimer m_scrollTimer;
@@ -785,7 +907,7 @@ private:
     char m_1866[2];
     int m_locationView;
     unsigned short m_scrollDirection;
-    short m_scrollTicks;
+    unsigned short m_scrollTicks;
     int m_manoeuvreView;
     int m_activeManoeuvre;
     int m_offeredView;
