@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-memcpy -fno-builtin-memcmp -fno-builtin-abs */
-/* asmtree-syms: memcpy=0x08049910 memcmp=0x0804b44c abs=0x08049574 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-memcpy -fno-builtin-memcmp -fno-builtin-labs */
+/* asmtree-syms: memcpy=0x08049910 memcmp=0x0804b44c labs=0x08049574 */
 #pragma interface
 #include "tmcServiceMapping.h"
 #include "tmcTrace.h"
@@ -28,7 +28,7 @@ extern const char textVerify[] __asm__("s_09431b9c");
 
 extern "C" void *memcpy(void *destination, const void *source, unsigned size);
 extern "C" int memcmp(const void *left, const void *right, unsigned size);
-extern "C" int abs(int value);
+extern "C" long labs(long value);
 int tmcServiceKey(unsigned short code, int service) __asm__("FUN_0826d368");
 int tmcHasSource(int kind, int country, int table) __asm__("FUN_082560f0");
 int tmcDecryptGroup(int number, const char *data) __asm__("FUN_0825f3d4");
@@ -216,7 +216,7 @@ int CTmcCarResolver::resolveTime(unsigned key, const char *data, int time, STmcR
     int zone;
     tmcGroupTime(data, &local, &utc, &zone);
     int difference = local - time;
-    if (zone != 0 || abs(difference) > 44098) {
+    if (zone != 0 || labs(difference) > 44098) {
         found->m_zone = zone;
     } else {
         if (difference < 0)

@@ -1,14 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: div=0x0804c214 */
+/* asmtree-syms: ldiv=0x0804c214 */
 #pragma interface
 #include "tmcMessage.h"
 
-struct div_t {
+struct ldiv_t {
     int quot;
     int rem;
 };
 
-extern "C" div_t div(int numerator, int denominator);
+extern "C" ldiv_t ldiv(long numerator, long denominator);
 
 class CTmcTextTable;
 
@@ -97,7 +97,7 @@ short tmcFormatMiles(int id, int metres, char *text, int size, int language)
     if (metres > 100000)
         return tmcCopyText(TmcTextFarMiles, text, size, language);
     if (metres > 0) {
-        div_t miles = div((unsigned)(metres * 407) >> 16, 10);
+        ldiv_t miles = ldiv((unsigned)(metres * 407) >> 16, 10);
         switch (miles.rem) {
         case 8:
         case 9:

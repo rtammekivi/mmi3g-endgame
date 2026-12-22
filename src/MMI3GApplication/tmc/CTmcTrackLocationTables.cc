@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-abs */
-/* asmtree-syms: _ZN23CTmcTrackLocationTablesC1EP15CTmcTableFilter=0x08264c20 _ZN15CTmcTableLoaderC1Ev=0x08267534 _ZN14CTmcTableQueueC1Ev=0x0825631c abs=0x08049574 __movstrSI12_i4=0x0804d180 _ZN17CTmcTableIteratorC1Ev=0x082585d4 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-labs */
+/* asmtree-syms: _ZN23CTmcTrackLocationTablesC1EP15CTmcTableFilter=0x08264c20 _ZN15CTmcTableLoaderC1Ev=0x08267534 _ZN14CTmcTableQueueC1Ev=0x0825631c labs=0x08049574 __movstrSI12_i4=0x0804d180 _ZN17CTmcTableIteratorC1Ev=0x082585d4 */
 #pragma interface
 #include "CTmcTrackLocationTables.h"
 #include "tmcSystem.h"
@@ -29,7 +29,7 @@ int tmcTableTouches(unsigned country, unsigned table, const STmcPosition *from, 
 int tmcTableCovers(unsigned country, unsigned table, const STmcPosition *position) __asm__("FUN_08275f74");
 int tmcIsNear(const STmcTableRecord *record, const STmcPosition *position, unsigned distance) __asm__("FUN_08264d4c");
 int tmcCountryCode(const char *name) __asm__("FUN_0827cde4");
-extern "C" int abs(int value);
+extern "C" long labs(long value);
 int navIsRegional(int kind) __asm__("FUN_08ea45a8");
 void tmcReloadTables() __asm__("FUN_0825f810");
 
@@ -47,7 +47,7 @@ int CTmcTrackLocationTables::updatePosition()
     int area = tmcCarCountry();
     int time = tmcPositionTime();
     if (!tmcIsNoPosition(&position)
-        && (abs(time - m_time) > tmcLimits.m_positionAge || tmcIsNoPosition(&m_position) || country != m_country || m_area != area)) {
+        && (labs(time - m_time) > tmcLimits.m_positionAge || tmcIsNoPosition(&m_position) || country != m_country || m_area != area)) {
         result = 0;
         m_position = position;
         m_country = country;

@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-abs */
-/* asmtree-syms: abs=0x08049574 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-labs */
+/* asmtree-syms: labs=0x08049574 */
 #include "tmcSystem.h"
 #include "tmcTrace.h"
 
@@ -28,7 +28,7 @@ int tmcTime() __asm__("FUN_08261dd4");
 int tmcDay() __asm__("FUN_08261eb4");
 int navStartTime() __asm__("FUN_08e84004");
 int navLastTime() __asm__("FUN_0824fc7c");
-extern "C" int abs(int value);
+extern "C" long labs(long value);
 
 bool tmcInitClock()
 {
@@ -93,7 +93,7 @@ int CTmcClock::read()
     if (now > m_minimum || time > m_offset) {
         m_readTime = now;
         int offset = time - (before + now) / 200;
-        if (abs(offset - m_offset) > 10 || m_guessed) {
+        if (labs(offset - m_offset) > 10 || m_guessed) {
             m_offset = offset;
             m_guessed = 0;
         }
