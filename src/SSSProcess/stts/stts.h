@@ -18,7 +18,9 @@ struct Svox {
     void *decoder;
     void *decoderMutex;
     int state;
-    int f24[10];
+    int f24[6];
+    struct DynString *name;
+    int f52[3];
     int playing;
     void *playMutex;
 };
@@ -297,7 +299,7 @@ int StarRec_PAL_SemaDeInit(void **sema);
 int SVOX_Abort(void *engine, void *channel);
 int STTS_ConvertText(struct Stts *stts, const char *text, struct DynString *out) __asm__("FUN_080e1040");
 int Svox_SynthToBuffer(struct Svox *svox, const char *text, void *buffer, int size) __asm__("FUN_080e2e3c");
-int Svox_SynthToFile(struct Svox *svox, const char *text, const char *file) __asm__("FUN_080e2fe0");
+int Svox_SynthToFile(struct Svox *svox, const char *text, int size) __asm__("FUN_080e2fe0");
 int Svox_Finish(struct Svox *svox) __asm__("FUN_080e2db0");
 int STTS_FireCallback(void *callback, struct SttsEvent *event, int type) __asm__("FUN_080db2e4");
 int SttsConfig_FindVoice(struct SttsConfig *config, void *voice, int size, const char *lang, const char *gender)

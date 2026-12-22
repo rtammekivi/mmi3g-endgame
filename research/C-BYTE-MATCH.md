@@ -8505,3 +8505,21 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A literal zero argument kept in a saved register that is set just before an earlier call: the result variable is preset
   (`int isSent = 0; ... isSent = send(..., 0, ..., 0);`) and cse shares its register.
 - Registers of fields stored and then traced: assign them in the order of the trace arguments.
+
+- **All compares up front (`tst; bt body; cmp/eq #9; bf default; bra nine`) against one compare per arm**: the first is
+  `switch (err) { case 0: case 9: default: }`, the second `if / else if`.
+- **`clrt` and `movt rN` for a stored 0**: the source stores a comparison that is known false on that path
+  (`*created = ret == 0;` in the failing arm). A literal 0 takes the zero register; a compare equal to the guard just above reuses
+  its T bit.
+- **A jump that lands on a later `if (ret == 1)` test instead of being threaded past it**: that `if` stands after the whole
+  `if / else` of the failing call, not inside its `else` arm.
+- **Where the shared `Send(...); ret = 9; done = 1;` tail sits** tells which arm comes last in the source: the tail is the last arm's
+  copy (`if (inst != 0) { ... } else { Send(no instance); ... }`).
+- **`tst r0,r0` after `realloc` with the store only on success**: `grown = realloc(p, n); if (grown == 0) ... else { p = grown; }`.
+  `p = realloc(p, n)` stores first and tests the stored register.
+- **A member read back from memory right after the call that set it**: `(inst->name = calloc(n, 1), inst->name == 0)` or two
+  statements; `(inst->name = calloc(n, 1)) == 0` tests r0.
+- **A hill-climb over adjacent statement swaps and declaration moves** (score = aligned instruction differences) is worth one
+  run on a first draft of a large function with inlined helpers: SSSProcess `SaopChain_Create` went from 493 to 363 and
+  `prompterThread` from 184 to 148 in a few minutes. It does not move a pseudo into another register class, so it stalls where
+  the left-over is a spill decision.
