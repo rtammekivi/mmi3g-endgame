@@ -6838,3 +6838,15 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **Out parameters decide stack slots**: a local filled by an inline getter (`const T &home(int &state) const`) stays in
+  a register unless its address reaches a real call. A dead store of the state to the stack means a later call takes
+  `&state`: look for its address in an argument register, even when the call seems to need one argument less.
+- **Strings passed by value**: a caller that copy-constructs a `CHBString` for every call, and a callee that reads a
+  stacked string parameter from its home slot, both mean the parameter is `CHBString`, not `const CHBString &`.
+- **One counter for several loops**: a counter with the same register in unrelated loops is one variable declared
+  outside them, which raises its allocation priority. The order of two expressions hoisted above a branch follows
+  their first occurrence, so it shows whether the last loop has its own counter (`collectProfileInfo` `0883d84c`).
+- **`continue` against `else if`**: duplicated destructor runs at the end of an arm are a `continue`. Temporaries of an
+  `if` condition live to the end of the whole `if`/`else`, so frame slots reused by the next test mean separate `if`
+  statements (`CBrowserMedium::readMetaFile` `08820350`).
+- **A store in the delay slot of a constructor call** ran before that call: a member initialiser, not a body statement.
