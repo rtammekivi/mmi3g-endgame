@@ -3982,6 +3982,9 @@ Parked functions, with the best attempt and what was ruled out:
 - `081b08b4` (UTF-8 to Latin text encoder behind `copyDBString`, 1 instruction): the original loads the string header into `r0` and
   copies it to the text pointer (`mov r0,r6; add #17,r6`), ours loads it straight into `r6`. Ruled out: header by reference,
   copy, `const` pointer, second load from the source, pointer set before the length clamp, iterator class, gcse/cse flags.
+  With the text pointer set behind the clamp (after `last`, or in the `for` init) the order is right and two lines are
+  left: ours keeps the header in `r6` and adds 17 in place, the original holds it in `r0` and copies. Ruled out there: a
+  second load of the header for the pointer (with and without the header variable), `&m_16 + 1`, a cast plus 17.
 - `081b914c` (`CTMCServiceListProperty` ctor, 13 lines, schedule only): the sibling `081b9034` matches from the same source; here
   rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
   Also ruled out: chained assignment of the two sizes, a pointer to the sizes, a named size (int, char, const), a loop.
