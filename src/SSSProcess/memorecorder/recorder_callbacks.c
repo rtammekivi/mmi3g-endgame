@@ -94,7 +94,7 @@ static inline int sRecorder_RecordingFinish(struct sRecorder *rec)
                 ret = 7;
             }
         }
-        if (ret == 0 && rec->f172 == 1) {
+        if (ret == 0 && rec->segActive == 1) {
             result = rec->amx->sendInputCtrlMsg(rec->amx, 4, 0);
             if (result != 0 && result != 3) {
                 CDC_ThrowMsg(rec->cdispatcher, s_0814edb4, s_0814acec, 9875, 1, 1);

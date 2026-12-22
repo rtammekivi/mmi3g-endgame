@@ -11,7 +11,8 @@ struct sRecorderAmx {
     int (*setModeNotification)(struct sRecorderAmx *amx, const char *mode, int enable);
     int (*f8)();
     int (*releaseMsgBuffer)(struct sRecorderAmx *amx, void *buffer);
-    int (*f16[2])();
+    int (*f16)();
+    int (*receiveMsgOMQ)(struct sRecorderAmx *amx, unsigned int *type, void **msg, unsigned int *size);
     int (*requestCtrlMsgBuffer)(struct sRecorderAmx *amx, int type, void **buffer, int size);
     int (*sendCtrlMsgOMQ)(struct sRecorderAmx *amx, void *buffer, int timeout);
     int (*sendInputCtrlMsg)(struct sRecorderAmx *amx, int cmd, int arg);
@@ -44,12 +45,17 @@ struct sSeg {
     void **readPos;
     void **writePos;
     int f24;
-    int pitchDefault;
+    int speechState;
     int f32[3];
     int item;
     int f48[31];
     int voicePresent;
     int aboveBg;
+    int f180[2];
+    short maxPause;
+    short blockMs;
+    int f192[6];
+    short minLength;
 };
 
 struct sRecorder {
@@ -69,7 +75,8 @@ struct sRecorder {
     void *semaThread;
     void *thread;
     char *resPersDataFile;
-    int f64[3];
+    int f64[2];
+    unsigned int segBlockTime;
     unsigned int fillLevelStep;
     unsigned int maxListMemos;
     unsigned int maxTimeMemos;
@@ -94,7 +101,7 @@ struct sRecorder {
     char *memoFileName;
     char *memoFile;
     char *tmpMemoFile;
-    int f172;
+    int segActive;
     struct sSeg *seg;
     unsigned int segBlockSize;
     int voiceDetected;
@@ -103,7 +110,8 @@ struct sRecorder {
     unsigned int fillLevel;
     unsigned int timeMemos;
     int f236;
-    int f240[2];
+    int modeSwitched;
+    int startedSent;
     int prepared;
     int encoderPrepared;
     int matrixNodeSet;
@@ -152,9 +160,11 @@ int sRecorder_SegProcess(struct sRecorder *rec, unsigned int type, void *msg, un
 int sRecorder_RecordingPrepare(struct sRecorder *rec) __asm__("FUN_080874d4");
 int sRecorder_RecordingAbort(struct sRecorder *rec) __asm__("FUN_080877ec");
 int sRecorder_RecordingTryToFinish(struct sRecorder *rec) __asm__("FUN_08087bc4");
+int sRecorder_Thread() __asm__("FUN_08087ccc");
 void sRecorder_CBEncoder(void *param, void *src, unsigned int type) __asm__("FUN_08088940");
 void sRecorder_CBAmxPreModeSwitch(void *param, const char *mode) __asm__("FUN_0808902c");
 int sRecorder_CBCheckConsistency(void *param, struct GCFStruct *call) __asm__("FUN_08089148");
+int sRecorder_CBStart(void *param, struct GCFStruct *call) __asm__("FUN_080898a4");
 int sRecorder_CBPause(void *param, struct GCFStruct *call) __asm__("FUN_0808a534");
 int sRecorder_CBContinue(void *param, struct GCFStruct *call) __asm__("FUN_0808a6e0");
 int sRecorder_CBStop(void *param, struct GCFStruct *call) __asm__("FUN_0808a884");
@@ -174,6 +184,9 @@ int AmxSvcComp_SetMatrixNodeByName(void *matrix, const char *input, const char *
 int AmxSvcComp_RemoveOutputChannel(void *matrix, struct sRecorderAmx *amx) __asm__("FUN_0806fad0");
 int seg_GrobFein(struct sSeg *seg, void *result, void *audio) __asm__("FUN_080b2e38");
 int seg_DeInit(struct sSeg **seg) __asm__("FUN_080b24dc");
+int seg_Init(struct sSeg **seg, int count, unsigned int blockSize, int blocks) __asm__("FUN_080b2520");
+int seg_SetWordPause(struct sSeg *seg, int count) __asm__("FUN_080b2684");
+int seg_ResetUtterance(struct sSeg *seg) __asm__("FUN_080b2742");
 void **seg_RingNext(void **pos, struct sSeg *seg, int count) __asm__("FUN_080b2478");
 void seg_ItemEvaluate(struct sSegItem *item, struct sSeg *seg) __asm__("FUN_080b2a00");
 int StarRec_Pdb_GetPartOfPDBlock(void *block, int type, void *part, unsigned short *size) __asm__("FUN_080a4d40");
@@ -184,6 +197,7 @@ int StarRec_EncoderMgr_Prepare(void *mgr, const char *name, void *file, void (*c
                                                                                          unsigned int type), void *arg) __asm__("FUN_0809ed4c");
 int StarRec_EncoderMgr_WriteHeader(void *mgr, const char *name) __asm__("FUN_0809ede4");
 int StarRec_EncoderMgr_Encode(void *mgr, const char *name, void *src) __asm__("FUN_0809ed9c");
+int StarRec_EncoderMgr_Finish(void *mgr, const char *name) __asm__("FUN_0809ee64");
 int StarRec_EncoderMgr_Abort(void *mgr, const char *name) __asm__("FUN_0809ee24");
 
 int ConfigMgr_GetValueString(void *mgr, const char *prefix, const char *key, const char **value, unsigned int *len);

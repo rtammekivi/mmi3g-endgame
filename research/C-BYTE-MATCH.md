@@ -6856,3 +6856,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   through `rec` and the parameter copies go (SSSProcess `recorder_callbacks.c`).
 - **Tail merging or threading that differs after an error arm**: test `if (ret == 0 && ...)` again instead of `else`
   (SSSProcess `recorder_encode.c`).
+- **An extra register copy before a `switch` table (`mov r10,r2`)**: the result variable was initialised
+  (`int result = 0; ... result = f(); switch (result)`); without the initialiser the copy is coalesced (SSSProcess
+  `recorder_start.c`).

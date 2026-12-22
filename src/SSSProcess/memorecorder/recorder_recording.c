@@ -86,10 +86,10 @@ int sRecorder_RecordingReset(struct sRecorder *rec)
             internStarRec_PAL_free(rec->audio.buffer);
             rec->audio.buffer = 0;
         }
-        rec->f240[0] = 0;
-        rec->f240[1] = 0;
+        rec->modeSwitched = 0;
+        rec->startedSent = 0;
         rec->prepared = 0;
-        rec->f172 = 0;
+        rec->segActive = 0;
         rec->voiceDetected = 0;
         rec->audio.muxType = 0;
         rec->audio.numChannels = 0;
@@ -181,7 +181,7 @@ int sRecorder_SegProcess(struct sRecorder *rec, unsigned int type, void *msg, un
                         rec->seg->aboveBg = 1;
                     } else
                         rec->voiceDetected = 1;
-                } else if (rec->recMode == 2 && rec->seg->pitchDefault != 0) {
+                } else if (rec->recMode == 2 && rec->seg->speechState != 0) {
                     rec->seg->voicePresent = 1;
                     rec->seg->aboveBg = 1;
                 } else {
@@ -275,7 +275,7 @@ int sRecorder_RecordingPrepare(struct sRecorder *rec)
                     ret = 7;
                 }
             }
-            if (ret == 0 && rec->f172 == 1) {
+            if (ret == 0 && rec->segActive == 1) {
                 if (rec->amx->sendInputCtrlMsg(rec->amx, 3, 0) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814dd94, s_0814acec, 9764, 1, 1);
                     ret = 7;

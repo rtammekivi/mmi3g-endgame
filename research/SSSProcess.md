@@ -121,6 +121,13 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   code, but keeps the quotient in the register of `size` (r7) where the original has r2. Any separate local for the
   quotient is folded into the first division. Ruled out: other spellings of the remainder check, an inline helper,
   `if (ret == 0)` after the check, dividing in place in a copy or in `*audioSize`.
+- `sRecorder_Thread` (08087ccc): the code shape matches, register allocation does not. The original keeps the main
+  `rec` in a stack slot (`@(28,r14)`) and gives r12/r13 to `pause`/`blocks` of the inlined `sRecorder_SegInit`; ours
+  gives r12 to `rec` (65 refs, live over the whole function) and spills `blocks`. Settled: `if (param == 0)` passes
+  `param` to the error call, `rec = param` after it, `type`/`msg`/`size`/`start`/`stop` with `ret` before `msg`,
+  the maximum of `count` and `pause` as an `if`/`else`, `rec->segBlockSize * 500` for `blockMs`, states 0, 3, 5 and 7
+  as an explicit empty case. Ruled out: `rec` as the parameter, `const`/`register`, `for (;;)`, other types or
+  splits of `blocks` and `pause`.
 - `Recorder_MemoAccessRequest` (0808c0b4): 2 halfwords. In the inlined `sRecorder_PersDataGetMemoAttributes` cleanup
   the original stores `*group = 0` from a fresh `mov #0,r1`, ours reuses r8, known 0 from the loop condition
   (`while (ret == 3 && end != 1)`). Ruled out: more folded parameter checks, a split `if (ret != 0)`, `do/while (0)`,
