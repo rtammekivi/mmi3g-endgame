@@ -51,9 +51,9 @@ typedef struct TmcLocationName {
 
 int tmcAffectedLocations(const TmcMessage *message, int mode, unsigned short *locations, unsigned short *flags, int capacity,
                          int reverse) __asm__("FUN_0824caf4");
-int tmcReadLocation(unsigned countryCode, unsigned tableNumber, unsigned short location, TmcLocation *data)
+int tmcReadLocation(unsigned countryCode, unsigned tableNumber, unsigned location, TmcLocation *data)
     __asm__("FUN_0824d7f0");
-int tmcReadCoordinates(unsigned countryCode, unsigned tableNumber, unsigned short location, TmcCoordinates *first,
+int tmcReadCoordinates(unsigned countryCode, unsigned tableNumber, unsigned location, TmcCoordinates *first,
                        TmcCoordinates *second) __asm__("FUN_0824d8f8");
 int tmcLocationNames(const TmcMessage *message, TmcLocationName *names, int capacity) __asm__("FUN_0824e504");
 int tmcIsRoad(unsigned short type) __asm__("FUN_08275a24");

@@ -78,7 +78,7 @@ void tmcSetPosition(TmcMessageStorage *const storage, const TmcMessage *const so
         int index = 0;
         if (i == 0)
             index = affected->m_count - 1;
-        if (tmcReadCoordinates(countryCode, tableNumber, affected->m_locations[index], &first, &second)) {
+        if (tmcReadCoordinates(countryCode, tableNumber, (unsigned short)affected->m_locations[index], &first, &second)) {
             tmcTrace(&tmcTraceInfo, s_noCoordinates, tmcStorageIdOf(storage, message), i);
             tmcClearPosition(&position);
             if (!tmcSetCoordinate(storage, message, end, &position))

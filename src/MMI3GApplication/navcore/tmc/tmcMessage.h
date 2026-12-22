@@ -24,7 +24,9 @@ typedef struct TmcMessage {
             unsigned m_tableNumber : 6;
             unsigned m_urgent : 1;
             unsigned m_xUrgent : 1;
-            unsigned m_reserved18 : 8;
+            unsigned m_spoken : 1;
+            unsigned m_duration : 5;
+            unsigned m_reserved24 : 2;
             unsigned m_lastEvent : 2;
             unsigned m_reserved28 : 4;
         };

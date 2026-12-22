@@ -31,10 +31,11 @@ public:
     int remove(unsigned key, unsigned message, int distance, int order, int atEnd, int data, int exact) __asm__("FUN_08258250");
     void clear() __asm__("FUN_08258454");
     void resize(unsigned capacity) __asm__("FUN_082584c8");
+    int isUsed() const { return m_free != m_available; }
+    TmcTreeNode *nodeAt(unsigned index) const { return &m_nodes[index]; }
 
 private:
     int indexOf(const TmcTreeNode *node) const { return node - m_nodes; }
-    int isUsed() const { return m_free != m_available; }
 
     TmcTreeNode *m_nodes;
     unsigned m_capacity;
