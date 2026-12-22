@@ -4561,6 +4561,7 @@ split src/MMI3GApplication/nav/CSGMapAppPayload.cc
 split src/MMI3GApplication/nav/CGNavRTXStub_notify.cc
 split src/MMI3GApplication/nav/CGNavMapAppStub_notify.cc
 split src/MMI3GApplication/nav/CGNavAppStub_notify.cc
+split src/MMI3GApplication/nav/CGNavAppStub_sendError.cc
 split src/MMI3GApplication/nav/CSGMapViewSettings.cc
 split src/MMI3GApplication/nav/CGNavMapAppStub.cc
 split src/MMI3GApplication/nav/CNavRoadSegments.cc

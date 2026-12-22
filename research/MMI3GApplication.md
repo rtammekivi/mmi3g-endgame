@@ -4178,12 +4178,14 @@ Parked functions, with the best attempt and what was ruled out:
   is the same with `operator+=`, `while ((index <= count) & (distance != 0))` forward, an inline int `isBoth(a, b)` backward and
   `__builtin_abs` for the slopes. Tried: int and bool helpers, nested tests, int variables (all give `tst r0,r2`), the operands
   swapped, `+ 0` and `!= 0` around the test, `== 1`, an inline `isAt(index, distance)`.
-- `CGPathStepperBase::setPath` (08d03dac), 1336 of 1340 bytes: the address of the second normal coordinate (8(r14)) stays in r4 for the
-  whole function where the original forms it at each use, which moves the registers after it. The rest is known: the third parameter is
-  the `CGPathBuffer` with `reserve(count)` inline (`-fcheck-new`), the fourth the sideways offset in 16.16, `m_smoothing` 64, 128 or 192
-  adds points in the middle. The condition with `reserve` needs `(...) + 0`, the result is one `isValid` variable, the squares are
-  named variables before the length. Tried: the coordinates as a struct, an array, copies, references, by-value helper parameters, the
-  sums reversed, `+=`, named unit coordinates, the hypotenuse inline, `-fno-gcse` for diagnosis.
+- `CGPathStepperBase::setPath` (08d03dac), registers only. With standard flags the address of the second normal coordinate (8(r14)) stays
+  in r4 for the whole function where the original forms it at each use; `-fno-caller-saves` fixes that and leaves r2/r3 and r4/r7 swapped
+  in the point sums and the plain loop, plus the order of two stores after the scaling. The third parameter is the `CGPathBuffer` with
+  `reserve(count)` inline (`-fcheck-new`), the fourth the sideways offset in 16.16, `m_smoothing` 64, 128 or 192 adds points in the
+  middle. The condition with `reserve` needs `(...) + 0`, the result is one `isValid` variable, the squares are named variables before the
+  length, the third middle point adds `points[i + 1]` first, and the sums for `points[0]` go through an int (`pointX += y.truncated()`).
+  Tried: the coordinates as a struct, an array, copies and references, by-value helpers, the sums reversed, `const` parameters, a shared
+  loop counter, `truncated()` with a local, all the scaling orders, twenty single flags.
 - `CGMapLaneRecommendation::laneImage` (08d05088), registers only: the lane type and the image swap r3/r7. The image id is an int that also counts
   the type loop, the lane is a `* const` parameter, the types 128 and 129 give the two line images. Tried: the type as int, byte,
   const, before the switch, read again from the lane, a `do` loop.

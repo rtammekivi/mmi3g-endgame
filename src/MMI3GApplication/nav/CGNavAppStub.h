@@ -486,9 +486,30 @@ private:
 
 CHBInputStream &operator>>(CHBInputStream &stream, CGNavAppMessageData &data) __asm__("FUN_0817a498");
 
+struct CGNavAppRequestArguments {
+    int m_value4208;
+    CGNavAppAttributeW m_attribute4212;
+    CGNavAppAttributeI m_attribute4328;
+    CGNavAppAttributeX m_attribute4428;
+    CGNavAppAttributeH m_attribute4580;
+    int m_value4716;
+    int m_value4720;
+    CGNavAppAttributeI m_attribute4724;
+    CHBString m_attribute4824;
+    CGNavAppAttributeY m_attribute4828;
+    int m_value4852;
+    CGNavAppAttributeY m_attribute4856;
+    int m_value4880;
+    int m_value4884;
+};
+
 class CGNavAppMessage : public CHBStubMessage {
 public:
+    CGNavAppMessage(const CHBProcess &process, int kind, unsigned id);
+    void *operator new(unsigned size) throw();
+
     CGNavAppAttributes m_data;
+    CGNavAppRequestArguments m_arguments;
 };
 
 class CGNavAppStub : public CGNavStubBase {
@@ -496,6 +517,7 @@ public:
     CGNavAppStub();
     virtual ~CGNavAppStub();
     void notify(unsigned id) __asm__("FUN_08171a1c");
+    void sendError(unsigned id);
 
 private:
     CGNavAppMessage *createMessage(const CHBStubClient &client) __asm__("FUN_0816d808");
