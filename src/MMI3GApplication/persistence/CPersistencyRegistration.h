@@ -4,10 +4,16 @@
 #pragma interface
 
 #include "CPersistencyClientEntry.h"
+#include "CPOSIXDevice.h"
 
 class CPersistencyRM {
 public:
+    void createDirectories(const CHBString &roleName) __asm__("FUN_08517e8c");
     void replyRegistration(const CHBString &roleName, int registered) __asm__("FUN_08517fd8");
+
+private:
+    int m_0[2];
+    CPOSIXDevice m_device;
 };
 
 class CPersistencySysCtrlConfig {

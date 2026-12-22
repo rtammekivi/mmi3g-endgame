@@ -7271,3 +7271,8 @@ mov r0,r10; xor r1,r10` is `finished = f(); finished ^= 1;`, not `!f()`.
 Wrong reload registers around a two-byte reference argument: it may be a plain `const unsigned short &`, not a class
 with an accessor; the caller shows it (it stores one short per argument into its own slot). `const T name = member`
 (also for value parameters) gives other registers than the non-const local.
+
+`tst rN,rM` of two `negc` results at the start of a block is `int valid = a && b; if (valid)`; `if (a && b)` adds an
+`extu.b` or branches twice. A small copy of two words that is also compared high word first is a `long long` (a union
+with the struct when the parts are read alone). A `for` that only advances when an element is kept, with the element
+passed to `remove(const T &)` from its own slot, is a by-value `erase(T value)` wrapper.
