@@ -8209,3 +8209,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Slots of a multiple-inheritance vtable**: the distance between two sub-object vptrs in the constructor's stores
   gives the slot count of each base (less the two header words). The primary group also gets one slot per virtual
   the class adds or overrides from a non-primary base, so count the firmware table before declaring the class.
+- **`mov #1,r1; mov r0,r8; xor r1,r8; tst r8,r8` around a temporary's destructor, in an `if` or loop condition**: an
+  inline returning `int` with the `bool` call inside it (`static inline int rejected(Q &q, const int &id, const T &t)
+  { return q.add(id, t) ^ 1; }`, `if (rejected(m_queues, 13, T()))`). The `^ 1` written at the call site folds to
+  `cmp/eq #1`, a `bool` inline or `!` gives `extu.b`.
+- **cse skips a block only when the label behind it has one use**: `if (!p) { trace.error(..); if (!p) fail(); }`
+  jumps to the same label twice, so nothing computed before it is known after it (bases and addresses are formed
+  again); `if (!p) trace.error(..); if (!p) fail();` has two single-use labels and carries everything across, and
+  jump threading later makes both forms the same instructions.
