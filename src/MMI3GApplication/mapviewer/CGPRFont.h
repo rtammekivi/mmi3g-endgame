@@ -1,0 +1,117 @@
+#ifndef CGPRFONT_H
+#define CGPRFONT_H
+
+#pragma interface
+
+#include "CGMapJVRenderer.h"
+
+typedef unsigned char UInt8;
+typedef unsigned short UInt16;
+
+struct CGPRFDirection {
+    CGPRFDirection(float x, float y) : m_x(x), m_y(y) {}
+
+    float m_x;
+    float m_y;
+};
+
+struct CGPRFGlyph {
+    CGPRFGlyph() : m_position(0, 0), m_size(0, 0), m_origin(0, 0), m_direction(0.0f, 0.0f), m_angle(0), m_quadrant(0), m_56(0) {}
+    short width() const { return m_quadrant & 1 ? m_height : m_width; }
+    short height() const { return m_quadrant & 1 ? m_width : m_height; }
+    void getExtent(int &left, int &top, int &right, int &bottom) const __asm__("FUN_08cfeed4");
+
+    CScreenPoint m_position;
+    CScreenSize m_size;
+    CScreenPoint m_origin;
+    short m_width;
+    short m_height;
+    short m_advanceX;
+    short m_advanceY;
+    CGPRFDirection m_direction;
+    const char *m_data;
+    int m_angle;
+    int m_48;
+    UInt16 m_code;
+    UInt8 m_quadrant;
+    int m_56;
+};
+
+class CGPRFGlyphReader {
+public:
+    CGPRFGlyphReader(const CGPRFGlyph &glyph) : m_glyph(&glyph), m_data(glyph.m_data), m_isLow(0) {}
+    void moveTo(int x, int y) __asm__("FUN_08cfe1d8");
+    int getPixel() const __asm__("FUN_08cfe2d0");
+    void advance() __asm__("FUN_08cfe2fc");
+
+private:
+    const CGPRFGlyph *m_glyph;
+    const char *m_data;
+    int m_isLow;
+};
+
+class CGPRFont {
+public:
+    enum { FullCircle = 360, QuarterCircle = 90 };
+
+    virtual UInt16 getAngle(int angle) const __asm__("FUN_08cfe178");
+    virtual ~CGPRFont();
+    virtual int getRotation(int angle, UInt8 &quadrant) const __asm__("FUN_08cfebf0");
+
+    UInt16 findGlyph(unsigned code) const __asm__("FUN_08cfe03c");
+    bool overlaps(const CGPRFGlyph &first, const CGPRFGlyph &second, int isExact) const __asm__("FUN_08cfe374");
+    bool placeGlyph(CGPRFGlyph &glyph) const __asm__("FUN_08cfe4f8");
+    void getBaseline(unsigned code, CScreenPoint &baseline) const __asm__("FUN_08cfe670");
+    bool rotateGlyph(unsigned code, CGPRFGlyph &glyph, int angle, int rotation, int isDirectionWanted, int *advance) const __asm__("FUN_08cfe6f0");
+    bool loadGlyph(CGPRFGlyph &glyph) const __asm__("FUN_08cfec84");
+    bool createGlyph(unsigned code, CGPRFGlyph &glyph, int angle, int isDirectionWanted, int *advance, int isExact) const __asm__("FUN_08cfed3c");
+    static bool areCrossing(const CGPRFGlyph &first, const CGPRFGlyph &second) __asm__("FUN_08cfef10");
+    void getBounds(unsigned code, CScreenRect &bounds) const __asm__("FUN_08cff0bc");
+
+    const char *name() const { return m_name; }
+    UInt8 id() const { return m_id; }
+    UInt8 rotationAmount() const { return m_rotationAmount; }
+    UInt8 rotationStep() const { return m_rotationStep; }
+
+private:
+    UInt16 m_entryAmount;
+    UInt16 m_6;
+    UInt16 m_defaultGlyph;
+    const UInt8 *m_entries;
+    UInt16 m_firstCode;
+    UInt16 m_lastCode;
+    const UInt16 *m_glyphIndexes;
+    UInt16 m_size;
+    UInt8 m_rotationAmount;
+    UInt8 m_rotationStep;
+    float m_angleStep;
+    int m_isRotated;
+    int m_36[4];
+    const UInt8 *const *m_glyphs;
+    UInt8 m_rotations[FullCircle];
+    int m_weight;
+    int m_style;
+    UInt8 m_bitsPerPixel;
+    char m_name[32];
+    UInt8 m_id;
+};
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+
+struct CGPRFShort {
+    operator int() const { return (m_high << 8) | m_low; }
+
+    signed char m_high;
+    signed char m_low;
+};
+
+inline unsigned readGlyphOffset(const UInt8 *&data)
+{
+    unsigned value = *data++ << 24;
+    value |= *data++ << 16;
+    value |= *data++ << 8;
+    value |= *data;
+    return value;
+}
+
+#endif

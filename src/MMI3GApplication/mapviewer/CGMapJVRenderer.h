@@ -71,6 +71,17 @@ struct CScreenRect {
         m_position.m_y = position.m_y;
     }
 
+    void setWidth(int width)
+    {
+        m_size.m_width = width;
+        normalize();
+    }
+    void setHeight(int height)
+    {
+        m_size.m_height = height;
+        normalize();
+    }
+
     CScreenPoint m_position;
     CScreenSize m_size;
 };
