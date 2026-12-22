@@ -3826,9 +3826,6 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `083adecc` (`CHBEZWorkerThread::processHighlight`, 9 of 191 differ: the horizontal bar's hidden flag is `tst; subc; add #1` in the
   firmware, `mov #-1; negc` in ours; `!= 0`, `!!`, `?:`, other parameter types, inline helpers and references ruled out, an `if/else`
   local gives the `subc` but moves the highlight store).
-- Parked: `083b0ce8` (`CHBEZWorkerThread::processCommand`: only the frame differs, the firmware has one more 4-byte slot before the first
-  case's error data. The four-way command test is an inline helper returning `int`. Writing the first case with the non-error branch
-  first gives the slots but swaps the blocks; helpers by reference, by value struct and named temporaries ruled out).
 - Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
   the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
 - Parked: `083b4260` (`CHBEZUIObserver::updateLayout`, 22 of 580 lines, both `CBrowserScrollbar::update` calls: the hidden flag is again
@@ -3840,6 +3837,9 @@ Parked functions, with the best attempt and what was ruled out:
   locals and in what order, about 440 combinations, ruled out).
 - Parked: `083c17e0` (`CHBEZPlusWave::getCaps`, only the register of the first store's constant 1: `r3` in the firmware, `r1` in ours.
   Statement orders, locals before and after the null test, `const` and an `else` arm ruled out).
+  Retry 881e: `r3` means the constant is alive while `this + 64` (r2) and the bar width (r1) are set, so its store came
+  later before scheduling. Ruled out: all 5040 orders of the seven stores, 528 forms with `width`/`height` locals (types,
+  orders, the trace reading locals or fields, the count stored last), a count local set before the test, a validity flag.
 - Parked: `083c3700` (`CHBEZPlusWave::calculateArc`, 6 lines: the firmware loads and stores the point count before the size shift, and sets
   the loop counter after the allocation. A block boundary after the append and the allocation would explain both; `asm volatile("")` does not
   give it, `-fexceptions` changes the rest).
@@ -3875,6 +3875,11 @@ Parked functions, with the best attempt and what was ruled out:
   third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
   in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
   but the test becomes an `or`. Flag types, separate flags and references to the semaphore ruled out.
+  Retry 881e: with three `bool` flags declared where they are tested and `third || (third = result)` as the last test all
+  registers are right (flags r10/r11/r10, semaphore address r12), but the conversion of `result` to `bool` stays as four
+  instructions (`mov #-1,r1; negc; extu.b; tst`). Every form without that store (`third || result`, `rejected(result)`,
+  `result = result`) rotates the three registers, and `int` flags give the `or` or the swap. So the flag needs one more
+  reference than a plain test gives it. Searched: 7776 two-flag forms, 2880 three-flag forms, 1372 type combinations.
 - `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills
   the slot of the `bra` past the reset with a copy of `mov #0,r1`, the firmware has `nop` (6 lines). 20 loop and exit forms tried.
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
@@ -3893,6 +3898,10 @@ Parked functions, with the best attempt and what was ruled out:
 - `08068cb4` (`CHBDeviceAdmin::processMessage`): same size, all but one spot matches: where a simulated device gets
   `m_isDefault = 1`, the firmware loads the constant before the address (`mov #1,r1; mov r4,r2`), ours after it, which
   shifts `r1`/`r2` in the next reload. Setter shapes, flag types and assignment orders ruled out.
+  Retry 881e: the constant is the first instruction of the non-null arm there (it fills the `bf.s` slot), so it is set
+  before the address is formed. 612 sources (the twelve orders of setter, call, `handled = 1`, `found = 1`; the value as
+  `1`, `true`, `isDefault`, `isSimulated`, `instanceId == 0`, `handled`, `found`; setter, member store or a value local;
+  `int`, `bool`, `unsigned char` flags) keep the eleven lines.
 - `0807ea8c` (the backtrace writer): the logic is known (lock guard, three strings, block-scoped text buffers, a scan of
   the stack from the caller's address), the first third matches. After that the firmware keeps the return address and
   the stack end in stack slots and reloads the callee addresses; ours keeps them in registers. `volatile` on either local

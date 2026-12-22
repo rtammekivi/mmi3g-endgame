@@ -8773,3 +8773,13 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `m_data->m_a`, `m_data->m_b`, ... the member is still loaded once (cse joins the loads), but the read after a
   join of two branches gets its own base. One case of a switch can use the member directly while its neighbours
   use a local: search the form per case.
+- **Frame slots in the order of the success arm, code in the order of the failure arm: the assert is in the condition.**
+  `if (!p) { assertFailed(line, file); postEvent(Error(...)); } else { p->f(); postEvent(Done()); }` expands the error
+  temporaries first and gives them the low slots. The firmware had the `Done` temporary below the `Error` one while
+  the error code still came first: `if (HB_CHECK(p, line)) { p->f(); postEvent(Done()); } else { postEvent(Error(...)); }`
+  with `#define HB_CHECK(c, line) ((c) ? true : (assertFailed(line, file), false))`. The call sits in the condition,
+  so its block and the `else` arm it jumps to are laid out before the `then` arm, which was expanded first. A frame
+  4 bytes larger than ours with every later slot shifted is the sign.
+- **Two temporaries stored in the reverse order (`f(0, 0)` taking `const int &` twice): one of them is a named local.**
+  `int duration = 0; postEvent(Data(0, duration));` stores the local first and gives it the higher slot; two
+  literals are stored in argument order.
