@@ -3138,11 +3138,16 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the body, `long long zero` declared before the `-1` store, a `set(long long)` inline (spills `this + 0x468`),
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
-  Read again, not rebuilt: `r2`/`r3` are two fresh zeros while every other zero store uses `r10`, and the base is the
-  legitimised `this + 0x43c` in `r1`, also used for the 0x470 and 0x474 stores. If both are local-alloc quantities the
-  base was allocated first, which needs the 64-bit zero to live longer than set-and-store (born some statements ahead
-  of its store) or the base to be born at this statement; a zero pseudo set ahead of a call and left without a
-  register would give the same pair through reload.
+  Retry on a flat draft: a pointer local for the `this + 52` listener set right behind the `08463170` call gives the
+  frame slot and its reload for `08787940`, which leaves only the zero pair. In `.lreg` the base (`this + 0x43c`, 6
+  references over the three stores) has priority 1.2 and the 64-bit zero 2.0 (2 references, 8 bytes, set and stored in
+  adjacent instructions: `update_equiv_regs` moves a once-used constant next to its use, so declaring it earlier
+  changes nothing), so the zero is allocated first and takes `r1`/`r2`. The firmware order needs the zero to have a
+  third reference or to be two word-sized pseudos. `long long noEntry = 0; m_entryID = noEntry; m_position = noEntry;`
+  gives the firmware registers (`r2`/`r3`, base `r1`), one instruction off: `m_position` is then stored from `r2`
+  where the firmware uses the shared zero in `r10`. Ruled out: an inline setter or reset helper taking the id by
+  value, `m_entryID = m_position = 0`, a comma expression, the three stores in every order, an inline `noEntry()`, a
+  two-word struct member assigned from `{ 0, 0 }`, from a default-constructed temporary or from a union.
 - Untried in 0x8770000-0x87cffff after this round: `08788a10`,
   and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
