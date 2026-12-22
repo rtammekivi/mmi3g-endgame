@@ -3514,3 +3514,10 @@ Parked:
   progress.m_percent = 0`, and the `updateProgress` argument compute the address of `progress` again from `r14`; ours
   reuse `r8`. A separate `if` after the chain fixes the argument only. Ruled out: `switch`, `goto`, pointer, reference and
   inline-function forms, `progress` at function scope, `noRipProgress` copy, strict aliasing, gcse and cse flags.
+
+## DMS SQL jobs and base library (`dms/`), 0x8310000-0x833ffff
+
+- `08320968` (`CHBSqlJobOpenDatabase::execute`): one place differs. The guard on the function list loads `m_functions` into `r1`
+  and copies it to `r4` for the loop; ours loads `r4` directly. Everything else matches with `if (m_functions) for (int i = 0;
+  i < m_functions->count() && result.isOk(); i++) { CHBSqlFunctionEntry entry((*m_functions)[i]); ... }`. Ruled out: pointer
+  and reference locals, inline accessors, a `const` or `int` member, `&&` guards, `while`, twelve optimiser flags.

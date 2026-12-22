@@ -112,6 +112,11 @@ split src/MMI3GApplication/dms/CHBSqlJobEvent.cc
 split src/MMI3GApplication/dms/CHBSqlJobCloseDatabase.cc
 split src/MMI3GApplication/dms/CHBSqlJobChangeCollationSetting.cc
 split src/MMI3GApplication/dms/CHBSqlJobAttachDetach.cc
+split src/MMI3GApplication/dms/CHBSqlJobOpenDatabase.cc
+split src/MMI3GApplication/dms/CHBSqlJobBackup.cc
+split src/MMI3GApplication/dms/CHBSqlJobExportData.cc
+split src/MMI3GApplication/dms/CHBSqlJobCreateTable.cc
+split src/MMI3GApplication/dms/CHBSqlJobQuery.cc
 split src/MMI3GApplication/hb/CHBDmsStatementInfo.cc
 split src/MMI3GApplication/hb/CHBDmsMultiStatementInfo.cc
 split src/MMI3GApplication/hb/CDmsStatement.cc

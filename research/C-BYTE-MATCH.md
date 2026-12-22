@@ -7823,3 +7823,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `bool isFailed` set in the branches and tested once at the end; jump threading removes it.
 - `movt; movt; or; tst` without `extu.b`: the comparisons sit in `int` locals. One `int result` declared at the top of a function
   that calls several API methods allocates registers differently from one per block.
+- **A later block's temporaries in new stack slots although an earlier block's are free** (frame 8 bytes larger than
+  ours, only the last `else` addressing the top): a class in the freed block has a `const` or reference member. GCC never
+  reuses a slot whose type has a readonly field, and combined slots keep that type (`CHBSqlStatement` with
+  `CHBSqlDatabase &m_database`).
+- `if ((a < 0) & (b < 0))` as `shld #-31` on both and `tst` without `extu.b`: the two comparisons sit in `int` locals.
+- `f(i + 1, list[i])` against `const T &value = list[i]; f(i + 1, value);`: the named reference moves the stack push after the
+  function address load and the loop increment into the call's delay slot.

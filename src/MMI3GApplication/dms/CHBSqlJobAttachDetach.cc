@@ -46,7 +46,7 @@ CHBSqlJobAttachDetachEvent::CHBSqlJobAttachDetachEvent(int client, int id, const
 int CHBSqlJobAttachDetach::execute()
 {
     if (m_database->isOpen()) {
-        int ok;
+        bool ok;
         if (!m_file.isEmpty()) {
             ok = m_database->attach(m_file.c_str(), m_name.c_str());
             if (!ok)

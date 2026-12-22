@@ -33,6 +33,7 @@ public:
         return *this;
     }
     bool isOk() const { return m_code == SQL_OK; }
+    void set(int code) { m_code = code; }
 
     int m_code;
 };
@@ -72,6 +73,8 @@ struct CHBSqlMetadata {
     int m_freePages;
 };
 
+class CHBSqlStatement;
+
 class CHBSqlDatabase {
 public:
     virtual ~CHBSqlDatabase();
@@ -79,25 +82,36 @@ public:
     virtual int vf3_Database();
     virtual CHBSqlResult open();
     virtual CHBSqlResult close();
-    virtual int isOpen() const;
+    virtual bool isOpen() const;
+    virtual bool executeDirect(const char *sql);
+    virtual bool prepare(const char *sql, CHBSqlStatement &statement, int *empty);
 
     int errorCode() const __asm__("FUN_083247f4");
     const char *errorMessage() const __asm__("FUN_08324834");
     CHBString path() const __asm__("FUN_083245cc");
-    int startTrace(void *context) __asm__("FUN_08324918");
+    bool startTrace(void *context) __asm__("FUN_08324918");
     void stopTrace() __asm__("FUN_08324954");
-    int startProfile(void *context) __asm__("FUN_08324988");
+    bool startProfile(void *context) __asm__("FUN_08324988");
     void stopProfile() __asm__("FUN_083249c4");
-    int hasCollation() const __asm__("FUN_08324d18");
-    int removeFile() __asm__("FUN_08324dbc");
-    int getSchema(CHBSqlSchema &schema) __asm__("FUN_08326f44");
-    int getMetadata(CHBSqlMetadata &metadata) __asm__("FUN_0832487c");
-    int executeFile(const char *file, const CHBSqlStringList &parameters, int &count, int delimiter, int prefixed,
+    bool hasCollation() const __asm__("FUN_08324d18");
+    bool removeFile() __asm__("FUN_08324dbc");
+    bool getSchema(CHBSqlSchema &schema) __asm__("FUN_08326f44");
+    bool getMetadata(CHBSqlMetadata &metadata) __asm__("FUN_0832487c");
+    bool executeFile(const char *file, const CHBSqlStringList &parameters, int &count, int delimiter, int prefixed,
                     const char *prefix, int flags) __asm__("FUN_0832639c");
-    int tableExists(const char *name, int *exists) __asm__("FUN_08324b6c");
-    int readVersion(int *version) __asm__("FUN_08326280");
-    int attach(const char *file, const char *name) __asm__("FUN_08326924");
-    int detach(const char *name) __asm__("FUN_083269a0");
+    bool tableExists(const char *name, int *exists) __asm__("FUN_08324b6c");
+    bool readVersion(int *version) __asm__("FUN_08326280");
+    bool checkConnection(const CHBString &name) __asm__("FUN_08324d2c");
+    bool createFunction(const char *name, void *context) __asm__("FUN_083249f8");
+    long long lastInsertId() __asm__("FUN_08324b38");
+    void setState(int state) __asm__("FUN_08324dcc");
+    int openError() const { return m_openError; }
+    bool attach(const char *file, const char *name) __asm__("FUN_08326924");
+    bool detach(const char *name) __asm__("FUN_083269a0");
+
+private:
+    int m_4[23];
+    int m_openError;
 };
 
 class CHBSqlJobEvent {
