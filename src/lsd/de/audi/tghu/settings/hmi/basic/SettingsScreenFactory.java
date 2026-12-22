@@ -2126,6 +2126,7 @@ extends AbstractScreenFactory {
                 this.executeConditionsettingsVersionScreen(n, hMIViewArray);
                 break;
             }
+            default:
         }
     }
 
