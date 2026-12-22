@@ -41,6 +41,11 @@ struct FrameBuffer {
     void *owner;
 };
 
+struct DsrResponse {
+    int f0[6];
+    void *values;
+};
+
 struct DsrComponent {
     const char *name;
 };
@@ -82,6 +87,9 @@ struct SSDsr {
 };
 
 void internStarRec_PAL_free(void *p);
+int StarRec_PAL_SemaSignal(void *sema);
+int GCFStruct_GetNextFV4Name(void *values, const char *name, void **fv);
+int GCFStruct_SetFV_Value(void *fv, int type, const char *value);
 void *internStarRec_PAL_malloc(unsigned int size);
 char *StarRec_PAL_strncpy(char *dst, const char *src, unsigned int n);
 int StarRec_PAL_TimerStart(void *timer, int ms, void *call, void *arg, int *id);
@@ -122,5 +130,7 @@ int DSR_GetErrorMsg(struct SSDsr *dsr, struct DsrMessage *msg) __asm__("FUN_080e
 int SSDsr_RegisterDSRCallbackEventChange(struct SSDsr *dsr, void *call, void *arg) __asm__("FUN_080e65b4");
 int SSDSR_GetConfigMMAPDirectory(struct SSDsr *dsr, void *mgr, const char *key, char **out) __asm__("FUN_080e6a1c");
 int SSDsr_SetTimer(struct SSDsr *dsr, void *call, void *arg) __asm__("FUN_080e6698");
+int DSR_GetRecogResult(struct SSDsr *dsr) __asm__("FUN_080ea25c");
+int SetErrorIdentInRespGCFStruct(struct SSDsr *dsr, const char *value) __asm__("FUN_080f1594");
 
 #define DSR_ERROR 3

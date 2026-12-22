@@ -881,6 +881,7 @@
 080e144c src/SSSProcess/stts/SttsIo_Free.c
 080e14bc src/SSSProcess/stts/Svox_CloseDecoder.c
 080e165c src/SSSProcess/stts/SttsIo_Create.c
+080e16ec src/SSSProcess/stts/STTS_StartOutput.c
 080e1938 src/SSSProcess/stts/Player_Find.c
 080e1a20 src/SSSProcess/stts/Player_FreeItem.c
 080e1af0 src/SSSProcess/stts/SttsWave_SkipToEnd.c
@@ -900,6 +901,7 @@
 080e3878 src/SSSProcess/stts/ExportChannel_SendInfo2Router.c
 080e394c src/SSSProcess/stts/ExportConfig_Free.c
 080e3b30 src/SSSProcess/stts/ExportChannel_SendMsg2Router.c
+080e3f5c src/SSSProcess/stts/ExportConfig_Expand.c
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
@@ -937,6 +939,7 @@
 080e8ab4 src/SSSProcess/dsrservice/SSDsr_SendConfirmed.c
 080e8b68 src/SSSProcess/dsrservice/SSDsr_SendDetected.c
 080e95bc src/SSSProcess/dsrservice/SSDsr_RecogCallback.c
+080ea25c src/SSSProcess/dsrservice/DSR_GetRecogResult.c
 080ea668 src/SSSProcess/dsrservice/SSDsr_ResultTimeout.c
 080eee18 src/SSSProcess/recogresult/RecogResult_AddUtteranceScore.c
 080eeec8 src/SSSProcess/recogresult/RecogResult_SendUtteranceScore.c
@@ -953,6 +956,7 @@
 080efbf4 src/SSSProcess/recogresult/RecogResult_SendSnr.c
 080efc84 src/SSSProcess/recogresult/RecogResult_SendEnergy.c
 080efd14 src/SSSProcess/recogresult/RecogResult_SendSignalInfo.c
+080f1594 src/SSSProcess/dsrservice/SetErrorIdentInRespGCFStruct.c
 080f2370 src/SSSProcess/SSDsr_2142.c
 080f23b4 src/SSSProcess/recogfile/RecogFile_OpenPart.c
 080f2484 src/SSSProcess/recogfile/RecogFile_Close.c

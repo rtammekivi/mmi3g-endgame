@@ -18,6 +18,16 @@ struct Svox {
     void *decoder;
     void *decoderMutex;
     int state;
+    int f24[10];
+    int playing;
+    void *playMutex;
+};
+
+struct GcfMessage {
+    int type;
+    int priority;
+    int f8[3];
+    char *address;
 };
 
 struct Stts {
@@ -218,6 +228,14 @@ int StarRec_PAL_fread(void *buf, unsigned int size, unsigned int n, void *file);
 int StarRec_PAL_fclose(void *file);
 int StarRec_PAL_MutexDeInit(void **mutex);
 int StarRec_PAL_MutexInit(void **mutex);
+int SAIPSrc_Start(int source, int arg) __asm__("FUN_0809e920");
+int GCFStruct_Init(struct GcfMessage **msg);
+int GCFStruct_InitFV(void **fv, const char *name);
+int GCFStruct_setFVValueIdentifier(void *fv, const char *value);
+int GCFStruct_AppendFV(struct GcfMessage *msg, void *fv);
+int GCFStruct_FreeGCFStruct(struct GcfMessage *msg);
+int GCFCreator_Create(struct GcfMessage *msg, char **text);
+int GCFCreator_FreeGCFMsg(char *text);
 int StarRec_PAL_sscanf(const char *s, const char *fmt, ...);
 int SttsJob_Finish(struct SttsJob *job) __asm__("FUN_080db31c");
 int STTS_CheckName(const char *name) __asm__("FUN_080dd154");
@@ -226,8 +244,6 @@ int STTS_SynthesizeText(const char *text, void *handle, struct Stts *stts, void 
 int ConfigMgr_DeInit(void **mgr);
 int ConfigMgr_GetValueArray(void *mgr, const char *section, const char *key, char ***list);
 int ConfigMgr_FreeStringArray(void *mgr, char ***list);
-int ExportConfig_Expand(struct Chan *chan, const char *section, const char *key, char **text)
-    __asm__("FUN_080e3f5c");
 int Svox_Free(struct SttsItem *item, void **svox) __asm__("FUN_080e27e8");
 int MsgQueue_GetStatus(void *queue, int *status);
 int MsgQueue_ReceiveMsg(void *queue, void **msg);
@@ -405,5 +421,7 @@ int STTS_SynthesizeFile(const char *path, void *config, void *handle, struct Stt
     __asm__("FUN_080df200");
 int STTS_CreateEngine(const char *name, int type, struct SttsEngine **out) __asm__("FUN_080dd6ac");
 int STTS_ReadInt(const char *name, int *value, const char **pos) __asm__("FUN_080dd988");
+int STTS_StartOutput(struct Stts *stts) __asm__("FUN_080e16ec");
+int ExportConfig_Expand(struct Chan *chan, const char *section, const char *key, char **out) __asm__("FUN_080e3f5c");
 
 #define STTS_TYPE_SVOX 2
