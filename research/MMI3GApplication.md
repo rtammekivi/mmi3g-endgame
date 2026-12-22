@@ -3026,8 +3026,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086ddb28` (four field stores of a key struct, one from a stack `short`): the original keeps `r7`'s store ahead
     of the stack load; 24 store orders, a constructor and an `int` parameter tried.
   - `086fcf88` (two `short` compares with getters, `&&`): one swap left, `mov r10,r4` before `add #30,r9` (17 shapes).
-  - `086f95f0` (environment variable compare): the original pops the stack arguments after loading the trace
-    destructor's address, one `add #8,r15` more than ours (5 shapes).
   - `086e4a60` (write all bytes): only the loop exit differs, the return is `written || !size`; about 25 shapes.
   - `086f68d8` (describe the ranges): the original stores `*node = array` before it loads two literals; 6 shapes.
   - `086e3444` (iterator position): the first compare is inverted (`bt.s`) and a third iterator temporary has its own
