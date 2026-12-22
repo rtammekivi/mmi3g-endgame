@@ -25,6 +25,7 @@ public:
     int trailId() const __asm__("FUN_081fcfe8");
     int trailState() const __asm__("FUN_081fd026");
     int alternative() const __asm__("FUN_081fd03a");
+    void assign(const int *id) __asm__("FUN_08213e2c");
     void print(CNavLog &log, const char *prefix, const char *suffix) const __asm__("FUN_0821420c");
     void store(SRouteSegmentId *id) const __asm__("FUN_082141f8");
 

@@ -5073,6 +5073,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_links.cc
 split src/MMI3GApplication/nav/CMapMotion.cc
 split src/MMI3GApplication/nav/CNavCallbackCommandCtor.cc
 split src/MMI3GApplication/nav/CNavDBString.cc
+split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_ctor.cc
@@ -5830,6 +5831,10 @@ split src/MMI3GApplication/nav/CRouteContainer.cc
 split src/MMI3GApplication/nav/CRouteJob.cc
 split src/MMI3GApplication/nav/CRouteManager.cc
 split src/MMI3GApplication/nav/CRouteManager_deviation.cc
+split src/MMI3GApplication/nav/CRouteManager_getDeviationCalculation.cc
+split src/MMI3GApplication/nav/CRouteManager_getRoutes.cc
+split src/MMI3GApplication/nav/CRouteManager_getNewRouteSectionEntered.cc
+split src/MMI3GApplication/nav/CRouteManager_getNextDestination.cc
 split src/MMI3GApplication/nav/CRouteManager_nodes.cc
 split src/MMI3GApplication/nav/CRouteManager_trails.cc
 split src/MMI3GApplication/nav/CRouteSegment.cc
@@ -5838,6 +5843,7 @@ split src/MMI3GApplication/nav/navQueues_initialize.cc
 split src/MMI3GApplication/nav/CNavRouteDeviation_request.cc
 split src/MMI3GApplication/nav/CRouteManager_nonHri.cc
 split src/MMI3GApplication/nav/CRouteManager_requests.cc
+split src/MMI3GApplication/nav/CRouteManager_getReorderTripdefinition.cc
 split src/MMI3GApplication/nav/CWPNavigationState.cc
 split src/MMI3GApplication/nav/CSNCNavMapImpl_destructor.cc
 split src/MMI3GApplication/nav/CSNCNavMapRouteDisplayImpl_destructor.cc
@@ -8804,6 +8810,7 @@ split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_append.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleStreet_drawNames.cc
+split src/MMI3GApplication/mapviewer/CGMapViewConfiguration_createView.cc
 split src/MMI3GApplication/mapviewer/CGMapViewConfiguration_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_commands.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_requests.cc

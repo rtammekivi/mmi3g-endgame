@@ -1004,6 +1004,42 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`const` on an extern global moves its load**: a `const int` global's load can be scheduled differently from a
   plain `int` one, around neighbouring `sts mach`/`sts macl` and stores. When only that load sits in the wrong slot,
   declare the global without `const` (a second name for the same symbol is fine).
+  The same goes for a pointer global and the delay slot of the first call: when the firmware has a parameter's spill
+  store in the slot (`jsr @r1; mov.l r6,@(4,r14)`) and ours pulls a register copy from the prologue instead, the
+  global loaded between the store and the call is `T *const g`. The delay slot pass moves a store back over an
+  unchanging load only (three `CRouteManager` functions with `navMarkLog->mark(...)` as their first statement).
+- **Stack parameter copied to a local slot at entry** (`mov.l @(32,r14),r0; mov.l r0,@r14`, read from there later):
+  the parameter is `const int x` in the definition. A plain stack parameter is read from its incoming slot.
+- **Result pointer stored through before it is spilled** (`mov.l r10,@r6; mov.l r6,@r14`, ours the other way round):
+  the parameter is `int *const result`. Its spill slot is unchanging, so the store through it need not wait.
+- **First loop test against a zero of its own** (`mov #0,r12` at the function start or `mov #0,r2` right before
+  `cmp/ge count,r12`, and the counter starts from another `mov #0`): an older variable holds 0 there and is used again
+  after the loop, typically a result preset to zero (`int isStored = 0; ... for (i = 0; i < count; ++i) ...;
+  isStored = store(...); if (!isStored)`). cse puts `i` in the class of that variable and keeps as canonical register
+  the one whose last use comes later, so the copied entry test `i >= count` reads the old variable; `0 >= count` is not a
+  valid compare, so the constant never replaces it. A zero used only as the start value or passed on the stack later
+  does not do it: the first loses the canonical place to `i`, the second stays live to the end and gets no register.
+- **A frame address built in two steps** (`mov #4,r4; add r14,r4; add #4,r4` where ours has `mov r14,r4; add #8,r4`):
+  the address of a member of a local was a pseudo of its own, set in another basic block than its use, and the call
+  adds the base class offset to it. Bind a reference to the member before the loop (`CLaneList &list = lanes.m_lanes;`
+  ahead of the `for`, `list.append(entry)` inside): cse forgets the pseudo at the loop label and combine does not cross
+  blocks. With all callee-saved registers taken the pseudo gets no register and reload rebuilds it from its equivalence
+  at the use, in the `mov #N,rX; add r14,rX` form. Declared inside the loop body the two offsets are folded.
+  A found flag set before `break` and tested as `if (!found)` behind the loop is likewise a zero of its own for the
+  entry test when it is declared after the last call before the loop.
+- **An address computed again behind conditional blocks** (`this + 144` built for the base constructor and once more
+  for calls after two `if (x) send();` blocks, where ours keeps the first value in a saved register): cse did not carry
+  the value that far. Its path skips a conditional block and goes on (`-fcse-skip-blocks`), but ends at a loop end note,
+  and sched2 moves nothing across one. An empty `while (0) { }` leaves such a note: put it where the later code starts
+  being scheduled (here inside the second block, behind the `if` and before the destructor of the block's local, since
+  the constant of the new address is loaded ahead of that destructor call). `do { } while (0)` leaves no note.
+  `-fno-cse-skip-blocks` also separates the two but stops the sharing between the conditional blocks themselves, which
+  shows up as other constants kept in registers.
+  Behind a `new` in a member initializer (the null check of `-fcheck-new` is such a block; the member's address is
+  formed before the call and again for the body) the note goes into an inline helper: `static inline T *create(H *h)
+  { T *p = new T(h); while (0) { } return p; }` and `m_p(create(this))`. A loop at the start of the body is too late when
+  a later initializer already reads the member. Stores in the body then address the members from `this`
+  (`m_info.m_length = 0`), not through a reference to the sub-object.
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
@@ -9078,3 +9114,23 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   times in a row computes `which == -1` once into a saved register; with `while (false) { }` between the `if`s it is
   compared again in each (checked on a three-`if` sample: one `cmp/eq #-1` without, one per block with). A firmware
   function that recomputes a flag per block where ours shares it is a candidate.
+- **Two pointer tests as `negc` pairs joined by `tst r1,r2`, then a plain test of a third** (GCC 3.4 `-Os`): `bool isValid =
+  a != 0 & b != 0; if (isValid && c)`. Written in the `if` itself the `&` gets `and`, `extu.b`, `tst`; `a && b && c` with a
+  `bool` for the third makes three `negc`. A `tst rN,rN` of an argument that the callee takes as `unsigned char` where ours
+  has `extu.b` means the caller's own parameter is the narrow type already (MMI3GApplication `createView`).
+- **A second `||` operand that is itself guarded** (`cmp/eq #64; bt body; cmp/gt; bf out; call; cmp/pl; bf out`): `a == 64 ||
+  (a > 64 && count() > 0)`, not `(a == 64 || a > 64) && count() > 0` (MMI3GApplication `prepareRoads`).
+- **The stack pointer copied to a register and the last stack argument stored through it** (`mov r15,r11` ...
+  `mov.l r7,@(16,r11)`, the other arguments through `r15`; GCC 3.4): `expand_call` copies the argument block address to a
+  pseudo and cse turns each store back into `r15` along its path. A conditional in that argument ends the path when it is
+  expanded in the general shape with two labels, which needs arms that are not the tested operand: `int size = count;` ...
+  `f(..., count ? size : 20)`. `count ? count : 20` (and `== 0 ? 20 : count`, `?:`) is expanded as "store, test, store" with
+  one label that cse skips around. An inline function or a statement expression in the argument is computed before the
+  block. The copy is one more call-saved pseudo, so it also shifts the registers of what lives across the call
+  (MMI3GApplication `requestValueListByDevCtrl`).
+- **Narrow arguments loaded and extended into registers of their own before the other arguments are set up** (`mov.l
+  @(56,r14),r2; extu.b r2,r2` early, stored to the stack slot much later; GCC 3.4): each goes through an inline conversion
+  function (`static inline unsigned char toByte(int value) { return value; }`), which is computed before the argument
+  block. A plain narrowing argument is loaded, extended and stored in one go through `r1`. When some arguments of a call
+  show this, try it on all the narrowing ones: the extra pseudos also decide which addresses get the call-saved
+  registers (MMI3GApplication `requestRouteSegments`: four of eight).

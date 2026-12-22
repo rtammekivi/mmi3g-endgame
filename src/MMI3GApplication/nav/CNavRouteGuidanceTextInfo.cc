@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CNavTextC1EPKcii=0x081b0848 _ZN8CNavTextD1Ev=0x081b086c _ZN20SSignpostDescriptionC1Ev=0x081cfe28 _ZN20SSignpostDescriptionD1Ev=0x081cfe44 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN8CNavTextC1EPKcii=0x081b0848 _ZN8CNavTextD1Ev=0x081b086c _ZN20SSignpostDescriptionC1Ev=0x081cfe28 _ZN20SSignpostDescriptionD1Ev=0x081cfe44 _ZN16SLaneDescriptionC1Ev=0x081cfcbc _ZN16SLaneDescriptionD1Ev=0x081cfcdc _ZN10CLaneEntryC1Ev=0x08e3c57c _ZN10CLaneEntryD1Ev=0x08e3c5b8 */
 #include "CSNCNavRouteGuidanceImpl.h"
 
 extern const CHBTraceInfo traceNextPositionInfo __asm__("d_09a768b4");
@@ -84,4 +84,32 @@ void CNavRouteGuidanceTextInfo::readRG_SignpostDescription(const SNavCoreMessage
     description.m_data.reserve(size);
     if (description.m_data.append(data, size) == size)
         m_impl->setSignpostDescription(description);
+}
+
+void CNavRouteGuidanceTextInfo::readLR_LaneDescription(const SNavCoreMessage *message)
+{
+    const SLaneResult &result = ((const SLaneDescriptionResult *)message)->m_result;
+    unsigned char type = result.m_type;
+    unsigned char position = result.m_position;
+    SLaneDescription lanes;
+    lanes.m_type = type;
+    lanes.m_position = position;
+    int count = result.m_count;
+    if (count < 0)
+        count = 0;
+    if (count > MAX_LANES)
+        count = MAX_LANES;
+    CLaneEntry entry;
+    CLaneList &list = lanes.m_lanes;
+    for (int i = 0; i < count; ++i) {
+        entry.m_directions.resize(0, 0);
+        entry.m_type = result.m_lanes[i].m_type;
+        entry.m_marking = result.m_lanes[i].m_marking;
+        for (int j = 2; j < LANE_DIRECTIONS; ++j) {
+            unsigned char direction = ((const unsigned char *)&result.m_lanes[i])[j];
+            entry.m_directions.append(direction);
+        }
+        list.append(entry);
+    }
+    m_impl->setLaneDescription(lanes);
 }
