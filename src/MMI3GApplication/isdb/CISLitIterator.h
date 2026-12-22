@@ -12,6 +12,8 @@ struct CISLitTextIndex {
     int m_isFirst;
 };
 
+struct CISLitIndexKey;
+
 class CISLitIterator : public CISLitBlockReader {
 public:
     enum {
@@ -19,15 +21,19 @@ public:
         RecordFirstRange = 6,
         RecordLastRange = 7,
         RecordRangeList = 16,
+        RecordTree = 24,
         RecordPoiTile = 35,
         RecordFirstText = 36,
         RecordLastText = 37,
         RecordTextGroup = 38,
+        RecordCrossing = 48,
         RecordNested = 49,
+        RecordCrossingEnd = 50,
         TextSize = 120,
         NameSize = 200,
         LocationKindList = 2,
-        EncodingUtf8 = 6
+        EncodingUtf8 = 6,
+        TreeUtf8 = 3000
     };
 
     CISLitIterator();
@@ -37,13 +43,15 @@ public:
     void open(const char *text, unsigned blockSize, int block, void *tree, const char *data, const CISLitCursor *cursor) __asm__("FUN_08cc78a8");
     void rewind() __asm__("FUN_08cc7930");
     int parse() __asm__("FUN_08cc8800");
-    int parseNext(int type, int isLast) __asm__("FUN_08cc7b3c");
+    int parseNext(const CISLitLocationList *list, int isLast) __asm__("FUN_08cc7b3c");
     int containsNumber(const CISLitLocationList *list, int number, const char *suffix) __asm__("FUN_08ccacb8");
     int containsLocation(const CISLitLocationList *list, int index) const __asm__("FUN_08ccad6c");
     int getRawText(unsigned size, char *text) __asm__("FUN_08ccae70");
     const char *getText() __asm__("FUN_08ccaefc");
     const char *getName() __asm__("FUN_08ccaf60");
     CISLitLocation getTarget() const __asm__("FUN_08ccb090");
+    int collectNumbers(const CISLitLocationList *list, int *characters, int amount) __asm__("FUN_08ccadb4");
+    const char *getPhone() const __asm__("FUN_08cd1490");
     int hasRanges() const __asm__("FUN_08ccb09c");
     int getLowestNumber() __asm__("FUN_08ccb0d4");
     int getHighestNumber() __asm__("FUN_08ccb10c");
@@ -53,6 +61,11 @@ public:
     int getNextRange(unsigned *type, int *low, int *high, const char **side) __asm__("FUN_08ccb2dc");
     int expandText(char *text, int *size, int maximum) const __asm__("FUN_08ccfcc0");
 
+    int getRangeText(char *text, unsigned size) __asm__("FUN_08ccb454");
+    const CISLitIndexKey *getIndexKey() const __asm__("FUN_08cd1498");
+
+    const char *getData() const { return m_blockHeader.m_text + (unsigned short)m_flagsPoi; }
+    bool isTree() const { return m_recordType == RecordTree && m_firstTile == TreeUtf8; }
     int hasRawText() const { return m_rawText && m_rawTextSize; }
     int hasIndex() const { return m_index.m_text >= 0; }
     int isRange() const { return m_recordType == RecordFirstRange || m_recordType == RecordLastRange; }
@@ -65,6 +78,28 @@ public:
         return m_recordType == RecordRange;
     }
     int getRecordType() const { return m_recordType; }
+    int isCrossing() const
+    {
+        if (m_recordType == RecordCrossing)
+            return 1;
+        if (m_recordType == RecordNested)
+            return 1;
+        return m_recordType == RecordCrossingEnd;
+    }
+    int getNameLength() const { return (unsigned short)m_nameLength; }
+    int getElementIndex() const { return m_elementIndex; }
+    CISLitLocation getElementStart() const { return m_elementStart; }
+    CISLitLocation getNestedStart() const { return m_nestedStart; }
+    CISLitLocation getTextStart() const { return m_textStart; }
+    CISLitLocation getGroup() const { return m_groupLocation; }
+    CISLitLocation getCountry() const { return m_country; }
+    CISLitLocation getCity() const { return m_city; }
+    CISLitLocation getDistrict() const { return m_district; }
+    CISLitLocation getFirstTarget() const { return m_target; }
+    CISLitLocation getCategory() const { return m_category; }
+    CISLitLocation getAddress() const { return m_address; }
+    CISLitLocation getState() const { return m_state1; }
+    CISLitLocation getTileStart() const { return m_tileStart; }
 
     int m_isRestored;
     unsigned m_blockSize;

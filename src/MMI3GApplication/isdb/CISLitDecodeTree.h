@@ -28,6 +28,8 @@ public:
     enum { EncodingUtf8 = 1, CodeMask = 11 };
 
     CISLitDecodeTree(int encoding, int type, int size);
+    ~CISLitDecodeTree();
+    void load(int type, const char *text, unsigned size) __asm__("FUN_08cdc68c");
 
     void storeCode(unsigned code, unsigned char *target) __asm__("FUN_08cdc518");
     unsigned long long findNode(const unsigned char **text) const __asm__("FUN_08cdc7a0");
@@ -52,6 +54,13 @@ public:
 };
 
 void deleteTree(CISLitTreeNode *nodes) __asm__("FUN_08cd15bc");
+inline CISLitDecodeTree::~CISLitDecodeTree()
+{
+    deleteTree(m_table.m_nodes);
+}
+
+CISLitDecodeTree *getDefaultLitTree(bool encoding, bool type, bool size) __asm__("FUN_08cd1604");
+CISLitDecodeTree *createLitTree(bool encoding, bool type, bool size) __asm__("FUN_08cdd0bc");
 int encodeUtf8(int character, char *text) __asm__("FUN_08cd039e");
 
 struct CISLitNumberEntry {
@@ -73,6 +82,8 @@ public:
     int findSide(const char *text, int side, int isExact) __asm__("FUN_08cdbc38");
     void clear() __asm__("FUN_08cdb7fc");
     ~CISLitBuffer();
+
+    int getAmount() const { return m_position; }
 
     CISLitNumberEntry *m_data;
     int m_size;
@@ -96,13 +107,15 @@ class CISLitIndexBuffer {
 public:
     int initialise(int size) __asm__("FUN_08cdbf04");
     const char *addText(const char *text) __asm__("FUN_08cdbf98");
-    void add(const CISLitLocation *start, const CISLitLocation *end, const char *text, int value, const CISLitIndexKey *key) __asm__("FUN_08cdc09c");
+    void add(const CISLitLocation &start, const CISLitLocation &end, const char *text, int value, const CISLitIndexKey *key) __asm__("FUN_08cdc09c");
     void sort(CISLitDecodeTree *tree) __asm__("FUN_08cdc140");
     int isAmbiguous(int index) const __asm__("FUN_08cdc284");
     const char *getText(int index, int size, char *text) const __asm__("FUN_08cdc2fc");
     int find(const char *text, int *first, int *second) const __asm__("FUN_08cdc3d8");
     void clear() __asm__("FUN_08cdbec4");
     ~CISLitIndexBuffer();
+
+    int isFull() const { return m_keySize >= m_keyAmount; }
 
     int m_type;
     CISLitIndexEntry *m_keys;

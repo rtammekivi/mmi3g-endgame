@@ -54,15 +54,15 @@ const char *CISLitIndexBuffer::addText(const char *text)
     return target;
 }
 
-void CISLitIndexBuffer::add(const CISLitLocation *start, const CISLitLocation *end, const char *text, int value, const CISLitIndexKey *key)
+void CISLitIndexBuffer::add(const CISLitLocation &start, const CISLitLocation &end, const char *text, int value, const CISLitIndexKey *key)
 {
     if (m_keySize >= m_keyAmount)
         return;
     const char *copy = addText(text);
     if (!copy || !m_keys)
         return;
-    m_keys[m_keySize].m_start = *start;
-    m_keys[m_keySize].m_end = *end;
+    m_keys[m_keySize].m_start = start;
+    m_keys[m_keySize].m_end = end;
     m_keys[m_keySize].m_text = copy;
     m_keys[m_keySize].m_value = value;
     m_keys[m_keySize].m_key.m_first = key->m_first;

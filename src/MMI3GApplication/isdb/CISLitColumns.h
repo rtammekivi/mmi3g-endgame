@@ -9,6 +9,7 @@ class CISLitColumns {
 public:
     enum { ColumnAmount = 34, FirstAttribute = 7, TextSize = 120 };
 
+    int isSorted() const __asm__("FUN_08ccb52c");
     int isAttribute() const __asm__("FUN_08ccb530");
     int getValueIndex() const __asm__("FUN_08ccb53c");
     int getNameIndex() const __asm__("FUN_08ccdba0");
@@ -21,7 +22,8 @@ public:
     void moveSeparator(int column) __asm__("FUN_08ccdf5c");
 
     unsigned m_type;
-    char m_header[12];
+    short m_number;
+    char m_header[10];
     CISLitColumnText m_columns[ColumnAmount];
     int m_lastType;
     char m_text[256];

@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CISLitColumns.h"
 #include "CISLitSearch.h"
 
 class CISLitSearchPool;
@@ -13,6 +14,15 @@ struct CISLitSearchSlot {
     void open(const char *name) __asm__("FUN_08ccd9e8");
     int openText(int index, CISLitSearchPool *pool) __asm__("FUN_08ccda44");
     int openNextText(CISLitSearchPool *pool) __asm__("FUN_08ccdae4");
+
+    int advance()
+    {
+        if (m_index > 0) {
+            m_index--;
+            return 1;
+        }
+        return m_search.nextText(1);
+    }
 
     int m_isUsed;
     int m_isActive;
@@ -51,10 +61,17 @@ public:
     CISLitSearchSlot *getActive() const __asm__("FUN_08ccbe40");
     int getResultAmount() const __asm__("FUN_08ccbe80");
     int isRootOpen() const __asm__("FUN_08ccbee0");
-    CISLitTreeNode *getTree() const __asm__("FUN_08ccc460");
+    CISLitDecodeTree *getTree() const __asm__("FUN_08ccc460");
     int find(int first, int last, int isExact, const char *text, int *isMore, void *results, char *extra, void *context) __asm__("FUN_08ccbff8");
     int findOne(int index, int isExact, const char *text, int *isMore, void *results, void *context) __asm__("FUN_08ccc35c");
     int getResults(int first, int last, CISLitSearchResult *results, int *isMore) __asm__("FUN_08ccc38c");
+    int prepare(const CISLitColumns *columns, int mode) __asm__("FUN_08ccb6cc");
+    int fillColumns(CISLitSearchSlot *slot, CISLitColumns *columns, int isComplete) __asm__("FUN_08ccc784");
+    int countTexts(int total, int amount, int &position, int &matches, int &texts) __asm__("FUN_08ccbf38");
+    int openTexts(CISLitColumns *columns, int amount) __asm__("FUN_08ccca70");
+    int searchName(const CISLitColumns *columns, int first, int last, int mode) __asm__("FUN_08ccd298");
+    int openLocation(const CISLitLocation *location, CISLitColumns *columns) __asm__("FUN_08ccd33c");
+    int openStreet(CISLitColumns *columns) __asm__("FUN_08ccd3c0");
     CISLitDatabaseIterator *openIterator() __asm__("FUN_08cccc1c");
     int getLowestValue(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccc48");
     int getHighestValue(CISLitDatabaseIterator *iterator) __asm__("FUN_08cccc98");

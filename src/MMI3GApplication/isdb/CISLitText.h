@@ -48,6 +48,7 @@ public:
     void reset() __asm__("FUN_08cc734a");
     bool isNull() const { return m_block < 0; }
     int getBlock() const { return m_block; }
+    int getIndex() const { return (unsigned short)m_index; }
 
     int m_block;
     short m_index;

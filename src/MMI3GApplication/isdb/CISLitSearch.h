@@ -85,11 +85,46 @@ public:
     int openName(int isFirst, int mode) __asm__("FUN_08cda624");
     int hasNames(const CISLitLocation *location) __asm__("FUN_08cdade0");
     const char *readText(int index, CISLitLocation *first, CISLitLocation *last, int mode, char *prefix, char *suffix) __asm__("FUN_08cd5d10");
-    int readNumber(int index, void *number, char *text) __asm__("FUN_08cd3f5c");
-    int getState(const void *location) const __asm__("FUN_08cd5048");
+    int readNumber(int index, int *number, CISLitLocation *location) __asm__("FUN_08cd3f5c");
+    int getState(const CISLitLocation *location) const __asm__("FUN_08cd5048");
     const char *getName() __asm__("FUN_08ccb508");
+    int positionCurrent(const CISLitLocation *location) __asm__("FUN_08cd1b84");
+    void loadTree(const CISLitLocation &location, int amount) __asm__("FUN_08cd1d74");
+    int setValue(int value) __asm__("FUN_08cd1eac");
+    void collectRanges() __asm__("FUN_08cd3648");
+    int collectTexts(const CISLitSearchEntry &entry) __asm__("FUN_08cd3750");
+    void setNumber(const char *text, CISLitSearchEntry *entry) __asm__("FUN_08cd40e0");
+    int getRangeTexts(char *text, int size) __asm__("FUN_08cd50e0");
+    CISLitLocation getSideLocation(int side) __asm__("FUN_08cd51b0");
+    int openEntry(int index, int isNew) __asm__("FUN_08cd8f78");
+    int search(int value, int mode) __asm__("FUN_08cd7490");
+    int searchText(const char *text, int size, int mode, int isExact) __asm__("FUN_08cd5360");
+    int enterValue(int type, int value) __asm__("FUN_08cd92d4");
+    int enterText(int type, const char *text) __asm__("FUN_08cd9360");
+    void restart(int value) __asm__("FUN_08cda414");
+    int enterStreet() __asm__("FUN_08cda48c");
+    int readNames(const CISLitLocation *location, char *street, char *suffix, CISLitLocation &first, CISLitLocation *last, char *city) __asm__("FUN_08cd2e80");
+    const char *getFirstText(int *state, int mode, char *prefix, CISLitLocation *last, CISLitLocation *first, char *suffix) __asm__("FUN_08cd68a0");
+    const char *getNextText(int *state, int mode, char *prefix, CISLitLocation *last, CISLitLocation *first, char *suffix) __asm__("FUN_08cd65fc");
+    int countTexts(int total, int amount, int &position, int &matches, int &texts) __asm__("FUN_08cd697c");
+    int countNumbers() __asm__("FUN_08cd52bc");
+    int addTargets() __asm__("FUN_08cd23a4");
+    int findCrossing(const CISLitLocation *location, int isDistrict, int index, char *text) __asm__("FUN_08cd2ce8");
+    int readCharacter(const unsigned char **text, int *size) const __asm__("FUN_08cd4090");
+    int openLocation(unsigned index) __asm__("FUN_08cd38c0");
+    int nextRange(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd4400");
+    const char *getIteratorText(CISLitDatabaseIterator *iterator) __asm__("FUN_08cd31a0");
+    int nextText(int mode) __asm__("FUN_08cd6ac8");
+    int searchName(int first, int last, const char *text, int mode) __asm__("FUN_08cdae88");
+    int isCancelled() const __asm__("FUN_08cd15a8");
 
     const CISLitSearchEntry &getCurrent() const { return m_entries[m_current]; }
+    CISLitSearchEntry &getCurrent() { return m_entries[m_current]; }
+    static int isUnset(CISLitLocation location) { return location.m_block < 0; }
+    int getTreeEncoding() const { return m_treeEncoding; }
+    int getTreeSize() const { return m_treeSize; }
+    int isTreeWanted() const { return m_hasTree; }
+    const CISLitLocationList *getList() const { return (const CISLitLocationList *)&m_list; }
 
     CISLitDatabase *m_database;
     CISLitDatabaseIterator m_iterator;
@@ -112,13 +147,22 @@ public:
     int m_block;
     CISLitLocation m_location;
     int m_locationIndex;
-    unsigned m_flags;
+    union {
+        unsigned m_flags;
+        struct {
+            unsigned m_reservedFlags : 28;
+            unsigned m_treeEncoding : 1;
+            unsigned m_hasTree : 1;
+            unsigned m_treeSize : 1;
+            unsigned m_unusedFlag : 1;
+        };
+    };
     int m_result;
     CISLitLocation m_nextLocation;
     int m_nextIndex;
     char m_hasNext;
     int m_nextValue;
-    CISLitTreeNode *m_tree;
+    CISLitDecodeTree *m_tree;
     int m_treeIndex;
     int m_treeAmount;
     int m_treeTotal;

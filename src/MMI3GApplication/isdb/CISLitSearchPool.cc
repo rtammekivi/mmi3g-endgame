@@ -86,7 +86,7 @@ int CISLitSearchPool::isRootOpen() const
     return 0;
 }
 
-CISLitTreeNode *CISLitSearchPool::getTree() const
+CISLitDecodeTree *CISLitSearchPool::getTree() const
 {
     CISLitSearchSlot *active = getActive();
     return active ? active->m_search.m_tree : 0;
