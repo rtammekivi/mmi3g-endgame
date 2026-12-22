@@ -3890,6 +3890,11 @@ Parked functions, with the best attempt and what was ruled out:
   new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
 - `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
   firmware rebuilds the address and keeps `operator=` in r13. Entry members, inline accessors and `reference()` forms ruled out.
+  In ours the address of the copy (fp + 8, argument of the copy constructor) and the address of `m_thread` (fp + 16) are
+  one pseudo, the second made from the first by `add #8` in the regmove dump, so it lives across the constructor call and
+  takes r8; the original computes both from r14, each for one use. The accessor form makes no difference (by value, by
+  reference, `entries()[i]`, `operator[]`, a source reference first: the same code). Also ruled out: an empty
+  `while (0)` behind the copy or inside `at`, `-fno-regmove`.
 - `08068cb4` (`CHBDeviceAdmin::processMessage`): same size, all but one spot matches: where a simulated device gets
   `m_isDefault = 1`, the firmware loads the constant before the address (`mov #1,r1; mov r4,r2`), ours after it, which
   shifts `r1`/`r2` in the next reload. Setter shapes, flag types and assignment orders ruled out.
