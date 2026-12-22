@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringD1Ev=0x08609ae0 _ZN21CASWDLUnfinishedEntryC1Ev=0x086c8708 _ZN9CSWStringD2Ev=0x08609ae0 */
-/* asmtree-syms: */
 #include "CASWDLStartAppListUnfinishedDL.h"
 #include "CHBTrace.h"
 

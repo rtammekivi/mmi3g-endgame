@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN17CInterfaceVersionD1Ev=0x08084da2 */
-/* asmtree-syms: */
 #include "CSPSwdlDevCtrlProxy.h"
 
 extern const CSPSwdlReplyMap s_replyMap __asm__("d_09ce51c0");

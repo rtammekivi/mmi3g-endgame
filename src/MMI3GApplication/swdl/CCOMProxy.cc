@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZN25CASWDLCheckedSocketStreamC1EP14CCOMConnectioni=0x086be548 _ZN25CASWDLCheckedSocketStreamD1Ev=0x086be5a4 _ZN13CCOMProxyBaseC2Ev=0x086bcc84 _ZN14CCOMHandlerMapC1Ev=0x086bd01c _ZN10CCOMServerC1Ev=0x086bd9d8 _ZN19CCOMReceiverStarterC1EP10CCOMServer=0x086bda6c _ZN9CCOMProxyC1Ev=0x086bd034 _ZTV9CCOMProxy=0x095c63fc */
-/* asmtree-syms: */
 #include "CCOMProxy.h"
 #include "CHBTrace.h"
 
@@ -18,7 +17,6 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int printLine(const char *format, ...) __asm__("FUN_08048fc4");
 void registerProxy(CCOMProxy *proxy) __asm__("FUN_086bcc1c");
 int startReceiver(const CCOMReceiverStarter &starter, const char *name) __asm__("FUN_086bccf4");
-CCOMInput &operator>>(CCOMInput &stream, int &value) __asm__("FUN_0805e9d8");
 CCOMInput &readType(CCOMInput &stream, unsigned &value) __asm__("FUN_086bcbec");
 
 extern const CHBTraceInfo s_trace __asm__("d_09ce5138");
@@ -49,7 +47,7 @@ void CCOMProxy::processEvent(CCOMMessageEvent &event)
     unsigned char kind = 0;
     input >> kind;
     if (kind == 4) {
-        int value = 0;
+        long value = 0;
         input >> value;
         return;
     }

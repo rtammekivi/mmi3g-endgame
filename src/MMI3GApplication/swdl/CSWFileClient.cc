@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN7CSWLockC1EPv=0x086eb0e4 _ZN7CSWLockD1Ev=0x086eb108 */
-/* asmtree-syms: */
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSWLock.h"
 

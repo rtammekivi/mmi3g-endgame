@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN13CSWDeviceListC1Eii=0x0860f394 _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _ZN19CASWDLDeviceTimeOutC1Ev=0x086cb308 _ZTV19CASWDLDeviceTimeOut=0x095c89dc __divdi3_i4=0x0804c428 */
-/* asmtree-syms: */
 #include "CASWDLDeviceTimeOut.h"
 #include "CASWDownloadCtrlDataContainer.h"
 

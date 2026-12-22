@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZdlPv=0x0807e414 _ZN12CHBErrorDataC1Ei=0x08c7aa24 _ZN12CHBErrorDataC1Ev=0x08c7aa10 _ZN12CHBErrorDataD1Ev=0x08c7aa60 _ZN13CSWDeviceListC1Eii=0x0860f394 _ZN13CSWDeviceListD1Ev=0x0860caa4 _ZN13CSWFileReaderC1Ev=0x086e6200 _ZN13CSWFileReaderD1Ev=0x086e6554 _ZN13CSWFileWriterC1Ev=0x086e4808 _ZN13CSWFileWriterD1Ev=0x086e5bfc _ZN18CHBDiagnosisClientC2Ev=0x0902aad8 _ZN18CHBDiagnosisClientD2Ev=0x0902aafc _ZN22CHBErrorMemoryListenerC2Ev=0x08071044 _ZN22CHBErrorMemoryListenerD2Ev=0x0807105c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CSWStringC1EPKc=0x08609af8 _ZN9CSWStringC1Ev=0x08609ac0 _ZN9CSWStringD1Ev=0x08609ae0 _Znwj=0x0807e738 _ZNK7CHBListIiEixEi=0x080d3950 _ZN16CASWDLSvmDtcInfoC1Ev=0x086c72a8 _ZN14CASWDLSvmTableC1ERK9CSWStringS2_=0x086d9220 _ZN14CASWDLSvmTableD1Ev=0x086d91d8 _ZTV16CASWDLSvmManager=0x095c70f8 _ZN16CASWDLSvmManagerC1Ev=0x086c5ddc _ZN16CASWDLSvmManagerD0Ev=0x086c5c94 memcpy=0x08049910 */
-/* asmtree-syms: */
 #include "CASWDLSvmManager.h"
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CHBTrace.h"

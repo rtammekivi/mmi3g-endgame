@@ -3027,3 +3027,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   addresses spilled locals as `r14 + 380` plus an offset where the firmware indexes each with `r0`. Shared `i`/`j`,
   inline setters, `isSame(a, b)` returning `b == a` and an int `state() == 0 || state() == 4` argument each removed
   differences; count accessors, loop forms and flags did not change the rest.
+- `086aeb98` (`CSWDLITClient::responseVersionList`): 324/324; only the load of `m_type` for the first
+  `trace.info(s_versionInfo, ...)` is scheduled later than in the firmware. Ruled out: value, reference, enum, struct
+  and pointer accessors, `c_str` forms, casts, flags.
+- `086c0d0c` (`CSPSwdlDevCtrlClientBase::onMessage`): 715/715, only the head differs: the firmware keeps `msg` in `r1`
+  (`mov r5,r1`) and gives `type` `r5`. The body is an outer `switch (type)` (514/515 attribute, 516/517 failure,
+  512/513 response); a response case loads each validity into an int, takes the value by reference, then folds
+  `valid = isValid(valid, validity)` with `isValid` returning 1/0 from an `if`. Ruled out: every order of the three
+  message loads, a second message pointer or reference, accessors, signed and const types, `switch (msg->m_type)`, flags.
+- Not functions of their own: `086a5bae` and `086a5c02` begin inside the previous function; `086aaf24` and `086c4b7c`
+  are static-init glue.

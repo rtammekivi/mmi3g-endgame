@@ -1,6 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-defer-pop -fcheck-new -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN13CSWDataBufferC1Eii=0x086e4058 _ZN13CSWDataBufferC1ERKS_=0x086e4084 _ZN13CSWDataBufferD1Ev=0x086e40b8 _ZN9CSWStringC1ERK9CHBString=0x08609b1c _ZN9CSWStringD1Ev=0x08609ae0 _ZN13CHBDataStreamC1Ev=0x0807dd08 _ZN13CHBDataStreamD1Ev=0x0807d524 */
-/* asmtree-syms: */
 #include "CRBLogDevSoftwareDownload.h"
 #include "CSWString.h"
 
