@@ -2431,10 +2431,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Also ruled out: the third argument as a real member by reference, through a reference or pointer local, an inline
   getter, a base class at `+0x4fc` passed as `*this`, a static callee taking `this`, a `const int` local for the 3, an
   early `return`. The callees are `ViewResult2nd`/`ViewResult(const int &, const T &)`.
-- Parked: `0887c544` (`this->f56c = name; c = this->f1a0; this->f1b8 = c->vt[3](c, this + 0x168,
-  CHBString(s_09681134), 0, 0, 0);`): the firmware keeps `this` in r8 and builds `this + 0x17c` and `this + 0x168` in
-  r10/r9 with the vtable in r12; ours adds `0x168` into `this`'s own register and keeps one callee-saved register
-  less. A vtable local and taking both addresses before the assignment give the same or worse.
 - Parked: `08873b10` (find the service, then add or remove the stage listener). After `svc.service = find()` and the null
   test on r0, firmware reloads the pointer: the add branch via `@(0x24c,self)`, the remove branch through a fresh
   `self+0x23c` base. Plain fields CSE the return value. A `const &` accessor or a `volatile` field reload through a
