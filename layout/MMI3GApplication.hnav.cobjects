@@ -731,6 +731,11 @@ split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyRequests.cc
 split src/MMI3GApplication/bt/CSGDeviceDataProxyRequests.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneProxyRequests.cc
 split src/MMI3GApplication/bt/CSGTextToSpeechDeviceStub.cc
+split src/MMI3GApplication/bt/callListElementsEqual.cc
+split src/MMI3GApplication/bt/CSGTextToSpeechDeviceSpeaking.cc
+split src/MMI3GApplication/bt/PhoneNotificationConsumer.cc
+split src/MMI3GApplication/bt/SSCallBarringCallback.cc
+split src/MMI3GApplication/bt/CSGDeviceDataCallbacks.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceSMSStub.cc
 split src/MMI3GApplication/bt/CSGDeviceDataStub.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStub.cc
