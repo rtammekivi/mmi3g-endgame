@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHBProxy.h"
 #include "CSGNavAppData.h"
 
 class CHBClient {
@@ -12,9 +13,20 @@ public:
 
 protected:
     void disconnect() __asm__("FUN_080933dc");
+    void setAttributeState(unsigned id, int state) __asm__("FUN_08093098");
+    void dispatch(unsigned responseId, unsigned id, unsigned type, int sequence) __asm__("FUN_08093a20");
+
+    int m_4[8];
+    CInterfaceVersion m_version;
+    char m_42[58];
+};
+
+class CSGNavAppMessage : public CHBProxyMessage {
+public:
+    const CSGNavAppData &data() const { return m_data; }
 
 private:
-    int m_4[24];
+    CSGNavAppData m_data;
 };
 
 class CSGNavAppProxy : public CHBClient {
@@ -22,6 +34,7 @@ public:
     CSGNavAppProxy(int owner, int address);
     virtual ~CSGNavAppProxy();
     void operator delete(void *object) __asm__("FUN_0807e414");
+    void handleMessage(const CSGNavAppMessage &message) __asm__("FUN_08107a44");
 
 private:
     unsigned m_0;
