@@ -22,6 +22,8 @@ public:
     CNavRoute m_route;
 };
 
+class CNavRouteDataList;
+
 class CNavRouteList {
 public:
     const CNavRouteListEntry &operator[](int index) const __asm__("FUN_08152f70");
@@ -37,6 +39,7 @@ public:
                           const CHBString &name, int icon, int position) __asm__("FUN_08dcc64c");
     int requestRmRouteReplace(CSGNavRouteMemoryListener *listener, int id, const CNavRoute &route, int index, int flags,
                               const CHBString &name, int icon) __asm__("FUN_08dcc7d0");
+    int requestRmPersistentRouteSet(CSGNavRouteMemoryListener *listener, const CNavRouteDataList &routes) __asm__("FUN_08dcd05c");
     const int &getRmSize(int &state) const { state = m_sizeState; return m_size; }
 
 private:
