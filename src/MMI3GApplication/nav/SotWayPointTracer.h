@@ -15,14 +15,29 @@ struct SNavPoint {
 struct SNavPosition {
     SNavPosition() __asm__("FUN_08f3e364");
     SNavPosition &operator=(const SNavPosition &other) __asm__("FUN_08f3e3c8");
+    int number() const __asm__("FUN_08f3aafa");
+    void countUp() __asm__("FUN_08f3aae4");
 
     int m_longitude;
     int m_latitude;
     int m_direction;
     int m_time;
-    int m_16[14];
-    int m_segment;
-    int m_76[2];
+    int m_16;
+    char m_20;
+    SNavPoint m_matched;
+    int m_36;
+    int m_streetDistance;
+    int m_44[3];
+    short m_country;
+    short m_region;
+    int m_60;
+    short m_64;
+    short m_66;
+    short m_68;
+    char m_flags;
+    int m_number;
+    int m_isSimulated;
+    int m_isReversed;
 };
 
 struct SotStatistics {
@@ -88,12 +103,16 @@ class SotWayPointMarker {
 public:
     SotWayPointMarker(int isActive) __asm__("FUN_08f35b32");
     SotWayPointMarker(const SotWayPointMarker &other);
+    void markPosition(const SNavPosition *position, int color) __asm__("FUN_08f3c550");
     void mark(const SNavPosition *position, const char *text, int color) __asm__("FUN_08f3c598");
+    void markMatch(const SNavPosition *from, const SNavPosition *to, int color) __asm__("FUN_08f3c63c");
     void markPoint(const SotWayPoint *point, int color) __asm__("FUN_08f3c68c");
     void markText(const SotWayPoint *point, const char *text, int color) __asm__("FUN_08f3c720");
     void markLine(const SotWayPoint *from, const SotWayPoint *to, int color) __asm__("FUN_08f3c818");
 
 private:
+    const char *colorName(int color) const __asm__("FUN_08f3c4c0");
+
     int m_isActive;
 };
 
