@@ -8029,3 +8029,18 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A by-value parameter that the callee changes looks like a non-const reference in the callee. In the caller the temporaries built after the
   vtable load give it away.
 - Constructors and destructors with dozens of interface bases can be generated from the firmware's vtable stores: one template base per index.
+- **`const` on parameters and pointer globals changes the code**: a parameter declared `const` at the top level (`T *const p`, `const int n`)
+  is a read-only pseudo with its own stack slot, which moves spills and register order. `extern T *const g` makes the load independent
+  of the register pushes, so it is scheduled above the end of the prologue. Try both before permuting declarations.
+- Only the delay slot of a branch differs (ours takes the instruction from the branch target): the original predicts the branch the
+  other way. `__builtin_expect` on that test, or `-fno-guess-branch-probability`.
+- A constant used both as a size and as a frame offset is loaded twice with `-fno-rerun-cse-after-loop`. The same flag gives
+  `movt; neg; add #0` for `if (x != 0) return 0; return -1;`.
+- An `add #n,r15` kept in front of the epilogue: the body is inside `do { ... break; ... } while (0)`.
+- `(!isLoaded & (ticks > 0)) && !isCancelled` in the guard and in the loop: `ticks` is known in the guard, which leaves an
+  unfolded `xor #1; and #1; tst`.
+- A flag declared after the call it follows (`int file = open(); bool written = false;`) is set in a delay slot and can reuse the register
+  of the dying `this`.
+- **Stack slots of class locals**: a small plain class goes to the stack after the other scopes' integers, a `volatile` one at its
+  declaration, and one with a declared copy constructor or destructor reuses freed slots.
+- A virtual conversion operator on a local object is called through the constant vtable address, a virtual method directly.
