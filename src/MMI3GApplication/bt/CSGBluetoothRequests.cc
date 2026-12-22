@@ -80,7 +80,7 @@ int CSGBluetooth::requestSetAuthentication(CSGClient *client, const CBTDevice &d
     return m_sequence;
 }
 
-int CSGBluetooth::requestStartInquiry(CSGClient *client, unsigned char maxResponses, const unsigned short length)
+int CSGBluetooth::requestStartInquiry(CSGClient *client, const unsigned char maxResponses, const unsigned short length)
 {
     track(0x80000001, ++m_sequence, client);
     CSGBluetoothRequestMessage *message = createRequest(3);

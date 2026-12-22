@@ -690,6 +690,12 @@ split src/MMI3GApplication/bt/CSGBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CBTProxyDispatch.cc
 split src/MMI3GApplication/bt/CSGBluetoothRequests.cc
 split src/MMI3GApplication/bt/CSGBluetoothRequest.cc
+split src/MMI3GApplication/bt/CSGBluetoothData.cc
+split src/MMI3GApplication/bt/CSGBluetoothStubSend.cc
+split src/MMI3GApplication/bt/CSGBluetoothProxyMessage.cc
+split src/MMI3GApplication/bt/CSGBluetoothProxy.cc
+split src/MMI3GApplication/bt/CSGBluetoothDeviceStubSend.cc
+split src/MMI3GApplication/bt/CSGBluetoothDeviceProxyMessage.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp2.cc
 split src/MMI3GApplication/bt/CSPHBtPresCtrlStubResp.cc
