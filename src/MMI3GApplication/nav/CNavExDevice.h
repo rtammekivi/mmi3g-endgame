@@ -47,6 +47,7 @@ public:
     const CHBString &at(int index) const __asm__("FUN_0806c590");
     void append(const CHBString &text) __asm__("FUN_08064d54");
     void clear() __asm__("FUN_0806e1c4");
+    void resize(int size, const CHBString &fill) __asm__("FUN_0806e14c");
 
 private:
     int m_size;
@@ -76,6 +77,7 @@ public:
     int parse(const CMostPayload &payload) __asm__("FUN_081b04b4");
     int write(CNavDataBuffer &buffer) const __asm__("FUN_081b05d4");
     int assign(int value) __asm__("FUN_081b03e4");
+    int isEqual(int value) const __asm__("FUN_081b040c");
 };
 
 class CNavWaypointFilter {
@@ -90,11 +92,19 @@ public:
     virtual int parse(const CMostPayload &payload);
     virtual int write(CNavDataBuffer &buffer) const;
     int read(const CMostPayload &payload) __asm__("FUN_08e30968");
+    void clear() __asm__("FUN_08e305c0");
+};
+
+class CNavWaypointDescription {
+public:
+    int parse(const CMostPayload &payload) __asm__("FUN_08e313d4");
+    void clear() __asm__("FUN_08e31074");
 };
 
 class CNavLocationCriteria {
 public:
     int parse(const CMostPayload &payload) __asm__("FUN_08e3b020");
+    int parseSelection(const CMostPayload &payload) __asm__("FUN_08e3b3a4");
     void clear() __asm__("FUN_08e3a9d8");
 };
 
@@ -106,11 +116,37 @@ public:
 class CNavLanguage {
 public:
     void split(unsigned char &language, unsigned char &region, unsigned short &variant) const __asm__("FUN_08e3c038");
+    void set(unsigned char language, unsigned char region, unsigned short variant) __asm__("FUN_08e3c05c");
 };
 
 class CNavSoftwareVersion {
 public:
     int parse(const CMostPayload &payload) __asm__("FUN_08e31614");
+};
+
+class CNavVersionText {
+public:
+    int write(CNavDataBuffer &buffer) const __asm__("FUN_08e319c0");
+
+private:
+    int m_0[5];
+};
+
+class CNavVersionSet {
+public:
+    virtual ~CNavVersionSet();
+
+private:
+    int m_4[5];
+
+public:
+    CNavVersionText m_software;
+    CNavVersionText m_database;
+};
+
+class CNavSpeakers {
+public:
+    int parse(const CMostPayload &payload) __asm__("FUN_08e32f50");
 };
 
 class CNavDisk {
@@ -123,6 +159,7 @@ class CNavDiskList {
 public:
     int size() const __asm__("FUN_08e3d26c");
     const CNavDisk &at(int index) const __asm__("FUN_08e3d2b4");
+    int update(unsigned char id, const CNavDataBuffer &text) __asm__("FUN_08e3d51c");
 };
 
 class CNavTrip {
@@ -164,11 +201,142 @@ public:
     virtual ~CNavMatchedLocation();
     virtual void v2();
     virtual int write(CNavDataBuffer &buffer) const;
+    int parse(const CMostPayload &payload) __asm__("FUN_08e3b020");
+    void clear() __asm__("FUN_08e3a9d8");
     int count() const { return m_count; }
 
 private:
     int m_4;
     int m_count;
+};
+
+class CNavEntryList {
+public:
+    void clear() __asm__("FUN_08e2b5e4");
+};
+
+class CNavLaneList {
+public:
+    void clear() __asm__("FUN_08e2b830");
+};
+
+class CNavSignPost {
+public:
+    virtual ~CNavSignPost();
+    int parse(const CMostPayload &payload) __asm__("FUN_08e3445c");
+
+private:
+    int m_4[3];
+
+public:
+    CNavEntryList m_entries;
+};
+
+class CNavLanes {
+public:
+    virtual ~CNavLanes();
+    int parse(const CMostPayload &payload) __asm__("FUN_08e3c8c4");
+
+    CNavLaneList m_entries;
+};
+
+class CNavRouteSections {
+public:
+    int parse(const CMostPayload &payload) __asm__("FUN_08e377fc");
+};
+
+class CNavMapSegments {
+public:
+    int parse(const CMostPayload &payload) __asm__("FUN_08e39118");
+    void clear() __asm__("FUN_08e39100");
+};
+
+class CNavManeuverDescriptor {
+public:
+    int parse(const CMostPayload &payload) __asm__("FUN_08e383d4");
+
+private:
+    int m_0[4];
+
+public:
+    unsigned char m_state;
+    unsigned char m_count;
+};
+
+class CNavTripDefinition {
+public:
+    int parse(const CMostPayload &payload, int offset) __asm__("FUN_08e34b28");
+};
+
+class CNavMatchList {
+public:
+    int parse(const CMostPayload &payload) __asm__("FUN_08e3a42c");
+    void clear() __asm__("FUN_08e3a2d4");
+};
+
+class CNavIntList {
+public:
+    int size() const { return m_size; }
+    const int &at(int index) const __asm__("FUN_080d3950");
+
+private:
+    int m_size;
+    int m_4[3];
+};
+
+class CNavSegmentIdValue : public CNavSegmentId {
+public:
+    CNavSegmentIdValue();
+    ~CNavSegmentIdValue();
+
+private:
+    int m_0[5];
+};
+
+class CNavDeviationRequest {
+public:
+    CNavDeviationRequest();
+    ~CNavDeviationRequest();
+    void setUnblockAll() __asm__("FUN_08e3de44");
+    void setJamAhead(int length) __asm__("FUN_08e3de18");
+    int write(CNavDataBuffer &buffer) const __asm__("FUN_08e3df20");
+
+private:
+    int m_0[3];
+};
+
+class CNavDeviationList : public CNavDataObject {
+public:
+    CNavDeviationList();
+    ~CNavDeviationList();
+    CNavDataBuffer &append(int capacity) __asm__("FUN_08e3ee64");
+
+private:
+    int m_4;
+};
+
+class CNavPositionInfo {
+public:
+    virtual ~CNavPositionInfo();
+
+    int m_4;
+    int m_longitude;
+    int m_latitude;
+    int m_10;
+    int m_state;
+    unsigned char m_direction;
+    unsigned char m_quality;
+    short m_height;
+    unsigned char m_satellites;
+    signed char m_slope;
+    int m_20;
+    unsigned short m_speed;
+    unsigned char m_zone;
+    unsigned char m_zoneLetter;
+    int m_28;
+    unsigned char m_fix;
+    unsigned char m_source;
+    unsigned char m_accuracy;
 };
 
 class CNavDateTime {

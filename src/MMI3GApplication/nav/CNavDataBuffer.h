@@ -3,6 +3,8 @@
 
 #include "CHBString.h"
 
+class CMostPayload;
+
 #pragma interface
 
 extern int navTextEncoding __asm__("d_09a328e4");
@@ -69,6 +71,8 @@ public:
     void writeShort(unsigned short value) __asm__("FUN_08df04ac");
     void writeInt(int value) __asm__("FUN_08df0500");
     void writeMode(int mode) __asm__("FUN_08df0498");
+    int assignPayload(const CMostPayload &payload) __asm__("FUN_08deff94");
+    void writeSelection(int mode) __asm__("FUN_08df0478");
     int isOk() const __asm__("FUN_08df0438");
     void writeLong(int high, int low)
     {
