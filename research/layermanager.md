@@ -10,3 +10,8 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `slogi` and `slogb` were referenced only by collected code (`gcname`).
 - `textalign 2`: `.text` starts 4-aligned at `0x080424ac`.
 - mkifs_strip form: `mkifs_strip.py --fill-bss --size 110592`.
+- C: GCC 3.4.4 `-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time -fno-crossjumping
+  -fno-rerun-cse-after-loop` (srv-hddmgr's set, the build's default for `layout/layermanager.cobjects`), assembled with
+  `--no-pad-sections`.
+- The author's shape: locals initialised at the declaration (`int i = 0;` ahead of `for (i = 0; ...)`), one `if` with an
+  early return per argument check, `key == map->keys[i]` operand order.
