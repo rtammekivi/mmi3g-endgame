@@ -61,6 +61,8 @@ struct CGnTraceAssert {
     const char *const m_condition;
 };
 
+#define GN_DEBUG() CGnTraceNull()
+
 #define GN_TRACE(context, level, arguments) \
     do { \
         if (isTraceEnabled(level)) \

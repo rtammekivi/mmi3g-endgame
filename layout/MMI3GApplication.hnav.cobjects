@@ -3700,6 +3700,11 @@ split src/MMI3GApplication/nav/CNaviLocation.cc
 split src/MMI3GApplication/nav/CNaviPosition.cc
 split src/MMI3GApplication/hydra/CGFileResource.cc
 split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
+split src/MMI3GApplication/hydra/CGLayerEventReceiver.cc
+split src/MMI3GApplication/hydra/CGMostFileResourceLocator.cc
+split src/MMI3GApplication/hydra/CGMostProxyFactory.cc
+split src/MMI3GApplication/hydra/CGResourceEventReceiver.cc
+split src/MMI3GApplication/hydra/CHBStringListRemove.cc
 split src/MMI3GApplication/hydra/CGFileResourceTask.cc
 split src/MMI3GApplication/hydra/CGHeapWorkerThread.cc
 split src/MMI3GApplication/hydra/CGResource.cc

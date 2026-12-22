@@ -6,14 +6,6 @@
 
 extern "C" void *memcpy(void *to, const void *from, unsigned size);
 
-class CGTaskEventBase {
-public:
-    CGTaskEventBase(CGTask *task);
-    void send() __asm__("FUN_080b39ec");
-
-    CGTask *m_task;
-};
-
 class CGTaskEvent : public CGTaskEventBase {
 public:
     CGTaskEvent(CGTask *task) : CGTaskEventBase(task) {}

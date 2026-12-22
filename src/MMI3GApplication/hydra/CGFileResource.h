@@ -22,7 +22,7 @@ int lockMutex(CHBMutexPair *mutex) __asm__("FUN_0804c770");
 int unlockMutex(CHBMutexPair *mutex) __asm__("FUN_0804bd28");
 
 struct CGFileResourceDescription {
-    int m_type;
+    char m_type;
     CHBString m_name;
     unsigned long long m_size;
     CHBString m_fileName;

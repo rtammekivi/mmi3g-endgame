@@ -9,6 +9,11 @@
 class CGTask;
 class CGTaskWorkerThread;
 
+struct CGTaskQueueEvent {
+    int m_0[5];
+    CGTask *m_task;
+};
+
 enum { InvalidThreadId = 0x7fff };
 
 class CGTaskEventReceiverBase {
@@ -25,6 +30,7 @@ class CGTaskEventReceiver : public CGTaskEventReceiverBase {
 public:
     CGTaskEventReceiver();
     virtual ~CGTaskEventReceiver();
+    virtual void processEvent(CGTaskQueueEvent *event) __asm__("FUN_080b35a4");
 };
 
 template <class T> class CGSharedEventReceiver {
@@ -48,6 +54,14 @@ public:
 
     static T *m_receiver;
     static int m_users;
+};
+
+class CGTaskEventBase {
+public:
+    CGTaskEventBase(CGTask *task);
+    void send() __asm__("FUN_080b39ec");
+
+    CGTask *m_task;
 };
 
 class CGTaskQueueBase {
