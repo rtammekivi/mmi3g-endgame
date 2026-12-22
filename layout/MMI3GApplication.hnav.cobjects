@@ -5310,6 +5310,7 @@ split src/MMI3GApplication/nav/CNetBlockFblock.cc
 split src/MMI3GApplication/nav/CGMostSubsystemDefaultConfig.cc
 split src/MMI3GApplication/nav/CGPacketizerHandler.cc
 split src/MMI3GApplication/nav/CGPacketizerConnection.cc
+split src/MMI3GApplication/nav/CGMOSTSubSystem.cc
 split src/MMI3GApplication/hb/CHBSyncRoutingClientBaseMessage.cc
 split src/MMI3GApplication/hb/CHBNetBlockInformationClientBaseMessage.cc
 split src/MMI3GApplication/nav/CGAppMonSlave.cc

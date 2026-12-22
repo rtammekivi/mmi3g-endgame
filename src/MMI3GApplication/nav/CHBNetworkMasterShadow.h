@@ -51,6 +51,7 @@ public:
     virtual void processEvent(CHBTimerEvent &event) __asm__("FUN_08dd8e4c");
     virtual void processEvent(const CHBMostChipEvent &event) __asm__("FUN_08dd8b54");
 
+    void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08dd8a1c");
     void onNWMConfigurationMsg(const CHBMostChipMessage &message) __asm__("FUN_08dd9418");
     void onNWMCentralRegistryMsg(const CHBMostChipMessage &message) __asm__("FUN_08dd9538");
 

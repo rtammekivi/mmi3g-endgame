@@ -144,7 +144,7 @@ public:
     void removeAt(int index) __asm__("FUN_086a2c88");
 
 private:
-    int m_0[8];
+    int m_0[7];
 };
 
 class CHBMOSTServiceList : public CHBMOSTServiceAddressList {
@@ -171,6 +171,7 @@ public:
     void sendMessage(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
                      unsigned short functionId, unsigned char opType, unsigned short size, const unsigned char *data)
         __asm__("FUN_08dde974");
+    void initialize(int mode, int configuration) __asm__("FUN_08ddf0a0");
     void shutdown(int mode) __asm__("FUN_08dde604");
     void triggerInternalError(int error) __asm__("FUN_08dde64c");
     void reportInternalError(int error) __asm__("FUN_08dde68c");

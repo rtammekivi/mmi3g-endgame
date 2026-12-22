@@ -43,6 +43,7 @@ public:
     void onNetBlockMsg(const CHBMostChipMessage &message) __asm__("FUN_08dddcb8");
     void processInternalMostCommand(const CHBMostChipMessage &message) __asm__("FUN_08ddd3b8");
     void processEvent(const CHBMostChipEvent &event) __asm__("FUN_08ddd6cc");
+    void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08ddd884");
     void setDeviceConfigurationInvalid() __asm__("FUN_08ddd018");
     void triggerConfigurationNotOk() __asm__("FUN_08ddd368");
 

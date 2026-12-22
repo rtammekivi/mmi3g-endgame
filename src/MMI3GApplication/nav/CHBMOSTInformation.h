@@ -8,6 +8,32 @@
 
 class CHBMOSTAddressMap;
 template <class T> struct CHBList;
+class CHBServiceStatusListener;
+struct CHBServiceStatusEvent;
+class CHBNetBlockInformationHandler;
+class CHBNetServiceWrapper;
+class CHBNetworkMasterShadow;
+class CGDeviceScanner;
+class CHBMOSTInformation;
+class CHBMOSTDiagnostics;
+
+struct CHBLogDeviceEntry {
+    unsigned short contextId() const { return m_contextId; }
+    unsigned short fblockKey() const { return m_fblockKey; }
+
+    unsigned short m_contextId;
+    unsigned short m_fblockKey;
+};
+
+class CHBLogDeviceRegistry {
+public:
+    int count() const { return m_count; }
+    CHBLogDeviceEntry &at(int index) __asm__("FUN_08183fc4");
+
+private:
+    int m_count;
+    int m_4[11];
+};
 
 class CHBMOSTServiceBrokerProxy {
 public:
@@ -21,11 +47,15 @@ public:
     void removeContext(const unsigned short &contextId, unsigned char scope) __asm__("FUN_0808a270");
     void changePowerState(const unsigned short &contextId, const int &state) __asm__("FUN_0808a2fc");
     void changeInstance(const CHBMOSTServiceAddress &address, unsigned char instanceId) __asm__("FUN_0808a218");
+    void notify(unsigned attribute, CHBServiceStatusListener *listener) __asm__("FUN_0808a094");
+    void removeListener() __asm__("FUN_0808a034");
+    void registerThread(const char *name, const unsigned short &threadId) __asm__("FUN_0808a404");
     CHBMOSTServiceAddressList &registry() { return m_registry; }
     CHBMOSTServiceAddressList &pending() { return m_pending; }
     const CHBMOSTServiceAddressList &services() const { return m_pending; }
     int registryState() const { return m_registryState; }
     CHBMOSTServiceAddressList &announced() { return m_announced; }
+    CHBLogDeviceRegistry &logDevices() { return m_logDevices; }
     int announcedState() const { return m_announcedState; }
 
 private:
@@ -34,7 +64,7 @@ private:
     int m_132[50];
     CHBMOSTServiceAddressList m_pending;
     CHBMOSTServiceAddressList m_announced;
-    int m_396[12];
+    CHBLogDeviceRegistry m_logDevices;
     int m_registryState;
     int m_448[4];
     int m_announcedState;
@@ -42,17 +72,37 @@ private:
 
 class CHBMOSTDiagnostics {
 public:
+    CHBMOSTDiagnostics();
+    ~CHBMOSTDiagnostics();
+    void setNetService(CHBNetServiceWrapper *netService) { m_netService = netService; }
     void reportDeviceNoAnswer(unsigned short deviceId, unsigned char fblockId, unsigned char instanceId,
                               unsigned short functionId, unsigned char opType) __asm__("FUN_08dd6f58");
     void onNetOn() __asm__("FUN_08dd6bb4");
     void onNetOff() __asm__("FUN_08dd6c80");
     void onConfigurationState(unsigned char state) __asm__("FUN_08dd6e14");
+
+private:
+    int m_0[89];
+    CHBNetServiceWrapper *m_netService;
+    int m_360[6];
 };
 
 class CHBMOSTMsgDispatcher {
 public:
+    CHBMOSTMsgDispatcher(CHBNetServiceWrapper *netService, CHBNetBlockInformationHandler *netBlock,
+                         CHBMOSTDiagnostics *diagnostics);
+    ~CHBMOSTMsgDispatcher();
+    void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08ddac84");
+    void setDeviceScanner(CGDeviceScanner *scanner) { m_scanner = scanner; }
+    void setNetworkMaster(CHBNetworkMasterShadow *networkMaster) { m_networkMaster = networkMaster; }
     void removeAll() __asm__("FUN_08ddaca0");
     void removeServices(const CHBMOSTServiceAddressList &services) __asm__("FUN_08ddacb8");
+
+private:
+    int m_0[14];
+    CGDeviceScanner *m_scanner;
+    CHBNetworkMasterShadow *m_networkMaster;
+    int m_64[40];
 };
 
 class CHBMOSTTransceiver {
