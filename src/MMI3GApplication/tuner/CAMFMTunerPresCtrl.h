@@ -363,8 +363,42 @@ public:
     int available;
 };
 
+class CInterfaceVersion {
+public:
+    CInterfaceVersion(short major, short minor);
+    ~CInterfaceVersion();
+    int operator==(const CInterfaceVersion &version) const __asm__("FUN_0836a704");
+
+private:
+    int m_0[2];
+};
+
+class CHBInStream {
+public:
+    const unsigned char *data() const __asm__("FUN_0807d964");
+    int m_0;
+};
+
+class CHBOutStream {
+    int m_0[2];
+};
+
+class CHBBinData : public CHBInStream, public CHBOutStream {
+public:
+    CHBBinData(int capacity);
+    ~CHBBinData();
+    int m_12;
+    unsigned size;
+    int m_20;
+};
+
+enum EPersistencyKey { PERSISTENCY_FM_LIST = 1, PERSISTENCY_MW_LIST, PERSISTENCY_LW_LIST };
+
 class CSGPersistencyProxy {
 public:
+    int requestStoreData(CSGClient *client, const CHBString &name, int key, const CInterfaceVersion &version,
+                         const CHBBinData &data, const int &storage, const int &mode) __asm__("FUN_08529710");
+
     int m_0[29];
     int storeStatus;
     int m_120;
@@ -566,6 +600,10 @@ public:
     void handleAdditionalStationInfoHD() __asm__("FUN_087ddb34");
     void handleSelectStationHDResult(int error) __asm__("FUN_087e0984");
 
+    void storeStationLists() __asm__("FUN_087e1534");
+    void responseLoadData(const signed char &key, const CInterfaceVersion &version, const CHBBinData &data)
+        __asm__("FUN_087e2a30");
+
     void processOccupationState() __asm__("FUN_087dc264");
     void processSeekProcessing() __asm__("FUN_087dc7a8");
     void processAutostoreProcessing() __asm__("FUN_087dff74");
@@ -591,6 +629,7 @@ private:
     int isStationRequested() const { return m_requestedFrequency != 0 || m_requestedPi != 0; }
     static int isIndexedTestMode(int mode) { return mode == 2 || mode == 5; }
     static int isPlainTestMode(int mode) { return mode != 2 && mode != 5; }
+    static CPersistencyClient *persistencyClient(CAMFMTunerPresCtrl *ctrl) { return ctrl; }
     static int isRetried(int counter, int waveband, int requested) { return counter != 0 && waveband == requested; }
     static int hasBecomeReady(int oldReady, int ready) { return oldReady == 0 && ready == 1; }
     static int isAutostoreIdle(int state) { return state == 4 || state == 0; }
