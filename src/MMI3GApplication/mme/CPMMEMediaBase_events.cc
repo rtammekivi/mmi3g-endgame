@@ -7,11 +7,12 @@ struct SMediaEntry {
     ~SMediaEntry();
     int hasFlag(int bit) const { return (flags >> bit) & 1; }
 
-    int m_0[4];
-    int source;
+    unsigned long long deviceID;
+    unsigned long long mediaID;
+    int type;
     int m_20[3];
     unsigned flags;
-    int type;
+    int deviceKind;
     int m_40[4];
 };
 
@@ -106,8 +107,8 @@ extern const char sMediaListSize[] __asm__("s_095fff54");
 extern const char sMediaListInvalid[] __asm__("s_095fff80");
 
 enum { DEVICE_TYPE_CDC = 5, LIST_STATE_VALID = 2 };
-enum { MEDIUM_TYPE_CDC = 7 };
-enum { SOURCE_5 = 5, SOURCE_11 = 11, SOURCE_12 = 12 };
+enum { DEVICE_KIND_CDC = 7 };
+enum { MEDIATYPE_5 = 5, MEDIATYPE_11 = 11, MEDIATYPE_12 = 12 };
 
 void CPMMEMediaBase::onMediaList()
 {
@@ -118,19 +119,19 @@ void CPMMEMediaBase::onMediaList()
         CMediaEntryList media;
         for (int i = 0; i < list.size(); i++) {
             const SMediaEntry &entry = list[i];
-            if (entry.type == MEDIUM_TYPE_CDC && m_cdcAvailable == 0) {
+            if (entry.deviceKind == DEVICE_KIND_CDC && m_cdcAvailable == 0) {
                 trace.info(sRemoveMedium, i);
             } else if (list[i].hasFlag(4)) {
                 SMediaEntry copy(entry);
-                copy.source = SOURCE_5;
+                copy.type = MEDIATYPE_5;
                 media.append(copy);
             } else if (list[i].hasFlag(2)) {
                 SMediaEntry copy(entry);
-                copy.source = SOURCE_11;
+                copy.type = MEDIATYPE_11;
                 media.append(copy);
             } else if (list[i].hasFlag(1)) {
                 SMediaEntry copy(entry);
-                copy.source = SOURCE_12;
+                copy.type = MEDIATYPE_12;
                 media.append(copy);
             } else {
                 media.append(entry);
