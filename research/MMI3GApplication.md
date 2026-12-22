@@ -3706,3 +3706,10 @@ calls of any other. Parked:
     flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
   - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
     `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
+
+## Navigation application, route memory and route browser (0x8140000-0x817ffff)
+
+- Parked:
+  - `0815cc78` (`CGNavMorphableVector::add`): identical code, but the firmware keeps the container copies of the two storage modes
+    in separate stack slots (frame 0x210, ours 0x110). Ruled out: `-fpermissive` with both copies in one switch scope (still
+    an error).

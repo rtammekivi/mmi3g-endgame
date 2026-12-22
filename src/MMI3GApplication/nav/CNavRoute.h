@@ -18,6 +18,9 @@ public:
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
 
+    int hasDisplayText() const __asm__("FUN_08344b08");
+    int isFromMemory() const __asm__("FUN_08344bb4");
+
     int m_0;
     CNavLocation m_location;
 
