@@ -17,6 +17,7 @@ public:
     const char *c_str() const __asm__("FUN_08609c86");
     const CHBString &str() const __asm__("FUN_08609d1c");
     int at(int index) const __asm__("FUN_08609e48");
+    CSWString from(int index) const __asm__("FUN_08609c34");
     CSWString middle(int from, int to) const __asm__("FUN_08609bb0");
     bool operator!=(const char *text) const __asm__("FUN_08609d74");
     bool operator!=(const CSWString &other) const __asm__("FUN_08609d08");
