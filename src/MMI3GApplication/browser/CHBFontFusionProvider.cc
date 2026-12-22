@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN13CFontListBaseD2Ev=0x0805f374 _ZN15CFontNumberListD1Ev=0x0804d504 _ZN15CFontStringListD1Ev=0x0804d4b0 _ZN15CHBFontProviderD2Ev=0x083bf8d4 _ZN21CHBFontFusionProviderD0Ev=0x083c05b8 _ZN21CHBFontFusionProviderD1Ev=0x083c06ec _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV21CHBFontFusionProvider=0x094f1fd8 _ZdlPv=0x0807e414 DeleteT2K=0x0804a2e8 FF_Delete_sfntClass=0x0804c524 Delete_InputStream=0x080496fc tsi_DeleteMemhandler=0x08049504 */
+/* asmtree-syms: _ZN13CFontListBaseD2Ev=0x0805f374 _ZN15CFontNumberListD1Ev=0x0804d504 _ZN15CFontStringListD1Ev=0x0804d4b0 _ZN15CHBFontProviderD2Ev=0x083bf8d4 _ZN21CHBFontFusionProviderD0Ev=0x083c05b8 _ZN21CHBFontFusionProviderD1Ev=0x083c06ec _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZTV21CHBFontFusionProvider=0x094f1fd8 _ZdlPv=0x0807e414 Delete_InputStream=0x080496fc DeleteT2K=0x0804a2e8 FF_Delete_sfntClass=0x0804c524 tsi_DeleteMemhandler=0x08049504 */
 #include "CHBFontFusionProvider.h"
 
 extern const char s_wrongParameters[] __asm__("s_094f210c");
@@ -90,7 +90,7 @@ int CHBFontFusionProvider::changeFont(CHBFont *font)
     int changed = 0;
     CHBTrace trace(&traceChange);
     if (font) {
-        int id = *font->m_data;
+        int id = font->m_data->m_id;
         int index = m_ids.indexOf(id);
         if (index != -1) {
             if (m_scalers[index]) {

@@ -5,14 +5,35 @@
 
 #include "CHBFontManager.h"
 
+struct FontClass {
+    int m_0[35];
+    short m_platform;
+    short m_encoding;
+};
+
 struct FontScaler {
-    int m_0[27];
+    int m_0[18];
+    int m_72;
+    int m_76[8];
     int m_ascent;
     int m_112;
     int m_descent;
     int m_120;
     int m_lineGap;
     int m_maximumAdvance;
+    int m_132[19];
+    int m_advance;
+    int m_212[3];
+    int m_top;
+    int m_left;
+    int m_232[9];
+    int m_width;
+    int m_height;
+    int m_rowBytes;
+    unsigned char *m_bitmap;
+    unsigned char *m_pixels;
+    int m_288[24];
+    FontClass *m_font;
 };
 
 class CFontPointerList : public CFontListBase {
@@ -41,6 +62,8 @@ public:
     virtual int maximumWidth(CHBFont *font) __asm__("FUN_083bfbcc");
 
 private:
+    CHBString &fileName(int index) { return m_fileNames[index]; }
+
     CFontStringList m_fileNames;
     CFontNumberList m_references;
     int m_error;
@@ -51,7 +74,7 @@ private:
     CFontPointerList m_streams;
     CFontPointerList m_memoryHandlers;
     CFontNumberList m_ids;
-    int m_132;
+    int m_nextId;
 };
 
 #endif

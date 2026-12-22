@@ -241,6 +241,8 @@ split src/MMI3GApplication/browser/CHBEZUIObserver_recoverMemory.cc
 split src/MMI3GApplication/browser/CHBEZUIObserver_events.cc
 split src/MMI3GApplication/browser/CHBBrowserDrawEventHandler.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
+split src/MMI3GApplication/browser/CHBFontFusionProvider_text.cc
+split src/MMI3GApplication/browser/CHBFontFusionProvider_fonts.cc
 split src/MMI3GApplication/browser/CHBFontManager.cc
 split src/MMI3GApplication/browser/CBrowserGfErrors.cc
 split src/MMI3GApplication/browser/CHBEZPlusNet.cc

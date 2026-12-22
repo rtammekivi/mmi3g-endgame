@@ -30,6 +30,7 @@ public:
     int &operator[](int index) __asm__("FUN_0806baf8");
     int indexOf(const int &number) const __asm__("FUN_08073e94");
     void append(const int &number) __asm__("FUN_0806bec8");
+    void add(int number) { append(number); }
     void remove(int first, int last) __asm__("FUN_080dda68");
 
 private:
@@ -54,6 +55,11 @@ private:
     void *m_default;
 };
 
+struct CHBFontData {
+    int m_id;
+    int m_reference;
+};
+
 struct CHBFont {
     CHBFont();
 
@@ -62,7 +68,7 @@ struct CHBFont {
     CHBString m_fileName;
     unsigned m_size;
     int m_style;
-    int *m_data;
+    CHBFontData *m_data;
 };
 
 struct CHBFontFamily {
@@ -112,6 +118,9 @@ public:
 class CHBFontObserver {
 public:
     virtual ~CHBFontObserver();
+    virtual void *load(CHBString fileName) = 0;
+    virtual unsigned size(CHBString fileName) = 0;
+    virtual void release(CHBString fileName) = 0;
 };
 
 class CHBFontManager {
@@ -135,6 +144,7 @@ public:
     virtual int maximumWidth() __asm__("FUN_083be4a8");
     CHBFontProvider *createProvider(int type) __asm__("FUN_083be390");
     int findFont(CHBString fileName, unsigned size, int style) __asm__("FUN_083be698");
+    CHBFontObserver *files() const { return m_observer; }
 
 private:
     CHBFont *&font(int index) { return m_fonts[index]; }
