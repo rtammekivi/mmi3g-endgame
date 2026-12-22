@@ -84,15 +84,15 @@ public:
 
 class CHBFunctionProperty : public CHBFunctionBase {
 public:
-    virtual void vf44();
+    virtual int sendAutoStatus(int receiver, int single);
     virtual int canCreateSTATUSMessage();
     virtual void vf4c();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSETMessage(CHBMessageStream *stream, int receiver);
-    virtual void vf58();
-    virtual void vf5c();
-    virtual void vf60();
-    virtual void vf64();
+    virtual void readSETGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readINCMessage(CHBMessageStream *stream, int receiver);
+    virtual void readDECMessage(CHBMessageStream *stream, int receiver);
     virtual void statusSent();
     virtual void beforeStatus();
 
@@ -103,11 +103,11 @@ public:
     CHBParameterMask m_statusMask;
     int m_notifiable;
     int m_196;
-    int m_200[6];
+    int m_autoStatus;
+    int m_204[5];
     int m_224;
     int m_228;
     int m_232;
-    int m_236;
 };
 
 class CHBFunctionPropSingle : public CHBFunctionProperty {
@@ -115,11 +115,18 @@ public:
     virtual int canCreateSTATUSMessage();
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readSETGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readGETMessage(CHBMessageStream *stream, int receiver);
+    virtual void readINCMessage(CHBMessageStream *stream, int receiver);
+    virtual void readDECMessage(CHBMessageStream *stream, int receiver);
 
     int areValid(CHBParameterList *parameters) __asm__("FUN_08c6fb50");
     int send(int opType) __asm__("FUN_08c6fba4");
 
+    CHBParameter *m_setGetParameter;
     CHBParameter *m_parameter;
+    CHBParameter *m_incParameter;
+    CHBParameter *m_decParameter;
 };
 
 #endif
