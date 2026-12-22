@@ -539,11 +539,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `dlopen` failure's `return 0` is reached by cross-jumping only when written as its own `return 0`; the `dll_init`
   failure arm returns its saved `ret` (`return ret;`, with `if (dllname != 0) return -1;` after the `dlopen` block)
   so `jump2` cross-jumps it into `return -1` while keeping `mov r0,r11` in `bf.s` and `@r10` untouched by `reorg`.
-- 0x89f1130-0x89f1840 (13 functions, S-box and inverse S-box at 0x9728384 and 0x9728490) is a byte-oriented
-  AES-256 in the shape of Ilya Levin's `aes256.c` (`rj_xtime`, `aes_subBytes`, ..., `aes256_decrypt_ecb`, with
-  `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
-  sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
-  the firmware has an older revision or other flags.
+- 0x89f0518-0x89f1130 is escrypt's SHA-1 and RSA (asserts name `Q:\\thirdparty\escrypt\src\sha_1.c` and `rsa.c`):
+  proprietary, stays in asm. 0x89f1130-0x89f1840 (13 functions, S-box and inverse S-box at 0x9728384 and 0x9728490) is
+  AES-256 CBC and by all signs escrypt's too (no string names it): same code style, `.text` and `.rodata` directly
+  after `rsa.c`. It is not Ilya Levin's `aes256.c`: the key schedule, rounds and MixColumns work on 32-bit words.
+- 0x89f752c-0x8a10000 is the ACCESS NetFront browser (`../browserlib/src/slim/noredist`, preferences `fMaxHistories`,
+  `fNavigatorAppName`, ...): proprietary, out of scope. The QNX code in between (qdb, iom, f3s) is in C as whole objects,
+  so its functions carry real names, not `FUN_`; a list of missing `FUN_` names wrongly shows them as asm.
 
 ## Bluetooth DevCtrl notes
 
