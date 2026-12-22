@@ -42,7 +42,10 @@ public:
         __asm__("FUN_08cb31b8");
     int findAttribute(const char *name, const char *&data, unsigned short &size) __asm__("FUN_08cb3228");
     CGdbRefTablePointer getRefTable(int blockIndex, int loadAndWait, int *outLayer234) __asm__("FUN_08cb32ac");
-    CGdbTilePointer getTileForId(unsigned id, int loadAndWait, int isRelative) __asm__("FUN_08cb2fc4");
+    CGdbTilePointer getTileForId(int id, int loadAndWait, int isRelative) __asm__("FUN_08cb2fc4");
+    CGdbClusterPointer getClusterForTileId(int id, int loadAndWait) __asm__("FUN_08cb2a40");
+    CGdbTilePointer getTileAtPosition(int level, int x, int y, int loadAndWait) __asm__("FUN_08cb2bf4");
+    int getTileIdAtPosition(int level, int x, int y, int loadAndWait, int *bounds) __asm__("FUN_08cb2dbc");
 
     unsigned getRefCounterUnsafe() const { return *(const short *)&m_references; }
     CGdbLoader *getLoader() const { return m_loader; }

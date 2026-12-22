@@ -4641,6 +4641,7 @@ split src/MMI3GApplication/isdb/CISLitSearchRanges.cc
 split src/MMI3GApplication/isdb/CGdbRouteKnotKiller.cc
 split src/MMI3GApplication/isdb/CGdbRouteMatcher.cc
 split src/MMI3GApplication/isdb/CGdbTileElement.cc
+split src/MMI3GApplication/isdb/CGdbTileLookup.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

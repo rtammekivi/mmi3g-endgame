@@ -40,6 +40,16 @@ public:
     CGdbTile *operator->() const { return (CGdbTile *)m_object; }
 };
 
+class CGdbCluster;
+
+class CGdbClusterPointer : public CHeapObjectPointer {
+public:
+    CGdbClusterPointer() {}
+    CGdbClusterPointer(const CGdbClusterPointer &other) : CHeapObjectPointer(other) {}
+
+    CGdbCluster *operator->() const { return (CGdbCluster *)m_object; }
+};
+
 class CGdbLevel : public CHeapObject {
 public:
     CGdbLevel(int number, CGdb *gdb);
@@ -61,6 +71,7 @@ public:
     unsigned m_directoryEnd;
 
     void freeAll() __asm__("FUN_08cae4fc");
+    CGdbClusterPointer getCluster(int x, int y, int loadAndWait, CGdb *gdb, int *isAvailable) __asm__("FUN_08cae680");
     unsigned *getClusterEnd(int cluster) __asm__("FUN_08cae818");
 };
 
@@ -89,6 +100,10 @@ public:
     CGdbTilePointer getTileAtPosition(int x, int y, CGdb *gdb, CGdbLevel *level, int loadAndWait)
         __asm__("FUN_08cb06cc");
     void freeAll() __asm__("FUN_08cb072c");
+    int findTileAtPosition(int x, int y, const CGdbLevel *level, int isRelative) const __asm__("FUN_08cafa8c");
+    int findTileIndex(int tile, int isExternal, CGdb *gdb) const __asm__("FUN_08cafae0");
+    void getTileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) const
+        __asm__("FUN_08cafc18");
 
 private:
     int m_32;
