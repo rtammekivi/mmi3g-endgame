@@ -1,0 +1,48 @@
+#ifndef CPDVDPLAYERPRESCTRL_H
+#define CPDVDPLAYERPRESCTRL_H
+
+#pragma interface
+
+#include "CHBTrace.h"
+#include "CPMediaPlayerPresCtrlDefaultImpl.h"
+
+class CPDVDFolderCache {
+public:
+    void queryFolder(const CPFolderPath &path, const long long &entryID, int a) __asm__("FUN_087bad34");
+
+private:
+    int m_0[(0x73c - 92) / 4];
+};
+
+enum EVideoStandard {
+    VIDEO_STANDARD_NONE,
+    VIDEO_STANDARD_PAL,
+    VIDEO_STANDARD_PAL_WIDE,
+    VIDEO_STANDARD_NTSC,
+    VIDEO_STANDARD_NTSC_WIDE
+};
+
+struct SDVDVideoState {
+    char m_0[40];
+    int standard;
+    CVideoInfo info;
+};
+
+class CPDVDPlayerPresCtrl : public C_095fb50c_0, public C_095fb50c_32 {
+public:
+    int playState() __asm__("FUN_0879089c");
+    void onPlaybackState() __asm__("FUN_08790d50");
+    void onVideoInfo() __asm__("FUN_0879118c");
+    void onPlayEvent() __asm__("FUN_08791ac4");
+    void onSubtitle() __asm__("FUN_08791c18");
+    void onSubtitleList() __asm__("FUN_08791e28");
+    void onFileChanged(const long long &fid) __asm__("FUN_087918e8");
+
+private:
+    int m_36[14];
+    CPDVDFolderCache m_folderCache;
+    SDVDVideoState m_video;
+    long long m_entryID;
+};
+
+#endif

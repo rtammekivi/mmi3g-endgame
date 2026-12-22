@@ -11,8 +11,41 @@ extern "C" void *memcpy(void *dst, const void *src, unsigned n);
 
 const char *sessionStateName(int state) __asm__("FUN_0879e3fc");
 
+class CTracksessionPlayerListener {
+public:
+    CTracksessionPlayerListener();
+    virtual ~CTracksessionPlayerListener();
+    virtual void onModelChanged();
+    virtual void vf3();
+    virtual void vf4();
+
+private:
+    int m_4[3];
+};
+
+class CTracksessionDriveListener {
+public:
+    CTracksessionDriveListener();
+    virtual ~CTracksessionDriveListener();
+    virtual void onModelChanged();
+
+private:
+    int m_4[3];
+};
+
+class CTracksessionTimerListener {
+public:
+    CTracksessionTimerListener();
+    virtual ~CTracksessionTimerListener();
+    virtual void onTimer();
+
+private:
+    int m_4[3];
+};
+
 class CTracksessionTimer {
 public:
+    CTracksessionTimer(CTracksessionTimerListener *listener);
     void start(int interval, int count) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");
 
@@ -167,6 +200,15 @@ public:
     virtual void vf109();
     virtual void vf110();
     virtual void notify(int event);
+    virtual void vf112();
+    virtual void vf113();
+    virtual void vf114();
+    virtual void vf115();
+    virtual void vf116();
+    virtual void vf117();
+    virtual void vf118();
+    virtual void vf119();
+    virtual void tracksessionChanged(const CMediumInfo &medium, const unsigned long long &id);
     const int &state() const { return m_state; }
 
     char m_4[116];
@@ -309,6 +351,8 @@ struct CAudioInfo {
 class CPMMEPlayer {
 public:
     void resume(const long long &medium, CHBString *name, int *track, int position) __asm__("FUN_0846227c");
+    void setFilePos(const unsigned long long &mediumID, const CHBString &path, const int &time, int useTime) __asm__("FUN_0846227c");
+    void setTrackPos(int track, const int &time, int useTime) __asm__("FUN_08462234");
     void changeTrack(long long *track, int *position, int seamless) __asm__("FUN_084621e4");
     void stop() __asm__("FUN_084620fc");
     void pause() __asm__("FUN_084620d4");
@@ -334,6 +378,8 @@ public:
     int list(const void *owner, int start, int length, const unsigned &meta) __asm__("FUN_08462800");
     const long long &currentTrack() const { return m_currentTrack; }
     const int &random() const { return m_98; }
+    const int &mixMode() const { return m_94; }
+    const int &repeatMode() const { return m_98; }
     const long long &errorFid() const { return m_errorFid; }
 
     CPlayerRequest *newRequest(int code) __asm__("FUN_08462024");
@@ -347,7 +393,8 @@ public:
     CPlayerStatus m_status;
     int m_70;
     CPlayerTrackPosition m_trackPosition;
-    char m_8c[0x98 - 0x8c];
+    char m_8c[0x94 - 0x8c];
+    int m_94;
     int m_98;
     char m_9c[0xc0 - 0x9c];
     long long m_currentTrack;
@@ -382,8 +429,43 @@ struct CTracksessionMapping {
     CHBString m_query;
 };
 
-class CPMMETracksessionManager {
+struct SQueuedMedium {
+    SQueuedMedium();
+
+    unsigned m_medium;
+    CHBString m_query;
+    long long m_lastModeId;
+};
+
+class CPMediaDriveModel {
 public:
+    int state() const { return m_state; }
+    const int &mediumState() const { return m_mediumState; }
+    const int &event() const { return m_event; }
+    const unsigned long long &eventMedium() const { return m_eventMedium; }
+
+private:
+    char m_0[0xb4];
+    int m_state;
+    char m_b8[0xcc - 0xb8];
+    int m_mediumState;
+    char m_d0[0xe8 - 0xd0];
+    int m_event;
+    unsigned long long m_eventMedium;
+};
+
+struct SDriveModelEvent {
+    char m_0[28];
+    unsigned m_id;
+};
+
+class CPMMETracksessionManager : public CTracksessionPlayerListener,
+                                 public CTracksessionDriveListener,
+                                 public CTracksessionTimerListener {
+public:
+    CPMMETracksessionManager(CPMediaManager *manager, const CHBString &playerName, CPMediaDriveModel *drive);
+    void invalidateMedium(unsigned medium) __asm__("FUN_087aeaf0");
+    void onDriveEvent(const SDriveModelEvent &event) __asm__("FUN_087aebf4");
     void mapTracksession(unsigned medium, const unsigned long long &id, const CHBString &name) __asm__("FUN_087b0a34");
     void changeActiveMedia(const int &medium, const unsigned long long &id, const CHBString &name) __asm__("FUN_087b0bb4");
     void setDeviceIsReadyForPlayback(const long long &track, int position, const CHBString &query,
@@ -407,14 +489,23 @@ public:
     void stop() __asm__("FUN_087aed78");
     int isTracksessionSet() __asm__("FUN_087ae70c");
     void playmodeChanged() __asm__("FUN_087ae934");
+    void tracksessionEstablished(const unsigned long long &id, int invalid) __asm__("FUN_087b0cdc");
     void setFolderForPlayMode(const void *mode, const int &index, const unsigned long long &entryID,
                               const CHBString &query) __asm__("FUN_087aefe8");
+    unsigned activeMedium() const { return m_mediumId; }
 
 private:
-    char m_0[48];
+    CPMMETracksessionManager *self() __asm__("FUN_087ae63c");
+    void clearEstablishedMedium()
+    {
+        m_establishedMedium = 0;
+        m_medium.m_deviceType = 0;
+        m_medium.m_fullId = 0;
+    }
+
     CPMediaManager *m_manager;
     CPMMEPlayer *m_player;
-    int m_56;
+    CPMediaDriveModel *m_drive;
     int m_ready;
     int m_64;
     CHBList<CTracksessionMapping> m_mappings;
@@ -433,9 +524,7 @@ private:
     int m_position;
     CHBString m_name;
     int m_pendingTopState;
-    unsigned m_pendingMedium;
-    CHBString m_pendingQuery;
-    long long m_pendingLastModeId;
+    SQueuedMedium m_pending;
     CTracksessionTimer m_timer;
     int m_trackChanging;
 };

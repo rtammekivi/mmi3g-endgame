@@ -27,11 +27,18 @@ public:
     virtual void vf15();
     virtual void responseFullyQualifiedName(const long long &entry, const CHBString &name);
     virtual void responseRating(const long long &entry, const unsigned &rating);
+    virtual void responseError(unsigned error);
 };
+
+class CPIPodAutoplayListener;
 
 class CPIPodAutoplay {
 public:
+    int start(CPIPodAutoplayListener *listener, int playbackMode) __asm__("FUN_0878db00");
     void reset() __asm__("FUN_0878d318");
+
+private:
+    int m_0[116];
 };
 
 class CPIPodFolderIDMapper {
@@ -48,6 +55,18 @@ class CPIPodHub {
 public:
     void addListener(unsigned id, void *listener) __asm__("FUN_08465b40");
     void removeListener(void *listener) __asm__("FUN_08465b68");
+    const unsigned &event() const { return m_event; }
+    const long long &eventMedium() const { return m_eventMedium; }
+
+private:
+    char m_0[0xe8];
+    unsigned m_event;
+    long long m_eventMedium;
+};
+
+struct SIPodMediastoreEvent {
+    char m_0[28];
+    unsigned m_id;
 };
 
 extern const CHBString ipodEmptyName __asm__("d_09a6b4c0");
@@ -70,7 +89,7 @@ public:
     virtual void requestSetEntry(const long long &entryID) __asm__("FUN_0878ad34");
     virtual void adjustScope(const long long &stamp) __asm__("FUN_0878ad70");
     virtual void requestChangeFolder(const void *folder) __asm__("FUN_0878a61c");
-    virtual void setMedium(const CMediumInfo &medium) __asm__("FUN_0878b76c");
+    virtual void requestSetActiveMedia(const CLastMode &lastMode) __asm__("FUN_0878b76c");
     virtual void setActiveMedia(const CLastMode &lastMode, int autoPlay) __asm__("FUN_0879d0f0");
     virtual void requestPlaylist(int a, int b, int c, int d) __asm__("FUN_0878a668");
     virtual void requestSetRating(const long long &entryID, const unsigned &rating) __asm__("FUN_0878a7b0");
@@ -82,9 +101,12 @@ public:
     virtual void playNextFolder(const CPFolderPath &path, const CPlayPosition &position) __asm__("FUN_0878a430");
     virtual void vf17() __asm__("FUN_0878a43e");
 
+    void processMediastoreEvent(const SIPodMediastoreEvent &event) __asm__("FUN_0878a8ac");
     void listen() __asm__("FUN_0878a9f4");
     void unlisten() __asm__("FUN_0878aad4");
     void reset() __asm__("FUN_0878a578");
+    void getBrowseState(CPMediaBrowseState &state) const __asm__("FUN_0878b6e0");
+    int playbackMode() const __asm__("FUN_0878a480");
 
     CPIPodListHandling &list() { return *(CPIPodListHandling *)((char *)this + 0x29c); }
     CPIPodAutoplay &autoplay() { return *(CPIPodAutoplay *)((char *)this + 0xcc); }
@@ -96,6 +118,10 @@ public:
     CPIPodResponses *m_responses;
     CPIPodHub *m_hub;
     CPIPodMapper *m_mapper;
+    CPIPodData m_data;
+    CPIPodAutoplay m_autoplay;
+    char m_29c[0x428 - 0x29c];
+    int m_isMediumRemoved;
 };
 
 #endif

@@ -1,0 +1,333 @@
+#ifndef CPMMEPLAYERFOLDERCTRL_H
+#define CPMMEPLAYERFOLDERCTRL_H
+
+#pragma interface
+
+#include "CMediaQuery.h"
+
+struct SPlaybackModeState {
+    int m_0[4];
+};
+
+struct SFolderTracksession {
+    int m_0;
+    int scope;
+    int mode;
+    int m_12[4];
+};
+
+struct CFolderTracksessionList {
+    int count;
+    SFolderTracksession *data;
+};
+
+class CPlaybackModeList {
+public:
+    CPlaybackModeList();
+    ~CPlaybackModeList();
+    void resize(int count, const SPlaybackModeState &fill) __asm__("FUN_0878b524");
+    void append(const SFolderTracksession &session) __asm__("FUN_0878b6c4");
+
+private:
+    int m_0[7];
+};
+
+class CFolderResponses {
+public:
+    virtual void responseSlot0();
+    virtual void responseSlot1();
+    virtual void responseSlot2();
+    virtual void responseSlot3();
+    virtual void responseSlot4();
+    virtual void responseSlot5();
+    virtual void updateFolderPath(const CFolderPath &path);
+    virtual void updateListSize(unsigned size);
+    virtual void responseSlot8();
+    virtual void updatePlaybackModes(const CPlaybackModeList &modes);
+    virtual void responseSlot10();
+    virtual void responseSlot11();
+    virtual void responseSlot12();
+    virtual void responseSlot13();
+    virtual void responseSlot14();
+    virtual void responseSlot15();
+    virtual void responseSlot16();
+    virtual void updateRating(const unsigned long long &entryID, const int &rating);
+    virtual void requestMetadata(unsigned event);
+    virtual void responseSlot19();
+    virtual void updateNextFolder(const long long &entryID, const unsigned long long &playlistID,
+                                  const CHBString &playlistName, const CFolderPath &path, const long long &parentID);
+    virtual void updateFolder(const long long &entryID, const unsigned long long &playlistID,
+                              const CHBString &playlistName, const CFolderPath &path, const long long &parentID);
+};
+
+class CMediaDMSListener {
+public:
+    virtual ~CMediaDMSListener();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+};
+
+class CFolderSubCtrl {
+public:
+    virtual ~CFolderSubCtrl();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+};
+
+class CFolderMmeListener {
+public:
+    virtual ~CFolderMmeListener();
+    virtual void onMmeEvent(int event);
+
+private:
+    int m_4[3];
+};
+
+class CFolderMediaSyncListener {
+public:
+    virtual ~CFolderMediaSyncListener();
+    virtual void onSyncEvent(int event);
+
+private:
+    int m_4[5];
+};
+
+class CFolderMediaSync {
+public:
+    void removeListener(CFolderMediaSyncListener *listener) __asm__("FUN_0918d6cc");
+};
+
+class CFolderPathQuery {
+public:
+    ~CFolderPathQuery();
+
+private:
+    int m_0[20];
+};
+
+class CFolderContentQuery {
+public:
+    ~CFolderContentQuery();
+
+private:
+    int m_0[21];
+};
+
+class CFolderTrackQuery {
+public:
+    ~CFolderTrackQuery();
+
+private:
+    int m_0[51];
+};
+
+class CFolderCountQuery {
+public:
+    ~CFolderCountQuery();
+
+private:
+    int m_0[48];
+};
+
+class CFolderScopeQuery {
+public:
+    ~CFolderScopeQuery();
+
+private:
+    int m_0[20];
+};
+
+class CFolderFilterQuery {
+public:
+    ~CFolderFilterQuery();
+
+    int m_0[24];
+    int m_folderCount;
+    int m_100;
+    int m_playlistCount;
+    int m_108[2];
+};
+
+class CFolderSyncState {
+public:
+    ~CFolderSyncState();
+
+    int m_0[11];
+    unsigned m_sizeFlags;
+    int m_48[6];
+};
+
+class CFolderMediumKey {
+public:
+    ~CFolderMediumKey();
+
+private:
+    int m_0[3];
+};
+
+class CFolderQueryQueue {
+public:
+    ~CFolderQueryQueue();
+
+private:
+    int m_0[5];
+};
+
+class CFolderModeCtrl {
+public:
+    ~CFolderModeCtrl();
+
+private:
+    int m_0[20];
+};
+
+class CFolderSelection {
+public:
+    ~CFolderSelection();
+
+private:
+    int m_0[14];
+};
+
+class CFolderEntryCache {
+public:
+    ~CFolderEntryCache();
+
+private:
+    int m_0[11];
+};
+
+class CFolderRowCache {
+public:
+    ~CFolderRowCache();
+
+    int m_0[28];
+    CFolderTracksessionList m_tracksessions;
+};
+
+class CFolderPendingState {
+public:
+    ~CFolderPendingState();
+
+private:
+    int m_0[22];
+};
+
+class CFolderPendingRequest {
+public:
+    ~CFolderPendingRequest();
+
+private:
+    int m_0[4];
+};
+
+class CFolderTrackCounters {
+public:
+    ~CFolderTrackCounters();
+
+    int m_0[14];
+    int m_trackCount;
+    int m_unknownCount;
+    int m_64[2];
+};
+
+class CPMMEPlayerFolderCtrl : public CFolderSubCtrl,
+                              public CMediaDMSListener,
+                              public CFolderMmeListener,
+                              public CFolderMediaSyncListener {
+public:
+    virtual ~CPMMEPlayerFolderCtrl();
+    void setActive(const int &active) __asm__("FUN_087c0a64");
+    void updatePlaybackModes() __asm__("FUN_087bd01c");
+    void setFolderTrackSize() __asm__("FUN_087ba254");
+    void requestFolderForTrack(const long long &trackID) __asm__("FUN_087b9c50");
+    void requestNextFolderForTrack(const long long &trackID) __asm__("FUN_087baeac");
+    void setRating(const unsigned long long &entryID, const int &rating) __asm__("FUN_087bdb48");
+
+private:
+    const char *playlistName() const __asm__("FUN_087b7964");
+    void traceEntry(const CPlaylistEntry &entry) __asm__("FUN_087b7c44");
+    CPlaylistEntry entryFromEnd(const CFolderPath &path, const int &index) const __asm__("FUN_087bac60");
+    CPlaylistEntry lastEntry(const CFolderPath &path) const __asm__("FUN_087ba894");
+    void setPlaylist(const CPlaylistEntry &entry) __asm__("FUN_087b78e8");
+    void clearPlaylist() __asm__("FUN_087b7914");
+
+    CFolderPathQuery m_pathQuery;
+    CFolderContentQuery m_contentQuery;
+    CFolderTrackQuery m_trackQuery;
+    CFolderCountQuery m_countQuery;
+    CFolderScopeQuery m_scopeQuery;
+    CFolderFilterQuery m_filterQuery;
+    CFolderTrackCounters m_counters;
+    CPlaylistEntry m_entry;
+    int m_syncPending;
+    int m_lastSyncPending;
+    int m_390[6];
+    int m_playlistMode;
+    unsigned long long m_playlistID;
+    CHBString m_playlistName;
+    long long m_mediumID;
+    CFolderSyncState m_syncState;
+    CMediaDMSFacade *m_dmsFacade;
+    CFolderResponses *m_responses;
+    CFolderMediumKey m_medium;
+    CFolderPath m_path;
+    int m_444[9];
+    CFolderMediaSync *m_mediaSync;
+    int m_46c;
+    CMediaResultSet *m_nextFolderQuery;
+    CMediaResultSet *m_folderQuery;
+    int m_478[13];
+    CFolderQueryQueue m_queue;
+    CFolderModeCtrl m_modeCtrl;
+    CFolderSelection m_selection;
+    CFolderEntryCache m_entryCache;
+    CFolderRowCache m_rowCache;
+    CFolderPendingState m_pendingState;
+    CFolderPendingRequest m_pendingRequest;
+};
+
+#endif

@@ -5,14 +5,24 @@
 
 #include "CPMediaPlayerPresCtrlDefaultImpl.h"
 
+class CSPHPersistenceData;
+
 struct CPMMEPauseState {
     int pending() __asm__("FUN_087ae70c");
     void set(int value) __asm__("FUN_087ae884");
+    void stopPlayback() __asm__("FUN_087aed78");
     char m_data[0x8dc - 0x7e0];
 };
 
 struct CPMMESessionStore {
     int save(const void *key, int *result) __asm__("FUN_084560d8");
+    int setLocale(const void *key, const CHBString &language, const CHBString &country, const int &flags,
+                  bool reindex) __asm__("FUN_08456028");
+};
+
+struct SDriveEvent {
+    int m_0[7];
+    unsigned id;
 };
 
 struct CPMMETimer {
@@ -21,20 +31,60 @@ struct CPMMETimer {
     int m_data[4];
 };
 
+struct SDriveIdentity {
+    int m_0[2];
+    CHBString vendorID;
+    CHBString productID;
+    CHBString productVersion;
+    CHBString serial;
+    int m_24;
+    CHBString softwareDate;
+    CHBString softwareTime;
+};
+
+struct SDriveStatus {
+    SDriveStatus(const SDriveStatus &status);
+    ~SDriveStatus();
+    int m_0;
+    int m_4;
+    int m_8;
+};
+
+struct SLoaderStatus {
+    int m_0;
+    int state;
+};
+
 struct CPMMEDevice {
-    char m_0[0xac];
-    struct { int m_0; int m_4; int m_8; } m_ac;
-    int m_b8;
-    int m_bc;
-    char m_c0[0xd8 - 0xc0];
+    const SDriveStatus &driveStatus() const { return m_ac; }
+
+    char m_0[0x64];
+    SDriveIdentity m_identity;
+    char m_88[0xac - 0x88];
+    SDriveStatus m_ac;
+    SLoaderStatus m_loader;
+    char m_c0[0xc8 - 0xc0];
+    int m_c8;
+    char m_cc[0xd8 - 0xcc];
     int m_d8;
     int m_dc;
+    int m_e0;
+    int m_e4;
+    char m_e8[0xf8 - 0xe8];
+    int m_f8;
+    char m_fc[0x104 - 0xfc];
+    int m_104;
+};
+
+struct CPMMEDriveRegion {
+    void setMask(int mask) __asm__("FUN_08465ce0");
 };
 
 struct CPMMEQueue {
     void post(int a, int b, int c, int d) __asm__("FUN_08588fe0");
     void sendEvent(int a, int b, int c) __asm__("FUN_08589018");
     void sendCommand(int a, int b, int c) __asm__("FUN_0858904c");
+    void request(unsigned id, int start) __asm__("FUN_08718b30");
     char m_0[0x20];
 };
 
@@ -49,7 +99,10 @@ struct CPMMEListener {
     int m_4;
     char m_8[100];
     int m_6c;
+    char m_70[8];
+    int m_limitState;
     const int &limit() const { return m_6c; }
+    const int &limitState() const { return m_limitState; }
 };
 
 struct CPMMETemp {
@@ -66,6 +119,11 @@ struct CPMMETempHolder {
 struct CPMMETempRange {
     char m_0[60];
     int m_value;
+};
+
+struct CPMMEEjectState {
+    void onDriveEvent(const SDriveEvent &event, const CPMMEDevice *device) __asm__("FUN_087b1d70");
+    int m_0;
 };
 
 struct CPMMEFlags {
@@ -186,8 +244,8 @@ public:
     virtual void s91() __asm__("FUN_0877c110");
     virtual void s92();
     virtual void s93();
-    virtual void s94(int a, int b) __asm__("FUN_0877bd34");
-    virtual void s95(const int *a) __asm__("FUN_0877befc");
+    virtual void requestSetRegionCode(const unsigned char &region, const int &permanent) __asm__("FUN_0877bd34");
+    virtual void resetRegionCounter(const int &store) __asm__("FUN_0877befc");
     virtual void s96();
     virtual void s97(const int &a) __asm__("FUN_0877ec24");
     virtual void s98() __asm__("FUN_0877ec68");
@@ -218,6 +276,7 @@ public:
     virtual void s123() __asm__("FUN_0877ef40");
 
     C_095fb50c_0 &active() __asm__("FUN_0877c728");
+    void onDriveEvent(const SDriveEvent &event, const int drive) __asm__("FUN_0877da5c");
     void applyState(int state) __asm__("FUN_0877d8ec");
     void sync() __asm__("FUN_0877de04");
     void handleEvent(const int *e) __asm__("FUN_0877de4c");
@@ -227,7 +286,12 @@ public:
     void onMaxDriveTemperatureChanged() __asm__("FUN_0877c050");
     void processEmptyGeneralData() __asm__("FUN_0877c174");
     void setMaxDriveTemperature(int a, const int *c) __asm__("FUN_0877d990");
-    void regionImpl(int a, int b, int *c) __asm__("FUN_0877bb40");
+    void setRegionCode(const unsigned char &region, const int &permanent, const int &initialize) __asm__("FUN_0877bb40");
+    void responseReadInt(int nameSpace, long long key, int value, const int &error) __asm__("FUN_0877bd64");
+    void responseReadBuffer(int nameSpace, long long key, const CSPHPersistenceData &data,
+                            const int &error) __asm__("FUN_08780af0");
+    void setLocale(const CHBString &locale) __asm__("FUN_0877d42c");
+    void onUndervoltage(const SDriveEvent &event) __asm__("FUN_0877f038");
     void initSubControllers() __asm__("FUN_0877ea78");
     void resetMaxDriveTemperature() __asm__("FUN_0877bf84");
     void enableDevices() __asm__("FUN_0877c358");
@@ -249,22 +313,27 @@ public:
     char m_88[0x290 - 0x88];
     CPMMEDevice *m_290;
     CPMMEDevice *m_294;
-    char m_298[0x29c - 0x298];
+    CPMMEDriveRegion *m_driveRegion;
     void *m_29c;
-    char m_2a0[0x2b4 - 0x2a0];
+    int m_retryInterval;
+    CPMMETimer m_retryTimer;
     CPMMETimer m_2b4;
     CPMMETimer m_2c4;
     char m_2d4[0x30c - 0x2d4];
     CPMMEQueue m_30c;
     CPMMEListener m_32c;
-    char m_39c[0x480 - 0x39c];
+    char m_3a8[0x480 - 0x3a8];
     CPMMETempHolder m_480;
     char m_484[0x57c - 0x484];
     CPMMETempRange m_57c;
     int m_5bc;
     CPMMEBrowseView m_5c0;
     CPMMEFlags m_63c;
-    char m_664[0x7e0 - 0x664];
+    char m_664[0x6c0 - 0x664];
+    CPMMEEjectState m_ejectState;
+    char m_6c4[0x7d8 - 0x6c4];
+    CPMMEDevice *m_7d8;
+    int m_7dc;
     CPMMEPauseState m_7e0;
     int m_8dc;
     int m_8e0;
@@ -280,6 +349,15 @@ public:
     int m_2e28;
     char m_2e2c[0x2e38 - 0x2e2c];
     int m_2e38;
+    int m_2e3c;
+    int m_2e40;
+    CHBString m_locale;
+    char m_2e48[0x2e80 - 0x2e48];
+    int m_mainUnitVariant;
+    char m_2e84[0x2e8c - 0x2e84];
+    int m_undervoltage;
+    int m_2e90;
+    int m_regionCode;
 };
 
 #endif

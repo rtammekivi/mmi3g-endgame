@@ -7213,3 +7213,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Identical code except that reload registers are rotated** (GCC 3.4): reload takes r0, r1, r2, r7 in turn, in source
   order, not in layout order. Write down the original's sequence: a register out of turn shows that its statement comes
   earlier in the source, as in `if (r != 0 || x > y) { if (r != 0) A; else B; return e; }` (`sdc_await_state`).
+- **`extu.b` after `movt; movt; or` of `a == 4 || a == 7`, absent in the original**: compare the whole condition,
+  `if ((a == 4 || a == 7) != 0)` (`CPMMEMediaRecorderDMS_deleteQueue.cc`).
+- **Order of loads and calls in an argument list**: arguments that are inline calls are evaluated before plain fields. If
+  the original evaluates a plain field first and loads it late, read it through an inline accessor returning
+  `const T &`, a free function if the class is shared (`CPMMEMediaRecorderDMS_folders.cc`).
+- **A stack temporary for a `const long long &` argument that should bind to the member**: the member is
+  `unsigned long long`, or the accessor returns by value.
+- **The address of a member list kept in a callee-saved register, but used once**: a reference local declared before
+  the object that follows it (`CPMMEMediaRecorderDMS_enable.cc`).
