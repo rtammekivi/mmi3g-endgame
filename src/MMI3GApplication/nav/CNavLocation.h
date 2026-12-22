@@ -21,11 +21,11 @@ private:
 class CNavPosition {
 public:
     CNavPosition();
-    ~CNavPosition();
     const CNavGeoPos &getCoordinates() const __asm__("FUN_080f905e");
 
 private:
-    int m_data[5];
+    CNavGeoPos m_coordinates;
+    int m_data[3];
 };
 
 class CNavLocationEntry {

@@ -127,8 +127,8 @@ public:
     void responseLIResultsAfterSetInput(const int &available) __asm__("FUN_0859f064");
     void responsePOIResultsAfterSelectInput() __asm__("FUN_0859f268");
     void responseRequestValueList(const LiPoiMode &mode) __asm__("FUN_0859f328");
-    void responseLIResultsAfterSetInputWithTown(const int &addNavID, const CNavLocationEntry &navID, const int &addGeoPos,
-                                                const int &hasName, const CHBString &name, int unused,
+    void responseLIResultsAfterSetInputWithTown(const int &addNavID, const CNavLocationEntry &navID, const int &hasName,
+                                                const CHBString &name, const int &addGeoPos,
                                                 const CNavLocationEntry &geoPos) __asm__("FUN_0859f43c");
     void responseLiCurrentStateWithOrigDetailAndPOIValueList(const CNavLocation &detail) __asm__("FUN_0859f5c4");
     void requestLiSetCurrentLDWithReducedPOIDetail(const CNavLocation &location, const CNavLocation &detail) __asm__("FUN_0859fb7c");

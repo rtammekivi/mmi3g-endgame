@@ -57,7 +57,7 @@ public:
     void setPoiListActive(int active) __asm__("FUN_08578ae0");
     void resetPoiValueList() __asm__("FUN_085753ac");
     void responseLiPoiResult(int result, int final, const CHBString &name, int valid, const CNavLocation &origin,
-                             CNavLocation detail, const CNavLocation &additional) __asm__("FUN_08577400");
+                             const CNavLocation &detail, const CNavLocation &additional) __asm__("FUN_08577400");
 
 private:
     char m_pad4[1896];
