@@ -146,6 +146,17 @@ public:
     int onMPYConference(int userData) __asm__("FUN_08827378");
     int onAcceptCall(int userData) __asm__("FUN_08827454");
     int onReadOperatorList(int max, int userData) __asm__("FUN_08827cd4");
+    void responsePhoneEnable(const int &res) __asm__("FUN_0882a570");
+    void responseChangeCode(const int &type, const int &res) __asm__("FUN_0882a68c");
+    void responseAcceptCall(const int &res) __asm__("FUN_0882a72c");
+    void responseJoinCalls(const int &res) __asm__("FUN_0882a840");
+    void responseSwapCalls(const int &res) __asm__("FUN_0882a924");
+    void responseHangupCall(const int &res) __asm__("FUN_0882aa7c");
+    void responseCLIR(const int &service, const int &mode, const int &res) __asm__("FUN_0882ab90");
+    void responseServiceCode(const int &res) __asm__("FUN_0882acb4");
+    void responseNetworkRegistration(const int &res) __asm__("FUN_0882ad8c");
+    void responseTelPower(const int &res) __asm__("FUN_0882ae60");
+    int convertResult(const int &res) __asm__("FUN_0882a42c");
     int releaseCalls(int type) __asm__("FUN_08825658");
     void setServiceRequest(int active) __asm__("FUN_08826b20");
 
