@@ -36,12 +36,12 @@ private:
     CHddMgrIntProxy *mHddMgrIntProxyPtr;
     bool m_140;
     bool m_141;
-    bool m_142;
+    char m_142;
     int m_144;
     int m_148;
     int m_152;
     int m_156;
-    int m_160;
+    void *m_160;
     CHddSmartRequest m_smartRequest;
 };
 

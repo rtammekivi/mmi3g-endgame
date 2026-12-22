@@ -5,6 +5,7 @@
 
 #include "CEngineeringAccessPresCtrl.h"
 #include "CEngineeringAccessProxies.h"
+#include "CHBLogDevRemoteAccess.h"
 
 class CEngineeringAccessPresCtrlRadioUnit : public CEngineeringAccessPresCtrlBase,
     public CHBLogDevRemoteAccessListener,
@@ -21,10 +22,19 @@ public:
     virtual void processEvent(const CHBLogDevRemoteAccessNotificationEvent &event) __asm__("FUN_0894bba8");
     virtual void processEvent(const CHBMOSTServiceBrokerNotificationEvent &event) __asm__("FUN_08949f70");
 
+    void findRemoteAccess() __asm__("FUN_0894bdf4");
+    void connectRemoteAccess() __asm__("FUN_08949f80");
+    void sendDeviceInfo(const CHBLogDevRemoteAccessNotificationEvent &event, const int &error) __asm__("FUN_0894a780");
+    void sendVersion(const CHBLogDevRemoteAccessNotificationEvent &event, const int &error) __asm__("FUN_0894a564");
+    void sendInicVersion(const CHBLogDevRemoteAccessNotificationEvent &event, const int &error) __asm__("FUN_0894a32c");
+    void sendDabVersion(const CHBLogDevRemoteAccessNotificationEvent &event, const int &error) __asm__("FUN_0894a110");
+    void processResponse(const CHBLogDevRemoteAccessNotificationEvent &event, const int &error) __asm__("FUN_0894a998");
+    void processState(const CHBLogDevRemoteAccessNotificationEvent &event) __asm__("FUN_0894bad8");
+
 private:
-    int m_132;
+    CHBLogDevRemoteAccess *m_remoteAccess;
     CHBMOSTServiceBrokerProxy *mHBMOSTServiceBrokerProxyPtr;
-    int m_140;
+    int m_connected;
 };
 
 #endif

@@ -41,6 +41,9 @@ public:
     void requestNotification(unsigned id, CDiagnoseSpeechListener *listener) __asm__("FUN_09085008");
     void removeNotification(CDiagnoseSpeechListener *listener) __asm__("FUN_09085030");
     void removeNotification(unsigned id, CDiagnoseSpeechListener *listener) __asm__("FUN_0908501c");
+
+    char m_pad0[252];
+    int m_monitoringError;
 };
 
 class CHBLogDevRemoteAccessNotificationEvent;
@@ -67,12 +70,29 @@ private:
     int m_data[3];
 };
 
+struct CMostDevice {
+    short m_0;
+    short m_fblock;
+    short m_deviceId;
+};
+
+template <> CHBList<CMostDevice>::CHBList();
+template <> CHBList<CMostDevice>::~CHBList();
+template <> const CMostDevice &CHBList<CMostDevice>::operator[](int index) const __asm__("FUN_08063eb0");
+
 class CHBMOSTServiceBrokerProxy {
 public:
     static CHBMOSTServiceBrokerProxy *createProxy(const char *name) __asm__("FUN_08089fc0");
     static void releaseProxy(const char *name) __asm__("FUN_0808a01c");
     void requestNotification(unsigned id, CHBMOSTServiceBrokerListener *listener) __asm__("FUN_0808a094");
     void removeNotification(CHBMOSTServiceBrokerListener *listener) __asm__("FUN_0808a0bc");
+    const CHBList<CMostDevice> &getDevices(int &state) const { state = m_devicesState; return m_devices; }
+
+private:
+    char m_pad0[332];
+    CHBList<CMostDevice> m_devices;
+    char m_pad352[108];
+    int m_devicesState;
 };
 
 class CHddMgrIntNotificationEvent;
@@ -93,6 +113,9 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0852bcb8");
     void requestNotification(unsigned id, CHddMgrIntListener *listener) __asm__("FUN_0852bd30");
     void removeNotification(CHddMgrIntListener *listener) __asm__("FUN_0852bd58");
+    int requestSmartParameters(CHddMgrIntListener *listener) __asm__("FUN_0852bec4");
+    int requestIdentification(CHddMgrIntListener *listener) __asm__("FUN_0852bf0c");
+    int requestSelfTest(CHddMgrIntListener *listener, int mode) __asm__("FUN_0852bf54");
 };
 
 class CSCradleDiagnoseNotificationEvent;
@@ -396,12 +419,30 @@ private:
     int m_data[3];
 };
 
+struct CAmFmTunerInfo {
+    int m_id;
+    int m_status;
+    int m_8;
+    int m_stations;
+};
+
+template <> CHBList<CAmFmTunerInfo>::CHBList();
+template <> CHBList<CAmFmTunerInfo>::~CHBList();
+template <> const CAmFmTunerInfo &CHBList<CAmFmTunerInfo>::operator[](int index) const __asm__("FUN_087dfa9c");
+
 class CSPHAMFMTunerProxy {
 public:
     static CSPHAMFMTunerProxy *createProxy(const char *name) __asm__("FUN_0912bc3c");
     static void releaseProxy(const char *name) __asm__("FUN_0912bc68");
     void requestNotification(unsigned id, CSPHAMFMTunerListener *listener) __asm__("FUN_0912bcc8");
     void removeNotification(CSPHAMFMTunerListener *listener) __asm__("FUN_0912bcf0");
+    const CHBList<CAmFmTunerInfo> &getTuners(int &state) const { state = m_tunersState; return m_tuners; }
+
+private:
+    char m_pad0[176];
+    CHBList<CAmFmTunerInfo> m_tuners;
+    char m_pad204[144];
+    int m_tunersState;
 };
 
 class CSPHAMFMTunerEngineeringNotificationEvent;
@@ -668,6 +709,14 @@ public:
     void requestNotification(unsigned id, CSPHPersistenceListener *listener) __asm__("FUN_087195f0");
     void removeNotification(CSPHPersistenceListener *listener) __asm__("FUN_08719618");
     void requestReadBuffer(int nameSpace, const long long key) __asm__("FUN_08719718");
+    const EngKey &getKey() const { return m_key; }
+    const CHBList<char> &getData() const { return m_data; }
+
+private:
+    char m_pad0[152];
+    EngKey m_key;
+    char m_pad160[8];
+    CHBList<char> m_data;
 };
 
 class CSPHSelfDiagnosisTriggerNotificationEvent;
@@ -973,6 +1022,9 @@ public:
     void requestNotification(unsigned id, CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d2c");
     void removeNotification(CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d54");
     void removeNotification(unsigned id, CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d40");
+
+    char m_pad0[248];
+    int m_248;
 };
 
 #endif

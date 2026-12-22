@@ -6,9 +6,9 @@ extern const char sMOSTServiceBroker[] __asm__("s_096e418c");
 
 CEngineeringAccessPresCtrlRadioUnit::CEngineeringAccessPresCtrlRadioUnit(CEngineeringAccessListener *listener)
     : CEngineeringAccessPresCtrlBase(listener),
-      m_132(0),
+      m_remoteAccess(0),
       mHBMOSTServiceBrokerProxyPtr(CHBMOSTServiceBrokerProxy::createProxy(sMOSTServiceBroker)),
-      m_140(0)
+      m_connected(0)
 {
     registerNotifications();
 }

@@ -29,6 +29,9 @@ public:
     virtual void processEvent(const CSPHAMFMTunerNotificationEvent &event) __asm__("FUN_0894d7a8");
     virtual void processEvent(const CSPHAMFMTunerEngineeringNotificationEvent &event) __asm__("FUN_0894d820");
 
+    int tunerStatus(int tuner) __asm__("FUN_0894d84c");
+    int tunerHasStations(int tuner) __asm__("FUN_0894e188");
+
 private:
     CSPHAMFMTunerProxy *mSPHAMFMTunerProxyPtr;
     CSPHAMFMTunerEngineeringProxy *mSPHAMFMTunerEngineeringProxyPtr;
