@@ -1132,6 +1132,7 @@
 080e08e2 src/SSSProcess/stts/Tag_FindNameEnd.c
 080e0940 src/SSSProcess/stts/Tag_CopyUntil.c
 080e09a4 src/SSSProcess/stts/Tag_IsQuoteClose.c
+080e09e8 src/SSSProcess/stts/Tag_ReadValue.c
 080e0acc src/SSSProcess/stts/Tag_ReadAttribute.c
 080e0b5c src/SSSProcess/stts/Tag_ReadIdAttribute.c
 080e0be8 src/SSSProcess/stts/Tag_ReadElement.c
@@ -1168,6 +1169,7 @@
 080e408c src/SSSProcess/stts/ExportConfig_GetString.c
 080e4250 src/SSSProcess/stts/ExportChannel_RegisterLocal.c
 080e4348 src/SSSProcess/stts/ExportChannel_Connect.c
+080e4714 src/SSSProcess/stts/ExportChannel_Create.c
 080e4dc4 src/SSSProcess/gdmdb/GdmDb_HexDigit.c
 080e4df8 src/SSSProcess/ExportChannel_2045.c
 080e4e6c src/SSSProcess/gdmdb/GdmDb_Reserve.c
@@ -1436,6 +1438,7 @@
 08104184 src/SSSProcess/starrec/StarRecCode_Find.c
 081041ec src/SSSProcess/starrec/StarRecNet_HasFlag.c
 08104204 src/SSSProcess/SAIPDevCBData_2415.c
+08104216 src/SSSProcess/starrec/StarRecTree_Find.c
 0810430a src/SSSProcess/starrec/StarRecNet_GetRuleName.c
 08104328 src/SSSProcess/starrec/Rps_IsName.c
 08104370 src/SSSProcess/starrec/Rps_IsId.c
@@ -1447,6 +1450,7 @@
 08104598 src/SSSProcess/SAIPDevCBData_2425.c
 08104608 src/SSSProcess/starrec/Rps_SetText.c
 0810466c src/SSSProcess/DsrParam_GetF12.c
+08104684 src/SSSProcess/starrec/Rps_AppendParam.c .rodata=08179fa0
 081047b4 src/SSSProcess/starrec/Rps_Concat.c
 08105208 src/SSSProcess/DsrParam_2434.c
 08105230 src/SSSProcess/DsrParam_2435.c
@@ -1470,6 +1474,7 @@
 08106cbc src/SSSProcess/starrec/LexFind_Close.c
 08106d40 src/SSSProcess/starrec/LexFind_Free.c
 081070d8 src/SSSProcess/starrec/LexFind_HasNext.c
+08107110 src/SSSProcess/starrec/LexFind_LoadNext.c
 08107208 src/SSSProcess/starrec/LexFind_SkipToMatch.c
 081072a8 src/SSSProcess/starrec/LexFind_Start.c
 081072f4 src/SSSProcess/starrec/LexFind_StartAll.c
@@ -1483,6 +1488,7 @@
 08107c08 src/SSSProcess/starrec/DynBuf_AddStringInclNull.c
 0810816e src/SSSProcess/DsrParam_2487.c
 0810835c src/SSSProcess/starrec/PNet_GetBit.c
+08108370 src/SSSProcess/starrec/PNet_AddConverted.c
 08108488 src/SSSProcess/starrec/PNet_SameText.c
 08108644 src/SSSProcess/starrec/PNet_NextSibling.c
 08108a1c src/SSSProcess/starrec/PNetPath_Init.c
