@@ -3,7 +3,6 @@
 #define CHBSTRING_IMPL
 #include "CHBString.h"
 
-CHBStringIterator operator+(const CHBStringIterator &it, int n) __asm__("FUN_083be230");
 void getEntryName(const CHBString &path, CHBString &name) __asm__("FUN_0878f378");
 
 extern const char separator[] __asm__("s_095f6aec");
