@@ -39,6 +39,7 @@ public:
     CGGdbCarPosController(CGGdbController *gdbController);
     ~CGGdbCarPosController();
     void handleNewRawPos(const SGCarPositionConversion &conversion) __asm__("FUN_08c9633c");
+    void sendCarPosition(const SGMatchedPosition &position) __asm__("FUN_08c96328");
     void repeatLastRouteConversion() __asm__("FUN_08c968f0");
     void handleCompleteConversion(const SGMatchedPosition &position) __asm__("FUN_08c969b8");
 
