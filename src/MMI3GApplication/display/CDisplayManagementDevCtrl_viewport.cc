@@ -19,7 +19,7 @@ struct LmgrDimension {
 };
 int lmgrGetDimension(DisplayableID id, LmgrDimension &size) __asm__("FUN_08513834");
 
-void CDisplayManagementDevCtrl::requestGetDimension(const DisplayableID &id)
+void CDisplayManagementDevCtrl::requestRequestExtents(const DisplayableID &id)
 {
     CHBTrace trace(&traceGetDimension);
     CDisplayable &displayable = getDisplayable(id);

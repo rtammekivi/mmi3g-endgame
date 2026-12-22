@@ -104,7 +104,7 @@ void CDisplayManagementDevCtrl::requestShowDisplayable(const DisplayableID &id, 
     delete[] ids;
 }
 
-void CDisplayManagementDevCtrl::requestSetBrightnessOffset(const int &display, const int &offset)
+void CDisplayManagementDevCtrl::requestSetDisplayBrightness(const int &display, const int &offset)
 {
     CHBTrace trace(&traceSetBrightnessOffset);
     int percent = offset;
@@ -128,7 +128,7 @@ void CDisplayManagementDevCtrl::requestSetBrightnessOffset(const int &display, c
     }
 }
 
-void CDisplayManagementDevCtrl::requestGetPowerState(const int &display)
+void CDisplayManagementDevCtrl::requestGetDisplayPower(const int &display)
 {
     CHBTrace trace(&traceGetPowerState);
     CDisplay &screen = getDisplay(display);
@@ -142,7 +142,7 @@ void CDisplayManagementDevCtrl::requestGetPowerState(const int &display)
     responsePowerState(screen.getID(), state);
 }
 
-void CDisplayManagementDevCtrl::requestSwitchDisplay(const int &display, const int &state)
+void CDisplayManagementDevCtrl::requestSwitchDisplayPower(const int &display, const int &state)
 {
     CHBTrace trace(&traceSwitchDisplay);
     CDisplay &screen = getDisplay(display);
@@ -170,7 +170,7 @@ void CDisplayManagementDevCtrl::requestSwitchDisplay(const int &display, const i
     }
 }
 
-void CDisplayManagementDevCtrl::requestUnlockScreen(const int &display)
+void CDisplayManagementDevCtrl::requestUnlockDisplay(const int &display)
 {
     CHBTrace trace(&traceUnlockScreen);
     CDisplay &screen = getDisplay(display);
@@ -186,7 +186,7 @@ void CDisplayManagementDevCtrl::requestUnlockScreen(const int &display)
     }
 }
 
-void CDisplayManagementDevCtrl::requestLockScreen(const int &display)
+void CDisplayManagementDevCtrl::requestLockDisplay(const int &display)
 {
     CHBTrace trace(&traceLockScreen);
     CDisplay &screen = getDisplay(display);

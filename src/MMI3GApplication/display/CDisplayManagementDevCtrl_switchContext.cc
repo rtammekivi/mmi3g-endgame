@@ -62,7 +62,7 @@ void CDisplayManagementDevCtrl::showContext()
 {
     CHBTrace trace(&traceSwitchContext);
     trace.info(sSwitchPart3);
-    CDisplayContext &context = getContext(m_switch.m_context);
+    CDisplayContext &context = getDisplayContext(m_switch.m_context);
     CDisplay &screen = getDisplay(m_switch.m_display);
     DisplayableID *ids = new DisplayableID[context.count()];
     if (!ids) {
@@ -106,6 +106,6 @@ void CDisplayManagementDevCtrl::showContext()
         int nextResponse = m_queuedSwitch.m_response;
         m_queuedSwitch.reset(0);
         trace.info(sPendingSwitch, nextContext, nextDisplay);
-        startContextSwitch(nextContext, nextDisplay, nextResponse);
+        internalSwitchContext(nextContext, nextDisplay, nextResponse);
     }
 }

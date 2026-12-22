@@ -10,7 +10,7 @@ extern const char sUndeclaredContext[] __asm__("s_0959679c");
 extern const char sUndeclaredDisplay[] __asm__("s_09595d2c");
 extern const char sAlreadyVisible[] __asm__("s_095967d4");
 
-void CDisplayManagementDevCtrl::startContextSwitch(const int &context, const int &display, const int &response)
+void CDisplayManagementDevCtrl::internalSwitchContext(const int &context, const int &display, const int &response)
 {
     CHBTrace trace(&traceSwitchContext);
     trace.info(sSwitchPart1);
@@ -30,7 +30,7 @@ void CDisplayManagementDevCtrl::startContextSwitch(const int &context, const int
     m_switch.m_context = context;
     m_switch.m_display = display;
     m_switch.m_response = response;
-    CDisplayContext &newContext = getContext(context);
+    CDisplayContext &newContext = getDisplayContext(context);
     if (newContext.getID() == -1 || context != newContext.getID()) {
         trace.error(sUndeclaredContext, context);
         requestFailed(REQUEST_SWITCH_CONTEXT);

@@ -45,7 +45,7 @@ CDisplay &CDisplayManagementDevCtrl::getDisplay(const int &id)
     return missing;
 }
 
-CDisplayContext &CDisplayManagementDevCtrl::getContext(const int &id)
+CDisplayContext &CDisplayManagementDevCtrl::getDisplayContext(const int &id)
 {
     CHBTrace trace(&traceGetContext);
     CDisplayContext &missing = m_invalidContext;

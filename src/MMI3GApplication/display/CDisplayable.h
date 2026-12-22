@@ -42,6 +42,7 @@ public:
     void setWidth(const int &display, const int &width) __asm__("FUN_085eea20");
     void setHeight(const int &display, const int &height) __asm__("FUN_085ee9b8");
     int getOpacity(const int &display) const __asm__("FUN_085eeaf8");
+    int getRestoredOpacity(const int &display) const __asm__("FUN_085eeb60");
     void setOpacity(const int &display, const int &opacity) __asm__("FUN_085eec20");
     void restoreOpacity(const int &display, const int &opacity) __asm__("FUN_085eebb8");
     void setPosition(const int &display, const int &x, const int &y) __asm__("FUN_085eea88");
@@ -63,11 +64,17 @@ public:
     void setOverride(const DisplayableID &id) __asm__("FUN_085efbf4");
 
 private:
-    int m_data[5];
+    int m_id;
+    int m_powerState;
+    int m_data[3];
 };
 
 class CDisplayContext {
 public:
+    CDisplayContext(const int &id);
+    ~CDisplayContext();
+    void add(CDisplayable &displayable) __asm__("FUN_085ee00c");
+    unsigned char contains(const DisplayableID &id) const __asm__("FUN_085ede74");
     int getID() const __asm__("FUN_085eda88");
     int count() const __asm__("FUN_085eda50");
     CDisplayable *getDisplayable(const int &index) const __asm__("FUN_085eddf4");
@@ -94,13 +101,47 @@ private:
     int m_data[11];
 };
 
+struct CDisplayContextEntry {
+    int m_key;
+    CDisplayContext m_context;
+};
+
 class CDisplayContextMap {
 public:
+    int insert(const int &id, const CDisplayContext &context) __asm__("FUN_085ebde8");
+    int count() const { return m_count; }
+    CDisplayContextEntry &entryAt(int index) __asm__("FUN_085e7678");
     int find(const int &id) const __asm__("FUN_085ea4a4");
     CDisplayContext &at(int index) __asm__("FUN_085e76b0");
 
 private:
-    int m_data[11];
+    int m_count;
+    int m_data[10];
+};
+
+class CDisplayableIDList {
+public:
+    int count() const { return m_count; }
+    const DisplayableID &at(int index) const __asm__("FUN_085e7440");
+
+private:
+    int m_count;
+    int m_data[3];
+};
+
+struct CContextDefinition {
+    int m_id;
+    CDisplayableIDList m_displayables;
+};
+
+class CContextDefinitionList {
+public:
+    int count() const { return m_count; }
+    const CContextDefinition &at(int index) const __asm__("FUN_085e7408");
+
+private:
+    int m_count;
+    int m_data[3];
 };
 
 #endif

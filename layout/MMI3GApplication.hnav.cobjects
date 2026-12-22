@@ -2970,8 +2970,13 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/display/displayConsoleCommands.cc
+split src/MMI3GApplication/display/CScreenshotThread.cc
+split src/MMI3GApplication/display/CDisplay.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_declareContexts.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_event.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_switchContext.cc
-split src/MMI3GApplication/display/CDisplayManagementDevCtrl_startContextSwitch.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_internalSwitchContext.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_opacity.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_display.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_viewport.cc
