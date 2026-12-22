@@ -187,6 +187,7 @@ public:
 class CFDRgRouteIsBeingCalcPlaceStatus : public CSpeechPhrase {
 public:
     CFDRgRouteIsBeingCalcPlaceStatus();
+    virtual ~CFDRgRouteIsBeingCalcPlaceStatus();
 };
 
 class CSpeechOutput {

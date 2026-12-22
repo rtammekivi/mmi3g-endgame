@@ -51,9 +51,12 @@ public:
     virtual int vf11();
     virtual int vf12();
     virtual void clear();
+    virtual int vf14();
+    virtual void finish();
     CSecText();
     CSecText(const CSecText &text);
     CSecText(const char *text);
+    void reset() __asm__("FUN_0822c3a8");
     int isEmpty() const __asm__("FUN_082f8b68");
     int print(char character) __asm__("FUN_08e7cbf0");
     int appendBytes(const char *bytes, int count) __asm__("FUN_08e7cdec");
@@ -81,6 +84,17 @@ public:
     void invalidate() __asm__("FUN_082f7dfc");
     void prepareChange() __asm__("FUN_082f7ef0");
     void acceptRequest() __asm__("FUN_082f7f0c");
+    int setName(int isSpoken, const char *name) __asm__("FUN_082f7e88");
+
+private:
+    enum { SET = 1, REQUESTED = 16, CONSISTENT = 0x8000 };
+
+    bool hasName() const { return m_flags & SET; }
+    bool hasRequest() const { return m_flags & REQUESTED; }
+
+    unsigned m_flags;
+    char m_name[8];
+    char m_requestedName[8];
 };
 
 extern CSecLanguage secLanguage __asm__("d_09cd1b5c");
@@ -216,6 +230,9 @@ public:
     int streetName(int street, CSecText &name, char *kind) __asm__("FUN_08303f70");
     int retrieveNamePhoneme(CSecText &phoneme, const char *name, int isCity, int country, char *gender) __asm__("FUN_08302068");
     int streetCountry(int street) const __asm__("FUN_08303f4c");
+    int retrieveDestination(int destination, char *city, char *street) __asm__("FUN_082f8ba0");
+    void buildRouteCalculation(const CSpeechAnnouncement *announcement) __asm__("FUN_082f8d5c");
+    int destinationStreet() const __asm__("FUN_0830422c");
     void retrieveCurrentLanguage() __asm__("FUN_083025d8");
 
 private:

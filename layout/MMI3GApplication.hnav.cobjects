@@ -4322,6 +4322,11 @@ split src/MMI3GApplication/nav/CSecDriver_module.cc
 split src/MMI3GApplication/nav/CSecDriver_worker.cc
 split src/MMI3GApplication/nav/CSecDriver_builders.cc
 split src/MMI3GApplication/nav/CSecDriver_combinations.cc
+split src/MMI3GApplication/nav/CMoipSpeechClient.cc
+split src/MMI3GApplication/nav/CStreetNameSearch.cc
+split src/MMI3GApplication/nav/CSecLanguage.cc
+split src/MMI3GApplication/nav/CSecDriver_literature.cc
+split src/MMI3GApplication/nav/CSecDriver_destination.cc
 split src/MMI3GApplication/nav/CSecDriver_additions.cc
 split src/MMI3GApplication/nav/CSecDriver_jobs.cc
 split src/MMI3GApplication/nav/speechPhraseCodes.cc
