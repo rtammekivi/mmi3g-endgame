@@ -78,12 +78,14 @@ typedef struct conn_socket {
     int fd;
     unsigned char flags;
     char closing;
-    char fa[6];
+    char fa[2];
+    int fc;
     int (*receive)(struct mc_config *config, struct conn_socket *sock);
     int (*closed)(struct mc_config *config, struct conn_socket *sock);
     int (*activate)(struct mc_config *config, struct conn_socket *sock);
     unsigned int (*timeout)(struct mc_config *config, struct conn_socket *sock, unsigned int now);
-    int f20[2];
+    int f20;
+    void *priv;
     struct conn *conn;
 } conn_socket_t;
 

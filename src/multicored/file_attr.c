@@ -1,0 +1,127 @@
+#include <pthread.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include "file_attr.h"
+#include "inode_pool.h"
+#include "mc_log.h"
+#include "sbuff.h"
+
+extern inode_pool_t *inode_pool __asm__("d_08060688");
+
+file_attr_t *io_attr_calloc(void)
+{
+    file_attr_t *attr;
+
+    attr = malloc(sizeof(*attr));
+    if (attr != NULL) {
+        attr->name = NULL;
+        MC_DEBUG(2, 0x200, "io_attr_calloc, attr=%p\n", attr);
+    } else {
+        mc_print(0, "unable to allocate memory in io_attr_calloc()\n");
+    }
+    return attr;
+}
+
+void resmgr_lists_init(file_conn_t *conn)
+{
+    pthread_mutex_init(&conn->mutex, NULL);
+    conn->root = io_attr_calloc();
+    if (conn->root == NULL) {
+        mc_print(0, "isodd_resmgr_lists_init: can't init file attribute list, exiting..\n");
+        exit(-1);
+    }
+    io_attr_init(conn->root, "/", S_IFDIR | 0777);
+    conn->cwd = conn->root;
+}
+
+void io_attr_free(file_attr_t *attr)
+{
+    MC_DEBUG(2, 0x10000, "io_attr_free, attr=%p\n", attr);
+    if (attr != NULL) {
+        if (attr->name != NULL)
+            free(attr->name);
+        free(attr);
+    }
+}
+
+int attr_list_lock(file_conn_t *conn)
+{
+    conn->cwd = conn->root;
+    return pthread_mutex_lock(&conn->mutex);
+}
+
+int attr_list_unlock(file_conn_t *conn)
+{
+    conn->cwd = conn->root;
+    return pthread_mutex_unlock(&conn->mutex);
+}
+
+int list_add_sub(file_conn_t *conn, file_attr_t *dir, file_attr_t *attr)
+{
+    if (attr == NULL)
+        return -1;
+    MC_DEBUG(2, 0x10000, "\tlist_add_sub:  %s\t, %p, %p,\t0x%08x,\t0x%x\n", attr->name, dir, attr, attr->attr.mode,
+             (int)attr->attr.inode);
+    if (dir == NULL) {
+        if (conn->root != NULL) {
+            mc_print(0, "current directory is NULL, but tree exist! exit..\n");
+            exit(-1);
+        }
+        conn->root = attr;
+        conn->cwd = attr;
+    } else {
+        attr->next = dir->children;
+        dir->children = attr;
+        if (attr->attr.mode & S_IFDIR)
+            conn->cwd = attr;
+        MC_DEBUG(2, 0x10000, "\tlist_add_sub: cwd is %s\t, %p,\t0x%08x,\t0x%x\n", conn->cwd->name, conn->cwd,
+                 conn->cwd->attr.mode, (int)conn->cwd->attr.inode);
+    }
+    return 0;
+}
+
+int attr_list_remove(file_conn_t *conn, file_attr_t *attr)
+{
+    file_attr_t *prev = NULL;
+    file_attr_t *p = conn->root;
+
+    MC_DEBUG(2, 0x10000, "attr_list_remove:\n");
+    while (p != NULL) {
+        if (p == attr) {
+            MC_DEBUG(2, 0x10000, "\t\t%d\t%d\t%s\n", 1, (int)attr->attr.inode, attr->name);
+            if (prev != NULL)
+                prev->next = p->next;
+            else
+                conn->root = p->next;
+            break;
+        }
+        prev = p;
+        p = p->next;
+    }
+    io_attr_free(attr);
+    return 0;
+}
+
+int attr_list_count(file_attr_t *dir)
+{
+    file_attr_t *p;
+    int n = 0;
+
+    for (p = dir->children; p != NULL; p = p->next)
+        n++;
+    return n;
+}
+
+int attr_list_fsize(file_attr_t *attr, int *blocks)
+{
+    int size = -1;
+    conn_t *conn = attr->conn;
+
+    if (attr != NULL) {
+        *blocks = 0;
+        size = sbuff_list_channel_size((sbuff_list_t *)conn->buffers->in_mutex, attr->buffer, blocks);
+        MC_DEBUG(2, 0x10000, "\t\tattr_list_fsize: %d blocks\n", *blocks);
+    }
+    return size;
+}

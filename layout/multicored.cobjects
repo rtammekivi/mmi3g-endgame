@@ -14,3 +14,8 @@ split src/multicored/buffer_ocb.c
 split src/multicored/console_tty.c
 split src/multicored/signals.c
 split src/multicored/starter.c
+split src/multicored/listener.c
+split src/multicored/conn_socket.c
+split src/multicored/file_attr.c
+split src/multicored/sbuff.c
+split src/multicored/sysinfo.c

@@ -1,3 +1,4 @@
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include "mc_log.h"
@@ -36,9 +37,11 @@ typedef struct buffer_attr {
     int f6c;
 } buffer_attr_t;
 
+extern pthread_mutex_t buffer_ocb_mutex __asm__("d_08060680");
 extern buffer_ocb_t *buffer_ocbs __asm__("d_0806067c");
 
 int buffer_ocb_lock(void) __asm__("FUN_08053f60");
+int buffer_ocb_trylock(void) __asm__("FUN_08053f80");
 int buffer_ocb_unlock(void) __asm__("FUN_08053fa0");
 buffer_ocb_t *buffer_ocb_calloc(buffer_ctp_t *ctp, buffer_attr_t *attr) __asm__("FUN_0804b4c0");
 void buffer_ocb_free(buffer_ocb_t *ocb) __asm__("FUN_0804b600");
@@ -92,4 +95,19 @@ void buffer_ocb_free(buffer_ocb_t *ocb)
     if (ocb->reply != NULL)
         free(ocb->reply);
     free(ocb);
+}
+
+int buffer_ocb_lock(void)
+{
+    return pthread_mutex_lock(&buffer_ocb_mutex);
+}
+
+int buffer_ocb_trylock(void)
+{
+    return pthread_mutex_trylock(&buffer_ocb_mutex);
+}
+
+int buffer_ocb_unlock(void)
+{
+    return pthread_mutex_unlock(&buffer_ocb_mutex);
 }
