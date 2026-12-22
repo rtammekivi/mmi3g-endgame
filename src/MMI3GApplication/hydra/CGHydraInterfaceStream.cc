@@ -1,16 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/hydra */
 /* asmtree-syms: _Znaj=0x0807e760 _ZdaPv=0x0807e79c memcpy=0x08049910 _ZN9CHBStringD1Ev=0x08077774 _ZN7CHBListI18SGContainerElementE7reserveEi=0x08c8a8c8 _ZN7CHBListI17SGSingleContainerE7reserveEi=0x08c8a9b0 _ZN7CHBListI15SGElementHandleE7reserveEi=0x08c8aa88 _ZN7CHBListI13SGElementTextE7reserveEi=0x08c8ad8c _ZN7CHBListI11CGLayerInfoE7reserveEi=0x080b13e0 _Z10hbListCopyI18SGContainerElementEvPT_PKS1_i=0x08c87f28 _Z10hbListCopyI17SGSingleContainerEvPT_PKS1_i=0x08c88044 _Z10hbListCopyI15SGElementHandleEvPT_PKS1_i=0x08c87e2c _Z10hbListCopyI13SGElementTextEvPT_PKS1_i=0x08c88a70 _Z5writeI18SGContainerElementER16CHBMessageStreamRK7CHBListIT_ES2_=0x08c8a7a8 _Z4readI18SGContainerElementER16CHBMessageStreamR7CHBListIT_ES2_=0x08c8a940 _Z5writeI17SGSingleContainerER16CHBMessageStreamRK7CHBListIT_ES2_=0x08c8a808 _Z4readI17SGSingleContainerER16CHBMessageStreamR7CHBListIT_ES2_=0x08c8aa18 _Z5writeI15SGElementHandleER16CHBMessageStreamRK7CHBListIT_ES2_=0x08c8a868 _Z4readI15SGElementHandleER16CHBMessageStreamR7CHBListIT_ES2_=0x08c8aaf0 _Z5writeI11CGLayerInfoER16CHBMessageStreamRK7CHBListIT_ES2_=0x08c8ab60 _Z4readI11CGLayerInfoER16CHBMessageStreamR7CHBListIT_ES2_=0x08c8aeac _Z5writeI13SGElementTextER16CHBMessageStreamRK7CHBListIT_ES2_=0x08c8abc0 _Z4readI13SGElementTextER16CHBMessageStreamR7CHBListIT_ES2_=0x08c8ae3c */
-#include "CGHydraInterface.h"
-
-template <class T> inline void put(CHBMessageStream &stream, const T &value)
-{
-    stream.transfer((void *)&value, sizeof(T));
-}
-
-template <class T> inline void get(CHBMessageStream &stream, T &value)
-{
-    stream.transfer(&value, sizeof(T));
-}
+#include "CHBMessageLists.h"
 
 template <> void hbListCopy(SGContainerElement *to, const SGContainerElement *from, int n);
 template <> void hbListCopy(SGSingleContainer *to, const SGSingleContainer *from, int n);
@@ -22,74 +12,9 @@ CHBMessageStream &operator>>(CHBMessageStream &stream, CGLayerInfo &info) __asm_
 CHBMessageStream &operator<<(CHBMessageStream &stream, const SGElementText &text) __asm__("FUN_08c8bc78");
 CHBMessageStream &operator>>(CHBMessageStream &stream, SGElementText &text) __asm__("FUN_08c8bcc0");
 
-inline CHBMessageStream &operator<<(CHBMessageStream &stream, const int &value)
-{
-    put(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator>>(CHBMessageStream &stream, int &value)
-{
-    get(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator<<(CHBMessageStream &stream, const SGContainerElement &value)
-{
-    put(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator>>(CHBMessageStream &stream, SGContainerElement &value)
-{
-    get(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator<<(CHBMessageStream &stream, const SGSingleContainer &value)
-{
-    put(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator>>(CHBMessageStream &stream, SGSingleContainer &value)
-{
-    get(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator<<(CHBMessageStream &stream, const SGElementHandle &value)
-{
-    put(stream, value);
-    return stream;
-}
-
-inline CHBMessageStream &operator>>(CHBMessageStream &stream, SGElementHandle &value)
-{
-    get(stream, value);
-    return stream;
-}
-
-template <class T> CHBMessageStream &write(const CHBList<T> &list, CHBMessageStream &stream)
-{
-    stream << list.count();
-    stream << list.m_default;
-    for (int i = 0; i < list.m_count; i++)
-        stream << list.m_data[i];
-    return stream;
-}
-
-template <class T> CHBMessageStream &read(CHBList<T> &list, CHBMessageStream &stream)
-{
-    int count = 0;
-    stream >> count;
-    stream >> list.m_default;
-    list.reserve(count);
-    for (int i = 0; i < count; i++)
-        stream >> list.m_data[i];
-    list.m_count = count;
-    return stream;
-}
+HB_PLAIN_STREAM(SGContainerElement)
+HB_PLAIN_STREAM(SGSingleContainer)
+HB_PLAIN_STREAM(SGElementHandle)
 
 template <> CHBMessageStream &write(const CHBList<int> &list, CHBMessageStream &stream) __asm__("FUN_080ec7f4");
 template <> CHBMessageStream &read(CHBList<int> &list, CHBMessageStream &stream) __asm__("FUN_080ec98c");
