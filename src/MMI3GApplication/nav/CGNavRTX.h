@@ -26,11 +26,12 @@ struct SNavSegmentPosition {
 class CNavRoadSegmentId {
 public:
     CNavRoadSegmentId();
+    CNavRoadSegmentId(const CNavRoadSegmentId &other);
     virtual ~CNavRoadSegmentId();
     CNavRoadSegmentId &operator=(const CNavRoadSegmentId &other) __asm__("FUN_081b03bc");
     bool operator==(const CNavRoadSegmentId &other) const __asm__("FUN_081b029c");
     void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
-    void toString(CHBString &text) const __asm__("FUN_081b060c");
+    int toString(CHBString &text) const __asm__("FUN_081b060c");
 
 private:
     int m_data[4];
@@ -55,6 +56,7 @@ struct SNavSegmentRange {
 class CNavSegmentCard {
 public:
     CNavSegmentCard();
+    CNavSegmentCard(const CNavRoadSegmentId &id, bool isDrivenLeft, int index, int firstIndex, int lastIndex, int type);
     CNavSegmentCard &operator=(const CNavSegmentCard &other) __asm__("FUN_0815d168");
     virtual ~CNavSegmentCard();
     int getLastIndex() const { return m_lastIndex; }
@@ -96,15 +98,121 @@ private:
     int m_data[12];
 };
 
+class CNavWayPosition {
+public:
+    CNavWayPosition(const CNavWayPosition &other);
+    ~CNavWayPosition();
+
+private:
+    int m_data[2];
+};
+
+class CNavWaySigns {
+public:
+    CNavWaySigns(const CNavWaySigns &other);
+    ~CNavWaySigns();
+    bool operator==(const CNavWaySigns &other) const __asm__("FUN_08341394");
+
+private:
+    int m_data[6];
+};
+
+class CNavWayIcons {
+public:
+    CNavWayIcons(const CNavWayIcons &other);
+    ~CNavWayIcons();
+    bool operator==(const CNavWayIcons &other) const __asm__("FUN_0833fcec");
+
+private:
+    int m_data[6];
+};
+
+class CNavWayDetails {
+public:
+    CNavWayDetails(const CNavWayDetails &other);
+    virtual ~CNavWayDetails();
+    bool operator==(const CNavWayDetails &other) const __asm__("FUN_08162918");
+
+    int m_type;
+    CHBString m_name;
+    CNavWayPosition m_position;
+    int m_length;
+    int m_time;
+    CNavWaySigns m_signs;
+    int m_direction;
+    CNavWayIcons m_icons;
+};
+
+class CNavWaySegment {
+public:
+    CNavWaySegment(const CNavWaySegment &other);
+    virtual ~CNavWaySegment();
+    bool operator==(const CNavWaySegment &other) const __asm__("FUN_08162a84");
+
+    CNavRoadSegmentId m_id;
+    int m_index;
+    CNavRoadSegmentId m_firstId;
+    CNavRoadSegmentId m_lastId;
+    int m_type;
+    int isToll() const { return m_isToll; }
+
+    signed char m_isToll;
+    int m_firstIndex;
+    int m_lastIndex;
+    int m_distance;
+    int m_remaining;
+    CNavWayDetails m_details;
+};
+
+class CNavWaySegmentList {
+public:
+    const CNavWaySegment &at(int index) const __asm__("FUN_08162c94");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[94];
+};
+
+class CNavIntersection {
+public:
+    CNavIntersection();
+    ~CNavIntersection();
+    CNavIntersection &operator=(const CNavIntersection &other) __asm__("FUN_0833be90");
+
+private:
+    int m_data[92];
+};
+
+class CNavIntersections {
+public:
+    const CNavIntersection &operator[](int index) const __asm__("FUN_08162d44");
+    const CNavIntersection &last() const __asm__("FUN_08162e0c");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_data[94];
+};
+
 class CNavWaySegments {
 public:
+    CNavSegmentCard card(int index) const __asm__("FUN_08163b44");
+    int find(int distance) const __asm__("FUN_08162cd0");
+    int lengthAt(int index) const __asm__("FUN_08162d10");
+    CNavIntersection firstIntersection() const __asm__("FUN_08162d80");
+    CNavIntersection lastIntersection() const __asm__("FUN_08162e24");
     CNavSegmentCard at(int index) const __asm__("FUN_08163c6c");
     int count() const __asm__("FUN_08162b3c");
     void clear() __asm__("FUN_08164134");
     CNavSegmentCards toCards() const __asm__("FUN_08164338");
 
 private:
-    int m_data[289];
+    CNavWaySegmentList m_segments;
+    CNavIntersections m_arrivals;
+    CNavIntersections m_departures;
+    int m_1140[3];
+    bool m_isDrivenLeft;
 };
 
 class CNavRoadCursor {
@@ -198,6 +306,10 @@ private:
 };
 
 class CHBInputStream;
+class CMostPayload;
+class CMostStream;
+
+CMostStream &writeStatus(CMostStream &stream, const int &status) __asm__("FUN_0815d246");
 
 CHBInputStream &readLevel(CHBInputStream &stream, int &level) __asm__("FUN_0815d1b0");
 CHBInputStream &readType(CHBInputStream &stream, int &type) __asm__("FUN_0815d1ec");
@@ -274,7 +386,11 @@ public:
     int countSelected() __asm__("FUN_0815d588");
     void onRouteState(const int &state) __asm__("FUN_0815d838");
     void sendRoadSegments() __asm__("FUN_0815d8b4");
-    int sendSelection() __asm__("FUN_0815e038");
+    int sendSelection(CMostPayload &stream) __asm__("FUN_0815e038");
+    int selectSegment(int direction, int &index, int isForward, int isRemoved) __asm__("FUN_0815f370");
+    int selectPrevious(CMostPayload &stream) __asm__("FUN_0815f5c8");
+    int selectNext(CMostPayload &stream) __asm__("FUN_0815f72c");
+    void requestBackward() __asm__("FUN_0815fa94");
     int setStartPosition() __asm__("FUN_0815e2cc");
     int removeSelectionFrom(const int &index) __asm__("FUN_0815e5bc");
     int findCurrentSegment(const CNavRoadSegmentInfos &segments) __asm__("FUN_0815e124");

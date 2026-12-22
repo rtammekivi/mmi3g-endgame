@@ -77,7 +77,7 @@ void CGNavRTX::sendRoadSegments()
     setSegmentCards(m_roads.toCards());
 }
 
-int CGNavRTX::sendSelection()
+int CGNavRTX::sendSelection(CMostPayload &)
 {
     m_selectionCursor.setRanges(CNavSelectionRanges(m_ranges));
     setStatus(1);

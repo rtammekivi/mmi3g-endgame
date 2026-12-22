@@ -1,0 +1,103 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-optimize-sibling-calls -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZTV14CNavWaySegment=0x093cb040 _ZTV14CNavWayDetails=0x093cb020 _ZN17CNavRoadSegmentIdC1ERKS_=0x081b034c _ZN14CNavWayDetailsC1ERKS_=0x08163a50 _ZN14CNavWaySegmentC1ERKS_=0x08163ac0 _ZN14CNavWaySegmentD1Ev=0x08052bb4 _ZN15CNavWayPositionC1ERKS_=0x08340424 _ZN12CNavWaySignsC1ERKS_=0x08163a24 _ZN12CNavWayIconsC1ERKS_=0x0833ff3c _ZN16CNavIntersectionC1Ev=0x0833b408 _ZN16CNavIntersectionD1Ev=0x0833b30c _ZN15CNavSegmentCardC1Ev=0x0833891c _ZN15CNavSegmentCardC1ERK17CNavRoadSegmentIdbiiii=0x083389d8 _ZN15CNavSegmentCardD1Ev=0x08338b08 */
+#include "CGNavRTX.h"
+
+extern const CHBTraceInfo s_trace __asm__("d_09a6dcb0");
+extern const char s_getFirstIntersectionSeg_no_segments_in_List[] __asm__("s_09400a08");
+extern const char s_getLastIntersectionSeg_no_segments_in_List[] __asm__("s_09400a3c");
+extern const char s_CGNavRouteSegmentCardAccessor_buildSegmentCard_W[] __asm__("s_09400b4c");
+
+CNavWayDetails::CNavWayDetails(const CNavWayDetails &other)
+    : m_type(other.m_type), m_name(other.m_name), m_position(other.m_position), m_length(other.m_length), m_time(other.m_time), m_signs(other.m_signs), m_direction(other.m_direction), m_icons(other.m_icons)
+{
+}
+
+bool CNavWayDetails::operator==(const CNavWayDetails &other) const
+{
+    return m_type == other.m_type && m_name == other.m_name && m_length == other.m_length && m_time == other.m_time && m_signs == other.m_signs && m_direction == other.m_direction && m_icons == other.m_icons;
+}
+
+CNavWaySegment::CNavWaySegment(const CNavWaySegment &other)
+    : m_id(other.m_id), m_index(other.m_index), m_firstId(other.m_firstId), m_lastId(other.m_lastId), m_type(other.m_type), m_isToll(other.m_isToll), m_firstIndex(other.m_firstIndex), m_lastIndex(other.m_lastIndex), m_distance(other.m_distance), m_remaining(other.m_remaining), m_details(other.m_details)
+{
+}
+
+bool CNavWaySegment::operator==(const CNavWaySegment &other) const
+{
+    return isToll() == other.isToll() && m_id == other.m_id && m_firstId == other.m_firstId && m_lastId == other.m_lastId && m_type == other.m_type && m_index == other.m_index && m_firstIndex == other.m_firstIndex && m_lastIndex == other.m_lastIndex && m_distance == other.m_distance && m_remaining == other.m_remaining && m_details == other.m_details;
+}
+
+int CNavWaySegments::find(int distance) const
+{
+    int index = m_segments.count();
+    while (index > 0) {
+        index--;
+        if (distance <= m_segments.at(index).m_remaining)
+            break;
+    }
+    return index;
+}
+
+int CNavWaySegments::lengthAt(int index) const
+{
+    int length = 0;
+    if (index < 0)
+        index = 0;
+    if (index >= m_segments.count())
+        index = m_segments.count() - 1;
+    if (m_segments.count())
+        length = m_segments.at(index).m_details.m_length;
+    return length;
+}
+
+CNavIntersection CNavWaySegments::firstIntersection() const
+{
+    CHBTrace trace(&s_trace);
+    CNavIntersection intersection;
+    if (m_departures.count() > 2)
+        intersection = m_departures[m_departures.count() - 3];
+    else if (trace.isEnabled(32))
+        trace.notice(s_getFirstIntersectionSeg_no_segments_in_List);
+    return intersection;
+}
+
+CNavIntersection CNavWaySegments::lastIntersection() const
+{
+    CHBTrace trace(&s_trace);
+    CNavIntersection intersection;
+    if (m_arrivals.count() > 0)
+        intersection = m_arrivals.last();
+    else if (trace.isEnabled(32))
+        trace.notice(s_getLastIntersectionSeg_no_segments_in_List);
+    return intersection;
+}
+
+CNavSegmentCard CNavWaySegments::card(int index) const
+{
+    CHBTrace trace(&s_trace);
+    CNavSegmentCard card;
+    if (index < m_segments.count() && index >= 0) {
+        CNavWaySegment segment(m_segments.at(index));
+        if (trace.isEnabled(8)) {
+            CHBString text;
+            segment.m_id.toString(text);
+            trace.info(s_CGNavRouteSegmentCardAccessor_buildSegmentCard_W, text.c_str(), segment.m_index, segment.m_firstIndex, segment.m_lastIndex);
+        }
+        card = CNavSegmentCard(segment.m_id, m_isDrivenLeft, segment.m_index, segment.m_firstIndex, segment.m_lastIndex, segment.m_type);
+    }
+    return card;
+}
+
+CNavSegmentCard CNavWaySegments::at(int index) const
+{
+    CNavSegmentCard result;
+    if (index < 0)
+        index = 0;
+    if (index >= m_segments.count())
+        index = m_segments.count() - 1;
+    if (m_segments.count())
+        result = card(index);
+    else
+        result = CNavSegmentCard();
+    return result;
+}
