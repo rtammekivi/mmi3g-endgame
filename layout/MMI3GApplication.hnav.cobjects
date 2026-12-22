@@ -3554,6 +3554,8 @@ split src/MMI3GApplication/nav/CNavDeviceLogDevRangesStaticInit.cc
 split src/MMI3GApplication/nav/CNavServerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/nav/CSDARSTmcLogDevRangesStaticInit.cc
 split src/MMI3GApplication/nav/CTMCTunerLogDevRangesStaticInit.cc
+split src/MMI3GApplication/nav/CRGDataPoolStaticInit.cc
+split src/MMI3GApplication/nav/CRGMultipleManeuverCalcStaticInit.cc
 split src/MMI3GApplication/telephony/telephonyTypeNames.cc
 split src/MMI3GApplication/telephony/CGCallInformation.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
