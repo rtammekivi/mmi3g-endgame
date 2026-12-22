@@ -62,7 +62,7 @@ private:
     CHBList<long> m_distances;
     unsigned char m_received;
     unsigned char m_numberToCalc;
-    int m_28;
+    unsigned m_poiCount;
     int m_anchorPending;
     CNavValueList m_poiList;
     CHBString m_anchor;

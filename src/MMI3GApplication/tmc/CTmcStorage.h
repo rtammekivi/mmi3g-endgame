@@ -62,8 +62,24 @@ private:
     int m_key;
 };
 
-class CTmcMessage {
+class CTmcMessageIds {
 public:
+    CTmcMessageIds(int messageId, int storageId, int details);
+    int isSame(const CTmcMessageIds &other) const __asm__("FUN_080f80d8");
+    int position() const __asm__("FUN_080f80fa");
+    int details() const __asm__("FUN_080f810a");
+
+protected:
+    int m_position;
+    int m_isChanged;
+    int m_storageId;
+    int m_messageId;
+    int m_details;
+};
+
+class CTmcMessage : public CTmcMessageIds {
+public:
+    CTmcMessage();
     CTmcMessage(CTmcSource *source, int messageId, int storageId, int state);
     ~CTmcMessage();
     CTmcMessage &operator=(const CTmcMessage &other) __asm__("FUN_080f8290");
@@ -72,7 +88,12 @@ public:
     int add(int count) __asm__("FUN_080f8278");
 
 private:
-    int m_data[10];
+    int m_areaCode;
+    int m_hasLocationText;
+    int m_firstReceived;
+    int m_lastReceived;
+    unsigned short m_country;
+    unsigned short m_kind;
 };
 
 class CTmcListEntry {
@@ -85,8 +106,12 @@ private:
 
 class CTmcEntryList {
 public:
+    int count() const { return m_count; }
     void append(const CTmcMessage &message) __asm__("FUN_080d3dd0");
     void append(const CTmcListEntry &entry) __asm__("FUN_080d3dd0");
+
+private:
+    int m_count;
 };
 
 class CTmcEventInfo {
@@ -198,7 +223,7 @@ public:
     virtual int insert(const int &storageId, int context);
     virtual void items(int first, int count, CTmcEntryList &result, int context);
     virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
-    virtual int filterCount();
+    virtual int retainAll(CTmcIdList &storageIds);
     virtual int eraseAll(const CTmcIdList &storageIds);
     virtual int eraseId(const int &storageId);
     virtual int storageIdAt(int position);
@@ -212,6 +237,10 @@ public:
     virtual int positionOf(int messageId, int &position);
     virtual void dump(CHBStringList &lines);
     virtual int fill(int storageId, int context, CTmcEventInfo &info);
+    virtual void v21();
+    virtual void v22();
+    virtual void onChanged(int changed);
+    virtual void setContext(int context);
 
 protected:
     int m_first;
@@ -227,7 +256,7 @@ public:
     virtual int insert(const int &storageId, int context);
     virtual void items(int first, int count, CTmcEntryList &result, int context);
     virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
-    virtual int filterCount();
+    virtual int retainAll(CTmcIdList &storageIds);
     virtual int eraseAll(const CTmcIdList &storageIds);
     virtual int eraseId(const int &storageId);
     virtual int storageIdAt(int position);

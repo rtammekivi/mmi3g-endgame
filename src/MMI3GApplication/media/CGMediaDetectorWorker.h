@@ -28,6 +28,7 @@ public:
 };
 
 struct CMediaDetectorConfig {
+    CMediaDetectorConfig();
     CMediaDetectorConfig(const CMediaDetectorConfig &config);
     virtual ~CMediaDetectorConfig();
 

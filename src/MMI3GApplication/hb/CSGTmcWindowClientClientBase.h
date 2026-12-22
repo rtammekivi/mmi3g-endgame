@@ -3,6 +3,8 @@
 #include "CHBClientBase.h"
 
 class CHBClient_080ec4b8;
+class CTmcEventList;
+class CTmcWindowItems;
 
 class CSGTmcWindowClientClientBaseBroker {
 public:
@@ -11,6 +13,8 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_080eb9b8");
     void request(int id, CHBClient_080ec4b8 *client) __asm__("FUN_080eba00");
     void cancel(int id, CHBClient_080ec4b8 *client) __asm__("FUN_080eba14");
+    int setWindowPane(CHBClient_080ec4b8 *client, const CTmcEventList &events, int first, int offset, int count)
+        __asm__("FUN_080ec284");
 };
 
 class CHBClient_080ec4b8 {
@@ -43,6 +47,10 @@ public:
     virtual void notify2() __asm__("FUN_080eb83c");
 
     void request(int id, bool start) __asm__("FUN_080eb718");
+    int setWindowPane(const CTmcEventList &events, int first, int offset, int count) __asm__("FUN_080dff14");
+    void sendChanged() __asm__("FUN_080dff60");
+    void sendCount(int count) __asm__("FUN_080dff94");
+    void sendDetails(const CTmcWindowItems &items) __asm__("FUN_080dffc8");
 
 private:
     CSGTmcWindowClientClientBaseBroker *m_broker;

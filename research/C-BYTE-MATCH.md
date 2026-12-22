@@ -8403,3 +8403,39 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   test folds, but its flag register stays behind as a known 0 and later zero stores use it.
 - **`xor #1` with `movt; and` for `ret == 0 && !done`, ours `or`**: the source compares `done != 1`; `done == 0` and `!done` merge
   into `(ret | done) == 0` (SSSProcess `audiomatrix/AmxSvcComp_Init.c`, both).
+- **`tst r0,r0; subc r1,r1; add #1,r1` for a flag passed to a variadic call**: `isX() ? 1 : 0` with `isX()` declared `bool`; with an
+  `int` getter every spelling gives `negc`.
+- `mov.l @rN` for the count of a member list, and the list address kept in a register over the loop: an inline `count()` on the
+  list class instead of `m_list.m_count`.
+- **Two arms of an `if` whose by-value `CHBString` copies sit in different stack slots**: one conditional expression,
+  `insert ? s->a(id, path) : s->b(id, path);`; two statements reuse one slot.
+- **A value stored twice after a call**: the firmware's `r0` store in a delay slot can belong to the previous
+  call (`first = f(id, 1); last = f(id, 3);`), read the slots before assuming one value stored twice.
+- **`tst; subc; add #1` for an `int` flag in a variadic argument**: `(m_x || false) ? 1 : 0`; the plain `m_x ? 1 : 0` and `1 - (m_x == 0)` differ.
+- **`mov.l rN,@(0,rB)` with `rB = this + 188` and the next stores at `@(4..,rB)`**: plain members of the class itself, not a nested
+  struct with its own constructor (that gives `@rB`).
+- **Stack argument space (`add #-4,r15`) reserved before a local object's constructor call**: the object is a temporary in the argument
+  list (`send(CList(), 0, 0, 0)`).
+- **`mov r0,r2; mov.l @r2,r5` with the vtable loaded in between**: the argument is bound to a `const T &` local before the virtual call.
+- **A member at the end of a class gets no destructor call although its base has a vtable**: the class has no virtual destructor (check the
+  vtable's first two slots), so declare its virtual functions only.
+- **A diff in secondary vtable addresses only (`add`/literal off by a multiple of 4)**: count the slots of every base's vtable from the
+  firmware and declare them all, the callbacks of an action interface included.
+- **`this + K` pointer in the first callee-saved register, the function addresses after it in reverse order**: the
+  original's pointer has one reference more than ours at allocation (log2 of 16 against 15 in the priority). An
+  inline member that forwards a reference parameter (`void addRule(const T &r) { m_rules.append(r); }`) gives it.
+- **A conversion of `this` to a secondary base that separates a null test of a member from its use**: `T *self =
+  this; Base *base = self; m_x->remove(base);` in the `else` arm ends the cse block before `m_x` is read again, so the
+  test and the use each load it.
+- **Library results in one shared local**: when only which callee-saved registers hold a call result and a pointer
+  differs, assign every library call's result to the same `int result` and test that, also for the calls whose result
+  is never used again (`requestDeviceDetails`: topology and detach in it too, 29 to 0).
+- **An initialiser that is stored before a branch with the tested value still in `r0`** (`mov r0,r9; tst r0,r0; mov #0,r1;
+  bt.s; mov.l r1,@slot`) stands after the `if (result) return;` in the source; if-conversion moved it up.
+- **A data class with a hundred members whose constructor or copy sits inline in one function**: declare the fields flat in
+  the class. An implicit constructor of a base or member aggregate that large is called, not inlined. A copy that
+  first default-constructs every member is a copy constructor with `m_x = other.m_x;` per field in its body.
+- **Large attribute switches (stub senders, proxy handlers)**: the base and displacement split of the member address depends on
+  the accessor. Senders match with `message->data().m_x = x();`, handlers with `m_x = message.data().x();`; a
+  `message.data()` that every case repeats is hoisted in front of the table jump.
+- **An argument that contains a call, with the other arguments loaded after it**: evaluate it into a local first.

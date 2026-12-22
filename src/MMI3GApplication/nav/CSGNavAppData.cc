@@ -1,0 +1,16 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN13CSGNavAppDataC1Ev=0x08109998 _ZN13CSGNavAppDataD1Ev=0x08109630 _ZN13CSGNavAppDataC1ER16CHBMessageStream=0x0810b370 _ZN13CSGNavAppDataC1ERKS_=0x0810b7b4 _ZN9CNavRouteD1Ev=0x0833edd4 _ZN9CNavRouteC1Ev=0x0833eed4 _ZN12CNavLocationD1Ev=0x080ff20c _ZN12CNavLocationC1Ev=0x08343ed8 _ZN17CNavLocationInputD1Ev=0x08100d88 _ZN17CNavLocationInputC1Ev=0x0810134c _ZN13CNavRouteInfoC1Ev=0x0833535c _ZN13CNavVoiceListD1Ev=0x0834557e _ZN13CNavVoiceListC1Ev=0x08345548 _ZN16CNavDistanceInfoC1Ev=0x08335684 _ZN15CNavArrivalInfoC1Ev=0x0833a09c _ZN15CNavSpellerInfoD1Ev=0x080bbe80 _ZN15CNavSpellerInfoC1Ev=0x080c1658 _ZN13CHBByteStreamD1Ev=0x0807d524 _ZN13CHBByteStreamC1Ev=0x0807dd08 _ZN16CNavManeuverListD1Ev=0x0833fb48 _ZN16CNavManeuverListC1Ev=0x0833fb94 _ZN15CNavMessageInfoC1Ev=0x08338c74 _ZN18CNavAdditionalDataD1Ev=0x08052a70 _ZN18CNavAdditionalDataC1Ev=0x08340e70 _ZN15CNavRouteOptionD1Ev=0x0833d48c _ZN15CNavRouteOptionC1Ev=0x0833d098 _ZN11CNavPoiInfoC1Ev=0x08339e90 _ZN20CNavLocationElementsD1Ev=0x080fe54c _ZN20CNavLocationElementsC1Ev=0x080fe408 _ZN19CNavRequestLocationD1Ev=0x0833b30c _ZN19CNavRequestLocationC1Ev=0x0833b408 _ZN12CNavPositionD1Ev=0x0834043a _ZN12CNavPositionC1Ev=0x0833c870 _ZN12CNavMapStateC1Ev=0x0833c740 _ZN11CNavCountryD1Ev=0x08339198 _ZN11CNavCountryC1Ev=0x08339182 _ZN12CNavTextInfoD1Ev=0x08339242 _ZN12CNavTextInfoC1Ev=0x0833922a _ZN12CNavTimeInfoC1Ev=0x08335b88 _ZN12CNavZoomInfoC1Ev=0x083393e4 _ZN17CNavConfigurationC1Ev=0x08336658 _ZN13CNavValueListD1Ev=0x08100ca8 _ZN13CNavValueListC1Ev=0x08106ef0 _ZN14CNavStringListD1Ev=0x0804d4b0 _ZN14CNavStringListC1Ev=0x080642b0 _ZN13CNavSegmentIdC1Ev=0x083397bc _ZN11CNavIntListD1Ev=0x0804d504 _ZN11CNavIntListC1Ev=0x08073e7c _ZN12CNavByteListD1Ev=0x0808588c _ZN12CNavByteListC1Ev=0x08085636 _ZN21CNavMemoryInfoEntriesD1Ev=0x08106e98 _ZN14CNavMemoryInfoC1Ev=0x083357c0 _ZN15CNavVersionInfoC1Ev=0x08339326 */
+#include "CSGNavAppData.h"
+
+CSGNavAppData::CSGNavAppData()
+{
+}
+
+CSGNavAppData::CSGNavAppData(CHBMessageStream &stream)
+{
+    stream >> *this;
+}
+
+CSGNavAppData::~CSGNavAppData()
+{
+}
