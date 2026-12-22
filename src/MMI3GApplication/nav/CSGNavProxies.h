@@ -28,6 +28,24 @@ private:
     int m_data[22];
 };
 
+class CNavPoiReference {
+public:
+    CNavPoiReference &operator=(const CNavPoiReference &other) __asm__("FUN_08340678");
+
+private:
+    int m_data[2];
+};
+
+class CNavSpeakableList {
+public:
+    CNavSpeakableList &operator=(const CNavSpeakableList &other) __asm__("FUN_0816fe3c");
+
+private:
+    int m_data[29];
+};
+
+class CSGNavLiPoiRequest;
+
 class CSGNavLiPoiProxy {
 public:
     void requestNotification(unsigned id, CSGNavLiPoiEventListener *listener) __asm__("FUN_08175598");
@@ -48,6 +66,20 @@ public:
     int requestLI_SetCurrentLD(CSGNavListener *listener, const CNavLocation &location, int mode, int flags) __asm__("FUN_08176174");
     int requestPOI_EnterByLD(CSGNavListener *listener, const CNavLocation &location) __asm__("FUN_0817642c");
     int requestPOI_EnterBySurrounding(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176530");
+    int requestPOI_EnterByFilter(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_081765b8");
+    int requestPOI_EnterByReference(CSGNavListener *listener, const int &type, const CNavPoiReference &reference, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176494");
+    int requestPOI_EnterByRadius(CSGNavListener *listener, int minimum, int maximum, const CNavLocation &location, int flags) __asm__("FUN_081766a8");
+    int requestPOI_EnterByRoute(CSGNavListener *listener, const int &type, const CNavPoiReference &reference, int distance, const CNavLocation &filter) __asm__("FUN_0817672c");
+    int requestPOI_RequestListRange(CSGNavListener *listener, int index, int count, int flags) __asm__("FUN_081768ec");
+    int requestLI_SetInputMode(CSGNavListener *listener, const int &mode, const int &type, const CHBString &input, int criterion, int count, int offset, int flags) __asm__("FUN_081761f8");
+    int requestLI_SetInputRange(CSGNavListener *listener, const int &range, const CHBString &input, int criterion, int count, int offset, int flags) __asm__("FUN_0817628c");
+    int requestLD_Add(CSGNavListener *listener, const CNavLocationDetails &details, const CHBString &title) __asm__("FUN_08175714");
+    int requestLD_Replace(CSGNavListener *listener, int id, const CNavLocationDetails &details, const CHBString &title) __asm__("FUN_081758cc");
+    int requestLR_Add(CSGNavListener *listener, const CNavRoute &route, const CHBString &title) __asm__("FUN_08175954");
+    int requestLR_Replace(CSGNavListener *listener, int id, const CNavRoute &route, const CHBString &title) __asm__("FUN_08175b10");
+    int requestSO_Speak(CSGNavListener *listener, const CNavSpeakableList &texts) __asm__("FUN_08177cd4");
+    void setMapSettings(const int &mode, const int &type, bool isActive) __asm__("FUN_08175cec");
+    void setMapView(const int &mode, int x, int y, int width, int height, int scale, int flags) __asm__("FUN_08175d48");
 
     const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
     const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiCurrentLDState; return m_poiCurrentLD; }
@@ -65,7 +97,15 @@ public:
     void requestSO_UpdateVicinityDescription(int active, int cycle, int distance, const int &flags) __asm__("FUN_0817726c");
 
 private:
-    char m_pad0[176];
+    CSGNavLiPoiRequest *createRequest(int kind) __asm__("FUN_081755c0");
+    void track(unsigned attribute, int id, CSGNavListener *listener) __asm__("FUN_08094130");
+    void send(CSGNavLiPoiRequest *request) __asm__("FUN_08093164");
+    void begin(unsigned attribute, CSGNavListener *listener) { track(attribute, ++m_requestId, listener); }
+    int finish(CSGNavLiPoiRequest *request);
+
+    char m_pad0[16];
+    int m_requestId;
+    char m_pad20[156];
     int m_etcIsOperable;
     char m_pad180[36];
     CNavLocation m_liCurrentLD;
