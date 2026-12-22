@@ -1342,6 +1342,7 @@ split src/MMI3GApplication/tuner/CSPHDABTunerStubFld.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlFld.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl.cc
 split src/MMI3GApplication/display/CDisplayable.cc
+split src/MMI3GApplication/display/CHBXimBitmapImplementationStaticInit.cc
 split src/MMI3GApplication/md5/md5.c
 split src/MMI3GApplication/zlib/zcalloc.c
 split src/MMI3GApplication/hdd/CHddMgrNames.cc
