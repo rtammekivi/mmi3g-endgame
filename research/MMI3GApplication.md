@@ -3023,13 +3023,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Round mmi-hmi86d (0x86d0000-0x8700000: software download, diagnosis, DSI; `swdl/`, `dsi/`, `fileio/`)
 
 - Parked:
-  - `086fcf88` (two `short` compares with getters, `&&`): one swap left, `mov r10,r4` before `add #30,r9` (17 shapes).
   - `086e4a60` (write all bytes): only the loop exit differs, the return is `written || !size`; about 25 shapes.
   - `086e3444` (iterator position): the first compare is inverted (`bt.s`) and a third iterator temporary has its own
     slot; 8 shapes, the `if`/`else` form gives the right length.
-  - `086fd12c` (`CDSIProxy::createAccessProxy`): two instructions swapped around the `interfaceName()` call; 6 shapes.
-  - `086fe5dc` (`CDSIProxy::sendAsyncException`): two loads sit in the delay slots of the next call, ours one
-    instruction earlier; by-value and by-reference strings, locals and accessors tried (20 shapes).
   - `086e79b0` (read a counted text): the `break` of both loops has `mov #1,r0` in its slot in ours, the first
     instruction of the append in the original; 11 loop shapes.
   - `086e3188` (three mutexes, static initialiser): ours fills the slots of the guards from the branch target; 6 shapes.

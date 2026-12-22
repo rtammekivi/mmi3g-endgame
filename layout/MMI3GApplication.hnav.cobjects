@@ -2320,6 +2320,9 @@ split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/diagDispatch.cc
 split src/MMI3GApplication/swdl/dtcpNames.cc
 split src/MMI3GApplication/swdl/swdlImages.cc
+split src/MMI3GApplication/dsi/CDSIProxy_createAccessProxy.cc
+split src/MMI3GApplication/dsi/CDSIProxy_isFor.cc
+split src/MMI3GApplication/dsi/CDSIProxy_sendAsyncException.cc
 split src/MMI3GApplication/diag/CDiagHandler_describeRanges.cc
 split src/MMI3GApplication/dsi/CDSIProxy_isAvailable.cc
 split src/MMI3GApplication/swdl/CSwdlKey_set.cc
