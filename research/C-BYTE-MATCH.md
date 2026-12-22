@@ -7556,3 +7556,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **The stack-argument area is reserved (`add #-4,r15`) before a temporary's constructor call, ours after it**: the temporary is
   built inside the argument list of a plain call (`table[i].construct(name, a, b, c)` with `const CHBString &`). A placement
   `new (p) T(name, ...)` or a named local evaluates the constructor arguments first (`car/CCarKombiBaseHandlerStaticInit.cc`).
+- **Static initializers of a presentation controller unit** (trace, request and parameter infos, in any number):
+  `tools/genstaticreg.py` writes the source from the firmware's calls and recompute points. About 190 functions still in asm start
+  like one (`cmp/eq #1,r0` in the prologue and a `0xffff` literal); a string array, an object table or inline stores in the middle
+  are added by hand (`bt/CBthsHmiCtrlStaticInit.cc`, `car/CCarKombiBaseHandlerStaticInit.cc`, `waveplayer/CWavePlayerPresCtrlStaticInit.cc`).
