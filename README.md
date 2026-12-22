@@ -1,4 +1,4 @@
-# MMI 3G High endgame
+# MMI 3G endgame
 
 The Audi MMI 3G High (A4 B8, A5 B8, Q5 8R) was left behind while the 3G+ got the nice things. This is its comeback.
 
