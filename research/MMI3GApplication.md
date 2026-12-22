@@ -3813,7 +3813,8 @@ calls of any other. Parked:
 - `08264bb4` (TMC: country at a position): equal instructions; the firmware puts the default region object at the frame start and
   the position copy behind it, ours the copy first. Ruled out: inline by-value helper, error first.
 - `08264e30` (`CTmcTrackLocationTables`, select tables by country): the firmware leaves the slots of the two regional tests empty,
-  ours fills them with the first instruction of the target; 0-4 more instructions follow. Ruled out: `continue`, inline helper, `?:`.
+  ours fills them with the first instruction of the target; 0-4 more instructions follow. Ruled out: `continue`, inline helper, `?:`,
+  the iterator record used directly, negated `isEmpty`, single compiler passes switched off.
 - `08267d30` (TMC car position, read link, heading and position): 160 of 166; the firmware keeps the "is matched" flag on the stack and
   tests the shared-state bit as a `short` (`negc; exts.w; tst`). Ruled out: inline helpers by pointer, `bool`/`?:` for the bit.
 - `0826866c` (`CTmcTextDecoder`, take over a changed language): the address of the local text is loaded one instruction earlier
@@ -3825,7 +3826,8 @@ calls of any other. Parked:
 - `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware loads the 1 of the
   header before the flag test. The flag is an `int` tested with `<= 0`. Ruled out: order of the header stores, a local for the 1, `switch`.
 - `0826e56c` (`CTmcServiceTable`, verify the chains): 96 of 93; with `bool isBad` and three `for (...; !isBad && i <= n; i++)` loops only an
-  `extu.b` follows each negated call result, an `int` flag merges the loop conditions. Ruled out: inline negation helpers, `^ 1`, do-while.
+  `extu.b` follows each negated call result, an `int` flag merges the loop conditions. Ruled out: inline negation helpers, `^ 1`, `& 1`, do-while,
+  helpers that return `bool`.
 - `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
   `tst` (`bt`, then `bf/s` to the next instruction), ours has one branch. Ruled out: second test in either block, a copy, result variable.
 - `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element
