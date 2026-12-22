@@ -7,6 +7,7 @@
 
 class CHBTimer;
 struct CHBTimerEvent;
+class CPersistenceBuffer;
 class CProfileManagerPresCtrl;
 
 class CProfileManagerJob {
@@ -117,6 +118,8 @@ public:
     void dataLoaded() __asm__("FUN_091cf4a4");
     void setNewTopDestEntryAvailable(int available) __asm__("FUN_091cf774");
     void setNewEntryAvailable(int available) __asm__("FUN_091cf7f0");
+    void profileSwitched(const unsigned &previousProfile, const unsigned &activeProfile, const int &external)
+        __asm__("FUN_091cf3f8");
     void setActiveStorage(int storageId) __asm__("FUN_091cf82c");
     const int &listening() const { return m_listening; }
 
@@ -309,6 +312,44 @@ public:
     void finishTidyOutStorages() __asm__("FUN_08894960");
     void processEvent(const CHBTimerEvent *event) __asm__("FUN_088949e4");
     void requestDeleteProfile(const CProfileIntList &profiles) __asm__("FUN_08894c2c");
+    void finalizeSelectActiveProfileResult(const int &result) __asm__("FUN_08892178");
+    void finalizeSetPINresult(const int &result) __asm__("FUN_088922b4");
+    void setPinFinished() __asm__("FUN_08892334");
+    void finalizeDeleteProfilesResult(const int &result) __asm__("FUN_08892750");
+    void finalizeDeviceDisconnected(const int &result) __asm__("FUN_08893720");
+    void finalizeProfilesDeleted(const int &result) __asm__("FUN_08893f14");
+    void finalizeEntryMeterResult(const unsigned &localEntries, const unsigned &phoneEntries,
+                                  const unsigned &totalPhoneEntries) __asm__("FUN_088943ec");
+    void entryMeterViewChanged() __asm__("FUN_08894470");
+    void orderRebuilt() __asm__("FUN_0889465c");
+    void startWithLocale(const CHBString &databasePath, Callback next) __asm__("FUN_08894730");
+    void setLocale(const CHBString &path) __asm__("FUN_088948b4");
+    void returnStorageIDsToPhone() __asm__("FUN_08891b44");
+    void responseReadBuffer(int space, unsigned key, int result, const CPersistenceBuffer &buffer)
+        __asm__("FUN_08895d78");
+    void updateEntryCount(Callback next) __asm__("FUN_0889627c");
+    void afterDeleteProfilesView() __asm__("FUN_08896394");
+    void deleteProfiles2() __asm__("FUN_088963cc");
+    void createStorages() __asm__("FUN_088964cc");
+    void simStorageViewChanged() __asm__("FUN_088965b8");
+    void compareHashcodes() __asm__("FUN_088966f4");
+    void accessRightsViewChanged() __asm__("FUN_08896780");
+    void profileInfoViewChanged() __asm__("FUN_08896b44");
+    void profileSizeViewChanged() __asm__("FUN_08897050");
+    void profileIdentViewChanged() __asm__("FUN_0889743c");
+    void requestOtherProfilePhoneEntryCount() __asm__("FUN_088977a8");
+    void responseDevProp_GetValueByName(const int &result, const CHBString &value) __asm__("FUN_08897948");
+    void getDeviceHashcodeViewChanged() __asm__("FUN_08897a14");
+    void valuesChanged(CHBDmsSqlView *view) __asm__("FUN_08897b88");
+    void processDeviceConnected(const CHBString &address, const CHBString &imsi, const CHBString &name)
+        __asm__("FUN_08897d28");
+    void setMeStorageId(unsigned storageId) __asm__("FUN_088998c4");
+    void setSimStorageId(unsigned storageId) __asm__("FUN_088998d8");
+    void setLocStorageId(unsigned storageId) __asm__("FUN_088998ec");
+    const int &downloadToProfile() const { return m_downloadToProfile; }
+    unsigned profileId() const { return m_profileId; }
+    unsigned previousProfileId() const { return m_previousProfileId; }
+    void finishJob() { m_jobs.finish(); }
     void deleteOpenProfile() __asm__("FUN_088959ec");
     void deviceConnectedViewChanged() __asm__("FUN_08895a60");
     void getAccessRightsInfo() __asm__("FUN_08895bf0");
