@@ -3951,3 +3951,41 @@ calls of any other. Parked:
 - `083013f4` `CSecDriver::retrievePhoneme(name, phoneme)` (-4 +3): the firmware sets a zero register before `phoneme.clear()`,
   tests the loop entry with it and reuses it for the entry name; ours tests `count` with `cmp/pl`. Ruled out: locals initialised
   early, do-while, a second index, a const table reference, nested ifs.
+- `08303f70` `CSecDriver::streetName` (-4 +4): `mov r9,r4` and `mov r1,r5` swap around the call for the two
+  `name.append(secTextContent(...))`. Ruled out: inline helpers, locals, reference casts, `append` return types.
+
+## Navigation atlas, trail, terrain and gdb (`nav/`, 0x8ca0000-0x8caffff)
+
+- Trail and terrain (`CGTrailController.cc`, `CGTerrainController.cc`):
+  - `08ca0aa8` `completeGetContainer` (17 lines, registers): the firmware keeps the trace info in `r9` through the loop's trace and
+    the list in `r12`. Ruled out: loop forms, inline trace helper, flags.
+  - `08ca1bf8` `pushTrackpointUpdate` (8 lines): `r10`/`r11` of the trace info and the log address swapped, one load a store
+    earlier. Ruled out: store orders, slot reference.
+  - `08ca17d8` `requestFreeContainer` (2 lines): load order of `base` and `end`. Ruled out: operand order, pointer types, helpers.
+  - `08ca16d4` `requestGetSingleContainer` (-16 +15): the firmware keeps `&accessor` in `r9` from the block's start. Ruled out:
+    references, pointers, inline setters, destructor forms.
+- Atlas (`CAtlasSurfaceModule.cc`, `CAtlasContainerJob.cc`):
+  - `08ca6e50` `createSurfaceLevels` (6 lines): the zero of a new reference sits in the T bit (`clrt`, `movt`), ours in `r1`.
+    Ruled out: flag types, constructor forms, early and late returns.
+  - `08ca777c` `CAtlasContainerJob::execute` (-6 +7): the firmware leaves `this` in `r4` through the first tests and has the mutex
+    in `r5`. Ruled out: inline token accessors, member `abandon`, statement order.
+- Geometry (`coordinateDistance.cc`):
+  - `08ca8144` `distanceBetween` (1 line): load order of the two `m_x`. Ruled out: locals, inline helper, nested ifs.
+  - `08ca837c` `vectorLength` (-42 +39): absolute values, `x * x + y * y` through `08ca8d38`, 64-bit squares through `08ca8d4c`.
+    Best is `__builtin_abs` with both sides widened to `long long` locals. The firmware computes the first absolute value in a
+    copy and the second in place. Ruled out: written-out sign form, parameters reused, inline square, summing in one variable.
+- Gdb (`CGdb*.cc`):
+  - `08cac020` `CGdbTile::layerNumber` (9 lines): `r2`/`r3` of number and tile swapped, zero set before the test. Ruled out:
+    return forms, conditional shift, tile types, copied id.
+  - `08cad594` `CGdbRefTableCache::addReference` (7 lines): `r8`/`r9` of `this` and the count swapped. Ruled out: count types,
+    decrement, reference, next-index local.
+  - `08cadbb8` `CGdbRefCache::addItem` (7 lines): `r9`/`r10` of the trace info and the id swapped. Ruled out: index declared
+    early, item pointer, direct array access.
+  - `08caec3c` `CGdbCluster` ctor (-24 +23): the entry pointer and `this + 64` swap `r9`/`r10`, and the firmware copies the entry
+    before adding 8 for the block count. Ruled out: if and conditional forms of the capacity, a count local, member order,
+    loop forms, inline accessors. It needs a `CGTraceMark` local and `next += size` after the layer pointer.
+  - `08caef1c` `CGdbCluster::requestHeader` with outputs (29 lines): the firmware keeps `level` in `r6` and copies it for each field,
+    ours advances `r6`. Ruled out: inline accessors, separate shift local.
+  - `08cafa8c` `CGdbCluster::tileAt` (6 lines): `sts fpul` of the first quotient belongs in the second call's delay slot.
+  - `08cafb88` `CGdbCluster::tileId` (-24 +23, registers): level in `r3`, id in `r8`. Ruled out: shift locals, combined conditions,
+    a split id expression.

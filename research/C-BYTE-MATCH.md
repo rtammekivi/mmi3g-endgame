@@ -8346,3 +8346,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Message classes with 20 to 40 members**: the proxy message handler, value copy constructor (every member default-
   constructed, then assigned in the body), stream constructor, reader and writer of one class share one offset table, so generate
   all of them from it (MMI3GApplication `CSNCNav*Proxy_events.cc`, `CSNCNav*Data_*.cc`). `jsr @r0` marks a callee returning a value.
+- A temporary whose stack slot is never reused by the next one: its class has a `const` member and a destructor.
+  A frame with 4 unused bytes holds an empty local with a destructor (`CGTraceMark`).
+- A constant reloaded from the pool although a saved register holds it: an inline constructor takes it by `T *const &`.
+- `movt; movt; or; tst` is an inline `int` predicate with `!a | !b`; written in place it leaves an `extu.b`.
+- `tst` of a known global address that survives: the variable is `__attribute__((weak))`.
+- A long sum passed to `operator new`: put it in a local first. Written in the call it can swap registers across the whole function.
