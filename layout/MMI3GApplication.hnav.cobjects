@@ -3959,6 +3959,9 @@ split src/MMI3GApplication/hb/CHBDeviceBase.cc
 split src/MMI3GApplication/hb/hbRequestShutdown.cc
 split src/MMI3GApplication/hb/CGHydraServerRequests.cc
 split src/MMI3GApplication/most/CHBFunctionPropMotherArraySend.cc
+split src/MMI3GApplication/hb/CGHydraServer_destroy.cc
+split src/MMI3GApplication/hb/CHBUTF8Converter.cc
+split src/MMI3GApplication/most/CHBWindowTableProperty.cc
 split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc

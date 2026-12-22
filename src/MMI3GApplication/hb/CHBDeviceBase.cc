@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN17CHBMOSTDeviceListC1Ev=0x080631c8 _ZN17CHBMOSTDeviceListD1Ev=0x0806318c _ZN13CHBMOSTDeviceC1Eitti=0x08063ac0 _ZN13CHBMOSTDeviceD1Ev=0x08063ade _ZN16CHBFunctionEventC1Eittix=0x0809a89c _ZN16CHBFunctionEventD1Ev=0x0809a928 */
+/* asmtree-syms: _ZN17CHBMOSTDeviceListC1Ev=0x080631c8 _ZN17CHBMOSTDeviceListD1Ev=0x0806318c _ZN13CHBMOSTDeviceC1Eitti=0x08063ac0 _ZN13CHBMOSTDeviceD1Ev=0x08063ade _ZN16CHBFunctionEventC1Eittix=0x0809a89c _ZN16CHBFunctionEventD1Ev=0x0809a928 _ZN13CHBDeviceBaseC2EhhP15CHBEventHandlerii=0x0808fc4c _ZTV13CHBDeviceBase=0x093d74ac _ZN13CHBClientListC1Eii=0x0808e9f4 _ZN20CHBClientFunctionMapC1Ev=0x0808f360 _ZN17CHBClientProxyMapC1Ev=0x0808f488 _ZN16CHBClientDevicesC1Ev=0x0808f408 _ZN16CHBClientStreamsC1Ev=0x0808f508 */
 #include "CHBMOSTFunctionBlock.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -39,6 +39,8 @@ public:
 
 class CHBClientList {
 public:
+    CHBClientList(int capacity, int increment);
+
     int count() const { return m_count; }
 
     int insert(CHBEventHandler *const &client) __asm__("FUN_0808f670");
@@ -85,6 +87,8 @@ struct CHBClientProxyEntry {
 
 class CHBClientProxyMap {
 public:
+    CHBClientProxyMap();
+
     int count() const { return m_count; }
 
     const CHBClientProxyEntry &at(int index) const __asm__("FUN_0808ed84");
@@ -102,6 +106,8 @@ struct CHBClientFunctionEntry {
 
 class CHBClientFunctionMap {
 public:
+    CHBClientFunctionMap();
+
     int count() const { return m_count; }
 
     const CHBClientFunctionEntry &at(int index) const __asm__("FUN_0808ee64");
@@ -111,10 +117,64 @@ private:
     int m_4[6];
 };
 
+class CHBClientDevices {
+public:
+    CHBClientDevices();
+
+private:
+    int m_0[7];
+};
+
+class CHBClientStreams {
+public:
+    CHBClientStreams();
+
+private:
+    int m_0[7];
+};
+
+class CHBDeviceConfiguration {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void vf28();
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38();
+    virtual void vf3c();
+    virtual void vf40();
+    virtual void vf44();
+    virtual void vf48();
+    virtual void vf4c();
+    virtual void vf50();
+    virtual void vf54();
+    virtual void vf58();
+    virtual void vf5c();
+    virtual void vf60();
+    virtual void vf64();
+    virtual void vf68();
+    virtual void vf6c();
+    virtual int notifiesAlways();
+};
+
+CHBDeviceConfiguration *mostDeviceConfiguration() __asm__("FUN_0855666c");
+CHBMOSTBroker *hbGetBroker(const char *name) __asm__("FUN_08089fc0");
+extern const char sMOSTServiceBroker[] __asm__("s_093d7550");
+
 unsigned short functionId(const CHBClientFunction *function) __asm__("FUN_0808e864");
 
 class CHBDeviceBase {
 public:
+    CHBDeviceBase(unsigned char fblockId, unsigned char instanceId, CHBEventHandler *client, int priority, int passive);
     virtual ~CHBDeviceBase();
 
     int setActive(int active) __asm__("FUN_0808fa64");
@@ -132,15 +192,29 @@ private:
     CHBClientList m_clients;
     CHBClientFunctionMap m_functions;
     CHBMOSTBroker *m_broker;
-    int m_64[7];
+    CHBClientDevices m_devices;
     CHBClientProxyMap m_proxies;
-    int m_120[7];
+    CHBClientStreams m_streams;
     int m_state;
     int m_152;
     int m_passive;
     int m_160;
     int m_deregistered;
+    int m_168;
+    unsigned char m_172, m_173, m_174, m_175, m_176, m_177;
+    int m_180;
 };
+
+CHBDeviceBase::CHBDeviceBase(unsigned char fblockId, unsigned char instanceId, CHBEventHandler *client, int priority,
+                             int passive)
+    : m_fblockId(fblockId), m_instanceId(instanceId), m_clients(0, 2), m_broker(hbGetBroker(sMOSTServiceBroker)),
+      m_state(BLOCK_INITIAL), m_152(0), m_passive(passive), m_160(1), m_deregistered(0), m_168(0), m_172(0), m_173(0),
+      m_174(0), m_175(0), m_176(0), m_177(0), m_180(0)
+{
+    attachClient(client);
+    if (!mostDeviceConfiguration()->notifiesAlways())
+        m_160 = 0;
+}
 
 int CHBDeviceBase::setActive(int active)
 {
