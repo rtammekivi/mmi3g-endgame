@@ -3414,6 +3414,8 @@ split src/MMI3GApplication/view/CSrmViewManager.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPDeviceAudiNetworkMasterImpl.cc
+split src/MMI3GApplication/most/CMMIStatePropertyRangesStaticInit.cc
+split src/MMI3GApplication/most/CRemotePropertyRangesStaticInit.cc
 split src/MMI3GApplication/most/CNetworkMasterDevice.cc
 split src/MMI3GApplication/most/CFollowingMasterDevice.cc
 split src/MMI3GApplication/most/CFollowingMasterFMQuality.cc
@@ -3886,6 +3888,7 @@ split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_locations.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_guidance.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_input.cc
 split src/MMI3GApplication/nav/CPNavDBChecker.cc
+split src/MMI3GApplication/nav/CPNavDBChecker_activation.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_routeElement.cc
 split src/MMI3GApplication/nav/MapPresCtrl_viewPort.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_calculatedRoutes.cc
