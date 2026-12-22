@@ -3890,6 +3890,7 @@ split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_input.cc
 split src/MMI3GApplication/nav/CPNavDBChecker.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_activation.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_routeElement.cc
+split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_spellerState.cc
 split src/MMI3GApplication/nav/MapPresCtrl_viewPort.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_calculatedRoutes.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_routeUpdate.cc

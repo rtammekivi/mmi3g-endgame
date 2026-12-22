@@ -6,6 +6,7 @@
 #include "CHBTrace.h"
 #include "CHBTimer.h"
 #include "CLocation.h"
+#include "CNavStateContainer.h"
 
 struct CManeuverDistance {
     int m_0[4];
@@ -524,6 +525,10 @@ public:
     const CLocation &location() const { return m_location; }
     int criterionStatus() const { return m_criterionStatus; }
     int criterion() const { return m_criterion; }
+    int liStateStatus() const { return m_liStateStatus; }
+    const CNavStateContainer &liState() const { return m_liState; }
+    int poiStateStatus() const { return m_poiStateStatus; }
+    const CNavStateContainer &poiState() const { return m_poiState; }
 
 private:
     char m_0[216];
@@ -543,6 +548,14 @@ private:
     char m_4400[128];
     int m_poiCountStatus;
     int m_poiValuesStatus;
+    char m_4536[156];
+    int m_liStateStatus;
+    char m_4696[12];
+    int m_poiStateStatus;
+    char m_4712[648];
+    CNavStateContainer m_liState;
+    int m_5384;
+    CNavStateContainer m_poiState;
 };
 
 class CNavVoiceCtrl {
@@ -567,6 +580,7 @@ class CNavSpeller {
 public:
     const int &isLiUpdated() const { return m_isLiUpdated; }
     void setLocation(const CLocation &location) { m_location = location; }
+    void setLanguage(const CLocation &language) { m_language = language; }
     void setZipCodeExpanded(int isExpanded) { m_isZipCodeExpanded = isExpanded; }
     void setTransformNeeded(int isNeeded) { m_isTransformNeeded = isNeeded; }
     void startInput() __asm__("FUN_085a64b0");
@@ -584,8 +598,11 @@ public:
     void requestValueList() __asm__("FUN_085a6aac");
     void stop() __asm__("FUN_085a8448");
     void reset() __asm__("FUN_085a8570");
+    void liRestoreStateCalled() __asm__("FUN_085a7318");
+    void poiRestoreStateCalled() __asm__("FUN_085a4e38");
     void trigger() __asm__("FUN_085a71f0");
     void setQueryState(int state) { m_query.m_state = state; }
+    int &queryState() { return m_query.m_state; }
     void setCurrentDetail(const CLocation &detail) { m_currentDetail = detail; }
 
     char m_0[188];
@@ -597,7 +614,7 @@ public:
     int m_276;
     int m_corridor;
     int m_length;
-    char m_288[24];
+    CNavStateContainer m_state;
     CHBString m_input;
     int m_316;
     int m_isInputAutoSelected;
@@ -803,7 +820,7 @@ public:
     virtual void vf268();
     virtual void vf26c();
     virtual void vf270();
-    virtual void vf274();
+    virtual void responseLiGetState(const CNavStateBytes &state);
     virtual void vf278();
     virtual void vf27c();
     virtual void vf280();
@@ -921,6 +938,8 @@ public:
                      const CLocation &location, const CLocation &country, const CLocation &city) __asm__("FUN_08577400");
     void requestLiSetCurrentLD(const CTransformDescriptions &descriptions) __asm__("FUN_08577aec");
     void requestLiGetCurrentState() __asm__("FUN_085779a4");
+    void responseLiGetStateResult() __asm__("FUN_08572970");
+    void requestLiRestoreState(const CNavStateBytes &state) __asm__("FUN_085739c8");
     void sendLispState(int speller) __asm__("FUN_085710cc");
     void sendLispValueList(int speller) __asm__("FUN_08578ae0");
     void sendSpellerUpdates(int speller, int isStateChanged, int isLocationChanged, int isListChanged,
@@ -951,7 +970,8 @@ private:
     CRoute m_requestedRoute;
     int m_4640;
     CTransformDescriptions m_currentDescription;
-    char m_4748[36];
+    CLocation m_detail;
+    int m_sortOrder;
     CRouteCostDistance m_costDistance;
     int m_isCostListChanged;
     int m_isCostPositionChanged;
