@@ -31,6 +31,9 @@ public:
     CGPathStepper();
     virtual ~CGPathStepper();
     virtual int setPath(const CScreenPoint *points, int count, int width, int, int, int isForward) __asm__("FUN_08d03dac");
+    const CScreenPoint *points() const { return m_points; }
+    int count() const { return m_count; }
+    int isForward() const { return m_isForward; }
 
 protected:
     int m_count;
@@ -39,14 +42,6 @@ protected:
     int m_16;
     const CScreenPoint *m_points;
     int m_isForward;
-
-    const CScreenPoint &point(int index) const
-    {
-        static const CScreenPoint none(0, 0);
-        if (m_points && index < m_count)
-            return m_isForward ? m_points[index] : m_points[m_count - index - 1];
-        return none;
-    }
 };
 
 class CGPathStepperSpline : public CGPathStepper {

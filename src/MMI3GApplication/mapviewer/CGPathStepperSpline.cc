@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN19CGPathStepperSplineD1Ev=0x08cffa58 _ZN19CGPathStepperSplineD0Ev=0x08cffa94 _ZN13CGPathStepperD2Ev=0x08d03d40 _ZTV19CGPathStepperSpline=0x0982e4ec _ZdlPv=0x0807e414 atexit=0x0804bfac _ZZNK13CGPathStepper5pointEiE4none=0x09d0c850 _ZGVZNK13CGPathStepper5pointEiE4none=0x09a61784 __tcf_0=0x08cff570 */
+/* asmtree-syms: _ZN19CGPathStepperSplineD1Ev=0x08cffa58 _ZN19CGPathStepperSplineD0Ev=0x08cffa94 _ZN13CGPathStepperD2Ev=0x08d03d40 _ZTV19CGPathStepperSpline=0x0982e4ec _ZdlPv=0x0807e414 atexit=0x0804bfac _ZZ8getPointPK13CGPathStepperiE4none=0x09d0c850 _ZGVZ8getPointPK13CGPathStepperiE4none=0x09a61784 __tcf_0=0x08cff570 */
 #define CHBSTRING_INLINE_COMPARE_ASSIGN
 #include "CGPathStepperSpline.h"
 
@@ -60,14 +60,22 @@ void CGPathStepperSpline::setCurve(const CScreenPoint *points, int count, int wi
     }
 }
 
+static inline const CScreenPoint &getPoint(const CGPathStepper *path, int index)
+{
+    static const CScreenPoint none(0, 0);
+    if (path->points() && index < path->count())
+        return path->isForward() ? path->points()[index] : path->points()[path->count() - index - 1];
+    return none;
+}
+
 void CGPathStepperSpline::getPosition(int offset, int index, CGFixed &x, CGFixed &y) const
 {
     if (index > m_count) {
-        x = CGFixed(point(m_count - 1).m_x) + CGFixed(offset) * m_endX;
-        y = CGFixed(point(m_count - 1).m_y) + CGFixed(offset) * m_endY;
+        x = CGFixed(getPoint(this, m_count - 1).m_x) + CGFixed(offset) * m_endX;
+        y = CGFixed(getPoint(this, m_count - 1).m_y) + CGFixed(offset) * m_endY;
     } else if (index < 0) {
-        x = CGFixed(point(0).m_x) + CGFixed(offset) * m_startX;
-        y = CGFixed(point(0).m_y) + CGFixed(offset) * m_startY;
+        x = CGFixed(getPoint(this, 0).m_x) + CGFixed(offset) * m_startX;
+        y = CGFixed(getPoint(this, 0).m_y) + CGFixed(offset) * m_startY;
     } else {
         CGFixed sumX;
         CGFixed sumY;
@@ -75,15 +83,15 @@ void CGPathStepperSpline::getPosition(int offset, int index, CGFixed &x, CGFixed
             CGFixed weight(m_weights[j][offset]);
             if (i >= 0) {
                 if (i >= m_count) {
-                    sumX += weight * CGFixed(point(m_count - 1).m_x);
-                    sumY += weight * CGFixed(point(m_count - 1).m_y);
+                    sumX += weight * CGFixed(getPoint(this, m_count - 1).m_x);
+                    sumY += weight * CGFixed(getPoint(this, m_count - 1).m_y);
                 } else {
-                    sumX += weight * CGFixed(point(i).m_x);
-                    sumY += weight * CGFixed(point(i).m_y);
+                    sumX += weight * CGFixed(getPoint(this, i).m_x);
+                    sumY += weight * CGFixed(getPoint(this, i).m_y);
                 }
             } else {
-                sumX += weight * CGFixed(point(0).m_x);
-                sumY += weight * CGFixed(point(0).m_y);
+                sumX += weight * CGFixed(getPoint(this, 0).m_x);
+                sumY += weight * CGFixed(getPoint(this, 0).m_y);
             }
         }
         x = sumX;
