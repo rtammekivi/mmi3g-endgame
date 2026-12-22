@@ -8595,3 +8595,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A search loop inside an outer loop whose exits skip the tests after it: a flag set at every hit (`isHit = 1; break;`), cleared at the top of the
   outer loop, with `if (!isHit) break;` after the inner loop. The constant is known on every edge, so no test of it is left.
 - Error results placed behind the success block: `if (f() >= 0) { ...; result = 1; break; } else { result = -1; break; }`.
+- **Stack arguments not popped before an unrelated call** (`add #-8,r15` once for several calls, `add #8` at the end): the call in
+  between is `const` or `pure`. GCC found that from its body, so define it earlier in the same file (`tmc/tmcData.cc`).
+- **A shared result variable stops jump threading**: when an inline function returns constants and the firmware still tests the result
+  at the join, assign it to a variable that is used again further down. A variable for that one call is threaded away.
+- **Repeated masks** (`x & 0x7ffe` on a value that cannot have other bits): the variable is also assigned something wider elsewhere, so
+  it is one function-wide variable. `<< 1` against `* 2` matters as well.
+- **A value built in place** (`mov.w @,r12; swap.b r12,r12; extu.w; add r12,r12`): one statement per step on the same variable. The extra
+  references also decide which of two variables gets the register and which the stack.
+- **An unexplained `and`/`cmp` pair on the same word with a copy**: `if`/`else` that assigns in both arms, converted to one arm before the
+  test.
+- **Constant loaded before the other stores** (`-1` in a call): it is the argument of an inline function.
+- **Compare long functions without register names and slots first**: that ratio shows structure; register names follow once the frame
+  size is equal.

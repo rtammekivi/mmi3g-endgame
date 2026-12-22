@@ -3851,8 +3851,6 @@ Parked functions, with the best attempt and what was ruled out:
   round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one
   variable for both source lengths, one for the issuer and serial lengths. A function-wide zero variable leaves the plain
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
-- `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
-- `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
 
 - `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): scheduling only (4 instructions); with an `instanceId`
   local the `or` is right, but the firmware loads and extends the function block id two instructions earlier. Ruled out:
@@ -4231,3 +4229,51 @@ Parked functions, with the best attempt and what was ruled out:
   flags with inline helpers; `isNoted` as a bitfield copy at bit 8). Open: the firmware computes `branch + 64` again after a call but keeps it over the
   queue calls (`-fno-gcse` gets 72), the region mode and the cost are tested with one `negc; movt; tst`, and the search for the next branch
   leaves a 0/1 value before the choice.
+
+- `08261064` (TMC trace levels, seven `08e833b0` calls with five stack arguments): the firmware sets r4-r7 before the stack
+  stores of every call, ours stores first. Ruled out: member function, default arguments, variadic, inline wrappers, locals.
+- `082613e8` (TMC main loop): everything but the allocation matches; the firmware keeps the round counter in r13 and spills the
+  idle counter, ours the other way round. Ruled out: scopes and declaration order, `volatile`, sharing the zero.
+- `08264928` (TMC: format one event into a text): 151 of 152 instructions. The firmware keeps `size -= prefix length` in r9 and
+  loads the unit before the first `mov #-1,r0`. Ruled out: early return, order of the target and length locals.
+- `0826431c` (TMC: compare two messages by weight and event set): 1 instruction too many; after the second `isLess` call the
+  firmware reuses the r0 that the test proved zero as the result. Ruled out: result taken from the call, ternaries,
+  the zero set before or inside the branch.
+- `082664bc` (`CTmcRouteList::copyMessages`): equal instructions; the lost messages and the bit of the first loop get each
+  other's register pair. Ruled out: shared and separate locals, order of declaration, `continue`.
+- `08266d38` (TMC road expansion, close one road as a route segment): equal instructions; the open road gets r10 and its key r11,
+  the firmware the other way round. The speed needs `unsigned long long scaled` set before the size test.
+- `08266e70` (TMC road expansion, move to a position): 335 of 339; the firmware walks the road keys with a spilled pointer in
+  either loop. Ruled out: one or two key pointers, indexing.
+- `08264bb4` (TMC: country at a position): equal instructions; the firmware puts the default region object at the frame start and
+  the position copy behind it, ours the copy first. Ruled out: inline by-value helper, error first.
+- `08264e30` (`CTmcTrackLocationTables`, select tables by country): the firmware leaves the slots of the two regional tests empty,
+  ours fills them with the first instruction of the target; 0-4 more instructions follow. Ruled out: `continue`, inline helper, `?:`,
+  the iterator record used directly, negated `isEmpty`, single compiler passes switched off.
+- `08267d30` (TMC car position, read link, heading and position): 160 of 166; the firmware keeps the "is matched" flag on the stack and
+  tests the shared-state bit as a `short` (`negc; exts.w; tst`). Ruled out: inline helpers by pointer, `bool`/`?:` for the bit.
+- `0826866c` (`CTmcTextDecoder`, take over a changed language): the address of the local text is loaded one instruction earlier
+  in the firmware. Ruled out: a pointer local.
+- `08268764` (`CTmcTextDecoder`, write a location name): 149 of 151; the firmware copies the request argument to a local stack slot.
+  Ruled out: a second pointer local, single and early returns.
+- `08269450` (`CTmcSiriusDriver`, decode an SDTP stream): 259 of 257, the logic is known; the firmware keeps the header bytes in r3 and
+  tests the size bit in r5, ours uses r0 and r6, and it walks to the market with a pointer. The coded size needs its own variable.
+- `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware loads the 1 of the
+  header before the flag test. The flag is an `int` tested with `<= 0`. Ruled out: order of the header stores, a local for the 1, `switch`.
+- `0826e56c` (`CTmcServiceTable`, verify the chains): 96 of 93; with `bool isBad` and three `for (...; !isBad && i <= n; i++)` loops only an
+  `extu.b` follows each negated call result, an `int` flag merges the loop conditions. Ruled out: inline negation helpers, `^ 1`, `& 1`, do-while,
+  helpers that return `bool`.
+- `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
+  `tst` (`bt`, then `bf/s` to the next instruction), ours has one branch. Ruled out: second test in either block, a copy, result variable.
+- `0826f300` (`xacBuildVectorTree`, collect the vectors at a node, then the null vectors, with two inline helpers): 1502 of 1506, frame equal,
+  everything before the null-vector helper equal except delay slots. Shapes that hold: `short level` as the sixth parameter, option bits 0-4
+  through an inline `int` helper, `swap16` reading a `short` into an `unsigned` that is swapped in place and cast to `unsigned short`,
+  `nextOffset = swap16(...); nextOffset *= 2;`, one function-wide `word`, `turn` (also the vector number of a reference) and `short i`,
+  `if`/`else` for the turn count, one `target` pointer for the copied vector, `switch` on the read result in the null-vector helper.
+  Open there: the firmware multiplies the vector count by 56 at every store, ours strength-reduces it unless the index is cast to
+  `short`, which then loads it with `mov.w`; the current entry, the cursor and the vector number take r8, r9, r10, ours r9, r10, r8.
+  Ruled out: a `goto` loop, do-while, inline copy helpers, `memcpy` against assignment, an index copy, a `short` count, every order of the
+  four initial assignments.
+- `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element
+  count in r0 and the return value in r1 (`mov r0,r1; bt.s; bra end`), ours swaps them, which shifts every early return. Ruled out: one exit
+  with `goto`, one variable for both, call results in locals, the count set in an `else`.
