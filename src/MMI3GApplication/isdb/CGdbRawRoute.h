@@ -159,6 +159,14 @@ public:
     static CGdbRawRoute *create(int numberOfVectors, CGdb *gdb) __asm__("FUN_08cbbef4");
     void copyFrom(const CGdbRawRoute &value) __asm__("FUN_08cbc0a0");
     int getLastPosition(int &x, int &y) __asm__("FUN_08cb8a5c");
+    void findLastPosition(int x, int y, unsigned twid, int index, int isKept, int isNearest) __asm__("FUN_08cbc35c");
+    void setLastPosition(int index, int x, int y)
+    {
+        m_hasLastPosition = 1;
+        m_lastPositionIndex = index;
+        m_lastPosition.m_x = x;
+        m_lastPosition.m_y = y;
+    }
     void freeAllConvRoutes() __asm__("FUN_08cbc1a8");
     void addUserLock() __asm__("FUN_08cbc27c");
     void releaseUserLock() __asm__("FUN_08cbc2bc");
