@@ -108,12 +108,16 @@ public:
     ~CHBLogDevHandlers();
     CHBEventHandler *&at(int index) __asm__("FUN_08c6e804");
     int insert(CHBEventHandler *const &handler) __asm__("FUN_08c6eb08");
+    CHBEventHandler *const &first(int index) const __asm__("FUN_08c6e70c");
+    int lowerBound(CHBEventHandler *const &handler) const __asm__("FUN_08c6e884");
+    int indexOf(CHBEventHandler *const &handler) __asm__("FUN_08c6e8c4");
+    void insertAt(int index, int count, CHBEventHandler *const *handlers) __asm__("FUN_08c6ea08");
 
     int m_count;
     int m_capacity;
     CHBEventHandler **m_data;
     CHBEventHandler *m_default;
-    int m_16;
+    int m_multi;
     int m_20;
 };
 
