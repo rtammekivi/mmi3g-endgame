@@ -4922,6 +4922,8 @@ split src/MMI3GApplication/nav/CGNavAppCtrl_poiRoute.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_recentRoutes.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_events.cc
 split src/MMI3GApplication/nav/CGNavAppRGSM.cc
+split src/MMI3GApplication/nav/CGNavAppRecentRouteList.cc
+split src/MMI3GApplication/nav/CGNavAppRecentRoutesSM.cc
 split src/MMI3GApplication/nav/CGNavAppRGSM_events.cc
 split src/MMI3GApplication/nav/CGNavAppRGSM_lifetime.cc
 split src/MMI3GApplication/nav/CGNavAppRISM.cc

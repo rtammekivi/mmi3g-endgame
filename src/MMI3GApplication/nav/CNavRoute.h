@@ -22,6 +22,7 @@ public:
     void setDetails(const CNavLocation &details) __asm__("FUN_0810f558");
     const CNavLocation &getLocation() const __asm__("FUN_0811e53c");
     const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
+    const CNavLocation &getDisplayLocation() const __asm__("FUN_0855e064");
     const CNavLocation &getDetails() const __asm__("FUN_081270ee");
     CHBString toString() const __asm__("FUN_08344cbc");
     CHBString getName() const __asm__("FUN_08344b70");
@@ -153,6 +154,9 @@ public:
     void prepareRestart() __asm__("FUN_081359a8");
     void removePoints() __asm__("FUN_08153734");
     void insertDestination(int index, const CNavLocationDetails &details) __asm__("FUN_0813d10c");
+    unsigned getId() const __asm__("FUN_0833eaa4");
+    CHBString getName() const __asm__("FUN_0833ea60");
+    bool operator==(const CNavRoute &other) const __asm__("FUN_0833f060");
     void setId(int id) __asm__("FUN_0833eab6");
     void setName(const CHBString &name) __asm__("FUN_0833ea88");
     int size() const __asm__("FUN_08127124");
