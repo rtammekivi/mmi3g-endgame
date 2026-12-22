@@ -2917,6 +2917,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `int value = isOn() ? subChannel : 0; const unsigned char subChannel = value;`, except that the value takes `r5` (the
     register of the narrowed copy) instead of `r1`. A `short` value gives `r1` but adds one `exts.w`. Ruled out: getters,
     `if`/`else`, a reused variable, enum, struct and 64-bit values.
+    Retry: the original also loads the HD state byte again after the value's join (`mov.b @r10,r0`) and keeps
+    `mov #0,r1` although `r1` is zero on that path, so its cse block ends at the join; ours reads the byte once in
+    every form. `int value = state.isOn(); if (value) value = device.subChannel; else value = 0;` (or the same through
+    an `int &` out parameter of an inline) gives `r1` and `extu.b r1,r5` but drops the `mov #0` (24 lines). Ruled out
+    too: an inline returning the value as `int` or `unsigned char`, a `const int` narrowing helper, a value local read
+    through `const int &` (keeps the `mov #0`, copies the byte from a register), a wrapper struct, a `volatile` byte,
+    an inline `set` wrapper, and the arguments written in the call (8 bytes shorter).
   - `087e0eb4` (constructor): the base constructors, vtables, initialiser list and the calls match; the original keeps
     the `0x4fc` member base in `r11` from the initialiser list to the timers and loads `0x47c` again at the fourth
     assert, ours loads `0x4fc` again at the fifth. Needs `-fcheck-new`; `if (!x) if (!x) assert` on the second or third
