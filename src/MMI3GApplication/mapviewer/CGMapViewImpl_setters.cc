@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CGMapRectC1ERK14CGMapRectPointS2_=0x080bc2a0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CGMapRectC1ERK14CGMapRectPointS2_=0x080bc2a0 __fpscr_values=0x09a61230 */
 #include "CHBTrace.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -31,7 +31,8 @@ struct CGGeoPoint {
 };
 
 struct CGMapRegion {
-    int m_0[8];
+    int m_0[7];
+    float m_scale;
 };
 
 class CGMapMessageIds {
@@ -49,7 +50,8 @@ public:
 };
 
 struct CGMapViewport {
-    char m_0[0x1f8];
+    CGGeoPoint m_center;
+    char m_10[0x1e8];
 };
 
 class CGMapViewSettings {
@@ -116,13 +118,15 @@ public:
     virtual void slot28();
     virtual void setArea(const CGMapRect &area);
     void showDestination(const CGGeoPoint &position, const unsigned &border) __asm__("FUN_08d46638");
+    void showPositions(const CGGeoPoint &first, const CGGeoPoint &second, const unsigned &border,
+                       const unsigned &minimumScale) __asm__("FUN_08d46714");
     void setMessageIds(const CGMapMessageIds &ids) __asm__("FUN_08d46850");
     void setVisible(const int &isVisible) __asm__("FUN_08d46fd8");
 
 private:
     enum { StateReady = 2, StateActive = 3, DefaultWidth = 800, DefaultHeight = 480 };
 
-    CGMapRegion regionAround(const CGMapViewport &viewport, const CGGeoPoint &position, double factor,
+    CGMapRegion regionAround(const CGGeoPoint &first, const CGGeoPoint &second, double factor,
                              unsigned border) __asm__("FUN_08d4641c");
 
     int m_4[29];
@@ -137,9 +141,11 @@ private:
 };
 
 extern const CHBTraceInfo traceShowDestination __asm__("d_09d0ef44");
+extern const CHBTraceInfo traceShowPositions __asm__("d_09d0ee84");
 extern const CHBTraceInfo traceSetMessageIds __asm__("d_09d0ee48");
 extern const CHBTraceInfo traceSetVisible __asm__("d_09d0f004");
 extern const char s_destinationPosition[] __asm__("s_09835564");
+extern const char s_positions[] __asm__("s_098355a8");
 extern const char s_messageIds[] __asm__("s_09835604");
 extern const char s_messageId[] __asm__("s_09835610");
 extern const char s_visible[] __asm__("s_09834e4c");
@@ -154,7 +160,22 @@ void CGMapViewImpl::showDestination(const CGGeoPoint &position, const unsigned &
         hbAssertFailed(1518, s_file);
     if (!(m_state == StateReady || m_state == StateActive))
         hbAssertFailed(1519, s_file);
-    CGMapRegion region = regionAround(m_view->viewport(), position, 1.05, border);
+    CGMapRegion region = regionAround(m_view->viewport().m_center, position, 1.05, border);
+    m_view->setRegion(region, 0);
+}
+
+void CGMapViewImpl::showPositions(const CGGeoPoint &first, const CGGeoPoint &second, const unsigned &border,
+                                  const unsigned &minimumScale)
+{
+    CHBTrace trace(&traceShowPositions);
+    trace.info(s_positions, first.x(), first.y(), second.x(), second.y(), border);
+    if (!m_layers.count())
+        hbAssertFailed(945, s_file);
+    if (!(m_state == StateReady || m_state == StateActive))
+        hbAssertFailed(946, s_file);
+    CGMapRegion region = regionAround(first, second, 1.05, border);
+    if (minimumScale && region.m_scale < minimumScale)
+        region.m_scale = minimumScale;
     m_view->setRegion(region, 0);
 }
 
