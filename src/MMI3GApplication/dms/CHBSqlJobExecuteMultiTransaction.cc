@@ -4,6 +4,7 @@
 
 #include "CHBSqlMultiStatement.h"
 
+extern const char sqlNumberFormat[] __asm__("s_094882a0");
 extern const char msgCanceled[] __asm__("s_09488218");
 extern const char msgEmptyStatement[] __asm__("s_09488238");
 extern const char msgNoLock[] __asm__("s_09488248");
@@ -100,6 +101,122 @@ bool CHBSqlJobExecuteMultiTransaction::bindValue(CHBSqlStatement &statement, con
                 const CHBString &parameter = texts[0];
                 ok = statement.bind(1, parameter, 0, -1);
             }
+        }
+    }
+    return ok;
+}
+
+bool CHBSqlJobExecuteMultiTransaction::executeStatement(const CDmsUpdate &update, int *changes)
+{
+    bool ok = false;
+    int hasAlternative = update.m_alternative.isEmpty() ? 0 : 1;
+    CHBSqlStatement statement(m_database);
+    CHBString query(update.m_query);
+    CHBString text(query);
+    CHBString marker(sqlMarker);
+    const char *pattern = sqlMarker;
+    int more;
+    CHBStringIterator it = text.find(CHBString(pattern));
+    while ((more = it != text.end() && !m_aborted)) {
+        CHBString number;
+        number.format(sqlNumberFormat, m_lastId);
+        text.replace(it, strlen(pattern), number);
+        it = text.find(CHBString(pattern), it);
+    }
+    CHBSqlRowIndexList unchanged(1);
+    if (m_database->prepare(text.c_str(), statement, &m_empty)) {
+        bool isRows = update.m_values.type() == SQL_VALUE_ROWS;
+        if (isRows) {
+            CHBSqlRows rows = rowsOf(update.m_values);
+            unsigned i = 0;
+            bool bound = true;
+            ok = true;
+            CHBSqlTextList texts(1);
+            unchanged.reserve(count(rows));
+            unsigned size = count(rows);
+            for (; i < size && bound && ok && !m_aborted; ({ __asm__("" : "+r"(bound)); i++; })) {
+                CHBSqlValue row(at(rows, i));
+                bound = bindValue(statement, row, texts);
+                if (bound) {
+                    ok = statement.execute(changes);
+                    if (ok) {
+                        if (m_eventType == DMS_EVENT_INSERTED_IDS)
+                            m_ids.append((int)m_database->lastInsertId());
+                        if (update.m_returnsId)
+                            m_lastId = m_database->lastInsertId();
+                        ok = statement.reset();
+                        texts.clear();
+                        if (hasAlternative && m_changes == 0)
+                            unchanged.append((int)i);
+                    }
+                }
+            }
+        } else {
+            CHBSqlTextList texts(1);
+            if (bindValue(statement, update.m_values, texts)) {
+                ok = statement.execute(changes);
+                if (ok) {
+                    if (m_eventType == DMS_EVENT_INSERTED_IDS)
+                        m_ids.append((int)m_database->lastInsertId());
+                    if (update.m_returnsId)
+                        m_lastId = m_database->lastInsertId();
+                    if (hasAlternative && m_changes == 0)
+                        unchanged.append(0);
+                }
+            }
+        }
+        statement.finalize();
+    }
+    if (hasAlternative && unchanged.count() > 0 && !m_aborted) {
+        CHBString query(update.m_alternative);
+        CHBString text(query);
+        it = text.find(marker);
+        while (it != text.end()) {
+            CHBString number;
+            number.format(sqlNumberFormat, m_lastId);
+            text.replace(it, strlen(pattern), number);
+            it = text.find(CHBString(pattern), it);
+        }
+        if (m_database->prepare(text.c_str(), statement, &m_empty)) {
+            bool isRows = update.m_values.type() == SQL_VALUE_ROWS;
+            if (isRows) {
+                unsigned i = 0;
+                CHBSqlRows rows = rowsOf(update.m_values);
+                bool bound = true;
+                ok = true;
+                CHBSqlTextList texts(1);
+                for (int pass = 0; pass < 1; pass++)
+                    unchanged.reserve(count(rows));
+                unsigned size = unchanged.count();
+                for (; i < size && bound && ok && !m_aborted; i++) {
+                    CHBSqlValue row(at(rows, unchanged[i]));
+                    ok = false;
+                    bound = bindValue(statement, row, texts);
+                    if (bound) {
+                        ok = statement.execute(changes);
+                        if (ok) {
+                            if (m_eventType == DMS_EVENT_INSERTED_IDS)
+                                m_ids.append((int)m_database->lastInsertId());
+                            if (update.m_returnsId)
+                                m_lastId = m_database->lastInsertId();
+                            ok = statement.reset();
+                            texts.clear();
+                        }
+                    }
+                }
+            } else {
+                CHBSqlTextList texts(1);
+                if (bindValue(statement, update.m_values, texts)) {
+                    ok = statement.execute(changes);
+                    if (ok) {
+                        if (m_eventType == DMS_EVENT_INSERTED_IDS)
+                            m_ids.append((int)m_database->lastInsertId());
+                        if (update.m_returnsId)
+                            m_lastId = m_database->lastInsertId();
+                    }
+                }
+            }
+            statement.finalize();
         }
     }
     return ok;
