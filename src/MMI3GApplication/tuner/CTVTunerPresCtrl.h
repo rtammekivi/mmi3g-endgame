@@ -6,6 +6,64 @@
 #include "CHBString.h"
 #include "GLayermanagerClient.h"
 
+struct CTVTime {
+    CTVTime &operator=(const CTVTime &other)
+    {
+        if (&other != this) {
+            m_hour = other.m_hour;
+            m_minute = other.m_minute;
+        }
+        return *this;
+    }
+    int hour() const { return m_hour; }
+    int minute() const { return m_minute; }
+
+    unsigned char m_hour;
+    unsigned char m_minute;
+};
+
+struct CTVProgram {
+    CTVProgram();
+    ~CTVProgram();
+    void setInfo(const CHBString &info) { m_info = info; }
+    void setStart(const CTVTime &start) { m_start = start; }
+    void setStop(const CTVTime &stop) { m_stop = stop; }
+
+    CHBString m_info;
+    CTVTime m_start;
+    CTVTime m_stop;
+};
+
+class CTVEpgEntry {
+public:
+    CTVEpgEntry();
+    ~CTVEpgEntry();
+    void set(int pid, int type, const CHBString &station, const CTVProgram &now, const CTVProgram &next) __asm__("FUN_089b2f20");
+
+private:
+    int m_0[7];
+};
+
+class CTVEpgList {
+public:
+    CTVEpgList();
+    ~CTVEpgList();
+    void add(const CTVEpgEntry &entry) __asm__("FUN_089b4978");
+
+private:
+    int m_0[10];
+};
+
+class CTVServiceList {
+public:
+    CTVServiceList();
+    ~CTVServiceList();
+    CTVServiceList &operator=(const CTVServiceList &other) __asm__("FUN_089b4644");
+
+private:
+    int m_0[7];
+};
+
 class CTVTunerProxy {
 public:
     CTVTunerProxy();
@@ -29,7 +87,7 @@ public:
     virtual void v18();
     virtual void v19();
     virtual void v20();
-    virtual void v21();
+    virtual void sendEpgList(const CTVEpgList &list);
     virtual void v22();
     virtual void v23();
     virtual void v24();
@@ -91,8 +149,10 @@ public:
     virtual void v80();
     virtual void v81();
 
-private:
-    char m_4[588];
+protected:
+    char m_4[108];
+    CTVServiceList m_services;
+    char m_8c[452];
 };
 
 class CTVTunerListener {
@@ -218,13 +278,32 @@ enum {
     VIDEOTEXT_DISPLAYABLE = 31
 };
 
-template <class T> class THBVector {
+struct CTVEpgTime {
+    unsigned char m_bcd[3];
+};
+
+struct CTVEpgData {
+    int m_pid;
+    int m_type;
+    CHBString m_station;
+    CHBString m_nowInfo;
+    CTVEpgTime m_nowStart;
+    CTVEpgTime m_nowStop;
+    CHBString m_nextInfo;
+    CTVEpgTime m_nextStart;
+    CTVEpgTime m_nextStop;
+};
+
+class CTVEpgDataVector {
 public:
-    THBVector();
-    ~THBVector();
+    CTVEpgDataVector();
+    ~CTVEpgDataVector();
+    int count() const { return m_count; }
+    CTVEpgData &at(int index) __asm__("FUN_089b4544");
 
 private:
-    int m_0[3];
+    int m_count;
+    int m_4[2];
 };
 
 class CTVTunerPresCtrl : public CTVTunerProxy, public CTVTunerListener, public CVideoManagementListener,
@@ -233,6 +312,10 @@ public:
     CTVTunerPresCtrl();
     virtual ~CTVTunerPresCtrl();
     void createDisplayables() __asm__("FUN_089b1cdc");
+    void sendEpgData() __asm__("FUN_089b4994");
+    int convertType(const int &type) __asm__("FUN_089b5c88");
+    CTVTime convertTime(const CTVEpgTime &time) __asm__("FUN_089b611c");
+    int findService(CTVEpgEntry &entry, const CTVServiceList &services) __asm__("FUN_089b45b4");
     void stopVideo() __asm__("FUN_089b22c4");
 
 private:
@@ -244,7 +327,7 @@ private:
     CHBString m_name;
     char m_384;
     char m_385;
-    THBVector<int> m_channels;
+    CTVEpgDataVector m_epgData;
     int m_394[9];
     int m_videoRunning;
     int m_width;
