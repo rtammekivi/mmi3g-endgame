@@ -4,6 +4,27 @@
 #pragma interface
 #include "CPNavDBChecker.h"
 
+class CNavMediaDiagnosis {
+public:
+    virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
+    virtual void setMediaSlot(const int &slot);
+};
+
+class CHydraListener {
+    int m_0[8];
+};
+
+class CHydraClient {
+public:
+    void request(unsigned id, CHydraListener *listener) __asm__("FUN_08c861c4");
+    const int &isErrorPending(int &status) const __asm__("FUN_08c8413a");
+};
+
+struct CHydraEvent {
+    int m_result;
+    unsigned m_id;
+};
+
 class CNavUpdateListener {
 public:
     virtual void vf000(); virtual void vf004(); virtual void vf008(); virtual void vf00c();
@@ -21,7 +42,17 @@ public:
     virtual void vf0c0(); virtual void vf0c4(); virtual void vf0c8(); virtual void vf0cc();
     virtual void vf0d0(); virtual void vf0d4();
     virtual void updateOperationState(const int &state);
+    virtual void setNavMedia(const CNavStringList &media);
+    virtual void vf0e0(); virtual void vf0e4(); virtual void vf0e8(); virtual void vf0ec();
+    virtual void vf0f0();
+    virtual void setEtcConfigBase(const CHBString &path);
     bool addJob(int job, const CHBString &parameter, const CNavStringList &parameters) __asm__("FUN_0856f980");
+
+    CNavMediaDiagnosis *diagnosis() { return &m_diagnosis; }
+
+private:
+    int m_4[509];
+    CNavMediaDiagnosis m_diagnosis;
 };
 
 class CNavJobTypeList {
@@ -63,7 +94,11 @@ public:
     void responseFinalized(const CHBString &component, int result) __asm__("FUN_08588f78");
 
 private:
-    int m_0[33];
+    int m_0[11];
+};
+
+class CNavPersistenceStore {
+    int m_0[14];
 };
 
 class CPNavUpdateCtrl {
@@ -135,6 +170,12 @@ public:
     void setWorkerThreadResults(const CWorkerThreadResult &result) __asm__("FUN_0858e6d4");
     void updateNavState(const int &state, const int &status) __asm__("FUN_0858eae4");
     void processEvent(const CNavTimerEvent &event) __asm__("FUN_0858ec0c");
+    void setDtcStatus(int isAvailable, int isDamaged) __asm__("FUN_08589638");
+    int hasAciosDbIni() __asm__("FUN_0858ab0c");
+    void sendMediaInfoToHmi() __asm__("FUN_0858b8c0");
+    void changeInstalledPath(const CHBString &path) __asm__("FUN_0858cfe0");
+    void adjustPathToCheck(int pathIndex) __asm__("FUN_0858d218");
+    void processEvent(const CHydraEvent &event) __asm__("FUN_0858da94");
     void checkMapStylesLink() __asm__("FUN_0858ac30");
     static void readSignatureFile(const CHBString &path, CSignatureData &data) __asm__("FUN_0858bf2c");
     void finishCheck(const CDBErrorList &errors) __asm__("FUN_0858c310");
@@ -158,6 +199,8 @@ public:
 private:
     int m_4[13];
     CSoftwareDownloadClient m_download;
+    CNavPersistenceStore m_persistence;
+    CHydraListener m_hydraListener;
     int m_navState;
     CNavUpdateListener *m_listener;
     int m_196;
@@ -167,7 +210,8 @@ private:
     CHBTimer m_insertStateTimer;
     CHBTimer m_ejectTimer;
     CHBTimer m_lowVoltageTimer;
-    int m_296[2];
+    int m_isLowVoltageEject;
+    CDBErrorBits m_errors;
     CHBString m_mapStyle;
     int m_model;
     int m_checkRetries;
@@ -188,15 +232,18 @@ private:
     int m_432[3];
     int m_hasDiskError;
     int m_hasInsertError;
-    int m_452;
+    CHydraClient *m_hydra;
     int m_hasHydraError;
     int m_isSwdlStarted;
     CPNavDBChecker m_checker;
     CHBString m_mediaPath;
     int m_isMediaPresent;
-    int m_1060[2];
+    int m_mediaState;
+    int m_isMediaMissing;
     CHBString m_aciosCrc;
     int m_isCrcPending;
+    CNavStringList m_reportedMedia;
+    CHBString m_reportedPath;
 };
 
 #endif

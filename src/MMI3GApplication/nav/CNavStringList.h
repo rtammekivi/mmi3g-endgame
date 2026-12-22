@@ -10,6 +10,7 @@ public:
 
     CNavStringList &operator=(const CNavStringList &other) __asm__("FUN_080b1208");
 
+    bool operator==(const CNavStringList &other) const __asm__("FUN_081d7d04");
     CHBString &at(int index) __asm__("FUN_080643b4");
     const CHBString &at(int index) const __asm__("FUN_0806c590");
     void append(const CHBString &text) __asm__("FUN_08064d54");
