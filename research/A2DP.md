@@ -221,7 +221,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   before this the source change's pause (`audioReleased` → `pause()` → speed 0 → `0x50c`) was lost whenever MME
   thought the phone was paused, and the resume on return whenever it thought it played.
 - A pause on the phone while Bluetooth is the audible source is undone by the stock auto-play (playback state 4-7,
-  up to 5 times), as the car does for other players.
+  up to 5 times), as the car does for other players. Kept for now on both firmwares (2026-12-22); the open idea is
+  to let auto-play skip a pause the phone reported, so it lasts until play is pressed on the phone or in the car.
 - `AudioStreamContent` holds the volume lock (connection 5) while Bluetooth is suspended, so a mute and the volume knob
   release the mute without resetting the level.
 - The live reader (`nv_bt_src_read`, `a2dp_flush.c`) is the same for Bluetooth and Android Auto. Its state belongs
