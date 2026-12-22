@@ -5,6 +5,7 @@
 
 #include "CGHydraScope.h"
 
+class CGHeapHandle;
 class CGHeapRequest;
 
 class CGHeapObject {
@@ -15,7 +16,7 @@ public:
     virtual int isReleasable();
     virtual int lastAccess();
     virtual void object4();
-    virtual void object5();
+    virtual void object5(CGHeapObject *next);
     virtual void object6();
     virtual void object7();
     virtual void object8();
@@ -24,6 +25,7 @@ public:
     static void *operator new(unsigned size, int owner, int flags) throw() __asm__("FUN_080b7314");
     static void operator delete(void *object) __asm__("FUN_080b6afc");
     void setLoaded() __asm__("FUN_080b6ef0");
+    void moveTo(CGHeapHandle &handle) __asm__("FUN_080b7354");
 
 private:
     char m_object[24];
