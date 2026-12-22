@@ -8867,3 +8867,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   extended block. Declaring the helper's parameter `const int` makes the inliner substitute the value and no pseudo is
   left (`CDBErrorBits::has(const int bit)` in `CPNavUpdateCtrl::sendCheckResultsToSwdl`). The loop dump shows no moved
   insn in this case, which tells it apart from a hoisted invariant.
+- **Temporaries of a later statement reuse the stack slot of a condition's temporary where the firmware gives them
+  new slots, and the condition's value is stored to the stack before the cleanups**: the condition was tested as a
+  value inside the `if`, not through a local: `if ((a == b.end() || CHBString(x) == b.left(1)) != false) { } else { }`
+  (an inline `isTrue()` gives the same). A `bool` local declared first frees the temporaries' slots at the end of its
+  declaration, so the first statement of the branch takes them; inside the `if` they stay taken until the whole
+  statement ends, since the braces of the branches are a deeper slot level. A plain `if (a || b)` has no stored value
+  and duplicates the cleanups. Slot reuse also decides which addresses cse shares across blocks, so the visible
+  difference may be registers only: here a constructor address in a call-saved register against two cleanup flags
+  (`CPNavUpdateCtrl::rewriteAciosFile`).
