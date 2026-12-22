@@ -48,7 +48,7 @@ typedef struct {
     int w;
     int h;
     gf_format_t format;
-    int stride;
+    unsigned stride;
     void *vaddr;
     unsigned long long paddr;
     int ncolors;

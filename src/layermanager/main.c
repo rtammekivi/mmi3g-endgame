@@ -27,14 +27,26 @@ extern char *const optionNames[] __asm__("d_080518a0");
 
 int main(int argc, char **argv) __asm__("main");
 
+static inline int splitPair(char *text, int *first, int *second)
+{
+    char *separator = strchr(text, '-');
+
+    if (separator == NULL)
+        return 0;
+    separator++;
+    *first = strtol(text, NULL, 0);
+    *second = strtol(separator, NULL, 0);
+    return 1;
+}
+
 static inline char *trimLine(char *text)
 {
-    char *start;
+    char *start = NULL;
 
     while (*text == ' ' || *text == '\t')
         text++;
     if (*text == '\r' || *text == 26 || *text == '\0' || *text == '\n' || *text == '#')
-        return NULL;
+        return start;
     start = text;
     while (*text == '\r' || *text == 26 || (*text != '\0' && *text != '\n' && *text != '#'))
         text++;
@@ -44,9 +56,9 @@ static inline char *trimLine(char *text)
 
 static inline __attribute__((always_inline)) int readConfigFile(const char *filename)
 {
+    FILE *file = NULL;
     char *value = NULL;
     char line[256];
-    FILE *file = NULL;
 
     if (filename != NULL) {
         file = fopen(filename, "r");
@@ -108,24 +120,20 @@ static inline __attribute__((always_inline)) int readConfigFile(const char *file
                     break;
                 }
                 case 3: {
-                    char *cid = value;
-                    char *source = strchr(cid, '-');
-                    if (source != NULL) {
-                        source++;
-                        setVideoSource(strtol(cid, NULL, 0), strtol(source, NULL, 0));
-                    }
+                    int cid;
+                    int source;
+                    if (splitPair(value, &cid, &source))
+                        setVideoSource(cid, source);
                     break;
                 }
                 case 4:
                     setEmpOption(strtol(value, NULL, 0));
                     break;
                 case 5: {
-                    char *display = value;
-                    char *layer = strchr(display, '-');
-                    if (layer != NULL) {
-                        layer++;
-                        setFirstLayer(strtol(display, NULL, 0), strtol(layer, NULL, 0));
-                    }
+                    int display;
+                    int layer;
+                    if (splitPair(value, &display, &layer))
+                        setFirstLayer(display, layer);
                     break;
                 }
                 case 6:
@@ -241,10 +249,10 @@ int main(int argc, char **argv)
     resmgrAttr.msg_max_size = 2048;
     iofunc_attr_init(&attr, S_IFNAM | 0666, NULL, NULL);
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connectFuncs, _RESMGR_IO_NFUNCS, &ioFuncs);
-    ioFuncs.devctl = devCtlHandler;
-    ioFuncs.unblock = unblockHandler;
-    ioFuncs.read = dataReadHandler;
-    ioFuncs.write = dataWriteHandler;
+    ioFuncs.devctl = (void *)devCtlHandler;
+    ioFuncs.unblock = (void *)unblockHandler;
+    ioFuncs.read = (void *)dataReadHandler;
+    ioFuncs.write = (void *)dataWriteHandler;
     if (resmgr_attach(dispatch, &resmgrAttr, deviceName, _FTYPE_ANY, 0, &connectFuncs, &ioFuncs, &attr) < 0) {
         hb_error("main: Unable to attach name: %s", strerror(errno));
         hb_process_terminated();
