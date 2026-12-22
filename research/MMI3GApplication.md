@@ -3718,3 +3718,12 @@ calls of any other. Parked:
 - `CTVTunerPresCtrl` processVMAvailable (089b21d8), 2-3 words: the second field (info + 100) is addressed as a pointer built
   in place from info + 64, GCC folds it to one displacement or to info + 100. Tried: references, pointers and accessors for
   the inner struct and either field, a base class upcast.
+
+## Navigation MOST devices and proxies (0x81b0000-0x81dffff)
+
+- Parked:
+  - `081c9e88`, `081ca548` (`SSDevImpl::onExtAllocSR`, `onExtSrcConnSR`; the other two handlers are in
+    `most/CSSDevImpl_requests.cc`): same code with an `isAllocated(source) || prepare(source)` test, a device stream and a proxy
+    `connect`. Only `r8` and `r9` are swapped between the `writeByte` address and the stream (later the request temporary and the
+    handle copy). Ruled out: chained and inline stream writes, a stream reference, a named request, a source or fblock local,
+    the gcse, regmove, scheduling and cse flags.
