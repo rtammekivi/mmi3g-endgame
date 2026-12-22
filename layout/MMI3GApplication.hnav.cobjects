@@ -971,6 +971,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrlTriple.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlPair.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlSync.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlMisc.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrl_response.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlAssign.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlLists.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlView.cc
