@@ -3228,9 +3228,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `-O1`/`-O2`, explicit stores through an `r0` offset (same order, and more differences).
   - `08718e44` (`CSPHPersistenceClientBase::onMessage`): only the case 0x80000001 differs, in the registers of the valid
     flag and of the fourth reference. Ruled out: value types, declaration orders, local copies.
-  - `087423d8` (`processActivate`): the second `mkfifo` loads 384 after the path pointer, ours before it. An empty `asm`
-    in front of `system` gives a match, so the original has a scheduling barrier there. Ruled out as the barrier: loops,
-    `do/while (0)`, unused results, inline wrappers, a scoped object; also mode types, locals, linkage, flags.
   - `08749d50` (`CPAudi3GDiagnostics` constructor): the null-checked upcast of `this` is computed in `r0` and moved to `r5`,
     ours computes it in `r5`. Ruled out: upcast helpers, casts, a listener local.
 - Skipped: `0874b364` and `087680fc` start inside the previous function.
