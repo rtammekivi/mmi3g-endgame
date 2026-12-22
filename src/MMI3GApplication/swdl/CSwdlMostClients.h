@@ -18,6 +18,8 @@ class CSwdlMostClient {
 public:
     CSwdlMostClient();
     ~CSwdlMostClient();
+    void reset() __asm__("FUN_086aa018");
+    void stop() __asm__("FUN_086aa234");
     virtual void client0();
     int m_4[3];
 };

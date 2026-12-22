@@ -3,7 +3,7 @@
 #include "CSwdlMostTarget.h"
 
 CSwdlMostTarget::CSwdlMostTarget(const CHBString &name, int device)
-    : CSwdlTargetBase(name, 0, 0, 0, 512), m_job(0), m_1dc(0), m_1e0(0), m_device(device), m_1e8(0), m_1ec(0), m_1f0(0),
+    : CSwdlTargetBase(name, 0, 0, 0, 512), m_job(0), m_download(0), m_upload(0), m_device(device), m_1e8(0), m_1ec(0), m_1f0(0),
       m_1f4(0), m_1f8(0), m_1fc(0), m_200(0)
 {
     start();

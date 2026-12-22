@@ -156,7 +156,7 @@ public:
     virtual void event0();
     virtual void event1();
     virtual void event2();
-    int m_4[47];
+    int m_4;
 };
 
 class CSwdlTargetBase : public CSwdlTargetInterface,
@@ -181,6 +181,12 @@ public:
     void rejectUpdate(int job) __asm__("FUN_086b1d80");
     void sendState(int part, int state) __asm__("FUN_086b2a78");
     void setReady(int ready) __asm__("FUN_086b2bd4");
+
+    int m_60[25];
+    unsigned m_fileSize;
+    int m_c8[4];
+    int m_isBusy;
+    int m_dc[15];
 };
 
 class CSwdlWorker {

@@ -6,6 +6,9 @@
 
 #pragma interface
 
+struct CSwdlFinishedJob;
+class CSwdlMostJob;
+
 class CSwdlMostTarget : public CSwdlTargetBase, public CSwdlMostControl, public CSwdlMostClient {
 public:
     CSwdlMostTarget(const CHBString &name, int device);
@@ -13,11 +16,13 @@ public:
     virtual void activate();
 
     void readVersions() __asm__("FUN_086d71a0");
+    void jobFinished(CSwdlFinishedJob *job) __asm__("FUN_086d68a8");
+    void finishDownload() __asm__("FUN_086d6584");
 
     int m_job;
     CSwdlDeviceVersion m_version;
-    int m_1dc;
-    int m_1e0;
+    CSwdlMostJob *m_download;
+    CSwdlWorker *m_upload;
     int m_device;
     int m_1e8;
     int m_1ec;
