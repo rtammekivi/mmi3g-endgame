@@ -5,11 +5,7 @@
 
 #include "CEngineeringAccessPresCtrl.h"
 #include "CEngineeringAccessProxies.h"
-
-class CEngineeringReturnObject {
-public:
-    virtual ~CEngineeringReturnObject();
-};
+#include "CMUSparePartNumber.h"
 
 class CEngineeringAccessPresCtrlSystem : public CEngineeringAccessPresCtrlBase,
     public CSGOnOffListener,
@@ -38,6 +34,8 @@ public:
     virtual void processEvent(const CSPHSelfDiagnosisTriggerNotificationEvent &event) __asm__("FUN_08943654");
     virtual void processEvent(const CSPHSplashscreenCtrlNotificationEvent &event) __asm__("FUN_08944ca0");
 
+    int lsdConstellation() __asm__("FUN_08943664");
+
 private:
     CSPHAMEngineeringProxy *mSPHAMEngineeringProxyPtr;
     CSPHWavePlayerProxy *mSPHWavePlayerProxyPtr;
@@ -48,8 +46,8 @@ private:
     CSPHSelfDiagnosisTriggerProxy *mSPHSelfDiagnosisTriggerProxyPtr;
     CSPHDtcCollectorProxy *mSPHDtcCollectorProxyPtr;
     CSPHSplashscreenCtrlProxy *mSPHSplashscreenCtrlProxyPtr;
-    CEngineeringReturnObject *m_returnObject;
-    char m_268;
+    CMUSparePartNumber *m_returnObject;
+    unsigned char m_268;
     int m_272;
     char m_276;
     int m_280;

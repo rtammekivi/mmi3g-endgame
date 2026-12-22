@@ -2687,6 +2687,8 @@ split src/MMI3GApplication/irc/proxyFactoryRemote.cc
 split src/MMI3GApplication/bt/proxyFactoryTel.cc
 split src/MMI3GApplication/eng/proxyFactoryLogDev.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_send.cc
+split src/MMI3GApplication/eng/CEngineeringReturnCallback.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSystem_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlAmFmRadio_command.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlTv_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_recording.cc

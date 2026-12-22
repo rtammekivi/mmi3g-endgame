@@ -183,6 +183,12 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_085248ac");
     void requestNotification(unsigned id, CSGDTCPParamLoaderListener *listener) __asm__("FUN_0852490c");
     void removeNotification(CSGDTCPParamLoaderListener *listener) __asm__("FUN_08524920");
+    const int &getKeys(int &state) const { state = m_keysState; return m_keys; }
+
+private:
+    char m_pad0[100];
+    int m_keys;
+    int m_keysState;
 };
 
 class CSGDriveControlNotificationEvent;
@@ -244,6 +250,27 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0876b6b0");
     void requestNotification(unsigned id, CSGOnOffListener *listener) __asm__("FUN_0876b728");
     void removeNotification(CSGOnOffListener *listener) __asm__("FUN_0876b750");
+    void requestDownload() __asm__("FUN_0876b820");
+    void requestReset() __asm__("FUN_0876b848");
+    void requestSetMMIState(const int &state) __asm__("FUN_0876b8d0");
+    const int &getApplicationState(int &state) const { state = m_applicationStateState; return m_applicationState; }
+    const int &getVariant(int &state) const { state = m_variantState; return m_variant; }
+    const int &getWakeupReason(int &state) const { state = m_wakeupReasonState; return m_wakeupReason; }
+    const int &getSystemState(int &state) const { state = m_systemStateState; return m_systemState; }
+
+private:
+    char m_pad0[116];
+    int m_variant;
+    int m_applicationState;
+    char m_pad124[8];
+    int m_wakeupReason;
+    int m_systemState;
+    char m_pad140[32];
+    int m_variantState;
+    int m_applicationStateState;
+    char m_pad180[12];
+    int m_wakeupReasonState;
+    int m_systemStateState;
 };
 
 class CSGTelephonyNotificationEvent;
@@ -428,6 +455,7 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091293b8");
     void requestNotification(unsigned id, CSPHAMEngineeringListener *listener) __asm__("FUN_09129418");
     void removeNotification(CSPHAMEngineeringListener *listener) __asm__("FUN_09129440");
+    void requestSetTheftProtection(int on) __asm__("FUN_09129578");
     void requestSetMuteBehaviour(const int &mode) __asm__("FUN_091294a8");
 };
 
@@ -634,6 +662,7 @@ class CSPHDtcCollectorProxy {
 public:
     static CSPHDtcCollectorProxy *createProxy(const char *name) __asm__("FUN_0917d09c");
     static void releaseProxy(const char *name) __asm__("FUN_0917d0c8");
+    static int reset(const char *name) __asm__("FUN_0917d080");
 };
 
 class CSPHMapEngineeringNotificationEvent;
@@ -725,12 +754,32 @@ private:
     int m_data[3];
 };
 
+template <> CHBList<unsigned char>::CHBList();
+template <> CHBList<unsigned char>::~CHBList();
+template <> const unsigned char &CHBList<unsigned char>::operator[](int index) const __asm__("FUN_0832be04");
+
 class CSPHOnOffProxy {
 public:
     static CSPHOnOffProxy *createProxy(const char *name) __asm__("FUN_087687ec");
     static void releaseProxy(const char *name) __asm__("FUN_08768848");
     void requestNotification(unsigned id, CSPHOnOffListener *listener) __asm__("FUN_087688c0");
     void removeNotification(CSPHOnOffListener *listener) __asm__("FUN_087688e8");
+    void requestUptime() __asm__("FUN_08768950");
+    void requestResetTimer(const int &mode) __asm__("FUN_08768978");
+    void requestSetPersistent(int on) __asm__("FUN_087689ac");
+    const CHBList<unsigned char> &getBluetoothAddress(int &state) const { state = m_bluetoothAddressState; return m_bluetoothAddress; }
+    const CHBList<unsigned char> &getWlanAddress(int &state) const { state = m_wlanAddressState; return m_wlanAddress; }
+    const int &getPersistent(int &state) const { state = m_persistentState; return m_persistent; }
+
+private:
+    char m_pad0[136];
+    CHBList<unsigned char> m_bluetoothAddress;
+    CHBList<unsigned char> m_wlanAddress;
+    int m_persistent;
+    char m_pad172[16];
+    int m_bluetoothAddressState;
+    int m_wlanAddressState;
+    int m_persistentState;
 };
 
 class CSPHPersistenceNotificationEvent;
@@ -780,6 +829,17 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_091a4e60");
     void requestNotification(unsigned id, CSPHSelfDiagnosisTriggerListener *listener) __asm__("FUN_091a4ea8");
     void removeNotification(CSPHSelfDiagnosisTriggerListener *listener) __asm__("FUN_091a4ebc");
+    void requestSetTelephony(const int &mode) __asm__("FUN_091a4f24");
+    void requestSetTuner(const int &mode) __asm__("FUN_091a4f58");
+    const int &getTuner(int &state) const { state = m_tunerState; return m_tuner; }
+    const int &getTelephony(int &state) const { state = m_telephonyState; return m_telephony; }
+
+private:
+    char m_pad0[100];
+    int m_telephony;
+    int m_tuner;
+    int m_telephonyState;
+    int m_tunerState;
 };
 
 class CSPHSoundNotificationEvent;
@@ -841,6 +901,7 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_088d3cb4");
     void requestNotification(unsigned id, CSPHSplashscreenCtrlListener *listener) __asm__("FUN_088d3cfc");
     void removeNotification(CSPHSplashscreenCtrlListener *listener) __asm__("FUN_088d3d10");
+    void requestCheckSetSplashscreen() __asm__("FUN_088d3d78");
 };
 
 class CSPHTIMTunerNotificationEvent;
@@ -1040,6 +1101,7 @@ class CSPHWavePlayerProxy {
 public:
     static CSPHWavePlayerProxy *createProxy(const char *name) __asm__("FUN_091c6830");
     static void releaseProxy(const char *name) __asm__("FUN_091c685c");
+    void requestSetVolume(unsigned char volume) __asm__("FUN_091c6934");
 };
 
 class CSPProfMgrEngineeringNotificationEvent;
@@ -1059,6 +1121,7 @@ public:
     static CSPProfMgrEngineeringProxy *createProxy(const char *name) __asm__("FUN_091d2c34");
     static void releaseProxy(const char *name) __asm__("FUN_091d2c60");
     void removeNotification(CSPProfMgrEngineeringListener *listener) __asm__("FUN_091d2cbc");
+    void requestSetVolume(unsigned char volume) __asm__("FUN_091c6934");
     void requestNotification(unsigned id, CSPProfMgrEngineeringListener *listener) __asm__("FUN_091d2ca8");
     void requestCancelImport(int cancel) __asm__("FUN_091d2d24");
     const int &getCancelling(int &state) const { state = m_cancellingState; return m_cancelling; }
@@ -1088,6 +1151,8 @@ public:
     void requestNotification(unsigned id, CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d2c");
     void removeNotification(CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d54");
     void removeNotification(unsigned id, CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d40");
+
+    int requestDownload(CSPSwdlDevCtrlListener *listener, unsigned short device) __asm__("FUN_086c304c");
 
     char m_pad0[248];
     int m_248;
