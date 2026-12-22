@@ -2452,6 +2452,18 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     r11, first use `mov.b @(r0,r9)`), ours keeps it in r12 across all three. With `-fno-gcse` it is recomputed but
     the `movt; tst` of each empty test goes. Ruled out: member function, inline `int`/`bool` empty tests by `this`
     and by reference, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-expensive-optimizations`.
+  - `082cf9f0`, `082d1448` (phrase dispatch through a member pointer from `082cf95c`/`082d13d0`, `nav/navRussianPhrases.h`):
+    5 off with the pair read through a union and the call written out; the original tests with `mov #1,r1; and r2,r1`,
+    ours `mov r2,r0; and #1,r0`. Ruled out: `__complex__ int`, `long long`, a real member call, `-fno-regmove`.
+  - `082d0370` (number to text: `joinedText(hundredsText(), tensText(), onesText())`, texts returned by value): only
+    the frame differs, the original leaves an unused 152-byte slot between the tens and ones temporaries. Ruled out:
+    by-value parameters, copy constructors and destructors on the text, casts and conditionals around each argument.
+  - `082c1fb0` (counts distinct ids, `& 0xffff7ffe`, stops above 8): 23 off; the original walks `targets` with two
+    pointers and masks the outer id once. Ruled out: `while`/`for`/`do` forms, an inline compare, loop flags.
+  - `082c2ca4` (twin of `082c2bd0` in `nav/navVectorLists.cc`, no directions): 14 off; the original keeps the `0` for
+    the last stack argument in r8 and compares the count with it. Ruled out: pointer walk, a null local.
+  - `082c3078` (map point equality), `082c34a0` (sign post field text): 1 off each, one swapped `cmp/eq` operand pair
+    and one swapped `mov`.
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9

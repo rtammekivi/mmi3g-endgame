@@ -11,13 +11,23 @@ struct CRussianSentence {
     char m_text[512];
 };
 
+enum ERussianNumberPart {
+    RUSSIAN_ONES = 1,
+    RUSSIAN_TENS = 2,
+    RUSSIAN_HUNDREDS = 4
+};
+
 struct CRussianNumber {
-    int m_isFinal;
+    const void *m_methods;
     short m_hundreds;
     short m_tens;
     short m_ones;
     int m_isLast;
-    int m_10[5];
+    int m_gender;
+    unsigned char m_parts;
+    int m_isOutOfRange;
+    short m_isFeminine;
+    int m_isGenitive;
 };
 
 struct SRussianDistance {
@@ -102,6 +112,9 @@ struct CRussianSpeech {
     virtual void prepareStreet();
     virtual void appendStreet(CRussianText *text, CRussianNumber *number);
 };
+
+extern "C" char *strcpy(char *to, const char *from);
+extern "C" void *memset(void *to, int value, unsigned int size);
 
 const char *textOf(const void *text) __asm__("FUN_082ccc94");
 char *bufferOf(void *text) __asm__("FUN_082ccca4");

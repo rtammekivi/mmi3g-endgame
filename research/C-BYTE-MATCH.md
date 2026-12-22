@@ -8292,3 +8292,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   to `register const T *base __asm__("r0") = table;` (MMI3GApplication `nav/BritishNumberSpeech.cc`).
 - **A jump-table slot that points at a separate copy of the default's target**: `case N: break;` alone is folded into the
   default; a dead store in the case keeps the slot (MMI3GApplication `nav/BritishNumberSpeech.cc`).
+- **`mov #0,rI; ...; cmp/ge rN,rI` ahead of a loop** where ours tests the count alone (`cmp/pl rN`): the count is read
+  through an inline accessor (`inline short countOf(const short &count)`), so cse does not fold the first test
+  (MMI3GApplication `nav/navVectorLists.cc`).
+- **A global's address kept in one register across calls and joins** where ours loads the literal again: a reference
+  bound at the top (`Hooks *const &hooks = s_hooks;`) (MMI3GApplication `nav/navLoggerHooks.cc`).
