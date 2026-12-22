@@ -52,7 +52,7 @@ CTmcEventText CTmcEventFormatter::format(const CTmcEvent *event) const
     return result;
 }
 
-int CTmcEventText::iconId(const int &index) const
+int CTmcEventText::iconId(const unsigned &index) const
 {
     switch (m_icons[index]) {
     case 0:
