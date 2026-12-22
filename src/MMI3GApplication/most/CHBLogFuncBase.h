@@ -36,9 +36,11 @@ enum {
 class CHBMessageStream : public CHBStream {
 public:
     CHBMessageStream();
+    CHBMessageStream(int capacity);
     CHBMessageStream(const CHBMessageStream &other);
     ~CHBMessageStream();
     CHBMessageStream &operator=(const CHBMessageStream &other) __asm__("FUN_0807d6b4");
+    void rewind() __asm__("FUN_0807d984");
     void clear()
     {
         m_size = 0;

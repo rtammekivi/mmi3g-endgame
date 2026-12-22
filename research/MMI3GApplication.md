@@ -3012,3 +3012,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08c6cd50` (CHBLogFuncCreateDataChannel::start: create a session, enter the mother channel, set the function id, select the
   result parameters, send): only the reload register of the initial `senderHandle = 0` differs, firmware `r0`, ours `r1`; ruled
   out: conditional and late initialisation, zero locals, early returns, nested conditions.
+- Parked: `08c57460` (CHBParaString::readFromStream, otherwise as `validateStream` plus a copy into a `CHBMessageStream`): one
+  instruction differs in the decoder call, firmware forms the temporary string's address (`add #32,r8`) before loading the
+  `CHBString::operator=` literal; needs `int length = read - 2` and a local `CHBString`; ruled out: temporaries, references, the test order.
+- Parked: `08c56588` (CHBMOSTControlClientBase::onMessage: kinds 0x202/0x203 attributes, 0x204/0x205 request results, 0x200/0x201
+  results, then `vf11(id)`): firmware keeps the broker in `r5` and the message in `r1`, ours the broker in `r2`; the result is read
+  through `broker + 64 + 56`; ruled out: a broker local, declaration order, inverted guard, accessors by value and by reference.
+- Skipped: `08c57d88 08c59afe 08c59b20` are static-initialiser glue; `08c59afe 08c59b20` start inside `08c59afc`.
+- Skipped: `08c53250`-`08c53e2c` (11 functions before the MOST framework) are browser text-style code.
