@@ -9,6 +9,7 @@ class CGNavDevCommand;
 
 class CGNavDevContext {
 public:
+    virtual void unused0();
     CGNavDevLogDev *logDev() __asm__("FUN_08d6889c");
     int notify(int functionId, int isOn) __asm__("FUN_08d68860");
 };
@@ -16,9 +17,12 @@ public:
 class CGNavDevMessage {
 public:
     unsigned short handle() const { return m_handle; }
+    unsigned short functionId() const { return m_functionId; }
 
 private:
-    char m_pad0[36];
+    char m_pad0[26];
+    unsigned short m_functionId;
+    char m_pad28[8];
     int m_handle;
 };
 
