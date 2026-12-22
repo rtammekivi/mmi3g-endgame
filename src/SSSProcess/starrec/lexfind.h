@@ -133,8 +133,10 @@ int LexFind_Peek(struct LexFind *find, void *a, void **out, void *b, void *c) __
 int Lex_Get(void *a, void *b, void *c, void *d, void *e, void *f, void *g) __asm__("FUN_081077fc");
 int LexFind_Next(struct LexFind *find, void *a, void **out, void *b, void *c) __asm__("FUN_0810782c");
 void Lex_Trace(const char *format, ...) __asm__("FUN_081078ac");
-int DynBuf_AddItem(void **data, int *size, int *count, int step, int itemSize) __asm__("FUN_0810793c");
-int DynBuf_SetCount(void **data, int *size, int *count, int itemSize, int n, int spare) __asm__("FUN_081079c8");
+int DynBuf_AddItem(void **data, int *size, int *count, int step, int itemSize, const char *caller)
+    __asm__("FUN_0810793c");
+int DynBuf_SetCount(void **data, int *size, int *count, int itemSize, int n, int spare, const char *caller)
+    __asm__("FUN_081079c8");
 int DynBuf_Extend(void **data, int *size, int *used, int n, int step, const char *caller) __asm__("FUN_08107ab0");
 int DynBuf_InitString(char **data, int *size, int *used, int step, const char *caller) __asm__("FUN_08107b44");
 int DynBuf_AddString(char **data, int *size, int *used, const char *text, int step) __asm__("FUN_08107b98");
