@@ -8600,3 +8600,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A value read again before another argument's call sits in a local: `int id = event.m_function; trace.warning(f, name, id, text().c_str());`.
 - `x == 1 || x == 3` behind an inline accessor gives `movt`/`or`, written out in the condition it gives two branches.
 - An override of a secondary base's virtual needs a thunk, which crashes this compiler; give the base's virtual another name.
+- A branch whose delay slot comes from the target instead of the fall-through side has the other prediction: `x > 0 || x == 0` gives the same
+  `cmp/pz` as `x >= 0` but predicts the skip.

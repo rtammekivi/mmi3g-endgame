@@ -145,8 +145,8 @@ void CGNavDevRTSM::onTrailSections()
         CGRouteTrailCollector collector;
         m_root.accept(collector);
         if (trace.isEnabled(TRACE_DEBUG))
-            trace.debug(s_foundTrails, collector.m_nodes.count());
-        application()->onTrails(collector.m_nodes);
+            trace.debug(s_foundTrails, collector.m_segments.count());
+        application()->onTrails(collector.m_segments);
         CGRouteUnexpandedFinder finder(0);
         m_root.accept(finder);
         if (finder.m_isFound == 1 && !finder.m_node->m_children.count()) {

@@ -5,12 +5,15 @@
 
 #include "CGRouteSegment.h"
 
-class CGNavDevDetailGetCommand;
+class CGNavDevCommand;
+class CGRouteAttributeList;
 class CGRouteTreeNode;
 
 struct CGNavAppAttributeK {
     CGNavAppAttributeK();
     ~CGNavAppAttributeK();
+    int count() const { return m_count; }
+    const CGRouteSegment &operator[](int index) const __asm__("FUN_08162d44");
 
     int m_count;
     int m_data[94];
@@ -61,10 +64,59 @@ public:
     CGRouteTrailCollector();
     ~CGRouteTrailCollector();
 
-    CGRouteNodeList m_nodes;
-    int m_24[91];
+    CGNavAppAttributeK m_segments;
     int m_isFound;
     int m_isExpandable;
+};
+
+class CGRouteCollector : public CGRouteNodeVisitor {
+public:
+    CGRouteCollector();
+    ~CGRouteCollector();
+
+    CGNavAppAttributeK m_segments;
+};
+
+class CGRouteAlternativeCollector : public CGRouteNodeVisitor {
+public:
+    CGRouteAlternativeCollector();
+    ~CGRouteAlternativeCollector();
+
+    CGNavAppAttributeK m_segments;
+};
+
+class CGRouteBlockCollector : public CGRouteNodeVisitor {
+public:
+    CGRouteBlockCollector();
+    ~CGRouteBlockCollector();
+
+    CGNavAppAttributeK m_segments;
+};
+
+class CGRoutePreviousCollector : public CGRouteNodeVisitor {
+public:
+    CGRoutePreviousCollector();
+    ~CGRoutePreviousCollector();
+
+    CGNavAppAttributeK m_segments;
+};
+
+class CGRouteGuidedTourCollector : public CGRouteNodeVisitor {
+public:
+    CGRouteGuidedTourCollector();
+    ~CGRouteGuidedTourCollector();
+
+    CGNavAppAttributeK m_segments;
+    int m_isFound;
+    int m_isExpandable;
+};
+
+class CGRouteTreeDumper : public CGRouteNodeVisitor {
+public:
+    CGRouteTreeDumper();
+    ~CGRouteTreeDumper();
+
+    int m_8[7];
 };
 
 class CGRouteDestinationCollector : public CGRouteNodeVisitor {
@@ -72,8 +124,7 @@ public:
     CGRouteDestinationCollector();
     ~CGRouteDestinationCollector();
 
-    CGRouteNodeList m_nodes;
-    int m_24[91];
+    CGNavAppAttributeK m_segments;
 };
 
 class CGRouteUnexpandedFinder : public CGRouteNodeVisitor {
@@ -145,7 +196,7 @@ class CGMostRouteSectionFunction {
 public:
     int receive(int session, int &total, int &index, CGMostRouteSectionList *sections, int isRemoved)
         __asm__("FUN_08e2bdd0");
-    int request(int first, int count, int depth, const int *target, const CGSegmentId &id, int flags,
+    int request(int first, int count, int depth, const CGRouteAttributeList &attributes, const CGSegmentId &id, int flags,
                 const CGSegmentId &last) __asm__("FUN_08e2ca1c");
     int session(int &session) __asm__("FUN_08e2c274");
     int changedSection(int &index, CGSegmentId &id, int &flags) __asm__("FUN_08e2bef8");
@@ -263,7 +314,7 @@ public:
     virtual void v256();
     virtual void v260();
     virtual void v264();
-    virtual void sendRouteCommand(const CGNavDevDetailGetCommand &command, int priority);
+    virtual void sendRouteCommand(const CGNavDevCommand &command, int priority);
     virtual void v272();
     virtual void v276();
     virtual void v280();
@@ -325,7 +376,7 @@ public:
     virtual void v504();
     virtual void onSpecialSegments(const int &result, const CGNavAppAttributeK &segments);
     virtual void onSegmentation(const int &result, const CGNavAppAttributeK &segments, int handle, int count);
-    virtual void onDestinations(const CGRouteNodeList &nodes);
+    virtual void onDestinations(const CGNavAppAttributeK &segments);
     virtual void onActualDestination(int index);
     virtual void onDistanceToDestination(int distance);
     virtual void v528();
@@ -334,11 +385,11 @@ public:
     virtual void onStreetSegments(const CGNavAppAttributeK &segments);
     virtual void onActualSectionIndex(int index);
     virtual void onDistanceToStreet(int distance);
-    virtual void onRoute(const CGRouteNodeList &nodes);
-    virtual void onAlternatives(const CGRouteNodeList &nodes);
-    virtual void onBlocks(const CGRouteNodeList &nodes);
-    virtual void onPreviousRoute(const CGRouteNodeList &nodes);
-    virtual void onGuidedTours(const CGRouteNodeList &nodes);
+    virtual void onRoute(const CGNavAppAttributeK &segments);
+    virtual void onAlternatives(const CGNavAppAttributeK &segments);
+    virtual void onBlocks(const CGNavAppAttributeK &segments);
+    virtual void onPreviousRoute(const CGNavAppAttributeK &segments);
+    virtual void onGuidedTours(const CGNavAppAttributeK &segments);
     virtual void v572();
     virtual void v576();
     virtual void v580();
@@ -346,7 +397,7 @@ public:
     virtual void v588();
     virtual void v592();
     virtual void v596();
-    virtual void onTrails(const CGRouteNodeList &nodes);
+    virtual void onTrails(const CGNavAppAttributeK &segments);
 
     int m_4[1298];
     CGNavDevMostClient m_most;
@@ -381,6 +432,20 @@ enum CGNavDevRTState {
 };
 
 enum CGRouteRequestState { REQUEST_NONE, REQUEST_PENDING, REQUEST_SENT };
+
+class CGRouteAttributeList {
+public:
+    void append(const unsigned char &attribute) __asm__("FUN_08066ae0");
+    void clear() { resize(0, 0); }
+
+private:
+    void resize(int count, const unsigned char &value) __asm__("FUN_08066840");
+
+    int m_count;
+    int m_capacity;
+    unsigned char *m_data;
+    unsigned char m_default;
+};
 
 class CGNavDevRTSM {
 public:
@@ -445,7 +510,7 @@ protected:
     CGRouteTreeNode m_root;
     int m_416;
     int m_isOperable;
-    int m_target[4];
+    CGRouteAttributeList m_attributes;
     CGMostRouteSectionList m_sections;
     int m_636[7];
     int m_session;

@@ -95,7 +95,7 @@ void CGNavDevRTSM::requestSections(int level, CGRouteTreeNode *node, int maximum
         CHBString text;
         if (trace.isEnabled(TRACE_DEBUG))
             trace.debug(s_getLevel, level, count, depth, node->id().toString(text).c_str());
-        application()->most().m_routeSections.request(0, count, depth, m_target, node->id(), flags, CGSegmentId());
+        application()->most().m_routeSections.request(0, count, depth, m_attributes, node->id(), flags, CGSegmentId());
     }
     int session;
     m_session = application()->most().m_routeSections.session(session);
@@ -190,7 +190,7 @@ void CGNavDevRTSM::refreshList(int nodeType)
     case 5: {
         CGRouteDestinationCollector collector;
         m_root.accept(collector);
-        application()->onDestinations(collector.m_nodes);
+        application()->onDestinations(collector.m_segments);
         CGRouteActualDestinationFinder finder(1);
         m_root.accept(finder);
         int index = 0;
@@ -198,7 +198,7 @@ void CGNavDevRTSM::refreshList(int nodeType)
             index = finder.m_index;
         application()->onActualDestination(index);
         if (trace.isEnabled(TRACE_DEBUG))
-            trace.debug(s_foundDestinations, collector.m_nodes.count());
+            trace.debug(s_foundDestinations, collector.m_segments.count());
         break;
     }
     case 6:
@@ -206,8 +206,8 @@ void CGNavDevRTSM::refreshList(int nodeType)
         CGRouteTrailCollector collector;
         m_root.accept(collector);
         if (trace.isEnabled(TRACE_DEBUG))
-            trace.debug(s_foundTrails, collector.m_nodes.count());
-        application()->onTrails(collector.m_nodes);
+            trace.debug(s_foundTrails, collector.m_segments.count());
+        application()->onTrails(collector.m_segments);
         break;
     }
     }

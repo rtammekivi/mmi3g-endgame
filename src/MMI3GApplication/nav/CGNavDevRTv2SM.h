@@ -26,10 +26,12 @@ class CGNavDevUpdateNodeCommand : public CGNavDevCommand {
 public:
     CGNavDevUpdateNodeCommand(CGNavDevUpdateNodeListener *listener);
     ~CGNavDevUpdateNodeCommand();
+    void setTarget(const CGSegmentId &id, const CGRouteAttributeList &attributes, int isUrgent) __asm__("FUN_08d8e24c");
     void id(CGSegmentId &id) const __asm__("FUN_08d8dd9c");
 
-    int m_4[106];
+    int m_4[105];
     int m_isPending;
+    int m_isUrgent;
 };
 
 class CGNavDevDetailGetCommand : public CGNavDevCommand {
@@ -42,7 +44,7 @@ public:
     int handle() const __asm__("FUN_08d8d41c");
     void setHandle(int handle) __asm__("FUN_08d8d442");
     void setMaximum(int size, int distance) __asm__("FUN_08d8d3d8");
-    void setTarget(int detail, const CGSegmentId &id, const int *target, int kind) __asm__("FUN_08d8d9e4");
+    void setTarget(int detail, const CGSegmentId &id, const CGRouteAttributeList &attributes, int kind) __asm__("FUN_08d8d9e4");
 
     int m_4[17];
     CGNavAppAttributeK m_segments;
@@ -67,7 +69,9 @@ public:
 
 typedef CHBList<CGRouteJob> CGRouteJobList;
 
+template <> CGRouteJob &CHBList<CGRouteJob>::operator[](int i);
 template <> void CHBList<CGRouteJob>::append(const CGRouteJob &job);
+template <> void CHBList<CGRouteJob>::remove(int first, int last);
 
 class CGNavDevUpdateNodeListener {
 public:
@@ -98,7 +102,7 @@ public:
     virtual void processGetChilds(CGNavDevDetailGetCommand &command) __asm__("FUN_08d68e78");
     virtual void processGetChildsError(CGNavDevDetailGetCommand &command) __asm__("FUN_08d69004");
     virtual void v200();
-    virtual void completeSegments(int detail, int nodeType, int isRequested) __asm__("FUN_08d6a9c0");
+    virtual void selectAttributes(int detail, int nodeType, int isRequested) __asm__("FUN_08d6a9c0");
     virtual void addChildren(const CGNavAppAttributeK &segments, CGRouteTreeNode *node) __asm__("FUN_08d69f14");
     virtual void handleNextJob() __asm__("FUN_08d6a51c");
     virtual void addJob(CGSegmentId id, int kind, int isUrgent) __asm__("FUN_08d6b288");
@@ -107,13 +111,15 @@ public:
     virtual void informNewRouteCalculated(const CGRouteSegment &segment) __asm__("FUN_08d69380");
 
 private:
+    int hasOption(int option) const { return (m_options & option) > 0; }
+
     CGRouteTreeNode m_tree;
     CGNavDevUpdateNodeCommand m_updateCommand;
     CGNavDevDetailGetCommand m_subtreeCommand;
     CGNavDevDetailGetCommand m_detailCommand;
     CGNavDevDetailGetCommandList m_requests;
     CGRouteJobList m_jobs;
-    int m_4228;
+    int m_options;
 };
 
 #endif

@@ -47,7 +47,7 @@ void CGNavDevRTv2SM::processUpdateNode(CGNavDevCommand &command)
             if (!segment.isExpandable()) {
                 finder.m_node->clearChildren();
             } else if (!finder.m_node->segment().isExpandable()) {
-                if (!m_updateCommand.m_isPending)
+                if (!m_updateCommand.m_isUrgent)
                     addJob(segment.m_id, JOB_SUBTREE, 0);
                 informNewRouteCalculated(segment);
             }
@@ -67,7 +67,7 @@ void CGNavDevRTv2SM::processGetChilds(CGNavDevDetailGetCommand &command)
         trace.debug(s_getChildsArrived);
     if (&command == &m_subtreeCommand) {
         if (trace.isEnabled(TRACE_DEBUG))
-            trace.debug(s_subtreeArrived, m_subtreeCommand.m_segments.m_count);
+            trace.debug(s_subtreeArrived, m_subtreeCommand.m_segments.count());
         CGSegmentId id;
         command.id(id);
         CGRouteNodeFinder finder(id);
@@ -80,7 +80,7 @@ void CGNavDevRTv2SM::processGetChilds(CGNavDevDetailGetCommand &command)
     }
     if (&command == &m_detailCommand) {
         if (trace.isEnabled(TRACE_DEBUG))
-            trace.debug(s_detailsArrived, m_detailCommand.m_segments.m_count);
+            trace.debug(s_detailsArrived, m_detailCommand.m_segments.count());
         application()->onSegmentation(RESULT_OK, m_detailCommand.m_segments, command.kind(), command.handle());
     }
 }
@@ -130,9 +130,9 @@ void CGNavDevRTv2SM::requestSegmentation(const CGRouteSegment &segment, int deta
     CHBTrace trace(&traceInfo);
     if (trace.isEnabled(TRACE_DEBUG))
         trace.debug(s_requestSegmentation, detail, maximumSize, maximumDistance, handle, segment.toString().c_str());
-    completeSegments(detail, segment.nodeType(), 1);
+    selectAttributes(detail, segment.nodeType(), 1);
     CGNavDevDetailGetCommand command(this);
-    command.setTarget(detail, segment.segmentId(), m_target, kind);
+    command.setTarget(detail, segment.segmentId(), m_attributes, kind);
     command.setMaximum(maximumSize, maximumDistance);
     command.setHandle(handle);
     if (!m_detailCommand.m_isPending) {
