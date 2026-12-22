@@ -6,16 +6,32 @@
 #include "CHBString.h"
 #include "CHBTrace.h"
 
+class CHBMessageStream;
+
 struct CMediaFile {
+    bool isSame(const CMediaFile &other) const { return m_id == other.m_id; }
+
+    CMediaFile();
+    ~CMediaFile();
+    CMediaFile &operator=(const CMediaFile &other) __asm__("FUN_085d4408");
+
     int m_length;
     int m_id;
     CHBString m_title;
     CHBString m_name;
-    int m_16[7];
+    CHBString m_album;
+    CHBString m_artist;
+    CHBString m_genre;
+    CHBString m_composer;
+    CHBString m_releaseDate;
+    CHBString m_publisher;
+    CHBString m_comment;
 };
 
 class CMediaFileList {
 public:
+    CMediaFileList();
+    void append(const CMediaFile &file) __asm__("FUN_085d6638");
     ~CMediaFileList();
     int count() const { return m_count; }
     CMediaFile &operator[](int index) __asm__("FUN_085d58c0");
@@ -36,6 +52,7 @@ struct CMediaFileGroup {
 
 class CMediaFileMap {
 public:
+    int insert(const int &folderID, const CMediaFileList &files) __asm__("FUN_085d9a44");
     int count() const { return m_count; }
     CMediaFileGroup &operator[](int index) __asm__("FUN_085d6120");
     int indexOf(const int &folderID) const __asm__("FUN_085d7ddc");
@@ -47,13 +64,18 @@ private:
 };
 
 struct CMediaFolder {
+    CMediaFolder();
+
     CHBString m_name;
     int m_id;
-    int m_8;
+    unsigned short m_countFiles;
 };
 
 class CMediaFolderList {
 public:
+    CMediaFolderList();
+    ~CMediaFolderList();
+    void append(const CMediaFolder &folder) __asm__("FUN_085d7bdc");
     int count() const { return m_count; }
     CMediaFolder &operator[](int index) __asm__("FUN_085d5888");
     CMediaFolder &at(int index) __asm__("FUN_085d49d4");
@@ -73,6 +95,7 @@ struct CMediaFolderGroup {
 
 class CMediaFolderMap {
 public:
+    int insert(const int &folderID, const CMediaFolderList &folders) __asm__("FUN_085da7ac");
     int indexOf(const int &folderID) const __asm__("FUN_085d9338");
     int count() const { return m_count; }
     const int &key(int index) __asm__("FUN_085d5d60");
@@ -91,6 +114,20 @@ struct CMediaPathReply {
     char m_path[604];
 };
 
+struct CMediaTextReply {
+    int m_id;
+    int m_4;
+    int m_status;
+    char m_text[604];
+};
+
+struct CMediaDateReply {
+    int m_id;
+    int m_4;
+    int m_status;
+    char m_text[44];
+};
+
 class CMediaFileReplies {
 public:
     virtual void slot0();
@@ -102,6 +139,18 @@ public:
     virtual void slot6();
     virtual void posixFolderEntry(const CMediaPathReply &reply, int status);
     virtual void posixPath(const CMediaPathReply &reply, int status);
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void title(const CMediaTextReply &reply, int status);
+    virtual void album(const CMediaTextReply &reply, int status);
+    virtual void artist(const CMediaTextReply &reply, int status);
+    virtual void genre(const CMediaTextReply &reply, int status);
+    virtual void composer(const CMediaTextReply &reply, int status);
+    virtual void releaseDate(const CMediaDateReply &reply, int status);
+    virtual void publisher(const CMediaTextReply &reply, int status);
+    virtual void comment(const CMediaTextReply &reply, int status);
 };
 
 enum { ROOT_FOLDER = 0x10000, END_OF_LIST = 0xffff, REPLY_OK = 0, REPLY_NOT_FOUND = 2 };
@@ -135,7 +184,57 @@ public:
     char m_contents[16];
 };
 
+class CMostNumber {
+public:
+    unsigned short value() __asm__("FUN_0809d2a8");
+
+private:
+    int m_0[18];
+};
+
+class CMostRecordData {
+public:
+    const CHBMessageStream &stream() __asm__("FUN_0809baa4");
+
+private:
+    int m_0[12];
+};
+
+class CMediaFileInfo {
+public:
+    CMostNumber &folderId() { return m_folderId; }
+    CMostRecordData &data() { return m_data; }
+
+private:
+    char m_0[424];
+    CMostNumber m_folderId;
+    CMostRecordData m_data;
+};
+
+class CMediaTagInfo {
+public:
+    CMostNumber &folderId() { return m_folderId; }
+    CMostRecordData &data() { return m_data; }
+
+private:
+    char m_0[472];
+    CMostNumber m_folderId;
+    CMostRecordData m_data;
+};
+
+class CMediaFolderInfo {
+public:
+    CMostRecordData &data() { return m_data; }
+
+private:
+    char m_0[496];
+    CMostRecordData m_data;
+};
+
 struct CMediaPlayerInfo {
+    CMediaFileInfo *fileInfo() __asm__("FUN_0874ff02");
+    CMediaTagInfo *tagInfo() __asm__("FUN_0874ff16");
+    CMediaFolderInfo *folderInfo() __asm__("FUN_0874feee");
     CAudioChangerInfo *changer() __asm__("FUN_0874fe3a");
     CAudioContentsInfo *contents() __asm__("FUN_0874feda");
     int isConnected() const { return m_connection != DISCONNECTED; }
@@ -281,12 +380,15 @@ public:
     virtual void slot30();
     virtual void slot31();
     virtual void mediaCountChanged();
-    virtual void slot33();
+    virtual void allFilesReceived();
     virtual void mediumPathChanged(const CMediaPathChange &change);
     void updateMediaList() __asm__("FUN_085d67e0");
     void sendLoaderInfo() __asm__("FUN_085d6c80");
     void dumpStatus() __asm__("FUN_085d7638");
     CHBString getPath(int id) __asm__("FUN_085d5d8c");
+    void handleFileInfo() __asm__("FUN_085d9a80");
+    void handleTagInfo() __asm__("FUN_085d7e40");
+    void handleFolderInfo() __asm__("FUN_085da7e8");
     void handlePOSIXGetFolderEntry(const int &entry) __asm__("FUN_085d939c");
     void handlePOSIXGetPath(const int &id) __asm__("FUN_085d903c");
 

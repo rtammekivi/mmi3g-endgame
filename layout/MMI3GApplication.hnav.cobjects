@@ -3757,6 +3757,9 @@ split src/MMI3GApplication/audio/CGAudioManagementFiles_dump.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_loader.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_media.cc
 split src/MMI3GApplication/audio/CGAudioManagementFiles_entry.cc
+split src/MMI3GApplication/audio/CGAudioManagementFiles_folderInfo.cc
+split src/MMI3GApplication/audio/CGAudioManagementFiles_fileInfo.cc
+split src/MMI3GApplication/audio/CGAudioManagementFiles_tagInfo.cc
 split src/MMI3GApplication/mme/CMediaLauncherReader_ctor.cc
 split src/MMI3GApplication/mme/CMlDeviceInfoQuery.cc
 split src/MMI3GApplication/mme/CPMmeDevCtrlConfig_ctor.cc
