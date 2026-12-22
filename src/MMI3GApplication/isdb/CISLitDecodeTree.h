@@ -25,13 +25,14 @@ public:
 
 class CISLitDecodeTree {
 public:
-    enum { EncodingUtf8 = 1, CodeMask = 11 };
+    enum { EncodingUtf8 = 1, CodeMask = 11, FileType = 3000 };
 
     CISLitDecodeTree(int encoding, int type, int size);
     ~CISLitDecodeTree();
-    void load(int type, const char *text, unsigned size) __asm__("FUN_08cdc68c");
+    void load(int type, const char *text, int size) __asm__("FUN_08cdc68c");
 
     static void storeCode(unsigned long long code, unsigned char *target) __asm__("FUN_08cdc518");
+    void addCode(const char *bytes, const char *value, unsigned amount, int flags) __asm__("FUN_08cdc57c");
     int decode(const unsigned char *text, int maximum, short *characters, int isStart) const __asm__("FUN_08cdce54");
     unsigned long long findNode(const unsigned char **text) const __asm__("FUN_08cdc7a0");
     unsigned long long findCode(unsigned long long key) const __asm__("FUN_08cdc7d8");
