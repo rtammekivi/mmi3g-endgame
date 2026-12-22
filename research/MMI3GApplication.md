@@ -3526,3 +3526,9 @@ Parked:
   `sendError`; ours keeps it in one register, which moves the rest. `code = m_empty ? 59 : 5` and a separate
   `if (empty) message = ...` gives every register but leaves the two branches unmerged (14 instructions). Ruled out: `else if`
   and `switch` forms, inline report helper, named result, every order of the locals.
+- `0831e514` (`CHBSqlJobExecuteExplicit::executeQuery`), `0831e76c` (`executeStatement`) and `0831cfac`
+  (`CHBSqlJobExecuteMultiTransaction::executeStatement`, both of them inlined twice): registers only, instruction counts
+  equal. In the loop over the rows (`CHBSqlRows`) the firmware gives the bind result `r8` and the address `this + 64` `r10`,
+  ours the other way round; in `0831e76c` the iterator's address stays in `r11`, ours keeps the text's. Closest for the loop:
+  `bound = bindValue(...); ok = bound ? statement.execute(changes) : false;`. Ruled out: every order of index, count,
+  flags and list, `int` and `bool` flags, inline helpers for the inserted ids, iterator construction forms.

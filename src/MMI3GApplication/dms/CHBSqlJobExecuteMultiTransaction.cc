@@ -1,49 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/dms */
-/* asmtree-syms: _ZN12CHBSqlResultC1Ei=0x08323508 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CHBSqlJobEventC2EiiRK12CHBSqlResultRK9CHBString=0x08320ed4 _ZN9CHBSqlJobC2EiiP14CHBSqlDatabase=0x08321cc0 strlen=0x0804cc08 _ZN16CHBSqlStringListC1ERKS_=0x0806c508 _ZN16CHBSqlStringListD1Ev=0x0804d4b0 _ZN16CHBSqlStringListD2Ev=0x0804d4b0 _ZN15CHBSqlStatementC1EP14CHBSqlDatabase=0x083239c8 _ZN15CHBSqlStatementD1Ev=0x08323a54 _ZN10CHBSqlTextD1Ev=0x0832ca78 _ZN15CHBSqlValueListD1Ev=0x083288a0 _ZN11CHBSqlValueD1Ev=0x08305d40 _ZN11CHBSqlValueC1ERK15CHBSqlValueList=0x08328f10 _ZN17CHBSqlTransactionC1EP14CHBSqlDatabase=0x08321df4 _ZN17CHBSqlTransactionD1Ev=0x08321e48 _ZN15CHBSqlRecordsetC1Ev=0x083238b8 _ZN15CHBSqlRecordsetD1Ev=0x08323884 _ZN25CHBSqlSerializedRecordsetC1ER15CHBSqlRecordsetii=0x083233bc _ZN25CHBSqlSerializedRecordsetC1Ev=0x08322004 _ZN25CHBSqlSerializedRecordsetD1Ev=0x08322154 _ZN12CHBSqlSchemaC1Ev=0x08324248 _ZN12CHBSqlSchemaD1Ev=0x0831942c _ZN17CHBSqlCommandListC1ERKS_=0x08309d88 _ZN13CHBSqlIntListC1Ei=0x080728b0 __movstrSI12_i4=0x0804d180 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN19CHBSqlShutdownEventC1Ei=0x08317bec _ZN19CHBSqlShutdownEventD1Ev=0x08317c78 _ZN18CDmsMultiStatementC1ERKS_=0x0830a830 _ZN32CHBSqlJobExecuteMultiTransactionC1EiiP14CHBSqlDatabaseRK18CDmsMultiStatementRKiRK9CHBString=0x0831c530 _ZTV32CHBSqlJobExecuteMultiTransaction=0x09488190 */
+/* asmtree-syms: _ZN12CHBSqlResultC1Ei=0x08323508 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN14CHBSqlJobEventC2EiiRK12CHBSqlResultRK9CHBString=0x08320ed4 _ZN9CHBSqlJobC2EiiP14CHBSqlDatabase=0x08321cc0 strlen=0x0804cc08 _ZN16CHBSqlStringListC1ERKS_=0x0806c508 _ZN16CHBSqlStringListD1Ev=0x0804d4b0 _ZN16CHBSqlStringListD2Ev=0x0804d4b0 _ZN15CHBSqlStatementC1EP14CHBSqlDatabase=0x083239c8 _ZN15CHBSqlStatementD1Ev=0x08323a54 _ZN10CHBSqlTextD1Ev=0x0832ca78 _ZN15CHBSqlValueListD1Ev=0x083288a0 _ZN11CHBSqlValueD1Ev=0x08305d40 _ZN11CHBSqlValueC1ERK15CHBSqlValueList=0x08328f10 _ZN17CHBSqlTransactionC1EP14CHBSqlDatabase=0x08321df4 _ZN17CHBSqlTransactionD1Ev=0x08321e48 _ZN15CHBSqlRecordsetC1Ev=0x083238b8 _ZN15CHBSqlRecordsetD1Ev=0x08323884 _ZN25CHBSqlSerializedRecordsetC1ER15CHBSqlRecordsetii=0x083233bc _ZN25CHBSqlSerializedRecordsetC1Ev=0x08322004 _ZN25CHBSqlSerializedRecordsetD1Ev=0x08322154 _ZN12CHBSqlSchemaC1Ev=0x08324248 _ZN12CHBSqlSchemaD1Ev=0x0831942c _ZN17CHBSqlCommandListC1ERKS_=0x08309d88 _ZN13CHBSqlIntListC1Ei=0x080728b0 __movstrSI12_i4=0x0804d180 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN19CHBSqlShutdownEventC1Ei=0x08317bec _ZN19CHBSqlShutdownEventD1Ev=0x08317c78 _ZN18CDmsMultiStatementC1ERKS_=0x0830a830 _ZN32CHBSqlJobExecuteMultiTransactionC1EiiP14CHBSqlDatabaseRK18CDmsMultiStatementRKiRK9CHBString=0x0831c530 _ZTV32CHBSqlJobExecuteMultiTransaction=0x09488190 _ZN14CHBSqlTextListC1Ei=0x0806c468 _ZN14CHBSqlTextListD1Ev=0x0804d4b0 _ZN18CHBSqlRowIndexListC1Ei=0x080728b0 _ZN18CHBSqlRowIndexListD1Ev=0x080728e0 _ZN10CHBSqlRowsD1Ev=0x08327464 */
 #pragma interface
 
-#include "CHBSqlStatement.h"
+#include "CHBSqlMultiStatement.h"
 
 extern const char msgCanceled[] __asm__("s_09488218");
 extern const char msgEmptyStatement[] __asm__("s_09488238");
 extern const char msgNoLock[] __asm__("s_09488248");
 extern const char msgEmptyTransaction[] __asm__("s_09488268");
-
-enum {
-    SQL_VALUE_NONE = 0,
-    SQL_VALUE_INT = 3,
-    SQL_VALUE_UINT = 4,
-    SQL_VALUE_INT64 = 5,
-    SQL_VALUE_UINT64 = 6,
-    SQL_VALUE_BLOB = 9,
-    SQL_VALUE_LIST = 12
-};
-
-struct CHBSqlTextList {
-    CHBString &operator[](int index) __asm__("FUN_080643b4");
-    void append(const CHBString &text) __asm__("FUN_08064d54");
-    void reserve(int capacity) __asm__("FUN_0806c5c4");
-    int capacity() const { return m_capacity; }
-
-    int m_count;
-    int m_capacity;
-    int m_8[2];
-};
-
-struct CDmsStatement {
-    int m_0[5];
-    int m_ignoreErrors;
-};
-
-struct CDmsMultiStatement {
-    CDmsMultiStatement(const CDmsMultiStatement &statement);
-    ~CDmsMultiStatement();
-    int count() const { return m_count; }
-    CDmsStatement &operator[](int index) __asm__("FUN_0830a744");
-
-    int m_count;
-    int m_4[8];
-};
 
 class CHBSqlJobExecuteMultiTransaction : public CHBSqlJob {
 public:
@@ -52,7 +16,7 @@ public:
     virtual ~CHBSqlJobExecuteMultiTransaction();
     virtual int execute() __asm__("FUN_0831c9a4");
     virtual void vf4_WorkerJob();
-    virtual bool executeStatement(const CDmsStatement &statement, int *changes);
+    virtual bool executeStatement(const CDmsUpdate &update, int *changes) __asm__("FUN_0831cfac");
     virtual void sendResult();
     virtual void sendError(const CHBSqlResult &result, const CHBString &message);
 
@@ -61,7 +25,7 @@ private:
 
     int m_lastId;
     int m_empty;
-    int m_transactionId;
+    int m_eventType;
     CHBSqlIntList m_ids;
     int m_changes;
     CDmsMultiStatement m_statements;
@@ -75,7 +39,7 @@ private:
 CHBSqlJobExecuteMultiTransaction::CHBSqlJobExecuteMultiTransaction(int client, int id, CHBSqlDatabase *database,
                                                                    const CDmsMultiStatement &statements,
                                                                    const int &mode, const CHBString &name)
-    : CHBSqlJob(client, id, database), m_lastId(-1), m_empty(0), m_transactionId(id), m_ids(42), m_changes(-1),
+    : CHBSqlJob(client, id, database), m_lastId(-1), m_empty(0), m_eventType(id), m_ids(42), m_changes(-1),
       m_statements(statements), m_mode(mode), m_executed(0), m_version(-1), m_name(name), m_aborted(0)
 {
 }
@@ -157,7 +121,7 @@ int CHBSqlJobExecuteMultiTransaction::execute()
                 int i = 0;
                 int count = m_statements.count();
                 for (; i < count && ok && !m_aborted; i++) {
-                    const CDmsStatement &statement = m_statements[i];
+                    const CDmsUpdate &statement = m_statements[i];
                     ok = executeStatement(statement, &changes);
                     if (ok)
                         m_executed++;
