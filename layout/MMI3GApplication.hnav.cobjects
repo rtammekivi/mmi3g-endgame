@@ -3000,6 +3000,7 @@ split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_states.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrl_voltage.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_commands.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_language.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_trouble.cc
