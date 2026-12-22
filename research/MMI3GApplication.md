@@ -3864,8 +3864,6 @@ Parked functions, with the best attempt and what was ruled out:
   third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
   in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
   but the test becomes an `or`. Flag types, separate flags and references to the semaphore ruled out.
-- `0807a540` (`CHBTracer::connect`): the `else if (m_link)` test loads the link again into `r1`; ours shares one load with
-  the `if` arm (12 bytes shorter path, 20 lines). A `volatile` link gives the second load but not the first. 12 forms tried.
 - `0807acbc` (system log trace sink): one branch is `bf` where ours is `bt` (level 64 sets severity 5, ours sets it in
   `default`). Cases 8 and 4 must set 5 themselves to stay in the compare tree. 40 case orders tried.
 - `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills

@@ -8745,3 +8745,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   operand's value on the taken branch and uses the register for the constant, so `value = state` and the
   literal give the same code. The order of the case bodies in the source is their order in the code, the
   default included.
+- **A member loaded again in the `else` arm where ours loads it once ahead of the branch** (original `tst r0,r0;
+  bt L; mov.l @(8,r8),r4; tst r4,r4; ..; L: mov.l @(8,r8),r1; tst r1,r1`, ours `bt.s L; mov.l @(8,r8),r4` and
+  `tst r4,r4` in both arms): gcse's code hoisting lifts a load that both successors start with. It leaves a
+  `volatile` member alone, and that member then needs one read per arm: `CHBTraceLink *link = m_link; if (link)
+  link->connect();` in the arm that uses the value twice. Flags, early returns, an inverted test and a reference
+  getter all keep the hoist. The member can be `volatile` in this function's view of the class alone: the
+  tracer's other functions need it plain.
+- **`mov.l @(12,r1),r0; jsr @r0` for a virtual call whose result is unused** (ours `r1`): the method returns a
+  value. local-alloc ties the address pseudo to the call's `r0` destination; a `void` method has none.
