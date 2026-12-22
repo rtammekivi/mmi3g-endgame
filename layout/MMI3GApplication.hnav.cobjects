@@ -4144,6 +4144,7 @@ split src/MMI3GApplication/hb/CPMessagingProxyMessage.cc
 split src/MMI3GApplication/hb/CPCatalogProxyMessage.cc
 split src/MMI3GApplication/hb/CPServiceProxyMessage.cc
 split src/MMI3GApplication/hb/CPDownloadProxyMessage.cc
+split src/MMI3GApplication/hb/CPPairListProxyMessage.cc
 split src/MMI3GApplication/hb/CSPHOnOffClientBaseMessage.cc
 split src/MMI3GApplication/hb/CSPHSDARSTunerClientBaseMessage.cc
 split src/MMI3GApplication/hb/CSPHStartupClientBaseMessage.cc
