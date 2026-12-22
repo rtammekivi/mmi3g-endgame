@@ -3434,7 +3434,14 @@ Parked:
     order, separate error locals, references, inline clear and range helpers, gcse, `bool` or `int` result.
   - `08555a98` (`openSystemTime`, 64 lines): C, `-O3 -fno-gcse` like `timemanager/hbSystemTime.c`. It keeps its 0 and its
     result in own registers from the start. Ruled out: single and split returns, an inline body with a wrapper,
-    `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one.
+    `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one. Retry, 19 lines left: `int result = 0;` first, then
+    `if (!systemTime) { error = openError; if (error != 0 && error != 2) { result = -1; *errorNumber() = error; } else
+    { ...open and map...; goto check; } } else { check: result = isMapped(); } return result;`. cse1 then reuses the
+    dead initial 0 for `*number = 0`, the `mmap` offset and `systemTime = 0`, and `-fweb` gives that web its own register
+    (`r10`), the `-1`/`isMapped()` web `r9`. cse2 replaces two of the three zeros by the tested `and` value (known 0 on
+    that path), which `-fno-rerun-cse-after-loop` stops, but the file's other functions are not checked with it. Still
+    open with that flag: the entry branch goes to the version check with `mov #0,r2` in the prologue (ours re-tests the
+    pointer) and `negc r3,r1` reuses `r1`. A plain zero local is single-set and its load moves to the first use.
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
     stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
     by-value senders, a copy constructor.
