@@ -69,7 +69,7 @@ class NADSmsPresentationController : public CSPHSMSClientBase,
 public:
     NADSmsPresentationController();
     virtual ~NADSmsPresentationController();
-    virtual void smsServiceChanged(const int &available) __asm__("FUN_0895fd48");
+    virtual void smsServiceChanged(const int &available, const int &state) __asm__("FUN_0895fd48");
     virtual void responseMessageSent(const int &error, const int &reference) __asm__("FUN_0895fb54");
     virtual void responseAcceptIncoming(const int &result) __asm__("FUN_089600ec");
     static NADSmsPresentationController *instance() __asm__("FUN_0895f7d8");
