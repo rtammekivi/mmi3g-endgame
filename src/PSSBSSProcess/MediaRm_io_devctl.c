@@ -564,6 +564,10 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 else if (m->usePcm == 0) {
                     if (MediaRm_RingGetInfo(m->ring, &playing, &rate) != 0)
                         status = 14;
+                    else if (playing == 0 && m->state == 1 && m->f23c == 1) {
+                        playing = 1;
+                        rate = 44100;
+                    }
                 } else if (MediaRm_PcmGetInfo(m->pcm, &playing, &started, &rate) != 0)
                     status = 14;
                 if (status != 0)

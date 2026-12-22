@@ -160,7 +160,7 @@ int sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc(void *gcf, struct GetPl
         CDispatcher_SendError2Router(resp->owner, msg_resultIdFailed);
     } else if (({ int r_ = GCFStruct_GetNextFV4Name(((struct GCFStruct *)gcf)->fields, id_playerValueIdList, &list);
                   asm volatile ("" : : "r" (busy));
-                  r_; }) != 0) {
+                  r_; }) != 0 || list->value == 0) {
         ret = 1;
         CDispatcher_SendError2Router(resp->owner, msg_valueListFailed);
     } else
