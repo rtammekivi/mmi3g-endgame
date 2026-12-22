@@ -7222,3 +7222,21 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `unsigned long long`, or the accessor returns by value.
 - **The address of a member list kept in a callee-saved register, but used once**: a reference local declared before
   the object that follows it (`CPMMEMediaRecorderDMS_enable.cc`).
+- **A stack parameter copied to its own frame slot in the prologue** (GCC 3.4, SH: `mov.l @(home,r14),r2; mov.l
+  r2,@(slot,...)`) is a reference parameter; a pointer parameter is read from its home slot each time.
+- **Binding a `T *const &` parameter to a local or a parameter forces that variable into memory.** When the original
+  keeps it in a register and stores a copy right before the call, an inline wrapper takes the pointer by value.
+- **Order of stack arguments**: plain member reads are evaluated while the arguments are stored, inline getters
+  first, into temporaries. A trace call that pops its stack arguments at once sits in `do { ... } while (0)`.
+- **Getters keep neighbouring field comparisons apart**: `a->x == b->x && a->y == b->y` on two shorts is merged into
+  one word compare, `a->x() == b->x() && ...` is not.
+- **`int x = f() ^ 1; if (x)`** gives `xor` and `tst`; `if (f() ^ 1)` is folded to `cmp/eq #1`.
+- **Conditions with class temporaries**: `int x = a || b; if (x)` frees their slots before the branch,
+  `int x; if (c && (x = f(temporary)))` keeps them live in it, and a plain `if (a || b)` makes a byte flag
+  (`extu.b`) where the original has an int.
+- **`flag = a && b; if (flag) {...}`** leaves the later `if (!flag)` test in place; `if (a && b) { flag = 1; ...`
+  makes the value known, and jumps go past that test.
+- **A `const char *const names[]` walked with `mov.l @r11+`** came from a plain `names[i]` loop; a pointer variable in
+  the source swaps the registers of the counter and its neighbours.
+- **`delete p` with a virtual destructor** instead of a `release()` call stops `this + N` from being shared across the
+  blocks after it.

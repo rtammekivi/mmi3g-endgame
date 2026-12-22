@@ -3087,3 +3087,4 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `086ef6b8` (static initializer of the video input and mode tables): one constant left. The `1` of the last two
   `CVideoInput` constructor calls is loaded again for each call in the original (`mov #1,r1`), ours keeps it in
   `r10`. Ruled out: `bool`/`char`/`short`/`long` parameters, value and reference wrappers, a shared local, `-fno-gcse`.
+- `086ede64`: a generated bison parser (`yyparse` with its tables and actions), not tried.
