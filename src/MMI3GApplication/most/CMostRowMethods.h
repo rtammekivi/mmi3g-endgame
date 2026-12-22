@@ -140,6 +140,7 @@ public:
     virtual ~CMostMethoddf3();
     virtual void createFields(CMostRow *row) __asm__("FUN_08197bdc");
     virtual void resetFields(CMostRow *row) __asm__("FUN_08197e24");
+    int setByte4(unsigned short key, int value) __asm__("FUN_081980bc");
 
 private:
     CMostWordField m_field0;

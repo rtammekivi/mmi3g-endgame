@@ -119,6 +119,8 @@ public:
 class CMostIndexRange {
 public:
     void set(int count, int first) __asm__("FUN_0809b69c");
+    int isMarked(int index) const __asm__("FUN_0809b520");
+    void mark(int index) __asm__("FUN_0809b566");
     int m_0[3];
 };
 

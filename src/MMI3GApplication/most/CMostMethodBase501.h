@@ -44,6 +44,8 @@ inline void assign(int &field, const int &value)
     field = value;
 }
 
+class CMostRow;
+
 class CMostMethodBase501 {
 public:
     CMostMethodBase501(CMostConnection *connection);
@@ -66,6 +68,7 @@ public:
     virtual void v17();
     virtual void v18();
     virtual void selectRow(unsigned short key);
+    CMostField *rowField(unsigned short key, int index, int opType, CMostRow **row) __asm__("FUN_08c65998");
 
     int m_4[3];
     int m_10;
