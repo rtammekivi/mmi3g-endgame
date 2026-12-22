@@ -2988,6 +2988,7 @@ split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
+split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
