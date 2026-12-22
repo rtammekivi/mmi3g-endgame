@@ -693,6 +693,7 @@
 0809eea4 src/SSSProcess/codecmgr/EncMgr_GetParam.c
 0809ef04 src/SSSProcess/codecmgr/EncMgr_DeInit.c
 0809ef98 src/SSSProcess/SAIPSrc_FireCallback.c
+0809efd0 src/SSSProcess/starrec/DecoderWav_Close.c
 0809fa7c src/SSSProcess/starrec/DecoderWav_Start.c
 0809fb10 src/SSSProcess/starrec/DecoderWav_Decode.c
 0809fbc8 src/SSSProcess/starrec/DecoderWav_ReadHeader.c
@@ -743,6 +744,7 @@
 080a3b08 src/SSSProcess/DecoderWbd11_Return03.c
 080a3b28 src/SSSProcess/starrec/DecoderWbd11_Destroy.c
 080a3c4c src/SSSProcess/DecoderWbd11_FireCallback_2.c
+080a3c84 src/SSSProcess/starrec/EncoderWbe11_Close.c
 080a4418 src/SSSProcess/starrec/EncoderWbe11_Start.c
 080a44ac src/SSSProcess/starrec/EncoderWbe11_Encode.c
 080a4558 src/SSSProcess/EncoderWbe11_Return0.c
