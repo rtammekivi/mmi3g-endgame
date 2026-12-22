@@ -5,5 +5,6 @@
 08046480 src/dev-mlb/info.c .rodata=0804e3a8 -O2 -fomit-frame-pointer -fno-regmove
 08046540 src/dev-mlb/options.c .rodata=0804e4ac -O2 -fomit-frame-pointer -fno-regmove
 08046f40 src/dev-mlb/queue.c -O2 -fomit-frame-pointer -fno-regmove
+0804a880 src/dev-mlb/script.c .rodata=0804f00c .bss=08050bd8 -O2 -fomit-frame-pointer -fno-regmove
 0804b560 src/devn-mlb/thread.c .rodata=0804f0fc .bss=08050fd8 -O2 -fomit-frame-pointer -fno-regmove
 0804c660 src/devn-mlb/trace.c .rodata=0804f338 -O2 -fomit-frame-pointer -fno-regmove
