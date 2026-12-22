@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/swdl -fno-optimize-sibling-calls */
-/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN12CASWDLStringC1Ev=0x08609ac0 _ZN12CASWDLStringC1EPKc=0x08609af8 _ZN12CASWDLStringC1ERKS_=0x08609b84 _ZN12CASWDLStringD1Ev=0x08609ae0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZdaPv=0x0807e79c _Znwj=0x0807e738 _Znaj=0x0807e760 __udivsi3_i4=0x0804a33c _ZN18CSwdlProgressEventC1Ehais=0x086ddb28 _ZN18CSwdlProgressEventD1Ev=0x086ddb7c */
+/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN12CASWDLStringC1Ev=0x08609ac0 _ZN12CASWDLStringC1EPKc=0x08609af8 _ZN12CASWDLStringC1ERKS_=0x08609b84 _ZN12CASWDLStringD1Ev=0x08609ae0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZdaPv=0x0807e79c _ZN6CCrc32C1Ei=0x08c7cd80 _ZN6CCrc32D1Ev=0x08c7cdc0 _Znwj=0x0807e738 _Znaj=0x0807e760 __udivsi3_i4=0x0804a33c _ZN18CSwdlProgressEventC1Ehais=0x086ddb28 _ZN18CSwdlProgressEventD1Ev=0x086ddb7c */
 #include "CHBTrace.h"
 
 typedef __SIZE_TYPE__ size_t;
@@ -40,9 +40,29 @@ public:
 };
 
 struct CSwdlChecksums {
+    unsigned &at(int index) __asm__("FUN_0806baf8");
     int count() const { return m_count; }
     int m_count;
 };
+
+extern const CHBTraceInfo s_verifyTrace __asm__("d_09cf58d8");
+extern const char s_verifyFlash[] __asm__("s_095cef90");
+extern const char s_verifyReadFailed[] __asm__("s_095cefe8");
+extern const char s_verified[] __asm__("s_095cf014");
+extern const char s_verifyFailed[] __asm__("s_095cf040");
+extern const unsigned s_initialCrcs[] __asm__("d_09a5a024");
+
+class CCrc32 {
+public:
+    CCrc32(int type);
+    ~CCrc32();
+    void reset() { m_crc = s_initialCrcs[m_type]; }
+    int m_0;
+    int m_type;
+    unsigned m_crc;
+};
+
+void addCrc32(const unsigned char *data, int size, CCrc32 *crc) __asm__("FUN_086eb484");
 
 struct CSwdlFlashWorker {
     int execute() __asm__("FUN_086ebe24");
@@ -172,5 +192,58 @@ void CSwdlFlashWorker::writeFlash()
     } else {
         m_remaining -= size;
         m_done += size / m_flash.sectorSize();
+    }
+}
+
+void CSwdlFlashWorker::checkFlash()
+{
+    CHBTrace trace(&s_verifyTrace);
+    unsigned address = m_address + m_done * m_flash.sectorSize();
+    unsigned size = m_remaining > 0x80000 ? 0x80000 : m_remaining;
+    unsigned percent = (m_size - m_remaining) * 100 / m_size;
+    {
+        CSwdlProgressEvent event(m_device, percent, 0, 0);
+        event.target()->send();
+    }
+    if (trace.isEnabled(64)) {
+        do {
+            trace.debug(s_verifyFlash, address, size, m_signature, m_checksums.count());
+        } while (0);
+    }
+    if (!m_buffer)
+        m_buffer = new unsigned char[0x80000];
+    if (m_flash.control(10, address, size, m_buffer)) {
+        trace.error(s_verifyReadFailed);
+        finish(8980);
+        return;
+    }
+    CCrc32 crc(1);
+    int skipped = 0;
+    if (!m_done) {
+        skipped = 4;
+        crc.reset();
+        addCrc32((unsigned char *)&m_signature, 4, &crc);
+    }
+    addCrc32(m_buffer + skipped, size - skipped, &crc);
+    int block = m_done / (0x80000 / m_flash.sectorSize());
+    if (trace.isEnabled(64)) {
+        unsigned sum = crc.m_crc;
+        const unsigned &expected = m_checksums.at(block);
+        do {
+            trace.debug(s_verified, sum, expected, block, size);
+        } while (0);
+    }
+    if (block + 1 > m_checksums.count() || m_checksums.at(block) != crc.m_crc) {
+        trace.error(s_verifyFailed);
+        finish(8962);
+        return;
+    }
+    m_remaining -= size;
+    m_done += 0x80000 / m_flash.sectorSize();
+    if (!m_remaining) {
+        if (!writeSignature())
+            finish(8708);
+        else
+            finish(0xffff);
     }
 }

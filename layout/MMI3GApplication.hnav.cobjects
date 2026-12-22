@@ -2320,6 +2320,13 @@ split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/diagDispatch.cc
 split src/MMI3GApplication/swdl/dtcpNames.cc
 split src/MMI3GApplication/swdl/swdlImages.cc
+split src/MMI3GApplication/diag/CDiagHandler_readFiles.cc
+split src/MMI3GApplication/swdl/CASWDLUpdateImages_findImage.cc
+split src/MMI3GApplication/swdl/CASWDLUpdateImages_saveFile.cc
+split src/MMI3GApplication/swdl/CSwdlFileOut_removeFiles.cc
+split src/MMI3GApplication/swdl/CSwdlIniFile_findSection.cc
+split src/MMI3GApplication/swdl/CSwdlIniFile_readLink.cc
+split src/MMI3GApplication/swdl/CSwdlMostTarget_reportDisplays.cc
 split src/MMI3GApplication/diag/CFileIO_getSize.cc
 split src/MMI3GApplication/diag/CPDiagnosis_ctor.cc
 split src/MMI3GApplication/diag/memoryRequests.cc

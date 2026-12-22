@@ -70,6 +70,8 @@ struct CSwdlStream {
 class CSwdlFileName {
 public:
     CSwdlFileName();
+    int create(const char *name) __asm__("FUN_086ecdfc");
+    int open(const char *name) __asm__("FUN_086ece18");
     int prepare(const char *name, int from, int size) __asm__("FUN_086ec8d8");
     int read(const char *name, const void *data, int size) __asm__("FUN_086ec9b4");
     int copy(const char *from, const char *to) __asm__("FUN_086ec338");
@@ -82,7 +84,7 @@ public:
     CSwdlFileOutput();
     virtual void v0();
     virtual void v1();
-    virtual void v2();
+    virtual int release();
     virtual void v3();
     virtual void v4();
     virtual void v5();
@@ -110,6 +112,8 @@ class CSwdlFileOut : public CSwdlFileOutput {
 public:
     CSwdlFileOut();
     virtual void close();
+    int open(const CASWDLString &name, int isRaw) __asm__("FUN_086e5588");
+    int openStream() __asm__("FUN_086e5544");
     int prepare(int size) __asm__("FUN_086e4acc");
     int copy(const CASWDLString &from, const CASWDLString &to) __asm__("FUN_086e4e48");
     int write(const void *data, unsigned size) __asm__("FUN_086e5814");
@@ -387,5 +391,50 @@ int CSwdlFileOut::close(int)
         m_40 = 0;
     }
     assignText(m_name, CASWDLString(s_noName));
+    return result;
+}
+
+extern const char s_sharedMemory[] __asm__("s_095ce870");
+extern const char s_tmp[] __asm__("s_095ce87c");
+extern const char s_packedSuffix[] __asm__("s_095ce89c");
+extern const char s_packedUpperSuffix[] __asm__("s_095ce8a0");
+
+int startsWith(const CASWDLString &text, const CASWDLString &start, int from) __asm__("FUN_086e35b0");
+void normalize(CASWDLString &name) __asm__("FUN_08686554");
+CASWDLString operator+(const CASWDLString &a, const CASWDLString &b) __asm__("FUN_08609c98");
+int operator==(const CASWDLString &a, const char *b) __asm__("FUN_08609d2c");
+
+int CSwdlFileOut::open(const CASWDLString &name, int isRaw)
+{
+    m_used = 0;
+    if (!m_data)
+        m_data = new unsigned char[m_block];
+    if (!m_40)
+        m_40 = new unsigned char[m_block];
+    if (!m_name.isEmpty())
+        release();
+    int isVolatile;
+    if ((isVolatile = startsWith(name, CASWDLString(s_sharedMemory), 0) || startsWith(name, CASWDLString(s_tmp), 0)))
+        m_access.lockAll();
+    else
+        m_access.lockFlash();
+    m_isOpen = isRaw;
+    CASWDLString path(name);
+    normalize(path);
+    int isComplete;
+    if ((isComplete = m_isOpen || path.mid(path.length() - 2) == s_packedSuffix
+            || path.mid(path.length() - 2) == s_packedUpperSuffix))
+        assignText(m_name, path);
+    else
+        assignText(m_name, path + CASWDLString(s_packedSuffix));
+    int result = 0;
+    if (m_data && m_40 && openStream()) {
+        if (m_88)
+            result = m_file.create(m_name.c_str()) != -1;
+        else
+            result = m_file.open(m_name.c_str()) != -1;
+    }
+    if (!result)
+        release();
     return result;
 }
