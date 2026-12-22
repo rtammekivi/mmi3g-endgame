@@ -3116,3 +3116,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
   `CPMMEPersistencyMapper_store.cc`) to the DVD or settings class matched four of them at once and is the first thing
   to try for the DVD rest.
+
+## Browser and audio management clients (0x8f60000-0x8f8ffff)
+
+- Parked: `onMessage` of `CSGBrowserClientBase` (`08f68374`) and `CSGAudioManagementClientBase` (`08f811a8`): slot methods return
+  `void`; a type switch in the order attribute, rejected, response; one function-level `int state` whose address goes to the
+  attribute slots; responses are `int s = broker->xState(); const T &x = broker->x(); valid = isValid(valid, s);` per argument with
+  `isValid` as `int r = 0; if (valid) if (state == 2) r = 1; return r;`. Every instruction then matches except registers: the broker
+  takes r5 and the type r2, the firmware has them in r2 and r5. Ruled out: a broker local, block-scoped states and references,
+  other load orders of type, id and sequence.
+- Entries that start late (first load belongs to the word before): `08f60df6`, `08f60e18`.

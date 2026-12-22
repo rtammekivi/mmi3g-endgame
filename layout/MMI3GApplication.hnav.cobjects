@@ -414,6 +414,8 @@ split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringPayload.cc
 split src/MMI3GApplication/tuner/CSGAMFMTunerPayload.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Payload.cc
 split src/MMI3GApplication/tuner/CTunerByteList.cc
+split src/MMI3GApplication/tuner/CTunerStation.cc
+split src/MMI3GApplication/tuner/CTunerEngineeringValues.cc
 split src/MMI3GApplication/tuner/CTVTeletextList.cc
 split src/MMI3GApplication/tuner/CTVHI01Types.cc
 split src/MMI3GApplication/tuner/CSGTVHI01ProxyCtor.cc
@@ -562,6 +564,11 @@ split src/MMI3GApplication/bt/CBluetoothPrioManagementImpl.cc
 split src/MMI3GApplication/bt/CBluetoothPrioListHandler.cc
 split src/MMI3GApplication/bt/CBthsCradle.cc
 split src/MMI3GApplication/bt/CBTDeviceList.cc
+split src/MMI3GApplication/bt/CBTDeviceAddress.cc
+split src/MMI3GApplication/bt/CBTDeviceStateNames.cc
+split src/MMI3GApplication/bt/CBTServiceClassList.cc
+split src/MMI3GApplication/bt/CBTProfileId.cc
+split src/MMI3GApplication/bt/CBTInquiryResult.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_cradle.cc
 split src/MMI3GApplication/bt/CBthsPhoneBook_collect.cc
