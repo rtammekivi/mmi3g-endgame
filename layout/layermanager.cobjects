@@ -16,6 +16,7 @@
 0804b730 src/layermanager/settings.c .rodata=08052598
 0804becc src/layermanager/dump.c .rodata=0805260c
 0804c9cc src/layermanager/options.c .rodata=08052a6c
+0804db40 src/layermanager/splashscreen.c .rodata=08052c84
 0804e470 src/layermanager/list.c
 0804e4f8 src/layermanager/intmap.c
 0804f794 src/layermanager/snapshot.c .rodata=08052f14

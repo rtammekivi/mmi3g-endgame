@@ -18,6 +18,7 @@ typedef struct {
 
 int img_lib_attach(img_lib_t *library);
 void img_lib_detach(img_lib_t library);
+int img_load_file(img_lib_t library, const char *path, const void *decode, img_t *image);
 int img_write_file(img_lib_t library, const char *path, const void *encode, img_t *image);
 
 #endif
