@@ -5,7 +5,7 @@
 int CEngineeringAccessDab::serviceEnabled(int key)
 {
     if (m_service != -1 && m_tuner) {
-        m_request.m_value = m_tuner->m_maskStatus;
+        m_value = m_tuner->m_maskStatus;
         unsigned short mask = m_tuner->mask();
         int enabled;
         switch (key) {

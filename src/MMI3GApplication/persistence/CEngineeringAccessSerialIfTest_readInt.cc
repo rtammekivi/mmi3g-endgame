@@ -13,13 +13,13 @@ void CEngineeringAccessSerialIfTest::requestReadInt(const long long &key)
     CHBTrace trace(&tiSerialReadInt);
     trace.info(sReadInt, key);
     int value = 0;
-    m_request.m_value = 0;
+    m_value = 0;
     m_result = 4;
     switch (key) {
     case 0x1a0000: {
-        m_request.m_value = m_etc->m_status;
+        m_value = m_etc->m_status;
         int state = m_etc->value();
-        if (m_request.m_value == 2) {
+        if (m_value == 2) {
             if (state == 2)
                 value = 0;
             else
@@ -29,9 +29,9 @@ void CEngineeringAccessSerialIfTest::requestReadInt(const long long &key)
         break;
     }
     case 0x1a0005: {
-        m_request.m_value = m_vics->m_status;
+        m_value = m_vics->m_status;
         int state = m_vics->value();
-        if (m_request.m_value == 2) {
+        if (m_value == 2) {
             if (state == 2)
                 value = 0;
             else
@@ -41,9 +41,9 @@ void CEngineeringAccessSerialIfTest::requestReadInt(const long long &key)
         break;
     }
     case 0x1a000a: {
-        m_request.m_value = m_ipod->m_status;
+        m_value = m_ipod->m_status;
         int state = m_ipod->value();
-        if (m_request.m_value == 2) {
+        if (m_value == 2) {
             if (state == 2)
                 value = 0;
             else
@@ -53,9 +53,9 @@ void CEngineeringAccessSerialIfTest::requestReadInt(const long long &key)
         break;
     }
     case 0x1a0004: {
-        m_request.m_value = m_etc->m_status;
+        m_value = m_etc->m_status;
         int state = m_etc->value();
-        if (m_request.m_value == 2) {
+        if (m_value == 2) {
             switch (state) {
             case 0:
                 value = 0;
@@ -72,9 +72,9 @@ void CEngineeringAccessSerialIfTest::requestReadInt(const long long &key)
         break;
     }
     case 0x1a0009: {
-        m_request.m_value = m_vics->m_status;
+        m_value = m_vics->m_status;
         int state = m_vics->value();
-        if (m_request.m_value == 2) {
+        if (m_value == 2) {
             switch (state) {
             case 0:
                 value = 0;
@@ -91,9 +91,9 @@ void CEngineeringAccessSerialIfTest::requestReadInt(const long long &key)
         break;
     }
     case 0x1a000d: {
-        m_request.m_value = m_ipod->m_status;
+        m_value = m_ipod->m_status;
         int state = m_ipod->value();
-        if (m_request.m_value == 2) {
+        if (m_value == 2) {
             switch (state) {
             case 0:
                 value = 0;

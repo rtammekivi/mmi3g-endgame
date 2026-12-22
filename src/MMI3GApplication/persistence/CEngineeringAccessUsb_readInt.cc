@@ -8,6 +8,7 @@ static inline void assign(int &to, const int &from)
 }
 
 extern const long long deviceInfoEvent __asm__("d_096d1828");
+extern const CHBTraceInfo tiUsbProcessEvent __asm__("d_09d043a8");
 extern const CHBTraceInfo tiUsbReadInt __asm__("d_09d043d8");
 
 void CEngineeringAccessUsb::requestReadInt(const long long &key)
@@ -34,16 +35,39 @@ void CEngineeringAccessUsb::requestReadInt(const long long &key)
         break;
     case 0x180006: {
         CUsbDeviceControl *control = m_deviceControl;
-        assign(m_request.m_value, control->status());
+        assign(m_value, control->status());
         int state = control->state();
         m_result = 0;
-        setHostState(m_request.m_value, state);
+        setHostState(m_value, state);
         respondReadInt(key);
         break;
     }
     default:
         m_result = 2;
         respondReadInt(key);
+        break;
+    }
+}
+
+void CEngineeringAccessUsb::processEvent(const SEngineeringEvent &event)
+{
+    CHBTrace trace(&tiUsbProcessEvent);
+    m_result = 4;
+    switch (event.m_type) {
+    case 0x200:
+        processDeviceInfo(event);
+        break;
+    case 0x201:
+        respondTimeout(eventToken(event.m_proxy, event.m_code));
+        break;
+    case 0x203:
+        respondDisconnected(eventToken(event.m_proxy, event.m_code));
+        break;
+    case 0x202:
+    case 0x205:
+        break;
+    default:
+        respondError(eventToken(event.m_proxy, event.m_code));
         break;
     }
 }

@@ -19,7 +19,7 @@ void CEngineeringAccessMme::requestReadInt(const long long &key)
     CHBTrace trace(&tiMmeReadInt);
     trace.info(sReadInt, key);
     bool available = false;
-    m_request.m_value = 0;
+    m_value = 0;
     switch (key) {
     case 0x100029: {
         FILE *file = fopen(sGracenoteFile, sReadText);

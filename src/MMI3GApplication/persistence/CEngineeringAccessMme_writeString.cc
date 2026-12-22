@@ -16,7 +16,7 @@ void CEngineeringAccessMme::requestWriteString(const long long &key, const CHBSt
 {
     CHBTrace trace(&tiMmeWriteString);
     trace.info(sWriteString, key);
-    m_request.m_value = 0;
+    m_value = 0;
     int result = 0;
     switch (key) {
     case 0x100000:
