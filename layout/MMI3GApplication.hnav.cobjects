@@ -4963,6 +4963,15 @@ split src/MMI3GApplication/hb/CSPHTelephonyStatesStubAttributes.cc
 split src/MMI3GApplication/hb/CSPHTIMTunerEngineeringStubAttributes.cc
 split src/MMI3GApplication/hb/CSPHWavePlayerStubAttributes.cc
 split src/MMI3GApplication/hb/CSPPhonebookDownloadCtrlStubAttributes.cc
+split src/MMI3GApplication/hb/CSPHBluetoothPrioManagementStubError.cc
+split src/MMI3GApplication/hb/CSPHDisplayManagementStubError.cc
+split src/MMI3GApplication/hb/CSPHMapViewerStubError.cc
+split src/MMI3GApplication/hb/CSPHBthsHmiCtrlStubError.cc
+split src/MMI3GApplication/hb/CSPHMediaRecorderStubError.cc
+split src/MMI3GApplication/hb/CSPHPersistenceStubError.cc
+split src/MMI3GApplication/hb/CSPHSSSStubError.cc
+split src/MMI3GApplication/hb/CSPHTelephonyStubError.cc
+split src/MMI3GApplication/hb/CSPHDiagHMIMethodsStubError.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc

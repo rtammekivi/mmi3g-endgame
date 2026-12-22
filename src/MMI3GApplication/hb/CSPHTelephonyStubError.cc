@@ -248,7 +248,6 @@ void CSPHTelephonyStub::sendError(unsigned id)
     }
     int client = findClient(request);
     if (client >= 0) {
-        TelephonyStubReplyMsg *msg = new TelephonyStubReplyMsg(m_16.at(client).m_8, kind, id);
-        send(client, msg);
+        send(client, new TelephonyStubReplyMsg(m_16.at(client).m_8, kind, id));
     }
 }

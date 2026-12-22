@@ -58,7 +58,6 @@ void CSPHSSSStub::sendError(unsigned id)
     }
     int client = findClient(request);
     if (client >= 0) {
-        SSSStubReplyMsg *msg = new SSSStubReplyMsg(m_16.at(client).m_8, kind, id);
-        send(client, msg);
+        send(client, new SSSStubReplyMsg(m_16.at(client).m_8, kind, id));
     }
 }

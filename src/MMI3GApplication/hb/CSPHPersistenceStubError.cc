@@ -85,7 +85,6 @@ void CSPHPersistenceStub::sendError(unsigned id)
     }
     int client = findClient(id);
     if (client >= 0) {
-        PersistenceStubReplyMsg *msg = new PersistenceStubReplyMsg(m_16.at(client).m_8, kind, id);
-        send(client, msg);
+        send(client, new PersistenceStubReplyMsg(m_16.at(client).m_8, kind, id));
     }
 }

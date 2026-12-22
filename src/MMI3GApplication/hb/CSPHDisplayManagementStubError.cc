@@ -89,7 +89,6 @@ void CSPHDisplayManagementStub::sendError(unsigned id)
     }
     int client = findClient(request);
     if (client >= 0) {
-        DisplayManagementStubReplyMsg *msg = new DisplayManagementStubReplyMsg(m_16.at(client).m_8, kind, id);
-        send(client, msg);
+        send(client, new DisplayManagementStubReplyMsg(m_16.at(client).m_8, kind, id));
     }
 }

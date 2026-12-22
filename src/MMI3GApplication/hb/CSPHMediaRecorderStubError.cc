@@ -122,7 +122,6 @@ void CSPHMediaRecorderStub::sendError(unsigned id)
     }
     int client = findClient(request);
     if (client >= 0) {
-        MediaRecorderStubReplyMsg *msg = new MediaRecorderStubReplyMsg(m_16.at(client).m_8, kind, id);
-        send(client, msg);
+        send(client, new MediaRecorderStubReplyMsg(m_16.at(client).m_8, kind, id));
     }
 }
