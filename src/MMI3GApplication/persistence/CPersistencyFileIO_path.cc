@@ -54,10 +54,10 @@ int CPersistencyFileIO::waitForMedium(const CPersistencyFileIOJob &job)
 {
     CHBTrace trace(&tiMedium);
     CHBString path(sEmpty);
-    if (!job.m_normalData)
-        path = m_earlyPath;
-    else
+    if (!job.m_isEarly)
         path = m_normalPath;
+    else
+        path = m_earlyPath;
     int retries = 1000 / m_retryDelay;
     for (int i = 0; i < retries; ++i) {
         if (testMountPoint(path.c_str(), 2) == 1)

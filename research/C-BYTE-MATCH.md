@@ -7282,3 +7282,8 @@ while (0)`): the loop end flushes the pending stack adjustment. `strncmp`, `strl
 `__asm__` label on the declaration; bind them in `asmtree-syms`. `size > length ? length : size` as an `int size` with an
 `if` and the name pointer taken first avoids the `@r0+` load. An `&&` loop condition stays two branches when one side
 is an inline accessor call.
+
+`a || b` on two int results that stays two branches (`tst; bf; tst; bt; mov #1`) is an inline accessor on each
+(`isRead(a) || isRead(b)`). A loop index expression `m_items[to++] = m_items[from]` puts the element array, not the
+index, in `r0`. A `node = node->next` that keeps the loaded value in a second register is an inline `advance(node)`.
+Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]` means the element itself, by reference.

@@ -5,6 +5,7 @@
 
 #include "CHBTrace.h"
 #include "CHBString.h"
+#include "CPersistencyFileCache.h"
 
 class CHBStream {
 public:
@@ -25,6 +26,7 @@ public:
     CHBByteStream();
     ~CHBByteStream();
     CHBByteStream &operator>>(CHBByteStream &part) __asm__("FUN_0807daf4");
+    CHBByteStream &operator=(const CHBByteStream &stream) __asm__("FUN_0807d6b4");
     void clear() __asm__("FUN_0807a1cc");
     void append(const CHBByteStream &stream, unsigned size) __asm__("FUN_0807db64");
     bool operator==(const CHBByteStream &stream) const __asm__("FUN_0807d8e4");
@@ -154,6 +156,8 @@ private:
 
 class CPersistencyFileHeader {
 public:
+    CPersistencyFileHeader &operator=(const CPersistencyFileHeader &header) __asm__("FUN_08518df0");
+    void setInterfaceId(const CPersistencyInterfaceId &interfaceId) { m_interfaceId = interfaceId; }
     CPersistencyFileHeader();
     ~CPersistencyFileHeader();
     void setProfile(unsigned char profile) __asm__("FUN_0851fc3c");
@@ -169,15 +173,60 @@ private:
     unsigned char m_profile;
 };
 
+struct CPersistencyDataSetPosition {
+    unsigned m_offset;
+    unsigned m_size;
+};
+
+class CPersistencyDataSetIndex {
+public:
+    CPersistencyDataSetIndex(const CPersistencyInterfaceId &interfaceId);
+    ~CPersistencyDataSetIndex();
+    CPersistencyDataSetIndex &operator=(const CPersistencyDataSetIndex &index) __asm__("FUN_0851ab7c");
+    CPersistencyDataSetIndex &assignPositions(const CPersistencyDataSetIndex &index) __asm__("FUN_0851ab40");
+    void setOffset(unsigned offset) __asm__("FUN_08518db4");
+    void *find(unsigned short setId) const __asm__("FUN_08c7bd40");
+    int contains(unsigned short setId) const { return find(setId) != 0; }
+    CPersistencyDataSetPosition &operator[](const unsigned short &setId) __asm__("FUN_0851ae80");
+
+private:
+    int m_0[20];
+    int m_offset;
+    int m_84;
+    CPersistencyInterfaceId m_interfaceId;
+};
+
+class CPersistencyStreamMap {
+public:
+    CPersistencyStreamMap(const CHBByteStream &fallback);
+    ~CPersistencyStreamMap();
+
+private:
+    int m_0[24];
+};
+
 class CPersistencyDataSetStreams {
 public:
     CPersistencyDataSetStreams(const CPersistencyInterfaceId &interfaceId);
     ~CPersistencyDataSetStreams();
-    void add(unsigned short setId, const CHBByteStream &stream) __asm__("FUN_0851b774");
+    CPersistencyDataSetStreams &operator=(const CPersistencyDataSetStreams &streams) __asm__("FUN_0851abd8");
+    int add(unsigned short setId, const CHBByteStream &stream) __asm__("FUN_0851b774");
+    int replace(const unsigned short &setId, const CHBByteStream &stream) __asm__("FUN_0851b720");
     int count() const __asm__("FUN_0851ae9c");
+    int read(const char *data, unsigned size) __asm__("FUN_08522d24");
+    void write(CHBByteStream &stream) const __asm__("FUN_085224ac");
+    void clear() __asm__("FUN_08c7bd04");
+    void setIndex(const CPersistencyDataSetIndex &index) __asm__("FUN_0851abc0");
+    void setInterfaceId(const CPersistencyInterfaceId &interfaceId) { m_interfaceId = interfaceId; }
+    void *first() const __asm__("FUN_08c7bdbc");
+    void *next(void *entry) const __asm__("FUN_08c7bd84");
+    unsigned short setId(void *entry) const __asm__("FUN_0851b6d0");
+    const CHBByteStream &stream(void *entry) const __asm__("FUN_0851b6ec");
 
 private:
-    int m_0[50];
+    CPersistencyStreamMap m_streams;
+    CPersistencyDataSetIndex m_index;
+    CPersistencyInterfaceId m_interfaceId;
 };
 
 class CPersistencyFile {
@@ -185,6 +234,9 @@ public:
     CPersistencyFile();
     CPersistencyFile(const CPersistencyFile &file);
     ~CPersistencyFile();
+    const CPersistencyFileHeader &header() const __asm__("FUN_08518e34");
+    const CPersistencyDataSetStreams &normalData() const __asm__("FUN_08518e44");
+    const CPersistencyDataSetStreams &earlyData() const __asm__("FUN_08518e56");
     void setHeader(const CPersistencyFileHeader &header) __asm__("FUN_0851fc54");
     void setNormalData(const CPersistencyDataSetStreams &streams) __asm__("FUN_0851ff00");
     void setEarlyData(const CPersistencyDataSetStreams &streams) __asm__("FUN_0851ff18");
@@ -207,24 +259,12 @@ public:
     int m_28;
     int m_32;
     unsigned short m_journalId;
-    const CHBString *m_exportPath;
-    int m_normalData;
+    const CHBString *m_fileName;
+    int m_isEarly;
     CPersistencyFile m_file;
     int m_468;
     signed char m_files;
     signed char m_profile;
-};
-
-class CPersistencyFileCache {
-public:
-    int count() const { return m_count; }
-    int usedSize() const { return m_usedSize; }
-
-private:
-    unsigned m_count;
-    int m_4[5];
-    int m_usedSize;
-    int m_28[7];
 };
 
 struct CPersistencyFileBuffer {
@@ -245,6 +285,21 @@ public:
 private:
     unsigned m_count;
     const CPersistencyKnownFile *m_files;
+};
+
+class CPersistencyExportHandler {
+public:
+    unsigned maximumSize() __asm__("FUN_08518b44");
+    int convert(const CHBByteStream &data, CHBByteStream &output) __asm__("FUN_08518b84");
+};
+
+class CPersistencyMutex {
+public:
+    void lock() __asm__("FUN_0807c6b4");
+    void unlock() __asm__("FUN_0807c6cc");
+
+private:
+    int m_0[3];
 };
 
 class CHBTimer;
@@ -290,36 +345,43 @@ public:
     virtual void queueTransactionResponse(const CPersistencyResponse &response) __asm__("FUN_0851a7a8");
     virtual int queueJob(const CPersistencyFileIOJob &job) __asm__("FUN_0851f5f4");
     virtual void v30() __asm__("FUN_0851ea18");
-    virtual int readFile(CHBByteStream &data, const CHBString &roleName, const char *path, int early) __asm__("FUN_0851c91c");
+    virtual int readFile(CHBByteStream &data, const CHBString &roleName, const CHBString &fileName, int early)
+        __asm__("FUN_0851c91c");
     virtual int processTransactionExport(const CPersistencyFileIOJob &job) __asm__("FUN_0851b1a8");
     virtual int openFile(const CHBString &path, const CHBString &name, int write, int create) __asm__("FUN_0851cfbc");
-    virtual int storeData(const CHBString &path, const CHBString &name, CHBByteStream &data, int early) __asm__("FUN_0851cd68");
+    virtual int openAndRead(const CHBString &path, const CHBString &name, int write, int create) __asm__("FUN_0851cd68");
     virtual void processEvent(const CHBTimerEvent *event) __asm__("FUN_0851a91c");
 
+    CHBByteStream getStreamFromFile(const CPersistencyDataSetStreams *changes) __asm__("FUN_0851b7d8");
     int waitForPath(const char *path, int mode) __asm__("FUN_08519284");
     int waitForMedium(const CPersistencyFileIOJob &job) __asm__("FUN_085193a4");
     int writeJournal(const CPersistencyFileIOJob &job) __asm__("FUN_08519488");
     int getFreeStorage(int early, int &free) __asm__("FUN_08519a54");
     int writeToOpenFile(int fd, const char *path, CHBByteStream &data) __asm__("FUN_08519d14");
     int removeFile(const CHBString &path, const CHBString &name) __asm__("FUN_08519f44");
+    void closeAndRemove(int fd, const CHBString &path, const CHBString &name) __asm__("FUN_0851c7f4");
+    int isNewFileRequired(const CHBString &name, int size, int early) __asm__("FUN_0851c314");
     int isKnownFile(const CHBString &roleName, unsigned profile) const __asm__("FUN_0851a0ac");
     int isFileOfProfile(unsigned profile, int files, const CHBString &name) __asm__("FUN_0851a14c");
     int checkHeader(const CPersistencyFileBuffer &buffer, const CHBString &fileName) __asm__("FUN_0851a42c");
 
 private:
     int m_4[11];
-    CHBString m_normalPath;
     CHBString m_earlyPath;
+    CHBString m_normalPath;
     int m_56[2];
     int m_normalLimit;
     int m_earlyLimit;
-    int m_72[2];
+    int m_newFileLimit;
+    unsigned char m_fillPercentage;
     CHBString m_journalPath;
-    int m_84[248];
+    int m_84[4];
+    CHBList<CPersistencyFileIOJob> m_jobs;
+    int m_116[240];
     CPersistencyFileBuffer m_buffer;
-    int m_1084[2];
-    void *m_platformExport;
-    int m_1096[3];
+    CPersistencyFileBuffer m_readBuffer;
+    CPersistencyExportHandler *m_exportHandler;
+    CPersistencyMutex m_mutex;
     int m_retryDelay;
     CHBTimer *m_cleanupTimer;
     CHBString m_journalName;

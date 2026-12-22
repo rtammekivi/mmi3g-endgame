@@ -21,8 +21,8 @@ void CPersistencyFileIO::deleteFiles(int files, signed char profile)
     CPersistencyFileIOJob job;
     job.m_type = 8;
     job.m_32 = 0;
-    job.m_exportPath = 0;
-    job.m_normalData = 0;
+    job.m_fileName = 0;
+    job.m_isEarly = 0;
     job.m_response.m_sessionId = -1;
     job.m_response.m_responseId = 0x80000009;
     job.m_files = files;
@@ -40,8 +40,8 @@ void CPersistencyFileIO::queueTransactionResponse(const CPersistencyResponse &re
     job.m_type = 6;
     job.m_28 = 0;
     job.m_32 = 0;
-    job.m_exportPath = 0;
-    job.m_normalData = 0;
+    job.m_fileName = 0;
+    job.m_isEarly = 0;
     job.m_response = response;
     queueJob(job);
 }
@@ -57,7 +57,7 @@ int CPersistencyFileIO::exportFiles(const CHBString &path)
     job.m_32 = 0;
     job.m_response.m_sessionId = -99;
     job.m_response.m_responseId = 0x80000002;
-    job.m_exportPath = exportPath;
+    job.m_fileName = exportPath;
     job.m_response.m_roleName = sEmpty;
     job.m_response.m_profile = -1;
     job.m_response.m_setId = -1;
@@ -80,7 +80,7 @@ void CPersistencyFileIO::processEvent(const CHBTimerEvent *event)
 
 CPersistencyFileIOJob::CPersistencyFileIOJob(const CPersistencyFileIOJob &job)
     : m_type(job.m_type), m_4(job.m_4), m_response(job.m_response), m_28(job.m_28), m_32(job.m_32),
-      m_journalId(job.m_journalId), m_exportPath(job.m_exportPath), m_normalData(job.m_normalData),
+      m_journalId(job.m_journalId), m_fileName(job.m_fileName), m_isEarly(job.m_isEarly),
       m_file(job.m_file), m_468(job.m_468), m_files(job.m_files), m_profile(job.m_profile)
 {
 }
