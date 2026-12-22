@@ -60,6 +60,11 @@ QEMU. A run with the Bluetooth phone, call audio, keys and a phone on USB:
   `stop` on btphone are the phone's own keys; `--track-ms N` shortens the tracks (180 s), the phone goes on to
   the next at the end of each (AVRCP track reached end and track changed, the stream continues) and stops after
   the fourth (status stopped). After a pause or stop the phone streams silence until its SUSPEND 3 s later.
+  `seek MS` moves the phone's player in the track (AVRCP position changed). `--tail-ms 150 --gap-frames 3` makes
+  the phone send that much of the old audio and then silent frames after its own skip or seek, as phones do, and
+  `--step-s 20` raises a track's AAC tone by an eighth every 20 s, so the two sides of a seek differ in
+  `amp-sink6`. The sink holds every access unit io-media passes on: the model does not take back what the DSP
+  drops at a codec abort, so it shows what the reader lets through, not what the DSP still plays.
   btphone paces the stream by the guest clock from `--pcm`.
 - Audio lands in `out/emu/wav`: `amp-out-NNN.wav` is the mixed speaker output, `amp-sinkN-NNN.wav` what
   amplifier sink N adds to it (1 radio, 2 phone, ringtone and other announcements, 4 SDS), `<port>-NNN.wav` each FPGA port (`BT-Tr` channel 1 to the phone, 2 to the speakers;
