@@ -46,9 +46,9 @@ class CVideoRect {
 public:
     CVideoRect();
     ~CVideoRect();
+    CVideoRect &operator=(const CVideoRect &other) __asm__("FUN_08430bfc");
     const char *text() const __asm__("FUN_08430c2c");
 
-private:
     short m_x;
     short m_y;
     short m_width;
@@ -57,6 +57,7 @@ private:
 
 class CVideoWatchdog {
 public:
+    CVideoWatchdog();
     CVideoWatchdog(const CVideoWatchdog &other);
     ~CVideoWatchdog();
     unsigned char id() const { return m_id; }

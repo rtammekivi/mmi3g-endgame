@@ -2583,6 +2583,7 @@ split src/MMI3GApplication/video/CVideoInputStaticInit.cc
 split src/MMI3GApplication/video/CVideoConnection_ctor.cc
 split src/MMI3GApplication/video/CVideoConnection_values.cc
 split src/MMI3GApplication/video/CVideoControlInterface_enableWatchdog.cc
+split src/MMI3GApplication/video/CVideoControlInterface_setFeatureAtVP.cc
 split src/MMI3GApplication/video/CVideoManagementTestCommands.cc
 split src/MMI3GApplication/video/CVideoManager_activity.cc
 split src/MMI3GApplication/video/CVideoManager_findConnections.cc

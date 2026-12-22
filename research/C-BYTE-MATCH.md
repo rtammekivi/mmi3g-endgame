@@ -7885,3 +7885,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `cond && call(object)` with a by-value class argument gives the flag register that guards the destructor call.
 - A large trace dispatcher (`switch` on the id, inner `switch` on the operation) is quickest generated from a table of its
   strings and then edited: `CAmpLC::fromAmp` (4 KB) came within three compiles.
+- A store to one local struct scheduled between the field loads of another local object, where ours keeps it before or
+  behind all of them: the loads went through inline accessors (`rect.x()`), so their address is `this`-based and may alias
+  the store even with `-fno-strict-aliasing`. Reading the members directly (`rect.m_x`) names the variable and lets the
+  store move freely (`CVideoControlInterface::setFeatureAtVP`). `-fstrict-aliasing` fixes the same spot and breaks others.
+- `tst rA,rB` on two null tests (`negc; negc; tst`) with no `and`/`extu.b`: the tests were stored in `int` locals first
+  (`int a = p != 0; int b = q != 0; if (a & b)`); `(p != 0) & (q != 0)` converts the result to `bool`.
+- A call through `r3` with a pointer kept in `r7` across it is a struct assignment of 12 bytes (`__movstrSI12_i4`), not a
+  function: write `a = b` and bind the helper's name in `asmtree-syms`.
