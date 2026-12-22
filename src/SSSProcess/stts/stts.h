@@ -8,6 +8,7 @@ struct SttsConfig {
     void *mgr;
     struct SttsSection *voice;
     struct SttsSection *stts;
+    struct TagName *decoders;
 };
 
 struct Svox {
@@ -28,7 +29,9 @@ struct Stts {
     int f1064[5];
     int bufferSize;
     void *buffer;
-    int f1092[4];
+    int f1092;
+    struct DynString *converted;
+    int f1100[2];
     void *queue;
     int f1112[4];
     int type;
@@ -89,8 +92,29 @@ struct Player {
 };
 
 struct PlayItem {
-    int f0[260];
+    int f0;
+    void *map;
+    void *data;
+    int f12;
+    char file[512];
+    char voice[492];
+    int f1020[5];
     int refs;
+    void *thread;
+    int state;
+    void *sema;
+};
+
+struct TagName {
+    const char *name;
+    int first;
+    int second;
+};
+
+struct EscapeMap {
+    int count;
+    const char **codes;
+    const char **formats;
 };
 
 struct Input {
@@ -102,9 +126,10 @@ struct Input {
 struct Chan;
 
 struct ChanOps {
-    int (*open)(struct Chan *chan);
+    int (*getBuffer)(struct ChanOps *ops, int size, void **msg);
     int (*close)(struct ChanOps *ops, void *handle);
-    int f8[2];
+    int (*route)(struct ChanOps *ops, void *owner, void *msg, int size);
+    int f12;
     int (*send)(struct ChanOps *ops, void *owner, void *port, void *msg);
     int (*sendInfo)(struct ChanOps *ops, void *owner, void *port, const char *msg);
 };
@@ -158,8 +183,22 @@ int ConfigMgr_GetValueStringElem(void *mgr, const char *section, const char *key
 int ConfigMgr_GetValueStringDef(void *mgr, const char *section, const char *key, const char *def,
     const char **value, unsigned int *size);
 int Input_Start(void *src, void *arg) __asm__("FUN_0809e920");
-int Player_FreeItem(void *pool, struct PlayItem **item) __asm__("FUN_080e1a20");
-void STTS_FireCallback(void *callback, struct SttsEvent *event, int type) __asm__("FUN_080db2e4");
+int StarRec_LL_size(void *list, int *size);
+int StarRec_LL_getFirst(void *list, struct PlayItem **item);
+int StarRec_LL_getNext(void *list, struct PlayItem **item);
+int StarRec_PAL_strncmp(const char *a, const char *b, unsigned int n);
+char *StarRec_PAL_strcpy(char *dst, const char *src);
+int StarRec_PAL_sprintf(char *dst, const char *fmt, ...);
+int StarRec_PAL_ThreadWait(void *thread, int *status);
+int StarRec_PAL_ThreadDeInit(void **thread);
+int StarRec_PAL_UnmapFile(void **map, void **data);
+int StarRec_PAL_SemaDeInit(void **sema);
+int SVOX_Abort(void *engine, void *channel);
+int STTS_ConvertText(struct Stts *stts, const char *text, struct DynString *out) __asm__("FUN_080e1040");
+int Svox_SynthToBuffer(struct Svox *svox, const char *text, void *buffer, int size) __asm__("FUN_080e2e3c");
+int Svox_SynthToFile(struct Svox *svox, const char *text, const char *file, int format) __asm__("FUN_080e2fe0");
+int Svox_Finish(struct Svox *svox) __asm__("FUN_080e2db0");
+int STTS_FireCallback(void *callback, struct SttsEvent *event, int type) __asm__("FUN_080db2e4");
 int SttsConfig_FindVoice(struct SttsConfig *config, void *voice, int size, const char *lang, const char *gender)
     __asm__("FUN_080e0328");
 int STTS_ReadOption(const char *name, char *value, const char *text) __asm__("FUN_080dda18");
@@ -189,7 +228,6 @@ int SttsConfig_LoadDecoders(struct SttsConfig *config, int a, int b) __asm__("FU
 int Svox_GetSpeed(struct Svox *svox, int *value) __asm__("FUN_080e2c64");
 int Svox_GetVolume(struct Svox *svox, int *value) __asm__("FUN_080e2ca0");
 int Svox_GetPitch(struct Svox *svox, int *value) __asm__("FUN_080e2cdc");
-int Svox_Synth(struct Svox *svox, void *job) __asm__("FUN_080e2d18");
 int STTS_SetSpeed(struct Stts *stts, int value) __asm__("FUN_080ddb4c");
 int STTS_SetVolume(struct Stts *stts, int value) __asm__("FUN_080ddbc8");
 int STTS_SetPitch(struct Stts *stts, int value) __asm__("FUN_080ddc44");
@@ -229,7 +267,7 @@ void Svox_OutputCallback(void *engine, void *channel, void *data, int count, str
 int ExportChannel_Send(struct Chan *chan, void *msg) __asm__("FUN_080e381c");
 int ExportChannel_SendMsg(struct ChanRef *ref, void *msg) __asm__("FUN_080e38e8");
 int ExportChannel_Close(struct Chan *chan, void **handle) __asm__("FUN_080e3be4");
-int STTS_Synth(void *handle, struct Stts *stts) __asm__("FUN_080def78");
+int STTS_Abort(void *handle, struct Stts *stts) __asm__("FUN_080def78");
 int STTS_SetBuffer(void *handle, struct Stts *stts, void *buffer, int size) __asm__("FUN_080df3e8");
 int STTS_AppendSlash(struct DynString *path) __asm__("FUN_080df440");
 int STTS_LoadConfig(void **mgr, const char *path) __asm__("FUN_080dcd10");
@@ -260,5 +298,20 @@ int Tag_AppendPhoneme(struct DynString *s, const char *alphabet, const char *pho
 int ExportChannel_SendInfo2Router(struct Chan *chan, const char *msg) __asm__("FUN_080e3878");
 int ExportConfig_Free(struct Chan *chan, struct ConfigSet *config) __asm__("FUN_080e394c");
 int ExportConfig_GetString(void *mgr, const char *section, const char *key, char **out) __asm__("FUN_080e408c");
+int SttsConfig_GetDecoder(struct SttsConfig *config, int elem, struct DynString *name, int *first, int *second, const char **code)
+    __asm__("FUN_080e05bc");
+int Tag_GetAttribute(const char *text, int size, int *id) __asm__("FUN_080e0718");
+int Tag_ReadElement(const char *name, const char *attribute, char *value, char *body, const char **pos)
+    __asm__("FUN_080e0be8");
+int Player_Find(void *list, const char *file, const char *voice, struct PlayItem **found) __asm__("FUN_080e1938");
+int Text_Escape(const char *text, char *out, struct EscapeMap *map) __asm__("FUN_080e07c0");
+int Player_FreeItem(void *pool, struct PlayItem **item) __asm__("FUN_080e1a20");
+int STTS_SynthToBuffer(const char *text, void *handle, struct Stts *stts, void *buffer, int size)
+    __asm__("FUN_080df28c");
+int SttsConfig_GetSvoxDir(struct SttsConfig *config, struct DynString *dir, int elem) __asm__("FUN_080df65c");
+int SttsConfig_GetLicenseDir(struct SttsConfig *config, struct DynString *dir) __asm__("FUN_080df8d4");
+int SttsConfig_Translate(struct SttsConfig *config, const char *key, char *out) __asm__("FUN_080dfe1c");
+int Svox_Abort(struct Svox *svox, int *aborted) __asm__("FUN_080e2d18");
+int ExportChannel_SendMsg2Router(struct Chan *chan, const char *text) __asm__("FUN_080e3b30");
 
 #define STTS_TYPE_SVOX 2
