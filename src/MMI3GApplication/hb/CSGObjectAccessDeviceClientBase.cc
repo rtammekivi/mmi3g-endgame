@@ -36,7 +36,7 @@ void CSGObjectAccessDeviceClientBase::request(int id, bool start)
         m_broker->cancel(id, this);
 }
 
-int CSGObjectAccessDeviceClientBase::vf3() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::objectAccessReady() { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf4() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf5() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf6() { return hbNotSupported(); }
@@ -86,9 +86,9 @@ int CSGObjectAccessDeviceClientBase::vf49() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf50() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf51() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf52() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf53() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseObjectTypes(const int &error, const CIdList &types) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf54() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf55() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseObjectType(const int &error, const CHBString &name) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf56() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf57() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf58() { return hbNotSupported(); }
@@ -100,13 +100,13 @@ int CSGObjectAccessDeviceClientBase::vf63() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf64() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf65() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf66() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf67() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseObjects(const int &error, const CIdList &objects) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf68() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf69() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseGet(const int &error, const CIdList &types, const CRecordList &records) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf70() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf71() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf72() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf73() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseModify(const int &error, const int &object) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf74() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf75() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf76() { return hbNotSupported(); }
@@ -118,7 +118,7 @@ int CSGObjectAccessDeviceClientBase::vf81() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf82() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf83() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf84() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf85() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseComplexTypes(const int &error, const CIdList &types, const CStringList &names) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf86() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf87() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf88() { return hbNotSupported(); }
@@ -132,7 +132,7 @@ int CSGObjectAccessDeviceClientBase::vf95() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf96() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf97() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf98() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf99() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseDelete(const int &error, const int &object) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf100() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf101() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf102() { return hbNotSupported(); }
@@ -140,7 +140,7 @@ int CSGObjectAccessDeviceClientBase::vf103() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf104() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf105() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf106() { return hbNotSupported(); }
-int CSGObjectAccessDeviceClientBase::vf107() { return hbNotSupported(); }
+void CSGObjectAccessDeviceClientBase::responseGetAll(const int &error, const CIdList &types, const CRecordList &records) { hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf108() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf109() { return hbNotSupported(); }
 int CSGObjectAccessDeviceClientBase::vf110() { return hbNotSupported(); }

@@ -7106,3 +7106,25 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   assignment followed by an `if`.
 - `cmp/hs n,i` is an `int` index against an `unsigned` count; `cmp/hi i,n` an `unsigned` index with `n > i`.
 - `jsr @r0` calls a function that returns a value, `jsr @r1` a `void` one.
+- **GCC 3.4 crashes in `_ZThn...` (segmentation fault, "In member function `void C::_ZThn116_...'")** when the first
+  function of a unit is a virtual that needs a this-adjusting thunk, whatever its body. Put any function without a
+  thunk before it; the original unit has one there.
+- **`movt rA; cmp; movt rB; or rB,rA; tst rA` before a third compare, `rA` later stored as 0**: `bool f = x == a || x == b;
+  if (f || x == c) return ...;`; one `if` with three terms adds an `extu.b` or a fresh zero.
+- **The same loop repeated in several `switch` cases with its index in one register throughout** is one variable
+  declared at function scope; a declaration per loop lets each pick its own register.
+- **`X a = f();` against `X a(f());`** for a class with a copy constructor: GCC 3.4 allocates different callee-saved
+  registers for the two. Try the other form when only registers differ around the copy.
+- **State kept in a member next to a value (`get(state)`)**: `int x = get(state);` loads the value before the state test,
+  often in its delay slot; `const int &x = get(state);` computes the address there and loads at the use.
+- **An `if` with three `==` terms, registers apart in the rest of the block**: move two terms into an `inline int` helper
+  and leave the third in the `if` (`isOff(s) || s == 10`); all three in the helper keeps the wrong registers.
+- **A narrow value passed as `const int &`**: `int value = (unsigned short)get();` before the call extends it at once and
+  stores it first. A narrow local moves the store to the end, the getter as argument splits the call sequence.
+- **Flag tests**: `inline int` helpers give `movt`/`tst` without the `extu.b` that a `bool` helper adds.
+  `(flags & mask) != 0` in an `int` helper gives `tst; negc`, `(flags & mask) > 0` gives `cmp/pl; movt`.
+- **Stack slots show object sizes**: a gap between slots means an object is larger than modelled. Address-taken
+  8-byte structs of plain scalars get a new slot per use, structs of an odd size share one.
+- **A string constructed and destroyed with no use** is a named local; `CHBString(sName);` declares `sName` instead.
+- **Constructors with an `__asm__` label**: the label is ignored. Bind `_ZN...C1E...` in `asmtree-syms`; an unresolved
+  one shows as a missing function in the check.

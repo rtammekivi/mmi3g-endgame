@@ -56,6 +56,7 @@ public:
     int format(const char *fmt, ...) __asm__("FUN_080786c8");
     CHBString &append(const CHBString &s) __asm__("FUN_0806a1f4");
     CHBString &append(const char *s) __asm__("FUN_0806a21c");
+    CHBString left(int n) const __asm__("FUN_080793a8");
     CHBString mid(int n) const __asm__("FUN_0807923c");
     CHBString left(const CHBStringIterator &to) const __asm__("FUN_080792ec");
     CHBString left(int n) const __asm__("FUN_080793a8");

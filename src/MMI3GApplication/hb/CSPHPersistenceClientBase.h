@@ -6,6 +6,8 @@
 #include "CHBClientBase.h"
 
 class CHBClient_0871a370;
+class CByteList;
+class CHBString;
 
 class CSPHPersistenceData {
 public:
@@ -75,11 +77,11 @@ public:
     virtual int vf8() __asm__("FUN_08718bdc");
     virtual int vf9() __asm__("FUN_08718bf0");
     virtual int vf10() __asm__("FUN_08718c04");
-    virtual int vf11() __asm__("FUN_08718c18");
+    virtual void responseReadArray(int device, long long key, const CByteList &value, const int &error) __asm__("FUN_08718c18");
     virtual int vf12() __asm__("FUN_08718c2c");
     virtual int vf13() __asm__("FUN_08718c40");
     virtual int vf14() __asm__("FUN_08718c54");
-    virtual int vf15() __asm__("FUN_08718c68");
+    virtual void responseReadString(int device, long long key, const CHBString &value, const int &error) __asm__("FUN_08718c68");
     virtual int vf16() __asm__("FUN_08718c7c");
     virtual int vf17() __asm__("FUN_08718c90");
     virtual int vf18() __asm__("FUN_08718ca4");
@@ -104,6 +106,8 @@ public:
     virtual void notify2() __asm__("FUN_08718e34");
 
     void request(int id, bool start) __asm__("FUN_08718b30");
+    void requestReadArray(int device, long long key) __asm__("FUN_0858904c");
+    void requestReadString(int device, long long key) __asm__("FUN_08623808");
     void requestReadInt(int nameSpace, long long key) __asm__("FUN_08589018");
 
 private:

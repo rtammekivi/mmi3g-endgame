@@ -2905,3 +2905,51 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 - Not functions of their own, skipped: `088a14be`, `088a161e` and `088a1638` start inside the thunk before them;
   `088a8df8` is the static initialiser already in `hb/staticInitEventAll.cc`.
+
+## Engineering access (`eng/CEngineeringAccessPresCtrl*`, 0x8930000-0x8954000)
+
+- Parked: `08945b68` (TV tuner `requestReadBuffer`, 876 bytes): one delay slot. The branch to the "UNDEFINED" arm of
+  the station list keeps its slot empty in the original, ours moves `mov r14,r10` from the arm into it. Ruled out: type
+  and place of the count and the index, list and element references, a temporary or named string, `do`/`while`.
+- Parked: `08950664` (version information `requestReadString`, 2968 bytes): only case `0x100d` differs, by registers. The
+  original has `line` in `r8`, `position` in `r9` and `file` in `r10` and stores `file` as the zero status of the open error; ours
+  rotates the three. Ruled out: order and place of `found`, `position` and `file`, `continue`, `found` in the loop condition.
+- Parked: `089385f8`, `08938520` (address book `requestReadInt`, `processEvent`): 17 and 46 lines apart. The original
+  converts `getCancelling(state)` with `tst; subc; add #1` in the middle of the `responseReadInt` argument temporaries.
+  `int set; if (x) set = 1; else set = 0;` before the call gives the `subc` but before all temporaries; `!= 0`, `?:`,
+  `!!` in the argument give `negc` in the right place; inline helpers returning `int`, `unsigned`, `bool` give the first.
+- Parked: `0894bdf4` (radio unit, finds the remote access device): 3 instructions apart. The original loads the
+  function block into r1 and does `extu.b r1,r4` in the argument setup; ours loads r4 and extends in the delay slot.
+  Ruled out: `& 0xff`, `int` parameter, `unsigned short` read, `unsigned char` local, inline accessor.
+- Parked: `08944048` (system, `requestReadString`): only the two address loops differ, the list reference and the
+  `part` string swap `r11` and `r12`. Ruled out: `do`/`while`, `i` or a reference to `part` declared outside, the list as a
+  pointer or bound after the state test, `int` casts of the bytes.
+
+## Satellite tuner (`tuner/CSDARSTunerPresCtrl*`, 0x8956000-0x895c000)
+
+- Parked: `0895751c` (registers the audio source): the same code, but the original does `add #100,r1` between the state
+  load and `cmp/eq #2`, ours puts it in the branch's delay slot. Ruled out: the attribute getter with and without a
+  local for the proxy, pointer locals, `switch`, `?:`, the inverted test, `-fno-gcse`.
+- Parked: `0895a8a8` (data loaded from persistency): one instruction apart. The `CHBTime(1, 0)` limit is a block local and
+  its destructor gets a fresh `r14 + 4` in the original, ours reuses `r8`. Ruled out: a temporary, a bound reference, `const`,
+  nested tests, `break`, inline helpers, `switch`, `-fno-gcse`.
+- Untried: `08959e7c`, `08958728`, `08958aac` (constructor and destructors; the class has seven bases).
+
+## Messages (`sms/`, 0x895c000-0x8970000)
+
+- Parked: `0896e960`, `0896e9a4` (job base constructor): `mov r15,r14` is scheduled one slot later than the original and the
+  store order differs with it. Ruled out: every order of the five assignments, every split between initialisers and body.
+- Parked: `0896c8d4` (add a send job to a batch): the object list address (`r10`) is computed before the send job's object
+  (`r11`) in the original. Ruled out: references and pointers for either, a local for either mode, swapped comparisons.
+- Untried: `0896440c` (presentation controller constructor).
+- Untried: `0895d528`, `0895de3c`
+  (SMS-for-Bluetooth client base and proxy). Skipped: `0895e0a4`,
+  `0895e3f0` (static-initialiser glue).
+- Skipped: `08966e20`, `089695fc` (static-initialiser glue for the trace infos).
+
+## Spare part number (`diag/CMUSparePartNumber*`, 0x8954000-0x8956000)
+
+- Parked: `089544b0` (number received): the string iterator is in `r8` and the "000" temporary in `r9`, ours swaps them.
+  Ruled out: named temporaries, references, inline helpers around `advance` and `replace`.
+- Skipped: `08955030` and `089545e4` (their first
+  instructions belong to the function before).
