@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
-#include "CHBTrace.h"
+#include "CMixerControl.h"
 
 enum { TRACE_INFO = 64 };
 
@@ -138,27 +138,6 @@ extern const int g_outputSlot[] __asm__("d_09634d74");
 extern const char *const g_outputNames[] __asm__("d_09a39d4c");
 extern const char *const g_inputNames[] __asm__("d_09a39d68");
 
-struct CMixerOutput {
-    int m_input;
-    int m_output;
-    int m_handle;
-};
-
-class CMixerGraph {
-public:
-    int start() __asm__("FUN_087f39fc");
-    int stop() __asm__("FUN_087f3a60");
-    int attach(CMixerOutput *out) __asm__("FUN_087f3b70");
-    int detach(CMixerOutput *out) __asm__("FUN_087f3c28");
-    int setDelay(int ms) __asm__("FUN_087f3cc4");
-
-    int m_0;
-    int m_handle;
-    int m_8;
-    int m_c;
-    int m_10;
-};
-
 int CMixerGraph::start()
 {
     CHBTrace trace(&traceGraphStart);
@@ -244,16 +223,6 @@ int CMixerGraph::setDelay(int ms)
     }
     return 0;
 }
-
-class CMixerControl {
-public:
-    int connect(unsigned int input, int output, int delay, int d) __asm__("FUN_087ed8c4");
-    int disconnect(int output) __asm__("FUN_087eda18");
-
-    int m_0;
-    CMixerGraph m_graphs[5];
-    CMixerOutput m_outputs[3];
-};
 
 int CMixerControl::connect(const unsigned int input, const int output, int delay, int d)
 {

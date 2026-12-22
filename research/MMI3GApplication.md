@@ -2821,3 +2821,5 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `isEmpty()` result swap r1/r2, and the delay slot of the `entryId == 0` branch is filled from the target instead of
   the fall-through. Copying the media struct matches only with 64-bit fields at 8, 16 and 32. Ruled out: `||` for the
   negated `&&`, `isEmpty()` before or after `c_str()`, `int` for `bool`, references for the name and the folder path.
+- Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d8f1a 087d9abc` start inside the previous
+  function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
