@@ -1475,7 +1475,8 @@ Parked:
   `tst r1,r1; bt` test without a handle object, but sets the flag with `mov #0,r1` on the invalid path and `movt r1`
   after the compare where the firmware branches to the end and loads `mov #1,r1`. The positive form
   (`if (..) return true; return false;`) gives `bt.s; mov #1,r1; mov #0,r1`. A compare-only helper for the ids and a
-  `do`/`while (0)` or `while (..) { ..; break; }` around the flag fold the test away.
+  `do`/`while (0)` or `while (..) { ..; break; }` around the flag fold the test away. An `int` predicate folds it away too;
+  a `bool` local for the predicate's result, `== true` and an inverted call test change nothing for the better.
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, 32 of 354 halfwords): the body matches (status at
   `m_player->m_118`, `m_entryCount = position.m_count` passed on to `requestPlaylistUpdate`, the file change trace as
   `info(fmt, m_entryID, entryID)` under `entryID != m_entryID`, `playPosition.m_id` set before `m_time`) but `this`
