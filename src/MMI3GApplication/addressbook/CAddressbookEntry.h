@@ -141,6 +141,8 @@ private:
 
 class CAddressbookEntry {
 public:
+    CAddressbookEntry();
+    virtual ~CAddressbookEntry();
     long long id() const __asm__("FUN_085bd450");
     void setId(const long long &id) __asm__("FUN_085bd384");
     void clear() __asm__("FUN_085be108");
@@ -161,6 +163,9 @@ public:
     bool navi(CAddressbookNavi &navi, const unsigned &index) const __asm__("FUN_085bde8c");
     bool address(CAddressbookAddress &address, const unsigned &index) const __asm__("FUN_085bdf78");
     bool phone(CAddressbookPhone &phone, const unsigned &index) const __asm__("FUN_085be058");
+
+private:
+    int m_4[83];
 };
 
 #endif
