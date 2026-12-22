@@ -2752,10 +2752,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   and keeps `timeChanged` in `r4`; ours swaps `r4`/`r5`. The last call needs `int sent = 1; sent &= attribute.send(0, -1);`,
   the two validity tests separate `if`s. Ruled out: operand order, by-value, by-reference and pointer getters, `== 1`/`> 0`
   tests, `bool`/`unsigned` flags, all declaration orders.
-- `089a4c40`, `089a4e80` (`CTIMTunerPresCtrl` destructors): after the `m_audioManagement` block the original recomputes the
-  base-class addresses, ours keeps them in registers (cse follows past the skipped block). A repeated
-  `if (m_audioManagement)` around `releaseProxy` stops that and leaves only the extra test and the address of
-  `m_carKombi`. Ruled out: `else {}`, `do/while (0)`, proxy and listener locals, `-fno-gcse`, `-fno-cse-skip-blocks`.
 - `0899636c` (`CTelephonyCallListActionHandlerImpl::sendDisconnectResonUpdate`): the inner search of `m_callDurations` keeps
   `m_phone` in `r4` and adds the list offset in place, ours loads it into `r2` and copies it; the rest is identical. Ruled out:
   the `&& !seconds` loop condition (the `break` form is right), list and element references, `while` and swapped comparisons.
@@ -3147,8 +3143,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   firmware has `bf <loop test>; bra <end>`, ours `bt <end>; bra <loop test>`. Ruled out: about 30 condition, loop, early
   return, `goto` and `switch` forms.
 - Parked: `0869be34`, `0869bf7c`, `0869c08c` (`CASWDLDigitalRightsManager` destructors): ours keeps `this + 16` and
-  `this + 52` in registers from the vtable store to the base destructor, the firmware computes them again (as `089de194`).
-  Ruled out: casts, local base pointers, twelve cse/gcse/scheduling flags.
+  `this + 52` in registers from the vtable store to the base destructor, the firmware computes them again.
+  Untried: a null-checked base conversion in the body (`subSystemOf` in `most/CGSpeechIOImpl.cc`). Ruled out: casts, local base pointers, twelve cse/gcse/scheduling flags.
 - Parked: `0869c670` (`reportStatusOfSwIds`): the firmware extends `bytes[4]` once more (`extu.b`) for the trace call,
   which also swaps r10 and r11 (`id`, `this`). Ruled out: about 60 byte/word split forms, inline helpers, local order.
 - Parked: `0869f13c` (`CASWDLDigitalRight::read`): the firmware computes the address of `m_valid` first and then tests

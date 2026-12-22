@@ -8,6 +8,34 @@ extern const char s_0970ed28[] __asm__("s_0970ed28");
 extern const char *audioRoleName __asm__("d_09a50468");
 extern const char *carKombiRoleName __asm__("d_09a50464");
 
+static inline CTIMDeviceListener *deviceListenerOf(CTIMTunerPresCtrl *self)
+{
+    return self;
+}
+
+CTIMTunerPresCtrl::~CTIMTunerPresCtrl()
+{
+    m_pendingTimer = 0;
+    m_playbackTimer.stop();
+    m_statusTimer.stop();
+    m_device->getStatus().removeListener(this);
+    m_device->getMessageList().removeListener(this);
+    m_device->getPlayback().removeListener(this);
+    m_device->getRecordTimer().removeListener(this);
+    m_device->getMemoUsage().removeListener(this);
+    m_device->getRecordingSettings().removeListener(this);
+    m_device->getMessageFrequencyList().removeListener(this);
+    m_device->removeListener(deviceListenerOf(this));
+    if (m_audioManagement) {
+        m_audioManagement->removeListener(0xc0000005, this);
+        CAudioManagementProxy::releaseProxy(audioRoleName);
+    }
+    if (m_carKombi) {
+        m_carKombi->removeListener(this);
+        CCarKombiProxy::releaseProxy(carKombiRoleName);
+    }
+}
+
 CTIMTunerPresCtrl::CTIMTunerPresCtrl()
     : m_device(CTIMDevice::create(0, this, 0)),
       m_audioManagement(CAudioManagementProxy::getProxy(audioRoleName)),
