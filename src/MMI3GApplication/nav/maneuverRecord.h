@@ -54,7 +54,9 @@ struct SManeuverRecord {
     char m_hasSymbols;
     short m_hasSignpost;
     char m_2312[8];
-    char m_signpost[928];
+    char m_signpost[920];
+    int m_announced;
+    int m_3244;
     int m_first;
     int m_3252[3];
     SManeuverPart m_from;
