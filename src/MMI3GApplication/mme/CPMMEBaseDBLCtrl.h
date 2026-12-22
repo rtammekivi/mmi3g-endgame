@@ -159,11 +159,13 @@ public:
                                        const long long &entryId, int a);
     virtual void setDeviceIsReadyForPlayback(const long long &entryId, const long long &rootMode, const CHBString &filename,
                                              const CFolderPath &folderPath, const long long &position);
+    virtual void onSyncForced(const uint64 &mediaId, int forced);
 };
 
 class CPMMEPlayer {
 public:
     void playFile(int mediaId, int position, const CHBString &filename) __asm__("FUN_0918d7c0");
+    void setActiveMedia(uint64 deviceId, int enabled, uint64 mediaId, int a, const int &b) __asm__("FUN_0918d768");
 };
 
 class CMediaDMSListener {

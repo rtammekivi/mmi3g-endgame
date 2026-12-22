@@ -7385,3 +7385,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   fallback call's result copied the same way: `T *p; if (m_p) { p = m_p; } else { p = lookup(...); }`.
   `p = m_p; if (!p) p = lookup(...)` loads straight into the saved register and `m_p ? m_p : lookup(...)` also
   changes how earlier members are addressed (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_updateTables.cc`).
+- **Validity checks that load the state, then the value, then compare** (`mov.l @(56,r1),r1`, the value load,
+  `mov r1,r0; cmp/eq #2,r0`): `int state = m->state; int value = m->getValue(); if (state != 2) { ...; return; }`,
+  once per value. Several arms of two switches that jump to one shared call are a `bool update` set in the arms and
+  tested after both switches (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_processEvent.cc`).

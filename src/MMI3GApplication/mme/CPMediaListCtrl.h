@@ -138,7 +138,7 @@ struct SPlayerModelEvent {
 };
 
 struct SMediastoreSync {
-    int m_0[2];
+    unsigned long long fileId;
     unsigned long long time;
 };
 
@@ -160,9 +160,12 @@ struct SMediastoreModel {
     int audioState;
     char m_144[0xa8 - 0x90];
     int isAudioStateValid;
-    char m_172[0xcc - 0xac];
+    char m_172[0xb4 - 0xac];
+    int isSyncStateValid;
+    char m_184[0xcc - 0xb8];
     int syncState;
-    char m_208[0xe4 - 0xd0];
+    char m_208[0xe0 - 0xd0];
+    int isSyncValid;
     int isEventValid;
     int event;
     long long eventMsid;
