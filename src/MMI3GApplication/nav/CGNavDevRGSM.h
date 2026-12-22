@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "CGNavDevCtrl.h"
+#include "CGNavDevStateMachines.h"
 
 class CGNavDevCommandListener {
 public:
@@ -31,7 +31,7 @@ private:
     int m_76[2];
 };
 
-class CGNavDevRGSM : public CGNavDevRG, public CGNavDevCommandListener {
+class CGNavDevRGSM : public CGNavDevMachine, public CGNavDevCommandListener {
 public:
     enum State {
         STATE_DISCONNECTED,
@@ -71,10 +71,16 @@ public:
     virtual void restartGuidance(const int &routeHandle) __asm__("FUN_08d72a5c");
     virtual void restartGuidanceAfterReboot(const CNavRoute &route, const int &routeHandle) __asm__("FUN_08d72930");
     virtual void setStartPosition(const CNavLocation &location) __asm__("FUN_08d72ae8");
+    virtual void clearStartPosition();
+    virtual void calculate(const CNavRoute &route, const int &isExclusive, const unsigned short &options);
+    virtual void startCalculatedGuidance(const int &routeHandle);
+    virtual void removeWay(const int &routeHandle);
+    virtual void removeAllWays(const int &routeHandle);
     virtual void setBlock(int length) __asm__("FUN_08d72bcc");
     virtual void setBlock(const CGSegmentId &from, const CGSegmentId &to, const int &flags) __asm__("FUN_08d72c3c");
     virtual void clearBlock() __asm__("FUN_08d72d18");
     virtual void clearBlock(const CGSegmentId &segmentId) __asm__("FUN_08d72d80");
+    virtual void clearRoute();
     virtual void deleteTours(const CGNavDevIntList &handles) __asm__("FUN_08d72e40");
     virtual void setTourVisibility(const CGNavDevSegmentId &segmentId, const unsigned &visibility) __asm__("FUN_08d72ecc");
     virtual void importTours() __asm__("FUN_08d72fb0");

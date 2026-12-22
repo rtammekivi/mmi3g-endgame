@@ -1,7 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN13CNavTripStartC1Ev=0x08e3a9fc _ZN13CNavTripStartD1Ev=0x08e3aab0 _ZN18CNavTripDefinitionC1Ei=0x08e31f4c _ZN18CNavTripDefinitionD1Ev=0x08e322b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 */
+#include "CGNavDevCtrl.h"
 #include "CGNavDevRGAlternativSM.h"
-#include "CGNavDevRequests.h"
+#include "CGNavDevTypes.h"
 
 extern const char s_sendingRPCalculateExRouteHandle[] __asm__("s_0983f0e0");
 extern const char s_sendingRouteKillingRouteParameterRouteHandle[] __asm__("s_0983ed50");

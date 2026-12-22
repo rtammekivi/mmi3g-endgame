@@ -57,7 +57,7 @@ public:
 
 protected:
     int observe(unsigned short functionId, int isOnce) __asm__("FUN_08d68860");
-    int removeObservation(unsigned short functionId, int unused, int flags) __asm__("FUN_08d68880");
+    int removeObservation(unsigned short functionId) __asm__("FUN_08d68880");
     CGNavDevCtrl *controller() const __asm__("FUN_08d6889c");
 
     CHBString m_name;
@@ -69,30 +69,6 @@ protected:
 class CGNavDevOnOff : public CGNavDevMachine {
 public:
     CGNavDevOnOff(const CHBString &name, CGNavDevCtrl *controller) : CGNavDevMachine(name, controller) {}
-};
-
-class CGNavDevRG : public CGNavDevMachine {
-public:
-    CGNavDevRG(const CHBString &name, CGNavDevCtrl *controller) : CGNavDevMachine(name, controller) {}
-    virtual void startGuidance(const CNavRoute &route);
-    virtual void stopGuidance();
-    virtual void restartGuidance(const int &routeHandle);
-    virtual void restartGuidanceAfterReboot(const CNavRoute &route, const int &routeHandle);
-    virtual void setStartPosition(const CNavLocation &location);
-    virtual void clearStartPosition();
-    virtual void calculate(const CNavRoute &route, const int &isExclusive, const unsigned short &options);
-    virtual void startCalculatedGuidance(const int &routeHandle);
-    virtual void removeWay(const int &routeHandle);
-    virtual void removeAllWays(const int &routeHandle);
-    virtual void setBlock(int length);
-    virtual void setBlock(const CGSegmentId &from, const CGSegmentId &to, const int &flags);
-    virtual void clearBlock();
-    virtual void clearBlock(const CGSegmentId &segmentId);
-    virtual void clearRoute();
-    virtual void deleteTours(const CGNavDevIntList &handles);
-    virtual void setTourVisibility(const CGNavDevSegmentId &segmentId, const unsigned &visibility);
-    virtual void importTours();
-    virtual void changeRouteOptions(const int &routeHandle, const unsigned char &destination, const CHBString &node, const CNavRouteOption &options);
 };
 
 class CGNavDevLI : public CGNavDevMachine {

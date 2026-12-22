@@ -26,6 +26,20 @@ private:
     int m_0[14];
 };
 
+class CNavTripChange {
+public:
+    CNavTripChange();
+    ~CNavTripChange();
+
+private:
+    int m_0[53];
+};
+
+struct CNavRouteCriteria {
+    int m_criteria[32];
+};
+
+const CNavRouteCriteria &navRouteCriteria(CNavRouteCriteria &criteria, int &count, const CNavRouteOption &options) __asm__("FUN_08d8a3b8");
 const CNavTripDefinition &navTripDefinition(CNavTripDefinition &definition, const CNavRoute &route) __asm__("FUN_08d8b2b0");
 const CNavTripStart &navTripStart(CNavTripStart &start, const CNavLocation &location) __asm__("FUN_08d89e58");
 const CGSegmentId &navSegmentId(CGSegmentId &segmentId, const CGNavDevSegmentId &source) __asm__("FUN_08d8afe4");
@@ -104,6 +118,7 @@ public:
     int blockAhead(unsigned short routeHandle, int length) __asm__("FUN_08e2c588");
     int blockSegments(unsigned short routeHandle, int isBlocked, int flags, const CGSegmentId &from, const CGSegmentId &to) __asm__("FUN_08e2c360");
     int blockSegment(unsigned short routeHandle, int isBlocked, int flags, const CGSegmentId &segmentId) __asm__("FUN_08e2c468");
+    int changeTrip(unsigned short routeHandle, unsigned char destination, const CHBString &node, const CGNavDevByteList &criteria, const CNavTripChange &change) __asm__("FUN_08e2c8bc");
     int deleteTours(const CGNavDevIntList &handles) __asm__("FUN_08e2c7d0");
     void setTourVisibility(const CGSegmentId &segmentId, const int &visibility) __asm__("FUN_08e2bd08");
 

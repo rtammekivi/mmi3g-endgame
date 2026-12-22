@@ -10,6 +10,7 @@
 
 CHBMemoryStream &operator>>(CHBMemoryStream &stream, CHBString &value) __asm__("FUN_0807809c");
 
+const char *mostFunctionName(int functionId) __asm__("FUN_08d883f8");
 const char *navResultName(int result) __asm__("FUN_08d89e18");
 const char *navCriterionName(int criterion) __asm__("FUN_08d89d20");
 const char *navMetricSystemName(int metricSystem) __asm__("FUN_08d89dc0");
@@ -87,6 +88,7 @@ private:
 
 class CGNavDevByteList {
 public:
+    void append(const unsigned char &value) __asm__("FUN_08066ae0");
     CGNavDevByteList();
     ~CGNavDevByteList();
     const int &count() const { return m_count; }
@@ -118,11 +120,14 @@ public:
 
 class CGNavDevLanes {
 public:
+    CGNavDevLanes();
+    ~CGNavDevLanes();
     const int &count() const { return m_count; }
     const CGNavDevLane &at(int index) const __asm__("FUN_080c1678");
 
 private:
     int m_count;
+    int m_4[15];
 };
 
 class CGNavDevSpeaker {

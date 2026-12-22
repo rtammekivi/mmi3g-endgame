@@ -3,20 +3,43 @@
 
 #pragma interface
 
+#include "CGNavDevRGSM.h"
 #include "CGNavDevRequests.h"
 #include "CGNavDevStateMachines.h"
 #include "CGNavDevTypes.h"
 
 class CGNavDevDirectionToWaypoint;
 class CGNavDevDistanceToBaseline;
-class CGNavDevManeuverDescriptorEx;
-class CGNavDevManeuverDistance;
 class CGNavDevPositionAttributes;
 class CGNavDevPositionToManeuver;
-class CGNavDevRerouteInformation;
 class CGNavDevRouteDistance;
 class CGNavDevTrackpointMode;
 class CGNavDevTrailMemoryUtilization;
+
+class CGNavDevManeuverDistance {
+public:
+    CGNavDevManeuverDistance();
+    ~CGNavDevManeuverDistance();
+
+private:
+    int m_0[4];
+};
+
+class CGNavDevRerouteInformation {
+public:
+    CGNavDevRerouteInformation();
+
+private:
+    int m_0[4];
+};
+
+class CGNavDevDistanceInformation {
+public:
+    CGNavDevDistanceInformation();
+
+private:
+    int m_0[4];
+};
 
 class CGNavDevObject {
 public:
@@ -155,14 +178,14 @@ public:
     virtual void setRG_TurnToStreet(const CHBString &street) __asm__("FUN_08d7c330");
     virtual void setRG_DistanceToNextManeuver(const CGNavDevManeuverDistance &distance) __asm__("FUN_08d7c3a8");
     virtual void setRG_NextManeuverDescriptor(const CGManeuverDescriptor &maneuver) __asm__("FUN_08d7c43c");
-    virtual void setRG_NextManeuverDescriptorEx(const CGNavDevManeuverDescriptorEx &maneuver) __asm__("FUN_08d7c4d0");
+    virtual void setRG_NextManeuverDescriptorEx(const CGManeuverDescriptor &maneuver) __asm__("FUN_08d7c4d0");
     virtual void setRG_NextManeuverIcon(const CHBMemoryStream &icon) __asm__("FUN_08d7c5d8");
     virtual void setRG_ManeuverDescriptionList(const CHBMemoryStream &maneuvers) __asm__("FUN_08d7c564");
-    virtual void setRG_DistanceToNextDestination(const int &distance) __asm__("FUN_08d7c64c");
-    virtual void setRG_AirDistanceToNextDestination(const int &distance) __asm__("FUN_08d7c6c0");
-    virtual void setRG_TimeToNextDestination(const int &time) __asm__("FUN_08d7c734");
-    virtual void setRG_TimeToNextDestinationEx(const int &time) __asm__("FUN_08d7c7a8");
-    virtual void setRG_DirectionToNextDestination(const int &direction) __asm__("FUN_08d7c81c");
+    virtual void setRG_DistanceToNextDestination(int distance) __asm__("FUN_08d7c64c");
+    virtual void setRG_AirDistanceToNextDestination(int distance) __asm__("FUN_08d7c6c0");
+    virtual void setRG_TimeToNextDestination(int time) __asm__("FUN_08d7c734");
+    virtual void setRG_TimeToNextDestinationEx(int time) __asm__("FUN_08d7c7a8");
+    virtual void setRG_DirectionToNextDestination(int direction) __asm__("FUN_08d7c81c");
     virtual void setRG_BlockActive(const int &isActive) __asm__("FUN_08d7c890");
     virtual void setRG_UnfulfilledRouteOptions(const CNavRouteOption &options) __asm__("FUN_08d7c904");
     virtual void setRG_LaneRecommendation(const CGNavDevLanes &lanes) __asm__("FUN_08d83068");
@@ -244,6 +267,7 @@ public:
     void responseLI_GetDetailsResult(const int &result, const CNavLocation &location, int requestHandle) __asm__("FUN_08d7e90c");
     void responseLI_GetLocationDescriptionTransformResult(const int &result, const CNavLocation &location, int requestHandle) __asm__("FUN_08d7e9c4");
     void setRG_CurrentRouteHandle(const int &routeHandle) __asm__("FUN_08d7c244");
+    void setRG_DistanceInformation(const CGNavDevDistanceInformation &information) __asm__("FUN_08d7cbbc");
     void responseRG_BlockRouteAccepted(int isAccepted) __asm__("FUN_08d7ebe4");
     void responseRG_RestartRouteGuidanceAfterRebootResult(const int &result, int useRoute) __asm__("FUN_08d7ec4c");
     void responseSO_GetVicinityDescriptionResult(const int &result, const CNavLocation &current, const CGNavDevSignpost &currentSignpost, const CNavLocation &next, const CGNavDevSignpost &nextSignpost, const CNavLocation &previous, const CGNavDevSignpost &previousSignpost, const int &requestHandle) __asm__("FUN_08d7ee5c");
@@ -257,7 +281,7 @@ private:
     int m_1a24[16];
     CGNavDevConfiguration *m_configuration;
     CGNavDevOnOff *m_onOff;
-    CGNavDevRG *m_routeGuidance;
+    CGNavDevRGSM *m_routeGuidance;
     CGNavDevLI *m_locationInput;
     CGNavDevAFA *m_audio;
     CGNavDevETC *m_control;

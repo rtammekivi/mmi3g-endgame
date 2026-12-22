@@ -1,7 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
 /* asmtree-syms: _ZN10CNavGeoPosC1Ev=0x08340410 _ZN10CNavGeoPosD1Ev=0x0834043a _ZN12CNavLocationD1Ev=0x080ff20c _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 */
+#include "CGNavDevCtrl.h"
 #include "CGNavDevRGAlternativSM.h"
-#include "CGNavDevRequests.h"
+#include "CGNavDevTypes.h"
 
 extern const char s_receivedNEWROUTEARRIVEDGuidanceState[] __asm__("s_0983f000");
 extern const char s_setGuidanceStateToPlanned[] __asm__("s_0983f030");
