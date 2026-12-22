@@ -411,6 +411,9 @@ public:
     void processContainerUpdate();
     void processContainersInArea();
     void discardSceneryTiles();
+    void discardImageTiles();
+    void setAreas(const CGSceneryAreaMap &areas);
+    void traceCoverage() __asm__("FUN_08d195a0");
 
 private:
     static int isIntersecting(const CGSceneryArea &area, const CScreenRect &bounds)

@@ -7630,6 +7630,8 @@ split src/MMI3GApplication/mapviewer/CGSceneryData_layers.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_requests.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_scheduling.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_events.cc
+split src/MMI3GApplication/mapviewer/CGSceneryData_imageTiles.cc
+split src/MMI3GApplication/mapviewer/CGSceneryData_setAreas.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_images.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_tiles.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_update.cc
