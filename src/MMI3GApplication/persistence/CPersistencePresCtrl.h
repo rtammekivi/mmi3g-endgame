@@ -33,6 +33,9 @@ public:
     int at(int index) const __asm__("FUN_08077918");
     CHBString &operator=(const char *text) __asm__("FUN_0806a1b8");
     int format(char *buffer, int size, const char *text, ...) __asm__("FUN_0807864c");
+    int format(const char *text, ...) __asm__("FUN_080786c8");
+    CHBString &append(const char *text) __asm__("FUN_08078aec");
+    void truncate(int length) __asm__("FUN_080787e0");
 
 private:
     SHBStringRep *m_rep;
@@ -41,15 +44,19 @@ private:
 class CPersistenceData {
 public:
     CPersistenceData();
+    CPersistenceData(int capacity);
     CPersistenceData(const CPersistenceData &other);
     ~CPersistenceData();
     CPersistenceData &operator=(const CPersistenceData &other) __asm__("FUN_08444368");
     char &at(int index) __asm__("FUN_0835cd80");
     const char &at(int index) const __asm__("FUN_0832be04");
     void append(const char &value) __asm__("FUN_0832bf24");
+    void insert(int index, int count, const char *values) __asm__("FUN_0832be38");
     void appendNumber(const unsigned short &value) __asm__("FUN_09078e98");
     void appendString(const CHBString &text) __asm__("FUN_09079160");
     void appendText(const char *text) __asm__("FUN_090790dc");
+    void appendByte(const unsigned char &value) __asm__("FUN_09079034");
+    void terminate() __asm__("FUN_09078e58");
     void resize(int size, const char &value) __asm__("FUN_0837d72c");
     const int &size() const { return m_count; }
 
@@ -100,7 +107,7 @@ public:
     virtual ~CSPHPersistenceStub();
     virtual void onMessage();
     virtual void onDebugCommand();
-    virtual void s4();
+    virtual void mediumChanged(const int &medium);
     virtual void onRequestWriteInt(const int &nameSpace, const long long &key, const int &value);
     virtual void onRequestReadInt(const int &nameSpace, const long long &key);
     virtual void onRequestWriteBuffer(const int &nameSpace, const long long &key, const CPersistenceData &data);
@@ -139,7 +146,12 @@ public:
     virtual void responseStoreDB(const int &result);
     virtual void s36();
     virtual void s37();
-    int m_4[28];
+    const int &medium() const { return m_medium; }
+
+private:
+    int m_4[26];
+    int m_medium;
+    int m_70;
 };
 
 class CSPHPersistenceClientBase {
@@ -224,7 +236,17 @@ public:
 
     int m_4[2];
     unsigned m_size;
-    int m_10;
+    int m_position;
+};
+
+class CByteSource {
+public:
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual int read(void *data, int size);
 };
 
 class CDiagBusData {
@@ -236,10 +258,12 @@ public:
     const unsigned char *data() const __asm__("FUN_0807d964");
     const unsigned &size() const { return m_stream.m_size; }
     CByteStream &stream() { return m_stream; }
+    CByteSource &source() { return m_source; }
+    void rewind() { m_stream.m_position = 0; }
     void clear() __asm__("FUN_0807a1cc");
 
 private:
-    int m_0;
+    CByteSource m_source;
     CByteStream m_stream;
 };
 
@@ -550,7 +574,10 @@ private:
     CIOCPresCtrlVersion *m_softwareVersionIOC;
 };
 
-class CDatabaseAccessPresCtrl {
+struct sqlite3;
+struct sqlite3_stmt;
+
+class CDatabaseAccessPresCtrl : public CHBDebugClient {
 public:
     CDatabaseAccessPresCtrl(CSPHPersistenceStub *stub);
     virtual ~CDatabaseAccessPresCtrl();
@@ -575,9 +602,26 @@ public:
     int requestRestartDB() __asm__("FUN_088ff778");
     void enterDiagnoseMode() __asm__("FUN_08900dd8");
     void exitDiagnoseMode() __asm__("FUN_08900cdc");
+    void requestSetMedium(const int &medium) __asm__("FUN_08900b64");
+    int checkTable(const char *name) __asm__("FUN_088ff834");
+    int integrityCheckDatabase() __asm__("FUN_0890097c");
+    int writeBuffer(const int &nameSpace, const long long &key, const CPersistenceData &data)
+        __asm__("FUN_08901408");
 
 private:
-    int m_4[23];
+    int isValidDatabase(const char *path) __asm__("FUN_088ff97c");
+    int checkIntegrity() __asm__("FUN_08900590");
+    int createTables() __asm__("FUN_089006e4");
+    void copyToRam(const char *path) __asm__("FUN_088ff818");
+    void copyToFlash() __asm__("FUN_08900b0c");
+    int prepare(const char *update, sqlite3_stmt **statement, const int &nameSpace, const long long &key)
+        __asm__("FUN_088ffb8c");
+
+    CSPHPersistenceStub *m_stub;
+    sqlite3 *m_database;
+    int m_1c[14];
+    const char *m_writeBuffer;
+    int m_58[2];
 };
 
 class CHBLogDevInfoEvent {
