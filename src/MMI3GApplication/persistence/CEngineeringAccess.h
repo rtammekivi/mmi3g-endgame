@@ -585,6 +585,7 @@ public:
     virtual ~CEngineeringAccessTunerAnnouncement();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_0891f58c");
     virtual void requestReadString(const long long &key) __asm__("FUN_0891fb68");
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_0891feac");
     virtual void requestReadInt(const long long &key) __asm__("FUN_0891f88c");
     virtual void setNotification() __asm__("FUN_0891f374");
     virtual void processEvent(const SEngineeringEvent &event);
@@ -916,10 +917,39 @@ public:
     CMostAllocationClient *m_allocationClient;
 };
 
-class CEngineeringAccessHmi : public CEngineeringAccess {
+class CHmiDiagnosisListener {
+public:
+    virtual ~CHmiDiagnosisListener();
+    virtual void processDiagnosisEvent(const SEngineeringEvent &event);
+
+    int m_4[3];
+};
+
+class CHmiDiagnosis {
+public:
+    void setPopupLock(const int &locked) __asm__("FUN_09177a70");
+    void setMenuTimeout(int timeout) __asm__("FUN_09177cc8");
+    int storeMenuTimeout(CHmiDiagnosisListener *listener, int timeout) __asm__("FUN_09177d00");
+    void setTrafficProgram(const unsigned &state) __asm__("FUN_09177b18");
+    int storeTrafficProgram(CHmiDiagnosisListener *listener, const unsigned &state) __asm__("FUN_09177b50");
+    void setEngineeringMenu(const unsigned &state) __asm__("FUN_09177d9c");
+    int storeEngineeringMenu(CHmiDiagnosisListener *listener, const unsigned &state) __asm__("FUN_09177dd4");
+    void setLanguagePopup(const unsigned &state) __asm__("FUN_09177bf0");
+    int storeLanguagePopup(CHmiDiagnosisListener *listener, const unsigned &state) __asm__("FUN_09177c28");
+    void setScreen(const unsigned &screen) __asm__("FUN_09177a3c");
+    void setBrightness(int brightness) __asm__("FUN_09177a08");
+    void setKey(unsigned char key) __asm__("FUN_09177ae0");
+    void setSkin(const unsigned &skin) __asm__("FUN_09177aa8");
+};
+
+class CEngineeringAccessHmi : public CEngineeringAccess, public CEngineeringListener, public CHmiDiagnosisListener {
 public:
     virtual ~CEngineeringAccessHmi();
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08920c9c");
     void processDiagnosis(const SEngineeringEvent &event) __asm__("FUN_08922218");
+
+    int m_84;
+    CHmiDiagnosis *m_diagnosis;
 };
 
 class CCradleClient {
