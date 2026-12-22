@@ -29,3 +29,7 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
 - `08042714` dataWriteHandler: 5 halfwords off. The original ends the buffer with the zero register that initialised
   `rest`; ours reuses the known-zero xtype. Ruled out: declaration order and dead zero initialisers, switch or a
   variable for the xtype test, char and int zeros.
+- `0804e6f4` parseOption: 23 instructions off. The original keeps the character in r0 (tested again after the skip loop)
+  and returns -1 through r1; the first test of the name scan and the order of the zero and pointer copies in the lookup
+  loop differ. Ruled out: `||` against separate guards, while/for/break loops, a switch on the delimiter, an entry
+  pointer against an index, nested else forms.
