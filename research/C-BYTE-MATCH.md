@@ -7403,3 +7403,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the members in store order with a member-initialiser list, map `_ZTV..`, the base `C2` constructors and the own
   `C1` in `asmtree-syms`, and leave the virtual destructor undefined so no vtable is emitted
   (MMI3GApplication `mme/CPMMEPlayerDBLCtrl_constructor.cc`).
+- **A 64-bit member passed by `const long long &` through a frame copy**: the member loaded into a frame slot
+  whose address is the argument is `f(..., (long long)m_id, ...)`, a cast temporary. A named local copy
+  (`long long id = m_id; f(..., id, ...)`) builds the same frame but changes which scratch registers address the
+  other far frame slots (`mov #64,r3` for the firmware's `r7`/`r1`) all through the function (zone folder
+  `vcPlaylistInfo`).

@@ -462,7 +462,7 @@ public:
     unsigned long long parentTypeFlags() __asm__("FUN_087baca8");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
-private:
+protected:
     const char *playlistName() const __asm__("FUN_087b7964");
     void traceEntry(const CPlaylistEntry &entry) __asm__("FUN_087b7c44");
     CPlaylistEntry entryFromEnd(const CFolderPath &path, const int &index) const __asm__("FUN_087bac60");
