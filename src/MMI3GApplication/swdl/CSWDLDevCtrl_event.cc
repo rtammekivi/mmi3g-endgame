@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN11CSwdlStringC1EPKc=0x08609af8 _ZN11CSwdlStringD1Ev=0x08609ae0 _ZN19CSwdlDeviceNameListD1Ev=0x08626fa0 _ZN15CSwdlMessageKeyC1Eiii=0x086b3764 _ZN15CSwdlMessageKeyD1Ev=0x086b37a8 */
 #include "CHBTrace.h"
 #include "CSWDLDevCtrl.h"
+#include "CSwdlEventMessage.h"
 
 extern const CHBTraceInfo tiDownloadEvent __asm__("d_09ce336c");
 
@@ -13,24 +14,6 @@ extern const char sBootloaderIsNotRunningInPhase3[] __asm__("s_095a9e98");
 extern const char sCRCMustNotChange[] __asm__("s_095a9ec0");
 extern const char sErrorCRCMustNotChangeSWDLWillStop[] __asm__("s_095a9ed8");
 
-struct CSwdlMessageKey {
-    CSwdlMessageKey(int id, int, int);
-    ~CSwdlMessageKey();
-
-    int m_0[11];
-};
-
-struct CSwdlEventMessage {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void send();
-
-    int m_4[8];
-    int m_value;
-};
-
-CSwdlEventMessage *createEventMessage(const CSwdlMessageKey &key) __asm__("FUN_08614a1c");
 const CSwdlStringList &deviceList(const CSwdlIntList &devices) __asm__("FUN_08624368");
 
 void CSWDLDevCtrl::onDownloadEvent(const CSwdlVersionEvent &event)

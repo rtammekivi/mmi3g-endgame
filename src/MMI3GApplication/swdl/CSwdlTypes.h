@@ -32,6 +32,7 @@ public:
     ~CSwdlIntList();
     int count() const { return m_count; }
     const int &operator[](int i) const __asm__("FUN_080d3950");
+    const int &at(int i) const __asm__("FUN_0860de48");
     void append(const int &value) __asm__("FUN_0806bec8");
 
 private:
@@ -120,6 +121,11 @@ public:
 private:
     CHBString m_name;
 };
+
+static inline CSwdlString toSwdlString(const CHBString &s)
+{
+    return CSwdlString(s);
+}
 
 CSwdlString operator+(const CSwdlString &a, const CSwdlString &b) __asm__("FUN_08609c98");
 

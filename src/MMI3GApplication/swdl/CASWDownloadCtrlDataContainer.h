@@ -1,6 +1,7 @@
 #ifndef CASWDOWNLOADCTRLDATACONTAINER_H
 #define CASWDOWNLOADCTRLDATACONTAINER_H
 
+#include "CASWDLVersion.h"
 #include "CSwdlTypes.h"
 
 struct CSwdlDeviceInfo;
@@ -92,7 +93,11 @@ struct CASWDLMetaInfoData {
 
 class CASWDLMetaInfo {
 public:
-    int isDomainUsed(const int &domain) __asm__("FUN_086440d4");
+    void start() __asm__("FUN_08649384");
+    void setPrepared(int prepared) __asm__("FUN_0864a6a8");
+    void setChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results, int valid)
+        __asm__("FUN_086465b4");
+    int isPacketUsed(const CHBString &packet) __asm__("FUN_086440d4");
     CASWDLModuleTable *modules() { return m_data.m_modules; }
 
 private:
@@ -106,16 +111,6 @@ public:
     int hasKey(const CSwdlString &key) __asm__("FUN_086e19e4");
 };
 
-class CASWDLVersion {
-public:
-    CASWDLVersion(int major, int minor, int patch);
-
-private:
-    int m_major;
-    int m_minor;
-    int m_patch;
-};
-
 class CASWDLVersionTable {
 public:
     void setVersion(const CHBString &name, const CASWDLVersion &version) __asm__("FUN_0868b498");
@@ -124,6 +119,7 @@ public:
 class CASWDLDownloadControl {
 public:
     void reset(int mode) __asm__("FUN_0868a1e4");
+    void cancel(int mode) __asm__("FUN_08689f8c");
 
 private:
     int m_0[8];
@@ -146,7 +142,7 @@ public:
     virtual void v12();
     virtual int isUnrestricted();
     virtual void v14();
-    virtual void v15();
+    virtual void reboot(int, int);
     virtual void v16();
     virtual void setUserSwdlActive(int active);
     virtual void v18();
@@ -219,6 +215,14 @@ public:
     const CSwdlIntList &invalidDevices() __asm__("FUN_08674ae4");
     void setPhase(int phase) __asm__("FUN_0867bb98");
     void selectRelease(int selected) __asm__("FUN_0867f464");
+    int selectedRelease() __asm__("FUN_0867532c");
+    void continueDownload() __asm__("FUN_08681544");
+    CSwdlFileLineList boloDevices() __asm__("FUN_086807d4");
+    CSwdlString abortReason(int) __asm__("FUN_086893d4");
+    void logAbort(int userSwdl, int id, int isMissing) __asm__("FUN_086880a0");
+    void writeLog() __asm__("FUN_08688e38");
+    void closeLog() __asm__("FUN_08686fc4");
+    void removeOldLogs() __asm__("FUN_08687904");
     CASWDLDirectory *directory() __asm__("FUN_08677e98");
     bool startReadMetaInfo() __asm__("FUN_08679fa4");
     CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");

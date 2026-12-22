@@ -7,6 +7,10 @@ class CASWDLMetaInfoReader {
 public:
     void setPath(const CSwdlString &path) __asm__("FUN_086a584c");
     int import(const CSwdlStringList &lines) __asm__("FUN_086a77a4");
+    int userSwdl() const __asm__("FUN_086a5ab0");
+    int userSwdlId() const __asm__("FUN_086a5ac4");
+    int userSwdlMedium() const __asm__("FUN_086a5af0");
+    void countAttempt() __asm__("FUN_086a5ad8");
     int target() const __asm__("FUN_086a5950");
     void setMode(int mode) __asm__("FUN_086a5978");
     void start(const CSwdlString &path, int phase) __asm__("FUN_086a86b0");

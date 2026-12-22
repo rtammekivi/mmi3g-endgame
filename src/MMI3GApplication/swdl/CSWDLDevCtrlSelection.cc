@@ -315,7 +315,7 @@ void CSWDLDevCtrlSelection::collectUsedComponents(CSwdlDomainVersions &versions)
 {
     CASWDLMetaInfo *metaInfo = CASWDownloadCtrlDataContainer::instance()->metaInfo();
     for (int i = 0; i < m_domains.count(); i++) {
-        if (m_domains[i].m_name == versions.m_domain && metaInfo->isDomainUsed(m_domains[i].m_type)
+        if (m_domains[i].m_name == versions.m_domain && metaInfo->isPacketUsed(m_domains[i].m_packet)
             && m_domains[i].m_component.length()) {
             versions.m_components.append(m_domains[i].m_component);
             versions.m_versions.append(versionText(m_domains[i].m_versionNumber));
