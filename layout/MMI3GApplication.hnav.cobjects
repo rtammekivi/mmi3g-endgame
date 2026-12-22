@@ -2423,6 +2423,12 @@ split src/MMI3GApplication/most/CMmeDevImplAllocate.cc
 split src/MMI3GApplication/most/CMmeDevImplLoadParams.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPToMOST.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPDetached.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSPChannelAllocation.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSPLogDevInfo.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaDSPParamsLoaded.cc
+split src/MMI3GApplication/most/CRemoteAccessDevImplError.cc
+split src/MMI3GApplication/most/CRemoteAccessDevImplEvent.cc
+split src/MMI3GApplication/most/dtcpFunctionName.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
