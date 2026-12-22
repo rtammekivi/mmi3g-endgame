@@ -7251,3 +7251,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`int x; if ((x = f(T(...)) ^ 1))`** keeps the slot of the temporary taken for the whole branch.
 - **Loop bound and compared value swapped in their registers**: `i = count;` (leaving the loop) written in both arms of
   the `if`/`else` instead of once after it. It adds one use of the bound, and GCC merges the two stores.
+- **A result or counter swapped with a saved parameter (`r8`/`r9`) in a function with a trace object**: declare the
+  initialised local after the `CHBTrace trace(...)` line, not before it. The scheduler still moves the `mov #0` to the top, so the
+  asm does not show the order. The same goes for `size++` on a parameter. Solved a counter, two flags and a resize.

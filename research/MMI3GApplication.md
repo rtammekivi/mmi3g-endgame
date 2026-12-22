@@ -3026,9 +3026,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `086ddb28` (four field stores of a key struct, one from a stack `short`): the original keeps `r7`'s store ahead
     of the stack load; 24 store orders, a constructor and an `int` parameter tried.
   - `086fcf88` (two `short` compares with getters, `&&`): one swap left, `mov r10,r4` before `add #30,r9` (17 shapes).
-  - `086f5220` (`CFileIO::isDirectory`): the result is `r8` and the name `r9` in the original, swapped in ours
-    (5 mode tests, a bitfield, `return result` tried).
-  - `086f9848` (boolean environment variable): same swap, the result is `r8` and the name `r9` in the original (6 shapes).
   - `086f95f0` (environment variable compare): the original pops the stack arguments after loading the trace
     destructor's address, one `add #8,r15` more than ours (5 shapes).
   - `086e4a60` (write all bytes): only the loop exit differs, the return is `written || !size`; about 25 shapes.
@@ -3037,14 +3034,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     slot; 8 shapes, the `if`/`else` form gives the right length.
   - `086fd12c` (`CDSIProxy::createAccessProxy`): two instructions swapped around the `interfaceName()` call; 6 shapes.
   - `086fd088` (`CDSIProxy::isAvailable`): `state() == 3` is materialised with `movt` and tested; 15 shapes.
-  - `086ffd14` (`CDSIVector::resize`): `this` and the size swap `r8` and `r9`; 8 shapes.
   - `086fe5dc` (`CDSIProxy::sendAsyncException`): two loads sit in the delay slots of the next call, ours one
     instruction earlier; by-value and by-reference strings, locals and accessors tried (20 shapes).
   - `086e79b0` (read a counted text): the `break` of both loops has `mov #1,r0` in its slot in ours, the first
     instruction of the append in the original; 11 loop shapes.
   - `086e3188` (three mutexes, static initialiser): ours fills the slots of the guards from the branch target; 6 shapes.
-  - `086e8e54` (`opendir` with retries): `tries` is `r11` in the original and `r9` in ours; the `access` twin matches;
-    18 declaration and loop shapes.
   - `086f6f48` (parse address ranges): the original loads the first byte to `r3` through `r2`, ours to `r0` through
     `r3`; 19 shapes.
   - `086e4944` (write a long with masks): the 64-bit masks need a `.rodata` pool in C.
