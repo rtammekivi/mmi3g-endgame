@@ -1,1 +1,6 @@
 080417e0 src/dev-videoctrl/hblog.c .rodata=08046360 .data=08048384
+08041d20 src/dev-videoctrl/log.c .rodata=080463c0
+08041f40 src/dev-videoctrl/fpga.c .rodata=080463d4
+08042040 src/dev-videoctrl/i2c.c .rodata=08046438
+080422a0 src/dev-videoctrl/parameter.c
+08042400 src/dev-videoctrl/unblock.c
