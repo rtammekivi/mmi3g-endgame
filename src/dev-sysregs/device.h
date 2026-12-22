@@ -63,5 +63,6 @@ int status_devctl();
 void status_device_add(device_t **devices, int *num);
 
 extern device_t *devices;
+extern int num_devices;
 
 #endif
