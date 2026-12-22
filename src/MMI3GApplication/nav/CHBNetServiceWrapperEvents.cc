@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZTV20CHBNetServiceWrapper=0x09855b10 _ZN20CHBNetServiceWrapperD0Ev=0x08ddf160 _ZN20CHBNetServiceWrapperD1Ev=0x08ddf270 _ZN20CHBNetServiceWrapperC1EP18CHBMOSTInformationP18CHBMOSTDiagnostics=0x08ddf450 _ZN28CHBMOSTServiceBrokerListenerC2Ev=0x08dd59b4 _ZN28CHBMOSTServiceBrokerListenerD2Ev=0x08dd5180 _ZN24CHBServiceStatusListenerC2Ev=0x0808adb8 _ZN24CHBServiceStatusListenerD2Ev=0x0808addc _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN26CHBNetServiceErrorListenerC2Ev=0x08dd59d8 _ZN26CHBNetServiceErrorListenerD2Ev=0x08dd51a0 _ZN28CHBNetServiceTimeoutListenerC2Ev=0x08dd59fc _ZN28CHBNetServiceTimeoutListenerD2Ev=0x08dd51c0 _ZN13CHBSyncJobMapC1Ei=0x08ddf438 _ZN13CHBSyncJobMapD1Ev=0x0861dc2c _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN16CHBMessageStreamC1Ei=0x0807dc60 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade */
+/* asmtree-syms: _ZN17CHBMostOutMessageC1Ev=0x0808cd14 _ZN17CHBMostOutMessageD1Ev=0x0808cdc0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 _ZTV20CHBNetServiceWrapper=0x09855b10 _ZN20CHBNetServiceWrapperD0Ev=0x08ddf160 _ZN20CHBNetServiceWrapperD1Ev=0x08ddf270 _ZN20CHBNetServiceWrapperC1EP18CHBMOSTInformationP18CHBMOSTDiagnostics=0x08ddf450 _ZN28CHBMOSTServiceBrokerListenerC2Ev=0x08dd59b4 _ZN28CHBMOSTServiceBrokerListenerD2Ev=0x08dd5180 _ZN24CHBServiceStatusListenerC2Ev=0x0808adb8 _ZN24CHBServiceStatusListenerD2Ev=0x0808addc _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN26CHBNetServiceErrorListenerC2Ev=0x08dd59d8 _ZN26CHBNetServiceErrorListenerD2Ev=0x08dd51a0 _ZN28CHBNetServiceTimeoutListenerC2Ev=0x08dd59fc _ZN28CHBNetServiceTimeoutListenerD2Ev=0x08dd51c0 _ZN13CHBSyncJobMapC1Ei=0x08ddf438 _ZN13CHBSyncJobMapD1Ev=0x0861dc2c _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN16CHBMessageStreamC1Ei=0x0807dc60 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN25CHBMOSTServiceAddressListC1Ev=0x080631c8 _ZN25CHBMOSTServiceAddressListD1Ev=0x0806318c _ZN21CHBMOSTServiceAddressC1Ev=0x08063a9c _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade */
 #include "CHBNetServiceWrapperEvents.h"
 
 int hbThreadId() __asm__("FUN_08083014");
@@ -246,4 +246,42 @@ void CHBNetServiceWrapper::onSyncDeinitResourceCompleted(const CHBString &handle
     } else {
         trace.error(s_deinitNoJob, handle.c_str());
     }
+}
+
+extern const CHBTraceInfo traceTransmit __asm__("d_09d0fe24");
+extern const char s_transmitted[] __asm__("s_09855d68");
+extern const char s_retriesOver[] __asm__("s_09855d9c");
+int netServiceSend(const CHBMostOutMessage *message) __asm__("FUN_09370fd4");
+void hbSleep(int ms) __asm__("FUN_08080784");
+
+enum {
+    TRACE_MESSAGES = 0x40,
+    MAX_RETRIES = 10,
+    NO_RETRY = 16
+};
+
+int CHBNetServiceWrapper::transmit(const CHBMostOutMessage &message)
+{
+    CHBTrace trace(&traceTransmit);
+    unsigned char retries = 0;
+    int result;
+    do {
+        result = netServiceSend(&message);
+        if (result == 0) {
+            if (trace.isEnabled(TRACE_MESSAGES))
+                trace.debug(s_transmitted, message.deviceId(), message.fblock(), message.instance(),
+                            message.functionId(), message.operation(), message.dataLength(), retries);
+            break;
+        }
+        if (message.m_status == NO_RETRY)
+            break;
+        hbSleep(10);
+        retries++;
+    } while (retries < MAX_RETRIES);
+    if (retries == MAX_RETRIES)
+        trace.error(s_retriesOver, message.deviceId(), message.fblock(), message.instance(), message.functionId(),
+                    message.operation(), message.dataLength());
+    if (result == 0)
+        return 1;
+    return 0;
 }
