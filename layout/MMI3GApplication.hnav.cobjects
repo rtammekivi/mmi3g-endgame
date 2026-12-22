@@ -4291,6 +4291,7 @@ split src/MMI3GApplication/nav/CGrmDbmJobCorridor.cc
 split src/MMI3GApplication/nav/CGrmUtilities.cc
 split src/MMI3GApplication/nav/CGrmRouteGuidance.cc
 split src/MMI3GApplication/nav/CNavCoordinate.cc
+split src/MMI3GApplication/nav/CNavCommandQueue.cc
 split src/MMI3GApplication/nav/grmOrderTypeName.cc
 split src/MMI3GApplication/nav/CNTMTrailManager.cc
 split src/MMI3GApplication/nav/CNTMTrail.cc
