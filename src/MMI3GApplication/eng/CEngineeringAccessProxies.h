@@ -1188,6 +1188,13 @@ public:
     static void releaseProxy(const char *name) __asm__("FUN_0913bca0");
     void requestNotification(unsigned id, CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd18");
     void removeNotification(CSPHBluetoothPrioManagementListener *listener) __asm__("FUN_0913bd40");
+    const int &getActiveProfile(int &state) const { state = m_activeProfileState; return m_activeProfile; }
+
+private:
+    char m_pad0[100];
+    int m_activeProfile;
+    char m_pad104[28];
+    int m_activeProfileState;
 };
 
 class CSPHBtPresCtrlNotificationEvent : public CEngineeringNotificationEvent {
@@ -1241,7 +1248,11 @@ private:
     int m_data[3];
 };
 
-struct CBthsInfo {
+class CBthsInfo {
+public:
+    CBthsInfo(const CBthsInfo &other);
+    ~CBthsInfo();
+
     CHBString m_serialNumber;
     CHBString m_systemName;
     CHBString m_hardwareVersion;
@@ -2031,6 +2042,38 @@ private:
     int m_data[3];
 };
 
+struct CTelephonyState {
+    int m_state;
+    int m_mode;
+};
+
+struct CTelephonyNetwork {
+    CHBString m_provider;
+    CHBString m_country;
+    int m_code;
+};
+
+class CTelephonyLock {
+public:
+    CTelephonyLock(const CTelephonyLock &other);
+    ~CTelephonyLock();
+
+    int m_state;
+    int m_retries;
+};
+
+class CTelephonyIdentities {
+public:
+    CTelephonyIdentities(const CTelephonyIdentities &other);
+    ~CTelephonyIdentities();
+
+    CHBString m_imsi;
+    CHBString m_simId;
+    CHBString m_nadImei;
+    CHBString m_meImei;
+    int m_16[6];
+};
+
 class CSPHTelephonyProxy {
 public:
     static CSPHTelephonyProxy *createProxy(const char *name) __asm__("FUN_08731890");
@@ -2039,6 +2082,30 @@ public:
     void removeNotification(CSPHTelephonyListener *listener) __asm__("FUN_0873198c");
     int requestAcceptCall(CSPHTelephonyListener *listener, const int &mode) __asm__("FUN_08731bbc");
     void requestTelPower(CSPHTelephonyListener *listener, const int &on) __asm__("FUN_08731ff8");
+    bool isStateValid() const { return m_stateState == 2; }
+    int networkState() const { return m_networkState; }
+    int identitiesState() const { return m_identitiesState; }
+    const CTelephonyState &getState(int &state) const { state = m_stateState; return m_state; }
+    const CTelephonyLock &getLock(int &state) const { state = m_lockState; return m_lock; }
+    const CTelephonyNetwork &getNetwork(int &state) const { state = m_networkState; return m_network; }
+    const CTelephonyIdentities &getIdentities(int &state) const { state = m_identitiesState; return m_identities; }
+
+private:
+    char m_pad0[100];
+    CTelephonyState m_state;
+    char m_pad108[20];
+    CTelephonyLock m_lock;
+    char m_pad136[20];
+    CTelephonyNetwork m_network;
+    char m_pad168[4];
+    CTelephonyIdentities m_identities;
+    char m_pad212[208];
+    int m_stateState;
+    int m_lockState;
+    char m_pad428[8];
+    int m_networkState;
+    char m_pad440[28];
+    int m_identitiesState;
 };
 
 class CSPHTmcNotificationEvent;
