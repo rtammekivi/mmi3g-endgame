@@ -2982,3 +2982,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     declaration orders, second assignments, error-arm and loop forms.
   - `089ecb0c`, `089ecb98` (`Ctemicscpsacimpl::requestSend`, `requestClose`): the vtable load belongs in the delay slot of
     the `mapResult` call, ours puts `mov r9,r4` there. Ruled out: result types and copies, base reference, `this` copies.
+
+## Software download logs and containers (`swdl/`), 0x8680000-0x86cffff
+
+- Parked: `086953b4`, `08698198` (post-condition reader `read`): one branch differs. After the last header read the
+  firmware has `bf <loop test>; bra <end>`, ours `bt <end>; bra <loop test>`. Ruled out: about 30 condition, loop, early
+  return, `goto` and `switch` forms.

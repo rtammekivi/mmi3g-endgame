@@ -11,7 +11,7 @@ public:
     virtual bool open(const CSWString &path, int mode, bool binary) __asm__("FUN_086e6970");
     virtual bool close() __asm__("FUN_086e63c4");
     virtual bool read(unsigned char &value) __asm__("FUN_086e6920");
-    virtual void v3();
+    virtual bool read(short &value) __asm__("FUN_086e7898");
     virtual void v4();
     virtual bool read(int &value) __asm__("FUN_086e78f6");
     virtual void v6();

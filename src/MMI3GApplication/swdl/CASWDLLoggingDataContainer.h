@@ -156,6 +156,7 @@ public:
     const CSWUnusualEventList &events() __asm__("FUN_08688164");
     CSWString unusualFile() __asm__("FUN_08686c90");
     CSWString blockUnusualFile() __asm__("FUN_0868767c");
+    CSWString preFile() __asm__("FUN_08686b78");
     CSWString blockPreFile() __asm__("FUN_086872a4");
 
 private:
