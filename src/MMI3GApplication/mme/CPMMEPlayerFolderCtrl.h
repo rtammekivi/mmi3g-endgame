@@ -244,7 +244,8 @@ class CFolderRowCache {
 public:
     ~CFolderRowCache();
 
-    int m_0[28];
+    int m_0[26];
+    unsigned long long m_currentID;
     CFolderTracksessionList m_tracksessions;
 };
 
@@ -252,8 +253,10 @@ class CFolderPendingState {
 public:
     ~CFolderPendingState();
 
-private:
-    int m_0[22];
+    CFolderPath m_path;
+    int m_flags;
+    CPlaylistEntryList m_entries;
+    int m_84;
 };
 
 class CFolderPendingRequest {
@@ -286,6 +289,8 @@ public:
     void requestFolderForTrack(const long long &trackID) __asm__("FUN_087b9c50");
     void requestNextFolderForTrack(const long long &trackID) __asm__("FUN_087baeac");
     void setRating(const unsigned long long &entryID, const int &rating) __asm__("FUN_087bdb48");
+    int getCachedFolder(const unsigned long long &entryID, CFolderPath &path, CHBString &folder, CHBString &file,
+                        int &flags) __asm__("FUN_087bb5e8");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
 private:
@@ -295,6 +300,8 @@ private:
     CPlaylistEntry lastEntry(const CFolderPath &path) const __asm__("FUN_087ba894");
     void setPlaylist(const CPlaylistEntry &entry) __asm__("FUN_087b78e8");
     void clearPlaylist() __asm__("FUN_087b7914");
+    CHBString folderName(const CFolderPath &path) const __asm__("FUN_087bb0c0");
+    void stopQuery(CMediaResultSet **query) __asm__("FUN_0879cea0");
 
     CFolderPathQuery m_pathQuery;
     CFolderContentQuery m_contentQuery;
@@ -323,7 +330,10 @@ private:
     int m_46c;
     CMediaResultSet *m_nextFolderQuery;
     CMediaResultSet *m_folderQuery;
-    int m_478[11];
+    int m_478[7];
+    CMediaResultSet *m_firstQuery;
+    CMediaResultSet *m_secondQuery;
+    int m_49c[2];
     CMediaResultSet *m_skipQuery;
     int m_4a8;
     CFolderQueryQueue m_queue;
