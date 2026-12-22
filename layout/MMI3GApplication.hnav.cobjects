@@ -7299,6 +7299,9 @@ split src/MMI3GApplication/fuf/CBranchTraversor.cc
 split src/MMI3GApplication/fuf/CBasicType.cc
 split src/MMI3GApplication/fuf/CArc.cc
 split src/MMI3GApplication/gps/base85.cc
+split src/MMI3GApplication/gps/textEncodingSelector.c
+split src/MMI3GApplication/gps/utf8Encoding.c
+split src/MMI3GApplication/gps/textEncodings.c
 split src/MMI3GApplication/gps/CShortText.cc
 split src/MMI3GApplication/gps/CDay.cc
 split src/MMI3GApplication/gps/CSentenceReader.cc
