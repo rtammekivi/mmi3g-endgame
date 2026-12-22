@@ -411,6 +411,26 @@ public:
     void deleteParentalLevel() __asm__("FUN_09177ee4");
 };
 
+class CDvdTestListener {
+public:
+    virtual ~CDvdTestListener();
+
+    int m_4[3];
+};
+
+class CDvdTestClient {
+public:
+    int start(CDvdTestListener *listener, unsigned short mode) __asm__("FUN_0908034c");
+    int stop(CDvdTestListener *listener) __asm__("FUN_090803a4");
+};
+
+class CDvdPlayer {
+public:
+    void setRegionCode(unsigned char region, int stored) __asm__("FUN_09188d78");
+    void deleteRegionCounter(int on) __asm__("FUN_09188db8");
+    void resetMaxTemperature() __asm__("FUN_09188dec");
+};
+
 class CEngineeringDvdListener {
 public:
     virtual ~CEngineeringDvdListener();
@@ -423,7 +443,13 @@ public:
     virtual ~CEngineeringAccessDvd();
     void writeString(const long long &key, const CHBString &text) __asm__("FUN_08927c90");
 
-    int m_78[44];
+    void writeInt(const long long &key, const int &value) __asm__("FUN_08927834");
+
+    int m_78[28];
+    CDvdTestListener m_testListener;
+    int m_f8[10];
+    CDvdPlayer *m_player;
+    CDvdTestClient *m_testClient;
     CDvdClient *m_client;
 };
 
