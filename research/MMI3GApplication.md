@@ -1599,7 +1599,7 @@ Parked:
 
 - Matched: `0878adf4` (`mme/CPIPodCtrlFolder.cc`: switch with the case-2 and default blocks after the status-error block needs `if (status == 3) { switch } else { error }`; `CPFolderPath::last()` twice, `const unsigned long long &` params bound to temps), `0879c25c` (`media/CMed33B.cc`: event switch, cases in firmware block order 0x80000001, 0xc0000000, 0xc0000003, 0xc0000002, 0xc0000001; offsets above 60 pinned with `register int k __asm__("r0")` declared after `char *o = m_20;` so the pointer loads first; `add #120,r1` needs `__asm__("" : "+r"(q))` on `o8 + 120`; nested ifs instead of `&&`).
 - Parked: `0878e408` (autoplay fill loop; body, strings, helper signatures and trace order are right, 628 bytes against 620: `this` lands in r13 and the function pointers of `FUN_080796b0` are cached in r12 across the loop, so the loop `type` local spills to the frame; `debug(.., row->m_4, rows[i].m_8.c_str())` with `row = &rows[i]` reproduces the two-call order; `type` outside the loop and pinned r0 offsets for `0x184`/`0x80`/`0x88` did not change the allocation).
-- Left in asm and untried: `0878e408 0877d10c 08770284`, `08781634`, eng `0890fd28 089157b4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
+- Left in asm and untried: `0878e408 08770284`, `08781634`, eng `0890fd28 089157b4 089256c8 0892d34c`, ext-media `085d67e0 085da7e8 085d939c 085d9f44 085d6c80 085d9a80 085dad1c 085d7e40 085dcd64`.
 
 ## Round mmi-fam6 (0x87a0000-0x8a00000, `fam6/`, `tools/famtpl/fam6_*.in`)
 
