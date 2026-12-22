@@ -22,6 +22,22 @@ public:
         return value;
     }
 
+    unsigned readBit()
+    {
+        unsigned value;
+        if (m_bits) {
+            value = m_current & 1;
+            m_current >>= 1;
+            m_bits--;
+        } else {
+            m_current = *m_next++;
+            m_bits = 31;
+            value = m_current & 1;
+            m_current >>= 1;
+        }
+        return value;
+    }
+
     unsigned long long read64(unsigned short bits)
     {
         unsigned long long value = m_current;

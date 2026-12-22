@@ -59,12 +59,17 @@ extern const char s_byteAligned[] __asm__("s_0982b378");
 extern const char s_elementAligned[] __asm__("s_0982b3dc");
 extern const char s_brokenAlignment[] __asm__("s_0982b390");
 
+enum ECompression { Compression_Plain = 1, Compression_Bit, Compression_Huffman };
+
 class CDecompression {
 public:
-    virtual void reserved0();
+    virtual void init(void *&memory);
     virtual void reserved1();
     virtual void read(void *memory, unsigned iOffset) const = 0;
     virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const = 0;
+
+    static bool create(ECompression compression, const unsigned char *type, COrionBitStream *stream, void *&memory,
+                       CDecompression *&decompression, unsigned &size) __asm__("FUN_08cec6e8");
 
 protected:
     CDecompression(COrionBitStream *stream) : m_stream(stream) {}
@@ -333,5 +338,64 @@ void CFloatPlainDecompression<Type>::read(void *memory, unsigned iOffset, unsign
         value++;
     }
 }
+
+inline unsigned alignUp(unsigned alignment, unsigned value)
+{
+    unsigned rest = value % alignment;
+    if (rest == 0)
+        return value;
+    return value + alignment - rest;
+}
+
+class CHuffmanDecompression : public CDecompression {
+public:
+    struct SNode {
+        const void *m_value;
+        SNode *m_parent;
+        SNode *m_children[2];
+    };
+
+    CHuffmanDecompression(COrionBitStream *stream) : CDecompression(stream) {}
+    static bool create(EType type, COrionBitStream *stream, void *&memory, CDecompression *&decompression,
+                       unsigned &size) __asm__("FUN_08cec7b4");
+    virtual void init(void *&memory);
+    virtual void reserved1();
+    virtual void read(void *memory, unsigned iOffset) const;
+    virtual void read(void *memory, unsigned iOffset, unsigned iAmount) const;
+
+    CDecompression *internal() { return reinterpret_cast<CDecompression *>(m_internal); }
+    const CDecompression *internal() const { return reinterpret_cast<const CDecompression *>(m_internal); }
+
+    unsigned short m_codeBits;
+    unsigned short m_alignment;
+    char *m_values;
+    unsigned m_amount;
+    unsigned short m_size;
+    unsigned short m_distance;
+    SNode *m_root;
+    unsigned m_internal[3];
+
+private:
+    static void createTree(SNode *node, unsigned *amount, unsigned *lastAmount, SNode *&leaf, SNode *&inner)
+        __asm__("FUN_08ceb458");
+    const SNode *find() const;
+};
+
+inline void *operator new(unsigned, void *memory)
+{
+    return memory;
+}
+
+class CPlainDecompression {
+public:
+    static bool create(EType type, COrionBitStream *stream, void *&memory, CDecompression *&decompression,
+                       unsigned &size) __asm__("FUN_08cebb8c");
+};
+
+class CBitDecompression {
+public:
+    static bool create(EType type, COrionBitStream *stream, void *&memory, CDecompression *&decompression,
+                       unsigned &size) __asm__("FUN_08cec524");
+};
 
 #endif

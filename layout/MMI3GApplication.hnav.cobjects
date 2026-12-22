@@ -5963,7 +5963,6 @@ split src/MMI3GApplication/fam17/fam17_n9.cc
 split src/MMI3GApplication/fam17/fam17_staticpair.cc
 split src/MMI3GApplication/fam17/fam17_streamlist.cc
 split src/MMI3GApplication/fam18/fam18_n18.cc
-split src/MMI3GApplication/fam18/fam18_n19.cc
 split src/MMI3GApplication/fam18/fam18_n20.cc
 split src/MMI3GApplication/fam18/fam18_n21.cc
 split src/MMI3GApplication/fam18/fam18_n22.cc
@@ -7517,6 +7516,10 @@ split src/MMI3GApplication/orion/CByteBitDecompression.cc
 split src/MMI3GApplication/orion/CBytePlainDecompression.cc
 split src/MMI3GApplication/orion/CFloatBitDecompression.cc
 split src/MMI3GApplication/orion/CFloatPlainDecompression.cc
+split src/MMI3GApplication/orion/CBitDecompression_create.cc
+split src/MMI3GApplication/orion/CDecompression_create.cc
+split src/MMI3GApplication/orion/CHuffmanDecompression.cc
+split src/MMI3GApplication/orion/CPlainDecompression_create.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc
