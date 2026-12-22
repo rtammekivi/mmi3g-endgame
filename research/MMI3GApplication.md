@@ -543,7 +543,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   proprietary, stays in asm. 0x89f1130-0x89f1840 (13 functions, S-box and inverse S-box at 0x9728384 and 0x9728490) is
   AES-256 CBC and by all signs escrypt's too (no string names it): same code style, `.text` and `.rodata` directly
   after `rsa.c`. It is not Ilya Levin's `aes256.c`: the key schedule, rounds and MixColumns work on 32-bit words.
-- 0x89f752c-0x8c53200 is the ACCESS NetFront browser (`../browserlib/src/slim/noredist`, preferences `fMaxHistories`,
+- 0x89f752c-0x8c53fa4 is the ACCESS NetFront browser (`../browserlib/src/slim/noredist`, preferences `fMaxHistories`,
   `fNavigatorAppName`, ...): proprietary, out of scope. The QNX code in between (qdb, iom, f3s) is in C as whole objects,
   so its functions carry real names, not `FUN_`; a list of missing `FUN_` names wrongly shows them as asm.
 
