@@ -78,6 +78,10 @@ public:
     virtual void slot25() = 0;
     virtual void slot26() = 0;
     virtual void responseTestOpenFromFile(const int &request, const int &result) = 0;
+    virtual void slot28() = 0;
+    virtual void slot29() = 0;
+    virtual void slot30() = 0;
+    virtual void responseMatchedPosition(const int &request, const SGMatchedPosition &position) = 0;
     void notifyAttribute(unsigned identifier) __asm__("FUN_08c88ea8");
     CHBList<CGLayerInfo> &getLayers() { return m_layers; }
     void setResourceVersion(int version)

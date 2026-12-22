@@ -4240,6 +4240,12 @@ split src/MMI3GApplication/hydra/CGGdbController.cc
 split src/MMI3GApplication/hydra/CGGdbRouteController.cc
 split src/MMI3GApplication/hydra/CGGdbRouteLists.cc
 split src/MMI3GApplication/hydra/GGdbServer.cc
+split src/MMI3GApplication/hydra/CGGdbCarPosController.cc
+split src/MMI3GApplication/hydra/CGGdbPositionMatchingTask.cc
+split src/MMI3GApplication/hydra/CGGdbGetContainersInAreaTask.cc
+split src/MMI3GApplication/hydra/CGGdbGetSingleContainerTask.cc
+split src/MMI3GApplication/hydra/CGGdbRouteSingleContainerTask.cc
+split src/MMI3GApplication/hydra/CGGdbRouteContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGAtlasGetSurfaceContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGAtlasGetContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CAtlasBaseContainer.cc

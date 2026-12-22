@@ -136,7 +136,7 @@ bool CGGdbRouteController::requestSetPreferredScale(unsigned scale)
 {
     CGnTraceNull trace;
     if (m_carPosController)
-        m_carPosController->setPreferredScale(scale);
+        m_carPosController->repeatLastRouteConversion();
     return true;
 }
 

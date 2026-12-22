@@ -28,6 +28,11 @@ struct SGPoint {
         m_x = 0;
         m_y = 0;
     }
+    void set(int x, int y)
+    {
+        m_x = x;
+        m_y = y;
+    }
 
     int m_x;
     int m_y;
@@ -88,6 +93,13 @@ struct SGRouteKey {
         m_4 = 0;
         m_8 = 0;
         m_c = 0;
+    }
+    SGRouteKey(const SGRouteKey &other) : m_index(other.m_index)
+    {
+        m_0 = other.m_0;
+        m_4 = other.m_4;
+        m_8 = other.m_8;
+        m_c = other.m_c;
     }
     SGRouteKey &operator=(const SGRouteKey &other)
     {

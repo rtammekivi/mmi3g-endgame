@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGGdbCarPosController.h"
 #include "CGGdbController.h"
 #include "CGnSystem.h"
 #include "CGnTrace.h"
@@ -10,7 +11,6 @@
 #include "CGTaskQueue.h"
 #include "CHeapReference.h"
 
-class CGGdbCarPosController;
 class CGGdbMostRouteProvider;
 class CGGdbRoutePositionTask;
 class CGGdbRouteTileBuilder;
@@ -57,6 +57,7 @@ public:
 class CGGdbRawRouteReference : public CHeapReference {
 public:
     CGGdbRawRouteReference();
+    CGGdbRawRouteReference(const CGGdbRawRouteReference &other);
     CGGdbRawRouteReference &operator=(const CGGdbRawRouteReference &other) __asm__("FUN_08cbbe0c");
     CGGdbRawRoute *operator->() const { return static_cast<CGGdbRawRoute *>(m_object); }
 };
@@ -117,12 +118,6 @@ public:
     virtual void slot2();
     virtual void slot3();
     virtual bool setPositionUpdateFrequency(unsigned interval);
-};
-
-class CGGdbCarPosController {
-public:
-    ~CGGdbCarPosController();
-    void setPreferredScale(unsigned scale) __asm__("FUN_08c968f0");
 };
 
 class CGGdbRoutePosition {

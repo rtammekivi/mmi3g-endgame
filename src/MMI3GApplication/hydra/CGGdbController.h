@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CGController.h"
+#include "CGGdbCarPosController.h"
 #include "CGnSystem.h"
 #include "CGnTrace.h"
 #include "CGLoader.h"
@@ -147,6 +148,11 @@ int getPreferredScale(CGHydraServer *server) __asm__("FUN_08c93ae4");
 
 class CGGdbGetContainersInAreaTask : public CGTask {
 public:
+    CGGdbGetContainersInAreaTask(CGGdbController *controller, SGGdbDatabase *database);
+    virtual ~CGGdbGetContainersInAreaTask();
+    virtual bool execute() __asm__("FUN_08c981b0");
+    virtual void complete() __asm__("FUN_08c981c8");
+
     static bool create(CGGdbController *controller, SGGdbDatabase *database, int token, int client, unsigned layer,
                        const CHBList<SGPoint> &area, CGGdbGetContainersInAreaTask *&task) __asm__("FUN_08c982c4");
 
@@ -157,13 +163,25 @@ public:
     SGGdbDatabase *m_database;
     int m_token;
     int m_client;
-    int m_20[6];
+    unsigned m_layer;
+    CHBList<SGPoint> m_area;
     int m_result;
     CHBList<SGContainerElement> m_containers;
 };
 
 class CGGdbGetSingleContainerTask : public CGTask {
 public:
+    CGGdbGetSingleContainerTask(CGGdbController *controller, SGGdbDatabase *database)
+        : m_controller(controller), m_database(database), m_token(0), m_client(0), m_layer(0), m_position(0), m_result(0)
+    {
+        CGnTraceNull trace;
+        memset(&m_container, 0, sizeof(m_container));
+        m_container.m_type = 0;
+    }
+    virtual ~CGGdbGetSingleContainerTask();
+    virtual bool execute() __asm__("FUN_08c97ed0");
+    virtual void complete() __asm__("FUN_08c97eb8");
+
     static bool create(CGGdbController *controller, SGGdbDatabase *database, int token, int client, unsigned layer,
                        unsigned long long container, CGGdbGetSingleContainerTask *&task) __asm__("FUN_08c97dbc");
 
@@ -174,7 +192,8 @@ public:
     SGGdbDatabase *m_database;
     int m_token;
     int m_client;
-    int m_20[3];
+    unsigned m_layer;
+    unsigned long long m_position;
     int m_result;
     SGSingleContainer m_container;
 };
