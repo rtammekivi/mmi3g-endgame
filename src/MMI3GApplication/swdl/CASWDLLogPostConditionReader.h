@@ -69,7 +69,7 @@ public:
     virtual void v12();
     virtual void v13();
     virtual void v14();
-    virtual void v15();
+    virtual int load(const CSWString &directory);
     virtual void read(const CSWString &directory);
     virtual void v17();
     virtual void v18();

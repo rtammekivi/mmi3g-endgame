@@ -2656,8 +2656,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked:
   - `0868cc64` family (4): the original branches `bf good; mov #0,r0; bra end`, ours `bt.s end` (13 return shapes and
     a `bool` check tried).
-  - `086927d4`, `086955ac`: GCC if-converts the 1/2 result into `subc; add #2`, the original branches (`if`,
-    ternary, local, `char` return, pointer field tried).
   - `086d556c`: the original keeps `this` in `r10` and the string in `r9`, ours `r9`/`r8` (3 shapes).
   - `086cf8b0`: the `z8` variant did not match, not diffed.
   - Skipped: `085f5834` family (4), the shape of the parked `08106068`.

@@ -8249,3 +8249,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   and the `mov r14,r4` behind `L`:** the test is a `bool` local (`bool isValid = m_model->mediaState == 2;
   if (isValid)`) or an inline predicate. A direct `if (x == 2)` leaves the slot unfilled with the same instructions
   otherwise (probably the `==` branch prediction, 29% taken in the dump; not verified in the delay slot pass).
+- **A 1-or-2 result kept as branches (`bf.s end; mov #2,r0` ... `bt.s end; mov #1,r0; mov #2,r0`) where ours computes it
+  (`tst; subc; add #2`):** both tests lead to the same arm, `return (m_failed || m_error != 0) ? 2 : 1;`. The shared
+  arm has two predecessors, so if-conversion leaves it alone, and the delay slot pass copies its `mov #2,r0` into the
+  first branch. Nested `if`s, early returns or `!a && b == 0` give each test its own arm and get converted.
