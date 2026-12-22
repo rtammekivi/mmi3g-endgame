@@ -2387,6 +2387,7 @@ split src/MMI3GApplication/view/CPlayer1046.cc
 split src/MMI3GApplication/view/CPlayer1078.cc
 split src/MMI3GApplication/view/CPlayerList1043.cc
 split src/MMI3GApplication/view/CPlayerList1056.cc
+split src/MMI3GApplication/view/CPlayerMenuManagerAttach.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
@@ -2471,6 +2472,7 @@ split src/MMI3GApplication/most/CPDTCPNvidiaDSPWorkerExecute.cc
 split src/MMI3GApplication/most/CPResourcePrioManagerDevImplDtor.cc
 split src/MMI3GApplication/most/CPSyncChannelSRMDeallocate.cc
 split src/MMI3GApplication/most/CGSyncSourceSRM.cc
+split src/MMI3GApplication/most/CHBDeviceSWDownloadEx.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
@@ -3154,6 +3156,7 @@ split src/MMI3GApplication/mme/CPMediaListUsbDevices.cc
 split src/MMI3GApplication/mme/CPMediaListAuxDevice.cc
 split src/MMI3GApplication/mme/CPMediaListExternalDrive.cc
 split src/MMI3GApplication/mme/CPMediaListExternalSlots.cc
+split src/MMI3GApplication/mme/CUptimeInfo.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
