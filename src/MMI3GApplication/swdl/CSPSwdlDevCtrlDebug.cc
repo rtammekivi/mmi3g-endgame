@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CHBTrace.h"
-#include "CSwdlTypes.h"
+#include "CSPSwdlDevCtrlDebug.h"
 
 extern const CHBTraceInfo tiSet __asm__("d_09ce33a8");
 extern const CHBTraceInfo tiRequest __asm__("d_09ce339c");
@@ -27,7 +27,7 @@ extern const char sResponseGetFileNamesEnd[] __asm__("s_095aaf3c");
 extern const char sResponseGetDevicesStart[] __asm__("s_095aaf5c");
 extern const char sResponseGetDevices[] __asm__("s_095aaf7c");
 extern const char sResponseGetDevicesEnd[] __asm__("s_095aaf9c");
-extern const char sText4c[] __asm__("s_095aafbc");
+extern const char sComma[] __asm__("s_095aafbc");
 extern const char sSetDevicesInvalidModule[] __asm__("s_095aafc0");
 extern const char sSetDevicesWaitingForDownload[] __asm__("s_095aafe4");
 extern const char sCSPSwdlDevCtrlDebugCpp[] __asm__("s_095ab00c");
@@ -40,47 +40,6 @@ extern const char sResponseGetVersionsEnd[] __asm__("s_095ab0f4");
 extern const char sResponseGetModulesStart[] __asm__("s_095ab114");
 extern const char sResponseGetModules[] __asm__("s_095ab138");
 extern const char sResponseGetModulesEnd[] __asm__("s_095ab15c");
-
-void hbAssert(int line, const char *file) __asm__("FUN_08084cfc");
-
-class CSPSwdlDevCtrlStub {
-public:
-    void setDevicesInvalidModule(const CSwdlStringList &devices) __asm__("FUN_086c2580");
-    void setDevicesWaitingForDownload(const CSwdlStringList &devices) __asm__("FUN_086c25e0");
-    void setDownloadState(const int &state) __asm__("FUN_086c26f0");
-    void responseGetFileNames(const CSwdlStringList &names, const unsigned char &part, const unsigned char &parts)
-        __asm__("FUN_086c1d54");
-    void responseGetDevices(const CSwdlStringList &devices) __asm__("FUN_086c2050");
-    void responseGetVersionsForDevice(const int &index, const int &state, const CSwdlStringList &modules,
-                                      const CSwdlIntList &current, const CSwdlIntList &target)
-        __asm__("FUN_086c18d0");
-    void responseGetVersions(const CSwdlIntList &versions, const unsigned char &part, const unsigned char &parts)
-        __asm__("FUN_086c1e14");
-    void responseGetModules(const CSwdlStringList &modules, const CSwdlByteList &instances, const unsigned char &count)
-        __asm__("FUN_086c1f8c");
-};
-
-class CSPSwdlDevCtrlDebug : public CSPSwdlDevCtrlStub {
-public:
-    CHBString downloadStateToString(int state) __asm__("FUN_0862d288");
-    CHBString versionStateToString(int state) __asm__("FUN_0862dec0");
-    void setDevicesInvalidModule(const CSwdlStringList &devices) __asm__("FUN_0862e0dc");
-    void setDevicesWaitingForDownload(const CSwdlStringList &devices) __asm__("FUN_0862e1a8");
-    void setDownloadState(const int &state) __asm__("FUN_0862d390");
-    void requestSetDownloadState(const int &state, const int &medium) __asm__("FUN_0862d628");
-    void responseGetFileNames(const CSwdlStringList &names, const unsigned char &part, const unsigned char &parts)
-        __asm__("FUN_0862df74");
-    void responseGetDevices(const CSwdlStringList &devices) __asm__("FUN_0862e034");
-    void traceVersionsForDevice(const CSwdlStringList &modules, const CSwdlIntList &current,
-                                const CSwdlIntList &target) __asm__("FUN_0862e274");
-    void responseGetVersionsForDevice(const CHBString &device, const int &index, const int &state,
-                                      const CSwdlStringList &modules, const CSwdlIntList &current,
-                                      const CSwdlIntList &target) __asm__("FUN_0862e348");
-    void responseGetVersions(const CSwdlIntList &versions, const unsigned char &part, const unsigned char &parts)
-        __asm__("FUN_0862e414");
-    void responseGetModules(const CSwdlStringList &modules, const CSwdlByteList &instances, const unsigned char &count)
-        __asm__("FUN_0862e4bc");
-};
 
 CHBString CSPSwdlDevCtrlDebug::downloadStateToString(int state)
 {
@@ -155,7 +114,7 @@ void CSPSwdlDevCtrlDebug::setDevicesInvalidModule(const CSwdlStringList &devices
     CHBString text;
     for (int i = 0; i < devices.count(); i++) {
         if (!text.isEmpty())
-            text.append(sText4c);
+            text.append(sComma);
         text.append(devices[i]);
     }
     if (trace.isEnabled(64))
@@ -169,7 +128,7 @@ void CSPSwdlDevCtrlDebug::setDevicesWaitingForDownload(const CSwdlStringList &de
     CHBString text;
     for (int i = 0; i < devices.count(); i++) {
         if (!text.isEmpty())
-            text.append(sText4c);
+            text.append(sComma);
         text.append(devices[i]);
     }
     if (trace.isEnabled(64))
@@ -204,26 +163,26 @@ void CSPSwdlDevCtrlDebug::responseGetVersionsForDevice(const CHBString &device, 
     CSPSwdlDevCtrlStub::responseGetVersionsForDevice(index, state, modules, current, target);
 }
 
-void CSPSwdlDevCtrlDebug::responseGetVersions(const CSwdlIntList &versions, const unsigned char &part,
-                                              const unsigned char &parts)
+void CSPSwdlDevCtrlDebug::responseGetVersions(const CSwdlIntList &versions, const unsigned char &device,
+                                              const unsigned char &module)
 {
     CHBTrace trace(&tiResponse);
-    trace.info(sResponseGetVersionsStart, part, parts);
+    trace.info(sResponseGetVersionsStart, device, module);
     for (int i = 0; i < versions.count(); i++)
         trace.info(sResponseGetVersions, versions[i]);
     trace.info(sResponseGetVersionsEnd);
-    CSPSwdlDevCtrlStub::responseGetVersions(versions, part, parts);
+    CSPSwdlDevCtrlStub::responseGetVersions(versions, device, module);
 }
 
 void CSPSwdlDevCtrlDebug::responseGetModules(const CSwdlStringList &modules, const CSwdlByteList &instances,
-                                             const unsigned char &count)
+                                             const unsigned char &device)
 {
     CHBTrace trace(&tiResponse);
-    trace.info(sResponseGetModulesStart, count);
+    trace.info(sResponseGetModulesStart, device);
     for (int i = 0; i < modules.count(); i++) {
         if (trace.isEnabled(64))
             trace.debug(sResponseGetModules, modules[i].c_str(), instances[i]);
     }
     trace.info(sResponseGetModulesEnd);
-    CSPSwdlDevCtrlStub::responseGetModules(modules, instances, count);
+    CSPSwdlDevCtrlStub::responseGetModules(modules, instances, device);
 }

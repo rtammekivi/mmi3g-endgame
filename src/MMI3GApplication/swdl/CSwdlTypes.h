@@ -3,22 +3,72 @@
 
 #include "CHBString.h"
 
-template <class T> struct CSwdlList {
+void hbAssert(int line, const char *file) __asm__("FUN_08084cfc");
+
+class CSwdlStringList {
+public:
+    CSwdlStringList();
+    ~CSwdlStringList();
+    int count() const { return m_count; }
+    const CHBString &operator[](int i) const __asm__("FUN_0806c590");
+    CHBString &operator[](int i) __asm__("FUN_080643b4");
+    void append(const CHBString &value) __asm__("FUN_08064d54");
+    int indexOf(const CHBString &value) const __asm__("FUN_080af8b8");
+
+private:
     int m_count;
     int m_capacity;
-    T *m_data;
-    T m_default;
-
-    int count() const { return m_count; }
-    const T &operator[](int i) const;
+    CHBString *m_data;
+    CHBString m_default;
 };
 
-template <> const CHBString &CSwdlList<CHBString>::operator[](int i) const __asm__("FUN_0806c590");
-template <> const int &CSwdlList<int>::operator[](int i) const __asm__("FUN_080d3950");
-template <> const unsigned char &CSwdlList<unsigned char>::operator[](int i) const __asm__("FUN_08085ec0");
+class CSwdlIntList {
+public:
+    CSwdlIntList();
+    ~CSwdlIntList();
+    int count() const { return m_count; }
+    const int &operator[](int i) const __asm__("FUN_080d3950");
+    void append(const int &value) __asm__("FUN_0806bec8");
 
-typedef CSwdlList<CHBString> CSwdlStringList;
-typedef CSwdlList<int> CSwdlIntList;
-typedef CSwdlList<unsigned char> CSwdlByteList;
+private:
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
+class CSwdlByteList {
+public:
+    CSwdlByteList();
+    ~CSwdlByteList();
+    int count() const { return m_count; }
+    const unsigned char &operator[](int i) const __asm__("FUN_08085ec0");
+    void append(const unsigned char &value) __asm__("FUN_08066ae0");
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned char *m_data;
+    unsigned char m_default;
+};
+
+class CSwdlString {
+public:
+    CSwdlString(const char *s);
+    CSwdlString(const CHBString &s);
+    CSwdlString(const CSwdlString &s);
+    ~CSwdlString();
+    bool isEmpty() const __asm__("FUN_08609c70");
+    bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
+    const CHBString &string() const __asm__("FUN_08609d1c");
+    const char *c_str() const __asm__("FUN_08609c86");
+
+private:
+    CHBString m_string;
+    int m_4;
+    int m_8;
+};
+
+CSwdlString operator+(const CSwdlString &a, const CSwdlString &b) __asm__("FUN_08609c98");
 
 #endif

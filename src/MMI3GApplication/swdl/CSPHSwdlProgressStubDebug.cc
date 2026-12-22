@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1ERKS_=0x08078b38 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 #include "CHBTrace.h"
 #include "CSwdlTypes.h"
 
@@ -59,7 +59,7 @@ extern const char sFlashTimeout[] __asm__("s_095ab69c");
 extern const char sResponseGetDynamicProgressDetails[] __asm__("s_095ab6ac");
 extern const char sResponseIndicateDismissPopUpTypeId[] __asm__("s_095ab6e0");
 extern const char sResponseIndicatePopUpTypeIdPrioErrorInfo[] __asm__("s_095ab714");
-extern const char sText4c[] __asm__("s_095ab764");
+extern const char sComma[] __asm__("s_095ab764");
 extern const char sSetActiveDevicesUnchanged[] __asm__("s_095ab768");
 extern const char sSetActiveDevices[] __asm__("s_095ab794");
 extern const char sSetLostDevicesUnchanged[] __asm__("s_095ab7b0");
@@ -71,10 +71,15 @@ struct CSwdlDeviceProgress {
     signed char m_percent;
 };
 
-template <>
-const CSwdlDeviceProgress &CSwdlList<CSwdlDeviceProgress>::operator[](int i) const __asm__("FUN_0862f2f8");
+struct CSwdlProgressList {
+    int count() const { return m_count; }
+    const CSwdlDeviceProgress &operator[](int i) const __asm__("FUN_0862f2f8");
 
-typedef CSwdlList<CSwdlDeviceProgress> CSwdlProgressList;
+    int m_count;
+    int m_capacity;
+    CSwdlDeviceProgress *m_data;
+    CSwdlDeviceProgress m_default;
+};
 
 struct CSwdlStringListAttribute : CSwdlStringList {
     bool operator==(const CSwdlStringList &other) const __asm__("FUN_081d7d04");
@@ -301,7 +306,7 @@ void CSPHSwdlProgressStubDebug::setActiveDevices(const CSwdlStringList &devices)
     for (int i = 0; i < devices.count(); i++) {
         text.append(devices[i]);
         if (i < devices.count() - 1)
-            text + CHBString(sText4c);
+            text + CHBString(sComma);
     }
     if (m_activeDevices == devices && m_activeDevicesState == 2) {
         if (trace.isEnabled(64))
@@ -320,7 +325,7 @@ void CSPHSwdlProgressStubDebug::setLostDevices(const CSwdlStringList &devices)
     for (int i = 0; i < devices.count(); i++) {
         text.append(devices[i]);
         if (i < devices.count() - 1)
-            text + CHBString(sText4c);
+            text + CHBString(sComma);
     }
     if (m_lostDevices == devices && m_lostDevicesState == 2) {
         if (trace.isEnabled(64))
