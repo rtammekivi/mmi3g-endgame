@@ -4152,3 +4152,19 @@ Parked functions, with the best attempt and what was ruled out:
   built again for each use, GCC keeps it in r9 and moves `this` to r10; the first type loop is tested against the status
   register. A 1280-byte local follows the order. Tried: the order as reference and at function scope, a loop around it,
   the failure path as `else`, the message size in one and two steps (`size = length; size += 156` is right).
+
+## Navigation core, 0x8200000-0x8220000
+
+- These files need `-fno-cse-skip-blocks`: every function that takes `CNavSemaphore` recomputes its address after a join.
+  `acquire()` returns `int` (compared with 1), `release()` returns `bool` and its result is stored, which stops the tail call.
+- Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
+  first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried. The
+  functions in front of it, separate or `const` locals and `const` parameters change nothing.
+- Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13. `bool size = m_stream.size()` gives the right
+  registers but normalises the value (2 instructions more); condition, helper and zero forms, branch weights and flags tried.
+- Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
+  delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
+  reads, parameter types and flags ruled out.
+- Parked `082028e8` (`CGrmRouteGuidance::check`): with `-fno-gcse` and "start requested and already running" as an `if` before the
+  `switch`, only a second `request == 1` test is left over; the firmware jumps past it. With gcse `this + 24` is shared and the
+  registers change. The plain `switch` has the right length and the arms in the wrong order.
