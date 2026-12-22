@@ -1,0 +1,60 @@
+#ifndef NAV_CRGSEGINFO_H
+#define NAV_CRGSEGINFO_H
+
+extern "C" void *memset(void *s, int c, unsigned int n);
+extern "C" void *memcpy(void *d, const void *s, unsigned int n);
+
+class CTwid {
+public:
+    CTwid();
+
+    int m_id;
+    int m_direction;
+};
+
+struct SSegmentRecord {
+    SSegmentRecord() { memset(this, 0, sizeof(*this)); }
+
+    int m_0;
+    unsigned short m_4;
+    char m_6[238];
+};
+
+struct SSegmentQuery {
+    int m_id;
+    char m_4[24];
+    char m_mode;
+    char m_29[27];
+};
+
+class CRGSegInfo {
+public:
+    CRGSegInfo();
+    CRGSegInfo(const CTwid &twid);
+    CRGSegInfo(const CTwid &twid, char mode);
+    CRGSegInfo(const CTwid &twid, const SSegmentRecord &record);
+    CRGSegInfo(const CRGSegInfo &other);
+
+    CRGSegInfo &operator=(const CRGSegInfo &other) __asm__("FUN_08296310");
+    void reset(int valid) __asm__("FUN_082963a8");
+    void set(const CTwid &twid) __asm__("FUN_082963e0");
+    void load() __asm__("FUN_08296578");
+    int id() __asm__("FUN_082966e8");
+    void setTwid(const CTwid &twid) __asm__("FUN_08296814");
+    int length() __asm__("FUN_082968f0");
+
+    SSegmentRecord m_record;
+    CTwid m_twid;
+    int m_valid;
+};
+
+struct SSegmentAnswer {
+    char m_0[12];
+    SSegmentQuery m_query;
+};
+
+int readSegment(const SSegmentQuery *query, CRGSegInfo *info) __asm__("FUN_0829620c");
+int querySegment(int id, int direction, SSegmentAnswer *answer) __asm__("FUN_0829bd80");
+int isEmptyRecord(int id) __asm__("FUN_08edb8a0");
+
+#endif
