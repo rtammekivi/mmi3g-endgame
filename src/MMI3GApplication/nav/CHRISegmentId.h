@@ -30,6 +30,7 @@ class CHRIWay;
 class CHRISegmentId {
 public:
     CHRISegmentId();
+    CHRISegmentId(const CHRIWay *way);
     CHRISegmentId(int trip, short segment, int entry, int exit, char kind, int level, int extra);
 
     void set(int trip, short segment, int entry, int exit, char kind, int level, int extra) __asm__("FUN_08213d9a");
