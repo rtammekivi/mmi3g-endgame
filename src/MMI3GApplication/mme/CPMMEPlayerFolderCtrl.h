@@ -4,13 +4,7 @@
 #pragma interface
 
 #include "CMediaQuery.h"
-
-struct CMmePlaybackUpdate {
-    const unsigned &id() const { return m_id; }
-
-    char m_0[28];
-    unsigned m_id;
-};
+#include "CMmePlaybackUpdate.h"
 
 struct SPlaybackModeState {
     int m_0[4];
