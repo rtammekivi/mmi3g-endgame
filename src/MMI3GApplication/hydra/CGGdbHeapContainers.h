@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGGdbController.h"
 #include "CHeapObject.h"
 
 enum { HeapTileSmall = 9, HeapTileLarge = 10, HeapTileAttributes = 26 };
@@ -42,7 +43,25 @@ bool releaseContainer(CGGdbTileContainer *container) __asm__("FUN_08cac130");
 void releaseContainer(CGGdbTileAttributesContainer *container) __asm__("FUN_08caafb4");
 
 struct SGGdbContainer {
-    enum { Tile = 1 };
+    enum { Tile = 1, RouteTile = 2, RawRoute = 3 };
 };
+
+class CGGdbTileReference : public CHeapReference {
+public:
+    int isValid() const { return m_object != 0; }
+    CGGdbTileContainer *get() const { return static_cast<CGGdbTileContainer *>(m_object); }
+};
+
+class CGGdbTileAttributesReference : public CHeapReference {
+public:
+    int isValid() const { return m_object != 0; }
+    CGGdbTileAttributesContainer *get() const { return static_cast<CGGdbTileAttributesContainer *>(m_object); }
+};
+
+CGGdbTileReference loadTile(CGGdbDatabase *gdb, unsigned index, int isWaiting, unsigned level) __asm__("FUN_08cb2fc4");
+CGGdbTileAttributesReference createTileAttributes(CGGdbTileContainer *tile, int option) __asm__("FUN_08cace90");
+void initialize(CGGdbTileAttributesContainer *container, const CGGdbTileReference &tile) __asm__("FUN_08cab28c");
+int addReference(CGGdbTileContainer *container) __asm__("FUN_08cac0ec");
+void addReference(CGGdbTileAttributesContainer *container) __asm__("FUN_08caaf74");
 
 #endif

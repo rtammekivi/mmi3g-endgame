@@ -82,6 +82,11 @@ struct SGLitContainerPosition {
     unsigned short m_element;
 };
 
+struct SGRouteContainerOffsets {
+    unsigned m_attributes;
+    unsigned m_routeTile;
+};
+
 struct SGSingleContainer {
     int m_type;
     unsigned m_offset;
@@ -89,6 +94,7 @@ struct SGSingleContainer {
         unsigned m_layer;
         unsigned long long m_position;
         SGLitContainerPosition m_litPosition;
+        SGRouteContainerOffsets m_routeOffsets;
     };
     unsigned m_size;
 };

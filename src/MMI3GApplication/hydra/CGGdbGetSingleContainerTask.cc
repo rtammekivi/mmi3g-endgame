@@ -35,22 +35,6 @@ bool CGGdbGetSingleContainerTask::create(CGGdbController *controller, SGGdbDatab
 double getThreadSeconds() __asm__("FUN_080b554c");
 void releaseMemory(CGHydraServer *server, int time) __asm__("FUN_080af970");
 
-class CGGdbTileReference : public CHeapReference {
-public:
-    CGGdbTileContainer *get() const { return static_cast<CGGdbTileContainer *>(m_object); }
-};
-
-class CGGdbTileAttributesReference : public CHeapReference {
-public:
-    CGGdbTileAttributesContainer *get() const { return static_cast<CGGdbTileAttributesContainer *>(m_object); }
-};
-
-CGGdbTileReference loadTile(CGGdbDatabase *gdb, unsigned index, int isWaiting, unsigned level) __asm__("FUN_08cb2fc4");
-CGGdbTileAttributesReference createTileAttributes(CGGdbTileContainer *tile, int option) __asm__("FUN_08cace90");
-void initialize(CGGdbTileAttributesContainer *container, const CGGdbTileReference &tile) __asm__("FUN_08cab28c");
-int addReference(CGGdbTileContainer *container) __asm__("FUN_08cac0ec");
-void addReference(CGGdbTileAttributesContainer *container) __asm__("FUN_08caaf74");
-
 bool CGGdbGetSingleContainerTask::execute()
 {
     CGnTraceScope trace(&traceExecute);

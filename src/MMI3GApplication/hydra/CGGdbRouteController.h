@@ -27,17 +27,29 @@ struct SGRawRoutePoint {
     int m_z;
 };
 
+struct SGRawRoutePoints {
+    int count() const { return m_amount; }
+
+    int m_0[11];
+    int m_amount;
+    int m_48;
+    int m_offset;
+};
+
 class CGGdbRawPath {
 public:
     void calculateArea() __asm__("FUN_08ca90ec");
+    int isTransferring() const { return m_isTransferring; }
+    int isObsolete() const { return m_isObsolete; }
 
     int m_0;
     int m_routeId;
     int m_routeType;
-    int m_12[24];
-    int m_pointAmount;
-    int m_112;
-    int m_pointOffset;
+    int m_12;
+    int m_isTransferring;
+    int m_isObsolete;
+    int m_24[10];
+    SGRawRoutePoints m_points;
     int m_isAreaValid;
     SGArea m_area;
 };
@@ -45,6 +57,7 @@ public:
 class CGGdbRawRoute : public CHeapObject {
 public:
     CGGdbRawRoute();
+    void addReference() __asm__("FUN_08cbc27c");
 
     CGGdbRawPath m_path;
 };
@@ -52,7 +65,11 @@ public:
 class CGGdbConvertedRoute : public CHeapObject {
 public:
     CGGdbConvertedRoute();
+    void copy(CGGdbConvertedRoute *other) __asm__("FUN_08cc12c4");
+    void complete() __asm__("FUN_08cc20f0");
     int m_pointAmount;
+    int m_32[2];
+    int m_isComplete;
 };
 
 class CGGdbRawRouteReference : public CHeapReference {
@@ -60,12 +77,15 @@ public:
     CGGdbRawRouteReference();
     CGGdbRawRouteReference(const CGGdbRawRouteReference &other);
     CGGdbRawRouteReference &operator=(const CGGdbRawRouteReference &other) __asm__("FUN_08cbbe0c");
+    int isValid() const { return m_object != 0; }
     CGGdbRawRoute *operator->() const { return static_cast<CGGdbRawRoute *>(m_object); }
 };
 
 class CGGdbConvertedRouteReference : public CHeapReference {
 public:
     CGGdbConvertedRouteReference();
+    int isValid() const { return m_object != 0; }
+    CGGdbConvertedRoute *operator->() const { return static_cast<CGGdbConvertedRoute *>(m_object); }
 };
 
 struct SGGdbRouteLayer {
