@@ -40,6 +40,7 @@ public:
     void removeAt(int i) { remove(i, i); }
     void removeAll() { resize(0, T()); }
     int indexOf(const T &value) const;
+    int checkRange(int from, int to, int line) const;
     THBVector &operator=(const THBVector &other);
 
 private:

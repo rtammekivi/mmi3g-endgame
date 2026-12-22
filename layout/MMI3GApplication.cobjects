@@ -3732,3 +3732,9 @@ split src/MMI3GApplication/telephony/CPhonebookDeviceClient_download.cc
 split src/MMI3GApplication/telephony/CPhonebookDeviceClient_storages.cc
 split src/MMI3GApplication/telephony/CPhonebookDownloadCtrl_client.cc
 split src/MMI3GApplication/telephony/CProfileManagerClient_response.cc
+split src/MMI3GApplication/telephony/CPhonebookStorageDeviceList.cc
+split src/MMI3GApplication/tuner/CTVTunerNotificationConsumer_event.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrlCallbacks.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrl_dtor.cc
+split src/MMI3GApplication/tuner/CTVTunerPresCtrl_version.cc
+split src/MMI3GApplication/tuner/tunerAnnouncementName.cc
