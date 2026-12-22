@@ -5,12 +5,27 @@ struct CSessionCompare {
     int operator()(const int &left, const int &right) const
     {
         if (left > right)
-            return 1;
-        if (right > left)
             return -1;
-        return 0;
+        return right > left;
     }
 };
+
+int lowerBound(const int *items, int count, const int &value, const CSessionCompare &compare) __asm__("FUN_088f40d0");
+
+int lowerBound(const int *items, int count, const int &value, const CSessionCompare &compare)
+{
+    int first = 0;
+    while (count > 0) {
+        int size = count / 2;
+        if (compare(items[first + size], value) > 0) {
+            size++;
+            first += size;
+            size = count - size;
+        }
+        count = size;
+    }
+    return first;
+}
 
 int CEngineeringSessions::indexOf(const int &session) const
 {

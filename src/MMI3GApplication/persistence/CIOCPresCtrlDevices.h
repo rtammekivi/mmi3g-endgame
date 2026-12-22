@@ -171,6 +171,7 @@ public:
     void processReadBufferLin(const long long &key, int queued) __asm__("FUN_08918d08");
     void processReadStringLin(const long long &key, int queued) __asm__("FUN_08918f9c");
     void processNextQueueElem() __asm__("FUN_089190e4");
+    void resetRequest() __asm__("FUN_08917f38");
 
 private:
     enum { RESPONSE_TIMER, QUEUE_TIMER };
@@ -212,6 +213,7 @@ private:
 class CIOCPresCtrlPersistence : public CIOCPresCtrlDevice, public CLogDevClient {
 public:
     void processConnected() __asm__("FUN_08915580");
+    void requestReadString(const long long &key) __asm__("FUN_08912e2c");
     void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_08916864");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_089157b4");
     void processWriteInt(const long long &key, const int &value, const int queued) __asm__("FUN_08910d9c");
