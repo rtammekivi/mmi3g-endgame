@@ -156,6 +156,55 @@ public:
     CFblockParameter m_mode;
 };
 
+class CHDProgramFunction : public CFblockFunction {
+public:
+    CFblockParameter m_program;
+};
+
+class CHDStatusDualTunerFunction : public CFblockFunction {
+public:
+    char m_1a8[28];
+    CFblockParameter m_audioAcquired;
+    int m_1d4;
+    CFblockParameter m_signalAcquired;
+    int m_1e8;
+    CFblockParameter m_programs;
+};
+
+class CHDTextDualTunerFunction : public CFblockFunction {
+public:
+    char m_1a8[24];
+    CFblockParameter m_stationName;
+    char m_1d0[56];
+    CFblockParameter m_title;
+    char m_218[32];
+    CFblockParameter m_artist;
+    char m_248[32];
+    CFblockParameter m_album;
+};
+
+class CActiveStationHDFunction : public CFblockFunction {
+public:
+    char m_1a8[256];
+    CFblockParameter m_signalAcquired;
+    int m_2b8;
+    CFblockParameter m_audioAcquired;
+    int m_2cc;
+    CFblockParameter m_programs;
+    int m_2e0[2];
+    CFblockParameter m_program;
+    int m_2f8[2];
+    CFblockParameter m_blend;
+    int m_310[2];
+    CFblockParameter m_stationName;
+    char m_328[32];
+    CFblockParameter m_title;
+    char m_358[32];
+    CFblockParameter m_album;
+    char m_388[32];
+    CFblockParameter m_artist;
+};
+
 class CSwitchFunction : public CFblockFunction {
 public:
     CFblockParameter m_on;
@@ -406,7 +455,7 @@ public:
     CFblockFunction *hardwareCheckHD() __asm__("FUN_084ec4ac");
     CFblockFunction *function34() __asm__("FUN_084ec4c0");
     CFblockFunction *availabilityHD() __asm__("FUN_084ec4d4");
-    CFblockFunction *function36() __asm__("FUN_084ec4e8");
+    CHDProgramFunction *hdProgram() __asm__("FUN_084ec4e8");
     CHDModeFunction *hdMode() __asm__("FUN_084ec4fc");
     CDiversityModeFunction *diversityMode() __asm__("FUN_084ec510");
     CAntennaTestFunction *antennaTest() __asm__("FUN_084ec524");
@@ -417,8 +466,8 @@ public:
     CFblockFunction *function44() __asm__("FUN_084ec588");
     CTestDataListFunction *testDataList() __asm__("FUN_084ec59c");
     CStationListDualTunerFunction *stationListDualTuner() __asm__("FUN_084ec5b0");
-    CFblockFunction *function47() __asm__("FUN_084ec5c4");
-    CFblockFunction *function48() __asm__("FUN_084ec5d8");
+    CHDStatusDualTunerFunction *hdStatusDualTuner() __asm__("FUN_084ec5c4");
+    CHDTextDualTunerFunction *hdTextDualTuner() __asm__("FUN_084ec5d8");
     CFblockFunction *function49() __asm__("FUN_084ec5ec");
     CFblockFunction *function50() __asm__("FUN_084ec600");
     CFblockFunction *function51() __asm__("FUN_084ec614");
@@ -429,7 +478,7 @@ public:
     CFblockFunction *function56() __asm__("FUN_084ec678");
     CFblockFunction *function57() __asm__("FUN_084ec68c");
     CFblockFunction *function58() __asm__("FUN_084ec6a0");
-    CFblockFunction *activeStationHD() __asm__("FUN_084ec6b4");
+    CActiveStationHDFunction *activeStationHD() __asm__("FUN_084ec6b4");
     CFblockFunction *hdData() __asm__("FUN_084ec6c8");
     CFblockFunction *bitErrorRateHD() __asm__("FUN_084ec6dc");
     CFblockFunction *performanceHD() __asm__("FUN_084ec6f4");
