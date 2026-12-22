@@ -96,7 +96,25 @@ public:
 class CBthsHmiCtrl;
 
 struct SRegisterState {
+    SRegisterState();
+    ~SRegisterState();
+    SRegisterState &operator=(const SRegisterState &other)
+    {
+        m_state = other.m_state;
+        m_longName = other.m_longName;
+        m_shortName = other.m_shortName;
+        m_mode = other.m_mode;
+        return *this;
+    }
     int m_state;
+    CHBString m_longName;
+    CHBString m_shortName;
+    int m_mode;
+};
+
+struct SRegistration {
+    SRegistration();
+    ~SRegistration();
     CHBString m_longName;
     CHBString m_shortName;
     int m_mode;
@@ -239,7 +257,23 @@ struct CBthsPhoneState {
     int m_callActive;
 };
 
-struct CBthsInfo;
+struct CBthsInfo {
+    CBthsInfo(const CBthsInfo &other);
+    ~CBthsInfo();
+    int m_0[6];
+    CHBString m_name;
+};
+
+struct SLockState {
+    int m_state;
+    int m_count;
+};
+
+struct SNetworkProvider {
+    CHBString m_shortName;
+    CHBString m_longName;
+    int m_mode;
+};
 
 enum ClirMode { CLIR_DEFAULT, CLIR_ON, CLIR_OFF };
 
@@ -280,6 +314,11 @@ public:
     void onRegisterStateUpdate(const SRegisterState &reg, const int &state) __asm__("FUN_08828560");
     void onHandsFreeModeUpdate(const int &mode, const int &state) __asm__("FUN_088286bc");
     void onMICMuteStateUpdate(const int &mute, const int &state) __asm__("FUN_0882885c");
+    void onLockStateUpdate(const SLockState &lock, const int &state) __asm__("FUN_0882830c");
+    void onNetworkProviderUpdate(const SNetworkProvider &provider, const int &state) __asm__("FUN_0882af8c");
+    void onActivationStateUpdate(const int &activation, const int &state) __asm__("FUN_088295a4");
+    void responseBthsInfo(const int &result, const CHBString &name) __asm__("FUN_088289cc");
+    const CBthsInfo &ownInfo() const { return m_ownInfo; }
     int isActive() __asm__("FUN_08828258");
     int convertRegisterState(const int &in, int &out) __asm__("FUN_08827e88");
     int convertHandsFree(const int &in, int &out) __asm__("FUN_08827fd4");
@@ -296,7 +335,7 @@ public:
     virtual void w4();
     virtual void bthsInfoEvent(const CBthsInfo &info);
     virtual void signalQualityEvent(int quality);
-    virtual void bthsInfoReceived(int result);
+    virtual void bthsInfoReceived(const int &result);
     virtual void w8(); virtual void w9(); virtual void w10(); virtual void w11(); virtual void w12();
     virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16();
     virtual void w17(); virtual void w18(); virtual void w19(); virtual void w20();
@@ -320,9 +359,11 @@ public:
     virtual void w89(); virtual void w90(); virtual void w91(); virtual void w92();
     virtual void sendSignalQuality(const int &quality, const int &state);
     virtual void w94();
-    virtual void sendRegisterState(const SRegisterState &state, const int &dataState);
+    virtual void sendRegisterState(const SRegistration &registration, const int &dataState);
 
-    char m_4[0xa4 - 4];
+    char m_4[0x70 - 4];
+    CBthsInfo m_ownInfo;
+    char m_8c[0xa4 - 0x70 - 28];
     CTelStub m_stub;
     CBtStub m_btStub;
     int m_dc[14];
