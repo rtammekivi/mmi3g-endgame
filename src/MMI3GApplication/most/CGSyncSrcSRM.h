@@ -51,6 +51,10 @@ class CSyncSourceResourceDescriptor {
 public:
     virtual ~CSyncSourceResourceDescriptor();
     virtual int state();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual int matches(CSyncSourceResourceDescriptor *other);
     unsigned short address() const __asm__("FUN_090339b8");
     unsigned long long key() const __asm__("FUN_090339e4");
     unsigned source() const __asm__("FUN_090339d0");
@@ -81,6 +85,7 @@ public:
     CChannelList(int count);
     CChannelList(const CChannelList &other);
     ~CChannelList();
+    CChannelList &operator=(const CChannelList &other) __asm__("FUN_08086194");
     int count() const { return m_count; }
     unsigned char &at(int index) __asm__("FUN_08085ef4");
     const unsigned char &operator[](int index) const __asm__("FUN_08085ec0");
@@ -101,6 +106,7 @@ public:
     CSyncJobList(const CSyncJobList &other);
     ~CSyncJobList();
     int count() const { return m_count; }
+    bool isEmpty() const { return m_count == 0; }
     CSyncJob *&at(int index) __asm__("FUN_0805f3e4");
     CSyncJob *&operator[](int index) __asm__("FUN_0807193c");
     void append(CSyncJob *const &job) __asm__("FUN_0807bf28");
@@ -121,6 +127,19 @@ public:
     CSyncSink *sink() __asm__("FUN_090455d0");
     CSyncSourceResourceDescriptor *source() __asm__("FUN_0904572c");
     CSyncJobList &jobs() __asm__("FUN_0904580c");
+    CSyncJob *principal() const __asm__("FUN_09033b9c");
+    int isSubJob() const __asm__("FUN_09042710");
+};
+
+class CSyncJobTable {
+public:
+    CSyncJobTable(int mode, int source, int sink, int width);
+    void reset() __asm__("FUN_090452b4");
+    CSyncJobList deallocations(int count) __asm__("FUN_09044058");
+    CSyncJobList allocations(int count) __asm__("FUN_0904412c");
+
+private:
+    int m_0[12];
 };
 
 struct CSyncSource {
@@ -177,7 +196,40 @@ private:
     int m_4[7];
 };
 
-class CSyncChannelBase {
+class CSyncJobStateClient {
+public:
+    virtual void v1();
+    virtual void deallocationFailed(CSyncJob *job);
+    virtual void allocationFailed(CSyncJob *job);
+    virtual void allocated(CSyncJob *job);
+    virtual void allocationFaulty(CSyncJob *job);
+    virtual void deallocated(CSyncJob *job);
+    virtual void v7();
+    virtual void failed(CSyncJob *job);
+};
+
+class CSyncJobQueue {
+public:
+    ~CSyncJobQueue();
+    int count() const { return m_count; }
+    CSyncJobTable *&at(int index) __asm__("FUN_0805f3e4");
+    void push(CSyncJobTable *const &table) __asm__("FUN_0805f580");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CSyncChannelRoot {
+public:
+    virtual ~CSyncChannelRoot();
+
+protected:
+    int m_4[3];
+    CSyncJobStateClient *m_16;
+};
+
+class CSyncChannelBase : public CSyncChannelRoot {
 public:
     CSyncChannelBase(int device, int kind, int source, int sink, int width);
     virtual ~CSyncChannelBase();
@@ -189,24 +241,31 @@ public:
     virtual void v7();
     virtual void v8();
     virtual CSyncJobTable *pendingJobs(CSyncSourceResourceDescriptor *source);
-    virtual void v10();
-    virtual void v11();
+    virtual void startAllocation(CSyncJob *job);
+    virtual void startDeallocation(CSyncJob *job);
     virtual void v12();
     virtual void resetJobs(CSyncJobTable *jobs, int error);
     virtual void allocated(CSyncJob *job, int error);
     virtual void deallocated(CSyncJob *job, int error);
     virtual void failJob(CSyncJob *job, int error);
     void removeJobs(CSyncJobTable *jobs) __asm__("FUN_09042c44");
+    void notifyJobState(CSyncJob *job, unsigned result) __asm__("FUN_09042774");
+    void reset() __asm__("FUN_09042934");
+    void processJobs() __asm__("FUN_090429b0");
+    void notifyDeAllocRes(CSyncJob *job, unsigned result) __asm__("FUN_09042ecc");
+    void notifyAllocRes(CSyncJob *job, unsigned result) __asm__("FUN_09042fd4");
+    void unlock() __asm__("FUN_09042e88");
 
 protected:
     CSyncJobTable *allocateJobs(int mode, int source, int sink, int width) __asm__("FUN_09043178");
 
-    int m_4[8];
+    CSyncJobQueue m_20;
     int m_36;
     int m_40;
     int m_44;
     int m_48;
-    int m_52[2];
+    int m_state;
+    int m_56;
 };
 
 class CSyncAllocatorClient {
@@ -327,6 +386,7 @@ public:
     virtual void handleExtDeAllocRes(int address, unsigned char block, int instance, unsigned char source, int success);
     virtual void processEv(const CSyncRoutingEvent &event) __asm__("FUN_09034d1c");
     void allocateResult(int address, unsigned block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success) __asm__("FUN_09035310");
+    CSyncJob *getPrincipalForSubJob(CSyncJob *job, CSyncSourceResourceDescriptor *resource) __asm__("FUN_09036100");
     int determineSubRequests(CSyncJob *job, CSyncSubRequestList &requests) __asm__("FUN_090362b4");
     CSyncJobTable *jobTable(CSyncSourceResourceDescriptor *source) __asm__("FUN_090366ec");
     void allocate(CSyncJob *job) __asm__("FUN_09035cf8");
