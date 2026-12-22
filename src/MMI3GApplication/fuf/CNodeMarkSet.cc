@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/fuf -fcheck-new */
+/* asmtree-syms: _ZN12SFufSettingsC1Ev=0x08e7249c _ZN9SNodeMarkC1Ev=0x08e6dd28 */
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 extern const char sourceFileEnvironment[] __asm__("s_0986e7e4");
@@ -21,7 +22,7 @@ private:
 };
 
 struct SFufSettings {
-    SFufSettings() __asm__("FUN_08e7249c");
+    SFufSettings();
 
     int m_nodeLimit;
     int m_depthLimit;
@@ -48,7 +49,7 @@ public:
 };
 
 struct SNodeMark {
-    SNodeMark() __asm__("FUN_08e6dd28");
+    SNodeMark();
 
     unsigned short m_mark;
     int m_isInvalid;
@@ -87,8 +88,8 @@ SFufSettings::SFufSettings()
     m_8 = 4;
     m_12 = 2;
     m_16 = 1;
-    m_24 = 1;
     m_20 = 0;
+    m_24 = 1;
     m_60 = 0;
     m_64 = 0;
     m_68 = 2500;
@@ -117,5 +118,5 @@ void CNodeMarkSet::allocate()
 SNodeMark::SNodeMark()
 {
     m_mark = CMarkedEnvironment::instance()->m_mark;
-    m_isInvalid = m_mark == invalidNodeMark;
+    m_isInvalid = invalidNodeMark == m_mark;
 }

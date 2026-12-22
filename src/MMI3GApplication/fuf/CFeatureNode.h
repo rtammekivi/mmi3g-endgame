@@ -81,21 +81,21 @@ class CFeatureNode : public CKeyNode {
 public:
     CFeatureNode(const CHBString *key);
     virtual ~CFeatureNode();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
+    virtual int slot4();
+    virtual int slot5();
     virtual int slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
+    virtual int slot7();
+    virtual int slot8();
+    virtual int slot9();
+    virtual int slot10();
+    virtual int slot11();
+    virtual int slot12();
+    virtual int slot13();
+    virtual int slot14();
+    virtual int slot15();
+    virtual int slot16();
     virtual CFeatureRef unify(const CFeatureRef &other, CConstituentNode *left, CConstituentNode *right);
-    virtual void slot17();
+    virtual int slot18();
     virtual CFeatureRef combine(const CFeatureResult &other);
     const CHBString *getKey() const { return m_key; }
 };

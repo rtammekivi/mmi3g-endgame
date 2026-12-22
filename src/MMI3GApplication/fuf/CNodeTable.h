@@ -1,0 +1,80 @@
+#ifndef CNODETABLE_H
+#define CNODETABLE_H
+
+#pragma interface
+
+#include "CPatternType.h"
+
+class CPatternKey {
+public:
+    ~CPatternKey();
+
+private:
+    int m_0;
+};
+
+class CPatternTableBase {
+public:
+    virtual ~CPatternTableBase();
+    int first() const __asm__("FUN_08c7bdbc");
+    int next(int position) const __asm__("FUN_08c7bd84");
+};
+
+class CPatternKeyTable : public CPatternTableBase {
+public:
+    virtual ~CPatternKeyTable();
+    CPatternKey *&operator[](int position) __asm__("FUN_08e66fe0");
+};
+
+class CFeatureTable {
+public:
+    int first() const __asm__("FUN_08c7c3fc");
+
+private:
+    int m_0[7];
+};
+
+class CBranchState {
+public:
+    ~CBranchState();
+};
+
+class CPatternPaths {
+public:
+    CPatternPaths(void *node);
+    ~CPatternPaths();
+
+private:
+    int m_0[8];
+};
+
+class CPatternCursor {
+public:
+    CPatternCursor(void *node);
+    ~CPatternCursor();
+
+private:
+    int m_0[6];
+};
+
+class CFeatureNodeBase {
+public:
+    CFeatureNodeBase();
+    virtual ~CFeatureNodeBase();
+};
+
+class CGraphNode : public CFeatureNodeBase {
+public:
+    CGraphNode();
+    virtual ~CGraphNode();
+
+private:
+    CPatternPaths m_paths;
+    CBranchState *m_state;
+    int m_40;
+    CPatternCursor m_cursor;
+    int m_68;
+    CFeatureRef m_value;
+};
+
+#endif
