@@ -7637,6 +7637,7 @@ split src/MMI3GApplication/mapviewer/CGSceneryJobEvents.cc
 split src/MMI3GApplication/mapviewer/CGSceneryTileLists.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTimes_print.cc
 split src/MMI3GApplication/mapviewer/CGPathStepper_isReversed.cc
+split src/MMI3GApplication/mapviewer/CGPathStepperLinear.cc
 split src/MMI3GApplication/mapviewer/CMapPerspective.cc
 split src/MMI3GApplication/mapviewer/mapPositionCopies.cc
 split src/MMI3GApplication/mapviewer/mapViewForwarders.cc

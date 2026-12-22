@@ -1,0 +1,131 @@
+#ifndef CGPATHSTEPPERLINEAR_H
+#define CGPATHSTEPPERLINEAR_H
+
+#pragma interface
+
+class CGFloatValue {
+public:
+    CGFloatValue() : m_value(0.0f) {}
+    CGFloatValue(float value) : m_value(value) {}
+    CGFloatValue(int value) : m_value(value) {}
+    CGFloatValue(const CGFloatValue &other) : m_value(other.m_value) {}
+    ~CGFloatValue() {}
+    CGFloatValue &operator=(const CGFloatValue &other)
+    {
+        m_value = other.m_value;
+        return *this;
+    }
+    CGFloatValue operator+(const CGFloatValue &other) const { return CGFloatValue(m_value + other.m_value); }
+    CGFloatValue operator-(const CGFloatValue &other) const { return CGFloatValue(m_value - other.m_value); }
+    CGFloatValue operator*(const CGFloatValue &other) const { return CGFloatValue(m_value * other.m_value); }
+    CGFloatValue operator/(const CGFloatValue &other) const { return CGFloatValue(m_value / other.m_value); }
+    CGFloatValue operator-() const { return CGFloatValue(-m_value); }
+    int operator>(const CGFloatValue &other) const { return m_value > other.m_value; }
+    int truncated() const { return (int)m_value; }
+    int rounded() const { return m_value < 0 ? (int)(m_value - 0.5) : (int)(m_value + 0.5); }
+
+private:
+    float m_value;
+};
+
+struct CGFloatPoint {
+    CGFloatValue m_x;
+    CGFloatValue m_y;
+};
+
+struct CGPathPoint {
+    int m_x;
+    int m_y;
+};
+
+class CGPathAngleCorrection {
+public:
+    virtual unsigned short correct(unsigned short angle);
+};
+
+struct CGPathPosition {
+    int m_steps;
+    int m_index;
+    CGFloatPoint m_point;
+    unsigned short m_angle;
+    unsigned short m_correctedAngle;
+    unsigned char m_direction;
+    int m_deltaX;
+    int m_deltaY;
+    int m_turn;
+    unsigned short m_lastAngle;
+    int m_isFirst;
+};
+
+class CGPathStepperBase {
+public:
+    CGPathStepperBase();
+    virtual ~CGPathStepperBase();
+    virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
+                      CGPathAngleCorrection *correction, int isForward) = 0;
+    virtual int step(const CGFloatValue *length) = 0;
+    virtual void moveSideways(int distance, int *result) = 0;
+    virtual int move(int *result) = 0;
+    virtual unsigned short angle() const = 0;
+    virtual int index() const = 0;
+    virtual int steps() const = 0;
+    virtual int x() const = 0;
+    virtual int y() const = 0;
+    virtual void save() = 0;
+    virtual void restore() = 0;
+    virtual int length() const = 0;
+
+protected:
+    int setPath(const CGPathPoint *points, int count, int tolerance, int *context,
+                 CGPathAngleCorrection *correction, int isForward) __asm__("FUN_08d03dac");
+    const CGPathPoint *point(int index) const
+    {
+        const CGPathPoint *point = 0;
+        if (m_points && index < m_pointCount)
+            point = m_isForward ? m_points + index : m_points + (m_pointCount - index) - 1;
+        return point;
+    }
+    int isTurn(int from, int to) const;
+
+    int m_pointCount;
+    int m_minimumTurn;
+    CGPathAngleCorrection *m_correction;
+    int *m_context;
+    const CGPathPoint *m_points;
+    int m_isForward;
+};
+
+int angleDifference(int from, int to, int *difference);
+
+class CGPathStepperLinear : public CGPathStepperBase {
+public:
+    CGPathStepperLinear();
+    virtual ~CGPathStepperLinear();
+    virtual int start(const CGPathPoint *points, int count, int tolerance, int *context,
+                      CGPathAngleCorrection *correction, int isForward);
+    virtual int step(const CGFloatValue *length);
+    virtual void moveSideways(int distance, int *result);
+    virtual int move(int *result);
+    virtual unsigned short angle() const;
+    virtual int index() const;
+    virtual int steps() const;
+    virtual int x() const;
+    virtual int y() const;
+    virtual void save();
+    virtual void restore();
+    virtual int length() const;
+
+private:
+    void setDirection(int deltaX, int deltaY);
+    int next();
+    int previous();
+    void turnTo(unsigned short *angle, int isSmoothed);
+    int turn(unsigned flags, int reference, unsigned short angle, unsigned short *result, int isMirrored);
+    void moveBy(const CGFloatValue &deltaX, const CGFloatValue &deltaY, int *result) __asm__("FUN_08d02f3c");
+    int sectionLength(int index) const;
+
+    CGPathPosition m_position;
+    CGPathPosition m_savedPosition;
+};
+
+#endif
