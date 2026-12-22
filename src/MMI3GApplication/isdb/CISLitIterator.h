@@ -31,6 +31,7 @@ public:
         RecordCrossingEnd = 50,
         TextSize = 120,
         NameSize = 200,
+        LocationKindRange = 1,
         LocationKindList = 2,
         EncodingUtf8 = 6,
         TreeUtf8 = 3000
@@ -203,5 +204,7 @@ public:
     unsigned short m_rawTextSize;
     char m_rawTextEncoding;
 };
+
+int getListIndex(const CISLitLocationList *list, int position) __asm__("FUN_08cc7436");
 
 #endif

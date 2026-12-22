@@ -4644,6 +4644,9 @@ split src/MMI3GApplication/isdb/CGdbTileElement.cc
 split src/MMI3GApplication/isdb/CGdbTileLookup.cc
 split src/MMI3GApplication/isdb/CGdbRoutePosition.cc
 split src/MMI3GApplication/isdb/CGdbRefFinder.cc
+split /home/rudolf/.t3/worktrees/mmi3g-endgame/t3-4562f2b8-af6ac80ce7deb456/src/MMI3GApplication/isdb/CISLitDatabaseIterator.cc
+split /home/rudolf/.t3/worktrees/mmi3g-endgame/t3-4562f2b8-af6ac80ce7deb456/src/MMI3GApplication/isdb/CISLitIterator.cc
+split /home/rudolf/.t3/worktrees/mmi3g-endgame/t3-4562f2b8-af6ac80ce7deb456/src/MMI3GApplication/isdb/CISLitDecodeTree.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

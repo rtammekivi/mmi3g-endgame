@@ -26,6 +26,8 @@ public:
 
 class CISLitDatabaseIterator : public CISLitIterator {
 public:
+    enum { CopiedSize = 2503 };
+
     CISLitDatabaseIterator(CISLitDatabase *database);
 
     CISLitDatabaseIterator &operator=(const CISLitDatabaseIterator &other) __asm__("FUN_08ccead0");

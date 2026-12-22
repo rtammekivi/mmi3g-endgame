@@ -62,7 +62,7 @@ inline CISLitDecodeTree::~CISLitDecodeTree()
 }
 
 CISLitDecodeTree *getDefaultLitTree(bool encoding, bool type, bool size) __asm__("FUN_08cd1604");
-CISLitDecodeTree *createLitTree(bool encoding, bool type, bool size) __asm__("FUN_08cdd0bc");
+CISLitDecodeTree *createLitTree(unsigned encoding, unsigned type, int size) __asm__("FUN_08cdd0bc");
 int encodeUtf8(int character, char *text) __asm__("FUN_08cd039e");
 
 struct CISLitNumberEntry {

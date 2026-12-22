@@ -88,7 +88,7 @@ void CISLitTreeCache::clear()
     }
 }
 
-void CISLitTreeCache::clear()
+void CISLitTreeCache::destroy()
 {
     for (int encoding = 0; encoding <= 1; encoding++) {
         for (int type = 0; type <= 19; type++) {
@@ -103,16 +103,20 @@ void CISLitTreeCache::clear()
     }
 }
 
+static inline int isAbove(unsigned index, unsigned last) { return index > last; }
+
 CISLitDecodeTree *CISLitTreeCache::getTree(unsigned encoding, unsigned type, int size, int isCreated)
 {
-    if (encoding >= TreeAmount || type >= EntryAmount) {
+    if (isAbove(encoding, TreeAmount - 1) | isAbove(type, EntryAmount - 1)) {
         encoding = 0;
         type = 0;
     }
-    CISLitDecodeTree *tree = size ? m_entries[encoding][type][1] : m_entries[encoding][type][0];
-    if (!tree && isCreated) {
-        tree = createLitTree(encoding, type, size);
-        m_entries[encoding][type][size] = tree;
+    CISLitDecodeTree *tree = m_entries[encoding][type][size ? 1 : 0];
+    if (!tree) {
+        if (isCreated) {
+            tree = createLitTree(encoding, type, size);
+            m_entries[encoding][type][size] = tree;
+        }
     }
     return tree;
 }

@@ -1,13 +1,20 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 strlen=0x0804cc08 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN12CISLitReaderC1Ev=0x08cd0698 _ZN17CISLitBlockReaderC2Ev=0x08ccf6a4 _ZN17CISLitRangeReaderC1Ev=0x08cc73fc _ZN14CISLitIteratorC2Ev=0x08cc7440 _ZN10CISLitAreaC1Ev=0x08301d74 */
+/* asmtree-syms: __sdivsi3_i4=0x08048e3c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC1ERKS_=0x08cc4888 _ZN18CHeapObjectPointerC2EP11CHeapObject=0x08cc48a0 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointer=0x08cc48b4 _ZN18CHeapObjectPointerC2ER22CHeapObjectBasePointerP17CHeapObjectLoaderP13CHeapJobQueuei=0x08cc48cc _ZN18CHeapObjectPointerD2Ev=0x08cc48ec _ZN18CHeapObjectPointerD1Ev=0x08cc4900 _ZN11CDataBufferC1Ei=0x0924b5dc _ZN11CDataBufferD1Ev=0x0924b5ec _ZN14CBlockIteratorC1EPKvj=0x080b625e _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN22CHeapObjectBasePointerD1Ev=0x080b8bec _ZN17CGdbRefTableEntryC1Ev=0x08cb7080 _ZN17CGdbRefTableEntryD1Ev=0x08cb709c memset=0x0804b7cc memcpy=0x08049910 sprintf=0x0804bf58 strcpy=0x08048cd0 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 strlen=0x0804cc08 strcmp=0x0804bcd4 _ZN14CISLitLocationC1Ev=0x0822c3c6 _ZN17CISLitReaderStateC1Ev=0x08cc73ac _ZN12CISLitReaderC1Ev=0x08cd0698 _ZN17CISLitBlockReaderC2Ev=0x08ccf6a4 _ZN17CISLitRangeReaderC1Ev=0x08cc73fc _ZN14CISLitIteratorC2Ev=0x08cc7440 _ZN10CISLitAreaC1Ev=0x08301d74 */
 #include "CISLitIterator.h"
 #include "CISLitHouseNumber.h"
 
 extern "C" unsigned strlen(const char *text);
+extern "C" int strcmp(const char *left, const char *right);
 unsigned getTextLength(const char *text) __asm__("strlen");
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
 
 static inline int isPresent(const void *data) { return data != 0; }
+
+static inline int isMissing(const void *data) { return data == 0; }
+
+static inline int isNotNegative(int index) { return index >= 0; }
+
+static inline int isBelow(int index, int amount) { return index < amount; }
 
 static inline int isPositive(unsigned size) { return size != 0; }
 
@@ -200,4 +207,43 @@ int CISLitIterator::getNextRange(unsigned *type, int *low, int *high, const char
     if (!hasRanges())
         return 0;
     return m_ranges.next(type, low, high, side);
+}
+
+int CISLitIterator::containsNumber(const CISLitLocationList *list, int number, const char *suffix)
+{
+    if (m_locationKind != LocationKindRange)
+        return number == 0;
+    unsigned type;
+    int low;
+    int high;
+    const char *side;
+    if (m_ranges.first(&type, &low, &high, &side)) {
+        do {
+            if (containsHouseNumber(number, type, low, high) && (isPresent(side) & isPresent(suffix)) && !strcmp(suffix, side))
+                return 1;
+        } while (m_ranges.next(&type, &low, &high, &side));
+    }
+    return 0;
+}
+
+int CISLitIterator::collectNumbers(const CISLitLocationList *list, int *characters, int amount)
+{
+    if (isMissing(list) | isMissing(characters))
+        return 0;
+    int isComplete = 1;
+    for (int i = 0; i < amount; i++)
+        characters[i] = 0;
+    if (m_locationKind == LocationKindList) {
+        rewind();
+        while (parseNext(list, 0)) {
+            for (int i = 0; i < list->m_amount; i++) {
+                int index = getListIndex(list, i);
+                if (isNotNegative(index) & isBelow(index, amount))
+                    characters[index] = 1;
+                else
+                    isComplete = 0;
+            }
+        }
+    }
+    return isComplete;
 }
