@@ -7893,3 +7893,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`int a = p != 0; int b = q != 0; if (a & b)`); `(p != 0) & (q != 0)` converts the result to `bool`.
 - A call through `r3` with a pointer kept in `r7` across it is a struct assignment of 12 bytes (`__movstrSI12_i4`), not a
   function: write `a = b` and bind the helper's name in `asmtree-syms`.
+- A constructor whose byte members are zeroed from the same register as the `int` members, with `mov r15,r14` scheduled
+  between the two byte stores: the bytes are member objects with an inline constructor (`struct Flag { bool v; Flag() :
+  v(false) {} }`), not plain `bool` members in the initialiser list.

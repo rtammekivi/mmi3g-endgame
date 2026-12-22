@@ -60,13 +60,15 @@ public:
     CVideoWatchdog();
     CVideoWatchdog(const CVideoWatchdog &other);
     ~CVideoWatchdog();
+    CVideoWatchdog &operator=(const CVideoWatchdog &other);
     unsigned char id() const { return m_id; }
     int enabled() const { return m_enabled; }
 
 private:
     unsigned char m_id;
     int m_enabled;
-    int m_timeout;
+    short m_timeout;
+    short m_period;
 };
 
 class CVideoWatchdogTable {
