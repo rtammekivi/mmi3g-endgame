@@ -20,6 +20,7 @@ public:
     void attach(const void *data, int kind, int version) __asm__("FUN_0924fc94");
     void open() __asm__("FUN_0924fd74");
     const char *data() const { return reinterpret_cast<const char *>(this) + m_header.m_sectionOffset; }
+    const char *strings() const { return data() + m_header.m_stringOffset; }
 
 private:
     friend class CGdbTile;
@@ -58,7 +59,7 @@ public:
     virtual ~CGdbTile();
     virtual void object7(CGHeapRequest *request);
     int get_id() const __asm__("FUN_08cabf98");
-    int kind() const __asm__("FUN_08cac004");
+    int kind() const __asm__("FUN_08cac004") __attribute__((pure));
     int layerNumber() const __asm__("FUN_08cac020");
     int addUserLock() __asm__("FUN_08cac0ec");
     int releaseUserLock() __asm__("FUN_08cac130");
@@ -67,9 +68,15 @@ public:
     void stringSizes(int *count, int *size) __asm__("FUN_08cac5bc");
     int stringSize() __asm__("FUN_08cac560");
     int expandStrings(char *text, int size, CGHeapReference &reference) __asm__("FUN_08cac1e4");
+    int string(int id, char *text, int size) __asm__("FUN_08cac2b8");
+    int isExpanded() const { return reinterpret_cast<const char *>(this)[15] == 10; }
     void setNext(CGdbTile *next) __asm__("FUN_08cace14");
 
 private:
+    enum {
+        FirstString = 0x3ff40000
+    };
+
     CGdbTileContent m_content;
     CGdbDatabase *m_database;
     int m_id;

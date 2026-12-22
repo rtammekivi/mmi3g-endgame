@@ -16,11 +16,14 @@ public:
     virtual int request(int position, int flags, int size);
 };
 
+class CGHeapReference;
+
 class CGdbDatabase {
 public:
     int left() __asm__("FUN_08cb3a38");
     int bottom() __asm__("FUN_08cb3a40");
     int blockSize() __asm__("FUN_08cb3ae8");
+    CGHeapReference cluster(int id, int isLocked) __asm__("FUN_08cb2a40");
     CGdbLevel *level(int number) __asm__("FUN_08cb2920");
     int owner() const { return m_owner; }
     int tileKind() const { return m_tileKind; }
