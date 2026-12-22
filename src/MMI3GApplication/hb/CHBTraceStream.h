@@ -26,8 +26,9 @@ class CHBTraceStream : public CHBStreamBase, public CHBStreamBuffer {
 public:
     CHBTraceStream();
     ~CHBTraceStream();
-    void writeByte(char value) __asm__("FUN_0807a008");
+    void writeByte(unsigned char value) __asm__("FUN_0807a008");
     void writeShort(unsigned short value) __asm__("FUN_0807a028");
+    void clear() __asm__("FUN_0807a1cc");
     void writeLong(int value) __asm__("FUN_0807a06c");
     void writeString(const char *text, unsigned size, unsigned width) __asm__("FUN_0807a0d4");
 };

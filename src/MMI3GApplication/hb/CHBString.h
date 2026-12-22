@@ -54,6 +54,18 @@ public:
 #ifdef CHBSTRING_IMPL
     CHBStringIterator find(CHBStringIterator from, const CHBString &s, int dir) const __asm__("FUN_08077788");
     int vformat(char *buf, int size, const char *fmt, __builtin_va_list ap) __asm__("FUN_08078504");
+    explicit CHBString(const unsigned *text);
+    int format(char *buf, int size, const char *fmt, ...) __asm__("FUN_0807864c");
+    void assign(const unsigned *first, const unsigned *last) __asm__("FUN_08078194");
+    void assign(const unsigned *text, unsigned n) __asm__("FUN_08077b00");
+    void assign(const unsigned short *text, unsigned n) __asm__("FUN_08077de8");
+    CHBString &arg(const CHBString &s) __asm__("FUN_08078f1c");
+    void swap(CHBString &s) __asm__("FUN_08078128");
+    void unshare();
+    void truncate(const CHBStringIterator &at) __asm__("FUN_08078750");
+    CHBString &erase(CHBStringIterator &at, unsigned n) __asm__("FUN_08078860");
+    CHBString &append(const char *s, unsigned n) __asm__("FUN_080789ec");
+    CHBString &replaceAll(const CHBString &from, const CHBString &to) __asm__("FUN_08078e7c");
 #endif
     ~CHBString();
     CHBString &operator=(const CHBString &s) __asm__("FUN_080641d0");

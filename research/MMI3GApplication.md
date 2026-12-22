@@ -2297,12 +2297,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   variable per register and `goto` control flow), 64-bit `dmulu.l`/`dmuls.l`/`addc`/`subc` arithmetic, double
   precision (`fcnvsd`), frameless functions with stack locals (`add #-N,r15`), and fixed shapes below.
 - Parked:
-  - `08065a30` family (2-short field copies, `mov.w @r5+`): the original loads between the `r14` and `pr` pushes;
-    `int`, pointer and struct parameters, post-increment pointers and GCC 3.3 all load above both pushes.
   - `08258cc0` (global struct fields): the original keeps the global's base in `r1` with `@(52,r1)` and loads above
     both pushes; a struct global gives the base and displacement but still loads after the pushes.
-  - `0807e9c0` (CRC-32 over a table): `if (p) { if (n) { do ... while (--n); } } return ~c;` matches the control
-    flow; the loop loads the byte into `r1` where the original uses `r0` (four operand orders tried).
   - `081cfdb2` (zero stores to two ints and two shorts): the original computes `p + 8` in `r1` and `p + 10` in place
     and keeps zero in `r2` (struct fields and a shared `short` zero tried).
 
@@ -3757,3 +3753,47 @@ calls of any other. Parked:
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
 - `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
+
+- `08066110` (`CHBLogDevAdmin::processMessage(CHBLogDevMessage *)`): scheduling only (4 instructions); with an `instanceId`
+  local the `or` is right, but the firmware loads and extends the function block id two instructions earlier. Ruled out:
+  about 100 forms of the composition and load order.
+- `08068134` (`CHBLogDevAdmin::registerListener`): register choice; the original keeps `this` in `r8` and the block id in
+  `r11`, ours is the other way round. An address computed before `findListener` gives the registers but shifts too early.
+  Ruled out: inline notify and send helpers, const, int and short copies of the id, a named event, reversed branches.
+- `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
+  reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
+- `0807e4a8` (`startHeapCheck`): all instructions match, only two registers are swapped (12 lines): the flag of the first and
+  third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
+  in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
+  but the test becomes an `or`. Flag types, separate flags and references to the semaphore ruled out.
+- `0807a540` (`CHBTracer::connect`): the `else if (m_link)` test loads the link again into `r1`; ours shares one load with
+  the `if` arm (12 bytes shorter path, 20 lines). A `volatile` link gives the second load but not the first. 12 forms tried.
+- `0807acbc` (system log trace sink): one branch is `bf` where ours is `bt` (level 64 sets severity 5, ours sets it in
+  `default`). Cases 8 and 4 must set 5 themselves to stay in the compare tree. 40 case orders tried.
+- `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills
+  the slot of the `bra` past the reset with a copy of `mov #0,r1`, the firmware has `nop` (6 lines). 20 loop and exit forms tried.
+- `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
+  arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
+  `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
+- `08072de0` (`CHBComponentMux`, load a component by index): equal instructions, but the addresses of `m_components` and
+  `m_registry` get r12/r13 the other way round. Ruled out: references for either list, inline accessors, early returns.
+- `08073024` (`CHBComponentMux::receive`): 37 lines off; the firmware keeps the event name in r13 across `load` and spills
+  the application name, ours the other way round.
+- `08073264` (`CHBComponentMux`, install a component): the firmware keeps the found index in r12 and rebuilds the address of
+  the temporary at sp+16; ours keeps that address in r12 and spills the index.
+- `080754ac` (thread-local component id, set): the firmware does `extu.w r1,r1` in place for the current id and extends the
+  new id into r2 in the branch slot. Tried `unsigned short` and `int` locals, casts and an inline comparison.
+- `08071350` (`CHBProxyMux` status text): ours keeps the address of the entry copy in r8 and reloads `operator=`; the
+  firmware rebuilds the address and keeps `operator=` in r13. Entry members, inline accessors and `reference()` forms ruled out.
+- `08068cb4` (`CHBDeviceAdmin::processMessage`): same size, all but one spot matches: where a simulated device gets
+  `m_isDefault = 1`, the firmware loads the constant before the address (`mov #1,r1; mov r4,r2`), ours after it, which
+  shifts `r1`/`r2` in the next reload. Setter shapes, flag types and assignment orders ruled out.
+- `0807ea8c` (the backtrace writer): the logic is known (lock guard, three strings, block-scoped text buffers, a scan of
+  the stack from the caller's address), the first third matches. After that the firmware keeps the return address and
+  the stack end in stack slots and reloads the callee addresses; ours keeps them in registers. `volatile` on either local
+  and `asm` copies ruled out.
+- `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
+  (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
+  p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
+- `08069248` (`CHBDeviceAdmin::setInstance`): 2 instructions swapped; with `(address & 0xff00U) | instanceId` as the key ours
+  loads the address of the insert function before it sets `r4`. Ruled out: 16 forms of the key and of its local.

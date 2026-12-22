@@ -126,6 +126,24 @@ void CHBTrace::info(const char *fmt, ...)
     }
 }
 
+void CHBTrace::critical(const char *fmt, ...)
+{
+    va_list ap;
+    __builtin_va_start(ap, fmt);
+    CHBTracer *tracer = hbTracer();
+    CHBTraceText text(0, fmt, ap);
+    tracer->write(TRACE_ERROR, text.c_str(), m_info);
+}
+
+void CHBTrace::alert(const char *fmt, ...)
+{
+    va_list ap;
+    __builtin_va_start(ap, fmt);
+    CHBTracer *tracer = hbTracer();
+    CHBTraceText text(0, fmt, ap);
+    tracer->write(TRACE_WARNING, text.c_str(), m_info);
+}
+
 CHBTraceInfoRegistry *hbTraceRegistry()
 {
     if (s_traceRegistry == 0)
