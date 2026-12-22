@@ -26,6 +26,7 @@ public:
     const int &size() const { return m_count; }
     SIOCRequest &at(int index) __asm__("FUN_089064f4");
     void remove(int first, int last) __asm__("FUN_089065f0");
+    void clear() __asm__("FUN_08916d20");
 
 private:
     int m_count;
@@ -249,6 +250,8 @@ public:
     void processResponseDeviceList(const unsigned char *data) __asm__("FUN_0890eb1c");
     void processResponseDataSetWriteBuffer(const unsigned char *data, int size) __asm__("FUN_0890de20");
     void sendResponseError(int result) __asm__("FUN_0890e070");
+    void processTimerEvent(const CHBTimerEvent *event) __asm__("FUN_08916d68");
+    void retryRequest() __asm__("FUN_0891533c");
 
 private:
     int dataSetLength(char id) __asm__("FUN_0890dcf4");
@@ -310,7 +313,10 @@ private:
     unsigned char m_telSettings[5];
     unsigned char m_amiAux[3];
     int m_11c[3];
-    CIOCStartupCtrl *m_startup;
+    union {
+        CIOCStartupCtrl *m_startup;
+        int m_connectTimer;
+    };
     char m_12c;
     char m_languageRequests;
     unsigned char m_engineeringData[6];
