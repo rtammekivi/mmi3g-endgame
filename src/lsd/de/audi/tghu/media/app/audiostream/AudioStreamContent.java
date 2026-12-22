@@ -6,6 +6,7 @@ package de.audi.tghu.media.app.audiostream;
 
 import org.dsi.ifc.base.DSIFatalException;
 import org.dsi.ifc.base.DSINonFatalException;
+import org.dsi.ifc.media.DSIMedia;
 import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
 import de.audi.tghu.media.app.ATIPServices;
@@ -41,8 +42,8 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         return super.source == BLUETOOTH || super.source == ANDROID_AUTO;
     }
 
-    protected boolean isAutoPlay() {
-        return super.source != ANDROID_AUTO;
+    protected boolean isAutoPlay(final int n) {
+        return super.source != ANDROID_AUTO && !(super.source == BLUETOOTH && n == DSIMedia.PLAYBACKSTATE_PAUSED);
     }
 
     protected boolean audioIndependent() {

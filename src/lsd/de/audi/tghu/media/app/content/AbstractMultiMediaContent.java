@@ -231,7 +231,7 @@ implements MediaContent {
         return readyToPlay;
     }
 
-    protected boolean isAutoPlay() {
+    protected boolean isAutoPlay(int n) {
         return true;
     }
 
@@ -1240,7 +1240,7 @@ implements MediaContent {
                     AbstractMultiMediaContent.readyToPlay = true;
                     final boolean b = AbstractMultiMediaContent.this.audioMgr.isAudioAudible(AbstractMultiMediaContent.this.source) || AbstractMultiMediaContent.AUDIO_INDEPENDENT;
                     final boolean b2 = AbstractMultiMediaContent.this.autoPlayRetries < 5;
-                    if (b && b2 && AbstractMultiMediaContent.this.isAutoPlay()) {
+                    if (b && b2 && AbstractMultiMediaContent.this.isAutoPlay(n)) {
                         final boolean b3 = AbstractMultiMediaContent.this.CONTENT_TYPE == 4;
                         final boolean b4 = AbstractMultiMediaContent.this.mediaSrc.getError() == 2;
                         if (b3 && b4) {
