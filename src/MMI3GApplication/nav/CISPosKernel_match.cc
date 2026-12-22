@@ -33,8 +33,8 @@ void CISPosKernel::resetIfLost()
 void CISPosKernel::updateRoadState()
 {
     int state;
-    if (m_falts->m_amount && m_falts->m_order[0])
-        state = m_falts->m_order[0]->m_state == CISPosFalt::State_64;
+    if (m_falts->m_amount && m_falts->m_order.m_falts[0])
+        state = m_falts->m_order.m_falts[0]->m_state == CISPosFalt::State_64;
     else
         state = Road_Unknown;
     if (state != m_roadState) {

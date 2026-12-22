@@ -15,16 +15,6 @@ int isMapAvailable() __asm__("FUN_08ee8898");
 void movePosition(CISPosGeo *position, int x, int y) __asm__("FUN_0827c5a4");
 float squareRoot(float value) __asm__("FUN_08049788");
 
-class CISPosJunctionPointer {
-public:
-    CISPosJunctionPointer(int vid, int isReverse);
-    ~CISPosJunctionPointer();
-    IPathJunction *get() const __asm__("FUN_08ee253c");
-
-private:
-    IPathJunction *m_junction;
-};
-
 int CISPosFlash::check(CISPosHits &hits, IPath *path)
 {
     if (path->getAttributes()->getClass() > hits.getMaximumClass())

@@ -10,6 +10,7 @@ typedef unsigned short UInt16;
 typedef unsigned int UInt32;
 
 struct SPosTrace;
+class CISPosPosition;
 
 extern SPosTrace posStateTrace __asm__("d_09d2aae8");
 extern SPosTrace posErrorTrace __asm__("d_09d2ab08");
@@ -27,7 +28,8 @@ struct CISPosPoint {
 struct CISPosGeo {
     int m_x;
     int m_y;
-    int m_z;
+    char m_scale;
+    short m_heading;
 };
 
 class CISPosPosition : public CISPosGeo {
@@ -39,6 +41,9 @@ public:
 class CISPosXY {
 public:
     CISPosXY();
+    CISPosXY(float x, float y);
+    float getX() const __asm__("FUN_08ee937c");
+    float getY() const __asm__("FUN_08ee938c");
     CISPosXY(const CISPosXY &other) : m_x(other.m_x), m_y(other.m_y) {}
 
     float m_x;
@@ -48,11 +53,14 @@ public:
 CISPosXY toMap(const CISPosGeo &position) __asm__("FUN_08ee9484");
 CISPosGeo fromMap(const CISPosXY &position) __asm__("FUN_08ee93fc");
 float toHeading(float angle) __asm__("FUN_08ee9344");
+short addHeadings(short left, short right) __asm__("FUN_08e80db4");
+int getHeadingDifference(short left, short right) __asm__("FUN_08e80d30");
 float angleDifference(float left, float right) __asm__("FUN_08ee93b4");
 
 class CISPosTwid {
 public:
     CISPosTwid(int vid, int isReverse);
+    CISPosTwid(const CISPosTwid &other);
     int operator==(const CISPosTwid &other) const __asm__("FUN_08ee22ea");
     int getVid() const __asm__("FUN_08ede564");
     int isReverse() const __asm__("FUN_08ede574");
@@ -85,11 +93,11 @@ public:
     virtual ~IPath();
     virtual int get8();
     virtual const CISPosTwid &getTwid();
-    virtual int get16();
-    virtual int get20();
+    virtual CISPosXY getStart();
+    virtual CISPosXY getEnd();
     virtual CISPosXY getPoint(float offset);
     virtual int get28();
-    virtual int get32();
+    virtual float getHeadingOffset(const CISPosXY &position, float heading);
     virtual float getOffset(CISPosXY position, CISPosXY &foot, float &distance, float start);
     virtual float getLength();
     virtual float getStartAngle();
@@ -114,6 +122,18 @@ public:
     virtual IPathJunction *getJunction(int vid, int isReverse);
 };
 
+class CISPosJunctionPointer {
+public:
+    CISPosJunctionPointer(int vid, int isReverse);
+    CISPosJunctionPointer(CISPosTwid twid);
+    ~CISPosJunctionPointer();
+    IPathJunction *get() const __asm__("FUN_08ee253c");
+    int isValid() const __asm__("FUN_08ee61a8");
+
+private:
+    IPathJunction *m_junction;
+};
+
 class CISPosWriter {
 public:
     void open(char *data, UInt32 size) __asm__("FUN_08ee0d02");
@@ -121,13 +141,14 @@ public:
     int length() const __asm__("FUN_08eee7d4");
     int write(int value) __asm__("FUN_08edf48c");
     int writeLong(int value) __asm__("FUN_08edf4ac");
+    int writeShort(short value) __asm__("FUN_08eec2a4");
     int writeFlag(bool value) __asm__("FUN_08ee3980");
     int writeBytes(const void *data, int size) __asm__("FUN_08eee81c");
     int writePosition(const CISPosGeo &position) __asm__("FUN_08eee90c");
 
     char *m_data;
     UInt32 m_size;
-    char *m_next;
+    UInt32 *m_length;
     int m_isValid;
 };
 
@@ -136,29 +157,35 @@ public:
     void open(char *data, UInt32 size) __asm__("FUN_08eee948");
     int isValid() const __asm__("FUN_08ee0d3c");
     int readValue(int size) __asm__("FUN_08eeea44");
+    const char *next(int size) __asm__("FUN_08eeea18");
+    void readByte(char &value) __asm__("FUN_08eeeb24");
+    void readShort(short &value) __asm__("FUN_08eec2c4");
     void readLong(int &value) __asm__("FUN_08edf52c");
-    void readFlag(bool &value) __asm__("FUN_08ee39a0");
-    void readPosition(CISPosGeo &position) __asm__("FUN_08eeeb44");
+    void readFlag(char &value) __asm__("FUN_08ee39a0");
+    void readPosition(CISPosGeo *position) __asm__("FUN_08eeeb44");
     int size() const __asm__("FUN_08ee0d4c");
     void read(int &value) __asm__("FUN_08edf50c");
 
     char *m_data;
     UInt32 m_size;
-    char *m_next;
+    UInt32 m_position;
     int m_isValid;
-    int m_16;
+    int m_isSwapped;
 };
 
 struct SPosVehicle {
     UInt16 m_time;
     char m_2[8];
     short m_speed;
-    char m_12[4];
+    UInt32 m_wheelWay;
     short m_direction;
     char m_18[2];
     float m_way;
     float m_accuracy;
-    char m_28[24];
+    char m_28[8];
+    float m_drift;
+    float m_turn;
+    char m_44[8];
     float m_carSpeed;
 };
 
@@ -169,6 +196,9 @@ class CISPosMatchValue {
 public:
     enum { MaximumAmount = 10 };
 
+    CISPosMatchValue();
+    int getMaximum() const __asm__("FUN_08ee3b28");
+    void raise(int value) __asm__("FUN_08ee3b10");
     int getMatchValue() const __asm__("FUN_08ee3a94");
     void reset() __asm__("FUN_08ee3aa4");
     int add(int value) __asm__("FUN_08ee39ec");
@@ -176,19 +206,29 @@ public:
     void reduce(int value) __asm__("FUN_08ee3b38");
     void inherit(const CISPosMatchValue *other) __asm__("FUN_08ee3b84");
 
-    int get60() const { return m_60; }
-    void set60(int value) { m_60 = value; }
-
     int m_amount;
     int m_index;
     int m_values[MaximumAmount];
     int m_mean;
     int m_maximum;
     int m_average;
+};
+
+class CISPosRankedMatch : public CISPosMatchValue {
+public:
+    CISPosRankedMatch() : m_60(0) {}
+    int get60() const { return m_60; }
+    void set60(int value) { m_60 = value; }
+    int getMean() const { return m_mean; }
+    int getScore() const { return m_mean + (m_60 << 4); }
+
     int m_60;
 };
 
-struct CISPosDistance {
+class CISPosDistance {
+public:
+    CISPosDistance() : m_heading(0), m_way(0), m_lastWay(0), m_margin(0), m_isMarked(0), m_20(0) {}
+
     short m_heading;
     int m_way;
     int m_lastWay;
@@ -220,7 +260,7 @@ public:
     virtual void reset(CISPosFalt *falt) __asm__("FUN_08eeb588");
     void inherit(const CISPosTunnelPossibility *other, int isKept) __asm__("FUN_08eeb538");
     virtual void check() __asm__("FUN_08eebad4");
-    virtual int isLeft() __asm__("FUN_08eeb2bc");
+    virtual void update() __asm__("FUN_08eeb2bc");
 
     int m_12;
 };
@@ -241,7 +281,7 @@ class CISPosParkingPossibility : public CISPosPossibility {
 public:
     CISPosParkingPossibility();
     virtual void check() __asm__("FUN_08eeb9f0");
-    virtual int isAllowed() __asm__("FUN_08eebd00");
+    virtual void update() __asm__("FUN_08eebd00");
 };
 
 class CISPosRestingAreaPossibility : public CISPosPossibility {
@@ -290,10 +330,12 @@ public:
 class CISPosPHGeometry {
 public:
     CISPosPHGeometry();
+    int getDistance(const CISPosGeo *position) const __asm__("FUN_08eec310");
+    void estimate(IPath *path) __asm__("FUN_08eec6cc");
     void save(CISPosWriter &stream) const __asm__("FUN_08eecc5c");
     void load(CISPosReader &stream) __asm__("FUN_08eecd04");
 
-    CISPosPosition m_center;
+    CISPosGeo m_center;
     int m_minimumX;
     int m_minimumY;
     int m_maximumX;
@@ -308,6 +350,8 @@ public:
     };
 
     IPath *getPath() __asm__("FUN_08edf5b4");
+    int getOffset() __asm__("FUN_08ee0d5c");
+    void enumerate(int (*filter)(IPath *path, int *maximum), int *maximum) __asm__("FUN_08ee6108");
     int getSuccessorAmount() __asm__("FUN_08edf594");
     IPath *getSuccessor(int index) __asm__("FUN_08ee3ffc");
     int getState() const { return m_state; }
@@ -318,7 +362,7 @@ public:
     int isNearStart() __asm__("FUN_08ee3b54");
     int isNearEnd() __asm__("FUN_08ee450c");
     int isInside() __asm__("FUN_08ee4554");
-    void updateHeading() __asm__("FUN_08ee3de4");
+    short updateHeading() __asm__("FUN_08ee3de4");
     int updateWay() __asm__("FUN_08ee3e1c");
     int isBest() __asm__("FUN_08ee3e7c");
     int isAlone() __asm__("FUN_08ee3f44");
@@ -327,6 +371,19 @@ public:
     void inheritPossibilities(CISPosFalt *other) __asm__("FUN_08ee4278");
     void init(CISPosFalt *other) __asm__("FUN_08ee4420");
     int getFlags() __asm__("FUN_08ee4590");
+    int getTurn(IPath *next)
+    {
+        short start = static_cast<short>(toHeading(next->getStartAngle()) + 0.5f);
+        short end = static_cast<short>(toHeading(getPath()->getEndAngle()) + 0.5f);
+        return addHeadings(end, start);
+    }
+
+    int getTurnDifference(IPath *next)
+    {
+        short start = static_cast<short>(toHeading(next->getStartAngle()) + 0.5f);
+        short end = static_cast<short>(toHeading(getPath()->getEndAngle()) + 0.5f);
+        return getHeadingDifference(end, start);
+    }
 
     CISPosFalt();
     void reset() __asm__("FUN_08ee4d58");
@@ -340,6 +397,8 @@ public:
     short updateEndTurn() __asm__("FUN_08ee49c8");
     int isTunnelPossible() __asm__("FUN_08ee3eb4");
     int getCarrier() __asm__("FUN_08ee405c");
+    void decreaseMatch(int value, const char *reason) __asm__("FUN_08ee3fd0");
+    void reduceMatch(int value, const char *reason) __asm__("FUN_08ee3fe8");
 
     CISPosFalt *m_next;
     char m_index;
@@ -363,7 +422,7 @@ public:
     IPathJunction *m_successors;
     int m_state;
     char m_flags;
-    CISPosMatchValue m_match;
+    CISPosRankedMatch m_match;
     CISPosDistance m_distance;
     CISPosTunnelPossibility m_tunnel;
     CISPosFrcPossibility m_frc;
@@ -389,6 +448,7 @@ class CISPosFaltKlmnRangeCleanup : public CISPosFaltCleanup {
 public:
     CISPosFaltKlmnRangeCleanup();
     virtual int cleanup() __asm__("FUN_08eeedd8");
+    int getRange() __asm__("FUN_08eeed98");
 };
 
 class CISPosFaltRelValCleanup : public CISPosFaltCleanup {
@@ -441,10 +501,20 @@ public:
     char m_0[28];
 };
 
+class CISPosFaltOrder {
+public:
+    enum { MaximumAmount = 16 };
+
+    CISPosFaltOrder() { memset(m_falts, 0, sizeof(m_falts)); }
+
+    CISPosFalt *m_falts[MaximumAmount];
+};
+
 class CISPosFaltMan {
 public:
+    enum { MaximumAmount = CISPosFaltOrder::MaximumAmount };
+
     CISPosFaltMan();
-    enum { MaximumAmount = 16 };
 
     void killAll(int isTraced) __asm__("FUN_08ee58fc");
     void reset() __asm__("FUN_08ee5080");
@@ -463,10 +533,12 @@ public:
     int mark(CISPosFalt *falt) __asm__("FUN_08ee59a4");
     void loadFalt(CISPosReader &stream) __asm__("FUN_08ee5b58");
     void clearFlags() __asm__("FUN_08ee5d26");
+    void clearFixes() __asm__("FUN_08ee5fd4");
     void sortFalts(CISPosFalt **falts, int amount, int size, int (*compare)(CISPosFalt *const *left, CISPosFalt *const *right)) __asm__("FUN_08ee52f8");
 
+    int getState() const { return m_state; }
     char getActive() const { return m_active; }
-    CISPosFalt *best() const { return m_amount ? m_order[0] : 0; }
+    CISPosFalt *best() const { return m_amount ? m_order.m_falts[0] : 0; }
 
     char m_amount;
     char m_active;
@@ -475,7 +547,7 @@ public:
     int m_age;
     short m_maximumAmount;
     CISPosFalt m_items[MaximumAmount];
-    CISPosFalt *m_order[MaximumAmount];
+    CISPosFaltOrder m_order;
     CISPosFalt *m_free;
     CISPosFalt *m_used;
     int m_maximumRank;
@@ -492,6 +564,39 @@ public:
     char m_marks;
     short m_1602;
     int m_tunnelWay;
+};
+
+class CISPosConnector {
+public:
+    CISPosFalt *succeed(int vid, int isReverse, CISPosFalt *falt) __asm__("FUN_08ee61d0");
+    CISPosFalt *succeed(const CISPosTwid &twid, CISPosFalt *falt) __asm__("FUN_08ee6208");
+    int hasFalt(int vid, int isReverse) __asm__("FUN_08ee6250");
+    int isPossible(IPath *path) __asm__("FUN_08ee62f4");
+    CISPosFalt *follow(IPath *path, CISPosFalt *falt) __asm__("FUN_08ee6404");
+    void connect(CISPosFalt *falt) __asm__("FUN_08ee64c0");
+    int goBack(CISPosFalt *falt) __asm__("FUN_08ee6860");
+    void turn(CISPosFalt *falt) __asm__("FUN_08ee6a64");
+    void turnAround(CISPosFalt *falt) __asm__("FUN_08ee6ae8");
+    void checkTurn(CISPosFalt *falt) __asm__("FUN_08ee6f88");
+    void leaveRoad(CISPosFalt *falt) __asm__("FUN_08ee7058");
+
+    int m_0;
+    CISPosFaltMan *m_man;
+};
+
+class CISPosMover : public CISPosConnector {
+public:
+    void adjust(CISPosFalt *falt) __asm__("FUN_08eece08");
+    void checkRoad(CISPosFalt *falt, int difference) __asm__("FUN_08eecfd8");
+    void move(CISPosFalt *falt) __asm__("FUN_08eed27c");
+    void moveOnParking(CISPosFalt *falt) __asm__("FUN_08eed518");
+    void moveWaiting(CISPosFalt *falt) __asm__("FUN_08eed59c");
+    void moveZombie(CISPosFalt *falt) __asm__("FUN_08eed780");
+    void moveOffRoad(CISPosFalt *falt) __asm__("FUN_08eed7b8");
+    void update(CISPosFalt *falt) __asm__("FUN_08eed808");
+
+    int m_8;
+    CISPosFaltMan *m_falts;
 };
 
 class CISPosHit {
@@ -572,11 +677,38 @@ public:
 
 class CISPosHistory {
 public:
+    enum { State_Straight, State_Entering, State_Inside, State_Leaving };
+
+    CISPosHistory(CISPosFaltMan *falts);
+    void reset() __asm__("FUN_08eed988");
+    int getDifference(short left, short right) __asm__("FUN_08eeda04");
+    void updateStates() __asm__("FUN_08eeda44");
+    void normalize() __asm__("FUN_08eedad0");
+    int rateOffRoad(CISPosFalt *falt) __asm__("FUN_08eedb38");
+    int rateTunnel(CISPosFalt *falt) __asm__("FUN_08eedb64");
+    int rateHeading(CISPosFalt *falt) __asm__("FUN_08eedb78");
+    int rateDistance(CISPosFalt *falt) __asm__("FUN_08eedba4");
+    void updateHeading() __asm__("FUN_08eedbe4");
+    int rateEnd(CISPosFalt *falt) __asm__("FUN_08eedc38");
+    int rateStart(CISPosFalt *falt) __asm__("FUN_08eedd44");
+    int rateCourse(CISPosFalt *falt) __asm__("FUN_08eedea0");
+    int rateRoundabout(CISPosFalt *falt) __asm__("FUN_08eedf3c");
+    void rate(CISPosFalt *falt) __asm__("FUN_08eee0a0");
+    void estimate() __asm__("FUN_08eee318");
+    void updatePossibilities(CISPosFalt *falt) __asm__("FUN_08eee534");
+    void checkPossibilities(CISPosFalt *falt) __asm__("FUN_08eee598");
+    void applyPossibilities() __asm__("FUN_08eee6a4");
     void update() __asm__("FUN_08eee710");
     void enter() __asm__("FUN_08eee220");
     void leave() __asm__("FUN_08eee304");
 
-    char m_0[36];
+    CISPosFaltMan *m_falts;
+    int m_way;
+    int m_state;
+    char m_direction;
+    UInt32 m_startWay;
+    CISPosPosition m_position;
+    short m_heading;
 };
 
 struct SStartPosition {
@@ -631,7 +763,10 @@ public:
 
     char m_0[5708];
     UInt32 m_way;
-    char m_5712[64];
+    char m_5712[12];
+    float m_deviationX;
+    float m_deviationY;
+    char m_5732[44];
     CISPosGeo m_tunnelPosition;
     char m_5788[444];
     int m_fixState;

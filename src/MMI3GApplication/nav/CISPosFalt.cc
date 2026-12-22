@@ -5,7 +5,6 @@
 extern const char s_invalidPath[] __asm__("s_09917714");
 
 short headingDifference(short left, short right) __asm__("FUN_08e80d30");
-short addHeadings(short left, short right) __asm__("FUN_08e80db4");
 void getWayEnd(const void *from, const void *to, int *way, short *heading) __asm__("FUN_0827c708");
 IPath *getEmptyPath() __asm__("FUN_08eead34");
 
@@ -26,9 +25,9 @@ float CISPosFalt::getBaseTolerance()
     return 30.0f;
 }
 
-void CISPosFalt::updateHeading()
+short CISPosFalt::updateHeading()
 {
-    m_distance.m_heading = headingDifference(getVehicle()->m_direction, m_heading);
+    return m_distance.m_heading = headingDifference(getVehicle()->m_direction, m_heading);
 }
 
 int CISPosFalt::updateWay()
