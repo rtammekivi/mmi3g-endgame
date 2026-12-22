@@ -3,12 +3,14 @@
 How to get a [release](https://github.com/rtammekivi/mmi3g-endgame/releases) onto an Audi MMI 3G. Each release has
 one zip per unit:
 
-| Unit | Firmware it needs | Zip |
-| --- | --- | --- |
-| 3G High | HNav_EU_K0257_6_D1 | `HNav_endgame_<version>.zip` |
-| 3G Basic | BNav_EU_K0260_1_D1 | `BNav_endgame_<version>.zip` |
+| Unit | Variant | Firmware it needs | Zip |
+| --- | --- | --- | --- |
+| 3G High | 9307, 9308 | HNav_EU_K0257_6_D1 | `HNav_endgame_<version>.zip` |
+| 3G Basic | 9303, 9304 | BNav_EU_K0260_1_D1 | `BNav_endgame_<version>.zip` |
 
-The 3G Basic zip has only run in the emulator, never in a car.
+The unit shows its variant in the red engineering menu (hold SETUP + RETURN): Version → VersionMU, "HW version MU",
+column Variant. The update refuses a zip for the other unit. The 3G Basic zip has only run in the emulator, never in
+a car.
 
 ## What you need
 
