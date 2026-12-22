@@ -4279,3 +4279,6 @@ Parked functions, with the best attempt and what was ruled out:
   for the later rectangle, ours computes it again. The empty rectangle comes from an inline function; 144 bytes of the frame are unused.
 - Parked `08d5999c` (`CGMapTransform`: transforms a point, 8 lines): only registers differ, x in `dr8` and y in `dr0`, ours swapped. Needs an unused
   16-byte point. Ruled out: the order of the operands and of the two locals.
+- Parked `08d53724` (draws the texts of a sign line by line, 50 lines): the two loops that shorten the text test the width at the bottom without a
+  copy at the top, and read it from the frame. A helper with two returns gives the loops, but then the address of the area stays in a register.
+  Ruled out: a size by value (adds a `memcpy`), members and helpers for the comparison.
