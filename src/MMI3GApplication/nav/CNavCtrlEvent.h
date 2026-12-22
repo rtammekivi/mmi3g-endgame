@@ -110,6 +110,9 @@ public:
     CNavRouteMemoryCtrl *m_source;
     int m_result;
     unsigned m_id;
+    int isFrom(const CNavRouteMemoryCtrl *ctrl) const { return ctrl == m_source; }
+    int isSentBy(const CNavRouteMemoryCtrl *ctrl) const { return m_source == ctrl; }
+    CNavRouteMemoryCtrl *source() const { return m_source; }
 };
 
 class CNavAppListener {
