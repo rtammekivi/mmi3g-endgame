@@ -16,6 +16,7 @@ public:
     virtual void vf28();
     virtual int setValue(const CHBMessageStream &stream);
 
+    unsigned maxLength() __asm__("FUN_0809be2c");
     int setValueStream(const CHBMessageStream *stream) __asm__("FUN_0809b988");
 
     CHBMessageStream m_requested;
