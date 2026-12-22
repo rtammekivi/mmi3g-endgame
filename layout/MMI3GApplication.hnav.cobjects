@@ -7966,3 +7966,8 @@ split src/MMI3GApplication/mapviewer/CGIZManeuverArray_load.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_angles.cc
 split src/MMI3GApplication/mapviewer/CGMapRectOperations.cc
 split src/MMI3GApplication/mapviewer/dumpIZData.cc
+split src/MMI3GApplication/mapviewer/CGMapRouteNotifications.cc
+split src/MMI3GApplication/mapviewer/CGMapSignLabel_dtor.cc
+split src/MMI3GApplication/mapviewer/CGMapViewImpl_setters.cc
+split src/MMI3GApplication/mapviewer/CGMapViewTestWrapper.cc
+split src/MMI3GApplication/mapviewer/CGMapVisibleRoutesListener.cc
