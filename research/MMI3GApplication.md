@@ -3440,6 +3440,9 @@ Parked:
   - `0854d110` (`CHBGWavePlayer::computeFragSize`, 20 lines): the original stores the `div` result to the stack and reloads the
     quotient, and halves the size in `r0`. Ruled out: `div_t` as `volatile`, with constructors, arrays, a union or a
     reference, and forms of the halving.
+    Retry: the firmware reloads the quotient between the two word stores, which `volatile` never gives (its load
+    comes after both), so the result is a plain 8 byte object in memory that is returned in `r0`/`r1`. Also ruled out:
+    a pointer to the local, assignment after declaration, `hbDiv(...).quot` and a `const int &` to the quotient.
   - `085490b4` (`CGWavePlayerDevImpl::buildMOSTStopMsg`, 30 lines): the original keeps the data length and the request's
     timeout 0 in `r2` and builds the fblock address in `r3`; ours has them the other way round and loads the 0 late. Ruled
     out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes, and on
