@@ -355,6 +355,11 @@ struct STunerFrequencies {
     int m_am;
 };
 
+struct STunerFrequencyRequest {
+    unsigned m_frequency;
+    int m_station;
+};
+
 class CTunerProperties {
 public:
     CTunerProperties(class CGAMFMTunerDevCtrl *devCtrl);
@@ -367,6 +372,7 @@ public:
                              const int &frequencyFM, const int &frequencySW, const int &frequencyLW,
                              const int &frequencyAM, const int &hdMode, const int &diversityMode) __asm__("FUN_083644c0");
     void updateStations() __asm__("FUN_08364dec");
+    void requestFrequency(const struct STunerFrequencyRequest &frequency) __asm__("FUN_083640fc");
     unsigned char getAnnouncement() const { return m_announcement; }
     const STunerFrequencies &getFrequencies() const { return m_frequencies; }
     int isProfileComplete() const { return m_profileComplete; }
