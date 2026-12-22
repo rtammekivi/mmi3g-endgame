@@ -14,6 +14,7 @@
 080482ec src/layermanager/chipsetup.c
 0804842c src/layermanager/initgf.c .rodata=080520ec
 08048b10 src/layermanager/triggerupdate.c
+08048b54 src/layermanager/updatelayer.c .rodata=08052268
 080495f0 src/layermanager/lifecycle.c .rodata=08052298
 0804a7e0 src/layermanager/swapbuffers.c
 0804aa94 src/layermanager/framebuffer.c .rodata=08052360

@@ -50,6 +50,30 @@ typedef struct {
 extern UpdateList updateList __asm__("d_080586a0");
 extern pthread_t updateThread __asm__("d_080586a8");
 
+#define exchangeUids(displayable, a, b)                                     \
+    do {                                                                    \
+        int uid = (displayable)->uids[a];                                   \
+                                                                            \
+        (displayable)->uids[a] = (displayable)->uids[b];                    \
+        (displayable)->uids[b] = uid;                                       \
+    } while (0)
+
+#define swapUid(displayable, buffer)                                        \
+    do {                                                                    \
+        if ((buffer) == 0 && (displayable)->currentBuffer == 0)             \
+            exchangeUids(displayable, 0, 2);                                \
+        else if ((buffer) == 0 && (displayable)->currentBuffer == 1)        \
+            exchangeUids(displayable, 1, 2);                                \
+        else if ((buffer) == 1 && (displayable)->currentBuffer == 0)        \
+            exchangeUids(displayable, 0, 2);                                \
+        else if ((buffer) == 1 && (displayable)->currentBuffer == 1)        \
+            exchangeUids(displayable, 1, 2);                                \
+        else if ((buffer) == 2 && (displayable)->currentBuffer == 0)        \
+            exchangeUids(displayable, 0, 2);                                \
+        else if ((buffer) == 2 && (displayable)->currentBuffer == 1)        \
+            exchangeUids(displayable, 1, 2);                                \
+    } while (0)
+
 void *runUpdateThread(void *arg) __asm__("FUN_0804cde8");
 
 static inline void waitForUpdates(void)
