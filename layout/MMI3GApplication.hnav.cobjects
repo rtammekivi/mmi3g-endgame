@@ -4475,6 +4475,7 @@ split src/MMI3GApplication/nav/CGdbLineRef.cc
 split src/MMI3GApplication/nav/CGdbTileBagContent.cc
 split src/MMI3GApplication/nav/CGdbRefCache.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
+split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
 split src/MMI3GApplication/nav/CAtlasSurfaceModule.cc
 split src/MMI3GApplication/nav/CAtlasSurfaceLevel.cc
