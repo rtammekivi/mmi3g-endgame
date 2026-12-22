@@ -167,6 +167,15 @@ public:
     virtual void vf109();
     virtual void vf110();
     virtual void notify(int event);
+    virtual void vf112();
+    virtual void vf113();
+    virtual void vf114();
+    virtual void vf115();
+    virtual void vf116();
+    virtual void vf117();
+    virtual void vf118();
+    virtual void vf119();
+    virtual void tracksessionChanged(const CMediumInfo &medium, const unsigned long long &id);
     const int &state() const { return m_state; }
 
     char m_4[116];
@@ -383,6 +392,7 @@ public:
     void stop() __asm__("FUN_087aed78");
     int isTracksessionSet() __asm__("FUN_087ae70c");
     void playmodeChanged() __asm__("FUN_087ae934");
+    void tracksessionEstablished(const unsigned long long &id, int invalid) __asm__("FUN_087b0cdc");
     void setFolderForPlayMode(const void *mode, const int &index, const unsigned long long &entryID,
                               const CHBString &query) __asm__("FUN_087aefe8");
 
