@@ -7261,3 +7261,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   and two `mov #1,r0` with a `mov #0,r0` in front is `eq = 0; if (this != &o) { if (...) eq = 1; } else eq = 1;`.
 - **A store through one parameter comes before the spills of the others** where ours spills first: a scalar parameter is
   `const` (`const int path`). The top-level `const` changes no mangling or type, only the scheduling dependences.
+- **The last two fields of a parameter object read through `mov.w @rN+` / `mov.w @rN` with the pointer register
+  itself advanced**, where ours forms each address separately: the class parameter is passed by value (non-trivial
+  copy, so the callee gets a pointer), not by `const &`. The caller copies it into a temporary before the call.
+- **`a && b` compiled to `movt; movt; and` without `extu.b` before `tst`**: an inline `int` helper whose limit is a
+  parameter (`isRetryNeeded(int v, unsigned n, unsigned limit)`); a constant limit in the helper is folded first.
