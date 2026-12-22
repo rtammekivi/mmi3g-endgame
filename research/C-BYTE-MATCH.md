@@ -7932,3 +7932,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   CHBString(text) && state == 2; if (missing)`); the condition straight in the `if` keeps a `bool` and extends it.
 - **`tst r0,r0; bt` between `operator new` and the constructor call** is `-fcheck-new` on the file, not a test in the
   source; the flag changes nothing else in a file without `new`.
+- **A member read as `mov.w .L,r0; mov.l @(r0,rN),r0` where ours splits the offset (`add #124,r1; mov.l @(12,r1)`)**:
+  the read went through an inline getter that returns a reference (`getNetworkType() == 2`, `const int &`). The same
+  getter form keeps a sub-object's address in a saved register for a run of member copies (`getIdentity().m_imsi`).

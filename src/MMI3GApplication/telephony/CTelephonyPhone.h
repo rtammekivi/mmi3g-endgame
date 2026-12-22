@@ -356,6 +356,9 @@ struct CTelPhoneIdentity {
 };
 
 struct CTelEnteredPin {
+    CTelEnteredPin();
+    ~CTelEnteredPin();
+    CTelEnteredPin &operator=(const CTelEnteredPin &other) __asm__("FUN_09229154");
     const int &getType() const { return m_type; }
     int isUserCode() const { return m_type == 1 || m_type == 2 || m_type == 5; }
 
@@ -391,6 +394,7 @@ public:
     void onTemperatureCritical() __asm__("FUN_09228ddc");
 
     const CTelEnteredPin &getPin() const { return m_pin; }
+    void setPin(const CTelEnteredPin &pin) { m_pin = pin; }
     const int &getPowerStatus() const { return m_powerStatus; }
     const int &getLockState() const { return m_lockState; }
     const int &getReportedDevice() const { return m_reportedDevice; }
@@ -639,6 +643,8 @@ public:
     int isResponseHoldEnabled() const { return m_responseHoldEnabled; }
     const int &getNetworkType() const { return m_88; }
     const CTelDeviceInfo &getDeviceInfo() const { return m_deviceInfo; }
+    void requestChangeCode(const int &lockCode, const CHBString &oldCode, const CHBString &newCode)
+        __asm__("FUN_0897d120");
     const int &getRegistration() const { return m_registration; }
     const CTelTemperature &getTemperature() const { return m_temperature; }
     CTelephonyDriverStub &getDriverStub() { return m_driverStub; }
@@ -698,7 +704,10 @@ public:
     int m_callAccepted;
     char m_f44[4];
     CPINRequests m_pinRequests;
-    char m_f4c[0xf6c - 0xf4c];
+    char m_f4c[0xf60 - 0xf4c];
+    int m_changeCodeType;
+    int m_changeCodeDialled;
+    char m_f68[4];
     int m_ready;
     int m_signalQualityAvailable;
     int m_responseHoldEnabled;
