@@ -2320,6 +2320,7 @@ split src/MMI3GApplication/swdl/swdlVersionFiles.cc
 split src/MMI3GApplication/swdl/diagDispatch.cc
 split src/MMI3GApplication/swdl/dtcpNames.cc
 split src/MMI3GApplication/swdl/swdlImages.cc
+split src/MMI3GApplication/swdl/CSwdlDeviceInfo_setState.cc
 split src/MMI3GApplication/diag/CDiagHandler_find.cc
 split src/MMI3GApplication/swdl/CSwdlVersionManager_removeData.cc
 split src/MMI3GApplication/swdl/CSwdlChecksumReader_collect.cc
