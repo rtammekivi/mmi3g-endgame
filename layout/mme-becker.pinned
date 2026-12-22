@@ -1,4 +1,4 @@
-081afa60 src/mme-becker/cc.c .rodata=0821800c .data=0822bd5c .bss=08233c9c -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
+081afa60 src/mme-becker/cc.c .rodata=0821800c .data=0822bd5c .bss=08233c9c:4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 081ba100 src/mme-becker/cc_queue.c .rodata=0821b3e4 -gcc=2.95 -qnx -O1 -fno-function-cse -fno-delayed-branch
 #: patch FUN_081b4740
 #: patch FUN_081b49e0
@@ -14,4 +14,4 @@
 #: word 0818b68c msstable_androidauto
 #: word 0818bf54 msstable_androidauto
 #: word 0818f6e8 msstable_androidauto
-00000000 src/mme-becker/bt_metadata.c -gcc=2.95 -qnx -O1
+00000000 src/mme-becker/bt_player.c -gcc=2.95 -qnx -O1

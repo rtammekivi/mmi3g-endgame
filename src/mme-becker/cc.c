@@ -171,7 +171,7 @@ int full_play_count_update(void *db, uint64_t fid)
 
 static void bt_update_metadata(struct cc *cc)
 {
-    if (bt_metadata_update(&cc->db, cc->id, cc->trk.mountpath, cc->trk.md_synced != 1)) {
+    if (bt_player_metadata(&cc->db, cc->id, cc->trk.mountpath, cc->trk.md_synced != 1)) {
         cc->trk.md_synced = 1;
         ntfy_add_event(cc->id, 1, 0x29, 0, 0);
     }
@@ -183,6 +183,7 @@ int handle_iom_ev_metadata(struct cc *cc)
     struct iom_track_info *ti;
 
     if (bt_track(&cc->trk)) {
+        cc->bt_events |= BT_EVENT_METADATA;
         bt_update_metadata(cc);
         return 0;
     }
@@ -398,8 +399,6 @@ int handle_iom_ev_time(struct cc *cc, int *ev)
             }
         }
         cc->time.duration = cc->trk.x40;
-        if (bt_track(&cc->trk))
-            bt_update_metadata(cc);
     } else {
         play_done(cc);
     }
@@ -413,35 +412,6 @@ int handle_iom_ev_time(struct cc *cc, int *ev)
     return 0;
 }
 
-#define BT_CLOCK_PULSE 4
-#define BT_CLOCK_NS 500000000
-
-static timer_t bt_timer;
-static char bt_timer_made;
-static char bt_time_seen;
-static char bt_resumed;
-
-static void bt_clock_set(struct cc *cc, int on)
-{
-    struct sigevent event;
-    struct itimerspec its;
-
-    if (!bt_timer_made) {
-        if (!on)
-            return;
-        SIGEV_PULSE_INIT(&event, cc->coid, SIGEV_PULSE_PRIO_INHERIT, BT_CLOCK_PULSE, 0);
-        if (timer_create(CLOCK_MONOTONIC, &event, &bt_timer) == -1)
-            return;
-        bt_timer_made = 1;
-    }
-    memset(&its, 0, sizeof(its));
-    if (on) {
-        its.it_value.tv_nsec = BT_CLOCK_NS;
-        its.it_interval.tv_nsec = BT_CLOCK_NS;
-    }
-    timer_settime(bt_timer, 0, &its, NULL);
-}
-
 static void bt_clock(struct cc *cc)
 {
     struct {
@@ -451,24 +421,20 @@ static void bt_clock(struct cc *cc)
     } ev;
 
     if (cc->graph == -1 || !bt_track(&cc->trk) || cc->state != 2) {
-        bt_clock_set(cc, 0);
-        bt_resumed = 1;
+        bt_player_stop(cc->coid);
         return;
     }
-    if (!bt_time_seen) {
-        memset(&ev, 0, sizeof(ev));
-        ev.size = sizeof(ev);
-        ev.type = 2;
-        ev.time = cc->iomtime;
-        ev.time.fid = cc->curfid;
-        if (bt_player_time(cc->trk.mountpath, bt_resumed, &ev.time.time, &ev.time.duration) == -1) {
-            ev.time.time = 0;
-            ev.time.duration = 0;
-        }
+    if (!(cc->bt_events & BT_EVENT_METADATA) || cc->trk.md_synced != 1)
+        bt_update_metadata(cc);
+    if (cc->bt_events & BT_EVENT_TIME)
+        return;
+    memset(&ev, 0, sizeof(ev));
+    ev.size = sizeof(ev);
+    ev.type = 2;
+    ev.time = cc->iomtime;
+    ev.time.fid = cc->curfid;
+    if (bt_player_time(cc->trk.mountpath, &ev.time.time, &ev.time.duration) == 0)
         handle_iom_ev_time(cc, &ev.size);
-        bt_resumed = 0;
-    }
-    bt_time_seen = 0;
 }
 
 int _checkiomevents(struct cc *cc, char *done) __asm__("FUN_081b0c20");
@@ -506,7 +472,8 @@ int _checkiomevents(struct cc *cc, char *done)
     do {
         switch (ev[1]) {
         case 2:
-            bt_time_seen = 1;
+            if (bt_track(&cc->trk))
+                cc->bt_events |= BT_EVENT_TIME;
             handle_iom_ev_time(cc, (int *)ev);
             break;
         case 3:
@@ -518,8 +485,8 @@ int _checkiomevents(struct cc *cc, char *done)
             if (verbose > 3)
                 MME_LOG(5, "_checkiomevents", 876, 4, "io-media STATUS received");
             play_done(cc);
-            if (cc->state == 2 && bt_track(&cc->trk))
-                bt_clock_set(cc, 1);
+            if (cc->state == 2 && bt_track(&cc->trk) && bt_player_start(cc->coid))
+                cc->trk.md_synced = 0;
             if (cc->state == 3 || cc->state == 7)
                 _resume_sync(cc);
             break;
@@ -745,7 +712,7 @@ void *cc_main(void *arg)
                     MsgSendPulse(cc->coid, -1, 2, 0);
             } else if (msg.pulse.code == 3) {
                 _pulse_ioaction(cc);
-            } else if (msg.pulse.code == BT_CLOCK_PULSE) {
+            } else if (msg.pulse.code == BT_PLAYER_PULSE) {
                 bt_clock(cc);
             } else if (msg.pulse.code == 5) {
                 char status[0x18];
@@ -929,6 +896,7 @@ void *cc_main(void *arg)
 out:
     if (cc->graph != -1)
         _destroygraph(cc);
+    bt_player_stop(cc->coid);
     if (cc->coid != -1)
         ConnectDetach(cc->coid);
     if (cc->chid != -1)

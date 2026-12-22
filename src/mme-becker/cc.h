@@ -9,6 +9,10 @@
 #include <stddef.h>
 #include <sys/procmgr.h>
 #include <time.h>
+#include "bt_player.h"
+
+#define BT_EVENT_TIME 1
+#define BT_EVENT_METADATA 2
 
 int qdb_rows(void *res);
 void *qdb_cell(void *res, int row, int col);
@@ -25,8 +29,6 @@ void *iom_get_track_info(int graph, int a, int b);
 void iom_free_track_info(void *ti);
 int addMMtoMMEMetadata(int a, int b, void *md);
 int updatenowplaying_metadata(void *np, uint64_t id, void *md);
-int bt_player_time(const char *device, int resumed, uint64_t *time, uint64_t *duration);
-int bt_metadata_update(void *db, uint64_t ccid, const char *device, int force);
 int sync_update_file_metadata(void *np, uint64_t fid, const char *path, uint64_t msid, void *md);
 int ntfy_add_event(uint64_t ntfy, int c, int type, void *data, int size);
 extern char option_update_library_from_nowplaying;
@@ -139,7 +141,8 @@ struct cc {
     uint64_t x50;
     int x58;
     char autopaused;
-    char pad5d[3];
+    char bt_events;
+    char pad5e[2];
     struct cc_track {
         uint64_t fid;
         uint64_t msid;
