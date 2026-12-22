@@ -23,7 +23,7 @@ typedef struct logfile {
     unsigned int offset;
     unsigned int size;
     unsigned int max_size;
-    int f230;
+    unsigned int file_size;
     int f234;
     int block_size;
     int block_no;
@@ -46,6 +46,7 @@ unsigned long long log_disk_free(int fd) __asm__("FUN_08048660");
 char *log_set_path(logfile_t *log, const char *path) __asm__("FUN_080487c0");
 logfile_t *log_init(logfile_t *log, int conns) __asm__("FUN_08048880");
 int log_close(logfile_t *log) __asm__("FUN_08048960");
+int log_open(logfile_t *log, const char *path, unsigned int size) __asm__("FUN_08049e60");
 int log_put_timestamp(logfile_t *log) __asm__("FUN_080489c0");
 void log_start(logfile_t *log) __asm__("FUN_08048b00");
 int log_put_toggle_num(logfile_t *log) __asm__("FUN_08048bc0");

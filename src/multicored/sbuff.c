@@ -223,3 +223,16 @@ int sbuff_list_channel_size(sbuff_list_t *list, buffer_t *buffer, int *blocks)
     pthread_mutex_unlock(&list->mutex);
     return size;
 }
+
+buffer_t *rdbufflist_push(conn_t *conn, buffer_t *prev, buffer_t *buffer)
+{
+    if (buffer == NULL) {
+        MC_DEBUG(0, 0x2000, "rdBuffList_push: buff is NULL\n");
+        return buffer;
+    }
+    if (sbuff_push((sbuff_list_t *)conn->buffers->in_mutex, prev, buffer) == NULL) {
+        MC_DEBUG(0, 0x2000, "rdBuffList_push: sbuff_push failed\n");
+        return NULL;
+    }
+    return buffer;
+}

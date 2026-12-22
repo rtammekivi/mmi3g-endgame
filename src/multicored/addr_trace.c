@@ -3,18 +3,10 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <net/if.h>
+#include "addr_trace.h"
 #include "conn.h"
 #include "mc_log.h"
 
-typedef struct addr_trace {
-    char *name;
-    unsigned int flags;
-    unsigned int addr;
-    unsigned int dest;
-    struct addr_trace *next;
-} addr_trace_t;
-
-extern addr_trace_t *addr_traces __asm__("d_080606b4");
 extern unsigned int net_masks[] __asm__("d_080602d0");
 extern int net_nmasks __asm__("d_080603dc");
 

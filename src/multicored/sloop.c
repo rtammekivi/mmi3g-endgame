@@ -15,7 +15,7 @@ typedef struct sloop {
     int f0[32];
     fd_set readable;
     fd_set wr;
-    char fc0[32];
+    fd_set writable;
     fd_set wanted;
     char f100[32];
     char f120[28];
@@ -25,7 +25,7 @@ typedef struct sloop {
     unsigned char count;
     unsigned char flags;
     int f144;
-    int (*timeout)(void);
+    int (*timeout)(mc_config_t *config, unsigned int now);
     conn_socket_t **sockets;
     conn_socket_t **pending;
     pthread_mutexattr_t mutexattr;
@@ -45,6 +45,21 @@ void sloop_cleanup(sloop_t *loop) __asm__("FUN_08056b20");
 void sloop_dump_set(char c, fd_set *set) __asm__("FUN_08056c60");
 void *sloop_run(void *arg) __asm__("FUN_08056d40");
 int sloop_start(sloop_t *loop, int threaded) __asm__("FUN_08057580");
+
+int sloop_check(sloop_t *loop) __asm__("FUN_080564a0");
+int sloop_check_net(void) __asm__("FUN_08055a20");
+int addr_trace_clear(void) __asm__("FUN_080555e0");
+int conn_open_sockets(mc_config_t *config) __asm__("FUN_0804b360");
+extern int mc_console_std __asm__("d_08060054");
+extern int signal_last __asm__("d_080603d0");
+extern unsigned int sloop_signal_time __asm__("d_080606ac");
+extern unsigned int sloop_net_time __asm__("d_080606b0");
+extern pthread_cond_t log_cond __asm__("d_080604f0");
+extern pthread_mutex_t log_mutex __asm__("d_080604f8");
+extern struct {
+    int f0[6];
+    unsigned int next;
+} sloop_poll __asm__("d_08060440");
 
 int sloop_add(sloop_t *loop, conn_socket_t *sock)
 {
@@ -146,6 +161,147 @@ void sloop_dump_set(char c, fd_set *set)
     }
     text[i] = '\0';
     MC_DEBUG(2, 4, "%c:%s flags 0x%08x\n", c, text, mc_signals);
+}
+
+void *sloop_run(void *arg)
+{
+    sloop_t *loop = arg;
+    int i = 0;
+    char buf[0x400];
+    struct sched_param param;
+    int policy = 0;
+    struct timeval tv;
+    unsigned int now = 0;
+    int n;
+    int ms;
+    int ret;
+
+    if (loop == NULL)
+        return NULL;
+    sloop_signal_time = 0;
+    sloop_net_time = 0;
+    pthread_getschedparam(pthread_self(), &policy, &param);
+    if (mc_features & 0x20) {
+        param.sched_priority += 2;
+        pthread_setschedparam(pthread_self(), SCHED_RR, &param);
+    } else {
+        param.sched_priority += 1;
+        pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+    }
+    memset(buf, 0, sizeof(buf));
+    loop->flags |= 1;
+    mc_print(0, "sloop active\n");
+    if (mc_features & 3)
+        mc_signals |= 0x6000;
+    do {
+        now = mc_time_ms();
+        if ((mc_signals & 0xe) != 0xe && now - sloop_net_time > 499) {
+            sloop_net_time = now;
+            if (sloop_check_net() > 0) {
+                loop->flags |= 0x40;
+                if (mc_features & 3)
+                    mc_signals |= 0x6000;
+            }
+        }
+        FD_ZERO(&loop->readable);
+        FD_ZERO(&loop->writable);
+        if (loop->count || (loop->flags & 0x40)) {
+            int nfds;
+
+            nfds = sloop_check(loop);
+            if (nfds != 0 && loop->f144 != nfds)
+                loop->f144 = nfds;
+            if (mc_signals & 0x10) {
+                mc_signals ^= 0x10;
+                conn_open_sockets(&mc_config);
+            }
+        }
+        n = loop->f144;
+        memcpy(&loop->readable, &loop->wr, sizeof(fd_set));
+        if (loop->flags & 0x10) {
+            loop->flags ^= 0x10;
+            memcpy(&loop->writable, &loop->wanted, sizeof(fd_set));
+            sloop_dump_set('O', &loop->readable);
+        }
+        sloop_dump_set('I', &loop->readable);
+        ms = loop->timeout(&mc_config, now);
+        if ((unsigned int)ms <= 500) {
+            tv.tv_sec = 0;
+            tv.tv_usec = ms * 1000;
+        } else {
+            ms = 500 - ms;
+            if (mc_signals >> 14 & 1) {
+                if (sloop_poll.next <= now) {
+                    tv.tv_sec = 0;
+                    tv.tv_usec = 1000;
+                } else if (sloop_poll.next - now < (unsigned int)ms) {
+                    tv.tv_sec = 0;
+                    tv.tv_usec = (sloop_poll.next - now) * 1000;
+                } else {
+                    tv.tv_sec = 0;
+                    tv.tv_usec = ms;
+                }
+            } else {
+                tv.tv_sec = 0;
+                tv.tv_usec = 500000;
+            }
+        }
+        MC_DEBUG(1, 4, "sloop: nfds %02d, timeout usec %09d, flags 0x%02x (%d), g_flags 0x%08x\n", n, tv.tv_usec, loop->flags, loop->flags & 0x20, mc_signals);
+        if (loop->flags & 0x20) {
+            n = select(n, &loop->readable, &loop->writable, NULL, &tv);
+        } else {
+            n = select(n, &loop->readable, NULL, NULL, &tv);
+        }
+        now = mc_time_ms();
+        if (n > 0) {
+            MC_DEBUG(0, 4, "sloop: nready %d\n", n);
+            for (i = 0; i < loop->max; i++) {
+                if (loop->sockets[i] != NULL && (loop->sockets[i]->flags & 2)) {
+                    if ((loop->flags & 0x20) && FD_ISSET(loop->sockets[i]->fd, &loop->writable)) {
+                        if (loop->sockets[i]->activate((struct mc_config *)loop, loop->sockets[i]) < 0)
+                            break;
+                    }
+                    if (FD_ISSET(loop->sockets[i]->fd, &loop->readable)) {
+                        ret = loop->sockets[i]->receive((struct mc_config *)loop, loop->sockets[i]);
+                        if (ret <= 0) {
+                            loop->flags |= 0x40;
+                            if (ret < 0)
+                                break;
+                        }
+                    } else if (loop->sockets[i]->timeout != NULL) {
+                        loop->sockets[i]->timeout((struct mc_config *)loop, loop->sockets[i], now);
+                    }
+                }
+            }
+        } else {
+            MC_DEBUG(2, 4, "sloop: %d, last signal %d, %s\n", n, signal_last, strerror(errno));
+            if (n < 0 && errno == EBADF) {
+                mc_print(0, "INVALID descriptor in set, closing all sockets\n");
+                pthread_mutex_lock(&mc_conn_mutex);
+                sloop_cleanup(loop);
+                loop->flags = 0x40;
+                addr_trace_clear();
+                pthread_mutex_unlock(&mc_conn_mutex);
+                delay(100);
+                continue;
+            }
+            for (i = 0; i < loop->max; i++) {
+                if (loop->sockets[i] != NULL && loop->sockets[i]->timeout != NULL)
+                    loop->sockets[i]->timeout((struct mc_config *)loop, loop->sockets[i], now);
+            }
+        }
+        if ((mc_features & 3) && now - sloop_signal_time > 999) {
+            mc_signals |= 0x2000;
+            if (pthread_mutex_trylock(&log_mutex) == 0) {
+                pthread_mutex_unlock(&log_mutex);
+                pthread_cond_signal(&log_cond);
+            }
+        }
+    } while (!(loop->flags & 8) && !mc_exiting);
+    mc_console_std = 1;
+    sloop_cleanup(loop);
+    loop->flags ^= 1;
+    return NULL;
 }
 
 int sloop_start(sloop_t *loop, int threaded)

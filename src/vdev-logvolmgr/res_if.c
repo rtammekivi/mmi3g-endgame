@@ -368,6 +368,144 @@ int res_if_remove_package(const char *owner, const char *name)
     return ret;
 }
 
+int res_if_show_package(const char *owner, const char *name)
+{
+    res_info_t info;
+    char text[0x201];
+    res_info_t item;
+    res_package_set_t set;
+    char checks[0x60];
+    char hash[0x24];
+    res_object_t *obj;
+    res_result_t *list;
+    const char *type;
+    const char *market;
+    const char *value;
+    const unsigned char *md5;
+    int ret;
+    int n;
+    unsigned int i;
+
+    res_list_lock_keyword(__FUNCTION__);
+    ret = res_find_resource_by_name(name, owner, LVM_TPE_PACKAGE, RES_ANY, 1, &obj);
+    if (ret == 0 && res_ptr_valid(obj)) {
+        list = calloc(sizeof(*list), 1);
+        if (list != NULL) {
+            list->max = 0x80;
+            list->count = 0;
+            ret = obj->ctl(obj, RES_CTL_GET_FILEDEFS, list);
+            if (ret == 0) {
+                memset(text, 0, sizeof(text));
+                for (n = 0; n < list->count; n++) {
+                    if (n < list->max) {
+                        if (res_ptr_valid(list->entries[n].obj)) {
+                            if (list->entries[n].obj->ctl(list->entries[n].obj, RES_CTL_GET_INFO, &item) == 0) {
+                                switch (item.type) {
+                                case LVM_TPE_PACKAGE:
+                                    type = "PACKAGE";
+                                    break;
+                                case LVM_TPE_STORAGE:
+                                    type = "STORAGE";
+                                    break;
+                                case LVM_TPE_FILEDEF:
+                                    type = "FILEDEF";
+                                    break;
+                                case LVM_TPE_FILEDB:
+                                    type = "FILEDB";
+                                    break;
+                                default:
+                                    type = "UNKNOWN_TYPE";
+                                    break;
+                                }
+                                snprintf(text, 0x200, "SEQ%02d,%s=%s,%s,%s,%s,%s", n, type, item.name, item.path, item.owner, item.version,
+                                    item.kind);
+                                res_env_message(301, text);
+                            }
+                        } else {
+                            snprintf(text, 0x200, "SEQ%02d,FILEDEF=%s,%s,%s,%s,%s", n, list->entries[n].name, "##INVALID##", "##INVALID##",
+                                "##INVALID##", "##INVALID##");
+                            res_env_message(301, text);
+                        }
+                    }
+                }
+                ret = obj->ctl(obj, RES_CTL_GET_INFO, &info);
+                if (ret == 0 && obj->ctl(obj, RES_CTL_LOCK, (void *)__FUNCTION__) == 0) {
+                    market = (const char *)obj->ctl(obj, RES_CTL_GET_MARKET, NULL);
+                    if (res_ptr_valid(market)) {
+                        snprintf(text, 0x200, "SEQ%02d,MARKET=%s", n++, market);
+                        res_env_message(301, text);
+                    }
+                    snprintf(text, 0x200, "SEQ%02d,VERSION=%s", n++, info.version);
+                    res_env_message(301, text);
+                    value = (const char *)obj->ctl(obj, RES_CTL_GET_CUSTOMER, NULL);
+                    if (res_ptr_valid(market)) {
+                        snprintf(text, 0x200, "SEQ%02d,CUSTOMER=%s", n++, value);
+                        res_env_message(301, text);
+                    }
+                    snprintf(text, 0x200, "SEQ%02d,TYPE=%s", n++, info.kind);
+                    res_env_message(301, text);
+                    value = (const char *)obj->ctl(obj, RES_CTL_GET_ERROR_TEXT, NULL);
+                    if (res_ptr_valid(value)) {
+                        snprintf(text, 0x200, "SEQ%02d,USERFLAGS=%s", n++, value);
+                        res_env_message(301, text);
+                    }
+                    snprintf(text, 0x200, "SEQ%02d,CONDITION=%d", n++, info.state);
+                    res_env_message(301, text);
+                    value = (const char *)obj->ctl(obj, RES_CTL_GET_DESCRIPTION, NULL);
+                    if (res_ptr_valid(value)) {
+                        snprintf(text, 0x200, "SEQ%02d,DESCRIPTION=%s", n++, value);
+                        res_env_message(301, text);
+                    }
+                    if (obj->ctl(obj, RES_CTL_GET_SET, &set) == 0) {
+                        snprintf(text, 0x200, "SEQ%02d,SET=%s,%d,%d,%s", n++, set.type, set.current_disk, set.overall_disks, set.next_package);
+                        res_env_message(301, text);
+                    }
+                    value = (const char *)obj->ctl(obj, RES_CTL_GET_PROJECT, NULL);
+                    if (res_ptr_valid(value)) {
+                        snprintf(text, 0x200, "SEQ%02d,PROJECT=%s", n++, value);
+                        res_env_message(301, text);
+                    }
+                    snprintf(text, 0x200, "SEQ%02d,SIZE=%llu", n++, info.size);
+                    res_env_message(301, text);
+                    snprintf(text, 0x200, "SEQ%02d,NAME=%s", n++, info.name);
+                    res_env_message(301, text);
+                    memset(checks, 0, sizeof(checks));
+                    if (info.checks & 1)
+                        strcat(checks, "BROKEN,");
+                    if (info.checks & 2)
+                        strcat(checks, "ERROR,");
+                    if (info.checks & 4)
+                        strcat(checks, "KEY0,");
+                    if (info.checks == 0)
+                        strcat(checks, "NONE,");
+                    if (info.checks & 8)
+                        strcat(checks, "PARTIAL,");
+                    strcat(checks, "CHECKED");
+                    snprintf(text, 0x200, "SEQ%02d,PROTECTION=%s", n++, checks);
+                    res_env_message(301, text);
+                    md5 = (const unsigned char *)obj->ctl(obj, RES_CTL_GET_DIGEST, NULL);
+                    if (res_ptr_valid(md5)) {
+                        for (i = 0; i < 16; i++)
+                            sprintf(hash + i * 2, "%02x", md5[i]);
+                        snprintf(text, 0x200, "SEQ%02d,HASH=%s", n++, hash);
+                        res_env_message(301, text);
+                    }
+                    value = (const char *)obj->ctl(obj, RES_CTL_GET_SIGNATURE, NULL);
+                    if (res_ptr_valid(value) && *value != '\0') {
+                        snprintf(text, 0x200, "SEQ%02d,SIGNATURE=%s", n++, value);
+                        res_env_message(301, text);
+                    }
+                    obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+                }
+            }
+            free(list);
+        }
+        obj->ctl(obj, RES_CTL_UNLOCK, (void *)__FUNCTION__);
+    }
+    res_list_unlock();
+    return ret;
+}
+
 int res_install_package_to_filedb(res_object_t *package, res_object_t *filedb)
 {
     int ret;

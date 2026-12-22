@@ -17,7 +17,7 @@ int tool_assisted_read(int fd, int size, void *buf) __asm__("FUN_0805ea60");
 char *tool_assisted_fgets(char *buf, int size, FILE *fp) __asm__("FUN_0805ed20");
 
 int tool_xor(unsigned char *data, const unsigned char *mask, int size) __asm__("FUN_08061540");
-int tool_calc_md5(int fd, off64_t offset, unsigned char *digest, int size) __asm__("FUN_08061580");
+int tool_calc_md5(int fd, off64_t offset, unsigned char *digest, off64_t size) __asm__("FUN_08061580");
 
 int tool_copy(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_080627e0");
 int tool_copy_file_silent(const char *from, const char *to, int f2, int f3, int f4) __asm__("FUN_08060320");

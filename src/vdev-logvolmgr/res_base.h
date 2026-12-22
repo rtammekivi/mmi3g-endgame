@@ -59,8 +59,13 @@ typedef struct res_storagedev_args {
 } res_storagedev_args_t;
 
 typedef struct res_config_nfm {
-    char reserved[0x3fc];
-    char pkgpath[0x204];
+    char type[0xff];
+    char name[0xff];
+    char version[0xff];
+    char format[0xff];
+    char pkgpath[0xff];
+    char userflags[0xff];
+    int lines;
 } res_config_nfm_t;
 
 typedef struct res_storagedev {
@@ -85,15 +90,28 @@ typedef struct res_filedb {
 } res_filedb_t;
 
 typedef struct res_filedef_config {
-    char name[0x2fd];
-    char target[0x303];
+    char name[0xff];
+    char type[0xff];
+    char description[0xff];
+    char target[0xff];
+    char reserved[0xff];
+    char check[0x105];
     unsigned long long size;
-    char reserved[0x10c];
+    char version[0x100];
+    char digest_type;
+    long digest_blocks;
+    int ndigests;
     char *digests[RES_DIGEST_MAX];
     char reserved1[0x34];
-    char authentication[0x34];
+    char authentication[0x21];
+    unsigned char md5[0x13];
     unsigned int auth_size;
-    char reserved2[0x18];
+    int lines;
+    int in_file;
+    int error;
+    int crc_expected;
+    int crc;
+    char has_crc;
 } res_filedef_config_t;
 
 typedef struct res_filedef {
@@ -113,11 +131,38 @@ typedef struct res_filedef {
 } res_filedef_t;
 
 typedef struct res_package_config {
-    char reserved[0x41c];
-    char name[0x1fe];
+    char version[0xff];
+    char customer[0xff];
+    char market[0xff];
+    char type[0x20];
+    char description[0xff];
+    char name[0xff];
+    char project[0xff];
     char filedefs[RES_PACKAGE_MAX][0x30];
-    char reserved2[0x38a];
+    int filedef_crcs[RES_PACKAGE_MAX];
+    char has_filedef_crc[RES_PACKAGE_MAX];
+    char userflags[0xff];
+    char set_type[0xf];
+    int current_disk;
+    int overall_disks;
+    unsigned char md5[0x11];
+    char next_package[0xff];
+    int in_set;
+    int nfiledefs;
+    int lines;
+    int error;
+    int scrambled;
+    int crc_expected;
+    int crc;
+    char has_crc;
 } res_package_config_t;
+
+typedef struct res_package_set {
+    int overall_disks;
+    char next_package[0xff];
+    char type[0xf];
+    int current_disk;
+} res_package_set_t;
 
 typedef struct res_package {
     res_base_t base;

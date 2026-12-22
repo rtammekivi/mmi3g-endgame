@@ -50,9 +50,11 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
 - `tool_cam_scsi_command` (0805f620): 2 halfwords, the load order of the stack parameters (`sense_len` before `size` and
   `data`). Ruled out: declaration orders, parameter types.
-- `tool_scramble_init` (0805fb00): 52 halfwords; the firmware's loop counts up (`cmp/gt i,n`) and keeps the function
-  addresses in the loop, the draft's becomes a `dt` loop. Ruled out: loop, index, pointer and helper shapes.
-- `tool_scramble_data` (0805fc20): 127 halfwords; the firmware has the tail of `phase == 4` twice.
+- `tool_scramble_file` (0805fe20): 42 halfwords at the exact size, scratch registers from the `error = 1` of the reading
+  trace on; the firmware stores it as `@(r0,r15)`, ours as `@(48,rN)` because the value takes `r0`. One more reload between
+  the `write` error and that store fixes all but the store itself (`error |= 1`). Needed: `init == 0` and `to != NULL` nested
+  with `return -1` last, both `lseek` on the written file, `from_fd > -1` but `to_fd >= 0`, both `close` arms first. Ruled
+  out: arm orders, loop forms, declaration orders, a separate read count, other forms of the store and of the tests.
 - `tool_calc_md5` (08061580): 94 halfwords, only the seek error arm: the firmware returns `ret` from its register, ours the
   constant -18. Needed: `buf` and a copy of `size` as initialisers, `count = -1` after the seek, `count > -1`, a loop on
   `count != 0 && (size != 0 && ret == 0)`. A jump to the final `return` fixes the arm but moves two other blocks.
@@ -74,3 +76,25 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   `&res_recalc_blocked` in `r14`, ours keeps `line` there. Needed: `char line[0x201] = { 0 }` in the block, `flags = NULL`, `if
   (RES_BADOBJ(flags)) flags = NULL;`. Ruled out: loop forms, inline helpers, `memset`, condition orders.
 - `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.
+- `loader_filedef_read` (08045400): 566 halfwords at the exact size; stack slots, block order and the calls match, the scratch
+  registers and the loop after `res_config_expand_newlines` differ. The firmware keeps a dead loop there that counts up to
+  `len` and tests its entry against a second zero register. Needed: `fopen` in both arms of the global flag test,
+  `struct stat` inside the `fd != -1` block, the `case 12` arrays declared without braces, no NULL test in the item
+  lookup. Ruled out for the loop: empty body, sum, xor and count accumulators, an inline counting helper, a test of the sum.
+- `loader_pkgdesc_read` (08046280): 43 halfwords at the exact size, all of them scratch registers from the CRC item (`case
+  15`) on. The firmware's rename pass has given out `r1` once more between the end of `case 14` and `case 15`; no code
+  shows where. Needed: set items in the order 11, 12, 13, 4, the file definition item directly before the CRC list item (`case
+  14`), two copy items between that and `case 15`, `filedefs[nfiledefs++]` in the call, an unused first `malloc`. Ruled
+  out: all other case orders (1100 samples), pointer and length locals in the copy items, the forms of `found`, statement
+  orders and temporaries in `case 15`, a skip flag or a second cleanup in place of the `goto`.
+- `res_storagedev_if_mount` (0805d440): 107 halfwords at the exact size, spill slots and registers only. Needed: the hex dump
+  as an inline function with `p < data + size`, the retry loop as `while (ret != 0 && tries--)` with `ret = 0` in the other
+  arm, `tries--` before `while (tries > 0 && ret != 0)`, `putchar` as a call, the result in the last event's `f00`,
+  `tool_fsys_check(device, 3)`. 28 unused locals fix the slots (99 left), so the original has more pseudos before the loop;
+  the address of the `anon_filedb` arguments then still gets a register, the firmware recomputes it for each store. Ruled
+  out: scope, order, initialiser, literal and `volatile` forms of the arguments, eleven forms of the hex dump.
+- `tool_do_qkcp` (080627e0, `tool_copy` in `tool.h`): 3488 of 3552 bytes, 0.80 similarity; prologue, frame, all calls and
+  line numbers match. The firmware puts the final error trace in line after the `-18` result, ours after the `-25` one.
+  Needed: `env = { 0 }` and the buffers declared after the flags trace, `status` and `shared` set after the `memset`, both
+  arms of the `-25` and `-18` results assigned, `tool_has_checkpoint` inlined (same file as `tool_shmem.c`). Ruled out: eight
+  forms of the final test, eight of the shared memory creation, twelve of the trailing `*` strip.

@@ -196,3 +196,23 @@ char *starter_command(int pid)
     }
     return command;
 }
+
+char *starter_getenv(const char *name, int *len, char **env)
+{
+    char *s;
+    int i;
+
+    if (env == NULL)
+        env = environ;
+    s = env[0];
+    if (len != NULL) {
+        for (i = 0; s != NULL; s = env[++i]) {
+            if (strncmp(s, name, *len) == 0 && s[*len] == '=') {
+                s += *len + 1;
+                *len = strlen(s);
+                return s;
+            }
+        }
+    }
+    return NULL;
+}
