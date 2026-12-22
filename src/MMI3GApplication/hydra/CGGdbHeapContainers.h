@@ -21,12 +21,20 @@ struct CGGdbTileContainer : CHeapObject {
     int m_usage;
 };
 
+struct SGGdbTileAttributes {
+    int isInitialized() const { return m_isInitialized; }
+
+    int m_0[12];
+    int m_isInitialized;
+    int m_52[35];
+};
+
 struct CGGdbTileAttributesContainer : CHeapObject {
     CGGdbTileAttributesContainer();
 
     int isInUse() const { return m_usage > 0; }
 
-    int m_28[48];
+    SGGdbTileAttributes m_attributes;
     int m_usage;
 };
 
