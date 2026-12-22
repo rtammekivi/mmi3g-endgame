@@ -3739,3 +3739,4 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_dtor.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_version.cc
 split src/MMI3GApplication/tuner/tunerAnnouncementName.cc
 split src/MMI3GApplication/telephony/CPdcDmsClient_storageId.cc
+split src/MMI3GApplication/telephony/CVCardCtrl_dtor.cc

@@ -6856,3 +6856,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`T copy(getter())` and `T copy = getter()` differ in GCC 3.4** when `T` has a copy constructor and the getter returns a const
   reference: the stack address of the copy gets another allocation priority (`add #16,r4; add r14,r4` against a saved register).
   Try both, together with one or two levels of inline getters (`m_a->getX()` against `m_a->getX()` calling `m_b.getX()`).
+- **`mov #1,rN; tst rN,rN` that is never folded**: a flag set to 1 in an earlier block, tested after a call block and
+  spilled, so reload rematerialises the constant. `bool ok = false; if (a) error(); else if (b) ok = true; if (ok) {
+  ...; if (!p) ok = false; } else error(); if (ok) ...` gives it; setting `ok = true` right before the test folds it.
+- **Call through `r1` instead of `r0`** for a virtual call whose result is unused: the method returns `void`.
+- **`int flag = a && b; if (flag)`** where the operands are calls taking temporaries: a plain `if (a && b)` orders the
+  temporaries' destructors differently.
