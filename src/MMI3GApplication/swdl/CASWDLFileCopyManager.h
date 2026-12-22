@@ -81,6 +81,7 @@ public:
     CSwdlEventHandler();
     virtual ~CSwdlEventHandler();
     virtual void onEvent(CHBEvent *event) = 0;
+    void subscribe() __asm__("FUN_0861ca98");
     void unsubscribe() __asm__("FUN_0861cad0");
 
 private:
@@ -149,6 +150,12 @@ public:
     int preSpeechJob(const CASWDLFileCopyInfoVector &infos) __asm__("FUN_08647414");
     CSwdlStringVector deviceNames() __asm__("FUN_086478e8");
     void exportEntries(CSwdlStringVector &entries) __asm__("FUN_086479b0");
+    void addInstalledModules() __asm__("FUN_08648ebc");
+    int startCopy(int isRetry) __asm__("FUN_086490b0");
+    int start() __asm__("FUN_08649384");
+    void skipDevice(const CHBString &device, int isAll) __asm__("FUN_08649468");
+    void addSection(int section) __asm__("FUN_08649888");
+    void rebuild(int isReset) __asm__("FUN_0864a6a8");
     void select(const CASWDLFileCopyInfo &info) __asm__("FUN_086450d8");
     void updateCheckMode(CASWDLFileCopyInfo &info) __asm__("FUN_08645114");
 

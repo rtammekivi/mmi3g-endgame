@@ -81,7 +81,8 @@ struct CASWDLFileCopyInfo {
 struct CASWDLInstalledModule {
     CSwdlString m_device;
     CSwdlString m_module;
-    int m_18[4];
+    unsigned char m_hardware;
+    CSwdlString m_version;
     int m_isDirectory;
     CSwdlString m_path;
 };
@@ -107,6 +108,9 @@ public:
     CASWDLFileCopyInfo &operator[](int i) __asm__("FUN_0863d768");
     const CASWDLFileCopyInfo &operator[](int i) const __asm__("FUN_086107b4");
     CASWDLFileCopyInfoVector(const CASWDLFileCopyInfoVector &other);
+    void clear() __asm__("FUN_08648178");
+    void append(const CASWDLFileCopyInfo &info) __asm__("FUN_08648ea4");
+    void squeeze() __asm__("FUN_08644d24");
 
 private:
     int m_count;

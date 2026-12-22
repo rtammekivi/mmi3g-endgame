@@ -12,10 +12,12 @@ struct CASWDLFileCopyEventData {
         m_failed = failed;
     }
 
+    CHBString device() const __asm__("FUN_08640e44");
     void setInfo(const CASWDLFileCopyInfo &info) { m_info = info; }
     void setError(int error) { m_error = error; }
 
-    int m_0[2];
+    int m_0;
+    int m_kind;
     CASWDLFileCopyInfo m_info;
     int m_1c4;
     int m_failed;
@@ -24,7 +26,7 @@ struct CASWDLFileCopyEventData {
 
 class CASWDLFileCopyEvent {
 public:
-    enum Kind { Error = 2, Finished = 3, ModuleFinished = 4 };
+    enum Kind { Error = 2, Finished = 3, ModuleFinished = 4, Skipped = 5, Aborted = 6, Restarted = 7 };
 
     virtual ~CASWDLFileCopyEvent();
     virtual void slot2();
@@ -40,9 +42,12 @@ public:
     virtual ~CSwdlStateEvent();
     virtual void slot2();
     virtual void send();
+    void setText(const CHBString &text) { m_text = text; }
 
     int m_4[5];
     int m_state;
+    int m_1c;
+    CHBString m_text;
 };
 
 class CASWDLFileCopyEventCreator {
