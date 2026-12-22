@@ -6313,6 +6313,7 @@ split src/MMI3GApplication/bt/CSGObjectAccessCfg.cc
 split src/MMI3GApplication/bt/CSGTelDevPhoneCallList.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookReadLists.cc
 split src/MMI3GApplication/bt/CSmsParkedJ.cc
+split src/MMI3GApplication/bt/CPhonePresCtrl_dtor.cc
 split src/MMI3GApplication/bt/CBrowserParkedA.cc
 split src/MMI3GApplication/usb/CUsbParkedA.cc
 split src/MMI3GApplication/usb/CUsbParkedB.cc
