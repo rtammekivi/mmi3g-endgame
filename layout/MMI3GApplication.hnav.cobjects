@@ -2992,6 +2992,7 @@ split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_requests.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_destinations.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_locations.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_guidance.cc
+split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_input.cc
 split src/MMI3GApplication/nav/CPNavDBChecker.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_unmount.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
