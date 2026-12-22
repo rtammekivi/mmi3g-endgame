@@ -6850,3 +6850,23 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `if` condition live to the end of the whole `if`/`else`, so frame slots reused by the next test mean separate `if`
   statements (`CBrowserMedium::readMetaFile` `08820350`).
 - **A store in the delay slot of a constructor call** ran before that call: a member initialiser, not a body statement.
+- **A fresh `mov #0`/`mov #-1` where a register already holds the value**: cse reuses a known constant, so the original
+  value was a variable assigned in two places whose second assignment folds away: `int pending = 0; if (opType) pending =
+  opType; setPending(pending);`. This also frees the register that would have carried the constant and can fix a whole
+  function's allocation (`RespSetAudioMatrix` `089d7e34`), and it keeps constant arguments in their place among the
+  stack arguments (`EvntDeviceListChanged` `089d01f4`).
+- **Fresh zero for a stack slot while a callee-saved register is 0**: declare the register variable after the slot's.
+- **`subc r2,r2; not r2,r2; mov #1,r6; and r2,r6`** is a flag set to 1 at the top of the function and narrowed in a later
+  block, `on &= x != 1`; set in the same block it gives `movt; xor` (`onHandsfree` `089e431c`).
+- **Loop conditions without `extu.b`**: `movt; and; tst` and `movt; movt; or; tst` come from `inline int` helpers that return
+  `a & b` or `a | b` of two comparisons. `cmp/hs count,i` instead of `cmp/hi i,count` means the count came through an
+  inline accessor.
+- **Kept or recomputed `&object`**: a named local's address is computed at each use, a temporary's is kept in a register.
+  Slot order of address-taken locals follows first address use; an inline accessor with reference parameters fixes it.
+- **Shared failure block after a switch**: several arms set `ok` and one `if (!ok)` follows the outer switch.
+- **Trace object in its own scope** with `return 0;` after the closing brace changes when stacked arguments are popped
+  and where the destructor lands.
+- **Sibling call at the end of a constructor** disappears once the base and member classes declare destructors.
+- **`mov; add #1; extu.b` at the top of a loop** is `(unsigned char)(i + 1)` in its body. `switch (i)` over the loop
+  counter drops the jump table's bounds check.
+- **A method reached through a `_ZThn` thunk as the first function of a source crashes GCC 3.4**: put another one first.
