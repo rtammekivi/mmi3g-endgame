@@ -86,12 +86,12 @@ void CHBFunctionBase::unregisterClient(CHBEventHandler *client)
 }
 
 CHBFunctionEvent::CHBFunctionEvent(int type)
-    : m_type(type), m_device(0), m_functionId(0), m_8(0), m_12(0), m_receiver(0), m_time(-1), m_28(0), m_30(0), m_32(0)
+    : m_type(type), m_device(0), m_functionId(0), m_8(0), m_12(0), m_receiver(0), m_requestId(-1), m_28(0), m_30(0), m_32(0)
 {
 }
 
-CHBFunctionEvent::CHBFunctionEvent(int type, unsigned short device, unsigned short functionId, int receiver, long long time)
-    : m_type(type), m_device(device), m_functionId(functionId), m_8(0), m_12(0), m_receiver(receiver), m_time(time), m_28(0),
+CHBFunctionEvent::CHBFunctionEvent(int type, unsigned short device, unsigned short functionId, int receiver, long long requestId)
+    : m_type(type), m_device(device), m_functionId(functionId), m_8(0), m_12(0), m_receiver(receiver), m_requestId(requestId), m_28(0),
       m_30(0), m_32(0)
 {
 }

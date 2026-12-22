@@ -9,7 +9,7 @@ const void *streamData(const CHBMessageStream *stream) __asm__("FUN_0807d964");
 class CHBFunctionEvent {
 public:
     CHBFunctionEvent(int type);
-    CHBFunctionEvent(int type, unsigned short device, unsigned short functionId, int receiver, long long time);
+    CHBFunctionEvent(int type, unsigned short device, unsigned short functionId, int receiver, long long requestId);
     ~CHBFunctionEvent();
 
     int m_type;
@@ -18,7 +18,7 @@ public:
     int m_8;
     int m_12;
     int m_receiver;
-    long long m_time;
+    long long m_requestId;
     unsigned short m_28;
     unsigned short m_30;
     int m_32;
@@ -106,6 +106,21 @@ public:
     int m_136;
 };
 
+class CHBFunctionListeners {
+public:
+    int count() const { return m_count; }
+    int indexOf(const int &listener) const __asm__("FUN_08080b28");
+    void append(const int &listener) __asm__("FUN_0806dfe8");
+    void remove(const int &listener) __asm__("FUN_08080bb8");
+    const int &first(int index) const __asm__("FUN_080a0610");
+    const int &at(int index) const __asm__("FUN_08073230");
+
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
 class CHBFunctionProperty : public CHBFunctionBase {
 public:
     virtual int sendAutoStatus(int receiver, int single);
@@ -120,6 +135,12 @@ public:
     virtual void statusSent();
     virtual void beforeStatus();
 
+    int checkStatusValid() __asm__("FUN_080a0304");
+    void clearChanged() __asm__("FUN_080a036c");
+    void updateChanged() __asm__("FUN_080a03dc");
+    int hasNotificationListener(unsigned short address) __asm__("FUN_080a0644");
+    void removeNotificationListeners() __asm__("FUN_080a06a4");
+    void addNotificationListener(int listener) __asm__("FUN_080a0760");
     void notifyReceivers(CHBMessageStream *stream, int opType) __asm__("FUN_080a0b98");
 
     CHBParameterList m_statusParams;
@@ -128,7 +149,8 @@ public:
     int m_notifiable;
     int m_196;
     int m_autoStatus;
-    int m_204[5];
+    int m_204;
+    CHBFunctionListeners m_listeners;
     int m_224;
     int m_228;
 };
