@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CBrowserScrollbar.h"
 #include "CHBEZPlusWave.h"
 #include "CHBString.h"
 #include "CHBTrace.h"
@@ -467,12 +468,6 @@ public:
     virtual void vf8();
     virtual void vf9();
     virtual ~CBrowserNetAccess();
-};
-
-class CBrowserScrollbar {
-public:
-    virtual ~CBrowserScrollbar();
-    virtual void update(int position, int size, int range, int highlight, int hidden);
 };
 
 void *clearMemory(void *target, int value, unsigned size) __asm__("FUN_0804b7cc");

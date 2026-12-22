@@ -3528,4 +3528,11 @@ Parked:
 - Parked: `083c3700` (`CHBEZPlusWave::calculateArc`, 6 lines: the firmware loads and stores the point count before the size shift, and sets
   the loop counter after the allocation. A block boundary after the append and the allocation would explain both; `asm volatile("")` does not
   give it, `-fexceptions` changes the rest).
+- Parked: `083c8180` (`CHBBrowserVScrollbarAudi::update`, only `this` and the left edge/minimum swapped between `r9` and `r10`, plus an
+  unfilled delay slot after the picture test) and `083c8b58` (the horizontal twin, same cause and a spilled configuration pointer). `this` seems
+  to need one more reference, which would lift its priority. Reusing the ends length for the body length helps the twin; `__builtin_expect`
+  on the picture test gives the delay slot. Early return, `do/while(0)`, inline test helpers and a `wave` local ruled out.
+- Parked: `083c6e68` (`CHBSharedFileManager::open`: the firmware places all error blocks before the code that jumps to them and
+  tests the error flag afterwards; an `if/else if` chain puts them in line and threads the test).
+- `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).

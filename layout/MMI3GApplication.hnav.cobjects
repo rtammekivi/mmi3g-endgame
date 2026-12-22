@@ -238,6 +238,12 @@ split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
 split src/MMI3GApplication/browser/CHBFontManager.cc
 split src/MMI3GApplication/browser/CBrowserGfErrors.cc
 split src/MMI3GApplication/browser/CHBEZPlusNet.cc
+split src/MMI3GApplication/browser/CHBBrowserHScrollbarAudi.cc
+split src/MMI3GApplication/browser/CHBBrowserVScrollbarAudi.cc
+split src/MMI3GApplication/browser/CBrowserScrollbar_create.cc
+split src/MMI3GApplication/browser/CHBSharedFileManager.cc
+split src/MMI3GApplication/browser/CHBSmartSharedMem.cc
+split src/MMI3GApplication/browser/CHBEZPlusFile.cc
 split src/MMI3GApplication/browser/CHBEZPlusSlim.cc
 split src/MMI3GApplication/browser/CHBEZPlusDNS.cc
 split src/MMI3GApplication/browser/CGfPointList.cc
