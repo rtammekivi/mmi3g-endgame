@@ -2792,8 +2792,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the trace and a non-builtin `strcmp`; loops `fv = list->value, i = 0; fv && i < nameCount`. In every loop but the
     first the original loads `nameCount` into `r2` before the `fv` test and fills the `bt.s` slot with it. Ruled out:
     `while`, `do`, scoped counters, swapped tests, 30 flags.
-  - `0923b1c8`: `CHBString` returned from `item(p + 44, 2)->name()`; the original allocates `a`, `b`, `self` to
-    `r8`, `r9`, `r10`, ours `self` to `r8` (pins and a member function give the same code).
   - `092ad074`, `092ad08c`, `09255f98`: float member copies; GCC moves the first load above the `r14`/`pr` pushes.
   - `0936bba4`, `09275f3c`, `0932ce24`, `0932cf28`: float stores at two offsets the original reaches from a second
     base register (`mov r4,r1; add #16,r4; add #12,r1`), ours walks one pointer (all 24 orders for `0932ce24`).
@@ -2801,7 +2799,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
     apart after about 12 forms.
   - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
-    `self`, `a`, `b` (local copies, a member function, a reference), like `0923b1c8` and famlo's `0839556c`.
+    `self`, `a`, `b` (local copies, a member function, a reference), like famlo's `0839556c`.
+    Not tried: `a`, `b` as one `long long`, which gave this order in `0923b1c8` and `0923b5c4`.
   - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
     only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
