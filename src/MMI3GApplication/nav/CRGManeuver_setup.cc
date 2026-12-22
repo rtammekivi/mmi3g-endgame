@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-builtin -fno-rtti -fno-strict-aliasing */
-/* asmtree-syms: _ZN15CRGLinkPositionC1Ev=0x082866dc */
-#include "CRGManeuver.h"
+/* asmtree-syms: _ZN11CRGPositionC1Ev=0x082866dc */
+#include "CRGManeuverCalc.h"
 
 extern bool g_keepsPassedNames __asm__("d_098749ad");
 
@@ -8,60 +8,22 @@ int absValue(int value) __asm__("FUN_0804cdac");
 int getTurnDistance() __asm__("FUN_082a183c");
 void setGuidance(int *guidance, char kind) __asm__("FUN_0828c862");
 
-struct CRGLinkPosition {
-    int m_link;
-    int m_offset;
-
-    CRGLinkPosition();
-};
-
-void setNamePosition(CRGJunctionName *name, const CRGLinkPosition &position) __asm__("FUN_08296840");
-
-class CRGRoundabouts {
-public:
-    static CRGRoundabouts *instance() __asm__("FUN_0829ab84");
-    int isEnabled() __asm__("FUN_0829ad00");
-};
-
-struct CRGManeuverVector {
-    char m_pad0[16];
-    int m_kind;
-};
-
-class CRGManeuverCalc {
-public:
-    void setAction(CRGManeuver *maneuver, int action) __asm__("FUN_0828c83e");
-    void setFerry(int unused, CRGManeuver *maneuver) __asm__("FUN_0828dfc8");
-    void setMotorwayExit(CRGManeuver *maneuver) __asm__("FUN_0828e208");
-    int getTextLength(const char *text, int size) __asm__("FUN_0828ee38");
-    int setVectorKind(CRGManeuverVector *vector, int kind) __asm__("FUN_0828ee88");
-    bool setTurn(CRGManeuver *maneuver, unsigned int angle) __asm__("FUN_0828eed8");
-    bool setExit(int unused, CRGManeuver *maneuver, int exit) __asm__("FUN_0828ef74");
-    bool isAngle(int unused, int unused2, unsigned int angle) __asm__("FUN_0828eff8");
-    void clearLanes(CRGManeuver *maneuver) __asm__("FUN_0828f140");
-
-    char m_pad0[0x54];
-    int m_offset;
-    char m_pad58[0x70 - 0x58];
-    int m_link;
-    char m_pad74[0xca - 0x74];
-    bool m_isLeaving;
-};
+void setNamePosition(CRGJunctionName *name, const CRGPosition &position) __asm__("FUN_08296840");
 
 void *memset(void *s, int c, unsigned int n) __asm__("FUN_0804b7cc");
 
-void CRGManeuverCalc::setFerry(int, CRGManeuver *maneuver)
+void CRGManeuverCalc::setFerry(const CRGJunction *, CRGManeuver *maneuver)
 {
     setAction(maneuver, 7);
-    if (!m_isLeaving)
+    if (!m_leftLinks)
         maneuver->m_direction = 1;
     else
         maneuver->m_direction = 2;
     maneuver->m_nameState[1] = 0;
     if (maneuver->m_nameKind == 0) {
         maneuver->m_nameKind = 15;
-        CRGLinkPosition position;
-        position.m_link = m_link;
+        CRGPosition position;
+        position.m_link = m_link.m_link;
         position.m_offset = m_offset;
         setNamePosition(&maneuver->m_name, position);
     }
@@ -139,7 +101,7 @@ bool CRGManeuverCalc::setTurn(CRGManeuver *maneuver, unsigned int value)
     return true;
 }
 
-bool CRGManeuverCalc::setExit(int, CRGManeuver *maneuver, int exit)
+bool CRGManeuverCalc::setExit(const CRGJunction *, CRGManeuver *maneuver, int exit)
 {
     if (!CRGRoundabouts::instance()->isEnabled())
         return false;
@@ -156,7 +118,7 @@ bool CRGManeuverCalc::setExit(int, CRGManeuver *maneuver, int exit)
     return true;
 }
 
-bool CRGManeuverCalc::isAngle(int, int, unsigned int angle)
+bool CRGManeuverCalc::isAngle(const CRGJunction *, CRGManeuver *, unsigned int angle)
 {
     if (!CRGRoundabouts::instance()->isEnabled())
         return false;

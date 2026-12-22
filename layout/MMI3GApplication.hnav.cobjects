@@ -3936,6 +3936,8 @@ split src/MMI3GApplication/nav/CRGManeuverCalc_ctor.cc
 split src/MMI3GApplication/xaclib/xacNameId.c
 split src/MMI3GApplication/nav/CRGManeuver_checks.cc
 split src/MMI3GApplication/nav/CRGManeuver_setup.cc
+split src/MMI3GApplication/nav/CRGManeuverCalc_turns.cc
+split src/MMI3GApplication/nav/CRGManeuverCalc_description.cc
 split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc

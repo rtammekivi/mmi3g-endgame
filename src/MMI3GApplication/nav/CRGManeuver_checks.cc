@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-builtin -fno-rtti -fno-strict-aliasing */
+/* asmtree-syms: _ZN11CRGPositionC1Ev=0x082866dc */
 #include "CRGManeuver.h"
 
 void rgTrace(void *ctx, const char *format, ...) __asm__("FUN_08e832b0");
@@ -14,6 +15,9 @@ extern int g_guidanceMode[] __asm__("d_09cb8888");
 
 void *memset(void *s, int c, unsigned int n) __asm__("FUN_0804b7cc");
 int absValue(int value) __asm__("FUN_0804cdac");
+
+extern bool g_isLeftHandTraffic __asm__("d_098749af");
+int hasGuidance(void *guidance, int kind) __asm__("FUN_0828b3e2");
 
 struct CRGAngle {
     int m_value;
@@ -180,4 +184,82 @@ int CRGManeuver::remainingDistance(int toNext)
     if (distance <= 0)
         distance = 1;
     return distance;
+}
+
+CRGPosition CRGManeuver::getVector()
+{
+    if (hasGuidance(&m_guidance, 16) && m_vector.m_a)
+        return *(CRGPosition *)&m_vector;
+    CRGPosition position;
+    position.m_offset = m_nextWay.m_index;
+    position.m_link = m_nextWay.m_flags;
+    return position;
+}
+
+int CRGManeuver::getArrow(int isSimple, int isSpecial)
+{
+    short angle = absValue(m_pos.m_heading);
+    if (g_isLeftHandTraffic)
+        isSimple = 0;
+    if (isSpecial)
+        switch (m_actionType) {
+        case 3:
+            return 41;
+        case 9:
+        case 10:
+            return 2;
+        case 8:
+        case 14:
+        case 15:
+        case 21:
+            return 3;
+        case 20:
+            return 45;
+        case 23:
+            return 31;
+        }
+    if (m_direction == 1) {
+        if (isSimple)
+            return 21;
+        if (m_sharpness == 1)
+            return 11;
+        if (m_sharpness == 2)
+            return 12;
+        if ((m_actionType == 17 || m_actionType == 11) != 0)
+            return 5;
+        if (m_actionType == 18)
+            return 7;
+        if (m_actionType == 5 || m_actionType == 6) {
+            if (angle > 69 && m_sharpness != 1)
+                return 10;
+            return 11;
+        }
+        if (g_isLeftHandTraffic && m_actionType == 7)
+            return 13;
+        return 10;
+    } else if (m_direction == 2) {
+        if (isSimple)
+            return 22;
+        if (m_sharpness == 1)
+            return 16;
+        if (m_sharpness == 2)
+            return 17;
+        if ((m_actionType == 17 || m_actionType == 11) != 0)
+            return 6;
+        if (m_actionType == 18)
+            return 9;
+        if (m_actionType == 5 || m_actionType == 6) {
+            if (angle > 69 && m_sharpness != 1)
+                return 15;
+            return 16;
+        }
+        if (g_isLeftHandTraffic && m_actionType == 7)
+            return 18;
+        return 15;
+    }
+    if (isSimple)
+        return 26;
+    if (m_actionType == 18)
+        return 8;
+    return 20;
 }

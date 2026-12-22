@@ -22,9 +22,20 @@ struct CRGPair {
     int m_b;
 };
 
+struct CRGPosition {
+    CRGPosition();
+
+    int m_link;
+    int m_offset;
+};
+
 struct CRGManPos {
     char m_pad[36];
-    CRGPair m_pair;
+
+    union {
+        CRGPair m_pair;
+        short m_heading;
+    };
 };
 
 struct CRGManInfo {
@@ -79,6 +90,8 @@ public:
     void setPreview(const int &distance) __asm__("FUN_0828b864");
     int distanceTo(CRGManeuver *const next) __asm__("FUN_0828be7c");
     int remainingDistance(int toNext) __asm__("FUN_0828bed4");
+    CRGPosition getVector() __asm__("FUN_0828b3fc");
+    int getArrow(int isSimple, int isSpecial) __asm__("FUN_0828c164");
 
     char m_pad0[20];
     CRGManFlags m_flags;
@@ -97,11 +110,11 @@ public:
     char m_kombiArrowAlt;
     char m_pad298[0x5e0 - 0x298];
     unsigned int m_actionType;
-    char m_pad5e4[0x5e8 - 0x5e4];
+    int m_isCrossing;
     int m_direction;
     int m_sharpness;
     unsigned int m_junctionType;
-    char m_pad5f4[0x5f6 - 0x5f4];
+    short m_turnNumber;
     short m_exit;
     short m_exits;
     char m_pad5fa[0x5fc - 0x5fa];
@@ -115,17 +128,24 @@ public:
     CRGWayEnd m_way;
     char m_padcb4[0xcc0 - 0xcb4];
     int m_wayFlags;
-    char m_padcc4[0xcd4 - 0xcc4];
+    int m_x;
+    int m_y;
+    char m_padccc[0xcd4 - 0xccc];
     unsigned int m_wayKind : 7;
     unsigned int m_isNamedWay : 1;
     unsigned int m_wayRest : 24;
-    char m_padcd8[0xcf6 - 0xcd8];
+    char m_padcd8[0xcf4 - 0xcd8];
+    short m_heading;
     char m_wayEnd;
     char m_padcf7[0xcf8 - 0xcf7];
     int m_position;
     CRGWayRef m_nextWay;
-    char m_padd34[0xd3a - 0xcfc - sizeof(CRGWayRef)];
+    char m_padd34[0xd38 - 0xcfc - sizeof(CRGWayRef)];
+    short m_nextHeading;
     char m_nextWayEnd;
+    char m_padd3b;
+    CRGPair m_vector;
+    int m_viaPosition;
 };
 
 #endif
