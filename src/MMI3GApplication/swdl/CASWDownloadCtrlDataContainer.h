@@ -27,6 +27,11 @@ public:
     virtual void slot13();
     virtual void slot14();
     virtual void setBoloMode(int bolo, int restart);
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual int deviceCount();
+    virtual void notify(int event, unsigned device, const CSwdlString &text, int value);
 };
 
 int toDeviceInfoState(int state) __asm__("FUN_086c4ea0");
@@ -108,6 +113,9 @@ public:
     unsigned char index() const { return m_index; }
     int language() const { return m_language; }
     int targetLanguage() const { return m_targetLanguage; }
+    int busId() const { return m_busId; }
+    int updateStatus() const { return m_updateState; }
+    int isExcluded() const { return m_isExcluded; }
     const CSwdlModuleVector &modules() const { return m_modules; }
     int state() const { return m_state; }
     CSwdlDeviceStatus status() const __asm__("FUN_0865b8f4");
@@ -338,6 +346,8 @@ public:
     CSwdlString mediumPath() const __asm__("FUN_086750d8");
     CSwdlString timeString() const __asm__("FUN_08676ae8");
     const CSwdlDeviceVector &devices() const __asm__("FUN_08676c88");
+    CSwdlDeviceVector &deviceTable() const __asm__("FUN_08676c88");
+    int continueOpen(unsigned device, int value) __asm__("FUN_0867919c");
     CASWDLFileCopyManager *fileCopyManager() const __asm__("FUN_08676d34");
     int selectedDevice() const __asm__("FUN_08675604");
     void selectDevice(unsigned char device) __asm__("FUN_086755a4");

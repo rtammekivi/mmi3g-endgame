@@ -4166,3 +4166,6 @@ split src/MMI3GApplication/swdl/CASWDLDeviceDescription_readVersions.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceDescription_init.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceDescription_modules.cc
 split src/MMI3GApplication/swdl/CASWDLDeviceDescription_selectModules.cc
+split src/MMI3GApplication/swdl/CASWDLCurrentDevices.cc
+split src/MMI3GApplication/swdl/CASWDLCurrentDevices_devices.cc
+split src/MMI3GApplication/swdl/CASWDLCurrentDevices_requests.cc
