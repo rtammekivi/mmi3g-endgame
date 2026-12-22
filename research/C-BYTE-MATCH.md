@@ -7304,3 +7304,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `bool` and an outer inline returns it as `int`; an `int` helper alone is jump-threaded away.
 - **`mov rBase,r0; mov.l rV,@(r0,rOff)`** instead of the offset in `r0`: the member is written through a pointer local set after the
   preceding call (`Stub *stub = &m_stub; stub->m_x = 0;`), not through `m_stub.` or a setter.
+- **Constant stores that no statement order puts in place** (all permutations tried): one or two of them go through an inline
+  helper `assign(int &field, const int &value)`; a member setter is not the same (MMI3GApplication `most/CMostMethod501.cc`).
