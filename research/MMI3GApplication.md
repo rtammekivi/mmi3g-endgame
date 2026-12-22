@@ -2794,18 +2794,14 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     the `trace.info` address in r10, ours the reverse. One more argument on either `trace.info` call gives the
     firmware's registers, so its source has an instruction that disappears after allocation. Ruled out: loop forms,
     `changed` types and forms, getters, unused locals, list reference/pointer, `switch`.
-  - `08825b40` (`CBthsHmiCtrl::onReadIMEI`): 8 lines; the firmware computes `data + 124` again for the address state after
-    the device type test, ours keeps it in r3. Ruled out: accessors, state through `int &`, inline type helpers,
-    ternary, `switch`, nested `if`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`.
-  - `0882d2f4` (`CBthsHmiCtrl::processTimerEvent`): 6 lines; the last stacked 0 of `requestDial(0, 0, "test", 25, 0)`
-    goes through r0, ours reuses r1. Ruled out: argument and return types, default arguments, named locals.
-  - `08831a60` (`CSWDLBthsClient` constructor): calls and stores right, 83 lines of register allocation; the firmware
-    spills `device` and `version` and keeps `this + 280` in r9, ours spills `this + 280`. Best form: `new
-    CASWDLBthsUpdate` into a local before the member. Ruled out: member initialiser order, sub-structs, trace pointer,
-    copies of `version`, `-fcheck-new`.
-
-## Tuner presentation controllers and telephony (0x8990000-0x89affff)
-
+  - `08825b40` (`CBthsHmiCtrl::onReadIMEI`): written like `onNetworkIdentifiersUpdate` (a `known` flag, `if (!known) imei =
+  invalid`), with `const unsigned char &id = m_access.m_bthsId` for the first three traces and `CHBString &out = imei`
+  for the two assignments, three spots are left: the firmware computes `data + 124` again for the address state
+  (`bt.s; mov r5,r1; add #124,r1`), ours keeps it in r3; the last `trace.info` goes through r10 where ours reloads the
+  address; the string destructor gets `r14 + 4` afresh where ours passes r11. Fetching `m_btStub.data()` again for the
+  second test recomputes the base but also reloads the pointer. Ruled out: accessors, state through `int &`, inline type
+  helpers (one- and two-arm), ternary, `switch`, nested `if`, a state sub-struct at `+0x7c` with getters, `-fno-gcse`,
+  `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`.
 - `089ad774` (`CTunerAnnouncementPresCtrl::updateStationName`): in the first debug call the original loads `m_ircStatus` into
   `r4` before the `m_stationName` pointer load, which sits in the `jsr` slot; ours has them reversed. Ruled out: `const`,
   reference and `int` locals, name/text locals, inline static helpers, the member used directly.
