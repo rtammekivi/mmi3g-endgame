@@ -9,6 +9,7 @@ class CHBTrace {
 public:
     CHBTrace(const CHBTraceInfo *info);
     ~CHBTrace();
+    void critical(const char *fmt, ...) __asm__("FUN_08079a2c");
     void error(const char *fmt, ...) __asm__("FUN_08079c54");
     void warning(const char *fmt, ...) __asm__("FUN_08079d18");
     void info(const char *fmt, ...) __asm__("FUN_08079ddc");

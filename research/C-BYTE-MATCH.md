@@ -6923,3 +6923,31 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Call through `r1` instead of `r0`** for a virtual call whose result is unused: the method returns `void`.
 - **`int flag = a && b; if (flag)`** where the operands are calls taking temporaries: a plain `if (a && b)` orders the
   temporaries' destructors differently.
+- `cmp/pl` on a 0/1 value (`movt rN; tst rN,rM; ...; cmp/pl rN`), or a loop index copied from such a value, is one
+  condition written twice: `if (a != 0 && b == 0) return ...; if (b != 0) for (int i = 0; ...)`. `tst rN,rM` without an
+  `extu.b` needs the `&&` inside an inline function returning `int`.
+- Bit-field stores through a byte address recomputed for every field (`mov r11,r1; bf.s; add #10,r1`) come from
+  an inline accessor returning the flag struct by reference (`getFlags().rds = 1`), not from `flags.rds` or a setter.
+- **`this + K` of a base or member shared across the whole function where the original computes it again**: cse follows
+  a path over `if (x) call();` blocks only while each skipped label has one use. A second test of the same value
+  (`if (m_timer) delete m_timer;`, where `delete` tests again) gives the label two uses and ends the path, so later
+  uses compute the address afresh (`CAMFMTunerPresCtrl_dtor.cc`: one explicit test among six deletes).
+- **A list of plain `new T(this)` without a null test in ours, `tst r0,r0; bt.s` in the original**: `-fcheck-new`.
+- **Stack slot of a `char` local whose address is passed**: a `char`/`short` variable (promoted by `PROMOTE_MODE`)
+  gets its slot at its declaration, before every `int` whose address is taken; a one-byte struct is not promoted and
+  gets its slot late, in order with the ints. A byte placed after ints declared before it is `struct S { unsigned
+  char n; } s; s.n = cond ? a : b;` (`CAMFMTunerPresCtrl_additionalInfoHD.cc`).
+- **`add #-N,r15` for the outgoing arguments only after all arguments are computed**: the arguments are locals. Calls
+  or `?:` written in the argument list make GCC reserve the area first and store through a copy of `r15`.
+- **A 64-bit field passed in registers is loaded before the stack arguments in ours, after them in the original**: the
+  original reads it through an inline getter returning a reference (`const long long &getMediumId() const`). The
+  address is then a plain pointer, so `expand_call` leaves the load until the registers are filled; a field access or
+  a getter by value is copied first (`CMMEDSyncAutoplay.cc`).
+- **A counter set to 6 before the first `get(0)`, live across all of them, and one register off in ours**: the original
+  counts from 0 (`row.get(column++)` for the fixed columns too). cse turns the uses into constants and flow drops the
+  dead sets, but the counter keeps the shorter life that wins it a register (`CPMMEBaseDBLCtrl_folderPath.cc`).
+- **`mov #0,r1; cmp/ge` on a loop entry whose index is set to 0 separately**: a `found = false` flag set before the
+  index. cse compares the older zero and jump threading then removes the flag (`CMMEDSyncAutoplay.cc`).
+- **The first member copied from a stack parameter is loaded too early in a constructor, before the last stores**: the
+  class parameters are passed by value. A reference parameter's slot is read-only to the scheduler, the invisible
+  reference of a by-value class is not, so its load stays after the stores (`CPMMEBaseDBLCtrl_views.cc`).
