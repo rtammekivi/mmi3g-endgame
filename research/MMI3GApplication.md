@@ -3077,3 +3077,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     and gcse flags.
   - `0854c6ec` (`CHBGWavePlayer::fillContinous`): only `r9` (`this`) and `r10` (sample byte count) are swapped. Ruled out:
     size types, scopes and arithmetic forms, stream and synthesizer references, setters.
+  - `0854dda8` (`CHBGWavePlayer::validateData` of a set-up, 31 lines): in the first branch the original reads the configuration
+    through `@(r0,this)` and keeps the limits in `r2`; ours reuses the `this + 252` base and `r4`. Ruled out: inline range
+    checks, a configuration getter, value and result orders, cse, gcse flags.
+  - `0854e22c` (`CHBGWavePlayer` play loop, 78 lines): the original loads the retry function's address at each call and
+    computes the job base before the `isEnabled` test; ours keeps the address in `r13`. Ruled out: loop forms, gcse and
+    loop flags.

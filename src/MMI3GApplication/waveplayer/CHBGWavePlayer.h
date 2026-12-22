@@ -18,10 +18,41 @@ private:
     int m_4;
 };
 
+enum { STREAM_CLOSED, STREAM_FILL, STREAM_MEMORY, STREAM_BUFFER, STREAM_FILE };
+
+class CHBSampleSource {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual unsigned read(void *buffer, unsigned size);
+};
+
+class CHBSampleSink {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual unsigned write(const void *buffer, unsigned size);
+};
+
+class CHBSampleBuffer : public CHBSampleSource, public CHBSampleSink {
+public:
+    unsigned get(void *buffer, unsigned size) { return read(buffer, size); }
+    unsigned put(const void *buffer, unsigned size) { return write(buffer, size); }
+
+private:
+    int m_8[2];
+};
+
 class CHBWaveStream {
 public:
     void rewind() __asm__("FUN_0854ede8");
-    unsigned fill(unsigned char value, unsigned size) __asm__("FUN_0854b900");
+    unsigned fill(unsigned value, unsigned size) __asm__("FUN_0854b900");
     unsigned read(void *buffer, unsigned size) __asm__("FUN_0854ed2c");
     unsigned write(const void *buffer, unsigned size) __asm__("FUN_0854ee1c");
     void setSize(int size) { m_size = size; }
@@ -31,9 +62,11 @@ public:
         m_writePos = 0;
         rewind();
     }
+    int isWritable() const { return m_kind == STREAM_BUFFER || m_kind == STREAM_CLOSED; }
+    static int fits(unsigned count, unsigned size) { return count != 0 && size >= count; }
 
     int m_0;
-    int m_4[4];
+    CHBSampleBuffer m_buffer;
     int m_position;
     int m_seekOffset;
     int m_size;
@@ -54,7 +87,7 @@ public:
     virtual int instanceId();
     virtual int v4();
     virtual int openFile(int index);
-    virtual bool isContinuous(int index);
+    virtual int isContinuous(int index);
     virtual int openLoopBegin(int index);
     virtual int openLoopBody(int index);
     virtual int openLoopEnd(int index);
@@ -95,8 +128,36 @@ struct SWaveLimits {
 };
 
 struct SWaveThreadId {
+    bool operator==(const SWaveThreadId &other) const
+    {
+        bool equal = false;
+        if (m_id == other.m_id && m_serial == other.m_serial)
+            equal = true;
+        return equal;
+    }
+    bool operator!=(const SWaveThreadId &other) const { return !(*this == other); }
+    SWaveThreadId &operator=(const SWaveThreadId &other)
+    {
+        m_id = other.m_id;
+        m_serial = other.m_serial;
+        return *this;
+    }
+
     int m_id;
     int m_serial;
+};
+
+extern const SWaveThreadId noThread __asm__("d_09d0ad54");
+
+class CWavePlayEvent {
+public:
+    CWavePlayEvent(int kind, const SWaveThreadId &threadId, unsigned char instanceId);
+    void send() __asm__("FUN_0854dfa0");
+
+private:
+    int m_kind;
+    SWaveThreadId m_threadId;
+    unsigned char m_instanceId;
 };
 
 class CHBWPLJobData {
@@ -135,12 +196,12 @@ public:
     virtual void stop();
     virtual void v5();
     virtual void v6();
-    virtual void setUp(const CWaveSetUp &setUp);
-    virtual void setUp(const CWaveSynthesizer &synthesizer);
-    virtual int validate(const CWaveSetUp &setUp);
+    virtual void setUp(const CWaveSetUp &setUp) __asm__("FUN_0854d7d8");
+    virtual void setUp(CWaveSynthesizer &synthesizer) __asm__("FUN_0854d900");
+    virtual int validate(CWaveSetUp &setUp) __asm__("FUN_0854dda8");
     virtual int validate(const CWaveSynthesizer &synthesizer);
     virtual void v11();
-    virtual bool deallocate();
+    virtual bool deallocate() __asm__("FUN_0854c0f0");
 
     void fadeIn(short *buffer, unsigned size) __asm__("FUN_0854ba98");
     void fadeOut(short *buffer, unsigned size) __asm__("FUN_0854bb40");
@@ -148,7 +209,6 @@ public:
     int checkHdr(int fd) __asm__("FUN_0854bef4");
     int validateData(const SWaveFormat &format) __asm__("FUN_0854bfe0");
     void *initHWDevice(const int &card, const int &device) __asm__("FUN_0854c068");
-    bool deinitializeDevice() __asm__("FUN_0854c0f0");
     int getFile(int index) __asm__("FUN_0854c1d8");
     void getSetUp(CWaveSetUp &setUp) __asm__("FUN_0854c284");
     void synthesizer(short *buffer, int size, unsigned frequency, unsigned samplerate) __asm__("FUN_0854c2c4");
@@ -163,6 +223,18 @@ public:
     void changeState(CWaveSetUp &setUp) __asm__("FUN_0854cdd4");
     int computeNoOfFragments(int bufferSize) __asm__("FUN_0854d038");
     int fragmentSize() __asm__("FUN_0854d110");
+    bool initDevice(int samplerate, int synthesizer) __asm__("FUN_0854d1f8");
+    bool allocateDevice() __asm__("FUN_0854d758");
+    bool isValidIndex(int index) __asm__("FUN_0854dd48");
+    void abort() __asm__("FUN_0854dfc0");
+    void hardwareFailed() __asm__("FUN_0854e0e4");
+    void playFinished() __asm__("FUN_0854e0cc");
+    void playAborted() __asm__("FUN_0854e0b4");
+    bool isRetryPossible() __asm__("FUN_0854e0fc");
+    int playLoop(CWaveSetUp &setUp) __asm__("FUN_0854e22c");
+    int playRemainder() __asm__("FUN_0854e450");
+    void cleanUpPlayEnd() __asm__("FUN_0854e560");
+    void play(const SWaveThreadId &threadId) __asm__("FUN_0854e6a0");
     void clearThreadId() __asm__("FUN_0854b93c");
     bool needsData(const CWaveSetUp &setUp) __asm__("FUN_0854b9ac");
 

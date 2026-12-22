@@ -1523,6 +1523,10 @@ split src/MMI3GApplication/waveplayer/CHBGWavePlayer_job.cc
 split src/MMI3GApplication/waveplayer/CHBGWavePlayer_setUp.cc
 split src/MMI3GApplication/waveplayer/CHBGWavePlayer_synthesize.cc
 split src/MMI3GApplication/waveplayer/CHBWPLJobData.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_play.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_thread.cc
+split src/MMI3GApplication/waveplayer/CHBWaveStream.cc
+split src/MMI3GApplication/waveplayer/CWaveSynthesizer.cc
 split src/MMI3GApplication/hdd/CHddReqAV12.cc
 split src/MMI3GApplication/hdd/CHddMisc12.cc
 split src/MMI3GApplication/hdd/CHddEv12.cc
