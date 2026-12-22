@@ -227,7 +227,10 @@ public:
     CMediaResultSet *select(FolderQueryHandler handler, int id, int count, const CHBString &sql, int start, int a,
                             int b, int c, const CHBVariant64 *arguments, int e) __asm__("FUN_087bf720");
 
-    int m_0[18];
+    int m_0[14];
+    CMediaResultSet *m_waitQuery;
+    CMediaResultSet *m_fidQuery;
+    int m_40[2];
     CMediaResultSet *m_offsetQuery;
     int m_4c;
 };
@@ -299,6 +302,8 @@ public:
     void setRating(const unsigned long long &entryID, const int &rating) __asm__("FUN_087bdb48");
     int getCachedFolder(const unsigned long long &entryID, CFolderPath &path, CHBString &folder, CHBString &file,
                         int &flags) __asm__("FUN_087bb5e8");
+    void waitForFid(const long long &fid) __asm__("FUN_087c0064");
+    void requestFidByPath(const CHBString &folder, const CHBString &file) __asm__("FUN_087bfaf4");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
