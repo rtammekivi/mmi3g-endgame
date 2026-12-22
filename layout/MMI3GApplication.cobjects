@@ -980,6 +980,14 @@ split src/MMI3GApplication/hb/hbListReserveInst3.cc
 split src/MMI3GApplication/hdd/CHddSmall.cc
 split src/MMI3GApplication/eng/CIOCWriteKeyReq.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_read.cc
+split src/MMI3GApplication/persistence/CDTCPresCtrl.cc
+split src/MMI3GApplication/persistence/CEngineeringSessions.cc
+split src/MMI3GApplication/persistence/CIOCDiagBusCtrl.cc
+split src/MMI3GApplication/persistence/CPersistencePresCtrl_diagBus.cc
+split src/MMI3GApplication/persistence/CRACPresCtrl.cc
+split src/MMI3GApplication/persistence/CRACPresCtrl_event.cc
+split src/MMI3GApplication/persistence/CRACPresCtrl_response.cc
+split src/MMI3GApplication/persistence/CSGErrorMemoryClient.cc
 split src/MMI3GApplication/persistence/CPersistenceNotificationConsumer_external.cc
 split src/MMI3GApplication/persistence/CPersistenceNotificationConsumer_internal.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_ctor.cc

@@ -218,16 +218,17 @@ public:
     virtual int write(const void *data, int size);
 
     int m_4[2];
-    int m_size;
+    unsigned m_size;
     int m_10;
 };
 
 class CDiagBusData {
 public:
     CDiagBusData(int capacity);
+    CDiagBusData(const CDiagBusData &other);
     ~CDiagBusData();
     const unsigned char *data() const __asm__("FUN_0807d964");
-    unsigned short size() const { return m_stream.m_size; }
+    const unsigned &size() const { return m_stream.m_size; }
     CByteStream &stream() { return m_stream; }
 
 private:
@@ -263,7 +264,7 @@ public:
     virtual void onMessage();
     virtual void s3();
     virtual void s4();
-    virtual void s5();
+    virtual void responseIocDiagBus(const int &key, const CDiagBusData &data);
     virtual void s6();
     virtual void s7();
     int m_4[26];
@@ -296,6 +297,42 @@ private:
     int m_4[38];
 };
 
+class CErrorMemoryFilter {
+public:
+    CErrorMemoryFilter();
+    ~CErrorMemoryFilter();
+
+private:
+    int m_0;
+};
+
+class CSGErrorMemoryClient;
+
+class CSGErrorMemoryBroker {
+public:
+    void requestStatusControl(int id, int type, int mode, int first, int second, int third)
+        __asm__("FUN_0902cc10");
+    void requestClear(int id, int type, int mode, int first, int second, int third) __asm__("FUN_0902cb80");
+    int requestDtc(CSGErrorMemoryClient *client, int id, int type, int mode, const int &status,
+                   const CErrorMemoryFilter &filter, int count) __asm__("FUN_0902c64c");
+    int requestList(CSGErrorMemoryClient *client, int type, int mode, int status, int count)
+        __asm__("FUN_0902c6f0");
+};
+
+class CSGErrorMemoryClient {
+public:
+    void requestStatusControl(int id, int type, int mode, int first, int second, int third)
+        __asm__("FUN_088fb298");
+    void requestClear(int id, int type, int mode, int first, int second, int third) __asm__("FUN_088fb2d8");
+    int requestDtc(int id, int type, int mode, const int &status, const CErrorMemoryFilter &filter, int count)
+        __asm__("FUN_088fb318");
+    int requestList(int type, int mode, int status, int count) __asm__("FUN_088fb36c");
+
+private:
+    int m_0[5];
+    CSGErrorMemoryBroker *m_broker;
+};
+
 class CDTCPresCtrl {
 public:
     CDTCPresCtrl(CSPHPersistenceStub *stub);
@@ -313,8 +350,21 @@ public:
     virtual void requestWriteString(const long long &key, const CHBString &text);
     virtual void requestReadString(const long long &key);
 
+    void writeInt(const long long &key, const int &value) __asm__("FUN_088fb468");
+    bool getDtc(const int &id) __asm__("FUN_088fb5bc");
+
 private:
-    int m_4[51];
+    enum { NO_DTC = 279 };
+
+    int m_4[26];
+    CSGErrorMemoryClient m_errorMemory;
+    int m_84;
+    CSPHPersistenceStub *m_stub;
+    int m_8c;
+    int m_status;
+    int m_pendingDtc;
+    int m_selectedDtc;
+    int m_9c[13];
 };
 
 class CIOCPresCtrl {
@@ -381,7 +431,40 @@ private:
     int m_4[37];
 };
 
-class CRACPresCtrl {
+class CHBLogDevInfoEvent {
+public:
+    int reason() const { return m_reason; }
+    const unsigned short &function() const { return m_function; }
+
+private:
+    int m_0[5];
+    int m_reason;
+    unsigned short m_instance;
+    unsigned short m_function;
+};
+
+class CLogDevClient {
+public:
+    CLogDevClient();
+    virtual ~CLogDevClient();
+    virtual void onEvent();
+    int m_4[3];
+};
+
+class CRemoteAccess {
+public:
+    virtual ~CRemoteAccess();
+    virtual void r2();
+    virtual void detach();
+    void attach(CLogDevClient *client) __asm__("FUN_08c6dc20");
+};
+
+class CRACLogDevice {
+public:
+    CRemoteAccess *remoteAccess() __asm__("FUN_092168a8");
+};
+
+class CRACPresCtrl : public CHBDebugClient, public CLogDevClient {
 public:
     CRACPresCtrl(CSPHPersistenceStub *stub);
     virtual ~CRACPresCtrl();
@@ -394,8 +477,17 @@ public:
     void requestWriteArray(const long long &key, const CPersistenceIntArray &data) __asm__("FUN_088f6a4c");
     void requestReadArray(const long long &key) __asm__("FUN_088f6cdc");
 
+    void processEvent(const CHBLogDevInfoEvent *event) __asm__("FUN_088f6bf4");
+    void processAnyError(const CHBLogDevInfoEvent *event) __asm__("FUN_088f6b40");
+    void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_088f6ab0");
+    int setNotification(unsigned short device, unsigned short function, unsigned char mode)
+        __asm__("FUN_088f7108");
+
 private:
-    int m_4[12];
+    CSPHPersistenceStub *m_stub;
+    CRACLogDevice *m_device;
+    int m_status;
+    unsigned short m_deviceId;
 };
 
 class CSISAccessPresCtrl {
@@ -411,14 +503,53 @@ private:
     int m_4[39];
 };
 
-class CIOCDiagBusCtrl {
+class CIntAttribute {
+public:
+    int value() const __asm__("FUN_0809d514");
+
+private:
+    int m_0[6];
+};
+
+class CDataAttribute {
+public:
+    const CDiagBusData &value() const __asm__("FUN_0809baa4");
+
+private:
+    int m_0;
+};
+
+class CDiagBusAccess : public CRemoteAccess {
+public:
+    const CIntAttribute &key() const { return m_key; }
+    const CDataAttribute &data() const { return m_data; }
+    int setKey(int key) __asm__("FUN_088fabac");
+    int setData(const CDiagBusData &data) __asm__("FUN_088fabec");
+    int send(int mode) __asm__("FUN_08c5ae20");
+
+private:
+    int m_4[105];
+    CIntAttribute m_key;
+    CDataAttribute m_data;
+};
+
+class CDiagBusLogDevice {
+public:
+    CDiagBusAccess *access() __asm__("FUN_08754f44");
+};
+
+class CIOCDiagBusCtrl : public CLogDevClient {
 public:
     CIOCDiagBusCtrl(CIOCDiagBusClient *client);
     virtual ~CIOCDiagBusCtrl();
     void start() __asm__("FUN_088fac60");
+    void requestIocDiagBus(const int &key, const CDiagBusData &data) __asm__("FUN_088fac98");
+    void processStatus(const CHBLogDevInfoEvent *event) __asm__("FUN_088fae54");
 
 private:
-    int m_4[6];
+    CIOCDiagBusClient *m_client;
+    CDiagBusLogDevice *m_device;
+    int m_connected;
 };
 
 class CEngineeringSessions {
@@ -426,6 +557,8 @@ public:
     CEngineeringSessions(int defaultValue);
     ~CEngineeringSessions();
     int find(const int &session) const __asm__("FUN_088f4150");
+    int indexOf(const int &session) const __asm__("FUN_088f4190");
+    const int &at(int index) const __asm__("FUN_088f411c");
     int &at(int index) __asm__("FUN_088f409c");
     bool add(const int &session) __asm__("FUN_088f4bb8");
     void insert(int index, int count, const int *values) __asm__("FUN_088f4ab8");
