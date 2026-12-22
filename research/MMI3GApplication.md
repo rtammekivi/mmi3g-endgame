@@ -4119,6 +4119,10 @@ Parked functions, with the best attempt and what was ruled out:
     the null-checked upcast of `self()` (`CTmcMsgReceiver::detach(self())`, `m_timer(self())`) is adjusted in `r0` and then moved to
     the argument register, ours moves first. Ruled out: locals, inline and template helpers, casts, `dynamic_cast`, `void *` and
     base class parameters, single flags. Everything else matches.
+    The firmware's result lives in the register of the call result and reaches the argument register only in the delay
+    slot, so that pseudo has no preference for the argument register or conflicts with it. Not: a receiver local with a loop
+    note behind it, a late assignment, a `const` reference to the pointer, `&*self()` (all 9 lines in the destructor), a zero
+    preset with an `if` (37), `self() ? self() : 0` (26).
   - `080e8f4c` (`CTmcDetailsQueue::send`, class in `tmc/CTmcDetailsQueue.h`): `requestDetails(request.messageId(), request.details(),
     jobId)`, `m_current = CTmcCurrentDetails(jobId, request.storageId())` and the message id into `m_current.m_data`; the second
     temporary is stored before the callee's address is loaded, ours puts the store in the delay slot. Ruled out: locals, casts.
