@@ -356,13 +356,13 @@ private:
 class CNavRoadSegmentId {
 public:
     CNavRoadSegmentId();
-    ~CNavRoadSegmentId();
+    virtual ~CNavRoadSegmentId();
     CNavRoadSegmentId &operator=(const CNavRoadSegmentId &other) __asm__("FUN_081b03bc");
     void set(int tile, int segment, int level, int offset) __asm__("FUN_081b047c");
     const CHBString &toString(CHBString &text) const __asm__("FUN_081b060c");
 
 private:
-    int m_data[5];
+    int m_data[4];
 };
 
 class CGMapRouteList {

@@ -4205,3 +4205,5 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d2006c`, `08d2012c` (`CGNameImageTable` lookups): the slot address is the index plus the page in the firmware
   (`mov r11,r6; add r1,r6`), the page plus the index in ours. Ruled out: `index + page`, `index[page]`, a slot reference, an inline
   slot getter, an `int` index, integer arithmetic.
+- `08d38944` (`CHBList<CGMapSelectedSegment>::remove`): the firmware computes `first - last` in a fresh register, ours writes it back
+  to the spilled `first`. Ruled out: seven forms of the count update, `int` temporaries, the copy loop with `j++` and `i++` inside.
