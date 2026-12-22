@@ -3830,6 +3830,15 @@ calls of any other. Parked:
   helpers that return `bool`.
 - `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
   `tst` (`bt`, then `bf/s` to the next instruction), ours has one branch. Ruled out: second test in either block, a copy, result variable.
+- `0826f300` (`xacBuildVectorTree`, collect the vectors at a node, then the null vectors, with two inline helpers): 1502 of 1506, frame equal,
+  everything before the null-vector helper equal except delay slots. Shapes that hold: `short level` as the sixth parameter, option bits 0-4
+  through an inline `int` helper, `swap16` reading a `short` into an `unsigned` that is swapped in place and cast to `unsigned short`,
+  `nextOffset = swap16(...); nextOffset *= 2;`, one function-wide `word`, `turn` (also the vector number of a reference) and `short i`,
+  `if`/`else` for the turn count, one `target` pointer for the copied vector, `switch` on the read result in the null-vector helper.
+  Open there: the firmware multiplies the vector count by 56 at every store, ours strength-reduces it unless the index is cast to
+  `short`, which then loads it with `mov.w`; the current entry, the cursor and the vector number take r8, r9, r10, ours r9, r10, r8.
+  Ruled out: a `goto` loop, do-while, inline copy helpers, `memcpy` against assignment, an index copy, a `short` count, every order of the
+  four initial assignments.
 - `08268a6c` (`CTmcTextDecoder`, write a message's location): 729 of 749, all blocks and the frame equal; the firmware keeps the element
   count in r0 and the return value in r1 (`mov r0,r1; bt.s; bra end`), ours swaps them, which shifts every early return. Ruled out: one exit
   with `goto`, one variable for both, call results in locals, the count set in an `else`.
