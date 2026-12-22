@@ -1,6 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN12CHBAllocatednwEj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBObjectC2Ev=0x08075388 _ZN14CSPDiagDVDTestC1Ev=0x085e1314 _ZN18CSPDiagDVDTestStubC2Ev=0x085f1384 _ZN22CDVDTestResultListenerC2Ev=0x085e1284 _ZN21CDVDTestBlockListenerC2Ev=0x085e12a8 _ZN22CDVDTestStatusListenerC2Ev=0x085e12cc _ZN21CDVDTestErrorListenerC2Ev=0x085e12f0 _ZN9CHBThreadC1EPKci=0x08c77d14 _ZTV14CSPDiagDVDTest=0x095932c4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN12CHBAllocatednwEj=0x0807e738 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN9CHBObjectC2Ev=0x08075388 _ZN14CSPDiagDVDTestC1Ev=0x085e1314 _ZN18CSPDiagDVDTestStubC2Ev=0x085f1384 _ZN22CDVDTestResultListenerC2Ev=0x085e1284 _ZN21CDVDTestBlockListenerC2Ev=0x085e12a8 _ZN22CDVDTestStatusListenerC2Ev=0x085e12cc _ZN21CDVDTestErrorListenerC2Ev=0x085e12f0 _ZN9CHBThreadC1EPKci=0x08c77d14 _ZTV14CSPDiagDVDTest=0x095932c4 _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN9CHBObjectD2Ev=0x080753b4 _ZdlPv=0x0807e414 _ZN14CSPDiagDVDTestD1Ev=0x085e1134 _ZN14CSPDiagDVDTestD0Ev=0x085e0f7c _ZN18CSPDiagDVDTestStubD2Ev=0x085f13c4 _ZN22CDVDTestResultListenerD2Ev=0x085e0e9c _ZN21CDVDTestBlockListenerD2Ev=0x085e0ebc _ZN22CDVDTestStatusListenerD2Ev=0x085e0edc _ZN21CDVDTestErrorListenerD2Ev=0x085e0efc _ZN9CHBThreadD1Ev=0x08c779a4 _ZN8CHBTimerD1Ev=0x08094ab4 */
 #include "CHBTrace.h"
+
+#pragma interface
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
@@ -24,7 +26,9 @@ public:
 class CHBTimer : public CHBAllocated {
 public:
     CHBTimer(CHBTimerListener *listener);
+    ~CHBTimer();
     void start(int milliseconds, int repeat) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
 
 private:
     int m_0[4];
@@ -39,9 +43,14 @@ private:
     int m_4[4];
 };
 
+struct CDVDTestRequest;
+
 class CHBThread : public CHBAllocated {
 public:
     CHBThread(const char *name, int priority);
+    ~CHBThread();
+    int cancel(const CDVDTestRequest &request) __asm__("FUN_08c77a40");
+    void stop() __asm__("FUN_08c779f8");
 
 private:
     int m_0[10];
@@ -149,6 +158,8 @@ private:
     int m_284;
 };
 
+extern const CHBTraceInfo traceDestructor __asm__("d_09ce1dac");
+extern const char sDestructor[] __asm__("s_095935a8");
 extern const CHBTraceInfo traceDVDTest __asm__("d_09ce1db8");
 extern const char sConstructor[] __asm__("s_095935c0");
 extern const char sThread[] __asm__("s_095935dc");
@@ -173,4 +184,14 @@ CSPDiagDVDTest::CSPDiagDVDTest()
     m_timer = new CHBTimer(this);
     if (m_timer == 0)
         hbAssertFailed(72, sFile);
+}
+
+CSPDiagDVDTest::~CSPDiagDVDTest()
+{
+    CHBTrace trace(&traceDestructor);
+    trace.info(sDestructor);
+    if (!m_thread->cancel(m_request))
+        m_thread->stop();
+    delete m_thread;
+    delete m_timer;
 }
