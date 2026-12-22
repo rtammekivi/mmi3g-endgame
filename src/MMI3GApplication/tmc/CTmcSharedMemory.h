@@ -24,13 +24,20 @@ public:
 
 class CTmcRecord {
 public:
-    int m_0;
-    int m_4;
+    unsigned m_useCount;
+    unsigned m_next;
     unsigned m_extension;
-    int m_12;
+    int m_id;
     int m_x[2];
     int m_y[2];
-    unsigned m_unmappedCodes[4];
+    union {
+        unsigned m_unmappedCodes[4];
+        struct {
+            unsigned m_bits : 6;
+            unsigned m_firstCode : 13;
+            unsigned m_secondCode : 13;
+        } m_codes[4];
+    };
     unsigned short m_country;
     unsigned short m_positionCode;
     CTmcLocationCode m_locations[5];
@@ -43,13 +50,28 @@ public:
     CTmcLocationCode m_locations[1];
 };
 
+class CTmcRecordList {
+public:
+    unsigned m_first;
+    unsigned m_last;
+};
+
 class CTmcRecordLayout {
 public:
-    int m_0[12];
+    unsigned short m_major;
+    unsigned short m_minor;
+    unsigned m_dataOffset;
+    unsigned m_size;
+    CTmcRecordList m_active;
+    CTmcRecordList m_new;
+    CTmcRecordList m_deleted;
+    CTmcRecordList m_free;
+    unsigned m_recordSize;
     int m_fieldOffset;
-    int m_52;
+    unsigned m_fieldSize;
     unsigned m_fieldCount;
     unsigned m_mapOffset;
+    CTmcRecordList m_hidden;
 };
 
 class CTmcSharedMemory {
@@ -83,9 +105,10 @@ private:
     int quantifiers(const CTmcRecord *record, unsigned count, unsigned short *codes, unsigned char *details) const
         __asm__("FUN_080fb4c8");
 
+protected:
     int m_0;
-    const CTmcRecordLayout *m_layout;
-    int m_8;
+    CTmcRecordLayout *m_layout;
+    unsigned m_length;
     const char *m_base;
     unsigned m_size;
 };

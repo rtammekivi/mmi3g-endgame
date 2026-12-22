@@ -4233,3 +4233,11 @@ Parked functions, with the best attempt and what was ruled out:
   flags with inline helpers; `isNoted` as a bitfield copy at bit 8). Open: the firmware computes `branch + 64` again after a call but keeps it over the
   queue calls (`-fno-gcse` gets 72), the region mode and the cost are tested with one `negc; movt; tst`, and the search for the next branch
   leaves a 0/1 value before the choice.
+
+## Map viewer and TMC classes, 0x8d40000-0x8d6ffff
+
+- `08d65468` (`CTmcMessageStore::collect`) needs `-fno-loop-optimize`: its loop exits stay inside the loops. The other
+  functions of the class need the loop pass, so it has its own file.
+- Parked `08d655f8` (`CTmcMessageStore::setLocations`, 75 lines): the original keeps `codes` in `r13` and `count` on the
+  stack, ours the reverse; `-fno-if-conversion` gets the registers right (29 lines) but not the returns. Ten ways of
+  writing the three location bytes, and `const` parameters, change nothing.
