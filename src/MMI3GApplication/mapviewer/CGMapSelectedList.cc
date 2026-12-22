@@ -6,3 +6,7 @@
 
 template <> void hbListCopy(CGMapSelectedSegment *dst, const CGMapSelectedSegment *src, int n);
 template <> void hbListCopy(CNavRoadSegmentId *dst, const CNavRoadSegmentId *src, int n);
+
+template void CHBList<CGMapSelectedSegment>::insert(int index, int n, const CGMapSelectedSegment *values);
+template void CHBList<CNavRoadSegmentId>::insert(int index, int n, const CNavRoadSegmentId *values);
+template void CHBList<CGMapRestriction>::reserve(int n);
