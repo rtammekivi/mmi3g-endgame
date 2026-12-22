@@ -1,0 +1,512 @@
+#ifndef CAMFMTUNERPRESCTRL_H
+#define CAMFMTUNERPRESCTRL_H
+
+#include "CHBTrace.h"
+#include "CHBString.h"
+
+class CHBTimer {
+public:
+    void stop() __asm__("FUN_08094a38");
+    void start(int ms, int count) __asm__("FUN_08094afc");
+    int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
+};
+
+struct CHBTimerEvent {
+    int m_0[5];
+    const CHBTimer *timer;
+};
+
+struct CHBUpdateEvent {
+    int m_0[7];
+    unsigned id;
+};
+
+struct SStation {
+    CHBString name;
+    int frequency;
+    unsigned short pi;
+    unsigned char rds : 1;
+    unsigned char flags : 7;
+    unsigned char subChannel;
+    int hdMode;
+};
+
+struct SStationList {
+    SStation &operator[](int i) __asm__("FUN_087e03a8");
+    int count;
+    int m_4[3];
+};
+
+struct SFrequencyList {
+    const unsigned short &operator[](int i) __asm__("FUN_080860a8");
+    int count;
+    int m_4[3];
+};
+
+struct SWavebandInfo {
+    int waveband;
+    int lowerFrequency;
+    int upperFrequency;
+    int m_12[2];
+};
+
+struct SWavebandInfoList {
+    SWavebandInfo &operator[](int i) __asm__("FUN_087dfa9c");
+    int count;
+    int m_4[7];
+};
+
+struct SRadioText {
+    unsigned short pi;
+    CHBString text;
+};
+
+struct SRadioTextParts {
+    CHBString a;
+    CHBString b;
+};
+
+struct STunerDiagData {
+    void changed() __asm__("FUN_09074bb4");
+    void clear() __asm__("FUN_09074b44");
+    unsigned char fieldStrength[3];
+    int frequency[3];
+};
+
+struct SBlendingData {
+    int spsMute;
+    int spsDemute;
+    int mps;
+    int am;
+};
+
+struct SStationHD {
+    SStationHD() __asm__("_ZN10SStationHDC1Ev");
+    ~SStationHD() __asm__("_ZN10SStationHDD1Ev");
+    int frequency;
+    int pi;
+    unsigned char subChannel;
+};
+
+class CSGClient {
+public:
+    virtual void clientSlot();
+    int m_4[3];
+};
+
+class CSGAMFMTunerProxy {
+public:
+    void requestSeek(const int &direction, int mode) __asm__("FUN_08faf024");
+    void requestAbortSeek() __asm__("FUN_08faf064");
+    void requestStartAutostore() __asm__("FUN_08faf08c");
+    void requestAbortAutostore() __asm__("FUN_08faf0b4");
+    void requestSwitchAF(int off) __asm__("FUN_08faf0dc");
+    void requestSwitchAnnouncement(unsigned char mask) __asm__("FUN_08faf114");
+    void requestAbortAnnouncement(int mask) __asm__("FUN_08faf14c");
+    void requestStepDown(int steps) __asm__("FUN_08faf184");
+    void requestStepUp(int steps) __asm__("FUN_08faf1bc");
+    void requestSwitchREG(const int &mode) __asm__("FUN_08faf1f4");
+    void requestTuneWaveband(const int &waveband) __asm__("FUN_08faf22c");
+    void requestLinkingDevice(int available) __asm__("FUN_08faf264");
+
+    char m_0[152];
+    int seekState;
+    int autostoreState;
+    char m_160[60];
+    int afOff;
+    unsigned char announcementStatus;
+    unsigned char announcementMask;
+    int announcementSwitch;
+    int m_232[36];
+    int deviceReady;
+    unsigned short occupation;
+    char m_382[82];
+    int regMode;
+    SRadioTextParts radioText;
+    int m_476[3];
+    int tpAvailable;
+    int m_492[13];
+    int activeStationStatus;
+    int seekStatus;
+    int autostoreStatus;
+    int m_556;
+    int afStatus;
+    int m_564;
+    int announcementSwitchStatus;
+    int fmStationListStatus;
+    int m_576;
+    int deviceStatus;
+    int wavebandInfoStatus;
+    int m_588;
+    int regStatus;
+    int radioTextStatus;
+    int m_600[3];
+    int tpStatus;
+    int m_616[2];
+    int occupationStatus;
+};
+
+class CSGAMFMTunerEngineeringProxy {
+public:
+    void addClient(unsigned id, CSGClient *client) __asm__("FUN_08fae2a4");
+    void removeClient(unsigned id, CSGClient *client) __asm__("FUN_08fae2b8");
+    void setActive(int active) __asm__("FUN_08fae320");
+    void resetTestMode() __asm__("FUN_08fae354");
+    void setTestMode(const int &mode, unsigned char index) __asm__("FUN_08fae37c");
+    int switchBackgroundTuner(CSGClient *client, const int &mode) __asm__("FUN_08fae3c0");
+    int requestFieldStrength(CSGClient *client, int tuner) __asm__("FUN_08fae418");
+    void setTunerFrequency(CSGClient *client, unsigned char tuner, int frequency) __asm__("FUN_08fae470");
+    int requestTunerFrequency(CSGClient *client, int tuner) __asm__("FUN_08fae4d4");
+    void setRegionCode(const int &region) __asm__("FUN_08fae52c");
+    void requestRegionCode(CSGClient *client) __asm__("FUN_08fae564");
+
+    char m_0[132];
+    int active;
+    int m_136;
+    int activeStatus;
+    int m_144[2];
+    int fieldStrengthStatus;
+    int m_156;
+    int tunerNumberStatus;
+    int tunerFrequencyStatus;
+    int regionCodeStatus;
+    int m_172[9];
+    unsigned char tunerNumber;
+    unsigned char fieldStrength;
+    int tunerFrequency;
+    int regionCode;
+};
+
+class CSGHDTunerProxy {
+public:
+    void requestSetMode(const int &mode) __asm__("FUN_08fada5c");
+    void requestSelectStation(const SStationHD &station) __asm__("FUN_08fada90");
+
+    char m_0[100];
+    int mode;
+    int m_104[7];
+    int modeStatus;
+};
+
+class CHDAttribute {
+public:
+    int request(int kind) __asm__("FUN_08c5ae20");
+};
+
+class CHDSwitchAttribute {
+public:
+    int request(int kind) __asm__("FUN_08c5b6ac");
+};
+
+class CHDBlendingAttribute : public CHDAttribute {
+public:
+    int setMode(int mode) __asm__("FUN_087dc090");
+    int setSpsMute(unsigned char threshold) __asm__("FUN_087dc0e4");
+    int setSpsDemute(unsigned char threshold) __asm__("FUN_087dc130");
+    int setMps(unsigned char threshold) __asm__("FUN_087dc17c");
+    int setAm(unsigned char threshold) __asm__("FUN_087dc1c8");
+};
+
+class CHDCalibrationAttribute : public CHDSwitchAttribute {
+public:
+    int setCalibration(int on) __asm__("FUN_087dbfe0");
+};
+
+class CHDBerSwitchAttribute : public CHDSwitchAttribute {
+public:
+    int setSwitch(int on) __asm__("FUN_087dc038");
+};
+
+class CHDMeasurementsResetAttribute {
+public:
+    int request(int kind) __asm__("FUN_08c65774");
+};
+
+class CHDTunerDevice {
+public:
+    CHDBlendingAttribute *blending() __asm__("FUN_084ec814");
+    CHDCalibrationAttribute *calibration() __asm__("FUN_084ec724");
+    CHDAttribute *softwareVersion() __asm__("FUN_084ec754");
+    CHDBerSwitchAttribute *berSwitch() __asm__("FUN_084ec7e4");
+    CHDMeasurementsResetAttribute *measurementsReset() __asm__("FUN_084ec73c");
+    CHDSwitchAttribute *hardwareCheck() __asm__("FUN_084ec4ac");
+
+    int m_0[3];
+    int available;
+};
+
+class CSGPersistencyProxy {
+public:
+    int m_0[29];
+    int storeStatus;
+    int m_120;
+    unsigned char storedKey;
+};
+
+class CPresCtrlBase {
+public:
+    CPresCtrlBase();
+    virtual void ctrlSlot0();
+    virtual void ctrlSlot1();
+    int m_4[4];
+};
+
+class CSPHAMFMTunerStub {
+public:
+    CSPHAMFMTunerStub();
+    virtual void stubSlot0();
+    virtual void stubSlot1();
+    virtual void stubSlot2();
+    virtual void stubSlot3();
+    virtual void setActiveStation(const SStation &station);
+    virtual void setCurrentWaveband(const int &waveband);
+    virtual void stubSlot6();
+    virtual void stubSlot7();
+    virtual void stubSlot8();
+    virtual void stubSlot9();
+    virtual void setAF(int on);
+    virtual void setREG(const int &mode);
+    virtual void setOccupation(int occupation);
+    virtual void setDeviceState(const int &state);
+    virtual void stubSlot14();
+    virtual void stubSlot15();
+    virtual void stubSlot16();
+    virtual void stubSlot17();
+    virtual void stubSlot18();
+    virtual void stubSlot19();
+    virtual void stubSlot20();
+    virtual void stubSlot21();
+    virtual void stubSlot22();
+    virtual void stubSlot23();
+    virtual void stubSlot24();
+    virtual void stubSlot25();
+    virtual void stubSlot26();
+    virtual void stubSlot27();
+    virtual void responseTuneWaveband(const int &status);
+    virtual void responseTuneFrequencySteps(const int &status);
+    virtual void responseSelectStation(const int &status);
+    virtual void responseSeekStation(const int &status);
+    virtual void responseAutostore(const int &status);
+    void notifyChanged(unsigned id) __asm__("FUN_0912aed0");
+
+    int m_24[26];
+    SStation activeStation;
+    SStationList fmStations;
+    int m_160[3];
+    SFrequencyList mwStations;
+    SFrequencyList lwStations;
+    SWavebandInfoList wavebands;
+    SRadioText radioText;
+    int m_244[4];
+    int hdMode;
+    int m_264[35];
+};
+
+class CSPHAMFMTunerEngineeringStub {
+public:
+    CSPHAMFMTunerEngineeringStub();
+    virtual void engSlot0();
+    virtual void engSlot1();
+    virtual void engSlot2();
+    virtual void engSlot3();
+    virtual void setTestMode(const int &mode);
+    virtual void engSlot5();
+    virtual void engSlot6();
+    virtual void engSlot7();
+    virtual void engSlot8();
+    virtual void engSlot9();
+    virtual void engSlot10();
+    virtual void setBackgroundTuner(const int &mode);
+    virtual void engSlot12();
+    virtual void setRegionCode(const int &region);
+    virtual void setAnnouncementStatusV(const int &status);
+    virtual void engSlot15();
+    virtual void engSlot16();
+    virtual void engSlot17();
+    virtual void setLinkingDevice(int available);
+    void setAnnouncementStatus(const int &status) __asm__("FUN_0912e95c");
+    void setAnnouncementSwitch(const int &mask) __asm__("FUN_0912e8fc");
+    void setAnnouncementMask(unsigned char mask) __asm__("FUN_0912e8c0");
+    void setTPAvailable(int available) __asm__("FUN_0912e884");
+    void notifyEngineeringChanged(unsigned id) __asm__("FUN_0912de24");
+
+    int m_408[65];
+    int backgroundTuner;
+    STunerDiagData diagData;
+    int m_688[57];
+};
+
+class CSGPersistencyClient {
+public:
+    CSGPersistencyClient();
+    virtual void persistencySlot();
+    void responseStoreGeneralData(const CHBString &name) __asm__("FUN_08527458");
+    void responseLoadGeneralData(const CHBString &name) __asm__("FUN_085273bc");
+    int m_920[26];
+};
+
+class CAMFMTunerClient : public CSGClient {
+};
+class CEngineeringClient : public CSGClient {
+};
+class CTimerClient : public CSGClient {
+};
+class CLogDevClient : public CSGClient {
+};
+class CPersistencyClient : public CSGClient {
+};
+class CHDTunerClient : public CSGClient {
+};
+class CHDTunerEngineeringClient : public CSGClient {
+};
+
+enum EWaveband { WAVEBAND_UNKNOWN, WAVEBAND_FM, WAVEBAND_SW, WAVEBAND_MW, WAVEBAND_LW };
+
+enum ERequestStatus { REQUEST_RUNNING = 1, REQUEST_DONE, REQUEST_ABORTED, REQUEST_FAILURE };
+
+class CAMFMTunerPresCtrl : public CPresCtrlBase,
+                           public CSPHAMFMTunerStub,
+                           public CSPHAMFMTunerEngineeringStub,
+                           public CSGPersistencyClient,
+                           public CAMFMTunerClient,
+                           public CEngineeringClient,
+                           public CTimerClient,
+                           public CLogDevClient,
+                           public CPersistencyClient,
+                           public CHDTunerClient,
+                           public CHDTunerEngineeringClient {
+public:
+    virtual void getInterfaceVersion();
+    virtual void processLogDevInfoEvent(const void *event) __asm__("FUN_087e216c");
+    virtual void processTimerEvent(const CHBTimerEvent &event) __asm__("FUN_087e0b04");
+    virtual void processPersistencyEvent(const CHBUpdateEvent &event) __asm__("FUN_087dc368");
+    virtual void requestTuneWaveband(const int &waveband) __asm__("FUN_087e0284");
+    virtual void requestTuneFrequencySteps(const int &steps) __asm__("FUN_087dc5d8");
+    virtual void requestSelectStation(const int &frequency, const unsigned short &pi) __asm__("FUN_087e00dc");
+    virtual void requestSeekStation(const int &mode) __asm__("FUN_087dc920");
+    virtual void requestAutostore(const int &mode) __asm__("FUN_087dcae0");
+    virtual void requestSwitchAF(const int &on) __asm__("FUN_087dcbe0");
+    virtual void requestSwitchREG(const int &mode) __asm__("FUN_087dcc5c");
+    virtual void requestSwitchLinkingDeviceUsage(const int &usage) __asm__("FUN_087dcd30");
+    virtual void ctrlSlot14();
+    virtual void requestSelectStationHD(const int &frequency, const int &subChannel, const unsigned short &pi)
+        __asm__("FUN_087dd5c0");
+    virtual void requestSetModeHD(const int &mode) __asm__("FUN_087dd6e4");
+    virtual void requestSetTestMode(const int &mode) __asm__("FUN_087dcdf8");
+    virtual void requestSetTestModeIndex(const unsigned char &index) __asm__("FUN_087dcfa0");
+    virtual void requestSwitchBackgroundTuner(const int &mode) __asm__("FUN_087dd004");
+    virtual void requestSetTunerFrequency(const int &frequency, const unsigned char &tuner) __asm__("FUN_087dd158");
+    virtual void requestSetRegionCode(const int &region) __asm__("FUN_087dd1dc");
+    virtual void requestTriggerDebugCommand(const int &command, const int &param1, const int &param2)
+        __asm__("FUN_087df858");
+    virtual void requestAbortAnnouncement(const int &announcement) __asm__("FUN_087dd434");
+    virtual void requestSwitchAnnouncement(const unsigned char &mask) __asm__("FUN_087dd4c0");
+    virtual void requestSetBlendingData(const SBlendingData &data) __asm__("FUN_087dd784");
+    virtual void ctrlSlot26();
+    virtual void requestSetHDCalibration(const int &on) __asm__("FUN_087dd8d4");
+    virtual void requestHDMeasurementsReset() __asm__("FUN_087dd970");
+    virtual void requestSetHDBERSwitch(const int &on) __asm__("FUN_087dd9e0");
+    virtual void ctrlSlot30();
+    virtual void ctrlSlot31();
+    virtual void ctrlSlot32();
+    virtual void requestLoadGeneralData() __asm__("FUN_087dd570");
+    virtual void processTunerEvent(const CHBUpdateEvent &event) __asm__("FUN_087e33a8");
+    virtual void processEngineeringEvent(const CHBUpdateEvent &event) __asm__("FUN_087dea58");
+    virtual void processHDTunerEvent(const CHBUpdateEvent &event) __asm__("FUN_087ddea0");
+
+    const char *getWavebandName(int waveband) __asm__("FUN_087dc474");
+    int toDeviceWaveband(int waveband) __asm__("FUN_087dc598");
+    int checkWaveband(int frequency, unsigned short pi) __asm__("FUN_087dfad4");
+    void checkReceivedStation(int frequency, unsigned short pi) __asm__("FUN_087dfbe4");
+    void storeRequestedStation(int frequency, unsigned short pi) __asm__("FUN_087dc6b8");
+    void clearRequestedStation() __asm__("FUN_087dc4c0");
+    void sendSelectStationResponse(int status) __asm__("FUN_087dc4ec");
+    void sendSeekStationResponse(int status) __asm__("FUN_087dc6fc");
+    const char *stationToString(const SStation &station) __asm__("FUN_087dec50");
+    int replaceStationName(unsigned short pi, SStation &station) __asm__("FUN_087e03e0");
+    void printStationList() __asm__("FUN_087df7bc");
+    void printStationList(int waveband) __asm__("FUN_087df6ec");
+    int handleActiveHDStation() __asm__("FUN_087e0640");
+    void handleAdditionalStationInfoHD() __asm__("FUN_087ddb34");
+    void handleSelectStationHDResult(int error) __asm__("FUN_087e0984");
+
+    void processOccupationState() __asm__("FUN_087dc264");
+    void processSeekProcessing() __asm__("FUN_087dc7a8");
+    void processAutostoreProcessing() __asm__("FUN_087dff74");
+    void processAFStatus() __asm__("FUN_087ddfe4");
+    void processREGStatus() __asm__("FUN_087de016");
+    void processRadioText() __asm__("FUN_087de090");
+    void processEngineeringActive() __asm__("FUN_087de15c");
+    void processAnnouncementStatus() __asm__("FUN_087de204");
+    void processSwitchAnnouncementStatus() __asm__("FUN_087de2ac");
+    void processAnnouncementSwitch() __asm__("FUN_087de338");
+    void processTPStatus() __asm__("FUN_087de394");
+    void processTestData() __asm__("FUN_087de418");
+    void processStatusTunerFrequency() __asm__("FUN_087de69c");
+    void processStatusFieldStrength() __asm__("FUN_087de7f8");
+    void processStatusRegionCode() __asm__("FUN_087de95c");
+    void processDeviceState() __asm__("FUN_087dfd50");
+    void processActiveStation() __asm__("FUN_087e0458");
+    void processFMStationList() __asm__("FUN_087e2db0");
+    void processAMStationList() __asm__("FUN_087e24b4");
+    void processWavebandInfo() __asm__("FUN_087e31e4");
+
+private:
+    int isStationRequested() const { return m_requestedFrequency != 0 || m_requestedPi != 0; }
+    static int isIndexedTestMode(int mode) { return mode == 2 || mode == 5; }
+    static int isPlainTestMode(int mode) { return mode != 2 && mode != 5; }
+
+    CSGAMFMTunerProxy *m_tuner;
+    CSGAMFMTunerEngineeringProxy *m_engineering;
+    CSGPersistencyProxy *m_persistency;
+    const char *m_persistencyName;
+    int m_deviceReady;
+    char *m_followingMaster;
+    int m_followingMasterConnected;
+    int m_followingMasterActive;
+    int m_linkingDevice;
+    unsigned char m_fmListLocked;
+    unsigned short m_currentPi;
+    int m_currentWaveband;
+    int m_requestedFrequency;
+    unsigned short m_requestedPi;
+    int m_requestedFrequencyHD;
+    unsigned short m_requestedPiHD;
+    int m_requestedSubChannel;
+    int m_lastFrequencyHD;
+    unsigned char m_lastSubChannel;
+    unsigned char m_retryCounter;
+    CHBTimer *m_retryTimer;
+    int m_requestedWaveband;
+    int m_linkingDeviceUsage;
+    int m_fmListLoaded;
+    int m_mwListLoaded;
+    int m_lwListLoaded;
+    int m_fmListStored;
+    int m_mwListStored;
+    int m_lwListStored;
+    int m_fmListReceived;
+    int m_mwListReceived;
+    int m_lwListReceived;
+    int m_stationHDActive;
+    int m_sendStationHD;
+    int m_sendStationInfoHD;
+    int m_stationHDDone;
+    int m_seekDone;
+    CHBTimer *m_restartTimer;
+    unsigned char m_testModeIndex;
+    int m_testMode;
+    int m_engineeringActive;
+    CHBTimer *m_diagTimer;
+    int m_diagPollingStatus;
+    CHBTimer *m_seekTimer;
+    int m_seekState;
+    int m_seekMode;
+    CHBTimer *m_autostoreTimer;
+    int m_autostoreState;
+    CHBTimer *m_selectHDTimer;
+    CHDTunerDevice *m_hdDevice;
+    CSGHDTunerProxy *m_hdTuner;
+};
+
+#endif
