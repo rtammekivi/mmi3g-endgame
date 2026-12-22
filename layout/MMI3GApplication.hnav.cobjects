@@ -7511,6 +7511,12 @@ split src/MMI3GApplication/mapviewer/CGMapScaleSource_listener.cc
 split src/MMI3GApplication/mapviewer/CGMapScaleSource.cc
 split src/MMI3GApplication/nav/CNavigationAppConfig.cc
 split src/MMI3GApplication/nav/CGNavAppRouteList_remove.cc
+split src/MMI3GApplication/orion/CBitBitDecompression.cc
+split src/MMI3GApplication/orion/CBitPlainDecompression.cc
+split src/MMI3GApplication/orion/CByteBitDecompression.cc
+split src/MMI3GApplication/orion/CBytePlainDecompression.cc
+split src/MMI3GApplication/orion/CFloatBitDecompression.cc
+split src/MMI3GApplication/orion/CFloatPlainDecompression.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc
