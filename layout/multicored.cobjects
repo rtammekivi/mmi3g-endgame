@@ -1,1 +1,6 @@
 0805a400 $QNX_SLOG/slog.c .rodata=0805ea08 .data=0805fb48 .bss=08060028 -gcc=2.95 -O2 -msmallpools -nopad
+split src/multicored/cmd_args.c
+split src/multicored/mc_log.c
+split src/multicored/line_buffer.c
+split src/multicored/file_watch.c
+split src/multicored/inode_pool.c
