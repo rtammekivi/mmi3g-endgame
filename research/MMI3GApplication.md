@@ -3220,7 +3220,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     helpers returning the file, loops as cse breaks.
   - `0861a634` (`CSWDLDevCtrlSelection::checkConsistency`, 19): the original loads a new 0 for `number`, ours stores the zero
     of `isExpected` (cse). Ruled out: flag types, declaration order and scope, inline zeros, a cse break before it.
-  - `0861d0e0` (`CSWDLDevCtrlProgress::requestUserInput`, 18): the original copies the stack parameter to its own slot.
   - `0861f2cc` (`CSWDLDevCtrlProgress::onFlashEvent`, 218): r13 holds `m_job` instead of the address of `m_button`.
   - `08627c64` (`CSWDLDevCtrl::requestSetRelease`, 24): r8/r10 swapped, about 60 variants.
   - `08628188` (`CSWDLDevCtrl::onPersistenceBuffer`, 33): r10/r11 for the `operator[]` address.
