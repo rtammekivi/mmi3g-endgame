@@ -2756,8 +2756,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `09248dc8` family (LUT pixel converters with stack arguments, `09249564` and its float siblings too): the
     original loads the destination stride before the destination (9 forms, GCC 3.3/3.4 at -Os/-O1/-O2). The shift
     converters (`09248b28`, `09248b5c`, `09249154`, `092499be`) load their stack arguments the same way; not tried.
-  - `0922a1c0`: the original spills both incoming `a` and `b` (frame 140), ours keeps `a` in `r13` (136).
-    `0922abc4`/`0922ad20` not tried.
   - `09229394`: the handle's zero comes from a fresh `mov #0`, ours reuses the result register (6 orders).
   - `0922e288`, `09232e5c`: lock, optional out, read, unlock; the original rematerialises `self + 0x94` for the
     unlock, ours keeps it (or the constant) in a register. With `-fno-cse-skip-blocks` only `09232e5c`'s `bt.s`
