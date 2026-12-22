@@ -2377,6 +2377,10 @@ split src/MMI3GApplication/most/CNvidiaIPCMessage.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPWorker.cc
 split src/MMI3GApplication/most/CLogDevRegistry.cc
 split src/MMI3GApplication/most/CPResourcePrioManagerDevImpl.cc
+split src/MMI3GApplication/most/CPDTCPNvidiaChannel.cc
+split src/MMI3GApplication/most/CPAudi3GDiagnosticsStore.cc
+split src/MMI3GApplication/most/CPAudi3GDiagnosticsReportError.cc
+split src/MMI3GApplication/most/CChannelMap.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
