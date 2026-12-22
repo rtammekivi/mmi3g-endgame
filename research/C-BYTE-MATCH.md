@@ -8282,3 +8282,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   pseudo. In the original that pseudo was a variable that changes in between: `int result = 0; void *handle = 0;
   result = open(&handle, ..);` makes the first store use `result` (hence `r0`), which the call result then overwrites,
   so the second `handle = 0` needs a fresh constant. The declaration order matters: `handle` first keeps the shared copy.
+- **Block order at `-O2`/`-O3` (a success path laid out after the first `rts`, ours inline):** block reordering follows
+  the branch predictions, listed per branch in the `.bp` dump. A guarded block that contains a call is predicted not
+  taken, a block with a `goto` likewise, and two arms that both call cancel out at 50%. To tip such a branch, give one
+  arm a first block without a call: `if (result != 0) { result = -1; } else if (open() == 0) { ..; goto done; }` before
+  the shared `*errorNumber() = 5; result = -1;` adds no code (the store is dead) but leaves only the `open()` arm
+  predicted not taken (hbClockGetTime).

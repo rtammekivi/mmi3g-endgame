@@ -3431,10 +3431,9 @@ Parked:
     -D__LITTLEENDIAN__` for `sys/asound.h`): the logic is complete, but the original recomputes `&info` at each use and
     keeps the samplerate argument in `r13`; ours keeps `&info` in `r9` and spills the argument. Ruled out: declaration
     order, separate error locals, references, inline clear and range helpers, gcse, `bool` or `int` result.
-  - `08555a98` (`openSystemTime`, 64 lines) and `08555bec` (`hbClockGetTime`, 20 lines): C, `-O3 -fno-gcse` like
-    `timemanager/hbSystemTime.c`. The first keeps its 0 and its result in own registers from the start, the second places
-    the success path last. Ruled out: single and split returns, an inline body with a wrapper, `-fno-regmove`,
-    `-fno-cse-skip-blocks` and the other `-O3` passes one by one.
+  - `08555a98` (`openSystemTime`, 64 lines): C, `-O3 -fno-gcse` like `timemanager/hbSystemTime.c`. It keeps its 0 and its
+    result in own registers from the start. Ruled out: single and split returns, an inline body with a wrapper,
+    `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one.
   - `085564c8` (`CTracePersistence::load`, 2 lines): the original saves and restores `r11` without using it; all other code
     is equal. Ruled out: loop forms, a running total, flags, constant and pointer locals.
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own

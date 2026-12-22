@@ -17,7 +17,9 @@ int currentTime(int *time) __asm__("FUN_0804ba6c");
 void closeSystemTime(void) __asm__("FUN_08555a28");
 int checkSystemTime(void) __asm__("FUN_08555a60");
 int openSystemTime(void) __asm__("FUN_08555a98");
+int clockTime(int clock, int *time) __asm__("FUN_08048c28");
 int hbTime(int *time) __asm__("FUN_08555b8c");
+int hbClockGetTime(int *time) __asm__("FUN_08555bec");
 
 void closeSystemTime(void)
 {
@@ -52,4 +54,24 @@ int hbTime(int *time)
     if (time)
         *time = now;
     return now;
+}
+
+int hbClockGetTime(int *time)
+{
+    int result = -1;
+    *errorNumber() = 0;
+    openSystemTime();
+    if (time) {
+        result = clockTime(0, time);
+        if (result != 0) {
+            result = -1;
+        } else if (openSystemTime() == 0) {
+            *time += systemTime->base;
+            goto done;
+        }
+        *errorNumber() = ERROR_IO;
+        result = -1;
+    }
+done:
+    return result;
 }
