@@ -5,6 +5,7 @@
 #include <pthread.h>
 #include <string.h>
 #include <sys/neutrino.h>
+#include <sys/syspage.h>
 #include <time.h>
 #include <unistd.h>
 #include "log.h"
@@ -110,12 +111,12 @@ int sdcInitHw(sdc_regs_t *regs)
     return 0;
 }
 
-uint32_t sdcGetDmaWindowSize(sdc_hw_t *hw)
+uint32_t sdcGetDmaWindowSize(sdc_regs_t *regs)
 {
     uint32_t size;
 
-    ASSERT(hw != NULL);
-    size = 1 << hw->dma_window;
+    ASSERT(regs != NULL);
+    size = 1 << regs->dma_window;
     return size == 1 ? 0 : size;
 }
 
@@ -566,4 +567,66 @@ int sdcSendACmdHw(sdc_t *sdc, uint16_t rca, sdc_cmd_t *cmd)
     if ((r = sdcSendCmdHw(sdc, &acmd, 0)) != 0)
         return r;
     return sdcSendCmdHw(sdc, cmd, 0);
+}
+
+int sdcTxfDataMrHw(sdc_t *sdc, dx_t *dx, int write)
+{
+    char flags[80];
+    sdc_ext_t *ext;
+    sdc_regs_t *regs;
+    int i;
+
+    ASSERT(sdc != NULL && dx != NULL);
+    regs = sdc->hw.regs;
+    ext = sdc->ext;
+    dx->cur = 0;
+    if (ext->dma != NULL && dx->dma == 1) {
+        uint64_t cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
+        uint64_t start;
+
+        LOG_INFO("%s: start DMA transfer", __FUNCTION__);
+        start = ClockCycles();
+        if (pciDma_transferChain(ext->dma, (write ? 1 : 0) | (ext->dma_size ? 0 : 0x40) | (ext->dma_size ? 0 : 0x200),
+                                 (pcidma_next_t)dx_pcidma_reload, dx) != 0) {
+            pciDma_dumpState(ext->dma, "sdcTxfDataMrHw: DMA transfer failed");
+            return -1;
+        }
+        LOG_INFO("%s: DMA transfer finished after %lldms", __FUNCTION__, (ClockCycles() - start) / (cps / 1000));
+    } else {
+        uint64_t cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
+        uint64_t start;
+
+        LOG_INFO("%s: start PIO transfer", __FUNCTION__);
+        start = ClockCycles();
+        if ((write ? dx_pio_write(dx) : dx_pio_read(dx)) != 0) {
+            LOG_ERROR("%s: PIO transfer failed", __FUNCTION__);
+            return -2;
+        }
+        LOG_INFO("%s: PIO transfer finished after %lldms", __FUNCTION__, (ClockCycles() - start) / (cps / 1000));
+    }
+    if (write) {
+        for (i = 0; regs->stat.b.dt_run;) {
+            regs->stat.b.busy;
+            sdcDelay(1);
+            if (++i > 500) {
+                LOG_ERROR("%s: Timeout while writing data.", __FUNCTION__);
+                if (sdcFlagErr(regs))
+                    LOG_ERROR("%s: Flag register indicates an error: %s", __FUNCTION__,
+                              sdcFlagStr(regs, flags, sizeof(flags)));
+                return -4;
+            }
+        }
+    }
+    if (sdcFlagErr(regs)) {
+        LOG_ERROR("%s: Flag register indicates an error: %s", __FUNCTION__, sdcFlagStr(regs, flags, sizeof(flags)));
+        return -5;
+    }
+    return 0;
+}
+
+int sdcSetDataBitWidth(sdc_regs_t *regs, uint8_t wide)
+{
+    ASSERT(regs != NULL);
+    regs->ctrl.b.bus_wide = wide != 0;
+    return 0;
 }

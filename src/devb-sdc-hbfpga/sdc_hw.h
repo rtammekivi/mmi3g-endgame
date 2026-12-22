@@ -4,6 +4,8 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <sys/siginfo.h>
+#include "dx.h"
+#include "pcidma.h"
 
 typedef enum {
     eNoResp = 0x00,
@@ -139,13 +141,21 @@ typedef volatile struct {
     uint32_t version;
     uint32_t reserved40[5];
     uint32_t blklen;
+    uint32_t dma_window;
 } sdc_regs_t;
 
 typedef struct {
-    uint32_t reserved00[12];
+    sdc_regs_t *regs;
+    uint32_t regs_pa;
+    void *dma_va;
+    uint32_t dma_pa;
+    uint32_t dma_size;
+    uint32_t reserved14[7];
     struct sigevent event;
     uint32_t reserved40[11];
     int reinit;
+    int multi_write;
+    pcidma_chan_t *dma;
 } sdc_ext_t;
 
 typedef enum { eRno = 0, eR1 = 1, eR2 = 2, eR3 = 3, eR6 = 6 } sdc_resp_type_t;
@@ -170,9 +180,7 @@ typedef struct {
     uint32_t reserved04[9];
     uint32_t rd_blklen;
     uint32_t wr_blklen;
-    uint32_t reserved30[10];
-    int dma_window;
-    uint32_t reserved5c[3];
+    uint32_t reserved30[14];
     int clk_direct;
 } sdc_hw_t;
 
@@ -201,7 +209,7 @@ uint32_t sdcSwap32(uint32_t v);
 int sdcRegsSize(void);
 const char *sdcVersion(sdc_regs_t *regs);
 int sdcInitHw(sdc_regs_t *regs);
-uint32_t sdcGetDmaWindowSize(sdc_hw_t *hw);
+uint32_t sdcGetDmaWindowSize(sdc_regs_t *regs);
 int sdcWriteProtect(sdc_regs_t *regs);
 void sdcClockEna(sdc_hw_t *hw, int ena);
 int sdcCardPresent(sdc_hw_t *hw, int slot, uint32_t *changed);
@@ -224,6 +232,8 @@ int sdcFlagErr(sdc_regs_t *regs);
 void sdcReinitCard(sdc_t *sdc);
 int sdcSendCmdHw(sdc_t *sdc, sdc_cmd_t *cmd, int quiet);
 int sdcSendACmdHw(sdc_t *sdc, uint16_t rca, sdc_cmd_t *cmd);
+int sdcTxfDataMrHw(sdc_t *sdc, dx_t *dx, int write);
 int sdcSetDataBitWidth(sdc_regs_t *regs, uint8_t wide);
+int sdc_init(sdc_ext_t *ext);
 
 #endif

@@ -14,8 +14,8 @@ typedef struct {
     uint32_t id;
     int index;
     int channel;
-    int dma_channel;
-    int reserved20;
+    unsigned dma_channel;
+    unsigned dma_offset;
     unsigned clock;
     unsigned max_freq;
 } options_t;

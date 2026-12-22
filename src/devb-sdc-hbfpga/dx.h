@@ -27,7 +27,7 @@ typedef struct {
     unsigned nregion;
     unsigned maxregion;
     unsigned cur;
-    unsigned off;
+    int dma;
     uint32_t chunk;
 } dx_t;
 
@@ -39,5 +39,8 @@ int dx_from_PA(dx_t *dx, uint32_t pa, uint32_t len);
 int dx_from_SG_VA(dx_t *dx, const dx_sg_t *sg, unsigned n);
 int dx_from_VA(dx_t *dx, void *va, uint32_t len);
 uint32_t dx_pcidma_reload(dx_t *dx, uint32_t *src, uint32_t *dst);
+
+int dx_pio_read(dx_t *dx);
+int dx_pio_write(dx_t *dx);
 
 #endif

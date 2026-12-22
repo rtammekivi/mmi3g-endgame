@@ -16,8 +16,8 @@ typedef struct {
 
 typedef struct {
     module_info_t info;
-    int dma_bug;
-    int fifo_bug;
+    uint8_t status;
+    int multi_write;
 } module_known_t;
 
 const module_info_t *module_info(volatile uint32_t *reg);
