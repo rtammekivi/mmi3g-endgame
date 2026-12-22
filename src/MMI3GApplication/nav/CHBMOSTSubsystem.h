@@ -43,6 +43,7 @@ const unsigned char *streamBytes(const CHBMessageStream *stream) __asm__("FUN_08
 struct CHBMostChipMessage {
     unsigned short deviceId() const { return address[1] | address[0] << 8; }
     unsigned char instance() const { return instanceId; }
+    const unsigned char &position() const { return instanceId; }
     unsigned short fblockKey() const { return instanceId | fblockId << 8; }
     unsigned short functionId() const { return function[1] | function[0] << 8; }
     unsigned short dataLength() const { return length[1] | length[0] << 8; }

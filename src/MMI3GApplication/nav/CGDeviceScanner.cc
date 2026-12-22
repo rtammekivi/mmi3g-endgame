@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN15CGDeviceScannerD0Ev=0x08ddbcb4 _ZN15CGDeviceScannerD1Ev=0x08ddbd74 _ZTV15CGDeviceScanner=0x09854d44 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN7CHBListItEC1Ev=0x0806244c _ZN7CHBListItED1Ev=0x080624a4 _ZN7CHBListI16CHBScannedDeviceED1Ev=0x08ddbc80 _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 memset=0x0804b7cc */
+/* asmtree-syms: _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN20CHBMostEventListenerC2Ev=0x08dd5990 _ZN15CGDeviceScannerC1EP18CHBMOSTInformationP24CHBNetworkMasterDiagStubP20CHBNetServiceWrapperP25CHBMOSTServiceBrokerProxy=0x08dde074 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN7CHBListI16CHBScannedDeviceEC1Ei=0x08ddbe20 _ZN7CHBListItEC1Ei=0x0806b5d4 _ZN20CGApplicationMonitorC1EP15CGDeviceScannerP24CHBNetworkMasterDiagStubP25CHBMOSTServiceAddressListP20CHBNetServiceWrapper=0x08de1c44 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN15CGDeviceScannerD0Ev=0x08ddbcb4 _ZN15CGDeviceScannerD1Ev=0x08ddbd74 _ZTV15CGDeviceScanner=0x09854d44 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN7CHBListItEC1Ev=0x0806244c _ZN7CHBListItED1Ev=0x080624a4 _ZN7CHBListI16CHBScannedDeviceED1Ev=0x08ddbc80 _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 memset=0x0804b7cc */
 #include "CGApplicationMonitor.h"
 
 int hbThreadId() __asm__("FUN_08083014");
@@ -519,4 +519,29 @@ void CGDeviceScanner::createDevices()
 {
     for (int i = 0; i < MAX_POSITIONS; i++)
         m_devices.append(CHBScannedDevice());
+}
+
+extern const char s_created[] __asm__("s_09855864");
+extern const CHBTraceInfo traceCreate __asm__("d_09d0fe18");
+void registerListener(CHBMostEventListener *listener) __asm__("FUN_08dd495c");
+
+CGDeviceScanner::CGDeviceScanner(CHBMOSTInformation *information, CHBNetworkMasterDiagStub *diagnostics,
+                                 CHBNetServiceWrapper *const netService, CHBMOSTServiceBrokerProxy *broker)
+    : m_broker(broker), m_rescanInterval(RESCAN_INTERVAL), m_isTimerPending(0),
+      m_scanDelay(information->transceiver()->scanDelay()), m_rescans(0), m_isScanStarted(0),
+      m_mode(information->transceiver()->mode()), m_isConfigurationOk(0), m_isInvalid(1), m_68(0),
+      m_isAllocationPending(0), m_nodeCount(1), m_information(information),
+      m_diagnostics(diagnostics), m_netService(netService), m_rescanTimer(this), m_validationTimer(this),
+      m_conflictTimer(this), m_conflictDelayTimer(this), m_scanTimer(this), m_devices(MAX_POSITIONS), m_deviceIds(64),
+      m_isRegistryValid(0), m_isRegistryEmpty(0), m_boundary(0), m_monitor(0), m_isMonitorRestart(0),
+      m_isAllocationChanged(0)
+{
+    CHBTrace trace(&traceCreate);
+    createDevices();
+    resetDevices(1);
+    trace.info(s_created);
+    m_state = STATE_OFF;
+    registerListener(static_cast<CHBMostEventListener *>(this));
+    if (m_information->transceiver()->isMonitoringEnabled() == 1)
+        m_monitor = new CGApplicationMonitor(this, m_diagnostics, &m_broker->pending(), netService);
 }

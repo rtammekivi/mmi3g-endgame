@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZTV31CGDeviceNetworkMasterController=0x09854844 _ZN31CGDeviceNetworkMasterControllerD0Ev=0x08dda0b4 _ZN31CGDeviceNetworkMasterControllerD1Ev=0x08dda144 _ZN31CGNetworkMasterPropertyListenerD1Ev=0x08dda094 _ZN29CGNetworkMasterBrokerListenerD1Ev=0x08dd9e98 _ZN30CGNetworkMasterControlListenerD1Ev=0x08dd9f68 _ZdlPv=0x0807e414 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 */
+/* asmtree-syms: _ZN31CGDeviceNetworkMasterControllerC1EP20CHBMOSTDeviceFactoryPvPKcS4_=0x08dda1f8 _ZN31CGNetworkMasterPropertyListenerC1EP31CGDeviceNetworkMasterController=0x08dda1cc _ZN29CGNetworkMasterBrokerListenerC1EP31CGDeviceNetworkMasterController=0x08dd9eb8 _ZN30CGNetworkMasterControlListenerC1EP31CGDeviceNetworkMasterController=0x08dd9f88 _ZTV31CGDeviceNetworkMasterController=0x09854844 _ZN31CGDeviceNetworkMasterControllerD0Ev=0x08dda0b4 _ZN31CGDeviceNetworkMasterControllerD1Ev=0x08dda144 _ZN31CGNetworkMasterPropertyListenerD1Ev=0x08dda094 _ZN29CGNetworkMasterBrokerListenerD1Ev=0x08dd9e98 _ZN30CGNetworkMasterControlListenerD1Ev=0x08dd9f68 _ZdlPv=0x0807e414 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 */
 #include "CGDeviceNetworkMasterController.h"
 
 void hbAssertFailed(int line, const char *file, const char *text) __asm__("FUN_0807eea8");
@@ -279,5 +279,29 @@ void CGNetworkMasterControlListener::processResponse(const CHBProxyResponse &res
     default:
         hbAssertFailed(678, s_file, s_controlResponse);
         break;
+    }
+}
+
+int hbMainThreadId() __asm__("FUN_092176e8");
+CHBMOSTServiceBroker *hbGetServiceBroker(const char *name) __asm__("FUN_08089fc0");
+CHBMOSTControl *hbGetMOSTControl(const char *name) __asm__("FUN_08088518");
+
+CGDeviceNetworkMasterController::CGDeviceNetworkMasterController(CHBMOSTDeviceFactory *factory, void *context,
+                                                                 const char *brokerName, const char *const controlName)
+    : m_isConnected(0), m_factory(factory), m_brokerName(brokerName), m_controlName(controlName), m_broker(0),
+      m_control(0), m_context(context), m_propertyListener(this), m_brokerListener(this), m_controlListener(this)
+{
+    m_device = m_factory->createNetworkMaster(hbMainThreadId(), &m_propertyListener);
+    m_broker = hbGetServiceBroker(m_brokerName);
+    if (m_broker == 0)
+        hbAssertFailed(41, s_file);
+    else
+        m_broker->request(BROKER_REGISTRY, &m_brokerListener);
+    m_control = hbGetMOSTControl(m_controlName);
+    if (m_control == 0) {
+        hbAssertFailed(47, s_file);
+    } else {
+        m_control->request(CONTROL_MAX_NODE, &m_controlListener);
+        m_control->request(CONTROL_CONFIGURATION, &m_controlListener);
     }
 }
