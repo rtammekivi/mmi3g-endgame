@@ -271,7 +271,10 @@ live length` from a `-dl -dg` dump.
   `saip->f148 = saip->f140 == 22050 ? (unsigned int)saip->f144 >> 1 : saip->f144;` (a temporary is 398). Left: the original
   loads `ret = 5` and `ret = 4` into r9 and jumps to one exit, the zero inits of the SSE setup and the converter setup use
   other registers and orders, `ret` and the file handle of the post file loader are r10/r11 against r11/r10.
-- `DSR_TextEnroll` (`08067f50`, 4 KB) has no draft yet, only its listing read. Frame 124. Outer part: null checks, error
+- `DSR_TextEnroll` (`08067f50`, 4 KB): a first draft has the calls in order and nothing aligned (2030 instructions against
+  1995, a larger frame). GCC does not inline the tail helpers of that draft at `-Os` (they compile only with `always_inline`), so
+  the original has the tail written out at each site, and its failure paths share exits (`SS_FreePath` and `DSR_ERROR`)
+  where the draft returns early. Frame 124. Outer part: null checks, error
   message reset, type check, response header, `te_descript_ref`, then one inlined worker whose result string (`DSR_OK` or
   `DSR_ERROR`, slot 108) goes out as `te_error`. The worker resolves the path (`SS_GetCatFilePath`, then `SS_GetMemoPath`),
   sets the phonetic code (parameter 527, `SAMPA`), opens the file (`StarRec_IoFileCRCInit`, `StarRecTEF_OpenUniversal`), reads
