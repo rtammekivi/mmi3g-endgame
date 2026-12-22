@@ -3,14 +3,19 @@
 
 #include "CSwdlTypes.h"
 
+struct CSwdlDeviceInfo;
+
 class CASWDLDeviceEntry {
 public:
     CSwdlString displayName() const __asm__("FUN_08659c30");
     CSwdlString name() const __asm__("FUN_08609eac");
+    void setInfo(const CSwdlDeviceInfo &info) __asm__("FUN_0865b61c");
+    CSwdlDeviceInfo info() const __asm__("FUN_0865b8f4");
 };
 
 class CASWDLDeviceTable {
 public:
+    CASWDLDeviceEntry *find(const CSwdlString &name, int instance) __asm__("FUN_08658474");
     int count() const __asm__("FUN_0860ead8");
     CASWDLDeviceEntry &at(int i) __asm__("FUN_0860fea4");
 };
@@ -72,8 +77,11 @@ public:
     virtual const CSwdlDeviceName &deviceName();
 };
 
+class CASWDLDirectory;
+
 class CASWDownloadCtrlDataContainer {
 public:
+    CASWDLDirectory *directory() __asm__("FUN_08677e98");
     bool startReadMetaInfo() __asm__("FUN_08679fa4");
     CASWDLIniFile *metaInfoFile() __asm__("FUN_08677a48");
     void setLastError(const CSwdlString &text) __asm__("FUN_08674668");

@@ -98,10 +98,18 @@ union CSwdlDisplayUnitMask {
 };
 
 struct CSwdlDeviceInfo {
+    ~CSwdlDeviceInfo();
+
     CHBString m_name;
-    CHBString m_prefix;
-    int m_8[15];
+    CHBString m_device;
+    int m_8[12];
 };
+
+class CSoftwareDownloadSelection;
+class CSoftwareDownloadProgress;
+class CSoftwareDownloadDeviceInfo;
+class CSoftwareDownloadLogging;
+class CSoftwareDownloadPresCtrl;
 
 class CSWDLDevCtrlBase {
 public:
@@ -201,6 +209,10 @@ public:
     void waitForDevices() __asm__("FUN_08629364");
     void readUpdateFile() __asm__("FUN_08629d74");
     int determinePhase() __asm__("FUN_08629fe0");
+    void eraseFpga() __asm__("FUN_08624070");
+    void setProductionMode(const int &enable) __asm__("FUN_0862417c");
+    int isChecksumValid() __asm__("FUN_08627d70");
+    void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08627004");
     void createPresentationControls() __asm__("FUN_08626394");
     CHBString deviceName(int device) __asm__("FUN_08626168");
     void collectVersions(CHBString &name, int device, int &state, CSwdlStringList &modules, CSwdlIntList &current,
@@ -218,7 +230,13 @@ private:
     CSPHPersistenceClient m_persistence;
     CSPHMostClient m_most;
     CASWDLMetaInfoReader m_reader;
-    int m_3ec[40];
+    int m_3ec[32];
+    CSoftwareDownloadSelection *m_selection;
+    CSoftwareDownloadProgress *m_progress;
+    CSoftwareDownloadDeviceInfo *m_deviceInfo;
+    CSoftwareDownloadLogging *m_logging;
+    CSoftwareDownloadPresCtrl *m_presCtrl;
+    int m_480[3];
     CSwdlTimer m_retryTimer;
     CSwdlTimer m_mostTimer;
     CSwdlTimer m_startupTimer;

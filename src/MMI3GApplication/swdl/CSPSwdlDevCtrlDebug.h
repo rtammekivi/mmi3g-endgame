@@ -29,6 +29,10 @@ public:
     void setDownloadState(const int &state) __asm__("FUN_0862d390");
     void setDownloadMode(int mode) __asm__("FUN_0862d418");
     void setDownloadRunning(int running) __asm__("FUN_0862d470");
+    void traceProductionModeResult(int enable) __asm__("FUN_0862d578");
+    void setProductionModeValid(int valid) __asm__("FUN_0862d5d0");
+    void requestEraseFpga() __asm__("FUN_0862da68");
+    void requestSetProductionMode() __asm__("FUN_0862dba4");
     void traceSetDownloadMode(const int &mode) __asm__("FUN_0862d6ac");
     void traceReboot(const int &reason) __asm__("FUN_0862dbe8");
     void requestSetDownloadState(const int &state, const int &medium) __asm__("FUN_0862d628");
