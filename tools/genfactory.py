@@ -7,7 +7,7 @@ D = os.environ.get("GEN_ASM", "out/build/MMI3GApplication/asm/seg0/")
 out = sys.argv[1]
 lo, hi = sys.argv[2], sys.argv[3]
 s, f = pickle.load(open('out/asmindex.pkl', 'rb'))
-txt = subprocess.run("grep -rhoE 'FUN_0[0-9a-f]{7}' src layout/MMI3GApplication.cobjects", shell=True, capture_output=True, text=True).stdout
+txt = subprocess.run("grep -rhoE 'FUN_0[0-9a-f]{7}' src layout/MMI3GApplication.hnav.cobjects", shell=True, capture_output=True, text=True).stdout
 have = set()
 FLAGS = "/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */\n"
 cands = []

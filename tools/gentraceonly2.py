@@ -9,7 +9,7 @@ HEAD = ("/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-excepti
         "#include \"CHBTrace.h\"\n\n")
 METH = {"FUN_08079c54": "error", "FUN_08079d18": "warning", "FUN_08079ddc": "info", "FUN_08079b9c": "debug"}
 lo, hi = int(sys.argv[2], 16), int(sys.argv[3], 16)
-have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.cobjects", shell=True, capture_output=True,
+have = set(subprocess.run("grep -rhoE '0[0-9a-f]{7}' src layout/MMI3GApplication.hnav.cobjects", shell=True, capture_output=True,
                           text=True).stdout.split())
 
 

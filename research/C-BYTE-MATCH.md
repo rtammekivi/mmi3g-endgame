@@ -5256,7 +5256,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   signature. Parameters in swapped callee-saved registers (`first(a, b); second(b, a)`, 0x91bb818): the first
   callee was a default constructor that reads only `this`, so `b` is not live into it and the function is a derived
   constructor `W::W(S &s) { s.read(*this); }`. A callee address in `r3` with `dst + N` in r4 and the parameter in r5
-  is no member constructor: check the address against the imports (`layout/MMI3GApplication.link`).
+  is no member constructor: check the address against the imports (`layout/MMI3GApplication.hnav.link`).
   `__movstrSI12_i4` is a 12-byte struct member copied in the init list (`m_20(key)`), and the vptr store then
   lands in its delay slot (0x90b9940, 0x91181e8).
 - **`add #K,rN; mov.l rM,@(40,rN)` with K a sub-object offset plus 124**: the member sits at +164 of a sub-object
