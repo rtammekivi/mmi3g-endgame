@@ -459,6 +459,7 @@ public:
     void vcGetOffsetFromPlaylistTrack(int id, CMediaResultSet *result) __asm__("FUN_087bbd64");
     void selectInfoFromFolder(const long long &folderID) __asm__("FUN_087b91a8");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
+    unsigned long long parentTypeFlags() __asm__("FUN_087baca8");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
 private:
