@@ -1462,7 +1462,7 @@ Parked:
 
 - Matched: `087c2fcc 087cdc5c` (constructors: `long long` members give the separate zero registers), `087b9b00` (forwarder; `int x = m_418; __asm__("" : "+r"(x))` loads it first), `087d0b0c` (`o` loaded before the call; `s = self + 124; __asm__("" : "+r"(s))` gives `mov r8,r1; add #124,r1`), `087ba5dc`, `087bbb6c` (row handlers in `media/CMed28B.cc`: `id == v.toUInt64()` with `id` a local gives the held zero register; `row.get(2).toUInt64()` on the temporary; `p[4] == rs && p[4] != 0` as two memory reads gives the branch form).
 - Parked: `087c2bdc` (pointer-to-member call: the firmware tests `ptr & 1` directly, ours emits an extra `xor #1,r0`), `087ba020` (the zero halves of `c/b/a` are `mov #0,r8/r9` before the `info` call and stored after `count()`; ours stores them where declared).
-- Untried and left in asm in this range (viewed only, large): `087c3338 087bd700 087bbd64 087bc7f8 087b8e5c 087be04c 087bb734 087d29d4 087cd438 087cde18 087bc3ac 087d3ae4 087d3580` (row handlers, 250-650 instructions), `087bad34 087bc030 087bc1ec 087bde28 087befe8 087be940 087c1210 087bb1f4 087c0670 087be3dc` (200-650 instruction class bodies), `087bdcb0 087bfc48` (DMS builders).
+- Untried and left in asm in this range (viewed only, large): `087c3338 087bd700 087bbd64 087bc7f8 087b8e5c 087be04c 087bb734 087cd438 087cde18 087bc3ac` (row handlers, 250-650 instructions), `087bad34 087bc030 087bc1ec 087bde28 087befe8 087be940 087c1210 087bb1f4 087c0670 087be3dc` (200-650 instruction class bodies), `087bdcb0 087bfc48` (DMS builders).
 
 ## Round mmi-med29 (media 0x8770000-0x87a0000, untried)
 
@@ -2813,18 +2813,27 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - AM/FM tuner presentation control (`tuner/CAMFMTunerPresCtrl.h`), parked:
   - `087de7f8` (field strength status): register allocation only. The original spills half the station count to
     `@(8,r14)` and keeps the `0x43c` base in `r13`, ours the other way round (all local declaration orders).
-  - `087deb98` (device station to station): the argument values are read into locals before the call, as in the
-    original, but the three `hdState != 0` tests then share one `mov #-1` or lose the second `tst`, and the station
-    and device registers `r8`/`r9` swap (about 25 forms, with and without `-fno-gcse`).
+  - `087deb98` (device station to station, 6 of 92 halfwords): matches with an HD state object (`isOn()`,
+    `isScrolling()`), the name as `isTrafficName(..) == 1 ? hbNoString : device.name`, all arguments as locals and
+    `int value = isOn() ? subChannel : 0; const unsigned char subChannel = value;`, except that the value takes `r5` (the
+    register of the narrowed copy) instead of `r1`. A `short` value gives `r1` but adds one `exts.w`. Ruled out: getters,
+    `if`/`else`, a reused variable, enum, struct and 64-bit values.
   - `087e0eb4` (constructor): the base constructors, vtables, initialiser list and the calls match; the original keeps
     the `0x4fc` member base in `r11` from the initialiser list to the timers and loads `0x47c` again at the fourth
     assert, ours loads `0x4fc` again at the fifth. Needs `-fcheck-new`; `if (!x) if (!x) assert` on the second or third
     assert ends the cse path there. Ruled out: doubled tests on every assert and timer, `-fno-gcse`, branches in the
     initialisers.
-  - `087e31e4` (waveband info): only `isEnabled` and the list append address swap `r12`/`r13`.
+  - `087e31e4` (waveband info, 10 of 218): only `isEnabled` and the list append address swap `r12`/`r13`. Both have five
+    uses; ours gives the append address the shorter life by one instruction (the `1000` load between the two sets).
+    Ruled out: field orders, `stub` or the list bound earlier, per-band references.
 - Parked: `087d4058` (`CPMMEBaseDBLCtrl::setActiveMedia`, 43 of 462 halfwords differ): the filename pointer and the
   `isEmpty()` result swap r1/r2, and the delay slot of the `entryId == 0` branch is filled from the target instead of
   the fall-through. Copying the media struct matches only with 64-bit fields at 8, 16 and 32. Ruled out: `||` for the
-  negated `&&`, `isEmpty()` before or after `c_str()`, `int` for `bool`, references for the name and the folder path.
+  negated `&&`, `isEmpty()` before or after `c_str()`, `int` for `bool`, references for the name and the folder path, `c_str()` in each arm.
+- Parked: `087d3ae4` (`CPMMEBaseDBLCtrl::vcSelectList`, 33 of 576): only the reload registers are one step off, from the
+  `start = 0` store on and again after the `index < 0` arm, with `start`, `count` and `flags` declared before the list;
+  with the list first (as the original calls its constructor first) 85 differ. The original seems to pick the zero's
+  register before the slot address. Ruled out: the other declaration orders, `?:` or `switch` for the flags, `count` as
+  `int`, forms of the index check.
 - Skipped in 0x87d0000-0x87effff, not functions of their own: `087d60a0 087d8f1a 087d9abc` start inside the previous
   function (they read its registers), `087ed1f8 087eedc8 087ef2a0` are static initialiser glue behind a 4-byte entry.
