@@ -3594,6 +3594,7 @@ split src/MMI3GApplication/datadisplay/SPHDataDisplay_proxy_nosib.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_request.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_stub.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_values.cc
+split src/MMI3GApplication/datadisplay/CDataDisplayLogDevRangesStaticInit.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIImpl.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_attributes.cc
