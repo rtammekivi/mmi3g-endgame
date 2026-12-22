@@ -8704,3 +8704,18 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   top of the function (`int userData = 0;` before the `CHBTrace` object). It lives across calls, gets no
   callee-saved register, and reload brings the constant back in a spill register at its use. Declared in the
   block of the call it takes a callee-saved register instead; a literal gives the `r1` reuse.
+- **A frame address as `mov #8,r4; add r14,r4` where ours has `mov r14,r4; add #8,r4`, at a destructor call at
+  the end of a loop body**: the first form is a spilled pseudo that reload rebuilds from its equivalent, the
+  second a direct `r4 = fp + 8`. The loop pass folds a single-use invariant address into the argument copy; it
+  cannot when the object is a temporary bound to a reference (`const XMLNode &node = list.getChildNode(name,
+  i);`), whose cleanup address is made at the declaration, with labels between it and the call.
+- **`a && b` with a temporary in `b`: the result in a frame slot with the cleanup flag kept** (original `mov
+  #0,r10; mov.l r10,@(r0,r14); ..; mov #1,r10; ..; mov.l r10,@(r0,r14); tst r10,r10; bt; jsr` destructor, ours the
+  result in a register and the destructor called without a flag): the result is assigned to a variable that has
+  other setters (`ok = ok && (text = node.child(tag).text()) != 0;` with `ok` reused from the statement before),
+  not to a fresh `bool`. The copy to that variable stands first in the join block, which stops gcse's jump
+  bypass; a fresh variable is the join's target itself and the flag is threaded away.
+- **`mov #0,r9; ..call..; tst r0,r0; bt L; mov #1,r9; L: mov r9,r11` for a call result kept in a `bool`** (ours
+  `mov #-1,r1; negc r1,r11`): a second flag set under an `if` (`bool written = false; if (db->write(..))
+  written = true; ok = written;`), not `ok = call != 0` or `? :`. Its declaration point orders it against the
+  other block-crossing pseudos of the case: one line up or down moved it between `r10` and `r11`.

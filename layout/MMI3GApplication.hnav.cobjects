@@ -1819,6 +1819,7 @@ split src/MMI3GApplication/persistence/CSISAccessPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_response.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_session.cc
 split src/MMI3GApplication/persistence/CDBXmlImport.cc
+split src/MMI3GApplication/persistence/CDBXmlImport_parseTable.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_checkTable.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_integrity.cc
 split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_medium.cc
