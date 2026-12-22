@@ -32,6 +32,13 @@ struct CHBUpdateEvent {
     unsigned id;
 };
 
+struct SLogDevInfoEvent {
+    int m_0[5];
+    unsigned type;
+    unsigned short deviceId;
+    unsigned short functionId;
+};
+
 struct SDeviceStation {
     int isHD() const { return hdState != 0; }
     int frequency;
@@ -348,6 +355,12 @@ class CLogDevClient;
 
 class CHDNotifier {
 public:
+    virtual void notifierSlot0();
+    virtual void notifierSlot1();
+    virtual void notifierSlot2();
+    virtual void invalidate();
+    int enable() __asm__("FUN_08c5d65c");
+    int disable() __asm__("FUN_08c5d4d0");
     void attach(CLogDevClient *client) __asm__("FUN_08c6dc20");
     void detach(CLogDevClient *client) __asm__("FUN_08c6e32c");
 };
@@ -355,6 +368,28 @@ public:
 class CLogDevice {
 public:
     void detach(CLogDevClient *client) __asm__("FUN_08c6f068");
+};
+
+class CHBBinData;
+
+class CHBDataValue {
+public:
+    const CHBBinData &value() const __asm__("FUN_0809baa4");
+    int m_0[6];
+};
+
+class CFMUsageNotifier : public CHDNotifier {
+public:
+    void reset() __asm__("FUN_0920f298");
+    const CHBBinData &getUsage() const { return usage.value(); }
+    int m_4[112];
+    CHBDataValue usage;
+};
+
+class CFollowingMaster : public CLogDevice {
+public:
+    int m_0[288];
+    CFMUsageNotifier fmUsage;
 };
 
 class CHDAttribute : public CHDNotifier {
@@ -392,7 +427,7 @@ public:
     int setAm(unsigned char threshold) __asm__("FUN_087dc1c8");
 
 private:
-    int m_0[94];
+    int m_4[93];
     CHDAttributeFlags m_changed;
     CHDAttributeValue m_amThreshold;
 };
@@ -439,26 +474,36 @@ public:
 class CHDFlagsValue {
 public:
     int value(int index) const __asm__("FUN_08c58078");
-    int m_0[21];
+    int m_0[9];
 };
 
 class CHDSwitchValue {
 public:
     int value() const __asm__("FUN_0809e6ec");
-    int m_0[6];
+    int m_0[5];
 };
 
 class CHDActiveStationAttribute : public CHDNotifier {
 public:
-    int m_0[107];
+    int m_4[106];
     CHDTextValue name;
     CHDByteValue signalState;
     CHDFrequencyValue frequency;
     CHDByteValue subChannel;
     CHDProgramValue pi;
     CHDFlagsValue traffic;
+    CHDByteValue programsAvailable;
+    CHDByteValue m_632;
     CHDByteValue contentType;
     CHDSwitchValue digital;
+    CHDSwitchValue audioPlaying;
+    CHDByteValue quality;
+    CHDByteValue program;
+    CHDByteValue m_768;
+    CHDTextValue stationName;
+    CHDTextValue artist;
+    CHDTextValue title;
+    CHDTextValue album;
 };
 
 class CHDTunerDevice : public CLogDevice {
@@ -531,6 +576,25 @@ public:
     int m_4[4];
 };
 
+struct SAdditionalStationInfoHD {
+    SAdditionalStationInfoHD();
+    ~SAdditionalStationInfoHD();
+    void set(const int &audioPlaying, const int &audioAvailable, const unsigned char &program,
+             const unsigned char &quality, const unsigned char &programsAvailable, const CHBString &stationName,
+             const CHBString &artist, const CHBString &album, const CHBString &title) __asm__("FUN_09073b8c");
+    int operator==(const SAdditionalStationInfoHD &info) const __asm__("FUN_09073940");
+    SAdditionalStationInfoHD &operator=(const SAdditionalStationInfoHD &info) __asm__("FUN_09073b14");
+    int audioPlaying;
+    int audioAvailable;
+    unsigned char program;
+    unsigned char programsAvailable;
+    unsigned char quality;
+    CHBString stationName;
+    CHBString artist;
+    CHBString album;
+    CHBString title;
+};
+
 class CSPHAMFMTunerStub {
 public:
     CSPHAMFMTunerStub();
@@ -579,7 +643,9 @@ public:
     SRadioText radioText;
     int m_244[4];
     int hdMode;
-    int m_264[35];
+    SAdditionalStationInfoHD additionalInfo;
+    int m_292[28];
+    SAdditionalStationInfoHD &getAdditionalInfo() { return additionalInfo; }
     int getHDMode() const { return hdMode; }
     SStation &getActiveStation() { return activeStation; }
     void clearMWStations()
@@ -747,7 +813,7 @@ public:
     CAMFMTunerPresCtrl();
     virtual ~CAMFMTunerPresCtrl();
     virtual void getInterfaceVersion();
-    virtual void processLogDevInfoEvent(const void *event) __asm__("FUN_087e216c");
+    virtual void processLogDevInfoEvent(const SLogDevInfoEvent &event) __asm__("FUN_087e216c");
     virtual void processTimerEvent(const CHBTimerEvent &event) __asm__("FUN_087e0b04");
     virtual void processPersistencyEvent(const CHBUpdateEvent &event) __asm__("FUN_087dc368");
     virtual void requestTuneWaveband(const int &waveband) __asm__("FUN_087e0284");
@@ -804,6 +870,10 @@ public:
     void handleAdditionalStationInfoHD() __asm__("FUN_087ddb34");
     void handleSelectStationHDResult(int error) __asm__("FUN_087e0984");
 
+    void processStatus(const SLogDevInfoEvent &event) __asm__("FUN_087e17e8");
+    void processResult(const SLogDevInfoEvent &event) __asm__("FUN_087dc310");
+    void processError(const SLogDevInfoEvent &event) __asm__("FUN_087ddac4");
+    void processMethodResult(const SLogDevInfoEvent &event) __asm__("FUN_087e0a8c");
     void storeStationLists() __asm__("FUN_087e1534");
     void responseLoadData(const signed char &key, const CInterfaceVersion &version, const CHBBinData &data)
         __asm__("FUN_087e2a30");
@@ -844,7 +914,7 @@ private:
     CSGPersistencyProxy *m_persistency;
     const char *m_persistencyName;
     int m_deviceReady;
-    CLogDevice *m_followingMaster;
+    CFollowingMaster *m_followingMaster;
     int m_followingMasterConnected;
     int m_followingMasterActive;
     int m_linkingDevice;

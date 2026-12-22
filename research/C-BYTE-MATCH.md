@@ -6848,3 +6848,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`if (m_timer) delete m_timer;`, where `delete` tests again) gives the label two uses and ends the path, so later
   uses compute the address afresh (`CAMFMTunerPresCtrl_dtor.cc`: one explicit test among six deletes).
 - **A list of plain `new T(this)` without a null test in ours, `tst r0,r0; bt.s` in the original**: `-fcheck-new`.
+- **Stack slot of a `char` local whose address is passed**: a `char`/`short` variable (promoted by `PROMOTE_MODE`)
+  gets its slot at its declaration, before every `int` whose address is taken; a one-byte struct is not promoted and
+  gets its slot late, in order with the ints. A byte placed after ints declared before it is `struct S { unsigned
+  char n; } s; s.n = cond ? a : b;` (`CAMFMTunerPresCtrl_additionalInfoHD.cc`).
+- **`add #-N,r15` for the outgoing arguments only after all arguments are computed**: the arguments are locals. Calls
+  or `?:` written in the argument list make GCC reserve the area first and store through a copy of `r15`.
