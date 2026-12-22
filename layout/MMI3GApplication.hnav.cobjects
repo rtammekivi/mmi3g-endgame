@@ -3860,6 +3860,7 @@ split src/MMI3GApplication/nav/CSGNavAppRequest.cc
 split src/MMI3GApplication/nav/CSGTmcClientEvents.cc
 split src/MMI3GApplication/nav/CSGTmcProxyMessages.cc
 split src/MMI3GApplication/nav/CSGTmcRequests.cc
+split src/MMI3GApplication/nav/CSGTmcStubMessages.cc
 split src/MMI3GApplication/nav/CGRGSParser.cc
 split src/MMI3GApplication/nav/CGRGSParser_roads.cc
 split src/MMI3GApplication/nav/CSPHNavSOCtrl.cc
