@@ -1746,6 +1746,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlFront_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlGW_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_write.cc

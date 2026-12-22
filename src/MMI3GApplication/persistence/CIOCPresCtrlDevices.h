@@ -137,6 +137,7 @@ public:
     void processReadInt(const long long &key, int queued) __asm__("FUN_08908bbc");
     void processWriteString(const long long &key, int queued) __asm__("FUN_08908e08");
     void processNextQueueElem() __asm__("FUN_08908fe0");
+    void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_08908304");
     void resetRequest() __asm__("FUN_08907e54");
 
 private:
