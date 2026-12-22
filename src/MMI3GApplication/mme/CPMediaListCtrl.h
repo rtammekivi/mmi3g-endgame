@@ -137,7 +137,17 @@ struct SPlayerModelEvent {
     unsigned id;
 };
 
+struct SMediastoreSync {
+    int m_0[2];
+    unsigned long long time;
+};
+
 struct SMediastoreModel {
+    const int &getSyncState() const { return syncState; }
+    const SMediastoreSync &getSync() const { return sync; }
+    const int &getErrorType() const { return errorType; }
+    const int &getErrorReason() const { return errorReason; }
+    const long long &getErrorData() const { return errorData; }
     void attach(unsigned id, CMediastoreListener *listener) __asm__("FUN_08465b40");
     void detach(CMediastoreListener *listener) __asm__("FUN_08465b68");
     const int &getEvent() const { return event; }
@@ -150,11 +160,19 @@ struct SMediastoreModel {
     int audioState;
     char m_144[0xa8 - 0x90];
     int isAudioStateValid;
-    char m_172[0xe4 - 0xac];
+    char m_172[0xcc - 0xac];
+    int syncState;
+    char m_208[0xe4 - 0xd0];
     int isEventValid;
     int event;
     long long eventMsid;
     int eventSyncId;
+    char m_248[0x100 - 0xf8];
+    SMediastoreSync sync;
+    char m_272[0x11c - 0x110];
+    int errorType;
+    int errorReason;
+    long long errorData;
 };
 
 struct SRipModel {
