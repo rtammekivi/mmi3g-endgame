@@ -3864,6 +3864,13 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CPlotSequence.cc
+split src/MMI3GApplication/nav/CTimeRing.cc
+split src/MMI3GApplication/nav/CRouteWayFlags.cc
+split src/MMI3GApplication/nav/CWayState.cc
+split src/MMI3GApplication/nav/CWayPositionTracker.cc
+split src/MMI3GApplication/nav/CRouteSegmentPosition.cc
+split src/MMI3GApplication/nav/CWayRecord.cc
 split src/MMI3GApplication/nav/CNdlContext.cc
 split src/MMI3GApplication/nav/waitForNdl.cc
 split src/MMI3GApplication/nav/CNdlLoaderEvent.cc
