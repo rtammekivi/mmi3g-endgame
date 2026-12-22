@@ -5,19 +5,8 @@
 
 #include "CASWDLUpdateResult.h"
 #include "CASWDownloadCtrlDataContainer.h"
+#include "CSwdlLock.h"
 #include "CHBTrace.h"
-
-class CSwdlMutex;
-
-class CSwdlLock {
-public:
-    CSwdlLock(CSwdlMutex *mutex);
-    ~CSwdlLock();
-
-private:
-    void *m_vtable;
-    CSwdlMutex *m_mutex;
-};
 
 class CASWDLDownloadState {
 public:

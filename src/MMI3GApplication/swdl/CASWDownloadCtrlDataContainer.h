@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CASWDLUpdateResult.h"
+#include "CSwdlLock.h"
 #include "CSwdlStringVector.h"
 
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -43,6 +44,13 @@ public:
     unsigned m_application;
     unsigned m_targetBootloader;
     unsigned m_targetApplication;
+    CSwdlString m_bootloaderPath;
+    CSwdlString m_applicationPath;
+    int m_isApplicationCurrent;
+    int m_isBootloaderCurrent;
+    int m_44;
+    int m_isTargetKnown;
+    int m_4c;
 };
 
 class CSwdlModuleVector {
@@ -55,6 +63,8 @@ private:
     int m_0[24];
 };
 
+struct CSwdlDeviceStatus;
+
 class CSwdlDevice {
 public:
     CSwdlString name() const __asm__("FUN_08609eac");
@@ -65,18 +75,58 @@ public:
     int targetLanguage() const { return m_targetLanguage; }
     const CSwdlModuleVector &modules() const { return m_modules; }
     int state() const { return m_state; }
+    CSwdlDeviceStatus status() const __asm__("FUN_0865b8f4");
+    int readApplicationVersion(CSwdlModule &module, int isInstalled, unsigned installed) __asm__("FUN_08659238");
+    int readBootloaderVersion(CSwdlModule &module, int isInstalled, unsigned installed) __asm__("FUN_086595d8");
+    void readVersions(CSwdlModule &module, int isInstalled, unsigned bootloader, unsigned application) __asm__("FUN_08659958");
+    void selectBootloader(CSwdlModule &module, int isApplicationSelected) __asm__("FUN_086599c8");
+    int isInMetaInfo(const CSwdlModule &module, int isApplication) __asm__("FUN_08659a18");
+    void retryFailed(CSwdlModule &module, int isApplication) __asm__("FUN_08659b18");
+    int isDowngradeSelected() const __asm__("FUN_08659ca0");
 
-private:
     int m_0;
     CSwdlString m_name;
     unsigned char m_index;
-    int m_14[4];
+    int m_busId;
+    int m_18;
+    int m_updateState;
+    int m_deviceType;
     int m_language;
     int m_targetLanguage;
     int m_2c[8];
     CSwdlModuleVector m_modules;
     int m_state;
+    int m_b0;
+    int m_isExcluded;
+    int m_isLanguageOutdated;
+    int m_bc[9];
 };
+
+struct CSwdlModuleStatus {
+    CSwdlModuleStatus() __asm__("FUN_08657e50");
+
+    CHBString m_name;
+    int m_4;
+    int m_8;
+    int m_c;
+    int m_10;
+    int m_14;
+};
+
+struct CSwdlDeviceStatus {
+    ~CSwdlDeviceStatus();
+
+    CHBString m_name;
+    CHBString m_displayName;
+    int m_8;
+    CHBList<CSwdlModuleStatus> m_modules;
+    int m_state;
+    int m_34;
+};
+
+template <> CHBList<CSwdlDeviceStatus>::CHBList();
+template <> CHBList<CSwdlDeviceStatus>::~CHBList();
+template <> void CHBList<CSwdlDeviceStatus>::append(const CSwdlDeviceStatus &value);
 
 class CSwdlDeviceVector {
 public:
@@ -84,6 +134,19 @@ public:
     const CSwdlDevice &operator[](int i) const __asm__("FUN_0860fea4");
     const CSwdlDevice &at(int i) const __asm__("FUN_08610820");
     int isIncomplete(int i, int isSelectedOnly, int isTarget) const __asm__("FUN_08658214");
+    const CSwdlDevice &device(int i) const __asm__("FUN_086581fc");
+    CSwdlDevice &device(int i) __asm__("FUN_08658398");
+    CSwdlDevice *findByBusId(int busId, const CSwdlString &name) __asm__("FUN_086583b0");
+    CSwdlDevice *findByName(const CSwdlString &name, int index) __asm__("FUN_08658474");
+    void appendVersion(CSwdlStringVector &lines, const CSwdlString &line, const CSwdlDevice &device) const __asm__("FUN_08658534");
+    CSwdlString languageText(const CSwdlDevice &device) const __asm__("FUN_08657dcc");
+    void writeVersions(CSwdlStringVector &lines) const __asm__("FUN_086585f8");
+    CHBList<CSwdlDeviceStatus> status() const __asm__("FUN_086591a4");
+
+private:
+    void *m_vtable;
+    CHBList<CSwdlDevice> m_devices;
+    CSwdlMutex *m_mutex;
 };
 
 class CSwdlMetaInfo {
@@ -91,6 +154,14 @@ public:
     int isSet(const CSwdlString &key) const __asm__("FUN_086e19e4");
     CSwdlString sectionName(const CSwdlString &section) const __asm__("FUN_086dfaa8");
     CSwdlString sectionName(int section) const __asm__("FUN_086dfb38");
+    CSwdlString findApplicationVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e1760");
+    CSwdlString findBootloaderVariant(const CSwdlString &device, const CSwdlModule &module, int flags) const __asm__("FUN_086e17e0");
+    int hasVariant(const CSwdlString &device, const CSwdlString &module, int hardware, int language, const CSwdlString &variant) const
+        __asm__("FUN_086dfcac");
+    int findValue(const CSwdlString &device, const CSwdlString &module, int hardware, int language, const CSwdlString &variant,
+                  const CSwdlString &key, CSwdlString &value) const __asm__("FUN_086e1a94");
+    CSwdlString filePath(const CSwdlDevice &device, const CSwdlModule &module, int language, int isApplication, const CSwdlString &file) const
+        __asm__("FUN_086e1860");
     int find(const CSwdlString &section) const __asm__("FUN_086dfdd0");
     int hasDigitalRight(const CSwdlString &right) const __asm__("FUN_086e0168");
     CSwdlString value(const CSwdlString &section, const CSwdlString &key) const __asm__("FUN_086e149c");
@@ -194,6 +265,7 @@ public:
     virtual int isNoExclusiveBoloUpdate(const CSwdlString &module);
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
     int phase() const __asm__("FUN_08674a6c");
+    int updatePhase(int device) const __asm__("FUN_0867e054");
     int isBoloMode() const __asm__("FUN_0867c7d0");
     CSwdlMmiControl *mmiControl() const __asm__("FUN_08677100");
     const CSwdlMetaInfo *metaInfo() const __asm__("FUN_08677a48");
