@@ -129,14 +129,14 @@ int sdcWriteProtect(sdc_regs_t *regs)
     return ifcs.b.locked;
 }
 
-void sdcClockEna(sdc_hw_t *hw, int ena)
+void sdcClockEna(sdc_ext_t *ext, int ena)
 {
     sdc_regs_t *regs;
 
-    ASSERT(hw != NULL);
-    regs = hw->regs;
+    ASSERT(ext != NULL);
+    regs = ext->regs;
     if (ena) {
-        if (hw->clk_direct)
+        if (ext->clk_direct)
             regs->ctrl.b.clk_direct = 1;
         regs->ctrl.b.clk_ena = 1;
     } else {
@@ -145,14 +145,14 @@ void sdcClockEna(sdc_hw_t *hw, int ena)
     }
 }
 
-int sdcCardPresent(sdc_hw_t *hw, int slot, uint32_t *changed)
+int sdcCardPresent(sdc_ext_t *ext, int slot, uint32_t *changed)
 {
     sdc_regs_t *regs;
     volatile sdc_ifcs_t ifcs;
     int present;
 
-    ASSERT(hw != NULL);
-    regs = hw->regs;
+    ASSERT(ext != NULL);
+    regs = ext->regs;
     if (slot != 0)
         return 0;
     ifcs.v = regs->ifcs.v;
@@ -161,7 +161,7 @@ int sdcCardPresent(sdc_hw_t *hw, int slot, uint32_t *changed)
         *changed = ifcs.b.ins_flag;
     present = !ifcs.b.ins;
     if (!present)
-        sdcClockEna(hw, 0);
+        sdcClockEna(ext, 0);
     return present;
 }
 
@@ -281,24 +281,24 @@ void sdcLevelHigh_Enable(sdc_regs_t *regs)
     regs->ien.b.level_high = 1;
 }
 
-int sdcSetFreq(sdc_hw_t *hw, unsigned freq, unsigned clock, int flags, unsigned *actual)
+int sdcSetFreq(sdc_ext_t *ext, unsigned freq, unsigned clock, int flags, unsigned *actual)
 {
     sdc_regs_t *regs;
     unsigned div;
     int ena;
 
-    ASSERT(hw != NULL);
-    regs = hw->regs;
+    ASSERT(ext != NULL);
+    regs = ext->regs;
     ena = regs->ctrl.b.clk_ena;
-    sdcClockEna(hw, 0);
+    sdcClockEna(ext, 0);
     freq = min(freq, options.max_freq);
     div = clock / freq;
     div += clock % freq != 0;
     if (div <= 3) {
         if (flags & 1) {
             regs->ctrl.b.clk_direct = 1;
-            hw->clk_direct = 1;
-            sdcClockEna(hw, ena);
+            ext->clk_direct = 1;
+            sdcClockEna(ext, ena);
             sdcDelay(100);
             LOG(0, _SLOG_NOTICE, "%s: SDC clock: %dHz", __FUNCTION__, clock / 3);
             if (actual != NULL)
@@ -311,9 +311,9 @@ int sdcSetFreq(sdc_hw_t *hw, unsigned freq, unsigned clock, int flags, unsigned 
     if (div > 255)
         div = 255;
     regs->ctrl.b.clk_direct = 0;
-    hw->clk_direct = 0;
+    ext->clk_direct = 0;
     regs->clkdiv = div;
-    sdcClockEna(hw, ena);
+    sdcClockEna(ext, ena);
     sdcDelay(100);
     LOG(0, _SLOG_NOTICE, "%s: SDC clock: %dHz", __FUNCTION__, (clock >> 1) / div);
     if (actual != NULL)
