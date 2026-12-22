@@ -3706,3 +3706,4 @@ split src/MMI3GApplication/addressbook/CAddressbookInsertEntry.cc
 split src/MMI3GApplication/addressbook/CAddressbookUpdateEntry.cc
 split src/MMI3GApplication/addressbook/CAddressbookGetEntry.cc
 split src/MMI3GApplication/obexauthentication/CObexAuthenticationPresCtrl.cc
+split src/MMI3GApplication/dtccollector/CSPHNetworkMasterDtcCollector.cc
