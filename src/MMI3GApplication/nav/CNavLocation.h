@@ -9,6 +9,7 @@ void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
 class CNavGeoPos {
 public:
     CNavGeoPos();
+    CNavGeoPos(const int &longitude, const int &latitude);
     ~CNavGeoPos();
     int getLongitude() const __asm__("FUN_080c0766");
     int getLatitude() const __asm__("FUN_080c0776");
