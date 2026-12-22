@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN13CBrowserFrontC1Ev=0x083abbc4 _ZN13CBrowserFrontD1Ev=0x083abf5c _ZN14CBrowserEngineC1EPiiiiR21CBrowserEventHandlers=0x083c1178 _ZN15CHBEZUIObserverC1EP13CBrowserFront16CBrowserQueuePtrR21CBrowserEventHandlersP14CBrowserEngine=0x083b3c04 _ZN16CBrowserQueuePtrC1ERKS_=0x0839ef20 _ZN16CBrowserQueuePtrD1Ev=0x0839ef38 _ZN16CBrowserTimerMsgC1Eiii=0x083a6428 _ZN17CBrowserNetAccessC1Ev=0x083c49b4 _ZN17CBrowserPanelDataC1ERKi=0x083a46ec _ZN17CBrowserPanelDataD1Ev=0x083a46fe _ZN18CBrowserFileAccessC1Eiiii=0x083c4be0 _ZN19CBrowserPreferencesD1Ev=0x08f664c4 _ZN20CBrowserSystemAccessC1Ev=0x083c6398 _ZN20CBrowserTimerControlC1Ei=0x083bec38 _ZN22CBrowserWindowSettingsD1Ev=0x08f668f4 _ZN23CBrowserPreferencesDataC1ERKi=0x083a424c _ZN23CBrowserPreferencesDataD1Ev=0x083a425e _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZN13CBrowserFrontC1Ev=0x083abbc4 _ZN13CBrowserFrontD1Ev=0x083abf5c _ZN13CHBEZPlusWaveC1EPiiiiR21CBrowserEventHandlers=0x083c1178 _ZN15CHBEZUIObserverC1EP13CBrowserFront16CBrowserQueuePtrR21CBrowserEventHandlersP13CHBEZPlusWave=0x083b3c04 _ZN16CBrowserQueuePtrC1ERKS_=0x0839ef20 _ZN16CBrowserQueuePtrD1Ev=0x0839ef38 _ZN16CBrowserTimerMsgC1Eiii=0x083a6428 _ZN17CBrowserNetAccessC1Ev=0x083c49b4 _ZN17CBrowserPanelDataC1ERKi=0x083a46ec _ZN17CBrowserPanelDataD1Ev=0x083a46fe _ZN18CBrowserFileAccessC1Eiiii=0x083c4be0 _ZN19CBrowserPreferencesD1Ev=0x08f664c4 _ZN20CBrowserSystemAccessC1Ev=0x083c6398 _ZN20CBrowserTimerControlC1Ei=0x083bec38 _ZN22CBrowserWindowSettingsD1Ev=0x08f668f4 _ZN23CBrowserPreferencesDataC1ERKi=0x083a424c _ZN23CBrowserPreferencesDataD1Ev=0x083a425e _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 */
 #include "CHBEZWorkerThread.h"
 
 extern const char s_file[] __asm__("s_094ece74");
@@ -167,7 +167,7 @@ void CHBEZWorkerThread::createBrowser()
                                      m_settings.m_files[3]);
     m_system = new CBrowserSystemAccess;
     m_net = new CBrowserNetAccess;
-    CBrowserEngine *engine = new CBrowserEngine(&m_redraw, m_width, m_height, m_depth, m_handlers);
+    CHBEZPlusWave *engine = new CHBEZPlusWave(&m_redraw, m_width, m_height, m_depth, m_handlers);
     m_engine = engine;
     m_observer = new CHBEZUIObserver(m_front, m_queue, m_handlers, m_engine);
     if (!m_observer)

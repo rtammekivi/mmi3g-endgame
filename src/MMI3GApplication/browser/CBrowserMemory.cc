@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c fstat=0x0804a374 open=0x0804b9a8 close=0x0804d12c malloc=0x0805e5e0 free=0x0805e7a0 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c close=0x0804d12c free=0x0805e7a0 fstat=0x0804a374 malloc=0x0805e5e0 open=0x0804b9a8 */
 #include "CHBEZWorkerThread.h"
 
 extern const char s_noHandling[] __asm__("s_094ec550");

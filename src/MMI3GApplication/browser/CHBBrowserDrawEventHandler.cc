@@ -32,7 +32,7 @@ private:
     int m_0[12];
     int m_window;
     int m_updating;
-    CBrowserEngine *m_engine;
+    CHBEZPlusWave *m_engine;
 };
 
 void CHBBrowserDrawEventHandler::suspendScreenUpdate(const int &window)

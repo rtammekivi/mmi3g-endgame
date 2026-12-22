@@ -3521,4 +3521,11 @@ Parked:
 - Parked: `083b0ce8` (`CHBEZWorkerThread::processCommand`: only the frame differs, the firmware has one more 4-byte slot before the first
   case's error data. The four-way command test is an inline helper returning `int`. Writing the first case with the non-error branch
   first gives the slots but swaps the blocks; helpers by reference, by value struct and named temporaries ruled out).
+- Parked: `083bd4c8` (`CHBEZWorkerThread::setDefaultPreferences`, 45 lines differ: the shared zero is spilled and rematerialised in `r9` in
+  the firmware, in `r1`/`r2` in ours. About 200 statement orders, `int` locals for the zero and grouped assignments ruled out).
+- Parked: `083c17e0` (`CHBEZPlusWave::getCaps`, only the register of the first store's constant 1: `r3` in the firmware, `r1` in ours.
+  Statement orders, locals before and after the null test, `const` and an `else` arm ruled out).
+- Parked: `083c3700` (`CHBEZPlusWave::calculateArc`, 6 lines: the firmware loads and stores the point count before the size shift, and sets
+  the loop counter after the allocation. A block boundary after the append and the allocation would explain both; `asm volatile("")` does not
+  give it, `-fexceptions` changes the rest).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).

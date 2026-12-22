@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHBEZPlusWave.h"
 #include "CHBString.h"
 #include "CHBTrace.h"
 
@@ -390,6 +391,8 @@ public:
 
 struct CBrowserHandler {
     virtual ~CBrowserHandler();
+    void clear(int window) __asm__("FUN_083bbaf8");
+    void update(int window) __asm__("FUN_083bbb18");
 };
 
 class CBrowserEventHandlers {
@@ -466,58 +469,6 @@ public:
     virtual ~CBrowserNetAccess();
 };
 
-class CBrowserEngine {
-public:
-    CBrowserEngine(int *redraw, int width, int height, int depth, CBrowserEventHandlers &handlers);
-    virtual void vf0();
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual void vf4();
-    virtual void vf5();
-    virtual void vf6();
-    virtual void vf7();
-    virtual void vf8();
-    virtual void vf9();
-    virtual void vf10();
-    virtual void vf11();
-    virtual void vf12();
-    virtual void vf13();
-    virtual void vf14();
-    virtual void vf15();
-    virtual void vf16();
-    virtual void vf17();
-    virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();
-    virtual void vf21();
-    virtual void vf22();
-    virtual void vf23();
-    virtual void vf24();
-    virtual void vf25();
-    virtual void vf26();
-    virtual void vf27();
-    virtual void vf28();
-    virtual void vf29();
-    virtual void vf30();
-    virtual void vf31();
-    virtual void vf32();
-    virtual ~CBrowserEngine();
-    virtual void redraw();
-    virtual void vf36();
-    virtual void vf37();
-    virtual void setTimers(CBrowserTimerControl *timers);
-    void setHorizontalBar(int bar) __asm__("FUN_083c20d4");
-    void setVerticalBar(int bar) __asm__("FUN_083c20e6");
-
-    int m_4[22];
-    int m_barWidth;
-    int m_barHeight;
-    int m_100;
-    int m_ready;
-    int m_108[6];
-};
-
 class CBrowserScrollbar {
 public:
     virtual ~CBrowserScrollbar();
@@ -565,7 +516,7 @@ public:
 class CHBEZUIObserver {
 public:
     CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
-                    CBrowserEngine *engine);
+                    CHBEZPlusWave *engine);
     virtual void vf0();
     virtual void vf1();
     virtual void vf2();
@@ -589,7 +540,7 @@ public:
     int panelHeight() const { return m_panelHeight; }
 
     CBrowserFront *m_front;
-    CBrowserEngine *m_engine;
+    CHBEZPlusWave *m_engine;
     int m_inputPanel;
     CBrowserHeaders m_headers;
     CBrowserRequest m_request;
@@ -745,7 +696,7 @@ private:
     CBrowserFileAccess *m_files;
     CBrowserSystemAccess *m_system;
     CBrowserNetAccess *m_net;
-    CBrowserEngine *m_engine;
+    CHBEZPlusWave *m_engine;
     CHBEZUIObserver *m_observer;
     CBrowserMessagePool *m_pool;
     CBrowserTimerControl *m_timers;

@@ -236,6 +236,13 @@ split src/MMI3GApplication/browser/CHBEZUIObserver.cc
 split src/MMI3GApplication/browser/CHBBrowserDrawEventHandler.cc
 split src/MMI3GApplication/browser/CHBFontFusionProvider.cc
 split src/MMI3GApplication/browser/CHBFontManager.cc
+split src/MMI3GApplication/browser/CBrowserGfErrors.cc
+split src/MMI3GApplication/browser/CGfPointList.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave_shapes.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave_blit.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave_text.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave_formatName.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_mouse.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_newWindow.cc
 split src/MMI3GApplication/browser/CHBEZWorkerThread_certificates.cc

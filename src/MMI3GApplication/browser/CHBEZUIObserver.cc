@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN15CBrowserHeadersC1Ev=0x08f6f34c _ZN15CBrowserHeadersD1Ev=0x08f6f324 _ZN15CHBEZUIObserverC1EP13CBrowserFront16CBrowserQueuePtrR21CBrowserEventHandlersP14CBrowserEngine=0x083b3c04 _ZN15CHBEZUIObserverD0Ev=0x083b3ab8 _ZN15CHBEZUIObserverD1Ev=0x083b3b60 _ZN16CBrowserLoadDataC1ERKiS1_=0x083a40d4 _ZN16CBrowserLoadDataD1Ev=0x083a40ea _ZN16CBrowserQueuePtrC1ERKS_=0x0839ef20 _ZN16CBrowserQueuePtrD1Ev=0x0839ef38 _ZN16CBrowserTimerMsgC1Eiii=0x083a6428 _ZN17CBrowserFocusDataC1ERKiS1_=0x083a390c _ZN17CBrowserFocusDataD1Ev=0x083a3922 _ZN17CBrowserMimeTypesD1Ev=0x08f6ef44 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZTV15CHBEZUIObserver=0x094ee424 _ZdlPv=0x0807e414 getenv=0x08049494 atoi=0x0804c9d8 */
+/* asmtree-syms: _ZN15CBrowserHeadersC1Ev=0x08f6f34c _ZN15CBrowserHeadersD1Ev=0x08f6f324 _ZN15CHBEZUIObserverC1EP13CBrowserFront16CBrowserQueuePtrR21CBrowserEventHandlersP13CHBEZPlusWave=0x083b3c04 _ZN15CHBEZUIObserverD0Ev=0x083b3ab8 _ZN15CHBEZUIObserverD1Ev=0x083b3b60 _ZN16CBrowserLoadDataC1ERKiS1_=0x083a40d4 _ZN16CBrowserLoadDataD1Ev=0x083a40ea _ZN16CBrowserQueuePtrC1ERKS_=0x0839ef20 _ZN16CBrowserQueuePtrD1Ev=0x0839ef38 _ZN16CBrowserTimerMsgC1Eiii=0x083a6428 _ZN17CBrowserFocusDataC1ERKiS1_=0x083a390c _ZN17CBrowserFocusDataD1Ev=0x083a3922 _ZN17CBrowserMimeTypesD1Ev=0x08f6ef44 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZTV15CHBEZUIObserver=0x094ee424 _ZdlPv=0x0807e414 atoi=0x0804c9d8 getenv=0x08049494 */
 #include "CHBEZWorkerThread.h"
 
 extern const char s_open[] __asm__("s_094eea90");
@@ -114,7 +114,7 @@ void CHBEZUIObserver::postReply()
 }
 
 CHBEZUIObserver::CHBEZUIObserver(CBrowserFront *front, CBrowserQueuePtr queue, CBrowserEventHandlers &handlers,
-                                 CBrowserEngine *engine)
+                                 CHBEZPlusWave *engine)
     : m_front(front), m_engine(engine), m_inputPanel(0), m_replyKind(-1), m_queue(queue), m_handlers(&handlers),
       m_280(0), m_historySize(0), m_288(0), m_292(0), m_296(0), m_300(0), m_304(0), m_308(0), m_312(0),
       m_mimeTypes(0), m_focusSent(0), m_focusEnabled(0), m_horizontalPosition(0), m_344(0),
