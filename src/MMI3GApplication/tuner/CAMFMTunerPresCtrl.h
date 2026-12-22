@@ -37,6 +37,11 @@ struct SDeviceStation {
     int hdAvailable;
 };
 
+struct SDeviceActiveStation {
+    int waveband;
+    SDeviceStation station;
+};
+
 struct SDeviceStationList {
     const SDeviceStation &operator[](int i) const __asm__("FUN_087e0c98");
     int count;
@@ -135,6 +140,7 @@ struct STestDataB {
     void set(const int *values) __asm__("FUN_090741c8");
     void changed() __asm__("FUN_0907428c");
     char m_0[6];
+    void setIndex(unsigned char value) { index = value; }
     unsigned char index;
     char m_7[37];
 };
@@ -155,6 +161,7 @@ struct STestDataE {
     void set(const int *values) __asm__("FUN_090746bc");
     void changed() __asm__("FUN_0907478c");
     char m_0[6];
+    void setIndex(unsigned char value) { index = value; }
     unsigned char index;
     char m_7[33];
 };
@@ -163,6 +170,7 @@ struct STestDataF {
     void set(const int *values) __asm__("FUN_090748d4");
     void changed() __asm__("FUN_090749f4");
     char m_0[12];
+    void setIndex(unsigned char value) { index = value; }
     unsigned char index;
     char m_13[3];
 };
@@ -219,8 +227,7 @@ public:
     void requestLinkingDevice(int available) __asm__("FUN_08faf264");
 
     int m_0[25];
-    int activeWaveband;
-    SDeviceStation activeStation;
+    SDeviceActiveStation activeStation;
     int seekState;
     int autostoreState;
     char m_160[60];
@@ -278,7 +285,7 @@ public:
     void setTunerFrequency(CSGClient *client, unsigned char tuner, int frequency) __asm__("FUN_08fae470");
     int requestTunerFrequency(CSGClient *client, int tuner) __asm__("FUN_08fae4d4");
     void setRegionCode(const int &region) __asm__("FUN_08fae52c");
-    void requestRegionCode(CSGClient *client) __asm__("FUN_08fae564");
+    int requestRegionCode(CSGClient *client) __asm__("FUN_08fae564");
 
     int m_0[25];
     STestData testData;
@@ -552,6 +559,7 @@ public:
     void convertStation(const SDeviceStation &device, SStation &station, int waveband) __asm__("FUN_087deb98");
     const char *stationToString(const SStation &station) __asm__("FUN_087dec50");
     int replaceStationName(unsigned short pi, SStation &station) __asm__("FUN_087e03e0");
+    void printDebugHelp() __asm__("FUN_087dd28c");
     void printStationList() __asm__("FUN_087df7bc");
     void printStationList(int waveband) __asm__("FUN_087df6ec");
     int handleActiveHDStation() __asm__("FUN_087e0640");
@@ -583,6 +591,10 @@ private:
     int isStationRequested() const { return m_requestedFrequency != 0 || m_requestedPi != 0; }
     static int isIndexedTestMode(int mode) { return mode == 2 || mode == 5; }
     static int isPlainTestMode(int mode) { return mode != 2 && mode != 5; }
+    static int isRetried(int counter, int waveband, int requested) { return counter != 0 && waveband == requested; }
+    static int hasBecomeReady(int oldReady, int ready) { return oldReady == 0 && ready == 1; }
+    static int isAutostoreIdle(int state) { return state == 4 || state == 0; }
+    static int isAutostoreRunning(int state) { return state == 2 || state == 3; }
 
     CSGAMFMTunerProxy *m_tuner;
     CSGAMFMTunerEngineeringProxy *m_engineering;

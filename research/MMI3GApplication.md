@@ -2816,6 +2816,4 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `087deb98` (device station to station): the argument values are read into locals before the call, as in the
     original, but the three `hdState != 0` tests then share one `mov #-1` or lose the second `tst`, and the station
     and device registers `r8`/`r9` swap (about 25 forms, with and without `-fno-gcse`).
-  - `087dfad4` (waveband of a frequency): `cmp/pl` on `frequency == 0` guards the loop and the loop index starts from
-    that zero flag; `noFrequency <= 0` with `int i = noFrequency` leaves only `r9`/`r10` swapped.
   - `087e31e4` (waveband info): only `isEnabled` and the list append address swap `r12`/`r13`.

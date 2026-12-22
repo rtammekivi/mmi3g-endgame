@@ -6838,3 +6838,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- `cmp/pl` on a 0/1 value (`movt rN; tst rN,rM; ...; cmp/pl rN`), or a loop index copied from such a value, is one
+  condition written twice: `if (a != 0 && b == 0) return ...; if (b != 0) for (int i = 0; ...)`. `tst rN,rM` without an
+  `extu.b` needs the `&&` inside an inline function returning `int`.
+- Bit-field stores through a byte address recomputed for every field (`mov r11,r1; bf.s; add #10,r1`) come from
+  an inline accessor returning the flag struct by reference (`getFlags().rds = 1`), not from `flags.rds` or a setter.

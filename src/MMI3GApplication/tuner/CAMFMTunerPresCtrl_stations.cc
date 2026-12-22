@@ -4,6 +4,7 @@
 
 extern const CHBTraceInfo tracePrintFrequencyList __asm__("d_09cfa9d0");
 extern const CHBTraceInfo tracePrintStationList __asm__("d_09cfa9dc");
+extern const CHBTraceInfo traceCheckWaveband __asm__("d_09cfa9e8");
 extern const CHBTraceInfo traceFMStationList __asm__("d_09cfab2c");
 extern const char sErrorTextToLong[] __asm__("s_0962d3e4");
 extern const char sNo[] __asm__("s_0962d3fc");
@@ -13,6 +14,10 @@ extern const char sIs[] __asm__("s_0962d408");
 extern const char sRDSScrollingHD[] __asm__("s_0962d40c");
 extern const char sFmt[] __asm__("s_0962d4b0");
 extern const char sFmt2[] __asm__("s_0962d4b8");
+extern const char sCheckWavebandPIIsValidAndFrequencyIs[] __asm__("s_0962d4c0");
+extern const char sCheckWavebandLowerUpperFreq[] __asm__("s_0962d4fc");
+extern const char sCheckWavebandWavebandFound[] __asm__("s_0962d530");
+extern const char sCheckWavebandWavebandNOTFound[] __asm__("s_0962d554");
 extern const char sStation[] __asm__("s_0962e230");
 
 extern const CHBString trafficPrefix1 __asm__("d_09cfa9a8");
@@ -130,6 +135,36 @@ void CAMFMTunerPresCtrl::printStationList()
         if (trace.isEnabled(64))
             trace.debug(sFmt2, i, stationToString(list.at(i)));
     }
+}
+
+static inline int isPiOnly(int frequency, unsigned short pi)
+{
+    return pi != 0 && frequency == 0;
+}
+
+int CAMFMTunerPresCtrl::checkWaveband(int frequency, unsigned short pi)
+{
+    CHBTrace trace(&traceCheckWaveband);
+    if (isPiOnly(frequency, pi)) {
+        trace.info(sCheckWavebandPIIsValidAndFrequencyIs);
+        return WAVEBAND_FM;
+    }
+    if (frequency != 0) {
+        SWavebandInfoList &list = wavebands;
+        for (int i = 0; i < list.count; i++) {
+            const SWavebandInfo &info = list[i];
+            if (trace.isEnabled(64))
+                trace.debug(sCheckWavebandLowerUpperFreq, info.lowerFrequency, info.upperFrequency,
+                            frequency);
+            if (info.lowerFrequency <= (unsigned)frequency && info.upperFrequency >= (unsigned)frequency) {
+                if (trace.isEnabled(64))
+                    trace.debug(sCheckWavebandWavebandFound, getWavebandName(info.waveband));
+                return info.waveband;
+            }
+        }
+    }
+    trace.info(sCheckWavebandWavebandNOTFound);
+    return WAVEBAND_UNKNOWN;
 }
 
 void CAMFMTunerPresCtrl::processFMStationList()
