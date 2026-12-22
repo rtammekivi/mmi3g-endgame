@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZTV13CGAppMonSlave=0x09858990 _ZN13CGAppMonSlaveC1Ev=0x08de5fa8 _ZN13CGAppMonSlaveC1Et=0x08de5f58 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerC2Ev=0x0808581c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZTV13CGAppMonSlave=0x09858990 _ZN13CGAppMonSlaveC1Ev=0x08de5fa8 _ZN13CGAppMonSlaveC1Et=0x08de5f58 _ZN7CHBListI13CGAppMonSlaveE7reserveEi=0x08de268c _Znaj=0x0807e760 _ZdaPv=0x0807e79c */
 #include "CGApplicationMonitor.h"
 
 extern const CHBTraceInfo traceAnswer __asm__("d_09d0fff8");
@@ -57,3 +57,6 @@ CGAppMonSlave::CGAppMonSlave()
       m_errorState(ERROR_NONE), m_diagAddress(0)
 {
 }
+
+template <> void hbListCopy(CGAppMonSlave *to, const CGAppMonSlave *from, int count) __asm__("FUN_08de23c4");
+template void CHBList<CGAppMonSlave>::reserve(int count);

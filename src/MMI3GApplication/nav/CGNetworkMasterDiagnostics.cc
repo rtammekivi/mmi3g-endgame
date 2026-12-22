@@ -30,7 +30,7 @@ enum {
 void CGNetworkMasterDiagnostics::connect(const CHBString &networkMasterName)
 {
     CHBTrace trace(&traceCreate);
-    registerStub();
+    disconnect();
     m_networkMaster = networkMasterDiagProxy(networkMasterName.c_str());
     if (m_networkMaster)
         trace.info(s_proxyCreated);
