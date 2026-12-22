@@ -3284,6 +3284,7 @@ split src/MMI3GApplication/dialup/CDialupPresCtrl_ctor.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_responses.cc
 split src/MMI3GApplication/dialup/CDialupPresCtrl_valueToString.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_ctor.cc
+split src/MMI3GApplication/displaymanagement/displayEventStaticInit.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_display.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_displayable.cc
 split src/MMI3GApplication/displaymanagement/CDisplayManagementPresCtrl_map.cc
