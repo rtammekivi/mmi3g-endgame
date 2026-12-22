@@ -3,22 +3,22 @@
 
 class CHBThreadDescription {
 public:
-    CHBThreadDescription(unsigned short thread, int stackSize, int priority, int policy, unsigned short name,
-                         unsigned short components);
+    CHBThreadDescription(unsigned short thread, int timeout, int priority, int stackSize, unsigned short component,
+                         unsigned short events);
 
 private:
     unsigned short m_thread;
-    int m_stackSize;
+    int m_timeout;
     int m_priority;
-    int m_policy;
-    unsigned short m_name;
-    unsigned short m_components;
+    int m_stackSize;
+    unsigned short m_component;
+    unsigned short m_events;
 };
 
-CHBThreadDescription::CHBThreadDescription(unsigned short thread, int stackSize, int priority, int policy,
-                                           unsigned short name, unsigned short components)
-    : m_thread(thread), m_stackSize(stackSize), m_priority(static_cast<unsigned char>(priority)), m_policy(policy), m_name(name),
-      m_components(components)
+CHBThreadDescription::CHBThreadDescription(unsigned short thread, int timeout, int priority, int stackSize,
+                                           unsigned short component, unsigned short events)
+    : m_thread(thread), m_timeout(timeout), m_priority(static_cast<unsigned char>(priority)), m_stackSize(stackSize),
+      m_component(component), m_events(events)
 {
 }
 
