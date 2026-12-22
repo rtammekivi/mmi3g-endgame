@@ -1585,7 +1585,7 @@ Parked:
 ## Round mmi-fam11 (0x8600000-0x8680000, `fam11/`, `tools/fam11*.py`, `tools/famtpl/fam11_*.in`)
 
 - Matched: about 146 functions: CHBList destructors and `remove(int,int)` families, static initializers with many trace infos (including the CHBString statics `0862c988 08673508`), trace + G wrappers, copy ctors, assigns, getters, string format helpers, vcall stubs.
-- Parked: `0861cbe4`, `0861c974`, `0860e960`, template `fam11_d.in`.
+- Parked: template `fam11_d.in`.
 - Untried: `0861e2e4 0861e374 0861e404` and singletons.
 ## Round mmi-fam13 (0x8700000-0x8770000, `fam13/`)
 
