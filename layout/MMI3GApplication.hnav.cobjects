@@ -4555,3 +4555,5 @@ split src/MMI3GApplication/systemconfig/CWatchdogObserver.cc
 split src/MMI3GApplication/tmc/CTmcStorage.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc
 split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc
+split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
+split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
