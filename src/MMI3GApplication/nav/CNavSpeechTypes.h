@@ -3,19 +3,9 @@
 
 #pragma interface
 
-class CMostHandle {
-public:
-    CMostHandle();
-    ~CMostHandle();
-
-private:
-    int m_address;
-    int m_4;
-    int m_8;
-};
-
 class CNavSpeechLanguage {
 public:
+    CNavSpeechLanguage();
     CNavSpeechLanguage(unsigned char language, unsigned char country, unsigned short variant);
     virtual ~CNavSpeechLanguage();
 
