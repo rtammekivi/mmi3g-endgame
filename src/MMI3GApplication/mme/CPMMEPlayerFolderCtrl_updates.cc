@@ -40,8 +40,8 @@ void CPMMEPlayerFolderCtrl::updatePlaybackModes()
 void CPMMEPlayerFolderCtrl::setFolderTrackSize()
 {
     CHBTrace trace(&traceFolderTrackSize);
-    unsigned size = (m_counters.m_unknownCount + m_counters.m_trackCount + m_filterQuery.m_playlistCount +
-                     m_filterQuery.m_folderCount) | m_syncState.m_sizeFlags;
+    unsigned size = (m_counters.m_unknownCount + m_counters.m_trackCount + (unsigned)m_filterQuery.m_playlistCount +
+                     (unsigned)m_filterQuery.m_folderCount) | m_syncState.m_sizeFlags;
     trace.info(sFolderTrackSize, size);
     m_responses->updateFolderPath(m_path);
     for (int i = 0; i < m_path.size(); i++)

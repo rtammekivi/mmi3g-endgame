@@ -7821,3 +7821,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A result built in `r0` right after `cmp/eq #1,r0` on the value it replaces (`bf.s L; cmp/eq #2,r0; bra M; mov #32,r0`):** one
   variable holds both (`int flags = rowInt(row, 2); if (flags == 1) flags = 0x20; else flags = flags == 2 ? 0x40 : 0;`). With a
   second variable the result lands in `r1` and the constant is preloaded before the branch.
+- **Varargs call whose arguments are loaded only as they are pushed (`mov r0,r11` kept, then `mov.l @(16,r11),r1` between the
+  pushes):** each argument comes from its own reference local declared in argument order before the call
+  (`const CPlaylistEntry &typeEntry = path[i];` ... `trace.debug(fmt, typeEntry.type, ...)`). `path[i].type` in the argument
+  list or an inline getter loads the value at once into a register.
+- **`mov.l @rN,r2` for a member container's count through the saved address that was passed to its own method:** the inline
+  `size()` of the member (`m_path.size()`), whose `this` cse shares with the earlier call. `m_path.count` reads through the
+  canonical far base of the outer object instead.

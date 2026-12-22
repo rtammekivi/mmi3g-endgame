@@ -14,7 +14,7 @@ void CPMMEPlayerFolderCtrl::onFolderRows(CMediaResultSet *folders, CMediaResultS
     CHBTrace trace(&traceFolderRows);
     CPlaylistEntryList entries;
     unsigned count = 0;
-    if (m_path.count <= 1 && m_filterQuery.m_108[1] != 0 && m_counters.m_folderOffset <= 1) {
+    if (m_path.count <= 1 && m_filterQuery.m_cacheValid != 0 && m_counters.m_folderOffset <= 1) {
         CPlaylistEntryList *cached = m_countQuery.cachedEntries(2, count, count);
         if (cached != 0) {
             for (int i = 0; i < cached->count; i++) {
