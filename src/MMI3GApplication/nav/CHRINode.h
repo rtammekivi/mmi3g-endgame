@@ -5,6 +5,7 @@
 
 #include "CHRISegmentId.h"
 #include "CNavCoordinate.h"
+#include "STripInfo.h"
 
 extern char hriInfo[] __asm__("d_09b0dac8");
 extern char hriError[] __asm__("d_09b0dad8");
@@ -204,27 +205,6 @@ public:
     int m_journeyId;
 };
 
-struct STripInfo {
-    int isActive() const { return m_flags & 1; }
-
-    struct SSegment {
-        int m_type;
-        int m_4[3];
-    };
-
-    int m_segmentCount;
-    int m_segment;
-    int m_8;
-    int m_lastSegment;
-    int m_16;
-    int m_flags;
-    int m_24[3];
-    SSegment m_segments[59];
-    int m_980;
-    int m_changeCount;
-};
-
-int readTrip(int trip, STripInfo *info) __asm__("FUN_08ed0c8c");
 int isInRange(int index, int size) __asm__("FUN_08213858");
 
 class CHRITrip : public CHRINode {
