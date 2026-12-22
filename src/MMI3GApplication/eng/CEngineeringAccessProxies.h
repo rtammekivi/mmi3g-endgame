@@ -840,10 +840,15 @@ private:
     int m_data[3];
 };
 
-struct CAmFmTunedFrequency {
-    int m_band;
+struct CAmFmStationRecord {
+    CHBString m_name;
     unsigned m_frequency;
+    unsigned short m_id;
+    unsigned char m_flags;
+    unsigned char m_programmeType;
+    int m_band;
 };
+template <> const CAmFmStationRecord &CHBList<CAmFmStationRecord>::operator[](int index) const __asm__("FUN_087e03a8");
 
 struct CAmFmTunerInfo {
     int m_band;
@@ -861,7 +866,7 @@ public:
     CAmFmStationIds();
     CAmFmStationIds &operator=(const CAmFmStationIds &other) __asm__("FUN_09075076");
 
-    int m_ids[4];
+    unsigned m_ids[4];
 };
 
 struct CAmFmStation {
@@ -902,23 +907,27 @@ public:
     void requestStationType(int frequency, const int &type, int mode) __asm__("FUN_0912bf54");
     void requestStation(const int &station) __asm__("FUN_0912bfa0");
     const CHBList<CAmFmTunerInfo> &getTuners(int &state) const { state = m_tunersState; return m_tuners; }
-    const CAmFmTunedFrequency &getTunedFrequency(int &state) const { state = m_tunedFrequencyState; return m_tunedFrequency; }
+    const CAmFmStationRecord &getTunedStation(int &state) const { state = m_tunedStationState; return m_tunedStation; }
+    const CHBList<CAmFmStationRecord> &getStations(int &state) const { state = m_stationsState; return m_stations; }
     const int &getStationNumber(int &state) const { state = m_stationNumberState; return m_stationNumber; }
     const CAmFmStation &getStation(int &state) const { state = m_stationState; return m_station; }
     const CAmFmHdStation &getHdStation(int &state) const { state = m_hdStationState; return m_hdStation; }
 
 private:
     char m_pad0[100];
-    CAmFmTunedFrequency m_tunedFrequency;
-    char m_pad108[68];
+    CAmFmStationRecord m_tunedStation;
+    CHBList<CAmFmStationRecord> m_stations;
+    char m_pad144[32];
     CHBList<CAmFmTunerInfo> m_tuners;
     char m_pad204[28];
     int m_stationNumber;
     CAmFmStation m_station;
     CAmFmHdStation m_hdStation;
     char m_pad308[16];
-    int m_tunedFrequencyState;
-    char m_pad328[20];
+    int m_tunedStationState;
+    char m_pad328[4];
+    int m_stationsState;
+    char m_pad336[12];
     int m_tunersState;
     char m_pad352[12];
     int m_stationNumberState;
@@ -960,21 +969,81 @@ struct CAmFmHdCounters {
 };
 
 struct CAmFmTuningSteps {
-    int m_step;
+    unsigned char m_modes[3];
     unsigned m_frequencies[3];
 };
 
 struct CAmFmReception {
-    int m_level;
-    unsigned char m_noise;
-    unsigned char m_multipath;
+    unsigned short m_blockErrors;
+    unsigned short m_syncErrors;
+    unsigned short m_bitErrors;
     unsigned char m_deviation;
+    unsigned char m_multipath;
+    unsigned char m_noise[4];
+    unsigned char m_quality[5];
+    int m_stereo;
+    int m_mono;
+    int m_softMute;
+    int m_highCut;
+    int m_blend;
 };
 
 struct CAmFmSignal {
-    int m_level;
-    int m_4;
+    unsigned m_level;
+    unsigned m_secondLevel;
     unsigned char m_quality;
+    unsigned char m_multipath;
+    unsigned char m_secondQuality;
+    unsigned char m_secondMultipath;
+};
+
+struct CAmFmModeStatus {
+    unsigned m_frequency;
+    unsigned short m_programme;
+    unsigned char m_mode;
+    unsigned char m_antenna;
+    unsigned char m_tuner;
+    unsigned char m_registers[4];
+    int m_flags[7];
+};
+
+struct CAmFmRegisters {
+    unsigned m_address;
+    unsigned char m_control[3];
+    unsigned char m_status[4];
+};
+
+struct CAmFmRdsBlocks {
+    unsigned short m_programme;
+    unsigned short m_alternative;
+    unsigned m_blocks;
+    unsigned short m_secondProgramme;
+    unsigned short m_secondAlternative;
+    unsigned m_secondBlocks;
+    unsigned short m_groups[4];
+    unsigned m_groupBlocks;
+};
+
+struct CAmFmAlternativeNames {
+    CHBString m_name;
+    unsigned short m_codes[4];
+};
+
+struct CAmFmHdChannel {
+    unsigned char m_blocks;
+    unsigned char m_errors;
+    unsigned m_rate;
+};
+
+class CAmFmHdErrorRates {
+public:
+    CAmFmHdErrorRates(const CAmFmHdErrorRates &other);
+
+    CAmFmHdChannel m_pidsBlocks;
+    CAmFmHdChannel m_pidsBits;
+    CAmFmHdChannel m_p3;
+    CAmFmHdChannel m_p2;
+    CAmFmHdChannel m_p1;
 };
 
 class CSPHAMFMTunerEngineeringProxy {
@@ -994,11 +1063,15 @@ public:
     void requestSetHdRadio(bool on) __asm__("FUN_0912f730");
     const int &getAntennaMode(int &state) const { state = m_states[6]; return m_antennaMode; }
     const int &getTunerMode(int &state) const { state = m_states[7]; return m_tunerMode; }
-    const CHBString &getAlternativeName(int &state) const { state = m_states[5]; return m_alternativeName; }
+    const CHBString &getAlternativeName(int &state) const { state = m_states[5]; return m_alternativeNames.m_name; }
+    const CAmFmAlternativeNames &getAlternativeNames(int &state) const { state = m_states[5]; return m_alternativeNames; }
+    const CAmFmRegisters &getRegisters(int &state) const { state = m_states[2]; return m_registers; }
+    const CAmFmRdsBlocks &getRdsBlocks(int &state) const { state = m_states[3]; return m_rdsBlocks; }
+    const CAmFmHdErrorRates &getHdErrorRates(int &state) const { state = m_states[14]; return m_hdErrorRates; }
     const int &getProgrammeType(int &state) const { state = m_states[9]; return m_programmeType; }
     const CAmFmHdStatus &getHdStatus(int &state) const { state = m_states[12]; return m_hdStatus; }
     const CAmFmSignal &getSignal(int &state) const { state = m_states[0]; return m_signal; }
-    const unsigned char &getMode(int &state) const { state = m_states[1]; return m_mode; }
+    const CAmFmModeStatus &getModeStatus(int &state) const { state = m_states[1]; return m_modeStatus; }
     const CAmFmReception &getReception(int &state) const { state = m_states[4]; return m_reception; }
     const CAmFmTuningSteps &getTuningSteps(int &state) const { state = m_states[8]; return m_tuningSteps; }
     const CAmFmStationIds &getStationIds(int &state) const { state = m_states[10]; return m_stationIds; }
@@ -1010,13 +1083,12 @@ private:
     char m_pad0[100];
     int m_antennaMode;
     CAmFmSignal m_signal;
-    char m_pad116[6];
-    unsigned char m_mode;
-    char m_pad123[77];
+    CAmFmModeStatus m_modeStatus;
+    CAmFmRegisters m_registers;
+    CAmFmRdsBlocks m_rdsBlocks;
     CAmFmReception m_reception;
-    char m_pad208[32];
-    CHBString m_alternativeName;
-    char m_pad244[12];
+    CAmFmAlternativeNames m_alternativeNames;
+    char m_pad252[4];
     int m_tunerMode;
     CAmFmTuningSteps m_tuningSteps;
     int m_programmeType;
@@ -1024,7 +1096,8 @@ private:
     CAmFmStationIds m_stationIds;
     char m_pad316[4];
     CAmFmHdStatus m_hdStatus;
-    char m_pad348[44];
+    char m_pad348[4];
+    CAmFmHdErrorRates m_hdErrorRates;
     CAmFmHdCounters m_hdCounters;
     int m_hdRadio;
     int m_linking;

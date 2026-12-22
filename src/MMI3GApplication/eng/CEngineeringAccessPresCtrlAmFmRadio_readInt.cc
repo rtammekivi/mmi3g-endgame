@@ -36,7 +36,7 @@ void CEngineeringAccessPresCtrlAmFmRadio::requestReadInt(const EngKey &key)
             value = mSPHAMFMTunerEngineeringProxyPtr->getSignal(m_60).m_quality >> 2;
             break;
         case 0x10210:
-            value = mSPHAMFMTunerEngineeringProxyPtr->getMode(m_60);
+            value = mSPHAMFMTunerEngineeringProxyPtr->getModeStatus(m_60).m_mode;
             break;
         case 0x10513:
             value = mSPHAMFMTunerEngineeringProxyPtr->getReception(m_60).m_deviation;
@@ -47,20 +47,20 @@ void CEngineeringAccessPresCtrlAmFmRadio::requestReadInt(const EngKey &key)
             break;
         case 0x10805:
             if (currentBand() == 1)
-                value = mSPHAMFMTunerProxyPtr->getTunedFrequency(m_60).m_frequency / 100;
+                value = mSPHAMFMTunerProxyPtr->getTunedStation(m_60).m_frequency / 100;
             else
                 value = (unsigned)minimumFrequency(1) / 100;
             m_frequency = m_int * 100;
             break;
         case 0x10806:
             if (currentBand() == 3)
-                value = mSPHAMFMTunerProxyPtr->getTunedFrequency(m_60).m_frequency;
+                value = mSPHAMFMTunerProxyPtr->getTunedStation(m_60).m_frequency;
             else
                 value = minimumFrequency(3);
             break;
         case 0x10807:
             if (currentBand() == 4)
-                value = mSPHAMFMTunerProxyPtr->getTunedFrequency(m_60).m_frequency;
+                value = mSPHAMFMTunerProxyPtr->getTunedStation(m_60).m_frequency;
             else
                 value = minimumFrequency(4);
             break;
@@ -74,7 +74,7 @@ void CEngineeringAccessPresCtrlAmFmRadio::requestReadInt(const EngKey &key)
             value = mSPHAMFMTunerEngineeringProxyPtr->getAntennaMode(m_60) != 2;
             break;
         case 0x10900:
-            m_frequency = mSPHAMFMTunerProxyPtr->getTunedFrequency(m_60).m_frequency;
+            m_frequency = mSPHAMFMTunerProxyPtr->getTunedStation(m_60).m_frequency;
             value = (unsigned)m_frequency / 100;
             break;
         case 0x10901:
