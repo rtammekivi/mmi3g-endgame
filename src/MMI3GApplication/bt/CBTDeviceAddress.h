@@ -42,6 +42,7 @@ private:
 class CBTDeviceClass {
 public:
     CMostPayload payload() const __asm__("FUN_08f6ee84");
+    unsigned value() const __asm__("FUN_08f6ee72");
 
 private:
     unsigned m_value;

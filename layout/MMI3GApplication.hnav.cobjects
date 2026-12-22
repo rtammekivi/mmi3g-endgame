@@ -745,6 +745,7 @@ split src/MMI3GApplication/bt/CBTSyncCopyLeft.cc
 split src/MMI3GApplication/bt/CBTListTraceLeft.cc
 split src/MMI3GApplication/bt/CBTSmallTraceNosibLeft.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlLookup.cc
+split src/MMI3GApplication/bt/CGBluetoothDevCtrlTestCommands.cc
 split src/MMI3GApplication/bt/CBthsSMSProxyLeft.cc
 split src/MMI3GApplication/bt/CBTSmallLeft.cc
 split src/MMI3GApplication/bt/CBTSmallFwd.cc

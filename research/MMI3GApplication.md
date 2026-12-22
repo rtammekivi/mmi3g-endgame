@@ -3132,4 +3132,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `08f77810` (`smsDecodeSemiOctet`: `low = *octet & 0xf0` valid up to `0xa0`, `high = *octet & 0xf` valid up to 10, value
   `(low >> 4) + high * 10`): one instruction, the firmware loads the 10 of the multiplication again after the comparison with 10;
   ruled out: types of all three variables, `else if`, early return, `>= 11`, ternary.
-- Entries that start late (first load belongs to the word before): `08f60df6`, `08f60e18`.
+- Entries that start late (first load belongs to the word before): `08f60df6`, `08f60e18`, `08f7eb68`, `08f7eb90`.
+
+- `08f8a608` (`dumpAttributes(int role)`, Bluetooth DevCtrl test): two pairs differ, both before a call to `08f8893c`: for the
+  connections count and the passkey device the firmware sets `r4` (state) first and loads `r8` in the delay slot, ours
+  the other way round. Everything else matches with one shared `int state` read before each `const T &` attribute.
+  Ruled out: separate state locals, count and required locals or references, getters by reference, early return, loop
+  forms.
