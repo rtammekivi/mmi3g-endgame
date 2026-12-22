@@ -2,6 +2,7 @@
 #define CGNAVROUTEMEMORYIMPL_H
 
 #pragma interface
+#include "CGNavPersistence.h"
 #include "CHBStub.h"
 #include "CGNavRouteMemory.h"
 #include "CSGNavEvents.h"
@@ -110,12 +111,6 @@ public:
 
 private:
     int m_data[7];
-};
-
-class CGNavRouteMemoryPersistence {
-public:
-    virtual void read() = 0;
-    virtual void write() = 0;
 };
 
 class CGNavRouteMemoryRequests {
@@ -281,11 +276,6 @@ private:
     int m_isPersistentState;
     int m_routeInfosState;
     int m_sizeState;
-};
-
-class CGNavPersistenceClient {
-public:
-    virtual void processPersistenceEvent(int fileID, int event) = 0;
 };
 
 class CGNavRouteMemoryImpl;

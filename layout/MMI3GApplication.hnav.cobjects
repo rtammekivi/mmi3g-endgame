@@ -3972,6 +3972,9 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_hydra.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_media.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_worker.cc
 split src/MMI3GApplication/nav/CSPHNavLanguage.cc
+split src/MMI3GApplication/nav/CGNavRouteMemoryPersistenceClient.cc
+split src/MMI3GApplication/nav/CGNavRouteMemoryContainer_toString.cc
+split src/MMI3GApplication/nav/CGNavMetaDataMap_find.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryStub_notify.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryStub.cc
 split src/MMI3GApplication/nav/CGNavRouteMemoryImpl_results.cc

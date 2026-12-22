@@ -35,6 +35,7 @@ private:
 class CGNavMetaData {
 public:
     CGNavMetaData();
+    CGNavMetaData(const unsigned &key, const CGNavMetaDataStream &value);
     ~CGNavMetaData();
 
     unsigned m_key;
@@ -50,6 +51,7 @@ public:
     const CGNavMetaData &operator[](int index) const __asm__("FUN_081537bc");
     const CGNavMetaDataStream &valueAt(int index) const __asm__("FUN_081537f4");
     int find(const unsigned &key) const __asm__("FUN_08157020");
+    int findEntry(const CGNavMetaData &entry) const __asm__("FUN_08156fc8");
     void set(const unsigned &key, const CGNavMetaDataStream &value) __asm__("FUN_0815b2d0");
     void removeAt(int index) __asm__("FUN_0815ac20");
     void clear() __asm__("FUN_0815af90");
@@ -169,6 +171,8 @@ public:
     void insert(int index, int n, const CGNavRouteMemoryContainer *containers) __asm__("FUN_0815c6c4");
     void remove(int first, int last) __asm__("FUN_0815b6b4");
     void reserve(int capacity) __asm__("FUN_08155298");
+    void resize(int count, const CGNavRouteMemoryContainer &container) __asm__("FUN_08155368");
+    CGNavRouteMemoryVector &operator=(const CGNavRouteMemoryVector &other) __asm__("FUN_08159a18");
     int count() const { return m_count; }
 
     int m_count;
