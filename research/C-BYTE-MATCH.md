@@ -7780,3 +7780,32 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   (`: m_a(o.m_a), m_b(o.m_b)`), not assignments.
 - **A global list whose data pointer has its own literal** (`count` at A, `data` at A+4, two pool entries) is two
   separate `static` objects, not a struct.
+- **Which slot a small struct gets**: one without a declared copy constructor gets its slot last (highest); declaring a copy
+  constructor puts the named objects in declaration order (GCC 3.4, HB sources of MMI3GApplication).
+- **`add #64,r2; mov.l @(0,r2)` against `@r2`** for a member past offset 60: the first is a member directly in the class, the
+  second one in a nested struct.
+- **`cmp/pl` on a flag**: `int missing = data == 0;` tested as `missing <= 0`.
+- **A result type mismatch blocks a sibcall**, and so does a base or member with an inline destructor at the end of a
+  constructor. A builtin declared under another name with an asm label forces the real call.
+- **`tst r2,r1` without a copy**: `((a) & (b)) != 0`. **`(short)a == (short)b`** flips the compare operands.
+- **Two exit tests that must stay separate**: a `volatile` running flag, or `{ scoped body } if (error) break; } while (restart);`.
+  `!error && restart` merges them into an `and`.
+- **`jsr` results of `bool` calls combined with `&` or `|`** as separate `int` locals give `negc`/`movt` and one `tst`.
+- **Two symbol names for one address** stop gcse from sharing it; a single name used twice gives the reload rotation r0, r1, r0
+  when the callee is `void` and r1, r2, r1 when it returns a value.
+- **Arrays of objects with constructor flags**: the array initialisation keeps a hidden count of remaining elements. An
+  all-literal member initialiser (`m_instances(1)`) makes the entry where that count is 1 reuse the counter register, which
+  looks like a separate constant.
+- **A block of struct fields set from constants**: assign them in the firmware's store order first (`MMI3GApplicationMain.cc`).
+- **Runtime-sized stack buffer with a check**: `n * size ? (n * size < __stackavail() ? __builtin_alloca(n * size) : 0) : 0`.
+- **A store after the `negc` of its own test**: an inline function with a reference out-parameter that returns the comparison
+  (`channel = ChannelCreate(2); return channel != -1;`).
+- **Reading a field through an inline accessor** loses the variable's alias information, so earlier stores stay ahead of
+  that load; a direct field access lets the scheduler move them.
+- **Registers off in a long `-Os` function**: classic gcse reuses a value only when one earlier occurrence reaches it, so whether
+  a branch far away is on the same cse path decides them. Try `bool started = !error && (loader = f()) != 0; if (!started)`
+  against the direct test before touching the locals.
+- **Chained status tests**: `if (error || (result = f()) != 0) second = 1;` with every status in the same later variable;
+  `error || (error = result)` keeps the short circuit where `error || result` becomes an `or` (`HBTimerServerCreate.cc`).
+- **`this` computed after a nested call**: put the call's result in a local first. A local for a call result before a
+  varargs call keeps the stack adjustment after it.
