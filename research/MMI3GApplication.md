@@ -3981,9 +3981,6 @@ Parked functions, with the best attempt and what was ruled out:
   - `081bfa94` (`CNavDeviceRouteCtrl::requestRouteSegments`): the address of the count local and the second segment list swap
     `r10`/`r11`, and the proxy and the two bytes load after the handle. Ruled out: inline forwarding wrappers with every mix of
     reference, int and narrow parameters, local bytes, a wrapped device call, count declared before the handle.
-  - `081c397c` (`CNavDeviceIntersectionZoomCtrl` ctor): the target computes `this + 144` again for the five literal
-    `registerUpdate` calls after the two zoom state blocks; ours keeps the base constructor's value in a fourth saved register.
-    Ruled out: a client local, a derived `self` local, inline helpers for the registration and for the zoom state.
 - `081b08b4` (UTF-8 to Latin text encoder behind `copyDBString`, 1 instruction): the original loads the string header into `r0` and
   copies it to the text pointer (`mov r0,r6; add #17,r6`), ours loads it straight into `r6`. Ruled out: header by reference,
   copy, `const` pointer, second load from the source, pointer set before the length clamp, iterator class, gcse/cse flags.

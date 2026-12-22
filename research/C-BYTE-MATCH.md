@@ -1027,6 +1027,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   at the use, in the `mov #N,rX; add r14,rX` form. Declared inside the loop body the two offsets are folded.
   A found flag set before `break` and tested as `if (!found)` behind the loop is likewise a zero of its own for the
   entry test when it is declared after the last call before the loop.
+- **An address computed again behind conditional blocks** (`this + 144` built for the base constructor and once more
+  for calls after two `if (x) send();` blocks, where ours keeps the first value in a saved register): cse did not carry
+  the value that far. Its path skips a conditional block and goes on (`-fcse-skip-blocks`), but ends at a loop end note,
+  and sched2 moves nothing across one. An empty `while (0) { }` leaves such a note: put it where the later code starts
+  being scheduled (here inside the second block, behind the `if` and before the destructor of the block's local, since
+  the constant of the new address is loaded ahead of that destructor call). `do { } while (0)` leaves no note.
+  `-fno-cse-skip-blocks` also separates the two but stops the sharing between the conditional blocks themselves, which
+  shows up as other constants kept in registers.
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.

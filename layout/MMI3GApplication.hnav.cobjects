@@ -4562,6 +4562,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_links.cc
 split src/MMI3GApplication/nav/CMapMotion.cc
 split src/MMI3GApplication/nav/CNavCallbackCommandCtor.cc
 split src/MMI3GApplication/nav/CNavDBString.cc
+split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_ctor.cc
