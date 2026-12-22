@@ -17,6 +17,7 @@ extern const char s_enteringSpell[] __asm__("s_093f7f5c");
 extern const char s_format3[] __asm__("s_093f7f70");
 extern const char s_format4[] __asm__("s_093f7f78");
 extern const char s_cGNavAppPOISMDestroyed[] __asm__("s_093f7fa4");
+extern const char s_requestValueListByDevCtrlLd[] __asm__("s_093f7f80");
 extern const CHBTraceInfo traceStatemachinePOI __asm__("d_09a6db10");
 
 static inline int differs(const CHBString &text, const CHBString &other)
@@ -229,4 +230,22 @@ CGNavAppPOISM::~CGNavAppPOISM()
     CHBTrace trace(&traceStatemachinePOI);
     if (trace.isEnabled(64))
         trace.debug(s_cGNavAppPOISMDestroyed);
+}
+
+void CGNavAppPOISM::requestValueListByDevCtrl(const CHBString &anchor, int nextPage, int count)
+{
+    CHBTrace trace(&traceStatemachinePOI);
+    m_isListRequested = 1;
+    CNavLocation location;
+    location = m_state.m_currentLD;
+    if (!anchor.isEmpty())
+        location.entry(location.size() - 1).setText(anchor);
+    if (trace.isEnabled(64))
+        trace.debug(s_requestValueListByDevCtrlLd, location.toString().c_str());
+    if (m_isRefined && !m_state.m_input.isEmpty())
+        location.set(513, m_state.m_input);
+    int sortOrder = m_state.m_input.isEmpty() ? getValueListSortOrder() : 0;
+    int size = count;
+    m_ctrl->getNav()->requestLI_GetValueList(this, location, nextPage, sortOrder, 1, 0, m_anchor, count ? size : 20);
+    m_receivedPages++;
 }

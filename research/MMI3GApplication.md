@@ -3736,13 +3736,6 @@ Parked functions, with the best attempt and what was ruled out:
   before `setRIC_Routes`, the index call before the store.
 - `0813dacc` CGNavAppRISM::processNavEvent, 66 lines, the RT2 ways loop. Not: `const &way`, shared index, `while`, pointer or state
   local, call order.
-- `0813fbe4` requestValueListByDevCtrl, 45 lines: argument block in `r11` for `count ? count : 20`. Not: both conditionals, inline
-  helper, locals, `if (count == 0)`.
-  The `r11` is the copy of the stack pointer that `expand_call` makes for the argument block: every store goes through it
-  at first, and in the firmware the one behind the conditional's label was never turned back into `r15`. Ours turns all of
-  them back (45 lines, all from the one register). Not: the conditional as `== 0 ? 20 :`, `!= 0 ?`, `?:`, `!count ?`,
-  `> 0 ?`; an inline function for it with or without a loop note (computed before the block, 57); `-fno-gcse`,
-  `-fno-cse-skip-blocks`, `-fno-cse-follow-jumps` and their mixes (44 to 66); the sort order as a conditional expression.
 - `081235c0` setVisibleArea, 3 lines, store order. `08124b04` and `081129bc` (list constructors), 5 and 15 lines.
   setVisibleArea: the x of the origin goes to the temporary point first and to the visible area second, ours the other
   way round. Both stores wait for the same load; sched2 takes the one with more dependents first, and the store through

@@ -8565,3 +8565,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   has `extu.b` means the caller's own parameter is the narrow type already (MMI3GApplication `createView`).
 - **A second `||` operand that is itself guarded** (`cmp/eq #64; bt body; cmp/gt; bf out; call; cmp/pl; bf out`): `a == 64 ||
   (a > 64 && count() > 0)`, not `(a == 64 || a > 64) && count() > 0` (MMI3GApplication `prepareRoads`).
+- **The stack pointer copied to a register and the last stack argument stored through it** (`mov r15,r11` ...
+  `mov.l r7,@(16,r11)`, the other arguments through `r15`; GCC 3.4): `expand_call` copies the argument block address to a
+  pseudo and cse turns each store back into `r15` along its path. A conditional in that argument ends the path when it is
+  expanded in the general shape with two labels, which needs arms that are not the tested operand: `int size = count;` ...
+  `f(..., count ? size : 20)`. `count ? count : 20` (and `== 0 ? 20 : count`, `?:`) is expanded as "store, test, store" with
+  one label that cse skips around. An inline function or a statement expression in the argument is computed before the
+  block. The copy is one more call-saved pseudo, so it also shifts the registers of what lives across the call
+  (MMI3GApplication `requestValueListByDevCtrl`).
