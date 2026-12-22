@@ -2410,6 +2410,14 @@ split src/MMI3GApplication/most/CRoutingListener.cc
 split src/MMI3GApplication/most/CRemoteAccessDevImplDtor.cc
 split src/MMI3GApplication/most/CPSyncChannelSRM.cc
 split src/MMI3GApplication/most/CPAudi3GAllocateLogDevCtrl.cc
+split src/MMI3GApplication/most/CDirectoryRange.cc
+split src/MMI3GApplication/most/CDirectoryItemPair.cc
+split src/MMI3GApplication/most/CSettingsFlags.cc
+split src/MMI3GApplication/most/CDeviceAddress.cc
+split src/MMI3GApplication/most/CSessionTime.cc
+split src/MMI3GApplication/most/CDirectoryId.cc
+split src/MMI3GApplication/most/directoryPairEqual.cc
+split src/MMI3GApplication/most/CDeviceEventStore.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
@@ -3080,6 +3088,7 @@ split src/MMI3GApplication/mme/CMediaListFlags.cc
 split src/MMI3GApplication/mme/CMediaKeyStream.cc
 split src/MMI3GApplication/mme/CMediaClock.cc
 split src/MMI3GApplication/mme/CMediaClient.cc
+split src/MMI3GApplication/mme/CPlayStatus.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
 split src/MMI3GApplication/audio/AV32B.cc
