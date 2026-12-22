@@ -2206,7 +2206,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   constructors and destructors with non-virtual elements, `g(a, 2147483647.0)`-style double literal calls (`-fno-delayed-branch`).
 - Parked from that pass: `08baf69c` (base register order), `080bbd00` (registers for the zero stores),
   `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
-  `add #-4,r15`), `08daf050` (constructor zero registers; likely a `long long` field at +28), `08e7901e` (one-instruction schedule),
+  `add #-4,r15`), `08e7901e` (one-instruction schedule),
   `080d6c14` (CHBList insert, not tried).
 
 ## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
@@ -2381,7 +2381,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `and`, ours loads into `r0` (barriers on the word and on the result tried).
   - `08892704` family (4): the global's address is loaded above the `r14` push.
   - Skipped: `08daf0b8` constructor family (13) and `08dc0ce4`, `08daffdc`, `08dc0d4c` families (zero kept in
-    several registers, like the parked `08daf050`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
+    several registers: a member function pointer set to 0, see `nav/CNavCallbackCommandCtor.cc`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
     `08eb8e58` and `08c8e240` families (start mid-function).
 
 ## Round mmi-famlo (non-leaf below 0x85f7448, `famlo/`, `tools/famtpl/famlo_*.in`)
@@ -3528,7 +3528,6 @@ Parked:
   - `09047dbc` (`CHBCentralResourceManager::handleWaitingJob`): only `r8` (the job table) and `r9` (the walked parent) swap, as
     in `0904454c`. Loop forms, locals for the state, the manager and the parent, inline lookups and an enum switch tried. Its
     siblings are in `most/CHBCentralResourceManager.cc`.
-- Skipped, static-init glue of the ranges before them: `09027294`, `09029ac8`, `0904149c`, `0904e31c`.
 
 ## Bluetooth handset, diagnosis and MOST device APIs (0x08fc0000-0x08feffff)
 
@@ -3637,8 +3636,6 @@ calls of any other. Parked:
   - `08365a08` (`CAudioManagementInternalEvent::processEvent`): the code is equal, but the original has `this` in r8 and
     the event in r9, and copies the event pointer before adding 24 for the byte value (`mov r9,r1; add #24,r1`). Ruled out:
     the event data through a reference, pointer, getter or copied event pointer, a wrapped or `volatile` byte.
-  - `08378630` is the static initialisation of the `CSoundSettingTable` ranges and trace infos (priority 0xffff); `083760c4`
-    is the same kind of function. Both skipped.
 - Telephony devctrl, 0x841:
   - `084100dc` (`CGTelCallHandler::handleResolveEvent`): 37 lines differ. The original keeps the event in r10 and uses the
     register of `result` (r13, known to be 0) as the loop counter; ours loads a new 0 and shifts event and `result` by

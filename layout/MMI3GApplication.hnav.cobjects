@@ -466,6 +466,7 @@ split src/MMI3GApplication/tvhi01/CTVHI01ArrayFunctionsReset.cc
 split src/MMI3GApplication/tvhi01/CTVHI01RecordFunctions.cc
 split src/MMI3GApplication/tvhi01/CTVHI01LogicalDevice.cc
 split src/MMI3GApplication/tvhi01/CTVEpgDetailsFunctionMark.cc
+split src/MMI3GApplication/tvhi01/CTVHI01LogDevRangesStaticInit.cc
 split src/MMI3GApplication/tvhi01/CTVNormAreaAdapter.cc
 split src/MMI3GApplication/tvhi01/CTerminalAdapter.cc
 split src/MMI3GApplication/tvhi01/CTuneAdapter.cc
@@ -990,6 +991,7 @@ split src/MMI3GApplication/irc/IIrcLogEvents.cc
 split src/MMI3GApplication/irc/CGIrcDevice.cc
 split src/MMI3GApplication/irc/ircWriteEntry.cc
 split src/MMI3GApplication/irc/CGIrcFileIOStream.cc
+split src/MMI3GApplication/irc/CGIrcMutexStaticInit.cc
 split src/MMI3GApplication/hb/CHBTrace.cc
 split src/MMI3GApplication/hb/CHBTraceCommand.cc
 split src/MMI3GApplication/hb/CHBTraceStream.cc
@@ -3977,6 +3979,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_language.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_trouble.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_links.cc
 split src/MMI3GApplication/nav/CMapMotion.cc
+split src/MMI3GApplication/nav/CNavCallbackCommandCtor.cc
 split src/MMI3GApplication/nav/CNavFileName.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrlJob.cc
 split src/MMI3GApplication/nav/CPNavAudiNG3App.cc
@@ -5031,6 +5034,7 @@ split src/MMI3GApplication/audio/CSPHStreamWriteString.cc
 split src/MMI3GApplication/audio/CSPPersistenceEngineeringResponse.cc
 split src/MMI3GApplication/audio/flaggedValueEquals.cc
 split src/MMI3GApplication/audio/CResourcePrioManagerLogDevRangesStaticInit.cc
+split src/MMI3GApplication/audio/CSoundSettingTableStaticInit.cc
 split src/MMI3GApplication/audio/audioSourceName.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
 split src/MMI3GApplication/fam14/fam14_f11.cc
@@ -6185,6 +6189,7 @@ split src/MMI3GApplication/most/CRemoteAccessLogDevRangesStaticInit.cc
 split src/MMI3GApplication/most/CTelephoneFblockRangesStaticInit.cc
 split src/MMI3GApplication/most/CPMmeMostDevConfigStaticInit.cc
 split src/MMI3GApplication/most/CAmplifierFblock.cc
+split src/MMI3GApplication/most/CAmplifierFblockRangesStaticInit.cc
 split src/MMI3GApplication/ndr/CNdrServiceImpl.cc
 split src/MMI3GApplication/ndr/CNdrServiceStub.cc
 split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
@@ -6279,12 +6284,14 @@ split src/MMI3GApplication/moip/CMoipServerThread_shutdown.cc
 split src/MMI3GApplication/most/CNavigationFblock.cc
 split src/MMI3GApplication/mme/CMixerGraph.cc
 split src/MMI3GApplication/most/CMostMethoddf3.cc
+split src/MMI3GApplication/most/CRPMLogDevRangesStaticInit.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_ctor.cc
 split src/MMI3GApplication/diag/CErrorMemoryDevice.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_sendEpgData.cc
 split src/MMI3GApplication/diag/CErrorMemoryDevice_notify.cc
 split src/MMI3GApplication/diag/CErrorMemoryDevice_processEvent.cc
 split src/MMI3GApplication/most/CSGSpeechIO_dtor.cc
+split src/MMI3GApplication/most/CSyncLogDevRangesStaticInit.cc
 split src/MMI3GApplication/usb/CUSBPowerMonitor.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerPresCtrl.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_requests.cc
@@ -6296,6 +6303,8 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_programs.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrl_processEvent.cc
 split src/MMI3GApplication/usb/CSGUSBSDC_processMediaLauncher.cc
 split src/MMI3GApplication/timemanager/CSGTimeClockHBTime_adjust.cc
+split src/MMI3GApplication/timemanager/CSGTimeClockStaticInit.cc
+split src/MMI3GApplication/timemanager/CSGTimeClock_dtor.cc
 split src/MMI3GApplication/timemanager/CSGTimeClock_maxRate.cc
 split src/MMI3GApplication/usb/CPUSBSDCParser.cc
 split src/MMI3GApplication/moip/CMoipManagerList.cc
