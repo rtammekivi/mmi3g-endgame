@@ -3431,6 +3431,7 @@ split src/MMI3GApplication/most/CStringRecordArrayProperty_name.cc
 split src/MMI3GApplication/most/CWindowController.cc
 split src/MMI3GApplication/most/CHBFunctionSearchArrayWindow.cc
 split src/MMI3GApplication/most/CHBFunctionMoveArrayWindow.cc
+split src/MMI3GApplication/most/CHBFunctionArrayWindows_sendErrorAck.cc
 split src/MMI3GApplication/most/CWindowedArraySession.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
 split src/MMI3GApplication/most/CRemoteAccessVersion.cc

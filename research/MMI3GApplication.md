@@ -2279,8 +2279,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08efc2c0` family (6): `-1` and `44` header stores; the original keeps them in `r2`/`r1` and loads `44` before
     the third store, ours reuses `r1` (struct, inline init, constructor, separate constants and barriers tried).
   - `08ff02f4` family (6): first template differs, not diffed.
-  - `0923faf0` family (4 left): three forwarders with the same arguments. `0923faf0` matched with the first two
-    arguments as one `long long` (`most/CWindowedArraySession.cc`); the others are not redone.
   - `08f52770` family (3): list copy constructor; the original zeroes through `r2` and stores the vptr from `r3`
     after the first zero store (initializer list, plain stores, an inline base constructor tried).
   - `08e34218` family (4): the original loads the count through `r0` (the return value's register) and hoists
@@ -2402,7 +2400,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `082d43b8` family (8): range-checked table lookup; the original keeps `k` in `r3` across both arms and loads
     `mov #0,r0` outside the `bra` slot (8 variants: `short`/`int` `k`, nested `if`s, a ternary, a local table).
   - `0839556c` family (4): the original assigns the first argument `r9` among the callee-saved registers (store
-    orders, references and a local base tried).
+    orders, references, a local base and two arguments as one `long long` tried).
   - `0832c45c` family (3): the original keeps `p` in `r8` and `p + 8` in `r9` with a branchy return (6 variants).
   - `08106068` family (5): CHBTrace builder with a field at `m + 56 + 120`; a laundered `d = m + 56` and an `r8`
     pin give everything but the order of the two copies of `r0` (`mov r0,r8` comes first in the original; 9
@@ -2835,9 +2833,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `V2` `operator-`/`operator==` (`09275ddc`, `09275f04`), `V3` `dot`/`operator-`/`operator+`/`normalize`
     (`093c750c`, `093c7390`, `093c746c`, `093c75f8`): the original loads the right operand first; 3 to 7 lines
     apart after about 12 forms.
-  - `09240cc0` family (4): three forwarding calls; the original gives `a`, `b`, `self` `r8`, `r9`, `r10`, ours
-    `self`, `a`, `b` (local copies, a member function, a reference), like famlo's `0839556c`.
-    Not tried: `a`, `b` as one `long long`, which gave this order in `0923b1c8` and `0923b5c4`.
   - `09242448`, `092426b0` (widget constructors over `09244718`, members through `self + 4`): `09242448` differs
     only in where the byte store's `add #12,r8` lands, `092426b0` in `self`/`parent` taking `r9`/`r8`.
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
