@@ -116,8 +116,27 @@ public:
     CMostTrailNumber m_free;
 };
 
+class CMostTrailErrorInfo {
+public:
+    ~CMostTrailErrorInfo();
+    const unsigned char *data() const __asm__("FUN_0807d964");
+
+private:
+    int m_0[6];
+};
+
+class CMostTrailState {
+public:
+    const CMostTrailNumber &value() const { return m_value; }
+
+private:
+    char m_0[424];
+    CMostTrailNumber m_value;
+};
+
 class CMostTrailError {
 public:
+    CMostTrailErrorInfo info() const __asm__("FUN_08409f6c");
     int code() const __asm__("FUN_080b40c0");
 };
 
@@ -127,6 +146,7 @@ public:
     CMostTrailInfo *mode() const __asm__("FUN_081a9234");
     CMostTrailInfo *update() const __asm__("FUN_081a921c");
     CMostTrailMemory *memory() const __asm__("FUN_081a918c");
+    CMostTrailState *state() const __asm__("FUN_081a8b50");
     CMostTrailError *error() const __asm__("FUN_081a912c");
     void connect() __asm__("FUN_08c6e434");
     unsigned char instance() const { return m_instance; }
@@ -187,6 +207,17 @@ private:
 
 class CGTrailController;
 
+struct CMostTrailMessage {
+    unsigned m_reason;
+    short m_4;
+    unsigned short m_function;
+};
+
+struct CMostTrailEvent {
+    int m_0[5];
+    CMostTrailMessage m_message;
+};
+
 class CGMostTrailSotCom : public CTrailDeviceListener, public CTrailTimerListener {
 public:
     CGMostTrailSotCom(CGTrailController &controller);
@@ -196,6 +227,7 @@ public:
     void attach() __asm__("FUN_08ca4b24");
     void detach() __asm__("FUN_08ca4be0");
     void processEvent(const void *event) __asm__("FUN_08ca4a54");
+    void processMessage(CMostTrailEvent *event) __asm__("FUN_08ca5088");
     void processOperable(int isOperable) __asm__("FUN_08ca4a9c");
     void processTrackpointMode() __asm__("FUN_08ca4cfc");
     void processTrackpointMemoryUtilization() __asm__("FUN_08ca4dc4");
@@ -211,7 +243,7 @@ private:
     CMostTrailClient *m_client;
     CMostTrailDevice m_device;
     CTrailTimer m_timer;
-    int m_244;
+    int m_isConnected;
     int m_isOperable;
 };
 

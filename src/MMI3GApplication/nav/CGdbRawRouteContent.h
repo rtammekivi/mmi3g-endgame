@@ -63,6 +63,7 @@ public:
     void buildBoxes() __asm__("FUN_08ca90ec");
     void getBounds(unsigned iFromVectorIndex, unsigned iToVectorIndex, SRouteBox &box) const __asm__("FUN_08ca92fc");
     int findVectorInArea(int left, int bottom, int right, int top, int margin, int isWithEnds) __asm__("FUN_08ca9660");
+    int moveAlong(unsigned id, int isExact, int index, int x, int y, int distance, int isOnRoute, int *movedIndex, int *movedX, int *movedY) __asm__("FUN_08ca99b4");
     void setBackwardEnd(const SRoutePoint &end) __asm__("FUN_08ca95fa");
 
 private:
@@ -71,6 +72,7 @@ private:
         return reinterpret_cast<const SRouteVector *>(reinterpret_cast<const char *>(this) + m_vectorOffset);
     }
 
+    const SRouteVector &vector(int index) const { return vectors()[index]; }
     SRouteBox *boxes() { return reinterpret_cast<SRouteBox *>(reinterpret_cast<char *>(this) + m_boxOffset); }
     const SRouteBox *boxes() const { return reinterpret_cast<const SRouteBox *>(reinterpret_cast<const char *>(this) + m_boxOffset); }
 
