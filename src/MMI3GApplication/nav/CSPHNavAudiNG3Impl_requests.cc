@@ -143,7 +143,7 @@ void CSPHNavAudiNG3Impl::startRouteCalculationNow()
     CHBTrace trace(&traceRouteCalculation);
     if (trace.isEnabled(64))
         trace.debug(sCSPHNavAudiNG3ImplStartRouteCalculationNowStartCalculationOfDRoutes, m_routeCount);
-    m_device->calculateRoute(this, m_routeRequest);
+    m_device->calculateRoute(this, m_requestedRoute);
     for (int i = 1; i < m_routeCount; i++)
         m_device->calculateNextRoute(this);
 }

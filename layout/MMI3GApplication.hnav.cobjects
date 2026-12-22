@@ -2989,6 +2989,7 @@ split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_updates.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_requests.cc
+split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_destinations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
