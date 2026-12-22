@@ -8794,3 +8794,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   With the redundant casts written out, `(unsigned short)current == 0x7fff || (unsigned short)requested ==
   (unsigned short)current`, each operand is extended where it is compared, the first test branches and the
   second extension lands in its delay slot.
+  The same never-running loop also ends the reuse of a computed test: `if (which == -1 || which == 1) ...;` three
+  times in a row computes `which == -1` once into a saved register; with `while (false) { }` between the `if`s it is
+  compared again in each (checked on a three-`if` sample: one `cmp/eq #-1` without, one per block with). A firmware
+  function that recomputes a flag per block where ours shares it is a candidate.
