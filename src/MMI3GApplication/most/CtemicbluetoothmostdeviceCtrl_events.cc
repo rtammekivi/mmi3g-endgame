@@ -3,6 +3,7 @@
 #include "CtemicbluetoothmostdeviceCtrl.h"
 
 void *hbMemset(void *p, int value, unsigned size) __asm__("FUN_0804b7cc");
+extern const char evntDeviceListChanged[] __asm__("s_0971fef8");
 extern const char evntServiceConnect[] __asm__("s_0971fe78");
 extern const char evntPasskeyRequired[] __asm__("s_0971ff78");
 extern const char evntPairingComplete[] __asm__("s_0971ffe0");
@@ -193,4 +194,16 @@ int CtemicbluetoothmostdeviceCtrl::EvntServiceRequest(int result, const CHBStrin
         property.send();
     }
     return 0;
+}
+
+int CtemicbluetoothmostdeviceCtrl::EvntDeviceListChanged(int result, const void *devices, int count, int info)
+{
+    CHBTrace trace(&bluetoothTrace);
+    trace.info(evntDeviceListChanged, result, devices, count, info);
+    int none = -1;
+    if (count)
+        none = -1;
+    sendDeviceList(0, none, none, none, devices, count);
+    int handled = 0;
+    return handled;
 }

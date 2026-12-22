@@ -62,6 +62,11 @@ private:
     int m_14;
 };
 
+inline int anyMissing(int a, int b)
+{
+    return a | b;
+}
+
 inline int bothSet(int a, int b)
 {
     return a & b;

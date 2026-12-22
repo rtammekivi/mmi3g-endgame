@@ -48,7 +48,7 @@ public:
     virtual int deleteRows(CMostRange range, int notify);
     CMostRange range(int first, int last) __asm__("FUN_080a7010");
     CMostRange append(int position) __asm__("FUN_080a63a4");
-    void setIndex(CMostRange range, unsigned short index) __asm__("FUN_080a18ec");
+    int setIndex(CMostRange range, unsigned short index) __asm__("FUN_080a18ec");
     int send() __asm__("FUN_08099b1a");
 
 private:
@@ -57,40 +57,40 @@ private:
 
 class CPhonebookType700Property : public CPhonebookEntriesProperty {
 public:
-    void setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900bc64");
-    void setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900bc08");
-    void setEntry(CMostRange range, int row, unsigned short entry) __asm__("FUN_0900bba0");
-    void setCategory(CMostRange range, int row, unsigned char category) __asm__("FUN_0900bb38");
+    int setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900bc64");
+    int setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900bc08");
+    int setEntry(CMostRange range, int row, unsigned short entry) __asm__("FUN_0900bba0");
+    int setCategory(CMostRange range, int row, unsigned char category) __asm__("FUN_0900bb38");
 };
 
 class CPhonebookType400Property : public CPhonebookEntriesProperty {
 public:
-    void setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900c16c");
-    void setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900c110");
+    int setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900c16c");
+    int setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900c110");
 };
 
 class CPhonebookType410Property : public CPhonebookEntriesProperty {
 public:
-    void setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900c0b4");
-    void setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900c058");
-    void setDate(CMostRange range, int row, const CHBString &date) __asm__("FUN_0900bffc");
-    void setTime(CMostRange range, int row, const CHBString &time) __asm__("FUN_0900bfa0");
+    int setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900c0b4");
+    int setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900c058");
+    int setDate(CMostRange range, int row, const CHBString &date) __asm__("FUN_0900bffc");
+    int setTime(CMostRange range, int row, const CHBString &time) __asm__("FUN_0900bfa0");
 };
 
 class CPhonebookType420Property : public CPhonebookEntriesProperty {
 public:
-    void setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900bf44");
-    void setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900bee8");
-    void setDate(CMostRange range, int row, const CHBString &date) __asm__("FUN_0900be8c");
-    void setTime(CMostRange range, int row, const CHBString &time) __asm__("FUN_0900be30");
+    int setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900bf44");
+    int setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900bee8");
+    int setDate(CMostRange range, int row, const CHBString &date) __asm__("FUN_0900be8c");
+    int setTime(CMostRange range, int row, const CHBString &time) __asm__("FUN_0900be30");
 };
 
 class CPhonebookType430Property : public CPhonebookEntriesProperty {
 public:
-    void setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900bdd4");
-    void setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900bd78");
-    void setDate(CMostRange range, int row, const CHBString &date) __asm__("FUN_0900bd1c");
-    void setTime(CMostRange range, int row, const CHBString &time) __asm__("FUN_0900bcc0");
+    int setName(CMostRange range, int row, const CHBString &name) __asm__("FUN_0900bdd4");
+    int setNumber(CMostRange range, int row, const CHBString &number) __asm__("FUN_0900bd78");
+    int setDate(CMostRange range, int row, const CHBString &date) __asm__("FUN_0900bd1c");
+    int setTime(CMostRange range, int row, const CHBString &time) __asm__("FUN_0900bcc0");
 };
 
 class CPhonebookInformationProperty : public CMostProperty {

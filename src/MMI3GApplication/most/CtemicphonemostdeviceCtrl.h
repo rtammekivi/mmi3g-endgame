@@ -503,11 +503,6 @@ private:
     int m_handle;
 };
 
-inline int anyMissing(int a, int b)
-{
-    return a | b;
-}
-
 struct CHBTimerEvent {
     int m_0[5];
     int m_id;
