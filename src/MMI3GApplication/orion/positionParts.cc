@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/orion */
-#include "COrionContainerObject.h"
+#include "COrionPartLayout.h"
 
 class CPartSorter {
 public:
@@ -77,13 +77,6 @@ partitioned:
         if (left > 1)
             sort(first, left);
     }
-}
-
-static inline int isUsed(const UInt8 *usedBits, UInt32 position)
-{
-    UInt32 index = position >> 3;
-    UInt32 shift = position & 7;
-    return (usedBits[index] >> shift) & 1;
 }
 
 static inline void setUsed(UInt8 *usedBits, UInt32 position)

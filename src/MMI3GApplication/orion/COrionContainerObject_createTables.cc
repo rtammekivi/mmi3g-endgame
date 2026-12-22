@@ -2,6 +2,7 @@
 /* asmtree-syms: memcpy=0x08049910 memset=0x0804b7cc __udivsi3_i4=0x0804a33c */
 #include "COrionContainerObject.h"
 #include "COrionDecompression.h"
+#include "COrionPartLayout.h"
 
 extern const CGnTraceContext traceCreateTables __asm__("d_0982a92c");
 extern const char s_status[] __asm__("s_09829bb4");
@@ -10,27 +11,6 @@ extern const char s_conversionFailed[] __asm__("s_09829da0");
 void getTypeSize(EType type, UInt16 &alignment, UInt16 &size) __asm__("FUN_09254564");
 EType getPartType(EType type, UInt32 part) __asm__("FUN_0925469c");
 Bool convertValue(EType sourceType, const void *source, EType targetType, void *target) __asm__("FUN_0925483c");
-
-static inline UInt32 greatestCommonDivisor(UInt32 a, UInt32 b)
-{
-    if (a == 0)
-        return b;
-    if (b == 0)
-        return a;
-    while (true) {
-        UInt32 rest = a % b;
-        a = b;
-        if (rest == 0)
-            break;
-        b = rest;
-    }
-    return a;
-}
-
-static inline UInt16 leastCommonMultiple(UInt32 a, UInt32 b)
-{
-    return a * b / greatestCommonDivisor(a, b);
-}
 
 Bool COrionContainerObject::createTables(SOrionContainerObjectCreation &creation)
 {
