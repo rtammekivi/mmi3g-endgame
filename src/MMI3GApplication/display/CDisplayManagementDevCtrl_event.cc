@@ -42,17 +42,17 @@ void CDisplayManagementDevCtrl::processTimerEvent(const CTimerEvent &event)
 {
     CHBTrace trace(&traceOnTimer);
     if (isSameTimer(event.m_timer, m_fadeTimer)) {
-        const DisplayableID &id = m_fadeDisplayable;
-        int opacity = m_fadeOpacity + m_fadeStep;
-        requestSetOpacity(id, m_fadeDisplay, opacity);
-        m_fadeMutex.lock(-1);
-        m_fadeOpacity = opacity;
-        m_fadeSteps--;
-        m_fadeMutex.unlock();
-        if (m_fadeSteps == 0) {
+        const DisplayableID &id = m_fade.m_displayable;
+        int opacity = m_fade.m_opacity + m_fade.m_step;
+        requestSetOpacity(id, m_fade.m_display, opacity);
+        m_fade.m_mutex.lock(-1);
+        m_fade.m_opacity = opacity;
+        m_fade.m_steps--;
+        m_fade.m_mutex.unlock();
+        if (m_fade.m_steps == 0) {
             if (trace.isEnabled(64))
                 trace.debug(sFadeComplete, displayableName(id));
-            responseFadeComplete(m_fadeDisplayable, m_fadeDisplay);
+            responseFadeComplete(m_fade.m_displayable, m_fade.m_display);
         }
         return;
     }

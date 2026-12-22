@@ -27,6 +27,8 @@ enum DisplayableID {
 
 class CDisplayable {
 public:
+    CDisplayable(DisplayableID id);
+    ~CDisplayable();
     DisplayableID getID() const __asm__("FUN_085ee25c");
     bool isExternalVideo() const __asm__("FUN_085ee210");
     static bool isExternalVideoID(const DisplayableID &id) __asm__("FUN_085f0198");
@@ -54,6 +56,8 @@ private:
 
 class CDisplay {
 public:
+    CDisplay(const int &id);
+    ~CDisplay();
     int getID() const __asm__("FUN_085ef9f8");
     void setBrightnessOffset(const int &offset) __asm__("FUN_085efb1c");
     void setPowerState(const int &state) __asm__("FUN_085efa30");
@@ -85,6 +89,9 @@ private:
 
 class CDisplayableMap {
 public:
+    CDisplayableMap();
+    ~CDisplayableMap();
+    int insert(const DisplayableID &id, const CDisplayable &displayable) __asm__("FUN_085ebb28");
     int find(const int &id) const __asm__("FUN_085e8fe0");
     CDisplayable &at(int index) __asm__("FUN_085e7700");
 
@@ -92,8 +99,13 @@ private:
     int m_data[23];
 };
 
+enum DisplayID { DISPLAY_INVALID = -1, DISPLAY_MAIN = 0 };
+
 class CDisplayMap {
 public:
+    CDisplayMap();
+    ~CDisplayMap();
+    int insert(const DisplayID &id, const CDisplay &display) __asm__("FUN_085eb864");
     int find(const int &id) const __asm__("FUN_085e845c");
     CDisplay &at(int index) __asm__("FUN_085e7750");
 
@@ -108,6 +120,8 @@ struct CDisplayContextEntry {
 
 class CDisplayContextMap {
 public:
+    CDisplayContextMap();
+    ~CDisplayContextMap();
     int insert(const int &id, const CDisplayContext &context) __asm__("FUN_085ebde8");
     int count() const { return m_count; }
     CDisplayContextEntry &entryAt(int index) __asm__("FUN_085e7678");

@@ -3819,6 +3819,8 @@ split src/MMI3GApplication/keypanel/CBitInterpreter.cc
 split src/MMI3GApplication/display/displayConsoleCommands.cc
 split src/MMI3GApplication/display/CScreenshotThread.cc
 split src/MMI3GApplication/display/CDisplay.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_ctor.cc
+split src/MMI3GApplication/display/CDisplayManagementDevCtrl_dtor.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_declareContexts.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_event.cc
 split src/MMI3GApplication/display/CDisplayManagementDevCtrl_switchContext.cc
