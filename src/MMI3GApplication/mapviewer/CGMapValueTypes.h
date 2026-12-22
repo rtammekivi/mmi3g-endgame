@@ -237,7 +237,7 @@ struct CGMapObjectInfo {
     CNavSignpost m_signpost;
     CGMapArea m_area;
     int m_distance;
-    int m_direction;
+    int m_isSelected;
 };
 
 class CNavRoadSegmentId {

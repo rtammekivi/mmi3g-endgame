@@ -119,7 +119,7 @@ CHBString CGMapObjectSelection::toString() const
 }
 
 CGMapObjectInfo::CGMapObjectInfo(const CNavLocationDetails &details)
-    : m_kind(5), m_id(0), m_details(details), m_distance(0), m_direction(0)
+    : m_kind(5), m_id(0), m_details(details), m_distance(0), m_isSelected(0)
 {
     if (m_details.hasDisplayText() == 1)
         m_type = 1;
@@ -127,7 +127,7 @@ CGMapObjectInfo::CGMapObjectInfo(const CNavLocationDetails &details)
         m_type = 0;
 }
 
-CGMapObjectInfo::CGMapObjectInfo() : m_type(11), m_kind(5), m_id(0), m_distance(0), m_direction(0)
+CGMapObjectInfo::CGMapObjectInfo() : m_type(11), m_kind(5), m_id(0), m_distance(0), m_isSelected(0)
 {
 }
 
