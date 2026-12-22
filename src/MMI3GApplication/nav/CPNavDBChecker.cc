@@ -62,7 +62,7 @@ void CPNavDBChecker::selectNextCheck()
 {
     if (m_retryTimer.isRunning())
         m_retryTimer.stop();
-    m_isRetryPending = 0;
+    m_retryCount = 0;
     m_checkIndex++;
 }
 
@@ -71,8 +71,8 @@ void CPNavDBChecker::stopTimers()
     CHBTrace trace(&traceChecker);
     if (m_progressTimer.isRunning())
         m_progressTimer.stop();
-    if (m_statusTimer.isRunning())
-        m_statusTimer.stop();
+    if (m_packagesTimer.isRunning())
+        m_packagesTimer.stop();
 }
 
 void CPNavDBChecker::responseStatus(CNdrResponse &response)

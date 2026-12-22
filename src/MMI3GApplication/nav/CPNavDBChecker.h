@@ -6,17 +6,6 @@
 #include "CHBTrace.h"
 #include "CHBTimer.h"
 
-class CNdrResponse {
-public:
-    virtual void vf00();
-    virtual void vf04();
-    virtual int id() const;
-    virtual void vf0c();
-    virtual int command() const;
-    virtual void vf14();
-    virtual int index() const;
-};
-
 class CDBErrorBits {
 public:
     enum Bit {
@@ -40,6 +29,9 @@ public:
 
 class CNavStringList {
 public:
+    CNavStringList();
+    ~CNavStringList();
+
     CHBString &at(int index) __asm__("FUN_080643b4");
     const CHBString &at(int index) const __asm__("FUN_0806c590");
     void append(const CHBString &text) __asm__("FUN_08064d54");
@@ -78,8 +70,119 @@ public:
     CSignatureData();
     ~CSignatureData();
 
+    int size() const { return m_size; }
+
 private:
-    int m_0[4];
+    int m_size;
+    int m_4[3];
+};
+
+class CSisValue {
+public:
+    CSisValue(const char *text);
+    CSisValue(int count, int length);
+    CSisValue(const CSisValue &value);
+    ~CSisValue();
+
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual int type() const;
+    virtual void vf24();
+    virtual void vf28();
+    virtual int count() const;
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38();
+    virtual void vf3c();
+    virtual void vf40();
+    virtual void vf44();
+    virtual void vf48();
+    virtual void vf4c();
+    virtual void vf50();
+    virtual void vf54();
+    virtual void vf58();
+    virtual void vf5c();
+    virtual void vf60();
+    virtual void vf64();
+    virtual void vf68();
+    virtual void vf6c();
+    virtual void vf70();
+    virtual void vf74();
+    virtual void vf78();
+    virtual void vf7c();
+    virtual void vf80();
+    virtual void vf84();
+    virtual void vf88();
+    virtual void vf8c();
+    virtual void vf90();
+    virtual void vf94();
+    virtual void vf98();
+    virtual CSisValue element(int index) const;
+
+    int setAt(const CSisValue &value, int index) __asm__("FUN_08f53110");
+    int getText(int size, char *text) const __asm__("FUN_08f51eac");
+
+private:
+    int m_4[3];
+};
+
+class CNdrResponse {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual int id() const;
+    virtual void vf0c();
+    virtual int command() const;
+    virtual void vf14();
+    virtual int index() const;
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void vf28();
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38();
+    virtual void vf3c();
+    virtual void vf40();
+    virtual void vf44();
+    virtual void vf48();
+    virtual void vf4c();
+    virtual void vf50();
+    virtual void vf54();
+    virtual void vf58();
+    virtual void vf5c();
+    virtual void vf60();
+    virtual void vf64();
+    virtual void vf68();
+    virtual void vf6c();
+    virtual void vf70();
+    virtual void vf74();
+    virtual const CSisValue &value() const;
+    virtual void vf7c();
+    virtual void vf80();
+    virtual void vf84();
+    virtual void vf88();
+    virtual int isValid() const;
+};
+
+struct CNavTimerEvent {
+    int m_0[5];
+    CHBTimer *m_timer;
+};
+
+class CSignatureChecker {
+public:
+    int requestCheck(const CHBString &path, const CSignatureData &data, int a, int b) __asm__("FUN_0857e6e4");
+
+private:
+    int m_0;
 };
 
 class CPNavUpdateCtrl {
@@ -87,6 +190,7 @@ public:
     void reportCheckResults(const CDBErrorList &errors) __asm__("FUN_0858e064");
     void reportInstallationResult(CDBErrorBits errors, int state) __asm__("FUN_0858f2f8");
     void reportActivationResult(CDBErrorBits errors, int state) __asm__("FUN_0858e390");
+    void reportInstalledDB() __asm__("FUN_0858e474");
     void reportAbort() __asm__("FUN_0858e418");
     void readSignature(const CHBString &path) __asm__("FUN_0858d3ec");
 
@@ -145,6 +249,8 @@ public:
 class CPacketList {
 public:
     CPacketList &operator=(const CPacketList &other) __asm__("FUN_08581474");
+    void clear() __asm__("FUN_0858121c");
+    void append(const CPNavPacketDescriptor &packet) __asm__("FUN_085813c4");
 
     CPNavPacketDescriptor &at(int index) __asm__("FUN_08580270");
     const CPNavPacketDescriptor &at(int index) const __asm__("FUN_08580838");
@@ -156,6 +262,8 @@ private:
 };
 
 struct CPacketSelection {
+    CPacketSelection &operator=(const CPacketSelection &other) __asm__("FUN_08607d54");
+
     int m_0;
     CNavStringList m_names;
     CNavStringList m_paths;
@@ -166,18 +274,6 @@ struct CDBCheckProgress {
     int m_state;
     CNavIntList m_fscs;
     CPacketSelection m_selection;
-};
-
-class CSisValue {
-public:
-    CSisValue(const char *text);
-    CSisValue(int count, int length);
-    ~CSisValue();
-
-    int setAt(const CSisValue &value, int index) __asm__("FUN_08f53110");
-
-private:
-    int m_0[4];
 };
 
 class CSisRequest {
@@ -232,6 +328,16 @@ public:
     void abortCheck() __asm__("FUN_085819d0");
     int lvmMount(const CHBString &path, CHBString &device) __asm__("FUN_08581b38");
     int start() __asm__("FUN_08581cb4");
+    void readStringArray(const CSisValue &value, CNavStringList &list, char *buffer) __asm__("FUN_08582110");
+    void setSignatureDataReady(const CSignatureData &data) __asm__("FUN_08583088");
+    int analyseCheckedPackages(int isCheckOk) __asm__("FUN_085832a8");
+    void stateMachine(int isOk) __asm__("FUN_08583500");
+    void reset(int mode) __asm__("FUN_08583610");
+    void startCheck(const CPacketSelection &selection) __asm__("FUN_085837f0");
+    void onFinalizeUpdate(const CPacketSelection &selection) __asm__("FUN_0858392c");
+    void reportSisStatus(CNdrResponse &response) __asm__("FUN_08583a1c");
+    void responseCheckSignature(int isValid, const CHBString &path) __asm__("FUN_08583e50");
+    void processEvent(const CNavTimerEvent &event) __asm__("FUN_08584170");
     void setupRegionListForDtc() __asm__("FUN_085821c8");
     int automaticActivate() __asm__("FUN_08582338");
     int checkVersions() __asm__("FUN_08582794");
@@ -240,7 +346,9 @@ public:
     int checkSignature() __asm__("FUN_08582ee0");
 
 private:
-    char m_0[72];
+    char m_0[28];
+    CSignatureChecker m_signatureChecker;
+    char m_32[40];
     int m_mode;
     CPacketList m_packets;
     char m_92[68];
@@ -251,14 +359,14 @@ private:
     CDBCheckProgress m_progress;
     int m_checkIndex;
     CHBTimer m_progressTimer;
-    CHBTimer m_statusTimer;
+    CHBTimer m_packagesTimer;
     CHBTimer m_lvmTimer;
     CHBTimer m_retryTimer;
-    int m_isRetryPending;
+    int m_retryCount;
     CNavStringList m_mountedDevices;
     CNavStringList m_mountedPaths;
     int m_hasError;
-    int m_428;
+    int m_isWaitingForPackages;
     CHBString m_installedRegion;
     int m_packetIndex;
     int m_isRegionListValid;
