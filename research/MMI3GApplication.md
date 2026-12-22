@@ -3772,9 +3772,6 @@ calls of any other. Parked:
 - Parked: `08208ae8` (`CGrmCommunication::getHierarchicalRouteSections`: the zero passed twice lives in r10 and is set right before the
   section types constructor; a `volatile` types object is the closest, but the zero is then loaded after the call. A temporary, one or
   two locals, literals, `const` parameters and flags ruled out).
-- Parked: `082196ec`, `082198b8`, `08219a6c` (`CHRIBlockedRoute::blockByLen`, `blockByDistToDest`, `blockByIndex`): same instructions, 2 to 12
-  of them scheduled differently around the spilled `this`. A free function with a non-const first parameter gets the entry right, so the
-  original `this` was not a read-only pseudo; the constant 1 and the frame address before the tail call still come one place too late.
 - Parked `0821af54` (`CReorderTripDefinition::sendDTI`): only the registers of the six entry fields differ; 5000 assignment orders tried.
 - Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
   first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried.
