@@ -88,6 +88,7 @@ public:
     CPersistenceIntArray(const CPersistenceIntArray &other);
     ~CPersistenceIntArray();
     int &at(int index) __asm__("FUN_08073230");
+    const int &at(int index) const __asm__("FUN_080a0610");
     void append(const int &value) __asm__("FUN_0806dfe8");
     int size() const { return m_count; }
 
@@ -100,7 +101,9 @@ public:
 class CPersistenceStringArray {
 public:
     CPersistenceStringArray();
+    CPersistenceStringArray(const CPersistenceStringArray &other);
     void append(const CHBString &value) __asm__("FUN_08064d54");
+    const CHBString &at(int index) const __asm__("FUN_0806c590");
     ~CPersistenceStringArray();
     int size() const { return m_count; }
 
@@ -154,10 +157,12 @@ public:
     virtual void responseWriteArray(const int &nameSpace, const long long &key, const int &result);
     virtual void responseReadArray(const int &nameSpace, const long long &key, const CPersistenceIntArray &data,
                                    const int &result);
-    virtual void responseWriteIntSet();
-    virtual void responseReadIntSet();
-    virtual void responseWriteStringSet();
-    virtual void responseReadStringSet();
+    virtual void responseWriteIntSet(const int &nameSpace, const long long &key, const int &result);
+    virtual void responseReadIntSet(const int &nameSpace, const long long &key, const CPersistenceIntArray &data,
+                                    const int &result);
+    virtual void responseWriteStringSet(const int &nameSpace, const long long &key, const int &result);
+    virtual void responseReadStringSet(const int &nameSpace, const long long &key,
+                                       const CPersistenceStringArray &data, const int &result);
     virtual void responseVisibleSystemLanguages(const CHBString &languages);
     virtual void responseStoreDB(const int &result);
     virtual void s36();
@@ -600,6 +605,29 @@ private:
 struct sqlite3;
 struct sqlite3_stmt;
 
+class CDatabaseAccessJob;
+
+struct SDatabaseAccessJobId {
+    SDatabaseAccessJobId();
+    SDatabaseAccessJobId(const SDatabaseAccessJobId &other);
+    SDatabaseAccessJobId &operator=(const SDatabaseAccessJobId &other)
+    {
+        m_0 = other.m_0;
+        m_4 = other.m_4;
+        return *this;
+    }
+
+    int m_0;
+    int m_4;
+};
+
+class CDatabaseAccessJobList {
+public:
+    SDatabaseAccessJobId append(CDatabaseAccessJob *job) __asm__("FUN_08305dac");
+
+    int m_0[10];
+};
+
 class CDatabaseAccessPresCtrl : public CHBDebugClient {
 public:
     CDatabaseAccessPresCtrl(CSPHPersistenceStub *stub);
@@ -630,6 +658,12 @@ public:
     int integrityCheckDatabase() __asm__("FUN_0890097c");
     int writeBuffer(const int &nameSpace, const long long &key, const CPersistenceData &data)
         __asm__("FUN_08901408");
+    int writeInt(const int &nameSpace, const long long &key, const int &value) __asm__("FUN_088ffd40");
+    int readInt(const int &nameSpace, const long long &key, int &value) __asm__("FUN_08900004");
+    int writeString(const int &nameSpace, const long long &key, const CHBString &text) __asm__("FUN_089001c0");
+    int readString(const int &nameSpace, const long long &key, CHBString &text) __asm__("FUN_089003a4");
+    int execSqlCommand(const char *command) __asm__("FUN_08900664");
+    CSPHPersistenceStub *stub() const { return m_stub; }
 
 private:
     int isValidDatabase(const char *path) __asm__("FUN_088ff97c");
@@ -639,12 +673,85 @@ private:
     void copyToFlash() __asm__("FUN_08900b0c");
     int prepare(const char *update, sqlite3_stmt **statement, const int &nameSpace, const long long &key)
         __asm__("FUN_088ffb8c");
+    int select(const char *table, sqlite3_stmt **statement, const int &nameSpace, const long long &key)
+        __asm__("FUN_088ffa34");
+    int handleDefaultBufferValue(const int &nameSpace, const long long &key) __asm__("FUN_089015a8");
+    int handleDefaultIntValue(const int &nameSpace, const long long &key) __asm__("FUN_088ffe14");
 
     CSPHPersistenceStub *m_stub;
     sqlite3 *m_database;
-    int m_1c[14];
+    int m_open;
+    CDatabaseAccessJobList m_jobs;
+    SDatabaseAccessJobId m_lastJob;
+    int m_50;
     const char *m_writeBuffer;
     int m_58[2];
+};
+
+class CDatabaseAccessJob {
+public:
+    CDatabaseAccessJob();
+    virtual ~CDatabaseAccessJob();
+    virtual int execute();
+    void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
+
+    int m_4[8];
+};
+
+class CDatabaseAccessRequestWriteStringSetJob : public CDatabaseAccessJob {
+public:
+    CDatabaseAccessRequestWriteStringSetJob(CDatabaseAccessPresCtrl *owner, int nameSpace, long long key, int count,
+        CPersistenceStringArray data);
+    virtual ~CDatabaseAccessRequestWriteStringSetJob();
+    virtual int execute() __asm__("FUN_08903060");
+
+private:
+    CDatabaseAccessPresCtrl *m_owner;
+    int m_nameSpace;
+    long long m_key;
+    int m_count;
+    const CPersistenceStringArray m_data;
+};
+
+class CDatabaseAccessRequestWriteIntSetJob : public CDatabaseAccessJob {
+public:
+    CDatabaseAccessRequestWriteIntSetJob(CDatabaseAccessPresCtrl *owner, int nameSpace, long long key, int count,
+        CPersistenceIntArray data);
+    virtual ~CDatabaseAccessRequestWriteIntSetJob();
+    virtual int execute() __asm__("FUN_0890317c");
+
+private:
+    CDatabaseAccessPresCtrl *m_owner;
+    int m_nameSpace;
+    long long m_key;
+    int m_count;
+    const CPersistenceIntArray m_data;
+};
+
+class CDatabaseAccessRequestReadStringSetJob : public CDatabaseAccessJob {
+public:
+    CDatabaseAccessRequestReadStringSetJob(CDatabaseAccessPresCtrl *owner, int nameSpace, long long key, int count);
+    virtual ~CDatabaseAccessRequestReadStringSetJob();
+    virtual int execute() __asm__("FUN_08903298");
+
+private:
+    CDatabaseAccessPresCtrl *m_owner;
+    int m_nameSpace;
+    long long m_key;
+    int m_count;
+};
+
+class CDatabaseAccessRequestReadIntSetJob : public CDatabaseAccessJob {
+public:
+    CDatabaseAccessRequestReadIntSetJob(CDatabaseAccessPresCtrl *owner, int nameSpace, long long key, int count);
+    virtual ~CDatabaseAccessRequestReadIntSetJob();
+    virtual int execute() __asm__("FUN_089033b0");
+
+private:
+    CDatabaseAccessPresCtrl *m_owner;
+    int m_nameSpace;
+    long long m_key;
+    int m_count;
 };
 
 class CHBLogDevInfoEvent {
