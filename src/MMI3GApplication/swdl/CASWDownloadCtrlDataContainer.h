@@ -44,12 +44,20 @@ public:
     const CSwdlDevice &operator[](int i) const __asm__("FUN_0860fea4");
 };
 
+class CSwdlMetaInfo {
+public:
+    int isSet(const CSwdlString &key) const __asm__("FUN_086e19e4");
+    CSwdlString value(const CSwdlString &section, const CSwdlString &key) const __asm__("FUN_086e149c");
+};
+
 class CASWDownloadCtrlDataContainer {
 public:
     static CASWDownloadCtrlDataContainer *instance() __asm__("FUN_08681224");
     int phase() const __asm__("FUN_08674a6c");
     int isBoloMode() const __asm__("FUN_0867c7d0");
     CSwdlMmiControl *mmiControl() const __asm__("FUN_08677100");
+    const CSwdlMetaInfo *metaInfo() const __asm__("FUN_08677a48");
+    CSwdlString mediumPath() const __asm__("FUN_086750d8");
     CSwdlString timeString() const __asm__("FUN_08676ae8");
     const CSwdlDeviceVector &devices() const __asm__("FUN_08676c88");
     int addExpectedDevice(const CSwdlString &name) __asm__("FUN_0868076c");

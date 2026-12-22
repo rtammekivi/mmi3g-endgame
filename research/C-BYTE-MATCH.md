@@ -7148,3 +7148,12 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`mov; add #1; extu.b` at the top of a loop** is `(unsigned char)(i + 1)` in its body. `switch (i)` over the loop
   counter drops the jump table's bounds check.
 - **A method reached through a `_ZThn` thunk as the first function of a source crashes GCC 3.4**: put another one first.
+- **`mov #1,r1; xor r1,rX; tst rX,rX` on a `bool` call result, across a temporary's destructor** (GCC 3.4 C++): `int failed =
+  file.open(Name(x)) ^ 1; if (failed)`, one such variable per check. `!call()`, `!= 1` and `== false` give `extu.b` or test
+  `r0` directly.
+- **`if (a(Temp()) && b)` tested without `extu.b` while the temporary dies before the branch**: `int found; if ((found = (a(Temp())
+  && b)))`. When later temporaries do not reuse its stack slot, their code is in the `else` of that `if`: slots of a
+  condition's temporaries stay taken until the whole `if` ends.
+- **A stack pop (`add #4,r15`) kept after the last varargs call where ours drops it at the function end**: that call sits in an
+  inner block (`int r; { ...; trace(...); } return r;`).
+- **Spilled loop counters sharing one slot over several loops**: one function-level `int i` for all of them.
