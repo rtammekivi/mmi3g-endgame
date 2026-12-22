@@ -73,6 +73,7 @@ struct SNavOrderKey {
 
 class CRouteReporter {
 public:
+    int startDeviation(int distance, int time) __asm__("FUN_082085d8");
     int isIdle(int kind) __asm__("FUN_08208660");
     int work(class CRouteManager *manager) __asm__("FUN_0820923c");
     void sendStrings(CNavRequester *client, const SNavOrderKey &order, SMostStringList *list, int type) __asm__("FUN_08208bd0");
@@ -224,6 +225,16 @@ private:
     int m_0[1094];
 };
 
+class CDeviationFlags {
+public:
+    CDeviationFlags();
+    void operator=(const unsigned short &value) __asm__("FUN_081fdbb2");
+    int isSet(unsigned short mask) const __asm__("FUN_081fdbc4");
+
+private:
+    unsigned short m_value;
+};
+
 enum { ROUTE_ACTIVE = 1 };
 
 class CRouteContainer : public CRouteBase {
@@ -235,6 +246,10 @@ public:
     int addRoutes(int kind, int parent, CRouteList *list, int isActive) __asm__("FUN_0821828c");
     int removeSegment(const CRouteSegment &segment) __asm__("FUN_08218bec");
     int clear(int kind) __asm__("FUN_08218c60");
+    int blockAhead(const CDeviationFlags &flags, int kind, int distance) __asm__("FUN_0821886c");
+    int blockSegment(const CDeviationFlags &flags, const CRouteSegment &segment) __asm__("FUN_082188bc");
+    int blockDistance(const CDeviationFlags &flags, const CRouteSegment &segment, int start, int length) __asm__("FUN_082189b0");
+    int blockFromTo(const CDeviationFlags &flags, const CRouteSegment &from, const CRouteSegment &to) __asm__("FUN_08218a5c");
     void storeTrailInfo(const CRouteSegment &segment, const class CTrailData &data) __asm__("FUN_08218728");
     int hasChanges() __asm__("FUN_08217dd0");
     int hasTimeout() __asm__("FUN_08218e98");
@@ -377,6 +392,7 @@ public:
         __asm__("FUN_081fda30");
     int getDeviationStrings(CNavRequester *client, const SNavOrderKey &order, unsigned max, unsigned skip, int type, int mode,
                             void *error, unsigned short code) __asm__("FUN_081fdab8");
+    int getDeviationCalculation(const struct SDeviationRequest &request) __asm__("FUN_081fddec");
     void calcDeviationPreview(const CRouteSegment &segment, int mode, int kind) __asm__("FUN_081fdbdc");
     void calcDeviationInactiveRouteGuidance(const CRouteSegment &segment, int mode, int kind) __asm__("FUN_081fdce4");
     int getRoutes(CNavRequester *client, int parent, CRouteList *list, int isActive) __asm__("FUN_081fe1e4");
