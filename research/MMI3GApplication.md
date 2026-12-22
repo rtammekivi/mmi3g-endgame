@@ -3833,8 +3833,6 @@ calls of any other. Parked:
 - `0826ad60` (`CTmcRdsDriver`, send a report): 96 of 99; the firmware tests the send result as `not; shld #-31; and #1; tst`, a `bool`
   helper gives `extu.b` for the `and`, an `int` one `cmp/pz`. Ruled out: `!failed()`, `& 1`, `~x >> 31`, locals.
 - `0826b148` (`CTmcRdsDriver`, request switch): equal count; the firmware reuses the "is off" flag with `cmp/pl; bt.s`, ours with `tst; bf.s`.
-- `0826b604` (`CTmcRdsDriver`, complete a station): equal count; the firmware reloads code and service after the stores. Ruled out:
-  bit fields, signed code.
 - `0826b684` (`CTmcRdsDriver`, send requests): 233 of 235; the firmware addresses the first entry through a pointer to its code.
 - `0826b8f0` (`CTmcRdsDriver`, init): 123 of 122; the firmware keeps the zero in r9 and the store base in r2, ours swaps them.
 - `0826bc5c` (`CTmcRdsDriver`, station list entry): equal count; at the first entry the firmware loads the -1 of the list state before the

@@ -246,3 +246,22 @@ void CTmcRdsDriver::setTuner(int isOn)
     else
         note(5);
 }
+
+static inline void setKey(STmcServiceKey *key, const STmcRdsStation *station)
+{
+    key->m_country = tmcCodeCountry(station->m_code);
+    key->m_table = station->m_table;
+    key->m_service = station->m_service;
+}
+
+void CTmcRdsDriver::completeStation(STmcRdsStation *station)
+{
+    setKey(&station->m_key, station);
+    station->m_frequency = 0xffff;
+    if (station->m_isEncrypted) {
+        if (!m_resolver)
+            station->m_isEncrypted = 0;
+        else if (!m_resolver->map(tmcServiceKey(station->m_code, station->m_service), (STmcResolvedKey *)&station->m_key))
+            station->m_isEncrypted = 0;
+    }
+}
