@@ -3705,6 +3705,8 @@ split src/MMI3GApplication/nav/navCoreHelpers.cc
 split src/MMI3GApplication/nav/navCoreMessageHandlers_static.cc
 split src/MMI3GApplication/nav/trafficEventList_find.cc
 split src/MMI3GApplication/nav/prepareUpdate.cc
+split src/MMI3GApplication/nav/CdmMutexStaticInit.cc
+split src/MMI3GApplication/nav/unitScale.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
@@ -4969,6 +4971,7 @@ split src/MMI3GApplication/hb/CHBJobIdStaticInit.cc
 split src/MMI3GApplication/hb/attributeErrorNotify.cc
 split src/MMI3GApplication/hb/singletonCallbacks.cc
 split src/MMI3GApplication/hb/CHBInstanceKeyDtors.cc
+split src/MMI3GApplication/hb/CIconBitmapStaticInit.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
@@ -5905,5 +5908,12 @@ split src/MMI3GApplication/mapviewer/CGGlobeRenderer_order.cc
 split src/MMI3GApplication/mapviewer/glResources.cc
 split src/MMI3GApplication/mapviewer/mapViewStateConversions.cc
 split src/MMI3GApplication/mapviewer/CGMatrixOperators.cc
+split src/MMI3GApplication/mapviewer/CGMapRotationStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapScrollerStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapSettingsForwarder.cc
+split src/MMI3GApplication/mapviewer/intersectLines.cc
+split src/MMI3GApplication/mapviewer/mapviewClientVersionStaticInit.cc
+split src/MMI3GApplication/mapviewer/mapviewerVersionStaticInit.cc
+split src/MMI3GApplication/mapviewer/nullScreenPointStaticInit.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
