@@ -81,6 +81,11 @@ private:
 class CRouteDestination {
 public:
     const CLocation &location() const __asm__("FUN_0811e52c");
+    const CLocation &detail() const __asm__("FUN_0811e53c");
+    const CLocation &guidable() const __asm__("FUN_081270ee");
+    void setLocation(const CLocation &location) __asm__("FUN_08344ad4");
+    void setDetail(const CLocation &detail) __asm__("FUN_0810f558");
+    void setGuidable(const CLocation &guidable) __asm__("FUN_0810f570");
     CHBString toString() const __asm__("FUN_0833f418");
 };
 
@@ -90,6 +95,7 @@ public:
     ~CRoute();
     int count() const __asm__("FUN_08127124");
     const CRouteDestination &at(int index) const __asm__("FUN_08135994");
+    CRouteDestination &at(int index) __asm__("FUN_08135994");
     const CRouteDestination &location(int index) const __asm__("FUN_0812fcb0");
 
     CRoute &operator=(const CRoute &other) __asm__("FUN_0833f170");
@@ -162,6 +168,8 @@ struct CTransformDescription {
 };
 
 struct CTransformDescriptions {
+    CTransformDescriptions();
+    ~CTransformDescriptions();
     CTransformDescriptions &operator=(const CTransformDescriptions &other) __asm__("FUN_085655c4");
 
     char m_0[8];
@@ -180,6 +188,7 @@ struct CRouteStation {
 
 class CRouteDescription {
 public:
+    CRouteDescription();
     CRouteDescription(const CRouteDescription &other);
     ~CRouteDescription();
     CRouteDescription &operator=(const CRouteDescription &other) __asm__("FUN_0856acd0");
@@ -189,6 +198,7 @@ public:
     int size() const { return m_count; }
     void remove(int index, int isKept) __asm__("FUN_08577a74");
     void read(CRoute &route) const __asm__("FUN_085cf08c");
+    void write(const CRoute &route) __asm__("FUN_085cf6d4");
 
     int m_count;
     int m_4[33];
@@ -198,16 +208,43 @@ public:
 class CPoiValue {
 public:
     CHBString toString() const __asm__("FUN_085cebc4");
+
+    char m_0[48];
+    int m_category;
 };
 
 struct CPoiValueList {
     CPoiValueList();
     ~CPoiValueList();
+    CPoiValueList &operator=(const CPoiValueList &other) __asm__("FUN_08578aac");
+    CPoiValue &at(int index) __asm__("FUN_08574cd4");
     const CPoiValue &at(int index) const __asm__("FUN_08574cd4");
     int count() const { return m_count; }
 
     int m_count;
     int m_4[19];
+};
+
+class CSelectionCriterionList {
+public:
+    CSelectionCriterionList();
+    ~CSelectionCriterionList();
+    CSelectionCriterionList &operator=(const CSelectionCriterionList &other) __asm__("FUN_080d6bd4");
+    const int &at(int index) const __asm__("FUN_0806baf8");
+    int count() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CHmiCriterionList {
+public:
+    CHmiCriterionList();
+    ~CHmiCriterionList();
+
+private:
+    int m_0[4];
 };
 
 class CSpellerValueList {
@@ -283,6 +320,7 @@ class CRoadInfoData;
 class CRoadInfo {
 public:
     int kind() const __asm__("FUN_08337270");
+    int itemType() const __asm__("FUN_08337404");
     int junctionType() const __asm__("FUN_08337308");
     int hasAttribute(int attribute) const __asm__("FUN_08336f4c");
     const CHBString &name(int type) const __asm__("FUN_08336fa8");
@@ -491,6 +529,8 @@ public:
     int replaceRecentRoute(CNavDevListener *listener, int id, const CRoute &route,
                            const CHBString &title) __asm__("FUN_08175b10");
     void setDemute(int demute) __asm__("FUN_0817563c");
+    void setListOptions(const int &listType, int enable, int minSegments, int maxSegments, int minDistance,
+                        int maxDistance, int shrinkList) __asm__("FUN_08175d48");
     void setDefaultRouteOptions(const CNavRouteOptions &options) __asm__("FUN_08175c6c");
     int getLiState(CNavDevListener *listener, int a) __asm__("FUN_08175ddc");
     int getSpellerState(CNavDevListener *listener, int a) __asm__("FUN_08176814");
@@ -521,6 +561,218 @@ public:
             return true;
         return false;
     }
+    bool getLispReturnCode(int &returnCode) const
+    {
+        int status = m_lispReturnCodeStatus;
+        returnCode = m_lispReturnCode;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiReturnCode(int &returnCode) const
+    {
+        int status = m_poiReturnCodeStatus;
+        returnCode = m_poiReturnCode;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispInput(CHBString &value) const
+    {
+        int status = m_lispInputStatus;
+        value = m_lispInput;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getCriterion(int &value) const
+    {
+        int status = m_criterionStatus;
+        value = m_criterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispFullMatch(int &value) const
+    {
+        int status = m_lispFullMatchStatus;
+        value = m_isLispFullMatch;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispUndoAvailable(int &value) const
+    {
+        int status = m_lispUndoStatus;
+        value = m_isLispUndoAvailable;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispValidCharacters(CHBString &value) const
+    {
+        int status = m_lispValidCharactersStatus;
+        value = m_lispValidCharacters;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispFirstCriterion(int &value) const
+    {
+        int status = m_lispFirstCriterionStatus;
+        value = m_lispFirstCriterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispSecondCriterion(int &value) const
+    {
+        int status = m_lispSecondCriterionStatus;
+        value = m_lispSecondCriterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispActive(int &value) const
+    {
+        int status = m_lispActiveStatus;
+        value = m_isLispActive;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLispAmbiguous(int &value) const
+    {
+        int status = m_lispAmbiguousStatus;
+        value = m_isLispAmbiguous;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiInput(CHBString &value) const
+    {
+        int status = m_poiInputStatus;
+        value = m_poiInput;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiCriterion(int &value) const
+    {
+        int status = m_poiCriterionStatus;
+        value = m_poiCriterion;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiFullMatch(int &value) const
+    {
+        int status = m_poiFullMatchStatus;
+        value = m_isPoiFullMatch;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiUndoAvailable(int &value) const
+    {
+        int status = m_poiUndoStatus;
+        value = m_isPoiUndoAvailable;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiValidCharacters(CHBString &value) const
+    {
+        int status = m_poiValidCharactersStatus;
+        value = m_poiValidCharacters;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getRefinementRequired(int &value) const
+    {
+        int status = m_refinementStatus;
+        value = m_isRefinementRequired;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getLocation(CLocation &value) const
+    {
+        int status = m_locationStatus;
+        value = m_location;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getValidDestination(int &value) const
+    {
+        int status = m_validDestinationStatus;
+        value = m_isValidDestination;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getStreetListAvailable(int &value) const
+    {
+        int status = m_streetListStatus;
+        value = m_isStreetListAvailable;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getTownListAvailable(int &value) const
+    {
+        int status = m_townListStatus;
+        value = m_isTownListAvailable;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getCriteria(CSelectionCriterionList &value) const
+    {
+        int status = m_criteriaStatus;
+        value = m_criteria;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiContext(CLocation &value) const
+    {
+        int status = m_poiContextStatus;
+        value = m_poiContext;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiDetail(CLocation &value) const
+    {
+        int status = m_poiDetailStatus;
+        value = m_poiDetail;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    bool getPoiValidDestination(int &value) const
+    {
+        int status = m_poiValidDestinationStatus;
+        value = m_isPoiValidDestination;
+        if (status == 2)
+            return true;
+        return false;
+    }
+    int lispActiveStatus() const { return m_lispActiveStatus; }
+    int isLispActive() const { return m_isLispActive; }
+    int lispValuesStatus() const { return m_lispValuesStatus; }
+    const CSpellerValueList &lispValues() const { return m_lispValues; }
+    int lispCountStatus() const { return m_lispCountStatus; }
+    int lispCount() const { return m_lispCount; }
+    int poiValuesStatus() const { return m_poiValuesStatus; }
+    const CSpellerValueList &poiValues() const { return m_poiValues; }
+    int poiCountStatus() const { return m_poiCountStatus; }
+    int poiCount() const { return m_poiCount; }
+    int poiContextStatus() const { return m_poiContextStatus; }
+    const CLocation &poiContext() const { return m_poiContext; }
     int locationStatus() const { return m_locationStatus; }
     const CLocation &location() const { return m_location; }
     int criterionStatus() const { return m_criterionStatus; }
@@ -531,11 +783,39 @@ public:
     const CNavStateContainer &poiState() const { return m_poiState; }
 
 private:
-    char m_0[216];
+    char m_0[200];
+    CSelectionCriterionList m_criteria;
     CLocation m_location;
-    char m_248[32];
+    char m_248[4];
+    int m_isRefinementRequired;
+    char m_256[8];
+    int m_isValidDestination;
+    int m_isStreetListAvailable;
+    int m_isTownListAvailable;
+    CHBString m_lispInput;
     int m_criterion;
-    char m_284[488];
+    char m_284[12];
+    int m_isLispFullMatch;
+    int m_isLispUndoAvailable;
+    int m_lispFirstCriterion;
+    int m_lispSecondCriterion;
+    int m_isLispActive;
+    int m_isLispAmbiguous;
+    CHBString m_lispValidCharacters;
+    CSpellerValueList m_lispValues;
+    int m_lispCount;
+    char m_416[148];
+    CHBString m_poiInput;
+    CLocation m_poiContext;
+    int m_poiCriterion;
+    CLocation m_poiDetail;
+    char m_636[8];
+    int m_isPoiFullMatch;
+    char m_648[4];
+    int m_isPoiUndoAvailable;
+    int m_isPoiValidDestination;
+    char m_660[108];
+    CHBString m_poiValidCharacters;
     CSpellerValueList m_poiValues;
     int m_poiCount;
     CRoute m_currentRoute;
@@ -543,18 +823,52 @@ private:
     int m_currentRouteStatus;
     char m_4348[24];
     int m_locationStatus;
-    char m_4376[20];
+    int m_lispValidCharactersStatus;
+    int m_validDestinationStatus;
+    int m_criteriaStatus;
+    char m_4388[4];
+    int m_lispValuesStatus;
     int m_criterionStatus;
-    char m_4400[128];
+    int m_lispInputStatus;
+    char m_4404[4];
+    int m_refinementStatus;
+    int m_lispCountStatus;
+    int m_lispFullMatchStatus;
+    char m_4420[8];
+    int m_lispUndoStatus;
+    char m_4432[4];
+    int m_townListStatus;
+    int m_streetListStatus;
+    char m_4444[12];
+    int m_lispActiveStatus;
+    int m_lispFirstCriterionStatus;
+    int m_lispSecondCriterionStatus;
+    int m_lispAmbiguousStatus;
+    char m_4472[28];
+    int m_poiUndoStatus;
+    int m_poiInputStatus;
+    char m_4508[4];
+    int m_poiContextStatus;
+    int m_poiValidDestinationStatus;
+    int m_poiFullMatchStatus;
+    int m_poiValidCharactersStatus;
     int m_poiCountStatus;
     int m_poiValuesStatus;
-    char m_4536[156];
+    char m_4536[12];
+    int m_poiCriterionStatus;
+    int m_poiDetailStatus;
+    char m_4556[132];
+    int m_lispReturnCodeStatus;
     int m_liStateStatus;
     char m_4696[12];
     int m_poiStateStatus;
-    char m_4712[648];
+    char m_4712[8];
+    int m_poiReturnCodeStatus;
+    char m_4724[16];
+    int m_poiReturnCode;
+    char m_4744[616];
     CNavStateContainer m_liState;
-    int m_5384;
+    int m_lispReturnCode;
     CNavStateContainer m_poiState;
 };
 
@@ -581,6 +895,7 @@ public:
     const int &isLiUpdated() const { return m_isLiUpdated; }
     void setLocation(const CLocation &location) { m_location = location; }
     void setLanguage(const CLocation &language) { m_language = language; }
+    void setGuidable(const CLocation &guidable) { m_guidable = guidable; }
     void setZipCodeExpanded(int isExpanded) { m_isZipCodeExpanded = isExpanded; }
     void setTransformNeeded(int isNeeded) { m_isTransformNeeded = isNeeded; }
     void startInput() __asm__("FUN_085a64b0");
@@ -657,9 +972,19 @@ private:
     int m_0;
 };
 
+class CNavPoiNotifier {
+public:
+    void onValueList() __asm__("FUN_08592f28");
+
+private:
+    int m_0;
+};
+
 class CNavJob;
 
 class CNavJobQueue;
+
+class CNavManeuverPois;
 
 class CSPHNavigation {
 public:
@@ -691,7 +1016,7 @@ public:
     virtual void vf64();
     virtual void updateRouteList(const CRouteListElements &elements);
     virtual void vf6c();
-    virtual void vf70();
+    virtual void updateManeuverPois(const CNavManeuverPois &pois);
     virtual void vf74();
     virtual void vf78();
     virtual void vf7c();
@@ -822,9 +1147,15 @@ public:
     virtual void vf270();
     virtual void responseLiGetState(const CNavStateBytes &state);
     virtual void vf278();
-    virtual void vf27c();
-    virtual void vf280();
-    virtual void vf284();
+    virtual void updateLispSpeller(const CHBString &input, const int &criterion, const int &isFullMatch,
+                                   const int &isUndoAvailable, const CHBString &validCharacters,
+                                   const int &firstCriterion, const int &secondCriterion, const int &isActive,
+                                   const int &isAmbiguous, const int &returnCode);
+    virtual void updateLiCurrentState(const int &isRefinementRequired, const CTransformDescriptions &descriptions,
+                                      const int &isValidDestination, const int &isStreetListAvailable,
+                                      const int &isTownListAvailable, const CHmiCriterionList &criteria,
+                                      const int &returnCode);
+    virtual void updateLispValues(const CPoiValueList &values, const int &count);
     virtual void requestPoiDetails(const CLocationDescriptions &descriptions);
     virtual void updatePoiValues(const CPoiValueList &values, const int &count);
     virtual void vf290();
@@ -862,6 +1193,10 @@ private:
     char m_4[1896];
 };
 
+class CNavManeuvers;
+struct CNavSignEntry;
+template <class T> class CHBList;
+
 class CSPHNavAudiNG3Impl : public CSPHNavigation,
                             public CNavDevListener,
                             public CNavVoiceListener,
@@ -873,6 +1208,8 @@ public:
     void sendDistToNextDestination() __asm__("FUN_0856fd70");
     void sendTimeToNextDestination() __asm__("FUN_0856fe00");
     void sendDistToManeuver() __asm__("FUN_0856fe90");
+    void sendManeuverList(const CNavManeuvers &maneuvers) __asm__("FUN_08579414");
+    void updateSigns(const CHBList<CNavSignEntry> &signs) __asm__("FUN_08574d44");
     void onETC_TestCommandUpdate(const int &command, const int &status) __asm__("FUN_0856ff3c");
     void requestAfaRepeat(const int &demute, const int &source) __asm__("FUN_085700ec");
     void requestLiGetState() __asm__("FUN_085705c0");
@@ -934,8 +1271,8 @@ public:
     void checkRCCI() __asm__("FUN_08576ec4");
     void sendAclineCommand(const CHBString &command) __asm__("FUN_08576f58");
     void requestRgSetRouteGuidanceMode(const int &mode) __asm__("FUN_0857706c");
-    void sendLiState(int speller, int isChanged, const CHBString &text, int isInitial,
-                     const CLocation &location, const CLocation &country, const CLocation &city) __asm__("FUN_08577400");
+    void sendLiState(int speller, int isChanged, const CHBString &town, int isInitial,
+                     const CLocation &initialDetail, const CLocation &initialLocation, const CLocation &guidable) __asm__("FUN_08577400");
     void requestLiSetCurrentLD(const CTransformDescriptions &descriptions) __asm__("FUN_08577aec");
     void requestLiGetCurrentState() __asm__("FUN_085779a4");
     void responseLiGetStateResult() __asm__("FUN_08572970");
@@ -954,12 +1291,15 @@ private:
     CRouteDescription m_route;
     int m_2688;
     int m_isInputAutoSelected;
-    char m_2696[12];
+    int m_hasReturnCode;
+    char m_2700[8];
     CNavSpeller *m_speller;
     CNavSpellerTask m_spellerTask;
     char m_2716[44];
     CNavSdsCtrl *m_sds;
-    char m_2764[960];
+    char m_2764[432];
+    CNavPoiNotifier m_poiNotifier;
+    char m_3200[524];
     CRouteCostList m_originalCosts;
     CRouteCostList m_changedCosts;
     int m_reachedDestination;
@@ -986,7 +1326,8 @@ private:
     int m_distanceToDestination;
     int m_timeToDestination;
     int m_airDistanceToDestination;
-    char m_4900[16];
+    int m_signCount;
+    char m_4904[12];
     CNavJobQueue *m_jobQueue;
     unsigned int m_maximumSatelliteTime;
     int m_satelliteTime;
@@ -994,7 +1335,10 @@ private:
     int m_guidanceMode;
     CHBString m_routeOptions;
     int m_isRouteRequested;
-    char m_6060[196];
+    char m_6060[184];
+    int m_isPoiListEnabled;
+    int m_isPoiListDisabled;
+    int m_6252;
     int m_routeOptionsState;
     int m_selectionCriterion;
     CHBStringQueue m_aclineQueue;
