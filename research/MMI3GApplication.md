@@ -4207,6 +4207,9 @@ Parked functions, with the best attempt and what was ruled out:
   out: other compare bodies, loop forms and flag sets.
 - `08d22690` (copy constructor of two points and a scale): the firmware loads the scale before it stores the second point, ours after.
   Ruled out: body assignments, point and scale classes with their own copy constructors, an array of points.
+- `08d3fac8` (`CGMapViewImpl::navInfoChanged`): the firmware loads the source state into `r1` and copies it to `r0` for the compare, and
+  keeps the item id in `r1` over the test of the name mode; ours loads into `r0` and reads the id twice. Ruled out: a `switch`, a
+  state reference, an id local, an item reference, ternaries both ways.
 - `08d2006c`, `08d2012c` (`CGNameImageTable` lookups): the slot address is the index plus the page in the firmware
   (`mov r11,r6; add r1,r6`), the page plus the index in ours. Ruled out: `index + page`, `index[page]`, a slot reference, an inline
   slot getter, an `int` index, integer arithmetic.
