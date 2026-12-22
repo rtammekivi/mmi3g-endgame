@@ -334,6 +334,7 @@ split src/MMI3GApplication/hb/CSPProfMgrAdbClientBase.cc
 split src/MMI3GApplication/hb/CSPProfMgrBTHSClientBase.cc
 split src/MMI3GApplication/hb/CSPSmsForBthsClientBase.cc
 split src/MMI3GApplication/hb/CSPSmsForBthsClientBaseMessage.cc
+split src/MMI3GApplication/hb/CSPSmsForBthsProxyMessage.cc
 split src/MMI3GApplication/hb/CSPSwdlClientClientBase.cc
 split src/MMI3GApplication/hb/CSPSwdlConfigClientBase.cc
 split src/MMI3GApplication/hb/CSPSwdlDevCtrlClientBase.cc
