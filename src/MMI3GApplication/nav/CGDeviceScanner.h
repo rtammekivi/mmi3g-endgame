@@ -12,19 +12,7 @@ public:
     void updateRescan() __asm__("FUN_08dd67fc");
 };
 
-class CGApplicationMonitor {
-public:
-    CGApplicationMonitor(class CGDeviceScanner *scanner, CHBNetworkMasterDiagStub *diagnostics,
-                         const CHBMOSTServiceAddressList *services, CHBNetServiceWrapper *netService);
-    virtual ~CGApplicationMonitor();
-    static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
-    void stop() __asm__("FUN_08de1a44");
-    void restart(const CHBContextIdList &devices) __asm__("FUN_08de281c");
-    void update(const CHBContextIdList &devices) __asm__("FUN_08de2624");
-
-private:
-    int m_4[44];
-};
+class CGApplicationMonitor;
 
 struct CHBScannedDevice {
     int requests;

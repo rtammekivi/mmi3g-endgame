@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CHBTimerListenerD2Ev=0x080857fc _ZN20CHBMostEventListenerD2Ev=0x08dd5160 _ZN15CGDeviceScannerD0Ev=0x08ddbcb4 _ZN15CGDeviceScannerD1Ev=0x08ddbd74 _ZTV15CGDeviceScanner=0x09854d44 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN7CHBListItEC1Ev=0x0806244c _ZN7CHBListItED1Ev=0x080624a4 _ZN7CHBListI16CHBScannedDeviceED1Ev=0x08ddbc80 _ZN18CHBMOSTServiceListC1Ei=0x080631a4 _ZN18CHBMOSTServiceListD1Ev=0x08063174 _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN16CHBContextIdListC1Ei=0x08dd8d30 _ZN16CHBContextIdListD1Ev=0x08dd8d54 _ZN9CHBStringD1Ev=0x08077774 _ZdlPv=0x0807e414 memset=0x0804b7cc */
-#include "CGDeviceScanner.h"
+#include "CGApplicationMonitor.h"
 
 int hbThreadId() __asm__("FUN_08083014");
 int hbMostInstanceId() __asm__("FUN_092176e8");
