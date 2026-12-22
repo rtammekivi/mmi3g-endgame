@@ -14,6 +14,18 @@ struct CMmeSyncStatus {
     int m_20;
 };
 
+struct CMediaCopyStatus {
+    unsigned long long m_queueId;
+    unsigned long long m_sourceFileId;
+    unsigned long long m_destinationFileId;
+    int m_units;
+    int m_28;
+    unsigned long long m_position;
+    unsigned long long m_length;
+};
+
+int operator!=(const CMediaCopyStatus &a, const CMediaCopyStatus &b) __asm__("FUN_08f9c9c0");
+
 class CMmeApi {
 public:
     CMmeApi(const CHBString &path, const CHBString &name, int checkTimeouts, unsigned timeout, unsigned b);
@@ -29,6 +41,7 @@ public:
     int setPlayListStatement(unsigned long long id, const CHBString &statement) __asm__("FUN_08f96b3c");
     int createPlayList(unsigned long long mediaId, const CHBString &name, unsigned long long &id)
         __asm__("FUN_08f96c50");
+    int getMediaCopyStatus(CMediaCopyStatus *status) __asm__("FUN_08f9711c");
     int getSyncStatus(CMmeSyncStatus *entries, unsigned *count) __asm__("FUN_08f97824");
     int syncFile(unsigned long long mediaId, const CHBString &path, unsigned long long fileId, int &syncId)
         __asm__("FUN_08f97970");

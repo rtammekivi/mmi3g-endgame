@@ -36,6 +36,10 @@ struct CMmeSyncErrorData {
     int m_param;
 };
 
+struct CMmeRawData {
+    char m_0[48];
+};
+
 struct CMmeSyncStatusList {
     CMmeSyncStatus m_entries[8];
 };
@@ -43,6 +47,10 @@ struct CMmeSyncStatusList {
 class CMmeEvent {
 public:
     CMmeEvent(int type, unsigned long long data);
+    CMmeEvent(int type, const CMmeStoreData &store, const CMmeSyncStatusList &states, unsigned stateCount);
+    CMmeEvent(int type, const CMmeFolderData &folder);
+    CMmeEvent(const CMmeStateData &state);
+    CMmeEvent(const CMmeSyncErrorData &error);
     CMmeEvent(const CMmeEvent &other);
     virtual ~CMmeEvent();
 
@@ -57,7 +65,7 @@ public:
         CMmeFolderData m_folder;
         CMmeStateData m_state;
         CMmeSyncErrorData m_syncError;
-        char m_raw[48];
+        CMmeRawData m_raw;
     };
     CMmeSyncStatusList m_states;
     unsigned m_stateCount;
