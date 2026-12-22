@@ -3172,3 +3172,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `085aba00` (`CWndClient::receiveWindowPane`): the address of the second `isEnabled` in the event loop is shared with the
     first (`r8`) and the inner loop compares a separate zero with the count; ours loads the address again and compares the
     counter. Ruled out: counter scopes, `while`, an event reference, `int` for `bool`, the cse, gcse, jump and loop flags.
+  - `085ae464`, `085ae00c`, `085adbf0` (`CSPHTmcShmPresCtl`: shared memory start, `responseReadInt`, set deactivated) share one block
+    that appends three 24-byte filters (two ints, a mask byte, two 3-byte times, a name) built in locals `filter`, `from`, `to`.
+    Everything else of the first two matches in C++; in the block the stores of the two ints come later than ours. One inline
+    setter per time field gives the registers. Ruled out: all orders of the assignments, wrapper classes, temporaries, one
+    setter for the filter, bitfields, all flags.
