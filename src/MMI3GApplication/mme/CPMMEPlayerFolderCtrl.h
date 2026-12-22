@@ -246,17 +246,18 @@ public:
 
     int m_0[5];
     unsigned long long m_maxTimestamp;
-    int m_1c[2];
+    long long m_ownTimestamp;
     unsigned long long m_globalTimestamp;
     unsigned m_sizeFlags;
-    int m_48[6];
+    int m_30;
+    int m_34[5];
 };
 
 class CFolderMediumKey {
 public:
     ~CFolderMediumKey();
+    CFolderMediumKey &operator=(const CFolderMediumKey &key) __asm__("FUN_091825cc");
 
-public:
     int m_0[3];
 };
 
@@ -292,6 +293,7 @@ public:
 class CFolderSelection {
 public:
     ~CFolderSelection();
+    void reset() __asm__("FUN_087bda78");
 
 private:
     int m_0[14];
@@ -392,6 +394,8 @@ public:
     void onTimestamp(int id, CMediaResultSet *result) __asm__("FUN_087b8958");
     void dropTemp() __asm__("FUN_087b96f8");
     void selectResult(const int &error, CMediaResultSet *result) __asm__("FUN_087b8bd0");
+    void setSource(const CFolderMediumKey &key) __asm__("FUN_087c0588");
+    void stopQueries() __asm__("FUN_087c046c");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -417,7 +421,8 @@ private:
     CPlaylistEntry m_entry;
     int m_syncPending;
     int m_lastSyncPending;
-    int m_390[5];
+    long long m_pendingID;
+    int m_398[3];
     int m_skipPrevious;
     int m_playlistMode;
     unsigned long long m_playlistID;
