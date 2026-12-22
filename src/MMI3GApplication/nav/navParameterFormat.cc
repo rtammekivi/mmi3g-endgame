@@ -71,6 +71,10 @@ private:
     const char *m_data __attribute__((packed));
 };
 
+class CShortEnumPayload;
+class CSignedBytePayload;
+class CTextPayload;
+
 #define READ_PARAMETERS const unsigned char *buffer, unsigned int size, const unsigned char **position
 #define FORMAT_PARAMETERS READ_PARAMETERS, int target, int option
 
@@ -113,6 +117,26 @@ int readLongValue(READ_PARAMETERS, unsigned int *value) __asm__("FUN_08e9eac8");
 int writeLongParameter(char *buffer, unsigned int size, const int *id, const unsigned int *value) __asm__("FUN_08e9fd8c");
 int readLongParameter(const unsigned char *buffer, unsigned int size, unsigned int *value) __asm__("FUN_08e9fea4");
 int writePointParameter(char *buffer, unsigned int size, const int *id, const int *value) __asm__("FUN_08e9ff60");
+int readTextPoint(READ_PARAMETERS, int *value) __asm__("FUN_08ea000c");
+int readPointValue(READ_PARAMETERS, int *value) __asm__("FUN_08e9ed78");
+int readPointParameter(const unsigned char *buffer, unsigned int size, int *value) __asm__("FUN_08ea0070");
+int getShortEnumType(const CShortEnumPayload *value) __asm__("FUN_08ea011c");
+int readTextShortEnum(READ_PARAMETERS, CShortEnumPayload *value) __asm__("FUN_08ea012c");
+int readShortEnumValue(READ_PARAMETERS, CShortEnumPayload *value) __asm__("FUN_08e9ee08");
+int readShortEnumParameter(const unsigned char *buffer, unsigned int size, CShortEnumPayload *value) __asm__("FUN_08ea0190");
+int getSignedByteType(const CSignedBytePayload *value) __asm__("FUN_08ea023c");
+int readTextSignedByte(READ_PARAMETERS, CSignedBytePayload *value) __asm__("FUN_08ea024c");
+int readSignedByteValue(READ_PARAMETERS, CSignedBytePayload *value) __asm__("FUN_08e9ecf8");
+int readSignedByteParameter(const unsigned char *buffer, unsigned int size, CSignedBytePayload *value) __asm__("FUN_08ea02b8");
+int getBlockType(const CPayloadBuffer *value) __asm__("FUN_08ea0364");
+int writeBlockValue(char *buffer, unsigned int size, unsigned int *position, const CPayloadBuffer *value) __asm__("FUN_0820ccb8");
+int writeBlockParameter(char *buffer, unsigned int size, const int *id, const CPayloadBuffer *value) __asm__("FUN_08ea0374");
+int getTextType(const CTextPayload *value) __asm__("FUN_08ea0420");
+int writeTextValue(char *buffer, unsigned int size, unsigned int *position, const CTextPayload *value) __asm__("FUN_0820449c");
+int writeTextParameter(char *buffer, unsigned int size, const int *id, const CTextPayload *value) __asm__("FUN_08ea0430");
+int readTextBlock(READ_PARAMETERS, CPayloadBuffer *value) __asm__("FUN_08ea04dc");
+int readBlockValue(READ_PARAMETERS, CPayloadBuffer *value) __asm__("FUN_08e9ee40");
+int readBlockParameter(const unsigned char *buffer, unsigned int size, CPayloadBuffer *value) __asm__("FUN_08ea0540");
 
 extern const char emptyText[] __asm__("s_0987ef30");
 extern const char emptyText2[] __asm__("s_0987ef34");
@@ -359,5 +383,93 @@ int writePointParameter(char *buffer, unsigned int size, const int *id, const in
     result = result && writeShort(buffer, size, &position, (unsigned short)*id);
     result = result && writeChar(buffer, size, &position, (unsigned char)getPointType(value));
     result = result && writePointValue(buffer, size, &position, value);
+    return result;
+}
+
+int readPointParameter(const unsigned char *buffer, unsigned int size, int *value)
+{
+    const unsigned char *position = buffer + 2;
+    int result = 1;
+    int expected = getPointType(value);
+    int type = 0;
+    if (readType(buffer, size, &position, &type)) {
+        if (type == NAV_TEXT)
+            result = readTextPoint(buffer, size, &position, value);
+        else if (type == expected)
+            result = readPointValue(buffer, size, &position, value);
+        else
+            result = 0;
+    }
+    return result;
+}
+
+int readShortEnumParameter(const unsigned char *buffer, unsigned int size, CShortEnumPayload *value)
+{
+    const unsigned char *position = buffer + 2;
+    int result = 1;
+    int expected = getShortEnumType(value);
+    int type = 0;
+    if (readType(buffer, size, &position, &type)) {
+        if (type == NAV_TEXT)
+            result = readTextShortEnum(buffer, size, &position, value);
+        else if (type == expected)
+            result = readShortEnumValue(buffer, size, &position, value);
+        else
+            result = 0;
+    }
+    return result;
+}
+
+int readSignedByteParameter(const unsigned char *buffer, unsigned int size, CSignedBytePayload *value)
+{
+    const unsigned char *position = buffer + 2;
+    int result = 1;
+    int expected = getSignedByteType(value);
+    int type = 0;
+    if (readType(buffer, size, &position, &type)) {
+        if (type == NAV_TEXT)
+            result = readTextSignedByte(buffer, size, &position, value);
+        else if (type == expected)
+            result = readSignedByteValue(buffer, size, &position, value);
+        else
+            result = 0;
+    }
+    return result;
+}
+
+int writeBlockParameter(char *buffer, unsigned int size, const int *id, const CPayloadBuffer *value)
+{
+    unsigned int position = 0;
+    bool result = true;
+    result = result && writeShort(buffer, size, &position, (unsigned short)*id);
+    result = result && writeChar(buffer, size, &position, (unsigned char)getBlockType(value));
+    result = result && writeBlockValue(buffer, size, &position, value);
+    return result;
+}
+
+int writeTextParameter(char *buffer, unsigned int size, const int *id, const CTextPayload *value)
+{
+    unsigned int position = 0;
+    bool result = true;
+    result = result && writeShort(buffer, size, &position, (unsigned short)*id);
+    result = result && writeChar(buffer, size, &position, (unsigned char)getTextType(value));
+    result = result && writeTextValue(buffer, size, &position, value);
+    return result;
+}
+
+int readBlockParameter(const unsigned char *buffer, unsigned int size, CPayloadBuffer *value)
+{
+    const unsigned char *position = buffer + 2;
+    int result = 1;
+    int expected = getBlockType(value);
+    int type = 0;
+    if (readType(buffer, size, &position, &type)) {
+        if (type == NAV_TEXT)
+            result = readTextBlock(buffer, size, &position, value);
+        else if (type == expected)
+            result = readBlockValue(buffer, size, &position, value);
+        else
+            result = 0;
+    }
     return result;
 }
