@@ -265,8 +265,12 @@
 0806670c src/SSSProcess/dsrenroll/DSR_SetPatterns.c
 08066e38 src/SSSProcess/dsrenroll/DeletePatterns.c
 08066fd8 src/SSSProcess/dsrenroll/DSR_DeletePatterns.c
+0806920c src/SSSProcess/dsrenroll/DsrEnrollCallback.c
+08069598 src/SSSProcess/dsrenroll/SSDsrEnroll_HandleTimeout.c
 08069868 src/SSSProcess/dsrenroll/DSR_Finish.c
 080699e8 src/SSSProcess/dsrenroll/SSDSR_VoiceEnrollTimeout_cb.c
+08069a48 src/SSSProcess/dsrenroll/DSR_VoiceEnroll.c
+08069f58 src/SSSProcess/dsrenroll/DSR_CheckUtterances.c
 0806a234 src/SSSProcess/dsrenroll/DSR_GetPromptGetStatus.c
 0806a45c src/SSSProcess/dsrenroll/DSR_GetPromptWait.c
 0806a5ec src/SSSProcess/dsrenroll/DSR_DeletePrompt.c
