@@ -36,6 +36,10 @@ public:
     CNavPayload(const CNavPayload &other);
     ~CNavPayload();
     int size() const { return m_size; }
+    unsigned remaining() const
+    {
+        return (unsigned)m_size > (unsigned)m_position ? (unsigned)m_size - (unsigned)m_position : 0;
+    }
     const char *data() const __asm__("FUN_0807d964");
     void reserve(int size) __asm__("FUN_0807db4c");
     int append(const void *data, unsigned size)
@@ -69,10 +73,17 @@ public:
     }
     void writeCount(int count) __asm__("FUN_08df0550");
     void writeText(const CHBString &text) __asm__("FUN_08df07ac");
+    void rewind() __asm__("FUN_08df0924");
+    void readByte(unsigned char *value) __asm__("FUN_08df0278");
+    void readShort(unsigned short *value) __asm__("FUN_08df02ec");
+    void readInt(int *value) __asm__("FUN_08df037c");
+    void readCount(int *count) __asm__("FUN_08df0424");
+    void setEncoding(int encoding) { m_encoding = encoding; }
     int length() const __asm__("FUN_081b0284");
 
 private:
-    int m_24[3];
+    int m_24[2];
+    int m_encoding;
 };
 
 class CNavDataObject {

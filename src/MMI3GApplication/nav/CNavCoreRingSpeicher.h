@@ -18,6 +18,8 @@ public:
     CNavOrderTypeList(int capacity);
     ~CNavOrderTypeList();
     void append(const int &order) __asm__("FUN_0806dfe8");
+    void insert(int index, int count, const int *orders) __asm__("FUN_0806dee8");
+    void resize(int count, const int &order) __asm__("FUN_0806de7c");
 
 private:
     int m_0[4];
@@ -38,6 +40,7 @@ public:
     int isInit() __asm__("FUN_08e45fe0");
     int openRouteDisplayChannel() __asm__("FUN_08e49264");
     int openPositioningChannel() __asm__("FUN_08e4975c");
+    int openNewTripChannel() __asm__("FUN_08e48874");
     int openControlChannel() __asm__("FUN_08e4837c");
     int openServiceChannel() __asm__("FUN_08e46de4");
 

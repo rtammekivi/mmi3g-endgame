@@ -4046,6 +4046,17 @@ split src/MMI3GApplication/nav/CSNCNavPositioningImpl_readRing.cc
 split src/MMI3GApplication/nav/CSNCNavPositioningImpl_requests.cc
 split src/MMI3GApplication/nav/CSNCNavPositioningImpl_results.cc
 split src/MMI3GApplication/nav/CSNCPowerOnOffImpl.cc
+split src/MMI3GApplication/nav/CNavRouteDeviation.cc
+split src/MMI3GApplication/nav/CNavRouteFromGRM.cc
+split src/MMI3GApplication/nav/CNavRouteFromGRM_readRing.cc
+split src/MMI3GApplication/nav/CNavRouteFromGRM_requests.cc
+split src/MMI3GApplication/nav/CNavRouteFromICB.cc
+split src/MMI3GApplication/nav/CNavRouteGRMQueue_readRing.cc
+split src/MMI3GApplication/nav/CNavRouteGRMQueue_requests.cc
+split src/MMI3GApplication/nav/CSNCNavRouteImpl.cc
+split src/MMI3GApplication/nav/CSNCNavRouteImpl_readRing.cc
+split src/MMI3GApplication/nav/CSNCNavRouteImpl_requests.cc
+split src/MMI3GApplication/nav/CSNCNavRoute_NewTrip.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
