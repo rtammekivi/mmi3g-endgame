@@ -5,6 +5,8 @@
 
 #include "CISLitSearchPool.h"
 
+class CLwtNameTable;
+
 class CLwtLitAccess {
 public:
     int search(CISLitColumns *columns, int mode) __asm__("FUN_08f09684");
@@ -15,6 +17,9 @@ public:
     void *getSource() __asm__("FUN_08f09668");
 
     CISLitDecodeTree *getTree() const __asm__("FUN_08f1aac0");
+
+    CLwtNameTable *getNameTable() const __asm__("FUN_08f1e730");
+    unsigned long long getColumnFlags() __asm__("FUN_08f07144");
 
     CISLitDatabase *m_database;
     CISLitSearchPool *m_pool;

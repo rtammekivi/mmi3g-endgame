@@ -7,11 +7,73 @@ class CNavDataQueue;
 
 class CLwtPoiResultHandle;
 
+class CISLitColumns;
+
+struct SLwtPoiFilter {
+    SLwtPoiFilter() __asm__("FUN_08efcea8");
+
+    int m_values[3];
+};
+
+struct SLwtPoiMessage {
+    enum { TextSize = 120, OptionSize = 256 };
+
+    CNavDataQueue *m_queue;
+    int m_4;
+    unsigned short m_job;
+    unsigned short m_handle;
+    int m_kind;
+    int m_command;
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_length;
+    int m_maximum;
+    short m_language;
+    int m_mode;
+    int m_flags;
+    int m_country;
+    char m_name[TextSize];
+    char m_street[TextSize];
+    char m_city[TextSize];
+    SLwtPoiFilter m_filters[64];
+    unsigned short m_filterAmount;
+    int m_1188;
+    int m_1192;
+    char m_phone[TextSize];
+    char m_detail[TextSize];
+    int m_1436;
+    int m_1440;
+    int m_1444;
+    char m_selection[OptionSize];
+    char m_options[OptionSize];
+    int m_1960;
+    int m_1964;
+    int m_1968;
+    int m_1972;
+    int m_1976;
+};
+
 struct SLwtPoiRequest {
-    enum { NameSize = 120, NameAmount = 33, SearchCategory = 1 };
+    enum { NameSize = 120, NameAmount = 33, SearchCategory = 1, SearchNames = 2, FilterAmount = 64 };
 
     CNavDataQueue *getQueue() const __asm__("FUN_08f16f24");
     int hasNames() const __asm__("FUN_08f16f34");
+    SLwtPoiRequest();
+    void copyMessage(const SLwtPoiMessage *message, int search) __asm__("FUN_08f1e16c");
+    void setCategory(const SLwtPoiMessage *message) __asm__("FUN_08f1e2b8");
+    void setNames(const SLwtPoiMessage *message) __asm__("FUN_08f1e31c");
+    int isEqual(const SLwtPoiRequest &other) const __asm__("FUN_08f1e368");
+    int isOtherCountry(const SLwtPoiRequest &other) const __asm__("FUN_08f1c640");
+    int getX() const __asm__("FUN_08f1c658");
+    int getY() const __asm__("FUN_08f1c668");
+    int getFlags() const __asm__("FUN_08f1c678");
+    void finish() __asm__("FUN_08f1e150");
+    void copyColumns(CISLitColumns *columns) const __asm__("FUN_08f1e480");
+    int getCategoryType() const { return m_search == SearchCategory ? m_categoryType : 0; }
+    int getTypeX() const { return m_search == SearchCategory ? m_typeX : 0; }
+    int getTypeY() const { return m_search == SearchCategory ? m_typeY : 0; }
+    int getTypeNumber() const { return m_search == SearchCategory ? m_typeNumber : 0; }
     int getCategoryKind() const { return m_search == SearchCategory ? m_categoryKind : 0; }
 
     unsigned short m_handle;
@@ -19,18 +81,43 @@ struct SLwtPoiRequest {
     CNavDataQueue *m_queue;
     int m_8;
     int m_search;
-    int m_16[7];
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_length;
+    int m_maximum;
+    int m_flags;
+    int m_mode;
     int m_country;
-    char m_48[1160];
+    short m_language;
+    char m_name[128];
+    char m_street[NameSize];
+    char m_city[NameSize];
+    char m_422[2];
+    SLwtPoiFilter m_filters[FilterAmount];
+    unsigned short m_filterAmount;
+    int m_1192;
+    int m_1196;
+    int m_1200;
+    int m_1204;
     char m_selection[256];
-    char m_options[260];
+    char m_options[256];
+    int m_isWide;
     int m_hasPosition;
-    char m_1728[244];
+    int m_1728;
+    char m_phone[NameSize];
+    char m_detail[NameSize];
     union {
-        int m_categoryKind;
+        struct {
+            int m_categoryKind;
+            int m_categoryType;
+            int m_typeX;
+            int m_typeY;
+            int m_typeNumber;
+        };
         char m_names[NameAmount][NameSize];
+        char m_columns[4080];
     };
-    char m_5932[120];
 };
 
 class CLwtPoiSearchResultBase {

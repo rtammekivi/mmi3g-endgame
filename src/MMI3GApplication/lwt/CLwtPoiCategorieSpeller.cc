@@ -142,10 +142,9 @@ static inline int isInside(unsigned value, unsigned last)
     return value <= last;
 }
 
-static inline const char *getColumnText(const CISLitColumns *columns, short column, int next)
+static inline const char *getColumnText(const CISLitColumns *columns, short column, int offset)
 {
-    enum { TextSize = sizeof(CISLitColumnText), TextOffset = 16 };
-    return (const char *)(column * TextSize + (int)columns + TextOffset + next * TextSize);
+    return (const char *)(column * (int)sizeof(CISLitColumnText) + (int)columns + offset);
 }
 
 short CLwtPoiCategorieSpeller::getCategoryColumn(const CISLitColumns *columns)
@@ -159,7 +158,7 @@ short CLwtPoiCategorieSpeller::getCategoryColumn(const CISLitColumns *columns)
         i += 2;
     } while (isInside(i, LastColumn) & isEqual(column, NoColumn));
     if (column > 0) {
-        number = atoi(getColumnText(columns, column, 0));
+        number = atoi(getColumnText(columns, column, TextOffset));
         if (!isLitSearchAttribute(number) && number != TypeName && !(number >= FirstCustomNumber && number <= LastCustomNumber))
             column = NoColumn;
         m_kind = column >= 0 ? number : 0;
@@ -172,7 +171,7 @@ int CLwtPoiCategorieSpeller::prepareSearch(const CISLitColumns *columns)
     int type = columns->m_type;
     if (type >= FirstColumn && type <= LastColumn + 1) {
         m_categoryColumn = getCategoryColumn(columns);
-        m_name = getColumnText(columns, m_categoryColumn, 1);
+        m_name = getColumnText(columns, m_categoryColumn, NextTextOffset);
     } else if (type == TypeCategory && columns->m_columns[7].m_text[0]) {
         m_kind = type;
         m_categoryColumn = type;

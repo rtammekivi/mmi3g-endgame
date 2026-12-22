@@ -41,6 +41,7 @@ class CLwtPoiCategorieSpeller {
 public:
     enum { ColumnAmount = 23, NoColumn = -1, TypeCategory = 22, TypeName = 15, DefaultCapacity = 64 };
     enum { FirstColumn = 7, LastColumn = 17, FirstCustomNumber = 600, LastCustomNumber = 799 };
+    enum { TextOffset = 16, NextTextOffset = 136 };
 
     CLwtPoiCategorieSpeller(CNavDataQueue *queue);
 
