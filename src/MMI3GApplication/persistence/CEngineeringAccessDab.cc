@@ -9,7 +9,7 @@ extern const char sProxyNull[] __asm__("s_096d5960");
 extern const char sEngineeringProxyNull[] __asm__("s_096d596c");
 
 CEngineeringAccessDab::CEngineeringAccessDab(CSPHPersistenceStub *stub)
-    : CEngineeringAccess(stub), m_client(CDabClient::getProxy(proxyName)), m_tuner(CDabTuner::getProxy(proxyName)), m_8c(0), m_90(0),
+    : CEngineeringAccess(stub), m_client(CDabClient::getProxy(proxyName)), m_tuner(CDabTuner::getProxy(proxyName)), m_ensembleSelected(0), m_indexSelected(0),
       m_service(-1), m_serviceMask(0)
 {
     CHBTrace trace(&tiDabConstructor);

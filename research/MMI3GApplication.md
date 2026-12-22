@@ -1479,7 +1479,7 @@ Parked:
 ## Round mmi-bt45 (eng 0x88fe000-0x8930000)
 
 - Matched (`eng/CEngBt45A.cc`): `08923d44` (response handler: key tests are `if (k == a || k == b)` ranges, not a `switch`; the two local objects, the string temporary and the argument ints sit in one `char Lb[92]` plus separate `int e1..f4` locals; the first `e = 4` store goes inside the argument comma expression after the string constructor; `register char *vp __asm__("r3") = *(char **)o` fixes the vptr/argument register order; jump-table bytes are little-endian, so the first byte is the first case; a literal-pool dtor differs per object type).
-- Parked: `0892c1a8` (static `CHBString` plus `atexit`, `long long` switch tree and 8 key bodies: tree, bodies and strings match, 992 bytes; the firmware keeps `this` r9 and the `operator=(const char *)` address r8 where ours swaps them, `p6` is r6 not r5, and the `bra` delay slots carry `mov r7,r0` that ours leaves as `nop`; tried goto/nested/`&&` guards, `register ... __asm__("r9")` on `this` (adds r12), the preload-then-override string form).
+- Parked: .
 - Not tried (viewed only, 490-1700 instructions each with many struct locals, SQL/DMS loops or 64-bit key trees): `089021d4 08905dfc 08908304 0890a024 0890f120 0890fd28 089157b4 08916d68 08918568 08920fa4 089256c8 0892b074 0892c8b8 0892ce1c 0892d34c`. The SMS FSM list and the other eng addresses of the brief are already parked or tried in earlier sections.
 ## Round mmi-med32 (media 0x8770000-0x8790000)
 

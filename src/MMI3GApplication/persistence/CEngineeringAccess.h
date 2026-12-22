@@ -266,9 +266,94 @@ public:
     CClusterDisplay *m_cluster;
 };
 
+struct SDabStation {
+    const int &mode() const { return m_mode; }
+
+    unsigned short m_id;
+    unsigned short m_ensemble;
+    int m_4[2];
+    CHBString m_name;
+    int m_mode;
+    int m_14[2];
+};
+
+class CDabFrequencyList {
+public:
+    const int &at(int index) const __asm__("FUN_0892c880");
+    const int &size() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    int *m_data;
+    int m_default;
+};
+
+struct SDabSelection;
+
 class CDabClient {
 public:
+    void selectEnsemble(const int &mode, int first, int second, int third, int fourth, unsigned char index) __asm__("FUN_0916a574");
+    void setUpdateMode(const int &mode) __asm__("FUN_0916a5f0");
+    void selectFrequency(const int &mode, int first, int second, int frequency, SDabSelection &selection) __asm__("FUN_0916a628");
+    void setLinking(int on) __asm__("FUN_0916a72c");
+    void setBandMode(const int &mode) __asm__("FUN_0916a764");
     static CDabClient *getProxy(const char *name) __asm__("FUN_0916a458");
+    const unsigned short &ensembleId() const { return m_ensembleId; }
+    const unsigned char &countryCode() const { return m_countryCode; }
+    const CHBString &ensembleName() const { return m_ensembleName; }
+    const SDabStation &service() const { return m_service; }
+    const unsigned &frequency() const { return m_frequency; }
+    const CDabFrequencyList &frequencies() const { return m_frequencies; }
+    const int &linking() const { return m_linking; }
+    const int &bandMode() const { return m_bandMode; }
+    const int &followMode() const { return m_followMode; }
+    const int &deviceType() const { return m_deviceType; }
+    const int &ensembleStatus() const { return m_ensembleStatus; }
+    const int &serviceStatus() const { return m_serviceStatus; }
+    const int &frequencyStatus() const { return m_frequencyStatus; }
+    const int &frequenciesStatus() const { return m_frequenciesStatus; }
+    const int &linkingStatus() const { return m_linkingStatus; }
+    const int &bandModeStatus() const { return m_bandModeStatus; }
+    const int &followModeStatus() const { return m_followModeStatus; }
+    const int &deviceStatus() const { return m_deviceStatus; }
+    const int &updateStatus() const { return m_updateStatus; }
+    const int &updateState() const { return m_updateState; }
+
+    int m_0[25];
+    unsigned short m_ensembleId;
+    unsigned char m_countryCode;
+    char m_67[9];
+    CHBString m_ensembleName;
+    SDabStation m_service;
+    int m_90[9];
+    unsigned m_frequency;
+    int m_b8[45];
+    CDabFrequencyList m_frequencies;
+    int m_17c[7];
+    int m_linking;
+    int m_bandMode;
+    int m_1a0[3];
+    int m_followMode;
+    int m_1b0[11];
+    int m_deviceType;
+    int m_1e0;
+    int m_ensembleStatus;
+    int m_serviceStatus;
+    int m_1ec;
+    int m_frequencyStatus;
+    int m_1f4[4];
+    int m_frequenciesStatus;
+    int m_208[3];
+    int m_linkingStatus;
+    int m_bandModeStatus;
+    int m_21c;
+    int m_followModeStatus;
+    int m_224;
+    int m_deviceStatus;
+    int m_22c[5];
+    int m_updateStatus;
+    int m_244[3];
+    int m_updateState;
 };
 
 class CDabTuner {
@@ -277,13 +362,124 @@ public:
     void requestSeek(const int &direction) __asm__("FUN_0916ecbc");
     void setMonitoring(int on) __asm__("FUN_0916ed38");
     void setServiceMask(unsigned short mask) __asm__("FUN_0916ef88");
-    const int &maskStatus() const { return m_maskStatus; }
+    void setReceptionParameter(int parameter, int value) __asm__("FUN_0916ed70");
+    void setLinkingParameter(int parameter, int value) __asm__("FUN_0916edb4");
+    void setAnnouncements(int on) __asm__("FUN_0916edf8");
+    void setFollowMode(const int &mode) __asm__("FUN_0916ee30");
+    void setThreshold(const int &threshold, int value) __asm__("FUN_0916ee68");
+    void setSwitching(int on) __asm__("FUN_0916eea8");
+    void setMonitorMode(unsigned char mode) __asm__("FUN_0916eee0");
+    const int &seekState() const { return m_seekState; }
+    const unsigned char &quality() const { return m_quality; }
+    const unsigned char &v80() const { return m_80; }
+    const unsigned char &v81() const { return m_81; }
+    const int &monitoring() const { return m_monitoring; }
+    const unsigned char &v88() const { return m_88; }
+    const unsigned char &v89() const { return m_89; }
+    const unsigned char &v8a() const { return m_8a; }
+    const unsigned char &v8b() const { return m_8b; }
+    const unsigned char &v8c() const { return m_8c; }
+    const unsigned short &v8e() const { return m_8e; }
+    const unsigned short &v90() const { return m_90; }
+    const unsigned short &v92() const { return m_92; }
+    const unsigned char &v94() const { return m_94; }
+    const unsigned char &v95() const { return m_95; }
+    const unsigned char &v96() const { return m_96; }
+    const unsigned char &v97() const { return m_97; }
+    const unsigned char &v98() const { return m_98; }
+    const unsigned char &v99() const { return m_99; }
+    const unsigned char &v9a() const { return m_9a; }
+    const int &synchronised() const { return m_synchronised; }
+    const int &muted() const { return m_muted; }
+    const int &valid() const { return m_valid; }
+    const int &vc0() const { return m_c0; }
+    const int &vc4() const { return m_c4; }
+    const int &vc8() const { return m_c8; }
+    const unsigned char &vcc() const { return m_cc; }
+    const unsigned char &vcd() const { return m_cd; }
+    const unsigned char &vce() const { return m_ce; }
+    const unsigned char &vcf() const { return m_cf; }
+    const int &vd0() const { return m_d0; }
+    const unsigned char &v13c() const { return m_13c; }
     const unsigned short &mask() const { return m_mask; }
+    const int &maskStatus() const { return m_maskStatus; }
+    const int &v174() const { return m_174; }
+    const int &synchronisedStatus() const { return m_synchronisedStatus; }
+    const int &mutedStatus() const { return m_mutedStatus; }
+    const int &v180() const { return m_180; }
+    const int &validStatus() const { return m_validStatus; }
+    const int &v188() const { return m_188; }
+    const int &v18c() const { return m_18c; }
+    const int &v190() const { return m_190; }
+    const int &v198() const { return m_198; }
+    const int &v19c() const { return m_19c; }
+    const int &monitoringStatus() const { return m_monitoringStatus; }
+    const int &v1a4() const { return m_1a4; }
+    const int &v1ac() const { return m_1ac; }
+    const int &v1b0() const { return m_1b0; }
+    const int &v1c0() const { return m_1c0; }
 
-    int m_0[83];
+    int m_0[25];
+    int m_seekState;
+    char m_68[7];
+    unsigned char m_quality;
+    int m_70[4];
+    unsigned char m_80;
+    unsigned char m_81;
+    char m_82[2];
+    int m_monitoring;
+    unsigned char m_88;
+    unsigned char m_89;
+    unsigned char m_8a;
+    unsigned char m_8b;
+    unsigned char m_8c;
+    char m_8d;
+    unsigned short m_8e;
+    unsigned short m_90;
+    unsigned short m_92;
+    unsigned char m_94;
+    unsigned char m_95;
+    unsigned char m_96;
+    unsigned char m_97;
+    unsigned char m_98;
+    unsigned char m_99;
+    unsigned char m_9a;
+    char m_9b[25];
+    int m_synchronised;
+    int m_muted;
+    int m_valid;
+    int m_c0;
+    int m_c4;
+    int m_c8;
+    unsigned char m_cc;
+    unsigned char m_cd;
+    unsigned char m_ce;
+    unsigned char m_cf;
+    int m_d0;
+    int m_d4[26];
+    unsigned char m_13c;
+    char m_13d[15];
     unsigned short m_mask;
-    int m_150[8];
+    char m_14e[34];
     int m_maskStatus;
+    int m_174;
+    int m_synchronisedStatus;
+    int m_mutedStatus;
+    int m_180;
+    int m_validStatus;
+    int m_188;
+    int m_18c;
+    int m_190;
+    int m_194;
+    int m_198;
+    int m_19c;
+    int m_monitoringStatus;
+    int m_1a4;
+    int m_1a8;
+    int m_1ac;
+    int m_1b0;
+    int m_1b4[3];
+    int m_1c0;
 };
 
 class CDabListener : public CEngineeringListener {
@@ -309,14 +505,17 @@ public:
     virtual void processTunerEvent(const SEngineeringEvent &event);
     virtual ~CEngineeringAccessDab();
     virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892c03c");
+    virtual void requestReadString(const long long &key) __asm__("FUN_0892c1a8");
+    virtual void requestReadInt(const long long &key) __asm__("FUN_0892c8b8");
+    virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_0892ce1c");
 
     int serviceEnabled(int key) __asm__("FUN_0892bf80");
     int setServiceEnabled(int key, int on) __asm__("FUN_0892c728");
 
     CDabClient *m_client;
     CDabTuner *m_tuner;
-    int m_8c;
-    int m_90;
+    int m_ensembleSelected;
+    int m_indexSelected;
     short m_service;
     unsigned short m_serviceMask;
 };
@@ -368,41 +567,170 @@ public:
     long long m_deviceId;
 };
 
+struct SSdarsChannel {
+    char m_number;
+    char m_category;
+    CHBString m_name;
+    CHBString m_artist;
+    const int &subscribed() const { return m_subscribed; }
+    int m_subscribed;
+    char m_10;
+};
+
+class CSdarsChannelList {
+public:
+    const SSdarsChannel &at(int index) const __asm__("FUN_0892b644");
+    int size() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    SSdarsChannel *m_data;
+    SSdarsChannel m_default;
+};
+
+struct SSdarsService {
+    char m_number;
+    CHBString m_name;
+    int m_8;
+};
+
+class CSdarsServiceList {
+public:
+    const SSdarsService &at(int index) const __asm__("FUN_0892b60c");
+    int size() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    SSdarsService *m_data;
+    SSdarsService m_default;
+};
+
 class CSdarsTuner {
 public:
-    const int &antennaStatus() const { return m_antennaStatus; }
-    const int &status154() const { return m_154; }
-    const int &status164() const { return m_164; }
-    const bool &isCc() const { return m_cc; }
-    const bool &isCd() const { return m_cd; }
-    const bool &isDc() const { return m_dc; }
-    const bool &is118() const { return m_118; }
+    const int &receiverType() const { return m_receiverType; }
+    const CHBString &radioId() const { return m_radioId; }
+    const CHBString &version() const { return m_version; }
+    const int &muteState() const { return m_muteState; }
+    const int &antennaState() const { return m_antennaState; }
+    const int &channelListState() const { return m_channelListState; }
     const bool &isAc() const { return m_ac; }
+    const int &trafficSubscription() const { return m_trafficSubscription; }
+    const int &trafficState() const { return m_trafficState; }
+    const int &weatherSubscription() const { return m_weatherSubscription; }
+    const int &weatherState() const { return m_weatherState; }
+    const int &signalSatellite() const { return m_signalSatellite; }
+    const int &signalTerrestrial() const { return m_signalTerrestrial; }
+    const int &signalOverall() const { return m_signalOverall; }
+    const SSdarsChannel &channel() const { return m_channel; }
+    const CSdarsChannelList &channels() const { return m_channels; }
+    const CSdarsServiceList &services() const { return m_services; }
+    const bool &is118() const { return m_118; }
+    const CHBString &moduleVersion0() const { return m_moduleVersion0; }
+    const CHBString &moduleVersion1() const { return m_moduleVersion1; }
+    const CHBString &moduleVersion2() const { return m_moduleVersion2; }
+    const CHBString &moduleVersion3() const { return m_moduleVersion3; }
+    const CHBString &moduleVersion4() const { return m_moduleVersion4; }
+    const CHBString &moduleVersion5() const { return m_moduleVersion5; }
+    const CHBString &moduleVersion6() const { return m_moduleVersion6; }
+    const int &deviceType() const { return m_deviceType; }
+    const int &receiverStatus() const { return m_receiverStatus; }
+    const int &radioIdStatus() const { return m_radioIdStatus; }
+    const int &antennaStatus() const { return m_antennaStatus; }
+    const int &channelsStatus() const { return m_channelsStatus; }
+    const int &servicesStatus() const { return m_servicesStatus; }
+    const int &status154() const { return m_154; }
+    const int &deviceStatus() const { return m_deviceStatus; }
+    const int &signalStatus() const { return m_signalStatus; }
+    const int &status164() const { return m_164; }
+    const int &versionStatus() const { return m_versionStatus; }
 
-    int m_0[43];
+    int m_0[25];
+    int m_receiverType;
+    CHBString m_radioId;
+    CHBString m_version;
+    int m_70[12];
+    int m_muteState;
+    int m_antennaState;
+    int m_channelListState;
     bool m_ac;
-    char m_ad[31];
-    bool m_cc;
-    bool m_cd;
-    char m_ce[14];
-    bool m_dc;
-    char m_dd[59];
+    char m_ad[3];
+    int m_trafficSubscription;
+    int m_trafficState;
+    int m_weatherSubscription;
+    int m_weatherState;
+    int m_signalSatellite;
+    int m_signalTerrestrial;
+    int m_signalOverall;
+    SSdarsChannel m_channel;
+    CSdarsChannelList m_channels;
+    CSdarsServiceList m_services;
     bool m_118;
-    char m_119[47];
+    char m_119[3];
+    CHBString m_moduleVersion0;
+    CHBString m_moduleVersion1;
+    CHBString m_moduleVersion2;
+    CHBString m_moduleVersion3;
+    CHBString m_moduleVersion4;
+    CHBString m_moduleVersion5;
+    CHBString m_moduleVersion6;
+    int m_deviceType;
+    int m_receiverStatus;
+    int m_radioIdStatus;
+    int m_144;
     int m_antennaStatus;
-    int m_14c[2];
+    int m_channelsStatus;
+    int m_servicesStatus;
     int m_154;
-    int m_158[3];
+    int m_deviceStatus;
+    int m_signalStatus;
+    int m_160;
     int m_164;
+    int m_versionStatus;
 };
+
+struct SSdarsPreset {
+    char m_number;
+    char m_band;
+    char m_channel;
+    char m_category;
+    char m_4;
+    CHBString m_name;
+};
+
+class CSdarsPresetList {
+public:
+    const SSdarsPreset &at(int index) const __asm__("FUN_0892b67c");
+    int size() const { return m_count; }
+
+    int m_count;
+    int m_capacity;
+    SSdarsPreset *m_data;
+    SSdarsPreset m_default;
+};
+
+class CSdarsPresets {
+public:
+    const CSdarsPresetList &presets() const { return m_presets; }
+    const int &status() const { return m_status; }
+
+    int m_0[29];
+    CSdarsPresetList m_presets;
+    int m_8c[3];
+    int m_status;
+};
+
+void formatSignalQuality(int quality, CHBString &text) __asm__("FUN_0907ad68");
 
 class CEngineeringAccessSdars : public CEngineeringAccess, public CEngineeringListener {
 public:
     virtual ~CEngineeringAccessSdars();
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892aecc");
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892b6b4");
+    virtual void requestReadString(const long long &key) __asm__("FUN_0892b074");
 
     int m_74[4];
     CSdarsTuner *m_tuner;
+    CSdarsPresets *m_presets;
 };
 
 class CDvdClient {

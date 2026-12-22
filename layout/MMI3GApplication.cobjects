@@ -997,6 +997,10 @@ split src/MMI3GApplication/persistence/CDatabaseAccessPresCtrl_writeBuffer.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringSessions.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDab_writeString.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessDab_writeInt.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessDab_readString.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readString.cc
+split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessDvd_processEvent.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessCradle_readInt.cc
