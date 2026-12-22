@@ -2888,7 +2888,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     error in r0. With `pending` assigned in two places the store is right, but the loop's entry compare then uses it
     instead of the index. Ruled out: 1100 combinations of doubly assigned `pending` and index.
   - `089de264`, `089de194` (`CGSpeechIOImpl` destructors): ours keeps `this + 20` in r11 from the vtable store to the base
-    destructor, the firmware computes it again. Ruled out: client pointer/reference/cast forms, empty loops, flags.
+    destructor, the firmware computes it again. Ruled out: client pointer/reference/cast forms, empty loops, a trailing `return`, flags.
   - `089e0544` (`onChangeCode`): prologue only: the firmware spills `msg`, `this`, `api` and sets r5 and r4 late, ours
     `api`, `msg`, `this`. Ruled out: declaration order (2600 random ones), aliases of the parameters, types.
   - `089e66b4` (`RespLineState`): the loop index and the shared vtable offset 508 swap r13 and r12. Ruled out: index types,
