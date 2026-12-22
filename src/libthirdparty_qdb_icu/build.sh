@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/usr/lib/libthirdparty_qdb_icu_3_5.so
 src=$root/src/libthirdparty_qdb_icu
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 gcc=$GCC_3_4_4_SJLJ/gcc
 as=("$bu/gas/as-new" -little)

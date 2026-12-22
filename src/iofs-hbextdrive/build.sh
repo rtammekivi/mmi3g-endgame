@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/lib/dll/iofs-hbextdrive.so
 src=$root/src/iofs-hbextdrive
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 gcc=$GCC_2_95_3/gcc

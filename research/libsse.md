@@ -1,6 +1,6 @@
 # libsse
 
-`make libsse` is byte identical: the functions in `src/libsse` are C objects placed by the `object` lines of
+`make libsse hnav` is byte identical: the functions in `src/libsse` are C objects placed by the `object` lines of
 `layout/libsse.link`; everything else is asm generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libtools.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a

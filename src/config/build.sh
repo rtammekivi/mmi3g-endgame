@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 src=$root/src/config
 ifs=$root/firmware/${FW_TREE}ifs-root_41
 efs=$root/firmware/${FW_TREE}efs-system_41
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 rm -rf "$out"
 mkdir -p "$out"
 cp "$src/lsd.sh" "$src/mme_data.sql" "$src/PSSBSSProcess.sh" "$src/pss.cfg" "$out/"

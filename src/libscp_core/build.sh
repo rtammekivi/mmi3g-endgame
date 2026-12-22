@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 fw_place mnt/ifs-root/usr/lib/libscp_core.so
 lib=$root/firmware/${FW_TREE}ifs-root_41/mnt/ifs-root/usr/lib
 original=$lib/libscp_core.so
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 src=$root/src/libscp_core
 image=$out/image
 bu=$BINUTILS_2_16_1

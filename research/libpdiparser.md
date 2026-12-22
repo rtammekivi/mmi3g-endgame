@@ -1,6 +1,6 @@
 # libpdiparser
 
-`make libpdiparser` is byte identical with the functions under Parked spliced in as bodies from
+`make libpdiparser hnav` is byte identical with the functions under Parked spliced in as bodies from
 `layout/libpdiparser.park`; their near-miss C is in the units, and there is no asm tree left.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2

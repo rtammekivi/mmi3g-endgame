@@ -1,7 +1,7 @@
 # libhybrid
 
 Hybrid Graphics' Java binding library (`lsd/libhybrid.so`): the `fi.hybrid.a2dg` and `fi.hybrid.hwg` natives and
-the 2D/OpenGL ES engine behind them. `make libhybrid` is byte identical; the JNI wrappers are C, the rest is asm
+the 2D/OpenGL ES engine behind them. `make libhybrid hnav` is byte identical; the JNI wrappers are C, the rest is asm
 generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libGLES_CM.so.1 libEGL.so.6 libgf.so.1 libc.so.2 crtend crtn`, ld 2.16.1

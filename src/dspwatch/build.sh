@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 original=$root/firmware/${FW_TREE}efs-system_41/usr/sbin/dspwatch
 libc=$root/layout/so/libc.so.2
 src=$root/src/dspwatch
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 bu=$BINUTILS_2_16_1
 ld=$BINUTILS_2_15/ld/ld-new
 cc=$GCC_3_3_QNX/gcc

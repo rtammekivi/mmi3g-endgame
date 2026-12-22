@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 original=$root/firmware/${FW_TREE}efs-system_41/usr/bin/srv-drvflsh
 libc=$root/layout/so/libc.so.2
 src=$root/src/srv-drvflsh
 sdk=$("$root/tools/qnxsdk.sh")
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
 link=$root/layout/srv-drvflsh.link
@@ -75,7 +75,7 @@ while read -r addr file rest; do
     sh4-unknown-linux-gnu-objcopy -R .comment "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
-"$root/src/libcpp/build.sh" "$out/libcpp" > /dev/null
+"$root/src/libcpp/build.sh" "$out/libcpp" "$fw_id" > /dev/null
 while read -r addr name rest; do
     sections=
     drop=()

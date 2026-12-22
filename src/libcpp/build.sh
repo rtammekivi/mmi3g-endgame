@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-. "$root/tools/fw.sh" "${2:-hnav}"
+. "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
 if ! command -v sh4-unknown-linux-gnu-objcopy >/dev/null; then
     exec nix develop "$root" -c bash "$0" "$@"
 fi
 original=$root/firmware/${FW_TREE}efs-system_41/usr/bin/srv-drvflsh
 src=$root/src/libcpp
-out=${1:?usage: build.sh <outdir> [<firmware>]}
+out=${1:?usage: build.sh <outdir> <firmware>}
 gcc=$GCC_3_3_QNX/gcc
 inc=$QNX_INCLUDE
 rm -rf "$out"

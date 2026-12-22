@@ -492,7 +492,7 @@ paths, a trailing local `*ABS*` symbol (added with the nixpkgs `objcopy --add-sy
 Link order: `crt1 crti crtbegin <objects> libgcc.a libc.so.2 crtend crtn`.
 Old-layout binaries come from an older SDK: `crt1` has no `.note` and `crti` owns `.interp`; linking
 `crti crt1 crtbegin ...` with the `.note` lines stripped from `crt1.s` (`sdk_obj crt1 abs nonote` in
-`make fileset`) gives the same `.text` and the firmware's local symbol order. They should fit every 3G High
+`make fileset hnav`) gives the same `.text` and the firmware's local symbol order. They should fit every 3G High
 executable linked by the same SDK; compare the `crt*` locals of the next binary first.
 FILE symbols under `/home/oscomp/cvs/` (HDDSpinDown, ircCtrl) are the QNX 6.3.2 SDK objects
 (`crt*.o`): the shared variants with `__pic__` and
@@ -2112,10 +2112,10 @@ ifs-root, and `fw_place <path in ifs-root>` sets `$fw_paddr` and `$fw_size` from
 `src/<dir>/build.mk` declares the make target: `COMPONENTS += <name>`, `<name>.out` (the file in the output
 directory), `<name>.deps` (other `src/` dirs it reads), `<name>.orig` (the file it rebuilds, relative to the
 firmware's tree, e.g. `ifs-root_41/mnt/ifs-root/usr/bin/ndr`: `make <name>-verify` checks it against the firmware's
-sums file, and `make fw` packs it there when it is in ifs-root or efs-system) and `<name>.fw` (the firmwares it
+sums file, and `make fw hnav` packs it there when it is in ifs-root or efs-system) and `<name>.fw` (the firmwares it
 applies to, when not all). `make <name>` builds into `out/build/<name>/` and reruns only when a file in those dirs,
 `layout/<name>.*`, a `tools/` script it names or the toolchain changed. Only a build whose script or tools name
-`firmware/` waits for `make firmware`; the others build from the repo alone.
+`firmware/` waits for `make firmware hnav`; the others build from the repo alone.
 
 Shared libraries: `-shared -soname`, a version script for the exports (`local: *` hides everything else, including
 libgcc's symbols), and one stub per `DT_NEEDED` built from the firmware copy (`sostub.py --sizes-from layout/so/sdk<N>.sizes layout/so/<library>`;
@@ -5817,7 +5817,7 @@ falls into the image into a symbol, constants included. So a changed binary is n
   there, so the object cannot add or reorder statics. Without the address, read-only data moves with the code.
   `.eh_frame` and LSDAs are dropped: no exception may pass through a moved function.
 - `tools/pack_fw.sh` takes `efs+:<path>=<file>` for a file the stock efs-system does not have, and `FW_EXTRA`
-  in a `build.mk` adds entries to `make fw`.
+  in a `build.mk` adds entries to `make fw hnav`.
 
 - A lifter that compares its compile with the whole firmware section misses every function followed by padding
   words: compare the start only (`got == want[:len(got)]`, `clscheck.py`) and let the full verify catch the rest.

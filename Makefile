@@ -7,10 +7,10 @@ MAKEFLAGS += --no-builtin-rules --output-sync=target
 FWS := $(patsubst layout/%.fw,%,$(wildcard layout/*.fw))
 FW_GOAL := $(filter $(FWS),$(MAKECMDGOALS))
 $(if $(word 2,$(FW_GOAL)),$(error one firmware at a time: $(FW_GOAL)))
-FW ?= hnav
 ifneq ($(FW_GOAL),)
 override FW := $(FW_GOAL)
 endif
+$(if $(filter $(FW),$(FWS)),,$(error name the firmware, one of: $(FWS) (make $(or $(firstword $(MAKECMDGOALS)),fw) hnav)))
 include layout/$(FW).fw
 O := $(FW_OUT)
 FW_PKG ?= $(CURDIR)/$(FW_PKG_LINK)
