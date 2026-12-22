@@ -40,7 +40,7 @@ public:
     virtual void modelSlot2();
     virtual void modelSlot3();
     virtual void modelSlot4();
-    virtual void modelSlot5();
+    virtual void updatePlaybackState(const int &state);
     virtual void modelSlot6();
     virtual void modelSlot7();
     virtual void modelSlot8();
@@ -157,6 +157,7 @@ public:
     virtual void modelSlot119();
     virtual void modelSlot120();
     virtual void modelSlot121();
+    void notify(unsigned id) __asm__("FUN_091832a8");
 
 private:
     char m_4[604];
@@ -298,9 +299,29 @@ private:
     char m_0[124];
 };
 
+struct SLastMode {
+    ~SLastMode();
+
+    unsigned long long deviceID;
+    unsigned long long mediumID;
+    long long time;
+    unsigned long long entryID;
+    long long tracksessionID;
+    int browseMode;
+    int entryCount;
+    int contentFilter;
+    int startup;
+    CHBString fileName;
+    CHBString serialNumber;
+    int folderPath[10];
+};
+
 class CPMMEPlayerLastModesManager {
 public:
     ~CPMMEPlayerLastModesManager();
+    void dump() const __asm__("FUN_087b2e2c");
+    SLastMode getLastMode(const unsigned long long &deviceID, const unsigned long long &mediumID,
+                          const CHBString &serialNumber, const int &disabled) __asm__("FUN_087b3bbc");
 
 private:
     char m_0[256];
@@ -336,7 +357,45 @@ public:
     ~CPMMERetryState();
 
 private:
-    char m_0[24];
+    char m_0[20];
+};
+
+class CPlayerSubCtrl {
+public:
+    virtual ~CPlayerSubCtrl();
+    virtual void subCtrlSlot2();
+    virtual void setActive(int active);
+    virtual int isActive();
+    virtual void activate();
+    virtual void deactivate();
+    virtual void initialize();
+    virtual void subCtrlSlot8();
+    virtual void requestSetBrowseMode(const int &mode);
+    virtual void requestEnableContentFilter(const int &enable);
+    virtual void requestSetEntry(const unsigned long long &entryID, const int &timePos);
+    virtual void requestSkip(const int &mode);
+    virtual void requestSetActiveMedia(const SMediaEntry &medium, const SLastMode &lastMode, int autoPlay);
+    virtual void subCtrlSlot14();
+    virtual void subCtrlSlot15();
+    virtual void subCtrlSlot16();
+    virtual void subCtrlSlot17();
+    virtual void subCtrlSlot18();
+    virtual void subCtrlSlot19();
+    virtual void subCtrlSlot20();
+    virtual void subCtrlSlot21();
+    virtual void subCtrlSlot22();
+    virtual void subCtrlSlot23();
+    virtual void subCtrlSlot24();
+    virtual void subCtrlSlot25();
+    virtual void subCtrlSlot26();
+    virtual void subCtrlSlot27();
+    virtual void subCtrlSlot28();
+    virtual void subCtrlSlot29();
+    virtual void subCtrlSlot30();
+    virtual void subCtrlSlot31();
+    virtual void subCtrlSlot32();
+    virtual void subCtrlSlot33();
+    virtual void requestSetLanguage(const int &kind);
 };
 
 class CCDCPlayerPresCtrl {
@@ -368,7 +427,7 @@ public:
     ~CPDVDPlayerPresCtrl();
 
 private:
-    char m_0[2088];
+    char m_0[2064];
 };
 
 class CIODevice {
@@ -412,8 +471,12 @@ class CPMMEPlayerPresCtrl : public CPMediaPlayerModelBase,
 public:
     virtual ~CPMMEPlayerPresCtrl();
     void onTimer(const STimerEvent &event) __asm__("FUN_0877cb70");
+    void requestSetActiveMedia(const unsigned long long &deviceID, const unsigned &mediaID) __asm__("FUN_08780fd8");
 
 private:
+    CPlayerSubCtrl &active() __asm__("FUN_0877c728");
+    int isStandby(int state) __asm__("FUN_0877dfd0");
+    void savePauseState() __asm__("FUN_08780c74");
     const char *errorText(short error) __asm__("FUN_0877ca90");
 
     CHBString m_name;
@@ -427,25 +490,34 @@ private:
     CSwdlProxy *m_swdl;
     int m_2012;
     CPMMEPauseState m_pauseState;
-    int m_mode;
+    int m_deviceKind;
     int m_2272;
-    int m_2276;
+    int m_autoPlay;
     CMmeDvdZone *m_dvdZone;
     CMmeZone *m_zone;
     int m_2288;
-    int m_2292;
-    int m_2296;
+    int m_isMediaSet;
+    int m_controller;
     CPMMERetryState m_retry;
+    int m_seeking;
     CCDCPlayerPresCtrl m_cdc;
     CPIPodCtrl m_iPod;
     CPMMEPlayerDBLCtrl m_database;
     CPDVDPlayerPresCtrl m_dvd;
+    int m_11816;
+    int m_browseMode;
+    int m_contentFilter;
+    int m_language;
+    int m_hasLastMode;
+    int m_11836;
     CHBString m_folderName;
     CHBString m_fileName;
     CIODevice m_launcher;
     CHBTimer m_busyTimer;
     CHBTimer m_launcherTimer;
     unsigned short m_launcherRetries;
+    int m_11896[2];
+    int m_standbyState;
 };
 
 #endif

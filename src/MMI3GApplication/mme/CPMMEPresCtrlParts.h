@@ -8,6 +8,10 @@
 struct STimerEvent;
 
 struct SMediaEntry {
+    SMediaEntry();
+    ~SMediaEntry();
+    SMediaEntry &operator=(const SMediaEntry &entry) __asm__("FUN_0918c490");
+
     unsigned long long deviceID;
     unsigned long long mediaID;
     int type;
