@@ -393,6 +393,7 @@ split src/MMI3GApplication/hb/hbListInsertInst2.cc
 split src/MMI3GApplication/hb/dsiDispatchInst.cc
 split src/MMI3GApplication/dtcp/CGDTCPDSPCommunication.cc
 split src/MMI3GApplication/mme/CSGMmeRipProxy.cc
+split src/MMI3GApplication/mme/CSGMmeRipProxyRequests.cc
 split src/MMI3GApplication/irc/CSGNameResolveClientProxy.cc
 split src/MMI3GApplication/video/CSGVideoManagementProxy.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Proxy.cc
@@ -402,11 +403,14 @@ split src/MMI3GApplication/dtcp/CGDTCPProxy.cc
 split src/MMI3GApplication/dvd/CSGDriveProxy.cc
 split src/MMI3GApplication/dvd/CSGDriveControlProxy.cc
 split src/MMI3GApplication/mme/CSGMmeProxy.cc
+split src/MMI3GApplication/mme/CSGMmeProxyRequests.cc
 split src/MMI3GApplication/mme/CSGMmePlaybackProxy.cc
 split src/MMI3GApplication/mme/CSGMmeBrowseProxy.cc
 split src/MMI3GApplication/mme/CSGMmeDVDProxy.cc
 split src/MMI3GApplication/mme/CSGMmeDBProxy.cc
+split src/MMI3GApplication/mme/CSGMmeDBProxyRequests.cc
 split src/MMI3GApplication/mme/CSGMmeExploreProxy.cc
+split src/MMI3GApplication/mme/CSGMmeExploreProxyRequests.cc
 split src/MMI3GApplication/telephony/CSGTelephonyStub.cc
 split src/MMI3GApplication/video/CSGVideoManagementStub.cc
 split src/MMI3GApplication/tuner/CSGTVHI01Stub.cc

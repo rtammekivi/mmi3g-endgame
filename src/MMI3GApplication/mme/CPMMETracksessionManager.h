@@ -213,6 +213,14 @@ struct CVideoLayout {
     int m_height;
 };
 
+struct CVideoWindow {
+    int m_x;
+    int m_y;
+    int m_width;
+    int m_height;
+    int m_layer;
+};
+
 struct CPlayerParams {
     int m_0;
     int m_direction;
@@ -221,7 +229,7 @@ struct CPlayerParams {
     long long m_track;
     int m_position;
     int m_28;
-    int m_32;
+    int m_trackNumber;
     long long m_medium;
     CHBString m_name;
     int m_random;
@@ -230,10 +238,15 @@ struct CPlayerParams {
     CHBString m_query;
     int m_seamless;
     unsigned long long m_tracksessionId;
-    char m_80[32];
+    char m_80[4];
+    long long m_windowId;
+    CVideoWindow m_window;
     int m_videoMode;
     CVideoLayout m_layout;
-    char m_156[20];
+    char m_156[4];
+    unsigned long long m_file;
+    int m_length;
+    unsigned m_meta;
 
     void setTrack(const long long &track) { m_track = track; }
     void setPosition(const int &position) { m_position = position; }
@@ -248,6 +261,12 @@ struct CPlayerParams {
     void setCount(const int &count) { m_count = count; }
     void setRandom(const int &mode) { m_random = mode; }
     void setRepeat(const int &mode) { m_repeat = mode; }
+    void setTrackNumber(const int &number) { m_trackNumber = number; }
+    void setWindowId(const long long &id) { m_windowId = id; }
+    void setWindow(const CVideoWindow &window) { memcpy(&m_window, &window, sizeof(CVideoWindow)); }
+    void setFile(const unsigned long long &file) { m_file = file; }
+    void setLength(const int &length) { m_length = length; }
+    void setMeta(const unsigned &meta) { m_meta = meta; }
     void setVideoMode(const int &mode) { m_videoMode = mode; }
     void setLayout(const CVideoLayout &layout) { memcpy(&m_layout, &layout, sizeof(CVideoLayout)); }
 };
@@ -306,6 +325,13 @@ public:
     void setRandom(const int &mode) __asm__("FUN_084622e4");
     void setRepeat(const int &mode) __asm__("FUN_0846231c");
     void setVideoFormat(const int &mode, const CVideoLayout &layout) __asm__("FUN_08462598");
+    void setTrackPosition(int track, const int &position, int seamless) __asm__("FUN_08462234");
+    void setWindow(long long id, const CVideoWindow &window) __asm__("FUN_0846253c");
+    void selectFile(const unsigned long long &id) __asm__("FUN_08462654");
+    int range(const void *owner, int start, int length) __asm__("FUN_084626b8");
+    int listPath(const void *owner, const long long &medium, const CHBString &path, const unsigned &meta) __asm__("FUN_08462718");
+    int listTrack(const void *owner, int start, const unsigned &meta) __asm__("FUN_0846279c");
+    int list(const void *owner, int start, int length, const unsigned &meta) __asm__("FUN_08462800");
     const long long &currentTrack() const { return m_currentTrack; }
     const int &random() const { return m_98; }
     const long long &errorFid() const { return m_errorFid; }
@@ -313,7 +339,7 @@ public:
     CPlayerRequest *newRequest(int code) __asm__("FUN_08462024");
     void post(CPlayerRequest *request) __asm__("FUN_08093164");
     CHBAddress address() const __asm__("FUN_0809313c");
-    void attach(unsigned event, int id, void *owner) __asm__("FUN_08094130");
+    void attach(unsigned event, int id, const void *owner) __asm__("FUN_08094130");
 
     char m_0[16];
     int m_tracksession;
