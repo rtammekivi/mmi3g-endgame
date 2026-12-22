@@ -59,13 +59,13 @@ int SSDsrEnroll_Destroy(struct SSDsrEnroll **handle)
     if (enroll->f80 != 0)
         StarRec_PAL_MutexDeInit(&enroll->f80);
     SAIPSrc_Destroy(&enroll->source);
-    if (enroll->f20 != 0) {
-        internStarRec_PAL_free(enroll->f20);
-        enroll->f20 = 0;
+    if (enroll->enrollRule != 0) {
+        internStarRec_PAL_free(enroll->enrollRule);
+        enroll->enrollRule = 0;
     }
-    if (enroll->f24 != 0) {
-        internStarRec_PAL_free(enroll->f24);
-        enroll->f24 = 0;
+    if (enroll->patternname != 0) {
+        internStarRec_PAL_free(enroll->patternname);
+        enroll->patternname = 0;
     }
     enroll->patternList = 0;
     if (enroll->f56 != 0) {

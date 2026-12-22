@@ -13,8 +13,8 @@ struct SSDsrEnroll {
     struct SSDsrEnrollConfig *config;
     void *patternList;
     void *dsr;
-    void *f20;
-    void *f24;
+    char *enrollRule;
+    char *patternname;
     char *extension;
     char *lastPattern;
     void *source;

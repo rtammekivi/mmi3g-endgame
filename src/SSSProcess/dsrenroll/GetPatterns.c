@@ -9,7 +9,7 @@ int SS_GetCategoryPath(void *cdispatcher, const char *key, const char *categorie
                        char **path) __asm__("FUN_0806d3c0");
 int SS_GetMemoPath(void *cdispatcher, const char *key, const char *name, char **path) __asm__("FUN_0806d624");
 void SS_FreePath(char *path) __asm__("FUN_0806d7a0");
-int SSVERulePatternList_SetPattern(void *list, const char *rulename, const char *pattern) __asm__("FUN_0807030c");
+int SSVERulePatternList_FindVERuleInList(void *list, const char *rulename, const char *pattern) __asm__("FUN_0807030c");
 int DSR_ReadPattern(void *handle, const char *rulename, int *size, void **data) __asm__("FUN_080af350");
 void *StarRec_PAL_fopen(const char *path, const char *mode);
 int StarRec_PAL_fwrite(const void *data, int size, int count, void *file);
@@ -60,7 +60,7 @@ const char *GetPatterns(struct SSDsrEnroll *enroll, const char *rulename, const 
             SS_FreePath(path);
             return s_081364dc;
         }
-        if (SSVERulePatternList_SetPattern(enroll->patternList, rulename, pattern) != 0) {
+        if (SSVERulePatternList_FindVERuleInList(enroll->patternList, rulename, pattern) != 0) {
             if (SSDsr_SetErrorMsg(enroll->dsr, s_08136b3c, 0) != 1) {
                 CDispatcher_SendError2Router(enroll->cdispatcher, s_08136c10);
             }

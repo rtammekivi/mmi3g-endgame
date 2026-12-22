@@ -9,8 +9,9 @@ int SS_GetCategoryPath(void *cdispatcher, const char *key, const char *categorie
                        char **path) __asm__("FUN_0806d3c0");
 int SS_GetMemoPath(void *cdispatcher, const char *key, const char *name, char **path) __asm__("FUN_0806d624");
 void SS_FreePath(char *path) __asm__("FUN_0806d7a0");
-int SSVERulePatternList_SetPattern(void *list, const char *rulename, const char *pattern) __asm__("FUN_0807030c");
-int SSVERulePatternList_AddRule(void *list, const char *rulename, const char *pattern) __asm__("FUN_0807015c");
+int SSVERulePatternList_FindVERuleInList(void *list, const char *rulename, const char *pattern) __asm__("FUN_0807030c");
+int SSVERulePatternList_SetVERulePatternInList(void *list, const char *rulename, const char *pattern)
+    __asm__("FUN_0807015c");
 int DSR_WritePatterns(void *handle, const char *rulename, const void *data) __asm__("FUN_080af244");
 int SendCall2VERulePatternListSvcComp(struct SSDsrEnroll *enroll, const char *callname, const char *rulename,
                                       const char *patternfile) __asm__("FUN_08066618");
@@ -102,8 +103,8 @@ static inline const char *SetPatterns(struct SSDsrEnroll *enroll, const char *ru
     if (file == 0) {
         StarRec_PAL_remove(path);
         if (playerIsTep(rulename) != 0) {
-            if (SSVERulePatternList_SetPattern(enroll->patternList, rulename, pattern) != 0 &&
-                SSVERulePatternList_AddRule(enroll->patternList, rulename, pattern) != 0) {
+            if (SSVERulePatternList_FindVERuleInList(enroll->patternList, rulename, pattern) != 0 &&
+                SSVERulePatternList_SetVERulePatternInList(enroll->patternList, rulename, pattern) != 0) {
                 CDispatcher_SendError2Router(enroll->cdispatcher, s_08137288);
                 if (SSDsr_SetErrorMsg(enroll->dsr, s_081372c4, 0) != 1) {
                     CDispatcher_SendError2Router(enroll->cdispatcher, s_081370c0);
@@ -213,8 +214,8 @@ static inline const char *SetPatterns(struct SSDsrEnroll *enroll, const char *ru
         CDispatcher_SendError2Router(enroll->cdispatcher, s_081373f0);
     }
     if (playerIsTep(rulename) != 0) {
-        if (SSVERulePatternList_SetPattern(enroll->patternList, rulename, pattern) != 0 &&
-            SSVERulePatternList_AddRule(enroll->patternList, rulename, pattern) != 0) {
+        if (SSVERulePatternList_FindVERuleInList(enroll->patternList, rulename, pattern) != 0 &&
+            SSVERulePatternList_SetVERulePatternInList(enroll->patternList, rulename, pattern) != 0) {
             CDispatcher_SendError2Router(enroll->cdispatcher, s_08137288);
             if (SSDsr_SetErrorMsg(enroll->dsr, s_081372c4, 0) != 1) {
                 CDispatcher_SendError2Router(enroll->cdispatcher, s_081370c0);
