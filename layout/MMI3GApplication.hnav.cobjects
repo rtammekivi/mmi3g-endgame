@@ -4198,6 +4198,7 @@ split src/MMI3GApplication/hb/CHBTraceScopeListLoad.cc
 split src/MMI3GApplication/xaclib/xacCheckBits.c
 split src/MMI3GApplication/xaclib/xacProjectOnLine.c
 split src/MMI3GApplication/xaclib/xacRepeatedName.cc
+split src/MMI3GApplication/xaclib/xacReadTmcPoints.c
 split src/MMI3GApplication/xaclib/CXacAdviceTurns.cc
 split src/MMI3GApplication/xaclib/CXacAdviceExits.cc
 split src/MMI3GApplication/xaclib/xacMeasureRoute.cc
