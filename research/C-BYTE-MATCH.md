@@ -6860,3 +6860,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`if (a || b) x; else if (c) x;`** keeps a separate register copy of `x` that one `||` condition loses; an if/else-if
   chain with equal bodies stays as separate compares where `||` folds to a range check.
 - **Mirrored string order in `.rodata` with matching code** means the original tested the other polarity first.
+- **Case order from reload registers**: spilled variables set in small `switch` cases (`init = 1`) take the next register of
+  reload's rotation, so they show the source order, which the block layout does not (bb-reorder places cases by jump
+  table label). Get the sequence from `.greg`, write down each case's entry and exit state, and chain the cases so that
+  every state fits; that gave videotest `main` at once where searching orders at random had stalled.
+- **One error check after the `switch`**: `default` and the bad-value arms only count the error, and `if (errors)` after the
+  `switch` exits. Signs: cases that cannot fail skip the test (GCSE knows the counter is zero there), and a loop whose
+  entry test jumps past the check.
+- **`addressof` slots follow first use**: address-taken scalars and 8-byte structs get their stack slots in the order in
+  which their address is first used in the code, not in declaration order. A gap in the frame is a variable whose
+  code was removed later.
+- **`a | b` in a condition** (`if (forceUpdate | init)`) is one `or` and one test; `||` always gives two.

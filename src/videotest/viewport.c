@@ -2,30 +2,18 @@
 
 #include "videotest.h"
 
-void updateLayer(void)
-{
-    if (initialized) {
-        if (layerEnabled)
-            gf_layer_enable(layer);
-        else
-            gf_layer_disable(layer);
-        if (gf_layer_update(layer, 0) != 0)
-            fprintf(stderr, "error in gf_layer_enable\n");
-    }
-}
-
 void setInputViewport(int print, InputViewport viewport)
 {
     inputDimension.processor = viewport.processor;
     if (print)
         printf("Set input dimension to width: %i height: %i\n", inputDimension.w, inputDimension.h);
     if (devctlVideoCtrl(DCMD_VIDEO_INPUT_DIMENSION, &inputDimension, sizeof(inputDimension)) != 1)
-        perror("error: devctlVideoCtrl error");
+        perror(devctlError);
     if (print)
         printf("Set input viewport to x: %i y: %i width: %i height: %i\n", viewport.x, viewport.y, viewport.w,
                viewport.h);
     if (devctlVideoCtrl(DCMD_VIDEO_INPUT_VIEWPORT, &viewport, sizeof(viewport)) != 1)
-        perror("error: devctlVideoCtrl error");
+        perror(devctlError);
 }
 
 void setOutputViewport(OutputViewport viewport, int print)

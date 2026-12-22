@@ -50,6 +50,8 @@ typedef struct {
 #define DCMD_VIDEO_CAPTURE __DIOT(_DCMD_MISC, 11, Parameter)
 #define DCMD_VIDEO_MODE __DIOT(_DCMD_MISC, 12, Parameter)
 
+extern const char openFailed[] __asm__("s_08043a84");
+extern const char devctlError[] __asm__("s_08043adc");
 extern char deviceName[] __asm__("d_08045210");
 extern int64_t devctlTimeout __asm__("d_08045220");
 extern int deviceFd __asm__("d_08045228");

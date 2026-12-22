@@ -35,7 +35,7 @@ int openDevice(const char *name)
             error = errno;
     } while (error == EINTR);
     if (error != EOK) {
-        perror("open failed");
+        perror(openFailed);
         return 0;
     }
     return 1;
