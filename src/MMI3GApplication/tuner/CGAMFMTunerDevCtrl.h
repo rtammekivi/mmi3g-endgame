@@ -556,6 +556,8 @@ public:
     void deviceNotificationComplete(const int &newProfile) __asm__("FUN_0835879c");
     void deviceRegionCodeInfo(const int &audioManagementReady) __asm__("FUN_0835894c");
     void deviceRegionCode(const int &regionCodeInfoNeeded, const int &audioManagementReady) __asm__("FUN_08358aa4");
+    void connect(int useRegionCode, int audioManagementReady);
+    void regionCodeInfo(int audioManagementReady);
     void deviceConnected(const int &useRegionCode, const int &audioManagementReady) __asm__("FUN_08358c50");
     void audioAudioManagementAvailable() __asm__("FUN_08358e30");
     void reset() __asm__("FUN_08358fc0");

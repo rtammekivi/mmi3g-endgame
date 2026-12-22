@@ -15,6 +15,7 @@ extern const char fileNameDevCtrl[] __asm__("s_0948f2b4");
 extern const char msgUnknownWaveband[] __asm__("s_0948f350");
 extern const char msgUnknownRegionMode[] __asm__("s_0948f370");
 extern const char msgInvalidWaveband[] __asm__("s_0948f390");
+extern const CHBTraceInfo traceProfile __asm__("d_09cd8d80");
 extern const CHBTraceInfo traceBlockName __asm__("d_09cd8d8c");
 extern const CHBTraceInfo traceATPresets __asm__("d_09cd8d98");
 extern const CHBTraceInfo traceATStations __asm__("d_09cd8da4");
@@ -29,9 +30,15 @@ extern const CHBTraceInfo traceStatus __asm__("d_09cd8e04");
 extern const CHBTraceInfo traceEvent __asm__("d_09cd8e10");
 extern const CHBTraceInfo traceAudioFocus __asm__("d_09cd8e1c");
 extern const CHBTraceInfo traceNotification __asm__("d_09cd8e28");
+extern const char unitKHz[] __asm__("s_0948f3b4");
 extern const char textStopped[] __asm__("s_0948f3b8");
 extern const char textRunning[] __asm__("s_0948f3c0");
 extern const char msgATStationsTriggerState[] __asm__("s_0948f3c8");
+extern const char msgFrequencyFixDiffers[] __asm__("s_0948f3f0");
+extern const char msgRegionModeDiffers[] __asm__("s_0948f400");
+extern const char msgTrafficSwitchDiffers[] __asm__("s_0948f40c");
+extern const char msgWavebandDiffers[] __asm__("s_0948f41c");
+extern const char msgFrequencyDiffers[] __asm__("s_0948f42c");
 extern const char msgNotificationComplete[] __asm__("s_0948f438");
 extern const char msgDTStationsTriggerState[] __asm__("s_0948f46c");
 extern const char msgRadiotextText[] __asm__("s_0948f494");
@@ -144,6 +151,24 @@ void hbLog(int channel, int level, const char *format, ...) __asm__("FUN_08082e6
 static inline CMostEventClient *eventClient(CGAMFMTunerDevCtrl *client)
 {
     return client;
+}
+
+static inline int isAudioAvailable(int state, const CTunerReadyFlag &ready)
+{
+    int available = 0;
+    if (state == 2 && ready.isSet())
+        available = 1;
+    return available;
+}
+
+inline void CTunerMasterFSM::connect(int useRegionCode, int audioManagementReady)
+{
+    deviceConnected(useRegionCode, audioManagementReady);
+}
+
+inline void CTunerMasterFSM::regionCodeInfo(int audioManagementReady)
+{
+    deviceRegionCodeInfo(audioManagementReady);
 }
 
 CHBString STunerDistance::toString() const
@@ -494,6 +519,64 @@ int CGAMFMTunerDevCtrl::isFrequencyValid(const int &waveband, const int &frequen
     return valid;
 }
 
+void CGAMFMTunerDevCtrl::statusRegionCodeInfo()
+{
+    CTunerRegionCodeInfoFunction *info = m_device->getATRegionCodeInfo();
+    STunerRegion &region = m_properties.getRegion();
+    if (info->m_stepFM.getValue()) {
+        region.m_fm.m_minimum = info->m_minimumFM.getValue() / m_config.getRegionDivisor();
+        region.m_fm.m_maximum = info->m_maximumFM.getValue() / m_config.getRegionDivisor();
+        region.m_fm.m_step = info->m_stepFM.getValue() / m_config.getRegionDivisor();
+    } else {
+        region.m_fm.m_minimum = 0;
+        region.m_fm.m_maximum = 0;
+        region.m_fm.m_step = 0;
+    }
+    if (info->m_stepSW.getValue()) {
+        region.m_sw.m_minimum = info->m_minimumSW.getValue() / m_config.getRegionDivisor();
+        region.m_sw.m_maximum = info->m_maximumSW.getValue() / m_config.getRegionDivisor();
+        region.m_sw.m_step = info->m_stepSW.getValue() / m_config.getRegionDivisor();
+    } else {
+        region.m_sw.m_minimum = 0;
+        region.m_sw.m_maximum = 0;
+        region.m_sw.m_step = 0;
+    }
+    if (info->m_stepLW.getValue()) {
+        region.m_lw.m_minimum = info->m_minimumLW.getValue() / m_config.getRegionDivisor();
+        region.m_lw.m_maximum = info->m_maximumLW.getValue() / m_config.getRegionDivisor();
+        region.m_lw.m_step = info->m_stepLW.getValue() / m_config.getRegionDivisor();
+    } else {
+        region.m_lw.m_minimum = 0;
+        region.m_lw.m_maximum = 0;
+        region.m_lw.m_step = 0;
+    }
+    if (info->m_stepAM.getValue()) {
+        region.m_am.m_minimum = info->m_minimumAM.getValue() / m_config.getRegionDivisor();
+        region.m_am.m_maximum = info->m_maximumAM.getValue() / m_config.getRegionDivisor();
+        region.m_am.m_step = info->m_stepAM.getValue() / m_config.getRegionDivisor();
+    } else {
+        region.m_am.m_minimum = 0;
+        region.m_am.m_maximum = 0;
+        region.m_am.m_step = 0;
+    }
+    if (info->m_weatherband.getValue() == 1 && m_config.hasRegion(2)) {
+        region.m_wb = m_config.getRegion(2).m_wb;
+    } else {
+        region.m_wb.m_minimum = 0;
+        region.m_wb.m_maximum = 0;
+        region.m_wb.m_step = 0;
+    }
+    region.m_fm.m_unit = unitKHz;
+    region.m_sw.m_unit = unitKHz;
+    region.m_lw.m_unit = unitKHz;
+    region.m_am.m_unit = unitKHz;
+    region.m_wb.m_unit = unitKHz;
+    int state = m_audioManagement->getState();
+    const CTunerReadyFlag &ready = m_audioManagement->m_ready;
+    m_masterFSM.regionCodeInfo(isAudioAvailable(state, ready));
+    m_engineeringFSM.deviceRegionCode();
+}
+
 inline int CGAMFMTunerDevCtrl::isFirstStation(int position)
 {
     CTunerStationsFunction *stations = m_device->getATStations();
@@ -531,6 +614,71 @@ void CGAMFMTunerDevCtrl::statusATStationsTrigger()
             m_informationFSM.deviceStationListAM();
         m_exclusiveFSM.deviceStationList();
     }
+}
+
+int CGAMFMTunerDevCtrl::isProfileRestored()
+{
+    CHBTrace trace(&traceProfile);
+    int restored = 1;
+    initializeProfileParts();
+    if (m_config.isDirectControl()) {
+        m_profileParts[1] = 0;
+        m_profileParts[2] = 0;
+        m_profileParts[3] = 0;
+        m_profileParts[4] = 0;
+        if (m_lastSettings.m_diversityMode)
+            m_profileParts[0] = 0;
+        restored = 0;
+    } else {
+        if (m_lastSettings.m_frequencyFix != (m_device->getRDSSwitch()->m_on.getValue() ^ 1)) {
+            m_profileParts[1] = 0;
+            restored = 0;
+            trace.info(msgFrequencyFixDiffers);
+        }
+        if ((m_lastSettings.m_regionMode == 2 && m_device->getREG()->m_mode.getValue() != 4) ||
+            (m_lastSettings.m_regionMode == 1 && m_device->getREG()->m_mode.getValue() != 0) ||
+            (m_lastSettings.m_regionMode == 3 && m_device->getREG()->m_mode.getValue() != 2)) {
+            m_profileParts[2] = 0;
+            restored = 0;
+            trace.info(msgRegionModeDiffers);
+        }
+        if (m_lastSettings.m_trafficSwitch != m_device->getTPSwitch()->m_on.getValue()) {
+            m_profileParts[3] = 0;
+            restored = 0;
+            trace.info(msgTrafficSwitchDiffers);
+        }
+        if (m_lastSettings.m_waveband != m_waveband) {
+            m_profileParts[5] = 0;
+            restored = 0;
+            trace.info(msgWavebandDiffers);
+        }
+        int validFM = isFrequencyValid(0, m_lastSettings.m_frequencyFM) == 1;
+        if (!validFM)
+            m_lastSettings.m_frequencyFM = -1;
+        int validSW = isFrequencyValid(1, m_lastSettings.m_frequencySW) == 1;
+        if (!validSW)
+            m_lastSettings.m_frequencySW = -1;
+        int validLW = isFrequencyValid(2, m_lastSettings.m_frequencyLW) == 1;
+        if (!validLW)
+            m_lastSettings.m_frequencyLW = -1;
+        int validAM = isFrequencyValid(3, m_lastSettings.m_frequencyAM) == 1;
+        if (!validAM)
+            m_lastSettings.m_frequencyAM = -1;
+        int frequencyFM = m_lastSettings.m_frequencyFM == (unsigned)-1 ? m_region->m_fm.m_minimum : m_lastSettings.m_frequencyFM;
+        int frequencySW = m_lastSettings.m_frequencySW == (unsigned)-1 ? m_region->m_sw.m_minimum : m_lastSettings.m_frequencySW;
+        int frequencyLW = m_lastSettings.m_frequencyLW == (unsigned)-1 ? m_region->m_lw.m_minimum : m_lastSettings.m_frequencyLW;
+        int frequencyAM = m_lastSettings.m_frequencyAM == (unsigned)-1 ? m_region->m_am.m_minimum : m_lastSettings.m_frequencyAM;
+        int lastFM = m_device->getATLastSituation()->m_frequencyFM.getValue() / m_config.getLastSituationDivisor();
+        int lastSW = m_device->getATLastSituation()->m_frequencySW.getValue() / m_config.getLastSituationDivisor();
+        int lastLW = m_device->getATLastSituation()->m_frequencyLW.getValue() / m_config.getLastSituationDivisor();
+        int lastAM = m_device->getATLastSituation()->m_frequencyAM.getValue() / m_config.getLastSituationDivisor();
+        if ((frequencyFM != lastFM || frequencySW != lastSW || frequencyLW != lastLW || frequencyAM != lastAM) != 0) {
+            m_profileParts[4] = 0;
+            restored = 0;
+            trace.info(msgFrequencyDiffers);
+        }
+    }
+    return restored;
 }
 
 inline int CGAMFMTunerDevCtrl::areNotificationsComplete() const
@@ -911,6 +1059,35 @@ void CGAMFMTunerDevCtrl::checkCapabilities()
         m_config.m_radiotextEnabled = 0;
         trace.warning(msgRadiotextEnabledDisabled);
     }
+}
+
+void CGAMFMTunerDevCtrl::deviceConnected()
+{
+    if (m_config.isDirectControl()) {
+        m_device->getATEngModeInfoDC()->setFunctionId(0xe00);
+        m_device->getATEngModeInfo()->setFunctionId(0xe01);
+        m_device->getATEngModeInfoDC()->setFunctionId(0xcb0);
+        m_device->getDTStationsDC()->setFunctionId(0xe00);
+        m_device->getDTStationsFreq()->setFunctionId(0xe02);
+        m_device->getDTStationsDC()->setFunctionId(0xc17);
+        if (m_config.isHDTunerEnabled()) {
+            m_device->getATHDGeneralInfoDC()->setFunctionId(0xca0);
+            m_device->getATHDMetaDataDC()->setFunctionId(0xe00);
+            m_device->getATHDMetaData()->setFunctionId(0xe04);
+            m_device->getATHDMetaDataDC()->setFunctionId(0xca1);
+            m_device->getATHDAudioTypeDC()->setFunctionId(0xe00);
+            m_device->getATHDAudioType()->setFunctionId(0xe05);
+            m_device->getATHDAudioTypeDC()->setFunctionId(0xca2);
+            m_device->getATHDSelectProgramServiceDC()->setFunctionId(0xca3);
+        }
+    }
+    if (m_config.isBlockNameQueried() && m_config.m_blocks.m_count)
+        checkHDTuner();
+    if (m_config.isDynamicConfiguration())
+        checkCapabilities();
+    int state = m_audioManagement->getState();
+    const CTunerReadyFlag &ready = m_audioManagement->m_ready;
+    m_masterFSM.connect(m_config.isDirectControl(), isAudioAvailable(state, ready));
 }
 
 void CGAMFMTunerDevCtrl::statusBlockName()
@@ -1400,3 +1577,4 @@ void CGAMFMTunerDevCtrl::audioFocusChanged(const int &source, const int &sink, c
              m_config.getSourceFM() == source || m_config.getSourceWB() == source)
         wavebandFocusChanged(source, sink, state);
 }
+
