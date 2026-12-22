@@ -8029,3 +8029,17 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A by-value parameter that the callee changes looks like a non-const reference in the callee. In the caller the temporaries built after the
   vtable load give it away.
 - Constructors and destructors with dozens of interface bases can be generated from the firmware's vtable stores: one template base per index.
+- `tst r1,r2` of two flags without `extu.b`: an inline helper with `bool` parameters that returns `int` (`first & second`). A helper that
+  returns `flags & mask` as `int` gives `and; tst` where the plain test gives `shlr8; and #1`.
+- `a && b` on a `bool` and an `int` stays two tests; two `int`s are merged into an `and`.
+- An address that the firmware computes again after a join although a register still holds it: the statement stands after the enclosing `if`,
+  on a second test of the result, not inside the block.
+- **`first`/`second` stored and reloaded in memory** at neighbouring offsets are elements of one small array.
+- Four `short`s walked as two base registers with `+4` steps are two `{short, short}` pairs, not four members or `short[4]`.
+- A local struct whose fields are addressed from the frame pointer, while ours keeps `&record` in a register: put it in one struct with its
+  neighbour. A pointer local (`const T *first = &m_start;`) gives the opposite, a spilled address that is reused.
+- `T &item = items[i];` inside the loop replaces separate offsets for each field by one base register.
+- A counter reused by several loops and a counter declared in the `for` allocate differently: `for (int k = 0; ...)` for the one loop that differs.
+- `isReverse = way & 1 ? 1 : 0` hides the known bit, so a later `isReverse != 1` or `^ 1` is not folded.
+- `__attribute__((const))` on a helper lets the argument loads of the next call move across it.
+- A `const T &` parameter's spill slot is read-only: a redundant reload may be skipped, which shows only as a branch displacement.
