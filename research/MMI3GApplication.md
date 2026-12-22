@@ -4088,7 +4088,14 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `0814e088` (`CGNavAppLDSM::deleteDestination`, 276 bytes): the original tests `0 >= count` before the loop with the
   zero in its own register and reuses `this + 16` of the loop for the removal behind it; ours tests `i` and computes the
   address again. Ruled out: `for` and `while` loops with `bool` and `int` found flags in both orders, an index variable, removal
-  inside the loop with `return` or `break`, a list reference.
+  inside the loop with `return` or `break`, a list reference. The two halves come apart: a found flag declared behind the first
+  debug trace, set before `break` and tested as `if (!found) { warning } else { remove }` gives the entry test and the
+  block order (40 lines left), but the removal is then reached only through the flag test, which the bypass pass threads
+  after cse has run, and the file builds without the cse rerun, so nothing shares the address any more. A `goto found`
+  out of the loop gives the shared address and the block order but no zero (a result variable of another type keeps the
+  zero in r12 over the calls; an index preset to zero does too). A list pointer or reference local with the flag leaves
+  24 lines: the address is then set before the entry test. Also ruled out: the flag tested inside the loop (the loop pass
+  hoists the address, the removal computes its own), removal inside the loop with the flag set behind it.
 - Parked: `08149938` (`CGNavAppLISM::processEvent`, 4630 bytes): written out completely, about 30 lines differ in two places.
   The state of `IsExtendableByTown` is loaded with the offset in r0 and the proxy in r2, ours the other way round; and the
   search for the first `.` of the house number range starts with a test of the length against zero, ours compares it with the
