@@ -3202,6 +3202,9 @@ split src/MMI3GApplication/most/CTelephoneFblock.cc
 split src/MMI3GApplication/most/CMostTunerSequences.cc
 split src/MMI3GApplication/most/CMostTunerArrays.cc
 split src/MMI3GApplication/most/CAmFmTunerFblock.cc
+split src/MMI3GApplication/most/CAmFmTunerMethods.cc
+split src/MMI3GApplication/most/CAmFmTunerRequests.cc
+split src/MMI3GApplication/most/CAmFmTunerStationList.cc
 split src/MMI3GApplication/most/CMostTunerProperties.cc
 split src/MMI3GApplication/most/CRecorderProperties.cc
 split src/MMI3GApplication/most/CMostAudioSourceFblock.cc
