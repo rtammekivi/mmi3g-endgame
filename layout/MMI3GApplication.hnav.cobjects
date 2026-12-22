@@ -661,6 +661,7 @@ split src/MMI3GApplication/mme/CGMmePlaybackImpl.cc
 split src/MMI3GApplication/mme/CGMmePlaybackImpl_ctor.cc
 split src/MMI3GApplication/mme/CGMmePlaybackIfRequest.cc
 split src/MMI3GApplication/mme/CGMmeDevCtrlConsole.cc
+split src/MMI3GApplication/mme/CGMmeDevCtrlConsoleStaticInit.cc
 split src/MMI3GApplication/mme/CGMmeExploreIf.cc
 split src/MMI3GApplication/mme/CGMmeExploreSessions.cc
 split src/MMI3GApplication/mme/CExploreEntryList.cc
