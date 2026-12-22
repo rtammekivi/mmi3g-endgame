@@ -13,13 +13,3 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   place each function of a file at the address in its `FUN_` name, so a module can be partly in C.
 - The channel code and the resource manager handlers (`FUN_08048500` to `FUN_0804ab40`) are one source, `channel.c`:
   GCC marks `commIsOn` pure once it has compiled it, and the handlers after it are laid out with that knowledge.
-
-## Parked
-
-- `ipcSignal` `FUN_08047680`: looks the name up in `signals`, warns, `ipcExit(0)` unless `SIGBUS`/`SIGSEGV`, else `SIG_DFL` and
-  `handlerExit`. 7 halfwords, only the scratch register of the first trace's shift count (theirs r0, ours r2; the second
-  trace's is r2 in both). The count is a reload register, handed out round-robin over the function's spill registers:
-  theirs has r0 among them, ours only r2 (`Using reg` lines of `-dg`), so some insn after the first shift needed an r0
-  reload that left no code behind. Ruled out: switch, early return, other loop forms (pointer walk, `int` index), an
-  inline name lookup, the `signal` result in a variable or as `int`, `unsigned id`, `char *name`, the arms swapped, a
-  one-pass loop around the tail, another function ahead of it in the file.
