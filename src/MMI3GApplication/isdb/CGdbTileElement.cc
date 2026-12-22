@@ -1,7 +1,12 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN13CGdbTileEntryC1Ev=0x08cb3ab0 */
+/* asmtree-syms: _ZN22CHeapObjectBasePointerC1Ev=0x080b8be0 _ZN18CHeapObjectPointerC2ERKS_=0x08cc4888 _ZN14CBlockIteratorC2EPKvj=0x080b6258 _ZN18TGdbLineAttributesC1Ev=0x08cb3ca4 _ZN18TGdbAreaAttributesC1Ev=0x08cb3cf8 _ZN16CGdbTileGeometryC1Ev=0x092534ac _ZN21CGdbTilePointIteratorC1Ev=0x09252224 _ZN23CGdbTileElementIteratorC1ERK21CGdbElementBagPointer=0x08cb4b04 _ZN13CGdbTileEntryC1Ev=0x08cb3ab0 */
 #include "CGdbTileElement.h"
 #include "CGdbCluster.h"
+#include "CGnTrace.h"
+
+extern const CGnTraceContext traceTileElementIterator __asm__("d_09820338");
+extern const char s_kachel[] __asm__("s_098201f4");
+extern const char s_tileNotInitialised[] __asm__("s_098201fc");
 
 CGdbTileEntry::CGdbTileEntry()
     : m_id(-1), m_level(0), m_x(0), m_y(0), m_layer(0), m_isExternal(0), m_offset(0), m_size(0)
@@ -48,6 +53,20 @@ void TGdbAreaAttributes::set(unsigned value)
     m_bit7 = value >> 7;
     m_bits8 = value >> 8;
     m_reserved = 0;
+}
+
+CGdbTileElementIterator::CGdbTileElementIterator(const CGdbElementBagPointer &bag)
+    : CBlockIterator(0, 0), m_bag(bag), m_remaining(0)
+{
+    CGnTraceScope trace(&traceTileElementIterator);
+    m_index = -1;
+    if (!bag.isValid())
+        GN_ASSERT(&traceTileElementIterator, GnError, 74, s_kachel, (s_tileNotInitialised));
+    if (bag.isValid())
+        m_geometry.open(&((CGdbTileElementBag *)bag.m_object)->m_data);
+    else
+        m_geometry.close();
+    initialize();
 }
 
 int CGdbTileElementIterator::isValid() const
