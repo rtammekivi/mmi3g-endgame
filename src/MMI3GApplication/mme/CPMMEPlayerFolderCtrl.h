@@ -69,7 +69,8 @@ public:
                                   const CHBString &playlistName, const CFolderPath &path, const long long &parentID);
     virtual void updateFolder(const long long &entryID, const unsigned long long &playlistID,
                               const CHBString &playlistName, const CFolderPath &path, const long long &parentID);
-    virtual void responseSlot22();
+    virtual void updatePlaylistPath(const CPlaylistEntryList &path, const CHBString &file, const long long &entryID,
+                                    const long long &parentID, int flags);
     virtual void updateSelection(const unsigned long long &entryID, const CFolderEntryRange &range, const CFolderEntryNames &names,
                                  const CPlaylistEntryList &entries, const long long &position);
     virtual void requestTracksession(const long long &mediumID, int restart);
@@ -450,6 +451,7 @@ public:
     void selectEntriesNow(const unsigned long long &entryID, const int &type, const int &index, const int &count)
         __asm__("FUN_087befe8");
     void onFidResult(int id, CMediaResultSet *result) __asm__("FUN_087bd700");
+    void vcGetOffsetFromPlaylistTrack(int id, CMediaResultSet *result) __asm__("FUN_087bbd64");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
@@ -460,6 +462,7 @@ private:
     CPlaylistEntry lastEntry(const CFolderPath &path) const __asm__("FUN_087ba894");
     void setPlaylist(const CPlaylistEntry &entry) __asm__("FUN_087b78e8");
     void clearPlaylist() __asm__("FUN_087b7914");
+    CPlaylistEntry rootEntry() const __asm__("FUN_087b79d4");
     CHBString folderName(const CFolderPath &path) const __asm__("FUN_087bb0c0");
     void stopQuery(CMediaResultSet **query) __asm__("FUN_0879cea0");
 
