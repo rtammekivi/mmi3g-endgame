@@ -3768,7 +3768,8 @@ Parked functions, with the best attempt and what was ruled out:
   pseudos have 4 references and global-alloc takes the shorter life first, the mode with 115 insns before the address with
   118; the firmware has them the other way round, so three insns before allocation. Not: the counter declared before or
   after the lists, `info` before `ids` (43), a `bool` for the clear test, the known test as a statement, a type local, the
-  id step as `++`, `+= 1` or with the arms swapped (16) or as a conditional expression (60).
+  id step as `++`, `+= 1` or with the arms swapped (16) or as a conditional expression (60), a reference to `info` in or
+  before the loop (70).
 - `0811d1c8` handleDCNavEvents, 41 lines, `r9`/`r10` swap in case 4. Not: `operator!=`, inline comparison, `switch`, a shared flag.
 - `08116ac4` handleEventViewInterface, 134 lines, only a `this`/temporary `r9`/`r10` swap. Not: reference or outer flags, char
   count, view local, outer index, `switch`.
