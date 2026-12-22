@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN13CTelErrorDataD1Ev=0x0807d524 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+/* asmtree-syms: _ZN9CHBStringD1Ev=0x08077774 _ZN13CTelErrorDataD1Ev=0x0807d524 _ZN14CPBTPhoneEventC1Ei=0x0840a574 _ZN14CPBTPhoneEventD1Ev=0x0840a5a4 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
 #pragma interface
 #include "CHBTrace.h"
 #include "CHBString.h"
@@ -69,6 +69,12 @@ extern const char msgCallForwardStateError[] __asm__("s_09508dec");
 extern const char msgCallBarringStateError[] __asm__("s_09508e34");
 extern const char msgCLIRStateError[] __asm__("s_09508e7c");
 extern const char msgPowerSupplyError[] __asm__("s_09508ebc");
+extern const CHBTraceInfo tracePhoneLogDev __asm__("d_09cdb490");
+extern const CHBString *const phoneFBlockName __asm__("d_09cdb488");
+extern const char msgInvalidPhone[] __asm__("s_095077f0");
+extern const char msgFBlockNameError[] __asm__("s_09507818");
+extern const char msgSupportedFeaturesError[] __asm__("s_0950784c");
+extern const char msgSpeedDiallingError[] __asm__("s_09507888");
 extern const char msgUnknownError[] __asm__("s_09508f00");
 extern const char telSourceInfo[] __asm__("s_095079cc");
 extern const char telAllocate[] __asm__("s_095079d8");
@@ -289,6 +295,17 @@ struct CTelLockStateProperty {
     int m_0[4];
 };
 
+struct CTelFBlockNameData {
+    const CHBString &getName() const { return m_name.getText(); }
+
+    char m_0[424];
+    struct {
+        const CHBString &getText() const __asm__("FUN_08c57118");
+    } m_name;
+};
+
+CTelFBlockNameData *getFBlockNameData(void *device) __asm__("FUN_0850a1b4");
+
 struct CTelLogDevData {
     char m_0[424];
     CTelLockStateProperty m_lockState;
@@ -359,10 +376,35 @@ CTelStatusProperty *getCallForwardStateProperty(void *device) __asm__("FUN_0850a
 CTelStatusProperty *getCallBarringStateProperty(void *device) __asm__("FUN_0850a154");
 CTelStatusProperty *getCLIRStateProperty(void *device) __asm__("FUN_0850a16c");
 CTelStatusProperty *getPowerSupplyProperty(void *device) __asm__("FUN_08509fc0");
+CTelStatusProperty *getFBlockNameProperty(void *device) __asm__("FUN_0850a1b4");
+CTelStatusProperty *getSupportedFeaturesProperty(void *device) __asm__("FUN_0850a0f4");
+CTelMethodProperty *getSpeedDiallingProperty(void *device) __asm__("FUN_0850a0dc");
 CHBString telErrorText(int error) __asm__("FUN_08f7dc20");
+
+class CPBTPhoneEvent {
+public:
+    enum Type {
+        FBlockName = 1,
+        SupportedFeatures = 2
+    };
+
+    CPBTPhoneEvent(int type);
+    ~CPBTPhoneEvent();
+
+    int m_0;
+    int m_classId;
+    int m_type;
+};
 
 class CTelLogDevFSM {
 public:
+    void onStartupEvent(const CPBTPhoneEvent &event) __asm__("FUN_08420028");
+    void onPhoneAttached() __asm__("FUN_08421124");
+    void onPhoneDetached() __asm__("FUN_08421308");
+    void onPowerOn() __asm__("FUN_08420ddc");
+    void onValidPhone() __asm__("FUN_0842162c");
+    void onInvalidPhone() __asm__("FUN_084214ec");
+    void onSpeedDiallingResult(const int &error) __asm__("FUN_0841c024");
     void onLockStateNoLock() __asm__("FUN_08420348");
     void onLockStateLocked() __asm__("FUN_0842051c");
     void onLockStateUnknown() __asm__("FUN_08420174");
@@ -418,12 +460,18 @@ public:
     virtual void onError(const CTelLogDevEvent &event) __asm__("FUN_0840b6a4");
     void processEvent(const CTelLogDevEvent &event) __asm__("FUN_0840accc");
 
-private:
+protected:
     int decodeError(int code, const CTelErrorData &data) __asm__("FUN_0840b610");
 
     int m_4[3];
     CTelLogDevFSM *m_fsm;
     void *m_device;
+};
+
+class CPBTTelLogDevListener : public CTelLogDevListener {
+public:
+    virtual void onStatus(const CTelLogDevEvent &event) __asm__("FUN_0840a064");
+    virtual void onError(const CTelLogDevEvent &event) __asm__("FUN_0840a260");
 };
 
 const char *telFunctionName(int functionId)
@@ -1098,4 +1146,63 @@ int CTelLogDevListener::decodeError(int code, const CTelErrorData &data)
         }
     }
     return error;
+}
+
+void CPBTTelLogDevListener::onStatus(const CTelLogDevEvent &event)
+{
+    CHBTrace trace(&tracePhoneLogDev);
+    switch (event.m_functionId) {
+    case TEL_FBlockName:
+        m_fsm->onStartupEvent(CPBTPhoneEvent(CPBTPhoneEvent::FBlockName));
+        if (*phoneFBlockName == getFBlockNameData(m_device)->getName()) {
+            m_fsm->onValidPhone();
+        } else {
+            trace.error(msgInvalidPhone, getFBlockNameData(m_device)->getName().c_str());
+            m_fsm->onInvalidPhone();
+        }
+        break;
+    case TEL_SupportedFeatures:
+        m_fsm->onStartupEvent(CPBTPhoneEvent(CPBTPhoneEvent::SupportedFeatures));
+        break;
+    case TEL_LockState:
+        switch (getLockStateData(m_device)->m_lockState.getState()) {
+        case 0:
+            m_fsm->onPhoneAttached();
+            m_fsm->onPowerOn();
+            m_fsm->onLockStateNoLock();
+            break;
+        case 1:
+            m_fsm->onPhoneAttached();
+            m_fsm->onPowerOn();
+            m_fsm->onLockStateLocked();
+            break;
+        default:
+            m_fsm->onPhoneDetached();
+            break;
+        }
+        break;
+    default:
+        CTelLogDevListener::onStatus(event);
+        break;
+    }
+}
+
+void CPBTTelLogDevListener::onError(const CTelLogDevEvent &event)
+{
+    CHBTrace trace(&tracePhoneLogDev);
+    switch (event.m_functionId) {
+    case TEL_FBlockName:
+        trace.error(msgFBlockNameError, telErrorText(decodeError(getFBlockNameProperty(m_device)->getErrorCode(), getFBlockNameProperty(m_device)->getErrorData())).c_str());
+        break;
+    case TEL_SupportedFeatures:
+        trace.error(msgSupportedFeaturesError, telErrorText(decodeError(getSupportedFeaturesProperty(m_device)->getErrorCode(), getSupportedFeaturesProperty(m_device)->getErrorData())).c_str());
+        break;
+    case TEL_SpeedDialling:
+        trace.error(msgSpeedDiallingError, telErrorText(decodeError(getSpeedDiallingProperty(m_device)->getErrorCode(), getSpeedDiallingProperty(m_device)->getErrorData())).c_str());
+        m_fsm->onSpeedDiallingResult(decodeError(getSpeedDiallingProperty(m_device)->getErrorCode(), getSpeedDiallingProperty(m_device)->getErrorData()));
+        break;
+    default:
+        CTelLogDevListener::onError(event);
+        break;
+    }
 }

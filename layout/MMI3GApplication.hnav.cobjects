@@ -671,6 +671,7 @@ split src/MMI3GApplication/bt/CBluetoothPresCtrlFwd.cc
 split src/MMI3GApplication/bt/CPBTTelephonyDevCtrl.cc
 split src/MMI3GApplication/bt/CTelLogDevListener.cc
 split src/MMI3GApplication/bt/CGTelCallHandler.cc
+split src/MMI3GApplication/bt/CPBTTelStartupHandler.cc
 split src/MMI3GApplication/bt/CPBTTelephonyFactory.cc
 split src/MMI3GApplication/bt/CTelDevCtrlCallbacks.cc
 split src/MMI3GApplication/bt/CGTelephonyDevCtrl.cc
