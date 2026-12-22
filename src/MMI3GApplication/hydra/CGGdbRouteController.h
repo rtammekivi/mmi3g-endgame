@@ -98,6 +98,15 @@ struct SGGdbRouteConversion {
     int m_rawOffset;
 };
 
+struct SGRawCarPosition {
+    unsigned m_time;
+    int m_offset;
+    int m_latitude;
+    int m_longitude;
+    int m_speed;
+    unsigned char m_isAbsolute;
+};
+
 template <class T> struct CGGdbList : CHBList<T> {
     void removeLast() { this->m_count = this->m_count > 0 ? this->m_count - 1 : 0; }
 };
@@ -149,6 +158,9 @@ public:
     int findRoute(const SGRouteKey &key) __asm__("FUN_08c912a4");
     int findLayer(unsigned short layer) __asm__("FUN_08c91774");
     bool getRoute(const SGRouteKey &key, CHeapReference &rawRoute) __asm__("FUN_08c908c0");
+    void handleCarPosition(const SGPoint &point, short angle, const SGRawCarPosition &position, int source)
+        __asm__("FUN_08c91314");
+    bool isSimulationActive() __asm__("FUN_08c9089c");
     void checkProviders() __asm__("FUN_08c90944");
     void removeConversionTask(int index) __asm__("FUN_08c9219c");
     void handleConversionTasks() __asm__("FUN_08c922e8");

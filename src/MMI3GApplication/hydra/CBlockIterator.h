@@ -8,6 +8,7 @@
 class CBlockIterator {
 public:
     CBlockIterator(const void *data, unsigned size);
+    void set(const void *data, unsigned size) __asm__("FUN_080b6264");
     int readUInt16() __asm__("FUN_080b611c");
     int readUInt24() __asm__("FUN_080b6138");
     unsigned readUInt32() __asm__("FUN_080b615c");
@@ -33,6 +34,12 @@ public:
     {
         m_size -= size;
         m_data += size;
+    }
+
+    void advance(int size)
+    {
+        m_data += size;
+        m_size -= size;
     }
 
     const unsigned char *m_data;

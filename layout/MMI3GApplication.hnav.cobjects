@@ -4249,6 +4249,8 @@ split src/MMI3GApplication/hydra/CGGdbRouteContainersInAreaTask.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProvider.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderLists.cc
 split src/MMI3GApplication/hydra/CGGdbMostRouteProviderRequests.cc
+split src/MMI3GApplication/hydra/CGGdbMostRouteProviderSegments.cc
+split src/MMI3GApplication/hydra/CGGdbMostRouteProviderEvents.cc
 split src/MMI3GApplication/hydra/GLitServer.cc
 split src/MMI3GApplication/hydra/CGLitController.cc
 split src/MMI3GApplication/hydra/CGLitPoiGetContainerTask.cc

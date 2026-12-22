@@ -46,6 +46,20 @@ public:
     int m_0[5];
 };
 
+class CGMostNumberParameter {
+public:
+    int value() const __asm__("FUN_0809d630");
+
+    int m_0[6];
+};
+
+class CGMostUnsignedParameter {
+public:
+    unsigned value() const __asm__("FUN_0809d514");
+
+    int m_0[6];
+};
+
 class CGMostStreamParameter {
 public:
     const CGMostStream &value() const __asm__("FUN_0809baa4");
@@ -72,8 +86,8 @@ class CGMostFunction {
 public:
     int setNotification() __asm__("FUN_08c5d65c");
     int clearNotification() __asm__("FUN_08c5d4d0");
-    void addHandler(CGMostFileResourceLocator *handler) __asm__("FUN_08c6dc20");
-    void removeHandler(CGMostFileResourceLocator *handler) __asm__("FUN_08c6e32c");
+    void addHandler(CMostEventReceiver *handler) __asm__("FUN_08c6dc20");
+    void removeHandler(CMostEventReceiver *handler) __asm__("FUN_08c6e32c");
 
     int m_0[83];
 };
@@ -128,9 +142,14 @@ public:
 };
 
 struct CGMostMessage {
+    unsigned getReason() const { return m_reason; }
+    unsigned short getFunction() const { return m_function; }
+
     unsigned m_reason;
     short m_4;
     unsigned short m_function;
+    int m_8[2];
+    unsigned m_session;
 };
 
 struct CGMostEvent {

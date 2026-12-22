@@ -129,6 +129,14 @@ struct SGRouteKey {
             && m_c == other.m_c;
     }
 
+    void set(unsigned a, unsigned b, unsigned c, unsigned d)
+    {
+        unsigned *words = &m_0;
+        words[0] = a;
+        words[1] = b;
+        words[2] = c;
+        words[3] = d;
+    }
     const char *format(char *text) const __asm__("FUN_08ca8c88");
 
     unsigned m_0;
