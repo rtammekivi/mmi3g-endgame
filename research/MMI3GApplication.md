@@ -3696,8 +3696,6 @@ calls of any other. Parked:
 - Parked:
   - `085d7388` (audio management constructor): the firmware has a dead `mov r9,r4` in front of the stores of `m_284` and `m_288`,
     everything else matches with the `memset` of the features declared under another name. Ruled out: nested structs.
-  - `085e19c0` (`CFileIO::open`): the firmware reloads the file through `r1` and sets the `opened` constant before the store.
-    Closest with `opened = true` before the call and a `while (0) {}` after the `if`.
   - `085e2e80` (`CDiagDVDTestExecuteJob::execute`): the 64-bit position is in `r3`/`r4`, ours in `r5`/`r6`. Ruled out: an unsigned
     type, a reference, a local copy, the swapped comparison.
   - `085eb11c` (`requestFadeToOpacity`): the reload registers rotate from the "already has opacity" block on. Needs a cse cut

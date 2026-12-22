@@ -51,7 +51,7 @@ public:
     void close() __asm__("FUN_085e1950");
 
 private:
-    static int m_file __asm__("d_09a38384");
+    static volatile int m_file __asm__("d_09a38384");
 };
 
 class CFileIOHolder {
