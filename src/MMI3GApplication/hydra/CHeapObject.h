@@ -39,6 +39,7 @@ public:
     static void remove(CHeapObject *object) __asm__("FUN_080b9510");
     void shrink(unsigned size) __asm__("FUN_080b744c");
 
+    unsigned getSize() const { return m_size; }
     int isValidObject() const { return (unsigned char)(m_type - 1) > 1; }
     int saveCallIsFree() { return isValidObject() ? isFree() : m_type != CHeapObjectType::Allocated; }
 

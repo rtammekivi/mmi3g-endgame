@@ -4613,6 +4613,10 @@ split src/MMI3GApplication/isdb/CHeapObjectPointer.cc
 split src/MMI3GApplication/isdb/CHeapLoadJobPoolBase.cc
 split src/MMI3GApplication/isdb/CHeapSingleFileJobPool.cc
 split src/MMI3GApplication/isdb/CHeapSingleFileJob.cc
+split src/MMI3GApplication/isdb/CISGdbLitDirectory.cc
+split src/MMI3GApplication/isdb/CISGdbLitMainDirectory.cc
+split src/MMI3GApplication/isdb/CISLitText.cc
+split src/MMI3GApplication/isdb/CISLitDecodeTree.cc
 split src/MMI3GApplication/nav/CRGLaneInfoCalc_dtor.cc
 split src/MMI3GApplication/nav/CRGRPE_state_dtors.cc
 split src/MMI3GApplication/nav/CRGXacMap_dtor.cc

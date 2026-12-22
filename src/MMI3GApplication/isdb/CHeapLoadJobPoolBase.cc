@@ -1,10 +1,13 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _ZN20CHeapLoadJobPoolBaseC2EiiP15CHeapJobCreator=0x08cc49b4 _ZN20CHeapLoadJobPoolBaseD2Ev=0x08cc49f8 _ZN20CHeapLoadJobPoolBaseD1Ev=0x08cc4a60 _ZN20CHeapLoadJobPoolBaseD0Ev=0x08cc4ac8 _ZTV20CHeapLoadJobPoolBase=0x09827108 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618 */
+/* asmtree-syms: _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 _ZN20CHeapLoadJobPoolBaseC2EiiP15CHeapJobCreator=0x08cc49b4 _ZN20CHeapLoadJobPoolBaseD2Ev=0x08cc49f8 _ZN20CHeapLoadJobPoolBaseD1Ev=0x08cc4a60 _ZN20CHeapLoadJobPoolBaseD0Ev=0x08cc4ac8 _ZTV20CHeapLoadJobPoolBase=0x09827108 _ZN6CMutexC1EPKc=0x080b63fc _ZN6CMutexD1Ev=0x080b6618 */
 #include "CHeapLoadJobPoolBase.h"
 #include "CGnTrace.h"
 #include "CHeapLock.h"
 
+extern const CGnTraceContext traceAllocateJob __asm__("d_0982722c");
 extern const char s_jobPool[] __asm__("s_09827118");
+extern const char s_null[] __asm__("s_09827208");
+extern const char s_jobNotAllocated[] __asm__("s_0982720c");
 
 void initialiseJob(CHeapJobBase *job, unsigned short jobId, int isFree) __asm__("FUN_08ca7724");
 
@@ -26,3 +29,29 @@ CHeapLoadJobPoolBase::~CHeapLoadJobPoolBase()
     }
 }
 
+CHeapJobBase *CHeapLoadJobPoolBase::allocateJob()
+{
+    CGnTraceScope trace(&traceAllocateJob);
+    CHeapLock lock(m_mutex);
+    while (true) {
+        short index;
+        for (index = m_currentJob + 1; index < m_jobAmount; index++) {
+            if (m_jobs && m_jobs[index] && m_jobs[index]->m_isFree) {
+                initialiseJob(m_jobs[index], 0, 0);
+                m_currentJob = index;
+                return m_jobs[index];
+            }
+        }
+        for (index = 0; index < m_currentJob; index++) {
+            if (m_jobs && m_jobs[index] && m_jobs[index]->m_isFree) {
+                initialiseJob(m_jobs[index], 0, 0);
+                m_currentJob = index;
+                return m_jobs[index];
+            }
+        }
+        if (!(m_growSize > 0 && m_jobAmount <= MaximumJobAmount && reallocate(m_jobAmount + m_growSize)))
+            break;
+    }
+    GN_ASSERT(&traceAllocateJob, GnError, 129, s_null, (s_jobNotAllocated));
+    return 0;
+}
