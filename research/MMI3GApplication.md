@@ -4116,6 +4116,15 @@ Parked functions, with the best attempt and what was ruled out:
   - `08cfb088` (`CGLetterImageCache::drawLetter` on a draw context): a `tst` of `isRotated` is scheduled earlier and
     `isRotated ? 0 : angle` branches the other way. Needs a named colour, centre and rectangle parts in each branch, the background
     colour and `baseline + CScreenPoint(1, 1)` as temporaries. Ruled out: other parameter types, an angle variable or helper.
+  - `08cfba30` (`CGPRFEngine::createOutlines(font, glyphs, outlines, count)`, copies glyph 0 and glyph `count`, then `placeGlyph`): matches with
+    `for (count--; count >= 0; count--)` and `goto failed`, except that ours fills the delay slot of the loop entry test. Ruled out:
+    an index variable, `break` with a result, `while (--count >= 0)`.
+  - `08cfbbac` (`CGPRFEngine::arrange` with the ink box, ellipsis when wider than the area): the firmware loads `glyph.m_width` again for the
+    copy into the array, ours reuses the hoisted load. Needs `int ellipsis` cast to `UInt16`, `unsigned` switches and
+    `(size - extent) / 2 + (position - start)`.
+  - `08cfc1ec` (`CGPRFEngine::getExtent` of a `CHBString`, twin of `08cfc458`): `i` and `bottom` swap `r12` and `r13`, and the character code
+    is zero extended after both arms of `isWide ? character : data[i]`. Ruled out: code variables, inline helper, `short` results.
+  - `08cfd494` (`CGPRFEngine::layoutRotated`): `right` and `top` swap `r6` and `r7`. Ruled out: declaration order, `glyphs[i]`, a point for the origin.
   - `08cfe4f8` (`CGPRFont::placeGlyph`): the vertical origin is read in every case in the firmware, ours hoists the load above the switch.
     Ruled out: origin references and pointers, a position per case, constructor calls, direct member stores.
   - `08cfed3c` (`CGPRFont::createGlyph`): the firmware tests `angle < 0` again after the assertion and keeps `code` and `isExact` on the stack.

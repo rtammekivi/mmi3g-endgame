@@ -10,6 +10,20 @@ typedef unsigned short UInt16;
 
 struct CGPRFDirection {
     CGPRFDirection(float x, float y) : m_x(x), m_y(y) {}
+    explicit CGPRFDirection(const CScreenPoint &point) : m_x(point.m_x), m_y(point.m_y) {}
+    CGPRFDirection(const CGPRFDirection &other) : m_x(other.m_x), m_y(other.m_y) {}
+    CGPRFDirection &operator=(const CGPRFDirection &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+    CGPRFDirection &operator+=(const CGPRFDirection &other)
+    {
+        m_x += other.m_x;
+        m_y += other.m_y;
+        return *this;
+    }
 
     float m_x;
     float m_y;

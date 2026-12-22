@@ -7585,6 +7585,10 @@ split src/MMI3GApplication/mapviewer/CGLetterImageCache.cc
 split src/MMI3GApplication/mapviewer/CGLetterImageCreator_pixels.cc
 split src/MMI3GApplication/mapviewer/CGPRFont_glyphs.cc
 split src/MMI3GApplication/mapviewer/CGPRFont_overlap.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_layout.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_arrange.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_extent.cc
+split src/MMI3GApplication/mapviewer/CGPRFEngine_direction.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
 split src/MMI3GApplication/multicore/console.c

@@ -21,6 +21,18 @@ struct CScreenPoint {
         m_y = other.m_y;
         return *this;
     }
+    CScreenPoint &operator+=(const CScreenPoint &other)
+    {
+        m_x += other.m_x;
+        m_y += other.m_y;
+        return *this;
+    }
+    CScreenPoint &operator-=(const CScreenPoint &other)
+    {
+        m_x -= other.m_x;
+        m_y -= other.m_y;
+        return *this;
+    }
     CScreenPoint operator+(const CScreenPoint &other) const { return CScreenPoint(m_x + other.m_x, m_y + other.m_y); }
     bool operator==(const CScreenPoint &other) const { return m_x == other.m_x && m_y == other.m_y; }
 
@@ -60,6 +72,8 @@ struct CScreenRect {
     CScreenRect();
     void set(const CScreenPoint &position, const CScreenSize &size) __asm__("FUN_080bc2a0");
     CScreenRect(const CScreenPoint &position, const CScreenSize &size);
+    CScreenRect(const CScreenRect &other);
+    CScreenRect operator&(const CScreenRect &other) const __asm__("FUN_08cfd3e4");
     CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
     bool operator!=(const CScreenRect &other) const __asm__("FUN_080bc200");
     CScreenRect &normalize() __asm__("FUN_080bc260");
