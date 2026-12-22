@@ -9,6 +9,7 @@
 #include "CHeapManagement.h"
 #include "CHeapJobBase.h"
 #include "CGnTrace.h"
+#include "CMutex.h"
 
 typedef unsigned char UInt8;
 typedef unsigned short UInt16;
@@ -108,6 +109,12 @@ public:
     virtual CHeapManagement *getManagement();
 };
 
+class CSqueezer {
+public:
+    UInt32 uncompress(const UInt8 *source, UInt32 size, UInt32 &uncompressedSize, UInt8 *target, UInt32 targetSize)
+        __asm__("FUN_0924b384");
+};
+
 class COrionDatabase {
 public:
     Bool getContainersInRange(UInt64 from, IOrionContainerVisitor *visitor, UInt64 to) __asm__("FUN_08ce09f0");
@@ -120,6 +127,8 @@ public:
     COrionContainerLoader m_containerLoader;
     char m_2c[8];
     SOrionIndexChild m_index;
+    CSqueezer *m_squeezer;
+    CMutex m_squeezerMutex;
 };
 
 #endif

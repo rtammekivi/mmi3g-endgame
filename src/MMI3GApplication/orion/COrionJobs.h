@@ -17,6 +17,7 @@ class CHeapLoadableMemoryPointer {
 public:
     CHeapLoadableMemoryPointer() : m_object(0) {}
     ~CHeapLoadableMemoryPointer();
+    CHeapLoadableMemoryPointer &operator=(const CHeapLoadableMemoryPointer &other) __asm__("FUN_08cc4914");
     CHeapLoadableMemory *operator->() const { return m_object; }
 
     CHeapLoadableMemory *m_object;
