@@ -3428,9 +3428,14 @@ Parked:
     locals, reference locals in all mixes and declaration orders.
   - `0854c6ec` (`CHBGWavePlayer::fillContinous`): only `r9` (`this`) and `r10` (sample byte count) are swapped. Ruled out:
     size types, scopes and arithmetic forms, stream and synthesizer references, setters.
-  - `0854dda8` (`CHBGWavePlayer::validateData` of a set-up, 31 lines): in the first branch the original reads the configuration
-    through `@(r0,this)` and keeps the limits in `r2`; ours reuses the `this + 252` base and `r4`. Ruled out: inline range
-    checks, a configuration getter, value and result orders, cse, gcse flags.
+  - `0854dda8` (`CHBGWavePlayer::validate` of a set-up): matches except that `this` (`r9` in the original) and the address of
+    the set-up's index, which shares its register with the result (`r8`), are swapped. In the PCM branch the configuration
+    is read through a reference (`CHBWaveConfig *const &config = m_config;` inside `if (setUp.pauseTime() == 0)`, or an
+    inline accessor returning that reference), which gives the original's `mov.w 0x134,r0; mov.l @(r0,this),r4` where a
+    plain `m_config` reuses the `this + 252` base; the other two reads are plain. Ruled out for the swap: branch weights
+    on every condition, the declaration order of result, index and trace, `unsigned char` and `const` index, an
+    initialised result, a result copy, a `self` local, a flag local for `isValidIndex`. The registers come out of
+    `-frename-registers`, not global alloc (`this` is `r8` there in ours).
   - `0854e22c` (`CHBGWavePlayer` play loop, 78 lines): the original loads the retry function's address at each call and
     computes the job base before the `isEnabled` test; ours keeps the address in `r13`. Ruled out: loop forms, gcse and
     loop flags.
