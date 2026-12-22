@@ -63,10 +63,26 @@ private:
 
 struct SHddStateEvent;
 struct SHddDataEvent;
-struct SHddTemperatureEvent;
-struct SHddVibrationEvent;
-struct SHddShutdownEvent;
-struct SHddErrorEvent;
+struct SHddTemperature;
+struct SHddVibration;
+struct SHddShutdown;
+struct SHddError;
+
+#define HDD_EVENT(name, payload)                                                                                       \
+    struct name {                                                                                                      \
+        const payload &value() const { return *(const payload *)m_payload; }                                           \
+                                                                                                                       \
+    private:                                                                                                           \
+        int m_event[5];                                                                                                \
+        int m_payload[1];                                                                                              \
+    }
+
+HDD_EVENT(SHddTemperatureEvent, SHddTemperature);
+HDD_EVENT(SHddVibrationEvent, SHddVibration);
+HDD_EVENT(SHddShutdownEvent, SHddShutdown);
+HDD_EVENT(SHddErrorEvent, SHddError);
+
+#undef HDD_EVENT
 
 #define HDD_RECEIVER(name, event, attachLabel, detachLabel)                                                            \
     class name {                                                                                                       \
@@ -154,6 +170,10 @@ public:
     void invalidate(unsigned attribute) __asm__("FUN_0853a9c4");
     void connectionLost() __asm__("FUN_0852e4f0");
     void connectionEstablished() __asm__("FUN_08530a04");
+    void temperatureChanged(const SHddTemperature &temperature) __asm__("FUN_08531290");
+    void vibrationChanged(const SHddVibration &vibration) __asm__("FUN_08531354");
+    void shutdownRequested(const SHddShutdown &shutdown) __asm__("FUN_0853130c");
+    void errorOccurred(const SHddError &error) __asm__("FUN_085313a4");
 
     int settingsState() const { return m_settingsState; }
     int identityState() const { return m_identityState; }

@@ -134,6 +134,8 @@ public:
     CSWTimer(CASWDLTimerListener *listener, const CHBString &name);
     ~CSWTimer();
     void start(int seconds, int repeat) __asm__("FUN_086ed104");
+    void stop() __asm__("FUN_086ed11a");
+    int isActive() __asm__("FUN_086ed130");
 
 private:
     int m_0[4];
@@ -157,6 +159,7 @@ public:
     virtual void v2();
     virtual void v3();
     virtual void v11();
+    void checkSingle(const unsigned &id) __asm__("FUN_0869c560");
 
 private:
     void updateSwEnabling() __asm__("FUN_0869bbdc");

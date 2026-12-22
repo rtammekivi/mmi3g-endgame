@@ -23,7 +23,6 @@ struct Raw85d1a3c {
 };
 
 void base85d1a3c(Raw85d1a3c *self) __asm__("FUN_08f90cb4");
-void baseDtor85d1a3c(Raw85d1a3c *self) __asm__("FUN_08f90bbc");
 void delete85d1a3c(void *p) __asm__("FUN_0807e414");
 void ctor85d1a3c(Raw85d1a3c *self) __asm__("FUN_085d1a3c");
 void m1274(char *p) __asm__("FUN_085d1274");
@@ -31,7 +30,6 @@ void m12c0(char *p) __asm__("FUN_085d12c0");
 void m156c(char *p) __asm__("FUN_085d156c");
 void base85d101c(char *p) __asm__("FUN_08f85688");
 void d0_85d10bc(char *self) __asm__("FUN_085d10bc");
-void dtor0_85d1b28(Raw85d1a3c *self) __asm__("FUN_085d1b28");
 
 void ctor85d1a3c(Raw85d1a3c *self)
 {
@@ -43,18 +41,6 @@ void ctor85d1a3c(Raw85d1a3c *self)
     k += 4;
     *(char **)((char *)self + k) = vtbl85d1a3c3;
     Log log(d_09ce17bc);
-}
-
-void dtor0_85d1b28(Raw85d1a3c *self)
-{
-    self->m_vptr = vtbl85d1a3c0;
-    self->m_vptr20 = vtbl85d1a3c1;
-    register int k __asm__("r0") = 128;
-    *(char **)((char *)self + k) = vtbl85d1a3c2;
-    k += 4;
-    *(char **)((char *)self + k) = vtbl85d1a3c3;
-    baseDtor85d1a3c(self);
-    delete85d1a3c(self);
 }
 
 void d0_85d10bc(char *self)

@@ -8029,3 +8029,14 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A by-value parameter that the callee changes looks like a non-const reference in the callee. In the caller the temporaries built after the
   vtable load give it away.
 - Constructors and destructors with dozens of interface bases can be generated from the firmware's vtable stores: one template base per index.
+- **A spill slot read moves above unrelated stores although `-fno-strict-aliasing` is on** (stack slots are shared between types): the
+  parameter is `T *const p`. Its slot is read-only, so sched moves the load freely (`mapviewer/CGMapStyleStreet_drawNames.cc`).
+- **Loads and stores of one struct ordered, others free**: with strict aliasing on, a union member has alias set 0 (`nav/CNavAreaTileSearch.cc`).
+- **A field loaded twice around an assertion**: the check is an inline `isValid()` that asserts and returns; its join ends the cse path
+  (`mapviewer/CGMapNamingTileCollection_append.cc`).
+- **Store order inside an inline copy or constructor**: an inline `assign(T &field, const T &value)` for some of the fields moves their
+  stores (`nav/CGdbMrdObject_dtor.cc`). Sweep which fields take it.
+- `(byte ^ 1) & 1` before a branch: `!flag` returned as `bool` from an `unsigned char` bit field; a byte load needs a struct of byte
+  alignment (`nav/CRoutePlanDriver_drive.cc`).
+- `valid &= condition` keeps a start value of true when the first condition goes through a named `bool`.
+- **A small temporary in a shared slot at the frame start, ours at the frame end**: its class has an inline empty destructor.

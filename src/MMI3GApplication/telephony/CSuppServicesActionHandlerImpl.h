@@ -146,6 +146,7 @@ public:
     void sendCLIR() __asm__("FUN_0899b764");
     void sendCallBarring() __asm__("FUN_0899b8b0");
     void clearLists() __asm__("FUN_0899bb34");
+    void reset() __asm__("FUN_0899bce8");
     void saveUSSD(const CHBString &text, const int &coding, const int &state) __asm__("FUN_0899bd70");
     void saveCallBarring(const TelSuppServiceStatus &status, const TelCallBarringType &type, const TelBearer &bearer) __asm__("FUN_0899c0d8");
     void saveCallWaiting(const TelSuppServiceStatus &status, const TelBearer &bearer) __asm__("FUN_0899c1c0");
