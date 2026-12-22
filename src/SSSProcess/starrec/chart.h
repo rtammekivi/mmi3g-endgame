@@ -71,6 +71,22 @@ struct AgendaEntry {
     unsigned int f8;
 };
 
+struct ChartValue {
+    struct ChartValue *next;
+    struct ChartValue *child;
+    int f8;
+    int *scores;
+    short kind;
+    int key;
+    short count;
+    int f28;
+    int f32;
+    union {
+        int one;
+        void *many;
+    } u;
+};
+
 struct ScoreEntry {
     int f0;
     short from;
@@ -83,6 +99,7 @@ struct GrammarInfo {
     int nsymbols;
     int f20[5];
     int firstSymbol;
+    int lastSymbol;
 };
 
 struct Chart {
