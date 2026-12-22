@@ -249,6 +249,8 @@
 0809b368 src/SSSProcess/SAIPSrc_1277.c
 0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c .rodata=0815b1b0
 0809d034 src/SSSProcess/uniaudioreader/uar_sync.c .rodata=0815ce34
+0809d3d4 src/SSSProcess/uniaudioreader/uar_syscalls.c
+0809e0d8 src/SSSProcess/uniaudioreader/uar_syscalls_wait.c
 0809e534 src/SSSProcess/uniaudioreader/uar_trace.c
 0809e850 src/SSSProcess/SAIPSrc_CallOp8.c
 0809e898 src/SSSProcess/SAIPSrc_CallOp12.c

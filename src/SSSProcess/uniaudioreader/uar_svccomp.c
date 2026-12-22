@@ -134,15 +134,15 @@ int uarFreeMsgQueueSysCallMessage(struct uar *uar, struct uarSysCallMsg *msg)
         switch (msg->type) {
         case 0:
         case 1:
-            if (msg->files != 0) {
-                for (i = 0; i < msg->count; i++) {
-                    if (msg->files[i] != 0) {
-                        uarFree(uar, msg->files[i]);
-                        msg->files[i] = 0;
+            if (msg->u.play.files != 0) {
+                for (i = 0; i < msg->u.play.count; i++) {
+                    if (msg->u.play.files[i] != 0) {
+                        uarFree(uar, msg->u.play.files[i]);
+                        msg->u.play.files[i] = 0;
                     }
                 }
-                uarFree(uar, msg->files);
-                msg->files = 0;
+                uarFree(uar, msg->u.play.files);
+                msg->u.play.files = 0;
             }
             break;
         case 2:

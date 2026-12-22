@@ -1,3 +1,5 @@
+struct GCFStruct;
+
 struct uarSync {
     void *mutex;
     void *sema;
@@ -71,9 +73,14 @@ struct uarAmxMsg {
 
 struct uarSysCallMsg {
     unsigned int type;
-    char **files;
-    unsigned short count;
-    unsigned char virtualChannels;
+    union {
+        struct {
+            char **files;
+            unsigned short count;
+            unsigned char virtualChannels;
+        } play;
+        struct GCFStruct *resp;
+    } u;
 };
 
 void uarError(void *cdispatcher, int level, const char *msg, const char *file, int line) __asm__("FUN_0809e534");
