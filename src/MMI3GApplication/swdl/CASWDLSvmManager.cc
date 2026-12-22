@@ -18,6 +18,7 @@ extern const char s_openAck[] __asm__("s_095c740c");
 extern const char s_failed[] __asm__("s_095c7420");
 extern const char s_writeAck[] __asm__("s_095c744c");
 extern const char s_wroteAck[] __asm__("s_095c7460");
+extern const char s_saveVersion[] __asm__("s_095c7474");
 extern const char s_empty[] __asm__("d_095c715c");
 extern const char s_slash[] __asm__("s_095c7300");
 extern const char s_blank[] __asm__("s_095c72fc");
@@ -159,6 +160,23 @@ bool CASWDLSvmManager::writeAck(int value)
     m_isOk = 1;
     reportStatus();
     return true;
+}
+
+bool CASWDLSvmManager::confirm(const short &value)
+{
+    CHBTrace trace(&s_trace);
+    unsigned short ack = value;
+    if (ack != ackOf(randomValue())) {
+        CSWString message(s_saveVersion);
+        message << (unsigned short)value << CSWString(s_blank) << (unsigned short)(randomValue() ^ 0xc9d2)
+                << CSWString(s_blank) << randomValue();
+        trace.error(message.c_str());
+        addError(message);
+        writeHistory();
+        return false;
+    }
+    m_table->setConfirmed(true);
+    return writeAck((unsigned short)value);
 }
 
 void CASWDLSvmManager::saveRandomValue(unsigned short value)
