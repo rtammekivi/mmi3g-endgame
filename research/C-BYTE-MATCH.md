@@ -8390,3 +8390,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - One `int i` shared by several loops keeps one register; one per loop changes the allocation of everything else.
 - `-fcheck-new` code without a null test around `delete` of a plain struct: write `if (p) delete p;` where the test is there.
 - Key words stored last byte first: that member is in the initialiser list, the others are assigned in the body.
+- `mov #1,r0; subc r1,r1; add #1,r1; neg r1,r1; and r1,r0` in a list comparison: a loop whose element test is always false
+  (`while (isEqual && n-- > 0) isEqual = 0;`), reduced to one pass.

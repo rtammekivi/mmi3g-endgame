@@ -4008,6 +4008,9 @@ calls of any other. Parked:
   stored two instructions later), `08c8b1b8` (its copy constructor: spill order of the member addresses), `08c89ce0` (the message
   register is copied and the first word stored before the type is loaded), `08c87c90` (stub attributes constructor, 3 lines),
   `08c88ea8` (r3 and r7 swapped, client in r10, ours r8).
+- Parked: `08c89af8` (`CGHydraInterfaceProxy` constructor: one instruction; the first zero of the last member's `SGRouteKey` is stored
+  two instructions earlier, while the same key in the middle matches). The `CGHydraMessage` constructors end the same way, so
+  something after that last position is probably missing; empty constructors behind it, flags and key forms ruled out.
 - Parked in the log functions: `08c81080` (range decoder loop, 4 bytes longer), `08c82fe8` (the window id stays in a register and the
   sender's address is spilled, ours the other way round).
 - `08c8eefc`, `08c8efdc` (Atlas area tasks) match apart from 64-bit literals (`0980c320`, `0980c3e0`), which a `split` source cannot
