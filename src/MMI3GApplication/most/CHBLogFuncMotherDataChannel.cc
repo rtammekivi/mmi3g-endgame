@@ -1,6 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -fno-omit-frame-pointer */
 /* asmtree-syms: _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBLogFuncEventC1Ei=0x0808e734 _ZN15CHBLogFuncEventD1Ev=0x0808e7ba _Znaj=0x0807e760 _ZdaPv=0x0807e79c _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CHBLogFuncBase9sendErrorEih16CHBMessageStream=0x08c6df84 _ZN18CHBLogFuncPropertyD2Ev=0x08c5cd20 _ZN15CHBDataChannelsD1Ev=0x08c6405c _ZN21CHBLogFuncDataChannelC1Et=0x08c6bfec _ZTV27CHBLogFuncMotherDataChannel=0x09803668 _ZN27CHBLogFuncMotherDataChannelD1Ev=0x08c647ac _ZN27CHBLogFuncMotherDataChannelD0Ev=0x08c646e0 _ZN27CHBLogFuncMotherDataChannel5resetEv=0x08c64584 _ZN27CHBLogFuncMotherDataChannel9sendErrorEih16CHBMessageStream=0x08c63e4c */
 #include "CHBLogFuncMotherDataChannel.h"
+#include "CHBLogFuncDataChannel.h"
+#include "CHBLogFuncRemoveDataChannel.h"
 
 extern const char fileName[] __asm__("s_098036d8");
 

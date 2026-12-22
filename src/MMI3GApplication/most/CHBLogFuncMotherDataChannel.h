@@ -7,13 +7,6 @@
 
 void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
 
-class CHBLogFuncDataChannel : public CHBLogFuncProperty {
-public:
-    CHBLogFuncDataChannel(unsigned short functionId);
-
-    int m_channelData[17];
-};
-
 struct CHBDataChannel {
     static CHBDataChannel *create()
     {
@@ -45,11 +38,6 @@ public:
 
     int m_count;
     int m_pad4[6];
-};
-
-class CHBLogFuncRemoveDataChannel {
-public:
-    int start(CHBLogFuncBase *mother, unsigned short functionId) __asm__("FUN_08c5a94c");
 };
 
 class CHBLogFuncMotherDataChannel : public CHBLogFuncProperty {
