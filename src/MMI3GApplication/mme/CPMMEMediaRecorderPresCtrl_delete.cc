@@ -26,17 +26,17 @@ void CPMMEMediaRecorderPresCtrl::responseMarkedCapacity(const int &isAllSelected
 {
     CHBTrace trace(&traceResponseMarkedCapacity);
     if (m_requests.isPending()) {
-        if (!m_hasCapacity) {
+        if (!m_addToSelection) {
             m_dms.queryFreeSpace();
         } else {
-            unsigned long long freeSpace = m_importFreeSpace;
+            unsigned long long freeSpace = m_estimatedSpace;
             trace.info(msgFreeSpace, freeSpace, isSet(isAllSelected));
-            responseCapacity(0, (long long)m_importFreeSpace, isAllSelected);
+            responseCapacity(0, (long long)m_estimatedSpace, isAllSelected);
         }
     } else {
-        const unsigned long long &freeSpace = m_deleteFreeSpace;
+        const unsigned long long &freeSpace = m_freeSpace;
         trace.info(msgDeleteFreeSpace, freeSpace, isSet(isAllSelected));
-        responseCapacity(0, (long long)m_deleteFreeSpace, isAllSelected);
+        responseCapacity(0, (long long)m_freeSpace, isAllSelected);
     }
 }
 

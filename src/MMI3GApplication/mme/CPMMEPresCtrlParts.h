@@ -36,16 +36,30 @@ private:
     int m_4[10];
 };
 
+class CSyncRequest;
+
+class CSyncRequestList {
+public:
+    const CSyncRequest &operator[](int i) const __asm__("FUN_0876f000");
+    int size() const { return m_count; }
+
+private:
+    int m_count;
+};
+
 class CPMMEMediaBaseModel {
 public:
     void setActiveMedia(unsigned long long deviceID, int enabled, unsigned long long mediaID, int a, const int &b) __asm__("FUN_0918d768");
     const CMediaEntryList &media() const { return m_media; }
     int mediaState() const { return m_mediaState; }
+    const CSyncRequestList &syncs() const { return m_syncs; }
 
 private:
     char m_0[100];
     CMediaEntryList m_media;
-    char m_144[248 - 144];
+    char m_144[216 - 144];
+    CSyncRequestList m_syncs;
+    char m_220[248 - 220];
     int m_mediaState;
 };
 
