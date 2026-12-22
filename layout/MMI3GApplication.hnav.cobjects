@@ -1743,6 +1743,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlFront_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlDevices_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlFront_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_write.cc
