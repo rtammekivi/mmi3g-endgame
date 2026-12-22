@@ -5,6 +5,7 @@
 #include "CHBString.h"
 #include "CHBTrace.h"
 #include "CHBTimer.h"
+#include "CNavStringList.h"
 
 class CDBErrorBits {
 public:
@@ -25,23 +26,6 @@ public:
     int isSet(int bit) const { return (m_bits >> bit) & 1; }
 
     unsigned int m_bits;
-};
-
-class CNavStringList {
-public:
-    CNavStringList();
-    ~CNavStringList();
-
-    CHBString &at(int index) __asm__("FUN_080643b4");
-    const CHBString &at(int index) const __asm__("FUN_0806c590");
-    void append(const CHBString &text) __asm__("FUN_08064d54");
-    void remove(int first, int last) __asm__("FUN_080b4860");
-    void clear() __asm__("FUN_0806e1c4");
-    int count() const { return m_count; }
-
-private:
-    int m_count;
-    int m_4[3];
 };
 
 class CNavIntList {
@@ -170,11 +154,6 @@ public:
     virtual void vf84();
     virtual void vf88();
     virtual int isValid() const;
-};
-
-struct CNavTimerEvent {
-    int m_0[5];
-    CHBTimer *m_timer;
 };
 
 class CSignatureChecker {

@@ -13,4 +13,9 @@ private:
     int m_id;
 };
 
+struct CNavTimerEvent {
+    int m_0[5];
+    CHBTimer *m_timer;
+};
+
 #endif

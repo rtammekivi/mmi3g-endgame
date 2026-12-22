@@ -250,11 +250,6 @@ private:
     int m_addressCount;
 };
 
-struct CNavTimerEvent {
-    int m_0[5];
-    CHBTimer *m_timer;
-};
-
 struct CRouteCostSection {
     char m_0[56];
     int m_routeId;
