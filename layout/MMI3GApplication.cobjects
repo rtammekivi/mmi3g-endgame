@@ -516,6 +516,7 @@ split src/MMI3GApplication/bt/CBthsHmiCtrl_dialresponse.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_services.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_sim.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_version.cc
+split src/MMI3GApplication/bt/CConMan.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_callconvert.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_power.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_calls.cc
@@ -3731,6 +3732,7 @@ split src/MMI3GApplication/tuner/CDABTunerPresCtrl_qualityLists.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_abortMessage.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_ipCheckThread.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_backgroundScan.cc
+split src/MMI3GApplication/tuner/CDABTunerPresCtrl_serviceRequest.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTIMTunerAttribute_set.cc

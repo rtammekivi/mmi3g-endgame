@@ -54,6 +54,8 @@ public:
     virtual void notify1() __asm__("FUN_09138624");
     virtual void notify2() __asm__("FUN_09138640");
 
+    int requestDisconnectService(const int &service) __asm__("FUN_088abd90");
+
 private:
     CSPHBtPresCtrlClientBaseBroker *m_broker;
     int m_24;
