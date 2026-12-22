@@ -3864,6 +3864,8 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CGrmMostMsgHRIBase.cc
+split src/MMI3GApplication/nav/CGrmFieldWriter.cc
 split src/MMI3GApplication/nav/CGrmMostMsgNodes.cc
 split src/MMI3GApplication/nav/CGrmMostMsgEntries.cc
 split src/MMI3GApplication/nav/CGrmMostMsg.cc

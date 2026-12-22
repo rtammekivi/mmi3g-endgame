@@ -4,12 +4,15 @@
 #pragma interface
 
 #include "CGrmCommunication.h"
+#include "CGrmNodeInfo.h"
+
+class CHRINode;
+class CHRIGuidedTour;
 
 class CMostMsgBuffer {
 public:
     CMostMsgBuffer(char *data, int size);
 
-private:
     int m_0;
     char *m_data;
     int m_size;
@@ -20,6 +23,9 @@ class CNetworkLong;
 
 class CMostMsgStream {
 public:
+    int writeOption(const int &option) __asm__("FUN_08204f78");
+    int writePlainText(SFieldText text) __asm__("FUN_08204f30");
+    int writeText(const SFieldText &text) __asm__("FUN_08204fe8");
     CMostMsgStream(CMostMsgBuffer *buffer);
 
     void clear() __asm__("FUN_0820410c");
@@ -43,15 +49,6 @@ private:
     int m_position;
 };
 
-struct SGrmNodeInfo {
-    char m_0[3856];
-    int m_hasMore;
-    char m_3860[260];
-    unsigned short m_id;
-    char m_4122[1710];
-    int m_selection[1];
-};
-
 typedef int (*GrmMostCallback)(const SGrmSender *sender, const char *data, int size);
 
 class CGrmMostMsg {
@@ -62,7 +59,7 @@ public:
     virtual int isFinished() const;
     virtual void setResultOption(int option);
     virtual void pad5();
-    virtual void pad6() = 0;
+    virtual int addNode(const CGrmNodeInfo *node) = 0;
     virtual void setEntryCount(int count) = 0;
     virtual void pad8();
     virtual void setNode(unsigned short id);
@@ -139,27 +136,42 @@ private:
     int m_0[10];
 };
 
+class CNavFieldText {
+public:
+    int size() const __asm__("FUN_08ea0cd8");
+    int pack(char *to, unsigned size) const __asm__("FUN_08ea0d14");
+};
+
 class CGrmFieldWriter {
 public:
-    void init(CMostMsgStream *stream, const int *selection) __asm__("FUN_08204f5c");
+    int writeText(int option, const CNavFieldText *text) __asm__("FUN_082051d4");
+    int writeText(int option, int isPlain, SFieldText text) __asm__("FUN_08205014");
+    void init(CMostMsgStream *stream, const CGrmNodeOptions *selection) __asm__("FUN_08204f5c");
     int count() const __asm__("FUN_082050ac");
 
 private:
     CMostMsgStream *m_stream;
-    const int *m_selection;
+    const CGrmNodeOptions *m_selection;
     int m_count;
     int m_isWritten;
 };
 
-class CGrmMostMsgNodes : public CGrmMostMsg {
+class CGrmMostMsgHRIBase : public CGrmMostMsg {
 public:
-    CGrmMostMsgNodes(const char *name);
-    virtual ~CGrmMostMsgNodes();
+    CGrmMostMsgHRIBase(const char *name);
+    virtual ~CGrmMostMsgHRIBase();
+
+    int addTourDestination(CHRIGuidedTour *node, const void *selection) __asm__("FUN_08205668");
+    int addTourSegment(CHRIGuidedTour *node, const void *selection) __asm__("FUN_082056d0");
+    int addTrailSegment(CHRINode *node, const void *selection) __asm__("FUN_082058e4");
+    int addSpecialSegment(const CHRISegmentId *id, const void *selection, int isActive, int length)
+        __asm__("FUN_08205aa8");
 
 protected:
-    int writeNode(CMostMsgStream *stream, const SGrmNodeInfo *node, int *isRaw) __asm__("FUN_08207014");
-    int writeRawNode(CMostMsgStream *stream, const SGrmNodeInfo *node) __asm__("FUN_0820546c");
-    int writeFields(CGrmFieldWriter *writer, const SGrmNodeInfo *node) __asm__("FUN_0820693c");
+    int trailPosition(int trail, int isEnd, SNavPosition *position) __asm__("FUN_082054e8");
+    int writeNode(CMostMsgStream *stream, const CGrmNodeInfo *node, int *isRaw) __asm__("FUN_08207014");
+    int writeRawNode(CMostMsgStream *stream, const CGrmNodeInfo *node) __asm__("FUN_0820546c");
+    int writeFields(CGrmFieldWriter *writer, const CGrmNodeInfo *node) __asm__("FUN_0820693c");
     void setFieldCountData(char *data) __asm__("FUN_082052ac");
     void setFieldCount(int count) __asm__("FUN_082052c0");
 
@@ -167,12 +179,12 @@ protected:
     char *m_fieldCountData;
 };
 
-class CGrmMostMsgMRD : public CGrmMostMsgNodes {
+class CGrmMostMsgMRD : public CGrmMostMsgHRIBase {
 public:
     CGrmMostMsgMRD();
     virtual ~CGrmMostMsgMRD();
 
-    int add(const SGrmNodeInfo *node) __asm__("FUN_08204afc");
+    virtual int addNode(const CGrmNodeInfo *node) __asm__("FUN_08204afc");
 
 private:
     void begin() __asm__("FUN_08204a68");
@@ -181,16 +193,16 @@ private:
     int m_countPosition;
 };
 
-class CGrmMostMsgHRI : public CGrmMostMsgNodes {
+class CGrmMostMsgHRI : public CGrmMostMsgHRIBase {
 public:
     CGrmMostMsgHRI();
     virtual ~CGrmMostMsgHRI();
 
-    int add(const SGrmNodeInfo *node) __asm__("FUN_08204e54");
+    virtual int addNode(const CGrmNodeInfo *node) __asm__("FUN_08204e54");
 
 private:
     void begin() __asm__("FUN_08204d2c");
-    int writeEntry(CMostMsgStream *stream, const SGrmNodeInfo *node) __asm__("FUN_08204de4");
+    int writeEntry(CMostMsgStream *stream, const CGrmNodeInfo *node) __asm__("FUN_08204de4");
 
     int m_optionPosition;
     int m_nodePosition;

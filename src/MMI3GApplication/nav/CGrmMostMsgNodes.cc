@@ -2,7 +2,6 @@
 /* asmtree-syms: _ZN13CNetworkShortC1ERKs=0x08204764 */
 #include "CGrmMostMsg.h"
 
-int isSelected(const void *selection, int attribute) __asm__("FUN_08202600");
 
 class CNetworkShort {
 public:
@@ -12,11 +11,11 @@ private:
     short m_value;
 };
 
-int CGrmMostMsgNodes::writeNode(CMostMsgStream *stream, const SGrmNodeInfo *node, int *isRaw)
+int CGrmMostMsgHRIBase::writeNode(CMostMsgStream *stream, const CGrmNodeInfo *node, int *isRaw)
 {
     int result = 1;
     int position = stream->position();
-    const int *selection = node->m_selection;
+    const CGrmNodeOptions *selection = &node->m_options;
     if (isSelected(selection, 143)) {
         *isRaw = 1;
         result = writeRawNode(stream, node);
@@ -49,7 +48,7 @@ void CGrmMostMsgMRD::begin()
     }
 }
 
-int CGrmMostMsgMRD::add(const SGrmNodeInfo *node)
+int CGrmMostMsgMRD::addNode(const CGrmNodeInfo *node)
 {
     if (m_isWritable) {
         begin();
@@ -87,12 +86,12 @@ void CGrmMostMsgHRI::begin()
     }
 }
 
-int CGrmMostMsgHRI::add(const SGrmNodeInfo *node)
+int CGrmMostMsgHRI::addNode(const CGrmNodeInfo *node)
 {
     if (m_count > 499u || !m_isWritable)
         return -1;
     begin();
-    setNode(node->m_id);
+    setNode(node->m_trip);
     int position = m_stream.position();
     int isWritten = writeEntry(&m_stream, node);
     if (isWritten) {

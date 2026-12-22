@@ -53,6 +53,7 @@ public:
     int level() const __asm__("FUN_081fcf8c");
     int trip() const __asm__("FUN_081fcf9c");
     int segment() const __asm__("FUN_081fcfc0");
+    int tripSegment() const __asm__("FUN_082050cc");
     int tourId() const __asm__("FUN_082050f4");
     int entry() const __asm__("FUN_081fd006");
     int exit() const __asm__("FUN_081fd016");
