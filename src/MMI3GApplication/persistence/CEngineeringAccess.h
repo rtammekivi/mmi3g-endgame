@@ -242,6 +242,37 @@ public:
     void activateDvdc(int on) __asm__("FUN_09129544");
 };
 
+struct SDriveInfo {
+    int m_0;
+    CHBString m_id;
+    CHBString m_vendor;
+    CHBString m_product;
+    CHBString m_firmware;
+    CHBString m_serial;
+    int m_slots;
+    CHBString m_date;
+    CHBString m_time;
+    CHBString m_version;
+    int m_type;
+};
+
+struct SDriveStatus {
+    int m_0[10];
+    int m_info;
+};
+
+class CDriveManager {
+public:
+    const SDriveInfo &info() const { return m_info; }
+    const SDriveStatus &status() const { return m_status; }
+    bool isInfoValid() const { return m_status.m_info == 2; }
+
+    int m_0[25];
+    SDriveInfo m_info;
+    int m_90[11];
+    SDriveStatus m_status;
+};
+
 class CDriveControl {
 public:
     const int &status() const { return m_status; }
@@ -258,10 +289,13 @@ public:
     virtual void requestReadInt(const long long &key) __asm__("FUN_0892e5a0");
     virtual void requestWriteString(const long long &key, const CHBString &text) __asm__("FUN_0892e72c");
 
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_0892f1a4");
+    CHBString driveTypeText(const int &type) __asm__("FUN_0892e6ac");
     void processDriveControl(const SEngineeringEvent &event) __asm__("FUN_0892f084");
     CHBString driveStateText(const int &state) __asm__("FUN_0892efe8");
 
-    int m_74[5];
+    int m_74[4];
+    CDriveManager *m_driveManager;
     CDriveControl *m_driveControl;
     CClusterDisplay *m_cluster;
 };
@@ -530,6 +564,19 @@ class CTunerAnnouncement {
 public:
     static CTunerAnnouncement *getProxy(const char *name) __asm__("FUN_091bdb2c");
     void setMask(unsigned short mask) __asm__("FUN_091bdc48");
+    const int &type() const { return m_type; }
+    const CHBString &stationName() const { return m_stationName; }
+    const unsigned short &activeMask() const { return m_activeMask; }
+
+    int m_0[25];
+    unsigned short m_64;
+    unsigned short m_activeMask;
+    int m_type;
+    CHBString m_stationName;
+    int m_70;
+    int m_maskStatus;
+    int m_typeStatus;
+    int m_stationStatus;
 };
 
 class CEngineeringAccessTunerAnnouncement : public CEngineeringAccess, public CTunerAnnouncementListener {
@@ -537,6 +584,7 @@ public:
     CEngineeringAccessTunerAnnouncement(CSPHPersistenceStub *stub);
     virtual ~CEngineeringAccessTunerAnnouncement();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_0891f58c");
+    virtual void requestReadString(const long long &key) __asm__("FUN_0891fb68");
     virtual void requestReadInt(const long long &key) __asm__("FUN_0891f88c");
     virtual void setNotification() __asm__("FUN_0891f374");
     virtual void processEvent(const SEngineeringEvent &event);

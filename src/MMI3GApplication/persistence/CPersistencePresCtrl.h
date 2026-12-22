@@ -56,6 +56,7 @@ public:
     void appendNumber(const unsigned short &value) __asm__("FUN_09078e98");
     void appendString(const CHBString &text) __asm__("FUN_09079160");
     void appendText(const char *text) __asm__("FUN_090790dc");
+    void appendInteger(const unsigned &value) __asm__("FUN_09078fa0");
     void appendByte(const unsigned char &value) __asm__("FUN_09079034");
     void terminate() __asm__("FUN_09078e58");
     void resize(int size, const char &value) __asm__("FUN_0837d72c");
