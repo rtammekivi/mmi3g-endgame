@@ -991,6 +991,9 @@ split src/MMI3GApplication/persistence/CDTCPresCtrl_session.cc
 split src/MMI3GApplication/persistence/CDTCPresCtrl_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringSessions.cc
 split src/MMI3GApplication/persistence/CIOCDiagBusCtrl.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrl_dtor.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrl_read.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrl_write.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_diagBus.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl_setNotification.cc

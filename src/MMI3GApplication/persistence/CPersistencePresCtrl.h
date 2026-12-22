@@ -471,7 +471,43 @@ private:
     int m_statusControl;
 };
 
-class CIOCPresCtrl {
+class CIOCPresCtrlVersion {
+public:
+    virtual ~CIOCPresCtrlVersion();
+    virtual void requestWriteInt(const long long &key, const int &value);
+    virtual void requestReadInt(const long long &key);
+    virtual void requestWriteBuffer(const long long &key, const CPersistenceData &data);
+    virtual void requestReadBuffer(const long long &key);
+    virtual void requestWriteString(const long long &key, const CHBString &text);
+    virtual void requestReadString(const long long &key);
+};
+
+class CIOCPresCtrlDevice {
+public:
+    virtual ~CIOCPresCtrlDevice();
+    virtual void processNextQueueElem();
+    virtual void requestWriteInt(const long long &key, const int &value);
+    virtual void requestReadInt(const long long &key);
+    virtual void requestWriteBuffer(const long long &key, const CPersistenceData &data);
+    virtual void requestReadBuffer(const long long &key);
+    virtual void requestWriteString(const long long &key, const CHBString &text);
+    virtual void requestReadString(const long long &key);
+};
+
+class CIOCPresCtrlLin {
+public:
+    virtual ~CIOCPresCtrlLin();
+    virtual void processNextQueueElem();
+    virtual void processAnyError();
+    virtual void requestWriteInt(const long long &key, const int &value);
+    virtual void requestReadInt(const long long &key);
+    virtual void requestWriteBuffer(const long long &key, const CPersistenceData &data);
+    virtual void requestReadBuffer(const long long &key);
+    virtual void requestWriteString(const long long &key, const CHBString &text);
+    virtual void requestReadString(const long long &key);
+};
+
+class CIOCPresCtrl : public CHBDebugClient {
 public:
     CIOCPresCtrl(CSPHPersistenceStub *stub);
     virtual ~CIOCPresCtrl();
@@ -485,7 +521,33 @@ public:
     void requestReadArray(const long long &key) __asm__("FUN_088fe0d8");
 
 private:
-    int m_4[18];
+    CIOCPresCtrlVersion *versionMostData() __asm__("FUN_088fd36c");
+    CIOCPresCtrlVersion *hardwareVersionMU() __asm__("FUN_088fd3c4");
+    CIOCPresCtrlVersion *softwareVersionMU() __asm__("FUN_088fd41c");
+    CIOCPresCtrlVersion *bootloaderIOC() __asm__("FUN_088fd474");
+    CIOCPresCtrlVersion *softwareApplication() __asm__("FUN_088fd4cc");
+    CIOCPresCtrlDevice *persistence() __asm__("FUN_088fd524");
+    CIOCPresCtrlDevice *onOff() __asm__("FUN_088fd580");
+    CIOCPresCtrlDevice *gateway() __asm__("FUN_088fd5dc");
+    CIOCPresCtrlDevice *front() __asm__("FUN_088fd638");
+    CIOCPresCtrlLin *lin() __asm__("FUN_088fd954");
+    CIOCPresCtrlVersion *hardwareVersionIOC() __asm__("FUN_088fde14");
+    CIOCPresCtrlVersion *softwareVersionIOC() __asm__("FUN_088fde74");
+
+    CSPHPersistenceStub *m_stub;
+    CIOCPresCtrlVersion *m_versionMostData;
+    CIOCPresCtrlVersion *m_hardwareVersionMU;
+    CIOCPresCtrlVersion *m_softwareVersionMU;
+    CIOCPresCtrlVersion *m_bootloaderIOC;
+    CIOCPresCtrlVersion *m_softwareApplication;
+    CIOCPresCtrlDevice *m_persistence;
+    CIOCPresCtrlDevice *m_onOff;
+    CIOCPresCtrlDevice *m_gateway;
+    CIOCPresCtrlDevice *m_front;
+    CIOCPresCtrlLin *m_lin;
+    CIOCPresCtrlVersion *m_processor;
+    CIOCPresCtrlVersion *m_hardwareVersionIOC;
+    CIOCPresCtrlVersion *m_softwareVersionIOC;
 };
 
 class CDatabaseAccessPresCtrl {
