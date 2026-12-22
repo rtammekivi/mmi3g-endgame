@@ -39,6 +39,7 @@ public:
     void response1(const int &value0, const long long &value1) __asm__("FUN_0845e448");
     void response0(const int &value0, const int &value1, const long long &value2) __asm__("FUN_0845e4ec");
     void notifyAttribute(unsigned id) __asm__("FUN_0845e59c");
+    void sendError(unsigned id) __asm__("FUN_0845e2fc");
 
     const long long &attribute0() const { return m_attribute0; }
     const long long &attribute1() const { return m_attribute1; }
@@ -109,5 +110,35 @@ void CSGMmeBrowseStub::notifyAttribute(unsigned id)
             sendAttribute(client, msg);
         }
         break;
+    }
+}
+
+void CSGMmeBrowseStub::sendError(unsigned id)
+{
+    int kind = 0;
+    switch (id) {
+    case 0xc0000000:
+        kind = CHBStubMessage::AttributeError;
+        m_attributeState[0] = 1;
+        break;
+    case 0xc0000001:
+        kind = CHBStubMessage::AttributeError;
+        m_attributeState[1] = 1;
+        break;
+    case 0xc0000002:
+        kind = CHBStubMessage::AttributeError;
+        m_attributeState[2] = 1;
+        break;
+    case 0x80000000:
+        kind = CHBStubMessage::RequestError;
+        break;
+    case 0x80000001:
+        kind = CHBStubMessage::RequestError;
+        break;
+    }
+    int client = findClient(id);
+    if (client >= 0) {
+        const CHBProcess &receiver = m_clients.at(client).m_process;
+        sendErrorMessage(client, new CSGMmeBrowseMessage(receiver, kind, id));
     }
 }
