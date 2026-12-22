@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-optimize-sibling-calls -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN15CNavWaySegmentsC1Ev=0x081631f0 _ZN19CNavWaySegmentItemsC1Ev=0x081631dc _ZN19CNavWaySegmentItemsC2Ev=0x081631dc _ZN17CNavIntersectionsC1Ev=0x080fe408 _ZN14CNavWaySegmentC1Ev=0x08162f10 _ZN17CNavRoadSegmentIdC1Ev=0x081b030c _ZN16CNavSegmentCardsC1Ev=0x0815d990 _ZN16CNavSegmentCardsD1Ev=0x0815d798 _ZTV14CNavWaySegment=0x093cb040 _ZTV14CNavWayDetails=0x093cb020 _ZN17CNavRoadSegmentIdC1ERKS_=0x081b034c _ZN14CNavWayDetailsC1ERKS_=0x08163a50 _ZN14CNavWaySegmentC1ERKS_=0x08163ac0 _ZN14CNavWaySegmentD1Ev=0x08052bb4 _ZN15CNavWayPositionC1ERKS_=0x08340424 _ZN12CNavWaySignsC1ERKS_=0x08163a24 _ZN12CNavWayIconsC1ERKS_=0x0833ff3c _ZN16CNavIntersectionC1Ev=0x0833b408 _ZN16CNavIntersectionD1Ev=0x0833b30c _ZN15CNavSegmentCardC1Ev=0x0833891c _ZN15CNavSegmentCardC1ERK17CNavRoadSegmentIdbiiii=0x083389d8 _ZN15CNavSegmentCardD1Ev=0x08338b08 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN15CNavWaySegmentsC1Ev=0x081631f0 _ZN19CNavWaySegmentItemsC1Ev=0x081631dc _ZN19CNavWaySegmentItemsC2Ev=0x081631dc _ZN17CNavIntersectionsC1Ev=0x080fe408 _ZN14CNavWaySegmentC1Ev=0x08162f10 _ZN17CNavRoadSegmentIdC1Ev=0x081b030c _ZN16CNavSegmentCardsC1Ev=0x0815d990 _ZN16CNavSegmentCardsD1Ev=0x0815d798 _ZTV14CNavWaySegment=0x093cb040 _ZTV14CNavWayDetails=0x093cb020 _ZN17CNavRoadSegmentIdC1ERKS_=0x081b034c _ZN14CNavWayDetailsC1Ev=0x0815d93c _ZN14CNavWayDetailsC1ERKS_=0x08163a50 _ZN14CNavWaySegmentC1ERKS_=0x08163ac0 _ZN14CNavWaySegmentD1Ev=0x08052bb4 _ZN15CNavWayPositionC1ERKS_=0x08340424 _ZN12CNavWaySignsC1ERKS_=0x08163a24 _ZN12CNavWayIconsC1ERKS_=0x0833ff3c _ZN16CNavIntersectionC1Ev=0x0833b408 _ZN16CNavIntersectionD1Ev=0x0833b30c _ZN15CNavSegmentCardC1Ev=0x0833891c _ZN15CNavSegmentCardC1ERK17CNavRoadSegmentIdbiiii=0x083389d8 _ZN15CNavSegmentCardD1Ev=0x08338b08 */
 #include "CGNavRTX.h"
 
 #define TRACE_INFO(args) \
@@ -34,6 +34,11 @@ CNavWayDetails::CNavWayDetails(const CNavWayDetails &other)
 bool CNavWayDetails::operator==(const CNavWayDetails &other) const
 {
     return m_type == other.m_type && m_name == other.m_name && m_length == other.m_length && m_time == other.m_time && m_signs == other.m_signs && m_direction == other.m_direction && m_icons == other.m_icons;
+}
+
+CNavWaySegment::CNavWaySegment()
+    : m_index(-1), m_type(0), m_isToll(-1), m_firstIndex(-1), m_lastIndex(-1), m_distance(0), m_remaining(0)
+{
 }
 
 CNavWaySegment::CNavWaySegment(const CNavWaySegment &other)
