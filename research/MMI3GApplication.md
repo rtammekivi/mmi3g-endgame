@@ -2503,6 +2503,19 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (`famlo_zm`): not diffed.
   - Skipped: functions starting at `A-4` (`0805f8d4` family of 40, `0820dd66`), static initializers (`080b3b40`,
     `081820b8`, `083276fc`), unmatched `add #-4,r15` (`080b0080`, `080b0320`, `080b3838`).
+- `082c0418` (what the cluster shows as speed display): about 19 instructions left. At the entry the original computes the index
+  address, the flags address and the mask before the mask test; in the totals switch cases 1 and 2 go through a second pointer
+  register (`r11`) beside `r10`. Closest with an inline `isPendingAt(&s_flags, &status->m_index)`, a `data` pointer for the
+  function and an inline `setTotal`.
+- `082c124c` (speed collection of a way): only the conversion of the byte angle differs. The original keeps the angle in `r4` and
+  copies it to `r1` before the shift, ours has it in `r1`; one store goes through `r14` against `r8`. Helper forms change nothing.
+- `082c09dc` (arrows of a lane): the original keeps `flags` in `r13` and spills `arrows`, ours the reverse, and
+  `(kind == 2) & (turning != 0)` has an extra `extu.b`.
+- `082d3398` (rest areas along the route): the original keeps id and direction in `r12`/`r13` and spills the entry and exit
+  fields; ours the reverse, with one more spill slot.
+- `082ca098` (entrance way of a cross): blocks and calls agree; reloads take `r0`/`r7` where the original takes `r1`-`r3`, and the
+  members at 52 and 54 of the best way are addressed in other steps. The walk object needs 48 unused bytes for the frame size.
+  Ruled out: `short` against `int` locals, a by-value struct argument, a pointer to the best way.
 - `082ef9e8` (joins the marks of two lane sets): the set is spilled where the original keeps it in `r12`, the index lands in `r12` instead
   of `r13` and the frame is 48 instead of 44. Ruled out: `const` parameters, every order of the declarations, split tests, `i + 1`
   instead of a named next index.
