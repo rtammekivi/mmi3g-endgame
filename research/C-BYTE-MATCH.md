@@ -8693,3 +8693,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   unchanging memory, so the delay slot filler moves the store down past it; from a plain `extern const char
   *logPrefix` it cannot, finds nothing before the call and takes a saved-register instruction from behind it.
   `-fsched-verbose=4 -dR` shows the scheduler's order to tell this from a scheduling tie.
+- **Two stores to one object in the other order, one of them a `char`** (ours `mov.l r0,@(44,r8)` before the
+  address and constant of a byte store, original after them): the file was built with strict aliasing and the
+  byte is not a plain `char`. Under `-fno-strict-aliasing`, or with a `char` member (alias set 0), every store
+  depends on the one before and sched2 keeps them in source order; with a `bool`, or a full-width bit-field
+  (`unsigned char m_bits : 8`, which takes its class's alias set), the pointer store is free of the byte store
+  and is scheduled behind the byte's address. Drop `-fno-strict-aliasing` from the file's flags and try the type.

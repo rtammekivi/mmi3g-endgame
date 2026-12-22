@@ -1940,6 +1940,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_readBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_readBuffer.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_ctor.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlVersionMostData_response.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_diagBus.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl.cc

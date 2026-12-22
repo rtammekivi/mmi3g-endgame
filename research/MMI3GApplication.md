@@ -1006,7 +1006,7 @@ Parked:
 ## Eng/HDD/USB leftovers, round 14 (mmi-usb11)
 
 - Matched under `eng/*U11*.cc`, `usb/CUsbU11*.cc` (23): `eng` destructor pairs with the `FUN_08953b10`-style base chain (`0892ad7c`/`0892ae34`/`0892be30`/`0892bee8`: the `+124` sub-object read is `char *s = self; ... s += 124;` after the helper call), trace/request-info constructors (`08926344 08929a74 08929fa8 08920a50 08922504 0892ac38 08922f84 0892e248 0892f5f4`: sub-object calls with literal `self + N` arguments before the `a`/`b` locals), the 15-bit mask loops `0890ed5c 0890ee30 0890ef04 0890efdc` (`long long v2` pair at fr+8, `mask & field` vs `field & mask` per variant), the list loop `089228a8`, the string-key lookups `08921b6c`/`08925270`/`08925220`, `0892c6d8`, and the 60-byte-element array equality `089c2404` (`CMed11J` shape).
-- Parked: `0891d4e8` (constructors: the `+44` byte store address `add #44,r2` is computed before the `+40` store in the firmware, after it in ours).
+- Parked: none.
 - Candidates left (about 230 in 0x88fe000-0x8930000, 0x852e000-0x8539000, 0x89bd000-0x89c4000) are 70 to 40000 bytes each: the `0890e7c4` mask/`CHBTrace` family and the HDD ioctl wrappers.
 ## Media leftovers, round 15 (mmi-med14)
 
@@ -3108,8 +3108,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `int`, `unsigned char` and `char` locals before and after the length bytes, a reference and a `const char *` to
     the id, `*--p` readers, `unsigned short` and `int` lengths, declaration first, explicit casts, a second
     assignment to the local.
-  - `0891d4e8` (`CIOCPresCtrlHWVersionMU` constructor): only `mov.l r0,@(44,r8)` against `mov #0,r1; add #49,r2`.
-    Ruled out: body and initialiser forms, request-flag constructors, bit fields, frame pointer flag.
 - Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
   - `0890fd28` (`processResponseDataSetReadBuffer`, 1704 instructions) and `089157b4` (`processResponse`, 1642): read,
     not written. `0890fd28` has a function-static `CPersistenceData` (guard `d_09d03c1c`, object `d_09d03c4c`, `atexit`

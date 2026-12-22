@@ -148,7 +148,7 @@ public:
     void clear() { m_bits = 0; }
 
 private:
-    unsigned char m_bits;
+    unsigned char m_bits : 8;
 };
 
 class CBootloaderStatus {
