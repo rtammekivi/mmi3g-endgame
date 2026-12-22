@@ -127,6 +127,7 @@ split src/MMI3GApplication/dms/CDateTime.cc
 split src/MMI3GApplication/dms/CHBResultStream.cc
 split src/MMI3GApplication/dms/CHBVariantColumn.cc
 split src/MMI3GApplication/dms/CHBVariantRowArray.cc
+split src/MMI3GApplication/dms/CHBVariantRowList.cc
 split src/MMI3GApplication/dms/CHBVariantArrayValue.cc
 split src/MMI3GApplication/dms/CHBVariantStream.cc
 split src/MMI3GApplication/dms/CHBVariantValue.cc

@@ -3523,7 +3523,5 @@ Parked:
   and reference locals, inline accessors, a `const` or `int` member, `&&` guards, `while`, twelve optimiser flags.
 - `08332a0c` (`readRows` in `CHBSqlConvert.cc`): only the `offsets` parameter reload before `m_count` and the order of
   `left = 0` against the pointer store differ. Ruled out: order of locals, a ternary, a reference to the count.
-- `083275b0` (`CHBList<CHBVariantRow>` capacity constructor): the last element constructor is a tail call in ours and a plain
-  call in the original. Ruled out: an inline element constructor over an out-of-line base.
 - The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
