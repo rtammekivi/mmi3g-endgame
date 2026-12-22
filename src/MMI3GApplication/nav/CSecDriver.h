@@ -52,6 +52,10 @@ public:
     virtual int vf12();
     virtual void clear();
     CSecText();
+    CSecText(const CSecText &text);
+    CSecText(const char *text);
+    int isEmpty() const __asm__("FUN_082f8b68");
+    int print(char character) __asm__("FUN_08e7cbf0");
     int appendBytes(const char *bytes, int count) __asm__("FUN_08e7cdec");
     int print(const char *text) __asm__("FUN_08e7d0c8");
     int print(int value) __asm__("FUN_08e7cc24");
@@ -61,7 +65,7 @@ private:
     int m_4[65];
 };
 
-extern const char *(*const secTextContent)(const CSecText *text) __asm__("d_0986f5d4");
+extern const char *(*secTextContent)(const CSecText *text) __asm__("d_0986f5d4");
 
 class CSecLanguage {
 public:
@@ -210,6 +214,8 @@ public:
     CSpeechPhrase *followingAddition(const CSpeechAnnouncement *announcement) __asm__("FUN_08302e34");
     CSpeechPhrase *followingCombination(const CSpeechAnnouncement *announcement) __asm__("FUN_08303568");
     int streetName(int street, CSecText &name, char *kind) __asm__("FUN_08303f70");
+    int retrieveNamePhoneme(CSecText &phoneme, const char *name, int isCity, int country, char *gender) __asm__("FUN_08302068");
+    int streetCountry(int street) const __asm__("FUN_08303f4c");
     void retrieveCurrentLanguage() __asm__("FUN_083025d8");
 
 private:

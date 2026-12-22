@@ -149,6 +149,46 @@ public:
     CFDUseRoadfeatureAdditional();
 };
 
+class CFDUturnCombination : public CSpeechPhrase {
+public:
+    CFDUturnCombination();
+};
+
+class CFDRoundaboutCombination : public CSpeechPhrase {
+public:
+    CFDRoundaboutCombination();
+};
+
+class CFDSquareCombination : public CSpeechPhrase {
+public:
+    CFDSquareCombination();
+};
+
+class CFDLeaveMotorwayCombination : public CSpeechPhrase {
+public:
+    CFDLeaveMotorwayCombination();
+};
+
+class CFDKeepMotorwayCombination : public CSpeechPhrase {
+public:
+    CFDKeepMotorwayCombination();
+};
+
+class CFDDestinationCombination : public CSpeechPhrase {
+public:
+    CFDDestinationCombination();
+};
+
+class CFDRoadfeatureCombination : public CSpeechPhrase {
+public:
+    CFDRoadfeatureCombination();
+};
+
+class CFDRgRouteIsBeingCalcPlaceStatus : public CSpeechPhrase {
+public:
+    CFDRgRouteIsBeingCalcPlaceStatus();
+};
+
 class CSpeechOutput {
 public:
     void speak(CSpeechPhrase *phrase) __asm__("FUN_08e5af5c");

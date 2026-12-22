@@ -4321,6 +4321,8 @@ split src/MMI3GApplication/nav/CSecDriver_language.cc
 split src/MMI3GApplication/nav/CSecDriver_module.cc
 split src/MMI3GApplication/nav/CSecDriver_worker.cc
 split src/MMI3GApplication/nav/CSecDriver_builders.cc
+split src/MMI3GApplication/nav/CSecDriver_combinations.cc
+split src/MMI3GApplication/nav/CSecDriver_additions.cc
 split src/MMI3GApplication/nav/CSecDriver_jobs.cc
 split src/MMI3GApplication/nav/speechPhraseCodes.cc
 split src/MMI3GApplication/nav/CSpeechQueue.cc
