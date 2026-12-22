@@ -36,6 +36,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
 - The remaining `-O0` functions differ in: struct copies from a constant initializer, switch range tests compared
   unsigned (`cmp/hs`, `cmp/hi`), `neg` against `0 - x`, register choice of a temp (r3/r7, `shld` in r0), r8
   base-first stores of call results; others use `dmuls`, the FPU, `mova` jump tables, `subc` or variable shifts.
+- `080cbb78`-`080cca24` are helpers of the recognizer, `080cd2bc`-`080cd38c` its parameter access and `080cda00`-`080da518`
+  Harman's spell matcher library (`Spellm_*`, `StarRecSML_*`): the callers' error strings give the real names. The `Tts*`
+  file names there are guesses. `080fe304`-`0810f96c` is Harman's StarRec recognizer. None of it is third-party.
 
 ## Parked
 
