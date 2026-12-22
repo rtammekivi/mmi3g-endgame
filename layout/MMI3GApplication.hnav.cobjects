@@ -4790,6 +4790,7 @@ split src/MMI3GApplication/nav/CSGNavAppRequestMessage.cc
 split src/MMI3GApplication/nav/CSGNavClientBase_messages.cc
 split src/MMI3GApplication/nav/CSGNavStub.cc
 split src/MMI3GApplication/nav/CSGNavSdsProxy_requests.cc
+split src/MMI3GApplication/nav/CSGNavSdsStub.cc
 split src/MMI3GApplication/nav/CSGNavStub_attributes.cc
 split src/MMI3GApplication/nav/CSGNavTmcStub.cc
 split src/MMI3GApplication/nav/CTmcEventListReserve.cc
