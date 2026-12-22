@@ -3881,7 +3881,6 @@ split src/MMI3GApplication/nav/LiPoiAh_response.cc
 split src/MMI3GApplication/nav/LiPoiAh_input.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_updates.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_requests.cc
-split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_speller.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_destinations.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_locations.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_guidance.cc
