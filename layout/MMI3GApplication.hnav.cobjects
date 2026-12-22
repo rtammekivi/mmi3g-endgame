@@ -4910,6 +4910,7 @@ split src/MMI3GApplication/hb/CSPHProfileManagerProxyMessage.cc
 split src/MMI3GApplication/hb/CSPHSDARSTunerEngineeringProxyMessage.cc
 split src/MMI3GApplication/hb/CSPHVCardExchangeProxyMessage.cc
 split src/MMI3GApplication/hb/CSPProfMgrAdbProxyMessage.cc
+split src/MMI3GApplication/hb/CSPHMediaProxyMessage.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
