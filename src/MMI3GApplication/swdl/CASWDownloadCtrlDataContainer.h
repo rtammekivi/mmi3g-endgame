@@ -310,6 +310,9 @@ public:
     CSWString displayName(int display) __asm__("FUN_0867cd88");
     int isWideDisplay(int display) __asm__("FUN_0867ce94");
     void setGpsPresent(bool present) __asm__("FUN_0867c230");
+    void setNadPresent(int present) __asm__("FUN_0867c1f0");
+    void setNadPending() __asm__("FUN_0867c178");
+    void setNadHwVersion(int version) __asm__("FUN_0867d000");
     void updateGpsState() __asm__("FUN_0867c1b4");
     bool isMediaPresent() __asm__("FUN_0867c7d0");
     int isNetworkPresent() __asm__("FUN_0867c80c");

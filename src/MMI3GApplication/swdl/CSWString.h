@@ -33,6 +33,7 @@ public:
     CSWString &operator<<(unsigned long long value) __asm__("FUN_086e3b84");
     CSWString &operator<<(long long value) __asm__("FUN_086e3e94");
     CSWString &setWidth(int width) __asm__("FUN_08609dbc");
+    CSWString &setHex(int isHex) __asm__("FUN_086e4020");
 
 private:
     CHBString m_string;

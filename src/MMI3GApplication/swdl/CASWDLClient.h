@@ -17,7 +17,10 @@ class CSWDataList;
 class CASWDLByteList {
 public:
     CASWDLByteList();
+    CASWDLByteList(int size);
     ~CASWDLByteList();
+    void fill(int from, const unsigned char &value) __asm__("FUN_08066840");
+    void write(int position, int size, const unsigned char *data) __asm__("FUN_080669f4");
     int count() const { return m_count; }
     const unsigned char &at(int index) const __asm__("FUN_08085ef4");
     void append(const unsigned char &value) __asm__("FUN_08066ae0");

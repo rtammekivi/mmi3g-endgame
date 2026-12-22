@@ -34,6 +34,8 @@ public:
     virtual void notify1() __asm__("FUN_08fb9634");
     virtual void notify2() __asm__("FUN_08fb9650");
 
+    int requestVersionList() __asm__("FUN_086ad23c");
+
 private:
     CSGVersionInfoClientClientBaseBroker *m_broker;
     int m_24;

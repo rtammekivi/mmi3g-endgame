@@ -28,6 +28,7 @@ public:
     virtual bool directoryExists(const CSWString &path, int mode) __asm__("FUN_086e7424");
     virtual void v17();
     virtual ~CSWFileReader();
+    int size(const CSWString &path) __asm__("FUN_086e7778");
 
 private:
     int m_4[49];
