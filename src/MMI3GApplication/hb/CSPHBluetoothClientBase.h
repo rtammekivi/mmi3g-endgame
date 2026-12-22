@@ -3,6 +3,8 @@
 #include "CHBClientBase.h"
 
 class CHBClient_09136e8c;
+class CHBString;
+struct CBluetoothServiceRequest;
 
 class CSPHBluetoothClientBaseBroker {
 public:
@@ -39,17 +41,17 @@ public:
     virtual int vf9() __asm__("FUN_091335f4");
     virtual int vf10() __asm__("FUN_09133608");
     virtual int vf11() __asm__("FUN_0913361c");
-    virtual int vf12() __asm__("FUN_09133630");
+    virtual void serviceRequested(const CBluetoothServiceRequest &request) __asm__("FUN_09133630");
     virtual int vf13() __asm__("FUN_09133644");
     virtual int vf14() __asm__("FUN_09133658");
     virtual int vf15() __asm__("FUN_0913366c");
     virtual int vf16() __asm__("FUN_09133680");
     virtual int vf17() __asm__("FUN_09133694");
-    virtual int vf18() __asm__("FUN_091336a8");
+    virtual void responseConnect(const CHBString &address, const CHBString &name, const int &service, const int &result) __asm__("FUN_091336a8");
     virtual int vf19() __asm__("FUN_091336bc");
     virtual int vf20() __asm__("FUN_091336d0");
     virtual int vf21() __asm__("FUN_091336e4");
-    virtual int vf22() __asm__("FUN_091336f8");
+    virtual void responseDisconnect(const CHBString &address, const int &service, const int &result) __asm__("FUN_091336f8");
     virtual int vf23() __asm__("FUN_0913370c");
     virtual int vf24() __asm__("FUN_09133720");
     virtual int vf25() __asm__("FUN_09133734");
@@ -70,7 +72,7 @@ public:
     virtual int vf40() __asm__("FUN_09133860");
     virtual int vf41() __asm__("FUN_09133874");
     virtual int vf42() __asm__("FUN_09133888");
-    virtual int vf43() __asm__("FUN_0913389c");
+    virtual void responseAcceptIncoming(const int &result) __asm__("FUN_0913389c");
     virtual int vf44() __asm__("FUN_091338b0");
     virtual int vf45() __asm__("FUN_091338c4");
     virtual int vf46() __asm__("FUN_091338d8");
@@ -78,6 +80,9 @@ public:
     virtual void notify2() __asm__("FUN_09133914");
 
     void request(int id, bool start) __asm__("FUN_09133534");
+    int connect(const CHBString &address, const int &service) __asm__("FUN_0895f12c");
+    int disconnect(const CHBString &address, const int &service) __asm__("FUN_0895f170");
+    int respond(const CHBString &address, const int &service, bool accepted) __asm__("FUN_0895f1b4");
 
 private:
     CSPHBluetoothClientBaseBroker *m_broker;

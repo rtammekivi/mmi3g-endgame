@@ -4,6 +4,9 @@
 #pragma interface
 
 #include "CSmsPresentationController.h"
+#include "CSPHSMSClientBase.h"
+#include "CSPSmsForBthsClientBase.h"
+#include "CSPHBluetoothClientBase.h"
 
 class CConsoleCommand;
 class CConsoleArg;
@@ -43,24 +46,32 @@ struct CBluetoothServiceRequest {
 
 class CBluetoothServiceAcceptor {
 public:
+    CBluetoothServiceAcceptor();
     int accept(const CBluetoothServiceRequest &request) __asm__("FUN_09133010");
 
 private:
     int m_data[4];
 };
 
-class CBluetoothServiceClient {
+class CConsoleClient {
 public:
-    int connect(const CHBString &address, const int &service) __asm__("FUN_0895f12c");
-    int disconnect(const CHBString &address, const int &service) __asm__("FUN_0895f170");
-    int respond(const CHBString &address, const int &service, bool accepted) __asm__("FUN_0895f1b4");
+    CConsoleClient();
+    virtual ~CConsoleClient();
 
 private:
-    int m_data[12];
+    int m_data[4];
 };
 
-class NADSmsPresentationController {
+class NADSmsPresentationController : public CSPHSMSClientBase,
+    public CSPSmsForBthsClientBase,
+    public CSPHBluetoothClientBase,
+    public CConsoleClient {
 public:
+    NADSmsPresentationController();
+    virtual ~NADSmsPresentationController();
+    virtual void smsServiceChanged(const int &available) __asm__("FUN_0895fd48");
+    virtual void responseMessageSent(const int &error, const int &reference) __asm__("FUN_0895fb54");
+    virtual void responseAcceptIncoming(const int &result) __asm__("FUN_089600ec");
     static NADSmsPresentationController *instance() __asm__("FUN_0895f7d8");
     int sendText(const CHBString &number, const CHBString &text, const int &storage) __asm__("FUN_0895f01c");
     int storeText(const CHBString &number, const CHBString &text, const int &storage) __asm__("FUN_0895f064");
@@ -78,11 +89,9 @@ public:
     void responseDisconnect(const CHBString &address, const int &service, const int &result) __asm__("FUN_08960074");
     void serviceRequested(const CBluetoothServiceRequest &request) __asm__("FUN_0896013c");
 
-    CBluetoothServiceClient &bluetooth() { return m_bluetooth; }
+    CSPHBluetoothClientBase &bluetooth() { return *this; }
 
 private:
-    int m_0[14];
-    CBluetoothServiceClient m_bluetooth;
     CBluetoothServiceAcceptor m_acceptor;
 };
 
