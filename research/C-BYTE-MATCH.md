@@ -7379,3 +7379,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `new` of several classes keeps one address in a register only when they share one `operator new` (common empty base).
 - `errno` read twice in one argument list with one call: declare `__get_errno_ptr` with `__attribute__((const))`.
 - A loop index that is otherwise unused is reversed to `dt`; one variable used by two loops stays in one register.
+- A store that must stay in front of the load of a global: the global is not `const`. A load from a `const` one moves up.
+- `x = f(); x <<= 15; x += f(); x <<= 2; x %= n;` on a 64-bit member and the same in one expression allocate differently.
+- `extu.w` right before the use, with the call typed `int`: an inline getter returning `unsigned short` around it.
+- A `== 0` and a `== 1` test merged into one flag, where the original branches twice: read the first value through an inline
+  getter.

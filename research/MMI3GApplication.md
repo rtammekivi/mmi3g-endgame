@@ -3199,3 +3199,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     local copies, a separate event pointer, an `int` result.
   - `085facac` (`requestKeyInputAvailable`): only the call-saved registers of the code, `this` and the key differ. Ruled out: key
     types and order, a reference helper, a 16-bit mask.
+  - `085d50e0` (drive information request): everything matches except which function address keeps `r13`: the firmware the
+    string assignment, ours the string comparison. Ruled out: comparison helpers by value and by reference, `int` and `bool`
+    flags for "is a changer", nested conditionals, a drive name reference, a second name for the comparison.
+  - `085d8ef8` (file attributes request): the reload of the entry is in `r7`, ours in `r6`, and the last argument of the
+    `memset` is set later. Ruled out: an inline clear, the real `memset`, `-fno-builtin`, by-reference mask helpers.
