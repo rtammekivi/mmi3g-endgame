@@ -34,7 +34,8 @@ struct SManeuver {
     short m_isRepeated;
     char m_2ba[774];
     short m_isAnnounced;
-    char m_5c2[22];
+    char m_5c2[18];
+    int m_approachLength;
     char m_isAhead;
     char m_5d9[2];
     char m_isFarAhead;
