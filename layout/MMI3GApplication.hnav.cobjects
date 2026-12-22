@@ -459,7 +459,7 @@ split src/MMI3GApplication/tvhi01/CMemorylistAdapter.cc
 split src/MMI3GApplication/tvhi01/CProgramListAdapter.cc
 split src/MMI3GApplication/tvhi01/CSourceAdapter.cc
 split src/MMI3GApplication/tvhi01/CTVHI01Manager.cc
-split src/MMI3GApplication/tvhi01/CTVHI01DevCtrlCtor.cc
+split src/MMI3GApplication/tvhi01/CTVHI01DevCtrl.cc
 split src/MMI3GApplication/tvhi01/CTVNormAreaAdapter.cc
 split src/MMI3GApplication/tvhi01/CTerminalAdapter.cc
 split src/MMI3GApplication/tvhi01/CTuneAdapter.cc

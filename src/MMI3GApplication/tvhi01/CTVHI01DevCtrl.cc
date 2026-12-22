@@ -128,15 +128,15 @@ private:
     void registerAdapters() __asm__("FUN_08424d38");
 
     CDSIDeviceInfo m_info;
-    int m_700;
     int m_audioSource;
+    class CTVTunerDevice *m_tuner;
     CAudioManagementProxy *m_audioManagement;
 };
 
 extern CTVHI01DevCtrl *tvhi01DevCtrl __asm__("d_09a37794");
 
 CTVHI01DevCtrl::CTVHI01DevCtrl(const CDSIDeviceInfo &info)
-    : m_info(info), m_audioSource(0), m_audioManagement(CAudioManagementProxy::getProxy(roleAudioManagementDevCtrl))
+    : m_info(info), m_tuner(0), m_audioManagement(CAudioManagementProxy::getProxy(roleAudioManagementDevCtrl))
 {
     CHBTrace trace(&traceTVHI01DevCtrl);
     registerAdapters();
