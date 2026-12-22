@@ -10,6 +10,7 @@ public:
     CDmsStringList();
     ~CDmsStringList();
     void clear() __asm__("FUN_0806e1c4");
+    void append(const CHBString &value) __asm__("FUN_08064d54");
 
 private:
     int m_0[4];
@@ -32,6 +33,10 @@ private:
 
 struct SDmsClientView {
     SDmsClientView();
+    SDmsClientView(uint64 id, int a, int root, int b, int parameters, CHBString c, CHBString d,
+                   CHBString e, CHBString count, CHBString select, CHBString skipFolder,
+                   CHBString f, CHBString folderPathSelect, CHBString tableName, CHBString g,
+                   CHBString parameterName, int h);
     int isValid() const __asm__("FUN_087d190e");
     int getRootView() const __asm__("FUN_087d192e");
 
@@ -50,7 +55,7 @@ struct SDmsClientView {
     CHBString folderPathCommand;
     CHBString table;
     CHBString m_60;
-    int m_64;
+    CMediaResultSet *pathResult;
     CMediaResultSet *countResult;
     CMediaResultSet *selectResult;
     CMediaResultSet *previousFolderResult;
@@ -62,13 +67,24 @@ struct SDmsClientView {
     int m_164;
 };
 
+class CDmsClientViewList {
+public:
+    SDmsClientView *&at(int i) __asm__("FUN_0805f3e4");
+
+    int count;
+
+private:
+    int m_4[3];
+};
+
 class CDmsClientViews {
 public:
     SDmsClientView &at(int viewMode) __asm__("FUN_087d1b98");
     SDmsClientView &find(CMediaResultSet *result) __asm__("FUN_087d1abc");
 
 private:
-    int m_0[46];
+    CDmsClientViewList m_views;
+    SDmsClientView m_invalid;
 };
 
 class CPMediaSourceKey {

@@ -67,10 +67,17 @@ public:
     int status;
 };
 
+struct SSyncNotification {
+    int m_0[7];
+    unsigned id;
+};
+
 class CAutoplayListener {
 public:
     virtual void onAutoplayFolder(int result, const CFolderPath &folders);
 };
+
+#define SYNC_NOTIFICATION_MEDIA_SYNCHRONIZED 0xc0000004
 
 enum EAutoplayState {
     AUTOPLAY_IDLE,
@@ -82,6 +89,7 @@ class CMMEDSyncAutoplay {
 public:
     void selectRootFolder() __asm__("FUN_087d0620");
     void continueAutoplay() __asm__("FUN_087d075c");
+    void onSyncNotification(const SSyncNotification &notification) __asm__("FUN_087d07a8");
     void notifyFolder() __asm__("FUN_087d0b0c");
     void notifyFailed() __asm__("FUN_087d0b78");
     void vcRootFolder(const int &error, CMediaResultSet *result) __asm__("FUN_087d0bcc");

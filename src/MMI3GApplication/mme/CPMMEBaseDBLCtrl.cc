@@ -44,7 +44,7 @@ extern const char sSkipFolderSelectCommandParam[] __asm__("s_0962946c");
 SDmsClientView::SDmsClientView()
     : viewId(0), m_8(0), rootView(0), m_16(0), parameterCount(0), m_24(sEmpty), m_28(sEmpty), m_32(sEmpty),
       countCommand(sEmpty), selectCommand(sEmpty), skipFolderCommand(sEmpty), m_48(sEmpty),
-      folderPathCommand(sEmpty), table(sEmpty), m_60(sEmpty), m_64(0), countResult(0), selectResult(0),
+      folderPathCommand(sEmpty), table(sEmpty), m_60(sEmpty), pathResult(0), countResult(0), selectResult(0),
       previousFolderResult(0), nextFolderResult(0), m_84(0), m_164(0)
 {
     m_88.clear();

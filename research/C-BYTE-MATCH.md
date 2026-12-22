@@ -6863,3 +6863,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   dead sets, but the counter keeps the shorter life that wins it a register (`CPMMEBaseDBLCtrl_folderPath.cc`).
 - **`mov #0,r1; cmp/ge` on a loop entry whose index is set to 0 separately**: a `found = false` flag set before the
   index. cse compares the older zero and jump threading then removes the flag (`CMMEDSyncAutoplay.cc`).
+- **The first member copied from a stack parameter is loaded too early in a constructor, before the last stores**: the
+  class parameters are passed by value. A reference parameter's slot is read-only to the scheduler, the invisible
+  reference of a by-value class is not, so its load stays after the stores (`CPMMEBaseDBLCtrl_views.cc`).

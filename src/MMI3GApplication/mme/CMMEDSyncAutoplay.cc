@@ -5,18 +5,21 @@
 extern const AutoplayHandler handlerRootFolder __asm__("d_09627474");
 extern const AutoplayHandler handlerMedium __asm__("d_09627884");
 extern const CHBTraceInfo traceAutoplaySelectRootFolder __asm__("d_09cfa474");
+extern const CHBTraceInfo traceAutoplaySyncNotification __asm__("d_09cfa438");
 extern const CHBTraceInfo traceAutoplayRootFolder __asm__("d_09cfa468");
 extern const CHBTraceInfo traceAutoplayMedium __asm__("d_09cfa42c");
 extern const CHBTraceInfo traceAutoplayStart __asm__("d_09cfa498");
 extern const char sMMEDSyncAutoplaySelectRootFolderOfMedium[] __asm__("s_09627428");
 extern const char sDSSelectRootFolder[] __asm__("s_09627460");
+extern const char sMMEDSyncAutoplayReadyToContinueAutoplayOnMsid[] __asm__("s_0962747c");
+extern const char sMMEDSyncAutoplayFailedToGetTheSynchronizedMedia[] __asm__("s_096274b8");
 extern const char sMMEDSyncAutoplayFailedToSelectTheRootFolder[] __asm__("s_096274fc");
 extern const char sFmt[] __asm__("s_09627544");
 extern const char sMMEDSyncAutoplayGotRootFolderOnMsidTracks[] __asm__("s_09627548");
 extern const char sMMEDSyncAutoplayTheRootFolderCouldNotBe[] __asm__("s_09627590");
 extern const char sMMEDSyncAutoplayFailedToAcknowledgeTheMediumError[] __asm__("s_096275e4");
 extern const char sMMEDSyncAutoplaySuspendingAutoplayBecauseTheMediumIs[] __asm__("s_0962762c");
-extern const char sMMEDSyncAutoplayFailedToGetTheSynchronizedMedia[] __asm__("s_096276ac");
+extern const char sMMEDSyncAutoplayFailedToGetTheSynchronizedMedia2[] __asm__("s_096276ac");
 extern const char sMMEDSyncAutoplayTheAutostartMediumIsNotActive[] __asm__("s_096276f0");
 extern const char sCannotStartAutoplayInvalidMsidOrDeviceID[] __asm__("s_09627740");
 extern const char sMMEDSyncAutoplayStartingAutoplayWith[] __asm__("s_0962777c");
@@ -44,6 +47,27 @@ void CMMEDSyncAutoplay::selectRootFolder()
     CHBVariant64 arguments(builder.list());
     CHBString sql(sDSSelectRootFolder);
     m_queries.select(handlerRootFolder, 0, -1, sql, 0, -1, 0, 0, &arguments, -1);
+}
+
+void CMMEDSyncAutoplay::onSyncNotification(const SSyncNotification &notification)
+{
+    CHBTrace trace(&traceAutoplaySyncNotification);
+    if (m_listener != 0 && m_state == AUTOPLAY_WAIT_FOR_SYNC && notification.id == SYNC_NOTIFICATION_MEDIA_SYNCHRONIZED) {
+        int status = m_syncManager->status;
+        const CSyncedMediumList &media = m_syncManager->getMedia();
+        if (status == 2) {
+            for (int i = 0; i < media.size(); i++) {
+                if (media[i].mediumId == m_medium->position.mediumId && (media[i].flags & 8) > 0) {
+                    if (trace.isEnabled(64))
+                        trace.debug(sMMEDSyncAutoplayReadyToContinueAutoplayOnMsid, m_medium->position.mediumId);
+                    continueAutoplay();
+                    break;
+                }
+            }
+        } else {
+            trace.error(sMMEDSyncAutoplayFailedToGetTheSynchronizedMedia, m_syncManager->status);
+        }
+    }
 }
 
 void CMMEDSyncAutoplay::vcRootFolder(const int &error, CMediaResultSet *result)
@@ -113,7 +137,7 @@ void CMMEDSyncAutoplay::vcMedium(const int &error, CMediaResultSet *result)
                 m_state = AUTOPLAY_WAIT_FOR_SYNC;
             }
         } else {
-            trace.error(sMMEDSyncAutoplayFailedToGetTheSynchronizedMedia, m_syncManager->status);
+            trace.error(sMMEDSyncAutoplayFailedToGetTheSynchronizedMedia2, m_syncManager->status);
         }
     } else {
         trace.warning(sMMEDSyncAutoplayTheAutostartMediumIsNotActive);
