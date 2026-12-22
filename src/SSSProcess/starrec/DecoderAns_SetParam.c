@@ -3,12 +3,12 @@
 
 extern char s_0815e890[];
 
-struct AnsRate {
+struct SampleFormat {
     int f0[2];
     int rate;
 };
 
-struct AnsOutput {
+struct DecoderAnsInstance {
     int f0[4];
     int mode;
     int f20[3];
@@ -17,17 +17,17 @@ struct AnsOutput {
     int running;
     int f48;
     void *converter;
-    struct AnsRate *format;
+    struct SampleFormat *format;
 };
 
 int strtoi(const char *s, int len, int *value);
 int StarRec_PAL_strcmp(const char *a, const char *b);
 int StarRec_PAL_strlen(const char *s);
-int StarRec_SRC_Write_open(void **converter, struct AnsRate *format);
+int StarRec_SRC_Write_open(void **converter, struct SampleFormat *format);
 int StarRec_SRC_Write_close(void **converter);
-int DecoderAns_SetParam(struct AnsOutput *codec, const char *name, const char *value) __asm__("FUN_080a1d44");
+int DecoderAns_SetParam(struct DecoderAnsInstance *codec, const char *name, const char *value) __asm__("FUN_080a1d44");
 
-int DecoderAns_SetParam(struct AnsOutput *codec, const char *name, const char *value)
+int DecoderAns_SetParam(struct DecoderAnsInstance *codec, const char *name, const char *value)
 {
     int ret = 0;
 
