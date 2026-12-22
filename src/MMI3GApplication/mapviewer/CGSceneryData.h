@@ -93,6 +93,7 @@ extern template struct CHBList<CGSceneryRequest>;
 extern template struct CHBList<CGSceneryImagesEntry>;
 extern template struct CHBMapEntry<CGHydraTileId, CGSceneryTileImages>;
 extern template struct CHBMapEntry<unsigned, unsigned>;
+extern template struct CHBMapEntry<unsigned, CHBList<CScreenPoint> >;
 extern template struct CHBList<int>;
 extern template struct CHBList<CGHydraTileId>;
 extern template struct CHBList<CGSceneryImageContainer *>;
@@ -101,7 +102,7 @@ extern template struct CHBSortedList<CGSceneryImageContainer *, CGCompareContain
 extern template struct CHBSortedList<CGSceneryImageContainerRef, CGCompareContainerPointers>;
 extern template struct CHBSortedList<CGSceneryImagesEntry, CHBCompareEntries<CGSceneryImagesEntry, CGCompareTileIds> >;
 
-typedef CHBList<CGSceneryMapPoint> CGSceneryArea;
+typedef CHBList<CScreenPoint> CGSceneryArea;
 typedef CHBMapEntry<unsigned, CGSceneryArea> CGSceneryAreaEntry;
 typedef CHBSortedList<CGSceneryAreaEntry, CHBCompareEntries<CGSceneryAreaEntry, CHBCompareKeys<unsigned> > >
     CGSceneryAreaMap;
@@ -110,6 +111,7 @@ typedef CHBSortedList<CGSceneryLayerEntry, CHBCompareEntries<CGSceneryLayerEntry
     CGSceneryLayerMap;
 
 extern template struct CHBList<CGSceneryMapPoint>;
+extern template struct CHBList<CScreenPoint>;
 extern template struct CHBList<CGSceneryAreaEntry>;
 extern template struct CHBList<CGSceneryLayerEntry>;
 extern template struct CHBSortedList<CGSceneryAreaEntry,
@@ -123,7 +125,7 @@ public:
     void addListener(unsigned events, CGHydraListener *listener) __asm__("FUN_08c861c4");
     void requestTile(CGHydraListener *listener, unsigned layer, unsigned long long tile)
         __asm__("FUN_08c83da0");
-    void requestArea(CGHydraListener *listener, unsigned layer, const CGSceneryArea &area) __asm__("FUN_08c84eec");
+    void requestArea(CGHydraListener *listener, unsigned layer, const CHBList<CGSceneryMapPoint> &area) __asm__("FUN_08c84eec");
     void removeListener(unsigned events, CGHydraListener *listener) __asm__("FUN_08c86534");
 };
 
@@ -144,7 +146,7 @@ inline int hbCheckFailed(int line, const char *file)
     return 0;
 }
 
-int isAreaIntersecting(const CGSceneryMapPoint *points, int count, const CScreenRect &bounds) __asm__("FUN_09256ad4");
+int isAreaIntersecting(const CScreenPoint *points, int count, const CScreenRect &bounds) __asm__("FUN_09256ad4");
 void postStatus(const int &status) __asm__("FUN_08d17b34");
 
 float squareRoot(float value) __asm__("FUN_08049788");
@@ -167,7 +169,73 @@ struct CGSceneryRemovedTile {
 
 void postRemovedTile(const CGSceneryRemovedTile &tile) __asm__("FUN_08d17978");
 
-class CGSceneryLayerSource;
+struct CGSceneryCorners {
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
+};
+
+struct CGScenerySourcePoint {
+    int m_x;
+    int m_y;
+    int m_z;
+};
+
+struct CGSceneryGroupInfo {
+    int m_id;
+    int m_count;
+    unsigned char m_flags;
+};
+
+struct CGSceneryLevelInfo {
+    unsigned char m_flags;
+    int m_level;
+};
+
+struct CGScenerySourceTile {
+    unsigned m_layer;
+    unsigned long long m_tile;
+};
+
+class CGSceneryImageSource {
+public:
+    virtual void addReference() = 0;
+    virtual void queryInterface() = 0;
+    virtual void release() = 0;
+    virtual void centre(CGScenerySourcePoint *centre) const = 0;
+    virtual void corners(CGSceneryCorners *corners) const = 0;
+    virtual int nextLevel(CGSceneryLevelInfo *info) = 0;
+    virtual void unused6() = 0;
+    virtual void unused7() = 0;
+    virtual void unused8() = 0;
+    virtual void unused9() = 0;
+    virtual int nextTile(CGScenerySourceTile *tile) = 0;
+};
+
+class CGSceneryLayerSource {
+public:
+    virtual void unused0() = 0;
+    virtual void unused1() = 0;
+    virtual void unused2() = 0;
+    virtual void unused3() = 0;
+    virtual void unused4() = 0;
+    virtual void unused5() = 0;
+    virtual void unused6() = 0;
+    virtual void unused7() = 0;
+    virtual void unused8() = 0;
+    virtual void unused9() = 0;
+    virtual void unused10() = 0;
+    virtual void unused11() = 0;
+    virtual void unused12() = 0;
+    virtual void unused13() = 0;
+    virtual void unused14() = 0;
+    virtual unsigned groupCount() const = 0;
+    virtual void groupInfo(unsigned group, CGSceneryGroupInfo *info) const = 0;
+    virtual unsigned imageCount(unsigned group) const = 0;
+    virtual void unused18() = 0;
+    virtual int image(unsigned group, unsigned index, int flags, CGSceneryImageSource **image) const = 0;
+};
 
 class CGSceneryData : public CGSceneryProvider,
                       public CGHydraClientListener,
@@ -201,12 +269,19 @@ public:
     void dropInvisible();
     void requestNext();
     void requestAreas();
+    void setEnabled(int isEnabled);
+    void postAreaRequest();
+    int layerFlags(const CGSceneryLayerSource *source);
+    void requestLayerImages(const CGSceneryLayerSource *source, CGSceneryImageContainerSet *images);
+    void requestSourceImages(CGSceneryImageSource *source, CGSceneryImageContainerSet *images,
+                             CHBList<CGSceneryRequest> *requests);
+    const CGSceneryArea &layerArea(unsigned layer) const;
     void cancelInvisible(const CGHydraTileIdList *tiles);
 
 private:
     static int isIntersecting(const CGSceneryArea &area, const CScreenRect &bounds)
     {
-        const CGSceneryMapPoint *points = &area[0];
+        const CScreenPoint *points = &area[0];
         return isAreaIntersecting(points, area.count(), bounds);
     }
     CGSceneryImageContainerSet &imagesAt(int index)

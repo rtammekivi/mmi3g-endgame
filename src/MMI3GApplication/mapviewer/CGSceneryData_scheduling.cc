@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: __movstrSI12_i4=0x0804d180 _ZN11CHBMapEntryIjjEC1ERKjS2_=0x08073f18 _ZN11CHBMapEntryIjjED1Ev=0x08052edc _ZN13CGSceneryData11requestNextEv=0x08d17b70 _ZN13CGSceneryData12requestAreasEv=0x08d17fac _ZN13CGSceneryData15cancelInvisibleEPK13CHBSortedListI13CGHydraTileId16CGCompareTileIdsE=0x08d18580 _ZN7CHBListI16CGSceneryRequestE6removeEii=0x08d14a5c _ZN7CHBListI16CGSceneryRequestEixEi=0x08d1359c _ZN7CHBListI17CGSceneryMapPointE6insertEiiPKS0_=0x08d176d8 _ZN7CHBListI17CGSceneryMapPointEC1Ev=0x08c8b564 _ZN7CHBListI17CGSceneryMapPointED1Ev=0x08c89970 _ZN7CHBListI17CGSceneryMapPointEixEi=0x08c8fbb0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZNK13CHBSortedListI11CHBMapEntryIjjE17CHBCompareEntriesIS1_14CHBCompareKeysIjEEE4findERKS1_=0x08074bc4 _ZNK13CHBSortedListI13CGHydraTileId16CGCompareTileIdsE4findERKS0_=0x08d14500 _ZNK13CHBSortedListIP23CGSceneryImageContainer21CGCompareContainerIdsE4findERKS1_=0x08d14820 _ZNK7CHBListI11CHBMapEntryIjjEEixEi=0x08073fb4 _ZNK7CHBListI11CHBMapEntryIjS_I17CGSceneryMapPointEEEixEi=0x08d14610 _ZNK7CHBListI13CGHydraTileIdEixEi=0x08d1360c _ZNK7CHBListI17CGSceneryMapPointEixEi=0x08d133ec _ZN13CGSceneryData7hasRoomEi=0x08d13424 __fpscr_values=0x09a61230 __sdivsi3_i4=0x08048e3c */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 _ZN11CHBMapEntryIjjEC1ERKjS2_=0x08073f18 _ZN11CHBMapEntryIjjED1Ev=0x08052edc _ZN13CGSceneryData11requestNextEv=0x08d17b70 _ZN13CGSceneryData12requestAreasEv=0x08d17fac _ZN13CGSceneryData15cancelInvisibleEPK13CHBSortedListI13CGHydraTileId16CGCompareTileIdsE=0x08d18580 _ZN7CHBListI16CGSceneryRequestE6removeEii=0x08d14a5c _ZN7CHBListI16CGSceneryRequestEixEi=0x08d1359c _ZN7CHBListI17CGSceneryMapPointE6insertEiiPKS0_=0x08d176d8 _ZN7CHBListI17CGSceneryMapPointEC1Ev=0x08c8b564 _ZN7CHBListI17CGSceneryMapPointED1Ev=0x08c89970 _ZN7CHBListI17CGSceneryMapPointEixEi=0x08c8fbb0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZNK13CHBSortedListI11CHBMapEntryIjjE17CHBCompareEntriesIS1_14CHBCompareKeysIjEEE4findERKS1_=0x08074bc4 _ZNK13CHBSortedListI13CGHydraTileId16CGCompareTileIdsE4findERKS0_=0x08d14500 _ZNK13CHBSortedListIP23CGSceneryImageContainer21CGCompareContainerIdsE4findERKS1_=0x08d14820 _ZNK7CHBListI11CHBMapEntryIjjEEixEi=0x08073fb4 _ZNK7CHBListI11CHBMapEntryIjS_I17CGSceneryMapPointEEEixEi=0x08d14610 _ZNK7CHBListI13CGHydraTileIdEixEi=0x08d1360c _ZNK7CHBListI17CGSceneryMapPointEixEi=0x08d133ec _ZN13CGSceneryData7hasRoomEi=0x08d13424 __fpscr_values=0x09a61230 __sdivsi3_i4=0x08048e3c _ZNK7CHBListI11CHBMapEntryIjS_I12CScreenPointEEEixEi=0x08d14610 _ZNK7CHBListI12CScreenPointEixEi=0x08d133ec */
 #define CHBLIST_CTOR_OUT_OF_LINE
 #include "CGSceneryData.h"
 
@@ -92,13 +92,13 @@ void CGSceneryData::requestAreas()
         int isRequested = 0;
         if (m_client) {
             for (int i = 0; i < m_layerLods.count(); i++) {
-                CGSceneryArea points;
+                CHBList<CGSceneryMapPoint> points;
                 for (int j = 0; j < m_layerAreas.count(); j++) {
                     if ((m_layerLods.at(i).m_value & m_layerAreas.at(j).key()) != 0
                         && m_layerAreas.at(j).m_value.count() != 0) {
                         const CGSceneryArea &area = m_layerAreas.at(j).m_value;
                         for (int k = 0; k < area.count(); k++) {
-                            CGSceneryMapPoint point(area[k].m_longitude, area[k].m_latitude);
+                            CGSceneryMapPoint point(area[k].m_x, area[k].m_y);
                             points.insert(points.count(), 1, &point);
                         }
                     }

@@ -92,6 +92,9 @@ struct CScreenPoint {
 };
 
 struct CScreenSize {
+    CScreenSize(int width, int height) : m_width(width), m_height(height) {}
+    CScreenSize() {}
+    ~CScreenSize() {}
     int width() const { return m_width; }
     int height() const { return m_height; }
 
@@ -108,6 +111,7 @@ struct CScreenRect {
     int right() const { return m_origin.x() + m_size.width(); }
     int bottom() const { return m_origin.y() + m_size.height(); }
 
+    CScreenRect(const CScreenPoint &origin, const CScreenSize &size) __asm__("FUN_080bc2a0");
     CScreenRect() __asm__("FUN_080bbd60");
     CScreenRect(const CScreenRect &other) __asm__("FUN_08121ba0");
     CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");

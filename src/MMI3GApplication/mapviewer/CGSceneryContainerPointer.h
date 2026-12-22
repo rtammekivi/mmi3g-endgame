@@ -13,7 +13,7 @@ extern const char s_CGSceneryData_cpp[] __asm__("s_09830bb0");
 
 struct CGHydraTileId {
     CGHydraTileId() : m_layer(0), m_tile(0) {}
-    CGHydraTileId(unsigned layer, unsigned long long tile) : m_layer(layer), m_tile(tile) {}
+    CGHydraTileId(const unsigned &layer, const unsigned long long &tile) : m_layer(layer), m_tile(tile) {}
 
     unsigned m_layer;
     unsigned long long m_tile;
