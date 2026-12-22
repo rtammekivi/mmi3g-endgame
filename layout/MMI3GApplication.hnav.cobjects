@@ -3490,6 +3490,7 @@ split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_events.cc
 split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_responses.cc
 split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_commands.cc
 split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_controls.cc
+split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_properties.cc
 split src/MMI3GApplication/most/CtemicbluetoothmostdeviceCtrl_queue.cc
 split src/MMI3GApplication/most/Ctemicphoneserviceimpl.cc
 split src/MMI3GApplication/most/Ctemicphonebookserviceimpl.cc

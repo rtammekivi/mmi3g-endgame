@@ -72,11 +72,11 @@ public:
 
 class CBluetoothDeviceListProperty : public CMostProperty {
 public:
-    int setName(unsigned char index, const CHBString &name) __asm__("FUN_08ff0c98");
-    int setAddress(unsigned char index, const CMostPayload &address) __asm__("FUN_08ff0bf8");
-    int setDeviceClass(unsigned char index, const CMostPayload &deviceClass) __asm__("FUN_08ff0b58");
-    int setState(unsigned char index, int state) __asm__("FUN_08ff0768");
-    int setTrust(unsigned char index, int trust) __asm__("FUN_08ff06c4");
+    int setName(int index, const CHBString &name) __asm__("FUN_08ff0c98");
+    int setAddress(int index, const CMostPayload &address) __asm__("FUN_08ff0bf8");
+    int setDeviceClass(int index, const CMostPayload &deviceClass) __asm__("FUN_08ff0b58");
+    int setState(int index, int state) __asm__("FUN_08ff0768");
+    int setTrust(int index, int trust) __asm__("FUN_08ff06c4");
     void clear(int index) __asm__("FUN_080a905e");
     int notify(int opType, int position, int count) __asm__("FUN_080ab100");
 };
@@ -216,10 +216,10 @@ public:
 
 class CBluetoothConnectionsStatusListProperty : public CMostProperty {
 public:
-    int setInstance(unsigned char index, unsigned char instance) __asm__("FUN_08ff01b4");
-    int setProfile(unsigned char index, unsigned char profile) __asm__("FUN_08ff0254");
-    int setState(unsigned char index, int state) __asm__("FUN_08ff02f4");
-    int setAddress(unsigned char index, const CMostPayload &address) __asm__("FUN_08ff080c");
+    int setInstance(int index, char instance) __asm__("FUN_08ff01b4");
+    int setProfile(int index, char profile) __asm__("FUN_08ff0254");
+    int setState(int index, int state) __asm__("FUN_08ff02f4");
+    int setAddress(int index, const CMostPayload &address) __asm__("FUN_08ff080c");
     void clear(int index) __asm__("FUN_080a905e");
     int notify(int opType, int position, int count) __asm__("FUN_080ab100");
     const unsigned char &count() const { return m_count; }

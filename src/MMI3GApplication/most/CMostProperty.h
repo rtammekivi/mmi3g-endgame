@@ -44,6 +44,8 @@ public:
     ~CMostPayload();
     const unsigned char *data() const __asm__("FUN_0807d964");
     unsigned size() const { return m_size; }
+    unsigned capacity() const { return m_capacity; }
+    void clear() __asm__("FUN_0807a1cc");
     void append(const void *data, unsigned size)
     {
         CMostStream &s = *this;
@@ -57,7 +59,8 @@ public:
     CMostPayload &operator=(const CMostPayload &p) __asm__("FUN_0807d6b4");
 
 private:
-    int m_8[2];
+    int m_8;
+    unsigned m_capacity;
     unsigned m_size;
     int m_14;
 };

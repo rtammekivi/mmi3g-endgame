@@ -3515,3 +3515,13 @@ Parked:
 - Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
   character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
   `08c7a1da`.
+
+## Bluetooth controller and media services (0x89b0000-0x89cffff)
+
+- `CtemicbluetoothmostdeviceCtrl` UpdateDeviceList (089ce57c), 5 words: the two `movt` of `(field == -1) & (index == -1)`
+  have r1/r2 swapped, and the last `setPending` stores r2 where the firmware stores the loop index's register. Tried:
+  `&&`, bool/int helpers, swapped operands, named flags, a `none = -1` local, passing the index or the result, a local
+  for the fblock. `unsigned i = 0;` after the property local is right.
+- createServiceListStream (089cf8e0), 25 words: `add #-4,r15` comes before the `extu.b` of the second UUID byte passed on
+  the stack, and the reload registers rotate from there on. Tried: every spelling of the two byte stores, the bytes passed as
+  expressions, other widths for value/length/index, nested ifs for the length and scan tests.

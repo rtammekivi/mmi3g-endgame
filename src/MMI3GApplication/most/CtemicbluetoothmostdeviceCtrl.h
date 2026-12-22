@@ -28,16 +28,15 @@ struct CBluetoothDeviceRecord {
 
 struct CBluetoothProfileEntry {
     const char *m_name;
-    unsigned m_version;
+    int m_version;
 };
 
 struct CBluetoothRadioStatus {
     const char *m_address;
     int m_role;
-    char m_profile;
-    char m_9[7];
-    char m_instance;
-    char m_11[3];
+    int m_profile;
+    int m_12;
+    int m_instance;
 };
 
 class CBluetoothPending {
