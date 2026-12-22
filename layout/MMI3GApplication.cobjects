@@ -3706,3 +3706,14 @@ split src/MMI3GApplication/telephony/CPBVCTraceCBServer_commands.cc
 split src/MMI3GApplication/telephony/CVCardCtrl_ctor.cc
 split src/MMI3GApplication/telephony/CVCardCtrl_service.cc
 split src/MMI3GApplication/telephony/CVCardCtrl_vcard.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_callback.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_check.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_ctor.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_event.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_job.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_language.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_parameter.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_parse.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_request.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_response.cc
+split src/MMI3GApplication/tts/CTTSPresCtrl_trigger.cc

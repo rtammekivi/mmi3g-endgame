@@ -14,6 +14,7 @@ public:
     void remove(int from, int to);
     void removeAt(int i) { remove(i, i); }
     void removeElement(const T &value);
+    void insert(int at, int n, const T &value);
     void removeAll();
     int indexOf(const T &value) const;
     CTelList &operator=(const CTelList &other);
