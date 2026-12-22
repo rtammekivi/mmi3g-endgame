@@ -2797,6 +2797,10 @@ split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/gcf/Ctemicscpapi.cc
+split src/MMI3GApplication/diag/diagConfigFile.cc
+split src/MMI3GApplication/diag/diagConfigName.cc
+split src/MMI3GApplication/diag/diagConvert.cc
+split src/MMI3GApplication/diag/diagNames.cc
 split src/MMI3GApplication/most/CMostBluetoothFunctions.cc
 split src/MMI3GApplication/diag/CDiagWrapper.cc
 split src/MMI3GApplication/diag/CDiagDataBlocks.cc

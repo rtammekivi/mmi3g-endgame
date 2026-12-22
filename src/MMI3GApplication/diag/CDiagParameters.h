@@ -55,7 +55,12 @@ enum EDiagOwnership {
 class CDiagParameter {
 public:
     CDiagParameter();
+    CDiagParameter(signed char value);
     CDiagParameter(unsigned char value);
+    CDiagParameter(short value);
+    CDiagParameter(unsigned short value);
+    CDiagParameter(int value);
+    CDiagParameter(unsigned value);
     CDiagParameter(int value, int size);
     CDiagParameter(size_t size, const unsigned char *data, EDiagOwnership ownership);
     ~CDiagParameter();
@@ -129,9 +134,18 @@ public:
     void serialize(unsigned char *to, const CDiagByteOrder &order) const __asm__("FUN_08fd648c");
     const CDiagParameter &parameter(unsigned index, EDiagAccess access) const __asm__("FUN_08fd65b0");
     CDiagParameter &parameter(unsigned index, EDiagAccess access) __asm__("FUN_08fd6850");
+    signed char int8(unsigned index) const __asm__("FUN_08fd6780");
+    unsigned char uint8(unsigned index) const __asm__("FUN_08fd6780");
+    int int32(unsigned index) const __asm__("FUN_08fd6760");
     int valueCount() const __asm__("FUN_08fd67a4");
     int skip(int count) __asm__("FUN_08fd6a78");
     int clip(int first, int last) __asm__("FUN_08fd6bb0");
+    void append(signed char value) __asm__("FUN_08fd70fc");
+    void append(unsigned char value) __asm__("FUN_08fd70c4");
+    void append(short value) __asm__("FUN_08fd708c");
+    void append(unsigned short value) __asm__("FUN_08fd7054");
+    void append(int value) __asm__("FUN_08fd701c");
+    void append(unsigned value) __asm__("FUN_08fd6fe4");
     void append(const CDiagParameter &parameter) __asm__("FUN_08fd6e14");
     void append(unsigned count, const unsigned char *bytes) __asm__("FUN_08fd6e2c");
     void append(unsigned size, const unsigned char *data, EDiagOwnership ownership) __asm__("FUN_08fd6e90");
