@@ -9,10 +9,15 @@ extern const char s_groupBeginCheck[] __asm__("s_09435d58");
 extern const char s_groupEndCheck[] __asm__("s_09435d84");
 extern const char s_areaBeginCheck[] __asm__("s_09435e60");
 extern const char s_areaEndCheck[] __asm__("s_09435e8c");
+extern const char s_areaGroupBeginCheck[] __asm__("s_09435f28");
+extern const char s_areaGroupEndCheck[] __asm__("s_09435f50");
+extern char g_areaInfoMutex[] __asm__("d_0943605c");
 extern char g_groupInfoMutex[] __asm__("d_09435fc4");
 extern char g_groupOfMutex[] __asm__("d_09435fe8");
 extern char g_areaGroupMutex[] __asm__("d_0943600c");
 
+int xacFindGroup(int number) __asm__("FUN_0828091c");
+int xacGetAreaGroup(int number) __asm__("FUN_0827e02c");
 unsigned xacReadLong(const char *data) __asm__("FUN_08277f0a");
 char *xacGetGroupChunk(void) __asm__("FUN_08eb3b5c");
 char *xacGetAreaGroupChunk(void) __asm__("FUN_08eb3b24");
@@ -149,4 +154,56 @@ found:
 failed:
     xacUnlock(g_areaGroupMutex, 544);
     return -1;
+}
+
+int xacGetAreaGroup(int number)
+{
+    short i, j, version;
+    int group = 0, mark, count, members;
+    char *data;
+    xacLock(g_areaInfoMutex);
+    mark = xacCheckMark();
+    if (mark < 0) {
+        xacTrace(s_areaGroupBeginCheck);
+        goto failed;
+    }
+    data = xacGetAreaGroupChunk();
+    if (!data)
+        goto failed;
+    version = XAC_SHORT(data + 20);
+    if ((unsigned short)(version - 1) <= 1) {
+        group = xacFindGroup(number);
+        if (group <= 0)
+            goto failed;
+    } else {
+        if ((unsigned short)(version - 3) > 1)
+            goto failed;
+        count = XAC_SHORT(data + 32);
+        data += xacReadLong(data + 28);
+        for (i = 0; i < count; i++, data += XAC_SIZE(data + 2)) {
+            if (data[0] != 'L' || data[1] != 'D')
+                goto failed;
+            members = XAC_SHORT(data + 12);
+            if (members <= 0)
+                goto failed;
+            if (number >= XAC_SHORT(data + 14) && number <= XAC_SHORT(data + 12 + 2 * members))
+                for (j = 0; j < members; j++)
+                    if (number == XAC_SHORT(data + 14 + 2 * j)) {
+                        group = XAC_SIZE(data + 4);
+                        if (group <= 0)
+                            goto failed;
+                        goto found;
+                    }
+        }
+    }
+found:
+    if (mark != xacCheckMark()) {
+        xacTrace(s_areaGroupEndCheck);
+        goto failed;
+    }
+    xacUnlock(g_areaInfoMutex, 782);
+    return group;
+failed:
+    xacUnlock(g_areaInfoMutex, 787);
+    return 0;
 }

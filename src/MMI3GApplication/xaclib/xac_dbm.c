@@ -9,6 +9,11 @@ typedef struct {
     int m_sizes[8];
 } SXacScaleTable;
 
+extern const char s_poiNoParts[] __asm__("s_09436cf8");
+extern const char s_poiBadType[] __asm__("s_09436d94");
+extern const char s_poiBadParts[] __asm__("s_09436d28");
+extern const char s_poiFailed[] __asm__("s_09436d58");
+extern const char s_poiRefresh[] __asm__("s_09436dc0");
 extern const char s_xac_dbm[] __asm__("s_09436888");
 extern const char s_zipNoParts[] __asm__("s_094368dc");
 extern const char s_zipBadParts[] __asm__("s_0943690c");
@@ -31,6 +36,15 @@ extern SXacScaleTable *g_scaleTable __asm__("d_09a32c2c");
 extern SXacScaleTable g_scaleData __asm__("d_09c9a6a4");
 #define XAC_SOURCE_FILE s_xac_dbm
 
+int xacGetAreaChunkCount(void) __asm__("FUN_0827e53c");
+char *xacGetCityPoiChunk(int chunk) __asm__("FUN_08eb3c5c");
+char *xacGetRoadPoiChunk(int chunk) __asm__("FUN_08eb3c70");
+char *xacGetAreaPoiChunk(int chunk) __asm__("FUN_08eb3ca8");
+int xacFillPoiTables(char *data, unsigned type, int chunk, unsigned kind, unsigned parts,
+                     SXacPoiTables *info) __asm__("FUN_0827eb98");
+int xacGetPoiTables(unsigned type, int chunk, unsigned kind, unsigned parts,
+                    SXacPoiTables *info) __asm__("FUN_0827f53c");
+int xacRefreshPoiTables(SXacPoiTables *info) __asm__("FUN_0827f660");
 unsigned xacReadLong(const char *data) __asm__("FUN_08277f0a");
 char *xacGetZipChunk(int chunk) __asm__("FUN_08eb3c94");
 char *xacGetAreaChunk(int chunk) __asm__("FUN_08eb3c80");
@@ -257,7 +271,7 @@ int xacRefreshCenterTables(SXacNameTables *info)
     XAC_ASSERT(info, 1167);
     if (!info)
         return -1;
-    if (xacHasPart(info, 0) || xacHasPart(info, 1)) {
+    if (xacHasPart(info->m_parts, 0) || xacHasPart(info->m_parts, 1)) {
         data = xacGetCenterChunk(info->m_chunk);
         if (!data) {
             xacTrace(s_centerChunk);
@@ -270,7 +284,7 @@ int xacRefreshCenterTables(SXacNameTables *info)
         info->m_letters.m_data = data + info->m_letters.m_offset;
         info->m_links.m_data = data + info->m_links.m_offset;
     }
-    if (xacHasPart(info, 3) || xacHasPart(info, 2)) {
+    if (xacHasPart(info->m_parts, 3) || xacHasPart(info->m_parts, 2)) {
         data = xacGetCenterMmiChunk(info->m_chunk);
         if (!data) {
             xacTrace(s_centerMmiChunk);
@@ -310,4 +324,133 @@ int xacGetPartTables(char *data, int chunk, int kind, SXacPartTables *info)
         info->m_size = xacReadLong(data + 44);
     }
     return 0;
+}
+
+int xacFillZipTables(char *data, int chunk, unsigned parts, SXacNameTables *info)
+{
+    if (!data)
+        return -1;
+    if (!info)
+        return -1;
+    if (chunk < 0 || chunk >= xacGetAreaChunkCount())
+        return -1;
+    info->m_type = 0x10000000;
+    info->m_chunk = chunk;
+    info->m_part = 0;
+    info->m_version = XAC_SHORT(data + 20);
+    if (info->m_version <= 1)
+        return -1;
+    if (xacHasPart(parts, 0)) {
+        info->m_names.m_count = xacReadLong(data + 48);
+        info->m_names.m_offset = xacReadLong(data + 52);
+        info->m_tokens.m_count = xacReadLong(data + 60);
+        info->m_tokens.m_offset = xacReadLong(data + 64);
+        info->m_layers.m_count = xacReadLong(data + 72);
+        info->m_layers.m_offset = xacReadLong(data + 76);
+        info->m_index.m_count = xacReadLong(data + 84);
+        info->m_index.m_offset = xacReadLong(data + 88);
+        info->m_letters.m_count = 0;
+        info->m_letters.m_offset = 0;
+    }
+    if (xacHasPart(parts, 2)) {
+        info->m_groups.m_offset = xacReadLong(data + 96);
+        info->m_groups.m_count = xacReadLong(data + 100);
+    }
+    info->m_names.m_data = data + info->m_names.m_offset;
+    info->m_tokens.m_data = data + info->m_tokens.m_offset;
+    info->m_layers.m_data = data + info->m_layers.m_offset;
+    info->m_index.m_data = data + info->m_index.m_offset;
+    info->m_letters.m_data = 0;
+    info->m_groups.m_data = data + info->m_groups.m_offset;
+    return 0;
+}
+
+int xacRefreshPoiTables(SXacPoiTables *info)
+{
+    char *data;
+    XAC_ASSERT(info, 1322);
+    if (!info)
+        return -1;
+    switch (info->m_part) {
+    case 0:
+        data = xacGetCityPoiChunk(info->m_chunk);
+        break;
+    case 1:
+        data = xacGetRoadPoiChunk(info->m_chunk);
+        break;
+    case 2:
+        data = xacGetAreaPoiChunk(info->m_chunk);
+        break;
+    case 3:
+        data = 0;
+        break;
+    default:
+        data = 0;
+        break;
+    }
+    if (!data) {
+        xacTrace(s_poiRefresh);
+        return -1;
+    }
+    info->m_index.m_data = data + info->m_index.m_offset;
+    info->m_tokens.m_data = data + info->m_tokens.m_offset;
+    info->m_names.m_data = data + info->m_names.m_offset;
+    info->m_layers.m_data = data + info->m_layers.m_offset;
+    info->m_places.m_data = data + info->m_places.m_offset;
+    info->m_groups.m_data = data + info->m_groups.m_offset;
+    if (info->m_version > 6) {
+        if (info->m_version > 7)
+            info->m_brands.m_data = data + info->m_brands.m_offset;
+        info->m_streets.m_data = data + info->m_streets.m_offset;
+        info->m_details.m_data = data + info->m_details.m_offset;
+    } else if (info->m_version == 5) {
+        info->m_parts98.m_data = data + info->m_parts98.m_offset;
+        info->m_parts90.m_data = data + info->m_parts90.m_offset;
+        info->m_parts88.m_data = data + info->m_parts88.m_offset;
+        info->m_parts80.m_data = data + info->m_parts80.m_offset;
+    }
+    return 0;
+}
+
+int xacGetPoiTables(unsigned type, int chunk, unsigned kind, unsigned parts, SXacPoiTables *info)
+{
+    char *data;
+    XAC_ASSERT(info, 1228);
+    if (!info)
+        return -1;
+    if (!parts)
+        xacTrace(s_poiNoParts);
+    type &= 0xf0000000;
+    if (type == 0xc0000000 || type == 0xd0000000 || type == 0xe0000000) {
+        if ((parts & 21) != parts) {
+            xacTrace(s_poiBadParts);
+            return -1;
+        }
+        switch (kind) {
+        case 0:
+            data = xacGetCityPoiChunk(chunk);
+            break;
+        case 1:
+            data = xacGetRoadPoiChunk(chunk);
+            break;
+        case 2:
+            data = xacGetAreaPoiChunk(chunk);
+            break;
+        case 3:
+            data = 0;
+            break;
+        default:
+            data = 0;
+            break;
+        }
+        if (!data)
+            return -1;
+        if (xacFillPoiTables(data, type, chunk, kind, parts, info)) {
+            xacTrace(s_poiFailed);
+            return -1;
+        }
+        return 0;
+    }
+    xacTrace(s_poiBadType, type);
+    return -1;
 }

@@ -20,22 +20,60 @@ typedef struct {
 } SXacByteTable;
 
 typedef struct {
+    char *m_data;
+    int m_offset;
+} SXacBlockRef;
+
+typedef struct {
     unsigned m_parts;
     unsigned short m_version;
     int m_type;
     short m_chunk;
     short m_part;
-    int m_reserved10;
+    short m_firstLetters;
+    short m_lastLetters;
     SXacTable m_names;
     SXacTable m_tokens;
     SXacShortTable m_layers;
     SXacTable m_index;
     SXacTable m_numbers;
     SXacTable m_links;
-    int m_reserved5c;
+    int m_linkSize;
     SXacTable m_groups;
     SXacByteTable m_letters;
 } SXacNameTables;
+
+typedef struct {
+    unsigned m_parts;
+    unsigned short m_version;
+    int m_type;
+    short m_chunk;
+    short m_part;
+    short m_firstLetters;
+    short m_lastLetters;
+    SXacTable m_names;
+    SXacTable m_tokens;
+    SXacShortTable m_layers;
+    SXacTable m_index;
+    SXacTable m_numbers;
+    SXacTable m_links;
+    int m_linkSize;
+    SXacTable m_groups;
+    SXacByteTable m_letters;
+    SXacBlockRef m_places;
+    SXacBlockRef m_parts80;
+    SXacBlockRef m_parts88;
+    SXacBlockRef m_parts90;
+    SXacBlockRef m_parts98;
+    SXacBlockRef m_streets;
+    SXacBlockRef m_details;
+    short m_detailSize;
+    short m_detailCount;
+    SXacBlockRef m_reservedB4;
+    SXacBlockRef m_brands;
+    short m_brandCount;
+    short m_placeCount;
+} SXacPoiTables;
 
 typedef struct {
     unsigned short m_version;
@@ -69,9 +107,9 @@ typedef struct {
     short m_letters;
 } SXacChunkTables;
 
-static inline int xacHasPart(const SXacNameTables *info, int part)
+static inline int xacHasPart(unsigned parts, int part)
 {
-    return info->m_parts >> part & 1;
+    return parts >> part & 1;
 }
 
 #endif
