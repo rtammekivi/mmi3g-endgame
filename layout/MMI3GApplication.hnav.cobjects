@@ -1515,6 +1515,14 @@ split src/MMI3GApplication/waveplayer/CGWavePlayerPlaying.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerRequestPlay.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerRequestStop.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerStopped.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_device.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_fade.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_file.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_fill.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_job.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_setUp.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_synthesize.cc
+split src/MMI3GApplication/waveplayer/CHBWPLJobData.cc
 split src/MMI3GApplication/hdd/CHddReqAV12.cc
 split src/MMI3GApplication/hdd/CHddMisc12.cc
 split src/MMI3GApplication/hdd/CHddEv12.cc
