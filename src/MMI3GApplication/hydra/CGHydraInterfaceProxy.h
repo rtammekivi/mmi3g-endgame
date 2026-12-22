@@ -102,6 +102,8 @@ public:
                                              const CHBList<unsigned short> &attributes) __asm__("FUN_08c89ce0");
     int requestGetContainersInArea(CGHydraInterfaceListener *listener, const int &consumer, const int &scale,
                                    const CHBList<SGContainerHandle> &area) __asm__("FUN_08c89dbc");
+    const CHBList<CGLayerInfo> &getLayers() const { return m_layers; }
+    const SGContainerUpdate &getContainerUpdate() const { return m_containerUpdate; }
     const SGMatchedPosition &getPosition() const { return m_position; }
     const SGArea &getNavigableRange() const { return m_navigableRange; }
     const unsigned &getErrorPending() const { return m_errorPending; }

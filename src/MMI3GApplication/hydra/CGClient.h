@@ -33,7 +33,15 @@ private:
     int m_4[3];
 };
 
-enum { EventInvalid = 0, EventResponse = 512, EventAttribute = 514, EventError = 515 };
+enum {
+    EventInvalid = 0,
+    EventResponse = 512,
+    EventRequestFailed = 513,
+    EventAttribute = 514,
+    EventAttributeInvalid = 515,
+    EventServerLost = 516,
+    EventServerUnknown = 517
+};
 
 enum {
     ResponseCreate = 0x80000000,
@@ -92,13 +100,16 @@ public:
 
     struct Request {
         int m_id;
+        int getId() const { return m_id; }
+        CGClientConsumer *getConsumer() const { return m_consumer; }
+
         CGClientConsumer *m_consumer;
     };
 
     CGClient();
     virtual ~CGClient();
-    virtual void processEvent(const CGHydraEvent &event);
-    virtual void destroy();
+    virtual void processEvent(const CGHydraEvent &event) __asm__("FUN_08c860f8");
+    virtual void destroy() __asm__("FUN_08c83c3c");
     static bool create(CGClientConsumer *consumer, CGClient *&client) __asm__("FUN_08c85718");
     void registerAccessorFactory(unsigned type, CGClientAccessorFactory *factory) __asm__("FUN_08c83d18");
     void requestGetSingleContainer(CGClientConsumer *consumer, unsigned layer, unsigned long long container)

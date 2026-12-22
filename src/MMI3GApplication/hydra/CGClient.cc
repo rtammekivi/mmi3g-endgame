@@ -58,9 +58,10 @@ void CGClient::destroy()
     CGnTraceScope trace(&traceDestroy);
     GN_TRACE(&traceDestroy, GnStatus, (textDestroy));
     for (unsigned i = 0; i < AccessorFactoryAmount; i++) {
-        if (m_accessorFactorys[i])
+        if (m_accessorFactorys[i]) {
             m_accessorFactorys[i]->destroy();
-        m_accessorFactorys[i] = 0;
+            m_accessorFactorys[i] = 0;
+        }
     }
     if (m_sharedMemory) {
         m_sharedMemory->unmap();
