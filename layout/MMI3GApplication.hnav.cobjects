@@ -2444,6 +2444,7 @@ split src/MMI3GApplication/audio/hmsgAV36A.cc
 split src/MMI3GApplication/media/CMedAV36A.cc
 split src/MMI3GApplication/video/CVideoConnectionRes.cc
 split src/MMI3GApplication/video/CVideoConnectionSet.cc
+split src/MMI3GApplication/video/CVideoInputStaticInit.cc
 split src/MMI3GApplication/av37/AV37A.cc
 split src/MMI3GApplication/av37/AV37B.cc
 split src/MMI3GApplication/av37/AV37C.cc
@@ -5701,5 +5702,7 @@ split src/MMI3GApplication/mapviewer/CGGMemTrackerStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGGlobeRendererStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapSignTypeCalculatorStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGTileStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGGRLineRendererStaticInit.cc
+split src/MMI3GApplication/mapviewer/CG25DRenderer2StaticInit.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
