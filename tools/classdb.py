@@ -9,7 +9,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, "firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/apps/MMI3GApplication")
-BODIES = os.path.join(ROOT, "layout/MMI3GApplication.bodies")
+BODIES = os.path.join(ROOT, "layout/MMI3GApplication.hnav.bodies")
 TEXT = (0x08040000, 0x08040000 + 0x19e9cd4, 0x08040000)
 DATA = (0x09a2acd4, 0x09a2acd4 + 0x37fc4c, 0x08041000)
 RODATA = 0x093caf60

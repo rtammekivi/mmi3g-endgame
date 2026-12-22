@@ -8,7 +8,7 @@ import sys
 
 d, lo, hi = sys.argv[1], int(sys.argv[2], 16), int(sys.argv[3], 16)
 reg = set()
-for l in open("layout/MMI3GApplication.cobjects"):
+for l in open("layout/MMI3GApplication.hnav.cobjects"):
     p = l.split()
     if len(p) == 2 and p[0] == "split":
         reg.add(p[1])

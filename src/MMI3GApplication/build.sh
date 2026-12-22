@@ -2,13 +2,19 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 . "$root/tools/fw.sh" "${2:?usage: build.sh <outdir> <firmware>}"
+layout=$root/layout/MMI3GApplication.$fw_id
+if [ -f "$layout.map" ]; then
+    out=${1:?usage: build.sh <outdir> <firmware>}
+    python3 -I "$root/tools/fwmap.py" apply "$layout.map" "$root" MMI3GApplication hnav "$fw_id" "$out.src"
+    exec "$out.src/src/MMI3GApplication/build.sh" "$out" "$2"
+fi
 fw_place mnt/ifs-root/usr/apps/MMI3GApplication
 ifs=$root/firmware/${FW_TREE}ifs-root_41
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir> <firmware>}
 gen=$out/gen
 image=$out/image
-link=$root/layout/MMI3GApplication.link
+link=$layout.link
 bu=$BINUTILS_2_16_1
 as=("$bu/gas/as-new" -little)
 ld=$bu/ld/ld-new
@@ -40,8 +46,8 @@ echo "124f70df2da63b03718132ee25c07dd09b8d67277983226744213977197bb84d  $pngsec"
 rm -rf "$out"
 mkdir -p "$out/units"
 cd "$out"
-pinned=$root/layout/MMI3GApplication.pinned
-cobjects=$root/layout/MMI3GApplication.cobjects
+pinned=$layout.pinned
+cobjects=$layout.cobjects
 [ ! -f "$pinned" ] || cobjects=$pinned
 if [ ! -f "$pinned" ]; then
 
@@ -87,7 +93,7 @@ jpeg1=(jdapimin jdapistd jdinput jdmarker jdmaster jdmerge jdphuff jdpostct jdsa
 jpeg2=(jmemnobs jquant1 jquant2)
 jpeg3=(jutils)
 jpeg4=(jcomapi jdcoefct jdcolor jddctmgr jdhuff jdmainct jidctflt jidctfst jidctint jidctred)
-jpegsyms=$(awk '{printf " -D%s=FUN_%s", $1, $2}' "$root/layout/MMI3GApplication.jpegsyms")
+jpegsyms=$(awk '{printf " -D%s=FUN_%s", $1, $2}' "$layout.jpegsyms")
 for name in "${jpeg1[@]}" "${jpeg2[@]}" "${jpeg3[@]}" "${jpeg4[@]}"; do
     "$GCC_3_4_4/gcc/xgcc" -B"$GCC_3_4_4/gcc/" -m4a -ml -fno-leading-underscore -nostdinc -I"$inc" "${qnxdefs[@]}" \
         -I"$out/jpeg" -I"$jsrc" -Os -fno-regmove -fno-omit-frame-pointer -fno-delayed-branch \
@@ -157,9 +163,9 @@ for g in 1 2; do
     { printf 'png%s' "$g"; printf ' png/%s.o' "${names[@]}"; echo; } >> members.txt
 done
 fi
-cp "$root/layout/MMI3GApplication.placement" placement.txt
+cp "$layout.placement" placement.txt
 : > cobjects.txt
-{ cat "$root/layout/MMI3GApplication.extern"; awk '{print "FUN_" $2, $2}' "$root/layout/MMI3GApplication.jpegsyms"; } > extern.txt
+{ cat "$layout.extern"; awk '{print "FUN_" $2, $2}' "$layout.jpegsyms"; } > extern.txt
 : > cplace.txt
 : > splits.txt
 awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
@@ -226,6 +232,11 @@ if [ -f "$pinned" ]; then
         "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" MMI3GApplication
     exit
 fi
+asmlist=$layout.asm
+if [ -f "$asmlist" ]; then
+    awk 'NR==FNR {asm[$1]; next} !($3 in asm)' "$asmlist" splits.txt > splits.c
+    mv splits.c splits.txt
+fi
 awk '{print substr($2, 1, length($2) - 2) ".s"}' splits.txt | xargs -r -P "$(nproc)" -n 200 sh -c \
     'for s; do "$0" -little --isa=sh4 -o "${s%.s}.o" "$s" || exit 255; done' "$bu/gas/as-new"
 cat splits.txt >> cplace.txt
@@ -237,7 +248,7 @@ awk '{print $1, $2}' cplace.txt >> members.txt
 awk '$1=="extern" {print $2, $3}' places.txt >> extern.txt
 awk -v out="$out" '{print out "/" $2}' cplace.txt | xargs -r ln -sf -t objs
 order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
-"$root/tools/fwasm.sh" "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" MMI3GApplication link.txt "$out"
+"$root/tools/fwasm.sh" "$ifs/mnt/ifs-root/usr/apps/MMI3GApplication" MMI3GApplication.$fw_id link.txt "$out"
 shopt -s nullglob
 python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt c/*.o | while read -r o args; do
     sh4-unknown-linux-gnu-objcopy $args "$o"
@@ -253,9 +264,11 @@ python3 "$root/tools/linkasm.py" --align-units --objects objs --placement placem
 printf '%s\n' units/unit*.s | xargs -P "$(nproc)" -n 50 sh -c \
     'for u; do "$0" -little --isa=sh4 --no-pad-sections -o "${u%.s}.o" "$u" || exit 255; done' "$bu/gas/as-new"
 
-libs1=(usr/lib/libned.so.6 usr/lib/libEGL.so.6 usr/lib/libpal_core.so usr/lib/libparsercreator.so usr/lib/libsac.so
+nvidia=(usr/lib/libned.so.6 usr/lib/libEGL.so.6) gles=usr/lib/libGLES_CM.so.6
+[ -e "$ifs/mnt/ifs-root/$gles" ] || nvidia=() gles=usr/lib/libGLES_CM.so.1
+libs1=("${nvidia[@]}" usr/lib/libpal_core.so usr/lib/libparsercreator.so usr/lib/libsac.so
        usr/lib/libpdiparser.so usr/lib/libthirdparty_qdb_icu_3_5.so)
-libs2=(usr/lib/libsqlite3.so.1 usr/lib/libm.so.2 usr/lib/libasound.so.2 usr/lib/libGLES_CM.so.6 usr/lib/libgf.so.1
+libs2=(usr/lib/libsqlite3.so.1 usr/lib/libm.so.2 usr/lib/libasound.so.2 "$gles" usr/lib/libgf.so.1
        lib/libusbdi.so.2 lib/libFF-T2K.so.2 lib/libFF-T2K-cache.so.2 lib/libFF-T2K-fm.so.1)
 libs3=(usr/lib/libthirdparty_icu_3_5.so)
 libs4=(usr/lib/libsocket.so.2 lib/libecpp-ne.so.4 ../../proc/boot/libc.so.2)
