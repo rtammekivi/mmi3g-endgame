@@ -4072,6 +4072,8 @@ split src/MMI3GApplication/nav/CSNCNavRouteGuidanceImpl.cc
 split src/MMI3GApplication/nav/CSNCNavRouteGuidanceImpl_readRing.cc
 split src/MMI3GApplication/nav/CSNCNavRouteGuidanceImpl_requests.cc
 split src/MMI3GApplication/nav/CSNCNavRouteGuidanceImpl_results.cc
+split src/MMI3GApplication/nav/CObjectPool.cc
+split src/MMI3GApplication/nav/navDataQueue.c
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc

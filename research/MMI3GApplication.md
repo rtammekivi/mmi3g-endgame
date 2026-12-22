@@ -3757,3 +3757,8 @@ calls of any other. Parked:
 - `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
   flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
   the count check, the offset as a local.
+- `navQueue_findSpace` (081fb6fa), about 10 words: the return codes 1, 2 and 0 are loaded behind branches, GCC
+  makes `movt` of them. Tried: returns, a result variable of several types, ternaries, an enum result.
+- `CObjectPool::acquire` for more than one slot (081fd7fc, 081fe7a8, 081fe810, 081ff1ec, 081ff254), two words: the branch
+  over the loop has `i = 0` in its delay slot, GCC puts the return value there. With `i` set before the branch the slot is
+  right and the loads of the slot offset and the count swap. The pools with 32-byte slots and with one slot match.
