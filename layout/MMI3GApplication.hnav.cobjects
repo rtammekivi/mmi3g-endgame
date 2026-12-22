@@ -3709,7 +3709,6 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
-split src/MMI3GApplication/nav/CPNavAudiNG3RMRPConfigItem.cc
 split src/MMI3GApplication/nav/CPNavPersistenceStoragePersistency.cc
 split src/MMI3GApplication/nav/CCdmNullRangeStaticInit.cc
 split src/MMI3GApplication/nav/CHBIStreamMOSTReadStaticInit.cc
@@ -5565,6 +5564,10 @@ split src/MMI3GApplication/famr6/r6_pmf2.cc
 split src/MMI3GApplication/famr6/r6_pmf.cc
 split src/MMI3GApplication/famr6/r6_viewctor.cc
 split src/MMI3GApplication/famr6/twin_fam19_cf.cc
+split src/MMI3GApplication/famr6/lockedCalls.cc
+split src/MMI3GApplication/famr6/msgBuilders.cc
+split src/MMI3GApplication/famr6/notifySetters.cc
+split src/MMI3GApplication/famr6/tableAccess.cc
 split src/MMI3GApplication/famr7/famr7_fam20_ins2.cc
 split src/MMI3GApplication/famr7/famr7_fam20_msgset.cc
 split src/MMI3GApplication/famr7/famr7_famlo_k.cc
@@ -5658,6 +5661,11 @@ split src/MMI3GApplication/famtop/itemLookup.cc
 split src/MMI3GApplication/famtop/leafHelpers.cc
 split src/MMI3GApplication/famtop/statCounters.cc
 split src/MMI3GApplication/famtop/rangeLimits.cc
+split src/MMI3GApplication/famtop/oslift_g33.c
+split src/MMI3GApplication/famtop/oslift_nosib.c
+split src/MMI3GApplication/famtop/oslift_nosib_cse.c
+split src/MMI3GApplication/famtop/oslift_nosib_nofp.c
+split src/MMI3GApplication/famtop/oslift_sib.c
 split src/MMI3GApplication/bt/CSmsParkedI.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookCtor.cc
 split src/MMI3GApplication/bt/CBthsPhoneBookTraceInit.cc

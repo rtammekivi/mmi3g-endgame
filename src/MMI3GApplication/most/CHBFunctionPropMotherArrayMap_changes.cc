@@ -166,8 +166,8 @@ int CHBFunctionPropMotherArrayMap::sendChanges()
 {
     CHBTrace trace(&traceSendChanges);
     int result = 0;
-    if (m_isInserting && (m_88 || (hbAssertFailed(1366, sCHBFunctionPropMotherArrayMapCpp), 0))) {
-        CDynArrayMethod *method = reinterpret_cast<CDynArrayMethods *>(m_88)->insertMethod();
+    if (m_isInserting && (m_block || (hbAssertFailed(1366, sCHBFunctionPropMotherArrayMapCpp), 0))) {
+        CDynArrayMethod *method = reinterpret_cast<CDynArrayMethods *>(m_block)->insertMethod();
         if (!method) {
             hbAssertFailed(1370, sCHBFunctionPropMotherArrayMapCpp);
         } else {
@@ -195,8 +195,8 @@ int CHBFunctionPropMotherArrayMap::sendChanges()
             }
         }
         m_isInserting = 0;
-    } else if (m_isDeleting && (m_88 || (hbAssertFailed(1413, sCHBFunctionPropMotherArrayMapCpp), 0))) {
-        CDynArrayMethod *method = reinterpret_cast<CDynArrayMethods *>(m_88)->deleteMethod();
+    } else if (m_isDeleting && (m_block || (hbAssertFailed(1413, sCHBFunctionPropMotherArrayMapCpp), 0))) {
+        CDynArrayMethod *method = reinterpret_cast<CDynArrayMethods *>(m_block)->deleteMethod();
         if (!method) {
             hbAssertFailed(1417, sCHBFunctionPropMotherArrayMapCpp);
         } else {

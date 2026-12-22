@@ -2,9 +2,3 @@
 /* asmtree-syms: _Znwj=0x0807e738 */
 #include "CSPHNavAudiNG3Impl.h"
 
-void CSPHNavAudiNG3Impl::stopSpellerTask()
-{
-    int state = 0;
-    m_speller->m_query.m_state = state;
-    m_spellerTask.stop();
-}

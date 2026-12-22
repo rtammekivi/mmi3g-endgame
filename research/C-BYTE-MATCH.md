@@ -7860,7 +7860,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Object array loops**: `for (int i = N - 1;; --i) { if (i == -1) break; ... }` constructs, `for (;;) { if (p == array) break; --p;
   ... }` destroys. Two doubles loaded before either is stored come from an inline setter.
 - **A class template with virtuals**: `extern template class T<1>;` before `template T<1>::T(...);` emits the constructor without
-  the vtable (`nav/CPNavAudiNG3RMRPConfigItem.cc`).
+  the vtable (`nav/CPersistentNavItem.cc`).
 - **HB I/O system library** (about 0x08f56000-0x08f5a000): `-O3 -fno-regmove -fdelayed-branch -fno-strict-aliasing
   -falign-functions=2 -falign-jumps=1 -falign-loops=1 -falign-labels=1`.
 - **`cmp/eq` of two loaded values with the loads in the other order**, whichever way round `==` is written: `(a ^ b) != 0`

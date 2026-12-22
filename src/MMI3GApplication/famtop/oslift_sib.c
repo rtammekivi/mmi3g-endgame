@@ -100,13 +100,6 @@ int f_09334e20(void *a0, void *a1)
     return FUN_09334d4c(a0);
 }
 
-int f_09336888(void *a0, int a1) __asm__("FUN_09336888");
-int f_09336888(void *a0, int a1)
-{
-    F(a0, 4, float) = ((float)(255 - a1) / 12.0f);
-    return FUN_092b38c4(a1);
-}
-
 int f_093368c4(void *a0) __asm__("FUN_093368c4");
 int f_093368c4(void *a0)
 {
