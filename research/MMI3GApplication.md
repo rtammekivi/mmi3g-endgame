@@ -1450,7 +1450,7 @@ Parked:
 
 - Matched: `087c2fcc 087cdc5c` (constructors: `long long` members give the separate zero registers), `087b9b00` (forwarder; `int x = m_418; __asm__("" : "+r"(x))` loads it first), `087d0b0c` (`o` loaded before the call; `s = self + 124; __asm__("" : "+r"(s))` gives `mov r8,r1; add #124,r1`), `087ba5dc`, `087bbb6c` (row handlers in `media/CMed28B.cc`: `id == v.toUInt64()` with `id` a local gives the held zero register; `row.get(2).toUInt64()` on the temporary; `p[4] == rs && p[4] != 0` as two memory reads gives the branch form).
 - Parked: `087ba020` (the zero halves of `c/b/a` are `mov #0,r8/r9` before the `info` call and stored after `count()`; ours stores them where declared).
-- Untried and left in asm in this range (viewed only, large): `087c3338 087bd700 087bbd64 087bc7f8 087b8e5c 087be04c 087bb734 087cde18 087bc3ac` (row handlers, 250-650 instructions), `087bad34 087bc030 087bc1ec 087bde28 087befe8 087be940 087c1210 087bb1f4 087c0670 087be3dc` (200-650 instruction class bodies), `087bdcb0 087bfc48` (DMS builders).
+- Untried and left in asm in this range (viewed only, large): `087c3338 087bd700 087bbd64 087bc7f8 087b8e5c 087be04c 087bb734 087bc3ac` (row handlers, 250-650 instructions), `087bad34 087bc030 087bc1ec 087bde28 087befe8 087be940 087c1210 087bb1f4 087c0670 087be3dc` (200-650 instruction class bodies), `087bdcb0 087bfc48` (DMS builders).
 
 ## Round mmi-med29 (media 0x8770000-0x87a0000, untried)
 
@@ -3111,7 +3111,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `*(long long *)` cast, an `int`/`unsigned` zero and `m_entryID = m_position = 0`. The firmware pair looks like a
   reload of a constant that had no register, not a local-alloc pseudo.
 - Untried in 0x8770000-0x87cffff after this round: `08788a10`, `087a3270`,
-  `087baca8`, `087cde18` and the others of the 103 listed that have no note above.
+  `087baca8`, and the others of the 103 listed that have no note above.
   Porting a matched sibling (`CPMediaPlayerPresCtrlDefaultImpl.cc`, `CPCDCPlayerPresCtrl_*.cc`,
   `CPMMEPersistencyMapper_store.cc`) to the DVD or settings class matched four of them at once and is the first thing
   to try for the DVD rest.

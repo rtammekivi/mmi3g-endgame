@@ -112,6 +112,7 @@ class CPDSyncTracklistTr : public CPDSyncTransaction {
 public:
     CPDSyncTracklistTr(CDSyncTransactionHandler *handler);
     void start(CMediaDMSFacade *facade) __asm__("FUN_087ce718");
+    void onExecuted(const int &error, CMediaResultSet *result) __asm__("FUN_087cde18");
 
 private:
     CPDSyncOwner *m_owner;
