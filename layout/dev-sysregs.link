@@ -1,10 +1,10 @@
 # dev-sysregs link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
 section .text 08041b5c 0804a9c0
 section .rodata 0804ae8c 0804da5c
-section .data.rel.ro 0804ea78 0804ec40
+section .data.rel.ro 0804eb38 0804ec40
 section .data 0804ed08 0804f6fc
 section .bss 0804f86c 0804fb14
-object @LIBS .text 0804a9c0 0804a9c0 .rodata 0804da5c 0804da5c .data.rel.ro 0804ec40 0804ec40 .data 0804f6fc 0804f6fc .bss 0804fb14 0804fb14
+object @LIBS .text 0804a940 0804a9c0 .rodata 0804da5c 0804da5c .data.rel.ro 0804ec40 0804ec40 .data 0804f6f4 0804f6fc .bss 0804fb14 0804fb14
 hashorder split
 import free 08041ab4
 import dispatch_block 08041a98

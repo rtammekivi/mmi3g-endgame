@@ -1,23 +1,28 @@
 # devb-sdc-hbfpga
 
-Built with `-O2` and a frame pointer (`mov r15,r14` in every function): cobjects lines take `-O2` without
-`-fomit-frame-pointer`.
+Harman's code is built with `-O2 -fno-regmove -fno-crossjumping -fno-unit-at-a-time` and a frame pointer; the PCI DMA
+library and the FPGA version code are `-O2 -fpic`. `-fno-crossjumping` shows as repeated epilogues and log calls,
+`-fno-unit-at-a-time` as tables and strings in definition order.
 
-## Parked: `bitmask_snprintf` (`0x080423e0`)
+In C: `bitmask.c`, `dx.c`, `module.c`, `info.c`, `sdc_hw.c`, `sdc_card.c`, the start of the identification object
+(`sdc_ident.c`, through `sdcCheckOcr`) and the PCI DMA library. Left: that object from `0x08048920` on (geometry,
+speed, identification), `sdc_sense`, `sdc_read_write`, `sdc_io`, the driver thread, the trace code and `main`. A
+second `"%s: assert"` in `.rodata` marks where the next object starts.
 
-pci-sh7785's `bitmask.c` with `-O2` has the original's shape and size (432 halfwords) but 335 differ on register
-allocation: the original keeps `val` in the frame (`mov.l r4,@(12,r14)`, reloaded for `snprintf`) with `p` in
-r12 and `buf` in r13, ours keeps `val` in r13. Its literals start the `.rodata` (`"%o"` at `0x08056e8c`).
+## Parked: `sdc_init` (`0x08046ce0`)
 
-## Parked: `dx_init` and `dx_fini` (`0x08042780`, `0x08042840`)
+654 of 1472 halfwords in `sdc_init.c`, by position; the instructions are mostly the same. Two causes: the original
+loads the PCI base address into r3/r4 and copies it to r8/r9, and it places the `pciDma_init` branch (DMA channel up
+to 255) far away at `0x080473a0` with the invalid-channel log near at `0x08046fa0`. Ruled out: both `if`/`else`
+orders, range tests, signed casts, a switch with ranges, gotos and a single-pass loop. Unchecked: which value of
+`known->status` is deprecated, problematic and buggy.
 
-`dx_init(dx, a, b, c)` zeroes `dx` fields 0, 12-28 and stores `a`/`b`/`c` at 4, 8, 32; `dx_fini` frees the region
-array at 12 and zeroes 12 and 16. Both start with Harman's inline assert on `dx != NULL` against the log block at
-`d_0805beac` (`{code, level, -1, -1, id}`): module number 99 when `id` is -1, else the byte sum of `id`'s nibbles
-(`sh < 32`, step 4); when `level >= 0`, `slogf(((mod + 0x898) << 20) | 0x4e22, code | 2, "%s: assert",
-__FUNCTION__)`; then `abort()`. The function name is the first literal of each (`"dx_init"` at `0x08056e98`).
-Drafts are 30 and 16 of 96 halfwords off: the original zeroes through two `mov #0` registers alternating (r1 at 0,
-16, 24; r2 at 12, 20, 28) before the three argument stores; `dx->r00 = dx->nregion = dx->r18 = 0;` and a second
-chain get the stores but ours schedules the argument stores first. In the nibble loop the original copies the sum
-(`mov r4,r1; add r0,r1; extu.b r1,r4`) with `id` in r7 and 31 in r3, ours adds into the nibble (`add r4,r0`) with
-the two swapped; `mod += x`, `mod = mod + x` and `mod = x + mod` give the same.
+## Parked: `_pcidma_setup_fpga` (`0x080540c0`)
+
+`pcidma_fpga_init.c`. Only the unaligned loads (`movua.l`) differ, as in dev-i2c-hbfpga's parked functions: a
+diagnostic compiler that models `movua.l` as an unspec on block memory gives the original.
+
+## Parked: `fmod_check` (`0x08056280`)
+
+2 of 496 halfwords in `fmod_check.c`: the original copies with `mov r0,r1` where ours has `mov r8,r1`. About 17
+variants of the assignment and the test tried; `-fno-crossjumping` is worse.

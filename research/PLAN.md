@@ -121,9 +121,8 @@ between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object b
 ## devb-sdc-hbfpga
 
 Harman's SD card block driver on io-blk/CAM (`usr/bin/devb-sdc-hbfpga`), GCC 3.4.4 `-m4a`, 174 functions behind the
-asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). Its PCI DMA code (`pciDma_alloc_opts`,
-`_pcidma_conf`) is PIC with `.data.rel.ro` tables, likely deva-ctrl-hbfab's `pcidma*.c`; the PIC code from
-`0x08056280` (the `getenv` user) is linked between `libcam.so.2` and `libc.so.2` (`@CAM`, `@LIBC`).
+asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). The card, CAM and driver thread code and `main` are left, with
+the parked functions in `research/devb-sdc-hbfpga.md`.
 
 ## srv_drivehandler
 
@@ -161,15 +160,10 @@ functions in `research/dev-ipc.md`; the libgcc functions stay asm.
 Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
 (`research/layermanager.md`).
 
-## dev-nvram
-
-Harman's NVRAM resource manager, GCC 3.4.4 `-m4a` C, 30 functions behind the asm-first link (ld 2.15, old
-layout); functions go to C one file each (`research/dev-nvram.md`).
-
 ## dev-i2c-hbfpga
 
-Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C, 71 functions behind the asm-first link (multicored's
-layout); functions go to C one file each (`research/dev-i2c-hbfpga.md`).
+Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C. Four functions with unaligned loads wait for a `movua.l`
+pattern in the compiler patch that cse and combine leave alone (`research/dev-i2c-hbfpga.md`).
 
 ## dev-adjmanager
 
@@ -179,8 +173,8 @@ asm.
 
 ## dev-sysregs
 
-Harman's FPGA register set resource manager, GCC 3.4.4 `-m4a` C, 93 functions behind the asm-first link
-(dev-ipc's layout plus devb-sdc-hbfpga's PIC DMA code); functions go to C one file each (`research/dev-sysregs.md`).
+Harman's FPGA register set resource manager, GCC 3.4.4 `-m4a` C, dev-ipc's layout plus devb-sdc-hbfpga's PIC DMA
+code. The configuration line parser and the open functions in `research/dev-sysregs.md` are left.
 
 ## videotest
 

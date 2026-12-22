@@ -65,9 +65,9 @@ def main():
                 continue
             for i in range(s[6] // 12):
                 off, info, addend = struct.unpack_from("<IIi", o, s[5] + 12 * i)
-                if info & 0xff != 1:
-                    continue
                 _, sname, value, size, sinfo, shndx = syms[info >> 8]
+                if info & 0xff != 1 and not (shndx == 0 and ADDR_NAME.match(sname)):
+                    continue
                 if shndx == 0 and sname in real and sname not in table:
                     continue
                 if shndx == 0:
