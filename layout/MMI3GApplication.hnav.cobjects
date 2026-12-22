@@ -3774,6 +3774,8 @@ split src/MMI3GApplication/dms/userDefinedFunctions.cc
 split src/MMI3GApplication/nav/navValueLists.cc
 split src/MMI3GApplication/nav/navLocationCopy.cc
 split src/MMI3GApplication/nav/navToString.cc
+split src/MMI3GApplication/nav/navSegmentIDsEqual.cc
+split src/MMI3GApplication/nav/streamToHexString.cc
 split src/MMI3GApplication/nav/navTraceTexts.cc
 split src/MMI3GApplication/nav/navRouteInfo.cc
 split src/MMI3GApplication/nav/navListConversions.cc
@@ -3782,6 +3784,11 @@ split src/MMI3GApplication/hb/fileUtilities.cc
 split src/MMI3GApplication/dms/widthCollation.cc
 split src/MMI3GApplication/addressbook/CAddressbookUrl.cc
 split src/MMI3GApplication/dms/keyFunctions.cc
+split src/MMI3GApplication/dms/hashNumber.cc
+split src/MMI3GApplication/dms/lastFunction.cc
+split src/MMI3GApplication/dms/CPDMSAddressbookStatements.cc
+split src/MMI3GApplication/dms/CPAddressbookQueryCatalog.cc
+split src/MMI3GApplication/dms/CPDMSDatabase_ctor.cc
 split src/MMI3GApplication/dms/nameFunctions.cc
 split src/MMI3GApplication/display/CSGDisplayManagementStub.cc
 split src/MMI3GApplication/display/displayConsoleCommands_context.cc
