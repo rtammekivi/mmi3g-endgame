@@ -90,6 +90,27 @@ struct CGdbExtraBlocks {
     int m_size;
 };
 
+static inline void splitTileId(int id, int &x, int &y, int &level)
+{
+    level = 0;
+    x = (unsigned short)id;
+    y = (unsigned)id >> 16;
+    if (id < 0) {
+        if ((unsigned)id >> 30 & 1) {
+            level = x >> 8;
+            x = (unsigned char)x;
+            y = (unsigned char)y;
+        } else {
+            level = x >> 12;
+            x &= 0xfff;
+            y &= 0xfff;
+        }
+    } else if ((unsigned)id >> 15 & 1) {
+        level = 1;
+        x &= 0x7fff;
+    }
+}
+
 class CGdbCluster : public CHeapObject, public CHeapObjectLoader {
 public:
     CGdbCluster(int tileAmount);
@@ -111,6 +132,7 @@ public:
     void freeAll() __asm__("FUN_08cb072c");
     int findTileAtPosition(int x, int y, const CGdbLevel *level, int isRelative) const __asm__("FUN_08cafa8c");
     int findTileIndex(int tile, int isExternal, CGdb *gdb) const __asm__("FUN_08cafae0");
+    void getTileIndices(const CGdbLevel &level, int index, int &indexX, int &indexY) __asm__("FUN_08cb0088");
     void getTileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) const
         __asm__("FUN_08cafc18");
 

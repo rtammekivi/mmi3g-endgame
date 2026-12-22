@@ -15,6 +15,7 @@ extern const CGnTraceContext traceGetUnsortedPosition __asm__("d_09826014");
 extern const CGnTraceContext traceGetUnsortedPositionNull __asm__("d_09826020");
 extern const CGnTraceContext traceGetUnsortedPredecessor __asm__("d_0982602c");
 extern const CGnTraceContext traceGetUnsortedSuccessor __asm__("d_09826038");
+extern const CGnTraceContext traceGetReferencesForRawVector __asm__("d_09826044");
 extern const CGnTraceContext traceCopy_from __asm__("d_09825fcc");
 extern const CGnTraceContext traceFindRoutePos __asm__("d_09825fd8");
 extern const CGnTraceContext traceIndex_erstellen __asm__("d_09825ff0");
@@ -28,6 +29,10 @@ extern const char s_vVMVerweiseVM[] __asm__("s_09825e58");
 extern const char s_invalidParameterSet[] __asm__("s_09825e94");
 extern const char s_anzMVecSize[] __asm__("s_098251b8");
 extern const char s_numberOutOfRange[] __asm__("s_098251cc");
+extern const char s_posFirstRefFromSame8[] __asm__("s_09825f0c");
+extern const char s_yetAnotherWeirdAssertion[] __asm__("s_09825960");
+extern const char s_false[] __asm__("s_098256e4");
+extern const char s_noReferenceFound[] __asm__("s_09825f28");
 extern const char s_startAt0[] __asm__("s_09825234");
 extern const char s_invalidStart[] __asm__("s_09825244");
 extern const char s_mNumberOfLineRefs0MNumberOfLineRefsM[] __asm__("s_098258d4");
@@ -94,6 +99,38 @@ int CGdbConvRoute::findReferencesForRawPos(int rawPos, int &first, int &last) co
     return 0;
 }
 
+void CGdbConvRoute::getReferencesForRawVector(int rawPos, const CGdbLineRef *&first, int &amount, int startIndex) const
+{
+    CGnTraceScope trace(&traceGetReferencesForRawVector);
+    const CGdbLineRef *position;
+    if (startIndex >= 0 && startIndex < m_numberOfLineRefs &&
+        (position = getSorted(startIndex))->containsRawPos(rawPos)) {
+        first = position;
+        while (first > m_references && (first - 1)->containsRawPos(rawPos)) {
+            first--;
+            if (!(position - first < 8))
+                GN_ASSERT(&traceGetReferencesForRawVector, GnError, 1207, s_posFirstRefFromSame8, (s_yetAnotherWeirdAssertion));
+        }
+    } else {
+        for (position = m_references; position < m_references + m_numberOfLineRefs; position++) {
+            if (position->containsRawPos(rawPos))
+                break;
+        }
+        if (position >= m_references + m_numberOfLineRefs) {
+            GN_ASSERT(&traceGetReferencesForRawVector, GnError, 1222, s_false, (s_noReferenceFound));
+            first = 0;
+            amount = 0;
+        }
+        first = position;
+    }
+    while (position < m_references + m_numberOfLineRefs && position->containsRawPos(rawPos)) {
+        position++;
+        if (!(position - first < 8))
+            GN_ASSERT(&traceGetReferencesForRawVector, GnError, 1235, s_posFirstRefFromSame8, (s_yetAnotherWeirdAssertion));
+    }
+    amount = position - first;
+}
+
 int CGdbConvRoute::findNextGap(int rawPos, int &position, int &gapRawPos) const
 {
     position = findRoutePosForRawPos(rawPos, 0);
@@ -111,14 +148,6 @@ int CGdbConvRoute::findNextGap(int rawPos, int &position, int &gapRawPos) const
         position++;
     }
     return 0;
-}
-
-int CGdbLineRef::containsRawPos(int rawPos) const
-{
-    int isContained = 0;
-    if (m_rawRoutePos <= rawPos && rawPos < m_rawRoutePos + (unsigned short)m_rawRouteCount)
-        isContained = 1;
-    return isContained;
 }
 
 void CGdbConvRoute::clear()
