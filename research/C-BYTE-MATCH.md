@@ -7266,3 +7266,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   copy, so the callee gets a pointer), not by `const &`. The caller copies it into a temporary before the call.
 - **`a && b` compiled to `movt; movt; and` without `extu.b` before `tst`**: an inline `int` helper whose limit is a
   parameter (`isRetryNeeded(int v, unsigned n, unsigned limit)`); a constant limit in the helper is folded first.
+- **Callee address in `r0` or `r1`** before `jsr`: with this SH GCC `r0` goes with a callee that returns a value, `r1` with
+  a `void` one. Declare the return type accordingly before trying anything else (`08543d64`).
+- **Two block-scope objects of one class that do not share a stack slot**: the class has a `const` member (GCC 3.4 never
+  reuses a slot for a type with read-only fields). 140 bytes of frame in `CMapConfiguratorQNX::initRenderer`.
+- **8-byte temporaries that share slots between statements** have a user-written copy constructor; without one the struct is
+  `DImode`, lives in a register and gets a slot of its own per temporary.
+- **`x / 2` with `shlr`, or `x / 3` through `dmuls.l` without a sign correction**: `x` is an `int` GCC knows to be
+  non-negative (assigned from `unsigned short` and positive constants), not `unsigned`.
+- **Sorted list insert** (`lowerBound(first, count, item, compare)`): a named copy of the comparator passed by reference,
+  `count` and `first = count > 0 ? pointer(0) : 0` as locals, `insertAt` returning `void`.
