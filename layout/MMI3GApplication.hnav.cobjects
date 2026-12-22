@@ -4967,6 +4967,11 @@ split src/MMI3GApplication/telephony/CGTelCallHandler_durations.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_hangUp.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_reset.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_resolve.cc
+split src/MMI3GApplication/telephony/CGTelGeneralHandler_callBarring.cc
+split src/MMI3GApplication/telephony/CGTelGeneralHandler_callForward.cc
+split src/MMI3GApplication/telephony/CGTelGeneralHandler_callWaiting.cc
+split src/MMI3GApplication/telephony/CGTelGeneralHandler_clir.cc
+split src/MMI3GApplication/telephony/CGTelGeneralHandler_states.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc

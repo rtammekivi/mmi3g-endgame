@@ -274,6 +274,94 @@ public:
     int m_names[4];
 };
 
+class CTelEnumField {
+public:
+    int get() const __asm__("FUN_0809d03c");
+
+    int m_0[6];
+};
+
+class CTelIntField {
+public:
+    int get() const __asm__("FUN_0809e6ec");
+};
+
+class CTelStringField {
+public:
+    const CHBString &get() const __asm__("FUN_08c57118");
+};
+
+class CTelPropertyAccess {
+public:
+    int enumAt(int offset) const { return ((const CTelEnumField *)(m_0 + offset))->get(); }
+    int intAt(int offset) const { return ((const CTelIntField *)(m_0 + offset))->get(); }
+    const CHBString &stringAt(int offset) const { return ((const CTelStringField *)(m_0 + offset))->get(); }
+
+    char m_0[424];
+};
+
+class COperatorListProperty {
+public:
+    unsigned char count() const { return m_count; }
+    int getValue(const void *field, int index) __asm__("FUN_08c625b0");
+    const CHBString &getString(const void *field, int index) __asm__("FUN_08c62308");
+    int state(int index) { return getValue(m_states, index); }
+    const CHBString &name(int index) { return getString(m_names, index); }
+
+    char m_0[434];
+    unsigned char m_count;
+    int m_1b4;
+    int m_states[8];
+    int m_names[4];
+};
+
+class CServiceProperty {
+public:
+    int count() const { return m_array.m_count; }
+    int isActive(const void *field, int index) __asm__("FUN_08c63a44");
+
+    char m_0[424];
+    CTelArrayInfo m_array;
+    char m_1b0[88];
+    int m_services;
+};
+
+class CCallWaitingMethod {
+public:
+    int setAction(int action) __asm__("FUN_08413aa8");
+    int setServiceClass(int serviceClass) __asm__("FUN_08413b00");
+    int canCreateStartResult() __asm__("FUN_08509458");
+    int sendStartResult() __asm__("FUN_08c6d43a");
+};
+
+class CClirMethod {
+public:
+    int setAction(int action) __asm__("FUN_08413a50");
+    int canCreateStartResult() __asm__("FUN_08501208");
+    int sendStartResult() __asm__("FUN_08c6d43a");
+};
+
+class CCallForwardMethod {
+public:
+    int setMode(int mode) __asm__("FUN_08413790");
+    int setReason(int reason) __asm__("FUN_08413738");
+    int setCallType(int callType) __asm__("FUN_084137e8");
+    int setTelNumber(const CHBString &number) __asm__("FUN_08413840");
+    int setTime(unsigned char time) __asm__("FUN_08413898");
+    int canCreateStartResult() __asm__("FUN_085004c0");
+    int sendStartResult() __asm__("FUN_08c6d43a");
+};
+
+class CCallBarringMethod {
+public:
+    int setType(int type) __asm__("FUN_084138f0");
+    int setMode(int mode) __asm__("FUN_08413948");
+    int setCallType(int callType) __asm__("FUN_084139a0");
+    int setPassword(const CHBString &password) __asm__("FUN_084139f8");
+    int canCreateStartResult() __asm__("FUN_08500bb8");
+    int sendStartResult() __asm__("FUN_08c6d43a");
+};
+
 class CTelephoneFblockAccess {
 public:
     CCallNumbersProperty *callNumbers() __asm__("FUN_08509e6c");
@@ -284,7 +372,26 @@ public:
     CVoiceMailboxConnectMethod *voiceMailboxConnect() __asm__("FUN_08509f70");
     CConferenceProperty *conference() __asm__("FUN_0850a064");
     CMPRejectMethod *mpReject() __asm__("FUN_0850a184");
+    CTelPropertyAccess *lockState() __asm__("FUN_08509df4");
+    CCallForwardMethod *callForward() __asm__("FUN_08509ea8");
+    CCallBarringMethod *callBarring() __asm__("FUN_08509ed0");
+    CClirMethod *clir() __asm__("FUN_08509ee4");
+    COperatorListProperty *operatorList() __asm__("FUN_08509ef8");
+    CTelPropertyAccess *suppService() __asm__("FUN_08509f20");
+    CTelPropertyAccess *lineState() __asm__("FUN_08509f34");
+    CTelPropertyAccess *registerState() __asm__("FUN_08509f48");
+    CServiceProperty *services() __asm__("FUN_08509fac");
+    CTelPropertyAccess *callForwardStatus() __asm__("FUN_0850a10c");
+    CTelPropertyAccess *callWaitingStatus() __asm__("FUN_0850a124");
+    CCallWaitingMethod *callWaiting() __asm__("FUN_0850a13c");
+    CTelPropertyAccess *callBarringStatus() __asm__("FUN_0850a154");
+    CTelPropertyAccess *clirStatus() __asm__("FUN_0850a16c");
 };
+
+class CTelSuppServiceState;
+class CTelServiceStates;
+class CTelCallWaitingStatus;
+class CTelCallForwardStatus;
 
 class CTelephonyStubAccess {
 public:
@@ -297,11 +404,11 @@ public:
     virtual void vf18();
     virtual void vf1c();
     virtual void vf20();
-    virtual void vf24();
-    virtual void vf28();
-    virtual void vf2c();
+    virtual void updateLockState(const int &state);
+    virtual void updateRegisterState(const int &state);
+    virtual void updateLineState(const int &state);
     virtual void vf30();
-    virtual void vf34();
+    virtual void updateNetworkName(const CHBString &name);
     virtual void vf38();
     virtual void vf3c();
     virtual void vf40();
@@ -313,19 +420,19 @@ public:
     virtual void vf58();
     virtual void vf5c();
     virtual void vf60();
-    virtual void vf64();
-    virtual void vf68();
-    virtual void vf6c();
-    virtual void vf70();
-    virtual void vf74();
+    virtual void updateSuppServiceState(const CTelSuppServiceState &state);
+    virtual void updateServiceStates(const CTelServiceStates &states);
+    virtual void updateCallWaitingStatus(const CTelCallWaitingStatus &status);
+    virtual void updateClirStatus(const int &status);
+    virtual void updateClirOutgoingCall(const int &status);
     virtual void vf78();
     virtual void vf7c();
-    virtual void vf80();
+    virtual void updateCallForwardStatus(const CTelCallForwardStatus &status);
     virtual void vf84();
     virtual void vf88();
-    virtual void vf8c();
-    virtual void vf90();
-    virtual void vf94();
+    virtual void updateSuppServiceRequest(const CHBString &text);
+    virtual void updateSuppServiceNotify(const CHBString &text);
+    virtual void updateSuppServiceRelease(const CHBString &text);
     virtual void vf98();
     virtual void vf9c();
     virtual void vfa0();
@@ -369,7 +476,11 @@ public:
     void sendError(unsigned id) __asm__("FUN_0846c660");
     void notifyAttribute(unsigned id) __asm__("FUN_0846d8a0");
 
-    char m_4[624];
+    int m_4[34];
+    int m_unlocking;
+    int m_90[114];
+    int m_unlockingStatus;
+    int m_25c[6];
     int m_callStateStatus;
     int m_ringingCallsStatus;
     int m_establishingCallsStatus;
