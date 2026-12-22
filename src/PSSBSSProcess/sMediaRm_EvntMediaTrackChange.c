@@ -3,8 +3,9 @@ struct MediaRm {
     void *owner;
     char pad4[0x22c - 4];
     void *dev;
-    char pad230[0x268 - 0x230];
-    int trackPos;
+    char pad230[0x264 - 0x230];
+    int position;
+    int valid;
 };
 
 #include "mediarm_ext.h"
@@ -28,9 +29,11 @@ int sMediaRm_EvntMediaTrackChange(struct MediaRm *m, void *ev)
         ret = 1;
         CDispatcher_SendError2Router(m->owner, msg_noEvnt);
     } else {
-        m->trackPos = 0;
+        m->valid = 0;
+        m->position = 0;
         if (m->dev != 0 && (st = MediaRm_Ext(m->dev)) != 0) {
             st->failed = 0;
+            st->reports++;
             st->stale = st->fetch;
         }
         if (MediaRm_ResMgr_StatusChange(m, 16) != 0) {

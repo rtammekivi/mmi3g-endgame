@@ -74,7 +74,6 @@ static struct {
 	int want;
 	int position;
 	int duration;
-	int reports;
 	char title[TEXT];
 	char artist[TEXT];
 	char album[TEXT];
@@ -195,7 +194,7 @@ static int do_notify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *o)
 static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 {
 	union {
-		int v[4];
+		int v[3];
 		char s[TEXT];
 	} out;
 	const char *text = NULL;
@@ -277,15 +276,6 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 		out.v[0] = p.position;
 		out.v[1] = p.duration;
 		nbytes = 8;
-		break;
-	case 0x4010057c:
-		if (!on)
-			return ENOSYS;
-		out.v[0] = p.position;
-		out.v[1] = p.duration;
-		out.v[2] = p.reports;
-		out.v[3] = p.state == ST_PLAYING;
-		nbytes = 16;
 		break;
 	case 0x4004057a:
 	case 0x4004057b:
@@ -668,7 +658,6 @@ void player_position(int seconds)
 	iofunc_attr_lock(&p.attr);
 	if (p.on && seconds >= 0 && seconds * 1000 != p.position) {
 		p.position = seconds * 1000;
-		p.reports++;
 		event(EV_POSITION);
 	}
 	iofunc_attr_unlock(&p.attr);
@@ -685,7 +674,6 @@ void player_meta(const char *title, const char *artist, const char *album, int s
 		copy(p.album, album);
 		p.duration = seconds > 0 ? seconds * 1000 : 0;
 		p.position = 0;
-		p.reports++;
 		event(EV_TRACK | EV_POSITION);
 	}
 	iofunc_attr_unlock(&p.attr);
