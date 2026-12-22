@@ -91,8 +91,8 @@ public:
     virtual void requestReadBuffer(const EngKey &key);
     virtual void requestWriteString(const EngKey &key, const CHBString &value);
     virtual void requestReadString(const EngKey &key);
-    virtual void requestAddNotification(const EngKey &key);
-    virtual void requestRemoveNotification(const EngKey &key);
+    virtual void addNotification(const EngKey &key);
+    virtual void removeNotification(const EngKey &key);
 
 protected:
     void sendInt(const EngKey &key, int &value, const int &status) __asm__("FUN_0895336c");
