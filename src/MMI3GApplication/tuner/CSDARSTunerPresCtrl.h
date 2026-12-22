@@ -72,10 +72,10 @@ public:
     virtual void vf1();
     virtual void vf2();
     virtual void reset();
-    void request() __asm__("FUN_08c5d4d0");
-    void start(int type) __asm__("FUN_08c65774");
+    int request() __asm__("FUN_08c5d4d0");
+    int start(int type) __asm__("FUN_08c65774");
     void set(int type) __asm__("FUN_08c5ae20");
-    void refresh() __asm__("FUN_08c5d65c");
+    int refresh() __asm__("FUN_08c5d65c");
     void notify(int on) __asm__("FUN_08c5b6ac");
     int getNumber(const CMostColumn &column, unsigned pos) const __asm__("FUN_08c625b0");
     const CHBString &getText(const CMostColumn &column, unsigned pos) const __asm__("FUN_08c62308");
@@ -136,8 +136,8 @@ class CFrequencyProperty : public CMostProperty {
 public:
     CMostEnum m_right;
     CMostEnum m_left;
-    void setRight(unsigned short frequency) __asm__("FUN_08955fcc");
-    void setLeft(unsigned short frequency) __asm__("FUN_0895600c");
+    int setRight(unsigned short frequency) __asm__("FUN_08955fcc");
+    int setLeft(unsigned short frequency) __asm__("FUN_0895600c");
 };
 
 class CBerProperty : public CMostProperty {
@@ -151,8 +151,8 @@ class COperatingModeProperty : public CMostProperty {
 
 public:
     CMostEnum m_mode;
-    void setMode(int mode) __asm__("FUN_08955f1c");
-    void setStation(unsigned char station) __asm__("FUN_08955f74");
+    int setMode(int mode) __asm__("FUN_08955f1c");
+    int setStation(unsigned char station) __asm__("FUN_08955f74");
 };
 
 class CSelectStationProperty : public CMostProperty {
@@ -160,8 +160,8 @@ class CSelectStationProperty : public CMostProperty {
 
 public:
     CMostEnum m_result;
-    void setMode(int mode) __asm__("FUN_08955e6c");
-    void setStation(unsigned char station) __asm__("FUN_08955ec4");
+    int setMode(int mode) __asm__("FUN_08955e6c");
+    int setStation(unsigned char station) __asm__("FUN_08955ec4");
 };
 
 class CDebugCommandProperty : public CMostProperty {
@@ -174,7 +174,7 @@ public:
     CMostEnum m_majorRevision;
     CMostEnum m_minorRevision;
     CMostText m_description;
-    void setSystem(unsigned char system) __asm__("FUN_0895604c");
+    int setSystem(unsigned char system) __asm__("FUN_0895604c");
 };
 
 class CSDARSTunerFBlock {
@@ -193,7 +193,7 @@ public:
     CFrequencyProperty *toneFrequencies() __asm__("FUN_0920a61e");
     CBerProperty *bitErrorRate() __asm__("FUN_0920a632");
     CDebugCommandProperty *debugCommand() __asm__("FUN_0920a646");
-    unsigned char id() const __asm__("FUN_0920a65a");
+    static unsigned char id() __asm__("FUN_0920a65a");
     unsigned char instance() const { return m_instance; }
 
 private:
@@ -337,6 +337,18 @@ struct CSDARSSelection {
 };
 
 struct CSDARSFrequencies {
+    void set(unsigned short right, unsigned short left)
+    {
+        m_right = right;
+        m_left = left;
+    }
+    void clear()
+    {
+        m_right = 0xffff;
+        m_left = 0xffff;
+    }
+    int isValid() const { return m_right != 0xffff && m_left != 0xffff; }
+
     unsigned short m_right;
     unsigned short m_left;
 };
@@ -352,6 +364,16 @@ public:
                         unsigned char number) __asm__("FUN_08390948");
     void requestConnection(const int &source, const int &state) __asm__("FUN_08390ab4");
     void responseConnection(const int &source, const int &state) __asm__("FUN_08390b34");
+    const int &audioAvailable(int &state) const
+    {
+        state = m_audioState;
+        return m_audioAvailable;
+    }
+    const int &connectionSource(int &state) const
+    {
+        state = m_connectionState;
+        return m_connectionSource;
+    }
 
     int m_0[25];
     int m_audioAvailable;
