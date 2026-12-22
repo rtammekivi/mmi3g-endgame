@@ -8792,3 +8792,21 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `mov r8,r5`, the two calls take different objects (the member at +4 and the object itself), and no cse lever applies.
 - `cmp/pl rN` on a 0/1 flag that an inlined `operator==` built with branches is `(a == b) == true`; plain `if (a == b)`
   gives `tst`.
+- **Blocks placed ahead of the condition that jumps to them**: the `if` chain sits in a real one-pass loop, `for (;;) { if (a) { ...; break; }
+  ... break; }`. `do { ... } while (0)` has no loop notes and does nothing.
+- **A redundant second test of the same value that survives**: the first test is an inline helper ending in `if (a && b) return 1; return 0;`.
+- **A flag that must be set late, or a constant in the lower register of `tst`**: read the call result and the flag word into locals first
+  (`int isFailed = query(&x); int flags = x.m_flags; if (!isFailed && hasFlag(flags, K))`), so the word is loaded before the mask
+  (MMI3GApplication `updatePosition`).
+- **`mov #0,rN` in the delay slot of every early exit and no exit block left**: the code is an inline helper with nested `if`s and a single
+  `return 0;` at its end. Early `return 0;`s keep a `bra` and change the order of the last stores (MMI3GApplication `moveRestArea`).
+- **A member loaded in the delay slot of the test before it**: both members are arguments of an inline helper (`isBehindEnd(p.m_twid,
+  p.m_distance)`), not reads inside it.
+- **One `int` member scheduled differently in a memberwise copy**: it is a struct of one `int` (MMI3GApplication `SManeuver::operator=`).
+- **An address-taken object that gets no slot of its own in frame order**: a word-sized class gets its slot late, a `char[4]` member or a
+  constructor gives it one in declaration order.
+- **A global's load in the first call's delay slot while a zero is set up in the prologue**: the global is `T *const`.
+- **`base + 252` with a displacement of 24 and up, or a second literal for `&table[1] - 24`**, where ours loads `&table[1]`: the table is an
+  array inside a struct and the members are named directly in the condition; an inline method takes `this` and gives the plain address.
+- **`m_member()` in the initialiser list**: a plain struct member that is cleared among the other initialisers, and again in the body, is
+  value-initialised (`m_position()`); it needs no clearing constructor, which would disturb copies of the struct elsewhere.

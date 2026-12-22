@@ -4453,3 +4453,39 @@ Lines that differ in the best draft are in brackets.
   `082721cc` (19), `08278cd0` (23), `08272548` (24), `0827fe84` (25), `08280a5c`, `08285f40` (26).
 - Further off: `082760bc` (32), `08278004` (36), `0828837c`, `082743e8` (37), `0827e98c` (41), `082864f2` (43), `08271034` (55), `082725ec` (56),
   `08278478` (59), `0827a864` (104), `08272410` (114), `082757ec` (137), `0828c2cc` (150), `0827be2c` (207), `082740bc` (226, better as C++).
+
+## Navigation functions 0x829-0x82b (`nav/`)
+
+Parked functions, each complete in logic; the differences are what is left after the tries named.
+
+- `0829df80`: which of two globals sits in `r13`. `08298c68`: `bt L` against `bt.s L; cmp/eq r10,r8`. 32 flag combinations on both.
+- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count. `082a4758`: the mode literal is hoisted once.
+- `082b5e74` (`r3` and a reload against `r10`), `082baa14` (`r9`/`r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082ac780` (`r5`/`r8` around the
+  constant 9), `082b3f74`: register allocation only.
+- `0829bb60`: `mov #-1,r0` in the first branch's delay slot. `0829be48`: 12 lines. `0829dd64`: the third `isScoutRunning` call does not
+  share `r9`. `082a1a10`: 7 lines. `082a1c28`: 46 lines, the address of the route list getter.
+- `082b0860`: `mov.l r3,@(0,r7)` against `@r7`; still to be tried as a member of the large struct at `09cb7c9c`.
+- `082a65b0`: `isSpeechPending = 0` takes a fresh zero. `08294454`: temporary copy in the flags constructor. `08295dac`: the parameter's stack
+  home. `08295fec`: `xor #1` on a member-pointer test. `08299418`: not close.
+- `0829cd70` (store against address load, 6 lines), `082a6ab8` (delay slot), `082b0178` (result checked twice, 3 instructions).
+- `082b005c`: order of two moves. `082bba4c`: `subc; add` against `mov #-1; negc`. `08296634`: operand order. `082b5d20`: a mask in place of a
+  branch. `082afc48`: the `return 0` block is not merged.
+- `082bb208` (send arrival): the original shares the address of `state->m_id` in `r3`; 13 lines. `082a86c0` (announce destination): argument
+  order and the slot of `announcement = 15`; 37 lines. `08296fc0` (find junction): frame 4 bytes too large.
+- `082a570c` (announce next): the tail only; the original keeps `add #-4,r15` in the slot, ours `mov #0,r0`. Ternary, `else`, result variable and
+  `-fno-if-conversion` do not change it.
+- `082ba4f8` (navigation main) and `082a3080` (`zfsc_start_scout`): one global's address is reloaded (`mustBeQuiet = 0`, the last trace) where
+  ours keeps it in `r11`. Setters, `volatile`, references, pointer locals, loops and the cse flags do not change it.
+- `082a5db0` (announce next street): the original adds 64 to the position pointer and takes the part address from the frame; 78 lines.
+- `082a3464` (`zfsc_look4scout`): `r11`/`r12` swapped around `scoutBreak` and the caller string.
+- `0829e6d4` (`trystart_newweg`): 556 instructions against 554. The original reloads `08298d18` and `0829908c` at each call and keeps the kind in
+  `r13`; `-fno-gcse` gives the matching prologue and 150 lines.
+- `082a7e10` (`zfsage_folgen`): logic complete, 136 lines. The original addresses the announcement's street record from the frame and reloads
+  `0829908c`; ours keeps the record's address in `r9` and the getter in `r13`, so the maneuver lands in `r12`.
+- `08290fac` (`get_triangle_val`): only the inner search's registers (`r10`, `r11`, `r12` rotated between index, inner index and object
+  pointer), 30 lines. Loop forms, `goto`, reference parameters and nine flags do not change it.
+- `082adcbc` (`zfdoit_mache_ggf_zielansage`): 31 lines. The trace function sits in `r11` where ours takes `r8`, and the announcement flags
+  (2 when silent, else 3) come from `subc; not; add #3` against `movt; add #2`; the ternary, `3 - (x != 0)` and a decrement were tried.
+- `082be8b0` (maneuver record update): 7 lines. The original calls `08ecccf4` without loading the way into `r4`, and reads the maneuver's kind
+  through swapped base and index registers. The fields from offset 4 are a nested struct written through setters; a kind getter, a static
+  `cutAt` and an uninitialised way pointer were tried.
