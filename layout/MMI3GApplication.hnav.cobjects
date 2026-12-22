@@ -552,6 +552,7 @@ split src/MMI3GApplication/media/CInternalDriveWorker.cc
 split src/MMI3GApplication/media/CGMediaDetectorWorker.cc
 split src/MMI3GApplication/media/CGMediaDetectorDevCtrl.cc
 split src/MMI3GApplication/media/CGMediaLauncherDevCtrl_dtor.cc
+split src/MMI3GApplication/media/CGMediaLauncherDevCtrl_processQuery.cc
 split src/MMI3GApplication/media/CMediaLauncherConfig_ctor.cc
 split src/MMI3GApplication/mme/CGMmeRipImplSync.cc
 split src/MMI3GApplication/mme/CGMmeRipImplRequests.cc
