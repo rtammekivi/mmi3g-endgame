@@ -42151,44 +42151,6 @@ L4:
     return t4;
 }
 
-int f_09045600(int a0) __asm__("FUN_09045600");
-int f_09045600(int a0)
-{
-    int t5, t6;
-    t5 = a0;
-    goto L2;
-L1:
-    FUN_090455f0(t5);
-    t5 = t6;
-L2:
-    if ((t5 == 0))
-        goto L5;
-    t6 = FUN_090455f0(t5);
-    if (!(t6 == 0))
-        goto L1;
-L5:
-    return t5;
-}
-
-int f_0904563c(int a0) __asm__("FUN_0904563c");
-int f_0904563c(int a0)
-{
-    int t5, t6;
-    t5 = a0;
-    goto L2;
-L1:
-    FUN_090455f0(t5);
-    t5 = t6;
-L2:
-    if ((t5 == 0))
-        goto L5;
-    t6 = FUN_090455f0(t5);
-    if (!(t6 == 0))
-        goto L1;
-L5:
-    return t5;
-}
-
 void f_09046ec0(int a0) __asm__("FUN_09046ec0");
 void f_09046ec0(int a0)
 {

@@ -231,7 +231,6 @@ void FUN_08fe9ef4(char *p, int v) { *(int *)(p + 0) = v; }
 void FUN_09033a30(char *p, int v) { *(int *)(p + 16) = v; }
 void FUN_0904341c(char *p, int v) { *(int *)(p + 4) = v; }
 void FUN_09043540(char *p, int v) { *(int *)(p + 4) = v; }
-void FUN_0904574c(char *p, int v) { *(int *)(p + 28) = v; }
 void FUN_0904b9dc(char *p, int v) { *(int *)(p + 32) = v; }
 void FUN_0904b9ec(char *p, int v) { *(int *)(p + 28) = v; }
 void FUN_0904cf5a(char *p, int v) { *(int *)(p + 4) = v; }

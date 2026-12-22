@@ -2,6 +2,7 @@
 #define CJOBTABLE_H
 
 #include "CGRPMJob.h"
+#include "CPriorityManager.h"
 
 extern const unsigned short invalidApplication __asm__("d_099828ec");
 
@@ -14,11 +15,6 @@ public:
 extern CJobPriorityCompare jobPriorityCompare __asm__("d_09d7da6a");
 
 int insertPosition(CGRPMJob *job, CGRPMJobList &jobs, CJobPriorityCompare &compare) __asm__("FUN_09043f04");
-
-class CPriorityManager {
-public:
-    int priorityOf(unsigned short application) __asm__("FUN_090439bc");
-};
 
 class CJobTable {
 public:

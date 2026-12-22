@@ -5189,7 +5189,6 @@ void FUN_090453e8(int a, int b) { *(int *)a = 160968292; *(short *)(a + 4) = b; 
 void FUN_09045404(int a) { *(int *)a = 160968292; }
 void FUN_0904541c(int a) { *(int *)a = 160968292; }
 int FUN_09045450(int a) { unsigned short t1 = *(unsigned short *)(a + 4); return t1; }
-int FUN_09045522(int a) { return a; }
 void FUN_0904664e(int a, int b) { *(int *)((a + 124) + 32) = b; }
 void FUN_09046880(int a, int b, int c) { short t1 = *(short *)b; *(short *)a = t1; int t2 = *(int *)c; *(int *)(a + 4) = t2; }
 void FUN_090468a4(int a, int b, int c) { int t1 = *(int *)b; *(int *)a = t1; int t2 = *(int *)c; *(int *)(a + 4) = t2; }
