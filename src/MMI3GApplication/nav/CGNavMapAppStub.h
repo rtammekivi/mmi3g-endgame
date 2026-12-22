@@ -5,33 +5,40 @@
 
 #include "CHBStub.h"
 #include "CNavLocation.h"
+#include "CHBList.h"
 
 struct CGNavMapAppAttributeA {
+    CGNavMapAppAttributeA();
     CGNavMapAppAttributeA &operator=(const CGNavMapAppAttributeA &other) __asm__("FUN_08166e30");
     int m_data[5];
 };
 
 struct CGNavMapAppAttributeB {
+    CGNavMapAppAttributeB();
     CGNavMapAppAttributeB &operator=(const CGNavMapAppAttributeB &other) __asm__("FUN_0811695c");
     int m_data[7];
 };
 
 struct CGNavMapAppAttributeC {
+    CGNavMapAppAttributeC();
     CGNavMapAppAttributeC &operator=(const CGNavMapAppAttributeC &other) __asm__("FUN_081153c4");
     int m_data[4];
 };
 
 struct CGNavMapAppAttributeD {
+    CGNavMapAppAttributeD();
     CGNavMapAppAttributeD &operator=(const CGNavMapAppAttributeD &other) __asm__("FUN_08d667cc");
     int m_data[4];
 };
 
 struct CGNavMapAppAttributeE {
+    CGNavMapAppAttributeE();
     CGNavMapAppAttributeE &operator=(const CGNavMapAppAttributeE &other) __asm__("FUN_081152c8");
     int m_data[4];
 };
 
 struct SNavMapOffset {
+    SNavMapOffset() : m_x(0), m_y(0) {}
     SNavMapOffset &operator=(const SNavMapOffset &other)
     {
         m_x = other.m_x;
@@ -44,45 +51,55 @@ struct SNavMapOffset {
 };
 
 struct CGNavMapAppAttributeG {
+    CGNavMapAppAttributeG();
     CGNavMapAppAttributeG &operator=(const CGNavMapAppAttributeG &other) __asm__("FUN_08d66378");
     int m_data[2];
 };
 
 struct CGNavMapAppAttributeH {
+    CGNavMapAppAttributeH();
+    CGNavMapAppAttributeH &operator=(const CGNavMapAppAttributeH &other) __asm__("FUN_081151f0");
     int m_data[5];
 };
 
 struct CGNavMapAppAttributeI {
+    CGNavMapAppAttributeI();
     CGNavMapAppAttributeI &operator=(const CGNavMapAppAttributeI &other) __asm__("FUN_08d67c24");
     int m_data[42];
 };
 
 struct CGNavMapAppAttributeJ {
+    CGNavMapAppAttributeJ();
     CGNavMapAppAttributeJ &operator=(const CGNavMapAppAttributeJ &other) __asm__("FUN_08121778");
     int m_data[5];
 };
 
 struct CGNavMapAppAttributeK {
+    CGNavMapAppAttributeK();
     CGNavMapAppAttributeK &operator=(const CGNavMapAppAttributeK &other) __asm__("FUN_08d68180");
     int m_data[22];
 };
 
 struct CGNavMapAppAttributeL {
+    CGNavMapAppAttributeL();
     CGNavMapAppAttributeL &operator=(const CGNavMapAppAttributeL &other) __asm__("FUN_08d6731c");
     int m_data[5];
 };
 
 struct CGNavMapAppAttributeM {
+    CGNavMapAppAttributeM();
     CGNavMapAppAttributeM &operator=(const CGNavMapAppAttributeM &other) __asm__("FUN_08d31550");
     int m_data[6];
 };
 
 struct CGNavMapAppAttributeN {
+    CGNavMapAppAttributeN();
     CGNavMapAppAttributeN &operator=(const CGNavMapAppAttributeN &other) __asm__("FUN_08123e94");
     int m_data[13];
 };
 
 struct CGNavMapAppAttributeO {
+    CGNavMapAppAttributeO();
     CGNavMapAppAttributeO &operator=(const CGNavMapAppAttributeO &other) __asm__("FUN_08166d5c");
     int m_data[6];
 };
@@ -163,24 +180,25 @@ struct CGNavMapAppAttributes {
     CGNavMapAppAttributeO m_attribute616;
 };
 
-struct SNavMapPoint {
-    int m_longitude;
-    int m_latitude;
+struct CGNavMapAppAttributeP {
+    CGNavMapAppAttributeP();
+    CGNavMapAppAttributeP &operator=(const CGNavMapAppAttributeP &other) __asm__("FUN_081668fc");
+    int m_data[45];
 };
 
-class CNavMapCorner {
-public:
-    CNavMapCorner &operator=(const CNavMapCorner &other) __asm__("FUN_0834498c");
-
-private:
-    int m_data[8];
-};
+class CHBInputStream;
 
 struct CSGMapAppPayload : CGNavMapAppAttributes {
-    CNavMapCorner m_topLeft;
-    CNavMapCorner m_bottomRight;
-    char m_settings[200];
-    SNavMapPoint m_point;
+    CSGMapAppPayload();
+    CSGMapAppPayload(CHBInputStream &stream);
+    CSGMapAppPayload(const CSGMapAppPayload &other);
+
+    CNavLocation m_topLeft;
+    CNavLocation m_bottomRight;
+    CGNavMapAppAttributeP m_attribute704;
+    int m_value884;
+    CHBList<int> m_values;
+    long long m_packedPoint;
     float m_scale;
 };
 
@@ -200,8 +218,8 @@ class CGNavMapAppStub : public CHBStub {
 public:
     enum { MapArea = 0x80000000, MapPosition = 0x80000004 };
 
-    void sendMapArea(const CNavMapCorner &topLeft, const CNavMapCorner &bottomRight) __asm__("FUN_08166664");
-    void sendMapPosition(const SNavMapPoint &point, const float &scale) __asm__("FUN_0816651c");
+    void sendMapArea(const CNavLocation &topLeft, const CNavLocation &bottomRight) __asm__("FUN_08166664");
+    void sendMapPosition(const long long &packedPoint, const float &scale) __asm__("FUN_0816651c");
     void notify(unsigned id) __asm__("FUN_08166e70");
 
 private:
@@ -210,5 +228,7 @@ private:
     CGNavMapAppAttributes m_data;
     int m_states[36];
 };
+
+CHBInputStream &operator>>(CHBInputStream &stream, CSGMapAppPayload &payload) __asm__("FUN_0816a220");
 
 #endif
