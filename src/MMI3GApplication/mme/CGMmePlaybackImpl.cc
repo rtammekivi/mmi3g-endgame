@@ -388,7 +388,7 @@ public:
     virtual void vf0();
     virtual void vf1();
     virtual void vf2();
-    virtual void vf3();
+    virtual void onSetPos(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
     virtual void vf4();
     virtual void vf5();
     virtual void vf6();
@@ -434,6 +434,10 @@ public:
     void forceskip(const int &dir) __asm__("FUN_0840279c");
     void skip(const int &dir) __asm__("FUN_08402a24");
     void trigger() __asm__("FUN_08401b18");
+    void processEvent(const CGMmePlaybackEvent &event) __asm__("FUN_08401914");
+    void onEvent0() __asm__("FUN_084017dc");
+    void onEvent1() __asm__("FUN_084016b0");
+    void onEvent2() __asm__("FUN_08401584");
     void setPos(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time) __asm__("FUN_08402498");
     void postEvent(int event) __asm__("FUN_084013e0");
 
@@ -497,7 +501,8 @@ private:
     int m_activeSubstate[10];
     int m_state;
     int m_inAction;
-    char m_pad54[0x68 - 0x54];
+    CHBTimer m_timer;
+    int m_timeOut;
 
 public:
     unsigned long long m_68;
@@ -1671,6 +1676,52 @@ int CGMmePlaybackDms::getAbsoluteTracksessionPos(const unsigned long long &fid) 
     return pos;
 }
 
+int CGMmePlaybackDms::getNumPredecessors() const
+{
+    int count = 0;
+    if (mDevCtrl->getConfig().getUseTrackSessionArray()) {
+        if (mTrackSessionArray.count() > 0)
+            count = mPredecessors;
+    } else if (mTrackSessionValid && mResult) {
+        count = mPredecessors;
+    }
+    return count;
+}
+
+int CGMmePlaybackDms::getNumSuccessors() const
+{
+    int count = 0;
+    if (mDevCtrl->getConfig().getUseTrackSessionArray()) {
+        if (mTrackSessionArray.count() > 0)
+            count = mSuccessors;
+    } else if (mTrackSessionValid && mResult) {
+        count = mSuccessors;
+    }
+    return count;
+}
+
+int CGMmePlaybackDms::getRelativeTracksessionPos(const unsigned long long &fid) const
+{
+    int pos = s_invalidPos;
+    if (mDevCtrl->getConfig().getUseTrackSessionArray()) {
+        for (int i = 0; i < mTrackSessionArray.count(); i++) {
+            if (fid == mTrackSessionArray[i]) {
+                pos = i - mPos;
+                break;
+            }
+        }
+    } else if (mTrackSessionValid && mResult) {
+        int lo = (int)fid;
+        for (unsigned i = 0; i < mResult->count(); i++) {
+            if (lo == mResult->get(i, 0).toUInt()) {
+                pos = i - mPos;
+                break;
+            }
+        }
+    }
+    return pos;
+}
+
 int CGMmePlaybackDms::storeSkipView(const int &pos, const int &count, const unsigned long long &fid)
 {
     CHBTrace trace(&traceStoreSkipView);
@@ -2618,6 +2669,82 @@ void CGMmePlaybackSkipFSM::filePos(const unsigned long long &fid)
     }
 }
 
+extern const char nameSetPos[] __asm__("s_09505ac4");
+
+void CGMmePlaybackSkipFSM::setPos(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time)
+{
+    CHBTrace trace(&traceSkipTrigger);
+    trace.info(skipMsgTrigger, nameSetPos);
+    if (m_state == Undefined) {
+        hbAssertFailed(450, skipFileName);
+    } else if (m_inAction) {
+        CHBFormatString msg(skipMsgIllegalCall, skipClassName, nameSetPos);
+        hbErrorMsg(453, skipFileName, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (isInState(WaitIdle_7)) {
+                trace.info(skipMsgTransition, nameWaitIdle_7, nameRequested_8, nameGMmePlaybackSkip_0);
+                exitState(WaitIdle_7);
+                m_actions->onSetPos(fid, idx, path, time);
+                m_timer.stop();
+                enterState(Requested_8);
+                m_activeSubstate[GMmePlaybackSkip_0] = Requested_8;
+            } else if (isInState(Idle_4)) {
+                trace.info(skipMsgTransition, nameIdle_4, nameRequested_8, nameGMmePlaybackSkip_0);
+                exitState(Idle_4);
+                m_actions->onSetPos(fid, idx, path, time);
+                enterState(Requested_8);
+                m_activeSubstate[GMmePlaybackSkip_0] = Requested_8;
+            } else if (isInState(WaitRequested_9)) {
+                trace.info(skipMsgTransition, nameWaitRequested_9, nameQueue_10, nameGMmePlaybackSkip_0);
+                exitState(WaitRequested_9);
+                m_actions->onSetPos(fid, idx, path, time);
+                m_timer.stop();
+                enterState(Queue_10);
+                m_activeSubstate[GMmePlaybackSkip_0] = Queue_10;
+            } else if (m_skipCounter == 0 && isInState(Requested_8)) {
+                trace.info(skipMsgTransition, nameRequested_8, nameQueue_10, nameGMmePlaybackSkip_0);
+                exitState(Requested_8);
+                m_actions->onSetPos(fid, idx, path, time);
+                enterState(Queue_10);
+                m_activeSubstate[GMmePlaybackSkip_0] = Queue_10;
+            } else if (isInState(Queue_10)) {
+                trace.info(skipMsgTransition, nameQueue_10, nameQueue_10, nameGMmePlaybackSkip_0);
+                m_actions->onSetPos(fid, idx, path, time);
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(skipMsgNotProcessed, skipStateNames[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}
+
+extern const char skipMsgInvalidEvent[] __asm__("s_09505960");
+
+void CGMmePlaybackSkipFSM::processEvent(const CGMmePlaybackEvent &event)
+{
+    switch (event.m_id) {
+    case 0:
+        onEvent0();
+        break;
+    case 1:
+        onEvent1();
+        break;
+    case 2:
+        onEvent2();
+        break;
+    default:
+        hbErrorMsg(1298, skipFileName, skipMsgInvalidEvent);
+        break;
+    }
+}
+
 extern const char nameStopConfirmed_71[] __asm__("s_09505dac");
 extern const char nameStop_0[] __asm__("s_09505d80");
 extern const char namePauseRequestDelayed_153[] __asm__("s_09505e00");
@@ -2852,6 +2979,174 @@ void CGMmePlaybackSkipFSM::postEvent(int event)
         msg->m_target = m_queue;
         msg->post();
     }
+}
+
+extern const char nameSetPlayPos[] __asm__("s_0950616c");
+extern const char msgEventReceived[] __asm__("s_095061c0");
+extern const char eventCheckDevicePlayState[] __asm__("s_09506268");
+extern const char nameOnEventCheckDevicePlayState[] __asm__("s_09506280");
+extern const char msgInvalidEvent[] __asm__("s_095062a0");
+extern const char msgInvalidTimer[] __asm__("s_09506404");
+extern const char nameStopEnter_65[] __asm__("s_09505d88");
+extern const char nameStopRequested_69[] __asm__("s_09505d98");
+extern const char namePauseEnter_1[] __asm__("s_09505dc8");
+extern const char namePlayEnter_53[] __asm__("s_09505e7c");
+extern const char nameFastSlowEnter_39[] __asm__("s_09505f34");
+
+void CGMmePlaybackMainFSM::setPlayPos(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time)
+{
+    CHBTrace trace(&traceTrigger);
+    trace.info(msgTrigger, nameSetPlayPos);
+    if (m_state == Undefined) {
+        hbAssertFailed(1227, fileName);
+    } else if (m_inAction) {
+        CHBFormatString msg(msgIllegalCall, className, nameSetPlayPos);
+        hbErrorMsg(1230, fileName, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (isInState(PlayConfirmed_51)) {
+                trace.info(msgTransition, namePlayConfirmed_51, namePlayConfirmed_51, namePlay_2);
+                m_actions->vf15(fid, idx, path, time);
+            } else if (isInState(PlayRequested_50)) {
+                trace.info(msgTransition, namePlayRequested_50, namePlayRequested_50, namePlay_2);
+                m_actions->vf15(fid, idx, path, time);
+            } else if (isInState(PlayOnHold_105)) {
+                trace.info(msgTransition, namePlayOnHold_105, namePlayOnHold_105, namePlay_2);
+                m_actions->vf15(fid, idx, path, time);
+            } else if (isInState(PlayExpectStop_132)) {
+                trace.info(msgTransition, namePlayExpectStop_132, namePlayExpectStop_132, namePlay_2);
+                m_actions->vf17(fid, idx, path, time);
+            } else if (isInState(PauseConfirmed_51)) {
+                trace.info(msgTransition, namePauseConfirmed_51, namePauseConfirmed_51, namePause_1);
+                m_actions->vf16(fid, idx, path, time);
+            } else if (isInState(PauseRequested_35)) {
+                trace.info(msgTransition, namePauseRequested_35, namePauseRequested_35, namePause_1);
+                m_actions->vf16(fid, idx, path, time);
+            } else if (isInState(StopConfirmed_71)) {
+                trace.info(msgTransition, nameStopConfirmed_71, nameStopConfirmed_71, nameStop_0);
+                m_actions->vf17(fid, idx, path, time);
+            } else if (isInState(StopRequested_69)) {
+                trace.info(msgTransition, nameStopRequested_69, nameStopRequested_69, nameStop_0);
+                m_actions->vf17(fid, idx, path, time);
+            } else if (isInState(Root_0)) {
+                trace.info(msgTransition, nameRoot_0, nameRoot_0, nameGMmePlaybackMain_0);
+                m_actions->vf4();
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(msgNotProcessed, stateNames[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}
+
+void CGMmePlaybackMainFSM::onEventCheckDevicePlayState()
+{
+    CHBTrace trace(&traceTrigger);
+    trace.info(msgEventReceived, eventCheckDevicePlayState);
+    if (m_state == Undefined) {
+        hbAssertFailed(2983, fileName);
+    } else if (m_inAction) {
+        CHBFormatString msg(msgIllegalCall, className, nameOnEventCheckDevicePlayState);
+        hbErrorMsg(2986, fileName, msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_inAction = 1;
+            bool processed = true;
+            if (!((int)(m_devicePlayState == 4 || m_devicePlayState == 5 || m_devicePlayState == 8 || m_devicePlayState == 9) && m_f8 == m_108 && m_fc == m_10c && m_requestedPlayState == 0) && isInState(FastSlowEnter_39)) {
+                trace.info(msgTransition, nameFastSlowEnter_39, nameFastSlowRequested_37, nameFastSlow_3);
+                exitState(FastSlowEnter_39);
+                m_actions->vf10(m_f8, m_fc);
+                enterState(FastSlowRequested_37);
+                m_activeSubstate[FastSlow_3] = FastSlowRequested_37;
+            } else if ((int)(m_devicePlayState == 4 || m_devicePlayState == 5 || m_devicePlayState == 8 || m_devicePlayState == 9) && m_f8 == m_108 && m_fc == m_10c && m_requestedPlayState == 0 && isInState(FastSlowEnter_39)) {
+                trace.info(msgTransition, nameFastSlowEnter_39, nameFastSlowConfirmed_38, nameFastSlow_3);
+                exitState(FastSlowEnter_39);
+                m_actions->vf10(m_f8, m_fc);
+                enterState(FastSlowConfirmed_38);
+                m_activeSubstate[FastSlow_3] = FastSlowConfirmed_38;
+            } else if (!(m_devicePlayState == 2 && m_requestedPlayState == 0) && isInState(PlayEnter_53)) {
+                trace.info(msgTransition, namePlayEnter_53, namePlayRequested_50, namePlay_2);
+                exitState(PlayEnter_53);
+                m_actions->vf7();
+                enterState(PlayRequested_50);
+                m_activeSubstate[Play_2] = PlayRequested_50;
+            } else if (m_160 == 0 && m_devicePlayState == 2 && m_requestedPlayState == 0 && isInState(PlayEnter_53)) {
+                transition(Play_2, PlayEnter_53, PlayConfirmed_51);
+            } else if (m_160 != 0 && m_devicePlayState == 2 && m_requestedPlayState == 0 && isInState(PlayEnter_53)) {
+                trace.info(msgTransition, namePlayEnter_53, namePlayConfirmed_51, namePlay_2);
+                exitState(PlayEnter_53);
+                m_actions->vf7();
+                enterState(PlayConfirmed_51);
+                m_activeSubstate[Play_2] = PlayConfirmed_51;
+            } else if (!(m_devicePlayState == 3 && m_requestedPlayState == 0) && isInState(PauseEnter_1)) {
+                trace.info(msgTransition, namePauseEnter_1, namePauseRequested_35, namePause_1);
+                exitState(PauseEnter_1);
+                m_actions->vf8();
+                enterState(PauseRequested_35);
+                m_activeSubstate[Pause_1] = PauseRequested_35;
+            } else if (m_devicePlayState == 3 && m_requestedPlayState == 0 && isInState(PauseEnter_1)) {
+                transition(Pause_1, PauseEnter_1, PauseConfirmed_51);
+            } else if (!(m_devicePlayState == 7 && m_requestedPlayState == 0) && isInState(StopEnter_65)) {
+                trace.info(msgTransition, nameStopEnter_65, nameStopRequested_69, nameStop_0);
+                exitState(StopEnter_65);
+                m_actions->vf9();
+                enterState(StopRequested_69);
+                m_activeSubstate[Stop_0] = StopRequested_69;
+            } else if (m_lastStopReceivedWasUnexpected == 0 && m_devicePlayState == 7 && m_requestedPlayState == 0 && isInState(StopEnter_65)) {
+                transition(Stop_0, StopEnter_65, StopConfirmed_71);
+            } else if (m_lastStopReceivedWasUnexpected != 0 && m_devicePlayState == 7 && m_requestedPlayState == 0 && isInState(StopEnter_65)) {
+                trace.info(msgTransition, nameStopEnter_65, nameStopConfirmed_71, nameStop_0);
+                exitState(StopEnter_65);
+                m_actions->vf9();
+                enterState(StopConfirmed_71);
+                m_activeSubstate[Stop_0] = StopConfirmed_71;
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(msgNotProcessed, stateNames[m_state]);
+            m_inAction = 0;
+            done = true;
+        } while (!done);
+    }
+}
+
+void CGMmePlaybackMainFSM::processEvent(const CGMmePlaybackEvent &event)
+{
+    switch (event.m_id) {
+    case 0:
+        onEventCheckDevicePlayState();
+        break;
+    case 1:
+        onEvent1();
+        break;
+    case 2:
+        onEvent2();
+        break;
+    default:
+        hbErrorMsg(3358, fileName, msgInvalidEvent);
+        break;
+    }
+}
+
+void CGMmePlaybackMainFSM::processEvent(const CHBTimerEvent &event)
+{
+    const CHBTimer *timer = event.m_timer;
+    if (*timer == m_timerB8)
+        onTimerStopPendingCheck();
+    else if (*timer == m_timerCC)
+        onTimerCC();
+    else if (*timer == m_timer)
+        onTimerE0();
+    else
+        hbErrorMsg(3334, fileName, msgInvalidTimer);
 }
 
 void CGMmePlaybackMainFSM::postEvent(int event)

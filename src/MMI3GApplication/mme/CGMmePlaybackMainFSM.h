@@ -14,10 +14,23 @@ struct CFileChangeEventData {
     unsigned long long m_24;
 };
 
+struct CGMmePlaybackEvent {
+    int m_0[5];
+    int m_id;
+};
+
+class CHBTimer;
+
+struct CHBTimerEvent {
+    int m_0[5];
+    const CHBTimer *m_timer;
+};
+
 class CHBTimer {
 public:
     void stop() __asm__("FUN_08094a38");
     void start(int interval, int count) __asm__("FUN_08094afc");
+    int operator==(const CHBTimer &other) const __asm__("FUN_080949b0");
 
 private:
     int m_0[4];
@@ -35,14 +48,14 @@ public:
     virtual void vf7();
     virtual void vf8();
     virtual void vf9();
-    virtual void vf10();
+    virtual void vf10(const int &mode, const int &speed);
     virtual void vf11();
     virtual void vf12();
     virtual void vf13();
     virtual void vf14();
-    virtual void vf15();
-    virtual void vf16();
-    virtual void vf17();
+    virtual void vf15(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
+    virtual void vf16(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
+    virtual void vf17(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time);
     virtual void vf18();
     virtual void vf19();
     virtual void vf20();
@@ -120,6 +133,14 @@ public:
     };
 
     void onTimerStopPendingCheck() __asm__("FUN_084036c4");
+    void onTimerCC() __asm__("FUN_0840354c");
+    void onTimerE0() __asm__("FUN_08406dac");
+    void processEvent(const CHBTimerEvent &event) __asm__("FUN_08406ef4");
+    void processEvent(const CGMmePlaybackEvent &event) __asm__("FUN_08405570");
+    void onEventCheckDevicePlayState() __asm__("FUN_0840509c");
+    void onEvent1() __asm__("FUN_0840498c");
+    void onEvent2() __asm__("FUN_08404860");
+    void setPlayPos(const unsigned long long &fid, const int &idx, const CHBString &path, const int &time) __asm__("FUN_08403df0");
     void devFileEnd() __asm__("FUN_0840380c");
     void devTimePos() __asm__("FUN_08403a10");
     void continuePlay() __asm__("FUN_08403c4c");

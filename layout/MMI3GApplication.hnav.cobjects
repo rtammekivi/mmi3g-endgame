@@ -497,6 +497,7 @@ split src/MMI3GApplication/mme/CGMmeDvdStub.cc
 split src/MMI3GApplication/mme/CGMmeExploreStub.cc
 split src/MMI3GApplication/mme/CGMmeZoneEventWorker.cc
 split src/MMI3GApplication/mme/CGMmePlaybackImpl.cc
+split src/MMI3GApplication/mme/CGMmePlaybackImpl_ctor.cc
 split src/MMI3GApplication/mme/CGMmePlaybackIfRequest.cc
 split src/MMI3GApplication/mme/CGMmeDevCtrlConsole.cc
 split src/MMI3GApplication/mme/CGMmeExploreIf.cc
