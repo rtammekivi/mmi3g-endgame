@@ -2373,7 +2373,8 @@ new session. Service discovery advertises driving status and night always, and l
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
-| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged, else drive (100); park not found (below) | (`aad`) |
+| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged; else park (101) below the car menu's speed threshold, drive (100) above it | (`aad`), `MOVING 0\|1` |
+| 7 parking brake | `SysApp.updateCarVelocityThreshold`: the speed threshold that locks the stock seat and car menus on the move; below it, true | `MOVING 0\|1` |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
@@ -2387,7 +2388,9 @@ new session. Service discovery advertises driving status and night always, and l
   `velocity = %d`, the unit is not confirmed.
 
 Park and parking brake (for Android Auto's parked apps: driving status 0, gear PARK 101 and, on some phone
-versions, parking brake sensor 7 true) have no known source:
+versions, parking brake sensor 7 true) come from the car menu's speed threshold (`MOVING`), as the stock seat
+adjustment does: stopped at a red light counts as parked, and the screen does not change when the car stops. No
+signal for the selector lever or the handbrake itself is known:
 
 - HMI: no DSI interface carries a gear, selector lever or parking brake. `DSICarService` has attributes 1-25 (clamp
   S/15/X/50, velocity, revolution, `MovingIsActive` 20, the velocity thresholds 16, 17, 21-25); `DSICarParkingSystem`
@@ -2404,8 +2407,6 @@ versions, parking brake sensor 7 true) have no known source:
   54, c2, c4, d8, d9, da, dd, f7 and fb; 17-29 answered each time): P, N and D look the same, and so do parking
   brake on and off. R only shows as the parking aid: `da.01 c0e` byte 3 goes from 01 to 02 and `d8.01 41b` streams
   29-byte sensor distances until the selector leaves R.
-- Left for later: a derived park (speed 0 for a few seconds) is a policy choice, since it also unlocks parked apps at
-  a red light.
 
 Delivery, once a signal is known: `aad`'s own channel 5 reader if it gets data (no other process involved); else an
 `hfs.cfg` line and a blocking read of `/dev/ndr/name/...`. The HMI control socket has nothing to forward here.

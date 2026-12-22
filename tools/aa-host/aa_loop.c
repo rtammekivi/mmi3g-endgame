@@ -61,6 +61,7 @@ struct phone {
 	int64_t night;
 	int64_t low_fuel;
 	int64_t gear;
+	int64_t parking_brake;
 	int audio_open, audio_setup, audio_acks, mic_open_resp, mic_bytes, focus_state[4], nfocus;
 	uint64_t mic_ts;
 	uint8_t rx[1 << 17];
@@ -369,6 +370,8 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 				pb_find_uint(f.data, f.len, 3, (uint64_t *)&phone.low_fuel);
 			if (f.field == AA_SENSOR_GEAR)
 				pb_find_uint(f.data, f.len, 1, (uint64_t *)&phone.gear);
+			if (f.field == AA_SENSOR_PARKING_BRAKE)
+				pb_find_uint(f.data, f.len, 1, (uint64_t *)&phone.parking_brake);
 			if (f.field != AA_SENSOR_LOCATION)
 				continue;
 			pbr_init(&lr, f.data, f.len);
@@ -882,11 +885,12 @@ int main(int argc, char **argv)
 {
 	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0,
 				 AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC | AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS, 800, 480, 1,
-				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR };
+				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR |
+				 1u << AA_SENSOR_PARKING_BRAKE };
 	struct aa_io io;
 	int rc, gps_ok, audio_ok, focus_ok, nav_ok, i;
 	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS |
-				1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR;
+				1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR | 1u << AA_SENSOR_PARKING_BRAKE;
 
 	cfg.tls_chacha = argc > 1 ? atoi(argv[1]) : 0;
 	mbedtls_ssl_init(&phone.ssl);
@@ -931,7 +935,8 @@ int main(int argc, char **argv)
 	sensor_start(AA_SENSOR_LOCATION);
 	sensor_start(AA_SENSOR_FUEL);
 	sensor_start(AA_SENSOR_GEAR);
-	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0 && ch5_test();
+	sensor_start(AA_SENSOR_PARKING_BRAKE);
+	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0 && ch5_test() && aa_set_parking_brake(hu, 1) == 0;
 	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
 		p_pump();
 	printf("sensors=0x%x events=0x%x night=%lld location %lld,%lld acc=%lld alt=%lld speed=%lld bearing=%lld "
@@ -947,8 +952,8 @@ int main(int argc, char **argv)
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
 	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL |
-			      1u << AA_SENSOR_GEAR) &&
-	     phone.night == 1 && phone.low_fuel == 1 && phone.gear == AA_GEAR_REVERSE &&
+			      1u << AA_SENSOR_GEAR | 1u << AA_SENSOR_PARKING_BRAKE) &&
+	     phone.night == 1 && phone.low_fuel == 1 && phone.gear == AA_GEAR_REVERSE && phone.parking_brake == 1 &&
 	     phone.lat == 594361234 && phone.lon == 246601234 && phone.accuracy == 3200 && phone.altitude == 4150 &&
 	     phone.speed == 13890 && phone.bearing == 270123450 && phone.time_ms == 1797078605000ULL;
 	printf("version=%d auth=%d discovery=%d video_desc=%d open=%d setup=%d acks=%d video_bytes=%zu "

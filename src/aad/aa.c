@@ -106,6 +106,7 @@ struct aa_session {
 	int headlight;
 	int low_fuel;
 	int gear;
+	int parking_brake;
 	unsigned have;
 	unsigned started;
 	int media_state;
@@ -560,6 +561,9 @@ static int send_sensor(struct aa_session *s, int type)
 		break;
 	case AA_SENSOR_GEAR:
 		pbw_uint(&sub, 1, s->gear);
+		break;
+	case AA_SENSOR_PARKING_BRAKE:
+		pbw_bool(&sub, 1, s->parking_brake);
 		break;
 	default:
 		return 0;
@@ -1267,6 +1271,12 @@ int aa_set_gear(struct aa_session *s, int gear)
 {
 	s->gear = gear;
 	return sensor_update(s, AA_SENSOR_GEAR);
+}
+
+int aa_set_parking_brake(struct aa_session *s, int on)
+{
+	s->parking_brake = on;
+	return sensor_update(s, AA_SENSOR_PARKING_BRAKE);
 }
 
 static void tls_suites(struct aa_session *s)

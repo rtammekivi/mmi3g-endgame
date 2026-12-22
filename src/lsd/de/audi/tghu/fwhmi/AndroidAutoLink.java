@@ -58,6 +58,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private static int lights = -1;
     private static int lowFuel = -1;
     private static boolean driving;
+    private static int moving = -1;
     private static int speed = -1;
     private static int rpm = -1;
     private volatile Socket client;
@@ -453,6 +454,11 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         AndroidAutoLink.post("DRIVE " + (bl ? 1 : 0));
     }
 
+    public static void moving(boolean bl) {
+        moving = bl ? 1 : 0;
+        AndroidAutoLink.post("MOVING " + moving);
+    }
+
     public static void velocity(int n) {
         if (n != speed) {
             speed = n;
@@ -488,6 +494,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
             this.send("FUEL " + lowFuel);
         }
         this.send("DRIVE " + (driving ? 1 : 0));
+        if (moving >= 0) {
+            this.send("MOVING " + moving);
+        }
         if (speed >= 0) {
             this.send("SPEED " + speed);
         }

@@ -704,6 +704,7 @@ HMIApplication {
     public void updateCarVelocityThreshold(final boolean b, final int n) {
         this.logSysAppMain.log(10000000, "SysApp.updateTVVelocityThreshold(%1, %2)", b, n);
         if (n == 1) {
+            AndroidAutoLink.moving(b);
             SpeedHandler.carExceeded = b;
             if (b) {
                 for (int i = 0; i < SpeedHandler.car.size(); ++i) {

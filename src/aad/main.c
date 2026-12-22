@@ -73,7 +73,7 @@ extern const char aa_hu_key[];
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
-       CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6 };
+       CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6, CAR_MOVING = 1 << 7 };
 
 static struct {
 	pthread_mutex_t aa_lock;
@@ -142,7 +142,8 @@ static struct {
 	int low_fuel;
 	const char *ch5_dev;
 	int ch5_open;
-	int gear;
+	int reverse;
+	int moving;
 
 	const char *graph_type;
 	const char *output;
@@ -1186,6 +1187,13 @@ static void ch5_log_raw(struct ch5 *c)
 	c->raw_changed = 0;
 }
 
+static int car_gear(void)
+{
+	if (g.reverse)
+		return AA_GEAR_REVERSE;
+	return g.car_have & CAR_MOVING && !g.moving ? AA_GEAR_PARK : AA_GEAR_DRIVE;
+}
+
 static void *ch5_thread(void *arg)
 {
 	static uint8_t rec[CH5_RECORD_MAX];
@@ -1225,10 +1233,10 @@ static void *ch5_thread(void *arg)
 			if (changed & CH5_REVERSE) {
 				logmsg("ch5: reverse %d", ch5.reverse);
 				pthread_mutex_lock(&g.aa_lock);
-				g.gear = ch5.reverse ? AA_GEAR_REVERSE : AA_GEAR_DRIVE;
+				g.reverse = ch5.reverse;
 				g.car_have |= CAR_GEAR;
 				if (g.aa)
-					aa_set_gear(g.aa, g.gear);
+					aa_set_gear(g.aa, car_gear());
 				pthread_mutex_unlock(&g.aa_lock);
 			}
 		}
@@ -1311,6 +1319,13 @@ static void car_line(const char *line)
 		g.car_have |= CAR_FUEL;
 		if (g.aa)
 			aa_set_low_fuel(g.aa, g.low_fuel);
+	} else if (!strcmp(key, "MOVING")) {
+		g.moving = v[0] != 0;
+		g.car_have |= CAR_MOVING | CAR_GEAR;
+		if (g.aa) {
+			aa_set_gear(g.aa, car_gear());
+			aa_set_parking_brake(g.aa, !g.moving);
+		}
 	} else if (!strcmp(key, "LIGHT")) {
 		g.light = v[0] != 0;
 		g.car_have |= CAR_LIGHT;
@@ -1335,7 +1350,9 @@ static void car_state(struct aa_session *aa)
 	if (g.car_have & CAR_FUEL)
 		aa_set_low_fuel(aa, g.low_fuel);
 	if (g.car_have & CAR_GEAR)
-		aa_set_gear(aa, g.gear);
+		aa_set_gear(aa, car_gear());
+	if (g.car_have & CAR_MOVING)
+		aa_set_parking_brake(aa, !g.moving);
 }
 
 static unsigned car_sensors(void)
@@ -1354,6 +1371,8 @@ static unsigned car_sensors(void)
 		m |= 1u << AA_SENSOR_FUEL;
 	if (g.ch5_open || g.car_have & CAR_GEAR)
 		m |= 1u << AA_SENSOR_GEAR;
+	if (g.car_have & CAR_MOVING)
+		m |= 1u << AA_SENSOR_PARKING_BRAKE;
 	return m;
 }
 
