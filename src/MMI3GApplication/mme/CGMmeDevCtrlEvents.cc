@@ -90,3 +90,25 @@ int CGMmeDevCtrl::startPolling()
         traceNotice(&trace, sPollingFailed, readyStateName(m_state));
     return 0;
 }
+
+void CGMmeDevCtrl::onDatabaseState(int isConnected, int isRestart)
+{
+    if (isRestart)
+        m_fsm.databaseRestarted(0);
+    else
+        m_fsm.dmsInitialized(isConnected);
+}
+
+void CGMmeDevCtrl::onHddState()
+{
+    if (m_state == READYSTATE_OPERATIONAL) {
+        if (m_hdd.state() != 0 && m_hdd.state() != 2)
+            m_state = READYSTATE_LIMITED;
+        m_global.setReadyState(m_state);
+    }
+    if (m_state == READYSTATE_LIMITED) {
+        if (m_hdd.state() == 0 || m_hdd.state() == 2)
+            m_state = READYSTATE_OPERATIONAL;
+        m_global.setReadyState(m_state);
+    }
+}

@@ -93,6 +93,7 @@ public:
     void onHddState() __asm__("FUN_083d2f4c");
     void setAudioState(int state) __asm__("FUN_083d2fcc");
     int pollingState() __asm__("FUN_083d30a8");
+    void stopPolling() __asm__("FUN_083d2ff0");
     void restartDeviceDetection() __asm__("FUN_083d310c");
     void requestState(const int &state) __asm__("FUN_083d3304");
     int startPolling() __asm__("FUN_083d4214");

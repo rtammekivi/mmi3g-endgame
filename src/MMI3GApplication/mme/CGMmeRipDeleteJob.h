@@ -29,6 +29,7 @@ private:
 
 class CGMmeRipJobFolderDelete : public CHBJob {
 public:
+    CGMmeRipJobFolderDelete(CReMoveHelper *helper, const CHBString &path, int deleteMode);
     virtual ~CGMmeRipJobFolderDelete();
     virtual int execute() __asm__("FUN_083e95b4");
 

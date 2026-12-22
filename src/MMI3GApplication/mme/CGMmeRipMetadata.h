@@ -13,6 +13,7 @@ struct CRipDate {
 
 struct CRipMetadata {
     CRipMetadata();
+    CRipMetadata(const CRipMetadata &other);
     ~CRipMetadata() {}
 
     int m_type;
@@ -36,6 +37,23 @@ private:
     int m_capacity;
     CRipMetadata *m_data;
     CRipMetadata m_default;
+};
+
+struct CRipFileMetadata {
+    unsigned long long m_fileId;
+    CRipMetadataList m_metadata;
+};
+
+class CRipFileMetadataList {
+public:
+    int count() const { return m_count; }
+    const CRipFileMetadata &operator[](int index) const __asm__("FUN_083d91f4");
+
+private:
+    int m_count;
+    int m_capacity;
+    CRipFileMetadata *m_data;
+    CRipFileMetadata m_default;
 };
 
 #endif

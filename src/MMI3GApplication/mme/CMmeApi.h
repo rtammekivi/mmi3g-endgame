@@ -24,6 +24,22 @@ struct CMediaCopyStatus {
     unsigned long long m_length;
 };
 
+struct CMmeMetadataFields {
+    const char *m_title;
+    const char *m_artist;
+    const char *m_composer;
+    const char *m_album;
+    const char *m_genre;
+    const char *m_comment;
+    char m_24[40];
+    unsigned short m_year;
+    unsigned char m_month;
+    unsigned char m_day;
+    unsigned short m_trackNumber;
+    unsigned short m_discNumber;
+    char m_72[16];
+};
+
 int operator!=(const CMediaCopyStatus &a, const CMediaCopyStatus &b) __asm__("FUN_08f9c9c0");
 
 class CMmeApi {
@@ -42,6 +58,17 @@ public:
     int setPlayListStatement(unsigned long long id, const CHBString &statement) __asm__("FUN_08f96b3c");
     int createPlayList(unsigned long long mediaId, const CHBString &name, unsigned long long &id)
         __asm__("FUN_08f96c50");
+    int setMetadata(unsigned long long fileId, CMmeMetadataFields *fields) __asm__("FUN_08f96d7c");
+    int getMediaCopyMode(int *mode) __asm__("FUN_08f96f1c");
+    int setMediaCopyMode(int mode) __asm__("FUN_08f9701c");
+    int cleanupMediaCopy() __asm__("FUN_08f97204");
+    int clearMediaCopyQueue() __asm__("FUN_08f972e4");
+    int removeFromMediaCopyQueue(const CHBString &statement, int flags) __asm__("FUN_08f973c4");
+    int disableMediaCopy(int id) __asm__("FUN_08f974d0");
+    int enableMediaCopy(int id) __asm__("FUN_08f975c0");
+    int addMediaCopy(unsigned long long mediaId, const CHBString &folder, const CHBString &file,
+                     unsigned long long encodeFormat, const CHBString &statement, int folderMode)
+        __asm__("FUN_08f976b0");
     int getMediaCopyStatus(CMediaCopyStatus *status) __asm__("FUN_08f9711c");
     int getSyncStatus(CMmeSyncStatus *entries, unsigned *count) __asm__("FUN_08f97824");
     int syncFile(unsigned long long mediaId, const CHBString &path, unsigned long long fileId, int &syncId)

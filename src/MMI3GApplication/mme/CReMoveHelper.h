@@ -94,6 +94,7 @@ enum EDeleteFolderResult {
 
 class CReMoveHelper {
 public:
+    CReMoveHelper();
     virtual ~CReMoveHelper();
     int removeFile(const CHBString &path) __asm__("FUN_083ec4d4");
     int createDirectory(const CHBString &path) __asm__("FUN_083ec568");

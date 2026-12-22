@@ -40,8 +40,14 @@ public:
     void *operator new(unsigned size) throw();
     virtual ~CGMmeRipRequest();
     const char *typeName() const __asm__("FUN_083e842c");
+    int type() const { return m_type; }
+    unsigned long long id() const { return m_id; }
+    int ripMode() const { return m_ripMode; }
+    int startMode() const { return m_startMode; }
+    const CHBString &name() const { return m_name; }
+    const CHBString &value() const { return m_value; }
+    int mode() const { return m_mode; }
 
-private:
     int m_type;
     union {
         unsigned long long m_id;
@@ -54,7 +60,7 @@ private:
     CHBString m_name;
     CHBString m_value;
     int m_mode;
-    int m_deleteMode;
+    CGMmeRipRequest *m_next;
 };
 
 #endif

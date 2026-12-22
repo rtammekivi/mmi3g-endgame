@@ -58,6 +58,7 @@ public:
     void apiTimeoutOnMME(const int &newState) __asm__("FUN_083d4f7c");
     void dmsInitialized(const int &isInitialized) __asm__("FUN_083d50a4");
     void shutdownComplete() __asm__("FUN_083d51fc");
+    void databaseRestarted(int isLimited) __asm__("FUN_083d5a28");
     void eventWorkerConnected() __asm__("FUN_083d5654");
     void eventWorkerConnectionLost() __asm__("FUN_083d577c");
 

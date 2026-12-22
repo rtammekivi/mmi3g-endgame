@@ -3,17 +3,10 @@
 
 #pragma interface
 
+#include "CDMSFacade.h"
 #include "CMediaQuery.h"
 
-class CGMmeRipDmsListener {
-public:
-    void encodeFormatsChanged() __asm__("FUN_083db714");
-    void foldersChanged() __asm__("FUN_083db5b0");
-    void mediaStoresChanged() __asm__("FUN_083db4ec");
-    void moveDeleteChanged(int count) __asm__("FUN_083dbd78");
-    void folderDeleteChanged(int count) __asm__("FUN_083dba64");
-    void copyQueueSizeChanged(unsigned long long size) __asm__("FUN_083db7ec");
-};
+class CGMmeRipImpl;
 
 class CDmsViewListener {
 public:
@@ -22,15 +15,6 @@ public:
     virtual void vf2();
     virtual void vf3();
     virtual void valuesChanged(CMediaResultSet *view);
-};
-
-class CDmsStringList {
-public:
-    CDmsStringList(int increment);
-    ~CDmsStringList();
-
-private:
-    int m_0[4];
 };
 
 struct CRipFolderFilter {
@@ -44,10 +28,20 @@ struct CRipFolderFilter {
 
 class CGMmeRipDmsAccess : public CDmsViewListener {
 public:
-    CGMmeRipDmsAccess(CGMmeRipDmsListener *listener);
+    CGMmeRipDmsAccess(CGMmeRipImpl *listener);
     virtual ~CGMmeRipDmsAccess();
     virtual void valuesChanged(CMediaResultSet *view) __asm__("FUN_083ee890");
 
+    void initialize() __asm__("FUN_083eecd0");
+    void deinitialize() __asm__("FUN_083ecfb8");
+    void tableChanged(const CHBString &table) __asm__("FUN_08f95918");
+    void selectFolders() __asm__("FUN_083eda84");
+    void selectMediaStores() __asm__("FUN_083edb24");
+    void selectMoveDelete(const CHBString &statement) __asm__("FUN_083edbc4");
+    void releaseMoveDelete() __asm__("FUN_083edc48");
+    void selectFolderDelete(const CHBString &statement) __asm__("FUN_083ee104");
+    void releaseFolderDelete() __asm__("FUN_083ee188");
+    void selectCopyQueueSize() __asm__("FUN_083ee6e0");
     bool isEncodeFormatValid(const unsigned long long &encodeFormatId) __asm__("FUN_083ed0c0");
     unsigned long long getMsIdForFolderId(const unsigned long long &folderId, CHBString &basePath)
         __asm__("FUN_083ed1e0");
@@ -68,7 +62,7 @@ private:
     void copyQueueSizeChanged(CMediaResultSet *view) __asm__("FUN_083ee784");
 
     CMediaDMSFacade *m_facade;
-    CGMmeRipDmsListener *m_listener;
+    CGMmeRipImpl *m_listener;
     CMediaResultSet *m_copyQueue;
     CMediaResultSet *m_encodeFormats;
     CMediaResultSet *m_folders;

@@ -482,6 +482,13 @@ split src/MMI3GApplication/mme/CGMmeDevCtrl.cc
 split src/MMI3GApplication/mme/CGMmeExploreImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdImpl.cc
 split src/MMI3GApplication/mme/CGMmeDvdStub.cc
+split src/MMI3GApplication/mme/CRipRequestList.cc
+split src/MMI3GApplication/mme/CGMmeRipImplViews.cc
+split src/MMI3GApplication/mme/CGMmeRipImplStates.cc
+split src/MMI3GApplication/mme/CGMmeRipImplMetadata.cc
+split src/MMI3GApplication/mme/CGMmeRipImplLife.cc
+split src/MMI3GApplication/mme/CGMmeRipImplEvents.cc
+split src/MMI3GApplication/mme/CGMmeRipImplDelete.cc
 split src/MMI3GApplication/mme/CGMmeOnOffIf.cc
 split src/MMI3GApplication/mme/CGMmeGlobalOnOffFSM.cc
 split src/MMI3GApplication/mme/CGMmeDevCtrlStates.cc

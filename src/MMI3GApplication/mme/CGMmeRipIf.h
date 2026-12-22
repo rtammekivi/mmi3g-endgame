@@ -18,6 +18,8 @@ struct CRipProgress {
 };
 
 struct CRipDestination {
+    CRipDestination();
+
     unsigned long long m_mediaId;
     unsigned long long m_folderId;
     CHBString m_folderName;
@@ -27,6 +29,8 @@ struct CRipDestination {
 struct CRipError {
     unsigned long long m_copyId;
     unsigned long long m_mediaId;
+    unsigned long long m_fileId;
+    unsigned long long m_folderId;
 };
 
 struct CRipEvent {
@@ -35,12 +39,18 @@ struct CRipEvent {
     unsigned long long m_copyId;
 };
 
+struct CRipNameTemplate {
+    CHBString m_template;
+    CHBString m_replacement;
+};
+
 class CRipMetadataList;
 
 class CGMmeRipImpl;
 
 class CGMmeRipIf {
 public:
+    CGMmeRipIf(CGMmeRipImpl *impl);
     virtual ~CGMmeRipIf();
     virtual void vf2();
     virtual void vf3();
@@ -89,6 +99,12 @@ public:
     void setMetadata(const unsigned long long &fileId, const CRipMetadataList &metadata) __asm__("FUN_083e09b0");
     void updateProgress(const CRipProgress &progress) __asm__("FUN_083dfb8c");
     void updateDestination(const CRipDestination &destination) __asm__("FUN_083dfc74");
+    void notifyEncodeFormat(const unsigned long long &encodeFormat) __asm__("FUN_083dfce8");
+    void notifyEncodingState(const int &state) __asm__("FUN_083dfd40");
+    void notifyRipMode(const int &mode) __asm__("FUN_083dfc14");
+    void notifyNameTemplate(const CRipNameTemplate &nameTemplate) __asm__("FUN_083dfda0");
+    void invalidateAttribute(unsigned id) __asm__("FUN_0845b1f4");
+    void responseSetMetadata(const int &isOk, const int &reason) __asm__("FUN_0845b358");
     void notifyError(const int &type, const int &reason, const CRipError &error) __asm__("FUN_083dfdfc");
     void notifyRipEvent(const int &type, const CRipEvent &event) __asm__("FUN_083dfe94");
 

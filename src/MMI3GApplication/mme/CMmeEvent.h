@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CGMmeIf.h"
+#include "CGMmeRipIf.h"
 #include "CMmeApi.h"
 
 struct CMmeStoreData {
@@ -36,6 +37,12 @@ struct CMmeSyncErrorData {
     int m_param;
 };
 
+struct CMmeCopyErrorData {
+    int m_type;
+    unsigned long long m_copyId;
+    unsigned long long m_mediaId;
+};
+
 struct CMmeRawData {
     char m_0[48];
 };
@@ -66,6 +73,8 @@ public:
         CMmeFolderData m_folder;
         CMmeStateData m_state;
         CMmeSyncErrorData m_syncError;
+        CRipEvent m_copy;
+        CMmeCopyErrorData m_copyError;
         CMmeRawData m_raw;
     };
     CMmeSyncStatusList m_states;
@@ -95,7 +104,6 @@ public:
     const CMmeEvent &event() const { return m_event; }
     void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
 
-private:
     CMmeEventReceiver *m_receiver;
     char m_8[16];
     CMmeEvent m_event;

@@ -69,3 +69,8 @@ const char *CGMmeJobEvent::resultName() const
     }
     return sResultUnknown;
 }
+
+CHBJobId CGMmeJobEvent::jobId() const
+{
+    return m_id;
+}

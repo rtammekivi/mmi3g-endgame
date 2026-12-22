@@ -5,22 +5,7 @@
 
 #include "CHBJob.h"
 
-struct CJobId {
-    CJobId() {}
-    CJobId(const CJobId &other) : m_index(other.m_index), m_serial(other.m_serial) {}
-    ~CJobId() {}
-    CJobId &operator=(const CJobId &other)
-    {
-        m_index = other.m_index;
-        m_serial = other.m_serial;
-        return *this;
-    }
-    int operator==(const CJobId &other) const { return m_index == other.m_index && m_serial == other.m_serial; }
-    bool isSame(const CJobId &other) const { return m_index == other.m_index && m_serial == other.m_serial; }
-
-    int m_index;
-    int m_serial;
-};
+typedef CHBJobId CJobId;
 
 extern const CJobId invalidJobId __asm__("d_09d0ad54");
 

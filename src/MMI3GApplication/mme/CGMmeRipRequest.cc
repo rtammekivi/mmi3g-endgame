@@ -3,7 +3,7 @@
 #include "CGMmeRipRequest.h"
 
 CGMmeRipRequest::CGMmeRipRequest(int type, const CHBString &name, unsigned long long id, unsigned long long option)
-    : m_type(type), m_name(name), m_mode(0), m_deleteMode(0)
+    : m_type(type), m_name(name), m_mode(0), m_next(0)
 {
     m_id = id;
     m_option = option;
@@ -11,14 +11,14 @@ CGMmeRipRequest::CGMmeRipRequest(int type, const CHBString &name, unsigned long 
 
 CGMmeRipRequest::CGMmeRipRequest(int type, const CHBString &name, const CHBString &value, unsigned long long id,
                                  unsigned long long option)
-    : m_type(type), m_name(name), m_value(value), m_mode(0), m_deleteMode(0)
+    : m_type(type), m_name(name), m_value(value), m_mode(0), m_next(0)
 {
     m_id = id;
     m_option = option;
 }
 
 CGMmeRipRequest::CGMmeRipRequest(const CHBString &files, int startMode)
-    : m_type(RIPREQUESTTYPE_RIP_MULTIPLE), m_name(files), m_mode(0), m_deleteMode(0)
+    : m_type(RIPREQUESTTYPE_RIP_MULTIPLE), m_name(files), m_mode(0), m_next(0)
 {
     m_id = 0;
     m_startMode = startMode;
@@ -26,13 +26,13 @@ CGMmeRipRequest::CGMmeRipRequest(const CHBString &files, int startMode)
 
 CGMmeRipRequest::CGMmeRipRequest(int type, const CHBString &name, int mode, unsigned long long id,
                                  unsigned long long option)
-    : m_type(type), m_name(name), m_mode(mode), m_deleteMode(0)
+    : m_type(type), m_name(name), m_mode(mode), m_next(0)
 {
     m_id = id;
     m_option = option;
 }
 
-CGMmeRipRequest::CGMmeRipRequest(int ripMode) : m_type(RIPREQUESTTYPE_SET_RIPMODE), m_mode(0), m_deleteMode(0)
+CGMmeRipRequest::CGMmeRipRequest(int ripMode) : m_type(RIPREQUESTTYPE_SET_RIPMODE), m_mode(0), m_next(0)
 {
     m_ripMode = ripMode;
     m_option = 0;

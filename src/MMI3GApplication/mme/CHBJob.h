@@ -54,19 +54,29 @@ public:
     CHBString m_customSection;
     CHBString m_icuDataFile;
     int m_alwaysUseIcu;
-    int m_72;
+    int m_ripQueueSize;
     int m_useAudioManagement;
     CHBString m_implementationName;
     unsigned char m_logDevType;
     unsigned char m_logDevInstance;
     int m_mmePriority;
     int m_reportDeletedFiles;
-    int m_96;
+    int m_cleanupCopyQueue;
 };
 
 struct CHBJobId {
     CHBJobId() {}
     CHBJobId(const CHBJobId &id) : m_queue(id.m_queue), m_job(id.m_job) {}
+    ~CHBJobId() {}
+    CHBJobId &operator=(const CHBJobId &id)
+    {
+        m_queue = id.m_queue;
+        m_job = id.m_job;
+        return *this;
+    }
+    int operator==(const CHBJobId &id) const { return m_queue == id.m_queue && m_job == id.m_job; }
+    bool isSame(const CHBJobId &id) const { return m_queue == id.m_queue && m_job == id.m_job; }
+
     int m_queue;
     int m_job;
 };
