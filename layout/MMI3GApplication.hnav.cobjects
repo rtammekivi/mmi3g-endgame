@@ -2451,6 +2451,8 @@ split src/MMI3GApplication/most/CMmeDevImplSinkName.cc
 split src/MMI3GApplication/most/CMmeDevImplStartResult.cc
 split src/MMI3GApplication/most/CMmeDevImplSyncInitResponse.cc
 split src/MMI3GApplication/most/CPMmeMostDevConfig.cc
+split src/MMI3GApplication/most/CMmeDevImplSinkInfo.cc
+split src/MMI3GApplication/most/CMmeDevImplSyncRouting.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
