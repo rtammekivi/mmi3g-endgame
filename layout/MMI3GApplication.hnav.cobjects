@@ -3937,6 +3937,8 @@ split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl_lifetime.cc
 split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
+split src/MMI3GApplication/nav/MapPresCtrl_updates.cc
+split src/MMI3GApplication/nav/MapPresCtrl_events.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc

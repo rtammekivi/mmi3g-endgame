@@ -240,6 +240,9 @@ struct CNavEvent {
 class MapPresCtrl_Nav {
 public:
     void block(const void *segments) __asm__("FUN_08569b24");
+    void requestManoeuvre() __asm__("FUN_08569bae");
+    int pendingWaypoints() const __asm__("FUN_08569b9a");
+    int metricSystem() const __asm__("FUN_08569bee");
     int isGuidanceActive() const __asm__("FUN_08569c12");
     int hasDestinations() const __asm__("FUN_08569b74");
     int waypointCount() const __asm__("FUN_08569bc2");
@@ -348,6 +351,21 @@ struct CScaleList {
     int m_count;
 };
 
+struct CMapCalculatedRoute {
+    int m_type;
+    int m_4;
+    CHBString m_name;
+};
+
+class CMapCalculatedRouteList {
+public:
+    const int &count() const { return m_count; }
+    const CMapCalculatedRoute &operator[](int index) const __asm__("FUN_0855e87c");
+
+private:
+    int m_count;
+};
+
 struct CMapViewerApp {
     static CMapViewerApp *find(const char *name) __asm__("FUN_08dca7b4");
     void setPosition(const SGPosition &position) __asm__("FUN_08dcab10");
@@ -359,7 +377,9 @@ struct CMapViewerApp {
     char m_0[220];
     float m_maximumZoom;
     CScaleList m_scales;
-    char m_228[540];
+    char m_228[436];
+    CMapCalculatedRouteList m_calculatedRoutes;
+    char m_668[100];
     int m_maximumZoomStatus;
     int m_772;
     int m_status;
@@ -371,6 +391,64 @@ public:
 
 private:
     int m_0[4];
+};
+
+class CZoomLevelList {
+public:
+    CZoomLevelList();
+    ~CZoomLevelList();
+    int count() const { return m_count; }
+    float &operator[](int index) __asm__("FUN_081139e0");
+    void append(const float &scale) __asm__("FUN_0855f764");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CManoeuvreViewList {
+public:
+    CManoeuvreViewList();
+    ~CManoeuvreViewList();
+    void append(const unsigned char &view) __asm__("FUN_08066ae0");
+
+private:
+    int m_0[4];
+};
+
+class CRouteDescriptor {
+public:
+    CRouteDescriptor(const int &type, const CHBString &name, const int &style, const int &isVisible, const int &isZoomable);
+    ~CRouteDescriptor();
+
+private:
+    int m_0[11];
+};
+
+class CRouteDescriptorList {
+public:
+    CRouteDescriptorList();
+    ~CRouteDescriptorList();
+    int count() const { return m_count; }
+    void append(const CRouteDescriptor &route) __asm__("FUN_08564c8c");
+    void insert(int index, int count, const CRouteDescriptor *routes) __asm__("FUN_08564b20");
+
+private:
+    int m_count;
+    int m_4[13];
+};
+
+struct CChangedProperty {
+    int m_source;
+    int m_routeBrowserChange;
+    int m_locationsChange;
+};
+
+struct CLocationsChange {
+    const CChangedProperty &property() const { return m_property; }
+
+    char m_0[20];
+    CChangedProperty m_property;
 };
 
 class CMapFeatures {
@@ -432,7 +510,7 @@ public:
     virtual void vf28();
     virtual void vf2c();
     virtual void vf30();
-    virtual void vf34();
+    virtual void updateZoomLevels(const CZoomLevelList &levels);
     virtual void updateZoomIndex(int index);
     virtual void setRotation(short rotation);
     virtual void vf40();
@@ -444,7 +522,7 @@ public:
     virtual void vf58();
     virtual void vf5c();
     virtual void vf60();
-    virtual void vf64();
+    virtual void updateManoeuvreViews(const CManoeuvreViewList &views);
     virtual void vf68();
     virtual void vf6c();
     virtual void updateSelectedSegments(const CSelectedSegments &segments);
@@ -581,6 +659,9 @@ public:
     void setOrientation(const int &orientation, const SGPosition &target) __asm__("FUN_085605ec");
     void setCarPosition(unsigned short x, unsigned short y) __asm__("FUN_08560698");
     void scrollRoute(int direction, const int &origin, int distance, int speed) __asm__("FUN_08560768");
+    void setZoomLevels(const CZoomLevelList &levels) __asm__("FUN_085604b4");
+    void setRemainingWaypoints(int count) __asm__("FUN_085607d4");
+    void setRouteDescriptors(const CRouteDescriptorList &routes) __asm__("FUN_085609e0");
     void selectManoeuvreView(const CManoeuvreViewKey &key, int visible) __asm__("FUN_085608dc");
     void setMapType(const int &mapType) __asm__("FUN_08560910");
 
@@ -666,6 +747,9 @@ public:
     void requestViewFreeze(const unsigned char &view, const int &freeze) __asm__("FUN_085669b8");
     void updateZoomListIndex(const int &index, const int &status) __asm__("FUN_08564484");
     void updateStatus() __asm__("FUN_085643e0");
+    void onLocationsUpdate(int change) __asm__("FUN_08568020");
+    void onLocationsChange(const CLocationsChange &change) __asm__("FUN_08568254");
+    void updateMetricSystem(int metricSystem) __asm__("FUN_08566a6c");
     void onTimer(const CHBTimerEvent &event) __asm__("FUN_08562714");
     static int runScrollTest() __asm__("FUN_085628bc");
 
@@ -710,7 +794,8 @@ private:
     int m_screenWidth;
     int m_screenHeight;
     int m_mode;
-    char m_1912[16];
+    char m_1912[12];
+    int m_activeRoute;
     int m_hasDestinationFlags;
     CViewFreeze m_viewFreeze;
 };
