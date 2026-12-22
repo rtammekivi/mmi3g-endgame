@@ -5,14 +5,11 @@ struct SPMNameNode {
     struct SPMNameNode *next;
 };
 
-struct SPMNames {
-    int f0;
-    struct SPMNameNode *first;
-};
-
 struct SPMMultiListConfig {
-    int f0[2];
+    char *name;
+    struct SPMNameNode *first;
     int temporary;
+    struct SPMMultiListConfig *next;
 };
 
 struct SPMMultiList {
@@ -33,14 +30,23 @@ struct SPMMatcher {
     int abort;
     int f32[4];
     int f48;
-    int f52[5];
+    int f52;
+    void *uniConv;
+    int f60;
+    void *wide;
+    unsigned wideSize;
     void *lists;
     void *result;
     struct SPMMultiListConfig *config;
     struct SPMMultiList *multiList;
-    int f88[4];
+    int tracing;
+    void *tracer;
+    void *traceMutex;
+    unsigned *info;
     void *compare;
     int failed;
+    int f112[2];
+    char **text;
 };
 
 int SPMMatchSCLDeleteOneSCL(struct SPMMatcher *matcher, const char *name, int temporary) __asm__("FUN_080809a8");
