@@ -11,6 +11,9 @@
 
 extern "C" {
 void *hbMemset(void *p, int value, unsigned size) __asm__("FUN_0804b7cc");
+int hbSprintf(char *text, const char *format, ...) __asm__("FUN_0804d19c");
+int GCFFV_GetListSize(GCFFV *list, int *count) __asm__("FUN_0804d27c");
+int GCFStruct_AppendFVListFV(GCFFV *list, GCFFV *fv) __asm__("FUN_0804c268");
 int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804b60c");
 int GCFStruct_ReplyFromCall(GCFStruct *call, GCFStruct **reply) __asm__("FUN_0804c508");
 }
@@ -45,6 +48,7 @@ extern const CBthsEnumName bthsPhoneCategoryNames[] __asm__("d_0996db1c");
 extern const CBthsEnumName bthsWindowMoveNames[] __asm__("d_0996daec");
 extern const CBthsEnumName bthsSpellerModeNames[] __asm__("d_0996dacc");
 extern const CBthsEnumName bthsTrustModeNames[] __asm__("d_0996da44");
+extern const CBthsEnumName bthsPinStateNames[] __asm__("d_0996da24");
 
 class CtemicGcfRef {
 public:
@@ -56,6 +60,92 @@ public:
 
 private:
     GCFStruct *m_gcf;
+};
+
+enum EBthsSmsStatus {
+    BTHS_SMS_RECEIVED_UNREAD,
+    BTHS_SMS_RECEIVED_READ,
+    BTHS_SMS_STORED_UNSENT,
+    BTHS_SMS_STORED_SENT,
+    BTHS_SMS_ALL = 5
+};
+
+enum EBthsPinState {
+    BTHS_PIN_STATE_FIRST,
+    BTHS_PIN_STATE_LAST = 7
+};
+
+enum EBthsCategory {
+    BTHS_CATEGORY_UNKNOWN,
+    BTHS_CATEGORY_OFFICE = 1,
+    BTHS_CATEGORY_HOME = 2,
+    BTHS_CATEGORY_MOBILE = 4,
+    BTHS_CATEGORY_PREFERRED = 4096
+};
+
+typedef CHBList<int> CBthsIntList;
+typedef CHBList<CHBList<int> > CBthsIntLists;
+typedef CHBList<CHBString> CBthsStringList;
+typedef CHBList<EBthsSmsStatus> SSmsStatusList;
+typedef CHBList<EBthsPinState> CBthsPinStateList;
+typedef CHBList<EBthsCategory> CBthsCategoryList;
+typedef CHBList<CHBList<EBthsCategory> > SCategoryLists;
+typedef CHBList<CtemicscpapiListener *> CBthsListenerList;
+
+template <> int &CHBList<int>::operator[](int i) __asm__("FUN_0806baf8");
+template <> const int &CHBList<int>::operator[](int i) const __asm__("FUN_080d3950");
+template <> CHBList<int>::CHBList(const CHBList<int> &other);
+template <> CHBList<int>::~CHBList();
+template <> CHBString &CHBList<CHBString>::operator[](int i) __asm__("FUN_080643b4");
+template <> const CHBString &CHBList<CHBString>::operator[](int i) const __asm__("FUN_0806c590");
+template <> CHBList<CHBString>::CHBList(const CHBList<CHBString> &other);
+template <> CHBList<CHBString>::~CHBList();
+template <> const EBthsSmsStatus &CHBList<EBthsSmsStatus>::operator[](int i) const __asm__("FUN_08fcb830");
+template <> EBthsPinState &CHBList<EBthsPinState>::operator[](int i) __asm__("FUN_08fcb190");
+template <> CHBList<EBthsPinState>::CHBList(const CHBList<EBthsPinState> &other);
+template <> CHBList<EBthsPinState>::~CHBList();
+template <> const EBthsCategory &CHBList<EBthsCategory>::operator[](int i) const __asm__("FUN_08fcc88c");
+template <> CHBList<EBthsCategory>::CHBList(const CHBList<EBthsCategory> &other);
+template <> CHBList<EBthsCategory>::~CHBList();
+template <> CHBList<EBthsCategory>::CHBList();
+template <> void CHBList<EBthsCategory>::resize(int n, const EBthsCategory &fill) __asm__("FUN_0883ea24");
+template <> void CHBList<EBthsCategory>::append(const EBthsCategory &value) __asm__("FUN_0883eb90");
+template <> CHBList<int>  &CHBList<CHBList<int> >::operator[](int i) __asm__("FUN_08fcc4d0");
+template <> CHBList<CHBList<int> >::CHBList(const CHBList<CHBList<int> > &other);
+template <> CHBList<CHBList<int> >::~CHBList();
+template <> const CHBList<EBthsCategory>  &CHBList<CHBList<EBthsCategory> >::operator[](int i) const
+        __asm__("FUN_08fcb52c");
+template <> CtemicscpapiListener *&CHBList<CtemicscpapiListener *>::operator[](int i) __asm__("FUN_08fcc0b4");
+template <> void CHBList<CtemicscpapiListener *>::resize(int n,
+                                                         CtemicscpapiListener *const &fill) __asm__("FUN_08fccc2c");
+
+template <class T> inline T listValue(const CHBList<T> &list, int i)
+{
+    return list[i];
+}
+
+template <class T> inline T listValue(CHBList<T> &list, int i)
+{
+    return list[i];
+}
+
+struct SApiVersion {
+    SApiVersion();
+    SApiVersion(const SApiVersion &other);
+    ~SApiVersion();
+
+    int protocol;
+    CHBString systemName;
+    CHBString hardwareNumber;
+    CHBString hardwareVersion;
+    CHBString softwareNumber;
+    CHBString softwareVersion;
+    CHBString serialNumber;
+    CHBString sparePartNumber;
+    CHBString info;
+    CBthsIntList moduleIds;
+    CBthsStringList moduleNames;
+    CBthsIntList applicationVersions;
 };
 
 struct SApiCall;
@@ -93,11 +183,6 @@ struct SApiSmsStorage {
     int total;
 };
 
-struct SSmsStatusList;
-struct CBthsIntList;
-struct CBthsStringList;
-struct SCategoryLists;
-struct CBthsPinStateList;
 
 struct SApiSms {
     SApiSms();
@@ -244,8 +329,8 @@ public:
     virtual int onPbkDelete(int book, int identifier, CtemicGcfRef *ref);
     virtual void slot83();
     virtual void onRespAudio(int error, int userData);
-    virtual void slot85();
-    virtual void slot86();
+    virtual void onRespVersion(SApiVersion version, int error, int userData);
+    virtual void onEventVersion(SApiVersion version);
     virtual void slot87();
     virtual void slot88();
     virtual int onAddressBookView(int mode, int viewType, const CHBString &filter, int windowSize, CtemicGcfRef *ref);
@@ -340,17 +425,19 @@ public:
     virtual int respSmsFolder(int result, CtemicGcfRef *ref) __asm__("FUN_08fc3514");
     virtual int respSmsRead(int storage, unsigned count, const int *indexList, const SApiSms *messages, int result,
                             CtemicGcfRef *ref) __asm__("FUN_08fc2a24");
-    virtual void slot74() __asm__("FUN_08fcbeac");
-    virtual int respSmsReadList(int storage, int count, const CBthsIntList &indices, const CBthsStringList &numbers,
-                                const CBthsStringList &texts, const SSmsStatusList &states, int result,
+    virtual int respSmsReadList(int storage, unsigned count, const CBthsIntList &indices, const CBthsStringList &texts,
+                                const SSmsStatusList &states, int result, CtemicGcfRef *ref) __asm__("FUN_08fcbeac");
+    virtual int respSmsReadList(int storage, unsigned count, const CBthsIntList &indices, const CBthsStringList &texts,
+                                const CBthsStringList &names, const SSmsStatusList &states, int result,
                                 CtemicGcfRef *ref) __asm__("FUN_08fcbc7c");
     virtual int eventSmsReceived(int index, int storage) __asm__("FUN_08fca334");
     virtual int eventSmsPush(int storage, unsigned count, const int *indexList,
                              const SApiSms *messages) __asm__("FUN_08fc2e80");
-    virtual int eventSmsDeleted(int storage, int count, const CBthsIntList &indices) __asm__("FUN_08fcad48");
-    virtual void slot79() __asm__("FUN_08fcba90");
-    virtual int eventSmsChanged(int storage, int count, const CBthsIntList &indices, const CBthsStringList &numbers,
-                                const CBthsStringList &texts, const SSmsStatusList &states) __asm__("FUN_08fcb864");
+    virtual int eventSmsDeleted(int storage, unsigned count, const CBthsIntList &indices) __asm__("FUN_08fcad48");
+    virtual int eventSmsPush(int storage, unsigned count, const CBthsIntList &indices, const CBthsStringList &texts,
+                             const SSmsStatusList &states) __asm__("FUN_08fcba90");
+    virtual int eventSmsChanged(int storage, unsigned count, const CBthsIntList &indices, const CBthsStringList &texts,
+                                const CBthsStringList &names, const SSmsStatusList &states) __asm__("FUN_08fcb864");
     virtual void slot81() __asm__("FUN_08fc42b8");
     virtual void slot82() __asm__("FUN_08fc4440");
     virtual int respSmsSend(int index, int result, CtemicGcfRef *ref) __asm__("FUN_08fc4624");
@@ -436,8 +523,14 @@ public:
     virtual int respAddressBookCreateEntry(int entry, int result, CtemicGcfRef *ref) __asm__("FUN_08fc8648");
     virtual int respAddressBookUpdateEntry(int result, CtemicGcfRef *ref) __asm__("FUN_08fc8720");
     virtual int respAddressBookGetProfiles(int result, CtemicGcfRef *ref) __asm__("FUN_08fc8b60");
-    virtual void slot151() __asm__("FUN_08fcc508");
-    virtual void slot152() __asm__("FUN_08fcb1c4");
+    virtual int respAddressBookProfiles(int result, CtemicGcfRef *ref, CBthsIntList ids, CBthsStringList imeis,
+                                        CBthsStringList imsis, CBthsStringList names, CBthsIntList homes,
+                                        CBthsIntList sizes, CBthsIntLists trustedIds, int used, int storages,
+                                        int maxEntries) __asm__("FUN_08fcc508");
+    virtual int respAddressBookProfiles(int result, CtemicGcfRef *ref, CBthsIntList ids, CBthsStringList imeis,
+                                        CBthsStringList imsis, CBthsStringList names, CBthsIntList homes,
+                                        CBthsIntList sizes, CBthsPinStateList pinStates, int used, int storages,
+                                        int maxEntries) __asm__("FUN_08fcb1c4");
     virtual int respAddressBookSetProfile(int result, CtemicGcfRef *ref) __asm__("FUN_08fc88c0");
     virtual int respAddressBookTrustProfile(int result, CtemicGcfRef *ref) __asm__("FUN_08fc8a30");
     virtual int respAddressBookResolve(int count, const CBthsStringList &numbers, const CBthsStringList &names,
@@ -450,7 +543,10 @@ public:
                                       const CHBString &lastName, int count, const CBthsStringList &numbers,
                                       const CBthsIntList &types,
                                       const SCategoryLists &categories) __asm__("FUN_08fc8ddc");
-    virtual void slot160() __asm__("FUN_08fcca5c");
+    virtual int eventAddressBookProfiles(CBthsIntList ids, CBthsStringList imeis, CBthsStringList imsis,
+                                         CBthsStringList names, CBthsIntList homes, CBthsIntList sizes,
+                                         CBthsIntLists trustedIds, int storages,
+                                         int maxEntries) __asm__("FUN_08fcca5c");
     virtual int eventAddressBookProfiles(CBthsIntList ids, CBthsStringList imeis, CBthsStringList imsis,
                                          CBthsStringList names, CBthsIntList homes, CBthsIntList sizes,
                                          CBthsPinStateList pinStates, int storages,
@@ -459,9 +555,10 @@ public:
     virtual int eventAddressBookAccess(int state) __asm__("FUN_08fc8fc8");
     virtual int eventAddressBookChanged(int profile, int flag) __asm__("FUN_08fc8edc");
     virtual int eventSWDLFileReady(int file, int ready, CtemicGcfRef *ref) __asm__("FUN_08fca7ec");
-    virtual int respSWDLReadFile(const void *data, int count, int result, CtemicGcfRef *ref) __asm__("FUN_08fcabc4");
+    virtual int respSWDLReadFile(const unsigned char *data, unsigned count, int result,
+                                 CtemicGcfRef *ref) __asm__("FUN_08fcabc4");
     virtual void slot167() __asm__("FUN_08fca6ac");
-    virtual void slot168() __asm__("FUN_08fcaea8");
+    virtual int eventEmergencyNumbers(CBthsStringList numbers) __asm__("FUN_08fcaea8");
     virtual int eventLanguage(const CHBString &language) __asm__("FUN_08fca540");
     virtual int eventInterfaceVersion(const CHBString &version) __asm__("FUN_08fca600");
     virtual int eventDevicePowerOff() __asm__("FUN_08fca61c");
@@ -545,9 +642,9 @@ public:
     virtual void onPbkDelete(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fc7624");
     virtual void onPbkMoveEntry(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fc7884");
     virtual void onRespAudio(BTHSAPI_CB_IF *callback, GCFStruct *gcf, int userData) __asm__("FUN_08fc91c4");
-    virtual void onRespVersion(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fcc2b8");
+    virtual void onRespVersion(BTHSAPI_CB_IF *callback, GCFStruct *gcf, int userData) __asm__("FUN_08fcc2b8");
     virtual void onEventVersion(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fcc1f4");
-    virtual void slot252() __asm__("FUN_08fcd0c8");
+    virtual int getVersion(SApiVersion &version, GCFStruct *gcf) __asm__("FUN_08fcd0c8");
     virtual void onEventSWDLFinished(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fbf974");
     virtual void onEventSWDLProgress(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fbf9c4");
     virtual void onSMSBufferState(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fc3704");
@@ -565,9 +662,11 @@ public:
     virtual void onSWDLGetFile(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fca76c");
     virtual void onSWDLReadFile(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fca918");
     virtual void onEventBthsAbort(BTHSAPI_CB_IF *callback, GCFStruct *gcf) __asm__("FUN_08fca8c4");
-    virtual void slot270() __asm__("FUN_08fcc8c0");
-    virtual void slot271() __asm__("FUN_08fcacd4");
-    virtual void slot272() __asm__("FUN_08fcce30");
+    virtual GCFFV *createCategoryList(CBthsCategoryList values) __asm__("FUN_08fcc8c0");
+    virtual GCFFV *createIntList(CBthsIntList values) __asm__("FUN_08fcacd4");
+    virtual CBthsCategoryList parseCategoryList(GCFFV *list, int max) __asm__("FUN_08fcce30");
+    void formatHex(char *text, const unsigned char *data, unsigned count) __asm__("FUN_08fcab78");
+    void startConnecting(const char *connection, CBthsListenerList &listeners) __asm__("FUN_08fccc98");
     GCFStruct *createEvent(const char *service, const char *name) __asm__("FUN_08fbdcd4");
 
     CHBString m_connection;
