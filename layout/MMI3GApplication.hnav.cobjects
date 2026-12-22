@@ -4850,6 +4850,9 @@ split src/MMI3GApplication/most/CHBLogFuncRemoveDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncCreateDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncDataChannel.cc
 split src/MMI3GApplication/most/CHBLogFuncDynArrayIns.cc
+split src/MMI3GApplication/most/CHBLogFuncMoveArrayWindow.cc
+split src/MMI3GApplication/most/CHBLogFuncSearchArrayWindow.cc
+split src/MMI3GApplication/most/CHBLogFuncPropMotherArray.cc
 split src/MMI3GApplication/most/CHBLogFuncDynArrayDel.cc
 split src/MMI3GApplication/most/CHBLogFuncMethodTrigger.cc
 split src/MMI3GApplication/most/CHBLogFuncMethodUnclassified.cc
