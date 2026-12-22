@@ -8376,3 +8376,30 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - After a header change compile every file that includes it: `clscheck.py` prints neither `differs` nor `match` for a compile error.
 - **A member reloaded after `floorf` where ours keeps its value**: GCC knows `floorf` has no side effects. `-fno-builtin-floorf`
   makes it an ordinary call.
+- **A null check the original keeps but ours folds, loads of a local that ours knows to be 0, or a spilled outer copy
+  where ours uses the inner one**: cse in the original forgot what it knew, because it follows at most 10 taken jumps from the block that set
+  the value. Count the checks in between: the original has more conditions than its code shows, folded later. Add foldable
+  tests to the chain (`else if (*list == 0 || list[i] == 0)`, `i` still 0) and sweep which and how many; with two of them
+  SSSProcess `dsrenroll/DSR_GetTEPPhonetic.c` matched. `delete_null_pointer_checks` removes a repeated test of the same
+  pointer before cse, so that one does not count.
+- **Which pseudo a copy leaves behind**: after `p = entry;` cse uses the name whose last use is later and outside the block. If the
+  original keeps the other one, assign `p` only in the arm that needs it (`if (entry < end) p = entry + size; else p = entry;`).
+- **Order of an inlined helper's locals**: spill slots follow pseudo numbers, so they give the declaration order of parameters and
+  locals; the stores of the initial zeros give the order of the address-taken ones.
+- **An assignment inside a condition keeps two tests apart**: `a != (n = x / size) * size || n != 2` gives two branches where `n`
+  set beforehand gives an `or`.
+- **A loop entered with `bra` to its bottom test, no copy of the test at the top**: the condition is an inline predicate.
+- **GCC 3.4 `-O0` frames**: locals take slots in declaration order, a block's scalars reuse freed slots newest first, and
+  temporaries come after all variables. `mov.l @..,r1; mov r1,r0` at the end is one `return var;`, a value straight in r0 is one of
+  several returns.
+- **`mov r9,r12` with one use of r12 left, though r12 should have gone to a busier variable**: the copy had more uses at
+  allocation time; `cprop_hardreg_forward` turned them back into r9 and stopped only at a label with two predecessors. Give the
+  copy its uses back: two error arms with the same message, cross-jumped later, instead of one `a == 0 || b == 0` (SSSProcess
+  `dsrenroll/DSR_CheckConsistency.c`, 414 to 104).
+- **A block of zero stores from one reload register whose own spill store is missing**: the first local set to 0 is a spilled one that is
+  overwritten before it is read (`enroll = 0; resp = 0; ... ret = 0;`). An equal zero in a second register marks the next such
+  local, there a loop counter with `= 0` in its declaration.
+- **`movt rN` stored as a zero right after a null check**: an inlined helper tests the same pointer again as `p == 0 || q == 0`. The
+  test folds, but its flag register stays behind as a known 0 and later zero stores use it.
+- **`xor #1` with `movt; and` for `ret == 0 && !done`, ours `or`**: the source compares `done != 1`; `done == 0` and `!done` merge
+  into `(ret | done) == 0` (SSSProcess `audiomatrix/AmxSvcComp_Init.c`, both).

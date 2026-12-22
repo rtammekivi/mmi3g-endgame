@@ -183,10 +183,12 @@ struct Chan {
     void *control;
     int f64;
     void *info;
-    int f72[3];
+    void *reply;
+    int f76[2];
     void *connection;
     int f88[2];
     void *queue;
+    int f100;
 };
 
 struct SttsOutput {
