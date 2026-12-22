@@ -43,10 +43,11 @@ struct CGMapGeoPosition {
 
 struct CGMapCamera {
     CGMapPosition m_center;
-    int m_reserved[2];
+    CGMapPoint m_offset;
     short m_rotation;
     float m_scale;
 
+    CGMapCamera();
     CGMapCamera(const CGMapCamera &other) __asm__("FUN_08d30ae8");
     ~CGMapCamera() __asm__("FUN_0810f6c2");
     CGMapCamera &operator=(const CGMapCamera &other) __asm__("FUN_08d30b2a");

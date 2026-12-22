@@ -7783,6 +7783,10 @@ split src/MMI3GApplication/mapviewer/CGISZoomCtrl_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCamera.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl.cc
 split src/MMI3GApplication/mapviewer/CGMap2DProxy_requests.cc
+split src/MMI3GApplication/mapviewer/CGArrayReader.cc
+split src/MMI3GApplication/mapviewer/CGMapObjectSelection_streams.cc
+split src/MMI3GApplication/mapviewer/CGMapPosition_streams.cc
+split src/MMI3GApplication/mapviewer/CGPathPosition_streams.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl_features.cc

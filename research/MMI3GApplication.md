@@ -4168,3 +4168,9 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked `082028e8` (`CGrmRouteGuidance::check`): with `-fno-gcse` and "start requested and already running" as an `if` before the
   `switch`, only a second `request == 1` test is left over; the firmware jumps past it. With gcse `this + 24` is shared and the
   registers change. The plain `switch` has the right length and the arms in the wrong order.
+
+## Map viewer value types and proxies (0x08d20000-0x08d3ffff)
+
+- `08d30f1c` (path block `>>`): the firmware loads the bit-field word at +20 before the value read into the frame, ours
+  after it. Ruled out: signed and unsigned fields, the value `int`, `unsigned`, an array or a bit-field struct, a pointer or
+  reference to the block, the mask written out on an `int` (gives the load order, but the `or` lands in the other register).
