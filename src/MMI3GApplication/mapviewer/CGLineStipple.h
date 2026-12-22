@@ -20,7 +20,15 @@ public:
     void advance(float distance) __asm__("FUN_080c4a18");
     float length() const { return m_length; }
     const CGLineColor &color() const { return m_color; }
-    CGLineColor &color() { return m_color; }
+    void setColor(const CGLineColor *color)
+    {
+        if (color) {
+            m_color.m_red = color->m_red;
+            m_color.m_green = color->m_green;
+            m_color.m_blue = color->m_blue;
+            m_color.m_alpha = color->m_alpha;
+        }
+    }
 
 private:
     void reset()

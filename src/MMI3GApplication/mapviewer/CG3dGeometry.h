@@ -4,6 +4,12 @@
 #pragma interface
 
 struct CG3dVertex {
+    void set(float x, float y, float z)
+    {
+        m_x = x;
+        m_y = y;
+        m_z = z;
+    }
     CG3dVertex &operator=(const CG3dVertex &other)
     {
         m_x = other.m_x;
@@ -17,10 +23,8 @@ struct CG3dVertex {
     float m_z;
 };
 
-class CG3dDirection {
-public:
-    CG3dDirection() {}
-    CG3dDirection(float x, float y, float z)
+struct CG3dDirection {
+    void set(float x, float y, float z)
     {
         m_coordinates[0] = x;
         m_coordinates[1] = y;
@@ -28,7 +32,6 @@ public:
     }
     void clear() { m_coordinates[0] = m_coordinates[1] = m_coordinates[2] = 0.0f; }
 
-private:
     float m_coordinates[3];
 };
 
@@ -37,32 +40,42 @@ class CGLineStipple;
 class CG3dPolyline {
 public:
     CG3dPolyline(CG3dVertex *vertices, unsigned short amount)
-        : m_vertices(vertices), m_amount(amount), m_start(0.0f, -1.0f, 0.0f), m_end(0.0f, -1.0f, 0.0f), m_isOpen(0)
     {
+        m_amount = amount;
+        m_start.set(0.0f, -1.0f, 0.0f);
+        m_end.m_coordinates[0] = 0.0f;
+        m_end.m_coordinates[1] = -1.0f;
+        m_vertices = vertices;
+        m_isCurved = 0;
+        m_end.m_coordinates[2] = 0.0f;
     }
-    void setCurve(const CG3dVertex *points, unsigned short first, unsigned amount) __asm__("FUN_080c4a94");
-    void draw(CGLineStipple *stipple, float offset) __asm__("FUN_080c5704");
-    void drawParallel(const float *width, CGLineStipple *inner, unsigned short innerAmount, CGLineStipple *border,
-                      int isFilled) __asm__("FUN_080c5734");
+    void setCurve(const CG3dVertex *points, unsigned short first, unsigned short amount) __asm__("FUN_080c4a94");
+    void draw(float offset, const CGLineStipple *stipple) __asm__("FUN_080c5704");
 
 private:
     CG3dVertex *m_vertices;
     unsigned short m_amount;
     CG3dDirection m_start;
     CG3dDirection m_end;
-    int m_isOpen;
+    int m_isCurved;
+};
+
+struct CG3dPoint2 {
+    void fill(float value) { m_coordinates[0] = m_coordinates[1] = value; }
+    float at(int index) const __asm__("FUN_080cd56c");
+    float &at(int index) __asm__("FUN_080cd5b0");
+
+    float m_coordinates[2];
 };
 
 class CG3dBounds {
 public:
-    CG3dBounds() __asm__("FUN_080cd118");
-    void extend(const CG3dVertex &vertex) __asm__("FUN_080cd5ec");
+    CG3dBounds();
+    void extend(const CG3dPoint2 &point) __asm__("FUN_080cd5ec");
 
 private:
-    float m_minX;
-    float m_minY;
-    float m_maxX;
-    float m_maxY;
+    CG3dPoint2 m_minimum;
+    CG3dPoint2 m_maximum;
 };
 
 #endif

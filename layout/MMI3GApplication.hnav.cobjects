@@ -3716,6 +3716,13 @@ split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
 split src/MMI3GApplication/mapviewer/CGMapJVRenderer.cc
 split src/MMI3GApplication/mapviewer/CG3dJVDrawList.cc
 split src/MMI3GApplication/mapviewer/CG3dJVScene.cc
+split src/MMI3GApplication/mapviewer/CG3dBounds.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSegmentBase.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicDoubleExit.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicFork2.cc
+split src/MMI3GApplication/mapviewer/CG3dJVSymbolicTurn.cc
+split src/MMI3GApplication/mapviewer/CG3dPolyline.cc
+split src/MMI3GApplication/mapviewer/CGMapSymbolicJVStyleDB.cc
 split src/MMI3GApplication/mapviewer/CGLineStipple.cc
 split src/MMI3GApplication/mapviewer/CGMapJVSignList.cc
 split src/MMI3GApplication/mapviewer/CGMapJVConsole.cc

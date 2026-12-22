@@ -12,9 +12,9 @@ CG3dJVScene::CG3dJVScene() : m_objects(0), m_width(0), m_height(0)
 
 void CG3dJVScene::clear()
 {
-    CG3dJVObject *object = m_objects;
+    CG3dJVSegmentBase *object = m_objects;
     while (object) {
-        CG3dJVObject *next = object->m_next;
+        CG3dJVSegmentBase *next = object->m_next;
         object->release();
         object = next;
     }
@@ -28,7 +28,7 @@ void CG3dJVScene::clear()
 
 void CG3dJVScene::draw(CG3dJVScene *scene, const void *style, const void *options)
 {
-    CG3dJVObject *object;
+    CG3dJVSegmentBase *object;
     for (object = m_objects; object; object = object->m_next)
         object->m_isDrawn = 0;
     for (object = m_objects; object; object = object->m_next)
@@ -36,14 +36,14 @@ void CG3dJVScene::draw(CG3dJVScene *scene, const void *style, const void *option
     m_drawList.draw(style);
 }
 
-void CG3dJVScene::add(CG3dJVObject *object)
+void CG3dJVScene::add(CG3dJVSegmentBase *object)
 {
     if (!m_objects) {
         m_objects = object;
     } else {
-        CG3dJVObject *last = m_objects;
+        CG3dJVSegmentBase *last = m_objects;
         for (;;) {
-            CG3dJVObject *next = last->m_next;
+            CG3dJVSegmentBase *next = last->m_next;
             if (!next) {
                 last->m_next = object;
                 break;

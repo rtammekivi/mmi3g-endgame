@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CGLineStipple.h"
 #include "CGMapJVRendererBase.h"
 #include "CHBTimer.h"
 #include "CHBTimerListener.h"
@@ -130,6 +131,18 @@ struct CGMapJVManeuverStyle {
     int m_18[10];
 };
 
+struct CGMapJVAnimationRange {
+    unsigned m_minimumManeuver;
+    unsigned m_maximumManeuver;
+    unsigned m_minimumFrom;
+    unsigned m_maximumFrom;
+    unsigned m_minimumState;
+    unsigned m_maximumState;
+    unsigned m_minimumDistance;
+    unsigned m_maximumDistance;
+    unsigned m_duration;
+};
+
 class CGMapSymbolicJVStyleDB {
 public:
     ~CGMapSymbolicJVStyleDB();
@@ -165,6 +178,13 @@ public:
     int showsDistance() const { return m_showDistance; }
     int showsManeuver() const { return m_maneuver.isShown(); }
     unsigned short animationInterval() const { return m_animationInterval; }
+    float laneWidth() const { return m_laneWidth; }
+    float borderWidth() const { return m_isBorderWide ? m_wideBorderWidth : m_borderWidth; }
+    const CGLineColor &lineColor() const { return m_lineColor; }
+    unsigned short animationDuration(unsigned from, unsigned maneuver, unsigned state, unsigned short distance) const
+        __asm__("FUN_080bf088");
+    int setNight(int flags, int mask) __asm__("FUN_080bfe68");
+    void updateCache() __asm__("FUN_080bf854");
 
     int m_0[7];
     int m_hasStyle;
@@ -176,7 +196,16 @@ public:
     int m_38[17];
     CGMapJVManeuverStyle m_maneuver;
     CGMapJVViewportStyle m_viewport;
-    int m_100[55];
+    int m_100[35];
+    const CGMapJVAnimationRange *m_ranges;
+    unsigned m_rangeAmount;
+    CGLineColor m_lineColor;
+    int m_1a4[9];
+    float m_laneWidth;
+    float m_borderWidth;
+    float m_wideBorderWidth;
+    int m_1d4;
+    int m_isBorderWide;
     int m_animation;
     unsigned short m_animationTime;
     unsigned short m_animationInterval;
