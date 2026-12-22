@@ -132,9 +132,13 @@ private:
     int m_4[8];
 };
 
-class CSoftwareDownloadStub {
+class CSoftwareDownloadHmi {
 public:
-    virtual ~CSoftwareDownloadStub();
+    CSoftwareDownloadHmi(void *context);
+    virtual ~CSoftwareDownloadHmi();
+
+private:
+    int m_4[6];
 };
 
 class CSwdlMostEventClient {
@@ -179,6 +183,16 @@ private:
     int m_0[4];
 };
 
+class CSwdlDeviceTypeList {
+public:
+    CSwdlDeviceTypeList();
+    ~CSwdlDeviceTypeList();
+    void append(const int &type) __asm__("FUN_0862b80c");
+
+private:
+    int m_0[4];
+};
+
 class CSPHSWDownloadStubDebug {
 public:
     CSPHSWDownloadStubDebug();
@@ -214,6 +228,8 @@ public:
     virtual void responseUpdateDlError(const CHBString &device, const int &error, const int &detail,
                                        const CHBString &text, int button);
 
+    void setDeviceTypes(const CSwdlDeviceTypeList &names) __asm__("FUN_086346d4");
+    void reportDmState(const int &state) __asm__("FUN_08633e08");
     void requestStartSwUpdate() __asm__("FUN_086340f8");
     void setDeviceNames(const CSwdlDeviceNameList &names) __asm__("FUN_086347e8");
     void setReleaseNames(const CSwdlStringList &names) __asm__("FUN_086345e0");
@@ -367,8 +383,8 @@ private:
     CSoftwareDownloadDeviceInfo *m_deviceInfo;
     CSoftwareDownloadLogging *m_logging;
     CSoftwareDownloadPresCtrl *m_presCtrl;
-    CSoftwareDownloadStub *m_480;
-    CSoftwareDownloadStub *m_484;
+    CSoftwareDownloadPresCtrl *m_480;
+    CSoftwareDownloadHmi *m_hmi;
     CHBString m_488;
     CSwdlTimer m_retryTimer;
     CSwdlTimer m_mostTimer;
