@@ -27,7 +27,7 @@ int res_env_message(int code, const char *text)
     if (env == NULL)
         return -1;
     snprintf(line, sizeof(line) - 1, "%03d %s", code, text);
-    return res_comm_putline(&env->comm, line);
+    return res_comm_send_line(&env->comm, line);
 }
 
 int res_env_attach(res_env_t *env)

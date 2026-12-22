@@ -30,3 +30,7 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
   ENOENT` as initialiser, `attr->obj = obj` before the null test, `if (attr != NULL) {...} else { io_dir_close_file(obj); ret
   = ENOMEM; }`, and `if (attr != NULL && ret == EOK)` inside the first arm (a plain `ret == EOK` gets threaded). Ruled
   out: every order of the six copies, the null arm first, `ret == EOK && attr != NULL`, `obj == NULL` first.
+- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords, all register choice (`c` in `r11` against `r12`) plus the
+  `return 0` of the inner exit. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can
+  never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer
+  addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to the input buffer.
