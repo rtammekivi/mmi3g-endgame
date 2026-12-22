@@ -547,6 +547,11 @@ struct CTelData {
     const int &disconnectReason() const { return m_disconnectReason; }
     int disconnectReasonState() const { return m_disconnectReasonState; }
     int callListState() const { return m_states.m_callList; }
+    const SCallList &calls(int &state) const
+    {
+        state = m_states.m_callList;
+        return m_calls;
+    }
     int signalQualityState() const { return m_states.m_signalQuality; }
     void getSignalQualityState(int &state) const { state = m_states.m_signalQuality; }
     const SDialService &dialService() const { return m_dialService; }
