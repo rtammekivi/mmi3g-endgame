@@ -8798,3 +8798,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `n` the zero's canonical register; the cse run after gcse keeps it only while `n` has a use that cprop cannot turn
   into a constant (a `return n` is replaced and the test goes back to `i`), and flow deletes the increments later
   (`writeRemaining`). `-da` shows it: the `.cse` dump's entry compare names the other variable.
+- **`-fno-defer-pop` that no pop shows**: a unit can be built with it while every matched function is the same under
+  both settings (the pop of a stack-argument call sits in a delay slot or right after the call either way). It shows
+  only as a register swap or a different allocation in the statement after such a call: the deferred pop is emitted
+  inside the next compare, between its operand loads and the compare, lengthens the first operand's life and local-alloc
+  hands `r1` to the other one. Two registers swapped right after a trace call with stacked arguments: try the flag on
+  the whole file first (`getProfileDataOfProfile`, `setProfileDataOfProfile`; the other 14 functions did not care).
+- **Compare operand order of a promoted local**: a `char`/`short` local is a promoted `SUBREG` at expansion, which
+  `swap_commutative_operands_p` always puts second, whichever way the source writes `==`. `cmp/eq` with that local
+  first needs the value not to be a narrow local: compare the member or `*ref` itself, or keep it in an `int`.
