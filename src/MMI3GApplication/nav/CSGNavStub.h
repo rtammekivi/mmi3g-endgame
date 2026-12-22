@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHBStub.h"
 #include "CSGNavAppData.h"
 
 class CHBStubBase {
@@ -10,16 +11,102 @@ public:
     CHBStubBase(const char *interface, int major);
     virtual ~CHBStubBase();
 
+protected:
+    int findClient(unsigned id) __asm__("FUN_0806ee48");
+    void sendAttribute(int client, CHBStubMessage *msg) __asm__("FUN_0806ed8c");
+
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_52[56];
+};
+
+class CSGNavMessage : public CHBStubMessage {
+public:
+    CSGNavAppData &data() { return m_data; }
+
 private:
-    char m_4[104];
+    CSGNavAppData m_data;
 };
 
 class CSGNavStub : public CHBStubBase {
 public:
     CSGNavStub();
     virtual ~CSGNavStub();
+    void sendAttributes(unsigned id) __asm__("FUN_08102f14");
 
 private:
+    CSGNavMessage *createMessage(const CHBStubClient &client) __asm__("FUN_080ff1cc");
+    const unsigned &attribute0() const { return m_0; }
+    const unsigned &attribute4() const { return m_4; }
+    const unsigned &attribute8() const { return m_8; }
+    const unsigned &attribute12() const { return m_12; }
+    const ENavStatus &status() const { return m_status; }
+    const ENavGuidanceStatus &guidanceStatus() const { return m_guidanceStatus; }
+    const ENavStreamStatus &streamStatus() const { return m_streamStatus; }
+    const unsigned &attribute28() const { return m_28; }
+    const ENavDemoMode &demoMode() const { return m_demoMode; }
+    const ENavPositionStatus &positionStatus() const { return m_positionStatus; }
+    const ENavRouteStatus &routeStatus() const { return m_routeStatus; }
+    const CNavRoute &route() const { return m_route; }
+    const CNavLocation &location() const { return m_location; }
+    const CNavLocationInput &locationInput() const { return m_locationInput; }
+    const ENavSpellerStatus &spellerStatus() const { return m_spellerStatus; }
+    const bool &attribute260() const { return m_260; }
+    const ENavSortOrder &sortOrder() const { return m_sortOrder; }
+    const long &attribute268() const { return m_268; }
+    const long &attribute272() const { return m_272; }
+    const CNavRouteInfo &routeInfo() const { return m_routeInfo; }
+    const int &attribute308() const { return m_308; }
+    const unsigned &attribute312() const { return m_312; }
+    const CHBString &attribute316() const { return m_316; }
+    const bool &attribute320() const { return m_320; }
+    const int &attribute324() const { return m_324; }
+    const CNavVoiceList &voiceList() const { return m_voiceList; }
+    const CNavDistanceInfo &distanceInfo() const { return m_distanceInfo; }
+    const CNavArrivalInfo &arrivalInfo() const { return m_arrivalInfo; }
+    const CNavSpellerInfo &spellerInfo() const { return m_spellerInfo; }
+    const CHBByteStream &byteStream() const { return m_byteStream; }
+    const CHBByteStream &byteStream2() const { return m_byteStream2; }
+    const CNavManeuverList &maneuverList() const { return m_maneuverList; }
+    const CNavManeuverList &maneuverList2() const { return m_maneuverList2; }
+    const CHBByteStream &byteStream3() const { return m_byteStream3; }
+    const CNavMessageInfo &messageInfo() const { return m_messageInfo; }
+    const ENavTrailMode &trailMode() const { return m_trailMode; }
+    const ENavTrailStatus &trailStatus() const { return m_trailStatus; }
+    const long &attribute600() const { return m_600; }
+    const CNavAdditionalData &additionalData() const { return m_additionalData; }
+    const int &attribute628() const { return m_628; }
+    const int &attribute632() const { return m_632; }
+    const CHBString &attribute636() const { return m_636; }
+    const CNavRouteOption &routeOption() const { return m_routeOption; }
+    const unsigned &attribute652() const { return m_652; }
+    const CNavPoiInfo &poiInfo() const { return m_poiInfo; }
+    const long &attribute692() const { return m_692; }
+    const long &attribute696() const { return m_696; }
+    const long &attribute700() const { return m_700; }
+    const long &attribute704() const { return m_704; }
+    const long &attribute708() const { return m_708; }
+    const CNavLocationElements &locationElements() const { return m_locationElements; }
+    const long &attribute1092() const { return m_1092; }
+    const CNavLocationElements &locationElements2() const { return m_locationElements2; }
+    const CNavLocationElements &locationElements3() const { return m_locationElements3; }
+    const CNavRequestLocation &requestLocation() const { return m_requestLocation; }
+    const CNavLocationElements &locationElements4() const { return m_locationElements4; }
+    const CNavLocationElements &locationElements5() const { return m_locationElements5; }
+    const CNavLocationElements &locationElements6() const { return m_locationElements6; }
+    const CNavLocationElements &locationElements7() const { return m_locationElements7; }
+    const CNavLocationElements &locationElements8() const { return m_locationElements8; }
+    const CNavPosition &position() const { return m_position; }
+    const CNavMapState &mapState() const { return m_mapState; }
+    const CNavLocation &location2() const { return m_location2; }
+    const CNavCountry &country() const { return m_country; }
+    const CNavTextInfo &textInfo() const { return m_textInfo; }
+    const CNavTimeInfo &timeInfo() const { return m_timeInfo; }
+    const CNavZoomInfo &zoomInfo() const { return m_zoomInfo; }
+    const ENavMediumStatus &mediumStatus() const { return m_mediumStatus; }
+    const CNavLocationElements &locationElements9() const { return m_locationElements9; }
+    const CNavConfiguration &configuration() const { return m_configuration; }
+
     unsigned m_0;
     unsigned m_4;
     unsigned m_8;
