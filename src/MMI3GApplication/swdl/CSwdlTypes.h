@@ -91,6 +91,7 @@ public:
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     bool operator==(const char *s) const __asm__("FUN_08609d2c");
     CSwdlString &operator=(const CSwdlString &s) __asm__("FUN_08609dd0");
+    CSwdlString &operator+=(const CSwdlString &s) __asm__("FUN_08609cd4");
     CSwdlString &append(const CSwdlString &s) __asm__("FUN_08609df0");
     CSwdlString &append(unsigned value) __asm__("FUN_086e3a00");
     CSwdlString &append(int value) __asm__("FUN_086e3d10");
@@ -104,6 +105,8 @@ public:
     int compare(const CSwdlString &s, int ignoreCase) const __asm__("FUN_086e36d8");
     CSwdlString trimmed() const __asm__("FUN_08609e5c");
     int contains(const CSwdlString &s, int from) const __asm__("FUN_086e35b0");
+    int indexOf(const CSwdlString &s) const __asm__("FUN_08609b40");
+    CSwdlString replaced(const CSwdlString &from, const CSwdlString &to) const __asm__("FUN_086e3924");
     int indexOf(const CSwdlString &s, int from) const __asm__("FUN_086e37c4");
     CSwdlString devicePath() const __asm__("FUN_0863ba08");
     const CHBString &string() const __asm__("FUN_08609d1c");

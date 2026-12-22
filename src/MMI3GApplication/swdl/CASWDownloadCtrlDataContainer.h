@@ -38,8 +38,8 @@ public:
     CSwdlString name() const __asm__("FUN_08609eac");
     void setInfo(const CSwdlDeviceInfo &info) __asm__("FUN_0865b61c");
     CSwdlDeviceInfo info() const __asm__("FUN_0865b8f4");
-    void selectModule(unsigned char module, int selection) __asm__("FUN_0865b230");
-    void selectApplication(unsigned char module, int selection) __asm__("FUN_0865b20c");
+    void selectApplication(unsigned char module, int selection) __asm__("FUN_0865b230");
+    void selectBootloader(unsigned char module, int selection) __asm__("FUN_0865b20c");
     void setSelected(int selected) __asm__("FUN_0865b250");
     CASWDLModuleInfoList &modules() { return m_modules; }
     unsigned instance() const { return m_instance; }
@@ -105,6 +105,8 @@ class CSwdlDomainList;
 
 class CASWDLMetaInfo {
 public:
+    void setSelectedDevices(const CSwdlStringList &lines) __asm__("FUN_08644590");
+    void exportLines(CSwdlFileLineList &lines, const CSwdlStringList &update) __asm__("FUN_086479b0");
     int start() __asm__("FUN_08649384");
     void setPrepared(int prepared) __asm__("FUN_0864a6a8");
     void setChecked(const CHBString &domain, const CSwdlStringList &packets, const CSwdlIntList &results, int valid)
@@ -280,6 +282,15 @@ public:
     void confirmReboot() __asm__("FUN_0867c884");
     CSwdlString updatePath() __asm__("FUN_0867516c");
     int currentMedium() __asm__("FUN_086751f8");
+    void updateStarted() __asm__("FUN_08688c94");
+    void ignoreDevice(const CSwdlString &name, int instance) __asm__("FUN_08680988");
+    int maxParallelDownloads() __asm__("FUN_086780dc");
+    CSwdlString releaseName() __asm__("FUN_08677de4");
+    int hasCriticalEvent() __asm__("FUN_0867646c");
+    void storeSettings() __asm__("FUN_0867d768");
+    void openLog(int isFirst) __asm__("FUN_08689bac");
+    void logStart() __asm__("FUN_0868704c");
+    void logDevices() __asm__("FUN_086870d4");
     int updateMedium() __asm__("FUN_08675274");
     CASWDLVersionTable *versions() __asm__("FUN_08676e40");
     CSwdlString mediumName() __asm__("FUN_0867bb00");

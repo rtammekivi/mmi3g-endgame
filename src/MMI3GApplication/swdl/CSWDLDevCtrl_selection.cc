@@ -122,9 +122,9 @@ int CSWDLDevCtrl::setSelectionForFile(const CHBString &line)
                                         instance);
                     }
                     if (compareType(type, sApplication) == 0)
-                        entry.selectModule(j, selection);
-                    else
                         entry.selectApplication(j, selection);
+                    else
+                        entry.selectBootloader(j, selection);
                     entry.setSelected(1);
                     return 1;
                 }

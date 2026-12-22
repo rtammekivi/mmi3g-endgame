@@ -7,6 +7,7 @@
 #include "CASWDLVersion.h"
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSWDLDevCtrlBase.h"
+#include "CSwdlFileLineList.h"
 #include "CSwdlTimer.h"
 
 extern const char noText[] __asm__("s_095a5a54");
@@ -102,6 +103,7 @@ private:
 
 class CSwdlLimitedLifetime {
 public:
+    void requestStart() __asm__("FUN_0863ab08");
     int isRebootAllowed() __asm__("FUN_0863a9e0");
 };
 
@@ -151,6 +153,7 @@ public:
     void acceptCheckConsistency() __asm__("FUN_08630614");
     void responseCheckConsistency(const int &result) __asm__("FUN_0862fc2c");
     void acceptSelectMedium() __asm__("FUN_086304bc");
+    void acceptStart() __asm__("FUN_08630650");
     void acceptStartDownload() __asm__("FUN_08630860");
     void acceptGetFlashState() __asm__("FUN_0863097c");
     void responseGetFlashState(const int &errors, const int &allowed, const CHBString &text, const int &progress)
@@ -277,10 +280,25 @@ public:
     void requestSelectMedium(const int &medium) __asm__("FUN_0861390c");
     void requestStartUpdate() __asm__("FUN_086185ac");
     void requestStartDownload(int allowed) __asm__("FUN_08616d68");
+    void requestStartDownload() __asm__("FUN_08616e48");
+    void onMetaInfoParsed() __asm__("FUN_08617b74");
     void requestSetVersion(const CHBString &name, const int &major, const int &minor, const int &patch)
         __asm__("FUN_0861c518");
 
 private:
+    int isMetaInfoValid(CHBString &medium) __asm__("FUN_0860d4dc");
+    void reportReleases() __asm__("FUN_08617784");
+    void applyDiagnosisSettings() __asm__("FUN_0860baf0");
+    void storeMetaInfo() __asm__("FUN_0860d294");
+    void createDirectory(const CSwdlString &path, int user) __asm__("FUN_0860bf38");
+    int selectDevice(const CHBString &line) __asm__("FUN_08610220");
+    static int mediumNumber(const CSwdlString &device, const CSwdlString &module) __asm__("FUN_0860b558");
+    static int isDeviceName(const CHBString &name) __asm__("FUN_0860b178");
+    static int isThirdPhaseDevice(const CHBString &device, const CSwdlStringList &lines) __asm__("FUN_0860d8b0");
+    int isCopyFinished(const CHBString &device, const CHBString &file, int instance, const CHBString &count)
+        __asm__("FUN_0860afe0");
+    int isMediumUsed(const CHBString &device) __asm__("FUN_0860b700");
+    int writeFile(CSwdlFileLineList &lines, const CSwdlString &path) __asm__("FUN_0860f898");
     void setDomainVersion(const CHBString &domain, const CASWDLVersion &version)
     {
         m_domainMap.insert(domain, version);
@@ -344,7 +362,8 @@ private:
     int isRegionMissing(const CSwdlString &section) __asm__("FUN_086175ac");
     int isVariantMissing(const CSwdlString &section) __asm__("FUN_08617678");
     void reportCopyProgress(const CHBString &text) __asm__("FUN_08618bc0");
-    void setCopyState(int state, int, const CHBString &file, int, const CHBString &count) __asm__("FUN_086186e4");
+    void setCopyState(int second, int third, const CHBString &file, unsigned char instance, const CHBString &count)
+        __asm__("FUN_086186e4");
 
     int m_14[5];
     CSPHSwdlSelectionStub m_stub;
@@ -399,7 +418,8 @@ private:
     int m_75c;
     int m_760;
     unsigned m_userSwdlMedium;
-    int m_768[8];
+    int m_768;
+    CSwdlFileLineList m_ignoredDevices;
     CSwdlMediaDetector *m_mediaDetector;
     int m_boloRequested;
     int m_hasCriticalEvent;
