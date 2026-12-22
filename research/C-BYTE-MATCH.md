@@ -7326,3 +7326,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`const long long entryID` in the definition); with the dependence gone its priority drops and it moves down. The
   missing pop is a call followed by the end of the function: the first arm ends in `return` and the call is written
   after the `if`, not in an `else` (`CPMMEMediaRecorderDMS::requestRootFolder` 0x87a7cd8).
+- **`mov.l @(r0,rN),rM` with the object pointer in `r0` and the far offset in `rN`, ours the other way round**: a
+  member read through a class pointer marks the pointer pseudo as the base, so the constant offset becomes the index
+  and takes `r0`. When the address is a sum (`ptr + offset` before the dereference) neither is marked and the pointer
+  takes `r0`. In C++ that sum is a conversion to a second base class: put the member first in its own base
+  (`class CRecorderPresCtrl : public CRecorderPresCtrlBase, public CRecorderCopyState`) and read it through that
+  base's inline getter (`CPMMEMediaRecorderDMS::updateSelectionState` 0x87a6870).
