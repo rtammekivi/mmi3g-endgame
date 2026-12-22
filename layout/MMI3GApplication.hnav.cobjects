@@ -3720,6 +3720,10 @@ split src/MMI3GApplication/nav/CNavEventStatistics.cc
 split src/MMI3GApplication/nav/CNavTreeReader_selectChild.cc
 split src/MMI3GApplication/nav/cdmConfigSingleDriver.cc
 split src/MMI3GApplication/nav/CNavAreaTileSearch.cc
+split src/MMI3GApplication/nav/CGdbMrdObject_dtor.cc
+split src/MMI3GApplication/nav/CRoutePlanDriver_drive.cc
+split src/MMI3GApplication/nav/CSoarTerrainHeader_isValid.cc
+split src/MMI3GApplication/nav/navAttributeToInt.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
