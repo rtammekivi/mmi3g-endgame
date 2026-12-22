@@ -22,5 +22,12 @@ int sdc_txf_mr(sdc_t *sdc, uint32_t blkno, uint32_t blkcnt, int write);
 int sdcInitCrStruct(uint16_t index, sdc_cmd_t *cmd);
 int sdcGetState(sdc_t *sdc);
 int sdcCheckOcr(sdc_t *sdc, uint32_t ocr);
+int sdcDumpCsd(const sdc_info_t *info, const uint32_t *resp);
+int sdcGetWpFlags(sdc_t *sdc, const uint32_t *resp);
+int sdcGetGeom(sdc_t *sdc, const uint32_t *resp);
+int sdcGetSpeed(sdc_t *sdc, const uint32_t *resp);
+int sdcIdentification(sdc_t *sdc);
+const char *sdcErrorStr(int error);
+int sdcSelectDeselect(sdc_t *sdc);
 
 #endif

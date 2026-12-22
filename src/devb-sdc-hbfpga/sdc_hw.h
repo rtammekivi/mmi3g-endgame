@@ -216,7 +216,8 @@ typedef struct {
     int ready;
     uint32_t blk_size;
     uint32_t blk_count;
-    uint32_t reserved18[2];
+    uint32_t speed;
+    int write_protect;
     uint16_t mid;
     uint16_t oemid;
     char name[10];
