@@ -31,6 +31,8 @@ public:
     virtual void processEvent(const CSPHTmcEngineeringNotificationEvent &event) __asm__("FUN_08946a40");
 
 private:
+    void processResponseToCSPHNavDiagInfo(const CSPHNavDiagInfoNotificationEvent &event) __asm__("FUN_089465f0");
+
     CSPHNavigationProxy *mSPHNavigationProxyPtr;
     CSGNavProxy *mSGNavProxyPtr;
     CSPHNavDiagInfoProxy *mSPHNavDiagInfoProxyPtr;

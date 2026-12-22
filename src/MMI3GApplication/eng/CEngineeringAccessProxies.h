@@ -14,6 +14,8 @@ enum {
 
 class CEngineeringNotificationEvent {
 public:
+    unsigned currentId() const { return *(const volatile unsigned *)&m_id; }
+
     char m_pad0[20];
     int m_proxy;
     int m_type;
@@ -191,6 +193,7 @@ public:
     static CSGNavProxy *createProxy(const char *name) __asm__("FUN_08105b50");
     static void releaseProxy(const char *name) __asm__("FUN_08105bd8");
     void removeNotification(CSGNavListener *listener) __asm__("FUN_08105c78");
+    int requestLineCommand(CSGNavListener *listener, const CHBString &command) __asm__("FUN_08105fb0");
 };
 
 class CSGOnOffNotificationEvent;
@@ -897,6 +900,13 @@ public:
     static CSPHTmcEngineeringProxy *createProxy(const char *name) __asm__("FUN_0906d624");
     static void releaseProxy(const char *name) __asm__("FUN_0906d680");
     void removeNotification(CSPHTmcEngineeringListener *listener) __asm__("FUN_0906d6f4");
+    const int &getSetResult() const { return m_setResult; }
+    const int &getDisabled() const { return m_disabled; }
+
+private:
+    char m_pad0[108];
+    int m_setResult;
+    int m_disabled;
 };
 
 class CSPHWavePlayerNotificationEvent;
