@@ -205,8 +205,8 @@ void CASWDownloadCtrlDataContainer::onDataRead(int handle, int bytes, int reques
     if (phase == 1) {
         int current = deviceInfo()->device();
         m_files->open(file->m_handle);
-        setHandle(controller()->fileHandle(current));
-        selectDevice(current);
+        removeOpen(controller()->fileHandle(current));
+        removeRead(current);
         controller()->prepareDevice(current);
         controller()->startDevice(current);
         controller()->setStep(device, 1);

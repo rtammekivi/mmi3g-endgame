@@ -146,6 +146,18 @@ public:
     virtual void v8();
 };
 
+class CSWRequestMap {
+public:
+    int count() const { return m_count; }
+    const int &request(int index) const __asm__("FUN_0865c6f8");
+    int &device(int index) __asm__("FUN_0865c7c8");
+    void removeAt(int index) __asm__("FUN_086620f0");
+
+private:
+    int m_count;
+    int m_4[6];
+};
+
 class CSWFileClient {
 public:
     CSWFileClient(void *section);
@@ -154,11 +166,14 @@ public:
     virtual void v3();
     virtual void v4();
     int deviceOf(int request) __asm__("FUN_086cd604");
-    void selectDevice(int device) __asm__("FUN_086cd744");
-    void setHandle(int handle) __asm__("FUN_086cd7cc");
+    int readRequestOf(int device) __asm__("FUN_086cd588");
+    void removeRead(int device) __asm__("FUN_086cd744");
+    void removeOpen(int device) __asm__("FUN_086cd7cc");
 
 private:
-    char m_4[60];
+    CSWRequestMap m_opens;
+    CSWRequestMap m_reads;
+    void *m_section;
 };
 
 class CSWMediaClient {

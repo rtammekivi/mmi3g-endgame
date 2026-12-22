@@ -2236,6 +2236,8 @@ split src/MMI3GApplication/swdl/IASWDLDeviceInfo.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThreadCheck.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopyThreadWrite.cc
 split src/MMI3GApplication/swdl/CRBLogDevSoftwareDownload.cc
+split src/MMI3GApplication/swdl/CASWDLManagerStates.cc
+split src/MMI3GApplication/swdl/CSWFileClient.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc
