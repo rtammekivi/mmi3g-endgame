@@ -7940,3 +7940,4 @@ split src/MMI3GApplication/tmc/CTmcMessageStore_collect.cc
 split src/MMI3GApplication/tmc/CTmcRoadKey.cc
 split src/MMI3GApplication/tmc/CGTmcSortVector.cc
 split src/MMI3GApplication/tmc/CGTmcVehicleDistanceFilter.cc
+split src/MMI3GApplication/mapviewer/CGMapValueTypes.cc
