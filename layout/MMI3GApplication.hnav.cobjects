@@ -4560,5 +4560,6 @@ split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlLists.cc
 split src/MMI3GApplication/mapviewer/CNavigationApplication.cc
+split src/MMI3GApplication/mapviewer/CMapConfiguratorQNX.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
