@@ -1,0 +1,58 @@
+%C options
+Options:
+ -B                      Do not detach to background
+ -S                      Log to stderr instead of slogger
+ -G <graph>,<setting>    Apply the <setting> to <graph>
+ -M <module>,<setting>   Apply the <setting> to <module>
+ -o <setting>            Apply the <setting> to global options
+ -D                      Log more debug info
+ -q                      Log less info
+ -c file                 Use that config file instead of the builtin defaults
+ -C                      Print out the builtin default configuration and then exit
+
+<setting> can be one of:
+
+  <attribute>=<value>    Set the <attribute> to <value>
+  <attribute>=           Delete the <attribute>
+  <attribute>            Set the <attribute> to 1
+
+
+Options for graph module "cdda_trackplayer":
+
+ -M cdda_trackplayer,skip-on-error = <skip>[,<grow>,<max>]
+ -M cdda_trackplayer,queue-size = <N>		  Set amount of data queued to N buffers.
+ -M cdda_trackplayer,queue-time = <N>		  Set amount of time queued to N ms.
+ -M cdda_trackplayer,prefetch=<mode>          Change prefetch behaviour.
+ -M cdda_trackplayer,dts_writer=<filter>  	  Use <filter> as the dts writer
+
+Options for graph module "mmf_graphbuilder":
+
+ -M mmf_graphbuilder,audio_writer=<filter>  Use <filter> as the audio writer
+                                            (overrides -Mmmf,audio_writer=...)
+ -M mmf_graphbuilder,queue1-size=<N>        Set the queue filter size in buffers
+ -M mmf_graphbuilder,queue1-pre-hw=<N>      Set the queue high watermark in percent
+ 											of queue1-time.
+ -M mmf_graphbuilder,queue1-pre-lw=<N>      Set the queue low watermark in percent
+ 											of queue1-time.
+ -M mmf_graphbuilder,queue1-time=<N>        Set the queue filter size in milliseconds.
+ 											(if size in buffers is big enough)
+ -M mmf_graphbuilder,queue2-size=<N>        Set the queue filter size in buffers
+ -M mmf_graphbuilder,queue2-pre-hw=<N>      Set the queue high watermark in percent
+  											of queue2-time.
+ -M mmf_graphbuilder,queue2-pre-lw=<N>      Set the queue low watermark in percent
+  											of queue2-time.
+ -M mmf_graphbuilder,queue2-time=<N>        Set the queue filter size in milliseconds.
+  											(if size in buffers is big enough)
+ -M mmf_graphbuilder,pre-buffer=<mode>      Set pre-buffering mode
+ -M mmf_graphbuilder,transition=<mode>      Set transition mode
+
+Options for graph module "mmf_trackplayer":
+
+ -M mmf_trackplayer,skip-on-error=<skip>[,<grow>,<max>]
+ -M mmf_trackplayer,prefetch=<mode>                    Change prefetch behaviour.
+
+Options for module "mmf":
+
+ -M mmf,dlldir=<directory>              Search <directory> for filter DLLs
+ -M mmf,keepdlls=none|used|all          Keep DLLs in memory when not in use
+ -M mmf,audio_writer=<filter>           Use <filter> as the audio writer
