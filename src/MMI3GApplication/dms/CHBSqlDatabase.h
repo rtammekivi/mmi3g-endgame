@@ -163,7 +163,7 @@ enum {
     CHECK_FILE_CLOSED = 8
 };
 
-enum { SQL_EXPORT_SINGLE = 0, SQL_EXPORT_FIRST = 1, SQL_EXPORT_LAST = 2, SQL_EXPORT_COMPLETE = 4 };
+enum { SQL_EXPORT_SINGLE = 0, SQL_EXPORT_FIRST = 1, SQL_EXPORT_LAST = 2, SQL_EXPORT_CANCEL = 3, SQL_EXPORT_COMPLETE = 4 };
 
 class CHBSqlDatabase {
 public:
@@ -190,8 +190,8 @@ public:
     bool removeFile() __asm__("FUN_08324dbc");
     bool getSchema(CHBSqlSchema &schema) __asm__("FUN_08326f44");
     bool getMetadata(CHBSqlMetadata &metadata) __asm__("FUN_0832487c");
-    bool executeFile(const char *file, const CHBSqlStringList &parameters, int &count, int delimiter, int prefixed,
-                     const char *prefix, int flags) __asm__("FUN_0832639c");
+    bool insertRows(const char *insert, const CHBSqlStringList &rows, int &inserted, const char delimiter,
+                    int updatesExisting, const char *update, int step) __asm__("FUN_0832639c");
     bool tableExists(const char *name, int *exists) __asm__("FUN_08324b6c");
     bool readVersion(int *version) __asm__("FUN_08326280");
     bool checkConnection(const CHBString &name) __asm__("FUN_08324d2c");

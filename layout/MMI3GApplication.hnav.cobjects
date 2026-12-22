@@ -157,6 +157,7 @@ split src/MMI3GApplication/dms/CHBSqlJobAttachDetach.cc
 split src/MMI3GApplication/dms/CHBSqlJobOpenDatabase.cc
 split src/MMI3GApplication/dms/CHBSqlJobBackup.cc
 split src/MMI3GApplication/dms/CHBSqlJobExportData.cc
+split src/MMI3GApplication/dms/CHBSqlDatabaseRows.cc
 split src/MMI3GApplication/dms/CHBVariantBlockRelease.cc
 split src/MMI3GApplication/dms/CHBSqlProfile.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteWithoutTransactionEvent.cc
@@ -3678,6 +3679,7 @@ split src/MMI3GApplication/nav/CGRouteCalculationStates.cc
 split src/MMI3GApplication/nav/CGWaypointOperatingMode.cc
 split src/MMI3GApplication/nav/LIGetValueListStatus.cc
 split src/MMI3GApplication/nav/CGSignPostParser.cc
+split src/MMI3GApplication/nav/CGSignPostText.cc
 split src/MMI3GApplication/nav/CNavSegmentId.cc
 split src/MMI3GApplication/nav/CGSegmentInfo.cc
 split src/MMI3GApplication/nav/CGSignPostDescription.cc

@@ -52,12 +52,12 @@ int CHBSqlJobExecuteBatch::execute()
 {
     if (m_database->isOpen()) {
         if (m_prefixed) {
-            if (m_database->executeFile(m_file.c_str(), m_parameters, m_count, ';', 1, m_prefix.c_str(), m_flags))
+            if (m_database->insertRows(m_file.c_str(), m_parameters, m_count, ';', 1, m_prefix.c_str(), m_flags))
                 sendResult();
             else
                 sendError(CHBSqlResult(m_database->errorCode()), CHBString(m_database->errorMessage()));
         } else {
-            if (m_database->executeFile(m_file.c_str(), m_parameters, m_count, ';', 0, noPrefix, m_flags))
+            if (m_database->insertRows(m_file.c_str(), m_parameters, m_count, ';', 0, noPrefix, m_flags))
                 sendResult();
             else
                 sendError(CHBSqlResult(m_database->errorCode()), CHBString(m_database->errorMessage()));
