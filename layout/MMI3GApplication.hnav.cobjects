@@ -6723,6 +6723,7 @@ split src/MMI3GApplication/mapviewer/CPMapConfiguratorQNXStaticInit.cc
 split src/MMI3GApplication/mapviewer/CPMapViewImplQNXStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleManeuverStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleRouteStaticInit.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleRouteTracesStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleTrailStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGPRFEngineStaticInit.cc
 split src/MMI3GApplication/mapviewer/CGRegularMeshStaticInit.cc
