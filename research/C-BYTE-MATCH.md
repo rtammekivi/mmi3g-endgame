@@ -6874,3 +6874,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `GdmDb_GetEnumValue.c`).
 - **Out-parameter zeroes stored from r0 while the first local uses r1**: another local of the same block starts at 0
   in between (`int r = 0;`), and later zeroes reuse its register (SSSProcess `GdmDb_LoadTimeouts.c`).
+- Two callee-saved registers swapped everywhere (`ret` in r11, the pointer in r10): the allocator ranks by reference
+  count over live length, so change the number of assignments, not the declaration order. Split `if (a == 0 || b == 0)
+  ret = 6;` into `if`/`else if` with the same body: cross-jumping merges the copies and only the ranking changes.
+- Two error calls that stay separate although they look alike: put `ret = 9;` after the call in one of them and before it
+  in the other. The same order in both gets them cross-jumped.
+- A zero stored from the register of another variable: cse uses the equal variable whose last use comes latest, so
+  declare the locals that are stored first before the long-lived `ret = 0`.
+- A pointer reloaded after a store in ours only (`p->h[i].state = 0` then `p->h[i].data`): make the state an `enum`, whose
+  alias set differs from the `int` index.
+- `r = ""; if (cmp == 0) r = value;` in the original comes from `if (cmp != 0) r = ""; else r = value;`, not from `?:`.

@@ -1,5 +1,6 @@
 typedef struct {
     char *str;
+    unsigned int len;
 } dynstring_t;
 
 struct PrompterParams {
@@ -34,10 +35,12 @@ struct PromptText {
     const char *text;
 };
 
+enum PromptDataState { PROMPT_DATA_EMPTY, PROMPT_DATA_RESERVED, PROMPT_DATA_PREPARED };
+
 struct PromptHandle {
-    void *f0;
+    enum PromptDataState f0;
     void *f4;
-    int f8;
+    unsigned int f8;
 };
 
 struct PromptDomain {
