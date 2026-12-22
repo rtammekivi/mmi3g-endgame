@@ -718,6 +718,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult2.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlResult3.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_switches.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_stations.cc
+split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_dtor.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_events.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_requests.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_lists.cc

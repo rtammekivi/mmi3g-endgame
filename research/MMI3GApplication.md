@@ -2816,6 +2816,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `087deb98` (device station to station): the argument values are read into locals before the call, as in the
     original, but the three `hdState != 0` tests then share one `mov #-1` or lose the second `tst`, and the station
     and device registers `r8`/`r9` swap (about 25 forms, with and without `-fno-gcse`).
+  - `087e0eb4` (constructor): the base constructors, vtables, initialiser list and the calls match; the original keeps
+    the `0x4fc` member base in `r11` from the initialiser list to the timers and loads `0x47c` again at the fourth
+    assert, ours loads `0x4fc` again at the fifth. Needs `-fcheck-new`; `if (!x) if (!x) assert` on the second or third
+    assert ends the cse path there. Ruled out: doubled tests on every assert and timer, `-fno-gcse`, branches in the
+    initialisers.
   - `087e31e4` (waveband info): only `isEnabled` and the list append address swap `r12`/`r13`.
 - Parked: `087d4058` (`CPMMEBaseDBLCtrl::setActiveMedia`, 43 of 462 halfwords differ): the filename pointer and the
   `isEmpty()` result swap r1/r2, and the delay slot of the `entryId == 0` branch is filled from the target instead of

@@ -1,14 +1,22 @@
 #ifndef CAMFMTUNERPRESCTRL_H
 #define CAMFMTUNERPRESCTRL_H
+#pragma interface
 
 #include "CHBTrace.h"
 #include "CHBString.h"
 
+class CTimerClient;
+
 class CHBTimer {
 public:
+    CHBTimer(CTimerClient *client);
+    ~CHBTimer();
     void stop() __asm__("FUN_08094a38");
     void start(int ms, int count) __asm__("FUN_08094afc");
     int operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
+
+private:
+    int m_0[4];
 };
 
 struct CHBTimerEvent {
@@ -206,12 +214,18 @@ struct SStationHD {
 
 class CSGClient {
 public:
-    virtual void clientSlot();
+    CSGClient() {}
+    virtual ~CSGClient() {}
+    virtual void processUpdate();
     int m_4[3];
 };
 
+class CAMFMTunerClient;
+class CHDTunerClient;
+
 class CSGAMFMTunerProxy {
 public:
+    void addClient(unsigned id, CAMFMTunerClient *client) __asm__("FUN_08faef78");
     void requestTuneStation(const STuneStation &station) __asm__("FUN_08faefe0");
     void requestSeek(const int &direction, int mode) __asm__("FUN_08faf024");
     void requestAbortSeek() __asm__("FUN_08faf064");
@@ -307,6 +321,7 @@ public:
 
 class CSGHDTunerProxy {
 public:
+    void addClient(unsigned id, CHDTunerClient *client) __asm__("FUN_08fad9f8");
     void requestSetMode(const int &mode) __asm__("FUN_08fada5c");
     void requestSelectStation(const SStationHD &station) __asm__("FUN_08fada90");
 
@@ -316,12 +331,26 @@ public:
     int modeStatus;
 };
 
-class CHDAttribute {
+class CSGHDTunerEngineeringProxy;
+class CLogDevClient;
+
+class CHDNotifier {
+public:
+    void attach(CLogDevClient *client) __asm__("FUN_08c6dc20");
+    void detach(CLogDevClient *client) __asm__("FUN_08c6e32c");
+};
+
+class CLogDevice {
+public:
+    void detach(CLogDevClient *client) __asm__("FUN_08c6f068");
+};
+
+class CHDAttribute : public CHDNotifier {
 public:
     int request(int kind) __asm__("FUN_08c5ae20");
 };
 
-class CHDSwitchAttribute {
+class CHDSwitchAttribute : public CHDNotifier {
 public:
     int request(int kind) __asm__("FUN_08c5b6ac");
 };
@@ -366,13 +395,19 @@ public:
     int setSwitch(int on) __asm__("FUN_087dc038");
 };
 
-class CHDMeasurementsResetAttribute {
+class CHDMeasurementsResetAttribute : public CHDNotifier {
 public:
     int request(int kind) __asm__("FUN_08c65774");
 };
 
-class CHDTunerDevice {
+class CHDTunerDevice : public CLogDevice {
 public:
+    CHDNotifier *availability() __asm__("FUN_084ec4d4");
+    CHDNotifier *stationInfo() __asm__("FUN_084ec6c8");
+    CHDNotifier *activeStation() __asm__("FUN_084ec6b4");
+    CHDNotifier *signalState() __asm__("FUN_084ec6dc");
+    CHDNotifier *signalQuality() __asm__("FUN_084ec6f4");
+    CHDNotifier *errorRate() __asm__("FUN_084ec420");
     CHDBlendingAttribute *blending() __asm__("FUN_084ec814");
     CHDCalibrationAttribute *calibration() __asm__("FUN_084ec724");
     CHDAttribute *softwareVersion() __asm__("FUN_084ec754");
@@ -417,6 +452,8 @@ enum EPersistencyKey { PERSISTENCY_FM_LIST = 1, PERSISTENCY_MW_LIST, PERSISTENCY
 
 class CSGPersistencyProxy {
 public:
+    void addClient(const CHBString &name) __asm__("FUN_08529688");
+    void removeClient(const CHBString &name) __asm__("FUN_085296cc");
     int requestStoreData(CSGClient *client, const CHBString &name, int key, const CInterfaceVersion &version,
                          const CHBBinData &data, const int &storage, const int &mode) __asm__("FUN_08529710");
 
@@ -429,16 +466,14 @@ public:
 class CPresCtrlBase {
 public:
     CPresCtrlBase();
-    virtual void ctrlSlot0();
-    virtual void ctrlSlot1();
+    virtual ~CPresCtrlBase();
     int m_4[4];
 };
 
 class CSPHAMFMTunerStub {
 public:
     CSPHAMFMTunerStub();
-    virtual void stubSlot0();
-    virtual void stubSlot1();
+    virtual ~CSPHAMFMTunerStub();
     virtual void stubSlot2();
     virtual void stubSlot3();
     virtual void setActiveStation(const SStation &station);
@@ -450,7 +485,7 @@ public:
     virtual void setAF(int on);
     virtual void setREG(const int &mode);
     virtual void setOccupation(int occupation);
-    virtual void setDeviceState(const int &state);
+    virtual void setDeviceState(const int &state) __asm__("FUN_0912b438");
     virtual void stubSlot14();
     virtual void stubSlot15();
     virtual void stubSlot16();
@@ -470,6 +505,8 @@ public:
     virtual void responseSelectStation(const int &status);
     virtual void responseSeekStation(const int &status);
     virtual void responseAutostore(const int &status);
+    virtual void stubSlot33();
+    virtual void stubSlot34();
     void notifyChanged(unsigned id) __asm__("FUN_0912aed0");
 
     int m_24[26];
@@ -487,8 +524,7 @@ public:
 class CSPHAMFMTunerEngineeringStub {
 public:
     CSPHAMFMTunerEngineeringStub();
-    virtual void engSlot0();
-    virtual void engSlot1();
+    virtual ~CSPHAMFMTunerEngineeringStub();
     virtual void engSlot2();
     virtual void engSlot3();
     virtual void setTestMode(const int &mode);
@@ -498,7 +534,7 @@ public:
     virtual void engSlot8();
     virtual void engSlot9();
     virtual void engSlot10();
-    virtual void setBackgroundTuner(const int &mode);
+    virtual void setBackgroundTuner(const int &mode) __asm__("FUN_0912ea0c");
     virtual void engSlot12();
     virtual void setRegionCode(const int &region);
     virtual void setAnnouncementStatusV(const int &status);
@@ -506,6 +542,29 @@ public:
     virtual void engSlot16();
     virtual void engSlot17();
     virtual void setLinkingDevice(int available);
+    virtual void engSlot19();
+    virtual void engSlot20();
+    virtual void engSlot21();
+    virtual void engSlot22();
+    virtual void engSlot23();
+    virtual void engSlot24();
+    virtual void engSlot25();
+    virtual void engSlot26();
+    virtual void engSlot27();
+    virtual void engSlot28();
+    virtual void engSlot29();
+    virtual void engSlot30();
+    virtual void engSlot31();
+    virtual void engSlot32();
+    virtual void engSlot33();
+    virtual void engSlot34();
+    virtual void engSlot35();
+    virtual void engSlot36();
+    virtual void engSlot37();
+    virtual void engSlot38();
+    virtual void engSlot39();
+    virtual void engSlot40();
+    virtual void engSlot41();
     void setAnnouncementStatus(const int &status) __asm__("FUN_0912e95c");
     void setAnnouncementSwitch(const int &mask) __asm__("FUN_0912e8fc");
     void setAnnouncementMask(unsigned char mask) __asm__("FUN_0912e8c0");
@@ -527,26 +586,71 @@ public:
 class CSGPersistencyClient {
 public:
     CSGPersistencyClient();
-    virtual void persistencySlot();
+    virtual ~CSGPersistencyClient();
+    virtual void persistencySlot2();
+    virtual void persistencySlot3();
+    virtual void persistencySlot4();
+    virtual void persistencySlot5();
+    virtual void persistencySlot6();
+    virtual void persistencySlot7();
+    virtual void persistencySlot8();
+    virtual void persistencySlot9();
+    virtual void persistencySlot10();
+    virtual void persistencySlot11();
     void responseStoreGeneralData(const CHBString &name) __asm__("FUN_08527458");
     void responseLoadGeneralData(const CHBString &name) __asm__("FUN_085273bc");
     int m_920[26];
 };
 
 class CAMFMTunerClient : public CSGClient {
+public:
+    CAMFMTunerClient();
+    virtual ~CAMFMTunerClient();
+    virtual void processUpdate();
 };
+
 class CEngineeringClient : public CSGClient {
+public:
+    CEngineeringClient();
+    virtual ~CEngineeringClient();
+    virtual void processUpdate();
 };
+
 class CTimerClient : public CSGClient {
+public:
+    CTimerClient();
+    virtual ~CTimerClient();
+    virtual void processUpdate();
 };
+
 class CLogDevClient : public CSGClient {
+public:
+    CLogDevClient();
+    virtual ~CLogDevClient();
+    virtual void processUpdate();
 };
+
 class CPersistencyClient : public CSGClient {
+public:
+    CPersistencyClient();
+    virtual ~CPersistencyClient();
+    virtual void processUpdate();
 };
+
 class CHDTunerClient : public CSGClient {
+public:
+    CHDTunerClient();
+    virtual ~CHDTunerClient();
+    virtual void processUpdate();
 };
+
 class CHDTunerEngineeringClient : public CSGClient {
+public:
+    CHDTunerEngineeringClient();
+    virtual ~CHDTunerEngineeringClient();
+    virtual void processUpdate();
 };
+
 
 enum EWaveband { WAVEBAND_UNKNOWN, WAVEBAND_FM, WAVEBAND_SW, WAVEBAND_MW, WAVEBAND_LW };
 
@@ -564,6 +668,8 @@ class CAMFMTunerPresCtrl : public CPresCtrlBase,
                            public CHDTunerClient,
                            public CHDTunerEngineeringClient {
 public:
+    CAMFMTunerPresCtrl();
+    virtual ~CAMFMTunerPresCtrl();
     virtual void getInterfaceVersion();
     virtual void processLogDevInfoEvent(const void *event) __asm__("FUN_087e216c");
     virtual void processTimerEvent(const CHBTimerEvent &event) __asm__("FUN_087e0b04");
@@ -601,6 +707,7 @@ public:
     virtual void processTunerEvent(const CHBUpdateEvent &event) __asm__("FUN_087e33a8");
     virtual void processEngineeringEvent(const CHBUpdateEvent &event) __asm__("FUN_087dea58");
     virtual void processHDTunerEvent(const CHBUpdateEvent &event) __asm__("FUN_087ddea0");
+    virtual void processHDEngineeringEvent(const CHBUpdateEvent &event) __asm__("FUN_087ddfb8");
 
     const char *getWavebandName(int waveband) __asm__("FUN_087dc474");
     int toDeviceWaveband(int waveband) __asm__("FUN_087dc598");
@@ -661,7 +768,7 @@ private:
     CSGPersistencyProxy *m_persistency;
     const char *m_persistencyName;
     int m_deviceReady;
-    char *m_followingMaster;
+    CLogDevice *m_followingMaster;
     int m_followingMasterConnected;
     int m_followingMasterActive;
     int m_linkingDevice;
@@ -707,6 +814,7 @@ private:
     CHBTimer *m_selectHDTimer;
     CHDTunerDevice *m_hdDevice;
     CSGHDTunerProxy *m_hdTuner;
+    CSGHDTunerEngineeringProxy *m_hdEngineering;
 };
 
 #endif

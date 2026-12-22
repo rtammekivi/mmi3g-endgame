@@ -6843,3 +6843,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `extu.b` needs the `&&` inside an inline function returning `int`.
 - Bit-field stores through a byte address recomputed for every field (`mov r11,r1; bf.s; add #10,r1`) come from
   an inline accessor returning the flag struct by reference (`getFlags().rds = 1`), not from `flags.rds` or a setter.
+- **`this + K` of a base or member shared across the whole function where the original computes it again**: cse follows
+  a path over `if (x) call();` blocks only while each skipped label has one use. A second test of the same value
+  (`if (m_timer) delete m_timer;`, where `delete` tests again) gives the label two uses and ends the path, so later
+  uses compute the address afresh (`CAMFMTunerPresCtrl_dtor.cc`: one explicit test among six deletes).
+- **A list of plain `new T(this)` without a null test in ours, `tst r0,r0; bt.s` in the original**: `-fcheck-new`.
