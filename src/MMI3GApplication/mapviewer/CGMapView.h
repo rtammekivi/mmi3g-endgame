@@ -280,6 +280,7 @@ public:
     const CGMapPosition &carOffset() const { return m_carOffset; }
     void setCarOffset(const CGMapPosition &offset) { m_carOffset = offset; }
     const CGMapArea &viewport() const { return m_viewport; }
+    int hasViewport() const { return m_viewport.extent().x() && m_viewport.extent().y(); }
     const CGMapViewCamera &camera() const { return m_camera; }
 
 private:
@@ -393,7 +394,7 @@ public:
     virtual void reserved56(); virtual void reserved57(); virtual void reserved58(); virtual void reserved59();
     virtual void reserved60(); virtual void reserved61();
     virtual void setMarkerMode(int mode);
-    virtual void reserved63(); virtual void reserved64(); virtual void zoomModeChanged(const int &mode); virtual void reserved66();
+    virtual void reserved63(); virtual void reserved64(); virtual void zoomModeChanged(const int &mode); virtual void mapHidden();
     virtual int cancel(int changes);
 
     int m_reserved[5];
@@ -491,6 +492,13 @@ public:
             m_proxy->setViewport(window, viewport);
     }
     void updateWindow(int window, int isVisible, void *context, int stackSize) __asm__("FUN_08d216a8");
+    void requestDraw(const CGMapViewWindow &window, int isVisible)
+    {
+        if (!m_proxy)
+            hbAssertFailed(349, mapViewFile);
+        else
+            m_proxy->requestDraw(this, window, isVisible);
+    }
     void requestDraw(const CGMapViewWindow &window)
     {
         if (!m_proxy)
@@ -948,6 +956,7 @@ public:
     void updateVisibleTiles() __asm__("FUN_08d356e8");
     void followCar() __asm__("FUN_08d37d64");
     int findObject(const CGMapTileKey &tile, unsigned short segment, const CGMapRectPoint &position, CGMapObjectHandle &object, short &index, CGMapRectPoint &offset) const __asm__("FUN_08d37b18");
+    void draw() __asm__("FUN_08d39228");
     void updateMatrix() __asm__("FUN_08d34d48");
     void updateVisibleRect() __asm__("FUN_08d38224");
     CGMapAxisParallelRect square(int size, const CGMapRectPoint &center) const __asm__("FUN_08d37318");
@@ -1029,6 +1038,7 @@ private:
     int m_mode;
     int m_reservedTarget[2];
     CGMapViewTargetState m_targetState;
+    int m_isSuspended;
 };
 
 #endif
