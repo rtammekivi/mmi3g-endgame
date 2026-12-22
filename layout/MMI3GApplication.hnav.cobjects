@@ -887,6 +887,12 @@ split src/MMI3GApplication/hb/CHBDmsRow.cc
 split src/MMI3GApplication/mme/CPMediaList.cc
 split src/MMI3GApplication/mme/CPMMESyncMachine.cc
 split src/MMI3GApplication/hb/CHBThread.cc
+split src/MMI3GApplication/hb/CIODevice.cc
+split src/MMI3GApplication/hb/HBOperatingSystem.cc
+split src/MMI3GApplication/hb/CHBProcessOptions.cc
+split src/MMI3GApplication/hb/HBTermination.cc
+split src/MMI3GApplication/hb/CHBThreadInfoVector.cc
+split src/MMI3GApplication/hb/CLocalDevice.cc
 split src/MMI3GApplication/hb/CHBWorkerThread.cc
 split src/MMI3GApplication/hb/CHBDoubleBarrier.cc
 split src/MMI3GApplication/hb/CHBRootServiceStub.cc
