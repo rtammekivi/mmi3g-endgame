@@ -4570,6 +4570,8 @@ split src/MMI3GApplication/audio/subsystemCtor.cc
 split src/MMI3GApplication/audio/CSPHStreamWriteString.cc
 split src/MMI3GApplication/audio/CSPPersistenceEngineeringResponse.cc
 split src/MMI3GApplication/audio/flaggedValueEquals.cc
+split src/MMI3GApplication/audio/DABShortLabel.cc
+split src/MMI3GApplication/audio/CDefaultTables.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
 split src/MMI3GApplication/fam14/fam14_f11.cc
 split src/MMI3GApplication/fam14/fam14_f12.cc
