@@ -151,6 +151,7 @@ public:
     CTmcEventText();
     CTmcEventText(int minCode, int maxCode, int icon, int priority);
     virtual ~CTmcEventText();
+    static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     virtual int precedes(const CTmcEventText &other) const;
     CTmcEventText &operator=(const CTmcEventText &other) __asm__("FUN_085b060c");
     CTmcStringList lines() const __asm__("FUN_085bc2b0");
