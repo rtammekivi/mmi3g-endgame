@@ -7900,3 +7900,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - An unused 4-byte slot behind a trace object is an empty scope object.
 - "Internal compiler error" on the first function of a file: a virtual of a secondary base (with a thunk) cannot come first.
 - After a header change compile every file that includes it: `clscheck.py` prints neither `differs` nor `match` for a compile error.
+- **A member reloaded after `floorf` where ours keeps its value**: GCC knows `floorf` has no side effects. `-fno-builtin-floorf`
+  makes it an ordinary call.
