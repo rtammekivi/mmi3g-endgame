@@ -2386,6 +2386,12 @@ split src/MMI3GApplication/most/CtemicphonebookmostdeviceCtrl.cc
 split src/MMI3GApplication/most/CtemicphonebookmostdeviceCtrl_download.cc
 split src/MMI3GApplication/most/CGSpeechIOImpl.cc
 split src/MMI3GApplication/most/CSpeechSubSystemConfig.cc
+split src/MMI3GApplication/most/Ctemicscpsacimpl.cc
+split src/MMI3GApplication/most/Ctemicdevicescpctrl.cc
+split src/MMI3GApplication/most/CtemicSACJob.cc
+split src/MMI3GApplication/most/CtemicscpCallback.cc
+split src/MMI3GApplication/most/CtemicscpSACProxy.cc
+split src/MMI3GApplication/most/CSpeechSyncStates.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevice.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceFactory.cc
 split src/MMI3GApplication/gcf/CGcfMaps.cc
