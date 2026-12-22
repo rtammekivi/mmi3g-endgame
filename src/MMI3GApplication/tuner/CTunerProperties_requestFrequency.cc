@@ -18,6 +18,6 @@ void CTunerProperties::requestFrequency(const STunerFrequencyRequest &frequency)
     STunerRequest request;
     request.m_type = 1;
     request.m_waveband = frequency.m_frequency;
-    request.m_1[0] = waveband == 0 ? frequency.m_station : 0;
+    request.m_station = waveband == 0 ? frequency.m_station : 0;
     m_devCtrl->m_requestFSM.request(request, m_devCtrl->m_config.getAbortAnnouncement(request.m_type), m_devCtrl->isRequestAborting(request.m_type));
 }

@@ -402,12 +402,20 @@ public:
     char m_1[12];
 };
 
+struct STunerHDProgram {
+    int m_frequency;
+    int m_station;
+    unsigned char m_programMask;
+};
+
 class CTunerCallbacks {
 public:
     CTunerCallbacks(class CGAMFMTunerDevCtrl *devCtrl);
     ~CTunerCallbacks();
+    void selectHDProgram(const STunerHDProgram &program) __asm__("FUN_083637e0");
 
-    char m_0[152];
+    char m_0[148];
+    class CGAMFMTunerDevCtrl *m_devCtrl;
 };
 
 class CTunerEngineeringData {
@@ -714,7 +722,13 @@ public:
 struct STunerRequest {
     int m_type;
     int m_waveband;
-    int m_1[2];
+    union {
+        int m_1[2];
+        struct {
+            int m_station;
+            unsigned char m_program;
+        };
+    };
 };
 
 class CTunerDeviceManager {
@@ -884,6 +898,7 @@ public:
 
 private:
     friend class CTunerProperties;
+    friend class CTunerCallbacks;
 
     int isFirstStation(int position);
     int isFirstPreset(const int &position);
