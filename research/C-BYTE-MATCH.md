@@ -7553,3 +7553,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   destructor loop is top-tested (`for (;;) { if (p == array) break; --p; destroy(p); }`) and ends the group: after it `k = 0xffff;`
   again and a fresh `first`/`stopping` pair, with the object destructor as block 0 of the finalizer tens.
 - **Scratch scripts named like a standard module** (`out/dis.py`) shadow it for every script started from the same directory.
+- **The stack-argument area is reserved (`add #-4,r15`) before a temporary's constructor call, ours after it**: the temporary is
+  built inside the argument list of a plain call (`table[i].construct(name, a, b, c)` with `const CHBString &`). A placement
+  `new (p) T(name, ...)` or a named local evaluates the constructor arguments first (`car/CCarKombiBaseHandlerStaticInit.cc`).
