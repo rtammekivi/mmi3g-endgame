@@ -155,11 +155,11 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                     updateImportStatus(fileID, REASON_COMPLETE);
                 fileDone();
                 if (trace.isEnabled(TRACE_DEBUG))
-                    trace.debug(msgFileCompleteCount, m_progress.totalTracks, m_progress.doneTracks, m_progress.syncTime, currentTime(0));
-                if ((m_progress.doneTracks == 1 && m_progress.totalTracks > m_progress.doneTracks) ||
-                    (m_progress.totalTracks - m_progress.doneTracks > SYNC_FILE_COUNT &&
-                     currentTime(0) - m_progress.syncTime > SYNC_INTERVAL)) {
-                    m_progress.syncTime = currentTime(0);
+                    trace.debug(msgFileCompleteCount, m_totalTracks, m_doneTracks, m_syncTime, currentTime(0));
+                if ((m_doneTracks == 1 && m_totalTracks > m_doneTracks) ||
+                    (m_totalTracks - m_doneTracks > SYNC_FILE_COUNT &&
+                     currentTime(0) - m_syncTime > SYNC_INTERVAL)) {
+                    m_syncTime = currentTime(0);
                     m_service->requestSync(this, JOB_UPDATE);
                 }
             }
@@ -203,7 +203,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
         case RIPEVENT_RIP_STOPPED_WITH_ERRORS:
             trace.info(msgStoppedWithErrors);
             if (m_requests.isImporting()) {
-                if (m_progress.doneTracks >= m_progress.totalTracks) {
+                if (m_doneTracks >= m_totalTracks) {
                     m_progress.state = IMPORT_STATE_DONE;
                     updateProgress(m_progress);
                 } else {
@@ -232,7 +232,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
                 m_progress.state = IMPORT_STATE_DONE;
                 updateProgress(m_progress);
                 m_dms.setRunning(1);
-                m_progress.totalTracks = 0;
+                m_totalTracks = 0;
                 setImporting(0);
                 setImportBusy(0);
                 clearSelection();
@@ -247,7 +247,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
             setImporting(0);
             setImportBusy(0);
             m_dms.setRunning(1);
-            m_progress.totalTracks = 0;
+            m_totalTracks = 0;
             clearSelection();
             doPostProcessing(POSTPROCESSING_IMPORT, JOB_IMPORT);
             m_requests.clearCopy();
@@ -263,7 +263,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
             break;
         case RIPEVENT_FILE_DELETED: {
             trace.info(msgFileDeleted);
-            updateDeleteProgress(++m_progress.doneDeletes * 75 / m_progress.totalDeletes);
+            updateDeleteProgress(++m_doneDeletes * 75 / m_totalDeletes);
             SRecorderMessage message;
             message.reason = REASON_COMPLETE;
             sendMessage(message);
@@ -272,7 +272,7 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
         case RIPEVENT_DELETE_FILES_COMPLETE:
             trace.info(msgDeleteFilesComplete);
             m_dms.setRunning(0);
-            m_progress.totalTracks = 0;
+            m_totalTracks = 0;
             updateDeleteProgress(79);
             if (m_deleteFolder) {
                 trace.info(msgDeleteFolder, m_deleteFolder);
@@ -320,8 +320,8 @@ void CPMMEMediaRecorderPresCtrl::onImportNotification(const SImportNotification 
         const int &progressState = m_import->progressState;
         if (progressState == MODEL_VALID) {
             const CRecorderImport::SProgress &progress = m_import->progress;
-            if (progress.percent > 0 && progress.percent < 99 && m_progress.totalTracks > 0)
-                showProgress((m_progress.doneTracks * 100 + progress.percent) / m_progress.totalTracks * 75 / 100, 0);
+            if (progress.percent > 0 && progress.percent < 99 && m_totalTracks > 0)
+                showProgress((m_doneTracks * 100 + progress.percent) / m_totalTracks * 75 / 100, 0);
         } else {
             trace.info(msgRipProgressInvalid);
         }

@@ -69,12 +69,12 @@ void CPMMEMediaRecorderPresCtrl::onHddNotification(const SMediaStoreEvent &event
             int mountModeState = m_hdd->mountModeState;
             trace.info(msgMountMode, mountMode);
             if (mountModeState == MODEL_VALID && mountMode == MOUNT_READ_WRITE) {
-                if (m_progress.importPending == 1) {
-                    m_progress.importPending = 0;
+                if (m_importPending == 1) {
+                    m_importPending = 0;
                     importNext();
                 }
-                if (m_progress.deletePending == 1) {
-                    m_progress.deletePending = 0;
+                if (m_deletePending == 1) {
+                    m_deletePending = 0;
                     continueDeleting();
                 }
             }

@@ -180,6 +180,7 @@ private:
 
 class CPMMEMediaBase : public CPMMEMediaBaseCtrl, public CMediaBaseClient, public CMediaBaseObserver {
 public:
+    CPMMEMediaBase(int type);
     virtual ~CPMMEMediaBase();
     void onTimer(const STimerEvent &event) __asm__("FUN_0879d344");
     void onMediaStoreEvent(const struct SMediaStoreEvent &event) __asm__("FUN_0879d42c");
@@ -247,7 +248,9 @@ public:
 
 class CSPHPersistenceClientBase : public CPersistenceClientBase, public CPersistenceObserver {
 public:
+    CSPHPersistenceClientBase(const char *name);
     virtual ~CSPHPersistenceClientBase();
+    void requestReadInt(int nameSpace, long long key) __asm__("FUN_08589018");
     void request(unsigned id, int start) __asm__("FUN_08718b30");
 
 private:
@@ -256,6 +259,7 @@ private:
 
 class CDriveControlListener {
 public:
+    CDriveControlListener();
     virtual ~CDriveControlListener();
     virtual void driveControlSlot0();
 

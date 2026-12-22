@@ -23,7 +23,7 @@ void CPMMEMediaRecorderPresCtrl::clearImportQueue(int isShuttingDown)
             trace.info(msgPrehandleImport);
             m_syncMachine.cancel(SYNC_REASON_SHUTDOWN);
             m_requests.abortImport();
-            m_progress.totalTracks = 0;
+            m_totalTracks = 0;
             m_importFolder = 0;
         }
         if (m_requests.isDeleting()) {

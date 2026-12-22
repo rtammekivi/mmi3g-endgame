@@ -58,22 +58,14 @@ struct SRecorderEntryInfo {
 };
 
 struct SRecorderProgress {
-    SRecorderProgress &operator=(const SRecorderEntryInfo &info) __asm__("FUN_087740e0");
+    SRecorderProgress();
     ~SRecorderProgress();
+    SRecorderProgress &operator=(const SRecorderEntryInfo &info) __asm__("FUN_087740e0");
+
     unsigned long long fileID;
     CHBString name;
     int m_12[4];
     int state;
-    unsigned long long totalTracks;
-    unsigned long long doneTracks;
-    unsigned long long totalDeletes;
-    unsigned long long doneDeletes;
-    unsigned syncTime;
-    int contentFilter;
-    int browseMode;
-    int m_76[3];
-    int importPending;
-    int deletePending;
 };
 
 class CRecorderImport {
@@ -185,6 +177,7 @@ public:
 
 class CHBComponentBase {
 public:
+    CHBComponentBase();
     virtual ~CHBComponentBase();
     virtual void componentSlot0();
     virtual void changeActiveMedia(const unsigned long long &deviceID, const unsigned &mediaID);
@@ -252,6 +245,7 @@ struct CRecorderJob {
 
 class CPMMEMediaRecorderModelBase {
 public:
+    CPMMEMediaRecorderModelBase();
     virtual ~CPMMEMediaRecorderModelBase();
     virtual void modelSlot0();
     virtual void modelSlot1();
@@ -323,6 +317,7 @@ protected:
 
 class CHddListener {
 public:
+    CHddListener();
     virtual ~CHddListener();
     virtual void hddSlot0();
 
@@ -332,6 +327,7 @@ private:
 
 class CRecorderServiceListener {
 public:
+    CRecorderServiceListener();
     virtual ~CRecorderServiceListener();
     virtual void recorderServiceSlot0();
 
@@ -341,6 +337,7 @@ private:
 
 class CMediaListObserver {
 public:
+    CMediaListObserver();
     virtual ~CMediaListObserver();
     virtual void mediaListSlot0();
     virtual void mediaListSlot1();
@@ -351,14 +348,20 @@ public:
     virtual void mediaListSlot6();
     virtual void mediaListSlot7();
 
+    void setImportTime(int time) __asm__("FUN_09193324");
+    void setImportCount(int count) __asm__("FUN_091932f0");
+
 protected:
     char m_4[0x6c - 4];
     int m_importRunning;
     char m_112[0x84 - 0x70];
 };
 
+class CPMMEMediaRecorderPresCtrl;
+
 class CPMMEMediaRecorderDMSCtrl {
 public:
+    CPMMEMediaRecorderDMSCtrl(CPMMEMediaRecorderPresCtrl *owner);
     ~CPMMEMediaRecorderDMSCtrl();
     void reset(int all) __asm__("FUN_087a9368");
     void queryFreeSpace() __asm__("FUN_087a5b08");
@@ -378,6 +381,7 @@ private:
 
 class CPMMEMediaRecorderCopy : public CRecorderFolderCtrl {
 public:
+    CPMMEMediaRecorderCopy(CPMMEMediaBase *media, CPMMEMediaRecorderDMSCtrl *dms);
     ~CPMMEMediaRecorderCopy();
 
 private:
@@ -386,6 +390,7 @@ private:
 
 class CPMMEMediaRecorderDelete : public CRecorderFolderCtrl {
 public:
+    CPMMEMediaRecorderDelete(CPMMEMediaBase *media, int browseMode);
     ~CPMMEMediaRecorderDelete();
     void updateAfterFileSelection(const unsigned long long *entryID, int contentType) __asm__("FUN_087a3984");
     void updateAfterFolderSelection(const unsigned long long *entryID, const int *path, int isRange, int add) __asm__("FUN_087a3d00");
@@ -396,6 +401,7 @@ private:
 
 class CPMMESyncClient : public CRecorderFolderCtrl {
 public:
+    CPMMESyncClient(CPMMEMediaBase *media);
     ~CPMMESyncClient();
 
 private:
@@ -404,6 +410,7 @@ private:
 
 class CPMMEDirectedSyncCtrl : public CRecorderFolderCtrl {
 public:
+    CPMMEDirectedSyncCtrl(CPMMEMediaBase *media);
     ~CPMMEDirectedSyncCtrl();
 
 private:
@@ -412,6 +419,7 @@ private:
 
 class CPMMEFolderBrowser : public CRecorderFolderCtrl {
 public:
+    CPMMEFolderBrowser(CPMMEMediaBase *media, const int &browseMode);
     ~CPMMEFolderBrowser();
 
 private:
@@ -420,6 +428,7 @@ private:
 
 class CPMMEFolderSelection {
 public:
+    CPMMEFolderSelection(CPMMEMediaRecorderPresCtrl *owner);
     ~CPMMEFolderSelection();
 
 private:
@@ -428,6 +437,7 @@ private:
 
 class CPMMESyncMachine {
 public:
+    CPMMESyncMachine(const CHBString &name, CPMMEMediaRecorderPresCtrl *owner);
     ~CPMMESyncMachine();
     void cancel(const int &reason) __asm__("FUN_087a0d98");
 
@@ -437,6 +447,7 @@ private:
 
 class CPlaybackModeList {
 public:
+    CPlaybackModeList();
     ~CPlaybackModeList();
 
 private:
@@ -452,6 +463,7 @@ struct SRecorderEntry {
 
 class CRecorderEntryList {
 public:
+    CRecorderEntryList(int capacity);
     ~CRecorderEntryList();
     void resize(int count, const SRecorderEntry &fill) __asm__("FUN_08779e54");
     const int &count() const { return m_size; }
@@ -475,6 +487,7 @@ private:
 
 class CRecorderRequests {
 public:
+    CRecorderRequests();
     ~CRecorderRequests();
     void clearCopy() __asm__("FUN_087a4b3c");
     void clearImport() __asm__("FUN_087a4bac");
@@ -522,6 +535,7 @@ private:
 
 class CSyncRequest {
 public:
+    CSyncRequest();
     ~CSyncRequest();
     CSyncRequest &operator=(const CSyncRequest &request) __asm__("FUN_0918c662");
     int isRunning() const { return (m_state >> 1) & 1; }
@@ -529,9 +543,10 @@ public:
     unsigned state() const { return m_state; }
     unsigned long long mediaID() const { return m_mediaID; }
 
-private:
     unsigned long long m_mediaID;
     unsigned m_state;
+
+private:
     int m_12[2];
 };
 
@@ -544,6 +559,7 @@ class CPMMEMediaRecorderPresCtrl : public CHBComponentBase,
                                    public CMediaListObserver,
                                    public CSPHPersistenceClientBase {
 public:
+    CPMMEMediaRecorderPresCtrl();
     virtual ~CPMMEMediaRecorderPresCtrl();
     void requestSetActiveMedia(const unsigned long long &deviceID, const unsigned &mediaID) __asm__("FUN_08778ab4");
     void startImport() __asm__("FUN_08779edc");
@@ -563,6 +579,7 @@ public:
     void onImportNotification(const SImportNotification &notification) __asm__("FUN_087792cc");
 
 private:
+    CPMMEMediaRecorderPresCtrl *self() __asm__("FUN_08774128") __attribute__((const));
     void showProgress(int percent, int update) __asm__("FUN_0877431c");
     void responseCapacity(const int &result, const unsigned long long &freeSpace, const int &isAllSelected) __asm__("FUN_08774dac");
     void removeDeletedFiles() __asm__("FUN_08775208");
@@ -575,11 +592,11 @@ private:
     void clearDeleteSelection() __asm__("FUN_087760e8");
     void fileDone()
     {
-        m_progress.doneTracks++;
-        if (m_progress.doneTracks >= m_progress.totalTracks)
+        m_doneTracks++;
+        if (m_doneTracks >= m_totalTracks)
             showProgress(75, 0);
         else
-            showProgress(m_progress.doneTracks * 75 / m_progress.totalTracks, 0);
+            showProgress(m_doneTracks * 75 / m_totalTracks, 0);
     }
     void setFolderCtrl(CRecorderFolderCtrl *ctrl)
     {
@@ -619,6 +636,18 @@ private:
     int m_volumeChecked;
     CRecorderEntryList m_entries;
     SRecorderProgress m_progress;
+    unsigned long long m_totalTracks;
+    unsigned long long m_doneTracks;
+    unsigned long long m_totalDeletes;
+    unsigned long long m_doneDeletes;
+    unsigned m_syncTime;
+    int m_contentFilter;
+    int m_browseMode;
+    int m_importTracks;
+    int m_importPhase;
+    int m_deletePhase;
+    int m_importPending;
+    int m_deletePending;
     CRecorderJob m_job;
     CRecorderRequests m_requests;
     CSyncRequest m_syncRequest;

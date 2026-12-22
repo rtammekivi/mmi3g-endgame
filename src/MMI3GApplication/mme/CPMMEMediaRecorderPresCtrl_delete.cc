@@ -43,7 +43,7 @@ void CPMMEMediaRecorderPresCtrl::responseMarkedCapacity(const int &isAllSelected
 void CPMMEMediaRecorderPresCtrl::continueDeleting()
 {
     CHBTrace trace(&traceContinueDeleting);
-    if (m_progress.totalDeletes == 0) {
+    if (m_totalDeletes == 0) {
         TRACE_INFO(trace, msgNothingToDelete);
         SRecorderMessage message;
         message.reason = MESSAGE_DELETING;
@@ -57,7 +57,7 @@ void CPMMEMediaRecorderPresCtrl::continueDeleting()
         return;
     }
     m_requests.beginDelete();
-    m_progress.doneDeletes = 0;
+    m_doneDeletes = 0;
     removeDeletedFiles();
     SRecorderMessage message;
     message.reason = MESSAGE_DELETING;

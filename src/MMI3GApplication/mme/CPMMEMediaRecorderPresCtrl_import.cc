@@ -49,9 +49,9 @@ void CPMMEMediaRecorderPresCtrl::startImport()
     }
     if (m_importRunning)
         return;
-    if (m_progress.totalTracks == 0) {
+    if (m_totalTracks == 0) {
         m_progress.state = IMPORT_STATE_RUNNING;
-        m_progress.fileID = m_progress.totalTracks;
+        m_progress.fileID = m_totalTracks;
         m_progress.name = sEmpty;
         updateProgress(m_progress);
         showProgress(100, 1);
@@ -64,7 +64,7 @@ void CPMMEMediaRecorderPresCtrl::startImport()
     }
     m_requests.repeat();
     m_entries.clear();
-    m_progress.doneTracks = 0;
+    m_doneTracks = 0;
     unsigned long long format = ENCODE_COPY;
     m_folderName.format(sRootFolder, importRoot.c_str());
     int i = 0;

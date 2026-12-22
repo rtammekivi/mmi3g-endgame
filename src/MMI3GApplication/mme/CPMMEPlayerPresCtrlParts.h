@@ -540,6 +540,7 @@ class CPMMEPlayerPresCtrl : public CPMediaPlayerModelBase,
                             public CPlayerErrorObserver,
                             public CSwdlClientBase {
 public:
+    CPMMEPlayerPresCtrl();
     virtual ~CPMMEPlayerPresCtrl();
     void onTimer(const STimerEvent &event) __asm__("FUN_0877cb70");
     void requestSetActiveMedia(const unsigned long long &deviceID, const unsigned &mediaID) __asm__("FUN_08780fd8");
