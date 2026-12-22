@@ -7857,3 +7857,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   at offset 0 is not. A getter returning `const int &` hides the offset and loads late, a getter returning by value
   loads before the next call. Calls made before the stack adjustment come from inline accessors
   (`const CPINRequest &first() const { return get(0); }`), not from `get(0)` written in the argument.
+- **A register argument loaded into a callee-saved register after the last call instead of between the calls**
+  (`mov.l @(4,r11),r10` just before the final `jsr`, `mov r10,r7` in its slot): the functions called for the other
+  arguments are const (defined earlier in the same file, so GCC marked them), and sched2 moves the load past them.
+  Declare the helpers `__asm__("FUN_x") __attribute__((const))` (`dumpServiceOil`, `typeName`/`unitName`).

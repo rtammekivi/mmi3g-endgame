@@ -2415,8 +2415,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the second in r10, ours the other way. Local-alloc gives the first record the higher priority (6 refs over 88 insns
   against 3 over 49); one more reference to the second record flips it (`__asm__("" : : "r"(fl))` after `a5 = 0`
   fixes the registers but moves two scheduled instructions). An inline fill helper and reordered declarations don't help.
-- Parked: `08865300` (kombi trace dump, trace `d_09cfe8a4`): ours loads `d.a1` before the stack arguments are stored,
-  the firmware after them. Locals, an `unsigned`/`long` field and a pointer to the record don't move it.
 - Parked: `0886be7c` (`CHBTrace`; `if (m_28) { m_16->status.state = 2; m_16->refresh(); return; }`): with the
   `return` and a `Status &` taken before the `if` only the register differs, the firmware holds `&status` in r5 and
   ours in r2. An inline setter on `Status` and a `CView *` local don't move it.
