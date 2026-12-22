@@ -37,22 +37,43 @@ class CNavRGManeuverElementList;
 class CNavLocationDescriptor {
 public:
     CNavLocationDescriptor();
+    CNavLocationDescriptor(const CNavLocationDescriptor &other);
     virtual ~CNavLocationDescriptor();
     virtual void clear();
     virtual void setValue(int type, int kind, int value);
-    virtual void setValues(int type, int first, int second);
+    virtual void setText(int type, const CHBString &text);
     virtual void setPosition(int type, int kind, int longitude, int latitude);
-    virtual void setText(int type, int kind, const CHBString &text);
+    virtual void setUnsigned(int type, int kind, unsigned value);
     virtual void setContainer(int type, const CNavContainer &container);
     virtual int type() const;
     virtual int kind() const;
     virtual int value() const;
-    virtual void getPosition(int &longitude, int &latitude) const;
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
+    virtual bool getPosition(int &longitude, int &latitude) const;
+    virtual bool getValue(int &value) const;
+    virtual bool getUnsigned(unsigned &value) const;
+    virtual const CHBString &text() const;
     virtual const CNavContainer &container() const;
     virtual CNavContainer &container();
+    virtual void v16();
+    virtual void v17();
+    virtual bool write(CNavDataBuffer &buffer) const __asm__("FUN_08e39b10");
+    bool read(const CMostPayload &payload) __asm__("FUN_08e39e94");
+    CNavLocationDescriptor &operator=(const CNavLocationDescriptor &other) __asm__("FUN_08d8a17c");
+    int convertToText(int isFinal) __asm__("FUN_08e39710");
+    void convertToPosition() __asm__("FUN_08e39804");
+    void dump() const __asm__("FUN_08e39fb0");
+
+private:
+    bool writeValue(CNavDataBuffer &buffer, int kind) const __asm__("FUN_08e39954");
+    bool readValue(const CMostPayload &payload, int type, int kind) __asm__("FUN_08e39bf4");
+
+    int m_type;
+    int m_kind;
+    CHBString m_text;
+    CNavContainer m_container;
+    int m_value;
+    int m_second;
+    unsigned m_unsigned;
 };
 
 class CNavLocationDescription {
@@ -67,10 +88,12 @@ public:
     bool readFromStream(const CMostPayload &payload) __asm__("FUN_08e3b020");
     CNavLocationDescription &operator=(const CNavLocationDescription &other) __asm__("FUN_08e3abb0");
     void clear() __asm__("FUN_08e3a9d8");
+    bool append(const CNavLocationDescriptor &descriptor) __asm__("FUN_08e3af40");
+    void dump(int count, const char *caller) const __asm__("FUN_08e3aca4");
 
 private:
     int m_count;
-    int m_8[12];
+    CHBList<CNavLocationDescriptor> m_descriptors;
 };
 
 class CNavRISegmentInfo {

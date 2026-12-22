@@ -15,6 +15,8 @@ public:
     bool setValue(unsigned id, int value) __asm__("FUN_08e30b08");
     bool getValue(unsigned id, int &value) const __asm__("FUN_08e30c3c");
     const int &operator[](int index) __asm__("FUN_08e30cbc");
+    unsigned ids() const { return m_ids; }
+    int count() const __asm__("FUN_08e30aec");
     int valueAt(int index) const __asm__("FUN_08e30d50");
     bool readFromStream(const CMostPayload &payload) __asm__("FUN_08e30dcc");
     bool store(CNavDataBuffer &buffer) __asm__("FUN_08e30eac");
