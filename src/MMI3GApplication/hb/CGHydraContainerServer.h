@@ -1,5 +1,5 @@
-#ifndef CGHYDRASERVERSTART_H
-#define CGHYDRASERVERSTART_H
+#ifndef CGHYDRACONTAINERSERVER_H
+#define CGHYDRACONTAINERSERVER_H
 
 #pragma interface
 #include "CHBString.h"

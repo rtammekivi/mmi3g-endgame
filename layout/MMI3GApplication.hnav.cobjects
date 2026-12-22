@@ -1254,7 +1254,7 @@ split src/MMI3GApplication/hb/CHBParaStream.cc
 split src/MMI3GApplication/hb/CHBFunctionPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/hb/CHBFunctionMethod.cc
 split src/MMI3GApplication/hb/CHBFunctionPropArrayOfRecord.cc
-split src/MMI3GApplication/hb/CGHydraServerStart.cc
+split src/MMI3GApplication/hb/CGHydraContainerServer.cc
 split src/MMI3GApplication/hb/CHBEventQueue.cc
 split src/MMI3GApplication/hb/HBMutexAccessQNX.cc
 split src/MMI3GApplication/hb/CHBTimerCount.cc
