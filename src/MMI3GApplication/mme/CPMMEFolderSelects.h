@@ -68,7 +68,7 @@ struct CFolderPath {
 
 class CPMMEFolderSelects {
 public:
-    CPMMEFolderSelects(int a, unsigned window) __asm__("FUN_087d6740");
+    CPMMEFolderSelects(int a, unsigned window);
     virtual ~CPMMEFolderSelects();
     virtual void setMedia(int mediaId);
     virtual void selectsSlot3();
@@ -76,21 +76,19 @@ public:
     virtual void selectsSlot5();
     virtual void selectsSlot6();
     virtual void selectsSlot7();
-    virtual int setContentType(const int &type);
+    virtual int setMediaId(const int &mediaId);
     virtual int selectCountTracks();
     virtual int selectCountFolders();
     virtual int selectFoldersInFolder(const int &start, const int &count);
     virtual int executeCreateTrackTemp();
     virtual int onTableChanged(const CHBString &table);
-    virtual void syncState(const long long &state);
+    virtual void syncState(const unsigned long long &state);
     virtual void selectsSlot15();
 
 protected:
     long long m_4;
     int m_12;
     unsigned m_window;
-    CMediaSourceKey m_source;
-    CFolderPath m_folderPath;
 };
 
 class CPMMEFolderSelectsDMS : public CPMMEFolderSelects {
@@ -99,6 +97,8 @@ public:
     virtual ~CPMMEFolderSelectsDMS();
 
 protected:
+    CMediaSourceKey m_source;
+    CFolderPath m_folderPath;
     int m_64[2];
     CMediaDMSListener *m_listener;
     CMediaDMSFacade *m_dms;

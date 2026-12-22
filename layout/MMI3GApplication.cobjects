@@ -857,6 +857,8 @@ split src/MMI3GApplication/mme/CPMMEDSyncTrackSessionManagerListCopy.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsFakeListCopy.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFakeListCopy.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelects_queries.cc
+split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFake.cc
+split src/MMI3GApplication/mme/CPMMEFolderSelectsFake.cc
 split src/MMI3GApplication/mme/CPMMEMediaBaseListCopy.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMSListCopy.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrlListCopy.cc
