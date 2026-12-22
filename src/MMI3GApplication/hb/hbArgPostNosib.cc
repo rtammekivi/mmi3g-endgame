@@ -236,16 +236,16 @@ void postBrowsePath(CHBProxy *self, const int a, const ObjectKey b, const Arg083
     proxySend(self, (char *)msg);
 }
 
-void postBrowseIndexedList(CHBProxy *self, const int a, const ObjectKey b, const int c, const Arg080b1208 &d) __asm__("FUN_0871a164");
+void postBrowseIndexedList(CHBProxy *self, const int a, const int b, const int c, const int d, const Arg080b1208 &e) __asm__("FUN_0871a164");
 
-void postBrowseIndexedList(CHBProxy *self, const int a, const ObjectKey b, const int c, const Arg080b1208 &d)
+void postBrowseIndexedList(CHBProxy *self, const int a, const int b, const int c, const int d, const Arg080b1208 &e)
 {
     BrowseMsg *msg = newBrowseMsg(self, 10);
     BrowseBody *body = &msg->m_56;
+    body->m_4.m_0 = b;
+    body->m_4.m_4 = c;
     body->m_0 = a;
-    body->m_4.m_0 = b.m_0;
-    body->m_4.m_4 = b.m_4;
-    body->m_52 = c;
-    body->m_72 = d;
+    body->m_52 = d;
+    body->m_72 = e;
     proxySend(self, (char *)msg);
 }
