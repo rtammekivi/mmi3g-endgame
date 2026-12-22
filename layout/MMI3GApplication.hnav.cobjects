@@ -3886,6 +3886,8 @@ split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_locations.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_guidance.cc
 split src/MMI3GApplication/nav/CSPHNavAudiNG3Impl_input.cc
 split src/MMI3GApplication/nav/CPNavDBChecker.cc
+split src/MMI3GApplication/most/CHBFunctionPropMotherArrayMap_canCreateStatus.cc
+split src/MMI3GApplication/nav/CPNavDBCheckerObject.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_unmount.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
