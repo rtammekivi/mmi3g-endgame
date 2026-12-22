@@ -22,6 +22,10 @@ public:
     unsigned m_id;
 };
 
+template <> CHBList<long>::CHBList();
+template <> CHBList<long>::~CHBList();
+template <> CHBList<long> &CHBList<long>::operator=(const CHBList<long> &other) __asm__("FUN_0832d5f8");
+template <> void CHBList<long>::resize(int n, const long &fill) __asm__("FUN_0806de7c");
 template <> CHBList<int>::CHBList();
 template <> CHBList<int>::~CHBList();
 template <> CHBList<int>::CHBList(const CHBList<int> &list);
@@ -52,11 +56,53 @@ public:
 
     const CHBString &getDialogVersion(int &state) const { state = m_dialogVersionState; return m_dialogVersion; }
 
-    char m_pad0[132];
+    int getConfidenceState() const { return m_confidenceState; }
+    const int &getConfidence(int &state) const { state = m_confidenceState; return m_confidence; }
+    const CHBList<CHBString> &getMicLevels(int &state) const { state = m_micLevelsState; return m_micLevels; }
+    unsigned short getRadioEnrollments(int &state) const { state = m_radioEnrollmentsState; return m_radioEnrollments; }
+    unsigned short getCdEnrollments(int &state) const { state = m_cdEnrollmentsState; return m_cdEnrollments; }
+    unsigned short getAddressBookEnrollments(int &state) const { state = m_addressBookEnrollmentsState; return m_addressBookEnrollments; }
+
+    int isRuleValid() const { return m_ruleState == 2; }
+    int isWordValid() const { return m_wordState == 2; }
+    int areUnknownWordsValid() const { return m_unknownWordsState == 2; }
+    int isDialogVersionValid() const { return m_dialogVersionState == 2; }
+    int isLanguageValid() const { return m_languageState == 2; }
+    int isGsfStringValid() const { return m_gsfStringState == 2; }
+    const CHBString &getRule(int &state) const { state = m_ruleState; return m_rule; }
+    const CHBString &getWord(int &state) const { state = m_wordState; return m_word; }
+    CHBList<CHBString> &getUnknownWords(int &state) { state = m_unknownWordsState; return m_unknownWords; }
+    const CHBString &getLanguage(int &state) const { state = m_languageState; return m_language; }
+    const CHBString &getGsfString(int &state) const { state = m_gsfStringState; return m_gsfString; }
+
+    char m_pad0[100];
+    CHBString m_rule;
+    CHBString m_word;
+    int m_confidence;
+    CHBList<CHBString> m_unknownWords;
+    char m_pad128[4];
     CHBString m_dialogVersion;
-    char m_pad136[64];
+    CHBString m_language;
+    char m_pad140[16];
+    CHBString m_gsfString;
+    CHBList<CHBString> m_micLevels;
+    unsigned short m_radioEnrollments;
+    unsigned short m_cdEnrollments;
+    unsigned short m_addressBookEnrollments;
+    char m_pad182[2];
+    int m_ruleState;
+    int m_wordState;
+    int m_confidenceState;
+    int m_unknownWordsState;
     int m_dialogVersionState;
-    char m_pad204[48];
+    int m_languageState;
+    char m_pad208[4];
+    int m_gsfStringState;
+    int m_micLevelsState;
+    int m_radioEnrollmentsState;
+    int m_cdEnrollmentsState;
+    int m_addressBookEnrollmentsState;
+    char m_pad232[20];
     int m_monitoringError;
 };
 
@@ -1162,12 +1208,26 @@ public:
     void requestReadBuffer(int nameSpace, const long long key) __asm__("FUN_08719718");
     const EngKey &getKey() const { return m_key; }
     const CHBList<char> &getData() const { return m_data; }
+    const int &getNameSpace(int &state) const { state = m_nameSpaceState; return m_nameSpace; }
+    const EngKey &getKey(int &state) const { state = m_keyState; return m_key; }
+    const CHBList<char> &getData(int &state) const { state = m_dataState; return m_data; }
+    const CHBList<long> &getArray(int &state) const { state = m_arrayState; return m_array; }
 
 private:
-    char m_pad0[152];
+    char m_pad0[112];
+    int m_dataState;
+    char m_pad116[4];
+    int m_arrayState;
+    char m_pad124[4];
+    int m_nameSpaceState;
+    int m_keyState;
+    char m_pad136[12];
+    int m_nameSpace;
     EngKey m_key;
     char m_pad160[8];
     CHBList<char> m_data;
+    char m_pad184[4];
+    CHBList<long> m_array;
 };
 
 class CSPHSelfDiagnosisTriggerNotificationEvent;
@@ -1388,12 +1448,88 @@ private:
     int m_data[3];
 };
 
+struct CTvStation {
+    CHBString m_name;
+    int m_id;
+    int m_tvType;
+    int m_area;
+};
+
+struct CTvCurrentStation {
+    CHBString m_name;
+    int m_id;
+    int m_tvType;
+    int m_area;
+    CHBString m_programme;
+};
+
+template <> CHBList<CTvStation>::CHBList();
+template <> CHBList<CTvStation>::~CHBList();
+template <> const CTvStation &CHBList<CTvStation>::operator[](int index) const __asm__("FUN_08945b30");
+
 class CSPHTVTunerProxy {
 public:
     static CSPHTVTunerProxy *createProxy(const char *name) __asm__("FUN_091c0f08");
     static void releaseProxy(const char *name) __asm__("FUN_091c0f34");
     void requestNotification(unsigned id, CSPHTVTunerListener *listener) __asm__("FUN_091c0f94");
     void removeNotification(CSPHTVTunerListener *listener) __asm__("FUN_091c0fbc");
+
+    int getTunerStateState() const { return m_tunerStateState; }
+    int getStationsState() const { return m_stationsState; }
+    int getCurrentStationState() const { return m_currentStationState; }
+    int getSourceState() const { return m_sourceState; }
+    int getNormAreaState() const { return m_normAreaState; }
+    int getAudioFormatState() const { return m_audioFormatState; }
+    int getTerminalModeState() const { return m_terminalModeState; }
+    int getKeyPanelStateState() const { return m_keyPanelStateState; }
+    int getDiversityStateState() const { return m_diversityStateState; }
+    int getAv1NormState() const { return m_avNormStates[0]; }
+    int getFieldStrengthState() const { return m_fieldStrengthState; }
+    const int &getTunerState(int &state) const { state = m_tunerStateState; return m_tunerState; }
+    const CHBList<CTvStation> &getStations(int &state) const { state = m_stationsState; return m_stations; }
+    const CTvCurrentStation &getCurrentStation(int &state) const { state = m_currentStationState; return m_currentStation; }
+    int getSource(int &state) const { state = m_sourceState; return m_source; }
+    int getNormArea(int &state) const { state = m_normAreaState; return m_normArea; }
+    int getAudioFormat(int &state) const { state = m_audioFormatState; return m_audioFormat; }
+    int getFieldStrength(int &state) const { state = m_fieldStrengthState; return m_fieldStrength; }
+    int getTerminalMode(int &state) const { state = m_terminalModeState; return m_terminalMode; }
+    int getKeyPanelState(int &state) const { state = m_keyPanelStateState; return m_keyPanelState; }
+    int getDiversityState(int &state) const { state = m_diversityStateState; return m_diversityState; }
+    int getAv1Norm(int &state) const { state = m_avNormStates[0]; return m_av1Norm; }
+    int getAv2Norm(int &state) const { state = m_avNormStates[1]; return m_av2Norm; }
+
+private:
+    char m_pad0[100];
+    int m_tunerState;
+    CHBList<CTvStation> m_stations;
+    CTvCurrentStation m_currentStation;
+    char m_pad152[60];
+    int m_source;
+    int m_normArea;
+    int m_audioFormat;
+    char m_pad224[4];
+    int m_fieldStrength;
+    int m_terminalMode;
+    char m_pad236[4];
+    int m_keyPanelState;
+    int m_diversityState;
+    char m_pad248[32];
+    int m_av1Norm;
+    int m_av2Norm;
+    char m_pad288[192];
+    int m_tunerStateState;
+    int m_stationsState;
+    int m_currentStationState;
+    int m_sourceState;
+    int m_normAreaState;
+    int m_audioFormatState;
+    int m_terminalModeState;
+    int m_keyPanelStateState;
+    int m_diversityStateState;
+    char m_pad516[4];
+    int m_avNormStates[2];
+    char m_pad528[20];
+    int m_fieldStrengthState;
 };
 
 class CSPHTelephonyNotificationEvent;

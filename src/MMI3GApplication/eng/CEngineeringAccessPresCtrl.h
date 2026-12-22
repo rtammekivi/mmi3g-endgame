@@ -19,6 +19,8 @@ void hbBufferTerminate(CHBList<char> *buffer) __asm__("FUN_09078e58");
 template <> CHBList<char>::CHBList();
 template <> CHBList<char>::~CHBList();
 template <> const char &CHBList<char>::operator[](int index) const __asm__("FUN_0832be04");
+template <> CHBList<char> &CHBList<char>::operator=(const CHBList<char> &other) __asm__("FUN_08444368");
+template <> char &CHBList<char>::operator[](int index) __asm__("FUN_0835cd80");
 template <> void CHBList<char>::append(const char &value) __asm__("FUN_0832bf24");
 
 typedef long long EngKey;

@@ -7,7 +7,9 @@
 #include "CEngineeringAccessProxies.h"
 
 template <> CHBList<CHBString>::CHBList();
+template <> CHBList<CHBString>::CHBList(const CHBList<CHBString> &other);
 template <> CHBList<CHBString>::~CHBList();
+template <> CHBString &CHBList<CHBString>::operator[](int index) __asm__("FUN_0806c590");
 template <> void CHBList<CHBString>::append(const CHBString &value) __asm__("FUN_08064d54");
 
 class CEngineeringAccessPresCtrlSds : public CEngineeringAccessPresCtrlBase,
