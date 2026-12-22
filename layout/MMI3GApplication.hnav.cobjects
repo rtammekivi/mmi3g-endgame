@@ -6953,7 +6953,6 @@ split src/MMI3GApplication/famr6/r6_pmf.cc
 split src/MMI3GApplication/famr6/r6_viewctor.cc
 split src/MMI3GApplication/famr6/twin_fam19_cf.cc
 split src/MMI3GApplication/famr6/lockedCalls.cc
-split src/MMI3GApplication/famr6/msgBuilders.cc
 split src/MMI3GApplication/famr6/notifySetters.cc
 split src/MMI3GApplication/famr6/tableAccess.cc
 split src/MMI3GApplication/famr7/famr7_fam20_ins2.cc
@@ -7783,6 +7782,7 @@ split src/MMI3GApplication/mapviewer/CGISZoomCtrl.cc
 split src/MMI3GApplication/mapviewer/CGISZoomCtrl_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCamera.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl.cc
+split src/MMI3GApplication/mapviewer/CGMap2DProxy_requests.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMap2DCtrl_features.cc
