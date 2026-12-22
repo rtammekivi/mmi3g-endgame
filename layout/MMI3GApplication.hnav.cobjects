@@ -1339,6 +1339,7 @@ split src/MMI3GApplication/audio/CGAudioManagementDevCtrl.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrlPost.cc
 split src/MMI3GApplication/audio/CAudioManagementPresCtrl.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerStub.cc
+split src/MMI3GApplication/tuner/CGAMFMTunerStub_updateStations.cc
 split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationName.cc
 split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationListAM.cc
 split src/MMI3GApplication/tuner/CTunerProperties_requestFrequency.cc

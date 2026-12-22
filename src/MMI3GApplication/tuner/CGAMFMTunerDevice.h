@@ -151,7 +151,12 @@ public:
     CGTunerHardware m_hardware;
 };
 
-class CGAMFMTunerDevice {
+class CGAMFMTunerDeviceBase {
+public:
+    char m_0[68];
+};
+
+class CGAMFMTunerDevice : public CGAMFMTunerDeviceBase, public CGTunerConfiguration {
 public:
     int isSameStation(const STuneStation &station) __asm__("FUN_08347f2c");
     int stepDirection(const int &steps) __asm__("FUN_08347e04");
@@ -167,7 +172,7 @@ public:
     const int &lastFrequencySW() const { return m_frequencySW; }
     const int &lastFrequencyMW() const { return m_frequencyMW; }
     const int &lastFrequencyLW() const { return m_frequencyLW; }
-    const CGTunerConfiguration &configuration() const { return m_configuration; }
+    const CGTunerConfiguration &configuration() const { return *this; }
     CAudioManagementProxy *audio() const { return m_audio; }
     CGExclusiveFSM &exclusive() { return m_exclusive; }
     int waveband() const { return m_waveband; }
@@ -175,8 +180,6 @@ public:
     void setExclusiveRequest(const SExclusiveRequest &request) { m_exclusiveRequest = request; }
     const STuneStation &lastStation() const { return m_lastStation; }
 
-    char m_0[68];
-    CGTunerConfiguration m_configuration;
     char m_340[144];
     CGMasterFSM m_master;
     char m_485[1099];
