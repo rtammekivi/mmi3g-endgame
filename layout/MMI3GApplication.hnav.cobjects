@@ -5300,6 +5300,7 @@ split src/MMI3GApplication/nav/CHBNetworkMasterShadow.cc
 split src/MMI3GApplication/nav/CGDeviceNetworkMasterController.cc
 split src/MMI3GApplication/nav/CGDeviceScanner.cc
 split src/MMI3GApplication/nav/CGApplicationMonitor.cc
+split src/MMI3GApplication/nav/CHBMOSTDispatchDataBase.cc
 split src/MMI3GApplication/nav/CGAppMonSlave.cc
 split src/MMI3GApplication/nav/CHBNetServiceWrapperEvents.cc
 split src/MMI3GApplication/nav/navStringListEqual.cc
