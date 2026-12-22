@@ -1158,6 +1158,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_lastSync.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_folderForRepeat.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_folderForSetTrack.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_syncFlagForFolder.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_buildSelect.cc
 split src/MMI3GApplication/mme/CPMMEDSyncTrackSessionManager.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl_media.cc
 split src/MMI3GApplication/mme/CPDSyncTransactions.cc

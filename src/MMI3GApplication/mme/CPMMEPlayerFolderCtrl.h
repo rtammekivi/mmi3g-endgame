@@ -13,7 +13,10 @@ struct SFolderTracksession {
     int m_0;
     int scope;
     int mode;
-    int m_12[4];
+    int m_12;
+    const char *folderSql;
+    const char *contentSql;
+    const char *playlistSql;
 };
 
 struct CFolderTracksessionList {
@@ -78,7 +81,7 @@ public:
     virtual const CFolderPath &currentPath();
     virtual void responseSlot31();
     virtual void responseSlot32();
-    virtual void responseSlot33();
+    virtual const int &contentFilter();
     virtual const int &currentFlags();
 };
 
@@ -417,6 +420,9 @@ public:
     void setSource(const CFolderMediumKey &key) __asm__("FUN_087c0588");
     void stopQueries() __asm__("FUN_087c046c");
     unsigned long long lastSyncTimestamp() __asm__("FUN_087ba460");
+    void buildSelect(const int &mode, const unsigned long long &entryID, const unsigned long long &folderID,
+                     const CHBString &device, int unused, const unsigned long long &contentType, CHBString &sql)
+        __asm__("FUN_087b7a44");
     void requestPlaylistOffset(const long long &playlistID, const long long &trackID) __asm__("FUN_087bfe64");
     void skipFolder(const CFolderPath &path, const unsigned long long &trackID, int previous) __asm__("FUN_087bad34");
 
