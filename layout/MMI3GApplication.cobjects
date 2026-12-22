@@ -3720,6 +3720,8 @@ split src/MMI3GApplication/tuner/CDABTunerPresCtrl_readers.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_engineeringLists.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_persistency.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_callbacks.cc
+split src/MMI3GApplication/tuner/CDABTunerPresCtrl_events.cc
+split src/MMI3GApplication/tuner/CDABTunerPresCtrl_methods.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTIMTunerAttribute_set.cc

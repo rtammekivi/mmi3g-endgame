@@ -40,6 +40,8 @@ private:
     int m_id;
 };
 
+int operator==(int id, const CHBTimer &timer) __asm__("FUN_080949b0");
+
 class CHBInputStream {
 public:
     CHBInputStream();
@@ -351,6 +353,7 @@ struct CDABServiceRequest {
 
 struct CDABTuneRequest {
     void clear() __asm__("FUN_088adf02");
+    void set(int mode, unsigned short ensembleId, unsigned char ecc, int frequency) __asm__("FUN_088adee4");
 
     int m_mode;
     unsigned short m_ensembleId;
@@ -394,6 +397,7 @@ class CDABDeviceListener;
 
 class CDABAttribute {
 public:
+    unsigned short getFunctionId() const __asm__("FUN_08186e88");
     virtual ~CDABAttribute();
     virtual void v8();
     virtual void v12();
@@ -457,6 +461,7 @@ public:
 
 class CDABSelectAudioService : public CDABMethod {
 public:
+    int getError(unsigned short handle) __asm__("FUN_091f975c");
     int setSender(unsigned short handle, int sender) __asm__("FUN_091f948c");
     int setMode(unsigned short handle, int mode) __asm__("FUN_091f9504");
     int setEnsembleId(unsigned short handle, int ensembleId) __asm__("FUN_091f957c");
@@ -482,6 +487,18 @@ public:
     int hasLabel(int i) __asm__("FUN_091f991c");
     unsigned short getLabelMask(int i) __asm__("FUN_091f9950");
     const CHBString &getLabel(int i) __asm__("FUN_091fdc20");
+};
+
+class CDABCurrentAudioService : public CDABAttribute {
+public:
+    int isValidTag(int tag) __asm__("FUN_08c5dd90");
+    unsigned short getEnsembleId(int i) __asm__("FUN_091f9a94");
+    unsigned char getEcc(int i) __asm__("FUN_091f9ac8");
+    unsigned getSid(int i) __asm__("FUN_091f9afc");
+    int hasLabel(int i) __asm__("FUN_091f9b30");
+    unsigned short getLabelMask(int i) __asm__("FUN_091f9b64");
+    const CHBByteStream &getProgramTypes(int i) __asm__("FUN_091f9b98");
+    const CHBString &getLabel(int i) __asm__("FUN_091fdbb8");
 };
 
 class CDABEnsembleTable : public CDABAttribute {
@@ -720,7 +737,7 @@ public:
     CDABTuneEnsemble &getTuneEnsemble() __asm__("FUN_091fcebe");
     CDABSelectAudioService &getSelectAudioService() __asm__("FUN_091fced2");
     CDABCurrentEnsemble &getCurrentEnsemble() __asm__("FUN_091fcee6");
-    CDABAttribute &getCurrentAudioService() __asm__("FUN_091fcefa");
+    CDABCurrentAudioService &getCurrentAudioService() __asm__("FUN_091fcefa");
     CDABCurrentAudioComponent &getCurrentAudioComponent() __asm__("FUN_091fcf0e");
     CDABCurrentTunerStatus &getTunerStatus() __asm__("FUN_091fcf22");
     CDABAnnouncementFilter &getAnnouncementFilter() __asm__("FUN_091fcf36");
@@ -887,8 +904,8 @@ public:
     virtual void updateAudioStatus(const int &status);
     virtual void updateDetectedDevice(const int &device);
     virtual void updateQualityInfo(const CHBString &info);
-    virtual void requestSelectService(const int &mode, const unsigned &sid, const unsigned short &scidi, const unsigned short &ensembleId,
-                                      const unsigned char &ecc, const short &index) = 0;
+    virtual void requestSelectService(const int &mode, const unsigned &sid, const unsigned short &ensembleId, const unsigned char &ecc,
+                                      const unsigned short &scidi, const unsigned char &index) = 0;
     virtual void requestSeekService(const int &mode) = 0;
     virtual void requestTuneEnsemble(const int &mode, const unsigned short &ensembleId, const unsigned char &ecc, const int &frequency,
                                      const CHBString &label) = 0;
@@ -914,6 +931,7 @@ public:
     CDABList<CDABService> &getServiceList() { return m_serviceList; }
     CDABList<CDABComponent> &getComponentList() { return m_componentList; }
     CDABList<CDABDataService> &getDataServiceList() { return m_dataServiceList; }
+    CDABList<CDABFrequencyLabel> &getFrequencyList() { return m_frequencyList; }
     CDABComponent &getSelectedComponent() { return m_component; }
     const int &getLinkingSwitchStatus() const { return m_linkingSwitchStatus; }
     CDABRadioText &getRadioText() { return m_radioText; }
@@ -982,7 +1000,7 @@ public:
     virtual void requestSetForegroundModule(const unsigned char &module) = 0;
     virtual void requestAbortAnnouncement(const unsigned short &type) = 0;
     virtual void requestSwitchAnnouncementFilter(const unsigned short &filter) = 0;
-    virtual void request168() = 0;
+    virtual void requestSetSettings(const unsigned short &settings) = 0;
     virtual void onClientAttached();
     virtual void onClientDetached();
     void notify(unsigned id) __asm__("FUN_0916d588");
@@ -1096,8 +1114,8 @@ public:
     virtual void processAudioManagementNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_088b0b54");
     virtual void processPersistencyNotificationEvent(const CHBNotificationEvent &event) __asm__("FUN_088adcb4");
     virtual void processDABTunerIPCheckEvent(const CHBNotificationEvent &event) __asm__("FUN_088b8a8c");
-    virtual void requestSelectService(const int &mode, const unsigned &sid, const unsigned short &scidi, const unsigned short &ensembleId,
-                                      const unsigned char &ecc, const short &index) __asm__("FUN_088ba7f8");
+    virtual void requestSelectService(const int &mode, const unsigned &sid, const unsigned short &ensembleId, const unsigned char &ecc,
+                                      const unsigned short &scidi, const unsigned char &index) __asm__("FUN_088ba7f8");
     virtual void requestSeekService(const int &mode) __asm__("FUN_088ba6cc");
     virtual void requestTuneEnsemble(const int &mode, const unsigned short &ensembleId, const unsigned char &ecc, const int &frequency,
                                      const CHBString &label) __asm__("FUN_088ba54c");
@@ -1121,7 +1139,7 @@ public:
     virtual void request152() __asm__("FUN_088b1354");
     virtual void requestSetForegroundModule(const unsigned char &module) __asm__("FUN_088aeaf8");
     virtual void requestAbortAnnouncement(const unsigned short &type) __asm__("FUN_088aeb80");
-    virtual void request168() __asm__("FUN_088b8a40");
+    virtual void requestSetSettings(const unsigned short &settings) __asm__("FUN_088b8a40");
     virtual void requestReset132() __asm__("FUN_088aec20");
     virtual void requestGeneralData(const char &valid, const CInterfaceVersion &version, CHBByteStream &data) __asm__("FUN_088b7774");
     virtual void requestStoreGeneralPersistency(const CHBString &name) __asm__("FUN_088b4258");
@@ -1198,6 +1216,23 @@ private:
     void processStatusCurrentEnsemble(int tag) __asm__("FUN_088b2ab8");
     int selectServiceByIndex(int index) __asm__("FUN_088b2cd8");
     void readPTYCodes(const CHBByteStream &stream, CDABList<char> &programTypes) __asm__("FUN_088b4a40");
+    void processMethodStates() __asm__("FUN_088b8590");
+    void processStatusCurrentAudioService(int tag) __asm__("FUN_088b8390");
+    void processStatusUserAppListRU(int pos, int tag, int timeout) __asm__("FUN_088b7990");
+    void processResultSelectAudioService(int error) __asm__("FUN_088b85d0");
+    void processResultTuneEnsemble(int error) __asm__("FUN_088b8744");
+    void processResultSeekService(int error) __asm__("FUN_088b87f4");
+    void processError(const CHBNotificationEvent &event) __asm__("FUN_088b8924");
+    void processResult(const CHBNotificationEvent &event) __asm__("FUN_088b89b4");
+    void processStatus(const CHBNotificationEvent &event) __asm__("FUN_088b9c64");
+    void processConnected(const CHBNotificationEvent &event) __asm__("FUN_088b3d74");
+    void processDisconnected(const CHBNotificationEvent &event) __asm__("FUN_088b3280");
+    void sendAbort(unsigned short functionId, unsigned short handle, int hasData) __asm__("FUN_088ba120");
+    bool abortTuneEnsemble() __asm__("FUN_088ba250");
+    bool abortSeekService() __asm__("FUN_088ba2f8");
+    bool abortSelectService() __asm__("FUN_088ba3ac");
+    bool abortAllMethods() __asm__("FUN_088ba460");
+    int getFrequencyOfLabel(const CHBString &label) __asm__("FUN_088b3cf4");
     void readEnsemblesFromStream(CHBByteStream &stream) __asm__("FUN_088b4fac");
     void readServicesFromStream(CHBByteStream &stream) __asm__("FUN_088b5874");
     void readComponentsFromStream(CHBByteStream &stream) __asm__("FUN_088b62c8");
@@ -1258,8 +1293,8 @@ private:
     CDABFlagArray m_componentFlags;
     CDABFlagArray m_userAppFlags;
     CDABFlagArray m_frequencyFlags;
-    unsigned short m_1636;
-    int m_1640;
+    unsigned short m_ipCheckThread;
+    int m_ipAvailable;
     int m_persistencyRead;
     int m_notificationTimeRead;
     int m_ensembleListReceived;
@@ -1283,7 +1318,7 @@ private:
     unsigned char m_quality;
     int m_fmActive;
     int m_ensembleTag;
-    int m_1732;
+    int m_serviceTag;
     int m_componentTag;
     CDABEnsemble m_storedEnsemble;
     CDABList<CDABService> m_storedServices;
