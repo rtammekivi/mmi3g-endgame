@@ -31,19 +31,25 @@ struct uarCom {
 
 struct uarComConfig {
     struct uarCom *com;
+    int (*init)(struct uarComConfig *config, void *params);
+    int (*deInit)(struct uarComConfig *config);
+    void *params;
 };
 
 struct uar {
     struct uarCompParams *compParams;
     void *cdispatcher;
-    int f8[2];
+    int f8;
+    void *amxSvcComp;
     struct uarAmxChannel *amx;
     void *memoryMgr;
     int mode;
     struct uarComConfig *comConfig;
     int f32[2];
     char *path;
-    int f44[6];
+    int f44[4];
+    void *threadSysCall;
+    void *threadAmx;
     void *mutexFlags;
     void *mutexCommConnect;
     void *mutexLLAccess;

@@ -1,24 +1,25 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "uar.h"
 
-#define UAR_FILE "sss/SW/uniaudioreader/uar_svccomp.c"
+extern char s_0815b1b0[], s_0815b1dc[], s_0815b208[], s_0815b248[], s_0815b26c[], s_0815b2b0[], s_0815b2dc[],
+    s_0815b308[], s_0815b348[], s_0815b38c[], s_0815b3b4[], s_0815b3e8[], s_0815b428[], s_0815b468[], s_0815b490[],
+    s_0815b4d0[], s_0815b510[], s_0815b538[], s_0815b568[], s_0815b59c[], s_0815b5d4[], s_0815b60c[], s_0815b630[],
+    s_0815b660[], s_0815b684[], s_0815b6b4[], s_0815b6e8[], s_0815b720[], s_0815b75c[], s_0815b794[];
 
 int uarGetIndicator(struct uar *uar, int *var)
 {
     int value = 0;
 
     if (uar == 0)
-        uarError(0, 1, "uarGetIndicator(), invalid parameter \"uar\"", UAR_FILE, 2058);
+        uarError(0, 1, s_0815b1b0, s_0815b248, 2058);
     else if (var == 0)
-        uarError(uar->cdispatcher, 1, "uarGetIndicator(), invalid parameter \"var\"", UAR_FILE, 2063);
+        uarError(uar->cdispatcher, 1, s_0815b1dc, s_0815b248, 2063);
     else {
         if (StarRec_PAL_MutexWait(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarGetIndicator(), function call StarRec_PAL_MutexWait() failed", UAR_FILE,
-                     2070);
+            uarError(uar->cdispatcher, 1, s_0815b208, s_0815b248, 2070);
         value = *var;
         if (StarRec_PAL_MutexSignal(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarGetIndicator(), function call StarRec_PAL_MutexSignal() failed", UAR_FILE,
-                     2080);
+            uarError(uar->cdispatcher, 1, s_0815b26c, s_0815b248, 2080);
     }
     return value;
 }
@@ -26,17 +27,15 @@ int uarGetIndicator(struct uar *uar, int *var)
 void uarSetIndicator(struct uar *uar, int *var, int value)
 {
     if (uar == 0)
-        uarError(0, 1, "uarSetIndicator(), invalid parameter \"uar\"", UAR_FILE, 2119);
+        uarError(0, 1, s_0815b2b0, s_0815b248, 2119);
     else if (var == 0)
-        uarError(uar->cdispatcher, 1, "uarSetIndicator(), invalid parameter \"var\"", UAR_FILE, 2124);
+        uarError(uar->cdispatcher, 1, s_0815b2dc, s_0815b248, 2124);
     else {
         if (StarRec_PAL_MutexWait(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarSetIndicator(), function call StarRec_PAL_MutexWait() failed", UAR_FILE,
-                     2131);
+            uarError(uar->cdispatcher, 1, s_0815b308, s_0815b248, 2131);
         *var = value;
         if (StarRec_PAL_MutexSignal(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarSetIndicator(), function call StarRec_PAL_MutexSignal() failed", UAR_FILE,
-                     2141);
+            uarError(uar->cdispatcher, 1, s_0815b348, s_0815b248, 2141);
     }
 }
 
@@ -45,17 +44,15 @@ int uarSetStatus(struct uar *uar, unsigned int status)
     int ret = 0;
 
     if (uar == 0)
-        uarError(0, 1, "uarSetStatus(), invalid parameter \"uar\"", UAR_FILE, 1939);
+        uarError(0, 1, s_0815b38c, s_0815b248, 1939);
     else if (uar->mutexFlags == 0)
-        uarError(uar->cdispatcher, 1, "uarGetStatus(), invalid parameter \"uar->mutexFlags\"", UAR_FILE, 1944);
+        uarError(uar->cdispatcher, 1, s_0815b3b4, s_0815b248, 1944);
     else {
         if (StarRec_PAL_MutexWait(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarSetStatus(), function call StarRec_PAL_MutexWait() failed", UAR_FILE,
-                     1951);
+            uarError(uar->cdispatcher, 1, s_0815b3e8, s_0815b248, 1951);
         uar->status = status;
         if (StarRec_PAL_MutexSignal(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarSetStatus(), function call StarRec_PAL_MutexSignal() failed", UAR_FILE,
-                     1963);
+            uarError(uar->cdispatcher, 1, s_0815b428, s_0815b248, 1963);
         ret = 1;
     }
     return ret;
@@ -66,17 +63,15 @@ unsigned int uarGetStatus(struct uar *uar)
     unsigned int status = 1;
 
     if (uar == 0)
-        uarError(0, 1, "uarGetStatus(), invalid parameter \"uar\"", UAR_FILE, 1998);
+        uarError(0, 1, s_0815b468, s_0815b248, 1998);
     else if (uar->mutexFlags == 0)
-        uarError(uar->cdispatcher, 1, "uarGetStatus(), invalid parameter \"uar->mutexFlags\"", UAR_FILE, 2003);
+        uarError(uar->cdispatcher, 1, s_0815b3b4, s_0815b248, 2003);
     else {
         if (StarRec_PAL_MutexWait(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarGetStatus(), function call StarRec_PAL_MutexWait() failed", UAR_FILE,
-                     2010);
+            uarError(uar->cdispatcher, 1, s_0815b490, s_0815b248, 2010);
         status = uar->status;
         if (StarRec_PAL_MutexSignal(uar->mutexFlags) != 0)
-            uarError(uar->cdispatcher, 1, "uarGetStatus(), function call StarRec_PAL_MutexSignal() failed", UAR_FILE,
-                     2021);
+            uarError(uar->cdispatcher, 1, s_0815b4d0, s_0815b248, 2021);
     }
     return status;
 }
@@ -86,17 +81,17 @@ void *uarMalloc(struct uar *uar, unsigned int size)
     void *data = 0;
 
     if (uar == 0)
-        uarError(0, 1, "uarMalloc(), invalid parameter \"uar\"", UAR_FILE, 2374);
+        uarError(0, 1, s_0815b510, s_0815b248, 2374);
     else if (uar->memoryMgr == 0)
-        uarError(uar->cdispatcher, 1, "uarMalloc(), invalid parameter \"uar->memoryMgr\"", UAR_FILE, 2379);
+        uarError(uar->cdispatcher, 1, s_0815b538, s_0815b248, 2379);
     else if (uar->mutexMemAccess == 0)
-        uarError(uar->cdispatcher, 1, "uarMalloc(), invalid parameter \"uar->cdispatcher\"", UAR_FILE, 2384);
+        uarError(uar->cdispatcher, 1, s_0815b568, s_0815b248, 2384);
     else if (StarRec_PAL_MutexWait(uar->mutexMemAccess) != 0)
-        uarError(uar->cdispatcher, 1, "uarMalloc(), function StarRec_PAL_MutexWait() failed", UAR_FILE, 2389);
+        uarError(uar->cdispatcher, 1, s_0815b59c, s_0815b248, 2389);
     else {
         data = MemMgr_Malloc(uar->memoryMgr, size, 0);
         if (StarRec_PAL_MutexSignal(uar->mutexMemAccess) != 0)
-            uarError(uar->cdispatcher, 1, "uarMalloc(), function StarRec_PAL_MutexSignal() failed", UAR_FILE, 2405);
+            uarError(uar->cdispatcher, 1, s_0815b5d4, s_0815b248, 2405);
     }
     return data;
 }
@@ -104,19 +99,19 @@ void *uarMalloc(struct uar *uar, unsigned int size)
 void uarFree(struct uar *uar, void *data)
 {
     if (uar == 0)
-        uarError(0, 1, "uarFree(), invalid parameter \"uar\"", UAR_FILE, 2449);
+        uarError(0, 1, s_0815b60c, s_0815b248, 2449);
     else if (uar->memoryMgr == 0)
-        uarError(uar->cdispatcher, 1, "uarFree(), invalid parameter \"uar->memoryMgr\"", UAR_FILE, 2454);
+        uarError(uar->cdispatcher, 1, s_0815b630, s_0815b248, 2454);
     else if (data == 0)
-        uarError(uar->cdispatcher, 1, "uarFree(), invalid parameter \"data\"", UAR_FILE, 2459);
+        uarError(uar->cdispatcher, 1, s_0815b660, s_0815b248, 2459);
     else if (uar->mutexMemAccess == 0)
-        uarError(uar->cdispatcher, 1, "uarFree(), invalid parameter \"uar->cdispatcher\"", UAR_FILE, 2464);
+        uarError(uar->cdispatcher, 1, s_0815b684, s_0815b248, 2464);
     else if (StarRec_PAL_MutexWait(uar->mutexMemAccess) != 0)
-        uarError(uar->cdispatcher, 1, "uarFree(), function StarRec_PAL_MutexWait() failed", UAR_FILE, 2469);
+        uarError(uar->cdispatcher, 1, s_0815b6b4, s_0815b248, 2469);
     else {
         MemMgr_Free__(uar->memoryMgr, &data);
         if (StarRec_PAL_MutexSignal(uar->mutexMemAccess) != 0)
-            uarError(uar->cdispatcher, 1, "uarFree(), function StarRec_PAL_MutexSignal() failed", UAR_FILE, 2484);
+            uarError(uar->cdispatcher, 1, s_0815b6e8, s_0815b248, 2484);
     }
 }
 
@@ -127,9 +122,9 @@ int uarFreeMsgQueueSysCallMessage(struct uar *uar, struct uarSysCallMsg *msg)
 
     if (uar == 0) {
         ret = 0;
-        uarError(0, 1, "uarFreeMsgQueueSysCallMessage(), invalid parameter \"uar\"", UAR_FILE, 1820);
+        uarError(0, 1, s_0815b720, s_0815b248, 1820);
     } else if (msg == 0)
-        uarInfo(uar->cdispatcher, "uarFreeMsgQueueSysCallMessage(), no message to delete");
+        uarInfo(uar->cdispatcher, s_0815b75c);
     else {
         switch (msg->type) {
         case 0:
@@ -151,7 +146,7 @@ int uarFreeMsgQueueSysCallMessage(struct uar *uar, struct uarSysCallMsg *msg)
             break;
         default:
             ret = 0;
-            uarError(uar->cdispatcher, 1, "uarFreeMsgQueueSysCallMessage(), invalid message type", UAR_FILE, 1891);
+            uarError(uar->cdispatcher, 1, s_0815b794, s_0815b248, 1891);
             break;
         }
         uarFree(uar, msg);

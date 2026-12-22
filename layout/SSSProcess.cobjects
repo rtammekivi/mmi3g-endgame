@@ -247,7 +247,9 @@
 0809ac68 src/SSSProcess/SAIPSrc_SetF44.c
 0809ad50 src/SSSProcess/SAIPSrc_1268.c
 0809b368 src/SSSProcess/SAIPSrc_1277.c
-0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c .rodata=0815b1b0
+0809b424 src/SSSProcess/uniaudioreader/uar_svccomp.c
+0809bb40 src/SSSProcess/uniaudioreader/uar_syscall_thread.c
+0809be3c src/SSSProcess/uniaudioreader/uar_deinit.c
 0809d034 src/SSSProcess/uniaudioreader/uar_sync.c .rodata=0815ce34
 0809d3d4 src/SSSProcess/uniaudioreader/uar_syscalls.c
 0809e0d8 src/SSSProcess/uniaudioreader/uar_syscalls_wait.c
@@ -530,6 +532,7 @@
 080f937c src/SSSProcess/SAIPDevCBData_SetSampleSize.c
 080f9396 src/SSSProcess/SAIPDevCBData_GetSampleSize.c
 080f93b4 src/SSSProcess/uniaudioreader/uar_amx.c .rodata=081767c4
+080f9a2c src/SSSProcess/uniaudioreader/uar_local.c .rodata=08176fa0
 080fa300 src/SSSProcess/uniaudioreader/uar_remote.c .rodata=081776c8
 080fc114 src/SSSProcess/SAIPDevCBData_2306.c
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
