@@ -1460,7 +1460,6 @@ Parked:
 - Parked: `08785260` (`CPIPodPlayerPresCtrl::onPositionUpdate`, matches except `this` and the played track position swap `r10`/`r9`; the playlist request takes the entry count as its argument; one more read of the played position gives the firmware's registers, but local references and pointers for its fields did not).
 - Parked: `08770adc` (`CPMediaListCtrl::onMediastores`, matches except the order around `readMedium(rows, device, slot, medium)`: the firmware loads `rows` before it stores the 64-bit temporary of `slot`, ours after; named locals, an inline conversion, pointer and reference arguments did not change it).
 - Parked: `0878097c` (`CPMMEPlayerPresCtrl::onFileNotFound`, matches except the search loop: the firmware tests the count against a separate zero before the loop and has the found block after it; a `goto` out of the loop gives the block but not the zero, a flag, an index helper and `break` give neither).
-- Parked: `0877f038` (`CPMMEPlayerPresCtrl::onUndervoltage`, matches except a register rotation: the firmware keeps the drive status offset `0xac` in `r8`, ours in `r12`; the status is read through a reference and an inline accessor; shared pointers, value accessors and nested conditions did not change it).
 - Left in asm and untried (about 70): `0878c764 08785260 08770adc 08783f14 0878e408` and larger ones (iPod player-state bodies with `FUN_0878c498` guards and unknown callee structs, `CPMMEPlayerPresCtrl` handlers around 0x877c000-0x877f000).
 ## Round mmi-med30 (media 0x87a0000-0x87d4000, remaining untried list)
 

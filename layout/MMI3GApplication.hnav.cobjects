@@ -1122,6 +1122,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_launcherTimer.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_driveEvent.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_undervoltage.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playerModel.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_devices.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_playableFiles.cc

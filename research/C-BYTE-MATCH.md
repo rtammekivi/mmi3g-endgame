@@ -7332,3 +7332,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   takes `r0`. In C++ that sum is a conversion to a second base class: put the member first in its own base
   (`class CRecorderPresCtrl : public CRecorderPresCtrlBase, public CRecorderCopyState`) and read it through that
   base's inline getter (`CPMMEMediaRecorderDMS::updateSelectionState` 0x87a6870).
+- **Callee-saved registers rotated and one of them holds a far member offset (`mov.w 0xac,r8`) used on both sides
+  of a call**: `regs to allocate` at the top of the `.greg` dump gives global's order, and a pseudo that local-alloc
+  already placed (`used N times ... in block B` in `.lreg`) takes the lowest callee-saved register before any of
+  them. The offset is such a block-local pseudo when its second use sits in the block of the call, ahead of the
+  test that ends it: read the tested member into a local, bind the reference, then test
+  (`int validity = m_290->m_dc; const SDriveStatus &status = m_290->driveStatus(); if (validity == VALUE_VALID &&
+  status.m_4 == ...)`). The address add then shows up in the branch's delay slot
+  (`CPMMEPlayerPresCtrl::onUndervoltage` 0x877f038).
