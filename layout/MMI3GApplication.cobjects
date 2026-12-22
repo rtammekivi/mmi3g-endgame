@@ -487,6 +487,7 @@ split src/MMI3GApplication/bt/CBluetoothPrioListHandler.cc
 split src/MMI3GApplication/bt/CBthsCradle.cc
 split src/MMI3GApplication/bt/CBTDeviceList.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl.cc
+split src/MMI3GApplication/bt/CBthsPersistenceData.cc
 split src/MMI3GApplication/bt/CASWDLBthsUpdate.cc
 split src/MMI3GApplication/bt/CBthsPersistence.cc
 split src/MMI3GApplication/bt/CBthsHmiCtrl_available.cc
