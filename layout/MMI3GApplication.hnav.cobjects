@@ -6636,6 +6636,7 @@ split src/MMI3GApplication/hb/CHBThreadSignal.cc
 split src/MMI3GApplication/hb/CHBTimerManagerLocal.cc
 split src/MMI3GApplication/hb/CHBTracer_command.cc
 split src/MMI3GApplication/hb/CHBTracer_connect.cc
+split src/MMI3GApplication/hb/hbTraceToSystemLog.cc
 split src/MMI3GApplication/hb/CTrackedProxy_request.cc
 split src/MMI3GApplication/hb/compareThreadIds.cc
 split src/MMI3GApplication/hb/releaseThread.cc

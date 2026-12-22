@@ -2861,6 +2861,13 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - `089995fc` (`CTelephonyActionHandlerImpl::check_lockState`): in the `else` path the original reloads the device's status
   pointer from `m_device`, ours keeps it from the first test. A `volatile` read of the pointer in both blocks leaves only the
   schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
+  Retry 881e: the first test is `(attachValidity == 2) & (attachState == 6)` on two `int` locals (`movt`, `movt`, `and`,
+  no `extu.b`), the lock code mode an `if`/`else if` chain, the invalid arm an `else` with `return` at the end. With the
+  status pointer read once per arm through a `volatile CTelephonyDevice *` cast, 6 lines are left: the original loads the
+  validity into `r2`, compares, then copies it to `r11` (`mov r2,r11`) ahead of the hoisted `trace.info` address; ours
+  loads it into `r11`. Ruled out: a second validity variable, the test on the member, a `const int &`, an enum type, a
+  by-value inline reader, flag variables for the first test (they reload the device as well), a device or phone local,
+  all `getStatus()`/`getDevice()` combinations (same code as the members).
 
 - `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
   (`m_services` load and the zero belong to it), so it has no source of its own.
@@ -3864,8 +3871,6 @@ Parked functions, with the best attempt and what was ruled out:
   third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
   in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
   but the test becomes an `or`. Flag types, separate flags and references to the semaphore ruled out.
-- `0807acbc` (system log trace sink): one branch is `bf` where ours is `bt` (level 64 sets severity 5, ours sets it in
-  `default`). Cases 8 and 4 must set 5 themselves to stay in the compare tree. 40 case orders tried.
 - `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills
   the slot of the `bra` past the reset with a copy of `mov #0,r1`, the firmware has `nop` (6 lines). 20 loop and exit forms tried.
 - `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other

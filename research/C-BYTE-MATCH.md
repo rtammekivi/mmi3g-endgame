@@ -8754,3 +8754,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   tracer's other functions need it plain.
 - **`mov.l @(12,r1),r0; jsr @r0` for a virtual call whose result is unused** (ours `r1`): the method returns a
   value. local-alloc ties the address pseudo to the call's `r0` destination; a `void` method has none.
+- **A `switch` whose compare tree tests a value that only goes to the end, and one arm setting the variable to
+  the value it already has** (original `cmp/eq #4,r0; bt L; bra L` and `cmp/eq #64,r0; bf L; mov #5,r9` after
+  `mov #5,r9` at entry, ours one `bt` for `bf`): the labels that set the preset value again share one body
+  (`case 4: case 8: case 64: severity = 5; break;`), and the body's place among the others is its place in the
+  code. cse deletes a redundant set only on a path it can follow, so the shared body, entered through a label
+  with several uses, stays, and the single tests that reach it keep their jumps. With six bodies the 720 orders,
+  times merged or separate labels and an empty or assigning `default`, are a few seconds of compiles: search
+  them instead of reasoning about the tree.
