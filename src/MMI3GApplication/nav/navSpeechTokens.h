@@ -37,6 +37,7 @@ int hasSpeechError() __asm__("FUN_082aba40");
 int roadNumber(const SSpeechRoad *road) __asm__("FUN_082abfd0");
 const SSpeechRoad *roadOf(const SSpeechParameters *parameters) __asm__("FUN_082ac480");
 int appendRoadSuffix(CSpeechText *text, const char *suffix) __asm__("FUN_082ac4a8");
+const char *roadPrefixOf(const SSpeechRoad *road) __asm__("FUN_082abf08");
 int appendRoadPrefix(CSpeechText *text, const SSpeechParameters *parameters, const char *separator) __asm__("FUN_082ac504");
 void readTime(CSpeechText *text, const SSpeechParameters *parameters, short *hour, short *minute, short *second) __asm__("FUN_082ac614");
 unsigned int targetKindOf(const SSpeechParameters *parameters) __asm__("FUN_082ac758");
@@ -56,5 +57,7 @@ int isFederalRoad(int roadClass) __asm__("FUN_08edbf6c");
 int isNationalRoad(int roadClass) __asm__("FUN_08edbfb4");
 int isInternationalRoad(int roadClass) __asm__("FUN_08edbfcc");
 int isMotorway(int roadClass) __asm__("FUN_08edbfe4");
+int isInterstate(int roadClass) __asm__("FUN_08edbf9c");
+int isHighway(int roadClass) __asm__("FUN_08edbf84");
 
 #endif
