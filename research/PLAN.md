@@ -34,6 +34,12 @@ QNX's io-media with Harman's nVidia graph and filter code, C++.
 Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-pointer`, `wms_control` 3.3.5 `-O2`
 (`research/WHOLE-BINARY.md` section 3).
 
+## io-media-generic
+
+QNX's io-media with its stock graph modules, on the 3G Basic only (`make bnav io-media-generic-verify`). The Bluetooth module
+(`a2dp_player`) is C; the rest stays asm and is not planned. Links with ld 2.15, GCC 2.95 `-O1 -fno-function-cse
+-fno-delayed-branch` as mme-becker (`research/io-media-generic.md`).
+
 ## PSSBSSProcess
 
 The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is GCC 3.4.4 `-Os -fno-gcse`.
