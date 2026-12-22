@@ -16,3 +16,16 @@ Working notes for the io-media-generic whole link (`PLAN.md`): QNX's io-media wi
 - `layout/io-media-generic.bodies` comes from tracing the code from every pointer into `.text` and from each aligned start
   left over, with the `braf` tables (word and byte entries, relative to `braf` + 4) read as data. It covers every
   instruction. Ghidra's auto-analysis had not finished after ten minutes.
+
+## Bluetooth module
+
+`src/io-media-generic/a2dp_player.c` is one object of the original: `.text` `0804d740`-`0804ec44`, `.rodata`
+`080864a4`-`08086a20`, up to the `temic_bluetooth` init pair the module registry at `080838d0` points to. No function is parked.
+
+- Compiler: GCC 2.95.3 (`$GCC_2_95_3`) `-m4 -ml -O1 -fno-function-cse -fno-delayed-branch`. The first functions tried
+  matched at `-O1 -fno-delayed-branch`; over all 29, `-O2` and `-fomit-frame-pointer` match none. `-fno-function-cse` changes
+  nothing here and is only taken over from the MME code of the same build.
+- Names of the graph, output and device tables follow the `DCMD_IOM_*` order in `src/iomedia-client/iomedia.h`; the slots
+  the module leaves empty, `struct settings`, and the `reserved` and `spare` fields are guesses.
+- Stock behaviour kept as it is: `set_time_notification` ignores the interval, no track change events are sent and a pause on
+  the phone is not followed.
