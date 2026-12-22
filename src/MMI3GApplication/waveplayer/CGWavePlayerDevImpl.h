@@ -66,6 +66,12 @@ public:
     int notify(int opType) __asm__("FUN_08c6fba4");
 };
 
+class CMOSTSynDataInfo : public CMOSTProperty {
+public:
+    int setFirst(unsigned value) __asm__("FUN_08551d68");
+    int setSecond(unsigned value) __asm__("FUN_08551d10");
+};
+
 class CMOSTSrcActivity : public CMOSTProperty {
 public:
     int activity() __asm__("FUN_08551a88");
@@ -116,6 +122,9 @@ protected:
 };
 
 class CGWavePlayerErrorState : public CGWavePlayerState {
+public:
+    CGWavePlayerErrorState();
+    virtual void entry(CGWavePlayerState *previous);
 };
 
 class CGWavePlayerPlayStates : public CGWavePlayerState {
@@ -139,6 +148,8 @@ protected:
 
 class CGWavePlayerStateMachine {
 public:
+    CGWavePlayerStateMachine(CGWavePlayerState *state);
+    CGWavePlayerStateMachine &operator=(const CGWavePlayerStateMachine &other) __asm__("FUN_085516e0");
     CGWavePlayerState *current() __asm__("FUN_0904e9ac");
     CGWavePlayerPlayStates *playState() __asm__("FUN_08551764");
     int transitTo(int state) __asm__("FUN_08551700");
@@ -150,6 +161,7 @@ private:
 };
 
 struct SReceiverList {
+    SReceiverList();
     ~SReceiverList();
     int count() const { return m_count; }
     int &at(int index) __asm__("FUN_08073230");
@@ -183,6 +195,7 @@ private:
 
 class CWaveThreadPool {
 public:
+    CWaveThreadPool(const char *name, int flags);
     ~CWaveThreadPool();
     void stop() __asm__("FUN_08c779f8");
     int join() __asm__("FUN_08c7795c");
@@ -201,6 +214,7 @@ struct SWaveJobIndex {
 
 class CWaveJobIndexMap {
 public:
+    CWaveJobIndexMap();
     ~CWaveJobIndexMap();
     int insert(CWavePlayRunnable &job, const unsigned char &index) __asm__("FUN_0854a4a8");
 
@@ -210,6 +224,7 @@ private:
 
 class CGWavePlayerStateMap {
 public:
+    CGWavePlayerStateMap(int capacity);
     ~CGWavePlayerStateMap();
     int count() const { return m_count; }
     void clear() __asm__("FUN_0854a018");
@@ -263,41 +278,115 @@ private:
 
 class CGWavePlayerFBlock {
 public:
+    unsigned short address() const { return m_id << 8 | m_instance; }
     void release(CGWavePlayerService *service) __asm__("FUN_0808fecc");
     CMOSTProperty *fblockIds() { return property(632); }
     CMOSTProperty *notification() { return property(1104); }
     CMOSTProperty *notificationCheck() { return property(1484); }
     CMOSTProperty *deviceStatus() { return property(1888); }
     CMOSTProperty *functionIds() { return property(2360); }
+    CMOSTSrcActivity *srcActivity() { return (CMOSTSrcActivity *)property(5060); }
+    CMOSTProperty *srcRouting() { return property(5464); }
+    CMOSTSynDataInfo *synDataInfo() { return (CMOSTSynDataInfo *)property(5828); }
+    CMOSTWaveSetUp *waveSetUp() { return (CMOSTWaveSetUp *)property(6208); }
+    CMOSTWavePlay *wavePlay() { return (CMOSTWavePlay *)property(6684); }
+    CMOSTWaveSynthesizer *waveSynthesizer() { return (CMOSTWaveSynthesizer *)property(7008); }
 
 private:
+    int m_0;
+    unsigned char m_id;
+    unsigned char m_instance;
+
     CMOSTProperty *property(int offset) { return (CMOSTProperty *)((char *)this + offset); }
 };
 
 class CGWavePlayerTimer {
 public:
+    CGWavePlayerTimer(CGWavePlayerDevImpl *owner);
     ~CGWavePlayerTimer();
 
 private:
     int m_0[5];
 };
 
-class CGWaveStopMessage {
+class MOSTHeader {
 public:
-    ~CGWaveStopMessage();
-    void clear()
-    {
-        if (m_timeout)
-            m_timeout = 0;
-    }
+    MOSTHeader();
+    MOSTHeader(int transport, int fblock, int functionId, unsigned char opType, unsigned short length);
+    ~MOSTHeader();
+    MOSTHeader &operator=(const MOSTHeader &other) __asm__("FUN_0808d22c");
 
 private:
-    int m_0[11];
-    int m_timeout;
+    int m_0[3];
+};
+
+class CMOSTStream {
+public:
+    CMOSTStream();
+    ~CMOSTStream();
+    CMOSTStream &operator=(const CMOSTStream &other) __asm__("FUN_0807d6b4");
+    unsigned size() const { return m_size; }
+
+private:
+    int m_0[4];
+    unsigned m_size;
+    int m_14;
+};
+
+class CMOSTByteItem {
+public:
+    CMOSTByteItem(int value);
+    ~CMOSTByteItem();
+    int writeTo(CMOSTStream *stream) __asm__("FUN_0809d9d8");
+
+private:
+    int m_0[6];
+};
+
+class CMOSTWaveAction : public CMOSTByteItem {
+public:
+    CMOSTWaveAction(int action) : CMOSTByteItem(action) {}
+};
+
+class CMOSTRequestEvent;
+
+class CMOSTRequest {
+public:
+    CMOSTRequest(int transport, unsigned short fblock, unsigned short functionId, int receiver, int mask, int timeout);
+    ~CMOSTRequest();
+    CMOSTRequestEvent *createEvent() __asm__("FUN_0808f764");
+
+private:
+    int m_0[9];
+};
+
+class CMOSTStopMessage {
+public:
+    CMOSTStopMessage();
+    ~CMOSTStopMessage();
+
+    MOSTHeader m_header;
+    CMOSTStream m_data;
+    int m_retries;
+    int m_priority;
+};
+
+class CGWaveStopMessage : public CMOSTStopMessage {
+public:
+    CGWaveStopMessage() : m_event(0) {}
+    ~CGWaveStopMessage() {}
+    void clear()
+    {
+        if (m_event)
+            m_event = 0;
+    }
+
+    CMOSTRequestEvent *m_event;
 };
 
 class CGWavePlayerDevImpl {
 public:
+    CGWavePlayerDevImpl(int instanceId, CHBWaveConfig &config);
     virtual ~CGWavePlayerDevImpl();
     void processEvent(SMOSTMessage *msg) __asm__("FUN_085472a8");
     void processSynDataInfo(SMOSTMessage *msg) __asm__("FUN_08546e08");
@@ -334,6 +423,10 @@ public:
     void restorePlayState() __asm__("FUN_085475dc");
 
 private:
+    CGWavePlayerDevImpl *self() __asm__("FUN_08546b3e") __attribute__((const));
+    CHBGWavePlayer *createPlayer() __asm__("FUN_08546c20");
+    int initStates() __asm__("FUN_08549e80");
+    void buildMOSTStopMsg() __asm__("FUN_085490b4");
     void stopPlay() __asm__("FUN_08548078");
     CWaveSynthesizer requestedSynthesizer() __asm__("FUN_085481b0");
     void setNextState(int state)
@@ -348,7 +441,7 @@ private:
     CGWavePlayerTimer m_timer;
     CMOSTSrcActivity *m_srcActivity;
     CMOSTProperty *m_srcRouting;
-    CMOSTProperty *m_synDataInfo;
+    CMOSTSynDataInfo *m_synDataInfo;
     CMOSTWaveSetUp *m_waveSetUp;
     CMOSTWavePlay *m_wavePlay;
     CMOSTWaveSynthesizer *m_waveSynthesizer;
@@ -368,9 +461,10 @@ private:
     CGWavePlayerStateMachine m_stateMachine;
     int m_nextState;
     int m_requestedState;
-    char m_pad228[8];
+    int m_playState;
+    int m_enabled;
     int m_allocated;
-    char m_pad234[4];
+    int m_retries;
     unsigned char m_instanceId;
     CGWaveStopMessage m_stopMessage;
 };

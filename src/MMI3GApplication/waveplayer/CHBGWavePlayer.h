@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "CWaveSetUp.h"
+#include "CHBString.h"
 
 enum { PLAY_SILENCE, PLAY_ONCE, PLAY_LOOP_BEGIN, PLAY_LOOP_BODY, PLAY_LOOP_END, PLAY_END, PLAY_INIT };
 enum { INDEX_SYNTHESIZER = 255 };
@@ -86,7 +87,7 @@ class CHBWaveConfig {
 public:
     virtual int deviceCard();
     virtual int deviceNumber();
-    virtual int v2();
+    virtual CHBString resource();
     virtual int instanceId();
     virtual int v4();
     virtual int openFile(int index);
@@ -97,9 +98,9 @@ public:
     virtual unsigned voices();
     virtual int defaultSamplerate();
     virtual int samplerate(int index);
-    virtual int v13();
-    virtual int v14();
-    virtual int v15();
+    virtual CHBString threadName();
+    virtual int fragments();
+    virtual int buffers();
     virtual int v16();
     virtual int v17();
     virtual int watchdogEnabled();

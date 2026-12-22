@@ -3087,6 +3087,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     reference, and forms of the halving.
   - `0854a4e4` (`CGWavePlayerDevImpl::triggerSendPlayToHW`, 4 lines): the original computes `job + 4` for both calls, ours
     keeps it in `r8`. Ruled out: base class, member, pointer and accessor forms, cse and gcse flags.
+  - `085490b4` (`CGWavePlayerDevImpl::buildMOSTStopMsg`, 30 lines): the original keeps the data length and the request's
+    timeout 0 in `r2` and builds the fblock address in `r3`; ours has them the other way round and loads the 0 late. Ruled
+    out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes.
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
     stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
     by-value senders, a copy constructor.

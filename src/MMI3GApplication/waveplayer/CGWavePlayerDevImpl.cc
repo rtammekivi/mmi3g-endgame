@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZTV19CGWavePlayerDevImpl=0x095557b0 _ZN19CGWavePlayerDevImplD1Ev=0x0854aa10 _ZN19CGWavePlayerDevImplD0Ev=0x0854a838 _ZN17CGWaveStopMessageD1Ev=0x0808cdc0 _ZN13SReceiverListD1Ev=0x080728e0 _ZN20CGWavePlayerStateMapD1Ev=0x08548bc4 _ZN16CWaveJobIndexMapD1Ev=0x085488f8 _ZN16CWaveSynthesizerD1Ev=0x0854eb24 _ZN10CWaveSetUpD1Ev=0x0854ec64 _ZN15CWaveThreadPoolD1Ev=0x08c779a4 _ZN9CHBStringD1Ev=0x08077774 _ZN17CGWavePlayerTimerD1Ev=0x08548614 _ZN19CGWavePlayerServiceD1Ev=0x0854a7f8 _ZdlPv=0x0807e414 */
+/* asmtree-syms: _ZTV19CGWavePlayerDevImpl=0x095557b0 _ZN19CGWavePlayerDevImplD1Ev=0x0854aa10 _ZN19CGWavePlayerDevImplD0Ev=0x0854a838 _ZN16CMOSTStopMessageD2Ev=0x0808cdc0 _ZN13SReceiverListD1Ev=0x080728e0 _ZN20CGWavePlayerStateMapD1Ev=0x08548bc4 _ZN16CWaveJobIndexMapD1Ev=0x085488f8 _ZN16CWaveSynthesizerD1Ev=0x0854eb24 _ZN10CWaveSetUpD1Ev=0x0854ec64 _ZN15CWaveThreadPoolD1Ev=0x08c779a4 _ZN9CHBStringD1Ev=0x08077774 _ZN17CGWavePlayerTimerD1Ev=0x08548614 _ZN19CGWavePlayerServiceD1Ev=0x0854a7f8 _ZdlPv=0x0807e414 */
 #include "CGWavePlayerDevImpl.h"
 
 CGWavePlayerDevImpl::~CGWavePlayerDevImpl()
