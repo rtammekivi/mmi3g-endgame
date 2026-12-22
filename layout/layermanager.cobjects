@@ -3,7 +3,9 @@
 080443ec src/layermanager/layerposition.c
 08044568 src/layermanager/buffers.c .rodata=08051a08
 080482ec src/layermanager/chipsetup.c
+080495f0 src/layermanager/lifecycle.c .rodata=08052298
 0804a7e0 src/layermanager/swapbuffers.c
+0804b1c0 src/layermanager/show.c .rodata=080523e8
 0804b730 src/layermanager/settings.c .rodata=08052598
 0804c9cc src/layermanager/options.c .rodata=08052a6c
 0804e470 src/layermanager/list.c

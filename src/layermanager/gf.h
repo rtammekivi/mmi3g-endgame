@@ -108,7 +108,7 @@ int gf_context_create(gf_context_t *pcontext);
 void gf_context_free(gf_context_t context);
 int gf_context_set_surface(gf_context_t context, gf_surface_t surface);
 void gf_context_unset_surface(gf_context_t context);
-void gf_context_set_fgcolor(gf_context_t context, gf_color_t color);
+int gf_context_set_fgcolor(gf_context_t context, gf_color_t color);
 void gf_context_set_fgcolor_native(gf_context_t context, gf_color_t color);
 void gf_context_set_alpha(gf_context_t context, const gf_alpha_t *alpha);
 void gf_context_disable_alpha(gf_context_t context);
