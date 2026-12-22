@@ -127,8 +127,12 @@ public:
 };
 
 struct CDestinationFlag {
+    CDestinationFlag();
+
     int m_type;
     SGPosition m_position;
+    int m_index;
+    int m_16;
 };
 
 class CFlagList {
@@ -136,6 +140,8 @@ public:
     int count() const { return m_count; }
     const CDestinationFlag &first() const __asm__("FUN_0856413c");
     const CDestinationFlag &operator[](int index) const __asm__("FUN_08112060");
+    void append(const CDestinationFlag &flag) __asm__("FUN_08119860");
+    void clear() __asm__("FUN_081196b4");
 
     CFlagList();
     CFlagList(const CFlagList &other);
@@ -210,12 +216,50 @@ private:
     int m_4[20];
 };
 
+struct CLocationElementDescription {
+    CHBString toString() const __asm__("FUN_085d0584");
+
+    int m_criterion;
+    int m_4;
+    CHBString m_text;
+    int m_longitude;
+    int m_latitude;
+};
+
+class CLocationElementDescriptions {
+public:
+    const int &count() const { return m_count; }
+    CLocationElementDescription &operator[](int index) __asm__("FUN_0856a250");
+    const CLocationElementDescription &operator[](int index) const __asm__("FUN_0856a218");
+
+private:
+    int m_count;
+    int m_4[7];
+};
+
+struct CPersistentDestination {
+    CHBString toString() const __asm__("FUN_085cf844");
+
+    int m_0[2];
+    CLocationElementDescriptions m_location;
+    CLocationElementDescriptions m_detail;
+    CLocationElementDescriptions m_guidable;
+    int m_104[3];
+};
+
 class CPersistentRoute {
 public:
     CPersistentRoute &operator=(const CPersistentRoute &other) __asm__("FUN_0856acd0");
+    CHBString toString() const __asm__("FUN_085ceeec");
+    CPersistentDestination &operator[](int index) __asm__("FUN_0856a1e0");
+    const int &count() const { return m_count; }
 
 private:
-    int m_0[35];
+    int m_count;
+    int m_4[33];
+
+public:
+    int m_current;
 };
 
 struct CNavRouteData {
@@ -362,28 +406,39 @@ struct InfoList {
 };
 
 struct CTargetPoiKey {
+    CTargetPoiKey();
+
     unsigned m_high;
     unsigned m_low;
-    int m_8[6];
+    int m_category;
+    short m_iconId;
+    int m_longitude;
+    int m_latitude;
+    int m_24;
+    int m_28;
 };
 
 class CTargetPoiKeys {
 public:
     const int &count() const { return m_count; }
     const CTargetPoiKey &operator[](int index) const __asm__("FUN_085633c8");
+    void append(const CTargetPoiKey &key) __asm__("FUN_0856af28");
+    void clear() __asm__("FUN_0856ad9c");
 
 private:
     int m_count;
     int m_4[2];
-    CTargetPoiKey m_default;
+    int m_default[8];
 };
 
 class CTargetPoiDescriptions {
 public:
     const CMapInfoDescriptions &operator[](int index) const __asm__("FUN_08563400");
+    void append(const CPersistentDestination &destination) __asm__("FUN_0856b2b8");
+    void clear() __asm__("FUN_0856b110");
 
 private:
-    int m_0[3];
+    int m_0[29];
 };
 
 struct CTargetPois {
@@ -423,8 +478,9 @@ private:
     CNavRoute *m_route;
     int m_isDistanceAwaited;
     CPersistentRoute m_persistentRoute;
-    int m_destinationCount;
-    char m_212[192];
+    CFlagList m_flags;
+    CTargetPois m_targetPois;
+    char m_400[4];
     CManoeuvreDescriptor m_manoeuvre;
     CNavPositionReader m_positionReader;
     CMapCoordinate m_locationPosition;
