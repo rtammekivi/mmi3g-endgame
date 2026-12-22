@@ -3778,6 +3778,8 @@ calls of any other. Parked:
   twice, ours keeps it in a register across the read; an inner scope, a named text object and cse flags ruled out).
 - Parked: `0820fc4c` (`CWhereAmI::addCriterionWithNid`: same cause as `0820d4cc`, the buffer size 224 is also the frame offset of the next
   object and ours shares the register).
+- Parked: `08210ac4` (`CWhereAmI::findNid`: same shape as the matched `CWhereAmI::findVid`; the radius count gets r13 and the position the
+  stack slot in the firmware, ours the other way round. Reference parameters, declaration orders, loop forms and flags did not move it).
 - Parked: `0820ba8c` (`CGrmJobPool::acquire`: ours fills the slot of the branch after `acquire()` with the result move from the shared
   return, one instruction more than the firmware; early returns, loop forms and cse flags ruled out).
 - Parked: `0820ee80` (`CWhereAmICandidates::isTurnAllowed`: the zero passed to `readConnections` stays in a saved register and is compared
