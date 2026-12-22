@@ -5591,6 +5591,8 @@ split src/MMI3GApplication/swdl/CHBJobDUStaticInit.cc
 split src/MMI3GApplication/swdl/CHBJobIOCBaseStaticInit.cc
 split src/MMI3GApplication/swdl/CSPSwdlDevCtrlRequestEventStaticInit.cc
 split src/MMI3GApplication/swdl/CSwdlGpsClientStaticInit.cc
+split src/MMI3GApplication/swdl/CSoftwareDownloadCtrlLogDevRangesStaticInit.cc
+split src/MMI3GApplication/swdl/CSoftwareDownloadLogDevRangesStaticInit.cc
 split src/MMI3GApplication/most/CResourcePrioManagerFblock.cc
 split src/MMI3GApplication/most/CHBParaClassifiedStreamStaticInit.cc
 split src/MMI3GApplication/most/CHBParaNumberInfoStaticInit.cc
