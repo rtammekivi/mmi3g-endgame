@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: stricmp=0x0804a764 */
+/* asmtree-syms: atomic_set_value=0x0804b36c stricmp=0x0804a764 */
 #include "CCdmJobManager.h"
 #include "cdmDriver.h"
 #include "cdmTrace.h"
@@ -21,6 +21,7 @@ extern const char cDMIsInitializedText[] __asm__("s_09879a64");
 extern const char cDMInsertStateText[] __asm__("s_09879a78");
 extern const char cDMIsNotInitializedText[] __asm__("s_09879a90");
 extern const char emptyText[] __asm__("s_09879aa8");
+extern const char versionVomEnterMainloopText[] __asm__("s_0987d008");
 
 extern "C" int stricmp(const char *first, const char *second);
 
@@ -76,6 +77,13 @@ void runCdm(SCdmInitListener *listener) __asm__("FUN_08e90594");
 void initializeCdm(SCdmInitListener *listener) __asm__("FUN_08e90730");
 const char *showCdmInfo(int *state, const char *name) __asm__("FUN_08e908c8");
 int isCdmBusy() __asm__("FUN_08e90300");
+
+SCdmInitListener *getInitListener() __asm__("FUN_08e9028c");
+void startCdmTimers() __asm__("FUN_08e8f6d0");
+extern "C" unsigned int atomic_set_value(volatile unsigned int *location, unsigned int value);
+void cdmTaskMain() __asm__("FUN_08e990ec");
+
+extern volatile unsigned int isCdmTaskRunning __asm__("d_09d11b3c");
 
 int isCdmBusy()
 {
@@ -188,4 +196,15 @@ const char *showCdmInfo(int *state, const char *name)
         return cDMINFOText;
     }
     return emptyText;
+}
+
+void cdmTaskMain()
+{
+    SCdmInitListener *listener = getInitListener();
+    initializeCdm(listener);
+    startCdmTimers();
+    atomic_set_value(&isCdmTaskRunning, 1);
+    int version = getVersion();
+    CDM_TRACE(cdmInfo, versionVomEnterMainloopText, version, getVersionDate());
+    runCdm(listener);
 }

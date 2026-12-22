@@ -8,6 +8,7 @@ struct SCdmDatabaseName {
 
 extern const SCdmDatabaseName databaseNames[4] __asm__("d_09879ab4");
 
+int toUpperCase(int character) __asm__("FUN_08e855f8");
 int isInNameList(const char *name, const char *const *patterns) __asm__("FUN_08e90364");
 int isDatabaseName(const char *name) __asm__("FUN_08e903b8");
 int getDatabaseNameKind(const char *name) __asm__("FUN_08e9041c");
