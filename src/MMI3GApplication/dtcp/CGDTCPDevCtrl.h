@@ -452,6 +452,7 @@ private:
 class CDTCPSetupClientBase : public CDTCPSetupClientBase0, public CDTCPSetupListener {
 public:
     virtual ~CDTCPSetupClientBase();
+    int requestFlags(const struct SDTCPSetupFlags &flags) __asm__("FUN_08436de4");
 };
 
 struct CRegistryEvent {
