@@ -23,6 +23,13 @@ public:
     CISLitTreeNode m_nodes[NodeAmount];
 };
 
+struct CISLitCodeEntry {
+    const char *m_bytes;
+    const char *m_value;
+    signed char m_length;
+    const char *m_description;
+};
+
 class CISLitDecodeTree {
 public:
     enum { EncodingUtf8 = 1, CodeMask = 11, FileType = 3000 };

@@ -1,6 +1,25 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: _ZN15CISLitTreeTableC1Ev=0x08cdc534 _ZN16CISLitDecodeTreeC1Eiii=0x08cdc54c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN15CISLitTreeTableC1Ev=0x08cdc534 _ZN16CISLitDecodeTreeC1Eiii=0x08cdc54c _ZN12CISLitBufferD1Ev=0x08cdb820 _ZN17CISLitIndexBufferD1Ev=0x08cdbef8 _ZdaPv=0x0807e79c _ZdlPv=0x0807e414 */
 #include "CISLitDecodeTree.h"
+
+extern const CISLitCodeEntry s_codes1[] __asm__("d_09a5ae08");
+extern const CISLitCodeEntry s_codes2[] __asm__("d_09a5ad48");
+extern const CISLitCodeEntry s_codes3[] __asm__("d_09a5add8");
+extern const CISLitCodeEntry s_codes4[] __asm__("d_09a5ada8");
+extern const CISLitCodeEntry s_codes6[] __asm__("d_09a5ac48");
+extern const CISLitCodeEntry s_codes7[] __asm__("d_09a5abe8");
+extern const CISLitCodeEntry s_codes8[] __asm__("d_09a5ab78");
+extern const CISLitCodeEntry s_codes10[] __asm__("d_09a5ab48");
+extern const CISLitCodeEntry s_codes11[] __asm__("d_09a5ab08");
+extern const CISLitCodeEntry s_codes12[] __asm__("d_09a5aa58");
+extern const CISLitCodeEntry s_codes13[] __asm__("d_09a5a9a8");
+extern const CISLitCodeEntry s_codes14[] __asm__("d_09a5a978");
+extern const CISLitCodeEntry s_codes15[] __asm__("d_09a5a948");
+extern const CISLitCodeEntry s_codes16[] __asm__("d_09a5a8f8");
+extern const CISLitCodeEntry s_codes17[] __asm__("d_09a5a8a8");
+extern const CISLitCodeEntry s_codes18[] __asm__("d_09a5a848");
+extern const CISLitCodeEntry s_codes19[] __asm__("d_09a5a838");
+extern const unsigned short s_utf8Characters[] __asm__("d_09a5a738");
 
 static inline int isTerminalCode(unsigned long long code) { return (code & CISLitDecodeTree::CodeMask) == CISLitDecodeTree::CodeMask; }
 
@@ -230,4 +249,122 @@ void CISLitDecodeTree::load(int type, const char *text, int size)
             }
         }
     }
+}
+
+CISLitDecodeTree *createLitTree(unsigned encoding, unsigned type, int size)
+{
+    CISLitDecodeTree *tree = new CISLitDecodeTree(encoding, type, size);
+    if (tree) {
+        const CISLitCodeEntry *codes = s_codes1;
+        int amount = 0;
+        switch (type) {
+        case 3:
+            codes = s_codes3;
+            amount = 3;
+            break;
+        case 4:
+            codes = s_codes4;
+            amount = 3;
+            break;
+        case 1:
+            codes = s_codes1;
+            amount = 6;
+            break;
+        case 2:
+            codes = s_codes2;
+            amount = 6;
+            break;
+        case 6:
+            codes = s_codes6;
+            amount = 16;
+            break;
+        case 7:
+            codes = s_codes7;
+            amount = 6;
+            break;
+        case 8:
+            codes = s_codes8;
+            amount = 7;
+            break;
+        case 10:
+            codes = s_codes10;
+            amount = 3;
+            break;
+        case 11:
+            codes = s_codes11;
+            amount = 4;
+            break;
+        case 12:
+            codes = s_codes12;
+            amount = 11;
+            break;
+        case 13:
+            codes = s_codes13;
+            amount = 11;
+            break;
+        case 14:
+            codes = s_codes14;
+            amount = 3;
+            break;
+        case 15:
+            codes = s_codes15;
+            amount = 3;
+            break;
+        case 16:
+            codes = s_codes16;
+            amount = 5;
+            break;
+        case 17:
+            codes = s_codes17;
+            amount = 5;
+            break;
+        case 18:
+            codes = s_codes18;
+            amount = 6;
+            break;
+        case 19:
+            codes = s_codes19;
+            amount = 1;
+            break;
+        }
+        for (int i = 0; i < amount; i++) {
+            const CISLitCodeEntry *entry = codes++;
+            int flags = (entry->m_description ? 1 : 0) << 4;
+            if (encoding == CISLitDecodeTree::EncodingUtf8) {
+                char bytes[12];
+                char value[12];
+                convertToUtf8(entry->m_bytes, bytes, 10);
+                convertToUtf8(entry->m_value, value, 10);
+                tree->addCode(bytes, value, entry->m_length, flags);
+            } else {
+                tree->addCode(entry->m_bytes, entry->m_value, entry->m_length, flags);
+            }
+        }
+        if (encoding == CISLitDecodeTree::EncodingUtf8) {
+            char value[16];
+            encodeUtf8(254, value);
+            for (unsigned length = 1, i = 0; i < 127; i++) {
+                char bytes[12];
+                encodeUtf8(s_utf8Characters[i], bytes);
+                tree->addCode(bytes, value, length++, 16);
+            }
+        }
+        if (size) {
+            char value[12];
+            int length = 1;
+            if (encoding == CISLitDecodeTree::EncodingUtf8) {
+                encodeUtf8(255, value);
+            } else {
+                value[0] = -1;
+                value[1] = 0;
+            }
+            for (int i = 0; i < 10; i++) {
+                char bytes[12];
+                bytes[0] = i + '0';
+                bytes[1] = 0;
+                tree->addCode(bytes, value, length++, 16);
+            }
+        }
+    }
+    return tree;
 }
