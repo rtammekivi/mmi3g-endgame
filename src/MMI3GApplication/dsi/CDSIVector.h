@@ -10,9 +10,21 @@ public:
     int get() __asm__("FUN_086fb6d4");
     void set(int error) __asm__("FUN_086fb7b4");
     void clear() __asm__("FUN_086fb854");
+    void registerThread(const char *name) __asm__("FUN_086fb8f0");
 };
 
 extern CDSIError g_dsiError __asm__("d_09cf5e04");
+
+struct CDSIFloat {
+    CDSIFloat(float value) : m_value(value) { swap(); }
+    void swap() __asm__("FUN_086ff908");
+    short high() const { return ((const short *)&m_value)[0]; }
+    short low() const { return ((const short *)&m_value)[1]; }
+
+private:
+    float m_value;
+    int m_4;
+};
 
 class CDSIVector {
 public:
@@ -33,6 +45,7 @@ public:
     void encodeFloat(float value) __asm__("FUN_0870025c");
     void encodeString(const CHBString &value) __asm__("FUN_08700698");
     void clear() __asm__("FUN_087005e4");
+    bool isIncomplete() const __asm__("FUN_087015cc");
     int capacity() const __asm__("FUN_087003bc");
     const unsigned char *data() const __asm__("FUN_08700418");
     int pos() const __asm__("FUN_08700428");

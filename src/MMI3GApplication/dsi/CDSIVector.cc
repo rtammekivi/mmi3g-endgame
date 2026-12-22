@@ -140,3 +140,31 @@ CHBString CDSIVector::toString(bool brackets, bool newlines) const
         result.append(CHBString(s_vectorClose));
     return result;
 }
+
+bool CDSIVector::isIncomplete() const
+{
+    const unsigned char *bytes = data();
+    int size = pos();
+    if (bytes[0] != 0x5a)
+        return true;
+    if (bytes[1] != 0x5a)
+        return true;
+    if (bytes[2] != 1)
+        return true;
+    if (bytes[size - 2] != 0xa5)
+        return true;
+    if (bytes[size - 1] != 0xa5)
+        return true;
+    return false;
+}
+
+void CDSIVector::encodeFloat(float value)
+{
+    CDSIFloat bits(value);
+    encodeInt16(bits.high());
+    if (g_dsiError.get() != -1)
+        return;
+    encodeInt16(bits.low());
+    if (g_dsiError.get() != -1)
+        return;
+}

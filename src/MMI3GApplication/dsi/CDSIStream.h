@@ -2,17 +2,9 @@
 #define CDSISTREAM_H
 
 #include "CDSIVector.h"
+#include "CHBIOStream.h"
 
 #pragma interface
-
-class CDSIIOStream {
-public:
-    virtual ~CDSIIOStream();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual int transfer(void *data, int size);
-};
 
 struct CDSIStreamState {
     CDSIStreamState(int state) : m_endMagic(0), m_owner(s_owner), m_state(state), m_time(now()) {}
@@ -33,12 +25,22 @@ public:
     CDSIStream(int size);
     CDSIStream(short clientType, short clientId, int proxyType, short stubType, int stubId, int size);
     virtual ~CDSIStream();
-    bool read(CDSIIOStream *io) __asm__("FUN_08700da0");
-    bool write(CDSIIOStream *io) __asm__("FUN_08701304");
+    bool read(CHBInputStream *in) __asm__("FUN_08700da0");
+    bool write(CHBOutputStream *out) __asm__("FUN_08701304");
     CHBString toString(bool withData) const __asm__("FUN_08701228");
     void encodeAttribute(int id, const CHBString &value, int flags) __asm__("FUN_08700d14");
     void putInt32(int value) __asm__("FUN_08700a80");
     void putString(const CHBString &value) __asm__("FUN_08700aa8");
+    void reset() __asm__("FUN_08700d7c");
+    void prepare() __asm__("FUN_087011ec");
+    void putInt16(short value) __asm__("FUN_08703dcc");
+    void setType(int proxyType, short stubType)
+    {
+        m_proxyType = proxyType;
+        m_stubType = stubType;
+    }
+    short type() const { return m_stubType; }
+    bool isInvalid() const { return m_state.m_state == INVALID; }
     int headerSize() const __asm__("FUN_086fcee4");
 
 private:

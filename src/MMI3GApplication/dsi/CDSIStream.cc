@@ -59,7 +59,7 @@ CHBString CDSIStream::toString(bool withData) const
     return result;
 }
 
-bool CDSIStream::read(CDSIIOStream *io)
+bool CDSIStream::read(CHBInputStream *in)
 {
     CHBTrace trace(&s_read);
     if (m_state.m_state != EMPTY && m_state.m_state != HEADER_READ && m_state.m_state != COMPLETE)
@@ -67,7 +67,7 @@ bool CDSIStream::read(CDSIIOStream *io)
     int state = m_state.m_state;
     int bytesLeft = m_4 - m_size;
     if (state == EMPTY) {
-        int n = io->transfer(m_data + m_size, 4);
+        int n = in->read(m_data + m_size, 4);
         if (transferFailed(n) | transferClosed(n)) {
             m_state.m_state = INVALID;
             g_dsiError.set(4);
@@ -95,7 +95,7 @@ bool CDSIStream::read(CDSIIOStream *io)
             if (g_dsiError.get() != -1)
                 hbAssertFailed(217, s_file);
         }
-        n = io->transfer(m_data + m_size, required);
+        n = in->read(m_data + m_size, required);
         if (transferFailed(n) | transferClosed(n)) {
             m_state.m_state = INVALID;
             g_dsiError.set(4);
@@ -128,7 +128,7 @@ bool CDSIStream::read(CDSIIOStream *io)
             if (g_dsiError.get() != -1)
                 hbAssertFailed(279, s_file);
         }
-        int n = io->transfer(m_data + m_size, required);
+        int n = in->read(m_data + m_size, required);
         if (n == -1) {
             m_state.m_state = INVALID;
             g_dsiError.set(4);
@@ -147,7 +147,7 @@ bool CDSIStream::read(CDSIIOStream *io)
             if (g_dsiError.get() != -1)
                 hbAssertFailed(310, s_file);
         }
-        int n = io->transfer(m_data + m_size, required);
+        int n = in->read(m_data + m_size, required);
         if (transferFailed(n) | transferClosed(n)) {
             m_state.m_state = INVALID;
             g_dsiError.set(4);
@@ -172,7 +172,7 @@ bool CDSIStream::read(CDSIIOStream *io)
     return false;
 }
 
-bool CDSIStream::write(CDSIIOStream *io)
+bool CDSIStream::write(CHBOutputStream *out)
 {
     CHBTrace trace(&s_write);
     if (m_state.m_state != FILLED)
@@ -222,7 +222,7 @@ bool CDSIStream::write(CDSIIOStream *io)
     encodeInt16((short)MAGIC_END);
     if (g_dsiError.get() != -1)
         return false;
-    int n = io->transfer(m_data, m_size);
+    int n = out->write(m_data, m_size);
     m_state.m_state = WRITTEN;
     if (n != m_size) {
         if (trace.isEnabled(64))
