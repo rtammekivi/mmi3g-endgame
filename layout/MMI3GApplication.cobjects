@@ -916,6 +916,7 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
+split src/MMI3GApplication/mme/CPMediaListCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_destructor.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrl_readInt.cc
 split src/MMI3GApplication/mme/CPMediaListCtrl_mediastoreModel.cc

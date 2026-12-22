@@ -33,11 +33,11 @@ void CPMediaListCtrl::requestSetEnabled(const int &enabled)
             m_player->attach(MODEL_EVENT_0, this);
             m_player->attach(MODEL_EVENT_1, this);
             m_zone->attach(MODEL_STATE_8, this);
-            m_mediastoreTimer.enable(MODEL_STATE_0);
-            m_mediastoreTimer.enable(MODEL_STATE_2);
-            m_syncTimer.enable(MODEL_STATE_4);
-            m_syncTimer.enable(MODEL_STATE_1);
-            m_syncTimer.enable(MODEL_STATE_5);
+            m_internalMedia.enable(MODEL_STATE_0);
+            m_internalMedia.enable(MODEL_STATE_2);
+            m_externalMedia.enable(MODEL_STATE_4);
+            m_externalMedia.enable(MODEL_STATE_1);
+            m_externalMedia.enable(MODEL_STATE_5);
             setNotification(MODEL_STATE_2, 1);
             setNotification(MODEL_STATE_0, 1);
             setNotification(MODEL_STATE_3, 1);
@@ -54,8 +54,8 @@ void CPMediaListCtrl::requestSetEnabled(const int &enabled)
             m_rip->detach(this);
             m_player->detach(this);
             m_zone->detach(this);
-            m_mediastoreTimer.disable();
-            m_syncTimer.disable();
+            m_internalMedia.disable();
+            m_externalMedia.disable();
             setNotification(MODEL_STATE_2, 0);
             setNotification(MODEL_STATE_0, 0);
             m_syncs.setEnabled(0);
