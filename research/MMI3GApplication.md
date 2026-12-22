@@ -3101,3 +3101,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0851d9a8` (`CPersistencyFileCache::insert(const char *name, int size)`): entry and node locals, `indexOf`, list
     `find`/`insert`, else the size change as in `setSize`; all code matches except that `this` and `size` swap
     `r9`/`r10`. Ruled out: separate result variable, inline helper or open code for the change, inverted branches.
+  - `0851dcd0` (`CPersistencyFileIO::processDeleteFiles`): clear and rescan both file lists, remove every file of the
+    profile, rescan; the function pointers around the loops stay in `r10` and the first index starts as a copy of
+    `result`, ours reloads them. Ruled out: shared or separate index, inline rescan helper, `^ 1` helper for the check.

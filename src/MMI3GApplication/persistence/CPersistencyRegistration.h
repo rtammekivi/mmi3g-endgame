@@ -21,9 +21,18 @@ public:
     CPersistencySysCtrlConfig();
     virtual ~CPersistencySysCtrlConfig();
     virtual CPersistencyRM *resourceManager();
+    virtual const CPersistencyKnownFiles *knownFiles();
     unsigned char numberOfProfiles() const __asm__("FUN_08513dfc");
     const CHBString &fileLocation() const __asm__("FUN_08513e10");
     int profileSetByClient() const __asm__("FUN_08513e22");
+    CHBString earlyFileLocation() const __asm__("FUN_08513cdc");
+    CHBString normalFileLocation() const __asm__("FUN_08513c94");
+    CHBString exportLocation() const __asm__("FUN_08513cb8");
+    int normalLimit() const __asm__("FUN_08513c50");
+    int earlyLimit() const __asm__("FUN_08513c60");
+    int newFileLimit() const __asm__("FUN_08513c84");
+    unsigned short maxJobs() const __asm__("FUN_08513c70");
+    unsigned char fillPercentage() const { return m_priority; }
 
 private:
     unsigned char m_numberOfProfiles;

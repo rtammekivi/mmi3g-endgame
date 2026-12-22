@@ -8,45 +8,6 @@
 class CPersistencySysCtrl;
 class CPersistencyClientEvent;
 
-class CPersistencyState {
-public:
-    enum { FULLY_OPERABLE = 2, SHUTDOWN = 3 };
-
-    static CPersistencyState *instance() __asm__("FUN_085165c8");
-    int state() const __asm__("FUN_08516618");
-};
-
-class CHBTimerEvent {
-public:
-    const void *timer() const { return m_timer; }
-
-private:
-    int m_0[5];
-    const void *m_timer;
-};
-
-class CHBTimerListener {
-public:
-    CHBTimerListener();
-    virtual ~CHBTimerListener();
-    virtual void processEvent(const CHBTimerEvent *event);
-
-private:
-    int m_4[3];
-};
-
-class CHBTimer {
-public:
-    CHBTimer(CHBTimerListener *listener);
-    ~CHBTimer();
-    void stop() __asm__("FUN_08094a38");
-
-private:
-    int m_0[4];
-};
-
-int isSameTimer(const void *timer, const CHBTimer &other) __asm__("FUN_080949b0");
-
 class CHBObject {
 public:
     CHBObject();

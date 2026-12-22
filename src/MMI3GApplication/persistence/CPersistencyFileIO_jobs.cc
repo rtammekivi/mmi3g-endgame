@@ -1,7 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZN21CPersistencyFileIOJobC1Ev=0x08523200 _ZN21CPersistencyFileIOJobD1Ev=0x0851a6c0 _ZN21CPersistencyFileIOJobC1ERKS_=0x0851add0 _ZN16CPersistencyFileC1ERKS_=0x0851ad8c */
 #include "CPersistencyFileIO.h"
-#include "CPersistencySysCtrl.h"
 
 void *operator new(unsigned) throw();
 
@@ -20,7 +19,7 @@ void CPersistencyFileIO::deleteFiles(int files, signed char profile)
     trace.info(sDeleteFiles, files, profile, isFullyOperable());
     CPersistencyFileIOJob job;
     job.m_type = 8;
-    job.m_32 = 0;
+    job.m_size = 0;
     job.m_fileName = 0;
     job.m_isEarly = 0;
     job.m_response.m_sessionId = -1;
@@ -38,8 +37,8 @@ void CPersistencyFileIO::queueTransactionResponse(const CPersistencyResponse &re
     trace.info(sTransactionResponse, response.m_sessionId);
     CPersistencyFileIOJob job;
     job.m_type = 6;
-    job.m_28 = 0;
-    job.m_32 = 0;
+    job.m_data = 0;
+    job.m_size = 0;
     job.m_fileName = 0;
     job.m_isEarly = 0;
     job.m_response = response;
@@ -53,8 +52,8 @@ int CPersistencyFileIO::exportFiles(const CHBString &path)
     CHBString *exportPath = new CHBString(path);
     CPersistencyFileIOJob job;
     job.m_type = 2;
-    job.m_28 = 0;
-    job.m_32 = 0;
+    job.m_data = 0;
+    job.m_size = 0;
     job.m_response.m_sessionId = -99;
     job.m_response.m_responseId = 0x80000002;
     job.m_fileName = exportPath;
@@ -79,7 +78,7 @@ void CPersistencyFileIO::processEvent(const CHBTimerEvent *event)
 }
 
 CPersistencyFileIOJob::CPersistencyFileIOJob(const CPersistencyFileIOJob &job)
-    : m_type(job.m_type), m_4(job.m_4), m_response(job.m_response), m_28(job.m_28), m_32(job.m_32),
+    : m_type(job.m_type), m_4(job.m_4), m_response(job.m_response), m_data(job.m_data), m_size(job.m_size),
       m_journalId(job.m_journalId), m_fileName(job.m_fileName), m_isEarly(job.m_isEarly),
       m_file(job.m_file), m_468(job.m_468), m_files(job.m_files), m_profile(job.m_profile)
 {

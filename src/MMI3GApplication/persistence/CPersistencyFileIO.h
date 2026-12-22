@@ -6,6 +6,7 @@
 #include "CHBTrace.h"
 #include "CHBString.h"
 #include "CPersistencyFileCache.h"
+#include "CPersistencyTimer.h"
 
 class CHBStream {
 public:
@@ -67,11 +68,15 @@ public:
     void resize(int count, const T &fill = 0);
     void erase(T value) { remove(value); }
     void prepend(T value) { insert(0, 1, value); }
+    T &first();
+    void removeFirst();
     int count() const { return m_count; }
 
 private:
     int m_count;
-    int m_4[3];
+    int m_capacity;
+    T *m_items;
+    T m_default;
 };
 
 class CPersistencyDataSet;
@@ -164,6 +169,8 @@ public:
     void setRoleName(const CHBString &roleName) { m_roleName = roleName; }
     int read(const char *data, unsigned size) __asm__("FUN_085221ec");
     const CHBString &roleName() const { return m_roleName; }
+    unsigned char profile() const { return m_profile; }
+    int size() const __asm__("FUN_08522024");
     const CPersistencyInterfaceId &interfaceId() const { return m_interfaceId; }
 
 private:
@@ -233,6 +240,7 @@ class CPersistencyFile {
 public:
     CPersistencyFile();
     CPersistencyFile(const CPersistencyFile &file);
+    CPersistencyFile &operator=(const CPersistencyFile &file) __asm__("FUN_0851ac20");
     ~CPersistencyFile();
     const CPersistencyFileHeader &header() const __asm__("FUN_08518e34");
     const CPersistencyDataSetStreams &normalData() const __asm__("FUN_08518e44");
@@ -256,10 +264,10 @@ public:
     int m_type;
     int m_4;
     CPersistencyResponse m_response;
-    int m_28;
-    int m_32;
+    char *m_data;
+    int m_size;
     unsigned short m_journalId;
-    const CHBString *m_fileName;
+    CHBString *m_fileName;
     int m_isEarly;
     CPersistencyFile m_file;
     int m_468;
@@ -295,15 +303,23 @@ public:
 
 class CPersistencyMutex {
 public:
+    CPersistencyMutex(int count, int shared);
+    ~CPersistencyMutex();
     void lock() __asm__("FUN_0807c6b4");
     void unlock() __asm__("FUN_0807c6cc");
 
 private:
-    int m_0[3];
+    int m_0[2];
 };
 
-class CHBTimer;
-class CHBTimerEvent;
+class CPersistencyState {
+public:
+    enum { NOT_AVAILABLE = 0, READ_ONLY = 1, FULLY_OPERABLE = 2, SHUTDOWN = 3 };
+
+    static CPersistencyState *instance() __asm__("FUN_085165c8");
+    void setState(int state) __asm__("FUN_08516608");
+    int state() const __asm__("FUN_08516618");
+};
 
 class CPersistencyFileIOObserver {
 public:
@@ -311,14 +327,44 @@ public:
     virtual ~CPersistencyFileIOObserver();
 };
 
-class CPersistencyFileIO {
+class CPersistencyThread {
 public:
-    CPersistencyFileIO();
+    CPersistencyThread();
+    virtual ~CPersistencyThread();
+
+private:
+    int m_4[10];
+};
+
+class CPersistencySysCtrlConfig;
+
+class CPersistencyFileIOBase : public CPersistencyThread {
+public:
+    CPersistencyFileIOBase(CPersistencySysCtrlConfig &config);
+    virtual ~CPersistencyFileIOBase();
+
+protected:
+    CHBString m_dataPath;
+    CHBString m_earlyPath;
+    CHBString m_normalPath;
+    CPersistencyFileIOObserver *m_observer;
+    unsigned char m_numberOfProfiles;
+    int m_normalLimit;
+    int m_earlyLimit;
+    int m_newFileLimit;
+    unsigned char m_fillPercentage;
+    unsigned short m_maxJobs;
+    CHBString m_journalPath;
+};
+
+class CPersistencyFileIO : public CPersistencyFileIOBase, public CHBTimerListener {
+public:
+    CPersistencyFileIO(CPersistencyFileIO **instance, CPersistencySysCtrlConfig &config);
     virtual ~CPersistencyFileIO();
     virtual void v2() __asm__("FUN_08c7839c");
     virtual void v3() __asm__("FUN_08c78408");
     virtual void v4() __asm__("FUN_08c783ec");
-    virtual void run() __asm__("FUN_0851f734");
+    virtual int run() __asm__("FUN_0851f734");
     virtual void setThreadId(unsigned short *threadId) __asm__("FUN_08518eb0");
     virtual void setObserver(CPersistencyFileIOObserver *observer) __asm__("FUN_0851956c");
     virtual int changePath(const CHBString &path) __asm__("FUN_08519580");
@@ -326,10 +372,10 @@ public:
     virtual void v10() __asm__("FUN_08523170");
     virtual int writeData(int fd, int size, const unsigned char *data) __asm__("FUN_08519730");
     virtual void v12() __asm__("FUN_085196f0");
-    virtual void v13() __asm__("FUN_0851f420");
+    virtual int storeGeneralData(const CPersistencyResponse &response, const CHBByteStream &data, int early) __asm__("FUN_0851f420");
     virtual int storeGeneralData(const CPersistencyResponse &response, const CPersistencyFile &file) __asm__("FUN_0851f50c");
     virtual int readGeneralData(CHBByteStream &normal, CHBByteStream &early, const CHBString &roleName) __asm__("FUN_0851c16c");
-    virtual void v16() __asm__("FUN_0851f1bc");
+    virtual int storeProfileData(const CPersistencyResponse &response, const CHBByteStream &data, int early) __asm__("FUN_0851f1bc");
     virtual int storeProfileData(const CPersistencyResponse &response, const CPersistencyFile &file) __asm__("FUN_0851f2f0");
     virtual int readProfileData(CHBByteStream &normal, CHBByteStream &early, const CHBString &roleName,
                                 const unsigned char &profile) __asm__("FUN_0851c028");
@@ -339,12 +385,12 @@ public:
     virtual int testMountPoint(const char *path, int mode) __asm__("FUN_08519ad4");
     virtual void v23() __asm__("FUN_08519b80");
     virtual void v24() __asm__("FUN_08519bb0");
-    virtual void v25() __asm__("FUN_0851dedc");
+    virtual int setFullyOperable(const int &operable) __asm__("FUN_0851dedc");
     virtual void deleteFiles(int files, signed char profile) __asm__("FUN_0851a6ec");
     virtual void stop() __asm__("FUN_08519a1c");
     virtual void queueTransactionResponse(const CPersistencyResponse &response) __asm__("FUN_0851a7a8");
     virtual int queueJob(const CPersistencyFileIOJob &job) __asm__("FUN_0851f5f4");
-    virtual void v30() __asm__("FUN_0851ea18");
+    virtual int processTransactionStoreData(const CPersistencyFileIOJob &job) __asm__("FUN_0851ea18");
     virtual int readFile(CHBByteStream &data, const CHBString &roleName, const CHBString &fileName, int early)
         __asm__("FUN_0851c91c");
     virtual int processTransactionExport(const CPersistencyFileIOJob &job) __asm__("FUN_0851b1a8");
@@ -353,6 +399,12 @@ public:
     virtual void processEvent(const CHBTimerEvent *event) __asm__("FUN_0851a91c");
 
     CHBByteStream getStreamFromFile(const CPersistencyDataSetStreams *changes) __asm__("FUN_0851b7d8");
+    int storeData(const CHBString &path, const CPersistencyFileIOJob &job, int early) __asm__("FUN_0851e4a4");
+    int cleanUp() __asm__("FUN_0851ecf0");
+    void addTestMountPointTransaction() __asm__("FUN_0851f0e8");
+    int processTransactionResponse(const CPersistencyFileIOJob &job) __asm__("FUN_0851f6b0");
+    void removeTemporaryFiles() __asm__("FUN_0851a404");
+    char *copyStream(const CHBByteStream &data) __asm__("FUN_08518e6c");
     int makeRoom(const CHBString &path, int early) __asm__("FUN_0851beec");
     int rewriteFile(const CHBString &path, const CHBString &name, int early,
                     const CPersistencyDataSetStreams *changes) __asm__("FUN_0851bb7c");
@@ -371,29 +423,20 @@ public:
     int checkHeader(const CPersistencyFileBuffer &buffer, const CHBString &fileName) __asm__("FUN_0851a42c");
 
 private:
-    int m_4[11];
-    CHBString m_earlyPath;
-    CHBString m_normalPath;
-    int m_56[2];
-    int m_normalLimit;
-    int m_earlyLimit;
-    int m_newFileLimit;
-    unsigned char m_fillPercentage;
-    CHBString m_journalPath;
-    int m_84[4];
     CHBList<CPersistencyFileIOJob> m_jobs;
-    int m_116[240];
+    CHBList<CPersistencyFileIOJob> m_finishedJobs;
     CPersistencyFileBuffer m_buffer;
     CPersistencyFileBuffer m_readBuffer;
     CPersistencyExportHandler *m_exportHandler;
     CPersistencyMutex m_mutex;
+    unsigned short m_threadId;
     int m_retryDelay;
     CHBTimer *m_cleanupTimer;
     CHBString m_journalName;
     CPersistencyFileCache m_earlyFiles;
     CPersistencyFileCache m_normalFiles;
     const CPersistencyKnownFiles *m_knownFiles;
-    int m_1236;
+    int m_reservedSize;
     CPersistencyInterfaceId m_interfaceId;
 };
 
