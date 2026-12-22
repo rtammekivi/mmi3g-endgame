@@ -6838,3 +6838,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `#2` in a callee-saved register instead of two local `mov #2,r1`). Factoring `a(2) || b()` into an `inline int`
   helper puts a return-value join ahead of `c()` during `06.cse` that stops `cse_skip_blocks` from propagating `#2`,
   while later passes collapse the join cleanly (`MMI3GApplication` `sendShowPopup`).
+- **GCC 3.4 crashes in `_ZThn...` (segmentation fault, "In member function `void C::_ZThn116_...'")** when the first
+  function of a unit is a virtual that needs a this-adjusting thunk, whatever its body. Put any function without a
+  thunk before it; the original unit has one there.
+- **`movt rA; cmp; movt rB; or rB,rA; tst rA` before a third compare, `rA` later stored as 0**: `bool f = x == a || x == b;
+  if (f || x == c) return ...;`; one `if` with three terms adds an `extu.b` or a fresh zero.
+- **The same loop repeated in several `switch` cases with its index in one register throughout** is one variable
+  declared at function scope; a declaration per loop lets each pick its own register.

@@ -2809,3 +2809,10 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - Skipped: mid-function entries (`0925641a` family of 12, `09256232` family of 6, `092e0e02`, `09375fc8`,
     `093c6994`, `093c76b0`), unmatched `add #-4,r15` (`0924726c`, `0924a338`, `0924672c` families, `0922cae4`),
     calls to odd addresses (`092e0f74`, `092f4ee4`).
+
+## Engineering access (`eng/CEngineeringAccessPresCtrl*`, 0x8930000-0x8954000)
+
+- Parked: `089385f8`, `08938520` (address book `requestReadInt`, `processEvent`): 17 and 46 lines apart. The original
+  converts `getCancelling(state)` with `tst; subc; add #1` in the middle of the `responseReadInt` argument temporaries.
+  `int set; if (x) set = 1; else set = 0;` before the call gives the `subc` but before all temporaries; `!= 0`, `?:`,
+  `!!` in the argument give `negc` in the right place; inline helpers returning `int`, `unsigned`, `bool` give the first.
