@@ -3529,6 +3529,9 @@ Parked:
   `default`). Cases 8 and 4 must set 5 themselves to stay in the compare tree. 40 case orders tried.
 - `0807b634` (`CHBTraceRequest` constructor: reads type and length, then appends the payload while data arrives): ours fills
   the slot of the `bra` past the reset with a copy of `mov #0,r1`, the firmware has `nop` (6 lines). 20 loop and exit forms tried.
+- `08071a84` (`CHBProxyMux::proxy(name, known)`): the format string of the failed check and the index searched for in the other
+  arm have separate stack slots (268 byte frame), ours share one (256); `known` is tested without `extu.b`, which only
+  `(address == noThread) ^ 1` gives. 30 forms tried (temporaries, early return, inline report and lookup helpers).
 - `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
   (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.

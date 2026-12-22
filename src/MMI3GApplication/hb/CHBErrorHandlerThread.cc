@@ -96,6 +96,7 @@ int hbThreadId() __asm__("FUN_08083014");
 class CHBThreadAddress {
 public:
     CHBThreadAddress(int thread, int process);
+    CHBThreadAddress(const CHBThreadAddress &other);
 
     int m_process;
     unsigned short m_thread;
@@ -119,14 +120,6 @@ public:
 
 private:
     int m_4[13];
-};
-
-struct CHBLocalAddress {
-    CHBLocalAddress(const CHBThreadAddress &to) : m_self(hbThreadId(), 0), m_address(m_self, to) {}
-    operator const CHBAddress &() const { return m_address; }
-
-    CHBThreadAddress m_self;
-    CHBAddress m_address;
 };
 
 class CHBArguments {
@@ -160,7 +153,8 @@ const CHBThreadAddress *hbLoadClass(const CHBThreadAddress &loader, const char *
         count = 0;
     if (&loader != &mainProcess) {
         result = &loader;
-        CHBLocalAddress address(loader);
+        CHBThreadAddress self(hbThreadId(), 0);
+        CHBAddress address(self, loader);
         CHBMessage *message = new CHBMessage(address, 0x103, 0, 0);
         message->send();
         short thread = loader.m_thread;

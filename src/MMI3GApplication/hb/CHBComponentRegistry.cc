@@ -34,6 +34,7 @@ extern const CHBString emptyString __asm__("d_09a6b4c0");
 class CHBThreadAddress {
 public:
     CHBThreadAddress(int thread, int process);
+    CHBThreadAddress(const CHBThreadAddress &other);
     bool operator==(const CHBThreadAddress &other) const __asm__("FUN_08073cb0");
     bool operator!=(const CHBThreadAddress &other) const __asm__("FUN_0806d740");
 
@@ -73,14 +74,6 @@ struct CHBComponentEntry {
     int m_16;
     int m_priority;
     int m_24;
-};
-
-struct CHBLocalAddress {
-    CHBLocalAddress(const CHBComponentEntry *entries, int i) : m_self(hbThreadId(), 0), m_address(m_self, entries[i].m_address) {}
-    operator const CHBAddress &() const { return m_address; }
-
-    CHBThreadAddress m_self;
-    CHBAddress m_address;
 };
 
 class CHBIndexList {
@@ -217,7 +210,8 @@ bool CHBComponentRegistry::notify(const char *component) const
                 found = hbCompareMemory(component, entries[i].m_name, length) == 0;
         }
         if (found) {
-            CHBLocalAddress address(entries, i);
+            CHBThreadAddress self(hbThreadId(), 0);
+            CHBAddress address(self, entries[i].m_address);
             CHBMessage *message = new CHBMessage(address, 0x103, 0, 0);
             message->send();
         }

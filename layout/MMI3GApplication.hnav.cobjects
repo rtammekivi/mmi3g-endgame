@@ -5394,6 +5394,9 @@ split src/MMI3GApplication/most/CHBLogFuncPropArray.cc
 split src/MMI3GApplication/most/CHBLogFuncPropDynamicArrayOfRecord.cc
 split src/MMI3GApplication/most/CHBLogDevHandlers.cc
 split src/MMI3GApplication/most/CHBLogDevAdmin.cc
+split src/MMI3GApplication/hb/CHBInterfaceWatchList.cc
+split src/MMI3GApplication/hb/CHBProxyIndexList.cc
+split src/MMI3GApplication/hb/CHBProxyMux.cc
 split src/MMI3GApplication/hb/hbMessageHook.cc
 split src/MMI3GApplication/hb/CHBStubMessageHeader.cc
 split src/MMI3GApplication/hb/CHBStubBaseSetup.cc
