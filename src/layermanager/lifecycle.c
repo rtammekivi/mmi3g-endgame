@@ -164,7 +164,7 @@ int addDisplayable(int cid, int w, int h, int flags)
     memset(displayable->shown, -1, deviceInfo.ndisplays);
     memset(displayable->updated, 0, deviceInfo.ndisplays);
     if (!(displayable->flags & DISPLAYABLE_VIDEO)) {
-        if (!initVideoDisplayable(displayable)) {
+        if (!initDisplayable(displayable)) {
             if (displayable->surfaces[0] != NULL)
                 freeLayerSurface(displayable->surfaces[0], 1);
             if (displayable->surfaces[1] != NULL)
@@ -428,7 +428,7 @@ void resizeDisplayable(int cid, int w, int h)
     }
     displayable->lastSurface = NULL;
     if (!(displayable->flags & DISPLAYABLE_VIDEO)) {
-        if (!initVideoDisplayable(displayable)) {
+        if (!initDisplayable(displayable)) {
             removeDisplayable(displayable->cid, 1);
             return;
         }

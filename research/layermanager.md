@@ -15,3 +15,14 @@ behind the asm-first link (ld 2.16.1, `hashorder split`, `--gc-sections`).
   `--no-pad-sections`.
 - The author's shape: locals initialised at the declaration (`int i = 0;` ahead of `for (i = 0; ...)`), one `if` with an
   early return per argument check, `key == map->keys[i]` operand order.
+
+## Parked
+
+- `0804433c` isVideoLayerMoved: 4 instructions off. The original keeps a separate last `mov #0,r1` block behind a plain
+  `bf.s` with `add #64,r2` in the slot; ours puts the `mov #0` in the slot. Ruled out: a result variable (with and
+  without init), a missing else, else-if against separate ifs, the place of the null check.
+- `08044424` getVideoLayerPosition: the logic matches, 29 instructions off, only in where the `return -1` blocks after
+  the loops sit. Ruled out: a function-level index, a position variable, an inline helper, breaks.
+- `0804636c` calculateBounds: the logic matches, register allocation differs (original: node r10, y1 r11, x2 r12, w r13,
+  h r6 spilled around the settings lookup, count and x1 on the stack; ours has count in r6 and node on the stack).
+  Ruled out: declaration order, w/h order, `count = 1` against `++`, for against while, `continue`, split guards.
