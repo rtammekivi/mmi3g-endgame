@@ -55,7 +55,7 @@ public:
     virtual void responseSlot10();
     virtual void responseSlot11();
     virtual void responseSlot12();
-    virtual void responseSlot13();
+    virtual void updateFirstTrack(const unsigned long long &trackID, const int &error);
     virtual void updateEntries(const CPlaylistEntryList &entries, const int &start);
     virtual void responseSlot15();
     virtual void responseSlot16();
