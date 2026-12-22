@@ -95,7 +95,7 @@ bool CDABTunerPresCtrl::abortAllMethods()
 }
 
 void CDABTunerPresCtrl::requestTuneEnsemble(const int &mode, const unsigned short &ensembleId, const unsigned char &ecc,
-                                            const int &frequency, const CHBString &label)
+                                            const unsigned &frequency, const CHBString &label)
 {
     CHBTrace trace(&traceTuneEnsemble);
     if (m_deviceType == DAB_DEVICE_RADIO_UNIT) {
