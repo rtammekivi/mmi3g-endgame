@@ -7878,3 +7878,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A discarded struct result that still needs its frame slot and the callee through r1**: give the returned struct a
   declared copy constructor (`CHBJobId`), so the call returns into a temporary, and drop the result
   (`thread->add(job);`). A member loaded after `new` means the new object went into a local first (`mountJobExe`).
+- **A jump table that starts at 0 although case 0 only returns**: a `case 0: return;` next to `default: return;` is
+  dropped and the table then starts at 1 (`add #-1`). Let case 0 leave another way, `case 0: goto done;` with the
+  label at the closing brace, and it keeps its table entry (`applyModeLevel`).
