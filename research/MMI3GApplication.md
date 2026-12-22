@@ -3439,8 +3439,6 @@ Parked:
   - `08555a98` (`openSystemTime`, 64 lines): C, `-O3 -fno-gcse` like `timemanager/hbSystemTime.c`. It keeps its 0 and its
     result in own registers from the start. Ruled out: single and split returns, an inline body with a wrapper,
     `-fno-regmove`, `-fno-cse-skip-blocks` and the other `-O3` passes one by one.
-  - `085564c8` (`CTracePersistence::load`, 2 lines): the original saves and restores `r11` without using it; all other code
-    is equal. Ruled out: loop forms, a running total, flags, constant and pointer locals.
   - `08534540` (`CHddMgrJob::getStrategy`): all code is equal but the three replies (two early returns, the end) have their own
     stack slot in the original (frame 372) and share one in ours (340). Ruled out: named locals, temporaries, reference and
     by-value senders, a copy constructor.
