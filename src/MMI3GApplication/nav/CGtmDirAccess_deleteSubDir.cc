@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: __get_errno_ptr=0x0804acc0 closedir=0x0804cee0 opendir=0x0804ba88 readdir=0x08049f4c rmdir=0x08049ef8 stat=0x0804c55c strcmp=0x0804bcd4 strlen=0x0804cc08 strncpy=0x0804b1ac strstr=0x0804ae2c unlink=0x08049c04 */
+/* asmtree-syms: __get_errno_ptr=0x0804acc0 closedir=0x0804cee0 opendir=0x0804ba88 readdir=0x08049f4c remove=0x08049c04 rmdir=0x08049ef8 stat=0x0804c55c strcmp=0x0804bcd4 strlen=0x0804cc08 strncpy=0x0804b1ac strstr=0x0804ae2c */
 #include "CNavTrace.h"
 
 struct _dir;
@@ -19,7 +19,7 @@ struct stat {
 extern "C" dirent *readdir(_dir *directory);
 extern "C" int closedir(_dir *directory);
 extern "C" int stat(const char *path, struct stat *status);
-extern "C" int unlink(const char *path);
+extern "C" int remove(const char *path);
 extern "C" int rmdir(const char *path);
 extern "C" int *__get_errno_ptr();
 extern "C" int strcmp(const char *first, const char *second);
@@ -70,7 +70,7 @@ int CGtmDirAccess::deleteSubDir(const char *path)
                             if (strcmp(file, s_currentDirectory) && strcmp(file, s_parentDirectory)) {
                                 navTrace(guidedTourTrace, s_removing, file);
                                 strncpy(name + length, file, sizeof(name) - length);
-                                unlink(name);
+                                remove(name);
                             }
                         }
                         closedir(directory);

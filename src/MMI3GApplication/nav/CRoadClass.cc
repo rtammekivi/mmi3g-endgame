@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN10CRoadClassC1Ev=0x0823a560 _ZN10CRoadClassD1Ev=0x0823a578 memcmp=0x0804b0cc */
-extern "C" int memcmp(const void *first, const void *second, unsigned int size);
+/* asmtree-syms: _ZN10CRoadClassC1Ev=0x0823a560 _ZN10CRoadClassD1Ev=0x0823a578 strncmp=0x0804b0cc */
+extern "C" int strncmp(const char *first, const char *second, unsigned int size);
 
 struct CRoadState {
     int m_values[6];
@@ -75,7 +75,7 @@ bool isSameWay(int first, int second)
     if (readWayDetails(first, &firstDetails, sizeof(firstDetails)))
         return false;
     if (!readWayDetails(second, &secondDetails, sizeof(secondDetails)) &&
-        !memcmp(&firstDetails, &secondDetails, sizeof(firstDetails)))
+        !strncmp((const char *)&firstDetails, (const char *)&secondDetails, sizeof(firstDetails)))
         return true;
     return false;
 }
