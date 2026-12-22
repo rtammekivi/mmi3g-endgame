@@ -7931,3 +7931,7 @@ split src/MMI3GApplication/timemanager/CSGTimeClock_maxRate.cc
 split src/MMI3GApplication/usb/CPUSBSDCParser.cc
 split src/MMI3GApplication/moip/CMoipManagerList.cc
 split src/MMI3GApplication/moip/CHBMOSTOverIPManager_shutdown.cc
+split src/MMI3GApplication/tmc/CGTmcRect.cc
+split src/MMI3GApplication/tmc/CGTmcCoordSort.cc
+split src/MMI3GApplication/tmc/CGTmcCoordSortVector.cc
+split src/MMI3GApplication/tmc/CGTmcCoordSortLists.cc

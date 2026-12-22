@@ -2413,8 +2413,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   defaults, browser record lookups and constructions through the 16-bit offset at `self + 16`, list copy
   constructors and pops, `new` plus constructor and register.
 - Parked:
-  - `08d62d74` family (6, `CHBList<E20>::remove` with `memcpy`): an element `operator=` fixes the add order, but
-    the loop keeps the induction variable in `r8` where ours uses `r9` (nine loop forms tried).
   - `08ad0d58` family (6): the looked-up value stays in `r0` and doubles as the zero return; ours loads it into
     `r2` and returns `mov #0,r0`, and indexes the table through `@(r0,r8)` (four return shapes tried).
   - `08acfab4` family (3): record construction plus a call with `0x80000000`; the original sets `r7` after the
