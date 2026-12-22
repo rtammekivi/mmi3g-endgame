@@ -1,0 +1,420 @@
+#ifndef CGMAPVIEWERAPP_H
+#define CGMAPVIEWERAPP_H
+#pragma interface
+
+#include "CGMapViewConfiguration.h"
+#include "CGMapRestriction.h"
+#include "CGZoomCtrl.h"
+
+class CHBOutputStream;
+
+class CHBInputStream {
+public:
+    virtual ~CHBInputStream();
+    virtual int size();
+    virtual int available();
+    virtual int peekBytes(void *data, int size);
+    virtual int readBytes(void *data, int size);
+};
+
+class CHBOutputStream {
+public:
+    virtual ~CHBOutputStream();
+    virtual int writeBytes(const void *data, int size);
+};
+
+class CHBMemoryStream : public CHBInputStream, public CHBOutputStream {
+public:
+    CHBMemoryStream();
+    CHBMemoryStream(const CHBMemoryStream &other);
+    virtual ~CHBMemoryStream();
+    CHBMemoryStream &operator=(const CHBMemoryStream &other) __asm__("FUN_0807d6b4");
+    void clear() __asm__("FUN_0807a1cc");
+    int count() const { return m_count; }
+
+private:
+    int m_position;
+    int m_capacity;
+    int m_count;
+    void *m_buffer;
+};
+
+struct CGMapScreenPoint : CGMapPoint {
+    CGMapScreenPoint();
+    CGMapScreenPoint(const CGMapScreenPoint &other);
+};
+
+struct CNavGeoPosition : CNavPosition {
+    CNavGeoPosition();
+    CNavGeoPosition(const CGMapPosition &position);
+    ~CNavGeoPosition();
+    int longitude() const __asm__("FUN_080c0766");
+    int latitude() const __asm__("FUN_080c0776");
+};
+
+CHBInputStream &operator>>(CHBInputStream &stream, unsigned char &value) __asm__("FUN_0805e960");
+CHBInputStream &operator>>(CHBInputStream &stream, unsigned short &value) __asm__("FUN_0805e99c");
+CHBInputStream &operator>>(CHBInputStream &stream, short &value) __asm__("FUN_0810f39c");
+CHBInputStream &operator>>(CHBInputStream &stream, int &value) __asm__("FUN_0805e9d8");
+CHBInputStream &readEnum(CHBInputStream &stream, int &value) __asm__("FUN_08062310");
+CHBInputStream &operator>>(CHBInputStream &stream, long long &value) __asm__("FUN_0810f3d8");
+CHBInputStream &operator>>(CHBInputStream &stream, CGMapPoint &point) __asm__("FUN_08d663c4");
+CHBInputStream &operator>>(CHBInputStream &stream, CNavPosition &position) __asm__("FUN_08340694");
+void readPosition(CHBInputStream &stream, CGMapGeoPosition &position) __asm__("FUN_08d6668c");
+CHBInputStream &operator>>(CHBInputStream &stream, CGMapPosition &position) __asm__("FUN_08d30c00");
+
+struct CGMapScaleInfo {
+    int m_first;
+    int m_last;
+    float m_scale;
+
+    CGMapScaleInfo();
+    ~CGMapScaleInfo();
+    CGMapScaleInfo &operator=(const CGMapScaleInfo &other) __asm__("FUN_08111678");
+};
+
+struct CGMapObjectInfo;
+
+struct CGMapRouteVisibility {
+    int m_type;
+    int m_isVisible;
+    int m_isZoomable;
+};
+
+struct CGMapViewEvent {
+    const CGMapUpdateEvent &update() const { return m_update; }
+
+    int m_reserved[5];
+    CGMapUpdateEvent m_update;
+};
+
+struct CGMapRect : CGMapArea {
+    CGMapRect();
+};
+
+int operator!=(const CGMapRect &rect, const CGMapArea &area) __asm__("FUN_080bc200");
+CHBInputStream &operator>>(CHBInputStream &stream, CGMapRect &rect) __asm__("FUN_08d322cc");
+
+struct CGMapViewInfo {
+    int m_state;
+    int m_flags;
+};
+
+struct CGMapRouteStyle {
+    int m_type;
+    int m_dayStyle;
+    int m_nightStyle;
+
+    CGMapRouteStyle &operator=(const CGMapRouteStyle &other) __asm__("FUN_08d66f84");
+};
+
+template <> CGMapRouteStyle &CHBList<CGMapRouteStyle>::operator[](int index);
+template <> CGMapViewConfiguration *&CHBList<CGMapViewConfiguration *>::operator[](int index);
+template <> float &CHBList<float>::operator[](int index);
+
+class CGMapScaleSource {
+public:
+    void setListener(int isEnabled) __asm__("FUN_08121aac");
+    void requestDistance(const long long &time, const CNavPosition &position) __asm__("FUN_08121b0c");
+    CGMapScaleInfo scaleInfo() const __asm__("FUN_0810f68c");
+};
+
+class CGMapViewObserver {
+public:
+    virtual void slot0();
+    virtual void viewChanged(int instance, const CGMapWindowInfo &window, const CGMapCameraState &camera);
+    virtual void stateChanged(const int &state);
+    virtual void selectedViewChanged(const int &view);
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void update();
+};
+
+class CGMapPosInfoCollector {
+public:
+    void collect(const void *first, const void *last) __asm__("FUN_08120608");
+
+    char m_data[384];
+};
+
+
+struct CHBTimerEvent {
+    int m_data[5];
+    int m_timerId;
+};
+
+class CHBTimer;
+
+int timerOwns(int id, const CHBTimer *timer) __asm__("FUN_080949b0");
+
+class CHBTimer {
+public:
+    int isRunning() const { return m_id != 0; }
+    void start(int interval, int count) __asm__("FUN_08094afc");
+    void stop() __asm__("FUN_08094a38");
+
+    char m_data[12];
+    int m_id;
+};
+
+class CHBTimerListener {
+public:
+    CHBTimerListener();
+    virtual ~CHBTimerListener();
+    virtual void processTimerEvent(const CHBTimerEvent &event) = 0;
+
+private:
+    int m_data[3];
+};
+
+class CGMapViewerApp;
+
+typedef int (CGMapViewerApp::*CGMapCommandHandler)(CHBMemoryStream &arguments);
+
+struct CGMapCommand {
+    CGMapCommand(int type, int instance, int id, CGMapCommandHandler handler, const CHBMemoryStream &arguments);
+    ~CGMapCommand();
+
+    int m_type;
+    int m_instance;
+    int m_id;
+    CGMapCommandHandler m_handler;
+    CHBMemoryStream m_arguments;
+};
+
+template <> CGMapCommand &CHBList<CGMapCommand>::operator[](int index);
+template <> void CHBList<CGMapCommand>::remove(int first, int last);
+
+class CGMapCommandQueue : public CHBTimerListener {
+public:
+    CGMapCommandQueue(CGMapViewerApp *app);
+    virtual ~CGMapCommandQueue();
+    virtual void processTimerEvent(const CHBTimerEvent &event) __asm__("FUN_0811e420");
+
+    void run() __asm__("FUN_0811a7e4");
+    void processEvent(int type, int instance, int id) __asm__("FUN_0811a8c4");
+    void append(const CGMapCommand &command) __asm__("FUN_0811aba8");
+    void clear() __asm__("FUN_081138c8");
+    void startTimer(int interval) __asm__("FUN_081138e8");
+    CHBMemoryStream arguments(const CGMapCommandHandler &handler, int &index) __asm__("FUN_081146ec");
+    void setArguments(const int &index, const CHBMemoryStream &arguments) __asm__("FUN_08114780");
+
+private:
+    void execute();
+
+    CGMapViewerApp *m_app;
+    CHBTimer m_timer;
+    CHBList<CGMapCommand> m_commands;
+    int m_timeout;
+    int m_isSuspended;
+};
+
+class CGMapViewerApp {
+public:
+    CGMapViewerApp();
+    virtual ~CGMapViewerApp();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void setActiveView(unsigned char view);
+    virtual void setLanguage(const int &language);
+    virtual void setDayView(int isDayView);
+    virtual void setViewInfos(const void *infos);
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void setMetricSystem(const int &metricSystem);
+    virtual void slot13();
+    virtual void setViewMode(const int &mode);
+    virtual void setCenterPosition(const CNavPosition &position);
+    virtual void setScaleTable(const CHBList<float> &scales);
+    virtual void setScaleIndex(int index);
+    virtual void setZoomState(const int &state);
+    virtual void slot19();
+    virtual void setHotPoint(const CGMapPoint &hotPoint);
+    virtual void slot21();
+    virtual void setTilt(unsigned short tilt);
+    virtual void slot23();
+    virtual void slot24();
+    virtual void setSelectedObject(const CGMapObjectInfo &object);
+    virtual void setAutoZoomState(int isEnabled);
+    virtual void slot27();
+    virtual void slot28();
+    virtual void setManoeuverZoomState(int isEnabled);
+    virtual void slot30();
+    virtual void slot31();
+    virtual void setZoomListMode(const int &mode);
+    virtual void setRecommendedScale(float scale);
+    virtual void slot34();
+    virtual void slot35();
+    virtual void slot36();
+    virtual void slot37();
+    virtual void slot38();
+    virtual void setSelectionStyles(const CHBList<CGMapRouteStyle> &styles);
+    virtual void slot40();
+    virtual void slot41();
+    virtual void slot42();
+    virtual void slot43();
+    virtual void slot44();
+    virtual void slot45();
+    virtual void slot46();
+    virtual void slot47();
+    virtual void slot48();
+    virtual void slot49();
+    virtual void slot50();
+    virtual void slot51();
+    virtual void slot52();
+    virtual void slot53();
+    virtual void slot54();
+    virtual void slot55();
+    virtual void slot56();
+    virtual void slot57();
+    virtual void slot58();
+    virtual void slot59();
+    virtual void slot60();
+    virtual void slot61();
+    virtual void slot62();
+    virtual void slot63();
+    virtual void slot64();
+    virtual void slot65();
+    virtual void slot66();
+    virtual void slot67();
+    virtual void slot68();
+    virtual void selectObject(const CNavPosition &position, const int &diameter, const int &requestType, const unsigned &flags, CHBMemoryStream &userData);
+    virtual void slot70();
+    virtual void slot71();
+    virtual void slot72();
+    virtual void slot73();
+    virtual void slot74();
+    virtual void slot75();
+    virtual void slot76();
+    virtual void slot77();
+    virtual void slot78();
+    virtual void slot79();
+    virtual void slot80();
+    virtual void slot81();
+    virtual void slot82();
+    virtual void slot83();
+    virtual void slot84();
+    virtual void slot85();
+    virtual void slot86();
+    virtual void slot87();
+    virtual void slot88();
+    virtual void slot89();
+    virtual void slot90();
+    virtual void slot91();
+    virtual void slot92();
+    virtual void slot93();
+    virtual void slot94();
+    virtual void slot95();
+    virtual void slot96();
+    virtual void slot97();
+    virtual void slot98();
+    virtual void slot99();
+    virtual void slot100();
+    virtual void slot101();
+    virtual void slot102();
+    virtual void slot103();
+    virtual void slot104();
+    virtual void slot105();
+    virtual void slot106();
+    virtual void announceLocations(const CNavLocation &location, const CNavLocation &destination);
+    virtual void slot108();
+    virtual void announceRoute(const int &routeId);
+    virtual void slot110();
+    virtual void announceScale(const CGMapScaleInfo &scale, const float &value);
+    virtual void slot112();
+    virtual void slot113();
+
+    int centerOnSelection(CHBMemoryStream &stream) __asm__("FUN_08110dbc");
+    int moveCameraToPosition(CHBMemoryStream &stream) __asm__("FUN_08110e60");
+    int selectNearPoint(CHBMemoryStream &stream) __asm__("FUN_08110f10");
+    int selectObjectsNearPoint(CHBMemoryStream &stream) __asm__("FUN_08110f68");
+    int selectAtPoint(CHBMemoryStream &stream) __asm__("FUN_08110fc0");
+    int showPosition(CHBMemoryStream &stream) __asm__("FUN_0811103c");
+    int setViewportToPositions(CHBMemoryStream &stream) __asm__("FUN_081110d8");
+    int setScrolling(CHBMemoryStream &stream) __asm__("FUN_081112e4");
+    int startTimer(CHBMemoryStream &stream) __asm__("FUN_08111370");
+    int drag(CHBMemoryStream &stream) __asm__("FUN_081113e4");
+    int setTime(CHBMemoryStream &stream) __asm__("FUN_08111454");
+    int scrollToSelection(CHBMemoryStream &stream) __asm__("FUN_081114a8");
+    int requestDistance(CHBMemoryStream &stream) __asm__("FUN_081115e8");
+    int requestScale(CHBMemoryStream &stream) __asm__("FUN_0811169c");
+    int requestRoute(CHBMemoryStream &stream) __asm__("FUN_0811183c");
+    int collectPositionInfo(CHBMemoryStream &stream) __asm__("FUN_081118a0");
+    int requestLocations(CHBMemoryStream &stream) __asm__("FUN_081123f4");
+    int setWindow(CHBMemoryStream &stream) __asm__("FUN_081148cc");
+    void updateRecommendedScale(unsigned id) __asm__("FUN_08111e60");
+    void updateCameraState() __asm__("FUN_08111f20");
+    void updateObserver() __asm__("FUN_081134a4");
+    void requestScroll(const int &angle, const CNavGeoPosition &position) __asm__("FUN_0811033c");
+    void requestAutoZoom(const int &isEnabled) __asm__("FUN_081108e0");
+    void requestManoeuverZoom(const int &isEnabled) __asm__("FUN_08110998");
+    void requestSelectView(const unsigned char &view) __asm__("FUN_08112f00");
+    void requestMetricSystem(const int &metricSystem) __asm__("FUN_08112ff8");
+    void requestNightView() __asm__("FUN_0811316c");
+    void requestDayView() __asm__("FUN_081132b0");
+    void requestFreeze(const unsigned char &view, const int &isFrozen) __asm__("FUN_081133f4");
+    void requestHighlight(const unsigned char &view, const unsigned char &highlight) __asm__("FUN_08113cc4");
+    void requestScales(const CHBList<float> &scales) __asm__("FUN_08115308");
+    void requestRouteVisibility(const CHBList<CGMapRouteVisibility> &routes, const int &additionalInfo, const int &isAutoZoom) __asm__("FUN_08118e78");
+    int styleIndex(int style, int isNight, int state) __asm__("FUN_081120d0");
+    void handleAutoZoomCtrlEvents(int id) __asm__("FUN_08113bcc");
+    void handleViewCtrlEvent(int view, int instance, int id) __asm__("FUN_0811d700");
+    void processViewEvent(const CGMapViewEvent &event) __asm__("FUN_0811d79c");
+    void handleRouteEvents(int id) __asm__("FUN_0811d674");
+    void handleTrafficEvents(int id) __asm__("FUN_0811d5ec");
+    void handleTimerEvents(int id) __asm__("FUN_0810f7de");
+    void handleDCNavEvents(int id) __asm__("FUN_0811d1c8");
+    void handleManoeuverZoomEvents(int id) __asm__("FUN_0810f80c");
+    void handleDistanceEvents(int id) __asm__("FUN_08115e48");
+    void handleEventMapInterface(int view, int instance, int id) __asm__("FUN_0811879c");
+    void handleEventViewInterface(int view, int instance, int id) __asm__("FUN_08116ac4");
+    void updateRouteVisibilityList(const CHBList<CGMapRouteVisibility> &routes, const int &additionalInfo) __asm__("FUN_08118d4c");
+    const int &areViewsReady() const { return m_areViewsReady; }
+    void updateRoutes(int isForced) __asm__("FUN_08118530");
+
+    char p4[104];
+    int m_areViewsReady;
+    char p112[500];
+    int m_zoomListMode;
+    char p616[3668];
+    int m_viewState;
+    char p4288[20];
+    CHBList<CGMapViewConfiguration *> *m_views;
+    CGMap2DCamera *m_camera;
+    int m_activeViewType;
+    int m_activeView;
+    CHBList<CGMapViewInfo> m_viewInfos;
+    CGMap2DCtrl *m_mapCtrl;
+    int m_4348;
+    char p4352[12];
+    CGMapScaleSource *m_scaleSource;
+    char p4368[48];
+    CGMapCameraState m_cameraState;
+    char p4580[408];
+    int m_4988;
+    char p4992[16];
+    int m_selectedView;
+    char p5012[4];
+    int m_isAutoZoomEnabled;
+    int m_isManoeuverZoomEnabled;
+    char p5024[4];
+    int m_isMapConfigured;
+    char p5032[4];
+    CGNavPosition *m_position;
+    char p5040[4];
+    CGAutoZoomCtrl m_autoZoomCtrl;
+    CGManoeuverZoomCtrl m_manoeuverZoomCtrl;
+    CGMapViewObserver *m_observer;
+    CGMapPosInfoCollector m_posInfoCollector;
+    CHBList<float> m_scales;
+    char p5624[60];
+    CGMapCommandQueue m_commands;
+    CHBTimer m_timer;
+    char p5800[228];
+    CHBList<CGMapRouteStyle> m_routeStyles;
+};
+
+#endif

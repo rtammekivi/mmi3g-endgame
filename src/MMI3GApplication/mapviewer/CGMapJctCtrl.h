@@ -29,7 +29,7 @@ public:
     virtual void setSize(const CGMapPoint &size);
     virtual void setEnabled(const int &isEnabled);
     virtual void setZoomState(const int &state);
-    virtual void hide();
+    virtual void setDayView(const int &isDayView);
     virtual CGMapPoint size() const;
     virtual ~CGMapJctWindow();
 
@@ -62,6 +62,7 @@ class CGMapJctCtrl : public CGMapViewCtrl, public CGMapJctWindow, public CGMapJc
 public:
     CGMapJctCtrl(CGMapJctProxy *proxy, unsigned char role, const CGMapWindowState &window);
     virtual ~CGMapJctCtrl();
+    void setMetricSystem(const int &metricSystem) __asm__("FUN_08125160");
     virtual void processEvent(const CHBEventBase &event);
 
     CGMapJctCtrl *self() __asm__("FUN_081250e4");

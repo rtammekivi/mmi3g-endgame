@@ -18,7 +18,7 @@ public:
     virtual void setSize(const CGMapPoint &size);
     virtual void setEnabled(const int &isEnabled);
     virtual void setZoomState(const int &state);
-    virtual void hide();
+    virtual void setDayView(const int &isDayView);
     virtual CGMapPoint size() const;
     virtual ~CGMapCompassWindow();
 

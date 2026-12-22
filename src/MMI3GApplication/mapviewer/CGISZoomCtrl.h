@@ -67,6 +67,8 @@ public:
     CGISZoomScale(CGISZoomProxy *proxy);
     virtual ~CGISZoomScale();
 
+    void highlight(const unsigned char &highlight) __asm__("FUN_08113ca8");
+
     CGISZoomProxy *m_proxy;
 };
 

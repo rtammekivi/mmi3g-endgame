@@ -2,7 +2,7 @@
 #define CGZOOMCTRL_H
 #pragma interface
 
-#include "CGMapViewCtrl.h"
+#include "CGMap2DCtrl.h"
 
 void traceNotice(CHBTrace *trace, const char *fmt, ...) __asm__("FUN_08079ae4");
 
@@ -62,6 +62,15 @@ struct CMapTypeScalesList {
     void clear() __asm__("FUN_08120f00");
 };
 
+class CNavLocation {
+public:
+    CNavLocation();
+    ~CNavLocation();
+
+private:
+    char m_data[32];
+};
+
 struct CGNavDistance {
     int m_unit;
     int m_value;
@@ -80,11 +89,16 @@ public:
     virtual int roadType();
     virtual CGNavDistance distanceToManeuver();
     virtual int dayMode();
+    virtual void slot32();
+    virtual CGMapPosition position();
+    virtual CNavLocation location();
+    virtual CNavLocation destination();
 };
 
 class CGManoeuverZoomCtrl : public CGMapViewCtrl {
 public:
     CGManoeuverZoomCtrl(int instance, unsigned char role);
+    virtual void processEvent(const CHBEventBase &event);
 
     int processEvent(const unsigned &id, float scale) __asm__("FUN_08120b88");
     int setEnabled(int isEnabled) __asm__("FUN_08120be8");
@@ -104,6 +118,7 @@ public:
 class CGAutoZoomCtrl : public CGMapViewCtrl {
 public:
     CGAutoZoomCtrl(int instance, unsigned char role);
+    virtual void processEvent(const CHBEventBase &event);
 
     int processEvent(float scale) __asm__("FUN_081214d0");
     int setEnabled(int isEnabled) __asm__("FUN_081215f4");

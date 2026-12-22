@@ -27,7 +27,7 @@ public:
     virtual void setSize(const CGMapPoint &size);
     virtual void setEnabled(const int &isEnabled);
     virtual void setZoomState(const int &state);
-    virtual void hide();
+    virtual void setDayView(const int &isDayView);
     virtual CGMapPoint size() const;
     virtual ~CGMapRgsWindow();
 
@@ -52,6 +52,8 @@ public:
     CGMapRgsHighlight(CGMapRgsProxy *proxy);
     virtual ~CGMapRgsHighlight();
 
+    void highlight(const unsigned char &highlight) __asm__("FUN_08113c8c");
+
     CGMapRgsProxy *m_proxy;
 };
 
@@ -68,6 +70,7 @@ class CGMapRgsCtrl : public CGMapViewCtrl, public CGMapRgsWindow, public CGMapRg
 public:
     CGMapRgsCtrl(CGMapRgsProxy *proxy, unsigned char role, const CGMapWindowSettings &settings);
     virtual ~CGMapRgsCtrl();
+    void setMetricSystem(const int &metricSystem) __asm__("FUN_0812212c");
     virtual void processEvent(const CHBEventBase &event);
 
     CGMapRgsCtrl *self() __asm__("FUN_08122028");
