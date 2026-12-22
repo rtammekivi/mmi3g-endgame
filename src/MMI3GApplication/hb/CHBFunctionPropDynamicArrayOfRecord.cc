@@ -20,6 +20,9 @@ extern const char msgStatusRecord[] __asm__("s_093d9a84");
 extern const char msgStatusArray[] __asm__("s_093d9ab0");
 extern const char msgInitialErrorSent[] __asm__("s_093d9ae0");
 extern const char msgAutoStatusSent[] __asm__("s_093d9b08");
+extern const CHBTraceInfo traceFinishInsertion __asm__("d_09a6bb00");
+extern const char msgInsertionFinished[] __asm__("s_093d9b34");
+extern const char msgInsertionCanceled[] __asm__("s_093d9b58");
 extern const CHBTraceInfo traceFinishDeletion __asm__("d_09a6baf4");
 extern const CHBTraceInfo traceReadDeletion __asm__("d_09a6bb18");
 extern const CHBTraceInfo traceReadInsertion __asm__("d_09a6bb24");
@@ -717,4 +720,59 @@ void CHBFunctionPropDynamicArray::deleteSessions()
         m_deletions.remove(m_deletions.at(i).m_requestId);
         delete deletion;
     }
+}
+
+int CHBFunctionPropDynamicArrayOfRecord::finishInsertion(unsigned long long requestId, int successful)
+{
+    int finished = 0;
+    CHBTrace trace(&traceFinishInsertion);
+    if (!(m_300 || m_304) || m_308 == 0) {
+        CHBRecordInsertion *insertion = this->insertion(requestId);
+        if (insertion) {
+            m_300 = 1;
+            if (insertion->m_state)
+                m_308 = 0;
+            else
+                m_308 = requestId;
+            if (successful) {
+                int index = indexOfTag(insertion->m_tag);
+                if (index == -1)
+                    index = m_records.count() - 1;
+                else
+                    index++;
+                if (insertion->m_tag == 0)
+                    index = 0;
+                for (int i = 0; i < insertion->m_records.count(); i++) {
+                    CHBParameterArray parameters = insertion->m_records[i].parameters();
+                    int existing = indexOfTag(insertion->m_records[i].m_tag);
+                    if (existing != -1) {
+                        CHBParameterArray replaced = m_records[existing].parameters();
+                        removeRecord(replaced);
+                        deleteParameters(replaced);
+                        if (existing < index)
+                            index--;
+                    }
+                    insertRecord(parameters, index);
+                    index++;
+                }
+                trace.info(msgInsertionFinished);
+                m_196 = 1;
+                if (insertion->m_state) {
+                    m_insertions.remove(requestId);
+                    delete insertion;
+                }
+                finished = 1;
+            } else {
+                trace.info(msgInsertionCanceled);
+                if (insertion->m_state)
+                    m_300 = 0;
+                m_insertions.remove(requestId);
+                insertion->deleteRecords();
+                delete insertion;
+                finished = 1;
+            }
+            finished = 1;
+        }
+    }
+    return finished;
 }

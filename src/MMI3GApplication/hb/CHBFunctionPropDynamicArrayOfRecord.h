@@ -141,6 +141,7 @@ public:
     void collectSelectedTags() __asm__("FUN_080a5588");
     void readInsertion(unsigned long long requestId, unsigned short tag, unsigned short quantity, CHBMessageStream *stream)
         __asm__("FUN_080a6440");
+    int finishInsertion(unsigned long long requestId, int successful) __asm__("FUN_080a5ec0");
     int finishDeletion(unsigned long long requestId, int successful) __asm__("FUN_080a6668");
     void readDeletion(unsigned long long requestId, unsigned short tag, unsigned short quantity, int complete)
         __asm__("FUN_080a70bc");
