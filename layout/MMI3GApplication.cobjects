@@ -3660,3 +3660,7 @@ split src/MMI3GApplication/usb/CUsbParkedB.cc
 split src/MMI3GApplication/usb/CUsbParkedC.cc
 split src/MMI3GApplication/bt/CBrowserParkedB.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processDAB.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_update.cc
