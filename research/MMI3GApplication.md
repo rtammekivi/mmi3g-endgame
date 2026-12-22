@@ -2250,11 +2250,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   field reads, pair-array lookups, local statics through an extern guard, `char t[N]` temporaries, CHBList copy
   constructors and destructors with non-virtual elements, `g(a, 2147483647.0)`-style double literal calls (`-fno-delayed-branch`).
 - Parked from that pass: `08baf69c` (base register order), `080bbd00` (registers for the zero stores),
-  `08a56368` (add operand order), `08e46ea8` (scheduling), `08cbde4c` (unmatched
+  `08a56368` (add operand order), `08cbde4c` (unmatched
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule),
   `080d6c14` (CHBList insert, not tried).
 
-  `08a56368` (add operand order), `08e46ea8` (scheduling), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
+  `08a56368` (add operand order), `080b0304`/`080b3c9c`/`08cbde4c` (unmatched
   `add #-4,r15`), `08daf050`/`08182ac0` (constructor zero registers), `08e7901e` (one-instruction schedule).
 
 ## Round mmi-fam20 (non-leaf functions below 0x8de1a7c, `fam20/`, `tools/famtpl/fam20_*.in`)
@@ -5022,3 +5022,31 @@ Differences are the number of instructions of the best draft that differ.
 - Parked `08d53724` (draws the texts of a sign line by line, 50 lines): the two loops that shorten the text test the width at the bottom without a
   copy at the top, and read it from the frame. A helper with two returns gives the loops, but then the address of the area stays in a register.
   Ruled out: a size by value (adds a `memcpy`), members and helpers for the comparison.
+
+- Raw route (`CGdbRawRouteContent*.cc`):
+  - `08ca9820` find vector by id or nearest position (-68 +65): the first `return start` has its own jump and the two returns of the
+    neighbour loop keep `mov r7,r0` out of the branch's slot; the count is in `r2`. The nearest search counts in `start` itself.
+    Ruled out: inline predicates, an index variable, nested ifs, eight flags (`-fno-cse-follow-jumps` gives -53 +52).
+  - `08cafe50` `CGdbCluster::loadTile` (-32 +34): `this` and the tile entry swap `r9`/`r10`; `size = 50000` is stored ahead of the kind
+    test, yet the kind is read again for the next one. Ruled out: ternary, `switch`, inline size helpers, a separate null test after the check.
+  - `08ca1870` `CGTrailController::addUpdateBounds` (-6 +6): only the register that holds `last` before it goes to the stack differs (`r8`,
+    later reused for the start index, against `r13`). Ruled out: min/max helpers, ternaries, a reused parameter, a volatile end, cse and gcse flags.
+  - `08ca2634` `CGTrailController::findRange` (-5 +5): the zero of the two flags is loaded into `r0` ahead of the trace scope's stores, ours
+    into `r1` after them. Ruled out: order, type and position of the flags, a shared zero, clearing helpers, an info pointer.
+  - `08ca85c4` `convertPosition` (-160 +176, mostly shifted pool offsets): `switch` on the source unit, inside it on the target unit, cases in the order
+    2, 1, 3, 4, 5, `goto done`, scale factors as `double` locals. The converted longitude is always in `r1` and the latitude in `r0`; from unit 3
+    the latitude comes first and each constant is loaded just before its use. Ruled out: temporaries per case or shared by all, literal factors, helpers.
+  - `08cac2b8` `CGdbTile::string` (-1 +1): in `text[size - 1] = 0` the firmware loads the zero before `add #-1`, ours after. Ruled out: pointer,
+    index and reference forms, zero variables, `memset`, inline helpers and values, branch order, ternary.
+  - `08e31b34` `CNavTripSegment::setValues` (-1 +2): our copy loop counts down from `count + 0` (`mov r2,r7; add #0,r7`), the firmware's
+    from `count`. Ruled out: one or two index variables, unsigned index, `!=` and `<=` bounds, pointers, copy helpers, `do` loops.
+  - `08e34cc4` `CNavRISegmentInfoList::isListInfo` (-5 +5): the bit test of the `switch` shifts in `r0`, which also holds the 1 returned for types
+    above 12; ours shifts in `r1`. Ruled out: a result variable of either type, a default case, the or-chain, inverted flag.
+  - `08e353bc` `CNavRISegmentInfoList::getLocationList` (-3 +3): the firmware loads a stack value in the delay slot of the
+    missing-location branch (`bt.s`, ours `bt`) and orders one pool load differently; tried null-initialised pointer, nested ifs, conditional.
+  - `08e5a528` `CNavGrammarBuilder::addNumber` (-8 +8): only the registers of `number` (`r8`) and the quotient (`r10`) differ;
+    tried digit locals, a stepping slot pointer, quotient by hand and signed/long types.
+  - `08e5ed94` `CConstituentTraversor::compare` (-3 +1): the last `return 1` keeps its own `bra; nop` to the epilogue, ours falls into
+    `mov #-1`; tried nested ifs, `goto`, a result variable, inline helpers, inverted conditions.
+  - `08e5fa80` `CConstituentTraversor::resume` (-15 +15): the pending flag is in `r9` and `this + 64` in `r10`, ours swapped; tried a list
+    reference and pointer, the flag as counter, late assignment, the depth declared first or counted in the state.

@@ -25,6 +25,10 @@ struct SNavOrder {
 class CNavOrderList {
 public:
     void append(const SNavOrder &order) __asm__("FUN_081e2820");
+    int count() const { return m_count; }
+    SNavOrder &at(int index) __asm__("FUN_08e46a14");
+    SNavOrder &itemAt(int index) __asm__("FUN_08e46ac0");
+    void remove(int first, int last) __asm__("FUN_08e46af8");
 
 private:
     int m_count;

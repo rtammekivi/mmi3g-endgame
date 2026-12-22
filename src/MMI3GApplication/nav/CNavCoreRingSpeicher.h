@@ -25,6 +25,19 @@ private:
     int m_0[4];
 };
 
+struct SNavRing {
+    int m_0[3];
+    int m_first;
+    int m_last;
+    int m_count;
+    int m_slotSize;
+    const int *m_sizes;
+    const int *m_sources;
+    const char *m_data;
+};
+
+struct SNavDataQueue;
+
 class CNavCoreRingSpeicher {
 public:
     int isInitAndStoreIsOk(unsigned size) __asm__("FUN_08e46048");
@@ -45,8 +58,15 @@ public:
     int openDistanceTimeChannel() __asm__("FUN_08e49c54");
     int openServiceChannel() __asm__("FUN_08e46de4");
 
+    int isReadInit() __asm__("FUN_08e45f98");
+    int store(const void *data, unsigned size) __asm__("FUN_08e46124");
+    int copy(void *data, unsigned size, int *length) __asm__("FUN_08e4620c");
+
 private:
-    int m_0[4];
+    SNavRing *(*m_writeRing)();
+    SNavRing *(*m_readRing)();
+    SNavDataQueue *(*m_writeQueue)();
+    SNavDataQueue *(*m_readQueue)();
 };
 
 inline unsigned dataOffset(const void *message, const void *data)

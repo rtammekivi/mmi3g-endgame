@@ -10,9 +10,26 @@ class CMostTrackpoint {
 public:
     CMostTrackpoint();
     ~CMostTrackpoint();
+    CMostTrackpoint &operator=(const CMostTrackpoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        m_distance = other.m_distance;
+        m_stamp = other.m_stamp;
+        m_20 = other.m_20;
+        m_course = other.m_course;
+        m_28 = other.m_28;
+        return *this;
+    }
 
-private:
-    int m_0[8];
+    int m_0;
+    int m_x;
+    int m_y;
+    unsigned m_distance;
+    unsigned m_stamp;
+    int m_20;
+    unsigned short m_course;
+    int m_28;
 };
 
 class CMostTrackpointList {
@@ -28,6 +45,8 @@ class CMostTrackpointData {
 public:
     CMostTrackpointData();
     ~CMostTrackpointData();
+    int count() const __asm__("FUN_08e300c8");
+    const CMostTrackpoint &at(int index) const __asm__("FUN_08e30304");
 
 private:
     int m_0[277];
@@ -97,8 +116,27 @@ public:
     CMostTrailNumber m_free;
 };
 
+class CMostTrailErrorInfo {
+public:
+    ~CMostTrailErrorInfo();
+    const unsigned char *data() const __asm__("FUN_0807d964");
+
+private:
+    int m_0[6];
+};
+
+class CMostTrailState {
+public:
+    const CMostTrailNumber &value() const { return m_value; }
+
+private:
+    char m_0[424];
+    CMostTrailNumber m_value;
+};
+
 class CMostTrailError {
 public:
+    CMostTrailErrorInfo info() const __asm__("FUN_08409f6c");
     int code() const __asm__("FUN_080b40c0");
 };
 
@@ -108,6 +146,7 @@ public:
     CMostTrailInfo *mode() const __asm__("FUN_081a9234");
     CMostTrailInfo *update() const __asm__("FUN_081a921c");
     CMostTrailMemory *memory() const __asm__("FUN_081a918c");
+    CMostTrailState *state() const __asm__("FUN_081a8b50");
     CMostTrailError *error() const __asm__("FUN_081a912c");
     void connect() __asm__("FUN_08c6e434");
     unsigned char instance() const { return m_instance; }
@@ -168,6 +207,17 @@ private:
 
 class CGTrailController;
 
+struct CMostTrailMessage {
+    unsigned m_reason;
+    short m_4;
+    unsigned short m_function;
+};
+
+struct CMostTrailEvent {
+    int m_0[5];
+    CMostTrailMessage m_message;
+};
+
 class CGMostTrailSotCom : public CTrailDeviceListener, public CTrailTimerListener {
 public:
     CGMostTrailSotCom(CGTrailController &controller);
@@ -177,6 +227,7 @@ public:
     void attach() __asm__("FUN_08ca4b24");
     void detach() __asm__("FUN_08ca4be0");
     void processEvent(const void *event) __asm__("FUN_08ca4a54");
+    void processMessage(CMostTrailEvent *event) __asm__("FUN_08ca5088");
     void processOperable(int isOperable) __asm__("FUN_08ca4a9c");
     void processTrackpointMode() __asm__("FUN_08ca4cfc");
     void processTrackpointMemoryUtilization() __asm__("FUN_08ca4dc4");
@@ -192,7 +243,7 @@ private:
     CMostTrailClient *m_client;
     CMostTrailDevice m_device;
     CTrailTimer m_timer;
-    int m_244;
+    int m_isConnected;
     int m_isOperable;
 };
 
@@ -298,6 +349,16 @@ public:
     int m_isValid;
 };
 
+struct STrailPoint {
+    int m_x;
+    int m_y;
+    unsigned short m_course;
+    unsigned short m_distance;
+    unsigned m_stamp;
+    int m_16;
+    unsigned short m_20;
+};
+
 class CTrailTile {
 public:
     int lastIndex() const __asm__("FUN_08ca15a8");
@@ -306,10 +367,17 @@ public:
     CTrailBounds &bounds() __asm__("FUN_08ca15bc");
     void setBounds(const CTrailBounds &bounds) __asm__("FUN_08ca15c4");
     char *points() __asm__("FUN_08ca15d0");
+    STrailPoint *list() __asm__("FUN_08ca15d0");
+    STrailPoint &point(int index) { return reinterpret_cast<STrailPoint *>(points())[index]; }
     int isUsed() const __asm__("FUN_08ca15d6");
     int size() const __asm__("FUN_08ca15b0");
+    int time() const { return m_time; }
     static void retain(CTrailTile *tile) __asm__("FUN_08cf0d28");
     static void release(CTrailTile *tile) __asm__("FUN_08cf0d50");
+
+private:
+    int m_0[4];
+    int m_time;
 };
 
 class CGTrailTile {
@@ -328,14 +396,25 @@ private:
     CTrailTile *m_object;
 };
 
+struct STrailBounds {
+    int m_minX;
+    int m_minY;
+    int m_maxX;
+    int m_maxY;
+};
+
+template <class T> struct CHBList;
+struct CGLayerInfo;
+class CTrailCoordinateList;
+
 struct STrackpointUpdate {
-    int m_first;
-    int m_last;
+    unsigned m_first;
+    unsigned m_last;
     int m_firstIndex;
     int m_lastIndex;
     int m_kind;
     int m_isSync;
-    short m_isRequested;
+    unsigned short m_added;
 };
 
 class CGTrailController : public CGHydraController {
@@ -346,9 +425,13 @@ public:
     static int create(CGHydraServer *server, CGTrailController *&controller) __asm__("FUN_08ca4588");
     void destroy() __asm__("FUN_08ca4494");
     void resetLatest() __asm__("FUN_08ca15de");
+    void requestGetContainersInArea(int session, int context, int layer, const CTrailCoordinateList &area) __asm__("FUN_08ca4688");
+    void requestGetLayerInfo(int layer, CHBList<CGLayerInfo> &layers) __asm__("FUN_08ca4838");
     void clearTrackpoints() __asm__("FUN_08ca1a18");
     void extendBounds(int x, int y) __asm__("FUN_08ca1b88");
     void requestGetSingleContainer(int session, int context, int layer, long long container) __asm__("FUN_08ca16d4");
+    int findStamp(unsigned stamp, int &index, int &isBefore, int &isAfter) __asm__("FUN_08ca232c");
+    void findRange(unsigned first, unsigned last, int &firstIndex, int &lastIndex) __asm__("FUN_08ca2634");
     void cloneTrackpointBuffer() __asm__("FUN_08ca21b0");
     void notifyBounds(long long position, long long destination) __asm__("FUN_08ca283c");
     void addLayers(CHydraTypeList &types, CHydraLayerList &layers) __asm__("FUN_08ca4530");
@@ -358,6 +441,10 @@ public:
     void allocTrackpointBuffer() __asm__("FUN_08ca1aec");
     void releaseTrackpoints() __asm__("FUN_08ca1ac4");
     int pushTrackpointUpdate(int first, int last, int kind, int isSync) __asm__("FUN_08ca1bf8");
+    void addUpdateBounds(int isReset, int first, int last) __asm__("FUN_08ca1870");
+    int clearPoints(int first, int last) __asm__("FUN_08ca1d68");
+    void invalidateBounds() __asm__("FUN_08ca2180");
+    void requestBufferCheck() __asm__("FUN_08ca2b3c");
     void doTrackpointUpdates(int count) __asm__("FUN_08ca2bdc");
     void completeSyncWithNavi() __asm__("FUN_08ca2f14");
     void notifyTrackInfo(unsigned first, unsigned size) __asm__("FUN_08ca1d64");
@@ -381,9 +468,9 @@ private:
     int m_isOperable;
     int m_isConnected;
     unsigned m_bufferSize;
-    int m_startIndex;
-    int m_56;
-    int m_60;
+    unsigned m_startIndex;
+    unsigned m_56;
+    unsigned m_60;
     unsigned m_maximumDifference;
     unsigned m_minimumStart;
     unsigned m_capacity;
@@ -393,8 +480,8 @@ private:
     CMostTrackpoint m_first;
     CMostTrackpoint m_latest;
     CMostTrackpoint m_current;
-    int m_184;
-    int m_188;
+    unsigned m_184;
+    unsigned m_188;
     int m_192;
     int m_isUpdating;
     int m_200;
@@ -402,7 +489,8 @@ private:
     unsigned m_readPosition;
     unsigned m_writePosition;
     STrackpointUpdate m_updates[11];
-    int m_524[5];
+    STrailBounds m_updateBounds;
+    int m_isUpdateBoundsValid;
     CGTrailTile m_tile;
     CGTrailTile m_nextTile;
     int m_552;
