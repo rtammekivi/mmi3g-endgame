@@ -2916,9 +2916,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Satellite tuner (`tuner/CSDARSTunerPresCtrl*`, 0x8956000-0x895c000)
 
-- Parked: `0895751c` (registers the audio source): the same code, but the original does `add #100,r1` between the state
-  load and `cmp/eq #2`, ours puts it in the branch's delay slot. Ruled out: the attribute getter with and without a
-  local for the proxy, pointer locals, `switch`, `?:`, the inverted test, `-fno-gcse`.
 - Parked: `0895a8a8` (data loaded from persistency): one instruction apart. The `CHBTime(1, 0)` limit is a block local and
   its destructor gets a fresh `r14 + 4` in the original, ours reuses `r8`. Ruled out: a temporary, a bound reference, `const`,
   nested tests, `break`, inline helpers, `switch`, `-fno-gcse`.
