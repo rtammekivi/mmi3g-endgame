@@ -3741,9 +3741,6 @@ calls of any other. Parked:
   declared before the satellites.
 - `readLR_LaneDescription` (081efa18), one instruction: the lane list is addressed as lanes + 4 where the lanes are at
   r14 + 4, GCC adds the two offsets. Tried: list as member and base class, reference, pointer, inline `append`.
-- `CSNCNavLocationInputImpl::readLI_TryBestMatchPlus` (081e1a94), about 10 words: the exact flag at 24 and the location at
-  28 are both addressed from the message, GCC steps one pointer from 24 to 28. Tried: every declaration order, one
-  struct or separate members, references and casts for each.
 - `CSNCNavLocationInputImpl::readLI_Error` (081e1b54), branch lengths only: with an "unhandled" flag set in the default
   case the code is the same, but GCC takes the branch to case 51 as too far. A flag that starts at 1 has the right
   lengths and shares the 1 with the range checks. Tried: flag types, an inline lookup function, a zero request.

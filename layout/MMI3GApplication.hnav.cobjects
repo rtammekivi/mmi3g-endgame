@@ -4093,6 +4093,7 @@ split src/MMI3GApplication/nav/CSNCNavPositioningImpl_destructor.cc
 split src/MMI3GApplication/nav/CSNCNavRouteGuidanceImpl_destructor.cc
 split src/MMI3GApplication/nav/CNavStatusControlFromICB_dateTime.cc
 split src/MMI3GApplication/nav/navQueue_findSpace.c
+split src/MMI3GApplication/nav/CSNCNavLocationInputImpl_bestMatchPlus.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
