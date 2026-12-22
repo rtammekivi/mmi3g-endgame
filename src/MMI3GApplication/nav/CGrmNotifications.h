@@ -27,6 +27,7 @@ public:
     void setNewNode(const SGrmNewWay *way, const CHRITemporaryNode &node) __asm__("FUN_08204068");
     void setLeftSegment(int isGuided, int isLeft) __asm__("FUN_082040a4");
     void setSegments(int first, int last) __asm__("FUN_08203f08");
+    int fetchTourChanges(int *hriChange, int *mrdChange) __asm__("FUN_08203f54");
 
 private:
     void traceNewWay(const char *text, int state) __asm__("FUN_08203bfc");

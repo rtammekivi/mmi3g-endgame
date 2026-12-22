@@ -403,6 +403,9 @@ private:
     CHRITrails m_trails;
 };
 
+struct SFieldText;
+class CGrmNodeInfo;
+
 class CGuidedTourSource {
 public:
     virtual int isAvailable();
@@ -422,6 +425,8 @@ public:
     virtual int nextDestination();
     virtual int seekDestination(int index);
     virtual int extra();
+    virtual const void *summary();
+    virtual void readText(SFieldText *text);
 };
 
 class CDestinationListMsg;
@@ -438,6 +443,7 @@ public:
     int destinations(unsigned start, unsigned end, int selection, CDestinationListMsg *message)
         __asm__("FUN_08215ab4");
     const CHRISegmentId &destinationId() __asm__("FUN_08215bac");
+    void readInfo(const void *selection, CGrmNodeInfo *info) __asm__("FUN_08215c1c");
 
 private:
     struct SRecord {
@@ -465,6 +471,7 @@ public:
         __asm__("FUN_08214f58");
     void destinations(const CHRISegmentId &id, int selection, CDestinationListMsg *message) __asm__("FUN_08215154");
     int isExpandable(int option) __asm__("FUN_082152f8");
+    virtual CHRIChangeStatus changeStatus() __asm__("FUN_082153e8");
 
 private:
     struct STourNames {
