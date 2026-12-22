@@ -4170,6 +4170,7 @@ split src/MMI3GApplication/sms/CDeviceSmsClient.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess.cc
 split src/MMI3GApplication/sms/CSmsGenObjectAccess_requests.cc
 split src/MMI3GApplication/sms/CSmsGenOAIfFSM.cc
+split src/MMI3GApplication/sms/CSmsPresCntrlFSM_conStateChanged.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_station.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_lists.cc
 split src/MMI3GApplication/tuner/CSDARSTunerPresCtrl_events.cc

@@ -456,8 +456,23 @@ public:
     virtual void setCenterNumber(int request, const CHBString &number);
 };
 
+class CSmsPresCntrlActions {
+public:
+    virtual void action0();
+    virtual void action1();
+    virtual void action2();
+    virtual void connected();
+    virtual void disconnected();
+};
+
 class CSmsPresCntrlFSM {
 public:
+    enum State { SmsPresCntrl, NotConnected, Connected, NoState = 6 };
+
+    void onEventConStateChanged() __asm__("FUN_08973334");
+    int isInState(int state) __asm__("FUN_08972b3c");
+    void exitState(int state) __asm__("FUN_08972b74");
+    void enterState(int state) __asm__("FUN_089730cc");
     void deviceReady(const int &device) __asm__("FUN_08973704");
     void downloadFinished(const int &valid) __asm__("FUN_08973530");
     void dataChanged() __asm__("FUN_08972d7c");
@@ -466,7 +481,13 @@ public:
     void setActive(int active) { m_active = active; }
 
 private:
-    int m_0[16];
+    int m_0[4];
+    CSmsPresCntrlActions *m_actions;
+    int m_initial[7];
+    int m_state;
+    int m_busy;
+    int m_deviceConnected;
+    int m_serviceConnected;
     int m_active;
 };
 
