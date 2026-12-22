@@ -705,7 +705,12 @@
 080a4558 src/SSSProcess/EncoderWbe11_Return0.c
 080a4868 src/SSSProcess/EncoderWbe11_Return02.c
 080a4a08 src/SSSProcess/EncoderWbe11_1410.c
+080a4a30 src/SSSProcess/starrec/PdbLayout_Init.c
 080a4b1c src/SSSProcess/EncoderWbe11_ReadF36.c
+080a4ff0 src/SSSProcess/gdmres/GdmRes_StartDebug.c
+080a5070 src/SSSProcess/gdmres/GdmRes_CreateDynamic.c
+080a50c8 src/SSSProcess/gdmres/GdmRes_SetBreaks.c
+080a51b4 src/SSSProcess/gdmres/GdmRes_ClearBreaks.c
 080a5350 src/SSSProcess/gdmres/GdmRes_ReadUInt8.c
 080a5368 src/SSSProcess/gdmres/GdmRes_ReadUInt16.c
 080a538c src/SSSProcess/gdmres/GdmRes_ReadUInt32.c
@@ -714,6 +719,8 @@
 080a53f8 src/SSSProcess/gdmres/GdmRes_ReadInt32.c
 080a542c src/SSSProcess/gdmres/GdmRes_ReadInt.c
 080a5474 src/SSSProcess/gdmres/GdmRes_AbortCalls.c
+080a54a4 src/SSSProcess/gdmres/GdmRes_OpSetRefElement.c
+080a5564 src/SSSProcess/gdmres/GdmRes_OpSetIntElement.c
 080a5620 src/SSSProcess/gdmres/GdmRes_OpPushInt.c
 080a5668 src/SSSProcess/gdmres/GdmRes_OpPopInt.c
 080a56b4 src/SSSProcess/gdmres/GdmRes_OpPopRef.c
@@ -725,6 +732,7 @@
 080a59b0 src/SSSProcess/gdmres/GdmRes_OpCase.c
 080a5a38 src/SSSProcess/gdmres/GdmRes_OpPushString.c
 080a5aa0 src/SSSProcess/EncoderWbe11_1444.c
+080a5af0 src/SSSProcess/gdmres/GdmRes_IntToString.c
 080a5bb4 src/SSSProcess/gdmres/GdmRes_Unwind.c
 080a6f50 src/SSSProcess/EncoderWbe11_1448.c
 080a6f78 src/SSSProcess/EncoderWbe11_1449.c
@@ -747,6 +755,7 @@
 080a7ca4 src/SSSProcess/EncoderWbe11_1480.c
 080a7d14 src/SSSProcess/EncoderWbe11_calloc.c
 080a7d64 src/SSSProcess/gdmres/GdmRes_FreeCalls.c
+080a7dc0 src/SSSProcess/gdmres/GdmRes_FinishCall.c
 080a7e88 src/SSSProcess/EncoderWbe11_1490.c
 080a7f40 src/SSSProcess/gdmres/GdmRes_GetString.c
 080a7f78 src/SSSProcess/EncoderWbe11_1493.c
@@ -1193,6 +1202,7 @@
 080fc294 src/SSSProcess/gdmres/GdmRes_Join.c
 080fc364 src/SSSProcess/gdmres/GdmRes_GetNumber.c
 080fc4e4 src/SSSProcess/gdmres/GdmRes_OpFieldText.c
+080fc5b0 src/SSSProcess/gdmres/GdmRes_OpFieldNumbers.c
 080fc7b4 src/SSSProcess/gdmres/GdmRes_OpFieldConfidence.c
 080fc8a8 src/SSSProcess/gdmres/GdmRes_OpFieldRange.c
 080fc944 src/SSSProcess/gdmres/GdmRes_OpConcat.c
@@ -1211,8 +1221,11 @@
 080fd544 src/SSSProcess/SAIPDevCBData_2335.c
 080fd570 src/SSSProcess/gdmres/GdmRes_ReadNumbers.c
 080fd6d4 src/SSSProcess/SAIPDevCBData_2338.c
+080fd860 src/SSSProcess/gdmres/GdmRes_ReadHeader.c
+080fdfb4 src/SSSProcess/gdmres/GdmRes_ReadInfo.c
 080fdff4 src/SSSProcess/gdmres/GdmResHeap_Create.c
 080fe038 src/SSSProcess/gdmres/GdmResHeap_Destroy.c
+080fe2e0 src/SSSProcess/starrec/IntTable_InitOnce.c
 080fe5e8 src/SSSProcess/starrec/StarRec_GetParam.c
 080fe680 src/SSSProcess/starrec/StarRec_IsConv.c .rodata=0817957c
 080fe6bc src/SSSProcess/starrec/StarRecRef_Release.c
