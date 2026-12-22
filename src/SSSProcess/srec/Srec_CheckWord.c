@@ -18,7 +18,7 @@ int Srec_AddWord(struct Srec *srec, int rule, int index, const char *name, char 
 int Srec_CheckWord(struct Srec *srec, int rule, int index, const char *name, const char *text, char *phones, int mode,
                    int type, int *exists, int coding) __asm__("FUN_080bc3bc");
 
-extern char s_081615f0[], s_081615fc[], s_08161600[], s_0816161c[], s_08161628[], s_0816163c[], s_0816165c[];
+extern char s_08161124[];
 
 int Srec_CheckWord(struct Srec *srec, int rule, int index, const char *name, const char *text, char *phones, int mode,
                    int type, int *exists, int coding)
@@ -57,14 +57,14 @@ int Srec_CheckWord(struct Srec *srec, int rule, int index, const char *name, con
     }
     result = StarRec_MapToolError(Phonetizer_Start(srec, text, max, mode == 1, &more));
     if (result) {
-        Srec_066(srec->message, 257, s_081615fc, name);
+        Srec_066(srec->message, 257, ": ", name);
         goto done;
     }
     while (more) {
         srec->f1116 = srec->f1116 + 1;
         result = StarRec_MapToolError(Phonetizer_Next(srec, &next, &more));
         if (result) {
-            Srec_066(srec->message, 257, s_081615fc, name);
+            Srec_066(srec->message, 257, ": ", name);
             goto done;
         }
         if ((mode == 2 && !srec->f1212) || !mode) {
@@ -77,8 +77,8 @@ int Srec_CheckWord(struct Srec *srec, int rule, int index, const char *name, con
                     error = result;
                     StarRec_PAL_strncpy(unknown, srec->message, 9);
                 } else {
-                    StarRec_PAL_strncpy(srec->message, s_08161600, 257);
-                    Srec_066(srec->message, 257, s_081615fc, name);
+                    StarRec_PAL_strncpy(srec->message, "problem in rule compiler", 257);
+                    Srec_066(srec->message, 257, ": ", name);
                     goto done;
                 }
             }
@@ -92,17 +92,17 @@ int Srec_CheckWord(struct Srec *srec, int rule, int index, const char *name, con
     }
     if (error) {
         if (result == -11) {
-            StarRec_PAL_strcpy(srec->message, s_0816161c);
+            StarRec_PAL_strcpy(srec->message, "character '");
             StarRec_PAL_strcat(srec->message, unknown);
-            StarRec_PAL_strcat(srec->message, s_08161628);
+            StarRec_PAL_strcat(srec->message, "' not in model set");
         }
         result = error;
     } else if (count > 0) {
         result = 0;
     } else {
         result = -14;
-        StarRec_PAL_strcpy(srec->message, s_0816163c);
-        Srec_066(srec->message, 257, name ? name : s_081615f0, s_0816165c);
+        StarRec_PAL_strcpy(srec->message, "no suitable transcription for \"");
+        Srec_066(srec->message, 257, name ? name : s_08161124, "\"");
     }
 done:
     return result;

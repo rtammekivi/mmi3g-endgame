@@ -10,8 +10,6 @@ void StarRecTree_Add(struct SrecRuleTree *tree, int count, int *phones, int inde
 int StarRecTree_Finish(struct SrecRuleTree *tree) __asm__("FUN_081014a0");
 int Srec_LoadNet(struct Srec *srec, int rule, const unsigned char *data) __asm__("FUN_080be3bc");
 
-extern char s_0816168c[];
-
 int Srec_LoadNet(struct Srec *srec, int rule, const unsigned char *data)
 {
     struct SrecLexicon *net = srec->lex->lexicon;
@@ -50,7 +48,7 @@ int Srec_LoadNet(struct Srec *srec, int rule, const unsigned char *data)
     srec->flags |= 4;
     if (!data)
         return 0;
-    error = Srec_048(data, s_0816168c, &size, &swapped);
+    error = Srec_048(data, "TEP_V100", &size, &swapped);
     if (error)
         return error;
     if (!size)

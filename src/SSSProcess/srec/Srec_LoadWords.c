@@ -20,8 +20,6 @@ int Srec_LoadWords(struct Srec *srec, int rule, const unsigned char *data, int r
 
 extern int crypto_ready __asm__("d_0817f9b4");
 
-extern char s_08161670[];
-
 int Srec_LoadWords(struct Srec *srec, int rule, const unsigned char *data, int replace, int word)
 {
     struct SrecLexicon *net = srec->lex->lexicon;
@@ -62,7 +60,7 @@ int Srec_LoadWords(struct Srec *srec, int rule, const unsigned char *data, int r
     srec->flags |= 4;
     if (!data)
         return 0;
-    error = Srec_048(data, s_08161670, &size, &swapped);
+    error = Srec_048(data, "VEP_V100", &size, &swapped);
     if (error)
         return error;
     if (!size)

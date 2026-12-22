@@ -12,8 +12,6 @@ int Srec_AddWords(struct Srec *srec, int rule, int word, unsigned int *length,
 
 extern int crypto_ready __asm__("d_0817f9b4");
 
-extern char s_08161660[];
-
 int Srec_AddWords(struct Srec *srec, int rule, int word, unsigned int *length, unsigned char **data)
 {
     unsigned int size;
@@ -79,7 +77,7 @@ int Srec_AddWords(struct Srec *srec, int rule, int word, unsigned int *length, u
         return -5;
     *data = to;
     *length = size;
-    StarRec_PAL_memcpy(to, s_08161660, 12);
+    StarRec_PAL_memcpy(to, "VEP_V100\r\n\r\n", 12);
     to += 12;
     StarRec_PAL_memcpy(to, &order, 4);
     to += 4;
