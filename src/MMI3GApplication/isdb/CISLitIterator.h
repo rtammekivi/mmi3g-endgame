@@ -47,6 +47,8 @@ public:
     int restoreRange(const CISLitRecordRange *range) __asm__("FUN_08ccac7c");
     void rewind() __asm__("FUN_08cc7930");
     int readList(CISLitLocationList *list, int mode) __asm__("FUN_08cc79bc");
+    void formatRanges(CISLitRangeReader *ranges, char *text, unsigned size) __asm__("FUN_08ccb340");
+    int getTilePosition(int index, int *x, int *y) __asm__("FUN_08ccafb4");
     int parse() __asm__("FUN_08cc8800");
     int parseNext(const CISLitLocationList *list, int isLast) __asm__("FUN_08cc7b3c");
     int containsNumber(const CISLitLocationList *list, int number, const char *suffix) __asm__("FUN_08ccacb8");

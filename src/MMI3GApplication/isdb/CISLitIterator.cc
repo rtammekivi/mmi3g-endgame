@@ -1,9 +1,16 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -fcheck-new -Isrc/MMI3GApplication/isdb -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager */
-/* asmtree-syms: memcpy=0x08049910 strlen=0x0804cc08 strcmp=0x0804bcd4 */
+/* asmtree-syms: memcpy=0x08049910 sprintf=0x0804bf58 strcat=0x0804a8ec strlen=0x0804cc08 strcmp=0x0804bcd4 */
 #include "CISLitIterator.h"
 #include "CISLitHouseNumber.h"
 
 extern "C" unsigned strlen(const char *text);
+extern "C" int sprintf(char *text, const char *format, ...);
+extern "C" char *strcat(char *target, const char *source);
+extern const char s_moreRanges[] __asm__("s_09827a4c");
+extern const char s_formatNumber[] __asm__("s_09827a54");
+extern const char s_formatEven[] __asm__("s_09827a5c");
+extern const char s_formatOdd[] __asm__("s_09827a68");
+extern const char s_formatRange[] __asm__("s_09827a74");
 extern "C" int strcmp(const char *left, const char *right);
 unsigned getTextLength(const char *text) __asm__("strlen");
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
@@ -339,4 +346,61 @@ int CISLitIterator::expandText(char *text, int *size, int maximum) const
         }
     }
     return 1;
+}
+
+void CISLitIterator::formatRanges(CISLitRangeReader *ranges, char *text, unsigned size)
+{
+    if (!text)
+        return;
+    *text = 0;
+    unsigned type;
+    int low;
+    int high;
+    const char *side;
+    if (ranges->first(&type, &low, &high, &side)) {
+        do {
+            if (getTextLength(text) + 20 > size) {
+                strcat(text, s_moreRanges);
+                return;
+            }
+            char *end = text + getTextLength(text);
+            if (end != text)
+                *end++ = ',';
+            switch (type) {
+            case 0:
+                sprintf(end, s_formatNumber, low, side);
+                break;
+            case 1:
+                sprintf(end, s_formatEven, low, high, side);
+                break;
+            case 2:
+                sprintf(end, s_formatOdd, low, high, side);
+                break;
+            case 3:
+                sprintf(end, s_formatRange, low, high, side);
+                break;
+            default:
+                *end = '?';
+                break;
+            }
+        } while (ranges->next(&type, &low, &high, &side));
+    }
+}
+
+int CISLitIterator::getTilePosition(int index, int *x, int *y)
+{
+    if (index >= 0 && index < m_tileWidth) {
+        if (m_nested.getCurrentIndex() >= index)
+            m_nested.restore(&m_nestedState);
+        for (int result = m_nested.next(); result > ResultEnd && m_nested.getCurrentIndex() <= index; result = m_nested.next()) {
+            if (result == 4 && m_nested.getCurrentIndex() == index && m_nested.getAttribute() == 44) {
+                *x = (m_nested.getNumber() << m_cursor.m_depth) + m_cursor.m_first;
+                *y = (m_nested.getSecondNumber() << m_cursor.m_depth) + m_cursor.m_last;
+                return 1;
+            }
+        }
+    }
+    *x = 0;
+    *y = 0;
+    return 0;
 }

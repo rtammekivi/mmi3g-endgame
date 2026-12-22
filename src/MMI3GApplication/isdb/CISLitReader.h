@@ -68,8 +68,10 @@ public:
     void restore(const CISLitReaderState *state) __asm__("FUN_08cd1418");
     void setNext(int block, unsigned short index) __asm__("FUN_08ccf69c");
     int getDepth() const { return m_level; }
+    int getCurrentIndex() const { return m_entries[m_level].m_lastChild; }
     int getAttribute() const { return m_value; }
     int getNumber() const { return (int)m_begin; }
+    int getSecondNumber() const { return (int)m_end; }
 
     const char *m_text;
     const CISLitBlockHeader *m_header;

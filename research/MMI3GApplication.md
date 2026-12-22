@@ -4050,7 +4050,7 @@ Differences are the number of instructions of the best draft that differ.
   (result in r2) 9, `08cd9434` restoreAddress (r8/r9, `this` and the second text) 48, `08cce738` findText (r10-r12) 14. Declaration
   order, extra locals and `*const` were tried.
 - `08cbef74`, `08cbf0d0` (7 each), `08cbf1c8` 10, `08cc3b1c` 13: MRD object constructor, Destroy and GetObjects; the empty pointer
-  temporaries land in other stack slots. `08cbefbc`, `08cbf06c` are the destructors of the same class.
+  temporaries land in other stack slots.
 - `08cce1a4` getCodes 7: the flag that ends the loop is tested again after `next()`; a `bool` helper gives the second test but not
   the filled delay slots.
 - `08cceb48` iterator seek 40: only the place of the two failure blocks, which the firmware has between the two ways the cursor is null.
