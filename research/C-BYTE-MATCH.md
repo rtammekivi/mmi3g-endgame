@@ -7513,3 +7513,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A chain of request steps that keeps its flag across every test** (`mov #0,rN; jsr; tst; bt; mov #1,rN; tst rN,rN; bt err`):
   `int ok = 1; ok = ok && a(); ok = ok && b(); if (ok) ok = send(); if (!ok) error();`. `if (!(ok && send()))` and a `bool`
   flag are jump-threaded away.
+- **A parameter copied before it is changed although it dies there** (`mov r9,r1; shll2 r1; add r8,r1` in each `switch` case where
+  ours shifts `r9` in place): the parameter is `const int state`; regmove does not reuse a read-only register. It replaces
+  an empty asm use after the `switch`.
+- **A constant or address reloaded after an `if` where ours keeps it in a callee-saved register**: the condition is an inline
+  `if (has(x)) return 1; return 0;`. A whole guarded block does the same as an inline helper with an early `return`
+  (`~CGAMFMTunerDevCtrl`). Try both before `-fno-cse-skip-blocks`; when that flag fixes the function, one of them usually does too.
+- **Object address and one operand loaded before a flag is computed** (`a.connect(x, state == 2 && ready)`, also a slot left
+  empty in the branch before): take `int state = p->getState(); const Flag &ready = p->m_ready;` first and pass both to an inline
+  `isAvailable(state, ready)`; a `const int &` callee gets an inline by-value wrapper so the result is stored once.
+- A `== C` test in the `if` is predicted; `int valid = f(x) == 1; if (!valid)` is not, and dbr fills the slot differently.
+- `x == -1 ? fallback : x` and `int v = x; if (v == -1) v = fallback;` differ in which base register is reused.
+- `clscheck` does not compare jump tables: swapped `case` bodies of equal shape still "match". Check the table order by hand.

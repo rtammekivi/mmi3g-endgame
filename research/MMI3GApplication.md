@@ -2330,7 +2330,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `TOP` reports an error), then `m_state = s` or `enter(m_initial[s])`.
   - `reset` (`fsm/resetInitial.cc`): recursion into the initial substate first, then a `switch` that writes
     `m_initial[state] = X`; four emit variants (index `state` or the case constant, with or without an empty asm
-    barrier on `state` after the switch), the first that matches is kept.
+    barrier on `state` after the switch), the first that matches is kept. The barrier stands for a `const int state`
+    parameter (`CGEngineeringFSM::resetInitial` matches that way without it).
 - `tools/famtpl/fsm_isin.in`, `fsm_isinsub.in`: `isInState` parent-table walks with the frame pointer
   (`fsm/isInState.cc`, `isInStateSub.cc`; the `Sub` form reaches the state through `add #64`).
 - `tools/genbssobj.py` (`bt/bssCallTemps.cc`): BSS calls that construct argument objects from reference parameters
@@ -3342,6 +3343,10 @@ Parked:
 
 - `0840962c` (`CPBTCallHandler` call-info update): all 84 instructions equal, but `r8`/`r9` are swapped between the loop
   counter and the string length. Ruled out: length, `isEmpty` and reference locals, index types and copies,
-  `while`/`do` loops, info and list references, inline predicates, enum and bool getters.
+  `while`/`do` loops, info and list references, inline predicates, enum and bool getters. With `-fno-gcse` the swap is gone
+  and only the two `08509e6c` calls differ (through `r0`, the original's through `r1`); return types and accessors do not
+  change that.
 - Layout starts that are wrong: `083fa330` begins at `083fa32c` (the thunk at `083fa320` jumps there); `083ff768` is
-  the last 46 bytes of the static initialiser `083febbc` (`083febbc`..`083ff796`).
+  the last 46 bytes of the static initialiser `083febbc` (`083febbc`..`083ff796`). In the AM/FM tuner `083466e4` begins at
+  `083466e0` (`m_requestHandler.processRequests(...)` tail call), and `08349d0c` (`08349d0c`..`08349e30`) also holds the
+  separate function `08349cd0`..`08349cfe` (session list `clear()`).
