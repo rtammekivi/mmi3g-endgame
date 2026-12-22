@@ -48,8 +48,10 @@ public:
 #ifdef CHBSTRING_SIZED_CTOR
     CHBString(const char *s, unsigned size);
 #endif
-#ifdef CHBSTRING_IMPL
+#if defined(CHBSTRING_IMPL) || defined(CHBSTRING_CAPACITY_CTOR)
     explicit CHBString(unsigned size);
+#endif
+#ifdef CHBSTRING_IMPL
     CHBStringIterator find(CHBStringIterator from, const CHBString &s, int dir) const __asm__("FUN_08077788");
     int vformat(char *buf, int size, const char *fmt, __builtin_va_list ap) __asm__("FUN_08078504");
 #endif
@@ -78,6 +80,7 @@ public:
     int length() const { return *(int *)(m_p + 12); }
     int size() const { return *(int *)(m_p + 8); }
     bool isEmpty() const { return length() == 0; }
+    bool isNull() const { return m_p == hbEmptyString; }
     CHBStringIterator begin() const __asm__("FUN_080776f6");
     CHBStringIterator end() const __asm__("FUN_0806a164");
     CHBStringIterator find(const CHBString &s) const __asm__("FUN_0806a134");
@@ -93,6 +96,7 @@ public:
     void grow(int keep, unsigned n) __asm__("FUN_08077a18");
     CHBString &trim() __asm__("FUN_08078b58");
     void truncate(int n) __asm__("FUN_080787e0");
+    CHBString &trim() __asm__("FUN_08078b58");
     void release() __asm__("FUN_0807770c");
     void assign(const char *s, unsigned size) __asm__("FUN_08077f14");
 

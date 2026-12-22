@@ -7510,3 +7510,23 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   preceding call (`Stub *stub = &m_stub; stub->m_x = 0;`), not through `m_stub.` or a setter.
 - **Constant stores that no statement order puts in place** (all permutations tried): one or two of them go through an inline
   helper `assign(int &field, const int &value)`; a member setter is not the same (MMI3GApplication `most/CMostMethod501.cc`).
+- **Inline `operator==` whose arms branch straight to the caller's targets** where ours builds a flag and tests it: the operator
+  returns `int`, not `bool`. Field compares with both sides extended (`extu.w; extu.w; cmp/eq`) use getters that return `int`,
+  and two `mov #1,r0` with a `mov #0,r0` in front is `eq = 0; if (this != &o) { if (...) eq = 1; } else eq = 1;`.
+- **A store through one parameter comes before the spills of the others** where ours spills first: a scalar parameter is
+  `const` (`const int path`). The top-level `const` changes no mangling or type, only the scheduling dependences.
+- **The last two fields of a parameter object read through `mov.w @rN+` / `mov.w @rN` with the pointer register
+  itself advanced**, where ours forms each address separately: the class parameter is passed by value (non-trivial
+  copy, so the callee gets a pointer), not by `const &`. The caller copies it into a temporary before the call.
+- **`a && b` compiled to `movt; movt; and` without `extu.b` before `tst`**: an inline `int` helper whose limit is a
+  parameter (`isRetryNeeded(int v, unsigned n, unsigned limit)`); a constant limit in the helper is folded first.
+- **Callee address in `r0` or `r1`** before `jsr`: with this SH GCC `r0` goes with a callee that returns a value, `r1` with
+  a `void` one. Declare the return type accordingly before trying anything else (`08543d64`).
+- **Two block-scope objects of one class that do not share a stack slot**: the class has a `const` member (GCC 3.4 never
+  reuses a slot for a type with read-only fields). 140 bytes of frame in `CMapConfiguratorQNX::initRenderer`.
+- **8-byte temporaries that share slots between statements** have a user-written copy constructor; without one the struct is
+  `DImode`, lives in a register and gets a slot of its own per temporary.
+- **`x / 2` with `shlr`, or `x / 3` through `dmuls.l` without a sign correction**: `x` is an `int` GCC knows to be
+  non-negative (assigned from `unsigned short` and positive constants), not `unsigned`.
+- **Sorted list insert** (`lowerBound(first, count, item, compare)`): a named copy of the comparator passed by reference,
+  `count` and `first = count > 0 ? pointer(0) : 0` as locals, `insertAt` returning `void`.
