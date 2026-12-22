@@ -3799,3 +3799,6 @@ calls of any other. Parked:
   stores of every call, ours stores first. Ruled out: member function, default arguments, variadic, inline wrappers, locals.
 - `082613e8` (TMC main loop): everything but the allocation matches; the firmware keeps the round counter in r13 and spills the
   idle counter, ours the other way round. Ruled out: scopes and declaration order, `volatile`, sharing the zero.
+- `08262fa4` (TMC: collect the messages on the route): 175 instructions, all but the test of the "only ahead" flag match
+  (`xor #1,r0; tst #1,r0`, ours `xor; and #1; tst r0`) and the position gets r11, ours r13. Ruled out: `!(flags & 4)` in 20
+  forms, a bit field, `for` and `while` loops, scopes of the locals.
