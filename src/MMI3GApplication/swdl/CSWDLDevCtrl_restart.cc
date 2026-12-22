@@ -20,5 +20,5 @@ void CSWDLDevCtrl::requestRestartHU()
         command.append(CSwdlString(sRm)).append(CSwdlString(swdlDirectory + CHBString(sSlash) + updateFileName));
         system(command.c_str());
     }
-    m_onOff.requestReboot(1);
+    CSPHOnOffClient::requestReboot(1);
 }

@@ -21,11 +21,11 @@ void CSWDLDevCtrl::onDownloadEvent(const CSwdlVersionEvent &event)
     CHBTrace trace(&tiDownloadEvent);
     const CSwdlDownloadState &state = event.m_event;
     if (state.state() == 1)
-        m_stub.setVersionState(1);
+        CSPSwdlDevCtrlDebug::setVersionState(1);
     else if (state.state() == 43)
-        m_stub.setDevicesWaitingForDownload(deviceList(dataContainer->waitingDevices()));
+        CSPSwdlDevCtrlDebug::setDevicesWaitingForDownload(deviceList(dataContainer->waitingDevices()));
     else if (state.state() == 44)
-        m_stub.setDevicesInvalidModule(deviceList(dataContainer->invalidDevices()));
+        CSPSwdlDevCtrlDebug::setDevicesInvalidModule(deviceList(dataContainer->invalidDevices()));
     if (!m_importedFile)
         return;
     if (state.state() == 3) {

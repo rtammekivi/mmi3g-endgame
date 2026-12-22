@@ -118,13 +118,13 @@ void CSWDLDevCtrl::connectToDisplayUnits()
         m_displayUnits.m_value = 3730;
     if (m_displayUnits.m_flags.m_frontConnected) {
         trace.info(sConnectToDUFront);
-        m_persistence.requestReadBuffer(3, 0x10400);
+        CSPHPersistenceClient::requestReadBuffer(3, 0x10400);
     } else if (m_displayUnits.m_flags.m_leftConnected) {
         trace.info(sConnectToDULeft);
-        m_persistence.requestReadBuffer(3, 0x10402);
+        CSPHPersistenceClient::requestReadBuffer(3, 0x10402);
     } else if (m_displayUnits.m_flags.m_rightConnected) {
         trace.info(sConnectToDURight);
-        m_persistence.requestReadBuffer(3, 0x10401);
+        CSPHPersistenceClient::requestReadBuffer(3, 0x10401);
     }
 }
 
@@ -132,10 +132,10 @@ void CSWDLDevCtrl::requestSystemInfo()
 {
     CHBTrace trace(&tiSystemInfo);
     if (isMissing(m_received, RECEIVED_DISPLAY_UNITS))
-        m_persistence.requestReadString(3, 18);
+        CSPHPersistenceClient::requestReadString(3, 18);
     if (isMissing(m_received, RECEIVED_HARDWARE_INFO)) {
-        m_persistence.requestReadString(3, 16);
-        m_persistence.requestReadString(3, 17);
+        CSPHPersistenceClient::requestReadString(3, 16);
+        CSPHPersistenceClient::requestReadString(3, 17);
     }
     if (isMissing(m_received, RECEIVED_CONNECTIONS)) {
         connectToDisplayUnits();
@@ -144,32 +144,32 @@ void CSWDLDevCtrl::requestSystemInfo()
         if (units.m_value) {
             if (units.m_present.m_front) {
                 if (m_displayUnits.m_flags.m_frontVersion)
-                    m_persistence.requestReadString(3, 0x10007);
+                    CSPHPersistenceClient::requestReadString(3, 0x10007);
                 if (m_displayUnits.m_flags.m_frontIndex)
-                    m_persistence.requestReadBuffer(3, 0x103f1);
+                    CSPHPersistenceClient::requestReadBuffer(3, 0x103f1);
             }
             if (units.m_present.m_left) {
                 if (m_displayUnits.m_flags.m_leftVersion)
-                    m_persistence.requestReadString(3, 0x10009);
+                    CSPHPersistenceClient::requestReadString(3, 0x10009);
                 if (m_displayUnits.m_flags.m_leftIndex)
-                    m_persistence.requestReadBuffer(3, 0x103f3);
+                    CSPHPersistenceClient::requestReadBuffer(3, 0x103f3);
             }
             if (units.m_present.m_right) {
                 if (m_displayUnits.m_flags.m_rightVersion)
-                    m_persistence.requestReadString(3, 0x10008);
+                    CSPHPersistenceClient::requestReadString(3, 0x10008);
                 if (m_displayUnits.m_flags.m_rightIndex)
-                    m_persistence.requestReadBuffer(3, 0x103f2);
+                    CSPHPersistenceClient::requestReadBuffer(3, 0x103f2);
             }
         }
     }
     if (isMissing(m_received, RECEIVED_MOST_STATE)) {
         if (!m_mostTimer.isRunning())
             m_mostTimer.start(30000, 1);
-        m_persistence.requestReadString(3, 32);
+        CSPHPersistenceClient::requestReadString(3, 32);
     }
     if (isMissing(m_received, RECEIVED_REGION)) {
         trace.info(sCSWDLDevCtrlHBREGIONCODE);
-        m_persistence.requestReadInt(3, 0x11000f);
+        CSPHPersistenceClient::requestReadInt(3, 0x11000f);
     }
 }
 
@@ -264,15 +264,15 @@ int CSWDLDevCtrl::isBoloDevicePending()
 void CSWDLDevCtrl::requestSaveCurrentConfiguration(const int &medium)
 {
     CHBTrace trace(&tiSaveConfiguration);
-    m_stub.requestSaveCurrentConfiguration(medium);
+    CSPSwdlDevCtrlDebug::requestSaveCurrentConfiguration(medium);
     if (dataContainer->downloadMode() == 2 || dataContainer->downloadMode() == 3) {
         CSwdlString text(sRequestSaveCurrentConfigRejectedSWDLIsRunnin);
         trace.error(text.c_str());
         dataContainer->setLastError(text);
-        m_stub.responseSaveCurrentConfiguration(0);
+        CSPSwdlDevCtrlDebug::responseSaveCurrentConfiguration(0);
     } else {
         int result = dataContainer->saveCurrentConfiguration(medium);
-        m_stub.responseSaveCurrentConfiguration(result);
+        CSPSwdlDevCtrlDebug::responseSaveCurrentConfiguration(result);
         CSwdlSaveMessage *message = createSaveMessage();
         message->set(38, result);
         message->send();

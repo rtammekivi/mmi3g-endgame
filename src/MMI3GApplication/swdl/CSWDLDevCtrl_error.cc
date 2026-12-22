@@ -45,46 +45,6 @@ private:
     int m_0[2];
 };
 
-class CSoftwareDownloadSelection {
-public:
-    CSoftwareDownloadSelection(const CHBString &name);
-
-private:
-    int m_0[9];
-};
-
-class CSoftwareDownloadProgress {
-public:
-    CSoftwareDownloadProgress(const CHBString &name);
-
-private:
-    int m_0[9];
-};
-
-class CSoftwareDownloadDeviceInfo {
-public:
-    CSoftwareDownloadDeviceInfo(const CHBString &name);
-
-private:
-    int m_0[9];
-};
-
-class CSoftwareDownloadLogging {
-public:
-    CSoftwareDownloadLogging(const CHBString &name);
-
-private:
-    int m_0[9];
-};
-
-class CSoftwareDownloadPresCtrl {
-public:
-    CSoftwareDownloadPresCtrl(const CHBString &name);
-
-private:
-    int m_0[9];
-};
-
 extern "C" int sscanf(const char *s, const char *format, ...);
 extern "C" int strcmp(const char *a, const char *b);
 void *fillMemory(void *p, int value, unsigned size) __asm__("FUN_0804b7cc");
@@ -93,7 +53,7 @@ void *operator new(unsigned size) throw();
 void CSWDLDevCtrl::eraseFpga()
 {
     CHBTrace trace(&tiEraseFpga);
-    m_stub.requestEraseFpga();
+    CSPSwdlDevCtrlDebug::requestEraseFpga();
     CSwdlFlashInfo info;
     CSwdlFpgaInfo *fpga = info.fpga();
     char data[4];
@@ -103,7 +63,7 @@ void CSWDLDevCtrl::eraseFpga()
     if (error) {
         trace.error(sEraseFPGAFailed);
     } else {
-        m_stub.setDownloadMode(1);
+        CSPSwdlDevCtrlDebug::setDownloadMode(1);
         m_eraseResult = 0;
         m_eraseTimer.start(10000, 1);
     }

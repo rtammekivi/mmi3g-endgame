@@ -42,13 +42,13 @@ bool parseDeviceId(void *, const CHBString &name, unsigned &value) __asm__("FUN_
 void CSWDLDevCtrl::requestReboot(const int &reason)
 {
     CHBTrace trace(&tiTrace);
-    m_stub.traceReboot(reason);
+    CSPSwdlDevCtrlDebug::traceReboot(reason);
     for (int i = 0; i < 5; i++) {
         trace.warning(sSWDLREBOOTIsIssuedViaSI);
         hbPrintf(sSWDLREBOOTIsIssuedViaSI2);
     }
     hbSleep(2000);
-    m_onOff.requestReboot(reason ? 1 : 5);
+    CSPHOnOffClient::requestReboot(reason ? 1 : 5);
 }
 
 void CSWDLDevCtrl::retryReadMetaInfo(bool retry)
@@ -65,13 +65,13 @@ void CSWDLDevCtrl::retryReadMetaInfo(bool retry)
 void CSWDLDevCtrl::notifyPersistence(bool enable)
 {
     if (enable) {
-        m_persistence.notify(0x80000003, 1);
-        m_persistence.notify(0x80000005, 1);
-        m_persistence.notify(0x80000001, 1);
+        CSPHPersistenceClient::notify(0x80000003, 1);
+        CSPHPersistenceClient::notify(0x80000005, 1);
+        CSPHPersistenceClient::notify(0x80000001, 1);
     } else {
-        m_persistence.notify(0x80000003, 0);
-        m_persistence.notify(0x80000005, 0);
-        m_persistence.notify(0x80000001, 0);
+        CSPHPersistenceClient::notify(0x80000003, 0);
+        CSPHPersistenceClient::notify(0x80000005, 0);
+        CSPHPersistenceClient::notify(0x80000001, 0);
     }
 }
 
@@ -120,10 +120,10 @@ void CSWDLDevCtrl::downloadStarted()
 {
     if (m_phase > 1) {
         setDownloadState(4, false);
-        m_stub.setDownloadMode(1);
-        m_stub.setDownloadRunning(1);
+        CSPSwdlDevCtrlDebug::setDownloadMode(1);
+        CSPSwdlDevCtrlDebug::setDownloadRunning(1);
     } else {
-        m_stub.setDownloadMode(0);
+        CSPSwdlDevCtrlDebug::setDownloadMode(0);
     }
 }
 
@@ -137,10 +137,10 @@ void CSWDLDevCtrl::processDownloadEvent(const CSwdlVersionEvent &event)
         setDownloadState(7, false);
         break;
     case 7:
-        m_stub.setDownloadMode(1);
+        CSPSwdlDevCtrlDebug::setDownloadMode(1);
         break;
     case 8:
-        m_stub.setDownloadMode(0);
+        CSPSwdlDevCtrlDebug::setDownloadMode(0);
         break;
     }
 }
@@ -154,8 +154,8 @@ void CSWDLDevCtrl::requestSetDlServer(const CHBString &server)
     m_importedFile = 1;
     m_reader.setSource(1);
     setDownloadState(2, false);
-    m_stub.setDownloadMode(1);
-    m_stub.setDownloadRunning(0);
+    CSPSwdlDevCtrlDebug::setDownloadMode(1);
+    CSPSwdlDevCtrlDebug::setDownloadRunning(0);
     m_reader.setServer(server);
 }
 
@@ -163,15 +163,15 @@ void CSWDLDevCtrl::requestSetDownloadMode(const int &mode)
 {
     CHBTrace trace(&tiRequestSetDownloadMode);
     CSwdlRequestGuard guard(sRequestSetDownloadMode);
-    m_stub.traceSetDownloadMode(mode);
+    CSPSwdlDevCtrlDebug::traceSetDownloadMode(mode);
     if (mode == 0 || !dataContainer->isUserSwdl()) {
         trace.info(sRequestSetSWDLMode, mode);
-        m_onOff.requestSetSWDLMode(mode);
+        CSPHOnOffClient::requestSetSWDLMode(mode);
     } else {
         if (trace.isEnabled(64))
             trace.debug(sSkippedRequestSetSWDLModeUserSwdl, mode, dataContainer->isUserSwdl());
     }
-    m_stub.setDownloadMode(mode);
+    CSPSwdlDevCtrlDebug::setDownloadMode(mode);
 }
 
 CHBString CSWDLDevCtrl::deviceName(int device)
@@ -214,7 +214,7 @@ void CSWDLDevCtrl::onMostNetworkState(const int &state, const int &validity)
             m_mostTimer.stop();
             dataContainer->setMostState(0);
             m_received |= 1 << RECEIVED_MOST_STATE;
-            m_most.notify(0xc0000000, 0);
+            CSPHMostClient::notify(0xc0000000, 0);
         } else {
             trace.info(sMostNetworkState, state);
         }
@@ -230,13 +230,13 @@ void CSWDLDevCtrl::onBoloMode(const int &mode, const int &validity)
             m_mostTimer.stop();
             dataContainer->setMostState(0);
             m_received |= 1 << RECEIVED_MOST_STATE;
-            m_most.notify(0xc0000000, 0);
+            CSPHMostClient::notify(0xc0000000, 0);
         } else {
             trace.info(sBolomodeIsNOTActive);
         }
         dataContainer->setBoloMode(mode);
         m_received |= 1 << RECEIVED_BOLO_MODE;
-        m_onOff.notify(0xc0000008, 0);
+        CSPHOnOffClient::notify(0xc0000008, 0);
         notifyPersistence(true);
         m_startupTimer.start(2000, -1);
         requestSystemInfo();

@@ -26,26 +26,26 @@ CSwdlStringList collectDevices()
 
 void CSWDLDevCtrl::requestGetDevices()
 {
-    m_stub.requestGetDevices();
-    m_stub.responseGetDevices(collectDevices());
+    CSPSwdlDevCtrlDebug::requestGetDevices();
+    CSPSwdlDevCtrlDebug::responseGetDevices(collectDevices());
 }
 
 void CSWDLDevCtrl::requestGetDeviceName(const int &device)
 {
-    m_stub.requestGetDeviceName(device);
-    m_stub.responseGetDeviceName(deviceName(device));
+    CSPSwdlDevCtrlDebug::requestGetDeviceName(device);
+    CSPSwdlDevCtrlDebug::responseGetDeviceName(deviceName(device));
 }
 
 void CSWDLDevCtrl::requestGetVersionsForDevice(const int &device)
 {
-    m_stub.requestGetDeviceName(device);
+    CSPSwdlDevCtrlDebug::requestGetDeviceName(device);
     CHBString name;
     CSwdlStringList modules;
     CSwdlIntList current;
     CSwdlIntList target;
     int state;
     collectVersions(name, device, state, modules, current, target);
-    m_stub.responseGetVersionsForDevice(name, device, state, modules, current, target);
+    CSPSwdlDevCtrlDebug::responseGetVersionsForDevice(name, device, state, modules, current, target);
 }
 
 CSwdlIntList collectModuleVersions(const unsigned char &device, const unsigned char &module)
@@ -81,8 +81,8 @@ CSwdlIntList collectModuleVersions(const unsigned char &device, const unsigned c
 
 void CSWDLDevCtrl::requestGetVersions(const unsigned char &device, const unsigned char &module)
 {
-    m_stub.requestGetVersions(device, module);
-    m_stub.responseGetVersions(collectModuleVersions(device, module), device, module);
+    CSPSwdlDevCtrlDebug::requestGetVersions(device, module);
+    CSPSwdlDevCtrlDebug::responseGetVersions(collectModuleVersions(device, module), device, module);
 }
 
 CSwdlStringList collectModules(const unsigned char &device, CSwdlByteList &instances)
@@ -119,7 +119,7 @@ CSwdlStringList collectModules(const unsigned char &device, CSwdlByteList &insta
 
 void CSWDLDevCtrl::requestGetModules(const unsigned char &device)
 {
-    m_stub.requestGetModules(device);
+    CSPSwdlDevCtrlDebug::requestGetModules(device);
     CSwdlByteList instances;
-    m_stub.responseGetModules(collectModules(device, instances), instances, device);
+    CSPSwdlDevCtrlDebug::responseGetModules(collectModules(device, instances), instances, device);
 }

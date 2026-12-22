@@ -1,6 +1,8 @@
 #ifndef CSWDLDEVCTRL_H
 #define CSWDLDEVCTRL_H
 
+#pragma interface
+
 #include "CASWDownloadCtrlDataContainer.h"
 #include "CSPSwdlDevCtrlDebug.h"
 #include "CASWDLMetaInfoReader.h"
@@ -8,34 +10,36 @@
 #include "CSwdlFileLineList.h"
 #include "CSwdlEventClients.h"
 #include "CSwdlTimer.h"
+#include "CSGMostSubsystemClientBase.h"
+#include "CSGOnOffClientBase.h"
+#include "CSPHPersistenceClientBase.h"
+#include "CSPHSwdlSelectionClientBase.h"
+#include "CSPHTelephonyClientBase.h"
 
-class CSPHOnOffClient {
+class CSPHOnOffClient : public CSGOnOffClientBase {
 public:
+    CSPHOnOffClient(const char *name);
+    virtual ~CSPHOnOffClient();
     void requestSetSWDLMode(int mode) __asm__("FUN_08623794");
     void requestReboot(const int &reason) __asm__("FUN_08623760");
     void notify(unsigned attribute, int mode) __asm__("FUN_08769cf8");
-
-private:
-    int m_0[43];
 };
 
-class CSPHPersistenceClient {
+class CSPHPersistenceClient : public CSPHPersistenceClientBase {
 public:
+    CSPHPersistenceClient(const char *name);
+    virtual ~CSPHPersistenceClient();
     void notify(unsigned attribute, bool enable) __asm__("FUN_08718b30");
     void requestReadInt(int instance, long long key) __asm__("FUN_08589018");
     void requestReadString(int instance, long long key) __asm__("FUN_0858904c");
     void requestReadBuffer(int instance, long long key) __asm__("FUN_08623808");
-
-private:
-    int m_0[7];
 };
 
-class CSPHMostClient {
+class CSPHMostClient : public CSGMostSubsystemClientBase {
 public:
+    CSPHMostClient(const char *name);
+    virtual ~CSPHMostClient();
     void notify(unsigned attribute, int mode) __asm__("FUN_08dd362c");
-
-private:
-    int m_0[14];
 };
 
 enum {
@@ -82,14 +86,85 @@ struct CSwdlDeviceInfo {
     int m_8[12];
 };
 
-class CSoftwareDownloadSelection;
-class CSoftwareDownloadProgress;
-class CSoftwareDownloadDeviceInfo;
-class CSoftwareDownloadLogging;
-class CSoftwareDownloadPresCtrl;
+
+class CSoftwareDownloadSelection {
+public:
+    CSoftwareDownloadSelection(const CHBString &name);
+    virtual ~CSoftwareDownloadSelection();
+
+private:
+    int m_4[8];
+};
+
+class CSoftwareDownloadProgress {
+public:
+    CSoftwareDownloadProgress(const CHBString &name);
+    virtual ~CSoftwareDownloadProgress();
+
+private:
+    int m_4[8];
+};
+
+class CSoftwareDownloadDeviceInfo {
+public:
+    CSoftwareDownloadDeviceInfo(const CHBString &name);
+    virtual ~CSoftwareDownloadDeviceInfo();
+
+private:
+    int m_4[8];
+};
+
+class CSoftwareDownloadLogging {
+public:
+    CSoftwareDownloadLogging(const CHBString &name);
+    virtual ~CSoftwareDownloadLogging();
+
+private:
+    int m_4[8];
+};
+
+class CSoftwareDownloadPresCtrl {
+public:
+    CSoftwareDownloadPresCtrl(const CHBString &name);
+    virtual ~CSoftwareDownloadPresCtrl();
+
+private:
+    int m_4[8];
+};
+
+class CSoftwareDownloadStub {
+public:
+    virtual ~CSoftwareDownloadStub();
+};
+
+class CSwdlMostEventClient {
+public:
+    CSwdlMostEventClient();
+    virtual ~CSwdlMostEventClient();
+    virtual void onMostEvent();
+    void subscribeMostEvents() __asm__("FUN_08623880");
+
+private:
+    int m_4[3];
+};
+
+class CSwdlDiagnosisSession {
+public:
+    CSwdlDiagnosisSession();
+    virtual ~CSwdlDiagnosisSession();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+
+private:
+    int m_4[26];
+};
 
 class CSwdlClient {
 public:
+    CSwdlClient(const CHBString &name);
+    ~CSwdlClient();
     void load() __asm__("FUN_08655154");
 
 private:
@@ -106,8 +181,8 @@ private:
 
 class CSPHSWDownloadStubDebug {
 public:
-    virtual void v0();
-    virtual void v1();
+    CSPHSWDownloadStubDebug();
+    virtual ~CSPHSWDownloadStubDebug();
     virtual void v2();
     virtual void v3();
     virtual void v4();
@@ -159,8 +234,65 @@ private:
     CHBString m_name;
 };
 
-class CSWDLDevCtrl : public CSWDLDevCtrlBase, public CSPHSWDownloadStubDebug {
+class CSWDLDevCtrl : public CSWDLDevCtrlBase,
+                     public CSPHSWDownloadStubDebug,
+                     public CSPHOnOffClient,
+                     public CSwdlVersionEventClient,
+                     public CSwdlTimerListener,
+                     public CASWDLMetaInfoListener,
+                     public CSwdlDiagnosisSession,
+                     public CSPSwdlDevCtrlDebug,
+                     public CSwdlMostEventClient,
+                     public CSPHSwdlSelectionClientBase,
+                     public CSPHPersistenceClient,
+                     public CSPHMostClient,
+                     public CSPHTelephonyClientBase {
 public:
+    CSWDLDevCtrl(void *context);
+    virtual ~CSWDLDevCtrl();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual void v36();
+    virtual void v37();
+    virtual void v38();
+    virtual void v39();
+    virtual void v40();
+    virtual void v41();
+    virtual void v42();
+    virtual void v43();
+
     void setDownloadState(const int &state, bool force) __asm__("FUN_08625ecc");
     void downloadStarted() __asm__("FUN_08625f00");
     void processDownloadEvent(const CSwdlVersionEvent &event) __asm__("FUN_08625f78");
@@ -228,11 +360,6 @@ public:
     void requestGetVersionsForDevice(const int &device) __asm__("FUN_0862b13c");
 
 private:
-    CSPHOnOffClient m_onOff;
-    CSPSwdlDevCtrlDebug m_stub;
-    int m_stubData[65];
-    CSPHPersistenceClient m_persistence;
-    CSPHMostClient m_most;
     CASWDLMetaInfoReader m_reader;
     int m_3ec[32];
     CSoftwareDownloadSelection *m_selection;
@@ -240,7 +367,9 @@ private:
     CSoftwareDownloadDeviceInfo *m_deviceInfo;
     CSoftwareDownloadLogging *m_logging;
     CSoftwareDownloadPresCtrl *m_presCtrl;
-    int m_480[3];
+    CSoftwareDownloadStub *m_480;
+    CSoftwareDownloadStub *m_484;
+    CHBString m_488;
     CSwdlTimer m_retryTimer;
     CSwdlTimer m_mostTimer;
     CSwdlTimer m_startupTimer;

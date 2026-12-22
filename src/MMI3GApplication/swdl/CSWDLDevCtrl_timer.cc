@@ -79,7 +79,7 @@ void CSWDLDevCtrl::processTimer(int timer)
         requestSystemInfo();
     } else if (m_timer4bc.isExpired(timer)) {
     } else if (m_eraseTimer.isExpired(timer)) {
-        m_onOff.requestReboot(m_eraseResult ? 2 : 1);
+        CSPHOnOffClient::requestReboot(m_eraseResult ? 2 : 1);
     } else if (m_regionTimer.isExpired(timer)) {
         int changed = 1;
         CSwdlString path(sHBpersistenceSWDLRegionTxt);
@@ -114,7 +114,7 @@ void CSWDLDevCtrl::processTimer(int timer)
             file.open(CSwdlString(productionModeFile), 1);
             retries++;
             file.put(retries);
-            m_onOff.requestReboot(1);
+            CSPHOnOffClient::requestReboot(1);
         }
     }
 }
@@ -125,8 +125,8 @@ void CSWDLDevCtrl::requestStartSwUpdate()
     CSwdlRequestGuard guard(sRequestStartSwUpdate);
     CSPHSWDownloadStubDebug::requestStartSwUpdate();
     setDownloadState(3, false);
-    m_stub.setDownloadMode(1);
-    m_stub.setDownloadRunning(1);
+    CSPSwdlDevCtrlDebug::setDownloadMode(1);
+    CSPSwdlDevCtrlDebug::setDownloadRunning(1);
     if ((m_phase != 1 && m_phase != 4) != 0) {
         trace.info(sCSWDLDevCtrlRequestStartSwUpdateWrongPhase, m_phase);
         return;
@@ -180,19 +180,19 @@ void CSWDLDevCtrl::requestStartSwUpdate()
         int phase = determinePhase();
         if (phase == 2) {
             responseUpdateDlError(sAutomaticReboot, 0, 255, sPleaseWaitForReboot, 0);
-            m_onOff.requestReboot(1);
+            CSPHOnOffClient::requestReboot(1);
         } else if (phase == 3) {
             responseUpdateDlError(sAutoReboot, 0, 255, sPleaseWaitForReboot, 0);
-            m_onOff.requestReboot(2);
+            CSPHOnOffClient::requestReboot(2);
         }
     }
 }
 
 void CSWDLDevCtrl::setProductionMode(const int &enable)
 {
-    m_stub.requestSetProductionMode(enable);
-    m_stub.traceProductionModeResult(enable);
-    m_stub.setProductionModeValid(1);
+    CSPSwdlDevCtrlDebug::requestSetProductionMode(enable);
+    CSPSwdlDevCtrlDebug::traceProductionModeResult(enable);
+    CSPSwdlDevCtrlDebug::setProductionModeValid(1);
     m_downloadTimer.stop();
     productionRetries = 0;
     CSwdlOutputFile file;
