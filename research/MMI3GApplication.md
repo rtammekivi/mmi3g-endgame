@@ -1229,7 +1229,7 @@ Parked:
 - Matched (27, `misc26/`): `CtorAV26A.cc` (`08426844`), `AssertAV26A.cc` (`08436f00`), `CopyAV26A.cc` (`089b3710` copy constructor with a `movstrSI12` member), `DtorAV26A.cc` (`08433528` class destructor), `ParamAV26A.cc` (`08437948 08437a50`), `ParamAV26B.cc` (`08437788`, `-fcheck-new`), `TraceAV26A-O.cc` (`083677ec 089baa24 089b1e5c 0860d3f4 089b423c 08436af4 089ba720 08434d18 089b0ab4 089b1f34 089b6580 089b6d9c 089b694c 089ba8a8 089bb67c`).
 - Shapes: `*(long long *)p == 0x203b2` for a 64-bit compare; switch case bodies follow source order; `const T &` parameters and `(int)x` casts give call-time stack temporaries; a vcall returning a struct is sret in r2; `int k = 27; ((int *)self)[k]` gives `add #108; @r1`; separate `return;` paths give separate trace-destructor tails; a local declared before the trace object renumbers registers; pre-constructor field loads go before the constructor in source. Parameter family: locals initialised to -1, `rd(table, name, &v)`, `getp(nm)`, call with `(int)` temporaries, `pc(p)`.
 - Generators `genfsmn.py`, `genfwdtrace.py`, `genfsmtrigger4.py` found no new members in the area.
-- Parked: `089b7f80 089b6664 089b7178`, `08436bb4` (`(p != 0) & (a != 0)` test: ours reuses r1/r2 for the flags and takes the `bt` form, the firmware keeps `-1` in r9 and tests with `negc r9`).
+- Parked: `089b7f80 089b6664 089b7178`.
 - Untried: about 160 functions in 0x8420000-0x8439fff, 0x8600000-0x8610000, 0x89b0000-0x89c0000 and 0x835e000-0x836fff, traced singleton handlers and list bodies of 100-1100 instructions, some with sret or jump tables.
 ## Media, external media and audio, round 20 (mmi-med19)
 

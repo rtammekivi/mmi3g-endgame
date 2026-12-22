@@ -67,6 +67,12 @@ public:
     void requestFocus(CVideoConnection *connection) __asm__("FUN_08436bb4");
 
 private:
+    int applyFeatures(int restore) __asm__("FUN_08435e8c");
+    int activate(CVideoConnection *connection) __asm__("FUN_08435fc0");
+    void deactivate(int keep) __asm__("FUN_0843657c");
+    void queue(CVideoConnection *connection) __asm__("FUN_08436a20");
+    void suspendActive() __asm__("FUN_08436af4");
+
     unsigned char m_sink;
     CVideoConnection *m_active;
     CVideoPendingList m_pending;

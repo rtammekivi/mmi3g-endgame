@@ -125,6 +125,7 @@ public:
     void errorVideoFocus(const int &error) __asm__("FUN_08433b6c");
     void errorFeature(const int &feature, const int &error) __asm__("FUN_08433ee0");
     void print() __asm__("FUN_08434de4");
+    void focusGranted() __asm__("FUN_08433cc4");
     const unsigned char &source() const { return m_source; }
     const unsigned char &sink() const { return m_sink; }
 
