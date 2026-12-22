@@ -2607,6 +2607,7 @@ split src/MMI3GApplication/video/CVideoManager_persistency.cc
 split src/MMI3GApplication/video/CVideoManager_requests.cc
 split src/MMI3GApplication/video/CVideoManager_videoFocus.cc
 split src/MMI3GApplication/video/CVideoPersistency_get.cc
+split src/MMI3GApplication/video/CVideoPersistency_set.cc
 split src/MMI3GApplication/av37/AV37A.cc
 split src/MMI3GApplication/av37/AV37B.cc
 split src/MMI3GApplication/av37/AV37C.cc

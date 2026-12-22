@@ -27,6 +27,7 @@ public:
     ~CVideoValue();
     CVideoValue &operator=(const CVideoValue &other) __asm__("FUN_0807d6b4");
     const signed char *data() const __asm__("FUN_0807d964");
+    int size() const { return m_0[4]; }
     char *stream() { return (char *)&m_0[1]; }
 
 private:
@@ -40,11 +41,17 @@ class CVideoWatchdogTable;
 const char *watchdogName(const CVideoWatchdog &watchdog) __asm__("FUN_08429718");
 char *writeTable(const CVideoWatchdogTable &table, char *stream) __asm__("FUN_08433768");
 
+class CVideoDataMapper;
+
 class CVideoPersistency {
 public:
     int isFeatureValid(unsigned char source, unsigned char sink, const int &feature) __asm__("FUN_0842e384");
     CVideoValue get(unsigned char source, unsigned char sink, const int &feature) __asm__("FUN_0842e4f0");
     int set(unsigned char source, unsigned char sink, const int &feature, CVideoValue value) __asm__("FUN_0842e818");
+
+private:
+    int m_0;
+    CVideoDataMapper *m_mapper;
 };
 
 class CVideoRect {
