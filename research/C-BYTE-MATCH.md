@@ -7374,4 +7374,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   form. A constant such a getter loaded is shared with a later `this + K` of the same value. A `cmp/hi #1` range
   test in front of a two-case `switch` is `if (x == 0 || x == 1)` around it. A list reference computed before an
   early-return test but after the tested load: read the state into a local, take the reference, then test
+  An object address kept in a callee-saved register although it is only used after a call is the `this` of an
+  inlined member (`m_list.clear()` building a zeroed element and calling `resize(0, element)`)
   (MMI3GApplication `mme/CPMMEPlayerLastModesManager_mediumChange.cc`).
