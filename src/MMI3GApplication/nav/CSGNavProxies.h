@@ -118,6 +118,7 @@ class CSGNavLiPoiRequest;
 class CSGNavLiPoiProxy {
 public:
     void requestNotification(unsigned id, CSGNavLiPoiEventListener *listener) __asm__("FUN_08175598");
+    void cancelNotification(unsigned id, CSGNavLiPoiEventListener *listener) __asm__("FUN_081755ac");
     int requestLI_AddCharacter(CSGNavListener *listener, const CHBString &character) __asm__("FUN_08175e98");
     int requestLI_DeleteAllCharacters(CSGNavListener *listener) __asm__("FUN_08175f48");
     int requestLI_RequestValueList(CSGNavListener *listener, const CHBString &start, int count, int flags) __asm__("FUN_08175f90");
@@ -132,6 +133,7 @@ public:
     int requestPOI_SelectListItem(CSGNavListener *listener, int index, int flags) __asm__("FUN_08176a18");
     int requestPOI_SetInput(CSGNavListener *listener, const CHBString &input, int criterion, int flags) __asm__("FUN_08176a84");
     int requestPOI_UndoCharacter(CSGNavListener *listener) __asm__("FUN_08176b5c");
+    int requestLI_SetCurrentLD(CSGNavLiPoiEventListener *listener, const CNavLocation &location, int mode, int flags) __asm__("FUN_08176174");
     int requestLI_SetCurrentLD(CSGNavListener *listener, const CNavLocation &location, int mode, int flags) __asm__("FUN_08176174");
     int requestPOI_EnterByLD(CSGNavListener *listener, const CNavLocation &location) __asm__("FUN_0817642c");
     int requestPOI_EnterBySurrounding(CSGNavListener *listener, const CNavLocation &location, const CNavLocation &filter) __asm__("FUN_08176530");
@@ -156,6 +158,7 @@ public:
     int requestPOI_RequestValueListByIndex(CSGNavListener *listener, int index, int nextPage, int jumpToTopOfList) __asm__("FUN_081768ec");
     void requestRG_Start(const CNavRoute &route) __asm__("FUN_08176c4c");
     void requestRG_WP_Start(const CNavRoute &route) __asm__("FUN_08176ce4");
+    int requestRI_SetLocation(CSGNavLiPoiEventListener *listener, const CNavLocationDetails &location, int isDefaultRouteOptionsSet) __asm__("FUN_08176e28");
     int requestRI_SetLocation(CSGNavListener *listener, const CNavLocationDetails &location, int isDefaultRouteOptionsSet) __asm__("FUN_08176e28");
     int requestRIC_AddRoute(CSGNavListener *listener, const CNavRoute &route) __asm__("FUN_08176ff0");
     int requestRIC_AlterRouteOptions(CSGNavListener *listener, const CNavRouteOption &options) __asm__("FUN_08177058");
@@ -178,12 +181,12 @@ public:
     void setMapSettings(const int &mode, const int &type, bool isActive) __asm__("FUN_08175cec");
     void setMapView(const int &mode, int x, int y, int width, int height, int scale, int flags) __asm__("FUN_08175d48");
 
-    const CNavLocation &getLI_CurrentLD(int &state) const { state = m_liCurrentLDState; return m_liCurrentLD; }
-    const CNavLocation &getPOI_CurrentLD(int &state) const { state = m_poiStates.m_currentLD; return m_poiCurrentLD; }
+    const CNavLocation &getLI_CurrentLD(int &state) const { state = *(const int *)&m_liCurrentLDState; return m_liCurrentLD; }
+    const CNavLocation &getPOI_CurrentLD(int &state) const { state = *(const int *)&m_poiStates.m_currentLD; return m_poiCurrentLD; }
     int getPOI_Available(int &state) const { state = m_poiStates.m_available; return m_poiAvailable; }
     const CNavValueList &getPOI_ValueList(int &state) const { state = m_poiStates.m_valueList; return m_poiValueList; }
     unsigned getPOI_ValueListCount(int &state) const { state = m_poiStates.m_valueListCount; return m_poiValueListCount; }
-    const CNavLocationDetails &getLI_LocationDetails(int &state) const { state = m_liLocationDetailsState; return m_liLocationDetails; }
+    const CNavLocationDetails &getLI_LocationDetails(int &state) const { state = *(const int *)&m_liLocationDetailsState; return m_liLocationDetails; }
     const CNavPoiStates &poiStates() const { return m_poiStates; }
     const CNavValueList &poiValueList() const { return m_poiValueList; }
     unsigned poiValueListCount() const { return m_poiValueListCount; }
@@ -210,7 +213,7 @@ public:
     void requestNotification(unsigned id, CSGNavListener *listener) __asm__("FUN_08175598");
 
     const int &getETC_IsOperable(int &state) const { state = m_etcIsOperableState; return m_etcIsOperable; }
-    const CNavPosition &getSO_Position(int &state) const { state = m_soPositionState; return m_soPosition; }
+    const CNavPosition &getSO_Position(int &state) const { state = *(const int *)&m_soPositionState; return m_soPosition; }
     const CNavLocationDetails &getSO_VicinityDescription(int &state) const { state = m_soVicinityDescriptionState; return m_soVicinityDescription; }
     void requestSO_UpdateVicinityDescription(int active, int cycle, int distance, const int &flags) __asm__("FUN_0817726c");
 

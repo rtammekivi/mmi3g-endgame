@@ -156,6 +156,7 @@ public:
     void setId(int id) __asm__("FUN_0833eab6");
     void setName(const CHBString &name) __asm__("FUN_0833ea88");
     int size() const __asm__("FUN_08127124");
+    const CNavLocationDetails &getDetails(int index) const __asm__("FUN_0812fcb0");
     const CNavRoutePoint &at(int index) const __asm__("FUN_0812fcb0");
     const CNavLocationDetails &getDestination(int index) const __asm__("FUN_08135994");
 
