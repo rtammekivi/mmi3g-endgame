@@ -2479,6 +2479,7 @@ split src/MMI3GApplication/most/CPEnhancedTestabilitySendStart.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPInternal.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPResponse.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPDeviceInfoEvent.cc
+split src/MMI3GApplication/most/CPResourcePrioManagerDevImplCtor.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
@@ -3241,6 +3242,7 @@ split src/MMI3GApplication/media/CMediaTextWide.cc
 split src/MMI3GApplication/audio/listMatchApply.cc
 split src/MMI3GApplication/audio/subsystemCtor.cc
 split src/MMI3GApplication/audio/CSPHStreamWriteString.cc
+split src/MMI3GApplication/audio/CSPPersistenceEngineeringResponse.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
 split src/MMI3GApplication/fam14/fam14_f11.cc
 split src/MMI3GApplication/fam14/fam14_f12.cc
