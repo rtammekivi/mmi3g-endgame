@@ -7901,3 +7901,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   bf.s; add; mov #0`), and that check's label ends the cse path, so nothing is forwarded. Convert through a static
   inline helper taking the derived pointer (`m_proxy->addListener(id, listenerOf(this))`); a `self` local gets the
   check but keeps the forwarding (`setTelephonyNotification`).
+- **An argument's load placed before a null-checked base conversion** (`mov.w @r8,r1; tst rS,rS; ..; bf.s; extu.b
+  r1,r4`): the value went into a local of the parameter's type first (`unsigned char instance = device.m_fblock;
+  create(instance, listenerOf(this), 0)`). A state read ahead of a list address (`mov.l @(r0,r1),r0` before `add
+  r1,r12`) is the proxy getter `getDevices(int &state)`, which stores the state before it returns the list.

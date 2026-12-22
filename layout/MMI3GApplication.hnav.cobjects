@@ -4213,6 +4213,7 @@ split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlHdd_request.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlSds_monitoring.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlAmFmRadio_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_connection.cc
+split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_findRemoteAccess.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlRadioUnit_versions.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlNavi_events.cc
 split src/MMI3GApplication/eng/CEngineeringAccessPresCtrlBase_abort.cc

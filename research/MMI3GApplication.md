@@ -2838,9 +2838,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   converts `getCancelling(state)` with `tst; subc; add #1` in the middle of the `responseReadInt` argument temporaries.
   `int set; if (x) set = 1; else set = 0;` before the call gives the `subc` but before all temporaries; `!= 0`, `?:`,
   `!!` in the argument give `negc` in the right place; inline helpers returning `int`, `unsigned`, `bool` give the first.
-- Parked: `0894bdf4` (radio unit, finds the remote access device): 3 instructions apart. The original loads the
-  function block into r1 and does `extu.b r1,r4` in the argument setup; ours loads r4 and extends in the delay slot.
-  Ruled out: `& 0xff`, `int` parameter, `unsigned short` read, `unsigned char` local, inline accessor.
 - Parked: `08944048` (system, `requestReadString`): only the two address loops differ, the list reference and the
   `part` string swap `r11` and `r12`. Ruled out: `do`/`while`, `i` or a reference to `part` declared outside, the list as a
   pointer or bound after the state test, `int` casts of the bytes.

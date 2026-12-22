@@ -120,6 +120,8 @@ public:
 
 class CHBLogDevRemoteAccess {
 public:
+    static CHBLogDevRemoteAccess *create(unsigned char instance, CHBLogDevRemoteAccessListener *listener, int flags)
+        __asm__("FUN_088f6fa0");
     CRemoteAccessDeviceInfo *deviceInfo() __asm__("FUN_092168ba");
     CRemoteAccessVersion *version() __asm__("FUN_092168ce");
     CRemoteAccessRecord *status() __asm__("FUN_092168e2");

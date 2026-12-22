@@ -32,6 +32,8 @@ public:
     void processState(const CHBLogDevRemoteAccessNotificationEvent &event) __asm__("FUN_0894bad8");
 
 private:
+    static CHBLogDevRemoteAccessListener *listenerOf(CEngineeringAccessPresCtrlRadioUnit *self) { return self; }
+
     CHBLogDevRemoteAccess *m_remoteAccess;
     CHBMOSTServiceBrokerProxy *mHBMOSTServiceBrokerProxyPtr;
     int m_connected;
