@@ -7,6 +7,10 @@ template <> CHBList<CConstituentNode *>::CHBList();
 template <> CHBList<CConstituentNode *>::~CHBList();
 template <> CConstituentNode *&CHBList<CConstituentNode *>::operator[](int i);
 
+extern const char textUnnumbered[] __asm__("s_0986d950");
+extern const char textOpen[] __asm__("s_0986d95c");
+extern const char textClose[] __asm__("s_0986d960");
+extern const char textSeparator[] __asm__("s_0986d964");
 extern const char textNull[] __asm__("s_0986d9ac");
 
 CHBString describeType(int type) __asm__("FUN_08e7122c");
@@ -47,4 +51,19 @@ CHBString &appendType(CHBString &text, int type)
 CHBString &appendNode(CHBString &text, const CConstituentNode *node)
 {
     return text.append(node ? node->describe() : CHBString(textNull));
+}
+
+CHBString CConstituentNode::describeLevel(bool isShort) const
+{
+    if (isUnnumbered())
+        return CHBString(textUnnumbered);
+    if (isShort)
+        return getLevelText();
+    CHBString text = getLevelText();
+    appendType(text.append(textOpen), m_level.m_first);
+    if (m_level.m_first == m_level.m_last)
+        text.append(textClose);
+    else
+        appendType(text.append(textSeparator), m_level.m_last).append(textClose);
+    return text;
 }

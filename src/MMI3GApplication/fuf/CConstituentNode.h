@@ -14,7 +14,12 @@ class CPattern;
 class CFeatureTypeRef {
 public:
     CFeatureTypeRef(CFeatureNode *type);
+    CFeatureTypeRef(const CFeatureTypeRef &other);
     ~CFeatureTypeRef();
+    CFeatureTypeRef &operator=(CFeatureNode *type) __asm__("FUN_08e62ff0");
+    CFeatureTypeRef &operator=(const CFeatureTypeRef &other) { return *this = other.m_type; }
+    CFeatureNode *operator->() const { return m_type; }
+    CFeatureNode *get() const { return m_type; }
 
 private:
     CFeatureNode *m_type;
@@ -94,8 +99,15 @@ public:
     virtual CFeatureNode *getType();
     virtual CConstituentNode *slot7();
     virtual CHBString getText() const;
+    virtual void slot9();
+    virtual void slot10();
+    virtual CHBString getLevelText() const;
+    virtual void slot12();
+    virtual void adopt(CConstituentNode *node);
     CHBString toString() const __asm__("FUN_08e61c7c");
     int getChildAmount() const __asm__("FUN_08e620a6");
+    int isUnnumbered() const __asm__("FUN_08e620b6");
+    CHBString describeLevel(bool isShort) const __asm__("FUN_08e621ac");
     void attach(CConstituentNode *root, CConstituentNode *parent, CConstituentNode *next, int level) __asm__("FUN_08e62190");
     void setLevel(int level) __asm__("FUN_08e61f0c");
 
@@ -119,6 +131,7 @@ class CBranchNode : public CConstituentNode {
 public:
     CBranchNode(CFufEnvironment *environment);
     virtual ~CBranchNode();
+    virtual CHBString describe() const;
     CConstituentNode *addChild(CConstituentNode *child) __asm__("FUN_08e62ae0");
 
     CHBList<CPatternCommand *> m_commands;
