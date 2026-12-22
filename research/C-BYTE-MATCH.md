@@ -7905,3 +7905,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   r1,r4`): the value went into a local of the parameter's type first (`unsigned char instance = device.m_fblock;
   create(instance, listenerOf(this), 0)`). A state read ahead of a list address (`mov.l @(r0,r1),r0` before `add
   r1,r12`) is the proxy getter `getDevices(int &state)`, which stores the state before it returns the list.
+- **A destructor that computes a base's address again for the base destructor call** (`mov r9,r4; add #20,r4`
+  where ours keeps `this + 20` in a saved register from the vtable store): the body converts `this` to a base
+  through a null-checked conversion (`static inline Base *subSystemOf(Derived *self) { return self; }`). The test
+  is still there in cse1 and ends its path, and goes away afterwards. `static_cast<Base *>(this)` has no test.
