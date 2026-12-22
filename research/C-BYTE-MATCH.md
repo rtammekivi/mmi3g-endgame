@@ -8243,3 +8243,19 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`mov rB,r1; add #124,r1; mov.l @r1,r0` where ours has `add #64; mov.l @(60,..)`**: the member is read through
   an inline accessor of a sub-object at that offset (`m_7c.get()`); two such loads through one base in r2 with the
   offset in r0 need the base in a local (`CPhone804 *phone = m_1c;`).
+- **An argument's call or load made before the object pointer of a virtual call is loaded** (`jsr at; mov.l
+  @(52,r13),r4` where ours loads the pointer first and keeps it in a saved register): the argument is a local in
+  front of the call (`const long long &key = m_queue.at(i).m_key; m_stub->responseWriteInt(3, key, 6);`). A value
+  read from a call's result and stored to its temporary at once (`add #4,r0; mov.b @r0,r1; extu.b r1,r1; mov.l
+  r1,@r7`) is an `int` local of the argument's own type (`int fallback = defaults.at(0).m_value;`): it is bound
+  directly, and still gets the slot behind the earlier temporaries. `unsigned`, a byte or a reference to the
+  struct load early and extend or store late.
+- **`mov.b @r11,r5` ahead of `mov r12,r4` before a call** (ours has the two the other way round): the argument is a
+  block-local in front of the statement (`char id = data[0]; m_stub->f(3, persistenceKey(id), ..)`). The load stays
+  where the local is only when a store stands between it and the call (the temporaries of the outer call do that);
+  with nothing in between combine folds it into the `r5` copy behind `r4 = this`, and sched2 breaks the tie of the
+  two by that order.
+- **A flag kept in the last frame slot and copied into a `const int &` temporary** (`mov.l @(r0,r14),r2; mov.l
+  r2,@r1`): it is `unsigned` (or any type other than the parameter's), so each use makes a temporary.
+- **Timers read as `@(32,rN)` .. `@(44,rN)` from `this + 0xfc`**: plain members at 0x11c .. 0x128; the base is
+  `((offset + 4) & ~60) - 4`, no sub-object.

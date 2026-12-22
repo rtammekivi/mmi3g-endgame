@@ -3037,9 +3037,24 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `0890de20` (`processResponseDataSetWriteBuffer`): matches with a block-local `char id = data[0]` before each call,
     except the first `dataSetLength` call, where `mov.b @r11,r5` stands before the two length bytes in the original
     and in the `jsr` slot in ours. Ruled out: id, pointer and length locals in every order, inline readers, casts.
+    Retry: rebuilt from the dump, same single swap (`mov r12,r4` early, `mov.b @r11,r5` in the slot). The sched2 dump
+    shows why: both moves are ready with equal priority and the lower insn number wins; ours has `r4 = this` (99)
+    before `r5 = sext(data[0])` (100) because combine folded the argument's load (96, 97) into the `r5` copy. The
+    original kept the load at its own place, which at the other call sites a temporary's store between load and
+    call does; here nothing is stored in between and the frame (68) has no spare slot. Ruled out now: `this->`,
+    `int`, `unsigned char` and `char` locals before and after the length bytes, a reference and a `const char *` to
+    the id, `*--p` readers, `unsigned short` and `int` lengths, declaration first, explicit casts, a second
+    assignment to the local.
   - `0891d4e8` (`CIOCPresCtrlHWVersionMU` constructor): only `mov.l r0,@(44,r8)` against `mov #0,r1; add #49,r2`.
     Ruled out: body and initialiser forms, request-flag constructors, bit fields, frame pointer flag.
 - Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
+  - `0890fd28` (`processResponseDataSetReadBuffer`, 1704 instructions) and `089157b4` (`processResponse`, 1642): read,
+    not written. `0890fd28` has a function-static `CPersistenceData` (guard `d_09d03c1c`, object `d_09d03c4c`, `atexit`
+    of `0890e1ec`), the same id switch and CRC check as `processResponseDataSetReadInt`, and on a wrong CRC builds
+    the default buffer from a list of 6-byte entries (`0890e04c` constructor, `0890fc68` copy, `0890f0b0` `at`,
+    `0890e270` destructor) with `operator new[]` and `memset` per entry; `this` argument and the length live in
+    frame slots 0xec and 0xf0. `089157b4` dispatches on `m_operation` and the request id through five jump tables
+    to the `processResponse*` members, with a `SIOCRequest` local for the retry on error 9.
 - Untried: `088fe720 089021d4 0890f9c8 0890fd28 089157b4 0891849c
   089256c8 0892875c 0892d34c 0892e87c`.
 
