@@ -34,9 +34,6 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   shifts (`shld`/`shad`), `negc`/`subc`, the FPU, `dmuls`, `mova` jump tables, a T bit set in another block,
   incoming stack arguments read through other registers, and argument registers live across a join. A function whose size plus 2 fills its slot ends its file, and a file followed by a zero halfword
   rather than a `nop` takes `-nopad`.
-- The remaining `-O0` functions differ in: struct copies from a constant initializer, switch range tests compared
-  unsigned (`cmp/hs`, `cmp/hi`), `neg` against `0 - x`, register choice of a temp (r3/r7, `shld` in r0), r8
-  base-first stores of call results; others use `dmuls`, the FPU, `mova` jump tables, `subc` or variable shifts.
 - `080cbb78`-`080cca24` are helpers of the recognizer, `080cd2bc`-`080cd38c` its parameter access and `080cda00`-`080da518`
   Harman's spell matcher library (`Spellm_*`, `StarRecSML_*`): the callers' error strings give the real names. The `Tts*`
   file names there are guesses. `080fe304`-`0810f96c` is Harman's StarRec recognizer. None of it is third-party.
@@ -201,3 +198,31 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 - SPM and DSR: `08072758` (2), `08072c70` (3), `08071dd4` (61), `08073b50` (56), `080743ec` (64), `080793c4` (44),
   `0808306c` (70), `08082918` (28), `0806a3c4` (9), `08078c64` (6), `080812a0` (5), `08077d68` (14), `08082768` (34),
   `0807d830` (52), `08083934` (10).
+
+### Drafts with the right structure
+
+Every call and block is in place; what is left is register allocation. Priorities are greg's `floor_log2(refs) * refs /
+live length` from a `-dl -dg` dump.
+
+- `SAIP_InitDevice` (`080962d8`, the channel source creation inlined): 79. The original keeps a zero for `config.f12` and
+  `config.parent` in r11 across the calls and spills `channels` to `@(144,r14)`; ours gives r11 to `channels` (4 refs over
+  140 insns). An outer `int zero = 0;` passed to the helper has the right priority and the frame only when a test
+  `if (ret == 1)` after `StarRec_CC_ChannelConfig_Normal` ends cse's block, which adds a `cmp/eq #1` the original does not
+  have. Tried: zero locals and parameters, repeated stores, flat and nested `ret == 1` chains, foldable null checks,
+  `max-cse-path-length` 1 to 13.
+- `GdmResHeap_Alloc` (`080fe080`, a best fit search, block link and new block, all inlined): 26 of 215. It needs
+  `if (found == 0) return 0;` in the search, `entry` advanced only in the arm below the end, `best = cur + 16` before the
+  other fields of a new block and `size` set before `owner`. Left: the search result and its copy sit in r1 and r7 and the
+  new block's data pointer and `best` in r2 and r4, where ours merges each pair. Tried: a separate result variable,
+  assignment orders, a 55 s permuter run.
+- `GdmRes_LoadCode` (`080fd95c`): 35. After the string table's allocation the original tests r0, ours r10, and in the UTF-8
+  reader it keeps `b1` out of the `& 0x1f` and `& 0xf` results, which ours computes in place in r8. Tried: `const`,
+  parameters, byte types (`unsigned char` gives the masks and an extra `extu.b`), operand orders, helpers.
+- `prompterRegisterCallbacks` (`08054ee0`, `prompterCheckSystemcallConfiguration` inlined): 52; `err` r13, `ret` r12, the
+  helper's result r11, configuration manager and name r10, component copy r9. Tried: declaration orders, `do while`, a
+  permuter run.
+- `Svox_SynthToFile` (`080e2fe0`): 4. For a null text the original tests the saved flag again and falls into `ret = 1`; ours
+  tests `cmp/pl` and drops the arm. Tried: helpers returning the type or the error, one or several returns, the type set first.
+- `080fa714` (the remote state machine of `uniaudioreader/`) and the large functions `080587d8`, `0805963c`, `0805a1a0`,
+  `0805ecb8`, `0808fa64`, `08095158`, `08096a64`, `08067128`, `08067f50` and `0806e908` (2.2 to 4 KB each) are not tried yet.
+- `081119aa`-`08112fe4`, `08114cbc`, `08114d70` and `081160b0`-`08117a20` are an LPC/LSP speech codec, not Harman's: skip.

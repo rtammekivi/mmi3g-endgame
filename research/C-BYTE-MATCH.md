@@ -7863,3 +7863,19 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   the vtable (`nav/CPNavAudiNG3RMRPConfigItem.cc`).
 - **HB I/O system library** (about 0x08f56000-0x08f5a000): `-O3 -fno-regmove -fdelayed-branch -fno-strict-aliasing
   -falign-functions=2 -falign-jumps=1 -falign-loops=1 -falign-labels=1`.
+- **A null check the original keeps but ours folds, loads of a local that ours knows to be 0, or a spilled outer copy
+  where ours uses the inner one**: cse in the original forgot what it knew, because it follows at most 10 taken jumps from the block that set
+  the value. Count the checks in between: the original has more conditions than its code shows, folded later. Add foldable
+  tests to the chain (`else if (*list == 0 || list[i] == 0)`, `i` still 0) and sweep which and how many; with two of them
+  SSSProcess `dsrenroll/DSR_GetTEPPhonetic.c` matched. `delete_null_pointer_checks` removes a repeated test of the same
+  pointer before cse, so that one does not count.
+- **Which pseudo a copy leaves behind**: after `p = entry;` cse uses the name whose last use is later and outside the block. If the
+  original keeps the other one, assign `p` only in the arm that needs it (`if (entry < end) p = entry + size; else p = entry;`).
+- **Order of an inlined helper's locals**: spill slots follow pseudo numbers, so they give the declaration order of parameters and
+  locals; the stores of the initial zeros give the order of the address-taken ones.
+- **An assignment inside a condition keeps two tests apart**: `a != (n = x / size) * size || n != 2` gives two branches where `n`
+  set beforehand gives an `or`.
+- **A loop entered with `bra` to its bottom test, no copy of the test at the top**: the condition is an inline predicate.
+- **GCC 3.4 `-O0` frames**: locals take slots in declaration order, a block's scalars reuse freed slots newest first, and
+  temporaries come after all variables. `mov.l @..,r1; mov r1,r0` at the end is one `return var;`, a value straight in r0 is one of
+  several returns.
