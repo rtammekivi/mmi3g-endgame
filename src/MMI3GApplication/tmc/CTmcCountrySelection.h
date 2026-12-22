@@ -22,6 +22,14 @@ class CTmcAmericanTables {
 public:
     CTmcAmericanTables();
 
+    int country(int table) const
+    {
+        int country = 0;
+        if ((unsigned)(table - 1) <= 62)
+            country = m_countries[table];
+        return country;
+    }
+
     int m_0;
     unsigned char m_countries[64];
 };

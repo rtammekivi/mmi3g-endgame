@@ -2,6 +2,7 @@
 /* asmtree-syms: memset=0x0804b7cc strlen=0x0804cc08 strncpy=0x0804b1ac __udivsi3_i4=0x0804a33c */
 #pragma interface
 #include "CTmcTextOutput.h"
+#include "tmcLogic.h"
 #include "tmcMessage.h"
 #include "tmcTrace.h"
 
@@ -55,11 +56,6 @@ int tmcLanguage(char *language, int size) __asm__("FUN_08264134");
 unsigned tmcKindSpeed(int kind) __asm__("FUN_0824b5e4");
 int tmcSendCommand(int channel, STmcCommand *command, int size, int priority) __asm__("FUN_0825f024");
 const char *tmcActionName(int action) __asm__("FUN_08268724");
-
-static inline int isBoth(int first, int second)
-{
-    return first & second;
-}
 
 static inline unsigned travelTime(unsigned length, unsigned speed)
 {

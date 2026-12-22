@@ -3835,3 +3835,7 @@ calls of any other. Parked:
   Ruled out: a second pointer local, single and early returns.
 - `082688ac` (`CTmcTextDecoder`, write a text by number): 70 of 71; the firmware sets the result to the buffer again in the last branch.
   Ruled out: order of result and terminator, result set at the top.
+- `08269450` (`CTmcSiriusDriver`, decode an SDTP stream): 259 of 257, the logic is known; the firmware keeps the header bytes in r3 and
+  tests the size bit in r5, ours uses r0 and r6, and it walks to the market with a pointer. The coded size needs its own variable.
+- `0826a694` (`CTmcSiriusDriver`, new data channel): equal instructions; the firmware passes the stored identifier to the trace, ours the
+  equal one of the message. Ruled out: a local for the stored one, the test turned round.
