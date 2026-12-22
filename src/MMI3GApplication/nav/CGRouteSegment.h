@@ -108,6 +108,7 @@ public:
     CHBList<CHBString> &dump(CHBList<CHBString> &lines) const __asm__("FUN_0833c074");
     bool isSameContent(const CGRouteSegment &segment) const __asm__("FUN_0833b53c");
     bool operator==(const CGRouteSegment &segment) const __asm__("FUN_0833b7dc");
+    const CGSegmentId &segmentId() const { return m_id; }
 
 private:
     int m_nodeType;
