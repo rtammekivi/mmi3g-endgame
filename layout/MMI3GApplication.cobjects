@@ -916,6 +916,14 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_mediumEntries.cc
+split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrl_check4Updates.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_folderTree.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_parentFolder.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_selectionFlags.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_folders.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_requiredSpace.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS_folderCounts.cc
 split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrl_selectMode.cc
 split src/MMI3GApplication/mme/CPIPodEntryName.cc
 split src/MMI3GApplication/mme/CPIPodAutoplay_start.cc
