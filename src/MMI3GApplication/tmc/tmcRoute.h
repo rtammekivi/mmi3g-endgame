@@ -61,6 +61,7 @@ struct STmcTableKey {
 class CTmcRouteTable {
 public:
     CTmcRouteTable();
+    ~CTmcRouteTable();
 
     void clear() __asm__("FUN_0826684c");
     int hasRoom(int count) __asm__("FUN_082668b0");
@@ -107,6 +108,7 @@ struct STmcMessageData;
 
 class CTmcRouteObserver {
 public:
+    CTmcRouteObserver();
     virtual void changed(unsigned kind, int index, int message) __asm__("FUN_08263cbc");
 };
 
@@ -114,6 +116,7 @@ class CTmcRouteList {
 public:
     CTmcRouteList(CTmcRouteTable *table, CTmcRouteObserver *observer);
     CTmcRouteList(const CTmcRouteList &other);
+    ~CTmcRouteList();
 
     int find(int message, int exact) __asm__("FUN_08265790");
     int rename(int index, int message) __asm__("FUN_08265cf4");
@@ -175,7 +178,7 @@ extern CTmcRouteList *tmcRouteList __asm__("d_09a32bf8");
 extern STmcRouteCounters tmcRouteCounters __asm__("d_09c90f6c");
 extern volatile bool tmcRouteRecalculate __asm__("d_09c90bc4");
 extern unsigned tmcRouteState __asm__("d_09a32c04");
-extern bool tmcRoutePaused __asm__("d_09c90f48");
+extern volatile bool tmcRoutePaused __asm__("d_09c90f48");
 
 int tmcRouteHasWaiters() __asm__("FUN_082620b8");
 int tmcRouteWarningLevel(unsigned state) __asm__("FUN_08262c60");

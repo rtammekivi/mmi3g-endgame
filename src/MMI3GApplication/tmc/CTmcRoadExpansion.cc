@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-memset */
-/* asmtree-syms: _ZN17CTmcRoadExpansionC1Ev=0x08266cb4 memset=0x0804b7cc __movstrSI12_i4=0x0804d180 */
+/* asmtree-syms: memset=0x0804b7cc __movstrSI12_i4=0x0804d180 */
 #pragma interface
 #include "CTmcRoadExpansion.h"
 #include "tmcTrace.h"
@@ -22,7 +22,7 @@ int navLinkIsConnected(unsigned from, unsigned to) __asm__("FUN_08277a30");
 int navLinkLayer(unsigned area) __asm__("FUN_08ea44cc");
 int tmcLinkRoads(unsigned link, int isReverse, int kind, int maximum, short *count, STmcRoadKey *roads) __asm__("FUN_082757ec");
 
-CTmcRoadExpansion::CTmcRoadExpansion()
+void CTmcRoadExpansion::reset()
 {
     m_isLimited = 1;
     m_needed = 0;

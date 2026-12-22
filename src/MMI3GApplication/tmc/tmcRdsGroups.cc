@@ -225,7 +225,7 @@ void tmcAddIdentifiers(const char *data, int region, int isFirst)
     }
 }
 
-int tmcServiceKey(unsigned code, unsigned service)
+int tmcServiceKey(unsigned short code, int service)
 {
     if (tmcConfig->m_locationTableOverlay == 1) {
         int country = ((unsigned)code >> 12) & 15;

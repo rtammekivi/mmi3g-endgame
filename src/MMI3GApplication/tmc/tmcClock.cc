@@ -1,10 +1,14 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-builtin-abs */
 /* asmtree-syms: abs=0x08049574 */
 #include "tmcSystem.h"
+#include "tmcTrace.h"
+
+extern const char textTime[] __asm__("s_09431df8");
 
 class CTmcClock {
 public:
     int read() __asm__("FUN_0826ec50");
+    int restore() __asm__("FUN_0826eb8c");
     int isStale() __asm__("FUN_0826ed04");
 
     int offset() const { return m_offset; }
@@ -23,7 +27,7 @@ bool tmcInitClock() __asm__("FUN_08261dac");
 int tmcTime() __asm__("FUN_08261dd4");
 int tmcDay() __asm__("FUN_08261eb4");
 int navStartTime() __asm__("FUN_08e84004");
-int restoreClock(CTmcClock *clock) __asm__("FUN_0826eb8c");
+int navLastTime() __asm__("FUN_0824fc7c");
 extern "C" int abs(int value);
 
 bool tmcInitClock()
@@ -59,9 +63,27 @@ int tmcDay()
     return (tmcTime() - start) / 86400;
 }
 
+int CTmcClock::restore()
+{
+    int isRestored = 0;
+    int start = navStartTime();
+    int last = navLastTime();
+    if (start >= 0) {
+        m_offset = start;
+        isRestored = 1;
+    }
+    if (last && last > m_offset) {
+        navTrace(&tmcInfo, textTime, last, m_offset);
+        m_offset = last;
+        m_guessed = 1;
+        isRestored = 1;
+    }
+    return isRestored;
+}
+
 int CTmcClock::read()
 {
-    if (m_offset < 0 && !restoreClock(this))
+    if (m_offset < 0 && !restore())
         return -1;
     int before = navTime();
     int time = navStartTime();

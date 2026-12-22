@@ -30,8 +30,9 @@ class CTmcPath;
 
 class CTmcRoadExpansion {
 public:
-    CTmcRoadExpansion();
+    CTmcRoadExpansion(CTmcRouteList *list);
 
+    void reset() __asm__("FUN_08266cb4");
     void finish(CTmcOpenRoad *road) __asm__("FUN_08266d38");
     int move(const STmcPathPosition *position, int count, const STmcRoadKey *roads) __asm__("FUN_08266e70");
     int close(const STmcPathPosition *position) __asm__("FUN_08267140");

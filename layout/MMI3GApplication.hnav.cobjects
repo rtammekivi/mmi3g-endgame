@@ -6758,10 +6758,13 @@ split src/MMI3GApplication/tmc/tmcData.cc
 split src/MMI3GApplication/tmc/tmcClock.cc
 split src/MMI3GApplication/tmc/tmcRouteMessages.cc
 split src/MMI3GApplication/tmc/tmcRouteState.cc
+split src/MMI3GApplication/tmc/tmcRouteInit.cc
+split src/MMI3GApplication/tmc/tmcRoutePosition.cc
 split src/MMI3GApplication/tmc/tmcRouteCollect.cc
 split src/MMI3GApplication/tmc/tmcMessageText.cc
 split src/MMI3GApplication/tmc/tmcMessageKey.cc
 split src/MMI3GApplication/tmc/CTmcRouteTable.cc
+split src/MMI3GApplication/tmc/CTmcSegment.cc
 split src/MMI3GApplication/tmc/CTmcRouteList.cc
 split src/MMI3GApplication/tmc/CTmcRoadExpansion.cc
 split src/MMI3GApplication/tmc/CTmcTrackLocationTables.cc
@@ -6777,6 +6780,9 @@ split src/MMI3GApplication/tmc/tmcRdsGroups.cc
 split src/MMI3GApplication/tmc/CTmcServiceTable.cc
 split src/MMI3GApplication/tmc/tmcServiceMapping.cc
 split src/MMI3GApplication/tmc/CTmcCarResolver.cc
+split src/MMI3GApplication/tmc/tmcMostStore.cc
+split src/MMI3GApplication/tmc/tmcGroupTrace.cc
+split src/MMI3GApplication/tmc/tmcServiceName.cc
 split src/MMI3GApplication/tmc/STmcServiceFilter.cc
 split src/MMI3GApplication/tmc/CTmcOrderedListIndex.cc
 split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc

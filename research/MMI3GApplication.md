@@ -3861,3 +3861,5 @@ calls of any other. Parked:
   number store. Ruled out: number stored before the service, unsigned number.
 - `0826d824` (map a fictive table): 90 of 90, the firmware stores the table before it reads the number for the trace. Ruled out: non-const
   key (89), store through a const copy of it.
+- `0826ffe8` (`xacVectorTree`, build a vector tree under the lock): 104 of 106; the firmware tests the default access object twice after one
+  `tst` (`bt`, then `bf/s` to the next instruction), ours has one branch. Ruled out: second test in either block, a copy, result variable.
