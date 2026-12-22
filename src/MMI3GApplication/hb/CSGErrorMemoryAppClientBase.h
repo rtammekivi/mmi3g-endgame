@@ -3,6 +3,9 @@
 #include "CHBClientBase.h"
 
 class CHBClient_0902aad8;
+class CErrorCodeList;
+class CErrorEnvironment;
+class CHBString;
 
 class CSGErrorMemoryAppClientBaseBroker {
 public:
@@ -34,6 +37,10 @@ public:
     virtual int vf6() __asm__("FUN_09029da8");
     virtual void notify1() __asm__("FUN_09029dbc");
     virtual void notify2() __asm__("FUN_09029dd0");
+
+    void registerTrigger(const CErrorCodeList &codes, const CHBString &name) __asm__("FUN_0856f7c8");
+    void unregisterTrigger(const CHBString &name) __asm__("FUN_0856f7fc");
+    void setStatus(int code, const int &status, const CErrorEnvironment &environment) __asm__("FUN_08589080");
 
 private:
     CSGErrorMemoryAppClientBaseBroker *m_broker;

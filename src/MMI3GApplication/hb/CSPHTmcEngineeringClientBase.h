@@ -27,6 +27,7 @@ class CSPHTmcEngineeringClientBase : public CHBClient_0906dc98, public CHBListen
 public:
     CSPHTmcEngineeringClientBase(void *context);
     virtual ~CSPHTmcEngineeringClientBase();
+    void requestEngineeringMode(int enable) __asm__("FUN_0893c864");
     virtual void onMessage(CHBMessage *msg) __asm__("FUN_0906cf98");
     virtual int vf3() __asm__("FUN_0906cee8");
     virtual int vf4() __asm__("FUN_0906cefc");

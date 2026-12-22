@@ -11,6 +11,11 @@ public:
     void removeListener(CHBListener_093d4d2c *listener) __asm__("FUN_0873191c");
     void request(int id, CHBClient_08733d9c *client) __asm__("FUN_08731964");
     void cancel(int id, CHBClient_08733d9c *client) __asm__("FUN_08731978");
+
+    char m_0[280];
+    int m_handsFreeMode;
+    char m_284[156];
+    int m_handsFreeModeValidity;
 };
 
 class CHBClient_08733d9c {
@@ -102,6 +107,12 @@ public:
     virtual void notify2() __asm__("FUN_08730f88");
 
     void request(int id, bool start) __asm__("FUN_087309c8");
+    void requestSetHandsFreeMode(const int &mode) __asm__("FUN_08824ddc");
+    const int &getHandsFreeMode(int &validity) const
+    {
+        validity = m_broker->m_handsFreeModeValidity;
+        return m_broker->m_handsFreeMode;
+    }
 
 private:
     CSPHTelephonyClientBaseBroker *m_broker;

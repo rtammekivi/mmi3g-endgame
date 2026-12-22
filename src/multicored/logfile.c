@@ -1,0 +1,138 @@
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/statvfs.h>
+#include <unistd.h>
+#include "logfile.h"
+#include "mc_log.h"
+
+extern unsigned int mc_features_enabled __asm__("d_080602c8");
+extern int mc_exiting __asm__("d_08060364");
+
+int log_block_reset(log_block_t *block)
+{
+    memset(block->data, 0, block->data_size);
+    block->used = 0;
+    return 0;
+}
+
+unsigned int log_block_number(log_block_t *block, unsigned int number)
+{
+    snprintf(block->data + block->data_size, block->reserved + 1, "%c4%06d", 0xe6, number);
+    return number;
+}
+
+log_block_t *log_block_create(int size)
+{
+    log_block_t *block = NULL;
+
+    if (size != 0) {
+        block = malloc(sizeof(*block));
+        if (block != NULL) {
+            block->data = malloc(size + 1);
+            if (block->data == NULL) {
+                free(block);
+                return NULL;
+            }
+            block->size = size;
+            block->reserved = 8;
+            block->data_size = size - 8;
+            block->used = 0;
+            log_block_reset(block);
+            log_block_number(block, 0);
+        }
+    }
+    return block;
+}
+
+int log_close(logfile_t *log)
+{
+    if (log->index_fd != -1) {
+        close(log->index_fd);
+        log->index_fd = -1;
+    }
+    if (log->fd != -1) {
+        close(log->fd);
+        log->fd = -1;
+        mc_print(0, "Logfile closed\n");
+    }
+    return 0;
+}
+
+int log_put_timestamp(logfile_t *log)
+{
+    if (log->block->size - (log->block->used + log->block->reserved) < 12) {
+        log->flags |= 0x100;
+        return 0;
+    }
+    snprintf(log->stamp, 11, "%c1TS%05d\n", 0xe6, (unsigned short)log->stamp_no);
+    MC_DEBUG(1, 0x20000, "TS%05d, used % 4d\n", (unsigned short)log->stamp_no, log->block->used);
+    log->stamp_no++;
+    if (log->stamp_no == 0xffff)
+        log->stamp_no = 0;
+    memcpy(log->block->data + log->block->used, log->stamp, 10);
+    log->f21e = '1';
+    return 10;
+}
+
+void log_start(logfile_t *log)
+{
+    log_block_reset(log->block);
+    memcpy(log->block->data + log->block->used, "\xe6" "1switch on\n" "IDX0000\n", 20);
+    log->block->used += 20;
+    if (mc_features_enabled & 0x80) {
+        log->stamp_no = 0;
+        log_put_timestamp(log);
+        log->stamp_time = mc_time_ms();
+    }
+    mc_print(0, "logging to file starts\n");
+}
+
+int log_put_toggle_num(logfile_t *log)
+{
+    unsigned int value;
+
+    if (log->toggle_fd < 0) {
+        mc_print(0, "toggleindex file not open\n");
+        return -1;
+    }
+    value = htonl(log->toggle_no);
+    MC_DEBUG(2, 0x20000, "writing toggle number :%02x %02x %02x %02x (%08d)\n", ((unsigned char *)&value)[0],
+             ((unsigned char *)&value)[1], ((unsigned char *)&value)[2], ((unsigned char *)&value)[3], log->toggle_no);
+    lseek(log->toggle_fd, 0, SEEK_SET);
+    return write(log->toggle_fd, &value, 4) < 0 ? -1 : 0;
+}
+
+int log_find_escape(const char *data, int size)
+{
+    int i;
+
+    for (i = 0; i < size; i++)
+        if (data[i] == (char)0xe6)
+            return i;
+    return -1;
+}
+
+unsigned int log_get_block_no(logfile_t *log, int offset)
+{
+    char text[10];
+    unsigned int block = 0;
+
+    if (lseek(log->fd, offset + log->block_size - 6, SEEK_SET) < 0) {
+        mc_print(0, "log_get_block_no, doing lseek: %s\n", strerror(errno));
+        log->flags |= 0x1000000;
+        return 0;
+    }
+    if (read(log->fd, text, 6) < 0) {
+        mc_print(0, "log_get_block_no, doing read: %s\n", strerror(errno));
+        log->flags |= 0x1000000;
+        return 0;
+    }
+    text[6] = '\0';
+    block = atoi(text);
+    MC_DEBUG(2, 0x20000, "offset %08x block %08x\n", offset, block);
+    return block;
+}

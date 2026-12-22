@@ -1,0 +1,135 @@
+#ifndef RES_BASE_H
+#define RES_BASE_H
+
+#include <pthread.h>
+#include "res_callback.h"
+#include "tool_auth.h"
+
+#define RES_FILEDB_MAX 0x100
+#define RES_PACKAGE_MAX 0x40
+#define RES_DIGEST_MAX 10
+
+#define RES_MAGIC_FILEDB 0x16369412
+#define RES_MAGIC_FILEDEF 0x61b4c2a5
+#define RES_MAGIC_PACKAGE 0xab0ba521
+#define RES_MAGIC_STORAGEDEV 0x4c35d2b7
+
+enum res_flags {
+    RES_FLAG_READONLY = 1,
+    RES_FLAG_CREATE = 2,
+    RES_FLAG_NODB = 4,
+    RES_FLAG_SYMLINK = 8
+};
+
+typedef struct res_info {
+    unsigned long long size;
+    unsigned long long space;
+    int state;
+    int type;
+    char mounted;
+    char version[0x10];
+    char kind[0x10];
+    char name[0x30];
+    char owner[0x30];
+    char path[0xff];
+    char device[0x100];
+    int flags;
+    int checks;
+    char authentic;
+    int reserved;
+} res_info_t;
+
+typedef struct res_base {
+    res_object_t obj;
+    int reserved;
+    res_info_t info;
+    res_callbacks_t callbacks;
+    res_object_t *owner;
+} res_base_t;
+
+typedef struct res_child_args {
+    const char *path;
+    res_object_t *owner;
+} res_child_args_t;
+
+typedef struct res_storagedev_args {
+    const char *device;
+    const char *path;
+    int flags;
+} res_storagedev_args_t;
+
+typedef struct res_config_nfm {
+    char reserved[0x3fc];
+    char pkgpath[0x204];
+} res_config_nfm_t;
+
+typedef struct res_storagedev {
+    res_base_t base;
+    res_storagedev_args_t args;
+    int retries;
+    res_config_nfm_t config;
+    int writers;
+    pthread_mutex_t mutex;
+    unsigned char digest[0x10];
+    int locks;
+    tool_media_id_t media;
+} res_storagedev_t;
+
+typedef struct res_filedb {
+    res_base_t base;
+    int retries;
+    res_object_t *objects[RES_FILEDB_MAX];
+    int locks;
+    pthread_mutex_t mutex;
+    char owner_name[0x104];
+} res_filedb_t;
+
+typedef struct res_filedef_config {
+    char name[0x2fd];
+    char target[0x303];
+    unsigned long long size;
+    char reserved[0x10c];
+    char *digests[RES_DIGEST_MAX];
+    char reserved1[0x34];
+    char authentication[0x34];
+    unsigned int auth_size;
+    char reserved2[0x18];
+} res_filedef_config_t;
+
+typedef struct res_filedef {
+    res_base_t base;
+    char path[0x400];
+    char target_path[0x401];
+    char dbc_path[0x401];
+    char reserved3[0x412];
+    int check_level;
+    int reserved0;
+    res_filedef_config_t config;
+    pthread_mutex_t mutex;
+    char reserved[0x1c];
+    char dbc_running;
+    int dbc_pid;
+    int reserved2;
+} res_filedef_t;
+
+typedef struct res_package_config {
+    char reserved[0x41c];
+    char name[0x1fe];
+    char filedefs[RES_PACKAGE_MAX][0x30];
+    char reserved2[0x38a];
+} res_package_config_t;
+
+typedef struct res_package {
+    res_base_t base;
+    char reserved[0x111];
+    char path[0x400];
+    char signature[0x403];
+    res_package_config_t config;
+    pthread_mutex_t mutex;
+    char reserved2[0x40c];
+} res_package_t;
+
+typedef int (*res_create_t)(int cmd, int flags, res_cb_create_t *arg);
+typedef int (*res_event_t)(int cmd, int flags, res_cb_change_t *arg);
+
+#endif

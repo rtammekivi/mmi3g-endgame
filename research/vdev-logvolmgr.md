@@ -1,0 +1,76 @@
+# vdev-logvolmgr
+
+Harman's logical volume manager (`usr/bin/vdev-logvolmgr`): serves `/dev/lvm` and `/mnt/lvm`, installs, checks and
+mounts the navigation database packages. `make vdev-logvolmgr` links firmware asm with the C objects of
+`layout/vdev-logvolmgr.cobjects`.
+
+## Build facts
+
+- Link: ld 2.16.1, `hashorder split`; libgcc's objects sit between `libsocket.so.2` and `libc.so.2` (`@SOCKET`,
+  `@LIBC`), QNX's static slog behind `libc.so.2`.
+- Harman's C is GCC 3.4.4 `-O3 -fno-regmove -fomit-frame-pointer` (`lvmflags` in `src/vdev-logvolmgr/build.sh`). Without
+  `-fno-regmove`, functions of any size keep a wrong copy or two (`mov r9,r3; add #21,r3` against `add #21,r9`).
+- `layout/vdev-logvolmgr.cobjects` holds `split` lines: one source per original file, one object per function, so
+  `-O3` inlines static helpers as the original did. A function gets its address from its `__asm__("FUN_<address>")`
+  declaration; one without an address is compiled but dropped.
+- Every function starts on 32 bytes; `layout/vdev-logvolmgr.bodies` has the real starts (Ghidra had put many behind
+  their first pool load).
+- `LVM_TRACE(level, line, ...)` is the original's debug macro with its source line; `__FUNCTION__` gives the names.
+  `lvm_loglevel` is an enum: its load moves over `int` stores, which an `unsigned` would not.
+- `LVM_BADPTR` compares with `NULL` and `-1`.
+- Files link in alphabetical order of their source names (`io_close`, `io_dir`, `io_hello`, `io_lseek`, ...), so a new
+  function's neighbours tell which file it belongs to.
+- `-O3` turns on `-frename-registers`: a function that differs only in scratch registers has its if/else arms in the
+  other order in the source.
+
+## Parked
+
+- `io_open` (`0x080443c0`), 37 of 224 halfwords: the code matches, the registers from the `st` copies on differ
+  (`st.st_mode` in `r0` against `r13`) and in the last trace block. Needed: `msg->connect.path` without a local, `ret =
+  ENOENT` as initialiser, `attr->obj = obj` before the null test, `if (attr != NULL) {...} else { io_dir_close_file(obj); ret
+  = ENOMEM; }`, and `if (attr != NULL && ret == EOK)` inside the first arm (a plain `ret == EOK` gets threaded). Ruled
+  out: every order of the six copies, the null arm first, `ret == EOK && attr != NULL`, `obj == NULL` first.
+- `res_comm_check_input` (`0x0804cf60`), 71 of 224 halfwords, all register choice (`c` in `r11` against `r12`) plus the
+  `return 0` of the inner exit. Needed: the `sem_wait` loop and the read loop inside an outer loop whose condition can
+  never hold (`do { while (sem_wait...) ; do {...} while (c >= 0); } while (c >= 0)`), which hoists both buffer
+  addresses to the entry. Ruled out: no outer loop, `do {} while (0)`, a local pointer to the input buffer.
+- `res_get_objects_by_specification` (08056180), `res_find_resource_by_name` (08056540): the inlined `res_get_name`
+  puts its valid-name arm before the loop's main path in the firmware, after it in the draft (195 halfwords in the
+  second). Ruled out: `continue` against nested tests for the empty slot and the lock, five shapes of the name compare.
+- `res_recalculate_dependencies` (08056f80): same instructions, but the two `RES_CTL_..._RECALC` arms sit after the
+  second loop in the firmware and inline in the draft. Ruled out: `switch`, `continue` and inverted type tests, three
+  loop headers, inline-function iterators.
+- `res_cb_on_recalc_dependencies` (08047e40): 7 halfwords, the control pointer's register (r8/r9) swapped between the
+  two exits. Ruled out: nesting and duplicating the two exits.
+- `res_if_replicate_acios_db` (08059400): 137 halfwords, `&lvm_loglevel` and the constant 5 trade r13/r14 and the
+  address is loaded again after `rename`. Ruled out: both arm orders, the null tests and error codes in other places.
+- `res_delete_file_definition_by_name` (0805a360): 24 halfwords, all registers and the order of the arguments in the
+  storage device lookup. Ruled out: both arm orders, `goto` exits, where `dev` is declared, a separate result.
+- `tool_auth_dvd` (0805f1e0): 242 halfwords; `opened` lives on the stack in the firmware, in `r14` in the draft. Needed:
+  `if (id != NULL) return -1`, a `do {} while (0)` body, separate `case 0` and `case -1`/`-2` arms.
+- `tool_cam_scsi_command` (0805f620): 2 halfwords, the load order of the stack parameters (`sense_len` before `size` and
+  `data`). Ruled out: declaration orders, parameter types.
+- `tool_scramble_init` (0805fb00): 52 halfwords; the firmware's loop counts up (`cmp/gt i,n`) and keeps the function
+  addresses in the loop, the draft's becomes a `dt` loop. Ruled out: loop, index, pointer and helper shapes.
+- `tool_scramble_data` (0805fc20): 127 halfwords; the firmware has the tail of `phase == 4` twice.
+- `tool_calc_md5` (08061580): 94 halfwords, only the seek error arm: the firmware returns `ret` from its register, ours the
+  constant -18. Needed: `buf` and a copy of `size` as initialisers, `count = -1` after the seek, `count > -1`, a loop on
+  `count != 0 && (size != 0 && ret == 0)`. A jump to the final `return` fixes the arm but moves two other blocks.
+- `tool_forced_delete_directory` (08060420): 26 halfwords, the argument order of the last trace.
+- `tool_fsys_dismount` (08060e40): 60 halfwords; the firmware ends in `neg r1,r8; add #0,r8` for `-(x != 0)`. Ruled out:
+  `?:`, `if`/`else`, early returns, `-!!x`.
+- `tools_copy_status_thread` (08062220): 7 halfwords; `p_env->done` is loaded into `r8` in the firmware, `r7` in the
+  draft. Ruled out: `volatile`, loop forms, sharing the variable with other results.
+- `tool_get_checkpoint_name_path` (08062540): 25 halfwords, `r11`/`r13` swapped between `lvm_join_path` and `free`.
+  Ruled out: early returns, separate locals for the directory and the length.
+- `main` (08064200): 157 halfwords, all registers and the entry of the third inlined label lookup loop. Needed: the
+  lookup's `end` after its `strlen`, a separate index for the `W` option. The switch in flag order matches.
+- `res_filedef_alloc_filename` (08051840): 11 halfwords, scratch registers only. Needed: a separate `free` on each failure
+  path. Ruled out: nesting orders, `path` or `NULL` as the result.
+- `res_filedef_if_dismount` (08054a00): 36 halfwords; renamed registers only (`r0` for the `tool_dbc_terminate` address,
+  `r6`/`r7`/`r9` in the second event). Ruled out: `memset` or initialiser for the events, field order, early return,
+  `ret`, a `volatile` pid.
+- `res_if_show_resources` (08058440): 134 halfwords; the firmware recomputes the address of `line` in the loop and keeps
+  `&res_recalc_blocked` in `r14`, ours keeps `line` there. Needed: `char line[0x201] = { 0 }` in the block, `flags = NULL`, `if
+  (RES_BADOBJ(flags)) flags = NULL;`. Ruled out: loop forms, inline helpers, `memset`, condition orders.
+- `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.

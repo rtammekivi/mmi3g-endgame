@@ -45,17 +45,17 @@ int CSPHBluetoothClientBase::vf8() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf9() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf10() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf11() { return hbNotSupported(); }
-int CSPHBluetoothClientBase::vf12() { return hbNotSupported(); }
+void CSPHBluetoothClientBase::serviceRequested(const CBluetoothServiceRequest &request) { hbNotSupported(); }
 int CSPHBluetoothClientBase::vf13() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf14() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf15() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf16() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf17() { return hbNotSupported(); }
-int CSPHBluetoothClientBase::vf18() { return hbNotSupported(); }
+void CSPHBluetoothClientBase::responseConnect(const CHBString &address, const CHBString &name, const int &service, const int &result) { hbNotSupported(); }
 int CSPHBluetoothClientBase::vf19() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf20() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf21() { return hbNotSupported(); }
-int CSPHBluetoothClientBase::vf22() { return hbNotSupported(); }
+void CSPHBluetoothClientBase::responseDisconnect(const CHBString &address, const int &service, const int &result) { hbNotSupported(); }
 int CSPHBluetoothClientBase::vf23() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf24() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf25() { return hbNotSupported(); }
@@ -76,7 +76,7 @@ int CSPHBluetoothClientBase::vf39() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf40() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf41() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf42() { return hbNotSupported(); }
-int CSPHBluetoothClientBase::vf43() { return hbNotSupported(); }
+void CSPHBluetoothClientBase::responseAcceptIncoming(const int &result) { hbNotSupported(); }
 int CSPHBluetoothClientBase::vf44() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf45() { return hbNotSupported(); }
 int CSPHBluetoothClientBase::vf46() { return hbNotSupported(); }

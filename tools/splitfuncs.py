@@ -4,7 +4,7 @@ hidden unless the exports list names it, so every function links as its own obje
 of an import's PLT entry or of an export, and to the d_ address of an imported object, use that name. An optional map of 'symbol address' lines first renames
 symbols GCC names itself (constructors, destructors, thunks, vtables) to their FUN_/d_ address; functions left
 without an address are dropped as unused; --data=ADDR is where d_ names start, --lits=FILE moves the
-literals GCC puts in .rodata into FILE as global __lit_ labels (tools/litresolve.py binds them), --objend=FILE lists the
+literals and __FUNCTION__ arrays GCC puts in .rodata into FILE as global __lit_ labels (tools/litresolve.py binds them), --objend=FILE lists the
 addresses of functions that end an original object: two zero bytes follow them. Prints 'name file address' lines for cplace.py."""
 import os
 import re
@@ -51,6 +51,7 @@ def main():
     if lits:
         tag = re.sub(r"\W", "_", os.path.basename(lits).split(".")[0])
         text = re.sub(r"\.LC(\d+)\b", lambda r: "__lit_%s_%s" % (tag, r.group(1)), text)
+        text = re.sub(r"\b__(?:FUNCTION|func|PRETTY_FUNCTION)__\.(\d+)\b", lambda r: "__lit_%s_f%s" % (tag, r.group(1)), text)
     for line in text.splitlines():
         m = SEC.match(line)
         if lits and re.match(r"^\t\.section\t\.rodata(\.|$|,)", line):

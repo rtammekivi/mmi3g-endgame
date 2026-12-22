@@ -7070,3 +7070,61 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `x &= p != 0` as `mov #-1; negc; and`: `valid = p != 0; if (x & valid)` with `valid` a variable of its own; the test
   written inside the `&` gives a branch.
 - `1 - (r == -1)` as `subc; add #1` comes from `if (r == -1) return 0; return 1;`, not from `return r != -1`.
+- **Large frame offsets go through `r0` in ours, `r1`/`r2` in the original, over the whole function**: one insn's reload needs
+  `R0_REGS` and that puts r0 into the spill set of every insn. The `-dg` dump names it (`Using reg 0 for reload`); it is mostly a
+  `cmp/eq` with a spilled first operand, fixed by swapping the operands (`f() == i` for `i == f()`).
+- **A constant stored once into the last stack slot and never read**: an address-taken scalar whose reference sits in a
+  dropped temporary, `struct S { S(const int &v) : m(v) {} const int &m; }` passed to an inline helper. Unused variables,
+  volatile ones and plain `const int &` parameters of inline helpers give no slot or an earlier one.
+- **The same constant for calls and `const int &` temporaries reloaded each time** where ours keeps it in a callee-saved
+  register: one `bool` local passed to all of them (`bool start = true; request(id, start); new T(this, start);`).
+- **`mov rIdx,r0; mov.l @(r0,rBase)`** where ours has the base in r0: the pointer is to a struct with an array member
+  (`p->m_params->m_values[i]`), not to the element type.
+- **Flags of an `&&` with temporaries kept as ints around the destructor**: `if ((a == T(x) && b) != 0)`, or `ok = ok && f(T())`.
+- **`cmp/eq` of two materialised conditions, no `extu.b`**: both sides come from inline helpers returning `int`;
+  `(a >= 0) != (b != 0)` alone is compared as `bool`.
+- **`add #N,r15` right after a varargs call that ends in a return**: the call is in a `do { ... } while (0)` macro; without
+  it the pop is dropped.
+- **GCC 3.4.4 crashes on a non-virtual thunk whose delta fits `add #imm`** when the overrider is defined in the file: declare the
+  base's slot under another name, so that no thunk is emitted.
+- **"differs" with an empty diff** is an unbound symbol or an extra data section, not a match.
+
+- Two inlined calls whose stack buffers share one slot in the firmware but get a slot each in ours (frame too large by the
+  buffer size): give each call a block with an initialised local, `{ int ret = f(...); }`. A bare call, a cast to
+  `void`, plain braces or a separate assignment do not free the slot (vdev-logvolmgr `res_env_process_start`).
+- A parameter starting in `r5` with `r4` unused is a 64-bit value after an unused 32-bit parameter.
+- A parameter saved to a call-saved register before a store that ours moves into the next branch's delay slot: the field
+  written by that store was `volatile` (vdev-logvolmgr `io_comm_dev_close`).
+- `add #N,r15` after a call with stack arguments comes before the next statement's loads in the firmware, after them in ours:
+  the call sits in a `do { f(...); } while (0)` macro, which flushes the pending pop (multicored `starter_run`).
+- `movt; movt; or; tst` is `if (a == NULL || b == NULL) return`; `negc; negc; tst` is `if (a != NULL && b != NULL) {...}`.
+- A second copy of the epilogue with `mov #0,r0` behind the main `return n`: the body is nested, `if (p != NULL) {...
+  return n; } return 0;`, not guarded by early returns (multicored `multifile_receive`).
+- Zero-initialised locals share registers in declaration order: permute the declarations, including the ones initialised
+  from a parameter (multicored `cmd_parser`).
+- `min` as `sub; mov; sub; cmp/hi; bf` with both values in scratch registers is one `?:` over the full expressions, not an
+  assignment followed by an `if`.
+- `cmp/hs n,i` is an `int` index against an `unsigned` count; `cmp/hi i,n` an `unsigned` index with `n > i`.
+- `jsr @r0` calls a function that returns a value, `jsr @r1` a `void` one.
+- **GCC 3.4 crashes in `_ZThn...` (segmentation fault, "In member function `void C::_ZThn116_...'")** when the first
+  function of a unit is a virtual that needs a this-adjusting thunk, whatever its body. Put any function without a
+  thunk before it; the original unit has one there.
+- **`movt rA; cmp; movt rB; or rB,rA; tst rA` before a third compare, `rA` later stored as 0**: `bool f = x == a || x == b;
+  if (f || x == c) return ...;`; one `if` with three terms adds an `extu.b` or a fresh zero.
+- **The same loop repeated in several `switch` cases with its index in one register throughout** is one variable
+  declared at function scope; a declaration per loop lets each pick its own register.
+- **`X a = f();` against `X a(f());`** for a class with a copy constructor: GCC 3.4 allocates different callee-saved
+  registers for the two. Try the other form when only registers differ around the copy.
+- **State kept in a member next to a value (`get(state)`)**: `int x = get(state);` loads the value before the state test,
+  often in its delay slot; `const int &x = get(state);` computes the address there and loads at the use.
+- **An `if` with three `==` terms, registers apart in the rest of the block**: move two terms into an `inline int` helper
+  and leave the third in the `if` (`isOff(s) || s == 10`); all three in the helper keeps the wrong registers.
+- **A narrow value passed as `const int &`**: `int value = (unsigned short)get();` before the call extends it at once and
+  stores it first. A narrow local moves the store to the end, the getter as argument splits the call sequence.
+- **Flag tests**: `inline int` helpers give `movt`/`tst` without the `extu.b` that a `bool` helper adds.
+  `(flags & mask) != 0` in an `int` helper gives `tst; negc`, `(flags & mask) > 0` gives `cmp/pl; movt`.
+- **Stack slots show object sizes**: a gap between slots means an object is larger than modelled. Address-taken
+  8-byte structs of plain scalars get a new slot per use, structs of an odd size share one.
+- **A string constructed and destroyed with no use** is a named local; `CHBString(sName);` declares `sName` instead.
+- **Constructors with an `__asm__` label**: the label is ignored. Bind `_ZN...C1E...` in `asmtree-syms`; an unresolved
+  one shows as a missing function in the check.
