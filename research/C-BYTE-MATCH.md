@@ -7897,3 +7897,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   between the two byte stores: the bytes are member objects with an inline constructor (`struct Flag { bool v; Flag() :
   v(false) {} }`), not plain `bool` members in the initialiser list.
 - **A loop condition `i < n && !found` that tests with two branches**: `found` is a `bool`. With an `int` flag GCC merges the two tests into `xor #1`/`movt`/`and`/`tst` and one branch (`CVideoManagementDevCtrlConfig::getInOutMappingTableRow`).
+- **A member load scheduled before the first branch of a two-branch `a && b`** (`tst rA,rA; mov.l @(d,rB),r0; bf.s;
+  ...; cmp/eq #2,r0`), where ours loads it after the branch or merges the two tests into `movt`/`and`: `b`'s operand
+  is a local read before the `if`, and the test of it goes through an inline helper (`a == 0 && isValid(status)`). A
+  plain `status == 2` there is merged by fold; the member spelled in the condition is loaded after the branch
+  (MMI3GApplication `CGTelCallHandler::handleResolveEvent`).

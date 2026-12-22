@@ -5617,6 +5617,7 @@ split src/MMI3GApplication/telephony/CGTelCallHandler_durations.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_hangUp.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_reset.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_resolve.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_handleResolveEvent.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_callBarring.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_callForward.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_callWaiting.cc

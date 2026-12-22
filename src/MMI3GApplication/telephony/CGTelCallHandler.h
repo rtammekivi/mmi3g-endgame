@@ -613,6 +613,7 @@ private:
 class CGTelCallHandler : public CNameResolveReceiver {
 public:
     CGTelCallHandler(CTelephoneFblockAccess *phone, CTelephonyStubAccess *stub);
+    virtual void handleResolveEvent(CNameResolveEvent *event) __asm__("FUN_084100dc");
     virtual void vfc();
     virtual void vf10();
     virtual void handleCallState() __asm__("FUN_084124b8");
