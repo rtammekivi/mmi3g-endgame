@@ -55,8 +55,10 @@ typedef struct ScoutLabel {
     int m_reserved92;
     union {
         int m_target;
-        int m_links[9];
+        int m_links[8];
     };
+    short m_angle;
+    short m_block;
     short m_depth;
     short m_firstRegion;
     short m_reserved136;
