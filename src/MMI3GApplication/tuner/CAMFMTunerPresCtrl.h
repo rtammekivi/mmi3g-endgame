@@ -397,56 +397,6 @@ public:
     int request(int kind) __asm__("FUN_08c5ae20");
 };
 
-class CHDSwitchAttribute : public CHDNotifier {
-public:
-    int request(int kind) __asm__("FUN_08c5b6ac");
-};
-
-class CHDAttributeValue {
-public:
-    int set(unsigned char value) __asm__("FUN_0809d088");
-
-private:
-    int m_0[1];
-};
-
-class CHDAttributeFlags {
-public:
-    void set(int flag) __asm__("FUN_0809b566");
-
-private:
-    int m_0[36];
-};
-
-class CHDBlendingAttribute : public CHDAttribute {
-public:
-    int setMode(int mode) __asm__("FUN_087dc090");
-    int setSpsMute(unsigned char threshold) __asm__("FUN_087dc0e4");
-    int setSpsDemute(unsigned char threshold) __asm__("FUN_087dc130");
-    int setMps(unsigned char threshold) __asm__("FUN_087dc17c");
-    int setAm(unsigned char threshold) __asm__("FUN_087dc1c8");
-
-private:
-    int m_4[93];
-    CHDAttributeFlags m_changed;
-    CHDAttributeValue m_amThreshold;
-};
-
-class CHDCalibrationAttribute : public CHDSwitchAttribute {
-public:
-    int setCalibration(int on) __asm__("FUN_087dbfe0");
-};
-
-class CHDBerSwitchAttribute : public CHDSwitchAttribute {
-public:
-    int setSwitch(int on) __asm__("FUN_087dc038");
-};
-
-class CHDMeasurementsResetAttribute : public CHDNotifier {
-public:
-    int request(int kind) __asm__("FUN_08c65774");
-};
-
 class CHDTextValue {
 public:
     const CHBString &value() const __asm__("FUN_08c57118");
@@ -456,6 +406,7 @@ public:
 class CHDByteValue {
 public:
     int value() const __asm__("FUN_0809d03c");
+    int set(unsigned char value) __asm__("FUN_0809d088");
     int m_0[6];
 };
 
@@ -483,6 +434,56 @@ public:
     int m_0[5];
 };
 
+class CHDSwitchAttribute : public CHDNotifier {
+public:
+    int request(int kind) __asm__("FUN_08c5b6ac");
+    int m_4[105];
+    CHDSwitchValue active;
+};
+
+class CHDAttributeFlags {
+public:
+    void set(int flag) __asm__("FUN_0809b566");
+
+private:
+    int m_0[12];
+};
+
+class CHDBlendingAttribute : public CHDAttribute {
+public:
+    int setMode(int mode) __asm__("FUN_087dc090");
+    int setSpsMute(unsigned char threshold) __asm__("FUN_087dc0e4");
+    int setSpsDemute(unsigned char threshold) __asm__("FUN_087dc130");
+    int setMps(unsigned char threshold) __asm__("FUN_087dc17c");
+    int setAm(unsigned char threshold) __asm__("FUN_087dc1c8");
+
+private:
+    int m_4[93];
+    CHDAttributeFlags m_changed;
+
+public:
+    CHDByteValue mode;
+    CHDByteValue spsMute;
+    CHDByteValue spsDemute;
+    CHDByteValue mps;
+    CHDByteValue am;
+};
+
+class CHDCalibrationAttribute : public CHDSwitchAttribute {
+public:
+    int setCalibration(int on) __asm__("FUN_087dbfe0");
+};
+
+class CHDBerSwitchAttribute : public CHDSwitchAttribute {
+public:
+    int setSwitch(int on) __asm__("FUN_087dc038");
+};
+
+class CHDMeasurementsResetAttribute : public CHDNotifier {
+public:
+    int request(int kind) __asm__("FUN_08c65774");
+};
+
 class CHDActiveStationAttribute : public CHDNotifier {
 public:
     int m_4[106];
@@ -506,17 +507,76 @@ public:
     CHDTextValue album;
 };
 
+class CHDSoftwareVersionAttribute : public CHDAttribute {
+public:
+    int m_4[105];
+    CHDTextValue version;
+};
+
+class CHDStatusAttribute : public CHDNotifier {
+public:
+    int m_4[105];
+    CHDByteValue primaryServiceMode;
+    CHDSwitchValue signalAcquired;
+    CHDSwitchValue sisCrcPassed;
+    CHDSwitchValue audioAcquired;
+    CHDSwitchValue m_508;
+    CHDByteValue m_528;
+    CHDByteValue m_552;
+    CHDByteValue m_576;
+    CHDProgramValue m_600;
+};
+
+struct SHDBerAttributeEntry {
+    CHDByteValue first;
+    CHDByteValue second;
+    CHDFrequencyValue rate;
+};
+
+class CHDBerAttribute : public CHDNotifier {
+public:
+    int m_4[105];
+    SHDBerAttributeEntry entries[5];
+};
+
+class CHDPerformanceAttribute : public CHDNotifier {
+public:
+    int m_4[105];
+    CHDProgramValue sisAcquisitionTime;
+    CHDProgramValue audioAcquisitionTime;
+    CHDByteValue signalToNoise;
+    CHDProgramValue analogAudioTime;
+    CHDByteValue blendingCounter;
+};
+
+class CHDProgramDataAttribute : public CHDNotifier {
+public:
+    int m_4[106];
+    CHDTextValue owner;
+    CHDFrequencyValue id;
+    CHDTextValue commentTitle;
+    CHDTextValue comment;
+    CHDTextValue price;
+    CHDTextValue validUntil;
+    CHDTextValue contactUrl;
+    CHDByteValue receivedAs;
+    CHDTextValue seller;
+    CHDTextValue description;
+    CHDTextValue logoType;
+    CHBDataValue logo;
+};
+
 class CHDTunerDevice : public CLogDevice {
 public:
     CHDNotifier *availability() __asm__("FUN_084ec4d4");
-    CHDNotifier *stationInfo() __asm__("FUN_084ec6c8");
+    CHDStatusAttribute *status() __asm__("FUN_084ec6c8");
     CHDActiveStationAttribute *activeStation() __asm__("FUN_084ec6b4");
-    CHDNotifier *signalState() __asm__("FUN_084ec6dc");
-    CHDNotifier *signalQuality() __asm__("FUN_084ec6f4");
-    CHDNotifier *errorRate() __asm__("FUN_084ec420");
+    CHDBerAttribute *ber() __asm__("FUN_084ec6dc");
+    CHDPerformanceAttribute *performance() __asm__("FUN_084ec6f4");
+    CHDProgramDataAttribute *programData() __asm__("FUN_084ec420");
     CHDBlendingAttribute *blending() __asm__("FUN_084ec814");
     CHDCalibrationAttribute *calibration() __asm__("FUN_084ec724");
-    CHDAttribute *softwareVersion() __asm__("FUN_084ec754");
+    CHDSoftwareVersionAttribute *softwareVersion() __asm__("FUN_084ec754");
     CHDBerSwitchAttribute *berSwitch() __asm__("FUN_084ec7e4");
     CHDMeasurementsResetAttribute *measurementsReset() __asm__("FUN_084ec73c");
     CHDSwitchAttribute *hardwareCheck() __asm__("FUN_084ec4ac");
@@ -595,6 +655,72 @@ struct SAdditionalStationInfoHD {
     CHBString title;
 };
 
+class CHBByteList {
+public:
+    CHBByteList();
+    ~CHBByteList();
+    void append(const unsigned char &value) __asm__("FUN_08066ae0");
+    int count;
+    int m_4[3];
+};
+
+struct SProgramDataHD {
+    void set(const CHBString &owner, const int &id, const CHBString &commentTitle, const CHBString &comment,
+             const CHBString &price, const CHBString &validUntil, const CHBString &contactUrl,
+             const unsigned char &receivedAs, const CHBString &seller, const CHBString &description,
+             const CHBString &logoType, const CHBByteList &logo) __asm__("FUN_09073dfc");
+    unsigned char receivedAs;
+    int id;
+    CHBString owner;
+    CHBString commentTitle;
+    CHBString comment;
+    CHBString price;
+    CHBString validUntil;
+    CHBString contactUrl;
+    CHBString seller;
+    CHBString description;
+    CHBString logoType;
+    CHBByteList logo;
+};
+
+struct SStatusHD {
+    unsigned char primaryServiceMode;
+    int signalAcquired;
+    int sisCrcPassed;
+    int audioAcquired;
+    int m_16;
+    unsigned char m_20;
+    unsigned char m_21;
+    unsigned char m_22;
+    unsigned short m_24;
+};
+
+struct SBerHD {
+    unsigned char first0;
+    unsigned char second0;
+    int rate0;
+    unsigned char first1;
+    unsigned char second1;
+    int rate1;
+    unsigned char first2;
+    unsigned char second2;
+    int rate2;
+    unsigned char first3;
+    unsigned char second3;
+    int rate3;
+    unsigned char first4;
+    unsigned char second4;
+    int rate4;
+};
+
+struct SPerformanceHD {
+    unsigned short sisAcquisitionTime;
+    unsigned short audioAcquisitionTime;
+    unsigned char signalToNoise;
+    unsigned short analogAudioTime;
+    unsigned char blendingCounter;
+};
+
 class CSPHAMFMTunerStub {
 public:
     CSPHAMFMTunerStub();
@@ -644,7 +770,9 @@ public:
     int m_244[4];
     int hdMode;
     SAdditionalStationInfoHD additionalInfo;
-    int m_292[28];
+    SProgramDataHD programData;
+    int m_352[13];
+    SProgramDataHD &getProgramData() { return programData; }
     SAdditionalStationInfoHD &getAdditionalInfo() { return additionalInfo; }
     int getHDMode() const { return hdMode; }
     SStation &getActiveStation() { return activeStation; }
@@ -721,7 +849,23 @@ public:
     STunerDiagData diagData;
     int m_688;
     int tunerTestMode;
-    int m_696[55];
+    int m_696[4];
+    SBlendingData blendingData;
+    int m_728;
+    SStatusHD statusHD;
+    CHBString softwareVersion;
+    SBerHD berHD;
+    SPerformanceHD performanceHD;
+    int berSwitch;
+    int calibration;
+    int m_824[23];
+    SBlendingData &getBlendingData() { return blendingData; }
+    SStatusHD &getStatusHD() { return statusHD; }
+    CHBString &getSoftwareVersion() { return softwareVersion; }
+    SBerHD &getBerHD() { return berHD; }
+    SPerformanceHD &getPerformanceHD() { return performanceHD; }
+    int &getBerSwitch() { return berSwitch; }
+    int &getCalibration() { return calibration; }
     int getTunerTestMode() const { return tunerTestMode; }
 };
 

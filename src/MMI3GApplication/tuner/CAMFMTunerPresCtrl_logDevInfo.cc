@@ -34,11 +34,11 @@ void CAMFMTunerPresCtrl::processLogDevInfoEvent(const SLogDevInfoEvent &event)
             m_followingMaster->fmUsage.enable();
         } else if (event.deviceId == DEVICE_HD_TUNER) {
             m_hdDevice->blending()->enable();
-            m_hdDevice->stationInfo()->enable();
+            m_hdDevice->status()->enable();
             m_hdDevice->activeStation()->enable();
-            m_hdDevice->signalState()->enable();
-            m_hdDevice->signalQuality()->enable();
-            m_hdDevice->errorRate()->enable();
+            m_hdDevice->ber()->enable();
+            m_hdDevice->performance()->enable();
+            m_hdDevice->programData()->enable();
         }
         break;
     case LOGDEV_DISCONNECTED:
@@ -50,18 +50,18 @@ void CAMFMTunerPresCtrl::processLogDevInfoEvent(const SLogDevInfoEvent &event)
             m_followingMaster->fmUsage.reset();
         } else if (event.deviceId == DEVICE_HD_TUNER) {
             m_hdDevice->blending()->invalidate();
-            m_hdDevice->stationInfo()->invalidate();
+            m_hdDevice->status()->invalidate();
             m_hdDevice->availability()->invalidate();
             m_hdDevice->activeStation()->invalidate();
-            m_hdDevice->signalState()->invalidate();
-            m_hdDevice->signalQuality()->invalidate();
-            m_hdDevice->errorRate()->invalidate();
+            m_hdDevice->ber()->invalidate();
+            m_hdDevice->performance()->invalidate();
+            m_hdDevice->programData()->invalidate();
             m_hdDevice->blending()->disable();
-            m_hdDevice->stationInfo()->disable();
+            m_hdDevice->status()->disable();
             m_hdDevice->activeStation()->disable();
-            m_hdDevice->signalState()->disable();
-            m_hdDevice->signalQuality()->disable();
-            m_hdDevice->errorRate()->disable();
+            m_hdDevice->ber()->disable();
+            m_hdDevice->performance()->disable();
+            m_hdDevice->programData()->disable();
         }
         break;
     case LOGDEV_STATUS:

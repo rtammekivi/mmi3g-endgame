@@ -3,7 +3,7 @@
 
 int CHDBlendingAttribute::setAm(unsigned char threshold)
 {
-    int changed = m_amThreshold.set(threshold);
+    int changed = am.set(threshold);
     if (changed) {
         m_changed.set(4);
         m_changed.set(9);
