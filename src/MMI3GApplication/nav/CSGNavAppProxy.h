@@ -37,6 +37,8 @@ public:
     void handleMessage(const CSGNavAppMessage &message) __asm__("FUN_08107a44");
 
 private:
+    friend class CSGNavClientBase;
+
     unsigned m_0;
     unsigned m_4;
     unsigned m_8;
