@@ -10,6 +10,7 @@ public:
     ~CTmcStringList();
     CTmcStringList &operator=(const CTmcStringList &other) __asm__("FUN_080b1208");
     CHBString &operator[](int index) __asm__("FUN_080643b4");
+    void append(const CHBString &line) __asm__("FUN_08064d54");
 
     int m_count;
 
@@ -22,6 +23,9 @@ public:
     CTmcCodeList();
     ~CTmcCodeList();
     CTmcCodeList &operator=(const CTmcCodeList &other) __asm__("FUN_0832d5f8");
+    int &operator[](int index) __asm__("FUN_085b0544");
+    const int &operator[](int index) const __asm__("FUN_085b0480");
+    void append(const int &code) __asm__("FUN_085bbf8c");
 
     int m_count;
 
@@ -42,8 +46,22 @@ private:
     int m_data[3];
 };
 
+class CTmcEventPhrase {
+public:
+    unsigned short m_code;
+    CHBString m_text;
+};
+
+class CTmcEventPhraseList {
+public:
+    const CTmcEventPhrase &operator[](int index) const __asm__("FUN_080f471c");
+
+    int m_count;
+};
+
 class CTmcEvent {
 public:
+    const CTmcEventPhraseList &phrases() const __asm__("FUN_080f59b4");
     void dump(CTmcStringList &lines) const __asm__("FUN_080f54c4");
     CHBString toString() const __asm__("FUN_080f50a0");
 };
@@ -62,10 +80,27 @@ private:
 
 class CTmcEventText {
 public:
-    ~CTmcEventText();
+    CTmcEventText();
+    CTmcEventText(int minCode, int maxCode, int icon, int priority);
+    virtual ~CTmcEventText();
+    virtual int precedes(const CTmcEventText &other) const;
+    CTmcEventText &operator=(const CTmcEventText &other) __asm__("FUN_085b060c");
+    int priority() const __asm__("FUN_085b0130");
+    int icon() const __asm__("FUN_085b0140");
+    int iconId(const int &index) const __asm__("FUN_085b04b4");
+
+    void addLine(const CHBString &line) { m_lines.append(line); }
+    void addIcon(const int &icon) { m_icons.append(icon); }
+
+    CTmcStringList m_lines;
+    CTmcCodeList m_icons;
+    int m_selected;
 
 private:
-    int m_data[14];
+    int m_minCode;
+    int m_maxCode;
+    int m_icon;
+    int m_priority;
 };
 
 class CTmcEventDetails {
