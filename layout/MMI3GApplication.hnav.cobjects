@@ -7618,6 +7618,10 @@ split src/MMI3GApplication/mapviewer/CGSceneryTile_dtor.cc
 split src/MMI3GApplication/mapviewer/CWatchdogViews_dtor.cc
 split src/MMI3GApplication/mapviewer/CGMapListContainers_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleProperty_find.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleArchive.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleImages.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleProperties.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleResourceParser.cc
 split src/MMI3GApplication/mapviewer/CGSceneryContainerLists.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_queue.cc
 split src/MMI3GApplication/mapviewer/CGSceneryData_layers.cc
