@@ -26,7 +26,7 @@ Bool COrionContainerObject::createTables(SOrionContainerObjectCreation &creation
                 continue;
             SOrionArrayDescription *array = 0;
             if (member->m_kind == PartKind_Constant)
-                array = member->m_array;
+                array = static_cast<SOrionTableMember *>(member)->m_array;
             for (UInt8 k = 0; k < member->m_partAmount; k++) {
                 SOrionContainerPart *part = member->m_parts[k];
                 UInt16 alignment = 1;
@@ -37,7 +37,7 @@ Bool COrionContainerObject::createTables(SOrionContainerObjectCreation &creation
                     type = Type_UInt32;
                     getTypeSize(type, alignment, size);
                 } else if (member->m_kind == PartKind_Constant) {
-                    type = getPartType(static_cast<EType>(member->m_description->m_type), k);
+                    type = getPartType(static_cast<EType>(static_cast<SOrionTableMember *>(member)->m_description->m_type), k);
                     getTypeSize(type, alignment, size);
                 }
                 size = (size + 7) / 8;
@@ -52,7 +52,7 @@ Bool COrionContainerObject::createTables(SOrionContainerObjectCreation &creation
                 if (size) {
                     const void *defaultValue = 0;
                     if (member->m_kind == PartKind_Constant)
-                        defaultValue = member->m_description->m_defaultValue;
+                        defaultValue = static_cast<SOrionTableMember *>(member)->m_description->m_defaultValue;
                     if (defaultValue)
                         memcpy(next - size, defaultValue, size);
                     else

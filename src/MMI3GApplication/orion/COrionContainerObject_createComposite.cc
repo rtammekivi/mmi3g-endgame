@@ -76,7 +76,7 @@ Bool COrionContainerObject::createComposite(SOrionComposite *const composite, ch
             SOrionContainerMember *member = current->m_members[i];
             if (member->m_matchState != MatchState_Matched)
                 continue;
-            SOrionArrayDescription *array = member->m_array;
+            SOrionArrayDescription *array = static_cast<SOrionTableMember *>(member)->m_array;
             if (!array) {
                 for (UInt8 j = 0; j < member->m_partAmount; j++) {
                     SOrionContainerPart *part = member->m_parts[j];
@@ -112,7 +112,7 @@ Bool COrionContainerObject::createComposite(SOrionComposite *const composite, ch
                     }
                 }
                 const SOrionArrayMember *arrayMember = reinterpret_cast<const SOrionArrayMember *>(
-                    data() + current->m_table->m_offset + member->m_description->m_offset);
+                    data() + current->m_table->m_offset + static_cast<SOrionTableMember *>(member)->m_description->m_offset);
                 UInt32 amount = arrayMember->m_amount.get(created, data());
                 if (amount) {
                     part = member->m_parts[2];

@@ -56,7 +56,7 @@ Bool COrionContainerObject::calculateOffsets(SOrionContainerObjectCreation &crea
                 continue;
             SOrionArrayDescription *array = 0;
             if (member->m_kind == PartKind_Constant) {
-                array = member->m_array;
+                array = static_cast<SOrionTableMember *>(member)->m_array;
                 if (array) {
                     array->m_alignment = 1;
                     array->m_maximumSize = 0;

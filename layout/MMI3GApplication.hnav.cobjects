@@ -7562,6 +7562,7 @@ split src/MMI3GApplication/orion/COrionContainerObject_uncompress.cc
 split src/MMI3GApplication/orion/COrionContainerObject_createTables.cc
 split src/MMI3GApplication/orion/COrionContainerObject_createComposite.cc
 split src/MMI3GApplication/orion/COrionContainerObject_calculateOffsets.cc
+split src/MMI3GApplication/orion/COrionContainerObject_matchDescriptions.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc

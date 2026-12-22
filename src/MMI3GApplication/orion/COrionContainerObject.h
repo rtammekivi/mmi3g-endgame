@@ -6,14 +6,16 @@
 #include "COrionJobs.h"
 
 extern "C" void *memcpy(void *target, const void *source, unsigned size);
+extern "C" int memcmp(const void *left, const void *right, unsigned size);
 extern "C" void *memset(void *target, int value, unsigned size);
 
 class CDecompression;
 struct SOrionComposite;
+struct SOrionContainerMember;
 
 enum EOrionPartKind { PartKind_Constant = 1, PartKind_Direct, PartKind_Indirect };
 enum EOrionCompositeKind { CompositeKind_Table = 1, CompositeKind_Structure, CompositeKind_Array };
-enum EOrionMatchState { MatchState_Matched = 4 };
+enum EOrionMatchState { MatchState_Parsed = 1, MatchState_Unmatched, MatchState_Matched = 4 };
 
 template <unsigned Size>
 struct SOrionName {
@@ -30,6 +32,17 @@ struct SOrionName {
             memcpy(m_text, other.m_text, m_length);
     }
 
+    template <unsigned OtherSize>
+    Bool isEqual(const SOrionName<OtherSize> &other) const
+    {
+        return m_length == other.m_length && memcmp(m_text, other.m_text, m_length) == 0;
+    }
+    void getText(char *text) const
+    {
+        memcpy(text, m_text, m_length);
+        text[m_length] = 0;
+    }
+
     UInt8 m_length;
     char m_text[Size - 1];
 };
@@ -44,16 +57,20 @@ struct SOrionContainerPart {
     UInt16 m_alignment;
     UInt32 m_size;
     UInt32 m_value;
-    UInt32 m_offset;
+    union {
+        UInt32 m_offset;
+        SOrionContainerMember *m_index;
+    };
     UInt32 m_elementAmount;
     UInt32 m_elementSize;
 };
 
 struct SOrionMemberDescription {
-    char m_0[64];
+    SOrionName<64> m_name;
     UInt32 m_offset;
     UInt8 m_type;
-    char m_45[11];
+    char m_45[7];
+    UInt32 m_isArray;
     const void *m_defaultValue;
 };
 
@@ -72,14 +89,32 @@ struct SOrionContainerMember {
     UInt8 m_partAmount;
     SOrionContainerPart **m_parts;
     UInt8 m_matchState;
-    char m_11[67];
+};
+
+struct SOrionTableMember : public SOrionContainerMember {
+    SOrionName<64> m_name;
     SOrionArrayDescription *m_array;
-    SOrionMemberDescription *m_description;
+    const SOrionMemberDescription *m_description;
 };
 
 struct SOrionTableDescription {
-    char m_0[64];
+    const SOrionMemberDescription *findMember(const SOrionName<64> &name) const
+    {
+        for (UInt32 i = 0; i < m_memberAmount; i++) {
+            const SOrionMemberDescription *member = &m_members[i];
+            if (name.isEqual(member->m_name))
+                return member;
+        }
+        return 0;
+    }
+
+    SOrionName<64> m_name;
     UInt32 m_offset;
+    UInt8 m_kind;
+    char m_45[7];
+    SOrionTableDescription *m_base;
+    UInt32 m_memberAmount;
+    SOrionMemberDescription *m_members;
 };
 
 struct SOrionContainerTable {
@@ -89,7 +124,7 @@ struct SOrionContainerTable {
 
 struct SOrionComposite {
     UInt8 m_kind;
-    char m_1[67];
+    SOrionName<64> m_name;
     UInt32 m_objectAmount;
     UInt8 m_memberAmount;
     SOrionContainerMember **m_members;
@@ -105,11 +140,34 @@ struct SOrionComposite {
     };
 };
 
+struct SOrionTableComposite : public SOrionComposite {
+    UInt32 m_totalObjectAmount;
+    char m_6c[2];
+    UInt16 m_tableIndex;
+};
+
 struct SOrionContainerContent {
     Bool create(void *memory) const { return m_create(memory); }
 
-    char m_0[68];
+    void findTable(const SOrionName<64> &name, SOrionTableDescription *&table, UInt16 &index) const
+    {
+        for (UInt16 i = 0; i < m_tableAmount; i++) {
+            SOrionTableDescription *candidate = m_tables[i];
+            if (name.isEqual(candidate->m_name)) {
+                table = candidate;
+                index = i;
+                return;
+            }
+        }
+        table = 0;
+        index = 0;
+    }
+
+    char m_0[64];
+    UInt32 m_size;
     Bool (*m_create)(void *memory);
+    UInt16 m_tableAmount;
+    SOrionTableDescription **m_tables;
 };
 
 struct SOrionContainerDescription {
@@ -137,13 +195,14 @@ struct SOrionContainerCreationState {
     UInt32 m_tableSize;
     UInt32 m_stringSize;
     UInt32 m_binarySize;
-    char m_92[4];
+    UInt32 m_objectSize;
     UInt32 m_size;
     UInt32 m_maximumSize;
     UInt16 m_compositeAmount;
     SOrionComposite **m_composites;
     SOrionContainerContent *m_content;
-    char m_116[8];
+    UInt32 m_objectAmount;
+    char m_120[4];
     UInt32 m_objectIndexOffset;
     UInt32 m_tableOffset;
     UInt32 m_objectOffset;
