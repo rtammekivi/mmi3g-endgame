@@ -25,6 +25,9 @@ extern const SNavRequestHandler s_setLevel __asm__("d_094006ac");
 extern const SNavRequestHandler s_adjustPosition __asm__("d_094006b4");
 extern const SNavRequestHandler s_applySegmentation __asm__("d_094006bc");
 extern const SNavRequestHandler s_startSelection __asm__("d_094005cc");
+extern const SNavRequestHandler s_selectNext __asm__("d_09400428");
+extern const SNavRequestHandler s_setStartPosition __asm__("d_09400430");
+extern const SNavRequestHandler s_sendSelection __asm__("d_09400438");
 extern const char s_RTX_rbModifySelection_Dir_Index_Flags_S_U_Z[] __asm__("s_094004e8");
 extern const char s_RTX_requestRB_SelectPreview[] __asm__("s_09400538");
 extern const char s_RTX_requestRB_SelectNext[] __asm__("s_09400558");
@@ -347,4 +350,20 @@ int CGNavRTX::applySegmentation(CHBInputStream &stream)
     }
     onSegmentationLevel(1, level, type, count);
     return 1;
+}
+
+void CGNavRTX::loadIntersections(int direction, int isSelecting, int index, int isForced)
+{
+    CMostPayload payload;
+    m_queue.lock();
+    writeStatus(payload, direction);
+    appendRequest(CNavRequest(2, -8, 0x80000019, s_prepareSiblings, CMostPayload(payload)));
+    appendRequest(CNavRequest(3, 7, 0xffff, s_sendSegmentCards, CMostPayload(payload)));
+    clearPayload(payload);
+    if (isSelecting == 1 && direction == 2)
+        appendRequest(CNavRequest(3, 7, 0xffff, s_selectNext, CMostPayload(payload)));
+    if (isForced == 1)
+        appendRequest(CNavRequest(3, 7, 0xffff, s_setStartPosition, CMostPayload(payload)));
+    appendRequest(CNavRequest(3, 7, 0xffff, s_sendSelection, CMostPayload(payload)));
+    m_queue.process();
 }

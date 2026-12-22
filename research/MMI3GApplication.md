@@ -3727,8 +3727,6 @@ calls of any other. Parked:
   Ruled out: the test in one expression, in an inline function, as a `switch`, nested `if`s.
 - Parked: `0815fbbc` (`CGNavRTX::adjustPosition`, 388 bytes): the loop counter and the address of the segment id swap r11 and
   r12. Ruled out: other declaration orders, `for` loops, the position by reference or in an inline function.
-- Parked: `08160920` (`CGNavRTX::loadIntersections`, 500 bytes): the original spills `this` and keeps the addresses of the two
-  destructors in r12 and r13. Ruled out: nested `if`s, a pointer to the queue, the handler passed `const`.
 - Parked: `08140b38` (`CGNavAppPoiInputSM::processEvent`, 2334 bytes): written out completely, 12 lines differ. Where the
   details of the selected location are put together, the original keeps the new `CNavLocationDetails` in r10 and the empty title
   in r11, ours the other way round. Ruled out: named locals, temporaries in a direct assignment, inline setters in the state,
