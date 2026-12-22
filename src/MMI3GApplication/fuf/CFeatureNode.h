@@ -26,6 +26,7 @@ struct CFeatureRef {
     CFeatureRef(CFeatureNode *node);
     CFeatureRef(const CFeatureRef &other);
     ~CFeatureRef();
+    CFeatureRef &operator=(CFeatureNode *node) __asm__("FUN_08e62ff0");
     CFeatureNode *operator->() const { return m_node; }
     CFeatureNode &operator*() const { return *m_node; }
 

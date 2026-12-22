@@ -7302,6 +7302,9 @@ split src/MMI3GApplication/fuf/CFufEnvironment.cc
 split src/MMI3GApplication/fuf/CConstituentTraversor.cc
 split src/MMI3GApplication/fuf/CFeatureCountTable.cc
 split src/MMI3GApplication/fuf/CExtGrammar.cc
+split src/MMI3GApplication/fuf/CConstituentSetMembers.cc
+split src/MMI3GApplication/fuf/CExtFD.cc
+split src/MMI3GApplication/fuf/CPatTypeUnification.cc
 split src/MMI3GApplication/fuf/CConstituentSetType.cc
 split src/MMI3GApplication/fuf/CBranchIterator.cc
 split src/MMI3GApplication/fuf/CNodePair.cc

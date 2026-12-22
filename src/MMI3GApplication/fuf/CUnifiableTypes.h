@@ -54,6 +54,7 @@ public:
 
 class CPatternHead {
 public:
+    CPatternHead();
     virtual ~CPatternHead();
     virtual void slot2();
     virtual void slot3();
@@ -92,7 +93,6 @@ struct CPathRef {
 };
 
 class CSetValue;
-class CPatternValue;
 class CPattern;
 
 class CCsetType : public CSetHead, public CTypeNode, public CSetBase {
@@ -108,36 +108,139 @@ private:
     CPattern *m_pattern;
 };
 
-class CPatternCursor {
+class CPatternItem {
 public:
-    void clear() __asm__("FUN_08e66aac");
+    virtual ~CPatternItem();
+    virtual int isRepeated() const;
+    virtual void slot3();
+    virtual const CConstituentNode *getNode() const;
+    virtual CPatternItem *copy(const CConstituentNode *node) const;
+};
+
+class CPatternItemRef {
+public:
+    CPatternItemRef(CPatternItem *item);
+    ~CPatternItemRef();
+    CPatternItem *operator->() const { return m_item; }
+
+private:
+    CPatternItem *m_item;
+};
+
+class CPatternItemList {
+public:
+    int count() const { return m_count; }
+    CPatternItemRef &operator[](int index) __asm__("FUN_08e66be8");
+    const CPatternItemRef &at(int index) const __asm__("FUN_08e665a0");
+    void append(const CPatternItemRef &item) __asm__("FUN_08e687a8");
+    void clear() __asm__("FUN_08e68a14");
+
+private:
+    int m_count;
+    int m_4[3];
+};
+
+class CPatternNodes {
+public:
+    CPatternNodes(int capacity);
+
+    int m_0[3];
+    CPatternItemList m_items;
+};
+
+class CPatternNodesRef {
+public:
+    CPatternNodesRef(CPatternNodes *nodes);
+    ~CPatternNodesRef();
+    CPatternNodes *operator->() const { return m_nodes; }
+
+private:
+    CPatternNodes *m_nodes;
+};
+
+class CPatternNodesList {
+public:
+    int count() const { return m_count; }
+    CPatternNodes *&operator[](int index) __asm__("FUN_08e66d7c");
+    void append(const CPatternNodesRef &nodes) __asm__("FUN_08e684fc");
+    void removeLast() __asm__("FUN_08e66aac");
+
+private:
+    int m_count;
+    int m_4[3];
 };
 
 struct SPatternSource {
+    SPatternSource(const CPatternNodesRef &nodes);
+
     int m_0[3];
-    CPatternCursor m_cursor;
+    CPatternNodesList m_nodes;
 };
 
 class CPatternSource {
 public:
+    CPatternSource(SPatternSource *source);
     ~CPatternSource();
+    CPatternSource &operator=(SPatternSource *source) __asm__("FUN_08e676e0");
+    CPatternSource &operator=(const CPatternSource &other) { return *this = other.m_source; }
     SPatternSource *operator->() const { return m_source; }
+    SPatternSource *get() const { return m_source; }
 
 private:
     SPatternSource *m_source;
 };
 
-class CPatternTable {
+struct SPatternMatch {
+    SPatternMatch() : m_nodes(0), m_position(0) {}
+    SPatternMatch(CPatternNodes *nodes, int position) : m_nodes(nodes), m_position(position) {}
+
+    CPatternNodes *m_nodes;
+    int m_position;
+};
+
+class CPatternSpecItems {
 public:
-    ~CPatternTable();
+    int count() const { return m_count; }
+    CFufNode *&operator[](int index) __asm__("FUN_08e66d48");
 
 private:
-    int m_0[12];
+    int m_count;
+    int m_4[3];
+};
+
+struct SPatternSpec {
+    int m_0[3];
+    CPatternSpecItems m_items;
+    int m_isOpen;
+};
+
+class CPatternSpecRef {
+public:
+    ~CPatternSpecRef();
+    SPatternSpec *operator->() const { return m_spec; }
+
+private:
+    SPatternSpec *m_spec;
+};
+
+class CPatternTable {
+public:
+    CPatternTable(void *owner);
+    ~CPatternTable();
+
+    int m_0[3];
+    CPatternItemList m_items;
+
+private:
+    int m_28[5];
 };
 
 class CPatternText {
 public:
+    CPatternText();
     ~CPatternText();
+    void collect(SPatternSource *source, int amount) __asm__("FUN_08e67354");
+    void clear() __asm__("FUN_08e67420");
 
 private:
     int m_0[20];
@@ -145,7 +248,9 @@ private:
 
 class CPatternRows {
 public:
+    CPatternRows();
     ~CPatternRows();
+    void clear() __asm__("FUN_08e677cc");
 
 private:
     int m_0[4];
@@ -153,28 +258,55 @@ private:
 
 class CPatternStates {
 public:
+    CPatternStates();
     ~CPatternStates();
+    void clear() __asm__("FUN_08e678f4");
 
 private:
     int m_0[6];
 };
 
+class CPatTypeRef;
+
 class CPatType : public CPatternHead, public CTypeNode {
 public:
-    CPatType(const CPatternValue &first, const CPatternValue &second);
+    CPatType(CPattern *pattern, const CPatternSpecRef &spec);
+    CPatType(CPattern *pattern, CPatType *other);
+    CPatType(CPatType *other, const CPatternSpecRef &spec);
+    CPatType(CPatType *other, const CPatTypeRef &second);
     virtual ~CPatType();
+    CFeatureRef unifySpec(const CPatternSpecRef &spec) __asm__("FUN_08e69908");
+    CFeatureRef unifyType(const CFeatureRef &other) __asm__("FUN_08e696a0");
+    void rebuild() __asm__("FUN_08e691a8");
+    int isKnown(const class CNamedPatterns *patterns) __asm__("FUN_08e67d08");
 
 private:
-    int m_16;
-    int m_amount;
+    bool isComplete() const __asm__("FUN_08e66704");
+    int unify(const CPatternSource &source, int addedAmount) __asm__("FUN_08e690f4");
+    int findNext() __asm__("FUN_08e68d28");
+    void append(const CPatTypeRef &other) __asm__("FUN_08e68518");
+    CPatternNodesRef createNodes(const CPatternSpecRef &spec) __asm__("FUN_08e687c4");
+
+    int m_nodeAmount;
+    int m_addedAmount;
     CPatternSource m_source;
-    int *m_matches;
+    SPatternMatch *m_matches;
     CPatternTable m_table;
     CPatternText m_text;
     CPatternRows m_rows;
     CPatternStates m_states;
     CPattern *m_pattern;
-    int m_204;
+    int m_isOpen;
+};
+
+class CPatTypeRef {
+public:
+    CPatTypeRef(CPatType *type);
+    ~CPatTypeRef();
+    CPatType *operator->() const { return m_type; }
+
+private:
+    CPatType *m_type;
 };
 
 #endif
