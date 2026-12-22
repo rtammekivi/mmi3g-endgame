@@ -51,7 +51,7 @@ public:
     virtual int vf34();
     virtual void notify(CHBFunctionEvent *event);
     virtual void vf3c();
-    virtual void vf40();
+    virtual void vf40(unsigned long long session);
 
     int send() __asm__("FUN_08099b1a");
     void setPendingError(unsigned char code) __asm__("FUN_08099b74");

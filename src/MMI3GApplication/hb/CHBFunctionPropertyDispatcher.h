@@ -22,7 +22,7 @@ public:
     virtual void vf34();
     virtual void vf38();
     virtual void vf3c();
-    virtual void vf40();
+    virtual void vf40(unsigned long long session);
     virtual void vf44();
     virtual void vf48();
     virtual void vf4c();
