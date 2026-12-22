@@ -423,8 +423,14 @@ CHBMessageStream &operator>>(CHBMessageStream &stream, ENavTraceStatus &value) _
 CHBMessageStream &operator<<(CHBMessageStream &stream, const CNavVersionInfo &value) __asm__("FUN_081091da");
 CHBMessageStream &operator>>(CHBMessageStream &stream, CNavVersionInfo &value) __asm__("FUN_081091bc");
 
-class CSGNavAppAttributes {
+
+class CSGNavAppData {
 public:
+    CSGNavAppData();
+    CSGNavAppData(CHBMessageStream &stream);
+    CSGNavAppData(const CSGNavAppData &other);
+    ~CSGNavAppData();
+
     unsigned m_0;
     unsigned m_4;
     unsigned m_8;
@@ -495,15 +501,6 @@ public:
     ENavMediumStatus m_mediumStatus;
     CNavLocationElements m_locationElements9;
     CNavConfiguration m_configuration;
-};
-
-class CSGNavAppData : public CSGNavAppAttributes {
-public:
-    CSGNavAppData();
-    CSGNavAppData(CHBMessageStream &stream);
-    CSGNavAppData(const CSGNavAppData &other);
-    ~CSGNavAppData();
-
     ENavResult m_result;
     unsigned short m_4704;
     CHBString m_4708;
