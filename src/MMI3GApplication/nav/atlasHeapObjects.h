@@ -174,6 +174,7 @@ public:
     int columns() const { return m_columns; }
     int rows() const { return m_rows; }
     int hasLayers() const { return m_136[0]; }
+    int kind() const { return reinterpret_cast<const char *>(&m_48[18])[0]; }
     void formatName(char *text) __asm__("FUN_08cae580");
     CGdbClusterPointer getCluster(int index, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae5a0");
     CGdbClusterPointer getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae680");
@@ -203,8 +204,11 @@ struct SGdbTilePosition {
     const CGdbLevel *m_level;
 };
 
+struct SGdbClusterSource;
+
 struct SGdbClusterTile {
     SGdbClusterTile();
+    void operator=(const SGdbClusterTile &other) __asm__("FUN_08cb3afc");
 
     int m_id;
     unsigned char m_widthShift;
@@ -227,6 +231,7 @@ public:
     static int requestHeader(CGdbDatabase *database, const SGdbLevelEntry *entry, const CGdbLevel *level, int position, int *indexKind, int *tileCount, int *size) __asm__("FUN_08caef1c");
     SGdbClusterTile *tileHeader(int index) __asm__("FUN_08caee8c");
     int findTile(int x, int y, int isExact) __asm__("FUN_08caf7f8");
+    void readTable(SGdbClusterSource *source) __asm__("FUN_08caf3c4");
     void setTileAt(int x, int y, int tile, int isLayer) __asm__("FUN_08caf140");
     void tilePosition(const CGdbLevel *level, int index, int *x, int *y) __asm__("FUN_08cb0088");
     void tileBounds(const CGdbLevel *level, int index, int *left, int *bottom, int *right, int *top) __asm__("FUN_08cafc18");
