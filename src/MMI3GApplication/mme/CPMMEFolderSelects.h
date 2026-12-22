@@ -12,7 +12,7 @@ public:
     virtual void selectsSlot4();
     virtual void selectsSlot5();
     virtual void selectsSlot6();
-    virtual void selectsSlot7();
+    virtual CPlaylistEntryList *selectFolders(const int &mediaId);
     virtual int setMediaId(const int &mediaId);
     virtual CMediaResultSet *selectCountTracks();
     virtual CMediaResultSet *selectCountFolders();

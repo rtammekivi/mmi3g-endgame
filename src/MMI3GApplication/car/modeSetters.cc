@@ -29,6 +29,8 @@ void commitTarget(int target, int a, int b) __asm__("FUN_08c5c738");
 void applyModeB(SModeOwner *self, const int &mode) __asm__("FUN_08877244");
 void applyModeA(SModeOwner *self, const int &mode) __asm__("FUN_0887729c");
 void applyModeC(SModeOwner *self, const int &mode) __asm__("FUN_088772f4");
+int setModeLevel(int target, int level) __asm__("FUN_08877050");
+void applyModeLevel(SModeOwner *self, const int &mode) __asm__("FUN_088771b0");
 void enableIdent(void *self, int on) __asm__("FUN_088736c8");
 int isStateReady(SStateOwner *self) __asm__("FUN_0884321c");
 int resolveStateTarget(int handle) __asm__("FUN_091f3642");
@@ -61,6 +63,50 @@ void applyModeA(SModeOwner *self, const int &mode)
     else
         setModeA(resolveTarget(self->handle), 0);
     commitTarget(resolveTarget(self->handle), 0, 4);
+}
+
+void applyModeLevel(SModeOwner *self, const int &mode)
+{
+    int level;
+    switch (mode) {
+    case 0:
+        goto done;
+    case 4:
+        level = 1;
+        break;
+    case 5:
+        level = 2;
+        break;
+    case 6:
+        level = 3;
+        break;
+    case 7:
+        level = 4;
+        break;
+    case 1:
+        level = 5;
+        break;
+    case 2:
+        level = 6;
+        break;
+    case 3:
+        level = 7;
+        break;
+    case 8:
+        level = 8;
+        break;
+    case 9:
+        level = 9;
+        break;
+    case 10:
+        level = 10;
+        break;
+    default:
+        return;
+    }
+    setModeLevel(resolveTarget(self->handle), level);
+    commitTarget(resolveTarget(self->handle), 0, 1);
+done:;
 }
 
 void applyModeC(SModeOwner *self, const int &mode)
@@ -506,6 +552,16 @@ int copyClima(SClimaCopy *self)
         return 1;
     }
     return 0;
+}
+
+void setClimaFanOn(SClimaCopy *self, int on) __asm__("FUN_08843388");
+
+void setClimaFanOn(SClimaCopy *self, int on)
+{
+    if (copyClima(self) == 1) {
+        setClimaFan(resolveClima(self->handle), (on != 0) << 1);
+        commitState((int)resolveClima(self->handle), 0);
+    }
 }
 
 extern const CHBTraceInfo traceMapMode __asm__("d_09cfdafc");

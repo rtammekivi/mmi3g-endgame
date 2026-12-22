@@ -3,7 +3,7 @@
 #include "CDABTunerListFunctions.h"
 #include "CHBParaBoolField.h"
 #include "CHBParaClassifiedStream.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 #include "CHBParaString.h"
 
 extern const CHBUInt8Range dabRange1 __asm__("d_09d82e88");

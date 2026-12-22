@@ -18,7 +18,16 @@ public:
         m_p = it.m_p;
         return *this;
     }
+#ifdef CHBSTRING_ITERATOR_BRANCH_COMPARE
+    int operator!=(const CHBStringIterator &it) const
+    {
+        if (m_p == it.m_p)
+            return 0;
+        return 1;
+    }
+#else
     int operator!=(const CHBStringIterator &it) const { return m_p != it.m_p; }
+#endif
     int operator==(const CHBStringIterator &it) const { return m_p == it.m_p; }
 #ifdef CHBSTRING_IMPL
     int operator*() const __asm__("FUN_080778b4");
@@ -109,6 +118,7 @@ public:
     }
     void grow(int keep, unsigned n) __asm__("FUN_08077a18");
     CHBString &trim() __asm__("FUN_08078b58");
+    CHBString &erase(const CHBStringIterator &at, unsigned n) __asm__("FUN_08078860");
     void truncate(int n) __asm__("FUN_080787e0");
     void release() __asm__("FUN_0807770c");
     void assign(const char *s, unsigned size) __asm__("FUN_08077f14");

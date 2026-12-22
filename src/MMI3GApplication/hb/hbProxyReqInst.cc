@@ -1693,3 +1693,19 @@ int req091c869c(CHBProxy *self, int a, const void * p1, const void * p2)
     proxySend(self, msg);
     return self->m_16;
 }
+
+char *newMsg084ceca0(CHBProxy *self, int kind) __asm__("FUN_084cebc0");
+int req084ceca0(CHBProxy *self, int a, int b, const int *c, const int *d) __asm__("FUN_084ceca0");
+
+int req084ceca0(CHBProxy *self, int a, int b, const int *c, const int *d)
+{
+    proxyTrack(self, 0x80000008, ++self->m_16, a);
+    char *msg = newMsg084ceca0(self, 7);
+    char *body = msg + 56;
+    *(int *)(body + 20) = b;
+    *(int *)(body + 24) = *c;
+    *(int *)(body + 28) = *d;
+    *(int *)(msg + 52) = self->m_16;
+    proxySend(self, msg);
+    return self->m_16;
+}

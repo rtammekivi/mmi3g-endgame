@@ -437,7 +437,8 @@ public:
     long long m_errorFid;
     int m_playEvent;
     long long m_playEventFid;
-    char m_1a0[0x1d8 - 0x1a0];
+    long long m_fatalTracksession;
+    char m_1a8[0x1d8 - 0x1a8];
     CPlayerEntryList m_entries;
     int m_listResult;
 };

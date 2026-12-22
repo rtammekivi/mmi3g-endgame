@@ -28,7 +28,6 @@ public:
     long long rowInt64(const CMediaRow &row, int column) __asm__("FUN_087a4d60");
 
 private:
-    int m_654[(0x6a0 - 0x654) / 4];
     CMmeZoneDevCtrl *m_zone;
     CPlaylistEntryList m_entries;
     CHBString m_file;

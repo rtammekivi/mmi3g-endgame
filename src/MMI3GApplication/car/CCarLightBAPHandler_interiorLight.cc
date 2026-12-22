@@ -34,6 +34,7 @@ public:
     int cabinLightOFF;
 };
 
+extern const unsigned int intLightProfileIndex[6] __asm__("d_096775f4");
 void notifyIntLightCapabilities(IntLightCapabilities caps) __asm__("FUN_0886adb8");
 
 class CCarLightModel;
@@ -108,6 +109,19 @@ static inline int isEitherPos(int pos, int a, int b)
 static inline int isIntLightPos(int pos, int x)
 {
     return pos == -1 || pos == x;
+}
+
+unsigned char CCarLightBAPHandler::countProfiles()
+{
+    unsigned char count = 0;
+    char *rec = interiorLightRecord(m_model);
+    for (unsigned char i = 0; i < 6; i++) {
+        const SBits *bits = intLightBits(rec + 0x1ac);
+        unsigned char e = propByte(rec + 0x1f0);
+        if (dispatchBit(&m_bits, intLightProfileIndex[i], bits, e))
+            count++;
+    }
+    return count;
 }
 
 void CCarLightBAPHandler::processStatusInteriorLight(int pos, int error)

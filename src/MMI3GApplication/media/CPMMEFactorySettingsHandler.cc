@@ -30,6 +30,11 @@ int timerId(const char *name) __asm__("FUN_087ae1b0");
 void lockEnter(const void *l) __asm__("FUN_0807c6b4");
 void lockLeave(const void *l) __asm__("FUN_0807c6cc");
 int registerExit(void (*fn)()) __asm__("FUN_0804bfac");
+extern const CHBTraceInfo traceProcessEvent __asm__("d_09cf99f8");
+extern const char textProcessEvent[] __asm__("s_09608848");
+extern const char textSourceFile[] __asm__("s_096088c0");
+int hbCancelThread(unsigned short id) __asm__("FUN_080836a4");
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 struct CLockGuard {
     const void *m_l;
@@ -39,6 +44,22 @@ struct CLockGuard {
 
 struct CPMMEFactoryOwner {
     char m_0[0x3c0];
+};
+
+struct SWorkerId {
+    unsigned low;
+    unsigned high;
+};
+
+struct CPMMEPlayerWorkerNotifyEvent {
+    char m_0[20];
+    SWorkerId m_id;
+};
+
+struct CPMMEFactoryNotifier {
+    virtual void v0();
+    virtual void v1();
+    virtual void notify(unsigned low, unsigned high);
 };
 
 class CPMMEBaseState {
@@ -70,6 +91,7 @@ public:
     static CPMMEFactorySettingsHandler *instance(CPMMEFactoryOwner *owner) __asm__("FUN_087ae0b0");
     void start() __asm__("FUN_087add10");
     void stop() __asm__("FUN_087add2c");
+    void processEvent(const CPMMEPlayerWorkerNotifyEvent *event) __asm__("FUN_087add94");
     int command(CPMMEFactoryOwner *owner, int *mode) __asm__("FUN_087ae1d0");
     static CPMMEFactorySettingsHandler *s_instance __asm__("d_09a39d1c");
 
@@ -114,6 +136,21 @@ CPMMEFactorySettingsHandler::~CPMMEFactorySettingsHandler()
         else
             trace.info(textCloseFail, m_dev.lastResult());
     }
+}
+
+void CPMMEFactorySettingsHandler::processEvent(const CPMMEPlayerWorkerNotifyEvent *event)
+{
+    CHBTrace trace(&traceProcessEvent);
+    trace.info(textProcessEvent);
+    SWorkerId id = event->m_id;
+    ((CPMMEFactoryNotifier *)m_owner)->notify(id.low, id.high);
+    if (m_dev.close() == 1)
+        trace.info(textClosed);
+    else
+        trace.info(textCloseFail, m_dev.lastResult());
+    if (m_tid && hbCancelThread(m_tid) == 0)
+        hbAssertFailed(0xb1, textSourceFile);
+    destroy();
 }
 
 void CPMMEFactorySettingsHandler::destroy()

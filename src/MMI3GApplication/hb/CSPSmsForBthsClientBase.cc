@@ -36,16 +36,16 @@ void CSPSmsForBthsClientBase::request(int id, bool start)
         m_broker->cancel(id, this);
 }
 
-void CSPSmsForBthsClientBase::smsServiceChanged(const int &available) { hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf4() { return hbNotSupported(); }
+void CSPSmsForBthsClientBase::smsServiceChanged(const int &available, const int &state) { hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf4(int id) { hbNotSupported(); }
 void CSPSmsForBthsClientBase::responseMessageSent(const int &error, const int &reference) { hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf6() { return hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf7() { return hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf8() { return hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf9() { return hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf6(int id) { hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf7(const int &error) { hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf8(int id) { hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf9(const int &error) { hbNotSupported(); }
 void CSPSmsForBthsClientBase::entryChanged(const int &change, const int &storage, const int &index, const int &status, const CHBString &data, const CHBString &name) { hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf11() { return hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf11(int id) { hbNotSupported(); }
 void CSPSmsForBthsClientBase::responseList(const int &error, const CSmsItemList &items) { hbNotSupported(); }
-int CSPSmsForBthsClientBase::vf13() { return hbNotSupported(); }
+void CSPSmsForBthsClientBase::vf13(int code) { hbNotSupported(); }
 void CSPSmsForBthsClientBase::notify1() {}
 void CSPSmsForBthsClientBase::notify2() {}

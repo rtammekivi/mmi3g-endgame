@@ -17,6 +17,7 @@ public:
     int count() const { return m_count; }
     int indexOf(CHBParameter *const &parameter) const __asm__("FUN_080a172c");
     void remove(int first, int last) __asm__("FUN_080a7688");
+    void remove(CHBParameter *const &parameter) __asm__("FUN_080a773c");
     int append(CHBParameter *const &parameter) __asm__("FUN_080996e0");
 
     int m_count;
@@ -44,6 +45,7 @@ public:
     const CHBParameterRecord &operator[](int index) const __asm__("FUN_08099420");
     CHBParameterRecord &at(int index) __asm__("FUN_080a1868");
     int indexOf(const CHBParameterRecord &record) const __asm__("FUN_080a197c");
+    void remove(const CHBParameterRecord &record) __asm__("FUN_080a7964");
     void clear() __asm__("FUN_080a291c");
     void insert(int index, int count, const CHBParameterRecord &record) __asm__("FUN_080a48e8");
 
@@ -52,6 +54,8 @@ public:
 };
 
 struct CHBSelectedParameter {
+    CHBSelectedParameter(const CHBSelectedParameter &other);
+
     CHBParameter *m_parameter;
     unsigned short m_tag;
 };

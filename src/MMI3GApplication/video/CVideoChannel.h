@@ -25,12 +25,19 @@ public:
     int showViewport(const unsigned char &sink, int visible, int request) __asm__("FUN_08431b70");
     int enableWatchdog(CVideoConnection *connection) __asm__("FUN_084322d4");
     int disableWatchdog(CVideoConnection *connection) __asm__("FUN_08431884");
+    int setFeatureAtVP(CVideoConnection *connection, const int &feature, unsigned char viewport, int commit) __asm__("FUN_08432420");
     int findLastActiveViewport(const unsigned char &sink, unsigned char &viewport) __asm__("FUN_08431aa4");
+    int getStatus(CVideoConnection *connection, int &activity, int &lock, int &standard) __asm__("FUN_08431dc0");
+    int findViewport(CVideoConnection *connection, const int &feature, unsigned char &viewport) __asm__("FUN_08431ca4");
 
 private:
     int findPath(unsigned char source, unsigned char sink, int &path) __asm__("FUN_08431994");
     int startWatchdog(CVideoConnection *connection, CVideoWatchdog watchdog) __asm__("FUN_084320a4");
     int stopWatchdog(CVideoConnection *connection, unsigned char watchdog) __asm__("FUN_08431350");
+    int control(unsigned request, void *data, int size, int flags, int timeout) __asm__("FUN_0808028c");
+    int controlResult() __asm__("FUN_08082e10");
+    int commitSettings() __asm__("FUN_08430e54");
+    int decoderStandard(const int &standard) __asm__("FUN_08431008");
 
     int m_0[6];
     CVideoPathSources m_sources;
@@ -62,6 +69,12 @@ public:
     void requestFocus(CVideoConnection *connection) __asm__("FUN_08436bb4");
 
 private:
+    int applyFeatures(int restore) __asm__("FUN_08435e8c");
+    int activate(CVideoConnection *connection) __asm__("FUN_08435fc0");
+    void deactivate(int keep) __asm__("FUN_0843657c");
+    void queue(CVideoConnection *connection) __asm__("FUN_08436a20");
+    void suspendActive() __asm__("FUN_08436af4");
+
     unsigned char m_sink;
     CVideoConnection *m_active;
     CVideoPendingList m_pending;

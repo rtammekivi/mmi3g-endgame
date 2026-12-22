@@ -258,7 +258,7 @@ public:
     CTunerPTY31SwitchFunction *getPTY31Switch() __asm__("FUN_084ec434");
     CTunerFunction *getPTY31Escape() __asm__("FUN_084ec448");
     CTunerLastSituationFunction *getATLastSituation() __asm__("FUN_084ec45c");
-    CTunerFunction *getATHDLastSituation() __asm__("FUN_084ec470");
+    CTunerLastSituationFunction *getATHDLastSituation() __asm__("FUN_084ec470");
     CTunerFunction *getAntennaSwitch() __asm__("FUN_084ec484");
     CTunerDiversityModeFunction *getDiversityMode() __asm__("FUN_084ec498");
     CTunerFunction *getATHDGeneralInfo() __asm__("FUN_084ec4ac");
@@ -355,6 +355,11 @@ struct STunerFrequencies {
     int m_am;
 };
 
+struct STunerFrequencyRequest {
+    unsigned m_frequency;
+    int m_station;
+};
+
 class CTunerProperties {
 public:
     CTunerProperties(class CGAMFMTunerDevCtrl *devCtrl);
@@ -363,7 +368,12 @@ public:
     void setProfileState(const int &state) __asm__("FUN_08447654");
     void setAvailable(unsigned char available) __asm__("FUN_084475ac");
     void resetStation() __asm__("FUN_08364828");
+    void statusLastSituation(const int &regionMode, const int &frequencyFix, const int &trafficSwitch, const int &waveband,
+                             const int &frequencyFM, const int &frequencySW, const int &frequencyLW,
+                             const int &frequencyAM, const int &hdMode, const int &diversityMode) __asm__("FUN_083644c0");
     void updateStations() __asm__("FUN_08364dec");
+    void updateLastFrequencies() __asm__("FUN_08364adc");
+    void requestFrequency(const struct STunerFrequencyRequest &frequency) __asm__("FUN_083640fc");
     unsigned char getAnnouncement() const { return m_announcement; }
     const STunerFrequencies &getFrequencies() const { return m_frequencies; }
     int isProfileComplete() const { return m_profileComplete; }
@@ -377,7 +387,8 @@ public:
     int m_profileComplete;
     int m_2;
     STunerRegion m_region;
-    char m_3[168];
+    char m_3[164];
+    class CGAMFMTunerDevCtrl *m_devCtrl;
     CHBString m_blockName;
 };
 
@@ -392,12 +403,20 @@ public:
     char m_1[12];
 };
 
+struct STunerHDProgram {
+    int m_frequency;
+    int m_station;
+    unsigned char m_programMask;
+};
+
 class CTunerCallbacks {
 public:
     CTunerCallbacks(class CGAMFMTunerDevCtrl *devCtrl);
     ~CTunerCallbacks();
+    void selectHDProgram(const STunerHDProgram &program) __asm__("FUN_083637e0");
 
-    char m_0[152];
+    char m_0[148];
+    class CGAMFMTunerDevCtrl *m_devCtrl;
 };
 
 class CTunerEngineeringData {
@@ -553,6 +572,7 @@ public:
     ~CTunerMasterFSM();
     void initialize() __asm__("FUN_08357fac");
     void deviceProfile() __asm__("FUN_08358308");
+    void deviceLastSituation(const int &profileStored) __asm__("FUN_0835819c");
     void deviceDisconnected() __asm__("FUN_08358444");
     void deviceProfileComplete() __asm__("FUN_08358648");
     void deviceNotificationComplete(const int &newProfile) __asm__("FUN_0835879c");
@@ -703,7 +723,13 @@ public:
 struct STunerRequest {
     int m_type;
     int m_waveband;
-    int m_1[2];
+    union {
+        int m_1[2];
+        struct {
+            int m_station;
+            unsigned char m_program;
+        };
+    };
 };
 
 class CTunerDeviceManager {
@@ -881,6 +907,9 @@ public:
     void processAudioEvent(const STunerEvent &event) __asm__("FUN_0834b518");
 
 private:
+    friend class CTunerProperties;
+    friend class CTunerCallbacks;
+
     int isFirstStation(int position);
     int isFirstPreset(const int &position);
     int isFirstDTStation(int position);

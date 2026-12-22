@@ -3,7 +3,7 @@
 
 #pragma interface
 #include "CHBLogFuncPropRecord.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 
 class CFollowingTunerRecord200 : public CHBLogFuncPropRecord {
 public:

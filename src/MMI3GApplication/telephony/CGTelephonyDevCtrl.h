@@ -44,6 +44,7 @@ public:
     virtual void enterInitialState();
     void initialise() __asm__("FUN_0841a1c4");
     void setClient(const CHBString &name) __asm__("FUN_08421bd0");
+    void clearClient() __asm__("FUN_08421a90");
     void shutDown() __asm__("FUN_08421d18");
     void *operator new(unsigned size) __asm__("FUN_0807e738");
 
@@ -88,7 +89,7 @@ public:
     virtual void registerInstance(const unsigned char &instanceId);
     virtual void disconnect() __asm__("FUN_084185c4");
     virtual void registerClient(const CHBString &client);
-    virtual void unregisterClient();
+    virtual void unregisterClient() __asm__("FUN_0841870c");
     virtual void request6();
     virtual void request7();
     virtual void request8();

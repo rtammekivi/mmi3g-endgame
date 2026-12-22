@@ -156,6 +156,133 @@ public:
     CFblockParameter m_mode;
 };
 
+class CHDProgramFunction : public CFblockFunction {
+public:
+    CFblockParameter m_program;
+};
+
+class CHDStatusDualTunerFunction : public CFblockFunction {
+public:
+    char m_1a8[28];
+    CFblockParameter m_audioAcquired;
+    int m_1d4;
+    CFblockParameter m_signalAcquired;
+    int m_1e8;
+    CFblockParameter m_programs;
+};
+
+class CHDTextDualTunerFunction : public CFblockFunction {
+public:
+    char m_1a8[24];
+    CFblockParameter m_stationName;
+    char m_1d0[56];
+    CFblockParameter m_title;
+    char m_218[32];
+    CFblockParameter m_artist;
+    char m_248[32];
+    CFblockParameter m_album;
+};
+
+class CActiveStationHDFunction : public CFblockFunction {
+public:
+    char m_1a8[256];
+    CFblockParameter m_signalAcquired;
+    int m_2b8;
+    CFblockParameter m_audioAcquired;
+    int m_2cc;
+    CFblockParameter m_programs;
+    int m_2e0[2];
+    CFblockParameter m_program;
+    int m_2f8[2];
+    CFblockParameter m_blend;
+    int m_310[2];
+    CFblockParameter m_stationName;
+    char m_328[32];
+    CFblockParameter m_title;
+    char m_358[32];
+    CFblockParameter m_album;
+    char m_388[32];
+    CFblockParameter m_artist;
+};
+
+class CWavebandFunction : public CFblockFunction {
+public:
+    int setBand(int band) __asm__("FUN_0835e8bc");
+    int setRange(int range) __asm__("FUN_0835e96c");
+    int setTuner(int tuner) __asm__("FUN_0835e914");
+};
+
+class CSeekFunction : public CFblockFunction {
+public:
+    int setMode(int mode) __asm__("FUN_0836105c");
+
+    CFblockParameter m_mode;
+};
+
+class CTuneFrequencyFunction : public CFblockFunction {
+public:
+    int setFrequency(int frequency) __asm__("FUN_0836110c");
+};
+
+class CTuneStationFunction : public CFblockFunction {
+public:
+    int setFrequency(int frequency) __asm__("FUN_083611a4");
+    int setPI(unsigned short pi) __asm__("FUN_08361164");
+};
+
+class CHDServiceFunction : public CFblockFunction {
+public:
+    int setFrequency(int frequency) __asm__("FUN_083611e4");
+    int setProgram(unsigned char program) __asm__("FUN_0836123c");
+    int selectAll() __asm__("FUN_084e5a74");
+};
+
+class CHDStationSelectFunction : public CFblockFunction {
+public:
+    unsigned short createSession() __asm__("FUN_08c68b04");
+    int abort(unsigned short session) __asm__("FUN_084e7f00");
+    int setMode(unsigned short session, int mode) __asm__("FUN_084e7f2c");
+    int setPI(unsigned short session, unsigned short pi) __asm__("FUN_084e7fa4");
+    int setFrequency(unsigned short session, int frequency) __asm__("FUN_084e801c");
+    int setProgram(unsigned short session, unsigned char program) __asm__("FUN_084e8094");
+    int start(unsigned short session) __asm__("FUN_08c68130");
+};
+
+class CStationUpdateListFunction : public CFblockFunction {
+public:
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void vf28();
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38();
+    virtual void vf3c();
+    virtual void vf40();
+    virtual void vf44();
+    virtual void vf48();
+    virtual void vf4c();
+    virtual void vf50();
+    virtual void vf54();
+    virtual void vf58();
+    virtual void vf5c();
+    virtual void vf60();
+    virtual void vf64();
+    virtual int count();
+    unsigned frequency(int index) __asm__("FUN_084ebe44");
+    int pi(int index) __asm__("FUN_084ebeac");
+    int programType(int index) __asm__("FUN_084ebe78");
+    int dynamic(int index) __asm__("FUN_084ebee0");
+    int hd(int index) __asm__("FUN_084eda20");
+    int quality(int index) __asm__("FUN_084eda7c");
+    const CHBString &name(int index) __asm__("FUN_084edad8");
+    int action(int index) __asm__("FUN_084edb40");
+};
+
 class CSwitchFunction : public CFblockFunction {
 public:
     CFblockParameter m_on;
@@ -334,6 +461,7 @@ public:
 
 class CAvailableStationsFunction : public CFblockFunction {
 public:
+    int setSeekMode(int mode) __asm__("FUN_08361294");
     int setProgramType0(int on) __asm__("FUN_083612e0");
     int setProgramType1(int on) __asm__("FUN_0836132c");
     int setProgramType2(int on) __asm__("FUN_08361378");
@@ -366,16 +494,18 @@ public:
     int setProgramType29(int on) __asm__("FUN_08361b7c");
     int setProgramType30(int on) __asm__("FUN_08361bc8");
     int setProgramType31(int on) __asm__("FUN_08361c14");
+
+    CFblockParameter m_mode;
 };
 
 class CAMFMTunerFblock {
 public:
     CFrequencyRequestFunction *frequencyRequest() __asm__("FUN_084ec218");
-    CFblockFunction *function1() __asm__("FUN_084ec22c");
+    CWavebandFunction *waveband() __asm__("FUN_084ec22c");
     CStationInfoFunction *stationInfo() __asm__("FUN_084ec240");
-    CFblockFunction *function3() __asm__("FUN_084ec254");
+    CSeekFunction *seek() __asm__("FUN_084ec254");
     CFblockFunction *function4() __asm__("FUN_084ec268");
-    CFblockFunction *function5() __asm__("FUN_084ec27c");
+    CTuneFrequencyFunction *tuneFrequency() __asm__("FUN_084ec27c");
     CFblockFunction *function6() __asm__("FUN_084ec290");
     CFblockFunction *function7() __asm__("FUN_084ec2a4");
     CFblockFunction *function8() __asm__("FUN_084ec2b8");
@@ -385,7 +515,7 @@ public:
     CFblockFunction *programType31() __asm__("FUN_084ec308");
     CFblockFunction *trafficAnnouncement() __asm__("FUN_084ec31c");
     CFblockFunction *function14() __asm__("FUN_084ec330");
-    CFblockFunction *function15() __asm__("FUN_084ec344");
+    CTuneStationFunction *tuneStation() __asm__("FUN_084ec344");
     CAutostoreListKHzFunction *autostoreListKHz() __asm__("FUN_084ec358");
     CFblockFunction *function17() __asm__("FUN_084ec36c");
     CFblockFunction *function18() __asm__("FUN_084ec380");
@@ -405,8 +535,8 @@ public:
     CDiversityFunction *diversity() __asm__("FUN_084ec498");
     CFblockFunction *hardwareCheckHD() __asm__("FUN_084ec4ac");
     CFblockFunction *function34() __asm__("FUN_084ec4c0");
-    CFblockFunction *availabilityHD() __asm__("FUN_084ec4d4");
-    CFblockFunction *function36() __asm__("FUN_084ec4e8");
+    CHDServiceFunction *availabilityHD() __asm__("FUN_084ec4d4");
+    CHDProgramFunction *hdProgram() __asm__("FUN_084ec4e8");
     CHDModeFunction *hdMode() __asm__("FUN_084ec4fc");
     CDiversityModeFunction *diversityMode() __asm__("FUN_084ec510");
     CAntennaTestFunction *antennaTest() __asm__("FUN_084ec524");
@@ -417,10 +547,10 @@ public:
     CFblockFunction *function44() __asm__("FUN_084ec588");
     CTestDataListFunction *testDataList() __asm__("FUN_084ec59c");
     CStationListDualTunerFunction *stationListDualTuner() __asm__("FUN_084ec5b0");
-    CFblockFunction *function47() __asm__("FUN_084ec5c4");
-    CFblockFunction *function48() __asm__("FUN_084ec5d8");
+    CHDStatusDualTunerFunction *hdStatusDualTuner() __asm__("FUN_084ec5c4");
+    CHDTextDualTunerFunction *hdTextDualTuner() __asm__("FUN_084ec5d8");
     CFblockFunction *function49() __asm__("FUN_084ec5ec");
-    CFblockFunction *function50() __asm__("FUN_084ec600");
+    CHDStationSelectFunction *hdStationSelect() __asm__("FUN_084ec600");
     CFblockFunction *function51() __asm__("FUN_084ec614");
     CSwitchFunction *backgroundTuner() __asm__("FUN_084ec628");
     CFblockFunction *function53() __asm__("FUN_084ec63c");
@@ -429,7 +559,7 @@ public:
     CFblockFunction *function56() __asm__("FUN_084ec678");
     CFblockFunction *function57() __asm__("FUN_084ec68c");
     CFblockFunction *function58() __asm__("FUN_084ec6a0");
-    CFblockFunction *activeStationHD() __asm__("FUN_084ec6b4");
+    CActiveStationHDFunction *activeStationHD() __asm__("FUN_084ec6b4");
     CFblockFunction *hdData() __asm__("FUN_084ec6c8");
     CFblockFunction *bitErrorRateHD() __asm__("FUN_084ec6dc");
     CFblockFunction *performanceHD() __asm__("FUN_084ec6f4");
@@ -443,7 +573,7 @@ public:
     CFblockFunction *function70() __asm__("FUN_084ec7b4");
     CFblockFunction *function71() __asm__("FUN_084ec7cc");
     CFblockFunction *errorRateSwitchHD() __asm__("FUN_084ec7e4");
-    CFblockFunction *function73() __asm__("FUN_084ec7fc");
+    CStationUpdateListFunction *stationUpdateList() __asm__("FUN_084ec7fc");
     CFblockFunction *blendingHD() __asm__("FUN_084ec814");
 
     char m_0[64];

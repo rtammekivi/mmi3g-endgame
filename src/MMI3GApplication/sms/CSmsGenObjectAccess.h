@@ -87,9 +87,20 @@ private:
 
 class CSmsGenOAIfActions;
 
-class CSmsGenOAIfFSM {
+class CSmsGenFSMBase {
+public:
+    CSmsGenFSMBase();
+    virtual ~CSmsGenFSMBase();
+
+private:
+    int m_4[3];
+};
+
+class CSmsGenOAIfFSM : public CSmsGenFSMBase {
 public:
     CSmsGenOAIfFSM(CSmsGenOAIfActions *actions);
+    virtual ~CSmsGenOAIfFSM();
+    void registerTrace() __asm__("FUN_08973ba0");
     void start() __asm__("FUN_089760fc");
     void init()
     {
@@ -117,7 +128,11 @@ public:
     void setComplexType(const int &type) { m_complexType = type; }
 
 private:
-    int m_0[35];
+    CSmsGenOAIfActions *m_actions;
+    int m_targets[24];
+    int m_state;
+    int m_inAction;
+    CIdList m_pending;
     int m_objectType;
     int m_complexType;
     int m_148;

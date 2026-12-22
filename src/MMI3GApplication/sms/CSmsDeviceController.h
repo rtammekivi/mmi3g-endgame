@@ -112,10 +112,13 @@ private:
 class CSmsGenObjectAccess {
 public:
     CSmsGenObjectAccess();
+    virtual int retrieveData(CSmsStorageBuffer *storage);
+    virtual int createData(int *device, CSmsObject *message);
+    virtual int modifyData(int *device, CSmsObject *message);
+    virtual void abortOperation();
     void setController(CSmsDeviceController *controller) __asm__("FUN_0896ebfc");
 
 private:
-    void *m_vtable;
     CSmsDeviceController *m_controller;
     int m_0[58];
 };
@@ -125,9 +128,12 @@ public:
     CSmsJobScheduler(CSmsDeviceController *controller);
     ~CSmsJobScheduler();
     void addJob(CSmsJob *const &job) __asm__("FUN_089706a4");
+    CSmsJob *sendJob() __asm__("FUN_089701f8");
+    void jobFinished() __asm__("FUN_08970a40");
 
 private:
-    int m_0[3];
+    int m_0[2];
+    CSmsDeviceController *m_controller;
 };
 
 class CSmsPcGenFSM {
@@ -136,17 +142,22 @@ public:
     ~CSmsPcGenFSM();
     void start() __asm__("FUN_08979c10");
     void addJob(CSmsJob *const &job) __asm__("FUN_089799e8");
+    void trigger(int event) __asm__("FUN_08976c64");
+    CSmsJob *&job() { return m_job; }
+    CSmsBatchJob *&batch() { return m_batch; }
+    void setJob(CSmsJob *job) { m_job = job; }
+    void setBatch(CSmsBatchJob *batch) { m_batch = batch; }
     void reset()
     {
         m_job = 0;
-        m_result = 0;
+        m_batch = 0;
         start();
     }
 
 private:
     int m_0[70];
     CSmsJob *m_job;
-    CSmsJobResult *m_result;
+    CSmsBatchJob *m_batch;
 };
 
 class CSmsDeviceController {
@@ -168,6 +179,9 @@ public:
     CSmsDeviceListener *listener() __asm__("FUN_08967a14");
     CDeviceSmsClient *device() __asm__("FUN_08967930");
     void addJob(CSmsJob *job) __asm__("FUN_08967994");
+    CSmsPcGenFSM *fsm() __asm__("FUN_08968034");
+    CSmsGenObjectAccess *access() __asm__("FUN_08968046");
+    void setGuard(int guard) __asm__("FUN_08967944");
 
 private:
     CDeviceSmsClient **m_clients;

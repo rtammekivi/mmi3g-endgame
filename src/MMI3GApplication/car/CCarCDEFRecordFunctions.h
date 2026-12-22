@@ -3,7 +3,7 @@
 
 #pragma interface
 #include "CHBLogFuncPropUnclassified.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 
 class CCarCDEFRecord407 : public CHBLogFuncPropUnclassified {
 public:

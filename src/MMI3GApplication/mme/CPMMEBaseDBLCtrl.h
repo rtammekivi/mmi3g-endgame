@@ -80,6 +80,7 @@ private:
 class CDmsClientViews {
 public:
     SDmsClientView &at(int viewMode) __asm__("FUN_087d1b98");
+    int count() const __asm__("FUN_087d193e");
     SDmsClientView &find(CMediaResultSet *result) __asm__("FUN_087d1abc");
 
 private:
@@ -164,7 +165,7 @@ public:
                                              const CFolderPath &folderPath, const long long &position);
     virtual void onSyncForced(const uint64 &mediaId, int forced);
     virtual void listenerSlot25();
-    virtual void listenerSlot26();
+    virtual void updateFolderEmpty(const int &empty);
     virtual void listenerSlot27();
     virtual void listenerSlot28();
     virtual void listenerSlot29();

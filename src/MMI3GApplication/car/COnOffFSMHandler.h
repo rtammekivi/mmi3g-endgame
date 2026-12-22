@@ -267,6 +267,7 @@ public:
     void setCriticalShutdownInProgress(const int &v) { m_criticalShutdownInProgress = v; }
     void set124(const int &v) { m_124 = v; }
     const int &getPhoneActivity() const { return m_phoneActivity; }
+    void setPhoneActivity(const int &v) { m_phoneActivity = v; }
     void setQCriticalIsPending(const int &v) { m_qCriticalIsPending = v; }
     const int &getCriticalVoltageOffIsPending() const { return m_criticalVoltageOffIsPending; }
     const int &getCriticalVoltageStandbyIsPending() const { return m_criticalVoltageStandbyIsPending; }

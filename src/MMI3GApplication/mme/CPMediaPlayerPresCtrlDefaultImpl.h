@@ -7,6 +7,7 @@
 #include "CHBString.h"
 #include "CGMmeDvdImpl.h"
 #include "CMediumInfo.h"
+#include "CMmePlaybackUpdate.h"
 #include "CPMMETracksessionManager.h"
 #include "CPMediaSubCtrl.h"
 
@@ -53,13 +54,6 @@ public:
     int m_capacity;
     CPFolderPathEntry *m_data;
     CPFolderPathEntry m_default;
-};
-
-struct CMmePlaybackUpdate {
-    const unsigned &id() const { return m_id; }
-
-    char m_0[28];
-    unsigned m_id;
 };
 
 struct CPlaybackMode {

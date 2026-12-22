@@ -1,7 +1,7 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
 /* asmtree-syms: _ZN27CHBLogFuncPropArrayOfRecordC2EP16CHBLogFuncConfig=0x08c60388 _ZN27CHBLogFuncPropArrayOfRecordD2Ev=0x08c603d4 _ZN14CHBLogFuncBase5resetEv=0x08c6d80c _ZN15CHBRecordColumnD1Ev=0x0805f374 _ZN15CHBRecordColumnD2Ev=0x0805f374 _ZN15CHBNumberColumnC1Ev=0x08098974 _ZN15CHBStringColumnC1Ev=0x081b8ff4 _ZN15CHBStreamColumnC1Ev=0x081b9014 _ZN13CHBFlagColumnC1Ev=0x081a9694 _ZN12CHBParaUInt8C1EiRK13CHBUInt8Range=0x0809ca50 _ZN11CHBParaInt8C1EiRK12CHBInt8Range=0x0809c8cc _ZN13CHBParaUInt16C1EiRK14CHBUInt16Range=0x0809cc98 _ZN12CHBParaInt16C1EiRK13CHBInt16Range=0x0809cb14 _ZN13CHBParaUInt32C1EiRK14CHBUInt32Range=0x0809cf20 _ZN18CHBParaShortStreamC1Ej=0x0809b8c0 _ZN11CHBParaFlagC1Ei=0x0809e614 _ZN13CHBParaStringC1ERK9CHBStringjiPFS0_PKciEPFiS2_PcicEc=0x08c57028 _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN28CHBFunctionPropArrayOfRecordC2Ev=0x080a8040 _ZN28CHBFunctionPropArrayOfRecordD2Ev=0x080a80cc _ZN24CMostConnectionsFunctionC1Ev=0x08ff0030 _ZN33CMostConnectionStatusListFunction8setStateEii=0x08ff02f4 _ZN24CMostConnectionsFunction8setStateEii=0x08ff0624 _ZN29CMostPairedDeviceListFunction10setAddressEiRK16CHBMessageStream=0x08ff0c98 _ZN33CMostConnectionStatusListFunction13createRecordsEh=0x08ff1f6c _ZTV24CMostConnectionsFunction=0x09973438 _ZN24CMostConnectionsFunctionD0Ev=0x08ff10c8 _ZN24CMostConnectionsFunctionD1Ev=0x08ff1298 _ZN24CMostConnectionsFunction5resetEv=0x08ff0a28 _ZN24CMostConnectionsFunction13createRecordsEh=0x08ff210c _ZTV29CMostPairedDeviceListFunction=0x09972ee0 _ZN29CMostPairedDeviceListFunctionD0Ev=0x08ff1460 _ZN29CMostPairedDeviceListFunctionD1Ev=0x08ff15f0 _ZN29CMostPairedDeviceListFunction13createRecordsEh=0x08ff2310 */
 #include "CMostConnectionFunctions.h"
-#include "CHBParaNumber.h"
+#include "CHBParaTypes.h"
 #include "CHBParaString.h"
 #include "CHBValueParameter.h"
 
@@ -57,7 +57,7 @@ CMostConnectionsFunction::CMostConnectionsFunction()
     m_autoStatus = 1;
     m_repliesToSender = 1;
     m_196 = 0;
-    m_204[0] = 0;
+    m_204 = 0;
     m_functionId = 0x440;
     m_maxRecords = 6;
     m_recordWidth = 6;
