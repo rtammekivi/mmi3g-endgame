@@ -1031,6 +1031,7 @@ split src/MMI3GApplication/persistence/CEngineeringAccessSdars_readBuffer.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessFscs_readInt.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessCradle_readInt.cc
 split src/MMI3GApplication/persistence/keyLowerBound.cc
+split src/MMI3GApplication/persistence/engineeringRecord.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_profileName.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_readString.cc
 split src/MMI3GApplication/persistence/CEngineeringAccessBluetooth_writeInt.cc
@@ -1067,6 +1068,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrl_dtor.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrl_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrl_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_queue.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlDevices_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFront_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlGW_queue.cc
@@ -1081,6 +1083,8 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlLin_reset.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_write.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_error.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_finishResponse.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_functionList.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_requestReadString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFotTemperature_dtor.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlFotTemperature_readInt.cc

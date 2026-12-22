@@ -126,6 +126,7 @@ public:
 
 class CHardwareVersionDevice {
 public:
+    static CHardwareVersionDevice *create(int id, CLogDevClient *client, int instance) __asm__("FUN_084dff14");
     CHardwareVersionAccess *access() __asm__("FUN_08754e40");
 };
 
@@ -136,6 +137,7 @@ public:
 
 class CVersionRequests {
 public:
+    CVersionRequests() : m_bits(0) {}
     int table() const { return m_bits & 1; }
     int vector() const { return m_bits >> 1 & 1; }
     int text() const { return m_bits >> 2 & 1; }
@@ -218,15 +220,20 @@ private:
     int m_connected;
 };
 
-class CIOCPresCtrlHWVersionMU : public CIOCPresCtrlVersion {
+class CIOCPresCtrlHWVersionMU : public CIOCPresCtrlVersion, public CLogDevClient {
 public:
+    CIOCPresCtrlHWVersionMU(CSPHPersistenceStub *stub);
+    virtual ~CIOCPresCtrlHWVersionMU();
+    virtual void requestWriteArray(const long long &key, const CPersistenceIntArray &data);
+    virtual void requestReadArray(const long long &key);
+    virtual void onEvent();
     void requestReadBuffer(const long long &key) __asm__("FUN_0891da64");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891d554");
 
 private:
     enum { MODE_OFF, MODE_ON, MODE_ENDING };
 
-    int m_14[5];
+    int m_24;
     CSPHPersistenceStub *m_stub;
     CHardwareVersionDevice *m_device;
     char m_30;

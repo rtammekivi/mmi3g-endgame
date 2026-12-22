@@ -113,6 +113,7 @@ public:
     void processReadInt(const long long &key, int queued) __asm__("FUN_08906d84");
     void processWriteInt(const long long &key, int value, int queued) __asm__("FUN_08907080");
     void processNextQueueElem() __asm__("FUN_08907260");
+    void resetRequest() __asm__("FUN_08905970");
 
 private:
     int isBusy() const { return m_busy; }
@@ -136,6 +137,7 @@ public:
     void processReadInt(const long long &key, int queued) __asm__("FUN_08908bbc");
     void processWriteString(const long long &key, int queued) __asm__("FUN_08908e08");
     void processNextQueueElem() __asm__("FUN_08908fe0");
+    void resetRequest() __asm__("FUN_08907e54");
 
 private:
     int isBusy() const { return m_busy; }
@@ -159,6 +161,7 @@ public:
     void processReadInt(const long long &key, int queued) __asm__("FUN_0890ac98");
     void processWriteInt(const long long &key, int value, int queued) __asm__("FUN_0890b14c");
     void processNextQueueElem() __asm__("FUN_0890b37c");
+    void resetRequest() __asm__("FUN_08909b60");
 
 private:
     int isBusy() const { return m_busy; }

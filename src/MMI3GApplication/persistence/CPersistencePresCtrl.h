@@ -526,6 +526,7 @@ private:
 
 class CIOCPresCtrlVersion : public CHBDebugClient {
 public:
+    CIOCPresCtrlVersion();
     virtual ~CIOCPresCtrlVersion();
     virtual void requestWriteInt(const long long &key, const int &value);
     virtual void requestReadInt(const long long &key);
