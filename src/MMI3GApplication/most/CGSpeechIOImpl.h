@@ -109,6 +109,12 @@ public:
     int request() const { return m_request.value(); }
     int status() const { return m_status; }
     int initialStatus() const { return m_initialStatus; }
+    void getStatus(int &status, int &request) const
+    {
+        status = m_initialStatus;
+        request = m_request.value();
+        status = m_status;
+    }
 
     char m_0[112];
     int m_status;

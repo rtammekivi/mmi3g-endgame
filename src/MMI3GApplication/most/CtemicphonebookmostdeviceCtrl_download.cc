@@ -4,6 +4,9 @@
 
 extern const char invalidType[] __asm__("s_09724578");
 extern const char storageTypesReceived[] __asm__("s_09724800");
+extern const char downloadCalled[] __asm__("s_09724850");
+extern const char downloadPropertiesFailed[] __asm__("s_09724894");
+extern const char downloadError[] __asm__("s_097248f0");
 extern const char startEntriesFailed[] __asm__("s_0972493c");
 extern const char phonebooksEmpty[] __asm__("s_09724998");
 
@@ -144,5 +147,44 @@ int CtemicphonebookmostdeviceCtrl::RespGetStorageTypes(int result, unsigned coun
     if (msg)
         property.setReceiver(msg->m_sender);
     property.notify(12, -1, -1);
+    return 0;
+}
+
+int CtemicphonebookmostdeviceCtrl::RespDownloadTelephoneBooks(int result)
+{
+    CPhonebookMemoryUsageProperty &property = m_fblock->memoryUsage;
+    CtemicphonebookPlatform *api = platform();
+    CMostPayload payload;
+    CHBTrace trace(&phonebookTrace);
+    trace.info(downloadCalled);
+    int error = mapResult(result);
+    if (error == 0) {
+        unsigned char i = 0;
+        if (m_downloading)
+            i = 0;
+        property.setPending(i);
+        for (; i < 7; i++) {
+            m_total[i] = 0;
+            m_used[i] = 0;
+        }
+        if (!api->onGetTelephoneBookProperties(0, m_typeCount, m_types)) {
+            trace.error(downloadPropertiesFailed);
+            error = 32;
+            payload = getErrorInfo(5);
+        }
+    } else {
+        trace.error(downloadError);
+        m_downloading = 0;
+        property.setOpType(error);
+        payload = getErrorInfo(result);
+        property.setPayload(payload);
+    }
+    if (error) {
+        m_downloading = 0;
+        property.setOpType(error);
+        property.setPayload(payload);
+        property.setReceiver(m_receiver);
+        property.send();
+    }
     return 0;
 }

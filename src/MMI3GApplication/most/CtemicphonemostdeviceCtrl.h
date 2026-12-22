@@ -539,18 +539,28 @@ private:
     char m_4[12];
 };
 
+class CSyncRequest {
+public:
+    int value() const { return m_value; }
+
+private:
+    int m_0;
+    int m_value;
+};
+
 class CSyncConnection {
 public:
     static CSyncConnection *find(const char *name) __asm__("FUN_08de7b48");
     int connect(CHBSyncClient *client, const CHBString &source, const char *sink, const CMostPayload &payload) __asm__("FUN_08de7cac");
     int disconnect(CHBSyncClient *client, const CHBString &source) __asm__("FUN_08de7d2c");
+    void getStatus(int &status) const { status = m_status; }
+
     char m_0[112];
     int m_status;
     int m_state;
     char m_78[24];
     CHBString m_client;
-    char m_94[4];
-    int m_request;
+    CSyncRequest m_request;
 };
 
 class CPhoneSyncSource {
@@ -858,7 +868,7 @@ public:
     virtual void processSyncResponse(const CHBSyncEvent &event) __asm__("FUN_089e9074");
     virtual void processTimer(const CHBTimerEvent &event) __asm__("FUN_089e95a4");
     virtual void v141();
-    virtual int RespLineState(int result, const CMostMessage *msg, const CPhoneCall *calls, unsigned count, int *active) __asm__("FUN_089e66b4");
+    virtual int RespLineState(int result, const CMostMessage *msg, const CPhoneCall *calls, unsigned count, int &active) __asm__("FUN_089e66b4");
     virtual int RespCallState(int result, const CMostMessage *msg, const CPhoneCall *calls, unsigned count) __asm__("FUN_089e689c");
     virtual int RespCallInfo(int result, const CMostMessage *msg, const CPhoneCall *calls, unsigned count) __asm__("FUN_089e6c90");
     virtual int updateCallDuration(const CPhoneCall *calls, unsigned count) __asm__("FUN_089e65b8");

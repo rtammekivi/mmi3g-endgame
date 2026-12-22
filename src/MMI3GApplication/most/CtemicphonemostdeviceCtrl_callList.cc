@@ -34,7 +34,7 @@ int CtemicphonemostdeviceCtrl::RespGetCallList(int result, CHBDeviceInfoData *in
             break;
         case 0x426:
             trace.info(splitLineState);
-            handled = RespLineState(result, msg, calls, count, &released);
+            handled = RespLineState(result, msg, calls, count, released);
             break;
         case 0x558:
             trace.info(splitConference);
@@ -46,7 +46,7 @@ int CtemicphonemostdeviceCtrl::RespGetCallList(int result, CHBDeviceInfoData *in
         }
     } else {
         trace.info(callListNoInfo);
-        if (RespLineState(result, msg, calls, count, &released)) {
+        if (RespLineState(result, msg, calls, count, released)) {
             handled = 1;
         } else {
             unsigned char i = 0;

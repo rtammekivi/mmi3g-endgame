@@ -62,6 +62,19 @@ private:
     int m_14;
 };
 
+inline int bothSet(int a, int b)
+{
+    return a & b;
+}
+
+inline int pendingState(int opType)
+{
+    int pending = 0;
+    if (opType)
+        pending = opType;
+    return pending;
+}
+
 class CMostProperty {
 public:
     void setOpType(int opType) __asm__("FUN_08099b74");
