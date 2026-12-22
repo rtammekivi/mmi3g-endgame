@@ -1035,6 +1035,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the constant of the new address is loaded ahead of that destructor call). `do { } while (0)` leaves no note.
   `-fno-cse-skip-blocks` also separates the two but stops the sharing between the conditional blocks themselves, which
   shows up as other constants kept in registers.
+  Behind a `new` in a member initializer (the null check of `-fcheck-new` is such a block; the member's address is
+  formed before the call and again for the body) the note goes into an inline helper: `static inline T *create(H *h)
+  { T *p = new T(h); while (0) { } return p; }` and `m_p(create(this))`. A loop at the start of the body is too late when
+  a later initializer already reads the member. Stores in the body then address the members from `this`
+  (`m_info.m_length = 0`), not through a reference to the sub-object.
 - **Virtual call on a local object**: GCC 3.4 calls a virtual on a local object (or a reference bound to it)
   directly. When the firmware goes through the vptr of a stack object, call it through a pointer:
   `T obj = f(); T *p = &obj; p->method();`.
