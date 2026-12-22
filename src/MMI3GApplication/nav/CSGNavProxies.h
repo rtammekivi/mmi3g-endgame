@@ -43,6 +43,9 @@ public:
     ~CNavValueListPage();
     CNavValueListPage &operator=(const CNavValueListPage &other) __asm__("FUN_08101974");
     CNavValueListEntry &at(int index) __asm__("FUN_081400d0");
+    void clear() __asm__("FUN_085cd564");
+    void append(const CNavValueListEntry &entry) __asm__("FUN_08140a98");
+    void remove(int first, int last) __asm__("FUN_08dbce10");
     const CNavValueListEntry &operator[](int index) const __asm__("FUN_08132350");
     int count() const { return m_count; }
 

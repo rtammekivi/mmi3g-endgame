@@ -6,6 +6,7 @@
 #include "CHBTrace.h"
 #include "CNavCommand.h"
 #include "CNavLocation.h"
+#include "CNavStringList.h"
 
 class CNavIdList {
 public:
@@ -58,6 +59,14 @@ public:
 
 private:
     CHBString *m_value;
+};
+
+class CGSNavFileQueryAttribute : public CGSNavTrigger {
+public:
+    void set(CHBString id, CNavStringList formats, CHBString language, CHBString path, CHBString options) __asm__("FUN_08dbd5f0");
+
+private:
+    void *m_value;
 };
 
 class CGSNavDestinationIdAttribute : public CGSNavTrigger {
@@ -254,8 +263,7 @@ public:
     CGSNavFileNameAttribute m_lastDestinationsFile;
     CGSNavDestinationAttribute m_setDestination;
     CGSNavDestinationIdAttribute m_destinationId;
-    CGSNavTrigger m_fileInfo;
-    int m_260;
+    CGSNavFileQueryAttribute m_fileInfo;
     CGSNavTrigger m_poiInfo;
     CGSNavPoiAttribute m_poiAttribute;
     CGSNavTextAttribute m_destinationText;
@@ -336,6 +344,9 @@ public:
     void responseSP_getDestinationResult(const int &criterion) __asm__("FUN_08dbabd0");
     void responseSP_getDestinationAreaResult() __asm__("FUN_08dbacf4");
     void onGetPoiInfo() __asm__("FUN_08dbaf5c");
+    void setLocation(const CNavLocation &location, int isForced) __asm__("FUN_08dbc900");
+    void requestSP_getFileFromDBID(const CHBString &id, const CNavStringList &formats, const CHBString &language, const CHBString &name, const CHBString &options) __asm__("FUN_08dbd654");
+    void requestSP_setOptions(const CHBString &options) __asm__("FUN_08dbdeb8");
     void requestPOI_setStrategy(const int &strategy) __asm__("FUN_08dbca2c");
 
 private:
@@ -348,7 +359,9 @@ private:
     int m_676[5];
     CNavCommand *m_statusCommand;
     int m_poiStrategies[12];
-    int m_strategies[12];
+    int m_strategies[3];
+    CGSNavState m_fileState;
+    int m_776[5];
     CGSNavState m_setDestinationState;
     int m_812[5];
     CGSNavState m_checkLocationState;

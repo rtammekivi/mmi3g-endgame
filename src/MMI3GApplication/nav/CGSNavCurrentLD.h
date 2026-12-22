@@ -20,6 +20,7 @@ public:
 class CGSNavFilteredLocation : public CNavLocation {
 public:
     CGSNavFilteredLocation();
+    CGSNavFilteredLocation(const CNavLocation &location);
     CGSNavFilteredLocation &operator=(const CNavLocation &location) __asm__("FUN_08dc5fa4");
     CGSNavFilteredLocation &operator=(const CGSNavFilteredLocation &location) __asm__("FUN_08dc63e8");
     CGSNavFilteredLocation &operator+=(const CNavLocation &location) __asm__("FUN_08dc6230");
