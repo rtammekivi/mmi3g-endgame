@@ -3980,6 +3980,7 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_trouble.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_links.cc
 split src/MMI3GApplication/nav/CMapMotion.cc
 split src/MMI3GApplication/nav/CNavCallbackCommandCtor.cc
+split src/MMI3GApplication/nav/CNavDBString.cc
 split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceIntersectionZoomCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavDeviceLocationInputCtrl_ctor.cc
@@ -4023,6 +4024,10 @@ split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceWPNavigationCtrl_handlers.cc
 split src/MMI3GApplication/nav/CNavFileName.cc
+split src/MMI3GApplication/nav/CNavMessageHeader.cc
+split src/MMI3GApplication/nav/CNavRISegmentID.cc
+split src/MMI3GApplication/nav/CNavSegmentList_write.cc
+split src/MMI3GApplication/nav/CNavWaypointList.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrlJob.cc
 split src/MMI3GApplication/nav/CPNavAudiNG3App.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_dtc.cc
@@ -4034,6 +4039,7 @@ split src/MMI3GApplication/nav/CSPHNavLanguage.cc
 split src/MMI3GApplication/nav/CSPHNavImportExportCtrl.cc
 split src/MMI3GApplication/nav/CPersistentNavItem.cc
 split src/MMI3GApplication/nav/CSDARSTmcDevLogDevCtrl.cc
+split src/MMI3GApplication/nav/CSDARSTmcDevLogDevCtrl_ctor.cc
 split src/MMI3GApplication/nav/CSDARSTmcEventBroker_ctor.cc
 split src/MMI3GApplication/nav/CSDARSTmcEventBroker_events.cc
 split src/MMI3GApplication/nav/CSDARSTmcEventBroker_requests.cc
@@ -4093,6 +4099,10 @@ split src/MMI3GApplication/nav/CSyncDeviceClient_ctor.cc
 split src/MMI3GApplication/nav/CSyncDeviceConfig_ctor.cc
 split src/MMI3GApplication/nav/CSyncDevice_ctor.cc
 split src/MMI3GApplication/nav/CSyncSource.cc
+split src/MMI3GApplication/nav/CTMCTunerArrayProperties.cc
+split src/MMI3GApplication/nav/CTMCTunerArrayProperties_dtor.cc
+split src/MMI3GApplication/nav/CTMCTunerArrayProperties_reset.cc
+split src/MMI3GApplication/nav/CTMCTunerArrayProperties_resize.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_ctor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_dtor.cc
 split src/MMI3GApplication/nav/CTMCTunerDevController_events.cc
@@ -4103,6 +4113,7 @@ split src/MMI3GApplication/nav/CTMCTunerEventBroker.cc
 split src/MMI3GApplication/nav/CTMCTunerEventBroker_ctor.cc
 split src/MMI3GApplication/nav/CTMCTunerEventBroker_events.cc
 split src/MMI3GApplication/nav/CTMCTunerEventBroker_lists.cc
+split src/MMI3GApplication/nav/CTMCTunerFblock.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
@@ -4111,6 +4122,9 @@ split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
 split src/MMI3GApplication/nav/MapPresCtrl_Nav.cc
 split src/MMI3GApplication/nav/MapPresCtrl_RT.cc
 split src/MMI3GApplication/nav/MapPresCtrl_rounding.cc
+split src/MMI3GApplication/nav/createNavigationDevice.cc
+split src/MMI3GApplication/nav/navListCopies.cc
+split src/MMI3GApplication/nav/navStringListEqual.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc

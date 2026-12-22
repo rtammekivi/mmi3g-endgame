@@ -78,9 +78,12 @@ public:
     int setRate(int session, int rate) __asm__("FUN_081f9350");
 };
 
+class CMostDeviceBase;
+
 class CSdarsDataChannels {
 public:
     int openView() __asm__("FUN_08c63c10");
+    void addListener(CMostDeviceBase *listener) __asm__("FUN_08c6dc20");
     CSdarsDataFunction *function(unsigned short view) __asm__("FUN_08c643d0");
     void closeView(unsigned short view) __asm__("FUN_08c6441c");
 };
@@ -121,6 +124,7 @@ public:
     int deviceId(int tag) __asm__("FUN_08c6bd68");
     int setActive(int tag, int active) __asm__("FUN_08c6bf90");
     int startNotificationCheck() __asm__("FUN_08c6d43a");
+    void addListener(CMostDeviceBase *listener) __asm__("FUN_08c6dc20");
 };
 
 class CSDARSTunerFblock : public CHBLogDevBase {
