@@ -3840,9 +3840,6 @@ Parked functions, with the best attempt and what was ruled out:
   Retry 881e: `r3` means the constant is alive while `this + 64` (r2) and the bar width (r1) are set, so its store came
   later before scheduling. Ruled out: all 5040 orders of the seven stores, 528 forms with `width`/`height` locals (types,
   orders, the trace reading locals or fields, the count stored last), a count local set before the test, a validity flag.
-- Parked: `083c3700` (`CHBEZPlusWave::calculateArc`, 6 lines: the firmware loads and stores the point count before the size shift, and sets
-  the loop counter after the allocation. A block boundary after the append and the allocation would explain both; `asm volatile("")` does not
-  give it, `-fexceptions` changes the rest).
 - Parked: `083c8180` (`CHBBrowserVScrollbarAudi::update`, only `this` and the left edge/minimum swapped between `r9` and `r10`, plus an
   unfilled delay slot after the picture test) and `083c8b58` (the horizontal twin, same cause and a spilled configuration pointer). `this` seems
   to need one more reference, which would lift its priority. Reusing the ends length for the body length helps the twin; `__builtin_expect`
@@ -3852,6 +3849,11 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked: `083ccc28` (`CGDriveFsmHandler::processCommand`, 1 instruction: the firmware pops the first trace's stack arguments before it loads
   `m_loaderInfoReceived`, ours fills the branch's delay slot with the pop. Block and `do/while(0)` wrappers, getters by value and
   reference, `switch`, and an `else` body ruled out).
+  Retry 881e: without `-fdelayed-branch` ours is the firmware's order (constant, pop, load, test), so the pop is not
+  flushed late: the firmware's delay-slot pass leaves the `bf` empty where ours takes the pop from before it. Ruled out:
+  an empty inline call before the test, flag helpers with a local, statement expressions, a block local, `true &&`.
+  Strings: `traceDebug` d_09cd9e9c, slots s_094f6700, idle s_094f66e0, processing s_094f66e8, last s_094f6750, true
+  s_094f6740, false s_094f6748.
 - Parked: `083b7948` (`CHBEZUIObserver::preCallback(CBrowserRequest *, CBrowserReply *)`, 3059 instructions, only registers in cases 13 and 17,
   the script prompts: the zero stored into the copied request is in `r9` and the `CHBString` constructor in `r12`, ours the other way
   round, and case 13 passes a fresh zero to the prompt data. The other 16 cases match: named data objects in their own blocks, one

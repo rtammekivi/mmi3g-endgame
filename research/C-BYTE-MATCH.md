@@ -8783,3 +8783,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Two temporaries stored in the reverse order (`f(0, 0)` taking `const int &` twice): one of them is a named local.**
   `int duration = 0; postEvent(Data(0, duration));` stores the local first and gives it the higher slot; two
   literals are stored in argument order.
+- **Instructions that stay behind a call where ours float above it: a loop that never runs stood there.** The
+  scheduler moves a register set (`i = 0` of the next loop, a load) up across calls inside one block. Loop notes are
+  barriers for it, and they survive when the loop itself is deleted: `while (false) { }` or a `for` with a constant
+  false condition between two statements leaves no code and pins everything after it. `do { } while (0)` and
+  `asm volatile("")` do not: the front end expands the first without loop notes. Sign: with
+  `-fno-delayed-branch` ours has the same instructions in one long block, only ordered differently around calls.

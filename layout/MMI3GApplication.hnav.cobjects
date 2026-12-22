@@ -351,6 +351,7 @@ split src/MMI3GApplication/browser/CHBEZPlusSlim.cc
 split src/MMI3GApplication/browser/CHBEZPlusDNS.cc
 split src/MMI3GApplication/browser/CGfPointList.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_shapes.cc
+split src/MMI3GApplication/browser/CHBEZPlusWave_calculateArc.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_blit.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_text.cc
 split src/MMI3GApplication/browser/CHBEZPlusWave_formatName.cc
