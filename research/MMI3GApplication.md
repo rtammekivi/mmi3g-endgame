@@ -2845,8 +2845,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   store order differs with it. Ruled out: every order of the five assignments, every split between initialisers and body.
 - Parked: `0896c8d4` (add a send job to a batch): the object list address (`r10`) is computed before the send job's object
   (`r11`) in the original. Ruled out: references and pointers for either, a local for either mode, swapped comparisons.
-- Untried: `0896440c` (presentation controller constructor),
-  `08964d40` (list insert).
+- Untried: `0896440c` (presentation controller constructor).
 - Untried: `0895cae4`, `0895cc88`, `0895cee8` (self-diagnosis constructor and destructors), `0895d528`, `0895de3c`
   (SMS-for-Bluetooth client base and proxy). Skipped: `0895e0a4`,
   `0895e3f0` (static-initialiser glue).
