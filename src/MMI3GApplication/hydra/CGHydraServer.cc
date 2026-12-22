@@ -126,8 +126,8 @@ void CGHydraServer::updateLayers()
             case CGLayerInfo::RouteTile:
                 GN_TRACE(&traceServerUpdateLayers, GnInfo,
                          (s_routeTileLayer, i, layer.m_handle, layer.m_routeTile.m_routeIndex,
-                          layer.m_routeTile.m_routeKey.m_values[0], layer.m_routeTile.m_routeKey.m_values[1],
-                          layer.m_routeTile.m_routeKey.m_values[2], layer.m_routeTile.m_routeKey.m_values[3],
+                          layer.m_routeTile.m_routeKey.m_0, layer.m_routeTile.m_routeKey.m_4,
+                          layer.m_routeTile.m_routeKey.m_8, layer.m_routeTile.m_routeKey.m_c,
                           layer.m_routeTile.m_routeType, layer.m_routeTile.m_minimumScale,
                           layer.m_routeTile.m_maximumScale, layer.m_routeTile.m_bounding.m_left,
                           layer.m_routeTile.m_bounding.m_top, layer.m_routeTile.m_bounding.m_right,

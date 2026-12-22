@@ -23,10 +23,7 @@ void suspendProcess(int status) __asm__("FUN_080b56ec");
 int formatText(char *buffer, int size, const char *format, __builtin_va_list arguments) __asm__("FUN_080b5610");
 int formatText(char *buffer, int size, const char *format, ...) __asm__("FUN_080b565c");
 
-struct CGnTimeText {
-    const char *set(double seconds) __asm__("FUN_080b5750");
-
-    char m_text[20];
-};
+typedef char CGnTimeText[20];
+const char *formatTime(double seconds, char *text) __asm__("FUN_080b5750");
 
 #endif

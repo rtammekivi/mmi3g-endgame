@@ -26,7 +26,10 @@ struct CGTileLayer {
 };
 
 struct CGRouteKey {
-    unsigned m_values[4];
+    unsigned m_0;
+    unsigned m_4;
+    unsigned m_8;
+    unsigned m_c;
 };
 
 struct CGRouteTileLayer : CGTileLayer {
@@ -47,7 +50,8 @@ struct CGImageLayer {
 
 struct CGSoarTerrainLayer {
     CGBoundingBox m_bounding;
-    int m_10[4];
+    int m_10[2];
+    int m_18[2];
     unsigned short m_depth;
     int m_24[3];
 };

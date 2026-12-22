@@ -8879,3 +8879,24 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `movt; movt; or; tst` is an inline `int` predicate with `!a | !b`; written in place it leaves an `extu.b`.
 - `tst` of a known global address that survives: the variable is `__attribute__((weak))`.
 - A long sum passed to `operator new`: put it in a local first. Written in the call it can swap registers across the whole function.
+- **Reload registers take turns**: addresses loaded alternately into r1 and r2 along a whole function are spilled constants. When ours always
+  takes r1, no instruction needs two of them: look for the one place that does (often a wrong branch target or block) instead of
+  the many lines that differ.
+- Two registers swapped in a store like `mov #1,r1; mov.l r1,@(44,r2)`: the field is in a nested struct and set by its inline method
+  (`tile->m_tile.setOutdated()`), not directly.
+- **An argument of a variadic call that is loaded before plain members** comes from an inline accessor; one returning a `const int &`
+  delays the load until after the other calls.
+- Halves of a 64-bit value: `x >> 48` gives `shlr16; exts.w`, `x >> 32 >> 16` gives `swap.w; exts.w`; an inline getter taking the value
+  by reference and a direct shift load the halves in a different order.
+- `(a < b) & (c < 0)` as a loop condition drops the `extu.b` that `&&` leaves in the entry test.
+- An empty countdown loop to -1 is a local array whose elements have an empty user-written constructor.
+- One `int i` shared by several loops keeps one register; one per loop changes the allocation of everything else.
+- `-fcheck-new` code without a null test around `delete` of a plain struct: write `if (p) delete p;` where the test is there.
+- Key words stored last byte first: that member is in the initialiser list, the others are assigned in the body.
+- `mov #1,r0; subc r1,r1; add #1,r1; neg r1,r1; and r1,r0` in a list comparison: a loop whose element test is always false
+  (`while (isEqual && n-- > 0) isEqual = 0;`), reduced to one pass.
+- A `const` array parameter with its size (`template <unsigned amount> f(const T (&items)[amount])`) keeps the loop bound as a constant
+  where a plain amount parameter gets its own register first.
+- A store that stays in front of a call and out of its delay slot, with the zero loaded right before it: write the store in the caller, not in
+  an inline setter that takes the value.
+- All values read before the first store: read them into named locals (`float x = values[2] * unit;`), then store.

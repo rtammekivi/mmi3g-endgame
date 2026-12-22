@@ -36,7 +36,7 @@ void CGnLogTraceAdministration::traceContext(double time, const CGnTraceContext 
 {
     char text[256];
     CGnTimeText timeText;
-    unsigned length = formatText(text, MaximumTextLength, s_contextFormat, timeText.set(time), thread->m_processId,
+    unsigned length = formatText(text, MaximumTextLength, s_contextFormat, formatTime(time, timeText), thread->m_processId,
                                  thread->m_threadId, traceIndentation[clamp(depth, 0, 15)], context.m_name,
                                  getBaseName(context.m_file), context.m_line);
     if (length > MaximumTextLength)

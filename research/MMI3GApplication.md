@@ -2433,7 +2433,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `and`, ours loads into `r0` (barriers on the word and on the result tried).
   - `08892704` family (4): the global's address is loaded above the `r14` push.
   - Skipped: `08daf0b8` constructor family (13) and `08dc0ce4`, `08daffdc`, `08dc0d4c` families (zero kept in
-    several registers: a member function pointer set to 0, see `nav/CNavCallbackCommandCtor.cc`), `08c86d78` family (unframed `add #-4,r15`), `09242488`,
+    several registers: a member function pointer set to 0, see `nav/CNavCallbackCommandCtor.cc`), `09242488`,
     `08eb8e58` and `08c8e240` families (start mid-function).
 
 ## Round mmi-famlo (non-leaf below 0x85f7448, `famlo/`, `tools/famtpl/famlo_*.in`)
@@ -4618,3 +4618,37 @@ Parked functions, each complete in logic; the differences are what is left after
   - `08cafa8c` `CGdbCluster::tileAt` (6 lines): `sts fpul` of the first quotient belongs in the second call's delay slot.
   - `08cafb88` `CGdbCluster::tileId` (-24 +23, registers): level in `r3`, id in `r8`. Ruled out: shift locals, combined conditions,
     a split id expression.
+
+## Hydra client and controllers (0x8c8-0x8c9, `hydra/`)
+
+- Parked in the client: `08c84170` (`CGClient::processRequestEvent`: the block for a found request sits behind the trace's null test,
+  ours in front of the event's constructor; loop, local, macro and nested forms ruled out), `08c85944` (`processAttributeEvent`:
+  copy of the frame address and load of the proxy swapped around the inner jump table; proxy locals and the place of the switch ruled
+  out).
+- Parked in the messages and proxies: `08c8a6c8`, `08c8b08c` (`CGHydraMessage` constructors: the zero for the second position is
+  stored two instructions later), `08c8b1b8` (its copy constructor: spill order of the member addresses), `08c89ce0` (the message
+  register is copied and the first word stored before the type is loaded), `08c87c90` (stub attributes constructor, 3 lines),
+  `08c88ea8` (r3 and r7 swapped, client in r10, ours r8).
+- Parked: `08c89af8` (`CGHydraInterfaceProxy` constructor: one instruction; the first zero of the last member's `SGRouteKey` is stored
+  two instructions earlier, while the same key in the middle matches). The `CGHydraMessage` constructors end the same way, so
+  something after that last position is probably missing; empty constructors behind it, flags and key forms ruled out.
+- Parked in the log functions: `08c81080` (range decoder loop, 4 bytes longer), `08c82fe8` (the window id stays in a register and the
+  sender's address is spilled, ours the other way round).
+- `08c8eefc`, `08c8efdc` (Atlas area tasks) match apart from 64-bit literals (`0980c320`, `0980c3e0`), which a `split` source cannot
+  bind; `08c8fbe0` and `08c8fdfc` use such literals too. `08c8f704`: 4 lines left.
+- A default `SGRouteKey` built inside another constructor or assignment is scheduled differently in `08c907cc`, `08c96c24`, `08c99018`,
+  `08c9908c` (the last two also need `CHBLIST_BASE_INIT`) and `08c9a640` (which also swaps r11 and r12). About 45 forms of the key's
+  constructor ruled out; one solution should fix all.
+- Parked in the GDB route classes: `08c90694` (`requestFreeContainer`: first and third offset swap r5 and r6; pointer orders, casts and
+  inline checks ruled out), `08c93780` (`getLayers`: the route key is stored through `@(r0,r9)`, ours through a pointer),
+  `08c9c26c` (`CGGdbRouteConversionTask::execute`: the sleep-and-leave blocks stay inside the loop, ours move in front of it; all loop
+  and exit forms ruled out).
+- Parked: `08c949d4` (`CGGdbController::close`: same instructions, the index and the database's address swap r9 and r10; index types,
+  references, pointers, loop forms and an expanded reset ruled out).
+- Parked in the Lit classes: `08c9e8ec` (extended element information task: the container reference's address is shared between the test
+  and the destructor, ours shares the address behind it; aliases, inline checks and cse/gcse flags ruled out), `08c9fef4` (terrain
+  header: the 64-bit size 4 is loaded at each use, ours once at the start; `if` nesting, `&&` chains, inline readers ruled out).
+- Parked in the junction view: `080bf12c` (`CGMapSymbolicJVStyleDB::getTransformation`: everything but the lookup in the old value
+  table matches; there the two trace calls keep separate stack adjustments and `row * size` multiplies the other way round. Found:
+  `transformation` is a `*const` parameter, `findRow` a template over the array size, the old table's values are stored through an
+  advancing `float *`. Ruled out: scopes, inline trace helpers, operand orders).

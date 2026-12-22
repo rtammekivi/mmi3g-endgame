@@ -16,7 +16,7 @@ CGTaskWorkerThread::~CGTaskWorkerThread()
     m_queue = 0;
 }
 
-int CGTaskWorkerThread::execute()
+int CGTaskWorkerThread::work()
 {
     CGnTraceScope trace(&traceExecute);
     if (m_queue)

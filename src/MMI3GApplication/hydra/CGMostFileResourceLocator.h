@@ -11,6 +11,7 @@
 
 class CGFileResourceAdministrator;
 class CGMostFileResourceLocator;
+class CMostEventReceiver;
 
 struct CGMostStream {
     CGMostStream(const CGMostStream &stream);
@@ -45,6 +46,20 @@ public:
     int m_0[5];
 };
 
+class CGMostNumberParameter {
+public:
+    int value() const __asm__("FUN_0809d630");
+
+    int m_0[6];
+};
+
+class CGMostUnsignedParameter {
+public:
+    unsigned value() const __asm__("FUN_0809d514");
+
+    int m_0[6];
+};
+
 class CGMostStreamParameter {
 public:
     const CGMostStream &value() const __asm__("FUN_0809baa4");
@@ -71,8 +86,8 @@ class CGMostFunction {
 public:
     int setNotification() __asm__("FUN_08c5d65c");
     int clearNotification() __asm__("FUN_08c5d4d0");
-    void addHandler(CGMostFileResourceLocator *handler) __asm__("FUN_08c6dc20");
-    void removeHandler(CGMostFileResourceLocator *handler) __asm__("FUN_08c6e32c");
+    void addHandler(CMostEventReceiver *handler) __asm__("FUN_08c6dc20");
+    void removeHandler(CMostEventReceiver *handler) __asm__("FUN_08c6e32c");
 
     int m_0[83];
 };
@@ -111,25 +126,30 @@ public:
 
 class CGMostNavigationProxy {
 public:
-    CGMostNavigationProxy(int channel, int instance, CGMostFileResourceLocator *handler);
+    CGMostNavigationProxy(int channel, int instance, CMostEventReceiver *handler);
     void connect() __asm__("FUN_08c6e434");
-    void addHandler(CGMostFileResourceLocator *handler) __asm__("FUN_08c6ecd0");
+    void addHandler(CMostEventReceiver *handler) __asm__("FUN_08c6ecd0");
     CGMostNavigationState *state() __asm__("FUN_081a8b50");
     CGMostDatabaseUpdate *databaseUpdate() __asm__("FUN_081a9564");
     CGMostDatabaseLocation *databaseLocation() __asm__("FUN_081a957c");
     static int device() __asm__("FUN_081a9684");
-    static CGMostNavigationProxy *find(void *key, CGMostFileResourceLocator *handler, int failed)
+    static CGMostNavigationProxy *find(void *key, CMostEventReceiver *handler, int failed)
         __asm__("FUN_080b4500");
-    static CGMostNavigationProxy *create(int instance, CGMostFileResourceLocator *handler, int failed)
+    static CGMostNavigationProxy *create(int instance, CMostEventReceiver *handler, int failed)
         __asm__("FUN_080b45e8");
 
     char m_data[95664];
 };
 
 struct CGMostMessage {
+    unsigned getReason() const { return m_reason; }
+    unsigned short getFunction() const { return m_function; }
+
     unsigned m_reason;
     short m_4;
     unsigned short m_function;
+    int m_8[2];
+    unsigned m_session;
 };
 
 struct CGMostEvent {

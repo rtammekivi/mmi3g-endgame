@@ -55,7 +55,7 @@ void CHBLogFuncPropMotherArray::notifySearched(unsigned short functionId)
     }
 }
 
-void CHBLogFuncPropMotherArray::notifyMoved(unsigned short functionId)
+void CHBLogFuncPropMotherArray::notifyMoved(unsigned short functionId, unsigned char, unsigned short, unsigned short)
 {
     CHBArrayWindow *window = this->window(functionId);
     if (window) {

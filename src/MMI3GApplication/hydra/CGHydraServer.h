@@ -4,15 +4,19 @@
 #pragma interface
 
 #include "CHBString.h"
+#include "CGHydraInterface.h"
 #include "CGLayerInfo.h"
 #include "CGPointerList.h"
 #include "CHeapManagement.h"
 #include "CHBStringList.h"
+#include "../profilemanager/CHBTimer.h"
 #include "CHBTimerListener.h"
 
 class CGFileResource;
 class CGResourceAdministrator;
 class CGTaskQueue;
+
+class CGController;
 
 class CGLayerHandler {
 public:
@@ -75,6 +79,11 @@ public:
     virtual void slot25() = 0;
     virtual void slot26() = 0;
     virtual void responseTestOpenFromFile(const int &request, const int &result) = 0;
+    virtual void slot28() = 0;
+    virtual void slot29() = 0;
+    virtual void responseGetExtendedElementInformation(const int &request, const CHBList<SGElementText> &texts) = 0;
+    virtual void responseMatchedPosition(const int &request, const SGMatchedPosition &position) = 0;
+    void rejectRequest(unsigned id) __asm__("FUN_08c88194");
     void notifyAttribute(unsigned identifier) __asm__("FUN_08c88ea8");
     CHBList<CGLayerInfo> &getLayers() { return m_layers; }
     void setResourceVersion(int version)
@@ -85,15 +94,25 @@ public:
 
     int m_4[26];
     CHBList<CGLayerInfo> m_layers;
-    int m_1c0[35];
+    int m_1c0[31];
+    SGArea m_navigableArea;
     int m_resourceVersion;
     int m_250[5];
 };
 
+struct SGHeapStatistic {
+    enum { TimeAmount = 5 };
+
+    CHBTimer m_timer;
+    int m_times[TimeAmount];
+    int m_count;
+};
+
 class CGHydraServer : public CHBObject, public CGHydraServerStub, public CHBTimerListener {
 public:
-    enum { LayerHandlerAmount = 14 };
+    enum { FirstBusyHandler = 3, LastBusyHandler = 3, LayerHandlerAmount = 14 };
 
+    void processTimerEvent(CHBTimerEvent *event) __asm__("FUN_080b0390");
     bool open(CGFileResource *resource) __asm__("FUN_080b10a4");
     void close(CGFileResource *resource) __asm__("FUN_080b1018");
     void startResourceCheckTimer() __asm__("FUN_080af90c");
@@ -102,6 +121,18 @@ public:
     void sendResourceEvent() __asm__("FUN_080b0ef4");
     void sendLayerEvent() __asm__("FUN_080b0fe4");
     void requestTestOpenFromFile(const int &request, const CHBString &fileName) __asm__("FUN_080b1a8c");
+    void responseContainersInArea(int token, int client, const CHBList<SGContainerElement> &containers)
+        __asm__("FUN_080af298");
+    void errorGetContainersInArea(int token) __asm__("FUN_080af2cc");
+    void responseSingleContainer(int token, int client, const SGSingleContainer &container) __asm__("FUN_080af3a4");
+    void errorGetSingleContainer(int token) __asm__("FUN_080af3d8");
+    void responseMultipleContainers(int token, int client, const CHBList<SGSingleContainer> &containers)
+        __asm__("FUN_080af410");
+    void errorGetMultipleContainers(int token) __asm__("FUN_080af444");
+    void registerController(CGController *controller, unsigned type) __asm__("FUN_080af7c0");
+    bool isBusy(int type) __asm__("FUN_080af974");
+    void printThreads() __asm__("FUN_080aef60");
+    void deregisterController(CGController *controller) __asm__("FUN_080af888");
 
     unsigned m_heapBaseHint;
     void *m_sharedMemory;
@@ -113,6 +144,12 @@ public:
     int m_layerCounts[LayerHandlerAmount];
     CGPointerList<CGResourceAdministrator> m_resourceAdministrators;
     CHBStringList m_resourceNamePatterns;
+    CHBTimer m_resourceTimer;
+    int m_884[2];
+    SGHeapStatistic m_heapStatistic;
+    CHBTimer m_busyTimer;
+    unsigned m_busyEnd;
+    int m_isBusy;
 };
 
 #endif

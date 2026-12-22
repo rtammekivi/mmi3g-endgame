@@ -3,21 +3,23 @@
 
 #pragma interface
 
+#include "CHBWorkerThread.h"
 #include "CHeapAbstractJobWaiter.h"
 
 class CGTaskQueue;
 
-class CGWorkerThread {
+class CGWorkerThread : public CHBWorkerBase {
 public:
     CGWorkerThread();
     virtual ~CGWorkerThread();
-    virtual void run(void *thread) __asm__("FUN_08c876c0");
-    virtual void cancel() __asm__("FUN_08c8769c");
+    virtual int execute() __asm__("FUN_08c876c0");
+    virtual void stop() __asm__("FUN_08c8769c");
     virtual int resume() __asm__("FUN_08c87718");
-    virtual int execute() = 0;
+    virtual int work() = 0;
     virtual int wait(int timeout) __asm__("FUN_08c87730");
 
-    int m_4[10];
+    CHBSemaphore m_event;
+    int m_running;
 };
 
 class CGHeapWorkerThread : public CGWorkerThread, public CHeapAbstractJobWaiter {
@@ -32,7 +34,7 @@ class CGTaskWorkerThread : public CGHeapWorkerThread {
 public:
     CGTaskWorkerThread(CGTaskQueue *queue);
     virtual ~CGTaskWorkerThread();
-    virtual int execute() __asm__("FUN_080b356c");
+    virtual int work() __asm__("FUN_080b356c");
 
     CGTaskQueue *m_queue;
 };
