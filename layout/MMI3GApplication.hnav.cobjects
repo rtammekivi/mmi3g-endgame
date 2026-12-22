@@ -153,6 +153,14 @@ split src/MMI3GApplication/dms/CHBDmsSqlServiceImpl.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExecuteMulti.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExecute.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceTransaction.cc
+split src/MMI3GApplication/dms/CHBDmsTraceOutput.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceJobEvents.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceActions.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceSource.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceFiles.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceCommands.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceAdministration.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceState.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteWithoutTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobEvent.cc

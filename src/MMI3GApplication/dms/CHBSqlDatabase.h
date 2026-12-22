@@ -30,6 +30,16 @@ enum {
     SQL_REMOVE_FAILED = 75
 };
 
+class CHBDmsStatus {
+public:
+    CHBDmsStatus(int code) : m_code(code) {}
+    CHBDmsStatus(const CHBDmsStatus &status) : m_code(status.m_code) {}
+    bool isOk() const { return m_code == SQL_OK; }
+    void set(int code) { m_code = code; }
+
+    int m_code;
+};
+
 class CHBSqlResult {
 public:
     CHBSqlResult(int code);
@@ -43,6 +53,7 @@ public:
     }
     bool isOk() const { return m_code == SQL_OK; }
     void set(int code) { m_code = code; }
+    CHBDmsStatus status() const __asm__("FUN_0833260c");
 
     int m_code;
 };
@@ -89,8 +100,8 @@ struct CHBSqlMetadata {
     CHBSqlMetadata();
     CHBSqlMetadata(int pageSize, int pageCount, int freePages);
 
-    int m_pageCount;
     int m_pageSize;
+    int m_pageCount;
     int m_freePages;
 };
 
@@ -198,6 +209,7 @@ public:
     bool createFunction(const char *name, void *context) __asm__("FUN_083249f8");
     long long lastInsertId() __asm__("FUN_08324b38");
     void setState(int state) __asm__("FUN_08324dcc");
+    int state() const __asm__("FUN_08324dde");
     int openError() const { return m_openError; }
     bool attach(const char *file, const char *name) __asm__("FUN_08326924");
     bool detach(const char *name) __asm__("FUN_083269a0");
