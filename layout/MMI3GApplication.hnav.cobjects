@@ -5970,5 +5970,6 @@ split src/MMI3GApplication/mapviewer/CGMapViewTransition_steps.cc
 split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
 split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapNamingTileCollection_append.cc
+split src/MMI3GApplication/mapviewer/CGMapStyleStreet_drawNames.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
