@@ -4145,6 +4145,8 @@ split src/MMI3GApplication/car/CCarServiceLogDevRangesStaticInit.cc
 split src/MMI3GApplication/car/CCarHandlerEvents.cc
 split src/MMI3GApplication/car/codeCheck.cc
 split src/MMI3GApplication/car/codeReject.cc
+split src/MMI3GApplication/car/CCarBAPRecordFunctions.cc
+split src/MMI3GApplication/car/CCarCDEFRecordFunctions.cc
 split src/MMI3GApplication/swdl/CSPSwdlDevCtrlDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlProgressStubDebug.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
@@ -5558,6 +5560,10 @@ split src/MMI3GApplication/tuner/CDABTunerMethodFunctions.cc
 split src/MMI3GApplication/tuner/CFollowingTunerArrayFunctions.cc
 split src/MMI3GApplication/tuner/CSDARSTunerArrayFunctions.cc
 split src/MMI3GApplication/tuner/CTIMTunerArrayFunctions.cc
+split src/MMI3GApplication/tuner/CDABTunerRecordFunctions.cc
+split src/MMI3GApplication/tuner/CFollowingTunerRecordFunctions.cc
+split src/MMI3GApplication/tuner/CSDARSTunerRecordFunctions.cc
+split src/MMI3GApplication/tuner/CTIMTunerRecordFunctions.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc
