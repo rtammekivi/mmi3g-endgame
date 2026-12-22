@@ -7356,3 +7356,18 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   equals the target's. Declare `f` as returning `void *` (SSSProcess `RecogFile_OpenRead.c`).
 - A call result tested in its own register after the store (`tst r0,r0` with `mov.l r0,@(24,r8)` in the delay slot):
   `if ((a->p = f()) == 0)`. A test of `a->p` in the next statement reloads the field.
+- Two forwarded words that take the first callee-saved registers before `self` (`r8`/`r9`, or `r10`/`r11`), or a pair tested
+  with `tst; bf; tst`, are one `long long` argument. One that no longer fits in the remaining argument registers goes to
+  the stack whole and leaves `r7` unset (MMI3GApplication `CWindowController.cc`, `CHBFunctionPropMotherArrayMap_changes.cc`).
+- A variable that takes `r8`/`r9` ahead of longer-lived ones, with several short lives in the same register: one variable
+  declared at the top and reused (`status` for the result and later the error code, `index` for every lookup).
+- `mov #0,r2` in the delay slot of the first compare of a `switch`, stored in only one case: a local such as
+  `const char *data = 0;` declared before the `switch`. cse reuses its zero.
+- A stored 0 that comes from a flag just tested as zero, where the original loads a fresh 0 (or the other way round): an
+  `if`/`else` before it ends cse's block path, `x = a; if (c) x = b;` does not.
+- A call address kept in a register across a loop only where a reference was bound first
+  (`const T &source = list[i].m_x; i = 1; copy = source;`): the binding moves `&copy` behind the index's last use.
+- The last scratch register of a function differs and nothing else: a spilled constant or call address was reloaded once
+  more or less before it. `-dg` lists the reloads in order (`Reloads for insn`).
+- A virtual call through `r1` drops its result in a `void` function; through `r0` the function returns a value.
+- `shll2; shll2` for `<< 4` on a byte is `digit <<= 4;` on an `unsigned char`.
