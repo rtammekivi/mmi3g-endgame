@@ -3,9 +3,47 @@
 
 #pragma interface
 
-#include "CHBString.h"
+#include "CMediaQuery.h"
 
 struct STimerEvent;
+
+struct SMediaEntry {
+    unsigned long long deviceID;
+    unsigned long long mediaID;
+    int type;
+    CHBString name;
+    CHBString path;
+    int m_28;
+    unsigned flags;
+    int m_36[2];
+    int slotType;
+    int controller;
+    int m_52;
+};
+
+class CMediaEntryList {
+public:
+    const SMediaEntry &operator[](int i) const __asm__("FUN_0876eeec");
+    const SMediaEntry &entry(int i) const __asm__("FUN_08778058");
+    int size() const { return m_count; }
+
+private:
+    int m_count;
+    int m_4[10];
+};
+
+class CPMMEMediaBaseModel {
+public:
+    void setActiveMedia(unsigned long long deviceID, int enabled, unsigned long long mediaID, int a, const int &b) __asm__("FUN_0918d768");
+    const CMediaEntryList &media() const { return m_media; }
+    int mediaState() const { return m_mediaState; }
+
+private:
+    char m_0[100];
+    CMediaEntryList m_media;
+    char m_144[248 - 144];
+    int m_mediaState;
+};
 
 class CPMMEMediaBaseCtrl {
 public:
@@ -37,7 +75,7 @@ public:
     virtual void mediaBaseSlot24();
     virtual void mediaBaseSlot25();
     virtual void mediaBaseSlot26();
-    virtual void mediaBaseSlot27();
+    virtual const SMediaEntry &findMedium(const unsigned long long &mediaID);
     virtual void mediaBaseSlot28();
     virtual void mediaBaseSlot29();
     virtual void mediaBaseSlot30();
@@ -47,7 +85,7 @@ public:
     virtual void mediaBaseSlot34();
     virtual void mediaBaseSlot35();
     virtual void mediaBaseSlot36();
-    virtual void mediaBaseSlot37();
+    virtual void getFolderName(const CMediaEntryList &media, const int &mediaID, CHBString &name);
     virtual void mediaBaseSlot38();
 
 private:
@@ -76,8 +114,10 @@ public:
     virtual ~CPMMEMediaBase();
     void onTimer(const STimerEvent &event) __asm__("FUN_0879d344");
 
-private:
-    char m_36[84];
+protected:
+    char m_36[60 - 36];
+    CPMMEMediaBaseModel *m_mediaModel;
+    char m_64[120 - 64];
 };
 
 class CPersistenceClientBase {
