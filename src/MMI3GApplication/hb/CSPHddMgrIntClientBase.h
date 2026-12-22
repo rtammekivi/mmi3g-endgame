@@ -64,7 +64,8 @@ public:
     virtual int vf40() __asm__("FUN_09033034");
     virtual int vf41() __asm__("FUN_09033048");
     virtual int vf42() __asm__("FUN_0903305c");
-    virtual int vf43() __asm__("FUN_09033070");
+    virtual void responseRemountPartition(const int &partition, int mode, const int &failed)
+        __asm__("FUN_09033070");
     virtual int vf44() __asm__("FUN_09033084");
     virtual int vf45() __asm__("FUN_09033098");
     virtual int vf46() __asm__("FUN_090330ac");

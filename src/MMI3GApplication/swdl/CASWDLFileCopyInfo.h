@@ -10,6 +10,7 @@ template <> CHBString &CHBList<CHBString>::operator[](int i);
 template <> const CHBString &CHBList<CHBString>::operator[](int i) const;
 template <> CHBList<CHBString>::CHBList();
 template <> CHBList<CHBString>::~CHBList();
+template <> void CHBList<CHBString>::clear();
 template <> CHBList<int>::CHBList();
 template <> CHBList<int> &CHBList<int>::operator=(const CHBList<int> &other);
 template <> CHBList<int>::~CHBList();

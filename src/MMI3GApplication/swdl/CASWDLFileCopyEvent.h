@@ -12,6 +12,9 @@ struct CASWDLFileCopyEventData {
         m_failed = failed;
     }
 
+    void setInfo(const CASWDLFileCopyInfo &info) { m_info = info; }
+    void setError(int error) { m_error = error; }
+
     int m_0[2];
     CASWDLFileCopyInfo m_info;
     int m_1c4;
@@ -29,6 +32,17 @@ public:
 
     int m_4[4];
     CASWDLFileCopyEventData m_data;
+};
+
+class CSwdlStateEvent {
+public:
+    static CSwdlStateEvent *create() __asm__("FUN_0862c7e0");
+    virtual ~CSwdlStateEvent();
+    virtual void slot2();
+    virtual void send();
+
+    int m_4[5];
+    int m_state;
 };
 
 class CASWDLFileCopyEventCreator {

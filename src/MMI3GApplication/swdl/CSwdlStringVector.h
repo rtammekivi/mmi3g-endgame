@@ -14,6 +14,7 @@ public:
     int count() const __asm__("FUN_0860cfc8");
     CSwdlString &operator[](int i) __asm__("FUN_0860fb94");
     const CSwdlString &operator[](int i) const __asm__("FUN_0860f880");
+    int indexOf(const CSwdlString &value) const __asm__("FUN_0860eac0");
     void clear() __asm__("FUN_08622adc");
     void append(const CSwdlString &value) __asm__("FUN_08616010");
     void remove(int i) __asm__("FUN_08637890");

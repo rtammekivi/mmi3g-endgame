@@ -29,25 +29,50 @@ private:
     int m_4;
 };
 
-struct CASWDLDeviceVersions {
-    CHBString m_device;
-    int m_4[8];
+enum CASWDLCheckResult {
+    CASWDLNotActivated = 1,
+    CASWDLUpgrade,
+    CASWDLNoUpdate,
+    CASWDLDowngrade,
+    CASWDLIncompatible,
+    CASWDLCheckError,
+    CASWDLCorrupted,
+    CASWDLIgnored
 };
 
-struct CSwdlLanguage {
-    CSwdlLanguage();
-    ~CSwdlLanguage();
+extern const char sNoText[] __asm__("s_095b0a00");
 
-    int m_0[3];
+struct CASWDLDeviceVersions {
+    CASWDLDeviceVersions(const CHBString &device = CHBString(sNoText), const CHBString &m4 = CHBString(sNoText),
+                         const CHBString &m8 = CHBString(sNoText), const CHBString &mc = CHBString(sNoText),
+                         const CHBString &modules = CHBString(sNoText), const CHBString &m14 = CHBString(sNoText),
+                         const CHBString &m18 = CHBString(sNoText), int m1c = -1, int m20 = -1);
+    ~CASWDLDeviceVersions();
+    CASWDLDeviceVersions &operator=(const CASWDLDeviceVersions &other) __asm__("FUN_0861554c");
+
+    CHBString m_device;
+    CHBString m_4;
+    CHBString m_8;
+    CHBString m_c;
+    CHBString m_modules;
+    CHBString m_14;
+    CHBString m_18;
+    int m_1c;
+    int m_20;
 };
 
 template <> CHBList<CASWDLDeviceVersions>::CHBList();
 template <> CASWDLDeviceVersions &CHBList<CASWDLDeviceVersions>::operator[](int i);
 template <> CHBList<CASWDLDeviceVersions>::~CHBList();
 template <> CHBList<CHBList<CHBString> >::CHBList();
+template <> CHBList<CHBString> &CHBList<CHBList<CHBString> >::operator[](int i);
+template <> void CHBList<CHBList<CHBString> >::append(const CHBList<CHBString> &value);
 template <> CHBList<CHBList<CHBString> >::~CHBList();
-template <> CHBList<CSwdlLanguage>::CHBList();
-template <> CHBList<CSwdlLanguage>::~CHBList();
+template <> const CASWDLCheckResult &CHBList<CASWDLCheckResult>::operator[](int i) const;
+template <> CHBList<CHBList<CASWDLCheckResult> >::CHBList();
+template <> CHBList<CASWDLCheckResult> &CHBList<CHBList<CASWDLCheckResult> >::operator[](int i);
+template <> void CHBList<CHBList<CASWDLCheckResult> >::append(const CHBList<CASWDLCheckResult> &value);
+template <> CHBList<CHBList<CASWDLCheckResult> >::~CHBList();
 
 class CHBEvent;
 
@@ -72,7 +97,7 @@ public:
     virtual void onEvent(CHBEvent *event) __asm__("FUN_086495bc");
     virtual int vf7() __asm__("FUN_0864388c");
     virtual int vf8() __asm__("FUN_08643864");
-    virtual int vf43() __asm__("FUN_086476dc");
+    virtual void responseRemountPartition(const int &partition, int mode, const int &failed) __asm__("FUN_086476dc");
     virtual int vf9() __asm__("FUN_08645034");
     virtual void onTimer(int timer) __asm__("FUN_086475f4");
 
@@ -116,6 +141,14 @@ public:
     void import(const CHBList<CHBString> &entries) __asm__("FUN_08644590");
     void setCheckModeOf(const CHBString &device, int mode) __asm__("FUN_08644b18");
     int remountNext() __asm__("FUN_08644e1c");
+    void readCompatibilityFile(const CHBString &path, CASWDLFileCopyInfo &info) __asm__("FUN_08645188");
+    void setAllCheckModes(int mode) __asm__("FUN_08645954");
+    void setCheckResult(const CHBString &device, const CHBList<CHBString> &versions, const CHBList<CASWDLCheckResult> &results, int isNew)
+        __asm__("FUN_086465b4");
+    void recheck() __asm__("FUN_08646c9c");
+    int preSpeechJob(const CASWDLFileCopyInfoVector &infos) __asm__("FUN_08647414");
+    CSwdlStringVector deviceNames() __asm__("FUN_086478e8");
+    void exportEntries(CSwdlStringVector &entries) __asm__("FUN_086479b0");
     void select(const CASWDLFileCopyInfo &info) __asm__("FUN_086450d8");
     void updateCheckMode(CASWDLFileCopyInfo &info) __asm__("FUN_08645114");
 
@@ -144,9 +177,9 @@ private:
     CSwdlTimer m_timer;
     CASWDLFileCopy *m_copy;
     CSwdlSemaphore m_semaphore;
-    CHBList<CHBString> m_2e8;
-    CHBList<CHBList<CHBString> > m_2f8;
-    CHBList<CSwdlLanguage> m_314;
+    CHBList<CHBString> m_cachedDevices;
+    CHBList<CHBList<CHBString> > m_cachedVersions;
+    CHBList<CHBList<CASWDLCheckResult> > m_cachedResults;
 };
 
 #endif

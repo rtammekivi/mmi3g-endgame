@@ -18,6 +18,7 @@ public:
     CSwdlString &operator+=(unsigned value) __asm__("FUN_086e3a00");
     CSwdlString &operator<<(const CSwdlString &s) __asm__("FUN_08609df0");
     CSwdlString &operator<<(int value) __asm__("FUN_086e3d10");
+    CSwdlString &operator<<(unsigned value) __asm__("FUN_086e3a00");
     bool operator==(const char *s) const __asm__("FUN_08609d2c");
     bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
     CSwdlString substr(int from, int to) const __asm__("FUN_08609bb0");

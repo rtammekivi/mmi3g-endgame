@@ -3005,4 +3005,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   - `08644e1c` (`CASWDLFileCopyManager::remountNext`): skips the infos whose target directory is in `m_remounted`, else starts
     one remount and returns 1. The firmware recomputes the stack slot addresses and `this + 0x27c` in the remount branch and
     keeps `this` in `r11`; ours keeps the slot address in `r12` and spills `this`. Ruled out: loop and branch shapes, the
-    remount as an inline member, no gcse, no loop optimizer.
+    remount as an inline member, no gcse (with the same shapes), no loop optimizer.
+  - `086465b4` (`CASWDLFileCopyManager::setCheckResult`): 128 lines differ, all from the second string temporary's address,
+    which ours keeps in `r13` and the firmware recomputes, with `~CHBString` in `r13` instead. The firmware also evaluates
+    `versions[n]` before `device + ":"`; without a local for it everything but that order matches. Ruled out: a reference or
+    pointer local, inline join helpers, nested `operator+` calls, no gcse.

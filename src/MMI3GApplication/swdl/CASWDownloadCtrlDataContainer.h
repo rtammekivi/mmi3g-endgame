@@ -79,6 +79,7 @@ public:
     int bootDevice() const __asm__("FUN_0867b77c");
     int metaInfoCrc() const __asm__("FUN_08676a8c");
     void setError(const CSwdlString &device, int error, const CSwdlString &detail, int extra) __asm__("FUN_08688f70");
+    CSwdlStringVector failedDevices() const __asm__("FUN_086807d4");
     CSwdlString finalizePath() const __asm__("FUN_0867516c");
     int isDowngradeAllowed() const __asm__("FUN_0867bf0c");
     CSwdlString mediumPath() const __asm__("FUN_086750d8");

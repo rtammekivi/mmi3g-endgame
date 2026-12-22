@@ -7167,3 +7167,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`a && b && c` where ours computes two of the tests without a branch (`negc; movt; tst`)**: bracket a pair, `a && (b && c)`.
 - **A member store or its address `add` one slot off between other stores**: a one-field wrapper class with inline methods was
   used; a plain member assigned in the initialiser list or directly gives the original order.
+- **Local addresses and callees recomputed after a loop or join where ours keeps them in a register**: try the function in its
+  own file with `-fno-gcse`.
+- **A large unused gap in the frame**: a temporary in a branch that is dead because its condition is a local set to 0
+  (`int isReported = 0; if (isReported) Creator(kind).event()->send();`). A literal `if (0)` allocates nothing.
+- **`CHBList<int>` calls bound to a twin copy of `operator[]`**: the element is an enum, which gets its own instance.
