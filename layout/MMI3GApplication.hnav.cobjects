@@ -3864,6 +3864,8 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CBitWriter.cc
+split src/MMI3GApplication/nav/CPlotCommand.cc
 split src/MMI3GApplication/nav/CIndexedFlags.cc
 split src/MMI3GApplication/nav/CWayPointerList.cc
 split src/MMI3GApplication/nav/CWayIdTable.cc
