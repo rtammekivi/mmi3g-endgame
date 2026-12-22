@@ -177,6 +177,29 @@ int scriptExecute(script_t *script, script_func_t func)
     return ret;
 }
 
+void scriptRun(script_t *script, const char *name)
+{
+    if (script != NULL && name != NULL) {
+        script->file = fopen(name, "r");
+        if (script->file != NULL) {
+            TRACE_DEBUG1("Execute script file '%s'", name);
+            script->state = SCRIPT_RUNNING;
+            do {
+                if (fgets(script->line, script->size, script->file) == NULL)
+                    break;
+                if (scriptExecute(script, NULL) == 0)
+                    break;
+            } while (script->state == SCRIPT_RUNNING);
+            fclose(script->file);
+            script->file = NULL;
+            script->state = SCRIPT_TERMINATED;
+            TRACE_DEBUG1("Script file '%s' terminated", name);
+        } else {
+            TRACE_DEBUG1("Script file '%s' not found", name);
+        }
+    }
+}
+
 int scriptInt(const char *args)
 {
     int value = 0;

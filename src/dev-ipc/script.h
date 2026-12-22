@@ -12,12 +12,19 @@ typedef struct command {
     struct command *next;
 } command_t;
 
+typedef enum script_state {
+    SCRIPT_NONE,
+    SCRIPT_RUNNING,
+    SCRIPT_STOPPING,
+    SCRIPT_TERMINATED
+} script_state_t;
+
 typedef struct script {
     FILE *file;
     char *line;
     unsigned size;
     command_t *commands;
-    int state;
+    script_state_t state;
 } script_t;
 
 void scriptDestroy(script_t *script) __asm__("FUN_0804abc0");
