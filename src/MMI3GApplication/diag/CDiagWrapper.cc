@@ -15,42 +15,43 @@ enum {
 CDiagKey &CDiagKey::operator=(const CDiagKey &other)
 {
     if (this != &other) {
-        m_command = other.m_command;
         m_scope = other.m_scope;
         m_id = other.m_id;
-        m_type = other.m_type;
+        m_index = other.m_index;
+        m_operation = other.m_operation;
     }
     return *this;
 }
 
 int CDiagKey::operator<(const CDiagKey &other) const
 {
-    if (m_command == other.m_command) {
-        if (m_scope == other.m_scope) {
-            if (m_id == other.m_id)
-                return m_type > other.m_type;
-            return m_id > other.m_id;
+    if (m_scope == other.m_scope) {
+        if (m_id == other.m_id) {
+            if (m_index == other.m_index)
+                return m_operation > other.m_operation;
+            return m_index > other.m_index;
         }
-        return m_scope > other.m_scope;
+        return m_id > other.m_id;
     }
-    return m_command > other.m_command;
+    return m_scope > other.m_scope;
 }
 
-int CDiagWrapperImpl::sendReply(int command, int scope, int id, int type, int data, int result)
+int CDiagWrapperImpl::sendReply(int operation, int scope, int id, int subIndex, CDiagParameters *parameters,
+                                CDiagParameters *&result)
 {
     if (m_transport)
-        return m_transport->sendReply(command, scope, id, type, data, result);
+        return m_transport->sendReply(operation, scope, id, subIndex, parameters, result);
     return 0;
 }
 
-CDiagClient *CDiagWrapperImpl::nextClient(CDiagClientList *clients, int type, int first, int *more)
+CDiagClient *CDiagWrapperImpl::nextClient(CDiagClientList *clients, int operation, int first, int *more)
 {
     CDiagClient *client = 0;
     if (!clients) {
         *more = 0;
         return client;
     }
-    switch (type) {
+    switch (operation) {
     case DIAG_SUBSCRIBE:
         if (first)
             m_next = 0;
@@ -80,7 +81,7 @@ CDiagClient *CDiagWrapperImpl::nextClient(CDiagClientList *clients, int type, in
     return client;
 }
 
-void CDiagWrapperImpl::setHandler(int id, void *context, short type)
+void CDiagWrapperImpl::setHandler(int id, void *context, short operation)
 {
     CDiagHandler *handler = 0;
     int index = m_handlers.find(id);
@@ -89,22 +90,24 @@ void CDiagWrapperImpl::setHandler(int id, void *context, short type)
         delete handler;
         handler = 0;
     }
-    handler = new CDiagHandler(type, context);
+    handler = new CDiagHandler(operation, context);
     m_handlers.remove(id);
     m_handlers.insert(id, handler);
 }
 
-int CDiagWrapper::receive(int command, int scope, int id, unsigned char type, int data, int size, int isDenied)
+int CDiagWrapper::receive(int scope, int id, int subIndex, unsigned char operation, CDiagParameters *parameters,
+                          int unused, int isDenied)
 {
-    return m_impl->receive(command, scope, id, type, data, size, isDenied);
+    return m_impl->receive(scope, id, subIndex, operation, parameters, unused, isDenied);
 }
 
-int CDiagWrapperImpl::registerClient(int command, int scope, int id, unsigned char type, CDiagClient *client, int unique)
+int CDiagWrapperImpl::registerClient(int scope, int id, int subIndex, unsigned char operation, CDiagClient *client,
+                                     int unique)
 {
     int isNew = 0;
     if (!client)
         return 0;
-    CDiagKey key(command, scope, id, type);
+    CDiagKey key(scope, id, subIndex, operation);
     unsigned short index = m_clients.find(key);
     CDiagClientList *clients;
     if (index != NO_CLIENTS) {
@@ -125,14 +128,15 @@ int CDiagWrapperImpl::registerClient(int command, int scope, int id, unsigned ch
     return isNew;
 }
 
-int CDiagWrapper::notify(int command, int scope, int id, short type)
+int CDiagWrapper::notify(int scope, int id, int subIndex, short operation)
 {
-    return m_impl->notify(command, scope, id, type);
+    return m_impl->notify(scope, id, subIndex, operation);
 }
 
-int CDiagWrapperImpl::unregisterClient(int command, int scope, int id, int data, CDiagClient *client, int keep, int confirm)
+int CDiagWrapperImpl::unregisterClient(int scope, int id, int subIndex, CDiagParameters *parameters,
+                                       CDiagClient *client, int keep, int confirm)
 {
-    CDiagKey key(command, scope, id, DIAG_SUBSCRIBE);
+    CDiagKey key(scope, id, subIndex, DIAG_SUBSCRIBE);
     int isLast = 0;
     unsigned short index = m_clients.find(key);
     if (index != NO_CLIENTS) {
@@ -151,9 +155,9 @@ int CDiagWrapperImpl::unregisterClient(int command, int scope, int id, int data,
     }
     if ((keep == 1 || !isLast) != 0)
         return 1;
-    if (confirm && !registerClient(command, scope, id, DIAG_UNSUBSCRIBE, client, 1))
+    if (confirm && !registerClient(scope, id, subIndex, DIAG_UNSUBSCRIBE, client, 1))
         return 0;
     if (m_transport)
-        m_transport->sendRequest(DIAG_UNSUBSCRIBE, command, scope, (short)id, data, -2);
+        m_transport->sendRequest(DIAG_UNSUBSCRIBE, scope, id, subIndex, parameters, -2);
     return 1;
 }

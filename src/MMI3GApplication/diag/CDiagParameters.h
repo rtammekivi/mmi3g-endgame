@@ -132,6 +132,7 @@ public:
     virtual int size() const;
     virtual const char *toString() const;
     void serialize(unsigned char *to, const CDiagByteOrder &order) const __asm__("FUN_08fd648c");
+    void serialize(unsigned char *to) const __asm__("FUN_08fd64e8");
     const CDiagParameter &parameter(unsigned index, EDiagAccess access) const __asm__("FUN_08fd65b0");
     CDiagParameter &parameter(unsigned index, EDiagAccess access) __asm__("FUN_08fd6850");
     signed char int8(unsigned index) const __asm__("FUN_08fd6780");

@@ -5,28 +5,31 @@
 
 #include "diagLog.h"
 
+class CDiagParameters;
+class CDiagTransport;
+
 typedef __SIZE_TYPE__ size_t;
 
 void *operator new(size_t size) throw();
 
 class CDiagKey {
 public:
-    CDiagKey(int command, int scope, int id, unsigned char type);
+    CDiagKey(int scope, int id, int subIndex, unsigned char operation);
     CDiagKey &operator=(const CDiagKey &other) __asm__("FUN_08fd71c6");
     int operator<(const CDiagKey &other) const __asm__("FUN_08fd71f2");
 
 private:
-    int m_command;
     int m_scope;
     int m_id;
-    unsigned char m_type;
+    int m_index;
+    unsigned char m_operation;
 };
 
 class CDiagClient {
 public:
     virtual ~CDiagClient();
     virtual void onState(int state);
-    virtual void onRequest(int command, int scope, int data, int type);
+    virtual void onRequest(int scope, int id, CDiagParameters *parameters, int operation);
 };
 
 class CDiagClientList {
@@ -64,11 +67,11 @@ private:
 
 class CDiagHandler {
 public:
-    CDiagHandler(short type, void *context);
+    CDiagHandler(short operation, void *context);
     ~CDiagHandler();
 
 private:
-    short m_type;
+    short m_operation;
     void *m_context;
 };
 
@@ -91,22 +94,26 @@ private:
 class CDiagTransport {
 public:
     virtual ~CDiagTransport();
-    virtual void sendRequest(int type, int command, int scope, int id, int data, int result);
-    virtual int sendReply(int command, int scope, int id, int type, int data, int result);
+    virtual void sendRequest(int operation, int scope, int id, short subIndex, CDiagParameters *parameters, int type);
+    virtual int sendReply(int operation, int scope, int id, int subIndex, CDiagParameters *parameters,
+                          CDiagParameters *&result);
 };
 
 class CDiagWrapperImpl {
 public:
-    CDiagClient *nextClient(CDiagClientList *clients, int type, int first, int *more) __asm__("FUN_08fd757c");
-    void setHandler(int id, void *context, short type) __asm__("FUN_08fd80f8");
-    int receive(int command, int scope, int id, unsigned char type, int data, int size, int isDenied)
+    CDiagClient *nextClient(CDiagClientList *clients, int operation, int first, int *more) __asm__("FUN_08fd757c");
+    void setHandler(int id, void *context, short operation) __asm__("FUN_08fd80f8");
+    int receive(int scope, int id, int subIndex, unsigned char operation, CDiagParameters *parameters, int unused,
+                int isDenied)
         __asm__("FUN_08fd837c");
-    int registerClient(int command, int scope, int id, unsigned char type, CDiagClient *client, int unique)
+    int registerClient(int scope, int id, int subIndex, unsigned char operation, CDiagClient *client, int unique)
         __asm__("FUN_08fd87d4");
-    int unregisterClient(int command, int scope, int id, int data, CDiagClient *client, int keep, int confirm)
+    int unregisterClient(int scope, int id, int subIndex, CDiagParameters *parameters, CDiagClient *client, int keep,
+                         int confirm)
         __asm__("FUN_08fd8de8");
-    int sendReply(int command, int scope, int id, int type, int data, int result) __asm__("FUN_08fd7274");
-    int notify(int command, int scope, int id, short type) __asm__("FUN_08fd89c0");
+    int sendReply(int operation, int scope, int id, int subIndex, CDiagParameters *parameters,
+                  CDiagParameters *&result) __asm__("FUN_08fd7274");
+    int notify(int scope, int id, int subIndex, short operation) __asm__("FUN_08fd89c0");
 
 private:
     CDiagTransport *m_transport;
@@ -118,9 +125,12 @@ private:
 
 class CDiagWrapper {
 public:
-    int receive(int command, int scope, int id, unsigned char type, int data, int size, int isDenied)
+    static CDiagWrapper *instance() __asm__("FUN_08fd7810");
+    void setTransport(CDiagTransport *transport) __asm__("FUN_08fd72e0");
+    int receive(int scope, int id, int subIndex, unsigned char operation, CDiagParameters *parameters, int unused,
+                int isDenied)
         __asm__("FUN_08fd84b4");
-    int notify(int command, int scope, int id, short type) __asm__("FUN_08fd8a38");
+    int notify(int scope, int id, int subIndex, short operation) __asm__("FUN_08fd8a38");
 
 private:
     CDiagWrapperImpl *m_impl;
