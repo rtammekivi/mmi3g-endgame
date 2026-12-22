@@ -29,9 +29,6 @@ extern const char sGotAnUnexpectedEventInCSPHBtPresCtrlNotificationEventX[] __as
 class CSPHTelephonyNotificationEvent : public CEngineeringNotificationEvent {
 };
 
-class CSPHBtPresCtrlNotificationEvent : public CEngineeringNotificationEvent {
-};
-
 void CEngineeringAccessPresCtrlTelephony::requestWriteInt(const EngKey &key, const int &value)
 {
     CHBTrace trace(&traceRequestWriteInt);

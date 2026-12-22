@@ -379,16 +379,16 @@ void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPAudioManag
                 case 17:
                     switch (setting.type) {
                     case 1:
-                        m_entertainmentLowering = setting.value;
-                        trace.info(sChangeEntertainmentVolumeLoweringTo, setting.value, m_entertainmentLowering);
+                        m_limits.m_entertainmentLowering = setting.value;
+                        trace.info(sChangeEntertainmentVolumeLoweringTo, setting.value, m_limits.m_entertainmentLowering);
                         break;
                     case 2:
-                        m_entertainmentMin = setting.value;
-                        trace.info(sChangeEntertainmentMinTo, setting.value, m_entertainmentMin);
+                        m_limits.m_entertainmentMin = setting.value;
+                        trace.info(sChangeEntertainmentMinTo, setting.value, m_limits.m_entertainmentMin);
                         break;
                     case 3:
-                        m_entertainmentMax = setting.value;
-                        trace.info(sChangeEntertainmentMaxTo, setting.value, m_entertainmentMax);
+                        m_limits.m_entertainmentMax = setting.value;
+                        trace.info(sChangeEntertainmentMaxTo, setting.value, m_limits.m_entertainmentMax);
                         break;
                     default:
                         trace.info(sWrongSettingTypeI, setting.type);
@@ -398,12 +398,12 @@ void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPAudioManag
                 case 60:
                     switch (setting.type) {
                     case 2:
-                        m_sdsMin = setting.value;
-                        trace.info(sChangeSdsMinTo, setting.value, m_sdsMin);
+                        m_limits.m_sdsMin = setting.value;
+                        trace.info(sChangeSdsMinTo, setting.value, m_limits.m_sdsMin);
                         break;
                     case 3:
-                        m_sdsMax = setting.value;
-                        trace.info(sChangeSdsMaxTo, setting.value, m_sdsMax);
+                        m_limits.m_sdsMax = setting.value;
+                        trace.info(sChangeSdsMaxTo, setting.value, m_limits.m_sdsMax);
                         break;
                     default:
                         trace.info(sWrongSettingTypeIi, setting.type);
@@ -413,12 +413,12 @@ void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPAudioManag
                 case 62:
                     switch (setting.type) {
                     case 2:
-                        m_naviMin = setting.value;
-                        trace.info(sChangeNaviMinTo, setting.value, m_naviMin);
+                        m_limits.m_naviMin = setting.value;
+                        trace.info(sChangeNaviMinTo, setting.value, m_limits.m_naviMin);
                         break;
                     case 3:
-                        m_naviMax = setting.value;
-                        trace.info(sChangeNaviMaxTo, setting.value, m_naviMax);
+                        m_limits.m_naviMax = setting.value;
+                        trace.info(sChangeNaviMaxTo, setting.value, m_limits.m_naviMax);
                         break;
                     default:
                         trace.info(sWrongSettingTypeIii, setting.type);
@@ -428,12 +428,12 @@ void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPAudioManag
                 case 61:
                     switch (setting.type) {
                     case 2:
-                        m_telephoneMin = setting.value;
-                        trace.info(sChangeTelephoneMinTo, setting.value, m_telephoneMin);
+                        m_limits.m_telephoneMin = setting.value;
+                        trace.info(sChangeTelephoneMinTo, setting.value, m_limits.m_telephoneMin);
                         break;
                     case 3:
-                        m_telephoneMax = setting.value;
-                        trace.info(sChangeTelephoneMaxTo, setting.value, m_telephoneMax);
+                        m_limits.m_telephoneMax = setting.value;
+                        trace.info(sChangeTelephoneMaxTo, setting.value, m_limits.m_telephoneMax);
                         break;
                     default:
                         trace.info(sWrongSettingTypeIv, setting.type);
@@ -443,12 +443,12 @@ void CEngineeringAccessPresCtrlAudioManagement::processEvent(const CSPAudioManag
                 case 65:
                     switch (setting.type) {
                     case 2:
-                        m_trafficMin = setting.value;
-                        trace.info(sChangeTrafficMinTo, setting.value, m_trafficMin);
+                        m_limits.m_trafficMin = setting.value;
+                        trace.info(sChangeTrafficMinTo, setting.value, m_limits.m_trafficMin);
                         break;
                     case 3:
-                        m_trafficMax = setting.value;
-                        trace.info(sChangeTrafficMaxTo, setting.value, m_trafficMax);
+                        m_limits.m_trafficMax = setting.value;
+                        trace.info(sChangeTrafficMaxTo, setting.value, m_limits.m_trafficMax);
                         break;
                     default:
                         trace.info(sWrongSettingTypeV, setting.type);

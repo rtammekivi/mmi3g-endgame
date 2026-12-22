@@ -36,17 +36,19 @@ private:
     short m_200;
     int m_204;
     int m_208;
-    short m_entertainmentLowering;
-    short m_entertainmentMin;
-    short m_entertainmentMax;
-    short m_sdsMin;
-    short m_sdsMax;
-    short m_naviMin;
-    short m_naviMax;
-    short m_telephoneMin;
-    short m_telephoneMax;
-    short m_trafficMin;
-    short m_trafficMax;
+    struct {
+        short m_entertainmentLowering;
+        short m_entertainmentMin;
+        short m_entertainmentMax;
+        short m_sdsMin;
+        short m_sdsMax;
+        short m_naviMin;
+        short m_naviMax;
+        short m_telephoneMin;
+        short m_telephoneMax;
+        short m_trafficMin;
+        short m_trafficMax;
+    } m_limits;
 };
 
 #endif

@@ -23,7 +23,7 @@ CEngineeringAccessPresCtrlAudioManagement::CEngineeringAccessPresCtrlAudioManage
       m_200(0),
       m_204(0),
       m_208(0),
-      m_212()
+      m_limits()
 {
 
     CHBTrace trace(&traceCtor);
