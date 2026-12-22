@@ -3381,9 +3381,6 @@ Parked:
   - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
     with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
     Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
-  - `08520c4c` (`CPersistencyClientEntry` constructor, class in `persistence/CPersistencyClientEntry.h`; 10 differences):
-    all code matches but the first block, where the firmware puts the store of the profile argument into the delay slot of
-    the role name copy and ours stores it before the vtable. Ruled out: base classes with inline constructors, `bool` flag.
   - `CPersistencyRegistration` (class in `persistence/CPersistencyRegistration.h`): `08516d28` (`setProfileDataOfProfile`)
     swaps the registers of `this` and `&m_profile`; `08517028` (`getProfileDataOfProfile`) matches with
     `const unsigned char current = m_profile` but for `cmp/eq r7,r1`

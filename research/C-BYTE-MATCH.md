@@ -8303,3 +8303,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   m_usedSize += result;`) ends the parameter's life early (CPersistencyFileCache::insert).
 - A flag cleared in a `break` path swaps registers with `this` depending on which side of that path's call the
   `isStarted = 0;` stands: after the trace call its zero is set later and the flag is allocated first.
+- A by-value parameter whose address is taken (passed on as `const T &`) is stored to its stack slot at entry. When
+  the original has that store later in the first block (in the delay slot of the first call, after the vtable store),
+  declare the parameter `const` in the definition: the mangled name stays, the store moves
+  (CPersistencyClientEntry constructor).
+- Two zero stores into locals sharing one call-saved zero register (`mov.l r10,@r11` ... `mov.b r10,@r9`) show where
+  each `= 0` declaration stands: a store in a call's delay slot was the statement right before that call.
+- Three branches for `a && b && c` against `movt`/`negc`/`and` in ours: fold merged the last two tests because the
+  third operand is a comparison of a plain local (`simple_operand_p`). A `bool` local or any non-variable operand
+  keeps the branches.
