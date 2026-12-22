@@ -286,8 +286,8 @@ int sRecorder_PersDataMemoGetFileName(struct sRecorder *rec, const char *group, 
             CDC_ThrowMsg(rec->cdispatcher, s_0814b78c, s_0814acec, 3658, 1, 1);
             ret = 7;
         } else {
-            if (rec->memoDir == 0) {
-                if (SS_GetMemoPath(rec->cdispatcher, s_0814b7cc, s_0814a520, &rec->memoDir) != 1) {
+            if (rec->memoFilePath == 0) {
+                if (SS_GetMemoPath(rec->cdispatcher, s_0814b7cc, s_0814a520, &rec->memoFilePath) != 1) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814b7dc, s_0814acec, 3671, 1, 1);
                     ret = 7;
                 }
@@ -296,7 +296,7 @@ int sRecorder_PersDataMemoGetFileName(struct sRecorder *rec, const char *group, 
                 if (ConfigMgr_GetValueStringElem(rec->persDataConfigMgr, group, name, 0, &str, &len) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814b81c, s_0814acec, 3689, 1, 1);
                     ret = 7;
-                } else if (sRecorder_FileNameCreate(rec, name, rec->memoDir, file) != 0) {
+                } else if (sRecorder_FileNameCreate(rec, name, rec->memoFilePath, file) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814b868, s_0814acec, 3696, 1, 1);
                     ret = 7;
                 } else if (dynstring_append(file, s_0814b8b0) != 0) {
@@ -331,22 +331,22 @@ int sRecorder_EncoderPrepare(struct sRecorder *rec)
             }
         }
         if (ret == 0) {
-            if (StarRec_IoFileInit(&rec->audio.file, rec->encoderFile, 3, 2) != 0) {
+            if (StarRec_IoFileInit(&rec->audio.file, rec->tmpMemoFile, 3, 2) != 0) {
                 CDC_ThrowMsg(rec->cdispatcher, s_0814b9a8, s_0814acec, 4045, 1, 1);
                 ret = 7;
             } else if (itostr(rec->audio.sampleRate, &rate) != 1) {
                 CDC_ThrowMsg(rec->cdispatcher, s_0814b9e4, s_0814acec, 4054, 1, 1);
                 ret = 7;
-            } else if (StarRec_EncoderMgr_SetParam(rec->encoderMgr, rec->encoderId, s_0814ba14, rate) != 0) {
+            } else if (StarRec_EncoderMgr_SetParam(rec->encoderMgr, rec->encoderName, s_0814ba14, rate) != 0) {
                 CDC_ThrowMsg(rec->cdispatcher, s_0814ba28, s_0814acec, 4063, 1, 1);
                 ret = 7;
-            } else if (StarRec_EncoderMgr_Prepare(rec->encoderMgr, rec->encoderId, rec->audio.file,
-                                                  sRecorder_EncoderReadSrc, rec) != 0) {
+            } else if (StarRec_EncoderMgr_Prepare(rec->encoderMgr, rec->encoderName, rec->audio.file,
+                                                  sRecorder_CBEncoder, rec) != 0) {
                 CDC_ThrowMsg(rec->cdispatcher, s_0814ba6c, s_0814acec, 4076, 1, 1);
                 ret = 7;
             } else {
                 rec->encoderPrepared = 1;
-                if (StarRec_EncoderMgr_WriteHeader(rec->encoderMgr, rec->encoderId) != 0) {
+                if (StarRec_EncoderMgr_WriteHeader(rec->encoderMgr, rec->encoderName) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814bab0, s_0814acec, 4093, 1, 1);
                     ret = 7;
                 }
@@ -364,7 +364,7 @@ int sRecorder_EncoderPrepare(struct sRecorder *rec)
             if (rec->audio.file != 0)
                 StarRec_IoFileClose(&rec->audio.file);
             if (rec->encoderPrepared == 1) {
-                StarRec_EncoderMgr_Abort(rec->encoderMgr, rec->encoderId);
+                StarRec_EncoderMgr_Abort(rec->encoderMgr, rec->encoderName);
                 rec->encoderPrepared = 0;
             }
         }

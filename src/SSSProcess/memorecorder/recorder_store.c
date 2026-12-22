@@ -343,7 +343,7 @@ int sRecorder_GCFSendEvent(struct sRecorder *rec, const char *name)
         CDC_ThrowMsg(rec->cdispatcher, s_0814d088, s_0814acec, 7908, 1, 1);
         ret = 1;
     } else {
-        if (GCFStruct_CreateEvnt(rec->rsuid, name, &evnt) != 0) {
+        if (GCFStruct_CreateEvnt(rec->eventAddr, name, &evnt) != 0) {
             CDC_ThrowMsg(rec->cdispatcher, s_0814d0c8, s_0814acec, 7917, 1, 1);
             ret = 7;
         } else if (CDispatcher_SendGCFStruct2Router(rec->cdispatcher, evnt) != 0) {

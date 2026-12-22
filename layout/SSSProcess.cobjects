@@ -222,6 +222,8 @@
 08084b24 src/SSSProcess/memorecorder/recorder_prepare.c
 08085ccc src/SSSProcess/memorecorder/recorder_store.c
 08086f88 src/SSSProcess/memorecorder/recorder_recording.c
+08088940 src/SSSProcess/memorecorder/recorder_callbacks.c
+0808a534 src/SSSProcess/memorecorder/recorder_requests.c
 08090854 src/SSSProcess/SCLList_1100.c
 08090ca8 src/SSSProcess/SCLList_1103.c
 080910b0 src/SSSProcess/SCLList_1108.c

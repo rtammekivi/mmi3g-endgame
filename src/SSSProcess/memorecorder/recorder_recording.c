@@ -51,36 +51,36 @@ int sRecorder_RecordingReset(struct sRecorder *rec)
         ret = 1;
     } else {
         rec->state = 0;
-        rec->f32 = 0;
+        rec->stateSaved = 0;
         if (rec->inputChName != 0) {
             internStarRec_PAL_free(rec->inputChName);
             rec->inputChName = 0;
         }
         rec->inputCtrl = 0;
         rec->channel = 0;
-        if (rec->rsuid != 0) {
-            internStarRec_PAL_free(rec->rsuid);
-            rec->rsuid = 0;
+        if (rec->eventAddr != 0) {
+            internStarRec_PAL_free(rec->eventAddr);
+            rec->eventAddr = 0;
         }
-        if (rec->f140 != 0) {
-            internStarRec_PAL_free(rec->f140);
-            rec->f140 = 0;
+        if (rec->memoGroup != 0) {
+            internStarRec_PAL_free(rec->memoGroup);
+            rec->memoGroup = 0;
         }
-        if (rec->f144 != 0) {
-            internStarRec_PAL_free(rec->f144);
-            rec->f144 = 0;
+        if (rec->memoName != 0) {
+            internStarRec_PAL_free(rec->memoName);
+            rec->memoName = 0;
         }
-        if (rec->memoDir != 0) {
-            internStarRec_PAL_free(rec->memoDir);
-            rec->memoDir = 0;
+        if (rec->memoFilePath != 0) {
+            internStarRec_PAL_free(rec->memoFilePath);
+            rec->memoFilePath = 0;
         }
-        if (rec->f160 != 0) {
-            internStarRec_PAL_free(rec->f160);
-            rec->f160 = 0;
+        if (rec->memoFileName != 0) {
+            internStarRec_PAL_free(rec->memoFileName);
+            rec->memoFileName = 0;
         }
-        if (rec->f164 != 0) {
-            internStarRec_PAL_free(rec->f164);
-            rec->f164 = 0;
+        if (rec->memoFile != 0) {
+            internStarRec_PAL_free(rec->memoFile);
+            rec->memoFile = 0;
         }
         if (rec->audio.buffer != 0) {
             internStarRec_PAL_free(rec->audio.buffer);
@@ -107,11 +107,11 @@ int sRecorder_RecordingReset(struct sRecorder *rec)
         rec->matrixNodeSet = 0;
         rec->warnTimeMemoSent = 0;
         rec->warnTimeMemosSent = 0;
-        if (rec->encoderFile != 0) {
-            ret = sRecorder_FileCheck(rec, 0, rec->encoderFile);
+        if (rec->tmpMemoFile != 0) {
+            ret = sRecorder_FileCheck(rec, 0, rec->tmpMemoFile);
             switch (ret) {
             case 0:
-                if (StarRec_PAL_remove(rec->encoderFile) != 0) {
+                if (StarRec_PAL_remove(rec->tmpMemoFile) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814d84c, s_0814acec, 9623, 1, 1);
                     ret = 7;
                 }
@@ -123,8 +123,8 @@ int sRecorder_RecordingReset(struct sRecorder *rec)
                 CDC_ThrowMsg(rec->cdispatcher, s_0814d884, s_0814acec, 9635, 1, 1);
                 break;
             }
-            internStarRec_PAL_free(rec->encoderFile);
-            rec->encoderFile = 0;
+            internStarRec_PAL_free(rec->tmpMemoFile);
+            rec->tmpMemoFile = 0;
         }
         if (ret == 0 && rec->response != 0) {
             ret = sRecorder_GCFSendResponse(rec, &rec->response, s_0814d8c0);
@@ -175,13 +175,13 @@ int sRecorder_SegProcess(struct sRecorder *rec, unsigned int type, void *msg, un
                 CDC_ThrowMsg(rec->cdispatcher, s_0814dab4, s_0814acec, 9078, 1, 1);
                 ret = 7;
             } else {
-                if (rec->segMode == 3 && rec->voiceDetected == 0) {
+                if (rec->recMode == 3 && rec->voiceDetected == 0) {
                     if (voicePresent == 0) {
                         rec->seg->voicePresent = 1;
                         rec->seg->aboveBg = 1;
                     } else
                         rec->voiceDetected = 1;
-                } else if (rec->segMode == 2 && rec->seg->pitchDefault != 0) {
+                } else if (rec->recMode == 2 && rec->seg->pitchDefault != 0) {
                     rec->seg->voicePresent = 1;
                     rec->seg->aboveBg = 1;
                 } else {
@@ -325,7 +325,7 @@ int sRecorder_RecordingAbort(struct sRecorder *rec)
                 }
             }
             if (ret == 0 && rec->encoderPrepared == 1) {
-                if (StarRec_EncoderMgr_Abort(rec->encoderMgr, rec->encoderId) != 0) {
+                if (StarRec_EncoderMgr_Abort(rec->encoderMgr, rec->encoderName) != 0) {
                     CDC_ThrowMsg(rec->cdispatcher, s_0814decc, s_0814acec, 9295, 1, 1);
                     ret = 7;
                 } else
