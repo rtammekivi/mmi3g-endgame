@@ -25,6 +25,7 @@ public:
     int blockSize() __asm__("FUN_08cb3ae8");
     CGHeapReference cluster(int id, int isLocked) __asm__("FUN_08cb2a40");
     CGdbLevel *level(int number) __asm__("FUN_08cb2920");
+    const char *text() const { return m_text; }
     int owner() const { return m_owner; }
     int tileKind() const { return m_tileKind; }
     int version() const { return m_version; }
@@ -34,7 +35,8 @@ public:
 private:
     int m_0[226];
     int m_tileKind;
-    int m_908[171];
+    int m_908[103];
+    char m_text[272];
     short m_1592;
     unsigned short m_version;
     unsigned m_flags;

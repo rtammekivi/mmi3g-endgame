@@ -270,33 +270,53 @@ private:
     short m_extraSize;
 };
 
+struct SGdbBagTexts {
+    int m_0[2];
+    int m_textOffset;
+    int m_indexOffset;
+    int m_16;
+    int m_databaseTextOffset;
+};
+
 class CGdbBagContent {
 public:
-    int hasIndex() const { return m_indexOffset != 0; }
-    char *text() { return m_textOffset ? reinterpret_cast<char *>(this) + m_textOffset : 0; }
-    char **index() { return m_indexOffset ? reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_indexOffset) : 0; }
+    CGdbBagContent(int count);
+    static int elementsSize(unsigned short count) { return count * 48; }
+    void setElements(char *data) __asm__("FUN_0925001c");
+    void setStrings(char *data) __asm__("FUN_092500e4");
+    void setAdditionalNames(char *data) __asm__("FUN_092501b0");
+    void setSections(char *data, int count) __asm__("FUN_0925030c");
+    void setEnd(char *data) __asm__("FUN_092503ac");
+    int hasIndex() const { return m_texts.m_indexOffset != 0; }
+    char *text() { return m_texts.m_textOffset ? reinterpret_cast<char *>(this) + m_texts.m_textOffset : 0; }
+    char **index() { return m_texts.m_indexOffset ? reinterpret_cast<char **>(reinterpret_cast<char *>(this) + m_texts.m_indexOffset) : 0; }
     void setText(char *text) __asm__("FUN_0925027c");
 
 private:
     friend class CGdbTileElementBag;
 
-    int m_0[11];
+    short m_0[3];
+    unsigned short m_count;
+    short m_namedCount;
+    short m_10;
+    int m_12[8];
     int m_isLoaded;
     int m_isIncomplete;
     int m_isBroken;
-    int m_56[12];
-    int m_textOffset;
-    int m_indexOffset;
-    int m_112[20];
+    int m_56[10];
+    SGdbBagTexts m_texts;
+    int m_120[18];
 };
 
 class CGdbTileElementBag : public CGHeapObject {
 public:
+    CGdbTileElementBag(const CGHeapReference &tile, int count, int hasSections, unsigned short sectionCount);
     virtual ~CGdbTileElementBag();
     int state() const __asm__("FUN_08caab24");
     void addUserLock() __asm__("FUN_08caaf74");
     void expandStrings(const CGHeapReference &reference) __asm__("FUN_08cab1b4");
     void releaseUserLock() __asm__("FUN_08caafb4");
+    void setBroken() __asm__("FUN_08caac9c");
 
 private:
     CGdbBagContent m_content;
