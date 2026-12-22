@@ -111,6 +111,7 @@ public:
     int sendCommand(unsigned short &handle, const CHBString &command) __asm__("FUN_08da0a1c");
     void releaseListFile(const CHBString &fileName) __asm__("FUN_08da098c");
     void translateList(const CGNavDevTextList &texts, const CHBString &from, const CHBString &to, const CHBString &options) __asm__("FUN_08da0a9c");
+    int getDetail(const CNavTripStart &location) __asm__("FUN_08da0d78");
     void getListInfo(const CNavTripStart &location, const CHBString &infoId, const CHBString &options) __asm__("FUN_08da0c2c");
     void prepareListFile(const CNavTripStart &location, const CHBString &path) __asm__("FUN_08da0cdc");
 

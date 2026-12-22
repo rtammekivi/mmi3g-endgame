@@ -114,6 +114,9 @@ public:
     bool operator==(const CGRouteSegment &segment) const __asm__("FUN_0833b7dc");
     const CGSegmentId &segmentId() const { return m_id; }
     const int &routeHandle() const { return m_routeHandle; }
+    int distance() const { return m_distance; }
+    int remainingDistance() const { return m_remainingDistance; }
+    void setParentId(const CGSegmentId &parentId) { m_parentId = parentId; }
 
 private:
     int m_nodeType;

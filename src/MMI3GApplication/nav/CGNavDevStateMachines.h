@@ -64,11 +64,11 @@ public:
     virtual void setState(short state);
     virtual void sendEvent(const CGNavDevEvent &event);
 
-protected:
     int observe(unsigned short functionId, int isOnce) __asm__("FUN_08d68860");
     int removeObservation(unsigned short functionId) __asm__("FUN_08d68880");
     CGNavDevCtrl *controller() const __asm__("FUN_08d6889c");
 
+protected:
     CHBString m_name;
     CGNavDevCtrl *m_controller;
     CGNavDevEventBroker *m_broker;

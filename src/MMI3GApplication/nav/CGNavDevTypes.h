@@ -84,6 +84,9 @@ public:
     const int &count() const { return m_count; }
     CGRouteSegment &at(int index) __asm__("FUN_08162d44");
     const CGRouteSegment &at(int index) const __asm__("FUN_08132548");
+    void append(const CGRouteSegment &segment) __asm__("FUN_08164530");
+    void clear() __asm__("FUN_081640f4");
+    void remove(int first, int last) __asm__("FUN_08d8d85c");
 
 private:
     int m_count;
@@ -153,6 +156,7 @@ public:
     CGNavDevByteList();
     ~CGNavDevByteList();
     const int &count() const { return m_count; }
+    CGNavDevByteList &operator=(const CGNavDevByteList &other) __asm__("FUN_08086194");
     const unsigned char &at(int index) const __asm__("FUN_08085ec0");
     unsigned char &entry(int index) __asm__("FUN_08085ef4");
 

@@ -663,6 +663,7 @@ public:
     CGNavDevBestMatch *debugCommand() __asm__("FUN_081a93fc");
     CGNavDevBestMatch *bestMatch() __asm__("FUN_081a9054");
     CGNavDevBestMatch *bestMatchPlus() __asm__("FUN_081a906c");
+    CGNavDevBestMatch *sections() __asm__("FUN_081a9414");
     CGNavDevRouteCalculation *routeCalculation() __asm__("FUN_081a94ec");
     CGNavDevRouteDistanceStatus *routeDistance() __asm__("FUN_081a9504");
     CGNavDevIntersectionImage *intersectionImage() __asm__("FUN_081a90b4");
@@ -967,6 +968,21 @@ private:
     int m_4[45];
 };
 
+class CNavSectionInfo;
+
+class CNavSectionInfos {
+public:
+    CNavSectionInfos();
+    ~CNavSectionInfos();
+    int count() const __asm__("FUN_08e371b4");
+    const CNavSectionInfo &at(int index) const __asm__("FUN_08e37648");
+
+private:
+    int m_0[56];
+};
+
+void extractSectionInfo(const CNavSectionInfo &info, const CGNavDevByteList &infoIds, CGRouteSegment &segment) __asm__("FUN_08d8c320");
+
 class CGNavDevRequests {
 public:
     void newTrip(const CNavTripDefinition &definition, int options, const CNavTripStart &start) __asm__("FUN_08e2bc38");
@@ -977,6 +993,9 @@ public:
     int blockSegment(unsigned short routeHandle, int isBlocked, int flags, const CGSegmentId &segmentId) __asm__("FUN_08e2c468");
     int changeTrip(unsigned short routeHandle, unsigned char destination, const CHBString &node, const CGNavDevByteList &criteria, const CNavTripChange &change) __asm__("FUN_08e2c8bc");
     int deleteTours(const CGNavDevIntList &handles) __asm__("FUN_08e2c7d0");
+    int getSections(int startIndex, int count, int detailLevel, const CGNavDevByteList &infoIds, const CGSegmentId &from, int options, const CGSegmentId &to) __asm__("FUN_08e2ca1c");
+    int senderHandle(int &handle) const __asm__("FUN_08e2c274");
+    int sections(int senderHandle, int &result, int &options, CNavSectionInfos &sections, int isComplete) const __asm__("FUN_08e2bdd0");
     void setTourVisibility(const CGSegmentId &segmentId, const int &visibility) __asm__("FUN_08e2bd08");
 
 private:
