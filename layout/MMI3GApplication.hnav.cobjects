@@ -4006,6 +4006,10 @@ split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceRouteGuidanceCtrl_updates.cc
+split src/MMI3GApplication/nav/CNavDeviceSourceSinkCtrl_config.cc
+split src/MMI3GApplication/nav/CNavDeviceSourceSinkCtrl_ctor.cc
+split src/MMI3GApplication/nav/CNavDeviceSourceSinkCtrl_dtor.cc
+split src/MMI3GApplication/nav/CNavDeviceSourceSinkCtrl_events.cc
 split src/MMI3GApplication/nav/CNavDeviceSpeechOutputCtrl_commands.cc
 split src/MMI3GApplication/nav/CNavDeviceSpeechOutputCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceSpeechOutputCtrl_dtor.cc
@@ -4054,6 +4058,10 @@ split src/MMI3GApplication/nav/CSNCNavWPNavigationProxy_requests.cc
 split src/MMI3GApplication/nav/CSNCNavWPNavigationProxy_values.cc
 split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl_lifetime.cc
 split src/MMI3GApplication/nav/CSPHNavPersistentRouteCtrl.cc
+split src/MMI3GApplication/nav/CSyncDeviceClient_ctor.cc
+split src/MMI3GApplication/nav/CSyncDeviceConfig_ctor.cc
+split src/MMI3GApplication/nav/CSyncDevice_ctor.cc
+split src/MMI3GApplication/nav/CSyncSource.cc
 split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc

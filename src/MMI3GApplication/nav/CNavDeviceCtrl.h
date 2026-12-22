@@ -639,8 +639,11 @@ public:
     int setImage(const int &image) __asm__("FUN_08e0adf4");
 };
 
+class CNavPowerProperty;
+
 class CNavigationMostFblock {
 public:
+    CNavPowerProperty &sourceActivity() { return *(CNavPowerProperty *)(m_0 + 0x1558); }
     CTrailRecordingProperty &trailRecording() { return *(CTrailRecordingProperty *)(m_0 + 0xef6c); }
     CNavFblockProperty &trailList() { return *(CNavFblockProperty *)(m_0 + 0xf100); }
     CNavFblockProperty &trailDelete() { return *(CNavFblockProperty *)(m_0 + 0xf334); }
