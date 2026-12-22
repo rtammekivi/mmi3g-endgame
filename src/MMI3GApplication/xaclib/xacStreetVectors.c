@@ -65,6 +65,9 @@ int xacReadStreetChunk(SXacGlobals *state, unsigned name, int parts, SXacStreetC
 SXacStreetNames *xacReadStreetNames(SXacGlobals *state, SXacStreetChunk *chunk, unsigned name,
                                     int parts) __asm__("FUN_08279190");
 int xacNameIndex(unsigned name) __asm__("FUN_08282844");
+int xacGetVectorKind(const SXacVectorBlock *block, unsigned offset) __asm__("FUN_082732c0");
+int xacReadVectorAt(SXacGlobals *state, const SXacVectorBlock *block, unsigned number, unsigned offset, int direction,
+                    SXacVectorInfo *info, int mode) __asm__("FUN_08272ef4");
 int xacNextStreetVector(SXacGlobals *state, SXacStreetReader *reader, SXacVectorInfo *info) __asm__("FUN_08271bcc");
 int xacScanStreetVectors(SXacGlobals *state, SXacStreetReader *reader, SXacVectorInfo *info,
                          SXacStreetChunk *chunk) __asm__("FUN_08271914");
@@ -86,6 +89,101 @@ static inline const SXacStreetEntry *xacGetEntry(const SXacStreetChunk *chunk, i
     const SXacStreetEntry *entry = chunk->m_entries;
     entry += index;
     return entry;
+}
+
+int xacScanStreetVectors(SXacGlobals *state, SXacStreetReader *reader, SXacVectorInfo *info, SXacStreetChunk *chunk)
+{
+    const SXacVectorBlock *block;
+    int isWanted;
+    const signed char *codes = (const signed char *)chunk->m_blocks + reader->m_blockOffset;
+    const char *data = chunk->m_vectors + reader->m_offset;
+    const char *end = chunk->m_vectors + reader->m_end;
+    int index = reader->m_index;
+    signed char code;
+    unsigned short offset;
+
+    for (;;) {
+        if (data >= end + reader->m_length) {
+            if (reader->m_length & 3)
+                data += 4 - reader->m_length % 4;
+            reader->m_block = *data++ << 8;
+            reader->m_block |= (unsigned char)*data++;
+            if (reader->m_block == 0xffff)
+                return -1;
+            data += 2;
+            reader->m_block += reader->m_firstBlock;
+            reader->m_length = (unsigned char)*data++ << 8;
+            reader->m_length = (reader->m_length | (unsigned char)*data++) << 8;
+            reader->m_length = (reader->m_length | (unsigned char)*data++) << 8;
+            reader->m_length |= (unsigned char)*data++;
+            end = data;
+            block = 0;
+            if (reader->m_block == reader->m_wanted)
+                block = xacGetVectorBlock(reader->m_block);
+            if ((reader->m_block == reader->m_wanted && !block) || reader->m_block > reader->m_wanted) {
+                if (*codes >= 0)
+                    return -1;
+                reader->m_wanted = *codes & 127;
+                if (reader->m_wanted <= 125)
+                    codes++;
+                else if (reader->m_wanted == 126)
+                    codes += 2;
+                else if (reader->m_wanted == 127)
+                    codes += 3;
+                xacReadBlockCode((const char *)codes, &reader->m_wanted);
+                reader->m_wanted += reader->m_firstBlock;
+            }
+            if (reader->m_block < reader->m_wanted)
+                data += reader->m_length;
+            continue;
+        }
+        code = *data;
+        if (code < 0) {
+            if (reader->m_count > 0x8000) {
+                data++;
+                index = ((unsigned char)code & 127) << 8;
+                index |= (unsigned char)*data++;
+                index = index << 8;
+                index |= (unsigned char)*data++;
+            } else {
+                data++;
+                index = ((unsigned char)code & 127) << 8;
+                index |= (unsigned char)*data++;
+            }
+            reader->m_index = index;
+            continue;
+        }
+        if (reader->m_block != reader->m_wanted || index != xacNameIndex(reader->m_name)) {
+            data += 2;
+            continue;
+        }
+        offset = *data++ << 8;
+        offset |= (unsigned char)*data++;
+        block = xacGetVectorBlock(reader->m_block);
+        if (!block) {
+            xacTrace(s_noBlock, index, offset);
+            return -1;
+        }
+        isWanted = 1;
+        if (reader->m_lowest >= 0 || reader->m_highest >= 0) {
+            int kind = xacGetVectorKind(block, offset);
+            if (reader->m_lowest >= 0)
+                if (reader->m_lowest > kind)
+                    isWanted = 0;
+            if (reader->m_highest >= 0)
+                if (reader->m_highest < kind)
+                    isWanted = 0;
+            if (!isWanted)
+                continue;
+        }
+        reader->m_vector = reader->m_block << 16 | (offset & 0x7ffe);
+        if (!xacReadVectorAt(state, block, reader->m_block, offset, 1, info, 0)) {
+            reader->m_blockOffset = (const char *)codes - chunk->m_blocks;
+            reader->m_end = end - chunk->m_vectors;
+            reader->m_offset = data - chunk->m_vectors;
+            return 0;
+        }
+    }
 }
 
 int xacFirstStreetVector(SXacGlobals *state, SXacStreetReader *reader, SXacVectorInfo *info)
