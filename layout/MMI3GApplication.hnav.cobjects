@@ -4143,6 +4143,7 @@ split src/MMI3GApplication/xaclib/xacBox.c
 split src/MMI3GApplication/xaclib/xacBuildInfos.c
 split src/MMI3GApplication/xaclib/xacBoxRuns.cc
 split src/MMI3GApplication/xaclib/xacPoiParts.c
+split src/MMI3GApplication/xaclib/xacPoiMerge.c
 split src/MMI3GApplication/xaclib/xacPathSearch.c
 split src/MMI3GApplication/xaclib/xacCountryNumber.c
 split src/MMI3GApplication/xaclib/xacLaneAdvice.c
