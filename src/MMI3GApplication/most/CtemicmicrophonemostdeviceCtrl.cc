@@ -265,3 +265,35 @@ CtemicmicrophonemostdeviceCtrl::CtemicmicrophonemostdeviceCtrl(const char *name)
     matrix.send();
     level.send();
 }
+
+int CtemicmicrophonemostdeviceCtrl::RespSetAudioMatrix(int result, const CtemicMostHandle &handle)
+{
+    CHBTrace trace(&microphoneTrace);
+    CtemicmicrophoneserviceProxy *api = static_cast<CtemicmicrophoneserviceProxy *>(subSystemApi(this));
+    CMicrophoneMatrixProperty &prop = m_fblock->matrix;
+    if (result) {
+        prop.setOpType(32);
+        prop.setData(0xdead);
+        prop.send();
+    } else {
+        if (m_requestedMode) {
+            m_mode = pendingState(result);
+            int failed = api->SetAudioMatrix(handle, modeName(m_requestedMode), matrixSet);
+            if (failed) {
+                prop.setOpType(32);
+                prop.setData(0xdead);
+                prop.send();
+            } else {
+                m_requestedMode = pendingState(failed);
+            }
+        } else {
+            m_mode = prop.mode();
+            if (prop.setMode(prop.mode()) != 1) {
+                prop.setOpType(32);
+                prop.setData(0xdead);
+            }
+            prop.send();
+        }
+    }
+    return 0;
+}
