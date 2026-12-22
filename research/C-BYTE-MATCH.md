@@ -6866,3 +6866,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   a later `!= '*'`; plain `char` sign-extends again for each constant.
 - Two switch cases with the same body written out twice give the `cmp/eq #2`, `cmp/hi`, `cmp/eq #1` tree; sharing one
   body gives the range test.
+- **Registers of an inlined "add an entry" helper**: when an index or result copy sits in another register, give the
+  helper the `const char *name` parameter its out-of-line twin has and pass 0. The folded `if (name != 0)` leaves no
+  code, but its jump changes which copy cse keeps (SSSProcess `GdmDb_ReadCallTable.c`).
+- **Loop with the field address computed again at the bottom only** (`mov r9,r8; add #64,r8` before the `bra` to a top
+  test): a plain `for` nested in the `if (p->table != 0)` check instead of after an early return (SSSProcess
+  `GdmDb_GetEnumValue.c`).
+- **Out-parameter zeroes stored from r0 while the first local uses r1**: another local of the same block starts at 0
+  in between (`int r = 0;`), and later zeroes reuse its register (SSSProcess `GdmDb_LoadTimeouts.c`).

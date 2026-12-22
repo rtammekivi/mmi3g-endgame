@@ -74,6 +74,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   give `scope` r13 and spill `out` instead, 244 of 312 halfwords. Ruled out: declaration orders, `volatile` (reloads
   `pool` for the null test), a struct of the three (memset or slot 0), `(void)&x` and an inlined helper taking
   `&scope` (both leave the code unchanged), and `-fno-strict-aliasing`, `-O2` or gcse on.
+- `GdmDict_GetEntry` (`08053b08`, the entry of a type 8 variable, -1 otherwise): 4 of 28 halfwords, the variable
+  pointer in r1 instead of r4, and only with `-fno-cse-follow-jumps -fno-cse-skip-blocks`; without them the -1 is kept
+  in r1 or r2. Tried early returns, nested ifs, `?:`, a `ret` variable, a local for the pointer and a `switch`.
 - `GDM_BuildRequest` (`08051f5c`, `GCFStruct_Init`, an inlined fill of id, to/from addresses and type 3,
   `GCFCreator_Create`, `FreeGCFStruct`): all but the registers of the fill's error code and `target` (r10 and r9 in
   the original, swapped in the draft), 12 of 118 halfwords. That needs a launder on the error code before its
