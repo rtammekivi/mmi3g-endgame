@@ -9188,3 +9188,15 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `const int hasAll = a && b; if (hasAll)` gives `negc`/`negc`/`tst r1,r2`; `if (a && b)` on the same operands adds `and` and `extu.b`.
 - When only the order in which the prologue stores parameters differs, declare the by-value parameters `const`. Reference parameters on the stack are
   copied into the frame at entry, pointer parameters are read from their slot: a frame that is too small by 4 per parameter means references.
+- **A global's address loaded again in each of two sibling branches where ours loads it once above the test** (GCC 3.4
+  `-Os`, gcse on): the second branch is also entered from the first. `if (a && g.m == 2) return 4; if (g.m == 2) return 3;`
+  keeps one literal load per branch; `if (a) { if (g.m == 2) return 4; } else if (g.m == 2) return 3;` hoists it. Code
+  hoisting (`hoist_code`, `-Os` only) moves an expression up only when every other predecessor of the using block is
+  free of it; here the first test's failing edge still reaches the second test when gcse runs, and jump threading
+  removes that edge afterwards, so the final code has the two plain siblings (MMI3GApplication `announcementPhrase`).
+  `-fno-gcse` gives the same bytes for such a function but breaks its neighbours.
+- **Which of two long-lived values gets the last callee-saved register** is `floor_log2(refs) * refs / live_length`
+  from the `.lreg` dump (`-dl`; at `-Os` every reference weighs the same), compared in the order `-dg` prints as
+  `regs to allocate`. One reference more or less decides close cases: a member read through an inline helper that
+  takes `&self->m_x` is not merged with a direct `self->m_x.m_y` read of the same field, so it adds a reference to
+  `self` and a second load of the field (MMI3GApplication `readCross`, reader object against route position).

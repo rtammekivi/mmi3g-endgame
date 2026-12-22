@@ -4608,7 +4608,7 @@ Lines that differ in the best draft are in brackets.
 Parked functions, each complete in logic; the differences are what is left after the tries named.
 
 - `0829df80`: which of two globals sits in `r13`. `08298c68`: `bt L` against `bt.s L; cmp/eq r10,r8`. 32 flag combinations on both.
-- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count. `082a4758`: the mode literal is hoisted once.
+- `0829e4ac`: `bf.s L; mov #3,r5` against `bf L`. `0829d470`: load and copy order of a short count.
 - `082b5e74` (`r3` and a reload against `r10`), `082baa14` (`r9`/`r10`), `082b044c` and `082b063c` (`r8`/`r9`), `082b3f74`: register
   allocation only.
 - `0829bb60`: `mov #-1,r0` in the first branch's delay slot. `0829be48`: 12 lines. `0829dd64`: the third `isScoutRunning` call does not
