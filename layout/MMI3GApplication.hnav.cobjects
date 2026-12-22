@@ -3374,6 +3374,7 @@ split src/MMI3GApplication/bt/CTelMEListReset.cc
 split src/MMI3GApplication/bt/CTelMicMuteState.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrlDebug.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrlCtor.cc
+split src/MMI3GApplication/bt/CTelephonyCallLists_query.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrlTracer_callLists.cc
 split src/MMI3GApplication/bt/CTelephonyPresCtrl_state.cc
 split src/MMI3GApplication/bt/CTelephonyRequestQueue.cc
@@ -5115,6 +5116,7 @@ split src/MMI3GApplication/dtccollector/CSPHNetworkMasterDtcCollector.cc
 split src/MMI3GApplication/dtccollector/CSPHDtcCollector.cc
 split src/MMI3GApplication/addressbook/CAddressbookEntryList.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_listEntries.cc
+split src/MMI3GApplication/addressbook/CAddressbookPresCtrlReadEntry.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler.cc
 split src/MMI3GApplication/addressbook/CAdbActionQueue.cc
 split src/MMI3GApplication/addressbook/CADBSpeller.cc
