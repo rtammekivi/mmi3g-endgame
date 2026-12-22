@@ -53,11 +53,11 @@ void CSPSwdlDevCtrlClientBase::onRequest7Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest4Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onResponse0(const CSwdlNumberList &) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest0Failed() { hbNotSupported(); }
-void CSPSwdlDevCtrlClientBase::onResponse1(const CSwdlNumberList &, const CSwdlByteList &, unsigned char) { hbNotSupported(); }
+void CSPSwdlDevCtrlClientBase::onResponse1(const CSwdlNumberList &, const CSPByteVector &, unsigned char) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest1Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onResponse2(int, unsigned char, unsigned char) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest2Failed() { hbNotSupported(); }
-void CSPSwdlDevCtrlClientBase::onResponse3(const CSwdlVersionList &, unsigned char, unsigned char) { hbNotSupported(); }
+void CSPSwdlDevCtrlClientBase::onResponse3(const CSPVersionVector &, unsigned char, unsigned char) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest3Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onResponse4(const CSwdlNumberList &, unsigned char, unsigned char) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest8Failed() { hbNotSupported(); }
@@ -78,7 +78,7 @@ void CSPSwdlDevCtrlClientBase::onRequest17Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest18Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onResponse10(const CHBString &) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest19Failed() { hbNotSupported(); }
-void CSPSwdlDevCtrlClientBase::onResponse11(const int &, const int &, const CSwdlNumberList &, const CSwdlVersionList &, const CSwdlVersionList &) { hbNotSupported(); }
+void CSPSwdlDevCtrlClientBase::onResponse11(const int &, const int &, const CSwdlNumberList &, const CSPVersionVector &, const CSPVersionVector &) { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest20Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onRequest21Failed() { hbNotSupported(); }
 void CSPSwdlDevCtrlClientBase::onUnhandled(unsigned) { hbNotSupported(); }

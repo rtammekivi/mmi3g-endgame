@@ -80,11 +80,11 @@ public:
     int namesValidity() const { return m_namesValidity; }
     const int &blockSize() const { return m_blockSize; }
     int blockSizeValidity() const { return m_blockSizeValidity; }
-    const CSwdlVersionList &moduleVersions() const { return m_moduleVersions; }
+    const CSPVersionVector &moduleVersions() const { return m_moduleVersions; }
     int moduleVersionsValidity() const { return m_moduleVersionsValidity; }
     const CSwdlNumberList &moduleNames() const { return m_moduleNames; }
     int moduleNamesValidity() const { return m_moduleNamesValidity; }
-    const CSwdlByteList &flags() const { return m_flags; }
+    const CSPByteVector &flags() const { return m_flags; }
     int flagsValidity() const { return m_flagsValidity; }
     const unsigned char &number() const { return m_number; }
     int numberValidity() const { return m_numberValidity; }
@@ -104,9 +104,9 @@ public:
     int positionValidity() const { return m_positionValidity; }
     const CSwdlNumberList &types() const { return m_types; }
     int typesValidity() const { return m_typesValidity; }
-    const CSwdlVersionList &moduleSizes() const { return m_moduleSizes; }
+    const CSPVersionVector &moduleSizes() const { return m_moduleSizes; }
     int moduleSizesValidity() const { return m_moduleSizesValidity; }
-    const CSwdlVersionList &moduleChecksums() const { return m_moduleChecksums; }
+    const CSPVersionVector &moduleChecksums() const { return m_moduleChecksums; }
     int moduleChecksumsValidity() const { return m_moduleChecksumsValidity; }
     const int &size() const { return m_size; }
     int sizeValidity() const { return m_sizeValidity; }
@@ -161,11 +161,11 @@ private:
     int m_sizeValidity;
     CSwdlNumberList m_names;
     CSwdlNumberList m_types;
-    CSwdlByteList m_flags;
+    CSPByteVector m_flags;
     unsigned char m_number;
     int m_blockSize;
     unsigned char m_isLame;
-    CSwdlVersionList m_moduleVersions;
+    CSPVersionVector m_moduleVersions;
     CSwdlNumberList m_moduleNames;
     int m_code;
     unsigned short m_kind;
@@ -174,8 +174,8 @@ private:
     CHBString m_path;
     int m_position;
     int m_size;
-    CSwdlVersionList m_moduleSizes;
-    CSwdlVersionList m_moduleChecksums;
+    CSPVersionVector m_moduleSizes;
+    CSPVersionVector m_moduleChecksums;
 };
 
 #endif

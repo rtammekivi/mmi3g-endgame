@@ -37,11 +37,11 @@ public:
     virtual void onRequest4Failed() __asm__("FUN_086c0a54");
     virtual void onResponse0(const CSwdlNumberList &names) __asm__("FUN_086c0a68");
     virtual void onRequest0Failed() __asm__("FUN_086c0a7c");
-    virtual void onResponse1(const CSwdlNumberList &types, const CSwdlByteList &flags, unsigned char number) __asm__("FUN_086c0a90");
+    virtual void onResponse1(const CSwdlNumberList &types, const CSPByteVector &flags, unsigned char number) __asm__("FUN_086c0a90");
     virtual void onRequest1Failed() __asm__("FUN_086c0aa4");
     virtual void onResponse2(int blockSize, unsigned char number, unsigned char isLame) __asm__("FUN_086c0ab8");
     virtual void onRequest2Failed() __asm__("FUN_086c0acc");
-    virtual void onResponse3(const CSwdlVersionList &moduleVersions, unsigned char number, unsigned char isLame) __asm__("FUN_086c0ae0");
+    virtual void onResponse3(const CSPVersionVector &moduleVersions, unsigned char number, unsigned char isLame) __asm__("FUN_086c0ae0");
     virtual void onRequest3Failed() __asm__("FUN_086c0af4");
     virtual void onResponse4(const CSwdlNumberList &moduleNames, unsigned char number, unsigned char isLame) __asm__("FUN_086c0b08");
     virtual void onRequest8Failed() __asm__("FUN_086c0b1c");
@@ -62,7 +62,7 @@ public:
     virtual void onRequest18Failed() __asm__("FUN_086c0c48");
     virtual void onResponse10(const CHBString &path) __asm__("FUN_086c0c5c");
     virtual void onRequest19Failed() __asm__("FUN_086c0c70");
-    virtual void onResponse11(const int &position, const int &size, const CSwdlNumberList &types, const CSwdlVersionList &moduleSizes, const CSwdlVersionList &moduleChecksums) __asm__("FUN_086c0c84");
+    virtual void onResponse11(const int &position, const int &size, const CSwdlNumberList &types, const CSPVersionVector &moduleSizes, const CSPVersionVector &moduleChecksums) __asm__("FUN_086c0c84");
     virtual void onRequest20Failed() __asm__("FUN_086c0c98");
     virtual void onRequest21Failed() __asm__("FUN_086c0cac");
     virtual void onUnhandled(unsigned id) __asm__("FUN_086c0cc0");

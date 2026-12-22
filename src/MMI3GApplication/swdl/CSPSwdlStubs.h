@@ -15,21 +15,21 @@ private:
     int m_0[4];
 };
 
-class CSwdlByteList {
+class CSPByteVector {
 public:
-    CSwdlByteList();
-    ~CSwdlByteList();
-    CSwdlByteList &operator=(const CSwdlByteList &other) __asm__("FUN_08086194");
+    CSPByteVector();
+    ~CSPByteVector();
+    CSPByteVector &operator=(const CSPByteVector &other) __asm__("FUN_08086194");
 
 private:
     int m_0[4];
 };
 
-class CSwdlVersionList {
+class CSPVersionVector {
 public:
-    CSwdlVersionList();
-    ~CSwdlVersionList();
-    CSwdlVersionList &operator=(const CSwdlVersionList &other) __asm__("FUN_080d6bd4");
+    CSPVersionVector();
+    ~CSPVersionVector();
+    CSPVersionVector &operator=(const CSPVersionVector &other) __asm__("FUN_080d6bd4");
 
 private:
     int m_0[4];
@@ -64,9 +64,9 @@ public:
     CHBString m_path;
     CSwdlConfiguration m_defaults;
     CSwdlNumberList m_modules;
-    CSwdlVersionList m_versions;
-    CSwdlVersionList m_sizes;
-    CSwdlVersionList m_checksums;
+    CSPVersionVector m_versions;
+    CSPVersionVector m_sizes;
+    CSPVersionVector m_checksums;
 };
 
 class CSPSwdlConfigMessage {
@@ -79,13 +79,13 @@ public:
     CSwdlConfigData m_data;
 };
 
-class CSPSwdlConfigStub {
+class CSPSwdlConfigBase {
 public:
     enum { SetModules = 0x80000000 };
     enum { Configuration = 0xc0000000, Path = 0xc0000001, Defaults = 0xc0000002 };
 
-    void requestSetModules(const CSwdlNumberList &modules, const CSwdlVersionList &versions,
-                           const CSwdlVersionList &sizes, const CSwdlVersionList &checksums) __asm__("FUN_086bee24");
+    void requestSetModules(const CSwdlNumberList &modules, const CSPVersionVector &versions,
+                           const CSPVersionVector &sizes, const CSPVersionVector &checksums) __asm__("FUN_086bee24");
     void notify(unsigned id) __asm__("FUN_086beef8");
 
 private:
@@ -125,11 +125,11 @@ public:
     int m_phase;
     CSwdlNumberList m_names;
     CSwdlNumberList m_types;
-    CSwdlByteList m_flags;
+    CSPByteVector m_flags;
     unsigned char m_number;
     int m_blockSize;
     unsigned char m_isLame;
-    CSwdlVersionList m_moduleVersions;
+    CSPVersionVector m_moduleVersions;
     CSwdlNumberList m_moduleNames;
     int m_code;
     unsigned short m_kind;
@@ -138,8 +138,8 @@ public:
     CHBString m_path;
     int m_position;
     int m_size;
-    CSwdlVersionList m_moduleSizes;
-    CSwdlVersionList m_moduleChecksums;
+    CSPVersionVector m_moduleSizes;
+    CSPVersionVector m_moduleChecksums;
 };
 
 class CSPSwdlDevCtrlMessage {

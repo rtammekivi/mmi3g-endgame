@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fcheck-new -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _Znwj=0x0807e738 _ZN20CSPSwdlConfigMessageC1ERKiij=0x0860909c _ZN21CSPSwdlDevCtrlMessageC1ERKiij=0x086c4148 _ZN16CSwdlDevCtrlDataC1ERKS_=0x086c4320 _ZN15CSwdlNumberListC1Ev=0x080642b0 _ZN16CSwdlVersionListC1Ev=0x08073e7c _ZN13CSwdlByteListC1Ev=0x08085636 */
+/* asmtree-syms: _Znwj=0x0807e738 _ZN20CSPSwdlConfigMessageC1ERKiij=0x0860909c _ZN21CSPSwdlDevCtrlMessageC1ERKiij=0x086c4148 _ZN16CSwdlDevCtrlDataC1ERKS_=0x086c4320 _ZN15CSwdlNumberListC1Ev=0x080642b0 _ZN16CSPVersionVectorC1Ev=0x08073e7c _ZN13CSPByteVectorC1Ev=0x08085636 */
 #include "CSPSwdlStubs.h"
 
 CSwdlDevCtrlData::CSwdlDevCtrlData(const CSwdlDevCtrlData &other)
@@ -7,8 +7,8 @@ CSwdlDevCtrlData::CSwdlDevCtrlData(const CSwdlDevCtrlData &other)
     *this = other;
 }
 
-void CSPSwdlConfigStub::requestSetModules(const CSwdlNumberList &modules, const CSwdlVersionList &versions,
-                                          const CSwdlVersionList &sizes, const CSwdlVersionList &checksums)
+void CSPSwdlConfigBase::requestSetModules(const CSwdlNumberList &modules, const CSPVersionVector &versions,
+                                          const CSPVersionVector &sizes, const CSPVersionVector &checksums)
 {
     int client = findClient(SetModules);
     if (client >= 0) {
@@ -23,7 +23,7 @@ void CSPSwdlConfigStub::requestSetModules(const CSwdlNumberList &modules, const 
     }
 }
 
-void CSPSwdlConfigStub::notify(unsigned id)
+void CSPSwdlConfigBase::notify(unsigned id)
 {
     switch (id) {
     case Configuration: {
