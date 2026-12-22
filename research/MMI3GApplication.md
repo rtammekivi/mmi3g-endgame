@@ -3390,7 +3390,8 @@ Parked:
     against our `cmp/eq r1,r7`. Ruled out: declaration order, local copies and swapped sides of the compared profiles.
     Retry on `08517028`: fold puts a variable second (`tree_swap_operands_p`), so `current == profile` and
     `profile == current` are the same compare. Forms without that swap (`m_profile == profile`, two `const` locals,
-    a cast, `!(a != b)`) give the firmware's operand order, but then the two byte loads swap `r1`/`r2`.
+    a cast, `!(a != b)`) give the firmware's operand order, but then the two byte loads swap `r1`/`r2`; using the
+    copied profile in the later constructor calls is far worse.
   - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
     `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
     and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`. Retry: it is cse1 that
