@@ -8088,3 +8088,12 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - The guard of a later loop jumps straight to the function's end, or an earlier loop's guard skips the later ones: the loops
   share one `int i` declared before them. With an `i` in each `for` header every guard only skips its own loop.
 - `mov #0,r1; cmp/ge r11,r1` before a countdown `dt` loop: `int first = 0; if (first < count) do { ... } while (--count);`.
+- Where a counter or flag is initialised decides its register: `length = strlen(a); kept = 2;` against `kept = 2;` first swapped two
+  registers through a whole function (`xaclib/xacRepeatedName.cc`).
+- A load placed between the register saves of the prologue comes from a `const` object; from a non-`const` one it waits for all the saves.
+- `or r0,r1; mov.w r1,@r5` after a store of the same field: build the value in a local and store the local twice (`xaclib/xacPointKey.c`).
+- `if (a && b)` of two `int` flags merges into `negc; negc; and`. Two `bool` locals keep both branches (`hb/CHBMOSTVersionBlock.cc`).
+- A spilled pointer parameter that is written back after `add #n`: the original took it by `const &` or as `T *const`. A `const` pointer
+  parameter also gives the slot copy of a stack argument (`hb/CHBThreadControl.cc`).
+- `xor #1` is `flag ^ 1`, `tst; movt` is `!flag`.
+- One variable reused for a second purpose (`length`, a loop `i`) can fix registers and schedule in a long function.
