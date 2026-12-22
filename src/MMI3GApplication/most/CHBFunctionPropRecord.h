@@ -15,6 +15,7 @@ public:
     virtual void readDECMessage(CHBMessageStream *stream, int receiver);
     virtual int sendAutoStatusAt(int receiver, int single, unsigned char posX, unsigned char posY);
 
+    unsigned char m_paramCount;
     CHBParameterList m_236;
     CHBParameterList m_setGetParams;
     CHBParameterList m_setParams;

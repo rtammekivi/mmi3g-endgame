@@ -121,7 +121,6 @@ public:
     int m_204[5];
     int m_224;
     int m_228;
-    unsigned char m_paramCount;
 };
 
 class CHBFunctionPropSingle : public CHBFunctionProperty {
@@ -137,6 +136,7 @@ public:
     int areValid(CHBParameterList *parameters) __asm__("FUN_08c6fb50");
     int send(int opType) __asm__("FUN_08c6fba4");
 
+    int m_232;
     CHBParameter *m_setGetParameter;
     CHBParameter *m_parameter;
     CHBParameter *m_incParameter;

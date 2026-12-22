@@ -4822,6 +4822,7 @@ split src/MMI3GApplication/most/CHBParaString.cc
 split src/MMI3GApplication/most/CHBLogFuncDataChannelList.cc
 split src/MMI3GApplication/most/CHBLogDevFunctionFactory.cc
 split src/MMI3GApplication/most/CHBFunctionPropSingle.cc
+split src/MMI3GApplication/most/CHBFunctionPropArray.cc
 split src/MMI3GApplication/most/CHBFunctionPropRecord.cc
 split src/MMI3GApplication/most/CHBFunctionPropSingle_requests.cc
 split src/MMI3GApplication/most/CHBMOSTConfigManager.cc
