@@ -326,8 +326,38 @@ struct CGMapNearbyObject {
     CGMapRectPoint m_position;
 };
 
+class CGMapStyleLoader {
+public:
+    virtual void reserved0(); virtual void reserved1(); virtual void reserved2(); virtual void reserved3();
+    virtual int isLoaded();
+};
+
+class CGMapSurfaceStyles {
+public:
+    CGMapStyleLoader *loader() { return findLoader(m_loaders, 0); }
+
+private:
+    static CGMapStyleLoader *findLoader(char *loaders, int index) __asm__("FUN_09268ed0");
+
+    char m_reserved[1348];
+    char m_loaders[4];
+};
+
+struct CGMapTrailMarker {
+    enum { First, Middle, Last };
+
+    CGMapTrailMarker();
+    CGMapTrailMarker(int x, int y, int type);
+
+    int m_x;
+    int m_y;
+    int m_type;
+};
+
 class CGMapViewSurface {
 public:
+    CGMapSurfaceStyles *styles() const { return m_styles; }
+    CHBList<CGMapTrailMarker> &trailMarkers() { return *reinterpret_cast<CHBList<CGMapTrailMarker> *>(m_trailMarkers); }
     int scale() const { return m_settings->m_scale; }
 
     int id() const { return m_id; }
@@ -340,10 +370,13 @@ public:
 private:
     char m_reserved[412];
     int m_id;
-    int m_reservedSettings[2];
+    int m_reservedSettings;
+    CGMapSurfaceStyles *m_styles;
     const CGMapSurfaceSettings *m_settings;
     CGMapScene *m_scene;
-    char m_reservedObject[692 - 432];
+    int m_reservedMarkers;
+    int m_trailMarkers[6];
+    char m_reservedObject[692 - 460];
     CGMapNearbyObject m_carObject;
 };
 
@@ -823,6 +856,7 @@ class CGMapCarTracker {
 public:
     const CGMapSelectionNames &names() const { return m_names; }
     const CGMapViewCamera &camera() const __asm__("FUN_0933f820");
+    void setTrail(const CHBList<CGMapTrailMarker> &markers, int isDetailed) __asm__("FUN_0933edbc");
 
 private:
     char m_reserved[988];
@@ -968,6 +1002,7 @@ public:
     void followCar() __asm__("FUN_08d37d64");
     int findObject(const CGMapTileKey &tile, unsigned short segment, const CGMapRectPoint &position, CGMapObjectHandle &object, short &index, CGMapRectPoint &offset) const __asm__("FUN_08d37b18");
     void draw() __asm__("FUN_08d39228");
+    void updateTrailMarkers() __asm__("FUN_08d385a0");
     void updateMatrix() __asm__("FUN_08d34d48");
     void updateVisibleRect() __asm__("FUN_08d38224");
     CGMapAxisParallelRect square(int size, const CGMapRectPoint &center) const __asm__("FUN_08d37318");
@@ -981,6 +1016,8 @@ public:
     }
 
 private:
+    const CHBList<double> &trailScales() const { return *reinterpret_cast<const CHBList<double> *>(m_trailScales); }
+
     char m_reserved[36];
     CGMapScrollControl m_scrolling;
     char m_reservedCache[168 - 76];
@@ -1020,7 +1057,7 @@ private:
     CGMapPosition m_startOffset;
     CMapPerspectiveTable *m_perspectives;
     CGMapPosition m_centerOffset;
-    char m_reservedOffsets[0x9cfc - 0x9ce8];
+    int m_trailScales[5];
     CGMapViewMode m_viewMode;
     CGMapAttributeFilter m_filter;
     CGMapViewOptions m_options;
