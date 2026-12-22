@@ -191,8 +191,7 @@ public:
 
 class CSwdlWorker {
 public:
-    virtual void run();
-    virtual void release();
+    virtual ~CSwdlWorker();
 };
 
 class CSwdlDeviceVersion {

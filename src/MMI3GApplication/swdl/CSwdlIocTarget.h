@@ -37,6 +37,9 @@ public:
     void jobFinished(CSwdlFinishedJob *job) __asm__("FUN_086d59a4");
     void writeBlock(const void *data, int size, int position) __asm__("FUN_086d5ac4");
     void startTransfer() __asm__("FUN_086d55c8");
+    CHBString persistentName() __asm__("FUN_086d4e2c");
+    void writeVersion() __asm__("FUN_086d517c");
+    void runJob(CSwdlWorker *job) __asm__("FUN_086d556c");
     int reasonOf(int error) __asm__("FUN_086d4f9c");
 
     int m_154;

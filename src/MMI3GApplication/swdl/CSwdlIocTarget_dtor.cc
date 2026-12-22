@@ -5,11 +5,11 @@
 CSwdlIocTarget::~CSwdlIocTarget()
 {
     if (m_reader) {
-        m_reader->release();
+        delete m_reader;
         m_reader = 0;
     }
     if (m_writer) {
-        m_writer->release();
+        delete m_writer;
         m_writer = 0;
     }
 }

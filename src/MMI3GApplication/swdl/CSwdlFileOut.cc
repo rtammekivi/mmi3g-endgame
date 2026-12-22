@@ -16,6 +16,7 @@ public:
 extern char s_usersMutex[] __asm__("d_09cf588c");
 extern const char s_accessFile[] __asm__("s_095ce69c");
 extern const char s_noName[] __asm__("d_095ce8a4");
+extern const char s_closedName[] __asm__("d_095ce958");
 extern const char s_zlibVersion[] __asm__("s_095ce938");
 
 class CSwdlFlashAccess {
@@ -188,7 +189,7 @@ int inflate(CSwdlStream *stream, int flush) __asm__("FUN_08f4c9e8");
 class CSwdlFileOutZip : public CSwdlFileOutputZip {
 public:
     CSwdlFileOutZip();
-    virtual void close();
+    virtual int close() __asm__("FUN_086e63c4");
     int openStream() __asm__("FUN_086e62b8");
     int readBlock() __asm__("FUN_086e666c");
     int prepare(int size) __asm__("FUN_086e6f1c");
@@ -437,4 +438,32 @@ int CSwdlFileOut::open(const CASWDLString &name, int isRaw)
     if (!result)
         release();
     return result;
+}
+
+int CSwdlFileOutZip::close()
+{
+    int isClosed = 1;
+    m_access.close();
+    m_5c = 0;
+    m_60 = 0;
+    if (m_50) {
+        delete[] (unsigned char *)m_50;
+        m_50 = 0;
+    }
+    if (m_buffer) {
+        delete[] m_buffer;
+        m_buffer = 0;
+    }
+    m_position = 0;
+    if (!m_name.isEmpty())
+        isClosed = m_file.close(m_name.c_str()) != -1;
+    assignText(m_name, CASWDLString(s_closedName));
+    if (!m_unpacking && m_packing && m_isStreamOpen) {
+        m_isStreamOpen = 0;
+        isClosed = isClosed && deflateEnd(&m_stream) == 0;
+    } else if (m_unpacking && !m_packing && m_isStreamOpen) {
+        m_isStreamOpen = 0;
+        isClosed = inflateEnd(&m_stream) == 0 && isClosed;
+    }
+    return isClosed;
 }
