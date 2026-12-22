@@ -7937,3 +7937,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A conversion of `this` to a secondary base that separates a null test of a member from its use**: `T *self =
   this; Base *base = self; m_x->remove(base);` in the `else` arm ends the cse block before `m_x` is read again, so the
   test and the use each load it.
+- **Library results in one shared local**: when only which callee-saved registers hold a call result and a pointer
+  differs, assign every library call's result to the same `int result` and test that, also for the calls whose result
+  is never used again (`requestDeviceDetails`: topology and detach in it too, 29 to 0).
+- **An initialiser that is stored before a branch with the tested value still in `r0`** (`mov r0,r9; tst r0,r0; mov #0,r1;
+  bt.s; mov.l r1,@slot`) stands after the `if (result) return;` in the source; if-conversion moved it up.
