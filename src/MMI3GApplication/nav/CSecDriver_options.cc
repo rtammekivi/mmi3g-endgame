@@ -99,7 +99,7 @@ void CSecDriver::parseOption(const char *option)
     secWarning.print(optionUnknown, option);
 }
 
-void CSecDriver::speakGreeting()
+void CSecDriver::speakGreeting(const char *command)
 {
     for (int i = 0; i <= 7; i++) {
         if (!strncmp(greetings[i].m_language, secLanguage.name(), 2)) {

@@ -4320,6 +4320,7 @@ split src/MMI3GApplication/nav/CNaviComponentTest.cc
 split src/MMI3GApplication/nav/CSecDriver_language.cc
 split src/MMI3GApplication/nav/CSecDriver_module.cc
 split src/MMI3GApplication/nav/CSecDriver_worker.cc
+split src/MMI3GApplication/nav/CSecDriver_actions.cc
 split src/MMI3GApplication/nav/CSecDriver_builders.cc
 split src/MMI3GApplication/nav/CSecDriver_combinations.cc
 split src/MMI3GApplication/nav/CMoipSpeechClient.cc

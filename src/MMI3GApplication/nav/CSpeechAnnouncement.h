@@ -285,6 +285,16 @@ public:
     int setText(const char *text) __asm__("FUN_082f1b14");
     bool isConjunction() const __asm__("FUN_082f1b74");
     void setManeuver(int maneuver, unsigned index) __asm__("FUN_082f1a08");
+    void setDirection(int direction, unsigned index) __asm__("FUN_082f1adc");
+    void setDistanceUnit(int unit) __asm__("FUN_082f17ec");
+    void setDistance(int distance) __asm__("FUN_082f17fc");
+    void setDestination(int destination) __asm__("FUN_082f180c");
+    void setStreetNumber(int number) __asm__("FUN_082f1852");
+    void setTurnCount(int count, unsigned index) __asm__("FUN_082f1b8e");
+    void setRoad(int road, unsigned index) __asm__("FUN_082f1bc4");
+    void setExit(short exit, unsigned index) __asm__("FUN_082f1bfe");
+    void setNumberPrefix(const char *prefix) __asm__("FUN_082f1c38");
+    void setNumberSuffix(const char *suffix) __asm__("FUN_082f1c60");
     int status(unsigned index) const __asm__("FUN_082f1aa2");
     int turnCount(unsigned index) const __asm__("FUN_082f1ba8");
     int road(unsigned index) const __asm__("FUN_082f1be0");

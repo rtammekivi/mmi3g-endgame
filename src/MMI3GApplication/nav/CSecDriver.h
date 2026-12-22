@@ -192,7 +192,7 @@ public:
     int retrievePhoneme(const char *name, CSecText &phoneme) __asm__("FUN_083013f4");
     void initializeOptions() __asm__("FUN_083015f8");
     void parseOption(const char *option) __asm__("FUN_08301658");
-    void speakGreeting() __asm__("FUN_08301730");
+    void speakGreeting(const char *command) __asm__("FUN_08301730");
     const char *deviceName() const __asm__("FUN_083007d0");
     int close() __asm__("FUN_083007e4");
     void cancelSpeech(int level) __asm__("FUN_082f21c4");
@@ -233,6 +233,7 @@ public:
     int retrieveDestination(int destination, char *city, char *street) __asm__("FUN_082f8ba0");
     void buildRouteCalculation(const CSpeechAnnouncement *announcement) __asm__("FUN_082f8d5c");
     int destinationStreet() const __asm__("FUN_0830422c");
+    int parseManeuverAction(const char *command) __asm__("FUN_083017a4");
     void retrieveCurrentLanguage() __asm__("FUN_083025d8");
 
 private:
