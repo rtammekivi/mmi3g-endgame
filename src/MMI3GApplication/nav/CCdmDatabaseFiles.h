@@ -24,7 +24,7 @@ public:
         int m_file;
         int m_changeTime;
         long long m_size;
-        char m_region[REGION_SIZE];
+        int m_region;
         char m_name[NAME_SIZE];
         int m_failTime;
     };

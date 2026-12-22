@@ -41,6 +41,8 @@ public:
         __asm__("FUN_08e91e04");
     void getState(SCdmDriver *driver, SCdmDriverState *state) __asm__("FUN_08e91fb4");
 
+    CCdmDatabaseFiles *getFiles() { return &m_files; }
+
     friend SCdmDriver *getMultiDatabaseDriver();
 
 private:

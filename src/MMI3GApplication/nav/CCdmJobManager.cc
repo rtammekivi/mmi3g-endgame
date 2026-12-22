@@ -108,17 +108,19 @@ void CCdmJobManager::refusePendingJobs()
     }
 }
 
-int CCdmJobManager::addRead(ECdmUser user, int file, int buffer, int start, int length, int callback, int context)
+int CCdmJobManager::addRead(ECdmUser user, const SCdmFileHandle *file, int start, void *buffer, int length, int callback,
+    int context)
 {
-    int result = m_queue.addRead(user, file, buffer, start, length, callback, context);
+    int result = m_queue.addRead(user, file, start, buffer, length, callback, context);
     if (result == 0)
         postCdmSemaphore(&m_semaphore);
     return result;
 }
 
-int CCdmJobManager::addScatterRead(ECdmUser user, int file, int buffer, int start, int length, int callback, int context)
+int CCdmJobManager::addMount(ECdmUser user, int start, int buffer, int length, const SCdmFileHandle *file, int callback,
+    int context)
 {
-    int result = m_queue.addScatterRead(user, file, buffer, start, length, callback, context);
+    int result = m_queue.addMount(user, start, buffer, length, file, callback, context);
     if (result == 0)
         postCdmSemaphore(&m_semaphore);
     return result;
