@@ -8,6 +8,7 @@ class CNavLocationDetails {
 public:
     CNavLocationDetails();
     CNavLocationDetails(const CNavLocationDetails &other);
+    CNavLocationDetails(const CNavLocation &location, const CHBString &description);
     ~CNavLocationDetails();
     CNavLocationDetails &operator=(const CNavLocationDetails &other) __asm__("FUN_08344ee0");
     void setLocation(const CNavLocation &location) __asm__("FUN_08344ad4");
@@ -47,6 +48,7 @@ public:
     ~CNavRoute();
     CNavRoute &operator=(const CNavRoute &other) __asm__("FUN_0833f170");
     CHBString toString() const __asm__("FUN_0833eb14");
+    void appendPoint(const CNavRoutePoint &point) __asm__("FUN_0813d140");
     int size() const __asm__("FUN_08127124");
     const CNavRoutePoint &at(int index) const __asm__("FUN_0812fcb0");
     const CNavLocationDetails &getDestination(int index) const __asm__("FUN_08135994");

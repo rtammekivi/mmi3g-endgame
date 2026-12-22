@@ -4,6 +4,8 @@
 #pragma interface
 #include "CHBString.h"
 
+void *hbMemset(void *data, int value, unsigned size) __asm__("FUN_0804b7cc");
+
 class CNavGeoPos {
 public:
     CNavGeoPos();
@@ -39,9 +41,19 @@ private:
     int m_data[5];
 };
 
+struct SNavLDElement {
+    void clear() { hbMemset(this, 0, sizeof(*this)); }
+
+    int m_criterion;
+    int m_4;
+    int m_longitude;
+    int m_latitude;
+};
+
 class CNavLocation {
 public:
     CNavLocation();
+    CNavLocation(const SNavLDElement *elements);
     CNavLocation(const CNavLocation &other);
     ~CNavLocation();
     CNavLocation &operator=(const CNavLocation &other) __asm__("FUN_0834498c");

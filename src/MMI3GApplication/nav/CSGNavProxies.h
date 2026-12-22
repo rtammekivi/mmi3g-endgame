@@ -13,6 +13,8 @@ class CNavValueListEntry {
 public:
     char m_pad0[24];
     int m_criterion;
+    int m_28[2];
+    CNavGeoPos m_position;
 };
 
 class CNavValueList {
@@ -87,6 +89,16 @@ private:
     int m_liResult;
 };
 
+class CNavRrdInfo {
+public:
+    CNavRrdInfo(const CNavRrdInfo &other);
+    CHBString toString() const __asm__("FUN_08339ee4");
+
+    int m_0[3];
+    int m_distance;
+    int m_16[5];
+};
+
 class CSGNavAppProxy {
 public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
@@ -97,11 +109,26 @@ public:
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
+    const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
+    const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
 
 private:
-    char m_pad0[5136];
+    char m_pad0[752];
+
+public:
+    int m_rrdBusy;
+
+private:
+    CNavRrdInfo m_rrdCalculatedInfo;
+    char m_pad792[4148];
+    CNavAttributeState m_rrdCalculatedInfoState;
+    char m_pad4944[192];
     CNavAttributeState m_liTransformResultState;
-    char m_pad5140[300];
+    char m_pad5140[60];
+    CNavAttributeState m_countryAbbreviationState;
+    char m_pad5204[88];
+    CHBString m_countryAbbreviation;
+    char m_pad5296[144];
     CNavLocation m_liTransformResult;
 };
 
