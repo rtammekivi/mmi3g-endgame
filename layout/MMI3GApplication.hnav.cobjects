@@ -5291,6 +5291,7 @@ split src/MMI3GApplication/nav/CGdbCluster_search.cc
 split src/MMI3GApplication/nav/CGdbTileElementBag_size.cc
 split src/MMI3GApplication/nav/CGdbRawRouteContent_boxes.cc
 split src/MMI3GApplication/nav/CGdbCoordinateRectSet.cc
+split src/MMI3GApplication/nav/CGTrailController_layers.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc

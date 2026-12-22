@@ -298,6 +298,12 @@ public:
     int m_isValid;
 };
 
+struct STrailPoint {
+    int m_x;
+    int m_y;
+    int m_8[4];
+};
+
 class CTrailTile {
 public:
     int lastIndex() const __asm__("FUN_08ca15a8");
@@ -306,10 +312,16 @@ public:
     CTrailBounds &bounds() __asm__("FUN_08ca15bc");
     void setBounds(const CTrailBounds &bounds) __asm__("FUN_08ca15c4");
     char *points() __asm__("FUN_08ca15d0");
+    STrailPoint &point(int index) { return reinterpret_cast<STrailPoint *>(points())[index]; }
     int isUsed() const __asm__("FUN_08ca15d6");
     int size() const __asm__("FUN_08ca15b0");
+    int time() const { return m_time; }
     static void retain(CTrailTile *tile) __asm__("FUN_08cf0d28");
     static void release(CTrailTile *tile) __asm__("FUN_08cf0d50");
+
+private:
+    int m_0[4];
+    int m_time;
 };
 
 class CGTrailTile {
@@ -327,6 +339,17 @@ public:
 private:
     CTrailTile *m_object;
 };
+
+struct STrailBounds {
+    int m_minX;
+    int m_minY;
+    int m_maxX;
+    int m_maxY;
+};
+
+template <class T> struct CHBList;
+struct CGLayerInfo;
+class CTrailCoordinateList;
 
 struct STrackpointUpdate {
     int m_first;
@@ -346,6 +369,8 @@ public:
     static int create(CGHydraServer *server, CGTrailController *&controller) __asm__("FUN_08ca4588");
     void destroy() __asm__("FUN_08ca4494");
     void resetLatest() __asm__("FUN_08ca15de");
+    void requestGetContainersInArea(int session, int context, int layer, const CTrailCoordinateList &area) __asm__("FUN_08ca4688");
+    void requestGetLayerInfo(int layer, CHBList<CGLayerInfo> &layers) __asm__("FUN_08ca4838");
     void clearTrackpoints() __asm__("FUN_08ca1a18");
     void extendBounds(int x, int y) __asm__("FUN_08ca1b88");
     void requestGetSingleContainer(int session, int context, int layer, long long container) __asm__("FUN_08ca16d4");
@@ -402,7 +427,8 @@ private:
     unsigned m_readPosition;
     unsigned m_writePosition;
     STrackpointUpdate m_updates[11];
-    int m_524[5];
+    STrailBounds m_updateBounds;
+    int m_isUpdateBoundsValid;
     CGTrailTile m_tile;
     CGTrailTile m_nextTile;
     int m_552;
