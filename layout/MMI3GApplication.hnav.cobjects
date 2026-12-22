@@ -729,6 +729,11 @@ split src/MMI3GApplication/bt/CSGBluetoothDeviceProxyRequests.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyRequests.cc
 split src/MMI3GApplication/bt/CSGDeviceDataProxyRequests.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneProxyRequests.cc
+split src/MMI3GApplication/bt/CSGTextToSpeechDeviceStub.cc
+split src/MMI3GApplication/bt/CSGTelephonyDeviceSMSStub.cc
+split src/MMI3GApplication/bt/CSGDeviceDataStub.cc
+split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStub.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceStub.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyMessage.cc
 split src/MMI3GApplication/bt/CSGDeviceDataProxyMessage.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneProxyMessage.cc
