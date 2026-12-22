@@ -22,6 +22,8 @@ struct CHBTraceScope {
     unsigned char m_mode;
 };
 
+class CHBTracePersistence;
+
 class CHBTraceScopeList {
 public:
     CHBTraceScope *&at(int index) __asm__("FUN_0805f3e4");
@@ -32,6 +34,8 @@ public:
     void setBinaryLevel(unsigned first, unsigned last, unsigned char level) __asm__("FUN_080956c0");
     void setTextLevel(unsigned first, unsigned last, unsigned char level) __asm__("FUN_08095704");
     int setScope(unsigned index, unsigned char text, unsigned char binary, unsigned char mode) __asm__("FUN_08095748");
+    int load(const char *path) __asm__("FUN_08095484");
+    int load(CHBTracePersistence *persistence, const char *name) __asm__("FUN_08095794");
     int count() const { return m_count; }
 
     int m_count;

@@ -103,6 +103,7 @@ class CHBWDog {
 public:
     CHBWDog(CHBChannel *channel, int pulse, CHBThreadWatchdogClient *client, int interval, unsigned percent);
     ~CHBWDog();
+    int check() __asm__("FUN_080964d4");
     void trigger() __asm__("FUN_08096410");
     void suspend() { m_suspended = 1; }
 

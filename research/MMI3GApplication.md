@@ -3908,10 +3908,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08093098` (`CHBProxyBase::setAttributeState`): the original keeps the response index times 4 in `r8` and the `m_responses` pointer in `r0`
   (`mov.l @(r0,r8)`), ours has them in `r0` and `r3`. Indexing forms, `index *= 4` on a byte pointer and helpers give the same code;
   `const int id` brings it from 32 to 18 differing lines.
-- Parked `080831cc` (`CHBThread` constructor, class in `hb/CHBThread.h`): with every member in the initializer list only the frame
-  differs. The firmware copies the stack parameter `channel` to its own slot before the first call and keeps `&m_creatorId` in a
-  second one (12-byte frame), ours reads `channel` from its incoming slot (8 bytes). A pulse/channel member class, reference parameters
-  and casts of the parameter do not change it. `const int channel` makes that copy in other functions and is still to be tried here.
 - Parked `08080380` (`CHBSemaphore::create`): the firmware tests `created` again after the successful `pthread_cond_init`, ours threads
   the jump. An inline helper that returns the flag keeps the test, but then the flag gets r9 instead of r11.
 - Parked `08080908` (signal mask change with the previous mask as a list): one `tst` of the `ok` flag after the `sigismember` switch is
@@ -3922,8 +3918,8 @@ Parked functions, with the best attempt and what was ruled out:
 - `08087940` (`addServices`): the original loads the constant 1 into `r11` at the top of the loop and again in the
   `state() != Reassigning` branch, and stores it as the argument of `setPower(1)`. A flag set to 1 there, as `int` or
   `bool`, with three forms of the branch, gives no second load.
-- `08087bc4` (`replaceServices`): `const int state` gives the original's slot copy; 9 lines are left: where `add #-4,r15` is scheduled,
-  and `&services`, which the original computes only right before `addServices`.
+- `08087bc4` (`replaceServices`): `const int state` gives the original's slot copy; 8 lines are left: where `add #-4,r15` is scheduled,
+  and `&services`, which the original keeps in `r8` from before the loop. GCC 3.3 gives 16, a reference or temporary for the address no change.
 - `0808d530` (event forwarded to a handler): `r7` and `r3` and the order of two loads. Helper, reference, pointer and `volatile` forms do not
   change it.
 - `08085a24`, `0808aadc` (list copy constructors): only the schedule of `mov.l @r8,r6` against its `tst`.
@@ -3936,14 +3932,11 @@ Parked functions, with the best attempt and what was ruled out:
 - `080abecc`, `080ac30c` (START ACK and STARTRESULT ACK readers): the second `CHBParaTag` local, in another branch, takes the first
   one's stack slot in the original; ours gives it a new one (frame 84 against 60 and 64).
 - `080ad7cc` (method message dispatcher): the same slot problem, and the result in `r13`; 48 lines. The conditions need the `isEither` and
-  `isNeither` helpers of `CHBFunctionProperty.cc`. Its `reportStatus(status, const int &)` member is still to be tried here.
+  `isNeither` helpers of `CHBFunctionProperty.cc`. A `reportStatus(status, const int &)` member changes nothing here.
 - `080adb30` (session processing reply): the original keeps `mov #1,r9; tst r9,r9` for the `written` flag, ours threads the test away.
   `080aded8` (session error): the flags sit in `r9` and `r8` the other way round.
 - `080a1a9c` (`CHBFunctionPropDynamicArrayOfRecord::writeRecords`): the original starts the record loop and the parameter loop from the
   `position` register, known to be 0 there. A loop starting at `position` gives that in the first loop, with `cmp/pl` instead of `cmp/ge`.
-- `080964d4` (`CHBWDog::check`): 8 lines, all in the member-pointer call at the end, where the target sits in `r3` instead of `r1`. It takes the
-  action as one `unsigned long long` local (shares its zero with the clock value), the call written out with the action read in place
-  each time, and `g_systemPage` read through a `volatile` pointer.
 - `080a6864` (its `vf30`, sending after insertions and deletions): code and branches agree, the registers do not: the original spills
   `this + 64` and keeps the session object in `r9`, ours the reverse.
 
@@ -4344,3 +4337,38 @@ Parked:
   branch pointer taken after the type check and `!=` in the queue loop. Records grouped in a struct and inline search helpers are worse.
 - `0x0823c480` (find scout path, 157): `start` belongs in a slot and `r13` holds the branch offset. Settled: branches and record in one struct,
   the open flag through an `unsigned short` getter, `flags & 256` through an `int` helper.
+
+- `08095794` (trace scope list from persistence, second reader): 3 lines. The last `m_saved = 0` reuses `r9`, the original loads a new
+  `mov #0,r1`. `bool` or `int` flags, an inline that returns 0, a `switch`, a `const` size and another place for the first store do not help.
+- `080ac830` (`CHBFunctionMethod::readABORTACKMessage`): the second `CHBParaTag` local has its own slot in the original (frame 116), ours
+  shares the first one's (68), the reverse of `080abecc`. `switch`, `do ... while (0)`, early returns and a cleanup `goto` ruled out.
+- `0809521c` (4 lines), `080af6bc` (6), `08091ec4` (30), `080aef60` (46), `080976a0` (137): drafted, cause not found. `08090970` (`CHBDeviceBase` read notification) is the base twin of `CHBDeviceSWDownloadExReadNotification.cc` with a second
+  reply path for wrong functions.
+- `080ab7ac` has no `F` entry in `layout/MMI3GApplication.hnav.bodies`.
+
+## Navigation library 08270000..0828ffff (`xaclib/`)
+
+Lines that differ in the best draft are in brackets.
+
+- Schedule or operand order only: `08282770` (2, `shld` for `shad`), `0828b9c8` and `0828bb38` (2 each, constructor twins), `0828f7dc` (2),
+  `0827d5cc` (2, order of two constant loads), `08280c98` (2, `exts.w` one place early), `0828bca8` (3), `0827c470` (3, `volatile` reads),
+  `08289e3c` (4), `08271eb4` (4 as C++, 11 as C).
+- `0828fa38` (8): the original loads the limit before it saves `pr`. A `const` extern gives that order, but then swaps `r9` and `r10` (24).
+  Pointer, reference and accessor forms and no local at all give one or the other.
+- `082732c0`, `08273360` (24, 25): 9 with an unsigned return of the swap helper. `0828266c`, `082826f0` (10): `r9` and `r10` swapped.
+- `0827f8f4` (19), `082832c8`, `08283350` (20): the original has a separate last `return -1` block. A `result = -1` local gives 7 to 9 in the
+  last two; `switch`, `goto`, an inline predicate and `if`/`else` ruled out.
+- `08283580` (15): the chunk version is read again before its `> 8` compare. A `volatile` field and a pointer to the version ruled out.
+- `08282170` (37): 9 with `-fno-gcse`, so an accessor or another variable split is missing. `0828bd5c` (30): the last compare has two
+  `mov #0` results; inline helpers are worse.
+- `082731ec` (50): the original keeps the element pointer in `r8` for the traces and the walk, and adds 28 to the table before it indexes.
+  Integer types, byte offsets, a `switch` on the kind and a pointer to the entries ruled out.
+- `082785b0` (90): the variadic trace; the original builds the argument list after the first trace call and keeps the pointers to the saved
+  float registers unmerged. `va_start` first, an inner scope and `-fno-optimize-sibling-calls` tried.
+- `0827735c` (189): decoder of coded names, an inline `short` function with the reader (20 bytes) and count of the caller; the original
+  keeps the data pointer in `r4` and reads the number from `r5` throughout.
+- Drafted without finding the cause: `082723a8` (6), `08270f7c`, `08281754` (7), `082798e8`, `0828b128`, `0828f8d4`, `082855e8` (8), `0828e04c` (8),
+  `0827e678`, `0827e810` (9), `08286622` (10), `082754d0`, `08289db8` (11), `08274558` (14), `08279ec8`, `0828f034` (15), `082724a0` (17),
+  `082721cc` (19), `08278cd0` (23), `08272548` (24), `0827fe84` (25), `08280a5c`, `08285f40` (26).
+- Further off: `082760bc` (32), `08278004` (36), `0828837c`, `082743e8` (37), `0827e98c` (41), `082864f2` (43), `08271034` (55), `082725ec` (56),
+  `08278478` (59), `0827a864` (104), `08272410` (114), `082757ec` (137), `0828c2cc` (150), `0827be2c` (207), `082740bc` (226, better as C++).
