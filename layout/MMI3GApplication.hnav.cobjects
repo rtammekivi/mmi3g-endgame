@@ -1052,6 +1052,7 @@ split src/MMI3GApplication/audio/CGAudioManagementDevCtrl.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrlPost.cc
 split src/MMI3GApplication/audio/CAudioManagementPresCtrl.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerStub.cc
+split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationName.cc
 split src/MMI3GApplication/mme/CMlDeviceInfo.cc
 split src/MMI3GApplication/video/CSGVideoManagementPost.cc
 split src/MMI3GApplication/dvd/CSPDiagDVDTest.cc
