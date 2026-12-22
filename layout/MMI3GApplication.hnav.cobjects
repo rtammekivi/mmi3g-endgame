@@ -6586,6 +6586,10 @@ split src/MMI3GApplication/navcore/scout/scoutStart.c
 split src/MMI3GApplication/navcore/scout/scoutMeetings.c
 split src/MMI3GApplication/navcore/scout/scoutVias.c
 split src/MMI3GApplication/navcore/scout/scoutCloseNode.c
+split src/MMI3GApplication/navcore/scout/scoutFindWorst.cc
+split src/MMI3GApplication/navcore/scout/scoutHeading.c
+split src/MMI3GApplication/navcore/scout/scoutLevels.c
+split src/MMI3GApplication/navcore/scout/scoutEstimate.c
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc

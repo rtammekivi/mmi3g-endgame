@@ -37,7 +37,8 @@ typedef struct ScoutLabel {
     union {
         unsigned m_options;
         struct {
-            unsigned m_reservedOption0 : 24;
+            unsigned m_roadClass : 3;
+            unsigned m_reservedOption3 : 21;
             unsigned m_isInherited : 1;
             unsigned m_reservedOption25 : 7;
         };
