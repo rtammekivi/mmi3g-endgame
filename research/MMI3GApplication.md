@@ -3544,6 +3544,10 @@ Parked:
   firmware rebuilds the address and keeps `operator=` in r13. Entry members, inline accessors and `reference()` forms ruled out.
 - `0807f27c` (timer server creation): 19 lines off, only the last `error || result` test; the firmware keeps the test of the
   materialised flag (`tst r10,r10` twice), ours threads it. Loop needs `!failed && i < count` with a `bool` flag.
+- `0807eef8` (the timer server's thread loop): everything matches except the registers of the two `hbSetThreadName` calls
+  and of the constant 1 stored next: the firmware has `r0`, `r1`, `r0`; ours `r1`, `r2`, `r1`. gcse shares the call
+  address between both calls; with a second symbol for the reset call the calls match and the constant moves to `r0`.
+  Return type, C instead of C++, aliasing and gcse flags ruled out.
 - `08077994` (`CHBStringIterator::operator-`): the character length table value must be extended in its own register
   (`extu.b r1,r1; cmp/hi r2,r1`) and the next position copied before the length test; `p += length; if (length > 6)
   p = end + 1;` in the function body with a second local for the loop step is closest (17 lines). Inline helpers are worse.
