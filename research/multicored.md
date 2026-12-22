@@ -68,3 +68,20 @@ Halfwords that differ in brackets.
 - `io_stat` `08052900` (297): the clamp of `size` at zero stays a branch in the firmware (`movt; neg; and` in ours),
   and `msg` stays in `r14`, ours spills it. Needed: `st_ctime = st_atime = st_mtime = time(NULL)`, mode before uid and
   gid.
+- `conf_options` `08044580` (5): the last debug print. The firmware has `jsr; add #5,r6` and `bra` to the loop increment
+  with `mov #0,r8` in the slot, ours merges `len = 0` into the print's block. Needed: the console test as `!= NULL`
+  first, the clean, nostart and all tests inverted with the rest nested, restart positive. Ruled out: forms of `i + 5`,
+  `continue`, `len = 0` in the arms, seven forms of the end-of-text increment, an inline helper, single polarity flips.
+- `main` `08046900` (16): only the order of two blocks, "unable to initialize loop" before "can't initialize resmgr".
+  Needed: attribute order resmgr, slog, sender, process; `console_run_file(...) <= -1`; `for (i = 0; conns[0]->desc->f4
+  < 0; )`; `i = 1` before the `mc_features & 7` test; the retry loop with `continue`; `if (i <= 63) {...; return 0;}`
+  before the "not attached" error. The handler goes to `channels['I']`. Ruled out: other forms of both tests, wait
+  loop forms, if/else tails.
+- `conn_demux` `08047ae0` (443, same size): block order (the firmware has the `'!'` case inline and the alphanumeric
+  range test later), one more zero extension before the range test, and the state test after the level switch is
+  threaded in ours. Needed: void `multicons_flush`, an if-chain on the state, `f28 = 0` in each level case. Ruled out:
+  signedness, compare orders, a local character, inverted range and digit tests.
+- `udp_timeout` `080597e0` (63, 25 without shifts): `i = 0` stores through `r3` with `r0 = 96` as index, ours the other
+  way round, and the terminator store adds in `r1`, ours in `r0`. Needed: 64-byte text, `len = udp_send(...)` tested
+  after, one `&&` condition with `ntohl(t->dest)` on the right. Ruled out: 13 forms of the terminator store at three
+  places of `i = 0`, a bitfield for the flag.
