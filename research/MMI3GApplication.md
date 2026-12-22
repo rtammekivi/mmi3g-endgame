@@ -4156,6 +4156,11 @@ Parked functions, with the best attempt and what was ruled out:
   built again for each use, GCC keeps it in r9 and moves `this` to r10; the first type loop is tested against the status
   register. A 1280-byte local follows the order. Tried: the order as reference and at function scope, a loop around it,
   the failure path as `else`, the message size in one and two steps (`size = length; size += 156` is right).
+  The form `mov #4,r4; add r14,r4` at each of the three uses is what reload emits for a pseudo that got no register, so
+  the address is one pseudo there too and all of r8-r13 were taken at that point; in ours the register of the data
+  buffer address (`this + 0x918`) is free by then and takes it. `this` and that buffer address also swap r9/r10, which
+  fits a buffer address that lives longer than ours. Ruled out: empty `while (0)` loops between the constructor, the
+  append and the trace (cse ends its path at a loop end, gcse shares the address again).
 
 ## Navigation core, 0x8200000-0x8220000
 
