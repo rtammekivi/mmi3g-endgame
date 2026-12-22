@@ -521,7 +521,7 @@ split src/MMI3GApplication/profilemanager/CProfileManagerCreateLOCstorage.cc
 split src/MMI3GApplication/vcardexchange/CVCardCommandHandler.cc
 split src/MMI3GApplication/vcardexchange/CVCardDeleteUSBFileNames.cc
 split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_attributes.cc
-split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_dtor.cc
+split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_ctor.cc
 split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_export.cc
 split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_files.cc
 split src/MMI3GApplication/vcardexchange/CVCardExchangePresCtrl_import.cc

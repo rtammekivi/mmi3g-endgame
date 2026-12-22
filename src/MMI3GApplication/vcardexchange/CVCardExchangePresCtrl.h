@@ -102,9 +102,9 @@ public:
     virtual void response27();
     virtual void onConnect();
     virtual void onDisconnect();
-    int sdCardLeftState() const { return m_sdCardLeftState; }
-    int sdCardRightState() const { return m_sdCardRightState; }
-    int usbState() const { return m_usbState; }
+    const int &sdCardLeftState() const { return m_sdCardLeftState; }
+    const int &sdCardRightState() const { return m_sdCardRightState; }
+    const int &usbState() const { return m_usbState; }
 
 private:
     int m_4[26];
