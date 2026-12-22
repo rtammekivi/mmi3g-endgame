@@ -4010,6 +4010,11 @@ split src/MMI3GApplication/nav/MapPresCtrl_RT.cc
 split src/MMI3GApplication/nav/MapPresCtrl_rounding.cc
 split src/MMI3GApplication/nav/CSPHNavSDSCtrl_fileFromDBID.cc
 split src/MMI3GApplication/nav/routeFlagsKind.cc
+split src/MMI3GApplication/nav/CSNCWPNavigationImpl_constructor.cc
+split src/MMI3GApplication/nav/CSNCWPNavigationImpl_forward.cc
+split src/MMI3GApplication/nav/CSNCWPNavigationImpl_readRing.cc
+split src/MMI3GApplication/nav/CSNCWPNavigationImpl_requests.cc
+split src/MMI3GApplication/nav/CSNCWPNavigationImpl_results.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
