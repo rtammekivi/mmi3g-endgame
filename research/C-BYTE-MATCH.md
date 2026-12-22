@@ -7256,3 +7256,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   get a register and its zero is loaded again at the use.
 - **A parked draft may simply be wrong**: check its semantics against the firmware (a missing `break`) before looking
   for codegen causes (dev-ipc `ioDevctl`).
+- `x = x && f()` on an `int` keeps the unthreaded `mov #0 ... mov #1; tst` form; two separate `if (..) break;` at a loop's end keep two tests.
+- `if (a || b)` with two plain values is merged into one `or`; an inline getter for the first (`if (isPending() || b)`) keeps two tests.
+- A stack parameter loaded only where it is stored, not at entry, is `const` in the definition (`const char fill`); the mangled name is the same.
+- Testing a byte as `(unsigned char)c == 0` and later `c >= 0` keeps one sign-extending load; `!c` adds an `exts.b`.

@@ -3064,3 +3064,41 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Not functions: `088f16f0` and `088f4fcc` (static initialisers), `08926694` (tail of `08926644`).
 - Untried: `088fe720 089021d4 08905dfc 08908304 0890a024 0890f120 0890f9c8 0890fd28 089157b4 08916d68 0891849c 08918568
   089256c8 0892875c 0892d34c 0892e87c`.
+
+## MOST framework, 0x8c55830-0x8c6ffff
+
+- `most/CHBParameter.h` is the parameter base (`0809e198`); the field classes derive from it. `-fno-omit-frame-pointer`.
+- Parked: `08c57ec8 08c58670` (CHBParaBoolField and CHBParaBitField constructors): firmware takes `this + size field`
+  into a register before the zero stores and gives each 64-bit zero its own order; ruled out: member initialisers,
+  body assignments in every order, reference and pointer init helpers, default arguments.
+- `most/CHBLogFuncBase.h` has the shared vtable slots 0-18 (`CHBLogFuncBase`), the property slots 19-25 and the parameter
+  lists; the error info stream of `sendError` is passed by value.
+- Parked: `08c5aacc 08c5abb4` (CHBLogFuncPropUnclassified SETGET/GET checks): only the loop guards differ, `bt cond; bra after; nop`
+  against our `bf after; bra cond; nop`; ruled out: guard spellings, gotos, early exits, no-op else arms.
+- Parked: `08c6f7a4` (CHBLogDevBase::processMessage): firmware forms `message + 45` in its own register before `message + 44`,
+  ours steps one register (`@r8+`); ruled out: every order of the two id bytes, locals, inline getters, a pointer to the inner
+  message. `08c6f830` (disconnect): firmware computes `&m_functions` at the loop head before the compare and saves an unused
+  `r12`; ruled out: `for`/`while` shapes, a reference to the list inside and outside the loop.
+- Parked: `08c5df48` (CHBLogFuncPropDynamicArrayOfRecord, writes one element, one record or all): firmware starts both loop indices
+  with a copy of the zero position argument, ours loads or reuses a zero; ruled out: every width of the tag and position
+  arguments, `i = position`, `switch`, combined conditions.
+- Parked: `08c60bd8` (CHBLogFuncPropArrayOfRecord GET check, otherwise the SET check on the get mask): only the `m_posY = 0` after
+  `m_posX = posXOf(start)` differs, firmware loads the zero after the `m_posX` store (`r2`, offset in `r1`), ours before it;
+  ruled out: statement orders, a zero local, conditions and one-pass loops around the pair, scopes of the loop variables.
+- Parked: `08c684bc` (CHBLogFuncMethod::processEvent): firmware gives each block-local `CHBParaTag`, event and stream its own stack slot
+  (frame 156, loop flags spilled), ours shares them (frame 64, 84 with strict aliasing); ruled out: copy initialisation,
+  `-fexceptions`, flag widths, a result flag for the early returns.
+- Parked: `08c6a570` (CHBLogFuncDynArrayIns::start, otherwise `CHBLogFuncDynArrayDel::start` plus a record stream): firmware copies the
+  stack argument `records` into its own slot at entry (frame 36), ours reads it from the argument area (frame 32); ruled out:
+  pointer, reference and by-value parameter, a local copy, reassigning the parameter.
+- Parked: `08c6cd50` (CHBLogFuncCreateDataChannel::start: create a session, enter the mother channel, set the function id, select the
+  result parameters, send): only the reload register of the initial `senderHandle = 0` differs, firmware `r0`, ours `r1`; ruled
+  out: conditional and late initialisation, zero locals, early returns, nested conditions.
+- Parked: `08c57460` (CHBParaString::readFromStream, otherwise as `validateStream` plus a copy into a `CHBMessageStream`): one
+  instruction differs in the decoder call, firmware forms the temporary string's address (`add #32,r8`) before loading the
+  `CHBString::operator=` literal; needs `int length = read - 2` and a local `CHBString`; ruled out: temporaries, references, the test order.
+- Parked: `08c56588` (CHBMOSTControlClientBase::onMessage: kinds 0x202/0x203 attributes, 0x204/0x205 request results, 0x200/0x201
+  results, then `vf11(id)`): firmware keeps the broker in `r5` and the message in `r1`, ours the broker in `r2`; the result is read
+  through `broker + 64 + 56`; ruled out: a broker local, declaration order, inverted guard, accessors by value and by reference.
+- Skipped: `08c57d88 08c59afe 08c59b20` are static-initialiser glue; `08c59afe 08c59b20` start inside `08c59afc`.
+- Skipped: `08c53250`-`08c53e2c` (11 functions before the MOST framework) are browser text-style code.
