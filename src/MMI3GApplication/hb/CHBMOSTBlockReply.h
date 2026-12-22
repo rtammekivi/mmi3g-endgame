@@ -30,6 +30,7 @@ public:
     void clear() { m_size = 0; }
 
     void rewind() { m_position = 0; }
+    void reserve(int size) __asm__("FUN_0807db4c");
 
 private:
     int m_8[2];
