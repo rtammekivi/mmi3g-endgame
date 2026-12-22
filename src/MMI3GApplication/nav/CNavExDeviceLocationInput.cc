@@ -38,6 +38,11 @@ extern const char responseValueSpellGetErrorMessage[] __asm__("s_09864744");
 extern const CHBTraceInfo responseTryBestMatchPlusTrace __asm__("d_09d109b8");
 extern const char responseTryBestMatchPlusErrorMessage[] __asm__("s_098647bc");
 extern const CHBTraceInfo responseTryBestMatchTrace __asm__("d_09d109c4");
+extern const CHBTraceInfo responseTranslateListTrace __asm__("d_09d10994");
+extern const char responseTranslateListErrorMessage[] __asm__("s_09864818");
+extern const CHBTraceInfo responseGetListInfoTrace __asm__("d_09d109a0");
+extern const char responseGetListInfoErrorMessage[] __asm__("s_09864854");
+extern const CHBTraceInfo responseListStatusTrace __asm__("d_09d109ac");
 
 CNavExDeviceLocationInput::CNavExDeviceLocationInput(int instance)
     : m_instance(instance), m_device(CNavExRemoteDevice::create(instance, &m_client, 0)), m_buffer(2048)
@@ -529,4 +534,73 @@ void CNavExDeviceLocationInput::unregisterClients()
     m_device->valueSpell().unregisterClient(&m_client);
     m_device->valueDetail().unregisterClient(&m_client);
     m_device->bestMatchPlus().unregisterClient(&m_client);
+}
+
+void CNavExDeviceLocationInput::responseSDS_TranslateList(int target, const CNavTextList &entries)
+{
+    CHBTrace trace(&responseTranslateListTrace);
+    int ok = 0;
+    m_buffer.reset(0);
+    int count = entries.size();
+    CHBString text;
+    m_buffer.writeCount(count);
+    for (int i = 0; i < count; i++) {
+        text = entries.at(i);
+        m_buffer.writeText(text);
+    }
+    CNavExSpeechTranslateListFunction &function = m_device->speechTranslateList();
+    ok = function.setEntries(m_buffer);
+    if (ok) {
+        function.setTarget(target);
+        function.send();
+    } else {
+        trace.info(responseTranslateListErrorMessage);
+    }
+}
+
+void CNavExDeviceLocationInput::responseSDS_GetListInfo(int target, const CNavTextList &entries)
+{
+    CHBTrace trace(&responseGetListInfoTrace);
+    int ok = 0;
+    m_buffer.reset(0);
+    int count = entries.size();
+    CHBString text;
+    m_buffer.writeCount(count);
+    for (int i = 0; i < count; i++) {
+        text = entries.at(i);
+        m_buffer.writeText(text);
+    }
+    CNavExSpeechListInfoFunction &function = m_device->speechListInfo();
+    ok = function.setEntries(m_buffer);
+    if (ok) {
+        function.setTarget(target);
+        function.send();
+    } else {
+        trace.info(responseGetListInfoErrorMessage);
+    }
+}
+
+void CNavExDeviceLocationInput::responseSDS_ListStatus(const int &state, const int &type, const int &start, int count, const CNavTextList &entries)
+{
+    CHBTrace trace(&responseListStatusTrace);
+    int ok = 0;
+    m_buffer.reset(0);
+    CHBString text;
+    int size = entries.size();
+    m_buffer.writeCount(size);
+    for (int i = 0; i < size; i++) {
+        text = entries.at(i);
+        m_buffer.writeText(text);
+    }
+    CNavExValueListStatusFunction &function = m_device->valueListStatus();
+    ok = function.setEntries(m_buffer);
+    if (ok) {
+        function.setState(state);
+        function.setType(type);
+        function.setStart(start);
+        function.setCount(count);
+        function.send();
+    } else {
+        trace.info(responseGetListInfoErrorMessage);
+    }
 }

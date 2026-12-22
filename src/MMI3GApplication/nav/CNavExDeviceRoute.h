@@ -18,6 +18,7 @@ class CNavExDeviceRoute {
 public:
     CNavExDeviceRoute(int instance);
     virtual ~CNavExDeviceRoute();
+    int requestRouteNewTrip(const CMostHandle &handle, CNavTrip &trip, int &mode, CNavLocationCriteria &destination) __asm__("FUN_08e22f70");
     int requestRI_GetRouteSections(const CMostHandle &handle, int &routeHandle, int &count, int &mode, CNavByteList &types, CNavSegmentId &from, int &includeScope, CNavSegmentId &scope) __asm__("FUN_08e23d64");
     int requestRoute_ChangeRouteOptions(const CMostHandle &handle, unsigned short &routeHandle, unsigned char &mode, CHBString &name, CNavByteList &waypoints, CNavRouteOptions &options) __asm__("FUN_08e23bb0");
     int readRouteOptions(const CMostPayload &payload, CNavByteList &waypoints, CNavRouteOptions &options) __asm__("FUN_08e23b14");

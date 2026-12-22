@@ -362,11 +362,22 @@ public:
 class CNavExSpeechListInfoFunction : public CNavExFunction {
 public:
     const CMostPayload &criteria() __asm__("FUN_08e14d70");
+    int setEntries(const CNavDataBuffer &entries) __asm__("FUN_08e14d8c");
 };
 
 class CNavExSpeechTranslateListFunction : public CNavExFunction {
 public:
     const CMostPayload &entries() __asm__("FUN_08e15044");
+    int setEntries(const CNavDataBuffer &entries) __asm__("FUN_08e15060");
+};
+
+class CNavExValueListStatusFunction : public CNavExFunction {
+public:
+    int setEntries(const CNavDataBuffer &entries) __asm__("FUN_08dff704");
+    int setState(int state) __asm__("FUN_08dff5a4");
+    int setType(int type) __asm__("FUN_08dff5fc");
+    int setStart(int start) __asm__("FUN_08dff654");
+    int setCount(int count) __asm__("FUN_08dff6ac");
 };
 
 class CNavExRemoteDevice {
@@ -414,6 +425,7 @@ public:
     CNavExSpeechPrepareListFunction &speechPrepareList() { return *(CNavExSpeechPrepareListFunction *)(m_0 + 0x10bf4); }
     CNavExSpeechListInfoFunction &speechListInfo() { return *(CNavExSpeechListInfoFunction *)(m_0 + 0x10f60); }
     CNavExSpeechTranslateListFunction &speechTranslateList() { return *(CNavExSpeechTranslateListFunction *)(m_0 + 0x1114c); }
+    CNavExValueListStatusFunction &valueListStatus() { return *(CNavExValueListStatusFunction *)(m_0 + 0x5508); }
     CNavExFunction &routeCapabilities() { return *(CNavExFunction *)(m_0 + 0x108a0); }
     CNavExFunction &mapRouteSegmentChanged() { return *(CNavExFunction *)(m_0 + 0x115e0); }
 

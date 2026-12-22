@@ -18,12 +18,12 @@ class CNavExDeviceStatusControl {
 public:
     CNavExDeviceStatusControl(int instance);
     virtual ~CNavExDeviceStatusControl();
+    void responseNav_DiskInfo(const CMostHandle &handle, const CNavDiskList &disks, int id) __asm__("FUN_08e21afc");
     int setNav_DateTime(CNavDateTime &dateTime) __asm__("FUN_08e21480");
     int setNav_VersionInfo(CNavSoftwareVersion &version) __asm__("FUN_08e21590");
     int requestNav_PreloadDatabase(CNavLocationCriteria &criteria, int &mode) __asm__("FUN_08e21638");
     void responseNav_UserInterfaceLanguage(const CNavLanguage &language, int state) __asm__("FUN_08e21798");
     void responseNav_DatabaseLanguage(const CNavLanguage &language, int state) __asm__("FUN_08e21900");
-    void responseNav_DiskInfo(const CMostHandle &handle, const CNavDiskList &disks, int id) __asm__("FUN_08e21afc");
     void responseNav_AllDiskInfos(const CNavDiskList &disks) __asm__("FUN_08e21c34");
     void responseNav_DateTime(const CNavDateTime &dateTime) __asm__("FUN_08e21cb4");
 

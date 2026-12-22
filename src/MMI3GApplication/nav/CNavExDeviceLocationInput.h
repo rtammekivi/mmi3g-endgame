@@ -18,6 +18,7 @@ class CNavExDeviceLocationInput {
 public:
     CNavExDeviceLocationInput(int instance);
     virtual ~CNavExDeviceLocationInput();
+    void responseLI_ValueListGet(const CMostHandle &handle, const unsigned char &state, const int &start, const CNavTextList &values, const CNavByteList &options) __asm__("FUN_08e2676c");
     int requestLI_SelectionCriteriaDescription(const CMostHandle &handle, int &language) __asm__("FUN_08e24dd8");
     int requestLI_SelectionCriteria(const CMostHandle &handle, CNavLocationCriteria &criteria) __asm__("FUN_08e24e28");
     int requestLI_LocationDescriptionTransform(const CMostHandle &handle, CNavLocationCriteria &criteria) __asm__("FUN_08e24f00");
@@ -39,6 +40,9 @@ public:
     void responseLI_TryBestMatchPlus(const CMostHandle &handle, const int &start, const int &count, const int &total, const int &type, const unsigned char &state, const CNavDataBuffer &matches) __asm__("FUN_08e25e54");
     void responseLI_TryBestMatch(const CMostHandle &handle, const unsigned char &state, const CNavMatchedLocation &location, const CNavByteList &qualities) __asm__("FUN_08e265e0");
     void unregisterClients() __asm__("FUN_08e26078");
+    void responseSDS_TranslateList(int target, const CNavTextList &entries) __asm__("FUN_08e2629c");
+    void responseSDS_GetListInfo(int target, const CNavTextList &entries) __asm__("FUN_08e263a4");
+    void responseSDS_ListStatus(const int &state, const int &type, const int &start, int count, const CNavTextList &entries) __asm__("FUN_08e264ac");
 
 private:
     void registerClients() __asm__("FUN_08e25fe0");
