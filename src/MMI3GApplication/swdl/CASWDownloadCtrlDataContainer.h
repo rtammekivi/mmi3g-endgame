@@ -51,6 +51,14 @@ public:
     int find(const CSwdlString &section) const __asm__("FUN_086dfdd0");
     int hasDigitalRight(const CSwdlString &right) const __asm__("FUN_086e0168");
     CSwdlString value(const CSwdlString &section, const CSwdlString &key) const __asm__("FUN_086e149c");
+    CSwdlString value(int section, const CSwdlString &key) const __asm__("FUN_086e12cc");
+    int findNext(const CSwdlString &device, const CSwdlString &module, int hardware, const CSwdlString &variant,
+                 const CSwdlString &type) const __asm__("FUN_086dfe60");
+    void rewind() const { m_cursor = 0; }
+
+private:
+    int m_0[7];
+    mutable int m_cursor;
 };
 
 class CASWDLFileCopyInfoContainer;

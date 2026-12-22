@@ -79,6 +79,11 @@ struct CASWDLFileCopyInfo {
 };
 
 struct CASWDLInstalledModule {
+    CASWDLInstalledModule(const CSwdlString &device, const CSwdlString &module, unsigned char hardware, const CSwdlString &version,
+                          int isDirectory, const CSwdlString &path);
+    ~CASWDLInstalledModule();
+    CASWDLInstalledModule &operator=(const CASWDLInstalledModule &other) __asm__("FUN_0864b25c");
+
     CSwdlString m_device;
     CSwdlString m_module;
     unsigned char m_hardware;
@@ -87,10 +92,22 @@ struct CASWDLInstalledModule {
     CSwdlString m_path;
 };
 
+class CSwdlTextCrc;
+class CAWriteFFSDataTarget;
+
 class CASWDLInstalledModuleVector {
 public:
+    CASWDLInstalledModuleVector(int capacity, int increment);
+    ~CASWDLInstalledModuleVector();
+    CASWDLInstalledModule &operator[](int i) __asm__("FUN_0864b368");
+    void clear() __asm__("FUN_0864b50c");
+    void append(const CASWDLInstalledModule &module) __asm__("FUN_0864b6ac");
     int count() const __asm__("FUN_0863cb40");
     const CASWDLInstalledModule &operator[](int i) const __asm__("FUN_0863d80c");
+
+private:
+    void *m_vtable;
+    int m_4[17];
 };
 
 class CASWDLFileCopyInfoContainer {
@@ -98,6 +115,14 @@ public:
     const CASWDLInstalledModuleVector &modules() const __asm__("FUN_0864c210");
     int remove(const CHBString &device, const CHBString &module) __asm__("FUN_0864ba78");
     int add(const CASWDLFileCopyInfo &info) __asm__("FUN_0864bd64");
+    int writeModule(CAWriteFFSDataTarget &file, const CASWDLInstalledModule &module, CSwdlTextCrc &crc) __asm__("FUN_0864ad2c");
+    int writeInfo(CAWriteFFSDataTarget &file, const CASWDLFileCopyInfo &info, CSwdlTextCrc &crc) __asm__("FUN_0864aea8");
+    CASWDLInstalledModuleVector readFile(const CSwdlString &name) __asm__("FUN_0864b6c4");
+    void load() __asm__("FUN_0864c09c");
+
+private:
+    int m_0;
+    CASWDLInstalledModuleVector m_modules;
 };
 
 class CASWDLFileCopyInfoVector {

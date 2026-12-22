@@ -3010,3 +3010,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     which ours keeps in `r13` and the firmware recomputes, with `~CHBString` in `r13` instead. The firmware also evaluates
     `versions[n]` before `device + ":"`; without a local for it everything but that order matches. Ruled out: a reference or
     pointer local, inline join helpers, nested `operator+` calls, no gcse.
+  - `0864b6c4` (`CASWDLFileCopyInfoContainer::readFile`): reads the `[device\\module\\hw\\version\\type]=path` lines and the CRC
+    line, renames a corrupted file to `.corrupted`. The firmware gives the final `CAWriteFFSDataTarget` its own stack slot,
+    ours reuses the 400-byte path buffer's (frame 160 bytes short). Strict aliasing gives the right frame but other
+    scheduling. Ruled out: loop shapes, buffer order, a named new file name, a temporary file object.

@@ -63,14 +63,18 @@ struct CASWDLDeviceVersions {
 
 template <> CHBList<CASWDLDeviceVersions>::CHBList();
 template <> CASWDLDeviceVersions &CHBList<CASWDLDeviceVersions>::operator[](int i);
+template <> void CHBList<CASWDLDeviceVersions>::append(const CASWDLDeviceVersions &value);
 template <> CHBList<CASWDLDeviceVersions>::~CHBList();
+template <> const int &CHBList<int>::operator[](int i) const;
 template <> CHBList<CHBList<CHBString> >::CHBList();
 template <> CHBList<CHBString> &CHBList<CHBList<CHBString> >::operator[](int i);
+template <> void CHBList<CHBList<CHBString> >::clear();
 template <> void CHBList<CHBList<CHBString> >::append(const CHBList<CHBString> &value);
 template <> CHBList<CHBList<CHBString> >::~CHBList();
 template <> const CASWDLCheckResult &CHBList<CASWDLCheckResult>::operator[](int i) const;
 template <> CHBList<CHBList<CASWDLCheckResult> >::CHBList();
 template <> CHBList<CASWDLCheckResult> &CHBList<CHBList<CASWDLCheckResult> >::operator[](int i);
+template <> void CHBList<CHBList<CASWDLCheckResult> >::clear();
 template <> void CHBList<CHBList<CASWDLCheckResult> >::append(const CHBList<CASWDLCheckResult> &value);
 template <> CHBList<CHBList<CASWDLCheckResult> >::~CHBList();
 
@@ -156,6 +160,7 @@ public:
     void skipDevice(const CHBString &device, int isAll) __asm__("FUN_08649468");
     void addSection(int section) __asm__("FUN_08649888");
     void rebuild(int isReset) __asm__("FUN_0864a6a8");
+    CHBList<CASWDLDeviceVersions> &updateDeviceVersions(int isReset) __asm__("FUN_0864a828");
     void select(const CASWDLFileCopyInfo &info) __asm__("FUN_086450d8");
     void updateCheckMode(CASWDLFileCopyInfo &info) __asm__("FUN_08645114");
 
