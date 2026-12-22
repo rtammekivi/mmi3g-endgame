@@ -56,13 +56,6 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   which looks like a rotated `for` whose two tests were cross-jumped; `cse` replaces the counter of our entry test by
   the zero in r11. A second variable for the body (`idx = i; ... i = idx + 1`) gets the layout with the counter in r2.
   Also open there: `size = 0` in `uarLocalPlay` takes r10 instead of r11.
-- `Srec_058` (`080bb054`, `-O0`): `tools/o0lift.py`'s draft plus a `case 0: break;` arm ahead of `case 0xcc10`
-  in the result switch has every instruction right; only the first literal pool sits one barrier early (after the
-  `bra` at `080bb13e` where the original waits for the one at `080bb17a`), so `find_barrier`'s `count_hi` runs out
-  sooner in the draft. Not tried: other spellings of the two range tests and the `goto` to the shared exit.
-- `Srec_088` (`080bf79c`, `-O0`, a switch on a byte of `@(0x228)` that returns a name string): the draft's two early
-  exits jump to the shared epilogue where the original jumps to the `bra` that ends `case 0` (`080bf886`), and its
-  first literal pool sits one barrier early (24 of 188 halfwords). Not moved by `o0lift`'s option variants.
 
 - `GcfGdmData_Create` (`0804dd7c`, malloc 80, mutex, params, timer, pending list): ahead of its own failure
   blocks the original keeps `*out` (known zero), `d` and the `MutexInit` result in r10, r9 and r8 and loads the

@@ -917,6 +917,7 @@
 080ba6e8 src/SSSProcess/srec/Srec_FinishTraining.c
 080bac78 src/SSSProcess/srec/Srec_056.c
 080baf20 src/SSSProcess/srec/Srec_CheckAlternatives.c
+080bb054 src/SSSProcess/srec/Srec_SetModel.c
 080bb1f4 src/SSSProcess/srec/Srec_059.c
 080bb2fc src/SSSProcess/srec/Srec_061.c
 080bb49c src/SSSProcess/srec/Srec_AddWord.c .rodata=08161584
@@ -939,6 +940,7 @@
 080bf600 src/SSSProcess/srec/create_char_array.c .rodata=081616ac
 080bf6dc src/SSSProcess/srec/Srec_085.c
 080bf708 src/SSSProcess/srec/Srec_086.c
+080bf79c src/SSSProcess/srec/Srec_GetLanguage.c
 080bf914 src/SSSProcess/srec/Srec_089.c
 080bf988 src/SSSProcess/srec/Srec_090.c
 080bfa10 src/SSSProcess/srec/Srec_092.c
