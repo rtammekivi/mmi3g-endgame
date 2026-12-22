@@ -16,7 +16,6 @@ struct SActiveMedia {
     ~SActiveMedia();
     unsigned long long deviceID;
     unsigned mediaID;
-    int m_12;
 };
 
 struct SFolderRequest {
@@ -385,7 +384,7 @@ private:
     void importNext() __asm__("FUN_087753f0");
     void setFolderCtrl(CRecorderFolderCtrl *ctrl)
     {
-        if (ctrl != m_folderCtrl && (m_folderCtrl != 0) & (ctrl != 0)) {
+        if (ctrl != m_folderCtrl && ((m_folderCtrl != 0) & (ctrl != 0)) != 0) {
             m_folderCtrl->setEnabled(0);
             ctrl->setEnabled(1);
             m_folderCtrl = ctrl;
