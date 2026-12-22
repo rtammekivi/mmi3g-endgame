@@ -2765,6 +2765,7 @@ split src/MMI3GApplication/most/CFollowingMasterDevice.cc
 split src/MMI3GApplication/most/CFollowingMasterFMQuality.cc
 split src/MMI3GApplication/most/CArrayWindowProperty.cc
 split src/MMI3GApplication/most/CHBFunctionPropMotherArrayMap_move.cc
+split src/MMI3GApplication/most/CHBFunctionPropMotherArrayMap_status.cc
 split src/MMI3GApplication/most/CArrayWindowProperty_reset.cc
 split src/MMI3GApplication/most/CStringRecordArrayProperty.cc
 split src/MMI3GApplication/most/CStringRecordArrayProperty_name.cc
