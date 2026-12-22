@@ -4124,6 +4124,7 @@ split src/MMI3GApplication/nav/CRGExitCount.cc
 split src/MMI3GApplication/nav/CRGTextString.cc
 split src/MMI3GApplication/nav/CRGLaneMask.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_ctor.cc
+split src/MMI3GApplication/nav/CRGManeuverCalc_motorwayTurn.cc
 split src/MMI3GApplication/nav/CRGManeuverCalc_roundabout.cc
 split src/MMI3GApplication/xaclib/xacNameId.c
 split src/MMI3GApplication/nav/CRGManeuver_checks.cc

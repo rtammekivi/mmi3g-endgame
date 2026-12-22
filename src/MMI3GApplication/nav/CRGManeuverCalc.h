@@ -4,8 +4,11 @@
 #include "CRGManeuver.h"
 
 struct CRGJunction {
-    bool m_isKnown;
-    char m_pad1[2 - 1];
+    union {
+        bool m_isKnown;
+        signed char m_roads;
+    };
+    bool m_isRepeated;
     signed char m_turnRoads;
     signed char m_turnIndex;
     bool m_isNarrow;
@@ -15,8 +18,13 @@ struct CRGJunction {
     char m_pad8[9 - 8];
     bool m_isPassed;
     bool m_isSharp;
-    bool m_isSquare;
-    char m_pad12[15 - 12];
+    union {
+        bool m_isSquare;
+        signed char m_branches;
+    };
+    signed char m_branchKind;
+    signed char m_branchIndex;
+    signed char m_otherBranchIndex;
     bool m_isPlain;
     char m_pad16[18 - 16];
     signed char m_mainRoads;
@@ -25,37 +33,54 @@ struct CRGJunction {
     bool m_isMotorway;
     signed char m_exits;
     signed char m_exitIndex;
-    char m_pad24[26 - 24];
+    char m_pad24;
+    signed char m_branchLinks;
     bool m_isFerry;
     bool m_isTunnel;
     bool m_isTollRoad;
     signed char m_entryLinks;
     signed char m_exitLinks;
-    char m_pad31[32 - 31];
+    signed char m_exitLanes;
     bool m_isRamp;
     char m_pad33[34 - 33];
     bool m_isSlipRoad;
     bool m_isSlipExit;
     bool m_isParallel;
     bool m_isMerged;
-    char m_pad38[40 - 38];
+    bool m_isLeftOut;
+    bool m_isKeepingSide;
     bool m_isWide;
     bool m_isDivided;
     signed char m_isRight;
     char m_pad43[44 - 43];
     bool m_isStraight;
-    char m_pad45[53 - 45];
+    bool m_isJunctionEnd;
+    char m_pad46[52 - 46];
+    bool m_isLastRoad;
     bool m_hasEntry;
-    char m_pad54[62 - 54];
+    char m_pad54[56 - 54];
+    bool m_isExcluded;
+    char m_pad57[60 - 57];
+    bool m_isNamed;
+    char m_pad61;
     bool m_isForced;
     char m_pad63[69 - 63];
     bool m_isTight;
-    char m_pad70[82 - 70];
+    char m_pad70[73 - 70];
+    bool m_isSplit;
+    char m_pad74[82 - 74];
     bool m_isCrossed;
     bool m_hasExit;
-    char m_pad84[88 - 84];
+    char m_pad84;
+    bool m_isTurnPoint;
+    bool m_isBranchPoint;
+    bool m_isOnMainRoad;
     bool m_isInterchange;
-    char m_pad89[106 - 89];
+    char m_pad89[91 - 89];
+    signed char m_junctionExits;
+    char m_pad92[100 - 92];
+    int m_turnKind;
+    short m_ways;
     short m_entries;
     short m_leaving;
     short m_vectors;
@@ -63,6 +88,7 @@ struct CRGJunction {
     short m_signedAngle;
     short m_nextAngle;
     int m_direction;
+    short m_junctionState;
 };
 
 struct CRGManeuverRequest {
@@ -136,6 +162,11 @@ public:
     void setDirectionChange(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828cd04");
     void setLaneChange(CRGManeuver *maneuver) __asm__("FUN_0828cbb2");
     void setTurnOff(const CRGJunction *junction, CRGManeuver *maneuver, bool isForced) __asm__("FUN_0828d004");
+    void setBranch(const CRGJunction *junction, CRGManeuver *maneuver, bool isForced,
+                   short exits) __asm__("FUN_0828d128");
+    int setNarrowTurn(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828e04c");
+    int hasJunctionAhead(int first, int last) __asm__("FUN_0828e6f0");
+    int setMotorwayTurn(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828e7a8");
     void setCountedTurn(const CRGJunction *junction, CRGManeuver *maneuver, int action) __asm__("FUN_0828deb4");
     void setFerry(const CRGJunction *junction, CRGManeuver *maneuver) __asm__("FUN_0828dfc8");
     void setMotorwayExit(CRGManeuver *maneuver) __asm__("FUN_0828e208");
