@@ -1,0 +1,39 @@
+#ifndef CSWDLSTRING_H
+#define CSWDLSTRING_H
+
+#pragma interface
+
+#include "CHBString.h"
+
+class CSwdlString : public CHBString {
+public:
+    CSwdlString();
+    CSwdlString(const char *s);
+    CSwdlString(const CHBString &s);
+    CSwdlString(const CSwdlString &s);
+    ~CSwdlString();
+    CSwdlString &operator=(const CSwdlString &s) __asm__("FUN_08609dd0");
+    CSwdlString &operator+=(const CSwdlString &s) __asm__("FUN_08609df0");
+    CSwdlString &operator+=(int value) __asm__("FUN_086e3d10");
+    CSwdlString &operator+=(unsigned value) __asm__("FUN_086e3a00");
+    bool operator==(const char *s) const __asm__("FUN_08609d2c");
+    bool operator==(const CSwdlString &s) const __asm__("FUN_08609cf4");
+    CSwdlString substr(int from, int to) const __asm__("FUN_08609bb0");
+    CSwdlString substr(int from) const __asm__("FUN_08609c34");
+    CSwdlString trimmed() const __asm__("FUN_08609e5c");
+    CSwdlString toLower() const __asm__("FUN_086e34c8");
+    int startsWith(const CSwdlString &s, int from = 0) const __asm__("FUN_086e35b0");
+    int indexOf(const CSwdlString &s, int from = 0) const __asm__("FUN_086e37c4");
+    int length() const __asm__("FUN_08609b70");
+    int isEmpty() const __asm__("FUN_08609c70");
+    const char *c_str() const __asm__("FUN_08609c86");
+    const CHBString &toHBString() const __asm__("FUN_08609d1c");
+
+private:
+    int m_decimal;
+    int m_width;
+};
+
+CSwdlString operator+(const CSwdlString &a, const CSwdlString &b) __asm__("FUN_08609c98");
+
+#endif
