@@ -3543,3 +3543,9 @@ Parked:
   cases, `continue`, the copy written out, a later or earlier `length`.
 - The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
+- `08325488` (`CHBSqlDatabase::recover`): `state > 0 ? 0 : state` is `subc; add #1; neg; and` in the firmware, `subc; not;
+  and` in ours, and the firmware keeps the backup path's address in `r10` where ours recomputes it. Ruled out: every
+  spelling of the minimum (`<?`, templates, helpers, constants in locals), a reference to the path.
+- `08324df0`, `08325fd4` (`CHBSqlDatabase::checkIntegrity`, `checkFile`): the firmware places the error branch of the
+  `prepare` test between the row read and `finalize`, ours after the whole success branch; the rest is equal. Ruled out:
+  the inverted test, nested tests, `do`/`while`/`for` with `break`, a wider scope for the recordset.

@@ -7836,3 +7836,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A zero kept in a register from the top of the function and stored into several locals is an error or result variable
   declared early (`int code = 0;`) and assigned much later.
 - `movt; tst` with both arms' common work ahead of the branch: a `bool` local for the test (`bool isUnsigned = type == 4;`).
+- **`tst; subc rN,rN; add #1` for a 1/0 argument** where `x ? 1 : 0` gives `mov #-1; negc`: the two values were
+  locals (`int on = 1; int off = 0; f(x ? on : off)`), so the branch is only converted after constant propagation
+  (MMI3GApplication `CHBSqlDatabase::configure`).

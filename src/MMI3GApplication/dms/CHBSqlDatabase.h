@@ -33,6 +33,7 @@ enum {
 class CHBSqlResult {
 public:
     CHBSqlResult(int code);
+    CHBSqlResult(long code);
     CHBSqlResult(const CHBSqlResult &result) : m_code(result.m_code) {}
     CHBSqlResult &operator=(const CHBSqlResult &result)
     {
@@ -56,10 +57,20 @@ struct CHBSqlStringList {
     int m_4[3];
 };
 
+struct CHBSqlSchemaEntry {
+    CHBSqlSchemaEntry();
+    ~CHBSqlSchemaEntry();
+
+    CHBString m_name;
+    CHBString m_table;
+    CHBString m_sql;
+};
+
 struct CHBSqlSchemaTable {
     CHBSqlSchemaTable();
     CHBSqlSchemaTable(const CHBSqlSchemaTable &table);
     ~CHBSqlSchemaTable();
+    void append(const CHBSqlSchemaEntry &entry) __asm__("FUN_08326b7c");
 
     int m_0[6];
 };
@@ -68,6 +79,7 @@ struct CHBSqlSchema {
     CHBSqlSchema();
     CHBSqlSchema(const CHBSqlSchema &schema);
     ~CHBSqlSchema();
+    void clear() __asm__("FUN_0832440c");
 
     int m_version;
     CHBSqlSchemaTable m_tables[4];
@@ -75,6 +87,7 @@ struct CHBSqlSchema {
 
 struct CHBSqlMetadata {
     CHBSqlMetadata();
+    CHBSqlMetadata(int pageSize, int pageCount, int freePages);
 
     int m_pageCount;
     int m_pageSize;
@@ -82,6 +95,8 @@ struct CHBSqlMetadata {
 };
 
 struct sqlite3;
+int hbTruncate(int file, int size) __asm__("FUN_08331a30");
+int hbSeek(int file, int offset, int origin) __asm__("FUN_08331a44");
 class CHBSqlDatabase;
 class CHBSqlStatement;
 class CHBSqlTransaction;
@@ -155,7 +170,7 @@ public:
     CHBSqlDatabase(const char *file, const CHBString &name, const CHBSqlSettings &settings, CHBSqlFunctions *functions,
                    CHBSqlRecovery *recovery, int useBusyHandler, int makeBackup, CHBSqlBusyHandler *busyHandler);
     virtual ~CHBSqlDatabase();
-    virtual CHBSqlResult checkFile(const CHBString &file, CHBString &message);
+    virtual CHBSqlResult checkFile(const char *file, CHBString &message);
     virtual CHBSqlResult checkIntegrity(CHBString &message);
     virtual CHBSqlResult open();
     virtual CHBSqlResult close();
@@ -183,7 +198,7 @@ public:
     bool createFunction(const char *name, void *context) __asm__("FUN_083249f8");
     long long lastInsertId() __asm__("FUN_08324b38");
     void setState(int state) __asm__("FUN_08324dcc");
-    int openError() const { return m_check.m_error; }
+    int openError() const { return m_openError; }
     bool attach(const char *file, const char *name) __asm__("FUN_08326924");
     bool detach(const char *name) __asm__("FUN_083269a0");
     static int handleBusy(void *context, int calls) __asm__("FUN_083245f0");
@@ -193,6 +208,12 @@ protected:
     int fileState(const CHBString &file) __asm__("FUN_08324f6c");
     int openCheckFile() __asm__("FUN_08324fc0");
     int checkFileState() __asm__("FUN_083252ec");
+    int truncateCheckFile()
+    {
+        if (hbTruncate(m_checkHandle, 0) == -1)
+            return 0;
+        return hbSeek(m_checkHandle, 0, 0) != -1;
+    }
     void writeCheckFile(unsigned char state, int rewind) __asm__("FUN_08325010");
     void closeCheckFile(unsigned char state) __asm__("FUN_08325070");
     void interrupt() __asm__("FUN_08324b08");
@@ -221,16 +242,20 @@ protected:
     CHBSqlBusyHandler *m_busyHandler;
     int m_useBusyHandler;
     CHBList<CHBString> m_attached;
-    struct Check {
-        int m_hasCollation;
-        int m_state;
-        int m_makeBackup;
-        CHBString m_path;
-        int m_handle;
-        int m_error;
-        CHBSqlCollator *m_collation;
-        int m_empty;
-    } m_check;
+    int m_hasCollation;
+    int m_state;
+    int m_makeBackup;
+    CHBString m_checkPath;
+    int m_checkHandle;
+    int m_openError;
+    CHBSqlCollator *m_collation;
+    int m_empty;
+};
+
+class CHBSqlMemoryDatabase : public CHBSqlDatabase {
+public:
+    CHBSqlMemoryDatabase(const char *file, const CHBSqlSettings &settings, CHBSqlFunctions *functions,
+                         int useBusyHandler, int makeBackup);
 };
 
 #endif
