@@ -933,6 +933,7 @@ split src/MMI3GApplication/audio/CAudioMixerGet.cc
 split src/MMI3GApplication/media/CPMMEMediaRecorderPresCtrlObjSet.cc
 split src/MMI3GApplication/media/CPMMEMediaRecorderPresCtrlSet.cc
 split src/MMI3GApplication/media/CPMMEMediaRecorderPresCtrlVCallP2.cc
+split src/MMI3GApplication/media/CSGExternalMediaPlayerDevCtrlCore.cc
 split src/MMI3GApplication/media/CSGExternalMediaPlayerDevCtrlVCallP1.cc
 split src/MMI3GApplication/media/CSGExternalMediaPlayerDevCtrlResult.cc
 split src/MMI3GApplication/media/CSGExternalMediaPlayerDevCtrlSignal.cc
