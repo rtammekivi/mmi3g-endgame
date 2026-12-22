@@ -107,7 +107,7 @@ public:
     virtual void onRemove();
     virtual void getDescription(char *description);
     virtual CHeapManagement *getManagement();
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context);
+    virtual int load(CHeapObjectBasePointer *pointer, void *context);
     static void *operator new(unsigned size, CHeapManagement *management, unsigned additional) throw()
         __asm__("FUN_080b7314");
     static void operator delete(void *memory) __asm__("FUN_080b6afc");

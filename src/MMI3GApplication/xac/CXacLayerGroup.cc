@@ -145,7 +145,7 @@ void CXacLayerGroup::move(CXacLayerGroup *target)
     } else {
         resetPointers();
     }
-    move(target);
+    CHeapObject::move(target);
 }
 
 SXacLayerGroupEntry *CXacLayerGroup::find(SXacLayerGroupEntry *entries, UInt16 feature)

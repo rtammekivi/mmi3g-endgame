@@ -60,7 +60,7 @@ void CXacDataBlock::move(CXacDataBlock *target)
         m_data += offset;
         m_table += offset;
     }
-    move(target);
+    CHeapObject::move(target);
 }
 
 void CXacDataBlock::printTable()

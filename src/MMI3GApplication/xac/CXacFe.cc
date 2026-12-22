@@ -187,7 +187,7 @@ void CXacFe::move(CHeapObject *object)
     } else {
         resetPointers();
     }
-    move(target);
+    CHeapObject::move(target);
 }
 
 CXacFe::~CXacFe()

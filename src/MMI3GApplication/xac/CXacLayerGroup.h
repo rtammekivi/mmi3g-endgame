@@ -65,7 +65,7 @@ public:
 class CXacLayerGroupLoader : public CHeapObjectLoader {
 public:
     CXacLayerGroupLoader(CXacDb *database, int group, int layer, int featureAmount);
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context);
+    virtual int load(CHeapObjectBasePointer *pointer, void *context);
     virtual CHeapManagement *getManagement();
     Bool loadObject(CHeapObjectBasePointer *pointer, void *context) __asm__("FUN_08cf106c");
 

@@ -115,7 +115,7 @@ public:
     static void operator delete(void *memory) __asm__("FUN_080b6afc");
     static Bool create(CHeapManagement &heap, IHeapSingleFileLoader &loader, const CSoarTerrainHeader &header,
                        CSoarTerrainPointer &pointer) __asm__("FUN_08cf05d8");
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context);
+    virtual int load(CHeapObjectBasePointer *pointer, void *context);
     virtual CHeapManagement *getManagement();
     Bool loadObject(CHeapObjectBasePointer *pointer, void *context) __asm__("FUN_08cf06b8");
     Bool initialize() __asm__("FUN_08cf092c");

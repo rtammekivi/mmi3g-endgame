@@ -99,13 +99,13 @@ public:
 
 class COrionIndexLoader : public CHeapObjectLoader {
 public:
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context);
+    virtual int load(CHeapObjectBasePointer *pointer, void *context);
     virtual CHeapManagement *getManagement();
 };
 
 class COrionContainerLoader : public CHeapObjectLoader {
 public:
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context);
+    virtual int load(CHeapObjectBasePointer *pointer, void *context);
     virtual CHeapManagement *getManagement();
 };
 

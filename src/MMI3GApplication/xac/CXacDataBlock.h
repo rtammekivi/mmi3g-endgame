@@ -59,7 +59,7 @@ class CXacDataBlockLoader : public CHeapObjectLoader {
 public:
     CXacDataBlockLoader(CXacDb *database, const char *fileName, int offset, int size, int subType,
                         UInt16 featureAmount);
-    virtual bool load(CHeapObjectBasePointer *pointer, void *context);
+    virtual int load(CHeapObjectBasePointer *pointer, void *context);
     virtual CHeapManagement *getManagement();
 
     Bool loadObject(CHeapObjectBasePointer *pointer, void *context) __asm__("FUN_08cf41b8");
