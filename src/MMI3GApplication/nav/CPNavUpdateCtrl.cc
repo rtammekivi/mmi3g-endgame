@@ -284,13 +284,13 @@ void CPNavUpdateCtrl::checkUpdate(const CPacketSelection &selection, const int &
         if (selection.m_paths.count() != selection.m_names.count()) {
             if (trace.isEnabled(64))
                 trace.debug(sCPNavUpdateCtrlOnCheckUpdateSizeOfConfigsAndSizeOfPackets);
-            finishCheck(CDBErrorList());
+            sendCheckResultsToSwdl(CDBErrorList());
             return;
         }
         if (selection.m_paths.count() == 0) {
             if (trace.isEnabled(64))
                 trace.debug(sCPNavUpdateCtrlOnCheckUpdateSize0AbortCheck);
-            finishCheck(CDBErrorList());
+            sendCheckResultsToSwdl(CDBErrorList());
             return;
         }
         m_checker.startCheck(selection);

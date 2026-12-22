@@ -7389,3 +7389,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - `__asm__` labels on constructors and destructors are ignored (GCC 3.4): bind them with `asmtree-syms` (`_ZN…C1Ev=0x…`).
 - `mov #0,r1; cmp/ge r2,r1; bt.s` in front of a loop whose index is set to its own 0: a flag cleared just before the loop
   (`int value = 0; int isFound = 0; for (i = 0; ...)`), set at the `break`, that jump threading removed.
+- A null-checked conversion to a base class in the original: `X *self = this; Base *listener = self;`.
+- `mov #0,rN; cmp/eq rN,r7; ... cmp/eq rM,r6` on two argument registers is one `long long` argument against a constant.
+- `if (c == 13) continue; if (c == 10) {...}`: check where the first branch goes before writing `||`; a real `||` of two
+  constants on one variable becomes `movt; movt; or`.
+- Two reference arguments whose temporaries are stored last to first: an inline helper that copies its value parameters
+  into locals before the virtual call.
+- An 8-byte class returned through `r2` rather than `r0`/`r1` has a user-written copy constructor.
+- A segfault in GCC 3.4 on a virtual thunk goes away when the overriding function is the last one in the file.

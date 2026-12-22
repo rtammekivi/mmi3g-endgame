@@ -189,8 +189,22 @@ struct CWorkerThreadResult {
     int m_isSuccessful;
 };
 
+class CCheckResultList {
+public:
+    CCheckResultList();
+    ~CCheckResultList();
+
+    void append(const int &result) __asm__("FUN_0858c2f4");
+    void clear() __asm__("FUN_085898b8");
+
+private:
+    int m_0[4];
+};
+
 class CSoftwareDownloadClient {
 public:
+    void responseCheck(const CHBString &component, const CNavStringList &names, const CCheckResultList &results)
+        __asm__("FUN_08588f10");
     void request(unsigned id, int isEnabled) __asm__("FUN_08607fc4");
     void registerComponent(const CHBString &component, int isActive, int a, int b) __asm__("FUN_08588ed8");
     void responsePrepared(const CHBString &component, int continueWithoutReset) __asm__("FUN_08588f44");
@@ -317,7 +331,7 @@ public:
     void setDtcForNewRegion() __asm__("FUN_0858af54");
     void checkMapStylesLink() __asm__("FUN_0858ac30");
     static void readSignatureFile(const CHBString &path, CSignatureData &data) __asm__("FUN_0858bf2c");
-    void finishCheck(const CDBErrorList &errors) __asm__("FUN_0858c310");
+    void sendCheckResultsToSwdl(const CDBErrorList &errors) __asm__("FUN_0858c310");
     void checkUpdate(const CPacketSelection &selection, const int &status) __asm__("FUN_0858c7e0");
     void startWorkerThread(int job, const CHBString &parameter, const CNavStringList &parameters) __asm__("FUN_0858cbd4");
     void handleMediaChange() __asm__("FUN_0858ccf8");

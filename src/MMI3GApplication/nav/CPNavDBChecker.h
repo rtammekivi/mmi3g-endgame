@@ -46,8 +46,12 @@ public:
 
     void append(const CDBErrorBits &errors) __asm__("FUN_0806bec8");
 
+    const CDBErrorBits &at(int index) const __asm__("FUN_080d3950");
+    int count() const { return m_count; }
+
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CSignatureData {
@@ -329,6 +333,7 @@ public:
     int checkFsc() __asm__("FUN_08582acc");
     int checkCrc(int isCrcValid) __asm__("FUN_08582d3c");
     int checkSignature() __asm__("FUN_08582ee0");
+    CPacketList &packets() { return m_packets; }
     void setInstalledRegion(const CHBString &region) { m_installedRegion = region; }
     const CHBString &installedPath() const { return m_installedDB.m_path; }
 

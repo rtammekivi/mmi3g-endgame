@@ -2816,6 +2816,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     `mov r14,r4` after the second `status == 2` test are swapped, which also turns its `bf.s` into a `bf`.
   - `0858d218` (`CPNavUpdateCtrl`, class in `nav/CPNavUpdateCtrl.h`): only `r8` and `r10` are swapped between the
     `hasAciosDbIni` result and `&m_foundPaths`. Reference locals, declaration order and the usual flags do not move them.
+  - `0858c310` (`CPNavUpdateCtrl::sendCheckResultsToSwdl`): only the loop optimiser's choice differs: ours moves the
+    constant 2 out of the loop into `r13`, the original keeps `&names` there. Ruled out: references and pointers to the
+    lists, a `while` loop, 12 flags.
   - `0858d43c` (`CPNavUpdateCtrl::responseReadInt(int device, long long key, int value, const int &status)`): the
     original copies the stack argument `value` to its own slot at entry, ours reads it in place, which moves the frame
     by 4. A local copy, a changed parameter and an inline minimum by reference do not give it.
