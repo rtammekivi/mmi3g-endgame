@@ -17,9 +17,45 @@ void setPosition(SScaledPosition *position, int x, int y, char kind, char level)
 int arcTangent(unsigned adjacent, int opposite) __asm__("FUN_08ca8434");
 int directionAngle(int dx, int dy, int *length) __asm__("FUN_08ca84a4");
 void vectorDirection(int dx, int dy, int *length, int *angle) __asm__("FUN_08ca84fc");
-int scaledDifference(int x1, unsigned short scale1, int x2, unsigned short scale2) __asm__("FUN_08ca8004");
+int scaledDifference(int x1, unsigned scale1, int x2, unsigned scale2) __asm__("FUN_08ca8004");
 void positionVector(const SScaledPosition *from, const SScaledPosition *to, int *length, short *angle) __asm__("FUN_08ca8194");
 extern const short arcTangentTable[] __asm__("d_0981ba88");
+
+int scaledDifference(int x1, unsigned scale1, int x2, unsigned scale2)
+{
+    int difference = x1 - x2;
+    int scaled = 0;
+    if (difference) {
+        unsigned scale = scale1 + scale2;
+        unsigned size = __builtin_abs(difference);
+        unsigned result;
+        if (size < 0x4000)
+            result = (size * scale + (scale >> 1)) >> 16;
+        else if (size < 0x10000)
+            result = ((size >> 2) * scale + (scale >> 3)) >> 14;
+        else if (size < 0x40000)
+            result = ((size >> 4) * scale + (scale >> 5)) >> 12;
+        else if (size < 0x100000)
+            result = ((size >> 6) * scale + (scale >> 7)) >> 10;
+        else if (size < 0x400000)
+            result = ((size >> 8) * scale + (scale >> 9)) >> 8;
+        else if (size < 0x1000000)
+            result = ((size >> 10) * scale + (scale >> 11)) >> 6;
+        else if (size < 0x4000000)
+            result = ((size >> 12) * scale + (scale >> 13)) >> 4;
+        else if (size < 0x10000000)
+            result = ((size >> 14) * scale + (scale >> 15)) >> 2;
+        else
+            result = (size >> 16) * scale + (scale >> 17);
+        if (!result)
+            result = 1;
+        if (difference < 0)
+            scaled = -result;
+        else
+            scaled = result;
+    }
+    return scaled;
+}
 
 inline int isMissing(const SScaledPosition *first, const SScaledPosition *second)
 {
