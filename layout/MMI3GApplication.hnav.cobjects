@@ -5385,6 +5385,8 @@ split src/MMI3GApplication/nav/CScoutOption.cc
 split src/MMI3GApplication/nav/CSpeechTopicDtors.cc
 split src/MMI3GApplication/nav/CdmBlockAllocator.cc
 split src/MMI3GApplication/nav/cdmDatabaseIniSwitches.cc
+split src/MMI3GApplication/nav/CCdmDatabaseList.cc
+split src/MMI3GApplication/nav/CCdmJobManager.cc
 split src/MMI3GApplication/nav/heapJobs_dtor.cc
 split src/MMI3GApplication/nav/atlasHeapObjects.cc
 split src/MMI3GApplication/nav/addAtlasUser.cc
