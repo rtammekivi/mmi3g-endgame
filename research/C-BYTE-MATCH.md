@@ -7862,3 +7862,16 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   address ahead of the loop and gives other registers.
 - A loop written out twice forms an argument address as `mov r14,r4; add #24,r4`; the same loop from an inline helper called
   twice gives `mov #24,r4; add r14,r4`.
+- **Before searching registers, check which object each call gets** (`r4` against the stack layout): a `query.find()` written as
+  `text.find()` or a temporary that dies before the next call looks like a register difference in a long diff.
+- A register that holds 0 early and another variable's value later is that variable with an initial value (`int code = 0;`).
+- **A constant used where ours uses an equal copy**: the original reads the variable again later (`if (j == next)` for
+  `if (j == 0)`), which keeps it alive.
+- An error block placed between the parts of the success branch: a flag set to a constant in both branches and tested
+  afterwards. Jump threading removes the test, and the block before it moves down.
+- A branch on a flag that is always false (`if (begun && ...) ... else if`) ends cse's block like a loop does and leaves no code.
+- `subc; add #1; neg; and` for a clamp is an inline predicate with two `return`s; a plain `if` gives `subc; not; and`.
+- A delay slot filled from the fall-through where ours takes the target's instruction: `__builtin_expect` on the condition.
+- An empty asm counts as two bytes when GCC places a constant pool. If the pool moves by one instruction, put the asm
+  after the pool, for instance in the loop's increment.
+- A constructor or wrapper with a plain last call where ours has a tail call: `-fno-optimize-sibling-calls` for that file.

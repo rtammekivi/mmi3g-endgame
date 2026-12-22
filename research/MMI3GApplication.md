@@ -3517,11 +3517,13 @@ Parked:
 
 ## DMS SQL jobs and base library (`dms/`), 0x8310000-0x833ffff
 
-- `08320968` (`CHBSqlJobOpenDatabase::execute`): one place differs. The guard on the function list loads `m_functions` into `r1`
-  and copies it to `r4` for the loop; ours loads `r4` directly. Everything else matches with `if (m_functions) for (int i = 0;
-  i < m_functions->count() && result.isOk(); i++) { CHBSqlFunctionEntry entry((*m_functions)[i]); ... }`. Ruled out: pointer
-  and reference locals, inline accessors, a `const` or `int` member, `&&` guards, `while`, twelve optimiser flags.
-- `08332a0c` (`readRows` in `CHBSqlConvert.cc`): only the `offsets` parameter reload before `m_count` and the order of
-  `left = 0` against the pointer store differ. Ruled out: order of locals, a ternary, a reference to the count.
+- `08320968` (`CHBSqlJobOpenDatabase::execute`): one register copy. The guard on the function list loads `m_functions` into `r1`,
+  copies it to `r4` for the loop and reads the count through `r1`. Closest: `if (m_functions) { functions = m_functions;
+  for (int i = 0; i < m_functions->count() && result.isOk(); i++, functions = m_functions) ...`, which merges the two
+  pointers. An empty asm on `functions` keeps the copy but moves it two instructions down. Ruled out: pointer and
+  reference locals, inline accessors and predicates, `&&` guards, one-pass loops, `__builtin_expect`.
+- `08332a0c` (`readRows` in `CHBSqlConvert.cc`): two reloads. The firmware stores the `offsets` parameter and reads it back before
+  `count()`, and loads the zero for `left` before the pointer store. Ruled out: parameter as pointer, `const` or alias,
+  every order of the pointer, `left` and the buffer, forms of the capacity, one-pass loops, asm uses.
 - The starts of `083224ec`, `083276fc`, `08327e9c`, `083289f4`, `083291f4`, `0831ed86` and `0831eda8` are 4 bytes late
   (2 for `0831ed86`): the first instruction sits in an extra range before the start.
