@@ -4338,6 +4338,13 @@ split src/MMI3GApplication/nav/mainLoopDynaps.cc
 split src/MMI3GApplication/nav/maneuverScreen.cc
 split src/MMI3GApplication/nav/mostStreetSend.cc
 split src/MMI3GApplication/nav/rerouteInfo.cc
+split src/MMI3GApplication/nav/CGraIZRouteExpander.cc
+split src/MMI3GApplication/nav/CGraIZArea.cc
+split src/MMI3GApplication/nav/graIZAnnouncements.cc
+split src/MMI3GApplication/nav/CGraIZMessageBuffer.cc
+split src/MMI3GApplication/nav/CGraIZListHash.cc
+split src/MMI3GApplication/nav/CGraIZPointList.cc
+split src/MMI3GApplication/nav/CGraIZVectorList.cc
 split src/MMI3GApplication/nav/roundaboutSquare.cc
 split src/MMI3GApplication/nav/routeLoading.cc
 split src/MMI3GApplication/nav/startAnnouncement.cc
