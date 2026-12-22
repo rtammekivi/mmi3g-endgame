@@ -70,6 +70,10 @@ struct CScreenPoint {
     ~CScreenPoint() {}
     int x() const { return m_x; }
     int y() const { return m_y; }
+    CScreenPoint operator+(const CScreenPoint &other) const
+    {
+        return CScreenPoint(m_x + other.m_x, m_y + other.m_y);
+    }
     CScreenPoint operator-(const CScreenPoint &other) const
     {
         return CScreenPoint(m_x - other.m_x, m_y - other.m_y);

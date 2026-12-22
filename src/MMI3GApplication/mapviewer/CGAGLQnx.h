@@ -10,6 +10,7 @@
 #pragma interface
 
 class CHBMutex;
+class CGImageFactory;
 
 typedef void *EGLDisplay;
 typedef void *EGLConfig;
@@ -314,6 +315,8 @@ public:
     void makeCurrent(CGSurfaceQnx *surface);
     void renderImage(CGSurfaceQnx *surface, CGImage *image, const CScreenRect &area,
                      const CScreenPoint &origin, const CGSurfaceColor &color, int isBlended);
+    void renderShadow(CGImageFactory *factory, CGSurfaceQnx *surface, CGImage *image, const CScreenRect &area,
+                      const CScreenPoint &origin, const CGSurfaceColor &color);
     void renderRectangle(CGSurfaceQnx *surface, const CScreenRect &area, const CGSurfaceColor &color);
     void renderSolidRectangle(CGSurfaceQnx *surface, const CScreenRect &area, const CGSurfaceColor &color);
     void renderAlphaRectangle(const CScreenRect &area, unsigned alpha, CGSurfaceQnx *surface);

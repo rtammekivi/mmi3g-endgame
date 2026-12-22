@@ -7673,6 +7673,8 @@ split src/MMI3GApplication/mapviewer/CGCameraList.cc
 split src/MMI3GApplication/mapviewer/CGCameraConfiguration.cc
 split src/MMI3GApplication/mapviewer/CGOpenGLConfiguration.cc
 split src/MMI3GApplication/mapviewer/CGMapListSearches.cc
+split src/MMI3GApplication/mapviewer/CGShadowImages_corner.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_shadow.cc
 split src/MMI3GApplication/mapviewer/CMapPerspective.cc
 split src/MMI3GApplication/mapviewer/mapPositionCopies.cc
 split src/MMI3GApplication/mapviewer/mapViewForwarders.cc

@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Iout/var/06 -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 _ZN13CGOpenGLEntryC1ERK9CHBStringRK13CGOpenGLValue=0x08d0d4f0 _ZN13CGOpenGLEntryD1Ev=0x08d0d518 _ZN13CGOpenGLTableC1Ev=0x08d0d668 _ZN13CGOpenGLValueC1Ei=0x08d0d4ca _ZN13CGOpenGLValueC1Ev=0x08d0d4b8 _ZN21CGOpenGLConfiguration3setERK9CHBStringRK13CGOpenGLValue=0x08d0db4c _ZN21CGOpenGLConfigurationC1Ev=0x08d0dbf4 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZNK21CGOpenGLConfiguration5valueERK9CHBString=0x08d0d7cc */
 #include "CHBString.h"
 
