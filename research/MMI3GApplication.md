@@ -3691,13 +3691,6 @@ calls of any other. Parked:
     `status` passed as the flags argument, a `const`, `static const` or plain `int` feature local (passed as an
     rvalue too), a signed status (`shad`), `?:` for the status, a copy of the status for the decode, a `const`
     connection pointer, the request initialised from the locals.
-  - `08432fc8` (`CVideoControlInterface::switchVideoPath`): only r9 and r10 (`result`, `source`) are swapped, with
-    `const int enable, const int request`, `result = 4` and `int found = 0` before `if (enable)`. Ruled out: `result`
-    before the trace, unsigned, set in every arm or through a second variable; the select calls in an inline.
-    Also ruled out: `found` before the trace, before `result` or inside the `enable` block (45), `result = 8` ahead
-    of `if (found)` with `result = 0; if (!switchViewport(...)) result = 5;` (58 to 85), if/else for the `?:`, a
-    `long` result, a copy of the result for the return. The firmware's `mov #0,r1` for the `0` argument sits in the
-    `bt.s` delay slot after `add #16,r15`; ours comes before the branch.
 - DTCP device controller, 0x843a:
   - `08439188` (`CGDTCPDevCtrl::startMapping`: looks up the log device of `job->source()`, and when its slot 3 says available traces and sends an `SDTCPSetupFlags` (`0848c340`, destructor `0848c3a6`) through `CDTCPSetupClientBase::requestFlags` `08436de4`): 120 instructions on both sides; only the source key differs, the firmware ors the instance into the shifted fblock (`or r1,r2`) and stores r2, ours `or r2,r1` and stores r1. Ruled out: key in a local or reference local, reversed operands (loads swap), `+`, `^`, `* 256`, casts on either half or the whole, masks, inline helpers by value and by reference, `int`/`short` halves, with and without `-fno-optimize-sibling-calls`.
   - `0843a49c` (`CGDTCPDevCtrl::triggerAuthentication`): only r10 and r11 (`key`, `&m_contentKeys`) are swapped in the
