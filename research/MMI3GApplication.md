@@ -3572,6 +3572,9 @@ Parked:
   7 bit fields, a local struct or union.
 - `08cdf710` (deleting destructor of a database cursor): the firmware loads zero again for field 20, for 28 with 36 and for 24, ours shares
   one register. Ruled out: `const T &` and pointer setters, pointer objects assigned from a temporary, one-pass loops, inline clears.
+  Retry 881ex, ruled out as well: tests that fold (`if (!m_record)` after `m_record = 0`, early `return`s), never-running loops between
+  the stores, handle members with inline constructors and `operator=` (by reference, by value, with a destructor) assigned from
+  temporaries, and one local set to zero again before each group. The draft is `out/drafts/starts1/CGdbCursor_dtor.cc` (8 lines).
 - `08f7898c` (`CSmsPdu::findElement`): only the registers of `count` (r7) and `position` (r6) are swapped. Ruled out: signed
   and unsigned types of both, declaration order, `for` and `while`, one or two additions, element pointer reused or stepped.
   Retry 881e: a search over 4992 sources (both declaration orders, `int`/`unsigned` for each, `while`/`for`/`do`, the
@@ -4013,6 +4016,13 @@ Parked functions, with the best attempt and what was ruled out:
   `int` or a reference) all keep the same seven lines.
 - `0807e0fc` (heap check thread): scheduling of 4 instructions; the first end tag byte is loaded before the argument area is
   reserved. Ruled out: locals, `|=` chains, unsigned casts, an inline reader, reversed operands.
+  Retry 881ex (rewritten: `int *info = &block->m_size; startTag = info[1]; endTag = (unsigned char *)info + block->m_size + 8`,
+  the tag as `endTag[0] | endTag[1] << 8 | endTag[2] << 16 | endTag[3] << 24` in the `hbLog` call): sched2 takes our second
+  byte (`mov.b @r8+,r1`) ahead of the stack reserve and the first one after it, the firmware the reverse, so its first byte
+  has at least the priority of the post-increment chain. Ruled out: `unsigned char`, `char`, `int` and reference locals for the
+  first byte or the whole tag, a `*p++` chain, `+` for `|`, `*endTag`, a never-running loop before the call or after the local
+  (20 lines worse), a packed-struct read (other registers); the expected tag in a local moves the first byte up but holds the
+  tag in r2 across the reserve.
 - `0807e4a8` (`startHeapCheck`): all instructions match, only two registers are swapped (12 lines): the flag of the first and
   third test belongs in r10, the second one's in r11. Shape: `if (error || (result = pthread_attr_...()) != 0) second = 1;` as
   in `HBTimerServerCreate.cc`, last test `error || (error = result)`. With a plain `error || result` the registers are right
