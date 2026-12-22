@@ -40,6 +40,16 @@ public:
     int m_finalDestinationIndex;
 };
 
+class CNavDatabaseId {
+public:
+    int size() const { return m_count; }
+
+private:
+    int m_count;
+    int m_capacity;
+    unsigned char *m_data;
+};
+
 class CSGNavSdsProxy {
 public:
     static CSGNavSdsProxy *createProxy(const char *name) __asm__("FUN_08dcfb20");
@@ -55,6 +65,8 @@ public:
     int requestSetPoiAttribute(CSGNavSdsEventListener *listener, const int &criterion, const CHBString &value, unsigned char level) __asm__("FUN_08dcff08");
     void requestSelectCriterion(const int &criterion, const CHBString &value) __asm__("FUN_08dcff90");
     void requestValueList(const int &criterion, const CHBString &prefix) __asm__("FUN_08dcffe8");
+    int requestFileFromDBID(CSGNavSdsEventListener *listener, const CHBString &coding, const CNavDatabaseId &id, const CHBString &language,
+                            const CHBString &fileName, const CHBString &columns) __asm__("FUN_08dd06c4");
     void requestPoiFilter(const CNavPoiFilter &filter) __asm__("FUN_08dd07bc");
     const int &getCallResult(int &state) const { state = m_callResultState; return m_callResult; }
     const CNavStopoverStatus &getStopoverStatus(int &state) const { state = m_stopoverStatusState; return m_stopoverStatus; }
@@ -164,6 +176,8 @@ public:
     void requestSdsSetPoiAttribute(const int &type, const CHBString &value, const unsigned char &inputLevel) __asm__("FUN_0859796c");
     void requestSdsFileGet(const int &fileType, const int &destinationType, const int &inputType, const CHBString &language,
                            const CHBString &fileName) __asm__("FUN_08597a54");
+    void requestSdsFileFromDBIDGet(const int &coding, const CNavDatabaseId &id, const CHBString &language, const CHBString &fileName,
+                                   const int &columns) __asm__("FUN_085975b4");
     CHBString getCountry() __asm__("FUN_08597e78");
     void requestSdsCountryContent(const int &destinationType) __asm__("FUN_08597eec");
     void requestFirstSpeakableContent(const int &destinationType, const CHBString &fileName) __asm__("FUN_08597f40");
