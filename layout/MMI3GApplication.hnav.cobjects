@@ -7228,6 +7228,7 @@ split src/MMI3GApplication/telephony/CGTelGeneralHandler_callWaiting.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_clir.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_states.cc
 split src/MMI3GApplication/telephony/CFSMMainPhoneFSM_ctor.cc
+split src/MMI3GApplication/telephony/CFSMMainPhoneFSM_callBarring.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_ctor.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_ctor.cc
 split src/MMI3GApplication/telephony/CGTelNotificationsHandler_levelName.cc
