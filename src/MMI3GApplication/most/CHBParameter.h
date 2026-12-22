@@ -33,6 +33,7 @@ public:
     int m_8;
     int m_12;
     int m_size;
+    int m_position;
 };
 
 enum {
