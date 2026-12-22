@@ -9,9 +9,9 @@ struct CHBThreadInfo {
     ~CHBThreadInfo() {}
 
     unsigned short m_id;
-    int m_processId;
+    int m_nodeId;
     int m_threadId;
-    int m_priority;
+    int m_processId;
     unsigned long long m_cpuTime;
     const char *m_processName;
     char m_name[68];

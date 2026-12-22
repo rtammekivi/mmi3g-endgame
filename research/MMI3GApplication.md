@@ -3515,3 +3515,14 @@ Parked:
 - Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
   character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
   `08c7a1da`.
+
+## HB framework 08080000..080affff
+
+- Parked `080831cc` (`CHBThread` constructor, class in `hb/CHBThread.h`): with every member in the initializer list only the frame
+  differs. The firmware copies the stack parameter `channel` to its own slot before the first call and keeps `&m_creatorId` in a
+  second one (12-byte frame), ours reads `channel` from its incoming slot (8 bytes). A pulse/channel member class, reference and const parameters,
+  and casts of the parameter do not change it.
+- Parked `08080380` (`CHBSemaphore::create`): the firmware tests `created` again after the successful `pthread_cond_init`, ours threads
+  the jump. An inline helper that returns the flag keeps the test, but then the flag gets r9 instead of r11.
+- Parked `08080908` (signal mask change with the previous mask as a list): one `tst` of the `ok` flag after the `sigismember` switch is
+  missing with a `do ... while (ok && ++signal <= 64)` loop; `for` loops with a `break` are further off.

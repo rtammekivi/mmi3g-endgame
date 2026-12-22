@@ -12,8 +12,8 @@ CHBThreadInfo::CHBThreadInfo()
     memset(this, 0, sizeof *this);
     m_id = 0x7fff;
     m_threadId = 0;
-    m_processId = -2;
-    m_priority = -1;
+    m_nodeId = -2;
+    m_processId = -1;
     m_name[0] = 0;
     m_cpuTime = 0;
     m_processName = noProcessName;
