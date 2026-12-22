@@ -102,6 +102,7 @@ public:
 class CMostTextField : public CMostField {
 public:
     CMostTextField(int maxLength);
+    ~CMostTextField();
     int m_10[13];
 };
 
