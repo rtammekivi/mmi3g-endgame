@@ -139,7 +139,7 @@ int CHBEZUIObserver::postCallback(CBrowserRequest *request, CBrowserReply *reply
         break;
     }
     case 0:
-        m_304 = 1;
+        m_locationRequested = 1;
         if (m_askLeaveSecure) {
             CHBTrace trace(&traceLocation);
             trace.info(s_leaveSecure);

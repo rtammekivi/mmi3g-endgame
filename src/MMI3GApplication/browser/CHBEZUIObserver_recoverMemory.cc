@@ -53,7 +53,7 @@ void CHBEZUIObserver::recoverMemory(unsigned flags)
                 int result = clearWindow(browser, pane);
                 if (result) {
                     m_front->stopLoading();
-                    m_312 = 1;
+                    m_locationSent = 1;
                 }
                 trace.info(s_windowClear, result);
             }

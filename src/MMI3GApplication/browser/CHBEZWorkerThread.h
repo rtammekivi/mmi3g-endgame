@@ -5,6 +5,7 @@
 
 #include "CBrowserScrollbar.h"
 #include "CBrowserScrollbarConfig.h"
+#include "CHBBrFileLogging.h"
 #include "CHBEZPlusWave.h"
 #include "CHBFontManager.h"
 #include "CHBString.h"
@@ -581,6 +582,9 @@ struct CBrowserHandler {
     void clear(int window) __asm__("FUN_083bbaf8");
     void update(int window) __asm__("FUN_083bbb18");
     void activate() __asm__("FUN_083bba98");
+    void close() __asm__("FUN_083bbab0");
+    void changeDocument() __asm__("FUN_083bbac8");
+    void finish() __asm__("FUN_083bbae0");
 
     int m_4[10];
     int m_active;
@@ -655,8 +659,15 @@ public:
 void *clearMemory(void *target, int value, unsigned size) __asm__("FUN_0804b7cc");
 
 struct CBrowserLocation {
-    int m_0[2];
-    unsigned m_flags;
+    int m_0;
+    union {
+        int m_contentState;
+        void *m_label;
+    };
+    union {
+        unsigned m_flags;
+        void *m_secondLabel;
+    };
     void *m_url;
 };
 
@@ -664,17 +675,29 @@ struct CBrowserRequest {
     CBrowserRequest() { clearMemory(this, 0, sizeof(CBrowserRequest)); }
 
     int m_type;
-    int m_4[3];
-    int m_error;
+    int m_kind;
+    int m_8[2];
+    union {
+        int m_error;
+        CBrowserPane *m_pane;
+        void *m_prompt;
+    };
     union {
         int m_status;
+        unsigned m_certificateErrors;
         void *m_url;
     };
     union {
         void *m_text;
+        int m_state;
+        void *m_certificates;
         CBrowserLocation m_location;
     };
-    int m_40[39];
+    void *m_password;
+    void *m_page;
+    void *m_proxy;
+    int m_proxyPort;
+    int m_56[35];
 };
 
 struct CBrowserReply {
@@ -697,14 +720,12 @@ class CBrowserHeaders {
 public:
     CBrowserHeaders();
     ~CBrowserHeaders();
+    int count() const __asm__("FUN_08f6f30c");
+    CHBString name(int index) const __asm__("FUN_08f6f3c4");
+    CHBString value(int index) const __asm__("FUN_08f6f374");
 
 private:
     int m_0[8];
-};
-
-class CBrowserMimeTypes {
-public:
-    ~CBrowserMimeTypes();
 };
 
 struct CBrowserTextInput {
@@ -760,6 +781,9 @@ public:
     virtual ~CHBEZUIObserver();
     const char *contentStateName(int state) __asm__("FUN_083b36b8");
     const char *frameStateName(int state) __asm__("FUN_083b37ac");
+    const char *paneStateName(int state) __asm__("FUN_083b373c");
+    const char *windowStateName(int state) __asm__("FUN_083b3774");
+    int preCallback(CBrowserRequest *request, CBrowserReply *reply) __asm__("FUN_083b7948");
     int errorCode(int error) __asm__("FUN_083b38d4");
     void postReply() __asm__("FUN_083b3a04");
     void processTimeout(unsigned duration) __asm__("FUN_083b3ee4");
@@ -784,16 +808,16 @@ public:
     CHBString m_url;
     CBrowserQueuePtr m_queue;
     CBrowserEventHandlers *m_handlers;
-    int m_280;
+    int m_loaded;
     int m_buttonCount;
-    int m_288;
-    int m_292;
+    int m_httpStatus;
+    int m_titlePending;
     int m_askLeaveSecure;
     int m_isSecure;
-    int m_304;
-    int m_308;
-    int m_312;
-    CBrowserMimeTypes *m_mimeTypes;
+    int m_locationRequested;
+    int m_focusPending;
+    int m_locationSent;
+    CHBBrFileLogging *m_sourceLog;
     int m_focusSent;
     CBrowserFocusInfo m_focus;
     int m_focusEnabled;
