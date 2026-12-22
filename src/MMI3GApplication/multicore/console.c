@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: slogf=0x0804b660 snprintf=0x080492f0 vsnprintf=0x08049d70 TraceEvent=0x0804b9c4 getpid=0x0804968c memcpy=0x08049910 open=0x0804cc5c writev=0x08048ec8 __get_errno_ptr=0x0804acc0 pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 delay=0x0804be08 ClockTime_r=0x0804cbec _syspage_ptr=0x09a610f4 __udivdi3_i4=0x0804ab70 */
+/* asmtree-syms: slogf=0x0804b660 snprintf=0x080492f0 vsnprintf=0x08049d70 TraceEvent=0x0804b9c4 getpid=0x0804968c memcpy=0x08049910 open=0x0804cc5c writev=0x08048ec8 __get_errno_ptr=0x0804acc0 pthread_mutex_lock=0x0804c770 pthread_mutex_unlock=0x0804bd28 delay=0x0804be08 ClockTime_r=0x0804cbec _syspage_ptr=0x09a610f4 __divdi3_i4=0x0804ab70 */
 typedef __builtin_va_list va_list;
 
 typedef struct {
@@ -556,5 +556,5 @@ unsigned mcNow(void)
             return 0;
         ns = t;
     } while (0);
-    return ns / 1000000;
+    return (long long)ns / 1000000;
 }

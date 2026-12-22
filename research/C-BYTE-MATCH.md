@@ -7992,3 +7992,4 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A double constant converted at run time (`mova`, `ftrc`): an inline constructor or function takes a `double`.
 - Two calls to the same address with separate pool entries or registers: two symbols. Use one class with one destructor.
 - One `int i;` shared by consecutive loops, or one per loop, decides the register numbers: try both early.
+- **A library name at another function's address still matches**: the compare sees only bytes, so `memcmp=<strncmp>` or `__udivdi3_i4=<__divdi3_i4>` passes. Check names against the binary's own dynamic symbols; `__divdi3_i4`/`__fixsfdi` mean the source divides or converts signed, the `u` forms unsigned.

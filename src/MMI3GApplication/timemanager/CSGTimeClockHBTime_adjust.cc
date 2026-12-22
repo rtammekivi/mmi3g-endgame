@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: ClockPeriod=0x080491f4 ClockAdjust=0x0804a1d0 __fixunssfdi=0x0804b3a4 __udivdi3_i4=0x0804ab70 __fpscr_values=0x09a61230 */
+/* asmtree-syms: ClockPeriod=0x080491f4 ClockAdjust=0x0804a1d0 __fixsfdi=0x0804b3a4 __divdi3_i4=0x0804ab70 __fpscr_values=0x09a61230 */
 
 struct _clockperiod {
     unsigned long nsec;
@@ -39,7 +39,7 @@ int CSGTimeClockHBTime::adjust(long long offset, timespec duration)
             float seconds = duration.tv_sec;
             float tick = period.nsec * 1e-9;
             float fraction = duration.tv_nsec * 1e-9;
-            unsigned long long ticks = (unsigned long long)((seconds + fraction) / tick);
+            long long ticks = (long long)((seconds + fraction) / tick);
             if (ticks == 0) {
                 result = -1;
             } else {
