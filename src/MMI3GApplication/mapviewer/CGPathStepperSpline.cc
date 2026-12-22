@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN19CGPathStepperSpline4saveEv=0x08d008c8 _ZN19CGPathStepperSpline7restoreEv=0x08d00906 _ZN19CGPathStepperSpline7advanceER12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 _ZN19CGPathStepperSpline5visitEPFviiPvES0_=0x08d011b8 */
+/* asmtree-syms: _ZN19CGPathStepperSpline4saveEv=0x08d008c8 _ZN19CGPathStepperSpline7restoreEv=0x08d00906 _ZN19CGPathStepperSpline7advanceE12CGFixedValue=0x08d00d14 _ZNK19CGPathStepperSpline6scaledEii=0x08d00e18 _ZN19CGPathStepperSpline5visitEPFviiPvES0_=0x08d011b8 */
 #include "CGPathStepperSpline.h"
 
 extern const char s_0982e534[] __asm__("s_0982e534");
@@ -15,7 +15,7 @@ void CGPathStepperSpline::restore()
     m_position = m_savedPosition;
 }
 
-void CGPathStepperSpline::advance(CGFixedValue &remaining)
+void CGPathStepperSpline::advance(CGFixedValue remaining)
 {
     if (!(remaining >= CGFixedValue(0)))
         hbAssertFailed(490, s_0982e534);

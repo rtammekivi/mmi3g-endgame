@@ -27,6 +27,8 @@ public:
     int operator>(const CGFixedValue &other) const { return m_value > other.m_value; }
     int operator>=(const CGFixedValue &other) const { return m_value >= other.m_value; }
     int operator<(const CGFixedValue &other) const { return m_value < other.m_value; }
+    int operator==(const CGFixedValue &other) const { return m_value == other.m_value; }
+    int fraction() const { return m_value >> 8; }
     int rounded() const __asm__("FUN_09245114");
 
 private:
@@ -41,7 +43,16 @@ struct CGSplineSection {
     CGFixedValue m_factor;
 };
 
+struct CGPathLabel {
+    int m_0[7];
+    unsigned short m_width;
+    unsigned short m_height;
+};
+
 struct CGSplinePosition {
+    int x() const { return m_point[0].rounded(); }
+    int y() const { return m_point[1].rounded(); }
+
     CGFixedValue m_offset;
     CGFixedValue m_point[2];
     int m_index;
@@ -72,8 +83,9 @@ private:
     enum { MaximumPoints = 60, SectionResolution = 256 };
 
     void evaluate(int offset, int index, CGFixedValue *x, CGFixedValue *y) __asm__("FUN_08cffc54");
-    void advance(CGFixedValue &remaining);
+    void advance(CGFixedValue remaining);
     CGFixedValue scaled(int index, int distance) const;
+    int moveLabel(const CGPathLabel &label, int distance, CGPathPoint *point, unsigned short *angle);
     void update()
     {
         evaluate(m_position.m_offset.rounded(), m_position.m_index, &m_position.m_point[0],

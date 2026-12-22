@@ -34,6 +34,16 @@ struct CGFloatPoint {
 };
 
 struct CGPathPoint {
+    CGPathPoint() : m_x(0), m_y(0) {}
+    CGPathPoint(int x, int y) : m_x(x), m_y(y) {}
+    ~CGPathPoint() {}
+    CGPathPoint &operator=(const CGPathPoint &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
     int m_x;
     int m_y;
 };
