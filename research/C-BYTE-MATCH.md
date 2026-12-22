@@ -8316,3 +8316,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   look at what the original holds in that register instead. A reference parameter read in the delay slot of the
   first call (`mov.w @r9,r8`) is a local copy taken before the call (`unsigned short ack = value;`), and the operand
   order of the compare then follows the source (`ack != ackOf(...)`).
+- "The original computes `p + 4` again for the second call" needs a look at the bytes: when the second call gets plain
+  `mov r8,r5`, the two calls take different objects (the member at +4 and the object itself), and no cse lever applies.
+- `cmp/pl rN` on a 0/1 flag that an inlined `operator==` built with branches is `(a == b) == true`; plain `if (a == b)`
+  gives `tst`.

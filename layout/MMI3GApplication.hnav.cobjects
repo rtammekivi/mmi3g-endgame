@@ -2038,6 +2038,7 @@ split src/MMI3GApplication/waveplayer/CWaveConfigLists.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerService.cc
 split src/MMI3GApplication/waveplayer/CMOSTWaveDevice.cc
 split src/MMI3GApplication/waveplayer/CWaveJobIndex.cc
+split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_trigger.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerFblock.cc
 split src/MMI3GApplication/waveplayer/CWavePlayerMethods.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerDevImpl_construct.cc

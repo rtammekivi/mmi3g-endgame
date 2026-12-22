@@ -3426,8 +3426,6 @@ Parked:
   - `0854d110` (`CHBGWavePlayer::computeFragSize`, 20 lines): the original stores the `div` result to the stack and reloads the
     quotient, and halves the size in `r0`. Ruled out: `div_t` as `volatile`, with constructors, arrays, a union or a
     reference, and forms of the halving.
-  - `0854a4e4` (`CGWavePlayerDevImpl::triggerSendPlayToHW`, 4 lines): the original computes `job + 4` for both calls, ours
-    keeps it in `r8`. Ruled out: base class, member, pointer and accessor forms, cse and gcse flags.
   - `085490b4` (`CGWavePlayerDevImpl::buildMOSTStopMsg`, 30 lines): the original keeps the data length and the request's
     timeout 0 in `r2` and builds the fblock address in `r3`; ours has them the other way round and loads the 0 late. Ruled
     out: locals for length, timeout and address, their types, inline wrappers and derived request/header classes, and on
