@@ -3034,7 +3034,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     - `088d6ce0` (`requestFBlockList`, 12 lines): needs `int failed = 1` for both failure results; the service broker is
       in `r0` in the original and in `r2` in ours. Ruled out: broker, registry and validity locals and their orders.
 - Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3320 088d3634 088d3bd0 088d4058
-  088d43a4 088d4800 088d5590`, `088d251c` and `088d0d6c`.
+  088d43a4 088d4800 088d5590` and `088d0d6c`.
 
 ## Persistence controllers (0x088f0000-0x0892ffff, `persistence/`)
 

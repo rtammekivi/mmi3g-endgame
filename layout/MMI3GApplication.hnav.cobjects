@@ -3297,6 +3297,7 @@ split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_dt
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_events.cc
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_persistenceEvent.cc
 split src/MMI3GApplication/infotainmentrecorder/CInfotainmentRecorderPresCtrl_requests.cc
+split src/MMI3GApplication/infotainmentrecorder/infotainmentRecorderTraceInit.cc
 split src/MMI3GApplication/iocontroller/CIOControllerEvent.cc
 split src/MMI3GApplication/iocontroller/CIOControllerNotificationConsumer.cc
 split src/MMI3GApplication/iocontroller/CIOControllerPresCtrl_ctor.cc
@@ -3618,9 +3619,11 @@ split src/MMI3GApplication/car/COnOffFSMHandler_phoneActivity.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_enterPhoneActivity.cc
 split src/MMI3GApplication/car/COnOffFSMHandler_traceAttributes.cc
 split src/MMI3GApplication/car/CCarKombiCDEFHandler_ctor.cc
+split src/MMI3GApplication/car/CCarKombiCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarKombiBAPHandler_ctor.cc
 split src/MMI3GApplication/car/CCarLightPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarLightCDEFHandler_ctor.cc
+split src/MMI3GApplication/car/CCarLightCDEFHandlerTraceInit.cc
 split src/MMI3GApplication/car/CCarParkingSystemPresCtrl_ctor.cc
 split src/MMI3GApplication/car/CCarParkingSystemPresCtrl_dtor.cc
 split src/MMI3GApplication/car/CCarSideViewBAPHandler_ctor.cc
