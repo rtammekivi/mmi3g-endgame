@@ -2833,9 +2833,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   schedule of the validity load. Ruled out: device and status locals and references, getters, reassigned status pointer.
 - `0899bcec`: the layout entry starts two instructions into `CSuppServicesActionHandlerImpl`'s reset method at `0899bce8`
   (`m_services` load and the zero belong to it), so it has no source of its own.
-- `089aa1d4` (`CTTSPresCtrl::initTTS`): the original keeps a zero in a saved register from before the device check and uses it for
-  the `funcJobAdd` value and `m_currentParameter = 0`; ours loads `mov #0,r1` at both. The rest of the function is identical.
-  Ruled out: a zero local (int, pointer, declared at three places), an int connected flag in six shapes, an inline helper.
+- `089aa1d4` (`CTTSPresCtrl::initTTS`): the original keeps a zero in a saved register (`mov #0,r12`) from before the device
+  check and uses it for the `funcJobAdd` value and `m_currentParameter = 0`; ours loads `mov #0,r1` for the first and takes
+  the `isEmpty()` flag for the second. The rest of the function is identical (early `return`s, `!(validity == 2 &&
+  getConnectionState() == 2)`, the 2 of `TTSJOB_VALUE_NONE` taken from the state register by cse). Ruled out: a zero
+  local (int, pointer, declared at three places; constant propagation removes it again), an int connected flag in six
+  shapes, an inline helper.
 - `089abde8`: static-initialiser glue of the audio handler source, skipped.
 - `0899f268` (`CPhonebookDownloadCtrlActionHandlerImpl::errorStateTimedOut`): the names "Bluetooth"/"undefined" go through `r1`
   into `r6` in the original, ours load `r6` directly; the rest is identical. The nested ternary on real string literals
