@@ -4313,6 +4313,9 @@ split src/MMI3GApplication/nav/CNavDeviceSpeechOutputCtrl_ctor.cc
 split src/MMI3GApplication/nav/CNavDeviceSpeechOutputCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceSpeechOutputCtrl_updates.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_ctor.cc
+split src/MMI3GApplication/nav/CNavSubSysImpl_start.cc
+split src/MMI3GApplication/nav/CNavSubSysImpl_shutdown.cc
+split src/MMI3GApplication/nav/CNavSubSysImpl.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dispatch.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_dtor.cc
 split src/MMI3GApplication/nav/CNavDeviceStatusControlCtrl_updates.cc
