@@ -8527,3 +8527,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   struct uses its own base register. The base registers tell which members form a struct.
 - **Chained zero**: `text[0] = i = 0;` shares one zero register between the store and the loop test (`cmp/hs` against it).
 - **Increment before a destructor**: `while (i < n) { T x(...); ...; i++; }` runs the increment before the destructor of `x`, a `for` after it.
+- **Point and size are two classes**: two members of the same class whose inline constructor or accessors run back to back can swap stores or hoist
+  loads. A `Size` class next to `Point`, with the same two ints, matched both `CGMapRect` constructors after every initialiser order had failed.

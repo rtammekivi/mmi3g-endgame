@@ -4189,8 +4189,6 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d33d6c` (`CGMapView::startPendingJob`): the firmware keeps the ready flag in `r8` and moves it to `r6` for the trace. Passing
   `m_window.m_isReady` and the call straight to the trace keeps it in `r8`, but loads it before the call instead of after. Ruled out: locals in
   both orders, inline helpers by value and by reference, a reused variable.
-- `08d36ed8` (`CGMapAxisParallelRect` default constructor): the firmware zeroes the origin's x before its y, ours the other way round.
-  Ruled out: member initialisers, assignment in the body, setters.
 - `08d37244` (`CGMapAxisParallelRect::normalize`): the firmware copies `this` to a second register for the origin. Ruled out: shift by
   point or by ints, reference locals, an inline shift member.
 - `08d3c54c` (`CGMapAxisParallelRect::intersects`): the firmware ends in `mov #1,r8; ...; xor #1,r0; neg r0,r0; and r0,r8`; ours has the same
@@ -4214,8 +4212,6 @@ Parked functions, with the best attempt and what was ruled out:
   the register of 72/76. Ruled out: 200 orders of the initialisers and body assignments, `clear()` members, nested structs.
 - `08d20960` (`CGCarPositionData` constructor): the upcast of the timer's listener stays in `r0` in the firmware and moves to `r5`
   first in ours. Ruled out: a derived timer class, casts, a separate getter.
-- `08d38188` (`CGMapRotatedRect` from an axis-parallel rect): the firmware stores a corner before it loads the next size, ours loads
-  first. Ruled out: accessors, references, a non-const parameter, direct fields, whole-point assignment.
 - `08d38090` (`CGMapRotatedRect::updateBounds`): only the register numbers differ (`r0`/`r4`/`r5`/`r6` permuted). Ruled out: centre by
   setters, halves as ints, a `square()` helper, `-=`.
 - `08d37b18` (`CGMapView::findObject`): only the copy of the tile key is scheduled differently: the firmware loads the tile's x before the
