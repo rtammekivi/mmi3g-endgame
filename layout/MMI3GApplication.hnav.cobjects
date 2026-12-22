@@ -5315,6 +5315,13 @@ split src/MMI3GApplication/nav/CNavTripSegmentList.cc
 split src/MMI3GApplication/nav/CNavTrip_stream.cc
 split src/MMI3GApplication/nav/CNavVersionInfo_stream.cc
 split src/MMI3GApplication/nav/CNavWayPointFilter.cc
+split src/MMI3GApplication/nav/CSNCNavIntersectionZoomStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavLocationInputStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavMapRouteDisplayStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavRouteStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavSpeechOutputStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavStatusControlStub_responses.cc
+split src/MMI3GApplication/nav/CSNCNavWPNavigationStub_responses.cc
 split src/MMI3GApplication/nav/coordinateDistance.cc
 split src/MMI3GApplication/nav/integerSquareRoot.cc
 split src/MMI3GApplication/nav/CAtlasContainerJob.cc
