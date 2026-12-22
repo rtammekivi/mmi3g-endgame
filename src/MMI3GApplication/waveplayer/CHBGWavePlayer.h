@@ -158,6 +158,9 @@ extern const SWaveThreadId noThread __asm__("d_09d0ad54");
 class CWavePlayEvent {
 public:
     CWavePlayEvent(int kind, const SWaveThreadId &threadId, unsigned char instanceId);
+    CWavePlayEvent(const CWavePlayEvent &other);
+    int kind() const { return m_kind; }
+    int instanceId() const { return m_instanceId; }
     void send() __asm__("FUN_0854dfa0");
 
 private:

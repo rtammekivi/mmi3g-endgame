@@ -5,9 +5,12 @@
 
 #include "CHBGWavePlayer.h"
 #include "CWaveSetUp.h"
+#include "CHBString.h"
 
 enum { OP_SET = 0, OP_GET = 1, OP_SETGET = 2, OP_STARTRESULT = 8 };
 enum { STATE_HW_ERROR = 20 };
+
+class CGWavePlayerService;
 
 struct SMOSTHeader {
     int opType;
@@ -27,6 +30,23 @@ struct SMOSTMessage {
     const int &sender() const { return header.sender; }
 };
 
+class CMOSTByteList {
+public:
+    void append(const unsigned char &value) __asm__("FUN_0805e97e");
+
+private:
+    int m_0[5];
+};
+
+class CMOSTPayload {
+public:
+    CMOSTPayload();
+    ~CMOSTPayload();
+
+    int m_0;
+    CMOSTByteList m_bytes;
+};
+
 class CMOSTProperty {
 public:
     virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
@@ -35,9 +55,12 @@ public:
     virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
     virtual void p16();
     virtual int sendStatus(int receiver, int enable);
+    void addObserver(CGWavePlayerService *observer) __asm__("FUN_08099e90");
+    void removeObserver(CGWavePlayerService *observer) __asm__("FUN_0809a75c");
     void setOpType(int opType) __asm__("FUN_08099b74");
     void setErrorInfo(int info) __asm__("FUN_08099b90");
     void setReceiver(int receiver) __asm__("FUN_08099c64");
+    void setPayload(const CMOSTPayload &payload) __asm__("FUN_08099bc4");
     int send() __asm__("FUN_08099b1a");
     int sendAs(int opType) __asm__("FUN_080ac1f0");
     int notify(int opType) __asm__("FUN_08c6fba4");
@@ -82,6 +105,7 @@ class CGWavePlayerDevImpl;
 
 class CGWavePlayerState {
 public:
+    static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     int id() __asm__("FUN_0904ea10");
     virtual void entry(CGWavePlayerState *previous);
     virtual CGWavePlayerState *transitTo(int state);
@@ -89,7 +113,9 @@ public:
 
 protected:
     int m_id;
-    CGWavePlayerDevImpl *m_player;
+};
+
+class CGWavePlayerErrorState : public CGWavePlayerState {
 };
 
 class CGWavePlayerPlayStates : public CGWavePlayerState {
@@ -99,8 +125,8 @@ public:
     virtual void processWavePlayFinish(int reason);
     virtual void v6();
     virtual void processWavePlay(SMOSTMessage *msg);
-    virtual void v8();
-    virtual void v9();
+    virtual void processHWStopped(SMOSTMessage *msg);
+    virtual void processHWStarted(SMOSTMessage *msg);
     virtual void processWaveSetUp(SMOSTMessage *msg);
     virtual void processWaveSynthesizer(SMOSTMessage *msg);
     virtual void sendMOSTState();
@@ -108,6 +134,7 @@ public:
 protected:
     CMOSTWavePlay *wavePlay() __asm__("FUN_08551490");
     CMOSTSrcActivity *srcActivity() __asm__("FUN_085515cc");
+    CGWavePlayerDevImpl *m_player;
 };
 
 class CGWavePlayerStateMachine {
@@ -123,6 +150,7 @@ private:
 };
 
 struct SReceiverList {
+    ~SReceiverList();
     int count() const { return m_count; }
     int &at(int index) __asm__("FUN_08073230");
     void remove(const int &receiver) __asm__("FUN_08080bb8");
@@ -133,8 +161,106 @@ struct SReceiverList {
     int m_default;
 };
 
+class CWavePlayRunnable {
+public:
+    virtual void run();
+
+private:
+    int m_4[7];
+};
+
+class CWavePlayJob {
+public:
+    CWavePlayJob(CHBGWavePlayer *player);
+    static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
+    virtual void v0();
+
+    CWavePlayRunnable m_runnable;
+
+private:
+    CHBGWavePlayer *m_player;
+};
+
+class CWaveThreadPool {
+public:
+    ~CWaveThreadPool();
+    void stop() __asm__("FUN_08c779f8");
+    int join() __asm__("FUN_08c7795c");
+    SWaveThreadId start(CWavePlayRunnable &job) __asm__("FUN_08305dac");
+
+private:
+    int m_0[10];
+};
+
+class CWaveJobIndexMap {
+public:
+    ~CWaveJobIndexMap();
+    int insert(CWavePlayRunnable &job, const unsigned char &index) __asm__("FUN_0854a4a8");
+
+private:
+    int m_0[8];
+};
+
+class CGWavePlayerStateMap {
+public:
+    ~CGWavePlayerStateMap();
+    int count() const { return m_count; }
+    void clear() __asm__("FUN_0854a018");
+    int find(const int &id) const __asm__("FUN_085492dc");
+    CGWavePlayerState *&at(int index) __asm__("FUN_085489a0");
+    int insert(const int &id, CGWavePlayerState *const &state) __asm__("FUN_0854964c");
+
+private:
+    int m_count;
+    int m_4[6];
+};
+
+class CGWavePlayerService {
+public:
+    ~CGWavePlayerService();
+
+private:
+    int m_0[66];
+};
+
+class CGWavePlayerFBlock {
+public:
+    void release(CGWavePlayerService *service) __asm__("FUN_0808fecc");
+    CMOSTProperty *fblockIds() { return property(632); }
+    CMOSTProperty *notification() { return property(1104); }
+    CMOSTProperty *notificationCheck() { return property(1484); }
+    CMOSTProperty *deviceStatus() { return property(1888); }
+    CMOSTProperty *functionIds() { return property(2360); }
+
+private:
+    CMOSTProperty *property(int offset) { return (CMOSTProperty *)((char *)this + offset); }
+};
+
+class CGWavePlayerTimer {
+public:
+    ~CGWavePlayerTimer();
+
+private:
+    int m_0[5];
+};
+
+class CGWaveStopMessage {
+public:
+    ~CGWaveStopMessage();
+    void clear()
+    {
+        if (m_timeout)
+            m_timeout = 0;
+    }
+
+private:
+    int m_0[11];
+    int m_timeout;
+};
+
 class CGWavePlayerDevImpl {
 public:
+    virtual ~CGWavePlayerDevImpl();
     void processEvent(SMOSTMessage *msg) __asm__("FUN_085472a8");
     void processSynDataInfo(SMOSTMessage *msg) __asm__("FUN_08546e08");
     void processSrcRouting(SMOSTMessage *msg) __asm__("FUN_08546ea8");
@@ -158,8 +284,13 @@ public:
     int transitTo(int state) __asm__("FUN_085475a4");
     CGWavePlayerState *getState(int state) __asm__("FUN_08549320");
     const char *stateName(int state) __asm__("FUN_08547648");
+    bool initMOSTChStates() __asm__("FUN_0854991c");
+    bool initHWStates() __asm__("FUN_08549a2c");
+    bool initPlayStates() __asm__("FUN_08549b40");
+    bool initAllocateStates() __asm__("FUN_08549688");
     void addReceiver(int receiver) __asm__("FUN_08548a60");
     void processWavePlayFinish(int reason) __asm__("FUN_0854a178");
+    void processHWEvent(SMOSTMessage *msg) __asm__("FUN_0854a5f0");
     bool triggerSendPlayToHW() __asm__("FUN_0854a4e4");
     int savePlayState() __asm__("FUN_085475c0");
     void restorePlayState() __asm__("FUN_085475dc");
@@ -173,24 +304,29 @@ private:
             m_nextState = state;
     }
 
-    char m_pad0[0x128];
+    CGWavePlayerService m_service;
+    CGWavePlayerFBlock *m_fblock;
+    CHBWaveConfig *m_config;
+    CGWavePlayerTimer m_timer;
     CMOSTSrcActivity *m_srcActivity;
     CMOSTProperty *m_srcRouting;
     CMOSTProperty *m_synDataInfo;
     CMOSTWaveSetUp *m_waveSetUp;
     CMOSTWavePlay *m_wavePlay;
     CMOSTWaveSynthesizer *m_waveSynthesizer;
-    char m_pad140[4];
+    CHBString m_name;
     int m_pendingReceiver;
     CHBGWavePlayer *m_player;
-    char m_pad14c[0x174 - 0x14c];
+    CWaveThreadPool m_threadPool;
     CWaveSetUp m_setUp;
     CWaveSetUp m_nextSetUp;
     CWaveSynthesizer m_synthesizer;
     CWaveSynthesizer m_nextSynthesizer;
-    char m_pad1ac[0x1e8 - 0x1ac];
+    CWaveJobIndexMap m_jobIndices;
+    CGWavePlayerStateMap m_states;
     SReceiverList m_receivers;
-    char m_pad1f8[0x210 - 0x1f8];
+    SReceiverList m_listeners;
+    CGWavePlayerErrorState m_errorState;
     CGWavePlayerStateMachine m_stateMachine;
     int m_nextState;
     int m_requestedState;
@@ -198,6 +334,7 @@ private:
     int m_allocated;
     char m_pad234[4];
     unsigned char m_instanceId;
+    CGWaveStopMessage m_stopMessage;
 };
 
 #endif
