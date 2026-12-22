@@ -29,6 +29,7 @@ public:
     int owner() const { return m_owner; }
     int tileKind() const { return m_tileKind; }
     int version() const { return m_version; }
+    int isShared() const { return m_flags & 1; }
     int isPacked() const { return (m_flags >> 1) & 1; }
     CGdbReaderPool *readerPool() const { return m_readerPool; }
 

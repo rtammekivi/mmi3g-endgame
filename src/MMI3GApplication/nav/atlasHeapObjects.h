@@ -175,6 +175,7 @@ public:
     int rows() const { return m_rows; }
     int hasLayers() const { return m_136[0]; }
     int kind() const { return reinterpret_cast<const char *>(&m_48[18])[0]; }
+    int value(int index) const { return m_48[index + 2]; }
     void formatName(char *text) __asm__("FUN_08cae580");
     CGdbClusterPointer getCluster(int index, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae5a0");
     CGdbClusterPointer getCluster(int x, int y, int isLocked, CGdbDatabase *database, int *state) __asm__("FUN_08cae680");
@@ -274,7 +275,7 @@ struct SGdbBagElement;
 struct SGdbBagNaming;
 
 struct SGdbBagTexts {
-    int m_0;
+    int m_paintOrderOffset;
     int m_nameOffset;
     int m_textOffset;
     int m_indexOffset;
@@ -293,6 +294,7 @@ public:
     void setEnd(char *data) __asm__("FUN_092503ac");
     SGdbBagElement &getElement(unsigned index) __asm__("FUN_08caabac");
     SGdbBagElement *elements() { return reinterpret_cast<SGdbBagElement *>(reinterpret_cast<char *>(this) + m_elementOffset); }
+    unsigned short *paintOrder() { return reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(this) + m_texts.m_paintOrderOffset); }
     unsigned short *names() { return m_texts.m_nameOffset ? reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(this) + m_texts.m_nameOffset) : 0; }
     SGdbBagNaming *namings() { return m_texts.m_namingOffset ? reinterpret_cast<SGdbBagNaming *>(reinterpret_cast<char *>(this) + m_texts.m_namingOffset) : 0; }
     unsigned getNumberOfElements() const { return m_count; }
@@ -305,19 +307,39 @@ public:
 private:
     friend class CGdbTileElementBag;
 
-    short m_0[3];
+    int m_tileKind;
+    char m_contentKind;
     unsigned short m_count;
     short m_namedCount;
     unsigned short m_namingCount;
-    int m_12[8];
+    unsigned short m_firstArea;
+    unsigned short m_firstLine;
+    unsigned short m_firstPoint;
+    unsigned short m_firstOther;
+    unsigned short m_firstRoadSign;
+    unsigned short m_lastArea;
+    unsigned short m_lastLine;
+    unsigned short m_lastPoint;
+    unsigned short m_areaCount;
+    unsigned short m_lineCount;
+    unsigned short m_pointCount;
+    unsigned short m_otherCount;
+    unsigned short m_roadSignCount;
+    int m_isShared;
     int m_isLoaded;
     int m_isIncomplete;
-    int m_isBroken;
-    int m_56[9];
+    union {
+        int m_isBroken;
+        short m_52[4];
+    };
+    int m_60[4];
+    int m_76[4];
     unsigned short m_elementOffset;
     short m_94;
     SGdbBagTexts m_texts;
-    int m_120[18];
+    int m_levelValues[16];
+    CGdbDatabase *m_database;
+    int m_id;
 };
 
 class CGdbTileElementBag : public CGHeapObject {

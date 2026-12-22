@@ -70,6 +70,7 @@ public:
     int stringSize() __asm__("FUN_08cac560");
     int expandStrings(char *text, int size, CGHeapReference &reference) __asm__("FUN_08cac1e4");
     int string(int id, char *text, int size) __asm__("FUN_08cac2b8");
+    char contentKind() const { return m_content.m_kind; }
     int isExpanded() const { return reinterpret_cast<const char *>(this)[15] == 10; }
     CGdbDatabase *database() const { return m_database; }
     CGHeapReference elementBag(int isCreated) __asm__("FUN_08cace90");
