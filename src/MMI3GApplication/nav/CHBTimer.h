@@ -1,8 +1,11 @@
 #ifndef CHBTIMER_H
 #define CHBTIMER_H
 
+class CHBTimerListener;
+
 class CHBTimer {
 public:
+    explicit CHBTimer(CHBTimerListener *listener);
     bool operator==(const CHBTimer &other) const __asm__("FUN_080949b0");
     void start(int milliseconds, int repeats) __asm__("FUN_08094afc");
     void stop() __asm__("FUN_08094a38");

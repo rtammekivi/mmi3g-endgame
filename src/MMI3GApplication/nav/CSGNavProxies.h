@@ -176,6 +176,16 @@ public:
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");
+    void cancelNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c64");
+    int requestLI_GetVicinityDescription(CSGNavAppEventListener *listener, const CNavLocation &location, int requestSignpost, const int &optionFlags) __asm__("FUN_08106b40");
+    void requestRG_StopRouteCalculation(int routeHandle) __asm__("FUN_0810665c");
+    void requestRG_DeleteRoute(int routeHandle) __asm__("FUN_08106694");
+    void requestRG_CalculateRoute(const CNavRoute &route, int alternative, int flags) __asm__("FUN_081065ac");
+    void requestRG_StartRoute(int routeHandle) __asm__("FUN_08106810");
+    void requestRG_RestartRoute(int routeHandle) __asm__("FUN_081066cc");
+    int requestRG_PrepareRoute(CSGNavAppEventListener *listener, const CNavRoute &route) __asm__("FUN_081063e0");
+    const int &getRG_RouteHandle(int &state) const { state = m_rgRouteHandleState; return m_rgRouteHandle; }
+    const int &getRG_RouteCalculateState(int &state) const { state = m_rgRouteCalculateStateState; return m_rgRouteCalculateState; }
     const CNavLocation &getLI_TransformResult(int &state) const { state = m_liTransformResultState; return m_liTransformResult; }
     const CNavRrdInfo &getRRD_CalculatedInfo(int &state) const { state = m_rrdCalculatedInfoState; return m_rrdCalculatedInfo; }
     const CHBString &getETC_CountryAbbreviation(int &state) const { state = m_countryAbbreviationState; return m_countryAbbreviation; }
@@ -187,7 +197,11 @@ public:
     const int &getWP_ErrorCode(int &state) const { state = m_wpErrorCodeState; return m_wpErrorCode; }
 
 private:
-    char m_pad0[752];
+    char m_pad0[692];
+    int m_rgRouteCalculateState;
+    int m_pad696;
+    int m_rgRouteHandle;
+    char m_pad704[48];
 
 public:
     int m_rrdBusy;
@@ -202,7 +216,10 @@ private:
     char m_pad4944[40];
     CNavAttributeState m_wpTrailMemoryUtilizationState;
     CNavAttributeState m_wpTrailOperatingModeState;
-    char m_pad4992[144];
+    char m_pad4992[28];
+    int m_rgRouteHandleState;
+    int m_rgRouteCalculateStateState;
+    char m_pad5028[108];
     CNavAttributeState m_liTransformResultState;
     char m_pad5140[60];
     CNavAttributeState m_countryAbbreviationState;

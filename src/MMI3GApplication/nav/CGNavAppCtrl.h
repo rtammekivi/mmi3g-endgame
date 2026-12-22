@@ -96,26 +96,50 @@ private:
 class CGNavAppCalculationStates {
 public:
     const int &at(int index) const __asm__("FUN_08132b20");
+    int &at(int index) __asm__("FUN_0813cdb4");
+    const int &count() const { return m_count; }
 
 private:
-    int m_0[4];
+    int m_count;
+    int m_4[3];
 };
 
 class CGNavAppRoute {
 public:
+    explicit CGNavAppRoute(const CNavRoute &route);
+    ~CGNavAppRoute();
+    const int &handle() const { return m_routeHandle; }
+    int isCalculated(int leg) const __asm__("FUN_08335df0");
+    int hasFailed() const __asm__("FUN_08335e7c");
+    void setCalculationState(int leg, int state) __asm__("FUN_08335d88");
+    void setCalculationInfo(int leg, const CNavRrdInfo &info) __asm__("FUN_08335db4");
+
     int m_routeHandle;
     CGNavAppCalculationStates m_states;
     CNavRoute m_route;
     CGNavAppRouteEventList m_infos;
+
+private:
+    int m_160[94];
 };
 
 class CGNavAppRouteList {
 public:
+    CGNavAppRouteList();
+    CGNavAppRouteList(const CGNavAppRouteList &other);
+    ~CGNavAppRouteList();
     const int &count() const { return m_count; }
+    int size() const { return m_count; }
     const CGNavAppRoute &at(int index) const __asm__("FUN_08132ae4");
+    CGNavAppRoute &at(int index) __asm__("FUN_0813be04");
+    void append(const CGNavAppRoute &route) __asm__("FUN_0813e6a8");
+    void remove(int first, int last) __asm__("FUN_0813e938");
 
 private:
     int m_count;
+    int m_capacity;
+    CGNavAppRoute *m_items;
+    int m_12[134];
 };
 
 class CGNavAppPoiSegmentList {
@@ -175,6 +199,16 @@ public:
     CNavSignpost m_nextSignpost;
 };
 
+template <class T>
+class CGNavAppAttribute {
+public:
+    const T &get() const { return m_value; }
+    T &value() { return m_value; }
+
+private:
+    T m_value;
+};
+
 class CGNavAppStub {
 public:
     void sendError(int request) __asm__("FUN_0816e074");
@@ -202,7 +236,24 @@ public:
     void setDM_LastDestinations_List(const CGNavAppTitleList &list) __asm__("FUN_081752dc");
 
 private:
-    int m_0[1173];
+    int m_0[704];
+
+public:
+    CGNavAppAttribute<CNavRoute> m_rgCurrentRoute;
+
+private:
+    int m_2952[110];
+
+public:
+    CGNavAppAttribute<CNavLocationDetails> m_riLocation;
+    CGNavAppAttribute<CNavRouteOption> m_riRouteOptions;
+    CGNavAppAttribute<int> m_ricActiveLeg;
+    CGNavAppAttribute<int> m_ricCurrentRouteIndex;
+    CGNavAppAttribute<int> m_ricStatus;
+    CGNavAppAttribute<CGNavAppRouteList> m_ricRoutes;
+
+private:
+    int m_4064[157];
 };
 
 class CGNavAppOnOffSM {
@@ -229,7 +280,7 @@ class CGNavAppRRSM {
 public:
     virtual void slot0();
     virtual void addRoute(const CNavRoute &route, const CHBString &title, int isStored);
-    virtual void slot2();
+    virtual int isEnabled();
     virtual void slot3();
     virtual void slot4();
     virtual void slot5();
@@ -248,6 +299,11 @@ public:
     virtual void slot5();
     virtual void setLanguage(int language, int speaker, unsigned char speakerId);
     virtual void setStartPosition(const CNavLocation &location);
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual const CNavRouteOption &getDefaultRouteOptions();
 };
 
 class CGNavAppRG {
@@ -255,8 +311,19 @@ public:
     virtual void slot0();
     virtual void startGuidance(const CNavRoute &route, int addToRecentRoutes);
     virtual void startWaypointGuidance(const CNavRoute &route, int addToRecentRoutes);
-    virtual void slot3();
+    virtual void startCalculatedGuidance(const CNavRoute &route, int routeHandle, int addToRecentRoutes);
     virtual void restartGuidance(int applyRouteOptions);
+    virtual void slot5();
+    virtual int isGuidanceActive();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual const CNavRoute &getCurrentRoute();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void suspendGuidance();
 };
 
 class CGNavAppRI {
@@ -278,6 +345,8 @@ public:
     virtual void calculateRoute(const CNavRoute &route);
     virtual void slot15();
     virtual void removeRoute(int index);
+    virtual void slot17();
+    virtual void cleanUp();
 };
 
 class CGNavAppLI {
@@ -329,16 +398,216 @@ public:
     virtual void updateVicinityDescription(const int &update, const int &interval, const int &requestSignpost, const int &optionFlags);
 };
 
-class CGNavAppBase {
+class CNavCtrlEvent;
+
+class CGNavAppInterface {
 public:
     virtual void slot0();
     virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
+    virtual void processEvent(const CNavCtrlEvent &event);
+    virtual int slot3();
     virtual void updateOptions(int changed);
+    virtual void requestADR_Abort();
+    virtual void requestADR_Repeat();
+    virtual void requestADR_SetMode();
+    virtual void setADR_Mode();
+    virtual void requestDBG_SetETC_IsOperable();
+    virtual void requestDBG_SetStartPosition(const int &index);
+    virtual void requestDM_LastDestinations_Add(const CNavLocationDetails &location, const CHBString &title);
+    virtual void requestDM_LastDestinations_Delete();
+    virtual void requestDM_LastDestinations_DeleteAll();
+    virtual void requestDM_LastDestinations_Get();
+    virtual void requestDM_LastDestinations_GetAll();
+    virtual void sendDM_LastDestinations_GetResult(const int &resultCode, const CNavLocationDetails &location);
+    virtual void requestDM_LastDestinations_Replace(const int &id, const CNavLocationDetails &location, const CHBString &title);
+    virtual void requestDM_LastDestinations_ReplaceAll(const CNavNumberedDestinations &destinations);
+    virtual void sendDM_LastDestinations_GetAllResult(const int &resultCode, const CNavNumberedDestinations &destinations);
+    virtual void setDM_LastDestinations_List(const CGNavAppTitleList &list);
+    virtual void requestDM_RecentRoutes_Add(const CNavRoute &route, const CHBString &title);
+    virtual void requestDM_RecentRoutes_Delete();
+    virtual void requestDM_RecentRoutes_DeleteAll();
+    virtual void requestDM_RecentRoutes_Get();
+    virtual void requestDM_RecentRoutes_GetAll();
+    virtual void sendDM_RecentRoutes_GetAllResult(const int &resultCode, const CNavNumberedRoutes &routes);
+    virtual void sendDM_RecentRoutes_GetResult(const int &resultCode, const CNavRoute &route);
+    virtual void requestDM_RecentRoutes_Replace(const int &id, const CNavRoute &route, const CHBString &title);
+    virtual void requestDM_RecentRoutes_ReplaceAll();
+    virtual void setDM_RecentRoutes_List(const CGNavAppTitleList &list);
+    virtual void sendDM_Result(const int &requestId, const int &resultCode, const int &id);
+    virtual void requestETC_CreateMemoryPoint();
+    virtual void requestETC_SetDefaultRouteOptions();
+    virtual void requestETC_SetDemoMode();
+    virtual void requestETC_SendACLineCommand(const CHBString &command);
+    virtual void sendETC_CreateMemoryPointResult(const int &resultCode, const CNavLocationDetails &location);
+    virtual void sendETC_SendACLineCommandResult();
+    virtual void requestETC_SetLanguage(const int &language, const int &speaker, const unsigned char &speakerId);
+    virtual void requestETC_MetricSystem();
+    virtual void requestETC_SetStartPosition(const CNavLocation &location);
+    virtual void requestETC_SetListOptions(const int &listType, const int &enable, const int &minSegments, const int &maxSegments, const int &minDistance, const int &maxDistance, const int &shrinkList);
+    virtual void setETC_DefaultRouteOptions(const CNavRouteOption &options);
+    virtual void setETC_MetricSystem();
+    virtual void setETC_Language();
+    virtual void setETC_Language_LoadStatus();
+    virtual void requestLI_GetState();
+    virtual void sendLI_GetStateResult();
+    virtual void requestLI_RestoreState(const CNavLocation &state);
+    virtual void requestLI_SetCurrentLD(const CNavLocation &location, const int &updateValidDestination, const int &updateSelectionCriteria);
+    virtual void requestLI_StartSpeller(const int &criterion, const CHBString &initialInput, const int &removeZip, const int &removeTown, const int &removeStreet, const int &isAmbiguousListEnabled);
+    virtual void requestLI_SP_AddCharacter(const CHBString &character);
+    virtual void requestLI_SP_CancelSpeller();
+    virtual void requestLI_SP_DeleteAllCharacters();
+    virtual void requestLI_SP_UndoCharacter();
+    virtual void requestLI_SP_SelectInput();
+    virtual void requestLI_SP_SelectListItem();
+    virtual void requestLI_SP_SetInput(const CHBString &input, const int &autoSelectInput);
+    virtual void requestLI_SP_RequestValueList(const CHBString &anchor, const int &nextPage, const int &jumpToTopOfList);
+    virtual void requestLI_StartMultiCriteriaSpeller(const int &criterion1, const int &criterion2, const CHBString &initialInput, const int &removeZip, const int &removeTown, const int &removeStreet, const int &isAmbiguousListEnabled);
+    virtual void slot60();
+    virtual void setLI_AvailableSelectionCriteria(const CGNavAppCriterionList &list);
+    virtual void setLI_IsBusy();
+    virtual void setLI_CurrentLD();
+    virtual void setLI_IsStreetNameFirstAvailable();
+    virtual void setLI_IsStreetNameInCityAvailable();
+    virtual void setLI_IsValidDestination();
+    virtual void setLI_IsZipCodeStreetListAvailable();
+    virtual void setLI_IsZipCodeTownListAvailable();
+    virtual void setLI_IsRefinementRequired();
+    virtual void setLI_SP_IsActive();
+    virtual void setLI_SP_CurrentInput();
+    virtual void setLI_SP_CurrentSelectioCriterion();
+    virtual void setLI_SP_IsFullMatch();
+    virtual void setLI_SP_HouseNumberRange();
+    virtual void setLI_SP_MultiCriteria_Criterion1();
+    virtual void setLI_SP_MultiCriteria_Criterion2();
+    virtual void setLI_SP_MultiCriteria_IsActive();
+    virtual void setLI_SP_MultiCriteria_IsAmbiguous();
+    virtual void setLI_SP_IsUndoAvailable();
+    virtual void setLI_SP_ValueList(const CGNavAppValueList &list);
+    virtual void setLI_SP_ValidCharacters();
+    virtual void setLI_SP_ValueListCount();
+    virtual void requestOnOff_ConfirmDisclaimer();
+    virtual void requestOnOff_ResumeGuidance();
+    virtual void setOnOff_PendingRoute();
+    virtual void requestPOI_AddCharacter(const CHBString &character);
+    virtual void requestPOI_Enter();
+    virtual void requestPOI_EnterByLD(const CNavLocation &location, const CNavLocation &category);
+    virtual void requestPOI_EnterByGeoIndex(const int &position, const CNavGeoPos &coordinates, const CNavLocation &location, const CNavLocation &category);
+    virtual void requestPOI_EnterByName(const CNavLocation &location, const CNavLocation &category);
+    virtual void requestPOI_EnterByPhonenumber();
+    virtual void requestPOI_EnterByRoute(const int &length, const int &corridor, const CNavLocation &category, const int &isGeoIndexEnabled);
+    virtual void requestPOI_EnterBySurrounding(const int &position, const CNavGeoPos &coordinates, const int &radius, const CNavLocation &category);
+    virtual void requestPOI_SelectInput();
+    virtual void requestPOI_SelectListItem(const int &index, const int &refine);
+    virtual void requestPOI_SetInput(const CHBString &input, const int &autoSelectInput, const int &refine);
+    virtual void requestPOI_SetSortOrder(const int &sortOrder);
+    virtual void requestPOI_DeleteAllCharacters();
+    virtual void requestPOI_UndoCharacter();
+    virtual void requestPOI_RequestValueList(const CHBString &anchor, const int &nextPage, const int &jumpToTopOfList);
+    virtual void requestPOI_RequestValueListByIndex(const int &index, const int &nextPage, const int &jumpToTopOfList);
+    virtual void requestPOI_GetState();
+    virtual void sendPOI_GetStateResult();
+    virtual void requestPOI_RestoreState(const CNavLocation &state);
+    virtual void requestPOI_GetDetails();
+    virtual void sendPOI_GetDetailsResult(const int &resultCode, const CNavLocationDetails &location);
+    virtual void slot107();
+    virtual void setPOI_IsBusy();
+    virtual void setPOI_CurrentInput();
+    virtual void setPOI_CurrentLD();
+    virtual void setPOI_CurrentSelectioCriterion();
+    virtual void setPOI_DetailLD();
+    virtual void setPOI_IsActive();
+    virtual void setPOI_IsFullMatch();
+    virtual void setPOI_IsSpellable();
+    virtual void setPOI_IsUndoAvailable();
+    virtual void setPOI_IsValidDestination();
+    virtual void setPOI_Location();
+    virtual void setPOI_Mode();
+    virtual void setPOI_ValidCharacters();
+    virtual void setPOI_ValueList(const CGNavAppValueList &list);
+    virtual void setPOI_ValueListCount();
+    virtual void requestRG_Detour_Set();
+    virtual void requestRG_Detour_Remove();
+    virtual void requestRG_SetRouteOptions();
+    virtual void requestRG_Start(const CNavRoute &route);
+    virtual void requestRG_Stop();
+    virtual void requestRG_Restart();
+    virtual void requestRG_WP_Start(const CNavRoute &route);
+    virtual void setRG_CurrentRoute(const CNavRoute &route);
+    virtual void setRG_CurrentStreet(const CHBString &street);
+    virtual void setRG_CurrentStreetSP();
+    virtual void setRG_IntersectionList(const CGNavAppRouteEventList &list);
+    virtual void setRG_EstimatedTravelTimeOfNextAnnouncement();
+    virtual void setRG_LaneRecommendation(const CGNavAppLaneList &list);
+    virtual void setRG_MajorRoadList(const CGNavAppRouteEventList &list);
+    virtual void setRG_ManeuverList(const CGNavAppManeuverList &list);
+    virtual void setRG_MotorwayExitList(const CGNavAppRouteEventList &list);
+    virtual void setRG_NextManeuver_Distance();
+    virtual void setRG_NextManeuver_Descriptor();
+    virtual void setRG_NextManeuver_DescriptorEx();
+    virtual void setRG_POIOnRouteList(const CGNavAppPoiSegmentList &segments);
+    virtual void setRG_RemainingRoute(const CNavRoute &route);
+    virtual void setRG_RoadnameList(const CGNavAppRouteEventList &list);
+    virtual void setRG_SignpostDescription();
+    virtual void setRG_TurnToStreet();
+    virtual void setRG_UnfulfilledRouteOptions();
+    virtual void setRG_WP_Directon();
+    virtual void setRG_WP_DistanceToBaseline();
+    virtual void requestRI_AddStopover();
+    virtual void requestRI_ReplaceStopover();
+    virtual void requestRI_RemoveStopover();
+    virtual void requestRI_SetLocation(const CNavLocationDetails &location, const int &isDefaultRouteOptionsSet);
+    virtual void requestRI_SetRouteOptions();
+    virtual void requestRI_StartGuidance();
+    virtual void sendRI_Result(const int &requestId, const int &resultCode);
+    virtual void setRI_Location(const CNavLocationDetails &location);
+    virtual void setRI_RouteOptions(const CNavRouteOption &options);
+    virtual void setRIC_Status(const int &status);
+    virtual void setRIC_Routes(const CGNavAppRouteList &routes);
+    virtual void requestRIC_Abort();
+    virtual void requestRIC_AddAlternativeRoute();
+    virtual void requestRIC_AddRoute(const CNavRoute &route);
+    virtual void requestRIC_AlterRouteOptions(const CNavRouteOption &options);
+    virtual void requestRIC_Calculate();
+    virtual void requestRIC_CalculateRoute(const CNavRoute &route);
+    virtual void requestRIC_CalculateStopover();
+    virtual void requestRIC_StartGuidance();
+    virtual void requestRIC_RemoveRoute(const int &index);
+    virtual void sendRIC_Result(const int &requestId, const int &resultCode, const int &routeIndex, const int &routeHandle);
+    virtual void setSO_PosPostion(const CNavPosition &position);
+    virtual void setSO_PosPostionAttributes(const CNavLocation &attributes);
+    virtual void setSO_PosPostionDescription(const CNavLocation &description);
+    virtual void setSO_VicinityDescription(const CGNavAppVicinity &vicinity);
 
 private:
     int m_4[4];
+};
+
+class CGNavAppDMSM;
+class CGNavAppRG;
+class CGNavAppETC;
+class CGNavAppRRSM;
+class CGNavAppRI;
+class CGNavAppPersistence;
+class CGNavAppImpl : public CGNavAppInterface {
+public:
+    CSGNavAppProxy *getNav() const __asm__("FUN_08135edc");
+    CGNavAppDMSM *getLastDestinations() const __asm__("FUN_0813acec");
+    CGNavAppRG *getRouteGuidance() const __asm__("FUN_0813ad00");
+    CGNavAppETC *getETC() const __asm__("FUN_0813ad14");
+    int isRouteCalculationAvailable() const __asm__("FUN_08129334");
+    void setRIC_ActiveLeg(const int &leg) __asm__("FUN_0812f00c");
+    void setRIC_CurrentRouteIndex(const int &index) __asm__("FUN_0812f074");
+    void setRG_NumberOfReachedDestinations(const unsigned &count) __asm__("FUN_0812e624");
+    void setRG_IsActive(const int &isActive) __asm__("FUN_0812e18c");
+    const CGNavAppStub &getStub() const { return m_stub; }
+    CGNavAppStub &getStub() { return m_stub; }
+    CGNavAppRRSM *getRecentRoutes() const __asm__("FUN_081370d4");
+    CGNavAppRI *getRouteInfo() const __asm__("FUN_081370e8");
+    void setRG_WP_IsActive(const int &isActive) __asm__("FUN_0812e954");
+    void setRG_IsStopped(const int &isStopped) __asm__("FUN_0812e1f4");
+    CGNavAppPersistence *getPersistence() const __asm__("FUN_081370c0");
+
+    CGNavAppStub m_stub;
 };
 
 struct CSGNavAppEventListenerBase {
@@ -360,7 +629,7 @@ const char *getLanguageName(int language) __asm__("FUN_08339a64");
 const char *getPositionTypeName(int type) __asm__("FUN_0833a310");
 const char *locationElementTypeText(int type) __asm__("FUN_08342ef0");
 
-class CGNavAppCtrl : public CGNavAppBase {
+class CGNavAppCtrl : public CGNavAppImpl {
 public:
     void setRG_POIOnRouteList(const CGNavAppPoiSegmentList &segments) __asm__("FUN_0812fcd0");
     void requestDM_LastDestinations_Add(const CNavLocationDetails &location, const CHBString &title) __asm__("FUN_08129844");
@@ -423,7 +692,6 @@ public:
     void setRIC_Routes(const CGNavAppRouteList &routes) __asm__("FUN_08132b60");
 
 private:
-    CGNavAppStub m_stub;
     CSGNavAppEventListenerBase m_listener;
     CSGNavAppProxy *m_nav;
     int m_4732[3];
