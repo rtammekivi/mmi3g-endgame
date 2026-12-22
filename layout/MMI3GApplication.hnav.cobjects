@@ -4274,6 +4274,7 @@ split src/MMI3GApplication/datadisplay/CDataDisplayLogDevRangesStaticInit.cc
 split src/MMI3GApplication/datadisplay/CHBLogDevDataDisplay.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIImpl.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl.cc
+split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_ctor.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_attributes.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_queue.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIMethodImpl_store.cc
