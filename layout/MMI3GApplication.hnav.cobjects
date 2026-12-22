@@ -2970,6 +2970,10 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/addressbook/CAddressbookNavi_clear.cc
+split src/MMI3GApplication/bt/CPBluetoothServices.cc
+split src/MMI3GApplication/bt/CPBluetoothFactory_create.cc
+split src/MMI3GApplication/hb/executeCommand.cc
 split src/MMI3GApplication/nav/escapeVoiceName.cc
 split src/MMI3GApplication/nav/navElementLists.cc
 split src/MMI3GApplication/dms/CPDMSQueryCatalog_append.cc
