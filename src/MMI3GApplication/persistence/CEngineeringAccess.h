@@ -120,14 +120,20 @@ public:
 class CFscsClient {
 public:
     void resetHistory() __asm__("FUN_0872c130");
+    int requestKey(CEngineeringListener *listener) __asm__("FUN_0872c158");
     int requestEntry(CEngineeringListener *listener, int index) __asm__("FUN_0872c1a0");
 
     const int &state() const { return m_state; }
     const int &stateStatus() const { return m_stateStatus; }
 
-    int m_0[38];
+    int m_0[30];
+    CPersistenceIntArray m_installed;
+    CPersistenceIntArray m_rejected;
     int m_state;
-    int m_9c[30];
+    int m_9c[26];
+    int m_installedStatus;
+    int m_rejectedStatus;
+    int m_10c[2];
     int m_stateStatus;
     int m_118[24];
     int m_keyStatus;
@@ -144,6 +150,8 @@ class CEngineeringAccessFscs : public CEngineeringAccess, public CEngineeringLis
 public:
     virtual ~CEngineeringAccessFscs();
     virtual void requestWriteInt(const long long &key, const int &value) __asm__("FUN_08922694");
+    virtual void requestReadBuffer(const long long &key) __asm__("FUN_08922938");
+    void convert(const CPersistenceIntArray &entries, CPersistenceData &data) __asm__("FUN_089228a8");
     void processClient(const SEngineeringEvent &event) __asm__("FUN_08922b28");
     virtual void requestReadInt(const long long &key) __asm__("FUN_08922760");
 
