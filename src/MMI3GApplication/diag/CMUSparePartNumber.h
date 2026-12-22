@@ -20,7 +20,6 @@ void traceFatal(CHBTrace &trace, const char *format, ...) __asm__("FUN_08079a2c"
 int trim(CHBString &text) __asm__("FUN_08078b58");
 void toUpper(CHBString &text) __asm__("FUN_08c79a3c");
 CHBString left(const CHBString &text, const CHBStringIterator &end) __asm__("FUN_080792ec");
-CHBStringIterator operator+(const CHBStringIterator &position, int count) __asm__("FUN_083be230");
 
 class CPersistenceRequest {
 public:
