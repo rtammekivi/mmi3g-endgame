@@ -12,6 +12,7 @@ public:
     CNavGeoPos(const int &longitude, const int &latitude);
     ~CNavGeoPos();
     bool operator==(const CNavGeoPos &other) const __asm__("FUN_08340448");
+    CNavGeoPos &assign(const CNavGeoPos &other) __asm__("FUN_08340678");
     int getLongitude() const __asm__("FUN_080c0766");
     int getLatitude() const __asm__("FUN_080c0776");
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
@@ -118,6 +119,8 @@ public:
     bool getDetail(int criterion, CHBString &detail) const __asm__("FUN_083436bc");
     bool getText(int criterion, CHBString &text) const __asm__("FUN_08343a40");
     void setText(int criterion, const CHBString &text) __asm__("FUN_08343cbc");
+    void removeField(int criterion) __asm__("FUN_0834462c");
+    CHBString &readText(int criterion, CHBString &text) const __asm__("FUN_083439b8");
     void removeAt(int index) __asm__("FUN_083445a8");
     void remove(int criterion) __asm__("FUN_08344734");
 

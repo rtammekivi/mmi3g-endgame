@@ -208,7 +208,7 @@ public:
     virtual void setRG_ISZPositionToManeuver(const CGNavDevPositionToManeuver &position) __asm__("FUN_08d7ca0c");
     virtual void setRG_SignpostDescription(const CGNavDevSignpost &signpost) __asm__("FUN_08d7caa0");
     virtual void setRG_RerouteInformation(const CGNavDevRerouteInformation &information) __asm__("FUN_08d7cb34");
-    virtual void setRRD_Active(const int &isActive) __asm__("FUN_08d7cc50");
+    virtual void setRRD_Active(int isActive) __asm__("FUN_08d7cc50");
     virtual void setRRD_CalculatedInfo(const CGNavDevRouteDistance &distance) __asm__("FUN_08d7ccc4");
     virtual void setETC_DemoModeState(const int &state) __asm__("FUN_08d7cd58");
     virtual void setETC_NavState(const int &state) __asm__("FUN_08d7cdcc");

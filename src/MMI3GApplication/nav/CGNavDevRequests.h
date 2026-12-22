@@ -47,6 +47,34 @@ const CGSegmentId &navSegmentId(CGSegmentId &segmentId, const CGNavDevSegmentId 
 
 const CNavLocation &navLocation(CNavLocation &location, const CNavTripStart &source) __asm__("FUN_08d8a1c8");
 
+class CGNavDevDetailInfo {
+public:
+    const int &criterion() const { return m_criterion; }
+    const int &isPoi() const { return m_isPoi; }
+    const CHBString &data() const { return m_data; }
+
+private:
+    int m_criterion;
+    int m_isPoi;
+    CHBString m_data;
+    int m_12[2];
+};
+
+class CGNavDevDetailInfos {
+public:
+    explicit CGNavDevDetailInfos(int capacity);
+    ~CGNavDevDetailInfos();
+    int count() const { return m_count; }
+    CGNavDevDetailInfo &at(int index) __asm__("FUN_08d97ed0");
+
+private:
+    int m_count;
+    int m_4[7];
+};
+
+int navParseDetails(const CHBString &text, CHBString &name, CGNavDevDetailInfos &details) __asm__("FUN_08d8bb88");
+const char *navStateOfOperationName(int state) __asm__("FUN_08d88e2c");
+
 class CGNavDevFunction {
 public:
     int send() __asm__("FUN_08c6d43a");
@@ -397,6 +425,96 @@ private:
     CGNavDevTextValue m_fileName;
 };
 
+class CGNavDevRouteCalculation : public CGNavDevFunction {
+public:
+    int setRouteHandle(unsigned short routeHandle) __asm__("FUN_08d93a4c");
+    int setCount(int count) __asm__("FUN_08d93aa4");
+    int setDistanceUnit(int unit) __asm__("FUN_08d93afc");
+    int setTimeUnit(int unit) __asm__("FUN_08d93b54");
+    int setKind(int kind) __asm__("FUN_08d93bac");
+    int setCommand(int command) __asm__("FUN_08d93c04");
+    int setOptions(int options) __asm__("FUN_08d93c5c");
+    int prepare() __asm__("FUN_081a3b88");
+};
+
+class CGNavDevRouteDistanceStatus : public CGNavDevFunction {
+public:
+    const CGNavDevShortValue &routeHandle() const { return m_routeHandle; }
+    const CGNavDevByteValue &segmentId() const { return m_segmentId; }
+    const CGNavDevShortValue &number() const { return m_number; }
+    const CGNavDevAngleValue &distance() const { return m_distance; }
+    const CGNavDevAngleValue &distanceUnit() const { return m_distanceUnit; }
+    const CGNavDevAngleValue &time() const { return m_time; }
+    const CGNavDevAngleValue &finalDistance() const { return m_finalDistance; }
+    const CGNavDevAngleValue &finalDistanceUnit() const { return m_finalDistanceUnit; }
+    const CGNavDevAngleValue &finalTime() const { return m_finalTime; }
+
+private:
+    int m_0[106];
+    CGNavDevShortValue m_routeHandle;
+    CGNavDevByteValue m_segmentId;
+    CGNavDevShortValue m_number;
+    CGNavDevAngleValue m_distance;
+    CGNavDevAngleValue m_distanceUnit;
+    CGNavDevAngleValue m_time;
+    CGNavDevAngleValue m_finalDistance;
+    CGNavDevAngleValue m_finalDistanceUnit;
+    CGNavDevAngleValue m_finalTime;
+};
+
+class CGNavDevIntersectionImage : public CGNavDevFunction {
+public:
+    int setMessageId(unsigned short messageId) __asm__("FUN_08d95040");
+    int setCommand(unsigned char command) __asm__("FUN_08d95098");
+    int setType(unsigned char type) __asm__("FUN_08d950f0");
+    int setFlags(int flags) __asm__("FUN_08d95148");
+    int setLongitude1(int longitude) __asm__("FUN_08d951a0");
+    int setLatitude1(int latitude) __asm__("FUN_08d951f8");
+    int setLongitude2(int longitude) __asm__("FUN_08d95250");
+    int setLatitude2(int latitude) __asm__("FUN_08d952a8");
+    int setLongitude3(int longitude) __asm__("FUN_08d95300");
+    int setLatitude3(int latitude) __asm__("FUN_08d95358");
+    int setLongitude4(int longitude) __asm__("FUN_08d953b0");
+    int setLatitude4(int latitude) __asm__("FUN_08d95408");
+    int prepare() __asm__("FUN_08199688");
+    const CGNavDevShortValue &messageId() const { return m_messageId; }
+    const CGNavDevStreamValue &description() const { return m_description; }
+
+private:
+    int m_0[108];
+    CGNavDevShortValue m_messageId;
+    int m_456[66];
+    CGNavDevStreamValue m_description;
+};
+
+class CGNavDevAnnouncementStatus : public CGNavDevFunction {
+public:
+    const CGNavDevStreamValue &announcement() const { return m_announcement; }
+
+private:
+    int m_0[106];
+    CGNavDevStreamValue m_announcement;
+};
+
+class CGNavDevManeuverPosition : public CGNavDevFunction {
+public:
+    const CGNavDevShortValue &maneuverId() const { return m_maneuverId; }
+    const CGNavDevNumberValue &distance() const { return m_distance; }
+    const CGNavDevShortValue &vectorId() const { return m_vectorId; }
+    const CGNavDevNumberValue &nextVectorId() const { return m_nextVectorId; }
+    const CGNavDevByteValue &carPosition() const { return m_carPosition; }
+    const CGNavDevByteValue &carDirection() const { return m_carDirection; }
+
+private:
+    int m_0[106];
+    CGNavDevShortValue m_maneuverId;
+    CGNavDevNumberValue m_distance;
+    CGNavDevShortValue m_vectorId;
+    CGNavDevNumberValue m_nextVectorId;
+    CGNavDevByteValue m_carPosition;
+    CGNavDevByteValue m_carDirection;
+};
+
 class CGNavDevVoiceAdvice : public CGNavDevFunction {
 public:
     int setAdvice(unsigned char advice) __asm__("FUN_08d79fa8");
@@ -451,6 +569,11 @@ public:
     CGNavDevFunction *trailMetaInfo() __asm__("FUN_081a9354");
     CGNavDevFunction *trailVisibility() __asm__("FUN_081a936c");
     CGNavDevFunction *trailDelete() __asm__("FUN_081a9384");
+    CGNavDevRouteCalculation *routeCalculation() __asm__("FUN_081a94ec");
+    CGNavDevRouteDistanceStatus *routeDistance() __asm__("FUN_081a9504");
+    CGNavDevIntersectionImage *intersectionImage() __asm__("FUN_081a90b4");
+    CGNavDevAnnouncementStatus *maneuverAnnouncement() __asm__("FUN_081a9084");
+    CGNavDevManeuverPosition *maneuverPosition() __asm__("FUN_081a909c");
     CGNavDevListFile *listFile() __asm__("FUN_081a945c");
     CGNavDevPositionAttributesStatus *positionAttributes() __asm__("FUN_081a951c");
     CGNavDevVoiceAdvice *voiceAdvice() __asm__("FUN_081a8fdc");
@@ -518,6 +641,35 @@ public:
 
 private:
     int m_0[16];
+};
+
+class CGNavDevRouteDistance {
+public:
+    CGNavDevRouteDistance();
+    CHBString toString() const __asm__("FUN_08339ee4");
+
+    int m_routeHandle;
+    int m_segmentId;
+    int m_number;
+    int m_distance;
+    int m_distanceUnit;
+    int m_time;
+    int m_finalDistance;
+    int m_finalDistanceUnit;
+    int m_finalTime;
+};
+
+class CGNavDevPositionToManeuver {
+public:
+    CGNavDevPositionToManeuver();
+    CHBString toString() const __asm__("FUN_0833a0c4");
+
+    unsigned short m_maneuverId;
+    int m_distance;
+    unsigned short m_vectorId;
+    int m_nextVectorId;
+    unsigned char m_carPosition;
+    unsigned char m_carDirection;
 };
 
 class CGNavDevPositionAttributes {

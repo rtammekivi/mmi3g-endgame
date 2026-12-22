@@ -4639,6 +4639,16 @@ split src/MMI3GApplication/nav/CGNavAppCtrl_lists.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_poiRoute.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_recentRoutes.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_events.cc
+split src/MMI3GApplication/nav/CGNavDevRRDSM_requests.cc
+split src/MMI3GApplication/nav/CGNavDevRRDSM_message.cc
+split src/MMI3GApplication/nav/CGNavDevRRDSM_calculation.cc
+split src/MMI3GApplication/nav/CGNavDevRGInterSectionSM_requests.cc
+split src/MMI3GApplication/nav/CGNavDevRGInterSectionSM_message.cc
+split src/MMI3GApplication/nav/CGNavDevOnOffSM.cc
+split src/MMI3GApplication/nav/CGNavDevLIPrepareRouteSM_detail.cc
+split src/MMI3GApplication/nav/CGNavDevLIPrepareRouteSM.cc
+split src/MMI3GApplication/nav/CGNavDevLICheckLastSM_results.cc
+split src/MMI3GApplication/nav/CGNavDevLICheckLastSM_requests.cc
 split src/MMI3GApplication/nav/CGNavDevZipCodeExpanderSM_valueList.cc
 split src/MMI3GApplication/nav/CGNavDevZipCodeExpanderSM_requests.cc
 split src/MMI3GApplication/nav/CGNavDevSOSM_vicinity.cc
