@@ -13,6 +13,8 @@ public:
     void set(int frequency, int pi, const CHBString &name, unsigned char quality, int trafficProgram,
              int trafficAnnouncement, int hd, int program, int programType, int regional, int dynamic)
         __asm__("FUN_08360110");
+    void set(int frequency, int pi, const char *name, unsigned char quality, int trafficProgram, int trafficAnnouncement,
+             int hd, int program, int programType, int regional, int dynamic) __asm__("FUN_08f6cf90");
     int frequency() const { return m_frequency; }
     int pi() const { return m_pi; }
     const CHBString &name() const { return m_name; }
@@ -40,6 +42,15 @@ public:
     int m_0[18];
 };
 
+class CAMFMTunerWavebandStations {
+public:
+    void clear() __asm__("FUN_08360928");
+    void append(const CAMFMTunerStation &station) __asm__("FUN_08360ad0");
+
+    int m_0[15];
+    int m_stationListAM;
+};
+
 struct CLastStations {
     STuneStation m_fm;
     int m_frequencySW;
@@ -62,7 +73,7 @@ public:
     CLastStations &lastStations() { return m_lastStations; }
     CAMFMTunerStation &activeStation() { return m_activeStation; }
     CAMFMTunerStationList &autostoreStations() { return m_autostoreStations; }
-    CAMFMTunerStationList &stations() { return m_stations; }
+    CAMFMTunerWavebandStations &stationsAM() { return m_stationsAM; }
 
     char m_4[104];
     int m_waveband;
@@ -70,8 +81,8 @@ public:
     int m_scanning;
     int m_164;
     CAMFMTunerStationList m_autostoreStations;
-    CAMFMTunerStationList m_stations;
-    int m_312[13];
+    int m_240[15];
+    CAMFMTunerWavebandStations m_stationsAM;
     CLastStations m_lastStations;
     char m_384[252];
     CGAMFMTunerDevice *m_device;
