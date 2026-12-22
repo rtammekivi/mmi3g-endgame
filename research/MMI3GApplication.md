@@ -2783,10 +2783,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   reached as `m_ctrl->m_access.api()`; data stubs hand out a value by reference and its state (2 is valid) through an
   `int &`.
 - Parked:
-  - `08821ef4` (`CBrowserMediaMgr::onMcdRuleListUpdate`): 13 lines, all one swap: the firmware keeps `rules` in r9 and
-    the `trace.info` address in r10, ours the reverse. One more argument on either `trace.info` call gives the
-    firmware's registers, so its source has an instruction that disappears after allocation. Ruled out: loop forms,
-    `changed` types and forms, getters, unused locals, list reference/pointer, `switch`.
   - `08825b40` (`CBthsHmiCtrl::onReadIMEI`): written like `onNetworkIdentifiersUpdate` (a `known` flag, `if (!known) imei =
     invalid`), with `const unsigned char &id = m_access.m_bthsId` for the first three traces and `CHBString &out = imei`
     for the two assignments, three spots are left: the firmware computes `data + 124` again for the address state
