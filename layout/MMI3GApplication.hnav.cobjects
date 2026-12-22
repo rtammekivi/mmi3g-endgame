@@ -4553,3 +4553,5 @@ split src/MMI3GApplication/timemanager/CGeneralTimeSettings.cc
 split src/MMI3GApplication/systemconfig/CTracePersistence.cc
 split src/MMI3GApplication/systemconfig/CWatchdogObserver.cc
 split src/MMI3GApplication/tmc/CTmcStorage.cc
+split src/MMI3GApplication/tmc/CPTmcMMI3GEceConfig.cc
+split src/MMI3GApplication/tmc/CTmcRejectedEventCodes.cc

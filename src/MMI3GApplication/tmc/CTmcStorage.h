@@ -96,6 +96,8 @@ public:
     void setPosition(int position) __asm__("FUN_080d42da");
 };
 
+class CTmcIdList;
+
 class CHBStringList {
 public:
     void append(const CHBString &text) __asm__("FUN_08064d54");
@@ -191,6 +193,25 @@ class CTmcStorageBase {
 public:
     CTmcStorageBase();
     virtual ~CTmcStorageBase();
+    virtual int count();
+    virtual int insertAll(const CTmcIdList &storageIds, int context);
+    virtual int insert(const int &storageId, int context);
+    virtual void items(int first, int count, CTmcEntryList &result, int context);
+    virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
+    virtual int filterCount();
+    virtual int eraseAll(const CTmcIdList &storageIds);
+    virtual int eraseId(const int &storageId);
+    virtual int storageIdAt(int position);
+    virtual bool erase(int position);
+    virtual int find(int storageId);
+    virtual int update(int context);
+    virtual void clear();
+    virtual int position();
+    virtual void setSource(CTmcSource *source, int position);
+    virtual int stateAt(int position);
+    virtual int positionOf(int messageId, int &position);
+    virtual void dump(CHBStringList &lines);
+    virtual int fill(int storageId, int context, CTmcEventInfo &info);
 
 protected:
     int m_first;
@@ -201,13 +222,22 @@ class CTmcStorage : public CTmcStorageBase {
 public:
     CTmcStorage(int indexed, int mode);
     virtual ~CTmcStorage();
+    virtual int count();
+    virtual int insertAll(const CTmcIdList &storageIds, int context);
     virtual int insert(const int &storageId, int context);
     virtual void items(int first, int count, CTmcEntryList &result, int context);
     virtual void collect(CTmcMessage &current, CTmcEntryList &result, int context);
+    virtual int filterCount();
+    virtual int eraseAll(const CTmcIdList &storageIds);
+    virtual int eraseId(const int &storageId);
+    virtual int storageIdAt(int position);
     virtual bool erase(int position);
     virtual int find(int storageId);
     virtual int update(int context);
     virtual void clear();
+    virtual int position();
+    virtual void setSource(CTmcSource *source, int position);
+    virtual int stateAt(int position);
     virtual int positionOf(int messageId, int &position);
     virtual void dump(CHBStringList &lines);
     virtual int fill(int storageId, int context, CTmcEventInfo &info);
