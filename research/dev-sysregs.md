@@ -29,4 +29,15 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks.
 - `dma_error_isr` (`0x08044c00`, `dma_error.c`): 76/224. The second loop reaches `chcr`, `sar` and `error` through one
   pointer and `dar`, `tcr` through base plus offset; ours loads the base again after the `switch`.
-- `parse_line` (`0x08045340`, configuration file line parser, 5568 bytes): not started.
+- `parse_line` (`0x08045340`, `parse_line.c`, 5568 bytes): about three quarters of the instructions line up, the frame is
+  116 bytes for 112. Found so far: the keyword table is a `const` list in `.rodata` (id, opening tag, closing tag, next)
+  and the loop keeps the id for a `switch`; the frame gives the declaration order (name buffer, three 4-byte word
+  buffers, `p`; then type, vendor, version, access, init, negate, visible, ack, shift, value, error and last the three
+  results preset to `NULL`); the word reader is written out per use with a buffer pointer, a `char` and the name-length
+  counter as index, and its first use in each case stores `*p` where the later ones store the `char`; the device type
+  is a `switch`; the range checks share one `width * 8`; the area test is `pci != NULL && type == DEV_PCI`, from which
+  GCC makes the `xor`; each failed check has its own "format error" statement. Open: one spill slot too many (the BCMU
+  interrupt line is in a register in the firmware, which reuses the registers of the device case: offset/base `r14`,
+  bits/irq/mask `r11`, name/retry/reg `r10`, prio/size `r9`, so the cases probably share variables), the name copy
+  loop (index in `r0`, `p` reloaded after the store), `function[n]` indexed the other way round, the block order of the
+  `dlsym` part. An inline word reader taking `&p` is worse: `p` is then read through a pointer.
