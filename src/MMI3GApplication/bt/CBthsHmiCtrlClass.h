@@ -5,14 +5,13 @@
 #include "CHBTrace.h"
 #include "CHBList.h"
 #include "CEnumName.h"
+#include "CBthsPhoneBook.h"
 
 struct SApiCall;
 struct SApiOperator;
 struct SApiServiceState;
 struct SApiFacilityLock;
 struct SApiCallForward;
-class SEntryIndexList;
-class SPhoneBookEntry;
 
 struct SNetworkIdentifiers;
 
@@ -94,14 +93,14 @@ public:
     virtual void v116(); virtual void v117(); virtual void v118(); virtual void v119();
     virtual void v120(); virtual void v121(); virtual void v122(); virtual void v123();
     virtual void v124(); virtual void v125(); virtual void v126(); virtual void v127();
-    virtual void v128(); virtual void v129(); virtual void v130(); virtual void v131();
-    virtual void v132(); virtual void v133(); virtual void v134(); virtual void v135();
+    virtual void v128(); virtual int respPbkDeleteEntry(int book, int identifier, int type, int result, int userData); virtual void v130(); virtual void v131();
+    virtual int respPbkDelete(int book, int identifier, int result, int userData); virtual void v133(); virtual void v134(); virtual void v135();
     virtual void v136(); virtual void v137();
     virtual int eventSwitchAudio(int on, int reason);
-    virtual void v139(); virtual void v140(); virtual void v141(); virtual void v142(); virtual void v143();
-    virtual void v144(); virtual void v145(); virtual void v146(); virtual void v147(); virtual void v148();
-    virtual void v149(); virtual void v150(); virtual void v151(); virtual void v152(); virtual void v153();
-    virtual void v154(); virtual void v155(); virtual void v156(); virtual void v157(); virtual void v158();
+    virtual void v139(); virtual int respAddressBookRead(int result, int userData); virtual void v141(); virtual void v142(); virtual int respAddressBookReadNext(int result, int userData);
+    virtual int respAddressBookRemove(int result, int userData); virtual void v145(); virtual int respAddressBookSpeller(const char *text, int result, int userData); virtual void v147(); virtual int respAddressBookCreateEntry(int entry, int result, int userData);
+    virtual int respAddressBookUpdateEntry(int result, int userData); virtual void v150(); virtual void v151(); virtual void v152(); virtual int respAddressBookSetProfile(int result, int userData);
+    virtual void v154(); virtual int respAddressBookResolve(int count, const CBthsStringList &numbers, const CBthsStringList &names, int result, int userData); virtual void v156(); virtual void v157(); virtual void v158();
     virtual void v159(); virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163();
     virtual void v164(); virtual int eventSWDLFileReady(int file, int ready, int userData); virtual int respSWDLReadFile(const void *data, int count, int result, int userData); virtual void v167(); virtual void v168();
     virtual int eventLanguage(const CHBString &language);
@@ -132,26 +131,6 @@ public:
 
 class CBthsHmiCtrl;
 class CBthsUpdate;
-
-class CBthsPhoneBook {
-public:
-    int readEntry(int book, int first, int count) __asm__("FUN_0883b428");
-    int removeEntries(SEntryIndexList indices) __asm__("FUN_0883d3e8");
-    int writeEntry(SPhoneBookEntry entry) __asm__("FUN_0883d4a8");
-    int insertEntry(SPhoneBookEntry entry) __asm__("FUN_0883c0c0");
-    void start() __asm__("FUN_0883e728");
-    void stop() __asm__("FUN_08836898");
-    void updatePhoneBookState() __asm__("FUN_08836990");
-    void updateDialedState() __asm__("FUN_08836a70");
-    void updateReceivedState() __asm__("FUN_08836afc");
-    void updateMissedState() __asm__("FUN_08836b88");
-    void updateServiceState() __asm__("FUN_08836c14");
-    void updateOwnNumberState() __asm__("FUN_08836ca0");
-    void updateCombinedState() __asm__("FUN_08836d2c");
-    int lastDialedNumber(CHBString &number) __asm__("FUN_0883b800");
-
-    int m_0;
-};
 
 class CBthsConverter {
 public:
@@ -376,22 +355,6 @@ struct SDialService {
     int m_kind;
     CHBString m_service;
     int m_operation;
-};
-
-class SEntryIndexList {
-public:
-    SEntryIndexList(const SEntryIndexList &other);
-    ~SEntryIndexList();
-
-    int m_0[4];
-};
-
-class SPhoneBookEntry {
-public:
-    SPhoneBookEntry(const SPhoneBookEntry &other);
-    ~SPhoneBookEntry();
-
-    int m_0[21];
 };
 
 struct SApiOperator {
@@ -856,6 +819,12 @@ public:
     int convertResult(const int &res) __asm__("FUN_0882a42c");
     int releaseCalls(int type) __asm__("FUN_08825658");
     void processTimerEvent(const CBthsTimerEvent &event) __asm__("FUN_0882d2f4");
+    int bthsId() const __asm__("FUN_08825314");
+    void endRequest()
+    {
+        m_request.m_userData = 0;
+        m_request.m_state = -1;
+    }
     void notifyListeners(unsigned id) __asm__("FUN_0913fe90");
     void setServiceRequest(int active) __asm__("FUN_08826b20");
 
@@ -906,7 +875,6 @@ public:
     CBthsApiAccess m_access;
     char m_138[0x18c - 0x138];
     CBthsPhoneBook m_phoneBook;
-    char m_190[0x498 - 0x190];
     CBthsConverter m_converter;
     char m_49c[0x4ac - 0x49c];
     CBthsSms m_sms;
