@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CAudioAttributeSC1Ev=0x08392bb6 _ZN16CAudioAttributeSD1Ev=0x08392bf6 _ZN16CAudioAttributeIC1Ev=0x08392c04 _ZN16CAudioAttributeID1Ev=0x08392c3a */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CAudioAttributeSC1Ev=0x08392bb6 _ZN16CAudioAttributeSD1Ev=0x08392bf6 _ZN16CAudioAttributeIC1Ev=0x08392c04 _ZN16CAudioAttributeID1Ev=0x08392c3a _ZN23CAudioAttributeSoundSetC1Ev=0x08392c48 _ZN23CAudioAttributeSoundSetD1Ev=0x08392c7e _ZN22CAudioAttributeSettingC1Ev=0x08392b60 _ZN22CAudioAttributeSettingD1Ev=0x08392ba8 */
 #include "CHBTrace.h"
 
 extern const CHBTraceInfo traceDevCtrl __asm__("d_09cd9180");
@@ -24,6 +24,12 @@ extern const char msgAudioPilot[] __asm__("s_094952b4");
 extern const char msgSurroundOnNoSource[] __asm__("s_094952f8");
 extern const char msgSurroundOnNoMapping[] __asm__("s_09495334");
 extern const char msgSurroundOn[] __asm__("s_09495378");
+extern const char msgSoundSetNoSource[] __asm__("s_09494fdc");
+extern const char msgSoundSetNoMapping[] __asm__("s_09495018");
+extern const char msgSoundSet[] __asm__("s_09495058");
+extern const char msgSpecificSettingNoSource[] __asm__("s_09494cb8");
+extern const char msgSpecificSettingNoMapping[] __asm__("s_09494cf0");
+extern const char msgSpecificSetting[] __asm__("s_09494d30");
 
 const char *sourceName(int source) __asm__("FUN_083816d8");
 const char *sinkName(int sink) __asm__("FUN_08381cb0");
@@ -45,13 +51,30 @@ struct CAudioAttributeI {
     int m_value;
 };
 
+struct CAudioAttributeSoundSet {
+    CAudioAttributeSoundSet();
+    ~CAudioAttributeSoundSet();
+    int m_source;
+    int m_sink;
+    int m_value;
+};
+
+struct CAudioAttributeSetting {
+    CAudioAttributeSetting();
+    ~CAudioAttributeSetting();
+    int m_source;
+    int m_sink;
+    int m_setting;
+    short m_value;
+};
+
 class CPAudioManagementDevCtrl {
 public:
     virtual void vf0();
     virtual void vf1();
     virtual void vf2();
     virtual void vf3();
-    virtual void vf4();
+    virtual void sendSpecificSetting(const CAudioAttributeSetting &a);
     virtual void vf5();
     virtual void vf6();
     virtual void vf7();
@@ -67,7 +90,7 @@ public:
     virtual void vf17();
     virtual void sendInputGain(const CAudioAttributeS &a);
     virtual void sendAudioPilot(const CAudioAttributeI &a);
-    virtual void vf20();
+    virtual void sendSoundSet(const CAudioAttributeSoundSet &a);
     virtual void sendSubwoofer(const CAudioAttributeS &a);
     virtual void sendSubwooferActivity(const CAudioAttributeI &a);
     virtual void sendSurroundLevel(const CAudioAttributeS &a);
@@ -81,6 +104,8 @@ public:
     void setAttributeSubwooferActivity(const int &src, const int &value) __asm__("FUN_083665dc");
     void setAttributeAudioPilot(const int &src, const int &value) __asm__("FUN_08366954");
     void setAttributeSurroundOn(const int &src, const int &value) __asm__("FUN_08366a30");
+    void setAttributeSoundSet(const int &src, const short &value) __asm__("FUN_083666b8");
+    void setSpecificSetting(const int &src, const int &setting, const signed char &value) __asm__("FUN_08366330");
 };
 
 void CPAudioManagementDevCtrl::setAttributeInputGain(const int &src, const short &value)
@@ -186,4 +211,35 @@ void CPAudioManagementDevCtrl::setAttributeSurroundOn(const int &src, const int 
         trace.warning(msgSurroundOnNoMapping);
     trace.info(msgSurroundOn, sourceName(attr.m_source), sinkName(attr.m_sink), value);
     sendSurroundOn(attr);
+}
+
+void CPAudioManagementDevCtrl::setAttributeSoundSet(const int &src, const short &value)
+{
+    CHBTrace trace(&traceDevCtrl);
+    CAudioAttributeSoundSet attr;
+    attr.m_source = -2;
+    attr.m_sink = -2;
+    attr.m_value = value;
+    if (src == -1)
+        trace.warning(msgSoundSetNoSource);
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgSoundSetNoMapping);
+    trace.info(msgSoundSet, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendSoundSet(attr);
+}
+
+void CPAudioManagementDevCtrl::setSpecificSetting(const int &src, const int &setting, const signed char &value)
+{
+    CHBTrace trace(&traceDevCtrl);
+    CAudioAttributeSetting attr;
+    attr.m_source = -2;
+    attr.m_sink = -2;
+    attr.m_setting = setting;
+    attr.m_value = value;
+    if (src == -1)
+        trace.warning(msgSpecificSettingNoSource);
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgSpecificSettingNoMapping);
+    trace.info(msgSpecificSetting, sourceName(attr.m_source), sinkName(attr.m_sink), setting, value);
+    sendSpecificSetting(attr);
 }

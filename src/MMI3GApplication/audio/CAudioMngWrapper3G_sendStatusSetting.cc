@@ -13,7 +13,7 @@ enum {
     SETTING_SUBWOOFER = 7,
     SETTING_SURROUND_LEVEL,
     SETTING_VOLUME_LEVEL,
-    SETTING_DYNAMIC_SOUND,
+    SETTING_SOUND_SET,
     SETTING_AUDIO_PILOT,
     SETTING_INPUT_GAIN = 13,
     SETTING_SUBWOOFER_ACTIVITY = 20,
@@ -22,15 +22,15 @@ enum {
     SETTING_SURROUND_ON = 35
 };
 
-enum { TONE_BALANCE, TONE_FADER, TONE_BASS, TONE_TREBLE };
+enum { SPECIFIC_BALANCE, SPECIFIC_FADER, SPECIFIC_BASS, SPECIFIC_TREBLE };
 
 class CAudioStatusDevCtrl {
 public:
-    void setAttributeTone(const int &src, const int &tone, const unsigned char &value) __asm__("FUN_08366330");
+    void setSpecificSetting(const int &src, const int &setting, const signed char &value) __asm__("FUN_08366330");
     void setAttributeInputGain(const int &src, const short &value) __asm__("FUN_0836641c");
     void setAttributeSubwoofer(const int &src, const short &value) __asm__("FUN_083664fc");
     void setAttributeSubwooferActivity(const int &src, const int &value) __asm__("FUN_083665dc");
-    void setAttributeDynamicSound(const int &src, const short &value) __asm__("FUN_083666b8");
+    void setAttributeSoundSet(const int &src, const short &value) __asm__("FUN_083666b8");
     void setAttributeAudioPilot(const int &src, const int &value) __asm__("FUN_08366954");
     void setAttributeSurroundLevel(const int &src, const short &value) __asm__("FUN_08366794");
     void setAttributeVolumeLevel(const int &src, const short &value) __asm__("FUN_08366874");
@@ -51,16 +51,16 @@ void CAudioMngWrapper3G::sendStatusSetting(const int &source, const int &setting
     CHBTrace trace(&traceAudioMngWrapper);
     switch (setting) {
     case SETTING_BALANCE:
-        m_devCtrl->setAttributeTone(source, TONE_BALANCE, value);
+        m_devCtrl->setSpecificSetting(source, SPECIFIC_BALANCE, value);
         break;
     case SETTING_FADER:
-        m_devCtrl->setAttributeTone(source, TONE_FADER, value);
+        m_devCtrl->setSpecificSetting(source, SPECIFIC_FADER, value);
         break;
     case SETTING_BASS:
-        m_devCtrl->setAttributeTone(source, TONE_BASS, value);
+        m_devCtrl->setSpecificSetting(source, SPECIFIC_BASS, value);
         break;
     case SETTING_TREBLE:
-        m_devCtrl->setAttributeTone(source, TONE_TREBLE, value);
+        m_devCtrl->setSpecificSetting(source, SPECIFIC_TREBLE, value);
         break;
     case SETTING_INPUT_GAIN:
         m_devCtrl->setAttributeInputGain(source, value);
@@ -71,8 +71,8 @@ void CAudioMngWrapper3G::sendStatusSetting(const int &source, const int &setting
     case SETTING_SUBWOOFER_ACTIVITY:
         m_devCtrl->setAttributeSubwooferActivity(source, value != 0);
         break;
-    case SETTING_DYNAMIC_SOUND:
-        m_devCtrl->setAttributeDynamicSound(source, value);
+    case SETTING_SOUND_SET:
+        m_devCtrl->setAttributeSoundSet(source, value);
         break;
     case SETTING_AUDIO_PILOT:
         m_devCtrl->setAttributeAudioPilot(source, value != 0);
