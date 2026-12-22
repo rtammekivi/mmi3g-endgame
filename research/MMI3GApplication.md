@@ -3434,8 +3434,8 @@ Parked:
     inline accessor returning that reference), which gives the original's `mov.w 0x134,r0; mov.l @(r0,this),r4` where a
     plain `m_config` reuses the `this + 252` base; the other two reads are plain. Ruled out for the swap: branch weights
     on every condition, the declaration order of result, index and trace, `unsigned char` and `const` index, an
-    initialised result, a result copy, a `self` local, a flag local for `isValidIndex`. The registers come out of
-    `-frename-registers`, not global alloc (`this` is `r8` there in ours).
+    initialised result, a result copy, a `self` local, a flag local for `isValidIndex`. Global alloc
+    takes `this` (7 references over 49 insns) before the index address (4 over 31); the two priorities are close.
   - `0854e22c` (`CHBGWavePlayer` play loop, 78 lines): the original loads the retry function's address at each call and
     computes the job base before the `isEnabled` test; ours keeps the address in `r13`. Ruled out: loop forms, gcse and
     loop flags.
