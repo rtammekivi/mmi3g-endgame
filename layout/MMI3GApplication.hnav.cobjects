@@ -2013,6 +2013,7 @@ split src/MMI3GApplication/waveplayer/CGWavePlayerRequestPlay.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerRequestStop.cc
 split src/MMI3GApplication/waveplayer/CGWavePlayerStopped.cc
 split src/MMI3GApplication/waveplayer/CHBGWavePlayer_device.cc
+split src/MMI3GApplication/waveplayer/CHBGWavePlayer_initHWDevice.cc
 split src/MMI3GApplication/waveplayer/CHBGWavePlayer_fade.cc
 split src/MMI3GApplication/waveplayer/CHBGWavePlayer_file.cc
 split src/MMI3GApplication/waveplayer/CHBGWavePlayer_fill.cc

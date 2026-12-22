@@ -3411,9 +3411,6 @@ Parked:
     property are stored to stack slots before they are copied to a `CWaveSetUp`. The addresses of the second and third
     slot take `r8`/`r9` in the original, `r9`/`r8` in ours. Ruled out: a by-value and by-reference `set`, single setters, named
     locals, reference locals in all mixes and declaration orders.
-  - `0854c068` (`CHBGWavePlayer::init_HWDevice`): the original loads 0 twice, into `r0` before the open and into `r1` in the
-    error branch, ours keeps one 0 in `r11`. Ruled out: a second test, `else` form, result locals, a reference setter, cse
-    and gcse flags.
   - `0854c6ec` (`CHBGWavePlayer::fillContinous`): only `r9` (`this`) and `r10` (sample byte count) are swapped. Ruled out:
     size types, scopes and arithmetic forms, stream and synthesizer references, setters.
   - `0854dda8` (`CHBGWavePlayer::validateData` of a set-up, 31 lines): in the first branch the original reads the configuration

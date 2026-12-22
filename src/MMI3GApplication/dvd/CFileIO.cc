@@ -5,7 +5,7 @@
 enum { INVALID_FILE = -1, ERROR_NOT_OPEN = 1024 };
 
 extern "C" int *__get_errno_ptr() __asm__("FUN_0804acc0");
-extern "C" int openFile(const char *name, int flags, ...) __asm__("FUN_0804b9a8");
+extern "C" int open64(const char *name, int flags, ...) __asm__("FUN_0804b9a8");
 extern "C" int closeFile(int file) __asm__("FUN_0804d12c");
 extern "C" unsigned atomic_sub_value(volatile unsigned *value, unsigned amount) __asm__("FUN_0804aac8");
 
@@ -28,7 +28,7 @@ void CFileIO::close()
 bool CFileIO::open(const CHBString &name, int flags)
 {
     CHBTrace trace(&traceOpen);
-    int file = openFile(name.c_str(), flags);
+    int file = open64(name.c_str(), flags);
     m_file = file;
     bool opened = true;
     if (file == INVALID_FILE)

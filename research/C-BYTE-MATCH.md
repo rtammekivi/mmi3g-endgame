@@ -8277,3 +8277,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   0;`), so its block has several predecessors and is not if-converted. When the arms then differ only in which register
   holds a value both load, gcse hoisted the load above the branch (a pseudo "dies in 2 places" in `.lreg`) after cse
   had followed the jump; `-fno-cse-follow-jumps` keeps one load per arm and the delay slot pass merges them.
+- **The same constant loaded again after a call (`mov #0,r0; mov.l r0,@(4,r14)` before, `mov #0,r1; mov.l r1,..` in
+  the error arm) where ours keeps one copy in a call-saved register:** cse gives the second store the first store's
+  pseudo. In the original that pseudo was a variable that changes in between: `int result = 0; void *handle = 0;
+  result = open(&handle, ..);` makes the first store use `result` (hence `r0`), which the call result then overwrites,
+  so the second `handle = 0` needs a fresh constant. The declaration order matters: `handle` first keeps the shared copy.
