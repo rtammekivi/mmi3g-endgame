@@ -7,7 +7,7 @@ private:
 
 class CNavigationViewManager {
 public:
-    void registerViews(unsigned char mode, int passive) __asm__("FUN_08757cd8");
+    void registerViews(int mode, int passive) __asm__("FUN_08757cd8");
 
 private:
     void registerView(CView *view) __asm__("FUN_08091478");
@@ -65,7 +65,7 @@ private:
     CView m_15728;
 };
 
-void CNavigationViewManager::registerViews(unsigned char mode, int passive)
+void CNavigationViewManager::registerViews(int mode, int passive)
 {
     m_4 = mode;
     if (!passive)
