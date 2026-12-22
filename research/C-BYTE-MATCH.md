@@ -8810,3 +8810,10 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   array inside a struct and the members are named directly in the condition; an inline method takes `this` and gives the plain address.
 - **`m_member()` in the initialiser list**: a plain struct member that is cleared among the other initialisers, and again in the body, is
   value-initialised (`m_position()`); it needs no clearing constructor, which would disturb copies of the struct elsewhere.
+- **A parameter kept in one call-saved register and the address of its member in another** (`mov r8,r12; add #28,r12`, the first read still
+  `@(28,r8)`): `const int &status = event.status;` declared after the first call's object, not before it (MMI3GApplication `CGDeviceScanner::processEvent`).
+- **A byte loaded before the word it is combined with**: compute it in its own statement first (`int isLeft = m.dir == 1; e.a = m.twid | isLeft;`).
+- **A separate `extu.b` when a `char` member is passed**: the parameter is `unsigned char`; when a value is read after a call although it stands
+  first in a compare, both sides are `short` and the second is a call result.
+- **A global's address reloaded for the default of a choice**: write `if (c) kind = K; else kind = p->kind;`, not `?:`.
+- **A byte getter that returns `const unsigned char &`** gives the original's load order where a by-value getter loads too early.
