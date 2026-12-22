@@ -3939,6 +3939,14 @@ split src/MMI3GApplication/nav/MapPresCtrl_requests.cc
 split src/MMI3GApplication/nav/MapPresCtrl_routes.cc
 split src/MMI3GApplication/nav/MapPresCtrl_updates.cc
 split src/MMI3GApplication/nav/MapPresCtrl_events.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrlObject.cc
+split src/MMI3GApplication/nav/MapPresCtrlObject.cc
+split src/MMI3GApplication/nav/MapPresLocations.cc
+split src/MMI3GApplication/nav/MapPresTimeSettings.cc
+split src/MMI3GApplication/nav/CSPHNavLanguageObject.cc
+split src/MMI3GApplication/nav/CSPHNavPresCtrlObject.cc
+split src/MMI3GApplication/nav/CGNavAppCtrlObject.cc
+split src/MMI3GApplication/mapviewer/CGMapViewerAppObject.cc
 split src/MMI3GApplication/nav/navListInstances.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_commands.cc
 split src/MMI3GApplication/nav/CPMapAppTMCConfig.cc
@@ -4839,6 +4847,7 @@ split src/MMI3GApplication/gcf/Ctemicphoneapi.cc
 split src/MMI3GApplication/gcf/CbssGapApi_services.cc
 split src/MMI3GApplication/gcf/CbssGapApi_linkPolicy.cc
 split src/MMI3GApplication/gcf/Ctemicbluetoothdiagnoseapi.cc
+split src/MMI3GApplication/gcf/Ctemicbluetoothdiagnoseapi_dtor.cc
 split src/MMI3GApplication/gcf/Ctemicphoneapi_responses.cc
 split src/MMI3GApplication/gcf/Ctemicphonebookapi_requests.cc
 split src/MMI3GApplication/gcf/Ctemicphonebookapi_responses.cc
