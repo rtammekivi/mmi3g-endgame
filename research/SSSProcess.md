@@ -204,28 +204,81 @@ orders and split conditions were tried; "swap" is two callee-saved registers exc
 Every call and block is in place; what is left is register allocation. Priorities are greg's `floor_log2(refs) * refs /
 live length` from a `-dl -dg` dump.
 
-- `SAIP_InitDevice` (`080962d8`, the channel source creation inlined): 79. The original keeps a zero for `config.f12` and
+- `SAIP_InitDevice` (`080962d8`, the channel source creation inlined): 74. The original keeps a zero for `config.f12` and
   `config.parent` in r11 across the calls and spills `channels` to `@(144,r14)`; ours gives r11 to `channels` (4 refs over
   140 insns). An outer `int zero = 0;` passed to the helper has the right priority and the frame only when a test
   `if (ret == 1)` after `StarRec_CC_ChannelConfig_Normal` ends cse's block, which adds a `cmp/eq #1` the original does not
   have. Tried: zero locals and parameters, repeated stores, flat and nested `ret == 1` chains, foldable null checks,
-  `max-cse-path-length` 1 to 13.
+  `max-cse-path-length` 1 to 13, and a hill-climb over statement and declaration orders (95 to 74, r11 stays with `channels`).
 - `GdmResHeap_Alloc` (`080fe080`, a best fit search, block link and new block, all inlined): 26 of 215. It needs
   `if (found == 0) return 0;` in the search, `entry` advanced only in the arm below the end, `best = cur + 16` before the
   other fields of a new block and `size` set before `owner`. Left: the search result and its copy sit in r1 and r7 and the
-  new block's data pointer and `best` in r2 and r4, where ours merges each pair. Tried: a separate result variable,
-  assignment orders, a 55 s permuter run.
+  new block's data pointer and `best` in r2 and r4, where ours merges each pair: the original tests r1, uses r1 in the first
+  `if` and r7 in the second. Tried: a separate result variable, assignment orders, a 55 s permuter run, a `result` variable
+  with one return in the search helper (37), a result variable for the final `best` only, copies of the helper's result in
+  the caller in four forms, a hill-climb (all 28 or worse).
 - `GdmRes_LoadCode` (`080fd95c`): 35. After the string table's allocation the original tests r0, ours r10, and in the UTF-8
   reader it keeps `b1` out of the `& 0x1f` and `& 0xf` results, which ours computes in place in r8. Tried: `const`,
-  parameters, byte types (`unsigned char` gives the masks and an extra `extu.b`), operand orders, helpers.
+  parameters, byte types (`unsigned char` gives the masks and an extra `extu.b`), operand orders, helpers, a hill-climb over
+  statement and declaration orders (no gain on the 35 shape).
 - `prompterRegisterCallbacks` (`08054ee0`, `prompterCheckSystemcallConfiguration` inlined): 52; `err` r13, `ret` r12, the
   helper's result r11, configuration manager and name r10, component copy r9. Tried: declaration orders, `do while`, a
-  permuter run.
-- `prompterInit` (`0805963c`): 112 with the right length (1191 instructions). It inlines `prompterCheckDecoderConfiguration`
-  (two `switch (err)` with cases 0, 9, default) and `prompterPrepareDecoding` (unsigned `err = 0` declared first, then `section`).
-  Left: the three guards at the top share one `return 0` (separate returns set r0 early; empty arms or `goto` shift the cse path of the
-  `Prompter_SendInfoUsedAudioFiles` call), r10/r11/r12 of `ret`, `name` and `err` in the first helper, and `isDefault = 1` against
-  `name = inst->domain`.
-- `080fa714` (the remote state machine of `uniaudioreader/`) and the large functions `0805a1a0`,
-  `0805ecb8`, `0808fa64`, `08095158`, `08096a64` and `08067f50` (2.2 to 4 KB each) are not tried yet.
+  permuter run, a hill-climb (no gain).
+- `prompterInit` (`0805963c`): 48 of 1191. It inlines `prompterCheckDecoderConfiguration` (two `switch (err)` with cases 0, 9,
+  default) and `prompterPrepareDecoding`. What got it from 112 to 48: dead `ret = 1;` arms on the three guards at the top
+  (they give cse its path and the shared return), and the locals of `prompterPrepareDecoding` in the order `isDefault`,
+  `name = 0`, `started = 0`, unsigned `err = 0`, `section = 0`, `inst = 0`, `domain = 0`, `ret = 1`, `rate = 0`, `size = 0`,
+  `sectionLen = 0`, `noTts = 0`, `initialized = 0`, `found = 0`, `i`. Left: `ret`, `name`, `err` of the first helper in
+  r10/r12/r11 against r11/r10/r12, and the second helper's entry zeros stored from r8 against r1. Tried: all orders of the
+  first helper's locals (three sets of up to 6720), `err` zeroed late, a separate zero variable.
+- `uarRemote` (`080fa714`, the remote state machine of `uniaudioreader/`): 85. `while (state != 7)` around an
+  `if / else if` chain in the order 0, 2, 1, 4, 5, 3, 6, default, `struct uarPlay *const play`, `type` an `unsigned char`;
+  `struct uarCom` needs a `send` function pointer after its last member. Left: reload rotates r0 to r3 where ours uses r0 to
+  r2, `msg + 2` not folded and a fresh `mov #0,r3` for the loop test in the sample block response, `clrt`/`movt` for
+  `msg->data = 0`, and the pool placement in the receive arm. `max-cse-path-length` 4 to 14 does not help.
+- `prompterThread` (`0805ecb8`): 145 of 1387. `void *prompterThread(void *arg)` with `inst = 0`, `msg = 0`, `queue`,
+  `done = 0` and a queue status, nested `if (arg != 0) { inst = arg; if (inst->cdispatcher != 0) {` with one exit; message
+  ids 2, 3, 4, 6 play, 5 prepare, 7 abort, 8 stop, 9 exit. It inlines the prompt loop (`switch` on the action: 0 file,
+  8 value, 1 id, 12/13 TTS begin/end, 3 TTS id, 2 TTS, 4 TTS value, 5 voice enrol, 6 wait, 7 phone, 9 marker, 10 end),
+  a wait loop `while (done != 1 && err == 0 && end != 0)` and a result `switch` (1, 8, 14, 15, 16). The TTS buffer grows
+  through `grown = realloc(...)`; the drain loop reads `ret = GetStatus`, `err = ReceiveMsg`. Left: `result = 6` is not
+  loaded early (`mov #6,r0` in the init block), which arm holds the master copy of `Send(...); ret = 9;` in the action
+  switch, the store order in case 13 and a register rotation in the stopped-state stores.
+- `prompterCheckOTD` (`0805a1a0`): 139 of 1531. Six helpers inlined (project, CPD, language and country version data, the
+  prompt file check and the file prompt check); frame 144 against the original's 152. In the CPD helper the original spills
+  its `cpd` copy to `@(116,r14)` and keeps the addresses of `StarRec_BStrReadChar`, `itostr`, `strlen` and `strcat` in
+  r13/r8/r9/r8; ours keeps `cpd` in r12 and reloads the first address, which moves every later frame offset by 4. The
+  `\\` and `/` scan needs an `(unsigned char)` cast; the section length test is `if (n == 11) ... else if (n == 12)`.
+- `SaopChain_Create` (`0808fa64`): 363 of 1579. `if (bad argument) ret = 1; else { ... final block }`, the chain allocated
+  inside the `else`; seven helpers inlined in this order: format (`SaopChain_ParseFormat`, `SaopFormat_Set`), PaCo, devices
+  (name copy, `SaopDevice_Create`, end callback), channel binding (`found != 1` loop), converter (two `calloc`, a three
+  field parser with limits 50000, 2000 and 1, `StarRec_CC_Init`, a per channel input search and `StarRec_CC_ChannelAdd`),
+  latency (`double` maths, `chain->f16 = (unsigned int)(...) + 1`). The helper at `08091e38` creates the format, the one at
+  `08092624` returns a device's channel ids. Left: every helper's `err` is on the stack in ours and in a register in the
+  original, the zero inits read `ret` back from its slot in another order, and the first `ret = 7` arms are not shared.
+- `SAIP_SyncThread` (`08095158`): 746 of 1702, structure only. Helpers inlined: start message (data and reference
+  channel, four header setters each), recognition data, hands-free data (takes the 16 byte header the thread got from
+  `StarRec_CC_InputProcessing`), the `switch (saip->state)` over them, AMX packet reset and release, packet handling. The
+  inner loop is `do { ... } while (ret == 1 && more != 0 && last == 0)`. Left: the original has `saip`, `done` and the
+  overrun counter of the thread in stack slots 112 to 120 and gives every helper's `saip` copy a register; ours keeps the
+  thread's `saip` in r11 and spills the helpers' copies and results, eight bytes more frame. A parameter typed
+  `struct Saip *`, a `const` local, `while` and `for (;;)` loops change nothing.
+- `SAIP_InitMode` (`08096a64`): 199 of 1983, long runs identical. Inlined: SSE setup (BSD file loader into a 28 byte
+  table of up to three files, recognition and hands-free mode setters, the post configuration file loader with the SSE
+  message helper), converter setup (three channel control parameters with limits 50000 and 2000) and the result buffer.
+  It needs early `return ret;` with `ret = 6;` set once before the eight configuration reads (an `else if` chain with
+  `ret = 6` in each arm is 550), `(rec | ref)` for the echo switches, `size != fread(...)`, and
+  `saip->f148 = saip->f140 == 22050 ? (unsigned int)saip->f144 >> 1 : saip->f144;` (a temporary is 398). Left: the original
+  loads `ret = 5` and `ret = 4` into r9 and jumps to one exit, the zero inits of the SSE setup and the converter setup use
+  other registers and orders, `ret` and the file handle of the post file loader are r10/r11 against r11/r10.
+- `DSR_TextEnroll` (`08067f50`, 4 KB) has no draft yet, only its listing read. Frame 124. Outer part: null checks, error
+  message reset, type check, response header, `te_descript_ref`, then one inlined worker whose result string (`DSR_OK` or
+  `DSR_ERROR`, slot 108) goes out as `te_error`. The worker resolves the path (`SS_GetCatFilePath`, then `SS_GetMemoPath`),
+  sets the phonetic code (parameter 527, `SAMPA`), opens the file (`StarRec_IoFileCRCInit`, `StarRecTEF_OpenUniversal`), reads
+  the header (a helper that builds the key `Recognizer_LocaleTEFCharsToIgnore_<language>[_<territory>]` and copies its value
+  into a `malloc` string, slot 104) and loops over `StarRecTEF_GetTEF33Data` and `StarRecTEF_GetTEFExtraData("Ortho4G2P")`.
+  Per entry it picks the code (`UTF8PseudoSAMPA`, `SAMPA`, or `Ortho4G2P` with parameter 530 for the ignore string) and runs
+  one of three copies of an add-pattern helper (the call at `080afb14`, on failure a `dynstring` message
+  `%s. Line %d: %d` and `SSDsrEnroll_EvaluateTEError`). Every failure site carries its own copy of the tail (code back to
+  `SAMPA`, `SSDsr_SetErrorMsg("DSR ", ...)`, TEF and file close, free, parameter 530 reset), with different messages.
 - `081119aa`-`08112fe4`, `08114cbc`, `08114d70` and `081160b0`-`08117a20` are an LPC/LSP speech codec, not Harman's: skip.
