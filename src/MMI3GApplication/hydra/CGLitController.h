@@ -27,6 +27,7 @@ public:
     CISLitTilesReference();
     CISLitTilesReference(const CISLitTilesReference &other);
     CISLitTilesReference &operator=(const CISLitTilesReference &other) __asm__("FUN_08cdd3fc");
+    int isValid() const { return m_object != 0; }
     CISLitTiles *get() const __asm__("FUN_08cdd424");
 };
 
@@ -38,6 +39,10 @@ public:
 
 int getTilesIdentifier(const CISLitTiles *tiles) __asm__("FUN_08c9c72c");
 char *getObjectOffset(int count) __asm__("FUN_08c9c712");
+int getLayerAmount(const CISLitTiles *tiles) __asm__("FUN_08c9c720");
+int getElementClasses(const CISLitTiles *tiles, unsigned short layer, int maximum, unsigned short *classes,
+                      unsigned short first) __asm__("FUN_08cdd75c");
+unsigned short getLanguage(const CGHydraServer *server) __asm__("FUN_08c9c708");
 int hasReferences(const char *object) __asm__("FUN_08c9c718");
 bool releaseContainer(char *object) __asm__("FUN_08cdf328");
 
@@ -67,6 +72,11 @@ public:
                                               CHBList<unsigned long long> containers) __asm__("FUN_08c9d7e0");
     virtual void requestFreeContainer(const SGSingleContainer &container) __asm__("FUN_08c9d478");
     virtual void getLayers(unsigned type, CHBList<CGLayerInfo> &layers) __asm__("FUN_08c9dab8");
+    virtual void getElementIds(const CHBList<SGElementHandle> &handles, CHBList<int> &ids) __asm__("FUN_08c9df30");
+    virtual void getElementHandles(unsigned layer, CHBList<SGElementHandle> &handles) __asm__("FUN_08c9e294");
+    virtual void requestGetExtendedElementInformation(const int &token, const unsigned &layer,
+                                                      const unsigned long long &container, const int &elementIndex,
+                                                      const CHBList<unsigned short> &types) __asm__("FUN_08c9d4f4");
 
     static CGLitController *create(CGHydraServer *server) __asm__("FUN_08c9da14");
     int findDatabaseForLayerHandle(unsigned layer) __asm__("FUN_08c9d13c");
@@ -76,6 +86,8 @@ public:
         __asm__("FUN_08c9d3f4");
     void responseGetMultipleContainers(int token, int client, const CHBList<SGSingleContainer> &containers,
                                        int success) __asm__("FUN_08c9d420");
+    void responseGetExtendedElementInformation(const int &token, CHBList<SGElementText> texts, int success)
+        __asm__("FUN_08c9d62c");
 
     CGTaskQueue *m_taskQueue;
     SGLitDatabase m_databases[MaximumLitDatabaseAmount];

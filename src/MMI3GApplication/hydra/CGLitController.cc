@@ -6,6 +6,7 @@ extern const CGnTraceContext traceDestroy __asm__("d_098129e0");
 extern const CGnTraceContext traceVersion __asm__("d_098129ec");
 extern const CGnTraceContext traceGetContainersInArea __asm__("d_09812a04");
 extern const CGnTraceContext traceGetSingleContainer __asm__("d_09812a10");
+extern const CGnTraceContext traceGetExtendedElementInformation __asm__("d_09812a1c");
 extern const CGnTraceContext traceClose __asm__("d_09812a28");
 extern const CGnTraceContext traceGetMultipleContainers __asm__("d_09812a34");
 extern const CGnTraceContext traceController __asm__("d_09812a40");
@@ -179,6 +180,41 @@ void CGLitController::requestFreeContainer(const SGSingleContainer &container)
         else
             m_server->m_heapManagement->dump();
     }
+}
+
+void CGLitController::requestGetExtendedElementInformation(const int &token, const unsigned &layer,
+                                                          const unsigned long long &container, const int &elementIndex,
+                                                          const CHBList<unsigned short> &types)
+{
+    CGnTraceScope trace(&traceGetExtendedElementInformation);
+    CGnTraceNull request;
+    CHeapLock lock(m_mutex);
+    GN_DEBUG();
+    int index = findDatabaseForLayerHandle(layer);
+    if (index < 0) {
+        m_server->rejectRequest(0x80000007);
+        return;
+    }
+    CGTask *task = CGLitPoiExtendedElementInformationTask::create(this, token, layer, elementIndex, container,
+                                                                  getLanguage(m_server),
+                                                                  m_databases[index].m_litDirectory,
+                                                                  m_databases[index].m_litTiles, types);
+    if (!(task && m_taskQueue && m_taskQueue->addTask(task))) {
+        GN_ASSERT(&traceGetExtendedElementInformation, GnError, 839, textFalse, (textCanNotCreateTask));
+        m_server->rejectRequest(0x80000007);
+        return;
+    }
+}
+
+void CGLitController::responseGetExtendedElementInformation(const int &token, CHBList<SGElementText> texts,
+                                                            int success)
+{
+    CGnTraceNull trace;
+    CGnTraceNull response;
+    if (success)
+        m_server->responseGetExtendedElementInformation(token, texts);
+    else
+        m_server->rejectRequest(0x80000007);
 }
 
 bool CGLitController::close(CGFileResource *resource)

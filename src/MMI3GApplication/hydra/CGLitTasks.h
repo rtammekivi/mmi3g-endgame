@@ -69,4 +69,33 @@ public:
     CHBList<SGContainerElement> m_containers;
 };
 
+class CGLitPoiExtendedElementInformationTask : public CGTask {
+public:
+    CGLitPoiExtendedElementInformationTask(CGLitController *controller, int token, unsigned layer,
+                                           unsigned long long container, int elementIndex, unsigned short language,
+                                           const CISLitDirectoryReference &litDirectory,
+                                           const CISLitTilesReference &litTiles,
+                                           const CHBList<unsigned short> &types);
+    virtual ~CGLitPoiExtendedElementInformationTask();
+    virtual bool execute() __asm__("FUN_08c9e8ec");
+    virtual void complete() __asm__("FUN_08c9e5f8");
+    static CGLitPoiExtendedElementInformationTask *create(
+        CGLitController *controller, int token, unsigned layer, int elementIndex, unsigned long long container,
+        unsigned short language, const CISLitDirectoryReference &litDirectory, const CISLitTilesReference &litTiles,
+        const CHBList<unsigned short> &types) __asm__("FUN_08c9e580");
+    static bool getDetailLine(const void *container, int key, char *line) __asm__("FUN_08c9e3b8");
+
+    CGLitController *m_controller;
+    int m_token;
+    unsigned m_layer;
+    unsigned long long m_container;
+    unsigned short m_elementIndex;
+    unsigned short m_language;
+    CISLitDirectoryReference m_litDirectory;
+    CISLitTilesReference m_litTiles;
+    CHBList<unsigned short> m_types;
+    int m_result;
+    CHBList<SGElementText> m_texts;
+};
+
 #endif

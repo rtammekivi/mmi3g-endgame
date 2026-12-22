@@ -27,9 +27,11 @@ public:
     virtual bool requestSetPreferredScale(unsigned scale);
     virtual bool requestSetPositionUpdateFrequency(unsigned interval);
     virtual void getLayers(unsigned type, CHBList<CGLayerInfo> &layers);
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
+    virtual void getElementIds(const CHBList<SGElementHandle> &handles, CHBList<int> &ids);
+    virtual void getElementHandles(unsigned layer, CHBList<SGElementHandle> &handles);
+    virtual void requestGetExtendedElementInformation(const int &token, const unsigned &layer,
+                                                      const unsigned long long &container, const int &elementIndex,
+                                                      const CHBList<unsigned short> &types);
     virtual void slot20();
 
     CGHydraServer *m_server;

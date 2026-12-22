@@ -77,7 +77,10 @@ struct SGSingleContainer {
 };
 
 struct SGElementHandle {
-    unsigned char m_0[8];
+    short m_type;
+    short m_class;
+    short m_4;
+    short m_6;
 };
 
 struct SGElementText {

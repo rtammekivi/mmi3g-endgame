@@ -12,6 +12,7 @@
 #include "CHeapReference.h"
 
 class CGGdbMostRouteProvider;
+class CGGdbRoutePosition;
 class CGGdbRoutePositionTask;
 class CGGdbRouteTileBuilder;
 
@@ -106,13 +107,6 @@ public:
     virtual bool onRouteChanged(const SGRouteKey &key, int state) = 0;
 };
 
-class CGGdbRoutePosition {
-public:
-    virtual ~CGGdbRoutePosition();
-    void setUpdateFrequency(unsigned interval) __asm__("FUN_08c9c030");
-    void onClose() __asm__("FUN_08c9bfd8");
-};
-
 class CGGdbRouteTileBuilder {
 public:
     ~CGGdbRouteTileBuilder();
@@ -158,6 +152,9 @@ public:
     void checkProviders() __asm__("FUN_08c90944");
     void removeConversionTask(int index) __asm__("FUN_08c9219c");
     void handleConversionTasks() __asm__("FUN_08c922e8");
+
+    void completeConvertRoute(SGGdbRouteConversion &conversion, CGGdbRawRouteReference &rawRoute)
+        __asm__("FUN_08c9270c");
 
     CGGdbRouteReceiver *getRouteReceiver() { return this; }
 
