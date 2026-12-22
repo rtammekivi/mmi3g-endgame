@@ -1215,6 +1215,7 @@ split src/MMI3GApplication/hb/CHBList.cc
 split src/MMI3GApplication/hb/hbListCopy.cc
 split src/MMI3GApplication/hb/CHBStringListCtor.cc
 split src/MMI3GApplication/hb/CHBFormatString.cc
+split src/MMI3GApplication/hb/CHBLogger.cc
 split src/MMI3GApplication/hb/CHBTimer.cc
 split src/MMI3GApplication/hb/CHBPOSIXInterface.cc
 split src/MMI3GApplication/hb/CHBJobThread.cc
