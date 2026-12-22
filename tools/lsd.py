@@ -12,11 +12,14 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-JXE = os.path.join(ROOT, "firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/lsd/lsd.jxe")
+FW = os.environ.get("LSD_FW", "hnav")
+TREE = re.search(r"^FW_TREE=(\S+)$", open(os.path.join(ROOT, "layout", FW + ".fw")).read(), re.M).group(1)
+OTHER_SCREENS = "basic" if FW == "hnav" else "evolution"
+JXE = os.path.join(ROOT, "firmware/%sifs-root_41/mnt/ifs-root/lsd/lsd.jxe" % TREE)
 JXE2JAR_REPO = "https://github.com/luka-dev/jxe2jar.git"
 JXE2JAR_REV = "367e99bee3c90e72de0de1edc1be0529258fd7f2"
 JXE2JAR = os.path.join(ROOT, ".cache/jxe2jar")
-OUT = os.path.join(ROOT, "out/lsd")
+OUT = os.path.join(ROOT, "out/lsd" if FW == "hnav" else "out/lsd-" + FW)
 ORIG = os.path.join(OUT, "orig.jar")
 UNLINKED = os.path.join(OUT, "unlinked.jar")
 GEN = os.path.join(OUT, "gen")
@@ -24,7 +27,7 @@ PROCYON = os.path.join(OUT, "procyon")
 SRC = os.path.join(ROOT, "src/lsd")
 HARMAN = os.path.join(ROOT, "src/lsd-harman")
 STUBS = os.path.join(ROOT, "src/lsd-stubs")
-LSDSH = os.path.join(ROOT, "firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41/lsd/lsd.sh")
+LSDSH = os.path.join(ROOT, "firmware/%sefs-system_41/lsd/lsd.sh" % TREE)
 CLASSLIB = os.path.join(OUT, "lib.jar")
 BLOBS = os.path.join(OUT, "ref/blobs")
 REF = os.path.join(OUT, "ref/lsd")
@@ -343,8 +346,11 @@ def ref(args):
 def build(args):
     lib = classlib()
     stubs = compile_stubs()
+    if FW != "hnav":
+        stubs += ":" + ORIG
     classes = os.path.join(OUT, "classes")
     sources = sorted(set(java_files(SRC)) | set(java_files(HARMAN)))
+    sources = [f for f in sources if "/%s/" % OTHER_SCREENS not in f]
     stubbed = [f for f in sources if STUB.search(open(src(f), encoding="utf-8", errors="replace").read())]
     sources = [f for f in sources if f not in stubbed]
     failed = list(stubbed)

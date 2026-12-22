@@ -450,6 +450,15 @@ def apply(args):
             find = m.bound if re.match("(section|object) |#", line) else m.at
             out.append(source(BARE.sub(lambda r: to(r.group(1), find), line)))
         write(ext, [line for line in out if not re.match(r"(import|gcname) \S+ f", line)])
+    pinned = os.path.join(root, "layout", "%s.%s.pinned" % (name, args.base))
+    if os.path.exists(pinned):
+        out = []
+        for line in open(pinned):
+            r = re.match("#: patch FUN_([0-9a-f]{8})", line)
+            if r and (int(r.group(1), 16) in asm or m.at(int(r.group(1), 16)) is None):
+                sys.exit("%s: FUN_%s differs on %s" % (pinned, r.group(1), args.to))
+            out.append(re.sub("^f0000000", "00000000", source(BARE.sub(lambda r: to(r.group(1)), line))))
+        write(".pinned", out)
     write(".asm", ["%s\n" % to("%08x" % a) for a in sorted(asm)])
 
 

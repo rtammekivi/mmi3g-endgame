@@ -77,12 +77,10 @@ $(FW_GOAL): $(if $(filter-out $(FWS),$(MAKECMDGOALS)),,all)
 
 trees: $(TREES:%=%.ref)
 
-ifeq ($(FW),hnav)
 FW_INFO := efs+:etc/endgame.txt=$O/endgame/endgame.txt
 .PHONY: $O/endgame/endgame.txt
 $O/endgame/endgame.txt:
-	tools/endgame_info.sh "$(FW_PKG)" $(CURDIR)/$O/endgame
-endif
+	tools/endgame_info.sh "$(FW_PKG)" $(CURDIR)/$O/endgame $(FW)
 
 fw: $(foreach f,$(FW_FILES) $(FW_INFO),$(lastword $(subst =, ,$f))) $(FW_VERSION)
 	tools/pack_fw.sh "$(FW_PKG)" $(CURDIR)/$O/fw $(FW) $(FW_FILES) $(FW_INFO)
@@ -92,7 +90,7 @@ release: fw
 	tools/release.sh "$(FW_PKG)" $O/fw/card $O/mmi3g-endgame-$(shell sed -n 's/^ifs-root=//p' version.txt).zip
 else
 release:
-	@echo "no $(FW) release: it has no endgame changes yet, make fw $(FW) packs the stock files" >&2; exit 1
+	@echo "no $(FW) release: it is not tested in a car yet, make fw $(FW) packs the card" >&2; exit 1
 endif
 
 firmware $(FIRMWARE):
