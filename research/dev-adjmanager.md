@@ -19,3 +19,8 @@ recipe with `-m4` and `--isa=sh4` (`e_flags` 0x9).
   `verbose` is loaded, the firmware loads `&verbose` into r1 first and has the zero in r0. The access mode store goes
   through a pointer (an inlined setter taking `&accessMode`). Ruled out: arm orders, initialisers, struct/array/long
   locals, inlined zeroing.
+- `bcGetAdjustInfo` `08042220`: 45 of 928 halfwords. The block search and the crc check are inlined helpers taking
+  `&adjVars`, each with its own null check. The firmware reloads `status` from memory where the found-block paths join
+  (`mov.l @(44,r11),r0`), gcse forwards the stored value here, which also moves the status constants between r0 and r1.
+  Storing the unformatted block's `addrAct` through the global instead of the pointer is the nearest. Ruled out: every
+  single pointer/global swap, a tail helper of its own, ternaries for the status, result variables.

@@ -5,6 +5,7 @@ split src/dev-adjmanager/crc.c
 split src/dev-adjmanager/header.c
 split src/dev-adjmanager/main.c
 split src/dev-adjmanager/packetinfo.c
+split src/dev-adjmanager/restore.c
 split src/dev-adjmanager/startpattern.c
 split src/dev-adjmanager/uptime.c
 split src/dev-adjmanager/version.c
