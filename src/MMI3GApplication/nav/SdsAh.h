@@ -21,13 +21,15 @@ private:
 
 class SdsAh {
 public:
+    SdsAh(CSPHNavSDSCtrl *listener, CSPHNavPresCtrl *ctrl);
+    virtual ~SdsAh();
+    static void *operator new(unsigned size) throw() __asm__("FUN_0807e738");
     void responseSdsNaviDestinationDataTypeGetResult(const CNavLocation &location) __asm__("FUN_0859df10");
     void responseLI_CurrentState() __asm__("FUN_0859e02c");
     void requestLI_SetCurrentLD() __asm__("FUN_0859e208");
     void requestLI_GetLocationDescriptionTransform() __asm__("FUN_0859e2d4");
 
 private:
-    int m_0;
     CSdsListeners *m_listeners;
     CSPHNavPresCtrl *m_ctrl;
     CNavLocation m_location;

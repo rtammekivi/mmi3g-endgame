@@ -12,6 +12,8 @@ public:
     CNavLocationDetails &operator=(const CNavLocationDetails &other) __asm__("FUN_08344ee0");
     void setLocation(const CNavLocation &location) __asm__("FUN_08344ad4");
     const CNavLocation &getLocation() const __asm__("FUN_0811e53c");
+    const CNavLocation &getDescription() const __asm__("FUN_0811e52c");
+    const CNavLocation &getDetails() const __asm__("FUN_081270ee");
 
 private:
     int m_data[25];
@@ -47,6 +49,7 @@ public:
     CHBString toString() const __asm__("FUN_0833eb14");
     int size() const __asm__("FUN_08127124");
     const CNavRoutePoint &at(int index) const __asm__("FUN_0812fcb0");
+    const CNavLocationDetails &getDestination(int index) const __asm__("FUN_08135994");
 
 private:
     int m_data[34];
@@ -56,7 +59,9 @@ class CNavRouteRecord {
 public:
     CNavRouteRecord();
     ~CNavRouteRecord();
+    CNavRouteRecord &operator=(const CNavRouteRecord &other) __asm__("FUN_0856acd0");
     void setRoute(const CNavRoute &route) __asm__("FUN_085cf6d4");
+    void getRoute(CNavRoute &route) const __asm__("FUN_085cf08c");
 
 private:
     int m_data[34];

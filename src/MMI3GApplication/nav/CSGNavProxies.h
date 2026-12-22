@@ -6,6 +6,8 @@
 #include "CSPHNavPresCtrl.h"
 
 class CSPHNavTraceCtrl;
+class CSGNavAppEventListener;
+class CSGNavLiPoiEventListener;
 
 class CNavValueListEntry {
 public:
@@ -26,6 +28,7 @@ private:
 
 class CSGNavLiPoiProxy {
 public:
+    void requestNotification(unsigned id, CSGNavLiPoiEventListener *listener) __asm__("FUN_08175598");
     int requestLI_AddCharacter(CSGNavListener *listener, const CHBString &character) __asm__("FUN_08175e98");
     int requestLI_DeleteAllCharacters(CSGNavListener *listener) __asm__("FUN_08175f48");
     int requestLI_RequestValueList(CSGNavListener *listener, const int &start, int count, int flags) __asm__("FUN_08175f90");
@@ -84,13 +87,12 @@ private:
     int m_liResult;
 };
 
-class CSGNavAppEventListener;
-
 class CSGNavAppProxy {
 public:
     void requestNotification(unsigned id, CSGNavAppEventListener *listener) __asm__("FUN_08105c50");
     int requestLI_GetDetails(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_0810619c");
     int requestLI_GetLocationDescriptionTransform(CSGNavAppListener *listener, const CNavLocation &location) __asm__("FUN_08106378");
+    int requestLI_GetSpeakableContent(CSGNavAppEventListener *listener, const CNavLocation &location, const CHBString &request) __asm__("FUN_08106ab8");
     int requestRG_RestartRouteGuidance(CSPHNavTraceCtrl *listener, const CNavRoute &route, int resume) __asm__("FUN_08106704");
     void requestRG_StartRouteGuidance(const CNavRoute &route) __asm__("FUN_081067c8");
     void requestRRD_StartCalculation(const CNavRoute &route) __asm__("FUN_08106920");

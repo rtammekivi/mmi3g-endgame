@@ -7,6 +7,7 @@
 int parseSelectionCriterion(const CHBString &text) __asm__("FUN_085a10f0");
 int isAddressCriterion(const int &criterion) __asm__("FUN_085a136e");
 int getPoiIconCategory(const int &category) __asm__("FUN_085a12ac");
+int mergeLocationDetails(CNavLocation &location, const CNavLocation &details) __asm__("FUN_085a13b4");
 CNavLocation reducePoiDetail(const CNavLocation &location, const CNavLocation &detail) __asm__("FUN_085a15d8");
 CNavLocation reduceToGeoPos(const CNavLocation &location) __asm__("FUN_085a16ec");
 void prependLocation(CNavLocation &location, const CNavLocation &source) __asm__("FUN_085a148c");

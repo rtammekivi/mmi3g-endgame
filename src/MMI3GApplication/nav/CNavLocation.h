@@ -59,6 +59,7 @@ public:
     void set(int criterion, const CNavGeoPos &position) __asm__("FUN_083441a0");
     void set(int criterion, const CHBString &value) __asm__("FUN_08344208");
     void addSegment(const CHBString &segment) __asm__("FUN_08344270");
+    bool getCountry(CHBString &country) const __asm__("FUN_08343b70");
     void setCountry(const CHBString &country) __asm__("FUN_08344324");
     void addValue(const CHBString &value) __asm__("FUN_0834428c");
     void addCriterion(const CHBString &criterion) __asm__("FUN_083442a8");

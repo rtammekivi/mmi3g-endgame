@@ -2,9 +2,8 @@
 #define CSPHNAVPRESCTRL_H
 
 #pragma interface
-#include "CNavLocation.h"
+#include "CNavRoute.h"
 
-class CNavRouteRecord;
 class CSGNavLiPoiProxy;
 class CSGNavAppProxy;
 class CNavDetailResult;
@@ -79,7 +78,13 @@ public:
                              const CNavLocation &detail, const CNavLocation &additional) __asm__("FUN_08577400");
 
 private:
-    char m_pad4[1896];
+    char m_pad4[868];
+
+public:
+    CNavRouteRecord m_persistentRoute;
+
+private:
+    char m_pad1012[888];
     char m_navListener[16];
     char m_navAppListener[408];
 
