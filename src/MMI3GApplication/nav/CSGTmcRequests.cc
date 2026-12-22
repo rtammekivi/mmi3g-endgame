@@ -1,4 +1,4 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-optimize-sibling-calls -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 #include "CHBString.h"
 
 #pragma interface
@@ -79,7 +79,7 @@ private:
     void post(CSGTmcCmdRequest *request) __asm__("FUN_08093164");
 };
 
-void CSGTmcCmdProxy::requestGetMessages(const int command, const int first, const int second, const CHBString &name, const int flags)
+void CSGTmcCmdProxy::requestGetMessages(int command, int first, int second, const CHBString &name, int flags)
 {
     CSGTmcCmdRequest *request = createRequest(0);
     CSGTmcCmdRequest::Data &data = request->m_data;
@@ -102,6 +102,13 @@ void CSGTmcCmdProxy::responseGetMessages(int handle, const CTmcMessageList &mess
 }
 
 struct CRGSRange {
+    CRGSRange &operator=(const CRGSRange &other)
+    {
+        m_first = other.m_first;
+        m_last = other.m_last;
+        return *this;
+    }
+
     int m_first;
     int m_last;
 };
@@ -132,10 +139,9 @@ int CSGRGSProxy::requestRange(int listener, int command, int mode, const CRGSRan
 {
     track(REQUEST_FLAG, ++m_lastId, listener);
     CSGRGSRequest *request = createRequest(0);
-    CSGRGSRequest::Data &data = request->m_data;
-    data.m_command = command;
-    data.m_mode = mode;
-    data.m_range = range;
+    request->m_data.m_command = command;
+    request->m_data.m_mode = mode;
+    request->m_data.m_range = range;
     request->m_id = m_lastId;
     post(request);
     return m_lastId;
