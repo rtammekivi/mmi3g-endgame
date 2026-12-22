@@ -19,3 +19,17 @@ behind the asm-first link (ld 2.16.1, `hashorder split`).
   address into the `movua.l` and leaves a plain `mov.l @(r0,r1)`. What differs is the place of the first trace's printf
   block (ours sits behind the attach trace, theirs before it), 141 halfwords. Ruled out: nested if/else, one error
   variable, integer compares, an inverted map or attach test.
+- `ioDevctl` `FUN_0804a920`: `iofunc_devctl_default`, then on/off (`0x503`, `0x504`) on channel 0, nothing on 1 and 0xff,
+  `0x40010501`, `0x80010502`, `0x40040505`, `0x40040506`, `0x80010507` on the rest. Code is the same, the blocks are laid
+  out differently: theirs falls from the channel 0 compares into the shared `return ENOSYS`, ours starts that trace
+  elsewhere (171 halfwords). The zero stored in `ret_val` stays in a register, so it is a variable set more than once
+  (the `iofunc_devctl_default` status reused). Ruled out: if-chain for `0x503`/`0x504`, an error variable tested once
+  after the switch, nested guards.
+- `ioRead` `FUN_0804a380`: 39 halfwords, r8 and r10 (`client`, `ctp`) swapped, and the watchdog arm copies `ctp` to a new
+  register before adding 64. Ruled out: `min` inline, an if for the clamp, `queueIsEmpty ||` inverted.
+- `clientDestroy` `FUN_0804a0a0`: remove from the client list, drop the reader, `flowUpdate`, `handlerWake(0)` for ids 2 to
+  0xfe while on, free. Block layout around `commIsOn`: a `switch (id)` with empty cases 0, 1 and 0xff gives their
+  layout but three compares instead of their `id - 2 > 0xfc`; the range test as an `if` gives the compare but moves the
+  call out of line.
+- `resmgrRun` `FUN_08049640`: theirs keeps `&stats` in r13 from the first time stamp on, ours reloads it, which shifts the
+  callee-saved registers (171 halfwords). Ruled out: a `stats_t *` local, inline helpers taking `&stats` or a field.

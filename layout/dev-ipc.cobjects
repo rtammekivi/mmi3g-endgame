@@ -1,3 +1,4 @@
+split src/dev-ipc/channel.c
 split src/dev-ipc/cycles.c
 split src/dev-ipc/flowctrl.c
 split src/dev-ipc/fpga.c
@@ -6,7 +7,9 @@ split src/dev-ipc/list.c
 split src/dev-ipc/mutex.c
 split src/dev-ipc/options.c
 split src/dev-ipc/queue.c
+split src/dev-ipc/resmgr.c
 split src/dev-ipc/strbuf.c
 split src/dev-ipc/timer.c
 split src/dev-ipc/trace.c
 split src/dev-ipc/version.c
+split src/dev-ipc/watchdog.c
