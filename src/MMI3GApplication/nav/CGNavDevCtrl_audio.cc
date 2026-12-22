@@ -33,7 +33,7 @@ void CGNavDevCtrl::requestAFA_AudioChannelAcknowledge(const int &isApproved)
         trace.warning(s_warningIgnoredAFAAudioChannelAcknowledge);
 }
 
-void CGNavDevCtrl::requestAFA_TriggerVoiceOutput(const CHBString &announcement, const int &priority)
+void CGNavDevCtrl::requestAFA_TriggerVoiceOutput(const CHBString &announcement, const unsigned short &priority)
 {
     CHBTrace trace(&traceInterfaceSGNavAFAIn);
     if (trace.isEnabled(64))

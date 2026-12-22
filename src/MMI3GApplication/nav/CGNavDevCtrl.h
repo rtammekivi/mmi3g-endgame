@@ -100,6 +100,15 @@ private:
 
 class CGNavDevConfiguration;
 
+class CGNavDevNotifications {
+public:
+    int enable(unsigned short functionId) __asm__("FUN_08da070c");
+    int disable(unsigned short functionId) __asm__("FUN_08da0798");
+
+private:
+    int m_0[1];
+};
+
 class CGNavDevCtrl : public CGNavDevObject, public CGNavDevStub {
 public:
     explicit CGNavDevCtrl(CGNavDevConfiguration *configuration);
@@ -108,7 +117,7 @@ public:
     virtual void requestAFA_Repeat() __asm__("FUN_08d81b34");
     virtual void requestAFA_Mute(const int &isOn) __asm__("FUN_08d81a04");
     virtual void requestAFA_AudioChannelAcknowledge(const int &isApproved) __asm__("FUN_08d81968");
-    virtual void requestAFA_TriggerVoiceOutput(const CHBString &announcement, const int &priority) __asm__("FUN_08d818c0");
+    virtual void requestAFA_TriggerVoiceOutput(const CHBString &announcement, const unsigned short &priority) __asm__("FUN_08d818c0");
     virtual void requestAFA_TriggerVoiceOutputEx(const unsigned short &requestHandle, const unsigned short &command, const CHBString &utterance) __asm__("FUN_08d81804");
     virtual void requestDISK_CancelRequest() __asm__("FUN_08d81770");
     virtual void requestETC_CountryAbbreviation(const CHBString &country) __asm__("FUN_08d81698");
@@ -205,9 +214,9 @@ public:
     virtual void setDISK_Error(const int &error) __asm__("FUN_08d7d0d0");
     virtual void setDISK_Request(const int &request) __asm__("FUN_08d7d144");
     virtual void setDISK_InsertStatus(const int &status) __asm__("FUN_08d7d1e0");
-    virtual void setAFA_Muted(const int &isMuted) __asm__("FUN_08d7d254");
-    virtual void setAFA_Speaking(const int &isSpeaking) __asm__("FUN_08d7d2c8");
-    virtual void setAFA_RequestAudio(const int &isRequested) __asm__("FUN_08d7d33c");
+    virtual void setAFA_Muted(int isMuted) __asm__("FUN_08d7d254");
+    virtual void setAFA_Speaking(int isSpeaking) __asm__("FUN_08d7d2c8");
+    virtual void setAFA_RequestAudio(int isRequested) __asm__("FUN_08d7d33c");
     virtual void setSO_PosPosition(const CNavPosition &position) __asm__("FUN_08d7d3b0");
     virtual void setSO_PosPositionDescription(const CNavLocation &location) __asm__("FUN_08d7d444");
     virtual void setSO_PosPositionAttributes(const CGNavDevPositionAttributes &attributes) __asm__("FUN_08d7d4d8");
@@ -215,7 +224,7 @@ public:
     virtual void setLANG_LoadStatus(const int &status) __asm__("FUN_08d7d5e0");
     virtual void setLANG_AvailableLangSpeaker(const CGNavDevSpeakers &speakers) __asm__("FUN_08d83158");
     virtual void setVER_VersionIds(const CGNavDevVersionIds &ids) __asm__("FUN_08d7d728");
-    virtual void responseAFA_TriggerVoiceOutputExResult(const int &result, const int &requestHandle, const int &voiceResult) __asm__("FUN_08d7e338");
+    virtual void responseAFA_TriggerVoiceOutputExResult(const int &result, const unsigned short &requestHandle) __asm__("FUN_08d7e338");
     virtual void responseLI_CheckLastLocationDescriptorResult(const int &state) __asm__("FUN_08d7e750");
     virtual void responseLI_ExpandZipCodeResult(const int &result, const CNavLocation &location, const int &isNavigable, const int &isExtendableByStreet, const int &isExtendableByTown) __asm__("FUN_08d7ea88");
     virtual void responseLI_GetPrepareRoute(const int &result, const CNavRoute &route) __asm__("FUN_08d81bc8");
@@ -259,6 +268,8 @@ public:
     virtual void setWP_DirectionToWaypoint(const CGNavDevDirectionToWaypoint &direction) __asm__("FUN_08d7f3a4");
     virtual void setWP_TrackpointMode(const CGNavDevTrackpointMode &mode) __asm__("FUN_08d7f438");
     CGNavDevDevice &device() { return m_device; }
+    const int &isConnected() const { return m_isConnected; }
+    CGNavDevNotifications &notifications() { return m_notifications; }
     int isReady() const __asm__("FUN_08d7f5dc");
     void responseETC_CountryAbbreviationResult(const int &result, const CHBString &abbreviation, int requestHandle) __asm__("FUN_08d7e3b8");
     void responseETC_CountrySetAbbreviationResult(const int &result, const CHBString &abbreviation, int requestHandle) __asm__("FUN_08d7e458");
@@ -278,9 +289,11 @@ public:
 
 private:
     CGNavDevVersionIds m_versionIds;
-    int m_1434[6];
+    int m_1434[5];
+    int m_isConnected;
     CGNavDevDevice m_device;
-    int m_1a24[16];
+    CGNavDevNotifications m_notifications;
+    int m_1a28[15];
     CGNavDevConfiguration *m_configuration;
     CGNavDevOnOff *m_onOff;
     CGNavDevRGSM *m_routeGuidance;

@@ -25,10 +25,12 @@ private:
 
 class CGNavDevMessage {
 public:
+    const unsigned &operation() const { return m_operation; }
     const unsigned short &functionId() const { return m_functionId; }
 
 private:
-    int m_0[6];
+    int m_0[5];
+    unsigned m_operation;
     unsigned short m_24;
     unsigned short m_functionId;
 };
@@ -87,10 +89,10 @@ public:
 class CGNavDevAFA : public CGNavDevMachine {
 public:
     CGNavDevAFA(const CHBString &name, CGNavDevCtrl *controller) : CGNavDevMachine(name, controller) {}
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void triggerVoiceOutput(const CHBString &announcement, const int &priority);
+    virtual void start(int isApproved);
+    virtual void abort();
+    virtual void repeat();
+    virtual void triggerVoiceOutput(const CHBString &announcement, const unsigned short &priority);
     virtual void triggerVoiceOutput(const unsigned short &requestHandle, const unsigned short &command, const CHBString &utterance);
     virtual void mute(int isOn);
     virtual void acknowledgeAudioChannel(int isApproved);

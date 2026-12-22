@@ -49,18 +49,18 @@ public:
     int send() __asm__("FUN_08c6d43a");
 };
 
-class CGNavDevKillRoute : public CGNavDevFunction {
-public:
-    int setRouteHandle(unsigned short routeHandle) __asm__("FUN_08d70ccc");
-    int prepare() __asm__("FUN_0819012c");
-};
-
 class CGNavDevRouteHandleValue {
 public:
     short get() const __asm__("FUN_0809d2a8");
 
 private:
     int m_0[1];
+};
+
+class CGNavDevKillRoute : public CGNavDevFunction {
+public:
+    int setRouteHandle(unsigned short routeHandle) __asm__("FUN_08d70ccc");
+    int prepare() __asm__("FUN_0819012c");
 };
 
 class CGNavDevCalculateRoute : public CGNavDevFunction {
@@ -108,6 +108,14 @@ public:
 private:
     int value() const __asm__("FUN_0809d03c");
 
+    int m_0[6];
+};
+
+class CGNavDevIntValue {
+public:
+    int get() const __asm__("FUN_0809d03c");
+
+private:
     int m_0[6];
 };
 
@@ -195,8 +203,78 @@ private:
     CGNavDevByteValue m_loadStatus;
 };
 
+class CGNavDevTextValue {
+public:
+    int setValueString(const CHBString &text) __asm__("FUN_08c57c08");
+
+private:
+    int m_0[8];
+};
+
+class CGNavDevFieldMask {
+public:
+    int isMarked(int index) const __asm__("FUN_0809b520");
+    void mark(int index) __asm__("FUN_0809b566");
+
+private:
+    int m_0[19];
+};
+
+class CGNavDevVoiceRequest : public CGNavDevFunction {
+public:
+    const CGNavDevIntValue &flags() const { return m_flags; }
+
+private:
+    int m_0[106];
+    CGNavDevIntValue m_flags;
+};
+
+class CGNavDevVoiceAdvice : public CGNavDevFunction {
+public:
+    int setAdvice(unsigned char advice) __asm__("FUN_08d79fa8");
+    int clear() __asm__("FUN_08196898");
+    int prepare() __asm__("FUN_081968b0");
+};
+
+class CGNavDevGuidanceMode : public CGNavDevFunction {
+public:
+    int setMode(unsigned char mode) __asm__("FUN_08d79f68");
+    int prepare() __asm__("FUN_081940f0");
+    int sendWithMode(int mode) __asm__("FUN_08c5ae20");
+};
+
+class CGNavDevVoiceOutput : public CGNavDevFunction {
+public:
+    int setHandle(unsigned short handle) __asm__("FUN_08d7a000");
+    int setCommand(unsigned short command) __asm__("FUN_08d7a058");
+    int setUtterance(const CHBString &utterance) __asm__("FUN_08d7a0b0");
+    int prepare() __asm__("FUN_081a6990");
+    const CGNavDevRouteHandleValue &resultHandle() const { return m_resultHandle; }
+
+private:
+    int m_0[83];
+    CGNavDevFieldMask m_fields;
+    int m_198[6];
+    CGNavDevShortValue m_handle;
+    CGNavDevShortValue m_command;
+    CGNavDevTextValue m_utterance;
+    int m_200[4];
+    CGNavDevRouteHandleValue m_resultHandle;
+};
+
+class CGNavDevNotifiedFunction {
+};
+
 class CGNavDevFunctions {
 public:
+    virtual void slot0();
+    static int deviceId() __asm__("FUN_081a9684");
+    const unsigned char &instance() const { return m_instance; }
+    CGNavDevNotifiedFunction *find(unsigned short functionId) __asm__("FUN_08d89134");
+    CGNavDevVoiceAdvice *voiceAdvice() __asm__("FUN_081a8fdc");
+    CGNavDevVoiceRequest *voiceRequest() __asm__("FUN_081a8ff4");
+    CGNavDevGuidanceMode *guidanceMode() __asm__("FUN_081a8e44");
+    CGNavDevVoiceOutput *voiceOutput() __asm__("FUN_081a95c4");
     CGNavDevDatabaseLanguages *databaseLanguages() __asm__("FUN_081a8a88");
     CGNavDevDatabaseLanguage *databaseLanguage() __asm__("FUN_081a8a9c");
     CGNavDevOperability *operability() __asm__("FUN_081a8b50");
@@ -209,6 +287,10 @@ public:
     CGNavDevStartGuidance *startGuidance() __asm__("FUN_081a8e14");
     CGNavDevStopGuidance *stopGuidance() __asm__("FUN_081a8e2c");
     CGNavDevImportTours *importTours() __asm__("FUN_081a95dc");
+
+private:
+    int m_4[15];
+    unsigned char m_instance;
 };
 
 class CGNavDevAvailableLanguage {
