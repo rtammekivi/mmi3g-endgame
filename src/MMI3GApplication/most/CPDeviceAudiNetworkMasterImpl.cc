@@ -100,3 +100,17 @@ CPDeviceAudiNetworkMasterImpl::CPDeviceAudiNetworkMasterImpl(CNetworkMasterConfi
     m_device->m_diagnosis.setConfigurationResult(0);
     startDtcCollector(sNetworkMasterDtcCollector);
 }
+
+int CPDeviceAudiNetworkMasterImpl::updateProperty(CNetworkMasterEvent *event)
+{
+    switch (event->m_functionId) {
+    case 3360:
+        return updateMMIState(event);
+    case 3358:
+        return updateSystemState(event);
+    case 3363:
+        return updateShutDownState(event);
+    case 3327:
+        return updateDiagnosis(event);
+    }
+}
