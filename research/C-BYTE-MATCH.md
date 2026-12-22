@@ -7863,5 +7863,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   registers but leaves a `nop` from the dead upper half of the shift.
 - **Far conditional branch with a filled slot (`bt.s L; mov r14,r4; bra far; nop`) where ours has `bt L; bra far; nop`
   and the `mov r14,r4` behind `L`:** the test is a `bool` local (`bool isValid = m_model->mediaState == 2;
-  if (isValid)`) or an inline predicate. The branch then carries no `==` prediction, counts as likely, and the delay
-  slot pass fills it from the target thread; a direct `if (x == 2)` is predicted not taken and stays unfilled.
+  if (isValid)`) or an inline predicate. A direct `if (x == 2)` leaves the slot unfilled with the same instructions
+  otherwise (probably the `==` branch prediction, 29% taken in the dump; not verified in the delay slot pass).
