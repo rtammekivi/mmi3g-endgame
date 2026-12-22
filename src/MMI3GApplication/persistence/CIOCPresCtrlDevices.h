@@ -162,6 +162,7 @@ public:
     void processReadInt(const long long &key, int queued) __asm__("FUN_0890ac98");
     void processWriteInt(const long long &key, int value, int queued) __asm__("FUN_0890b14c");
     void processNextQueueElem() __asm__("FUN_0890b37c");
+    void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0890a024");
     void resetRequest() __asm__("FUN_08909b60");
 
 private:

@@ -1750,6 +1750,7 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlGW_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_read.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_write.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlOnOff_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_queue.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_timer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlLin_reset.cc
