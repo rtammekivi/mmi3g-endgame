@@ -45,26 +45,26 @@ void CEngineeringAccessPresCtrlAmFmRadio::processEvent(const CSPHAMFMTunerNotifi
         requestWriteInt(m_pendingKey, m_pendingValue);
 }
 
-int CEngineeringAccessPresCtrlAmFmRadio::tunerStatus(int tuner)
+int CEngineeringAccessPresCtrlAmFmRadio::minimumFrequency(int band)
 {
     if (mSPHAMFMTunerProxyPtr) {
         const CHBList<CAmFmTunerInfo> &tuners = mSPHAMFMTunerProxyPtr->getTuners(m_60);
         for (int i = 0; i < tuners.count(); i++) {
             const CAmFmTunerInfo &info = tuners[i];
-            if (info.m_id == tuner)
-                return info.m_status;
+            if (info.m_band == band)
+                return info.m_minimum;
         }
     }
     return 0;
 }
 
-int CEngineeringAccessPresCtrlAmFmRadio::tunerHasStations(int tuner)
+int CEngineeringAccessPresCtrlAmFmRadio::hasBand(int band)
 {
     if (mSPHAMFMTunerProxyPtr) {
         const CHBList<CAmFmTunerInfo> &tuners = mSPHAMFMTunerProxyPtr->getTuners(m_60);
         for (int i = 0; i < tuners.count(); i++) {
-            if (tuners[i].m_id == tuner) {
-                if (tuners[i].m_stations)
+            if (tuners[i].m_band == band) {
+                if (tuners[i].m_step)
                     return 1;
                 break;
             }

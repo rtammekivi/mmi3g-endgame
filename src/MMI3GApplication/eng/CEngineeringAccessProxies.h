@@ -569,7 +569,7 @@ private:
 };
 
 struct CPhoneVersion {
-    int m_id;
+    CHBString m_name;
     CHBString m_version;
     int m_type;
 };
@@ -585,6 +585,7 @@ public:
     void requestNotification(unsigned id, CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f04");
     void removeNotification(CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f2c");
     void removeNotification(unsigned id, CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f18");
+    int requestVersions(CSGVersionInfoClientListener *listener) __asm__("FUN_08fb9f94");
 
     const CHBList<CPhoneVersion> &getPhoneVersions(int &state) const { state = m_phoneVersionsState; return m_phoneVersions; }
 
@@ -723,10 +724,10 @@ private:
 };
 
 struct CAmFmTunerInfo {
-    int m_id;
-    int m_status;
-    int m_8;
-    int m_stations;
+    int m_band;
+    unsigned m_minimum;
+    unsigned m_maximum;
+    unsigned m_step;
 };
 
 template <> CHBList<CAmFmTunerInfo>::CHBList();
@@ -1487,6 +1488,8 @@ public:
     void removeNotification(CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d54");
     void removeNotification(unsigned id, CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c2d40");
 
+    int requestVersion(CSPSwdlDevCtrlListener *listener) __asm__("FUN_086c30ec");
+    int requestDeviceVersions(CSPSwdlDevCtrlListener *listener, const int &device) __asm__("FUN_086c3304");
     int requestDownload(CSPSwdlDevCtrlListener *listener, unsigned short device) __asm__("FUN_086c304c");
 
     int getDeviceVersions(int &state) const { state = m_deviceVersionsState; return m_deviceVersions; }

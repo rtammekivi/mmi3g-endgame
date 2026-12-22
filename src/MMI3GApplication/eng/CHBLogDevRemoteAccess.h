@@ -27,6 +27,7 @@ class CRemoteAccessRecord {
 public:
     void addListener(CHBLogDevRemoteAccessListener *listener) __asm__("FUN_08c6dc20");
     void removeListener(CHBLogDevRemoteAccessListener *listener) __asm__("FUN_08c6e32c");
+    int get() __asm__("FUN_08c6d43a");
     int finish(int mode) __asm__("FUN_08c5ae20");
 };
 
