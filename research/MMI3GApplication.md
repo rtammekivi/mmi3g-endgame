@@ -1174,7 +1174,7 @@ Parked:
 
 - Matched under `misc23/` (about 27): deleting/list dtors (`08423048`, `08433600`, `086017fc`, `086018d0`, `0843f990`), traced vcall forwarders and byte-packing handlers (`0842f124`, `0842f2a0`, `0842f478`, `08430358`, `0843da00`, `0843db1c`, `0843dbc4`, `0843ddf4`, `0843dff0`), clear-field forwarders (`0843eab8`, `0843ef34`), key-remove loops (`08439e08`, `08439ec0`, `0843ac74`, `0843b2d4`, `0843c3f0`), `08605f48`, FSM triggers `084209b0`/`08420af4` (generated).
 - Index trick: `int k = N; ((int*)p)[k]` avoids the `add #N` split of large field offsets; `const int &` with literal arguments gives the stack temporaries.
-- Parked near misses: `08427090`. (`089b6b5c`, `08437fb8`, `0843aac4`, `0843df00`, `0843dcb4`, `08430120`, `089b318c` matched.)
+- (`089b6b5c`, `08437fb8`, `0843aac4`, `0843df00`, `0843dcb4`, `08430120`, `089b318c` matched.)
 - Untried: the two-arm FSM triggers `08420c38`, `08420ddc`, `08420f80`, `0842178c` (157 insns, same shape as `fsmTrig836AV10.cc` with owner at +4, `m_32` at +32, sub at +64, check `0841a240`/enter `0841a27c`/leave `0841a058`; only the info constants and line numbers differ) and the remaining 0x8420xxx list bodies and 0x8430xxx-0x8439xxx handlers.
 ## Media and browser, round 19 (mmi-med18)
 

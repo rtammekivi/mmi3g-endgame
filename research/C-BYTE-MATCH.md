@@ -7896,3 +7896,4 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - A constructor whose byte members are zeroed from the same register as the `int` members, with `mov r15,r14` scheduled
   between the two byte stores: the bytes are member objects with an inline constructor (`struct Flag { bool v; Flag() :
   v(false) {} }`), not plain `bool` members in the initialiser list.
+- **A loop condition `i < n && !found` that tests with two branches**: `found` is a `bool`. With an `int` flag GCC merges the two tests into `xor #1`/`movt`/`and`/`tst` and one branch (`CVideoManagementDevCtrlConfig::getInOutMappingTableRow`).

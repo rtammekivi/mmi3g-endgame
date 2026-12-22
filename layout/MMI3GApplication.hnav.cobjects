@@ -1046,6 +1046,7 @@ split src/MMI3GApplication/video/CVideoWatchdogWorker.cc
 split src/MMI3GApplication/video/CSGVideoManagement.cc
 split src/MMI3GApplication/video/CSGVideoManagementChange.cc
 split src/MMI3GApplication/video/CVideoManagementDevCtrlConfig.cc
+split src/MMI3GApplication/video/CVideoManagementDevCtrlConfig_getInOutMappingTableRow.cc
 split src/MMI3GApplication/video/CVideoEventCtor.cc
 split src/MMI3GApplication/video/CVideoManagementDevCtrl.cc
 split src/MMI3GApplication/audio/CAudioMngPersistence.cc
