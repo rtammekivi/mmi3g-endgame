@@ -1134,6 +1134,7 @@ split src/MMI3GApplication/mme/removeNumberSuffix.cc
 split src/MMI3GApplication/mme/CPIPodListHandling_unused.cc
 split src/MMI3GApplication/mme/CPIPodSkipFolder_navigation.cc
 split src/MMI3GApplication/mme/CPMMEPlayerLastModesManager.cc
+split src/MMI3GApplication/mme/CLastModesQueryExecutor_select.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMS.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_updates.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_skipFolder.cc

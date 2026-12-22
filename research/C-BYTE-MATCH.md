@@ -7340,3 +7340,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`int validity = m_290->m_dc; const SDriveStatus &status = m_290->driveStatus(); if (validity == VALUE_VALID &&
   status.m_4 == ...)`). The address add then shows up in the branch's delay slot
   (`CPMMEPlayerPresCtrl::onUndervoltage` 0x877f038).
+
+- A call whose target address is loaded into r0 instead of r1 returns a value, also when the caller drops it: declare the
+  callee with a return type (`int insert(...)`, not `void`) when the firmware has `mov.l K,r0; jsr @r0` (0x87b4d90).
