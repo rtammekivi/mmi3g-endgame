@@ -6685,6 +6685,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   return value is unused but `mov.l r0,@(4,r15)` and `mov.l r13,@r15` are swapped (putting the wrong store in `jsr`'s
   delay slot), declaring the callee `extern int` instead of `extern void` attaches `r0` to `CALL_VALUE`, breaking the
   `sched2` tie so `mov.l r0,@(4,r15)` lands in `jsr`'s delay slot (MMI3GApplication `084320a4`).
+- **`bool found = false;` + `break` + `if (!found)` instead of `goto next_i` to prevent CSE from hoisting a large
+  array offset**: when an inner search loop over `m_arr[list[i]]` hoists the member offset (`0x11c`) into a
+  callee-saved register and spills a parameter, replacing `goto next_i` with `bool found = false; for (...) { if (...)
+  { ...; found = true; break; } } if (!found) m_arr[list[i]].add(s);` changes block domination enough that `0x11c`
+  stays rematerialized per use while `&list` and the parameter keep their callee-saved registers (MMI3GApplication
+  `089bd09c`).
+- **`if (bad) { ok = false; log(...); } if (ok) { for (...) }` instead of `else` to prevent CSE from carrying a global
+  byte load across an error check**: with `else`, GCC keeps the `mov.b` + `extu.b` of `extern const unsigned char N`
+  live from the `||` test into the loop entry; writing a separate `if (ok)` after the `if` lets `t.error(...)` break
+  CSE so the first test drops `extu.b`, the loop reloads `&N` into its own callee-saved register, and jump-threading
+  still routes the error arm straight to the epilogue (MMI3GApplication `08426bf0`).
 - **Inline byte getters steering `loop.c` Pass 1/Pass 2 hoisting and `extu.b + cmp/gt`**: in GCC 3.4.4 `-O3`
   (`-frerun-loop-opt`), each `loop_optimize` pass checks `(threshold * savings * lifetime) >= insn_count` with
   `threshold` starting at `33` (`1 + n_non_fixed_regs` on SH4A with a call) and decrementing by `3` per hoisted insn.
