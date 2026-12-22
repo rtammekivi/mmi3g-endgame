@@ -75,11 +75,12 @@ public:
     virtual void load(const CSwdlString &file);
     virtual int deviceCount();
     virtual void slot18();
-    virtual void slot19();
+    virtual void selectDetails(int isFirst);
     virtual CSwdlString deviceName(signed char device);
     virtual int deviceNumber(signed char device);
     virtual int deviceState(signed char device);
-    virtual void slot23();
+    virtual void fileDetails(int &result, unsigned &installed, unsigned &available, unsigned &target, int &updated,
+                             int &languageError, CHBString &file, CHBString &path);
     virtual CSwdlString currentLanguage(int device);
     virtual CSwdlString targetLanguage(int device);
     virtual CSwdlString availableLanguage(int device);
