@@ -24,6 +24,7 @@ private:
 
 class CSmsSubmitMessage {
 public:
+    CSmsSubmitMessage(const CSmsSubmitMessage &other);
     CSmsSubmitMessage();
     ~CSmsSubmitMessage();
     CSmsSubmitMessage &operator=(const CSmsSubmitMessage &other) __asm__("FUN_08962b84");
@@ -131,6 +132,7 @@ private:
 class CSmsAddress {
 public:
     CSmsAddress();
+    CSmsAddress(const CHBString &number);
     ~CSmsAddress();
     CHBString text() const __asm__("FUN_08f7d210");
 
@@ -190,6 +192,10 @@ public:
 
 class CSmsObjectList {
 public:
+    CSmsObjectList();
+    ~CSmsObjectList();
+    const CSmsObject &at(int i) const __asm__("FUN_08968180");
+    const CSmsObject &first() const __asm__("FUN_089681b8");
     const CSmsObject &operator[](int i) const __asm__("FUN_089632d8");
     int count() const { return m_count; }
     void append(const CSmsObject &object) __asm__("FUN_0896516c");
@@ -225,6 +231,7 @@ private:
 class CStringList {
 public:
     CStringList(int count);
+    CHBString &operator[](int i) __asm__("FUN_080643b4");
     const CHBString &operator[](int i) const __asm__("FUN_0806c590");
     ~CStringList();
     void append(const CHBString &value) __asm__("FUN_08064d54");
@@ -289,6 +296,7 @@ public:
     int &operator[](int i) __asm__("FUN_08073230");
     const int &operator[](int i) const __asm__("FUN_08073230");
     void append(const int &value) __asm__("FUN_0806dfe8");
+    void resize(int count, const int &fill) __asm__("FUN_0806de7c");
     int indexOf(const int &value) const __asm__("FUN_08080b28");
     void remove(int first, int last) __asm__("FUN_08080b58");
     int count() const { return m_count; }

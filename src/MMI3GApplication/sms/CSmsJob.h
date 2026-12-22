@@ -42,7 +42,9 @@ protected:
 
 class CSmsJobList {
 public:
+    CSmsJobList();
     CSmsJobList(const CSmsJobList &other);
+    void append(CSmsJob *const &job) __asm__("FUN_08968784");
     ~CSmsJobList();
     CSmsJob *&operator[](int i) __asm__("FUN_0896cb8c");
     CSmsJob *const &operator[](int i) const __asm__("FUN_0896d278");
@@ -65,7 +67,7 @@ public:
 
 class CSmsSendJob : public CSmsJob {
 public:
-    CSmsSendJob();
+    CSmsSendJob(int request, CSmsDeviceListener *listener, const CSmsObject &object, const int &mode, int store);
     int store() const { return m_store; }
     int mode() const { return m_mode; }
     const CSmsObject &object() const { return m_object; }
@@ -74,6 +76,7 @@ private:
     int m_store;
     CSmsObject m_object;
     int m_mode;
+    int m_result[2];
 };
 
 class CSmsIncomingJob : public CSmsJob {
@@ -98,7 +101,7 @@ protected:
 
 class CSmsBatchSendJob : public CSmsBatchJob {
 public:
-    CSmsBatchSendJob();
+    CSmsBatchSendJob(int request, CSmsDeviceListener *listener, const CSmsJobList &jobs);
     virtual void addJob(CSmsJob *job) __asm__("FUN_0896c8d4");
 
 private:
@@ -133,6 +136,7 @@ public:
     CStorageList();
     ~CStorageList();
     const int &operator[](int i) const __asm__("FUN_0896dfc0");
+    void resize(int count, const int &fill) __asm__("FUN_084a3888");
 
 private:
     int m_data[4];
