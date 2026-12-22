@@ -36,6 +36,7 @@ public:
     void set(long long value) __asm__("FUN_08329510");
     void set(unsigned long long value) __asm__("FUN_08329584");
     void set(const CHBString &value, int format) __asm__("FUN_0832966c");
+    CHBVariant &operator=(const CHBVariant &value) __asm__("FUN_0832900c");
     CHBVariant &operator=(int value)
     {
         set(value);
@@ -181,10 +182,16 @@ public:
     virtual void c1();
     virtual CHBDmsSqlView *createView(CHBDmsSqlClientListener *listener, const CHBString &query, int kind, int first,
                                       int count, int notify, const CHBVariant *arguments, int limit);
-    virtual void c3();
+    virtual int execute(CHBDmsSqlClientListener *listener, const CHBString &command, int a, int b, int c);
     virtual void c4();
     virtual void c5();
     virtual CHBDmsSqlTransaction *createTransaction(CHBDmsSqlClientListener *listener, int flags);
+    virtual void c7();
+    virtual void c8();
+    virtual void c9();
+    virtual void c10();
+    virtual void c11();
+    virtual int attach(CHBDmsSqlClientListener *listener, const CHBString &alias, const CHBString &path);
 };
 
 #endif

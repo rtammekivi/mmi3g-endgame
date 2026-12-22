@@ -1,6 +1,7 @@
 #ifndef CPROFILEMANAGERINSERTPHONEDATA_H
 #define CPROFILEMANAGERINSERTPHONEDATA_H
 
+#include "CHBTimer.h"
 #include "CProfileManagerCommand.h"
 
 #pragma interface
@@ -14,26 +15,9 @@ private:
     int m_4[3];
 };
 
-class CHBTimer {
-public:
-    CHBTimer(CHBTimerListener *listener);
-    ~CHBTimer();
-    bool operator==(const CHBTimer &timer) const __asm__("FUN_080949b0");
-    void start(int ms, int once) __asm__("FUN_08094afc");
-    void stop() __asm__("FUN_08094a38");
-
-private:
-    int m_0[4];
-};
-
-struct CHBTimerEvent {
-    int m_0[5];
-    const CHBTimer *m_timer;
-};
-
 class CProfileManagerInsertPhoneData : public CProfileManagerCommand, public CHBTimerListener {
 public:
-    CProfileManagerInsertPhoneData();
+    CProfileManagerInsertPhoneData(CProfileManagerCommandHandler *handler);
     virtual ~CProfileManagerInsertPhoneData();
     virtual void transactionResult(const CHBDmsResult &result, const CHBVariant &insertId) __asm__("FUN_0889c894");
     virtual void performCommand() __asm__("FUN_0889c998");

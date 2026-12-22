@@ -13,15 +13,6 @@ extern const char s_0968f980[];
 extern const char s_0968f990[];
 extern const char s_0968f9a8[];
 
-class CHBIntList {
-public:
-    int count() const { return m_count; }
-    const int &operator[](int index) const __asm__("FUN_080d3950");
-
-private:
-    int m_count;
-};
-
 unsigned profileIdOfDevice(int device) __asm__("FUN_0888f170");
 
 class CProfileManagerDeleteProfile : public CProfileManagerTransactionCommand {
@@ -29,7 +20,7 @@ public:
     virtual void performCommand() __asm__("FUN_0889ed70");
 
 private:
-    const CHBIntList *m_profiles;
+    const CProfileIntList *m_profiles;
     int m_homeProfile;
 };
 
