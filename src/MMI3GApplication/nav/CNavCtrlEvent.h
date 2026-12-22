@@ -42,8 +42,6 @@ class CNavAppCtrl {
 public:
     static CNavAppCtrl *getInstance(const char *name) __asm__("FUN_0817550c");
     void request(unsigned id, CNavAppListener *listener) __asm__("FUN_08175598");
-    int status() const { return m_etcStatus; }
-    int isEtcOperable() const { return m_isEtcOperable; }
 
 private:
     int m_0[44];
@@ -110,9 +108,6 @@ public:
     CNavRouteMemoryCtrl *m_source;
     int m_result;
     unsigned m_id;
-    int isFrom(const CNavRouteMemoryCtrl *ctrl) const { return ctrl == m_source; }
-    int isSentBy(const CNavRouteMemoryCtrl *ctrl) const { return m_source == ctrl; }
-    CNavRouteMemoryCtrl *source() const { return m_source; }
 };
 
 class CNavAppListener {
