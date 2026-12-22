@@ -1560,6 +1560,10 @@ split src/MMI3GApplication/hdd/CHddMgrJob_execute.cc
 split src/MMI3GApplication/hdd/CHddMgrConnection.cc
 split src/MMI3GApplication/hdd/CHddMgrTypes.cc
 split src/MMI3GApplication/hdd/CTimeoutHandler.cc
+split src/MMI3GApplication/hdd/CHddMgrDebugProxy.cc
+split src/MMI3GApplication/hdd/CHddMgrDebugStub.cc
+split src/MMI3GApplication/hdd/CHddMgrHeightSensor.cc
+split src/MMI3GApplication/hdd/CHddMgrStub.cc
 split src/MMI3GApplication/eng/EngTrace13B.cc
 split src/MMI3GApplication/eng/EngTrace13C.cc
 split src/MMI3GApplication/eng/EngTrace13D.cc
