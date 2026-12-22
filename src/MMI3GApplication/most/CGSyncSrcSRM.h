@@ -29,8 +29,9 @@ public:
     virtual void v3();
     virtual void v4();
     virtual unsigned device();
-    int isVerified(unsigned char source) __asm__("FUN_0903d2e4");
-    unsigned quantity(unsigned char source) __asm__("FUN_0903d29c");
+    int isVerified(int source) __asm__("FUN_0903d2e4");
+    unsigned quantity(int source) __asm__("FUN_0903d29c");
+    int isReady() const __asm__("FUN_0903bef0");
     int isLocked() const __asm__("FUN_0903bf1c");
     int isConnected() const __asm__("FUN_0903bf34");
     CSyncAllocator *allocator() __asm__("FUN_0874b3d8");
@@ -46,6 +47,7 @@ class CSyncSourceResourceDescriptor {
 public:
     virtual ~CSyncSourceResourceDescriptor();
     virtual int state();
+    unsigned short address() const __asm__("FUN_090339b8");
     unsigned long long key() const __asm__("FUN_090339e4");
     unsigned source() const __asm__("FUN_090339d0");
     unsigned instance() const __asm__("FUN_09033a08");
@@ -113,6 +115,7 @@ public:
 };
 
 struct CSyncSource {
+    CSyncSource();
     ~CSyncSource();
 
     unsigned short m_0;
@@ -128,6 +131,22 @@ struct CSyncSource {
     int m_56;
 };
 
+class CSyncSubRequest {
+public:
+    CSyncSubRequest(int type);
+    virtual ~CSyncSubRequest();
+    virtual int type();
+    void setWidth(unsigned char width) __asm__("FUN_09036cbc");
+
+private:
+    int m_4[2];
+};
+
+class CSyncSubRequestList {
+public:
+    void push(CSyncSubRequest *const &request) __asm__("FUN_0805f580");
+};
+
 struct CSyncSourceEntry {
     unsigned long long m_key;
     CSyncSource *m_source;
@@ -141,6 +160,7 @@ public:
     const CSyncSourceEntry &operator[](int index) const __asm__("FUN_0874b424");
     int indexOf(const unsigned long long &key) const __asm__("FUN_0874b5bc");
     CSyncSourceEntry &at(int index) __asm__("FUN_09034054");
+    int insert(const unsigned long long &key, CSyncSource *const &source) __asm__("FUN_090366b0");
     void remove(int index) __asm__("FUN_09034a30");
 
 private:
@@ -176,7 +196,12 @@ public:
     void removeJobs(CSyncJobTable *jobs) __asm__("FUN_09042c44");
 
 protected:
-    int m_4[11];
+    CSyncJobTable *allocateJobs(int mode, int source, int sink, int width) __asm__("FUN_09043178");
+
+    int m_4[8];
+    int m_36;
+    int m_40;
+    int m_44;
     int m_48;
     int m_52[2];
 };
@@ -266,6 +291,8 @@ public:
     virtual void v22();
     virtual void processEv(const CSyncRoutingEvent &event) __asm__("FUN_09034d1c");
     void allocateResult(int address, unsigned block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success) __asm__("FUN_09035310");
+    int determineSubRequests(CSyncJob *job, CSyncSubRequestList &requests) __asm__("FUN_090362b4");
+    CSyncJobTable *jobTable(CSyncSourceResourceDescriptor *source) __asm__("FUN_090366ec");
     void allocate(CSyncJob *job) __asm__("FUN_09035cf8");
     void deallocate(CSyncJob *job) __asm__("FUN_0903572c");
     virtual void v24();
@@ -292,6 +319,8 @@ public:
     virtual ~CGSyncSrcSRM();
     virtual void processEv(const CSyncRoutingEvent &event) __asm__("FUN_09034d1c");
     void allocateResult(int address, unsigned block, int instance, unsigned char source, const CChannelList &channels, unsigned char delay, int success) __asm__("FUN_09035310");
+    int determineSubRequests(CSyncJob *job, CSyncSubRequestList &requests) __asm__("FUN_090362b4");
+    CSyncJobTable *jobTable(CSyncSourceResourceDescriptor *source) __asm__("FUN_090366ec");
     void allocate(CSyncJob *job) __asm__("FUN_09035cf8");
     void deallocate(CSyncJob *job) __asm__("FUN_0903572c");
     int descriptorState(CSyncSourceResourceDescriptor *descriptor) __asm__("FUN_09033be8");
