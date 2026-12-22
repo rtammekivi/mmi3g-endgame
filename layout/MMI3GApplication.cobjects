@@ -3712,3 +3712,6 @@ split src/MMI3GApplication/addressbook/CAddressbookEntryList.cc
 split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_listEntries.cc
 split src/MMI3GApplication/addressbook/CAddressbookCommandHandler.cc
 split src/MMI3GApplication/addressbook/CAdbActionQueue.cc
+split src/MMI3GApplication/addressbook/CADBSpeller.cc
+split src/MMI3GApplication/addressbook/CADBSpellerBase.cc
+split src/MMI3GApplication/addressbook/normalizeInitial.cc

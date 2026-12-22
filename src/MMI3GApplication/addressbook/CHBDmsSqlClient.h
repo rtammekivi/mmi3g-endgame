@@ -94,6 +94,7 @@ public:
     }
     int toInt() const __asm__("FUN_08329088");
     unsigned toUInt() const __asm__("FUN_083290aa");
+    unsigned long long toUInt64() const __asm__("FUN_0832914c");
     long long toInt64() const __asm__("FUN_083290cc");
     bool toBlob(CHBBlob &blob) const __asm__("FUN_08329288");
     CHBString toPlainString() const __asm__("FUN_08329238");
@@ -218,8 +219,8 @@ class CHBDmsSqlClient {
 public:
     virtual void c0();
     virtual void c1();
-    virtual CHBDmsSqlView *createView(CHBDmsSqlClientListener *listener, const CHBString &query, int kind, int first,
-                                      const CHBStringList *tables, int notify, const CHBVariant *arguments, int limit);
+    virtual CHBDmsSqlView *createView(CHBDmsSqlClientListener *listener, const CHBString &query, int offset, int count,
+                                      const CHBStringList *tables, int notify, const CHBVariant *arguments, int current);
     virtual int execute(CHBDmsSqlClientListener *listener, const CHBString &command, int a, int b, int c);
     virtual void c4();
     virtual void c5();
@@ -228,7 +229,7 @@ public:
     virtual void c8();
     virtual void c9();
     virtual void c10();
-    virtual void c11();
+    virtual void disconnect(int a, int b);
     virtual int attach(CHBDmsSqlClientListener *listener, const CHBString &alias, const CHBString &path);
 };
 
