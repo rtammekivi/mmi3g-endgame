@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb */
-#include "CGHydraServer.h"
+#include "CGHydraContainerServer.h"
 
 int pthread_mutex_lock(int *mutex) __asm__("FUN_0804c770");
 int pthread_mutex_unlock(int *mutex) __asm__("FUN_0804bd28");

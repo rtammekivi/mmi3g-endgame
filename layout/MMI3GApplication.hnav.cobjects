@@ -4147,7 +4147,6 @@ split src/MMI3GApplication/hb/CHBParameterRecordList.cc
 split src/MMI3GApplication/hb/CHydraIdList.cc
 split src/MMI3GApplication/hb/CHBDeviceBase.cc
 split src/MMI3GApplication/hb/hbRequestShutdown.cc
-split src/MMI3GApplication/hb/CGHydraServerRequests.cc
 split src/MMI3GApplication/most/CHBFunctionPropMotherArraySend.cc
 split src/MMI3GApplication/hb/CGHydraServer_destroy.cc
 split src/MMI3GApplication/hb/CHBUTF8Converter.cc
