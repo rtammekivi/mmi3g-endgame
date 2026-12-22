@@ -8,7 +8,7 @@
 
 struct CMostMessage {
     int m_opType;
-    char m_4[2];
+    unsigned short m_address;
     unsigned short m_functionId;
     int m_position;
     int m_c;
@@ -22,7 +22,7 @@ public:
     virtual void s2();
     virtual void s3();
     virtual void s4();
-    virtual void write(const void *data, unsigned size);
+    virtual int write(const void *data, unsigned size);
 };
 
 CMostStream &operator<<(CMostStream &s, const unsigned &v) __asm__("FUN_0806232e");
@@ -36,6 +36,11 @@ class CMostPayload : public CMostPayloadBase, public CMostStream {
 public:
     CMostPayload();
     ~CMostPayload();
+    void append(const void *data, unsigned size)
+    {
+        CMostStream &s = *this;
+        s.write(data, size);
+    }
     CMostPayload &operator=(const CMostPayload &p) __asm__("FUN_0807d6b4");
 
 private:
@@ -48,7 +53,9 @@ public:
     void setData(int v) __asm__("FUN_08099b90");
     void setPayload(const CMostPayload &p) __asm__("FUN_08099bc4");
     void setReceiver(int receiver) __asm__("FUN_08099c64");
+    int registerClient(void *client) __asm__("FUN_08099e90");
     int send() __asm__("FUN_08099b1a");
+    void setOk() __asm__("FUN_08741d84");
     void setPending(int pending) { m_pending = pending; }
 
 private:
