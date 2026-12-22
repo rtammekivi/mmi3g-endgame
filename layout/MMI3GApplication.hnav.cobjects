@@ -3715,6 +3715,7 @@ split src/MMI3GApplication/nav/CGyroKalman_check.cc
 split src/MMI3GApplication/nav/CGyroKalman_scale.cc
 split src/MMI3GApplication/nav/CLimInterface_dispatch.cc
 split src/MMI3GApplication/nav/navSmallCalls.cc
+split src/MMI3GApplication/nav/CGrmMostMsgVicinityDescription.cc
 split src/MMI3GApplication/hb/notifySetterPlain.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_console.cc
 split src/MMI3GApplication/datadisplay/CDataDisplayPresCtrl_convert.cc
@@ -4981,6 +4982,7 @@ split src/MMI3GApplication/hb/singletonCallbacks.cc
 split src/MMI3GApplication/hb/CHBInstanceKeyDtors.cc
 split src/MMI3GApplication/hb/CIconBitmapStaticInit.cc
 split src/MMI3GApplication/hb/CSettingValue_convert.cc
+split src/MMI3GApplication/hb/CBareFD_commit.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
@@ -5437,6 +5439,7 @@ split src/MMI3GApplication/usb/CUsbParkedC.cc
 split src/MMI3GApplication/bt/CBrowserParkedB.cc
 split src/MMI3GApplication/bt/CBluetoothLogDevRangesStaticInit.cc
 split src/MMI3GApplication/bt/jobQueueForwarders.cc
+split src/MMI3GApplication/bt/CBluetoothArrayFunctions.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_processFM.cc
@@ -5549,6 +5552,12 @@ split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
 split src/MMI3GApplication/tuner/CDABTunerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/tuner/CSDARSTunerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/tuner/CTIMTunerLogDevRangesStaticInit.cc
+split src/MMI3GApplication/tuner/CDABTunerArrayFunctions.cc
+split src/MMI3GApplication/tuner/CDABTunerListFunctions.cc
+split src/MMI3GApplication/tuner/CDABTunerMethodFunctions.cc
+split src/MMI3GApplication/tuner/CFollowingTunerArrayFunctions.cc
+split src/MMI3GApplication/tuner/CSDARSTunerArrayFunctions.cc
+split src/MMI3GApplication/tuner/CTIMTunerArrayFunctions.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc
@@ -5820,6 +5829,7 @@ split src/MMI3GApplication/most/CPMmeMostDevConfigStaticInit.cc
 split src/MMI3GApplication/most/CGMOSTSubSystems_dtor.cc
 split src/MMI3GApplication/most/CHBNetServiceWrapper.cc
 split src/MMI3GApplication/most/setMostNotification.cc
+split src/MMI3GApplication/most/CMostConnectionFunctions.cc
 split src/MMI3GApplication/ndr/CNdrServiceImpl.cc
 split src/MMI3GApplication/ndr/CNdrServiceStub.cc
 split src/MMI3GApplication/ndr/CNdrInfoEvent.cc
@@ -5932,5 +5942,6 @@ split src/MMI3GApplication/mapviewer/CGMapPoseState_ctor.cc
 split src/MMI3GApplication/mapviewer/CGMapStyleAreaHandler_texture.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTransition_steps.cc
 split src/MMI3GApplication/mapviewer/updateLongitudeScale.cc
+split src/MMI3GApplication/mapviewer/CGMapRegionJob_ctor.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc

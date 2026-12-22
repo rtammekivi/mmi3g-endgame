@@ -32,7 +32,7 @@ public:
 class CHBFunctionBase {
 public:
     virtual ~CHBFunctionBase();
-    virtual void vf08();
+    virtual void reset();
     virtual void vf0c();
     virtual void vf10();
     virtual void vf14();

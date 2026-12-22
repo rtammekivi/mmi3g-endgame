@@ -43,6 +43,7 @@ public:
         unsigned busyTimeout, int maxBusyRetries, unsigned p68, unsigned p72, unsigned retryTimeout, int maxRetries)
         __asm__("FUN_08c59334");
     CHBLogFuncConfig *defaultConfig(int processing) __asm__("FUN_08c59634");
+    CHBLogFuncConfig *defaultConfig() __asm__("FUN_08c594e0");
     void change(CHBLogFuncConfig *config, CHBLogFuncConfig *&current) __asm__("FUN_08c59868");
     void release(CHBLogFuncConfig *config) __asm__("FUN_08c59a58");
 
