@@ -3282,12 +3282,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## MME ripper and folder jobs (`mme/`), 0x83d0000-0x83effff
 
-- `083ef244` (`CGMmeFolder::searchForSubDir`): size and block order match, two places differ. The opened, skipped-folder
-  and no-more-files traces load `m_state` before the path string, which goes in the call's delay slot; ours swaps
-  the two. After `readDirectory` the firmware clears the flag and tests `entry` from its stack slot; ours tests `r0`.
-  The condition is `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`. Ruled out: volatile
-  `m_state` (breaks `deleteMySelf`), state local or getter, `stateName` wrappers, enum/static/const forms, `c_str`,
-  assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.
+- `083ef244` (`CGMmeFolder::searchForSubDir`): one place differs. After `readDirectory` the firmware stores `entry`, clears
+  the flag and tests `entry` reloaded from its stack slot; ours tests `r0`. The condition is
+  `if ((isEntry = entry && name != dot && name != dotDot))` with `int isEntry`, and `stateName` is `const`. An `entry`
+  passed or bound by reference gives the reload but swaps its slot with the flag's. Ruled out: `volatile`, inline
+  predicates, assignment in the condition, `entry != 0`, ternary, eleven optimiser flags.
 - `083d831c` (`CGMmeRipImpl::onCopyStatus`): one place differs. The last branch, `else if (status.m_units == 0)
   progress.m_percent = 0`, and the `updateProgress` argument compute the address of `progress` again from `r14`; ours
   reuse `r8`. A separate `if` after the chain fixes the argument only. Ruled out: `switch`, `goto`, pointer, reference and
