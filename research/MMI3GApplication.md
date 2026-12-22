@@ -2832,3 +2832,11 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   its destructor gets a fresh `r14 + 4` in the original, ours reuses `r8`. Ruled out: a temporary, a bound reference, `const`,
   nested tests, `break`, inline helpers, `switch`, `-fno-gcse`.
 - Untried: `08959e7c`, `08958728`, `08958aac` (constructor and destructors; the class has seven bases).
+
+## Messages (`sms/`, 0x895c000-0x8970000)
+
+- Parked: `0896e960`, `0896e9a4` (job base constructor): `mov r15,r14` is scheduled one slot later than the original and the
+  store order differs with it. Ruled out: every order of the five assignments, every split between initialisers and body.
+- Parked: `0896c8d4` (add a send job to a batch): the object list address (`r10`) is computed before the send job's object
+  (`r11`) in the original. Ruled out: references and pointers for either, a local for either mode, swapped comparisons.
+- Skipped: `08966e20`, `089695fc` (static-initialiser glue for the trace infos).

@@ -211,6 +211,7 @@ struct CSmsDeviceObjects {
 
 class CSmsStorageBuffer {
 public:
+    CSmsStorageBuffer();
     CSmsStorageBuffer &operator=(const CSmsStorageBuffer &other) __asm__("FUN_08966d4c");
     CSmsDeviceObjects &operator[](int i) __asm__("FUN_08963310");
     void clear() __asm__("FUN_08969c48");
@@ -285,6 +286,7 @@ public:
     CIdList(int capacity);
     CIdList(const CIdList &other);
     ~CIdList();
+    int &operator[](int i) __asm__("FUN_08073230");
     const int &operator[](int i) const __asm__("FUN_08073230");
     void append(const int &value) __asm__("FUN_0806dfe8");
     int indexOf(const int &value) const __asm__("FUN_08080b28");
@@ -463,6 +465,18 @@ private:
 class CSmsDeviceListener {
 public:
     virtual void listener0();
+    virtual void listener1();
+    virtual void listener2();
+    virtual void listener3();
+    virtual void listener4();
+    virtual void deviceDownloadFinished(int request, const CSmsStorageBuffer &storages, int valid);
+    virtual void listener6();
+    virtual void listener7();
+    virtual void listener8();
+    virtual void deviceStatusChanged(int request, int valid, int oldDevice, int objectId, int newDevice,
+                                     const CSmsObject &object);
+    virtual void listener10();
+    virtual const CSmsSubmitMessage &submitMessage();
 
 private:
     int m_0[4];
