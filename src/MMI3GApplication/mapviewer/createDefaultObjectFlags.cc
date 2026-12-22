@@ -1,0 +1,79 @@
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/mapviewer */
+/* asmtree-syms: _ZN7CHBListI15CGMapObjectFlagEC1Ev=0x08111bec _ZN7CHBListI15CGMapObjectFlagED1Ev=0x08111b94 _ZN7CHBListI15CGMapObjectFlagE6appendERKS0_=0x08115cf8 _ZN15CGMapObjectFlagC1ERKiS1_=0x08110bcc _ZN15CGMapObjectFlagD1Ev=0x08110be2 */
+#include "CGMapRestriction.h"
+
+CHBList<CGMapObjectFlag> createDefaultObjectFlags() __asm__("FUN_08da6704");
+
+CHBList<CGMapObjectFlag> createDefaultObjectFlags()
+{
+    CHBList<CGMapObjectFlag> flags;
+    flags.append(CGMapObjectFlag(1, 1));
+    flags.append(CGMapObjectFlag(2, 1));
+    flags.append(CGMapObjectFlag(3, 1));
+    flags.append(CGMapObjectFlag(4, 1));
+    flags.append(CGMapObjectFlag(5, 1));
+    flags.append(CGMapObjectFlag(6, 1));
+    flags.append(CGMapObjectFlag(7, 1));
+    flags.append(CGMapObjectFlag(8, 1));
+    flags.append(CGMapObjectFlag(9, 1));
+    flags.append(CGMapObjectFlag(10, 1));
+    flags.append(CGMapObjectFlag(11, 1));
+    flags.append(CGMapObjectFlag(12, 1));
+    flags.append(CGMapObjectFlag(13, 1));
+    flags.append(CGMapObjectFlag(14, 1));
+    flags.append(CGMapObjectFlag(15, 1));
+    flags.append(CGMapObjectFlag(16, 1));
+    flags.append(CGMapObjectFlag(17, 1));
+    flags.append(CGMapObjectFlag(18, 1));
+    flags.append(CGMapObjectFlag(19, 1));
+    flags.append(CGMapObjectFlag(20, 1));
+    flags.append(CGMapObjectFlag(21, 1));
+    flags.append(CGMapObjectFlag(22, 1));
+    flags.append(CGMapObjectFlag(23, 1));
+    flags.append(CGMapObjectFlag(24, 1));
+    flags.append(CGMapObjectFlag(25, 1));
+    flags.append(CGMapObjectFlag(26, 1));
+    flags.append(CGMapObjectFlag(27, 1));
+    flags.append(CGMapObjectFlag(28, 1));
+    flags.append(CGMapObjectFlag(29, 1));
+    flags.append(CGMapObjectFlag(30, 1));
+    flags.append(CGMapObjectFlag(31, 1));
+    flags.append(CGMapObjectFlag(32, 1));
+    flags.append(CGMapObjectFlag(33, 1));
+    flags.append(CGMapObjectFlag(34, 1));
+    flags.append(CGMapObjectFlag(35, 1));
+    flags.append(CGMapObjectFlag(36, 1));
+    flags.append(CGMapObjectFlag(37, 1));
+    flags.append(CGMapObjectFlag(38, 1));
+    flags.append(CGMapObjectFlag(39, 1));
+    flags.append(CGMapObjectFlag(40, 1));
+    flags.append(CGMapObjectFlag(41, 1));
+    flags.append(CGMapObjectFlag(42, 1));
+    flags.append(CGMapObjectFlag(43, 1));
+    flags.append(CGMapObjectFlag(44, 1));
+    flags.append(CGMapObjectFlag(45, 1));
+    flags.append(CGMapObjectFlag(46, 1));
+    flags.append(CGMapObjectFlag(47, 1));
+    flags.append(CGMapObjectFlag(48, 1));
+    flags.append(CGMapObjectFlag(49, 1));
+    flags.append(CGMapObjectFlag(50, 1));
+    flags.append(CGMapObjectFlag(51, 1));
+    flags.append(CGMapObjectFlag(52, 1));
+    flags.append(CGMapObjectFlag(53, 1));
+    flags.append(CGMapObjectFlag(54, 1));
+    flags.append(CGMapObjectFlag(55, 1));
+    flags.append(CGMapObjectFlag(56, 1));
+    flags.append(CGMapObjectFlag(57, 1));
+    flags.append(CGMapObjectFlag(58, 1));
+    flags.append(CGMapObjectFlag(59, 1));
+    flags.append(CGMapObjectFlag(60, 1));
+    flags.append(CGMapObjectFlag(61, 1));
+    flags.append(CGMapObjectFlag(62, 1));
+    flags.append(CGMapObjectFlag(63, 1));
+    flags.append(CGMapObjectFlag(64, 1));
+    flags.append(CGMapObjectFlag(65, 1));
+    flags.append(CGMapObjectFlag(66, 1));
+    flags.append(CGMapObjectFlag(67, 1));
+    flags.append(CGMapObjectFlag(68, 1));
+    return flags;
+}
