@@ -146,6 +146,7 @@ public:
     int sizeOf(const char *name) __asm__("FUN_0851c278");
     void remove(const char *name) __asm__("FUN_0851c72c");
     int insert(const CPersistencyCacheIterator &it) __asm__("FUN_0851d934");
+    int sizeAt(int index) __asm__("FUN_0851b4e8");
     int insert(const char *name, int size) __asm__("FUN_0851d9a8");
     void clear() __asm__("FUN_0851d4ac");
 

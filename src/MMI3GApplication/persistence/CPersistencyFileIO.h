@@ -70,6 +70,7 @@ public:
     void prepend(T value) { insert(0, 1, value); }
     T &first();
     void removeFirst();
+    void remove(int first, int last);
     int count() const { return m_count; }
 
 private:
@@ -192,6 +193,8 @@ public:
     CPersistencyDataSetIndex &operator=(const CPersistencyDataSetIndex &index) __asm__("FUN_0851ab7c");
     CPersistencyDataSetIndex &assignPositions(const CPersistencyDataSetIndex &index) __asm__("FUN_0851ab40");
     void setOffset(unsigned offset) __asm__("FUN_08518db4");
+    int read(const char *data, unsigned size) __asm__("FUN_08522c44");
+    int size() const __asm__("FUN_08522340");
     void *find(unsigned short setId) const __asm__("FUN_08c7bd40");
     int contains(unsigned short setId) const { return find(setId) != 0; }
     CPersistencyDataSetPosition &operator[](const unsigned short &setId) __asm__("FUN_0851ae80");
@@ -220,6 +223,8 @@ public:
     int add(unsigned short setId, const CHBByteStream &stream) __asm__("FUN_0851b774");
     int replace(const unsigned short &setId, const CHBByteStream &stream) __asm__("FUN_0851b720");
     int count() const __asm__("FUN_0851ae9c");
+    int size() const __asm__("FUN_08522404");
+    CPersistencyDataSetIndex index() const __asm__("FUN_0851ace4");
     int read(const char *data, unsigned size) __asm__("FUN_08522d24");
     void write(CHBByteStream &stream) const __asm__("FUN_085224ac");
     void clear() __asm__("FUN_08c7bd04");
@@ -400,7 +405,7 @@ public:
 
     CHBByteStream getStreamFromFile(const CPersistencyDataSetStreams *changes) __asm__("FUN_0851b7d8");
     int storeData(const CHBString &path, const CPersistencyFileIOJob &job, int early) __asm__("FUN_0851e4a4");
-    int cleanUp() __asm__("FUN_0851ecf0");
+    int cleanUp(const CPersistencyFileIOJob &job) __asm__("FUN_0851ecf0");
     void addTestMountPointTransaction() __asm__("FUN_0851f0e8");
     int processTransactionResponse(const CPersistencyFileIOJob &job) __asm__("FUN_0851f6b0");
     void removeTemporaryFiles() __asm__("FUN_0851a404");
@@ -423,6 +428,8 @@ public:
     int checkHeader(const CPersistencyFileBuffer &buffer, const CHBString &fileName) __asm__("FUN_0851a42c");
 
 private:
+    void startCleanupTimer();
+
     CHBList<CPersistencyFileIOJob> m_jobs;
     CHBList<CPersistencyFileIOJob> m_finishedJobs;
     CPersistencyFileBuffer m_buffer;
