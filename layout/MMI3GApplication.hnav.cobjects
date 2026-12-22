@@ -696,6 +696,11 @@ split src/MMI3GApplication/bt/CSGBluetoothProxyMessage.cc
 split src/MMI3GApplication/bt/CSGBluetoothProxy.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceStubSend.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceProxyMessage.cc
+split src/MMI3GApplication/bt/CSGBTTelephonyProxyMessage.cc
+split src/MMI3GApplication/bt/CSGVersionInfoClientProxyMessage.cc
+split src/MMI3GApplication/bt/CSGVersionInfoStubError.cc
+split src/MMI3GApplication/bt/CSGVersionInfoStubReject.cc
+split src/MMI3GApplication/bt/CSGBTTelephonyClientBaseMessage.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp.cc
 split src/MMI3GApplication/bt/CSPHBluetoothStubResp2.cc
 split src/MMI3GApplication/bt/CSPHBtPresCtrlStubResp.cc
@@ -4133,6 +4138,12 @@ split src/MMI3GApplication/hb/CPSettingsProxyMessage.cc
 split src/MMI3GApplication/hb/CPStreamProxyMessage.cc
 split src/MMI3GApplication/hb/CPSwitchProxyMessage.cc
 split src/MMI3GApplication/hb/CPTunerProxyMessage.cc
+split src/MMI3GApplication/tuner/CSGHDTunerEngineeringProxyMessage.cc
+split src/MMI3GApplication/tuner/CSGHDTunerProxyMessage.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringProxyMessage.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerProxyMessage.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringRequest.cc
+split src/MMI3GApplication/tuner/CSGAMFMTunerEngineeringProxy.cc
 split src/MMI3GApplication/hb/CPSessionProxyMessage.cc
 split src/MMI3GApplication/hb/CPContactProxyMessage.cc
 split src/MMI3GApplication/hb/CPStatusProxyMessage.cc
