@@ -251,6 +251,7 @@ public:
     void processResponseDataSetWriteBuffer(const unsigned char *data, int size) __asm__("FUN_0890de20");
     void sendResponseError(int result) __asm__("FUN_0890e070");
     void processTimerEvent(const CHBTimerEvent *event) __asm__("FUN_08916d68");
+    void processResponseDataSetReadInt(const unsigned char *data) __asm__("FUN_0890f120");
     void retryRequest() __asm__("FUN_0891533c");
 
 private:
