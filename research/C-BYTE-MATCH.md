@@ -7770,3 +7770,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   L: bf.s`)** are one `long long` behind a `const long long &`, not a pair of ints: check the trace format for `%lld`. As a pair the
   registers of `this`, the reference and the queue permute and the zero test comes out as two plain tests
   (`addressbook/CAddressbookPresCtrl_entryRequests.cc`).
+- **A stack argument copied to a new frame slot at entry (`mov.l @(48,r14),r1; mov.l r1,@(4,r14)`) and reloaded from there**, where
+  ours reads the incoming slot each time: the parameter is `const` (a `const int`, or a reference, which is const by nature). A
+  forwarder whose callee dereferences its arguments takes references (`addressbook/CAddressbookPresCtrl_spellerResult.cc`).
