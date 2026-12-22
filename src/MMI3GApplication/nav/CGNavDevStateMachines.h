@@ -54,7 +54,7 @@ public:
     virtual void onConnectionLost();
     virtual void onError();
     virtual void onDisconnected();
-    virtual void setState(int state);
+    virtual void setState(short state);
     virtual void sendEvent(const CGNavDevEvent &event);
 
 protected:

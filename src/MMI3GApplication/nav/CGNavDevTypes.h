@@ -32,9 +32,49 @@ class CGNavDevWaypoint {
 public:
     CGNavDevWaypoint();
     CHBString toString() const __asm__("FUN_08339344");
+    void set(int v0, int v1, int v2, int v3, int v4, int v5, int v6) __asm__("FUN_08339390");
 
 private:
     int m_0[7];
+};
+
+class CGNavDevTrackpointMode {
+public:
+    CGNavDevTrackpointMode(int mode, int parameter1, int parameter2, int parameter3);
+
+private:
+    int m_0[4];
+};
+
+class CGNavDevTrailMemoryUtilization {
+public:
+    CGNavDevTrailMemoryUtilization();
+    void set(int start, int end, unsigned char usage, unsigned short trackpoints, unsigned short freeTrackpoints, unsigned short maximumTrackpoints) __asm__("FUN_083394ac");
+    CHBString toString() const __asm__("FUN_0833944c");
+
+private:
+    int m_0[4];
+};
+
+class CGNavDevDistanceToBaseline {
+public:
+    CGNavDevDistanceToBaseline();
+    ~CGNavDevDistanceToBaseline();
+    CHBString toString() const __asm__("FUN_08339250");
+
+    int m_distance;
+    int m_deviation;
+    unsigned char m_direction;
+};
+
+class CGNavDevDirectionToWaypoint {
+public:
+    CGNavDevDirectionToWaypoint();
+    ~CGNavDevDirectionToWaypoint();
+    CHBString toString() const __asm__("FUN_083391a8");
+
+    unsigned char m_direction;
+    unsigned char m_quality;
 };
 
 class CGNavDevSegments {
