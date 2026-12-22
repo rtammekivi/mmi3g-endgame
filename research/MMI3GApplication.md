@@ -4202,6 +4202,11 @@ Parked functions, with the best attempt and what was ruled out:
 - `08d3e4c0` (`CGMapViewImpl::requestShowRegion`): the firmware keeps a second, always taken branch on `isAnimated`
   (`tst; bt.s; ...; bf.s`) and ors `#514`/`#512` in each arm. Ours merges the arms or drops the branch. Ruled out: one or two `if`s,
   ternaries, a separate mode or flags local.
+- `08d33728` (`CSortedMap<int, int>::lowerBound`): the `rest` shape of `most/CHBLogDevSearch.cc` with the inlined three-way compare gives
+  all but one branch: the firmware leaves the second `bf` without a delay slot, ours fills it with the `cmp/pl` of the loop test. Ruled
+  out: other compare bodies, loop forms and flag sets.
+- `08d22690` (copy constructor of two points and a scale): the firmware loads the scale before it stores the second point, ours after.
+  Ruled out: body assignments, point and scale classes with their own copy constructors, an array of points.
 - `08d2006c`, `08d2012c` (`CGNameImageTable` lookups): the slot address is the index plus the page in the firmware
   (`mov r11,r6; add r1,r6`), the page plus the index in ours. Ruled out: `index + page`, `index[page]`, a slot reference, an inline
   slot getter, an `int` index, integer arithmetic.

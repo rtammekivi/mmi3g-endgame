@@ -64,14 +64,59 @@ void CGMapView::hideRoute(int isPrimary, const CGMapSegmentAddress &address)
     }
 }
 
-void CGMapView::deselect(int type, int id)
+extern "C" int abs(int value);
+
+void CGMapView::deselect(const CGMapSegmentAddress &segment, int id)
 {
     CGMapSelectedSegment selected;
-    int index = findSelected(selected, 0, type, id, 0);
+    int index = findSelected(selected, 0, segment, id, 0);
     if (index >= 0) {
         m_selected.remove(index, index);
         notifySelection();
     }
+}
+
+void CGMapView::select(int tile, const CGMapSegmentAddress &segment, int id)
+{
+    CGMapSelectedSegment selected;
+    if (findSelected(selected, tile, segment, id, 1) < 0) {
+        CGMapSelectedList &list = m_selected;
+        list.insert(list.count(), 1, &selected);
+        notifySelection();
+    }
+}
+
+int CGMapView::findSelected(CGMapSelectedSegment &selected, int tile, const CGMapSegmentAddress &segment, int first, int last)
+{
+    selected.m_tile = tile;
+    selected.m_level = segment.m_layer;
+    selected.m_segment = toRoadSegment(segment);
+    selected.m_first = first;
+    selected.m_last = last;
+    int index;
+    for (index = m_selected.count() - 1; index != -1; index--) {
+        if (m_selected[index] == selected)
+            break;
+    }
+    return index;
+}
+
+void CGMapView::updateLongitudeScale(const CGMapArea &area)
+{
+    int first = area.m_origin.m_y;
+    int last = area.m_height;
+    int isFirstNorth = first >= 0;
+    int isLastNorth = last >= 0;
+    if (isFirstNorth != isLastNorth) {
+        int north = abs(first);
+        int south = abs(last);
+        if (!(north > south))
+            north = south;
+        first = north;
+        last = 0;
+    }
+    if (!m_client->m_isLongitudeScaleFixed)
+        m_projection.updateLongitudeScale((first + last) / 2);
 }
 
 void CGMapView::updateVisibleTiles()

@@ -3,6 +3,7 @@
 #pragma interface
 
 #include "CHBJobThread.h"
+#include "CGCarPosition.h"
 #include "CGMap2DCtrl.h"
 
 int pthread_mutex_lock(int *mutex);
@@ -180,6 +181,7 @@ public:
     void setPerspective(const CMapPerspective &perspective) __asm__("FUN_09334e20");
     float distance() const __asm__("FUN_09334eda");
     void toMap(CGMapPosition &position, int isExact) const __asm__("FUN_093359e4");
+    void updateLongitudeScale(int latitude) __asm__("FUN_09335ca0");
     double pixelSize() const __asm__("FUN_0933575c");
     const double *matrix() const __asm__("FUN_09334d38");
     const CGMapArea &viewport() const { return m_viewport; }
@@ -221,11 +223,7 @@ public:
     int m_isReady;
     unsigned short m_width;
     unsigned short m_height;
-    int m_reservedPosition[8];
-    unsigned short m_rotation;
-
-private:
-    char m_reserved[44];
+    CGCarPosition m_carPosition;
 };
 
 struct CGMapViewOptions {
@@ -273,6 +271,7 @@ public:
 
     int m_reserved[5];
     int m_isEnabled;
+    int m_isLongitudeScaleFixed;
 };
 
 struct CMapPerspective;
@@ -412,6 +411,7 @@ private:
 
 struct CGMapSelectedSegment {
     CGMapSelectedSegment();
+    int operator==(const CGMapSelectedSegment &other) const __asm__("FUN_08d316fc");
 
     int m_tile;
     signed char m_level;
@@ -424,9 +424,13 @@ struct CGMapSelectedSegment {
 class CGMapSelectedList {
 public:
     void remove(int first, int last) __asm__("FUN_08d38944");
+    void insert(int index, int count, const CGMapSelectedSegment *segments) __asm__("FUN_08d39000");
+    const CGMapSelectedSegment &operator[](int index) const __asm__("FUN_0855e87c");
+    int count() const { return m_count; }
 
 private:
-    int m_data[13];
+    int m_count;
+    int m_data[12];
 };
 
 struct CGMapVisibleTile {
@@ -452,6 +456,7 @@ struct CGMapSegmentAddress {
     int m_segment;
     int m_level;
     int m_offset;
+    signed char m_layer;
 };
 
 class CGMapScrollSpeeds {
@@ -649,6 +654,16 @@ struct CGMapViewMode {
 class CGCarPositionData {
 public:
     void setInterval(int interval) __asm__("FUN_08d20460");
+    const CGCarPosition &position() const { return m_position; }
+
+private:
+    char m_reserved[52];
+    CGCarPosition m_position;
+};
+
+class CGMapCarTracker {
+public:
+    const CGMapViewCamera &camera() const __asm__("FUN_0933f820");
 };
 
 class CGMapView {
@@ -767,9 +782,12 @@ public:
     CNavRoadSegmentId toRoadSegment(const CGMapSegmentAddress &address) const __asm__("FUN_08d352f8");
     void showRoute(int isPrimary, const CGMapSegmentAddress &address) __asm__("FUN_08d38be8");
     void hideRoute(int isPrimary, const CGMapSegmentAddress &address) __asm__("FUN_08d38d90");
-    void deselect(int type, int id) __asm__("FUN_08d389f4");
-    int findSelected(CGMapSelectedSegment &selected, int first, int type, int id, int isExact) __asm__("FUN_08d3702c");
+    void deselect(const CGMapSegmentAddress &segment, int id) __asm__("FUN_08d389f4");
+    void select(int tile, const CGMapSegmentAddress &segment, int id) __asm__("FUN_08d391a8");
+    void updateLongitudeScale(const CGMapArea &area) __asm__("FUN_08d35590");
+    int findSelected(CGMapSelectedSegment &selected, int tile, const CGMapSegmentAddress &segment, int first, int last) __asm__("FUN_08d3702c");
     void updateVisibleTiles() __asm__("FUN_08d356e8");
+    void followCar() __asm__("FUN_08d37d64");
     void updateMatrix() __asm__("FUN_08d34d48");
     void frameComplete(const CGMapFrameEvent &event) __asm__("FUN_08d3bce4");
     void notifyZoomState() { m_client->zoomStateChanged(m_options.m_zoomState); }
@@ -787,7 +805,9 @@ private:
     int m_frameCount;
     char m_reservedClient[308 - 240];
     CGMapViewClient *m_client;
-    char m_reservedPosition[740 - 312];
+    char m_reservedTracker[732 - 312];
+    CGMapCarTracker *m_carTracker;
+    int m_reservedPosition;
     CGCarPositionData *m_carPosition;
     char m_reservedStyles[8];
     CGMapStyleSet m_styles;
