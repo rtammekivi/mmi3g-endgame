@@ -19,8 +19,8 @@ if [ "$fw_id" = hnav ]; then
 else
     sed 's/-Xmo16384k \(.*\) -Xmx18432k/-Xmo6144k \1 -Xmx8192k/' "$src/lsd.sh" > "$out/lsd.sh"
     grep -q -- '-Xmo6144k .* -Xmx8192k' "$out/lsd.sh"
-    sed "s|^--\(INSERT INTO slots.*VALUES('/dev/wms/player\)1'|\110'|" "$efs/mme/db/mme_data.sql" > "$out/mme_data.sql"
-    grep -q "^INSERT INTO slots.*VALUES('/dev/wms/player10', 1, '', 9 );" "$out/mme_data.sql"
+    sed "s|^--\(INSERT INTO slots.*VALUES('/dev/wms/player1'\)|\1|" "$efs/mme/db/mme_data.sql" > "$out/mme_data.sql"
+    grep -q "^INSERT INTO slots.*VALUES('/dev/wms/player1', 1, '', 9 );" "$out/mme_data.sql"
     sed -e 's/^BSS_A2DP.UseInternalSbcDecoder = NO$/BSS_A2DP.UseInternalSbcDecoder = YES/' \
         -e '/^BSS_A2DP.AdditionalDecoders = /d' \
         -e 's/^BSS_A2DP.AudioSink1 .* STREAM$/&, SRC_Config1/' \

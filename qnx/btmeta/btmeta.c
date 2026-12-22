@@ -49,7 +49,7 @@ static void publish(const char *out, const char *tmp, int n)
 
 int main(int argc, char **argv)
 {
-    const char *dev = argc > 1 ? argv[1] : "/dev/wms/player10";
+    const char *dev = argc > 1 ? argv[1] : "/dev/wms/player1";
     const char *out = argc > 2 ? argv[2] : "/tmp/btmeta";
     const char *tmp = argc > 3 ? argv[3] : "/tmp/btmeta.new";
     int n, len = -1;

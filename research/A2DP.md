@@ -14,12 +14,12 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw hnav`.
 
 | File | Change |
 |---|---|
-| `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; the monitor service is off as in stock |
+| `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player1`; the monitor service is off as in stock |
 | `pss_mon.cfg`, `pss_aac_mon.cfg` | the two above with `MonitorService.MonitoringEnable = 1` and the GCF trace in `/tmp/psslog*` |
 | `pss_aac.cfg` | `pss.cfg` plus an AAC endpoint (`AdditionalDecoders ..., 2, 0x80018C83E800`: MPEG-2 AAC LC, 44.1/48 kHz, VBR) |
 | `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when `/HBpersistence/a2dp_sbc` exists, else with `pss_aac.cfg`; the `_mon` variant of either when `/HBpersistence/pss_monitor` exists; starts adblink |
 | SETUP MMI > MMI 3G endgame "Bluetooth AAC audio" checkbox (model 110201, `AppSettings`) | unchecked creates `/HBpersistence/a2dp_sbc`, checked deletes it; takes effect on the next restart |
-| `mme_data.sql` | slot `/dev/wms/player10`, type 9 |
+| `mme_data.sql` | slot `/dev/wms/player1`, type 9; a new database only, which every flash makes (`FLASHING.md`: What the flash resets) |
 | `lsd.sh` | `-Dmedia.config.bt=installed`, media and Bluetooth log channels |
 
 Green menu `per 4` is MMI3GApplication's DATABASE namespace (`CDatabaseAccessPresCtrl`, sqlite). Keys follow the HMI's
@@ -110,7 +110,7 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 
 ## Source
 
-- MME probes `/dev/wms/player10` and makes one library row with `ftype = 5` (`mss_bluetooth_*`). The ftype stays 5: it
+- MME probes `/dev/wms/player1` and makes one library row with `ftype = 5` (`mss_bluetooth_*`). The ftype stays 5: it
   keeps the stream out of every browse and track list.
 - Nothing names the path: `mss_bluetooth_probe` claims any path containing `wms/player`, MME hands the slot path to
   io-media (`iom_set_device`), and MMI3GApplication makes one device per `slots` row with device ID = slot ID
@@ -122,7 +122,7 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   `AudioStreamContent`: the AUX screen `mediaMvAuxMain`, no browsing, and c20 fades in without waiting for a playing
   state.
 - The SETUP key on that screen goes to the Bluetooth settings for source 11.
-- The `/dev/wms/player10` slot follows the phone's media audio link, the way `/dev/aad/player` follows the Android
+- The `/dev/wms/player1` slot follows the phone's media audio link, the way `/dev/aad/player` follows the Android
   Auto session: MediaRm's resource manager answers MME's `pathmonitor` (one try every 2 s) by the stack's link
   state, the one its transport devctls already check (`MediaRm` state 1, trace `connstate`). `open` fails with
   `ENOENT` while no phone has A2DP up, so the slot is empty; `fstat` on a handle fails with `EBADF` once the link is
@@ -187,7 +187,7 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 
 ## Audio
 
-Phone → stack (AVDTP, `a2dp_evMediaData`) → MediaRm ring `/dev/wms/player10` → io-media `nv_bt_src_read` → DSP
+Phone → stack (AVDTP, `a2dp_evMediaData`) → MediaRm ring `/dev/wms/player1` → io-media `nv_bt_src_read` → DSP
 decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - `nv_bt_src_read` and `nv_bt_src_latm.c` read directly from `fp->_Handle` with `read()`, bypassing QNX stdio's
@@ -457,7 +457,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `BSS_AVRCP_ABSOLUTE_VOLUME`. Both directions only depend on Bluetooth being the car's active source (`a->car`), not
   on the phone's play status, as AVRCP 1.4 has the sink own the volume at any time. `a->car` is set by `0x50a`/`0x50d` and cleared by `0x514` (even if
   AVRCP fails), by the audio reader's close (`MediaRm_io_read` records the reader OCB; `MediaRm_io_close_ocb` clears
-  it so long-lived control fds on `/dev/wms/player10` do not hide the close), by A2DP link loss
+  it so long-lived control fds on `/dev/wms/player1` do not hide the close), by A2DP link loss
   (`MediaRm_GcfMsgMgr_Event_ConnectionStateCB` → `a2dp_absvol_stop`), and by `BSS_AVRCP_StopAbsoluteVolume` on a
   BT → tuner switch (which only reaches MediaRm as `0x50c` pause); `0x50c` itself leaves it set. Becoming active
   sends the car's volume to the phone. A SetAbsoluteVolume while not active leaves the car's volume and answers
@@ -574,7 +574,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## 3G Basic
 
 No DM642, so PSSBSSProcess decodes: its own SBC decoder, the resampler to 44100 (the only rate of the FPGA's ent3
-port), PCM in the `player10` ring, io-media-generic's `a2dp_player` graph (`wms_streamer`, `queue_filter`,
+port), PCM in the `player1` ring, io-media-generic's `a2dp_player` graph (`wms_streamer`, `queue_filter`,
 `damping_audio_writer`), `/dev/snd/pcmC0D0p`, INIC, amplifier. All of it is in the stock firmware, switched off in
 `pss.cfg` and `mme_data.sql`. SBC only: there is no AAC decoder.
 

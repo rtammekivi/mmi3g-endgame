@@ -1756,11 +1756,11 @@ uses, unconverted. MME owns the graph and the controls.
 
 | Layer | Android Auto | Bluetooth, for comparison |
 |---|---|---|
-| Device | `/dev/aad/player`, served by `aad` (`player.c`) | `/dev/wms/player10`, MediaRm |
+| Device | `/dev/aad/player`, served by `aad` (`player.c`) | `/dev/wms/player1`, MediaRm |
 | MME slot (`mme_data.sql`) | slot type 10 | 9 |
 | MME plugin (`mss_androidauto.c`) | `androidauto`, storage type 30, ID `01234 androidauto`, name `Android Auto` | `bluetooth`, 12 |
 | MME library, graph | one device track (`ftype` 5), `a2dp_player` | the same |
-| io-media input | `BT@48000.16.2.PCM:/dev/aad/player` (live reader, LPCM) | `BT@<rate>.16.2.<SBC\|AAC>:/dev/wms/player10`, SBC or AAC decoder |
+| io-media input | `BT@48000.16.2.PCM:/dev/aad/player` (live reader, LPCM) | `BT@<rate>.16.2.<SBC\|AAC>:/dev/wms/player1`, SBC or AAC decoder |
 | MMI3GApplication device type (DSI) | 12 (`media_list_devices.cc`) | 10 |
 | MMI3GApplication media type, controller | 9, 1: stream session, skip through the player | the same |
 | HMI source, changer, list model | 12, 9, 20362 | 11, 8, 20014 |
@@ -2129,7 +2129,7 @@ The pieces:
 - Bluetooth audio beside it: both sources are MME device tracks played by an `a2dp_player` graph under the media
   application's connection 20, and MME plays one track at a time, so there is one such graph. io-media decides per
   track which it is: `nv_track_prepare` builds the input's name from the device's stream format every time a `wms:`
-  track is prepared (`PCM` for `/dev/aad/player`, `SBC` or `AAC` for `/dev/wms/player10`); the status thread's end
+  track is prepared (`PCM` for `/dev/aad/player`, `SBC` or `AAC` for `/dev/wms/player1`); the status thread's end
   clears the flush state (`a2dp_flush_end`). In the HMI
   both are `AudioStreamContent`: a change between them deactivates the content first, which takes the progress bar
   and the artist line off the cluster and resets title and position. A phone that is connected both ways sends its

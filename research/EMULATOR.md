@@ -1647,7 +1647,7 @@ by hand, and the console's `grep` reads the log faster than `cat`. The Java HMI 
 - CD changer: the user's car has none. MMI3GApplication runs an external AudioDiskPlayer client
   (`CPExtAudioDiskPlayerDevCtrl`, `/dev/hbextmediaplayer/player`) and mme.conf enables `ExternalChanger`, but no
   car log (all of `car/out/carlogs`) has a trace of that client, MME's `hb-srvr-changer` probes only
-  `/mediadatabase`, `/fs/sd0` and `/dev/wms/player10`, and the HMI logs "[MS CD Changer] device not identified
+  `/mediadatabase`, `/fs/sd0` and `/dev/wms/player1`, and the HMI logs "[MS CD Changer] device not identified
   yet" in every boot. The ring has no node for it, as on the car.
 - The navigation and Gracenote data on the HDD. FPGA blocks: the audio TDM link to the DM642, NAD's INIC link.
 - Rear view camera: the camera's 0x41D fields 2-8 and stream are zeros. The guidelines are expected in the
