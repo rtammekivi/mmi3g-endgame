@@ -3697,3 +3697,5 @@ split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_storage.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_locale.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_hashcode.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_columns.cc
+split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_lifecycle.cc
+split src/MMI3GApplication/profilemanager/CProfileSizeList.cc
