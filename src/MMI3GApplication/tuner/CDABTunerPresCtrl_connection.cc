@@ -41,7 +41,7 @@ void CDABTunerPresCtrl::processDisconnected(const CHBNotificationEvent &event)
         m_deviceAvailable = 0;
         m_audioAvailable = 0;
         m_1672 = 0;
-        m_1668 = 0;
+        m_userAppListReceived = 0;
         m_delayResponse = 0;
         m_ipAvailable = 0;
         removeListeners();

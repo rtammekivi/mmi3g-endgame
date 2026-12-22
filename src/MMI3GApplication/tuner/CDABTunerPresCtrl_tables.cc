@@ -61,8 +61,8 @@ void CDABTunerPresCtrl::storeLastServices()
     m_storedServices.clear();
     for (int i = 0; i < list.count(); i++) {
         CDABService &service = list[i];
-        if ((short)service.getId() == (short)m_lastService.m_ensembleId) {
-            if ((char)service.getEcc() == (char)m_lastService.m_ecc)
+        if ((short)service.getId() == (short)m_lastEnsembleId) {
+            if ((char)service.getEcc() == (char)m_lastEcc)
                 m_storedServices.append(service);
         }
     }

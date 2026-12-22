@@ -61,10 +61,10 @@ void CDABTunerPresCtrl::processStatusCurrentTunerStatus(int field)
         updateSupportedAnnouncementTypes();
         if (m_ensembleId != ensembleId || m_ecc != ecc || sid != m_sid) {
             if (m_ensembleId) {
-                m_lastService.m_ensembleId = m_ensembleId;
-                m_lastService.m_ecc = m_ecc;
-                m_lastService.m_sid = m_sid;
-                trace.info(msgStoreLastIds, m_lastService.m_ensembleId, m_lastService.m_ecc, m_lastService.m_sid);
+                m_lastEnsembleId = m_ensembleId;
+                m_lastEcc = m_ecc;
+                m_lastSid = m_sid;
+                trace.info(msgStoreLastIds, m_lastEnsembleId, m_lastEcc, m_lastSid);
             }
             if (m_ensembleId != ensembleId || m_ecc != ecc) {
                 if (!m_ensembleListTimer.isRunning() && m_ensembleListReceived == 1)

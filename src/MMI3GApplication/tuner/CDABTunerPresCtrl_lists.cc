@@ -116,8 +116,8 @@ void CDABTunerPresCtrl::storeLastEnsemble()
     m_storedEnsemble.clear();
     for (int i = 0; i < list.count(); i++) {
         CDABEnsemble &ensemble = list[i];
-        if ((short)ensemble.getId() == (short)m_lastService.m_ensembleId) {
-            if ((char)ensemble.getEcc() == (char)m_lastService.m_ecc) {
+        if ((short)ensemble.getId() == (short)m_lastEnsembleId) {
+            if ((char)ensemble.getEcc() == (char)m_lastEcc) {
                 m_storedEnsemble = ensemble;
                 return;
             }

@@ -3724,6 +3724,9 @@ split src/MMI3GApplication/tuner/CDABTunerPresCtrl_events.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_methods.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_connection.cc
 split src/MMI3GApplication/tuner/CDABTunerPresCtrl_statusDispatch.cc
+split src/MMI3GApplication/tuner/CDABTunerPresCtrl_userApps.cc
+split src/MMI3GApplication/tuner/CDABTunerPresCtrl_flagArray.cc
+split src/MMI3GApplication/tuner/CDABTunerPresCtrl_ctor.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CTIMTunerPresCtrl_request.cc
 split src/MMI3GApplication/tuner/CTIMTunerAttribute_set.cc

@@ -170,9 +170,9 @@ void CDABTunerPresCtrl::processResultSeekService(int error)
     }
     m_seekState = METHOD_IDLE;
     triggerNextMethodAfterAbort();
-    if (!isMethodRunning() && !m_ensembleId && m_lastService.m_ensembleId) {
+    if (!isMethodRunning() && !m_ensembleId && m_lastEnsembleId) {
         trace.info(msgReselect);
-        requestSelectService(2, m_lastService.m_sid, m_lastService.m_ensembleId, m_lastService.m_ecc, undefinedScidi, 0);
+        requestSelectService(2, m_lastSid, m_lastEnsembleId, m_lastEcc, undefinedScidi, 0);
     }
 }
 
