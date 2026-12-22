@@ -3007,7 +3007,9 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   from a `long long` or from another struct, or built by an inline function), `(hi << 32) | lo` (leaves the `or`s),
   locals and an inline wrapper do not keep the pseudo apart.
 - Skipped in 0x8770000-0x87cffff, not functions of their own: `0877b8ba 08797410 0878f524 0879d2ac 087a4ad8 087ae380
-  087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue.
+  087be91c 087c1a5c 087cfe34` start inside another function or are static initialiser glue. First instructions of
+  four of them, from the vtables and the bytes ahead of the entry: `0877b8ba` at `0877b8b8`, `087a4ad8` at `087a4ad4`,
+  `087be91c` at `087be918`, `087d9abc` at `087d9ab8` (`CPMMEFolderSelectsFake::setMediaId`, vtable slot 8).
 
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
