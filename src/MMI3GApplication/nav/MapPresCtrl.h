@@ -307,6 +307,7 @@ public:
     SGPosition locationPosition() const __asm__("FUN_08569c28");
     void show(const CLocation &location) __asm__("FUN_08569e4c");
     CFlagList destinationFlags() const __asm__("FUN_0856a310");
+    void sendCommand(const CHBString &command) __asm__("FUN_08569b00");
     void notify(int change) __asm__("FUN_0856a594");
     void readLocationPosition() __asm__("FUN_0856a61c");
     void onNavPresEvent(const CNavEvent &event) __asm__("FUN_0856b938");
@@ -402,6 +403,8 @@ public:
     CHBString toString() const __asm__("FUN_08560168");
 
     SGPosition m_position;
+    const short &rotation() const { return reinterpret_cast<const short &>(m_index); }
+
     unsigned short m_index;
     float m_scale;
 };
@@ -647,6 +650,17 @@ public:
     void scrollInDirection(unsigned short ticks, const CScrollStep &step) __asm__("FUN_08d2bf14");
 };
 
+class CMapView {
+public:
+    CMapView();
+    ~CMapView();
+
+    int m_longitude;
+    int m_latitude;
+    short m_rotation;
+    int m_zoomIndex;
+};
+
 class CMapPresBase {
 public:
     virtual void vf00();
@@ -661,7 +675,7 @@ public:
     virtual void vf24();
     virtual void vf28();
     virtual void vf2c();
-    virtual void vf30();
+    virtual void updateZoom(float zoom);
     virtual void updateZoomLevels(const CZoomLevelList &levels);
     virtual void updateZoomIndex(int index);
     virtual void setRotation(short rotation);
@@ -682,7 +696,7 @@ public:
     virtual void vf78();
     virtual void vf7c();
     virtual void updateAvailableRoutes(const CRouteList &routes);
-    virtual void vf84();
+    virtual void updateView(const CMapView &view);
     virtual void updateZoomArea(const bool &visible, int enabled);
     virtual void vf8c();
     virtual void vf90();
@@ -754,7 +768,8 @@ protected:
     int m_orientation;
     char m_124[16];
     CMapFeatures m_features;
-    char m_144[60];
+    char m_144[56];
+    float m_zoom;
     CZoomLevels m_zoomLevels;
     int m_zoomIndex;
     char m_224[12];
@@ -876,6 +891,8 @@ public:
     void requestGetNumberOfPOIs() __asm__("FUN_08561e4c");
     void requestGetInfoForPosition() __asm__("FUN_08562010");
     void requestRBSetPosition(const int &origin) __asm__("FUN_08562158");
+    void updateViewPort(const SGMapViewPort &viewPort, const int &status) __asm__("FUN_085635b0");
+    int isRotationSendable(const int &state) __asm__("FUN_08560bac");
     void scroll() __asm__("FUN_08562328");
     void requestStartScrollToDirection(const unsigned short &direction) __asm__("FUN_08562680");
     void onRouteBrowserUpdate(int kind) __asm__("FUN_08560ac0");
@@ -923,6 +940,7 @@ private:
     }
     int canOfferJunction() const { return m_offeredView == MANOEUVRE_VIEW_NONE || m_offeredView == MANOEUVRE_VIEW_FIRST; }
     int isMapView(unsigned int view) const { return view == m_viewIndices[0]; }
+    int isViewMoving() const { return m_mode == 3 || m_mode == 5; }
     int isPositionInViewPort() const { return m_mode == 2 || m_mode == 3 || m_mode == 5; }
 
     CMapInfoService *m_infoService;
@@ -952,7 +970,9 @@ private:
     int m_screenWidth;
     int m_screenHeight;
     int m_mode;
-    char m_1912[12];
+    int m_demoSpeed;
+    int m_1916;
+    int m_scaleInMetres;
     int m_activeRoute;
     int m_hasDestinationFlags;
     CViewFreeze m_viewFreeze;
