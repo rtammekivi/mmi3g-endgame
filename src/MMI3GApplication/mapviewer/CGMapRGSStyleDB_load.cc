@@ -121,8 +121,8 @@ public:
     void load() __asm__("FUN_08d5596c");
 
 private:
-    enum { StylePart = 4, MaximumFonts = 50, BarBitmapAmount = 3 };
-    enum Bargraph { BarBitmaps = 1, BarFilled = 2, BarBitmapsFilled = 3 };
+    enum { StylePart = 4, MaximumFonts = 50, BarImageAmount = 3 };
+    enum Bargraph { BarStacked = 1, BarSteps = 2, BarStackedInverted = 3 };
 
     void *m_vtable;
     void *m_provider;
@@ -144,10 +144,10 @@ private:
     CGMapRect m_signArea;
     CGMapRectPoint m_barPosition;
     CGMapRectPoint m_barOffset;
-    short m_barLength;
-    CGMapRectPoint m_barSize;
-    const int *m_barBitmaps;
-    unsigned m_barBitmapAmount;
+    unsigned short m_barBackground;
+    CGMapRectPoint m_barBackgroundPosition;
+    const int *m_barImages;
+    unsigned m_barImageAmount;
     const CGMapSignLine *m_currentLine;
     const CGMapSignPart *m_currentParts;
     unsigned m_currentPartAmount;
@@ -281,17 +281,17 @@ void CGMapRGSStyleDB::load()
     if (m_finder.findValues(m_key, bar, amount) && bar) {
         m_bargraph = bar[0];
         m_key.set(s_barBitmaps, StylePart);
-        m_finder.findValues(m_key, m_barBitmaps, m_barBitmapAmount);
-        const int hasBitmaps = m_bargraph == BarBitmaps || m_bargraph == BarBitmapsFilled;
-        if (hasBitmaps) {
-            if (m_barBitmapAmount != BarBitmapAmount)
+        m_finder.findValues(m_key, m_barImages, m_barImageAmount);
+        const int isStacked = m_bargraph == BarStacked || m_bargraph == BarStackedInverted;
+        if (isStacked) {
+            if (m_barImageAmount != BarImageAmount)
                 hbAssertFailed(288, s_file);
             m_barPosition = CGMapRectPoint(bar[1], bar[2]);
             m_barOffset = CGMapRectPoint(bar[3], bar[4]);
         }
-        if (m_bargraph == BarFilled) {
-            m_barLength = bar[1];
-            m_barSize = CGMapRectPoint(bar[2], bar[3]);
+        if (m_bargraph == BarSteps) {
+            m_barBackground = bar[1];
+            m_barBackgroundPosition = CGMapRectPoint(bar[2], bar[3]);
             m_barPosition = CGMapRectPoint(bar[4], bar[5]);
         }
     }
