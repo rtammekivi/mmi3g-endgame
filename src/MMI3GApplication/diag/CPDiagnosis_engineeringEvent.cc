@@ -181,11 +181,11 @@ void CPDiagnosis::processEvent(const CSPPersistenceEngineeringNotificationEvent 
             case 0x5ff0303:
             case 0x5ff0304:
             case 0x5ff0305:
-            case 0x9fff001:
-            case 0x9fff002:
-            case 0x9fff003:
-            case 0x9fff004:
-            case 0x9fff005:
+            case ~0xf6000ffe:
+            case ~0xf6000ffd:
+            case ~0xf6000ffc:
+            case ~0xf6000ffb:
+            case ~0xf6000ffa:
             case 0xafff001:
             case 0xafff002:
             case 0xafff003:
