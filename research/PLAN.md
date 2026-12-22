@@ -163,8 +163,8 @@ file each (`research/dev-ipc.md`).
 
 ## dev-mlb
 
-Harman's MLB resource manager, GCC 3.4.4 `-m4a` C, 133 functions behind the asm-first link; functions go to C one
-file each (`research/dev-mlb.md`).
+Harman's MLB resource manager, GCC 3.4.4 `-m4a` C behind the asm-first link, in C but for two functions: `fpgaAttach`
+and `rxThread` (`research/dev-mlb.md`).
 
 ## layermanager
 

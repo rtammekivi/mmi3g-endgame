@@ -6847,3 +6847,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `void *mutex` stays behind `e->data = data;`, a `pthread_mutex_t *mutex` moves ahead (dev-mlb `queueGetWriteDataExt`).
 - **`cmp; movt; neg; and` for a wrap**: `next = x + 1; if (next >= n) next = 0; x = next;`; the ternary branches
   (dev-mlb `queueReadDone`).
+- **Two copies of a long block that differ only before it** (GCC 3.4): not two calls in the source. `bb-reorder` copies
+  a shared block of up to about 96 bytes. Write the block once after the `if` chain; only the differing call goes in the
+  arms. The reference counts, and with them the callee-saved registers, then fit (dev-mlb `deviceRun`).
+- **A shared `printf` tail split just before its `jsr`**: another tail ends in a call through the same register with
+  the same argument and shares only the call. Check that callee's return type: a function pointer returning `int`
+  merges with `putchar`, one returning `void` does not (dev-mlb `ioDevctl`).
+- **Reload registers one step off through the end of a function** (GCC 3.4): they rotate `r0`, `r1`, `r2` in source
+  order. Swap the arms of the last `if` before the first difference, or reorder the `case`s (dev-mlb `ioDevctl`).
+- **A second loop's counter in another register**: it has its own variable (dev-mlb `deviceRun`).
+- **`.data` order** (GCC 3.4): statics come out as they are first needed, after every non-static object, whatever the
+  order in the source.
