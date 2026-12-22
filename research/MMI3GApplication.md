@@ -4146,7 +4146,11 @@ Parked functions, with the best attempt and what was ruled out:
   through the nearer jump the earlier range checks use.
 - `CSNCNavLocationInputImpl::requestSDS_TranslateList` (081e291c), about 20 words: a 1 is stored in the slot of the result
   flag before the text loop and never read, and each entry's offset from the texts is added back. Tried: the flag set in
-  the count check, the offset as a local.
+  the count check, the offset as a local. The flag's slot lies behind the spilled parameters, so it is a pseudo reload
+  spilled (all of r8-r13 are taken over the loop) and the 1 was still live at allocation; ours deletes the set as dead and
+  the flag gets r8 behind the loop. Ruled out: the 1 set inside the loop (first or last statement), the flag preset to
+  zero, declared first; the offset in two steps, `unsigned`, integer casts, an index into `m_entries`, the text bound to
+  a reference first (83 lines). `volatile` stores the 1 but puts the slot elsewhere.
 - `CRouteManager::checkRouteAfterInterDestination` (081fef64), registers: `this` and the done flag swap r11/r13, and the stop test
   keeps `^ 1` in r0 behind the flag test where GCC makes `movt`. `-fno-cse-follow-jumps -fno-cse-skip-blocks -fcrossjumping` gives
   the accessor address its r8 before and inside the loop. Inline helpers for the stop test and for the scout job keep both flag
