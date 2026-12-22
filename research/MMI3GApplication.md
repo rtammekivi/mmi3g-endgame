@@ -2571,16 +2571,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   returned status into r2 (`cmp/eq r2,r1`), while ours swaps them. Ruled out: `code != o.code` (loads swap too),
   `!(a == b)` forms, a free `operator!=` with either argument order, an `unsigned` code, and a named `ok` local
   (grows the frame by 8).
-- Parked: `0884c4e8` (`processStatusStandheizung(self, int which, int error)`: on error `trace.warning`, else
-  `received = 1` and, with a sink, per record position (`which == -1 || which == pos`, an inline returning `int`):
-  1 or 0 calls 0884c34c, 2 and 5 pass `propByte(091e43da(handle) + 0x208/0x250) & 1` to sink vt[27]/vt[28], 3 passes
-  the byte at +0x220 to vt[32] and traces the sink's +0x198, and 8..26 calls 0884b3bc). Ours computes
-  `which == -1` once into r13 and reuses it in every test. The firmware recomputes it per block and shares it only
-  between the last two tests, so its register use differs throughout. Ruled out: `-fno-gcse` in a separate unit (same
-  output), and bool `||` spelled inline (adds `extu.b`).
-  Retry 881e, not tried yet: a test recomputed per block is what a loop note between the blocks gives (cse does not
-  carry the value across it, see "a loop that never runs" in `research/C-BYTE-MATCH.md`); no source is kept for this
-  function, so it has to be rewritten from the dump first.
 - Parked: `08872fd4` (DrivingState signal, `SSubOwner` in `forwarders.cc`: on no error, `switch` on the byte at
   `091f7a4e(state.handle) + 0x1d8` (1 and 2 call listener vt[13] with 0 and 1), an `isEnabled(64)` debug of
   +0x1a8 (word), +0x1d8, +0x1c0, (uchar)+0x1f0 and (uchar)+0x208, then listener vt[19]/vt[20] with

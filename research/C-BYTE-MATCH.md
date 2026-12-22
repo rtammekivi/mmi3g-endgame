@@ -9188,3 +9188,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - `const int hasAll = a && b; if (hasAll)` gives `negc`/`negc`/`tst r1,r2`; `if (a && b)` on the same operands adds `and` and `extu.b`.
 - When only the order in which the prologue stores parameters differs, declare the by-value parameters `const`. Reference parameters on the stack are
   copied into the frame at entry, pointer parameters are read from their slot: a frame that is too small by 4 per parameter means references.
+- **A large offset loaded twice in one block (`mov.w X,r1; add r1,r4` before each of two calls) where ours keeps it
+  in a saved register: one of the two addresses is computed, not written.** `rec + 0x208` twice is shared by cse.
+  An inline `element(rec, index) { return rec + 0x1a8 + index * 24; }` for one of them only becomes the constant
+  0x208 in combine, after cse, so it gets its own load and the function addresses around it take the saved
+  registers (MMI3GApplication `processStatusStandheizung`). In `a || b` joined with `or`, the operand written
+  second is the destination: `or r8,r1` for `range || all` with `all` in r8.
