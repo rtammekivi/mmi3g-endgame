@@ -8033,3 +8033,9 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   stands between the two.
 - Block-mode locals (arrays, structs, objects with a vtable) take the frame in declaration order, address-taken scalars come after them: an
   object at the start of the frame that has no visible data probably has a virtual function.
+- C, not C++: `tst r1,r2` on two `movt`/`negc` flags (`a && b` on comparisons) has no `extu.b` in C, C++ adds one because its comparisons are
+  `bool`. Trace strings with C-style function names (`tmc_most_decoder_get_location`) point the same way.
+- `const` parameters (`T *const x, const int y`) are never overwritten: a last use through a copy (`mov r9,r0; shld; and #1,r0`,
+  `mov r10,r1; add #64,r1`) where ours works in place means the parameter was `const`.
+- A character used as `p[i]` in every test, without a variable, is loaded without extension and extended at each comparison (`exts.b`); a `char`
+  local is extended at the load.

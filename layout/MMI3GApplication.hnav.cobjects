@@ -6543,6 +6543,8 @@ split src/MMI3GApplication/navcore/tmc/tmcMessageStorage.cc
 split src/MMI3GApplication/navcore/tmc/tmcSourceDriver.cc
 split src/MMI3GApplication/navcore/tmc/CTmcEventDecoder.cc
 split src/MMI3GApplication/navcore/tmc/CTmcLocationDecoder.cc
+split src/MMI3GApplication/navcore/tmc/tmcRouteCache.c
+split src/MMI3GApplication/navcore/tmc/tmcSourceSelection.c
 split src/MMI3GApplication/mapviewer/MapPresCtrlConv.cc
 split src/MMI3GApplication/mapviewer/MapPresCtrlTables.cc
 split src/MMI3GApplication/mapviewer/CMapPresCtrlHelper.cc

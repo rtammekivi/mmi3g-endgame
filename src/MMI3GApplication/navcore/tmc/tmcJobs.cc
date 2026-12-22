@@ -15,8 +15,9 @@ int portValid(int port) __asm__("FUN_081fb76e");
 int receiveCallback(int result, int code) __asm__("FUN_0825f320");
 bool openJobQueue(TmcJobQueue *queue) __asm__("FUN_0825f0ac");
 
-int sendJob(TmcJobQueue *queue, const TmcJob *job, unsigned size, int verbose)
+int sendJob(TmcJobQueue *queue, const void *data, unsigned size, int verbose)
 {
+    const TmcJob *job = (const TmcJob *)data;
     if (!job)
         return -4;
     unsigned length = queue->m_overhead + size <= sizeof(TmcValueJob) ? queue->m_overhead + size : size;
