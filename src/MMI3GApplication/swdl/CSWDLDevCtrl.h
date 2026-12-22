@@ -143,6 +143,7 @@ public:
     void setDeviceNames(const CSwdlDeviceNameList &names) __asm__("FUN_086347e8");
     void setReleaseNames(const CSwdlStringList &names) __asm__("FUN_086345e0");
     void requestSetDlServer(const CHBString &server) __asm__("FUN_08634024");
+    void requestRestartHU() __asm__("FUN_086343c0");
     void requestSetRelease(const CHBString &release) __asm__("FUN_086340a0");
     void requestSetDeviceInfo(const CSwdlDeviceInfo &info) __asm__("FUN_08634434");
 
@@ -172,6 +173,7 @@ public:
     void requestSetRelease(const CHBString &release) __asm__("FUN_08627c64");
     void requestSetDownloadMode(const int &mode) __asm__("FUN_08623b34");
     void requestReboot(const int &reason) __asm__("FUN_086242c4");
+    void requestRestartHU() __asm__("FUN_086239c8");
     void resumeDownload() __asm__("FUN_0862c01c");
     void selectConfiguredFiles() __asm__("FUN_08628b64");
     int setSelectionForFile(const CHBString &line) __asm__("FUN_08628738");

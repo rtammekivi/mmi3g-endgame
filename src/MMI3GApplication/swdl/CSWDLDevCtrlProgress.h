@@ -50,6 +50,7 @@ private:
 struct CSwdlDownloadProgress {
     CSwdlDownloadProgress();
     CSwdlDownloadProgress &operator=(const CSwdlDownloadProgress &progress) __asm__("FUN_0861cb7c");
+    int operator==(const CSwdlDownloadProgress &progress) const __asm__("FUN_0861c974");
     int operator!=(const CSwdlDownloadProgress &progress) const __asm__("FUN_0861c9c0");
 
     int m_device;
@@ -170,6 +171,9 @@ private:
     void clearFlashTimers() __asm__("FUN_0861e550");
     void stopFlashTimer(const CHBString &text) __asm__("FUN_0861e518");
     void continueFlashing() __asm__("FUN_0861e494");
+    void clearPendingDevices(const CHBString &device) __asm__("FUN_0861e2e4");
+    void clearRequestedDevices(const CHBString &device) __asm__("FUN_0861e374");
+    void clearReconnectingDevices(const CHBString &device) __asm__("FUN_0861e404");
     void updateConnectionInfo() __asm__("FUN_0861cc1c");
     int taskOfModule(const CHBString &text) __asm__("FUN_0861cd0c");
     int taskOfDevice(const CHBString &text) __asm__("FUN_0861cea0");
