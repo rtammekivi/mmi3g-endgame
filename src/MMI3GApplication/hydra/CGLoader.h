@@ -19,6 +19,7 @@ public:
     static bool create(CHeapManagement *heap, CHeapReference &loader) __asm__("FUN_09246200");
     void addResource(CGResource *resource, unsigned index) __asm__("FUN_092462a0");
     bool hasResource(CGResource *resource) __asm__("FUN_09246318");
+    int canAddResource(CGResource *resource, unsigned index) __asm__("FUN_09246340");
     CGResource *getResource(unsigned index) __asm__("FUN_092463cc");
     void removeResources() __asm__("FUN_092463de");
     unsigned long long getSize() __asm__("FUN_092463fa");
