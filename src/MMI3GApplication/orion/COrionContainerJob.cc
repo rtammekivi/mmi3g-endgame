@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fno-builtin -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fomit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra -Isrc/MMI3GApplication/orion */
 /* asmtree-syms: _ZN8CHeapJobC2Ev=0x08ca7748 _ZN26CHeapLoadableMemoryPointerD1Ev=0x08cc48ec _ZN12CHeapJobBase7waitJobEP6CMutex=0x080b7ea4 _ZTV18COrionContainerJob=0x09828e9c _ZN18COrionContainerJobC1ER14COrionDatabaseP11COrionIndex=0x08ce0b3c _ZN18COrionContainerJobC1ER14COrionDatabaseP11COrionIndex=0x08ce0b3c _ZN18COrionContainerJob7waitJobEP6CMutex=0x08ce0d14 _ZN18COrionContainerJob20invalidateDataBufferEv=0x08ce0cd4 memcmp=0x0804b44c */
-#include "COrionJobs.h"
+#include "COrionContainerObject.h"
 
 extern "C" int memcmp(const void *left, const void *right, unsigned size);
 

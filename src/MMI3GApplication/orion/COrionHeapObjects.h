@@ -128,22 +128,6 @@ public:
     SOrionIndexChild *m_children;
 };
 
-class COrionContainerObject : public CHeapObject {
-public:
-    enum { Type = 40 };
-
-    COrionContainerObject(COrionDatabase &database, COrionIndex *parent, CHeapObjectBasePointer *basePointer);
-    static Bool create(CHeapLoadableMemoryPointer &memory, COrionDatabase &database, COrionIndex *parent,
-                       CHeapObjectBasePointer *basePointer, COrionContainerObject *&object) __asm__("FUN_08cea818");
-    virtual ~COrionContainerObject();
-    virtual void getDescription(char *description);
-    static void operator delete(void *memory) __asm__("FUN_080b6afc");
-
-    COrionDatabase *m_database;
-    COrionIndex *m_parent;
-    char m_data[8];
-};
-
 class COrionIndexLoader : public CHeapObjectLoader {
 public:
     virtual bool load(CHeapObjectBasePointer *pointer, void *context);

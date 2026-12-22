@@ -7526,6 +7526,11 @@ split src/MMI3GApplication/orion/COrionDatabase_containers.cc
 split src/MMI3GApplication/orion/COrionIndex.cc
 split src/MMI3GApplication/orion/COrionIndexJob.cc
 split src/MMI3GApplication/orion/COrionContainerJob.cc
+split src/MMI3GApplication/orion/COrionContainerObject_create.cc
+split src/MMI3GApplication/orion/COrionContainerObject.cc
+split src/MMI3GApplication/orion/COrionContainerObject_createObjects.cc
+split src/MMI3GApplication/orion/COrionContainerCreation.cc
+split src/MMI3GApplication/orion/positionParts.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_viewStates.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_objectFlags.cc
 split src/MMI3GApplication/mapviewer/CGMapViewerApp_routes.cc
