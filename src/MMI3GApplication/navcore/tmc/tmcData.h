@@ -111,7 +111,9 @@ typedef struct TmcEventInfo {
     unsigned m_urgency : 2;
     unsigned m_class : 5;
     unsigned m_group : 5;
-    unsigned m_reserved18 : 14;
+    unsigned m_quantifier : 5;
+    unsigned m_kind : 4;
+    unsigned m_reserved27 : 5;
 } TmcEventInfo;
 
 typedef struct TmcDataListener {
@@ -267,6 +269,8 @@ int tmcReceiveData(const unsigned char *bytes, int count, int time, int id) __as
 
 unsigned tmcBaseEvent(unsigned event) __asm__("FUN_08255c58");
 int tmcEventQuantifier(unsigned event, short *value, int kind, int number) __asm__("FUN_08255d24");
+void tmcMessageClasses(const TmcMessageData *message, unsigned *classes) __asm__("FUN_08255c0c");
+unsigned tmcEventKind(unsigned event) __asm__("FUN_08255dd0");
 const TmcEventPart *tmcEventParts(unsigned event) __asm__("FUN_08255e24");
 int tmcDataTime(void) __asm__("FUN_08261dd4");
 
