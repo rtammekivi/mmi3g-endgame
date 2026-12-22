@@ -2572,11 +2572,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   the callee-saved registers differ, the firmware keeps 15 and 13 in r11/r12, ours 4 and 15. Named locals for one package, by-value
   `insert`, a zero local, another pinned register and the getInstance position give the same or worse.
 - Skipped: `088e75d4` (`~CDomainSupportPackage` D1): the function starts at `088e75d0`, so the entry has to move first.
-- Parked: `088e2c2c` (`phoneActivity(activity, external)`: store into `m_284`/`m_288`, `m_data.phoneActivity = (m_284
-  || m_288)`, trace all three): the firmware forms the `m_data` base (`mov r10,r3`, `add #56,r3` in the first test's
-  delay slot) before `any = 0` in r7; ours computes `any` into r3 first, or merges the tests with `or` once the
-  fields are not read through accessors. `int`/`bool` locals, `?:`, `||`, data setters taking both fields and a
-  data reference or pointer local don't give it.
 - Parked: `088e4b88` (the `088e4c64` persistence defaults with bytes 60/30/1/1 and one more `requestWriteInt`): only
   registers differ, the firmware keeps the shared `1` in r9 and `operator[]`'s address in r10, ours the reverse. An
   `unsigned char`/`int`/`bool` local for the 1, a data reference and passing the 1 to the later write don't swap them.

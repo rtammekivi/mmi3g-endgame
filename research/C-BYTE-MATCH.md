@@ -7892,3 +7892,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **An address held in an argument register (r5, r6) with no visible use for it**: it is an argument of the next
   call that the decompiler dropped. `&status` kept in r5 up to a virtual call means the call takes it
   (`listener->updateStatus(status)`); read the registers live at each `jsr` before trusting a decompiled argument list.
+- **A member base formed early and the stored value read back through it** (`mov r10,r3; add #56,r3` before the
+  flag, `mov.l @(r0,r3),r1` for the trace after the store): store through the data object's setter and read through
+  its `const int &` getter (`m_data.setPhoneActivity(a || b); trace.info(.., m_data.getPhoneActivity())`). A getter
+  returning by value or a direct member read forwards the stored register instead.
