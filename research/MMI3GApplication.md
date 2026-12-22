@@ -765,7 +765,6 @@ Parked:
 - Parked: 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
   call with `subc/not/and` and tests `a!=0, b!=0` with `tst`), about 20 local-static leftovers (string pointer register swap), 10 locked-serialize
   variants with a 3-arg op, 4 proxy ctors.
-- Media/browser/DVD/external-media round (mmi-med3) parked: `085d1ac4` (D1 of `media/CExtMedMultiCtor.cc`'s class: with the ctor's `register int k __asm__("r0") = 128` index, all but the prologue schedule; the firmware loads `#128` into r0 before the `r14`/`pr` pushes, ours after; a laundered `k`, `"=z"` and `-fno-optimize-sibling-calls` were worse or the same).
 - Bluetooth round 13 (`bt/CBTTraceLeft.cc`, `CBTSmallLeft.cc`, `CBTSmallNosibLeft.cc`, `CBTSmallTraceNosibLeft.cc`, `CBTCountLeft.cc`, `CBTListTraceLeft.cc`, `CBTSyncCopyLeft.cc`, `CBthsSMSProxyLeft.cc`, `CGBluetoothDevCtrlLookup.cc`): a callee declared `int` instead of `void` calls through `r0`
   (the `FUN_08737d6c` copies); the `CGBluetoothDevCtrl` lookup handlers are `trace; getArg(cmd, arg, local)...; findDev(key)` with `info`/`warning` arms
   (`const int t = a` for a `const int &` argument, `v != 0` into `negc`, `unsigned char` parameters for `extu.b`).

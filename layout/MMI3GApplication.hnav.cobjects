@@ -4710,6 +4710,7 @@ split src/MMI3GApplication/media/CMediaTextWide.cc
 split src/MMI3GApplication/media/CMediaTextConvert.cc
 split src/MMI3GApplication/media/CExternalMediaPlayerLogDevRangesStaticInit.cc
 split src/MMI3GApplication/media/CMediaPresListener_dtor.cc
+split src/MMI3GApplication/media/CSGExternalMediaPlayerMultiService_dtor.cc
 split src/MMI3GApplication/audio/listMatchApply.cc
 split src/MMI3GApplication/audio/CGTelAudioHandler.cc
 split src/MMI3GApplication/audio/subsystemCtor.cc
