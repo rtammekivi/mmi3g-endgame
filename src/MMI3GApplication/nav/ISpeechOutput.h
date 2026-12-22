@@ -16,7 +16,7 @@ public:
     virtual int isIdle() = 0;
     virtual void speakHour(signed char hour) = 0;
     virtual void speakMinute(signed char minute) = 0;
-    virtual void v52() = 0;
+    virtual void speakRoad(short road, int part) = 0;
     virtual void v56() = 0;
     virtual void speakExit(int exit, int part) = 0;
     virtual void v64() = 0;
@@ -24,7 +24,7 @@ public:
     virtual void v72() = 0;
     virtual void v76() = 0;
     virtual void v80() = 0;
-    virtual void v84() = 0;
+    virtual void speakExitNumber(short number) = 0;
     virtual void v88() = 0;
     virtual void v92() = 0;
     virtual void finishAt(int time) = 0;
