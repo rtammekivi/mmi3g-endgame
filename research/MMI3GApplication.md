@@ -3984,8 +3984,12 @@ Parked functions, with the best attempt and what was ruled out:
   copy, `const` pointer, second load from the source, pointer set before the length clamp, iterator class, gcse/cse flags.
 - `081b914c` (`CTMCServiceListProperty` ctor, 13 lines, schedule only): the sibling `081b9034` matches from the same source; here
   rows and columns are both 4. The best of about 40 statement orders and constant types is 8 lines (columns before functionId).
+  Also ruled out: chained assignment of the two sizes, a pointer to the sizes, a named size (int, char, const), a loop.
 - `081d044c` (`CHBList<char>` copy ctor, 3 lines; same code as `08085a24`): ours stores the data pointer before `add #12` of the
   default's address. Best: `char *data = allocate(..); m_data = data; *(&m_default) = other.m_default;`. The template gives 15.
+  The remaining tie is in sched2: the store of the data pointer and `add #12` are ready in the same cycle and ours takes the
+  store first. Ruled out: the count through `count()`, placement new for the default, assignment through an inline helper
+  (reference and pointer), all members assigned in the body, the address of the default taken before the data store.
 
 
 ## Hydra server (0x80b)
@@ -4041,6 +4045,15 @@ Parked functions, with the best attempt and what was ruled out:
   - `080d39e0` (`CGTmcShmDevCtrl::responseTmcMessages`): the first test of the inner line loop compares a separate zero
     (`mov #0,r2`) with the count, ours compares the counter. The rest needs `else { while (0) {} if (debug enabled) ... }`.
     Ruled out: loop forms, the counter's scope and type, inline helpers, single flags. `080d5f4c` has the same shape.
+    The separate zero is a variable of its own that holds 0 when the line loop starts and is referred to again further down:
+    cse then keeps it as the register of the copied entry test (`C-BYTE-MATCH.md`, "First loop test against a zero of its own").
+    In the firmware it has one set and one use left at allocation, so its `mov #0` is put next to the compare. With
+    `int once = 0;` in the loop body and `while (once) {}` in the `else` branch the first cse makes the substitution, but the cse
+    run after gcse undoes it (`once` and `j` are in one block path, and gcse has folded the later use). A preset `int isDebug`
+    assigned from the second `isEnabled` keeps the substitution but also keeps a register (`mov #0,r9` per pass). Still open:
+    a shape where the zero is not known in the second cse run (a label between its set and the loop). Ruled out as well: the
+    zero declared at function scope, before the outer `if` or before the outer loop; the line dump as the `else` branch (block
+    order turns over); a second empty `while (once)` before the constructor, before or after the dump.
   - `080de2bc` (`CGTmcDataHandler::requestTmcData_Details`): same shape and the same separate zero in the inner line loop; the `else`
     branch also forms the address of the trace object again, ours keeps it in `r13`. All but 11 lines match. Ruled out: counter
     scope and type, do-while wrappers, inline helpers, references to the trace, `max-cse-path-length`, single flags.
@@ -4139,6 +4152,10 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
   delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
   reads, parameter types and flags ruled out.
+  With `int direction = oppositeDirection(...)` as a local before the call the registers are right and only that order is left.
+  In sched2 the frame pointer copy and the byte load become ready in the same cycle after the `pr` push and ours issues the
+  copy first; the load depends on the pushes (not unchanging). Ruled out: a `const` field view of the candidate, `const` block and
+  position parameters, a `const` local for the byte or the direction.
 - Parked `082028e8` (`CGrmRouteGuidance::check`): with `-fno-gcse` and "start requested and already running" as an `if` before the
   `switch`, only a second `request == 1` test is left over; the firmware jumps past it. With gcse `this + 24` is shared and the
   registers change. The plain `switch` has the right length and the arms in the wrong order.
