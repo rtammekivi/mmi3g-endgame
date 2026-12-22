@@ -140,6 +140,7 @@ struct CSecSettings {
 };
 
 class CSpeechAnnouncement;
+class CSpeechPhrase;
 struct CSecLanguageCode;
 
 class CAnnouncementSource {
@@ -201,6 +202,14 @@ public:
     void connectGrammar() __asm__("FUN_08302d2c");
     void waitForLanguage() __asm__("FUN_08301eec");
     void startPhonemeLoader() __asm__("FUN_083011dc");
+    void buildWaypointGuidance(const CSpeechAnnouncement *announcement) __asm__("FUN_082f839c");
+    void buildTurnOffPreparation(const CSpeechAnnouncement *announcement) __asm__("FUN_082f85c0");
+    void buildTurnOffApproach(const CSpeechAnnouncement *announcement) __asm__("FUN_082f86f0");
+    void buildRoundaboutApproach(const CSpeechAnnouncement *announcement) __asm__("FUN_082f8990");
+    void buildCombination(CSpeechPhrase *phrase, const CSpeechAnnouncement *announcement) __asm__("FUN_082f9094");
+    CSpeechPhrase *followingAddition(const CSpeechAnnouncement *announcement) __asm__("FUN_08302e34");
+    CSpeechPhrase *followingCombination(const CSpeechAnnouncement *announcement) __asm__("FUN_08303568");
+    int streetName(int street, CSecText &name, char *kind) __asm__("FUN_08303f70");
     void retrieveCurrentLanguage() __asm__("FUN_083025d8");
 
 private:

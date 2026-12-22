@@ -266,6 +266,11 @@ class CSpeechAnnouncementBase {
 public:
     CSpeechAnnouncementBase();
     virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual int direction(unsigned index) const;
 };
 
 class CSpeechAnnouncement : public CSpeechAnnouncementBase {
@@ -278,6 +283,24 @@ public:
     int maneuver(unsigned index) const __asm__("FUN_082f1a4a");
     int setText(const char *text) __asm__("FUN_082f1b14");
     bool isConjunction() const __asm__("FUN_082f1b74");
+    void setManeuver(int maneuver, unsigned index) __asm__("FUN_082f1a08");
+    int status(unsigned index) const __asm__("FUN_082f1aa2");
+    int turnCount(unsigned index) const __asm__("FUN_082f1ba8");
+    int road(unsigned index) const __asm__("FUN_082f1be0");
+    short exit(unsigned index) const __asm__("FUN_082f1c1a");
+    int hasDistance() const __asm__("FUN_082f7f7c");
+    int distanceUnit() const __asm__("FUN_082f7f6c");
+    int distance() const __asm__("FUN_082f369a");
+    int destination() const __asm__("FUN_082f36aa");
+    const char *text() const __asm__("FUN_082f36de");
+    int streetNumber() const __asm__("FUN_082f3702");
+    const char *numberPrefix() const __asm__("FUN_082f3714");
+    const char *numberSuffix() const __asm__("FUN_082f3726");
+    int street() const __asm__("FUN_082f3738");
+    short hour() const __asm__("FUN_082f374a");
+    int country() const __asm__("FUN_082f375c");
+    int compass() const __asm__("FUN_082f376e");
+    int priority() const __asm__("FUN_082f3780");
     const char *maneuverName(unsigned index) const __asm__("FUN_082f7178");
     const char *statusName(unsigned index) const __asm__("FUN_082f7864");
     const char *directionName(unsigned index) const __asm__("FUN_082f7bc4");

@@ -1,38 +1,9 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
 /* asmtree-syms: strlen=0x0804cc08 */
 
-class CSpeechPhrase {
-public:
-    virtual void vf0();
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual void vf4();
-    virtual void vf5();
-    virtual void vf6();
-    virtual void vf7();
-    virtual void setValue(int value);
-    virtual void setCount(int count);
-    virtual void vf10();
-    virtual void vf11();
-    virtual void vf12();
-    virtual void vf13();
-    virtual void vf14();
-    virtual void vf15();
-    virtual void vf16();
-    virtual void vf17();
-    virtual void setUnit(int unit);
-};
-
-class CSpeechDistance {
-public:
-    int isSet() const __asm__("FUN_082f7f7c");
-    int unit() const __asm__("FUN_082f7f6c");
-    int fraction() const __asm__("FUN_082f369a");
-};
+#include "CSpeechPhrase.h"
 
 extern "C" unsigned strlen(const char *text);
-extern const char noText[] __asm__("s_0947f534");
 extern char spelledText[] __asm__("d_09cd89f8");
 
 int characterCount(const char *text) __asm__("FUN_08e7e2a4");
@@ -43,16 +14,6 @@ int isCountryRoad(int road) __asm__("FUN_08edbfb4");
 int isLocalRoad(int road) __asm__("FUN_08edbf9c");
 int isConnection(int road) __asm__("FUN_08edbf84");
 int isFerry(int road) __asm__("FUN_08edbf54");
-
-int laneFromSide(int side) __asm__("FUN_082f7f90");
-int phraseFromRoad(int road) __asm__("FUN_082f7fc0");
-int gongFromDistance(unsigned distance) __asm__("FUN_082f8080");
-int phraseFromManeuver(int maneuver) __asm__("FUN_082f80fc");
-int genderCode(int gender) __asm__("FUN_082f8154");
-int sideFromTurn(unsigned turn) __asm__("FUN_082f81a8");
-int turnFromManeuver(int maneuver) __asm__("FUN_082f81d4");
-void applyDistance(CSpeechPhrase *phrase, const CSpeechDistance *distance) __asm__("FUN_082f820c");
-const char *spelled(const char *text) __asm__("FUN_082f82dc");
 
 int laneFromSide(int side)
 {
@@ -201,13 +162,13 @@ int sideFromTurn(unsigned turn)
     }
 }
 
-void applyDistance(CSpeechPhrase *phrase, const CSpeechDistance *distance)
+void applyDistance(CSpeechPhrase *phrase, const CSpeechAnnouncement *announcement)
 {
-    if (!distance->isSet())
+    if (!announcement->hasDistance())
         return;
-    if (distance->unit() == 5) {
+    if (announcement->distanceUnit() == 5) {
         phrase->setUnit(3);
-        switch (distance->fraction()) {
+        switch (announcement->distance()) {
         case 1:
             phrase->setCount(-2);
             break;
@@ -222,8 +183,8 @@ void applyDistance(CSpeechPhrase *phrase, const CSpeechDistance *distance)
             break;
         }
     } else {
-        phrase->setUnit(gongFromDistance(distance->unit()));
-        phrase->setValue(distance->fraction());
+        phrase->setUnit(gongFromDistance(announcement->distanceUnit()));
+        phrase->setValue(announcement->distance());
     }
 }
 
