@@ -3317,6 +3317,7 @@ split src/MMI3GApplication/hb/hbDirectoryRequestWrite.cc
 split src/MMI3GApplication/hb/hbDirectoryResultRead.cc
 split src/MMI3GApplication/hb/hbDirectoryResultWrite.cc
 split src/MMI3GApplication/hb/dsiStubPairPost.cc
+split src/MMI3GApplication/hb/sortedListFindMost.cc
 split src/MMI3GApplication/fam19/fam19_a.cc
 split src/MMI3GApplication/fam19/fam19_b.cc
 split src/MMI3GApplication/fam19/fam19_c.cc
