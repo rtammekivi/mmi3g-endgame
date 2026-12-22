@@ -7835,3 +7835,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **`add #64,rV` on the vtable pointer scheduled before the load of an argument value:** the argument is a temporary built in
   the call (`selectRoot((long long)(unsigned)m_medium.m_mediaID)`); the callee address is expanded before register
   arguments. A named local for the value is computed first.
+- **`tst r0,r0; bf.s L; mov.l @(24,r12),r1; mov #4,r3; or r3,r1; L: mov.l r1,@(24,r12)` after a call (member read in the
+  delay slot, one store at the join):** the call result and the member each in a local, in that order
+  (`int synced = rowInt(row, 6); int flags = track.flags; if (synced == 0) flags |= 4; track.flags = flags;`).
+  `if (rowInt(row, 6) == 0) track.flags |= 4;` loads and stores inside the branch with `or #4,r0`.

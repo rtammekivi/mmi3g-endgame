@@ -1277,6 +1277,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_playlistOffsetResult.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrl_infoFromFolder.cc
 split src/MMI3GApplication/mme/CPMMEZoneFolderCtrl_constructor.cc
 split src/MMI3GApplication/mme/CPMMEZoneFolderCtrl_playlistInfo.cc
+split src/MMI3GApplication/mme/CPMMEMediaRecorderFolderCtrl_folderRows.cc
 split src/MMI3GApplication/mme/CPMMEDSyncTrackSessionManager.cc
 split src/MMI3GApplication/mme/CPMMEDirectedSyncCtrl_media.cc
 split src/MMI3GApplication/mme/CPDSyncTransactions.cc

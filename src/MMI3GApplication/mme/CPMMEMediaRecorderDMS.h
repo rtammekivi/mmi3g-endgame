@@ -49,6 +49,7 @@ private:
 class CPMMEMediaRecorderDMS {
 public:
     void getFolderBits(const unsigned &bits, const int &kind, unsigned &value) __asm__("FUN_087a6494");
+    void getSelectionFlag(const int &bits, int &flag) __asm__("FUN_087a6774");
     void requestFolderCount(const unsigned long long &folderID) __asm__("FUN_087a6b44");
     void updateFolderFlag(const long long &folderID, const int &kind, const int &selected) __asm__("FUN_087a7e44");
     void setFolders(const CPlaylistEntryList &folders) __asm__("FUN_087a6fe8");
