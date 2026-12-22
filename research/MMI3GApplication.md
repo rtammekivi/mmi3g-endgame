@@ -3768,9 +3768,10 @@ calls of any other. Parked:
 - These files need `-fno-cse-skip-blocks`: every function that takes `CNavSemaphore` recomputes its address after a join.
   `acquire()` returns `int` (compared with 1), `release()` returns `bool` and its result is stored, which stops the tail call.
 - Parked `0821f6ac` (`CManeuverListCalculator::updateSegment`): same length, only the scratch registers (r0/r1/r2) of reloads differ from the
-  first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried.
-- Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13; condition, helper and zero forms and every
-  single optimisation flag tried.
+  first `addLink` on; flag sets, order of link, index and distance, and forms of the reverse bit (flag evaluated before the link) tried. The
+  functions in front of it, separate or `const` locals and `const` parameters change nothing.
+- Parked `08204798` (`CGrmMostMsgReorder::begin`): only `this` and the zero swap r11/r13. `bool size = m_stream.size()` gives the right
+  registers but normalises the value (2 instructions more); condition, helper and zero forms, branch weights and flags tried.
 - Parked `0820f8e0` (`CWhereAmI::describeAhead`): the direction byte is loaded before the frame pointer is set and the latter fills the
   delay slot, ours the other way round. `findNextIntersection` is void with an `int` direction; accessors, `const` and `volatile`
   reads, parameter types and flags ruled out.

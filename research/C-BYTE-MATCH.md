@@ -8044,3 +8044,6 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Stack slots of class locals**: a small plain class goes to the stack after the other scopes' integers, a `volatile` one at its
   declaration, and one with a declared copy constructor or destructor reuses freed slots.
 - A virtual conversion operator on a local object is called through the constant vtable address, a virtual method directly.
+- A literal zero argument kept in a saved register that is set just before an earlier call: the result variable is preset
+  (`int isSent = 0; ... isSent = send(..., 0, ..., 0);`) and cse shares its register.
+- Registers of fields stored and then traced: assign them in the order of the trace arguments.
