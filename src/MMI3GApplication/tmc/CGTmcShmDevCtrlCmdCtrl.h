@@ -46,12 +46,12 @@ public:
     virtual void getInterfaceVersion();
     virtual void setState(int state);
     virtual void setCurrentCountry(const CTmcCountry &country) __asm__("FUN_080f2518");
-    virtual void setMessageDirectory();
+    virtual void setMessageDirectory(int directory);
     virtual void setAvailableLocationTables(const CTmcLocationTables &tables) __asm__("FUN_080f25b0");
     virtual void v32();
     virtual void v36();
     virtual void v40();
-    virtual void v44();
+    virtual void setMessageCount(int count);
     virtual void setReception(int reception);
     virtual void v52();
     virtual void v56();

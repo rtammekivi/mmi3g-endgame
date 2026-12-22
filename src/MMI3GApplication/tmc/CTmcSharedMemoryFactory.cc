@@ -2,6 +2,7 @@
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN22CTmcSharedMemoryReadernwEj=0x0807e738 _ZN22CTmcSharedMemoryReaderC1Ev=0x080f8c08 */
 #include "CHBString.h"
 #include "CHBTrace.h"
+#include "CTmcSharedMemoryReader.h"
 
 extern "C" int *__get_errno_ptr() __asm__("FUN_0804acc0") __attribute__((const));
 extern "C" const char *errorText(int error) __asm__("FUN_080491bc");
@@ -11,18 +12,6 @@ extern "C" void *mapMemory(void *address, unsigned length, int protection, int f
 int hbGetPid() __asm__("FUN_0808085c");
 
 enum { READ_WRITE = 2, ALL_ACCESS = 0777, PROTECTION_READ_WRITE = 0x300, SHARED = 1 };
-
-class CTmcSharedMemoryReader {
-public:
-    static void *operator new(unsigned size) throw();
-    CTmcSharedMemoryReader();
-    virtual ~CTmcSharedMemoryReader();
-    int initialize(void *address, unsigned length) __asm__("FUN_080fb608");
-    int version(int &major, int &minor) const __asm__("FUN_080fb64a");
-
-private:
-    int m_4[5];
-};
 
 class CTmcSharedMemoryFactory {
 public:

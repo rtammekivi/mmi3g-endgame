@@ -3631,5 +3631,9 @@ calls of any other. Parked:
   - `080f54c4` (`CTmcEvent::dump`), `080f7314` and `080f78a4` (`CTmcMessageData::toString` and `dump`): only the order of
     `mov rN,r4` and the load of the last `c_str()` in front of the first getter call of one long `format` line. Ruled out:
     `int`/`bool`/unsigned getters, `? 1 : 0`, casts of the string argument, single flags.
+  - `080e414c` (`CGTmcCmdCtrl` constructor, class in `tmc/CGTmcCmdCtrl.h`): `m_fsm(new CTmcDataFSM(this)), m_details(&m_alarm, m_fsm)` and a
+    body that clears the memory info (length, offset, pid, path, address) gives every instruction; the original forms `this + 252` a second
+    time after the `new` and loads the zero only after the last member, so it needs one register less. Ruled out: a reference or pointer to
+    the info, inline helpers, chained assignments, `m_fsm(0)`, an empty loop before the body.
   - `080dd928` (lower bound over the event codes, `CTmcEventCodeListFind.cc`): `int half = count / 2; if (less) { half++; count -=
     half; position += half; half = count; } count = half;` matches but for the `bf` delay slot, empty in the firmware.

@@ -3,24 +3,9 @@
 #include "CGTmcDataHandler.h"
 #include "CHBTrace.h"
 #include "CTmcSharedMemory.h"
+#include "CTmcStorageIdUpdates.h"
 
 enum { TRACE_LINES = 8, TRACE_DEBUG = 64 };
-
-class CTmcStorageIdUpdate {
-public:
-    enum { INSERT, REMOVE, UPDATE };
-
-    int type() const __asm__("FUN_080f8418");
-    int count() const __asm__("FUN_080f8428");
-    int storageId(int index) const __asm__("FUN_080f8598");
-};
-
-class CTmcStorageIdUpdates {
-public:
-    int count() const __asm__("FUN_080f8448");
-    CTmcStorageIdUpdate &operator[](int index) __asm__("FUN_080f8538");
-    void updateUsecounts(CTmcSharedMemory *memory, int insert, const CHBString &path) __asm__("FUN_080f85c0");
-};
 
 class CGTmcCentralBuilder {
 public:

@@ -7927,3 +7927,7 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Stack argument space (`add #-4,r15`) reserved before a local object's constructor call**: the object is a temporary in the argument
   list (`send(CList(), 0, 0, 0)`).
 - **`mov r0,r2; mov.l @r2,r5` with the vtable loaded in between**: the argument is bound to a `const T &` local before the virtual call.
+- **A member at the end of a class gets no destructor call although its base has a vtable**: the class has no virtual destructor (check the
+  vtable's first two slots), so declare its virtual functions only.
+- **A diff in secondary vtable addresses only (`add`/literal off by a multiple of 4)**: count the slots of every base's vtable from the
+  firmware and declare them all, the callbacks of an action interface included.
