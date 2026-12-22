@@ -4258,3 +4258,5 @@ Parked functions, with the best attempt and what was ruled out:
   `unsigned short`, C, other optimisation flags.
 - Parked `08d57ee8` (start position of a maneuver: node of the start street, 7 lines): only registers of the node index and `m_nodes`
   differ. Parked `08d57330` (constructor of `CGIZTextBuffer`, reads the whole file): one inverted branch around the read loop.
+- Parked `08d5b4d0` (`CGMapLayerManagerImpl::requestSaveScreenshot`, 19 lines): the seconds are an `unsigned long long` multiplied in full by
+  1000000, and the firmware loads them a second time into an unused register pair. Ruled out: local, helper function, constant as variable.

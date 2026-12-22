@@ -8606,3 +8606,8 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   accessor (`T *child(int i) { return m_children[i]; }`) the list call comes first. Use the accessor everywhere in the function.
 - **`a && b` of two cheap comparisons gives `and; extu.b; tst`, the target only `tst`:** put the condition in a
   `static inline int` function. If the target has two branches instead, put only the second comparison in such a function.
+- **A comparison leaves 0 or 1 in a register (`mov #0,r7 ... mov #1,r7; tst r7,r7` or `cmp/pl r7`):** an inline `bool operator==`;
+  with `int` the compiler jumps straight. `cmp/pl` is `(a == b) > 0`.
+- **A constant address is loaded again right after a loop that uses it too:** the loop is an inline function with `return` in the
+  loop; written in place, the code after the loop shares the register.
+- **Field arguments are read into registers before a call in another argument:** they come from inline accessors, not from the fields.
