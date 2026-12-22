@@ -40,7 +40,7 @@ extern CGnTraceAdministration *gnTrace __asm__("d_09a318d4");
 
 inline int isTraceEnabled(int level)
 {
-    return gnTrace && gnTrace->isEnabled(level);
+    return gnTrace ? gnTrace->isEnabled(level) : false;
 }
 
 enum CGnTraceLevel { GnFatal = 1, GnError = 2, GnWarning = 4, GnStatus = 16, GnInfo = 32 };
@@ -83,6 +83,12 @@ struct CGnTraceAssert {
 };
 
 #define GN_DEBUG() CGnTraceNull()
+
+#define GN_DISABLED_TRACE(context) \
+    do { \
+        if (false) \
+            static_cast<void>(CGnTraceMessage(context)); \
+    } while (0)
 
 #define GN_TRACE(context, level, arguments) \
     do { \

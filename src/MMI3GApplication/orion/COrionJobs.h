@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "CHeapJob.h"
 #include "COrionHeapObjects.h"
 
 class CHeapLoadableMemory : public CHeapObject {
@@ -24,15 +25,6 @@ public:
 Bool createLoadableMemory(UInt32 size, CHeapManagement *management, CHeapManagement *loadManagement,
                           CHeapLoadableMemoryPointer &memory) __asm__("FUN_092536c4");
 Bool loadMemory(CHeapLoadableMemory *memory, UInt64 offset, UInt32 size) __asm__("FUN_09253780");
-
-class CHeapJob : public CHeapJobBase {
-public:
-    CHeapJob();
-    virtual ~CHeapJob();
-    void initialize(int jobId, Bool isFree) __asm__("FUN_08ca7724");
-
-    int m_204;
-};
 
 struct SOrionDatabaseContainer {
     char m_identification[16];

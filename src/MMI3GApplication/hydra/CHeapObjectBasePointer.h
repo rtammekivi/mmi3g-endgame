@@ -32,7 +32,7 @@ public:
     static void onLoaded(CHeapJobBase *const job) __asm__("FUN_080b904c");
     int waitForLoading(CHeapJobQueue *queue) __asm__("FUN_080b91d4");
     int isLoading() const { return m_loadJobId != 0; }
-
+    CHeapObject *getObject() const { return m_object; }
 
     CHeapObject *m_object;
     unsigned short m_loadJobId;

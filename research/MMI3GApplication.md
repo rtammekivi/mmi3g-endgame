@@ -4080,9 +4080,9 @@ Parked functions, with the best attempt and what was ruled out:
     allocates them the other way round. Needs a reader object with a destructor (it then lives on the stack) whose
     `read(T &)` forms the whole value from `data[0..7]`, moves the pointer, then stores. Ruled out: wrapping the index
     pointer, `created` locals, a shared loop counter (needed anyway), counters from `m_amount`.
-  - `08ce1a1c` (`COrionIndex::getContainersInRange`): the firmware copies the stack parameter `to` into locals at the start, ours reads it
-    in place. The rest matches with `first -= (m_offsets[first] == from) & (first != 0)` and `break` in both loops.
-    Ruled out: a local copy.
+  - `08ce1a1c` (`COrionIndex::getContainersInRange`): with `const UInt64 to` in the definition only two stack slots are swapped: the
+    firmware has the copy of `to` below the spilled `visitor`. Needs `first -= (m_offsets[first] == from) & (first != 0)` and
+    `break` in both loops. Ruled out: `const` on the other parameters, a local copy of `visitor`.
 
 ## Terrain and trail tiles (0x8cf0300-0x8cf0e00, `terrain/`, `trail/`)
 
@@ -4092,3 +4092,12 @@ Parked functions, with the best attempt and what was ruled out:
     Ruled out: orders of the double, the range and the last three members, a range constructor or reference.
   - `08cf093c` (`CSoarTerrain::getContainer`): the firmware keeps `this` on the stack and the oldest timestamp in `r11`, ours the other way
     round. Ruled out: entry references and pointers, a counter shared by both loops.
+
+## XAC database (0x8cf0e00-0x8cf6100, `xac/`)
+
+- Parked:
+  - `08cf4730` (`CXacDataBlock::buildTable`): only the branch after the second `strcmp` differs, its delay slot is filled in the firmware.
+  - `08cf4f54` (`CXacFileJob::addData`): the firmware loads a fresh zero for `m_error = false` in the last arm, ours reuses the
+    one in `r0`. Ruled out: other nestings of the range checks, `return` against `else`, locals.
+  - `08cf2fb8` (`CXacDb::checkIsFree`): the loops compare `cmp/hs i,m` in the firmware, `cmp/hi m,i` in ours, and fill other delay
+    slots. Ruled out: casts, `break` with a flag, nested `if`s, a conditional expression.

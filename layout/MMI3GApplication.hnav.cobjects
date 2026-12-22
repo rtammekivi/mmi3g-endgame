@@ -7510,6 +7510,15 @@ split src/MMI3GApplication/mapviewer/CGMapScaleSource_listener.cc
 split src/MMI3GApplication/mapviewer/CGMapScaleSource.cc
 split src/MMI3GApplication/nav/CNavigationAppConfig.cc
 split src/MMI3GApplication/nav/CGNavAppRouteList_remove.cc
+split src/MMI3GApplication/xac/CXacDataBlock.cc
+split src/MMI3GApplication/xac/CXacDataBlockLoader.cc
+split src/MMI3GApplication/xac/CXacDataBlockLoader_loading.cc
+split src/MMI3GApplication/xac/CXacDb_access.cc
+split src/MMI3GApplication/xac/CXacDb.cc
+split src/MMI3GApplication/xac/CXacDb_creation.cc
+split src/MMI3GApplication/xac/CXacDbPointers.cc
+split src/MMI3GApplication/xac/CXacFileJob.cc
+split src/MMI3GApplication/xac/CXacLayerGroup.cc
 split src/MMI3GApplication/trail/CTrailTile.cc
 split src/MMI3GApplication/terrain/CSoarTerrain.cc
 split src/MMI3GApplication/terrain/CSoarTerrain_loading.cc
