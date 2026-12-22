@@ -27,8 +27,17 @@ public:
 
 class CGTraceEntry {
 public:
-    CGTraceEntry(const CGTraceInfo *info) : m_info(info) {}
+    CGTraceEntry(const CGTraceInfo *const &info) : m_info(info) {}
     ~CGTraceEntry() {}
+    void log(const char *format, ...) __asm__("FUN_080b5b28");
+
+private:
+    const CGTraceInfo *m_info;
+};
+
+class CGTraceMessage {
+public:
+    CGTraceMessage(const CGTraceInfo *const &info) : m_info(info) {}
     void log(const char *format, ...) __asm__("FUN_080b5b28");
 
 private:
@@ -68,8 +77,22 @@ enum {
 #define CGTRACE(level, info, arguments) \
     do { \
         if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
-            CGTraceEntry entry(info); \
-            entry.log arguments; \
+            CGTraceEntry(info).log arguments; \
+        } \
+    } while (0)
+
+#define CGPRINT(level, info, arguments) \
+    do { \
+        if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
+            CGTraceMessage(info).log arguments; \
+        } \
+    } while (0)
+
+#define CGCHECK(level, info, line, condition, arguments) \
+    do { \
+        if (cgTraceLog && cgTraceLog->isEnabled(level)) { \
+            CGTraceCheck check(info, level, line, condition); \
+            check.log arguments; \
         } \
     } while (0)
 
@@ -264,6 +287,7 @@ public:
     void registerController(CHydraController *controller, unsigned id) __asm__("FUN_080af7c0");
     void deregisterController(CHydraController *controller) __asm__("FUN_080af888");
     void startResourceCheckTimer() __asm__("FUN_080af90c");
+    int containerHeap() const { return m_656[1]; }
 
 private:
     int m_636[4];
