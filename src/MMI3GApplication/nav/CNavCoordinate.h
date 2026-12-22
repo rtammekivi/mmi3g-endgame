@@ -16,6 +16,11 @@ public:
 
     void reset() __asm__("FUN_08208248");
 
+    int longitude() const { return m_longitude; }
+    int latitude() const { return m_latitude; }
+    void setLongitude(int longitude) { m_longitude = longitude; }
+    void setLatitude(int latitude) { m_latitude = latitude; }
+
     int m_longitude;
     int m_latitude;
     int m_height;

@@ -3864,6 +3864,13 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/nav/CWhereAmISearch.cc
+split src/MMI3GApplication/nav/CWhereAmICandidates.cc
+split src/MMI3GApplication/nav/CNavRectangle.cc
+split src/MMI3GApplication/nav/CGrmTask.cc
+split src/MMI3GApplication/nav/CGrmRouteCalculate.cc
+split src/MMI3GApplication/nav/CGrmJobPool.cc
+split src/MMI3GApplication/nav/CGrmDbmJobCorridor.cc
 split src/MMI3GApplication/nav/CGrmUtilities.cc
 split src/MMI3GApplication/nav/CGrmRouteGuidance.cc
 split src/MMI3GApplication/nav/CNavCoordinate.cc
