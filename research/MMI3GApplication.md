@@ -4241,3 +4241,6 @@ Parked functions, with the best attempt and what was ruled out:
 - Parked `08d655f8` (`CTmcMessageStore::setLocations`, 75 lines): the original keeps `codes` in `r13` and `count` on the
   stack, ours the reverse; `-fno-if-conversion` gets the registers right (29 lines) but not the returns. Ten ways of
   writing the three location bytes, and `const` parameters, change nothing.
+- Parked `08d60774` (`CGTmcVehicleDistanceFilter::insert`, 80 to 100 lines): the original keeps the result flag in `r13` and loads the
+  address of `readPosition` again for each call; ours keeps that address in `r11` and spills the flag. Order of the flag and the
+  reason list, one combined condition, `if (!isInserted)` tests, a loop over both ends and `-fno-gcse` ruled out.

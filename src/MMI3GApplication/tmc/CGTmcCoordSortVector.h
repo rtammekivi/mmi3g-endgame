@@ -82,19 +82,14 @@ private:
     int m_default;
 };
 
-class CGTmcFoundIds {
-public:
-    void append(const int &storageId) __asm__("FUN_0806bec8");
-};
-
 class CGTmcCoordSortVector {
 public:
     CGTmcCoordSortVector(CTmcSharedMemory *memory);
     virtual ~CGTmcCoordSortVector();
     int insert(const int &storageId, int updateType) __asm__("FUN_08d637c8");
     int remove(const int &storageId) __asm__("FUN_08d63294");
-    int getInsideRectangle(const CGTmcRect &rect, CGTmcFoundIds &storageIds, int updateType) __asm__("FUN_08d63024");
-    int getOutsideRectangle(const CGTmcRect &rect, CGTmcFoundIds &storageIds) __asm__("FUN_08d63184");
+    int getInsideRectangle(const CGTmcRect &rect, CTmcIdList &storageIds, int updateType) __asm__("FUN_08d63024");
+    int getOutsideRectangle(const CGTmcRect &rect, CTmcIdList &storageIds) __asm__("FUN_08d63184");
     int resetUpdateTypes(CTmcStorageIdUpdates &updates) __asm__("FUN_08d62834");
     void traceRange(int first, int last) __asm__("FUN_08d628d4");
 

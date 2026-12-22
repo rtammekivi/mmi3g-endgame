@@ -27,13 +27,13 @@ public:
     virtual void v36();
     virtual void setBitmask(int bitmask);
     virtual void setRegion(int halfSideLength, int interval, int enableDistanceFilter);
-    virtual void v48();
+    virtual void applyRegion();
     virtual void memInit(const int &address, const int &length, const int &pid, const CHBString &path, const int &offset)
         __asm__("FUN_080f96cc");
     virtual void v56();
     virtual CTmcSharedMemory *memory();
 
-private:
+protected:
     CTmcSharedMemory *m_memory;
     int m_state;
     int m_priority;

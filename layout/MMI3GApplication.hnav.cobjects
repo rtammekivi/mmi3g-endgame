@@ -7938,3 +7938,5 @@ split src/MMI3GApplication/tmc/CGTmcCoordSortLists.cc
 split src/MMI3GApplication/tmc/CTmcMessageStore.cc
 split src/MMI3GApplication/tmc/CTmcMessageStore_collect.cc
 split src/MMI3GApplication/tmc/CTmcRoadKey.cc
+split src/MMI3GApplication/tmc/CGTmcSortVector.cc
+split src/MMI3GApplication/tmc/CGTmcVehicleDistanceFilter.cc

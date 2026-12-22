@@ -42,9 +42,11 @@ public:
 
 class CTmcReferenceSource {
 public:
-    virtual ~CTmcReferenceSource();
+    CTmcReferenceSource();
+    virtual int update(CTmcReferencePosition &position) __asm__("FUN_080f8f44");
+    virtual int updateDistance(int &distance) __asm__("FUN_080f8f88");
     virtual void referencePosition(CTmcReferencePosition &position);
-    int update(CTmcReferencePosition &position) __asm__("FUN_080f8f44");
+    virtual void referenceDistance(int &distance);
 };
 
 class CGTmcNavDevCtrl : public CSGNavClientBase {
@@ -55,9 +57,9 @@ public:
     void onPositionUpdate(const CNavPositionState &position, const int &state) __asm__("FUN_080f9160");
     virtual void onReferenceChanged(const CTmcReferencePosition &position);
     virtual void onRouteDistanceChanged(int distance);
-    virtual void onDisconnected();
+    virtual void setMinimumDistance(int distance);
 
-private:
+protected:
     CTmcReferencePosition m_reference;
     CTmcReferencePosition m_current;
     int m_minimumDistance;

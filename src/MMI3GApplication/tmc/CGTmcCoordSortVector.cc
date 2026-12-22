@@ -58,7 +58,7 @@ CGTmcCoordSortVector::CGTmcCoordSortVector(CTmcSharedMemory *memory) : m_coords(
     m_memory = memory;
 }
 
-int CGTmcCoordSortVector::getInsideRectangle(const CGTmcRect &rect, CGTmcFoundIds &storageIds, int updateType)
+int CGTmcCoordSortVector::getInsideRectangle(const CGTmcRect &rect, CTmcIdList &storageIds, int updateType)
 {
     CHBTrace trace(&traceInfo);
     int count = 0;
@@ -79,7 +79,7 @@ int CGTmcCoordSortVector::getInsideRectangle(const CGTmcRect &rect, CGTmcFoundId
     return count;
 }
 
-int CGTmcCoordSortVector::getOutsideRectangle(const CGTmcRect &rect, CGTmcFoundIds &storageIds)
+int CGTmcCoordSortVector::getOutsideRectangle(const CGTmcRect &rect, CTmcIdList &storageIds)
 {
     CHBTrace trace(&traceInfo);
     int count = 0;
