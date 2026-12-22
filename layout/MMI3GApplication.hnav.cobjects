@@ -7977,3 +7977,4 @@ split src/MMI3GApplication/mapviewer/CGMapTransform.cc
 split src/MMI3GApplication/mapviewer/CGMapViewTestWrapper_statistics.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_angleBetween.cc
 split src/MMI3GApplication/mapviewer/CGManeuverTile_lanes.cc
+split src/MMI3GApplication/mapviewer/CGManeuverTile_classify.cc

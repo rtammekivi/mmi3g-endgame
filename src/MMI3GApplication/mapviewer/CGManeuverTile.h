@@ -33,14 +33,29 @@ struct CGManeuverStreet {
     unsigned m_kind : 2;
     unsigned m_e : 7;
     unsigned m_isTunnel : 1;
-    unsigned m_16 : 10;
+    unsigned m_16 : 2;
+    unsigned m_isDivided : 1;
+    unsigned m_19 : 7;
 };
 
 struct CGManeuverNode {
     int m_x;
     int m_y;
     int m_8[2];
-    unsigned m_flags;
+    unsigned m_kind : 5;
+    unsigned m_5 : 27;
+};
+
+struct CGManeuverConnections {
+    CGManeuverConnections() : m_amount(0), m_20(0)
+    {
+        for (unsigned i = 0; i < 7; i++)
+            m_amounts[i] = 0;
+    }
+
+    unsigned m_amounts[7];
+    int m_amount;
+    int m_20;
 };
 
 extern const CGManeuverStreet noStreet __asm__("d_09d0f364");
@@ -141,7 +156,7 @@ struct CGManeuverTile {
     const CGManeuverSymbol *symbol(unsigned short maneuver) const __asm__("FUN_08d58e00");
     int nextStreet(int street, int *direction) const __asm__("FUN_08d57e54");
     unsigned laneAmount(int street, int direction) const __asm__("FUN_08d58e48");
-    unsigned connectionAmount(int street, int direction, int *streets, int *directions) const __asm__("FUN_08d587d0");
+    unsigned connectionAmount(int street, int direction, CGManeuverConnections *connections, int *streets) const __asm__("FUN_08d587d0");
 
     int load(const CGTileData &data, const CGManeuver &maneuver, int combination, int unused) __asm__("FUN_08d59a00");
 
@@ -159,6 +174,10 @@ struct CGManeuverTile {
     void getLanes(unsigned short maneuver, CGManeuverLanes *lanes) const __asm__("FUN_08d58f98");
     short angleBetween(unsigned street, int direction, unsigned nextStreet, int nextDirection) const __asm__("FUN_08d58990");
     void updateAngle(unsigned street) const;
+    unsigned short restrictedStreet(unsigned street, int *direction) const __asm__("FUN_08d58624");
+    unsigned char restrictionAmount(unsigned street, int direction, int node) const __asm__("FUN_08d5870c");
+    int forkSymbol(unsigned street, int direction, const CGManeuverConnections *connections) const __asm__("FUN_08d59110");
+    void classifyFork(int node, int street, int direction) __asm__("FUN_08d58b0c");
     int widestTurn(unsigned street, int *direction) const __asm__("FUN_08d5831c");
     int narrowestTurn(unsigned street, int *direction) const __asm__("FUN_08d584a0");
     void classifyNodes() __asm__("FUN_08d596c8");
@@ -168,7 +187,7 @@ struct CGManeuverTile {
     int m_isClassified;
     int m_1c[4];
     CGManeuverNode *m_nodes;
-    int m_30;
+    unsigned m_nodeAmount;
     CGManeuverStreet *m_streets;
     int m_streetAmount;
     unsigned short m_streetCount;

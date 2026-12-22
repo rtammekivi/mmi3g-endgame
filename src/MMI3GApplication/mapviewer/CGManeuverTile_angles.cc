@@ -5,7 +5,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 int angleOf(int x, int y) __asm__("FUN_08cf965c");
 extern const char s_file[] __asm__("s_0983a58c");
 
-enum { NO_STREET = 0xffff, NO_ANGLE = 0xffff, MAX_STREETS = 20, KIND_MASK = 31 };
+enum { NO_STREET = 0xffff, NO_ANGLE = 0xffff, MAX_STREETS = 20 };
 
 int CGManeuverTile::widestTurn(unsigned street, int *direction) const
 {
@@ -69,9 +69,9 @@ void CGManeuverTile::classifyNodes()
 {
     if (!m_isClassified && m_nodes && m_streets) {
         for (unsigned i = 0; i < (unsigned)m_streetAmount; i++) {
-            if (!(m_nodes[m_streets[i].m_firstNode].m_flags & KIND_MASK))
+            if (!m_nodes[m_streets[i].m_firstNode].m_kind)
                 classifyNode(i, 1);
-            if (!(m_nodes[m_streets[i].m_lastNode].m_flags & KIND_MASK))
+            if (!m_nodes[m_streets[i].m_lastNode].m_kind)
                 classifyNode(i, 0);
         }
         m_isClassified = 1;
