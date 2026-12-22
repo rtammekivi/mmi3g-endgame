@@ -10,6 +10,7 @@ extern const CNavTraceChannel cdmFatal __asm__("d_09a5bc24");
 extern const CNavTraceChannel cdmFileError __asm__("d_09a5b694");
 extern const CNavTraceChannel cdmFileFatal __asm__("d_09a5b6a4");
 
+#define CDM_LIKELY(condition) __builtin_expect(condition, 1)
 #define CDM_UNLIKELY(condition) __builtin_expect(condition, 0)
 #define CDM_TRACE(channel, ...) \
     do { \

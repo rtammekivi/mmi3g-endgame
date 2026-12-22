@@ -33,6 +33,8 @@ struct SCdmDirectoryIterator {
     SCdmFileHandle m_directory;
     int m_18;
     int m_position;
+    int m_lowerPosition;
+    int m_values[4];
 };
 
 struct SCdmDriverState {
