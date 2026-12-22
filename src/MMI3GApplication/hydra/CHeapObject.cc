@@ -1,6 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer -fcheck-new -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/profilemanager -Isrc/MMI3GApplication/hydra */
-/* asmtree-syms: _ZN11CHeapObjectC1EhP14CHeapReference=0x080b6a9c _ZN11CHeapObjectC2EhP14CHeapReference=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN11CHeapObjectD1Ev=0x080b6c50 _ZN11CHeapObjectD0Ev=0x080b6da0 _ZTV11CHeapObject=0x093debf4 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN15CHeapFreeObjectC1Ev=0x080b8990 */
+/* asmtree-syms: _ZN11CHeapObjectC1EhP22CHeapObjectBasePointer=0x080b6a9c _ZN11CHeapObjectC2EhP22CHeapObjectBasePointer=0x080b6a3c _ZN11CHeapObjectD2Ev=0x080b6b00 _ZN11CHeapObjectD1Ev=0x080b6c50 _ZN11CHeapObjectD0Ev=0x080b6da0 _ZTV11CHeapObject=0x093debf4 _ZN9CHeapLockC1ER6CMutex=0x080b8bb8 _ZN9CHeapLockD1Ev=0x080b8b88 _ZN15CHeapFreeObjectC1Ev=0x080b8990 */
 #include "CHeapObject.h"
+#include "CHeapManagement.h"
+#include "CHeapObjectBasePointer.h"
 #include "CGnSystem.h"
 #include "CGnTrace.h"
 
@@ -32,7 +34,7 @@ extern const char s_softLocksZero[] __asm__("s_093def74");
 extern const char s_sizeSmaller[] __asm__("s_093defd0");
 extern const char s_canNotShrink[] __asm__("s_093defe4");
 
-CHeapObject::CHeapObject(unsigned char type, CHeapReference *selfReference) : m_user(0)
+CHeapObject::CHeapObject(unsigned char type, CHeapObjectBasePointer *selfReference) : m_management(0)
 {
     CHeapLock lock(heapObjectMutex);
     m_selfReference = selfReference;
@@ -48,7 +50,7 @@ CHeapObject::~CHeapObject()
     if (m_selfReference) {
         GN_ASSERT(&traceDestroy, GnWarning, 80, s_noSelfReference,
                   (s_destructReferenced, m_references, m_type, m_size, m_time));
-        m_selfReference->release(this);
+        m_selfReference->checkPointer(this);
         m_selfReference->set(0);
         m_selfReference = 0;
     }
@@ -69,8 +71,8 @@ void CHeapObject::addReference()
                         (s_initialReference));
     ++m_references;
     GN_LIGHT_ASSERT(m_references != 0, &traceAddReferenceCount, GnError, 128, s_hasReferences, (s_referencesZero));
-    if (m_user && m_references == 1)
-        m_user->addReferencedMemory(m_size);
+    if (m_management && m_references == 1)
+        m_management->addReferencedMemory(m_size);
     heapObjectMutex.unlock();
 }
 
@@ -81,13 +83,13 @@ void CHeapObject::release()
         --m_references;
         if (m_references == 0) {
             m_time = -1;
-            CHeapStatisticsUser *user = m_user;
+            CHeapManagement *management = m_management;
             unsigned size = m_size;
             heapObjectMutex.unlock();
             if (!m_selfReference)
                 destroy();
-            if (user)
-                user->removeReferencedMemory(size);
+            if (management)
+                management->removeReferencedMemory(size);
             m_time = getHeapTime();
             return;
         }
@@ -132,14 +134,14 @@ bool CHeapObject::isUnused() const
     return m_time == -1 && m_references == 0 && m_softLocks == 0;
 }
 
-void CHeapObject::setSelfReference(CHeapReference *selfReference)
+void CHeapObject::setSelfReference(CHeapObjectBasePointer *selfReference)
 {
     if (selfReference) {
         if (m_selfReference)
-            m_selfReference->release(this);
+            m_selfReference->checkPointer(this);
     } else {
         if (m_selfReference)
-            m_selfReference->move(this, 0);
+            m_selfReference->checkPointerOr(this, 0);
     }
     m_selfReference = selfReference;
 }
@@ -151,7 +153,7 @@ void CHeapObject::move(CHeapObject *target)
         GN_ASSERT(&traceMove, GnError, 454, s_noReferences,
                   (s_referencesNotZero, m_references, m_type, m_size, m_time));
     if (m_references == 0 && m_selfReference) {
-        m_selfReference->release(this);
+        m_selfReference->checkPointer(this);
         m_selfReference->set(target);
         if (!target)
             m_selfReference = 0;
@@ -167,9 +169,9 @@ void CHeapObject::shrink(unsigned size)
         GN_ASSERT(&traceShrink, GnError, 479, s_sizeSmaller, (s_canNotShrink));
     if (size + 28 < m_size) {
         CHeapObject *rest = new ((char *)this + size, m_size - size) CHeapFreeObject;
-        if (m_user && m_references) {
-            m_user->removeReferencedMemory(m_size);
-            m_user->addReferencedMemory(size);
+        if (m_management && m_references) {
+            m_management->removeReferencedMemory(m_size);
+            m_management->addReferencedMemory(size);
         }
         m_size = size;
         rest->m_next = m_next;

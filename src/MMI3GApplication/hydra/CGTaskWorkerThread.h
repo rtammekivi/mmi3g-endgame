@@ -3,6 +3,8 @@
 
 #pragma interface
 
+#include "CHeapAbstractJobWaiter.h"
+
 class CGTaskQueue;
 
 class CGWorkerThread {
@@ -18,26 +20,12 @@ public:
     int m_4[10];
 };
 
-class CHeapUser {
-public:
-    CHeapUser(int priority);
-    int registerUser() __asm__("FUN_080b7ffc");
-    int unregisterUser() __asm__("FUN_080b8094");
-    virtual void trigger() = 0;
-    virtual void notify() = 0;
-
-    int m_4;
-    int m_priority;
-    int m_c;
-    short m_jobs[5];
-};
-
-class CGHeapWorkerThread : public CGWorkerThread, public CHeapUser {
+class CGHeapWorkerThread : public CGWorkerThread, public CHeapAbstractJobWaiter {
 public:
     CGHeapWorkerThread();
     virtual ~CGHeapWorkerThread();
-    virtual void trigger() __asm__("FUN_080b3da8");
-    virtual void notify() __asm__("FUN_080b3dcc");
+    virtual bool waitSignal(int jobId) __asm__("FUN_080b3da8");
+    virtual void signal(int jobId) __asm__("FUN_080b3dcc");
 };
 
 class CGTaskWorkerThread : public CGHeapWorkerThread {

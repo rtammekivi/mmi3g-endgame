@@ -6,18 +6,13 @@
 #include "CHBString.h"
 #include "CGLayerInfo.h"
 #include "CGPointerList.h"
+#include "CHeapManagement.h"
 #include "CHBStringList.h"
 #include "CHBTimerListener.h"
 
 class CGFileResource;
 class CGResourceAdministrator;
 class CGTaskQueue;
-
-class CGJobAdministrator {
-public:
-    void trigger() __asm__("FUN_080b7ab0");
-    void complete(int jobIdentifier, int error) __asm__("FUN_080b8454");
-};
 
 class CGLayerHandler {
 public:
@@ -111,7 +106,7 @@ public:
     unsigned m_heapBaseHint;
     void *m_sharedMemory;
     void *m_heapBase;
-    CGJobAdministrator *m_jobAdministrator;
+    CHeapManagement *m_jobAdministrator;
     CGTaskQueue *m_taskQueue;
     CGLayerHandler *m_layerHandlers[LayerHandlerAmount];
     int m_layerVersions[LayerHandlerAmount];

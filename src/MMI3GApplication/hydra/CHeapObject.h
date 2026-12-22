@@ -3,46 +3,27 @@
 
 #pragma interface
 
-#include "CMutex.h"
+#include "CHeapLock.h"
 
-class CHeapObject;
-
-class CHeapLock {
-public:
-    CHeapLock(CMutex &mutex);
-    ~CHeapLock();
-
-    int m_0[2];
-};
-
-class CHeapReference {
-public:
-    void release(CHeapObject *object) __asm__("FUN_080b8c00");
-    void move(CHeapObject *object, int force) __asm__("FUN_080b8c60");
-    void set(CHeapObject *object) __asm__("FUN_080b8d88");
-};
-
-class CHeapStatisticsUser {
-public:
-    void addReferencedMemory(unsigned size) __asm__("FUN_080b7c5c");
-    void removeReferencedMemory(unsigned size) __asm__("FUN_080b7c98");
-};
+class CHeapJobBase;
+class CHeapManagement;
+class CHeapObjectBasePointer;
 
 struct CHeapObjectType {
-    enum { Destroyed = 2 };
+    enum { Allocated = 1, Destroyed = 2 };
 };
 
 class CHeapObject {
 public:
-    CHeapObject(unsigned char type, CHeapReference *selfReference);
+    CHeapObject(unsigned char type, CHeapObjectBasePointer *selfReference);
     virtual ~CHeapObject();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
+    virtual int isFree();
+    virtual int getTimestamp();
+    virtual int isInUse();
     virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
+    virtual void onRemove();
+    virtual void onLoaded(CHeapJobBase *job);
+    virtual void getDescription(char *description);
     virtual void slot9();
     virtual void destroy();
     static void *operator new(unsigned size, void *memory, unsigned memorySize) __asm__("FUN_080b6a18");
@@ -53,18 +34,22 @@ public:
     void addSoftLock() __asm__("FUN_080b717c");
     void releaseSoftLock() __asm__("FUN_080b7244");
     bool isUnused() const __asm__("FUN_080b72f0");
-    void setSelfReference(CHeapReference *selfReference) __asm__("FUN_080b7354");
+    void setSelfReference(CHeapObjectBasePointer *selfReference) __asm__("FUN_080b7354");
     void move(CHeapObject *target) __asm__("FUN_080b7390");
+    static void remove(CHeapObject *object) __asm__("FUN_080b9510");
     void shrink(unsigned size) __asm__("FUN_080b744c");
 
+    int isValidObject() const { return (unsigned char)(m_type - 1) > 1; }
+    int saveCallIsFree() { return isValidObject() ? isFree() : m_type != CHeapObjectType::Allocated; }
+
     volatile int m_time;
-    CHeapReference *m_selfReference;
+    CHeapObjectBasePointer *m_selfReference;
     volatile short m_references;
     unsigned char m_softLocks;
     unsigned char m_type;
     unsigned m_size;
     CHeapObject *m_next;
-    CHeapStatisticsUser *m_user;
+    CHeapManagement *m_management;
 };
 
 class CHeapFreeObject : public CHeapObject {

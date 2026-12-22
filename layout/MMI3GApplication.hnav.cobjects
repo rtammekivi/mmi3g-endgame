@@ -3700,6 +3700,14 @@ split src/MMI3GApplication/nav/CNaviLocation.cc
 split src/MMI3GApplication/nav/CNaviPosition.cc
 split src/MMI3GApplication/hydra/CGFileResource.cc
 split src/MMI3GApplication/hydra/CGFileResourceAdministrator.cc
+split src/MMI3GApplication/hydra/CHeapAbstractJobWaiter.cc
+split src/MMI3GApplication/hydra/CHeapFreeObject.cc
+split src/MMI3GApplication/hydra/CHeapJobBase.cc
+split src/MMI3GApplication/hydra/CHeapJobQueue.cc
+split src/MMI3GApplication/hydra/CHeapLock.cc
+split src/MMI3GApplication/hydra/CHeapManagement.cc
+split src/MMI3GApplication/hydra/CHeapMemoryHeap.cc
+split src/MMI3GApplication/hydra/CHeapObjectBasePointer.cc
 split src/MMI3GApplication/hydra/CBlockIterator.cc
 split src/MMI3GApplication/hydra/CGnLogTraceAdministration.cc
 split src/MMI3GApplication/hydra/CGnSystem.cc

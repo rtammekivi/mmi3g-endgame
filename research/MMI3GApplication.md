@@ -3546,5 +3546,11 @@ calls of any other. Parked:
 - Parked in `CGnLogTraceAdministration`: `080b5c44` (`write`: remaining length and log buffer swap r9 and r10), `080b5d7c`
   (`traceAssert`) and `080b5f08` (`trace`: the two halves of the `length >= 0 & length <= available` test swap r1 and r2).
   Ruled out: operand order, `bool`/`int` helpers, locals, macros, minimum helpers, loop forms.
+- Parked in the heap classes (`CHeapManagement`, `CHeapJobQueue`, `CHeapObjectBasePointer`, `CHeapMemoryHeap`), all with the right
+  structure: `080b7830` (`allocate`: the block that takes the found object sits inside the trace test of the failure assertion),
+  `080b7a00` (`stop`: address of the stopped flag in r9, ours r1), `080b8240` (`insertJob`) and `080b904c` (`onLoaded`): the address
+  of `job->m_jobId` is a copy of the job register plus 4, ours adds 4 to the register itself; `080b9a40` (`find`: the two
+  pointer arguments passed on the stack are copied to locals, ours are used in place), `080b9da8` (`allocate`: the store of
+  the type comes before the load of the next object). No optimisation flag changes these.
 - The Hydra server and heap sources need `-fno-rerun-cse-after-loop`: without it constants and addresses are kept in
   callee-saved registers where the original loads them again.
