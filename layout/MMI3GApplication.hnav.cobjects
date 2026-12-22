@@ -3315,6 +3315,12 @@ split src/MMI3GApplication/sms/CSmsDeviceController.cc
 split src/MMI3GApplication/sms/smsValueCopies.cc
 split src/MMI3GApplication/sms/CSmsTimeStamp.cc
 split src/MMI3GApplication/sms/smsPduText.cc
+split src/MMI3GApplication/sms/CSmsStatusReportPdu.cc
+split src/MMI3GApplication/sms/CSmsSubmitPdu.cc
+split src/MMI3GApplication/sms/CSmsDeliverPdu.cc
+split src/MMI3GApplication/sms/CSmsTextPdu.cc
+split src/MMI3GApplication/sms/CSmsPdu.cc
+split src/MMI3GApplication/sms/CSmsAddress.cc
 split src/MMI3GApplication/sms/smsMessageType.cc
 split src/MMI3GApplication/sms/CGGSMAlphabet.cc
 split src/MMI3GApplication/sms/CSmsUserText.cc
