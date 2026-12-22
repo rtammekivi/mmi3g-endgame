@@ -4080,3 +4080,4 @@ split src/MMI3GApplication/addressbook/CAddressbookPresCtrl_ctor.cc
 split src/MMI3GApplication/profilemanager/CProfileManagerPresCtrl_downloadFinished.cc
 split src/MMI3GApplication/most/CSpeechFblock.cc
 split src/MMI3GApplication/swdl/CSPHSwdlSelectionStubDebug.cc
+split src/MMI3GApplication/swdl/CSPHSwdlLoggingStubDebug.cc

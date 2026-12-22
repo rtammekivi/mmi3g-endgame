@@ -1590,7 +1590,7 @@ Parked:
 
 - Matched: about 146 functions: CHBList destructors and `remove(int,int)` families, static initializers with many trace infos (including the CHBString statics `0862c988 08673508`), trace + G wrappers, copy ctors, assigns, getters, string format helpers, vcall stubs.
 - Parked: `0867e6b4 0867ede4 0867eeb8`, `0861cbe4`, `0861c974`, `0860e960`, `0864c48c`, template `fam11_d.in`.
-- Untried: `0861e2e4 0861e374 0861e404`, `086321b0 08632438 086337d0`, other trace + G wrappers (`0867f0e0 08669760 0867f2e0`) and singletons.
+- Untried: `0861e2e4 0861e374 0861e404`, other trace + G wrappers (`0867f0e0 08669760 0867f2e0`) and singletons.
 ## Round mmi-fam13 (0x8700000-0x8770000, `fam13/`)
 
 - Method: asm tree from the stale main-checkout build filtered by `tools/famdefs.py <seg0> 8700000 8770000` (candidates = asm addresses with no registered definition, no `address-4` static-init definition and no parked mention; the plain `famcluster.py` over-excludes), every template in `tools/famtpl` re-run with `GEN_ASM` = a farm of the candidates plus the template family heads, then hand batches `fam13_h*.cc`. The stale tree still lists functions that `hb/assignSwapAll.cc` and similar already define under other spellings (20 copy assigns `if (self != o) { T t; ctor(&t, o); assign(self, &t); dtor(&t); } return self;` linked twice and were dropped): grep `FUN_x` in `hb/` before trusting a candidate.
