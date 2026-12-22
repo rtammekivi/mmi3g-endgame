@@ -8835,3 +8835,11 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   pointer in place of the reference also restores the order but spills to the incoming slot (frame 4 bytes smaller).
 - **A stack parameter copied to a slot of its own at entry** (`mov.l @(44,r14),r1; mov.l r1,@(4,r14)`, ours reads the
   incoming slot at each use): the parameter is top-level `const` (`const int count`). The frame grows by the slot.
+- **Base addresses of `this` recomputed at the base destructor calls** (`mov r8,r4; add #16,r4`, ours keeps `this + 16`
+  in a callee-saved register from the vtable stores on): the body holds a null-checked pointer conversion, `T *self =
+  this; Base *base = self; base->unsubscribe();`. Its join label ends cse's block (a plain `if (x) call();` does not:
+  cse skips around it), so the vtable-store addresses with no use before the label die, and only those the body uses
+  again are shared with the destructor calls by gcse. A conversion of `this` itself or a qualified member call
+  (`Base::unsubscribe()`) carries no null test. The base converted this way is the one the firmware computes from the
+  incoming `r4`; one computed from the saved copy (`mov r8,r9; add #48,r9`) is used after the label
+  (`CASWDLDigitalRightsManager` destructors; `-fno-cse-skip-blocks` gives all but that last register).
