@@ -5578,3 +5578,4 @@ split src/MMI3GApplication/mapviewer/CNavigationApplication.cc
 split src/MMI3GApplication/mapviewer/CMapConfiguratorQNX.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererDevice.cc
 split src/MMI3GApplication/iconrenderer/CIconrendererImpl.cc
+split src/MMI3GApplication/multicore/console.c
