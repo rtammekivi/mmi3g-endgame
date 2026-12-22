@@ -2382,6 +2382,11 @@ split src/MMI3GApplication/view/CNavigationViewManager.cc
 split src/MMI3GApplication/view/CPhoneViewManager.cc
 split src/MMI3GApplication/view/CPlayer1043.cc
 split src/MMI3GApplication/view/CPlayer1056.cc
+split src/MMI3GApplication/view/CPlayer1045.cc
+split src/MMI3GApplication/view/CPlayer1046.cc
+split src/MMI3GApplication/view/CPlayer1078.cc
+split src/MMI3GApplication/view/CPlayerList1043.cc
+split src/MMI3GApplication/view/CPlayerList1056.cc
 split src/MMI3GApplication/most/CMostElementSelect.cc
 split src/MMI3GApplication/most/CMostDeviceFactory.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsReport.cc
