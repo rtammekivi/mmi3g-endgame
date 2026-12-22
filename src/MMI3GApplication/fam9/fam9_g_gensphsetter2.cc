@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: __movstrSI12_i4=0x0804d180 */
 
 struct S08455c10 {
     void set(const int & v) __asm__("FUN_08455c10");
@@ -706,4 +707,20 @@ void S084d7260::set(const int & v)
         sub2().m_v = v;
         notify(0xc0000000);
     }
+}
+
+struct T08477224 {
+    int m_v[3];
+};
+
+struct S08477224 {
+    void set(const T08477224 &v) __asm__("FUN_08477224");
+    void notify(unsigned id) __asm__("FUN_084769a8");
+    T08477224 &a2() { return *(T08477224 *)((char *)this + 436); }
+};
+
+void S08477224::set(const T08477224 &v)
+{
+    a2() = v;
+    notify(0xc0000013);
 }

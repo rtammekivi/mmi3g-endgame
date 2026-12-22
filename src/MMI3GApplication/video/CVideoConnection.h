@@ -27,6 +27,7 @@ public:
     ~CVideoValue();
     CVideoValue &operator=(const CVideoValue &other) __asm__("FUN_0807d6b4");
     const signed char *data() const __asm__("FUN_0807d964");
+    int size() const { return m_0[4]; }
     char *stream() { return (char *)&m_0[1]; }
 
 private:
@@ -35,20 +36,31 @@ private:
 
 int writeValue(char *stream, const signed char &value) __asm__("FUN_080ee4d2");
 
+class CVideoWatchdog;
+class CVideoWatchdogTable;
+const char *watchdogName(const CVideoWatchdog &watchdog) __asm__("FUN_08429718");
+char *writeTable(const CVideoWatchdogTable &table, char *stream) __asm__("FUN_08433768");
+
+class CVideoDataMapper;
+
 class CVideoPersistency {
 public:
     int isFeatureValid(unsigned char source, unsigned char sink, const int &feature) __asm__("FUN_0842e384");
     CVideoValue get(unsigned char source, unsigned char sink, const int &feature) __asm__("FUN_0842e4f0");
     int set(unsigned char source, unsigned char sink, const int &feature, CVideoValue value) __asm__("FUN_0842e818");
+
+private:
+    int m_0;
+    CVideoDataMapper *m_mapper;
 };
 
 class CVideoRect {
 public:
     CVideoRect();
     ~CVideoRect();
+    CVideoRect &operator=(const CVideoRect &other) __asm__("FUN_08430bfc");
     const char *text() const __asm__("FUN_08430c2c");
 
-private:
     short m_x;
     short m_y;
     short m_width;
@@ -57,21 +69,25 @@ private:
 
 class CVideoWatchdog {
 public:
+    CVideoWatchdog();
     CVideoWatchdog(const CVideoWatchdog &other);
     ~CVideoWatchdog();
+    CVideoWatchdog &operator=(const CVideoWatchdog &other);
     unsigned char id() const { return m_id; }
     int enabled() const { return m_enabled; }
 
 private:
     unsigned char m_id;
     int m_enabled;
-    int m_timeout;
+    short m_timeout;
+    short m_period;
 };
 
 class CVideoWatchdogTable {
 public:
     CVideoWatchdogTable();
     ~CVideoWatchdogTable();
+    CVideoWatchdogTable &operator=(const CVideoWatchdogTable &other) __asm__("FUN_08434210");
     int count() const { return m_count; }
     CVideoWatchdog &operator[](int i) __asm__("FUN_0843184c");
 
@@ -121,7 +137,10 @@ public:
     void changeFeature(const int &feature, const short &step) __asm__("FUN_08434d18");
     void errorVideoFocus(const int &error) __asm__("FUN_08433b6c");
     void errorFeature(const int &feature, const int &error) __asm__("FUN_08433ee0");
+    void setVideoWatchdog(const CVideoWatchdog &watchdog) __asm__("FUN_08435728");
+    void storeVideoWatchdog(CVideoWatchdogTable &table, const CVideoWatchdog &watchdog) __asm__("FUN_08435624");
     void print() __asm__("FUN_08434de4");
+    void focusGranted() __asm__("FUN_08433cc4");
     const unsigned char &source() const { return m_source; }
     const unsigned char &sink() const { return m_sink; }
 

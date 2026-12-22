@@ -203,7 +203,11 @@ private:
 
 enum { REGISTRY_VALID = 2 };
 
+class CRegistryListener;
+
 struct CFBlockRegistryService {
+    void request(unsigned id, CRegistryListener *listener) __asm__("FUN_0808a094");
+
     int m_0[25];
     CFBlockRegistry m_registry;
     int m_132[78];
@@ -228,6 +232,7 @@ public:
 class CDTCPTimers {
 public:
     CDTCPTimers();
+    CDTCPTimers(CDTCPConfig *config);
     ~CDTCPTimers();
 
 private:
@@ -414,6 +419,7 @@ private:
 
 class CDTCPAudioClientBase : public CDTCPAudioClientBase0, public CDTCPAudioListener {
 public:
+    CDTCPAudioClientBase(void *service);
     virtual ~CDTCPAudioClientBase();
 };
 
@@ -451,8 +457,30 @@ private:
 
 class CDTCPSetupClientBase : public CDTCPSetupClientBase0, public CDTCPSetupListener {
 public:
+    CDTCPSetupClientBase(void *service);
     virtual ~CDTCPSetupClientBase();
+    int requestFlags(const struct SDTCPSetupFlags &flags) __asm__("FUN_08436de4");
 };
+
+class CDTCPServices {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual CFBlockIdList ignoredFBlocks();
+    virtual void *audioManagementService();
+    virtual void *registryService();
+    virtual void vf18();
+    virtual void *setupService();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void vf28();
+    virtual void vf2c();
+    virtual int isRestricted();
+    virtual CDTCPConfig *config();
+};
+
+CFBlockRegistryService *createRegistryProxy(void *service) __asm__("FUN_08089fc0");
 
 struct CRegistryEvent {
     int m_0[7];
@@ -464,6 +492,7 @@ enum { REGISTRY_CHANGED = 0xc0000000 };
 class CGDTCPDevCtrl : public CDTCPObject, public CDTCPStubBase, public CDTCPAdminStubBase, public CRegistryListener, public CDTCPLogDevListener,
                       public CDTCPAudioClientBase, public CDTCPSetupClientBase {
 public:
+    CGDTCPDevCtrl(CDTCPServices *services);
     virtual ~CGDTCPDevCtrl();
 
     int isSourceMapped(unsigned short source) __asm__("FUN_08438610");
@@ -475,6 +504,7 @@ public:
     void initAuthentication(unsigned char sinkFBlock, unsigned char sinkInstance, unsigned char sourceFBlock,
         unsigned char sourceInstance) __asm__("FUN_0843a244");
     void triggerAuthentication() __asm__("FUN_0843a49c");
+    void repDTCPCipherState(unsigned char sinkFBlock, unsigned char sinkInstance, unsigned char sinkPlug) __asm__("FUN_08438414");
     void handleContentKeyResult(unsigned sink, unsigned source, int success) __asm__("FUN_0843a66c");
     void processRegistryEvent(CRegistryEvent *event) __asm__("FUN_0843a894");
     void handleStartResult(unsigned short sink, unsigned sourceKey, int result) __asm__("FUN_0843adb0");

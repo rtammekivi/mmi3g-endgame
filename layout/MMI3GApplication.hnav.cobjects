@@ -536,6 +536,7 @@ split src/MMI3GApplication/tvhi01/CTVHI01ArrayFunctionsReset.cc
 split src/MMI3GApplication/tvhi01/CTVHI01RecordFunctions.cc
 split src/MMI3GApplication/tvhi01/CTVHI01LogicalDevice.cc
 split src/MMI3GApplication/tvhi01/CTVEpgDetailsFunctionMark.cc
+split src/MMI3GApplication/tvhi01/CTVHI01DevCtrl.cc
 split src/MMI3GApplication/tvhi01/CTVNormAreaAdapter.cc
 split src/MMI3GApplication/tvhi01/CTerminalAdapter.cc
 split src/MMI3GApplication/tvhi01/CTuneAdapter.cc
@@ -566,9 +567,11 @@ split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_authentication.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_contentKey.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_contentKeyWithKeys.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_dtor.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_ctor.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_mapping.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_registry.cc
 split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_results.cc
+split src/MMI3GApplication/dtcp/CGDTCPDevCtrl_cipherState.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDProxyRequests.cc
 split src/MMI3GApplication/dvd/CSGMmeDVDStubCtor.cc
 split src/MMI3GApplication/dvd/CSGDriveProxy.cc
@@ -868,6 +871,7 @@ split src/MMI3GApplication/bt/CBluetoothPresCtrlFwd.cc
 split src/MMI3GApplication/bt/CPBTTelephonyDevCtrl.cc
 split src/MMI3GApplication/bt/CTelLogDevListener.cc
 split src/MMI3GApplication/bt/CGTelCallHandler.cc
+split src/MMI3GApplication/bt/CPBTCallHandler_onCallInfo.cc
 split src/MMI3GApplication/bt/CPBTTelStartupHandler.cc
 split src/MMI3GApplication/bt/CPBTTelephonyFactory.cc
 split src/MMI3GApplication/bt/CTelDevCtrlCallbacks.cc
@@ -928,6 +932,7 @@ split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneStream.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePayloadCtor.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceListStream.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceStub.cc
+split src/MMI3GApplication/bt/CSGObjectAccessDeviceStubDtor.cc
 split src/MMI3GApplication/bt/CSGObjectAccessDeviceProxyMessage.cc
 split src/MMI3GApplication/bt/CSGDeviceDataProxyMessage.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevicePhoneProxyMessage.cc
@@ -1184,14 +1189,21 @@ split src/MMI3GApplication/video/CVideoWatchdogWorker.cc
 split src/MMI3GApplication/video/CSGVideoManagement.cc
 split src/MMI3GApplication/video/CSGVideoManagementChange.cc
 split src/MMI3GApplication/video/CVideoManagementDevCtrlConfig.cc
+split src/MMI3GApplication/video/CVideoManagementDevCtrlConfig_getInOutMappingTableRow.cc
 split src/MMI3GApplication/video/CVideoEventCtor.cc
 split src/MMI3GApplication/video/CVideoManagementDevCtrl.cc
+split src/MMI3GApplication/video/CVideoManagementDevCtrlCtor.cc
 split src/MMI3GApplication/audio/CAudioMngPersistence.cc
 split src/MMI3GApplication/audio/AudioManager.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrl.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrlPost.cc
 split src/MMI3GApplication/audio/CAudioManagementPresCtrl.cc
 split src/MMI3GApplication/tuner/CGAMFMTunerStub.cc
+split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationName.cc
+split src/MMI3GApplication/tuner/CGInformationActionHandler_updateStationListAM.cc
+split src/MMI3GApplication/tuner/CTunerProperties_requestFrequency.cc
+split src/MMI3GApplication/tuner/CTunerProperties_updateLastFrequencies.cc
+split src/MMI3GApplication/tuner/CTunerCallbacks_selectHDProgram.cc
 split src/MMI3GApplication/mme/CMlDeviceInfo.cc
 split src/MMI3GApplication/video/CSGVideoManagementPost.cc
 split src/MMI3GApplication/dvd/CSPDiagDVDTest.cc
@@ -1627,6 +1639,7 @@ split src/MMI3GApplication/dvd/CSPDiagDVDTestDispatch.cc
 split src/MMI3GApplication/video/CSGVideoManagementDispatch.cc
 split src/MMI3GApplication/video/CSGVideoManagement_switchVideo.cc
 split src/MMI3GApplication/video/CVideoChannel_print.cc
+split src/MMI3GApplication/video/CVideoChannel_requestFocus.cc
 split src/MMI3GApplication/video/CVideoChannel_switchVideoPath.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrlFld.cc
 split src/MMI3GApplication/tuner/CSPHDABTunerEngineeringStubFld.cc
@@ -2744,7 +2757,12 @@ split src/MMI3GApplication/video/CVideoConnectionSet.cc
 split src/MMI3GApplication/video/CVideoInputStaticInit.cc
 split src/MMI3GApplication/video/CVideoConnection_ctor.cc
 split src/MMI3GApplication/video/CVideoConnection_values.cc
+split src/MMI3GApplication/video/CVideoConnection_setVideoWatchdog.cc
 split src/MMI3GApplication/video/CVideoControlInterface_enableWatchdog.cc
+split src/MMI3GApplication/video/CVideoControlInterface_setFeatureAtVP.cc
+split src/MMI3GApplication/video/CVideoControlInterface_findLastActiveViewport.cc
+split src/MMI3GApplication/video/CVideoWatchdog.cc
+split src/MMI3GApplication/video/CVideoRecords.cc
 split src/MMI3GApplication/video/CVideoManagementTestCommands.cc
 split src/MMI3GApplication/video/CVideoManager_activity.cc
 split src/MMI3GApplication/video/CVideoManager_findConnections.cc
@@ -2752,6 +2770,7 @@ split src/MMI3GApplication/video/CVideoManager_persistency.cc
 split src/MMI3GApplication/video/CVideoManager_requests.cc
 split src/MMI3GApplication/video/CVideoManager_videoFocus.cc
 split src/MMI3GApplication/video/CVideoPersistency_get.cc
+split src/MMI3GApplication/video/CVideoPersistency_set.cc
 split src/MMI3GApplication/av37/AV37A.cc
 split src/MMI3GApplication/av37/AV37B.cc
 split src/MMI3GApplication/av37/AV37C.cc
@@ -3874,6 +3893,7 @@ split src/MMI3GApplication/most/CInfotainmentRecorderFblock.cc
 split src/MMI3GApplication/most/telephoneRanges_staticInit.cc
 split src/MMI3GApplication/most/tunerRanges_staticInit.cc
 split src/MMI3GApplication/most/recorderRanges_staticInit.cc
+split src/MMI3GApplication/most/byteRangeTriple_staticInit.cc
 split src/MMI3GApplication/most/audioSourceRanges_staticInit.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callInfo.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callList.cc
@@ -4382,9 +4402,14 @@ split src/MMI3GApplication/audio/CSoundSettingTableReset.cc
 split src/MMI3GApplication/audio/CSoundSettingTableCtor.cc
 split src/MMI3GApplication/audio/CAmpLCSmall.cc
 split src/MMI3GApplication/audio/CAudioMngWrapperReq.cc
+split src/MMI3GApplication/audio/CAudioMngWrapper3G_sendStatusSetting.cc
+split src/MMI3GApplication/audio/CAudioMngWrapper3G_init.cc
+split src/MMI3GApplication/audio/CAudioMngWrapper3G_setAmplifierAvailable.cc
+split src/MMI3GApplication/audio/CAudioManagementInternalEvent.cc
 split src/MMI3GApplication/audio/CAudioMixerSlots.cc
 split src/MMI3GApplication/audio/AudioManagerHelpers.cc
 split src/MMI3GApplication/audio/AudioManagerRegister.cc
+split src/MMI3GApplication/audio/AudioManagerSourceSinkOf.cc
 split src/MMI3GApplication/audio/AudioManagerConnect.cc
 split src/MMI3GApplication/audio/AudioManagerConnectNosib.cc
 split src/MMI3GApplication/audio/CAmpLCChannels.cc
@@ -4441,6 +4466,8 @@ split src/MMI3GApplication/audio/CAmpLCAudioSettings.cc
 split src/MMI3GApplication/audio/CAmpLCDoSettings.cc
 split src/MMI3GApplication/audio/CAmpLCInit.cc
 split src/MMI3GApplication/audio/CAmpLCStatus.cc
+split src/MMI3GApplication/audio/CAmpLCListener_notify.cc
+split src/MMI3GApplication/audio/CAmpLC_setSoundList.cc
 split src/MMI3GApplication/audio/CAmpTargetMixerLevel.cc
 split src/MMI3GApplication/audio/staticInitAudioChannel.cc
 split src/MMI3GApplication/audio/CListenerRegistry.cc
@@ -5202,6 +5229,7 @@ split src/MMI3GApplication/audio/CAudioMixer_changeSource.cc
 split src/MMI3GApplication/audio/CAudioMngPersistenceCtor.cc
 split src/MMI3GApplication/audio/CAudioMngPersistence_store.cc
 split src/MMI3GApplication/audio/CAudioPersistencyMapper_read.cc
+split src/MMI3GApplication/audio/SProfileItem_version.cc
 split src/MMI3GApplication/audio/CAudioPersistencyMapper_store.cc
 split src/MMI3GApplication/audio/CAudioTable_configuration.cc
 split src/MMI3GApplication/audio/CAudioVector_demute.cc
@@ -6435,6 +6463,7 @@ split src/MMI3GApplication/telephony/CGTelCallHandler_durations.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_hangUp.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_reset.cc
 split src/MMI3GApplication/telephony/CGTelCallHandler_resolve.cc
+split src/MMI3GApplication/telephony/CGTelCallHandler_handleResolveEvent.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_callBarring.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_callForward.cc
 split src/MMI3GApplication/telephony/CGTelGeneralHandler_callWaiting.cc
@@ -6452,7 +6481,11 @@ split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_connect.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dtor.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_dump.cc
 split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_lifecycle.cc
+split src/MMI3GApplication/telephony/CGTelephonyDevCtrl_unregisterClient.cc
+split src/MMI3GApplication/telephony/CTelCodeEntry.cc
+split src/MMI3GApplication/telephony/CSGNADTelephonyStub_sendError.cc
 split src/MMI3GApplication/telephony/CGTelephonyTestProxy.cc
+split src/MMI3GApplication/telephony/CBTelephonyNotificationConsumer.cc
 split src/MMI3GApplication/telephony/CTelByteList_remove.cc
 split src/MMI3GApplication/telephony/CSuppServicesActionHandlerImpl_reset.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc

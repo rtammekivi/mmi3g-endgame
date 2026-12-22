@@ -38,7 +38,7 @@ public:
     CLogDevEventClient();
     virtual ~CLogDevEventClient();
     virtual void processEvent(CLogDevEvent *event);
-    virtual void vf0c();
+    virtual int isAvailable();
     virtual void vf10();
     virtual void vf14();
     virtual void vf18();

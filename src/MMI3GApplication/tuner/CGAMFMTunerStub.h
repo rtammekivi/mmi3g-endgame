@@ -13,6 +13,8 @@ public:
     void set(int frequency, int pi, const CHBString &name, unsigned char quality, int trafficProgram,
              int trafficAnnouncement, int hd, int program, int programType, int regional, int dynamic)
         __asm__("FUN_08360110");
+    void set(int frequency, int pi, const char *name, unsigned char quality, int trafficProgram, int trafficAnnouncement,
+             int hd, int program, int programType, int regional, int dynamic) __asm__("FUN_08f6cf90");
     int frequency() const { return m_frequency; }
     int pi() const { return m_pi; }
     const CHBString &name() const { return m_name; }
@@ -40,6 +42,19 @@ public:
     int m_0[18];
 };
 
+class CAMFMTunerWavebandStations {
+public:
+    void clear() __asm__("FUN_08360928");
+    void append(const CAMFMTunerStation &station) __asm__("FUN_08360ad0");
+
+    int m_0[15];
+};
+
+class CAMFMTunerStationsAM : public CAMFMTunerWavebandStations {
+public:
+    int m_waveband;
+};
+
 struct CLastStations {
     STuneStation m_fm;
     int m_frequencySW;
@@ -53,16 +68,18 @@ public:
     virtual void vf08();
     virtual void vf0c();
     virtual void vf10();
-    virtual void vf14();
+    virtual void updateSeek(const int &active);
     virtual void responseAutostore(const int &result);
     void notifyAttribute(unsigned id) __asm__("FUN_08446a6c");
     void updateActiveStation() __asm__("FUN_08364828");
+    void updateStations() __asm__("FUN_08364dec");
     const int &waveband() const { return m_waveband; }
     const int &isScanning() const { return m_scanning; }
     CLastStations &lastStations() { return m_lastStations; }
     CAMFMTunerStation &activeStation() { return m_activeStation; }
     CAMFMTunerStationList &autostoreStations() { return m_autostoreStations; }
-    CAMFMTunerStationList &stations() { return m_stations; }
+    CAMFMTunerWavebandStations &stationsFM() { return m_stationsFM; }
+    CAMFMTunerStationsAM &stationsAM() { return m_stationsAM; }
 
     char m_4[104];
     int m_waveband;
@@ -70,8 +87,8 @@ public:
     int m_scanning;
     int m_164;
     CAMFMTunerStationList m_autostoreStations;
-    CAMFMTunerStationList m_stations;
-    int m_312[13];
+    CAMFMTunerWavebandStations m_stationsFM;
+    CAMFMTunerStationsAM m_stationsAM;
     CLastStations m_lastStations;
     char m_384[252];
     CGAMFMTunerDevice *m_device;

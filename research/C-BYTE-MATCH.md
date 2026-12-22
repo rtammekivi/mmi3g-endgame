@@ -8249,3 +8249,40 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   and the `mov r14,r4` behind `L`:** the test is a `bool` local (`bool isValid = m_model->mediaState == 2;
   if (isValid)`) or an inline predicate. A direct `if (x == 2)` leaves the slot unfilled with the same instructions
   otherwise (probably the `==` branch prediction, 29% taken in the dump; not verified in the delay slot pass).
+- A store to one local struct scheduled between the field loads of another local object, where ours keeps it before or
+  behind all of them: the loads went through inline accessors (`rect.x()`), so their address is `this`-based and may alias
+  the store even with `-fno-strict-aliasing`. Reading the members directly (`rect.m_x`) names the variable and lets the
+  store move freely (`CVideoControlInterface::setFeatureAtVP`). `-fstrict-aliasing` fixes the same spot and breaks others.
+- `tst rA,rB` on two null tests (`negc; negc; tst`) with no `and`/`extu.b`: the tests were stored in `int` locals first
+  (`int a = p != 0; int b = q != 0; if (a & b)`); `(p != 0) & (q != 0)` converts the result to `bool`.
+- A call through `r3` with a pointer kept in `r7` across it is a struct assignment of 12 bytes (`__movstrSI12_i4`), not a
+  function: write `a = b` and bind the helper's name in `asmtree-syms`.
+- A constructor whose byte members are zeroed from the same register as the `int` members, with `mov r15,r14` scheduled
+  between the two byte stores: the bytes are member objects with an inline constructor (`struct Flag { bool v; Flag() :
+  v(false) {} }`), not plain `bool` members in the initialiser list.
+- **A loop condition `i < n && !found` that tests with two branches**: `found` is a `bool`. With an `int` flag GCC merges the two tests into `xor #1`/`movt`/`and`/`tst` and one branch (`CVideoManagementDevCtrlConfig::getInOutMappingTableRow`).
+- **A member load scheduled before the first branch of a two-branch `a && b`** (`tst rA,rA; mov.l @(d,rB),r0; bf.s;
+  ...; cmp/eq #2,r0`), where ours loads it after the branch or merges the two tests into `movt`/`and`: `b`'s operand
+  is a local read before the `if`, and the test of it goes through an inline helper (`a == 0 && isValid(status)`). A
+  plain `status == 2` there is merged by fold; the member spelled in the condition is loaded after the branch
+  (MMI3GApplication `CGTelCallHandler::handleResolveEvent`).
+- **A `for` loop's counter and a value read inside the loop in each other's callee-saved registers**, all else equal:
+  the counter is declared and zeroed at function scope ahead of the count (`unsigned char i = 0; unsigned char count
+  = ...; for (; i < count; i++)`), not in the `for` header (MMI3GApplication `CPBTCallHandler::onCallInfo`).
+- **A search loop's "found" block kept inside the loop** (`bt.s next; tst rI,rI; mov #1,rF; bra end; ...; next: bf
+  loop`), where ours moves it behind the loop: with `break`, `return` or `goto` the block is a loop exit and is
+  predicted cold. The original sets a `bool found` and tests it first in the condition, `do { ... if (hit) { found =
+  true; out = i; } } while (!found && i != 0); if (!found) trace(...)`; jump threading then removes both flag tests.
+  An `int` flag or `i != 0 && !found` leaves a test behind (MMI3GApplication `findLastActiveViewport`).
+- **A constructor written with raw `this + N` pointers that keeps its sub-object pointers in the wrong registers**:
+  write the class instead, with its base classes (one per base constructor call, each with the virtual count the
+  vtable literal offsets give) and member objects in the initialiser list. A null-checked `p ? p + N : 0` argument is
+  the implicit upcast of a returned derived pointer to a non-first base (MMI3GApplication
+  `CVideoManagementDevCtrl::CVideoManagementDevCtrl`, equal on the first build after a parked raw form).
+- **Outgoing stack space allocated before a call nested in the argument list** (`add #-4,r15` at the top, then the
+  nested `jsr`, where ours calls first and adjusts after): the argument holding the nested call contains no inlined
+  function. An inline getter inside it (`name(proxy->state(24))`) is a language tree code, which makes GCC evaluate
+  that argument ahead of the argument block; plain member access (`name(proxy->m_states[24])`) leaves the call to be
+  expanded after the allocation. Values the other arguments need ahead of that call (`mov.l @r8,r9` in its delay
+  slot) are locals or references bound before the statement (MMI3GApplication
+  `CBTelephonyNotificationConsumer::processEvent`).

@@ -34,11 +34,11 @@ void CGMasterActionHandler::reset()
     m_fblock->announcement()->clear();
     m_fblock->function49()->clear();
     m_fblock->hdMode()->clear();
-    m_fblock->function36()->clear();
-    m_fblock->function47()->clear();
+    m_fblock->hdProgram()->clear();
+    m_fblock->hdStatusDualTuner()->clear();
     m_fblock->presetFrequenciesHD()->clear();
-    m_fblock->function48()->clear();
-    m_fblock->function50()->clear();
+    m_fblock->hdTextDualTuner()->clear();
+    m_fblock->hdStationSelect()->clear();
     m_fblock->presetFrequencies()->clear();
     m_fblock->function4()->clear();
     m_fblock->function40()->clear();
@@ -46,13 +46,13 @@ void CGMasterActionHandler::reset()
     m_fblock->availableStations()->clear();
     m_fblock->function17()->clear();
     m_fblock->function18()->clear();
-    m_fblock->function3()->clear();
+    m_fblock->seek()->clear();
     m_fblock->antennaDiagnostics()->clear();
     m_fblock->stationInfo()->clear();
     m_fblock->autostoreList()->clear();
     m_fblock->function44()->clear();
     m_fblock->antennaTest()->clear();
-    m_fblock->function1()->clear();
+    m_fblock->waveband()->clear();
     m_fblock->function10()->clear();
     m_fblock->function55()->clear();
     m_fblock->function58()->clear();
@@ -142,9 +142,9 @@ void CGMasterActionHandler::registerSources()
 
 void CGMasterActionHandler::setNotifications()
 {
-    m_fblock->function1()->setNotification();
+    m_fblock->waveband()->setNotification();
     m_fblock->stationInfo()->setNotification();
-    m_fblock->function3()->setNotification();
+    m_fblock->seek()->setNotification();
     m_fblock->function6()->setNotification();
     m_fblock->function7()->setNotification();
     m_fblock->function8()->setNotification();
@@ -154,10 +154,10 @@ void CGMasterActionHandler::setNotifications()
     if (listType == 1) {
         m_fblock->function43()->setNotification();
     } else if (listType == 2) {
-        m_fblock->function73()->setNotification();
+        m_fblock->stationUpdateList()->setNotification();
     } else if (listType == 3) {
         m_fblock->function43()->setNotification();
-        m_fblock->function73()->setNotification();
+        m_fblock->stationUpdateList()->setNotification();
     }
     if (m_device->configuration().stationListType() != 2)
         m_fblock->stationList()->setNotification();

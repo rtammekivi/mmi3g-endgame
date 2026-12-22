@@ -48,13 +48,21 @@ public:
     void tuneHD(const SStationHD &station) __asm__("FUN_08354038");
 
     void setStation(const STuneStation &station) { m_station = station; }
+    void setWaveband(const int &waveband) { m_waveband = waveband; }
+    void setSwitchStation(const STuneStation &station) { m_switchStation = station; }
 
     const int &waveband() const { return m_waveband; }
 
     char m_0[136];
     int m_waveband;
-    char m_140[16];
+    STuneStation m_switchStation;
+    char m_148[8];
     STuneStation m_station;
+};
+
+struct SExclusiveRequest {
+    int m_type;
+    int m_4[3];
 };
 
 class CGMasterFSM {
@@ -151,6 +159,8 @@ public:
     int isStationOf(const int &band, const int &frequency) __asm__("FUN_083466fc");
     void resetSessions() __asm__("FUN_08347c24");
     void removeSession(const unsigned short &function) __asm__("FUN_08349d0c");
+    unsigned short findSession(const unsigned short &function) __asm__("FUN_08349b84");
+    void addSession(const unsigned short &function, const unsigned short &session) __asm__("FUN_08349c00");
     int wavebandOf(const int &frequency) __asm__("FUN_08346cd0");
     int isAudioIdle() __asm__("FUN_08348d60");
     const int &lastFrequencyFM() const { return m_frequencyFM; }
@@ -162,6 +172,7 @@ public:
     CGExclusiveFSM &exclusive() { return m_exclusive; }
     int waveband() const { return m_waveband; }
     void setWaveband(int waveband) { m_waveband = waveband; }
+    void setExclusiveRequest(const SExclusiveRequest &request) { m_exclusiveRequest = request; }
     const STuneStation &lastStation() const { return m_lastStation; }
 
     char m_0[68];
@@ -176,7 +187,9 @@ public:
     int m_1776;
     char m_1780[256];
     CGExclusiveFSM m_exclusive;
-    char m_2200[232];
+    char m_2200[188];
+    SExclusiveRequest m_exclusiveRequest;
+    char m_2404[28];
     const int *m_audioState;
     char m_2436[124];
     int m_frequencyFM;
