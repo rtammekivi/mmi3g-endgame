@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN11SMediaEntryC1Ev=0x0918c44c _ZN11SMediaEntryD1Ev=0x0918c478 _ZN9SLastModeD1Ev=0x0877fa98 */
-#include "CHBTrace.h"
+#include "CHBTraceMacros.h"
 #include "CPMMEPlayerPresCtrlParts.h"
 
 extern "C" int TraceEvent(int code, ...) __asm__("FUN_0804b9c4");
@@ -18,8 +18,6 @@ enum { CONTROLLER_DVD = 1, CONTROLLER_IPOD, CONTROLLER_CDC };
 enum { DEVICE_CDC = 2, DEVICE_CDC_DVD };
 enum { SLOT_DVD = 1, SLOT_IPOD = 2 };
 enum { MEDIA_READY = 1, MEDIA_NONE = 4 };
-
-static inline void onMediumUnknown(const SMediaEntry &) {}
 
 void CPMMEPlayerPresCtrl::requestSetActiveMedia(const unsigned long long &deviceID, const unsigned &mediaID)
 {
@@ -69,8 +67,7 @@ void CPMMEPlayerPresCtrl::requestSetActiveMedia(const unsigned long long &device
     } else {
         medium = findMedium(mediaID);
         if (medium.slotType == 0) {
-            trace.error(sMediumUnknown, mediaID, deviceID);
-            onMediumUnknown(medium);
+            TRACE_ERROR(trace, sMediumUnknown, mediaID, deviceID);
             return;
         }
     }

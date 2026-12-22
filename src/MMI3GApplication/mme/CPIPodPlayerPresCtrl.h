@@ -6,38 +6,66 @@
 #include "CHBTrace.h"
 #include "CPMediaPlayerPresCtrlDefaultImpl.h"
 
-class CIPodEntryID {
+int entryOffset(const unsigned long long &entryID) __asm__("FUN_0878bd78");
+
+class CPIPodFolderIDMapper {
 public:
-    int offset() const __asm__("FUN_0878bd78");
+    void split(const long long &id, int &kind, int &folder, int &index) __asm__("FUN_0878bfbc");
+};
+
+class CPIPodFolderSearch {
+public:
+    void reset() __asm__("FUN_087b5ba8");
 
 private:
-    long long m_id;
+    int m_0[(0x608 - 0x4f0) / 4];
+};
+
+class CPIPodDetailInfoCtrl {
+public:
+    void requestTrackInfo(const unsigned long long &id) __asm__("FUN_0878b0c8");
+    CPIPodFolderIDMapper &mapper() __asm__("FUN_0878414c");
+    int getTitleInfo(const unsigned long long &entryID, CHBString &title, CHBString &folderName) __asm__("FUN_0878a794");
+
+private:
+    int m_0[(0x468 - 56) / 4];
 };
 
 class CPIPodPlayerPresCtrl : public C_095fb50c_0, public C_095fb50c_32 {
 public:
+    virtual void requestSetEntry(const unsigned long long &entryID, const int &timePos) __asm__("FUN_08786ac0");
     virtual void requestSkip(const int &mode) __asm__("FUN_08785a04");
+    void handlePlaybackUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_08786274");
 
 private:
     int playbackState() __asm__("FUN_0878494c");
     void setPlaybackOffset(int offset) __asm__("FUN_08785010");
     void skipFolder(int stop, int previous) __asm__("FUN_087857e8");
+    void updatePlaybackMode() __asm__("FUN_08785454");
+    void onPositionUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_08785260");
+    void onStopped() __asm__("FUN_087861ec");
+    void setPlayPosition(const unsigned long long &id) __asm__("FUN_08784848");
+    void getFileName(const unsigned long long &entryID, const CHBString &prefix, CHBString &name) __asm__("FUN_0878434c");
+    void setPlaybackFolder(const CPFolderPath &path, int playmode) __asm__("FUN_08785dd8");
     int isShuffleRestart() __asm__("FUN_08785130");
     int isMixedMode() __asm__("FUN_087857ac");
 
-    int m_36[(0x468 - 36) / 4];
-    CIPodEntryID m_entryID;
+    int m_36[5];
+    CPIPodDetailInfoCtrl m_iPod;
+    unsigned long long m_entryID;
     int m_position;
     int m_isSkipping;
     int m_478[(0x4a0 - 0x478) / 4];
     CHBString m_fileName;
     CHBString m_folderName;
     int m_entryCount;
-    int m_4ac[2];
+    int m_4ac;
+    int m_4b0;
     int m_isShufflePending;
-    int m_4b8[(0x4ec - 0x4b8) / 4];
+    int m_detailInfoState;
+    int m_4bc[(0x4ec - 0x4bc) / 4];
     int m_folderSkipState;
-    int m_4f0[(0x608 - 0x4f0) / 4];
+    CPIPodFolderSearch m_folderSearch;
     int m_pendingOffset;
     int m_isSkipPending;
     int m_skipBuffer;

@@ -110,6 +110,10 @@ public:
     const int &playbackState() const { return m_78; }
     CHBList<CPlaybackMode> &modes() { return m_modes; }
     int videoFormat() const { return m_1ec; }
+    const CPFolderPath &folderPath() const { return m_folderPath; }
+    const CPFolderPath &browsePath() const { return m_browsePath; }
+    const int &folderState() const { return m_20c; }
+    const int &browseState() const { return m_210; }
     int playmode() const { return m_playmode; }
     unsigned long long mediumID() const { return m_mediumID; }
     const int &m204() const { return m_204; }
@@ -122,7 +126,8 @@ public:
     char m_7c[0x84 - 0x7c];
     unsigned m_mediumID;
     CPFolderPath m_folderPath;
-    char m_b0[0x170 - 0xb0];
+    CPFolderPath m_browsePath;
+    char m_d8[0x170 - 0xd8];
     CPlayPosition m_170;
     CHBList<CPlaybackMode> m_modes;
     int m_playmode;
@@ -137,7 +142,8 @@ public:
     int m_204;
     int m_208;
     int m_20c;
-    char m_210[0x220 - 0x210];
+    int m_210;
+    char m_214[0x220 - 0x214];
     int m_220;
     int m_224;
     int m_228;
@@ -171,6 +177,11 @@ public:
     struct CDvdRequest *newRequest(int code) __asm__("FUN_08458f7c");
     void post(struct CDvdRequest *request) __asm__("FUN_08093164");
     CHBAddress address() const __asm__("FUN_0809313c");
+};
+
+struct CPMediaSeekState {
+    int m_0[5];
+    int isSeeking;
 };
 
 class C_095fb50c_0 {
@@ -223,7 +234,7 @@ public:
     virtual void fillLastMode(CLastMode &lastMode) = 0;
 
 protected:
-    int m_4;
+    CPMediaSeekState *m_seekState;
     CPMediaPlayerModel *m_model;
     CPMMETracksessionManager *m_tracksessions;
     CPDvdPlayer *m_dvd;

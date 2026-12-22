@@ -47,7 +47,7 @@ void CPIPodPlayerPresCtrl::requestSkip(const int &mode)
         return;
     }
     int isNextTitle = 0;
-    int offset = m_entryID.offset();
+    int offset = entryOffset(m_entryID);
     switch (mode) {
     case SKIP_NEXT: {
         m_position = 0;

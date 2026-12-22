@@ -1,6 +1,6 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
 /* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
-#include "CHBTrace.h"
+#include "CHBTraceMacros.h"
 #include "CPMMEPlayerPresCtrlParts.h"
 
 struct SLauncherStatus {
@@ -24,8 +24,6 @@ extern const char sLauncherFailed[] __asm__("s_095ecf78");
 int osError() __asm__("FUN_08080a04");
 int *errnoLocation() __asm__("FUN_0804acc0") __attribute__((const));
 
-inline void onRestartFailed(int) {}
-
 enum { LAUNCHER_STATE_IDLE, LAUNCHER_STATE_BUSY, LAUNCHER_STATE_DONE };
 enum { LAUNCHER_GET_STATUS = 0x40080503, LAUNCHER_RESTART = 0x80040504 };
 
@@ -33,38 +31,38 @@ void CPMMEPlayerPresCtrl::onTimer(const STimerEvent &event)
 {
     CHBTrace trace(&traceLauncherTimer);
     if (*event.timer == m_busyTimer) {
-        trace.info(sTick);
+        TRACE_INFO(trace, sTick);
         SLauncherStatus status = { 0, 0 };
         if (m_launcher.control(LAUNCHER_GET_STATUS, &status, sizeof(status), 0, 0) == 1) {
             switch (status.state) {
             case LAUNCHER_STATE_IDLE:
-                trace.info(sStateIdle);
+                TRACE_INFO(trace, sStateIdle);
                 break;
             case LAUNCHER_STATE_BUSY:
-                trace.info(sStateBusy);
+                TRACE_INFO(trace, sStateBusy);
                 break;
             case LAUNCHER_STATE_DONE:
-                trace.info(sStateDone);
+                TRACE_INFO(trace, sStateDone);
                 if (m_launcher.close() == 1)
-                    trace.info(sClosed);
+                    TRACE_INFO(trace, sClosed);
                 else
-                    trace.info(sCloseFailed, m_launcher.error());
+                    TRACE_INFO(trace, sCloseFailed, m_launcher.error());
                 m_busyTimer.stop();
                 break;
             default:
-                trace.info(sStateUnknown, status.state);
+                TRACE_INFO(trace, sStateUnknown, status.state);
                 break;
             }
         } else {
             int ioError = m_launcher.error();
             int systemError = osError();
-            trace.info(sStatusFailed, ioError, systemError, *errnoLocation(), errorText(*errnoLocation()));
+            TRACE_INFO(trace, sStatusFailed, ioError, systemError, *errnoLocation(), errorText(*errnoLocation()));
         }
         if (--m_launcherRetries == 0) {
             setLauncherReady(m_launcherRetries);
             m_busyTimer.stop();
             if (m_launcher.close() == 1)
-                trace.info(sClosedByRetries);
+                TRACE_INFO(trace, sClosedByRetries);
         }
     }
     if (*event.timer == m_launcherTimer) {
@@ -77,24 +75,23 @@ void CPMMEPlayerPresCtrl::onTimer(const STimerEvent &event)
                 if (m_launcher.control(command, &restart, sizeof(restart), 0, 0) == 0) {
                     ioError = m_launcher.error();
                     int systemError = osError();
-                    trace.info(sRestartFailed, command & 0x3fff, ioError, systemError, *errnoLocation(), errorText(*errnoLocation()));
-                    onRestartFailed(ioError);
+                    TRACE_INFO(trace, sRestartFailed, command & 0x3fff, ioError, systemError, *errnoLocation(), errorText(*errnoLocation()));
                     return;
                 }
                 m_busyTimer.start(1000, -1);
             }
         } else {
             ioError = m_launcher.error();
-            trace.info(sLauncherFailed, ioError);
+            TRACE_INFO(trace, sLauncherFailed, ioError);
             if (--m_launcherRetries == 0) {
                 setLauncherReady(m_launcherRetries);
                 m_launcherTimer.stop();
                 if (m_launcher.close() == 1) {
-                    trace.info(sClosed);
+                    TRACE_INFO(trace, sClosed);
                 } else {
                     ioError = m_launcher.error();
                     osError();
-                    trace.info(sCloseFailed, ioError);
+                    TRACE_INFO(trace, sCloseFailed, ioError);
                 }
             }
         }
