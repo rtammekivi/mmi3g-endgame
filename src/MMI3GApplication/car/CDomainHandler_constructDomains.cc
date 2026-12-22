@@ -55,47 +55,47 @@ int CDomainHandler::constructDomains()
     CHBTrace t(&tiConstructDomains);
     domains.clear();
     CTunerDomain *tuner = getTunerDomain();
-    tuner->init(owner, 2);
+    tuner->construct(owner, 2);
     if (!domains.insert(2, tuner))
         hbCheckFailed(78, sDomainHandlerFile, sInsertTunerFailed);
     CMediaDomain *media = getMediaDomain();
-    media->init(owner, 3);
+    media->construct(owner, 3);
     if (!domains.insert(3, media))
         hbCheckFailed(83, sDomainHandlerFile, sInsertMediaFailed);
     CAddressbookDomain *addressbook = getAddressbookDomain();
-    addressbook->init(owner, 4);
+    addressbook->construct(owner, 4);
     if (!domains.insert(4, addressbook))
         hbCheckFailed(88, sDomainHandlerFile, sInsertAddressbookFailed);
     CPhoneDomain *phone = getPhoneDomain();
-    phone->init(owner, 5);
+    phone->construct(owner, 5);
     if (!domains.insert(5, phone))
         hbCheckFailed(93, sDomainHandlerFile, sInsertPhoneFailed);
     CNavDomain *nav = getNavDomain();
-    nav->init(owner, 6);
+    nav->construct(owner, 6);
     if (!domains.insert(6, nav))
         hbCheckFailed(98, sDomainHandlerFile, sInsertNavFailed);
     CInfoDomain *info = getInfoDomain();
-    info->init(owner, 7);
+    info->construct(owner, 7);
     if (!domains.insert(7, info))
         hbCheckFailed(103, sDomainHandlerFile, sInsertInfoFailed);
     CCarDomain *car = getCarDomain();
-    car->init(owner, 8);
+    car->construct(owner, 8);
     if (!domains.insert(8, car))
         hbCheckFailed(108, sDomainHandlerFile, sInsertCarFailed);
     CSdsDomain *sds = getSdsDomain();
-    sds->init(owner, 10);
+    sds->construct(owner, 10);
     if (!domains.insert(10, sds))
         hbCheckFailed(113, sDomainHandlerFile, sInsertSdsFailed);
     CSwdlDomain *swdl = getSwdlDomain();
-    swdl->init(owner, 11);
+    swdl->construct(owner, 11);
     if (!domains.insert(11, swdl))
         hbCheckFailed(118, sDomainHandlerFile, sInsertSwdlFailed);
     CSupportDomain *support = getSupportDomain();
-    support->init(owner, 2);
+    support->construct(owner, 2);
     if (!domains.insert(12, support))
         hbCheckFailed(123, sDomainHandlerFile, sInsertSupportFailed);
     CSupport2Domain *support2 = getSupport2Domain();
-    support2->init(owner, 13);
+    support2->construct(owner, 13);
     if (!domains.insert(13, support2))
         hbCheckFailed(128, sDomainHandlerFile, sInsertSupportFailed);
     constructed = 1;

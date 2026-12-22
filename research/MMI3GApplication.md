@@ -2339,16 +2339,17 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Matched 227: 164 triggers, 14 `isInState` (`fsm_isinw.in`: state offset over 60 loaded with `mov.w`), 22 `enter`,
   19 `resetInitial`, 8 BSS calls.
 - Parked (generated, differ):
-  - `0834d40c 08973334 088eca98`: two arms test the same field first; the original's failed test jumps to the next
-    arm's start, ours past that arm's identical test (GCC threads the jump).
+  - `0834d40c 08973334`: two arms test the same field first; the original's failed test jumps to the next
+    arm's start, ours past that arm's identical test (GCC threads the jump). `CPOnOffFSM`'s triggers (`car/CPOnOffFSM_*.cc`)
+    had the same difference and match as plain member calls: retry these in that form.
   - `08402498 08403df0`: the original copies an incoming stack parameter into the frame (`mov.l @(52,r1),r2;
     mov.l r2,@(8,r1)`), a by-value parameter; ours has no copy and a 4-byte smaller frame.
-  - `0841ac50 088ecec4 088ed3d0`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
+  - `0841ac50`: `this` and the sub-object pointer (`this + 64`/`+ 124`) in other callee-saved
     registers; `085a52ec`: the original frame is 0x22c (a large local) where ours is 0x108.
   - `09221b08` (`resetInitial`): a `mov.w` pool constant lands inside the jump-table region.
 - Left by the generator (rejected shapes, not tried by hand): triggers `0834f7dc` (byte store), `08352328`
-  `085a7960` (address of an uninitialised local passed), `08406438` `08406758` (argument register gap), `0840509c`
-  `088ed6c0` (branch with no compare), `088ed0b8` `088edbac` `088ee40c` (other header shapes); `enter` `0834c91c`
+  `085a7960` (address of an uninitialised local passed), `08406438` `08406758` (argument register gap), `0840509c`;
+  `enter` `0834c91c`
   (no `TOP` error case), `085a4174` (local address argument); `resetInitial` `0834dabc` (`!x` argument),
   `0863ec4c` (jump table not decoded).
 
@@ -2637,6 +2638,12 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
   `FUN_088e4368` attribute dump) is read and written through its inline `const int &` accessors where the firmware
   keeps the `+56` base, plainly where it folds; constant stores the firmware schedules into the destructor's delay
   slot go through those setters too.
+- `CDomain*` (`car/CDomains.h`, one source per startup domain): `construct` clears the package list with a zero of its own,
+  pinned to `r1` in `CPackageIdList::clear()`; as a plain temporary cse shares it with the `packages.insert(id, 0)` zeros.
+- Parked: `088e7e94` (`CDomainSwdl::construct`, `CDomainPhone::construct` with packages 20, 15, 1, 4, 13, 21, 8 and a timer): only
+  the callee-saved registers differ, the firmware keeps 15 and 13 in r11/r12, ours 4 and 15. Named locals for one package, by-value
+  `insert`, a zero local, another pinned register and the getInstance position give the same or worse.
+- Skipped: `088e75d4` (`~CDomainSupportPackage` D1): the function starts at `088e75d0`, so the entry has to move first.
 - Parked: `088e2c2c` (`phoneActivity(activity, external)`: store into `m_284`/`m_288`, `m_data.phoneActivity = (m_284
   || m_288)`, trace all three): the firmware forms the `m_data` base (`mov r10,r3`, `add #56,r3` in the first test's
   delay slot) before `any = 0` in r7; ours computes `any` into r3 first, or merges the tests with `or` once the
@@ -3297,3 +3304,39 @@ Parked:
     `CHBTrace` constructor call, ours uses `r1` and stores it earlier; the rest matches. Ruled out: declaration order,
     `result`/`value`/`callid` types, late initialisation, locals for the zero, `0xffff` and the trace info, `const` parameters.
   - `08f9fd60 08fa4b70`: skipped, trace-info static initialisers of `CHBJobDU.cpp` and `CHBJobIOCBase.cpp`.
+
+## MOST properties and connectivity (0x8500000-0x852ffff, `most/`)
+
+- Parked:
+  - `0850ab34` (`CMostArrayc5d` constructor, class in `most/CMostArrayProperties.h`; 9 differences): the only array property
+    with one row. The firmware loads the member offset 0x1a8 after the function id and the operation types, ours before.
+    Same body as the ten matched constructors; 1600 orders of the eight member stores ruled out.
+  - `08523a8c 08523b5c` (`CPersistencySysCtrlClientDataMapper` store requests to the proxy; 30 differences): the result
+    variable gets `r9` in the firmware and a stack slot in ours, everything else follows. It needs one more reference that
+    leaves no instruction (`if (result) return result; return 0;` gives the right registers but keeps the test). Ruled out:
+    result types, declaration order, struct and enum results, scoped trace.
+  - `08520c4c` (`CPersistencyClientEntry` constructor, class in `persistence/CPersistencyClientEntry.h`; 10 differences):
+    all code matches but the first block, where the firmware puts the store of the profile argument into the delay slot of
+    the role name copy and ours stores it before the vtable. Ruled out: base classes with inline constructors, `bool` flag.
+  - `CPersistencyRegistration` (class in `persistence/CPersistencyRegistration.h`): `08516d28` (`setProfileDataOfProfile`)
+    swaps the registers of `this` and `&m_profile`; `08517028` (`getProfileDataOfProfile`) matches with
+    `const unsigned char current = m_profile` but for `cmp/eq r7,r1`
+    against our `cmp/eq r1,r7`. Ruled out: declaration order, local copies and swapped sides of the compared profiles.
+  - `08515608` (`CPersistencySysCtrl` constructor, class in `persistence/CPersistencySysCtrl.h`): everything matches but
+    `&m_transactionConsumer`, which gcse shares between its constructor and the final `subscribe()` call (a spilled slot)
+    and the firmware computes twice. Ruled out: `-fno-gcse`, inline and free-function `subscribe`, copies of `this`.
+  - `08518430` (`CPOSIXDevice::createDirectory`, class in `persistence/CPOSIXDevice.h`): `CHBString path(parent ?
+    parent->m_path : "")`, `/` and the name appended, then `createNode(...)`; only the place of `add #17` (`c_str()`) in
+    the call block differs. Ruled out: local for the path, inline wrappers, `const` parameters.
+  - `08519730` (`CPersistencyFileIO::writeData`, class in `persistence/CPersistencyFileIO.h`): write loop with retries,
+    `EINTR`/`EAGAIN` switch and `fstatvfs` report; all code matches except that `error` and `data` swap `r10`/`r11`.
+    Ruled out: declaration orders, helper or named flags, `do/while (0)` around the traces, local copy of `data`.
+  - `0851d9a8` (`CPersistencyFileCache::insert(const char *name, int size)`): entry and node locals, `indexOf`, list
+    `find`/`insert`, else the size change as in `setSize`; all code matches except that `this` and `size` swap
+    `r9`/`r10`. Ruled out: separate result variable, inline helper or open code for the change, inverted branches.
+  - `0851dcd0` (`CPersistencyFileIO::processDeleteFiles`): clear and rescan both file lists, remove every file of the
+    profile, rescan; the function pointers around the loops stay in `r10` and the first index starts as a copy of
+    `result`, ours reloads them. Ruled out: shared or separate index, inline rescan helper, `^ 1` helper for the check.
+  - `08521f3e` (`dataSetChecksum(data, size)`): sum of the bytes, every second one times 13; the toggled flag and the next
+    pointer are computed at the top and copied at the bottom, with the sum in `r7`; ours updates them in place with the
+    sum in `r0`. Ruled out: old/new flag locals, `for` steps, `bool`/`int` flag, conditional expression, `switch`.

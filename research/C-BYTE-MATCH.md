@@ -1858,8 +1858,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   per object. An array of objects whose destructor is empty leaves `cmp/eq begin,p; bf.s; add #-size,p`, which is
   `T *p = arr + n; for (;;) { if (p == arr) break; --p; }`; a `while` loop is rotated into decrement-then-compare
   (`hb/staticInitGuards.cc`).
-  Where the last init call has constant arguments (`f(obj, 1, 0, 0)`), dev-irc's firmware fills its `bt.s` slot
-  from the fallthrough (`mov #1,r5`) and ours steals the fini part's `tst` from the target; not solved (`dev-irc.md`).
+  Where the last init call has constant arguments (`f(obj, 1, 0)`) and the firmware fills its `bt.s` slot from the
+  fallthrough (`mov #1,r5`) while ours steals the fini part's `tst` from the target, recompute `g` right before that
+  last init (`MMI3GApplication/car/CDomain_staticInit.cc`); dev-irc has the same open case (`dev-irc.md`).
 - **A final call that is neither a sibcall nor a C++ cdtor shape**: a call through a local function pointer
   (`void (*g)(void *) = f; ...; g(p + 12);`) is never a sibcall on SH, and cse turns it back into the same
   `mov.l`/`jsr` (dev-irc `ctorsDtors.cc`).
@@ -7438,3 +7439,74 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   and `mov r7,r9`, or a stack byte loaded with `extu.b` and written back to its own slot), used from the register after a call:
   the definition declares it `const` (`const unsigned short length`) and hands it to an inline setter that takes a reference.
   Without `const` it is reloaded from the slot (MMI3GApplication `bt/CSGBluetoothRequests.cc`).
+- **`a == 1 || a == 2` ahead of more `&&`/`||` terms**: `or r2,r1; extu.b r1,r1; tst r1,r1` where the firmware has no
+  `extu.b` is `(a == 1 || a == 2) != 0 && ...`. `movt`/`or` operands follow the source order of the two compares.
+- **Constant arguments passed as `const int &`** are plain literals in the source, also where the firmware stores a register that
+  held the tested field (`if (m_x == 2 && ...) f(19, 2)`, `if (m_y == 0 && ...) f(4, 0)`): cse finds the known value itself.
+  Writing the field there instead changes the register allocation of the whole function (`car/CPOnOffFSM_*.cc`).
+
+Two loops in one function that index with the same counter: declare `int i;` once instead of `for (int i ...)` twice. When
+the first loop is reversed into a count-down, the shared pseudo keeps the call-argument preference of the second loop, so
+the start value lands in r5 and the incoming parameter is compared from its saved register.
+
+Neighbouring byte members read through `add this,rN; mov.b @rN` around a store to the next byte: the members that are
+loaded early are an array (`unsigned char m_size[2]`), the stored one is a separate member.
+
+Static initialiser over many objects (`static_initialization_and_destruction`): write the whole condition for every object,
+`if (int now = priority == 0xffff && initialize == 1) init(&x, ...);`. The `cmp/eq; movt; and` recompute that shows up every
+ten or so objects is CSE's path limit and comes out by itself; no shared `run` variable has to be placed by hand
+(`most/telephoneRanges_staticInit.cc`, 156 calls).
+
+A `switch (msg->id)` whose default arm reloads the member for a trace argument: the accessor returns a reference,
+`const unsigned &updateId() const`. A plain member or by-value accessor is reused from the switch register.
+
+A stack-passed `int` parameter that is copied into the frame at entry (`mov.l @(r0,r14),r3; mov.l r3,@(52,r14)`) like a
+reference is declared `const int` in the definition; a plain `int` is read from its incoming slot every time. Two tests
+that stay separate branches (`if (a == 3) store = b; if (store)`, nested `if`s) are not one `||`/`&&`, which GCC merges
+into `negc`/`or` when both sides are plain locals.
+
+A swap of the two reload registers in a long trace argument list: take the value that is loaded first into a local
+(`int size = data.size();`) before the call.
+
+A result variable that gets a lower register than the parameters: declare it after the lookup call that decides it
+(`int temporary = 0;` behind `client = findClient(...)`), the constant still moves up into the prologue. `mov #1,r1;
+mov r0,r10; xor r1,r10` is `finished = f(); finished ^= 1;`, not `!f()`.
+
+Wrong reload registers around a two-byte reference argument: it may be a plain `const unsigned short &`, not a class
+with an accessor; the caller shows it (it stores one short per argument into its own slot). `const T name = member`
+(also for value parameters) gives other registers than the non-const local.
+
+`tst rN,rM` of two `negc` results at the start of a block is `int valid = a && b; if (valid)`; `if (a && b)` adds an
+`extu.b` or branches twice. A small copy of two words that is also compared high word first is a `long long` (a union
+with the struct when the parts are read alone). A `for` that only advances when an element is kept, with the element
+passed to `remove(const T &)` from its own slot, is a by-value `erase(T value)` wrapper.
+
+`add #n,r15` directly after a call, before stores that could go first, is a trace macro (`do { trace.error(...); }
+while (0)`): the loop end flushes the pending stack adjustment. `strncmp`, `strlen` and other builtins ignore an
+`__asm__` label on the declaration; bind them in `asmtree-syms`. `size > length ? length : size` as an `int size` with an
+`if` and the name pointer taken first avoids the `@r0+` load. An `&&` loop condition stays two branches when one side
+is an inline accessor call.
+
+`a || b` on two int results that stays two branches (`tst; bf; tst; bt; mov #1`) is an inline accessor on each
+(`isRead(a) || isRead(b)`). A loop index expression `m_items[to++] = m_items[from]` puts the element array, not the
+index, in `r0`. A `node = node->next` that keeps the loaded value in a second register is an inline `advance(node)`.
+Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]` means the element itself, by reference.
+- **Every call followed by `bra` to one shared epilogue** where ours ends in `jmp`: the file was built with
+  `-fno-optimize-sibling-calls`; try that flag before restructuring the exits (HB `*ClientBase::handleEvent`).
+- **State word loaded before the test of the previous flag** (`tst rF; mov.l @(n,rP),r0; bt.s; cmp/eq #2,r0`): read the state
+  into a local, then nested `if (flag) { if (state == 2) next = 1; }`. `flag && state == 2` on two locals gives `movt`/`and`.
+- **Body pointer computed in the delay slot of a `switch` jump**: each `case` has its own `const Body &body = message.m_body;`
+  in braces and code hoisting moves it there; one reference ahead of the `switch` is computed before the range check.
+  Fields read through `const int &x() const` accessors keep `r0`-indexed loads (`mov.w; mov.l @(r0,rB)`), plain members split the offset.
+- `T x = T(args)` evaluates the destination address first, `T x(args)` after the arguments. Moving `int result = 0;` below
+  the trace call changes its allocation priority.
+- A virtual call on an object known by value or reference is devirtualised to `_ZTV+n`: pass it to an inline helper taking the base
+  reference. A null check on `this` converted to a second base survives in an inline helper with a base-pointer local.
+- Loop error exits placed ahead of the loop: `valid = 0; break;` in the body and `if (!valid) return 0;` after it.
+- `if (flag) size++` with a named `int` flag gives `subc`; locals declared at the top and assigned later fix the spill slot order.
+- **`cmp/pl` on a comparison result kept in a register** (`int same = equal(a, b); if (same > 0)`): the inner comparison returns
+  `bool` and an outer inline returns it as `int`; an `int` helper alone is jump-threaded away.
+- **`mov rBase,r0; mov.l rV,@(r0,rOff)`** instead of the offset in `r0`: the member is written through a pointer local set after the
+  preceding call (`Stub *stub = &m_stub; stub->m_x = 0;`), not through `m_stub.` or a setter.
+- **Constant stores that no statement order puts in place** (all permutations tried): one or two of them go through an inline
+  helper `assign(int &field, const int &value)`; a member setter is not the same (MMI3GApplication `most/CMostMethod501.cc`).

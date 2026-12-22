@@ -22,14 +22,14 @@ struct SLock {
 
 extern CDomainHandler *domainHandler __asm__("d_09a502e4");
 
-CDomainHandler *CDomainHandler::getInstance(int arg)
+CDomainHandler *CDomainHandler::getInstance(SDomainOwner *owner)
 {
     CHBTrace t(&tiDomainHandler);
     SLock lk(&domainHandlerLock);
     if (!domainHandler) {
         CDomainHandler *p = (CDomainHandler *)hbAlloc(40);
         if (p)
-            p->construct(arg);
+            p->construct(owner);
         domainHandler = p;
         hbAtExit(destroy);
     }

@@ -18,7 +18,7 @@ int CDomain::request(int newState)
         t.info(sStateReached, response, newState);
         CDomainRequester *r = &owner->requester;
         r->responseDomain(id, requested);
-        responded();
+        setNotification();
         return 0;
     }
     if (state.started == 1) {
@@ -26,7 +26,7 @@ int CDomain::request(int newState)
         t.info(sSignalResponse, response, id);
         CDomainRequester *r = &owner->requester;
         r->responseDomain(id, response);
-        responded();
+        setNotification();
         return 0;
     }
     int n = ids.count;
@@ -35,7 +35,7 @@ int CDomain::request(int newState)
         t.info(sSignalResponse, response, id);
         CDomainRequester *r = &owner->requester;
         r->responseDomain(id, response);
-        responded();
+        setNotification();
         return 0;
     }
     state.pending = 1;
