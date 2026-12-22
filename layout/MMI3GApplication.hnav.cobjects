@@ -6773,6 +6773,8 @@ split src/MMI3GApplication/tmc/CTmcCountrySelection.cc
 split src/MMI3GApplication/tmc/tmcCarPosition.cc
 split src/MMI3GApplication/tmc/CTmcTextDecoder.cc
 split src/MMI3GApplication/tmc/CTmcSiriusDriver.cc
+split src/MMI3GApplication/tmc/CTmcSiriusDriver_states.cc
+split src/MMI3GApplication/tmc/CTmcSiriusDriver_data.cc
 split src/MMI3GApplication/tmc/CTmcRdsDriver.cc
 split src/MMI3GApplication/tmc/tmcRdsMessages.cc
 split src/MMI3GApplication/tmc/tmcStationSelection.cc

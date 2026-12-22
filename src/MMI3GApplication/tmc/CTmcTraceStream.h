@@ -27,7 +27,7 @@ public:
 
 class CTmcSdtpRecord : public CTmcTraceRecord {
 public:
-    CTmcSdtpRecord(int kind, int service, const char *data, int size);
+    CTmcSdtpRecord(int kind, int service, const char *data, unsigned size);
     virtual ~CTmcSdtpRecord();
 
 private:

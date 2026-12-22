@@ -57,7 +57,28 @@ struct STmcSiriusSelection {
 
 class CTmcSiriusDriver : public CTmcDriver {
 public:
-    enum { Idle = 1, WaitForNotification = 2, Notified = 3 };
+    enum {
+        Start,
+        Idle,
+        WaitForNotification,
+        WaitForMapping,
+        WaitForSelection,
+        WaitForRate,
+        Reset,
+        ResetNotified
+    };
+    enum {
+        EventInit,
+        EventNotified,
+        EventNeedsMapping,
+        EventMapping,
+        EventSelected,
+        EventNeedsRate,
+        EventRate,
+        EventNeedsSelection,
+        EventIdle,
+        EventReset
+    };
 
     CTmcSiriusDriver(CTmcAmericanTables *tables, int isSpeedFlow);
 
