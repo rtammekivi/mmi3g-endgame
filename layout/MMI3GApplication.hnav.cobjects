@@ -139,6 +139,8 @@ split src/MMI3GApplication/dms/CHBSqlDatabase.cc
 split src/MMI3GApplication/dms/CHBSqlSerializedRecordset.cc
 split src/MMI3GApplication/dms/CHBSqlTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteExplicit.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceExplicit.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteWithoutTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobEvent.cc
