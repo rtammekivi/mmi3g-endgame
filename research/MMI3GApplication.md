@@ -3533,6 +3533,8 @@ calls of any other. Parked:
   arms `0x8000000c` and `0x8000000b` the proxy pointer (firmware `r1`) and the state (`r2`) are swapped. Ruled out: statement
   order, state type, state as value or reference getter, the same for service, user id and result, tests through a `bool`,
   an inline helper or `^`, a local proxy pointer, 20 flags.
+  Also ruled out: one `state` variable shared by the arms and declared at function scope, before the trace object or
+  at the head of the response case; `const` locals; a `const` proxy pointer global (232 instructions).
 - `084dc144` (`CInfotainmentRecorderDevImpl` worker event handler, IRC-MOST): 1152 instructions against 1150. The firmware has
   the length in `r13`, the message in `r12`, `this` in `r11` and reloads the `CMostPayload` constructor address; ours keeps
   that address in `r10`, which rotates the others. The last block info field (offset 18) is computed again from
