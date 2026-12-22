@@ -1,9 +1,10 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN10CNdrClientC2EPKc=0x0853f8ec _ZN10CNdrClientD2Ev=0x0853f958 _ZN11CNdrMessageC1Eji=0x08f514e8 _ZN11CNdrMessageD1Ev=0x08f51538 _ZN14CDiagnosisStubC2Ev=0x0902da20 _ZN14CDiagnosisStubD2Ev=0x0902da4c _ZN14CDtcStatusStubC2Ev=0x0853ef08 _ZN14CDtcStatusStubD2Ev=0x0853ef34 _ZN15CDtcEnvironmentC1Ei=0x08c7aa24 _ZN15CDtcEnvironmentC1Ev=0x08c7aa10 _ZN15CDtcEnvironmentD1Ev=0x08c7aa60 _ZN15CDtcServiceStubC2Ev=0x0917cc94 _ZN15CDtcServiceStubD2Ev=0x0917ccc0 _ZN15CHddTemperatureC1Ev=0x085393ac _ZN15CHddTemperatureD1Ev=0x085393f0 _ZN15CHddTemperatureaSERKS_=0x085393c0 _ZN15CNadTemperatureC1Ev=0x08736778 _ZN15CNadTemperatureD1Ev=0x087367c0 _ZN15CNadTemperatureaSERKS_=0x0873678e _ZN16CSPHDtcCollectorC1Ev=0x0888e0f4 _ZN16CSPHDtcCollectorD0Ev=0x0888d024 _ZN16CSPHDtcCollectorD1Ev=0x0888cd40 _ZN16CTelephonyClientC2EPKc=0x087307e0 _ZN16CTelephonyClientD2Ev=0x0873084c _ZN17CHddManagerClientC2EPKc=0x09032aec _ZN17CHddManagerClientD2Ev=0x09032b58 _ZN18CErrorMemoryClientC2EPKc=0x09029b84 _ZN18CErrorMemoryClientD2Ev=0x09029bf0 _ZN21CCradleDiagnoseClientC2EPKc=0x09199804 _ZN21CCradleDiagnoseClientD2Ev=0x09199870 _ZN22CAudioManagementClientC2EPKc=0x09128344 _ZN22CAudioManagementClientD2Ev=0x091283b0 _ZN7CHBListIiE6appendERKi=0x0806bec8 _ZN7CHBListIiEC1Ev=0x08073e7c _ZN7CHBListIiED1Ev=0x0804d504 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CPresCtrlC2Ev=0x08075388 _ZN9CPresCtrlD2Ev=0x080753b4 _ZNK7CHBListIiEixEi=0x080d3950 _ZTV16CSPHDtcCollector=0x096859c4 */
+/* asmtree-syms: _ZN10CNdrClientC2EPKc=0x0853f8ec _ZN10CNdrClientD2Ev=0x0853f958 _ZN11CNdrMessageC1Eji=0x08f514e8 _ZN11CNdrMessageD1Ev=0x08f51538 _ZN14CDiagnosisStubC2Ev=0x0902da20 _ZN14CDiagnosisStubD2Ev=0x0902da4c _ZN14CDtcStatusStubC2Ev=0x0853ef08 _ZN14CDtcStatusStubD2Ev=0x0853ef34 _ZN15CDtcEnvironmentC1Ei=0x08c7aa24 _ZN15CDtcEnvironmentC1Ev=0x08c7aa10 _ZN15CDtcEnvironmentD1Ev=0x08c7aa60 _ZN15CDtcServiceStubC2Ev=0x0917cc94 _ZN15CDtcServiceStubD2Ev=0x0917ccc0 _ZN15CHddTemperatureC1Ev=0x085393ac _ZN15CHddTemperatureD1Ev=0x085393f0 _ZN15CHddTemperatureaSERKS_=0x085393c0 _ZN15CNadTemperatureC1Ev=0x08736778 _ZN15CNadTemperatureD1Ev=0x087367c0 _ZN15CNadTemperatureaSERKS_=0x0873678e _ZN16CSPHDtcCollectorC1Ev=0x0888e0f4 _ZN16CSPHDtcCollectorD0Ev=0x0888d024 _ZN16CSPHDtcCollectorD1Ev=0x0888cd40 _ZN16CTelephonyClientC2EPKc=0x087307e0 _ZN16CTelephonyClientD2Ev=0x0873084c _ZN17CHddManagerClientC2EPKc=0x09032aec _ZN17CHddManagerClientD2Ev=0x09032b58 _ZN18CErrorMemoryClientC2EPKc=0x09029b84 _ZN18CErrorMemoryClientD2Ev=0x09029bf0 _ZN21CCradleDiagnoseClientC2EPKc=0x09199804 _ZN21CCradleDiagnoseClientD2Ev=0x09199870 _ZN22CAudioManagementClientC2EPKc=0x09128344 _ZN22CAudioManagementClientD2Ev=0x091283b0 _ZN7CHBListI4EDtcE6appendERKS0_=0x0806bec8 _ZN7CHBListI4EDtcEC1Ev=0x08073e7c _ZN7CHBListI4EDtcED1Ev=0x0804d504 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CPresCtrlC2Ev=0x08075388 _ZN9CPresCtrlD2Ev=0x080753b4 _ZNK7CHBListI4EDtcEixEi=0x080d3950 _ZTV16CSPHDtcCollector=0x096859c4 _ZdlPv=0x0807e414 */
 #include "CHBTrace.h"
 #include "CDtcEnvironment.h"
 
 extern const CHBTraceInfo traceCSPHDtcCollectorConsturctor __asm__("d_09cff988");
+extern const CHBTraceInfo traceRequestStatusSIS __asm__("d_09cff970");
 extern const CHBTraceInfo traceCSPHDtcCollectorResponseStatus __asm__("d_09cff964");
 extern const CHBTraceInfo traceCSPHDtcCollectorOnStateUpdate __asm__("d_09cff958");
 extern const CHBTraceInfo traceCSPHDtcCollectorWriteHarddiskTempDTC __asm__("d_09cff934");
@@ -12,6 +13,7 @@ extern const CHBTraceInfo traceCSPHDtcCollectorOnNADTemperatureUpdate __asm__("d
 extern const CHBTraceInfo traceCSPHDtcCollectorOnHDDTemperatureUpdate __asm__("d_09cff928");
 extern const CHBTraceInfo traceCSPHDtcCollectorOnDtcStatusUpdate __asm__("d_09cff91c");
 extern const CHBTraceInfo traceCSPHDtcCollectorOnEAnntennaStateUpdate __asm__("d_09cff910");
+extern const CHBTraceInfo traceRequestStatusErrorMemory __asm__("d_09cff97c");
 extern const char s_09686478[];
 extern const char s_09686484[];
 extern const char s_09686464[];
@@ -19,15 +21,15 @@ extern const char s_09686488[];
 extern const char s_09686494[];
 extern const char s_096864ac[];
 extern const char s_09685e1c[];
-extern const char s_09685e84[];
 extern const char s_09685e38[];
+extern const char s_09685e84[];
+extern const char s_09685ec4[];
+extern const char s_09685f0c[];
 extern const char s_09685f28[];
 extern const char s_09685f50[];
 extern const char s_09685f80[];
 extern const char s_09685fb8[];
 extern const char s_09685fec[];
-extern const char s_09685f0c[];
-extern const char s_09685ec4[];
 extern const char s_0968601c[];
 extern const char s_09686094[];
 extern const char s_0968610c[];
@@ -50,7 +52,20 @@ extern const char s_096863c8[];
 extern const char s_09686404[];
 extern const char s_09686440[];
 
-extern const char *const clientName __asm__("d_09a3bb90");
+extern const char *clientName __asm__("d_09a3bb90");
+
+enum EDtc {
+    DTC_CONTROL_UNIT_INTERNAL_COMMUNICATION_ERROR = 2,
+    DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT = 56,
+    DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION = 57,
+    DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION = 58,
+    DTC_TELEPHONE_ANTENNA = 73,
+    DTC_AUDIO = 77,
+    DTC_HARDDISK_TEMPERATURE_LOW = 83,
+    DTC_TELEPHONE_TEMPERATURE_LOW = 84,
+    DTC_HARDDISK_TEMPERATURE_HIGH = 87,
+    DTC_TELEPHONE_TEMPERATURE_HIGH = 88
+};
 
 class CNdrValue {
 public:
@@ -240,9 +255,9 @@ class CErrorMemoryClient : public CErrorMemoryClientService, public CServiceList
 public:
     CErrorMemoryClient(const char *name);
     virtual ~CErrorMemoryClient();
-    void registerClient(const CHBList<int> &dtcs, const CHBString &name) __asm__("FUN_0856f7c8");
+    void registerClient(const CHBList<EDtc> &dtcs, const CHBString &name) __asm__("FUN_0856f7c8");
     void unregisterClient(const CHBString &name) __asm__("FUN_0856f7fc");
-    void setError(int dtc, const int &active, const CDtcEnvironment &environment) __asm__("FUN_08589080");
+    void setError(EDtc dtc, const int &active, const CDtcEnvironment &environment) __asm__("FUN_08589080");
 };
 
 class CNdrClientService {
@@ -473,7 +488,7 @@ public:
     virtual ~CAudioManagementClient();
     void notify(unsigned id, int enable) __asm__("FUN_0912852c");
     int dtcStatusValidity() const { return attributes()->m_dtcStatusValidity; }
-    int dtcStatus() const { return attributes()->m_dtcStatus; }
+    const int &dtcStatus() const { return attributes()->m_dtcStatus; }
 
 private:
     const CAudioManagementAttributes *attributes() const { return (const CAudioManagementAttributes *)m_attributes; }
@@ -526,7 +541,7 @@ public:
     CSPHDtcCollector();
     virtual ~CSPHDtcCollector();
     virtual void c2();
-    virtual void requestStatus(const CHBList<int> &dtcs, const int &status) __asm__("FUN_0888dc2c");
+    virtual void requestStatus(const CHBList<EDtc> &dtcs, const int &status) __asm__("FUN_0888dc2c");
     virtual void requestStatus(const CNdrMessage &message) __asm__("FUN_0888d284");
     virtual void responseStatus(const CNdrMessage &message) __asm__("FUN_0888d35c");
     virtual void onStateUpdate(const int &state, const int &validity) __asm__("FUN_0888d5b0");
@@ -556,17 +571,17 @@ CSPHDtcCollector::CSPHDtcCollector()
       m_harddiskTempState(3)
 {
     CHBTrace trace(&traceCSPHDtcCollectorConsturctor);
-    CHBList<int> dtcs;
-    dtcs.append(56);
-    dtcs.append(57);
-    dtcs.append(58);
-    dtcs.append(2);
-    dtcs.append(84);
-    dtcs.append(88);
-    dtcs.append(83);
-    dtcs.append(87);
-    dtcs.append(77);
-    dtcs.append(73);
+    CHBList<EDtc> dtcs;
+    dtcs.append(DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT);
+    dtcs.append(DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION);
+    dtcs.append(DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION);
+    dtcs.append(DTC_CONTROL_UNIT_INTERNAL_COMMUNICATION_ERROR);
+    dtcs.append(DTC_TELEPHONE_TEMPERATURE_LOW);
+    dtcs.append(DTC_TELEPHONE_TEMPERATURE_HIGH);
+    dtcs.append(DTC_HARDDISK_TEMPERATURE_LOW);
+    dtcs.append(DTC_HARDDISK_TEMPERATURE_HIGH);
+    dtcs.append(DTC_AUDIO);
+    dtcs.append(DTC_TELEPHONE_ANTENNA);
     trace.info(s_096864ac);
     CErrorMemoryClient::registerClient(dtcs, clientName);
     CNdrClient::registerClient(0x200af, clientName);
@@ -590,60 +605,59 @@ CSPHDtcCollector::~CSPHDtcCollector()
 
 void CSPHDtcCollector::requestStatus(const CNdrMessage &message)
 {
-    CHBTrace trace(&traceCSPHDtcCollectorRequestStatusSIS);
+    CHBTrace trace(&traceRequestStatusSIS);
     trace.info(s_09685e1c);
-    if (message.operation() == 6 || message.operation() == 0) {
+    if (message.operation() != 6 && message.operation() != 0) {
+        trace.error(s_09685e38);
+    } else {
         unsigned id = message.id();
         if (id == 0x200af) {
             trace.info(s_09685e84);
-            send(CNdrMessage(id, 5));
+            CNdrMessage request(id, 5);
+            send(request);
         }
-    } else {
-        trace.error(s_09685e38);
     }
 }
 
 void CSPHDtcCollector::responseStatus(const CNdrMessage &message)
 {
     CHBTrace trace(&traceCSPHDtcCollectorResponseStatus);
-    if (message.operation() == 6) {
-        if (message.id() == 0x200af) {
-            if (message.value()->type() == 2) {
-                switch (message.antennaState()) {
-                case 1:
-                    trace.info(s_09685f28);
-                    setError(56, 0, CDtcEnvironment());
-                    setError(57, 0, CDtcEnvironment());
-                    setError(58, 0, CDtcEnvironment());
-                    break;
-                case 2:
-                    trace.info(s_09685f50);
-                    setError(56, 0, CDtcEnvironment());
-                    setError(57, 1, CDtcEnvironment());
-                    setError(58, 0, CDtcEnvironment());
-                    break;
-                case 3:
-                    trace.info(s_09685f80);
-                    setError(56, 1, CDtcEnvironment());
-                    setError(57, 0, CDtcEnvironment());
-                    setError(58, 0, CDtcEnvironment());
-                    break;
-                case 4:
-                    trace.info(s_09685fb8);
-                    setError(56, 0, CDtcEnvironment());
-                    setError(57, 0, CDtcEnvironment());
-                    setError(58, 1, CDtcEnvironment());
-                    break;
-                default:
-                    trace.info(s_09685fec);
-                    break;
-                }
-            } else {
-                trace.error(s_09685f0c);
+    if (message.operation() != 6) {
+        trace.error(s_09685ec4);
+    } else if (message.id() == 0x200af) {
+        if (message.value()->type() != 2) {
+            trace.error(s_09685f0c);
+        } else {
+            switch (message.antennaState()) {
+            case 1:
+                trace.info(s_09685f28);
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT, 0, CDtcEnvironment());
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION, 0, CDtcEnvironment());
+                setError(DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION, 0, CDtcEnvironment());
+                break;
+            case 2:
+                trace.info(s_09685f50);
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT, 0, CDtcEnvironment());
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION, 1, CDtcEnvironment());
+                setError(DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION, 0, CDtcEnvironment());
+                break;
+            case 3:
+                trace.info(s_09685f80);
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT, 1, CDtcEnvironment());
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION, 0, CDtcEnvironment());
+                setError(DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION, 0, CDtcEnvironment());
+                break;
+            case 4:
+                trace.info(s_09685fb8);
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT, 0, CDtcEnvironment());
+                setError(DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION, 0, CDtcEnvironment());
+                setError(DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION, 1, CDtcEnvironment());
+                break;
+            default:
+                trace.info(s_09685fec);
+                break;
             }
         }
-    } else {
-        trace.error(s_09685ec4);
     }
 }
 
@@ -651,10 +665,15 @@ void CSPHDtcCollector::onStateUpdate(const int &state, const int &validity)
 {
     CHBTrace trace(&traceCSPHDtcCollectorOnStateUpdate);
     if (validity == 2) {
-        if (state == 1 || state == 3)
+        switch (state) {
+        case 1:
+        case 3:
             trace.info(s_0968601c);
-        else
+            break;
+        default:
             trace.info(s_09686094);
+            break;
+        }
     } else {
         trace.info(s_0968610c);
     }
@@ -671,16 +690,16 @@ void CSPHDtcCollector::writeHarddiskTempDTC(int temperature)
     environment.assign(data, 3, 0);
     if (temperature < -30) {
         m_harddiskTempState = 1;
-        setError(83, 0, CDtcEnvironment());
-        setError(87, 1, environment);
+        setError(DTC_HARDDISK_TEMPERATURE_LOW, 0, CDtcEnvironment());
+        setError(DTC_HARDDISK_TEMPERATURE_HIGH, 1, environment);
     } else if (temperature > 85) {
         m_harddiskTempState = 2;
-        setError(87, 0, CDtcEnvironment());
-        setError(83, 1, environment);
+        setError(DTC_HARDDISK_TEMPERATURE_HIGH, 0, CDtcEnvironment());
+        setError(DTC_HARDDISK_TEMPERATURE_LOW, 1, environment);
     } else {
         m_harddiskTempState = 0;
-        setError(87, 0, CDtcEnvironment());
-        setError(83, 0, CDtcEnvironment());
+        setError(DTC_HARDDISK_TEMPERATURE_HIGH, 0, CDtcEnvironment());
+        setError(DTC_HARDDISK_TEMPERATURE_LOW, 0, CDtcEnvironment());
     }
 }
 
@@ -695,16 +714,16 @@ void CSPHDtcCollector::writeTelephoneTempDTC(signed char temperature)
     environment.assign(data, 3, 0);
     if (temperature < -30) {
         m_telephoneTempState = 1;
-        setError(84, 0, CDtcEnvironment());
-        setError(88, 1, environment);
+        setError(DTC_TELEPHONE_TEMPERATURE_LOW, 0, CDtcEnvironment());
+        setError(DTC_TELEPHONE_TEMPERATURE_HIGH, 1, environment);
     } else if (temperature > 85) {
         m_telephoneTempState = 2;
-        setError(88, 0, CDtcEnvironment());
-        setError(84, 1, environment);
+        setError(DTC_TELEPHONE_TEMPERATURE_HIGH, 0, CDtcEnvironment());
+        setError(DTC_TELEPHONE_TEMPERATURE_LOW, 1, environment);
     } else {
         m_telephoneTempState = 0;
-        setError(88, 0, CDtcEnvironment());
-        setError(84, 0, CDtcEnvironment());
+        setError(DTC_TELEPHONE_TEMPERATURE_HIGH, 0, CDtcEnvironment());
+        setError(DTC_TELEPHONE_TEMPERATURE_LOW, 0, CDtcEnvironment());
     }
 }
 
@@ -735,7 +754,8 @@ void CSPHDtcCollector::onHDDTemperatureUpdate(const int &temperature, const int 
 {
     CHBTrace trace(&traceCSPHDtcCollectorOnHDDTemperatureUpdate);
     if (validity == 2 || temperature < -273) {
-        int celsius = temperature / 10;
+        int celsius = temperature;
+        celsius /= 10;
         trace.info(s_096861b0, celsius);
         switch (m_harddiskTempState) {
         case 0:
@@ -761,10 +781,10 @@ void CSPHDtcCollector::onDtcStatusUpdate(const int &status, const int &validity)
     if (validity == 2) {
         switch (status) {
         case 2:
-            setError(77, 1, CDtcEnvironment());
+            setError(DTC_AUDIO, 1, CDtcEnvironment());
             break;
         case 1:
-            setError(77, 0, CDtcEnvironment());
+            setError(DTC_AUDIO, 0, CDtcEnvironment());
             break;
         default:
             trace.info(s_09686214);
@@ -780,34 +800,34 @@ void CSPHDtcCollector::onAntennaStateUpdate(const int &state, const int &validit
     CHBTrace trace(&traceCSPHDtcCollectorOnEAnntennaStateUpdate);
     if (validity == 2) {
         if (state == 3)
-            setError(73, 0, CDtcEnvironment());
+            setError(DTC_TELEPHONE_ANTENNA, 0, CDtcEnvironment());
         else
-            setError(73, 1, CDtcEnvironment());
+            setError(DTC_TELEPHONE_ANTENNA, 1, CDtcEnvironment());
     } else {
         trace.info(s_0968628c);
     }
 }
 
-void CSPHDtcCollector::requestStatus(const CHBList<int> &dtcs, const int &status)
+void CSPHDtcCollector::requestStatus(const CHBList<EDtc> &dtcs, const int &status)
 {
-    CHBTrace trace(&traceCSPHDtcCollectorRequestStatusErrorMemory);
+    CHBTrace trace(&traceRequestStatusErrorMemory);
     switch (status) {
     case 1:
         trace.info(s_096862c8);
         for (int i = 0; i < dtcs.count(); i++) {
             if (trace.isEnabled(64))
                 trace.debug(s_096862dc, dtcs[i]);
-            switch (dtcs[i]) {
-            case 56:
-            case 57:
-            case 58:
-            case 2:
-            case 84:
-            case 88:
-            case 83:
-            case 87:
-            case 77:
-            case 73:
+            switch ((unsigned)dtcs[i]) {
+            case DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT:
+            case DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION:
+            case DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION:
+            case DTC_CONTROL_UNIT_INTERNAL_COMMUNICATION_ERROR:
+            case DTC_TELEPHONE_TEMPERATURE_LOW:
+            case DTC_TELEPHONE_TEMPERATURE_HIGH:
+            case DTC_HARDDISK_TEMPERATURE_LOW:
+            case DTC_HARDDISK_TEMPERATURE_HIGH:
+            case DTC_AUDIO:
+            case DTC_TELEPHONE_ANTENNA:
                 break;
             default:
                 if (trace.isEnabled(64))
@@ -831,60 +851,65 @@ void CSPHDtcCollector::requestStatus(const CHBList<int> &dtcs, const int &status
         for (int i = 0; i < dtcs.count(); i++) {
             if (trace.isEnabled(64))
                 trace.debug(s_096862dc, dtcs[i]);
-            switch (dtcs[i]) {
-            case 56:
-            case 57:
-            case 58:
+            switch ((unsigned)dtcs[i]) {
+            case DTC_GPS_ANTENNA_ELECTRICAL_DEFECT_IN_CIRCUIT:
+            case DTC_GPS_ANTENNA_ELECTRICAL_INTERRUPTION:
+            case DTC_GPS_RECEIVER_NO_SIGNAL_COMMUNICATION:
                 if (!antennaRequested) {
                     antennaRequested = 1;
                     send(CNdrMessage(0x200af, 5));
                 }
                 break;
-            case 2: {
+            case DTC_CONTROL_UNIT_INTERNAL_COMMUNICATION_ERROR: {
                 int validity = stateValidity();
                 int state = CHddManagerClient::state();
                 if (validity == 2) {
-                    if (state == 1 || state == 3)
+                    switch (state) {
+                    case 1:
+                    case 3:
                         trace.info(s_0968601c);
-                    else
+                        break;
+                    default:
                         trace.info(s_09686094);
+                        break;
+                    }
                 } else {
                     trace.info(s_09686320);
                 }
                 break;
             }
-            case 84:
-            case 88:
+            case DTC_TELEPHONE_TEMPERATURE_LOW:
+            case DTC_TELEPHONE_TEMPERATURE_HIGH:
                 if (!telephoneChecked) {
-                    telephoneChecked = 1;
                     CNadTemperature nad;
+                    telephoneChecked = 1;
                     if (nadTemperature(nad) == 2)
                         writeTelephoneTempDTC(nad.celsius());
                     else
                         trace.info(s_09686358);
                 }
                 break;
-            case 83:
-            case 87:
+            case DTC_HARDDISK_TEMPERATURE_LOW:
+            case DTC_HARDDISK_TEMPERATURE_HIGH:
                 if (!harddiskChecked) {
-                    harddiskChecked = 1;
                     CHddTemperature hdd;
+                    harddiskChecked = 1;
                     if (temperature(hdd) == 2 || hdd.m_value < -273)
                         writeHarddiskTempDTC(hdd.m_value / 10);
                     else
                         trace.info(s_09686390);
                 }
                 break;
-            case 77: {
+            case DTC_AUDIO: {
                 int validity = dtcStatusValidity();
                 int dtcStatus = CAudioManagementClient::dtcStatus();
                 if (validity == 2) {
                     switch (dtcStatus) {
                     case 2:
-                        setError(77, 1, CDtcEnvironment());
+                        setError(DTC_AUDIO, 1, CDtcEnvironment());
                         break;
                     case 1:
-                        setError(77, 0, CDtcEnvironment());
+                        setError(DTC_AUDIO, 0, CDtcEnvironment());
                         break;
                     default:
                         trace.info(s_096863c8);
@@ -895,14 +920,14 @@ void CSPHDtcCollector::requestStatus(const CHBList<int> &dtcs, const int &status
                 }
                 break;
             }
-            case 73: {
+            case DTC_TELEPHONE_ANTENNA: {
                 int validity = antennaStateValidity();
                 int state = antennaState();
                 if (validity == 2) {
                     if (state == 3)
-                        setError(73, 0, CDtcEnvironment());
+                        setError(DTC_TELEPHONE_ANTENNA, 0, CDtcEnvironment());
                     else
-                        setError(73, 1, CDtcEnvironment());
+                        setError(DTC_TELEPHONE_ANTENNA, 1, CDtcEnvironment());
                 } else {
                     trace.info(s_0968628c);
                 }
