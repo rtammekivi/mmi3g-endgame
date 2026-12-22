@@ -10,6 +10,7 @@
 
 #define MAX_VIDEO_PROCESSORS 6
 #define DEVICE_NAME_SIZE 256
+#define MAX_INPUTS 10
 
 typedef enum {
     VP_SAA7113 = 0,
@@ -27,7 +28,7 @@ typedef struct {
     int fd;
     uint8_t registers[96];
     int sources;
-    int8_t inputs[8][2];
+    int8_t inputs[MAX_INPUTS][2];
 } Saa7113;
 
 typedef struct {
@@ -36,7 +37,7 @@ typedef struct {
     int fd;
     uint8_t registers[240];
     int sources;
-    uint8_t inputs[8][5];
+    uint8_t inputs[MAX_INPUTS][5];
 } Saa7118;
 
 typedef struct {
@@ -53,12 +54,11 @@ typedef struct {
     int address;
     char device[DEVICE_NAME_SIZE];
     int fd;
-    int16_t registers[256];
-    int standard;
+    int16_t registers[257];
     int sources;
     int8_t processor;
     int8_t source;
-    uint8_t inputs[8][2];
+    uint8_t inputs[MAX_INPUTS][2];
 } Adv7180;
 
 typedef struct {

@@ -1,10 +1,40 @@
+#include <ctype.h>
 #include <errno.h>
 #include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "dcmdvideo.h"
 #include "i2c.h"
 #include "videoctrl.h"
+
+#define CTRL_Z 26
+
+enum {
+    OPTION_DEVICE_NAME,
+    OPTION_COUNT,
+    OPTION_INDEX,
+    OPTION_TYPE,
+    OPTION_I2C_DEVICE,
+    OPTION_I2C_ADDRESS,
+    OPTION_SOURCES,
+    OPTION_CONNECT,
+    OPTION_INPUT,
+    OPTION_INIT,
+    OPTION_CAPTURE_INDEX,
+    OPTION_FPGA_INDEX,
+    OPTION_PRIORITY
+};
+
+extern const Saa7113 defaultSaa7113 __asm__("d_08046150");
+extern const Saa7118 defaultSaa7118 __asm__("d_08045f20");
+extern const Adv7179 defaultAdv7179 __asm__("d_08045d4c");
+extern const Adv7180 defaultAdv7180 __asm__("d_08045a24");
+extern const GfCapture defaultGf __asm__("d_08045a18");
+extern const FpgaCapture defaultFpga __asm__("d_08045a0c");
+extern char *optionNames[] __asm__("d_080483a4");
 
 #define FPGA_GPO_ADDRESS 0x40
 #define FPGA_GPO_REGISTER 0x59
@@ -571,4 +601,382 @@ int handleDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         break;
     }
     return ret;
+}
+
+int readConfig(const char *filename)
+{
+    char line[256];
+    struct sched_param param;
+    FILE *file = NULL;
+    char *options;
+    char *value = NULL;
+    char *end = NULL;
+    int policy;
+    int processor;
+    int inputs;
+    int registers;
+    char *option;
+    int index;
+    char *cursor;
+    char *ptr;
+    unsigned number;
+
+    options = NULL;
+    processor = -1;
+    inputs = -1;
+    registers = -1;
+
+    if (filename == NULL) {
+        logDebug("no config file specified, using default parameters");
+        return 1;
+    }
+    file = fopen(filename, "r");
+    if (file == NULL) {
+        logError("Could not open config file \"%s\": %s", filename, strerror(errno));
+        return 0;
+    }
+    while (fgets(line, sizeof(line), file) != NULL) {
+        cursor = line;
+        while (isspace(*cursor) || (iscntrl(*cursor) && *cursor != '\0'))
+            cursor++;
+        if (*cursor == '\r' || *cursor == CTRL_Z || *cursor == '\0' || *cursor == '#')
+            continue;
+        options = cursor;
+        while (*cursor == '\r' || *cursor == CTRL_Z || (*cursor != '\0' && *cursor != '\n' && *cursor != '#'))
+            cursor++;
+        *cursor = '\0';
+        if (options != NULL) {
+            while (*options != '\0') {
+                option = options;
+                index = getsubopt(&options, optionNames, &value);
+                if (value == NULL) {
+                    logDebug("Option %s requires an argument", option);
+                    continue;
+                }
+                switch (index) {
+                case OPTION_DEVICE_NAME:
+                    strncpy(config.name, value, sizeof(config.name) - 1);
+                    break;
+                case OPTION_COUNT:
+                    number = strtoul(value, NULL, 0);
+                    if (!isInRange(number, 0, MAX_VIDEO_PROCESSORS)) {
+                        logError("Invalid value for number videoprocessors %d", number);
+                        return 0;
+                    }
+                    config.count = number;
+                    break;
+                case OPTION_INDEX:
+                    number = strtoul(value, NULL, 0);
+                    if (!isInRange(number, 0, config.count - 1)) {
+                        logError("Invalid value for VPidx %d", number);
+                        return 0;
+                    }
+                    processor = number;
+                    break;
+                case OPTION_TYPE:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    if (strnicmp(value, "7113", 4) == 0) {
+                        config.processors[processor].type = VP_SAA7113;
+                        config.processors[processor].u.saa7113 = defaultSaa7113;
+                        inputs = 2;
+                        registers = 96;
+                    } else if (strnicmp(value, "7118", 4) == 0) {
+                        config.processors[processor].type = VP_SAA7118;
+                        config.processors[processor].u.saa7118 = defaultSaa7118;
+                        inputs = 5;
+                        registers = 240;
+                    } else if (strnicmp(value, "7179", 4) == 0) {
+                        config.processors[processor].type = VP_ADV7179;
+                        config.processors[processor].u.adv7179 = defaultAdv7179;
+                        registers = 33;
+                    } else if (strnicmp(value, "7180", 4) == 0) {
+                        config.processors[processor].type = VP_ADV7180;
+                        config.processors[processor].u.adv7180 = defaultAdv7180;
+                        inputs = 2;
+                        registers = 257;
+                    } else if (strnicmp(value, "VCAP", 4) == 0) {
+                        config.processors[processor].type = VP_GF;
+                        config.processors[processor].u.gf = defaultGf;
+                        inputs = 0;
+                        registers = 0;
+                    } else if (strnicmp(value, "FPGA", 4) == 0) {
+                        config.processors[processor].type = VP_FPGA;
+                        config.processors[processor].u.fpga = defaultFpga;
+                        inputs = 0;
+                        registers = 0;
+                    } else {
+                        logError("Invalid video processor type %s", value);
+                        return 0;
+                    }
+                    break;
+                case OPTION_I2C_DEVICE:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    if (config.processors[processor].type == VP_SAA7113) {
+                        strncpy(config.processors[processor].u.saa7113.device, value, DEVICE_NAME_SIZE - 1);
+                    } else if (config.processors[processor].type == VP_SAA7118) {
+                        strncpy(config.processors[processor].u.saa7118.device, value, DEVICE_NAME_SIZE - 1);
+                    } else if (config.processors[processor].type == VP_ADV7179) {
+                        strncpy(config.processors[processor].u.adv7179.device, value, DEVICE_NAME_SIZE - 1);
+                    } else if (config.processors[processor].type == VP_ADV7180) {
+                        strncpy(config.processors[processor].u.adv7180.device, value, DEVICE_NAME_SIZE - 1);
+                    } else {
+                        logError("Invalid parameter for device name in VP %i", processor);
+                        return 0;
+                    }
+                    break;
+                case OPTION_I2C_ADDRESS:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    number = strtoul(value, NULL, 0);
+                    if (config.processors[processor].type == VP_SAA7113) {
+                        config.processors[processor].u.saa7113.address = number;
+                    } else if (config.processors[processor].type == VP_SAA7118) {
+                        config.processors[processor].u.saa7118.address = number;
+                    } else if (config.processors[processor].type == VP_ADV7179) {
+                        config.processors[processor].u.adv7179.address = number;
+                    } else if (config.processors[processor].type == VP_ADV7180) {
+                        config.processors[processor].u.adv7180.address = number;
+                    } else {
+                        logError("I2C Addr not possible for this device");
+                        return 0;
+                    }
+                    break;
+                case OPTION_SOURCES:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    number = strtoul(value, NULL, 0);
+                    if (!isInRange(number, 0, MAX_INPUTS)) {
+                        logError("Invalid number of inputs (max. %i) for VP %i", MAX_INPUTS, processor);
+                        return 0;
+                    }
+                    if (config.processors[processor].type == VP_SAA7113) {
+                        config.processors[processor].u.saa7113.sources = number;
+                    } else if (config.processors[processor].type == VP_SAA7118) {
+                        config.processors[processor].u.saa7118.sources = number;
+                    } else if (config.processors[processor].type == VP_GF) {
+                        config.processors[processor].u.gf.sources = number;
+                    } else if (config.processors[processor].type == VP_ADV7180) {
+                        config.processors[processor].u.adv7180.sources = number;
+                    } else if (config.processors[processor].type == VP_FPGA) {
+                        config.processors[processor].u.fpga.sources = number;
+                    } else {
+                        logError("Invalid parameter: numberInputs for VP %i", processor);
+                        return 0;
+                    }
+                    break;
+                case OPTION_CONNECT:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    number = strtoul(value, NULL, 0);
+                    ptr = value;
+                    while (*ptr == ':' || (isspace(*ptr) && *ptr != '\0')) {
+                        if (*ptr == ':') {
+                            logError("A source is missing before ':' at parameter input for VP %i", processor);
+                            return 0;
+                        }
+                        ptr++;
+                    }
+                    if (config.processors[processor].type == VP_ADV7180) {
+                        config.processors[processor].u.adv7180.processor = strtoul(ptr, &end, 0);
+                    } else {
+                        logError("Invalid parameter: VPConnect for VP %i", processor);
+                        return 0;
+                    }
+                    ptr = end;
+                    while (*ptr != ':') {
+                        if (*ptr == '\0') {
+                            logError("A value (: value) is missing at parameter input for VP %i", processor);
+                            return 0;
+                        }
+                        ptr++;
+                    }
+                    ptr++;
+                    while (isspace(*ptr)) {
+                        if (*ptr == '\0') {
+                            logError("A value (: value) is missing at parameter input for VP %i", processor);
+                            return 0;
+                        }
+                        ptr++;
+                    }
+                    if (config.processors[processor].type == VP_ADV7180) {
+                        config.processors[processor].u.adv7180.source = strtoul(ptr, &end, 0);
+                    } else {
+                        logError("Invalid parameter: VPConnect for VP %i", processor);
+                        return 0;
+                    }
+                    break;
+                case OPTION_INPUT: {
+                    int source;
+                    int i;
+
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    if (inputs < 0) {
+                        logError("VPType must be set first");
+                        return 0;
+                    }
+                    ptr = value;
+                    while (*ptr == ':' || (isspace(*ptr) && *ptr != '\0')) {
+                        if (*ptr == ':') {
+                            logError("A source is missing before ':' at parameter input for VP %i", processor);
+                            return 0;
+                        }
+                        ptr++;
+                    }
+                    source = strtoul(ptr, &end, 0);
+                    ptr = end;
+                    for (i = 0; *ptr != '\0' && i < inputs; i++) {
+                        while (*ptr != ':') {
+                            if (*ptr == '\0') {
+                                logError("A value (: value) is missing at parameter input for VP %i", processor);
+                                return 0;
+                            }
+                            ptr++;
+                        }
+                        ptr++;
+                        while (isspace(*ptr)) {
+                            if (*ptr == '\0') {
+                                logError("A value (: value) is missing at parameter input for VP %i", processor);
+                                return 0;
+                            }
+                            ptr++;
+                        }
+                        number = strtoul(ptr, &end, 0);
+                        ptr = end;
+                        if (config.processors[processor].type == VP_SAA7113) {
+                            config.processors[processor].u.saa7113.inputs[source][i] = number;
+                        } else if (config.processors[processor].type == VP_SAA7118) {
+                            config.processors[processor].u.saa7118.inputs[source][i] = number;
+                        } else if (config.processors[processor].type == VP_ADV7180) {
+                            config.processors[processor].u.adv7180.inputs[source][i] = number;
+                        } else {
+                            logError("Invalid parameter: input for VP %i", processor);
+                            return 0;
+                        }
+                    }
+                    break;
+                }
+                case OPTION_INIT: {
+                    int address;
+
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    if (registers < 0) {
+                        logError("VPType must be set first");
+                        return 0;
+                    }
+                    ptr = value;
+                    while (*ptr != '\0') {
+                        while (*ptr == ':' || (isspace(*ptr) && *ptr != '\0')) {
+                            if (*ptr == ':') {
+                                logError("A source is missing before ':' at parameter input for VP %i", processor);
+                                return 0;
+                            }
+                            ptr++;
+                        }
+                        address = strtoul(ptr, &end, 0);
+                        if (address >= registers) {
+                            logError("Registeradress 0x%x is to large in VPInit for VP %i", address, processor);
+                            logError("Max. allowed size of Registeradress is 0x%x", registers);
+                            return 0;
+                        }
+                        ptr = end;
+                        while (*ptr != ':') {
+                            if (*ptr == '\0') {
+                                logError("A value (: value) is missing at parameter input for VP %i", processor);
+                                return 0;
+                            }
+                            ptr++;
+                        }
+                        ptr++;
+                        while (isspace(*ptr)) {
+                            if (*ptr == '\0') {
+                                logError("A value (: value) is missing at parameter input for VP %i", processor);
+                                return 0;
+                            }
+                            ptr++;
+                        }
+                        number = strtoul(ptr, &end, 0);
+                        ptr = end;
+                        if (address < 0) {
+                            logError("Registeradress 0x%x is interpreted as negativ in VPInit for VP %i", address,
+                                     processor);
+                            return 0;
+                        }
+                        if (config.processors[processor].type == VP_SAA7113) {
+                            config.processors[processor].u.saa7113.registers[address] = number;
+                        } else if (config.processors[processor].type == VP_SAA7118) {
+                            config.processors[processor].u.saa7118.registers[address] = number;
+                        } else if (config.processors[processor].type == VP_ADV7180) {
+                            config.processors[processor].u.adv7180.registers[address + 1] = number;
+                        } else {
+                            logError("Invalid parameter: VPInit for VP %i", processor);
+                            return 0;
+                        }
+                    }
+                    break;
+                }
+                case OPTION_CAPTURE_INDEX:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    if (config.processors[processor].type == VP_GF) {
+                        config.processors[processor].u.gf.index = strtoul(value, NULL, 0);
+                    } else {
+                        logError("Invalid parameter: VPVcapIdx for VP %i", processor);
+                        return 0;
+                    }
+                    break;
+                case OPTION_FPGA_INDEX:
+                    if (processor < 0) {
+                        logError("VPidx must be set first");
+                        return 0;
+                    }
+                    if (config.processors[processor].type == VP_FPGA) {
+                        config.processors[processor].u.fpga.index = strtoul(value, NULL, 0);
+                    } else {
+                        logError("Invalid parameter: VPFPGAIdx for VP %i", processor);
+                        return 0;
+                    }
+                    break;
+                case OPTION_PRIORITY: {
+                    int priority;
+
+                    if (pthread_getschedparam(pthread_self(), &policy, &param) != EOK)
+                        logError("pthread_getschedparam failed");
+                    priority = strtol(value, NULL, 0);
+                    config.priority = strtol(value, NULL, 0);
+                    if (param.sched_priority > priority) {
+                        logError("The prio %i to set is lower than the actual prio %i ", config.priority,
+                                 param.sched_priority);
+                        return 0;
+                    }
+                    break;
+                }
+                default:
+                    logError("Unknown option %s", option);
+                    return 0;
+                }
+            }
+        }
+    }
+    fclose(file);
+    return 1;
 }
