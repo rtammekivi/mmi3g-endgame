@@ -3762,3 +3762,12 @@ calls of any other. Parked:
   register swap; `do/while(0)`, chained and struct assignment, `memset` and inline setters for the two stores ruled out).
 - `083c79d6` starts 2 bytes earlier (`083c79d4`: the load of the vtable address belongs to it).
 - `083ad57a` and `083ad596` start 2 bytes earlier (`083ad578`, `083ad594`: the `mov.w #352,r1` belongs to them).
+
+## Navigation core, 0x8200000-0x8220000
+
+- These files need `-fno-cse-skip-blocks`: every function that takes `CNavSemaphore` recomputes its address after a join.
+  `acquire()` returns `int` (compared with 1), `release()` returns `bool` and its result is stored, which stops the tail call.
+- Parked: `082015fc` (`CGrmWayNumberPool::acquire`: the arm that found a free way stays inside the loop and the entry is addressed as
+  `i * 80 + this`, ours moves the arm out and keeps two pointers; `do`/`while`, `continue`, an inline search and a found flag ruled out).
+- Parked: `08203c3c` (`CGrmNotifications::routeGuidanceNewWaySet`: only the delay slot of the branch after `acquire()`, empty in the
+  firmware, `mov r9,r4` in ours; the order of the priority arms is settled).
