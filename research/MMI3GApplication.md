@@ -4072,3 +4072,14 @@ Parked functions, with the best attempt and what was ruled out:
 - `080d0024` (`CGRGSParser::createCrossing`, class in `nav/CGRGSParser.h`): the code matches in shape with one `short` for the end of
   the road loop and the loop back over the roads before; the original spills `symbol` and the end as `int` and keeps `elements` and
   `count` in registers, ours spills `count`. Directions are looked up from the last range at `093e2128` when there are 8 segments.
+
+## Orion database (0x8ce0000-0x8cf0000, `orion/`)
+
+- Parked:
+  - `08ce1688` (`COrionIndex::create`): matches but for one swap, the trace context in `r13` and the `index` reference in `r14`; ours
+    allocates them the other way round. Needs a reader object with a destructor (it then lives on the stack) whose
+    `read(T &)` forms the whole value from `data[0..7]`, moves the pointer, then stores. Ruled out: wrapping the index
+    pointer, `created` locals, a shared loop counter (needed anyway), counters from `m_amount`.
+  - `08ce1a1c` (`COrionIndex::getContainersInRange`): the firmware copies the stack parameter `to` into locals at the start, ours reads it
+    in place. The rest matches with `first -= (m_offsets[first] == from) & (first != 0)` and `break` in both loops.
+    Ruled out: a local copy.
