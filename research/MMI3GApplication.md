@@ -2989,10 +2989,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 ## Diagnosis, display management and recorder controllers (0x088c0000-0x088dffff)
 
 - Parked:
-  - `088ca2fc` (`CDiagHMIMethodImpl` constructor): only the four `if (!m_queues.add(..))` asserts differ. The original
-    tests `mov #1,r1; xor r1,r8; tst r8,r8` without the `extu.b` a `bool` result gives; an `int` result gives
-    `cmp/eq #1`. Ruled out: `^ 1`, `== false`, `1 -`, `?:`, an inline not, locals of every integer type,
-    `__builtin_expect`.
   - `088cf2a0` (`CDisplayManagementPresCtrl::processPersistenceEvent`): matches with `int` line and model flags,
     `if (isLineCoding || isModelCoding || m_persistence->key() == keyDerivatCoding)` and `> 0` tests below, except the
     delay slots of the two `> 0` branches: the original fills them from the else arm (the next flag, the zero), ours
