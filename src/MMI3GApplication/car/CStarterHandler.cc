@@ -14,7 +14,7 @@ void CStarterHandler::startPackage(int package)
     if (channel.devctl(0xc3100507, &info, sizeof info, 0, 3000) == 0)
         hbAssertFailed(147, sStarterFile);
     if (info.state != 2) {
-        SStarterMsg m(2, package);
+        SStarterMsg m = { 2, package };
         t.info(sStartingPackage, package);
         channel.send(&m, 8, -1);
     }

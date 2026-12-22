@@ -7222,3 +7222,37 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `unsigned long long`, or the accessor returns by value.
 - **The address of a member list kept in a callee-saved register, but used once**: a reference local declared before
   the object that follows it (`CPMMEMediaRecorderDMS_enable.cc`).
+- **`x + 0xfc` base kept in one register over two null checks**: write `if (!p) trace(...); if (!p) assert(...);`, not
+  the assert nested in the first `if` (MMI3GApplication `08927664`).
+- **`mov #-1,r1; mov #-1,r2` stored to two neighbouring words**: one `long long` member set to `-1`. A 16-byte copy that
+  alternates `r1` and `r2` is likewise two `long long` members (MMI3GApplication `08905970`, `08928138`).
+- **Inlined three-way comparison before a filled or empty branch slot**: `if (a > b) return -1; return b > a;` tested with
+  `> 0` leaves the slot empty; `1`/`-1` results tested with `< 0` fill it (MMI3GApplication `088f40d0`).
+- **One argument byte loaded once for two calls, or ahead of `this`**: a block-local `char id = data[0];` in front of
+  the calls; without it cse keeps the function addresses in registers instead.
+- **`tst r9,r9; bt.s; mov #0,r5; mov r9,r5; add #K,r5`** (null first, then the converted base): `T *b = 0; if (this) b =
+  this;`. The implicit conversion loads the zero last (MMI3GApplication `0892f914`).
+- **GCC 3.4 crashes** when the first function of a file is an override reached through a `_ZThn` thunk: put another
+  member of the class first.
+- **A compare scheduled after stores that follow it in the source**: a loop note is a scheduling barrier. The statement
+  is the first one inside a one-pass `for (;;) { ...; break; }` (dev-ipc `pulseReceive`).
+- **Two parameters swapped between their callee-saved registers**: global alloc ranks by `floor_log2(refs) * freq /
+  live length`. A branch written out twice in the source gives one of them the extra refs, and the copies are merged
+  again later (dev-ipc `ioRead`).
+- **A guarded call laid out as likely in ours, unlikely in the firmware**: GCC marks a function pure once it has
+  compiled it, and a later call in the same file loses the "guarded call is unlikely" prediction. The callee is defined
+  earlier in the same source, so the two sources are one (dev-ipc `clientDestroy` after `commIsOn`).
+- **A stored field forwarded in a register where the firmware reloads it at a join**: the paths reach the join through
+  a loop latch. `int found;` is set in every arm (`found = 1` on a hit, `found = 0` to step on) and the loop is `do {
+  } while (!found);`. gcse cannot forward across the latch and jump bypass threads the flag away afterwards
+  (dev-adjmanager `bcGetAdjustInfo`).
+- **One error return shared by several loop paths, each of the others its own copy**: the paths set the flag to a third
+  value (`found = 2`) and `if (found == 2) return ERR;` follows the loop. A `return` in each path gives every path its
+  own block, and bbro copies a block of `status |= X; return ERR;` whole where the firmware copies only the store.
+- **A load moved above a store by sched2 only in the firmware**: `unsigned long` and `unsigned` fields have different
+  alias sets. Try the other type for the struct fields and globals involved.
+- **A zero register that stays live to the end of a devctl handler**: the variable that took the default handler's
+  result is reused (`status = iofunc_devctl_default(...); ...; status = EOK;`). A second variable has too few refs to
+  get a register and its zero is loaded again at the use.
+- **A parked draft may simply be wrong**: check its semantics against the firmware (a missing `break`) before looking
+  for codegen causes (dev-ipc `ioDevctl`).

@@ -9,7 +9,6 @@ split src/dev-ipc/main.c
 split src/dev-ipc/mutex.c
 split src/dev-ipc/options.c
 split src/dev-ipc/queue.c
-split src/dev-ipc/resmgr.c
 split src/dev-ipc/script.c
 split src/dev-ipc/statistics.c
 split src/dev-ipc/strbuf.c

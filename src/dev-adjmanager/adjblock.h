@@ -10,9 +10,9 @@
 #define BIOS_MAGIC "BIOSCTRL"
 
 typedef struct adj_header {
-    unsigned flags;
-    unsigned length;
-    unsigned next;
+    unsigned long flags;
+    unsigned long length;
+    unsigned long next;
 } adj_header_t;
 
 typedef struct adj_vars {
@@ -42,7 +42,7 @@ typedef struct bios_header {
     unsigned unknown2;
 } bios_header_t;
 
-extern unsigned adjBlock __asm__("d_0804b558");
+extern unsigned long adjBlock __asm__("d_0804b558");
 extern adj_header_t adjHeader __asm__("d_0804b55c");
 extern adj_vars_t adjVars __asm__("d_0804b568");
 extern unsigned long biosFlash __asm__("d_0804b598");

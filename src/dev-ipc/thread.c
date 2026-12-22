@@ -113,6 +113,41 @@ void channelDisconnect(int coid)
         TRACE_ERROR("Thread: Can't disconnect from channel ('%s')", strerror(errno));
 }
 
+int pulseReceive(thread_t *thread, int chid, struct _pulse *pulse, unsigned ms)
+{
+    struct sigevent event;
+    uint64_t timeout;
+    event_t *e;
+    int ret = EINTR;
+
+    if (pulse != NULL) {
+        timeout = (uint64_t)ms * 1000000;
+        event.sigev_notify = SIGEV_UNBLOCK;
+        for (;;) {
+            if (ms != 0)
+                TimerTimeout(CLOCK_REALTIME, _NTO_TIMEOUT_RECEIVE, &event, &timeout, NULL);
+            if (MsgReceivePulse(chid, pulse, sizeof(*pulse), NULL) == -1) {
+                ret = errno;
+                if (ret == ETIMEDOUT) {
+                } else if (ret != EINTR)
+                    TRACE_ERROR("Thread: MsgReceivePulse error ('%s')", strerror(errno));
+            } else {
+                ret = EOK;
+                if (thread != NULL) {
+                    for (e = thread->events; e != NULL; e = e->next) {
+                        if (pulse->code == e->sig.sigev_code) {
+                            ret = EINTR;
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
 event_t *eventCreate(int coid, int priority)
 {
     event_t *event = NULL;

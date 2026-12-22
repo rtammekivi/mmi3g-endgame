@@ -192,7 +192,7 @@ int bcRestoreAdjustData(unsigned char *data, unsigned size, int fromRam)
     adjVars.headerAct = readLong((unsigned *)&biosRam.adjustOffset) + biosFlash;
     adjVars.addrAct = adjVars.headerAct + sizeof(adjHeader);
     adjHeader.flags = 0xfdfffffd;
-    adjHeader.flags = readLong(&adjHeader.flags);
+    adjHeader.flags = readLong((unsigned *)&adjHeader.flags);
     adjHeader.length = readLong(&adjVars.reqSize);
     adjHeader.next = -1;
     buf = malloc(adjVars.workSize + sizeof(adjHeader));
