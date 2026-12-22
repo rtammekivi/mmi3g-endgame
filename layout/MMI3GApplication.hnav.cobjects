@@ -3191,6 +3191,11 @@ split src/MMI3GApplication/most/CMostRecordProperties.cc
 split src/MMI3GApplication/most/CMostMethod501.cc
 split src/MMI3GApplication/most/CMostSequenceProperties.cc
 split src/MMI3GApplication/most/CTelephoneFblock.cc
+split src/MMI3GApplication/most/CMostTunerSequences.cc
+split src/MMI3GApplication/most/CMostTunerArrays.cc
+split src/MMI3GApplication/most/CAmFmTunerFblock.cc
+split src/MMI3GApplication/most/CMostAudioSourceFblock.cc
+split src/MMI3GApplication/most/CInfotainmentRecorderFblock.cc
 split src/MMI3GApplication/most/telephoneRanges_staticInit.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callInfo.cc
 split src/MMI3GApplication/most/CtemicphonemostdeviceCtrl_callList.cc
@@ -4764,7 +4769,6 @@ split src/MMI3GApplication/famr3/famr3_vl4.cc
 split src/MMI3GApplication/famr3/famr3_vl5.cc
 split src/MMI3GApplication/famr3/famr3_vl7.cc
 split src/MMI3GApplication/famr3/famr3_vl8.cc
-split src/MMI3GApplication/famr3/viewListCtors.cc
 split src/MMI3GApplication/famr3/famr3_x1.cc
 split src/MMI3GApplication/famr3/famr3_x2.cc
 split src/MMI3GApplication/famr3/famr3_x3.cc
