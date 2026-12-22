@@ -5404,6 +5404,7 @@ split src/MMI3GApplication/telephony/CVCardCtrl_dtor.cc
 split src/MMI3GApplication/telephony/CTelCallTimeList.cc
 split src/MMI3GApplication/telephony/CTelephonyDevicePhoneClientBaseImpl_pinActivation.cc
 split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateSource.cc
+split src/MMI3GApplication/tuner/CTunerAnnouncementPresCtrl_updateStationName.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
 split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc

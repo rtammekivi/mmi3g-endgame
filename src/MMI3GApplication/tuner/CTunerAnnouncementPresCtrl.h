@@ -276,7 +276,7 @@ int setDABMask(int mask) __asm__("FUN_089acc88");
 const char *fmAnnouncementName(int status) __asm__("FUN_089acf74");
 const char *dabServiceStateName(int state) __asm__("FUN_089acfb4");
 const char *dabAnnouncementName(int status) __asm__("FUN_089ad000");
-const char *announcementStatusName(int status) __asm__("FUN_089ad6ac");
+const char *announcementStatusName(int status) __asm__("FUN_089ad6ac") __attribute__((const));
 
 extern const char emptyText[] __asm__("s_09712ecc");
 extern const char *notText __asm__("d_09a50474");

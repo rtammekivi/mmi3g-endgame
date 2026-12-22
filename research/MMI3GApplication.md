@@ -2779,9 +2779,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 
-- `089ad774` (`CTunerAnnouncementPresCtrl::updateStationName`): in the first debug call the original loads `m_ircStatus` into
-  `r4` before the `m_stationName` pointer load, which sits in the `jsr` slot; ours has them reversed. Ruled out: `const`,
-  reference and `int` locals, name/text locals, inline static helpers, the member used directly.
 - `089ae87c` (`CTunerAnnouncementPresCtrl` constructor): only the reload register of the role name in the FM-engineering error
   branch differs (`r1` in the original, ours `r2`). Ruled out: proxy, listener, role, text and component locals, the
   inverted `if`, a `const` or `volatile` role pointer.
