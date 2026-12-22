@@ -31,6 +31,9 @@ private:
 class CSWKeyList {
 public:
     CSWKeyList(int size, int grow);
+    CSWKeyList(const CSWKeyList &other);
+    int count() const __asm__("FUN_08698360");
+    char *data() __asm__("FUN_0860ab00");
     ~CSWKeyList();
     void clear() __asm__("FUN_08682738");
     void append(const char &value) __asm__("FUN_0868275c");

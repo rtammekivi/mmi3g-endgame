@@ -243,6 +243,11 @@ public:
     bool checkModule(unsigned check, CSWModule &module) __asm__("FUN_08682680");
     void initialize() __asm__("FUN_08680d98");
     void cleanup(bool shutdown) __asm__("FUN_0868312c");
+    int updateError() __asm__("FUN_0867532c");
+    int metaInfoCrc() __asm__("FUN_08676a8c");
+    int sourceDevice() __asm__("FUN_08676878");
+    bool isUserDefined() __asm__("FUN_0867bfc4");
+    const CSWKeyList &signature() __asm__("FUN_08674f5c");
     CSWNotifier *notifier() __asm__("FUN_08677100");
     CSWString trainName() __asm__("FUN_08676ae8");
     bool isUserUpdate() __asm__("FUN_0867bf0c");

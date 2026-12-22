@@ -2187,6 +2187,9 @@ split src/MMI3GApplication/swdl/CASWDLLogReaderFactory.cc
 split src/MMI3GApplication/swdl/CASWDLLogUnusualEventReader.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionReader.cc
 split src/MMI3GApplication/swdl/CASWDLLogPreConditionReader.cc
+split src/MMI3GApplication/swdl/CASWDLLogGeneralInfo.cc
+split src/MMI3GApplication/swdl/CASWDLLogPostMissingReader.cc
+split src/MMI3GApplication/swdl/CASWDLLogPostMissingWriter.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc

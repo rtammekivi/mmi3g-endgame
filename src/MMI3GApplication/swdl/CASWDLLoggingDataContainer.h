@@ -75,10 +75,10 @@ public:
     void write() __asm__("FUN_0868ca90");
 };
 
-class CASWDLLogPostConditionWriter {
+class CASWDLLogPostMissingWriter {
 public:
-    CASWDLLogPostConditionWriter();
-    virtual ~CASWDLLogPostConditionWriter();
+    CASWDLLogPostMissingWriter();
+    virtual ~CASWDLLogPostMissingWriter();
     void write() __asm__("FUN_08698c60");
 };
 
@@ -157,6 +157,13 @@ public:
     CSWString unusualFile() __asm__("FUN_08686c90");
     CSWString blockUnusualFile() __asm__("FUN_0868767c");
     CSWString preFile() __asm__("FUN_08686b78");
+    CSWString blockMissingFile() __asm__("FUN_08687534");
+    CSWString blockPostFile() __asm__("FUN_086873ec");
+    CSWString blockInfoFile() __asm__("FUN_0868715c");
+    CSWString infoFile() __asm__("FUN_08686a60");
+    CSWString release() __asm__("FUN_086877c4");
+    CSWString user() __asm__("FUN_0868780c");
+    const CSWString &blockTrainName() __asm__("FUN_08687854");
     CSWString blockPreFile() __asm__("FUN_086872a4");
 
 private:
@@ -173,7 +180,7 @@ private:
     CSWString m_120;
     void *m_section;
     CASWDLLogUnusualEventWriter *m_unusualWriter;
-    CASWDLLogPostConditionWriter *m_postCondition;
+    CASWDLLogPostMissingWriter *m_missingWriter;
     CSWObject *m_144;
     CSWObject *m_148;
     CSWObject *m_152;

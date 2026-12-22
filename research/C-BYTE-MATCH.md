@@ -7162,3 +7162,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   returning a reference (`f(c.version())`, `const V &version() const`). A plain member is pushed directly; an accessor
   returning by value makes two temporaries.
 - `cmp/eq #1,r0` on a `bool` result with the failure block first: `switch (f()) { default: ..; break; case true: ..; }`.
+- A chain of calls whose result nobody uses but that still keeps cleanup flags and tests: an empty error branch,
+  `if (!a() || !b()) { }`. `a() && b();` drops the flags.
+- `mov r0,r12; mov #1,r1; xor r1,r12` (not `xor #1,r0`): the variable is written twice, `int x = f(); x ^= 1;`.

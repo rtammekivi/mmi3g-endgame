@@ -67,9 +67,9 @@ CASWDLLoggingDataContainer::~CASWDLLoggingDataContainer()
         delete m_unusualWriter;
         m_unusualWriter = 0;
     }
-    if (m_postCondition) {
-        delete m_postCondition;
-        m_postCondition = 0;
+    if (m_missingWriter) {
+        delete m_missingWriter;
+        m_missingWriter = 0;
     }
     if (m_144) {
         delete m_144;

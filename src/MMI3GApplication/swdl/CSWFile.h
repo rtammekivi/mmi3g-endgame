@@ -3,6 +3,7 @@
 
 #pragma interface
 
+class CSWKeyList;
 class CSWString;
 
 class CSWFileReader {
@@ -37,10 +38,10 @@ public:
     CSWFileWriter();
     virtual bool open(const CSWString &path, int mode) __asm__("FUN_086e5588");
     virtual void v1();
-    virtual void v2();
+    virtual bool close() __asm__("FUN_086e5ac0");
     virtual bool write(unsigned char value) __asm__("FUN_086e5958");
     virtual void v4();
-    virtual void v5();
+    virtual bool write(const CSWKeyList &value) __asm__("FUN_086e46d4");
     virtual bool write(int value) __asm__("FUN_086e48cc");
     virtual void v7();
     virtual bool write(const CSWString &value) __asm__("FUN_086e53a4");
