@@ -170,6 +170,11 @@ attached it lists BTHS1(0) and BTHS0(0). The lame clients are MMI3GApplication's
 module info (PSSBSSProcess `_SWDL_GetVersion`) is in. That update leaves `/HBpersistence/SWDL/info`,
 `Log/service/1` and `update.txt.Abort.old`, none naming BTHS. Which card change makes the difference is open.
 
+The BNav takes its card the same way (stock K0260 to 2001 tested, SD image from `emu/mksd.sh out/build-bnav/fw/card`):
+the device selection lists MU9304 "S" with only ifs-root and efs-system "Y", stock needs the one Retry, both flash in
+about 7 minutes of wall time, and the unit comes back into Radio FM by itself. The flash then holds both images of the card
+byte for byte, with IPL, FPGA, ifs-emg and efs-extended unchanged, and Bluetooth audio works on it.
+
 The card's own update boot with no SD card in either slot runs its 15 automatic retries and then shows the stock
 "Unable to read Metainfo, Errorcode 0" popup, 10 to 13 minutes of wall time (about 5 to 7 guest minutes) after its
 startup: each failed read takes some 20 to 25 guest seconds before the error, not the 2 s between retries. Stock

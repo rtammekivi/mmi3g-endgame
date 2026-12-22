@@ -28,6 +28,7 @@ else
     grep -qx 'BSS_A2DP.UseInternalSbcDecoder = YES' "$out/pss.cfg"
     grep -q '^BSS_A2DP.AudioSink1 .* STREAM, SRC_Config1$' "$out/pss.cfg"
     grep -q '^BSS_A2DP.SRC_Config1_frequencies *= 44100$' "$out/pss.cfg"
+    cp "$src/endgame-qr-basic.png" "$out/endgame-qr.png"
     cfgs=(pss)
 fi
 for c in "${cfgs[@]}"; do

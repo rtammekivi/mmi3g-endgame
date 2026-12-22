@@ -25,6 +25,7 @@ import de.audi.tghu.hmi.view.evolution.FishcanWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.RotaryWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.SoftKeyWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.TimerWidgetEvolution;
+import de.audi.tghu.settings.app.EndgameInfo;
 import de.audi.tghu.settings.hmi.evolution.FontFactory;
 import de.audi.tghu.settings.hmi.evolution.SettingsScreenFactory;
 
@@ -88,7 +89,7 @@ public class SettingsScreenBag1 {
         submenuWidget9.setMulticolorBitmaps(new int[][]{{-1, 8140, 8103, 8104}, {8041, 8096, 8097, 8098}});
         submenuWidget9.setModelID(110151);
         submenuWidget9.setEnabled(false);
-        TextSubmenuWidget textSubmenuWidget = new TextSubmenuWidget(SettingsScreenEndgame.TITLE);
+        TextSubmenuWidget textSubmenuWidget = new TextSubmenuWidget(EndgameInfo.TITLE);
         textSubmenuWidget.setMulticolorBitmaps(new int[][]{{-1, 8140, 8103, 8104}, {8041, 8096, 8097, 8098}});
         textSubmenuWidget.setEvent(110250);
         MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);

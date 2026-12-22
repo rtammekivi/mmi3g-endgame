@@ -558,17 +558,14 @@ port), PCM in the `player10` ring, io-media-generic's `a2dp_player` graph (`wms_
   `src/config/build.sh` derives the BNav's `pss.cfg` (internal decoder, `SRC_Config1` at 44100, no
   `AdditionalDecoders`), `mme_data.sql` (its own, with the slot row) and `lsd.sh` (8 MB heap).
 - `tools/lsd.py` leaves the other display's screen packages out (`basic`, `evolution`) and keeps a class without a
-  source from the firmware's own `lsd.jxe`; of the basic screens only `MediaScreenBag1` has a source.
+  source from the firmware's own `lsd.jxe`; of the basic screens `MediaScreenBag1`,
+  `SettingsScreenBag1` and `SettingsScreenFactory` have a source.
 - `wms_streamer` asks for the format once, when the source is selected (`0x400c0520`), and gives up when nothing
   plays yet. With the internal decoder (`f23c == 1`) and the link up the stack answers PCM at 44100 before the phone
   streams.
 - `wms_control` asks for the phone's player settings (`0xc0080579`) at every open and metadata read, on the thread
   that also serves the audio reads. The stack answers 89 without asking the phone: nothing uses them, the call can
   wait 60 s, and a phone that has none gave a NULL read in `sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc`.
-- Open: SETUP has no "MMI 3G endgame" page here, its screens exist for the High only (`SettingsScreenEndgame`; the states in
-  `SettingsSMM` are shared). It needs the basic `SettingsScreenBag1` and `SettingsScreenFactory` in Java (CFR's output
-  compiles; the condition methods differ in layout only and take the High's shape: `if` blocks for `if (!c) break;`, an
-  empty `default:`), a 400x240 page with version and QR code, and `endgame-qr.png` on the card.
 - The text for a source without a title is 27199 (27193 on the High).
 - The car offers the phone every SBC rate and picks 44.1 kHz when it connects itself; the resampler takes the others.
 - Run in the emulator only, never in a car.

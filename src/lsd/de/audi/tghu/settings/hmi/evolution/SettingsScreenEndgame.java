@@ -13,16 +13,10 @@ import de.audi.tghu.hmi.view.TextSubmenuWidget;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.CursorBarWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.FishcanWidgetEvolution;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
+import de.audi.tghu.settings.app.EndgameInfo;
 
 public class SettingsScreenEndgame {
-    public static final String TITLE = "MMI 3G endgame";
-    private static final String DIR = "/mnt/efs-system/etc/";
-
     public static Screen endgameMain(SettingsScreenFactory settingsScreenFactory) {
-        String string = SettingsScreenEndgame.read("endgame.txt");
         TextCheckBoxWidget textCheckBoxWidget = new TextCheckBoxWidget("Android Auto");
         textCheckBoxWidget.setModelID(110199);
         TextCheckBoxWidget textCheckBoxWidget2 = new TextCheckBoxWidget("Navigation maps");
@@ -42,10 +36,11 @@ public class SettingsScreenEndgame {
         menuWidget.add(textCheckBoxWidget3);
         menuWidget.add(textSubmenuWidget2);
         menuWidget.add(textSubmenuWidget);
-        menuWidget.add(new TextSubmenuWidget("Version " + SettingsScreenEndgame.value(string, "version")));
-        menuWidget.add(new TextSubmenuWidget("on " + SettingsScreenEndgame.value(string, "base")));
-        menuWidget.add(new TextSubmenuWidget("Build " + SettingsScreenEndgame.value(string, "build")));
-        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, TITLE, new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3}, textSubmenuWidget2);
+        String[] stringArray = EndgameInfo.lines();
+        for (int i = 0; i < stringArray.length; ++i) {
+            menuWidget.add(new TextSubmenuWidget(stringArray[i]));
+        }
+        return SettingsScreenEndgame.screen(settingsScreenFactory, 110107, EndgameInfo.TITLE, new AbstractWidget[]{menuWidget}, new HMIView[]{textCheckBoxWidget, textCheckBoxWidget2, textCheckBoxWidget3}, textSubmenuWidget2);
     }
 
     public static void executeCondition(SettingsScreenFactory settingsScreenFactory, int n, HMIView[] hMIViewArray) {
@@ -57,7 +52,7 @@ public class SettingsScreenEndgame {
     }
 
     public static Screen endgameProject(SettingsScreenFactory settingsScreenFactory) {
-        FileImageWidget fileImageWidget = new FileImageWidget(100, 122, 600, 198, DIR + "endgame-qr.png");
+        FileImageWidget fileImageWidget = new FileImageWidget(100, 122, 600, 198, EndgameInfo.QR);
         return SettingsScreenEndgame.screen(settingsScreenFactory, 110108, "Project page", new AbstractWidget[]{fileImageWidget, SettingsScreenEndgame.url(326, "github.com/rtammekivi/"), SettingsScreenEndgame.url(362, "mmi3g-endgame")}, new HMIView[0], null);
     }
 
@@ -122,41 +117,5 @@ public class SettingsScreenEndgame {
         screenWidget.add(abstractWidget4);
         screenWidget.add(abstractWidget5);
         return screenWidget;
-    }
-
-    private static String value(String string, String string2) {
-        String string3 = "\n" + string;
-        int n = string3.indexOf("\n" + string2 + "=");
-        if (n < 0) {
-            return "unknown";
-        }
-        n += string2.length() + 2;
-        int n2 = string3.indexOf(10, n);
-        return n2 < 0 ? string3.substring(n) : string3.substring(n, n2);
-    }
-
-    private static String read(String string) {
-        StringBuffer stringBuffer = new StringBuffer();
-        InputStreamReader inputStreamReader = null;
-        try {
-            inputStreamReader = new InputStreamReader(new FileInputStream(DIR + string), "UTF-8");
-            char[] cArray = new char[1024];
-            int n;
-            while ((n = inputStreamReader.read(cArray)) > 0) {
-                stringBuffer.append(cArray, 0, n);
-            }
-        }
-        catch (IOException iOException) {
-            AbstractWidget.logChannel.log(10000, "SettingsScreenEndgame#read %1 failed", (Object)string);
-        }
-        finally {
-            if (inputStreamReader != null) {
-                try {
-                    inputStreamReader.close();
-                }
-                catch (IOException iOException) {}
-            }
-        }
-        return stringBuffer.toString();
     }
 }

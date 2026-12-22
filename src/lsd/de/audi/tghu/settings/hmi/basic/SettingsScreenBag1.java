@@ -15,12 +15,14 @@ import de.audi.tghu.hmi.view.MenuWidget;
 import de.audi.tghu.hmi.view.MultilineLabelWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
+import de.audi.tghu.hmi.view.TextSubmenuWidget;
 import de.audi.tghu.hmi.view.basic.CommonWidgetTemplatesBasic;
 import de.audi.tghu.hmi.view.basic.CursorBarWidgetBasic;
 import de.audi.tghu.hmi.view.basic.FishcanWidgetBasic;
 import de.audi.tghu.hmi.view.basic.RotaryWidgetBasic;
 import de.audi.tghu.hmi.view.basic.SoftKeyWidgetBasic;
 import de.audi.tghu.hmi.view.basic.TimerWidgetBasic;
+import de.audi.tghu.settings.app.EndgameInfo;
 import de.audi.tghu.settings.hmi.basic.FontFactory;
 import de.audi.tghu.settings.hmi.basic.SettingsScreenFactory;
 
@@ -86,6 +88,9 @@ public class SettingsScreenBag1 {
         submenuWidget9.setMulticolorBitmaps(new int[][]{{-1, 8140, 8103, 8104}, {8041, 8096, 8097, 8098}});
         submenuWidget9.setModelID(110151);
         submenuWidget9.setEnabled(false);
+        TextSubmenuWidget textSubmenuWidget = new TextSubmenuWidget(EndgameInfo.TITLE);
+        textSubmenuWidget.setMulticolorBitmaps(new int[][]{{-1, 8140, 8103, 8104}, {8041, 8096, 8097, 8098}});
+        textSubmenuWidget.setEvent(110250);
         MenuWidget menuWidget = new MenuWidget(40, 47, 303, 150);
         menuWidget.setVisibleRows(6);
         menuWidget.setToolTipTime(10000);
@@ -102,6 +107,7 @@ public class SettingsScreenBag1 {
         menuWidget.add(submenuWidget7);
         menuWidget.add(submenuWidget8);
         menuWidget.add(submenuWidget9);
+        menuWidget.add(textSubmenuWidget);
         FishcanWidgetBasic fishcanWidgetBasic = new FishcanWidgetBasic(0, 39, 31, 322, 178);
         fishcanWidgetBasic.setMulticolorBitmaps(new int[][]{{8124, 8125, 8126}, {8010, 8011, 8012}});
         fishcanWidgetBasic.add(menuWidget);
