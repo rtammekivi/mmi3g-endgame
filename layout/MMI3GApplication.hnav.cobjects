@@ -4130,6 +4130,7 @@ split src/MMI3GApplication/audio/recordCompareAssign.cc
 split src/MMI3GApplication/audio/sourceAvailFlags.cc
 split src/MMI3GApplication/audio/xmlParser.cc
 split src/MMI3GApplication/audio/CEngineeringGlobalFunctions.cc
+split src/MMI3GApplication/audio/CProjectSoundSettingTable_initialise.cc
 split src/MMI3GApplication/audio/CSGAudioManagementStub.cc
 split src/MMI3GApplication/audio/byteBufferParse.cc
 split src/MMI3GApplication/audio/devCtrlRangeInit.cc
@@ -4164,6 +4165,7 @@ split src/MMI3GApplication/audio/listMatchApply.cc
 split src/MMI3GApplication/audio/subsystemCtor.cc
 split src/MMI3GApplication/audio/CSPHStreamWriteString.cc
 split src/MMI3GApplication/audio/CSPPersistenceEngineeringResponse.cc
+split src/MMI3GApplication/audio/audioSourceName.cc
 split src/MMI3GApplication/fam14/fam14_bt1_t4.cc
 split src/MMI3GApplication/fam14/fam14_f11.cc
 split src/MMI3GApplication/fam14/fam14_f12.cc
