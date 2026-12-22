@@ -37,9 +37,13 @@ public:
     int m_y;
 };
 
+struct CMapCoordinate;
+
 class SGPosition {
 public:
     SGPosition();
+    SGPosition(const SGPosition &other);
+    CMapCoordinate toCoordinate() const __asm__("FUN_08d67040");
     SGPosition(const int &longitude, const int &latitude);
     ~SGPosition();
     void setLongitude(const int &longitude) __asm__("FUN_08560078");
@@ -71,6 +75,8 @@ private:
 };
 
 class CLocation;
+class CPOIFilter;
+struct CMapViewerApp;
 class SGMapViewPort;
 
 class CManoeuvreViewKey {
@@ -83,27 +89,6 @@ private:
     int m_4;
 };
 
-class CMapViewer {
-public:
-    virtual void onViewerEvent();
-    void setScreenViewPort(unsigned char view, const SGViewPort &viewPort, const SGViewPort &current) __asm__("FUN_085602ac");
-    void setVisible(unsigned char view, int visible) __asm__("FUN_085602e0");
-    void setViewType(const int &viewType) __asm__("FUN_0856044c");
-    void setPosition(const SGPosition &position) __asm__("FUN_08560480");
-    void setViewPort(const SGMapViewPort &viewPort) __asm__("FUN_085603e4");
-    void setLocations(const CLocation &first, const CLocation &second, int zoomLevel) __asm__("FUN_08560584");
-    void setLocation(const CLocation &location, int zoomLevel, int view) __asm__("FUN_08560664");
-    void setCenter(const SGPoint &center) __asm__("FUN_085606cc");
-    void setZoomLevel(float scale, int index) __asm__("FUN_08560550");
-    void setOrientation(const int &orientation, const SGPosition &target) __asm__("FUN_085605ec");
-    void setCarPosition(unsigned short x, unsigned short y) __asm__("FUN_08560698");
-    void scrollRoute(int direction, const int &origin, int distance, int speed) __asm__("FUN_08560768");
-    void selectManoeuvreView(const CManoeuvreViewKey &key, int visible) __asm__("FUN_085608dc");
-    void setMapType(const int &mapType) __asm__("FUN_08560910");
-
-private:
-    int m_4[3];
-};
 
 class CLocation {
 public:
@@ -128,25 +113,108 @@ public:
     CLocationData m_data;
 };
 
+struct CDestinationFlag {
+    int m_type;
+    SGPosition m_position;
+};
+
 class CFlagList {
 public:
+    int count() const { return m_count; }
+    const CDestinationFlag &first() const __asm__("FUN_0856413c");
+    const CDestinationFlag &operator[](int index) const __asm__("FUN_08112060");
+
     CFlagList();
     CFlagList(const CFlagList &other);
     ~CFlagList();
 
 private:
+    int m_count;
+    int m_4[7];
+};
+
+class CPOIFilterItem {
+public:
+    CPOIFilterItem(const int &type, const int &visible);
+    ~CPOIFilterItem();
+
+private:
+    int m_0[2];
+};
+
+class CPOIFilter {
+public:
+    CPOIFilter();
+    ~CPOIFilter();
+    void append(const CPOIFilterItem &item) __asm__("FUN_08115cf8");
+
+private:
+    int m_0[5];
+};
+
+struct CNavDevice {
+    char m_0[5384];
+    CHBString m_commandResult;
+    char m_5388[52];
+    char m_position[420];
+    int m_isBlockAccepted;
+};
+
+struct CNavRoute {
+    const int &isCalculating() const { return m_isCalculating; }
+
+    char m_0[180];
+    int m_isCalculating;
+};
+
+struct CMapCoordinate {
+    CMapCoordinate &operator=(const CMapCoordinate &other)
+    {
+        m_x = other.m_x;
+        m_y = other.m_y;
+        return *this;
+    }
+
+    double m_x;
+    double m_y;
+};
+
+class CNavPositionReader {
+public:
+    int read(const char *data) __asm__("FUN_0834498c");
+    int position(int format, SGPosition &position) const __asm__("FUN_0834393c");
+
+private:
     int m_0[8];
 };
 
-class CMapLocations {
+struct CNavEvent {
+    int m_0[7];
+    unsigned int m_id;
+};
+
+class MapPresCtrl_Nav {
 public:
     void block(const void *segments) __asm__("FUN_08569b24");
     int hasDestinations() const __asm__("FUN_08569b74");
+    int waypointCount() const __asm__("FUN_08569bc2");
+    int remainingWaypoints() const __asm__("FUN_08569bd8");
+    SGPosition locationPosition() const __asm__("FUN_08569c28");
     void show(const CLocation &location) __asm__("FUN_08569e4c");
     CFlagList destinationFlags() const __asm__("FUN_0856a310");
+    void notify(int change) __asm__("FUN_0856a594");
+    void readLocationPosition() __asm__("FUN_0856a61c");
+    void onNavEvent(const CNavEvent &event) __asm__("FUN_0856a6d8");
 
 private:
-    int m_0;
+    int m_0[14];
+    CNavDevice *m_device;
+    CNavRoute *m_route;
+    char m_64[144];
+    int m_destinationCount;
+    char m_212[216];
+    CNavPositionReader m_positionReader;
+    CMapCoordinate m_locationPosition;
 };
 
 class CSelectedSegments {
@@ -182,7 +250,14 @@ struct CScaleList {
     int m_count;
 };
 
-struct CMapViewerState {
+struct CMapViewerApp {
+    static CMapViewerApp *find(const char *name) __asm__("FUN_08dca7b4");
+    void setPosition(const SGPosition &position) __asm__("FUN_08dcab10");
+    void setRoutePosition(const int &location, unsigned char index, int zoomLevel, int view, short scale)
+        __asm__("FUN_08dcacf0");
+    void startScroll(int direction, unsigned short speed) __asm__("FUN_08dcaf44");
+    void stopScroll() __asm__("FUN_08dcaf98");
+
     char m_0[224];
     CScaleList m_scales;
     char m_228[548];
@@ -244,6 +319,8 @@ struct CHBTimerEvent {
     CHBTimer *m_timer;
 };
 
+class CRouteList;
+
 class CMapPresBase {
 public:
     virtual void vf00();
@@ -278,7 +355,7 @@ public:
     virtual void updateMapMode(const int &mode);
     virtual void vf78();
     virtual void vf7c();
-    virtual void vf80();
+    virtual void updateAvailableRoutes(const CRouteList &routes);
     virtual void vf84();
     virtual void updateZoomArea(const bool &visible, int enabled);
     virtual void vf8c();
@@ -356,7 +433,9 @@ protected:
     int m_zoomIndex;
     char m_224[12];
     int m_mapType;
-    char m_240[288];
+    char m_240[224];
+    int m_routeCount;
+    char m_468[60];
     int m_orientationState;
     char m_532[20];
     int m_zoomLevelsState;
@@ -374,13 +453,42 @@ private:
     int m_4[4];
 };
 
-class CMapViewerListener {
+class CMapViewerProxy {
+public:
+    virtual void onProxy();
+
+private:
+    int m_4[3];
+};
+
+class CMapViewerEvents {
 public:
     virtual void onViewer();
+};
+
+class CSPHMapViewerAudiNG3Impl : public CMapViewerProxy, public CMapViewerEvents {
+public:
+    void setScreenViewPort(unsigned char view, const SGViewPort &viewPort, const SGViewPort &current) __asm__("FUN_085602ac");
+    void setVisible(unsigned char view, int visible) __asm__("FUN_085602e0");
+    void setViewType(const int &viewType) __asm__("FUN_0856044c");
+    void setPosition(const SGPosition &position) __asm__("FUN_08560480");
+    void setViewPort(const SGMapViewPort &viewPort) __asm__("FUN_085603e4");
+    void setLocations(const CLocation &first, const CLocation &second, int zoomLevel) __asm__("FUN_08560584");
+    void setRoutePosition(const int &location, unsigned char index, int zoomLevel, int view, short scale)
+        __asm__("FUN_08560620");
+    void showPOIs(const CPOIFilter &filter) __asm__("FUN_085607a0");
+    void setLocation(const CLocation &location, int zoomLevel, int view) __asm__("FUN_08560664");
+    void setCenter(const SGPoint &center) __asm__("FUN_085606cc");
+    void setZoomLevel(float scale, int index) __asm__("FUN_08560550");
+    void setOrientation(const int &orientation, const SGPosition &target) __asm__("FUN_085605ec");
+    void setCarPosition(unsigned short x, unsigned short y) __asm__("FUN_08560698");
+    void scrollRoute(int direction, const int &origin, int distance, int speed) __asm__("FUN_08560768");
+    void selectManoeuvreView(const CManoeuvreViewKey &key, int visible) __asm__("FUN_085608dc");
+    void setMapType(const int &mapType) __asm__("FUN_08560910");
 
 protected:
-    CMapViewerState *m_state;
-    int m_8;
+    CMapViewerApp *m_app;
+    int m_24;
 };
 
 template <int n> class CMapListener {
@@ -403,12 +511,14 @@ struct FlagDescriptions {
 };
 
 struct BoolList;
+struct InfoList;
+struct LocationList;
+struct NavRouteList;
 struct MapPOIList;
 
 class MapPresCtrl : public CMapPresBase,
                     public CMapTimerListener,
-                    public CMapViewer,
-                    public CMapViewerListener,
+                    public CSPHMapViewerAudiNG3Impl,
                     public CMapInfoListener,
                     public CMapListener<0>,
                     public CMapListener<1>,
@@ -416,6 +526,8 @@ class MapPresCtrl : public CMapPresBase,
 public:
     void sendMapRotation() __asm__("FUN_08560bc8");
     void responseShowLandmark(int objectId, float aspectRatio) __asm__("FUN_08560ca8");
+    CHBString toString(const InfoList &list) __asm__("FUN_085645dc");
+    CHBString toString(const LocationList &list) __asm__("FUN_08564728");
     CHBString toString(const BoolList &list) __asm__("FUN_085638e0");
     CHBString toString(const MapPOIList &list) __asm__("FUN_08563c64");
     CHBString toString(const ScreenViewPort &viewPort) __asm__("FUN_08560d7c");
@@ -446,6 +558,10 @@ public:
         __asm__("FUN_08563b04");
     void requestConfigureFlags(const FlagCommand &command, const FlagDescriptions &descriptions)
         __asm__("FUN_08563ddc");
+    void requestSetLocation(const int &location, const unsigned char &index) __asm__("FUN_08564154");
+    void highlightRoute() __asm__("FUN_08564fc8");
+    void onAvailableRoutes(const NavRouteList &routes) __asm__("FUN_085651bc");
+    void requestConfigureVisiblePOIs(const MapPOIList &list) __asm__("FUN_08565334");
     void updateDestinationFlags() __asm__("FUN_08563ed8");
     void requestSetZoomArea(const ScreenViewPort &area) __asm__("FUN_0856402c");
     void updateStatus() __asm__("FUN_085643e0");
@@ -470,8 +586,8 @@ private:
     char m_760[16];
     CRouteBrowserState *m_routeBrowser;
     char m_780[36];
-    CMapLocations m_locations;
-    char m_820[586];
+    MapPresCtrl_Nav m_locations;
+    char m_1292[114];
     unsigned short m_scrollDelay;
     char m_1408[360];
     unsigned int m_viewIndices[6];

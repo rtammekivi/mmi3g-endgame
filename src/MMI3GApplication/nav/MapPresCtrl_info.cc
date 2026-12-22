@@ -4,14 +4,6 @@
 
 struct ConfigKey;
 
-class CMapViewerApp {
-public:
-    static CMapViewerApp *find(const char *name) __asm__("FUN_08dca7b4");
-    void setPosition(const SGPosition &position) __asm__("FUN_08dcab10");
-    void startScroll(int direction, unsigned short speed) __asm__("FUN_08dcaf44");
-    void stopScroll() __asm__("FUN_08dcaf98");
-};
-
 int readConfig(const ConfigKey &section, const ConfigKey &key, int &value) __asm__("FUN_0807c07c");
 void sleepMilliseconds(int milliseconds) __asm__("FUN_080b5410");
 

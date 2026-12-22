@@ -19,20 +19,6 @@ struct BoolList {
     int m_count;
 };
 
-class CMapViewerApp {
-public:
-    void scroll(int left, int top, int width, int height, short speed) __asm__("FUN_08dcacf0");
-};
-
-class CSPHMapViewerAudiNG3Impl {
-public:
-    void scroll(int left, int top, int width, int height, short speed) __asm__("FUN_08560620");
-
-private:
-    int m_0[5];
-    CMapViewerApp *m_app;
-};
-
 CHBString toString(const FlagCommand &command) __asm__("FUN_0855e144");
 CFlagList toFlagList(const FlagDescriptions &descriptions) __asm__("FUN_0855ebc4");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
@@ -59,12 +45,13 @@ extern const char sMapPresCtrlUpdateDestinationFlags[] __asm__("s_0955f1bc");
 extern const char sMapPresCtrlClearDestinationFlags[] __asm__("s_0955f1e4");
 extern const char sMapPresCtrlRequestSetZoomAreaS[] __asm__("s_0955f208");
 
-void CSPHMapViewerAudiNG3Impl::scroll(int left, int top, int width, int height, short speed)
+void CSPHMapViewerAudiNG3Impl::setRoutePosition(const int &location, unsigned char index, int zoomLevel, int view,
+                                                 short scale)
 {
     if (!m_app)
         hbAssertFailed(2200, sCSPHMapViewerAudiNG3ImplCpp);
     else
-        m_app->scroll(left, top, width, height, speed);
+        m_app->setRoutePosition(location, index, zoomLevel, view, scale);
 }
 
 void MapPresCtrl::onRouteBrowserUpdate(int kind)
@@ -101,7 +88,7 @@ void MapPresCtrl::requestSetMapViewPort(const MapPosition &position, const unsig
     target.setLatitude(position.m_latitude);
     viewPort.m_position = target;
     viewPort.m_index = index;
-    const CMapViewerState *state = m_state;
+    const CMapViewerApp *state = m_app;
     const CScaleList &scales = state->m_scales;
     if (state->m_status == 2 && scales.m_count > zoomLevel)
         viewPort.m_scale = scales[zoomLevel];
