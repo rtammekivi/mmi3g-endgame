@@ -47,7 +47,7 @@ public:
 
     CGLetterImageCache();
     bool drawLetter(unsigned code, const CGPRFont *font, int angle, const CScreenPoint &position, CGLetterDrawContext *context, const unsigned &color, int isRotated) __asm__("FUN_08cfb088");
-    bool drawLetter(unsigned code, const CGPRFont *font, UInt16 angle, const CScreenPoint &position, CGLetterDevice *device, int layer, int color, int clip) __asm__("FUN_08cfb42c");
+    bool drawLetter(unsigned code, const CGPRFont *font, UInt16 angle, const CScreenPoint &position, CGLetterDevice *device, const CScreenSize &size, const CGColor &color, const CScreenRect *clip) __asm__("FUN_08cfb42c");
     CGLetterImage *getImage(const CGPRFont *font, unsigned code, UInt16 angle, CScreenRect &rect, CGLetterDrawContext *context) __asm__("FUN_08cfaf0c");
     CGLetterImage *getImage(const CGPRFont *font, unsigned code, UInt16 angle, CScreenRect &rect, CGLetterDevice *device) __asm__("FUN_08cfb2b0");
 

@@ -31,6 +31,7 @@ struct CGPRFDirection {
 
 struct CGPRFGlyph {
     CGPRFGlyph() : m_position(0, 0), m_size(0, 0), m_origin(0, 0), m_direction(0.0f, 0.0f), m_angle(0), m_quadrant(0), m_56(0) {}
+    ~CGPRFGlyph() {}
     short width() const { return m_quadrant & 1 ? m_height : m_width; }
     short height() const { return m_quadrant & 1 ? m_width : m_height; }
     void getExtent(int &left, int &top, int &right, int &bottom) const __asm__("FUN_08cfeed4");
@@ -84,6 +85,9 @@ public:
 
     const char *name() const { return m_name; }
     UInt8 id() const { return m_id; }
+    int size() const { return m_size; }
+    int weight() const { return m_weight; }
+    int style() const { return m_style; }
     UInt8 rotationAmount() const { return m_rotationAmount; }
     UInt8 rotationStep() const { return m_rotationStep; }
 

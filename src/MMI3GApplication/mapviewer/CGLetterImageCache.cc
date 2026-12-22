@@ -59,9 +59,9 @@ class CGLetterDevice {
 public:
     int pixelFormat() __asm__("FUN_08d0ddd4");
     CGLetterImage *createImage(int width, int height, int block, CGLetterPage *page) __asm__("FUN_08d07f90");
-    void setClip(int layer, int clip) __asm__("FUN_08d09500");
-    void clearClip(int layer) __asm__("FUN_08d09680");
-    void drawImage(int layer, CGLetterImage *image, const CScreenRect &target, const CScreenRect &source, int color, int isBlended) __asm__("FUN_08d09450");
+    void setClip(const CScreenSize &screen, const CScreenRect *clip) __asm__("FUN_08d09500");
+    void clearClip(const CScreenSize &screen) __asm__("FUN_08d09680");
+    void drawImage(const CScreenSize &screen, CGLetterImage *image, const CScreenRect &target, const CScreenRect &source, const CGColor &color, int isBlended) __asm__("FUN_08d09450");
 };
 
 extern CGMutex letterMutex __asm__("d_09d0b71c");
@@ -166,7 +166,7 @@ CGLetterImage *CGLetterImageCache::getImage(const CGPRFont *const font, unsigned
     return result;
 }
 
-bool CGLetterImageCache::drawLetter(unsigned code, const CGPRFont *font, UInt16 angle, const CScreenPoint &position, CGLetterDevice *const device, const int layer, int color, int clip)
+bool CGLetterImageCache::drawLetter(unsigned code, const CGPRFont *font, UInt16 angle, const CScreenPoint &position, CGLetterDevice *const device, const CScreenSize &screen, const CGColor &color, const CScreenRect *clip)
 {
     bool result = false;
     setLetterFormat(device->pixelFormat());
@@ -176,11 +176,11 @@ bool CGLetterImageCache::drawLetter(unsigned code, const CGPRFont *font, UInt16 
     const CScreenSize &size = rect.m_size;
     if (image && size.m_width && size.m_height) {
         if (clip)
-            device->setClip(layer, clip);
+            device->setClip(screen, clip);
         CScreenRect target(position, rect.m_size);
-        device->drawImage(layer, image, target, rect, color, 1);
+        device->drawImage(screen, image, target, rect, color, 1);
         if (clip)
-            device->clearClip(layer);
+            device->clearClip(screen);
         result = true;
     }
     pthread_mutex_unlock(&letterMutex);

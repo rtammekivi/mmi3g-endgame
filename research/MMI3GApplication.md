@@ -4110,6 +4110,11 @@ Parked functions, with the best attempt and what was ruled out:
   - `08cf950c` (cosine, next to `getSine` in `GMapFloatTools.cc`): `index = angle % 360; index -= 270; while (index < 0) index += 360;`
     matches but for the copies of the argument before the division. Ruled out: `int`, `short` and `const` locals, a separate
     remainder, `angle - angle / 360 * 360`.
+  - `08cf982c`, `08cf9a44`, `08cf9e5c` (`drawText` of a `CGMapJVOverlay`: with a font, with the font of a style database and four outline
+    copies, with a clip rectangle, ellipsis and drawn bounds): all share an inlined anchor computation in front of `CGPRFEngine::layout`
+    (margin for outline 1 and 2, then `CGMapJVOverlay` 24 as horizontal and 28 as vertical alignment, 44 as baseline). The firmware keeps
+    `x` and a second copy of the rectangle's `x` in two registers, ours merges them; it tests `alignment & 1` with `tst #1,r0`. Ruled out:
+    alignment helpers by value and by reference, `switch`, conditional expressions, direct member reads.
   - `08cfa2f0` (`drawGlyph(glyph, target, stride, begin, end)`, the four rotations of the 4 bit glyphs, `CGLetterImageCreator`): the same code
     with `const short &height = glyph.m_height` first in every case and `while (--x >= 0)` for the columns; the glyph data goes to `r2`
     and the height address to `r3`, the firmware has them the other way round.

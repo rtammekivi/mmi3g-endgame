@@ -13,6 +13,7 @@ class CGMapJVRenderer;
 struct CScreenPoint {
     CScreenPoint() {}
     CScreenPoint(int x, int y) : m_x(x), m_y(y) {}
+    ~CScreenPoint() {}
     CScreenPoint(const CScreenPoint &other) : m_x(other.m_x), m_y(other.m_y) {}
 
     CScreenPoint &operator=(const CScreenPoint &other)
@@ -77,6 +78,7 @@ struct CScreenRect {
     CScreenRect &operator=(const CScreenRect &other) __asm__("FUN_080bbd40");
     bool operator!=(const CScreenRect &other) const __asm__("FUN_080bc200");
     CScreenRect &normalize() __asm__("FUN_080bc260");
+    CScreenRect &operator|=(const CScreenRect &other) __asm__("FUN_08cf9dd0");
     const CScreenSize &size() const { return m_size; }
     int isEmpty() const { return m_size.isEmpty(); }
     void setPosition(const CScreenPoint &position)
@@ -110,6 +112,7 @@ public:
 class CGMapSurface {
 public:
     int isValid() const __asm__("FUN_080d2eac");
+    CScreenRect &operator|=(const CScreenRect &other) __asm__("FUN_08cf9dd0");
     const CScreenSize &size() const __asm__("FUN_080d2cb6");
 };
 
