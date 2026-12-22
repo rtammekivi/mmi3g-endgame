@@ -3851,3 +3851,5 @@ calls of any other. Parked:
 - `0826bf4c` (`CTmcRdsDriver`, work): 283 of 281; for the unknown message trace the firmware loads the type again, gcse keeps ours in a
   register. Ruled out: `volatile`, id local, message pointer, `-fno-gcse`. `pending = 0` belongs in an `else`, then loop.c moves the
   receive error in front of the loop as in the firmware.
+- `0826c5dc` (`CTmcRdsDriver`, pick a station for the CA peek): 537 of 537, first loop equal; in the second the firmware loads the
+  counter for the weight trace before the other arguments and reloads it for the loop test. Ruled out: `int` counter, station pointer.

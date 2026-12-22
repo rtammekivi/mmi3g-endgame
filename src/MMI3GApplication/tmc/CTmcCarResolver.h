@@ -29,6 +29,10 @@ public:
     int isKnown(int key) __asm__("FUN_0826e6ec");
     int isStored(int key) __asm__("FUN_0826d534");
 
+    int number(int code, int service, short *number) __asm__("FUN_0826d3fc");
+    unsigned table(int key) __asm__("FUN_0826d58c");
+    int age(int key, int time) __asm__("FUN_0826e148");
+
     int m_0[50];
 };
 

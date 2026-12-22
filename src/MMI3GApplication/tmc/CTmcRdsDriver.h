@@ -106,12 +106,6 @@ struct STmcRdsSelections {
     STmcRdsSelection m_selections[4];
 };
 
-struct STmcRdsClock {
-    int m_local;
-    int m_utc;
-    int m_zone;
-};
-
 struct STmcRdsTime {
     unsigned char m_data[8];
 };
@@ -148,6 +142,8 @@ struct STmcRdsStore {
     int m_tail;
 };
 
+struct STmcTableInfo;
+
 class CTmcRdsDriver : public CTmcDriver {
 public:
     CTmcRdsDriver();
@@ -180,6 +176,10 @@ public:
     void selections(const STmcRdsSelections *selections) __asm__("FUN_0826be9c");
     void selection(int x) __asm__("FUN_0826be78");
     void forgetRecent(unsigned index) __asm__("FUN_0826c4a4");
+    int isUsable(const STmcRdsStation *station, const STmcTableInfo *info, const STmcServiceFilter *filter, STmcServiceKey *keys,
+                 short *number) __asm__("FUN_0826c4fc");
+    void peek(const STmcServiceFilter *filter) __asm__("FUN_0826c5dc");
+    int choose(const STmcServiceFilter *filter) __asm__("FUN_0826caac");
     void setSwitch(int isOn) __asm__("FUN_0826ba20");
     void setTuner(int isOn) __asm__("FUN_0826ba78");
 

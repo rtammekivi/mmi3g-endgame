@@ -19,7 +19,11 @@ struct STmcSelection {
 struct STmcTableInfo {
     int m_0[2];
     unsigned m_flags;
-    int m_12[3];
+    int m_12;
+    unsigned char m_16[3];
+    unsigned char m_mask;
+    unsigned char m_match;
+    unsigned short m_code;
     int m_valid;
 };
 
