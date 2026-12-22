@@ -124,6 +124,8 @@ private:
     int m_0[28];
 };
 
+template <class T> struct CHBList;
+struct CGMapObjectState;
 class CGMapViewClient;
 class CGMapViewFeatures;
 
@@ -186,6 +188,9 @@ public:
     void selectNextTmc() __asm__("FUN_08d2bfc4");
     void selectPreviousTmc() __asm__("FUN_08d2bfec");
     void dump(const EMapViewDump &type, const CGMapViewParameters &parameters) __asm__("FUN_08d2c7b0");
+    void setVisibleTmcMessages(const CHBList<unsigned> &messages) __asm__("FUN_08d2c504");
+    void setScales(const CHBList<double> &scales) __asm__("FUN_08d2c66c");
+    void showObjectStates(const CHBList<CGMapObjectState> &states) __asm__("FUN_08d2c8e0");
     void zoomToRoutes(const CGMapViewFeatures &features, int isReset, int isFromCar, int isUpdated) __asm__("FUN_08d2c924");
     void setRouteAttributes(const CGMapViewFeatures &features, int isReset, int isFromCar, int isUpdated)
         __asm__("FUN_08d2c990");

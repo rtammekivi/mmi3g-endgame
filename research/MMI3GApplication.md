@@ -4272,3 +4272,8 @@ Parked functions, with the best attempt and what was ruled out:
   Ruled out: separate variables per loop, order of the initial values, accessor and parameter types, casts.
 - Parked `08d551ac`, `08d55240`, `08d552d4` (destructors of `CGMapRGSStyleDB`): only the place of the store to field 64 differs. About 700 orders
   of the stores and a helper of the member ruled out.
+- Parked `08d51f64` (draws a label text glyph run by glyph run, 9 lines): the second bit of the flags is tested with `tst #1`, ours `and` and
+  `tst`, and the width is sign-extended once more. The clip area and size are references and the engine's draw returns a value. Ruled out: bit
+  fields, helpers and locals for both.
+- Parked `08d52a30` (adds a text part to a line of a sign, about 45 lines): the address of the zero position at frame offset 56 is kept in `r9`
+  for the later rectangle, ours computes it again. The empty rectangle comes from an inline function; 144 bytes of the frame are unused.

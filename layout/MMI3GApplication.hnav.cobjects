@@ -7981,3 +7981,5 @@ split src/MMI3GApplication/mapviewer/CGManeuverTile_classify.cc
 split src/MMI3GApplication/mapviewer/CGMapJVIntersections.cc
 split src/MMI3GApplication/mapviewer/CGMapRGSStyleDB_sign.cc
 split src/MMI3GApplication/mapviewer/CGMapJVIntersections_write.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_addRoute.cc
+split src/MMI3GApplication/mapviewer/CGMapViewCommands_lists.cc
