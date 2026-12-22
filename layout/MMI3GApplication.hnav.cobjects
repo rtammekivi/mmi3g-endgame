@@ -2970,6 +2970,9 @@ split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
+split src/MMI3GApplication/mme/CMediaLauncherReader_ctor.cc
+split src/MMI3GApplication/mme/CMlDeviceInfoQuery.cc
+split src/MMI3GApplication/mme/CPMmeDevCtrlConfig_ctor.cc
 split src/MMI3GApplication/nav/unescapeText.cc
 split src/MMI3GApplication/hdd/CPDiagHdd_ctor.cc
 split src/MMI3GApplication/dvd/CDiagDVDTestExecuteJob_ctor.cc
