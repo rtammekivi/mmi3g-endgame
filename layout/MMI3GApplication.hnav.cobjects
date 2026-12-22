@@ -3869,6 +3869,8 @@ split src/MMI3GApplication/nav/navValueStreams.cc
 split src/MMI3GApplication/nav/navRequestLocationsEqual.cc
 split src/MMI3GApplication/nav/CSGNavAppResponses.cc
 split src/MMI3GApplication/nav/CGMapViewerApp.cc
+split src/MMI3GApplication/nav/CSGNavAppData_streams.cc
+split src/MMI3GApplication/nav/CTmcEventListReserve.cc
 split src/MMI3GApplication/tmc/tmcDeviceCommands.cc
 split src/MMI3GApplication/tmc/CGTmcShm2SGTmcDevCtrl.cc
 split src/MMI3GApplication/nav/CSPHNavSOCtrl.cc
