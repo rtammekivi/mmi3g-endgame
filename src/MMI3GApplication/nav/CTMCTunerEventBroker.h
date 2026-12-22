@@ -18,6 +18,7 @@ class CHBLogger {
 public:
     CHBLogger(const CHBString &name, int console);
     ~CHBLogger();
+    void error(int level, const char *fmt, ...) __asm__("FUN_08df1c64");
     void warning(int level, const char *fmt, ...) __asm__("FUN_08df1db0");
     void info(int level, const char *fmt, ...) __asm__("FUN_08df1e54");
 
