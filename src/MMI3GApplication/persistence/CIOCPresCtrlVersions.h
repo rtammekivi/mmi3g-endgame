@@ -71,6 +71,7 @@ class CBootloaderVersionAccess : public CRemoteAccess {
 public:
     const CByteAttribute &first() const { return m_first; }
     const CByteAttribute &third() const { return m_third; }
+    int send(int mode) __asm__("FUN_08c5ae20");
 
 private:
     int m_4[105];
@@ -83,6 +84,7 @@ class CHardwareVersionAccess : public CRemoteAccess {
 public:
     const CByteAttribute &number() const { return m_number; }
     const CWordAttribute &variant() const { return m_variant; }
+    int send(int mode) __asm__("FUN_08c5ae20");
 
 private:
     int m_4[105];
@@ -137,10 +139,32 @@ public:
     int table() const { return m_bits & 1; }
     int vector() const { return m_bits >> 1 & 1; }
     int text() const { return m_bits >> 2 & 1; }
+    bool isEmpty() const { return m_bits == 0; }
+    void addTable() { m_bits |= 1; }
+    void addVector() { m_bits |= 2; }
+    void addText() { m_bits |= 4; }
     void clear() { m_bits = 0; }
 
 private:
     unsigned char m_bits;
+};
+
+class CBootloaderStatus {
+public:
+    const unsigned &version() const { return m_version; }
+    int versionState() const { return m_versionState; }
+    const int &mode() const { return m_mode; }
+    const int &modeState() const { return m_modeState; }
+
+private:
+    int m_0[28];
+    unsigned m_version;
+    int m_74[3];
+    int m_mode;
+    int m_84[9];
+    int m_versionState;
+    int m_ac[4];
+    int m_modeState;
 };
 
 class CMostVersionRequests {
@@ -179,27 +203,38 @@ private:
 
 class CIOCPresCtrlBootloaderIOC : public CIOCPresCtrlVersion {
 public:
+    void requestReadBuffer(const long long &key) __asm__("FUN_0891bdc4");
+    void requestReadString(const long long &key) __asm__("FUN_0891b164");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891b814");
 
 private:
-    int m_14[9];
+    int m_14[8];
+    int m_state;
     CSPHPersistenceStub *m_stub;
     CBootloaderVersionDevice *m_device;
-    int m_40;
+    CBootloaderStatus *m_status;
     char m_44;
     CVersionRequests m_requests;
+    int m_connected;
 };
 
 class CIOCPresCtrlHWVersionMU : public CIOCPresCtrlVersion {
 public:
+    void requestReadBuffer(const long long &key) __asm__("FUN_0891da64");
     void processResponse(const CHBLogDevInfoEvent *event, int error) __asm__("FUN_0891d554");
 
 private:
+    enum { MODE_OFF, MODE_ON, MODE_ENDING };
+
     int m_14[5];
     CSPHPersistenceStub *m_stub;
     CHardwareVersionDevice *m_device;
     char m_30;
     CVersionRequests m_requests;
+    int m_connected;
+    int m_mode;
+    unsigned char m_sample;
+    unsigned short m_variant;
 };
 
 class CIOCPresCtrlVersionMostData : public CIOCPresCtrlVersion {

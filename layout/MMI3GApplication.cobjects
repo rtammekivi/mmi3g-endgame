@@ -1097,7 +1097,10 @@ split src/MMI3GApplication/persistence/CIOCPresCtrlPersistence_writeBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWVersionInfoIOC_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlSWApplication_response.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_response.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_readBuffer.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlBootloaderIOC_readString.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_response.cc
+split src/MMI3GApplication/persistence/CIOCPresCtrlHWVersionMU_readBuffer.cc
 split src/MMI3GApplication/persistence/CIOCPresCtrlVersionMostData_response.cc
 split src/MMI3GApplication/persistence/CPersistencePresCtrl_diagBus.cc
 split src/MMI3GApplication/persistence/CRACPresCtrl.cc
