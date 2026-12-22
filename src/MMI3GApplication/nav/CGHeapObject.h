@@ -18,7 +18,7 @@ public:
     virtual void object4();
     virtual void object5(CGHeapObject *next);
     virtual void object6();
-    virtual void object7();
+    virtual void object7(CGHeapRequest *request);
     virtual void object8();
     virtual void object9();
     virtual void object10();
@@ -26,6 +26,7 @@ public:
     static void operator delete(void *object) __asm__("FUN_080b6afc");
     void unlock() __asm__("FUN_080b6ffc");
     void setLoaded() __asm__("FUN_080b6ef0");
+    void shrink(unsigned size, int owner) __asm__("FUN_080b744c");
     void moveTo(CGHeapHandle &handle) __asm__("FUN_080b7354");
     char *end() { return reinterpret_cast<char *>(this) + m_objectSize; }
 

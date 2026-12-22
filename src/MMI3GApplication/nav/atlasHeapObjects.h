@@ -201,7 +201,13 @@ private:
 struct SGdbClusterTile {
     SGdbClusterTile();
 
-    int m_0[4];
+    int m_id;
+    unsigned m_4 : 16;
+    unsigned char m_column;
+    unsigned char m_row : 7;
+    unsigned char m_isLocal : 1;
+    int m_position;
+    unsigned m_size;
     CGHeapHandle m_handle;
 };
 
