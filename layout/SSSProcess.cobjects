@@ -807,6 +807,7 @@
 080dc018 src/SSSProcess/stts/SttsJob_Start.c
 080dc170 src/SSSProcess/STTS_Return0.c
 080dc180 src/SSSProcess/stts/SttsJob_SetOutput.c
+080dc240 src/SSSProcess/stts/SttsJob_Abort.c
 080dc30c src/SSSProcess/stts/SttsJob_Stop.c
 080dcab8 src/SSSProcess/STTS_Return02.c
 080dcce8 src/SSSProcess/stts/STTS_CheckEngine.c
@@ -821,6 +822,8 @@
 080dd264 src/SSSProcess/STTS_1908.c
 080dd594 src/SSSProcess/STTS_1911.c
 080dd5cc src/SSSProcess/stts/STTS_FreeEngine.c
+080dd6ac src/SSSProcess/stts/STTS_CreateEngine.c
+080dd988 src/SSSProcess/stts/STTS_ReadInt.c
 080ddb4c src/SSSProcess/stts/STTS_SetSpeed.c
 080ddba0 src/SSSProcess/stts/STTS_SetSpeedInRange.c
 080ddbc8 src/SSSProcess/stts/STTS_SetVolume.c
@@ -837,6 +840,7 @@
 080ddf08 src/SSSProcess/stts/STTS_LoadDecoders.c
 080de394 src/SSSProcess/stts/STTS_PutSamples.c
 080def78 src/SSSProcess/stts/STTS_Abort.c
+080df200 src/SSSProcess/stts/STTS_SynthesizeFile.c
 080df3e8 src/SSSProcess/stts/STTS_SetBuffer.c
 080df440 src/SSSProcess/stts/STTS_AppendSlash.c
 080df49c src/SSSProcess/stts/SttsItem_Free.c

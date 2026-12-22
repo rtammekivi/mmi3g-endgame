@@ -86,6 +86,8 @@ struct SttsJob {
     void *sema;
     int f68;
     unsigned int state;
+    int f76[7];
+    int active;
 };
 
 struct SttsEvent {
@@ -215,6 +217,12 @@ int StarRec_PAL_ftell(void *file);
 int StarRec_PAL_fread(void *buf, unsigned int size, unsigned int n, void *file);
 int StarRec_PAL_fclose(void *file);
 int StarRec_PAL_MutexDeInit(void **mutex);
+int StarRec_PAL_MutexInit(void **mutex);
+int StarRec_PAL_sscanf(const char *s, const char *fmt, ...);
+int SttsJob_Finish(struct SttsJob *job) __asm__("FUN_080db31c");
+int STTS_CheckName(const char *name) __asm__("FUN_080dd154");
+int STTS_SynthesizeText(const char *text, void *handle, struct Stts *stts, void *callback, void *arg)
+    __asm__("FUN_080defdc");
 int ConfigMgr_DeInit(void **mgr);
 int ConfigMgr_GetValueArray(void *mgr, const char *section, const char *key, char ***list);
 int ConfigMgr_FreeStringArray(void *mgr, char ***list);
@@ -392,5 +400,10 @@ int ShiftStream_Process(struct ShiftStream *stream) __asm__("FUN_080db258");
 int STTS_FreeEngine(struct SttsEngine *engine) __asm__("FUN_080dd5cc");
 int SttsConfig_GetSynthesizer(struct SttsConfig *config, struct DynString *name, int *type) __asm__("FUN_080dff60");
 int ExportChannel_RegisterLocal(struct Chan *chan) __asm__("FUN_080e4250");
+int SttsJob_Abort(struct SttsJob *job) __asm__("FUN_080dc240");
+int STTS_SynthesizeFile(const char *path, void *config, void *handle, struct Stts *stts, void *callback, int unused, void *arg)
+    __asm__("FUN_080df200");
+int STTS_CreateEngine(const char *name, int type, struct SttsEngine **out) __asm__("FUN_080dd6ac");
+int STTS_ReadInt(const char *name, int *value, const char **pos) __asm__("FUN_080dd988");
 
 #define STTS_TYPE_SVOX 2
