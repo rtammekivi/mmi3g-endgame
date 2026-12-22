@@ -9242,3 +9242,101 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **Post-increment reads folded onto a base that stays live** (`@(8,r4)` for `@r3+`): cse knows the copy; an empty
   `__asm__("" : "+r"(position))` right after it keeps the walk.
 - **A spilled local whose slot lies above that of an inlined helper's result**: declare it after the helper call (`xacGetName`, `mark`).
+- **Loop entry tested against a fresh zero, in C++**: `mov #0,r1; cmp/hs r0,r1` at the entry of a `for (; i < count; i++)`
+  whose index already holds 0 in a callee-saved register is a second, dead counter: `short n = 0;` at the top of the
+  function, declared before `i`, and `n++` in the loop (body, increment or after it), never read. cse1 makes the older
+  `n` the zero's canonical register; the cse run after gcse keeps it only while `n` has a use that cprop cannot turn
+  into a constant (a `return n` is replaced and the test goes back to `i`), and flow deletes the increments later
+  (`writeRemaining`). `-da` shows it: the `.cse` dump's entry compare names the other variable.
+- **`-fno-defer-pop` that no pop shows**: a unit can be built with it while every matched function is the same under
+  both settings (the pop of a stack-argument call sits in a delay slot or right after the call either way). It shows
+  only as a register swap or a different allocation in the statement after such a call: the deferred pop is emitted
+  inside the next compare, between its operand loads and the compare, lengthens the first operand's life and local-alloc
+  hands `r1` to the other one. Two registers swapped right after a trace call with stacked arguments: try the flag on
+  the whole file first (`getProfileDataOfProfile`, `setProfileDataOfProfile`; the other 14 functions did not care).
+- **Compare operand order of a promoted local**: a `char`/`short` local is a promoted `SUBREG` at expansion, which
+  `swap_commutative_operands_p` always puts second, whichever way the source writes `==`. `cmp/eq` with that local
+  first needs the value not to be a narrow local: compare the member or `*ref` itself, or keep it in an `int`.
+- **A flag parameter in a late stack slot, one callee-saved register saved but never used**: the parameter is a
+  `bool` and its only use is `flag ? false : true` as a call argument (`mov.l r6,@(28,r14)` at entry, `mov.l
+  @(28,r14),r1; tst r1,r1; movt r1` at the call). Global-alloc gives the flag the last callee-saved register and reload
+  takes it back, which leaves the save. An `int` flag with `!flag` stays in its register; `!flag` on the `bool` is an
+  `xor`. The callers pass a constant, so they do not show the type (`CASWDLClient::openSystemFile`).
+- **Three branches where fold merges the last two tests of `a && b && c`** (`movt`/`negc`/`and` in ours): fold only
+  merges two comparisons of simple operands, and an `int` flag in `&&` is the comparison `c != 0`. A flag that went
+  through an inline function returning `int` (`&& isTrue(c)`), a comma expression or `*&c` is not a plain variable there
+  and keeps its own `tst`/`bt`, at no cost in code. A `bool` flag also keeps the branch but has to be made first
+  (`extu.b`, `cmp/eq #1`).
+- **`mov r0,r3; mov #1,r1; xor r1,r3` against ours `mov #1,r8; xor r0,r8`**: the flag is assigned twice, `int atEnd =
+  reader.read(next); atEnd ^= 1;`. The second set gives the pseudo five references instead of three, global-alloc
+  takes it before the address temporaries of the following store, and it gets the scratch register (`read`).
+- **`mov #-1,r1; cmp/gt r1,r0` where ours has `cmp/pz r0`**: the `-1` is a local declared earlier in the block (`int
+  errorId = -1; int notFound = -1; ... if (index > notFound)`), not a literal. The constant's set sits in another basic
+  block than the compare, so combine cannot fold `x > -1` into `x >= 0`; cprop cannot put a constant into `cmp/gt`, and
+  reload loads it at the use. A local declared right before the test, or initialised from another variable, folds.
+- **Stack space of a call reserved before an argument's branches** (`add #-8,r15` ahead of the `tst`/`bf` of a `p ? p
+  : &m.root` argument, ours after them): the argument holds no call. An argument with an inline getter in it (`p ? p :
+  m.root()`) still counts as calling a function when `expand_call` decides what to precompute, and is evaluated before
+  the stack is adjusted; the member address written out is evaluated after it (`CPOSIXDevice::createDirectory`).
+- **Entry store of an address-taken parameter ahead of the load of a stack parameter** (`mov.l r5,@(48,r14)` before
+  `add r14,r11; mov.l @r11+,r1`, ours after): the register parameter is top-level `const` (`const int id`). A reference
+  or `const` stack parameter is loaded from unchanging memory, which depends on no ordinary store, so sched2 is free to
+  move a plain `int` parameter's store behind it; a `const` parameter's store is unchanging too and keeps its place. A
+  pointer in place of the reference also restores the order but spills to the incoming slot (frame 4 bytes smaller).
+- **A stack parameter copied to a slot of its own at entry** (`mov.l @(44,r14),r1; mov.l r1,@(4,r14)`, ours reads the
+  incoming slot at each use): the parameter is top-level `const` (`const int count`). The frame grows by the slot.
+- **Base addresses of `this` recomputed at the base destructor calls** (`mov r8,r4; add #16,r4`, ours keeps `this + 16`
+  in a callee-saved register from the vtable stores on): the body holds a null-checked pointer conversion, `T *self =
+  this; Base *base = self; base->unsubscribe();`. Its join label ends cse's block (a plain `if (x) call();` does not:
+  cse skips around it), so the vtable-store addresses with no use before the label die, and only those the body uses
+  again are shared with the destructor calls by gcse. A conversion of `this` itself or a qualified member call
+  (`Base::unsubscribe()`) carries no null test. The base converted this way is the one the firmware computes from the
+  incoming `r4`; one computed from the saved copy (`mov r8,r9; add #48,r9`) is used after the label
+  (`CASWDLDigitalRightsManager` destructors; `-fno-cse-skip-blocks` gives all but that last register).
+- **A loop that only calls a getter, followed by a loop that recomputes a stack address ours keeps in a register**
+  (`mov r14,r1; add #4,r1` in the second `FD_ISSET` loop and at the `select` argument, ours `mov r14,r10; add #4,r10`
+  once): the first loop held a test with an empty body, `if (FD_ISSET(socket, &readable)) { }`. Its compare sets the T
+  register, a hard register, so nothing deletes it before flow and its address computation is still there in gcse.
+  Classic gcse replaces an expression only when exactly one earlier computation reaches it; with the one in the empty
+  test, two reach the second loop (the `select` argument's past a zero-trip loop, the test's through it) and it keeps
+  its own. Read a rematerialised address (`mov r14,rN; add #off,rN` at each use where one register would do) as a
+  second reaching computation in code that later proved dead (`CDSISocketChannelThread::execute`).
+- **An address the firmware computes into an argument register before a branch and "again" at a later use, where ours
+  keeps it in a slot**: check the calls in both arms before treating it as allocation. A register that is set before
+  the branch and not set in one arm is that arm's argument: the firmware passed the member (`m_next.m_text`,
+  `this + 80` in `r4`) where the draft passed a local (`CPNavStreetIconTest::onTimer`).
+- **The second of two validity flags is a branch with `mov #1,rN` in its delay slot and `and rN,rM; tst rM,rM`, ours
+  `movt rN; and rM,rN; tst rN,rN`**: the flag is the `&` itself, set only under the status test:
+  `int both = 0; if (status == 2) both = first & 1; if (both)`. The zero arm is bypassed to the end, the `& 1` stays
+  as a register `and` in the other arm, and combine does not merge it with the test in the join block. `first & second`
+  with a `bool` second in any form gives `movt` (`CSPHNavAudiNG3Impl::responsePoiValueList`).
+- **A small constant sits in a call-saved register through a loop or an `if` chain where the firmware loads it at each
+  use** (`mov #2,r13` once, the firmware `mov #2,r1` three times, with another value in `r13`): look for an inline
+  helper that was passed the same constant earlier on the path. Its parameter is a pseudo set to the constant
+  (`(set (reg/v 306 [ bit ]) (const_int 2))` in the cse dump), and cse reuses that register for every later 2 in the
+  extended block. Declaring the helper's parameter `const int` makes the inliner substitute the value and no pseudo is
+  left (`CDBErrorBits::has(const int bit)` in `CPNavUpdateCtrl::sendCheckResultsToSwdl`). The loop dump shows no moved
+  insn in this case, which tells it apart from a hoisted invariant.
+- **Temporaries of a later statement reuse the stack slot of a condition's temporary where the firmware gives them
+  new slots, and the condition's value is stored to the stack before the cleanups**: the condition was tested as a
+  value inside the `if`, not through a local: `if ((a == b.end() || CHBString(x) == b.left(1)) != false) { } else { }`
+  (an inline `isTrue()` gives the same). A `bool` local declared first frees the temporaries' slots at the end of its
+  declaration, so the first statement of the branch takes them; inside the `if` they stay taken until the whole
+  statement ends, since the braces of the branches are a deeper slot level. A plain `if (a || b)` has no stored value
+  and duplicates the cleanups. Slot reuse also decides which addresses cse shares across blocks, so the visible
+  difference may be registers only: here a constructor address in a call-saved register against two cleanup flags
+  (`CPNavUpdateCtrl::rewriteAciosFile`).
+- **Only the last two argument moves before a variadic call are swapped (an object pointer `mov` against a field load
+  through a call-saved register)**: the field arguments came from element references taken by earlier calls. Bind
+  each call's result to a named reference and read the members in the call (`const T &current = list.at(i); const T
+  &last = list.at(i); trace.debug(fmt, i, current.m_set.m_index, last.m_set.m_count);`) instead of chaining accessors
+  on the calls inside the argument list (`CPNavDBChecker::waitForActivation`). One named reference for the register
+  argument can be enough, with the stack arguments left as chained calls (`CSWDLITClient::responseVersionList`); naming
+  all of them there moves other loads.
+- **The firmware keeps a member loaded for a zero test in its register through a following chain of bit tests and
+  loads it again only at the ninth test; ours loads it again right after the zero test (through `@(r0,rN)` instead of
+  the split `@(disp,rM)` address)**: the bit tests were written on the member (`m_errors.m_bits & (1 << bit)`), not
+  through an inline accessor of the sub-object. The accessor's `this` makes the address a pointer value that cse
+  does not equate with the direct member address, so the jump into the chain carries nothing over. The reload after
+  eight more followed jumps is cse's path length limit of ten and confirms the block structure
+  (`CPNavUpdateCtrl::calculateStateOfOperation`).

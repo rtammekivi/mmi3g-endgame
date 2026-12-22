@@ -153,7 +153,7 @@ public:
     virtual void onMostNetworkStateUpdate(const int &state, const int &result) __asm__("FUN_086b1c80");
     virtual void onTimer(const CSWTimer *timer) __asm__("FUN_086b1d80");
 
-    void openSystemFile(int module, int partial) __asm__("FUN_086b2a78");
+    void openSystemFile(int module, bool partial) __asm__("FUN_086b2a78");
     void getBlock(int number) __asm__("FUN_086b19c4");
     void closeFile() __asm__("FUN_086b1a1c");
     void setErrorInfo(unsigned char error) __asm__("FUN_086b1870");

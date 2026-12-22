@@ -3297,6 +3297,7 @@ split src/MMI3GApplication/diag/CPDiagnosis_sendMessage.cc
 split src/MMI3GApplication/swdl/CSwdlVersionManager_check.cc
 split src/MMI3GApplication/diag/CMemoryRequest_read.cc
 split src/MMI3GApplication/diag/CPDiagnosis_persistenceEvent.cc
+split src/MMI3GApplication/diag/CPDiagnosis_engineeringEvent.cc
 split src/MMI3GApplication/swdl/CSwdlFileOut_removeMatching.cc
 split src/MMI3GApplication/swdl/CSwdlIniFile_pathOf.cc
 split src/MMI3GApplication/diag/CMemoryRequest_remove.cc
@@ -3514,6 +3515,7 @@ split src/MMI3GApplication/swdl/CHBListInst.cc
 split src/MMI3GApplication/swdl/CSWIllegalFscList_ctor.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter.cc
 split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeDevice.cc
+split src/MMI3GApplication/swdl/CASWDLLogPostConditionWriter_writeRemaining.cc
 split src/MMI3GApplication/swdl/CSWSecureSilicon.cc
 split src/MMI3GApplication/swdl/CASWDLProcessTimerEvent.cc
 split src/MMI3GApplication/swdl/CASWDLProcessRBLogEvent.cc
@@ -5122,6 +5124,7 @@ split src/MMI3GApplication/nav/CPNavDBChecker_unmount.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_packets.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_checks.cc
 split src/MMI3GApplication/nav/CPNavDBChecker_states.cc
+split src/MMI3GApplication/nav/CPNavDBChecker_waitForActivation.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_voltage.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_commands.cc
@@ -5235,6 +5238,10 @@ split src/MMI3GApplication/nav/CPNavUpdateCtrl_files.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_hydra.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_media.cc
 split src/MMI3GApplication/nav/CPNavUpdateCtrl_worker.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrl_readInt.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrl_checkResults.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrl_stateOfOperation.cc
+split src/MMI3GApplication/nav/CPNavUpdateCtrl_acios.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_device.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_location.cc
 split src/MMI3GApplication/nav/CGNavAppCtrl_poi.cc
@@ -5525,6 +5532,7 @@ split src/MMI3GApplication/nav/CPNavAudiNG3AppOnOffSM.cc
 split src/MMI3GApplication/nav/MapPresCtrl_info.cc
 split src/MMI3GApplication/nav/MapPresCtrl_locations.cc
 split src/MMI3GApplication/nav/MapPresCtrl_lists.cc
+split src/MMI3GApplication/nav/SGMapViewPort_toString.cc
 split src/MMI3GApplication/nav/MapPresCtrl_Nav.cc
 split src/MMI3GApplication/nav/MapPresCtrl_RT.cc
 split src/MMI3GApplication/nav/MapPresCtrl_rounding.cc

@@ -14,6 +14,8 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void hbSetErrno(int error) __asm__("FUN_08080a1c");
 int MsgError(int receiveId, int error) __asm__("FUN_08048de8");
 extern const char sFile[] __asm__("s_0954b208");
+extern const char sRootPath[] __asm__("s_0954b21c");
+extern const char sSeparator[] __asm__("s_0954b220");
 
 typedef int (*CompareRequests)(const CPOSIXRequestKey *, const CPOSIXRequestKey *);
 
@@ -136,4 +138,14 @@ int CPOSIXDevice::replyError(const CPOSIXMessageId &id, int error)
     m_mutex.unlock();
     hbSetErrno(-status);
     return result;
+}
+
+CPOSIXNode *CPOSIXDevice::createDirectory(const char *name, CPOSIXNode *parent, int mode)
+{
+    CHBString path(parent ? parent->m_path : sRootPath);
+    if (path.length())
+        path += sSeparator;
+    path += name;
+    return m_interface.createNode(&m_interface.m_mount, parent ? parent : &m_interface.m_mount.m_root, name,
+                                  path.c_str(), mode);
 }

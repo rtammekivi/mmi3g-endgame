@@ -15,6 +15,8 @@ extern const char sCSPHNavAudiNG3ImplRequestLispSetInputExpandZipCodeNeeded[] __
 extern const char sCSPHNavAudiNG3ImplRequestLispSetInputTransformNeededStreetFirstWithTownRefinement[] __asm__("s_09565a18");
 extern const char sCSPHNavAudiNG3ImplPrepRouteListDifferentRoutesFoundTheseAreIgnored[] __asm__("s_09566008");
 extern const char sCSPHNavAudiNG3ImplPrepRouteListDistDEtaDMotorwayDToll[] __asm__("s_09566058");
+extern const char sPoiValueListCount[] __asm__("s_09565f6c");
+extern const char sPoiValue[] __asm__("s_09565fac");
 
 void CSPHNavAudiNG3Impl::requestLiTryBestMatch(const unsigned char &cardId, const CAddressCard &card,
                                                const unsigned char &addressIndex)
@@ -92,6 +94,32 @@ void CSPHNavAudiNG3Impl::requestLispSetInput(const CHBString &input, const int &
     m_speller->m_input = input;
     m_speller->m_isInputAutoSelected = isAutoSelected;
     m_speller->startInput();
+}
+
+void CSPHNavAudiNG3Impl::responsePoiValueList()
+{
+    CSpellerValueList source;
+    int count = 0;
+    bool isValid = m_device->getPoiValues(source);
+    int status = m_device->poiCountStatus();
+    count = m_device->poiCount();
+    int isCountValid = 0;
+    if (status == 2)
+        isCountValid = isValid & 1;
+    if (isCountValid) {
+        CPoiValueList values;
+        source.read(values);
+        updatePoiValues(values, count);
+        CHBTrace trace(&tracePoiValues);
+        if (trace.isEnabled(8)) {
+            if (trace.isEnabled(64))
+                trace.debug(sPoiValueListCount, count);
+            for (unsigned short i = 0; i < values.count(); i++) {
+                if (trace.isEnabled(64))
+                    trace.debug(sPoiValue, i + 1, values.count(), values.at(i).toString().c_str());
+            }
+        }
+    }
 }
 
 void CSPHNavAudiNG3Impl::readRouteCosts(const CRouteCostList &list, CRouteCosts &costs)
