@@ -60,6 +60,7 @@ public:
     CNavLocation(const CNavLocation &other);
     ~CNavLocation();
     CNavLocation &operator=(const CNavLocation &other) __asm__("FUN_0834498c");
+    bool operator==(const CNavLocation &other) const __asm__("FUN_0834483c");
     CHBString toString() const __asm__("FUN_083431e0");
     int size() const __asm__("FUN_083417e8");
     const CNavLocationEntry &at(int index) const __asm__("FUN_08343598");

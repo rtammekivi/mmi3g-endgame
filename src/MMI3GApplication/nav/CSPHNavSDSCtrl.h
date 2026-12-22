@@ -29,6 +29,17 @@ private:
     int m_data[3];
 };
 
+template <> CHBList<CHBString>::CHBList();
+template <> CHBList<CHBString>::~CHBList();
+template <> void CHBList<CHBString>::append(const CHBString &value) __asm__("FUN_08064d54");
+template <> const CHBString &CHBList<CHBString>::operator[](int index) const __asm__("FUN_0806c590");
+
+class CNavStopoverStatus {
+public:
+    int m_currentDestinationIndex;
+    int m_finalDestinationIndex;
+};
+
 class CSGNavSdsProxy {
 public:
     static CSGNavSdsProxy *createProxy(const char *name) __asm__("FUN_08dcfb20");
@@ -45,13 +56,60 @@ public:
     void requestSelectCriterion(const int &criterion, const CHBString &value) __asm__("FUN_08dcff90");
     void requestValueList(const int &criterion, const CHBString &prefix) __asm__("FUN_08dcffe8");
     void requestPoiFilter(const CNavPoiFilter &filter) __asm__("FUN_08dd07bc");
+    const int &getCallResult(int &state) const { state = m_callResultState; return m_callResult; }
+    const CNavStopoverStatus &getStopoverStatus(int &state) const { state = m_stopoverStatusState; return m_stopoverStatus; }
     const CNavLocation &getCurrentLD(int &state) const { state = m_currentLDState; return m_currentLD; }
+    const CHBString &getFileName(int &state) const { state = m_fileNameState; return m_fileName; }
+    const CHBString &getFileType(int &state) const { state = m_fileTypeState; return m_fileType; }
+    const int &getFileStatus(int &state) const { state = m_fileStatusState; return m_fileStatus; }
+    const int &getFileSize(int &state) const { state = m_fileSizeState; return m_fileSize; }
+    const CHBList<CHBString> &getFileTypes(int &state) const { state = m_fileTypesState; return m_fileTypes; }
+    const CHBList<CHBString> &getLanguages(int &state) const { state = m_languagesState; return m_languages; }
+    const int &getDestinationResult(int &state) const { state = m_destinationResultState; return m_destinationResult; }
+    const int &getItemCheck(int &state) const { state = m_itemCheckState; return m_itemCheck; }
+    const int &getDestinationStatus(int &state) const { state = m_destinationStatusState; return m_destinationStatus; }
+    const CHBString &getDestinationType(int &state) const { state = m_destinationTypeState; return m_destinationType; }
+    const CHBString &getDestinationValue(int &state) const { state = m_destinationValueState; return m_destinationValue; }
 
 private:
-    char m_pad0[124];
+    char m_pad0[104];
+    int m_callResult;
+    char m_pad108[4];
+    CNavStopoverStatus m_stopoverStatus;
+    char m_pad120[4];
     CNavLocation m_currentLD;
-    char m_pad156[20];
+    char m_pad156[4];
+    int m_callResultState;
+    char m_pad164[4];
+    int m_stopoverStatusState;
+    char m_pad172[4];
     int m_currentLDState;
+    int m_fileStatusState;
+    int m_fileTypeState;
+    int m_fileNameState;
+    int m_destinationValueState;
+    int m_destinationTypeState;
+    int m_destinationResultState;
+    char m_pad204[8];
+    int m_destinationStatusState;
+    int m_fileSizeState;
+    int m_fileTypesState;
+    int m_itemCheckState;
+    int m_languagesState;
+    char m_pad232[20];
+    CHBList<CHBString> m_fileTypes;
+    CHBList<CHBString> m_languages;
+    int m_fileSize;
+    char m_pad288[4];
+    CHBString m_fileName;
+    int m_destinationResult;
+    int m_destinationStatus;
+    CHBString m_destinationType;
+    CHBString m_destinationValue;
+    int m_fileStatus;
+    CHBString m_fileType;
+    char m_pad320[8];
+    int m_itemCheck;
 };
 
 class CNavVehicleAddress {
@@ -83,6 +141,7 @@ public:
     void responseLocation() __asm__("FUN_085aa078");
     void requestDestinationDataType() __asm__("FUN_085a9b1c");
     void requestReset() __asm__("FUN_085a9f5c");
+    void responsePoiAttribute() __asm__("FUN_085a9e70");
 
 private:
     char m_pad4[44];
@@ -120,7 +179,7 @@ public:
 private:
     CSGNavSdsProxy *m_proxy;
     CSPHNavPresCtrl *m_ctrl;
-    char m_pad56[8];
+    CNavStopoverStatus m_stopoverStatus;
     int m_operable;
     SdsAh *m_handler;
     CSdsFSM *m_fsm;

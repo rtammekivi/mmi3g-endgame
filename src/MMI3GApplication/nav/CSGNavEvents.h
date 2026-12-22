@@ -26,6 +26,13 @@ public:
     unsigned m_id;
 };
 
+class CSGNavSdsNotificationEvent {
+public:
+    int m_0[6];
+    int m_resultType;
+    unsigned m_id;
+};
+
 class CSGNavRouteMemoryNotificationEvent {
 public:
     int m_0[6];

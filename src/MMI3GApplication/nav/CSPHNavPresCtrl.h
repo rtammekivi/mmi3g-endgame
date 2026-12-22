@@ -36,7 +36,8 @@ public:
     virtual void slot30();
     virtual void updateSoPosPosition(const CNavVehiclePosition &position);
     virtual void updateSoLocationDetails(const CHmiLocationDetails &details);
-    virtual void slot33(); virtual void slot34();
+    virtual void updateSdsCallStatus(const int &status);
+    virtual void slot34();
     virtual void updateRrdDistances(const CHBList<long> &distances);
     virtual void updateGpsHeight(int height);
     virtual void slot37();
@@ -71,14 +72,17 @@ public:
     virtual void responseLiResult(const int &returnCode);
     virtual void slot159(); virtual void slot160(); virtual void slot161();
     virtual void responsePoiGetDetailsResult(const CHmiLocationDetails &result);
-    virtual void slot163(); virtual void slot164(); virtual void slot165(); virtual void slot166(); 
+    virtual void slot163();
+    virtual void responseSdsFileFromDBIDGetResult(const CHBString &fileName, const int &fileSize);
+    virtual void responseSdsFileInfoResult(const CHBList<CHBString> &fileTypes, const CHBList<CHBString> &languages, const int &fileSize);
+    virtual void responseSdsFileStatusResult(const CHBString &fileName, const int &fileStatus, const int &fileType, const int &sortOrder);
     virtual void responseSdsSetPoiModeResult();
-    virtual void slot168();
-    virtual void slot169();
+    virtual void responseSdsSetDestinationResult(const CHBString &fileName, const int &destinationSet, const int &fileSize);
+    virtual void responseSdsSetPoiAttributeResult(const int &itemCheck);
     virtual void updateGpsSatellites(const int &visible, const int &used);
     virtual void responseLiTransformResult(const CHmiLocationDetails &result);
     virtual void responseRmMakeRoutePersistentResult(const int &result);
-    virtual void slot173(); virtual void slot174(); 
+    virtual void slot173(); virtual void slot174();
     virtual void responseSdsPoiShortcutSetResult(const int &result, const int &count);
     virtual void slot176(); virtual void slot177(); virtual void slot178();
     virtual void slot179(); virtual void slot180(); virtual void slot181(); virtual void slot182(); virtual void slot183(); virtual void slot184();
@@ -88,12 +92,14 @@ public:
     virtual void responseSdsNaviDestinationDataTypeGetResult(const int &type);
     virtual void slot189(); virtual void slot190(); virtual void slot191(); virtual void slot192(); virtual void slot193();
     virtual void responseSdsSpeakableContentResult(const int &result, const CHBString &fileName);
+    virtual void responseSdsGetDestinationResult(const int &result, const int &status, const CHBString &type, const CHBString &value);
 
     CSGNavListener *navListener() { return (CSGNavListener *)m_navListener; }
     CSGNavLiPoiProxy *liPoiProxy() { return m_liPoiProxy; }
     CSGNavAppListener *navAppListener() { return (CSGNavAppListener *)m_navAppListener; }
     void updateUsedSatellites(int used, int previous) __asm__("FUN_0856fbd4");
     const CHBString &getCurrentStreet() const __asm__("FUN_08593674");
+    void setPoiSearchState(int state, int active, int level, int valid, int final) __asm__("FUN_08578dec");
     void setPoiListActive(int active) __asm__("FUN_08578ae0");
     void resetPoiValueList() __asm__("FUN_085753ac");
     void responseLiPoiResult(int result, int final, const CHBString &name, int valid, const CNavLocation &origin,
