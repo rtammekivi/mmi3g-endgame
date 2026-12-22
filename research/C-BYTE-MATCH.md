@@ -7262,3 +7262,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A load that sits in the delay slot of the next call, where ours comes before the argument move** (`mov r9,r4; jsr f;
   mov.l @(20,r9),r8`): `f` is a small getter compiled earlier in the same unit, and GCC marked it pure on its own. Declare it
   `__attribute__((pure))` when it lives in another source here. Solved three functions no reshaping had moved.
+- **`return a || !b` as two branches instead of `movt`/`negc`/`or`**: the second test was an inline call
+  (`return a || isZero(b)`). GCC merges the operands of `||` only when both are plain variables.
+- **`if (it == s.end()) return -1; else { int count = 0; ... return count; }`**: the `else` keeps the iterator's slot
+  taken in the loop, and the counter declared inside the `else` keeps the block order. Either one alone does not match.
