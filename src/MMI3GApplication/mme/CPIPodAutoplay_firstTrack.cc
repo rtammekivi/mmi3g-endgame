@@ -22,7 +22,7 @@ void CPIPodAutoplayStrategy::onFirstTrackStrategyStarted()
         m_session = m_explorer->session();
         m_data->m_session = m_session;
         trace.info(msgEnterRoot);
-        enterMusicRoot();
+        onMusicRootEntered();
     } else {
         trace.error(msgExploringFailed, m_explorer->result());
         abort();

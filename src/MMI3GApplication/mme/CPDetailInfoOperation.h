@@ -3,24 +3,8 @@
 
 #pragma interface
 
+#include "CMetadataValueList.h"
 #include "CPMMEBaseDBLCtrl.h"
-
-struct SMetadataValue {
-    unsigned type;
-    int m_4;
-    CHBString text;
-    unsigned long long number;
-};
-
-class CMetadataValueList {
-public:
-    const SMetadataValue &operator[](int i) const __asm__("FUN_083fea48");
-    int size() const { return m_count; }
-
-private:
-    int m_count;
-    int m_4[8];
-};
 
 struct SMetadata {
     int track;

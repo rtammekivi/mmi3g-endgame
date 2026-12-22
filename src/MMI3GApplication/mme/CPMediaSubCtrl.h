@@ -9,6 +9,9 @@
 struct CPlaylistEntry {
     CPlaylistEntry();
     ~CPlaylistEntry();
+    CPlaylistEntry &operator=(const CPlaylistEntry &entry) __asm__("FUN_087740e0");
+    long long &id() { return m_id; }
+    const long long &id() const { return m_id; }
 
     long long m_id;
     CHBString m_title;
@@ -26,6 +29,9 @@ public:
     CPlaylist &operator=(const CPlaylist &p) __asm__("FUN_08780c34");
     CPlaylistEntry &last() __asm__("FUN_087851a8");
     const CPlaylistEntry &last() const __asm__("FUN_08784ff8");
+    const CPlaylistEntry &parentFolder() const __asm__("FUN_087851a8");
+    CPlaylistEntry &operator[](int i) __asm__("FUN_08777c78");
+    const CPlaylistEntry &operator[](int i) const __asm__("FUN_0877793c");
     int count() const { return m_count; }
     void clear() __asm__("FUN_087781e0");
     void append(const CPlaylistEntry &entry) __asm__("FUN_08778968");
@@ -43,6 +49,8 @@ class CLastMode {
 public:
     ~CLastMode();
     void makeEmpty(const CMediumInfo &medium, const long long &id, const CHBString &name) __asm__("FUN_087b3af0");
+
+    long long mediumID() const { return m_8; }
 
     long long m_0;
     long long m_8;
