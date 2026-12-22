@@ -32,6 +32,14 @@ extern const CBthsEnumName bthsRegisterStateNames[] __asm__("d_0996d9ec");
 extern const CBthsEnumName bthsSmsStatusNames[] __asm__("d_0996dcac");
 extern const CBthsEnumName bthsSmsBufferNames[] __asm__("d_0996dcdc");
 extern const CBthsEnumName bthsUssdStateNames[] __asm__("d_0996db6c");
+extern const CBthsEnumName bthsLockTypeNames[] __asm__("d_0996dc84");
+extern const CBthsEnumName bthsBarringTypeNames[] __asm__("d_0996dc14");
+extern const CBthsEnumName bthsLockModeNames[] __asm__("d_0996dc64");
+extern const CBthsEnumName bthsServiceModeNames[] __asm__("d_0996dbac");
+extern const CBthsEnumName bthsForwardReasonNames[] __asm__("d_0996dbdc");
+extern const CBthsEnumName bthsPhonebookNames[] __asm__("d_0996da5c");
+extern const CBthsEnumName bthsCallStateNames[] __asm__("d_0996dcfc");
+extern const CBthsEnumName bthsCategoryNames[] __asm__("d_0996d924");
 
 class CtemicGcfRef {
 public:
@@ -53,9 +61,26 @@ struct SApiOperator {
     const char *code;
 };
 
-struct SApiServiceState;
-struct SApiFacilityLock;
-struct SApiCallForward;
+struct SApiServiceState {
+    int state;
+    int service;
+};
+
+struct SApiFacilityLock {
+    int mode;
+    int type;
+    int service;
+};
+
+struct SApiCallForward {
+    int state;
+    int reason;
+    int service;
+    CHBString number;
+    int type;
+    int time;
+};
+
 struct SApiSmsStorage {
     int storage;
     int memId;
@@ -149,6 +174,12 @@ public:
     virtual int onSMSSend(int index, CtemicGcfRef *ref);
     virtual int onSMSStore(const CHBString &pdu, int status, CtemicGcfRef *ref);
     virtual int onSMSChangeState(int index, int storage, int status, CtemicGcfRef *ref);
+    virtual int onCLIR(int mode, CtemicGcfRef *ref);
+    virtual int onChangeUnlockCode(int type, const char *newCode, const char *code, CtemicGcfRef *ref);
+    virtual int onCallBarring(int type, int mode, const char *password, int service, CtemicGcfRef *ref);
+    virtual int onCallForward(int reason, int mode, const char *number, int type, int service, int time,
+                              CtemicGcfRef *ref);
+    virtual int onCallForward(int reason, int service, CtemicGcfRef *ref);
 };
 
 class CtemicBthsApi : public Ctemicscpapi {
@@ -256,20 +287,20 @@ public:
     virtual int respSmsChangeState(int result, CtemicGcfRef *ref) __asm__("FUN_08fc402c");
     virtual int respServiceCode(int result, CtemicGcfRef *ref) __asm__("FUN_08fc0a10");
     virtual int respChangeUnlockCode(int result, CtemicGcfRef *ref) __asm__("FUN_08fc47fc");
-    virtual int respFacilityLock(const SApiFacilityLock *locks, int count, int result,
+    virtual int respFacilityLock(const SApiFacilityLock *locks, unsigned count, int result,
                                  CtemicGcfRef *ref) __asm__("FUN_08fc4990");
     virtual int eventFacilityLock(const SApiFacilityLock *locks, int count) __asm__("FUN_08fbd5dc");
-    virtual int respCallForward(const SApiCallForward *list, int count, int result,
+    virtual int respCallForward(const SApiCallForward *list, unsigned count, int result,
                                 CtemicGcfRef *ref) __asm__("FUN_08fc4d68");
     virtual int eventCallForward(const SApiCallForward *list, int count) __asm__("FUN_08fbd5fc");
-    virtual int respCallWaitingState(const SApiServiceState *states, int count, int result,
+    virtual int respCallWaitingState(const SApiServiceState *states, unsigned count, int result,
                                      CtemicGcfRef *ref) __asm__("FUN_08fc5434");
     virtual int respCallWaiting(int result, CtemicGcfRef *ref) __asm__("FUN_08fc55b4");
     virtual int eventCallWaiting(const SApiServiceState *states, int count) __asm__("FUN_08fbd61c");
     virtual int eventServiceData(int state, const CHBString &text) __asm__("FUN_08fc5608");
     virtual int respCLIR(int service, int mode, int result, CtemicGcfRef *ref) __asm__("FUN_08fc5168");
     virtual int eventCLIR(int state, int networkState) __asm__("FUN_08fbd63c");
-    virtual void slot105() __asm__("FUN_08fc57a4");
+    virtual int respPbkGetBooks(const int *books, int count, int result, CtemicGcfRef *ref) __asm__("FUN_08fc57a4");
     virtual void slot106() __asm__("FUN_08fc59e0");
     virtual void slot107() __asm__("FUN_08fc5b34");
     virtual void slot108() __asm__("FUN_08fbd65c");
