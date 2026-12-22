@@ -4972,6 +4972,7 @@ split src/MMI3GApplication/nav/CGNavMapAppStub_ctor.cc
 split src/MMI3GApplication/nav/CGNavAppStub_dtor.cc
 split src/MMI3GApplication/nav/CGNavAppStub_ctor.cc
 split src/MMI3GApplication/nav/CSGMapAppPayload.cc
+split src/MMI3GApplication/nav/CSGMapAppClientBaseMessage.cc
 split src/MMI3GApplication/nav/CSGMapAppProxy_requests.cc
 split src/MMI3GApplication/nav/CSGMapAppProxy_ctor.cc
 split src/MMI3GApplication/nav/CSGMapAppProxy_message.cc
