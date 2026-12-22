@@ -1,29 +1,8 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN15CMediaEntryListC1Ev=0x0879d8ac _ZN15CMediaEntryListD1Ev=0x0879d8cc _ZN16CDeviceEntryListC1Ev=0x0879d568 _ZN16CDeviceEntryListD1Ev=0x08776dc0 _ZN11SMediaEntryC1ERKS_=0x0918c4fc _ZN11SMediaEntryD1Ev=0x0918c478 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN16CDeviceEntryListC1Ev=0x0879d568 _ZN16CDeviceEntryListD1Ev=0x08776dc0 */
 #include "CHBTrace.h"
 
-struct SMediaEntry {
-    SMediaEntry(const SMediaEntry &entry);
-    ~SMediaEntry();
-    int hasFlag(int bit) const { return (flags >> bit) & 1; }
-
-    int m_0[4];
-    int type;
-    int m_20[3];
-    unsigned flags;
-    int source;
-    int m_40[4];
-};
-
 class CMediaEntryList {
-public:
-    CMediaEntryList();
-    ~CMediaEntryList();
-    const SMediaEntry &operator[](int i) const __asm__("FUN_0876eeec");
-    void append(const SMediaEntry &entry) __asm__("FUN_0879dc9c");
-    int size() const { return m_count; }
-
-private:
     int m_count;
     int m_4[10];
 };
@@ -95,50 +74,12 @@ private:
     int m_cdcAvailable;
 };
 
-extern const CHBTraceInfo traceMediaList __asm__("d_09cf9364");
 extern const CHBTraceInfo traceDeviceList __asm__("d_09cf9358");
-extern const char sRemoveCDC[] __asm__("s_095fff34");
-extern const char sMediaListSize[] __asm__("s_095fff54");
-extern const char sMediaListInvalid[] __asm__("s_095fff80");
 extern const char sRemoveDevice[] __asm__("s_095fffa8");
 extern const char sDeviceListSize[] __asm__("s_095fffe8");
 extern const char sDeviceListInvalid[] __asm__("s_09600014");
 
-enum { MEDIA_SOURCE_CDC = 7, DEVICE_TYPE_CDC = 5, LIST_STATE_VALID = 2 };
-
-void CPMMEMediaBase::onMediaList()
-{
-    CHBTrace trace(&traceMediaList);
-    if (m_model->mediaState == LIST_STATE_VALID) {
-        const CMediaEntryList &list = m_model->media;
-        CMediaEntryList media;
-        for (int i = 0; i < list.size(); i++) {
-            const SMediaEntry &entry = list[i];
-            if (entry.source == MEDIA_SOURCE_CDC && !m_cdcAvailable) {
-                trace.info(sRemoveCDC, i);
-            } else if (list[i].hasFlag(4)) {
-                SMediaEntry copy(entry);
-                copy.type = 5;
-                media.append(copy);
-            } else if (list[i].hasFlag(2)) {
-                SMediaEntry copy(entry);
-                copy.type = 11;
-                media.append(copy);
-            } else if (list[i].hasFlag(1)) {
-                SMediaEntry copy(entry);
-                copy.type = 12;
-                media.append(copy);
-            } else {
-                media.append(entry);
-            }
-        }
-        if (trace.isEnabled(64))
-            trace.debug(sMediaListSize, media.size());
-        updateMedia(media);
-    } else {
-        trace.warning(sMediaListInvalid);
-    }
-}
+enum { DEVICE_TYPE_CDC = 5, LIST_STATE_VALID = 2 };
 
 void CPMMEMediaBase::onDeviceList()
 {
