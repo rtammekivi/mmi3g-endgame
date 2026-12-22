@@ -1,0 +1,51 @@
+/* cflags: -gcc=3.3 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+#include "CAddressbookCommand.h"
+
+extern const CHBTraceInfo tracePerformCommand __asm__("d_09cff880");
+extern const CHBTraceInfo traceTransactionResult __asm__("d_09cff874");
+extern const char s_096850ec[];
+extern const char s_096850f8[];
+extern const char s_09685110[];
+extern const char s_09685124[];
+extern const char s_0968513c[];
+
+class CAddressbookDeleteAll : public CAddressbookTransactionCommand {
+public:
+    virtual void transactionResult(const CHBDmsResult &result, const CHBVariant &insertId) __asm__("FUN_0888a3d4");
+    virtual void performCommand() __asm__("FUN_0888a2c4");
+};
+
+void CAddressbookDeleteAll::performCommand()
+{
+    CHBTrace trace(&tracePerformCommand);
+    if (m_transaction == 0) {
+        m_transaction = m_dms->createTransaction(this, 0);
+        if (m_transaction != 0) {
+            m_transaction->addStatement(CHBString(s_096850ec), 0, 0);
+            rebuildOrder(m_transaction, m_handler->region());
+            m_transaction->execute();
+        } else {
+            trace.info(s_096850f8);
+            respond(1);
+        }
+    } else {
+        trace.info(s_09685110);
+        respond(1);
+    }
+}
+
+void CAddressbookDeleteAll::transactionResult(const CHBDmsResult &result, const CHBVariant &)
+{
+    CHBTrace trace(&traceTransactionResult);
+    bool ok = result.isOk();
+    if (ok) {
+        trace.info(s_09685124);
+        commit();
+        respond(0);
+    } else {
+        trace.info(s_0968513c);
+        cancel();
+        respond(1);
+    }
+}

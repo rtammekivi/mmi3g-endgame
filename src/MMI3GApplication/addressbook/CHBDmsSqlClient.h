@@ -1,0 +1,130 @@
+#ifndef CHBDMSSQLCLIENT_H
+#define CHBDMSSQLCLIENT_H
+
+#include "CHBString.h"
+
+#pragma interface
+
+class CHBVariant;
+
+class CHBVariantList {
+public:
+    ~CHBVariantList();
+
+private:
+    void *m_data[2];
+};
+
+class CHBVariantListBuilder {
+public:
+    CHBVariantListBuilder(int capacity, int increment);
+    ~CHBVariantListBuilder();
+    CHBVariantListBuilder &add(const CHBVariant &value) __asm__("FUN_0833243c");
+    CHBVariantList list() const __asm__("FUN_08334150");
+
+private:
+    void *m_data[4];
+};
+
+class CHBVariant {
+public:
+    CHBVariant();
+    CHBVariant(const CHBVariantList &list);
+    ~CHBVariant();
+    void set(int value) __asm__("FUN_083294c0");
+    void set(unsigned value) __asm__("FUN_083294e8");
+    void set(long long value) __asm__("FUN_08329510");
+    void set(unsigned long long value) __asm__("FUN_08329584");
+    void set(const CHBString &value, int format) __asm__("FUN_0832966c");
+    int toInt() const __asm__("FUN_08329088");
+    unsigned toUInt() const __asm__("FUN_083290aa");
+    long long toInt64() const __asm__("FUN_083290cc");
+    CHBString toPlainString() const __asm__("FUN_08329238");
+
+private:
+    char m_type;
+    union {
+        int m_int;
+        void *m_object;
+    };
+};
+
+class CHBDmsResult {
+public:
+    bool isOk() const { return m_code == 0; }
+
+    int m_code;
+};
+
+class CHBDmsSqlView {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void release();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual int state();
+    virtual int rowCount();
+};
+
+class CHBDmsSqlTransaction {
+public:
+    virtual void t0();
+    virtual void t1();
+    virtual void t2();
+    virtual void t3();
+    virtual void release();
+    virtual void t5();
+    virtual void t6();
+    virtual void addStatement(const CHBString &name, int kind, const CHBVariant *arguments);
+    virtual void t8();
+    virtual void t9();
+    virtual void t10();
+    virtual void t11();
+    virtual void t12();
+    virtual void t13();
+    virtual void t14();
+    virtual void t15();
+    virtual void t16();
+    virtual void t17();
+    virtual void t18();
+    virtual void t19();
+    virtual void t20();
+    virtual void t21();
+    virtual void execute();
+    virtual void rollback();
+};
+
+class CHBDmsSqlClientListener {
+public:
+    virtual ~CHBDmsSqlClientListener();
+    virtual void stateChanged();
+    virtual void valuesChanged();
+    virtual void windowChanged();
+    virtual void executeResult();
+    virtual void closeResult();
+    virtual void transactionResult(const CHBDmsResult &result, const CHBVariant &insertId);
+    virtual void l8();
+    virtual void l9();
+    virtual void l10();
+    virtual void l11();
+    virtual void l12();
+    virtual void l13();
+};
+
+class CHBDmsSqlClient {
+public:
+    virtual void c0();
+    virtual void c1();
+    virtual CHBDmsSqlView *createView(CHBDmsSqlClientListener *listener, const CHBString &query, int kind, int first,
+                                      int count, int notify, const CHBVariant *arguments, int limit);
+    virtual void c3();
+    virtual void c4();
+    virtual void c5();
+    virtual CHBDmsSqlTransaction *createTransaction(CHBDmsSqlClientListener *listener, int flags);
+};
+
+#endif

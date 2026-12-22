@@ -3660,3 +3660,8 @@ split src/MMI3GApplication/usb/CUsbParkedB.cc
 split src/MMI3GApplication/usb/CUsbParkedC.cc
 split src/MMI3GApplication/bt/CBrowserParkedB.cc
 split src/MMI3GApplication/eng/CEngParkedA.cc
+split src/MMI3GApplication/addressbook/CAddressbookDeleteAll.cc
+split src/MMI3GApplication/addressbook/CAddressbookDeleteAllProfileVoiceTags.cc
+split src/MMI3GApplication/addressbook/CAddressbookDeleteAllVoiceTags.cc
+split src/MMI3GApplication/addressbook/CAddressbookDeleteEntry.cc
+split src/MMI3GApplication/addressbook/CAddressbookDeleteVoiceTags.cc
