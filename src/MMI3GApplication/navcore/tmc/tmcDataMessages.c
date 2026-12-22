@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 */
+/* asmtree-syms: memset=0x0804b7cc memcpy=0x08049910 __movstrSI12_i4=0x0804d180 */
 #include "tmcData.h"
 
 extern TmcDataListener *s_listeners[3] __asm__("d_09a32bc0");
@@ -181,6 +181,66 @@ int tmcCountDataMessages(unsigned selection, TmcDataOptions options)
     else
         result = tmcSelectDataMessages(data, selection, options, 0, 0);
     return result;
+}
+
+int tmcExpandEvents(TmcMessageData *message)
+{
+    TmcDataEvent events[12];
+    unsigned count;
+    unsigned i;
+    int expanded;
+    if (!message)
+        return -1;
+    count = 0;
+    expanded = 0;
+    for (i = 0; i <= message->m_flags.m_eventIndex; i++) {
+        const unsigned event = tmcBaseEvent(message->m_events[i].m_event);
+        const TmcEventPart *const parts = tmcEventParts(event);
+        if (parts) {
+            unsigned eventClass = 0;
+            unsigned part;
+            if (message->m_events[i].m_duration || message->m_events[i].m_speed || message->m_events[i].m_quantifier)
+                eventClass = tmcEventClass(event);
+            expanded++;
+            for (part = 1; part <= parts[0].m_count; part++) {
+                if (count > 11)
+                    return -1;
+                events[count].m_event = parts[part].m_event;
+                if (!tmcIsUnknownEvent(events[count].m_event)) {
+                    const unsigned partClass = tmcEventClass(events[count].m_event);
+                    if (eventClass && eventClass == partClass) {
+                        events[count].m_duration = message->m_events[i].m_duration;
+                        events[count].m_speed = message->m_events[i].m_speed;
+                        events[count].m_quantifier = message->m_events[i].m_quantifier;
+                        eventClass = 0;
+                    } else {
+                        events[count].m_duration = 0;
+                        events[count].m_speed = 0;
+                        events[count].m_quantifier = 0;
+                    }
+                    count++;
+                }
+            }
+            if (eventClass)
+                return -1;
+        } else {
+            if (count > 11)
+                return -1;
+            events[count++] = message->m_events[i];
+        }
+    }
+    if (!count)
+        return -1;
+    if (count > 4)
+        count = 4;
+    if (!expanded)
+        return 0;
+    for (i = 0; i < count; i++) {
+        message->m_events[i] = events[i];
+        tmcSetEventClass(events[i].m_event, &message->m_flags);
+    }
+    message->m_flags.m_eventIndex = count - 1;
+    return 1;
 }
 
 int tmcMessageRemoved(TmcData *data, unsigned handle, TmcMessageData *message)

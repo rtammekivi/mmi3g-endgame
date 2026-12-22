@@ -123,6 +123,12 @@ typedef struct TmcDataListener {
     void (*m_selectionChanged)(unsigned channel);
 } TmcDataListener;
 
+typedef struct TmcEventPart {
+    unsigned m_count : 4;
+    unsigned m_event : 12;
+    unsigned m_reserved16 : 16;
+} TmcEventPart;
+
 typedef struct TmcDataOptions {
     unsigned m_stored : 1;
     unsigned m_unique : 1;
@@ -239,7 +245,7 @@ unsigned tmcExpireLists(TmcData *data, int exceptChannel, int age, unsigned list
 
 unsigned tmcBaseEvent(unsigned event) __asm__("FUN_08255c58");
 int tmcEventQuantifier(unsigned event, short *value, int kind, int number) __asm__("FUN_08255d24");
-const unsigned *tmcEventParts(unsigned event) __asm__("FUN_08255e24");
+const TmcEventPart *tmcEventParts(unsigned event) __asm__("FUN_08255e24");
 int tmcDataTime(void) __asm__("FUN_08261dd4");
 
 #endif
