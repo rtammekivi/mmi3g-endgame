@@ -41,16 +41,6 @@ struct CISLitColumnText {
     char m_text[120];
 };
 
-class CISLitColumns {
-public:
-    enum { ColumnAmount = 34 };
-
-    int getLastUsed(int amount) const __asm__("FUN_08ccdd00");
-
-    char m_header[16];
-    CISLitColumnText m_columns[ColumnAmount];
-};
-
 class CISLitLocation {
 public:
     CISLitLocation();

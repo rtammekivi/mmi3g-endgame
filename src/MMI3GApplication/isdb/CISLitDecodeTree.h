@@ -3,6 +3,8 @@
 
 #pragma interface
 
+#include "CISLitText.h"
+
 union CISLitTreeNode {
     unsigned long long code;
     CISLitTreeNode *next;
@@ -31,6 +33,7 @@ public:
     unsigned long long findNode(const unsigned char **text) const __asm__("FUN_08cdc7a0");
     int isTerminal(const unsigned char *text) const __asm__("FUN_08cdcf90");
     int isTerminal(int character) const __asm__("FUN_08cdcfbc");
+    int compare(const char *first, const char *second, int size) const __asm__("FUN_08cdc964");
     int getUtf8Length(const char *text) const __asm__("FUN_08cdc4c8");
 
     int m_encoding;
@@ -51,28 +54,67 @@ public:
 void deleteTree(CISLitTreeNode *nodes) __asm__("FUN_08cd15bc");
 int encodeUtf8(int character, char *text) __asm__("FUN_08cd039e");
 
+struct CISLitNumberEntry {
+    unsigned m_type;
+    int m_side;
+    int m_low;
+    int m_high;
+    CISLitLocation m_location;
+};
+
 class CISLitBuffer {
 public:
+    enum { FirstSize = 100 };
+
+    int initialise() __asm__("FUN_08cdb82c");
+    void add(unsigned type, int side, int low, int high, const CISLitLocation &location) __asm__("FUN_08cdb8ac");
+    void sort() __asm__("FUN_08cdb9b4");
+    int find(int number, int first) const __asm__("FUN_08cdbab8");
+    int findSide(const char *text, int side, int isExact) __asm__("FUN_08cdbc38");
     void clear() __asm__("FUN_08cdb7fc");
     ~CISLitBuffer();
 
-    char *m_data;
+    CISLitNumberEntry *m_data;
     int m_size;
     int m_position;
 };
 
+struct CISLitIndexKey {
+    int m_first;
+    int m_second;
+};
+
+struct CISLitIndexEntry {
+    CISLitLocation m_start;
+    CISLitLocation m_end;
+    CISLitIndexKey m_key;
+    int m_value;
+    const char *m_text;
+};
+
 class CISLitIndexBuffer {
 public:
+    int initialise(int size) __asm__("FUN_08cdbf04");
+    const char *addText(const char *text) __asm__("FUN_08cdbf98");
+    void add(const CISLitLocation *start, const CISLitLocation *end, const char *text, int value, const CISLitIndexKey *key) __asm__("FUN_08cdc09c");
+    void sort(CISLitDecodeTree *tree) __asm__("FUN_08cdc140");
+    int isAmbiguous(int index) const __asm__("FUN_08cdc284");
+    const char *getText(int index, int size, char *text) const __asm__("FUN_08cdc2fc");
+    int find(const char *text, int *first, int *second) const __asm__("FUN_08cdc3d8");
     void clear() __asm__("FUN_08cdbec4");
     ~CISLitIndexBuffer();
 
     int m_type;
-    char *m_keys;
+    CISLitIndexEntry *m_keys;
     int m_keyAmount;
     int m_keySize;
     char *m_values;
     int m_valueAmount;
     int m_valueSize;
 };
+
+void formatLitNumber(const CISLitNumberEntry *entry, char *text) __asm__("FUN_08cdbb40");
+int compareLitNumbers(const void *first, const void *second) __asm__("FUN_08cdba88");
+int compareLitIndexEntries(const void *first, const void *second) __asm__("FUN_08cdc218");
 
 #endif

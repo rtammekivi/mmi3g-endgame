@@ -9,6 +9,7 @@ class CISLitArea {
 public:
     CISLitArea();
     void reset() __asm__("FUN_08301d58");
+    int isSet() const __asm__("FUN_08ccb49c");
 
     int m_values[6];
 };
