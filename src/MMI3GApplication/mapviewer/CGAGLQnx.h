@@ -61,6 +61,8 @@ class CGGMemTracker {
 public:
     void freeEglSurface(EGLSurface surface) __asm__("FUN_08cf7a18");
     void freeSurface(gf_surface_t surface) __asm__("FUN_08cf7b2c");
+    void addContext(EGLContext context, int depth) __asm__("FUN_08cf657c");
+    void addEglSurface(EGLSurface surface, int width, int height) __asm__("FUN_08cf7e5c");
 };
 
 extern CGGMemTracker memTracker __asm__("d_09d0b444");
@@ -71,8 +73,29 @@ public:
     static void unlock() __asm__("FUN_08d0f6e8");
 };
 
+class CGSurfaceSize {
+public:
+    CGSurfaceSize(int width, int height) : m_width(width), m_height(height) {}
+    ~CGSurfaceSize() {}
+    CGSurfaceSize &operator=(const CGSurfaceSize &other)
+    {
+        m_width = other.m_width;
+        m_height = other.m_height;
+        return *this;
+    }
+    int width() const { return m_width; }
+    int height() const { return m_height; }
+
+private:
+    int m_width;
+    int m_height;
+};
+
 class CGWindowId {
 public:
+    int isValid() const __asm__("FUN_080d2eac");
+    const CGSurfaceSize &surfaceSize() const __asm__("FUN_080d2ca4");
+    const CGSurfaceSize &size() const __asm__("FUN_080d2cb6");
     int surfaceId() const __asm__("FUN_080d2d24");
     int alphaSurfaceId() const __asm__("FUN_080d2d34");
     int isShared() const __asm__("FUN_080d2d44");
@@ -100,22 +123,16 @@ private:
     int m_isOwned;
 };
 
-class CGSurfaceSize {
+class CGRenderTarget {
 public:
-    CGSurfaceSize(int width, int height) : m_width(width), m_height(height) {}
-    ~CGSurfaceSize() {}
-    CGSurfaceSize &operator=(const CGSurfaceSize &other)
-    {
-        m_width = other.m_width;
-        m_height = other.m_height;
-        return *this;
-    }
-    int width() const { return m_width; }
-    int height() const { return m_height; }
+    void set(EGLDisplay display, EGLSurface surface, EGLContext context) __asm__("FUN_08d0f5b4");
+    void lock() __asm__("FUN_08d0f5f0");
+    void unlock() __asm__("FUN_08d0f6b0");
 
 private:
-    int m_width;
-    int m_height;
+    EGLDisplay m_display;
+    EGLSurface m_surface;
+    EGLContext m_context;
 };
 
 class CGSurface {
@@ -123,10 +140,27 @@ public:
     CGSurface() __asm__("FUN_08d0ddf4");
 
     CGSurfaceSize m_size;
-    int m_8[4];
+    CGRenderTarget m_target;
+    int m_colorDepth;
     CGSurfaceSize m_visibleSize;
-    int m_32[4];
+    CGSurfaceSize m_bufferSize;
+    int m_hasAlphaChannel;
+    int m_44;
 };
+
+class CGSurfaceColor {
+public:
+    unsigned value() const { return m_value; }
+    unsigned char alpha() const { return m_channels[3]; }
+
+private:
+    union {
+        unsigned m_value;
+        unsigned char m_channels[4];
+    };
+};
+
+class CGImage;
 
 class CGSurfaceQnx : public CGSurface {
 public:
@@ -135,6 +169,9 @@ public:
     CGWindowSurface *windowSurface(int id);
     void releaseOldestWindow(EGLDisplay display);
     CGWindowSurface *createGFSurface(const CGWindowId &window, gf_dev_t device);
+    void createEGLSurface(EGLDisplay display, CGWindowSurface *window, const CGWindowId &id);
+    void attachWindowSurface(EGLDisplay display, gf_dev_t device, const CGWindowId &window);
+    void readBufferSize() __asm__("FUN_08d06f0c");
     void emptyWindowSurfaceCache(EGLDisplay display);
     void detachWindowSurface(EGLDisplay display, int isDestroyed);
 
@@ -154,19 +191,33 @@ public:
     int m_148;
 };
 
+class CGGlobalGFInitialization {
+public:
+    static EGLConfig getZBufferConfig() __asm__("FUN_08d06bcc");
+    static EGLConfig getConfig() __asm__("FUN_08d06c38");
+    static void free() __asm__("FUN_08d082b0");
+};
+
 class CGAGLBase {
 public:
     CGAGLBase() __asm__("FUN_08d0e4c8");
     virtual ~CGAGLBase();
 
+    void setClipping(CGSurface *surface, const CScreenRect &area) __asm__("FUN_08d0e254");
+    void disableClipping(CGSurface *surface) __asm__("FUN_08d0e2e0");
+
 protected:
-    int m_4[11];
+    unsigned m_clearColor;
+    int m_8[2];
+    int m_isOpenGL;
+    int m_20[7];
 };
 
-struct CGSurfacePair {
-    CGSurfacePair() __asm__("FUN_08d06758");
+struct CGDisplayFormat {
+    CGDisplayFormat() __asm__("FUN_08d06758");
 
-    int m_0[2];
+    int m_format;
+    int m_flags;
 };
 
 class CGAGLQnx : public CGAGLBase {
@@ -179,16 +230,27 @@ public:
     void blit(CGSurfaceQnx *surface, const CScreenRect &area, const CScreenPoint &position);
     void blit(CGSurfaceQnx *source, const CScreenRect &area, CGSurfaceQnx *target, const CScreenPoint &position);
     void makeUncurrent() __asm__("FUN_08d07e38");
+    int colorFormat(const CGSurfaceQnx *surface) const;
+    int colorDepth(const CGSurfaceQnx *surface) const;
+    void makeCurrent(CGSurfaceQnx *surface);
+    void renderImage(CGSurfaceQnx *surface, const CGImage *image, const CScreenRect &area,
+                     const CScreenPoint &origin, const CGSurfaceColor &color, int isBlended);
+    void renderRectangle(CGSurfaceQnx *surface, const CScreenRect &area, const CGSurfaceColor &color);
+    void renderSolidRectangle(CGSurfaceQnx *surface, const CScreenRect &area, const CGSurfaceColor &color);
+    void renderAlphaRectangle(const CScreenRect &area, unsigned alpha, CGSurfaceQnx *surface);
+    void clearSurface(CGSurfaceQnx *surface, const CScreenRect &area);
+    void setClipping(CGSurfaceQnx *surface, const CScreenRect &area);
+    void disableClipping(CGSurfaceQnx *surface);
 
 private:
     static EGLConfig pbufferConfig() __asm__("FUN_08d07718");
 
-    int m_48;
+    gf_dev_t m_device;
     int m_52;
     int m_56;
     EGLDisplay m_display;
-    gf_dev_t m_device;
-    CGSurfacePair m_surfaces;
+    EGLConfig m_config;
+    CGDisplayFormat m_displayFormat;
     int m_76;
     int m_80[8];
 };

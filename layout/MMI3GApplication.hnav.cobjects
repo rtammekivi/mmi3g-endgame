@@ -7646,6 +7646,11 @@ split src/MMI3GApplication/mapviewer/CGMapLaneRecommendation_styles.cc
 split src/MMI3GApplication/mapviewer/CGAGLQnx_windows.cc
 split src/MMI3GApplication/mapviewer/CGAGLQnx_blit.cc
 split src/MMI3GApplication/mapviewer/CGAGLQnx_surfaces.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_windowAttach.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_makeCurrent.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_renderImage.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_shapes.cc
+split src/MMI3GApplication/mapviewer/CGAGLQnx_shutdown.cc
 split src/MMI3GApplication/mapviewer/CMapPerspective.cc
 split src/MMI3GApplication/mapviewer/mapPositionCopies.cc
 split src/MMI3GApplication/mapviewer/mapViewForwarders.cc
