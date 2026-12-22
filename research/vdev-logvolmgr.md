@@ -70,3 +70,7 @@ mounts the navigation database packages. `make vdev-logvolmgr` links firmware as
 - `res_filedef_if_dismount` (08054a00): 36 halfwords; renamed registers only (`r0` for the `tool_dbc_terminate` address,
   `r6`/`r7`/`r9` in the second event). Ruled out: `memset` or initialiser for the events, field order, early return,
   `ret`, a `volatile` pid.
+- `res_if_show_resources` (08058440): 134 halfwords; the firmware recomputes the address of `line` in the loop and keeps
+  `&res_recalc_blocked` in `r14`, ours keeps `line` there. Needed: `char line[0x201] = { 0 }` in the block, `flags = NULL`, `if
+  (RES_BADOBJ(flags)) flags = NULL;`. Ruled out: loop forms, inline helpers, `memset`, condition orders.
+- `res_storagedev_if_ctl` (0805c780): 3264 bytes, drafted to about 0.91 similarity, registers and block order differ.

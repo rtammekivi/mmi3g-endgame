@@ -6845,3 +6845,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - A parameter starting in `r5` with `r4` unused is a 64-bit value after an unused 32-bit parameter.
 - A parameter saved to a call-saved register before a store that ours moves into the next branch's delay slot: the field
   written by that store was `volatile` (vdev-logvolmgr `io_comm_dev_close`).
+- `add #N,r15` after a call with stack arguments comes before the next statement's loads in the firmware, after them in ours:
+  the call sits in a `do { f(...); } while (0)` macro, which flushes the pending pop (multicored `starter_run`).
+- `movt; movt; or; tst` is `if (a == NULL || b == NULL) return`; `negc; negc; tst` is `if (a != NULL && b != NULL) {...}`.
+- A second copy of the epilogue with `mov #0,r0` behind the main `return n`: the body is nested, `if (p != NULL) {...
+  return n; } return 0;`, not guarded by early returns (multicored `multifile_receive`).
+- Zero-initialised locals share registers in declaration order: permute the declarations, including the ones initialised
+  from a parameter (multicored `cmd_parser`).
+- `min` as `sub; mov; sub; cmp/hi; bf` with both values in scratch registers is one `?:` over the full expressions, not an
+  assignment followed by an `if`.
+- `cmp/hs n,i` is an `int` index against an `unsigned` count; `cmp/hi i,n` an `unsigned` index with `n > i`.
+- `jsr @r0` calls a function that returns a value, `jsr @r1` a `void` one.
