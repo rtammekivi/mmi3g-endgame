@@ -35,6 +35,7 @@ private:
 class CASWDLImageManager {
 public:
     bool eraseOrphanedImageHeaders() __asm__("FUN_086abed0");
+    bool eraseUnusedImageHeaders() __asm__("FUN_086acdc0");
     bool isAppOk() __asm__("FUN_086ac0fc");
     bool isEmergencyAppOk() __asm__("FUN_086ac194");
     bool isNewEmergencyIfsOverwritingOldIfsRoot() __asm__("FUN_086ac2b0");

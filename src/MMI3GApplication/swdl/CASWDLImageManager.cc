@@ -46,6 +46,8 @@ extern const char s_missingFpgaInfo[] __asm__("s_095c2a10");
 extern const char s_removeFailed[] __asm__("s_095c278c");
 extern const char s_removed[] __asm__("s_095c27b0");
 extern const char s_signature[] __asm__("s_095c27c8");
+extern const char s_skipEraseHeaders[] __asm__("s_095c2b44");
+extern const CHBTraceInfo s_traceEraseHeaders __asm__("d_09ce4ce4");
 extern const char s_skipErase[] __asm__("s_095c27d4");
 extern const char s_noVersion[] __asm__("s_095c27f0");
 extern const char s_noFpgaVersion[] __asm__("s_095c2808");
@@ -333,4 +335,21 @@ bool CASWDLImageManager::checkConsistency(const CSWStringList &names)
         }
     }
     return true;
+}
+
+bool CASWDLImageManager::eraseUnusedImageHeaders()
+{
+    CHBTrace trace(&s_traceEraseHeaders);
+    bool isOk = true;
+    if (swdlContainer()->iniFile()->isSet(CSWString(s_skipEraseHeaders)))
+        return true;
+    for (unsigned short i = 0; i < m_old.count(); i++) {
+        if (isImageRemoved(m_old.at(i)) || isImageMoved(m_old.at(i), 1)) {
+            if (!removeHeader(m_old.at(i).m_address)) {
+                m_error = 8;
+                isOk = false;
+            }
+        }
+    }
+    return isOk;
 }

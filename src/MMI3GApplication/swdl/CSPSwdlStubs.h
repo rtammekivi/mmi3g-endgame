@@ -7,7 +7,19 @@
 
 class CSwdlNumberList {
 public:
+    CSwdlNumberList();
+    ~CSwdlNumberList();
     CSwdlNumberList &operator=(const CSwdlNumberList &other) __asm__("FUN_080b1208");
+
+private:
+    int m_0[4];
+};
+
+class CSwdlByteList {
+public:
+    CSwdlByteList();
+    ~CSwdlByteList();
+    CSwdlByteList &operator=(const CSwdlByteList &other) __asm__("FUN_08086194");
 
 private:
     int m_0[4];
@@ -15,6 +27,8 @@ private:
 
 class CSwdlVersionList {
 public:
+    CSwdlVersionList();
+    ~CSwdlVersionList();
     CSwdlVersionList &operator=(const CSwdlVersionList &other) __asm__("FUN_080d6bd4");
 
 private:
@@ -93,6 +107,8 @@ private:
 
 class CSwdlDevCtrlData {
 public:
+    CSwdlDevCtrlData(const CSwdlDevCtrlData &other);
+
     int m_state;
     int m_mode;
     int m_source;
@@ -104,11 +120,23 @@ public:
     int m_media;
     int m_result;
     int m_phase;
-    char m_124[48];
+    CSwdlNumberList m_names;
+    CSwdlNumberList m_types;
+    CSwdlByteList m_flags;
     unsigned char m_number;
     int m_blockSize;
     unsigned char m_isLame;
-    char m_184[92];
+    CSwdlVersionList m_moduleVersions;
+    CSwdlNumberList m_moduleNames;
+    int m_160;
+    short m_kind;
+    CHBString m_name;
+    short m_action;
+    CHBString m_path;
+    int m_position;
+    int m_size;
+    CSwdlVersionList m_moduleSizes;
+    CSwdlVersionList m_moduleChecksums;
 };
 
 class CSPSwdlDevCtrlMessage {
