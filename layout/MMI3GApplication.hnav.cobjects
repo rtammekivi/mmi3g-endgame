@@ -1233,7 +1233,9 @@ split src/MMI3GApplication/mme/CSGMmeStubDispatch.cc
 split src/MMI3GApplication/usb/CSPUSBSDCStubDispatch.cc
 split src/MMI3GApplication/dvd/CSPDiagDVDTestDispatch.cc
 split src/MMI3GApplication/video/CSGVideoManagementDispatch.cc
+split src/MMI3GApplication/video/CSGVideoManagement_switchVideo.cc
 split src/MMI3GApplication/video/CVideoChannel_print.cc
+split src/MMI3GApplication/video/CVideoChannel_switchVideoPath.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrlFld.cc
 split src/MMI3GApplication/tuner/CSPHDABTunerEngineeringStubFld.cc
 split src/MMI3GApplication/tuner/CSPHDABTunerStubFld.cc

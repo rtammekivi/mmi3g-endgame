@@ -39,6 +39,7 @@ public:
     int applyFeature(CVideoConnection *connection, const int &feature, int force) __asm__("FUN_08436094");
     int testActivity(CVideoConnection *connection, int &activity, int &lock, int &standard) __asm__("FUN_084362f4");
     int setVideoWatchdog(int enable) __asm__("FUN_0843641c");
+    int switchVideoPath(const unsigned char &source, const unsigned char &sink, const int &mode, const unsigned char &viewport, int enable, int update) __asm__("FUN_08435b44");
     void print() __asm__("FUN_08436758");
     void releaseFocus(CVideoConnection *connection) __asm__("FUN_08436990");
     void requestFocus(CVideoConnection *connection) __asm__("FUN_08436bb4");
