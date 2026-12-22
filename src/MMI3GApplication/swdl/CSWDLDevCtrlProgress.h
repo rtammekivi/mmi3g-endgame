@@ -75,6 +75,8 @@ public:
     int count() const { return m_count; }
     int indexOf(const CHBString &name) const __asm__("FUN_0861f828");
     CSwdlTimer *&at(int i) __asm__("FUN_0861e1fc");
+    void insert(const CHBString &name, CSwdlTimer *const &timer) __asm__("FUN_086208cc");
+    void remove(int first, int last) __asm__("FUN_0861f91c");
 
 private:
     int m_count;
@@ -87,6 +89,7 @@ public:
     ~CSwdlCounterMap();
     int indexOf(const CHBString &name) const __asm__("FUN_0861eab8");
     int &at(int i) __asm__("FUN_0861e1ac");
+    void insert(const CHBString &name, const int &count) __asm__("FUN_08620b88");
 
 private:
     int m_0[7];
@@ -163,6 +166,7 @@ public:
 private:
     void onUserInput(const int &request, const CHBString &text, const int &answer) __asm__("FUN_0861fe80");
     int button(int i) { return m_buttons.at(i); }
+    int buttonOfError(const int &error) __asm__("FUN_0861cbe4");
     void clearFlashTimers() __asm__("FUN_0861e550");
     void stopFlashTimer(const CHBString &text) __asm__("FUN_0861e518");
     void continueFlashing() __asm__("FUN_0861e494");

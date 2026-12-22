@@ -19,15 +19,12 @@ class CSwdlTimer {
 public:
     CSwdlTimer(CSwdlTimerListener *listener, const CHBString &name);
     virtual ~CSwdlTimer();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
+    virtual void start(int interval, int count) __asm__("FUN_086ed104");
+    virtual void stop() __asm__("FUN_086ed11a");
+    virtual int isActive() __asm__("FUN_086ed130");
     virtual int isExpired(int timer) __asm__("FUN_086ed146");
 
-    void start(int interval, int count) __asm__("FUN_086ed104");
-    void stop() __asm__("FUN_086ed11a");
     int isRunning() __asm__("FUN_086ed15c");
-    int isActive() __asm__("FUN_086ed130");
     CHBString name() const __asm__("FUN_086ed188");
 
 private:

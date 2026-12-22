@@ -218,6 +218,13 @@ public:
     CSwdlString moduleName(int file) __asm__("FUN_0865fc6c");
     CSwdlString fileName(int file) __asm__("FUN_0865fbe4");
     int progress(int file) __asm__("FUN_0866182c");
+    void position(int file, int &device, int &module) __asm__("FUN_0865f740");
+    unsigned char deviceProgress(int file) __asm__("FUN_0866148c");
+    int errorText(int file, CSwdlString &text) __asm__("FUN_08661afc");
+    CSwdlString displayName(int file) __asm__("FUN_08661548");
+    int errorOfTarget(int address) __asm__("FUN_08660620");
+    int retryCount(int address) __asm__("FUN_0865f2fc");
+    CSwdlString retryText(int address) __asm__("FUN_0865f978");
     int remainingTime(int file) __asm__("FUN_0865f358");
     CSwdlString targetName(int address) __asm__("FUN_08661298");
 };
@@ -304,6 +311,9 @@ public:
     int hasFailedDevices() __asm__("FUN_086765fc");
     int isCriticalEventPending() __asm__("FUN_086763d4");
     void confirmCriticalEvent() __asm__("FUN_08676430");
+    int defaultButton() __asm__("FUN_08676994");
+    CSwdlString missingMedium() __asm__("FUN_0867f684");
+    const CSwdlString &errorMessage() __asm__("FUN_0867c9f4");
     void logPhase() __asm__("FUN_0868788c");
     CSwdlFileLineList &versionLines() { return m_versionLines; }
     void updateStarted() __asm__("FUN_08688c94");
