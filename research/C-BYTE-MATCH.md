@@ -7930,3 +7930,5 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
 - **A flag set between a call and a temporary's destructor and tested after it without `extu.b`** (`mov #0,r11` in
   the call's slot, `mov #1,r11`, destructor, `tst r11,r11`): an `int` local holds the condition (`int missing = a ==
   CHBString(text) && state == 2; if (missing)`); the condition straight in the `if` keeps a `bool` and extends it.
+- **`tst r0,r0; bt` between `operator new` and the constructor call** is `-fcheck-new` on the file, not a test in the
+  source; the flag changes nothing else in a file without `new`.

@@ -1,5 +1,5 @@
-/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CTelDeviceInfoC1ERKS_=0x087366f8 _ZN14CTelDeviceInfoD1Ev=0x08736718 _ZN20CTelRegistrationInfoC1ERKS_=0x08736bb4 _ZN20CTelRegistrationInfoD1Ev=0x08736bd4 _ZN15CTelTemperatureC1Ev=0x08736778 _ZN15CTelTemperatureD1Ev=0x087367c0 _ZN14CTelDriverInfoC1ERKS_=0x091996fc _ZN14CTelDriverInfoD1Ev=0x09199710 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
+/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN14CTelDeviceInfoC1ERKS_=0x087366f8 _ZN14CTelDeviceInfoD1Ev=0x08736718 _ZN20CTelRegistrationInfoC1ERKS_=0x08736bb4 _ZN20CTelRegistrationInfoD1Ev=0x08736bd4 _ZN15CTelTemperatureC1Ev=0x08736778 _ZN15CTelTemperatureD1Ev=0x087367c0 _ZN14CTelDriverInfoC1ERKS_=0x091996fc _ZN14CTelDriverInfoD1Ev=0x09199710 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _Znwj=0x0807e738 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 */
 
 #include "CTelephonyDevicePhoneClientBaseImpl.h"
 
@@ -197,4 +197,80 @@ void CTelephonyDevicePhoneClientBaseImpl::onTemperatureUpdate(const int &result,
             m_phone->m_phoneFSM->onTemperatureCritical();
         }
     }
+}
+
+extern const CHBTraceInfo traceTemperatureLevel __asm__("d_09d06bd0");
+extern const char levelInvalidated[] __asm__("s_096fee80");
+extern const char levelUnder[] __asm__("s_096feec4");
+extern const char levelHigh[] __asm__("s_096fef08");
+extern const char levelWarning[] __asm__("s_096fef4c");
+extern const char levelNormal[] __asm__("s_096fef94");
+extern const char levelUnknown[] __asm__("s_096fefdc");
+extern const char pollingStarted[] __asm__("s_096ff024");
+extern const char pollingStopped[] __asm__("s_096ff064");
+int temperaturePollingInterval(int level) __asm__("FUN_0897a8dc");
+
+void CTelephonyDevicePhoneClientBaseImpl::onTemperatureLevelUpdate(const int &level, const int &validity)
+{
+    CHBTrace trace(&traceTemperatureLevel);
+    if ((unsigned)validity <= 1) {
+        m_retryTimer->stop();
+        m_phone->notifyReset(0xc000000f);
+        m_phone->getDriverStub().notify(0xc0000004);
+        trace.info(levelInvalidated);
+        return;
+    }
+    CTelTemperature temperature;
+    temperature.m_temperature = m_phone->getTemperature().m_temperature;
+    CTelDriverInfo info = m_phone->getDriverStub().getInfo();
+    switch (level) {
+    case 4:
+        temperature.m_level = 1;
+        info.m_12 = 1;
+        m_phone->m_phoneFSM->onTemperatureCritical();
+        trace.info(levelUnder);
+        break;
+    case 5:
+        temperature.m_level = 3;
+        info.m_12 = 3;
+        m_phone->m_phoneFSM->onTemperatureCritical();
+        trace.info(levelHigh);
+        break;
+    case 2:
+    case 3:
+        temperature.m_level = 2;
+        info.m_12 = 2;
+        trace.info(levelWarning);
+        break;
+    case 1:
+        temperature.m_level = 0;
+        info.m_12 = 0;
+        trace.info(levelNormal);
+        break;
+    default:
+        temperature.m_level = 4;
+        info.m_12 = 4;
+        trace.info(levelUnknown);
+        break;
+    }
+    int interval = temperaturePollingInterval(temperature.m_level);
+    info.m_16 = interval;
+    int noTimer = m_retryTimer == 0;
+    int polling = interval != 0;
+    if (noTimer & polling)
+        m_retryTimer = new CHBTimer(this);
+    if (m_retryTimer)
+        m_retryTimer->stop();
+    int hasTimer = m_retryTimer != 0;
+    int stillPolling = interval != 0;
+    if ((hasTimer & stillPolling) && m_phone->getNadType() == 1) {
+        m_retryTimer->start(interval, -1);
+        info.m_16 = interval;
+        trace.info(pollingStarted, interval);
+    } else {
+        trace.info(pollingStopped);
+        info.m_16 = 0;
+    }
+    m_phone->updateTemperature(temperature);
+    m_phone->getDriverStub().updateInfo(info);
 }
