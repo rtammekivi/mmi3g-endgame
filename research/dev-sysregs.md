@@ -29,7 +29,7 @@ The C is committed but not in `layout/dev-sysregs.cobjects`.
   Open: the lookup loop keeps an index and a pointer (`@(r0,r6)` and `r7`), the order of the error blocks.
 - `dma_error_isr` (`0x08044c00`, `dma_error.c`): 76/224. The second loop reaches `chcr`, `sar` and `error` through one
   pointer and `dar`, `tcr` through base plus offset; ours loads the base again after the `switch`.
-- `parse_line` (`0x08045340`, `parse_line.c`, 5568 bytes): about three quarters of the instructions line up, the frame is
+- `parse_line` (`0x08045340`, draft `src/dev-sysregs/parse_line.c` in commit `606a8be6b1`, 5568 bytes): about three quarters of the instructions line up, the frame is
   116 bytes for 112. Found so far: the keyword table is a `const` list in `.rodata` (id, opening tag, closing tag, next)
   and the loop keeps the id for a `switch`; the frame gives the declaration order (name buffer, three 4-byte word
   buffers, `p`; then type, vendor, version, access, init, negate, visible, ack, shift, value, error and last the three
