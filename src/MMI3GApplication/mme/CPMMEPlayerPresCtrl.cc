@@ -395,19 +395,18 @@ void CPMMEPlayerPresCtrl::s110()
     listener()->l6();
 }
 
-void CPMMEPlayerPresCtrl::s94(int a, int b)
+void CPMMEPlayerPresCtrl::requestSetRegionCode(const unsigned char &region, const int &permanent)
 {
-    int c = 0;
-    regionImpl(a, b, &c);
+    setRegionCode(region, permanent, 0);
 }
 
 extern const CHBTraceInfo traceS95 __asm__("d_09cf8474");
 
-void CPMMEPlayerPresCtrl::s95(const int *a)
+void CPMMEPlayerPresCtrl::resetRegionCounter(const int &store)
 {
     CHBTrace trace(&traceS95);
     listener()->l4(6);
-    if (*a)
+    if (store)
         m_30c.post(0, 0x2034e, 0, listener()->limit());
 }
 

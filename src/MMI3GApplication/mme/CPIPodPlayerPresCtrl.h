@@ -12,7 +12,7 @@ class CPIPodFolderIDMapper {
 public:
     void split(const long long &id, int &kind, int &folder, int &index) __asm__("FUN_0878bfbc");
     static void makeEntryID(unsigned long long &id, int offset, int folder, const char *name) __asm__("FUN_0878bc9c");
-    static const unsigned long long &entryID(int offset, int folder, int index) __asm__("FUN_0878bd90");
+    static const unsigned long long &entryID(int offset, int folder, const char *name) __asm__("FUN_0878bd90");
 };
 
 class CPIPodFolderSearchListener;
@@ -32,12 +32,13 @@ private:
 class CPIPodDetailInfoCtrl {
 public:
     void requestSetActiveMedia(const CLastMode &lastMode) __asm__("FUN_0878b76c");
-    void requestPlaylistUpdate() __asm__("FUN_0878a6cc");
+    void requestPlaylistUpdate(int entryCount) __asm__("FUN_0878a6cc");
     const CHBString &deviceName() const __asm__("FUN_08784160");
     int startMode() const __asm__("FUN_08784174");
     CHBString query() const __asm__("FUN_0878a75c");
     void requestTrackInfo(const unsigned long long &id) __asm__("FUN_0878b0c8");
     CPIPodFolderIDMapper &mapper() __asm__("FUN_0878414c");
+    CPIPodFolderIDMapper &playbackMapper() __asm__("FUN_08784138");
     int getTitleInfo(const unsigned long long &entryID, CHBString &title, CHBString &folderName) __asm__("FUN_0878a794");
 
 private:

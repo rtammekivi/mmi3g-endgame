@@ -916,6 +916,9 @@ split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_folderPath.cc
 split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_views.cc
 split src/MMI3GApplication/mme/CMMEDSyncAutoplay.cc
 split src/MMI3GApplication/mme/CMMEDAutoplayQueryMap.cc
+split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_playedEntry.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_locale.cc
+split src/MMI3GApplication/mme/CPMMEPlayerPresCtrl_regionCode.cc
 split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_skipFolder.cc
 split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_deviceReady.cc
 split src/MMI3GApplication/mme/CPIPodPlayerPresCtrl_playNextFolder.cc
