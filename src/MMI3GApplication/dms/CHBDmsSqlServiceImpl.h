@@ -119,6 +119,14 @@ public:
     int count() const { return m_count; }
     CDmsSelect &operator[](int index) __asm__("FUN_0830a77c");
     void append(const CDmsSelect &select) __asm__("FUN_0830b07c");
+    void add(const CHBString &query, const CHBDmsStringList &columns, int ignoreErrors)
+    {
+        append(CDmsSelect(query, columns, 0, CDmsWhere(), CDmsOrder(), ignoreErrors));
+    }
+    void add(const CHBString &query, int ignoreErrors)
+    {
+        append(CDmsSelect(query, CHBDmsStringList(), 0, CDmsWhere(), CDmsOrder(), ignoreErrors));
+    }
     void clear() __asm__("FUN_08309f6c");
     void reserve(int capacity) __asm__("FUN_08309e1c");
 
@@ -176,7 +184,67 @@ private:
 class CHBSqlDatabase;
 class CHBSqlJob;
 class CHBThread;
-class CHBDmsSqlConfiguration;
+
+class CHBDmsCollator {
+public:
+    virtual ~CHBDmsCollator();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void setLocale(const CHBString &locale);
+};
+
+class CHBDmsCollations {
+public:
+    int indexOf(const CHBString &name) const __asm__("FUN_0830da64");
+    int insert(const CHBString &name, CHBDmsCollator *const &collator) __asm__("FUN_083127e8");
+};
+
+class CHBDmsDatabases {
+public:
+    virtual ~CHBDmsDatabases();
+    virtual const CHBString &name(int index) const;
+    virtual const CDmsWhere &options(int index) const;
+    virtual int count() const;
+};
+
+class CHBDmsSqlConfiguration {
+public:
+    virtual ~CHBDmsSqlConfiguration();
+    virtual void vf2();
+    virtual const CHBDmsDatabases *databases() const;
+    virtual CHBDmsCollator *unicodeCollator() const;
+    virtual const CHBString &locale() const;
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual int isEnabled() const;
+    virtual CHBDmsSqlConfiguration *current();
+    virtual int cacheSize() const;
+    virtual int pageSize() const;
+    virtual void vf14();
+    virtual int memoryLimit() const;
+    virtual CHBDmsCollations *collations() const;
+};
+
+class CHBDmsSqlStateMachine {
+public:
+    void initialized() __asm__("FUN_08316cec");
+    void finished() __asm__("FUN_08316e84");
+    void finishedAndClosed() __asm__("FUN_08316a28");
+    void startup() __asm__("FUN_08317020");
+
+private:
+    int m_0[16];
+};
+
 class CHBDmsSqlBatch;
 
 class CHBDmsSqlStub {
@@ -227,6 +295,32 @@ class CHBDmsAdministrationStub {
 public:
     CHBDmsAdministrationStub();
     virtual ~CHBDmsAdministrationStub();
+    virtual void vf2();
+    virtual void vf3();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void sendShutdownResult(const CHBSqlResult &result, const CHBString &message);
+    int newRequest() __asm__("FUN_0806fb00");
 
 private:
     int m_4[28];
@@ -242,14 +336,29 @@ class CHBDmsSqlServiceImpl : public CHBDmsSqlStub,
                              public CHBDmsAdministrationStub,
                              public CHBDmsSqlHandlers {
 public:
+    using CHBDmsSqlStub::newRequest;
+    using CHBDmsSqlStub::resumeRequest;
     void beginTransaction(const int &mode) __asm__("FUN_08311508");
     void rollbackTransaction() __asm__("FUN_08310d54");
     void executeInTransaction(const CHBDmsMultiStatementInfo &info, int id) __asm__("FUN_083106ec");
     void commitTransaction(const CHBDmsMultiStatementInfo &info, int id) __asm__("FUN_08310e7c");
+    void execute(const CHBDmsStringList &tables, const int &changes, const CHBDmsMultiStatementInfo &info) __asm__("FUN_08310044");
+    void executeMulti(const CHBDmsMultiStatementInfo &info, int id, const int &mode) __asm__("FUN_083115f8");
+    void requestExecuteMulti(const CHBDmsMultiStatementInfo &info, const int &mode) __asm__("FUN_08313944");
+    void shutdown() __asm__("FUN_083131e4");
+    void closeForDiagnosis() __asm__("FUN_08313188");
+    void setConfiguration(CHBDmsSqlConfiguration *configuration, int request) __asm__("FUN_0831328c");
+    bool openDatabase(const CHBString &query) __asm__("FUN_08313410");
 
 private:
     CHBSqlResult state() const __asm__("FUN_083061dc");
     bool resolve(const CHBString &query, CHBDmsTableList &tables, const CHBDmsStringList &columns) __asm__("FUN_0830b6d4");
+    void closeDatabases(int event) __asm__("FUN_08312824");
+    int createDatabase(const CHBString &query) __asm__("FUN_08307c88");
+    int createTable(const CHBString &query, CHBString &name) __asm__("FUN_08307448");
+    int isCommand(const CHBString &query, const CHBString &command, int &position) __asm__("FUN_08307314");
+    int closeDatabase(int request) __asm__("FUN_08306b4c");
+    void reportError(const CHBString &function, int code, const CHBString &message) __asm__("FUN_08306414");
     void startJob(CHBSqlJob *job) __asm__("FUN_0830692c");
 
     CHBString m_databaseName;
@@ -263,7 +372,8 @@ private:
     int m_id;
     CHBDmsSqlBatch *m_batch;
     CHBDmsJobId m_job;
-    int m_728[26];
+    CHBDmsSqlStateMachine m_stateMachine;
+    int m_792[10];
     CHBDmsTableMap m_changedTables;
     int m_872[11];
     int m_isOpen;
@@ -271,7 +381,7 @@ private:
     int m_924[2];
     CHBDmsStringList m_tables;
     int m_948[2];
-    int m_shutdownResult;
+    CHBSqlResult m_shutdownResult;
     CHBString m_shutdownText;
     int m_shutdownJobs;
     int m_shutdownRequest;

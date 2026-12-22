@@ -140,6 +140,10 @@ split src/MMI3GApplication/dms/CHBSqlSerializedRecordset.cc
 split src/MMI3GApplication/dms/CHBSqlTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteExplicit.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceExplicit.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceShutdown.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceOpen.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceExecuteMulti.cc
+split src/MMI3GApplication/dms/CHBDmsSqlServiceExecute.cc
 split src/MMI3GApplication/dms/CHBDmsSqlServiceTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteTransaction.cc
 split src/MMI3GApplication/dms/CHBSqlJobExecuteWithoutTransaction.cc
