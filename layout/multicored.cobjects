@@ -31,6 +31,7 @@ split src/multicored/addr_trace.c
 split src/multicored/conn_output.c
 split src/multicored/conn_buffers.c
 split src/multicored/io_open.c
+split src/multicored/io_read.c
 split src/multicored/log_disk.c
 split src/multicored/log_conn.c
 split src/multicored/log_index.c
