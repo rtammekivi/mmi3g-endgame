@@ -4127,6 +4127,7 @@ split src/MMI3GApplication/nav/storeCurrentPosition.cc
 split src/MMI3GApplication/nav/CNavClientMsg_change.cc
 split src/MMI3GApplication/nav/CRouteManager_plainSections.cc
 split src/MMI3GApplication/nav/CRouteManager_sections.cc
+split src/MMI3GApplication/nav/CRouteManager_sectionsBySegment.cc
 split src/MMI3GApplication/nav/CGrmRouteCalculate_check.cc
 split src/MMI3GApplication/nav/isDeadEnd.cc
 split src/MMI3GApplication/nav/CDirectionFilterSelect.cc
