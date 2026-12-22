@@ -169,12 +169,24 @@ int full_play_count_update(void *db, uint64_t fid)
     return 0;
 }
 
+static void bt_update_metadata(struct cc *cc)
+{
+    if (bt_player_metadata(&cc->db, cc->id, cc->trk.mountpath, cc->trk.md_synced != 1)) {
+        cc->trk.md_synced = 1;
+        ntfy_add_event(cc->id, 1, 0x29, 0, 0);
+    }
+}
+
 int handle_iom_ev_metadata(struct cc *cc)
 {
     char md[0x1870];
     struct iom_track_info *ti;
 
-    if ((cc->trk.flags & 0x100) || cc->trk.md_synced != 1 || bt_track(&cc->trk)) {
+    if (bt_track(&cc->trk)) {
+        bt_update_metadata(cc);
+        return 0;
+    }
+    if ((cc->trk.flags & 0x100) || cc->trk.md_synced != 1) {
         if ((ti = iom_get_track_info(cc->graph, 0, 0)) == 0) {
             MME_LOG(2, "handle_iom_ev_metadata", 449, 0, "Failed iom_get_track_info");
             return -1;
@@ -360,7 +372,7 @@ int handle_iom_ev_time(struct cc *cc, int *ev)
 
     if (ev[0] == 0x28) {
         t = (struct iom_time *)(ev + 2);
-        if (!(cc->trk.playflags & 2) && *(uint64_t *)(ev + 2) != cc->curfid)
+        if (!(cc->trk.playflags & 2) && !bt_track(&cc->trk) && *(uint64_t *)(ev + 2) != cc->curfid)
             return 0;
         cc->iomtime = *t;
         cc->time.time = cc->iomtime.time;
@@ -397,6 +409,17 @@ int handle_iom_ev_time(struct cc *cc, int *ev)
     _updatereadstatus(cc);
     ntfy_add_event(cc->id, 1, 1, &cc->time, sizeof(cc->time));
     return 0;
+}
+
+static void bt_state(struct cc *cc)
+{
+    int playing = cc->state == 2 && bt_track(&cc->trk);
+
+    if (playing && !cc->trk.bt_playing) {
+        cc->trk.md_synced = 0;
+        bt_update_metadata(cc);
+    }
+    cc->trk.bt_playing = playing;
 }
 
 int _checkiomevents(struct cc *cc, char *done) __asm__("FUN_081b0c20");
@@ -445,6 +468,7 @@ int _checkiomevents(struct cc *cc, char *done)
             if (verbose > 3)
                 MME_LOG(5, "_checkiomevents", 876, 4, "io-media STATUS received");
             play_done(cc);
+            bt_state(cc);
             if (cc->state == 3 || cc->state == 7)
                 _resume_sync(cc);
             break;

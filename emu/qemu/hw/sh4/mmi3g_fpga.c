@@ -14,6 +14,7 @@
 #include "system/blockdev.h"
 #include "hw/pci/pci_device.h"
 #include "hw/sh4/mmi3g.h"
+#include "hw/sh4/mmi3g_dm642.h"
 #include "qemu/module.h"
 #include "qom/object.h"
 
@@ -226,8 +227,10 @@ static void fpga_inic_tdm(void *opaque, const char *port, const uint8_t *pcm,
     MMI3GFPGAState *s = opaque;
 
     uint32_t en = s->top_regs[0x08 / 4];
+    bool dsp = !strcmp(port, "ent3") && s->devid != 0x9304;
 
-    if ((en & (1 << 8)) && ((en & (1 << 9)) || strcmp(port, "ent3"))) {
+    if ((en & (1 << 8)) &&
+        (!dsp || ((en & (1 << 9)) && mmi3g_dm642_routed(DSP_IN_ENT3)))) {
         mmi3g_most_sync_tdm(mmi3g_ioc_most_sync(s->ioc), port, pcm, bytes,
                             voices, rate);
     }

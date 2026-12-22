@@ -80,7 +80,6 @@ int MediaRm_RingGetInfo(void *r, int *a, int *rate) __asm__("FUN_0822fc20");
 int MediaRm_PcmGetInfo(void *p, int *a, int *b, int *rate) __asm__("FUN_0823008c");
 int MediaRm_MediaPlayerSendCommand_Call(struct MediaRm *m, int command) __asm__("FUN_08230240");
 int MediaRm_BssAvrcpGetMediaInfo_Call(struct MediaRm *m) __asm__("FUN_08230664");
-int MediaRm_BssAvrcpGetPlayerSetting_Call(struct MediaRm *m, int attr, int *value) __asm__("FUN_08230af4");
 int MediaRm_BssAvrcpSetPlayerSetting_Call(struct MediaRm *m, int attr, int value) __asm__("FUN_08230d6c");
 
 int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line);
@@ -141,8 +140,10 @@ static void *MediaRm_FetchThread(void *arg)
         StarRec_PAL_MutexWait(dev->mutex);
         again = (r != 0 || st->stale) && n < 3;
         st->stale = 0;
-        if (!again)
+        if (!again) {
             st->fetch = 0;
+            st->failed = r != 0;
+        }
         StarRec_PAL_MutexSignal(dev->mutex);
     } while (again);
     a2dp_dbg_conn("metafetch", r, n, dev->rm->valid);
@@ -151,7 +152,7 @@ static void *MediaRm_FetchThread(void *arg)
     return 0;
 }
 
-static int MediaRm_InfoReady(struct MediaRm_dev *dev, int dcmd)
+static int MediaRm_InfoReady(struct MediaRm_dev *dev)
 {
     struct MediaRm_ext *st = MediaRm_Ext(dev);
     int attr[64];
@@ -161,12 +162,9 @@ static int MediaRm_InfoReady(struct MediaRm_dev *dev, int dcmd)
 
     if (st == 0 || StarRec_PAL_MutexWait(dev->mutex) != 0)
         return 0;
-    if (st->fetch) {
-        if (dcmd == 0x40010565)
-            st->stale = 1;
-    } else if (dev->rm->valid)
+    if (!st->fetch && dev->rm->valid)
         ready = 1;
-    else {
+    else if (!st->fetch && !st->failed) {
         st->fetch = 1;
         start = 1;
     }
@@ -194,9 +192,9 @@ static __inline__ int MediaRm_GetInfoString(struct MediaRm_dev *dev, int dcmd, c
         *out = 0;
         return 1;
     }
-    if (!MediaRm_InfoReady(dev, dcmd)) {
+    if (!MediaRm_InfoReady(dev)) {
         *out = 0;
-        return 0;
+        return -1;
     }
     switch (dcmd) {
     case 0x40010564: *out = m->title; break;
@@ -214,7 +212,7 @@ static __inline__ int MediaRm_GetInfoTrack(struct MediaRm_dev *dev, int dcmd, in
     *out = 0;
     if (dcmd != 0x40040568 && dcmd != 0x40040569)
         return 1;
-    if (MediaRm_InfoReady(dev, dcmd))
+    if (MediaRm_InfoReady(dev))
         *out = dcmd == 0x40040568 ? m->trackNumber : m->numTracks;
     return 0;
 }
@@ -225,7 +223,7 @@ static __inline__ int MediaRm_GetInfoTime(struct MediaRm_dev *dev, int *out)
 
     out[0] = 0;
     out[1] = 0;
-    if (MediaRm_InfoReady(dev, 0x4008056e)) {
+    if (MediaRm_InfoReady(dev)) {
         out[1] = m->duration;
         out[0] = m->position;
     }
@@ -240,6 +238,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
     int playing;
     int rate;
     int started;
+    int ready;
     int status = 0;
     int def = 0;
     int nbytes = 0;
@@ -430,25 +429,18 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     status = 89;
                 else if ((p = DATA) == 0)
                     status = 14;
-                else if (StarRec_PAL_MutexWait(dev->mutex) != 0)
+                else if ((ready = MediaRm_GetInfoString(dev, msg->i.dcmd, &str)) == 1)
                     status = 14;
-                else {
-                    dev->avail &= ~16;
-                    if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
-                        status = 14;
-                    else if (MediaRm_GetInfoString(dev, msg->i.dcmd, &str) != 0)
-                        status = 14;
-                    else if (str == 0) {
-                        *(char *)p = 0;
-                        nbytes = 1;
-                        ret_val = 1;
-                    } else {
-                        n = StarRec_PAL_strlen(str) + 1 < (unsigned int)msg->i.nbytes ? StarRec_PAL_strlen(str) + 1 : (unsigned int)msg->i.nbytes;
-                        StarRec_PAL_strncpy((char *)p, str, n);
-                        ((char *)p)[n - 1] = 0;
-                        nbytes = n;
-                        ret_val = StarRec_PAL_strlen(str) + 1;
-                    }
+                else if (str == 0) {
+                    *(char *)p = 0;
+                    nbytes = 1;
+                    ret_val = ready == 0;
+                } else {
+                    n = StarRec_PAL_strlen(str) + 1 < (unsigned int)msg->i.nbytes ? StarRec_PAL_strlen(str) + 1 : (unsigned int)msg->i.nbytes;
+                    StarRec_PAL_strncpy((char *)p, str, n);
+                    ((char *)p)[n - 1] = 0;
+                    nbytes = n;
+                    ret_val = StarRec_PAL_strlen(str) + 1;
                 }
             }
             break;
@@ -461,17 +453,10 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     status = 89;
                 else if ((p = DATA) == 0)
                     status = 14;
-                else if (StarRec_PAL_MutexWait(dev->mutex) != 0)
+                else if (MediaRm_GetInfoTrack(dev, msg->i.dcmd, p) != 0)
                     status = 14;
-                else {
-                    dev->avail &= ~16;
-                    if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
-                        status = 14;
-                    else if (MediaRm_GetInfoTrack(dev, msg->i.dcmd, p) != 0)
-                        status = 14;
-                    else
-                        nbytes = 4;
-                }
+                else
+                    nbytes = 4;
             }
             break;
         case 0x4008056e:
@@ -482,28 +467,26 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     status = 89;
                 else if ((q = DATA) == 0)
                     status = 14;
-                else if (StarRec_PAL_MutexWait(dev->mutex) != 0)
+                else if (MediaRm_GetInfoTime(dev, q) != 0)
                     status = 14;
-                else {
-                    dev->avail &= ~32;
-                    if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
-                        status = 14;
-                    else if (MediaRm_GetInfoTime(dev, q) != 0)
-                        status = 14;
-                    else
-                        nbytes = 8;
-                }
+                else
+                    nbytes = 8;
+            }
+            break;
+        case 0x4010057c:
+            if (m->state != 1 || m->handle == -1)
+                status = 89;
+            else if ((q = DATA) == 0 || MediaRm_GetInfoTime(dev, q) != 0)
+                status = 14;
+            else {
+                q[0] = m->position;
+                q[2] = MediaRm_Ext(dev) ? MediaRm_Ext(dev)->reports : 0;
+                q[3] = m->connectionState == 1;
+                nbytes = 16;
             }
             break;
         case 0xc0080579:
-            if (m->state != 1)
-                status = 89;
-            else if (m->handle == -1)
-                status = 89;
-            else if (DATA == 0 || MediaRm_BssAvrcpGetPlayerSetting_Call(m, DATA[0], &DATA[1]) != 0)
-                status = 14;
-            else
-                nbytes = 8;
+            status = 89;
             break;
         case 0x80080578:
             {
@@ -564,6 +547,10 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 else if (m->usePcm == 0) {
                     if (MediaRm_RingGetInfo(m->ring, &playing, &rate) != 0)
                         status = 14;
+                    else if (playing == 0 && m->state == 1 && m->f23c == 1) {
+                        playing = 1;
+                        rate = 44100;
+                    }
                 } else if (MediaRm_PcmGetInfo(m->pcm, &playing, &started, &rate) != 0)
                     status = 14;
                 if (status != 0)

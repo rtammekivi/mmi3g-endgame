@@ -15,6 +15,7 @@ int avct_send2(struct avct_chan *c, struct dl *b)
     } else if (dl_contains(&c->txq, b) != 0) {
         ret = 5;
     } else {
+        ((struct avct_pkt *)b)->rsp = 1;
         dl_insertTail(&c->txq, b);
         ret = 2;
         if (c->busy == 0)

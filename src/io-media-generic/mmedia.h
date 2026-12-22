@@ -8,6 +8,8 @@
 #define MM_STATUS_PAUSED 0x0020
 #define MM_STATUS_PLAYING 0x0080
 
+#define MM_EVENT_TRACK 4
+
 #define MEDIA_TYPE_AUDIO 0x00000004
 #define MEDIA_TYPE_COMPRESSED 0x80000000
 
@@ -33,6 +35,8 @@ MmFilter_t *MmFindFilter(MmGraph_t *g, const char *name) __asm__("FUN_080651c0")
 MmFilter_t *MmFindMediaReader(MmGraph_t *g, AOIStream_t *s) __asm__("FUN_080653c0");
 MmChannel_t *MmAcquireOutputChannel(MmFilter_t *f, uint32_t type) __asm__("FUN_08065580");
 MmChannel_t *MmAcquireInputChannel(MmFilter_t *f, uint32_t type) __asm__("FUN_08065640");
+int32_t MmEventSubscribe(void *mm, int32_t event, void (*fn)(void *mm, int32_t event, void *data, uint32_t size, void *arg),
+                         void *arg) __asm__("FUN_08061f60");
 int32_t MmSetOutputStream(MmFilter_t *f, AOIStream_t *s) __asm__("FUN_08065700");
 
 #endif

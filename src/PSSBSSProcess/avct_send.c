@@ -15,6 +15,7 @@ int avct_send(struct avct_chan *c, struct dl *b)
             ret = 5;
         else {
             ret = 2;
+            ((struct avct_pkt *)b)->rsp = 0;
             dl_insertTail(&c->txq, b);
             if (c->busy == 0)
                 ret = avct_txKick(c);

@@ -102,11 +102,13 @@ def main():
     for line in open(args.objects):
         p = line.split()
         if p:
-            objs.append((p[1], int(p[2], 16), {k: int(v, 16) for k, v in (x.split("=") for x in p[3:])}))
+            given = {k: v.split(":") for k, v in (x.split("=") for x in p[3:])}
+            limits = {k: int(v[1], 16) for k, v in given.items() if len(v) > 1}
+            objs.append((p[1], int(p[2], 16), {k: int(v[0], 16) for k, v in given.items()}, limits))
 
     defined, undefined = set(), set()
     fixed, body, bss, newdata = [], [], [], []
-    for path, addr, given in objs:
+    for path, addr, given, limits in objs:
         o = open(path, "rb").read()
         secs = sections(o)
         for _, name, value, size, info, shndx in symbols(o, secs):
@@ -121,6 +123,8 @@ def main():
             if not flags & 2 or not size or name == ".eh_frame":
                 continue
             if name in given:
+                if typ == 8 and size > limits.get(name, 0):
+                    sys.exit("%s: %s is %d bytes, stock has %d (section=address:size)" % (path, name, size, limits.get(name, 0)))
                 fixed.append((path, name, given[name], typ == 1))
             elif flags & 4 and addr in inplace:
                 fixed.append((path, name, addr, True))

@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <sys/procmgr.h>
 #include <time.h>
+#include "bt_player.h"
 
 int qdb_rows(void *res);
 void *qdb_cell(void *res, int row, int col);
@@ -166,7 +167,7 @@ struct cc {
             char pad24[0x2c - 0x24];
             const char *(*getgraphtype)(struct cc_db *db);
         } *driver;
-        int pad1fa4;
+        int bt_playing;
     } trk;
     struct cc_time {
         uint64_t time;

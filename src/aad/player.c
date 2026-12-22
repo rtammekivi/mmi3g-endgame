@@ -273,7 +273,6 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 	case 0x4008056e:
 		if (!on)
 			return ENOSYS;
-		p.mask &= ~EV_POSITION;
 		out.v[0] = p.position;
 		out.v[1] = p.duration;
 		nbytes = 8;
@@ -321,7 +320,6 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 	if (text) {
 		if (!on)
 			return ENOSYS;
-		p.mask &= ~EV_TRACK;
 		n = strlen(text) + 1;
 		if (n > (size_t)msg->i.nbytes)
 			n = msg->i.nbytes;

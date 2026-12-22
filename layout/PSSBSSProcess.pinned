@@ -60,6 +60,13 @@
 00000000 src/PSSBSSProcess/avctp_idle.c
 082216f8 src/PSSBSSProcess/avctp_cmd.c
 #: patch FUN_082216f8
+0821b2cc src/PSSBSSProcess/avct_send.c
+#: patch FUN_0821b2cc
+0821b348 src/PSSBSSProcess/avct_send2.c
+#: patch FUN_0821b348
+0821b7d8 src/PSSBSSProcess/avct_txKick.c
+#: patch FUN_0821b7d8
+#: patch FUN_0821b8c0
 0821ff54 src/PSSBSSProcess/avctp_vendor.c
 #: patch FUN_0821ff54
 00000000 src/PSSBSSProcess/avctp_txbuf.c
@@ -125,3 +132,7 @@
 #: word 08372988 004e4f49
 #: word 08374a7c 004e4f49
 #: word 08377ab0 004e4f49
+08200538 src/PSSBSSProcess/sMediaRm_EvntMediaPositionChange.c
+#: patch FUN_08200538
+082004dc src/PSSBSSProcess/sMediaRm_EvntMediaTrackChange.c
+#: patch FUN_082004dc

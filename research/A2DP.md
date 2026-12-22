@@ -1,7 +1,7 @@
-# A2DP on the 3G High (K0257)
+# A2DP on the 3G High (K0257) and the 3G Basic (K0260)
 
 Bluetooth audio from a phone through the firmware's own A2DP sink: SBC and AAC, play, pause, next and previous,
-track info and absolute volume in both directions.
+track info and absolute volume in both directions. Everything below is the High; "3G Basic" says what differs there.
 
 Addresses are load addresses in the stock binary. A changed function in a binary that is still partly in asm only
 runs when its object is in `layout/<binary>.pinned` and the stock function has a `#: patch` line there
@@ -221,7 +221,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   before this the source change's pause (`audioReleased` → `pause()` → speed 0 → `0x50c`) was lost whenever MME
   thought the phone was paused, and the resume on return whenever it thought it played.
 - A pause on the phone while Bluetooth is the audible source is undone by the stock auto-play (playback state 4-7,
-  up to 5 times), as the car does for other players.
+  up to 5 times), as the car does for other players. Kept for now on both firmwares (2026-12-22); the open idea is
+  to let auto-play skip a pause the phone reported, so it lasts until play is pressed on the phone or in the car.
 - `AudioStreamContent` holds the volume lock (connection 5) while Bluetooth is suspended, so a mute and the volume knob
   release the mute without resetting the level.
 - The live reader (`nv_bt_src_read`, `a2dp_flush.c`) is the same for Bluetooth and Android Auto. Its state belongs
@@ -317,7 +318,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   block was released (`run fault ... ip` in libc's `__flist_dequeue_bin`, Android Auto's video reader at an unplug
   with music playing, `out/mmi/car-native12`). A field added to a record needs its allocation checked: `calloc`
   size in the card's binary against `sizeof` in the source.
-- The event mask read (`0x400405c8`) clears the events that have no devctl of their own (4, 8, 16, 32, 256, 512);
+- Only the event mask read (`0x400405c8`) clears events 4, 8, 16, 32, 256 and 512, so a second reader (MME) takes none;
   stock left 4, 8 and 32 set, which would send `wms_poller` round without a wait.
 
 ## Track info
@@ -369,11 +370,14 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   skip kept the old length). Replies to the phone shared the response buffer with the phone's replies the same
   way. `avctp_cmd` and `avctp_vendor` copy the payload into a buffer the connection keeps for that packet
   (`avctp_txbuf.c`).
-- io-media: `a2dp_load_metadata` reads the control filter's `MediaMetadataReader` into the track's tags. The track event
-  reloads it and sends event 14 when title or artist changed; the stack raises that event for the AVRCP track change
-  and again when its fetch of the new track's info is done.
-- MME: `handle_iom_ev_metadata` also runs for the Bluetooth track (`bt_track`), so every change rewrites `nowplaying`
-  and sends 0x29.
+- io-media, both firmwares: the stack's track event becomes event 14 (`MmEventSubscribe` on the `wms_control` filter's
+  event 4; `a2dp_set_device.c` on the High, `src/io-media-generic/a2dp_player.c` on the Basic). The stack raises it for the
+  AVRCP track change and again when its fetch of the new track's info is done. The player reads no tags itself.
+- MME: `bt_player_metadata` (`bt_player.c`) reads title, artist, album, genre and track number from the player device on
+  event 14 and when the Bluetooth track starts playing (`bt_state` in `cc.c`). A change rewrites `nowplaying` and sends
+  0x29. The title devctl's return value is 0 while the stack still fetches, so a song without a title clears the old one.
+- Stack: a failed fetch is not repeated before the next track change or connection; a track change during a fetch
+  fetches again.
 - MMI3GApplication: `CPMediaPlayerDefaultCtrl::requestTrackInfo`, for device type 9, runs the `nowplaying` detail query
   (`CPMMEDirectedSyncDetailTr`) on the `mme` DMS facade and answers `responseTrackInfo`. The query is not live, so each
   request restarts it.
@@ -397,9 +401,20 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   each from the reply to the one before (`avrcp_onResponse` case 0x31 while `active` is 1), so a reply that does
   not come that way stops it before event 5; traces `avrcprsp` and `avrcpnot` show it. A seek on the phone is
   only seen with the next position the phone sends. Never use the filter's `Position`/`Duration` resources:
-  `MmGetResourceValue` on `wms_control` also asks the phone for its four player settings (`0xc0080579`, a synchronous
-  AVRCP call with a 60 s timeout), which blocked the DSP time callback and the stack's read path, card 1122.
+  `MmGetResourceValue` on `wms_control` also asks for the phone's four player settings (`0xc0080579`), in stock a
+  synchronous AVRCP call with a 60 s timeout that blocked the DSP time callback and the stack's read path, card 1122.
+  The stack now answers 89 at once: nothing uses the settings.
+- The stock stack sent such a request with the C/R bit of a response when it was queued behind one (here the volume's
+  CHANGED), so the phone never answered: commands (`avct_send`) and responses (`avct_send2`) share `txq`, and
+  `avct_chEvent` sent the next packet with the frame of the one just finished. The packet now carries its direction
+  (`avct_pkt.rsp`).
 - When the devctl fails (stream closed, status 89) the length is 0 and the time event keeps the clock.
+- io-media-generic (Basic): the stock `a2dp_player` ignores the notification interval. Its status thread now reads position,
+  length, number of position reports and whether the phone plays with devctl `0x4010057c` (ours, in PSSBSSProcess) every
+  100 ms and sends a time event every interval and at each new report. The position runs on the monotonic clock while
+  the phone plays. A track change starts it at 0 and counts as a report.
+- The same thread follows the phone's pause like the High's `wms_poller`: once it has lasted 1.5 s the player reports
+  paused, speed 0, and playing again when the phone plays or the car starts it.
 - MME `handle_iom_ev_time`: for the Bluetooth track the duration follows io-media on every event (stock kept the
   first one).
 - MMI3GApplication `onPositionUpdate`: for the Bluetooth controller the position goes straight to the model
@@ -409,7 +424,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - MMI3GApplication: the Bluetooth track info's playtime (`CPMediaTrackInfo::m_64`, the query's literal-0 column)
   is the player's `CPlayerTrackPosition::m_12`, taken to be the MME time event's duration.
 - Java: `AudioStreamContent` puts position and length in seconds into range model 20361
-  (`btTrackProgressRange`); `TrackProgressWidgetEvolution` on `mediaMvAuxMain` draws elapsed time, a red bar with
+  (`btTrackProgressRange`); `TrackProgressWidget` on `mediaMvAuxMain` draws elapsed time, a red bar with
   a knob and the remaining time in the sixth row, so the track info word-wraps into five. It hides with no length.
   The track info is asked again 2 s after a new title and while the position runs past the length or none is known
   (3 times per title).
@@ -532,6 +547,29 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   not read. Group skip (`0x517`/`0x518`) has no stack case.
 - Track progress not yet confirmed on the car, including that `CPlayerTrackPosition::m_12` is the duration.
 
+## 3G Basic
+
+No DM642, so PSSBSSProcess decodes: its own SBC decoder, the resampler to 44100 (the only rate of the FPGA's ent3
+port), PCM in the `player10` ring, io-media-generic's `a2dp_player` graph (`wms_streamer`, `queue_filter`,
+`damping_audio_writer`), `/dev/snd/pcmC0D0p`, INIC, amplifier. All of it is in the stock firmware, switched off in
+`pss.cfg` and `mme_data.sql`. SBC only: there is no AAC decoder.
+
+- PSSBSSProcess, mme-becker, MMI3GApplication and the Java outside the screen packages are the High's sources.
+  `src/config/build.sh` derives the BNav's `pss.cfg` (internal decoder, `SRC_Config1` at 44100, no
+  `AdditionalDecoders`), `mme_data.sql` (its own, with the slot row) and `lsd.sh` (8 MB heap).
+- `tools/lsd.py` leaves the other display's screen packages out (`basic`, `evolution`) and keeps a class without a
+  source from the firmware's own `lsd.jxe`; of the basic screens `MediaScreenBag1`,
+  `SettingsScreenBag1` and `SettingsScreenFactory` have a source.
+- `wms_streamer` asks for the format once, when the source is selected (`0x400c0520`), and gives up when nothing
+  plays yet. With the internal decoder (`f23c == 1`) and the link up the stack answers PCM at 44100 before the phone
+  streams.
+- `wms_control` asks for the phone's player settings (`0xc0080579`) at every open and metadata read, on the thread
+  that also serves the audio reads. The stack answers 89 without asking the phone: nothing uses them, the call can
+  wait 60 s, and a phone that has none gave a NULL read in `sMediaRm_BssAvrcpGetPlayerSetting_respDataDecompFunc`.
+- The text for a source without a title is 27199 (27193 on the High).
+- The car offers the phone every SBC rate and picks 44.1 kHz when it connects itself; the resampler takes the others.
+- Run in the emulator only, never in a car.
+
 ## Trace
 
 All of it is off unless its switch file exists when the process starts (`DEBUGGING.md`): `/HBpersistence/a2dp_dbg`,
@@ -569,7 +607,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
 `/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `player poller: event-driven on <path>`, `stream event`,
-`prepare rate=<r> after <ms>ms (<w> wakes)`, `meta load`/`meta trackev` (track info),
+`prepare rate=<r> after <ms>ms (<w> wakes)`, `meta trackev` (track change),
 `pos event <ms> <length>` (position and duration read on the device's event) and `pos event r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
 state=<graph state>` (what io-media tells MME), `audio dec tid <n> prio <old>->17` and `bt src tid <n> prio <old>->16` (audio decoder and live reader priority changes), `bt src end of stream` and `bt src read failed` (the reader got 0 bytes or an error), `flush req` (reason, discard state) and `flush` (reason, bytes dropped, time taken), `cushion` / `cushion aborted`, `discard end` (including `the device jumped back` and `silence between the tracks`), `skip signal` and `smallest block` (AAC skip), `phone quiet` (silence after the phone's pause or stop, before its flush), `dspfill` every 2 s (DSP ring and queue fill: latency is

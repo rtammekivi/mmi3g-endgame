@@ -180,6 +180,11 @@ attached it lists BTHS1(0) and BTHS0(0). The lame clients are MMI3GApplication's
 module info (PSSBSSProcess `_SWDL_GetVersion`) is in. That update leaves `/HBpersistence/SWDL/info`,
 `Log/service/1` and `update.txt.Abort.old`, none naming BTHS. Which card change makes the difference is open.
 
+The BNav takes its card the same way (stock K0260 to 2001 tested, SD image from `emu/mksd.sh out/build-bnav/fw/card`):
+the device selection lists MU9304 "S" with only ifs-root and efs-system "Y", stock needs the one Retry, both flash in
+about 7 minutes of wall time, and the unit comes back into Radio FM by itself. The flash then holds both images of the card
+byte for byte, with IPL, FPGA, ifs-emg and efs-extended unchanged, and Bluetooth audio works on it.
+
 The card's own update boot with no SD card in either slot runs its 15 automatic retries and then shows the stock
 "Unable to read Metainfo, Errorcode 0" popup, 10 to 13 minutes of wall time (about 5 to 7 guest minutes) after its
 startup: each failed read takes some 20 to 25 guest seconds before the error, not the 2 s between retries. Stock
@@ -1205,8 +1210,8 @@ from the version file in the flashed image (`etc/version/*-version.txt`, which `
   - Where the FPGA sends the ports is set by dev-sysregs' FPGA top registers: +0x08 InicTdmEn (bit 8) and
     Dsp0TdmEn (bit 9) switch the TDM links to the INIC (MOST) and the DM642, +0x40 SdsToAsrc, BtAsrcSel,
     NadAsrcSel pick what goes through the sample-rate converter, +0x00 MicAdcRst / AudioAdcRst. With InicTdmEn
-    set the model hands tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above). ent3 goes over
-    the TDM link to the DM642 as its mixer input 2 (`DSPIN_TDM2_20`) and needs Dsp0TdmEn as well: it reaches the
+    set the model hands tones1, SDS, navi and BT-Tr's channel 2 to their MOST resources (above). On the 3G Basic
+    (9304) ent3 goes straight to the MME resource (M51D). On the High ent3 goes over the TDM link to the DM642 as its mixer input 2 (`DSPIN_TDM2_20`) and needs Dsp0TdmEn as well: it reaches the
     MME resource (M51D) only while the DSP's mixer routes input 2 to an output (`dm642: routes 1:1:2`, the
     route `aaudio -m 2` sets through the HMI's graph), the way AUX's ADC is input 3. That is the car's result:
     `ent3` written under 21 or 20 is silent (ANDROID-AUTO.md, cards 1120-1123); that the route makes it audible

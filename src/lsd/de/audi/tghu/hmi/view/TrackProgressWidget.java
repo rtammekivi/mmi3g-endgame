@@ -1,12 +1,8 @@
-package de.audi.tghu.hmi.view.evolution;
+package de.audi.tghu.hmi.view;
 
 import de.audi.atip.hmi.event.ModelUpdateEvent;
 import de.audi.atip.hmi.modelaccess.RangeModelGUI;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
-import de.audi.tghu.hmi.view.AbstractRangeWidget;
-import de.audi.tghu.hmi.view.HMITerminalImpl;
-import de.audi.tghu.hmi.view.HWGManager;
-import de.audi.tghu.hmi.view.RedrawContext;
 import fi.hybrid.a2dg.Graphics2D;
 import fi.hybrid.a2dg.Path;
 import fi.hybrid.a2dg.SolidPaint;
@@ -15,14 +11,14 @@ import fi.hybrid.hwg.Composite;
 import fi.hybrid.hwg.Font;
 import fi.hybrid.hwg.TextElement;
 
-public class TrackProgressWidgetEvolution
+public class TrackProgressWidget
 extends AbstractRangeWidget {
-    private static final int TIME_GAP = 14;
-    private static final int BAR_HEIGHT = 6;
-    private static final int KNOB_SIZE = 16;
     private static final int TRACK_COLOR = -11513776;
     private static final int FILL_COLOR = -3407872;
     private static final int KNOB_COLOR = -1;
+    private final int timeGap;
+    private final int barHeight;
+    private final int knobSize;
     private Bitmap bar;
     private Path path;
     private SolidPaint trackPaint;
@@ -31,8 +27,11 @@ extends AbstractRangeWidget {
     private TextElement elapsedText;
     private TextElement remainingText;
 
-    public TrackProgressWidgetEvolution(int n, int n2, int n3, int n4) {
+    public TrackProgressWidget(int n, int n2, int n3, int n4, int n5, int n6, int n7) {
         this.setBounds(n, n2, n3, n4);
+        this.barHeight = n5;
+        this.knobSize = n6;
+        this.timeGap = n7;
         this.depth = 50;
         this.maximum = 0;
     }
@@ -115,15 +114,15 @@ extends AbstractRangeWidget {
         Font font = redrawContext.getCurrentFont();
         int n4 = redrawContext.getColor(this.getCurrentVisState());
         int n5 = this.terminal.getStringUtility().calculateBaselineY(this.height, font, 5);
-        this.remainingText = this.text(this.remainingText, font, n4, "-" + TrackProgressWidgetEvolution.toTime(n));
-        int n6 = Math.min(this.remainingText.getWidth() + TIME_GAP, (this.width - 4 * KNOB_SIZE) / 2);
-        this.remainingText.setString("-" + TrackProgressWidgetEvolution.toTime(n - n2));
-        this.elapsedText = this.text(this.elapsedText, font, n4, TrackProgressWidgetEvolution.toTime(n2));
+        this.remainingText = this.text(this.remainingText, font, n4, "-" + TrackProgressWidget.toTime(n));
+        int n6 = Math.min(this.remainingText.getWidth() + this.timeGap, (this.width - 4 * this.knobSize) / 2);
+        this.remainingText.setString("-" + TrackProgressWidget.toTime(n - n2));
+        this.elapsedText = this.text(this.elapsedText, font, n4, TrackProgressWidget.toTime(n2));
         int n3 = this.width - 2 * n6;
-        this.renderBar(n3, (int)((long)(n3 - KNOB_SIZE) * n2 / n));
+        this.renderBar(n3, (int)((long)(n3 - this.knobSize) * n2 / n));
         composite.addDrawable(this.bar, 0);
         this.bar.setPosition(n6, 0);
-        this.elapsedText.setPosition(Math.max(0, n6 - TIME_GAP - this.elapsedText.getWidth()), n5);
+        this.elapsedText.setPosition(Math.max(0, n6 - this.timeGap - this.elapsedText.getWidth()), n5);
         this.remainingText.setPosition(Math.max(0, this.width - this.remainingText.getWidth()), n5);
         composite.addDrawable(this.elapsedText, 0);
         composite.addDrawable(this.remainingText, 0);
@@ -149,17 +148,17 @@ extends AbstractRangeWidget {
             this.fillPaint = new SolidPaint(FILL_COLOR);
             this.knobPaint = new SolidPaint(KNOB_COLOR);
         }
-        int n3 = KNOB_SIZE / 2;
-        int n4 = (this.height - BAR_HEIGHT) / 2;
+        int n3 = this.knobSize / 2;
+        int n4 = (this.height - this.barHeight) / 2;
         Graphics2D graphics2D = Graphics2D.getInstance();
         graphics2D.bindTarget(this.bar);
         graphics2D.clear(0);
         graphics2D.setRenderingQuality(Graphics2D.RENDERING_QUALITY_BEST);
-        this.fill(graphics2D, this.trackPaint, n3, n4, n - KNOB_SIZE, BAR_HEIGHT, BAR_HEIGHT);
+        this.fill(graphics2D, this.trackPaint, n3, n4, n - this.knobSize, this.barHeight, this.barHeight);
         if (n2 > 0) {
-            this.fill(graphics2D, this.fillPaint, n3, n4, n2, BAR_HEIGHT, BAR_HEIGHT);
+            this.fill(graphics2D, this.fillPaint, n3, n4, n2, this.barHeight, this.barHeight);
         }
-        this.fill(graphics2D, this.knobPaint, n2, (this.height - KNOB_SIZE) / 2, KNOB_SIZE, KNOB_SIZE, KNOB_SIZE);
+        this.fill(graphics2D, this.knobPaint, n2, (this.height - this.knobSize) / 2, this.knobSize, this.knobSize, this.knobSize);
         graphics2D.releaseTarget();
     }
 
