@@ -5,7 +5,7 @@
 CSwdlInicTarget::~CSwdlInicTarget()
 {
     if (m_worker) {
-        m_worker->release();
+        delete m_worker;
         m_worker = 0;
     }
 }

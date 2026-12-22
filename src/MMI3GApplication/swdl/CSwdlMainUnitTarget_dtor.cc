@@ -6,7 +6,7 @@ CSwdlMainUnitTarget::~CSwdlMainUnitTarget()
 {
     setNotification(0xc0000008, 0);
     if (m_worker) {
-        m_worker->release();
+        delete m_worker;
         m_worker = 0;
     }
 }
