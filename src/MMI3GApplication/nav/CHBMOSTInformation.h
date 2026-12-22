@@ -61,6 +61,16 @@ public:
     CHBMOSTServiceAddressList &announced() { return m_announced; }
     CHBLogDeviceRegistry &logDevices() { return m_logDevices; }
     int announcedState() const { return m_announcedState; }
+    const CHBMOSTServiceAddressList &services(int &state) const
+    {
+        state = m_pendingState;
+        return m_pending;
+    }
+    const CHBLogDeviceRegistry &logDevices(int &state) const
+    {
+        state = m_logDevicesState;
+        return m_logDevices;
+    }
 
 private:
     int m_0[25];
@@ -70,8 +80,10 @@ private:
     CHBMOSTServiceAddressList m_announced;
     CHBLogDeviceRegistry m_logDevices;
     int m_registryState;
-    int m_448[4];
+    int m_448[3];
+    int m_pendingState;
     int m_announcedState;
+    int m_logDevicesState;
 };
 
 class CHBMOSTDiagnostics {
@@ -100,32 +112,92 @@ private:
     int m_364[5];
 };
 
-class CHBMOSTMsgDispatcher {
+class CHBMostMessageListener {
+public:
+    CHBMostMessageListener();
+    virtual ~CHBMostMessageListener();
+    virtual void processExternalMessage(const CHBMostReceivedEvent &event);
+
+private:
+    int m_4[3];
+};
+
+class CHBNetBlockEventClient {
+public:
+    CHBNetBlockEventClient();
+    virtual ~CHBNetBlockEventClient();
+    virtual void onNetBlockEvent();
+
+private:
+    int m_4[3];
+};
+
+class CHBNetBlockMessageClient {
+public:
+    CHBNetBlockMessageClient();
+    virtual ~CHBNetBlockMessageClient();
+    virtual void onNetBlockMessage();
+
+private:
+    int m_4[3];
+};
+
+class CHBMOSTMsgDispatcher;
+
+class CHBNetBlockEventProxy {
+public:
+    static CHBNetBlockEventProxy *create(int instance, CHBNetBlockEventClient *client, int options)
+        __asm__("FUN_08ddb0e8");
+    void setDispatcher(CHBMOSTMsgDispatcher *dispatcher) { m_dispatcher = dispatcher; }
+
+private:
+    int m_0[23];
+    CHBMOSTMsgDispatcher *m_dispatcher;
+};
+
+class CHBNetBlockMessageProxy {
+public:
+    static CHBNetBlockMessageProxy *create(int instance, CHBNetBlockMessageClient *client, int options)
+        __asm__("FUN_08ddae14");
+    void setDispatcher(CHBMOSTMsgDispatcher *dispatcher) { m_dispatcher = dispatcher; }
+
+private:
+    int m_0[46];
+    CHBMOSTMsgDispatcher *m_dispatcher;
+};
+
+class CHBMOSTMsgDispatcher : public CHBMostMessageListener,
+                             public CHBNetBlockEventClient,
+                             public CHBNetBlockMessageClient {
 public:
     CHBMOSTMsgDispatcher(CHBNetServiceWrapper *netService, CHBNetBlockInformationHandler *netBlock,
                          CHBMOSTDiagnostics *diagnostics);
-    ~CHBMOSTMsgDispatcher();
-    void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08ddac84");
+    virtual ~CHBMOSTMsgDispatcher();
+    virtual void processExternalMessage(const CHBMostReceivedEvent &event) __asm__("FUN_08ddb584");
+    virtual void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08ddac84");
+    virtual void onNetBlockEvent();
+    virtual void onNetBlockMessage();
     void setDeviceScanner(CGDeviceScanner *scanner) { m_scanner = scanner; }
     void setNetworkMaster(CHBNetworkMasterShadow *networkMaster) { m_networkMaster = networkMaster; }
     void removeAll() __asm__("FUN_08ddaca0");
     void removeServices(const CHBMOSTServiceAddressList &services) __asm__("FUN_08ddacb8");
     void processMessage(CHBMostMessageEvent &event) __asm__("FUN_08ddad20");
     void processLogDevMessage(CHBMostMessageEvent &event) __asm__("FUN_08ddb2f8");
-    void processExternalMessage(const CHBMostReceivedEvent &event) __asm__("FUN_08ddb584");
 
 private:
     int isFiltered(int fblockKey) __asm__("FUN_08ddacd0");
     CHBMOSTDispatchDataBase &database() { return *reinterpret_cast<CHBMOSTDispatchDataBase *>(m_database); }
     CGPacketizerHandler &packetizer() { return *reinterpret_cast<CGPacketizerHandler *>(m_packetizer); }
 
-    int m_0[14];
+    int m_servicesState;
+    CHBMOSTServiceBrokerProxy *m_broker;
     CGDeviceScanner *m_scanner;
     CHBNetworkMasterShadow *m_networkMaster;
     CHBNetServiceWrapper *m_netService;
     CHBMOSTDiagnostics *m_diagnostics;
     const CHBMOSTServiceAddressList *m_registry;
-    int m_76[2];
+    CHBNetBlockEventProxy *m_eventProxy;
+    CHBNetBlockMessageProxy *m_messageProxy;
     int m_database[14];
     int m_packetizer[20];
     CHBNetBlockInformationHandler *m_netBlock;

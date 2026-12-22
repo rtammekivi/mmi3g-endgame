@@ -17,6 +17,7 @@ class CGPacketizerHandler {
 public:
     virtual ~CGPacketizerHandler();
 
+    void initialize(CHBNetServiceWrapper *netService, const CHBMOSTServiceAddressList &services) __asm__("FUN_08de064c");
     void checkForPacketizerActions(int index, const CHBMostOutMessage *message) __asm__("FUN_08de073c");
     void processEvent(const CHBServiceStatusEvent &event) __asm__("FUN_08de0968");
     void processLogDevMessage(CHBMostMessageEvent &event, unsigned short contextId) __asm__("FUN_08de0c90");

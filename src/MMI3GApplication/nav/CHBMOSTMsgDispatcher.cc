@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -DCHBLIST_CTOR_OUT_OF_LINE -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most -Isrc/MMI3GApplication/nav */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN7CHBListItEC1Ev=0x0806244c _ZN7CHBListItED1Ev=0x080624a4 _ZN20CHBMostMessageHeaderC1ERK18CHBMostChipMessage=0x0808d1f0 _ZN20CHBMostMessageHeaderD1Ev=0x0808d21c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN21CHBMOSTServiceAddressC1Eiiii=0x08063ac0 _ZN21CHBMOSTServiceAddressD1Ev=0x08063ade _ZN7CHBListItEC1Ev=0x0806244c _ZN7CHBListItED1Ev=0x080624a4 _ZN20CHBMostMessageHeaderC1ERK18CHBMostChipMessage=0x0808d1f0 _ZN20CHBMostMessageHeaderD1Ev=0x0808d21c _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZTV20CHBMOSTMsgDispatcher=0x098549b4 _ZN20CHBMOSTMsgDispatcherC1EP20CHBNetServiceWrapperP29CHBNetBlockInformationHandlerP18CHBMOSTDiagnostics=0x08ddb1e8 _ZN22CHBMostMessageListenerC2Ev=0x08dd5a20 _ZN22CHBNetBlockEventClientC2Ev=0x080b44a4 _ZN24CHBNetBlockMessageClientC2Ev=0x08182f60 */
 #include "CGApplicationMonitor.h"
 #include "CGDeviceScanner.h"
 #include "CGPacketizerHandler.h"
@@ -248,4 +248,23 @@ void CHBMOSTMsgDispatcher::processExternalMessage(const CHBMostReceivedEvent &ev
         trace.debug(s_filteredIncoming, header.deviceId(), header.fblock(), header.instance(), header.functionId(),
                     header.operation(), header.dataLength());
     }
+}
+
+CHBMOSTServiceBrokerProxy *findServiceBroker(const char *name) __asm__("FUN_08089fc0");
+extern const char s_serviceBroker[] __asm__("s_09854a70");
+
+enum { INSTANCE_ALL = 0xff };
+
+CHBMOSTMsgDispatcher::CHBMOSTMsgDispatcher(CHBNetServiceWrapper *const netService, CHBNetBlockInformationHandler *netBlock,
+                                           CHBMOSTDiagnostics *diagnostics)
+    : m_servicesState(0), m_broker(findServiceBroker(s_serviceBroker)), m_scanner(0), m_networkMaster(0),
+      m_netService(netService), m_diagnostics(diagnostics), m_registry(&m_broker->services(m_servicesState)),
+      m_eventProxy(CHBNetBlockEventProxy::create(INSTANCE_ALL, this, 0)),
+      m_messageProxy(CHBNetBlockMessageProxy::create(INSTANCE_ALL, this, 0))
+{
+    database().initialize(*m_registry, m_broker->logDevices(m_servicesState), m_netService->deviceId());
+    packetizer().initialize(netService, *m_registry);
+    m_netBlock = netBlock;
+    m_eventProxy->setDispatcher(this);
+    m_messageProxy->setDispatcher(this);
 }

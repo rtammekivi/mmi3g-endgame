@@ -109,16 +109,6 @@ private:
     int m_4[4];
 };
 
-class CHBMostMessageListener {
-public:
-    CHBMostMessageListener();
-    virtual ~CHBMostMessageListener();
-    virtual void processMessage(const CHBMostChipMessage &message);
-
-private:
-    int m_4[3];
-};
-
 class CHBSubsystemConfiguration {
 public:
     CHBSubsystemConfiguration();
@@ -184,7 +174,7 @@ public:
     virtual void processEvent(const CHBMOSTServiceEvent &event);
     virtual void processEvent(const CHBNetServiceErrorEvent &event);
     virtual void processEvent(const CHBNetServiceTimeoutEvent &event);
-    virtual void processMessage(const CHBMostChipMessage &message);
+    virtual void processExternalMessage(const CHBMostReceivedEvent &event);
 
 private:
     void initialize() __asm__("FUN_08dd4cf8");

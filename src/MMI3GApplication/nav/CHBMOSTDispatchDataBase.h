@@ -62,6 +62,8 @@ struct CHBDispatchContext {
 
 class CHBMOSTDispatchDataBase {
 public:
+    void initialize(const CHBMOSTServiceAddressList &services, const CHBLogDeviceRegistry &logDevices,
+                    const unsigned short &deviceId) __asm__("FUN_08de2f9c");
     int processExternalMessage(const CHBMostChipMessage &message, CHBList<unsigned short> &targets)
         __asm__("FUN_08de46fc");
     int processInternalMessage(const CHBMostChipMessage &message, int contextId) __asm__("FUN_08de4258");
