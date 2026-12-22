@@ -103,17 +103,17 @@ int CMediaLauncherWorker::parseLine(const CHBString &line, CMediaLauncherInfo &i
     int parsed = 1;
     CHBString device;
     CHBString path;
-    int partition;
-    int count = 0;
+    int reason;
+    int code = 0;
     int event;
     int slot;
     int type;
-    unsigned char readable = 0;
-    unsigned char writable = 0;
-    unsigned char ejected = 0;
+    unsigned char slotNumber = 0;
+    unsigned char upstreamPort = 0;
+    unsigned char upstreamDevice = 0;
     unsigned char bus = 0;
     unsigned char number = 0;
-    if (splitLine(line, event, slot, type, device, path, partition, count, readable, writable, ejected, number, bus)) {
+    if (splitLine(line, event, slot, type, device, path, reason, code, slotNumber, upstreamPort, upstreamDevice, number, bus)) {
         switch (event) {
         case 1: {
             CMediaLauncherRequest request;
@@ -150,7 +150,7 @@ int CMediaLauncherWorker::parseLine(const CHBString &line, CMediaLauncherInfo &i
         }
         case 3:
         case 4:
-            info = CMediaLauncherInfo(event, slot, type, partition, count, readable, writable, ejected);
+            info = CMediaLauncherInfo(event, slot, type, reason, code, slotNumber, upstreamPort, upstreamDevice);
             break;
         case 5:
             info = CMediaLauncherInfo(MEDIA_LAUNCHER_SYNC);

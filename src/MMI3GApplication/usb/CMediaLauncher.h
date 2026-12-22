@@ -44,7 +44,7 @@ public:
     CMediaLauncherInfo(const int &type);
     CMediaLauncherInfo(const EMediaLauncherSync &sync);
     CMediaLauncherInfo(const int &event, const int &slot, const int &type, const CMediaLauncherRequest &request);
-    CMediaLauncherInfo(const int &event, const int &slot, const int &type, const int &partition, const int &count, const unsigned char &readable, const unsigned char &writable, const unsigned char &ejected);
+    CMediaLauncherInfo(const int &event, const int &slot, const int &type, const int &reason, const int &code, const unsigned char &slotNumber, const unsigned char &upstreamPort, const unsigned char &upstreamDevice);
     ~CMediaLauncherInfo();
     CMediaLauncherInfo(const CMediaLauncherInfo &other);
     void copyTo(CUsbSdcDevice &device) const __asm__("FUN_089c3e78");
@@ -130,7 +130,7 @@ private:
     void requestNotifications() __asm__("FUN_089c48d0");
     void parse(const char *text) __asm__("FUN_089c4d70");
     int parseLine(const CHBString &line, CMediaLauncherInfo &info) __asm__("FUN_089c4a70");
-    static int splitLine(const CHBString &line, int &event, int &slot, int &type, CHBString &device, CHBString &path, int &partition, int &count, unsigned char &readable, unsigned char &writable, unsigned char &ejected, unsigned char &number, unsigned char &bus) __asm__("FUN_089c51ec");
+    static int splitLine(const CHBString &line, int &event, int &slot, int &type, CHBString &device, CHBString &path, int &reason, int &code, unsigned char &slotNumber, unsigned char &upstreamPort, unsigned char &upstreamDevice, unsigned char &number, unsigned char &bus) __asm__("FUN_089c51ec");
 
     int m_file;
     CFileSet m_files;

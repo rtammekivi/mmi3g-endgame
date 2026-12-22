@@ -5612,3 +5612,4 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrl_processEvent.cc
 split src/MMI3GApplication/usb/CSGUSBSDC_processMediaLauncher.cc
 split src/MMI3GApplication/timemanager/CSGTimeClockHBTime_adjust.cc
 split src/MMI3GApplication/timemanager/CSGTimeClock_maxRate.cc
+split src/MMI3GApplication/usb/CPUSBSDCParser.cc
