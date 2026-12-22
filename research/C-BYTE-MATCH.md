@@ -6923,3 +6923,21 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Call through `r1` instead of `r0`** for a virtual call whose result is unused: the method returns `void`.
 - **`int flag = a && b; if (flag)`** where the operands are calls taking temporaries: a plain `if (a && b)` orders the
   temporaries' destructors differently.
+- **Large frame offsets go through `r0` in ours, `r1`/`r2` in the original, over the whole function**: one insn's reload needs
+  `R0_REGS` and that puts r0 into the spill set of every insn. The `-dg` dump names it (`Using reg 0 for reload`); it is mostly a
+  `cmp/eq` with a spilled first operand, fixed by swapping the operands (`f() == i` for `i == f()`).
+- **A constant stored once into the last stack slot and never read**: an address-taken scalar whose reference sits in a
+  dropped temporary, `struct S { S(const int &v) : m(v) {} const int &m; }` passed to an inline helper. Unused variables,
+  volatile ones and plain `const int &` parameters of inline helpers give no slot or an earlier one.
+- **The same constant for calls and `const int &` temporaries reloaded each time** where ours keeps it in a callee-saved
+  register: one `bool` local passed to all of them (`bool start = true; request(id, start); new T(this, start);`).
+- **`mov rIdx,r0; mov.l @(r0,rBase)`** where ours has the base in r0: the pointer is to a struct with an array member
+  (`p->m_params->m_values[i]`), not to the element type.
+- **Flags of an `&&` with temporaries kept as ints around the destructor**: `if ((a == T(x) && b) != 0)`, or `ok = ok && f(T())`.
+- **`cmp/eq` of two materialised conditions, no `extu.b`**: both sides come from inline helpers returning `int`;
+  `(a >= 0) != (b != 0)` alone is compared as `bool`.
+- **`add #N,r15` right after a varargs call that ends in a return**: the call is in a `do { ... } while (0)` macro; without
+  it the pop is dropped.
+- **GCC 3.4.4 crashes on a non-virtual thunk whose delta fits `add #imm`** when the overrider is defined in the file: declare the
+  base's slot under another name, so that no thunk is emitted.
+- **"differs" with an empty diff** is an unbound symbol or an extra data section, not a match.

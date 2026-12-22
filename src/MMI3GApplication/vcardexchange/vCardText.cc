@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN16CAddressbookNameC1Ev=0x085bf8a4 _ZN16CAddressbookNameD1Ev=0x085bf930 _ZN15CAddressbookUrlC1Ev=0x085c0080 _ZN15CAddressbookUrlD1Ev=0x085c00f4 _ZN17CAddressbookPhoneC1Ev=0x085bd1a8 _ZN17CAddressbookPhoneD1Ev=0x085bd210 _ZN19CAddressbookAddressC1Ev=0x085bf414 _ZN19CAddressbookAddressD1Ev=0x085bf4d0 _ZN16CAddressbookNaviC1Ev=0x085bfd98 _ZN16CAddressbookNaviD1Ev=0x085bfd48 _ZN14CNaviContainerD1Ev=0x0855e270 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringD2Ev=0x08077774 _ZN18CHBCharacterStringC1ERKj=0x080784cc _ZN16CAddressbookNameC1Ev=0x085bf8a4 _ZN16CAddressbookNameD1Ev=0x085bf930 _ZN15CAddressbookUrlC1Ev=0x085c0080 _ZN15CAddressbookUrlD1Ev=0x085c00f4 _ZN17CAddressbookPhoneC1Ev=0x085bd1a8 _ZN17CAddressbookPhoneD1Ev=0x085bd210 _ZN19CAddressbookAddressC1Ev=0x085bf414 _ZN19CAddressbookAddressD1Ev=0x085bf4d0 _ZN16CAddressbookNaviC1Ev=0x085bfd98 _ZN16CAddressbookNaviD1Ev=0x085bfd48 _ZN14CNaviContainerD1Ev=0x0855e270 */
 
 #include "CVCardParser.h"
 #include "vCardText.h"
@@ -17,6 +17,7 @@ extern const char typeModemText[] __asm__("s_096918fc");
 extern const char typeCarText[] __asm__("s_09691908");
 extern const char typeIsdnText[] __asm__("s_09691914");
 extern const char typeVideoText[] __asm__("s_09691920");
+extern const char backslashText[] __asm__("s_0969193c");
 extern const char beginText[] __asm__("s_09691a48");
 extern const char versionText[] __asm__("s_09691a58");
 extern const char nameText[] __asm__("s_09691a68");
@@ -35,6 +36,25 @@ extern const char workText[] __asm__("s_09691b40");
 extern const char homeText[] __asm__("s_09691b48");
 extern const char naviLocationText[] __asm__("s_09691b50");
 extern const char endText[] __asm__("s_09691b84");
+
+class CStep {
+public:
+    CStep(const int &step) : m_step(step) {}
+
+private:
+    const int &m_step;
+};
+
+static inline CHBStringIterator next(CHBStringIterator &it, CStep)
+{
+    return it++;
+}
+
+class CHBCharacterString : public CHBString {
+public:
+    CHBCharacterString(const unsigned &character);
+};
+
 
 static inline int hasType(unsigned type, int bit)
 {
@@ -100,6 +120,26 @@ CHBString phoneTypeText(unsigned type, bool preferred)
     if (any)
         text = left(text, text.length() - 1);
     return text;
+}
+
+CHBString escapeText(const CHBString &text)
+{
+    CHBStringIterator it = text.begin();
+    CHBString escaped;
+    int step = 0;
+    for (; it != text.end(); next(it, step)) {
+        unsigned character = *it;
+        switch (character) {
+        case ',':
+        case ':':
+        case ';':
+        case '\\':
+            escaped += backslashText;
+            break;
+        }
+        escaped += CHBCharacterString(character);
+    }
+    return escaped;
 }
 
 void writeVCard(const CAddressbookEntry &entry, CHBString &text)
