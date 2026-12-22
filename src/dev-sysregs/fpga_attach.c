@@ -50,13 +50,3 @@ int fpga_attach(void **handle, uint16_t vendor, uint16_t device, area_t *area)
     }
     return ret;
 }
-
-uintptr_t cpu_map(uint32_t base, uint32_t size)
-{
-    void *vaddr;
-
-    vaddr = mmap_device_memory(NULL, size, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, base);
-    if (vaddr == MAP_FAILED)
-        hb_error("Can't map CPU-Range memory");
-    return (uintptr_t)vaddr;
-}

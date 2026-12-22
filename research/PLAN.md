@@ -183,8 +183,8 @@ layout); functions go to C one file each (`research/dev-adjmanager.md`).
 
 ## dev-sysregs
 
-Harman's FPGA register set resource manager, GCC 3.4.4 `-m4a` C, 93 functions behind the asm-first link
-(dev-ipc's layout plus devb-sdc-hbfpga's PIC DMA code); functions go to C one file each (`research/dev-sysregs.md`).
+Harman's FPGA register set resource manager, GCC 3.4.4 `-m4a` C, dev-ipc's layout plus devb-sdc-hbfpga's PIC DMA
+code. The configuration line parser and the open functions in `research/dev-sysregs.md` are left.
 
 ## videotest
 
