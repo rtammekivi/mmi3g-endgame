@@ -19,6 +19,8 @@ public:
     int at(int index) const __asm__("FUN_08609e48");
     CSWString middle(int from, int to) const __asm__("FUN_08609bb0");
     bool operator!=(const char *text) const __asm__("FUN_08609d74");
+    bool operator!=(const CSWString &other) const __asm__("FUN_08609d08");
+    bool operator==(const CSWString &other) const __asm__("FUN_08609cf4");
     bool operator==(const char *text) const __asm__("FUN_08609d2c");
     CSWString &operator=(const CSWString &other) __asm__("FUN_08609dd0");
     CSWString &operator+=(const CSWString &other) __asm__("FUN_08609df0");

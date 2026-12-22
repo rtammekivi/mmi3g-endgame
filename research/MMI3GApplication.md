@@ -2996,3 +2996,5 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Parked: `0869f13c` (`CASWDLDigitalRight::read`): the firmware computes the address of `m_valid` first and then tests
   `complete && count == 202 && atEnd` with three branches into an int register, ours stores a flag (`movt`/`negc`) for
   the last test. Ruled out: ternaries, nested ifs, inline helpers, int/bool operands.
+- Parked: `0869147c` (`CASWDLLogPostConditionWriter::writeRemaining`): one instruction: the loop's entry test compares
+  the count with a fresh zero, ours with the loop index. Ruled out: loop forms, index and count types, declaration order.

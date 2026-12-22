@@ -69,13 +69,29 @@ private:
     char m_8[12];
 };
 
+class CSWCopyState {
+public:
+    int m_isInstalled;
+    int m_copied;
+    int m_copiedSize;
+    int m_validSize;
+};
+
 class CSWFileInfo {
 public:
     char m_0[4];
     CHBString m_name;
-    char m_8[312];
-    int m_copied;
-    char m_324[72];
+    CHBString m_path;
+    char m_12[12];
+    CHBString m_oldVersion;
+    CHBString m_error;
+    char m_32[272];
+    int m_isUpdate;
+    CHBString m_newVersion;
+    int m_isSelected;
+    CSWCopyState m_copy;
+    CHBString m_installedVersion;
+    char m_336[60];
     int m_selected;
     char m_400[28];
     int m_state;

@@ -8,6 +8,7 @@
 #include "CSWString.h"
 
 class CSWDeviceInfo;
+class CSWDownloadEventList;
 
 class CSWDeviceInfo {
 public:
@@ -230,6 +231,7 @@ class CASWDownloadCtrlDataContainer : public CASWDLLoggingDataContainer,
 public:
     CASWDownloadCtrlDataContainer();
     virtual ~CASWDownloadCtrlDataContainer();
+    CSWDownloadEventList *events() __asm__("FUN_08677f14");
     CSWCopyManager *copyManager() __asm__("FUN_08676d34");
     bool isUpdateBlocked() __asm__("FUN_08674b20");
     void setModuleUpdate(int update) __asm__("FUN_086808a0");

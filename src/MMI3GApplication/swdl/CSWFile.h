@@ -40,7 +40,7 @@ public:
     virtual void v1();
     virtual bool close() __asm__("FUN_086e5ac0");
     virtual bool write(unsigned char value) __asm__("FUN_086e5958");
-    virtual void v4();
+    virtual bool write(short value) __asm__("FUN_086e5978");
     virtual bool write(const CSWKeyList &value) __asm__("FUN_086e46d4");
     virtual bool write(int value) __asm__("FUN_086e48cc");
     virtual void v7();
