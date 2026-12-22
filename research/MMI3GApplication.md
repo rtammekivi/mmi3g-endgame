@@ -2902,3 +2902,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     (23 lines, first null check nested, the other two not). Ruled out: every nesting of the three asserts, ternary
     and `||` asserts, value and reference accessors, a listener local, body assignments, gcse and cse flags.
 - Skipped: `08893f50` (tail of `08893f4c`), `088832e4`, `08884d58`, `0888a18c`, `08890630` (static-initialiser glue).
+
+- Not functions of their own, skipped: `088a14be`, `088a161e` and `088a1638` start inside the thunk before them;
+  `088a8df8` is the static initialiser already in `hb/staticInitEventAll.cc`.
