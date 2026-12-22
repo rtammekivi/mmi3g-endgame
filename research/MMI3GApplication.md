@@ -2817,3 +2817,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     original, but the three `hdState != 0` tests then share one `mov #-1` or lose the second `tst`, and the station
     and device registers `r8`/`r9` swap (about 25 forms, with and without `-fno-gcse`).
   - `087e31e4` (waveband info): only `isEnabled` and the list append address swap `r12`/`r13`.
+- Parked: `087d4058` (`CPMMEBaseDBLCtrl::setActiveMedia`, 43 of 462 halfwords differ): the filename pointer and the
+  `isEmpty()` result swap r1/r2, and the delay slot of the `entryId == 0` branch is filled from the target instead of
+  the fall-through. Copying the media struct matches only with 64-bit fields at 8, 16 and 32. Ruled out: `||` for the
+  negated `&&`, `isEmpty()` before or after `c_str()`, `int` for `bool`, references for the name and the folder path.

@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN12CHBVariant64C1Ei=0x08328d14 _ZN12CHBVariant64C1ERK9CHBStringi=0x08328e10 _ZN12CHBVariant64C1Ey=0x08328da4 _ZN12CHBVariant64C1Ev=0x08328cc4 _ZN12CHBVariant64C1Ej=0x08328d00 _ZN12CHBVariant64C1ERK14CHBVariantList=0x08328f10 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN12CHBVariant64D1Ev=0x08305d40 _ZN12CHBVariant64C1Ex=0x08328d38 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN12CHBVariant64C1Ei=0x08328d14 _ZN12CHBVariant64C1ERK9CHBStringi=0x08328e10 _ZN12CHBVariant64C1Ey=0x08328d38 _ZN12CHBVariant64C1Ev=0x08328cc4 _ZN12CHBVariant64C1Ej=0x08328d00 _ZN12CHBVariant64C1ERK14CHBVariantList=0x08328f10 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN12CHBVariant64D1Ev=0x08305d40 _ZN12CHBVariant64C1Ex=0x08328da4 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 */
 #include "CPMMEFolderSelects.h"
 
 extern const CHBTraceInfo tracePlaylistDataCountFolders __asm__("d_09cfa6f4");
@@ -45,9 +45,9 @@ extern const char sFolderpathSizeWas3[] __asm__("s_0962bb7c");
 extern const char sFCGetCountFoldersInFolder2[] __asm__("s_0962bfa0");
 extern const char sFolderpathSizeOrMediaIDWas3[] __asm__("s_0962bfbc");
 
-int CPMMEFolderSelectsPlaylistData::selectCountFolders()
+CMediaResultSet *CPMMEFolderSelectsPlaylistData::selectCountFolders()
 {
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBTrace trace(&tracePlaylistDataCountFolders);
     CHBString sql(sEmpty);
     CHBVariantListBuilder arguments(2, 2);
@@ -64,13 +64,13 @@ int CPMMEFolderSelectsPlaylistData::selectCountFolders()
     return query;
 }
 
-int CPMMEFolderSelectsPlaylistData::selectCountTracks()
+CMediaResultSet *CPMMEFolderSelectsPlaylistData::selectCountTracks()
 {
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBTrace trace(&tracePlaylistDataCountTracks);
     if (m_folderPath.size() > 0) {
-        if (m_folderPath.last() != 0) {
-            CHBVariant64 folder(m_folderPath.last());
+        if (m_folderPath.last().id != 0) {
+            CHBVariant64 folder(m_folderPath.last().id);
             CHBString sql(sEmpty);
             trace.info(sFCGetCountTracksInPlaylist);
             sql = sFCGetCountTracksInPlaylist;
@@ -83,9 +83,9 @@ int CPMMEFolderSelectsPlaylistData::selectCountTracks()
     return query;
 }
 
-int CPMMEFolderSelectsPlaylistList::selectCountTracks()
+CMediaResultSet *CPMMEFolderSelectsPlaylistList::selectCountTracks()
 {
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBTrace trace(&tracePlaylistListCountTracks);
     if (m_folderPath.size() > 0) {
         if (m_dms != 0)
@@ -97,12 +97,12 @@ int CPMMEFolderSelectsPlaylistList::selectCountTracks()
     return query;
 }
 
-int CPMMEFolderSelectsPlaylistList::selectCountFolders()
+CMediaResultSet *CPMMEFolderSelectsPlaylistList::selectCountFolders()
 {
     CHBTrace trace(&tracePlaylistListCountFolders);
     CHBString sql(sEmpty2);
     CHBVariantListBuilder arguments(2, 2);
-    int query = 0;
+    CMediaResultSet *query = 0;
     if (m_folderPath.size() > 0 && m_source.mediaId != 0) {
         trace.info(sFCGetCountPlaylists);
         CHBVariant64 media(m_source.mediaId);
@@ -117,12 +117,12 @@ int CPMMEFolderSelectsPlaylistList::selectCountFolders()
     return query;
 }
 
-int CPMMEFolderSelectsPlaylistList::selectFoldersInFolder(const int &start, const int &count)
+CMediaResultSet *CPMMEFolderSelectsPlaylistList::selectFoldersInFolder(const int &start, const int &count)
 {
     CHBTrace trace(&tracePlaylistListFoldersInFolder);
     trace.info(sUsingFCGetPlaylistsInFolderWindow);
     CHBString sql(sFCGetPlaylistsInFolderWindowReplace);
-    int query = 0;
+    CMediaResultSet *query = 0;
     if (m_dms != 0) {
         CHBVariant64 window(m_folderTable, 0);
         query = m_dms->selectQuery(m_listener, sql, start, count, 0, 0, &window, -1);
@@ -132,13 +132,13 @@ int CPMMEFolderSelectsPlaylistList::selectFoldersInFolder(const int &start, cons
     return query;
 }
 
-int CPMMEFolderSelectsContent::selectFoldersInFolder(const int &start, const int &count)
+CMediaResultSet *CPMMEFolderSelectsContent::selectFoldersInFolder(const int &start, const int &count)
 {
     CHBTrace trace(&traceContentFoldersInFolder);
     trace.info(sUsingFCGetFoldersInFolderWindowReplace);
     CHBVariant64 window(m_folderTable, 0);
     CHBString sql(sFCGetFoldersInFolderWindowReplace);
-    int query = 0;
+    CMediaResultSet *query = 0;
     if (m_dms != 0)
         query = m_dms->selectQuery(m_listener, sql, start, count, 0, 0, &window, -1);
     else
@@ -146,13 +146,13 @@ int CPMMEFolderSelectsContent::selectFoldersInFolder(const int &start, const int
     return query;
 }
 
-int CPMMEFolderSelectsNormal::selectFoldersInFolder(const int &start, const int &count)
+CMediaResultSet *CPMMEFolderSelectsNormal::selectFoldersInFolder(const int &start, const int &count)
 {
     CHBTrace trace(&traceNormalFoldersInFolder);
     trace.info(sUsingFCGetFoldersInFolderWindowReplace2);
     CHBVariant64 window(m_folderTable, 0);
     CHBString sql(sFCGetFoldersInFolderWindowReplace2);
-    int query = 0;
+    CMediaResultSet *query = 0;
     if (m_dms != 0)
         query = m_dms->selectQuery(m_listener, sql, start, count, 0, 0, &window, -1);
     else
@@ -160,12 +160,12 @@ int CPMMEFolderSelectsNormal::selectFoldersInFolder(const int &start, const int 
     return query;
 }
 
-int CPMMEFolderSelectsNormal::selectCountTracks()
+CMediaResultSet *CPMMEFolderSelectsNormal::selectCountTracks()
 {
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBTrace trace(&traceNormalCountTracks);
     if (m_folderPath.size() > 0) {
-        CHBVariant64 folder(m_folderPath.last());
+        CHBVariant64 folder(m_folderPath.last().id);
         CHBString sql(sEmpty3);
         trace.info(sFCGetCountTracksInFolder);
         sql = sFCGetCountTracksInFolder;
@@ -177,21 +177,21 @@ int CPMMEFolderSelectsNormal::selectCountTracks()
     return query;
 }
 
-int CPMMEFolderSelectsContent::selectCountFolders()
+CMediaResultSet *CPMMEFolderSelectsContent::selectCountFolders()
 {
     CHBTrace trace(&traceContentCountFolders);
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBString sql(sEmpty4);
     CHBVariant64 arguments;
     CHBVariantListBuilder builder(2, 2);
     if (m_folderPath.size() > 0 && m_source.mediaId != 0) {
         trace.info(sFCGetCountFoldersInFolder);
-        builder.append(CHBVariant64(m_folderPath.last()));
+        builder.append(CHBVariant64(m_folderPath.last().id));
         builder.append(CHBVariant64(m_source.mediaId));
         arguments = CHBVariant64(builder.list());
         sql = sFCGetCountFoldersInFolder;
         if (m_dms != 0)
-            query = m_dms->selectQuery(m_listener, sql, 0, -1, query, query, &arguments, -1);
+            query = m_dms->selectQuery(m_listener, sql, 0, -1, 0, 0, &arguments, -1);
         else
             trace.error(sMDMSFacadeWas2);
     } else {
@@ -200,13 +200,13 @@ int CPMMEFolderSelectsContent::selectCountFolders()
     return query;
 }
 
-int CPMMEFolderSelectsContent::selectCountTracks()
+CMediaResultSet *CPMMEFolderSelectsContent::selectCountTracks()
 {
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBTrace trace(&traceContentCountTracks);
     if (m_folderPath.size() > 0) {
         CHBVariantListBuilder builder(2, 2);
-        builder.append(CHBVariant64(m_folderPath.last()));
+        builder.append(CHBVariant64(m_folderPath.last().id));
         builder.append(CHBVariant64(m_contentType));
         CHBVariant64 arguments(builder.list());
         CHBString sql(sEmpty4);
@@ -220,21 +220,21 @@ int CPMMEFolderSelectsContent::selectCountTracks()
     return query;
 }
 
-int CPMMEFolderSelectsNormal::selectCountFolders()
+CMediaResultSet *CPMMEFolderSelectsNormal::selectCountFolders()
 {
     CHBTrace trace(&traceNormalCountFolders);
-    int query = 0;
+    CMediaResultSet *query = 0;
     CHBString sql(sEmpty3);
     CHBVariant64 arguments;
     CHBVariantListBuilder builder(2, 2);
     if (m_folderPath.size() > 0 && m_source.mediaId != 0) {
         trace.info(sFCGetCountFoldersInFolder2);
-        builder.append(CHBVariant64(m_folderPath.last()));
+        builder.append(CHBVariant64(m_folderPath.last().id));
         builder.append(CHBVariant64(m_source.mediaId));
         arguments = CHBVariant64(builder.list());
         sql = sFCGetCountFoldersInFolder2;
         if (m_dms != 0)
-            query = m_dms->selectQuery(m_listener, sql, 0, -1, query, query, &arguments, -1);
+            query = m_dms->selectQuery(m_listener, sql, 0, -1, 0, 0, &arguments, -1);
         else
             trace.error(sMDMSFacadeWas3);
     } else {

@@ -3,62 +3,6 @@
 
 #include "CPMMEFolderSelects.h"
 
-struct CPlaylistEntry {
-    CPlaylistEntry();
-    ~CPlaylistEntry();
-    void setPlaylists() __asm__("FUN_087d7a60");
-    long long id;
-    CHBString name;
-    CHBString displayName;
-    int type;
-    int m_20;
-    int flags;
-};
-
-class CPlaylistEntryList {
-public:
-    CPlaylistEntryList(int capacity);
-    CPlaylistEntry &operator[](int i) __asm__("FUN_08777c78");
-    void clear() __asm__("FUN_087781e0");
-    void append(const CPlaylistEntry &entry) __asm__("FUN_08778968");
-    int size() const { return count; }
-
-    int count;
-    int m_4[9];
-};
-
-class CMediaRow {
-public:
-    CMediaRow();
-    ~CMediaRow();
-    CHBVariant64 get(int column) const __asm__("FUN_08f5b5a8");
-
-private:
-    int m_0[3];
-};
-
-struct SMediaResult {
-    SMediaResult(const SMediaResult &result);
-    int m_0;
-};
-
-class CMediaResultSet {
-public:
-    virtual void resultSlot0();
-    virtual void resultSlot1();
-    virtual void resultSlot2();
-    virtual void resultSlot3();
-    virtual void release();
-    virtual void resultSlot5();
-    virtual void resultSlot6();
-    virtual void resultSlot7();
-    virtual int rowCount();
-    virtual void resultSlot9();
-    virtual void resultSlot10();
-    virtual void resultSlot11();
-    virtual SMediaResult row(int i, CMediaRow &row);
-};
-
 typedef CMediaResultSet *ResultSetPointer;
 typedef long long int64;
 
@@ -202,7 +146,6 @@ public:
 private:
     CMediaSourceKey m_source;
     CFolderPath m_folderPath;
-    int m_64[2];
     int m_mediaId;
     unsigned long long m_state;
     CMediaFolderListener *m_listener;
@@ -229,7 +172,6 @@ public:
 private:
     CMediaSourceKey m_source;
     CFolderPath m_folderPath;
-    int m_64[2];
     int m_mediaId;
     unsigned long long m_state;
     CMediaFolderListener *m_listener;

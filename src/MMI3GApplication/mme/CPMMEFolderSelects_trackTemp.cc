@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN12CHBVariant64C1Ei=0x08328d14 _ZN12CHBVariant64C1ERK9CHBStringi=0x08328e10 _ZN12CHBVariant64C1Ey=0x08328da4 _ZN12CHBVariant64C1Ev=0x08328cc4 _ZN12CHBVariant64C1Ej=0x08328d00 _ZN12CHBVariant64C1ERK14CHBVariantList=0x08328f10 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN12CHBVariant64D1Ev=0x08305d40 _ZN12CHBVariant64C1Ex=0x08328d38 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN18CPMMEFolderSelectsC1ERK9CHBStringS2_=0x087d6740 _ZTV18CPMMEFolderSelects=0x0962a1a4 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN12CHBVariant64C1Ei=0x08328d14 _ZN12CHBVariant64C1ERK9CHBStringi=0x08328e10 _ZN12CHBVariant64C1Ey=0x08328d38 _ZN12CHBVariant64C1Ev=0x08328cc4 _ZN12CHBVariant64C1Ej=0x08328d00 _ZN12CHBVariant64C1ERK14CHBVariantList=0x08328f10 _ZN14CHBVariantListD1Ev=0x083288a0 _ZN12CHBVariant64D1Ev=0x08305d40 _ZN12CHBVariant64C1Ex=0x08328da4 _ZN21CHBVariantListBuilderC1Eii=0x08334270 _ZN21CHBVariantListBuilderD1Ev=0x083341c8 _ZN18CPMMEFolderSelectsC1ERK9CHBStringS2_=0x087d6740 _ZTV18CPMMEFolderSelects=0x0962a1a4 */
 #include "CPMMEFolderSelects.h"
 extern const CHBTraceInfo traceCDDACreateTrackTemp __asm__("d_09cfa684");
 extern const CHBTraceInfo tracePlaylistDataCreateTrackTemp __asm__("d_09cfa6dc");
@@ -76,14 +76,14 @@ int CPMMEFolderSelectsCDDA::executeCreateTrackTemp()
             m_dms->execute(m_listener, createTemp, 0, &table, 1);
             CHBVariantListBuilder builder(2, 2);
             builder.append(CHBVariant64(m_trackTable, 0));
-            builder.append(CHBVariant64(m_folderPath.last()));
+            builder.append(CHBVariant64(m_folderPath.last().id));
             CHBVariant64 arguments(builder.list());
             trace.info(sUsingFCinsertTrackTempCDDAReplace);
             CHBString sql(sFCinsertTrackTempCDDAReplace);
             m_dms->execute(m_listener, sql, 0, &arguments, 1);
             builder.clear();
             builder.append(CHBVariant64(m_folderTable, 0));
-            builder.append(CHBVariant64(m_folderPath.last()));
+            builder.append(CHBVariant64(m_folderPath.last().id));
             arguments = builder.list();
             trace.info(sUsingFCinsertFolderTempCDDAReplace);
             sql = sFCinsertFolderTempCDDAReplace;
@@ -118,7 +118,7 @@ int CPMMEFolderSelectsPlaylistData::executeCreateTrackTemp()
             CHBString sql(sFCinsertTrackTempPlaylistReplace);
             CHBVariantListBuilder builder(2, 1);
             builder.append(CHBVariant64(m_trackTable, 0));
-            builder.append(CHBVariant64(m_folderPath.last()));
+            builder.append(CHBVariant64(m_folderPath.last().id));
             CHBVariant64 arguments(builder.list());
             query = m_dms->execute(m_listener, sql, 0, &arguments, 1);
         } else {
@@ -183,7 +183,7 @@ int CPMMEFolderSelectsContent::executeCreateTrackTemp()
             m_dms->execute(m_listener, createTemp, 0, &table, 1);
             CHBVariantListBuilder builder(4, 1);
             builder.append(CHBVariant64(m_trackTable, 0));
-            builder.append(CHBVariant64(m_folderPath.last()));
+            builder.append(CHBVariant64(m_folderPath.last().id));
             builder.append(CHBVariant64(m_contentType));
             builder.append(CHBVariant64(m_4));
             CHBVariant64 arguments(builder.list());
@@ -192,7 +192,7 @@ int CPMMEFolderSelectsContent::executeCreateTrackTemp()
             m_dms->execute(m_listener, sql, 0, &arguments, 1);
             builder.clear();
             builder.append(CHBVariant64(m_folderTable, 0));
-            number.format(sFmt, m_folderPath.last());
+            number.format(sFmt, m_folderPath.last().id);
             builder.append(CHBVariant64(number, 0));
             number.format(sFmt2, m_contentType);
             builder.append(CHBVariant64(number, 0));
@@ -231,7 +231,7 @@ int CPMMEFolderSelectsNormal::executeCreateTrackTemp()
             m_dms->execute(m_listener, createTemp, 0, &table, 1);
             CHBVariantListBuilder builder(3, 2);
             builder.append(CHBVariant64(m_trackTable, 0));
-            builder.append(CHBVariant64(m_folderPath.last()));
+            builder.append(CHBVariant64(m_folderPath.last().id));
             builder.append(CHBVariant64(m_4));
             CHBVariant64 arguments(builder.list());
             trace.info(sUsingFCinsertTrackTempReplace);
@@ -239,7 +239,7 @@ int CPMMEFolderSelectsNormal::executeCreateTrackTemp()
             m_dms->execute(m_listener, sql, 0, &arguments, 1);
             builder.clear();
             builder.append(CHBVariant64(m_folderTable, 0));
-            builder.append(CHBVariant64(m_folderPath.last()));
+            builder.append(CHBVariant64(m_folderPath.last().id));
             builder.append(CHBVariant64(m_4));
             arguments = builder.list();
             trace.info(sUsingFCinsertFolderTempReplace);

@@ -326,6 +326,22 @@ public:
     int request(int kind) __asm__("FUN_08c5b6ac");
 };
 
+class CHDAttributeValue {
+public:
+    int set(unsigned char value) __asm__("FUN_0809d088");
+
+private:
+    int m_0[1];
+};
+
+class CHDAttributeFlags {
+public:
+    void set(int flag) __asm__("FUN_0809b566");
+
+private:
+    int m_0[36];
+};
+
 class CHDBlendingAttribute : public CHDAttribute {
 public:
     int setMode(int mode) __asm__("FUN_087dc090");
@@ -333,6 +349,11 @@ public:
     int setSpsDemute(unsigned char threshold) __asm__("FUN_087dc130");
     int setMps(unsigned char threshold) __asm__("FUN_087dc17c");
     int setAm(unsigned char threshold) __asm__("FUN_087dc1c8");
+
+private:
+    int m_0[94];
+    CHDAttributeFlags m_changed;
+    CHDAttributeValue m_amThreshold;
 };
 
 class CHDCalibrationAttribute : public CHDSwitchAttribute {

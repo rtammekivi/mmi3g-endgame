@@ -721,6 +721,7 @@ split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_stations.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_events.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_requests.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_lists.cc
+split src/MMI3GApplication/tuner/CHDBlendingAttribute.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_hdRequests.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_status.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrl_seek.cc
@@ -861,6 +862,9 @@ split src/MMI3GApplication/mme/CPMMEFolderSelectsPlaylistFake.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelectsFake.cc
 split src/MMI3GApplication/mme/CPMMEFolderSelects_trackTemp.cc
 split src/MMI3GApplication/mme/CPMMEPlayerWorker.cc
+split src/MMI3GApplication/mme/CPMMEDefaultSourceIds.cc
+split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl.cc
+split src/MMI3GApplication/mme/CPMMEBaseDBLCtrl_values.cc
 split src/MMI3GApplication/mme/CPMMEMediaBaseListCopy.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderDMSListCopy.cc
 split src/MMI3GApplication/mme/CPMMEMediaRecorderPresCtrlListCopy.cc
