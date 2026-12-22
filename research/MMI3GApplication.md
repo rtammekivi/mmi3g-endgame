@@ -3802,6 +3802,10 @@ Parked:
 - `0x08236d34` (handle list append, 7: second null test threaded), `0x08237090` (handle table load, 7).
 - `0x08238070` (`CCdmLoaderThread::run`): literal order in the prologue and the delay slot in `case 3`.
 - `0x082390c8` (scout error update, 12): `<< 12` as `shll8`, `shll2`, `shll2` against `shld`; six forms.
+- `0x08238634` (copy scout path, 149; 193 with the right stack slots): the way count is tested as a byte before the way loop and read again
+  for the reversed index, ours keeps it in a register. Settled: the path part is an inline helper with its own copies of both ways, a local
+  link instead of the parameter, all locals declared up front in the order index, reversed, root, count. An `else` around the body and an
+  `int` count ruled out.
 - `0x08239474` (apply trouble, 64): the second loop compares a fresh index in `r13`, ours reuses the slot of `isFailed`.
 - `0x08239958` (close children, 6). `0x0823a7a4` (voice check, 12). `0x0823c844` (find blocked way, 43).
 - `0x082399f4` (update scout link, 84): the flag mask `0x200000` is hoisted out of the branch loop into `r10`, which spills the length.
