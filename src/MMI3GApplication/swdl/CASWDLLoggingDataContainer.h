@@ -72,6 +72,13 @@ public:
     void write() __asm__("FUN_0868ca90");
 };
 
+class CASWDLLogPostConditionWriter {
+public:
+    CASWDLLogPostConditionWriter();
+    virtual ~CASWDLLogPostConditionWriter();
+    void write() __asm__("FUN_08698c60");
+};
+
 class CSWLoggingBase {
 public:
     CSWLoggingBase();
@@ -123,6 +130,10 @@ public:
     bool isLoggingEnabled() __asm__("FUN_08686efc");
     void updateTrainName() __asm__("FUN_0868788c");
     void removeEventFile() __asm__("FUN_08687904");
+    CSWString findDirectory(int store) __asm__("FUN_086893d4");
+    bool isPostConditionMissing() __asm__("FUN_08689728");
+    void cleanDirectories() __asm__("FUN_086897c4");
+    void startPostCondition(int clean) __asm__("FUN_08689bac");
     void fillModule(CSWUnusualEvent &event, const CSWString &name) __asm__("FUN_086879ac");
     CSWString logDirectory(const CSWString &user) __asm__("FUN_08687ac8");
     void createLogDirectory() __asm__("FUN_08687b50");
@@ -147,14 +158,14 @@ private:
     int m_36;
     CSWString m_blockDirectory;
     CSWString m_52;
-    CSWString m_64;
+    CSWString m_release;
     CSWString m_trainName;
     CSWString m_88;
     CSWUnusualEventList m_events;
     CSWString m_120;
     void *m_section;
     CASWDLLogPreConditionWriter *m_preCondition;
-    CSWObject *m_postCondition;
+    CASWDLLogPostConditionWriter *m_postCondition;
     CSWObject *m_144;
     CSWObject *m_148;
     CSWObject *m_152;

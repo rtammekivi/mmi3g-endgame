@@ -12,6 +12,8 @@ public:
     bool open(const CSWString &path, int mode, bool binary) __asm__("FUN_086e6970");
     bool exists(const CSWString &path, int mode) __asm__("FUN_086e732c");
     bool read(unsigned char &value) __asm__("FUN_086e6920");
+    void openDirectory(const CSWString &path) __asm__("FUN_086e6fa0");
+    bool next(CSWString &name, CSWString &type) __asm__("FUN_086e7100");
     bool isEnd() __asm__("FUN_086e6e38");
 
 private:

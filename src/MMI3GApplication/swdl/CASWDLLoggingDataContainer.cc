@@ -315,6 +315,31 @@ void CASWDLLoggingDataContainer::reportModule(const CSWString &name, int code, c
     reportEvent(name, code, device, state);
 }
 
+void CASWDLLoggingDataContainer::readEvents()
+{
+    m_events.removeAll();
+    CSWFileReader reader;
+    int missing = reader.exists(CSWString(s_eventFile), 0) ^ 1;
+    if (missing)
+        return;
+    bool failed = !reader.open(CSWString(s_eventFile), 0, true) ? (hbAssertFailed(928, s_file), true) : false;
+    if (failed)
+        return;
+    unsigned char version = 0;
+    if (!reader.read(version))
+        return;
+    if (version) {
+        hbAssertFailed(943, s_file);
+    } else {
+        while (!reader.isEnd()) {
+            CSWUnusualEventPtr event(new CSWUnusualEvent);
+            if (!event->read(reader))
+                break;
+            m_events.append(event);
+        }
+    }
+}
+
 void CASWDLLoggingDataContainer::addEvent(const CSWEventMessage &message)
 {
     CSWLock lock(m_section);

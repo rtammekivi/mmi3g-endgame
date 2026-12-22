@@ -2178,6 +2178,10 @@ split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_devices.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_ctor.cc
 split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_metaInfo.cc
 split src/MMI3GApplication/swdl/CASWDLLoggingDataContainer.cc
+split src/MMI3GApplication/swdl/CASWDLCompatibilityManager.cc
+split src/MMI3GApplication/swdl/CASWDLLoggingDataContainer_directories.cc
+split src/MMI3GApplication/swdl/CASWDownloadCtrlDataContainer_modules.cc
+split src/MMI3GApplication/swdl/CSWLogging_notify.cc
 split src/MMI3GApplication/fam6/fam6_f13.cc
 split src/MMI3GApplication/fam6/fam6_f16.cc
 split src/MMI3GApplication/fam6/fam6_f17.cc

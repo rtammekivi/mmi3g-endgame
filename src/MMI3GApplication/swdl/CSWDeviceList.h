@@ -3,7 +3,8 @@
 
 #pragma interface
 
-class CSWString;
+#include "CSWString.h"
+
 class CSWDevice;
 
 class CSWDeviceList {
@@ -43,6 +44,9 @@ class CSWIndexList {
 public:
     CSWIndexList(int size, int grow);
     ~CSWIndexList();
+    int find(const CHBString &name) const __asm__("FUN_0867d874");
+    void removeAt(int index) __asm__("FUN_0868054c");
+    void append(const CHBString &name) __asm__("FUN_08681e60");
 
 private:
     void *m_vtable;
@@ -59,6 +63,85 @@ private:
     void *m_vtable;
     int m_count;
     char m_8[12];
+};
+
+class CSWFileInfo {
+public:
+    char m_0[4];
+    CHBString m_name;
+    char m_8[312];
+    int m_copied;
+    char m_324[72];
+    int m_selected;
+    char m_400[28];
+    int m_state;
+};
+
+class CSWFileInfoList {
+public:
+    int count() const __asm__("FUN_0860ebe4");
+    CSWFileInfo &at(int index) __asm__("FUN_086107b4");
+};
+
+class CSWCopyManager {
+public:
+    void selectAll(bool selected) __asm__("FUN_08645954");
+
+    char m_0[88];
+    CSWFileInfoList *m_files;
+};
+
+class CSWModuleVersion {
+public:
+    CSWString name() const __asm__("FUN_08609e88");
+
+    char m_0[20];
+    int m_invalid;
+    int m_valid;
+    char m_28[32];
+    int m_selected;
+    int m_needed;
+    int m_result;
+};
+
+class CSWModuleVersionList {
+public:
+    int count() const __asm__("FUN_0860eae8");
+    CSWModuleVersion &at(int index) __asm__("FUN_08610208");
+
+private:
+    void *m_vtable;
+    int m_count;
+};
+
+class CSWModule {
+public:
+    CSWString name() const __asm__("FUN_08609eac");
+    unsigned char number() const { return m_number; }
+    CSWString displayName() const __asm__("FUN_08659c30");
+    void collectTransports(const CSWDeviceList &transports, int index) __asm__("FUN_0865b2e8");
+
+    char m_0[16];
+    unsigned char m_number;
+    int m_id;
+    int m_24;
+    int m_error;
+    int m_type;
+    char m_36[16];
+    unsigned char m_versionCount;
+    char m_56[20];
+    CSWModuleVersionList m_versions;
+    char m_84[88];
+    int m_state;
+    char m_176[4];
+    int m_updated;
+};
+
+class CSWModuleList {
+public:
+    virtual ~CSWModuleList();
+    int count() const __asm__("FUN_0860ead8");
+    CSWModule &at(int index) __asm__("FUN_0860fea4");
 };
 
 #endif

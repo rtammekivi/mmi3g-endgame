@@ -3,14 +3,7 @@
 
 #pragma interface
 
-class CHBString {
-public:
-    CHBString(const CHBString &other);
-    ~CHBString();
-
-private:
-    char *m_text;
-};
+#include "CHBString.h"
 
 class CSWString {
 public:
@@ -26,6 +19,7 @@ public:
     bool operator==(const char *text) const __asm__("FUN_08609d2c");
     CSWString &operator=(const CSWString &other) __asm__("FUN_08609dd0");
     CSWString &operator+=(const CSWString &other) __asm__("FUN_08609df0");
+    CSWString &append(const CSWString &other) __asm__("FUN_08609cd4");
     CSWString &operator<<(int value) __asm__("FUN_086e3d10");
 
 private:

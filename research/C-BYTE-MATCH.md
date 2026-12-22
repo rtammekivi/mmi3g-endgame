@@ -7148,3 +7148,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **`mov; add #1; extu.b` at the top of a loop** is `(unsigned char)(i + 1)` in its body. `switch (i)` over the loop
   counter drops the jump table's bounds check.
 - **A method reached through a `_ZThn` thunk as the first function of a source crashes GCC 3.4**: put another one first.
+
+## Conditions kept in a register across a temporary's destructor (GCC 3.4 `-Os`)
+
+- `mov #1,r1; mov r0,r8; <dtor>; xor r1,r8; tst r8,r8` without `extu.b`: `int missing = f(T(s)) ^ 1; if (missing)`. `!f(..)`
+  gives `xor #1,r0; extu.b`.
+- `or r2,r1; tst r1,r1` without `extu.b` between: the `a == x || b == y` result is a `bool` local, tested in the next statement.
+- A failure flag set around an assertion inside the same full expression (the temporary dies after the assertion):
+  `bool failed = !f(T(s)) ? (assertFailed(..), true) : false; if (failed)`.
+- Parameter spills before the first call in declaration order, and `*a = 0; *b = 0` with one zero register: the parameters
+  are references, not pointers.

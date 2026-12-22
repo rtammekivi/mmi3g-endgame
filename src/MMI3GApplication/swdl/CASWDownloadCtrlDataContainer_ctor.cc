@@ -21,8 +21,8 @@ CASWDownloadCtrlDataContainer::CASWDownloadCtrlDataContainer()
       m_288(0), m_292(0), m_fileAccess(0), m_304(0), m_files(0), m_transports(4, 4), m_340(0), m_semaphore(0), m_348(0),
       m_376(true), m_380(0), m_384(0), m_388(0), m_390(0), m_regions(1, 1), m_variants(1, 1), m_errorLine(-1), m_488(0),
       m_signature(1, 1), m_524(0), m_528(0), m_downloadDeviceCount(0), m_548(0), m_552(0), m_556(0), m_560(0), m_564(0),
-      m_568(0), m_device(0), m_576(0), m_580(0), m_584(0), m_588(0), m_592(0), m_userDefinedMode(0), m_600(0), m_604(0), m_608(0),
-      m_612(0), m_644(false), m_648(0), m_652(255), m_660(0), m_676(0), m_680(0), m_684(0), m_688(0), m_692(0), m_696(0),
+      m_568(0), m_moduleUpdate(0), m_576(0), m_580(0), m_584(0), m_588(0), m_592(0), m_userDefinedMode(0), m_600(0), m_604(0), m_608(0),
+      m_612(0), m_644(false), m_648(0), m_652(255), m_660(0), m_676(0), m_680(0), m_moduleList(0), m_688(0), m_692(0), m_696(0),
       m_700(0), m_704(0), m_708(0), m_712(0), m_716(0), m_720(0), m_724(0), m_728(false), m_neededDevices(1, 1),
       m_mediaMonitor(0), m_824(true), m_828(1, 1), m_848(1, 1), m_868(1, 1), m_modules(1, 1), m_ignored(1, 1), m_944(true),
       m_945(-1), m_948(0), m_1024(0), m_1028(0), m_1032(0), m_1036(0), m_1040(0), m_1044(1), m_1048(1), m_1052(0),
@@ -83,9 +83,9 @@ void CASWDownloadCtrlDataContainer::cleanup(bool shutdown)
         m_680 = 0;
     }
     unregisterLogging(m_680);
-    if (m_684) {
-        delete m_684;
-        m_684 = 0;
+    if (m_moduleList) {
+        delete m_moduleList;
+        m_moduleList = 0;
     }
     if (m_708) {
         delete m_708;

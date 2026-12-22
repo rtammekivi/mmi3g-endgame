@@ -92,9 +92,19 @@ class CSWLogging {
 public:
     CSWLogging(void *section);
     virtual ~CSWLogging();
+    void notify(int id, const CSWString &text) __asm__("FUN_0868a0b8");
+    void setMode(int mode) __asm__("FUN_0868a1e4");
+    void setChanged(bool changed) __asm__("FUN_08689fec");
+    void updateProgress() __asm__("FUN_0868a024");
 
 private:
-    char m_4[28];
+    int m_4;
+    int m_mode;
+    int m_12;
+    int m_16;
+    int m_20;
+    void *m_section;
+    int m_28;
 };
 
 class CSWProgress {
@@ -219,6 +229,18 @@ class CASWDownloadCtrlDataContainer : public CASWDLLoggingDataContainer,
 public:
     CASWDownloadCtrlDataContainer();
     virtual ~CASWDownloadCtrlDataContainer();
+    CSWCopyManager *copyManager() __asm__("FUN_08676d34");
+    bool isUpdateBlocked() __asm__("FUN_08674b20");
+    void setModuleUpdate(int update) __asm__("FUN_086808a0");
+    void countModules(signed char &updated, signed char &failed, signed char &skipped) __asm__("FUN_086812ac");
+    void computeDownloadDeviceCount() __asm__("FUN_08681544");
+    void updateMissing(bool missing, CSWModule &module, CSWIndexList &list, int id, int checkIgnored)
+        __asm__("FUN_08681e78");
+    void updateInvalidApp(bool invalid, CSWModule &module) __asm__("FUN_086821ac");
+    bool checkValidApp(CSWModule &module) __asm__("FUN_0868220c");
+    void updateWaitingForDL(bool waiting, CSWModule &module) __asm__("FUN_08682438");
+    bool checkWaitingForDL(CSWModule &module) __asm__("FUN_08682498");
+    bool checkModule(unsigned check, CSWModule &module) __asm__("FUN_08682680");
     void initialize() __asm__("FUN_08680d98");
     void cleanup(bool shutdown) __asm__("FUN_0868312c");
     CSWNotifier *notifier() __asm__("FUN_08677100");
@@ -294,7 +316,7 @@ private:
     int m_560;
     int m_564;
     int m_568;
-    int m_device;
+    int m_moduleUpdate;
     int m_576;
     int m_580;
     int m_584;
@@ -316,7 +338,7 @@ private:
     CSWString m_664;
     CSWObject *m_676;
     CSWLogging *m_680;
-    CSWObject *m_684;
+    CSWModuleList *m_moduleList;
     CSWObject *m_688;
     CSWObject *m_692;
     CSWObject *m_696;
