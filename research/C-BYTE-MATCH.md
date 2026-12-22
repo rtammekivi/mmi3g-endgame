@@ -6976,3 +6976,23 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   helper that takes the base by reference.
 - **`x = a.mid(m_len - old)` with the operands moved around**: put the new length in its own local before the member
   store (MMI3GApplication `08885d04`).
+- **A `short` or `char` parameter kept in a register across a call and also written back to its slot**: the parameter
+  is `const` (`const unsigned short x`) and goes to a setter taking `const T &` (`CSGTVHI01ProxyRequests.cc`).
+- **Adjacent byte compares merged into one word compare in ours**: the original compares through accessors returning
+  `const unsigned char &` (`CTVHI01Types.cc`).
+- **Each compare of an equality chain writes `r0` with `movt` and branches to the end**: `bool equal = true; if (this
+  != &other) { equal = a == o.a; if (equal) equal = b == o.b; ... }`. One `&&` chain, or `equal = equal && ...`, gives
+  `mov #0/mov #1` instead (`CMmePlaybackTypes.cc`).
+- **A switch case ends in `add #N,r15` before its `bra` to the epilogue**: the case returns from an inline helper. A
+  `return` in the function itself drops the pending argument pop. A helper too big to inline needs
+  `-finline-limit=2000` and direct field access (`CGDTCPClientMessages.cc`).
+- **Which of a pointer and a value loaded through it keeps the parameter's register**: the last load through the
+  pointer decides. Storing `m_sequence = msg->m_sequence` after reading the other fields keeps `msg` in `r5`
+  (`CSGDriveControlClientMessages.cc`).
+- **`this + N` computed again although a member constructor just took the same address**: that member is a later field
+  of a small struct, so its address starts from another base and the two do not cse (`CSGMmeDVDStubCtor.cc`).
+- **A separate temporary for the same `const int &` key in every call**: the variable has another type (`unsigned`), so
+  each call converts it (`CGDTCPTimerManager.cc`).
+- **Payload copy constructors that default-construct every member first**: the members are assigned one by one in the
+  body, not in the initialiser list (`CSGMmePayload.cc`).
+- **A 6-byte `memcpy` for a class of 8**: a class with a constructor is copied without its tail padding.
