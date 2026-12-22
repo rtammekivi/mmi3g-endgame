@@ -9,18 +9,13 @@ extern const char msgStationListAM[] __asm__("s_0949391c");
 
 enum { ATTRIBUTE_STATION_LIST_AM = 0xc0000013 };
 
-class CGAMFMTunerDevCtrl {
-public:
-    int isStationListAM(const int &frequency) __asm__("FUN_08346cd0");
-};
-
 class CGInformationActionHandler {
 public:
     void updateStationListAM() __asm__("FUN_08360aec");
 
 private:
     int m_0;
-    CGAMFMTunerDevCtrl *m_devCtrl;
+    CGAMFMTunerDevice *m_device;
     CGAMFMTunerStub *m_stub;
     int m_12;
     CAMFMTunerFblock *m_fblock;
@@ -37,6 +32,6 @@ void CGInformationActionHandler::updateStationListAM()
         trace.info(msgStationListAM, i, station.frequency());
         m_stub->stationsAM().append(station);
     }
-    m_stub->stationsAM().m_stationListAM = m_devCtrl->isStationListAM(list->frequency(0));
+    m_stub->stationsAM().m_waveband = m_device->wavebandOf(list->frequency(0));
     m_stub->notifyAttribute(ATTRIBUTE_STATION_LIST_AM);
 }

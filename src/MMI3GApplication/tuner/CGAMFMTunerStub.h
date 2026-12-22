@@ -48,7 +48,11 @@ public:
     void append(const CAMFMTunerStation &station) __asm__("FUN_08360ad0");
 
     int m_0[15];
-    int m_stationListAM;
+};
+
+class CAMFMTunerStationsAM : public CAMFMTunerWavebandStations {
+public:
+    int m_waveband;
 };
 
 struct CLastStations {
@@ -73,7 +77,8 @@ public:
     CLastStations &lastStations() { return m_lastStations; }
     CAMFMTunerStation &activeStation() { return m_activeStation; }
     CAMFMTunerStationList &autostoreStations() { return m_autostoreStations; }
-    CAMFMTunerWavebandStations &stationsAM() { return m_stationsAM; }
+    CAMFMTunerWavebandStations &stationsFM() { return m_stationsFM; }
+    CAMFMTunerStationsAM &stationsAM() { return m_stationsAM; }
 
     char m_4[104];
     int m_waveband;
@@ -81,8 +86,8 @@ public:
     int m_scanning;
     int m_164;
     CAMFMTunerStationList m_autostoreStations;
-    int m_240[15];
-    CAMFMTunerWavebandStations m_stationsAM;
+    CAMFMTunerWavebandStations m_stationsFM;
+    CAMFMTunerStationsAM m_stationsAM;
     CLastStations m_lastStations;
     char m_384[252];
     CGAMFMTunerDevice *m_device;
