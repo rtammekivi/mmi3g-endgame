@@ -21,11 +21,11 @@ public:
     virtual void v9();
     virtual bool isEnd() __asm__("FUN_086e6e38");
     virtual void v11();
-    virtual void v12();
+    virtual bool readBlock(void *buffer, int size, int &count) __asm__("FUN_086e6dc8");
     virtual void openDirectory(const CSWString &path) __asm__("FUN_086e6fa0");
     virtual bool next(CSWString &name, CSWString &type) __asm__("FUN_086e7100");
     virtual bool exists(const CSWString &path, int mode) __asm__("FUN_086e732c");
-    virtual void v16();
+    virtual bool directoryExists(const CSWString &path, int mode) __asm__("FUN_086e7424");
     virtual void v17();
     virtual ~CSWFileReader();
 
