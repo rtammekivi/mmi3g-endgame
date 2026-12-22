@@ -8,6 +8,7 @@
 class CNavRouteInfoFunction : public CMostValueProperty {
 public:
     CNavRouteInfoFunction();
+    ~CNavRouteInfoFunction();
     virtual void p0();
 
 private:
@@ -21,6 +22,7 @@ private:
 class CNavRouteInfoExFunction : public CMostValueProperty {
 public:
     CNavRouteInfoExFunction();
+    ~CNavRouteInfoExFunction();
     virtual void p0();
 
 private:
@@ -34,6 +36,7 @@ private:
 class CNavFunctiond67 : public CMostValueProperty {
 public:
     CNavFunctiond67();
+    ~CNavFunctiond67();
     virtual void p0();
 
 private:
@@ -48,6 +51,7 @@ private:
 class CNavDestinationInfoFunction : public CMostValueProperty {
 public:
     CNavDestinationInfoFunction();
+    ~CNavDestinationInfoFunction();
     virtual void p0();
 
 private:
@@ -61,6 +65,7 @@ private:
 class CNavWaypointInfoFunction : public CMostValueProperty {
 public:
     CNavWaypointInfoFunction();
+    ~CNavWaypointInfoFunction();
     virtual void p0();
 
 private:
@@ -75,6 +80,7 @@ private:
 class CNavRouteCriteriaFunction : public CMostClassifiedProperty {
 public:
     CNavRouteCriteriaFunction();
+    ~CNavRouteCriteriaFunction();
     virtual void p0();
 
 private:
@@ -87,6 +93,7 @@ private:
 class CNavRouteCountFunction : public CMostValueProperty {
 public:
     CNavRouteCountFunction();
+    ~CNavRouteCountFunction();
     virtual void p0();
 
 private:
@@ -96,6 +103,7 @@ private:
 class CNavFunction27a : public CMostValueProperty {
 public:
     CNavFunction27a();
+    ~CNavFunction27a();
     virtual void p0();
 
 private:
@@ -108,6 +116,7 @@ private:
 class CNavFunction47a : public CMostValueProperty {
 public:
     CNavFunction47a();
+    ~CNavFunction47a();
     virtual void p0();
 
 private:
@@ -119,6 +128,7 @@ private:
 class CNavLaneInfoFunction : public CMostValueProperty {
 public:
     CNavLaneInfoFunction();
+    ~CNavLaneInfoFunction();
     virtual void p0();
 
 private:
@@ -129,6 +139,7 @@ private:
 class CNavFunction47e : public CMostValueProperty {
 public:
     CNavFunction47e();
+    ~CNavFunction47e();
     virtual void p0();
 
 private:
@@ -139,6 +150,7 @@ private:
 class CNavFunctionf7f : public CMostValueProperty {
 public:
     CNavFunctionf7f();
+    ~CNavFunctionf7f();
     virtual void p0();
 
 private:
@@ -151,6 +163,7 @@ private:
 class CNavTurnListFunction : public CMostValueProperty {
 public:
     CNavTurnListFunction();
+    ~CNavTurnListFunction();
     virtual void p0();
 
 private:
@@ -161,6 +174,7 @@ private:
 class CNavFunctionf8c : public CMostPropertyCtl {
 public:
     CNavFunctionf8c();
+    ~CNavFunctionf8c();
     virtual void p0();
     virtual void c0();
 
@@ -174,6 +188,7 @@ private:
 class CNavFunctionfcf : public CMostValueProperty {
 public:
     CNavFunctionfcf();
+    ~CNavFunctionfcf();
     virtual void p0();
 
 private:
@@ -183,6 +198,7 @@ private:
 class CNavGuidanceVersionFunction : public CMostValueProperty {
 public:
     CNavGuidanceVersionFunction();
+    ~CNavGuidanceVersionFunction();
     virtual void p0();
 
 private:
@@ -194,11 +210,12 @@ private:
 class CNavGpsInfoFunction : public CMostValueProperty {
 public:
     CNavGpsInfoFunction();
+    ~CNavGpsInfoFunction();
     virtual void p0();
     virtual void p2() __asm__("FUN_08e168ac");
 
 private:
-    CMostSource m_fix;
+    CMostSource m_p2;
     CMostSource m_visible;
     CMostSource m_used;
     CMostSource m_hdop;
@@ -210,6 +227,7 @@ private:
 class CNavRouteStatusFunction : public CMostValueProperty {
 public:
     CNavRouteStatusFunction();
+    ~CNavRouteStatusFunction();
     virtual void p0();
 
 private:

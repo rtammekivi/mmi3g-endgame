@@ -8,6 +8,7 @@
 class CNavZoomStartFunction : public CMostPropertyCtl {
 public:
     CNavZoomStartFunction();
+    ~CNavZoomStartFunction();
     virtual void p0();
     virtual void c0();
 
@@ -21,6 +22,7 @@ private:
 class CNavFunctione21 : public CMostValueProperty {
 public:
     CNavFunctione21();
+    ~CNavFunctione21();
     virtual void p0();
 
 private:
@@ -35,6 +37,7 @@ private:
 class CNavZoomStopFunction : public CMostPropertyCtl {
 public:
     CNavZoomStopFunction();
+    ~CNavZoomStopFunction();
     virtual void p0();
     virtual void c0();
 
@@ -57,6 +60,7 @@ private:
 class CNavZoomImageFunction : public CMostPropertyCtl {
 public:
     CNavZoomImageFunction();
+    ~CNavZoomImageFunction();
     virtual void p0();
     virtual void c0();
 

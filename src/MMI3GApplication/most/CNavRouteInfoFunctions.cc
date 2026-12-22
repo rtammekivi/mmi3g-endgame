@@ -2,7 +2,7 @@
 /* asmtree-syms: _ZN18CMostValuePropertyC2Ev=0x08098884 _ZN10CHBParaTagC1EiRK10CMostRange=0x0809cc98 _ZN14CMostShortItemC1EiRK10CMostRange=0x0809cb14 _ZN11CMostSourceC1EiRK10CMostRange=0x0809ca50 _ZTV21CNavRouteInfoFunction=0x0985d9f8 _ZN21CNavRouteInfoFunctionC1Ev=0x08e01770 _ZN13CMostLongItemC1EiRK10CMostRange=0x0809cdf4 _ZTV23CNavRouteInfoExFunction=0x0985da70 _ZN23CNavRouteInfoExFunctionC1Ev=0x08e01bb8 _ZTV15CNavFunctiond67=0x0985dae8 _ZN15CNavFunctiond67C1Ev=0x08e02000 _ZTV27CNavDestinationInfoFunction=0x0985db60 _ZN27CNavDestinationInfoFunctionC1Ev=0x08e022a8 _ZTV24CNavWaypointInfoFunction=0x0985dbd8 _ZN24CNavWaypointInfoFunctionC1Ev=0x08e026f0 _ZN23CMostClassifiedPropertyC2Ev=0x08758df0 _ZTV25CNavRouteCriteriaFunction=0x0985e190 _ZN25CNavRouteCriteriaFunctionC1Ev=0x08e040ec _ZN11CHBParaBoolC1Ei=0x0809e614 _ZTV22CNavRouteCountFunction=0x0985e3d4 _ZN22CNavRouteCountFunctionC1Ev=0x08e04b3c _ZTV15CNavFunction27a=0x0985e5b4 _ZN15CNavFunction27aC1Ev=0x08e05270 _ZTV15CNavFunction47a=0x0985e62c _ZN15CNavFunction47aC1Ev=0x08e05620 _ZN15CMostStringItemC1Ei=0x0809b8c0 _ZTV20CNavLaneInfoFunction=0x0985e974 _ZN20CNavLaneInfoFunctionC1Ev=0x08e0627c _ZTV15CNavFunction47e=0x0985e9ec _ZN15CNavFunction47eC1Ev=0x08e064f0 _ZN14CMostULongItemC1EiRK10CMostRange=0x0809cf20 _ZTV15CNavFunctionf7f=0x0985ea64 _ZN15CNavFunctionf7fC1Ev=0x08e06758 _ZTV20CNavTurnListFunction=0x0985f394 _ZN20CNavTurnListFunctionC1Ev=0x08e0b00c _ZN16CMostPropertyCtlC2Ev=0x080ab738 _ZTV15CNavFunctionf8c=0x0985f40c _ZN15CNavFunctionf8cC1Ev=0x08e0b280 _ZTV15CNavFunctionfcf=0x0985f51c _ZN15CNavFunctionfcfC1Ev=0x08e0b748 _ZTV27CNavGuidanceVersionFunction=0x09861064 _ZN27CNavGuidanceVersionFunctionC1Ev=0x08e16ba0 _ZTV19CNavGpsInfoFunction=0x09860fec _ZN19CNavGpsInfoFunctionC1Ev=0x08e1663c _ZTV23CNavRouteStatusFunction=0x09860f74 _ZN23CNavRouteStatusFunctionC1Ev=0x08e15fe4 */
 #include "CNavRouteInfoFunctions.h"
 
-extern const CMostRange gpsInfoFixRange __asm__("d_09d10448");
+extern const CMostRange gpsInfoP2Range __asm__("d_09d10448");
 extern const CMostRange gpsInfoVisibleRange __asm__("d_09d10438");
 extern const CMostRange gpsInfoUsedRange __asm__("d_09d10428");
 extern const CMostRange gpsInfoHdopRange __asm__("d_09d10418");
@@ -385,7 +385,7 @@ CNavGuidanceVersionFunction::CNavGuidanceVersionFunction()
 }
 
 CNavGpsInfoFunction::CNavGpsInfoFunction()
-    : m_fix(0, gpsInfoFixRange), m_visible(0, gpsInfoVisibleRange), m_used(0, gpsInfoUsedRange),
+    : m_p2(0, gpsInfoP2Range), m_visible(0, gpsInfoVisibleRange), m_used(0, gpsInfoUsedRange),
       m_hdop(0, gpsInfoHdopRange), m_vdop(0, gpsInfoVdopRange), m_pdop(0, gpsInfoPdopRange), m_time(1024)
 {
     m_valid = 1;
@@ -398,7 +398,7 @@ CNavGpsInfoFunction::CNavGpsInfoFunction()
     m_cc = 0;
     m_opTypes = 0x9002;
     m_status.setCount(7);
-    m_status.append(&m_fix);
+    m_status.append(&m_p2);
     m_status.append(&m_visible);
     m_status.append(&m_used);
     m_status.append(&m_hdop);
@@ -414,7 +414,7 @@ CNavGpsInfoFunction::CNavGpsInfoFunction()
 void CNavGpsInfoFunction::p2()
 {
     p11();
-    m_fix.reset();
+    m_p2.reset();
     m_visible.reset();
     m_used.reset();
     m_hdop.reset();

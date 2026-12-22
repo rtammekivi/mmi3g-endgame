@@ -8,6 +8,7 @@
 class CNavActiveTripFunction : public CMostValueProperty {
 public:
     CNavActiveTripFunction();
+    ~CNavActiveTripFunction();
     virtual void p0();
 
 private:
@@ -18,6 +19,7 @@ private:
 class CNavTripImportFunction : public CMostPropertyCtl {
 public:
     CNavTripImportFunction();
+    ~CNavTripImportFunction();
     virtual void p0();
     virtual void c0();
 
@@ -29,6 +31,7 @@ private:
 class CNavTripExportFunction : public CMostPropertyCtl {
 public:
     CNavTripExportFunction();
+    ~CNavTripExportFunction();
     virtual void p0();
     virtual void c0();
 
@@ -40,6 +43,7 @@ private:
 class CNavTripListFunction : public CMostPropertyCtl {
 public:
     CNavTripListFunction();
+    ~CNavTripListFunction();
     virtual void p0();
     virtual void c0();
 
@@ -51,6 +55,7 @@ private:
 class CNavFunctionfb1 : public CMostValueProperty {
 public:
     CNavFunctionfb1();
+    ~CNavFunctionfb1();
     virtual void p0();
 
 private:
@@ -60,6 +65,7 @@ private:
 class CNavFunctionfb0 : public CMostPropertyCtl {
 public:
     CNavFunctionfb0();
+    ~CNavFunctionfb0();
     virtual void p0();
     virtual void c0();
 
@@ -73,6 +79,7 @@ private:
 class CNavFunctionfb2 : public CMostValueProperty {
 public:
     CNavFunctionfb2();
+    ~CNavFunctionfb2();
     virtual void p0();
 
 private:
@@ -84,6 +91,7 @@ private:
 class CNavFunctionfb3 : public CMostValueProperty {
 public:
     CNavFunctionfb3();
+    ~CNavFunctionfb3();
     virtual void p0();
 
 private:
@@ -95,6 +103,7 @@ private:
 class CNavFunctionfb4 : public CMostPropertyCtl {
 public:
     CNavFunctionfb4();
+    ~CNavFunctionfb4();
     virtual void p0();
     virtual void c0();
 
@@ -108,6 +117,7 @@ private:
 class CNavFunctionfb5 : public CMostValueProperty {
 public:
     CNavFunctionfb5();
+    ~CNavFunctionfb5();
     virtual void p0();
 
 private:
@@ -117,6 +127,7 @@ private:
 class CNavFunctionfb6 : public CMostPropertyCtl {
 public:
     CNavFunctionfb6();
+    ~CNavFunctionfb6();
     virtual void p0();
     virtual void c0();
 
@@ -131,6 +142,7 @@ private:
 class CNavFunctionfb7 : public CMostPropertyCtl {
 public:
     CNavFunctionfb7();
+    ~CNavFunctionfb7();
     virtual void p0();
     virtual void c0();
 
@@ -142,6 +154,7 @@ private:
 class CNavFunctionf7e : public CMostValueProperty {
 public:
     CNavFunctionf7e();
+    ~CNavFunctionf7e();
     virtual void p0();
 
 private:

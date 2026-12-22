@@ -8,6 +8,7 @@
 class CNavFunctiondf2 : public CMostPropertyCtl {
 public:
     CNavFunctiondf2();
+    ~CNavFunctiondf2();
     virtual void p0();
     virtual void c0();
 
@@ -22,6 +23,7 @@ private:
 class CNavFunctiondf3 : public CMostPropertyCtl {
 public:
     CNavFunctiondf3();
+    ~CNavFunctiondf3();
     virtual void p0();
     virtual void c0();
 

@@ -8,6 +8,7 @@
 class CNavVersionFunction : public CMostValueProperty {
 public:
     CNavVersionFunction();
+    ~CNavVersionFunction();
     virtual void p0();
 
 private:
@@ -18,6 +19,7 @@ private:
 class CNavFunctiond3f : public CMostPropertyCtl {
 public:
     CNavFunctiond3f();
+    ~CNavFunctiond3f();
     virtual void p0();
     virtual void c0();
 
@@ -31,6 +33,7 @@ private:
 class CNavFunctionc3c : public CMostValueProperty {
 public:
     CNavFunctionc3c();
+    ~CNavFunctionc3c();
     virtual void p0();
 
 private:
@@ -40,6 +43,7 @@ private:
 class CNavFunctionf01 : public CMostValueProperty {
 public:
     CNavFunctionf01();
+    ~CNavFunctionf01();
     virtual void p0();
 
 private:
@@ -50,6 +54,7 @@ private:
 class CNavDiagnosisFunction : public CMostPropertyCtl {
 public:
     CNavDiagnosisFunction();
+    ~CNavDiagnosisFunction();
     virtual void p0();
     virtual void c0();
 
@@ -61,6 +66,7 @@ private:
 class CNavFunctionfce : public CMostValueProperty {
 public:
     CNavFunctionfce();
+    ~CNavFunctionfce();
     virtual void p0();
 
 private:
@@ -71,6 +77,7 @@ private:
 class CNavFunctionf80 : public CMostValueProperty {
 public:
     CNavFunctionf80();
+    ~CNavFunctionf80();
     virtual void p0();
 
 private:
@@ -82,6 +89,7 @@ private:
 class CNavDatabaseUpdateFunction : public CMostPropertyCtl {
 public:
     CNavDatabaseUpdateFunction();
+    ~CNavDatabaseUpdateFunction();
     virtual void p0();
     virtual void c0();
 
@@ -93,6 +101,7 @@ private:
 class CNavDatabaseActivationFunction : public CMostPropertyCtl {
 public:
     CNavDatabaseActivationFunction();
+    ~CNavDatabaseActivationFunction();
     virtual void p0();
     virtual void c0();
 
@@ -106,6 +115,7 @@ private:
 class CNavFunctionc00 : public CMostPropertyCtl {
 public:
     CNavFunctionc00();
+    ~CNavFunctionc00();
     virtual void p0();
     virtual void c0();
 
@@ -117,6 +127,7 @@ private:
 class CNavFunctionc01 : public CMostPropertyCtl {
 public:
     CNavFunctionc01();
+    ~CNavFunctionc01();
     virtual void p0();
     virtual void c0();
 

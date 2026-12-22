@@ -8,6 +8,7 @@
 class CNavWaypointGuidanceStatusFunction : public CMostValueProperty {
 public:
     CNavWaypointGuidanceStatusFunction();
+    ~CNavWaypointGuidanceStatusFunction();
     virtual void p0();
 
 private:
@@ -19,6 +20,7 @@ private:
 class CNavWaypointStatusFunction : public CMostValueProperty {
 public:
     CNavWaypointStatusFunction();
+    ~CNavWaypointStatusFunction();
     virtual void p0();
 
 private:
@@ -29,6 +31,7 @@ private:
 class CNavNextWaypointFunction : public CMostValueProperty {
 public:
     CNavNextWaypointFunction();
+    ~CNavNextWaypointFunction();
     virtual void p0();
 
 private:
@@ -41,6 +44,7 @@ private:
 class CNavWaypointCompassFunction : public CMostValueProperty {
 public:
     CNavWaypointCompassFunction();
+    ~CNavWaypointCompassFunction();
     virtual void p0();
 
 private:
@@ -53,6 +57,7 @@ private:
 class CNavWaypointArrivalFunction : public CMostValueProperty {
 public:
     CNavWaypointArrivalFunction();
+    ~CNavWaypointArrivalFunction();
     virtual void p0();
 
 private:
@@ -64,6 +69,7 @@ private:
 class CNavWaypointSpeedFunction : public CMostValueProperty {
 public:
     CNavWaypointSpeedFunction();
+    ~CNavWaypointSpeedFunction();
     virtual void p0();
 
 private:
@@ -75,6 +81,7 @@ private:
 class CNavWaypointAltitudeFunction : public CMostValueProperty {
 public:
     CNavWaypointAltitudeFunction();
+    ~CNavWaypointAltitudeFunction();
     virtual void p0();
 
 private:
@@ -85,6 +92,7 @@ private:
 class CNavWaypointPositionFunction : public CMostValueProperty {
 public:
     CNavWaypointPositionFunction();
+    ~CNavWaypointPositionFunction();
     virtual void p0();
 
 private:
@@ -98,6 +106,7 @@ private:
 class CNavWaypointTrackFunction : public CMostValueProperty {
 public:
     CNavWaypointTrackFunction();
+    ~CNavWaypointTrackFunction();
     virtual void p0();
 
 private:

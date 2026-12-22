@@ -8,6 +8,7 @@
 class CNavRouteSectionsFunction : public CMostPropertyCtl {
 public:
     CNavRouteSectionsFunction();
+    ~CNavRouteSectionsFunction();
     virtual void p0();
     virtual void c0();
 
@@ -20,6 +21,7 @@ private:
 class CNavFunction471 : public CMostPropertyCtl {
 public:
     CNavFunction471();
+    ~CNavFunction471();
     virtual void p0();
     virtual void c0();
 
@@ -31,6 +33,7 @@ private:
 class CNavFunction472 : public CMostPropertyCtl {
 public:
     CNavFunction472();
+    ~CNavFunction472();
     virtual void p0();
     virtual void c0();
 
@@ -43,6 +46,7 @@ private:
 class CNavRouteListFunction : public CMostPropertyCtl {
 public:
     CNavRouteListFunction();
+    ~CNavRouteListFunction();
     virtual void p0();
     virtual void c0();
 
@@ -60,6 +64,7 @@ private:
 class CNavRouteSegmentsFunction : public CMostPropertyCtl {
 public:
     CNavRouteSegmentsFunction();
+    ~CNavRouteSegmentsFunction();
     virtual void p0();
     virtual void c0();
 
@@ -76,6 +81,7 @@ private:
 class CNavSegmentsCancelFunction : public CMostValueProperty {
 public:
     CNavSegmentsCancelFunction();
+    ~CNavSegmentsCancelFunction();
     virtual void p0();
 
 private:
@@ -87,6 +93,7 @@ private:
 class CNavDeviationInfoFunction : public CMostValueProperty {
 public:
     CNavDeviationInfoFunction();
+    ~CNavDeviationInfoFunction();
     virtual void p0();
 
 private:
@@ -98,6 +105,7 @@ private:
 class CNavFunctionf7a : public CMostPropertyCtl {
 public:
     CNavFunctionf7a();
+    ~CNavFunctionf7a();
     virtual void p0();
     virtual void c0();
 

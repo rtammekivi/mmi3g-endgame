@@ -8,6 +8,7 @@
 class CNavTrailRecordingFunction : public CMostPropertyCtl {
 public:
     CNavTrailRecordingFunction();
+    ~CNavTrailRecordingFunction();
     virtual void p0();
     virtual void c0();
 
@@ -19,6 +20,7 @@ private:
 class CNavTrailListFunction : public CMostPropertyCtl {
 public:
     CNavTrailListFunction();
+    ~CNavTrailListFunction();
     virtual void p0();
     virtual void c0();
 
@@ -33,6 +35,7 @@ private:
 class CNavTrailDeleteFunction : public CMostPropertyCtl {
 public:
     CNavTrailDeleteFunction();
+    ~CNavTrailDeleteFunction();
     virtual void p0();
     virtual void c0();
 
@@ -44,6 +47,7 @@ private:
 class CNavTrailRenameFunction : public CMostPropertyCtl {
 public:
     CNavTrailRenameFunction();
+    ~CNavTrailRenameFunction();
     virtual void p0();
     virtual void c0();
 
@@ -55,6 +59,7 @@ private:
 class CNavTrailExportFunction : public CMostPropertyCtl {
 public:
     CNavTrailExportFunction();
+    ~CNavTrailExportFunction();
     virtual void p0();
     virtual void c0();
 

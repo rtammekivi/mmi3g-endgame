@@ -8,6 +8,7 @@
 class CNavSpeechLanguageFunction : public CMostValueProperty {
 public:
     CNavSpeechLanguageFunction();
+    ~CNavSpeechLanguageFunction();
     virtual void p0();
 
 private:
@@ -20,6 +21,7 @@ private:
 class CNavFunction44a : public CMostValueProperty {
 public:
     CNavFunction44a();
+    ~CNavFunction44a();
     virtual void p0();
 
 private:
@@ -32,6 +34,7 @@ private:
 class CNavSpeechStatusFunction : public CMostValueProperty {
 public:
     CNavSpeechStatusFunction();
+    ~CNavSpeechStatusFunction();
     virtual void p0();
 
 private:
@@ -42,6 +45,7 @@ private:
 class CNavSpeechVolumeFunction : public CMostPropertyCtl {
 public:
     CNavSpeechVolumeFunction();
+    ~CNavSpeechVolumeFunction();
     virtual void p0();
     virtual void c0();
 
@@ -52,6 +56,7 @@ private:
 class CNavFunctiond11 : public CMostValueProperty {
 public:
     CNavFunctiond11();
+    ~CNavFunctiond11();
     virtual void p0();
 
 private:
@@ -61,6 +66,7 @@ private:
 class CNavFunctiond12 : public CMostValueProperty {
 public:
     CNavFunctiond12();
+    ~CNavFunctiond12();
     virtual void p0();
 
 private:
@@ -70,6 +76,7 @@ private:
 class CNavFunctiond13 : public CMostValueProperty {
 public:
     CNavFunctiond13();
+    ~CNavFunctiond13();
     virtual void p0();
 
 private:
@@ -79,6 +86,7 @@ private:
 class CNavSpeechListFunction : public CMostPropertyCtl {
 public:
     CNavSpeechListFunction();
+    ~CNavSpeechListFunction();
     virtual void p0();
     virtual void c0();
 
@@ -90,6 +98,7 @@ private:
 class CNavFunctionf21 : public CMostPropertyCtl {
 public:
     CNavFunctionf21();
+    ~CNavFunctionf21();
     virtual void p0();
     virtual void c0();
 
@@ -100,6 +109,7 @@ private:
 class CNavFunctionf22 : public CMostPropertyCtl {
 public:
     CNavFunctionf22();
+    ~CNavFunctionf22();
     virtual void p0();
     virtual void c0();
 
@@ -111,6 +121,7 @@ private:
 class CNavFunctionf23 : public CMostPropertyCtl {
 public:
     CNavFunctionf23();
+    ~CNavFunctionf23();
     virtual void p0();
     virtual void c0();
 
@@ -122,6 +133,7 @@ private:
 class CNavSpeechTestFunction : public CMostPropertyCtl {
 public:
     CNavSpeechTestFunction();
+    ~CNavSpeechTestFunction();
     virtual void p0();
     virtual void c0();
 

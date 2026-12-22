@@ -8,6 +8,7 @@
 class CNavFunction722 : public CMostPropertyCtl {
 public:
     CNavFunction722();
+    ~CNavFunction722();
     virtual void p0();
     virtual void c0();
 
@@ -24,6 +25,7 @@ private:
 class CNavFunction723 : public CMostPropertyCtl {
 public:
     CNavFunction723();
+    ~CNavFunction723();
     virtual void p0();
     virtual void c0();
 
@@ -35,6 +37,7 @@ private:
 class CNavFunction741 : public CMostPropertyCtl {
 public:
     CNavFunction741();
+    ~CNavFunction741();
     virtual void p0();
     virtual void c0();
 
@@ -45,6 +48,7 @@ private:
 class CNavFunction742 : public CMostTriggerMethod {
 public:
     CNavFunction742();
+    ~CNavFunction742();
     virtual void p0();
     virtual void c0();
 };

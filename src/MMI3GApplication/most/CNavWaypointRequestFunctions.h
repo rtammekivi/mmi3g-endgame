@@ -8,6 +8,7 @@
 class CNavWaypointListFunction : public CMostPropertyCtl {
 public:
     CNavWaypointListFunction();
+    ~CNavWaypointListFunction();
     virtual void p0();
     virtual void c0();
 
@@ -23,6 +24,7 @@ private:
 class CNavWaypointCountFunction : public CMostPropertyCtl {
 public:
     CNavWaypointCountFunction();
+    ~CNavWaypointCountFunction();
     virtual void p0();
     virtual void c0();
 
@@ -33,6 +35,7 @@ private:
 class CNavWaypointSearchFunction : public CMostPropertyCtl {
 public:
     CNavWaypointSearchFunction();
+    ~CNavWaypointSearchFunction();
     virtual void p0();
     virtual void c0();
 
@@ -47,6 +50,7 @@ private:
 class CNavWaypointImportCancelFunction : public CMostPropertyCtl {
 public:
     CNavWaypointImportCancelFunction();
+    ~CNavWaypointImportCancelFunction();
     virtual void p0();
     virtual void c0();
 
@@ -60,6 +64,7 @@ private:
 class CNavWaypointExportFunction : public CMostPropertyCtl {
 public:
     CNavWaypointExportFunction();
+    ~CNavWaypointExportFunction();
     virtual void p0();
     virtual void c0();
 
@@ -76,6 +81,7 @@ private:
 class CNavWaypointExportCancelFunction : public CMostPropertyCtl {
 public:
     CNavWaypointExportCancelFunction();
+    ~CNavWaypointExportCancelFunction();
     virtual void p0();
     virtual void c0();
 
@@ -88,6 +94,7 @@ private:
 class CNavWaypointStoreFunction : public CMostPropertyCtl {
 public:
     CNavWaypointStoreFunction();
+    ~CNavWaypointStoreFunction();
     virtual void p0();
     virtual void c0();
 
@@ -104,6 +111,7 @@ private:
 class CNavFunctionfa6 : public CMostPropertyCtl {
 public:
     CNavFunctionfa6();
+    ~CNavFunctionfa6();
     virtual void p0();
     virtual void c0();
 
@@ -118,6 +126,7 @@ private:
 class CNavWaypointGuidanceFunction : public CMostPropertyCtl {
 public:
     CNavWaypointGuidanceFunction();
+    ~CNavWaypointGuidanceFunction();
     virtual void p0();
     virtual void c0();
 
@@ -134,6 +143,7 @@ private:
 class CNavWaypointImportFunction : public CMostPropertyCtl {
 public:
     CNavWaypointImportFunction();
+    ~CNavWaypointImportFunction();
     virtual void p0();
     virtual void c0();
 
@@ -148,6 +158,7 @@ private:
 class CNavFunctionfa1 : public CMostPropertyCtl {
 public:
     CNavFunctionfa1();
+    ~CNavFunctionfa1();
     virtual void p0();
     virtual void c0();
 
@@ -161,6 +172,7 @@ private:
 class CNavDestinationExportFunction : public CMostPropertyCtl {
 public:
     CNavDestinationExportFunction();
+    ~CNavDestinationExportFunction();
     virtual void p0();
     virtual void c0();
 
@@ -173,6 +185,7 @@ private:
 class CNavWaypointRenameFunction : public CMostPropertyCtl {
 public:
     CNavWaypointRenameFunction();
+    ~CNavWaypointRenameFunction();
     virtual void p0();
     virtual void c0();
 
