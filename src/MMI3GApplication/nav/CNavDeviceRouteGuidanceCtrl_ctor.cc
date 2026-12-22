@@ -9,13 +9,13 @@ extern const unsigned responseUpdateIds[] __asm__("d_0940b86c");
 CNavDeviceRouteGuidanceCtrl::CNavDeviceRouteGuidanceCtrl(int instance)
     : m_160(0), m_fblock(getNavigationFblock(instance, this, 0)), m_proxy(getCSNCNavRouteGuidanceProxy(proxyName)), m_device(instance)
 {
-    initA();
-    initB();
-    initC();
-    initD();
-    initE();
-    initF();
-    initG();
+    updateTurnList();
+    handleRouteInfoEx();
+    handleDestinationInfo();
+    handleWaypointInfo();
+    updateTrafficOffset();
+    updateLaneInfo();
+    updateTollInfo();
     for (int i = 0; i < 21; i++)
         m_proxy->registerUpdate(notificationUpdateIds[i], this);
     for (int i = 0; i < 5; i++)

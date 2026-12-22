@@ -24,16 +24,6 @@ public:
 
 CSNCNavMapRouteDisplayProxy *getCSNCNavMapRouteDisplayProxy(const char *name) __asm__("FUN_081da668");
 
-class CHBLogdevStream {
-public:
-    CHBLogdevStream(int capacity);
-    ~CHBLogdevStream();
-    void append(int value) __asm__("FUN_08df0550");
-
-private:
-    int m_0[9];
-};
-
 class CNavExDeviceMapRouteDisplay {
 public:
     CNavExDeviceMapRouteDisplay(int instance);
