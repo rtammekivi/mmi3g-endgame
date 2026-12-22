@@ -2481,6 +2481,7 @@ split src/MMI3GApplication/most/CPDTCPNvidiaDSPResponse.cc
 split src/MMI3GApplication/most/CPDTCPNvidiaDSPDeviceInfoEvent.cc
 split src/MMI3GApplication/most/CPResourcePrioManagerDevImplCtor.cc
 split src/MMI3GApplication/most/CPAudi3GDiagnosticsProcessEvent.cc
+split src/MMI3GApplication/most/CHBDeviceSWDownloadExReadNotification.cc
 split src/MMI3GApplication/dsi/CDSIVector.cc
 split src/MMI3GApplication/dsi/CDSIStream.cc
 split src/MMI3GApplication/dsi/CDSIStream_request_ctor.cc
