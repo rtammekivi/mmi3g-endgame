@@ -106,6 +106,9 @@ public:
     virtual int vf9() __asm__("FUN_08645034");
     virtual void onTimer(int timer) __asm__("FUN_086475f4");
 
+    const CASWDLFileCopyInfoVector *infos() const { return m_infos; }
+    void setCurrentDevice(const CHBString &device) __asm__("FUN_08640f80");
+    void setImportedLanguages(const CHBList<CHBString> &languages) __asm__("FUN_0864383c");
     CSwdlString finalizeTarget(const CSwdlString &path) __asm__("FUN_08640f98");
     unsigned installedVersion(const CHBString &path, int isDirectory, const CHBString &device) __asm__("FUN_0864103c");
     bool isInMetaInfo(const CASWDLFileCopyInfo &info) __asm__("FUN_086415f4");

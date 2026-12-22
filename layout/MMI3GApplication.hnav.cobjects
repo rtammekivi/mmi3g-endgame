@@ -4139,3 +4139,7 @@ split src/MMI3GApplication/swdl/CASWDLFileCopy_progress.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_reportError.cc
 split src/MMI3GApplication/swdl/CASWDLFileCopy_writeBuffer.cc
 split src/MMI3GApplication/swdl/CSwdlDirectIoBuffer.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_bolo.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_devices.cc
+split src/MMI3GApplication/swdl/CASWDLDeviceInfoSelection_infoFile.cc

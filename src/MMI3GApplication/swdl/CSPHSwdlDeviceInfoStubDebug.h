@@ -43,6 +43,9 @@ protected:
 
 class CSPHSwdlDeviceInfoStubDebug : public CSPHSwdlDeviceInfoStub {
 public:
+    void responseIsDataModule(const int &isDataModule) __asm__("FUN_08632bb4");
+    void responseIsNoExclusiveBoloUpdate(const int &isNoExclusiveBoloUpdate) __asm__("FUN_08632c0c");
+    void responseGetInfoFilePath(const CHBString &source, const CHBString &destination) __asm__("FUN_08632c64");
     CHBString errorToString(int error) const __asm__("FUN_08632d48");
     CHBString fileResultToString(int result) const __asm__("FUN_08632e38");
     CHBString stateToString(int state) const __asm__("FUN_086330f4");

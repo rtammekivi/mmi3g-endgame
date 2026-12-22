@@ -3012,3 +3012,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     line, renames a corrupted file to `.corrupted`. The firmware gives the final `CAWriteFFSDataTarget` its own stack slot,
     ours reuses the 400-byte path buffer's (frame 160 bytes short). Strict aliasing gives the right frame but other
     scheduling. Ruled out: loop shapes, buffer order, a named new file name, a temporary file object.
+- Parked `0865093c` (`CASWDLDeviceInfoSelection::requestGetLanguages`): 332 of 332 instructions, 3 differ. The metaInfo cursor
+  reset loads a fresh `mov #0,r1`; ours reuses the spilled zero of `isTargetFound`. Ruled out: `-fno-cse-follow-jumps`,
+  `-fno-gcse`, other flag types and declaration orders, `rewind()` with an argument.
