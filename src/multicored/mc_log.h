@@ -14,6 +14,11 @@ int mc_console_open(int quiet) __asm__("FUN_08045460");
 int mc_log_init(unsigned char verbosity, unsigned int scope) __asm__("FUN_08045580");
 unsigned int mc_time_ms(void) __asm__("FUN_08046660");
 
+#define MC_PRINT(...) \
+    do { \
+        mc_print(__VA_ARGS__); \
+    } while (0)
+
 #define MC_DEBUG(level, bit, ...) \
     do { \
         if (mc_verbosity > (level) && (mc_scope & (bit))) \

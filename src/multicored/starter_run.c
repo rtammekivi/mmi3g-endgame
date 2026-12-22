@@ -90,3 +90,74 @@ int starter_run_dyna(starter_t *st)
     }
     return 0;
 }
+
+int starter_run(starter_t *st)
+{
+    int fd;
+    char line[0x200];
+    int len = 0;
+    int i;
+    int pid;
+
+    if (st == NULL)
+        return -1;
+    if (st->flags & 0x2000000) {
+        st->flags ^= 0x2000000;
+        if (starter_expand(st->argv) < 0)
+            return -1;
+    }
+    fd = open(st->console, O_RDWR);
+    if (fd < 0) {
+        MC_PRINT(0, "opening console for %s, \"%s\" FAILED: %s\n", st->argv[0], st->console, strerror(errno));
+        st->flags |= 0x1000;
+        return -1;
+    }
+    len += snprintf(line + len, sizeof(line) - len, "starting (flags 0x%08x) %s", st->flags, st->argv[0]);
+    for (i = 1; st->argv[i] != NULL; i++)
+        if (st->argv[i] != NULL)
+            len += snprintf(line + len, sizeof(line) - len, " %s", st->argv[i]);
+    line[len++] = '\n';
+    line[len] = '\0';
+    mc_print(0, line);
+    pid = vfork();
+    if (pid == -1) {
+        MC_PRINT(0, "starting %s, \"%s\" FAILED: %s\n", st->argv[0], st->console, strerror(errno));
+        st->flags |= 0x1000;
+        close(fd);
+        return -1;
+    }
+    if (pid == 0) {
+        if (dup2(fd, 0) != 0) {
+            perror("dup 0");
+            _exit(-1);
+        }
+        if (dup2(fd, 1) != 1) {
+            perror("dup 1");
+            _exit(-1);
+        }
+        if (dup2(fd, 2) != 2) {
+            perror("dup 2");
+            _exit(-1);
+        }
+        close(fd);
+        if (st->cwd != NULL)
+            chdir(st->cwd);
+        if (execve(st->argv[0], st->argv, st->env) == -1) {
+            perror("execve");
+            _exit(-1);
+        }
+    } else {
+        MC_DEBUG(1, 8, "-- started %s (pid=%d, fd=%d, %s) --\n", st->argv[0], pid, fd, st->console);
+        st->pid = pid;
+        st->flags |= 0x1100;
+        if (st->flags & 0x10) {
+            st->clock_id = ClockId_r(pid, 0);
+            if (st->clock_id < 0) {
+                mc_print(0, "FAILED to get ClockID: %s\n", strerror(st->clock_id & 0x0fffffff));
+                st->flags ^= 0x10;
+                return -1;
+            }
+        }
+    }
+    return 0;
+}
