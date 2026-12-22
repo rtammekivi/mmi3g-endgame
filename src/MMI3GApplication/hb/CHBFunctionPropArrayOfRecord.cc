@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/most */
-/* asmtree-syms: _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN28CHBFunctionPropArrayOfRecord16sendAutoStatusAtEiihh=0x080ab2b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
+/* asmtree-syms: _ZN16CHBFunctionEventC1Ei=0x0809a864 _ZN16CHBFunctionEventD1Ev=0x0809a928 _ZN16CHBMessageStreamC1Ev=0x0807dd08 _ZN16CHBMessageStreamC1ERKS_=0x0807d454 _ZN16CHBMessageStreamD1Ev=0x0807d524 _ZN10MOSTHeaderC1Eiiiiit=0x0808d18c _ZN10MOSTHeaderD1Ev=0x0808d21c _ZN11MOSTMessageC1ERK10MOSTHeaderRK16CHBMessageStreamii=0x0808cd48 _ZN11MOSTMessageD1Ev=0x0808cdc0 _ZN15CHBQueueAddressC1Eti=0x08073d1c _ZN16CHBThreadAddressC1Eii=0x08072668 _ZN28CHBFunctionPropArrayOfRecord16sendAutoStatusAtEiihh=0x080ab2b0 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN28CHBFunctionPropArrayOfRecord11writeParamsEP16CHBMessageStreamP16CHBParameterList=0x080a8618 _ZN28CHBFunctionPropArrayOfRecordC1Ev=0x080a8040 _ZTV28CHBFunctionPropArrayOfRecord=0x093da2cc _ZN19CHBFunctionPropertyC2Ev=0x080a0594 _ZN16CHBParameterListC1Ev=0x0809e100 */
 #include "CHBFunctionPropArrayOfRecord.h"
 
 extern const CHBTraceInfo traceWriteParams __asm__("d_09a6bb84");
@@ -9,6 +9,23 @@ extern const CHBTraceInfo traceSendAutoStatus __asm__("d_09a6bb90");
 extern const char msgStatusAvailable[] __asm__("s_093da7c8");
 extern const char msgInitialErrorSent[] __asm__("s_093da7ec");
 extern const char msgAutoStatusSent[] __asm__("s_093da814");
+extern const CHBTraceInfo traceReadDec __asm__("d_09a6bb9c");
+extern const CHBTraceInfo traceReadInc __asm__("d_09a6bba8");
+extern const CHBTraceInfo traceReadGet __asm__("d_09a6bbb4");
+extern const unsigned char opTypeGet __asm__("d_093da34c");
+extern const char msgInvalidLength[] __asm__("s_093da480");
+extern const char msgAutoStatusForGetNotSent[] __asm__("s_093da49c");
+extern const char msgAutoStatusForGetSent[] __asm__("s_093da4c0");
+extern const char msgTooShort[] __asm__("s_093da4dc");
+extern const char msgIncRead[] __asm__("s_093da4f0");
+extern const char msgDecRead[] __asm__("s_093da520");
+
+static inline unsigned bytesLeft(const CHBMessageStream *stream)
+{
+    unsigned size = stream->m_size;
+    unsigned position = stream->m_position;
+    return size > position ? size - position : 0;
+}
 
 CHBFunctionPropArrayOfRecord::CHBFunctionPropArrayOfRecord() : m_maxSize(0), m_recordSize(1), m_234(0), m_posX(0), m_posY(0), m_size(0), m_sizeSet(0)
 {
@@ -227,4 +244,161 @@ int CHBFunctionPropArrayOfRecord::sendAutoStatusAt(int receiver, int single, uns
         sendStoredError(16, receiver);
     }
     return result;
+}
+
+void CHBFunctionPropArrayOfRecord::readGETMessage(CHBMessageStream *stream, int receiver)
+{
+    CHBTrace trace(&traceReadGet);
+    unsigned char posX = 0;
+    unsigned char posY = 0;
+    if (supports(SUPPORTS_GET)) {
+        if (stream->m_size != 2) {
+            trace.error(msgInvalidLength);
+            if (m_repliesToSender) {
+                CHBMessageStream info;
+                sendError(ERROR_INVALID_LENGTH, info, receiver);
+            } else {
+                storeError(ERROR_FUNCTION_SPECIFIC, opTypeGet);
+                sendStoredError(OPTYPE_ERROR, receiver);
+            }
+            return;
+        }
+        stream->readBytes(&posX, 1);
+        stream->readBytes(&posY, 1);
+        if (m_autoStatus) {
+            if (!sendAutoStatusAt(receiver, 1, posX, posY))
+                trace.info(msgAutoStatusForGetNotSent);
+            else
+                trace.info(msgAutoStatusForGetSent);
+        } else if (posX > m_maxSize) {
+            if (m_repliesToSender) {
+                CHBMessageStream info;
+                unsigned char position = 1;
+                info.writeByte(position);
+                info.writeByte(posX);
+                sendError(ERROR_WRONG_PARAMETER, info, receiver);
+            } else {
+                storeError(ERROR_FUNCTION_SPECIFIC, opTypeGet, stream);
+                sendStoredError(OPTYPE_ERROR, receiver);
+            }
+        } else if (posX > m_size) {
+            if (m_repliesToSender) {
+                CHBMessageStream info;
+                unsigned char position = 1;
+                info.writeByte(position);
+                info.writeByte(posX);
+                sendError(ERROR_PARAMETER_NOT_AVAILABLE, info, receiver);
+            } else {
+                storeError(ERROR_FUNCTION_SPECIFIC, opTypeGet, stream);
+                sendStoredError(OPTYPE_ERROR, receiver);
+            }
+        } else if (posY > m_recordSize) {
+            if (m_repliesToSender) {
+                CHBMessageStream info;
+                unsigned char position = 2;
+                info.writeByte(position);
+                info.writeByte(posY);
+                sendError(ERROR_WRONG_PARAMETER, info, receiver);
+            } else {
+                storeError(ERROR_FUNCTION_SPECIFIC, opTypeGet, stream);
+                sendStoredError(OPTYPE_ERROR, receiver);
+            }
+        } else {
+            CHBFunctionEvent event(OPTYPE_GET);
+            unsigned short device = block()->address();
+            event.m_device = device;
+            event.m_functionId = m_functionId;
+            event.m_8 = posX - 1;
+            event.m_12 = posY - 1;
+            event.m_receiver = receiver;
+            notify(&event);
+        }
+    } else if (m_repliesToSender) {
+        CHBMessageStream info;
+        info.writeByte(opTypeGet);
+        sendError(ERROR_OPTYPE_NOT_AVAILABLE, info, receiver);
+    } else {
+        storeError(ERROR_FUNCTION_SPECIFIC, opTypeGet);
+        sendStoredError(OPTYPE_ERROR, receiver);
+    }
+}
+
+void CHBFunctionPropArrayOfRecord::readINCMessage(CHBMessageStream *stream, int receiver)
+{
+    CHBTrace trace(&traceReadInc);
+    unsigned char posX = 0;
+    unsigned char posY = 0;
+    unsigned short position;
+    if (supports(SUPPORTS_INC)) {
+        if (stream->m_size < 2u) {
+            trace.error(msgTooShort);
+            sendOpTypeError(ERROR_INVALID_LENGTH, OPTYPE_INC, receiver);
+            return;
+        }
+        stream->read(&posX, 1);
+        stream->read(&posY, 1);
+        CHBParameter *parameter = m_296.at(0);
+        unsigned start = stream->m_size - bytesLeft(stream);
+        if (parameter) {
+            if (parameter->validateStream(stream)) {
+                stream->m_position = 0;
+                stream->read(&position, 2);
+                if (parameter->readFromStream(stream, 0)) {
+                    trace.info(msgIncRead);
+                    CHBFunctionEvent event(OPTYPE_INC);
+                    unsigned short device = block()->address();
+                    event.m_device = device;
+                    event.m_functionId = m_functionId;
+                    event.m_8 = posX - 1;
+                    event.m_12 = posY - 1;
+                    event.m_receiver = receiver;
+                    notify(&event);
+                }
+            } else {
+                sendParameterError(parameter->m_error, 3, OPTYPE_INC, receiver, stream, start, stream->m_size - bytesLeft(stream));
+            }
+        }
+    } else {
+        sendOpTypeError(ERROR_OPTYPE_NOT_AVAILABLE, OPTYPE_INC, receiver, stream);
+    }
+}
+
+void CHBFunctionPropArrayOfRecord::readDECMessage(CHBMessageStream *stream, int receiver)
+{
+    CHBTrace trace(&traceReadDec);
+    unsigned char posX = 0;
+    unsigned char posY = 0;
+    unsigned short position;
+    if (supports(SUPPORTS_DEC)) {
+        if (stream->m_size < 2u) {
+            trace.error(msgTooShort);
+            sendOpTypeError(ERROR_INVALID_LENGTH, OPTYPE_DEC, receiver);
+            return;
+        }
+        stream->read(&posX, 1);
+        stream->read(&posY, 1);
+        CHBParameter *parameter = m_316.at(0);
+        unsigned start = stream->m_size - bytesLeft(stream);
+        if (parameter) {
+            if (parameter->validateStream(stream)) {
+                stream->m_position = 0;
+                stream->read(&position, 2);
+                if (parameter->readFromStream(stream, 0)) {
+                    trace.info(msgDecRead);
+                    CHBFunctionEvent event(OPTYPE_DEC);
+                    unsigned short device = block()->address();
+                    event.m_device = device;
+                    event.m_functionId = m_functionId;
+                    event.m_8 = posX - 1;
+                    event.m_12 = posY - 1;
+                    event.m_receiver = receiver;
+                    notify(&event);
+                }
+            } else {
+                sendParameterError(parameter->m_error, 3, OPTYPE_DEC, receiver, stream, start, stream->m_size - bytesLeft(stream));
+            }
+        }
+    } else {
+        sendOpTypeError(ERROR_OPTYPE_NOT_AVAILABLE, OPTYPE_DEC, receiver, stream);
+    }
 }

@@ -11,9 +11,9 @@ public:
     virtual void writeParams(CHBMessageStream *stream, CHBParameterList *parameters);
     virtual void readSETMessage(CHBMessageStream *stream, int receiver);
     virtual void readSETGETMessage(CHBMessageStream *stream, int receiver);
-    virtual void readGETMessage(CHBMessageStream *stream, int receiver);
-    virtual void readINCMessage(CHBMessageStream *stream, int receiver);
-    virtual void readDECMessage(CHBMessageStream *stream, int receiver);
+    virtual void readGETMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a8858");
+    virtual void readINCMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a8ca8");
+    virtual void readDECMessage(CHBMessageStream *stream, int receiver) __asm__("FUN_080a8e74");
     virtual int sendAutoStatusAt(int receiver, int single, unsigned char posX, unsigned char posY);
     virtual void resize(unsigned char size);
 
