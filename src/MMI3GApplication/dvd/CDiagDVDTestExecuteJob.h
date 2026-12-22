@@ -39,6 +39,8 @@ struct CDVDTestBlock {
 
 class CDVDTestBlockList {
 public:
+    void insert(int index, int count, const CDVDTestBlock *blocks) __asm__("FUN_085e1eb0");
+    void insert(int index, const CDVDTestBlock &block) { insert(index, 1, &block); }
     CDVDTestBlock &at(int index) __asm__("FUN_085e1b88");
 
 private:
@@ -47,6 +49,7 @@ private:
 
 class CFileIO {
 public:
+    static int file() { return m_file; }
     bool open(const CHBString &name, int flags) __asm__("FUN_085e19c0");
     void close() __asm__("FUN_085e1950");
 
@@ -68,9 +71,29 @@ private:
 class CFileIOPointer {
 public:
     CFileIOPointer(CFileIO *file);
+    CFileIO *operator->() const __asm__("FUN_085e1b64");
 
 private:
     CFileIOHolder *m_holder;
+};
+
+class CHBReadBuffer {
+public:
+    void *data() const __asm__("FUN_0807d964");
+
+private:
+    int m_data[6];
+};
+
+struct CDVDTestRange {
+    unsigned m_blockSize;
+    unsigned long long m_blocksPerStep;
+    unsigned long long m_skippedBlocks;
+    unsigned long long m_start;
+    unsigned long long m_end;
+    unsigned long long m_capacity;
+    unsigned long long m_size;
+    unsigned long long m_blocksPerRead;
 };
 
 class CHBJobBase {
@@ -78,9 +101,12 @@ public:
     CHBJobBase();
     virtual ~CHBJobBase();
     virtual int execute();
+    bool isCancelled() const { return m_cancelled != 0; }
 
 private:
-    int m_data[8];
+    int m_4[4];
+    int m_cancelled;
+    int m_24[3];
 };
 
 class CDiagDVDTestExecuteJob : public CHBJobBase {
@@ -91,7 +117,7 @@ public:
     virtual int execute() __asm__("FUN_085e2e80");
 
     int startTest() __asm__("FUN_085e2b80");
-    int readBlocks() __asm__("FUN_085e2578");
+    int readBlocks(unsigned long long firstBlock) __asm__("FUN_085e2578");
     int finishTest() __asm__("FUN_085e227c");
     void reportResult() __asm__("FUN_085e20d4");
     void abortTest(const CHBString &text, const int &error, unsigned short status) __asm__("FUN_085e21dc");
@@ -100,16 +126,12 @@ private:
     signed char m_mode;
     CFileIOPointer m_file;
     CDVDTestBlockList m_blocks;
-    int m_buffer[6];
-    int m_92[3];
-    unsigned long long m_104;
-    int m_112[2];
-    unsigned long long m_endPosition;
-    int m_128[6];
+    CHBReadBuffer m_buffer;
+    CDVDTestRange m_range;
     unsigned long long m_position;
     unsigned short m_160;
-    int m_164;
-    int m_168[2];
+    unsigned m_block;
+    unsigned long long m_cyclesPerSecond;
     int m_error;
     unsigned m_minRate;
     unsigned m_maxRate;
