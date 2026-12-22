@@ -11,6 +11,7 @@ public:
     void setAccess(int access) __asm__("FUN_0809e120");
     void add(CMostField *field) __asm__("FUN_0809e178");
     int count() const __asm__("FUN_0809e080");
+    CMostField *at(int index) const __asm__("FUN_0809e138");
 
 private:
     int m_0[5];

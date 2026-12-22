@@ -40,7 +40,7 @@ void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void createFblock(const char *name) __asm__("FUN_08085020");
 
 CtemicbluetoothmostdeviceCtrl::CtemicbluetoothmostdeviceCtrl(const char *name)
-    : CMostSubSystem(name), m_44(0), m_48(0), m_fblock(fblock(1, this, 0)), m_connecting(1), m_disconnecting(1), m_visibility(0), m_deviceClass(0x200408), m_accessibility(1), m_power(0), m_autoConnect(2), m_name(nameless), m_connection(0), m_128(0), m_addressValid(0), m_15c(0), m_160(0), m_software(emptyName), m_hardware(emptyName), m_stack(emptyName), m_170(0), m_174(0), m_178(0), m_client(emptyName), m_180(0), m_184(0), m_mutex(1, 0), m_service(findSyncService(syncServiceName))
+    : CMostSubSystem(name), m_44(0), m_enabled(0), m_fblock(fblock(1, this, 0)), m_connecting(1), m_disconnecting(1), m_visibility(0), m_deviceClass(0x200408), m_accessibility(1), m_power(0), m_autoConnect(2), m_name(nameless), m_connection(0), m_128(0), m_addressValid(0), m_connectState(0), m_connectInfo(0), m_connectAddress(emptyName), m_connectName(emptyName), m_connectService(emptyName), m_connectInstance(0), m_servicesState(0), m_servicesInfo(0), m_servicesAddress(emptyName), m_enableState(0), m_enableInfo(0), m_mutex(1, 0), m_service(findSyncService(syncServiceName))
 {
     CHBTrace trace(&bluetoothTrace);
     CBluetoothPending pending;
@@ -193,10 +193,10 @@ void CtemicbluetoothmostdeviceCtrl::initProperties()
     m_fblock->bdAddress.send();
     m_fblock->userFriendlyName.setName(m_name);
     m_fblock->userFriendlyName.send();
-    api->notifyName(0, m_name);
+    api->setName(0, m_name);
     m_fblock->classOfDevice.setDeviceClass(m_deviceClass.payload());
     m_fblock->classOfDevice.send();
-    api->notifyDeviceClass(0, m_deviceClass.value());
+    api->setDeviceClass(0, m_deviceClass.value());
     m_fblock->passkeyRequired.setRequired(0);
     m_fblock->passkeyRequired.setAddress(address);
     m_fblock->passkeyRequired.setName(name);
@@ -235,7 +235,7 @@ void CtemicbluetoothmostdeviceCtrl::initProperties()
     }
     m_fblock->accessibleMode.setVisibility(m_visibility);
     m_fblock->accessibleMode.send();
-    api->notifyVisibility(0, visibility);
+    api->setVisibility(0, visibility);
     int accessibility;
     switch (m_accessibility) {
     case 0:
@@ -254,7 +254,7 @@ void CtemicbluetoothmostdeviceCtrl::initProperties()
     }
     m_fblock->securityMode.setAccessibility(m_accessibility);
     m_fblock->securityMode.send();
-    api->notifyAccessibility(0, accessibility);
+    api->setAccessibility(0, accessibility);
     CBluetoothDeviceFlags supported;
     CBluetoothDeviceFlags active;
     supported.a = 0;
@@ -274,11 +274,11 @@ void CtemicbluetoothmostdeviceCtrl::initProperties()
     m_fblock->linkPolicy.setProfile6(0);
     m_fblock->linkPolicy.setProfile7(0);
     m_fblock->linkPolicy.send();
-    api->notifyProfiles(0, supported, active);
+    api->setProfiles(0, supported, active);
     m_power = 0;
     m_fblock->connectionRole.setPower(0);
     m_fblock->connectionRole.send();
-    api->notifyPower(0, 1);
+    api->setPower(0, 1);
     m_fblock->inquiryMode.setAutoConnect(m_autoConnect);
     m_fblock->inquiryMode.send();
     m_fblock->hwSwInfo.setSoftware(softwareVersion);
@@ -295,7 +295,7 @@ void CtemicbluetoothmostdeviceCtrl::initProperties()
     }
     m_fblock->connectionsStatusList.clear(0);
     m_fblock->connectionsStatusList.notify(12, -1, -1);
-    api->notifyOpened(0);
+    api->requestAddress(0);
 }
 
 void CtemicbluetoothmostdeviceCtrl::processEvent(const CHBSyncEvent &event)

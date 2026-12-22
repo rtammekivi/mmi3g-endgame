@@ -7970,3 +7970,25 @@ Binding `CHBList<T>` against `CHBList<T *>`: `mov r0,rN` right after `operator[]
   `const volatile &` (`CMostEmptyRecord107` in `most/CMostRecordProperties.cc`).
 - **An internal compiler error in the thunk of a class with several bases**: GCC 3.4 crashes on a file whose first function is a virtual with
   destructible locals and an adjusting thunk; put a non-virtual function first.
+- Zero stored from two fresh registers, the higher offset first (`mov #0,r2; ... mov #0,r1; mov.l r2,@(16,r4); mov.l r1,@(12,r4)`):
+  one `long long` field set to 0.
+- A constant result stored in the delay slot before every nested test (`mov #0,r0; bf.s; mov.l r0,@(result)`): one result
+  variable with `else { result = 0; }` at each level and a single exit. `result = -1` in the outer `else` alone keeps a
+  failed call's own -1.
+- `cmp/hs r1,r2; bf` where ours has `cmp/hi r2,r1; bt` for `x != 3 && x != 4`: negate an inline int helper that returns
+  `x == 3 || x == 4`. Two equality tests stay apart (`tst`/`or`, no `extu.b`) when each value comes from an accessor and the
+  helper returns int, not bool.
+- A null or empty test whose zero result is reused as a stored constant (`movt`): write `length() != 0`, not `!isEmpty()`.
+- Addresses recomputed after a test: the test is an inline helper with `if (...) return 1; return 0;`, its label ends cse.
+- An address computed in every `switch` case is hoisted above the jump at -Os: write the member access in each case.
+- The null check of an upcast to a non-first base stays only when the pointer comes from an inline accessor.
+- No tail calls anywhere in a function: a constant passed to an inline accessor taking `const T &` leaves an address-taken
+  value, which disables them.
+- `add #off,r1; mov.l @r1` against `add r1,r0; @(48,r0)` for an indexed field: accessor by `const int &` against by value.
+- A member address computed after the argument call: the store goes through an inline setter. Before it: plain assignment,
+  or a `const int &` local declared ahead of the call.
+- `extu.b` on a byte-field compare: the two sides differ in type or constness. When equal, adjacent byte compares merge.
+- A load kept out of the delay slot of a far branch (`bra; nop`): the field is `volatile`.
+- A double constant converted at run time (`mova`, `ftrc`): an inline constructor or function takes a `double`.
+- Two calls to the same address with separate pool entries or registers: two symbols. Use one class with one destructor.
+- One `int i;` shared by consecutive loops, or one per loop, decides the register numbers: try both early.

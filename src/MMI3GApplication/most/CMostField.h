@@ -13,18 +13,21 @@ struct SMostWordRange;
 struct SMostSignedWordRange;
 struct SMostLongRange;
 struct SMostShortRange;
+struct SMostSignedLongRange;
 
 class CMostField {
 public:
     CMostField();
     virtual ~CMostField();
     void reset() __asm__("FUN_0809e5c4");
+    void initialize() __asm__("FUN_0809e5c4");
     int m_4[3];
 };
 
 class CMostFlagField : public CMostField {
 public:
     CMostFlagField(int value);
+    virtual ~CMostFlagField();
     int m_10;
 };
 
@@ -56,6 +59,37 @@ class CMostLongField : public CMostField {
 public:
     CMostLongField(unsigned value, const SMostLongRange &range);
     int m_10[2];
+};
+
+class CMostSignedByteField : public CMostField {
+public:
+    CMostSignedByteField(int value, const SMostSignedByteRange &range);
+    int m_10[2];
+};
+
+class CMostSignedWordField : public CMostField {
+public:
+    CMostSignedWordField(int value, const SMostSignedWordRange &range);
+    int m_10[2];
+};
+
+class CMostSignedLongField : public CMostField {
+public:
+    CMostSignedLongField(int value, const SMostSignedLongRange &range);
+    int m_10[2];
+};
+
+class CMostNumberField : public CMostField {
+public:
+    virtual ~CMostNumberField();
+    int m_10[2];
+};
+
+class CMostStreamField : public CMostField {
+public:
+    CMostStreamField(int maxLength);
+    virtual ~CMostStreamField();
+    int m_10[13];
 };
 
 class CMostStringField : public CMostField {
@@ -129,6 +163,8 @@ public:
 class CMostIndexRange {
 public:
     void set(int count, int first) __asm__("FUN_0809b69c");
+    int isMarked(int index) const __asm__("FUN_0809b520");
+    void mark(int index) __asm__("FUN_0809b566");
     int m_0[3];
 };
 
@@ -141,5 +177,6 @@ public:
 
 CMostDevice *getMostDevice() __asm__("FUN_08c59114");
 CMostConnection *getMostConnection(CMostDevice *device) __asm__("FUN_08c594e0");
+void releaseMostConnection(CMostDevice *device, int handle) __asm__("FUN_08c59a58");
 
 #endif
