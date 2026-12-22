@@ -4238,6 +4238,14 @@ split src/MMI3GApplication/nav/CGyroKalman_check.cc
 split src/MMI3GApplication/nav/CGyroKalman_scale.cc
 split src/MMI3GApplication/nav/CLimInterface_dispatch.cc
 split src/MMI3GApplication/nav/navSmallCalls.cc
+split src/MMI3GApplication/nav/zfWannTurn.cc
+split src/MMI3GApplication/nav/zfManeuverLink.cc
+split src/MMI3GApplication/nav/zfLaneCalc.cc
+split src/MMI3GApplication/nav/zfCounterWays.cc
+split src/MMI3GApplication/nav/zfCounterWayRead.cc
+split src/MMI3GApplication/nav/navSimulationStart.cc
+split src/MMI3GApplication/nav/CRGLaneSignSend.cc
+split src/MMI3GApplication/nav/CRGLaneInfoCalc.cc
 split src/MMI3GApplication/nav/navTestCommands.cc
 split src/MMI3GApplication/nav/CRGLaneSignMessage.cc
 split src/MMI3GApplication/nav/CRGLaneSigns.cc
