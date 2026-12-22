@@ -808,6 +808,7 @@ split src/MMI3GApplication/mme/CPMediaList.cc
 split src/MMI3GApplication/mme/CPMMESyncMachine.cc
 split src/MMI3GApplication/hb/CHBThread.cc
 split src/MMI3GApplication/hb/CHBWorkerThread.cc
+split src/MMI3GApplication/hb/CHBDoubleBarrier.cc
 split src/MMI3GApplication/hb/CHBRootServiceStub.cc
 split src/MMI3GApplication/hb/CHBServiceReference.cc
 split src/MMI3GApplication/hb/CHBByteStream.cc
