@@ -1211,8 +1211,8 @@ Parked:
 - Matched (47): `hb/staticMultiBt29A.cc` (9 static-init functions of 140-1700 instructions, `tools/genstaticmulti_eng.py` over the whole area), `browser/CBrowserBt29A.cc` (10 browser FSM triggers with `isInState` arms that trace and call a slot of the object at `this + 32`, `tools/genfsmtrigger4.py`), `bt/CBTBt29A.cc` (assert-forwarders with 2 and 3 arguments), `bt/CBTBt29B-F.cc` and `usb/CUsbBt29A-B.cc` (`CHBList` instances, array/list equals, `setter2`), `bt/CBTBt29G-J.cc` (CBths handlers and a D0/D1 pair `08834154 08834070`), `browser/CBrowserBt29B.cc` (`0881fbf0` constructor with a vptr, empty `CHBString` members and an empty trace block), `usb/CUsbBt29C-F.cc` (`089c2074` factory that stores through the unchecked `new` result, `089c0320 089c0390` get-and-use helpers, `tools/genctorconst.py`: `089c19b4 089c39a8` constant-store constructors whose members are declared in offset order and initialised in an init list, CHBString members from one literal; `CHBList<E68>` copy constructor `089c45c0`).
 - Generator lessons: generators that count literal-pool words (`len(pool) != 2`) fail whenever a matched function follows in memory, because the asm file carries that function's bytes as trailing `.long` words; `tools/genlistdtor2.py` now cuts the pool to its first two entries. `out/sanit.py`-style truncation of every asm file at its last pool reference (and rerunning all `GEN_ONLY` generators) is the cheap way to find more. Power-of-two element sizes use `shld` instead of `mul.l` (`CHBList<E8>::CHBList(int)` `0881fa04` by hand).
 - Shapes: 2-argument assert forwarder `g(p, self, a, b)` needs `register int aa __asm__("r6") = a; register int bb __asm__("r7") = b;` (else `a` lands in r2); 3-argument one with a stack argument needs `register char *s3 __asm__("r3") = self; register int a1 __asm__("r1") = a; register int b2 __asm__("r2") = b; __asm__("" : "+r"(s3));` (barrier on the pointer only); a vcall whose stack argument is pushed before the vptr load: `register char *vt __asm__("r0"); ((Fn)*(int *)((vt = *(char **)proxy) + k))(proxy, ..., b)`; a counter at `this + 124 + 12` shared with the hmi at `this + 64 + 12` is `char *c = this + 124; ++*(int *)(c + 12); char *b = c - 60; hmi = *(T **)(b + 12)`; `register int g __asm__("r1") = 0x588; register char *h __asm__("r0") = hmi; *(int *)(h + g)` gives `mov.w 0x588,r1; mov r2,r0; @(r0,r1)`; D1 locals `char *b = self + 20; char *a = self + 48;` in that order fix r10/r9; callee `int` for a `jsr @r0` load.
-- Parked: `089c1926` (element equals `a == b || (a->c == b->c && a->v == b->v)`: the firmware loads `a->c` first and compares `cmp/eq r2,r1`, ours swaps or loads `b` first; if/else, locals and char types tried), `0881e7c4` (trace, `new(48)` + ctor, then `08305dac(this->m_20, o)` returning an 8-byte struct by sret in r2: with `R r = f(..)` and an `asm` use the frame matches, but ours loads the callee into r0 where the firmware uses r1), `08811e44` (browser timer tick: all but the first `a->x < a->limit` read match; the firmware reads `x` as `@(0,r8)` off the `self + 0x47c` base, ours `@r8`; a wrapper struct at 0x47c, a `const int &` and an inline compare helper tried), `0883f550` (trace-info static initializer of more than 53 entries; `08f8f634` matched in `media/externalMediaPlayerTraceInit.cc` with the condition groups described in `C-BYTE-MATCH.md`).
-- Left in asm and untried in 0x8830000-0x8840000, 0x89c0000-0x89c8000, 0x8810000-0x8820000, 0x85d2000-0x85df000: about 215 functions (cbths 84, usb 51 including about 10 47-instruction leftovers that start inside a static init, media 48, browser 34), of which 84 are 100 instructions or fewer. The big ones are `0883f550` (650-1400), `089c51ec` (1270), `085d7e40`/`085dcd64`/`085dad1c` (570-675).
+- Parked: `089c1926` (element equals `a == b || (a->c == b->c && a->v == b->v)`: the firmware loads `a->c` first and compares `cmp/eq r2,r1`, ours swaps or loads `b` first; if/else, locals and char types tried), `0881e7c4` (trace, `new(48)` + ctor, then `08305dac(this->m_20, o)` returning an 8-byte struct by sret in r2: with `R r = f(..)` and an `asm` use the frame matches, but ours loads the callee into r0 where the firmware uses r1), `08811e44` (browser timer tick: all but the first `a->x < a->limit` read match; the firmware reads `x` as `@(0,r8)` off the `self + 0x47c` base, ours `@r8`; a wrapper struct at 0x47c, a `const int &` and an inline compare helper tried).
+- Left in asm and untried in 0x8830000-0x8840000, 0x89c0000-0x89c8000, 0x8810000-0x8820000, 0x85d2000-0x85df000: about 215 functions (cbths 84, usb 51 including about 10 47-instruction leftovers that start inside a static init, media 48, browser 34), of which 84 are 100 instructions or fewer. The big ones are `089c51ec` (1270), `085d7e40`/`085dcd64`/`085dad1c` (570-675).
 
 ## Bluetooth, USB, browser, eng and SMS, round 30 (mmi-bt30)
 
@@ -1516,7 +1516,7 @@ Parked:
 
 - Matched (348): static initializers with event/trace/creator registrations (`staticMixed*.cc` via `tools/fam2staticmixed.py` = `genstaticmixed.py` plus the `08084d7e/08084da2/08084e20/08084e30/0807c900/0807c94c` helpers, `staticMulti2.cc`, `staticPair2.cc`, `staticPair3.cc` via `tools/fam2staticpair3.py` which reads the literals from the `mov.l ..! value` comments because the asm tree loses misaligned pool words, `static37.cc` labelled address - 4), FSM triggers of the `085a` class (`fsm_q/r/s.cc`: trace, `state == K` assert, busy check with `CHBFormatString`, run-once loop with one or two `check`/`trans` arms; sub-object at `0xbc` for r/s), FSM `transition` (`fsm_trans.cc` through `genfsmtransition.py`), list members (`tiny_g/h/i` array-delete loops with `for (;;) { if (self->p == e) break; e -= N; dtor(e); }` and `-fno-optimize-sibling-calls`, `tiny_u` `CHBList` copy constructors, `tiny_v` `remove`, `tiny_w/y` capacity constructors, `listReserveVd.cc`, `tiny_x` lower bound of 44-byte elements), serializers `tiny_l/m` (`wr(s, &n)` chain, `for (i < *(int *)o) g(s, *(char **)(o + 8) + i * 20)`), CHBTrace getters/lookups (`tiny_j/k/n/o/p/af`: `if (trace.isEnabled(L)) trace.debug(s); g(...)` keeps `g` outside the `if`), `tiny_f` (`S t = get(a); p = alloc(N); if (p) ctor(p, &t, b); dtor(&t)` with the SH hidden r2 struct return), `tiny_z` (two `S(str)` locals plus `int k` passed by reference), `tiny_ab` (`S f() { return S(str); }`), `tiny_ac/ad` (named return value `T t; g(&t, s + 96); return t;`), `tiny_t` (26 null-fill ctors), small frame-pointer getters/copies `tiny_a-e`, `tiny_ae`. Constant getters, destructor-like stubs and the two-store ctors need `//@head -fno-omit-frame-pointer`.
 - Templates that work on every instruction-signature twin in the whole binary (other areas can run them with `GEN_RANGES=lo-hi` and a fresh asm tree): `fam2_f` (72 members), `fam2_h` (130), `fam2_g`, `fam2_u`, `fam2_ab`.
-- Parked (not in cobjects): `08524b20` family (10, `m = mk(); m[5] = a; s = m + 20; s[3] = d; s[2] = b; s[1] = c; vcall`: stores and register order match but the first parameter takes r8 where the firmware has it in r11-r8 reversed; reordering stores and a pinned `r8` did not move it), `08543d64` family (7 left, sorted insert; `08543d64` itself matched in `waveplayer/CWavePlayerSortedList.cc`, same shape for the others), `0856d734` family (5, `V v(1, 0); base(self, 1, v, 0, 3, b); vptr store`: the firmware reserves the 8 byte stack-argument area before the `V` constructor call, ours after it), `085ccaf4` (3, `x = *a` in r6 where ours uses r2; a pinned `register ... __asm__("r6")` regresses), `085cca7c` family (4, element-wise compare `r10 &= cmp() != 0` with `subc`; not tried), `085262f0`/`0853be30` families (known unsolved state-2 setters). (`085fdd50` family matched in `audio/audioParkedAv47.cc`.)
+- Parked (not in cobjects): `08524b20` family (10, `m = mk(); m[5] = a; s = m + 20; s[3] = d; s[2] = b; s[1] = c; vcall`: stores and register order match but the first parameter takes r8 where the firmware has it in r11-r8 reversed; reordering stores and a pinned `r8` did not move it), `08543d64` family (7 left, sorted insert; `08543d64` itself matched in `waveplayer/CWavePlayerSortedList.cc`, same shape for the others), `0856d734` family (5 states of the owner built in `0856dd5c`, `0856d83c 0856d944 0856da4c 0856db54`: each matches as a real constructor `State(Owner *owner) : CEventBase(1, CEvTime(1, 0), 0, 3, owner) { m_state = 0; }` with `#pragma interface`, the temporary inside the base initialiser as in `audio/CAudioEventCtor.cc`; not written yet, the classes have no names), `085ccaf4` (3, `x = *a` in r6 where ours uses r2; a pinned `register ... __asm__("r6")` regresses), `085cca7c` family (4, element-wise compare `r10 &= cmp() != 0` with `subc`; not tried), `085262f0`/`0853be30` families (known unsolved state-2 setters). (`085fdd50` family matched in `audio/audioParkedAv47.cc`.)
 - Untried left: about 1970 functions of 0x850-0x860 (about 650 under 50 instructions, 620 of 50-99, 290 of 100-149, then a tail up to 22000), nearly all single signatures spread evenly over the range (no cluster of 3 or more members is left except the parked ones above and `0852ee34 0852ee60` fragments).
 ## Round mmi-fam3 (0x8600000-0x8680000, `fam3/F*.cc` templates `tools/famtpl/fam3_*.in`, `fam3/H*.cc` hand batches)
 
@@ -2830,7 +2830,6 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     spills `device` and `version` and keeps `this + 280` in r9, ours spills `this + 280`. Best form: `new
     CASWDLBthsUpdate` into a local before the member. Ruled out: member initialiser order, sub-structs, trace pointer,
     copies of `version`, `-fcheck-new`.
-- Skipped: `0882e184`, `0883f550` (static-initialiser glue that registers the trace names).
 
 ## Tuner presentation controllers and telephony (0x8990000-0x89affff)
 
@@ -2957,7 +2956,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
 - Untried: `0895d528`, `0895de3c`
   (SMS-for-Bluetooth client base and proxy). Skipped: `0895e0a4`,
   `0895e3f0` (static-initialiser glue).
-- Skipped: `08966e20`, `089695fc` (static-initialiser glue for the trace infos).
+- Skipped: `089695fc` (static-initialiser glue for the trace infos).
 
 ## Spare part number (`diag/CMUSparePartNumber*`, 0x8954000-0x8956000)
 
@@ -3060,8 +3059,8 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
       tests, a shared validity variable, a success local, cse and gcse flags.
     - `088d6ce0` (`requestFBlockList`, 12 lines): needs `int failed = 1` for both failure results; the service broker is
       in `r0` in the original and in `r2` in ours. Ruled out: broker, registry and validity locals and their orders.
-- Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3320 088d3634 088d3bd0 088d4058
-  088d43a4 088d4800 088d5590`, `088d251c` and `088d0d6c`.
+- Skipped in 0x88d2a00-0x88d55ff: static-initialiser glue `088d2a50 088d2e64 088d30dc 088d3bd0 088d4058 088d43a4
+  088d5590` and `088d0d6c`.
 
 ## Persistence controllers (0x088f0000-0x0892ffff, `persistence/`)
 
@@ -3084,7 +3083,7 @@ LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the M
     and in the `jsr` slot in ours. Ruled out: id, pointer and length locals in every order, inline readers, casts.
   - `0891d4e8` (`CIOCPresCtrlHWVersionMU` constructor): only `mov.l r0,@(44,r8)` against `mov #0,r1; add #49,r2`.
     Ruled out: body and initialiser forms, request-flag constructors, bit fields, frame pointer flag.
-- Not functions: `088f16f0` and `088f4fcc` (static initialisers), `08926694` (tail of `08926644`).
+- Not functions: `088f16f0` (static initialiser), `08926694` (tail of `08926644`).
 - Untried: `088fe720 089021d4 08905dfc 08908304 0890a024 0890f120 0890f9c8 0890fd28 089157b4 08916d68 0891849c 08918568
   089256c8 0892875c 0892d34c 0892e87c`.
 
@@ -3511,3 +3510,22 @@ Parked:
   - A sweep of 29 optimisation flags improved none of `08fc5b34`, `08fd1080`, `08fd837c`, `08fe3bf8`, `08fe3c98`, `08fe3d38`,
     `08fe75e4`; `08fd54ac` only went from 43 to 41 lines with `-fforce-addr`.
 - `08fe5bf8` is static-initialiser glue (four tables at `09d7ccb4`-`09d7cce4`), skipped.
+
+- `08c75524` (`CHBPOSIXDevice::find`): 10 instructions; `r11` and `r12` are swapped between the result and the index
+  parameter. Ruled out: about 50 forms of the loop, result variable, parameter types and declaration order.
+- `08c7c6b8` (time of day with a zone from microseconds): 28 instructions. Needs the literal `zone * 3600000000ULL`
+  (a constant at `09808108`, so its own file with `.rodata=09808108`), a separate u64 `local`, and
+  `remainder(local, 1000000)` before `seconds = local / 1000000`. The firmware keeps a second copy of `zone` in `r6`.
+  Ruled out: about 80 forms of the divisions, helpers and locals.
+- `08c7c970` (`CHBDateAndTime::set(date, time, zone)`): 11 instructions, register names only (8 with a u64 day count).
+  The body is `daysOfDate(date) * microsecondsPerDay + time.toMicroseconds(zone)`. Ruled out: inline and reference
+  multiply helpers, locals, operand order.
+- `08c7cdf4` (`CHBCrc::update(unsigned char)`): scheduling only, the same difference as its twin `086c4ca8`; the
+  firmware saves `r14` and `pr` first and stores the value before it loads the width. Ruled out: order of the final
+  xor, an unsigned char index, mask and value locals.
+- `08c78038` (`CHBJob` constructor): 3 instructions, scheduling only; the firmware loads the vtable address and the 1
+  before it saves `r14`, and stores `m_stopped` first. Best: assignments in the body with `m_stopped` first. Ruled out:
+  initialiser lists, every position of `m_stoppable`, an empty or assigning `CHBJobId` constructor.
+- Not functions of their own: `08c74f84`, `08c77fd4` and `08c7d6e0` are static-init glue. The bodies layout starts three
+  character comparers four bytes late: `08c7a19c`, `08c7a1b2` and `08c7a1de` should be `08c7a198`, `08c7a1ae` and
+  `08c7a1da`.

@@ -30,15 +30,25 @@ CCOMInput &operator>>(CCOMInput &stream, long &value) __asm__("FUN_0805e9d8");
 CCOMInput &operator>>(CCOMInput &stream, int &value) __asm__("FUN_08062310");
 CCOMInput &operator>>(CCOMInput &stream, CHBString &value) __asm__("FUN_0807809c");
 
-class CHBSocketStream {
+class CCOMInputStream {
+public:
+    CCOMInputStream();
+    virtual ~CCOMInputStream();
+};
+
+class CHBSocketStream : public CCOMInputStream, public CCOMStream {
 public:
     CHBSocketStream();
     virtual ~CHBSocketStream();
     int read(void *buffer, int size) __asm__("FUN_08c770cc");
     int write(const void *data, int size) __asm__("FUN_08c77084");
+    int isConnected() __asm__("FUN_08c7705e");
+
+private:
+    CCOMConnection *m_connection;
 };
 
-class CASWDLCheckedSocketStream : public CHBSocketStream, public CCOMStream {
+class CASWDLCheckedSocketStream : public CHBSocketStream {
 public:
     enum { Request, Reply, Version };
 
@@ -52,7 +62,6 @@ public:
     int transmit(const char *data, unsigned size) __asm__("FUN_086be8b0");
 
 private:
-    int m_8;
     int m_socket;
     unsigned char *m_sendBuffer;
     int m_sendSize;
